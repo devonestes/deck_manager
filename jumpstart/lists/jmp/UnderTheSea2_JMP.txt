@@ -1,0 +1,16 @@
+1 Cryptic Serpent (JMP) 146
+1 Sigiled Starfish (JMP) 177
+1 Octoprophet (JMP) 161
+1 Wishful Merfolk (JMP) 197
+1 Aegis Turtle (JMP) 138
+1 Pursued Whale (M21) 60
+1 Waker of Waves (M21) 84
+1 Whelming Wave (JMP) 193
+1 Sweep Away (JMP) 180
+1 Unstable Obelisk (JMP) 489
+1 Waterknot (JMP) 192
+1 Thriving Isle (JMP) 36
+3 Island (M21) 263
+2 Island (M21) 264
+2 Island (M21) 265
+1 Island (JMP) 46

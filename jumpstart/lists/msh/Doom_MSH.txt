@@ -1,0 +1,16 @@
+1 Project Deathlok Soldier (MSH) 109
+1 Common Crook (MSC) 792
+1 Doom's Servo-Guards (MSC) 535
+1 Doombot Harbinger (MSC) 655
+1 Ninja of the Hand (MSH) 108
+1 Doctor Doom, Unrivaled (MSC) 654
+1 Roxxon Brutes (MSH) 113
+1 Dark Ritual (MSC) 793
+1 Doom Blade (MSC) 576
+1 Deadly Dispute (MSC) 794
+1 Doomfall (MSC) 795
+1 Doomsday (MSC) 796
+1 Thriving Moor (MSC) 582
+1 Swamp (MSH) 281
+3 Swamp (MSH) 291
+3 Swamp (MSH) 292

@@ -1,0 +1,20 @@
+1 Human Torch, Johnny Storm (MSH) 136
+1 H.E.R.B.I.E. Scout Unit (MSH) 247
+1 Mister Fantastic, Reed Richards (MSH) 66
+1 Invisible Woman, Sue Storm (MSH) 17
+1 The Thing, Ben Grimm (MSH) 190
+1 The Fantastic Four (MSC) 741
+1 Farseek (MSC) 815
+1 Daily Bugle Newspaper (MSC) 749
+1 Wall Off (MSC) 614
+1 Fantastic Bounce (MSC) 620
+1 Inspired Fire (MSC) 690
+1 Thing Swing (MSC) 564
+1 Baxter Building (MSH) 261
+1 Thriving Grove (MSC) 579
+1 Pym Technologies (MSH) 271
+1 Forest (MSH) 286
+1 Plains (MSH) 278
+1 Island (MSH) 280
+1 Mountain (MSH) 284
+1 Terramorphic Expanse (MSC) 828

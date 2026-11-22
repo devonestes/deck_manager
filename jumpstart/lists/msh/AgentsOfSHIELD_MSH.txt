@@ -1,0 +1,16 @@
+1 Agent Phil Coulson (MSH) 4
+1 Peggy Carter, Secret Agent (MSC) 523
+1 Agent 13, Sharon Carter (MSH) 1
+1 Agents of S.H.I.E.L.D. (MSH) 5
+1 Quake, Agent of S.H.I.E.L.D. (MSH) 32
+1 S.H.I.E.L.D. Helicarrier (MSH) 249
+1 Borough Backup (MSH) 7
+1 Nick Fury, Spymaster (MSC) 603
+1 S.H.I.E.L.D. Spy Kit (MSH) 36
+1 Helicarrier Strike (MSH) 15
+1 Strategic Intervention (MSC) 609
+1 Web Up (MSH) 41
+1 Thriving Heath (MSC) 580
+1 Plains (MSH) 277
+3 Plains (MSH) 287
+3 Plains (MSH) 288

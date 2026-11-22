@@ -1,0 +1,16 @@
+1 Bob, Reluctant HYDRA Agent (MSC) 649
+1 Viper, Cruel Conspirator (MSC) 673
+1 Agents of HYDRA (MSH) 85
+1 HYDRA Troopers (MSH) 101
+1 Baron Strucker, HYDRA Overlord (MSH) 88
+1 Arnim Zola, Bio-Fanatic (MSH) 86
+1 Crossbones, Malicious Mercenary (MSH) 91
+1 HYDRA Disintegrator (MSC) 660
+1 Dark Deed (MSH) 93
+1 Cruel Alliance (MSH) 92
+1 HYDRA Infiltration (MSH) 100
+1 Infernal Rebirth (MSC) 537
+1 Thriving Moor (MSC) 582
+1 Swamp (MSH) 281
+3 Swamp (MSH) 291
+3 Swamp (MSH) 292

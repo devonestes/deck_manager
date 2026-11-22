@@ -1,0 +1,17 @@
+1 Rishadan Airship (JMP) 170
+1 Corsair Captain (JMP) 11
+1 Departed Deckhand (JMP) 149
+1 Spectral Sailor (JMP) 178
+1 Kitesail Corsair (JMP) 155
+1 Prosperous Pirates (JMP) 165
+1 Sailor of Means (JMP) 172
+1 Chart a Course (JMP) 142
+1 Voyage's End (JMP) 189
+1 Pirate's Cutlass (JMP) 477
+1 Coastal Piracy (JMP) 144
+1 Waterknot (JMP) 192
+1 Thriving Isle (JMP) 36
+2 Island (M21) 263
+2 Island (M21) 264
+2 Island (M21) 265
+1 Island (JMP) 52

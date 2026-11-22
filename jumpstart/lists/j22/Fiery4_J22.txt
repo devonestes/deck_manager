@@ -1,0 +1,16 @@
+1 Ogre Battlecaster (J22) 36
+1 Blisterspit Gremlin (J22) 500
+1 Chandra's Pyreling (J22) 513
+1 Chandra's Spitfire (J22) 515
+1 Coalborn Entity (J22) 32
+1 Viashino Pyromancer (J22) 618
+1 Wildfire Elemental (J22) 624
+1 Cone of Flame (J22) 517
+1 Fiery Intervention (J22) 531
+1 Pillar of Flame (J22) 579
+1 Searing Spear (J22) 597
+1 Thrill of Possibility (J22) 84
+1 Thriving Bluff (J22) 822
+3 Mountain (J22) 107
+2 Mountain (J22) 108
+2 Mountain (J22) 109

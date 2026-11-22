@@ -1,0 +1,17 @@
+1 Bloodrage Brawler (JMP) 296
+1 Flametongue Kavu (JMP) 319
+1 Borderland Marauder (JMP) 300
+1 Heartfire Immolator (M21) 150
+1 Onakke Ogre (M21) 155
+1 Turret Ogre (M21) 169
+1 Bone Pit Brute (M21) 132
+1 Volcanic Salvo (M21) 172
+1 Fling (JMP) 320
+1 Unleash Fury (M21) 170
+1 Shock (M21) 159
+1 Furious Rise (M21) 144
+1 Thriving Bluff (JMP) 33
+2 Mountain (M21) 269
+2 Mountain (M21) 270
+2 Mountain (M21) 271
+1 Mountain (JMP) 67

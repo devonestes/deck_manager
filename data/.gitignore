@@ -5,3 +5,6 @@ models/
 
 # Tags (data/tags/tags.jsonl) are expensive to regenerate (hours of local
 # inference) but small, so they stay tracked for resumability across machines.
+
+# Jumpstart decklists + prices (mix jumpstart.fetch rebuilds them)
+mtgjson/
