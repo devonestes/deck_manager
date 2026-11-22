@@ -21,10 +21,12 @@ defmodule DeckManager.Jumpstart do
       thing; the box gets one of them. Starts as the list name without its
       version number; edit it to merge or split themes.
     * `tier` — `common`/`rare` (or anything else you like). Starts as `rare`
-      for themes that only had a single list in their set.
+      for packs with two rares/mythics among their spells (about a third of
+      every set's packs), `common` for the rest. The `rares` column has the
+      count.
     * `notes` — free text.
 
-  Everything else (prices, top card, colors, lands, collection coverage) is
+  Everything else (prices, top card, colors, lands, rares, collection coverage) is
   regenerated on every fetch.
 
   ## Shared lands
@@ -59,10 +61,6 @@ defmodule DeckManager.Jumpstart do
     {"MSH", "Marvel Super Heroes Jumpstart"}
   ]
 
-  # Only these sets put a theme's rarity in how many versions it got
-  # (one list = a rare theme). TLE and MSH are left for you to tier.
-  @variant_tiered ~w(JMP J22 J25)
-
   @deck_index "https://mtgjson.com/api/v5/DeckList.json"
   @deck_url "https://mtgjson.com/api/v5/decks/"
   @cache_dir "data/mtgjson"
@@ -89,7 +87,7 @@ defmodule DeckManager.Jumpstart do
   @plain_basics ~w(Plains Island Swamp Mountain Forest)
 
   @user_columns ~w(theme tier owned pick notes)
-  @columns ~w(set name theme color tier owned pick lands price usd top_card
+  @columns ~w(set name theme color tier rares owned pick lands price usd top_card
               top_price unpriced collection versions list notes)
 
   def sets, do: @sets
@@ -123,7 +121,7 @@ defmodule DeckManager.Jumpstart do
     owned_names = MapSet.new(Collection.owned_names())
     lands = land_names()
 
-    rows = decks |> Enum.map(&summarize(&1, prices, owned_names, lands)) |> count_versions()
+    rows = Enum.map(decks, &summarize(&1, prices, owned_names, lands))
     existing = if File.exists?(@csv_path), do: read(), else: []
 
     rows |> merge(existing) |> write()
@@ -144,7 +142,14 @@ defmodule DeckManager.Jumpstart do
       file: file,
       cards:
         Enum.map(deck["mainBoard"], fn c ->
-          %{count: c["count"], name: c["name"], set: c["setCode"], number: c["number"]}
+          %{
+            count: c["count"],
+            name: c["name"],
+            set: c["setCode"],
+            number: c["number"],
+            rarity: c["rarity"],
+            land?: String.contains?(c["type"] || "", "Land")
+          }
         end)
     }
   end
@@ -236,6 +241,8 @@ defmodule DeckManager.Jumpstart do
       "theme" => base_name(deck.name),
       "color" => color(deck.cards),
       "lands" => lands(deck.cards, land_names),
+      "rares" => rare_count(deck.cards),
+      "tier" => deck.cards |> rare_count() |> default_tier(),
       "price" => sum(priced, :each),
       "usd" => sum(priced, :usd),
       "top_card" => top && top.card.name,
@@ -300,15 +307,17 @@ defmodule DeckManager.Jumpstart do
     |> elem(0)
   end
 
-  defp count_versions(rows) do
-    in_set = Enum.frequencies_by(rows, &{&1["set"], &1["theme"]})
-
-    Enum.map(rows, fn row ->
-      single? = in_set[{row["set"], row["theme"]}] == 1
-      tier = if row["set"] in @variant_tiered and single?, do: "rare", else: "common"
-      Map.put(row, "tier", tier)
-    end)
+  @doc "Rares and mythics among a list's spells (lands don't count)."
+  def rare_count(cards) do
+    cards
+    |> Enum.filter(&(&1[:rarity] in ["rare", "mythic"] and not &1[:land?]))
+    |> Enum.map(& &1.count)
+    |> Enum.sum()
   end
+
+  @doc "Default tier: `rare` for the packs with two (or more) rares/mythics."
+  def default_tier(rares) when rares >= 2, do: "rare"
+  def default_tier(_rares), do: "common"
 
   # ── CSV ───────────────────────────────────────────────────────────────────
 

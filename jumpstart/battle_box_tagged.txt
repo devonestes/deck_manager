@@ -1,0 +1,368 @@
+1 Aang, A Lot to Learn (TLE) 146 #W-Hei-Bai
+1 Acrobatic Leap (LCI) 2 #W-Hei-Bai
+1 Advocate of the Beast (M14) 164 #G-Beasts
+1 Aerial Guide (J25) 282 #U-Soaring
+1 Air Elemental (3ED) 47 #U-Soaring
+2 Ancestral Anger (SOS) 106 #R-Copied
+1 Ancestral Blade (PLST) 2XM-3 #W-Armed
+1 Archon of Falling Stars (J25) 166 #W-Enchanted
+1 Arlinn, Voice of the Pack (J22) 85 #G-Wolves
+1 Armored Kincaller (LCI) 174 *F* #G-Dinosaurs
+1 Army of the Damned (FDC) 85 #B-Ghastly
+1 Arrest (MRD) 2 #W-Law
+1 Azula Always Lies (TLA) 84 *F* #B-Reinforced
+1 Band Together (J22) 631 #G-Elves
+1 Banishing Light (FDN) 138 #W-Enchanted
+1 Deadly Dispute (FCA) 33 #B-Ghastly
+1 Barter in Blood (MRD) 57 #B-Spooky
+1 Basri's Acolyte (J22) 154 #W-Cats
+1 Basri's Solidarity (M21) 10 #W-Legion
+1 Beetle-Headed Merchants (TLA) 86 #B-Reinforced
+1 Blight Keeper (J22) 378 #B-Gross
+1 Blindblast (WAR) 114 #R-Spellcasting
+1 Blood Aspirant (J22) 501 #R-Treasure
+1 Bogardan Dragonheart (J22) 503 #R-Dragons
+1 Bone Picker (J22) 383 #B-Spooky
+1 Bounding Wolf (J22) 633 #G-Wolves
+1 Brazen Freebooter (J22) 506 #R-Treasure
+1 Brushstrider (RTR) 117 #G-Beasts
+1 Buzzard-Wasp Colony (TLA) 88 #B-Reinforced
+1 Cackling Counterpart (ISD) 46 #U-Drowned
+1 Cage of Hands (CHK) 3 #W-Enchanted
+1 Caged Zombie (M21) 91 #B-Spooky
+1 Callous Inspector (TLA) 89 #B-Reinforced
+1 Canopy Stalker (M21) 175 #G-Cats
+1 Cartouche of Knowledge (AKH) 45 #U-Bookworms
+1 Cartouche of Solidarity (AKH) 7 #W-Enchanted
+1 Cathartic Reunion (ACR) 94 #R-Powerful
+1 Caustic Caterpillar (J22) 86 #G-Insects
+1 Cemetery Recruitment (J22) 385 #B-Zombies
+1 Chandra's Pyreling (J22) 513 #R-Spellcasting
+1 Charmbreaker Devils (J25) 132 #R-Copied
+1 Chart a Course (BLC) 110 #U-Pirates
+1 Coastal Piracy (PLST) MMQ-68 #U-Pirates
+1 Colossal Dreadmaw (J22) 640 #G-Dinosaurs
+1 Commune with Dinosaurs (MSC) 814 #G-Dinosaurs
+1 Corsair Captain (LCC) 149 #U-Pirates
+1 Crashing Tide (J22) 283 #U-Merfolk
+1 Crawl from the Cellar (INR) 102 *F* #B-Ghastly
+1 Crawling Sensation (J22) 642 #G-Insects
+1 Crow of Dark Tidings (J22) 390 #B-Zombies
+1 Cruel Witness (VOW) 55 #U-Drowned
+1 Crushing Canopy (JMP) 386 #G-Cats
+1 Crypt Lurker (M21) 93 #B-Spooky
+1 Cyclops Electromancer (CMM) 212 *F* #R-Copied
+1 Cynette, Jelly Drover (J25) 35 #U-Soaring
+1 Dai Li Indoctrination (TLA) 93 #B-Reinforced
+1 Daring Piracy (J22) 33 #R-Raid
+1 Daybreak Charger (J22) 172 #W-Legion
+1 Dead Weight (LCI) 99 #B-Zombies
+1 Deadly Plot (J22) 22 #B-Zombies
+1 Deal Gone Bad (SNC) 74 #B-Grave-Robbers
+1 Death Wind (AVR) 93 #B-Gross
+1 Deathbringer Regent (E01) 32 #B-Gross
+1 Decree of Justice (MH3) 263 #W-Law
+1 Deep Analysis (MKC) 100 #U-Drowned
+1 Defenestrate (MID) 95 #B-Ghastly
+1 Departed Deckhand (LCC) 153 #U-Pirates
+1 Deserter's Disciple (TLA) 131 #R-Powerful
+1 Devouring Swarm (J22) 401 #B-Gross
+1 Divine Arrow (WAR) 10 #W-Armed
+1 Doomed Dissenter (AKH) 87 #B-Ghastly
+1 Double Vision (NCC) 267 #R-Spellcasting
+1 Drag Under (EMN) 57 #U-Bookworms
+1 Dragon Egg (J22) 522 #R-Dragons
+1 Dragon Fodder (J22) 523 #R-Dragons
+1 Dragon Mage (J22) 77 #R-Dragons
+1 Draugr Thought-Thief (KHM) 55 #U-Drowned
+1 Drover of the Mighty (LCC) 239 #G-Dinosaurs
+1 Drownyard Explorers (J22) 289 #U-Detective
+1 Drowsing Tyrannodon (J22) 648 #G-Dinosaurs
+1 Dune Beetle (AKH) 89 #B-Gross
+1 Durable Coilbug (J22) 408 #B-Gross
+1 Duskshell Crawler (FIC) 301 #G-Insects
+1 Dutiful Attendant (JMP) 226 #B-Spooky
+2 Dutiful Replicator (J22) 48 #U-Detective #R-Treasure
+1 Dwynen's Elite (FDN) 218 #G-Elves
+1 Earth Rumble Wrestlers (TLA) 218 #R-Powerful
+1 Eaten Alive (FDN) 172 #B-Gross
+1 Eidolon of Astral Winds (J25) 2 #W-Enchanted
+1 Elderleaf Mentor (J22) 652 #G-Elves
+1 Elephant-Rat (TLE) 228 #B-Reinforced
+1 Elven Bow (J22) 653 #G-Elves
+1 Elvish Rejuvenator (J22) 88 #G-Elves
+1 Enlarge (J22) 656 #G-Cats
+1 Epic Downfall (TLA) 96 #B-Reinforced
+1 Eternal Taskmaster (JMP) 228 #B-Spooky
+1 Eternal Taskmaster (J25) 117 #B-Grave-Robbers
+1 Expendable Lackey (SNC) 43 #U-Drowned
+1 Explore (C19) 164 #G-Beasts
+1 Faerie Seer (MH1) 51 #U-Soaring
+1 Faith's Fetters (J22) 181 #W-Legion
+1 Faithful Pikemaster (J25) 3 #W-Armed
+1 Falkenrath Noble (LCC) 196 #B-Ghastly
+1 Fallowsage (J22) 297 #U-Merfolk
+1 Fang, Roku's Companion (TLE) 115 #R-Powerful
+1 Feed the Pack (J22) 657 #G-Wolves
+1 Feed the Swarm (CLB) 752 #B-Reinforced
+1 Felidar Cub (BFZ) 25 #W-Cats
+1 Feline Sovereign (PLST) M21-180 #G-Cats
+1 Fencing Ace (A25) 13 #W-Armed
+1 Feral Invocation (M20) 170 #G-Cats
+1 Feral Prowler (HOU) 115 #G-Cats
+1 Ferocious Pup (J22) 659 #G-Wolves
+1 Fetid Imp (ORI) 97 #B-Spooky
+1 Filigree Attendant (J22) 298 #U-Detective
+1 Finishing Blow (M21) 99 #B-Spooky
+1 Fire Nation Raider (TLA) 135 #R-Powerful
+1 Fire Nation Salvagers (TLE) 106 #B-Reinforced
+1 Fire Prophecy (J25) 547 #R-Copied
+1 Firebending Lesson (TLA) 138 #R-Powerful
+1 Firecannon Blast (J22) 533 #R-Raid
+1 Firespitter Whelp (FDN) 197 #R-Copied
+1 Floodhound (J22) 300 #U-Detective
+1 Flutterfox (ELD) 12 #W-Enchanted
+28 Forest (NEO) 302 #Lands
+1 Fortify (M14) 19 #W-Legion
+1 Furnace Whelp (J22) 537 #R-Dragons
+1 Gadrak, the Crown-Scourge (TDC) 214 #R-Treasure
+1 Gearseeker Serpent (J22) 302 #U-Detective
+1 Ghalta, Primal Hunger (SLD) 1124 #G-Dinosaurs
+1 Ghirapur Guide (J22) 665 #G-Elves
+1 Ghoulraiser (J22) 418 #B-Zombies
+1 Giant Growth (FDN) 223 #G-Dinosaurs
+1 Giant Ladybug (J22) 39 #G-Insects
+1 Gift of the Gargantuan (J22) 667 #G-Beasts
+1 Gleaming Barrier (FDN) 252 #R-Treasure
+1 Glory Bearers (J22) 191 #W-Enchanted
+1 Gnarlid Colony (FDN) 224 #G-Beasts
+1 Goblin Oriflamme (J22) 543 #R-Raid
+1 Goblin Wizardry (PLST) M21-148 #R-Spellcasting
+1 Golden-Tail Disciple (NEO) 15 #W-Enchanted
+1 Goldhound (J22) 549 #R-Treasure
+1 Goldvein Pick (FDN) 253 #R-Treasure
+1 Goremand (M21) 101 #B-Grave-Robbers
+1 Gorging Vulture (J25) 449 #B-Grave-Robbers
+1 Gravedigger (TMP) 137 #B-Grave-Robbers
+1 Gravedigger (J22) 424 #B-Zombies
+1 Gristle Grinner (JMP) 242 #B-Spooky
+1 Grotesque Mutation (J22) 425 #B-Gross
+1 Harbinger of the Tides (J22) 306 #U-Merfolk
+1 Heartfire Immolator (FDN) 201 #R-Spellcasting
+1 Hearts on Fire (J25) 17 #R-Copied
+1 Hei Bai, Spirit of Balance (TLA) 225 #W-Hei-Bai
+1 Hexgold Hoverwings (ONE) 14 #W-Armed
+1 Hog-Monkey (TLA) 104 #B-Reinforced
+1 Hold for Questioning (J22) 11 #U-Detective
+1 Hunger of the Howlpack (J22) 674 #G-Wolves
+1 Hungry Flames (J22) 553 #R-Spellcasting
+1 Hungry Megasloth (J25) 21 #G-Beasts
+1 Hunter's Edge (J22) 675 #G-Insects
+1 Impeccable Timing (J22) 195 #W-Cats
+1 Imperious Perfect (LRW) 220 #G-Elves
+1 Improvised Weaponry (J22) 558 #R-Treasure
+1 Indomitable Will (THB) 25 #W-Enchanted
+1 Infernal Idol (J22) 49 #B-Gross
+1 Ingenious Leonin (J22) 5 #W-Cats
+1 Initiate's Companion (AKH) 174 #G-Cats
+1 Invasion Reinforcements (TLA) 24 #W-Hei-Bai
+1 Iridescent Hornbeetle (ZNR) 187 #G-Insects
+1 Iroh's Demonstration (TLA) 141 #R-Powerful
+1 Ironshell Beetle (J22) 679 #G-Insects
+1 Isareth the Awakener (J25) 68 #B-Grave-Robbers
+28 Island (NEO) 295 #Lands
+1 Ivy Lane Denizen (J22) 680 #G-Elves
+1 Jace's Scrutiny (J22) 311 #U-Detective
+1 Kami of Ancient Law (CHK) 21 #W-Law
+1 Kargan Dragonrider (J22) 561 #R-Dragons
+1 Kari Zev, Skyship Raider (J22) 562 #R-Raid
+1 Keeper of Fables (PLST) ELD-163 #G-Cats
+1 Keldon Raider (J22) 563 #R-Raid
+1 Kessig Cagebreakers (ISD) 189 #G-Wolves
+1 Kiln Fiend (DDJ) 2 #R-Copied
+1 Kinetic Augur (M21) 154 #R-Spellcasting
+1 King of the Pride (PLST) MH1-16 #W-Cats
+1 Kitesail Corsair (RIX) 41 #U-Pirates
+1 Koala-Sheep (TLE) 80 #W-Hei-Bai
+1 Kraul Swarm (GRN) 73 #B-Gross
+1 Kuldotha Flamefiend (J22) 565 #R-Treasure
+1 Lat-Nam Adept (BRO) 56 #U-Bookworms
+1 Lavastep Raider (J22) 568 #R-Raid
+1 Law-Rune Enforcer (WAR) 20 #W-Law
+1 Legion's Judgment (XLN) 21 #W-Legion
+1 Lena, Selfless Champion (M19) 21 #W-Legion
+1 Leonin Scimitar (MRD) 193 #W-Cats
+1 Leonin Snarecaster (THS) 23 #W-Cats
+1 Light the Way (NEO) 24 #W-Armed
+1 Lightning Visionary (JMP) 22 #R-Spellcasting
+1 Liliana, Death's Majesty (M3C) 200 #B-Grave-Robbers
+1 Liliana, Death's Majesty (J22) 433 #B-Zombies
+1 Liliana's Standard Bearer (MOC) 255 #B-Spooky
+1 Living Lightning (2X2) 118 #R-Spellcasting
+1 Locked in the Cemetery (MID) 60 #U-Drowned
+1 Long Feng, Grand Secretariat (TLA) 233 #B-Reinforced
+1 Lord of the Accursed (J22) 69 #B-Zombies
+1 Maalfeld Twins (J22) 438 #B-Zombies
+1 Magnanimous Magistrate (J22) 7 #W-Law
+1 Magnifying Glass (MKM) 255 #U-Detective
+1 Majestic Metamorphosis (J25) 323 #U-Soaring
+1 Make a Stand (J25) 222 #W-Cats
+1 Makeshift Battalion (WAR) 22 #W-Legion
+1 Malefic Scythe (M21) 112 #B-Spooky
+1 Mechanized Production (J22) 320 #U-Detective
+1 Mentor of the Meek (INR) 345 #W-Legion
+1 Merrow Reejerey (J22) 61 #U-Merfolk
+1 Midnight Guard (M15) 20 #W-Law
+1 Might of the Masses (GRN) 137 #G-Elves
+1 Mild-Mannered Librarian (J22) 41 #G-Wolves
+1 Militant Inquisitor (SOI) 26 #W-Armed
+1 Mirran Bardiche (ONE) 22 #W-Armed
+1 Moan of the Unhallowed (ISD) 109 #B-Ghastly
+1 Moldgraf Millipede (VOW) 209 #G-Insects
+1 Mongoose Lizard (TLA) 148 #R-Powerful
+1 Morbid Opportunist (FIC) 278 #B-Ghastly
+28 Mountain (NEO) 299 #Lands
+1 Murder (SNC) 88 #B-Grave-Robbers
+1 Mystic Skyfish (J22) 326 #U-Bookworms
+1 Nantuko Cultivator (J22) 694 #G-Insects
+1 Nature's Way (DDU) 20 #G-Cats
+1 Neerdiv, Devious Diver (J25) 36 #U-Drowned
+1 Nessian Hornbeetle (FDN) 229 #G-Insects
+1 Nightguard Patrol (RAV) 26 #W-Law
+1 Nightveil Sprite (MKC) 113 #U-Soaring
+1 Ninth Bridge Patrol (KLD) 22 #W-Law
+1 Nyx-Fleece Ram (JOU) 18 #W-Enchanted
+1 Obstinate Baloth (BRO) 187 #G-Beasts
+1 Omen of the Sea (J25) 336 #U-Bookworms
+1 One With the Wind (J22) 330 #U-Merfolk
+1 Opt (OTC) 104 #U-Soaring
+1 Ozox, the Clattering King (J25) 44 #B-Ghastly
+1 Pacifism (TMP) 34 #W-Armed
+1 Path to Redemption (TLA) 31 #W-Hei-Bai
+1 Persistent Specimen (J25) 473 #B-Grave-Robbers
+1 Phalanx Tactics (THB) 31 #W-Law
+1 Pirate's Cutlass (XLN) 242 #U-Pirates
+1 Plaguecrafter (RVR) 89 #B-Gross
+28 Plains (NEO) 293 #Lands
+1 Plate Armor (AFR) 32 #W-Armed
+2 Plundering Predator (J22) 37 #R-Raid #R-Dragons
+1 Pouncing Cheetah (AKH) 179 #G-Cats
+1 Predator's Howl (J22) 708 #G-Wolves
+1 Predator's Strike (MRD) 128 #G-Beasts
+1 Press for Answers (J22) 337 #U-Detective
+1 Pretending Poxbearers (TLA) 237 #W-Hei-Bai
+1 Prey Upon (J22) 710 #G-Wolves
+1 Pridemalkin (J22) 711 #G-Cats
+1 Primeval Herald (J22) 42 #G-Elves
+1 Prosperous Pirates (XLN) 69 #U-Pirates
+1 Psemilla, Meletian Poet (J25) 31 #W-Enchanted
+1 Rabaroo Troop (TLA) 32 #W-Hei-Bai
+1 Radiant's Judgment (DMR) 21 #W-Law
+1 Raise the Alarm (MD1) 8 #W-Legion
+1 Rampant Growth (MIR) 235 #G-Dinosaurs
+1 Rapacious Dragon (PLST) 2XM-140 #R-Treasure
+1 Raze the Effigy (J22) 586 #R-Raid
+1 Reckless Amplimancer (J22) 716 #G-Elves
+1 Reckless Scholar (BBD) 130 #U-Bookworms
+1 Regal Caracal (PLST) AKH-24 #W-Cats
+1 Relentless Pursuit (J22) 718 #G-Insects
+1 Returned Reveler (J22) 460 #B-Zombies
+1 Revoke Demise (J25) 10 #B-Grave-Robbers
+1 Rigging Runner (J22) 81 #R-Raid
+1 Rishadan Airship (MMQ) 91 #U-Pirates
+1 Roots of Wisdom (J22) 721 #G-Elves
+1 Rough Rhino Cavalry (TLA) 152 #R-Powerful
+1 Sabertooth Mauler (M21) 202 #G-Cats
+1 Sailor of Means (RIX) 49 #U-Pirates
+1 Sandbenders' Storm (TLA) 34 #W-Hei-Bai
+1 Sarkhan, the Dragonspeaker (J22) 593 #R-Dragons
+1 Sarkhan's Rage (J22) 594 #R-Dragons
+1 Sarkhan's Whelp (PLST) M19-299 #R-Dragons
+1 Saurian Symbiote (J25) 23 #G-Dinosaurs
+1 Savage Stomp (LCC) 257 #G-Dinosaurs
+1 Savannah Lions (FDN) 146 #W-Cats
+1 Scholar of Combustion (J25) 19 #R-Copied
+1 Scorching Dragonfire (DSK) 156 #R-Dragons
+1 Screaming Swarm (J25) 351 #U-Drowned
+1 Selfless Savior (M21) 36 #W-Legion
+1 Shambling Ghast (AFR) 119 #B-Ghastly
+1 Shambling Suit (J22) 796 #U-Detective
+1 Shardless Outlander (J25) 28 #B-Grave-Robbers
+1 Shock (SPM) 88 #R-Spellcasting
+1 Shore Keeper (XLN) 77 #U-Bookworms
+1 Siege Striker (M21) 37 #W-Legion
+1 Skullslither Worm (J22) 26 #B-Gross
+1 Skyhunter Patrol (MRD) 22 #W-Cats
+1 Skyhunter Patrol (MRD) 22 #W-Law
+1 Slinza, the Spiked Stampede (J25) 55 #G-Beasts
+1 Soul Read (J22) 17 #U-Merfolk
+1 Spectral Hunt-Caller (J22) 45 #G-Wolves
+1 Spectral Sailor (FDN) 164 #U-Pirates
+1 Sphinx of Enlightenment (BLC) 175 #U-Bookworms
+1 Spined Tyrranax (J25) 26 #G-Beasts
+1 Sporeback Wolf (J22) 732 #G-Wolves
+1 Sprite Noble (PLST) EMA-73 #U-Soaring
+1 Danitha Capashen, Paragon (FCA) 22 *F* #W-Armed
+2 Starlight Snare (J25) 9 #U-Bookworms #U-Soaring
+1 Stitcher's Supplier (FIC) 287 #B-Zombies
+1 Stolen by the Fae (BLC) 176 #U-Soaring
+1 Stone Haven Outfitter (J25) 263 #W-Armed
+1 Stonybrook Angler (J22) 354 #U-Merfolk
+1 Storm Fleet Pyromancer (J22) 608 #R-Raid
+1 Sudden Insight (AFR) 77 #U-Drowned
+1 Suki, Courageous Rescuer (TLA) 37 #W-Hei-Bai
+1 Sunblade Samurai (NEO) 315 #W-Enchanted
+1 Suspicious Shambler (J22) 27 #B-Zombies
+1 Swaggering Corsair (J22) 611 #R-Raid
+28 Swamp (NEO) 298 #Lands
+1 Swarm Shambler (ZNR) 207 #G-Insects
+1 Synchronized Eviction (J22) 18 #U-Merfolk
+1 Syr Elenora, the Discerning (MOC) 239 #U-Bookworms
+1 That's Rough Buddy (TLE) 87 #W-Hei-Bai
+1 Thermo-Alchemist (EMN) 147 #R-Spellcasting
+1 Thopter Mechanic (J25) 372 #U-Bookworms
+1 Thrashing Brontodon (J22) 92 #G-Dinosaurs
+1 Thrill of Possibility (ELD) 146 #R-Spellcasting
+4 Thriving Bluff (J22) 822 #Lands
+4 Thriving Grove (J22) 823 #Lands
+2 Thriving Heath (J22) 824 #Lands
+1 Thriving Heath (LCC) 363 #Lands
+1 Thriving Heath (BLC) 348 #Lands
+4 Thriving Isle (J22) 825 #Lands
+4 Thriving Moor (J22) 826 #Lands
+1 Thundering Spineback (LCC) 260 #G-Dinosaurs
+1 Tide Skimmer (J25) 375 #U-Soaring
+1 Tiger-Dillo (TLA) 155 #R-Powerful
+1 Time to Feed (THS) 181 #G-Beasts
+1 Tormenting Voice (AKH) 151 #R-Dragons
+1 Towering-Wave Mystic (THB) 77 #U-Drowned
+1 Tragic Slip (J22) 478 #B-Ghastly
+1 Trial of Knowledge (AKH) 73 #U-Bookworms
+1 Triton Shorestalker (J22) 365 #U-Merfolk
+1 Trove of Temptation (XLN) 171 #R-Treasure
+1 Twin Blades (TLA) 157 #R-Powerful
+1 Uncaged Fury (SOI) 188 #R-Copied
+1 Uncle Iroh (TLA) 248 #R-Powerful
+1 Undead Butler (FDC) 130 #B-Grave-Robbers
+1 Unquestioned Authority (JUD) 31 #W-Law
+1 Valorous Steed (J22) 264 #W-Legion
+1 Vedalken Engineer (J22) 367 #U-Detective
+1 Vengeful Villagers (TLA) 40 #W-Hei-Bai
+1 Village Rites (J22) 486 #B-Spooky
+1 Voyage's End (THS) 73 #U-Pirates
+1 Wake Thrasher (J22) 369 #U-Merfolk
+1 Wakedancer (J22) 128 #B-Ghastly
+1 Waker of Waves (J25) 383 #U-Drowned
+1 Wall of Lost Thoughts (RNA) 59 #U-Drowned
+1 War-Name Aspirant (J22) 620 #R-Raid
+1 Waterknot (M19) 311 #U-Pirates
+1 Watertrap Weaver (J22) 370 #U-Merfolk
+1 Weight of Conscience (MOR) 28 #W-Cats
+1 Welding Sparks (J22) 623 #R-Treasure
+1 Windrider Patrol (J22) 373 #U-Merfolk
+1 Winged Words (JMP) 196 #U-Soaring
+1 Wolfwillow Haven (J22) 742 #G-Wolves
+1 Woodland Liege (J25) 27 #G-Beasts
+1 Young Pyromancer (OTC) 185 #R-Copied
+1 Zada, Hedron Grinder (PLST) A25-156 #R-Copied
+1 Zuko, Seeking Honor (TLE) 150 #B-Reinforced

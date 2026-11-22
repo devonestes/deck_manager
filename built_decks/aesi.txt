@@ -1,6 +1,7 @@
 Aesi, Tyrant of Gyre Strait
 Ancient Greenwarden
 Arid Archway
+Arixmethes, Slumbering Isle
 Ashaya, Soul of the Wild
 Augur of Autumn
 Avenger of Zendikar
@@ -12,6 +13,7 @@ Bristly Bill, Spine Sower
 Brokers Hideout
 Oboro, Palace in the Clouds
 Burgeoning
+Carnivorous Cultivator // Enroot
 Case of the Locked Hothouse
 Conduit of Worlds
 Constant Mists
@@ -32,6 +34,7 @@ Forest
 Forest
 Forest
 Forest
+Genemorph Imago
 Greensleeves, Maro-Sorcerer
 Growth Spiral
 Guildless Commons
@@ -51,14 +54,12 @@ Lotus Cobra
 Lotus Vale
 Lumbering Worldwagon
 Lumra, Bellow of the Woods
-Mana Breach
 Misty Rainforest
 Mossborn Hydra
 Mystic Sanctuary
 Nissa, Resurgent Animist
 Open the Way
 Oracle of Mul Daya
-Overburden
 Overlord of the Hauntwoods
 Planar Genesis
 Polluted Delta
@@ -83,7 +84,6 @@ Sodden Verdure
 Sol Ring
 Spelunking
 Springheart Nantuko
-Storm Cauldron
 Tangled Islet
 Tatyova, Benthic Druid
 Tatyova, Steward of Tides

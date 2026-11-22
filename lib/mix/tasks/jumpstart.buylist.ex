@@ -8,6 +8,10 @@ defmodule Mix.Tasks.Jumpstart.Buylist do
   and Moxfield both import).
 
       mix jumpstart.buylist 20
+      mix jumpstart.buylist 25 --from 20   # only what 5 more packs add
+
+  With `--from M` it lists just the packs and cards that growing from `M`
+  packs to `N` adds, written to `jumpstart/buylist_M_to_N.txt`.
 
   Cards in your active decks don't count as available. Packs only need their
   spells; the shared land sets cover basics and Thriving lands. See
@@ -22,17 +26,28 @@ defmodule Mix.Tasks.Jumpstart.Buylist do
 
   @impl Mix.Task
   def run(args) do
-    case Enum.map(args, &Integer.parse/1) do
-      [{n, ""}] when n > 0 and rem(n, 5) == 0 ->
+    {opts, rest, _} = OptionParser.parse(args, strict: [from: :integer])
+    from = opts[:from]
+
+    case Enum.map(rest, &Integer.parse/1) do
+      [{n, ""}] when n > 0 and rem(n, 5) == 0 and is_nil(from) ->
         Mix.Task.run("app.start")
-        report(Buylist.plan(div(n, 5)), n)
+        report(Buylist.plan(div(n, 5)), "#{n} packs", @out)
+
+      [{n, ""}]
+      when rem(n, 5) == 0 and is_integer(from) and from > 0 and from < n and rem(from, 5) == 0 ->
+        Mix.Task.run("app.start")
+        out = "jumpstart/buylist_#{from}_to_#{n}.txt"
+        report(Buylist.step(div(from, 5), div(n, 5)), "#{from} → #{n} packs", out)
 
       _ ->
-        Mix.shell().error("usage: mix jumpstart.buylist <packs>   (a multiple of 5)")
+        Mix.shell().error(
+          "usage: mix jumpstart.buylist <packs> [--from <packs>]   (multiples of 5)"
+        )
     end
   end
 
-  defp report(plan, n) do
+  defp report(plan, label, out) do
     plan.packs
     |> Enum.chunk_by(& &1.color)
     |> Enum.each(fn [%{color: color} | _] = packs ->
@@ -45,12 +60,12 @@ defmodule Mix.Tasks.Jumpstart.Buylist do
       |> Enum.sort_by(fn {name, _} -> name end)
       |> Enum.map(fn {name, count} -> "#{count} #{name}" end)
 
-    File.write!(@out, Enum.join(lines, "\n") <> "\n")
+    File.write!(out, Enum.join(lines, "\n") <> "\n")
 
     total = plan.buy |> Map.values() |> Enum.sum()
 
     Mix.shell().info(
-      "\n#{n} packs: buy #{total} cards (≈ €#{:erlang.float_to_binary(plan.cost / 1, decimals: 2)}) → #{@out}"
+      "\n#{label}: buy #{total} cards (≈ €#{:erlang.float_to_binary(plan.cost / 1, decimals: 2)}) → #{out}"
     )
   end
 

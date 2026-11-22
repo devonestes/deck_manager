@@ -64,4 +64,25 @@ defmodule DeckManager.Jumpstart.BuylistTest do
     result = plan([pack("Owned W", "W", "y")], %{"Shared" => 1}, 1)
     assert [%{owned?: true, buy: %{"Pacifism" => 1}}] = result.packs
   end
+
+  test "step/3 lists only what the bigger plan adds" do
+    rows = [pack("Cheap W", "W"), pack("Even W", "W"), pack("U 1", "U"), pack("U 2", "U")]
+
+    result =
+      Buylist.step(1, 2,
+        rows: rows,
+        pool: %{"Shared" => 1, "Opt" => 1},
+        prices: %{"Glorious Anthem" => 0.2},
+        need: &Map.fetch!(@needs, &1["name"])
+      )
+
+    assert result.packs |> Enum.map(& &1.row["name"]) |> Enum.sort() == ["Even W", "U 2"]
+
+    assert result.buy == %{
+             "Glorious Anthem" => 1,
+             "Raise the Alarm" => 1,
+             "Opt" => 1,
+             "Divination" => 1
+           }
+  end
 end

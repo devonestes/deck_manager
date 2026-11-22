@@ -80,6 +80,41 @@ defmodule DeckManager.Jumpstart.Buylist do
     }
   end
 
+  @doc """
+  What going from `from` packs per color to `to` per color adds: the new packs
+  (each with what it needs bought once the smaller plan's packs have their
+  cards) and the extra cards to buy. Raises if the bigger plan doesn't keep
+  every pack of the smaller one, since a step that swaps packs out isn't an
+  addition.
+  """
+  def step(from, to, opts \\ []) do
+    pool = Keyword.get_lazy(opts, :pool, &free_cards/0)
+    opts = Keyword.put(opts, :pool, pool)
+    small = plan(from, opts)
+    big = plan(to, opts)
+    kept = MapSet.new(small.packs, &id/1)
+
+    unless MapSet.subset?(kept, MapSet.new(big.packs, &id/1)) do
+      raise "the #{to}-per-color plan drops packs from the #{from}-per-color one"
+    end
+
+    {new, _pool} =
+      big.packs
+      |> Enum.reject(&MapSet.member?(kept, id(&1)))
+      |> Enum.map_reduce(take(pool, demand(small.packs)), &allocate/2)
+
+    buy =
+      for {name, n} <- big.buy,
+          extra = n - Map.get(small.buy, name, 0),
+          extra > 0,
+          into: %{},
+          do: {name, extra}
+
+    %{packs: new, buy: buy, cost: big.cost - small.cost}
+  end
+
+  defp id(pack), do: {pack.row["set"], pack.row["name"]}
+
   # ── Selection ─────────────────────────────────────────────────────────────
 
   defp pick(candidates, slots, pool, prices) do
@@ -164,7 +199,11 @@ defmodule DeckManager.Jumpstart.Buylist do
     end)
   end
 
-  @doc "Owned copies by name, less what the active decks use."
+  # The battle box's own Moxfield deck: its cards are the packs, not a deck
+  # competing with them for copies.
+  @box_deck "jumpstart_battle_box"
+
+  @doc "Owned copies by name, less what the active decks (other than the box) use."
   def free_cards do
     owned =
       "decks/collection.csv"
@@ -174,7 +213,7 @@ defmodule DeckManager.Jumpstart.Buylist do
         Map.update(acc, normalize(row["Name"]), count(row["Count"]), &(&1 + count(row["Count"])))
       end)
 
-    DeckManager.deck_names()
+    (DeckManager.deck_names() -- [@box_deck])
     |> Enum.flat_map(&deck_cards/1)
     |> Enum.reduce(owned, fn {name, n}, acc -> Map.update(acc, name, 0, &max(&1 - n, 0)) end)
   end

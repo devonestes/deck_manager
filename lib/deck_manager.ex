@@ -86,6 +86,7 @@ defmodule DeckManager do
     # {"final_fantasy_remastered", "LKCKJ78Ao0ibohPEq2QRlQ", "2535f467-fd2d-4157-a395-b19fd6520c46"},
     # {"duskmourn_remastered", "In_QeFJrrk-6lenOjdG73w", "49cc2a21-50bd-4e09-9baa-d8740fb39c99"},
     # {"temur_cube", "9aAuKWFZv0iOIzb_dHaQRQ", "e084d46c-ccdf-4bd9-a461-12711b6cb375"},
+    {"jumpstart_battle_box", "g8TS4SSjREahG1MqjIUdmA", "08e45dea-9455-4c46-ac46-0a134e90e11e&"},
     {"on_a_stick", "3eM_REBGcEWHhsn3lHyTkA", "3412c47a-8d2b-4966-85ec-91b727e931fc"}
     # {"vintage_cube", "mU2WbFAfmk6iB0MJxIt-fg", "c602d42e-df1b-4565-9d9f-0b763aac6e6d"}
     #
@@ -544,6 +545,7 @@ defmodule DeckManager do
   defp normalize_name("Vaan, Aspiring Sky Pirate"), do: "Captain Lannery Storm"
   defp normalize_name("Argonath, Pillars of the Kings"), do: "The Ozolith"
   defp normalize_name("Aggro Amalgam"), do: "Voracious Hydra"
+  defp normalize_name("Baron Rivalry"), do: "Deadly Dispute"
 
   defp normalize_name("Doric, Nature's Warden // Doric, Owlbear Avenger"),
     do: "Casal, Lurkwood Pathfinder // Casal, Pathbreaker Owlbear"

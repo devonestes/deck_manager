@@ -1,0 +1,352 @@
+1 Aang, A Lot to Learn
+1 Acrobatic Leap
+1 Advocate of the Beast
+1 Aerial Guide
+1 Air Elemental
+2 Ancestral Anger
+1 Ancestral Blade
+1 Archon of Falling Stars
+1 Arlinn, Voice of the Pack
+1 Armored Kincaller
+1 Army of the Damned
+1 Arrest
+1 Azula Always Lies
+1 Band Together
+1 Banishing Light
+1 Barter in Blood
+1 Basri's Acolyte
+1 Basri's Solidarity
+1 Beetle-Headed Merchants
+1 Blight Keeper
+1 Blindblast
+1 Blood Aspirant
+1 Bogardan Dragonheart
+1 Bone Picker
+1 Bounding Wolf
+1 Brazen Freebooter
+1 Brushstrider
+1 Buzzard-Wasp Colony
+1 Cackling Counterpart
+1 Cage of Hands
+1 Caged Zombie
+1 Callous Inspector
+1 Canopy Stalker
+1 Cartouche of Knowledge
+1 Cartouche of Solidarity
+1 Cathartic Reunion
+1 Caustic Caterpillar
+1 Cemetery Recruitment
+1 Chandra's Pyreling
+1 Charmbreaker Devils
+1 Chart a Course
+1 Coastal Piracy
+1 Colossal Dreadmaw
+1 Commune with Dinosaurs
+1 Corsair Captain
+1 Crashing Tide
+1 Crawl from the Cellar
+1 Crawling Sensation
+1 Crow of Dark Tidings
+1 Cruel Witness
+1 Crushing Canopy
+1 Crypt Lurker
+1 Cyclops Electromancer
+1 Cynette, Jelly Drover
+1 Dai Li Indoctrination
+1 Danitha Capashen, Paragon
+1 Daring Piracy
+1 Daybreak Charger
+1 Dead Weight
+1 Deadly Dispute
+1 Deadly Plot
+1 Deal Gone Bad
+1 Death Wind
+1 Deathbringer Regent
+1 Decree of Justice
+1 Deep Analysis
+1 Defenestrate
+1 Departed Deckhand
+1 Deserter's Disciple
+1 Devouring Swarm
+1 Divine Arrow
+1 Doomed Dissenter
+1 Double Vision
+1 Drag Under
+1 Dragon Egg
+1 Dragon Fodder
+1 Dragon Mage
+1 Draugr Thought-Thief
+1 Drover of the Mighty
+1 Drownyard Explorers
+1 Drowsing Tyrannodon
+1 Dune Beetle
+1 Durable Coilbug
+1 Duskshell Crawler
+1 Dutiful Attendant
+2 Dutiful Replicator
+1 Dwynen's Elite
+1 Earth Rumble Wrestlers
+1 Eaten Alive
+1 Eidolon of Astral Winds
+1 Elderleaf Mentor
+1 Elephant-Rat
+1 Elven Bow
+1 Elvish Rejuvenator
+1 Enlarge
+1 Epic Downfall
+2 Eternal Taskmaster
+1 Expendable Lackey
+1 Explore
+1 Faerie Seer
+1 Faith's Fetters
+1 Faithful Pikemaster
+1 Falkenrath Noble
+1 Fallowsage
+1 Fang, Roku's Companion
+1 Feed the Pack
+1 Feed the Swarm
+1 Felidar Cub
+1 Feline Sovereign
+1 Fencing Ace
+1 Feral Invocation
+1 Feral Prowler
+1 Ferocious Pup
+1 Fetid Imp
+1 Filigree Attendant
+1 Finishing Blow
+1 Fire Nation Raider
+1 Fire Nation Salvagers
+1 Fire Prophecy
+1 Firebending Lesson
+1 Firecannon Blast
+1 Firespitter Whelp
+1 Floodhound
+1 Flutterfox
+1 Fortify
+1 Furnace Whelp
+1 Gadrak, the Crown-Scourge
+1 Gearseeker Serpent
+1 Ghalta, Primal Hunger
+1 Ghirapur Guide
+1 Ghoulraiser
+1 Giant Growth
+1 Giant Ladybug
+1 Gift of the Gargantuan
+1 Gleaming Barrier
+1 Glory Bearers
+1 Gnarlid Colony
+1 Goblin Oriflamme
+1 Goblin Wizardry
+1 Golden-Tail Disciple
+1 Goldhound
+1 Goldvein Pick
+1 Goremand
+1 Gorging Vulture
+2 Gravedigger
+1 Gristle Grinner
+1 Grotesque Mutation
+1 Harbinger of the Tides
+1 Heartfire Immolator
+1 Hearts on Fire
+1 Hei Bai, Spirit of Balance
+1 Hexgold Hoverwings
+1 Hog-Monkey
+1 Hold for Questioning
+1 Hunger of the Howlpack
+1 Hungry Flames
+1 Hungry Megasloth
+1 Hunter's Edge
+1 Impeccable Timing
+1 Imperious Perfect
+1 Improvised Weaponry
+1 Indomitable Will
+1 Infernal Idol
+1 Ingenious Leonin
+1 Initiate's Companion
+1 Invasion Reinforcements
+1 Iridescent Hornbeetle
+1 Iroh's Demonstration
+1 Ironshell Beetle
+1 Isareth the Awakener
+1 Ivy Lane Denizen
+1 Jace's Scrutiny
+1 Kami of Ancient Law
+1 Kargan Dragonrider
+1 Kari Zev, Skyship Raider
+1 Keeper of Fables
+1 Keldon Raider
+1 Kessig Cagebreakers
+1 Kiln Fiend
+1 Kinetic Augur
+1 King of the Pride
+1 Kitesail Corsair
+1 Koala-Sheep
+1 Kraul Swarm
+1 Kuldotha Flamefiend
+1 Lat-Nam Adept
+1 Lavastep Raider
+1 Law-Rune Enforcer
+1 Legion's Judgment
+1 Lena, Selfless Champion
+1 Leonin Scimitar
+1 Leonin Snarecaster
+1 Light the Way
+1 Lightning Visionary
+1 Liliana's Standard Bearer
+2 Liliana, Death's Majesty
+1 Living Lightning
+1 Locked in the Cemetery
+1 Long Feng, Grand Secretariat
+1 Lord of the Accursed
+1 Maalfeld Twins
+1 Magnanimous Magistrate
+1 Magnifying Glass
+1 Majestic Metamorphosis
+1 Make a Stand
+1 Makeshift Battalion
+1 Malefic Scythe
+1 Mechanized Production
+1 Mentor of the Meek
+1 Merrow Reejerey
+1 Midnight Guard
+1 Might of the Masses
+1 Mild-Mannered Librarian
+1 Militant Inquisitor
+1 Mirran Bardiche
+1 Moan of the Unhallowed
+1 Moldgraf Millipede
+1 Mongoose Lizard
+1 Morbid Opportunist
+1 Murder
+1 Mystic Skyfish
+1 Nantuko Cultivator
+1 Nature's Way
+1 Neerdiv, Devious Diver
+1 Nessian Hornbeetle
+1 Nightguard Patrol
+1 Nightveil Sprite
+1 Ninth Bridge Patrol
+1 Nyx-Fleece Ram
+1 Obstinate Baloth
+1 Omen of the Sea
+1 One With the Wind
+1 Opt
+1 Ozox, the Clattering King
+1 Pacifism
+1 Path to Redemption
+1 Persistent Specimen
+1 Phalanx Tactics
+1 Pirate's Cutlass
+1 Plaguecrafter
+1 Plate Armor
+2 Plundering Predator
+1 Pouncing Cheetah
+1 Predator's Howl
+1 Predator's Strike
+1 Press for Answers
+1 Pretending Poxbearers
+1 Prey Upon
+1 Pridemalkin
+1 Primeval Herald
+1 Prosperous Pirates
+1 Psemilla, Meletian Poet
+1 Rabaroo Troop
+1 Radiant's Judgment
+1 Raise the Alarm
+1 Rampant Growth
+1 Rapacious Dragon
+1 Raze the Effigy
+1 Reckless Amplimancer
+1 Reckless Scholar
+1 Regal Caracal
+1 Relentless Pursuit
+1 Returned Reveler
+1 Revoke Demise
+1 Rigging Runner
+1 Rishadan Airship
+1 Roots of Wisdom
+1 Rough Rhino Cavalry
+1 Sabertooth Mauler
+1 Sailor of Means
+1 Sandbenders' Storm
+1 Sarkhan's Rage
+1 Sarkhan's Whelp
+1 Sarkhan, the Dragonspeaker
+1 Saurian Symbiote
+1 Savage Stomp
+1 Savannah Lions
+1 Scholar of Combustion
+1 Scorching Dragonfire
+1 Screaming Swarm
+1 Selfless Savior
+1 Shambling Ghast
+1 Shambling Suit
+1 Shardless Outlander
+1 Shock
+1 Shore Keeper
+1 Siege Striker
+1 Skullslither Worm
+2 Skyhunter Patrol
+1 Slinza, the Spiked Stampede
+1 Soul Read
+1 Spectral Hunt-Caller
+1 Spectral Sailor
+1 Sphinx of Enlightenment
+1 Spined Tyrranax
+1 Sporeback Wolf
+1 Sprite Noble
+2 Starlight Snare
+1 Stitcher's Supplier
+1 Stolen by the Fae
+1 Stone Haven Outfitter
+1 Stonybrook Angler
+1 Storm Fleet Pyromancer
+1 Sudden Insight
+1 Suki, Courageous Rescuer
+1 Sunblade Samurai
+1 Suspicious Shambler
+1 Swaggering Corsair
+1 Swarm Shambler
+1 Synchronized Eviction
+1 Syr Elenora, the Discerning
+1 That's Rough Buddy
+1 Thermo-Alchemist
+1 Thopter Mechanic
+1 Thrashing Brontodon
+1 Thrill of Possibility
+1 Thundering Spineback
+1 Tide Skimmer
+1 Tiger-Dillo
+1 Time to Feed
+1 Tormenting Voice
+1 Towering-Wave Mystic
+1 Tragic Slip
+1 Trial of Knowledge
+1 Triton Shorestalker
+1 Trove of Temptation
+1 Twin Blades
+1 Uncaged Fury
+1 Uncle Iroh
+1 Undead Butler
+1 Unquestioned Authority
+1 Valorous Steed
+1 Vedalken Engineer
+1 Vengeful Villagers
+1 Village Rites
+1 Voyage's End
+1 Wake Thrasher
+1 Wakedancer
+1 Waker of Waves
+1 Wall of Lost Thoughts
+1 War-Name Aspirant
+1 Waterknot
+1 Watertrap Weaver
+1 Weight of Conscience
+1 Welding Sparks
+1 Windrider Patrol
+1 Winged Words
+1 Wolfwillow Haven
+1 Woodland Liege
+1 Young Pyromancer
+1 Zada, Hedron Grinder
+1 Zuko, Seeking Honor

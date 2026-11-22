@@ -1,10 +1,11 @@
-22 Treasure (Artifact — Treasure)
+23 Treasure (Artifact — Treasure)
     bant_tokens
     dinos
     doric
     gitrog_ride
     henzie
     izzet_spells
+    jumpstart_battle_box
     knights
     korvold
     kotis
@@ -21,13 +22,14 @@
     ur_dragon
     wanderer_keruga
     x_spells
-18 Copy (copy)
+19 Copy (copy)
     5c_eldrazi
     aesi
     bant_tokens
     dandan
     dinos
     henzie
+    jumpstart_battle_box
     knights
     mishra
     monarch
@@ -66,15 +68,22 @@
     korvold
     on_a_stick
     toph_lands
+5 Insect (1/1 green Creature — Insect)
+    aesi
+    jumpstart_battle_box
+    omo
+    on_a_stick
+    toph_lands
+5 Zombie (2/2 black Creature — Zombie)
+    jumpstart_battle_box
+    korvold
+    omo
+    on_a_stick
+    terra
 4 Beast (4/4 green Creature — Beast)
     aesi
     bant_tokens
     gitrog_ride
-    toph_lands
-4 Insect (1/1 green Creature — Insect)
-    aesi
-    omo
-    on_a_stick
     toph_lands
 4 Orc Army (0/0 black Creature — Orc Army)
     korvold
@@ -86,26 +95,42 @@
     bant_tokens
     gitrog_ride
     wanderer_keruga
-4 Zombie (2/2 black Creature — Zombie)
-    korvold
-    omo
+4 Soldier (1/1 white Creature — Soldier)
+    jumpstart_battle_box
+    moogles
+    mw_control
     on_a_stick
-    terra
+3 Angel (4/4 white Creature — Angel) [Flying]
+    jumpstart_battle_box
+    monarch
+    mw_control
+3 Clue (Artifact — Clue)
+    jumpstart_battle_box
+    korvold
+    on_a_stick
 3 Gnome (1/1 colorless Artifact Creature — Gnome)
     bant_tokens
     on_a_stick
     terra
+3 Knight (2/2 white Creature — Knight) [Vigilance]
+    jumpstart_battle_box
+    knights
+    on_a_stick
+3 Saproling (1/1 green Creature — Saproling)
+    bant_tokens
+    jumpstart_battle_box
+    morphs
 3 Shapeshifter (3/2 colorless Creature — Shapeshifter) [Changeling]
     knights
     korvold
     nazgul
-3 Soldier (1/1 white Creature — Soldier)
-    moogles
-    mw_control
-    on_a_stick
 3 Spirit (1/1 white Creature — Spirit) [Flying]
     bant_tokens
     monarch
+    on_a_stick
+3 Wolf (2/2 green Creature — Wolf)
+    gitrog_ride
+    jumpstart_battle_box
     on_a_stick
 3 Wurm (3/3 colorless Artifact Creature — Wurm) [Deathtouch]
     henzie
@@ -118,9 +143,6 @@
 2 Agate Instigator (1/1 red Creature — Lizard Rogue)
     moogles
     on_a_stick
-2 Angel (4/4 white Creature — Angel) [Flying]
-    monarch
-    mw_control
 2 Badger (3/3 green Creature — Badger)
     aesi
     gitrog_ride
@@ -130,27 +152,39 @@
 2 Blood (Artifact — Blood)
     knights
     on_a_stick
-2 Clue (Artifact — Clue)
-    korvold
-    on_a_stick
 2 Dinosaur (3/1 red Creature — Dinosaur)
     dinos
     ur_dragon
+2 Dinosaur (3/3 green Creature — Dinosaur) [Trample]
+    dinos
+    jumpstart_battle_box
 2 Eldrazi (10/10 colorless Creature — Eldrazi)
     mishra
     moogles
 2 Elemental (5/3 green Creature — Elemental)
     aesi
     toph_lands
+2 Elf Warrior (1/1 green Creature — Elf Warrior)
+    bant_tokens
+    jumpstart_battle_box
 2 Everywhere (Land)
     aesi
     on_a_stick
+2 Faerie (1/1 blue Creature — Faerie) [Flying]
+    gitrog_ride
+    jumpstart_battle_box
 2 Fanatic of Rhonas (4/4 black Creature — Zombie Snake Druid)
     bant_tokens
     dinos
+2 Fish (1/1 blue Creature — Fish) [This creature can't be blocked.]
+    jumpstart_battle_box
+    on_a_stick
 2 Fungus Dinosaur (*/* green Creature — Fungus Dinosaur)
     gitrog_ride
     henzie
+2 Goblin (1/1 red Creature — Goblin)
+    jumpstart_battle_box
+    on_a_stick
 2 Hero (1/1 colorless Creature — Hero)
     aesi
     moogles
@@ -163,15 +197,9 @@
 2 Knight (2/2 white Creature — Knight)
     knights
     terra
-2 Knight (2/2 white Creature — Knight) [Vigilance]
-    knights
-    on_a_stick
 2 Pest (1/1 black/green Creature — Pest) [When this creature dies, you gain 1 life.]
     korvold
     ur_dragon
-2 Saproling (1/1 green Creature — Saproling)
-    bant_tokens
-    morphs
 2 Servo (1/1 colorless Artifact Creature — Servo)
     korvold
     on_a_stick
@@ -183,9 +211,6 @@
     on_a_stick
 2 Warrior (1/1 red Creature — Warrior)
     monarch
-    on_a_stick
-2 Wolf (2/2 green Creature — Wolf)
-    gitrog_ride
     on_a_stick
 
 5c_eldrazi
@@ -201,21 +226,18 @@ aesi
 bant_tokens
     Cat Beast (2/2 white Creature — Cat Beast)
     Detective (2/2 blue/white Creature — Detective)
-    Elf Warrior (1/1 green Creature — Elf Warrior)
     Faerie Dragon (1/1 blue Creature — Faerie Dragon) [Flying]
 
 dinos
     Dinosaur (*/* green Creature — Dinosaur)
     Dinosaur (2/2 red/white Creature — Dinosaur) [Flying, haste]
     Dinosaur (3/3 green Creature — Dinosaur)
-    Dinosaur (3/3 green Creature — Dinosaur) [Trample]
     Dinosaur Beast (*/* green Creature — Dinosaur Beast) [Trample]
     Dinosaur Egg (0/1 green Creature — Dinosaur Egg)
 
 gitrog_ride
     Centaur (3/3 green Creature — Centaur) [Protection from black]
     Dog (1/1 white Creature — Dog)
-    Faerie (1/1 blue Creature — Faerie) [Flying]
     Iridescent Vinelasher (1/1 black Creature — Lizard Assassin)
 
 henzie
@@ -224,6 +246,17 @@ henzie
 izzet_spells
     Ape (3/3 green Creature — Ape)
     Wicked // Cursed (Enchantment — Aura Role // Enchantment — Aura Role)
+
+jumpstart_battle_box
+    Ally (1/1 white Creature — Ally)
+    Cat (1/1 white Creature — Cat) [Lifelink]
+    Dragon (2/2 red Creature — Dragon) [Flying; {R}: This creature gets +1/+0 until end of turn.]
+    Elemental (1/1 red Creature — Elemental)
+    Goblin Wizard (1/1 red Creature — Goblin Wizard) [Prowess]
+    Ragavan (2/1 red Legendary Creature — Monkey)
+    Rebel (2/2 red Creature — Rebel)
+    Thopter (1/1 colorless Artifact Creature — Thopter) [Flying]
+    Warrior (1/1 white Creature — Warrior) [Vigilance]
 
 knights
     Knight (2/2 blue/white Creature — Knight) [Vigilance]
@@ -273,9 +306,7 @@ omo
 on_a_stick
     Bird (1/1 white Creature — Bird) [Flying]
     Drone (1/1 colorless Artifact Creature — Drone) [Flying; This token can block only creatures with flying.]
-    Fish (1/1 blue Creature — Fish) [This creature can't be blocked.]
     Goat (0/1 white Creature — Goat)
-    Goblin (1/1 red Creature — Goblin)
     Incubator // Phyrexian (Artifact — Incubator // 0/0 colorless Artifact Creature — Phyrexian)
     Insect (2/1 white Creature — Insect) [Flying]
     Jace (Planeswalker — Jace) [−1: Surveil 1.; −3: Draw a card.]

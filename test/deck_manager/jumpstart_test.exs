@@ -175,4 +175,17 @@ defmodule DeckManager.JumpstartTest do
     assert Jumpstart.normalize_name("Adept 1") == Jumpstart.normalize_name("Adept (1)")
     assert Jumpstart.normalize_name("blink  2") == Jumpstart.normalize_name("Blink 2")
   end
+
+  test "rare_count/1 counts rare and mythic spells, not lands" do
+    cards = [
+      %{count: 1, name: "Baneslayer Angel", rarity: "mythic", land?: false},
+      %{count: 1, name: "Serra Angel", rarity: "rare", land?: false},
+      %{count: 1, name: "Pacifism", rarity: "common", land?: false},
+      %{count: 1, name: "Some Rare Land", rarity: "rare", land?: true}
+    ]
+
+    assert Jumpstart.rare_count(cards) == 2
+    assert Jumpstart.default_tier(2) == "rare"
+    assert Jumpstart.default_tier(1) == "common"
+  end
 end

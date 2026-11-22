@@ -1,0 +1,24 @@
+Ally (1/1 white Creature — Ally)
+Angel (4/4 white Creature — Angel) [Flying]
+Cat (1/1 white Creature — Cat) [Lifelink]
+Clue (Artifact — Clue)
+Copy (copy)
+Dinosaur (3/3 green Creature — Dinosaur) [Trample]
+Dragon (2/2 red Creature — Dragon) [Flying; {R}: This creature gets +1/+0 until end of turn.]
+Elemental (1/1 red Creature — Elemental)
+Elf Warrior (1/1 green Creature — Elf Warrior)
+Faerie (1/1 blue Creature — Faerie) [Flying]
+Fish (1/1 blue Creature — Fish) [This creature can't be blocked.]
+Goblin (1/1 red Creature — Goblin)
+Goblin Wizard (1/1 red Creature — Goblin Wizard) [Prowess]
+Insect (1/1 green Creature — Insect)
+Knight (2/2 white Creature — Knight) [Vigilance]
+Ragavan (2/1 red Legendary Creature — Monkey)
+Rebel (2/2 red Creature — Rebel)
+Saproling (1/1 green Creature — Saproling)
+Soldier (1/1 white Creature — Soldier)
+Thopter (1/1 colorless Artifact Creature — Thopter) [Flying]
+Treasure (Artifact — Treasure)
+Warrior (1/1 white Creature — Warrior) [Vigilance]
+Wolf (2/2 green Creature — Wolf)
+Zombie (2/2 black Creature — Zombie)

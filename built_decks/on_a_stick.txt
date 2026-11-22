@@ -1,15 +1,13 @@
 Agonasaur Rex (PROXY)
 Archetype of Aggression (PROXY)
-Armus, Skin of Evil (PROXY)
 Boggart Trawler // Boggart Bog (PROXY)
 Crystalline Entity (PROXY)
-Data, New Life (PROXY)
 Dreamroot Cascade (PROXY)
 Emeritus of Abundance // Regrowth (PROXY)
 Grave Researcher // Reanimate (PROXY)
 Hydroelectric Specimen // Hydroelectric Laboratory (PROXY)
 Icetill Explorer (PROXY)
-Kurn, Son of Mogh (PROXY)
+Mentor of the Meek (PROXY)
 Misty Rainforest (PROXY)
 Moonshadow (PROXY)
 Overgrown Farmland (PROXY)
@@ -22,7 +20,6 @@ Shipwreck Marsh (PROXY)
 Solitude (PROXY)
 Squee, Goblin Nabob (PROXY)
 Stormcarved Coast (PROXY)
-Subcommander T'Pol (PROXY)
 Verdant Catacombs (PROXY)
 Vibrance (PROXY)
 Watery Grave (PROXY)
@@ -46,6 +43,7 @@ Anticausal Vestige
 Arabella, Abandoned Doll
 Archfiend of Ifnir
 Arid Mesa
+Armus, Skin of Evil
 Aven Interrupter
 Azure Beastbinder
 Baleful Strix
@@ -91,6 +89,7 @@ Courser of Kruphix
 Cruel Celebrant
 Cuboid Colony
 Darkslick Shores
+Data, New Life
 Deathcap Glade
 Deserted Beach
 Diamond Weapon
@@ -170,6 +169,7 @@ Jill, Shiva's Dominant // Shiva, Warden of Ice
 Junji, the Midnight Sky
 Kessig Cagebreakers
 Krenko, Tin Street Kingpin
+Kurn, Son of Mogh
 Kutzil, Malamet Exemplar
 Lion Sash
 Lita, Little Orphan Amphibian
@@ -187,7 +187,6 @@ Marvin, Murderous Mimic
 Massacre Girl
 Massacre Wurm
 Master of Etherium
-Mentor of the Meek
 Meteor Golem
 Meticulous Archive
 Mighty Mutanimals
@@ -290,6 +289,7 @@ Stingerback Terror
 Stitcher's Supplier
 Stoic Sphinx
 Stomping Ground
+Subcommander T'Pol
 Subtlety
 Summon: Brynhildr
 Summon: Fenrir
