@@ -15,6 +15,7 @@ Incubator // Phyrexian (Artifact — Incubator // 0/0 colorless Artifact Creatur
 Insect (1/1 green Creature — Insect)
 Insect (2/1 white Creature — Insect) [Flying]
 Jace (Planeswalker — Jace) [−1: Surveil 1.; −3: Draw a card.]
+Kithkin (1/1 green/white Creature — Kithkin)
 Knight (2/2 white Creature — Knight) [Vigilance]
 Lander (Artifact — Lander) [{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.]
 Map (Artifact — Map)

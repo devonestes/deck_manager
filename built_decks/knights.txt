@@ -43,6 +43,7 @@ Island
 Isolated Chapel
 Kindred Discovery
 Kindred Dominance
+Kindred Judgment
 Kinsbaile Cavalier
 Knight Exemplar
 Locthwain Lancer
@@ -86,7 +87,6 @@ Talisman of Dominance
 Talisman of Progress
 Teferi's Protection
 The Council of Four
-Unbreakable Formation
 Underground River
 Valiant Knight
 Vault of Champions

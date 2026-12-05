@@ -57,6 +57,7 @@ Nissa, Ascended Animist
 Nyxbloom Ancient
 Omnath, Locus of Rage
 Otawara, Soaring City
+Pah-Wraith
 Pathbreaker Ibex
 Pyrewood Gearhulk
 Ranger's Path
@@ -82,7 +83,6 @@ Sulfur Falls
 Sun Quan, Lord of Wu
 Sunbird's Invocation
 Surrak Dragonclaw
-Tatyova, Benthic Druid
 Temur Sabertooth
 Terror of the Peaks
 Thornspire Verge

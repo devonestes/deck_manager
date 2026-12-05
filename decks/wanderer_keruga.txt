@@ -40,6 +40,7 @@
 1 Nyxbloom Ancient (THB) 190
 1 Omnath, Locus of Rage (BFZ) 217
 1 Otawara, Soaring City (NEO) 271
+1 Pah-Wraith (TRK) 160
 1 Pathbreaker Ibex (SLD) 307
 1 Pyrewood Gearhulk (DFT) 216
 1 Ranger's Path (M13) 186
@@ -63,7 +64,6 @@
 1 Sun Quan, Lord of Wu (CMM) 123
 1 Sunbird's Invocation (SCD) 159
 1 Surrak Dragonclaw (KTK) 206
-1 Tatyova, Benthic Druid (FDN) 247
 1 Temur Sabertooth (NCC) 315
 1 Terror of the Peaks (M21) 369
 1 Thornspire Verge (DSK) 333

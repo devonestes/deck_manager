@@ -52,7 +52,6 @@ Big Game Hunter
 Biting-Palm Ninja
 Blackcleave Cliffs
 Blade of the Oni
-Blazing Rootwalla
 Blood Artist
 Blood Crypt
 Bloodbraid Challenger
@@ -74,8 +73,8 @@ Canyon Slough
 Captain Lannery Storm
 Carnage, Crimson Chaos
 Cataclysmic Gearhulk
+Catharsis
 Chainer, Nightmare Adept
-Cheering Crowd
 Chrome Dome
 Cloudblazer
 Coastal Peak
@@ -98,6 +97,7 @@ Disruptive Stormbrood // Petty Revenge
 Disruptor of Currents
 Dokuchi Silencer
 Doomed Traveler
+Dr. Leonard "Bones" McCoy
 Dragon's Rage Channeler
 Dryad Arbor
 Dyadrine, Synthesis Amalgam
@@ -152,12 +152,12 @@ Hogaak, Arisen Necropolis
 Honest Rutstein
 Hope-Ender Coatl
 Hopeful Initiate
-Hormagaunt Horde
 Horned Loch-Whale // Lagoon Breach
 Imodane's Recruiter // Train Troops
 Indebted Spirit
 Inspiring Vantage
 Inti, Seneschal of the Sun
+Iron Man, Master of Machines
 Iron Spider, Stark Upgrade
 Ironhoof Boar
 Irrigated Farmland
@@ -179,6 +179,7 @@ Loot, the Pathfinder
 Luminarch Aspirant
 Lurrus of the Dream-Den
 Lush Portico
+Machinesmith Automaton
 Magda, Brazen Outlaw
 Magmakin Artillerist
 Malcolm, Alluring Scoundrel
@@ -202,7 +203,6 @@ Mystic Snake
 Nashi, Moon Sage's Scion
 Nesting Bot
 Network Disruptor
-Nevermaker
 Night Incarnate
 Nighthowler
 Nightpack Ambusher
@@ -217,6 +217,7 @@ Omnivorous Flytrap
 Ophiomancer
 Ornery Tumblewagg
 Ornithopter of Paradise
+Overcharged Amalgam
 Overlord of the Balemurk
 Overlord of the Boilerbilges
 Overlord of the Floodpits
@@ -227,7 +228,6 @@ Patchwork Beastie
 Pia, Aether Ascetic
 Piggy Bank
 Pinnacle Emissary
-Plumecreed Escort
 Preacher of the Schism
 Professional Face-Breaker
 Prosperous Thief
@@ -240,12 +240,14 @@ Realm-Cloaked Giant // Cast Off
 Reinforced Ronin
 Renata, Called to the Hunt
 Repurposed Enforcer
+Rescue, Pepper Potts
 Research Thief
 Reservoir Kraken
 Restoration Angel
 Royal Assassin
 Sacred Foundry
 Sakashima's Student
+Sanctum Lurker
 Satya, Aetherflux Genius
 Satyr Wayfinder
 Sauron, the Dark Lord
@@ -311,7 +313,6 @@ Thalia and The Gitrog Monster
 The Unagi of Kyoshi Island
 The Wandering Rescuer
 Thief of Sanity
-Thought Monitor
 Thraben Inspector
 Thundering Falls
 Timeline Culler
@@ -351,7 +352,6 @@ Wrecking Ogre
 Wren's Run Hydra
 Wurmcoil Engine
 Y'shtola Rhul
-Yahenni, Undying Partisan
 Yawgmoth, Thran Physician
 Yorion, Sky Nomad
 Yoshimaru, Scrappy Stray

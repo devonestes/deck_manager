@@ -43,6 +43,7 @@
 1 Isolated Chapel (LCC) 337
 1 Kindred Discovery (CLB) 81
 1 Kindred Dominance (CMM) 640
+1 Kindred Judgment (FRA) 13
 1 Kinsbaile Cavalier (DDG) 17
 1 Knight Exemplar (MOC) 192
 1 Locthwain Lancer (MOC) 27
@@ -82,7 +83,6 @@
 1 Talisman of Progress (MRD) 256
 1 Teferi's Protection (C17) 8
 1 The Council of Four (CLB) 530
-1 Unbreakable Formation (MOC) 213
 1 Underground River (BRO) 267
 1 Valiant Knight (MOC) 214
 1 Vault of Champions (CMR) 715

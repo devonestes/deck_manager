@@ -26,7 +26,6 @@
 1 Biting-Palm Ninja (NEO) 88
 1 Blackcleave Cliffs (OTC) 272
 1 Blade of the Oni (NEO) 377
-1 Blazing Rootwalla (MH2) 404
 1 Blood Artist (LCC) 182
 1 Blood Crypt (RVR) 397
 1 Bloodbraid Challenger (M3C) 122
@@ -49,8 +48,8 @@
 1 Captain Lannery Storm (LCC) 218
 1 Carnage, Crimson Chaos (SPM) 125
 1 Cataclysmic Gearhulk (NEC) 81
+1 Catharsis (ECL) 209
 1 Chainer, Nightmare Adept (C19) 39
-1 Cheering Crowd (SPM) 126
 1 Chrome Dome (TMT) 172
 1 Cloudblazer (BLC) 249
 1 Coastal Peak (MSC) 232
@@ -74,6 +73,7 @@
 1 Disruptor of Currents (ECL) 303
 1 Dokuchi Silencer (NEO) 95
 1 Doomed Traveler (IMA) 16
+1 Dr. Leonard "Bones" McCoy (TRK) 197
 1 Dragon's Rage Channeler (MB2) 56
 1 Dreamroot Cascade (VOW) 282
 1 Dryad Arbor (FUT) 174
@@ -131,7 +131,6 @@
 1 Honest Rutstein (OTJ) 207
 1 Hope-Ender Coatl (MH3) 64
 1 Hopeful Initiate (INR) 343
-1 Hormagaunt Horde (40K) 93
 1 Horned Loch-Whale / Lagoon Breach (WOE) 278
 1 Hydroelectric Specimen / Hydroelectric Laboratory (MH3) 240
 1 Icetill Explorer (EOE) 343
@@ -139,6 +138,7 @@
 1 Indebted Spirit (MH3) 31
 1 Inspiring Vantage (OTJ) 303
 1 Inti, Seneschal of the Sun (LCI) 156
+1 Iron Man, Master of Machines (MSH) 216
 1 Iron Spider, Stark Upgrade (SPM) 279
 1 Ironhoof Boar (NEO) 148
 1 Irrigated Farmland (AKH) 245
@@ -160,6 +160,7 @@
 1 Luminarch Aspirant (ZNR) 24
 1 Lurrus of the Dream-Den (MUL) 51
 1 Lush Portico (MKM) 327
+1 Machinesmith Automaton (MSH) 144
 1 Magda, Brazen Outlaw (KHM) 142
 1 Magmakin Artillerist (DFT) 137
 1 Malcolm, Alluring Scoundrel (LCI) 63
@@ -186,7 +187,6 @@
 1 Nashi, Moon Sage's Scion (NEO) 343
 1 Nesting Bot (DFT) 22
 1 Network Disruptor (NEO) 71
-1 Nevermaker (PLST) MOR-44
 1 Night Incarnate (C18) 17
 1 Nighthowler (CLB) 764
 1 Nightpack Ambusher (M20) 185
@@ -201,6 +201,7 @@
 1 Ophiomancer (C13) 84
 1 Ornery Tumblewagg (OTJ) 171
 1 Ornithopter of Paradise (MH2) 430
+1 Overcharged Amalgam (VOW) 71
 1 Overgrown Farmland (MID) 283
 1 Overgrown Tomb (RVR) 407
 1 Overlord of the Balemurk (DSK) 113
@@ -213,7 +214,6 @@
 1 Pia, Aether Ascetic (FRA) 264
 1 Piggy Bank (DSK) 148
 1 Pinnacle Emissary (EOE) 223
-1 Plumecreed Escort (BLB) 65
 1 Polluted Delta (MH3) 438
 1 Preacher of the Schism (LCI) 113
 1 Professional Face-Breaker (J22) 581
@@ -227,6 +227,7 @@
 1 Reinforced Ronin (NEO) 158
 1 Renata, Called to the Hunt (MUL) 28
 1 Repurposed Enforcer (FRA) 19
+1 Rescue, Pepper Potts (MSC) 755
 1 Research Thief (NEC) 16
 1 Reservoir Kraken (SNC) 56
 1 Restoration Angel (BLC) 150
@@ -235,6 +236,7 @@
 1 Sacred Foundry (RVR) 409
 1 Sakashima's Student (PCA) 24
 1 Salt Vampire (TRK) 127
+1 Sanctum Lurker (FRA) 64
 1 Satya, Aetherflux Genius (M3C) 3
 1 Satyr Wayfinder (BNG) 136
 1 Sauron, the Dark Lord (LTR) 224
@@ -305,7 +307,6 @@
 1 The Unagi of Kyoshi Island (TLA) 319
 1 The Wandering Rescuer (DSK) 351
 1 Thief of Sanity (GRN) 205
-1 Thought Monitor (MKC) 121
 1 Thraben Inspector (SOI) 44
 1 Thundering Falls (MKM) 331
 1 Timeline Culler (EOE) 121
@@ -350,7 +351,6 @@
 1 Wren's Run Hydra (MH2) 183
 1 Wurmcoil Engine (SOM) 223
 1 Y'shtola Rhul (FIN) 86
-1 Yahenni, Undying Partisan (LCC) 214
 1 Yawgmoth, Thran Physician (TSR) 336
 1 Yeva, Nature's Herald (RVR) 162
 1 Yorion, Sky Nomad (MUL) 64
