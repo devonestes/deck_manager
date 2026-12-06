@@ -1,277 +1,272 @@
-1 A.I.M. Synthoids (MSH) 242
 1 Abrade (FDN) 188
-1 Accorder Paladin (PLST) MBS-1
+1 Academy Instructor (TRK) 137
 1 Accursed Marauder (MH3) 80
-1 Adanto Vanguard (PLST) XLN-1
 1 Aerie Auxiliary (MH3) 18
 1 Aftermath Analyst (MKM) 148
+1 Agatha's Champion (WOE) 160
 1 Agent 13, Sharon Carter (MSH) 1
-1 Agonizing Remorse (STA) 24
-1 Ahn-Crop Crasher (J25) 514
-1 Air Nomad Legacy (TLA) 206
+1 Alirios, Enraptured (THB) 42
 1 All-Fates Stalker (EOE) 3
 1 Amazing Acrobatics (SPM) 25
 1 Amethyst Dragon / Explosive Crystal (CLB) 160
+1 Amok Time (TRK) 183
 1 Anafenza, Kin-Tree Spirit (MUL) 1
+1 Anep, Vizier of Hazoret (J25) 46
+1 Animal Attendant (TLE) 128
 1 Animate Dead (LEB) 93
 1 Arabella, Abandoned Doll (DSK) 208
 1 Arbor Elf (M13) 160
-1 Arc Trail (SOM) 81
 1 Archetype of Courage (BNG) 4
-1 Archive Dragon (WOE) 41
+1 Archfiend of Sorrows (MH2) 74
+1 Armored Scrapgorger (ONE) 158
 1 Arms of Hadar (CLB) 113
-1 Artisan of Kozilek (CMM) 801
+1 Arni Slays the Troll (KHM) 201
 1 Ash Barrens (BRC) 174
-1 Ashnod's Altar (5ED) 349
-1 At Knifepoint (OTJ) 193
-1 Atraxi Warden (WHO) 12
 1 Autarch Mammoth (DFT) 153
 1 Avacyn's Pilgrim (ISD) 170
 1 Baleful Strix (MKC) 200
 1 Balmor, Battlemage Captain (FDN) 237
-1 Bane of Bala Ged (CMM) 802
-1 Bannerhide Krushok (MH2) 149
-1 Basalt Monolith (LEB) 232
 1 Bastion of Remembrance (BLC) 179
 1 Battle at the Big Bridge (FCA) 9
 1 Battle Screech (MH1) 4
-1 Beanstalk Giant / Fertile Footsteps (ELD) 149
-1 Beast Within (ONC) 104
 1 Behold the Unspeakable / Vision of the Unspeakable (NEO) 48
+1 Benevolent River Spirit (TLA) 45
+1 Bestial Incursion (FRA) 98
 1 Biomechan Engineer (EOE) 213
 1 Bitter Reunion (OTC) 156
 1 Bitter Triumph (LCI) 91
-1 Blackcleave Cliffs (OTC) 272
-1 Blood Artist (LCC) 182
+1 Black Mage's Rod (FIN) 90
+1 Blastoneuron (TRK) 96
 1 Blood Crypt (RVR) 397
+1 Blood Fountain (VOW) 95
 1 Bloodbraid Elf (M3C) 256
+1 Bloodsoaked Insight / Sanguine Morass (MH3) 252
+1 Bloodtithe Harvester (VOW) 310
 1 Blossom Prancer (NEO) 175
-1 Bonder's Ornament (PLST) C20-67
 1 Bone Shards (MH2) 76
 1 Bonesplitter (MRD) 146
+1 Boomerang Basics (TLA) 46
+1 Bothersome Noisemaker (HOB) 89
+1 Bottomless Pool / Locker Room (DSK) 43
 1 Bountiful Landscape (MH3) 217
 1 Brainstorm (MB2) 155
+1 Brainsurge (MH3) 53
 1 Bramble Wurm (VOW) 189
 1 Brawn, Amadeus Cho (MSC) 567
-1 Brazen Collector (BLB) 128
 1 Breeding Pool (RVR) 399
 1 Bridgeworks Battle / Tanglespan Bridgeworks (MH3) 249
 1 Brimstone Volley (CNS) 138
+1 Builder's Talent (BLB) 5
+1 Burn, Burn, Tree and Fern (HOB) 90
 1 Burst Lightning (FDN) 192
+1 Bushwhack (FDN) 215
 1 Cactusfolk Sureshot (OTJ) 199
 1 Call of the Death-Dweller (IKO) 78
+1 Callous Sell-Sword / Burn Together (WOE) 221
 1 Canyon Crab (OTJ) 40
-1 Carrion Feeder (EMA) 84
+1 Carrot Cake (BLB) 7
+1 Case of the Gateway Express (MKM) 8
 1 Cast Out (PLST) AKH-8
 1 Cathar Commando (FDN) 139
 1 Chain Lightning (DMR) 113
-1 Chainweb Aracnir (THB) 167
-1 Charging Monstrosaur (XLN) 138
 1 Charging Strifeknight (SOS) 110
 1 Chart a Course (LCI) 48
 1 Choco-Comet (FIN) 132
+1 Chromatic Star (BRR) 11
 1 Circuit Mender (PLST) NEO-242
 1 City of Brass (MB2) 240
+1 Clarion Spirit (KHM) 6
 1 Cliffhaven Kitesail (ZNR) 243
+1 Clockwork Percussionist (DSK) 295
 1 Cloudgoat Ranger (PLST) LRW-10
-1 Coastline Marauders (CMR) 168
-1 Codecracker Hound (EOE) 50
 1 Cogwork Librarian (CNS) 58
 1 Collector's Vault (WOE) 244
 1 Colossal Skyturtle (NEO) 216
 1 Combat Thresher (BRO) 35
 1 Confounding Riddle (LCI) 50
 1 Consider (MKC) 98
+1 Constable Odo (TRK) 230
 1 Contaminated Landscape (MH3) 218
 1 Control Magic (4ED) 64
 1 Coruscation Mage (BLB) 131
 1 Counterspell (TMP) 57
+1 Craftwork Crusher (FRA) 127
+1 Craig Boone, Novac Guard (PIP) 100
+1 Crude Bent Blade (HOB) 63
 1 Cult Conscript (DMU) 88
-1 Curiosity (WOT) 17
 1 Curse of Disturbance (C17) 16
 1 Curse of Predation (C13) 140
 1 Cut Down (DMU) 432
 1 Cynette, Jelly Drover (J25) 35
 1 Dalkovan Packbeasts (TDM) 7
+1 Damage Control Crew (SPM) 99
 1 Dance of the Dead (ICE) 118
+1 Data, New Life (TRK) 52
 1 Dauntless Scrapbot (EOE) 237
-1 Dawnbringer Cleric (CLB) 15
 1 Daze (PLST) DD2-23
 1 Deceptive Landscape (MH3) 219
 1 Deep-Cavern Bat (LCI) 102
+1 Defiled Crypt / Cadaver Lab (DSK) 91
 1 Demonic Tutor (3ED) 105
 1 Descendant of Storms (TDM) 8
+1 Desolation Prowler (HOB) 64
 1 Devoted Druid (SHM) 110
 1 Dewdrop Cure (BLB) 10
-1 Dinrova Horror (BBD) 220
 1 Diresight (BLB) 91
 1 Dismember (NPH) 57
 1 Disruptive Stormbrood / Petty Revenge (TDM) 178
-1 Dragon Sniper (TDM) 139
-1 Dragon Trainer (FDN) 84
+1 Dockside Chef (PLST) NEO-93
 1 Dragon's Rage Channeler (MB2) 56
 1 Dragoon's Lance (FIN) 17
+1 Dreadwing Scavenger (FDN) 118
 1 Dream Beavers (TMT) 62
-1 Drown in Sorrow (2XM) 91
-1 Duress (ONE) 92
+1 Drowner of Truth / Drowned Jungle (MH3) 253
 1 Duskwatch Recruiter / Krallenhorde Howler (INR) 193
+1 Eagles of the North (LTR) 7
 1 Earthrumbler (DFT) 160
-1 Echoing Truth (DST) 21
 1 Eddymurk Crab (BLB) 48
-1 Eden, Seat of the Sanctum (FIN) 277
 1 Elas il-Kor, Sadistic Pilgrim (DMU) 297
 1 Eldrazi Ravager (MH3) 5
 1 Eldrazi Repurposer (MH3) 150
-1 Eldrazi Skyspawner (BFZ) 58
-1 Electrostatic Infantry (DMU) 122
 1 Elite Interceptor / Rejoinder (SOS) 12
 1 Elite Scaleguard (FRF) 12
-1 Elixir of Immortality (M13) 204
-1 Elves of Deep Shadow (RAV) 161
 1 Elvish Mystic (CMM) 648
-1 Embereth Shieldbreaker / Battle Display (ELD) 122
-1 Emergency Eject (EOE) 14
+1 Empyrean Eagle (FDN) 239
+1 Emrakul's Messenger (MH3) 61
 1 Environmental Scientist (SOS) 147
 1 Ephemerate (STA) 68
-1 Epochrasite (C14) 238
 1 Essence Reliquary (MH3) 24
 1 Eternal Student (SOS) 82
 1 Eternal Witness (M3C) 227
 1 Eusocial Engineering (EOE) 181
-1 Everflowing Chalice (LTC) 278
+1 Everything Pizza (TMT) 173
 1 Eviscerator's Insight (MH3) 93
 1 Exhume (DSC) 370
+1 Explosive Prodigy (ECL) 136
 1 Expressive Iteration (BRC) 125
-1 Fabled Passage (ELD) 244
-1 Fact or Fiction (BRC) 84
 1 Faebloom Trick (FDN) 38
 1 Faerie Conclave (CMA) 248
 1 Faerie Dreamthief (WOE) 377
-1 Faerie Seer (MH1) 51
-1 Faerie Vandal (J22) 296
 1 Faithless Looting (BRC) 116
 1 Fallaji Archaeologist (BRO) 48
 1 Faller's Faithful (EOE) 100
+1 Far / Away (DGM) 127
+1 Fblthp, Knows the Way (FRA) 258
+1 Fear of Isolation (DSK) 58
 1 Fell (BLB) 95
 1 Fell the Profane / Fell Mire (MH3) 244
-1 Fertile Ground (AFC) 158
-1 Fetid Pools (MKC) 261
 1 Fiend Hunter (LTC) 168
 1 Fiery Islet (WHO) 278
-1 Fire Magic (FIN) 136
 1 Fireblast (PLST) VIS-79
 1 Firebolt (PLST) DDS-37
+1 Flame Slash (ROE) 145
 1 Flametongue Kavu (DMR) 432
 1 Flametongue Yearling (MH2) 125
 1 Flickerwisp (CMR) 374
 1 Floodpits Drowner (DSK) 59
-1 Flopsie, Bumi's Buddy (TLA) 179
+1 Foggy Swamp Spirit Keeper (TLA) 222
 1 Foreboding Landscape (MH3) 221
+1 Forecasting Fortune Teller (TLA) 51
+1 Forgotten Cave (J22) 814
 1 Forsaken Miner (OTJ) 88
+1 Fresh Start (TDM) 46
 1 Frost Trickster (J25) 313
-1 Fyndhorn Elves (ICE) 244
-1 Galewind Moose (BLB) 173
+1 Fulminous Forte (FRA) 84
+1 Fuss / Bother (MKM) 248
 1 Gary Clone (PIP) 16
-1 General Marhault Elsdragon (DMC) 53
+1 Geist of Saint Thalia (FRA) 214
+1 Gene Pollinator (EOE) 186
 1 Geological Appraiser (LCI) 150
+1 Gert and Old Lace, Runaways (MSC) 568
 1 Getaway Glamer (OTJ) 14
-1 Ghor-Clan Rampager (MM3) 165
 1 Ghostfire Slice (MH3) 123
-1 Ghostly Flicker (AVR) 57
 1 Gingerbrute (ELD) 219
 1 Githzerai Monk (CLB) 20
 1 Glacier Godmaw (EOE) 188
+1 Glasswing Grace / Age-Graced Chapel (MH3) 254
 1 Glimmerpoint Stag (SOM) 9
+1 Gloryheath Lynx (DFT) 14
 1 Glyph Elemental (MH3) 27
+1 Gnashing of Teeth (HOB) 69
 1 Go for the Throat (BRO) 102
-1 Goblin Banneret (GRN) 102
 1 Goblin Bombardment (TMP) 179
 1 Goblin Surprise (FDN) 200
-1 Goblin Trenches (EMA) 203
 1 Godless Shrine (RVR) 401
-1 Golgari Rot Farm (IMA) 236
 1 Goliath, Mass Manipulator (MSC) 766
-1 Gonti, Lord of Luxury (AFC) 100
-1 Graceful Restoration (MH2) 201
 1 Grafted Wargear (CMR) 312
 1 Greasewrench Goblin (DFT) 132
+1 Greedy Freebooter (LCI) 109
 1 Grey Knight Paragon (40K) 13
-1 Grizzly Fate (PLST) JUD-119
-1 Guarded Heir (FDN) 14
-1 Gut, True Soul Zealot (CLB) 399
+1 Grishnákh, Brash Instigator (LTR) 134
+1 Guildsworn Prowler (CLB) 130
 1 Hallowed Fountain (RVR) 404
-1 Halo Forager (MOM) 227
 1 Hard Evidence (H2R) 5
-1 Harmonize (C20) 173
-1 Harrier Strix (OTJ) 52
 1 Heartfire Hero (BLB) 138
 1 Heartfire Immolator (FDN) 201
 1 Hearth Elemental / Stoke Genius (WOE) 136
-1 Hedge Maze (MKM) 326
-1 Heirloom Blade (J22) 775
 1 Hero of the Dunes (BRO) 213
 1 Heroic Reinforcements (FDN) 241
+1 Hidden Stockpile (2XM) 201
 1 Hieroglyphic Illumination (J22) 307
-1 High-Speed Hoverbike (NEO) 247
 1 Highway Robbery (OTJ) 129
+1 Hollow Marauder (OTJ) 90
+1 Hologram Stalker (TRK) 202
 1 Honest Rutstein (OTJ) 207
-1 Honored Hydra (AKH) 172
+1 Hope-Ender Coatl (MH3) 64
+1 Hopeless Nightmare (WOE) 95
 1 Hordeling Outburst (J22) 552
 1 Horizon Canopy (WHO) 287
+1 Howling Giant (M20) 177
 1 Hunter's Talent (BLB) 179
-1 Huskburster Swarm (BLB) 98
-1 Hymn to Tourach (FEM) 38d
-1 Hypnotic Sprite / Mesmeric Glare (ELD) 49
-1 Icy Manipulator (MRD) 186
 1 Imodane's Recruiter / Train Troops (WOE) 229
 1 Imperial Oath (NEO) 17
-1 Imperious Perfect (J22) 677
 1 Improbable Alliance (ELD) 193
 1 Indebted Spirit (MH3) 31
-1 Inquisition of Kozilek (STA) 31
 1 Insidious Roots (MKM) 208
 1 Inspiring Overseer (J22) 200
-1 Inspiring Vantage (OTJ) 303
 1 Intimidation Campaign (OTJ) 208
-1 Into the Roil (ZNR) 62
-1 Iraxxa, Empress of Mars (WHO) 89
+1 Invasion of Amonkhet / Lazotep Convert (MOM) 231
+1 Invasion of Mercadia / Kyren Flamewright (MOM) 147
 1 Iroh's Demonstration (TLA) 141
 1 Iron-Shield Elf (ECL) 108
 1 Irreverent Gremlin (DSK) 142
-1 Irrigated Farmland (AKH) 245
-1 Isolated Chapel (LCC) 337
+1 Ivora, Insatiable Heir (J25) 50
 1 Jewel Thief (SNC) 151
+1 Jiang Yanggu, Never Alone (FRA) 261
 1 Joo Dee, One of Many (TLA) 105
-1 Joraga Treespeaker (ROE) 190
 1 Journey to Nowhere (OTP) 3
 1 Judith, the Scourge Diva (MUL) 45
+1 Junkyard Genius (BRO) 214
 1 Justice, Vance Astrovik (MSH) 61
 1 Ka-Zar of the Savage Land (MSH) 174
 1 Kasmina, Enigmatic Mentor (WAR) 56
 1 Kavaron Harrier (EOE) 139
+1 Khan, Despot by Design (TRK) 419
 1 Khenra Spellspear / Gitaxian Spellstalker (MOM) 151
 1 Killmonger, Scourge of Wakanda (MSH) 218
+1 Kiora of Fire and Ashes (FRA) 247
+1 Kiora, Behemoth Beckoner (WAR) 232
 1 Kitchen Finks (MB2) 85
 1 Kor Skyfisher (ZEN) 23
 1 Kumano Faces Kakkazan / Etching of Kumano (NEO) 152
+1 Kutzil, Malamet Exemplar (LCI) 304
+1 L'Rell, Fierce Visionary (TRK) 247
 1 Lampad of Death's Vigil (THB) 103
-1 Law-Rune Enforcer (WAR) 20
+1 Large Bear (HOB) 159
+1 Lavaspur Boots (OTJ) 243
+1 Legion Leadership / Legion Stronghold (MH3) 255
 1 Leonardo, Leader in Blue (TMT) 16
 1 Life / Death (DMR) 216
 1 Lightning Bolt (4ED) 208
-1 Liliana's Devotee (MIC) 122
 1 Lingering Souls (DDK) 24
 1 Lita, Little Orphan Amphibian (TMT) 19
-1 Live or Die (DSK) 107
 1 Lively Dirge (OTJ) 93
-1 Llanowar Elves (FDN) 227
 1 Lluwen, Exchange Student / Pest Friend (SOS) 199
-1 Lord Skitter's Butcher (WOE) 99
+1 Lonely Sandbar (CM2) 257
 1 Lórien Revealed (LTR) 60
 1 Lose Focus (MH2) 49
 1 Loxodon Warhammer (J22) 784
-1 Lush Portico (MKM) 327
-1 Mad Ratter (J22) 570
+1 Lyev Skyknight (RTR) 179
 1 Mage's Attendant (CLB) 698
 1 Malevolent Rumble (MH3) 161
 1 Mana Leak (M12) 63
@@ -279,166 +274,159 @@
 1 Mandibular Kite (MH3) 34
 1 Marauding Sphinx (OTJ) 56
 1 Marionette Apprentice (MH3) 100
-1 Mask of Memory (MRD) 203
+1 Marvel Boy, Noh-Varr (MSC) 743
+1 Marwyn, the Clearcutter (FRA) 249
+1 Marwyn, the Preserver (FRA) 263
 1 Mayhem Devil (WAR) 204
-1 Meat Locker / Drowned Diner (DSK) 65
+1 Meltstrider's Resolve (EOE) 199
 1 Memory Lapse (5ED) 103
 1 Meteor Golem (FDN) 256
-1 Meteor Sword (TLA) 258
 1 Meticulous Archive (MKM) 328
+1 Michelangelo, Mutant BFF (TMT) 120
+1 Micromancer (FDN) 158
 1 Mighty Mutanimals (TMT) 21
 1 Militia Bugler (M19) 29
-1 Mind Stone (MOC) 364
+1 Mind Meanderer (FRA) 141
+1 Mindless Conscription (MH3) 101
 1 Mirrorshell Crab (NEO) 63
 1 Miscalculation (ULG) 36
 1 Mischievous Mystic (FDN) 47
 1 Mishra's Bauble (MB2) 97
 1 Mishra's Factory (4ED) 361
+1 Mobile Homestead (OTJ) 245
 1 Mogg War Marshal (DMR) 326
+1 Molt Tender (DFT) 171
 1 Moment of Truth (MOM) 67
 1 Momo, Playful Pet (TLA) 30
 1 Monastery Swiftspear (SCH) 27
 1 Monstrous Rage (SOA) 45
 1 Morbid Opportunist (BLC) 183
-1 Mouth of the Storm (EOE) 70
 1 Mulldrifter (LRW) 76
-1 Multiversal Passage (SPM) 180
+1 Munitions Enthusiast (TRK) 158
 1 Murmuring Mystic (OTC) 102
 1 Necromancy (VIS) 64
+1 Neighborhood Guardian (MKM) 26
 1 Night Clubber (SNC) 89
 1 Night Nurse, Healer of Heroes (MSH) 26
-1 Night Scythe (40K) 162
 1 Night's Whisper (5DN) 55
 1 Ninja of the Deep Hours (BOK) 44
+1 Noggle Robber (ECL) 237
 1 Noise Marine (40K) 82
+1 Norn's Inquisitor (MOM) 29
+1 Nowhere to Run (DSK) 111
 1 Nurturing Pixie (OTJ) 20
 1 Nyxborn Hydra (MH3) 164
-1 Obsessive Stitcher (PLST) M21-223
 1 Oketra's Monument (PLST) AKH-233
 1 Okoye, Dora Milaje Leader (MSH) 27
 1 Oliphaunt (LTR) 426
-1 Omen of the Sea (J25) 336
-1 Ominous Cemetery (WHO) 189
 1 Opera Love Song (FIN) 147
-1 Order of Midnight / Alter Fate (MOC) 261
-1 Ornithopter of Paradise (MH2) 430
+1 Orzhov Enforcer (PLST) RNA-79
 1 Overgrown Tomb (RVR) 407
 1 Overwhelming Encounter (CLB) 245
-1 Pack Guardian (INR) 211
+1 Oviya Pashiri, Sage Lifecrafter (CMM) 311
 1 Painter's Studio / Defaced Gallery (DSK) 147
-1 Paradise Druid (SLD) 775
+1 Paradox Shaper / Omit Variables (FRA) 143
 1 Path to Exile (MOC) 198
 1 Path to the World Tree (KHM) 186
-1 Peace Strider (MBS) 119
+1 Pattern Buffer Preservation (TRK) 123
 1 Pelakka Wurm (FDN) 720
 1 Perilous Landscape (MH3) 223
-1 Perilous Myr (CMR) 330
-1 Pestermite (MMA) 59
 1 Phantom Interference (OTJ) 61
+1 Pia, Aether Ascetic (FRA) 264
 1 Picklock Prankster / Free the Fae (WOE) 64
-1 Pierce Strider (MBS) 123
-1 Pilgrim's Eye (WWK) 128
 1 Pinnacle Monk / Mystic Peak (MH3) 246
+1 Plan for All Outcomes (FRA) 35
 1 Plumecreed Escort (BLB) 65
 1 Ponder (SLP) 19
 1 Porcelain Legionnaire (NPH) 19
 1 Power Word Kill (AFR) 114
-1 Practiced Scrollsmith (SOS) 210
 1 Prava of the Steel Legion (PLST) ONC-87
 1 Preordain (LTC) 196
-1 Priest of the Blood Rite (J22) 457
 1 Primordial Pachyderm (TMT) 129
-1 Prismari Campus (CLB) 909
 1 Prismatic Vista (SPG) 38
+1 Proft, Sinister Mastermind (FRA) 235
 1 Propagator Drone (MH3) 167
 1 Prophetic Prism (ONE) 238
+1 Prosperous Innkeeper (BLC) 121
 1 Psychic Spiral (RTR) 47
+1 Pteramander (RVR) 54
 1 Pummeler for Hire (ECL) 190
-1 Pyretic Rebirth (MH3) 200
+1 Pursue the Past (SOS) 216
+1 Push / Pull (MKM) 250
+1 Quina, Qu Gourmet (FIN) 194
 1 Rabbit Battery (PLST) NEO-157
 1 Rally at the Hornburg (LTR) 142
-1 Rally the Peasants (INR) 37
-1 Rampant Growth (M12) 190
 1 Rancor (2X2) 156
-1 Raven's Crime (PLST) EVE-41
 1 Ravenous Chupacabra (MKC) 136
+1 Rayblade Trooper (EOE) 30
 1 Razorkin Hordecaller (DSK) 152
 1 Reanimate (TMP) 151
 1 Reassembling Skeleton (FDN) 182
 1 Reckless Charge (PLST) ODY-215
 1 Reckless Pyrosurfer (MH3) 133
-1 Reclamation Sage (LTC) 259
-1 Recruitment Officer (J25) 239
-1 Red Guardian, Super-Soldier (MSH) 34
 1 Reflector Mage (OGW) 157
-1 Reinforced Ronin (NEO) 158
 1 Remand (J25) 349
-1 Renata, Called to the Hunt (MUL) 28
 1 Reprieve (LTR) 26
 1 Repulsive Mutation (MKM) 227
 1 Requisition Raid (OTJ) 26
-1 Resentful Revelation (FIN) 114
-1 Rhox Veteran (MH1) 24
-1 Rift Bolt (PLST) TSP-176
-1 Riftwing Cloudskate (MMA) 62
-1 Rimrock Knight / Boulder Rush (PLST) ELD-137
+1 Revitalizing Repast / Old-Growth Grove (MH3) 256
 1 Rise from the Tides (UMA) 67
 1 Rise of the Ants (MID) 196
-1 Rise of the Witch-king (LTR) 221
 1 Rishkar, Peema Renegade (BLC) 235
-1 Rite of the Raging Storm (MKC) 159
 1 Rootbound Crag (SLD) 459
 1 Rosie Cotton of South Lane (LTR) 27
 1 Rubblebelt Maverick (MKM) 174
+1 Ruin-Lurker Bat (LCI) 33
+1 Rush of Inspiration / Crackling Falls (MH3) 257
+1 Ruthless Lawbringer (OTJ) 229
 1 Sacred Foundry (RVR) 409
-1 Sakura-Tribe Elder (CHK) 239
+1 Sage of the Fang (TDM) 155
+1 Saheeli, Jewel of Avishkar (FRA) 275
+1 Saheeli, Sublime Artificer (MOC) 338
 1 Samurai's Katana (FIN) 154
-1 Sandstone Oracle (CMM) 406
 1 Satyr Wayfinder (BNG) 136
-1 Sawblade Skinripper (DSK) 231
-1 Scattered Groves (PLST) AKH-247
+1 Sazh's Chocobo (FIN) 200
 1 Scout the City (SPM) 113
 1 Scrapwork Mutt (BRO) 164
 1 Scurry Oak (MH2) 172
-1 Seeker of the Way (KTK) 22
+1 Sear (ECL) 154
 1 Seething Landscape (MH3) 225
 1 Seismic Sense (TLA) 195
-1 Serum Visionary (MH3) 69
-1 Sharae of Numbing Depths (WOE) 213
+1 Shadowfax, Lord of Horses (LTR) 227
 1 Shattered Landscape (MH3) 226
-1 Shefet Archfiend (DFT) 104
 1 Sheltered by Ghosts (DSK) 30
-1 Sheltered Thicket (PLST) AKH-248
 1 Sheltering Landscape (MH3) 227
 1 Sheoldred's Edict (ONE) 108
 1 Shepherd of the Clouds (OTJ) 28
-1 Shepherd of the Flock / Usher to Safety (PLST) ELD-28
 1 Shi'ar Soldier (MSC) 637
 1 Shock Brigade (TDM) 120
+1 Shocking Sharpshooter (TDM) 121
 1 Shoreline Looter (BLB) 70
 1 Shriekmaw (MKC) 139
-1 Shrine of Burning Rage (NPH) 153
+1 Shrouded Shepherd / Cleave Shadows (WOE) 236
 1 Shroudstomper (DSK) 233
 1 Shuri, Vibranium Technologist (MSC) 746
 1 Sicarian Infiltrator (40K) 25
-1 Signal Pest (MBS) 131
 1 Silent Clearing (MH1) 246
 1 Simic Growth Chamber (CM2) 267
-1 Sinister Starfish (MKC) 140
 1 Sink into Stupor / Soporific Springs (MH3) 241
-1 Skateboard (TMT) 178
 1 Skittering Precursor (MH3) 137
-1 Skoa, Embermage (MH3) 420
+1 Skyshroud Ambush (J21) 29
 1 Slickshot Lockpicker (OTJ) 67
-1 Snare Thopter (KLD) 236
-1 Sonic Screwdriver (WHO) 184
-1 Sontaran General (WHO) 96
+1 Snakeskin Veil (TDM) 159
+1 Snarl Song (SOS) 161
+1 Snarling Gorehound (MKM) 105
+1 Snowslope Hunter (HOB) 112
+1 Sokka, Lateral Strategist (TLA) 241
 1 Soulherder (MH1) 214
 1 Sourbread Auntie (ECL) 158
+1 Spawn-Gang Commander (MH3) 140
 1 Spawning Pit (PLST) TD2-69
 1 Spectral Procession (SHM) 23
+1 Speedball, New Warrior (MSH) 227
+1 Spider Manifestation (SPM) 148
 1 Spider Spawning (INR) 419
-1 Spider-Byte, Web Warden (SPM) 44
+1 Spider-UK (SPM) 17
 1 Spinewoods Armadillo (OTJ) 182
 1 Spinewoods Paladin (OTJ) 183
 1 Spiteful Prankster (PLST) JMP-26
@@ -447,94 +435,106 @@
 1 Sprite Dragon (IKO) 211
 1 Sprout Swarm (FUT) 138
 1 Spyglass Siren (LCI) 78
-1 Staggershock (ROE) 166
 1 Stampeding Scurryfoot (DFT) 181
+1 Starfield Shepherd (EOE) 37
 1 Start the TARDIS (WHO) 56
+1 Steadfast Unicorn (CLB) 44
 1 Steam Vents (RVR) 412
+1 Stingerquill Voxmancer / Vicious Verse (FRA) 151
 1 Stock Up (DFT) 67
 1 Stomping Ground (RVR) 413
 1 Stormkeld Vanguard / Bear Down (WOE) 187
+1 Strength of the Harvest / Haven of the Harvest (MH3) 258
 1 Striped Riverwinder (HOU) 48
-1 Studious First-Year / Rampant Growth (SOS) 162
+1 Strixhaven Skycoach (SOS) 252
+1 Stubborn Burrowfiend (OTJ) 184
+1 Stump Stomp / Burnwillow Clearing (MH3) 259
 1 Sulfurous Springs (5ED) 424
 1 Summon: Fenrir (FIN) 203
 1 Sunbaked Canyon (MH1) 247
-1 Sunhome Stalwart (GRN) 26
+1 Sunpearl Kirin (TDM) 29
+1 Suppression Ray / Orderly Plaza (MH3) 260
 1 Surgical Suite / Hospital Room (DSK) 34
-1 Surrak, the Hunt Caller (FDN) 647
+1 Sutina, Speaker of the Tajuru (J25) 56
 1 Swords to Plowshares (MB2) 153
 1 Syr Konrad, the Grim (MOC) 269
-1 Talisman of Creativity (MH1) 231
-1 Talisman of Curiosity (MKC) 241
-1 Talisman of Dominance (MRD) 253
-1 Talisman of Progress (LTC) 286
 1 Talrand's Invocation (M13) 73
-1 Tandem Lookout (AVR) 80
-1 Tax Collector (ACR) 9
-1 Temur Sabertooth (PLST) FRF-141
+1 Temple Garden (RVR) 414
+1 Terrapact Intimidator (EOE) 164
+1 Test of Priorities (TRK) 85
+1 Teyo, Lightshield Expert (FRA) 204
 1 The Aesir Escape Valhalla (ACR) 39
+1 The Bath Song (LTR) 40
 1 The Cave of Two Lovers (TLA) 126
 1 The Duke, Rebel Sentry (TLE) 76
-1 The Eldest Reborn (DSC) 139
-1 The Last Ronin's Technique (TMT) 12
-1 The Neutrinos (TMT) 160
+1 The Duras Sisters (TRK) 235
+1 The Modern Age / Vector Glider (NEO) 66
+1 The Mountain-king's Return (HOB) 22
+1 The Naked Time (TRK) 159
 1 The Underworld Cookbook (MH2) 240
-1 Thermo-Alchemist (EMN) 147
-1 Third Path Iconoclast (OTC) 244
-1 Thirst for Identity (ECL) 79
-1 Thopter Squadron (EXO) 140
+1 This Town Ain't Big Enough (OTJ) 74
 1 Thought-Stalker Warlock (BLB) 118
 1 Thraben Inspector (SOI) 44
-1 Thran Dynamo (BRC) 168
-1 Thrashing Brontodon (LCI) 216
-1 Timeless Witness (MH2) 179
+1 Thranduil, Sindarin Liege / Silvan Rally (HOB) 166
+1 Tibalt, Rakish Instigator (WAR) 146
 1 Timeline Culler (EOE) 121
-1 Tolls of War (TLA) 245
+1 Tireless Provisioner (PLST) MH2-180
+1 Torch the Witness (MKM) 146
 1 Tortured Existence (STH) 74
 1 Touch the Spirit Realm (NEO) 40
 1 Tranquil Landscape (MH3) 231
-1 Treasure Keeper (A25) 235
+1 Trash the Town (OTJ) 186
+1 Traxos, Academy Guardian (FRA) 222
 1 Treetop Village (J22) 827
 1 Triarch Praetorian (40K) 66
 1 Troll of Khazad-dûm (LTR) 111
 1 Trostani's Summoner (MIC) 156
 1 Trumpeting Herd (MH1) 187
 1 Twinmaw Stormbrood / Charring Bite (TDM) 232
+1 Twinned Vision (FRA) 157
 1 Twinshot Sniper (NEO) 168
 1 Twisted Landscape (MH3) 232
+1 Tyvar's Stand (ONE) 190
 1 Ultimo, Civilization's End (MSC) 540
 1 Umbral Collar Zealot (EOE) 395
 1 Unable to Scream (DSK) 78
 1 Unburial Rites (ISD) 122
-1 Undead Gladiator (A25) 112
 1 Under the Skin (DSK) 203
 1 Undercity Sewers (MKM) 332
 1 Underground Mortuary (MKM) 333
 1 Unearth (2X2) 96
 1 Unnerving Grasp (DSK) 80
-1 Untethered Express (AER) 179
 1 Utopia Sprawl (RVR) 159
-1 Vampire Nighthawk (FDN) 186
 1 Vampire Sovereign (M19) 125
+1 Vash, Freelance Archaeologist (TRK) 255
+1 Vengeful Rebel (AER) 73
 1 Veteran Beastrider (DFT) 226
 1 Victimize (MH3) 278
 1 Victor Timely, Wily Tycoon (MSC) 642
+1 Vigorbloom Charm (FRA) 160
+1 Vigorbloom Vanguard / Seed Suture (FRA) 161
 1 Vilespawn Spider (VOW) 250
 1 Vitu-Ghazi Guildmage (C19) 206
 1 Voldaren Epicure (J25) 613
+1 Voracious Tome-Skimmer (ECL) 250
 1 Waker of Waves (J25) 383
-1 Wall of Omens (MKC) 90
-1 Wall of Roots (PLST) NCC-319
+1 Watcher of the Spheres (M21) 227
+1 Water Tribe Rallier (TLA) 42
+1 Waterlogged Teachings / Inundated Archive (MH3) 261
 1 Watery Grave (RVR) 415
-1 Wayfarer's Bauble (BRC) 171
+1 Way of the Deathbringer (FRA) 238
+1 Way of the Healer (FRA) 207
+1 Way of the Pyromancer (FRA) 254
 1 Weaponize the Monsters (IKO) 140
-1 Web-Warriors (SPM) 159
 1 Whirler Rogue (MKC) 124
+1 Wick's Patrol (BLB) 121
 1 Wild Growth (DMR) 184
+1 Wingblade Disciple (TDM) 65
+1 Winter, Tormented Loner (FRA) 307
 1 Witch Enchanter / Witch-Blessed Meadow (MH3) 239
-1 Wolfwillow Haven (J22) 742
+1 Wizard's Rockets (LTR) 252
+1 Woodland Acolyte / Mend the Wilds (WOE) 241
 1 Wreckage Wickerfolk (DFT) 110
 1 Writhing Chrysalis (MH3) 208
-1 Wurmcoil Larva (MH3) 112
-1 Yahenni, Undying Partisan (LCC) 214
-1 Young Pyromancer (OTC) 185
+1 Yuriko, Hope from the Shadows (FRA) 226
+1 Zero, Incorporeal Sensate (TRK) 258
