@@ -1,4 +1,4 @@
-23 Treasure (Artifact — Treasure)
+24 Treasure (Artifact — Treasure)
     bant_tokens
     dinos
     doric
@@ -17,6 +17,7 @@
     nazgul
     omo
     on_a_stick
+    pauper_cube
     terra
     toph_lands
     ur_dragon
@@ -50,18 +51,26 @@
     morphs
     terra
     toph_lands
+6 Eldrazi Spawn (0/1 colorless Creature — Eldrazi Spawn)
+    5c_eldrazi
+    bant_tokens
+    korvold
+    pauper_cube
+    toph_lands
+    wanderer_keruga
+6 Zombie (2/2 black Creature — Zombie)
+    jumpstart_battle_box
+    korvold
+    omo
+    on_a_stick
+    pauper_cube
+    terra
 5 Bird (2/2 blue Creature — Bird) [Flying]
     bant_tokens
     kotis
     monarch
     nazgul
     omo
-5 Eldrazi Spawn (0/1 colorless Creature — Eldrazi Spawn)
-    5c_eldrazi
-    bant_tokens
-    korvold
-    toph_lands
-    wanderer_keruga
 5 Food (Artifact — Food)
     doric
     gitrog_ride
@@ -74,17 +83,22 @@
     omo
     on_a_stick
     toph_lands
-5 Zombie (2/2 black Creature — Zombie)
+5 Soldier (1/1 white Creature — Soldier)
     jumpstart_battle_box
-    korvold
-    omo
+    moogles
+    mw_control
     on_a_stick
-    terra
+    pauper_cube
 4 Beast (4/4 green Creature — Beast)
     aesi
     bant_tokens
     gitrog_ride
     toph_lands
+4 Clue (Artifact — Clue)
+    jumpstart_battle_box
+    korvold
+    on_a_stick
+    pauper_cube
 4 Orc Army (0/0 black Creature — Orc Army)
     korvold
     nazgul
@@ -95,39 +109,48 @@
     bant_tokens
     gitrog_ride
     wanderer_keruga
-4 Soldier (1/1 white Creature — Soldier)
+4 Saproling (1/1 green Creature — Saproling)
+    bant_tokens
     jumpstart_battle_box
-    moogles
-    mw_control
+    morphs
+    pauper_cube
+4 Spirit (1/1 white Creature — Spirit) [Flying]
+    bant_tokens
+    monarch
     on_a_stick
+    pauper_cube
 3 Angel (4/4 white Creature — Angel) [Flying]
     jumpstart_battle_box
     monarch
     mw_control
-3 Clue (Artifact — Clue)
-    jumpstart_battle_box
-    korvold
+3 Blood (Artifact — Blood)
+    knights
     on_a_stick
+    pauper_cube
 3 Gnome (1/1 colorless Artifact Creature — Gnome)
     bant_tokens
     on_a_stick
     terra
+3 Goblin (1/1 red Creature — Goblin)
+    jumpstart_battle_box
+    on_a_stick
+    pauper_cube
 3 Knight (2/2 white Creature — Knight) [Vigilance]
     jumpstart_battle_box
     knights
     on_a_stick
-3 Saproling (1/1 green Creature — Saproling)
-    bant_tokens
-    jumpstart_battle_box
-    morphs
+3 Servo (1/1 colorless Artifact Creature — Servo)
+    korvold
+    on_a_stick
+    pauper_cube
 3 Shapeshifter (3/2 colorless Creature — Shapeshifter) [Changeling]
     knights
     korvold
     nazgul
-3 Spirit (1/1 white Creature — Spirit) [Flying]
-    bant_tokens
+3 Warrior (1/1 red Creature — Warrior)
     monarch
     on_a_stick
+    pauper_cube
 3 Wolf (2/2 green Creature — Wolf)
     gitrog_ride
     jumpstart_battle_box
@@ -146,12 +169,15 @@
 2 Badger (3/3 green Creature — Badger)
     aesi
     gitrog_ride
+2 Bear (2/2 green Creature — Bear)
+    omo
+    pauper_cube
 2 Beast (3/3 green Creature — Beast)
     gitrog_ride
     toph_lands
-2 Blood (Artifact — Blood)
-    knights
+2 Bird (1/1 white Creature — Bird) [Flying]
     on_a_stick
+    pauper_cube
 2 Dinosaur (3/1 red Creature — Dinosaur)
     dinos
     ur_dragon
@@ -161,6 +187,9 @@
 2 Eldrazi (10/10 colorless Creature — Eldrazi)
     mishra
     moogles
+2 Eldrazi Scion (1/1 colorless Creature — Eldrazi Scion)
+    5c_eldrazi
+    pauper_cube
 2 Elemental (5/3 green Creature — Elemental)
     aesi
     toph_lands
@@ -182,15 +211,15 @@
 2 Fungus Dinosaur (*/* green Creature — Fungus Dinosaur)
     gitrog_ride
     henzie
-2 Goblin (1/1 red Creature — Goblin)
-    jumpstart_battle_box
-    on_a_stick
 2 Hero (1/1 colorless Creature — Hero)
     aesi
     moogles
 2 Human (1/1 white Creature — Human)
     knights
     monarch
+2 Human Soldier (1/1 white Creature — Human Soldier)
+    monarch
+    pauper_cube
 2 Illusion (*/* blue Creature — Illusion)
     on_a_stick
     terra
@@ -200,21 +229,26 @@
 2 Pest (1/1 black/green Creature — Pest) [When this creature dies, you gain 1 life.]
     korvold
     ur_dragon
-2 Servo (1/1 colorless Artifact Creature — Servo)
-    korvold
-    on_a_stick
+2 Phyrexian Germ (0/0 black Creature — Phyrexian Germ)
+    mw_control
+    pauper_cube
+2 Rat (1/1 black Creature — Rat) [This token can't block.]
+    pauper_cube
+    x_spells
+2 Rebel (2/2 red Creature — Rebel)
+    jumpstart_battle_box
+    pauper_cube
 2 Spirit (1/1 colorless Creature — Spirit)
     shrines
     toph_lands
+2 Squirrel (1/1 green Creature — Squirrel)
+    korvold
+    pauper_cube
 2 Vampire (1/1 white Creature — Vampire) [Lifelink]
     dinos
     on_a_stick
-2 Warrior (1/1 red Creature — Warrior)
-    monarch
-    on_a_stick
 
 5c_eldrazi
-    Eldrazi Scion (1/1 colorless Creature — Eldrazi Scion)
     Spirit (2/2 colorless Creature — Spirit)
 
 aesi
@@ -254,7 +288,6 @@ jumpstart_battle_box
     Elemental (1/1 red Creature — Elemental)
     Goblin Wizard (1/1 red Creature — Goblin Wizard) [Prowess]
     Ragavan (2/1 red Legendary Creature — Monkey)
-    Rebel (2/2 red Creature — Rebel)
     Thopter (1/1 colorless Artifact Creature — Thopter) [Flying]
     Warrior (1/1 white Creature — Warrior) [Vigilance]
 
@@ -265,15 +298,11 @@ knights
 korvold
     Construct (1/1 colorless Artifact Creature — Construct)
     Faerie Rogue (1/1 black Creature — Faerie Rogue) [Flying]
-    Squirrel (1/1 green Creature — Squirrel)
 
 mishra
     Astartes Warrior (2/2 white Creature — Astartes Warrior) [Vigilance]
     Mishra's Warform (4/4 colorless Artifact Creature — Construct)
     Powerstone (Artifact — Powerstone)
-
-monarch
-    Human Soldier (1/1 white Creature — Human Soldier)
 
 moogles
     Beast (4/4 white Creature — Beast) [This creature can't attack or block alone.]
@@ -291,20 +320,17 @@ morphs
 mw_control
     Angel (4/4 white Creature — Angel) [Flying, vigilance]
     Angel Warrior (4/4 white Creature — Angel Warrior) [Flying]
-    Phyrexian Germ (0/0 black Creature — Phyrexian Germ)
 
 nazgul
     Frog Lizard (3/3 green Creature — Frog Lizard)
     Wraith (3/3 black Creature — Wraith) [Menace]
 
 omo
-    Bear (2/2 green Creature — Bear)
     Hydra (*/* green Creature — Hydra)
     Kraken (9/9 blue Creature — Kraken)
     Marit Lage (20/20 black Legendary Creature — Avatar) [Flying, indestructible]
 
 on_a_stick
-    Bird (1/1 white Creature — Bird) [Flying]
     Drone (1/1 colorless Artifact Creature — Drone) [Flying; This token can block only creatures with flying.]
     Goat (0/1 white Creature — Goat)
     Incubator // Phyrexian (Artifact — Incubator // 0/0 colorless Artifact Creature — Phyrexian)
@@ -324,6 +350,21 @@ on_a_stick
     Spider (2/1 black/green Creature — Spider) [Menace, reach]
     Spider (2/2 green Creature — Spider) [Reach]
     Spirit (1/1 black/white Creature — Spirit) [Flying]
+
+pauper_cube
+    Beast (4/4 green Creature — Beast) [Trample]
+    Bird Illusion (1/1 blue Creature — Bird Illusion) [Flying]
+    Crab (0/3 blue Creature — Crab)
+    Elemental (3/3 red/blue Creature — Elemental) [Flying]
+    Glimmer (1/1 white Enchantment Creature — Glimmer)
+    Goblin Army (0/0 black Creature — Goblin Army)
+    Illusion (1/1 blue Creature — Illusion) [Flying]
+    Samurai (2/2 white Creature — Samurai) [Vigilance]
+    Soldier (2/2 white Creature — Soldier)
+    Spirit (1/1 white Creature — Spirit)
+    Spirit (2/2 white Creature — Spirit) [Flying]
+    Zombie (2/2 black Creature — Zombie) [Decayed]
+    Zombie Army (0/0 black Creature — Zombie Army)
 
 shrines
     Monk (1/1 red Creature — Monk) [Prowess]
@@ -346,5 +387,4 @@ wanderer_keruga
 
 x_spells
     Fractal (0/0 green/blue Creature — Fractal)
-    Rat (1/1 black Creature — Rat) [This token can't block.]
     Tyranid (1/1 green Creature — Tyranid)

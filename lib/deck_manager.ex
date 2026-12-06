@@ -81,12 +81,12 @@ defmodule DeckManager do
     # {"dimir_standard", "-htf3CURw0qUOSaKDyHfkw", "9ae96343-774f-42aa-83a2-47da2aa26b4e"},
     # {"esper_pixie", "YMpYPatCsEqzxN__9hKB0w", "02694376-98d0-4225-9697-73e864a27c6e"},
     {"dandan", "vN9isPEhfUuM3UUh7JCHJg", "800bbb43-8c98-4126-80d3-8a2ae9991d7c"},
-    # {"pauper_cube", "xTLumPuQs0e-4oWb2izZyw", "a615477e-c305-484a-b10b-eca8200aa213"},
     # {"final_fantasy_remastered", "LKCKJ78Ao0ibohPEq2QRlQ", "2535f467-fd2d-4157-a395-b19fd6520c46"},
     # {"duskmourn_remastered", "In_QeFJrrk-6lenOjdG73w", "49cc2a21-50bd-4e09-9baa-d8740fb39c99"},
     # {"temur_cube", "9aAuKWFZv0iOIzb_dHaQRQ", "e084d46c-ccdf-4bd9-a461-12711b6cb375"},
     {"jumpstart_battle_box", "g8TS4SSjREahG1MqjIUdmA", "08e45dea-9455-4c46-ac46-0a134e90e11e&"},
-    {"on_a_stick", "3eM_REBGcEWHhsn3lHyTkA", "3412c47a-8d2b-4966-85ec-91b727e931fc"}
+    {"on_a_stick", "3eM_REBGcEWHhsn3lHyTkA", "3412c47a-8d2b-4966-85ec-91b727e931fc"},
+    {"pauper_cube", "xTLumPuQs0e-4oWb2izZyw", "a615477e-c305-484a-b10b-eca8200aa213"}
     # {"peasant_cube", "xaM0NeOpV02u1g3LaG7nXQ", "ee59e00e-f986-468a-b751-44b878eaa5b1"}
     # {"vintage_cube", "mU2WbFAfmk6iB0MJxIt-fg", "c602d42e-df1b-4565-9d9f-0b763aac6e6d"}
     #
@@ -524,33 +524,37 @@ defmodule DeckManager do
     "https://api.scryfall.com/bulk-data/oracle_cards"
   end
 
-  defp normalize_name("Henneth Annûn"), do: "Reflecting Pool"
-  defp normalize_name("The Party Tree"), do: "The Great Henge"
-  defp normalize_name("Bucklebury Ferry"), do: "Oboro, Palace in the Clouds"
-  defp normalize_name("Rick, Steadfast Leader"), do: "Greymond, Avacyn's Stalwart"
-  defp normalize_name("The Dead Marshes"), do: "Urborg, Tomb of Yawgmoth"
-  defp normalize_name("Firion, Swordmaster"), do: "Sram, Senior Edificer"
-  defp normalize_name("Morgul-Knife"), do: "Shadowspear"
-  defp normalize_name("Squall Leonhart"), do: "Danitha Capashen, Paragon"
-  defp normalize_name("Storm's Will"), do: "Jeska's Will"
-  defp normalize_name("Adamantium Bonding Tank"), do: "The Ozolith"
-  defp normalize_name("Astral Titan"), do: "Primeval Titan"
-  defp normalize_name("Endwalker"), do: "Brainstorm"
-  defp normalize_name("Terra Branford"), do: "Urza, Lord High Artificer"
-  defp normalize_name("Wild Rose Rebellion"), do: "Counterspell"
-  defp normalize_name("The Imperial City of Archades"), do: "Wall of Omens"
-  defp normalize_name("The Strahl"), do: "Smuggler's Copter"
-  defp normalize_name("Golbez, Clad In Darkness"), do: "Yawgmoth, Thran Physician"
-  defp normalize_name("Vayne Carudas Solidor"), do: "Fynn, the Fangbearer"
-  defp normalize_name("Vaan, Aspiring Sky Pirate"), do: "Captain Lannery Storm"
-  defp normalize_name("Argonath, Pillars of the Kings"), do: "The Ozolith"
-  defp normalize_name("Aggro Amalgam"), do: "Voracious Hydra"
-  defp normalize_name("Baron Rivalry"), do: "Deadly Dispute"
+  @doc """
+  Map a flavor name (Universes Beyond, Secret Lair) to the card's Oracle name.
+  Moxfield exports flavor names; Scryfall and Cube Cobra index Oracle names.
+  """
+  def normalize_name("Henneth Annûn"), do: "Reflecting Pool"
+  def normalize_name("The Party Tree"), do: "The Great Henge"
+  def normalize_name("Bucklebury Ferry"), do: "Oboro, Palace in the Clouds"
+  def normalize_name("Rick, Steadfast Leader"), do: "Greymond, Avacyn's Stalwart"
+  def normalize_name("The Dead Marshes"), do: "Urborg, Tomb of Yawgmoth"
+  def normalize_name("Firion, Swordmaster"), do: "Sram, Senior Edificer"
+  def normalize_name("Morgul-Knife"), do: "Shadowspear"
+  def normalize_name("Squall Leonhart"), do: "Danitha Capashen, Paragon"
+  def normalize_name("Storm's Will"), do: "Jeska's Will"
+  def normalize_name("Adamantium Bonding Tank"), do: "The Ozolith"
+  def normalize_name("Astral Titan"), do: "Primeval Titan"
+  def normalize_name("Endwalker"), do: "Brainstorm"
+  def normalize_name("Terra Branford"), do: "Urza, Lord High Artificer"
+  def normalize_name("Wild Rose Rebellion"), do: "Counterspell"
+  def normalize_name("The Imperial City of Archades"), do: "Wall of Omens"
+  def normalize_name("The Strahl"), do: "Smuggler's Copter"
+  def normalize_name("Golbez, Clad In Darkness"), do: "Yawgmoth, Thran Physician"
+  def normalize_name("Vayne Carudas Solidor"), do: "Fynn, the Fangbearer"
+  def normalize_name("Vaan, Aspiring Sky Pirate"), do: "Captain Lannery Storm"
+  def normalize_name("Argonath, Pillars of the Kings"), do: "The Ozolith"
+  def normalize_name("Aggro Amalgam"), do: "Voracious Hydra"
+  def normalize_name("Baron Rivalry"), do: "Deadly Dispute"
 
-  defp normalize_name("Doric, Nature's Warden // Doric, Owlbear Avenger"),
+  def normalize_name("Doric, Nature's Warden // Doric, Owlbear Avenger"),
     do: "Casal, Lurkwood Pathfinder // Casal, Pathbreaker Owlbear"
 
-  defp normalize_name("Dr. John Seward"), do: "Torens, Fist of the Angels"
-  defp normalize_name("Newfound Adventure"), do: "Farseek"
-  defp normalize_name(name), do: name
+  def normalize_name("Dr. John Seward"), do: "Torens, Fist of the Angels"
+  def normalize_name("Newfound Adventure"), do: "Farseek"
+  def normalize_name(name), do: name
 end

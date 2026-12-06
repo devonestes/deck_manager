@@ -1,19 +1,18 @@
 Bear (2/2 green Creature — Bear)
+Beast (4/4 green Creature — Beast) [Trample]
 Bird (1/1 white Creature — Bird) [Flying]
 Bird Illusion (1/1 blue Creature — Bird Illusion) [Flying]
 Blood (Artifact — Blood)
 Clue (Artifact — Clue)
 Crab (0/3 blue Creature — Crab)
-Dog (1/1 white Creature — Dog)
 Eldrazi Scion (1/1 colorless Creature — Eldrazi Scion)
 Eldrazi Spawn (0/1 colorless Creature — Eldrazi Spawn)
-Elemental (1/1 red/blue Creature — Elemental)
 Elemental (3/3 red/blue Creature — Elemental) [Flying]
-Elephant (3/3 green Creature — Elephant)
-Food (Artifact — Food)
 Glimmer (1/1 white Enchantment Creature — Glimmer)
 Goblin (1/1 red Creature — Goblin)
+Goblin Army (0/0 black Creature — Goblin Army)
 Human Soldier (1/1 white Creature — Human Soldier)
+Illusion (1/1 blue Creature — Illusion) [Flying]
 Phyrexian Germ (0/0 black Creature — Phyrexian Germ)
 Rat (1/1 black Creature — Rat) [This token can't block.]
 Rebel (2/2 red Creature — Rebel)
