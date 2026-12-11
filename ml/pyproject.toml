@@ -1,0 +1,14 @@
+[project]
+name = "deck-manager-ml"
+version = "0.1.0"
+description = "Learned drafter, deckbuilder and player models for cube simulation"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy>=2.5.5",
+    "polars>=2.2.0",
+    "pyarrow>=26.0.1",
+    "torch>=2.15.0",
+]
+
+[tool.uv]
+package = false

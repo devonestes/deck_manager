@@ -13,6 +13,7 @@ defmodule DeckManager.Card do
     :name,
     :oracle_text,
     :type_line,
+    :mana_cost,
     :cmc,
     :colors,
     :color_identity,
@@ -35,6 +36,7 @@ defmodule DeckManager.Card do
       name: c["name"],
       oracle_text: oracle_text(c),
       type_line: c["type_line"],
+      mana_cost: mana_cost(c),
       cmc: c["cmc"],
       colors: c["colors"] || [],
       color_identity: c["color_identity"] || [],
@@ -48,6 +50,12 @@ defmodule DeckManager.Card do
       keywords: c["keywords"] || []
     }
   end
+
+  # Multi-faced cards (adventure, transform) carry the cost per face; the front
+  # face's cost is the one you cast it for.
+  defp mana_cost(%{"mana_cost" => cost}) when is_binary(cost) and cost != "", do: cost
+  defp mana_cost(%{"card_faces" => [%{"mana_cost" => cost} | _]}) when is_binary(cost), do: cost
+  defp mana_cost(_), do: ""
 
   # Normal-size card image. Single-faced cards carry it at the top level;
   # double-faced/split cards carry it per face, so fall back to the front face.

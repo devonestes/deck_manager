@@ -223,16 +223,11 @@ defmodule DeckManager.Scryfall do
   end
 
   defp fetch_and_cache do
-    download_uri =
-      @bulk_index
-      |> Req.get!(headers: @headers)
-      |> Map.fetch!(:body)
-      |> Map.fetch!("download_uri")
+    index = @bulk_index |> Req.get!(headers: @headers) |> Map.fetch!(:body)
 
     trimmed =
-      download_uri
-      |> Req.get!(headers: @headers)
-      |> Map.fetch!(:body)
+      index
+      |> download_bulk()
       |> Enum.reject(fn c -> c["layout"] in @skip_layouts end)
       |> Enum.map(fn c -> Map.take(c, @fields) end)
 
@@ -240,5 +235,21 @@ defmodule DeckManager.Scryfall do
     File.write!(@cache_path, Jason.encode!(trimmed))
 
     Enum.map(trimmed, &Card.from_scryfall/1)
+  end
+
+  # Scryfall's bulk index used to give a JSON array at `download_uri`; it now
+  # gives gzipped JSON Lines at `jsonl_download_uri`. Handle both, decoding the
+  # body ourselves so Req's extension-based decoding can't get in the way.
+  defp download_bulk(%{"download_uri" => uri}) do
+    uri |> Req.get!(headers: @headers) |> Map.fetch!(:body)
+  end
+
+  defp download_bulk(%{"jsonl_download_uri" => uri}) do
+    body = uri |> Req.get!(headers: @headers, decode_body: false) |> Map.fetch!(:body)
+    body = if match?(<<0x1F, 0x8B, _::binary>>, body), do: :zlib.gunzip(body), else: body
+
+    body
+    |> String.split("\n", trim: true)
+    |> Enum.map(&Jason.decode!/1)
   end
 end
