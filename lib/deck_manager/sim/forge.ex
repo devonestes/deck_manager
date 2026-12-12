@@ -24,7 +24,9 @@ defmodule DeckManager.Sim.Forge do
   `{:error, reason}`; see `parse/1` for `games`.
 
   Options: `:match` (best-of, default 1), `:clock` (seconds before a game is
-  called a draw, default 180).
+  called a draw, default 180), `:background` (default true: run at macOS
+  background priority, efficiency cores only; false for unattended runs that
+  may use the whole machine).
   """
   def round_robin(decks, opts \\ []) do
     # unique_integer restarts with each VM, so a dir left behind by a killed
@@ -45,7 +47,12 @@ defmodule DeckManager.Sim.Forge do
           ["-m", to_string(Keyword.get(opts, :match, 1))] ++
           ["-c", to_string(Keyword.get(opts, :clock, 180))]
 
-      case System.cmd("taskpolicy", ["-b", java() | args], cd: home(), stderr_to_stdout: true) do
+      {cmd, argv} =
+        if Keyword.get(opts, :background, true),
+          do: {"taskpolicy", ["-b", java() | args]},
+          else: {java(), args}
+
+      case System.cmd(cmd, argv, cd: home(), stderr_to_stdout: true) do
         {out, 0} -> {:ok, parse(out)}
         # Killed by a signal (Ctrl-C, stopping the run): not a real result.
         {_out, code} when code in [130, 137, 143] -> {:error, :interrupted}

@@ -51,6 +51,19 @@ defmodule DeckManager.SimTest do
     assert Stats.deck_results(%{"games" => games}) == %{"x" => {1.5, 2}, "y" => {0.5, 2}}
   end
 
+  test "--until times: later today, tomorrow, or recently passed" do
+    now = ~N[2026-12-11 21:00:00]
+
+    in_hours = fn hh_mm ->
+      DateTime.diff(Mix.Tasks.Mtg.Sim.deadline(hh_mm, now), DateTime.utc_now(), :minute) / 60
+    end
+
+    assert_in_delta in_hours.("23:00"), 2.0, 0.05
+    assert_in_delta in_hours.("06:45"), 9.75, 0.05
+    # 18:00 passed 3 hours ago: already over, not tomorrow
+    assert_in_delta in_hours.("18:00"), -3.0, 0.05
+  end
+
   test "games against decks from outside the draft are dropped" do
     record = %{
       "decks" => [%{"name" => "x"}, %{"name" => "y"}],

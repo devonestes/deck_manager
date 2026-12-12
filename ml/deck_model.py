@@ -40,7 +40,7 @@ class DeckModel(nn.Module):
         )
         self.color = nn.Linear(15, dim)
         layer = nn.TransformerEncoderLayer(dim, heads, 2 * hidden, dropout=0.1, batch_first=True, norm_first=True)
-        self.encoder = nn.TransformerEncoder(layer, layers)
+        self.encoder = nn.TransformerEncoder(layer, layers, enable_nested_tensor=False)
         self.keep = nn.Sequential(nn.Linear(dim, hidden), nn.GELU(), nn.Linear(hidden, 1))
         self.basics = nn.Sequential(nn.Linear(2 * dim, hidden), nn.GELU(), nn.Linear(hidden, 5))
 

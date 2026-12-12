@@ -9,6 +9,8 @@ defmodule Mix.Tasks.Mtg.Sim.Report do
       mix mtg.sim.report pauper_cube
       mix mtg.sim.report pauper_cube --learned     # only drafts run with --learn
       mix mtg.sim.report pauper_cube --heuristic   # only drafts run without it
+      mix mtg.sim.report pauper_cube --experiment mixed   # an experiment's file
+      mix mtg.sim.report pauper_cube --experiment mirror  # deckbuilder mirror
   """
 
   use Mix.Task
@@ -18,7 +20,11 @@ defmodule Mix.Tasks.Mtg.Sim.Report do
 
   @impl Mix.Task
   def run(args) do
-    {opts, rest} = OptionParser.parse!(args, strict: [learned: :boolean, heuristic: :boolean])
+    {opts, rest} =
+      OptionParser.parse!(args,
+        strict: [learned: :boolean, heuristic: :boolean, experiment: :string]
+      )
+
     cube = with [cube] <- rest, do: cube, else: (_ -> Mix.raise(usage()))
     Mix.Task.run("app.start")
 
@@ -27,6 +33,7 @@ defmodule Mix.Tasks.Mtg.Sim.Report do
         [learned: true] -> {Enum.filter(Sim.results(cube), & &1["learned"]), ".learned"}
         [heuristic: true] -> {Enum.reject(Sim.results(cube), & &1["learned"]), ".heuristic"}
         [] -> {Sim.results(cube), ""}
+        [experiment: e] -> {Sim.results(cube, e), "." <> e}
         _ -> Mix.raise(usage())
       end
 
@@ -35,7 +42,11 @@ defmodule Mix.Tasks.Mtg.Sim.Report do
         Mix.raise("No matching results yet for #{cube}. Run: mix mtg.sim #{cube}")
 
       records ->
-        report = Stats.report(cube, records)
+        report =
+          if opts[:experiment] == "mirror",
+            do: Stats.mirror_report(cube, records),
+            else: Stats.report(cube, records)
+
         path = "reports/sim/#{cube}#{suffix}.md"
         File.mkdir_p!(Path.dirname(path))
         File.write!(path, report)
@@ -44,5 +55,5 @@ defmodule Mix.Tasks.Mtg.Sim.Report do
     end
   end
 
-  defp usage, do: "usage: mix mtg.sim.report <cube> [--learned | --heuristic]"
+  defp usage, do: "usage: mix mtg.sim.report <cube> [--learned | --heuristic | --experiment NAME]"
 end

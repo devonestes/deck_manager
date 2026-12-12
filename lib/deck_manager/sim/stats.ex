@@ -93,7 +93,7 @@ defmodule DeckManager.Sim.Stats do
     Forge's AI favours simple, proactive decks; treat these as leads to check, not verdicts.
     Win rates are per game. ± is a rough 95% interval.
 
-    ## By number of colors
+    #{drafter_section(ok)}## By number of colors
 
     | Colors | Decks | Share | Games | Win rate |
     |---|---:|---:|---:|---:|
@@ -125,6 +125,140 @@ defmodule DeckManager.Sim.Stats do
     | Card | Times picked | Maindecked | Avg pick |
     |---|---:|---:|---:|
     #{unplayed_rows(cards)}
+    """
+  end
+
+  # Only for experiments that mix drafters in one pod.
+  defp drafter_section(records) do
+    decks = for r <- records, d <- r["decks"], d["drafter"], do: {r, d}
+    groups = decks |> Enum.map(fn {_, d} -> d["drafter"] end) |> Enum.uniq()
+
+    if length(groups) < 2 do
+      ""
+    else
+      rows =
+        decks
+        |> Enum.group_by(fn {_, d} -> d["drafter"] end)
+        |> Enum.map_join("\n", fn {drafter, list} ->
+          {wins, games} =
+            Enum.reduce(list, {0, 0}, fn {r, d}, {w, g} ->
+              {dw, dg} = Map.get(deck_results(r), d["name"], {0, 0})
+              {w + dw, g + dg}
+            end)
+
+          colors = list |> Enum.map(fn {_, d} -> String.length(d["colors"]) end)
+          avg_colors = Float.round(Enum.sum(colors) / length(colors), 2)
+
+          "| #{drafter} | #{length(list)} | #{trunc(games)} | #{wr(wins, games)} | #{avg_colors} |"
+        end)
+
+      """
+      ## By drafter
+
+      Seats in the same pods drafted by the learned pick model vs the heuristic
+      bots; every deck built the same way.
+
+      | Drafter | Decks | Games | Win rate | Avg colors |
+      |---|---:|---:|---:|---:|
+      #{rows}
+
+      """
+    end
+  end
+
+  @doc """
+  Report for `Sim.mirror/2`: each pool built by both deckbuilders, the two
+  builds played against each other.
+  """
+  def mirror_report(cube, records) do
+    seats = Enum.flat_map(records, & &1["seats"])
+    played = Enum.filter(seats, &(not &1["identical"] and &1["error"] == nil))
+    identical = Enum.count(seats, & &1["identical"])
+
+    tally = fn list ->
+      Enum.reduce(list, {0, 0, 0, 0}, fn seat, {mw, g, matches, mm} ->
+        games = seat["games"]
+        won = Enum.count(games, &(&1["winner"] == "m#{seat["seat"]}"))
+        lost = Enum.count(games, &(&1["winner"] == "h#{seat["seat"]}"))
+        m_match = if won > lost, do: 1, else: 0
+
+        {mw + won + (length(games) - won - lost) / 2, g + length(games), matches + 1,
+         mm + m_match}
+      end)
+    end
+
+    row = fn label, list ->
+      {mw, g, matches, mm} = tally.(list)
+      "| #{label} | #{matches} | #{g} | #{wr(mw, g)} | #{pct(mm, matches)} |"
+    end
+
+    # Non-basic cards in one build but not the other (the larger side).
+    diff = fn seat ->
+      h = seat["heuristic"]["cards"]
+      m = seat["model"]["cards"]
+      max(length(m -- h), length(h -- m))
+    end
+
+    buckets =
+      played
+      |> Enum.group_by(fn seat ->
+        n = diff.(seat)
+
+        cond do
+          n <= 2 -> "1-2 cards different"
+          n <= 5 -> "3-5 cards different"
+          true -> "6+ cards different"
+        end
+      end)
+      |> Enum.sort()
+      |> Enum.map_join("\n", fn {label, list} -> row.(label, list) end)
+
+    colors =
+      played
+      |> Enum.group_by(
+        &if(&1["heuristic"]["colors"] == &1["model"]["colors"],
+          do: "same colors",
+          else: "different colors"
+        )
+      )
+      |> Enum.sort()
+      |> Enum.map_join("\n", fn {label, list} -> row.(label, list) end)
+
+    by_model_colors =
+      played
+      |> Enum.group_by(
+        &"model built #{String.length(&1["model"]["colors"])} colors (heuristic #{String.length(&1["heuristic"]["colors"])})"
+      )
+      |> Enum.filter(fn {_, list} -> length(list) >= 20 end)
+      |> Enum.sort()
+      |> Enum.map_join("\n", fn {label, list} -> row.(label, list) end)
+
+    """
+    # Deckbuilder mirror: #{cube}
+
+    Each pool from #{length(records)} drafts built twice, by the learned deck
+    model and the heuristic deckbuilder, and the two builds played against each
+    other (best of 3). #{length(seats)} pools; #{identical} (#{pct(identical, max(length(seats), 1))})
+    built identically and not played.
+
+    Win rate is the learned model's builds' share of games.
+
+    | | Matches | Games | Model win rate | Model match wins |
+    |---|---:|---:|---:|---:|
+    #{row.("all", played)}
+
+    ## By how different the builds are
+
+    | | Matches | Games | Model win rate | Model match wins |
+    |---|---:|---:|---:|---:|
+    #{buckets}
+
+    ## By colors
+
+    | | Matches | Games | Model win rate | Model match wins |
+    |---|---:|---:|---:|---:|
+    #{colors}
+    #{by_model_colors}
     """
   end
 

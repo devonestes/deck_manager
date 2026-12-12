@@ -9,17 +9,23 @@ defmodule DeckManager.Sim.Draft do
   The deckbuilder then decides whether a splash (or more) is worth it. A little
   noise keeps drafts from repeating.
 
-  Everything random runs off `:seed`, so a draft can be replayed exactly.
+  Seats listed in `:model_seats` pick with the learned pick model instead
+  (`DeckManager.Sim.Model`, which must be running), all of them in one batch
+  per pick.
+
+  Everything random runs off `:seed`, so a draft can be replayed exactly
+  (given the same model).
   """
 
-  alias DeckManager.Sim.Cube
+  alias DeckManager.Sim.{Cube, Model}
 
   @doc """
   Run one draft. Returns a list of seats, each `%{seat: i, picks: [card]}` with
   picks in pick order.
 
   Options: `:seed` (required), `:values` (`%{name => rating}`, required),
-  `:seats` (8), `:rounds` (3), `:pack_size` (15), `:noise` (0.25).
+  `:seats` (8), `:rounds` (3), `:pack_size` (15), `:noise` (0.25),
+  `:model_seats` (`[]`).
   """
   def run(cards, opts) do
     seats = Keyword.get(opts, :seats, 8)
@@ -27,6 +33,7 @@ defmodule DeckManager.Sim.Draft do
     pack_size = Keyword.get(opts, :pack_size, 15)
     values = Keyword.fetch!(opts, :values)
     noise = Keyword.get(opts, :noise, 0.25)
+    model_seats = Keyword.get(opts, :model_seats, [])
 
     :rand.seed(:exsss, {Keyword.fetch!(opts, :seed), 81, 1993})
 
@@ -51,7 +58,7 @@ defmodule DeckManager.Sim.Draft do
       |> Enum.with_index()
       |> Enum.reduce(pools, fn {round_packs, round}, pools ->
         direction = if rem(round, 2) == 0, do: 1, else: -1
-        draft_round(round_packs, pools, direction, values, noise)
+        draft_round(round_packs, pools, direction, values, noise, model_seats)
       end)
 
     Enum.map(0..(seats - 1), fn seat -> %{seat: seat, picks: Enum.reverse(pools[seat])} end)
@@ -59,20 +66,33 @@ defmodule DeckManager.Sim.Draft do
 
   # `packs` is indexed by the seat currently holding it. Pools are kept
   # newest-pick-first while drafting.
-  defp draft_round(packs, pools, direction, values, noise) do
+  defp draft_round(packs, pools, direction, values, noise, model_seats) do
     if Enum.all?(packs, &(&1 == [])) do
       pools
     else
+      held = Enum.with_index(packs)
+      model_picks = model_picks(held, pools, model_seats)
+
       {packs, pools} =
-        packs
-        |> Enum.with_index()
-        |> Enum.map_reduce(pools, fn {pack, seat}, pools ->
-          card = pick(pack, pools[seat], values, noise)
+        Enum.map_reduce(held, pools, fn {pack, seat}, pools ->
+          card = Map.get_lazy(model_picks, seat, fn -> pick(pack, pools[seat], values, noise) end)
           {List.delete(pack, card), Map.update!(pools, seat, &[card | &1])}
         end)
 
-      draft_round(pass(packs, direction), pools, direction, values, noise)
+      draft_round(pass(packs, direction), pools, direction, values, noise, model_seats)
     end
+  end
+
+  defp model_picks(_held, _pools, []), do: %{}
+
+  defp model_picks(held, pools, model_seats) do
+    seats = Enum.filter(held, fn {pack, seat} -> seat in model_seats and pack != [] end)
+
+    seats
+    |> Enum.map(fn {pack, seat} -> {pack, pools[seat], length(pools[seat])} end)
+    |> Model.picks()
+    |> then(&Enum.zip(Enum.map(seats, fn {_, seat} -> seat end), &1))
+    |> Map.new()
   end
 
   # Passing left means seat i receives the pack seat i-1 just held.
