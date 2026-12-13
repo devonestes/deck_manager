@@ -8,7 +8,6 @@ Ainok Bond-Kin
 Ainok Wayfarer
 Alabaster Host Intercessor
 Ancestral Blade
-Annoyed Altisaur
 Apostle's Blessing
 Arbor Elf
 Archaeomancer
@@ -104,6 +103,7 @@ Doom Blade
 Doomed Traveler
 Dread Return
 Dreg Mangler
+Duress
 Eagles of the North
 Ecstatic Awakener // Awoken Demon
 Eldrazi Repurposer
@@ -121,7 +121,6 @@ Evolution Witness
 Exclude
 Expanding Ooze
 Experiment One
-Faceless Butcher
 Faerie Guidemother // Gift of the Fae
 Faerie Seer
 Faith's Fetters
@@ -141,6 +140,7 @@ Flame Slash
 Flayer Husk
 Flesh Burrower
 Focus Fire
+Forced Adaptation
 Foreboding Landscape
 Fortress Kin-Guard
 Forum of Amity

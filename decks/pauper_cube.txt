@@ -8,7 +8,6 @@
 1 Ainok Wayfarer (TDM) 134
 1 Alabaster Host Intercessor (MOM) 3
 1 Ancestral Blade (PLST) 2XM-3
-1 Annoyed Altisaur (MH3) 284
 1 Apostle's Blessing (NPH) 2
 1 Arbor Elf (M13) 160
 1 Archaeomancer (DDM) 13
@@ -104,6 +103,7 @@
 1 Doomed Traveler (IMA) 16
 1 Dread Return (PD3) 23
 1 Dreg Mangler (DDJ) 56
+1 Duress (ONE) 92
 1 Eagles of the North (LTR) 7
 1 Ecstatic Awakener / Awoken Demon (MID) 100
 1 Eldrazi Repurposer (MH3) 150
@@ -121,7 +121,6 @@
 1 Exclude (MH1) 48
 1 Expanding Ooze (MH3) 184
 1 Experiment One (PLST) C15-184
-1 Faceless Butcher (DMR) 84
 1 Faerie Guidemother / Gift of the Fae (ELD) 11
 1 Faerie Seer (MH1) 51
 1 Faith's Fetters (J22) 181
@@ -141,6 +140,7 @@
 1 Flayer Husk (MM2) 214
 1 Flesh Burrower (DSK) 178
 1 Focus Fire (EOE) 18
+1 Forced Adaptation (RVR) 140
 1 Foreboding Landscape (MH3) 221
 1 Fortress Kin-Guard (TDM) 12
 1 Forum of Amity (SOS) 256
