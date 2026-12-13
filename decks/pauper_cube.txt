@@ -76,6 +76,7 @@
 1 Contagious Vorrac (ONE) 164
 1 Contaminated Landscape (MH3) 218
 1 Cradle of the Accursed (AKH) 241
+1 Crash of Rhino Beetles (CMM) 279
 1 Cryogen Relic (EOE) 52
 1 Cryoshatter (EOE) 53
 1 Crypt Rats (VIS) 55
@@ -84,9 +85,10 @@
 1 Dark-Dweller Oracle (AFC) 119
 1 Dauntless Unity (ZNR) 9
 1 Dauthi Horror (TMP) 122
-1 Dauthi Slayer (TMP) 126
+1 Dauthi Slayer (TSB) 41
 1 Death Denied (PLST) MM2-76
 1 Deceptive Landscape (MH3) 219
+1 Deduce (MKM) 293
 1 Deep Analysis (MKC) 100
 1 Deftblade Elite (PLST) LGN-12
 1 Deluge Virtuoso (SOS) 42
@@ -111,7 +113,7 @@
 1 Elvish Mystic (CMM) 648
 1 Emergency Phytomedic / Seed Suture (FRA) 130
 1 Endwalker (FCA) 28
-1 Entourage of Trest (CN2) 64
+1 Entourage of Trest (CMR) 224
 1 Ephemerate (STA) 68
 1 Eroded Canyon (OTJ) 256
 1 Escape Tunnel (MKM) 261
@@ -154,11 +156,10 @@
 1 Gingerbrute (ELD) 219
 1 Gixian Infiltrator (BRO) 98
 1 Glimmerlight (DSK) 249
-1 Gnarlback Rhino (M20) 300
+1 Gnarlback Rhino (2X2) 148
 1 Gnarlid Colony (FDN) 224
 1 Gnawing Crescendo (WOE) 131
 1 Go for the Throat (BRO) 102
-1 Goblin Anarchomancer (MH2) 200
 1 Goblin Bushwhacker (ZEN) 125
 1 Goblin Motivator (M19) 143
 1 Goblin Surprise (FDN) 200
@@ -187,7 +188,7 @@
 1 Hickory Woodlot (MMQ) 319
 1 Hidden Grotto (BLB) 254
 1 Hissing Iguanar (PC2) 46
-1 Homestead Courage (MID) 24
+1 Homestead Courage (DBL) 24
 1 Hooting Mandrills (J22) 671
 1 Hordeling Outburst (J22) 552
 1 Horrific Assault (MH3) 157
@@ -219,6 +220,7 @@
 1 Llanowar Elves (FDN) 227
 1 Llanowar Visionary (M21) 193
 1 Loathsome Curator (MH2) 91
+1 Lonely Sandbar (MKC) 273
 1 Looter il-Kor (NCC) 225
 1 Lose Focus (MH2) 49
 1 Lyev Skyknight (RTR) 179
@@ -252,7 +254,6 @@
 1 Mulldrifter (LRW) 76
 1 Murmuring Mystic (OTC) 102
 1 Mutagenic Growth (NPH) 116
-1 Mystic Sanctuary (MKC) 277
 1 Nest Invader (MM2) 150
 1 Nested Shambler (BLC) 185
 1 Night Market (DFT) 258
@@ -285,7 +286,6 @@
 1 Planar Disruption (ONE) 28
 1 Plasma Bolt (EOE) 152
 1 Plunder the Trollshaws (HOB) 51
-1 Ponder (SLP) 19
 1 Porcelain Legionnaire (NPH) 19
 1 Preordain (LTC) 196
 1 Priest of Titania (MH3) 286
@@ -311,11 +311,11 @@
 1 Remove Soul (5ED) 117
 1 Renegade Freighter (KLD) 230
 1 Repeal (GPT) 32
-1 Repulse (PLST) CN2-119
+1 Repulse (WOC) 107
 1 Resentful Revelation (FIN) 114
 1 Retrofitted Transmogrant (MH3) 106
 1 Rhox Veteran (MH1) 24
-1 Riling Dawnbreaker / Signaling Roar (TDM) 21
+1 Riling Dawnbreaker / Signaling Roar (TDM) 292
 1 Rimrock Knight / Boulder Rush (PLST) ELD-137
 1 River Boa (VIS) 118
 1 Rolling Thunder (HOP) 64
@@ -325,6 +325,7 @@
 1 Salt Road Packbeast (TDM) 23
 1 Sarulf's Packmate (KHM) 192
 1 Savage Mansion (SPM) 183
+1 Savage Smash (OTP) 53
 1 Savannah Lions (FDN) 146
 1 Scholar of Combustion (J25) 19
 1 Scorched Rusalka (RVR) 122
@@ -373,13 +374,12 @@
 1 Sword Coast Serpent / Capsizing Wave (CLB) 99
 1 Sylvan Might (EMA) 188
 1 Syndic of Tithes (PLST) GTC-26
-1 Tamiyo's Safekeeping (NEO) 211
 1 Teetering Peaks (ZEN) 226
 1 Temperamental Oozewagg (MH3) 172
 1 Tempest Angler (BLB) 235
 1 Tenth District Legionnaire (WAR) 222
-1 Territorial Hammerskull (PLST) XLN-41
-1 Tethmos High Priest (UMA) 40
+1 Territorial Hammerskull (XLN) 41
+1 Tethmos High Priest (JOU) 29
 1 Thorn of the Black Rose (CMR) 154
 1 Thraben Charm (MH3) 45
 1 Thraben Inspector (SOI) 44
@@ -399,7 +399,6 @@
 1 Treasure Cruise (OTC) 120
 1 Treetop Snarespinner (FDN) 114
 1 Triplicate Spirits (M15) 40
-1 Troll of Khazad-dûm (LTR) 111
 1 Tuskeri Firewalker (KHM) 157
 1 Twinned Vision (FRA) 157
 1 Twisted Landscape (MH3) 232
@@ -414,10 +413,10 @@
 1 Unwilling Ingredient (STX) 90
 1 Urban Daggertooth (MH2) 181
 1 Utopia Sprawl (RVR) 159
-1 Vampire Lacerator (PLST) A25-114
+1 Vampire Lacerator (A25) 114
 1 Vampire Sovereign (M19) 125
 1 Vault Skirge (NPH) 76
-1 Vendetta (ROE) 130
+1 Vendetta (MMQ) 170
 1 Vermin Gorger (MH2) 107
 1 Village Rites (J22) 486
 1 Vines of Vastwood (ZEN) 193
@@ -427,7 +426,7 @@
 1 Voracious Vermin (WOE) 116
 1 Vulshok Morningstar (DST) 157
 1 Wall of Roots (PLST) NCC-319
-1 Warship Scout (TLE) 285
+1 Warship Scout (TLE) 244
 1 Wary Farmer (ECL) 251
 1 Weakstone's Subjugation (BRO) 72
 1 Werebear (DMR) 182
@@ -441,8 +440,9 @@
 1 Witherbloom Campus (STX) 275
 1 Witness Protection (SNC) 66
 1 Witty Roastmaster (SNC) 131
-1 Wolf Cove Villager (TLE) 276
+1 Wolf Cove Villager (TLE) 221
 1 Wrangle (AER) 101
+1 Wreckage Wickerfolk (DFT) 110
 1 Wrenn's Resolve (MOM) 173
 1 Writhing Chrysalis (MH3) 208
 1 You Meet in a Tavern (CLB) 263

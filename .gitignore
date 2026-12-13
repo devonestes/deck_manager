@@ -8,6 +8,7 @@ erl_crash.dump
 *.beam
 /config/*.secret.exs
 .elixir_ls/
+/tmp
 
 # Generated review output (regenerate with mix mtg.gallery / mtg.assign)
 reports/
@@ -15,3 +16,10 @@ reports/
 # Python env for ml/ (uv sync)
 /ml/.venv/
 __pycache__/
+
+# Test scratch output
+/tmp/
+
+# Forge harness: compiled classes and Forge's runtime folder (build.sh rebuilds)
+/forge_harness/build/
+/forge_harness/.forge-home/

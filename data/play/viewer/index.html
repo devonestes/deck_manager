@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Game viewer</title>
+<meta name="claude:search" content="A replay viewer for simulated Magic: The Gathering games, laid out like a digital card table with card images, both battlefields, hands, the stack and combat. Step through a match one decision at a time, see each bot's options and its choice highlighted on the board, and rate the decision as good, questionable or bad with a better choice and a note.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--table:#16212b;--felt:#1d2b37;--panel:#0e151c;--line:#2b3a47;--ink:#e8eef2;--mute:#93a4b1;--chosen:#3fd0c9;--attack:#ff6b5a;--block:#5aa9ff;--warn:#f2b84b;--bad:#ff6b5a;--good:#55d68b;--cw:clamp(50px,min(6.4vw,8.6vh),118px)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--table);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+button,select,textarea,input{font:inherit;color:var(--ink)}
+button,select{background:#1b2732;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 12px;cursor:pointer}
+button:hover{border-color:#4a5f70}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--chosen);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font:700 20px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em;margin:0 8px 0 0}
+header .sp{flex:1}
+label.tg{display:inline-flex;gap:6px;align-items:center;color:var(--mute);font-size:13px;min-height:40px}
+#app{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:calc(100vh - 61px)}
+@media(max-width:1000px){#app{grid-template-columns:minmax(0,1fr)}}
+#table{background:radial-gradient(ellipse at 50% 50%,var(--felt),var(--table) 75%);padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.side{display:flex;flex-direction:column;gap:6px}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.bar .who{color:var(--ink);font-weight:600}
+.bar .life{font:700 30px/1 "Barlow Condensed",sans-serif;color:var(--ink);min-width:2ch}
+.bar .pill{border:1px solid var(--line);border-radius:12px;padding:2px 8px;background:#0f1820}
+.bar .pill.btn{cursor:pointer}
+.bar .deciding{color:var(--chosen);font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;min-height:calc(var(--cw)*1.4 + 6px)}
+.row.lands{min-height:calc(var(--cw)*1.4 + 4px)}
+.hand{display:flex;gap:4px;flex-wrap:nowrap;overflow-x:auto;padding:4px 0;min-height:calc(var(--cw)*1.4 + 10px)}
+.hand.hidden{--cw:30px;min-height:0}
+.row.lands{--cw:clamp(44px,min(5.2vw,7vh),96px)}
+.pile{display:flex}
+.pile>.slot+.slot{margin-left:calc(var(--cw)*-0.72)}
+.host{position:relative;display:flex}
+.host>.slot.att{position:absolute;top:-14px;left:10px;z-index:0}
+.host>.slot.main{position:relative;z-index:1}
+.slot{width:var(--cw);height:calc(var(--cw)*1.4);flex:none;position:relative;transition:width .15s}
+.slot.tapped{width:calc(var(--cw)*1.4)}
+.card{position:absolute;left:0;top:0;width:var(--cw);height:calc(var(--cw)*1.4);border-radius:calc(var(--cw)*0.055);overflow:hidden;background:#222;box-shadow:0 2px 6px #0008;cursor:zoom-in;transform-origin:center}
+.slot.tapped .card{transform:translate(calc(var(--cw)*0.2),calc(var(--cw)*-0.2)) rotate(90deg)}
+.card img{width:100%;height:100%;object-fit:cover;display:block}
+.card.back{background:repeating-linear-gradient(45deg,#3a2a1c,#3a2a1c 6px,#2c2016 6px,#2c2016 12px);border:3px solid #120d09;cursor:default}
+.frame{position:absolute;inset:0;padding:4px 5px;display:flex;flex-direction:column;gap:2px;font-size:calc(var(--cw)*0.105);line-height:1.15;color:#111;background:#cfc6b4}
+.frame b{font-size:calc(var(--cw)*0.12)}
+.frame .ty{border-top:1px solid #0004;border-bottom:1px solid #0004;padding:1px 0}
+.frame .tx{overflow:hidden;flex:1}
+.badge{position:absolute;z-index:2;pointer-events:none;font:700 calc(var(--cw)*0.15)/1 "Barlow Condensed",sans-serif;padding:2px 4px;border-radius:4px;background:#000c;color:#fff}
+.pt{right:2px;bottom:2px}.pt.up{color:#7ef0a6}.pt.down{color:#ff9a8f}
+.ctr{left:2px;bottom:2px;background:#1f6b3acc}
+.dmg{left:2px;top:2px;background:#a3261bcc}
+.sick{right:2px;top:2px;background:#000a;font-size:calc(var(--cw)*0.12)}
+.tag{position:absolute;z-index:3;pointer-events:none;left:50%;transform:translateX(-50%);bottom:-8px;white-space:nowrap;font:700 11px/1 Inter;padding:3px 6px;border-radius:9px}
+.opt .card{outline:2px dashed #ffffff88;outline-offset:2px}
+.chosen .card{outline:3px solid var(--chosen);outline-offset:2px;box-shadow:0 0 18px var(--chosen)}
+.chosen .tag{background:var(--chosen);color:#062a28}
+.attacking .card{box-shadow:0 0 0 3px var(--attack),0 0 16px var(--attack)}
+.attacking .tag{background:var(--attack);color:#2b0703}
+.blocking .card{box-shadow:0 0 0 3px var(--block),0 0 16px var(--block)}
+.blocking .tag{background:var(--block);color:#03162e}
+.mid{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 8px;border-top:1px solid #ffffff14;border-bottom:1px solid #ffffff14;background:#0b121880;border-radius:8px}
+.phases{display:flex;flex-wrap:wrap;gap:3px}
+.phases span{font-size:11px;color:var(--mute);padding:3px 6px;border-radius:6px;border:1px solid transparent}
+.phases span.on{color:#06221f;background:var(--chosen);font-weight:700}
+.turn{font:700 22px/1 "Barlow Condensed",sans-serif}
+.stack{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--mute)}
+.stack .slot{--cw:48px}
+.zone-list{display:flex;gap:4px;flex-wrap:wrap;padding:6px;background:#0b1218;border-radius:8px}
+.zone-list[hidden]{display:none}
+aside{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;max-height:calc(100vh - 61px);position:sticky;top:0}
+@media(max-width:1000px){aside{position:static;max-height:none;border-left:0;border-top:1px solid var(--line)}}
+.dec{padding:14px;border-bottom:1px solid var(--line)}
+.dec h2{margin:0 0 4px;font:700 22px/1.1 "Barlow Condensed",sans-serif}
+.meta{color:var(--mute);font-size:13px}
+.by{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;background:#26333f;margin-left:6px}
+.by.policy{background:#2a5d5a;color:#bff5f1}
+.ctx{margin:8px 0;font-size:13px;color:#c9d5dd}
+.opts{display:flex;flex-direction:column;gap:4px;margin:8px 0;max-height:34vh;overflow:auto}
+.o{display:flex;gap:8px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-size:13px;background:#121c25;text-align:left;min-height:36px;cursor:default}
+.o.chosen{border-color:var(--chosen);background:#103331}
+.o.better{border-color:var(--warn);background:#33280f}
+.o .k{margin-left:auto;flex:none;font-size:11px;color:var(--mute)}
+.o.pick{cursor:pointer}
+.choice{font-size:14px;margin:6px 0}
+.why{margin:10px 0;padding:8px 10px;border-radius:8px;background:#33280f;border:1px solid #6b5420;font-size:13px}
+.why div+div{margin-top:6px}
+.why b{color:var(--warn);font-size:11px;text-transform:uppercase;letter-spacing:.04em;display:block}
+.why .s3 b{color:var(--bad)}
+.log div .fl{color:var(--warn);flex:none}
+.choice b{color:var(--chosen)}
+.fb{padding:12px 14px;border-bottom:1px solid var(--line)}
+.verdicts{display:flex;gap:6px}
+.verdicts button{flex:1}
+.verdicts button.on[data-v=good]{background:#163d27;border-color:var(--good)}
+.verdicts button.on[data-v=questionable]{background:#3d300f;border-color:var(--warn)}
+.verdicts button.on[data-v=bad]{background:#43170f;border-color:var(--bad)}
+textarea{width:100%;min-height:64px;background:#121c25;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:16px;margin-top:8px}
+.fbrow{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.status{font-size:12px;color:var(--mute)}
+.log{flex:1;overflow:auto;position:relative;padding:6px 8px;font-size:12px}
+.log div{padding:3px 6px;border-radius:6px;cursor:pointer;display:flex;gap:6px}
+.log div.cur{background:#1d3340}
+.log div .t{color:var(--mute);flex:none;width:7.5em}
+.log div .f{margin-left:auto}
+.log h4{margin:8px 6px 2px;font-size:11px;color:var(--mute);font-weight:600}
+footer{display:flex;gap:8px;align-items:center;padding:8px 14px;background:var(--panel);border-top:1px solid var(--line);position:sticky;bottom:0;z-index:5}
+footer input[type=range]{flex:1;accent-color:var(--chosen);min-height:40px}
+#zoom{position:fixed;z-index:20;pointer-events:none;display:none;width:300px;background:#0b1218;border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 10px 40px #000a}
+#zoom img{width:100%;border-radius:10px;display:block}
+#zoom .txt{font-size:12px;white-space:pre-wrap;margin-top:6px;color:#c9d5dd}
+.empty{padding:40px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){.slot{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Game viewer</h1>
+  <select id="game" aria-label="Game"></select>
+  <button id="prev" aria-label="Previous decision" title="Previous decision (←)">◀</button>
+  <button id="next" aria-label="Next decision" title="Next decision (→)">▶</button>
+  <button id="nextTurn" title="Next turn (Shift →)">Next turn ⏭</button>
+  <span class="sp"></span>
+  <label class="tg"><input type="checkbox" id="flagged" checked> only decisions flagged for review</label>
+  <label class="tg"><input type="checkbox" id="passes"> show forced passes</label>
+  <label class="tg"><input type="checkbox" id="onlyPolicy"> only our policies' decisions</label>
+  <label class="tg"><input type="checkbox" id="reveal"> reveal both hands</label>
+  <label class="tg"><input type="checkbox" id="flip"> flip table</label>
+</header>
+<div id="app">
+  <main id="table"><p class="empty">Loading games…</p></main>
+  <aside>
+    <section class="dec" id="dec"></section>
+    <section class="fb" id="fb"></section>
+    <div class="log" id="log" aria-label="Decisions"></div>
+  </aside>
+</div>
+<footer>
+  <span class="status" id="pos">–</span>
+  <input type="range" id="scrub" min="0" max="0" value="0" aria-label="Step">
+  <span class="status" id="saved"></span>
+</footer>
+<div id="zoom"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PHASES=[['UNTAP','Untap'],['UPKEEP','Upkeep'],['DRAW','Draw'],['MAIN1','Main 1'],['COMBAT_BEGIN','Begin combat'],['COMBAT_DECLARE_ATTACKERS','Attackers'],['COMBAT_DECLARE_BLOCKERS','Blockers'],['COMBAT_FIRST_STRIKE_DAMAGE','First strike'],['COMBAT_DAMAGE','Damage'],['COMBAT_END','End combat'],['MAIN2','Main 2'],['END_OF_TURN','End step'],['CLEANUP','Cleanup']];
+const PHASE_NAME=Object.fromEntries(PHASES);
+const KIND={mulligan:'Keep or mulligan',bottom:'Cards to bottom',priority:'Priority',pay_mana:'Tap mana',targets:'Targets',attack:'Attackers',block:'Blockers',damage_assignment:'Assign damage',trigger_order:'Order triggers',choose_cards:'Choose cards',choose_spell:'Choose',scry:'Scry',surveil:'Surveil',mode:'Mode',x_value:'Choose X',confirm:'Yes or no'};
+let cards={},index=[],game=null,steps=[],view=[],cur=0,db=null,feedback={},better=new Set(),verdict=null;
+
+const idsIn=x=>{const s=JSON.stringify(x??'');const out=new Set();for(const m of s.matchAll(/#(\d+)/g))out.add(+m[1]);for(const m of s.matchAll(/"card_id":(\d+)/g))out.add(+m[1]);return out};
+const nameOf=x=>String(x).replace(/#\d+.*$/,'');
+
+function boardAt(i){for(let k=i;k>=0;k--)if(steps[k].board)return steps[k].board;return null}
+function seatName(seat){const p=game.players.find(p=>p.seat===seat);return p?p.deck:seat}
+function seatPolicy(seat){const p=game.players.find(p=>p.seat===seat);return p?p.policies:''}
+
+function cardFace(name,back){
+  if(back)return '<div class="card back" aria-label="Hidden card"></div>';
+  const c=cards[name]||{};
+  const inner=c.img?`<img src="${esc(c.img)}" alt="${esc(name)}" loading="lazy">`
+    :`<div class="frame"><b>${esc(name)}</b><span>${esc(c.cost||'')}</span><span class="ty">${esc(c.type||'Token')}</span><span class="tx">${esc(c.text||'')}</span>${c.power!=null?`<b>${esc(c.power)}/${esc(c.toughness)}</b>`:''}</div>`;
+  return `<div class="card" data-name="${esc(name)}">${inner}</div>`;
+}
+function slot(c,ctx,extra=''){
+  const cls=['slot'];if(c.tapped)cls.push('tapped');
+  let tag='';
+  if(ctx.chosen.has(c.id)){cls.push('chosen');tag=`<span class="tag">${esc(ctx.chosenLabel)}</span>`}
+  else if(ctx.opts.has(c.id))cls.push('opt');
+  const atk=ctx.attackers.get(c.id),blk=ctx.blockers.get(c.id);
+  if(atk!==undefined){cls.push('attacking');tag=tag||`<span class="tag">attacking</span>`}
+  if(blk!==undefined){cls.push('blocking');tag=tag||`<span class="tag">blocks ${esc(blk)}</span>`}
+  const printed=cards[c.name]||{};
+  let badges='';
+  if(c.types&&c.types.includes('Creature')&&c.power!=null){
+    const up=(+c.power>+printed.power)||(+c.toughness>+printed.toughness),down=(+c.power<+printed.power)||(+c.toughness<+printed.toughness);
+    badges+=`<span class="badge pt ${up?'up':down?'down':''}">${esc(c.power)}/${esc(c.toughness)}</span>`;
+  }
+  const counters=c.counters&&Object.entries(c.counters);
+  if(counters&&counters.length)badges+=`<span class="badge ctr">${counters.map(([k,n])=>`${esc(k.replace('P1P1','+1/+1').replace('M1M1','-1/-1'))}×${esc(n)}`).join(' ')}</span>`;
+  if(c.damage)badges+=`<span class="badge dmg">${esc(c.damage)} dmg</span>`;
+  if(c.sick&&c.types&&c.types.includes('Creature'))badges+=`<span class="badge sick" title="Summoning sick">zZ</span>`;
+  return `<div class="${cls.join(' ')} ${extra}" data-id="${esc(c.id)}">${cardFace(c.name)}${badges}${tag}</div>`;
+}
+function battlefield(p,ctx){
+  const bf=p.battlefield||[];
+  const attached=new Map();
+  for(const c of bf)if(c.attached_to!=null){if(!attached.has(c.attached_to))attached.set(c.attached_to,[]);attached.get(c.attached_to).push(c)}
+  const isLand=c=>(c.types||[]).includes('Land')&&!(c.types||[]).includes('Creature');
+  const top=bf.filter(c=>c.attached_to==null&&!isLand(c));
+  top.sort((a,b)=>((b.types||[]).includes('Creature'))-((a.types||[]).includes('Creature')));
+  const perms=top.map(c=>{
+    const att=attached.get(c.id)||[];
+    if(!att.length)return slot(c,ctx);
+    return `<div class="host">${att.map(a=>slot(a,ctx,'att')).join('')}${slot(c,ctx,'main')}</div>`;
+  }).join('');
+  const groups=new Map();
+  for(const c of bf)if(c.attached_to==null&&isLand(c)){if(!groups.has(c.name))groups.set(c.name,[]);groups.get(c.name).push(c)}
+  const lands=[...groups.values()].map(g=>`<div class="pile">${g.map(c=>slot(c,ctx)).join('')}</div>`).join('');
+  return {perms,lands};
+}
+function side(p,ctx,isTop,seat,deciding){
+  const {perms,lands}=battlefield(p,ctx);
+  // The deciding player's hand is always shown: their decisions can't be judged without it.
+  const hidden=isTop&&!$('#reveal').checked&&deciding!==seat;
+  const hand=(p.hand||[]).map(c=>hidden?`<div class="slot">${cardFace(null,true)}</div>`:slot(c,ctx)).join('');
+  const gy=p.graveyard||[],ex=p.exile||[];
+  // Like a client: the far player's hand at the top edge, creatures nearest the middle.
+  const handRow=`<div class="hand ${hidden?'hidden':''}" aria-label="Hand">${hand}</div>`,landRow=`<div class="row lands">${lands}</div>`,permRow=`<div class="row">${perms}</div>`;
+  const rows=isTop?handRow+landRow+permRow:permRow+landRow+handRow;
+  return `<section class="side ${isTop?'top':''}" aria-label="${esc(seatName(seat))}">${isTop?'':rows}
+    <div class="bar"><span class="life" title="Life">${esc(p.life)}</span>
+      <span class="who">${esc(seatName(seat))}</span><span>${esc(seat)} · ${esc(seatPolicy(seat))}</span>
+      ${deciding===seat?'<span class="deciding">● deciding</span>':''}
+      <span class="pill">library ${esc(p.library_count)}</span><span class="pill">hand ${esc((p.hand||[]).length)}</span>
+      <span class="pill btn" data-zone="gy-${esc(seat)}">graveyard ${gy.length}</span>
+      ${ex.length?`<span class="pill btn" data-zone="ex-${esc(seat)}">exile ${ex.length}</span>`:''}
+      ${p.poison?`<span class="pill">poison ${esc(p.poison)}</span>`:''}</div>
+    <div class="zone-list" id="gy-${esc(seat)}" hidden>${gy.map(c=>slot(c,ctx)).join('')||'<span class="status">empty</span>'}</div>
+    <div class="zone-list" id="ex-${esc(seat)}" hidden>${ex.map(c=>slot(c,ctx)).join('')}</div>
+    ${isTop?rows:''}
+  </section>`;
+}
+function context(step,board){
+  const ctx={opts:new Set(),chosen:new Set(),chosenLabel:'chosen',attackers:new Map(),blockers:new Map()};
+  if(step){
+    for(const o of step.options||[]){const id=o.card_id??o.source_id??o.id;if(typeof id==='number')ctx.opts.add(id)}
+    // Only the side that was chosen: for blocks the blockers, for attacks the attackers.
+    const pick={block:'blocker',attack:'attacker'}[step.kind];
+    ctx.chosen=pick&&Array.isArray(step.choice)?idsIn(step.choice.map(x=>x[pick])):idsIn(step.choice);
+    ctx.chosenLabel={priority:'chosen',attack:'attacks',block:'blocks',targets:'target',pay_mana:'tapped for this',bottom:'to bottom',choose_cards:'chosen',damage_assignment:'gets damage'}[step.kind]||'chosen';
+  }
+  for(const a of (board&&board.combat)||[]){
+    ctx.attackers.set(a.attacker,true);
+    for(const b of a.blockers||[]){const id=typeof b==='number'?b:(String(b).match(/#(\d+)/)||[])[1];if(id!=null)ctx.blockers.set(+id,a.name)}
+  }
+  return ctx;
+}
+function renderTable(){
+  const step=view[cur];if(!step){$('#table').innerHTML=`<p class="empty">${$('#flagged').checked?'Nothing in this game was flagged for review. Untick “only decisions flagged for review” to step through all of it.':'No decisions match the filters.'}</p>`;return}
+  const i=steps.indexOf(step);const board=boardAt(i);
+  if(!board){$('#table').innerHTML=`<p class="empty">Before the game: ${esc(seatName(step.player))} decides with an unseen board.</p>`;return}
+  const bottom=$('#flip').checked?'p1':'p0',top=bottom==='p0'?'p1':'p0';
+  const P=Object.fromEntries(board.players.map(p=>[p.name,p]));
+  const ctx=context(step,board);
+  const stack=(board.stack||[]).map(s=>`<div class="slot" title="${esc(s.text)}">${cardFace(s.card)}</div><span>${esc(s.card)} (${esc(s.controller)})</span>`).join('');
+  $('#table').innerHTML=side(P[top],ctx,true,top,step.player)+
+    `<div class="mid"><div><div class="turn">Turn ${esc(board.turn)}</div><div class="status">${esc(seatName(board.active))}'s turn</div></div>
+     <div class="phases">${PHASES.map(([k,n])=>`<span class="${board.phase===k?'on':''}">${n}</span>`).join('')}</div>
+     <div class="stack">${stack?'<b>Stack</b> '+stack:''}</div></div>`+
+    side(P[bottom],ctx,false,bottom,step.player);
+}
+function optLabel(step,o){
+  switch(step.kind){
+    case 'priority':return o.do==='pass'?'Pass':o.do==='play_land'?`Play ${o.card}`:o.do==='cast'?`Cast ${o.card} ${o.cost||''}${o.instant_speed?' (instant speed)':''}`:`Activate ${o.card}: ${o.text||''}`;
+    case 'mulligan':return o.id?'Keep':'Mulligan';
+    case 'confirm':return o.id?'Yes':'No';
+    case 'trigger_order':return `${o.source}: ${o.text}`;
+    case 'pay_mana':return `${o.name} (${(o.abilities||[]).map(a=>a.colors.join('/')).join(', ')})`;
+    case 'damage_assignment':return o.defender?'Defending player':`${o.name} (lethal ${o.lethal})`;
+    case 'block':return `${o.name} ${o.power??''}/${o.toughness??''}`;
+    default:return o.name||o.card||o.text||String(o.id);
+  }
+}
+function choiceText(step){
+  const c=step.choice;
+  if(c==null)return '—';
+  if(step.kind==='priority')return c==='pass'?'Pass':`${c.do==='play_land'?'Play':c.do==='cast'?'Cast':'Activate'} ${c.card}${c.text&&c.do==='activate'?': '+c.text:''}`;
+  if(step.kind==='mulligan')return c?'Keep':'Mulligan';
+  if(step.kind==='confirm')return c?'Yes':'No';
+  if(step.kind==='pay_mana')return `Paid ${c.cost} with ${(c.paid_with||[]).map(x=>x.replace(/#\d+/,'')).join(', ')}`;
+  if(step.kind==='attack')return c.length?c.map(a=>`${nameOf(a.attacker)} → ${a.defender}`).join(', '):'No attack';
+  if(step.kind==='block')return c.length?c.map(b=>`${nameOf(b.blocker)} blocks ${nameOf(b.attacker)}`).join(', '):'No blocks';
+  if(step.kind==='damage_assignment')return Object.entries(c).map(([k,v])=>`${v} to ${nameOf(k)}`).join(', ');
+  if(step.kind==='scry'||step.kind==='surveil')return Object.entries(c).map(([k,v])=>`${k}: ${v.map(nameOf).join(', ')||'none'}`).join(' · ');
+  if(Array.isArray(c))return c.map(x=>typeof x==='string'?nameOf(x):JSON.stringify(x)).join(', ')||'None';
+  return typeof c==='object'?JSON.stringify(c):String(c);
+}
+function contextText(step){
+  const x=step.context||{};
+  switch(step.kind){
+    case 'mulligan':return `${x.mulligans||0} mulligan(s) so far, ${x.on_play?'on the play':'on the draw'}.`;
+    case 'pay_mana':return `Paying ${x.cost} for ${x.source}.`;
+    case 'targets':return `${x.source}: ${x.text||''}`;
+    case 'damage_assignment':return `${x.attacker} assigns ${x.damage} damage${x.trample?' (trample)':''}.`;
+    case 'choose_cards':return `${x.effect||''} ${x.prompt||''}`;
+    case 'confirm':return `${x.what||''} ${x.text||x.prompt||''}`;
+    case 'priority':return x.stack?`${x.stack} object(s) on the stack.`:'';
+    default:return x.text||x.prompt||'';
+  }
+}
+function optKey(o){return JSON.stringify(o.id)}
+function renderDecision(){
+  const step=view[cur];if(!step){$('#dec').innerHTML='';$('#fb').innerHTML='';return}
+  const chosen=idsIn(step.choice);
+  const isChosen=o=>{if(step.kind==='priority')return step.choice==='pass'?o.do==='pass':(step.choice&&o.card_id===step.choice.card_id&&(o.do===step.choice.do));
+    if(step.kind==='mulligan'||step.kind==='confirm')return o.id===step.choice;
+    const id=o.card_id??o.source_id??o.id;return typeof id==='number'&&chosen.has(id)};
+  const fbk=feedback[key(step)]||{};
+  const policy=step.by!=='forge';
+  $('#dec').innerHTML=`<div class="meta">Turn ${esc(step.turn)} · ${esc(PHASE_NAME[step.phase]||step.phase||'Before the game')}</div>
+    <h2>${esc(KIND[step.kind]||step.kind)} <span class="by ${policy?'policy':''}">${esc(step.by)}</span></h2>
+    <div class="meta">${esc(seatName(step.player))} (${esc(step.player)})${step.illegal?` · <span style="color:var(--warn)">policy choice rejected: ${esc(step.illegal)}</span>`:''}</div>
+    ${contextText(step)?`<div class="ctx">${esc(contextText(step))}</div>`:''}
+    ${(step.review||[]).length?`<div class="why">${step.review.map(r=>`<div class="s${r.severity}"><b>${esc(r.code.replace(/_/g,' '))}</b>${esc(r.why)}</div>`).join('')}</div>`:''}
+    <div class="choice">Chose: <b>${esc(choiceText(step))}</b></div>
+    <div class="status">${better.size?'Better choice marked in yellow. ':''}Click options to mark a better choice.</div>
+    <div class="opts" role="list">${(step.options||[]).map(o=>`<button type="button" class="o pick ${isChosen(o)?'chosen':''} ${better.has(optKey(o))?'better':''}" data-opt='${esc(optKey(o))}' role="listitem">${esc(optLabel(step,o))}${isChosen(o)?'<span class="k">chosen</span>':''}</button>`).join('')}</div>`;
+  $('#fb').innerHTML=`<div class="verdicts">${['good','questionable','bad'].map(v=>`<button type="button" data-v="${v}" class="${verdict===v?'on':''}">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}</div>
+    <textarea id="note" placeholder="Why? What should it have done?" aria-label="Note">${esc(fbk.note||'')}</textarea>
+    <div class="fbrow"><button type="button" id="save">Save feedback</button><span class="status" id="fbst">${fbk.verdict?`Saved: ${esc(fbk.verdict)}`:''}</span></div>`;
+}
+function renderLog(){
+  let html='',lastTurn=null;
+  view.forEach((s,i)=>{
+    if(s.turn!==lastTurn){html+=`<h4>Turn ${esc(s.turn)}${s.turn?'':' (opening hands)'}</h4>`;lastTurn=s.turn}
+    const f=feedback[key(s)];
+    html+=`<div data-i="${i}" class="${i===cur?'cur':''}"><span class="t">${esc(s.player)} ${esc(PHASE_NAME[s.phase]||'')}</span>${s.review?'<span class="fl" title="Flagged for review">⚑</span>':''}<span>${esc(KIND[s.kind]||s.kind)}: ${esc(choiceText(s).slice(0,60))}</span>${f?`<span class="f" title="${esc(f.verdict)}">${f.verdict==='good'?'✓':f.verdict==='bad'?'✗':'?'}</span>`:''}</div>`;
+  });
+  $('#log').innerHTML=html;
+  // Scroll only the log panel, never the page.
+  const c=$('#log .cur'),log=$('#log');
+  if(c){const top=c.offsetTop-log.offsetTop;if(top<log.scrollTop||top>log.scrollTop+log.clientHeight-30)log.scrollTop=top-log.clientHeight/2}
+}
+function key(s){return `${game.id}__${s.n}`}
+function render(){
+  const step=view[cur];
+  const fbk=step&&feedback[key(step)];
+  verdict=fbk?fbk.verdict:null;better=new Set(fbk&&fbk.better||[]);
+  renderTable();renderDecision();renderLog();
+  $('#scrub').max=Math.max(view.length-1,0);$('#scrub').value=cur;
+  $('#pos').textContent=view.length?`${cur+1} / ${view.length}`:'–';
+}
+function refilter(keepStep){
+  const st=keepStep||view[cur];
+  const passes=$('#passes').checked,only=$('#onlyPolicy').checked,flagged=$('#flagged').checked;
+  view=steps.filter(s=>(passes||!s.trivial)&&(!only||s.by!=='forge')&&(!flagged||(s.review||[]).length));
+  cur=Math.max(0,st?view.findIndex(s=>s.n>=st.n):0);if(cur<0)cur=view.length-1;
+  render();
+}
+function go(i){cur=Math.max(0,Math.min(view.length-1,i));render()}
+function nextTurn(){const t=view[cur]&&view[cur].turn;const i=view.findIndex((s,k)=>k>cur&&s.turn!==t);if(i>=0)go(i)}
+
+async function loadGame(id){
+  const g=index.find(x=>x.id===id);if(!g)return;
+  $('#table').innerHTML='<p class="empty">Loading game…</p>';
+  const r=await fetch(g.file);game=await r.json();steps=game.steps;cur=0;
+  try{localStorage.setItem('viewer-game',id)}catch{}
+  refilter(steps[0]);
+}
+async function saveFeedback(){
+  const step=view[cur];if(!step)return;
+  const rec={game:game.id,n:step.n,turn:step.turn,phase:step.phase,player:step.player,deck:seatName(step.player),kind:step.kind,by:step.by,
+    chosen:step.choice??null,verdict:verdict||null,better:[...better],
+    better_labels:(step.options||[]).filter(o=>better.has(optKey(o))).map(o=>optLabel(step,o)),note:$('#note').value,savedAt:new Date().toString()};
+  feedback[key(step)]=rec;
+  try{localStorage.setItem('fb-'+key(step),JSON.stringify(rec))}catch{}
+  if(db){try{await db.doc('feedback/'+key(step)).set(rec);$('#fbst').textContent='Saved'}catch(e){$('#fbst').textContent='Not saved: '+(e.message||e)}}
+  else $('#fbst').textContent='Saved in this browser only';
+  renderLog();$('#saved').textContent=`${Object.keys(feedback).length} decisions rated`;
+}
+document.addEventListener('click',e=>{
+  const v=e.target.closest('[data-v]');if(v){verdict=verdict===v.dataset.v?null:v.dataset.v;document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===verdict));return}
+  const o=e.target.closest('[data-opt]');if(o){const k=o.dataset.opt;better.has(k)?better.delete(k):better.add(k);o.classList.toggle('better',better.has(k));return}
+  if(e.target.closest('#save')){saveFeedback();return}
+  const l=e.target.closest('#log [data-i]');if(l){go(+l.dataset.i);return}
+  const z=e.target.closest('[data-zone]');if(z){const el=document.getElementById(z.dataset.zone);if(el)el.hidden=!el.hidden}
+});
+const zoom=$('#zoom');
+document.addEventListener('mouseover',e=>{
+  const sl=e.target.closest('.slot'),c=sl&&sl.querySelector('.card[data-name]');if(!c){zoom.style.display='none';return}
+  const n=c.dataset.name,info=cards[n]||{};
+  zoom.innerHTML=info.img?`<img src="${esc(info.img)}" alt="${esc(n)}">`:`<b>${esc(n)}</b><div class="txt">${esc(info.cost||'')} ${esc(info.type||'Token')}\n${esc(info.text||'')}</div>`;
+  const r=c.getBoundingClientRect();zoom.style.display='block';
+  const x=r.right+12+300>innerWidth?r.left-312:r.right+12;zoom.style.left=Math.max(8,x)+'px';zoom.style.top=Math.max(8,Math.min(innerHeight-470,r.top-60))+'px';
+});
+$('#prev').onclick=()=>go(cur-1);$('#next').onclick=()=>go(cur+1);$('#nextTurn').onclick=nextTurn;
+$('#scrub').oninput=e=>go(+e.target.value);
+for(const id of ['#flagged','#passes','#onlyPolicy'])$(id).onchange=()=>refilter();
+for(const id of ['#reveal','#flip'])$(id).onchange=()=>renderTable();
+$('#game').onchange=e=>loadGame(e.target.value);
+document.addEventListener('keydown',e=>{if(e.target.matches('textarea,input,select'))return;
+  if(e.key==='ArrowRight'){e.shiftKey?nextTurn():go(cur+1);e.preventDefault()}
+  if(e.key==='ArrowLeft'){go(cur-1);e.preventDefault()}});
+
+Promise.all([fetch('games/index.json').then(r=>r.json()),fetch('cards.json').then(r=>r.json())]).then(([idx,cs])=>{
+  index=idx;cards=cs;
+  $('#game').innerHTML=index.map(g=>`<option value="${esc(g.id)}">${esc(g.players.map(p=>p.deck+' ('+p.policies+')').join(' vs '))} · ${esc(g.turns)} turns · won by ${esc(g.winner||'nobody')}${g.flags!=null?` · ${esc(g.flags)} to review`:''}</option>`).join('');
+  for(const k of Object.keys(localStorage||{}))if(k.startsWith('fb-')){try{const r=JSON.parse(localStorage.getItem(k));feedback[k.slice(3)]=r}catch{}}
+  let first=index[0]&&index[0].id;try{const s=localStorage.getItem('viewer-game');if(index.some(g=>g.id===s))first=s}catch{}
+  if(first){$('#game').value=first;loadGame(first)}
+}).catch(e=>{$('#table').innerHTML=`<p class="empty">Could not load games: ${esc(e.message)}</p>`});
+
+(async()=>{
+  try{db=await window.claude?.use?.('db')}catch{db=null}
+  if(!db)return;
+  db.collection('feedback').onSnapshot(snap=>{
+    for(const d of snap.docs)feedback[d.id]=d.data();
+    $('#saved').textContent=`${Object.keys(feedback).length} decisions rated`;
+    if(game&&!document.activeElement?.matches('textarea'))render();
+  },()=>{});
+})();
+}
+</script>
+</body>
+</html>

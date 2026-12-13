@@ -1,8 +1,3 @@
-Goblin Anarchomancer (PROXY)
-Mystic Sanctuary (PROXY)
-Ponder (PROXY)
-Tamiyo's Safekeeping (PROXY)
-Troll of Khazad-dûm (PROXY)
 Abrade
 Abraded Bluffs
 Abundant Harvest
@@ -81,6 +76,7 @@ Consider
 Contagious Vorrac
 Contaminated Landscape
 Cradle of the Accursed
+Crash of Rhino Beetles
 Cryogen Relic
 Cryoshatter
 Crypt Rats
@@ -92,6 +88,7 @@ Dauthi Horror
 Dauthi Slayer
 Death Denied
 Deceptive Landscape
+Deduce
 Deep Analysis
 Deftblade Elite
 Deluge Virtuoso
@@ -223,6 +220,7 @@ Liliana's Specter
 Llanowar Elves
 Llanowar Visionary
 Loathsome Curator
+Lonely Sandbar
 Looter il-Kor
 Lose Focus
 Lyev Skyknight
@@ -327,6 +325,7 @@ Sakura-Tribe Elder
 Salt Road Packbeast
 Sarulf's Packmate
 Savage Mansion
+Savage Smash
 Savannah Lions
 Scholar of Combustion
 Scorched Rusalka
@@ -443,6 +442,7 @@ Witness Protection
 Witty Roastmaster
 Wolf Cove Villager
 Wrangle
+Wreckage Wickerfolk
 Wrenn's Resolve
 Writhing Chrysalis
 You Meet in a Tavern

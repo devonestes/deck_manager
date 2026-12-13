@@ -6,6 +6,7 @@
 1 And They Shall Know No Fear (40K) 9★
 1 Arcane Sanctum (MOC) 390
 1 Arcane Signet (MOC) 348
+1 Ayara's Oathsworn (MAT) 11
 1 Battle Angels of Tyr (CLB) 9
 1 Black Market Connections (CLB) 620
 1 Bloodthirsty Conqueror (FDN) 58
@@ -93,4 +94,3 @@
 1 Windfall (LCC) 180
 1 Wintermoor Commander (MOC) 345
 1 Wonder (MH2) 271
-1 Worthy Knight (MOC) 217

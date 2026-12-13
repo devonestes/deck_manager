@@ -8,3 +8,18 @@ models/
 
 # Jumpstart decklists + prices (mix jumpstart.fetch rebuilds them)
 mtgjson/
+
+# Quick to rebuild from 17Lands downloads, Scryfall and Forge's card scripts
+# (prep_deck_outcomes.py, prep_replays.py, forge_scripts.py). Simulation results
+# (calibration/, sim/, play/paired/, play/viewer/games/) stay tracked: they take
+# hours of Forge time. calibration/*/decks.jsonl stays too, since the results
+# refer to its deck ids and a fresh 17Lands download would sample other decks.
+deck_outcomes/
+play/attacks.*.jsonl
+play/blocks.*.jsonl
+play/mulligan.*.jsonl
+play/viewer/img/
+forge_scripts.json
+
+# Results from before the double-faced-card name fix (superseded; kept locally for now)
+calibration/*/*.before-name-fix.jsonl

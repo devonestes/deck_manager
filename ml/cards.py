@@ -61,6 +61,22 @@ def rules_text(card):
     return re.sub(r"\([^)]*\)", "", text).lower()
 
 
+def effective_cmc(card):
+    """Mana value as usually paid: delve, affinity, improvise, convoke and
+    "costs {1} less for each ..." cards are cast for much less than printed,
+    and a channel ability is a cheap way to use the card. Rough on purpose."""
+    cmc = card.get("cmc", 0.0)
+    text = rules_text(card)
+    colored = len(re.findall(r"\{[wubrg](?:/[wubrgp])?\}", (front(card, "mana_cost") or "").lower()))
+    floor = max(colored, 1)
+    if re.search(r"^(delve|affinity for|improvise|convoke)", text, re.M) or "less to cast for each" in text:
+        cmc = max(floor, cmc - (4 if "delve" in text else 3))
+    m = re.search(r"channel — ((?:\{[^}]+\})+)", text)
+    if m:
+        cmc = min(cmc, sum(int(s) if s.isdigit() else 1 for s in re.findall(r"\{([^}]+)\}", m.group(1))))
+    return float(cmc)
+
+
 TOKEN = re.compile(r"\{[^}]+\}|[+\-]?[\dx*]+/[+\-]?[\dx*]+|[a-z~']+|\d+")
 
 

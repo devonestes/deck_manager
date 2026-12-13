@@ -22,7 +22,6 @@ Cultivate
 Cycle of Renewal
 Darksteel Citadel
 Disciple of Freyalise // Garden of Freyalise
-Eldritch Evolution
 Elvish Reclaimer
 Eternal Witness
 Evendo Brushrazer
@@ -75,7 +74,6 @@ Slagwoods Bridge
 Sol Ring
 Spawning Pit
 Spire Garden
-Spiteful Prankster
 Stomping Ground
 Sylvan Safekeeper
 Talon Gates of Madara
@@ -89,10 +87,12 @@ Titania, Protector of Argoth
 Toph, the Blind Bandit
 Toski, Bearer of Secrets
 Tributary Instructor
+Tunneling Geopede
 Urza's Saga
 Valakut Exploration
 Verdant Catacombs
 Walk-In Closet // Forgotten Cellar
+Will Riker, First in the Field
 Windswept Heath
 Wooded Foothills
 Yavimaya, Cradle of Growth

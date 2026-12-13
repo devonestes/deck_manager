@@ -6,6 +6,7 @@ Akroma's Will
 And They Shall Know No Fear
 Arcane Sanctum
 Arcane Signet
+Ayara's Oathsworn
 Battle Angels of Tyr
 Black Market Connections
 Bloodthirsty Conqueror
@@ -97,4 +98,3 @@ Westfold Rider
 Windfall
 Wintermoor Commander
 Wonder
-Worthy Knight

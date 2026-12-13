@@ -262,7 +262,7 @@
 1 Lita, Little Orphan Amphibian (TMT) 19
 1 Lively Dirge (OTJ) 93
 1 Lluwen, Exchange Student / Pest Friend (SOS) 199
-1 Lonely Sandbar (CM2) 257
+1 Lonely Sandbar (MKC) 273
 1 Lórien Revealed (LTR) 60
 1 Lose Focus (MH2) 49
 1 Loxodon Warhammer (J22) 784
@@ -305,7 +305,7 @@
 1 Munitions Enthusiast (TRK) 158
 1 Murmuring Mystic (OTC) 102
 1 Necromancy (VIS) 64
-1 Neighborhood Guardian (MKM) 26
+1 Neighborhood Guardian (MKM) 339
 1 Night Clubber (SNC) 89
 1 Night Nurse, Healer of Heroes (MSH) 26
 1 Night's Whisper (5DN) 55
@@ -323,7 +323,7 @@
 1 Orzhov Enforcer (PLST) RNA-79
 1 Overgrown Tomb (RVR) 407
 1 Overwhelming Encounter (CLB) 245
-1 Oviya Pashiri, Sage Lifecrafter (CMM) 311
+1 Oviya Pashiri, Sage Lifecrafter (KLD) 165
 1 Painter's Studio / Defaced Gallery (DSK) 147
 1 Paradox Shaper / Omit Variables (FRA) 143
 1 Path to Exile (MOC) 198
@@ -475,11 +475,11 @@
 1 This Town Ain't Big Enough (OTJ) 74
 1 Thought-Stalker Warlock (BLB) 118
 1 Thraben Inspector (SOI) 44
-1 Thranduil, Sindarin Liege / Silvan Rally (HOB) 166
+1 Thranduil, Sindarin Liege / Silvan Rally (HOB) 233
 1 Tibalt, Rakish Instigator (WAR) 146
 1 Timeline Culler (EOE) 121
 1 Tireless Provisioner (PLST) MH2-180
-1 Torch the Witness (MKM) 146
+1 Torch the Witness (MKM) 146†
 1 Tortured Existence (STH) 74
 1 Touch the Spirit Realm (NEO) 40
 1 Tranquil Landscape (MH3) 231
@@ -530,7 +530,7 @@
 1 Wick's Patrol (BLB) 121
 1 Wild Growth (DMR) 184
 1 Wingblade Disciple (TDM) 65
-1 Winter, Tormented Loner (FRA) 307
+1 Winter, Tormented Loner (FRA) 240
 1 Witch Enchanter / Witch-Blessed Meadow (MH3) 239
 1 Wizard's Rockets (LTR) 252
 1 Woodland Acolyte / Mend the Wilds (WOE) 241

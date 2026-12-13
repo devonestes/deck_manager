@@ -20,7 +20,6 @@
 1 Cycle of Renewal (TLA) 170
 1 Darksteel Citadel (MB2) 107
 1 Disciple of Freyalise / Garden of Freyalise (MH3) 250
-1 Eldritch Evolution (EMN) 155
 1 Elvish Reclaimer (M20) 169
 1 Eternal Witness (M3C) 227
 1 Evendo Brushrazer (EOC) 10
@@ -65,7 +64,6 @@
 1 Sol Ring (MOC) 381
 1 Spawning Pit (PLST) TD2-69
 1 Spire Garden (ZNE) 19
-1 Spiteful Prankster (PLST) JMP-26
 1 Stomping Ground (RVR) 413
 1 Sylvan Safekeeper (MH3) 287
 1 Talon Gates of Madara (M3C) 134
@@ -79,10 +77,12 @@
 1 Toph, the Blind Bandit (TLA) 198
 1 Toski, Bearer of Secrets (KHM) 197
 1 Tributary Instructor (LCC) 96
+1 Tunneling Geopede (BFZ) 158
 1 Urza's Saga (MB2) 114
 1 Valakut Exploration (ZNR) 303
 1 Verdant Catacombs (MH2) 440
 1 Walk-In Closet / Forgotten Cellar (DSK) 205
+1 Will Riker, First in the Field (TRK) 179
 1 Windswept Heath (MH3) 440
 1 Wooded Foothills (MH3) 441
 1 Yavimaya, Cradle of Growth (MH2) 441

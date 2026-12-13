@@ -24,7 +24,10 @@ defmodule DeckManager.Sim.Forge do
   `{:error, reason}`; see `parse/1` for `games`.
 
   Options: `:match` (best-of, default 1), `:clock` (seconds before a game is
-  called a draw, default 180), `:background` (default true: run at macOS
+  called a draw, default 180), `:ai` (AI profile for every player, e.g.
+  `"Hardest"`; see `profile_home/1`), `:monte_carlo` (`"on"`, `"max"` or
+  `"off"`: Forge's flat Monte Carlo search, off in sims by default),
+  `:background` (default true: run at macOS
   background priority, efficiency cores only; false for unattended runs that
   may use the whole machine).
   """
@@ -45,14 +48,17 @@ defmodule DeckManager.Sim.Forge do
         java_args() ++
           ["sim", "-D", dir, "-t", "RoundRobin", "-p", "2", "-q"] ++
           ["-m", to_string(Keyword.get(opts, :match, 1))] ++
-          ["-c", to_string(Keyword.get(opts, :clock, 180))]
+          ["-c", to_string(Keyword.get(opts, :clock, 180))] ++
+          if(opts[:monte_carlo], do: ["-mc", opts[:monte_carlo]], else: [])
+
+      cwd = if opts[:ai], do: profile_home(opts[:ai]), else: home()
 
       {cmd, argv} =
         if Keyword.get(opts, :background, true),
           do: {"taskpolicy", ["-b", java() | args]},
           else: {java(), args}
 
-      case System.cmd(cmd, argv, cd: home(), stderr_to_stdout: true) do
+      case System.cmd(cmd, argv, cd: cwd, stderr_to_stdout: true) do
         {out, 0} -> {:ok, parse(out)}
         # Killed by a signal (Ctrl-C, stopping the run): not a real result.
         {_out, code} when code in [130, 137, 143] -> {:error, :interrupted}
@@ -153,6 +159,38 @@ defmodule DeckManager.Sim.Forge do
   @doc "Forge's install dir."
   def home, do: System.get_env("FORGE_HOME") || Path.expand("~/sandbox/forge")
 
+  @doc """
+  A Forge home where `profile` is the AI everyone plays with. Forge's sim
+  tournaments ignore `-a` and always load `res/ai/Default.ai` from the
+  working directory, so this is a sibling of `home/0` (`forge-profiles/<name>`)
+  that symlinks everything except `res/ai`, whose `Default.ai` is a copy of
+  `<profile>.ai`. Built on first use.
+  """
+  def profile_home(profile) do
+    src = Path.join(home(), "res/ai/#{profile}.ai")
+    unless File.exists?(src), do: raise("No Forge AI profile #{src}")
+    dir = Path.join([Path.dirname(home()), "forge-profiles", profile])
+    ai = Path.join(dir, "res/ai")
+
+    unless File.exists?(Path.join(ai, "Default.ai")) do
+      File.rm_rf!(dir)
+      File.mkdir_p!(ai)
+      File.ln_s!(jar(), Path.join(dir, Path.basename(jar())))
+
+      for entry <- File.ls!(Path.join(home(), "res")), entry != "ai" do
+        File.ln_s!(Path.join([home(), "res", entry]), Path.join([dir, "res", entry]))
+      end
+
+      for file <- File.ls!(Path.join(home(), "res/ai")) do
+        File.cp!(Path.join([home(), "res/ai", file]), Path.join(ai, file))
+      end
+
+      File.cp!(src, Path.join(ai, "Default.ai"))
+    end
+
+    dir
+  end
+
   defp jar do
     case Path.wildcard(Path.join(home(), "forge-gui-desktop-*-jar-with-dependencies.jar")) do
       [jar | _] -> jar
@@ -172,11 +210,16 @@ defmodule DeckManager.Sim.Forge do
     zip = Path.join(home(), "res/cardsfolder/cardsfolder.zip") |> String.to_charlist()
     {:ok, files} = :zip.extract(zip, [:memory])
 
+    # Split cards (and Rooms) define each half with its own Name: line; deck
+    # files name them "A // B".
     files
     |> Enum.flat_map(fn {_, body} ->
-      Regex.scan(~r/^Name:(.+?)\r?$/m, body, capture: :all_but_first)
+      names = ~r/^Name:(.+?)\r?$/m |> Regex.scan(body, capture: :all_but_first) |> Enum.map(&hd/1)
+
+      if body =~ ~r/^AlternateMode:Split\r?$/m and length(names) == 2,
+        do: [Enum.join(names, " // ") | names],
+        else: names
     end)
-    |> Enum.map(&hd/1)
     |> MapSet.new()
   end
 end

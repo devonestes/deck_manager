@@ -285,4 +285,67 @@ defmodule DeckManager.Sim do
       basics: deck.basics
     }
   end
+
+  @doc """
+  Play the decks of earlier drafts (from experiment `from`, `nil` for
+  `results.jsonl`) again with different Forge options, e.g. another AI
+  profile, so the only change is how the games are played. Appends to
+  `<to>.jsonl`, keeping each record's decks; resumable.
+
+  Options: `:workers` (2), `:match`, `:clock`, `:background`, `:ai`,
+  `:monte_carlo`, `:until`, `:limit` (drafts), `:on_result`.
+  """
+  def replay(cube, from, to, opts \\ []) do
+    {cards, _} = Cube.load(cube)
+    by_name = Map.new(cards, &{&1.name, &1})
+    done = cube |> results(to) |> MapSet.new(& &1["draft"])
+    path = results_path(cube, to)
+    on_result = Keyword.get(opts, :on_result, fn _, _ -> :ok end)
+    forge_opts = Keyword.take(opts, [:match, :clock, :background, :ai, :monte_carlo])
+    File.mkdir_p!(Path.dirname(path))
+
+    cube
+    |> results(from)
+    |> Enum.filter(&(&1["error"] == nil and &1["draft"] not in done))
+    |> Enum.take(Keyword.get(opts, :limit, 1_000_000))
+    |> Stream.take_while(fn _ -> before?(opts[:until]) end)
+    |> Task.async_stream(&replay_draft(&1, by_name, from, to, forge_opts),
+      max_concurrency: Keyword.get(opts, :workers, 2),
+      timeout: :infinity,
+      ordered: false
+    )
+    |> Stream.with_index(1)
+    |> Enum.each(fn {{:ok, record}, n} ->
+      if record["error"] != :interrupted do
+        File.write!(path, Jason.encode!(record) <> "\n", [:append])
+        on_result.(record, n)
+      end
+    end)
+  end
+
+  defp replay_draft(record, by_name, from, to, forge_opts) do
+    started = System.monotonic_time(:second)
+
+    decks =
+      Enum.map(record["decks"], fn d ->
+        cards = &Enum.map(d[&1], fn name -> Map.fetch!(by_name, name) end)
+        {d["name"], %{spells: cards.("spells"), lands: cards.("lands"), basics: d["basics"]}}
+      end)
+
+    {games, error} =
+      case Forge.round_robin(decks, forge_opts) do
+        {:ok, games} -> {games, nil}
+        {:error, reason} -> {[], reason}
+      end
+
+    Map.merge(record, %{
+      "games" => games,
+      "error" => error,
+      "experiment" => to,
+      "replayed_from" => from || "results",
+      "forge" => forge_opts |> Keyword.drop([:background]) |> Map.new(),
+      "seconds" => System.monotonic_time(:second) - started,
+      "at" => DateTime.utc_now() |> DateTime.to_iso8601()
+    })
+  end
 end

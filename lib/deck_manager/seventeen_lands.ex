@@ -51,6 +51,21 @@ defmodule DeckManager.SeventeenLands do
     end
   end
 
+  @lookups_url "https://data.17landscapes.com/analysis_data/cards"
+
+  @doc """
+  17Lands' lookup tables, which replay data needs: `cards.csv` (Arena card id,
+  expansion, name, rarity, color identity, mana value, types) and
+  `abilities.csv` (Arena ability id, rules text; the `*_abilities` columns).
+  Re-downloaded when the server's copy changes size. Returns `[{path, status}]`.
+  """
+  def fetch_cards do
+    for file <- ~w(cards.csv abilities.csv) do
+      path = Path.join(dir(), file)
+      {path, download("#{@lookups_url}/#{file}", path)}
+    end
+  end
+
   defp download(url, path) do
     File.mkdir_p!(dir())
     size = remote_size(url)

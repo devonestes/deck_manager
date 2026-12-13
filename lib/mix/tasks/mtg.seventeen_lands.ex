@@ -37,6 +37,13 @@ defmodule Mix.Tasks.Mtg.SeventeenLands do
       event = Keyword.get(opts, :event, "PremierDraft")
       kinds = opts |> Keyword.get(:kinds, "draft,game") |> String.split(",", trim: true)
 
+      # Replay data names cards by Arena id; cards.csv maps them.
+      if "replay" in kinds do
+        for {path, status} <- SeventeenLands.fetch_cards() do
+          Mix.shell().info("lookup: #{status} #{path}")
+        end
+      end
+
       for expansion <- expansions,
           {kind, path, status} <- SeventeenLands.fetch(datasets, expansion, event, kinds) do
         Mix.shell().info("#{expansion} #{kind}: #{status} #{path}")
