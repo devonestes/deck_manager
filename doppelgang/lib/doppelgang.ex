@@ -2,8 +2,10 @@ defmodule Doppelgang do
   @moduledoc """
   A Magic: The Gathering rules engine, built up from first principles one
   card at a time. So far it knows the five basic lands, Savannah Lions,
-  Counterspell, Duress, Lightning Bolt and Grizzly Bears: one spell per
-  colour, played in the ten two-colour decks of `Doppelgang.Decks`.
+  Counterspell, Duress, Lightning Bolt and Grizzly Bears (one spell per
+  colour, played in the ten two-colour decks of `Doppelgang.Decks`), and
+  creatures with keyword abilities (`Doppelgang.Characteristics`). Random
+  decks from the whole pool come from `Doppelgang.Decks.random/2`.
 
   The engine is a pure function of its state. At every point it can say
   which player it is waiting on and list every legal option
@@ -24,9 +26,12 @@ defmodule Doppelgang do
   with generic mana, paying them), the stack and resolution, creature spells
   becoming permanents, summoning sickness, countering spells, revealing a
   hand and discarding a chosen card, combat (declaring attackers and
-  blockers, dividing damage among blockers, combat damage), damage to
-  players and creatures, creatures dying from lethal damage, damage wearing
-  off in cleanup, discarding to hand size, and losing at 0 life or by
+  blockers, dividing damage among blockers, first-strike and regular
+  combat damage steps, combat damage), the keyword abilities flying, reach,
+  menace, defender, vigilance, haste, first strike, double strike,
+  trample, deathtouch, lifelink, indestructible, hexproof and flash,
+  damage to players and creatures, creatures dying from lethal damage,
+  damage wearing off in cleanup, discarding to hand size, and losing at 0 life or by
   drawing from an empty library.
   """
 

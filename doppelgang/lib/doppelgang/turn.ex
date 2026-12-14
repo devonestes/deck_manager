@@ -6,7 +6,7 @@ defmodule Doppelgang.Turn do
   to make or the game is over.
   """
 
-  alias Doppelgang.{Card, Combat, State}
+  alias Doppelgang.{Card, Characteristics, Combat, State}
 
   @steps [
     :untap,
@@ -16,6 +16,7 @@ defmodule Doppelgang.Turn do
     :beginning_of_combat,
     :declare_attackers,
     :declare_blockers,
+    :first_strike_damage,
     :combat_damage,
     :end_of_combat,
     :main2,
@@ -38,7 +39,15 @@ defmodule Doppelgang.Turn do
         if o.controller == player, do: %{o | summoning_sick: false}, else: o
       end
 
-    %{s | turn: turn, active: player, battlefield: battlefield, attackers: [], blocks: []}
+    %{
+      s
+      | turn: turn,
+        active: player,
+        battlefield: battlefield,
+        attackers: [],
+        blocks: [],
+        first_strikers: []
+    }
     |> State.event({:turn, turn, player})
     |> enter(:untap)
   end
@@ -65,7 +74,13 @@ defmodule Doppelgang.Turn do
   end
 
   # 508.8: if no creatures attack, the declare blockers and combat damage steps are skipped.
+  # 510.4: there's a first-strike combat damage step only if, as combat damage begins, an
+  # attacking or blocking creature has first strike or double strike.
   defp skipped?(s, step) when step in [:declare_blockers, :combat_damage], do: s.attackers == []
+
+  defp skipped?(s, :first_strike_damage),
+    do: s.attackers == [] or Combat.first_strikers(s) == []
+
   defp skipped?(_s, _step), do: false
 
   defp enter(s, step) do
@@ -94,7 +109,8 @@ defmodule Doppelgang.Turn do
   # 508.1, 509.1, 510.1: the turn-based actions of the combat steps.
   defp start(s, :declare_attackers), do: Combat.start_attackers(s)
   defp start(s, :declare_blockers), do: Combat.start_blockers(s)
-  defp start(s, :combat_damage), do: Combat.start_damage(s)
+  defp start(s, :first_strike_damage), do: Combat.start_damage(s, :first_strike)
+  defp start(s, :combat_damage), do: Combat.start_damage(s, :regular)
 
   # 514.1: the active player discards down to their maximum hand size (402.2: seven).
   defp start(s, :cleanup) do
@@ -110,7 +126,7 @@ defmodule Doppelgang.Turn do
   normally nobody gets priority in the cleanup step, so the turn ends.
   """
   def finish_cleanup(%State{} = s) do
-    battlefield = for o <- s.battlefield, do: %{o | damage: 0}
+    battlefield = for o <- s.battlefield, do: %{o | damage: 0, deathtouched: false}
     end_step(%{s | battlefield: battlefield, pending: nil})
   end
 
@@ -132,13 +148,11 @@ defmodule Doppelgang.Turn do
   end
 
   # 704.5f: a creature with toughness 0 or less goes to its owner's graveyard. 704.5g: one
-  # with damage marked on it at least equal to its toughness is destroyed.
+  # with damage marked on it at least equal to its toughness is destroyed, and 704.5h: so is
+  # one dealt damage by a source with deathtouch. 702.12b: indestructible ones aren't destroyed.
   defp destroy_creatures(s) do
     dying =
-      for o <- s.battlefield,
-          Card.creature?(o.card),
-          o.card.toughness <= 0 or o.damage >= o.card.toughness,
-          do: o
+      for o <- s.battlefield, Card.creature?(o.card), dies?(s, o), do: o
 
     s =
       Enum.reduce(dying, s, fn o, s ->
@@ -147,6 +161,14 @@ defmodule Doppelgang.Turn do
       end)
 
     {dying, s}
+  end
+
+  defp dies?(s, o) do
+    toughness = Characteristics.toughness(s, o)
+
+    toughness <= 0 or
+      ((o.damage >= toughness or (o.deathtouched and o.damage > 0)) and
+         not Characteristics.has?(s, o, :indestructible))
   end
 
   # 704.5a: a player with 0 or less life loses. 704.5b: a player who drew from an empty

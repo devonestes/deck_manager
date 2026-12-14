@@ -5,40 +5,60 @@ defmodule Doppelgang.Combat do
     * Declare attackers (508.1): the active player picks attackers one at a
       time (`{:attack, id}`) and then `:done`. Declaring is one action in
       the rules; building it up a creature at a time gives the same choices
-      without listing every subset. Attackers then tap (508.1f).
+      without listing every subset. Attackers then tap (508.1f), except
+      those with vigilance (702.20b).
     * Declare blockers (509.1): the defending player picks blocks one at a
       time (`{:block, blocker_id, attacker_id}`) and then `:done`. Each
       untapped creature may block one attacker; any number may block the
-      same attacker.
-    * Combat damage (510): an attacker blocked by two or more creatures has
-      its damage divided among them as its controller chooses
-      (`{:assign, [{blocker_id, amount}]}`). Since the Foundations rules
-      update there's no damage assignment order: any division is allowed.
-      Then every creature deals its damage at once (510.2).
+      same attacker. Only blocks that keep the declaration legal are
+      offered (509.1b–c): a creature with flying can only be blocked by
+      creatures with flying or reach, and one with menace by two or more
+      creatures. Once a menace attacker has one blocker, the only options
+      are second blockers for it, so a declaration can always be finished.
+    * Combat damage (510): an attacker blocked by two or more creatures, or
+      a blocked attacker with trample, has its damage divided as its
+      controller chooses (`{:assign, [{target, amount}]}`, where a target
+      is a blocker's id or `{:player, p}`). Since the Foundations rules
+      update there's no damage assignment order, so any division among
+      blockers is allowed; with trample, damage goes to the player only
+      once every blocker has been assigned lethal damage (702.19b). Then
+      every creature deals its damage at once (510.2).
+    * First strike and double strike (510.4): if a creature in combat has
+      either as combat damage begins, there are two combat damage steps.
+      In the first, only those creatures deal damage; in the second, the
+      rest do, along with those that have double strike.
 
   Only one opponent and no planeswalkers or battles, so every attacker
   attacks the defending player.
   """
 
-  alias Doppelgang.{Decision, State, Turn}
+  alias Doppelgang.{Characteristics, Damage, Decision, State, Turn}
+
+  import Characteristics, only: [has?: 3, power: 2]
 
   ## Declare attackers
 
   @doc """
   508.1a: the active player chooses which creatures attack: untapped ones
-  they've controlled continuously since their turn began (302.6). With none
-  able to, nothing is declared.
+  without defender (702.3b) that they've controlled continuously since
+  their turn began (302.6) or that have haste (702.10b). With none able to,
+  nothing is declared.
   """
   def start_attackers(%State{} = s) do
-    s = %{s | attackers: [], blocks: []}
+    s = %{s | attackers: [], blocks: [], first_strikers: []}
 
     if can_attack(s, s.active) == [],
       do: Turn.give_priority(s, s.active),
       else: %{s | pending: {:declare_attackers, s.active, []}}
   end
 
-  defp can_attack(s, p),
-    do: for(o <- State.creatures(s, p), not o.tapped, not o.summoning_sick, do: o.id)
+  defp can_attack(s, p) do
+    for o <- State.creatures(s, p),
+        not o.tapped,
+        not has?(s, o, :defender),
+        not o.summoning_sick or has?(s, o, :haste),
+        do: o.id
+  end
 
   def decision(%State{pending: {:declare_attackers, p, declared}} = s) do
     options = for(id <- can_attack(s, p), id not in declared, do: {:attack, id}) ++ [:done]
@@ -47,35 +67,45 @@ defmodule Doppelgang.Combat do
 
   def decision(%State{pending: {:declare_blockers, p, blocks}} = s) do
     blocking = Enum.map(blocks, &elem(&1, 0))
+    free = for o <- State.creatures(s, p), not o.tapped, o.id not in blocking, do: o
+    attackers = Enum.map(attacking(s), &State.permanent(s, &1))
 
     options =
-      for blocker <- can_block(s, p),
-          blocker not in blocking,
-          attacker <- s.attackers,
-          do: {:block, blocker, attacker}
+      case half_blocked_menace(s, attackers, blocks) do
+        # 509.1b: a menace attacker with one blocker needs another before blocks are done.
+        %{} = attacker ->
+          for b <- free, can_block?(s, b, attacker), do: {:block, b.id, attacker.id}
 
-    %Decision{player: p, kind: :block, options: options ++ [:done], context: %{blocks: blocks}}
+        nil ->
+          offered =
+            for b <- free,
+                a <- attackers,
+                can_block?(s, b, a),
+                menace_satisfiable?(s, a, blocks, free),
+                do: {:block, b.id, a.id}
+
+          offered ++ [:done]
+      end
+
+    %Decision{player: p, kind: :block, options: options, context: %{blocks: blocks}}
   end
 
   def decision(%State{pending: {:assign_combat_damage, p, [attacker | _], _}} = s) do
-    object = State.permanent(s, attacker)
-    blockers = blockers_of(s, attacker)
-
-    options =
-      for split <- divisions(object.card.power, length(blockers)),
-          do: {:assign, Enum.zip(blockers, split)}
-
+    options = for split <- assignments(s, State.permanent(s, attacker)), do: {:assign, split}
     %Decision{player: p, kind: :assign_damage, options: options, context: %{attacker: attacker}}
   end
 
   def apply(%State{pending: {:declare_attackers, p, declared}} = s, {:attack, id}),
     do: %{s | pending: {:declare_attackers, p, declared ++ [id]}}
 
-  # 508.1f: attacking creatures tap. 508.2: then the active player gets priority.
+  # 508.1f: attacking creatures tap, unless they have vigilance (702.20b). 508.2: then the
+  # active player gets priority.
   def apply(%State{pending: {:declare_attackers, p, declared}} = s, :done) do
     s =
       Enum.reduce(declared, s, fn id, s ->
-        State.update_permanent(s, id, &%{&1 | tapped: true})
+        if has?(s, State.permanent(s, id), :vigilance),
+          do: s,
+          else: State.update_permanent(s, id, &%{&1 | tapped: true})
       end)
 
     names = for id <- declared, do: {id, State.permanent(s, id).card.name}
@@ -108,28 +138,66 @@ defmodule Doppelgang.Combat do
 
   ## Declare blockers
 
-  @doc "509.1a: the defending player chooses blocks with their untapped creatures."
+  @doc """
+  509.1a: the defending player chooses blocks with their untapped
+  creatures; if no legal block is possible, there's nothing to declare.
+  """
   def start_blockers(%State{} = s) do
     defender = State.next_player(s, s.active)
+    declaring = %{s | pending: {:declare_blockers, defender, []}}
 
-    if can_block(s, defender) == [] or attacking(s) == [],
+    if decision(declaring).options == [:done],
       do: Turn.give_priority(s, s.active),
-      else: %{s | pending: {:declare_blockers, defender, []}}
+      else: declaring
   end
 
-  defp can_block(s, p), do: for(o <- State.creatures(s, p), not o.tapped, do: o.id)
+  @doc """
+  Whether `blocker` may block `attacker`: 702.9b, a creature with flying
+  can't be blocked except by creatures with flying or reach (702.17b).
+  """
+  def can_block?(game, blocker, attacker) do
+    not has?(game, attacker, :flying) or has?(game, blocker, :flying) or
+      has?(game, blocker, :reach)
+  end
+
+  defp half_blocked_menace(s, attackers, blocks) do
+    Enum.find(attackers, fn a ->
+      has?(s, a, :menace) and Enum.count(blocks, &(elem(&1, 1) == a.id)) == 1
+    end)
+  end
+
+  # 702.110b: a first blocker for a menace attacker only if a second could join it.
+  defp menace_satisfiable?(s, attacker, blocks, free) do
+    not has?(s, attacker, :menace) or Enum.any?(blocks, &(elem(&1, 1) == attacker.id)) or
+      Enum.count(free, &can_block?(s, &1, attacker)) >= 2
+  end
 
   ## Combat damage
 
   @doc """
-  510.1: works out who deals damage to what, asking the attacking player to
-  divide the damage of any attacker blocked by two or more creatures.
+  510.4: the creatures in combat with first strike or double strike, who
+  deal damage in the first-strike combat damage step.
   """
-  def start_damage(%State{} = s) do
+  def first_strikers(%State{} = s) do
+    for id <- in_combat(s),
+        o = State.permanent(s, id),
+        has?(s, o, :first_strike) or has?(s, o, :double_strike),
+        do: id
+  end
+
+  @doc """
+  510.1: works out who deals damage to what in this combat damage step
+  (`:first_strike` or `:regular`), asking the attacking player to divide
+  the damage of attackers with more than one way to assign it.
+  """
+  def start_damage(%State{} = s, step) do
+    s = if step == :first_strike, do: %{s | first_strikers: first_strikers(s)}, else: s
+    dealing = dealing(s)
+
     to_divide =
       for id <- attacking(s),
-          State.permanent(s, id).card.power > 0,
-          length(blockers_of(s, id)) >= 2,
+          id in dealing,
+          match?([_, _ | _], assignments(s, State.permanent(s, id))),
           do: id
 
     if to_divide == [],
@@ -137,62 +205,117 @@ defmodule Doppelgang.Combat do
       else: %{s | pending: {:assign_combat_damage, s.active, to_divide, %{}}}
   end
 
+  # 510.4: in the first-strike step, the first strikers; in the regular one, everyone who
+  # didn't have first strike or double strike as the first step began, plus those with
+  # double strike now. Without a first-strike step, `first_strikers` is empty.
+  defp dealing(%State{step: :first_strike_damage} = s), do: s.first_strikers
+
+  defp dealing(s) do
+    for id <- in_combat(s),
+        id not in s.first_strikers or has?(s, State.permanent(s, id), :double_strike),
+        do: id
+  end
+
   # 510.1b: an unblocked attacker damages the defending player. 510.1c: a blocked one
-  # damages its blockers, or nothing if none are left. 510.1d: each blocker damages
-  # the attacker it blocks, if that's still there. 510.2: all at once.
+  # damages its blockers, or nothing if none are left (unless it has trample, 702.19e).
+  # 510.1d: each blocker damages the attacker it blocks, if that's still there. 510.2:
+  # all at once.
   defp deal_damage(s, assignments) do
-    defender = State.next_player(s, s.active)
+    dealing = dealing(s)
 
     from_attackers =
       for id <- attacking(s),
+          id in dealing,
           attacker = State.permanent(s, id),
-          {target, amount} <- attacker_damage(s, attacker, defender, assignments),
-          amount > 0,
+          {target, amount} <- assigned(s, attacker, assignments),
           do: {attacker, target, amount}
 
     from_blockers =
       for {blocker_id, attacker_id} <- s.blocks,
+          blocker_id in dealing,
           blocker = State.permanent(s, blocker_id),
           blocker != nil,
           State.permanent(s, attacker_id) != nil,
-          blocker.card.power > 0,
-          do: {blocker, {:permanent, attacker_id}, blocker.card.power}
+          do: {blocker, {:permanent, attacker_id}, power(s, blocker)}
 
     (from_attackers ++ from_blockers)
-    |> Enum.reduce(s, fn {source, target, amount}, s -> damage(s, source, target, amount) end)
+    |> Enum.reduce(s, fn {source, target, amount}, acc ->
+      Damage.deal(acc, source, target, amount, :combat_damage)
+    end)
     |> Turn.give_priority(s.active)
   end
 
-  defp attacker_damage(s, attacker, defender, assignments) do
-    blocked? = Enum.any?(s.blocks, fn {_, a} -> a == attacker.id end)
+  defp assigned(s, attacker, assignments) do
+    split = Map.get_lazy(assignments, attacker.id, fn -> hd(assignments(s, attacker)) end)
+    for {target, n} <- split, do: {target(target), n}
+  end
 
-    case {blocked?, blockers_of(s, attacker.id)} do
-      {false, _} -> [{{:player, defender}, attacker.card.power}]
-      {true, []} -> []
-      {true, [blocker]} -> [{{:permanent, blocker}, attacker.card.power}]
-      {true, _} -> for {b, n} <- Map.fetch!(assignments, attacker.id), do: {{:permanent, b}, n}
+  defp target({:player, _} = player), do: player
+  defp target(id), do: {:permanent, id}
+
+  @doc """
+  Every legal way for an attacking creature to assign its combat damage,
+  each a list of `{blocker_id or {:player, p}, amount}`.
+  """
+  def assignments(game, attacker) do
+    defender = {:player, Enum.find(game.order, &(&1 != attacker.controller))}
+    amount = max(power(game, attacker), 0)
+    blocked? = Enum.any?(game.blocks, fn {_, a} -> a == attacker.id end)
+    blockers = for {b, a} <- game.blocks, a == attacker.id, live?(game, b), do: b
+    trample? = has?(game, attacker, :trample)
+
+    cond do
+      not blocked? ->
+        [[{defender, amount}]]
+
+      # 702.19e: a trampler whose blockers are all gone assigns all its damage to the player.
+      blockers == [] and trample? ->
+        [[{defender, amount}]]
+
+      blockers == [] ->
+        [[]]
+
+      not trample? ->
+        for split <- divisions(amount, length(blockers)), do: Enum.zip(blockers, split)
+
+      true ->
+        trample_assignments(game, attacker, blockers, defender, amount)
     end
   end
 
-  # 120.3a: damage to a player makes them lose life. 120.3e: damage to a creature is
-  # marked on it.
-  defp damage(s, source, {:player, p} = target, amount) do
-    s
-    |> State.update_player(p, &%{&1 | life: &1.life - amount})
-    |> State.event({:combat_damage, source.card.name, target, amount})
+  # 702.19b: the player may be assigned damage only once every blocker has been assigned
+  # lethal damage, taking deathtouch (702.2c) and damage already marked into account.
+  defp trample_assignments(game, attacker, blockers, defender, amount) do
+    lethal = Map.new(blockers, &{&1, lethal_damage(game, attacker, permanent(game, &1))})
+
+    for split <- divisions(amount, length(blockers) + 1),
+        {to_blockers, [to_player]} = Enum.split(split, length(blockers)),
+        pairs = Enum.zip(blockers, to_blockers),
+        to_player == 0 or Enum.all?(pairs, fn {b, n} -> n >= lethal[b] end),
+        do: pairs ++ [{defender, to_player}]
   end
 
-  defp damage(s, source, {:permanent, id} = target, amount) do
-    s
-    |> State.update_permanent(id, &%{&1 | damage: &1.damage + amount})
-    |> State.event({:combat_damage, source.card.name, target, amount})
+  @doc """
+  702.19b, 702.2c: the damage that would be lethal to `blocker` from
+  `source`: its toughness less the damage already on it, or 1 from a
+  source with deathtouch.
+  """
+  def lethal_damage(game, source, blocker) do
+    if has?(game, source, :deathtouch),
+      do: 1,
+      else: max(Characteristics.toughness(game, blocker) - blocker.damage, 1)
   end
+
+  defp permanent(game, id), do: Enum.find(game.battlefield, &(&1.id == id))
+  defp live?(game, id), do: permanent(game, id) != nil
 
   # Attackers still on the battlefield (a creature that leaves is removed from combat, 506.4).
   defp attacking(s), do: Enum.filter(s.attackers, &State.permanent(s, &1))
 
-  defp blockers_of(s, attacker),
-    do: for({b, ^attacker} <- s.blocks, State.permanent(s, b) != nil, do: b)
+  defp in_combat(s) do
+    blockers = for {b, _} <- s.blocks, State.permanent(s, b) != nil, do: b
+    attacking(s) ++ blockers
+  end
 
   # Every way to split `amount` into `parts` non-negative whole numbers.
   defp divisions(amount, 1), do: [[amount]]
@@ -206,5 +329,5 @@ defmodule Doppelgang.Combat do
       )
 
   @doc "511.3: as the end of combat step ends, creatures are removed from combat."
-  def remove_from_combat(%State{} = s), do: %{s | attackers: [], blocks: []}
+  def remove_from_combat(%State{} = s), do: %{s | attackers: [], blocks: [], first_strikers: []}
 end

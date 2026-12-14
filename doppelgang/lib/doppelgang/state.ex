@@ -20,6 +20,8 @@ defmodule Doppelgang.State do
   `stack` lists the top object first. `attackers` are the attacking
   creatures' ids; `blocks` lists `{blocker_id, attacker_id}` as declared, so
   an attacker stays blocked even if its blockers leave (509.1h).
+  `first_strikers` are the creatures in combat that had first strike or
+  double strike as the first-strike combat damage step began (510.4).
 
   `events` is newest first; `Doppelgang.events/1` gives them in order.
   """
@@ -32,6 +34,7 @@ defmodule Doppelgang.State do
             stack: [],
             attackers: [],
             blocks: [],
+            first_strikers: [],
             turn: 0,
             active: nil,
             step: nil,
@@ -109,6 +112,7 @@ defmodule Doppelgang.State do
         tapped: false,
         controller: p,
         damage: 0,
+        deathtouched: false,
         targets: [],
         summoning_sick: to == :battlefield
     }

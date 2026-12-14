@@ -7,7 +7,9 @@ defmodule Doppelgang.Card do
   an integer for generic mana, so {2}{R} is `[2, :R]`.
 
   Creatures have `power` and `toughness`; a creature spell has no effects,
-  it becomes a permanent when it resolves (608.3).
+  it becomes a permanent when it resolves (608.3). `keywords` are the
+  keyword abilities printed on a card (702), such as `:flying`; see
+  `Doppelgang.Characteristics` for what each does.
 
   An instant or sorcery's effect is `%{targets: [requirement], effects: [effect]}`.
   Target requirements: `:any` (115.4: a creature or a player here), `:spell`
@@ -30,7 +32,8 @@ defmodule Doppelgang.Card do
     abilities: [],
     spell: nil,
     power: nil,
-    toughness: nil
+    toughness: nil,
+    keywords: []
   ]
 
   @type t :: %__MODULE__{}
@@ -76,6 +79,41 @@ defmodule Doppelgang.Card do
     }
   }
 
+  # Creatures whose only abilities are keywords (702):
+  # {name, types, subtypes, mana cost, power, toughness, keywords}.
+  @creatures [
+    {"Serra Angel", [:creature], [:angel], [3, :W, :W], 4, 4, [:flying, :vigilance]},
+    {"Wind Drake", [:creature], [:drake], [2, :U], 2, 2, [:flying]},
+    {"Giant Spider", [:creature], [:spider], [3, :G], 2, 4, [:reach]},
+    {"Typhoid Rats", [:creature], [:rat], [:B], 1, 1, [:deathtouch]},
+    {"Raging Goblin", [:creature], [:goblin, :berserker], [:R], 1, 1, [:haste]},
+    {"Wall of Wood", [:creature], [:wall], [:G], 0, 3, [:defender]},
+    {"Boggart Brute", [:creature], [:goblin, :warrior], [2, :R], 3, 2, [:menace]},
+    {"Youthful Knight", [:creature], [:human, :knight], [1, :W], 2, 1, [:first_strike]},
+    {"Fencing Ace", [:creature], [:human, :soldier], [1, :W], 1, 1, [:double_strike]},
+    {"Colossal Dreadmaw", [:creature], [:dinosaur], [4, :G, :G], 6, 6, [:trample]},
+    {"Vampire Nighthawk", [:creature], [:vampire, :shaman], [1, :B, :B], 2, 3,
+     [:flying, :deathtouch, :lifelink]},
+    {"Darksteel Myr", [:artifact, :creature], [:myr], [3], 0, 1, [:indestructible]},
+    {"Gladecover Scout", [:creature], [:elf, :scout], [:G], 1, 1, [:hexproof]},
+    {"Ambush Viper", [:creature], [:snake], [1, :G], 2, 1, [:flash, :deathtouch]}
+  ]
+
+  @cards Map.merge(
+           @cards,
+           Map.new(@creatures, fn {name, types, subtypes, cost, power, toughness, keywords} ->
+             {name,
+              %{
+                types: types,
+                subtypes: subtypes,
+                mana_cost: cost,
+                power: power,
+                toughness: toughness,
+                keywords: keywords
+              }}
+           end)
+         )
+
   # 305.6: each basic land type gives its land "{T}: Add [mana]".
   @basic_land_mana %{plains: :W, island: :U, swamp: :B, mountain: :R, forest: :G}
 
@@ -94,11 +132,13 @@ defmodule Doppelgang.Card do
   def land?(%__MODULE__{types: types}), do: :land in types
 
   def creature?(%__MODULE__{types: types}), do: :creature in types
+  def artifact?(%__MODULE__{types: types}), do: :artifact in types
   def instant?(%__MODULE__{types: types}), do: :instant in types
   def sorcery?(%__MODULE__{types: types}), do: :sorcery in types
 
   @doc "110.4: lands, creatures, artifacts, enchantments, planeswalkers and battles are permanents."
-  def permanent?(%__MODULE__{} = card), do: land?(card) or creature?(card)
+  def permanent?(%__MODULE__{types: types}),
+    do: Enum.any?(types, &(&1 in [:land, :creature, :artifact, :enchantment]))
 
   @doc "The target requirements of a spell, if it has any."
   def targets(%__MODULE__{spell: nil}), do: []

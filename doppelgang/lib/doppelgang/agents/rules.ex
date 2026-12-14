@@ -16,14 +16,15 @@ defmodule Doppelgang.Agents.Rules do
     * Mana: never taps a land except to pay for a spell, and then only the
       colour the cost asks for, keeping blue for last.
     * Its own turn: discard spells first, in the first main phase; then
-      creatures, in the first main phase if none of its creatures can
-      attack, otherwise after combat.
+      creatures, the most expensive first: in the first main phase if they
+      have haste or none of its creatures can attack, otherwise after
+      combat. Creatures with flash wait for the opponent's end step.
     * Discard spells: cast when the chance the opponent holds a noncreature,
       nonland card is at least 25%. Takes their burn if it has creatures to
       protect, otherwise their counter spells first.
     * Burn: at the opponent's face if the burn it can cast now is lethal;
-      otherwise at their best creature (an attacking one first), and at
-      their face only when they have none. A creature is burned when it
+      otherwise at their best creature it can target (an attacking one
+      first), and at their face only when there's none. A creature is burned when it
       attacks, in the opponent's end step, or whenever they can't counter
       it. Burn at the face is cast when the opponent can't counter it (they
       can't make UU, or card counting says they hold no counter spell);
@@ -37,16 +38,23 @@ defmodule Doppelgang.Agents.Rules do
       any creature spell and any discard spell. With one, it counters a
       creature spell if the opponent already has at least as many creatures,
       and a discard spell if that would take something else.
-    * Attacking: keeps back enough creatures to stop the opponent's
-      creatures killing it next turn (attackers stay tapped through their
-      turn), then attacks with the rest if the opponent has no untapped
-      creatures, has fewer than it attacks with, or if it's ahead on life or
-      on creatures, so trades are fine.
-    * Blocking: when the attack would be lethal, would leave it at
-      `block_at:` life or less (default 12), or when it has at least as many
-      creatures as the attacker, blocks the biggest attackers one each with
-      its cheapest creatures.
-    * Dividing damage among blockers: kills as many of them as it can.
+    * Combat is judged with `Doppelgang.Agents.Fight`: how an attacker and
+      its blockers come out of combat damage, keywords included, and what
+      each creature is worth.
+    * Attacking: predicts the opponent's best block for each attacker (one
+      or two blockers, judged from their side) and attacks with those they
+      can't block profitably, or that would trade when it's ahead in the
+      race (fewer turns to kill them than they need). Then keeps back enough
+      untapped creatures that the opponent's swing back next turn isn't
+      lethal, counting which can legally block which (flying, reach). If
+      the attack is lethal however they block, attacks with everything.
+    * Blocking: for each attacker, biggest first, the block (one creature,
+      or two) that gains most: the attacker's value if it dies, less the
+      blockers lost, plus damage stopped, which counts for more the lower
+      its life (`block_at:`, default 12, scales this). Then if what's still
+      coming is lethal, chump blocks with its cheapest creatures.
+    * Dividing combat damage: kills the most value among the blockers, then
+      tramples over as much as it can.
     * Card counting (`Doppelgang.Knowledge`) uses the opponent's decklist,
       which `Doppelgang.Game` passes in unless decklists are closed.
       `counting: false` turns it off: it then assumes the opponent always
@@ -55,7 +63,8 @@ defmodule Doppelgang.Agents.Rules do
 
   @behaviour Doppelgang.Agent
 
-  alias Doppelgang.{Card, Decision, Knowledge}
+  alias Doppelgang.{Card, Characteristics, Combat, Decision, Knowledge}
+  alias Doppelgang.Agents.Fight
 
   @impl true
   def init(_player, opts) do
@@ -126,29 +135,46 @@ defmodule Doppelgang.Agents.Rules do
       creature_to_cast(view, options) || :pass
   end
 
-  defp decide(view, %Decision{kind: :attack, context: %{declared: declared}}, _config) do
-    case Enum.find(attack_plan(view), &(&1 not in declared)) do
+  defp decide(
+         view,
+         %Decision{kind: :attack, options: options, context: %{declared: declared}},
+         config
+       ) do
+    case Enum.find(attack_plan(view, config), &({:attack, &1} in options and &1 not in declared)) do
       nil -> :done
       id -> {:attack, id}
     end
   end
 
   defp decide(view, %Decision{kind: :block, options: options, context: %{blocks: blocks}}, config) do
-    view
-    |> block_plan(config)
-    |> Enum.find(fn {b, a} = block -> {:block, b, a} in options and block not in blocks end)
-    |> case do
-      nil -> :done
-      {blocker, attacker} -> {:block, blocker, attacker}
+    planned =
+      view
+      |> block_plan(config)
+      |> Enum.find(fn {b, a} = block -> {:block, b, a} in options and block not in blocks end)
+
+    cond do
+      planned -> {:block, elem(planned, 0), elem(planned, 1)}
+      :done in options -> :done
+      # A menace attacker half blocked: it needs a second blocker.
+      true -> hd(options)
     end
   end
 
-  defp decide(view, %Decision{kind: :assign_damage, options: options}, _config) do
+  # Kill the most value among the blockers, then deal the most damage to the player.
+  defp decide(view, %Decision{kind: :assign_damage, options: options, context: context}, _config) do
+    attacker = object(view.battlefield, context.attacker)
+
     Enum.max_by(options, fn {:assign, split} ->
-      Enum.count(split, fn {id, n} ->
-        blocker = object(view.battlefield, id)
-        n > 0 and n >= blocker.card.toughness - blocker.damage
-      end)
+      killed =
+        for {id, n} <- split,
+            is_integer(id),
+            blocker = object(view.battlefield, id),
+            n > 0 and n >= Combat.lethal_damage(view, attacker, blocker),
+            reduce: 0.0,
+            do: (sum -> sum + Fight.value(view, blocker))
+
+      to_player = for({{:player, _}, n} <- split, do: n) |> Enum.sum()
+      {killed, to_player}
     end)
   end
 
@@ -269,12 +295,18 @@ defmodule Doppelgang.Agents.Rules do
         {:player, opponent}
 
       (theirs = creatures(view, opponent)) != [] ->
-        best =
-          Enum.max_by(theirs, fn c ->
-            {if(c.id in view.attackers, do: 1, else: 0), c.card.power, c.card.toughness}
-          end)
+        targetable = Enum.reject(theirs, &Characteristics.has?(view, &1, :hexproof))
 
-        {:permanent, best.id}
+        if targetable == [] do
+          {:player, opponent}
+        else
+          best =
+            Enum.max_by(targetable, fn c ->
+              {if(c.id in view.attackers, do: 1, else: 0), Fight.value(view, c)}
+            end)
+
+          {:permanent, best.id}
+        end
 
       true ->
         {:player, opponent}
@@ -335,11 +367,32 @@ defmodule Doppelgang.Agents.Rules do
   end
 
   # Creatures go down before combat only if none of its creatures could attack.
+  # The most expensive creature it can cast. Haste creatures before combat, so they can
+  # attack; others before combat only if nothing could attack anyway (no information
+  # given away), otherwise after. Creatures with flash wait for the opponent's end step.
   defp creature_to_cast(view, options) do
-    id = castable(view, options, :creature)
+    creatures =
+      for {:cast, id} <- options,
+          card = object(view.hand, id).card,
+          Card.creature?(card),
+          do: {id, card}
 
-    if id && (view.step == :main2 or (view.step == :main1 and can_attack(view) == [])),
-      do: {:cast, id}
+    mine? = view.active == view.player
+    their_end_step? = not mine? and view.step == :end and view.stack == []
+
+    choice =
+      creatures
+      |> Enum.filter(fn {_, card} ->
+        cond do
+          :flash in card.keywords -> their_end_step?
+          not mine? -> false
+          :haste in card.keywords -> view.step in [:main1, :main2]
+          true -> view.step == :main2 or (view.step == :main1 and can_attack(view) == [])
+        end
+      end)
+      |> Enum.max_by(fn {_, card} -> Card.mana_value(card) end, fn -> nil end)
+
+    if choice, do: {:cast, elem(choice, 0)}
   end
 
   defp castable(view, options, role) do
@@ -351,34 +404,136 @@ defmodule Doppelgang.Agents.Rules do
 
   ## Combat
 
-  # Attacks with every creature not needed to block next turn, if attacking is worth it.
-  defp attack_plan(view) do
+  # Attacks with each creature that the opponent can't block profitably, or that's worth
+  # trading when it's winning the race, keeping back enough blockers to survive their
+  # attack next turn. With an attack that's lethal however they block, attacks with all.
+  defp attack_plan(view, config) do
     me = view.player
     opponent = opponent(view)
-    attackers = can_attack(view)
-    mine = creatures(view, me)
-    theirs = creatures(view, opponent)
-    their_blockers = Enum.reject(theirs, & &1.tapped)
+    attackers = for id <- can_attack(view), do: object(view.battlefield, id)
+    blockers = for c <- creatures(view, opponent), not c.tapped, do: c
 
-    # Next turn all their creatures may attack. Each creature of ours that isn't
-    # tapped from attacking can block one: keep back enough that the rest can't kill us.
-    their_powers = theirs |> Enum.map(& &1.card.power) |> Enum.sort(:desc)
-    staying = length(mine) - length(attackers)
+    cond do
+      attackers == [] ->
+        []
 
-    keep =
-      Enum.find(0..length(attackers), length(attackers), fn kept ->
-        their_powers |> Enum.drop(staying + kept) |> Enum.sum() < view.players[me].life
-      end)
+      lethal_attack?(view, attackers, blockers) ->
+        Enum.map(attackers, & &1.id)
 
-    attackers = Enum.drop(attackers, keep)
+      true ->
+        racing? = race(view, me) < race(view, opponent)
 
-    worth_it? =
-      their_blockers == [] or length(attackers) > length(their_blockers) or
-        view.players[me].life > view.players[opponent].life or length(mine) > length(theirs)
-
-    if worth_it?, do: attackers, else: []
+        attackers
+        |> Enum.filter(&good_attack?(view, &1, blockers, racing?, config))
+        |> keep_defenders(view)
+        |> Enum.map(& &1.id)
+    end
   end
 
+  # Turns each player needs to kill the other with the creatures they have now.
+  defp race(view, p) do
+    power =
+      view |> creatures(p) |> Enum.map(&max(Characteristics.power(view, &1), 0)) |> Enum.sum()
+
+    life = view.players[opponent_of(view, p)].life
+    if power == 0, do: 99, else: ceil(life / power)
+  end
+
+  # Their best block against `attacker`, judged from their side: what they kill less what
+  # they lose. Nil if they'd rather not block.
+  defp best_block(view, attacker, blockers) do
+    candidates =
+      for b <- blockers, Combat.can_block?(view, b, attacker), do: [b]
+
+    pairs =
+      for [b1] <- candidates, [b2] <- candidates, b1.id < b2.id, do: [b1, b2]
+
+    options =
+      if Characteristics.has?(view, attacker, :menace), do: pairs, else: candidates ++ pairs
+
+    options
+    |> Enum.map(fn bs ->
+      outcome = Fight.resolve(view, attacker, bs)
+
+      lost =
+        for b <- bs, b.id in outcome.dead, reduce: 0.0, do: (sum -> sum + Fight.value(view, b))
+
+      gained = if outcome.attacker_dies, do: Fight.value(view, attacker), else: 0.0
+      # A second blocker is only worth adding if it changes the result.
+      {gained - lost - 0.1 * length(bs), outcome}
+    end)
+    |> Enum.filter(fn {gain, _} -> gain > 0 end)
+    |> Enum.max_by(&elem(&1, 0), fn -> nil end)
+  end
+
+  defp good_attack?(view, attacker, blockers, racing?, _config) do
+    case best_block(view, attacker, blockers) do
+      nil ->
+        true
+
+      {_gain, outcome} ->
+        # They block well. Attack anyway only if it's a trade and the race favours us.
+        racing? and outcome.attacker_dies and outcome.dead != []
+    end
+  end
+
+  # Drops attackers (the best blockers first) until what the opponent could swing back with
+  # next turn, against our remaining untapped creatures, isn't lethal.
+  defp keep_defenders(attackers, view) do
+    me = view.player
+    life = view.players[me].life
+
+    theirs =
+      for c <- creatures(view, opponent(view)),
+          not Characteristics.has?(view, c, :defender),
+          do: c
+
+    mine = creatures(view, me)
+
+    attackers
+    |> Enum.sort_by(&Fight.value(view, &1))
+    |> Enum.reduce_while(attackers, fn _, attacking ->
+      home = for c <- mine, c not in attacking or Characteristics.has?(view, c, :vigilance), do: c
+
+      if crack_back(view, theirs, home) < life do
+        {:halt, attacking}
+      else
+        best_blocker = Enum.max_by(attacking, &Fight.value(view, &1), fn -> nil end)
+        {:cont, List.delete(attacking, best_blocker)}
+      end
+    end)
+    |> then(fn attacking ->
+      home = for c <- mine, c not in attacking or Characteristics.has?(view, c, :vigilance), do: c
+      if crack_back(view, theirs, home) < life, do: attacking, else: []
+    end)
+  end
+
+  # Damage their creatures would get through if each of ours blocks one, biggest first.
+  defp crack_back(view, theirs, home) do
+    theirs
+    |> Enum.sort_by(&Characteristics.power(view, &1), :desc)
+    |> Enum.reduce({0, home}, fn attacker, {through, home} ->
+      case Enum.find(home, &Combat.can_block?(view, &1, attacker)) do
+        nil -> {through + Fight.resolve(view, attacker, []).to_player, home}
+        blocker -> {through, List.delete(home, blocker)}
+      end
+    end)
+    |> elem(0)
+  end
+
+  # Lethal if, after they block their best (biggest) attackers one each, the rest is enough.
+  defp lethal_attack?(view, attackers, blockers) do
+    damage =
+      attackers
+      |> Enum.map(&Fight.resolve(view, &1, []).to_player)
+      |> Enum.sort(:desc)
+
+    damage |> Enum.drop(length(blockers)) |> Enum.sum() >= view.players[opponent(view)].life
+  end
+
+  # For each attacker, biggest threat first, the block that gains us the most (killing it,
+  # stopping damage) for what it costs (blockers lost). Damage stopped counts for more the
+  # lower our life. Then, if what's still coming is lethal, chump blocks to survive.
   defp block_plan(view, config) do
     me = view.player
     life = view.players[me].life
@@ -387,24 +542,83 @@ defmodule Doppelgang.Agents.Rules do
       view.attackers
       |> Enum.map(&object(view.battlefield, &1))
       |> Enum.reject(&is_nil/1)
-      |> Enum.sort_by(& &1.card.power, :desc)
+      |> Enum.sort_by(&Fight.value(view, &1), :desc)
 
-    incoming = attackers |> Enum.map(& &1.card.power) |> Enum.sum()
+    free = for c <- creatures(view, me), not c.tapped, do: c
+    weight = life_weight(life, config)
 
-    blockers =
-      creatures(view, me) |> Enum.reject(& &1.tapped) |> Enum.sort_by(&Card.mana_value(&1.card))
+    {blocks, free} =
+      Enum.reduce(attackers, {[], free}, fn attacker, {blocks, free} ->
+        case my_block(view, attacker, free, weight) do
+          nil -> {blocks, free}
+          bs -> {blocks ++ Enum.map(bs, &{&1.id, attacker.id}), free -- bs}
+        end
+      end)
 
-    block? =
-      incoming >= life or life - incoming <= config.block_at or
-        length(creatures(view, me)) >= length(creatures(view, opponent(view)))
-
-    if block?,
-      do: blockers |> Enum.zip(attackers) |> Enum.map(fn {b, a} -> {b.id, a.id} end),
-      else: []
+    blocks ++ chumps(view, attackers, blocks, free, life)
   end
 
-  defp can_attack(view),
-    do: for(c <- creatures(view, view.player), not c.tapped, not c.summoning_sick, do: c.id)
+  defp life_weight(life, config), do: 0.15 * config.block_at / max(life, 1)
+
+  defp my_block(view, attacker, free, weight) do
+    singles = for b <- free, Combat.can_block?(view, b, attacker), do: [b]
+    pairs = for [b1] <- singles, [b2] <- singles, b1.id < b2.id, do: [b1, b2]
+    options = if Characteristics.has?(view, attacker, :menace), do: pairs, else: singles ++ pairs
+    unblocked = Fight.resolve(view, attacker, []).to_player
+
+    options
+    |> Enum.map(fn bs ->
+      outcome = Fight.resolve(view, attacker, bs)
+
+      lost =
+        for b <- bs, b.id in outcome.dead, reduce: 0.0, do: (sum -> sum + Fight.value(view, b))
+
+      gained = if outcome.attacker_dies, do: Fight.value(view, attacker), else: 0.0
+      stopped = (unblocked - outcome.to_player) * weight
+      {gained - lost + stopped - 0.1 * length(bs), bs}
+    end)
+    |> Enum.filter(fn {gain, _} -> gain > 0 end)
+    |> Enum.max_by(&elem(&1, 0), fn -> nil end)
+    |> case do
+      nil -> nil
+      {_, bs} -> bs
+    end
+  end
+
+  defp chumps(view, attackers, blocks, free, life) do
+    blocked = MapSet.new(blocks, &elem(&1, 1))
+    open = Enum.reject(attackers, &(&1.id in blocked))
+    damage = fn open -> open |> Enum.map(&Fight.resolve(view, &1, []).to_player) |> Enum.sum() end
+
+    open
+    |> Enum.sort_by(&Fight.resolve(view, &1, []).to_player, :desc)
+    |> Enum.reduce_while({[], free, open}, fn attacker, {chumps, free, open} ->
+      if damage.(open) < life do
+        {:halt, {chumps, free, open}}
+      else
+        cheapest =
+          free
+          |> Enum.filter(&Combat.can_block?(view, &1, attacker))
+          |> Enum.min_by(&Fight.value(view, &1), fn -> nil end)
+
+        if cheapest && not Characteristics.has?(view, attacker, :menace),
+          do:
+            {:cont,
+             {[{cheapest.id, attacker.id} | chumps], List.delete(free, cheapest),
+              List.delete(open, attacker)}},
+          else: {:cont, {chumps, free, open}}
+      end
+    end)
+    |> elem(0)
+  end
+
+  defp can_attack(view) do
+    for c <- creatures(view, view.player),
+        not c.tapped,
+        not Characteristics.has?(view, c, :defender),
+        not c.summoning_sick or Characteristics.has?(view, c, :haste),
+        do: c.id
+  end
 
   ## Paying
 
@@ -468,5 +682,6 @@ defmodule Doppelgang.Agents.Rules do
 
   defp object(objects, id), do: Enum.find(objects, &(&1.id == id))
 
-  defp opponent(view), do: Enum.find(view.order, &(&1 != view.player))
+  defp opponent(view), do: opponent_of(view, view.player)
+  defp opponent_of(view, p), do: Enum.find(view.order, &(&1 != p))
 end

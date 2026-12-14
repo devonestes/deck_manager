@@ -10,12 +10,12 @@ defmodule Doppelgang.Casting do
   Pending state while casting: `{:casting, player, spell_id, targets_left, cost_left}`.
   """
 
-  alias Doppelgang.{Card, Decision, Mana, State, Turn}
+  alias Doppelgang.{Card, Decision, Mana, Resolution, State, Turn}
 
   @doc """
-  Cards `p` may start casting now. 117.1a: instants whenever they have
-  priority. 302.1, 307.1: creatures and sorceries only in a main phase of
-  their own turn with an empty stack. 601.2c and 601.2h: only if they can
+  Cards `p` may start casting now. 117.1a: instants, and spells with
+  flash (702.8a), whenever they have priority. 302.1, 307.1: creatures and
+  sorceries only in a main phase of their own turn with an empty stack. 601.2c and 601.2h: only if they can
   choose every target and pay.
   """
   def options(%State{} = s, p) do
@@ -23,7 +23,7 @@ defmodule Doppelgang.Casting do
 
     for object <- State.hand(s, p),
         not Card.land?(object.card),
-        Card.instant?(object.card) or sorcery_speed?,
+        Card.instant?(object.card) or sorcery_speed? or :flash in object.card.keywords,
         Enum.all?(Card.targets(object.card), &(candidates(s, &1, p, nil) != [])),
         Mana.affordable?(s, p, object.card.mana_cost),
         do: {:cast, object.id}
@@ -53,9 +53,14 @@ defmodule Doppelgang.Casting do
   target itself.
   """
   # 115.4: "any target" is a creature, player, planeswalker or battle; there are no
-  # planeswalkers or battles yet.
-  def candidates(%State{} = s, :any, _caster, _casting) do
-    creatures = for o <- s.battlefield, Card.creature?(o.card), do: {:permanent, o.id}
+  # planeswalkers or battles yet. 702.11b: not an opponent's creature with hexproof.
+  def candidates(%State{} = s, :any, caster, _casting) do
+    creatures =
+      for o <- s.battlefield,
+          Card.creature?(o.card),
+          Resolution.targetable?(s, o, caster),
+          do: {:permanent, o.id}
+
     for(p <- s.order, do: {:player, p}) ++ creatures
   end
 

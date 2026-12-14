@@ -13,7 +13,7 @@ defmodule Doppelgang.Resolution do
   `{:choose, card_id}`; the decision's context holds the revealed hand.
   """
 
-  alias Doppelgang.{Card, Decision, State}
+  alias Doppelgang.{Card, Characteristics, Damage, Decision, State}
 
   def resolve_top(%State{stack: [spell | _]} = s) do
     cond do
@@ -22,7 +22,7 @@ defmodule Doppelgang.Resolution do
         {object, s} = State.move(s, spell.controller, :stack, spell.id, :battlefield)
         State.event(s, {:enters, spell.controller, object.card.name, object.id})
 
-      spell.targets != [] and not Enum.any?(spell.targets, &legal_target?(s, &1)) ->
+      spell.targets != [] and not Enum.any?(spell.targets, &legal_target?(s, spell, &1)) ->
         # 608.2b: a spell whose targets have all become illegal doesn't resolve.
         s |> State.event({:fizzle, spell.card.name, spell.id}) |> finish(spell)
 
@@ -70,7 +70,7 @@ defmodule Doppelgang.Resolution do
     target = Enum.at(spell.targets, target_index(effect))
 
     # 608.2b: the effect does nothing to a target that has become illegal.
-    if legal_target?(s, target), do: apply_effect(s, effect, spell, target), else: s
+    if legal_target?(s, spell, target), do: apply_effect(s, effect, spell, target), else: s
   end
 
   defp target_index({:damage, _amount, index}), do: index
@@ -78,19 +78,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:reveal_hand, index}), do: index
   defp target_index({:choose_discard, index, _filter}), do: index
 
-  # 120.3a: damage dealt to a player makes them lose that much life.
-  defp apply_effect(s, {:damage, amount, _}, spell, {:player, p} = target) do
-    s
-    |> State.update_player(p, &%{&1 | life: &1.life - amount})
-    |> State.event({:damage, spell.card.name, target, amount})
-  end
-
-  # 120.3e: damage dealt to a creature is marked on it.
-  defp apply_effect(s, {:damage, amount, _}, spell, {:permanent, id} = target) do
-    s
-    |> State.update_permanent(id, &%{&1 | damage: &1.damage + amount})
-    |> State.event({:damage, spell.card.name, target, amount})
-  end
+  defp apply_effect(s, {:damage, amount, _}, spell, target),
+    do: Damage.deal(s, spell, target, amount, :damage)
 
   # 701.6a: a countered spell is removed from the stack and put into its owner's graveyard.
   defp apply_effect(s, {:counter, _}, spell, {:spell, id}) do
@@ -123,14 +112,19 @@ defmodule Doppelgang.Resolution do
 
   # A player who has left the game, a spell no longer on the stack, or a creature no
   # longer on the battlefield (400.7: if it left and came back it's a new object) is
-  # no longer a legal target.
-  defp legal_target?(s, {:player, p}), do: p in s.order
-  defp legal_target?(s, {:spell, id}), do: Enum.any?(s.stack, &(&1.id == id))
+  # no longer a legal target, nor is one that has gained hexproof against this spell's
+  # controller (702.11b).
+  defp legal_target?(s, _spell, {:player, p}), do: p in s.order
+  defp legal_target?(s, _spell, {:spell, id}), do: Enum.any?(s.stack, &(&1.id == id))
 
-  defp legal_target?(s, {:permanent, id}) do
+  defp legal_target?(s, spell, {:permanent, id}) do
     case State.permanent(s, id) do
       nil -> false
-      object -> Card.creature?(object.card)
+      object -> Card.creature?(object.card) and targetable?(s, object, spell.controller)
     end
   end
+
+  @doc "702.11b: hexproof stops opponents' spells and abilities from targeting it."
+  def targetable?(game, object, by),
+    do: object.controller == by or not Characteristics.has?(game, object, :hexproof)
 end
