@@ -3,6 +3,9 @@ defmodule Doppelgang.Game do
   Plays a whole game between agents: asks whichever agent the engine is
   waiting on, applies its choice, repeats until there's a result.
 
+  Each agent's `init/2` options get `deck:` (its own decklist) and, unless
+  `open_decklists: false`, `opponent_deck:`.
+
       Doppelgang.Game.play(
         [List.duplicate("Forest", 60), List.duplicate("Forest", 60)],
         [{Doppelgang.Agents.Random, seed: 1}, {Doppelgang.Agents.Random, seed: 2}],
@@ -18,10 +21,18 @@ defmodule Doppelgang.Game do
   def play(decks, agents, opts \\ []) do
     state = Doppelgang.new(decks, opts)
 
+    open? = Keyword.get(opts, :open_decklists, true)
+
     seats =
       agents
       |> Enum.with_index()
-      |> Map.new(fn {{module, agent_opts}, p} -> {p, {module, module.init(p, agent_opts)}} end)
+      |> Map.new(fn {{module, agent_opts}, p} ->
+        decks_known =
+          [deck: Enum.at(decks, p)] ++
+            if(open?, do: [opponent_deck: Enum.at(decks, 1 - p)], else: [])
+
+        {p, {module, module.init(p, Keyword.merge(decks_known, agent_opts))}}
+      end)
 
     loop(state, seats, 0, Keyword.get(opts, :max_decisions, 1_000_000))
   end

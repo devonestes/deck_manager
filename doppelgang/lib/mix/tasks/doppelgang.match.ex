@@ -62,8 +62,9 @@ defmodule Mix.Tasks.Doppelgang.Match do
   end
 
   defp parse_value(value) do
-    case Integer.parse(value) do
-      {n, ""} -> n
+    case {Integer.parse(value), Float.parse(value)} do
+      {{n, ""}, _} -> n
+      {_, {x, ""}} -> x
       _ -> String.to_atom(value)
     end
   end

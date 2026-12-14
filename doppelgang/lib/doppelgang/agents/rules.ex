@@ -15,24 +15,38 @@ defmodule Doppelgang.Agents.Rules do
       burn spells).
     * Mana: never taps a land except to pay for a spell, and then only the
       colour the cost asks for.
-    * Burn: always at the opponent, never itself. Cast when the burn it can
-      cast now is lethal, when the opponent can't make UU to counter it, or
-      in the opponent's end step. Never on top of its own spell.
+    * Burn: always at the opponent, never itself, never on top of its own
+      spell. Cast when the burn it can cast now is lethal, or when the
+      opponent can't counter it: they can't make UU, or card counting says
+      they hold no counter spell. Otherwise, cast when the chance they hold a
+      counter spell is at most `end_step_risk:` in their end step (default
+      1.0, always) or `bolt_risk:` at other times (default 0.0, never).
+      Against the agent without counting, these defaults measured best:
+      holding Bolts back in the end step scored 41%, and casting them into
+      open UU at other times 46–49%.
     * Counter spells: counters the opponent's spell on top of the stack if it
       targets one of its spells, or if it's burn aimed at it that would leave
       it at `counter_at:` life or less (default 6). With two or more counter
       spells in hand it counters every burn spell aimed at it.
+    * Card counting (`Doppelgang.Knowledge`) uses the opponent's decklist,
+      which `Doppelgang.Game` passes in unless decklists are closed.
+      `counting: false` turns it off: it then assumes the opponent always
+      holds a counter spell.
   """
 
   @behaviour Doppelgang.Agent
 
-  alias Doppelgang.{Card, Decision}
+  alias Doppelgang.{Card, Decision, Knowledge}
 
   @impl true
   def init(_player, opts) do
     %{
       play_or_draw: Keyword.get(opts, :play_or_draw, :draw),
-      counter_at: Keyword.get(opts, :counter_at, 6)
+      counter_at: Keyword.get(opts, :counter_at, 6),
+      opponent_deck: Keyword.get(opts, :opponent_deck),
+      counting: Keyword.get(opts, :counting, true),
+      bolt_risk: Keyword.get(opts, :bolt_risk, 0.0),
+      end_step_risk: Keyword.get(opts, :end_step_risk, 1.0)
     }
   end
 
@@ -78,7 +92,7 @@ defmodule Doppelgang.Agents.Rules do
 
   defp decide(view, %Decision{kind: :priority, options: options}, config) do
     land_to_play(view, options) || counter_to_cast(view, options, config) ||
-      burn_to_cast(view, options) || :pass
+      burn_to_cast(view, options, config) || :pass
   end
 
   ## Priority
@@ -139,7 +153,23 @@ defmodule Doppelgang.Agents.Rules do
       (damage > 0 and (view.players[me].life - damage <= config.counter_at or counters >= 2))
   end
 
-  defp burn_to_cast(view, options) do
+  # The chance the opponent holds a counter spell, by card counting. Without their
+  # decklist (or with `counting: false`) it assumes they do.
+  defp counter_risk(view, config) do
+    if knows_deck?(config),
+      do:
+        Knowledge.chance_in_hand(
+          view,
+          opponent(view),
+          config.opponent_deck,
+          &(role(&1) == :counter)
+        ),
+      else: 1.0
+  end
+
+  defp knows_deck?(config), do: config.counting and config.opponent_deck != nil
+
+  defp burn_to_cast(view, options, config) do
     on_top_of_mine? = match?([%{controller: c} | _] when c == view.player, view.stack)
     id = castable(view, options, :burn)
 
@@ -148,10 +178,20 @@ defmodule Doppelgang.Agents.Rules do
       burn = Enum.count(view.hand, &(role(&1.card) == :burn))
       red = available(view, view.player, :R)
       lethal? = view.players[opponent].life <= 3 * min(burn, red)
-      no_counter? = available_untapped(view, opponent, :U) < 2
+
+      risk =
+        if available_untapped(view, opponent, :U) >= 2, do: counter_risk(view, config), else: 0.0
+
       their_end_step? = view.active == opponent and view.step == :end
 
-      if lethal? or no_counter? or their_end_step?, do: {:cast, id}
+      cast? =
+        cond do
+          lethal? or risk == 0.0 -> true
+          their_end_step? -> risk <= config.end_step_risk
+          true -> risk <= config.bolt_risk
+        end
+
+      if cast?, do: {:cast, id}
     end
   end
 

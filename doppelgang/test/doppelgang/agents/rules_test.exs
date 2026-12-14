@@ -200,6 +200,55 @@ defmodule Doppelgang.Agents.RulesTest do
     end
   end
 
+  describe "card counting" do
+    # Player 0 has Mountain, Bolt and lands out on its first turn; the opponent has UU up.
+    defp bolt_into_open_blue(opponent_deck, opts) do
+      s =
+        game(
+          ["Mountain", "Lightning Bolt", "Island", "Island", "Island", "Island", "Island"],
+          Enum.take(opponent_deck, 7)
+        )
+
+      s = s |> put_lands(0, ["Mountain"]) |> put_lands(1, ["Island", "Island"])
+      opts = Keyword.put(opts, :opponent_deck, opponent_deck ++ List.duplicate("Island", 53))
+      # It plays its land for the turn first.
+      assert {:play_land, _} = land = choose(s, opts)
+      choose(act!(s, land), opts)
+    end
+
+    @no_counters List.duplicate("Island", 7)
+
+    test "Bolts into open blue mana when the opponent's deck has no counters" do
+      assert {:cast, _} = bolt_into_open_blue(@no_counters, [])
+    end
+
+    test "without counting, it assumes the opponent could have one and waits" do
+      assert bolt_into_open_blue(@no_counters, counting: false) == :pass
+    end
+
+    test "with likely counters, it waits" do
+      assert bolt_into_open_blue(["Island", "Island"] ++ List.duplicate("Counterspell", 5), []) ==
+               :pass
+    end
+  end
+
+  test "the game hands each agent its deck and, with open decklists, the opponent's" do
+    defmodule Spy do
+      @behaviour Doppelgang.Agent
+      def init(p, opts), do: send(self(), {:init, p, opts[:deck], opts[:opponent_deck]})
+      def choose(_view, decision, state), do: {hd(decision.options), state}
+    end
+
+    a = List.duplicate("Mountain", 60)
+    b = List.duplicate("Island", 60)
+    Doppelgang.Game.play([a, b], [{Spy, []}, {Spy, []}], seed: 1)
+    assert_received {:init, 0, ^a, ^b}
+    assert_received {:init, 1, ^b, ^a}
+
+    Doppelgang.Game.play([a, b], [{Spy, []}, {Spy, []}], seed: 1, open_decklists: false)
+    assert_received {:init, 0, ^a, nil}
+  end
+
   describe "against the random agent" do
     setup do
       result = Match.run({Rules, []}, {Random, []}, decks: [@deck, @deck], games: 100, workers: 2)
