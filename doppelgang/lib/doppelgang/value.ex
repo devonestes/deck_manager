@@ -1,8 +1,12 @@
 defmodule Doppelgang.Value do
   @moduledoc """
   "How likely am I to win from here?" A logistic regression over a full
-  position: life totals, both hands by kind of card, lands in play and
-  untapped, whose turn it is, and the Bolts left in each library.
+  position, measured for both players: life, cards in hand by what they do
+  (creatures, burn, counter spells, discard, lands), lands and untapped
+  lands, creatures on the battlefield (how many, their power and
+  toughness, how many are untapped), what's left in the library, what they
+  could cast right now, and whether their burn and creatures add up to
+  lethal; plus whose turn it is and the turn number.
 
   It reads hidden cards, so it scores a position as it really is. A player
   who can't see the opponent's hand gets their chance of winning by
@@ -19,34 +23,32 @@ defmodule Doppelgang.Value do
 
   alias Doppelgang.{Card, State}
 
-  @names [
-    "my life",
-    "their life",
-    "my Bolts in hand",
-    "my Counterspells in hand",
-    "my lands in hand",
-    "their Bolts in hand",
-    "their Counterspells in hand",
-    "their lands in hand",
-    "my Islands",
-    "my Mountains",
-    "their Islands",
-    "their Mountains",
-    "my untapped blue sources",
-    "my untapped red sources",
-    "their untapped blue sources",
-    "their untapped red sources",
-    "my turn",
-    "Bolts left in my library",
-    "Bolts left in their library",
-    "my Bolts in hand are lethal",
-    "their Bolts in hand are lethal",
-    "turn",
-    "Counterspells I can cast now",
-    "Counterspells they can cast now",
-    "my Bolts they can't counter now",
-    "their Bolts I can't counter now"
+  # Each feature is measured for both players, "my" and "their" versions.
+  @side [
+    "life",
+    "creatures in hand",
+    "burn spells in hand",
+    "counter spells in hand",
+    "discard spells in hand",
+    "lands in hand",
+    "lands",
+    "untapped lands",
+    "creatures",
+    "creature power",
+    "creature toughness",
+    "untapped creatures",
+    "burn spells left in library",
+    "creatures left in library",
+    "cards left in library",
+    "counter spells castable now",
+    "burn spells castable now",
+    "burn spells the opponent can't counter now",
+    "burn in hand and creatures are lethal",
+    "burn spells in hand × creatures among the opponent's hidden cards",
+    "counter spells in hand × spells among the opponent's hidden cards"
   ]
+
+  @names Enum.map(@side, &"my #{&1}") ++ Enum.map(@side, &"their #{&1}") ++ ["my turn", "turn"]
 
   @doc "The names of the features, in order."
   def names, do: @names
@@ -55,61 +57,91 @@ defmodule Doppelgang.Value do
   @spec features(State.t(), non_neg_integer) :: [float]
   def features(%State{} = state, me) do
     them = State.next_player(state, me)
-    hand = fn p -> state |> State.hand(p) |> roles() end
-    library = fn p -> roles(State.player(state, p).library) end
-    mine = hand.(me)
-    theirs = hand.(them)
+    mine = side(state, me, them)
+    theirs = side(state, them, me)
 
-    lands = fn p, colour, untapped? ->
-      Enum.count(state.battlefield, fn o ->
-        o.controller == p and Card.land?(o.card) and colour in colours(o) and
-          (not untapped? or not o.tapped)
-      end)
-    end
+    # Burn that gets through what the other side could counter with the blue they have open.
+    mine = Map.put(mine, :burn_through, max(mine.burn_now - theirs.counters_now, 0))
+    theirs = Map.put(theirs, :burn_through, max(theirs.burn_now - mine.counters_now, 0))
 
-    my_life = State.player(state, me).life
-    their_life = State.player(state, them).life
+    # What a card in hand is worth depends on what it has to answer: burn kills
+    # creatures, counter spells stop spells. The opponent's hidden cards (hand and
+    # library) say how much of each is still to come.
+    mine = Map.merge(mine, against(mine, theirs))
+    theirs = Map.merge(theirs, against(theirs, mine))
 
-    # What each side could counter with the blue they have open (two per Counterspell),
-    # and so how many of the other side's Bolts would get through.
-    counters_now = fn p, hand -> min(hand[:counter], div(lands.(p, :U, true), 2)) end
-    my_counters_now = counters_now.(me, mine)
-    their_counters_now = counters_now.(them, theirs)
-
-    [
-      my_life,
-      their_life,
-      mine[:burn],
-      mine[:counter],
-      mine[:land],
-      theirs[:burn],
-      theirs[:counter],
-      theirs[:land],
-      lands.(me, :U, false),
-      lands.(me, :R, false),
-      lands.(them, :U, false),
-      lands.(them, :R, false),
-      lands.(me, :U, true),
-      lands.(me, :R, true),
-      lands.(them, :U, true),
-      lands.(them, :R, true),
-      if(state.active == me, do: 1, else: 0),
-      library.(me)[:burn],
-      library.(them)[:burn],
-      if(3 * mine[:burn] >= their_life, do: 1, else: 0),
-      if(3 * theirs[:burn] >= my_life, do: 1, else: 0),
-      state.turn,
-      my_counters_now,
-      their_counters_now,
-      max(mine[:burn] - their_counters_now, 0),
-      max(theirs[:burn] - my_counters_now, 0)
-    ]
+    (values(mine) ++ values(theirs) ++ [if(state.active == me, do: 1, else: 0), state.turn])
     |> Enum.map(&(&1 * 1.0))
+  end
+
+  defp side(state, p, opponent) do
+    player = State.player(state, p)
+    hand = roles(player.hand)
+    library = roles(player.library)
+    lands = for o <- state.battlefield, o.controller == p, Card.land?(o.card), do: o
+    untapped = Enum.reject(lands, & &1.tapped)
+    creatures = State.creatures(state, p)
+    untapped_of = fn colour -> Enum.count(untapped, &(colour in colours(&1))) end
+    power = creatures |> Enum.map(& &1.card.power) |> Enum.sum()
+
+    %{
+      life: player.life,
+      hand: hand,
+      lands: length(lands),
+      untapped_lands: length(untapped),
+      creatures: length(creatures),
+      power: power,
+      toughness: creatures |> Enum.map(& &1.card.toughness) |> Enum.sum(),
+      untapped_creatures: Enum.count(creatures, &(not &1.tapped)),
+      library: library,
+      library_size: length(player.library),
+      hidden: roles(player.hand ++ player.library),
+      counters_now: min(hand.counter, div(untapped_of.(:U), 2)),
+      burn_now: min(hand.burn, untapped_of.(:R)),
+      lethal: 3 * hand.burn + power >= State.player(state, opponent).life
+    }
+  end
+
+  defp against(side, opponent) do
+    hidden = opponent.hidden
+    total = max(Enum.sum(Map.values(hidden)), 1)
+    spells = total - hidden.land
+
+    %{
+      burn_vs_creatures: side.hand.burn * hidden.creature / total,
+      counters_vs_spells: side.hand.counter * spells / total
+    }
+  end
+
+  defp values(side) do
+    [
+      side.life,
+      side.hand.creature,
+      side.hand.burn,
+      side.hand.counter,
+      side.hand.discard,
+      side.hand.land,
+      side.lands,
+      side.untapped_lands,
+      side.creatures,
+      side.power,
+      side.toughness,
+      side.untapped_creatures,
+      side.library.burn,
+      side.library.creature,
+      side.library_size,
+      side.counters_now,
+      side.burn_now,
+      side.burn_through,
+      if(side.lethal, do: 1, else: 0),
+      side.burn_vs_creatures,
+      side.counters_vs_spells
+    ]
   end
 
   defp roles(objects) do
     counts = objects |> Enum.map(&Card.role(&1.card)) |> Enum.frequencies()
-    Map.merge(%{land: 0, counter: 0, burn: 0, other: 0}, counts)
+    Map.merge(%{land: 0, creature: 0, counter: 0, burn: 0, discard: 0, other: 0}, counts)
   end
 
   defp colours(object),

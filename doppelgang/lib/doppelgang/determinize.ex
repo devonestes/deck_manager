@@ -9,13 +9,16 @@ defmodule Doppelgang.Determinize do
   shuffled. An opponent's hidden cards are shuffled and dealt into their
   hand (its known size) and library.
 
+  Cards known to be in an opponent's hand, because a reveal showed them
+  (`Doppelgang.Knowledge.known_in_hand/2`), are always dealt into it.
+
   Two things it doesn't know about: the order of cards a player put on the
   bottom after a mulligan (their own included), and anything the opponent's
   choices give away beyond how many lands they hold (below). Hidden cards get fresh
   ids, so the sampled state's ids for them don't match the real game's.
   """
 
-  alias Doppelgang.{Card, Object, Player, State}
+  alias Doppelgang.{Card, Knowledge, Object, Player, State}
 
   @doc """
   A state consistent with `view`, with hidden cards dealt at random using
@@ -28,9 +31,9 @@ defmodule Doppelgang.Determinize do
   see `Doppelgang.Knowledge.lands_in_hand/3`) instead of chance. Counts the
   hidden cards can't make are skipped; if none are possible, it's ignored.
 
-  `hands: %{player => [name]}` gives that player exactly this hand; their
-  library is the rest of their hidden cards, shuffled. Raises if the hidden
-  cards can't make that hand.
+  `hands: %{player => [name]}` gives that player exactly this hand (known
+  cards included); their library is the rest of their hidden cards,
+  shuffled. Raises if the hidden cards can't make that hand.
   """
   @spec sample(map, %{non_neg_integer => [String.t()]}, :rand.state(), keyword) ::
           {State.t(), :rand.state()}
@@ -51,6 +54,7 @@ defmodule Doppelgang.Determinize do
       battlefield: view.battlefield,
       stack: view.stack,
       attackers: view.attackers,
+      blocks: view.blocks,
       turn: view.turn,
       active: view.active,
       step: view.step,
@@ -74,7 +78,22 @@ defmodule Doppelgang.Determinize do
       raise ArgumentError, "player #{p}'s decklist doesn't match what has been seen"
     end
 
-    {{hand_names, library_names}, rng} = deal(names, hand_size, lands_in_hand, rng)
+    {{hand_names, library_names}, rng} =
+      case lands_in_hand do
+        {:hand, _} ->
+          deal(names, hand_size, lands_in_hand, rng)
+
+        _ when p == view.player ->
+          deal(names, hand_size, lands_in_hand, rng)
+
+        _ ->
+          # Known cards go in the hand; the rest of it is dealt from the other hidden cards.
+          known = Knowledge.known_in_hand(view, p)
+          known_lands = Enum.count(known, &Card.land?(Card.get(&1)))
+          dist = lands_in_hand && shift_lands(lands_in_hand, known_lands)
+          {{rest, library}, rng} = deal(names -- known, hand_size - length(known), dist, rng)
+          {{known ++ rest, library}, rng}
+      end
 
     {objects, next_id} =
       Enum.map_reduce(hand_names ++ library_names, next_id, fn name, id ->
@@ -157,6 +176,11 @@ defmodule Doppelgang.Determinize do
       {library, rng} = shuffle(rest_lands ++ rest_others, rng)
       {{hand_lands ++ hand_others, library}, rng}
     end
+  end
+
+  # A distribution over lands in the whole hand, as one over lands in its unknown part.
+  defp shift_lands(dist, known_lands) do
+    for {k, w} <- dist, k >= known_lands, into: %{}, do: {k - known_lands, w}
   end
 
   defp pick([{k, _}], _), do: k

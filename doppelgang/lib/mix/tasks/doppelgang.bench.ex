@@ -5,11 +5,11 @@ defmodule Mix.Tasks.Doppelgang.Bench do
       mix doppelgang.bench
       mix doppelgang.bench --games 20000 --at-once 1,4,10,100
 
-  Plays rule-based mirror matches with the default deck (12 Islands, 10
-  Mountains, 19 Counterspells, 19 Lightning Bolts) with different numbers
-  of games running at once, and reports games per second, the time a game
-  takes, and peak memory. The target while developing is 1,000 games per
-  second or more on the whole machine.
+  Plays games between rule-based agents with different numbers of games
+  running at once, and reports games per second, the time a game takes,
+  and peak memory. The games cycle through every pairing of the two-colour
+  decks (`Doppelgang.Decks`), mirrors included. The target while developing
+  is 1,000 games per second or more on the whole machine.
 
   Run it at full priority, with nothing else heavy running, for a true
   number.
@@ -18,11 +18,9 @@ defmodule Mix.Tasks.Doppelgang.Bench do
   use Mix.Task
 
   alias Doppelgang.Agents.Rules
+  alias Doppelgang.Decks
 
   @target 1000
-  @deck List.duplicate("Island", 12) ++
-          List.duplicate("Mountain", 10) ++
-          List.duplicate("Counterspell", 19) ++ List.duplicate("Lightning Bolt", 19)
 
   @impl Mix.Task
   def run(args) do
@@ -94,9 +92,31 @@ defmodule Mix.Tasks.Doppelgang.Bench do
   end
 
   defp play(seed) do
+    pairings = pairings()
+    {a, b} = elem(pairings, rem(seed, tuple_size(pairings)))
     agents = [{Rules, []}, {Rules, []}]
-    {us, _} = :timer.tc(fn -> Doppelgang.Game.play([@deck, @deck], agents, seed: seed) end)
+    {us, _} = :timer.tc(fn -> Doppelgang.Game.play([a, b], agents, seed: seed) end)
     us
+  end
+
+  # Every pairing of decks, mirrors included, built once.
+  defp pairings do
+    case :persistent_term.get({__MODULE__, :pairings}, nil) do
+      nil ->
+        names = Decks.names()
+
+        pairings =
+          for {a, i} <- Enum.with_index(names),
+              b <- Enum.drop(names, i),
+              do: {Decks.get(a), Decks.get(b)}
+
+        tuple = List.to_tuple(pairings)
+        :persistent_term.put({__MODULE__, :pairings}, tuple)
+        tuple
+
+      tuple ->
+        tuple
+    end
   end
 
   defp info(text), do: Mix.shell().info(text)

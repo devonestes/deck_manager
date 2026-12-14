@@ -1,8 +1,9 @@
 defmodule Doppelgang do
   @moduledoc """
   A Magic: The Gathering rules engine, built up from first principles one
-  card at a time. So far it knows five cards: Forest, Island, Mountain,
-  Lightning Bolt and Counterspell.
+  card at a time. So far it knows the five basic lands, Savannah Lions,
+  Counterspell, Duress, Lightning Bolt and Grizzly Bears: one spell per
+  colour, played in the ten two-colour decks of `Doppelgang.Decks`.
 
   The engine is a pure function of its state. At every point it can say
   which player it is waiting on and list every legal option
@@ -18,12 +19,15 @@ defmodule Doppelgang do
   Rule numbers in comments refer to the Comprehensive Rules.
 
   What's covered: shuffling, play or draw, London mulligans, the full turn
-  structure (combat steps without attackers), priority and passing, land
-  drops, mana abilities and mana emptying, casting instants (targets, mana
-  costs and paying them), the stack and resolution, countering spells,
-  damage to players,
-  discarding to hand size, and losing at 0 life or by drawing from an empty
-  library.
+  structure, priority and passing, land drops, mana abilities and mana
+  emptying, casting spells at instant or sorcery speed (targets, mana costs
+  with generic mana, paying them), the stack and resolution, creature spells
+  becoming permanents, summoning sickness, countering spells, revealing a
+  hand and discarding a chosen card, combat (declaring attackers and
+  blockers, dividing damage among blockers, combat damage), damage to
+  players and creatures, creatures dying from lethal damage, damage wearing
+  off in cleanup, discarding to hand size, and losing at 0 life or by
+  drawing from an empty library.
   """
 
   alias Doppelgang.{Decision, Rules, State, View}

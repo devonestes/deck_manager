@@ -4,13 +4,15 @@ defmodule Mix.Tasks.Doppelgang.Value do
   @moduledoc """
       mix doppelgang.value --games 3000
 
-  Plays games between two rule-based agents with the default deck (12
-  Islands, 10 Mountains, 19 Counterspells, 19 Lightning Bolts). At every
+  Plays games between two rule-based agents, cycling through every pairing
+  of the two-colour decks (`Doppelgang.Decks`), mirrors included, or only
+  pairings among `--decks UR,WG,...`. At every
   `--every`th point where an exchange has finished (empty stack, a player
   has priority) it records the position's features from both sides, hidden
   cards included, and whether that player won.
   Fits `Doppelgang.Value` on four fifths of the games, reports how well it
-  predicts the other fifth, and saves the model to `priv/value_model.etf`.
+  predicts the other fifth (whole rounds of pairings held out), and saves
+  the model to `priv/value_model.etf` (or `--out`).
 
   So that the model learns what choices lead to, and not just what goes
   together when one fixed policy plays, the players choose at random between
@@ -21,7 +23,7 @@ defmodule Mix.Tasks.Doppelgang.Value do
   use Mix.Task
 
   alias Doppelgang.Agents.Rules
-  alias Doppelgang.Value
+  alias Doppelgang.{Decks, Value}
 
   @switches [
     games: :integer,
@@ -29,11 +31,10 @@ defmodule Mix.Tasks.Doppelgang.Value do
     every: :integer,
     workers: :integer,
     lambda: :float,
-    explore: :float
+    explore: :float,
+    decks: :string,
+    out: :string
   ]
-  @deck List.duplicate("Island", 12) ++
-          List.duplicate("Mountain", 10) ++
-          List.duplicate("Counterspell", 19) ++ List.duplicate("Lightning Bolt", 19)
 
   @impl Mix.Task
   def run(args) do
@@ -42,18 +43,24 @@ defmodule Mix.Tasks.Doppelgang.Value do
     seed = Keyword.get(opts, :seed, 1)
     every = Keyword.get(opts, :every, 4)
     explore = Keyword.get(opts, :explore, 0.15)
+    names = opts |> Keyword.get(:decks, Enum.join(Decks.names(), ",")) |> String.split(",")
+    pairings = for {a, i} <- Enum.with_index(names), b <- Enum.drop(names, i), do: {a, b}
+    out = Keyword.get(opts, :out, "priv/value_model.etf")
 
     {micros, by_game} =
       :timer.tc(fn ->
         1..games
-        |> Task.async_stream(&{&1, positions(seed + &1, every, explore)},
+        |> Task.async_stream(&{&1, positions(pairings, seed + &1, every, explore)},
           max_concurrency: Keyword.get(opts, :workers, 4),
           timeout: :infinity
         )
         |> Enum.map(fn {:ok, result} -> result end)
       end)
 
-    {test, train} = Enum.split_with(by_game, fn {i, _} -> rem(i, 5) == 0 end)
+    # Games cycle through the pairings, so hold out whole rounds of them: every
+    # pairing appears in both sets.
+    rounds = length(pairings)
+    {test, train} = Enum.split_with(by_game, fn {i, _} -> rem(div(i, rounds), 5) == 0 end)
     train_rows = Enum.flat_map(train, &elem(&1, 1))
     test_rows = Enum.flat_map(test, &elem(&1, 1))
 
@@ -87,20 +94,26 @@ defmodule Mix.Tasks.Doppelgang.Value do
       info("  #{String.pad_trailing(name, 58)} #{fmt(w)}  #{fmt(life)} life")
     end
 
-    Value.save(model)
-    info("\nsaved priv/value_model.etf")
+    Value.save(model, out)
+    info("\nsaved #{out}")
   end
 
   # Features and outcome for both players at every `every`th finished exchange.
-  defp positions(seed, every, explore) do
-    state = Doppelgang.new([@deck, @deck], seed: seed)
-    agents = Map.new([0, 1], &{&1, Rules.init(&1, opponent_deck: @deck)})
+  defp positions(pairings, seed, every, explore) do
+    {a, b} = Enum.at(pairings, rem(seed, length(pairings)))
+    decks = [Decks.get(a), Decks.get(b)]
+
+    state = Doppelgang.new(decks, seed: seed)
+    agents = Map.new([0, 1], &{&1, Rules.init(&1, opponent_deck: Enum.at(decks, 1 - &1))})
     rng = :rand.seed_s(:exsss, {seed, 7, 11})
 
     {final, snapshots} = play(state, agents, {every, explore}, 0, rng, [])
-    winner = Doppelgang.result(final).winner
 
-    for {state, p} <- snapshots, do: {Value.features(state, p), p == winner}
+    # Drawn games are left out: neither side won.
+    case Doppelgang.result(final).winner do
+      nil -> []
+      winner -> for {state, p} <- snapshots, do: {Value.features(state, p), p == winner}
+    end
   end
 
   defp play(state, agents, {every, explore} = how, n, rng, acc) do

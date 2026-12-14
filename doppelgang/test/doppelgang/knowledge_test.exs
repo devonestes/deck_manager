@@ -80,4 +80,41 @@ defmodule Doppelgang.KnowledgeTest do
     [me, them] = s.order
     assert Knowledge.chance_in_hand(Doppelgang.view(s, me), them, counters, &counter?/1, 7) == 1.0
   end
+
+  describe "a revealed hand" do
+    alias Doppelgang.Decks
+
+    # The UB player Duresses the UR player, who holds `hand`; then the UR player casts `cast`.
+    defp revealed(hand, cast \\ []) do
+      events =
+        Enum.reverse([{:reveal, 1, hand}] ++ for(name <- cast, do: {:cast, 1, name, 99}))
+
+      players = %{
+        0 => %{hand: 7, library: 46, graveyard: []},
+        1 => %{hand: length(hand) - length(cast), library: 40, graveyard: []}
+      }
+
+      %{player: 0, order: [0, 1], events: events, players: players, battlefield: [], stack: []}
+    end
+
+    test "is known until its cards leave" do
+      view = revealed(["Counterspell", "Island", "Lightning Bolt"], ["Lightning Bolt"])
+      assert Enum.sort(Knowledge.known_in_hand(view, 1)) == ["Counterspell", "Island"]
+    end
+
+    test "makes a card it showed certain, and one it didn't show unlikely" do
+      deck = Decks.get("UR")
+      counter? = &(Doppelgang.Card.role(&1) == :counter)
+      shown = revealed(["Counterspell", "Island", "Island"])
+      assert Knowledge.chance_in_hand(shown, 1, deck, counter?) == 1.0
+
+      not_shown = revealed(["Lightning Bolt", "Island", "Island"])
+      assert Knowledge.chance_in_hand(not_shown, 1, deck, counter?) == 0.0
+    end
+
+    test "fixes how many lands they hold" do
+      view = revealed(["Counterspell", "Island", "Mountain"])
+      assert Knowledge.lands_in_hand(view, 1, Decks.get("UR")) == %{2 => 1.0}
+    end
+  end
 end

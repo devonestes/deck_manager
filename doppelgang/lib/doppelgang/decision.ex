@@ -14,10 +14,18 @@ defmodule Doppelgang.Decision do
     * `:bottom` (103.5c, London mulligan): `{:bottom, card_id}`, one card at a time
     * `:priority` (117): `:pass`, `{:play_land, card_id}`, `{:cast, card_id}` or
       `{:activate, permanent_id, ability_index}`
-    * `:target` (601.2c), while casting: `{:target, {:player, player}}` or
-      `{:target, {:spell, spell_id}}`
+    * `:target` (601.2c), while casting: `{:target, {:player, player}}`,
+      `{:target, {:permanent, creature_id}}` or `{:target, {:spell, spell_id}}`
     * `:pay` (601.2g–h), while casting: `{:pay, colour}` from the pool, or
       `{:activate, permanent_id, ability_index}` to make mana
+    * `:attack` (508.1): `{:attack, creature_id}` one at a time, then `:done`;
+      context `%{declared: ids}`
+    * `:block` (509.1): `{:block, blocker_id, attacker_id}` one at a time, then
+      `:done`; context `%{blocks: [{blocker_id, attacker_id}]}`
+    * `:assign_damage` (510.1c): `{:assign, [{blocker_id, amount}]}`, dividing an
+      attacker's damage among its blockers; context `%{attacker: id}`
+    * `:choose_discard` (Duress, while it resolves): `{:choose, card_id}`;
+      context `%{player: whose_hand, revealed: [objects]}`
     * `:discard` (514.1, hand size): `{:discard, card_id}`, one card at a time
   """
 

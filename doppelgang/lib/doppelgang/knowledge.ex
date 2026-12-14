@@ -5,9 +5,11 @@ defmodule Doppelgang.Knowledge do
   that has been seen (graveyard, battlefield, stack) is taken out of the
   decklist; the rest are hidden.
 
-  It assumes their hand is a random draw from those hidden cards. That
-  ignores what their choices give away (holding up mana, not countering)
-  and which cards they put on the bottom after a mulligan.
+  Cards seen in their hand when it was revealed (Duress) are known to be
+  there until they leave it (`known_in_hand/2`); the rest of the hand is
+  assumed to be a random draw from the other hidden cards. That ignores
+  what their choices give away (holding up mana, not countering) and which
+  cards they put on the bottom after a mulligan.
   """
 
   alias Doppelgang.Card
@@ -28,25 +30,50 @@ defmodule Doppelgang.Knowledge do
   end
 
   @doc """
+  Cards known to be in player `p`'s hand: what their last reveal showed,
+  less the cards they've cast, played or discarded since. Names, in no
+  particular order.
+  """
+  def known_in_hand(view, p) do
+    view.events
+    |> Enum.reverse()
+    |> Enum.reduce([], fn
+      {:reveal, ^p, names}, _ -> names
+      {:mulligan, ^p}, _ -> []
+      {:cast, ^p, name, _}, known -> List.delete(known, name)
+      {:play_land, ^p, name, _}, known -> List.delete(known, name)
+      {:discard, ^p, name}, known -> List.delete(known, name)
+      _, known -> known
+    end)
+  end
+
+  @doc """
   The chance player `p` holds at least `at_least` cards that `match?` (a
   function of the `Doppelgang.Card`) in hand.
   """
   def chance_in_hand(view, p, deck, match?, at_least \\ 1) do
-    {hidden, matching, hand} = counts(view, p, deck, match?)
+    {hidden, matching, hand, known} = counts(view, p, deck, match?)
+    need = at_least - known
 
-    at_least..min(hand, matching)//1
-    |> Enum.map(&hypergeometric(hidden, matching, hand, &1))
-    |> Enum.sum()
+    if need <= 0,
+      do: 1.0,
+      else:
+        need..min(hand, matching)//1
+        |> Enum.map(&hypergeometric(hidden, matching, hand, &1))
+        |> Enum.sum()
   end
 
   @doc "How many cards that `match?` player `p` holds, on average."
   def expected_in_hand(view, p, deck, match?) do
-    {hidden, matching, hand} = counts(view, p, deck, match?)
-    if hidden == 0, do: 0.0, else: hand * matching / hidden
+    {hidden, matching, hand, known} = counts(view, p, deck, match?)
+    if hidden == 0, do: known * 1.0, else: known + hand * matching / hidden
   end
 
+  # The unknown part of their hand and hidden cards, and how many known cards match.
   defp counts(view, p, deck, match?) do
-    hidden = view.players[p].hand + view.players[p].library
+    known = known_in_hand(view, p)
+    known_matching = Enum.count(known, &match?.(Card.get(&1)))
+    hidden = view.players[p].hand + view.players[p].library - length(known)
 
     matching =
       for {name, n} <- unseen(view, p, deck),
@@ -54,7 +81,8 @@ defmodule Doppelgang.Knowledge do
           reduce: 0,
           do: (sum -> sum + n)
 
-    {hidden, min(matching, hidden), view.players[p].hand}
+    matching = min(max(matching - known_matching, 0), hidden)
+    {hidden, matching, view.players[p].hand - length(known), known_matching}
   end
 
   @doc """
@@ -68,6 +96,7 @@ defmodule Doppelgang.Knowledge do
     * finishing their first main phase without playing one means they hold
       none;
     * discarding or bottoming takes away a land with the chance it was one;
+    * a revealed hand shows exactly how many they hold;
     * a mulligan starts over.
   """
   def lands_in_hand(view, p, deck) do
@@ -102,6 +131,10 @@ defmodule Doppelgang.Knowledge do
   end
 
   defp track({:mulligan, p}, t, p, _, _, _), do: %{t | dist: %{0 => 1.0}, hand: 0}
+
+  defp track({:reveal, p, names}, t, p, land_names, _, _) do
+    %{t | dist: %{Enum.count(names, &(&1 in land_names)) => 1.0}, hand: length(names)}
+  end
 
   defp track({:draw, p}, t, p, _, lands_in_deck, deck_size) do
     expected = Enum.sum(for {k, w} <- t.dist, do: k * w)

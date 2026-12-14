@@ -14,18 +14,23 @@ defmodule Doppelgang.Casting do
 
   @doc """
   Cards `p` may start casting now. 117.1a: instants whenever they have
-  priority. 601.2c and 601.2h: only if they can choose every target and pay.
+  priority. 302.1, 307.1: creatures and sorceries only in a main phase of
+  their own turn with an empty stack. 601.2c and 601.2h: only if they can
+  choose every target and pay.
   """
   def options(%State{} = s, p) do
+    sorcery_speed? = p == s.active and s.step in [:main1, :main2] and s.stack == []
+
     for object <- State.hand(s, p),
-        Card.instant?(object.card),
-        Enum.all?(object.card.spell.targets, &(candidates(s, &1, nil) != [])),
+        not Card.land?(object.card),
+        Card.instant?(object.card) or sorcery_speed?,
+        Enum.all?(Card.targets(object.card), &(candidates(s, &1, p, nil) != [])),
         Mana.affordable?(s, p, object.card.mana_cost),
         do: {:cast, object.id}
   end
 
   def decision(%State{pending: {:casting, p, id, [requirement | _], _cost}} = s) do
-    options = for target <- candidates(s, requirement, id), do: {:target, target}
+    options = for target <- candidates(s, requirement, p, id), do: {:target, target}
 
     %Decision{
       player: p,
@@ -43,20 +48,27 @@ defmodule Doppelgang.Casting do
   end
 
   @doc """
-  What could be chosen for a target requirement. `casting` is the spell being
-  cast, if it's already on the stack: 115.5, a spell can't target itself.
+  What could be chosen for a target requirement by `caster`. `casting` is
+  the spell being cast, if it's already on the stack: 115.5, a spell can't
+  target itself.
   """
-  # 115.4: "any target" is a creature, player, planeswalker or battle. Only
-  # players can be targeted until the first such permanent is added.
-  def candidates(%State{} = s, :any, _casting), do: for(p <- s.order, do: {:player, p})
+  # 115.4: "any target" is a creature, player, planeswalker or battle; there are no
+  # planeswalkers or battles yet.
+  def candidates(%State{} = s, :any, _caster, _casting) do
+    creatures = for o <- s.battlefield, Card.creature?(o.card), do: {:permanent, o.id}
+    for(p <- s.order, do: {:player, p}) ++ creatures
+  end
 
-  def candidates(%State{} = s, :spell, casting),
+  def candidates(%State{} = s, :spell, _caster, casting),
     do: for(spell <- s.stack, spell.id != casting, do: {:spell, spell.id})
+
+  def candidates(%State{} = s, :opponent, caster, _casting),
+    do: for(p <- s.order, p != caster, do: {:player, p})
 
   def start(%State{priority: p} = s, id) do
     {spell, s} = State.move(s, p, :hand, id, :stack)
 
-    %{s | pending: {:casting, p, spell.id, spell.card.spell.targets, spell.card.mana_cost}}
+    %{s | pending: {:casting, p, spell.id, Card.targets(spell.card), spell.card.mana_cost}}
     |> State.event({:cast, p, spell.card.name, spell.id})
   end
 

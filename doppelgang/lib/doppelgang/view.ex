@@ -26,6 +26,7 @@ defmodule Doppelgang.View do
       passed: s.passed,
       pending: s.pending,
       attackers: s.attackers,
+      blocks: s.blocks,
       order: s.order,
       next_id: s.next_id,
       hand: me.hand,

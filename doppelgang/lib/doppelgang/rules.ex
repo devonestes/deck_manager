@@ -5,7 +5,7 @@ defmodule Doppelgang.Rules do
   options; `Doppelgang.act/2` checks that before calling it.
   """
 
-  alias Doppelgang.{Card, Casting, Decision, Mana, Resolution, State, Turn}
+  alias Doppelgang.{Card, Casting, Combat, Decision, Mana, Resolution, State, Turn}
 
   # A player who has already mulliganed 7 times keeps an empty hand whatever
   # they do, so mulliganing again changes nothing; stopping here keeps a
@@ -40,6 +40,13 @@ defmodule Doppelgang.Rules do
     }
 
   def decision(%State{pending: {:casting, _, _, _, _}} = s), do: Casting.decision(s)
+  def decision(%State{pending: {:resolving, _, _, _}} = s), do: Resolution.decision(s)
+
+  def decision(%State{pending: {kind, _, _}} = s)
+      when kind in [:declare_attackers, :declare_blockers],
+      do: Combat.decision(s)
+
+  def decision(%State{pending: {:assign_combat_damage, _, _, _}} = s), do: Combat.decision(s)
 
   def decision(%State{priority: p} = s) when p != nil do
     options = [:pass | land_plays(s, p) ++ Casting.options(s, p) ++ mana_abilities(s, p)]
@@ -99,12 +106,22 @@ defmodule Doppelgang.Rules do
     {object, s} = State.move(s, p, :hand, id, :graveyard)
     s = State.event(s, {:discard, p, object.card.name})
 
-    if length(State.hand(s, p)) > 7, do: s, else: Turn.end_step(%{s | pending: nil})
+    if length(State.hand(s, p)) > 7, do: s, else: Turn.finish_cleanup(s)
   end
 
   def apply(%State{pending: {:casting, _, _, _, _}} = s, {kind, _} = action)
       when kind in [:target, :pay],
       do: Casting.apply(s, action)
+
+  def apply(%State{pending: {:resolving, _, _, _}} = s, action),
+    do: s |> Resolution.apply(action) |> after_resolution()
+
+  def apply(%State{pending: {kind, _, _}} = s, action)
+      when kind in [:declare_attackers, :declare_blockers],
+      do: Combat.apply(s, action)
+
+  def apply(%State{pending: {:assign_combat_damage, _, _, _}} = s, action),
+    do: Combat.apply(s, action)
 
   # 117.4: when all players pass in succession, the top of the stack resolves and the
   # active player receives priority (117.3b); with an empty stack the step ends (500.2).
@@ -115,7 +132,7 @@ defmodule Doppelgang.Rules do
     cond do
       MapSet.size(s.passed) < length(s.order) -> Turn.give_priority(s, State.next_player(s, p))
       s.stack == [] -> Turn.end_step(s)
-      true -> s |> Resolution.resolve_top() |> reset_passes() |> Turn.give_priority(s.active)
+      true -> s |> Resolution.resolve_top() |> after_resolution()
     end
   end
 
@@ -144,6 +161,13 @@ defmodule Doppelgang.Rules do
     |> State.event({:add_mana, p, object.card.name, ability.add})
     |> reset_passes()
   end
+
+  # 117.3b: once a spell has resolved, the active player receives priority. A spell
+  # that's waiting on a choice hasn't finished resolving yet.
+  defp after_resolution(%State{pending: nil} = s),
+    do: s |> reset_passes() |> Turn.give_priority(s.active)
+
+  defp after_resolution(s), do: s
 
   defp next_mulligan(s, [], []), do: Turn.begin_turn(%{s | pending: nil}, hd(s.order))
 

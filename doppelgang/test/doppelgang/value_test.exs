@@ -1,31 +1,41 @@
 defmodule Doppelgang.ValueTest do
   use ExUnit.Case, async: true
 
-  alias Doppelgang.{State, Value}
+  alias Doppelgang.{Card, Decks, Object, State, Value}
 
-  @deck List.duplicate("Island", 12) ++
-          List.duplicate("Mountain", 10) ++
-          List.duplicate("Counterspell", 19) ++ List.duplicate("Lightning Bolt", 19)
+  @deck Decks.get("UR")
+
+  defp in_hand(f, side) do
+    for role <- ["creatures", "burn spells", "counter spells", "discard spells", "lands"],
+        reduce: 0.0,
+        do: (sum -> sum + f["#{side} #{role} in hand"])
+  end
 
   test "a position's features describe it from the given player's side" do
-    s = Doppelgang.new([@deck, @deck], seed: 3)
+    s = Doppelgang.new([@deck, Decks.get("WG")], seed: 3)
+    s = s |> State.draw_n(0, 7) |> State.draw_n(1, 7)
     names = Value.names()
+    assert length(names) == length(Value.features(s, 0))
 
     for p <- [0, 1] do
       f = Map.new(Enum.zip(names, Value.features(s, p)))
       assert f["my life"] == 20.0 and f["their life"] == 20.0
-      mine = f["my Bolts in hand"] + f["my Counterspells in hand"] + f["my lands in hand"]
-      assert mine == length(State.hand(s, p))
-
-      theirs =
-        f["their Bolts in hand"] + f["their Counterspells in hand"] + f["their lands in hand"]
-
-      assert theirs == length(State.hand(s, 1 - p))
+      assert in_hand(f, "my") == length(State.hand(s, p))
+      assert in_hand(f, "their") == length(State.hand(s, 1 - p))
     end
 
     [a, b] = for p <- [0, 1], do: Map.new(Enum.zip(names, Value.features(s, p)))
-    assert a["my Bolts in hand"] == b["their Bolts in hand"]
-    assert a["Bolts left in my library"] == b["Bolts left in their library"]
+    assert a["my burn spells in hand"] == b["their burn spells in hand"]
+    assert a["my cards left in library"] == b["their cards left in library"]
+  end
+
+  test "creatures on the battlefield count for their controller" do
+    s = Doppelgang.new([@deck, Decks.get("WG")], seed: 3)
+    bears = %Object{id: s.next_id, card: Card.get("Grizzly Bears"), owner: 1, controller: 1}
+    s = %{s | battlefield: [bears], next_id: s.next_id + 1}
+    f = Map.new(Enum.zip(Value.names(), Value.features(s, 1)))
+    assert f["my creatures"] == 1.0 and f["my creature power"] == 2.0
+    assert f["their creatures"] == 0.0
   end
 
   test "training recovers a known chance of winning" do

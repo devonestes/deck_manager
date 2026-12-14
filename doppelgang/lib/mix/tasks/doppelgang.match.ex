@@ -3,19 +3,23 @@ defmodule Mix.Tasks.Doppelgang.Match do
 
   @moduledoc """
       mix doppelgang.match rules random --games 1000
-      mix doppelgang.match rules:play_or_draw=draw rules --games 2000
+      mix doppelgang.match rules:play_or_draw=play rules --deck WG
+      mix doppelgang.match rules rules --decks UR,WG
       mix doppelgang.match rules random --deck "Forest:60"
 
-  Agents are `random`, `rules`, `search`, `exchange`, or a module name, optionally followed by
-  `:key=value,...` options. Both get the same deck, by default 12 Islands,
-  10 Mountains, 19 Counterspells and 19 Lightning Bolts. Seats alternate
-  every game; `--seed` makes a match repeatable.
+  Agents are `random`, `rules`, `search`, `exchange`, or a module name,
+  optionally followed by `:key=value,...` options.
+
+  `--deck` gives both agents the same deck: a two-colour deck's name (see
+  `Doppelgang.Decks`, default "UR") or a list like "Island:30,Counterspell:30".
+  `--decks A,B` gives the first agent deck A and the second deck B. Seats
+  alternate every game; `--seed` makes a match repeatable.
   """
 
   use Mix.Task
 
-  @switches [games: :integer, seed: :integer, deck: :string, workers: :integer]
-  @default_deck "Island:12,Mountain:10,Counterspell:19,Lightning Bolt:19"
+  @switches [games: :integer, seed: :integer, deck: :string, decks: :string, workers: :integer]
+  @default_deck "UR"
   @agents %{
     "random" => Doppelgang.Agents.Random,
     "rules" => Doppelgang.Agents.Rules,
@@ -34,12 +38,24 @@ defmodule Mix.Tasks.Doppelgang.Match do
       end
 
     Mix.Task.run("app.start")
-    deck = opts |> Keyword.get(:deck, @default_deck) |> parse_deck()
-    match_opts = [decks: [deck, deck]] ++ Keyword.take(opts, [:games, :seed, :workers])
+
+    {decks, label} =
+      case opts[:decks] do
+        nil ->
+          spec = Keyword.get(opts, :deck, @default_deck)
+          deck = parse_deck(spec)
+          {[deck, deck], spec}
+
+        both ->
+          [x, y] = String.split(both, ",")
+          {[parse_deck(x), parse_deck(y)], "#{x} vs #{y}"}
+      end
+
+    match_opts = [decks: decks] ++ Keyword.take(opts, [:games, :seed, :workers])
     r = Doppelgang.Match.run(agent(a), agent(b), match_opts)
 
     Mix.shell().info("""
-    #{a} vs #{b}, #{r.games} games, seats alternating
+    #{a} vs #{b} (#{label}), #{r.games} games, seats alternating
     #{a} won #{r.wins}, lost #{r.losses}, drew #{r.draws}: #{pct(r.score)}
       going first:  #{r.first.wins}/#{r.first.games} (#{pct(r.first.score)})
       going second: #{r.second.wins}/#{r.second.games} (#{pct(r.second.score)})
@@ -75,6 +91,10 @@ defmodule Mix.Tasks.Doppelgang.Match do
   end
 
   defp parse_deck(spec) do
+    if spec in Doppelgang.Decks.names(), do: Doppelgang.Decks.get(spec), else: parse_list(spec)
+  end
+
+  defp parse_list(spec) do
     for entry <- String.split(spec, ","),
         [name, count] = entry |> String.trim() |> String.split(":"),
         card <- List.duplicate(String.trim(name), String.to_integer(count)),

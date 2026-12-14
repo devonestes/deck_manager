@@ -3,13 +3,14 @@ defmodule Mix.Tasks.Doppelgang.Play do
 
   @moduledoc """
       mix doppelgang.play --games 100 --seed 1
-      mix doppelgang.play --deck "Forest:60"
-      mix doppelgang.play --deck "Mountain:24,Lightning Bolt:36" --games 1 --log
+      mix doppelgang.play --deck WG --games 1 --log
+      mix doppelgang.play --deck "Mountain:24,Lightning Bolt:36"
 
-  Both players get the same deck, by default 12 Islands, 10 Mountains,
-  19 Counterspells and 19 Lightning Bolts. Prints who won (the player who went first or second), how the loser
-  lost, on which turn, and how many decisions a game took. `--log` prints
-  the first game's events.
+  Both players get the same deck: a two-colour deck's name (see
+  `Doppelgang.Decks`, default "UR") or a list of cards and counts. Prints
+  who won (the player who went first or second), how the loser lost, on
+  which turn, and how many decisions a game took. `--log` prints the first
+  game's events.
   """
 
   use Mix.Task
@@ -26,7 +27,7 @@ defmodule Mix.Tasks.Doppelgang.Play do
 
     deck =
       opts
-      |> Keyword.get(:deck, "Island:12,Mountain:10,Counterspell:19,Lightning Bolt:19")
+      |> Keyword.get(:deck, "UR")
       |> parse_deck()
 
     {micros, played} =
@@ -59,6 +60,10 @@ defmodule Mix.Tasks.Doppelgang.Play do
   end
 
   defp parse_deck(spec) do
+    if spec in Doppelgang.Decks.names(), do: Doppelgang.Decks.get(spec), else: parse_list(spec)
+  end
+
+  defp parse_list(spec) do
     for entry <- String.split(spec, ","),
         [name, count] = entry |> String.trim() |> String.split(":"),
         card <- List.duplicate(String.trim(name), String.to_integer(count)),

@@ -6,7 +6,7 @@ defmodule Doppelgang.Turn do
   to make or the game is over.
   """
 
-  alias Doppelgang.State
+  alias Doppelgang.{Card, Combat, State}
 
   @steps [
     :untap,
@@ -31,7 +31,14 @@ defmodule Doppelgang.Turn do
     s =
       Enum.reduce(s.order, s, fn p, s -> State.update_player(s, p, &%{&1 | lands_played: 0}) end)
 
-    %{s | turn: turn, active: player, attackers: []}
+    # 302.6: from now on the active player has controlled their permanents
+    # continuously since their most recent turn began.
+    battlefield =
+      for o <- s.battlefield do
+        if o.controller == player, do: %{o | summoning_sick: false}, else: o
+      end
+
+    %{s | turn: turn, active: player, battlefield: battlefield, attackers: [], blocks: []}
     |> State.event({:turn, turn, player})
     |> enter(:untap)
   end
@@ -42,6 +49,7 @@ defmodule Doppelgang.Turn do
   """
   def end_step(%State{} = s) do
     s = Enum.reduce(s.order, s, fn p, s -> State.update_player(s, p, &%{&1 | mana: %{}}) end)
+    s = if s.step == :end_of_combat, do: Combat.remove_from_combat(s), else: s
 
     case next_step(s) do
       nil -> begin_turn(s, State.next_player(s, s.active))
@@ -83,18 +91,28 @@ defmodule Doppelgang.Turn do
     give_priority(s, s.active)
   end
 
-  # 508.1: the active player declares attackers. No card yet can attack, so none are declared.
-  defp start(s, :declare_attackers), do: give_priority(%{s | attackers: []}, s.active)
+  # 508.1, 509.1, 510.1: the turn-based actions of the combat steps.
+  defp start(s, :declare_attackers), do: Combat.start_attackers(s)
+  defp start(s, :declare_blockers), do: Combat.start_blockers(s)
+  defp start(s, :combat_damage), do: Combat.start_damage(s)
 
   # 514.1: the active player discards down to their maximum hand size (402.2: seven).
-  # 514.3: normally nobody gets priority in the cleanup step.
   defp start(s, :cleanup) do
     if length(State.hand(s, s.active)) > 7,
       do: %{s | pending: {:discard, s.active}},
-      else: end_step(s)
+      else: finish_cleanup(s)
   end
 
   defp start(s, _step), do: give_priority(s, s.active)
+
+  @doc """
+  514.2: after discarding, damage marked on permanents wears off. 514.3:
+  normally nobody gets priority in the cleanup step, so the turn ends.
+  """
+  def finish_cleanup(%State{} = s) do
+    battlefield = for o <- s.battlefield, do: %{o | damage: 0}
+    end_step(%{s | battlefield: battlefield, pending: nil})
+  end
 
   @doc """
   117.5: state-based actions are checked whenever a player would receive
@@ -105,9 +123,35 @@ defmodule Doppelgang.Turn do
     if s.result, do: s, else: %{s | priority: p}
   end
 
+  # 704.3: state-based actions happen all at once, and are checked again until none apply.
+  defp check_state_based_actions(s) do
+    case destroy_creatures(s) do
+      {[], s} -> check_players(s)
+      {_died, s} -> check_state_based_actions(s)
+    end
+  end
+
+  # 704.5f: a creature with toughness 0 or less goes to its owner's graveyard. 704.5g: one
+  # with damage marked on it at least equal to its toughness is destroyed.
+  defp destroy_creatures(s) do
+    dying =
+      for o <- s.battlefield,
+          Card.creature?(o.card),
+          o.card.toughness <= 0 or o.damage >= o.card.toughness,
+          do: o
+
+    s =
+      Enum.reduce(dying, s, fn o, s ->
+        {_, s} = State.move(s, o.owner, :battlefield, o.id, :graveyard)
+        State.event(s, {:dies, o.owner, o.card.name, o.id})
+      end)
+
+    {dying, s}
+  end
+
   # 704.5a: a player with 0 or less life loses. 704.5b: a player who drew from an empty
   # library since the last check loses. 104.4a: if all players lose at once, it's a draw.
-  defp check_state_based_actions(s) do
+  defp check_players(s) do
     losers =
       for p <- s.order,
           player = State.player(s, p),

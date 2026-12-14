@@ -31,7 +31,8 @@ defmodule Doppelgang.Agents.Exchange do
   rule-based agent too: the value function never saw a player hold a land
   back, so it can't judge that. Options: `max_spells:` (spells cast in a
   step before both sides must pass, default 4), `max_worlds:` (default 6),
-  `model:` (a value model; default the saved one), plus any
+  `model:` (a value model; default the saved one, or the one saved at
+  `model_path:`), plus any
   `Doppelgang.Agents.Rules` options.
 
   `playouts: n` (default 0) measures where each line ends instead of
@@ -54,7 +55,10 @@ defmodule Doppelgang.Agents.Exchange do
       player: player,
       deck: Keyword.get(opts, :deck),
       opponent_deck: Keyword.get(opts, :opponent_deck),
-      model: Keyword.get_lazy(opts, :model, &Value.load/0),
+      model:
+        Keyword.get_lazy(opts, :model, fn ->
+          Value.load(opts[:model_path] && to_string(opts[:model_path]))
+        end),
       max_spells: Keyword.get(opts, :max_spells, 4),
       max_worlds: Keyword.get(opts, :max_worlds, 6),
       playouts: Keyword.get(opts, :playouts, 0),
@@ -242,8 +246,16 @@ defmodule Doppelgang.Agents.Exchange do
   consistent with what has been seen.
   """
   def worlds(view, them, deck) do
-    hand_size = view.players[them].hand
-    unseen = Knowledge.unseen(view, them, deck)
+    # Cards a reveal showed are in the hand for certain; the rest of it is unknown.
+    known = Knowledge.known_in_hand(view, them)
+    known_roles = known |> Enum.map(&Card.role(Card.get(&1))) |> Enum.frequencies()
+    hand_size = view.players[them].hand - length(known)
+
+    unseen =
+      Enum.reduce(known, Knowledge.unseen(view, them, deck), fn name, unseen ->
+        Map.update(unseen, name, 0, &max(&1 - 1, 0))
+      end)
+
     by_role = Enum.group_by(unseen, fn {name, _} -> Card.role(Card.get(name)) end)
     count = fn role -> by_role |> Map.get(role, []) |> Enum.map(&elem(&1, 1)) |> Enum.sum() end
     counters = count.(:counter)
@@ -259,7 +271,13 @@ defmodule Doppelgang.Agents.Exchange do
     cap_counters = div(untapped.(:U), 2)
     cap_burn = untapped.(:R)
 
-    for {lands, p_lands} <- Knowledge.lands_in_hand(view, them, deck),
+    known_lands = Map.get(known_roles, :land, 0)
+    known_counters = Map.get(known_roles, :counter, 0)
+    known_burn = Map.get(known_roles, :burn, 0)
+
+    for {all_lands, p_lands} <- Knowledge.lands_in_hand(view, them, deck),
+        lands = all_lands - known_lands,
+        lands >= 0,
         spells = hand_size - lands,
         spells >= 0,
         c <- 0..spells//1,
@@ -269,12 +287,13 @@ defmodule Doppelgang.Agents.Exchange do
         p > 0,
         reduce: %{} do
       acc ->
-        key = {lands, min(c, cap_counters), min(b, cap_burn)}
+        key = {lands, min(c + known_counters, cap_counters), min(b + known_burn, cap_burn)}
         Map.update(acc, key, {p, p, {lands, c, b, o}}, &merge(&1, p, {lands, c, b, o}))
     end
     |> Map.values()
     |> Enum.map(fn {p, _, {lands, c, b, o}} -> {p, hand(by_role, lands, c, b, o)} end)
     |> Enum.reject(fn {_, hand} -> hand == nil end)
+    |> Enum.map(fn {p, hand} -> {p, known ++ hand} end)
     |> normalise()
   end
 
