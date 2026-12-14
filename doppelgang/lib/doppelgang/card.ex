@@ -6,6 +6,9 @@ defmodule Doppelgang.Card do
   Mana costs are lists of symbols: a colour (`:W`, `:U`, `:B`, `:R`, `:G`) or
   an integer for generic mana, so {2}{R} is `[2, :R]`.
 
+  `abilities` are activated abilities (602): mana abilities (`kind: :mana`,
+  605) and others (`kind: :activated`, see `Doppelgang.Activation`).
+
   Creatures have `power` and `toughness`; a creature spell has no effects,
   it becomes a permanent when it resolves (608.3). `keywords` are the
   keyword abilities printed on a card (702), such as `:flying`; see
@@ -60,7 +63,9 @@ defmodule Doppelgang.Card do
   ]
 
   @type t :: %__MODULE__{}
-  @type ability :: %{kind: :mana, cost: [:tap], add: %{atom => pos_integer}}
+  @type ability ::
+          %{kind: :mana, cost: [:tap], add: %{atom => pos_integer}}
+          | %{kind: :activated, cost: list, targets: list, effects: list}
 
   spell = fn types, cost, targets, effects ->
     %{types: types, mana_cost: cost, spell: %{targets: targets, effects: effects}}
@@ -166,6 +171,37 @@ defmodule Doppelgang.Card do
         %{when: :your_upkeep, targets: [], effects: [{:draw, 1, :you}, {:lose_life, 1, :you}]}
       ]
     },
+    # Permanents with activated abilities (602, `Doppelgang.Activation`).
+    "Llanowar Elves" =>
+      Map.put(creature.([:G], 1, 1, [:elf, :druid], [], []), :abilities, [
+        %{kind: :mana, cost: [:tap], add: %{G: 1}}
+      ]),
+    "Prodigal Sorcerer" =>
+      Map.put(creature.([2, :U], 1, 1, [:human, :wizard], [], []), :abilities, [
+        %{kind: :activated, cost: [:tap], targets: [:any], effects: [{:damage, 1, 0}]}
+      ]),
+    "Mogg Fanatic" =>
+      Map.put(creature.([:R], 1, 1, [:goblin], [], []), :abilities, [
+        %{kind: :activated, cost: [:sacrifice], targets: [:any], effects: [{:damage, 1, 0}]}
+      ]),
+    "Frozen Shade" =>
+      Map.put(creature.([2, :B], 0, 1, [:shade], [], []), :abilities, [
+        %{
+          kind: :activated,
+          cost: [{:mana, [:B]}],
+          targets: [],
+          effects: [{:pump, 1, 1, :source}]
+        }
+      ]),
+    "Royal Assassin" =>
+      Map.put(creature.([1, :B, :B], 1, 1, [:human, :assassin], [], []), :abilities, [
+        %{
+          kind: :activated,
+          cost: [:tap],
+          targets: [:tapped_creature],
+          effects: [{:destroy, 0}]
+        }
+      ]),
     "Duress" => %{
       types: [:sorcery],
       mana_cost: [:B],
@@ -224,6 +260,21 @@ defmodule Doppelgang.Card do
   # 305.6: each basic land type gives its land "{T}: Add [mana]".
   @basic_land_mana %{plains: :W, island: :U, swamp: :B, mountain: :R, forest: :G}
 
+  # Every card built once, with its intrinsic mana abilities (305.6) first.
+  @built Map.new(@cards, fn {name, attrs} ->
+           intrinsic =
+             for type <- Map.get(attrs, :subtypes, []), Map.has_key?(@basic_land_mana, type) do
+               %{kind: :mana, cost: [:tap], add: %{@basic_land_mana[type] => 1}}
+             end
+
+           attrs =
+             attrs
+             |> Map.put(:name, name)
+             |> Map.put(:abilities, intrinsic ++ Map.get(attrs, :abilities, []))
+
+           {name, attrs}
+         end)
+
   # 111.4: a token's characteristics are set by the effect that creates it.
   @tokens %{
     "Soldier" => %{types: [:creature], subtypes: [:soldier], power: 1, toughness: 1},
@@ -245,8 +296,8 @@ defmodule Doppelgang.Card do
   @doc "The rules for the card with this name."
   @spec get(String.t()) :: t
   def get(name) do
-    case @cards do
-      %{^name => attrs} -> struct!(__MODULE__, Map.put(attrs, :name, name))
+    case @built do
+      %{^name => attrs} -> struct!(__MODULE__, attrs)
       _ -> raise ArgumentError, "the engine has no rules for #{inspect(name)} yet"
     end
   end
@@ -312,14 +363,10 @@ defmodule Doppelgang.Card do
   def mana_value(%__MODULE__{mana_cost: cost}),
     do: Enum.sum(for symbol <- cost, do: if(is_integer(symbol), do: symbol, else: 1))
 
-  @doc "All abilities, intrinsic ones from basic land types first."
+  @doc """
+  All abilities, intrinsic ones from basic land types first. Cards from
+  `get/1` already include them.
+  """
   @spec abilities(t) :: [ability]
-  def abilities(%__MODULE__{} = card) do
-    intrinsic =
-      for type <- card.subtypes, Map.has_key?(@basic_land_mana, type) do
-        %{kind: :mana, cost: [:tap], add: %{@basic_land_mana[type] => 1}}
-      end
-
-    intrinsic ++ card.abilities
-  end
+  def abilities(%__MODULE__{abilities: abilities}), do: abilities
 end

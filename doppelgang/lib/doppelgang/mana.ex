@@ -4,7 +4,7 @@ defmodule Doppelgang.Mana do
   list of symbols (see `Doppelgang.Card`).
   """
 
-  alias Doppelgang.{Card, State}
+  alias Doppelgang.{Activation, Card, State}
 
   def add(pool, mana), do: Map.merge(pool, mana, fn _, a, b -> a + b end)
 
@@ -35,11 +35,13 @@ defmodule Doppelgang.Mana do
 
   @doc """
   Untapped mana abilities `p` could activate: `{permanent_id, ability_index, ability}`.
+  302.6: not a creature's while it's summoning sick (unless it has haste).
   """
   def sources(%State{} = s, p) do
     for object <- s.battlefield,
         object.controller == p,
         not object.tapped,
+        not Activation.sick?(s, object),
         {ability, i} <- Enum.with_index(Card.abilities(object.card)),
         ability.kind == :mana,
         do: {object.id, i, ability}

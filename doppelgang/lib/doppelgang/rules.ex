@@ -5,7 +5,18 @@ defmodule Doppelgang.Rules do
   options; `Doppelgang.act/2` checks that before calling it.
   """
 
-  alias Doppelgang.{Card, Casting, Combat, Decision, Mana, Resolution, State, Triggers, Turn}
+  alias Doppelgang.{
+    Activation,
+    Card,
+    Casting,
+    Combat,
+    Decision,
+    Mana,
+    Resolution,
+    State,
+    Triggers,
+    Turn
+  }
 
   # A player who has already mulliganed 7 times keeps an empty hand whatever
   # they do, so mulliganing again changes nothing; stopping here keeps a
@@ -50,7 +61,10 @@ defmodule Doppelgang.Rules do
   def decision(%State{pending: {:assign_combat_damage, _, _, _}} = s), do: Combat.decision(s)
 
   def decision(%State{priority: p} = s) when p != nil do
-    options = [:pass | land_plays(s, p) ++ Casting.options(s, p) ++ mana_abilities(s, p)]
+    options =
+      [:pass | land_plays(s, p) ++ Casting.options(s, p) ++ mana_abilities(s, p)] ++
+        Activation.options(s, p)
+
     %Decision{player: p, kind: :priority, options: options}
   end
 
@@ -157,8 +171,14 @@ defmodule Doppelgang.Rules do
   # casting a spell, they're how the cost gets paid (601.2g).
   def apply(%State{priority: p} = s, {:activate, id, index}) do
     object = State.permanent(s, id)
-    ability = Enum.at(Card.abilities(object.card), index)
 
+    case Enum.at(Card.abilities(object.card), index) do
+      %{kind: :mana} = ability -> activate_mana(s, p, object, ability)
+      %{kind: :activated} -> Activation.start(s, id, index)
+    end
+  end
+
+  defp activate_mana(s, p, object, ability) do
     s
     |> pay(object, ability.cost)
     |> State.update_player(p, &%{&1 | mana: Mana.add(&1.mana, ability.add)})

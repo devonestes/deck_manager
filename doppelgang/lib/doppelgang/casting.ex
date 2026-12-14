@@ -10,7 +10,7 @@ defmodule Doppelgang.Casting do
   Pending state while casting: `{:casting, player, spell_id, targets_left, cost_left}`.
   """
 
-  alias Doppelgang.{Card, Decision, Mana, Resolution, State, Turn}
+  alias Doppelgang.{Activation, Card, Decision, Mana, Resolution, State, Turn}
 
   @doc """
   Cards `p` may start casting now. 117.1a: instants, and spells with
@@ -78,6 +78,14 @@ defmodule Doppelgang.Casting do
   def candidates(%State{} = s, :spell, _caster, casting),
     do: for(spell <- s.stack, spell.id != casting, spell.ability == nil, do: {:spell, spell.id})
 
+  def candidates(%State{} = s, :tapped_creature, caster, _casting) do
+    for o <- s.battlefield,
+        Card.creature?(o.card),
+        o.tapped,
+        Resolution.targetable?(s, o, caster),
+        do: {:permanent, o.id}
+  end
+
   def candidates(%State{} = s, :creature_card_in_your_graveyard, caster, _casting) do
     for o <- State.player(s, caster).graveyard, Card.creature?(o.card), do: {:card, o.id}
   end
@@ -108,11 +116,21 @@ defmodule Doppelgang.Casting do
     |> continue(p, id, [], cost)
   end
 
-  defp continue(s, p, id, [], []) do
-    %{s | pending: nil, passed: MapSet.new()}
-    |> State.event({:cast_complete, p, id})
-    |> Turn.give_priority(p)
+  @doc """
+  Moves casting (or activating, see `Doppelgang.Activation`) on: the next
+  target, then the costs, then the player receives priority.
+  """
+  def continue(s, p, id, [], cost) do
+    s = Activation.pay_other_costs(s, id)
+
+    if cost == [] do
+      %{s | pending: nil, passed: MapSet.new()}
+      |> State.event({:cast_complete, p, id})
+      |> Turn.give_priority(p)
+    else
+      %{s | pending: {:casting, p, id, [], cost}}
+    end
   end
 
-  defp continue(s, p, id, targets, cost), do: %{s | pending: {:casting, p, id, targets, cost}}
+  def continue(s, p, id, targets, cost), do: %{s | pending: {:casting, p, id, targets, cost}}
 end

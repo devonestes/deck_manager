@@ -57,8 +57,9 @@ defmodule Doppelgang.Agents.Rules do
       tramples over as much as it can.
     * Card counting (`Doppelgang.Knowledge`) uses the opponent's decklist,
       which `Doppelgang.Game` passes in unless decklists are closed.
-    * Removal, combat tricks, tokens, life gain, card draw and tapping:
-      see `Doppelgang.Agents.Spells`. `spells: false` never casts them.
+    * Removal, combat tricks, tokens, life gain, card draw and tapping,
+      and activated abilities: see `Doppelgang.Agents.Spells`.
+      `spells: false` never casts or activates them.
       `counting: false` turns it off: it then assumes the opponent always
       holds a counter spell.
   """
@@ -120,7 +121,7 @@ defmodule Doppelgang.Agents.Rules do
     land_to_play(view, options) || counter_to_cast(view, options, config) ||
       burn_to_cast(view, options, config) || discard_to_cast(view, options, config) ||
       creature_to_cast(view, options) || (config.spells && Spells.to_cast(view, options)) ||
-      :pass
+      (config.spells && Spells.to_activate(view, options)) || :pass
   end
 
   defp decide(

@@ -107,6 +107,12 @@ defmodule Doppelgang.Resolution do
       :you ->
         apply_effect(s, effect, spell, {:player, spell.controller})
 
+      # "This creature": the ability's source, if it's still on the battlefield.
+      :source ->
+        if State.permanent(s, spell.ability.source),
+          do: apply_effect(s, effect, spell, {:permanent, spell.ability.source}),
+          else: s
+
       nil ->
         apply_effect(s, effect, spell, nil)
 

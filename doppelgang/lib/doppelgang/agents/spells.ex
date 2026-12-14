@@ -84,6 +84,11 @@ defmodule Doppelgang.Agents.Spells do
         damage > 0 ->
           damage_target(view, targets, damage, them)
 
+        Enum.any?(effects, &(elem(&1, 0) in [:destroy, :exile, :tap, :return_to_hand])) ->
+          theirs = Enum.reject(targets, &mine?(view, &1))
+          pool = if theirs != [], do: theirs, else: targets
+          Enum.max_by(pool, &target_value(view, &1))
+
         true ->
           mine = Enum.filter(targets, &mine?(view, &1))
           if mine != [], do: Enum.max_by(mine, &target_value(view, &1)), else: hd(targets)
@@ -141,6 +146,126 @@ defmodule Doppelgang.Agents.Spells do
       t.when == :enters and harmful and :creature in t.targets and
         not Enum.any?(creatures(view, opponent(view)), &targetable?(view, &1))
     end)
+  end
+
+  ## Activated abilities
+
+  @doc """
+  An activated ability to use now (`{:activate, id, index}`), or nil:
+
+    * damage for {T} (a pinger): to kill a creature of theirs when it
+      attacks or blocks, or at the end of their turn (at their face if
+      there's nothing to kill), or whenever it's lethal
+    * damage for sacrificing the source: when the source is about to die
+      anyway (a spell or fight that kills it), for a kill worth more than
+      the source, or for lethal
+    * destroying a tapped creature: whenever there's one worth 2 or more
+    * pumping the source: once blocks are declared, when it changes the
+      fight the source is in or gets more damage through
+  """
+  def to_activate(view, options) do
+    Enum.find(options, fn
+      {:activate, id, i} ->
+        source = object(view.battlefield, id)
+        ability = source && Enum.at(Card.abilities(source.card), i)
+        match?(%{kind: :activated}, ability) and activate?(view, source, ability)
+
+      _ ->
+        false
+    end)
+  end
+
+  defp activate?(view, source, ability) do
+    damage = for({:damage, n, _} <- ability.effects, do: n) |> Enum.sum()
+    them = opponent(view)
+    lethal? = damage > 0 and view.players[them].life <= damage and :any in ability.targets
+
+    cond do
+      lethal? ->
+        true
+
+      damage > 0 and :sacrifice in ability.cost ->
+        best = best_kill(view, damage)
+
+        doomed?(view, source) or
+          (best != nil and Fight.value(view, best) > Fight.value(view, source) + 0.5)
+
+      damage > 0 ->
+        best = best_kill(view, damage)
+        fighting? = best != nil and (best.id in view.attackers or blocking?(view, best))
+        fighting? or their_end_step?(view)
+
+      Enum.any?(ability.effects, &match?({:destroy, _}, &1)) ->
+        Enum.any?(creatures(view, them), &(&1.tapped and Fight.value(view, &1) >= 2))
+
+      Enum.any?(ability.effects, &match?({:pump, _, _, :source}, &1)) ->
+        {:pump, p, t, :source} = Enum.find(ability.effects, &match?({:pump, _, _, :source}, &1))
+        boosted = with_effect(view, source.id, p, t, [])
+        combat_gain(view, boosted, source) > 0 or unblocked_gain?(view, source)
+
+      true ->
+        false
+    end
+  end
+
+  defp best_kill(view, damage) do
+    view
+    |> creatures(opponent(view))
+    |> Enum.filter(
+      &(targetable?(view, &1) and not Characteristics.has?(view, &1, :indestructible))
+    )
+    |> Enum.filter(&(Characteristics.toughness(view, &1) - &1.damage <= damage))
+    |> Enum.max_by(&Fight.value(view, &1), fn -> nil end)
+  end
+
+  defp blocking?(view, c), do: Enum.any?(view.blocks, fn {b, _} -> b == c.id end)
+
+  # The source is about to die: the opponent's spell on the stack kills it, or the fight it's
+  # in does.
+  defp doomed?(view, source) do
+    on_stack =
+      case view.stack do
+        [%{controller: c, targets: targets} = top | _] when c != view.player ->
+          {:permanent, source.id} in targets and
+            (harm(top) >= Characteristics.toughness(view, source) - source.damage or
+               Enum.any?(Object.effects(top), &(elem(&1, 0) in [:destroy, :exile])))
+
+        _ ->
+          false
+      end
+
+    on_stack or fight_kills?(view, source)
+  end
+
+  defp fight_kills?(view, source) do
+    blocks_declared? = view.step in [:declare_blockers, :first_strike_damage] and view.stack == []
+
+    cond do
+      not blocks_declared? ->
+        false
+
+      source.id in view.attackers ->
+        blockers =
+          for {b, a} <- view.blocks, a == source.id, o = object(view.battlefield, b), do: o
+
+        blockers != [] and Fight.resolve(view, source, blockers).attacker_dies
+
+      attacker_id = Enum.find_value(view.blocks, fn {b, a} -> if b == source.id, do: a end) ->
+        attacker = object(view.battlefield, attacker_id)
+
+        blockers =
+          for {b, a} <- view.blocks, a == attacker_id, o = object(view.battlefield, b), do: o
+
+        attacker != nil and source.id in Fight.resolve(view, attacker, blockers).dead
+
+      true ->
+        false
+    end
+  end
+
+  defp unblocked_gain?(view, source) do
+    view.step == :declare_blockers and view.stack == [] and source.id in view.attackers and
+      not Enum.any?(view.blocks, fn {_, a} -> a == source.id end)
   end
 
   ## Removal

@@ -1,0 +1,91 @@
+defmodule Doppelgang.Activation do
+  @moduledoc """
+  Activated abilities other than mana abilities (602).
+
+  An activated ability is `%{kind: :activated, cost: [part], targets:
+  [requirement], effects: [effect]}` in a card's `abilities`. Cost parts:
+  `:tap` ({T}), `:sacrifice` (sacrifice this permanent) and `{:mana,
+  symbols}`. Effects are as for spells (`Doppelgang.Card`); `:source` as
+  the target index means the ability's source itself ("this creature gets
+  +1/+1").
+
+  Activating follows casting (602.2, which follows 601.2): the
+  `{:activate, permanent_id, ability_index}` priority action puts the
+  ability on the stack (602.2a), its targets are chosen (602.2b, kind
+  `:target`), then its costs are paid (602.2h): {T} and sacrifice right
+  away, then mana one symbol at a time (kind `:pay`), as for a spell. Then
+  the player receives priority again.
+
+  302.6: a creature's {T} abilities can be activated only once its
+  controller has controlled it continuously since their most recent turn
+  began, unless it has haste (702.10b). Mana abilities follow the same rule
+  (`Doppelgang.Mana`).
+  """
+
+  alias Doppelgang.{Card, Casting, Characteristics, Mana, Object, State}
+
+  @doc "Activated abilities `p` may activate now: `{:activate, permanent_id, index}`."
+  def options(%State{} = s, p) do
+    for o <- s.battlefield,
+        o.controller == p,
+        {%{kind: :activated} = ability, i} <- Enum.with_index(Card.abilities(o.card)),
+        activatable?(s, p, o, ability),
+        do: {:activate, o.id, i}
+  end
+
+  defp activatable?(s, p, o, ability) do
+    Enum.all?(ability.cost, &payable?(s, p, o, &1)) and
+      Enum.all?(ability.targets, &(Casting.candidates(s, &1, p, nil) != []))
+  end
+
+  defp payable?(s, _p, o, :tap), do: not o.tapped and not sick?(s, o)
+  defp payable?(_s, _p, _o, :sacrifice), do: true
+  defp payable?(s, p, _o, {:mana, symbols}), do: Mana.affordable?(s, p, symbols)
+
+  @doc "302.6: a summoning-sick creature without haste can't pay {T}."
+  def sick?(game, o),
+    do: Card.creature?(o.card) and o.summoning_sick and not Characteristics.has?(game, o, :haste)
+
+  @doc "602.2a: the ability goes on the stack; then targets and costs, as for a spell."
+  def start(%State{priority: p} = s, id, index) do
+    source = State.permanent(s, id)
+    ability = Enum.at(Card.abilities(source.card), index)
+    mana = for({:mana, symbols} <- ability.cost, symbol <- symbols, do: symbol)
+    other = Enum.filter(ability.cost, &(&1 in [:tap, :sacrifice]))
+
+    object = %Object{
+      id: s.next_id,
+      card: source.card,
+      owner: p,
+      controller: p,
+      ability: %{source: id, effects: ability.effects, costs: other}
+    }
+
+    %{s | stack: [object | s.stack], next_id: s.next_id + 1, priority: p}
+    |> State.event({:activate, p, source.card.name, object.id})
+    |> Casting.continue(p, object.id, ability.targets, mana)
+  end
+
+  @doc """
+  602.2h: pays the costs that aren't mana (tapping or sacrificing the
+  source) once targets are chosen. A no-op for spells.
+  """
+  def pay_other_costs(%State{} = s, id) do
+    case Enum.find(s.stack, &(&1.id == id)) do
+      %Object{ability: %{costs: [_ | _] = costs, source: source}} = object ->
+        s = Enum.reduce(costs, s, &pay(&2, &1, source))
+        State.update_spell(s, id, fn _ -> %{object | ability: %{object.ability | costs: []}} end)
+
+      _ ->
+        s
+    end
+  end
+
+  defp pay(s, :tap, source), do: State.update_permanent(s, source, &%{&1 | tapped: true})
+
+  # 701.17a: to sacrifice a permanent, its controller moves it to its owner's graveyard.
+  defp pay(s, :sacrifice, source) do
+    {_, s} = State.leave_battlefield(s, State.permanent(s, source), :graveyard)
+    s
+  end
+end
