@@ -9,11 +9,15 @@ defmodule Doppelgang.Resolution do
   `{:resolving, spell_id, choice, effects_left}` pending until the choice is
   made; the spell stays on the stack meanwhile.
 
-  Choices: `{:choose_discard, chooser, player}`, answered with
-  `{:choose, card_id}`; the decision's context holds the revealed hand.
+  Choices:
+
+    * `{:choose_discard, chooser, player}`, answered with `{:choose, card_id}`;
+      the decision's context holds the revealed hand
+    * `{:discard, player, n}`: the player discards a card of their choice,
+      `{:discard, card_id}`, `n` times in all (decision kind `:discard`)
   """
 
-  alias Doppelgang.{Card, Characteristics, Damage, Decision, State}
+  alias Doppelgang.{Card, Characteristics, Damage, Decision, Object, State}
 
   def resolve_top(%State{stack: [spell | _]} = s) do
     cond do
@@ -33,6 +37,15 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  def decision(%State{pending: {:resolving, _id, {:discard, p, n}, _}} = s) do
+    %Decision{
+      player: p,
+      kind: :discard,
+      options: for(o <- State.hand(s, p), do: {:discard, o.id}),
+      context: %{left: n}
+    }
+  end
+
   def decision(%State{pending: {:resolving, _id, {:choose_discard, chooser, p}, _}} = s) do
     hand = State.hand(s, p)
 
@@ -42,6 +55,15 @@ defmodule Doppelgang.Resolution do
       options: for(o <- choosable(hand), do: {:choose, o.id}),
       context: %{player: p, revealed: hand}
     }
+  end
+
+  def apply(%State{pending: {:resolving, id, {:discard, p, n}, rest}} = s, {:discard, card}) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    s = discard(%{s | pending: nil}, p, card)
+
+    if n > 1 and State.hand(s, p) != [],
+      do: %{s | pending: {:resolving, id, {:discard, p, n - 1}, rest}},
+      else: run(s, spell, rest)
   end
 
   def apply(%State{pending: {:resolving, id, {:choose_discard, _, p}, rest}} = s, {:choose, card}) do
@@ -67,16 +89,40 @@ defmodule Doppelgang.Resolution do
   end
 
   defp effect(s, effect, spell) do
-    target = Enum.at(spell.targets, target_index(effect))
+    case target_index(effect) do
+      :you ->
+        apply_effect(s, effect, spell, {:player, spell.controller})
 
-    # 608.2b: the effect does nothing to a target that has become illegal.
-    if legal_target?(s, spell, target), do: apply_effect(s, effect, spell, target), else: s
+      nil ->
+        apply_effect(s, effect, spell, nil)
+
+      index ->
+        target = Enum.at(spell.targets, index)
+
+        # 608.2b: the effect does nothing to a target that has become illegal.
+        if legal_target?(s, spell, target), do: apply_effect(s, effect, spell, target), else: s
+    end
   end
 
-  defp target_index({:damage, _amount, index}), do: index
-  defp target_index({:counter, index}), do: index
-  defp target_index({:reveal_hand, index}), do: index
-  defp target_index({:choose_discard, index, _filter}), do: index
+  # Which of the spell's targets an effect works on: an index, `:you` (its controller,
+  # not targeted) or nil (no one in particular).
+  defp target_index({:damage, _amount, i}), do: i
+  defp target_index({:counter, i}), do: i
+  defp target_index({:reveal_hand, i}), do: i
+  defp target_index({:choose_discard, i, _filter}), do: i
+  defp target_index({:discard, _n, who}), do: who
+  defp target_index({:draw, _n, who}), do: who
+  defp target_index({:gain_life, _n, who}), do: who
+  defp target_index({:lose_life, _n, who}), do: who
+  defp target_index({:pump, _power, _toughness, i}), do: i
+  defp target_index({:grant, _keywords, i}), do: i
+  defp target_index({:put_counters, _kind, _n, i}), do: i
+  defp target_index({:destroy, i}), do: i
+  defp target_index({:exile, i}), do: i
+  defp target_index({:return_to_hand, i}), do: i
+  defp target_index({:tap, i}), do: i
+  defp target_index({:gain_life_equal_to_power, i}), do: i
+  defp target_index({:create_tokens, _n, _token}), do: :you
 
   defp apply_effect(s, {:damage, amount, _}, spell, target),
     do: Damage.deal(s, spell, target, amount, :damage)
@@ -92,6 +138,87 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:reveal_hand, _}, _spell, {:player, p}) do
     names = s |> State.hand(p) |> Enum.map(& &1.card.name) |> Enum.sort()
     State.event(s, {:reveal, p, names})
+  end
+
+  # 701.9b: a player told to discard chooses the cards; with an empty hand nothing happens.
+  defp apply_effect(s, {:discard, n, _}, _spell, {:player, p}) do
+    if State.hand(s, p) == [], do: s, else: {:choice, {:discard, p, n}}
+  end
+
+  defp apply_effect(s, {:draw, n, _}, _spell, {:player, p}), do: State.draw_n(s, p, n)
+
+  # 119.3: life gained or lost changes the life total.
+  defp apply_effect(s, {:gain_life, n, _}, _spell, {:player, p}) do
+    s |> State.update_player(p, &%{&1 | life: &1.life + n}) |> State.event({:gain_life, p, n})
+  end
+
+  defp apply_effect(s, {:lose_life, n, _}, _spell, {:player, p}) do
+    s |> State.update_player(p, &%{&1 | life: &1.life - n}) |> State.event({:lose_life, p, n})
+  end
+
+  defp apply_effect(s, {:pump, power, toughness, _}, spell, {:permanent, id}) do
+    s
+    |> State.add_effect(id, %{power: power, toughness: toughness})
+    |> State.event({:pump, spell.card.name, id, power, toughness})
+  end
+
+  defp apply_effect(s, {:grant, keywords, _}, spell, {:permanent, id}) do
+    s
+    |> State.add_effect(id, %{keywords: keywords})
+    |> State.event({:grant, spell.card.name, id, keywords})
+  end
+
+  defp apply_effect(s, {:put_counters, kind, n, _}, _spell, {:permanent, id}) do
+    s
+    |> State.update_permanent(id, fn o ->
+      %{o | counters: Map.update(o.counters, kind, n, &(&1 + n))}
+    end)
+    |> State.event({:counters, id, kind, n})
+  end
+
+  # 701.8b: an indestructible permanent can't be destroyed.
+  defp apply_effect(s, {:destroy, _}, _spell, {:permanent, id}) do
+    object = State.permanent(s, id)
+
+    if Characteristics.has?(s, object, :indestructible),
+      do: s,
+      else: s |> State.leave_battlefield(object, :graveyard) |> elem(1)
+  end
+
+  defp apply_effect(s, {:exile, _}, _spell, {:permanent, id}),
+    do: s |> State.leave_battlefield(State.permanent(s, id), :exile) |> elem(1)
+
+  defp apply_effect(s, {:return_to_hand, _}, _spell, {:permanent, id}),
+    do: s |> State.leave_battlefield(State.permanent(s, id), :hand) |> elem(1)
+
+  # 701.26a: to tap a permanent, turn it sideways.
+  defp apply_effect(s, {:tap, _}, _spell, {:permanent, id}),
+    do: s |> State.update_permanent(id, &%{&1 | tapped: true}) |> State.event({:tap, id})
+
+  defp apply_effect(s, {:gain_life_equal_to_power, _}, _spell, {:permanent, id}) do
+    object = State.permanent(s, id)
+    n = max(Characteristics.power(s, object), 0)
+
+    s
+    |> State.update_player(object.controller, &%{&1 | life: &1.life + n})
+    |> State.event({:gain_life, object.controller, n})
+  end
+
+  # 111.1: tokens are created on the battlefield under the spell controller's control.
+  defp apply_effect(s, {:create_tokens, n, name}, _spell, {:player, p}) do
+    Enum.reduce(1..n//1, s, fn _, s ->
+      token = %Object{
+        id: s.next_id,
+        card: Card.token(name),
+        owner: p,
+        controller: p,
+        token: true,
+        summoning_sick: true
+      }
+
+      %{s | battlefield: s.battlefield ++ [token], next_id: s.next_id + 1}
+      |> State.event({:create_token, p, name, token.id})
+    end)
   end
 
   # With nothing of the kind in their hand there's nothing to choose.

@@ -55,6 +55,8 @@ defmodule Doppelgang.Determinize do
       stack: view.stack,
       attackers: view.attackers,
       blocks: view.blocks,
+      first_strikers: Map.get(view, :first_strikers, []),
+      effects: view.effects,
       turn: view.turn,
       active: view.active,
       step: view.step,
@@ -109,6 +111,7 @@ defmodule Doppelgang.Determinize do
       library: library,
       hand: hand,
       graveyard: public.graveyard,
+      exile: public.exile,
       mana: public.mana,
       lands_played: public.lands_played,
       mulligans: public.mulligans,
@@ -123,8 +126,10 @@ defmodule Doppelgang.Determinize do
     own_hand = if p == view.player, do: view.hand, else: []
 
     seen =
-      view.players[p].graveyard ++
-        own_hand ++ Enum.filter(view.battlefield ++ view.stack, &(&1.owner == p))
+      (view.players[p].graveyard ++
+         view.players[p].exile ++
+         own_hand ++ Enum.filter(view.battlefield ++ view.stack, &(&1.owner == p)))
+      |> Enum.reject(& &1.token)
 
     counts =
       Enum.reduce(seen, Enum.frequencies(deck), fn object, counts ->

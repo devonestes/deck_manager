@@ -12,15 +12,29 @@ defmodule Doppelgang.Card do
   `Doppelgang.Characteristics` for what each does.
 
   An instant or sorcery's effect is `%{targets: [requirement], effects: [effect]}`.
-  Target requirements: `:any` (115.4: a creature or a player here), `:spell`
-  or `:opponent`. Effects, applied in order:
+  Target requirements: `:any` (115.4: a creature or a player here),
+  `:creature`, `:player`, `:opponent` or `:spell`. Effects, applied in
+  order, where `target` is the index of one of the spell's targets and
+  `who` is either such an index or `:you` (the spell's controller):
 
-    * `{:damage, amount, target_index}`
-    * `{:counter, target_index}` (701.6)
-    * `{:reveal_hand, target_index}`: that player reveals their hand
-    * `{:choose_discard, target_index, :noncreature_nonland}`: the spell's
+    * `{:damage, amount, target}` (120)
+    * `{:counter, target}` (701.6)
+    * `{:reveal_hand, target}`: that player reveals their hand
+    * `{:choose_discard, target, :noncreature_nonland}`: the spell's
       controller chooses such a card from that player's hand, and they
       discard it
+    * `{:discard, n, who}`: that player discards `n` cards of their choice (701.9)
+    * `{:draw, n, who}` (121), `{:gain_life, n, who}`, `{:lose_life, n, who}` (119)
+    * `{:pump, power, toughness, target}`: the creature gets +power/+toughness
+      until end of turn (611.2, layer 7c)
+    * `{:grant, keywords, target}`: it gains those keywords until end of turn
+    * `{:put_counters, :p1p1, n, target}`: +1/+1 counters on it (122)
+    * `{:destroy, target}` (701.8), `{:exile, target}` (701.13),
+      `{:return_to_hand, target}`: to its owner's hand
+    * `{:tap, target}` (701.26)
+    * `{:gain_life_equal_to_power, target}`: the creature's controller gains
+      life equal to its power
+    * `{:create_tokens, n, token}` (111): `token` names one of `tokens/0`
   """
 
   defstruct [
@@ -38,6 +52,10 @@ defmodule Doppelgang.Card do
 
   @type t :: %__MODULE__{}
   @type ability :: %{kind: :mana, cost: [:tap], add: %{atom => pos_integer}}
+
+  spell = fn types, cost, targets, effects ->
+    %{types: types, mana_cost: cost, spell: %{targets: targets, effects: effects}}
+  end
 
   @cards %{
     "Plains" => %{supertypes: [:basic], types: [:land], subtypes: [:plains]},
@@ -59,6 +77,26 @@ defmodule Doppelgang.Card do
       power: 2,
       toughness: 2
     },
+    # Instants and sorceries with one-shot effects.
+    "Shock" => spell.([:instant], [:R], [:any], [{:damage, 2, 0}]),
+    "Lava Axe" => spell.([:sorcery], [4, :R], [:player], [{:damage, 5, 0}]),
+    "Giant Growth" => spell.([:instant], [:G], [:creature], [{:pump, 3, 3, 0}]),
+    "Disfigure" => spell.([:instant], [:B], [:creature], [{:pump, -2, -2, 0}]),
+    "Jump" => spell.([:instant], [:U], [:creature], [{:grant, [:flying], 0}]),
+    "Battlegrowth" => spell.([:instant], [:G], [:creature], [{:put_counters, :p1p1, 1, 0}]),
+    "Murder" => spell.([:instant], [1, :B, :B], [:creature], [{:destroy, 0}]),
+    # Exile, then its controller gains life equal to its power: the power it had as it
+    # was exiled (608.2h), which is what it has just before.
+    "Swords to Plowshares" =>
+      spell.([:instant], [:W], [:creature], [{:gain_life_equal_to_power, 0}, {:exile, 0}]),
+    "Unsummon" => spell.([:instant], [:U], [:creature], [{:return_to_hand, 0}]),
+    "Pressure Point" => spell.([:instant], [1, :W], [:creature], [{:tap, 0}, {:draw, 1, :you}]),
+    "Divination" => spell.([:sorcery], [2, :U], [], [{:draw, 2, :you}]),
+    "Sign in Blood" =>
+      spell.([:sorcery], [:B, :B], [:player], [{:draw, 2, 0}, {:lose_life, 2, 0}]),
+    "Angel's Mercy" => spell.([:instant], [2, :W, :W], [], [{:gain_life, 7, :you}]),
+    "Raise the Alarm" => spell.([:instant], [1, :W], [], [{:create_tokens, 2, "Soldier"}]),
+    "Mind Rot" => spell.([:sorcery], [2, :B], [:player], [{:discard, 2, 0}]),
     "Duress" => %{
       types: [:sorcery],
       mana_cost: [:B],
@@ -117,6 +155,17 @@ defmodule Doppelgang.Card do
   # 305.6: each basic land type gives its land "{T}: Add [mana]".
   @basic_land_mana %{plains: :W, island: :U, swamp: :B, mountain: :R, forest: :G}
 
+  # 111.4: a token's characteristics are set by the effect that creates it.
+  @tokens %{
+    "Soldier" => %{types: [:creature], subtypes: [:soldier], power: 1, toughness: 1}
+  }
+
+  @doc "Tokens effects can create, by name."
+  def tokens, do: Map.keys(@tokens)
+
+  @doc "A token's characteristics."
+  def token(name), do: struct!(__MODULE__, Map.put(Map.fetch!(@tokens, name), :name, name))
+
   @doc "The rules for the card with this name."
   @spec get(String.t()) :: t
   def get(name) do
@@ -128,6 +177,9 @@ defmodule Doppelgang.Card do
 
   @doc "Names of every card the engine can play."
   def known, do: Map.keys(@cards)
+
+  @doc "Whether a name is a card's (tokens aren't cards, 111.1)."
+  def card?(name), do: Map.has_key?(@cards, name)
 
   def land?(%__MODULE__{types: types}), do: :land in types
 
@@ -147,17 +199,27 @@ defmodule Doppelgang.Card do
   @doc """
   What a card is for, judged by what it does rather than its name: `:land`,
   `:creature`, `:counter` (counters a spell), `:burn` (deals damage),
-  `:discard` (makes the opponent discard) or `:other`.
+  `:removal` (destroys, exiles, bounces or shrinks a creature), `:discard`
+  (makes a player discard), `:pump` (makes a creature bigger or better),
+  `:draw`, `:tokens`, `:lifegain`, `:tap` or `:other`.
   """
   def role(%__MODULE__{} = card) do
-    effects = if card.spell, do: Enum.map(card.spell.effects, &elem(&1, 0)), else: []
+    effects = if card.spell, do: card.spell.effects, else: []
+    kinds = Enum.map(effects, &elem(&1, 0))
 
     cond do
       land?(card) -> :land
       creature?(card) -> :creature
-      :counter in effects -> :counter
-      :damage in effects -> :burn
-      :choose_discard in effects -> :discard
+      :counter in kinds -> :counter
+      :damage in kinds -> :burn
+      Enum.any?(kinds, &(&1 in [:destroy, :exile, :return_to_hand])) -> :removal
+      Enum.any?(effects, &match?({:pump, _, t, _} when t < 0, &1)) -> :removal
+      Enum.any?(kinds, &(&1 in [:choose_discard, :discard])) -> :discard
+      Enum.any?(kinds, &(&1 in [:pump, :grant, :put_counters])) -> :pump
+      :tap in kinds -> :tap
+      :draw in kinds -> :draw
+      :create_tokens in kinds -> :tokens
+      :gain_life in kinds -> :lifegain
       true -> :other
     end
   end

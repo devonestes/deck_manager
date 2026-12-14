@@ -122,12 +122,13 @@ defmodule Doppelgang.Turn do
   defp start(s, _step), do: give_priority(s, s.active)
 
   @doc """
-  514.2: after discarding, damage marked on permanents wears off. 514.3:
-  normally nobody gets priority in the cleanup step, so the turn ends.
+  514.2: after discarding, damage marked on permanents wears off and
+  "until end of turn" effects end, at the same time. 514.3: normally
+  nobody gets priority in the cleanup step, so the turn ends.
   """
   def finish_cleanup(%State{} = s) do
     battlefield = for o <- s.battlefield, do: %{o | damage: 0, deathtouched: false}
-    end_step(%{s | battlefield: battlefield, pending: nil})
+    end_step(%{s | battlefield: battlefield, effects: [], pending: nil})
   end
 
   @doc """
@@ -142,9 +143,29 @@ defmodule Doppelgang.Turn do
   # 704.3: state-based actions happen all at once, and are checked again until none apply.
   defp check_state_based_actions(s) do
     case destroy_creatures(s) do
-      {[], s} -> check_players(s)
+      {[], s} -> s |> remove_tokens() |> check_players()
       {_died, s} -> check_state_based_actions(s)
     end
+  end
+
+  # 704.5d: a token in a zone other than the battlefield ceases to exist.
+  defp remove_tokens(s) do
+    Enum.reduce(s.order, s, fn p, s ->
+      player = State.player(s, p)
+
+      if Enum.any?(player.hand ++ player.graveyard ++ player.exile, & &1.token) do
+        State.update_player(s, p, fn player ->
+          %{
+            player
+            | hand: Enum.reject(player.hand, & &1.token),
+              graveyard: Enum.reject(player.graveyard, & &1.token),
+              exile: Enum.reject(player.exile, & &1.token)
+          }
+        end)
+      else
+        s
+      end
+    end)
   end
 
   # 704.5f: a creature with toughness 0 or less goes to its owner's graveyard. 704.5g: one
@@ -156,8 +177,8 @@ defmodule Doppelgang.Turn do
 
     s =
       Enum.reduce(dying, s, fn o, s ->
-        {_, s} = State.move(s, o.owner, :battlefield, o.id, :graveyard)
-        State.event(s, {:dies, o.owner, o.card.name, o.id})
+        {_, s} = State.leave_battlefield(s, o, :graveyard)
+        s
       end)
 
     {dying, s}

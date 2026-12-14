@@ -90,8 +90,8 @@ defmodule Doppelgang.KnowledgeTest do
         Enum.reverse([{:reveal, 1, hand}] ++ for(name <- cast, do: {:cast, 1, name, 99}))
 
       players = %{
-        0 => %{hand: 7, library: 46, graveyard: []},
-        1 => %{hand: length(hand) - length(cast), library: 40, graveyard: []}
+        0 => %{hand: 7, library: 46, graveyard: [], exile: []},
+        1 => %{hand: length(hand) - length(cast), library: 40, graveyard: [], exile: []}
       }
 
       %{player: 0, order: [0, 1], events: events, players: players, battlefield: [], stack: []}

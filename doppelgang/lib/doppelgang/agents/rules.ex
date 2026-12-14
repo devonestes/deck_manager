@@ -57,6 +57,8 @@ defmodule Doppelgang.Agents.Rules do
       tramples over as much as it can.
     * Card counting (`Doppelgang.Knowledge`) uses the opponent's decklist,
       which `Doppelgang.Game` passes in unless decklists are closed.
+    * Removal, combat tricks, tokens, life gain, card draw and tapping:
+      see `Doppelgang.Agents.Spells`. `spells: false` never casts them.
       `counting: false` turns it off: it then assumes the opponent always
       holds a counter spell.
   """
@@ -64,7 +66,7 @@ defmodule Doppelgang.Agents.Rules do
   @behaviour Doppelgang.Agent
 
   alias Doppelgang.{Card, Characteristics, Combat, Decision, Knowledge}
-  alias Doppelgang.Agents.Fight
+  alias Doppelgang.Agents.{Fight, Spells}
 
   @impl true
   def init(_player, opts) do
@@ -75,7 +77,8 @@ defmodule Doppelgang.Agents.Rules do
       opponent_deck: Keyword.get(opts, :opponent_deck),
       counting: Keyword.get(opts, :counting, true),
       bolt_risk: Keyword.get(opts, :bolt_risk, 0.0),
-      end_step_risk: Keyword.get(opts, :end_step_risk, 1.0)
+      end_step_risk: Keyword.get(opts, :end_step_risk, 1.0),
+      spells: Keyword.get(opts, :spells, true)
     }
   end
 
@@ -93,30 +96,11 @@ defmodule Doppelgang.Agents.Rules do
   defp decide(view, %Decision{kind: :bottom}, _config), do: {:bottom, excess(view).id}
   defp decide(view, %Decision{kind: :discard}, _config), do: {:discard, excess(view).id}
 
-  defp decide(view, %Decision{kind: :target, options: options, context: context}, _config) do
-    target =
-      case context.requirement do
-        :any ->
-          # The spell being cast is on the stack now, not in hand: count it too.
-          burn_target(view, 1)
+  defp decide(view, %Decision{kind: :target, options: options, context: context}, config) do
+    spell = Enum.find(view.stack, &(&1.id == context.spell))
 
-        :spell ->
-          spell =
-            Enum.find(view.stack, &(&1.controller != view.player and &1.id != context.spell))
-
-          spell && {:spell, spell.id}
-
-        :opponent ->
-          {:player, opponent(view)}
-      end
-
-    face = {:target, {:player, opponent(view)}}
-
-    cond do
-      {:target, target} in options -> {:target, target}
-      face in options -> face
-      true -> hd(options)
-    end
+    Spells.target(view, spell, context.requirement, options) ||
+      burn_or_counter_target(view, options, context, config)
   end
 
   defp decide(view, %Decision{kind: :pay, options: options, context: %{cost: cost}}, _config) do
@@ -132,7 +116,8 @@ defmodule Doppelgang.Agents.Rules do
   defp decide(view, %Decision{kind: :priority, options: options}, config) do
     land_to_play(view, options) || counter_to_cast(view, options, config) ||
       burn_to_cast(view, options, config) || discard_to_cast(view, options, config) ||
-      creature_to_cast(view, options) || :pass
+      creature_to_cast(view, options) || (config.spells && Spells.to_cast(view, options)) ||
+      :pass
   end
 
   defp decide(
@@ -188,6 +173,35 @@ defmodule Doppelgang.Agents.Rules do
       card = object(decision.context.revealed, id).card
       Enum.find_index(order, &(&1 == Card.role(card))) || length(order)
     end)
+  end
+
+  defp burn_or_counter_target(view, options, context, _config) do
+    target =
+      case context.requirement do
+        :any ->
+          # The spell being cast is on the stack now, not in hand: count it too.
+          burn_target(view, casting_damage(view, context.spell))
+
+        :spell ->
+          spell =
+            Enum.find(view.stack, &(&1.controller != view.player and &1.id != context.spell))
+
+          spell && {:spell, spell.id}
+
+        req when req in [:opponent, :player] ->
+          {:player, opponent(view)}
+
+        :creature ->
+          burn_target(view, casting_damage(view, context.spell))
+      end
+
+    face = {:target, {:player, opponent(view)}}
+
+    cond do
+      {:target, target} in options -> {:target, target}
+      face in options -> face
+      true -> hd(options)
+    end
   end
 
   ## Priority
@@ -264,6 +278,17 @@ defmodule Doppelgang.Agents.Rules do
         others = Enum.count(view.hand, &(not Card.creature?(&1.card) and not Card.land?(&1.card)))
         counters >= 2 or others >= 2
 
+      :removal ->
+        valuable =
+          for {:permanent, id} <- spell.targets,
+              c = Enum.find(creatures(view, me), &(&1.id == id)),
+              do: Fight.value(view, c)
+
+        Enum.any?(valuable, &(&1 >= 3.0)) or (valuable != [] and counters >= 2)
+
+      role when role in [:pump, :tokens, :draw, :tap] ->
+        counters >= 2
+
       _ ->
         false
     end
@@ -313,10 +338,39 @@ defmodule Doppelgang.Agents.Rules do
     end
   end
 
+  # Lethal if the burn in hand that the mana available can pay for, plus `casting` (damage
+  # already on its way), is at least their life.
   defp lethal?(view, casting \\ 0) do
-    burn = count(view.hand, :burn)
-    red = available(view, view.player, :R)
-    view.players[opponent(view)].life <= 3 * min(burn + casting, red)
+    view.players[opponent(view)].life <= burn_potential(view) + casting
+  end
+
+  defp burn_potential(view) do
+    mana = Enum.count(my_lands(view), &(not &1.tapped)) + Enum.sum(Map.values(view.mana))
+
+    view.hand
+    |> Enum.filter(&(Card.role(&1.card) == :burn))
+    |> Enum.map(fn o ->
+      {damage(o.card), Card.mana_value(o.card), Card.coloured_symbols(o.card)}
+    end)
+    |> Enum.sort_by(fn {d, cost, _} -> -d / max(cost, 1) end)
+    |> Enum.reduce({0, mana, available(view, view.player, :R)}, fn {d, cost, colours},
+                                                                   {total, mana, red} ->
+      reds = Enum.count(colours, &(&1 == :R))
+
+      if cost <= mana and reds <= red,
+        do: {total + d, mana - cost, red - reds},
+        else: {total, mana, red}
+    end)
+    |> elem(0)
+  end
+
+  defp damage(card), do: for({:damage, n, _} <- card.spell.effects, reduce: 0, do: (s -> s + n))
+
+  defp casting_damage(view, spell_id) do
+    case Enum.find(view.stack, &(&1.id == spell_id)) do
+      %{card: %{spell: %{}} = card} -> damage(card)
+      _ -> 0
+    end
   end
 
   defp burn_to_cast(view, options, config) do

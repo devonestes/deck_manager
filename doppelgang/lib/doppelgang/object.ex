@@ -6,7 +6,9 @@ defmodule Doppelgang.Object do
   the damage marked on it (120.3e), `deathtouched` says some of that came
   from a source with deathtouch (702.2b), and `summoning_sick` says its
   controller hasn't controlled it continuously since their most recent turn
-  began (302.6).
+  began (302.6). `counters` counts counters on it by kind, such as
+  `%{p1p1: 2}` (122). `token` marks a token (111): it ceases to exist once
+  it leaves the battlefield (704.5d).
   """
 
   defstruct [
@@ -18,7 +20,9 @@ defmodule Doppelgang.Object do
     targets: [],
     damage: 0,
     deathtouched: false,
-    summoning_sick: false
+    summoning_sick: false,
+    counters: %{},
+    token: false
   ]
 
   @type t :: %__MODULE__{}

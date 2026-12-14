@@ -64,6 +64,16 @@ defmodule Doppelgang.Casting do
     for(p <- s.order, do: {:player, p}) ++ creatures
   end
 
+  def candidates(%State{} = s, :creature, caster, _casting) do
+    for o <- s.battlefield,
+        Card.creature?(o.card),
+        Resolution.targetable?(s, o, caster),
+        do: {:permanent, o.id}
+  end
+
+  def candidates(%State{} = s, :player, _caster, _casting),
+    do: for(p <- s.order, do: {:player, p})
+
   def candidates(%State{} = s, :spell, _caster, casting),
     do: for(spell <- s.stack, spell.id != casting, do: {:spell, spell.id})
 

@@ -7,6 +7,7 @@ defmodule Doppelgang.Player do
     library: [],
     hand: [],
     graveyard: [],
+    exile: [],
     mana: %{},
     lands_played: 0,
     mulligans: 0,

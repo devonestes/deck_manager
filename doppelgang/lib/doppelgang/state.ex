@@ -22,6 +22,9 @@ defmodule Doppelgang.State do
   an attacker stays blocked even if its blockers leave (509.1h).
   `first_strikers` are the creatures in combat that had first strike or
   double strike as the first-strike combat damage step began (510.4).
+  `effects` are continuous effects from resolved spells (611.2), each
+  `%{object: id, power: n, toughness: n, keywords: [...], timestamp: n}`;
+  all of them last until end of turn for now (514.2).
 
   `events` is newest first; `Doppelgang.events/1` gives them in order.
   """
@@ -35,6 +38,7 @@ defmodule Doppelgang.State do
             attackers: [],
             blocks: [],
             first_strikers: [],
+            effects: [],
             turn: 0,
             active: nil,
             step: nil,
@@ -113,6 +117,7 @@ defmodule Doppelgang.State do
         controller: p,
         damage: 0,
         deathtouched: false,
+        counters: %{},
         targets: [],
         summoning_sick: to == :battlefield
     }
@@ -168,6 +173,29 @@ defmodule Doppelgang.State do
   end
 
   def draw_n(s, p, n), do: Enum.reduce(1..n//1, s, fn _, s -> draw(s, p) end)
+
+  @doc """
+  A permanent leaves the battlefield for its owner's graveyard, hand or
+  exile (400.3), with the event saying so: `{:dies, owner, name, id}` for a
+  creature going to the graveyard (700.4), `{:leaves, owner, name, id, to}`
+  otherwise. Returns `{new_object, state}`.
+  """
+  def leave_battlefield(s, %Object{} = object, to) do
+    {moved, s} = move(s, object.owner, :battlefield, object.id, to)
+
+    event =
+      if to == :graveyard and Card.creature?(object.card),
+        do: {:dies, object.owner, object.card.name, object.id},
+        else: {:leaves, object.owner, object.card.name, object.id, to}
+
+    {moved, event(s, event)}
+  end
+
+  @doc "A continuous effect on a permanent until end of turn (611.2a)."
+  def add_effect(s, id, changes) do
+    effect = Map.merge(%{object: id, power: 0, toughness: 0, keywords: []}, changes)
+    %{s | effects: s.effects ++ [Map.put(effect, :timestamp, length(s.events))]}
+  end
 
   def shuffle_library(s, p) do
     {keyed, rng} =

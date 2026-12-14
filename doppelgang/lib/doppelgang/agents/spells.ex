@@ -1,0 +1,390 @@
+defmodule Doppelgang.Agents.Spells do
+  @moduledoc """
+  When and how the rule-based agent casts spells other than burn, counter
+  spells and Duress-style discard: removal, combat tricks, tokens, life
+  gain, card draw and tapping. Cards are judged by their effects
+  (`Doppelgang.Card.role/1` and the effect list), not by name.
+
+    * Removal (destroy, exile, bounce, -X/-X): on the opponent's most
+      valuable creature it would actually get rid of (a bounced token is
+      gone for good; any other bounce counts half). Cast when that creature
+      attacks, at the end of the opponent's turn, or in its own first main
+      phase if the creature is a big threat (worth 4 or more).
+    * Combat tricks (+X/+X, keywords, +1/+1 counters): once blocks are
+      declared, on the creature whose fight it changes most (saving it,
+      killing what it fights, or getting damage through), judged with
+      `Doppelgang.Agents.Fight`. Also in response to burn or -X/-X that would
+      kill one of its creatures when the trick saves it. Counters that are
+      left over go on its best creature after combat.
+    * Tokens: at the end of the opponent's turn, or as surprise blockers
+      once they've attacked.
+    * Life gain: at the end of the opponent's turn when at 12 life or less,
+      or in response to burn that would kill it.
+    * Card draw: sorceries after combat; instants at the end of the
+      opponent's turn. A spell that makes a player draw and lose life
+      targets the agent itself above 8 life, or the opponent if it's lethal.
+    * Tapping: the opponent's best blocker before its own attack if that
+      blocker would block well, otherwise any creature at the end of their
+      turn (for the card).
+    * Discard of the player's choice: in the first main phase when the
+      opponent holds two or more cards.
+  """
+
+  alias Doppelgang.{Card, Characteristics}
+  alias Doppelgang.Agents.Fight
+
+  @doc "A spell to cast now, or nil."
+  def to_cast(view, options) do
+    removal(view, options) || trick(view, options) || tokens(view, options) ||
+      lifegain(view, options) || draw(view, options) || tapper(view, options) ||
+      mind_rot(view, options)
+  end
+
+  @doc "The target for one of these spells, or nil to leave it to the caller."
+  def target(view, spell, requirement, options) do
+    card = spell.card
+
+    choice =
+      case {Card.role(card), requirement} do
+        {:removal, _} -> with {id, _} <- removal_target(view, card), do: {:permanent, id}
+        {:pump, _} -> with {id, _} <- trick_target(view, card), do: {:permanent, id}
+        {:tap, _} -> with %{} = c <- tap_target(view), do: {:permanent, c.id}
+        {:draw, :player} -> draw_target(view, card)
+        {:discard, :player} -> {:player, opponent(view)}
+        _ -> nil
+      end
+
+    if choice && {:target, choice} in options, do: {:target, choice}
+  end
+
+  ## Removal
+
+  defp removal(view, options) do
+    with {id, card} <- castable(view, options, :removal),
+         {target, worth} <- removal_target(view, card),
+         true <- removal_now?(view, target, worth) do
+      _ = card
+      {:cast, id}
+    else
+      _ -> nil
+    end
+  end
+
+  defp removal_now?(view, target, worth) do
+    theirs? = view.active != view.player
+
+    cond do
+      worth < 1.5 -> false
+      theirs? and target in view.attackers and view.step == :declare_attackers -> true
+      theirs? and view.step == :end and view.stack == [] -> true
+      not theirs? and view.step == :main1 and view.stack == [] and worth >= 4 -> true
+      true -> false
+    end
+  end
+
+  # The best creature of theirs the card gets rid of, with what that's worth to us.
+  defp removal_target(view, card) do
+    for c <- creatures(view, opponent(view)),
+        targetable?(view, c),
+        worth = removal_worth(view, card, c),
+        worth > 0,
+        reduce: nil do
+      best -> if best == nil or worth > elem(best, 1), do: {c.id, worth}, else: best
+    end
+  end
+
+  defp removal_worth(view, card, creature) do
+    value = Fight.value(view, creature)
+    attacking = if creature.id in view.attackers, do: 0.5, else: 0.0
+
+    worth =
+      Enum.reduce(card.spell.effects, 0.0, fn
+        {:destroy, _}, w ->
+          if Characteristics.has?(view, creature, :indestructible), do: w, else: max(w, value)
+
+        {:exile, _}, w ->
+          max(w, value)
+
+        {:return_to_hand, _}, w ->
+          max(w, if(creature.token, do: value, else: value / 2))
+
+        {:pump, _, t, _}, w when t < 0 ->
+          left = Characteristics.toughness(view, creature) - creature.damage
+          if left + t <= 0, do: max(w, value), else: w
+
+        _, w ->
+          w
+      end)
+
+    if worth > 0, do: worth + attacking, else: 0.0
+  end
+
+  ## Combat tricks
+
+  defp trick(view, options) do
+    with {id, card} <- castable(view, options, :pump),
+         {_target, gain} <- trick_target(view, card),
+         true <- gain >= 1.5 do
+      {:cast, id}
+    else
+      _ -> counters_after_combat(view, options)
+    end
+  end
+
+  # A +1/+1 counter is worth having even outside combat: put it on after combat.
+  defp counters_after_combat(view, options) do
+    with true <- view.active == view.player and view.step == :main2 and view.stack == [],
+         {id, card} <- castable(view, options, :pump),
+         true <- Enum.any?(card.spell.effects, &match?({:put_counters, _, _, _}, &1)),
+         [_ | _] <- creatures(view, view.player) do
+      {:cast, id}
+    else
+      _ -> nil
+    end
+  end
+
+  # The creature of ours the trick helps most now, and by how much.
+  defp trick_target(view, card) do
+    {power, toughness, keywords} = boost(card)
+
+    for c <- creatures(view, view.player), reduce: nil do
+      best ->
+        boosted = with_effect(view, c.id, power, toughness, keywords)
+        gain = max(combat_gain(view, boosted, c), saved_from_stack(view, boosted, c))
+        if gain > 0 and (best == nil or gain > elem(best, 1)), do: {c.id, gain}, else: best
+    end
+  end
+
+  defp boost(card) do
+    Enum.reduce(card.spell.effects, {0, 0, []}, fn
+      {:pump, p, t, _}, {pp, tt, k} -> {pp + p, tt + t, k}
+      {:grant, keywords, _}, {p, t, k} -> {p, t, k ++ keywords}
+      {:put_counters, :p1p1, n, _}, {p, t, k} -> {p + n, t + n, k}
+      _, acc -> acc
+    end)
+  end
+
+  defp with_effect(view, id, power, toughness, keywords) do
+    effect = %{object: id, power: power, toughness: toughness, keywords: keywords, timestamp: 0}
+    %{view | effects: view.effects ++ [effect]}
+  end
+
+  # After blocks: how much better the fight this creature is in goes with the boost.
+  defp combat_gain(view, boosted, c) do
+    blocks_declared? = view.step in [:declare_blockers, :first_strike_damage]
+
+    cond do
+      not blocks_declared? or view.stack != [] ->
+        0.0
+
+      c.id in view.attackers ->
+        blockers = for {b, a} <- view.blocks, a == c.id, o = object(view.battlefield, b), do: o
+        fight_gain(view, boosted, c, blockers, :attacker)
+
+      attacker_id = Enum.find_value(view.blocks, fn {b, a} -> if b == c.id, do: a end) ->
+        attacker = object(view.battlefield, attacker_id)
+
+        blockers =
+          for {b, a} <- view.blocks, a == attacker_id, o = object(view.battlefield, b), do: o
+
+        if attacker, do: fight_gain(view, boosted, attacker, blockers, {:blocker, c}), else: 0.0
+
+      true ->
+        0.0
+    end
+  end
+
+  defp fight_gain(view, boosted, attacker, blockers, :attacker) do
+    before = Fight.resolve(view, attacker, blockers)
+    after_ = Fight.resolve(boosted, attacker, blockers)
+    them = opponent(view)
+
+    lethal =
+      if blockers == [] and after_.to_player >= view.players[them].life and
+           before.to_player < view.players[them].life,
+         do: 100.0,
+         else: 0.0
+
+    saved =
+      if before.attacker_dies and not after_.attacker_dies,
+        do: Fight.value(view, attacker),
+        else: 0.0
+
+    killed =
+      for b <- blockers, b.id in after_.dead and b.id not in before.dead, reduce: 0.0 do
+        sum -> sum + Fight.value(view, b)
+      end
+
+    lethal + saved + killed + 0.2 * (after_.to_player - before.to_player)
+  end
+
+  defp fight_gain(view, boosted, attacker, blockers, {:blocker, mine}) do
+    before = Fight.resolve(view, attacker, blockers)
+    after_ = Fight.resolve(boosted, attacker, blockers)
+
+    saved =
+      if mine.id in before.dead and mine.id not in after_.dead,
+        do: Fight.value(view, mine),
+        else: 0.0
+
+    killed =
+      if after_.attacker_dies and not before.attacker_dies,
+        do: Fight.value(view, attacker),
+        else: 0.0
+
+    saved + killed
+  end
+
+  # In response to the opponent's burn or -X/-X at this creature, if the boost saves it.
+  defp saved_from_stack(view, boosted, c) do
+    case view.stack do
+      [%{controller: controller, targets: targets} = spell | _] ->
+        if controller != view.player and {:permanent, c.id} in targets do
+          hit = harm(spell.card)
+          left = Characteristics.toughness(view, c) - c.damage
+          left_boosted = Characteristics.toughness(boosted, c) - c.damage
+          if left - hit <= 0 and left_boosted - hit > 0, do: Fight.value(view, c), else: 0.0
+        else
+          0.0
+        end
+
+      _ ->
+        0.0
+    end
+  end
+
+  # Damage, or toughness lost, that a spell deals to its target.
+  defp harm(card) do
+    Enum.reduce(card.spell.effects, 0, fn
+      {:damage, n, _}, sum -> sum + n
+      {:pump, _, t, _}, sum when t < 0 -> sum - t
+      _, sum -> sum
+    end)
+  end
+
+  ## Tokens, life, cards, tapping, discard
+
+  defp tokens(view, options) do
+    with {id, _} <- castable(view, options, :tokens),
+         true <- their_end_step?(view) or ambush?(view) do
+      {:cast, id}
+    else
+      _ -> nil
+    end
+  end
+
+  defp ambush?(view),
+    do: view.active != view.player and view.step == :declare_attackers and view.attackers != []
+
+  defp lifegain(view, options) do
+    with {id, _} <- castable(view, options, :lifegain),
+         true <-
+           (their_end_step?(view) and view.players[view.player].life <= 12) or
+             lethal_on_stack?(view) do
+      {:cast, id}
+    else
+      _ -> nil
+    end
+  end
+
+  defp lethal_on_stack?(view) do
+    case view.stack do
+      [%{controller: c, targets: targets} = spell | _] ->
+        c != view.player and {:player, view.player} in targets and
+          harm(spell.card) >= view.players[view.player].life
+
+      _ ->
+        false
+    end
+  end
+
+  defp draw(view, options) do
+    case castable(view, options, :draw) do
+      {id, card} ->
+        cond do
+          Card.instant?(card) and their_end_step?(view) ->
+            {:cast, id}
+
+          Card.sorcery?(card) and view.step == :main2 and draw_target(view, card) != nil ->
+            {:cast, id}
+
+          true ->
+            nil
+        end
+
+      nil ->
+        nil
+    end
+  end
+
+  # Drawing that costs life: ourselves while life allows, or them if it's lethal.
+  defp draw_target(view, card) do
+    loss = for({:lose_life, n, _} <- card.spell.effects, do: n) |> Enum.sum()
+    them = opponent(view)
+
+    cond do
+      loss > 0 and view.players[them].life <= loss -> {:player, them}
+      loss == 0 or view.players[view.player].life > 8 -> {:player, view.player}
+      true -> nil
+    end
+  end
+
+  defp tapper(view, options) do
+    with {id, _} <- castable(view, options, :tap),
+         %{} <- tap_target(view),
+         true <- my_beginning_of_combat?(view) or their_end_step?(view) do
+      {:cast, id}
+    else
+      _ -> nil
+    end
+  end
+
+  # Before our attack, their best untapped creature; at their end step, any creature.
+  defp tap_target(view) do
+    theirs = for c <- creatures(view, opponent(view)), targetable?(view, c), do: c
+
+    if my_beginning_of_combat?(view) do
+      theirs |> Enum.reject(& &1.tapped) |> Enum.max_by(&Fight.value(view, &1), fn -> nil end)
+    else
+      Enum.max_by(theirs, &Fight.value(view, &1), fn -> nil end)
+    end
+  end
+
+  defp mind_rot(view, options) do
+    with {id, card} <- castable(view, options, :discard),
+         true <- Enum.any?(card.spell.effects, &match?({:discard, _, _}, &1)),
+         true <- view.step == :main1 and view.players[opponent(view)].hand >= 2 do
+      {:cast, id}
+    else
+      _ -> nil
+    end
+  end
+
+  ## Helpers
+
+  defp castable(view, options, role) do
+    Enum.find_value(options, fn
+      {:cast, id} ->
+        card = object(view.hand, id).card
+        if Card.role(card) == role, do: {id, card}
+
+      _ ->
+        nil
+    end)
+  end
+
+  defp their_end_step?(view),
+    do: view.active != view.player and view.step == :end and view.stack == []
+
+  defp my_beginning_of_combat?(view),
+    do: view.active == view.player and view.step == :beginning_of_combat and view.stack == []
+
+  defp targetable?(view, c),
+    do: c.controller == view.player or not Characteristics.has?(view, c, :hexproof)
+
+  defp creatures(view, p),
+    do: for(o <- view.battlefield, o.controller == p, Card.creature?(o.card), do: o)
+
+  defp object(objects, id), do: Enum.find(objects, &(&1.id == id))
+  defp opponent(view), do: Enum.find(view.order, &(&1 != view.player))
+end

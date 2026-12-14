@@ -8,6 +8,12 @@ defmodule Doppelgang.Characteristics do
   Each function takes the game state or a player's view, since both hold
   the battlefield and the effects that apply to it.
 
+  Layers (613), as far as the engine needs them: keyword abilities granted
+  by effects are added in layer 6; power and toughness start from the
+  printed values (7a, 7b have nothing yet), then +1/+1 counters and
+  effects that modify them apply in layer 7c (613.4c), in timestamp order,
+  though with only additions the order doesn't change the result.
+
   Keyword abilities (702) and where the engine applies them:
 
     * `:flying` (702.9) and `:reach` (702.17): a creature with flying can
@@ -33,13 +39,27 @@ defmodule Doppelgang.Characteristics do
   alias Doppelgang.Object
 
   @doc "Power (208.3)."
-  def power(_game, %Object{card: card}), do: card.power
+  def power(game, %Object{card: card} = o),
+    do: card.power + Map.get(o.counters, :p1p1, 0) + modify(game, o, :power)
 
   @doc "Toughness (208.3)."
-  def toughness(_game, %Object{card: card}), do: card.toughness
+  def toughness(game, %Object{card: card} = o),
+    do: card.toughness + Map.get(o.counters, :p1p1, 0) + modify(game, o, :toughness)
 
-  @doc "The keyword abilities the object has."
-  def keywords(_game, %Object{card: card}), do: card.keywords
+  @doc "The keyword abilities the object has: printed ones and any granted (layer 6)."
+  def keywords(game, %Object{card: card} = o) do
+    case effects_on(game, o) do
+      [] -> card.keywords
+      effects -> Enum.uniq(card.keywords ++ Enum.flat_map(effects, & &1.keywords))
+    end
+  end
+
+  defp modify(game, o, key) do
+    for effect <- effects_on(game, o), reduce: 0, do: (sum -> sum + Map.fetch!(effect, key))
+  end
+
+  defp effects_on(%{effects: []}, _o), do: []
+  defp effects_on(%{effects: effects}, o), do: for(e <- effects, e.object == o.id, do: e)
 
   def has?(game, %Object{} = object, keyword), do: keyword in keywords(game, object)
 end
