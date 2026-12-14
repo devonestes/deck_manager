@@ -1,0 +1,50 @@
+defmodule Doppelgang.Game do
+  @moduledoc """
+  Plays a whole game between agents: asks whichever agent the engine is
+  waiting on, applies its choice, repeats until there's a result.
+
+      Doppelgang.Game.play(
+        [List.duplicate("Forest", 60), List.duplicate("Forest", 60)],
+        [{Doppelgang.Agents.Random, seed: 1}, {Doppelgang.Agents.Random, seed: 2}],
+        seed: 42
+      )
+  """
+
+  @spec play([[String.t()]], [{module, keyword}], keyword) :: %{
+          result: map,
+          state: Doppelgang.State.t(),
+          decisions: non_neg_integer
+        }
+  def play(decks, agents, opts \\ []) do
+    state = Doppelgang.new(decks, opts)
+
+    seats =
+      agents
+      |> Enum.with_index()
+      |> Map.new(fn {{module, agent_opts}, p} -> {p, {module, module.init(p, agent_opts)}} end)
+
+    loop(state, seats, 0, Keyword.get(opts, :max_decisions, 1_000_000))
+  end
+
+  defp loop(state, seats, n, max) do
+    case Doppelgang.decision(state) do
+      nil ->
+        %{result: Doppelgang.result(state), state: state, decisions: n}
+
+      _ when n >= max ->
+        raise "no result after #{max} decisions"
+
+      decision ->
+        {module, agent} = Map.fetch!(seats, decision.player)
+        {action, agent} = module.choose(Doppelgang.view(state, decision.player), decision, agent)
+
+        case Doppelgang.act(state, action) do
+          {:ok, state} ->
+            loop(state, Map.put(seats, decision.player, {module, agent}), n + 1, max)
+
+          {:error, reason} ->
+            raise ArgumentError, "#{inspect(module)} chose #{inspect(action)}: #{inspect(reason)}"
+        end
+    end
+  end
+end

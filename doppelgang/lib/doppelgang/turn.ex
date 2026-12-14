@@ -1,0 +1,135 @@
+defmodule Doppelgang.Turn do
+  @moduledoc """
+  Turn structure (rules 500–514): the steps in order, the turn-based
+  actions at the start of each, and who gets priority. When a step ends
+  this runs on through steps nobody acts in until a player has a decision
+  to make or the game is over.
+  """
+
+  alias Doppelgang.State
+
+  @steps [
+    :untap,
+    :upkeep,
+    :draw,
+    :main1,
+    :beginning_of_combat,
+    :declare_attackers,
+    :declare_blockers,
+    :combat_damage,
+    :end_of_combat,
+    :main2,
+    :end,
+    :cleanup
+  ]
+
+  def steps, do: @steps
+
+  def begin_turn(%State{} = s, player) do
+    turn = s.turn + 1
+
+    s =
+      Enum.reduce(s.order, s, fn p, s -> State.update_player(s, p, &%{&1 | lands_played: 0}) end)
+
+    %{s | turn: turn, active: player, attackers: []}
+    |> State.event({:turn, turn, player})
+    |> enter(:untap)
+  end
+
+  @doc """
+  Ends the current step. 500.4: mana empties from every pool at the end of
+  each step and phase.
+  """
+  def end_step(%State{} = s) do
+    s = Enum.reduce(s.order, s, fn p, s -> State.update_player(s, p, &%{&1 | mana: %{}}) end)
+
+    case next_step(s) do
+      nil -> begin_turn(s, State.next_player(s, s.active))
+      step -> enter(s, step)
+    end
+  end
+
+  defp next_step(s) do
+    @steps
+    |> Enum.drop_while(&(&1 != s.step))
+    |> tl()
+    |> Enum.find(&(not skipped?(s, &1)))
+  end
+
+  # 508.8: if no creatures attack, the declare blockers and combat damage steps are skipped.
+  defp skipped?(s, step) when step in [:declare_blockers, :combat_damage], do: s.attackers == []
+  defp skipped?(_s, _step), do: false
+
+  defp enter(s, step) do
+    %{s | step: step, passed: MapSet.new(), priority: nil}
+    |> State.event({:step, step})
+    |> start(step)
+  end
+
+  # 502.3: the active player's permanents untap. 502.4: nobody gets priority.
+  defp start(s, :untap) do
+    battlefield =
+      for object <- s.battlefield do
+        if object.controller == s.active, do: %{object | tapped: false}, else: object
+      end
+
+    end_step(%{s | battlefield: battlefield})
+  end
+
+  # 504.1: the active player draws. 103.8a: in a two-player game the starting
+  # player skips the draw on their first turn.
+  defp start(s, :draw) do
+    s = if s.turn == 1, do: s, else: State.draw(s, s.active)
+    give_priority(s, s.active)
+  end
+
+  # 508.1: the active player declares attackers. No card yet can attack, so none are declared.
+  defp start(s, :declare_attackers), do: give_priority(%{s | attackers: []}, s.active)
+
+  # 514.1: the active player discards down to their maximum hand size (402.2: seven).
+  # 514.3: normally nobody gets priority in the cleanup step.
+  defp start(s, :cleanup) do
+    if length(State.hand(s, s.active)) > 7,
+      do: %{s | pending: {:discard, s.active}},
+      else: end_step(s)
+  end
+
+  defp start(s, _step), do: give_priority(s, s.active)
+
+  @doc """
+  117.5: state-based actions are checked whenever a player would receive
+  priority; if that ends the game nobody gets priority.
+  """
+  def give_priority(%State{} = s, p) do
+    s = check_state_based_actions(s)
+    if s.result, do: s, else: %{s | priority: p}
+  end
+
+  # 704.5a: a player with 0 or less life loses. 704.5b: a player who drew from an empty
+  # library since the last check loses. 104.4a: if all players lose at once, it's a draw.
+  defp check_state_based_actions(s) do
+    losers =
+      for p <- s.order,
+          player = State.player(s, p),
+          player.life <= 0 or player.drew_from_empty,
+          do: {p, if(player.life <= 0, do: :life, else: :drew_from_empty_library)}
+
+    case losers do
+      [] ->
+        s
+
+      _ ->
+        s = Enum.reduce(losers, s, fn {p, reason}, s -> State.event(s, {:loses, p, reason}) end)
+        lost = Enum.map(losers, &elem(&1, 0))
+
+        winner =
+          case s.order -- lost do
+            [winner] -> winner
+            [] -> nil
+          end
+
+        result = %{winner: winner, losers: Map.new(losers), turn: s.turn}
+        %{s | priority: nil, result: result}
+    end
+  end
+end

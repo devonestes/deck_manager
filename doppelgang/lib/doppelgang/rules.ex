@@ -1,0 +1,176 @@
+defmodule Doppelgang.Rules do
+  @moduledoc """
+  What a player may do right now (`decision/1`) and what happens when they
+  do it (`apply/2`). `apply/2` assumes the action is one of the decision's
+  options; `Doppelgang.act/2` checks that before calling it.
+  """
+
+  alias Doppelgang.{Card, Decision, State, Turn}
+
+  # A player who has already mulliganed 7 times keeps an empty hand whatever
+  # they do, so mulliganing again changes nothing; stopping here keeps a
+  # player who always mulligans from looping forever.
+  @max_mulligans 7
+
+  @spec decision(State.t()) :: Decision.t() | nil
+  def decision(%State{result: result}) when result != nil, do: nil
+
+  def decision(%State{pending: {:play_or_draw, p}}),
+    do: %Decision{player: p, kind: :play_or_draw, options: [:play, :draw]}
+
+  def decision(%State{pending: {:mulligan, [p | _], _}} = s) do
+    options =
+      if State.player(s, p).mulligans < @max_mulligans, do: [:keep, :mulligan], else: [:keep]
+
+    %Decision{player: p, kind: :mulligan, options: options}
+  end
+
+  def decision(%State{pending: {:bottom, p, _left, _continuation}} = s),
+    do: %Decision{
+      player: p,
+      kind: :bottom,
+      options: for(o <- State.hand(s, p), do: {:bottom, o.id})
+    }
+
+  def decision(%State{pending: {:discard, p}} = s),
+    do: %Decision{
+      player: p,
+      kind: :discard,
+      options: for(o <- State.hand(s, p), do: {:discard, o.id})
+    }
+
+  def decision(%State{priority: p} = s) when p != nil,
+    do: %Decision{
+      player: p,
+      kind: :priority,
+      options: [:pass | land_plays(s, p) ++ mana_abilities(s, p)]
+    }
+
+  # 305.2, 505.6b, 116.2a: playing a land is a special action the active player may take
+  # when they have priority in a main phase with an empty stack, once per turn. (There is
+  # no stack yet: nothing uses it.)
+  defp land_plays(s, p) do
+    if p == s.active and s.step in [:main1, :main2] and State.player(s, p).lands_played < 1,
+      do: for(o <- State.hand(s, p), Card.land?(o.card), do: {:play_land, o.id}),
+      else: []
+  end
+
+  # 605.3a: a player may activate a mana ability whenever they have priority.
+  defp mana_abilities(s, p) do
+    for object <- s.battlefield,
+        object.controller == p,
+        {ability, i} <- Enum.with_index(Card.abilities(object.card)),
+        ability.kind == :mana,
+        payable?(object, ability.cost),
+        do: {:activate, object.id, i}
+  end
+
+  defp payable?(object, cost), do: Enum.all?(cost, fn :tap -> not object.tapped end)
+
+  @spec apply(State.t(), Decision.action()) :: State.t()
+  def apply(%State{pending: {:play_or_draw, p}} = s, choice) do
+    first = if choice == :play, do: p, else: State.next_player(s, p)
+    order = Enum.drop_while(s.order, &(&1 != first)) ++ Enum.take_while(s.order, &(&1 != first))
+
+    # 103.4: each player draws a hand of seven; 103.5: then mulligans, in turn order.
+    s = %{s | order: order} |> State.event({:play_or_draw, p, choice})
+    s = Enum.reduce(order, s, &State.draw_n(&2, &1, 7))
+    %{s | pending: {:mulligan, order, []}}
+  end
+
+  def apply(%State{pending: {:mulligan, [p | rest], mulliganed}} = s, :keep) do
+    n = min(State.player(s, p).mulligans, 7)
+    s = State.event(s, {:keep, p, 7 - n})
+
+    # 103.5c (London mulligan): on keeping, put one card on the bottom per mulligan taken.
+    if n > 0,
+      do: %{s | pending: {:bottom, p, n, {rest, mulliganed}}},
+      else: next_mulligan(s, rest, mulliganed)
+  end
+
+  def apply(%State{pending: {:mulligan, [p | rest], mulliganed}} = s, :mulligan) do
+    s
+    |> State.update_player(p, &%{&1 | mulligans: &1.mulligans + 1})
+    |> State.event({:mulligan, p})
+    |> next_mulligan(rest, mulliganed ++ [p])
+  end
+
+  def apply(%State{pending: {:bottom, p, left, {rest, mulliganed}}} = s, {:bottom, id}) do
+    {_, s} = State.move(s, p, :hand, id, :library, :bottom)
+    s = State.event(s, {:bottom, p})
+
+    if left > 1,
+      do: %{s | pending: {:bottom, p, left - 1, {rest, mulliganed}}},
+      else: next_mulligan(s, rest, mulliganed)
+  end
+
+  def apply(%State{pending: {:discard, p}} = s, {:discard, id}) do
+    {object, s} = State.move(s, p, :hand, id, :graveyard)
+    s = State.event(s, {:discard, p, object.card.name})
+
+    if length(State.hand(s, p)) > 7, do: s, else: Turn.end_step(%{s | pending: nil})
+  end
+
+  # 500.2: a step ends when all players pass in succession; otherwise the next player
+  # in turn order receives priority (117.3d).
+  def apply(%State{priority: p} = s, :pass) do
+    s = %{s | passed: MapSet.put(s.passed, p)}
+
+    if MapSet.size(s.passed) == length(s.order),
+      do: Turn.end_step(s),
+      else: Turn.give_priority(s, State.next_player(s, p))
+  end
+
+  # 117.3c: after taking a special action, the player receives priority again.
+  def apply(%State{priority: p} = s, {:play_land, id}) do
+    {object, s} = State.move(s, p, :hand, id, :battlefield)
+
+    s
+    |> State.update_player(p, &%{&1 | lands_played: &1.lands_played + 1})
+    |> State.event({:play_land, p, object.card.name, object.id})
+    |> reset_passes()
+    |> Turn.give_priority(p)
+  end
+
+  # 605.3: mana abilities resolve immediately and the player keeps priority.
+  def apply(%State{priority: p} = s, {:activate, id, index}) do
+    object = State.permanent(s, id)
+    ability = Enum.at(Card.abilities(object.card), index)
+
+    s
+    |> pay(object, ability.cost)
+    |> State.update_player(
+      p,
+      &%{&1 | mana: Map.merge(&1.mana, ability.add, fn _, a, b -> a + b end)}
+    )
+    |> State.event({:add_mana, p, object.card.name, ability.add})
+    |> reset_passes()
+  end
+
+  defp next_mulligan(s, [], []), do: Turn.begin_turn(%{s | pending: nil}, hd(s.order))
+
+  # 103.5: everyone who mulliganed shuffles their hand into their library and draws
+  # seven, then they declare again in turn order.
+  defp next_mulligan(s, [], mulliganed) do
+    s =
+      Enum.reduce(mulliganed, s, fn p, s ->
+        s |> State.hand_into_library(p) |> State.shuffle_library(p) |> State.draw_n(p, 7)
+      end)
+
+    %{s | pending: {:mulligan, mulliganed, []}}
+  end
+
+  defp next_mulligan(s, rest, mulliganed), do: %{s | pending: {:mulligan, rest, mulliganed}}
+
+  defp pay(s, object, cost) do
+    Enum.reduce(cost, s, fn :tap, s ->
+      battlefield =
+        Enum.map(s.battlefield, &if(&1.id == object.id, do: %{&1 | tapped: true}, else: &1))
+
+      %{s | battlefield: battlefield}
+    end)
+  end
+
+  # 500.2: "in succession" means with no other action in between.
+  defp reset_passes(s), do: %{s | passed: MapSet.new()}
+end

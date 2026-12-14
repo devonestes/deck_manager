@@ -1,0 +1,144 @@
+defmodule Doppelgang.State do
+  @moduledoc """
+  The whole game as data: every zone, the turn and step, who has priority,
+  and any decision outside priority that is waiting on a player. The
+  functions here are the zone moves the rules modules share.
+
+  `pending` holds a non-priority decision:
+
+    * `{:play_or_draw, player}`
+    * `{:mulligan, [players still to declare this round], [players who mulliganed]}`
+    * `{:bottom, player, cards_left, continuation}`
+    * `{:discard, player}`
+
+  `events` is newest first; `Doppelgang.events/1` gives them in order.
+  """
+
+  alias Doppelgang.{Card, Object, Player}
+
+  defstruct players: %{},
+            order: [],
+            battlefield: [],
+            attackers: [],
+            turn: 0,
+            active: nil,
+            step: nil,
+            priority: nil,
+            passed: MapSet.new(),
+            pending: nil,
+            result: nil,
+            rng: nil,
+            next_id: 1,
+            events: []
+
+  @type t :: %__MODULE__{}
+
+  @doc "Players with their decks as libraries in the given order, not yet shuffled."
+  def new(decks, rng) do
+    {players, next_id} =
+      decks
+      |> Enum.with_index()
+      |> Enum.map_reduce(1, fn {names, p}, id ->
+        library =
+          for {name, i} <- Enum.with_index(names) do
+            %Object{id: id + i, card: Card.get(name), owner: p, controller: p}
+          end
+
+        {{p, %Player{id: p, library: library}}, id + length(names)}
+      end)
+
+    %__MODULE__{
+      players: Map.new(players),
+      order: Enum.map(players, &elem(&1, 0)),
+      next_id: next_id,
+      rng: rng
+    }
+  end
+
+  def player(%__MODULE__{players: players}, p), do: Map.fetch!(players, p)
+
+  def update_player(%__MODULE__{} = s, p, fun),
+    do: %{s | players: Map.update!(s.players, p, fun)}
+
+  @doc "The next player in turn order (117.3d)."
+  def next_player(%__MODULE__{order: order}, p) do
+    i = Enum.find_index(order, &(&1 == p))
+    Enum.at(order, rem(i + 1, length(order)))
+  end
+
+  def event(%__MODULE__{} = s, event), do: %{s | events: [event | s.events]}
+
+  def hand(s, p), do: player(s, p).hand
+
+  def permanent(s, id), do: Enum.find(s.battlefield, &(&1.id == id))
+
+  @doc """
+  Moves a card from one zone to another. The card becomes a new object
+  (400.7) with a new id, untapped, controlled by `p`. Returns `{object, state}`.
+  """
+  def move(%__MODULE__{} = s, p, from, id, to, position \\ :top) do
+    {object, s} = take(s, p, from, id)
+    object = %{object | id: s.next_id, tapped: false, controller: p}
+    {object, put(%{s | next_id: s.next_id + 1}, p, to, object, position)}
+  end
+
+  defp take(s, _p, :battlefield, id) do
+    {object, rest} = pop(s.battlefield, id)
+    {object, %{s | battlefield: rest}}
+  end
+
+  defp take(s, p, zone, id) do
+    {object, rest} = s |> player(p) |> Map.fetch!(zone) |> pop(id)
+    {object, update_player(s, p, &Map.put(&1, zone, rest))}
+  end
+
+  defp pop(list, id) do
+    {[object], rest} = Enum.split_with(list, &(&1.id == id))
+    {object, rest}
+  end
+
+  defp put(s, _p, :battlefield, object, _position),
+    do: %{s | battlefield: s.battlefield ++ [object]}
+
+  defp put(s, p, zone, object, :top),
+    do: update_player(s, p, &Map.update!(&1, zone, fn cards -> [object | cards] end))
+
+  defp put(s, p, zone, object, :bottom),
+    do: update_player(s, p, &Map.update!(&1, zone, fn cards -> cards ++ [object] end))
+
+  @doc """
+  121.1: the top card of the library goes to the hand. 121.4: drawing from
+  an empty library does nothing now, but the player loses at the next
+  state-based action check (704.5b).
+  """
+  def draw(s, p) do
+    case player(s, p).library do
+      [] ->
+        s |> update_player(p, &%{&1 | drew_from_empty: true}) |> event({:draw_from_empty, p})
+
+      [top | _] ->
+        {_, s} = move(s, p, :library, top.id, :hand)
+        event(s, {:draw, p})
+    end
+  end
+
+  def draw_n(s, p, n), do: Enum.reduce(1..n//1, s, fn _, s -> draw(s, p) end)
+
+  def shuffle_library(s, p) do
+    {keyed, rng} =
+      Enum.map_reduce(player(s, p).library, s.rng, fn object, rng ->
+        {key, rng} = :rand.uniform_s(rng)
+        {{key, object}, rng}
+      end)
+
+    library = keyed |> Enum.sort_by(&elem(&1, 0)) |> Enum.map(&elem(&1, 1))
+    %{s | rng: rng} |> update_player(p, &%{&1 | library: library}) |> event({:shuffle, p})
+  end
+
+  def hand_into_library(s, p) do
+    Enum.reduce(hand(s, p), s, fn object, s ->
+      {_, s} = move(s, p, :hand, object.id, :library)
+      s
+    end)
+  end
+end

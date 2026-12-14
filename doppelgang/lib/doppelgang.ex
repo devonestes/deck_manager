@@ -1,0 +1,70 @@
+defmodule Doppelgang do
+  @moduledoc """
+  A Magic: The Gathering rules engine, built up from first principles one
+  card at a time. So far it knows one card, the basic Forest.
+
+  The engine is a pure function of its state. At every point it can say
+  which player it is waiting on and list every legal option
+  (`decision/1`); `act/2` takes one of those options and runs the game on
+  to the next decision. Nothing else moves the game forward, so whatever
+  picks the option (`Doppelgang.Agent`) is the whole of a player:
+
+      state = Doppelgang.new([forests, forests], seed: 1)
+      %Doppelgang.Decision{player: 0, kind: :play_or_draw, options: [:play, :draw]} =
+        Doppelgang.decision(state)
+      {:ok, state} = Doppelgang.act(state, :play)
+
+  Rule numbers in comments refer to the Comprehensive Rules.
+
+  What's covered: shuffling, play or draw, London mulligans, the full turn
+  structure (combat steps without attackers), priority and passing, land
+  drops, mana abilities and mana emptying, discarding to hand size, and
+  losing by drawing from an empty library. There is no stack yet because no
+  card uses it.
+  """
+
+  alias Doppelgang.{Decision, Rules, State, View}
+
+  @type player :: non_neg_integer
+
+  @doc """
+  A new game: decks are lists of card names, one per player. Libraries are
+  shuffled (103.2) and a random player chooses to play or draw (103.1).
+  `seed:` makes the game repeatable.
+  """
+  @spec new([[String.t()]], keyword) :: State.t()
+  def new([_, _] = decks, opts \\ []) do
+    seed = Keyword.get_lazy(opts, :seed, fn -> :erlang.unique_integer([:positive]) end)
+    s = State.new(decks, :rand.seed_s(:exsss, seed))
+    s = Enum.reduce(s.order, s, &State.shuffle_library(&2, &1))
+    {coin, rng} = :rand.uniform_s(length(s.order), s.rng)
+    %{s | rng: rng, pending: {:play_or_draw, Enum.at(s.order, coin - 1)}}
+  end
+
+  @doc "The decision the game is waiting on, or `nil` once it's over."
+  @spec decision(State.t()) :: Decision.t() | nil
+  defdelegate decision(state), to: Rules
+
+  @doc "Takes one of the current decision's options. Anything else is refused."
+  @spec act(State.t(), Decision.action()) :: {:ok, State.t()} | {:error, term}
+  def act(%State{} = state, action) do
+    case Rules.decision(state) do
+      nil ->
+        {:error, :game_over}
+
+      %Decision{options: options} ->
+        if action in options,
+          do: {:ok, Rules.apply(state, action)},
+          else: {:error, {:illegal, action}}
+    end
+  end
+
+  @doc "What `player` can see; see `Doppelgang.View`."
+  defdelegate view(state, player), to: View, as: :for_player
+
+  @doc "`nil` while the game is running, then `%{winner:, losers:, turn:}` (winner `nil` for a draw)."
+  def result(%State{result: result}), do: result
+
+  @doc "Everything that happened, oldest first."
+  def events(%State{events: events}), do: Enum.reverse(events)
+end
