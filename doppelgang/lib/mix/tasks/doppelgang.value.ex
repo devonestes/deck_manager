@@ -14,10 +14,16 @@ defmodule Mix.Tasks.Doppelgang.Value do
   predicts the other fifth (whole rounds of pairings held out), and saves
   the model to `priv/value_model.etf` (or `--out`).
 
+  `--random` (default 0.5) is the share of games played instead between
+  random decks from the whole card pool (`Doppelgang.Decks.random/2`), so
+  the model sees every card the engine knows, not just the ten decks'.
+
   So that the model learns what choices lead to, and not just what goes
   together when one fixed policy plays, the players choose at random between
   casting and passing at an `--explore` share of their priority decisions
-  (default 0.15). Land plays and paying are always the rule-based agent's.
+  (default 0.15), and between attacking with each creature or not at the
+  same share of their attack decisions. Land plays, blocks and paying are
+  always the rule-based agent's.
   """
 
   use Mix.Task
@@ -33,6 +39,7 @@ defmodule Mix.Tasks.Doppelgang.Value do
     lambda: :float,
     explore: :float,
     decks: :string,
+    random: :float,
     out: :string
   ]
 
@@ -43,6 +50,7 @@ defmodule Mix.Tasks.Doppelgang.Value do
     seed = Keyword.get(opts, :seed, 1)
     every = Keyword.get(opts, :every, 4)
     explore = Keyword.get(opts, :explore, 0.15)
+    random = Keyword.get(opts, :random, 0.5)
     names = opts |> Keyword.get(:decks, Enum.join(Decks.names(), ",")) |> String.split(",")
     pairings = for {a, i} <- Enum.with_index(names), b <- Enum.drop(names, i), do: {a, b}
     out = Keyword.get(opts, :out, "priv/value_model.etf")
@@ -50,7 +58,7 @@ defmodule Mix.Tasks.Doppelgang.Value do
     {micros, by_game} =
       :timer.tc(fn ->
         1..games
-        |> Task.async_stream(&{&1, positions(pairings, seed + &1, every, explore)},
+        |> Task.async_stream(&{&1, positions(pairings, seed + &1, every, explore, random)},
           max_concurrency: Keyword.get(opts, :workers, 4),
           timeout: :infinity
         )
@@ -99,9 +107,14 @@ defmodule Mix.Tasks.Doppelgang.Value do
   end
 
   # Features and outcome for both players at every `every`th finished exchange.
-  defp positions(pairings, seed, every, explore) do
-    {a, b} = Enum.at(pairings, rem(seed, length(pairings)))
-    decks = [Decks.get(a), Decks.get(b)]
+  defp positions(pairings, seed, every, explore, random) do
+    decks =
+      if :erlang.phash2({seed, :random}, 1_000_000) < random * 1_000_000 do
+        [elem(Decks.random(seed), 1), elem(Decks.random(seed + 1_000_000), 1)]
+      else
+        {a, b} = Enum.at(pairings, rem(seed, length(pairings)))
+        [Decks.get(a), Decks.get(b)]
+      end
 
     state = Doppelgang.new(decks, seed: seed)
     agents = Map.new([0, 1], &{&1, Rules.init(&1, opponent_deck: Enum.at(decks, 1 - &1))})
@@ -149,6 +162,10 @@ defmodule Mix.Tasks.Doppelgang.Value do
   defp explorable(%{kind: :priority, options: options}, action)
        when not is_tuple(action) or elem(action, 0) != :play_land,
        do: Enum.filter(options, &(&1 == :pass or match?({:cast, _}, &1)))
+
+  # Attacking with a creature or not, so the model sees attacks the rule-based agent
+  # wouldn't make, and what they lead to.
+  defp explorable(%{kind: :attack, options: options}, _action), do: options
 
   defp explorable(_decision, _action), do: []
 

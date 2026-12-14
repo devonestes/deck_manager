@@ -2,11 +2,16 @@ defmodule Doppelgang.Value do
   @moduledoc """
   "How likely am I to win from here?" A logistic regression over a full
   position, measured for both players: life, cards in hand by what they do
-  (creatures, burn, counter spells, discard, lands), lands and untapped
-  lands, creatures on the battlefield (how many, their power and
-  toughness, how many are untapped), what's left in the library, what they
-  could cast right now, and whether their burn and creatures add up to
-  lethal; plus whose turn it is and the turn number.
+  (creatures, removal, burn, counter spells, discard, lands), lands and
+  untapped lands, creatures on the battlefield (how many, their power and
+  toughness as they are now, how many are untapped, what they're worth by
+  their keywords, power the other side can't block, lifelink), permanents
+  with abilities, what's left in the library, what they could cast right
+  now, and whether their burn and creatures add up to lethal; plus whose
+  turn it is and the turn number.
+
+  Features describe what cards do, never which cards they are, so a model
+  trained on some decks judges positions with any card the engine knows.
 
   It reads hidden cards, so it scores a position as it really is. A player
   who can't see the opponent's hand gets their chance of winning by
@@ -21,12 +26,17 @@ defmodule Doppelgang.Value do
   gives the chance of winning, and `save/2` and `load/1` keep a model on disk.
   """
 
-  alias Doppelgang.{Card, State}
+  alias Doppelgang.{Card, Characteristics, State}
+  alias Doppelgang.Agents.Fight
 
-  # Each feature is measured for both players, "my" and "their" versions.
+  # Each feature is measured for both players, "my" and "their" versions. They describe
+  # what cards do (their role, keywords and abilities), not which cards they are, so a
+  # model trained on some decks can judge positions with any cards the engine knows.
   @side [
     "life",
+    "cards in hand",
     "creatures in hand",
+    "removal in hand",
     "burn spells in hand",
     "counter spells in hand",
     "discard spells in hand",
@@ -37,14 +47,18 @@ defmodule Doppelgang.Value do
     "creature power",
     "creature toughness",
     "untapped creatures",
-    "burn spells left in library",
+    "creature value",
+    "evasive power",
+    "lifelink power",
+    "permanents with abilities",
+    "removal left in library",
     "creatures left in library",
     "cards left in library",
     "counter spells castable now",
-    "burn spells castable now",
+    "removal castable now",
     "burn spells the opponent can't counter now",
     "burn in hand and creatures are lethal",
-    "burn spells in hand × creatures among the opponent's hidden cards",
+    "removal in hand with a creature to hit",
     "counter spells in hand × spells among the opponent's hidden cards"
   ]
 
@@ -64,51 +78,119 @@ defmodule Doppelgang.Value do
     mine = Map.put(mine, :burn_through, max(mine.burn_now - theirs.counters_now, 0))
     theirs = Map.put(theirs, :burn_through, max(theirs.burn_now - mine.counters_now, 0))
 
-    # What a card in hand is worth depends on what it has to answer: burn kills
-    # creatures, counter spells stop spells. The opponent's hidden cards (hand and
-    # library) say how much of each is still to come.
+    # What a card in hand is worth depends on what it has to answer: removal needs a
+    # creature, counter spells need spells among the opponent's hidden cards.
     mine = Map.merge(mine, against(mine, theirs))
     theirs = Map.merge(theirs, against(theirs, mine))
+
+    # Evasion counts only against what the other side could block with.
+    mine = Map.put(mine, :evasive, evasive_power(state, mine.creature_objects, theirs))
+    theirs = Map.put(theirs, :evasive, evasive_power(state, theirs.creature_objects, mine))
+
+    mine = Map.put(mine, :lethal, mine.face_damage + mine.power >= theirs.life)
+    theirs = Map.put(theirs, :lethal, theirs.face_damage + theirs.power >= mine.life)
 
     (values(mine) ++ values(theirs) ++ [if(state.active == me, do: 1, else: 0), state.turn])
     |> Enum.map(&(&1 * 1.0))
   end
 
-  defp side(state, p, opponent) do
+  defp side(state, p, _opponent) do
     player = State.player(state, p)
     hand = roles(player.hand)
     library = roles(player.library)
-    lands = for o <- state.battlefield, o.controller == p, Card.land?(o.card), do: o
+    {lands, others} = state.battlefield |> Enum.filter(&(&1.controller == p)) |> split_lands()
     untapped = Enum.reject(lands, & &1.tapped)
-    creatures = State.creatures(state, p)
+    creatures = Enum.filter(others, &Card.creature?(&1.card))
     untapped_of = fn colour -> Enum.count(untapped, &(colour in colours(&1))) end
-    power = creatures |> Enum.map(& &1.card.power) |> Enum.sum()
+    power = creatures |> Enum.map(&max(Characteristics.power(state, &1), 0)) |> Enum.sum()
+    burn = for o <- player.hand, Card.role(o.card) == :burn, do: o.card
 
     %{
       life: player.life,
       hand: hand,
+      hand_size: length(player.hand),
       lands: length(lands),
       untapped_lands: length(untapped),
       creatures: length(creatures),
+      creature_objects: creatures,
       power: power,
-      toughness: creatures |> Enum.map(& &1.card.toughness) |> Enum.sum(),
+      toughness: creatures |> Enum.map(&Characteristics.toughness(state, &1)) |> Enum.sum(),
       untapped_creatures: Enum.count(creatures, &(not &1.tapped)),
+      creature_value: creatures |> Enum.map(&Fight.value(state, &1)) |> Enum.sum(),
+      lifelink:
+        creatures
+        |> Enum.filter(&Characteristics.has?(state, &1, :lifelink))
+        |> Enum.map(&max(Characteristics.power(state, &1), 0))
+        |> Enum.sum(),
+      with_abilities: Enum.count(others, &abilities?(&1.card)),
       library: library,
       library_size: length(player.library),
       hidden: roles(player.hand ++ player.library),
       counters_now: min(hand.counter, div(untapped_of.(:U), 2)),
-      burn_now: min(hand.burn, untapped_of.(:R)),
-      lethal: 3 * hand.burn + power >= State.player(state, opponent).life
+      burn_now: min(length(burn), untapped_of.(:R)),
+      removal_now: castable(removal(player.hand), untapped),
+      face_damage: burn |> Enum.filter(&face?/1) |> Enum.map(&damage/1) |> Enum.sum()
     }
+  end
+
+  defp split_lands(objects), do: Enum.split_with(objects, &Card.land?(&1.card))
+
+  defp abilities?(card),
+    do: card.triggers != [] or Enum.any?(card.abilities, &(&1.kind == :activated))
+
+  defp removal(hand), do: for(o <- hand, Card.role(o.card) in [:burn, :removal], do: o.card)
+
+  # How many of these spells the untapped lands could pay for, cheapest first, one colour
+  # symbol at a time.
+  defp castable(cards, untapped) do
+    pool = untapped |> Enum.flat_map(&Enum.take(colours(&1), 1)) |> Enum.frequencies()
+
+    cards
+    |> Enum.sort_by(&Card.mana_value/1)
+    |> Enum.reduce_while({0, pool, length(untapped)}, fn card, {n, pool, left} ->
+      colours = Card.coloured_symbols(card)
+      needed = Enum.frequencies(colours)
+      cost = Card.mana_value(card)
+
+      if cost <= left and Enum.all?(needed, fn {c, k} -> Map.get(pool, c, 0) >= k end) do
+        pool = Enum.reduce(needed, pool, fn {c, k}, pool -> Map.update!(pool, c, &(&1 - k)) end)
+        {:cont, {n + 1, pool, left - cost}}
+      else
+        {:halt, {n, pool, left}}
+      end
+    end)
+    |> elem(0)
+  end
+
+  defp face?(card), do: Enum.any?(card.spell.targets, &(&1 in [:any, :player, :opponent]))
+  defp damage(card), do: Enum.sum(for {:damage, n, _} <- card.spell.effects, do: n)
+
+  # Power the other side couldn't block: fliers when they have no untapped flier or
+  # reach creature.
+  defp evasive_power(state, creatures, other) do
+    blockers = Enum.reject(other.creature_objects, & &1.tapped)
+
+    can_block_fliers? =
+      Enum.any?(blockers, fn b ->
+        Characteristics.has?(state, b, :flying) or Characteristics.has?(state, b, :reach)
+      end)
+
+    creatures
+    |> Enum.filter(fn c ->
+      blockers == [] or (Characteristics.has?(state, c, :flying) and not can_block_fliers?)
+    end)
+    |> Enum.map(&max(Characteristics.power(state, &1), 0))
+    |> Enum.sum()
   end
 
   defp against(side, opponent) do
     hidden = opponent.hidden
     total = max(Enum.sum(Map.values(hidden)), 1)
     spells = total - hidden.land
+    removal = side.hand.burn + side.hand.removal
 
     %{
-      burn_vs_creatures: side.hand.burn * hidden.creature / total,
+      removal_with_target: min(removal, opponent.creatures),
       counters_vs_spells: side.hand.counter * spells / total
     }
   end
@@ -116,7 +198,9 @@ defmodule Doppelgang.Value do
   defp values(side) do
     [
       side.life,
+      side.hand_size,
       side.hand.creature,
+      side.hand.burn + side.hand.removal,
       side.hand.burn,
       side.hand.counter,
       side.hand.discard,
@@ -127,21 +211,33 @@ defmodule Doppelgang.Value do
       side.power,
       side.toughness,
       side.untapped_creatures,
-      side.library.burn,
+      side.creature_value,
+      side.evasive,
+      side.lifelink,
+      side.with_abilities,
+      side.library.burn + side.library.removal,
       side.library.creature,
       side.library_size,
       side.counters_now,
-      side.burn_now,
+      side.removal_now,
       side.burn_through,
       if(side.lethal, do: 1, else: 0),
-      side.burn_vs_creatures,
+      side.removal_with_target,
       side.counters_vs_spells
     ]
   end
 
+  @roles %{land: 0, creature: 0, counter: 0, burn: 0, removal: 0, discard: 0, other: 0}
+
   defp roles(objects) do
-    counts = objects |> Enum.map(&Card.role(&1.card)) |> Enum.frequencies()
-    Map.merge(%{land: 0, creature: 0, counter: 0, burn: 0, discard: 0, other: 0}, counts)
+    objects
+    |> Enum.map(
+      &(&1.card
+        |> Card.role()
+        |> then(fn r -> if Map.has_key?(@roles, r), do: r, else: :other end))
+    )
+    |> Enum.frequencies()
+    |> then(&Map.merge(@roles, &1))
   end
 
   defp colours(object),

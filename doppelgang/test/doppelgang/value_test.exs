@@ -6,9 +6,7 @@ defmodule Doppelgang.ValueTest do
   @deck Decks.get("UR")
 
   defp in_hand(f, side) do
-    for role <- ["creatures", "burn spells", "counter spells", "discard spells", "lands"],
-        reduce: 0.0,
-        do: (sum -> sum + f["#{side} #{role} in hand"])
+    f["#{side} cards in hand"]
   end
 
   test "a position's features describe it from the given player's side" do

@@ -27,9 +27,22 @@ defmodule Doppelgang.Agents.Exchange do
   hand; only the first is made blind. Exchanges are short, so this rarely
   matters.
 
-  Only priority decisions are searched, and land plays are left to the
-  rule-based agent too: the value function never saw a player hold a land
-  back, so it can't judge that. Options: `max_spells:` (spells cast in a
+  Attacks are searched as a whole, the way a player thinks "if I swing
+  with these, how will they block?": for each set of attackers worth
+  considering (every subset of up to four creatures that can attack; with
+  more, the rule-based plan with one creature added or taken away, all of
+  them, and none), it declares the attack in each possible world, plays
+  the opponent's blocks and both sides' tricks with the rule-based agent
+  through to the end of the opponent's next combat, so the counterattack
+  is part of the price of tapping, and judges where that leaves it. Then
+  it declares the best set one creature at a time. `attacks: false`
+  leaves attacks to the rule-based agent; `attack_horizon: :combat` judges
+  at the end of this combat instead.
+
+  Otherwise priority decisions are searched, including activated
+  abilities, and blocks and land plays are left to the rule-based agent:
+  the value function never saw a player hold a land back, so it can't
+  judge that. Options: `max_spells:` (spells cast or abilities activated in a
   step before both sides must pass, default 4), `max_worlds:` (default 6),
   `model:` (a value model; default the saved one, or the one saved at
   `model_path:`), plus any
@@ -62,6 +75,9 @@ defmodule Doppelgang.Agents.Exchange do
       max_spells: Keyword.get(opts, :max_spells, 4),
       max_worlds: Keyword.get(opts, :max_worlds, 6),
       playouts: Keyword.get(opts, :playouts, 0),
+      attacks: Keyword.get(opts, :attacks, true),
+      attack_horizon: Keyword.get(opts, :attack_horizon, :their_combat),
+      attack_plan: nil,
       rules_opts: opts,
       rules: Rules.init(player, opts),
       rng: :rand.seed_s(:exsss, {seed, player + 1, 13})
@@ -74,15 +90,120 @@ defmodule Doppelgang.Agents.Exchange do
     agent = %{agent | rules: rules}
     # Land plays are left to the rule-based agent: with these decks it's always right to
     # make one, and the value function never saw a player hold a land back, so it can't judge it.
-    searchable? =
-      agent.deck && agent.opponent_deck && decision.kind == :priority and
-        not match?({:play_land, _}, rules_choice)
+    known_decks? = agent.deck != nil and agent.opponent_deck != nil
 
-    case if(searchable?, do: candidates(view.hand, decision.options), else: []) do
-      options when length(options) >= 2 -> search(view, rules_choice, options, agent)
-      [only] -> {only, agent}
-      _ -> {rules_choice, agent}
+    searchable? =
+      known_decks? and decision.kind == :priority and not match?({:play_land, _}, rules_choice)
+
+    cond do
+      decision.kind == :attack and known_decks? and agent.attacks ->
+        attack(view, decision, agent)
+
+      true ->
+        case if(searchable?, do: candidates(view, decision.options), else: []) do
+          options when length(options) >= 2 -> search(view, rules_choice, options, agent)
+          [only] -> {only, agent}
+          _ -> {rules_choice, agent}
+        end
     end
+  end
+
+  ## Attacks
+
+  # Attacks are planned as a whole when the declaration starts, then declared one by one.
+  defp attack(view, %Decision{context: %{declared: []}} = decision, agent) do
+    eligible = for {:attack, id} <- decision.options, do: id
+    rules_set = rules_attack(view, decision, agent)
+
+    sets =
+      [rules_set | attack_sets(eligible, rules_set)]
+      |> Enum.map(&Enum.sort/1)
+      |> Enum.uniq()
+
+    {plan, rng} =
+      case sets do
+        [only] ->
+          {only, agent.rng}
+
+        _ ->
+          {scored, rng} = score(view, Enum.map(sets, &{:attack_set, &1}), agent)
+          # The rule-based plan comes first, so it wins ties.
+          {{:attack_set, best}, _} = Enum.max_by(scored, fn {_, %{value: v}} -> v end)
+          {best, rng}
+      end
+
+    declare(decision, %{agent | attack_plan: plan, rng: rng})
+  end
+
+  defp attack(_view, decision, agent), do: declare(decision, agent)
+
+  defp declare(%Decision{options: options}, agent) do
+    case Enum.find(agent.attack_plan || [], &({:attack, &1} in options)) do
+      nil -> {:done, %{agent | attack_plan: nil}}
+      id -> {{:attack, id}, %{agent | attack_plan: List.delete(agent.attack_plan, id)}}
+    end
+  end
+
+  # The creatures the rule-based agent would attack with.
+  defp rules_attack(view, decision, agent) do
+    Stream.unfold({decision.options, []}, fn {options, declared} ->
+      d = %{decision | options: options, context: %{declared: declared}}
+
+      case Rules.choose(view, d, agent.rules) do
+        {{:attack, id}, _} -> {id, {List.delete(options, {:attack, id}), [id | declared]}}
+        _ -> nil
+      end
+    end)
+    |> Enum.to_list()
+  end
+
+  # Every subset of up to four possible attackers; with more, the rule-based plan with one
+  # creature added or taken away, attacking with everything and with nothing.
+  defp attack_sets(eligible, _rules_set) when length(eligible) <= 4, do: subsets(eligible)
+
+  defp attack_sets(eligible, rules_set) do
+    toggled =
+      for id <- eligible,
+          do: if(id in rules_set, do: List.delete(rules_set, id), else: [id | rules_set])
+
+    [eligible, [] | toggled]
+  end
+
+  defp subsets([]), do: [[]]
+  defp subsets([x | rest]), do: for(s <- subsets(rest), set <- [s, [x | s]], do: set)
+
+  # Declares the attack, then plays on with rule-based players (blocks, tricks and damage
+  # as the opponent would play them) and judges where it ends: by default after the
+  # opponent's next combat, so the counterattack that tapped attackers can't block is
+  # part of the price; with `attack_horizon: :combat`, at the end of this combat.
+  defp through_combat(state, ids, ctx) do
+    state =
+      Enum.reduce(
+        ids ++ [:done],
+        state,
+        &act!(&2, if(&1 == :done, do: :done, else: {:attack, &1}))
+      )
+
+    seats = Map.new(Map.keys(ctx.decks), &{&1, {Rules, Rules.init(&1, rules_opts(ctx, &1))}})
+    turn = if ctx.agent.attack_horizon == :combat, do: state.turn, else: state.turn + 1
+
+    result =
+      Game.run(state, seats,
+        until: fn s ->
+          s.stack == [] and s.pending == nil and
+            (s.turn > turn or (s.turn == turn and s.step in [:main2, :end]))
+        end
+      )
+
+    case result do
+      %{result: nil, state: state} -> leaf(state, ctx)
+      %{result: %{winner: winner}} -> if winner == ctx.me, do: 1.0, else: 0.0
+    end
+  end
+
+  defp act!(state, action) do
+    {:ok, state} = Doppelgang.act(state, action)
+    state
   end
 
   defp search(view, rules_choice, options, agent) do
@@ -137,6 +258,8 @@ defmodule Doppelgang.Agents.Exchange do
 
   ## The exchange
 
+  defp after_option(state, {:attack_set, ids}, ctx, _spells), do: through_combat(state, ids, ctx)
+
   defp after_option(state, option, ctx, spells) do
     {next, spells} = step(state, option, spells)
     value(next, ctx, spells)
@@ -145,7 +268,8 @@ defmodule Doppelgang.Agents.Exchange do
   # Takes an option, counting spells cast.
   defp step(state, option, spells) do
     {:ok, next} = Doppelgang.act(state, option)
-    {next, if(match?({:cast, _}, option), do: spells + 1, else: spells)}
+    spent? = match?({:cast, _}, option) or match?({:activate, _, _}, option)
+    {next, if(spent?, do: spells + 1, else: spells)}
   end
 
   defp value(state, ctx, spells) do
@@ -164,7 +288,7 @@ defmodule Doppelgang.Agents.Exchange do
         options =
           if spells >= ctx.agent.max_spells,
             do: [:pass],
-            else: candidates(view.hand, decision.options)
+            else: candidates(view, decision.options)
 
         values =
           for option <- options do
@@ -248,7 +372,7 @@ defmodule Doppelgang.Agents.Exchange do
   def worlds(view, them, deck) do
     # Cards a reveal showed are in the hand for certain; the rest of it is unknown.
     known = Knowledge.known_in_hand(view, them)
-    known_roles = known |> Enum.map(&Card.role(Card.get(&1))) |> Enum.frequencies()
+    known_roles = known |> Enum.map(&kind(Card.get(&1))) |> Enum.frequencies()
     hand_size = view.players[them].hand - length(known)
 
     unseen =
@@ -256,7 +380,7 @@ defmodule Doppelgang.Agents.Exchange do
         Map.update(unseen, name, 0, &max(&1 - 1, 0))
       end)
 
-    by_role = Enum.group_by(unseen, fn {name, _} -> Card.role(Card.get(name)) end)
+    by_role = Enum.group_by(unseen, fn {name, _} -> kind(Card.get(name)) end)
     count = fn role -> by_role |> Map.get(role, []) |> Enum.map(&elem(&1, 1)) |> Enum.sum() end
     counters = count.(:counter)
     burn = count.(:burn)
@@ -318,6 +442,15 @@ defmodule Doppelgang.Agents.Exchange do
     do: Enum.reduce(1..min(k, n - k)//1, 1.0, fn i, acc -> acc * (n - min(k, n - k) + i) / i end)
 
   # A concrete hand with these counts, taking names in proportion to what's unseen.
+  # What matters about a hidden card here: whether it's a land, a counter spell, burn
+  # (what open mana could answer with right now), or anything else.
+  defp kind(card) do
+    case Card.role(card) do
+      role when role in [:land, :counter, :burn] -> role
+      _ -> :other
+    end
+  end
+
   defp hand(by_role, lands, c, b, o) do
     picks = [land: lands, counter: c, burn: b, other: o]
 
@@ -342,17 +475,32 @@ defmodule Doppelgang.Agents.Exchange do
 
   ## Options
 
-  # One option per distinct card, and no tapping mana or playing lands at priority.
-  defp candidates(hand, options) do
+  # One option per distinct card or ability, and no tapping for mana or playing lands at
+  # priority.
+  defp candidates(view, options) do
     options
-    |> Enum.reject(&(match?({:activate, _, _}, &1) or match?({:play_land, _}, &1)))
+    |> Enum.filter(fn
+      {:play_land, _} -> false
+      {:activate, id, i} -> activated?(view, id, i)
+      _ -> true
+    end)
     |> Enum.uniq_by(fn
-      {kind, id} when kind in [:cast, :play_land] ->
-        {kind, Enum.find(hand, &(&1.id == id)).card.name}
+      {:cast, id} ->
+        {:cast, Enum.find(view.hand, &(&1.id == id)).card.name}
+
+      {:activate, id, i} ->
+        {:activate, Enum.find(view.battlefield, &(&1.id == id)).card.name, i}
 
       option ->
         option
     end)
+  end
+
+  defp activated?(view, id, i) do
+    case Enum.find(view.battlefield, &(&1.id == id)) do
+      nil -> false
+      o -> match?(%{kind: :activated}, Enum.at(Card.abilities(o.card), i))
+    end
   end
 
   defp colours(object),

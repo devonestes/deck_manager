@@ -72,4 +72,53 @@ defmodule Doppelgang.Agents.ExchangeTest do
     # Four playouts per hand, averaged over hands: a multiple of a quarter in each.
     assert value >= 0.0 and value <= 1.0
   end
+
+  describe "attacks" do
+    import Doppelgang.Scenario
+
+    # Decklists that hold the creatures put on the battlefield, so card counting can
+    # account for them, and no lands: these players never play one, so card counting
+    # concludes they hold none.
+    @lions List.duplicate("Savannah Lions", 58) ++ ["Grizzly Bears", "Giant Spider"]
+
+    # Puts a card from the bottom of the player's library onto the battlefield, so every
+    # card is where card counting expects it.
+    defp from_library(s, p, name) do
+      card = Enum.find(State.player(s, p).library, &(&1.card.name == name))
+      s = State.update_player(s, p, &%{&1 | library: List.delete(&1.library, card)})
+      creature = %{card | controller: p, summoning_sick: false}
+      {card.id, %{s | battlefield: s.battlefield ++ [creature]}}
+    end
+
+    defp attack_values(s, attacker) do
+      view = Doppelgang.view(s, s.active)
+      agent = Exchange.init(s.active, deck: @lions, opponent_deck: @lions, seed: 1)
+      {scored, _} = Exchange.score(view, [{:attack_set, []}, {:attack_set, [attacker]}], agent)
+      Map.new(scored, fn {{:attack_set, set}, %{value: v}} -> {set, v} end)
+    end
+
+    test "an attack is judged by how the opponent would block it" do
+      {s, first, second} = start([@lions, @lions])
+      {bears, s} = from_library(s, first, "Grizzly Bears")
+      {_spider, s} = from_library(s, second, "Giant Spider")
+      values = attack_values(to_attacks(s), bears)
+      assert values[[]] > values[[bears]]
+
+      {s, first, _} = start([@lions, @lions])
+      {bears, s} = from_library(s, first, "Grizzly Bears")
+      values = attack_values(to_attacks(s), bears)
+      assert values[[bears]] > values[[]]
+    end
+
+    test "declares the attack it chose one creature at a time, in whole games" do
+      decks = [Doppelgang.Decks.get("WG"), Doppelgang.Decks.get("BR")]
+
+      for seed <- 1..2 do
+        agents = [{Exchange, [seed: seed]}, {Rules, []}]
+        result = Doppelgang.Game.play(decks, agents, seed: seed)
+        assert result.result.winner in [0, 1, nil]
+        assert Enum.any?(result.state.events, &match?({:attack, 0, [_ | _]}, &1))
+      end
+    end
+  end
 end
