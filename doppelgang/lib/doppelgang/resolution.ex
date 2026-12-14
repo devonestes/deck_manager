@@ -21,6 +21,16 @@ defmodule Doppelgang.Resolution do
 
   def resolve_top(%State{stack: [spell | _]} = s) do
     cond do
+      # 608.2b: an ability whose targets are all illegal doesn't resolve either.
+      spell.ability != nil and spell.targets != [] and
+          not Enum.any?(spell.targets, &legal_target?(s, spell, &1)) ->
+        s |> State.event({:fizzle, spell.card.name, spell.id}) |> finish(spell)
+
+      spell.ability != nil ->
+        s
+        |> State.event({:resolve_ability, spell.card.name, spell.id})
+        |> run(spell, spell.ability.effects)
+
       Card.permanent?(spell.card) ->
         s = State.event(s, {:resolve, spell.card.name, spell.id})
         {object, s} = State.move(s, spell.controller, :stack, spell.id, :battlefield)
@@ -82,6 +92,10 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  # An ability that has resolved just leaves the stack (it's not a card).
+  defp finish(s, %Object{ability: %{}} = ability),
+    do: %{s | stack: Enum.reject(s.stack, &(&1.id == ability.id))}
+
   # 608.2n: an instant or sorcery goes to its owner's graveyard as the last step of resolving.
   defp finish(s, spell) do
     {_, s} = State.move(s, spell.owner, :stack, spell.id, :graveyard)
@@ -123,6 +137,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:tap, i}), do: i
   defp target_index({:gain_life_equal_to_power, i}), do: i
   defp target_index({:create_tokens, _n, _token}), do: :you
+  defp target_index({:pump_attackers, _power, _toughness, _which}), do: nil
 
   defp apply_effect(s, {:damage, amount, _}, spell, target),
     do: Damage.deal(s, spell, target, amount, :damage)
@@ -191,6 +206,21 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:return_to_hand, _}, _spell, {:permanent, id}),
     do: s |> State.leave_battlefield(State.permanent(s, id), :hand) |> elem(1)
 
+  defp apply_effect(s, {:return_to_hand, _}, spell, {:card, id}) do
+    p = spell.controller
+    {card, s} = State.move(s, p, :graveyard, id, :hand)
+    State.event(s, {:return_from_graveyard, p, card.card.name})
+  end
+
+  # 702.91a (battle cry): each other attacking creature gets +power/+toughness.
+  defp apply_effect(s, {:pump_attackers, power, toughness, :others}, spell, nil) do
+    source = spell.ability && spell.ability.source
+
+    for id <- s.attackers, id != source, State.permanent(s, id) != nil, reduce: s do
+      s -> State.add_effect(s, id, %{power: power, toughness: toughness})
+    end
+  end
+
   # 701.26a: to tap a permanent, turn it sideways.
   defp apply_effect(s, {:tap, _}, _spell, {:permanent, id}),
     do: s |> State.update_permanent(id, &%{&1 | tapped: true}) |> State.event({:tap, id})
@@ -243,6 +273,9 @@ defmodule Doppelgang.Resolution do
   # controller (702.11b).
   defp legal_target?(s, _spell, {:player, p}), do: p in s.order
   defp legal_target?(s, _spell, {:spell, id}), do: Enum.any?(s.stack, &(&1.id == id))
+
+  defp legal_target?(s, spell, {:card, id}),
+    do: Enum.any?(State.player(s, spell.controller).graveyard, &(&1.id == id))
 
   defp legal_target?(s, spell, {:permanent, id}) do
     case State.permanent(s, id) do

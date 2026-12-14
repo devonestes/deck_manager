@@ -11,6 +11,14 @@ defmodule Doppelgang.Card do
   keyword abilities printed on a card (702), such as `:flying`; see
   `Doppelgang.Characteristics` for what each does.
 
+  `triggers` are its triggered abilities (603), each
+  `%{when: event, targets: [requirement], effects: [effect]}` with effects
+  as for spells below, plus `{:pump_attackers, power, toughness, :others}`
+  (battle cry, 702.91). `when` is `:enters` ("when this enters", 603.6a),
+  `:dies` ("when this dies", 603.6c, 603.10a), `:attacks` ("whenever this
+  attacks", 508.3a) or `:your_upkeep` ("at the beginning of your upkeep",
+  503.1). Targets may also be `:creature_card_in_your_graveyard`.
+
   An instant or sorcery's effect is `%{targets: [requirement], effects: [effect]}`.
   Target requirements: `:any` (115.4: a creature or a player here),
   `:creature`, `:player`, `:opponent` or `:spell`. Effects, applied in
@@ -47,7 +55,8 @@ defmodule Doppelgang.Card do
     spell: nil,
     power: nil,
     toughness: nil,
-    keywords: []
+    keywords: [],
+    triggers: []
   ]
 
   @type t :: %__MODULE__{}
@@ -55,6 +64,18 @@ defmodule Doppelgang.Card do
 
   spell = fn types, cost, targets, effects ->
     %{types: types, mana_cost: cost, spell: %{targets: targets, effects: effects}}
+  end
+
+  creature = fn cost, power, toughness, subtypes, keywords, triggers ->
+    %{
+      types: [:creature],
+      subtypes: subtypes,
+      mana_cost: cost,
+      power: power,
+      toughness: toughness,
+      keywords: keywords,
+      triggers: triggers
+    }
   end
 
   @cards %{
@@ -97,6 +118,54 @@ defmodule Doppelgang.Card do
     "Angel's Mercy" => spell.([:instant], [2, :W, :W], [], [{:gain_life, 7, :you}]),
     "Raise the Alarm" => spell.([:instant], [1, :W], [], [{:create_tokens, 2, "Soldier"}]),
     "Mind Rot" => spell.([:sorcery], [2, :B], [:player], [{:discard, 2, 0}]),
+    # Permanents with triggered abilities.
+    "Elvish Visionary" =>
+      creature.([1, :G], 1, 1, [:elf, :shaman], [], [
+        %{when: :enters, targets: [], effects: [{:draw, 1, :you}]}
+      ]),
+    "Lone Missionary" =>
+      creature.([1, :W], 2, 1, [:kor, :monk], [], [
+        %{when: :enters, targets: [], effects: [{:gain_life, 4, :you}]}
+      ]),
+    "Attended Knight" =>
+      creature.([2, :W], 2, 2, [:human, :knight], [:first_strike], [
+        %{when: :enters, targets: [], effects: [{:create_tokens, 1, "Soldier"}]}
+      ]),
+    "Flametongue Kavu" =>
+      creature.([3, :R], 4, 2, [:kavu], [], [
+        %{when: :enters, targets: [:creature], effects: [{:damage, 4, 0}]}
+      ]),
+    "Gravedigger" =>
+      creature.([3, :B], 2, 2, [:zombie], [], [
+        %{
+          when: :enters,
+          targets: [:creature_card_in_your_graveyard],
+          effects: [{:return_to_hand, 0}]
+        }
+      ]),
+    "Doomed Traveler" =>
+      creature.([:W], 1, 1, [:human, :soldier], [], [
+        %{when: :dies, targets: [], effects: [{:create_tokens, 1, "Spirit"}]}
+      ]),
+    "Perilous Myr" =>
+      Map.put(
+        creature.([2], 1, 1, [:phyrexian, :myr], [], [
+          %{when: :dies, targets: [:any], effects: [{:damage, 2, 0}]}
+        ]),
+        :types,
+        [:artifact, :creature]
+      ),
+    "Accorder Paladin" =>
+      creature.([1, :W], 3, 1, [:human, :knight], [], [
+        %{when: :attacks, targets: [], effects: [{:pump_attackers, 1, 0, :others}]}
+      ]),
+    "Phyrexian Arena" => %{
+      types: [:enchantment],
+      mana_cost: [1, :B, :B],
+      triggers: [
+        %{when: :your_upkeep, targets: [], effects: [{:draw, 1, :you}, {:lose_life, 1, :you}]}
+      ]
+    },
     "Duress" => %{
       types: [:sorcery],
       mana_cost: [:B],
@@ -157,7 +226,14 @@ defmodule Doppelgang.Card do
 
   # 111.4: a token's characteristics are set by the effect that creates it.
   @tokens %{
-    "Soldier" => %{types: [:creature], subtypes: [:soldier], power: 1, toughness: 1}
+    "Soldier" => %{types: [:creature], subtypes: [:soldier], power: 1, toughness: 1},
+    "Spirit" => %{
+      types: [:creature],
+      subtypes: [:spirit],
+      power: 1,
+      toughness: 1,
+      keywords: [:flying]
+    }
   }
 
   @doc "Tokens effects can create, by name."
@@ -185,12 +261,16 @@ defmodule Doppelgang.Card do
 
   def creature?(%__MODULE__{types: types}), do: :creature in types
   def artifact?(%__MODULE__{types: types}), do: :artifact in types
+  def enchantment?(%__MODULE__{types: types}), do: :enchantment in types
   def instant?(%__MODULE__{types: types}), do: :instant in types
   def sorcery?(%__MODULE__{types: types}), do: :sorcery in types
 
   @doc "110.4: lands, creatures, artifacts, enchantments, planeswalkers and battles are permanents."
   def permanent?(%__MODULE__{types: types}),
     do: Enum.any?(types, &(&1 in [:land, :creature, :artifact, :enchantment]))
+
+  @doc "A name's card, or token if it's a token's (for objects known only by name)."
+  def get_any(name), do: if(Map.has_key?(@tokens, name), do: token(name), else: get(name))
 
   @doc "The target requirements of a spell, if it has any."
   def targets(%__MODULE__{spell: nil}), do: []
@@ -210,6 +290,7 @@ defmodule Doppelgang.Card do
     cond do
       land?(card) -> :land
       creature?(card) -> :creature
+      card.spell == nil -> :other
       :counter in kinds -> :counter
       :damage in kinds -> :burn
       Enum.any?(kinds, &(&1 in [:destroy, :exile, :return_to_hand])) -> :removal

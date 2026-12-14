@@ -6,7 +6,7 @@ defmodule Doppelgang.Turn do
   to make or the game is over.
   """
 
-  alias Doppelgang.{Card, Characteristics, Combat, State}
+  alias Doppelgang.{Card, Characteristics, Combat, State, Triggers}
 
   @steps [
     :untap,
@@ -133,11 +133,25 @@ defmodule Doppelgang.Turn do
 
   @doc """
   117.5: state-based actions are checked whenever a player would receive
-  priority; if that ends the game nobody gets priority.
+  priority; if that ends the game nobody gets priority. 603.3: then
+  abilities that have triggered go on the stack, and the checks repeat.
   """
   def give_priority(%State{} = s, p) do
     s = check_state_based_actions(s)
-    if s.result, do: s, else: %{s | priority: p}
+
+    cond do
+      s.result != nil ->
+        s
+
+      s.event_count == s.trigger_mark ->
+        %{s | priority: p}
+
+      true ->
+        case Triggers.collect(s) do
+          {[], s} -> %{s | priority: p}
+          {triggered, s} -> Triggers.put_on_stack(%{s | priority: nil}, triggered, p)
+        end
+    end
   end
 
   # 704.3: state-based actions happen all at once, and are checked again until none apply.

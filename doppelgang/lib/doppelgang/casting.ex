@@ -74,8 +74,13 @@ defmodule Doppelgang.Casting do
   def candidates(%State{} = s, :player, _caster, _casting),
     do: for(p <- s.order, do: {:player, p})
 
+  # 113.7, 701.6: abilities on the stack aren't spells.
   def candidates(%State{} = s, :spell, _caster, casting),
-    do: for(spell <- s.stack, spell.id != casting, do: {:spell, spell.id})
+    do: for(spell <- s.stack, spell.id != casting, spell.ability == nil, do: {:spell, spell.id})
+
+  def candidates(%State{} = s, :creature_card_in_your_graveyard, caster, _casting) do
+    for o <- State.player(s, caster).graveyard, Card.creature?(o.card), do: {:card, o.id}
+  end
 
   def candidates(%State{} = s, :opponent, caster, _casting),
     do: for(p <- s.order, p != caster, do: {:player, p})

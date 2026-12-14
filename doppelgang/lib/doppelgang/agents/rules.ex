@@ -65,7 +65,7 @@ defmodule Doppelgang.Agents.Rules do
 
   @behaviour Doppelgang.Agent
 
-  alias Doppelgang.{Card, Characteristics, Combat, Decision, Knowledge}
+  alias Doppelgang.{Card, Characteristics, Combat, Decision, Knowledge, Object}
   alias Doppelgang.Agents.{Fight, Spells}
 
   @impl true
@@ -99,8 +99,11 @@ defmodule Doppelgang.Agents.Rules do
   defp decide(view, %Decision{kind: :target, options: options, context: context}, config) do
     spell = Enum.find(view.stack, &(&1.id == context.spell))
 
-    Spells.target(view, spell, context.requirement, options) ||
-      burn_or_counter_target(view, options, context, config)
+    if spell.ability,
+      do: Spells.ability_target(view, spell, context.requirement, options),
+      else:
+        Spells.target(view, spell, context.requirement, options) ||
+          burn_or_counter_target(view, options, context, config)
   end
 
   defp decide(view, %Decision{kind: :pay, options: options, context: %{cost: cost}}, _config) do
@@ -237,7 +240,7 @@ defmodule Doppelgang.Agents.Rules do
 
   defp counter_to_cast(view, options, config) do
     with [top | _] <- view.stack,
-         true <- top.controller != view.player,
+         true <- top.controller != view.player and top.ability == nil,
          true <- threat?(view, top, config),
          id when id != nil <- castable(view, options, :counter) do
       {:cast, id}
@@ -260,7 +263,7 @@ defmodule Doppelgang.Agents.Rules do
 
       :burn ->
         damage =
-          for {:damage, n, i} <- spell.card.spell.effects,
+          for {:damage, n, i} <- Object.effects(spell),
               Enum.at(spell.targets, i) == {:player, me},
               reduce: 0,
               do: (total -> total + n)
@@ -436,6 +439,7 @@ defmodule Doppelgang.Agents.Rules do
 
     choice =
       creatures
+      |> Enum.reject(fn {_, card} -> Spells.backfires?(view, card) end)
       |> Enum.filter(fn {_, card} ->
         cond do
           :flash in card.keywords -> their_end_step?

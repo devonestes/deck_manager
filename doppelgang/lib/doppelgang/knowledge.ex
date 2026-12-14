@@ -21,7 +21,7 @@ defmodule Doppelgang.Knowledge do
       (view.players[p].graveyard ++
          view.players[p].exile ++
          Enum.filter(view.battlefield ++ view.stack, &(&1.owner == p)))
-      |> Enum.reject(& &1.token)
+      |> Enum.reject(&(&1.token or &1.ability != nil))
 
     seen
     |> Enum.map(& &1.card.name)
@@ -33,7 +33,7 @@ defmodule Doppelgang.Knowledge do
 
   @doc """
   Cards known to be in player `p`'s hand: what their last reveal showed,
-  plus cards returned to their hand from the battlefield, less the cards
+  plus cards returned to their hand from the battlefield or graveyard, less the cards
   they've cast, played or discarded since. Names, in no
   particular order.
   """
@@ -47,6 +47,7 @@ defmodule Doppelgang.Knowledge do
       {:play_land, ^p, name, _}, known -> List.delete(known, name)
       {:discard, ^p, name}, known -> List.delete(known, name)
       {:leaves, ^p, name, _, :hand}, known -> if Card.card?(name), do: [name | known], else: known
+      {:return_from_graveyard, ^p, name}, known -> [name | known]
       _, known -> known
     end)
   end
@@ -187,6 +188,9 @@ defmodule Doppelgang.Knowledge do
     do: %{t | hand: t.hand - 1, cards_seen: t.cards_seen + 1}
 
   # A permanent returned to their hand is a known nonland card back among the hidden ones.
+  defp track({:return_from_graveyard, p, _}, t, p, _, _, _),
+    do: %{t | hand: t.hand + 1, cards_seen: t.cards_seen - 1}
+
   defp track({:leaves, p, name, _, :hand}, t, p, _, _, _) do
     if Card.card?(name), do: %{t | hand: t.hand + 1, cards_seen: t.cards_seen - 1}, else: t
   end

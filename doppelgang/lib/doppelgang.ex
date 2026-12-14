@@ -4,8 +4,9 @@ defmodule Doppelgang do
   card at a time. So far it knows the five basic lands, Savannah Lions,
   Counterspell, Duress, Lightning Bolt and Grizzly Bears (one spell per
   colour, played in the ten two-colour decks of `Doppelgang.Decks`),
-  creatures with keyword abilities (`Doppelgang.Characteristics`), and
-  instants and sorceries with common one-shot effects (`Doppelgang.Card`). Random
+  creatures with keyword abilities (`Doppelgang.Characteristics`),
+  instants and sorceries with common one-shot effects (`Doppelgang.Card`),
+  and permanents with triggered abilities (`Doppelgang.Triggers`). Random
   decks from the whole pool come from `Doppelgang.Decks.random/2`.
 
   The engine is a pure function of its state. At every point it can say
@@ -36,7 +37,9 @@ defmodule Doppelgang do
   destroying, exiling and returning creatures to hand, tapping, tokens
   (which cease to exist off the battlefield), +1/+1 counters, effects that
   last until end of turn (layers 6 and 7c), discarding cards of a player's
-  choice, discarding to hand size, and losing at 0 life or by
+  choice, triggered abilities (enters, dies, attacks and upkeep triggers,
+  put on the stack in APNAP order with their targets, removed without
+  one), enchantments, discarding to hand size, and losing at 0 life or by
   drawing from an empty library.
   """
 

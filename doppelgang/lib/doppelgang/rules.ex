@@ -5,7 +5,7 @@ defmodule Doppelgang.Rules do
   options; `Doppelgang.act/2` checks that before calling it.
   """
 
-  alias Doppelgang.{Card, Casting, Combat, Decision, Mana, Resolution, State, Turn}
+  alias Doppelgang.{Card, Casting, Combat, Decision, Mana, Resolution, State, Triggers, Turn}
 
   # A player who has already mulliganed 7 times keeps an empty hand whatever
   # they do, so mulliganing again changes nothing; stopping here keeps a
@@ -41,6 +41,7 @@ defmodule Doppelgang.Rules do
 
   def decision(%State{pending: {:casting, _, _, _, _}} = s), do: Casting.decision(s)
   def decision(%State{pending: {:resolving, _, _, _}} = s), do: Resolution.decision(s)
+  def decision(%State{pending: {:trigger_targets, _, _, _, _}} = s), do: Triggers.decision(s)
 
   def decision(%State{pending: {kind, _, _}} = s)
       when kind in [:declare_attackers, :declare_blockers],
@@ -115,6 +116,9 @@ defmodule Doppelgang.Rules do
 
   def apply(%State{pending: {:resolving, _, _, _}} = s, action),
     do: s |> Resolution.apply(action) |> after_resolution()
+
+  def apply(%State{pending: {:trigger_targets, _, _, _, _}} = s, action),
+    do: Triggers.apply(s, action)
 
   def apply(%State{pending: {kind, _, _}} = s, action)
       when kind in [:declare_attackers, :declare_blockers],

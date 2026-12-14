@@ -13,6 +13,8 @@ defmodule Doppelgang.State do
     * `{:casting, player, spell_id, targets_left, cost_left}` (see `Doppelgang.Casting`)
     * `{:resolving, spell_id, choice, effects_left}`: a spell waiting on a
       choice while it resolves (see `Doppelgang.Resolution`)
+    * `{:trigger_targets, player, ability_id, targets_left, then}`: targets
+      for a triggered ability being put on the stack (see `Doppelgang.Triggers`)
     * `{:declare_attackers, player, declared}`, `{:declare_blockers, player, blocks}`
       and `{:assign_combat_damage, player, attackers_left, assignments}`
       (see `Doppelgang.Combat`)
@@ -27,6 +29,8 @@ defmodule Doppelgang.State do
   all of them last until end of turn for now (514.2).
 
   `events` is newest first; `Doppelgang.events/1` gives them in order.
+  `event_count` counts them, and `trigger_mark` is how many had been
+  checked for triggered abilities (see `Doppelgang.Triggers`).
   """
 
   alias Doppelgang.{Card, Object, Player}
@@ -48,7 +52,9 @@ defmodule Doppelgang.State do
             result: nil,
             rng: nil,
             next_id: 1,
-            events: []
+            events: [],
+            event_count: 0,
+            trigger_mark: 0
 
   @type t :: %__MODULE__{}
 
@@ -85,7 +91,8 @@ defmodule Doppelgang.State do
     Enum.at(order, rem(i + 1, length(order)))
   end
 
-  def event(%__MODULE__{} = s, event), do: %{s | events: [event | s.events]}
+  def event(%__MODULE__{} = s, event),
+    do: %{s | events: [event | s.events], event_count: s.event_count + 1}
 
   def hand(s, p), do: player(s, p).hand
 

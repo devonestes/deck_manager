@@ -30,7 +30,7 @@ defmodule Doppelgang.Agents.Spells do
       opponent holds two or more cards.
   """
 
-  alias Doppelgang.{Card, Characteristics}
+  alias Doppelgang.{Card, Characteristics, Object}
   alias Doppelgang.Agents.Fight
 
   @doc "A spell to cast now, or nil."
@@ -55,6 +55,92 @@ defmodule Doppelgang.Agents.Spells do
       end
 
     if choice && {:target, choice} in options, do: {:target, choice}
+  end
+
+  ## Triggered abilities
+
+  @doc """
+  A target for one of its own triggered abilities: harmful effects at the
+  opponent (the best creature it would kill, else their best creature, or
+  their face for damage that can go there and when it's lethal or there's
+  nothing to kill), helpful ones at its own things, and the most valuable
+  creature card to get back from its graveyard.
+  """
+  def ability_target(view, ability, requirement, options) do
+    targets = for {:target, t} <- options, do: t
+    effects = Object.effects(ability)
+    damage = for({:damage, n, _} <- effects, do: n) |> Enum.sum()
+    them = opponent(view)
+
+    choice =
+      cond do
+        requirement == :creature_card_in_your_graveyard ->
+          graveyard = view.players[view.player].graveyard
+
+          Enum.max_by(targets, fn {:card, id} ->
+            Card.mana_value(object(graveyard, id).card)
+          end)
+
+        damage > 0 ->
+          damage_target(view, targets, damage, them)
+
+        true ->
+          mine = Enum.filter(targets, &mine?(view, &1))
+          if mine != [], do: Enum.max_by(mine, &target_value(view, &1)), else: hd(targets)
+      end
+
+    {:target, choice}
+  end
+
+  defp damage_target(view, targets, damage, them) do
+    creatures =
+      for {:permanent, id} = t <- targets,
+          c = object(view.battlefield, id),
+          do: {t, c}
+
+    {theirs, mine} = Enum.split_with(creatures, fn {_, c} -> c.controller == them end)
+
+    killed =
+      for {t, c} <- theirs,
+          Characteristics.toughness(view, c) - c.damage <= damage,
+          not Characteristics.has?(view, c, :indestructible),
+          do: {t, c}
+
+    face = {:player, them}
+
+    cond do
+      face in targets and view.players[them].life <= damage -> face
+      killed != [] -> killed |> Enum.max_by(&Fight.value(view, elem(&1, 1))) |> elem(0)
+      face in targets -> face
+      theirs != [] -> theirs |> Enum.max_by(&Fight.value(view, elem(&1, 1))) |> elem(0)
+      mine != [] -> mine |> Enum.min_by(&Fight.value(view, elem(&1, 1))) |> elem(0)
+      true -> hd(targets)
+    end
+  end
+
+  defp mine?(view, {:player, p}), do: p == view.player
+
+  defp mine?(view, {:permanent, id}),
+    do: match?(%{controller: c} when c == view.player, object(view.battlefield, id))
+
+  defp mine?(_view, _target), do: false
+
+  defp target_value(view, {:permanent, id}), do: Fight.value(view, object(view.battlefield, id))
+  defp target_value(_view, _target), do: 0.0
+
+  @doc """
+  Whether casting this permanent would turn its own enters ability against
+  us: a harmful ability that must target a creature when the opponent has
+  none we could target (Flametongue Kavu would have to hit our own).
+  """
+  def backfires?(view, card) do
+    Enum.any?(card.triggers, fn t ->
+      harmful =
+        Enum.any?(t.effects, fn e -> elem(e, 0) in [:damage, :destroy, :exile, :tap] end)
+
+      t.when == :enters and harmful and :creature in t.targets and
+        not Enum.any?(creatures(view, opponent(view)), &targetable?(view, &1))
+    end)
   end
 
   ## Removal
@@ -240,7 +326,7 @@ defmodule Doppelgang.Agents.Spells do
     case view.stack do
       [%{controller: controller, targets: targets} = spell | _] ->
         if controller != view.player and {:permanent, c.id} in targets do
-          hit = harm(spell.card)
+          hit = harm(spell)
           left = Characteristics.toughness(view, c) - c.damage
           left_boosted = Characteristics.toughness(boosted, c) - c.damage
           if left - hit <= 0 and left_boosted - hit > 0, do: Fight.value(view, c), else: 0.0
@@ -253,9 +339,9 @@ defmodule Doppelgang.Agents.Spells do
     end
   end
 
-  # Damage, or toughness lost, that a spell deals to its target.
-  defp harm(card) do
-    Enum.reduce(card.spell.effects, 0, fn
+  # Damage, or toughness lost, that a spell or ability on the stack deals to its target.
+  defp harm(stack_object) do
+    Enum.reduce(Object.effects(stack_object), 0, fn
       {:damage, n, _}, sum -> sum + n
       {:pump, _, t, _}, sum when t < 0 -> sum - t
       _, sum -> sum
@@ -291,7 +377,7 @@ defmodule Doppelgang.Agents.Spells do
     case view.stack do
       [%{controller: c, targets: targets} = spell | _] ->
         c != view.player and {:player, view.player} in targets and
-          harm(spell.card) >= view.players[view.player].life
+          harm(spell) >= view.players[view.player].life
 
       _ ->
         false

@@ -65,7 +65,9 @@ defmodule Doppelgang.Determinize do
       pending: view.pending,
       next_id: next_id,
       rng: rng,
-      events: view.events
+      events: view.events,
+      event_count: view.event_count,
+      trigger_mark: view.trigger_mark
     }
 
     {state, rng}
@@ -129,7 +131,7 @@ defmodule Doppelgang.Determinize do
       (view.players[p].graveyard ++
          view.players[p].exile ++
          own_hand ++ Enum.filter(view.battlefield ++ view.stack, &(&1.owner == p)))
-      |> Enum.reject(& &1.token)
+      |> Enum.reject(&(&1.token or &1.ability != nil))
 
     counts =
       Enum.reduce(seen, Enum.frequencies(deck), fn object, counts ->

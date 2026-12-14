@@ -9,6 +9,11 @@ defmodule Doppelgang.Object do
   began (302.6). `counters` counts counters on it by kind, such as
   `%{p1p1: 2}` (122). `token` marks a token (111): it ceases to exist once
   it leaves the battlefield (704.5d).
+
+  On the stack, `ability` marks a triggered ability rather than a spell
+  (113.7): `%{source: id, effects: [...]}`, and `card` is its source's
+  card. Abilities aren't spells or cards: nothing that counts cards or
+  targets spells sees them.
   """
 
   defstruct [
@@ -22,8 +27,14 @@ defmodule Doppelgang.Object do
     deathtouched: false,
     summoning_sick: false,
     counters: %{},
-    token: false
+    token: false,
+    ability: nil
   ]
 
   @type t :: %__MODULE__{}
+
+  @doc "What a stack object does when it resolves: an ability's or a spell's effects."
+  def effects(%__MODULE__{ability: %{effects: effects}}), do: effects
+  def effects(%__MODULE__{card: %{spell: %{effects: effects}}}), do: effects
+  def effects(%__MODULE__{}), do: []
 end

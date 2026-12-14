@@ -1,0 +1,131 @@
+defmodule Doppelgang.Triggers do
+  @moduledoc """
+  Triggered abilities (603).
+
+  An ability triggers when its event happens (603.2), but waits: the next
+  time a player would receive priority, after state-based actions, every
+  ability that triggered since the last time is put on the stack (603.3).
+  The engine finds them by reading the events logged since then
+  (`State.trigger_mark`), so any rule that logs an event can trigger
+  abilities without knowing about them:
+
+    * `{:enters, ...}`, `{:play_land, ...}`, `{:create_token, ...}`: "when
+      this enters" (603.6a)
+    * `{:dies, ...}`: "when this dies", a leaves-the-battlefield ability
+      that looks back in time at the creature as it last existed (603.10a)
+    * `{:attack, ...}`: "whenever this attacks" (508.3a)
+    * `{:step, :upkeep}`: "at the beginning of your upkeep" (503.1)
+
+  603.3b: the active player puts all of theirs on the stack first, in the
+  order they choose (here, the order they triggered), then the other
+  player, so the non-active player's resolve first. 603.3d: targets are
+  chosen as an ability is put on the stack; one that can't be given a
+  legal target is removed instead.
+
+  On the stack an ability is an `Doppelgang.Object` with `ability` set; it
+  resolves like a spell (608.2) and then ceases to exist.
+  """
+
+  alias Doppelgang.{Card, Casting, Decision, Object, State, Turn}
+
+  @doc """
+  Abilities that triggered since the last check, in the order they go on
+  the stack (603.3b), and the state with the check recorded.
+  """
+  def collect(%State{} = s) do
+    new = s.events |> Enum.take(s.event_count - s.trigger_mark) |> Enum.reverse()
+    s = %{s | trigger_mark: s.event_count}
+
+    triggered = Enum.flat_map(new, &triggered(s, &1))
+    {active, others} = Enum.split_with(triggered, &(&1.controller == s.active))
+    {active ++ others, s}
+  end
+
+  defp triggered(s, {kind, p, name, id}) when kind in [:enters, :play_land, :create_token],
+    do: abilities(s, id, name, p, :enters)
+
+  defp triggered(_s, {:dies, owner, name, id}),
+    do:
+      for(t <- triggers(Card.get_any(name), :dies), do: ability(owner, id, Card.get_any(name), t))
+
+  defp triggered(s, {:attack, p, attackers}),
+    do: Enum.flat_map(attackers, fn {id, name} -> abilities(s, id, name, p, :attacks) end)
+
+  defp triggered(s, {:step, :upkeep}) do
+    for o <- s.battlefield,
+        o.controller == s.active,
+        t <- triggers(o.card, :your_upkeep),
+        do: ability(o.controller, o.id, o.card, t)
+  end
+
+  defp triggered(_s, _event), do: []
+
+  defp abilities(s, id, name, p, event) do
+    card =
+      case State.permanent(s, id) do
+        nil -> Card.get_any(name)
+        object -> object.card
+      end
+
+    for t <- triggers(card, event), do: ability(p, id, card, t)
+  end
+
+  defp triggers(card, event), do: for(t <- card.triggers, t.when == event, do: t)
+
+  defp ability(controller, source, card, trigger),
+    do: %{controller: controller, source: source, card: card, trigger: trigger}
+
+  @doc """
+  Puts triggered abilities on the stack one at a time, asking for targets
+  as each goes on, then gives priority to `p` (who would have received it).
+  """
+  def put_on_stack(s, [], p), do: Turn.give_priority(%{s | passed: MapSet.new()}, p)
+
+  def put_on_stack(s, [t | rest], p) do
+    object = %Object{
+      id: s.next_id,
+      card: t.card,
+      owner: t.controller,
+      controller: t.controller,
+      ability: %{source: t.source, effects: t.trigger.effects}
+    }
+
+    s =
+      %{s | stack: [object | s.stack], next_id: s.next_id + 1}
+      |> State.event({:trigger, t.controller, t.card.name, object.id})
+
+    next_target(s, object, t.trigger.targets, {rest, p})
+  end
+
+  defp next_target(s, _object, [], {rest, p}), do: put_on_stack(%{s | pending: nil}, rest, p)
+
+  defp next_target(s, object, [requirement | _] = left, {rest, p} = then) do
+    if Casting.candidates(s, requirement, object.controller, object.id) == [] do
+      # 603.3d: no legal target, so the ability is removed from the stack.
+      s = %{s | stack: Enum.reject(s.stack, &(&1.id == object.id)), pending: nil}
+      s |> State.event({:removed, object.card.name, object.id}) |> put_on_stack(rest, p)
+    else
+      %{s | pending: {:trigger_targets, object.controller, object.id, left, then}, priority: nil}
+    end
+  end
+
+  def decision(%State{pending: {:trigger_targets, p, id, [requirement | _], _}} = s) do
+    options = for t <- Casting.candidates(s, requirement, p, id), do: {:target, t}
+
+    %Decision{
+      player: p,
+      kind: :target,
+      options: options,
+      context: %{spell: id, requirement: requirement}
+    }
+  end
+
+  def apply(%State{pending: {:trigger_targets, p, id, [_ | left], then}} = s, {:target, target}) do
+    s =
+      s
+      |> State.update_spell(id, &%{&1 | targets: &1.targets ++ [target]})
+      |> State.event({:target, p, id, target})
+
+    next_target(s, Enum.find(s.stack, &(&1.id == id)), left, then)
+  end
+end

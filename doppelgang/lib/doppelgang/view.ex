@@ -37,6 +37,8 @@ defmodule Doppelgang.View do
       battlefield: s.battlefield,
       stack: s.stack,
       events: s.events,
+      event_count: s.event_count,
+      trigger_mark: s.trigger_mark,
       players:
         Map.new(s.players, fn {q, player} ->
           {q,
