@@ -56,6 +56,22 @@ defmodule Doppelgang.Card do
   def known, do: Map.keys(@cards)
 
   def land?(%__MODULE__{types: types}), do: :land in types
+
+  @doc """
+  What a card is for, judged by what it does rather than its name: `:land`,
+  `:counter` (counters a spell), `:burn` (deals damage) or `:other`.
+  """
+  def role(%__MODULE__{} = card) do
+    effects = if card.spell, do: Enum.map(card.spell.effects, &elem(&1, 0)), else: []
+
+    cond do
+      land?(card) -> :land
+      :counter in effects -> :counter
+      :damage in effects -> :burn
+      true -> :other
+    end
+  end
+
   def instant?(%__MODULE__{types: types}), do: :instant in types
 
   @doc "All abilities, intrinsic ones from basic land types first."

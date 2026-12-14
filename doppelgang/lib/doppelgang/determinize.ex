@@ -1,0 +1,174 @@
+defmodule Doppelgang.Determinize do
+  @moduledoc """
+  Builds a full game state from one player's view plus a guess at what's
+  hidden from them, so an agent can play the game forward from it.
+
+  The guess comes from card counting, as in `Doppelgang.Knowledge`: each
+  player's hidden cards are their decklist minus every card of theirs that
+  has been seen. The deciding player's own hidden cards are their library,
+  shuffled. An opponent's hidden cards are shuffled and dealt into their
+  hand (its known size) and library.
+
+  Two things it doesn't know about: the order of cards a player put on the
+  bottom after a mulligan (their own included), and anything the opponent's
+  choices give away beyond how many lands they hold (below). Hidden cards get fresh
+  ids, so the sampled state's ids for them don't match the real game's.
+  """
+
+  alias Doppelgang.{Card, Object, Player, State}
+
+  @doc """
+  A state consistent with `view`, with hidden cards dealt at random using
+  `rng` (`:rand` state). `decks` maps each player to their decklist.
+  Returns `{state, rng}`. Raises if a decklist can't account for what's
+  been seen.
+
+  `lands_in_hand: %{player => distribution}` deals that player a hand
+  whose number of lands follows the distribution (`%{count => probability}`,
+  see `Doppelgang.Knowledge.lands_in_hand/3`) instead of chance. Counts the
+  hidden cards can't make are skipped; if none are possible, it's ignored.
+
+  `hands: %{player => [name]}` gives that player exactly this hand; their
+  library is the rest of their hidden cards, shuffled. Raises if the hidden
+  cards can't make that hand.
+  """
+  @spec sample(map, %{non_neg_integer => [String.t()]}, :rand.state(), keyword) ::
+          {State.t(), :rand.state()}
+  def sample(view, decks, rng, opts \\ []) do
+    lands_in_hand = Keyword.get(opts, :lands_in_hand, %{})
+    hands = Keyword.get(opts, :hands, %{})
+
+    {players, {next_id, rng}} =
+      Enum.map_reduce(view.order, {view.next_id, rng}, fn p, acc ->
+        deal = if hands[p], do: {:hand, hands[p]}, else: lands_in_hand[p]
+        {player, acc} = player(view, p, Map.fetch!(decks, p), deal, acc)
+        {{p, player}, acc}
+      end)
+
+    state = %State{
+      players: Map.new(players),
+      order: view.order,
+      battlefield: view.battlefield,
+      stack: view.stack,
+      attackers: view.attackers,
+      turn: view.turn,
+      active: view.active,
+      step: view.step,
+      priority: view.priority,
+      passed: view.passed,
+      pending: view.pending,
+      next_id: next_id,
+      rng: rng,
+      events: view.events
+    }
+
+    {state, rng}
+  end
+
+  defp player(view, p, deck, lands_in_hand, {next_id, rng}) do
+    public = view.players[p]
+    hand_size = if p == view.player, do: 0, else: public.hand
+    names = hidden(view, p, deck)
+
+    if length(names) != public.library + hand_size do
+      raise ArgumentError, "player #{p}'s decklist doesn't match what has been seen"
+    end
+
+    {{hand_names, library_names}, rng} = deal(names, hand_size, lands_in_hand, rng)
+
+    {objects, next_id} =
+      Enum.map_reduce(hand_names ++ library_names, next_id, fn name, id ->
+        {%Object{id: id, card: Card.get(name), owner: p, controller: p}, id + 1}
+      end)
+
+    {hand, library} =
+      if p == view.player, do: {view.hand, objects}, else: Enum.split(objects, hand_size)
+
+    player = %Player{
+      id: p,
+      life: public.life,
+      library: library,
+      hand: hand,
+      graveyard: public.graveyard,
+      mana: public.mana,
+      lands_played: public.lands_played,
+      mulligans: public.mulligans,
+      drew_from_empty: public.drew_from_empty
+    }
+
+    {player, {next_id, rng}}
+  end
+
+  # The decklist minus every card of theirs that `view.player` has seen.
+  defp hidden(view, p, deck) do
+    own_hand = if p == view.player, do: view.hand, else: []
+
+    seen =
+      view.players[p].graveyard ++
+        own_hand ++ Enum.filter(view.battlefield ++ view.stack, &(&1.owner == p))
+
+    counts =
+      Enum.reduce(seen, Enum.frequencies(deck), fn object, counts ->
+        Map.update(counts, object.card.name, -1, &(&1 - 1))
+      end)
+
+    if Enum.any?(counts, fn {_, n} -> n < 0 end) do
+      raise ArgumentError, "player #{p}'s decklist doesn't match what has been seen"
+    end
+
+    for {name, n} <- counts, _ <- 1..n//1, do: name
+  end
+
+  # Splits hidden cards into a hand of `size` and a shuffled library.
+  defp deal(names, size, {:hand, hand}, rng) do
+    library = names -- hand
+
+    if length(hand) != size or length(library) != length(names) - size do
+      raise ArgumentError, "the hidden cards can't make the hand #{inspect(hand)}"
+    end
+
+    {library, rng} = shuffle(library, rng)
+    {{hand, library}, rng}
+  end
+
+  defp deal(names, size, nil, rng) do
+    {shuffled, rng} = shuffle(names, rng)
+    {Enum.split(shuffled, size), rng}
+  end
+
+  defp deal(names, size, lands_in_hand, rng) do
+    {lands, others} = Enum.split_with(names, &Card.land?(Card.get(&1)))
+
+    # How many lands the hand gets: from the distribution, where the hidden cards allow it.
+    weights =
+      for {k, weight} <- Enum.sort(lands_in_hand),
+          weight > 0 and k <= size and k <= length(lands) and size - k <= length(others),
+          do: {k, weight}
+
+    if weights == [] do
+      deal(names, size, nil, rng)
+    else
+      {u, rng} = :rand.uniform_s(rng)
+      k = pick(weights, u * Enum.sum(Enum.map(weights, &elem(&1, 1))))
+      {lands, rng} = shuffle(lands, rng)
+      {others, rng} = shuffle(others, rng)
+      {hand_lands, rest_lands} = Enum.split(lands, k)
+      {hand_others, rest_others} = Enum.split(others, size - k)
+      {library, rng} = shuffle(rest_lands ++ rest_others, rng)
+      {{hand_lands ++ hand_others, library}, rng}
+    end
+  end
+
+  defp pick([{k, _}], _), do: k
+  defp pick([{k, w} | rest], x), do: if(x <= w, do: k, else: pick(rest, x - w))
+
+  defp shuffle(list, rng) do
+    {keyed, rng} =
+      Enum.map_reduce(list, rng, fn x, rng ->
+        {key, rng} = :rand.uniform_s(rng)
+        {{key, x}, rng}
+      end)
+
+    {keyed |> Enum.sort_by(&elem(&1, 0)) |> Enum.map(&elem(&1, 1)), rng}
+  end
+end

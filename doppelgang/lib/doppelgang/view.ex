@@ -1,8 +1,15 @@
 defmodule Doppelgang.View do
   @moduledoc """
-  What one player can see: their own hand and mana, public zones, and only
-  the sizes of hidden zones (opponents' hands, every library). Agents get
-  this, never the full state, so they can't peek.
+  What one player can see: their own hand, everything public, and only the
+  sizes of hidden zones (opponents' hands, every library). Agents get this,
+  never the full state, so they can't peek.
+
+  It holds every public part of the state (who has passed, a decision in
+  progress, mana pools, land drops), so a full state can be rebuilt from it
+  plus a guess at the hidden cards: see `Doppelgang.Determinize`.
+
+  `events` is the game's log, newest first. Everything in it is public: it
+  records that a player drew, never what.
   """
 
   alias Doppelgang.State
@@ -16,12 +23,17 @@ defmodule Doppelgang.View do
       active: s.active,
       step: s.step,
       priority: s.priority,
+      passed: s.passed,
+      pending: s.pending,
+      attackers: s.attackers,
       order: s.order,
+      next_id: s.next_id,
       hand: me.hand,
       mana: me.mana,
       lands_played: me.lands_played,
       battlefield: s.battlefield,
       stack: s.stack,
+      events: s.events,
       players:
         Map.new(s.players, fn {q, player} ->
           {q,
@@ -30,7 +42,10 @@ defmodule Doppelgang.View do
              library: length(player.library),
              hand: length(player.hand),
              graveyard: player.graveyard,
-             mulligans: player.mulligans
+             mana: player.mana,
+             lands_played: player.lands_played,
+             mulligans: player.mulligans,
+             drew_from_empty: player.drew_from_empty
            }}
         end)
     }

@@ -6,7 +6,7 @@ defmodule Mix.Tasks.Doppelgang.Match do
       mix doppelgang.match rules:play_or_draw=draw rules --games 2000
       mix doppelgang.match rules random --deck "Forest:60"
 
-  Agents are `random`, `rules`, or a module name, optionally followed by
+  Agents are `random`, `rules`, `search`, `exchange`, or a module name, optionally followed by
   `:key=value,...` options. Both get the same deck, by default 12 Islands,
   10 Mountains, 19 Counterspells and 19 Lightning Bolts. Seats alternate
   every game; `--seed` makes a match repeatable.
@@ -16,7 +16,12 @@ defmodule Mix.Tasks.Doppelgang.Match do
 
   @switches [games: :integer, seed: :integer, deck: :string, workers: :integer]
   @default_deck "Island:12,Mountain:10,Counterspell:19,Lightning Bolt:19"
-  @agents %{"random" => Doppelgang.Agents.Random, "rules" => Doppelgang.Agents.Rules}
+  @agents %{
+    "random" => Doppelgang.Agents.Random,
+    "rules" => Doppelgang.Agents.Rules,
+    "search" => Doppelgang.Agents.Search,
+    "exchange" => Doppelgang.Agents.Exchange
+  }
 
   @impl Mix.Task
   def run(args) do

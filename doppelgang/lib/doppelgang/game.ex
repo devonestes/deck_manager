@@ -34,10 +34,19 @@ defmodule Doppelgang.Game do
         {p, {module, module.init(p, Keyword.merge(decks_known, agent_opts))}}
       end)
 
-    loop(state, seats, 0, Keyword.get(opts, :max_decisions, 1_000_000))
+    run(state, seats, opts)
   end
 
-  defp loop(state, seats, n, max) do
+  @doc """
+  Plays on from `state` with already initialised agents, `%{player =>
+  {module, agent_state}}`, until the game ends or `until:` (a function of
+  the state) says to stop. The result is `nil` if it stopped early.
+  """
+  def run(state, seats, opts \\ []) do
+    loop(state, seats, 0, Keyword.get(opts, :max_decisions, 1_000_000), Keyword.get(opts, :until))
+  end
+
+  defp loop(state, seats, n, max, until) do
     case Doppelgang.decision(state) do
       nil ->
         %{result: Doppelgang.result(state), state: state, decisions: n}
@@ -46,16 +55,24 @@ defmodule Doppelgang.Game do
         raise "no result after #{max} decisions"
 
       decision ->
-        {module, agent} = Map.fetch!(seats, decision.player)
-        {action, agent} = module.choose(Doppelgang.view(state, decision.player), decision, agent)
-
-        case Doppelgang.act(state, action) do
-          {:ok, state} ->
-            loop(state, Map.put(seats, decision.player, {module, agent}), n + 1, max)
-
-          {:error, reason} ->
-            raise ArgumentError, "#{inspect(module)} chose #{inspect(action)}: #{inspect(reason)}"
+        if until && until.(state) do
+          %{result: nil, state: state, decisions: n}
+        else
+          step(state, seats, n, max, until, decision)
         end
+    end
+  end
+
+  defp step(state, seats, n, max, until, decision) do
+    {module, agent} = Map.fetch!(seats, decision.player)
+    {action, agent} = module.choose(Doppelgang.view(state, decision.player), decision, agent)
+
+    case Doppelgang.act(state, action) do
+      {:ok, state} ->
+        loop(state, Map.put(seats, decision.player, {module, agent}), n + 1, max, until)
+
+      {:error, reason} ->
+        raise ArgumentError, "#{inspect(module)} chose #{inspect(action)}: #{inspect(reason)}"
     end
   end
 end

@@ -1,0 +1,136 @@
+defmodule Doppelgang.DeterminizeTest do
+  use ExUnit.Case, async: true
+
+  alias Doppelgang.Agents.{Random, Rules}
+  alias Doppelgang.{Card, Determinize, Knowledge, State}
+
+  @deck List.duplicate("Island", 12) ++
+          List.duplicate("Mountain", 10) ++
+          List.duplicate("Counterspell", 19) ++ List.duplicate("Lightning Bolt", 19)
+
+  @decks %{0 => @deck, 1 => @deck}
+
+  # Every decision point of a game between the rule-based agent and a random one
+  # (or another rule-based one).
+  defp positions(seed, opponent \\ Random) do
+    s = Doppelgang.new([@deck, @deck], seed: seed)
+
+    agents = %{
+      0 => {Rules, Rules.init(0, opponent_deck: @deck)},
+      1 => {opponent, opponent.init(1, seed: seed, opponent_deck: @deck)}
+    }
+
+    Stream.unfold(s, fn s ->
+      case Doppelgang.decision(s) do
+        nil ->
+          nil
+
+        decision ->
+          {module, agent} = agents[decision.player]
+          {action, _} = module.choose(Doppelgang.view(s, decision.player), decision, agent)
+          {:ok, next} = Doppelgang.act(s, action)
+          {{s, decision}, next}
+      end
+    end)
+  end
+
+  test "a sampled state looks the same to the deciding player and offers the same options" do
+    for seed <- 1..5, {{real, decision}, i} <- Enum.with_index(positions(seed)), rem(i, 7) == 0 do
+      p = decision.player
+      view = Doppelgang.view(real, p)
+      {sampled, _} = Determinize.sample(view, @decks, :rand.seed_s(:exsss, i))
+
+      assert Doppelgang.decision(sampled) == decision
+      assert Map.delete(Doppelgang.view(sampled, p), :next_id) == Map.delete(view, :next_id)
+
+      for q <- [0, 1] do
+        player = State.player(sampled, q)
+        elsewhere = Enum.count(sampled.battlefield ++ sampled.stack, &(&1.owner == q))
+
+        assert elsewhere + length(player.library) + length(player.hand) + length(player.graveyard) ==
+                 60
+      end
+    end
+  end
+
+  test "hidden cards are dealt differently with different seeds, and ids don't clash" do
+    [{real, decision} | _] = positions(1) |> Stream.drop(20) |> Enum.take(1)
+    view = Doppelgang.view(real, decision.player)
+    opponent = 1 - decision.player
+
+    hands =
+      for seed <- 1..10 do
+        {s, _} = Determinize.sample(view, @decks, :rand.seed_s(:exsss, seed))
+
+        ids =
+          for(
+            q <- [0, 1],
+            zone <- [:library, :hand, :graveyard],
+            o <- Map.fetch!(State.player(s, q), zone),
+            do: o.id
+          )
+
+        ids = ids ++ Enum.map(s.battlefield ++ s.stack, & &1.id)
+        assert length(ids) == length(Enum.uniq(ids))
+        s |> State.hand(opponent) |> Enum.map(& &1.card.name) |> Enum.sort()
+      end
+
+    assert length(Enum.uniq(hands)) > 1
+  end
+
+  defp lands(cards), do: Enum.count(cards, &Card.land?(&1.card))
+
+  # The opponent's real lands in hand, and the tracked distribution, at many positions
+  # of games between two rule-based agents (which always play a land when they can).
+  defp land_rows(seeds) do
+    for seed <- seeds,
+        {{real, decision}, i} <- Enum.with_index(positions(seed, Rules)),
+        rem(i, 3) == 0 do
+      view = Doppelgang.view(real, decision.player)
+      them = 1 - decision.player
+
+      {lands(State.hand(real, them)), Knowledge.lands_in_hand(view, them, @deck),
+       {real, decision, view, them}}
+    end
+  end
+
+  test "the real number of lands in hand always has some probability" do
+    for {real, dist, _} <- land_rows(1..5) do
+      assert Map.get(dist, real, 0) > 0
+      assert_in_delta Enum.sum(Map.values(dist)), 1.0, 1.0e-9
+    end
+  end
+
+  test "on average the distribution matches the real number of lands" do
+    rows = land_rows(1..10)
+    real = Enum.sum(for {r, _, _} <- rows, do: r) / length(rows)
+    predicted = Enum.sum(for {_, dist, _} <- rows, {k, w} <- dist, do: k * w) / length(rows)
+    # Not exact: the rule-based agent only keeps opening hands with 2-5 lands, which
+    # the tracker doesn't model, so it underestimates lands early in the game.
+    assert_in_delta predicted, real, 0.15
+  end
+
+  test "sampled hands hold a number of lands the distribution allows" do
+    for {{_, dist, {_real, decision, view, them}}, i} <- Enum.with_index(land_rows([2])),
+        rem(i, 3) == 0 do
+      {s, _} =
+        Determinize.sample(view, @decks, :rand.seed_s(:exsss, i), lands_in_hand: %{them => dist})
+
+      assert Map.get(dist, lands(State.hand(s, them)), 0) > 0
+      assert Doppelgang.decision(s) == decision
+    end
+  end
+
+  test "a decklist that can't explain what's been seen is refused" do
+    [{real, decision} | _] = positions(1) |> Stream.drop(20) |> Enum.take(1)
+    view = Doppelgang.view(real, decision.player)
+
+    assert_raise ArgumentError, ~r/doesn't match/, fn ->
+      Determinize.sample(
+        view,
+        %{0 => @deck, 1 => List.duplicate("Island", 60)},
+        :rand.seed_s(:exsss, 1)
+      )
+    end
+  end
+end

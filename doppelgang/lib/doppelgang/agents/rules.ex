@@ -235,16 +235,7 @@ defmodule Doppelgang.Agents.Rules do
   defp most_common(cards),
     do: cards |> Enum.group_by(& &1.card.name) |> Map.values() |> Enum.max_by(&length/1) |> hd()
 
-  defp role(%Card{} = card) do
-    effects = if card.spell, do: Enum.map(card.spell.effects, &elem(&1, 0)), else: []
-
-    cond do
-      Card.land?(card) -> :land
-      :counter in effects -> :counter
-      :damage in effects -> :burn
-      true -> :other
-    end
-  end
+  defp role(%Card{} = card), do: Card.role(card)
 
   defp colours(object),
     do:

@@ -57,6 +57,112 @@ defmodule Doppelgang.Knowledge do
     {hidden, min(matching, hidden), view.players[p].hand}
   end
 
+  @doc """
+  How many lands player `p` is holding, as a probability distribution
+  (`%{count => probability}`), read from the public log. It assumes they
+  play a land whenever they can, and that each card they draw is a land
+  with the chance their unseen cards give.
+
+    * a draw adds a land with that chance;
+    * playing a land means they held at least one, and now one fewer;
+    * finishing their first main phase without playing one means they hold
+      none;
+    * discarding or bottoming takes away a land with the chance it was one;
+    * a mulligan starts over.
+  """
+  def lands_in_hand(view, p, deck) do
+    land_names =
+      for name <- Enum.uniq(deck), Card.land?(Card.get(name)), into: MapSet.new(), do: name
+
+    lands_in_deck = Enum.count(deck, &(&1 in land_names))
+
+    start = %{
+      dist: %{0 => 1.0},
+      hand: 0,
+      active: nil,
+      played: false,
+      lands_seen: 0,
+      cards_seen: 0
+    }
+
+    view.events
+    |> Enum.reverse()
+    |> Enum.reduce(start, &track(&1, &2, p, land_names, lands_in_deck, length(deck)))
+    |> Map.fetch!(:dist)
+  end
+
+  defp track({:turn, _, next}, t, p, _, _, _) do
+    t = if t.active == p and not t.played, do: %{t | dist: %{0 => 1.0}}, else: t
+    %{t | active: next, played: false}
+  end
+
+  defp track({:step, step}, t, p, _, _, _)
+       when step in [:beginning_of_combat, :main2, :end] do
+    if t.active == p and not t.played, do: %{t | dist: %{0 => 1.0}}, else: t
+  end
+
+  defp track({:mulligan, p}, t, p, _, _, _), do: %{t | dist: %{0 => 1.0}, hand: 0}
+
+  defp track({:draw, p}, t, p, _, lands_in_deck, deck_size) do
+    expected = Enum.sum(for {k, w} <- t.dist, do: k * w)
+    library = deck_size - t.cards_seen - t.hand
+
+    chance =
+      if library > 0, do: max(lands_in_deck - t.lands_seen - expected, 0) / library, else: 0.0
+
+    dist = shift(t.dist, fn k, w -> [{k + 1, w * chance}, {k, w * (1 - chance)}] end)
+    %{t | dist: dist, hand: t.hand + 1}
+  end
+
+  defp track({:play_land, p, _, _}, t, p, _, _, _) do
+    dist = t.dist |> Map.delete(0) |> shift(fn k, w -> [{k - 1, w}] end)
+    dist = if dist == %{}, do: %{0 => 1.0}, else: dist
+
+    %{
+      t
+      | dist: dist,
+        hand: t.hand - 1,
+        played: true,
+        lands_seen: t.lands_seen + 1,
+        cards_seen: t.cards_seen + 1
+    }
+  end
+
+  defp track({:discard, p, name}, t, p, land_names, _, _) do
+    t = %{t | hand: t.hand - 1, cards_seen: t.cards_seen + 1}
+
+    if name in land_names do
+      dist = t.dist |> Map.delete(0) |> shift(fn k, w -> [{k - 1, w}] end)
+      %{t | dist: if(dist == %{}, do: %{0 => 1.0}, else: dist), lands_seen: t.lands_seen + 1}
+    else
+      t
+    end
+  end
+
+  # A card put on the bottom is a land with the chance a random card of the hand is.
+  defp track({:bottom, p}, t, p, _, _, _) do
+    h = t.hand
+    dist = shift(t.dist, fn k, w -> [{k - 1, w * k / h}, {k, w * (h - k) / h}] end)
+    %{t | dist: dist, hand: h - 1}
+  end
+
+  defp track({:cast, p, _, _}, t, p, _, _, _),
+    do: %{t | hand: t.hand - 1, cards_seen: t.cards_seen + 1}
+
+  defp track(_event, t, _, _, _, _), do: t
+
+  # Moves probability mass and renormalises.
+  defp shift(dist, fun) do
+    moved =
+      Enum.reduce(dist, %{}, fn {k, w}, acc ->
+        Enum.reduce(fun.(k, w), acc, fn {k, w}, acc -> Map.update(acc, k, w, &(&1 + w)) end)
+      end)
+      |> Map.reject(fn {_, w} -> w <= 0 end)
+
+    total = Enum.sum(Map.values(moved))
+    if total > 0, do: Map.new(moved, fn {k, w} -> {k, w / total} end), else: %{0 => 1.0}
+  end
+
   @doc "P(exactly k of the `matching` cards among `drawn` from `total`)."
   def hypergeometric(total, matching, drawn, k) do
     if k > matching or drawn - k > total - matching,
