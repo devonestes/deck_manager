@@ -1,26 +1,33 @@
 defmodule Mix.Tasks.Doppelgang.Play do
-  @shortdoc "Play games of two 60-Forest decks between random agents"
+  @shortdoc "Play games between random agents"
 
   @moduledoc """
       mix doppelgang.play --games 100 --seed 1
-      mix doppelgang.play --games 1 --log
+      mix doppelgang.play --deck "Forest:60"
+      mix doppelgang.play --deck "Mountain:24,Lightning Bolt:36" --games 1 --log
 
-  Prints who won (the player who went first or second), on which turn, and
-  how many decisions a game took. `--log` prints the first game's events.
+  Both players get the same deck, by default 12 Islands, 10 Mountains,
+  19 Counterspells and 19 Lightning Bolts. Prints who won (the player who went first or second), how the loser
+  lost, on which turn, and how many decisions a game took. `--log` prints
+  the first game's events.
   """
 
   use Mix.Task
 
   alias Doppelgang.Agents.Random
 
-  @switches [games: :integer, seed: :integer, log: :boolean]
+  @switches [games: :integer, seed: :integer, deck: :string, log: :boolean]
 
   @impl Mix.Task
   def run(args) do
     {opts, _, _} = OptionParser.parse(args, strict: @switches)
     games = Keyword.get(opts, :games, 100)
     seed = Keyword.get(opts, :seed, 1)
-    deck = List.duplicate("Forest", 60)
+
+    deck =
+      opts
+      |> Keyword.get(:deck, "Island:12,Mountain:10,Counterspell:19,Lightning Bolt:19")
+      |> parse_deck()
 
     {micros, played} =
       :timer.tc(fn ->
@@ -37,11 +44,25 @@ defmodule Mix.Tasks.Doppelgang.Play do
     draws = Enum.count(played, &(&1.result.winner == nil))
     mean = fn f -> Float.round(Enum.sum(Enum.map(played, f)) / games, 1) end
 
+    losses =
+      played
+      |> Enum.flat_map(&Map.values(&1.result.losers))
+      |> Enum.frequencies()
+      |> Enum.map_join(", ", fn {reason, n} -> "#{reason} #{n}" end)
+
     Mix.shell().info("""
     #{games} games, #{Float.round(micros / 1000 / games, 1)} ms each
     went first won #{first_wins}, went second won #{games - first_wins - draws}, draws #{draws}
+    lost by: #{losses}
     mean turns #{mean.(& &1.result.turn)}, mean decisions #{mean.(& &1.decisions)}
     """)
+  end
+
+  defp parse_deck(spec) do
+    for entry <- String.split(spec, ","),
+        [name, count] = entry |> String.trim() |> String.split(":"),
+        card <- List.duplicate(String.trim(name), String.to_integer(count)),
+        do: card
   end
 
   defp print_log(state) do

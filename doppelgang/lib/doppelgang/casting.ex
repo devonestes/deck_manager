@@ -1,0 +1,80 @@
+defmodule Doppelgang.Casting do
+  @moduledoc """
+  Casting a spell (601.2) as a series of decisions. Casting starts with the
+  `{:cast, card_id}` priority action, which puts the card on the stack
+  (601.2a). Then the caster chooses each target (601.2c, kind `:target`)
+  and pays the cost (601.2g–h, kind `:pay`): they may activate mana
+  abilities, and spend mana from their pool one symbol at a time. Once the
+  cost is paid the spell is cast and the caster receives priority (117.3c).
+
+  Pending state while casting: `{:casting, player, spell_id, targets_left, cost_left}`.
+  """
+
+  alias Doppelgang.{Card, Decision, Mana, State, Turn}
+
+  @doc """
+  Cards `p` may start casting now. 117.1a: instants whenever they have
+  priority. 601.2c and 601.2h: only if they can choose every target and pay.
+  """
+  def options(%State{} = s, p) do
+    for object <- State.hand(s, p),
+        Card.instant?(object.card),
+        Enum.all?(object.card.spell.targets, &(candidates(s, &1, nil) != [])),
+        Mana.affordable?(s, p, object.card.mana_cost),
+        do: {:cast, object.id}
+  end
+
+  def decision(%State{pending: {:casting, p, id, [requirement | _], _cost}} = s) do
+    options = for target <- candidates(s, requirement, id), do: {:target, target}
+    %Decision{player: p, kind: :target, options: options}
+  end
+
+  def decision(%State{pending: {:casting, p, _id, [], cost}} = s) do
+    pool = State.player(s, p).mana
+    pay = for colour <- Mana.payable_colours(pool, cost), do: {:pay, colour}
+    activate = for {id, i, _} <- Mana.sources(s, p), do: {:activate, id, i}
+    %Decision{player: p, kind: :pay, options: pay ++ activate}
+  end
+
+  @doc """
+  What could be chosen for a target requirement. `casting` is the spell being
+  cast, if it's already on the stack: 115.5, a spell can't target itself.
+  """
+  # 115.4: "any target" is a creature, player, planeswalker or battle. Only
+  # players can be targeted until the first such permanent is added.
+  def candidates(%State{} = s, :any, _casting), do: for(p <- s.order, do: {:player, p})
+
+  def candidates(%State{} = s, :spell, casting),
+    do: for(spell <- s.stack, spell.id != casting, do: {:spell, spell.id})
+
+  def start(%State{priority: p} = s, id) do
+    {spell, s} = State.move(s, p, :hand, id, :stack)
+
+    %{s | pending: {:casting, p, spell.id, spell.card.spell.targets, spell.card.mana_cost}}
+    |> State.event({:cast, p, spell.card.name, spell.id})
+  end
+
+  def apply(%State{pending: {:casting, p, id, [_ | rest], cost}} = s, {:target, target}) do
+    s
+    |> State.update_spell(id, &%{&1 | targets: &1.targets ++ [target]})
+    |> State.event({:target, p, id, target})
+    |> continue(p, id, rest, cost)
+  end
+
+  def apply(%State{pending: {:casting, p, id, [], cost}} = s, {:pay, colour}) do
+    {pool, cost} = Mana.pay(State.player(s, p).mana, cost, colour)
+
+    s
+    |> State.update_player(p, &%{&1 | mana: pool})
+    |> State.event({:pay, p, colour})
+    |> continue(p, id, [], cost)
+  end
+
+  defp continue(s, p, id, [], []) do
+    %{s | pending: nil, passed: MapSet.new()}
+    |> State.event({:cast_complete, p, id})
+    |> Turn.give_priority(p)
+  end
+
+  defp continue(s, p, id, targets, cost), do: %{s | pending: {:casting, p, id, targets, cost}}
+end

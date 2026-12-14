@@ -21,6 +21,7 @@ defmodule Doppelgang.View do
       mana: me.mana,
       lands_played: me.lands_played,
       battlefield: s.battlefield,
+      stack: s.stack,
       players:
         Map.new(s.players, fn {q, player} ->
           {q,

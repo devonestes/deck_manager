@@ -8,7 +8,12 @@ defmodule Doppelgang.Decision do
     * `:play_or_draw` (103.1): `:play` or `:draw`
     * `:mulligan` (103.5): `:keep` or `:mulligan`
     * `:bottom` (103.5c, London mulligan): `{:bottom, card_id}`, one card at a time
-    * `:priority` (117): `:pass`, `{:play_land, card_id}` or `{:activate, permanent_id, ability_index}`
+    * `:priority` (117): `:pass`, `{:play_land, card_id}`, `{:cast, card_id}` or
+      `{:activate, permanent_id, ability_index}`
+    * `:target` (601.2c), while casting: `{:target, {:player, player}}` or
+      `{:target, {:spell, spell_id}}`
+    * `:pay` (601.2g–h), while casting: `{:pay, colour}` from the pool, or
+      `{:activate, permanent_id, ability_index}` to make mana
     * `:discard` (514.1, hand size): `{:discard, card_id}`, one card at a time
   """
 

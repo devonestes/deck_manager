@@ -5,7 +5,7 @@ defmodule Doppelgang.Rules do
   options; `Doppelgang.act/2` checks that before calling it.
   """
 
-  alias Doppelgang.{Card, Decision, State, Turn}
+  alias Doppelgang.{Card, Casting, Decision, Mana, Resolution, State, Turn}
 
   # A player who has already mulliganed 7 times keeps an empty hand whatever
   # they do, so mulliganing again changes nothing; stopping here keeps a
@@ -39,33 +39,24 @@ defmodule Doppelgang.Rules do
       options: for(o <- State.hand(s, p), do: {:discard, o.id})
     }
 
-  def decision(%State{priority: p} = s) when p != nil,
-    do: %Decision{
-      player: p,
-      kind: :priority,
-      options: [:pass | land_plays(s, p) ++ mana_abilities(s, p)]
-    }
+  def decision(%State{pending: {:casting, _, _, _, _}} = s), do: Casting.decision(s)
+
+  def decision(%State{priority: p} = s) when p != nil do
+    options = [:pass | land_plays(s, p) ++ Casting.options(s, p) ++ mana_abilities(s, p)]
+    %Decision{player: p, kind: :priority, options: options}
+  end
 
   # 305.2, 505.6b, 116.2a: playing a land is a special action the active player may take
-  # when they have priority in a main phase with an empty stack, once per turn. (There is
-  # no stack yet: nothing uses it.)
+  # when they have priority in a main phase with an empty stack, once per turn.
   defp land_plays(s, p) do
-    if p == s.active and s.step in [:main1, :main2] and State.player(s, p).lands_played < 1,
-      do: for(o <- State.hand(s, p), Card.land?(o.card), do: {:play_land, o.id}),
-      else: []
+    if p == s.active and s.step in [:main1, :main2] and s.stack == [] and
+         State.player(s, p).lands_played < 1,
+       do: for(o <- State.hand(s, p), Card.land?(o.card), do: {:play_land, o.id}),
+       else: []
   end
 
   # 605.3a: a player may activate a mana ability whenever they have priority.
-  defp mana_abilities(s, p) do
-    for object <- s.battlefield,
-        object.controller == p,
-        {ability, i} <- Enum.with_index(Card.abilities(object.card)),
-        ability.kind == :mana,
-        payable?(object, ability.cost),
-        do: {:activate, object.id, i}
-  end
-
-  defp payable?(object, cost), do: Enum.all?(cost, fn :tap -> not object.tapped end)
+  defp mana_abilities(s, p), do: for({id, i, _} <- Mana.sources(s, p), do: {:activate, id, i})
 
   @spec apply(State.t(), Decision.action()) :: State.t()
   def apply(%State{pending: {:play_or_draw, p}} = s, choice) do
@@ -111,15 +102,24 @@ defmodule Doppelgang.Rules do
     if length(State.hand(s, p)) > 7, do: s, else: Turn.end_step(%{s | pending: nil})
   end
 
-  # 500.2: a step ends when all players pass in succession; otherwise the next player
-  # in turn order receives priority (117.3d).
+  def apply(%State{pending: {:casting, _, _, _, _}} = s, {kind, _} = action)
+      when kind in [:target, :pay],
+      do: Casting.apply(s, action)
+
+  # 117.4: when all players pass in succession, the top of the stack resolves and the
+  # active player receives priority (117.3b); with an empty stack the step ends (500.2).
+  # Otherwise the next player in turn order receives priority (117.3d).
   def apply(%State{priority: p} = s, :pass) do
     s = %{s | passed: MapSet.put(s.passed, p)}
 
-    if MapSet.size(s.passed) == length(s.order),
-      do: Turn.end_step(s),
-      else: Turn.give_priority(s, State.next_player(s, p))
+    cond do
+      MapSet.size(s.passed) < length(s.order) -> Turn.give_priority(s, State.next_player(s, p))
+      s.stack == [] -> Turn.end_step(s)
+      true -> s |> Resolution.resolve_top() |> reset_passes() |> Turn.give_priority(s.active)
+    end
   end
+
+  def apply(%State{} = s, {:cast, id}), do: Casting.start(s, id)
 
   # 117.3c: after taking a special action, the player receives priority again.
   def apply(%State{priority: p} = s, {:play_land, id}) do
@@ -132,17 +132,15 @@ defmodule Doppelgang.Rules do
     |> Turn.give_priority(p)
   end
 
-  # 605.3: mana abilities resolve immediately and the player keeps priority.
+  # 605.3: mana abilities resolve immediately and the player keeps priority. While
+  # casting a spell, they're how the cost gets paid (601.2g).
   def apply(%State{priority: p} = s, {:activate, id, index}) do
     object = State.permanent(s, id)
     ability = Enum.at(Card.abilities(object.card), index)
 
     s
     |> pay(object, ability.cost)
-    |> State.update_player(
-      p,
-      &%{&1 | mana: Map.merge(&1.mana, ability.add, fn _, a, b -> a + b end)}
-    )
+    |> State.update_player(p, &%{&1 | mana: Mana.add(&1.mana, ability.add)})
     |> State.event({:add_mana, p, object.card.name, ability.add})
     |> reset_passes()
   end

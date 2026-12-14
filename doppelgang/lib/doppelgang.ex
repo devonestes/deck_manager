@@ -1,7 +1,8 @@
 defmodule Doppelgang do
   @moduledoc """
   A Magic: The Gathering rules engine, built up from first principles one
-  card at a time. So far it knows one card, the basic Forest.
+  card at a time. So far it knows five cards: Forest, Island, Mountain,
+  Lightning Bolt and Counterspell.
 
   The engine is a pure function of its state. At every point it can say
   which player it is waiting on and list every legal option
@@ -18,9 +19,11 @@ defmodule Doppelgang do
 
   What's covered: shuffling, play or draw, London mulligans, the full turn
   structure (combat steps without attackers), priority and passing, land
-  drops, mana abilities and mana emptying, discarding to hand size, and
-  losing by drawing from an empty library. There is no stack yet because no
-  card uses it.
+  drops, mana abilities and mana emptying, casting instants (targets, mana
+  costs and paying them), the stack and resolution, countering spells,
+  damage to players,
+  discarding to hand size, and losing at 0 life or by drawing from an empty
+  library.
   """
 
   alias Doppelgang.{Decision, Rules, State, View}
@@ -30,13 +33,19 @@ defmodule Doppelgang do
   @doc """
   A new game: decks are lists of card names, one per player. Libraries are
   shuffled (103.2) and a random player chooses to play or draw (103.1).
-  `seed:` makes the game repeatable.
+  `seed:` makes the game repeatable. `shuffle: false` leaves each library in
+  the order given, top card first, for tests and puzzles.
   """
   @spec new([[String.t()]], keyword) :: State.t()
   def new([_, _] = decks, opts \\ []) do
     seed = Keyword.get_lazy(opts, :seed, fn -> :erlang.unique_integer([:positive]) end)
     s = State.new(decks, :rand.seed_s(:exsss, seed))
-    s = Enum.reduce(s.order, s, &State.shuffle_library(&2, &1))
+
+    s =
+      if Keyword.get(opts, :shuffle, true),
+        do: Enum.reduce(s.order, s, &State.shuffle_library(&2, &1)),
+        else: s
+
     {coin, rng} = :rand.uniform_s(length(s.order), s.rng)
     %{s | rng: rng, pending: {:play_or_draw, Enum.at(s.order, coin - 1)}}
   end

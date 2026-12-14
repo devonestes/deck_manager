@@ -10,6 +10,9 @@ defmodule Doppelgang.State do
     * `{:mulligan, [players still to declare this round], [players who mulliganed]}`
     * `{:bottom, player, cards_left, continuation}`
     * `{:discard, player}`
+    * `{:casting, player, spell_id, targets_left, cost_left}` (see `Doppelgang.Casting`)
+
+  `stack` lists the top object first.
 
   `events` is newest first; `Doppelgang.events/1` gives them in order.
   """
@@ -19,6 +22,7 @@ defmodule Doppelgang.State do
   defstruct players: %{},
             order: [],
             battlefield: [],
+            stack: [],
             attackers: [],
             turn: 0,
             active: nil,
@@ -72,6 +76,9 @@ defmodule Doppelgang.State do
 
   def permanent(s, id), do: Enum.find(s.battlefield, &(&1.id == id))
 
+  def update_spell(s, id, fun),
+    do: %{s | stack: Enum.map(s.stack, &if(&1.id == id, do: fun.(&1), else: &1))}
+
   @doc """
   Moves a card from one zone to another. The card becomes a new object
   (400.7) with a new id, untapped, controlled by `p`. Returns `{object, state}`.
@@ -80,6 +87,11 @@ defmodule Doppelgang.State do
     {object, s} = take(s, p, from, id)
     object = %{object | id: s.next_id, tapped: false, controller: p}
     {object, put(%{s | next_id: s.next_id + 1}, p, to, object, position)}
+  end
+
+  defp take(s, _p, :stack, id) do
+    {object, rest} = pop(s.stack, id)
+    {object, %{s | stack: rest}}
   end
 
   defp take(s, _p, :battlefield, id) do
@@ -96,6 +108,8 @@ defmodule Doppelgang.State do
     {[object], rest} = Enum.split_with(list, &(&1.id == id))
     {object, rest}
   end
+
+  defp put(s, _p, :stack, object, _position), do: %{s | stack: [object | s.stack]}
 
   defp put(s, _p, :battlefield, object, _position),
     do: %{s | battlefield: s.battlefield ++ [object]}
