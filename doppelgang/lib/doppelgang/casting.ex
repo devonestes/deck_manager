@@ -26,14 +26,20 @@ defmodule Doppelgang.Casting do
 
   def decision(%State{pending: {:casting, p, id, [requirement | _], _cost}} = s) do
     options = for target <- candidates(s, requirement, id), do: {:target, target}
-    %Decision{player: p, kind: :target, options: options}
+
+    %Decision{
+      player: p,
+      kind: :target,
+      options: options,
+      context: %{spell: id, requirement: requirement}
+    }
   end
 
-  def decision(%State{pending: {:casting, p, _id, [], cost}} = s) do
+  def decision(%State{pending: {:casting, p, id, [], cost}} = s) do
     pool = State.player(s, p).mana
     pay = for colour <- Mana.payable_colours(pool, cost), do: {:pay, colour}
     activate = for {id, i, _} <- Mana.sources(s, p), do: {:activate, id, i}
-    %Decision{player: p, kind: :pay, options: pay ++ activate}
+    %Decision{player: p, kind: :pay, options: pay ++ activate, context: %{spell: id, cost: cost}}
   end
 
   @doc """

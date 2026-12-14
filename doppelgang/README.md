@@ -6,12 +6,15 @@ Counterspell.
 
 At every point the engine says whose decision it is and lists every legal
 option; whatever picks an option is a player. Players are plugins
-(`Doppelgang.Agent`); the only one so far picks at random.
+(`Doppelgang.Agent`): `Random` picks any legal option, `Rules` is a hand-written
+agent for the Bolt and Counterspell decks.
 
     mix test
     mix doppelgang.play --games 100                   # random vs random, Bolts and Counterspells
     mix doppelgang.play --deck "Forest:60"            # pick the deck both players use
     mix doppelgang.play --games 1 --log               # with the event log
+    mix doppelgang.match rules random --games 1000    # one agent against another
+    mix doppelgang.match rules:play_or_draw=play rules  # an agent option, A/B tested
 
 See `lib/doppelgang.ex` for the API and what the rules cover.
 
