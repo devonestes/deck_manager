@@ -148,7 +148,7 @@ defmodule Mix.Tasks.Doppelgang.Value do
         {roll, rng} = :rand.uniform_s(rng)
 
         {action, rng} =
-          case explorable(decision, action) do
+          case explorable(decision, (land_action?(state, action) && :land) || action) do
             [_, _ | _] = options when roll < explore -> random(options, rng)
             _ -> {action, rng}
           end
@@ -158,16 +158,29 @@ defmodule Mix.Tasks.Doppelgang.Value do
     end
   end
 
-  # Casting and passing at priority, unless the rule-based choice is a land play.
-  defp explorable(%{kind: :priority, options: options}, action)
-       when not is_tuple(action) or elem(action, 0) != :play_land,
-       do: Enum.filter(options, &(&1 == :pass or match?({:cast, _}, &1)))
+  # Casting and passing at priority, unless the rule-based choice is a land play or
+  # cracking a fetch land.
+  defp explorable(%{kind: :priority}, :land), do: []
+
+  defp explorable(%{kind: :priority, options: options}, _action),
+    do: Enum.filter(options, &(&1 == :pass or match?({:cast, _}, &1)))
 
   # Attacking with a creature or not, so the model sees attacks the rule-based agent
   # wouldn't make, and what they lead to.
   defp explorable(%{kind: :attack, options: options}, _action), do: options
 
   defp explorable(_decision, _action), do: []
+
+  defp land_action?(_state, {:play_land, _}), do: true
+
+  defp land_action?(state, {:activate, id, _}) do
+    case Doppelgang.State.permanent(state, id) do
+      nil -> false
+      o -> Doppelgang.Card.land?(o.card)
+    end
+  end
+
+  defp land_action?(_state, _action), do: false
 
   defp random(options, rng) do
     {i, rng} = :rand.uniform_s(length(options), rng)
