@@ -23,13 +23,17 @@ defmodule Doppelgang.Draft do
   picks: [card]}` with picks in pick order.
 
   Options: `:seed` (required), `:values` (`%{name => rating}`, required),
+  `:seat_values` (`%{seat => values}` for seats that rate cards their own
+  way, to pit one set of ratings against another in the same draft),
   `:seats` (8), `:rounds` (3), `:pack_size` (15), `:noise` (0.25).
   """
   def run(cards, opts) do
     seats = Keyword.get(opts, :seats, 8)
     rounds = Keyword.get(opts, :rounds, 3)
     pack_size = Keyword.get(opts, :pack_size, 15)
-    values = Keyword.fetch!(opts, :values)
+    default = Keyword.fetch!(opts, :values)
+    seat_values = Keyword.get(opts, :seat_values, %{})
+    values = Map.new(0..(seats - 1), &{&1, Map.get(seat_values, &1, default)})
     noise = Keyword.get(opts, :noise, 0.25)
     rng = :rand.seed_s(:exsss, {Keyword.fetch!(opts, :seed), 81, 1993})
 
@@ -61,7 +65,8 @@ defmodule Doppelgang.Draft do
     Enum.map(0..(seats - 1), fn seat -> %{seat: seat, picks: Enum.reverse(pools[seat])} end)
   end
 
-  # `packs` is indexed by the seat holding it. Pools are kept newest pick first while drafting.
+  # `packs` is indexed by the seat holding it, `values` by seat. Pools are kept newest pick
+  # first while drafting.
   defp draft_round(packs, pools, direction, values, noise, rng) do
     if Enum.all?(packs, &(&1 == [])) do
       {pools, rng}
@@ -70,7 +75,7 @@ defmodule Doppelgang.Draft do
         packs
         |> Enum.with_index()
         |> Enum.reduce({{[], pools}, rng}, fn {pack, seat}, {{held, pools}, rng} ->
-          {card, rng} = pick(pack, pools[seat], values, noise, rng)
+          {card, rng} = pick(pack, pools[seat], values[seat], noise, rng)
           {{[List.delete(pack, card) | held], Map.update!(pools, seat, &[card | &1])}, rng}
         end)
 

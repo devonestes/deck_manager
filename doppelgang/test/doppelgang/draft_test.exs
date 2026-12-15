@@ -76,6 +76,21 @@ defmodule Doppelgang.DraftTest do
       end
     end
 
+    test "a seat can rate cards its own way", %{cards: cards, values: values} do
+      red? = fn card -> Cube.colours(card) == [:R] end
+      only_red = Map.new(cards, &{&1.name, if(red?.(&1), do: 10.0, else: 0.0)})
+      seats = Draft.run(cards, seed: 1, values: values, seat_values: %{0 => only_red})
+      plain = Draft.run(cards, seed: 1, values: values)
+
+      reds = fn seats -> seats |> hd() |> Map.fetch!(:picks) |> Enum.count(red?) end
+      assert reds.(seats) > reds.(plain)
+      assert reds.(seats) >= 20
+      # The others rate cards as before: their first picks, from packs seat 0 hasn't
+      # touched, are the same.
+      for seat <- 1..7,
+          do: assert(hd(Enum.at(seats, seat).picks) == hd(Enum.at(plain, seat).picks))
+    end
+
     test "too small a cube is refused", %{cards: cards, values: values} do
       assert_raise ArgumentError, fn ->
         Draft.run(Enum.take(cards, 100), seed: 1, values: values)
