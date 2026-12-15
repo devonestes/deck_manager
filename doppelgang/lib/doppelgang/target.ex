@@ -42,7 +42,8 @@ defmodule Doppelgang.Target do
     * `:another`: not the ability's own source ("another target creature")
     * `:attacking_or_blocking`, `:attacking`, `:blocking`
     * `:tapped`, `:untapped`
-    * `{:max_power, n}`, `{:max_mana_value, n}`: "with power n or less"
+    * `{:max_power, n}`, `{:max_mana_value, n}`: "with power n or less";
+      `{:mana_value, n}`: "with mana value X", `n` being `:x` until X is chosen
     * `{:without, keyword}`: "without flying"
     * `{:subtype, subtype}`: "target Forest" is `{:subtype, :forest}`
     * `:modified`: with counters on it, equipped or enchanted by an Aura its
@@ -60,6 +61,10 @@ defmodule Doppelgang.Target do
   a spell can't target itself, and `:another` means not the ability's source.
   """
   def candidates(game, requirement, caster, casting, card \\ nil)
+
+  # "Any number of targets" (601.2d): each is chosen as for the requirement.
+  def candidates(game, {:any_number, requirement, _n}, caster, casting, card),
+    do: candidates(game, requirement, caster, casting, card)
 
   def candidates(game, :any, caster, casting, card),
     do:
@@ -131,31 +136,37 @@ defmodule Doppelgang.Target do
   nil). Protection is checked by `candidates/5` and `legal?/4`, which know
   what's targeting it.
   """
-  def permanent?(game, object, {:up_to, requirement}, caster, source),
-    do: permanent?(game, object, requirement, caster, source)
-
   def permanent?(game, object, requirement, caster, source),
     do: matches?(game, object, requirement, caster, source) and targetable?(game, object, caster)
 
   @doc """
-  Whether `object` fits the requirement, targeted or not: what may be
-  sacrificed, returned or enchanted (an Aura on the battlefield doesn't
-  target, 303.4d).
+  Whether a permanent fits a requirement, targeted or not ("the number of
+  Goblins on the battlefield", what may be sacrificed, returned or enchanted:
+  an Aura on the battlefield doesn't target, 303.4d), from `controller`'s
+  point of view.
   """
-  def matches?(game, object, {:up_to, requirement}, caster, source),
-    do: matches?(game, object, requirement, caster, source)
+  def matches?(game, object, requirement, controller, source \\ nil)
 
-  def matches?(game, object, requirement, caster, source) do
+  # Each of several targets ("X target ...", "any number of targets", "up to N target
+  # ...") has the one requirement.
+  def matches?(game, object, {kind, requirement}, controller, source)
+      when kind in [:x_times, :divided, :up_to],
+      do: matches?(game, object, requirement, controller, source)
+
+  def matches?(game, object, {:any_number, requirement, _n}, controller, source),
+    do: matches?(game, object, requirement, controller, source)
+
+  def matches?(game, object, requirement, controller, source) do
     filters =
       case requirement do
         r when r in [:any, :creature] -> [{:types, [:creature]}]
         {:creature, filters} -> [{:types, [:creature]} | filters]
         {:permanent, filters} -> filters
-        # A requirement for a player, spell or card: no permanent fits it.
+        # Players, spells, cards in graveyards: no permanent.
         _ -> nil
       end
 
-    filters != nil and Enum.all?(filters, &holds?(game, object, &1, caster, source))
+    filters != nil and Enum.all?(filters, &holds?(game, object, &1, controller, source))
   end
 
   # 702.16b: a permanent with protection can't be the target of spells with that quality or
@@ -235,7 +246,22 @@ defmodule Doppelgang.Target do
   card, or for an ability, the requirements it was put on the stack with.
   """
   def requirement(%{ability: %{targets: targets}}, index), do: Enum.at(targets, index)
-  def requirement(%{ability: nil, card: card}, index), do: Enum.at(Card.targets(card), index)
+
+  # "X target creature cards", damage divided among any number of targets: every target
+  # has the one requirement.
+  def requirement(%{ability: nil, card: card} = spell, index) do
+    case Card.targets(card) do
+      [{kind, r}] when kind in [:x_times, :divided] -> r
+      targets -> targets |> Enum.at(index) |> with_x(spell.x || 0)
+    end
+  end
+
+  @doc "A requirement with X (`{:mana_value, :x}`, \"with mana value X\") as `n`."
+  def with_x({kind, filters}, n)
+      when kind in [:permanent, :creature, :spell] and is_list(filters),
+      do: {kind, Enum.map(filters, &if(&1 == {:mana_value, :x}, do: {:mana_value, n}, else: &1))}
+
+  def with_x(requirement, _n), do: requirement
 
   defp holds?(game, o, {:colours, colours}, _caster, _source),
     do: Enum.any?(Characteristics.colours(game, o), &(&1 in colours))
@@ -258,6 +284,10 @@ defmodule Doppelgang.Target do
 
   defp holds?(_game, o, {:max_mana_value, n}, _caster, _source),
     do: Card.mana_value(o.card) <= n
+
+  # Before X is chosen, any mana value might do.
+  defp holds?(_game, _o, {:mana_value, :x}, _caster, _source), do: true
+  defp holds?(_game, o, {:mana_value, n}, _caster, _source), do: Card.mana_value(o.card) == n
 
   defp holds?(game, o, {:without, keyword}, _caster, _source),
     do: not Characteristics.has?(game, o, keyword)

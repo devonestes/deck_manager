@@ -163,7 +163,7 @@ defmodule Doppelgang.Value do
   end
 
   defp face?(card), do: Enum.any?(card.spell.targets, &(&1 in [:any, :player, :opponent]))
-  defp damage(card), do: Enum.sum(for {:damage, n, _} <- card.spell.effects, do: n)
+  defp damage(card), do: Enum.sum(for {:damage, n, _} <- card.spell.effects, is_integer(n), do: n)
 
   # Power the other side couldn't block: fliers when they have no untapped flier or
   # reach creature.
