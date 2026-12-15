@@ -1039,12 +1039,15 @@ defmodule Doppelgang.Agents.Rules do
       for {:activate, id, i} = option <- options,
           source = object(view.battlefield, id),
           ability = Enum.at(Card.abilities(source.card), i),
-          do: {option, Map.keys(ability.add), colours(source)}
+          do: {option, Map.keys(ability.add), {:sacrifice in ability.cost, colours(source)}}
 
     demand = view.hand |> Enum.flat_map(&Card.coloured_symbols(&1.card)) |> Enum.frequencies()
 
-    spare = fn colours ->
-      {length(colours), Enum.sum(Enum.map(colours, &Map.get(demand, &1, 0))), :U in colours}
+    # A source that's sacrificed (a Treasure, an Eldrazi Spawn) last, then the one that
+    # makes the fewest colours, and the fewest the hand wants.
+    spare = fn {sacrificed?, colours} ->
+      {sacrificed?, length(colours), Enum.sum(Enum.map(colours, &Map.get(demand, &1, 0))),
+       :U in colours}
     end
 
     coloured =
@@ -1053,11 +1056,11 @@ defmodule Doppelgang.Agents.Rules do
       |> Enum.find_value(fn colour ->
         case Enum.filter(taps, fn {_, makes, _} -> colour in makes end) do
           [] -> nil
-          makers -> Enum.min_by(makers, fn {_, _, colours} -> spare.(colours) end)
+          makers -> Enum.min_by(makers, fn {_, _, source} -> spare.(source) end)
         end
       end)
 
-    {option, _, _} = coloured || Enum.min_by(taps, fn {_, _, colours} -> spare.(colours) end)
+    {option, _, _} = coloured || Enum.min_by(taps, fn {_, _, source} -> spare.(source) end)
     option
   end
 

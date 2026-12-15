@@ -50,15 +50,15 @@ defmodule Doppelgang.Mana do
 
   @doc """
   Untapped mana abilities `p` could activate: `{permanent_id, ability_index, ability}`.
-  302.6: not a creature's while it's summoning sick (unless it has haste).
+  302.6: not a {T} ability of a creature while it's summoning sick (unless
+  it has haste); one that only sacrifices it (an Eldrazi Spawn) is fine.
   """
   def sources(%State{} = s, p) do
     for object <- s.battlefield,
         object.controller == p,
-        not object.tapped,
-        not Activation.sick?(s, object),
         {ability, i} <- Enum.with_index(Card.abilities(object.card)),
         ability.kind == :mana,
+        :tap not in ability.cost or (not object.tapped and not Activation.sick?(s, object)),
         do: {object.id, i, ability}
   end
 

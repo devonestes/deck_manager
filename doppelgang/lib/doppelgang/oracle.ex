@@ -79,7 +79,7 @@ defmodule Doppelgang.Oracle do
   # engine has those rules.
   @subtypes Map.new(
               ~w(plains island swamp mountain forest desert gate
-                 arcane
+                 arcane clue food treasure spawn scion
                  angel ape artificer assassin bear beast berserker bird boar brushwagg cat
                  citizen cleric construct crab dauthi detective devil dinosaur dog drake drone
                  druid dryad eldrazi elemental elephant elf faerie fish flagbearer fox frog giant
@@ -176,7 +176,7 @@ defmodule Doppelgang.Oracle do
     |> String.replace(~r/\s*\([^)]*\)/, "")
     |> String.replace(~r/^[A-Z][\w' ]* — /, "")
     |> String.replace(name, "~")
-    |> String.replace(~r/\b[Tt]his (creature|artifact|enchantment|land|spell|card)\b/, "~")
+    |> String.replace(~r/\b[Tt]his (creature|artifact|enchantment|land|spell|card|token)\b/, "~")
     |> String.trim()
   end
 
@@ -241,7 +241,10 @@ defmodule Doppelgang.Oracle do
     cond do
       keywords = keywords(line) ->
         {battle_cry, keywords} = Enum.split_with(keywords, &(&1 == :battle_cry))
+        {devoid, keywords} = Enum.split_with(keywords, &(&1 == :devoid))
         card = Map.update(card, :keywords, keywords, &(&1 ++ keywords))
+        # 702.114a: devoid makes the card colourless.
+        card = if devoid == [], do: card, else: Map.put(card, :colours, [])
         # 702.91a: "whenever this creature attacks, each other attacking creature gets +1/+0".
         battle_cry =
           for _ <- battle_cry, do: trigger(:attacks, [], [{:pump_attackers, 1, 0, :others}])
@@ -303,8 +306,10 @@ defmodule Doppelgang.Oracle do
   defp keywords(line) do
     words = line |> String.downcase() |> String.split(", ")
 
-    if Enum.all?(words, &(&1 in @keywords or &1 == "battle cry")),
-      do: Enum.map(words, &Map.get(@keyword_atoms, &1, :battle_cry))
+    special = %{"battle cry" => :battle_cry, "devoid" => :devoid}
+
+    if Enum.all?(words, &(&1 in @keywords or Map.has_key?(special, &1))),
+      do: Enum.map(words, &(Map.get(@keyword_atoms, &1) || special[&1]))
   end
 
   defp trigger(event, targets, effects), do: %{when: event, targets: targets, effects: effects}
@@ -340,7 +345,9 @@ defmodule Doppelgang.Oracle do
   end
 
   defp activated(cost, "Add " <> mana) do
-    if cost != [:tap], do: throw({:unsupported, "mana ability costing more than {T}"})
+    if cost not in [[:tap], [:sacrifice], [:tap, :sacrifice]],
+      do: throw({:unsupported, "mana ability costing more than {T} and sacrificing it"})
+
     {mana_abilities(cost, mana), %{}}
   end
 
@@ -374,6 +381,15 @@ defmodule Doppelgang.Oracle do
   # loses 2 life"), the player and object last mentioned ("that player", "it"), and whether
   # an amount of energy has just been paid ("deals that much damage").
   defp effect(text) do
+    # Quoted abilities (a token's "Sacrifice this token: Add {C}.") are set aside, so their
+    # full stops don't end sentences, and read when a token gets them.
+    quotes = for [_, quote] <- Regex.scan(~r/"([^"]*)"/, text), do: quote
+
+    {text, _} =
+      Enum.reduce(quotes, {text, 0}, fn q, {t, i} ->
+        {String.replace(t, ~s("#{q}"), "«#{i}»", global: false), i + 1}
+      end)
+
     ctx = %{
       targets: [],
       effects: [],
@@ -381,7 +397,9 @@ defmodule Doppelgang.Oracle do
       subject: :you,
       player: nil,
       it: nil,
-      paid: false
+      paid: false,
+      quotes: quotes,
+      token: nil
     }
 
     text
@@ -599,10 +617,24 @@ defmodule Doppelgang.Oracle do
 
       match =
           Regex.run(
-            ~r/^create #{@number} (\d+)\/(\d+) ([a-z, ]+?) ([A-Z][\w ]*?) ((?:artifact )?creature) tokens?(?: with (#{@keyword}(?: and #{@keyword})*))?$/,
+            ~r/^create #{@number} (\d+)\/(\d+) ([a-z, ]+?) ([A-Z][\w ]*?) ((?:artifact )?creature) tokens?(?: with (#{@keyword}(?: and #{@keyword})*|«\d+»))?$/,
             text
           ) ->
         create_tokens(match, ctx)
+
+      # 111.10: predefined tokens; 701.16a: investigating creates a Clue.
+      match = Regex.run(~r/^create #{@number} (\w+) tokens?$/, text) ->
+        [_, n, name] = match
+        predefined(name, number(n), ctx)
+
+      text == "investigate" ->
+        predefined("Clue", 1, ctx)
+
+      # A quoted ability for the token just created ("It has ...").
+      match = ctx.token && Regex.run(~r/^it has «(\d+)»$/, text) ->
+        quoted = Enum.at(ctx.quotes, String.to_integer(Enum.at(match, 1)))
+        tokens = Map.update!(ctx.tokens, ctx.token, &Map.merge(&1, token_abilities(quoted)))
+        %{ctx | tokens: tokens}
 
       true ->
         throw({:unsupported, text})
@@ -616,8 +648,17 @@ defmodule Doppelgang.Oracle do
           c != "colorless",
           do: Map.get(@colours, c) || throw({:unsupported, c})
 
+    {quoted, keywords} = Enum.split_with(keywords, &String.starts_with?(&1, "«"))
+
     keywords =
       for k <- keywords, k != "", k <- String.split(k, " and "), do: @keyword_atoms[k]
+
+    abilities =
+      for "«" <> rest <- quoted, reduce: %{} do
+        acc ->
+          i = rest |> String.trim_trailing("»") |> String.to_integer()
+          Map.merge(acc, token_abilities(Enum.at(ctx.quotes, i)))
+      end
 
     token =
       %{
@@ -628,9 +669,32 @@ defmodule Doppelgang.Oracle do
         toughness: String.to_integer(toughness)
       }
       |> then(&if keywords == [], do: &1, else: Map.put(&1, :keywords, keywords))
+      |> Map.merge(abilities)
 
-    ctx = %{ctx | tokens: Map.put(ctx.tokens, subtypes, token)}
+    ctx = %{ctx | tokens: Map.put(ctx.tokens, subtypes, token), token: subtypes}
     emit(ctx, {:create_tokens, number(n), subtypes})
+  end
+
+  # A quoted ability, read as a line of the token's rules text ("this token" is `~`).
+  defp token_abilities(text) do
+    {card, [], %{}} = line(normalise(text, "\u0000"), false, {%{}, [], %{}})
+    card
+  end
+
+  # 111.10: predefined tokens, as if they were cards.
+  @predefined %{
+    "Treasure" =>
+      "Treasure\nArtifact — Treasure\n{T}, Sacrifice this artifact: Add one mana of any color.",
+    "Clue" => "Clue\nArtifact — Clue\n{2}, Sacrifice this artifact: Draw a card.",
+    "Food" => "Food\nArtifact — Food\n{2}, {T}, Sacrifice this artifact: You gain 3 life."
+  }
+
+  defp predefined(name, n, ctx) do
+    text = Map.get(@predefined, name) || throw({:unsupported, "#{name} token"})
+    {:ok, token, %{}} = parse(text)
+    token = token |> Map.drop([:name, :mana_cost]) |> Map.put(:colours, [])
+    ctx = %{ctx | tokens: Map.put(ctx.tokens, name, token), token: name}
+    emit(ctx, {:create_tokens, n, name})
   end
 
   defp colour(word), do: known(@colours, word, "colour")

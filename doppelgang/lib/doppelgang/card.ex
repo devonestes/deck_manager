@@ -214,11 +214,12 @@ defmodule Doppelgang.Card do
       end)
 
   @doc """
-  A card's colours (105.2, 202.2): those of the mana symbols in its cost,
+  A card's colours (105.2, 202.2): those of the coloured mana symbols in its cost ({C} is
+  colourless),
   or for a token, the colours the effect that made it gave it (111.4).
   """
   def colours(%__MODULE__{colours: nil, mana_cost: cost}),
-    do: cost |> Enum.filter(&is_atom/1) |> Enum.uniq()
+    do: cost |> Enum.filter(&(is_atom(&1) and &1 != :C)) |> Enum.uniq()
 
   def colours(%__MODULE__{colours: colours}), do: colours
 

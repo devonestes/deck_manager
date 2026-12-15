@@ -884,3 +884,49 @@ Voracious Varmint {1}{G}
 Creature — Varmint 2/2
 Vigilance
 {1}, Sacrifice this creature: Destroy target artifact or enchantment.
+
+Carrier Thrall {1}{B}
+Creature — Vampire 2/1
+When this creature dies, create a 1/1 colorless Eldrazi Scion creature token. It has "Sacrifice this token: Add {C}."
+
+Deduce {1}{U}
+Instant
+Draw a card. Investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Eldrazi Skyspawner {2}{U}
+Creature — Eldrazi Drone 2/1
+Devoid (This card has no color.)
+Flying
+When this creature enters, create a 1/1 colorless Eldrazi Scion creature token. It has "Sacrifice this token: Add {C}."
+
+Hard Evidence {U}
+Sorcery
+Create a 0/3 blue Crab creature token.
+Investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Jewel Thief {2}{G}
+Creature — Cat Rogue 3/3
+Vigilance, trample
+When this creature enters, create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Nest Invader {1}{G}
+Creature — Eldrazi Drone 2/2
+When this creature enters, create a 0/1 colorless Eldrazi Spawn creature token. It has "Sacrifice this token: Add {C}."
+
+Novice Inspector {W}
+Creature — Human Detective 1/2
+When this creature enters, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Snapping Voidcraw {1}{G}{U}
+Creature — Eldrazi Turtle 1/3
+Devoid (This card has no color.)
+{T}: Add {C}{C}.
+{3}{C}, {T}: Draw a card.
+
+Thraben Inspector {W}
+Creature — Human Soldier 1/2
+When this creature enters, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Toxin Analysis {B}
+Instant
+Target creature gains deathtouch and lifelink until end of turn. Investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")

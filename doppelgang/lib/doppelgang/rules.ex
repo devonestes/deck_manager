@@ -210,11 +210,13 @@ defmodule Doppelgang.Rules do
   defp next_mulligan(s, rest, mulliganed), do: %{s | pending: {:mulligan, rest, mulliganed}}
 
   defp pay(s, object, cost) do
-    Enum.reduce(cost, s, fn :tap, s ->
-      battlefield =
-        Enum.map(s.battlefield, &if(&1.id == object.id, do: %{&1 | tapped: true}, else: &1))
+    Enum.reduce(cost, s, fn
+      :tap, s ->
+        State.update_permanent(s, object.id, &%{&1 | tapped: true})
 
-      %{s | battlefield: battlefield}
+      # 701.17a: sacrificing it moves it to its owner's graveyard.
+      :sacrifice, s ->
+        s |> State.leave_battlefield(State.permanent(s, object.id), :graveyard) |> elem(1)
     end)
   end
 

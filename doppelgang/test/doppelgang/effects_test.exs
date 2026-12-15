@@ -18,6 +18,20 @@ defmodule Doppelgang.EffectsTest do
     {Characteristics.power(s, o), Characteristics.toughness(s, o)}
   end
 
+  defp rules_choice(s) do
+    decision = decision(s)
+    view = Doppelgang.view(s, decision.player)
+
+    {action, _} =
+      Doppelgang.Agents.Rules.choose(
+        view,
+        decision,
+        Doppelgang.Agents.Rules.init(decision.player, [])
+      )
+
+    action
+  end
+
   defp to_next_turn(s), do: pass_until(s, &(&1.turn == 2 and &1.priority != nil))
 
   describe "until end of turn (611.2, 514.2)" do
@@ -175,6 +189,45 @@ defmodule Doppelgang.EffectsTest do
       {s, _, second, murder} = ready("Murder", [{"Swamp", 3}])
       {_scout, s} = put(s, second, "Gladecover Scout")
       refute {:cast, murder} in options(s)
+    end
+  end
+
+  describe "tokens with abilities (111.10)" do
+    defp token(s, name), do: Enum.find(s.battlefield, &(&1.card.name == name))
+
+    test "Thraben Inspector investigates: its Clue draws a card for {2} and a sacrifice" do
+      {s, first, _, inspector} = ready("Thraben Inspector", [{"Plains", 3}])
+      s = s |> cast(inspector) |> resolve() |> resolve()
+      clue = token(s, "Clue")
+      assert clue.token and Doppelgang.Card.artifact?(clue.card)
+      hand = length(State.hand(s, first))
+      s = s |> act!({:activate, clue.id, 0}) |> pay() |> resolve()
+      assert length(State.hand(s, first)) == hand + 1
+      refute token(s, "Clue")
+    end
+
+    test "an Eldrazi Spawn is sacrificed for {C}, even the turn it arrives" do
+      {s, first, _, invader} = ready("Nest Invader", [{"Forest", 2}])
+      s = s |> cast(invader) |> resolve() |> resolve()
+      spawn = token(s, "Eldrazi Spawn")
+      assert spawn.summoning_sick
+      assert {:activate, spawn.id, 0} in options(s)
+      s = act!(s, {:activate, spawn.id, 0})
+      assert State.player(s, first).mana == %{C: 1}
+      refute token(s, "Eldrazi Spawn")
+    end
+
+    test "a Treasure makes one mana of any colour; the agent pays with lands first" do
+      {s, first, _, thief} = ready("Jewel Thief", [{"Forest", 3}])
+      s = s |> cast(thief) |> resolve() |> resolve()
+      treasure = token(s, "Treasure")
+      assert length(for {:activate, id, _} <- options(s), id == treasure.id, do: 1) == 5
+
+      s = lands(s, first, "Forest", 2)
+      {bears, s} = give(s, first, "Grizzly Bears")
+      s = act!(s, {:cast, bears})
+      s = Enum.reduce(1..2, s, fn _, s -> act!(s, rules_choice(s)) end)
+      assert token(s, "Treasure")
     end
   end
 end
