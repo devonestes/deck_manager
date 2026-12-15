@@ -76,8 +76,8 @@ defmodule Doppelgang.Object do
     replicated: 0,
     copy: false,
     chosen: nil,
-    division: nil,
     sacrifice_at: nil,
+    division: nil,
     may_cast: nil,
     colour: nil,
     echo: false

@@ -306,7 +306,8 @@ defmodule Doppelgang.Casting do
   # targets needn't be chosen).
   defp enough_targets?(s, p, requirements, id) do
     requirements
-    |> Enum.reject(&(Target.optional?(&1) or match?({:any_number, _, _}, &1)))
+    |> Enum.reject(&Target.optional?/1)
+    |> Enum.reject(&match?({:any_number, _, _}, &1))
     |> Enum.frequencies()
     |> Enum.all?(fn {requirement, n} -> length(candidates(s, requirement, p, id)) >= n end)
   end
@@ -1009,6 +1010,12 @@ defmodule Doppelgang.Casting do
     |> continue(p, id, rest, cost)
   end
 
+  def apply(%State{pending: {:casting, p, id, [_ | rest], cost}} = s, :no_target) do
+    s
+    |> State.update_spell(id, &%{&1 | targets: &1.targets ++ [nil]})
+    |> continue(p, id, rest, cost)
+  end
+
   def apply(%State{pending: {:casting, p, id, [{:any_number, r, n} | rest], cost}} = s, choice) do
     s =
       case choice do
@@ -1048,12 +1055,6 @@ defmodule Doppelgang.Casting do
         |> State.update_spell(id, &%{&1 | division: &1.division ++ [left - n]})
         |> continue(p, id, rest, cost),
       else: continue(s, p, id, [{:divide, left - n} | rest], cost)
-  end
-
-  def apply(%State{pending: {:casting, p, id, [_ | rest], cost}} = s, :no_target) do
-    s
-    |> State.update_spell(id, &%{&1 | targets: &1.targets ++ [nil]})
-    |> continue(p, id, rest, cost)
   end
 
   def apply(%State{pending: {:casting, p, id, [_ | rest], cost}} = s, {:target, target}) do

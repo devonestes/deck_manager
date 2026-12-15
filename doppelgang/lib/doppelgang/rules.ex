@@ -154,10 +154,10 @@ defmodule Doppelgang.Rules do
            ],
       do: Casting.apply(s, action)
 
-  def apply(%State{pending: {:casting, _, _, _, _}} = s, :done), do: Casting.apply(s, :done)
-
   def apply(%State{pending: {:casting, _, _, _, _}} = s, :no_target),
     do: Casting.apply(s, :no_target)
+
+  def apply(%State{pending: {:casting, _, _, _, _}} = s, :done), do: Casting.apply(s, :done)
 
   def apply(%State{pending: {:announcing, _, _, _, _}} = s, action),
     do: Casting.apply(s, action)

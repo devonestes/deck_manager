@@ -127,9 +127,6 @@ defmodule Doppelgang.Target do
   Whether `object` is a permanent `caster` could target with this
   requirement, for a spell or ability whose source is `source` (an id or nil).
   """
-  def permanent?(game, object, {:up_to, requirement}, caster, source),
-    do: permanent?(game, object, requirement, caster, source)
-
   def permanent?(game, object, requirement, caster, source),
     do: targetable?(game, object, caster) and matches?(game, object, requirement, caster, source)
 
@@ -139,8 +136,8 @@ defmodule Doppelgang.Target do
   """
   def matches?(game, object, requirement, controller, source \\ nil)
 
-  # Each of several targets ("X target ...", "any number of targets", "up to one target")
-  # has the one requirement.
+  # Each of several targets ("X target ...", "any number of targets", "up to N target
+  # ...") has the one requirement.
   def matches?(game, object, {kind, requirement}, controller, source)
       when kind in [:x_times, :divided, :up_to],
       do: matches?(game, object, requirement, controller, source)

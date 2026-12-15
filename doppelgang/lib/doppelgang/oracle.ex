@@ -1731,6 +1731,10 @@ defmodule Doppelgang.Oracle do
         {what, ctx} = object(Enum.at(match, 1), ctx)
         emit(ctx, {:return_to_battlefield, what})
 
+      match = Regex.run(~r/^put (#{@object}) on top of (?:its owner's|your) library$/, text) ->
+        {what, ctx} = object(Enum.at(match, 1), ctx)
+        emit(ctx, {:put_on_library, what})
+
       # "Return X target creature cards from your graveyard to your hand": X targets, chosen
       # once X is (`{:x_times, requirement}`), each returned.
       match =
@@ -1754,10 +1758,6 @@ defmodule Doppelgang.Oracle do
           {:lose_life, n, :each_opponent} -> emit(ctx, {:gain_life, n, :you})
           _ -> throw({:unsupported, text})
         end
-
-      match = Regex.run(~r/^put (#{@object}) on top of (?:its owner's|your) library$/, text) ->
-        {what, ctx} = object(Enum.at(match, 1), ctx)
-        emit(ctx, {:put_on_library, what})
 
       match = Regex.run(~r/^return (#{@object}) to (?:its owner's|your) hand$/, text) ->
         {what, ctx} = object(Enum.at(match, 1), ctx)
@@ -2003,10 +2003,10 @@ defmodule Doppelgang.Oracle do
 
   defp energy(symbols), do: length(Regex.scan(~r/\{E\}/, symbols))
 
-  # An effect on several targets ("each of up to two target creatures") is one effect for
-  # each.
+  # An effect on several targets ("each of up to two target creatures", `{:each, [index]}`)
+  # is one effect for each. (`{:each, index}`, X targets with the one requirement, stays.)
   defp emit(ctx, effect) do
-    case Enum.find(Tuple.to_list(effect), &match?({:each, _}, &1)) do
+    case Enum.find(Tuple.to_list(effect), &match?({:each, [_ | _]}, &1)) do
       nil ->
         %{ctx | effects: ctx.effects ++ [effect]}
 
