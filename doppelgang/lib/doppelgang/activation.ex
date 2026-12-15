@@ -60,7 +60,7 @@ defmodule Doppelgang.Activation do
       card: source.card,
       owner: p,
       controller: p,
-      ability: %{source: id, effects: ability.effects, costs: other}
+      ability: %{source: id, effects: ability.effects, targets: ability.targets, costs: other}
     }
 
     %{s | stack: [object | s.stack], next_id: s.next_id + 1, priority: p}

@@ -22,13 +22,13 @@ defmodule Doppelgang.Resolution do
       name that matches (copies of a card are interchangeable).
   """
 
-  alias Doppelgang.{Card, Characteristics, Damage, Decision, Object, State}
+  alias Doppelgang.{Card, Characteristics, Damage, Decision, Object, State, Target}
 
   def resolve_top(%State{stack: [spell | _]} = s) do
     cond do
       # 608.2b: an ability whose targets are all illegal doesn't resolve either.
       spell.ability != nil and spell.targets != [] and
-          not Enum.any?(spell.targets, &legal_target?(s, spell, &1)) ->
+          not any_legal_target?(s, spell) ->
         s |> State.event({:fizzle, spell.card.name, spell.id}) |> finish(spell)
 
       spell.ability != nil ->
@@ -41,7 +41,7 @@ defmodule Doppelgang.Resolution do
         {object, s} = State.move(s, spell.controller, :stack, spell.id, :battlefield)
         State.event(s, {:enters, spell.controller, object.card.name, object.id})
 
-      spell.targets != [] and not Enum.any?(spell.targets, &legal_target?(s, spell, &1)) ->
+      spell.targets != [] and not any_legal_target?(s, spell) ->
         # 608.2b: a spell whose targets have all become illegal doesn't resolve.
         s |> State.event({:fizzle, spell.card.name, spell.id}) |> finish(spell)
 
@@ -153,7 +153,9 @@ defmodule Doppelgang.Resolution do
         target = Enum.at(spell.targets, index)
 
         # 608.2b: the effect does nothing to a target that has become illegal.
-        if legal_target?(s, spell, target), do: apply_effect(s, effect, spell, target), else: s
+        if legal_target?(s, spell, index, target),
+          do: apply_effect(s, effect, spell, target),
+          else: s
     end
   end
 
@@ -322,24 +324,16 @@ defmodule Doppelgang.Resolution do
     State.event(s, {:discard, p, object.card.name})
   end
 
-  # A player who has left the game, a spell no longer on the stack, or a creature no
-  # longer on the battlefield (400.7: if it left and came back it's a new object) is
-  # no longer a legal target, nor is one that has gained hexproof against this spell's
-  # controller (702.11b).
-  defp legal_target?(s, _spell, {:player, p}), do: p in s.order
-  defp legal_target?(s, _spell, {:spell, id}), do: Enum.any?(s.stack, &(&1.id == id))
+  # 608.2b, see `Doppelgang.Target.legal?/4`.
+  defp legal_target?(s, spell, index, target),
+    do: Target.legal?(s, spell, Target.requirement(spell, index), target)
 
-  defp legal_target?(s, spell, {:card, id}),
-    do: Enum.any?(State.player(s, spell.controller).graveyard, &(&1.id == id))
-
-  defp legal_target?(s, spell, {:permanent, id}) do
-    case State.permanent(s, id) do
-      nil -> false
-      object -> Card.creature?(object.card) and targetable?(s, object, spell.controller)
-    end
+  defp any_legal_target?(s, spell) do
+    spell.targets
+    |> Enum.with_index()
+    |> Enum.any?(fn {target, index} -> legal_target?(s, spell, index, target) end)
   end
 
-  @doc "702.11b: hexproof stops opponents' spells and abilities from targeting it."
-  def targetable?(game, object, by),
-    do: object.controller == by or not Characteristics.has?(game, object, :hexproof)
+  @doc "702.11b: see `Doppelgang.Target.targetable?/3`."
+  defdelegate targetable?(game, object, by), to: Target
 end

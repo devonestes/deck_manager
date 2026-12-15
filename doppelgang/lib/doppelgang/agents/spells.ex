@@ -30,7 +30,7 @@ defmodule Doppelgang.Agents.Spells do
       opponent holds two or more cards.
   """
 
-  alias Doppelgang.{Card, Characteristics, Object}
+  alias Doppelgang.{Card, Characteristics, Object, Target}
   alias Doppelgang.Agents.Fight
 
   @doc "A spell to cast now, or nil."
@@ -296,7 +296,7 @@ defmodule Doppelgang.Agents.Spells do
   # The best creature of theirs the card gets rid of, with what that's worth to us.
   defp removal_target(view, card) do
     for c <- creatures(view, opponent(view)),
-        targetable?(view, c),
+        allowed?(view, card, c),
         worth = removal_worth(view, card, c),
         worth > 0,
         reduce: nil do
@@ -358,7 +358,7 @@ defmodule Doppelgang.Agents.Spells do
   defp trick_target(view, card) do
     {power, toughness, keywords} = boost(card)
 
-    for c <- creatures(view, view.player), reduce: nil do
+    for c <- creatures(view, view.player), allowed?(view, card, c), reduce: nil do
       best ->
         boosted = with_effect(view, c.id, power, toughness, keywords)
         gain = max(combat_gain(view, boosted, c), saved_from_stack(view, boosted, c))
@@ -589,6 +589,10 @@ defmodule Doppelgang.Agents.Spells do
 
   defp my_beginning_of_combat?(view),
     do: view.active == view.player and view.step == :beginning_of_combat and view.stack == []
+
+  # Whether the spell's first target requirement lets it target this creature.
+  defp allowed?(view, card, c),
+    do: Target.creature?(view, c, hd(Card.targets(card)), view.player, nil)
 
   defp targetable?(view, c),
     do: c.controller == view.player or not Characteristics.has?(view, c, :hexproof)

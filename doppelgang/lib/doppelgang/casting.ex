@@ -10,7 +10,7 @@ defmodule Doppelgang.Casting do
   Pending state while casting: `{:casting, player, spell_id, targets_left, cost_left}`.
   """
 
-  alias Doppelgang.{Activation, Card, Decision, Mana, Resolution, State, Turn}
+  alias Doppelgang.{Activation, Card, Decision, Mana, State, Target, Turn}
 
   @doc """
   Cards `p` may start casting now. 117.1a: instants, and spells with
@@ -64,49 +64,10 @@ defmodule Doppelgang.Casting do
 
   @doc """
   What could be chosen for a target requirement by `caster`. `casting` is
-  the spell being cast, if it's already on the stack: 115.5, a spell can't
-  target itself.
+  the spell or ability being cast, if it's already on the stack (115.5: a
+  spell can't target itself). See `Doppelgang.Target`.
   """
-  # 115.4: "any target" is a creature, player, planeswalker or battle; there are no
-  # planeswalkers or battles yet. 702.11b: not an opponent's creature with hexproof.
-  def candidates(%State{} = s, :any, caster, _casting) do
-    creatures =
-      for o <- s.battlefield,
-          Card.creature?(o.card),
-          Resolution.targetable?(s, o, caster),
-          do: {:permanent, o.id}
-
-    for(p <- s.order, do: {:player, p}) ++ creatures
-  end
-
-  def candidates(%State{} = s, :creature, caster, _casting) do
-    for o <- s.battlefield,
-        Card.creature?(o.card),
-        Resolution.targetable?(s, o, caster),
-        do: {:permanent, o.id}
-  end
-
-  def candidates(%State{} = s, :player, _caster, _casting),
-    do: for(p <- s.order, do: {:player, p})
-
-  # 113.7, 701.6: abilities on the stack aren't spells.
-  def candidates(%State{} = s, :spell, _caster, casting),
-    do: for(spell <- s.stack, spell.id != casting, spell.ability == nil, do: {:spell, spell.id})
-
-  def candidates(%State{} = s, :tapped_creature, caster, _casting) do
-    for o <- s.battlefield,
-        Card.creature?(o.card),
-        o.tapped,
-        Resolution.targetable?(s, o, caster),
-        do: {:permanent, o.id}
-  end
-
-  def candidates(%State{} = s, :creature_card_in_your_graveyard, caster, _casting) do
-    for o <- State.player(s, caster).graveyard, Card.creature?(o.card), do: {:card, o.id}
-  end
-
-  def candidates(%State{} = s, :opponent, caster, _casting),
-    do: for(p <- s.order, p != caster, do: {:player, p})
+  defdelegate candidates(game, requirement, caster, casting), to: Target
 
   def start(%State{priority: p} = s, id) do
     {spell, s} = State.move(s, p, :hand, id, :stack)

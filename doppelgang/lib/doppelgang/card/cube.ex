@@ -81,6 +81,21 @@ defmodule Doppelgang.Card.Cube do
           }
         ]),
 
+      # Creatures whose abilities target only some creatures (`Doppelgang.Target`).
+      "Territorial Hammerskull" =>
+        creature([2, :W], 2, 3, [:dinosaur], [], [
+          attacks([{:creature, [{:controller, :opponent}]}], [{:tap, 0}])
+        ]),
+      "Rhox Veteran" =>
+        creature([3, :W], 2, 4, [:rhino, :soldier], [], [
+          attacks([], [{:pump_attackers, 1, 0, :others}]),
+          attacks([{:creature, [{:controller, :opponent}]}], [{:tap, 0}])
+        ]),
+      "Flesh Burrower" =>
+        creature([1, :G], 2, 2, [:insect], [:deathtouch], [
+          attacks([{:creature, [:another, {:controller, :you}]}], [{:grant, [:deathtouch], 0}])
+        ]),
+
       # Instants and sorceries.
       "Flame Slash" => spell([:sorcery], [:R], [:creature], [{:damage, 4, 0}]),
       # "Can't be regenerated" does nothing yet: nothing regenerates.
@@ -90,6 +105,21 @@ defmodule Doppelgang.Card.Cube do
       "Hordeling Outburst" => spell([:sorcery], [1, :R, :R], [], [{:create_tokens, 3, "Goblin"}]),
       "Repulse" =>
         spell([:instant], [2, :U], [:creature], [{:return_to_hand, 0}, {:draw, 1, :you}]),
+      "Cast Down" =>
+        spell([:instant], [1, :B], [{:creature, [{:not_supertype, :legendary}]}], [{:destroy, 0}]),
+      "Cut Down" =>
+        spell([:instant], [:B], [{:creature, [{:max_total_power_toughness, 5}]}], [{:destroy, 0}]),
+      "Doom Blade" =>
+        spell([:instant], [1, :B], [{:creature, [{:not_colour, :B}]}], [{:destroy, 0}]),
+      "Go for the Throat" =>
+        spell([:instant], [1, :B], [{:creature, [{:not_type, :artifact}]}], [{:destroy, 0}]),
+      "Sunlance" =>
+        spell([:sorcery], [:W], [{:creature, [{:not_colour, :W}]}], [{:damage, 3, 0}]),
+      "Snakeskin Veil" =>
+        spell([:instant], [:G], [{:creature, [{:controller, :you}]}], [
+          {:put_counters, :p1p1, 1, 0},
+          {:grant, [:hexproof], 0}
+        ]),
       # The cube's Counterspell, under another name.
       "Wild Rose Rebellion" => spell([:instant], [:U, :U], [:spell], [{:counter, 0}])
     }
@@ -112,6 +142,7 @@ defmodule Doppelgang.Card.Cube do
     do: %{types: types, mana_cost: cost, spell: %{targets: targets, effects: effects}}
 
   defp enters(targets, effects), do: %{when: :enters, targets: targets, effects: effects}
+  defp attacks(targets, effects), do: %{when: :attacks, targets: targets, effects: effects}
 
   defp mana(colour), do: %{kind: :mana, cost: [:tap], add: %{colour => 1}}
 end

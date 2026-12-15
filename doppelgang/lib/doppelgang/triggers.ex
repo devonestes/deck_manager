@@ -88,7 +88,7 @@ defmodule Doppelgang.Triggers do
       card: t.card,
       owner: t.controller,
       controller: t.controller,
-      ability: %{source: t.source, effects: t.trigger.effects}
+      ability: %{source: t.source, effects: t.trigger.effects, targets: t.trigger.targets}
     }
 
     s =

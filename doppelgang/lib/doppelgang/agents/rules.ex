@@ -77,7 +77,7 @@ defmodule Doppelgang.Agents.Rules do
 
   @behaviour Doppelgang.Agent
 
-  alias Doppelgang.{Card, Characteristics, Combat, Decision, Knowledge, Object}
+  alias Doppelgang.{Card, Characteristics, Combat, Decision, Knowledge, Object, Target}
   alias Doppelgang.Agents.{Fight, Spells}
 
   @impl true
@@ -215,7 +215,7 @@ defmodule Doppelgang.Agents.Rules do
         :any ->
           # The spell being cast is on the stack now, not in hand: count it too.
           damage = casting_damage(view, context.spell)
-          burn_target(view, damage, damage)
+          burn_target(view, damage, damage, :any)
 
         :spell ->
           spell =
@@ -226,17 +226,28 @@ defmodule Doppelgang.Agents.Rules do
         req when req in [:opponent, :player] ->
           {:player, opponent(view)}
 
-        :creature ->
+        requirement ->
           damage = casting_damage(view, context.spell)
-          burn_target(view, damage, damage)
+          burn_target(view, damage, damage, requirement)
       end
 
     face = {:target, {:player, opponent(view)}}
+    theirs = for {:target, {:permanent, id}} = t <- options, theirs?(view, id), do: {t, id}
 
     cond do
-      {:target, target} in options -> {:target, target}
-      face in options -> face
-      true -> hd(options)
+      {:target, target} in options ->
+        {:target, target}
+
+      face in options ->
+        face
+
+      theirs != [] ->
+        theirs
+        |> Enum.max_by(&Fight.value(view, object(view.battlefield, elem(&1, 1))))
+        |> elem(0)
+
+      true ->
+        hd(options)
     end
   end
 
@@ -387,19 +398,23 @@ defmodule Doppelgang.Agents.Rules do
 
   # Lethal at their face, else the best of their creatures `damage` would kill (an attacking
   # one first), else their face. `casting` is burn already on its way (cast but still
-  # being targeted).
-  defp burn_target(view, damage, casting \\ 0) do
+  # being targeted). Only what `requirement` allows: burn that can't hit players never
+  # goes face, and filtered burn ("nonwhite creature") only at creatures it may target.
+  # Nil if there's nothing for it.
+  defp burn_target(view, damage, casting, requirement) do
     opponent = opponent(view)
+    face? = requirement in [:any, :player, :opponent]
 
     killable =
       for c <- creatures(view, opponent),
-          not Characteristics.has?(view, c, :hexproof),
+          requirement not in [:player, :opponent],
+          Target.creature?(view, c, requirement, view.player, nil),
           not Characteristics.has?(view, c, :indestructible),
           Characteristics.toughness(view, c) - c.damage <= damage,
           do: c
 
     cond do
-      lethal?(view, casting) ->
+      face? and lethal?(view, casting) ->
         {:player, opponent}
 
       killable != [] ->
@@ -410,8 +425,11 @@ defmodule Doppelgang.Agents.Rules do
 
         {:permanent, best.id}
 
-      true ->
+      face? ->
         {:player, opponent}
+
+      true ->
+        nil
     end
   end
 
@@ -498,16 +516,16 @@ defmodule Doppelgang.Agents.Rules do
 
       choices =
         for {id, card, damage} <- burns do
-          target =
-            if :any in Card.targets(card),
-              do: burn_target(view, damage),
-              else: {:player, opponent}
+          target = burn_target(view, damage, 0, hd(Card.targets(card)))
 
           cast? =
             case target do
               {:permanent, creature} ->
                 attacking? = view.active == opponent and creature in view.attackers
                 attacking? or their_end_step? or risk == 0.0
+
+              nil ->
+                false
 
               {:player, _} ->
                 face_worthwhile?(view, config) and
@@ -899,6 +917,9 @@ defmodule Doppelgang.Agents.Rules do
     do: available_untapped(view, p, colour) + Map.get(view.mana, colour, 0)
 
   defp object(objects, id), do: Enum.find(objects, &(&1.id == id))
+
+  defp theirs?(view, id),
+    do: match?(%{controller: c} when c != view.player, object(view.battlefield, id))
 
   defp opponent(view), do: opponent_of(view, view.player)
   defp opponent_of(view, p), do: Enum.find(view.order, &(&1 != p))
