@@ -139,19 +139,24 @@ defmodule Doppelgang.Determinize do
   defp hidden(view, p, deck) do
     own_hand = if p == view.player, do: view.hand, else: []
 
+    # Not tokens, abilities or copies of spells (707.10): they aren't cards. A face (an
+    # Adventure on the stack, a transformed permanent) is its whole card.
     seen =
       (view.players[p].graveyard ++
          view.players[p].exile ++
          own_hand ++ Enum.filter(view.battlefield ++ view.stack, &(&1.owner == p)))
-      |> Enum.reject(&(&1.token or &1.ability != nil))
+      |> Enum.reject(&(&1.token or &1.ability != nil or &1.copy))
 
     counts =
       Enum.reduce(seen, Enum.frequencies(deck), fn object, counts ->
-        Map.update(counts, object.card.name, -1, &(&1 - 1))
+        Map.update(counts, object.card.whole || object.card.name, -1, &(&1 - 1))
       end)
 
     if Enum.any?(counts, fn {_, n} -> n < 0 end) do
-      raise ArgumentError, "player #{p}'s decklist doesn't match what has been seen"
+      extra = for {name, n} <- counts, n < 0, do: name
+
+      raise ArgumentError,
+            "player #{p}'s decklist doesn't match what has been seen: #{inspect(extra)}"
     end
 
     for {name, n} <- counts, _ <- 1..n//1, do: name

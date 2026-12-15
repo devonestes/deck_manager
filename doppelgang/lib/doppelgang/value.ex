@@ -28,6 +28,7 @@ defmodule Doppelgang.Value do
 
   alias Doppelgang.{Card, Characteristics, State}
   alias Doppelgang.Agents.Fight
+  alias Doppelgang.Value.Logistic
 
   # Each feature is measured for both players, "my" and "their" versions. They describe
   # what cards do (their role, keywords and abilities), not which cards they are, so a
@@ -255,102 +256,21 @@ defmodule Doppelgang.Value do
   end
 
   @doc """
-  Fits a model to `rows` of `{features, won?}` by L2-regularised logistic
-  regression (Newton's method on standardised features). `lambda:` sets the
-  penalty (default 1.0).
+  Fits a model to `rows` of `{features, won?}` (or `{features, chance}`)
+  by L2-regularised logistic regression (`Doppelgang.Value.Logistic`).
+  `lambda:` sets the penalty (default 1.0).
   """
   def train(rows, opts \\ []) do
     lambda = Keyword.get(opts, :lambda, 1.0)
-    xs = Enum.map(rows, &elem(&1, 0))
-    ys = Enum.map(rows, fn {_, won?} -> if won?, do: 1.0, else: 0.0 end)
-    n = length(xs)
-    k = length(hd(xs))
-
-    mean = xs |> Enum.zip_with(& &1) |> Enum.map(&(Enum.sum(&1) / n))
-
-    sd =
-      xs
-      |> Enum.zip_with(& &1)
-      |> Enum.zip(mean)
-      |> Enum.map(fn {col, m} ->
-        s = :math.sqrt(Enum.sum(for x <- col, do: (x - m) * (x - m)) / n)
-        if s > 0, do: s, else: 1.0
-      end)
-
-    # Standardised, with a leading 1 for the intercept.
-    zs =
-      Enum.map(xs, fn x ->
-        [1.0 | Enum.zip_with([x, mean, sd], fn [v, m, s] -> (v - m) / s end)]
-      end)
-
-    weights = newton(zs, ys, List.duplicate(0.0, k + 1), lambda, 0)
-    %{names: @names, mean: mean, sd: sd, weights: weights, lambda: lambda}
+    x = Nx.tensor(Enum.map(rows, &elem(&1, 0)), type: :f64)
+    y = Nx.tensor(Enum.map(rows, fn {_, won} -> outcome(won) end), type: :f64)
+    model = Logistic.fit(x, y, lambda: lambda)
+    Map.merge(model, %{names: @names, lambda: lambda})
   end
 
-  defp newton(_zs, _ys, w, _lambda, 30), do: w
-
-  defp newton(zs, ys, w, lambda, iteration) do
-    size = length(w)
-    zero = List.duplicate(0.0, size)
-
-    {gradient, hessian} =
-      Enum.zip(zs, ys)
-      |> Enum.reduce({zero, List.duplicate(zero, size)}, fn {z, y}, {g, h} ->
-        p = sigmoid(dot(z, w))
-        g = Enum.zip_with(g, z, &(&1 + (p - y) * &2))
-        c = p * (1 - p)
-        h = Enum.zip_with(h, z, fn row, zi -> Enum.zip_with(row, z, &(&1 + c * zi * &2)) end)
-        {g, h}
-      end)
-
-    # Penalise every weight but the intercept.
-    gradient = [hd(gradient) | Enum.zip_with(tl(gradient), tl(w), &(&1 + lambda * &2))]
-
-    hessian =
-      for {row, i} <- Enum.with_index(hessian) do
-        for {v, j} <- Enum.with_index(row), do: if(i == j and i > 0, do: v + lambda, else: v)
-      end
-
-    step = solve(hessian, gradient)
-    w = Enum.zip_with(w, step, &(&1 - &2))
-
-    if Enum.max(Enum.map(step, &abs/1)) < 1.0e-8,
-      do: w,
-      else: newton(zs, ys, w, lambda, iteration + 1)
-  end
-
-  # Gaussian elimination with partial pivoting: solves a · x = b.
-  defp solve(a, b) do
-    rows = Enum.zip_with(a, b, fn row, v -> row ++ [v] end)
-    size = length(b)
-
-    reduced =
-      Enum.reduce(0..(size - 1), rows, fn col, rows ->
-        {done, rest} = Enum.split(rows, col)
-        pivot = Enum.max_by(rest, &abs(Enum.at(&1, col)))
-        rest = List.delete(rest, pivot)
-        p = Enum.at(pivot, col)
-
-        rest =
-          for row <- rest do
-            f = Enum.at(row, col) / p
-            Enum.zip_with(row, pivot, &(&1 - f * &2))
-          end
-
-        done ++ [pivot | rest]
-      end)
-
-    reduced
-    |> Enum.with_index()
-    |> Enum.reverse()
-    |> Enum.reduce(%{}, fn {row, i}, x ->
-      known = Enum.sum(for j <- (i + 1)..(size - 1)//1, do: Enum.at(row, j) * x[j])
-      Map.put(x, i, (List.last(row) - known) / Enum.at(row, i))
-    end)
-    |> then(fn x -> for i <- 0..(size - 1), do: x[i] end)
-  end
-
-  defp dot(a, b), do: Enum.zip_with(a, b, &(&1 * &2)) |> Enum.sum()
+  defp outcome(true), do: 1.0
+  defp outcome(false), do: 0.0
+  defp outcome(chance), do: chance * 1.0
 
   defp sigmoid(z) when z >= 0, do: 1 / (1 + :math.exp(-z))
   defp sigmoid(z), do: :math.exp(z) / (1 + :math.exp(z))

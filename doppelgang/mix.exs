@@ -25,8 +25,11 @@ defmodule Doppelgang.MixProject do
   # Run "mix help deps" to learn about dependencies.
   defp deps do
     [
-      # {:dep_from_hexpm, "~> 0.3.0"},
-      # {:dep_from_git, git: "https://github.com/elixir-lang/my_dep.git", tag: "0.1.0"}
+      # Fitting the value model (`Doppelgang.Value`); EXLA compiles it for the CPU.
+      {:nx, "~> 0.9"},
+      {:exla, "~> 0.9"},
+      # EXLA 0.13.1 builds against fine 0.1, not 0.2.
+      {:fine, "~> 0.1.6", override: true, runtime: false}
     ]
   end
 end

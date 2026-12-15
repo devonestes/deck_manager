@@ -71,6 +71,49 @@ defmodule Doppelgang.DeterminizeTest do
     end
   end
 
+  test "a face counts as its whole card, and a copy of a spell isn't a card" do
+    deck =
+      List.duplicate("Mountain", 20) ++
+        List.duplicate("Rimrock Knight", 20) ++ List.duplicate("Ecstatic Awakener", 20)
+
+    s = Doppelgang.new([deck, deck], seed: 1)
+    id = s.next_id
+
+    faces = [
+      %Doppelgang.Object{id: id, card: Card.get("Boulder Rush"), owner: 1, controller: 1},
+      %Doppelgang.Object{
+        id: id + 1,
+        card: Card.get("Boulder Rush"),
+        owner: 1,
+        controller: 1,
+        copy: true
+      }
+    ]
+
+    demon = %Doppelgang.Object{
+      id: id + 2,
+      card: Card.get("Awoken Demon"),
+      owner: 1,
+      controller: 1
+    }
+
+    # Take the cards out of player 1's library so the totals add up.
+    s =
+      s
+      |> State.update_player(1, fn pl ->
+        {knight, rest} = pl.library |> Enum.split_with(&(&1.card.name == "Rimrock Knight"))
+        {awakener, rest} = Enum.split_with(rest, &(&1.card.name == "Ecstatic Awakener"))
+        %{pl | library: tl(knight) ++ tl(awakener) ++ rest}
+      end)
+      |> Map.merge(%{stack: faces, battlefield: [demon], next_id: id + 3})
+
+    {sampled, _} =
+      Determinize.sample(Doppelgang.view(s, 0), %{0 => deck, 1 => deck}, :rand.seed_s(:exsss, 1))
+
+    player = State.player(sampled, 1)
+    assert length(player.library) + length(player.hand) == 58
+  end
+
   test "hidden cards are dealt differently with different seeds, and ids don't clash" do
     [{real, decision} | _] = positions(1) |> Stream.drop(20) |> Enum.take(1)
     view = Doppelgang.view(real, decision.player)
