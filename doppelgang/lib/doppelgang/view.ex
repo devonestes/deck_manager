@@ -45,6 +45,9 @@ defmodule Doppelgang.View do
       triggered: s.triggered,
       monarch: s.monarch,
       exiled_by: s.exiled_by,
+      moment: s.moment,
+      last_known: s.last_known,
+      activated: s.activated,
       players:
         Map.new(s.players, fn {q, player} ->
           {q,

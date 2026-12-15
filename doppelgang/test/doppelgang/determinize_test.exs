@@ -53,6 +53,24 @@ defmodule Doppelgang.DeterminizeTest do
     end
   end
 
+  test "a sampled state keeps everything public about the game: only hidden cards differ" do
+    for seed <- 1..3,
+        {{real, decision}, i} <- Enum.with_index(positions(seed)),
+        rem(i, 11) == 0 do
+      {sampled, _} =
+        Determinize.sample(
+          Doppelgang.view(real, decision.player),
+          @decks,
+          :rand.seed_s(:exsss, i)
+        )
+
+      # Every field of the game state but the players' hidden cards, the random state and ids.
+      for {field, value} <- Map.from_struct(real), field not in [:players, :rng, :next_id] do
+        assert Map.fetch!(sampled, field) == value, "#{field} differs"
+      end
+    end
+  end
+
   test "hidden cards are dealt differently with different seeds, and ids don't clash" do
     [{real, decision} | _] = positions(1) |> Stream.drop(20) |> Enum.take(1)
     view = Doppelgang.view(real, decision.player)
