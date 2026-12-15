@@ -24,13 +24,26 @@ defmodule Doppelgang.Activation do
 
   alias Doppelgang.{Card, Casting, Characteristics, Mana, Object, State}
 
-  @doc "Activated abilities `p` may activate now: `{:activate, permanent_id, index}`."
+  @doc """
+  Activated abilities `p` may activate now: `{:activate, permanent_id,
+  index}` for a permanent's, `{:activate_in_hand, card_id, index}` for one
+  that works from the hand (cycling, 702.29a), of `Card.hand_abilities`.
+  """
   def options(%State{} = s, p) do
-    for o <- s.battlefield,
-        o.controller == p,
-        {%{kind: :activated} = ability, i} <- Enum.with_index(Card.abilities(o.card)),
-        activatable?(s, p, o, ability),
-        do: {:activate, o.id, i}
+    on_battlefield =
+      for o <- s.battlefield,
+          o.controller == p,
+          {%{kind: :activated} = ability, i} <- Enum.with_index(Card.abilities(o.card)),
+          activatable?(s, p, o, ability),
+          do: {:activate, o.id, i}
+
+    in_hand =
+      for o <- State.hand(s, p),
+          {ability, i} <- Enum.with_index(o.card.hand_abilities),
+          activatable?(s, p, o, ability),
+          do: {:activate_in_hand, o.id, i}
+
+    on_battlefield ++ in_hand
   end
 
   defp activatable?(s, p, o, ability) do
@@ -44,6 +57,7 @@ defmodule Doppelgang.Activation do
 
   defp payable?(s, _p, o, :tap, _except), do: not o.tapped and not sick?(s, o)
   defp payable?(_s, _p, _o, :sacrifice, _except), do: true
+  defp payable?(_s, _p, _o, :discard, _except), do: true
   defp payable?(s, p, _o, {:mana, symbols}, except), do: Mana.affordable?(s, p, symbols, except)
   # 119.4: a player can pay life only if their life total is at least the payment.
   defp payable?(s, p, _o, {:life, n}, _except), do: State.player(s, p).life >= n
@@ -55,7 +69,17 @@ defmodule Doppelgang.Activation do
   @doc "602.2a: the ability goes on the stack; then targets and costs, as for a spell."
   def start(%State{priority: p} = s, id, index) do
     source = State.permanent(s, id)
-    ability = Enum.at(Card.abilities(source.card), index)
+    put_on_stack(s, p, source, Enum.at(Card.abilities(source.card), index))
+  end
+
+  @doc "An ability of a card in `p`'s hand (cycling), as `start/3`."
+  def start_in_hand(%State{priority: p} = s, id, index) do
+    source = Enum.find(State.hand(s, p), &(&1.id == id))
+    put_on_stack(s, p, source, Enum.at(source.card.hand_abilities, index))
+  end
+
+  defp put_on_stack(s, p, source, ability) do
+    id = source.id
     mana = for({:mana, symbols} <- ability.cost, symbol <- symbols, do: symbol)
     other = Enum.reject(ability.cost, &match?({:mana, _}, &1))
 
@@ -64,7 +88,13 @@ defmodule Doppelgang.Activation do
       card: source.card,
       owner: p,
       controller: p,
-      ability: %{source: id, effects: ability.effects, targets: ability.targets, costs: other}
+      ability: %{
+        source: id,
+        effects: ability.effects,
+        targets: ability.targets,
+        costs: other,
+        cycling: Map.get(ability, :cycling, false)
+      }
     }
 
     %{s | stack: [object | s.stack], next_id: s.next_id + 1, priority: p}
@@ -79,7 +109,7 @@ defmodule Doppelgang.Activation do
   def pay_other_costs(%State{} = s, id) do
     case Enum.find(s.stack, &(&1.id == id)) do
       %Object{ability: %{costs: [_ | _] = costs, source: source}} = object ->
-        s = Enum.reduce(costs, s, &pay(&2, &1, source, object.controller))
+        s = Enum.reduce(costs, s, &pay(&2, &1, source, object))
         State.update_spell(s, id, fn _ -> %{object | ability: %{object.ability | costs: []}} end)
 
       _ ->
@@ -87,16 +117,27 @@ defmodule Doppelgang.Activation do
     end
   end
 
-  defp pay(s, :tap, source, _p), do: State.update_permanent(s, source, &%{&1 | tapped: true})
+  defp pay(s, :tap, source, _ability),
+    do: State.update_permanent(s, source, &%{&1 | tapped: true})
 
   # 119.4: paying life is losing that much.
-  defp pay(s, {:life, n}, _source, p) do
+  defp pay(s, {:life, n}, _source, ability) do
+    p = ability.controller
     s |> State.update_player(p, &%{&1 | life: &1.life - n}) |> State.event({:pay_life, p, n})
   end
 
   # 701.17a: to sacrifice a permanent, its controller moves it to its owner's graveyard.
-  defp pay(s, :sacrifice, source, _p) do
+  defp pay(s, :sacrifice, source, _ability) do
     {_, s} = State.leave_battlefield(s, State.permanent(s, source), :graveyard)
     s
+  end
+
+  # 702.29a: cycling discards the card; 702.29d: that's cycling it, which can trigger
+  # "when you cycle this card" (`Doppelgang.Triggers`).
+  defp pay(s, :discard, source, ability) do
+    p = ability.controller
+    {card, s} = State.move(s, p, :hand, source, :graveyard)
+    s = State.event(s, {:discard, p, card.card.name})
+    if ability.ability.cycling, do: State.event(s, {:cycle, p, card.card.name, card.id}), else: s
   end
 end

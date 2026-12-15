@@ -16,6 +16,7 @@ defmodule Doppelgang.Triggers do
     * `{:attack, ...}`: "whenever this attacks" (508.3a)
     * `{:step, :upkeep}`: "at the beginning of your upkeep" (503.1)
     * `{:cast, ...}`: "whenever you cast an instant or sorcery spell" (601.2i)
+    * `{:cycle, ...}`: "when you cycle this card" (702.29d)
 
   603.3b: the active player puts all of theirs on the stack first, in the
   order they choose (here, the order they triggered), then the other
@@ -49,6 +50,10 @@ defmodule Doppelgang.Triggers do
   defp triggered(_s, {:dies, owner, name, id}),
     do:
       for(t <- triggers(Card.get_any(name), :dies), do: ability(owner, id, Card.get_any(name), t))
+
+  # "When you cycle this card" (702.29d): the card is in the graveyard by now.
+  defp triggered(_s, {:cycle, p, name, id}),
+    do: for(t <- triggers(Card.get(name), :cycle), do: ability(p, id, Card.get(name), t))
 
   defp triggered(s, {:attack, p, attackers}),
     do: Enum.flat_map(attackers, fn {id, name} -> abilities(s, id, name, p, :attacks) end)

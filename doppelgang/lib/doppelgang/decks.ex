@@ -597,7 +597,7 @@ defmodule Doppelgang.Decks do
 
   defp fetch_types(fetch) do
     for %{effects: effects} <- Card.get(fetch).abilities,
-        {:search_land, types} <- effects,
+        {:search_land, %{types: types}, _to} <- effects,
         type <- types,
         do: type
   end

@@ -12,6 +12,9 @@ defmodule Doppelgang.Card do
   `abilities` are activated abilities (602): mana abilities (`kind: :mana`,
   605, `add` saying how much of each colour, `%{W: 1, U: 1}` for {W}{U})
   and others (`kind: :activated`, see `Doppelgang.Activation`).
+  `hand_abilities` are activated abilities that work only while the card is
+  in its owner's hand, as cycling (702.29) does: their cost includes
+  `:discard` (discarding the card), and cycling ones have `cycling: true`.
 
   Creatures have `power` and `toughness`; a creature spell has no effects,
   it becomes a permanent when it resolves (608.3). `keywords` are the
@@ -24,8 +27,9 @@ defmodule Doppelgang.Card do
   (battle cry, 702.91). `when` is `:enters` ("when this enters", 603.6a),
   `:dies` ("when this dies", 603.6c, 603.10a), `:attacks` ("whenever this
   attacks", 508.3a), `:your_upkeep` ("at the beginning of your upkeep",
-  503.1) or `:you_cast_instant_or_sorcery` ("whenever you cast an instant
-  or sorcery spell"). Targets may also be `:creature_card_in_your_graveyard`.
+  503.1), `:you_cast_instant_or_sorcery` ("whenever you cast an instant
+  or sorcery spell") or `:cycle` ("when you cycle this card", 702.29d,
+  from the card in the graveyard). Targets may also be `:creature_card_in_your_graveyard`.
 
   `enters_with` is counters a permanent enters with (614.1c), such as
   `%{p1p1: 3}`, and `enters_tapped` whether it enters tapped (614.1c).
@@ -61,9 +65,11 @@ defmodule Doppelgang.Card do
     * `{:pay_any_energy, effect}`: "you may pay any amount of {E}": its
       controller chooses how much, and `effect` happens with `:paid` in it
       standing for that amount, as in `{:damage, :paid, 0}`
-    * `{:search_land, land_types}`: its controller searches their library
-      for a land card with one of those land types, puts it onto the
-      battlefield, then shuffles (701.19, fetch lands)
+    * `{:search_land, %{types: land_types, basic: basic?}, to}`: its
+      controller searches their library for a land card with one of those
+      land types (or any land, with `types: :any`), basic if `basic?`,
+      puts it `to` `:battlefield`, `:battlefield_tapped` or `:hand`, then
+      shuffles (701.19: fetch lands, landscapes, landcycling)
 
   Lands: the basics, the ten original dual lands (two basic land types
   each, so two mana abilities, 305.6) and the ten fetch lands.
@@ -86,7 +92,8 @@ defmodule Doppelgang.Card do
     triggers: [],
     colours: nil,
     enters_with: %{},
-    enters_tapped: false
+    enters_tapped: false,
+    hand_abilities: []
   ]
 
   @type t :: %__MODULE__{}
@@ -186,14 +193,21 @@ defmodule Doppelgang.Card do
 
   defp ability_colours(%{kind: :mana, add: add}), do: Map.keys(add)
 
-  defp ability_colours(%{effects: effects}),
-    do: for({:search_land, types} <- effects, type <- types, do: land_type_colour(type))
+  defp ability_colours(%{effects: effects}) do
+    for {:search_land, %{types: types}, _to} <- effects,
+        types != :any,
+        type <- types,
+        do: land_type_colour(type)
+  end
 
-  @doc "Whether this is a fetch land: an ability that searches for a land."
+  @doc """
+  Whether a permanent searches for a land: an ability on the battlefield
+  that does (fetch lands, landscapes, Sakura-Tribe Elder).
+  """
   def fetch?(%__MODULE__{abilities: abilities}),
     do:
       Enum.any?(abilities, fn a ->
-        Enum.any?(Map.get(a, :effects, []), &match?({:search_land, _}, &1))
+        Enum.any?(Map.get(a, :effects, []), &match?({:search_land, _, _}, &1))
       end)
 
   @doc """

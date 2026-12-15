@@ -12,8 +12,9 @@ defmodule Doppelgang.Decision do
     * `:play_or_draw` (103.1): `:play` or `:draw`
     * `:mulligan` (103.5): `:keep` or `:mulligan`
     * `:bottom` (103.5c, London mulligan): `{:bottom, card_id}`, one card at a time
-    * `:priority` (117): `:pass`, `{:play_land, card_id}`, `{:cast, card_id}` or
-      `{:activate, permanent_id, ability_index}`
+    * `:priority` (117): `:pass`, `{:play_land, card_id}`, `{:cast, card_id}`,
+      `{:activate, permanent_id, ability_index}` or `{:activate_in_hand,
+      card_id, ability_index}` (cycling)
     * `:target` (601.2c), while casting: `{:target, {:player, player}}`,
       `{:target, {:permanent, creature_id}}` or `{:target, {:spell, spell_id}}`
     * `:pay` (601.2g–h), while casting: `{:pay, colour}` from the pool, or
@@ -27,7 +28,7 @@ defmodule Doppelgang.Decision do
     * `:choose_discard` (Duress, while it resolves): `{:choose, card_id}`;
       context `%{player: whose_hand, revealed: [objects]}`
     * `:discard` (514.1, hand size): `{:discard, card_id}`, one card at a time
-    * `:search` (a fetch land resolving): `{:search, card_id}` or `:fail_to_find`;
+    * `:search` (a search for a land resolving): `{:search, card_id}` or `:fail_to_find`;
       context `%{found: [objects]}`, one of each matching card in the library
     * `:return_to_hand` (a bounceland's trigger resolving): `{:choose,
       land_id}`, a land of theirs to return to hand; context `%{source: id}`

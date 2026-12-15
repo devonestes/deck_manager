@@ -155,6 +155,7 @@ defmodule Doppelgang.Rules do
   end
 
   def apply(%State{} = s, {:cast, id}), do: Casting.start(s, id)
+  def apply(%State{} = s, {:activate_in_hand, id, i}), do: Activation.start_in_hand(s, id, i)
 
   # 117.3c: after taking a special action, the player receives priority again.
   def apply(%State{priority: p} = s, {:play_land, id}) do

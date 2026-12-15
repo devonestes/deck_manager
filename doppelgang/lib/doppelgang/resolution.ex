@@ -29,8 +29,9 @@ defmodule Doppelgang.Resolution do
       land they control to its owner's hand, `{:choose, permanent_id}`
       (decision kind `:return_to_hand`; its context's `source` is the
       ability's source)
-    * `{:search, player, land_types}` (a fetch land): the player picks a land
-      card with one of those types from their library, `{:search, card_id}`,
+    * `{:search, player, filter, to}` (`{:search_land, filter, to}`): the
+      player picks a land card the filter allows from their library,
+      `{:search, card_id}`,
       or `:fail_to_find` (701.19b: they needn't find it even if it's there).
       Decision kind `:search`; its context's `found` lists one card of each
       name that matches (copies of a card are interchangeable).
@@ -123,8 +124,8 @@ defmodule Doppelgang.Resolution do
     }
   end
 
-  def decision(%State{pending: {:resolving, _id, {:search, p, types}, _}} = s) do
-    found = s |> searchable(p, types) |> Enum.uniq_by(& &1.card.name)
+  def decision(%State{pending: {:resolving, _id, {:search, p, filter, _to}, _}} = s) do
+    found = s |> searchable(p, filter) |> Enum.uniq_by(& &1.card.name)
 
     %Decision{
       player: p,
@@ -134,16 +135,30 @@ defmodule Doppelgang.Resolution do
     }
   end
 
-  # 701.19a, 305.6: the land goes straight onto the battlefield (not played, so it isn't
-  # the turn's land drop), untapped; then the library is shuffled.
-  def apply(%State{pending: {:resolving, id, {:search, p, _}, rest}} = s, {:search, card}) do
+  # 701.19a, 305.6: a land put onto the battlefield isn't played, so it isn't the turn's
+  # land drop; one put into the hand is revealed. Then the library is shuffled.
+  def apply(%State{pending: {:resolving, id, {:search, p, _, to}, rest}} = s, {:search, card}) do
     spell = Enum.find(s.stack, &(&1.id == id))
-    {land, s} = State.move(%{s | pending: nil}, p, :library, card, :battlefield)
+    s = %{s | pending: nil}
 
-    s
-    |> State.event({:put_onto_battlefield, p, land.card.name, land.id})
-    |> State.shuffle_library(p)
-    |> run(spell, rest)
+    s =
+      case to do
+        :hand ->
+          {land, s} = State.move(s, p, :library, card, :hand)
+          State.event(s, {:search_to_hand, p, land.card.name})
+
+        _ ->
+          {land, s} = State.move(s, p, :library, card, :battlefield)
+
+          s =
+            if to == :battlefield_tapped,
+              do: State.update_permanent(s, land.id, &%{&1 | tapped: true}),
+              else: s
+
+          State.event(s, {:put_onto_battlefield, p, land.card.name, land.id})
+      end
+
+    s |> State.shuffle_library(p) |> run(spell, rest)
   end
 
   # 701.22a: the rest of the library stays between the cards kept on top and those on the
@@ -202,7 +217,7 @@ defmodule Doppelgang.Resolution do
     %{s | pending: nil} |> pay_energy(p, k) |> run(spell, [effect | rest])
   end
 
-  def apply(%State{pending: {:resolving, id, {:search, p, _}, rest}} = s, :fail_to_find) do
+  def apply(%State{pending: {:resolving, id, {:search, p, _, _}, rest}} = s, :fail_to_find) do
     spell = Enum.find(s.stack, &(&1.id == id))
     %{s | pending: nil} |> State.shuffle_library(p) |> run(spell, rest)
   end
@@ -309,7 +324,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:gain_life_equal_to_power, i}), do: i
   defp target_index({:create_tokens, _n, _token}), do: :you
   defp target_index({:pump_attackers, _power, _toughness, _which}), do: nil
-  defp target_index({:search_land, _types}), do: :you
+  defp target_index({:search_land, _filter, _to}), do: :you
   defp target_index({:get_energy, _n, who}), do: who
   defp target_index({:may_pay_energy, _n, _effects}), do: nil
   defp target_index({:pay_any_energy, _effect}), do: nil
@@ -455,10 +470,10 @@ defmodule Doppelgang.Resolution do
   end
 
   # With no such land in the library there's nothing to find, but it's still shuffled.
-  defp apply_effect(s, {:search_land, types}, _spell, {:player, p}) do
-    if searchable(s, p, types) == [],
+  defp apply_effect(s, {:search_land, filter, to}, _spell, {:player, p}) do
+    if searchable(s, p, filter) == [],
       do: State.shuffle_library(s, p),
-      else: {:choice, {:search, p, types}}
+      else: {:choice, {:search, p, filter, to}}
   end
 
   # With nothing of the kind in their hand there's nothing to choose.
@@ -470,11 +485,12 @@ defmodule Doppelgang.Resolution do
 
   defp own_lands(s, p), do: for(o <- s.battlefield, o.controller == p, Card.land?(o.card), do: o)
 
-  # Land cards in `p`'s library with one of these land types.
-  defp searchable(s, p, types) do
+  # Land cards in `p`'s library the search allows.
+  defp searchable(s, p, %{types: types, basic: basic?}) do
     for o <- State.player(s, p).library,
         Card.land?(o.card),
-        Enum.any?(o.card.subtypes, &(&1 in types)),
+        types == :any or Enum.any?(o.card.subtypes, &(&1 in types)),
+        not basic? or :basic in o.card.supertypes,
         do: o
   end
 

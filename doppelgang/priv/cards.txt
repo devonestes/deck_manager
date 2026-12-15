@@ -745,3 +745,88 @@ This land enters tapped.
 Wolf Cove Villager {W}
 Creature — Human Peasant 2/2
 This creature enters tapped.
+
+Bountiful Landscape
+Land
+{T}: Add {C}.
+{T}, Sacrifice this land: Search your library for a basic Forest, Island, or Mountain card, put it onto the battlefield tapped, then shuffle.
+Cycling {G}{U}{R} ({G}{U}{R}, Discard this card: Draw a card.)
+
+Contaminated Landscape
+Land
+{T}: Add {C}.
+{T}, Sacrifice this land: Search your library for a basic Plains, Island, or Swamp card, put it onto the battlefield tapped, then shuffle.
+Cycling {W}{U}{B} ({W}{U}{B}, Discard this card: Draw a card.)
+
+Deceptive Landscape
+Land
+{T}: Add {C}.
+{T}, Sacrifice this land: Search your library for a basic Plains, Swamp, or Forest card, put it onto the battlefield tapped, then shuffle.
+Cycling {W}{B}{G} ({W}{B}{G}, Discard this card: Draw a card.)
+
+Foreboding Landscape
+Land
+{T}: Add {C}.
+{T}, Sacrifice this land: Search your library for a basic Swamp, Forest, or Island card, put it onto the battlefield tapped, then shuffle.
+Cycling {B}{G}{U} ({B}{G}{U}, Discard this card: Draw a card.)
+
+Krosan Tusker {5}{G}{G}
+Creature — Boar Beast 6/5
+Cycling {2}{G} ({2}{G}, Discard this card: Draw a card.)
+When you cycle this card, you may search your library for a basic land card, reveal that card, put it into your hand, then shuffle. (Do this before you draw.)
+
+Lonely Sandbar
+Land
+This land enters tapped.
+{T}: Add {U}.
+Cycling {U} ({U}, Discard this card: Draw a card.)
+
+Perilous Landscape
+Land
+{T}: Add {C}.
+{T}, Sacrifice this land: Search your library for a basic Island, Mountain, or Plains card, put it onto the battlefield tapped, then shuffle.
+Cycling {U}{R}{W} ({U}{R}{W}, Discard this card: Draw a card.)
+
+Sakura-Tribe Elder {1}{G}
+Creature — Snake Shaman 1/1
+Sacrifice this creature: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+
+Seething Landscape
+Land
+{T}: Add {C}.
+{T}, Sacrifice this land: Search your library for a basic Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle.
+Cycling {U}{B}{R} ({U}{B}{R}, Discard this card: Draw a card.)
+
+Shardless Outlander {7}
+Artifact Creature — Construct Scout 6/5
+Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)
+Basic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)
+
+Shattered Landscape
+Land
+{T}: Add {C}.
+{T}, Sacrifice this land: Search your library for a basic Mountain, Plains, or Swamp card, put it onto the battlefield tapped, then shuffle.
+Cycling {R}{W}{B} ({R}{W}{B}, Discard this card: Draw a card.)
+
+Sheltering Landscape
+Land
+{T}: Add {C}.
+{T}, Sacrifice this land: Search your library for a basic Mountain, Forest, or Plains card, put it onto the battlefield tapped, then shuffle.
+Cycling {R}{G}{W} ({R}{G}{W}, Discard this card: Draw a card.)
+
+Striped Riverwinder {6}{U}
+Creature — Serpent 5/5
+Hexproof (This creature can't be the target of spells or abilities your opponents control.)
+Cycling {U} ({U}, Discard this card: Draw a card.)
+
+Tranquil Landscape
+Land
+{T}: Add {C}.
+{T}, Sacrifice this land: Search your library for a basic Forest, Plains, or Island card, put it onto the battlefield tapped, then shuffle.
+Cycling {G}{W}{U} ({G}{W}{U}, Discard this card: Draw a card.)
+
+Twisted Landscape
+Land
+{T}: Add {C}.
+{T}, Sacrifice this land: Search your library for a basic Swamp, Mountain, or Forest card, put it onto the battlefield tapped, then shuffle.
+Cycling {B}{R}{G} ({B}{R}{G}, Discard this card: Draw a card.)

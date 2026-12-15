@@ -66,6 +66,78 @@ defmodule Doppelgang.OracleTest do
     assert Enum.map(card.abilities, & &1.add) == [%{W: 1}, %{U: 1}]
   end
 
+  test "entering tapped, and mana abilities that make a choice, colourless or two mana" do
+    {chancery, _} =
+      parse!("""
+      Azorius Chancery
+      Land
+      This land enters tapped.
+      When this land enters, return a land you control to its owner's hand.
+      {T}: Add {W}{U}.
+      """)
+
+    assert chancery.enters_tapped
+    assert chancery.abilities == [%{kind: :mana, cost: [:tap], add: %{W: 1, U: 1}}]
+
+    assert chancery.triggers == [
+             %{when: :enters, targets: [], effects: [{:return_chosen, :land}]}
+           ]
+
+    {cove, _} = parse!("Tranquil Cove\nLand\n{T}: Add {W} or {U}.")
+    assert Enum.map(cove.abilities, & &1.add) == [%{W: 1}, %{U: 1}]
+    {stone, _} = parse!("Mind Stone {2}\nArtifact\n{T}: Add {C}.")
+    assert stone.abilities == [%{kind: :mana, cost: [:tap], add: %{C: 1}}]
+    {ornament, _} = parse!("Bonder's Ornament {3}\nArtifact\n{T}: Add one mana of any color.")
+    assert length(ornament.abilities) == 5
+  end
+
+  test "searching for lands, cycling and landcycling (702.29)" do
+    {landscape, _} =
+      parse!("""
+      Bountiful Landscape
+      Land
+      {T}, Sacrifice this land: Search your library for a basic Forest, Island, or Mountain card, put it onto the battlefield tapped, then shuffle.
+      Cycling {G}{U}{R} ({G}{U}{R}, Discard this card: Draw a card.)
+      """)
+
+    assert [%{cost: [:tap, :sacrifice], effects: [search]}] = landscape.abilities
+
+    assert search ==
+             {:search_land, %{types: [:forest, :island, :mountain], basic: true},
+              :battlefield_tapped}
+
+    assert landscape.hand_abilities == [
+             %{
+               kind: :activated,
+               cycling: true,
+               cost: [{:mana, [:G, :U, :R]}, :discard],
+               targets: [],
+               effects: [{:draw, 1, :you}]
+             }
+           ]
+
+    {tusker, _} =
+      parse!("""
+      Krosan Tusker {5}{G}{G}
+      Creature — Boar Beast 6/5
+      Cycling {2}{G}
+      When you cycle this card, you may search your library for a basic land card, reveal that card, put it into your hand, then shuffle.
+      """)
+
+    assert tusker.triggers == [
+             %{
+               when: :cycle,
+               targets: [],
+               effects: [{:search_land, %{types: :any, basic: true}, :hand}]
+             }
+           ]
+
+    {cycler, _} = parse!("Oliphant {5}{R}\nCreature — Elephant 5/5\nMountaincycling {1}")
+
+    assert [%{effects: [{:search_land, %{types: [:mountain], basic: false}, :hand}]}] =
+             cycler.hand_abilities
+  end
+
   test "target phrases become requirements with filters" do
     {card, _} =
       parse!("""

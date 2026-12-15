@@ -223,6 +223,7 @@ defmodule Doppelgang.Agents.Rules do
 
   defp decide(view, %Decision{kind: :priority, options: options}, config) do
     land_to_play(view, options) || fetch_to_crack(view, options, config) ||
+      search_to_activate(view, options, config) || cycling_to_activate(view, options) ||
       counter_to_cast(view, options, config) ||
       burn_to_cast(view, options, config) || discard_to_cast(view, options, config) ||
       creature_to_cast(view, options) || (config.spells && Spells.to_cast(view, options)) ||
@@ -397,8 +398,8 @@ defmodule Doppelgang.Agents.Rules do
         ability = source && Enum.at(Card.abilities(source.card), i)
 
         case ability do
-          %{kind: :activated, effects: [{:search_land, types}]} ->
-            view.players[view.player].life > 1 and findable?(view, types, config)
+          %{kind: :activated, effects: [{:search_land, filter, :battlefield}]} ->
+            view.players[view.player].life > 1 and findable?(view, filter, config)
 
           _ ->
             false
@@ -409,11 +410,65 @@ defmodule Doppelgang.Agents.Rules do
     end)
   end
 
-  # Whether its library still holds a land with one of these types: its decklist less
-  # what's been seen and what's in its hand. Without the decklist it assumes so.
-  defp findable?(_view, _types, %{deck: nil}), do: true
+  # A search for a land that enters tapped (a landscape, Sakura-Tribe Elder): at the end of
+  # their turn, when its mana or its body is no longer wanted; a creature also as it blocks,
+  # since the blocked attacker stays blocked (509.1h).
+  defp search_to_activate(view, options, config) do
+    Enum.find(options, fn
+      {:activate, id, i} ->
+        source = object(view.battlefield, id)
 
-  defp findable?(view, types, config) do
+        case source && Enum.at(Card.abilities(source.card), i) do
+          %{kind: :activated, effects: [{:search_land, filter, :battlefield_tapped}]} ->
+            blocking? = Enum.any?(view.blocks, fn {b, _} -> b == id end)
+
+            (their_end_step?(view) or blocking?) and findable?(view, filter, config)
+
+          _ ->
+            false
+        end
+
+      _ ->
+        false
+    end)
+  end
+
+  # Cycling: landcycling for a land drop it has no land for, while it has fewer than six
+  # lands; otherwise at the end of their turn, a land once it has five lands and a spell it
+  # can't cast within two more land drops.
+  defp cycling_to_activate(view, options) do
+    lands = length(my_lands(view))
+
+    Enum.find(options, fn
+      {:activate_in_hand, id, i} ->
+        card = object(view.hand, id).card
+
+        case Enum.at(card.hand_abilities, i).effects do
+          [{:search_land, _, :hand}] ->
+            my_main_phase?(view) and view.lands_played == 0 and lands < 6 and
+              not Enum.any?(view.hand, &Card.land?(&1.card))
+
+          _ ->
+            their_end_step?(view) and
+              if(Card.land?(card), do: lands >= 5, else: Card.mana_value(card) > lands + 2)
+        end
+
+      _ ->
+        false
+    end)
+  end
+
+  defp their_end_step?(view),
+    do: view.active != view.player and view.step == :end and view.stack == []
+
+  defp my_main_phase?(view),
+    do: view.active == view.player and view.step in [:main1, :main2] and view.stack == []
+
+  # Whether its library still holds a land the search allows: its decklist less what's
+  # been seen and what's in its hand. Without the decklist it assumes so.
+  defp findable?(_view, _filter, %{deck: nil}), do: true
+
+  defp findable?(view, %{types: types, basic: basic?}, config) do
     in_hand = view.hand |> Enum.map(& &1.card.name) |> Enum.frequencies()
 
     view
@@ -422,7 +477,8 @@ defmodule Doppelgang.Agents.Rules do
       card = Card.get(name)
 
       n > Map.get(in_hand, name, 0) and Card.land?(card) and
-        Enum.any?(card.subtypes, &(&1 in types))
+        (types == :any or Enum.any?(card.subtypes, &(&1 in types))) and
+        (not basic? or :basic in card.supertypes)
     end)
   end
 

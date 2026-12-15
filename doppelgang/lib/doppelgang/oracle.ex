@@ -174,7 +174,7 @@ defmodule Doppelgang.Oracle do
     |> String.replace(~r/\s*\([^)]*\)/, "")
     |> String.replace(~r/^[A-Z][\w' ]* — /, "")
     |> String.replace(name, "~")
-    |> String.replace(~r/\b[Tt]his (creature|artifact|enchantment|land|spell)\b/, "~")
+    |> String.replace(~r/\b[Tt]his (creature|artifact|enchantment|land|spell|card)\b/, "~")
     |> String.trim()
   end
 
@@ -246,6 +246,11 @@ defmodule Doppelgang.Oracle do
 
         {add(card, :triggers, battle_cry), spell_text, tokens}
 
+      # 702.29a, 702.29e: cycling and landcycling, abilities of the card in hand.
+      match = Regex.run(~r/^(?:(\w+|Basic land)c|C)ycling ((?:\{[^}]+\})+)$/, line) ->
+        [_, type, cost] = match
+        {add(card, :hand_abilities, [cycling(type, cost)]), spell_text, tokens}
+
       match = Regex.run(~r/^(?:When|Whenever|At) (.+?), (.+)$/, line) ->
         [_, event, text] = match
         ctx = effect(text)
@@ -274,6 +279,25 @@ defmodule Doppelgang.Oracle do
 
   defp add(card, key, items), do: Map.update(card, key, items, &(&1 ++ items))
 
+  # "[Cost], Discard this card: Draw a card", or for landcycling, "Search your library for
+  # a [type] card, reveal it, put it into your hand, then shuffle".
+  defp cycling(type, cost) do
+    effect =
+      case type do
+        "" -> {:draw, 1, :you}
+        "Basic land" -> {:search_land, %{types: :any, basic: true}, :hand}
+        type -> {:search_land, %{types: [land_type(type)], basic: false}, :hand}
+      end
+
+    %{
+      kind: :activated,
+      cycling: true,
+      cost: [{:mana, mana_cost(cost)}, :discard],
+      targets: [],
+      effects: [effect]
+    }
+  end
+
   defp keywords(line) do
     words = line |> String.downcase() |> String.split(", ")
 
@@ -289,6 +313,7 @@ defmodule Doppelgang.Oracle do
   defp events("~ attacks"), do: [:attacks]
   defp events("the beginning of your upkeep"), do: [:your_upkeep]
   defp events("you cast an instant or sorcery spell"), do: [:you_cast_instant_or_sorcery]
+  defp events("you cycle ~"), do: [:cycle]
   defp events(event), do: throw({:unsupported, event})
 
   defp cost(text) do
@@ -413,14 +438,22 @@ defmodule Doppelgang.Oracle do
   # Sentences read whole, before splitting into clauses.
   defp sentence(text, ctx) do
     cond do
-      # 701.19: fetch lands.
+      # 701.19: searching for a land (fetch lands, landscapes, landcycling).
       match =
           Regex.run(
-            ~r/^search your library for an? (\w+) or (\w+) card, put it onto the battlefield, then shuffle$/,
+            ~r/^(?:you may )?search your library for an? (basic )?([\w, ]+?) card, (?:reveal (?:it|that card), )?put (?:it|that card) (onto the battlefield tapped|onto the battlefield|into your hand), then shuffle$/,
             text
           ) ->
-        [_, a, b] = match
-        emit(ctx, {:search_land, [land_type(a), land_type(b)]})
+        [_, basic, types, to] = match
+
+        to =
+          %{
+            "onto the battlefield" => :battlefield,
+            "onto the battlefield tapped" => :battlefield_tapped,
+            "into your hand" => :hand
+          }[to]
+
+        emit(ctx, {:search_land, %{types: search_types(types), basic: basic != ""}, to})
 
       # Nothing regenerates yet (701.15), so this does nothing.
       text == "a creature dealt damage this way can't be regenerated this turn" ->
@@ -431,12 +464,20 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # "land", or land types: "Plains", "Plains or Island", "Forest, Island, or Mountain".
+  defp search_types("land"), do: :any
+
+  defp search_types(text),
+    do: text |> String.split(~r/,? or |, /) |> Enum.map(&land_type/1)
+
   defp land_type(name), do: known(@land_mana_names, String.downcase(name), "land type")
 
   # "You may" (an optional effect): the engine always does it, which is only the same when
   # doing it is never worse. Returning a card to your hand is never worse; anything else
   # needs a choice the engine doesn't have yet.
   defp may("you may return " <> rest), do: "return " <> rest
+  # 701.19b: a search can always find nothing, so searching is never worse.
+  defp may("you may search " <> rest), do: "search " <> rest
   defp may("you may pay any amount of {E}" = text), do: text
   defp may("you may " <> _ = text), do: throw({:unsupported, text})
   defp may(text), do: text

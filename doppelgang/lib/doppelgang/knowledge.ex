@@ -48,6 +48,7 @@ defmodule Doppelgang.Knowledge do
       {:discard, ^p, name}, known -> List.delete(known, name)
       {:leaves, ^p, name, _, :hand}, known -> if Card.card?(name), do: [name | known], else: known
       {:return_from_graveyard, ^p, name}, known -> [name | known]
+      {:search_to_hand, ^p, name}, known -> [name | known]
       _, known -> known
     end)
   end
@@ -195,9 +196,33 @@ defmodule Doppelgang.Knowledge do
   defp track({:return_from_graveyard, p, _}, t, p, _, _, _),
     do: %{t | hand: t.hand + 1, cards_seen: t.cards_seen - 1}
 
-  defp track({:leaves, p, name, _, :hand}, t, p, _, _, _) do
-    if Card.card?(name), do: %{t | hand: t.hand + 1, cards_seen: t.cards_seen - 1}, else: t
+  # A permanent returned to their hand is a known card back among the hidden ones (a land,
+  # from a bounceland, is one more land in hand).
+  defp track({:leaves, p, name, _, :hand}, t, p, land_names, _, _) do
+    cond do
+      not Card.card?(name) ->
+        t
+
+      name in land_names ->
+        dist = shift(t.dist, fn k, w -> [{k + 1, w}] end)
+
+        %{
+          t
+          | dist: dist,
+            hand: t.hand + 1,
+            cards_seen: t.cards_seen - 1,
+            lands_seen: t.lands_seen - 1
+        }
+
+      true ->
+        %{t | hand: t.hand + 1, cards_seen: t.cards_seen - 1}
+    end
   end
+
+  # A land searched out of their library into their hand (landcycling), revealed: it's
+  # still hidden there, but certainly a land.
+  defp track({:search_to_hand, p, _}, t, p, _, _, _),
+    do: %{t | dist: shift(t.dist, fn k, w -> [{k + 1, w}] end), hand: t.hand + 1}
 
   # Cards surveilled into the graveyard come from the library, not the hand.
   defp track({:surveil, p, _kept, names}, t, p, land_names, _, _) do

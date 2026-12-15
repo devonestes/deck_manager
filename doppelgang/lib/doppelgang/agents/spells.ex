@@ -205,9 +205,16 @@ defmodule Doppelgang.Agents.Spells do
       Enum.any?(ability.effects, &match?({:destroy, _}, &1)) ->
         Enum.any?(creatures(view, them), &(&1.tapped and Fight.value(view, &1) >= 2))
 
-      # Looking at cards (Grim Bauble's surveil): at the end of their turn.
-      Enum.all?(ability.effects, &(elem(&1, 0) in [:scry, :surveil, :draw])) ->
-        their_end_step?(view) and view.stack == []
+      # Looking at cards (Grim Bauble's surveil) and drawing or looting: at the end of their
+      # turn. Not by sacrificing a mana source (Mind Stone) before it has six lands.
+      Enum.all?(ability.effects, &(elem(&1, 0) in [:scry, :surveil, :draw, :discard])) ->
+        mana_source? = Enum.any?(Card.abilities(source.card), &(&1.kind == :mana))
+
+        lands =
+          Enum.count(view.battlefield, &(&1.controller == view.player and Card.land?(&1.card)))
+
+        their_end_step?(view) and view.stack == [] and
+          (:sacrifice not in ability.cost or not mana_source? or lands >= 6)
 
       Enum.any?(ability.effects, &match?({:pump, _, _, :source}, &1)) ->
         {:pump, p, t, :source} = Enum.find(ability.effects, &match?({:pump, _, _, :source}, &1))

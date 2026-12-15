@@ -79,7 +79,16 @@ defmodule Doppelgang.LandsTest do
       assert life(s, first) == 19
       refute on_battlefield?(s, strand)
       assert "Flooded Strand" in graveyard(s, first)
-      assert [%{ability: %{effects: [{:search_land, [:plains, :island]}]}}] = s.stack
+
+      assert [
+               %{
+                 ability: %{
+                   effects: [
+                     {:search_land, %{types: [:plains, :island], basic: false}, :battlefield}
+                   ]
+                 }
+               }
+             ] = s.stack
     end
 
     test "it finds a land with either type, once per name, or nothing (701.19b)" do
@@ -187,6 +196,74 @@ defmodule Doppelgang.LandsTest do
     end
   end
 
+  describe "landscapes and cycling" do
+    test "a landscape finds a basic land of its types, which enters tapped" do
+      d = deck(["Tundra", "Forest", "Island"])
+      {s, first, _} = start([d, d])
+      {landscape, s} = put(s, first, "Bountiful Landscape")
+      s = s |> main() |> act!({:activate, landscape, 1}) |> resolve()
+      assert %{kind: :search, context: %{found: found}} = decision(s)
+      assert Enum.map(found, & &1.card.name) |> Enum.sort() == ["Forest", "Island"]
+      forest = Enum.find(found, &(&1.card.name == "Forest"))
+      s = act!(s, {:search, forest.id})
+      [land] = for o <- s.battlefield, o.card.name == "Forest", do: o
+      assert land.tapped
+      refute on_battlefield?(s, landscape)
+    end
+
+    test "cycling pays its cost, discards the card and draws" do
+      {s, first, _} = start([deck(["Island"]), deck(["Island"])])
+      s = lands(s, first, "Island", 1)
+      {sandbar, s} = give(s, first, "Lonely Sandbar")
+      s = main_after_land(s, first)
+      assert {:activate_in_hand, sandbar, 0} in options(s)
+      hand = length(State.hand(s, first))
+      s = s |> act!({:activate_in_hand, sandbar, 0}) |> pay() |> resolve()
+      assert graveyard(s, first) == ["Lonely Sandbar"]
+      assert length(State.hand(s, first)) == hand
+      assert Enum.any?(s.events, &match?({:cycle, ^first, "Lonely Sandbar", _}, &1))
+    end
+
+    test "cycling needs its mana" do
+      {s, first, _} = start()
+      {sandbar, s} = give(s, first, "Lonely Sandbar")
+      refute {:activate_in_hand, sandbar, 0} in options(main_after_land(s, first))
+    end
+
+    test "Krosan Tusker's cycle trigger searches for a basic land before the draw" do
+      {s, first, _} = start([deck(["Island", "Forest"]), deck(["Island", "Forest"])])
+      s = lands(s, first, "Forest", 3)
+      {tusker, s} = give(s, first, "Krosan Tusker")
+      s = s |> main_after_land(first) |> act!({:activate_in_hand, tusker, 0}) |> pay()
+      assert [%{ability: %{effects: [{:search_land, _, :hand}]}}, _cycling] = s.stack
+      s = resolve(s)
+      forest = Enum.find(decision(s).context.found, &(&1.card.name == "Forest"))
+      s = s |> act!({:search, forest.id}) |> resolve()
+      names = Enum.map(State.hand(s, first), & &1.card.name)
+      assert "Forest" in names
+      assert {:search_to_hand, first, "Forest"} in s.events
+      assert Enum.any?(s.events, &match?({:draw, ^first}, &1))
+    end
+
+    test "basic landcycling puts a basic land into the hand" do
+      {s, first, _} = start([deck(["Tundra", "Swamp"]), deck(["Tundra", "Swamp"])])
+      s = lands(s, first, "Plains", 2)
+      {outlander, s} = give(s, first, "Shardless Outlander")
+
+      s =
+        s
+        |> main_after_land(first)
+        |> act!({:activate_in_hand, outlander, 0})
+        |> pay()
+        |> resolve()
+
+      assert decision(s).context.found |> Enum.map(& &1.card.name) |> Enum.sort() == [
+               "Plains",
+               "Swamp"
+             ]
+    end
+  end
+
   describe "the rule-based agent" do
     test "cracks a fetch land at once and fetches the dual land" do
       deck = deck(["Island", "Tundra"]) ++ ["Flooded Strand"]
@@ -258,6 +335,24 @@ defmodule Doppelgang.LandsTest do
       assert rules_choice(main(s)) == {:play_land, barrens}
       {_knight, s} = give(s, first, "Youthful Knight")
       assert rules_choice(main(s)) == {:play_land, plains}
+    end
+
+    test "landcycles for a land drop it has no land for" do
+      {s, first, _} = start()
+      s = State.update_player(s, first, &%{&1 | hand: []})
+      s = lands(s, first, "Plains", 2)
+      {outlander, s} = give(s, first, "Shardless Outlander")
+      assert rules_choice(main(s)) == {:activate_in_hand, outlander, 0}
+    end
+
+    test "cracks a landscape at the end of the opponent's turn" do
+      deck = deck(["Island"])
+      {s, _first, second} = start([deck, deck])
+      {landscape, s} = put(s, second, "Tranquil Landscape")
+      s = main(s)
+      refute match?({:activate, ^landscape, _}, rules_choice(%{s | priority: second}, deck: deck))
+      s = pass_until(s, &(&1.step == :end and &1.priority == second))
+      assert rules_choice(s, deck: deck) == {:activate, landscape, 1}
     end
   end
 end
