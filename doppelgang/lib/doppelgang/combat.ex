@@ -112,7 +112,7 @@ defmodule Doppelgang.Combat do
       Enum.reduce(declared, s, fn id, s ->
         if has?(s, State.permanent(s, id), :vigilance),
           do: s,
-          else: State.update_permanent(s, id, &%{&1 | tapped: true})
+          else: State.tap(s, id)
       end)
 
     names = for id <- declared, do: {id, State.permanent(s, id).card.name}

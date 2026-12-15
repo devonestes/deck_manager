@@ -60,6 +60,7 @@ defmodule Doppelgang.Resolution do
     Card,
     Casting,
     Characteristics,
+    Combat,
     Condition,
     Damage,
     Decision,
@@ -876,6 +877,9 @@ defmodule Doppelgang.Resolution do
   defp amounts(_s, _spell, term), do: term
 
   defp amount(_s, spell, :x), do: spell.x || 0
+
+  # "That much": the damage that triggered the ability.
+  defp amount(_s, spell, :event), do: (spell.ability && Map.get(spell.ability, :amount)) || 0
   defp amount(s, spell, {:plus, n, amount}), do: n + amount(s, spell, amount)
   defp amount(s, spell, {:times, n, amount}), do: n * amount(s, spell, amount)
 
@@ -949,6 +953,32 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  # "Target creature you control deals damage equal to its power to target creature you
+  # don't control": one-sided, so if either target is illegal no damage is dealt (608.2b).
+  # Ram Through: "if the creature you control has trample, excess damage is dealt to that
+  # creature's controller instead" (excess over lethal damage, as in 702.19b).
+  defp effect(s, {:bite, i, j, excess}, spell) do
+    [a, b] = for k <- [i, j], do: fight_target(s, spell, k)
+
+    if a && b do
+      power = Characteristics.power(s, a)
+
+      {to_creature, to_player} =
+        if excess == :trample_excess and Characteristics.has?(s, a, :trample) do
+          lethal = Combat.lethal_damage(s, a, b)
+          {min(power, lethal), max(power - lethal, 0)}
+        else
+          {power, 0}
+        end
+
+      s
+      |> Damage.deal(a, {:permanent, b.id}, to_creature, :damage)
+      |> Damage.deal(a, {:player, b.controller}, to_player, :damage)
+    else
+      s
+    end
+  end
+
   # Endure: with the permanent gone, only the token can be made.
   defp effect(s, {:endure, n, :source, token}, spell) do
     source = spell.ability.source
@@ -968,6 +998,13 @@ defmodule Doppelgang.Resolution do
       :source ->
         if State.permanent(s, spell.ability.source),
           do: apply_effect(s, effect, spell, {:permanent, spell.ability.source}),
+          else: s
+
+      # The permanent a triggered ability is about ("when enchanted creature is dealt
+      # damage, destroy it"), if it's still on the battlefield.
+      :subject ->
+        if State.permanent(s, spell.ability.subject),
+          do: apply_effect(s, effect, spell, {:permanent, spell.ability.subject}),
           else: s
 
       # What the ability's source (an Aura or Equipment) is attached to.
@@ -1074,6 +1111,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:damage_each, _n, _requirement, _players}), do: nil
   defp target_index({:pump_attackers, _power, _toughness, _which}), do: nil
   defp target_index({:pump_all, _power, _toughness, _keywords}), do: :you
+  defp target_index({:pump_subtype, _subtype, _power, _toughness, _keywords}), do: :you
+  defp target_index({:delayed, _trigger}), do: :you
   defp target_index({:adapt, _n}), do: :source
   defp target_index({:untap, i}), do: i
   defp target_index({:attach, i}), do: i
@@ -1759,6 +1798,31 @@ defmodule Doppelgang.Resolution do
     |> State.event({:pump_all, spell.card.name, p, power, toughness})
   end
 
+  # "Humans you control gain haste until end of turn" (611.2c: those there as it resolves).
+  defp apply_effect(s, {:pump_subtype, subtype, power, toughness, keywords}, spell, {:player, p}) do
+    change = %{power: power, toughness: toughness, keywords: keywords}
+
+    for o <- s.battlefield,
+        o.controller == p,
+        Characteristics.creature?(s, o),
+        subtype in Characteristics.subtypes(s, o),
+        reduce: s do
+      s -> State.add_effect(s, o.id, change)
+    end
+    |> State.event({:pump_all, spell.card.name, p, power, toughness})
+  end
+
+  # 603.7c: a delayed triggered ability a resolving spell creates, for the rest of the turn
+  # ("whenever a nontoken creature you control dies this turn", `Doppelgang.Triggers`).
+  defp apply_effect(s, {:delayed, trigger}, spell, {:player, p}),
+    do:
+      State.add_effect(s, nil, %{
+        delayed: trigger,
+        player: p,
+        source: spell.id,
+        card: spell.card.name
+      })
+
   # 701.46a: adapt N, if it has no +1/+1 counters.
   defp apply_effect(s, {:adapt, n}, spell, {:permanent, id}) do
     if Map.get(State.permanent(s, id).counters, :p1p1, 0) > 0,
@@ -1886,7 +1950,7 @@ defmodule Doppelgang.Resolution do
 
   # 701.26a: to tap a permanent, turn it sideways.
   defp apply_effect(s, {:tap, _}, _spell, {:permanent, id}),
-    do: s |> State.update_permanent(id, &%{&1 | tapped: true}) |> State.event({:tap, id})
+    do: s |> State.tap(id) |> State.event({:tap, id})
 
   defp apply_effect(s, {:gain_life_equal_to_power, _}, _spell, {:permanent, id}) do
     object = State.permanent(s, id)

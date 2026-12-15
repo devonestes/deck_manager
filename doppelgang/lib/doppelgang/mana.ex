@@ -322,7 +322,7 @@ defmodule Doppelgang.Mana do
     |> also(p, id, ability)
   end
 
-  defp pay_cost(s, _p, id, :tap), do: State.update_permanent(s, id, &%{&1 | tapped: true})
+  defp pay_cost(s, _p, id, :tap), do: State.tap(s, id)
 
   # 701.17a: sacrificing it moves it to its owner's graveyard.
   defp pay_cost(s, p, id, :sacrifice), do: State.sacrifice(s, p, State.permanent(s, id))

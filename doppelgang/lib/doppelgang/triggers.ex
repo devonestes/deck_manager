@@ -69,7 +69,7 @@ defmodule Doppelgang.Triggers do
     triggered =
       new
       |> Enum.flat_map(&triggered(s, &1))
-      |> Enum.uniq_by(&(Map.get(&1, :once) || make_ref()))
+      |> merge_once()
       |> Enum.filter(
         &condition_holds?(s, %{
           source: &1.source,
@@ -80,6 +80,32 @@ defmodule Doppelgang.Triggers do
 
     {active, others} = Enum.split_with(triggered, &(&1.controller == s.active))
     {active ++ others, s}
+  end
+
+  # One ability triggers once for several events at once (all combat damage is dealt at
+  # once, 510.2), with "that much" their total.
+  defp merge_once(triggered) do
+    {merged, totals} =
+      Enum.reduce(triggered, {[], %{}}, fn a, {merged, totals} ->
+        case Map.get(a, :once) do
+          nil ->
+            {[a | merged], totals}
+
+          key when is_map_key(totals, key) ->
+            {merged, Map.update!(totals, key, &(&1 + Map.get(a, :amount, 0)))}
+
+          key ->
+            {[a | merged], Map.put(totals, key, Map.get(a, :amount, 0))}
+        end
+      end)
+
+    merged
+    |> Enum.reverse()
+    |> Enum.map(fn a ->
+      if Map.has_key?(a, :once) and Map.has_key?(a, :amount),
+        do: %{a | amount: totals[a.once]},
+        else: a
+    end)
   end
 
   defp triggered(s, {kind, p, name, id})
@@ -105,9 +131,12 @@ defmodule Doppelgang.Triggers do
         t.when == :enchanted_dies,
         do: a.controller |> ability(a.id, a.card, t) |> Map.put(:subject, id)
       ) ++
-      for o <- s.battlefield,
-          t <- triggers(s, o, :creature_dies),
-          do: ability(o.controller, o.id, o.card, t)
+      for(
+        o <- s.battlefield,
+        t <- Characteristics.triggers(s, o),
+        another_dies?(t.when, o, dead_controller(s, id, owner)),
+        do: ability(o.controller, o.id, o.card, t)
+      ) ++ delayed_dies(s, id, owner)
   end
 
   # "Whenever you sacrifice a permanent" / "another permanent".
@@ -167,8 +196,18 @@ defmodule Doppelgang.Triggers do
             []
         end
 
+      attacker = State.permanent(s, id)
+
       abilities(s, id, name, p, :attacks) ++
         decayed ++
+        for(
+          o <- s.battlefield,
+          o.controller == p,
+          attacker != nil,
+          t <- Characteristics.triggers(s, o),
+          your_attacker?(s, t.when, attacker),
+          do: ability(p, o.id, o.card, t)
+        ) ++
         for a <- s.battlefield,
             a.attached_to == id,
             t <- triggers(s, a, :equipped_attacks),
@@ -291,18 +330,50 @@ defmodule Doppelgang.Triggers do
     end
   end
 
-  # Enrage, looking back at the creature if the damage destroyed it; once for all the
-  # combat damage dealt to it at once (510.2).
-  defp triggered(s, {:dealt_damage, p, name, id}) do
+  # Enrage, looking back at the creature if the damage destroyed it, and "when enchanted
+  # creature is dealt damage"; once for all the combat damage dealt to it at once (510.2).
+  defp triggered(s, {:dealt_damage, p, name, id, amount}) do
     card = Card.get_any(name)
 
-    for t <- triggers(card, :dealt_damage) do
-      a = ability(p, id, card, t)
+    own = for t <- triggers(card, :dealt_damage), do: ability(p, id, card, t)
+
+    enchanting =
+      for a <- attached(s, id),
+          t <- triggers(a.card, :enchanted_dealt_damage),
+          do: a.controller |> ability(a.id, a.card, t) |> Map.put(:subject, id)
+
+    for a <- own ++ enchanting do
+      a = Map.put(a, :amount, amount)
 
       if s.step in [:first_strike_damage, :combat_damage],
-        do: Map.put(a, :once, {:damage, id}),
+        do: Map.put(a, :once, {:damage, a.source, id, a.trigger}),
         else: a
     end
+  end
+
+  # "Whenever enchanted creature deals damage": once for all the damage it deals at once.
+  defp triggered(s, {:deals_damage, source, amount}) do
+    for a <- attached(s, source), t <- triggers(a.card, :enchanted_deals_damage) do
+      a.controller
+      |> ability(a.id, a.card, t)
+      |> Map.merge(%{subject: source, amount: amount, once: {:deals, a.id, source, t}})
+    end
+  end
+
+  # "When enchanted creature becomes tapped".
+  defp triggered(s, {:becomes_tapped, id}) do
+    for a <- s.battlefield,
+        a.attached_to == id,
+        t <- triggers(a.card, :enchanted_becomes_tapped),
+        do: a.controller |> ability(a.id, a.card, t) |> Map.put(:subject, id)
+  end
+
+  # "Whenever an opponent is dealt noncombat damage".
+  defp triggered(s, {:damage, _name, {:player, p}, amount}) do
+    for o <- s.battlefield,
+        o.controller != p,
+        t <- triggers(s, o, :opponent_dealt_noncombat_damage),
+        do: o.controller |> ability(o.id, o.card, t) |> Map.put(:amount, amount)
   end
 
   defp triggered(s, {:step, :end_of_combat}), do: sacrifice_now(s, :end_of_combat)
@@ -379,12 +450,53 @@ defmodule Doppelgang.Triggers do
     end
   end
 
+  # "Whenever this or another creature dies", "another creature", "another creature you
+  # control". (A simplification: a permanent dying at the same time as the creature
+  # doesn't see it die, 603.10a.)
+  defp another_dies?(:creature_dies, _o, _controller), do: true
+  defp another_dies?(:another_creature_dies, _o, _controller), do: true
+
+  defp another_dies?(:another_creature_you_control_dies, o, controller),
+    do: o.controller == controller
+
+  defp another_dies?(_when, _o, _controller), do: false
+
+  defp dead_controller(s, id, owner) do
+    case s.last_known do
+      %{^id => %{object: o}} -> o.controller
+      _ -> owner
+    end
+  end
+
+  # 603.7c: a delayed triggered ability from a resolved spell, "whenever a nontoken creature
+  # you control dies this turn" (`%{delayed: trigger}` in the state's effects).
+  defp delayed_dies(s, id, owner) do
+    controller = dead_controller(s, id, owner)
+
+    token? =
+      case s.last_known do
+        %{^id => %{object: o}} -> o.token
+        _ -> false
+      end
+
+    for %{delayed: %{when: {:creature_you_control_dies, :nontoken}} = t, player: ^controller} = e <-
+          s.effects,
+        not token?,
+        do: ability(controller, e.source, Card.get_any(e.card), t)
+  end
+
   defp another_enters?(_s, :another_creature_enters, _entered), do: true
 
   defp another_enters?(s, {:another_creature_enters, {:max_power, n}}, entered),
     do: Characteristics.power(s, entered) <= n
 
   defp another_enters?(_s, _when, _entered), do: false
+
+  # "Whenever a creature you control with power 2 or less attacks".
+  defp your_attacker?(s, {:your_creature_attacks, {:max_power, n}}, attacker),
+    do: Characteristics.power(s, attacker) <= n
+
+  defp your_attacker?(_s, _when, _attacker), do: false
 
   defp sacrificed?(:you_sacrifice, _card, _other?), do: true
   defp sacrificed?(:you_sacrifice_another, _card, other?), do: other?
@@ -393,6 +505,21 @@ defmodule Doppelgang.Triggers do
     do: other? and type in card.subtypes
 
   defp sacrificed?(_when, _card, _other?), do: false
+
+  # The Auras attached to a permanent, or as it last existed if it has left the battlefield
+  # (603.10a: as when the damage that destroyed it was dealt).
+  defp attached(s, id) do
+    case Enum.filter(s.battlefield, &(&1.attached_to == id)) do
+      [] ->
+        case s.last_known do
+          %{^id => %{attached: attached}} -> attached
+          _ -> []
+        end
+
+      attached ->
+        attached
+    end
+  end
 
   defp last_known(s, id, name) do
     case s.last_known do
@@ -469,7 +596,8 @@ defmodule Doppelgang.Triggers do
         effects: t.trigger.effects,
         targets: t.trigger.targets,
         condition: Map.get(t.trigger, :condition),
-        subject: Map.get(t, :subject)
+        subject: Map.get(t, :subject),
+        amount: Map.get(t, :amount)
       }
     }
 
