@@ -77,7 +77,7 @@ defmodule Doppelgang.Agents.Spells do
   def ability_target(view, ability, requirement, options) do
     targets = for {:target, t} <- options, do: t
     effects = Object.effects(ability)
-    damage = for({:damage, n, to} <- effects, to != :you, do: n) |> Enum.sum()
+    damage = for({:damage, n, to} <- effects, to != :you, is_integer(n), do: n) |> Enum.sum()
     them = opponent(view)
 
     choice =
@@ -95,7 +95,7 @@ defmodule Doppelgang.Agents.Spells do
         # -X/-X kills like X damage would (Grim Bauble).
         shrink =
             Enum.find_value(effects, fn e ->
-              match?({:pump, _, t, _} when t < 0, e) && -elem(e, 2)
+              match?({:pump, _, t, _} when is_integer(t) and t < 0, e) && -elem(e, 2)
             end) ->
           damage_target(view, targets, shrink, them)
 
@@ -198,7 +198,9 @@ defmodule Doppelgang.Agents.Spells do
     do: source.attached_to == nil and my_main_phase?(view) and creatures(view, view.player) != []
 
   defp activate?(view, source, ability) do
-    damage = for({:damage, n, to} <- ability.effects, to != :you, do: n) |> Enum.sum()
+    damage =
+      for({:damage, n, to} <- ability.effects, to != :you, is_integer(n), do: n) |> Enum.sum()
+
     them = opponent(view)
     lethal? = damage > 0 and view.players[them].life <= damage and :any in ability.targets
 
@@ -476,7 +478,7 @@ defmodule Doppelgang.Agents.Spells do
         {:return_to_hand, _}, w ->
           max(w, if(creature.token, do: value, else: value / 2))
 
-        {:pump, _, t, _}, w when t < 0 ->
+        {:pump, _, t, _}, w when is_integer(t) and t < 0 ->
           left = Characteristics.toughness(view, creature) - creature.damage
           if left + t <= 0, do: max(w, value), else: w
 
@@ -525,7 +527,7 @@ defmodule Doppelgang.Agents.Spells do
 
   defp boost(card) do
     Enum.reduce(card.spell.effects, {0, 0, []}, fn
-      {:pump, p, t, _}, {pp, tt, k} -> {pp + p, tt + t, k}
+      {:pump, p, t, _}, {pp, tt, k} when is_integer(p) and is_integer(t) -> {pp + p, tt + t, k}
       {:grant, keywords, _}, {p, t, k} -> {p, t, k ++ keywords}
       {:put_counters, :p1p1, n, _}, {p, t, k} -> {p + n, t + n, k}
       _, acc -> acc
@@ -624,8 +626,8 @@ defmodule Doppelgang.Agents.Spells do
   # Damage, or toughness lost, that a spell or ability on the stack deals to its target.
   defp harm(stack_object) do
     Enum.reduce(Object.effects(stack_object), 0, fn
-      {:damage, n, _}, sum -> sum + n
-      {:pump, _, t, _}, sum when t < 0 -> sum - t
+      {:damage, n, _}, sum when is_integer(n) -> sum + n
+      {:pump, _, t, _}, sum when is_integer(t) and t < 0 -> sum - t
       _, sum -> sum
     end)
   end
@@ -687,7 +689,7 @@ defmodule Doppelgang.Agents.Spells do
 
   # Drawing that costs life: ourselves while life allows, or them if it's lethal.
   defp draw_target(view, card) do
-    loss = for({:lose_life, n, _} <- card.spell.effects, do: n) |> Enum.sum()
+    loss = for({:lose_life, n, _} <- card.spell.effects, is_integer(n), do: n) |> Enum.sum()
     them = opponent(view)
 
     cond do

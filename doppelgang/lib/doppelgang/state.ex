@@ -152,6 +152,7 @@ defmodule Doppelgang.State do
         flashback: false,
         modes: nil,
         chosen: nil,
+        division: nil,
         may_cast: nil
     }
 

@@ -692,7 +692,7 @@ defmodule Doppelgang.Agents.Rules do
       :burn ->
         damage =
           for {:damage, n, i} <- Object.effects(spell),
-              is_integer(i) and Enum.at(spell.targets, i) == {:player, me},
+              is_integer(n) and is_integer(i) and Enum.at(spell.targets, i) == {:player, me},
               reduce: 0,
               do: (total -> total + n)
 

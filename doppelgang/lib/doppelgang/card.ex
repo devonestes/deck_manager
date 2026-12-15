@@ -7,7 +7,11 @@ defmodule Doppelgang.Card do
 
   Mana costs are lists of symbols: a colour (`:W`, `:U`, `:B`, `:R`, `:G`),
   `:C` for colourless mana ({C}, 107.4c) or an integer for generic mana,
-  so {2}{R} is `[2, :R]`.
+  so {2}{R} is `[2, :R]`; `:X` is {X} (107.3), chosen as it's cast and then
+  paid as generic mana (`x_colour` on an ability: "spend only black mana on
+  X"). Amounts in effects may be `{:amount, expression}` (`:x`, the chosen
+  X; `{:count, requirement}`, permanents; `{:devotion, colour}`;
+  `{:plus, n, expression}`; `:source_power`), worked out as it resolves.
 
   `abilities` are activated abilities (602): mana abilities (`kind: :mana`,
   605, `add` saying how much of each colour, `%{W: 1, U: 1}` for {W}{U})
@@ -339,7 +343,7 @@ defmodule Doppelgang.Card do
       {:hybrid, a, b} -> [a, b]
       symbol -> [symbol]
     end)
-    |> Enum.filter(&(is_atom(&1) and &1 != :C))
+    |> Enum.filter(&(is_atom(&1) and &1 not in [:C, :X]))
     |> Enum.uniq()
   end
 
@@ -350,7 +354,7 @@ defmodule Doppelgang.Card do
   symbol counts as its first colour (for estimates of what a hand needs).
   """
   def coloured_symbols(%__MODULE__{mana_cost: cost}) do
-    for symbol <- cost, not is_integer(symbol) do
+    for symbol <- cost, not is_integer(symbol), symbol != :X do
       case symbol do
         {:hybrid, a, _} -> a
         colour -> colour
@@ -362,6 +366,7 @@ defmodule Doppelgang.Card do
   def castable_with?(%__MODULE__{mana_cost: cost}, colours) do
     Enum.all?(cost, fn
       n when is_integer(n) -> true
+      :X -> true
       {:hybrid, a, b} -> a in colours or b in colours
       colour -> colour in colours
     end)
@@ -382,8 +387,13 @@ defmodule Doppelgang.Card do
     do: :aura in subtypes or :equipment in subtypes
 
   @doc "Mana value (202.3): the total amount of mana in the cost."
+  # 202.3e: X is 0 except on the stack (a simplification: there too, here).
   def mana_value(%__MODULE__{mana_cost: cost}),
-    do: Enum.sum(for symbol <- cost, do: if(is_integer(symbol), do: symbol, else: 1))
+    do: cost |> Enum.map(&symbol_value/1) |> Enum.sum()
+
+  defp symbol_value(n) when is_integer(n), do: n
+  defp symbol_value(:X), do: 0
+  defp symbol_value(_symbol), do: 1
 
   @doc """
   All abilities, intrinsic ones from basic land types first. Cards from

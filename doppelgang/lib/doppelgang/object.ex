@@ -33,6 +33,8 @@ defmodule Doppelgang.Object do
   spell (707.10): not a card, it ceases to exist when it leaves the stack.
   `chosen` is what was chosen for a cost such as Monstrous Emergence's
   ("choose a creature you control or reveal a creature card").
+  `division` is how a spell divides its damage among its targets, in
+  order (601.2d).
   `may_cast` is `{method, turn}` on a card in exile its owner may cast
   after that turn (a warped card, 702.185c: method `:from_exile`).
   """
@@ -64,6 +66,7 @@ defmodule Doppelgang.Object do
     replicated: 0,
     copy: false,
     chosen: nil,
+    division: nil,
     may_cast: nil
   ]
 

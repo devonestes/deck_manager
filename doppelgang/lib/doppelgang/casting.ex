@@ -140,11 +140,14 @@ defmodule Doppelgang.Casting do
   def castable?(s, p, %{card: card} = object, method) do
     {mana, costs} = costs(card, method)
 
-    can_pay?(s, p, costs, nil, object.id, delved(s, p, card, mana)) and
+    can_pay?(s, p, costs, nil, object.id, delved(s, p, card, with_x(mana, 0))) and
       case Card.mode_choices(card) do
         nil ->
-          enough_targets?(s, p, Card.targets(card), nil) and
-            Mana.affordable?(s, p, delved(s, p, card, mana))
+          if :X in mana,
+            do: x_values(s, p, card, nil, mana, :any) != [],
+            else:
+              enough_targets?(s, p, Card.targets(card), nil) and
+                Mana.affordable?(s, p, delved(s, p, card, mana))
 
         choices ->
           Enum.any?(
@@ -152,6 +155,47 @@ defmodule Doppelgang.Casting do
             &Mana.affordable?(s, p, delved(s, p, card, mana ++ mode_cost(card, &1)))
           )
       end
+  end
+
+  @doc """
+  107.3: the values X may take as `card` is cast (`id` once it's on the
+  stack): those `p` could pay for, with every target the value asks for
+  ("X target creature cards", "with mana value X"). Up to 20.
+  """
+  def x_values(s, p, card, id, mana, how \\ :all) do
+    pool = s |> State.player(p) |> Map.fetch!(:mana) |> Map.values() |> Enum.sum()
+    most = min(pool + length(Mana.units(s, p)) + length(State.player(s, p).graveyard), 20)
+
+    possible? =
+      &(Mana.affordable?(s, p, delved(s, p, card, with_x(mana, &1))) and
+          enough_targets?(s, p, x_targets(Card.targets(card), &1), id))
+
+    # With `:any`, only whether there's one (the smallest).
+    case how do
+      :all -> Enum.filter(0..most, possible?)
+      :any -> List.wrap(Enum.find(0..most, possible?))
+    end
+  end
+
+  @doc "A cost with X as `n`: generic mana (or `n` of `colour`, \"spend only black mana on X\")."
+  def with_x(cost, n, colour \\ nil) do
+    Enum.flat_map(cost, fn
+      :X when colour != nil -> List.duplicate(colour, n)
+      :X when n == 0 -> []
+      :X -> [n]
+      symbol -> [symbol]
+    end)
+  end
+
+  # Target requirements once X is `n`: "X target creature cards" is `n` targets,
+  # "with mana value X" is `n`; "any number of targets" (dividing damage, 601.2d) is up
+  # to `n` (`{:any_number, requirement, n}`).
+  defp x_targets(requirements, n) do
+    Enum.flat_map(requirements, fn
+      {:x_times, r} -> List.duplicate(r, n)
+      {:divided, r} -> [{:any_number, r, n}]
+      r -> [Target.with_x(r, n)]
+    end)
   end
 
   @doc """
@@ -189,6 +233,7 @@ defmodule Doppelgang.Casting do
   # Enough different candidates for each requirement, as many as it's asked for.
   defp enough_targets?(s, p, requirements, id) do
     requirements
+    |> Enum.reject(&match?({:any_number, _, _}, &1))
     |> Enum.frequencies()
     |> Enum.all?(fn {requirement, n} -> length(candidates(s, requirement, p, id)) >= n end)
   end
@@ -263,6 +308,35 @@ defmodule Doppelgang.Casting do
     }
   end
 
+  # 601.2c-d: "any number of targets", up to `n`, each different; done once there's one.
+  def decision(%State{pending: {:casting, p, id, [{:any_number, r, _} = req | _], _}} = s) do
+    spell = spell(s, id)
+    done = if spell.targets == [], do: [], else: [:done]
+    options = for t <- candidates(s, r, p, id), t not in spell.targets, do: {:target, t}
+
+    %Decision{
+      player: p,
+      kind: :target,
+      options: options ++ done,
+      context: %{spell: id, requirement: req}
+    }
+  end
+
+  # 601.2d: dividing damage as it's cast, at least 1 to each target: how much the next
+  # target gets (the last gets what's left).
+  def decision(%State{pending: {:casting, p, id, [{:divide, left} | _], _}} = s) do
+    spell = spell(s, id)
+    after_this = length(spell.targets) - length(spell.division) - 1
+    options = for n <- 1..(left - after_this)//1, do: {:divide, n}
+
+    %Decision{
+      player: p,
+      kind: :divide,
+      options: options,
+      context: %{spell: id, target: Enum.at(spell.targets, length(spell.division))}
+    }
+  end
+
   # 601.2c: "two target creatures" are two different creatures: a target already chosen for
   # the same requirement isn't offered again.
   def decision(%State{pending: {:casting, p, id, [requirement | _], _cost}} = s) do
@@ -311,6 +385,18 @@ defmodule Doppelgang.Casting do
   defp announcement(s, p, spell, {mana, _}, :replicate) do
     n = max_times(s, p, spell.card, mana, spell.card.replicate)
     {:replicate, for(k <- n..0//-1, do: {:replicate, k})}
+  end
+
+  # 107.3a, 601.2b: the value of X, most first.
+  defp announcement(s, p, %{ability: %{}} = ability, {mana, _}, :x) do
+    colour = ability.ability.x_colour
+    most = Enum.find(20..0//-1, &Mana.affordable?(s, p, with_x(mana, &1, colour)))
+    {:choose_x, for(n <- most..1//-1, do: {:x, n})}
+  end
+
+  defp announcement(s, p, spell, {mana, _}, :x) do
+    values = x_values(s, p, spell.card, spell.id, mana)
+    {:choose_x, for(n <- Enum.reverse(values), do: {:x, n})}
   end
 
   defp announcement(s, p, spell, {mana, _}, :modes) do
@@ -513,9 +599,18 @@ defmodule Doppelgang.Casting do
       card.buyback && :buyback,
       card.bargain && :bargain,
       card.replicate && :replicate,
-      Card.mode_choices(card) && :modes
+      Card.mode_choices(card) && :modes,
+      :x
     ]
     |> Enum.filter(& &1)
+  end
+
+  @doc "602.2b: an activated ability with X in its cost: X is chosen before targets."
+  def announce_x(s, p, id, mana, choices),
+    do: %{s | pending: {:announcing, p, id, {mana, {:choices, choices}}, [:x]}}
+
+  defp announce(s, p, id, {mana, {:choices, choices}}, []) do
+    continue(s, p, id, spell(s, id).ability.targets ++ choices, mana)
   end
 
   defp announce(s, p, id, {mana, costs}, []) do
@@ -525,7 +620,7 @@ defmodule Doppelgang.Casting do
     requirements =
       case spell.modes do
         nil ->
-          targets
+          x_targets(targets, spell.x || 0)
 
         chosen ->
           wanted = Enum.flat_map(chosen, &Enum.at(spell.card.spell.modes, &1).targets)
@@ -540,22 +635,35 @@ defmodule Doppelgang.Casting do
   defp announce(s, p, id, {mana, costs}, [step | rest] = steps) do
     card = spell(s, id).card
 
+    # With X as 0 until it's chosen.
+    afford = &Mana.affordable?(s, p, delved(s, p, card, with_x(mana ++ &1, 0)))
+
     offer? =
       case step do
         :kicker ->
-          Mana.affordable?(s, p, delved(s, p, card, mana ++ card.kicker))
+          afford.(card.kicker)
 
         :buyback ->
-          Mana.affordable?(s, p, delved(s, p, card, mana ++ card.buyback))
+          afford.(card.buyback)
 
         :bargain ->
-          can_pay?(s, p, [{:sacrifice_a, @bargain} | costs], nil, nil, delved(s, p, card, mana))
+          can_pay?(
+            s,
+            p,
+            [{:sacrifice_a, @bargain} | costs],
+            nil,
+            nil,
+            delved(s, p, card, with_x(mana, 0))
+          )
 
         :replicate ->
-          Mana.affordable?(s, p, delved(s, p, card, mana ++ card.replicate))
+          afford.(card.replicate)
 
         :modes ->
           true
+
+        :x ->
+          :X in mana
       end
 
     if offer?,
@@ -624,6 +732,16 @@ defmodule Doppelgang.Casting do
 
           {s, mana ++ mode_cost(card, chosen), costs}
 
+        {:x, {:x, n}} ->
+          colour =
+            case spell(s, id) do
+              %{ability: %{x_colour: colour}} -> colour
+              _ -> nil
+            end
+
+          s = s |> State.update_spell(id, &%{&1 | x: n}) |> State.event({:x, p, id, n})
+          {s, with_x(mana, n, colour), costs}
+
         {_, _declined} ->
           {s, mana, costs}
       end
@@ -670,6 +788,47 @@ defmodule Doppelgang.Casting do
     |> continue(p, id, rest, cost)
   end
 
+  def apply(%State{pending: {:casting, p, id, [{:any_number, r, n} | rest], cost}} = s, choice) do
+    s =
+      case choice do
+        {:target, target} ->
+          s
+          |> State.update_spell(id, &%{&1 | targets: &1.targets ++ [target]})
+          |> State.event({:target, p, id, target})
+
+        :done ->
+          s
+      end
+
+    chosen = length(spell(s, id).targets)
+
+    cond do
+      choice != :done and chosen < n ->
+        continue(s, p, id, [{:any_number, r, n} | rest], cost)
+
+      # With one target, it gets all the damage.
+      chosen == 1 ->
+        s |> State.update_spell(id, &%{&1 | division: [n]}) |> continue(p, id, rest, cost)
+
+      true ->
+        s
+        |> State.update_spell(id, &%{&1 | division: []})
+        |> continue(p, id, [{:divide, n} | rest], cost)
+    end
+  end
+
+  def apply(%State{pending: {:casting, p, id, [{:divide, left} | rest], cost}} = s, {:divide, n}) do
+    s = State.update_spell(s, id, &%{&1 | division: &1.division ++ [n]})
+    spell = spell(s, id)
+
+    if length(spell.division) == length(spell.targets) - 1,
+      do:
+        s
+        |> State.update_spell(id, &%{&1 | division: &1.division ++ [left - n]})
+        |> continue(p, id, rest, cost),
+      else: continue(s, p, id, [{:divide, left - n} | rest], cost)
+  end
+
   def apply(%State{pending: {:casting, p, id, [_ | rest], cost}} = s, {:target, target}) do
     s
     |> State.update_spell(id, &%{&1 | targets: &1.targets ++ [target]})
@@ -712,6 +871,9 @@ defmodule Doppelgang.Casting do
       %{s | pending: {:casting, p, id, [], cost}}
     end
   end
+
+  # No target to divide among (X was 0): nothing to choose.
+  def continue(s, p, id, [{:any_number, _, 0} | rest], cost), do: continue(s, p, id, rest, cost)
 
   def continue(s, p, id, [:unchosen | rest], cost) do
     s
