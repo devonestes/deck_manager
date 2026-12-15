@@ -157,6 +157,37 @@ defmodule Doppelgang.CombatCostsTest do
       assert length(State.hand(s, first)) == cards + 1
     end
 
+    test "ninjutsu can't be paid with mana from the attacker it returns" do
+      {s, first, _} = start()
+      {scion, s} = put(s, first, "Grizzly Bears")
+      scion_card = Card.token("Eldrazi Scion")
+      s = State.update_permanent(s, scion, &%{&1 | token: true, card: scion_card})
+      s = lands(s, first, "Island", 1)
+      s = unblocked(s, scion, first)
+      {ninja, s} = give(s, first, "Ninja of the Deep Hours")
+      # {1}{U}: the Island and the Scion's {C}, but the Scion is the one to return.
+      refute {:activate_in_hand, ninja, 0} in options(s)
+
+      s = lands(s, first, "Island", 1)
+      assert {:activate_in_hand, ninja, 0} in options(s)
+    end
+
+    test "with two unblocked attackers, ninjutsu returns only one that leaves its mana" do
+      {s, first, _} = start()
+      {scion, s} = put(s, first, "Grizzly Bears")
+      {lions, s} = put(s, first, "Savannah Lions")
+      scion_card = Card.token("Eldrazi Scion")
+      s = State.update_permanent(s, scion, &%{&1 | token: true, card: scion_card})
+      s = lands(s, first, "Island", 1)
+      s = s |> to_attacks() |> attack([scion, lions])
+      s = if decision(s).kind == :block, do: block(s, []), else: s
+      s = pass_until(s, &(&1.step == :declare_blockers and &1.priority == first))
+      {ninja, s} = give(s, first, "Ninja of the Deep Hours")
+      s = act!(s, {:activate_in_hand, ninja, 0})
+      # The Scion's {C} and the Island pay {1}{U} only if the Lions go back.
+      assert %{kind: :return_cost, options: [{:return, ^lions}]} = decision(s)
+    end
+
     test "Moon-Circuit Hacker doesn't discard on the turn it entered" do
       {s, first, _} = start()
       {bears, s} = put(s, first, "Grizzly Bears")

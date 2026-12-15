@@ -434,11 +434,16 @@ defmodule Doppelgang.Casting do
     }
   end
 
-  # Tapping, discarding or exiling as a cost; tapping only what leaves the mana payable.
+  # Tapping, discarding, exiling or returning as a cost; tapping or returning a permanent only
+  # if what's left pays the mana.
   def decision(%State{pending: {:casting, p, id, [{:cost, kind, _} = choice | _], cost}} = s)
       when kind in [:tap, :discard, :exile, :return, :choose] do
     ids = choosable(s, p, choice, source_of(s, id), nil)
-    ids = if kind == :tap, do: Enum.filter(ids, &Mana.affordable?(s, p, cost, &1)), else: ids
+
+    ids =
+      if kind in [:tap, :return],
+        do: Enum.filter(ids, &Mana.affordable?(s, p, cost, &1)),
+        else: ids
 
     %Decision{
       player: p,
@@ -747,10 +752,10 @@ defmodule Doppelgang.Casting do
       |> Enum.all?(fn {choice, n} -> length(choosable(s, p, choice, source, self, mana)) >= n end)
   end
 
-  # Permanents sacrificed or tapped for a cost can't also make mana for it: only those that
-  # leave `mana` payable count. (With several, each is checked alone.)
+  # Permanents sacrificed, tapped or returned to hand for a cost can't also make mana for it:
+  # only those that leave `mana` payable count. (With several, each is checked alone.)
   defp choosable(s, p, {:cost, kind, _} = choice, source, self, mana)
-       when kind in [:sacrifice, :tap] and mana != [],
+       when kind in [:sacrifice, :tap, :return] and mana != [],
        do: Enum.filter(choosable(s, p, choice, source, self), &Mana.affordable?(s, p, mana, &1))
 
   defp choosable(s, p, choice, source, self, _mana), do: choosable(s, p, choice, source, self)
