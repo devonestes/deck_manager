@@ -494,10 +494,16 @@ defmodule Doppelgang.Card do
   def attachment?(%__MODULE__{subtypes: subtypes}),
     do: :aura in subtypes or :equipment in subtypes
 
-  @doc "Mana value (202.3): the total amount of mana in the cost."
-  # 202.3e: X is 0 except on the stack (a simplification: there too, here).
+  @doc """
+  Mana value (202.3): the total amount of mana in the cost, X counting 0
+  (202.3e: everywhere but on the stack; see `mana_value/2`).
+  """
   def mana_value(%__MODULE__{mana_cost: cost}),
     do: cost |> Enum.map(&symbol_value/1) |> Enum.sum()
+
+  @doc "202.3e: the mana value of a spell on the stack, X being the value chosen for it."
+  def mana_value(%__MODULE__{mana_cost: cost} = card, x),
+    do: mana_value(card) + Enum.count(cost, &(&1 == :X)) * (x || 0)
 
   defp symbol_value(n) when is_integer(n), do: n
   defp symbol_value(:X), do: 0

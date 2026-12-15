@@ -109,15 +109,9 @@ defmodule Doppelgang.Damage do
   end
 
   # Combat damage to a player: "whenever this deals combat damage to a player" sees this
-  # event. 724.2: the controller of a creature that deals combat damage to the monarch
-  # becomes the monarch.
-  defp to_player(s, source, {:player, p}, :combat_damage) do
-    s = State.event(s, {:combat_damage_to_player, source.controller, source.id, p})
-
-    if s.monarch == p and source.controller != p,
-      do: s |> Map.put(:monarch, source.controller) |> State.event({:monarch, source.controller}),
-      else: s
-  end
+  # event, and so does the monarch's (724.2, `Doppelgang.Triggers`).
+  defp to_player(s, source, {:player, p}, :combat_damage),
+    do: State.event(s, {:combat_damage_to_player, source.controller, source.id, p})
 
   # Noncombat damage a permanent deals to a player ("whenever this deals damage to an
   # opponent").

@@ -177,4 +177,15 @@ defmodule Doppelgang.ManaAbilitiesTest do
     s = s |> act!({:activate, ornament, 5}) |> pay() |> resolve()
     assert hands.(s) == {mine + 1, theirs}
   end
+
+  describe "a filter's {1} from the pool" do
+    test "is paid with mana the rest of the cost doesn't need" do
+      {s, first, _} = start()
+      {grotto, s} = put(s, first, "Hidden Grotto")
+      s = State.update_player(s, first, &%{&1 | mana: %{U: 2, R: 1}})
+      # {G}{U}{U}: spending the R on the Grotto's {1} for {G} leaves {U}{U} to pay it all.
+      options = Doppelgang.Mana.payment_options(s, first, [:G, :U, :U])
+      assert Enum.any?(options, &match?({:activate, ^grotto, _}, &1))
+    end
+  end
 end

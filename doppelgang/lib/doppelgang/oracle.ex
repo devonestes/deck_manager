@@ -1210,7 +1210,8 @@ defmodule Doppelgang.Oracle do
               )
 
             power = Enum.map(power, &String.to_integer/1) |> List.first()
-            {take, %{type: type, max_power: power}, :bottom, rest}
+            to = if order == "any order", do: :bottom, else: :bottom_random
+            {take, %{type: type, max_power: power}, to, rest}
 
           nil ->
             throw({:unsupported, reveal})
@@ -2582,9 +2583,7 @@ defmodule Doppelgang.Oracle do
         kind = if nontoken == "", do: String.to_existing_atom(kind), else: :"nontoken_#{kind}"
 
         if who == "each player" do
-          ctx
-          |> emit({:sacrifice_n, number(n), kind, :you})
-          |> emit({:sacrifice_n, number(n), kind, :each_opponent})
+          emit(ctx, {:sacrifice_each, number(n), kind})
         else
           {who, ctx} = player(who, ctx)
           emit(ctx, {:sacrifice_n, number(n), kind, who})

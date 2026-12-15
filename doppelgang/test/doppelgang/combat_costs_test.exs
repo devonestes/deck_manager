@@ -68,6 +68,33 @@ defmodule Doppelgang.CombatCostsTest do
       assert {:becomes_tapped, lions} in s.events
       assert %{context: %{cost: [4, :W]}} = decision(s)
     end
+
+    test "a creature of two colours the cost both has chooses which symbol it pays" do
+      {s, first, _} = start()
+      s = lands(s, first, "Forest", 1)
+      {swarm, s} = give(s, first, "Sprout Swarm")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      s = State.add_effect(s, bears, %{colours: [:G, :W]})
+      s = s |> main(first) |> act!({:cast, swarm})
+      # Sprout Swarm costs {1}{G}: green pays {G} (never {1}, which is worse).
+      assert {:convoke, bears} in options(s)
+      s = act!(s, {:convoke, bears})
+      assert %{context: %{cost: [1]}} = decision(s)
+    end
+
+    test "with two coloured symbols it can pay, the player picks one" do
+      {s, first, _} = start()
+      s = lands(s, first, "Forest", 1)
+      {swarm, s} = give(s, first, "Sprout Swarm")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      s = State.add_effect(s, bears, %{colours: [:G, :W]})
+      s = s |> main(first) |> act!({:cast, swarm})
+      # As if the cost were {G}{W}.
+      s = %{s | pending: put_elem(s.pending, 4, [:G, :W])}
+      assert {:convoke, bears, :G} in options(s) and {:convoke, bears, :W} in options(s)
+      s = act!(s, {:convoke, bears, :W})
+      assert %{context: %{cost: [:G]}} = decision(s)
+    end
   end
 
   defp pay_all(s) do

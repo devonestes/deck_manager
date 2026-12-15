@@ -82,6 +82,32 @@ defmodule Doppelgang.ExileTest do
     assert Enum.count(s.battlefield, &(&1.card.name == "Island" and &1.tapped)) == 0
   end
 
+  test "Peregrine Drake with more than five tapped lands: the player chooses which five" do
+    {s, first, _} = start()
+    s = s |> lands(first, "Island", 1) |> lands(first, "Swamp", 4)
+    {_, s} = put(s, first, "Forest", tapped: true)
+    {_, s} = put(s, first, "Forest", tapped: true)
+    {drake, s} = give(s, first, "Peregrine Drake")
+    s = s |> main(first) |> cast(drake) |> resolve() |> resolve()
+    assert %{kind: :untap_lands, options: options} = decision(s)
+    # Sets of five that differ by name: (no Island) 4 Swamps + Forest, 3 + 2 Forests;
+    # (the Island) 4 Swamps, 3 + Forest, 2 + 2 Forests.
+    assert length(options) == 5
+
+    {:untap, ids} =
+      Enum.find(options, fn {:untap, ids} ->
+        Enum.count(ids, &(State.permanent(s, &1).card.name == "Forest")) == 2 and
+          Enum.any?(ids, &(State.permanent(s, &1).card.name == "Island"))
+      end)
+
+    s = act!(s, {:untap, ids})
+
+    untapped =
+      for o <- s.battlefield, Doppelgang.Card.land?(o.card), not o.tapped, do: o.card.name
+
+    assert Enum.sort(untapped) == ["Forest", "Forest", "Island", "Swamp", "Swamp"]
+  end
+
   test "Falkenrath Noble drains whenever it or another creature dies; Mire Triton mills" do
     {s, first, second} = start()
     {_noble, s} = put(s, first, "Falkenrath Noble")

@@ -287,12 +287,12 @@ defmodule Doppelgang.Target do
   defp holds?(game, o, {:max_power, n}, _caster, _source),
     do: Characteristics.creature?(game, o) and Characteristics.power(game, o) <= n
 
-  defp holds?(_game, o, {:max_mana_value, n}, _caster, _source),
-    do: Card.mana_value(o.card) <= n
+  defp holds?(game, o, {:max_mana_value, n}, _caster, _source),
+    do: mana_value(game, o) <= n
 
   # Before X is chosen, any mana value might do.
   defp holds?(_game, _o, {:mana_value, :x}, _caster, _source), do: true
-  defp holds?(_game, o, {:mana_value, n}, _caster, _source), do: Card.mana_value(o.card) == n
+  defp holds?(game, o, {:mana_value, n}, _caster, _source), do: mana_value(game, o) == n
 
   defp holds?(game, o, {:without, keyword}, _caster, _source),
     do: not Characteristics.has?(game, o, keyword)
@@ -341,4 +341,13 @@ defmodule Doppelgang.Target do
 
   defp source(_game, nil), do: nil
   defp source(game, id), do: game.stack |> Enum.find(&(&1.id == id)) |> source()
+
+  # 202.3e: X counts as its chosen value for a spell on the stack, and as 0 elsewhere.
+  defp mana_value(game, %{x: x, card: card} = o) when x != nil do
+    if Enum.any?(game.stack, &(&1.id == o.id)),
+      do: Card.mana_value(card, x),
+      else: Card.mana_value(card)
+  end
+
+  defp mana_value(_game, o), do: Card.mana_value(o.card)
 end

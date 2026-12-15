@@ -33,7 +33,30 @@ defmodule Doppelgang.LibraryTest do
       angel = Enum.find(decision(s).context.cards, &(&1.card.name == "Serra Angel"))
       s = act!(s, {:take, [angel.id]})
       assert "Serra Angel" in names(s, first, :hand)
-      assert Enum.take(names(s, first, :library), -3) == ["Grizzly Bears", "Island", "Swamp"]
+      # "The rest on the bottom of your library in any order": the player orders them.
+      assert %{kind: :order_bottom, options: orders} = decision(s)
+      assert length(orders) == 6
+      {:bottom_order, order} = Enum.at(orders, 3)
+      s = act!(s, {:bottom_order, order})
+      bottom = for o <- Enum.take(State.player(s, first).library, -3), do: o.id
+      assert bottom == order
+    end
+
+    test "Militia Bugler puts the rest on the bottom in a random order" do
+      looked = ["Island", "Swamp", "Forest", "Mountain"]
+
+      orders =
+        for seed <- 1..12, into: MapSet.new() do
+          {s, first, _} = start_with(looked)
+          s = %{s | rng: :rand.seed_s(:exsss, seed)}
+          s = lands(s, first, "Plains", 3)
+          {bugler, s} = give(s, first, "Militia Bugler")
+          s = s |> main(first) |> cast(bugler) |> resolve() |> resolve() |> act!({:take, []})
+          names(s, first, :library) |> Enum.take(-4)
+        end
+
+      assert Enum.all?(orders, &(Enum.sort(&1) == Enum.sort(looked)))
+      assert MapSet.size(orders) > 1
     end
 
     test "Militia Bugler offers only creatures with power 2 or less, or nothing" do
@@ -137,6 +160,25 @@ defmodule Doppelgang.LibraryTest do
     s = s |> act!(hd(options(s)))
     assert State.creatures(s, second) == []
     assert length(State.creatures(s, first)) == 1
+  end
+
+  test "each player sacrifices at once: Falkenrath Noble sees the other creature die (101.4)" do
+    {s, first, second} = start()
+    {noble, s} = put(s, first, "Falkenrath Noble")
+    {bears, s} = put(s, second, "Grizzly Bears")
+    s = lands(s, first, "Swamp", 2)
+    {marauder, s} = give(s, first, "Accursed Marauder")
+    s = s |> main(first) |> cast(marauder) |> resolve() |> resolve()
+    # The active player chooses first, then the other.
+    assert %{player: ^first, kind: :sacrifice} = decision(s)
+    s = act!(s, {:sacrifice, noble})
+    assert %{player: ^second} = decision(s)
+    s = act!(s, {:sacrifice, bears})
+    refute on_battlefield?(s, noble) or on_battlefield?(s, bears)
+    # Two Noble triggers: itself and the Bears, dying together.
+    s = s |> act!({:target, {:player, second}}) |> act!({:target, {:player, second}})
+    nobles = for {:trigger, _, "Falkenrath Noble", _} = e <- s.events, do: e
+    assert length(nobles) == 2
   end
 
   test "channel: Ironhoof Boar's ability works from the hand" do

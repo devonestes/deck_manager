@@ -245,20 +245,10 @@ defmodule Doppelgang.Activation do
   defp pay(s, :sacrifice, source, ability),
     do: State.sacrifice(s, ability.controller, State.permanent(s, source))
 
-  # Removing counters from the source. "Remove a counter" takes one of the kind it has most
-  # of (the player's choice of kind isn't offered: a simplification).
-  defp pay(s, {:remove_counters, kind, n}, source, _ability) do
-    counters = State.permanent(s, source).counters
-    kind = if kind == :any, do: counters |> Enum.max_by(&elem(&1, 1)) |> elem(0), else: kind
-
-    s
-    |> State.update_permanent(source, fn o ->
-      left = Map.fetch!(o.counters, kind) - n
-      counters = if left > 0, do: %{o.counters | kind => left}, else: Map.delete(o.counters, kind)
-      %{o | counters: counters}
-    end)
-    |> State.event({:remove_counters, source, kind, n})
-  end
+  # Removing counters of a kind from the source. ("Remove a counter", of any kind, is a
+  # choice its controller makes: `Doppelgang.Casting`.)
+  defp pay(s, {:remove_counters, kind, n}, source, _ability),
+    do: remove_counters(s, source, kind, n)
 
   # 702.167a: craft exiles the permanent; the ability's source is the exiled card from then on,
   # for it to return.
@@ -280,5 +270,16 @@ defmodule Doppelgang.Activation do
     {card, s} = State.move(s, p, :hand, source, :graveyard)
     s = State.event(s, {:discard, p, card.card.name})
     if ability.ability.cycling, do: State.event(s, {:cycle, p, card.card.name, card.id}), else: s
+  end
+
+  @doc "Removes `n` counters of `kind` from permanent `source`, as a cost."
+  def remove_counters(s, source, kind, n) do
+    s
+    |> State.update_permanent(source, fn o ->
+      left = Map.fetch!(o.counters, kind) - n
+      counters = if left > 0, do: %{o.counters | kind => left}, else: Map.delete(o.counters, kind)
+      %{o | counters: counters}
+    end)
+    |> State.event({:remove_counters, source, kind, n})
   end
 end

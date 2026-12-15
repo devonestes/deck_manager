@@ -94,6 +94,15 @@ defmodule Doppelgang.XCostsTest do
     end
   end
 
+  describe "X in mana value (202.3e)" do
+    test "X counts its chosen value on the stack and 0 everywhere else" do
+      hydra = Doppelgang.Card.get("Nyxborn Hydra")
+      assert Doppelgang.Card.mana_value(hydra) == 1
+      assert Doppelgang.Card.mana_value(hydra, 3) == 4
+      assert Doppelgang.Card.mana_value(hydra, nil) == 1
+    end
+  end
+
   describe "X in an ability's cost" do
     test "Crypt Rats spends only black mana on X, which may be 0 (107.3)" do
       {s, first, second} = start()

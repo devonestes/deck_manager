@@ -5,9 +5,11 @@ defmodule Doppelgang.Mana do
 
   `:any` in a pool is mana of any colour whose colour hasn't been chosen
   yet, from Fertile Ground ("adds an additional one mana of any color",
-  106.12a). Simplification: its colour is chosen as it's spent rather than
-  as it's added, which is never worse for its player, and saves a choice
-  in the middle of paying a cost.
+  106.12a). The rules have its colour chosen as it's added; here it's
+  chosen as it's spent. That allows exactly the same plays: nothing in
+  these cards looks at the colour of mana in a pool before it's spent
+  (Opus only counts how much was spent), and the pool empties at the end
+  of each step either way. Revisit if such a card is added.
   """
 
   alias Doppelgang.{Activation, Card, Characteristics, State}
@@ -74,17 +76,19 @@ defmodule Doppelgang.Mana do
   end
 
   @doc """
-  Pays a mana cost entirely from the pool, the same way each time: each
-  coloured symbol with its colour, then generic with colourless first, then
-  the colour there is most of. Returns the pool left, or nil if it can't.
+  Pays a mana cost entirely from the pool: each coloured symbol with its
+  colour, then generic with colourless first, then the colours `needed`
+  (what else is still to be paid: a filter land's {1} while casting) needs
+  least, the colour there is most of first. Returns the pool left, or nil
+  if it can't.
   """
-  def spend(pool, cost) do
+  def spend(pool, cost, needed \\ []) do
     {generic, symbols} = Enum.split_with(cost, &is_integer/1)
 
     symbols
     |> Enum.sort_by(&is_tuple/1)
     |> Enum.reduce(pool, &spend_symbol/2)
-    |> spend_generic(Enum.sum(generic))
+    |> spend_generic(Enum.sum(generic), needed)
   end
 
   defp spend_symbol(_symbol, nil), do: nil
@@ -95,17 +99,21 @@ defmodule Doppelgang.Mana do
   defp spend_symbol(colour, pool),
     do: take(pool, colour) || (colour in @colours && take(pool, :any)) || nil
 
-  defp spend_generic(nil, _n), do: nil
-  defp spend_generic(pool, 0), do: pool
+  defp spend_generic(nil, _n, _needed), do: nil
+  defp spend_generic(pool, 0, _needed), do: pool
 
-  defp spend_generic(pool, n) do
+  defp spend_generic(pool, n, needed) do
     colour =
       cond do
         Map.get(pool, :C, 0) > 0 ->
           :C
 
         pool |> Map.delete(:any) |> Enum.any?(fn {_, k} -> k > 0 end) ->
-          pool |> Map.delete(:any) |> Enum.max_by(&elem(&1, 1)) |> elem(0)
+          pool
+          |> Map.delete(:any)
+          |> Enum.filter(fn {_, k} -> k > 0 end)
+          |> Enum.max_by(fn {colour, k} -> k - Enum.count(needed, &pays?(colour, &1)) end)
+          |> elem(0)
 
         Map.get(pool, :any, 0) > 0 ->
           :any
@@ -114,7 +122,7 @@ defmodule Doppelgang.Mana do
           nil
       end
 
-    if colour, do: spend_generic(take(pool, colour), n - 1), else: nil
+    if colour, do: spend_generic(take(pool, colour), n - 1, needed), else: nil
   end
 
   defp take(pool, colour) do
@@ -338,7 +346,7 @@ defmodule Doppelgang.Mana do
   end
 
   defp pay_cost(s, p, _id, {:mana, cost}),
-    do: State.update_player(s, p, &%{&1 | mana: spend(&1.mana, cost)})
+    do: State.update_player(s, p, &%{&1 | mana: spend(&1.mana, cost, being_paid(s))})
 
   defp pay_cost(s, _p, id, {:put_counter, kind}),
     do:
@@ -401,16 +409,16 @@ defmodule Doppelgang.Mana do
     activate =
       for {source, i, ability} <- sources(s, p),
           rest = Enum.reject(units, &(elem(&1, 0) == source)),
-          payable?(add(spend_for(pool, ability), ability.add), rest, reduce.(cost)),
+          payable?(add(spend_for(pool, ability, cost), ability.add), rest, reduce.(cost)),
           do: {:activate, source, i}
 
     pay ++ activate
   end
 
-  defp spend_for(pool, ability) do
+  defp spend_for(pool, ability, needed) do
     case for({:mana, cost} <- ability.cost, do: cost) do
       [] -> pool
-      [cost] -> spend(pool, cost)
+      [cost] -> spend(pool, cost, needed)
     end
   end
 
@@ -593,4 +601,8 @@ defmodule Doppelgang.Mana do
     |> Enum.with_index()
     |> Enum.any?(fn {colours, i} -> c in colours and assign(rest, List.delete_at(units, i)) end)
   end
+
+  # The mana cost being paid (casting a spell or activating an ability), if any.
+  defp being_paid(%State{pending: {:casting, _, _, [], cost}}), do: cost
+  defp being_paid(_s), do: []
 end

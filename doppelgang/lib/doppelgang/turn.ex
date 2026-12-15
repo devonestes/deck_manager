@@ -120,15 +120,6 @@ defmodule Doppelgang.Turn do
     end_step(%{s | battlefield: battlefield})
   end
 
-  # 724.1: at the beginning of the monarch's end step, they draw a card. (A triggered ability
-  # in the rules; done here as the step begins, without the stack.)
-  defp start(s, :end) when s.monarch == s.active and s.monarch != nil do
-    s
-    |> State.event({:monarch_draws, s.active})
-    |> State.draw(s.active)
-    |> give_priority(s.active)
-  end
-
   # 504.1: the active player draws. 103.8a: in a two-player game the starting
   # player skips the draw on their first turn.
   defp start(s, :draw) do

@@ -19,12 +19,19 @@ defmodule Doppelgang.MonarchTest do
       assert s.monarch == first
 
       hand = hand_size(s, first)
+      # A triggered ability (724.2), on the stack as the end step begins.
       s = pass_until(s, &(&1.step == :end))
+      assert [%{card: %{name: "The Monarch"}}] = s.stack
+      s = resolve(s)
       assert hand_size(s, first) == hand + 1
 
       {bears, s} = put(s, second, "Grizzly Bears")
       s = pass_until(s, &(&1.turn == 2 and &1.step == :declare_attackers))
-      s = s |> attack([bears]) |> block([]) |> finish_combat()
+      s = s |> attack([bears]) |> block([])
+      s = pass_until(s, &(&1.stack != []))
+      # Combat damage to the monarch triggers: its controller becomes the monarch.
+      assert s.monarch == first
+      s = resolve(s)
       assert s.monarch == second
     end
   end

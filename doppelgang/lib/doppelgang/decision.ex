@@ -58,12 +58,20 @@ defmodule Doppelgang.Decision do
       once one is chosen; `:divide` (601.2d, dividing damage among them):
       `{:divide, n}` for the next target in turn, at least 1 each; context
       `%{spell: id, target: target}`
+    * `:remove_counters_cost` ("remove a counter from this creature"):
+      `{:remove_counters, kind}`; context `%{spell: id, n: n}`
     * `:sacrifice` (paying a cost of sacrificing a permanent, 601.2h):
       `{:sacrifice, permanent_id}`; context `%{spell: stack_id, requirement: r}`
     * `:tap_cost` (paying a cost of tapping an untapped creature you
       control): `{:tap, permanent_id}`; context as for `:sacrifice`
     * `:dig` (looking at the top cards of a library): `{:take, card_ids}`,
       the cards put into the hand; context `%{cards: looked_at}`
+    * `:untap_lands` ("untap up to five lands", with more than five of
+      yours tapped): `{:untap, land_ids}`, one option for each set that
+      differs by name; context `%{lands: tapped_ids, n: n}`
+    * `:order_bottom` ("the rest on the bottom of your library in any
+      order"): `{:bottom_order, card_ids}`, top to bottom, one option for
+      each order that differs by name; context `%{cards: card_ids}`
     * `:choose_modes` (a modal spell being cast, 700.2): `{:modes, [index]}`,
       the modes in printed order; context `%{spell: spell_id}`
     * `:choose_quality` ("the color of your choice", as a spell or ability

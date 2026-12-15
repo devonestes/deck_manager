@@ -152,9 +152,13 @@ defmodule Doppelgang.Rules do
              :phyrexian,
              :convoke,
              :return,
-             :choose
+             :choose,
+             :remove_counters
            ],
       do: Casting.apply(s, action)
+
+  def apply(%State{pending: {:casting, _, _, _, _}} = s, {:convoke, _, _} = action),
+    do: Casting.apply(s, action)
 
   def apply(%State{pending: {:casting, _, _, _, _}} = s, :no_target),
     do: Casting.apply(s, :no_target)

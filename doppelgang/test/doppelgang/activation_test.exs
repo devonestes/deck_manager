@@ -35,6 +35,20 @@ defmodule Doppelgang.ActivationTest do
     end
   end
 
+  describe "removing a counter as a cost" do
+    test "Brambleback Brute: its controller chooses which kind of counter to remove" do
+      {s, first, second} = start()
+      {brute, s} = put(s, first, "Brambleback Brute", counters: %{m1m1: 2, trample: 1})
+      {bears, s} = put(s, second, "Grizzly Bears")
+      s = s |> lands(first, "Mountain", 2) |> main()
+      s = act!(s, {:activate, brute, 0}) |> act!({:target, {:permanent, bears}})
+      assert %{kind: :remove_counters_cost, options: options} = decision(s)
+      assert Enum.sort(options) == [{:remove_counters, :m1m1}, {:remove_counters, :trample}]
+      s = s |> act!({:remove_counters, :m1m1}) |> pay() |> resolve()
+      assert State.permanent(s, brute).counters == %{m1m1: 1, trample: 1}
+    end
+  end
+
   describe "{T} abilities" do
     test "Prodigal Sorcerer deals 1 damage; the ability uses the stack (602.2)" do
       {s, first, second} = start()

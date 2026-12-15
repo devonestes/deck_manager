@@ -114,6 +114,19 @@ defmodule Doppelgang.ProtectionTest do
       assert options(s) == [{:target, {:permanent, guard}}]
     end
 
+    test "with two targets, either may be the Flagbearer" do
+      {s, first, second} = start()
+      s = lands(s, first, "Swamp", 3)
+      {guard, s} = put(s, second, "Coalition Honor Guard")
+      {bears, s} = put(s, second, "Grizzly Bears")
+      {ashes, s} = give(s, first, "Ashes to Ashes")
+      s = s |> main(first) |> act!({:cast, ashes})
+      assert {:target, {:permanent, bears}} in options(s)
+      s = act!(s, {:target, {:permanent, bears}})
+      # Now only the second target could be the Flagbearer: it must be.
+      assert options(s) == [{:target, {:permanent, guard}}]
+    end
+
     test "its controller's own spells aren't restricted" do
       {s, first, _} = start()
       s = lands(s, first, "Mountain", 1)

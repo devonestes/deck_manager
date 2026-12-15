@@ -106,9 +106,9 @@ defmodule Doppelgang.Combat do
 
   # An attacker's damage is divided by the attacking player, a blocker's among the
   # creatures it blocks by its controller (510.1c-d).
-  def decision(%State{pending: {:assign_combat_damage, _p, [attacker | _], _}} = s) do
+  def decision(%State{pending: {:assign_combat_damage, _p, [attacker | _], assignments}} = s) do
     object = State.permanent(s, attacker)
-    options = for split <- assignments(s, object), do: {:assign, split}
+    options = for split <- assignments(s, object, assigned(assignments)), do: {:assign, split}
 
     %Decision{
       player: object.controller,
@@ -149,14 +149,10 @@ defmodule Doppelgang.Combat do
   end
 
   def apply(
-        %State{pending: {:assign_combat_damage, p, [attacker | rest], assignments}} = s,
+        %State{pending: {:assign_combat_damage, _p, [attacker | rest], assignments}} = s,
         {:assign, split}
       ) do
-    assignments = Map.put(assignments, attacker, split)
-
-    if rest == [],
-      do: deal_damage(%{s | pending: nil}, assignments),
-      else: %{s | pending: {:assign_combat_damage, p, rest, assignments}}
+    next_assignment(s, rest, Map.put(assignments, attacker, split))
   end
 
   ## Declare blockers
@@ -259,26 +255,30 @@ defmodule Doppelgang.Combat do
 
   @doc """
   510.1: works out who deals damage to what in this combat damage step
-  (`:first_strike` or `:regular`), asking the attacking player to divide
-  the damage of attackers with more than one way to assign it.
+  (`:first_strike` or `:regular`): each creature in turn, attackers first,
+  its controller choosing how to divide its damage when there's more than
+  one way (each seeing what the others were assigned before it, 510.1c).
   """
   def start_damage(%State{} = s, step) do
     s = if step == :first_strike, do: %{s | first_strikers: first_strikers(s)}, else: s
     dealing = dealing(s)
-
     blockers = s.blocks |> Enum.map(&elem(&1, 0)) |> Enum.uniq()
 
     to_divide =
-      for id <- attacking(s) ++ blockers,
-          id in dealing,
-          o = State.permanent(s, id),
-          o != nil,
-          match?([_, _ | _], assignments(s, o)),
-          do: id
+      for id <- attacking(s) ++ blockers, id in dealing, State.permanent(s, id) != nil, do: id
 
-    if to_divide == [],
-      do: deal_damage(s, %{}),
-      else: %{s | pending: {:assign_combat_damage, s.active, to_divide, %{}}}
+    next_assignment(s, to_divide, %{})
+  end
+
+  # A creature with one way to assign its damage assigns it that way; otherwise its
+  # controller is asked.
+  defp next_assignment(s, [], assignments), do: deal_damage(%{s | pending: nil}, assignments)
+
+  defp next_assignment(s, [id | rest] = left, assignments) do
+    case assignments(s, State.permanent(s, id), assigned(assignments)) do
+      [split] -> next_assignment(s, rest, Map.put(assignments, id, split))
+      _ -> %{s | pending: {:assign_combat_damage, s.active, left, assignments}}
+    end
   end
 
   # 510.4: in the first-strike step, the first strikers; in the regular one, everyone who
@@ -303,7 +303,7 @@ defmodule Doppelgang.Combat do
       for id <- attacking(s),
           id in dealing,
           attacker = State.permanent(s, id),
-          {target, amount} <- assigned(s, attacker, assignments),
+          {target, amount} <- split_of(attacker, assignments),
           do: {attacker, target, amount}
 
     from_blockers =
@@ -311,7 +311,7 @@ defmodule Doppelgang.Combat do
           blocker_id in dealing,
           blocker = State.permanent(s, blocker_id),
           blocker != nil,
-          {target, amount} <- assigned(s, blocker, assignments),
+          {target, amount} <- split_of(blocker, assignments),
           do: {blocker, target, amount}
 
     s
@@ -319,10 +319,8 @@ defmodule Doppelgang.Combat do
     |> Turn.give_priority(s.active)
   end
 
-  defp assigned(s, attacker, assignments) do
-    split = Map.get_lazy(assignments, attacker.id, fn -> hd(assignments(s, attacker)) end)
-    for {target, n} <- split, do: {target(target), n}
-  end
+  defp split_of(creature, assignments),
+    do: for({target, n} <- Map.fetch!(assignments, creature.id), do: {target(target), n})
 
   defp target({:player, _} = player), do: player
   defp target(id), do: {:permanent, id}
@@ -333,10 +331,18 @@ defmodule Doppelgang.Combat do
   the attackers it blocks (510.1d: more than one with "can block an
   additional creature").
   """
-  def assignments(game, creature) do
+  def assignments(game, creature, assigned \\ %{}) do
     if creature.id in game.attackers,
-      do: attacker_assignments(game, creature),
+      do: attacker_assignments(game, creature, assigned),
       else: blocker_assignments(game, creature)
+  end
+
+  # 510.1c: the damage other creatures have been assigned to deal to each creature this
+  # step, by its id.
+  defp assigned(assignments) do
+    for {_, split} <- assignments, {id, n} <- split, is_integer(id), reduce: %{} do
+      acc -> Map.update(acc, id, n, &(&1 + n))
+    end
   end
 
   defp blocker_assignments(game, blocker) do
@@ -347,7 +353,7 @@ defmodule Doppelgang.Combat do
     for split <- divisions(amount, max(length(attackers), 1)), do: Enum.zip(attackers, split)
   end
 
-  defp attacker_assignments(game, attacker) do
+  defp attacker_assignments(game, attacker, assigned) do
     defender = {:player, Enum.find(game.order, &(&1 != attacker.controller))}
     amount = max(power(game, attacker), 0)
     blocked? = Enum.any?(game.blocks, fn {_, a} -> a == attacker.id end)
@@ -369,14 +375,20 @@ defmodule Doppelgang.Combat do
         for split <- divisions(amount, length(blockers)), do: Enum.zip(blockers, split)
 
       true ->
-        trample_assignments(game, attacker, blockers, defender, amount)
+        trample_assignments(game, attacker, blockers, defender, amount, assigned)
     end
   end
 
   # 702.19b: the player may be assigned damage only once every blocker has been assigned
-  # lethal damage, taking deathtouch (702.2c) and damage already marked into account.
-  defp trample_assignments(game, attacker, blockers, defender, amount) do
-    lethal = Map.new(blockers, &{&1, lethal_damage(game, attacker, permanent(game, &1))})
+  # lethal damage, taking deathtouch (702.2c), damage already marked and damage other
+  # creatures are assigning it in this step (510.1c) into account.
+  defp trample_assignments(game, attacker, blockers, defender, amount, assigned) do
+    lethal =
+      Map.new(blockers, fn b ->
+        blocker = permanent(game, b)
+        left = Characteristics.toughness(game, blocker) - blocker.damage - Map.get(assigned, b, 0)
+        {b, min(lethal_damage(game, attacker, blocker), max(left, 0))}
+      end)
 
     for split <- divisions(amount, length(blockers) + 1),
         {to_blockers, [to_player]} = Enum.split(split, length(blockers)),

@@ -166,6 +166,22 @@ defmodule Doppelgang.Resolution do
     }
   end
 
+  def decision(
+        %State{pending: {:resolving, _id, {:sacrifice_each, [{p, n} | _], kind, chosen}, _}} = s
+      ) do
+    %Decision{
+      player: p,
+      kind: :sacrifice,
+      options:
+        for(
+          o <- sacrificeable(s, p, kind),
+          not List.keymember?(chosen, o.id, 1),
+          do: {:sacrifice, o.id}
+        ),
+      context: %{left: n, kind: kind}
+    }
+  end
+
   def decision(%State{pending: {:resolving, _id, {:sacrifice_n, p, n, kind}, _}} = s) do
     %Decision{
       player: p,
@@ -181,6 +197,25 @@ defmodule Doppelgang.Resolution do
       kind: :discard,
       options: for(o <- State.hand(s, p), do: {:discard, o.id}),
       context: %{left: 1, connive: id}
+    }
+  end
+
+  def decision(%State{pending: {:resolving, _id, {:untap_lands, p, lands, n}, _}} = s) do
+    %Decision{
+      player: p,
+      kind: :untap_lands,
+      options: for(ids <- land_choices(s, lands, n), do: {:untap, ids}),
+      context: %{lands: lands, n: n}
+    }
+  end
+
+  # "Put the rest on the bottom of your library in any order": each order that differs.
+  def decision(%State{pending: {:resolving, _id, {:order_bottom, p, ids}, _}} = s) do
+    %Decision{
+      player: p,
+      kind: :order_bottom,
+      options: for(order <- bottom_orders(s, p, ids), do: {:bottom_order, order}),
+      context: %{cards: ids}
     }
   end
 
@@ -471,6 +506,20 @@ defmodule Doppelgang.Resolution do
   end
 
   def apply(
+        %State{pending: {:resolving, id, {:sacrifice_each, [{p, n} | queue], kind, chosen}, rest}} =
+          s,
+        {:sacrifice, o}
+      ) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    queue = if n > 1, do: [{p, n - 1} | queue], else: queue
+
+    case next_sacrifice(%{s | pending: nil}, queue, kind, chosen ++ [{p, o}]) do
+      {:choice, choice} -> %{s | pending: {:resolving, id, choice, rest}}
+      s -> run(s, spell, rest)
+    end
+  end
+
+  def apply(
         %State{pending: {:resolving, id, {:sacrifice_n, p, n, kind}, rest}} = s,
         {:sacrifice, o}
       ) do
@@ -506,8 +555,8 @@ defmodule Doppelgang.Resolution do
   end
 
   # Cards taken go to the hand (revealed if they had to be a kind of card); the rest go to
-  # the bottom of the library, in the order they were (the player's choice of order isn't
-  # modelled), or to the graveyard.
+  # the graveyard, or to the bottom of the library in a random order or in any order the
+  # player chooses.
   def apply(
         %State{pending: {:resolving, id, {:dig, p, ids, filter, _, to}, rest}} = s,
         {:take, taken}
@@ -532,17 +581,42 @@ defmodule Doppelgang.Resolution do
             s |> State.move(p, :library, c, :graveyard) |> elem(1)
           end)
 
+        :bottom_random ->
+          {others, rng} = shuffled(others, s.rng)
+          to_bottom(%{s | rng: rng}, p, others)
+
         :bottom ->
-          State.update_player(s, p, fn player ->
-            {back, library} = Enum.split_with(player.library, &(&1.id in others))
-            %{player | library: library ++ back}
-          end)
+          s
       end
 
-    s
-    |> State.event({:dig, p, length(taken), if(filter, do: names, else: [])})
-    |> State.event({:took, p, length(taken)})
-    |> run(spell, rest)
+    s =
+      s
+      |> State.event({:dig, p, length(taken), if(filter, do: names, else: [])})
+      |> State.event({:took, p, length(taken)})
+
+    case bottom_orders(s, p, others) do
+      [order] when to == :bottom -> s |> to_bottom(p, order) |> run(spell, rest)
+      _ when to == :bottom -> %{s | pending: {:resolving, id, {:order_bottom, p, others}, rest}}
+      _ -> run(s, spell, rest)
+    end
+  end
+
+  def apply(
+        %State{pending: {:resolving, id, {:untap_lands, _p, lands, n}, rest}} = s,
+        {:untap, ids}
+      ) do
+    true = length(ids) <= n and Enum.all?(ids, &(&1 in lands))
+    spell = Enum.find(s.stack, &(&1.id == id))
+    %{s | pending: nil} |> untap_lands(ids) |> run(spell, rest)
+  end
+
+  def apply(
+        %State{pending: {:resolving, id, {:order_bottom, p, ids}, rest}} = s,
+        {:bottom_order, order}
+      ) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    true = Enum.sort(order) == Enum.sort(ids)
+    %{s | pending: nil} |> to_bottom(p, order) |> run(spell, rest)
   end
 
   # 701.44a: the revealed card stays on top, or goes to the graveyard.
@@ -1297,6 +1371,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:scry, _n, who}), do: who
   defp target_index({:unearth}), do: nil
   defp target_index({:sacrifice_n, _n, _kind, who}), do: who
+  defp target_index({:sacrifice_each, _n, _kind}), do: nil
   defp target_index({:connive, i}), do: i
   defp target_index({:dig, _n, _filter, _take, _to}), do: :you
   defp target_index({:surveil, _n, who}), do: who
@@ -1511,6 +1586,14 @@ defmodule Doppelgang.Resolution do
 
   # 701.17a: the player chooses which of their permanents to sacrifice; with fewer than
   # asked for, they sacrifice them all.
+  # 101.4: "each player sacrifices": the active player chooses first, then each other player
+  # in turn order, knowing what was chosen before; then all of them are sacrificed at once.
+  defp apply_effect(s, {:sacrifice_each, n, kind}, _spell, nil) do
+    {after_active, before} = Enum.split_while(s.order, &(&1 != s.active))
+    queue = for p <- before ++ after_active, do: {p, n}
+    next_sacrifice(s, queue, kind, [])
+  end
+
   defp apply_effect(s, {:sacrifice_n, n, kind, _}, _spell, {:player, p}) do
     case sacrificeable(s, p, kind) do
       [] -> s
@@ -2131,12 +2214,15 @@ defmodule Doppelgang.Resolution do
   end
 
   # Untapping is never worse for its controller: its own tapped lands, as many as it may.
+  # Peregrine Drake: "untap up to five lands". Untapping one of your own lands is never
+  # worse than leaving it (nor an opponent's better), so: all of yours, if that's no more
+  # than five; else the player chooses which five.
   defp apply_effect(s, {:untap_lands, n}, _spell, {:player, p}) do
     lands = for o <- s.battlefield, o.controller == p, o.tapped, Card.land?(o.card), do: o.id
 
-    lands
-    |> Enum.take(n)
-    |> Enum.reduce(s, fn id, s -> State.update_permanent(s, id, &Turn.untap_permanent/1) end)
+    if length(lands) <= n,
+      do: untap_lands(s, lands),
+      else: {:choice, {:untap_lands, p, lands, n}}
   end
 
   defp apply_effect(s, {:pump_each, power, toughness, _}, spell, {:player, p}) do
@@ -2377,6 +2463,66 @@ defmodule Doppelgang.Resolution do
       %{State.put_battlefield(s, s.battlefield ++ [token]) | next_id: s.next_id + 1}
       |> State.event({:create_token, p, name, token.id})
     end)
+  end
+
+  # The next player with something left to sacrifice chooses; once nobody has, everything
+  # chosen is sacrificed at once (one moment: they see each other die, 603.10a).
+  defp next_sacrifice(s, [], _kind, chosen) do
+    Enum.reduce(chosen, s, fn {p, id}, s -> State.sacrifice(s, p, State.permanent(s, id)) end)
+  end
+
+  defp next_sacrifice(s, [{p, _} | queue] = all, kind, chosen) do
+    if Enum.any?(sacrificeable(s, p, kind), &(not List.keymember?(chosen, &1.id, 1))),
+      do: {:choice, {:sacrifice_each, all, kind, chosen}},
+      else: next_sacrifice(s, queue, kind, chosen)
+  end
+
+  defp untap_lands(s, ids),
+    do:
+      Enum.reduce(ids, s, fn id, s -> State.update_permanent(s, id, &Turn.untap_permanent/1) end)
+
+  # Each set of `n` of these lands that differs by name (lands of a name are alike).
+  defp land_choices(s, lands, n) do
+    names = Map.new(lands, &{&1, State.permanent(s, &1).card.name})
+
+    lands
+    |> choose(n)
+    |> Enum.uniq_by(fn ids -> ids |> Enum.map(&names[&1]) |> Enum.sort() end)
+  end
+
+  defp choose(_, 0), do: [[]]
+  defp choose([], _), do: []
+  defp choose([h | t], k), do: for(c <- choose(t, k - 1), do: [h | c]) ++ choose(t, k)
+
+  # The cards `ids` of `p`'s library moved to its bottom, the first in `order` highest.
+  defp to_bottom(s, _p, []), do: s
+
+  defp to_bottom(s, p, order) do
+    State.update_player(s, p, fn player ->
+      {back, library} = Enum.split_with(player.library, &(&1.id in order))
+      by_id = Map.new(back, &{&1.id, &1})
+      %{player | library: library ++ Enum.map(order, &by_id[&1])}
+    end)
+  end
+
+  # The orders of cards in `p`'s library that differ by name (copies of a card are
+  # interchangeable), as lists of ids.
+  defp bottom_orders(s, p, ids) do
+    names = Map.new(for o <- State.player(s, p).library, o.id in ids, do: {o.id, o.card.name})
+
+    ids
+    |> permutations()
+    |> Enum.uniq_by(fn order -> Enum.map(order, &names[&1]) end)
+  end
+
+  defp shuffled(list, rng) do
+    {keyed, rng} =
+      Enum.map_reduce(list, rng, fn x, rng ->
+        {key, rng} = :rand.uniform_s(rng)
+        {{key, x}, rng}
+      end)
+
+    {keyed |> Enum.sort_by(&elem(&1, 0)) |> Enum.map(&elem(&1, 1)), rng}
   end
 
   defp chain_player(s, id) do

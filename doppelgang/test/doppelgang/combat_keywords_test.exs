@@ -78,6 +78,23 @@ defmodule Doppelgang.CombatKeywordsTest do
   end
 
   describe "blocking an additional creature (509.1a)" do
+    test "a trampler counts what another attacker assigns the same blocker as lethal (510.1c)" do
+      {s, first, second} = start()
+      {a, s} = put(s, first, "Grizzly Bears")
+      {_, s} = put(s, first, "Rancor", attached_to: a)
+      {b, s} = put(s, first, "Grizzly Bears")
+      {_, s} = put(s, first, "Rancor", attached_to: b)
+      # A 4/4 that blocks both 4/2 tramplers.
+      {entourage, s} = put(s, second, "Entourage of Trest")
+      s = %{s | monarch: second}
+      s = s |> to_attacks() |> attack([a, b])
+      s = s |> act!({:block, entourage, a}) |> act!({:block, entourage, b}) |> act!(:done)
+      # The first has one way: lethal (4) to it. The second then needn't assign it any.
+      s = pass_until(s, &(decision(&1).kind == :assign_damage))
+      assert %{player: ^first, context: %{attacker: ^b}, options: options} = decision(s)
+      assert {:assign, [{entourage, 0}, {{:player, second}, 4}]} in options
+    end
+
     test "Entourage of Trest blocks two attackers while you're the monarch and divides its damage" do
       {s, first, second} = start()
       {a, s} = put(s, first, "Savannah Lions")

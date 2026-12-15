@@ -321,13 +321,20 @@ defmodule Doppelgang.Triggers do
       if(kind == :combat_damage_to_player, do: [:combat_damage_to_player], else: []) ++
         if player != p, do: [:damage_to_opponent], else: []
 
-    case State.permanent(s, id) do
-      nil ->
-        []
+    own =
+      case State.permanent(s, id) do
+        nil ->
+          []
 
-      o ->
-        for t <- Characteristics.triggers(s, o), t.when in events, do: ability(p, id, o.card, t)
-    end
+        o ->
+          for t <- Characteristics.triggers(s, o), t.when in events, do: ability(p, id, o.card, t)
+      end
+
+    # 724.2: "Whenever a creature deals combat damage to the monarch, its controller becomes
+    # the monarch."
+    if kind == :combat_damage_to_player and s.monarch == player and p != player,
+      do: own ++ [monarch(p, %{when: :monarch, targets: [], effects: [{:become_monarch}]})],
+      else: own
   end
 
   # 702.84a: "exile it at the beginning of the next end step", for each unearthed permanent;
@@ -348,7 +355,13 @@ defmodule Doppelgang.Triggers do
           t.when == :end_step or (t.when == :your_end_step and o.controller == s.active),
           do: ability(o.controller, o.id, o.card, t)
 
-    delayed ++ sacrifice_now(s, :end) ++ your_end
+    # 724.2: "At the beginning of the monarch's end step, that player draws a card."
+    monarch =
+      if s.monarch != nil and s.monarch == s.active,
+        do: [monarch(s.active, %{when: :end_step, targets: [], effects: [{:draw, 1, :you}]})],
+        else: []
+
+    delayed ++ sacrifice_now(s, :end) ++ your_end ++ monarch
   end
 
   # 702.152a: a blitzed creature has "when this creature dies, draw a card".
@@ -668,6 +681,9 @@ defmodule Doppelgang.Triggers do
     |> Enum.take_while(&(not match?({:cast, _, _, ^id}, &1)))
     |> Enum.count(&match?({:pay, ^p, _}, &1))
   end
+
+  # 724.2: the monarch's triggered abilities have no source object.
+  defp monarch(p, trigger), do: ability(p, nil, %Card{name: "The Monarch"}, trigger)
 
   defp ability(controller, source, card, trigger),
     do: %{controller: controller, source: source, card: card, trigger: trigger}

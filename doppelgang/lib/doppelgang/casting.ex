@@ -422,6 +422,18 @@ defmodule Doppelgang.Casting do
     }
   end
 
+  # "Remove a counter from this creature": the player chooses the kind.
+  def decision(%State{pending: {:casting, p, id, [{:cost, :remove_counters, n} | _], _}} = s) do
+    source = State.permanent(s, source_of(s, id))
+
+    %Decision{
+      player: p,
+      kind: :remove_counters_cost,
+      options: for({kind, m} <- Enum.sort(source.counters), m >= n, do: {:remove_counters, kind}),
+      context: %{spell: id, n: n}
+    }
+  end
+
   # Tapping, discarding or exiling as a cost; tapping only what leaves the mana payable.
   def decision(%State{pending: {:casting, p, id, [{:cost, kind, _} = choice | _], cost}} = s)
       when kind in [:tap, :discard, :exile, :return, :choose] do
@@ -467,11 +479,13 @@ defmodule Doppelgang.Casting do
 
   # 601.2c: "two target creatures" are two different creatures: a target already chosen for
   # the same requirement isn't offered again.
-  def decision(%State{pending: {:casting, p, id, [requirement | _], _cost}} = s) do
+  def decision(%State{pending: {:casting, p, id, [requirement | later], _cost}} = s) do
+    options = target_options(s, p, id, requirement)
+
     %Decision{
       player: p,
       kind: :target,
-      options: flagbearers(s, p, spell(s, id), target_options(s, p, id, requirement)),
+      options: flagbearers(s, p, id, options, later),
       context: %{spell: id, requirement: unwrap(requirement)}
     }
   end
@@ -706,6 +720,7 @@ defmodule Doppelgang.Casting do
   defp choice({:exile_a, filter}), do: {:cost, :exile, filter}
   defp choice({:return_a, r}), do: {:cost, :return, r}
   defp choice({:choose_a, r}), do: {:cost, :choose, r}
+  defp choice({:remove_counters, :any, n}), do: {:cost, :remove_counters, n}
   defp choice(_cost), do: nil
 
   # A spell's costs paid as it's cast (601.2h): those that need a choice, then life.
@@ -752,6 +767,14 @@ defmodule Doppelgang.Casting do
         not o.tapped,
         Target.matches?(s, o, r, p, source),
         do: o.id
+  end
+
+  # "Remove a counter from this": each kind it has (a choice of one, however many kinds).
+  defp choosable(s, _p, {:cost, :remove_counters, n}, source, _self) do
+    case State.permanent(s, source) do
+      nil -> []
+      o -> for {kind, m} <- o.counters, m >= n, do: kind
+    end
   end
 
   defp choosable(s, p, {:cost, :crew, _power}, source, _self),
@@ -1111,6 +1134,15 @@ defmodule Doppelgang.Casting do
   end
 
   def apply(
+        %State{pending: {:casting, p, id, [{:cost, :remove_counters, n} | rest], cost}} = s,
+        {:remove_counters, kind}
+      ) do
+    s
+    |> Doppelgang.Activation.remove_counters(source_of(s, id), kind, n)
+    |> continue(p, id, rest, cost)
+  end
+
+  def apply(
         %State{pending: {:casting, p, id, [{:cost, :discard, _} | rest], cost}} = s,
         {:discard, o}
       ) do
@@ -1291,6 +1323,16 @@ defmodule Doppelgang.Casting do
     |> continue(p, id, rest, cost)
   end
 
+  # "Remove a counter" from a permanent with only one kind of counter: nothing to choose.
+  def continue(s, p, id, [{:cost, :remove_counters, n} | rest], cost) do
+    source = source_of(s, id)
+
+    case for {kind, m} <- State.permanent(s, source).counters, m >= n, do: kind do
+      [kind] -> s |> Activation.remove_counters(source, kind, n) |> continue(p, id, rest, cost)
+      _ -> %{s | pending: {:casting, p, id, [{:cost, :remove_counters, n} | rest], cost}}
+    end
+  end
+
   # 601.2c: an "up to" target with nothing to choose is left out.
   def continue(s, p, id, [{:up_to, _} = requirement | _] = targets, cost) do
     if target_options(s, p, id, requirement) == [:no_target],
@@ -1308,23 +1350,33 @@ defmodule Doppelgang.Casting do
     do: for(o <- State.creatures(s, p), not o.tapped, o.id != source, do: o)
 
   # Coalition Honor Guard: while an opponent of a Flagbearer rule's controller chooses
-  # targets for a spell or an activated ability, they must choose a Flagbearer if able.
-  # Here they must choose one for the first target that could be one, unless one is
-  # already chosen; that it could have gone to a later target instead isn't considered,
-  # a simplification.
-  defp flagbearers(s, p, spell, options) do
+  # targets for a spell or an activated ability, they must choose at least one Flagbearer
+  # if able. Any target may be the one: a target is restricted to Flagbearers only when
+  # none is chosen yet and no later target could be one.
+  defp flagbearers(s, p, id, options, later) do
     ruled? =
       Enum.any?(s.battlefield, &(&1.controller != p and Characteristics.has?(s, &1, :flagbearer)))
 
+    spell = spell(s, id)
+
     if ruled? and not Enum.any?(spell.targets, &flagbearer?(s, &1)) do
-      case Enum.filter(options, &match?({:target, _}, &1))
-           |> Enum.filter(&flagbearer?(s, elem(&1, 1))) do
-        [] -> options
-        forced -> forced
-      end
+      forced = Enum.filter(options, &match?({:target, t} when t != nil, &1))
+      forced = Enum.filter(forced, &flagbearer?(s, elem(&1, 1)))
+
+      if forced == [] or later_flagbearer?(s, p, id, later), do: options, else: forced
     else
       options
     end
+  end
+
+  # Whether a later target requirement (not a cost or a division) could take a Flagbearer.
+  defp later_flagbearer?(s, p, id, later) do
+    Enum.any?(later, fn
+      {:cost, _, _} -> false
+      {:divide, _} -> false
+      :unchosen -> false
+      requirement -> Enum.any?(candidates(s, requirement, p, id), &flagbearer?(s, &1))
+    end)
   end
 
   defp flagbearer?(s, {:permanent, id}) do
