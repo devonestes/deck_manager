@@ -114,4 +114,63 @@ defmodule Doppelgang.CubeCardsTest do
     refute Enum.any?(options(s), &match?({:delve, _}, &1))
     assert length(graveyard(s, first)) == 2
   end
+
+  test "Galvanic Discharge: get three energy, then pay any amount for that much damage" do
+    {s, first, second, discharge} = ready("Galvanic Discharge", [{"Mountain", 1}])
+    {angel, s} = put(s, second, "Serra Angel")
+    s = s |> cast(discharge, [{:permanent, angel}]) |> act!(:pass) |> act!(:pass)
+    assert decision(s).kind == :pay_energy_amount and decision(s).player == first
+    assert options(s) == for(k <- 0..3, do: {:energy, k})
+    s = act!(s, {:energy, 3})
+    assert State.player(s, first).energy == 0
+    assert State.permanent(s, angel).damage == 3
+  end
+
+  test "energy left over carries on; with none there's nothing to pay" do
+    {s, first, second, discharge} = ready("Galvanic Discharge", [{"Mountain", 1}])
+    {bears, s} = put(s, second, "Grizzly Bears")
+    s = s |> cast(discharge, [{:permanent, bears}]) |> act!(:pass) |> act!(:pass)
+    s = act!(s, {:energy, 2})
+    refute on_battlefield?(s, bears)
+    assert State.player(s, first).energy == 1
+  end
+
+  test "Thriving Grubs may pay two energy as it attacks for a +1/+1 counter" do
+    {s, first, _} = start()
+    {grubs, s} = put(s, first, "Thriving Grubs")
+    s = State.update_player(s, first, &%{&1 | energy: 2})
+    s = to_attacks(s) |> act!({:attack, grubs}) |> act!(:done) |> act!(:pass) |> act!(:pass)
+    assert decision(s).kind == :pay_energy and options(s) == [:pay_energy, :decline]
+    s = act!(s, :pay_energy)
+    assert State.permanent(s, grubs).counters == %{p1p1: 1}
+    assert State.player(s, first).energy == 0
+  end
+
+  test "Aether Chaser's attack trigger asks nothing without two energy" do
+    {s, first, _} = start()
+    {chaser, s} = put(s, first, "Aether Chaser")
+    s = State.update_player(s, first, &%{&1 | energy: 1})
+    s = to_attacks(s) |> act!({:attack, chaser}) |> act!(:done) |> act!(:pass) |> act!(:pass)
+    assert decision(s).kind != :pay_energy
+    refute Enum.any?(s.battlefield, &(&1.card.name == "Servo"))
+  end
+
+  test "Aether Chaser makes a colourless Servo for two energy" do
+    {s, first, _, chaser} = ready("Aether Chaser", [{"Mountain", 2}])
+    s = s |> cast(chaser) |> act!(:pass) |> act!(:pass) |> resolve()
+    assert State.player(s, first).energy == 2
+    s = to_attacks(s)
+    [chaser] = for o <- s.battlefield, o.card.name == "Aether Chaser", do: o.id
+
+    s =
+      s
+      |> act!({:attack, chaser})
+      |> act!(:done)
+      |> act!(:pass)
+      |> act!(:pass)
+      |> act!(:pay_energy)
+
+    [servo] = for o <- s.battlefield, o.card.name == "Servo", do: o
+    assert servo.token and Doppelgang.Card.colours(servo.card) == []
+  end
 end

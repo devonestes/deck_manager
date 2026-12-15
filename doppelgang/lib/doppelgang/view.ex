@@ -53,7 +53,8 @@ defmodule Doppelgang.View do
              mana: player.mana,
              lands_played: player.lands_played,
              mulligans: player.mulligans,
-             drew_from_empty: player.drew_from_empty
+             drew_from_empty: player.drew_from_empty,
+             energy: player.energy
            }}
         end)
     }

@@ -4,7 +4,8 @@ defmodule Doppelgang.Player do
 
   `known_top` is how many cards on top of the library the player has looked
   at (scry, surveil) and so knows, though no one else does: drawing one
-  takes it off, shuffling forgets them all.
+  takes it off, shuffling forgets them all. `energy` counts the player's
+  energy counters (122.1f).
   """
 
   defstruct [
@@ -18,7 +19,8 @@ defmodule Doppelgang.Player do
     lands_played: 0,
     mulligans: 0,
     drew_from_empty: false,
-    known_top: 0
+    known_top: 0,
+    energy: 0
   ]
 
   @type t :: %__MODULE__{}

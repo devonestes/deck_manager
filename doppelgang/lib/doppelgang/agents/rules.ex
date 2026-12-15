@@ -110,6 +110,41 @@ defmodule Doppelgang.Agents.Rules do
 
   defp decide(view, %Decision{kind: :bottom}, _config), do: {:bottom, excess(view).id}
 
+  # Energy: pays for an attack bonus unless it holds energy burn (Galvanic Discharge) to
+  # save it for. For energy burn, pays what kills the target, or all of it.
+  defp decide(view, %Decision{kind: :pay_energy}, _config) do
+    saving? =
+      Enum.any?(view.hand, fn o ->
+        o.card.spell != nil and
+          Enum.any?(o.card.spell.effects, &match?({:pay_any_energy, _}, &1))
+      end)
+
+    if saving?, do: :decline, else: :pay_energy
+  end
+
+  defp decide(
+         view,
+         %Decision{kind: :pay_energy_amount, options: options, context: context},
+         _config
+       ) do
+    max = options |> Enum.map(fn {:energy, k} -> k end) |> Enum.max()
+    spell = Enum.find(view.stack, &(&1.id == context.spell))
+
+    needed =
+      case spell && spell.targets do
+        [{:permanent, id} | _] ->
+          case object(view.battlefield, id) do
+            nil -> 0
+            c -> max(Characteristics.toughness(view, c) - c.damage, 0)
+          end
+
+        _ ->
+          max
+      end
+
+    {:energy, if(needed <= max, do: needed, else: max)}
+  end
+
   # Scry and surveil: keeps a land while it has fewer than five counting its hand, and a
   # spell it could cast within two more land drops; the rest go to the bottom (or the
   # graveyard). Kept lands go on top when it has fewer than three.
@@ -516,7 +551,15 @@ defmodule Doppelgang.Agents.Rules do
     |> elem(0)
   end
 
-  defp damage(card), do: for({:damage, n, _} <- card.spell.effects, reduce: 0, do: (s -> s + n))
+  # Damage it deals; energy-paid damage (Galvanic Discharge) counts the energy it gives.
+  defp damage(card) do
+    effects = card.spell.effects
+    fixed = for {:damage, n, _} <- effects, is_integer(n), reduce: 0, do: (s -> s + n)
+
+    if Enum.any?(effects, &match?({:pay_any_energy, {:damage, :paid, _}}, &1)),
+      do: fixed + Enum.sum(for {:get_energy, n, _} <- effects, do: n),
+      else: fixed
+  end
 
   defp casting_damage(view, spell_id) do
     case Enum.find(view.stack, &(&1.id == spell_id)) do

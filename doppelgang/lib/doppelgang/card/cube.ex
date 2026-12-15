@@ -120,6 +120,23 @@ defmodule Doppelgang.Card.Cube do
         |> spell([7, :U], [], [{:draw, 3, :you}])
         |> Map.put(:keywords, [:delve]),
 
+      # Energy (122.1f).
+      "Thriving Grubs" =>
+        creature([1, :R], 2, 1, [:gremlin], [], [
+          enters([], [{:get_energy, 2, :you}]),
+          attacks([], [{:may_pay_energy, 2, [{:put_counters, :p1p1, 1, :source}]}])
+        ]),
+      "Aether Chaser" =>
+        creature([1, :R], 2, 1, [:human, :artificer], [:first_strike], [
+          enters([], [{:get_energy, 2, :you}]),
+          attacks([], [{:may_pay_energy, 2, [{:create_tokens, 1, "Servo"}]}])
+        ]),
+      "Galvanic Discharge" =>
+        spell([:instant], [:R], [:creature], [
+          {:get_energy, 3, :you},
+          {:pay_any_energy, {:damage, :paid, 0}}
+        ]),
+
       # Creatures with activated abilities.
       "Gideon's Lawkeeper" =>
         creature([:W], 1, 1, [:human, :soldier], [], [], [

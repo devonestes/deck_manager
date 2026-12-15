@@ -21,6 +21,10 @@ defmodule Doppelgang.Resolution do
       they'll lie, the first of `top` on top) or `{:surveil, top,
       graveyard}`. Every arrangement is an option; the decision's context
       holds the cards. Only that player learns what they were.
+    * `{:may_pay_energy, player, n, effects}`: pay n energy for the effects,
+      `:pay_energy`, or not, `:decline` (decision kind `:pay_energy`)
+    * `{:pay_any_energy, player, effect}`: `{:energy, k}` pays k of their
+      energy, from 0 up to all of it (decision kind `:pay_energy_amount`)
     * `{:search, player, land_types}` (a fetch land): the player picks a land
       card with one of those types from their library, `{:search, card_id}`,
       or `:fail_to_find` (701.19b: they needn't find it even if it's there).
@@ -64,6 +68,24 @@ defmodule Doppelgang.Resolution do
       when kind in [:scry, :surveil] do
     cards = s |> State.player(p) |> Map.fetch!(:library) |> Enum.take(n)
     %Decision{player: p, kind: kind, options: arrangements(kind, cards), context: %{cards: cards}}
+  end
+
+  def decision(%State{pending: {:resolving, _id, {:may_pay_energy, p, n, effects}, _}}) do
+    %Decision{
+      player: p,
+      kind: :pay_energy,
+      options: [:pay_energy, :decline],
+      context: %{amount: n, effects: effects}
+    }
+  end
+
+  def decision(%State{pending: {:resolving, id, {:pay_any_energy, p, effect}, _}} = s) do
+    %Decision{
+      player: p,
+      kind: :pay_energy_amount,
+      options: for(k <- 0..State.player(s, p).energy, do: {:energy, k}),
+      context: %{effect: effect, spell: id}
+    }
   end
 
   def decision(%State{pending: {:resolving, _id, {:discard, p, n}, _}} = s) do
@@ -141,6 +163,28 @@ defmodule Doppelgang.Resolution do
     |> Enum.reduce(s, fn card, s -> s |> State.move(p, :library, card, :graveyard) |> elem(1) end)
     |> State.event({:surveil, p, length(top), names})
     |> run(spell, rest)
+  end
+
+  def apply(%State{pending: {:resolving, id, {:may_pay_energy, p, n, effects}, rest}} = s, choice) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    s = %{s | pending: nil}
+
+    case choice do
+      :pay_energy -> s |> pay_energy(p, n) |> run(spell, effects ++ rest)
+      :decline -> run(s, spell, rest)
+    end
+  end
+
+  def apply(
+        %State{pending: {:resolving, id, {:pay_any_energy, p, effect}, rest}} = s,
+        {:energy, k}
+      ) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+
+    effect =
+      effect |> Tuple.to_list() |> Enum.map(&if(&1 == :paid, do: k, else: &1)) |> List.to_tuple()
+
+    %{s | pending: nil} |> pay_energy(p, k) |> run(spell, [effect | rest])
   end
 
   def apply(%State{pending: {:resolving, id, {:search, p, _}, rest}} = s, :fail_to_find) do
@@ -240,6 +284,9 @@ defmodule Doppelgang.Resolution do
   defp target_index({:create_tokens, _n, _token}), do: :you
   defp target_index({:pump_attackers, _power, _toughness, _which}), do: nil
   defp target_index({:search_land, _types}), do: :you
+  defp target_index({:get_energy, _n, who}), do: who
+  defp target_index({:may_pay_energy, _n, _effects}), do: nil
+  defp target_index({:pay_any_energy, _effect}), do: nil
   defp target_index({:scry, _n, who}), do: who
   defp target_index({:surveil, _n, who}), do: who
 
@@ -355,6 +402,20 @@ defmodule Doppelgang.Resolution do
     end)
   end
 
+  defp apply_effect(s, {:get_energy, n, _}, _spell, {:player, p}) do
+    s |> State.update_player(p, &%{&1 | energy: &1.energy + n}) |> State.event({:energy, p, n})
+  end
+
+  # 107.14: a player can pay {E} only with that many energy counters.
+  defp apply_effect(s, {:may_pay_energy, n, effects}, spell, nil) do
+    if State.player(s, spell.controller).energy >= n,
+      do: {:choice, {:may_pay_energy, spell.controller, n, effects}},
+      else: s
+  end
+
+  defp apply_effect(_s, {:pay_any_energy, effect}, spell, nil),
+    do: {:choice, {:pay_any_energy, spell.controller, effect}}
+
   # 701.22b, 701.25b: with fewer cards in the library, the player looks at all of them.
   defp apply_effect(s, {kind, n, _}, _spell, {:player, p}) when kind in [:scry, :surveil] do
     case min(n, length(State.player(s, p).library)) do
@@ -384,6 +445,12 @@ defmodule Doppelgang.Resolution do
         Enum.any?(o.card.subtypes, &(&1 in types)),
         do: o
   end
+
+  defp pay_energy(s, _p, 0), do: s
+
+  defp pay_energy(s, p, n),
+    do:
+      s |> State.update_player(p, &%{&1 | energy: &1.energy - n}) |> State.event({:energy, p, -n})
 
   # Every way to arrange the looked-at cards: which go away (to the bottom or the
   # graveyard), and the order of those kept on top and, for scry, of those on the bottom.

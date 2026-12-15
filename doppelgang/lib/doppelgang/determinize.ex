@@ -121,6 +121,7 @@ defmodule Doppelgang.Determinize do
       lands_played: public.lands_played,
       mulligans: public.mulligans,
       drew_from_empty: public.drew_from_empty,
+      energy: Map.get(public, :energy, 0),
       known_top: if(p == view.player, do: length(Map.get(view, :library_top, [])), else: 0)
     }
 

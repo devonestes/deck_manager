@@ -51,6 +51,12 @@ defmodule Doppelgang.Card do
       life equal to its power
     * `{:create_tokens, n, token}` (111): `token` names one of `tokens/0`
     * `{:scry, n, who}` (701.22), `{:surveil, n, who}` (701.25)
+    * `{:get_energy, n, who}`: that player gets n energy counters (122.1f)
+    * `{:may_pay_energy, n, effects}`: "you may pay n {E}. If you do,
+      [effects]": its controller chooses, if they have that much energy
+    * `{:pay_any_energy, effect}`: "you may pay any amount of {E}": its
+      controller chooses how much, and `effect` happens with `:paid` in it
+      standing for that amount, as in `{:damage, :paid, 0}`
     * `{:search_land, land_types}`: its controller searches their library
       for a land card with one of those land types, puts it onto the
       battlefield, then shuffles (701.19, fetch lands)
@@ -369,6 +375,13 @@ defmodule Doppelgang.Card do
       toughness: 2,
       keywords: [:vigilance]
     },
+    "Servo" => %{
+      types: [:artifact, :creature],
+      subtypes: [:servo],
+      colours: [],
+      power: 1,
+      toughness: 1
+    },
     "Bird Illusion" => %{
       types: [:creature],
       subtypes: [:bird, :illusion],
@@ -436,6 +449,7 @@ defmodule Doppelgang.Card do
       card.spell == nil -> :other
       :counter in kinds -> :counter
       :damage in kinds -> :burn
+      Enum.any?(effects, &match?({:pay_any_energy, {:damage, _, _}}, &1)) -> :burn
       Enum.any?(kinds, &(&1 in [:destroy, :exile, :return_to_hand])) -> :removal
       Enum.any?(effects, &match?({:pump, _, t, _} when t < 0, &1)) -> :removal
       Enum.any?(kinds, &(&1 in [:choose_discard, :discard])) -> :discard
