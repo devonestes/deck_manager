@@ -122,21 +122,55 @@ defmodule Doppelgang.Oracle do
 
     case for {:error, name, text} <- results, do: "  #{name}: #{text}" do
       [] ->
-        %{
-          cards: Map.new(for {:ok, card, _} <- results, do: {card.name, card}),
-          tokens: Enum.reduce(for({:ok, _, tokens} <- results, do: tokens), %{}, &merge_tokens/2)
-        }
+        {cards, tokens} =
+          Enum.map_reduce(
+            for({:ok, card, tokens} <- results, do: {card, tokens}),
+            %{},
+            &merge_tokens/2
+          )
+
+        %{cards: Map.new(cards, &{&1.name, &1}), tokens: tokens}
 
       errors ->
         raise ArgumentError, "can't read the rules of:\n" <> Enum.join(errors, "\n")
     end
   end
 
-  defp merge_tokens(tokens, acc) do
-    Map.merge(acc, tokens, fn name, a, b ->
-      if a == b, do: a, else: raise(ArgumentError, "two different #{name} tokens")
+  # Tokens are known by name (111.4: their subtypes). Two different tokens with the same
+  # subtypes (a 1/1 and a 2/2 Spirit) are told apart by adding power and toughness to the
+  # later card's one, here and in its effects.
+  defp merge_tokens({card, tokens}, acc) do
+    Enum.reduce(tokens, {card, acc}, fn {name, token}, {card, acc} ->
+      case acc do
+        %{^name => ^token} ->
+          {card, acc}
+
+        %{^name => _} ->
+          renamed = "#{name} #{token[:power]}/#{token[:toughness]}"
+
+          if Map.has_key?(acc, renamed),
+            do: raise(ArgumentError, "two different #{renamed} tokens")
+
+          {rename_token(card, name, renamed), Map.put(acc, renamed, token)}
+
+        _ ->
+          {card, Map.put(acc, name, token)}
+      end
     end)
   end
+
+  defp rename_token({:create_tokens, n, name}, name, renamed), do: {:create_tokens, n, renamed}
+
+  defp rename_token(term, name, renamed) when is_tuple(term),
+    do: term |> Tuple.to_list() |> rename_token(name, renamed) |> List.to_tuple()
+
+  defp rename_token(term, name, renamed) when is_list(term),
+    do: Enum.map(term, &rename_token(&1, name, renamed))
+
+  defp rename_token(term, name, renamed) when is_map(term),
+    do: Map.new(term, fn {k, v} -> {k, rename_token(v, name, renamed)} end)
+
+  defp rename_token(term, _name, _renamed), do: term
 
   @doc """
   One card's rules from its text (see the module doc): `{:ok, attributes,
@@ -198,6 +232,35 @@ defmodule Doppelgang.Oracle do
 
     {%{targets: targets, effects: Enum.flat_map(modes, & &1.effects), modes: modes, choose: max},
      tokens}
+  end
+
+  # 702.172a: spree, a modal spell whose modes ("+ {3} — ...") each have an additional cost.
+  defp spell(["Spree" | modes]) do
+    {modes, {targets, tokens}} =
+      Enum.map_reduce(modes, {[], %{}}, fn line, {targets, tokens} ->
+        case Regex.run(~r/^\+ ((?:\{[^}]+\})+) — (.+)$/, line) do
+          [_, cost, text] ->
+            ctx = effect(text, targets)
+
+            mode = %{
+              targets: Enum.to_list(length(targets)..(length(ctx.targets) - 1)//1),
+              effects: ctx.effects,
+              cost: mana_cost(cost)
+            }
+
+            {mode, {ctx.targets, Map.merge(tokens, ctx.tokens)}}
+
+          nil ->
+            throw({:unsupported, line})
+        end
+      end)
+
+    {%{
+       targets: targets,
+       effects: Enum.flat_map(modes, & &1.effects),
+       modes: modes,
+       choose: :spree
+     }, tokens}
   end
 
   defp spell(text) do
@@ -349,6 +412,23 @@ defmodule Doppelgang.Oracle do
       # 702.33a: kicker, an optional additional cost.
       match = Regex.run(~r/^Kicker ((?:\{[^}]+\})+)$/, line) ->
         {Map.put(card, :kicker, mana_cost(Enum.at(match, 1))), spell_text, tokens}
+
+      # 702.27a buyback, 702.56a replicate, 702.120a escalate: optional additional costs.
+      match = Regex.run(~r/^(Buyback|Replicate|Escalate) ((?:\{[^}]+\})+)$/, line) ->
+        [_, keyword, cost] = match
+
+        key =
+          known(
+            %{"Buyback" => :buyback, "Replicate" => :replicate, "Escalate" => :escalate},
+            keyword,
+            "keyword"
+          )
+
+        {Map.put(card, key, mana_cost(cost)), spell_text, tokens}
+
+      # 702.166a: bargain.
+      line == "Bargain" ->
+        {Map.put(card, :bargain, true), spell_text, tokens}
 
       # 601.2b: "As an additional cost to cast this spell, sacrifice a creature."
       match = Regex.run(~r/^As an additional cost to cast ~, sacrifice (an? .+)\.$/, line) ->
@@ -776,43 +856,23 @@ defmodule Doppelgang.Oracle do
   end
 
   # 702.33d: "If this spell was kicked, ..."; "..., it deals 4 damage instead" replaces the
-  # effect before it.
-  defp sentences([<<"if ", kicked::binary>> | rest], ctx)
-       when binary_part(kicked, 0, 4) in ["~ wa", "it w"] do
-    then =
-      case kicked do
-        "~ was kicked, " <> then -> then
-        "it was kicked, " <> then -> then
-        _ -> throw({:unsupported, "if " <> kicked})
+  # effect before it. Other conditions on how the spell was cast likewise.
+  defp sentences([<<"if ", text::binary>> = sentence | rest], ctx)
+       when binary_part(text, 0, 4) in ["~ wa", "it w"] do
+    {condition, then} =
+      case Regex.run(~r/^if (?:~|it) (was kicked|was bargained), (.+)$/, sentence) do
+        [_, condition, then] ->
+          {known(
+             %{"was kicked" => :kicked, "was bargained" => :bargained},
+             condition,
+             "condition"
+           ), then}
+
+        nil ->
+          throw({:unsupported, sentence})
       end
 
-    last = length(ctx.effects) - 1
-
-    ctx =
-      case {String.replace_suffix(then, " instead", ""), Enum.at(ctx.effects, last)} do
-        {^then, _} ->
-          inner = sentences([then], %{ctx | effects: []})
-          %{inner | effects: ctx.effects ++ [{:if_kicked, inner.effects}]}
-
-        {"it deals " <> amount, {:damage, _, to}} ->
-          [n, "damage"] = String.split(amount, " ")
-          emit(ctx, {:kicked_replaces, last, [{:damage, number(n), to}]})
-
-        {"those creatures get " <> pt, {kind, _, _, rest}} when kind in [:pump_all, :pump_each] ->
-          [_, p, t] =
-            Regex.run(~r/^([+-]\d+)\/([+-]\d+) until end of turn$/, pt) ||
-              throw({:unsupported, then})
-
-          emit(
-            ctx,
-            {:kicked_replaces, last, [{kind, String.to_integer(p), String.to_integer(t), rest}]}
-          )
-
-        _ ->
-          throw({:unsupported, then})
-      end
-
-    sentences(rest, ctx)
+    sentences(rest, conditional(ctx, condition, then))
   end
 
   # "You may [effect]": its controller chooses, as it resolves.
@@ -854,6 +914,43 @@ defmodule Doppelgang.Oracle do
   end
 
   defp sentences(sentences, ctx), do: sentences_plain(sentences, ctx)
+
+  # The effects of `then` only if the condition holds; with "instead", in place of the
+  # effect before.
+  defp conditional(ctx, condition, then) do
+    last = length(ctx.effects) - 1
+
+    case {String.replace_suffix(then, " instead", ""), Enum.at(ctx.effects, last)} do
+      {^then, _} ->
+        inner = sentences([then], %{ctx | effects: []})
+        %{inner | effects: ctx.effects ++ [{:if, condition, inner.effects}]}
+
+      {"it deals " <> amount, {:damage, _, to}} ->
+        [n, "damage"] = String.split(amount, " ")
+        emit(ctx, {:replaces_if, condition, last, [{:damage, number(n), to}]})
+
+      {"those creatures get " <> pt, {kind, _, _, rest}} when kind in [:pump_all, :pump_each] ->
+        [_, p, t] =
+          Regex.run(~r/^([+-]\d+)\/([+-]\d+) until end of turn$/, pt) ||
+            throw({:unsupported, then})
+
+        emit(
+          ctx,
+          {:replaces_if, condition, last,
+           [{kind, String.to_integer(p), String.to_integer(t), rest}]}
+        )
+
+      # Anything else that names no new target: "that creature gets -5/-5 until end of turn
+      # instead", "draw two cards instead".
+      {instead, _} ->
+        inner = sentences([instead], %{ctx | effects: []})
+
+        if length(inner.targets) != length(ctx.targets) or last < 0,
+          do: throw({:unsupported, then})
+
+        emit(ctx, {:replaces_if, condition, last, inner.effects})
+    end
+  end
 
   defp sentences_plain([], ctx), do: ctx
 

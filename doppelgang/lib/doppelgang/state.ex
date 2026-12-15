@@ -102,6 +102,9 @@ defmodule Doppelgang.State do
   def event(%__MODULE__{} = s, event),
     do: %{s | events: [event | s.events], event_count: s.event_count + 1}
 
+  @doc "The events of the current turn, newest first (for \"this turn\" conditions)."
+  def this_turn(%{events: events}), do: Enum.take_while(events, &(not match?({:turn, _, _}, &1)))
+
   def hand(s, p), do: player(s, p).hand
 
   def permanent(s, id), do: Enum.find(s.battlefield, &(&1.id == id))
@@ -125,6 +128,8 @@ defmodule Doppelgang.State do
   """
   def move(%__MODULE__{} = s, p, from, id, to, position \\ :top) do
     {object, s} = take(s, p, from, id)
+    # A permanent spell keeps how it was cast, and X, on the battlefield.
+    resolves? = from == :stack and to == :battlefield
 
     object = %{
       object
@@ -136,8 +141,17 @@ defmodule Doppelgang.State do
         counters: %{},
         targets: [],
         summoning_sick: to == :battlefield,
-        kicked: from == :stack and to == :battlefield and object.kicked,
-        unearthed: false
+        kicked: resolves? and object.kicked,
+        unearthed: false,
+        x: if(resolves?, do: object.x),
+        cast_with: if(resolves?, do: object.cast_with),
+        cast_from: nil,
+        buyback: false,
+        bargained: false,
+        replicated: 0,
+        flashback: false,
+        modes: nil,
+        chosen: nil
     }
 
     {object, put(%{s | next_id: s.next_id + 1}, p, to, object, position)}

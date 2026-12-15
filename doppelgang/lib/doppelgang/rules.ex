@@ -51,8 +51,7 @@ defmodule Doppelgang.Rules do
     }
 
   def decision(%State{pending: {:casting, _, _, _, _}} = s), do: Casting.decision(s)
-  def decision(%State{pending: {:choosing_modes, _, _, _}} = s), do: Casting.decision(s)
-  def decision(%State{pending: {:kicking, _, _, _}} = s), do: Casting.decision(s)
+  def decision(%State{pending: {:announcing, _, _, _, _}} = s), do: Casting.decision(s)
   def decision(%State{pending: {:resolving, _, _, _}} = s), do: Resolution.decision(s)
   def decision(%State{pending: {:trigger_targets, _, _, _, _}} = s), do: Triggers.decision(s)
 
@@ -130,10 +129,7 @@ defmodule Doppelgang.Rules do
       when kind in [:target, :pay, :delve, :sacrifice],
       do: Casting.apply(s, action)
 
-  def apply(%State{pending: {:kicking, _, _, _}} = s, action) when action in [:kick, :no_kick],
-    do: Casting.apply(s, action)
-
-  def apply(%State{pending: {:choosing_modes, _, _, _}} = s, {:modes, _} = action),
+  def apply(%State{pending: {:announcing, _, _, _, _}} = s, action),
     do: Casting.apply(s, action)
 
   def apply(%State{pending: {:resolving, _, _, _}} = s, action),

@@ -21,7 +21,7 @@ defmodule Doppelgang.Knowledge do
       (view.players[p].graveyard ++
          view.players[p].exile ++
          Enum.filter(view.battlefield ++ view.stack, &(&1.owner == p)))
-      |> Enum.reject(&(&1.token or &1.ability != nil))
+      |> Enum.reject(&(&1.token or &1.copy or &1.ability != nil))
 
     seen
     |> Enum.map(& &1.card.name)
@@ -50,6 +50,7 @@ defmodule Doppelgang.Knowledge do
       {:return_from_graveyard, ^p, name}, known -> [name | known]
       {:search_to_hand, ^p, name}, known -> [name | known]
       {:flashback, ^p, name}, known -> [name | known]
+      {:buyback, ^p, name}, known -> [name | known]
       _, known -> known
     end)
   end
@@ -195,6 +196,10 @@ defmodule Doppelgang.Knowledge do
 
   # A permanent returned to their hand is a known nonland card back among the hidden ones.
   defp track({:return_from_graveyard, p, _}, t, p, _, _, _),
+    do: %{t | hand: t.hand + 1, cards_seen: t.cards_seen - 1}
+
+  # 702.27a: a spell with buyback goes back to its owner's hand.
+  defp track({:buyback, p, _}, t, p, _, _, _),
     do: %{t | hand: t.hand + 1, cards_seen: t.cards_seen - 1}
 
   # A permanent returned to their hand is a known card back among the hidden ones (a land,

@@ -40,6 +40,10 @@ defmodule Doppelgang.Resolution do
     * `{:may, player, effects}` ("you may ..."): `:yes` and the effects
       happen, or `:no` (decision kind `:may`; context `%{effects: effects,
       source: stack_id}`)
+    * `{:retarget, player, copy_id, indices, then}` (707.10c): the
+      controller of a copy of a spell chooses its targets again, one index
+      at a time, keeping the old one or picking another (kind `:target`),
+      then the effects `then` happen
     * `{:search, player, filter, to}` (`{:search_land, filter, to}`): the
       player picks a land card the filter allows from their library,
       `{:search, card_id}`,
@@ -60,7 +64,7 @@ defmodule Doppelgang.Resolution do
       spell.ability != nil ->
         s
         |> State.event({:resolve_ability, spell.card.name, spell.id})
-        |> run(spell, kick(spell.ability.effects, kicked?(s, spell)))
+        |> run(spell, conditional(s, spell, spell.ability.effects))
 
       # 608.3b: an Aura spell whose target is illegal doesn't resolve.
       spell.card.enchant != nil and not any_legal_target?(s, spell) ->
@@ -90,7 +94,7 @@ defmodule Doppelgang.Resolution do
       true ->
         s
         |> State.event({:resolve, spell.card.name, spell.id})
-        |> run(spell, kick(Object.effects(spell), spell.kicked))
+        |> run(spell, conditional(s, spell, Object.effects(spell)))
     end
   end
 
@@ -196,6 +200,21 @@ defmodule Doppelgang.Resolution do
       kind: kind,
       options: [:decline | Mana.payment_options(s, p, cost)],
       context: %{cost: cost}
+    }
+  end
+
+  # 707.10c: the controller of a copy may choose new targets for it, one at a time.
+  def decision(%State{pending: {:resolving, _id, {:retarget, p, copy, [i | _], _}, _}} = s) do
+    object = Enum.find(s.stack, &(&1.id == copy))
+    requirement = Target.requirement(object, i)
+    current = Enum.at(object.targets, i)
+    others = for t <- Target.candidates(s, requirement, p, copy), t != current, do: {:target, t}
+
+    %Decision{
+      player: p,
+      kind: :target,
+      options: [{:target, current} | others],
+      context: %{spell: copy, requirement: requirement}
     }
   end
 
@@ -413,6 +432,24 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  def apply(
+        %State{pending: {:resolving, id, {:retarget, p, copy, [i | more], left}, rest}} = s,
+        {:target, target}
+      ) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+
+    s =
+      State.update_spell(
+        %{s | pending: nil},
+        copy,
+        &%{&1 | targets: List.replace_at(&1.targets, i, target)}
+      )
+
+    if more == [],
+      do: run(s, spell, left ++ rest),
+      else: %{s | pending: {:resolving, id, {:retarget, p, copy, more, left}, rest}}
+  end
+
   def apply(%State{pending: {:resolving, id, {:may, _p, effects}, rest}} = s, answer) do
     spell = Enum.find(s.stack, &(&1.id == id))
     run(%{s | pending: nil}, spell, if(answer == :yes, do: effects ++ rest, else: rest))
@@ -424,25 +461,34 @@ defmodule Doppelgang.Resolution do
     run(s, spell, rest)
   end
 
-  # 702.33d: what a kicked spell (or the ability of a kicked permanent) does differently.
-  defp kick(effects, kicked?) do
-    replaced = for {:kicked_replaces, i, new} <- effects, into: %{}, do: {i, new}
+  # What a spell or ability does differently when a condition holds as it resolves: "if
+  # this spell was kicked" (702.33d), "if it was bargained" (702.166b).
+  defp conditional(s, spell, effects) do
+    replaced =
+      for {:replaces_if, condition, i, new} <- effects,
+          holds?(s, spell, condition),
+          into: %{},
+          do: {i, new}
 
     effects
     |> Enum.with_index()
     |> Enum.flat_map(fn
-      {{:kicked_replaces, _, _}, _} -> []
-      {{:if_kicked, inner}, _} -> if kicked?, do: inner, else: []
-      {effect, i} -> if kicked? and Map.has_key?(replaced, i), do: replaced[i], else: [effect]
+      {{:replaces_if, _, _, _}, _} -> []
+      {{:if, condition, inner}, _} -> if holds?(s, spell, condition), do: inner, else: []
+      {effect, i} -> Map.get(replaced, i, [effect])
     end)
   end
 
-  defp kicked?(s, %{ability: %{source: source}}) do
+  # The ability of a kicked permanent sees its source's kicker.
+  defp holds?(s, %{ability: %{source: source}}, :kicked) do
     case State.permanent(s, source) do
       %{kicked: kicked} -> kicked
       nil -> false
     end
   end
+
+  defp holds?(_s, spell, :kicked), do: spell.kicked
+  defp holds?(_s, spell, :bargained), do: spell.bargained
 
   defp run(s, spell, []), do: finish(s, spell)
 
@@ -456,15 +502,17 @@ defmodule Doppelgang.Resolution do
     end
   end
 
-  # An ability that has resolved just leaves the stack (it's not a card).
-  defp finish(s, %Object{ability: %{}} = ability),
-    do: %{s | stack: Enum.reject(s.stack, &(&1.id == ability.id))}
+  # An ability that has resolved just leaves the stack (it's not a card), and so does a copy
+  # of a spell (707.10a: it ceases to exist).
+  defp finish(s, %Object{} = object) when object.ability != nil or object.copy,
+    do: %{s | stack: Enum.reject(s.stack, &(&1.id == object.id))}
 
   # 608.2n: an instant or sorcery goes to its owner's graveyard as the last step of resolving
-  # (702.34a: to exile, if cast with flashback).
+  # (702.34a: to exile, if cast with flashback; 702.27a: to its owner's hand, with buyback).
   defp finish(s, spell) do
-    {_, s} = State.move(s, spell.owner, :stack, spell.id, off_stack(spell))
-    s
+    to = if spell.buyback and not spell.flashback, do: :hand, else: off_stack(spell)
+    {_, s} = State.move(s, spell.owner, :stack, spell.id, to)
+    if to == :hand, do: State.event(s, {:buyback, spell.owner, spell.card.name}), else: s
   end
 
   defp off_stack(%Object{flashback: true}), do: :exile
@@ -580,6 +628,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:connive, i}), do: i
   defp target_index({:dig, _n, _filter, _take, _to}), do: :you
   defp target_index({:surveil, _n, who}), do: who
+  defp target_index({:copy_spell, _id, _n}), do: nil
 
   defp apply_effect(s, {:damage, amount, _}, spell, target),
     do: Damage.deal(s, spell, target, amount, :damage)
@@ -897,6 +946,31 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(_s, {:pay_any_energy, effect}, spell, nil),
     do: {:choice, {:pay_any_energy, spell.controller, effect}}
 
+  # 707.10: a copy of the spell on the stack, controlled by the ability's controller, with
+  # the same targets, modes and choices made casting it, which they may change (707.10c).
+  # If the spell has already left the stack, nothing is copied (its last known information
+  # isn't kept).
+  defp apply_effect(s, {:copy_spell, _id, 0}, _spell, nil), do: s
+
+  defp apply_effect(s, {:copy_spell, id, n}, spell, nil) do
+    case Enum.find(s.stack, &(&1.id == id)) do
+      nil ->
+        s
+
+      original ->
+        p = spell.controller
+        copy = %{original | id: s.next_id, copy: true, controller: p, cast_from: nil}
+        s = %{s | stack: [copy | s.stack], next_id: s.next_id + 1}
+        s = State.event(s, {:copy, p, copy.card.name, copy.id})
+        left = [{:copy_spell, id, n - 1}]
+
+        case for({t, i} <- Enum.with_index(copy.targets), t != nil, do: i) do
+          [] -> apply_effect(s, {:copy_spell, id, n - 1}, spell, nil)
+          indices -> {:choice, {:retarget, p, copy.id, indices, left}, s}
+        end
+    end
+  end
+
   # 701.22b, 701.25b: with fewer cards in the library, the player looks at all of them.
   defp apply_effect(s, {kind, n, _}, _spell, {:player, p}) when kind in [:scry, :surveil] do
     case min(n, length(State.player(s, p).library)) do
@@ -931,7 +1005,7 @@ defmodule Doppelgang.Resolution do
     countered = Enum.find(s.stack, &(&1.id == id))
 
     s =
-      if countered.ability,
+      if countered.ability != nil or countered.copy,
         do: %{s | stack: Enum.reject(s.stack, &(&1.id == id))},
         else: s |> State.move(countered.owner, :stack, id, off_stack(countered)) |> elem(1)
 

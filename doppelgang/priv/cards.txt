@@ -1439,3 +1439,31 @@ Sorcery
 Choose one —
 • Form a Party — Look at the top five cards of your library. You may reveal any number of creature cards from among them and put them into your hand. Put the rest on the bottom of your library in a random order.
 • Start a Brawl — Creatures you control get +2/+2 until end of turn.
+
+Borrowed Grace {2}{W}
+Instant
+Escalate {1}{W} (Pay this cost for each mode chosen beyond the first.)
+Choose one or both —
+• Creatures you control get +2/+0 until end of turn.
+• Creatures you control get +0/+2 until end of turn.
+
+Candy Grapple {1}{B}
+Instant
+Bargain (You may sacrifice an artifact, enchantment, or token as you cast this spell.)
+Target creature gets -3/-3 until end of turn. If this spell was bargained, that creature gets -5/-5 until end of turn instead.
+
+Capsize {1}{U}{U}
+Instant
+Buyback {3} (You may pay an additional {3} as you cast this spell. If you do, put this card into your hand as it resolves.)
+Return target permanent to its owner's hand.
+
+Lose Focus {1}{U}
+Instant
+Replicate {U} (When you cast this spell, copy it for each time you paid its replicate cost. You may choose new targets for the copies.)
+Counter target spell unless its controller pays {2}.
+
+Phantom Interference {U}
+Instant
+Spree (Choose one or more additional costs.)
++ {3} — Create a 2/2 white Spirit creature token with flying.
++ {1} — Counter target spell unless its controller pays {2}.
