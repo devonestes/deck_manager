@@ -83,7 +83,7 @@ defmodule Doppelgang do
 
       %Decision{options: options} ->
         if action in options,
-          do: {:ok, Rules.apply(state, action)},
+          do: {:ok, Rules.apply(%{state | moment: state.moment + 1}, action)},
           else: {:error, {:illegal, action}}
     end
   end

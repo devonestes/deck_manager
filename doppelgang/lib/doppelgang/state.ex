@@ -40,12 +40,21 @@ defmodule Doppelgang.State do
   `last_known` keeps each permanent that left the battlefield this turn as
   it last existed there, by its id (608.2h, 603.10a: "if it had counters on
   it"): `%{object: object, triggers: its triggered abilities, attached:
-  [objects attached to it], zone: zone, id: new_id}`, with where it went and
-  its id there; it's emptied as each turn begins.
+  [objects attached to it], zone: zone, id: new_id, moment: n,
+  power_toughness: {p, t} (nil if it wasn't a creature)}`, with where it
+  went and its id there; it's emptied as each turn begins.
+
+  `moment` counts the moments things happen at: it goes up with each action
+  a player takes, each pass of state-based actions (704.3: all at once) and
+  each instruction of a resolving spell or ability. Permanents that left the
+  battlefield at the same moment left simultaneously, and look back in time
+  to see each other leave (603.10a).
 
   `events` is newest first; `Doppelgang.events/1` gives them in order.
   `event_count` counts them, and `trigger_mark` is how many had been
-  checked for triggered abilities (see `Doppelgang.Triggers`).
+  checked for triggered abilities; `triggered` holds the abilities that
+  have triggered and wait to be put on the stack (see
+  `Doppelgang.Triggers`).
   """
 
   alias Doppelgang.{Card, Characteristics, Object, Player}
@@ -54,6 +63,7 @@ defmodule Doppelgang.State do
             order: [],
             battlefield: [],
             layered: true,
+            moment: 0,
             stack: [],
             attackers: [],
             blocks: [],
@@ -71,6 +81,7 @@ defmodule Doppelgang.State do
             events: [],
             event_count: 0,
             trigger_mark: 0,
+            triggered: [],
             monarch: nil,
             exiled_by: %{},
             last_known: %{},
@@ -294,7 +305,17 @@ defmodule Doppelgang.State do
     creature? = Characteristics.creature?(s, object)
     {moved, s} = move(s, object.owner, :battlefield, object.id, to)
 
-    known = %{object: object, triggers: triggers, attached: attached, zone: to, id: moved.id}
+    known = %{
+      object: object,
+      # 608.2h: its power and toughness as it last existed, with every effect applied.
+      power_toughness: if(creature?, do: Characteristics.power_toughness(s, object)),
+      triggers: triggers,
+      attached: attached,
+      zone: to,
+      id: moved.id,
+      moment: s.moment
+    }
+
     s = %{s | last_known: Map.put(s.last_known, object.id, known)}
 
     event =

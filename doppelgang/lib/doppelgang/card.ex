@@ -181,7 +181,8 @@ defmodule Doppelgang.Card do
     * `{:tap, target}` (701.26)
     * `{:gain_life_equal_to_power, target}`: the creature's controller gains
       life equal to its power
-    * `{:create_tokens, n, token}` (111): `token` names one of `tokens/0`
+    * `{:create_tokens, n, token}` (111): `token` names one of `tokens/0`;
+      `{:create_tapped_tokens, n, token}`: they enter the battlefield tapped
     * `{:scry, n, who}` (701.22), `{:surveil, n, who}` (701.25)
     * `{:get_energy, n, who}`: that player gets n energy counters (122.1f)
     * `{:may_pay_energy, n, effects}`: "you may pay n {E}. If you do,
@@ -378,7 +379,7 @@ defmodule Doppelgang.Card do
       Enum.any?(kinds, &(&1 in [:pump, :grant, :put_counters])) -> :pump
       :tap in kinds -> :tap
       :draw in kinds -> :draw
-      :create_tokens in kinds -> :tokens
+      :create_tokens in kinds or :create_tapped_tokens in kinds -> :tokens
       :gain_life in kinds -> :lifegain
       true -> :other
     end

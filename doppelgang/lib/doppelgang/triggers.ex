@@ -5,9 +5,12 @@ defmodule Doppelgang.Triggers do
   An ability triggers when its event happens (603.2), but waits: the next
   time a player would receive priority, after state-based actions, every
   ability that triggered since the last time is put on the stack (603.3).
-  The engine finds them by reading the events logged since then
+  The engine finds them by reading the events logged since it last looked
   (`State.trigger_mark`), so any rule that logs an event can trigger
-  abilities without knowing about them:
+  abilities without knowing about them. It looks before each round of
+  state-based actions (`detect/1`), so an ability triggers from the game as
+  it was when its event happened, even if the actions then take its source
+  away; the abilities wait in `State.triggered`.
 
     * `{:enters, ...}`, `{:play_land, ...}`, `{:create_token, ...}`,
       `{:put_onto_battlefield, ...}`: "when this enters" (603.6a)
@@ -62,10 +65,22 @@ defmodule Doppelgang.Triggers do
   alias Doppelgang.{Card, Casting, Characteristics, Condition, Decision, Object, State, Turn}
 
   @doc """
-  Abilities that triggered since the last check, in the order they go on
-  the stack (603.3b), and the state with the check recorded.
+  Abilities that have triggered and wait to go on the stack, in the order
+  they go on it (603.3b), and the state with none waiting.
   """
   def collect(%State{} = s) do
+    s = detect(s)
+    {active, others} = Enum.split_with(s.triggered, &(&1.controller == s.active))
+    {active ++ others, %{s | triggered: []}}
+  end
+
+  @doc """
+  Finds the abilities that the events logged since the last look triggered
+  (603.2), from the game as it is now, and adds them to those waiting.
+  """
+  def detect(%State{event_count: n, trigger_mark: n} = s), do: s
+
+  def detect(%State{} = s) do
     new = s.events |> Enum.take(s.event_count - s.trigger_mark) |> Enum.reverse()
     s = %{s | trigger_mark: s.event_count}
 
@@ -83,8 +98,7 @@ defmodule Doppelgang.Triggers do
         })
       )
 
-    {active, others} = Enum.split_with(triggered, &(&1.controller == s.active))
-    {active ++ others, s}
+    if triggered == [], do: s, else: %{s | triggered: s.triggered ++ triggered}
   end
 
   # One ability triggers once for several events at once (all combat damage is dealt at
@@ -157,6 +171,12 @@ defmodule Doppelgang.Triggers do
       for(
         o <- s.battlefield,
         t <- Characteristics.triggers(s, o),
+        another_dies?(t.when, o, dead_controller(s, id, owner)),
+        do: ability(o.controller, o.id, o.card, t)
+      ) ++
+      for(
+        %{object: o, triggers: triggers} <- left_with(s, id),
+        t <- triggers,
         another_dies?(t.when, o, dead_controller(s, id, owner)),
         do: ability(o.controller, o.id, o.card, t)
       ) ++ delayed_dies(s, id, owner)
@@ -503,9 +523,20 @@ defmodule Doppelgang.Triggers do
     end
   end
 
+  # 603.10a: the other permanents that left the battlefield at the same moment as `id`, as
+  # they last existed there: they look back in time, and see it leave.
+  defp left_with(s, id) do
+    case s.last_known do
+      %{^id => %{moment: moment}} ->
+        for {other, %{moment: ^moment} = known} <- s.last_known, other != id, do: known
+
+      _ ->
+        []
+    end
+  end
+
   # "Whenever this or another creature dies", "another creature", "another creature you
-  # control". (A simplification: a permanent dying at the same time as the creature
-  # doesn't see it die, 603.10a.)
+  # control".
   defp another_dies?(:creature_dies, _o, _controller), do: true
   defp another_dies?(:another_creature_dies, _o, _controller), do: true
 

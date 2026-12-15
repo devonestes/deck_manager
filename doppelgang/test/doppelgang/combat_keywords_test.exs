@@ -48,6 +48,24 @@ defmodule Doppelgang.CombatKeywordsTest do
       assert :done in options(s)
     end
 
+    test "the creature must block only in this combat (702.39a)" do
+      {s, first, second} = start()
+      {elite, s} = put(s, first, "Deftblade Elite")
+      {bears, s} = put(s, second, "Grizzly Bears")
+      s = s |> to_attacks() |> attack([elite])
+      s = s |> act!({:target, {:permanent, bears}}) |> resolve() |> act!(:yes)
+      assert Enum.any?(s.effects, &(&1[:must_block] == elite))
+
+      s =
+        s
+        |> pass_until(&(decision(&1).kind == :block))
+        |> act!({:block, bears, elite})
+        |> act!(:done)
+
+      s = s |> finish_combat() |> pass_until(&(&1.step == :main2))
+      refute Enum.any?(s.effects, &Map.has_key?(&1, :must_block))
+    end
+
     test "declining leaves the creature free to block" do
       {s, first, second} = start()
       {elite, s} = put(s, first, "Deftblade Elite")

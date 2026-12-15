@@ -112,6 +112,8 @@ defmodule Doppelgang.Agents.Fight do
   defp effect_value({:pump_attackers, power, _toughness, _}) when is_integer(power),
     do: 1.0 * power
 
+  defp effect_value({:create_tapped_tokens, n, name}), do: effect_value({:create_tokens, n, name})
+
   defp effect_value({:create_tokens, n, name}) when is_integer(n) do
     token = Doppelgang.Card.token(name)
 

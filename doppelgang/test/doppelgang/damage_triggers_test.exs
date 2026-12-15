@@ -55,6 +55,27 @@ defmodule Doppelgang.DamageTriggersTest do
     end
   end
 
+  describe "damage dealt at once is one event (120.3)" do
+    test "Crypt Rats wearing Armadillo Cloak: one trigger for all it deals, though it dies" do
+      {s, first, second} = start()
+      {rats, s} = put(s, first, "Crypt Rats")
+      {_cloak, s} = put(s, first, "Armadillo Cloak", attached_to: rats)
+      s = s |> lands(first, "Swamp", 3) |> main(first)
+      s = act!(s, Enum.find(options(s), &match?({:activate, ^rats, _}, &1)))
+      s = s |> act!({:x, 3}) |> pay() |> resolve()
+      # 3 to the Rats (a 3/3 with the Cloak) and to each player, all at once: the Rats and
+      # the Cloak are gone, but the Cloak's ability triggered as the damage was dealt
+      # (603.2), once, for 9.
+      refute on_battlefield?(s, rats)
+
+      assert [{:trigger, ^first, "Armadillo Cloak", _}] =
+               for({:trigger, _, _, _} = e <- s.events, do: e)
+
+      assert life(s, first) == 20 - 3 + 9
+      assert life(s, second) == 17
+    end
+  end
+
   describe "an Aura's triggers on what it enchants" do
     test "Cryoshatter destroys the creature when it becomes tapped by attacking" do
       {s, first, second} = start()

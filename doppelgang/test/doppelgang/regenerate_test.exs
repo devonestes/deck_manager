@@ -120,6 +120,16 @@ defmodule Doppelgang.RegenerateTest do
       assert State.permanent(s, nomad.id).damage == 0
     end
 
+    test "Phantom Nomad keeps its counter when other prevention stops the damage first (616.1)" do
+      {s, first, second} = start()
+      {nomad, s} = put(s, first, "Phantom Nomad", counters: %{p1p1: 2})
+      {bolt, s} = give(s, second, "Lightning Bolt")
+      s = %{s | effects: s.effects ++ [%{object: nil, prevent: {:colour, :R}}]}
+      bolt = Enum.find(State.hand(s, second), &(&1.id == bolt))
+      s = Doppelgang.Damage.deal(s, bolt, {:permanent, nomad}, 3, :damage)
+      assert State.permanent(s, nomad).counters == %{p1p1: 2}
+    end
+
     test "Phantom Tiger loses one counter for damage from two blockers at once" do
       {s, first, second} = start()
       {tiger, s} = put(s, first, "Phantom Tiger", counters: %{p1p1: 2})

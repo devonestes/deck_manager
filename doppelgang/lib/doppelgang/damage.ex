@@ -19,29 +19,66 @@ defmodule Doppelgang.Damage do
 
   alias Doppelgang.{Characteristics, State}
 
-  def deal(s, _source, _target, amount, _kind) when amount <= 0, do: s
+  @doc "One source deals `amount` damage to one target (see `deal_all/3`)."
+  def deal(s, source, target, amount, kind), do: deal_all(s, [{source, target, amount}], kind)
 
-  def deal(s, source, target, amount, kind) do
-    permanent =
-      case target do
-        {:permanent, id} -> State.permanent(s, id)
-        _ -> nil
-      end
+  @doc """
+  Damage dealt all at once (120.3; 510.2 in combat; "to each creature and
+  each player", a fight, damage divided among targets): `dealt` is a list of
+  `{source, target, amount}`. Each is marked or lost as life; then each
+  source's lifelink and "whenever this deals damage" see the total it
+  dealt, once, as one event.
 
-    cond do
-      prevented?(s, source, permanent, kind) ->
-        State.event(s, {:prevented, source.card.name, target, amount})
+  Phantom Nomad: "If damage would be dealt to this creature, prevent that
+  damage. Remove a +1/+1 counter from it." However many sources it comes
+  from at once, that's one counter (only for damage nothing else prevents:
+  616.1, its controller applies the other prevention first, so as not to
+  lose the counter).
+  """
+  def deal_all(s, dealt, kind) do
+    {s, done, phantoms} =
+      dealt
+      |> Enum.filter(fn {_source, _target, amount} -> amount > 0 end)
+      |> Enum.reduce({s, [], []}, fn {source, target, amount}, {s, done, phantoms} ->
+        permanent =
+          case target do
+            {:permanent, id} -> State.permanent(s, id)
+            _ -> nil
+          end
 
-      # Phantom Nomad: "If damage would be dealt to this creature, prevent that damage.
-      # Remove a +1/+1 counter from it." Combat damage is dealt all at once, so for that
-      # `Doppelgang.Combat` removes one counter however many sources it came from.
-      permanent != nil and Characteristics.has?(s, permanent, :phantom) ->
-        s = State.event(s, {:prevented, source.card.name, target, amount})
-        if kind == :combat_damage, do: s, else: remove_p1p1(s, permanent.id)
+        cond do
+          prevented?(s, source, permanent, kind) ->
+            {State.event(s, {:prevented, source.card.name, target, amount}), done, phantoms}
 
-      true ->
-        dealt(s, source, target, amount, kind)
-    end
+          permanent != nil and Characteristics.has?(s, permanent, :phantom) ->
+            s = State.event(s, {:prevented, source.card.name, target, amount})
+            {s, done, [permanent.id | phantoms]}
+
+          true ->
+            s =
+              s
+              |> mark(source, target, amount)
+              |> State.event({kind, source.card.name, target, amount})
+              |> to_player(source, target, kind)
+
+            {s, [{source, amount} | done], phantoms}
+        end
+      end)
+
+    s = phantoms |> Enum.uniq() |> Enum.reduce(s, &remove_p1p1(&2, &1))
+
+    done
+    |> Enum.reverse()
+    |> Enum.group_by(fn {source, _} -> source_id(source) end)
+    |> Enum.sort_by(fn {_, [{source, _} | _]} -> source_id(source) end)
+    |> Enum.reduce(s, fn {id, [{source, _} | _] = each}, s ->
+      total = each |> Enum.map(&elem(&1, 1)) |> Enum.sum()
+
+      s
+      |> lifelink(source, total)
+      # "Whenever enchanted creature deals damage" sees `{:deals_damage, ...}`.
+      |> State.event({:deals_damage, id, total})
+    end)
   end
 
   @doc "Removes a +1/+1 counter from a permanent, if it has one."
@@ -67,16 +104,6 @@ defmodule Doppelgang.Damage do
       Enum.any?(s.effects, fn e ->
         e.object == nil and Characteristics.has_quality?(s, source, Map.get(e, :prevent))
       end)
-  end
-
-  # "Whenever enchanted creature deals damage" sees `{:deals_damage, ...}`.
-  defp dealt(s, source, target, amount, kind) do
-    s
-    |> mark(source, target, amount)
-    |> lifelink(source, amount)
-    |> State.event({kind, source.card.name, target, amount})
-    |> State.event({:deals_damage, source_id(source), amount})
-    |> to_player(source, target, kind)
   end
 
   # Combat damage to a player: "whenever this deals combat damage to a player" sees this

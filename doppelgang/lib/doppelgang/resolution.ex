@@ -924,6 +924,9 @@ defmodule Doppelgang.Resolution do
   end
 
   defp run(s, spell, [effect | rest]) do
+    # Each instruction happens at its own moment (`Doppelgang.State`).
+    s = %{s | moment: s.moment + 1}
+
     case effect(s, amounts(s, spell, effect), spell) do
       # 608.2: nobody has priority while a spell resolves.
       {:choice, choice} -> %{s | pending: {:resolving, spell.id, choice, rest}, priority: nil}
@@ -985,15 +988,14 @@ defmodule Doppelgang.Resolution do
         do: (n -> n + 1)
   end
 
-  # 608.2h: the source's power, or as it last existed on the battlefield. (A simplification:
-  # once it has left, its printed power plus +1/+1 counters, which it no longer has; so
-  # just its printed power.)
+  # 608.2h: the source's power, or as it last existed on the battlefield.
   defp amount(s, spell, :source_power) do
     source = spell.ability && spell.ability.source
 
-    case State.permanent(s, source) do
-      %{} = o -> Characteristics.power(s, o)
-      nil -> spell.card.power || 0
+    case {State.permanent(s, source), s.last_known} do
+      {%{} = o, _} -> Characteristics.power(s, o)
+      {nil, %{^source => %{power_toughness: {power, _}}}} -> power
+      {nil, _} -> spell.card.power || 0
     end
   end
 
@@ -1061,9 +1063,15 @@ defmodule Doppelgang.Resolution do
     [a, b] = for k <- [i, j], do: fight_target(s, spell, k)
 
     if a && b do
-      s
-      |> Damage.deal(a, {:permanent, b.id}, Characteristics.power(s, a), :damage)
-      |> Damage.deal(b, {:permanent, a.id}, Characteristics.power(s, b), :damage)
+      # 701.14b: at the same time.
+      Damage.deal_all(
+        s,
+        [
+          {a, {:permanent, b.id}, Characteristics.power(s, a)},
+          {b, {:permanent, a.id}, Characteristics.power(s, b)}
+        ],
+        :damage
+      )
     else
       s
     end
@@ -1087,9 +1095,11 @@ defmodule Doppelgang.Resolution do
           {power, 0}
         end
 
-      s
-      |> Damage.deal(a, {:permanent, b.id}, to_creature, :damage)
-      |> Damage.deal(a, {:player, b.controller}, to_player, :damage)
+      Damage.deal_all(
+        s,
+        [{a, {:permanent, b.id}, to_creature}, {a, {:player, b.controller}, to_player}],
+        :damage
+      )
     else
       s
     end
@@ -1173,6 +1183,15 @@ defmodule Doppelgang.Resolution do
 
       # "X target creature cards", "divided among any number of targets": each target from
       # the `i`th on, damage as divided (601.2d).
+      # Damage divided among targets is dealt to all of them at once (120.3).
+      {:each_from, i} when elem(effect, 0) == :damage and elem(effect, 1) == :divided ->
+        dealt =
+          for {target, k} <- spell.targets |> Enum.with_index() |> Enum.drop(i),
+              legal_target?(s, spell, k, target),
+              do: {spell, target, Enum.at(spell.division, k)}
+
+        Damage.deal_all(s, dealt, :damage)
+
       {:each_from, i} ->
         spell.targets
         |> Enum.with_index()
@@ -1223,7 +1242,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:tap, i}), do: i
   defp target_index({:gain_life_equal_to_power, i}), do: i
   defp target_index({:create_tokens, _n, _token}), do: :you
-  defp target_index({:tap_created, _n}), do: nil
+  defp target_index({:create_tapped_tokens, _n, _token}), do: :you
   defp target_index({:damage_each, _n, _requirement, _players}), do: nil
   defp target_index({:pump_attackers, _power, _toughness, _which}), do: nil
   defp target_index({:pump_all, _power, _toughness, _keywords}), do: :you
@@ -1268,6 +1287,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:vote_return, _types}), do: :you
   defp target_index({:chain_copy, _i, _cost}), do: nil
   defp target_index({:copy_for, _id, _p}), do: nil
+  defp target_index({:may_copy, _id, _p}), do: nil
   defp target_index({:put_from_hand, _type}), do: :you
   defp target_index({:put_back, _n}), do: :you
   defp target_index({:get_energy, _n, who}), do: who
@@ -1323,7 +1343,7 @@ defmodule Doppelgang.Resolution do
         else: []
 
     players = if :players in each, do: for(p <- s.order, do: {:player, p}), else: []
-    Enum.reduce(creatures ++ players, s, &Damage.deal(&2, spell, &1, n, :damage))
+    Damage.deal_all(s, for(target <- creatures ++ players, do: {spell, target, n}), :damage)
   end
 
   defp apply_effect(_s, {:choose_quality, qualities, effect}, _spell, {:player, p}),
@@ -1778,9 +1798,9 @@ defmodule Doppelgang.Resolution do
     end
   end
 
-  # Chain Lightning: the targeted player, or the targeted permanent's controller (its owner
-  # once it has left the battlefield, a simplification of last known information, 608.2h),
-  # may pay to copy the spell. Paying is taken as choosing to copy it.
+  # Chain Lightning: the targeted player, or the targeted permanent's controller (as it last
+  # existed on the battlefield if it has left, 608.2h), may pay {R}{R}; if they do, they may
+  # copy the spell (and choose new targets for the copy, 707.10c).
   defp apply_effect(s, {:chain_copy, i, cost}, spell, nil) do
     p =
       case Enum.at(spell.targets, i) do
@@ -1790,11 +1810,14 @@ defmodule Doppelgang.Resolution do
       end
 
     if p != nil and Mana.affordable?(s, p, cost),
-      do: {:choice, {:pay_or, :may_pay, p, cost, [{:copy_for, spell.id, p}], []}},
+      do: {:choice, {:pay_or, :may_pay, p, cost, [{:may_copy, spell.id, p}], []}},
       else: s
   end
 
   # 707.10: a copy controlled by `p`, who may choose new targets for it.
+  defp apply_effect(_s, {:may_copy, id, p}, _spell, nil),
+    do: {:choice, {:may, p, [{:copy_for, id, p}]}}
+
   defp apply_effect(s, {:copy_for, id, p}, spell, nil),
     do: apply_effect(s, {:copy_spell, id, 1}, %{spell | controller: p}, nil)
 
@@ -1970,7 +1993,7 @@ defmodule Doppelgang.Resolution do
   end
 
   # 702.39a: provoke, "untap and block it if able" (509.1c, `Doppelgang.Combat`), this
-  # combat (until end of turn).
+  # combat: the effect ends with it (`Doppelgang.Turn`).
   defp apply_effect(s, {:provoke, _}, spell, {:permanent, id}) do
     s
     |> State.update_permanent(id, &Turn.untap_permanent/1)
@@ -2153,43 +2176,24 @@ defmodule Doppelgang.Resolution do
     |> State.event({:gain_life, object.controller, n})
   end
 
-  # "Create X tapped tokens": the tokens just created enter tapped. (A simplification: they're
-  # tapped just after entering, which nothing here can tell apart.)
-  defp apply_effect(s, {:tap_created, n}, _spell, nil) do
-    ids = for {:create_token, _, _, id} <- Enum.take(s.events, n), do: id
-    Enum.reduce(ids, s, fn id, s -> State.update_permanent(s, id, &%{&1 | tapped: true}) end)
-  end
-
-  # "Deals X damage to each creature and each player" (to each simultaneously, 120.3,
-  # a simplification: one after another, before state-based actions).
+  # "Deals X damage to each creature and each player": to each at once (120.3).
   defp apply_effect(s, {:damage_each, n, requirement, :players}, spell, nil) do
     creatures =
       for o <- s.battlefield,
           Target.matches?(s, o, requirement, spell.controller),
           do: {:permanent, o.id}
 
-    Enum.reduce(creatures ++ for(p <- s.order, do: {:player, p}), s, fn target, s ->
-      Damage.deal(s, spell, target, n, :damage)
-    end)
+    targets = creatures ++ for(p <- s.order, do: {:player, p})
+    Damage.deal_all(s, for(target <- targets, do: {spell, target, n}), :damage)
   end
 
   # 111.1: tokens are created on the battlefield under the spell controller's control.
-  defp apply_effect(s, {:create_tokens, n, name}, _spell, {:player, p}) do
-    Enum.reduce(1..n//1, s, fn _, s ->
-      token = %Object{
-        id: s.next_id,
-        card: Card.token(name),
-        owner: p,
-        controller: p,
-        token: true,
-        summoning_sick: true,
-        entered: s.turn
-      }
+  defp apply_effect(s, {:create_tokens, n, name}, _spell, {:player, p}),
+    do: create_tokens(s, p, n, name, false)
 
-      %{State.put_battlefield(s, s.battlefield ++ [token]) | next_id: s.next_id + 1}
-      |> State.event({:create_token, p, name, token.id})
-    end)
-  end
+  # "Create X tapped tokens": they enter the battlefield tapped.
+  defp apply_effect(s, {:create_tapped_tokens, n, name}, _spell, {:player, p}),
+    do: create_tokens(s, p, n, name, true)
 
   defp apply_effect(s, {:get_energy, n, _}, _spell, {:player, p}) do
     s |> State.update_player(p, &%{&1 | energy: &1.energy + n}) |> State.event({:energy, p, n})
@@ -2354,10 +2358,29 @@ defmodule Doppelgang.Resolution do
     |> State.event({:put_onto_battlefield, p, back.name, o.id})
   end
 
+  defp create_tokens(s, p, n, name, tapped) do
+    Enum.reduce(1..n//1, s, fn _, s ->
+      token = %Object{
+        id: s.next_id,
+        card: Card.token(name),
+        owner: p,
+        controller: p,
+        token: true,
+        tapped: tapped,
+        summoning_sick: true,
+        entered: s.turn
+      }
+
+      %{State.put_battlefield(s, s.battlefield ++ [token]) | next_id: s.next_id + 1}
+      |> State.event({:create_token, p, name, token.id})
+    end)
+  end
+
   defp chain_player(s, id) do
-    case State.permanent(s, id) do
-      %{controller: p} -> p
-      nil -> Enum.find_value(s.events, fn e -> match?({:dies, _, _, ^id}, e) && elem(e, 1) end)
+    case {State.permanent(s, id), s.last_known} do
+      {%{controller: p}, _} -> p
+      {nil, %{^id => %{object: o}}} -> o.controller
+      {nil, _} -> nil
     end
   end
 

@@ -314,22 +314,8 @@ defmodule Doppelgang.Combat do
           {target, amount} <- assigned(s, blocker, assignments),
           do: {blocker, target, amount}
 
-    dealt = from_attackers ++ from_blockers
-
-    # Phantom Nomad loses one +1/+1 counter however many creatures would have damaged it
-    # (any of that damage that another effect prevented is counted too, a simplification).
-    phantoms =
-      for {_, {:permanent, id}, amount} <- dealt,
-          amount > 0,
-          has?(s, State.permanent(s, id), :phantom),
-          uniq: true,
-          do: id
-
-    dealt
-    |> Enum.reduce(s, fn {source, target, amount}, acc ->
-      Damage.deal(acc, source, target, amount, :combat_damage)
-    end)
-    |> then(&Enum.reduce(phantoms, &1, fn id, acc -> Damage.remove_p1p1(acc, id) end))
+    s
+    |> Damage.deal_all(from_attackers ++ from_blockers, :combat_damage)
     |> Turn.give_priority(s.active)
   end
 

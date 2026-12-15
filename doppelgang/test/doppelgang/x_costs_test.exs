@@ -159,6 +159,21 @@ defmodule Doppelgang.XCostsTest do
       assert [%{tapped: true}] = squirrels
     end
 
+    test "Nested Shambler counts its power as it last existed, counters included (608.2h)" do
+      {s, first, _} = start()
+      {shambler, s} = put(s, first, "Nested Shambler", counters: %{p1p1: 2})
+      {bolt, s} = give(s, first, "Lightning Bolt")
+      s = lands(s, first, "Mountain", 1)
+      s = s |> main(first) |> cast(bolt, [{:permanent, shambler}]) |> resolve() |> resolve()
+      squirrels = for o <- s.battlefield, o.card.name == "Squirrel", do: o
+      assert length(squirrels) == 3
+      # They enter tapped: none of them became tapped.
+      assert Enum.all?(squirrels, & &1.tapped)
+      ids = Enum.map(squirrels, & &1.id)
+      tapped = for {:becomes_tapped, id} <- s.events, do: id
+      assert Enum.all?(ids, &(&1 not in tapped))
+    end
+
     test "Sparksmith deals damage equal to the number of Goblins" do
       {s, first, second} = start()
       {smith, s} = put(s, first, "Sparksmith")

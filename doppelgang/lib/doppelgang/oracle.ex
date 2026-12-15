@@ -3040,12 +3040,12 @@ defmodule Doppelgang.Oracle do
         {_, ctx} = object(Enum.at(match, 1), ctx)
         ctx
 
-      # "create X tapped 1/1 green Squirrel creature tokens".
+      # "create X tapped 1/1 green Squirrel creature tokens": they enter tapped.
       match = Regex.run(~r/^create #{@number} tapped (.+)$/, text) ->
         [_, n, rest] = match
         ctx = clause("create #{n} #{rest}", ctx)
-        {:create_tokens, n, _} = List.last(ctx.effects)
-        emit(ctx, {:tap_created, n})
+        {:create_tokens, n, name} = List.last(ctx.effects)
+        %{ctx | effects: List.replace_at(ctx.effects, -1, {:create_tapped_tokens, n, name})}
 
       match =
           Regex.run(

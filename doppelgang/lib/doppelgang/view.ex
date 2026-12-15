@@ -42,6 +42,7 @@ defmodule Doppelgang.View do
       events: s.events,
       event_count: s.event_count,
       trigger_mark: s.trigger_mark,
+      triggered: s.triggered,
       monarch: s.monarch,
       exiled_by: s.exiled_by,
       players:

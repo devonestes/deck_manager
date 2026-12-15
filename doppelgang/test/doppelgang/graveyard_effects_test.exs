@@ -331,13 +331,38 @@ defmodule Doppelgang.GraveyardEffectsTest do
       s = s |> cast(chain, [{:player, second}]) |> act!(:pass) |> act!(:pass)
       assert life(s, second) == 17
       assert %{player: ^second, kind: :may_pay} = decision(s)
-      s = s |> pay_by_tapping() |> act!({:target, {:player, first}})
+      s = pay_by_tapping(s)
+      # Having paid, they may copy it.
+      assert %{player: ^second, kind: :may} = decision(s)
+      s = s |> act!(:yes) |> act!({:target, {:player, first}})
       # The copy, controlled by the second player, on the stack.
       assert [%{copy: true, controller: ^second}] = s.stack
       s = resolve(s)
       assert life(s, first) == 17
       # The first player has no {R}{R} to send it back.
       assert s.stack == []
+    end
+
+    test "Chain Lightning: paying {R}{R} needn't be followed by copying" do
+      {s, first, second, chain} = ready("Chain Lightning", [{"Mountain", 1}])
+      s = lands(s, second, "Mountain", 2)
+      s = s |> cast(chain, [{:player, second}]) |> act!(:pass) |> act!(:pass)
+      s = s |> pay_by_tapping() |> act!(:no)
+      assert s.stack == []
+      assert life(s, first) == 20
+    end
+
+    test "Chain Lightning: the creature's controller, not its owner, may copy it" do
+      {s, first, second, chain} = ready("Chain Lightning", [{"Mountain", 1}])
+      # The second player controls a creature the first player owns.
+      {bears, s} = put(s, first, "Grizzly Bears")
+      s = State.update_permanent(s, bears, &%{&1 | controller: second})
+      s = lands(s, second, "Mountain", 2)
+      s = s |> cast(chain, [{:permanent, bears}]) |> act!(:pass) |> act!(:pass)
+      # (It dies after the spell has resolved: no state-based actions until then, 608.2.)
+      assert %{player: ^second, kind: :may_pay} = decision(s)
+      s = act!(s, :decline)
+      refute on_battlefield?(s, bears)
     end
 
     test "Thraben Charm: damage equal to twice the creatures you control" do

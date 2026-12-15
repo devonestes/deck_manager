@@ -59,13 +59,20 @@ defmodule Doppelgang.Turn do
     |> enter(:untap)
   end
 
+  # 511.3: as the end of combat step ends, creatures are removed from combat; and provoke's
+  # "block it if able" (702.39a) was for this combat only.
+  defp end_combat(s) do
+    s = Combat.remove_from_combat(s)
+    %{s | effects: Enum.reject(s.effects, &Map.has_key?(&1, :must_block))}
+  end
+
   @doc """
   Ends the current step. 500.4: mana empties from every pool at the end of
   each step and phase.
   """
   def end_step(%State{} = s) do
     s = Enum.reduce(s.order, s, fn p, s -> State.update_player(s, p, &%{&1 | mana: %{}}) end)
-    s = if s.step == :end_of_combat, do: Combat.remove_from_combat(s), else: s
+    s = if s.step == :end_of_combat, do: end_combat(s), else: s
 
     case next_step(s) do
       nil -> begin_turn(s, State.next_player(s, s.active))
@@ -203,19 +210,26 @@ defmodule Doppelgang.Turn do
   abilities that have triggered go on the stack, and the checks repeat.
   """
   def give_priority(%State{} = s, p) do
-    s = check_state_based_actions(s)
+    # 614.12: "As this enters, choose a color." The colour is chosen here, the first
+    # moment the game stops after it entered: before state-based actions, before
+    # triggered abilities go on the stack and before anyone can make mana. The colour is
+    # only ever the colour of mana it makes (Night Market, Utopia Sprawl), so choosing it
+    # here is the same as choosing it as it enters.
+    case Enum.find(s.battlefield, &(&1.colour == nil and &1.card.choose_colour)) do
+      nil -> after_choices(s, p)
+      o -> %{s | pending: {:choose_colour, o.controller, o.id, p}, priority: nil}
+    end
+  end
+
+  defp after_choices(s, p) do
+    s = s |> Triggers.detect() |> check_state_based_actions()
 
     cond do
       s.result != nil ->
         s
 
-      s.event_count == s.trigger_mark ->
+      s.event_count == s.trigger_mark and s.triggered == [] ->
         %{s | priority: p}
-
-      # 614.12: "As this enters, choose a color." (Chosen here, before anything else
-      # happens, rather than as it enters.)
-      o = Enum.find(s.battlefield, &(&1.card.choose_colour and &1.colour == nil)) ->
-        %{s | pending: {:choose_colour, o.controller, o.id, p}, priority: nil}
 
       true ->
         case Triggers.collect(s) do
@@ -227,12 +241,15 @@ defmodule Doppelgang.Turn do
 
   # 704.3: state-based actions happen all at once, and are checked again until none apply.
   defp check_state_based_actions(s) do
+    s = %{s | moment: s.moment + 1}
+
     with {[], s} <- destroy_creatures(s),
          {[], s} <- detach(s),
          {[], s} <- finish_sagas(s) do
       s |> remove_tokens() |> annihilate_counters() |> check_players()
     else
-      {_changed, s} -> check_state_based_actions(s)
+      # 603.2: what these actions did triggers abilities from the game as it is now.
+      {_changed, s} -> s |> Triggers.detect() |> check_state_based_actions()
     end
   end
 
@@ -244,7 +261,7 @@ defmodule Doppelgang.Turn do
       for o <- s.battlefield,
           :saga in o.card.subtypes,
           Map.get(o.counters, :lore, 0) >= final_chapter(o.card),
-          s.event_count == s.trigger_mark,
+          s.event_count == s.trigger_mark and s.triggered == [],
           not Enum.any?(s.stack, &(&1.ability != nil and &1.ability.source == o.id)),
           do: o
 
