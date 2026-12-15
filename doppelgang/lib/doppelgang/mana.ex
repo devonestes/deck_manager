@@ -450,6 +450,9 @@ defmodule Doppelgang.Mana do
   unit. A source with one ability that makes more than one mana, such as a
   bounceland's {W}{U}, is a unit for each mana, all with its id.
   """
+  def units(%State{units: {key, units}} = s, p),
+    do: if(key == units_key(s, p), do: units, else: units(%{s | units: nil}, p))
+
   def units(%State{} = s, p) do
     s
     |> sources(p, nil)
@@ -478,6 +481,19 @@ defmodule Doppelgang.Mana do
       end
     end)
   end
+
+  @doc """
+  `s` with `units/2` for `p` worked out once, for many questions about the
+  same state (which spells in hand `p` could pay for). It's only used while
+  everything it could depend on is the very same: the battlefield, effects,
+  players, abilities activated, turn, step and active player (comparing
+  identical terms costs next to nothing). Only for a state that isn't
+  passed on.
+  """
+  def with_units(%State{} = s, p), do: %{s | units: {units_key(s, p), units(s, p)}}
+
+  defp units_key(s, p),
+    do: {p, s.battlefield, s.effects, s.players, s.activated, s.turn, s.step, s.active}
 
   defp mana_of(cost), do: Enum.find_value(cost, fn c -> match?({:mana, _}, c) && elem(c, 1) end)
 

@@ -54,6 +54,7 @@ defmodule Doppelgang.State do
             order: [],
             battlefield: [],
             layered: true,
+            units: nil,
             stack: [],
             attackers: [],
             blocks: [],
