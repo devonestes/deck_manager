@@ -58,6 +58,16 @@ defmodule Doppelgang.CombatCostsTest do
       assert Enum.count(s.battlefield, &(&1.card.name =~ "Spirit")) == 3
       assert Enum.all?(s.battlefield, &(&1.tapped or &1.card.name =~ "Spirit"))
     end
+
+    test "a creature tapped for convoke becomes tapped, and pays a {W} rather than {1}" do
+      {s, first, _} = start()
+      s = lands(s, first, "Plains", 5)
+      {spirits, s} = give(s, first, "Triplicate Spirits")
+      {lions, s} = put(s, first, "Savannah Lions")
+      s = s |> main(first) |> act!({:cast, spirits}) |> act!({:convoke, lions})
+      assert {:becomes_tapped, lions} in s.events
+      assert %{context: %{cost: [4, :W]}} = decision(s)
+    end
   end
 
   defp pay_all(s) do

@@ -2390,10 +2390,17 @@ defmodule Doppelgang.Resolution do
   defp graveyard_owner(s, id),
     do: Enum.find(s.order, fn p -> Enum.any?(State.player(s, p).graveyard, &(&1.id == id)) end)
 
+  # The time a counter was put on (613.7, for a keyword counter's ability).
   defp add_counters(s, id, kind, n) do
+    now = State.timestamp(s)
+
     s
     |> State.update_permanent(id, fn o ->
-      %{o | counters: Map.update(o.counters, kind, n, &(&1 + n))}
+      %{
+        o
+        | counters: Map.update(o.counters, kind, n, &(&1 + n)),
+          counters_at: Map.put(o.counters_at, kind, now)
+      }
     end)
     |> State.event({:counters, id, kind, n})
   end

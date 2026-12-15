@@ -43,6 +43,22 @@ defmodule Doppelgang.EffectsTest do
       assert stats(to_next_turn(s), bears) == {2, 2}
     end
 
+    test "a creature that lived on Giant Growth dies in the cleanup step, its trigger then (514.3a)" do
+      {s, first, _, growth} = ready("Giant Growth", [{"Forest", 1}])
+      {traveler, s} = put(s, first, "Doomed Traveler", counters: %{m1m1: 1})
+      s = State.add_effect(s, traveler, %{power: 1, toughness: 1})
+      assert stats(s, traveler) == {1, 1}
+      s = s |> cast(growth, [{:permanent, traveler}]) |> resolve()
+      s = pass_until(s, &(&1.step == :cleanup and &1.priority != nil))
+      assert s.turn == 1
+      refute on_battlefield?(s, traveler)
+      # Its "dies" trigger is on the stack, in the cleanup step; then another cleanup step.
+      assert [%{card: %{name: "Doomed Traveler"}}] = s.stack
+      s = to_next_turn(s)
+      assert Enum.any?(s.battlefield, &(&1.card.name == "Spirit"))
+      assert Enum.count(s.events, &(&1 == {:step, :cleanup})) == 2
+    end
+
     test "Disfigure: -2/-2 puts a creature at 0 toughness into the graveyard, indestructible or not" do
       {s, _, second, disfigure} = ready("Disfigure", [{"Swamp", 1}])
       {myr, s} = put(s, second, "Darksteel Myr")

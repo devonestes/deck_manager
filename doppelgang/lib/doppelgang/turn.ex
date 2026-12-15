@@ -75,6 +75,8 @@ defmodule Doppelgang.Turn do
     s = if s.step == :end_of_combat, do: end_combat(s), else: s
 
     case next_step(s) do
+      # 514.3a: players had priority in the cleanup step, so another one follows.
+      _ when s.step == :cleanup -> enter(s, :cleanup)
       nil -> begin_turn(s, State.next_player(s, s.active))
       step -> enter(s, step)
     end
@@ -182,7 +184,10 @@ defmodule Doppelgang.Turn do
   @doc """
   514.2: after discarding, damage marked on permanents wears off and
   "until end of turn" effects end, at the same time. 514.3: normally
-  nobody gets priority in the cleanup step, so the turn ends.
+  nobody gets priority in the cleanup step, so the turn ends. 514.3a: but
+  if that leaves state-based actions to perform or abilities that
+  triggered, they happen and the active player gets priority; once
+  everyone passes, there's another cleanup step.
   """
   #
   # Effects that last "until your next turn" (detain) stay until that turn begins. Control
@@ -201,7 +206,20 @@ defmodule Doppelgang.Turn do
       end
 
     effects = Enum.filter(s.effects, &match?(%{until: {:next_turn, _}}, &1))
-    end_step(%{s | battlefield: battlefield, effects: effects, pending: nil})
+    s = %{s | battlefield: battlefield, effects: effects, pending: nil}
+    before = s.event_count
+    s = s |> Triggers.detect() |> check_state_based_actions()
+
+    cond do
+      s.result != nil -> s
+      s.triggered == [] and s.event_count == before -> end_turn(s)
+      true -> give_priority(s, s.active)
+    end
+  end
+
+  defp end_turn(s) do
+    s = Enum.reduce(s.order, s, fn p, s -> State.update_player(s, p, &%{&1 | mana: %{}}) end)
+    begin_turn(s, State.next_player(s, s.active))
   end
 
   @doc """

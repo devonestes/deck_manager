@@ -25,6 +25,46 @@ defmodule Doppelgang.LayersTest do
       assert :toy in Characteristics.subtypes(s, boa_o)
     end
 
+    test "abilities gained before the Aura are lost; those gained after it apply (613.7)" do
+      {s, first, second} = start()
+      {angel, s} = put(s, second, "Serra Angel")
+      s = State.add_effect(s, angel, %{keywords: [:lifelink]})
+      {_aura, s} = put(s, first, "Unable to Scream", attached_to: angel)
+      assert Characteristics.keywords(s, o(s, angel)) == []
+      s = State.add_effect(s, angel, %{keywords: [:haste]})
+      assert Characteristics.keywords(s, o(s, angel)) == [:haste]
+    end
+
+    test "a trample counter put on after the Aura gives trample; one put on before doesn't" do
+      {s, first, second} = start()
+      {boa, s} = put(s, second, "River Boa", counters: %{trample: 1})
+      {_aura, s} = put(s, first, "Unable to Scream", attached_to: boa)
+      refute Characteristics.has?(s, o(s, boa), :trample)
+
+      # Champion of Dusan's renew, from the graveyard: a +1/+1 counter and a trample counter.
+      champion = %Object{
+        id: s.next_id,
+        card: Card.get("Champion of Dusan"),
+        owner: second,
+        controller: second
+      }
+
+      s = %{s | next_id: s.next_id + 1}
+      s = State.update_player(s, second, &%{&1 | graveyard: [champion]})
+      {bears, s} = put(s, second, "Grizzly Bears")
+      {_aura, s} = put(s, first, "Unable to Scream", attached_to: bears)
+      s = s |> lands(second, "Forest", 2) |> pass_until(at(2, :main1))
+
+      s =
+        s
+        |> act!({:activate_in_graveyard, champion.id, 0})
+        |> act!({:target, {:permanent, bears}})
+
+      s = s |> pay() |> resolve()
+      assert o(s, bears).counters == %{p1p1: 1, trample: 1}
+      assert Characteristics.has?(s, o(s, bears), :trample)
+    end
+
     test "Witness Protection: a green and white 1/1 Citizen, and its static abilities are gone" do
       {s, first, second} = start()
       {bear, s} = put(s, second, "Werebear")

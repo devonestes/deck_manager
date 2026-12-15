@@ -2868,8 +2868,8 @@ defmodule Doppelgang.Oracle do
         emit(ctx, {:damage, :divided, {:each_from, 0}})
 
       # Gray Merchant: "you gain life equal to the life lost this way", after "each opponent
-      # loses X life". With two players that's X (a simplification: a player can't lose
-      # less than all of it yet).
+      # loses X life". With two players that's X: a player always loses all of it (119.3;
+      # no card here stops life loss).
       text == "you gain life equal to the life lost this way" ->
         case List.last(ctx.effects) do
           {:lose_life, n, :each_opponent} -> emit(ctx, {:gain_life, n, :you})

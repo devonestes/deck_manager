@@ -23,6 +23,16 @@ defmodule Doppelgang.BestowTest do
   end
 
   describe "bestow (702.103)" do
+    test "a bestowed spell is an Aura spell, not a creature spell: prowess triggers (702.103b)" do
+      {s, first, _} = start()
+      {swiftspear, s} = put(s, first, "Monastery Swiftspear")
+      {card, s} = give(s, first, "Nyxborn Hydra")
+      s = s |> lands(first, "Forest", 4) |> main(first)
+      s = s |> act!({:cast_with, card, :bestow}) |> act!({:x, 2})
+      s = s |> act!({:target, {:permanent, swiftspear}}) |> pay()
+      assert Enum.any?(s.stack, &match?(%{card: %{name: "Monastery Swiftspear"}}, &1))
+    end
+
     test "cast for its bestow cost it's an Aura giving +1/+1 per counter, reach and trample" do
       {s, first, _} = start()
       {bears, s} = put(s, first, "Grizzly Bears")

@@ -100,18 +100,21 @@ defmodule Doppelgang.Characteristics do
   """
   def keywords(game, %Object{card: card} = o) do
     effects = effects_on(game, o)
-    own = own(effects, card.keywords)
     # 702.84a: an unearthed permanent has haste; 702.152a: so does a blitzed one.
-    own = if o.unearthed or o.cast_with == :blitz, do: [:haste | own], else: own
+    printed =
+      if o.unearthed or o.cast_with == :blitz, do: [:haste | card.keywords], else: card.keywords
 
-    own =
-      if o.counters == %{},
-        do: own,
-        else: Enum.uniq(own ++ for({k, n} <- o.counters, n > 0, k in @keyword_counters, do: k))
+    # 122.1b: a keyword counter gives the permanent that keyword, from when it was put on
+    # (as it entered, or `counters_at`).
+    counters =
+      for {k, n} <- o.counters,
+          n > 0,
+          k in @keyword_counters,
+          do: %{keywords: [k], timestamp: Map.get(o.counters_at, k, o.id)}
 
-    case effects do
-      [] -> own
-      effects -> Enum.uniq(own ++ Enum.flat_map(effects, &Map.get(&1, :keywords, [])))
+    case {effects, counters} do
+      {[], []} -> printed
+      _ -> effects |> Enum.concat(counters) |> layer6(printed, :keywords) |> Enum.uniq()
     end
   end
 
@@ -128,7 +131,7 @@ defmodule Doppelgang.Characteristics do
         card.triggers
 
       effects ->
-        own(effects, card.triggers) ++ Enum.flat_map(effects, &Map.get(&1, :triggers, []))
+        layer6(effects, card.triggers, :triggers)
     end
   end
 
@@ -140,14 +143,17 @@ defmodule Doppelgang.Characteristics do
   def abilities(game, %Object{card: card} = o) do
     case effects_on(game, o) do
       [] -> Card.abilities(card)
-      effects -> own(effects, Card.abilities(card)) ++ granted_abilities(effects)
+      effects -> layer6(granted_abilities(effects), Card.abilities(card), :abilities)
     end
   end
 
   defp granted_abilities(effects) do
-    for e <- effects,
-        ability <- Map.get(e, :abilities, []),
-        do: Map.put(ability, :from, Map.get(e, :from))
+    for e <- effects do
+      case Map.get(e, :abilities) do
+        nil -> e
+        abilities -> %{e | abilities: Enum.map(abilities, &Map.put(&1, :from, Map.get(e, :from)))}
+      end
+    end
   end
 
   @doc """
@@ -251,14 +257,26 @@ defmodule Doppelgang.Characteristics do
 
   @doc """
   613.1f: whether an effect took away all its abilities ("loses all
-  abilities"). Abilities other effects grant it still apply, as if they all
-  had later timestamps (613.7): a simplification.
+  abilities"); abilities gained later still apply (see `layer6/3`).
   """
   def abilities_lost?(game, %Object{} = o), do: lost?(effects_on(game, o))
 
   defp lost?(effects), do: Enum.any?(effects, &Map.get(&1, :loses_abilities, false))
 
-  defp own(effects, abilities), do: if(lost?(effects), do: [], else: abilities)
+  # Layer 6 (613.1f) in timestamp order (613.7): `printed` abilities, then each effect's
+  # `key` ones; "loses all abilities" takes away every ability it has at that point,
+  # printed or gained, and later gains still apply.
+  defp layer6(effects, printed, key) do
+    if lost?(effects) do
+      effects
+      |> Enum.sort_by(&Map.get(&1, :timestamp, 0))
+      |> Enum.reduce(printed, fn e, acc ->
+        if Map.get(e, :loses_abilities, false), do: [], else: acc ++ Map.get(e, key, [])
+      end)
+    else
+      printed ++ Enum.flat_map(effects, &Map.get(&1, key, []))
+    end
+  end
 
   @doc """
   The continuous effects that apply to an object, in the order they apply:
@@ -271,9 +289,11 @@ defmodule Doppelgang.Characteristics do
   it gains, 6), `loses_abilities` (6), `colours` (5), `add_types`,
   `set_types`, `add_subtypes` and `set_subtypes` (4).
 
-  Static abilities are applied before effects from resolution: the
-  timestamp order whenever the permanent with the static ability was there
-  first (613.7), a simplification.
+  Within each layer they apply in timestamp order (613.7): a static
+  ability's is when its permanent entered the battlefield, which its id
+  records (400.7: ids only grow, and a permanent that enters is a new
+  object); a resolved effect's is when it began, on the same scale
+  (`State.add_effect/3`).
   """
   # `layered: false` (see `Doppelgang.State.put_battlefield/2`) says no permanent has a
   # static ability, so there's no need to look; a view or state without it looks.
@@ -283,8 +303,14 @@ defmodule Doppelgang.Characteristics do
     if layered?(battlefield), do: statics_on(game, battlefield, o), else: []
   end
 
-  def effects_on(%{effects: effects, battlefield: battlefield} = game, %Object{} = o),
-    do: statics_on(game, battlefield, o) ++ for(e <- effects, e.object == o.id, do: e)
+  def effects_on(%{effects: effects, battlefield: battlefield} = game, %Object{} = o) do
+    resolved = for e <- effects, e.object == o.id, do: e
+
+    case statics_on(game, battlefield, o) do
+      [] -> resolved
+      statics -> Enum.sort_by(statics ++ resolved, &Map.get(&1, :timestamp, 0))
+    end
+  end
 
   @doc "Whether any of these permanents has a static ability (most of the time, none does)."
   def layered?([]), do: false
@@ -313,7 +339,7 @@ defmodule Doppelgang.Characteristics do
       case card.static do
         %{} = static when a.attached_to == o.id ->
           if Condition.holds?(game, Map.get(static, :condition), a.controller, o),
-            do: [static |> per_counter(a) |> Map.put(:from, a.id)],
+            do: [static |> per_counter(a) |> Map.merge(%{from: a.id, timestamp: a.id})],
             else: []
 
         _ ->
@@ -335,7 +361,7 @@ defmodule Doppelgang.Characteristics do
                 if(static.affects == :attached, do: o, else: a)
               ),
               not source_lost?(game, a),
-              do: static
+              do: Map.put(static, :timestamp, a.id)
 
         attached ++ own
     end

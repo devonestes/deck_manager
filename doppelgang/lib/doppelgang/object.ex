@@ -7,7 +7,9 @@ defmodule Doppelgang.Object do
   from a source with deathtouch (702.2b), and `summoning_sick` says its
   controller hasn't controlled it continuously since their most recent turn
   began (302.6). `counters` counts counters on it by kind, such as
-  `%{p1p1: 2}` (122). `token` marks a token (111): it ceases to exist once
+  `%{p1p1: 2}` (122), and `counters_at` when each kind was last put on
+  after it entered (a timestamp, `Doppelgang.State.timestamp/1`; for a
+  keyword counter's ability, 613.7). `token` marks a token (111): it ceases to exist once
   it leaves the battlefield (704.5d). `unearthed` says it was returned by unearth
   (702.84a): it has haste, and is exiled if it would leave the battlefield.
   `kicked` says it was cast with its kicker (702.33d; a
@@ -70,6 +72,7 @@ defmodule Doppelgang.Object do
     deathtouched: false,
     summoning_sick: false,
     counters: %{},
+    counters_at: %{},
     token: false,
     ability: nil,
     flashback: false,

@@ -34,9 +34,12 @@ defmodule Doppelgang.State do
   `activated` lists the `{permanent_id, ability_index}` of activated
   abilities activated this turn, for "activate only once each turn".
 
-  `effects` are continuous effects from resolved spells (611.2), each
-  `%{object: id, power: n, toughness: n, keywords: [...], timestamp: n}`;
-  all of them last until end of turn for now (514.2).
+  `effects` are continuous effects from resolved spells and abilities
+  (611.2), each `%{object: id, power: n, toughness: n, keywords: [...],
+  timestamp: n}`. They end in the cleanup step (514.2), except those with
+  `until: {:next_turn, player}` ("until your next turn"), which end as that
+  player's turn begins, and provoke's `must_block`, which ends with the
+  combat.
 
   `last_known` keeps each permanent that left the battlefield this turn as
   it last existed there, by its id (608.2h, 603.10a: "if it had counters on
@@ -450,11 +453,19 @@ defmodule Doppelgang.State do
     event(s, {:sacrifice, p, object.card.name, object.id})
   end
 
-  @doc "A continuous effect on a permanent until end of turn (611.2a)."
+  @doc """
+  A continuous effect on a permanent until end of turn (611.2a). Its
+  timestamp (613.7) is on the same scale as object ids, which record when a
+  permanent entered the battlefield: after everything there now, before
+  anything that enters later.
+  """
   def add_effect(s, id, changes) do
     effect = Map.merge(%{object: id, power: 0, toughness: 0, keywords: []}, changes)
-    %{s | effects: s.effects ++ [Map.put(effect, :timestamp, length(s.events))]}
+    %{s | effects: s.effects ++ [Map.put(effect, :timestamp, timestamp(s))]}
   end
+
+  @doc "Now, as a timestamp (613.7) on the scale of object ids (see `add_effect/3`)."
+  def timestamp(s), do: s.next_id - 0.5
 
   @doc """
   The owner `p` of the exiled card `id` may play it (`what: :play`) or only

@@ -277,9 +277,14 @@ defmodule Doppelgang.Triggers do
   end
 
   # "Whenever you cast a spell", "a noncreature spell", "an instant or sorcery spell" (603.2:
-  # it triggers as the spell is cast).
+  # it triggers as the spell is cast). The spell as it is on the stack: cast with bestow it's
+  # an Aura spell, not a creature spell (702.103b).
   defp triggered(s, {:cast, p, name, id}) do
-    card = Card.get_any(name)
+    card =
+      case Enum.find(s.stack, &(&1.id == id)) do
+        %{card: card} -> card
+        nil -> Card.get_any(name)
+      end
 
     events =
       [:you_cast_spell] ++

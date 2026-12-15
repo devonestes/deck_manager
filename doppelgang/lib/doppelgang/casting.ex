@@ -488,15 +488,19 @@ defmodule Doppelgang.Casting do
           Mana.affordable?(s, p, delved(s, p, card, List.delete(cost, symbol))),
           do: {:phyrexian, c}
 
-    # 702.51a: convoke, tapping a creature that can pay something.
+    # 702.51a: convoke, tapping a creature that can pay something; which symbol it pays,
+    # when there's a choice.
     convoke =
       if :convoke in card.keywords and spell(s, id).ability == nil,
         do:
-          for(
-            o <- convokers(s, p),
-            convoke_pays(cost, o) != cost,
-            do: {:convoke, o.id}
-          ),
+          (for o <- convokers(s, p) do
+             case convoke_ways(s, cost, o) do
+               [] -> []
+               [_] -> [{:convoke, o.id}]
+               ways -> for {symbol, _} <- ways, do: {:convoke, o.id, symbol}
+             end
+           end)
+          |> Enum.concat(),
         else: []
 
     steps = steps ++ life ++ convoke
@@ -605,26 +609,54 @@ defmodule Doppelgang.Casting do
       s
       |> convokers(p)
       |> Enum.reject(&(&1.id in sources))
-      |> Enum.reduce(cost, &convoke_pays(&2, &1))
+      |> Enum.reduce(cost, fn o, cost ->
+        case convoke_ways(s, cost, o) do
+          [{_, left} | _] -> left
+          [] -> cost
+        end
+      end)
     else
       cost
     end
+  end
+
+  # 702.51a: tapping the creature pays `symbol`.
+  defp convoke(%State{pending: {:casting, p, id, [], cost}} = s, creature, symbol) do
+    o = State.permanent(s, creature)
+    {^symbol, left} = List.keyfind(convoke_ways(s, cost, o), symbol, 0)
+
+    s
+    |> State.update_permanent(creature, &%{&1 | tapped: true})
+    |> State.event({:becomes_tapped, creature})
+    |> State.event({:convoke, p, o.card.name, creature})
+    |> continue(p, id, [], left)
   end
 
   # 702.51a: untapped creatures `p` controls, which convoke may tap (summoning sick or not).
   defp convokers(s, p),
     do: for(o <- State.creatures(s, p), not o.tapped, do: o)
 
-  # 702.51a: tapping a creature pays for one mana of its colour or {1}: a symbol of its
-  # colour if there is one, else a generic one.
-  defp convoke_pays(cost, creature) do
-    colours = Card.colours(creature.card)
+  # 702.51a: tapping a creature pays for {1} or one mana of one of its colours (a symbol of
+  # that colour, or a hybrid symbol with it, 107.4e). Each way, as `{symbol, cost_left}`.
+  # Paying a coloured symbol is never worse than paying {1} (whatever pays the coloured
+  # one pays generic), so {1} is offered only when it can pay nothing coloured.
+  defp convoke_ways(s, cost, creature) do
+    colours = Characteristics.colours(s, creature)
 
-    case Enum.find(cost, &(&1 in colours)) do
-      nil -> Mana.reduce_generic(cost, 1)
-      symbol -> List.delete(cost, symbol)
+    coloured =
+      for symbol <- Enum.uniq(cost),
+          convoke_pays?(symbol, colours),
+          do: {symbol, List.delete(cost, symbol)}
+
+    cond do
+      coloured != [] -> coloured
+      Enum.any?(cost, &(is_integer(&1) and &1 > 0)) -> [{1, Mana.reduce_generic(cost, 1)}]
+      true -> []
     end
   end
+
+  defp convoke_pays?({:hybrid, a, b}, colours), do: a in colours or b in colours
+  defp convoke_pays?(symbol, colours), do: symbol in colours
 
   @doc """
   What could be chosen for a target requirement by `caster`. `casting` is
@@ -1199,14 +1231,13 @@ defmodule Doppelgang.Casting do
     |> continue(p, id, [], cost)
   end
 
-  def apply(%State{pending: {:casting, p, id, [], cost}} = s, {:convoke, creature}) do
-    o = State.permanent(s, creature)
-
-    s
-    |> State.update_permanent(creature, &%{&1 | tapped: true})
-    |> State.event({:convoke, p, o.card.name, creature})
-    |> continue(p, id, [], convoke_pays(cost, o))
+  def apply(%State{pending: {:casting, _, _, [], cost}} = s, {:convoke, creature}) do
+    [{symbol, _}] = convoke_ways(s, cost, State.permanent(s, creature))
+    convoke(s, creature, symbol)
   end
+
+  def apply(%State{pending: {:casting, _, _, [], _}} = s, {:convoke, creature, symbol}),
+    do: convoke(s, creature, symbol)
 
   # 107.4f, 119.4: paying 2 life for a Phyrexian symbol.
   def apply(%State{pending: {:casting, p, id, [], cost}} = s, {:phyrexian, c}) do
