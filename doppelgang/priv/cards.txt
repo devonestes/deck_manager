@@ -2143,6 +2143,98 @@ Artifact Creature — Phyrexian Imp 1/1
 Flying
 Lifelink (Damage dealt by this creature also causes you to gain that much life.)
 
+Abundant Harvest {G}
+Sorcery
+Choose land or nonland. Reveal cards from the top of your library until you reveal a card of the chosen kind. Put that card into your hand and the rest on the bottom of your library in a random order.
+
+Ainok Wayfarer {1}{G}
+Creature — Dog Scout 1/1
+When this creature enters, mill three cards. You may put a land card from among them into your hand. If you don't, put a +1/+1 counter on this creature. (To mill three cards, put the top three cards of your library into your graveyard.)
+
+Blood Fountain {B}
+Artifact
+When this artifact enters, create a Blood token. (It's an artifact with "{1}, {T}, Discard a card, Sacrifice this token: Draw a card.")
+{3}{B}, {T}, Sacrifice this artifact: Return up to two target creature cards from your graveyard to your hand.
+
+Chain Lightning {R}
+Sorcery
+Chain Lightning deals 3 damage to any target. Then that player or that permanent's controller may pay {R}{R}. If the player does, they may copy this spell and may choose a new target for that copy.
+
+Coiling Oracle {G}{U}
+Creature — Snake Elf Druid 1/1
+When this creature enters, reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put that card into your hand.
+
+Custodi Squire {4}{W}
+Creature — Spirit Cleric 3/3
+Flying
+Will of the council — When this creature enters, starting with you, each player votes for an artifact, creature, or enchantment card in your graveyard. Return each card with the most votes or tied for most votes to your hand.
+
+Dinrova Horror {4}{U}{B}
+Creature — Horror 4/4
+When this creature enters, return target permanent to its owner's hand, then that player discards a card.
+
+Endwalker {U}
+Instant
+Draw three cards, then put two cards from your hand on top of your library in any order.
+
+Ghostly Flicker {2}{U}
+Instant
+Exile two target artifacts, creatures, and/or lands you control, then return those cards to the battlefield under your control.
+
+Grapple with the Past {1}{G}
+Instant
+Mill three cards, then you may return a creature or land card from your graveyard to your hand. (To mill three cards, put the top three cards of your library into your graveyard.)
+
+Growth Spiral {G}{U}
+Instant
+Draw a card. You may put a land card from your hand onto the battlefield.
+
+Haunted Fengraf
+Land
+{T}: Add {C}.
+{3}, {T}, Sacrifice this land: Return a creature card at random from your graveyard to your hand.
+
+Heliod's Pilgrim {2}{W}
+Creature — Human Cleric 1/2
+When this creature enters, you may search your library for an Aura card, reveal it, put it into your hand, then shuffle.
+
+Malevolent Rumble {1}{G}
+Sorcery
+Reveal the top four cards of your library. You may put a permanent card from among them into your hand. Put the rest into your graveyard. Create a 0/1 colorless Eldrazi Spawn creature token with "Sacrifice this token: Add {C}."
+
+Mirkwood Nurturer {2}{G/U}
+Creature — Elf Ranger 3/2
+When this creature enters, return up to one other target permanent you control to its owner's hand. If you do, put a +1/+1 counter on this creature.
+
+Pestermite {2}{U}
+Creature — Faerie Rogue 2/1
+Flash
+Flying
+When this creature enters, you may tap or untap target permanent.
+
+Retrofitted Transmogrant {B}
+Artifact Creature — Zombie 1/1
+{3}{B}: Return this card from your graveyard to the battlefield tapped with two +1/+1 counters on it.
+
+Something Worth Saving {1}{G}
+Instant
+Mill four cards. You may put a permanent card from among them into your hand. You gain 1 life. (To mill four cards, put the top four cards of your library into your graveyard.)
+
+Thraben Charm {1}{W}
+Instant
+Choose one —
+• Thraben Charm deals damage equal to twice the number of creatures you control to target creature.
+• Destroy target enchantment.
+• Exile any number of target players' graveyards.
+
+Tortured Existence {B}
+Enchantment
+{B}, Discard a creature card: Return target creature card from your graveyard to your hand.
+
+Winding Way {1}{G}
+Sorcery
+Choose creature or land. Reveal the top four cards of your library. Put all cards of the chosen type revealed this way into your hand and the rest into your graveyard.
+
 Apostle's Blessing {1}{W/P}
 Instant
 ({W/P} can be paid with either {W} or 2 life.)
