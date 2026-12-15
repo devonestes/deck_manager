@@ -60,7 +60,8 @@ defmodule Doppelgang.Oracle do
     "hexproof",
     "flash",
     "delve",
-    "shadow"
+    "shadow",
+    "convoke"
   ]
   @keyword "(?:" <> Enum.join(@keywords, "|") <> ")"
   @keyword_atoms Map.new(@keywords, &{&1, :"#{String.replace(&1, " ", "_")}"})
@@ -87,7 +88,7 @@ defmodule Doppelgang.Oracle do
                  goblin golem gorgon gremlin harpy horror horse human hydra illusion imp insect
                  jackal jellyfish kavu kithkin knight kor leech lizard merfolk monk monkey mutant
                  myr nightmare ninja noble nomad ooze otter peasant pegasus phyrexian pirate plant
-                 ranger rat rhino robot rogue samurai satyr scarecrow scout serpent servo shade
+                 ranger rat rhino robot rogue samurai saproling satyr scarecrow scout serpent servo shade
                  shaman shark snake soldier soltari sorcerer specter spider spirit squirrel thrull tiefling
                  toy turtle vampire varmint vedalken wall warrior whale wizard wolf wolverine
                  wurm zombie)a,
@@ -99,7 +100,7 @@ defmodule Doppelgang.Oracle do
   @target_suffix "(?: from your graveyard| an opponent controls| you control| you don't control" <>
                    "| with (?:total power and toughness|power|mana value) \\d+ or less| with mana value X| without flying)"
   @target "(?:any target|(?:another )?target [a-z, ]*?" <>
-            "(?:creature|artifact|enchantment|land|permanent|player|opponent|spell|card|planeswalker|Plains|Island|Swamp|Mountain|Forest)" <>
+            "(?:creature|artifact|enchantment|land|permanent|player|opponent|spell or ability|spell|card|planeswalker|Plains|Island|Swamp|Mountain|Forest)" <>
             "#{@target_suffix}*)"
   # An object an effect acts on: a target, or one already mentioned.
   @object "(?:#{@target}|it|~|that permanent|that creature|enchanted creature|equipped creature)"
@@ -269,10 +270,14 @@ defmodule Doppelgang.Oracle do
   end
 
   defp normalise(line, name) do
+    # 201.4b: a legendary card may use the first part of its name ("Oroku Saki").
+    short = name |> String.split(", ") |> hd()
+
     line
     |> String.replace(~r/\s*\([^)]*\)/, "")
     |> String.replace(~r/^(• )?[A-Z][\w' ]* — /, "\\1")
     |> String.replace(name, "~")
+    |> String.replace(short, "~")
     |> String.replace(
       ~r/\b[Tt]his (creature|artifact|enchantment|land|spell|card|token|Aura|Equipment)\b/,
       "~"
@@ -479,6 +484,31 @@ defmodule Doppelgang.Oracle do
            true
          ), spell_text, tokens}
 
+      # 702.49a: ninjutsu, an ability that works from the hand: "[cost], Return an unblocked
+      # attacker you control to hand: Put this card onto the battlefield from your hand
+      # tapped and attacking."
+      match = Regex.run(~r/^Ninjutsu ((?:\{[^}]+\})+)$/, line) ->
+        ability = %{
+          kind: :activated,
+          cost: [{:mana, mana_cost(Enum.at(match, 1))}, {:return_a, :unblocked_attacker}],
+          targets: [],
+          effects: [{:ninjutsu}]
+        }
+
+        {add(card, :hand_abilities, [ability]), spell_text, tokens}
+
+      # Sneak: "You may cast this spell for [cost] if you also return an unblocked attacker
+      # you control to hand during the declare blockers step. He enters tapped and
+      # attacking." An alternative cost, as ninjutsu is for an ability.
+      match = Regex.run(~r/^Sneak ((?:\{[^}]+\})+)$/, line) ->
+        cost = [{:mana, mana_cost(Enum.at(match, 1))}, {:return_a, :unblocked_attacker}]
+        alternative = %{kind: :sneak, cost: cost, condition: :declare_blockers}
+        {add(card, :alternative_costs, [alternative]), spell_text, tokens}
+
+      # 702.30a: echo.
+      match = Regex.run(~r/^Echo ((?:\{[^}]+\})+)$/, line) ->
+        {Map.put(card, :echo, mana_cost(Enum.at(match, 1))), spell_text, tokens}
+
       # 702.143a: foretell.
       match = Regex.run(~r/^Foretell ((?:\{[^}]+\})+)$/, line) ->
         {Map.put(card, :foretell, mana_cost(Enum.at(match, 1))), spell_text, tokens}
@@ -505,6 +535,13 @@ defmodule Doppelgang.Oracle do
       # 702.166a: bargain.
       line == "Bargain" ->
         {Map.put(card, :bargain, true), spell_text, tokens}
+
+      # 601.2b: "choose a creature you control or reveal a creature card from your hand",
+      # what's chosen kept on the spell (`chosen`).
+      line ==
+          "As an additional cost to cast ~, choose a creature you control or reveal a creature card from your hand." ->
+        {add(card, :additional_costs, [{:choose_a, :creature_or_creature_card}]), spell_text,
+         tokens}
 
       # 601.2b: "As an additional cost to cast this spell, sacrifice a creature."
       match = Regex.run(~r/^As an additional cost to cast ~, sacrifice (an? .+)\.$/, line) ->
@@ -849,12 +886,18 @@ defmodule Doppelgang.Oracle do
     {mana_abilities(cost, mana), %{}}
   end
 
-  # 602.5d: "Activate only as a sorcery": only when its controller could cast a sorcery.
+  # 602.5d: "Activate only as a sorcery": only when its controller could cast a sorcery;
+  # 602.5b: "Activate only once each turn".
   defp activated(cost, text) do
-    {text, sorcery?} =
-      case String.split(text, ~r/\s*Activate only as a sorcery\.$/) do
-        [text, ""] -> {text, true}
-        [text] -> {text, false}
+    {text, sorcery?, once?} =
+      case Regex.run(
+             ~r/^(.+?)\s*Activate only (as a sorcery|once each turn|as a sorcery and only once each turn)\.$/,
+             text
+           ) do
+        [_, text, "as a sorcery"] -> {text, true, false}
+        [_, text, "once each turn"] -> {text, false, true}
+        [_, text, _both] -> {text, true, true}
+        nil -> {text, false, false}
       end
 
     # 107.3: "Spend only black mana on X."
@@ -867,6 +910,7 @@ defmodule Doppelgang.Oracle do
     ctx = effect(text)
     ability = %{kind: :activated, cost: cost, targets: ctx.targets, effects: ctx.effects}
     ability = if x_colour, do: Map.put(ability, :x_colour, x_colour), else: ability
+    ability = if once?, do: Map.put(ability, :once, true), else: ability
     {[if(sorcery?, do: Map.put(ability, :sorcery, true), else: ability)], ctx.tokens}
   end
 
@@ -1117,7 +1161,21 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  defp sentences(sentences, ctx), do: sentences_plain(sentences, ctx)
+  # "Discard a card unless this creature entered this turn."
+  defp sentences([sentence | rest] = all, ctx) do
+    case Regex.run(~r/^(.+) unless ~ entered this turn$/, sentence) do
+      [_, then] ->
+        inner = sentences([then], %{ctx | effects: []})
+
+        sentences(rest, %{
+          inner
+          | effects: ctx.effects ++ [{:if, :not_entered_this_turn, inner.effects}]
+        })
+
+      nil ->
+        sentences_plain(all, ctx)
+    end
+  end
 
   # The effects of `then` only if the condition holds; with "instead", in place of the
   # effect before.
@@ -1235,6 +1293,12 @@ defmodule Doppelgang.Oracle do
     cond do
       text == "you may pay any amount of {E}" ->
         %{ctx | paid: true}
+
+      # Monstrous Emergence: the power of what was chosen as it was cast.
+      text ==
+          "~ deals damage equal to the power of the creature you chose or the card you revealed to target creature" ->
+        {to, ctx} = object("target creature", ctx)
+        emit(ctx, {:damage, {:amount, :chosen_power}, to})
 
       # "~ deals X damage to each creature and each player".
       match =
@@ -1701,6 +1765,7 @@ defmodule Doppelgang.Oracle do
   defp kind(["player"], []), do: :player
   defp kind(["opponent"], []), do: :opponent
   defp kind(["spell"], []), do: :spell
+  defp kind(["spell", "ability"], []), do: :spell_or_ability
   defp kind(["spell"], filters), do: {:spell, filters}
   defp kind(["creature"], []), do: :creature
   defp kind(["creature"], filters), do: {:creature, filters}
@@ -1719,6 +1784,16 @@ defmodule Doppelgang.Oracle do
 
       [type, "card"] when filters == [:from_your_graveyard] ->
         {:card_in_your_graveyard, Enum.map(types ++ [type], &known(@types, &1, "card type"))}
+
+      # "target creature card with mana value 2 or less from your graveyard".
+      [type, "card"] when graveyard? ->
+        limits = List.delete(filters, :from_your_graveyard)
+
+        unless Enum.all?(limits, &match?({:max_mana_value, _}, &1)),
+          do: throw({:unsupported, "target " <> Enum.join(nouns, " or ")})
+
+        {:card_in_your_graveyard, Enum.map(types ++ [type], &known(@types, &1, "card type")),
+         limits}
 
       # A basic land type ("target Forest"), 305.6.
       [type] when types == [] and type in ~w(Plains Island Swamp Mountain Forest) ->

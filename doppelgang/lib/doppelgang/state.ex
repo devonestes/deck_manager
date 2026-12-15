@@ -141,6 +141,7 @@ defmodule Doppelgang.State do
         counters: %{},
         targets: [],
         summoning_sick: to == :battlefield,
+        echo: to == :battlefield and object.card.echo != nil,
         kicked: resolves? and object.kicked,
         unearthed: false,
         x: if(resolves?, do: object.x),

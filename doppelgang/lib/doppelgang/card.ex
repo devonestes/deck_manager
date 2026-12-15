@@ -23,7 +23,8 @@ defmodule Doppelgang.Card do
   `:discard` (discarding the card), and cycling ones have `cycling: true`.
   `graveyard_abilities` work only from its owner's graveyard; their cost
   includes `:exile_from_graveyard`. An ability with `sorcery: true` can be
-  activated only when its controller could cast a sorcery (602.5d).
+  activated only when its controller could cast a sorcery (602.5d); one
+  with `once: true` only once each turn (602.5b).
   `ward` is the cost of its ward ability (702.21), if it has one.
   `kicker` is its kicker cost (702.33), mana; `additional_costs` are costs
   to cast it besides its mana cost (601.2b), such as `{:sacrifice_a,
@@ -47,6 +48,9 @@ defmodule Doppelgang.Card do
   `{:if, :creature_died}` once); `spell_cost_reduction` on a permanent,
   `%{types: types, n: n}`, makes its controller's spells of those types
   cost {n} less ("Instant and sorcery spells you cast cost {1} less").
+
+  `echo` is its echo cost (702.30): mana paid at its controller's first
+  upkeep with it, or it's sacrificed.
 
   Casting from other zones: `escape` (702.138) is a cost for which it may
   be cast from its owner's graveyard, and `escapes_with` the counters it
@@ -199,7 +203,8 @@ defmodule Doppelgang.Card do
     rebound: false,
     foretell: nil,
     cost_reductions: [],
-    spell_cost_reduction: nil
+    spell_cost_reduction: nil,
+    echo: nil
   ]
 
   @type t :: %__MODULE__{}

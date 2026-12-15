@@ -35,7 +35,7 @@ defmodule Doppelgang.Casting do
   (`Doppelgang.Activation`): `{:sacrifice_a, requirement}` and `{:life, n}`.
   """
 
-  alias Doppelgang.{Activation, Card, Decision, Mana, State, Target, Turn}
+  alias Doppelgang.{Activation, Card, Characteristics, Decision, Mana, State, Target, Turn}
 
   # 702.166a: "sacrifice an artifact, enchantment, or token".
   @bargain {:permanent, [{:types_or_token, [:artifact, :enchantment]}]}
@@ -66,7 +66,7 @@ defmodule Doppelgang.Casting do
     alternative =
       for object <- State.hand(s, p),
           %{kind: kind, condition: condition} <- object.card.alternative_costs,
-          timely?(s, p, object.card),
+          kind == :sneak or timely?(s, p, object.card),
           condition?(s, p, condition),
           castable?(s, p, object, kind),
           do: {:cast_with, object.id, kind}
@@ -115,6 +115,10 @@ defmodule Doppelgang.Casting do
   end
 
   defp condition?(_s, _p, nil), do: true
+
+  # Sneak: during its caster's declare blockers step, which also lets a creature be cast
+  # then.
+  defp condition?(s, p, :declare_blockers), do: s.step == :declare_blockers and s.active == p
 
   defp condition?(s, p, {:control, requirement}),
     do:
@@ -340,7 +344,7 @@ defmodule Doppelgang.Casting do
 
   # Tapping, discarding or exiling as a cost; tapping only what leaves the mana payable.
   def decision(%State{pending: {:casting, p, id, [{:cost, kind, _} = choice | _], cost}} = s)
-      when kind in [:tap, :discard, :exile] do
+      when kind in [:tap, :discard, :exile, :return, :choose] do
     ids = choosable(s, p, choice, source_of(s, id), nil)
     ids = if kind == :tap, do: Enum.filter(ids, &Mana.affordable?(s, p, cost, &1)), else: ids
 
@@ -415,7 +419,18 @@ defmodule Doppelgang.Casting do
           Mana.affordable?(s, p, delved(s, p, card, List.delete(cost, symbol))),
           do: {:phyrexian, c}
 
-    steps = steps ++ life
+    # 702.51a: convoke, tapping a creature that can pay something.
+    convoke =
+      if :convoke in card.keywords and spell(s, id).ability == nil,
+        do:
+          for(
+            o <- convokers(s, p),
+            convoke_pays(cost, o) != cost,
+            do: {:convoke, o.id}
+          ),
+        else: []
+
+    steps = steps ++ life ++ convoke
 
     delve =
       if :delve in card.keywords and Enum.any?(cost, &is_integer/1),
@@ -481,10 +496,40 @@ defmodule Doppelgang.Casting do
   defp mode_cost(_card, _chosen), do: []
 
   # 702.66a: with delve, each card in the graveyard can pay for one generic mana.
+  # What's left to pay with mana once delve and convoke have paid what they could (an
+  # estimate for checking a cost is payable: convoke counts only creatures that don't
+  # make mana, so nothing is counted twice).
   defp delved(s, p, card, cost) do
-    if :delve in card.keywords,
-      do: Mana.reduce_generic(cost, length(State.player(s, p).graveyard)),
-      else: cost
+    cost =
+      if :delve in card.keywords,
+        do: Mana.reduce_generic(cost, length(State.player(s, p).graveyard)),
+        else: cost
+
+    if :convoke in card.keywords do
+      sources = for {id, _, _} <- Mana.sources(s, p), do: id
+
+      s
+      |> convokers(p)
+      |> Enum.reject(&(&1.id in sources))
+      |> Enum.reduce(cost, &convoke_pays(&2, &1))
+    else
+      cost
+    end
+  end
+
+  # 702.51a: untapped creatures `p` controls, which convoke may tap (summoning sick or not).
+  defp convokers(s, p),
+    do: for(o <- State.creatures(s, p), not o.tapped, do: o)
+
+  # 702.51a: tapping a creature pays for one mana of its colour or {1}: a symbol of its
+  # colour if there is one, else a generic one.
+  defp convoke_pays(cost, creature) do
+    colours = Card.colours(creature.card)
+
+    case Enum.find(cost, &(&1 in colours)) do
+      nil -> Mana.reduce_generic(cost, 1)
+      symbol -> List.delete(cost, symbol)
+    end
   end
 
   @doc """
@@ -532,6 +577,8 @@ defmodule Doppelgang.Casting do
   defp choice({:tap_a, r}), do: {:cost, :tap, r}
   defp choice({:discard_a, filter}), do: {:cost, :discard, filter}
   defp choice({:exile_a, filter}), do: {:cost, :exile, filter}
+  defp choice({:return_a, r}), do: {:cost, :return, r}
+  defp choice({:choose_a, r}), do: {:cost, :choose, r}
   defp choice(_cost), do: nil
 
   # A spell's costs paid as it's cast (601.2h): those that need a choice, then life.
@@ -590,6 +637,30 @@ defmodule Doppelgang.Casting do
 
   defp choosable(s, p, {:cost, :exile, :other_card}, _source, self),
     do: for(o <- State.player(s, p).graveyard, o.id != self, do: o.id)
+
+  # "Choose a creature you control or reveal a creature card from your hand" (not itself).
+  defp choosable(s, p, {:cost, :choose, :creature_or_creature_card}, _source, self) do
+    creatures = for o <- State.creatures(s, p), do: o.id
+    cards = for o <- State.hand(s, p), o.id != self, Card.creature?(o.card), do: o.id
+    creatures ++ cards
+  end
+
+  # 702.49a: "an unblocked attacker you control", once blockers are declared (509.1h: one
+  # that was blocked stays blocked).
+  defp choosable(s, p, {:cost, :return, :unblocked_attacker}, _source, _self) do
+    blocked = for {_, a} <- s.blocks, do: a
+
+    if s.step in [:declare_blockers, :first_strike_damage, :combat_damage],
+      do:
+        for(
+          id <- s.attackers,
+          id not in blocked,
+          o = State.permanent(s, id),
+          o != nil and o.controller == p,
+          do: id
+        ),
+      else: []
+  end
 
   ## Starting to cast
 
@@ -835,6 +906,36 @@ defmodule Doppelgang.Casting do
     |> continue(p, id, rest, cost)
   end
 
+  # Kept as `{:permanent | :card, id, power}`: a revealed card's power, or a creature's
+  # as it last was if it leaves before the spell resolves (608.2h).
+  def apply(
+        %State{pending: {:casting, p, id, [{:cost, :choose, _} | rest], cost}} = s,
+        {:choose, o}
+      ) do
+    chosen =
+      case State.permanent(s, o) do
+        %{} = creature ->
+          {:permanent, o, Characteristics.power(s, creature)}
+
+        nil ->
+          card = Enum.find(State.hand(s, p), &(&1.id == o))
+          {:card, o, card.card.power}
+      end
+
+    s
+    |> State.update_spell(id, &%{&1 | chosen: chosen})
+    |> State.event({:chose, p, id, o})
+    |> continue(p, id, rest, cost)
+  end
+
+  def apply(
+        %State{pending: {:casting, p, id, [{:cost, :return, _} | rest], cost}} = s,
+        {:return, o}
+      ) do
+    {_, s} = State.leave_battlefield(s, State.permanent(s, o), :hand)
+    continue(s, p, id, rest, cost)
+  end
+
   def apply(
         %State{pending: {:casting, p, id, [{:cost, :exile, _} | rest], cost}} = s,
         {:exile, o}
@@ -901,6 +1002,15 @@ defmodule Doppelgang.Casting do
     |> State.update_player(p, &%{&1 | mana: pool})
     |> State.event({:pay, p, colour})
     |> continue(p, id, [], cost)
+  end
+
+  def apply(%State{pending: {:casting, p, id, [], cost}} = s, {:convoke, creature}) do
+    o = State.permanent(s, creature)
+
+    s
+    |> State.update_permanent(creature, &%{&1 | tapped: true})
+    |> State.event({:convoke, p, o.card.name, creature})
+    |> continue(p, id, [], convoke_pays(cost, o))
   end
 
   # 107.4f, 119.4: paying 2 life for a Phyrexian symbol.

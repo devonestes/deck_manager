@@ -93,6 +93,13 @@ defmodule Doppelgang.Resolution do
             else: object.card.enters_with
 
         s = State.update_permanent(s, object.id, &%{&1 | counters: counters})
+
+        # Sneak: it enters tapped and attacking (506.3: it wasn't declared as an attacker).
+        s =
+          if spell.cast_with == :sneak,
+            do: enter_attacking(s, object.id),
+            else: s
+
         # 303.4f: an Aura spell enters attached to its target.
         s =
           case spell.targets do
@@ -508,6 +515,17 @@ defmodule Doppelgang.Resolution do
   defp holds?(_s, spell, :kicked), do: spell.kicked
   defp holds?(_s, spell, :bargained), do: spell.bargained
   defp holds?(_s, spell, :cast_from_graveyard), do: spell.cast_from == :graveyard
+
+  # "Unless this creature entered this turn": its source is summoning sick, which on its
+  # controller's turn (when it deals combat damage to a player) is the same thing. Once it
+  # has left the battlefield, as if it hadn't (a simplification).
+  defp holds?(s, spell, :not_entered_this_turn) do
+    case State.permanent(s, spell.ability.source) do
+      %{summoning_sick: sick?} -> not sick?
+      nil -> true
+    end
+  end
+
   defp holds?(_s, spell, :not_cast_from_hand), do: spell.cast_from != :hand
 
   # Void: "if a nonland permanent left the battlefield this turn or a spell was warped this
@@ -524,6 +542,11 @@ defmodule Doppelgang.Resolution do
   end
 
   defp run(s, spell, []), do: finish(s, spell)
+
+  # A condition within other effects ("you may draw a card. If you do, discard a card
+  # unless ..."), checked when it's reached.
+  defp run(s, spell, [{:if, condition, inner} | rest]),
+    do: run(s, spell, if(holds?(s, spell, condition), do: inner, else: []) ++ rest)
 
   defp run(s, spell, [effect | rest]) do
     case effect(s, amounts(s, spell, effect), spell) do
@@ -550,6 +573,23 @@ defmodule Doppelgang.Resolution do
   defp amounts(_s, _spell, term), do: term
 
   defp amount(_s, spell, :x), do: spell.x || 0
+
+  defp amount(s, spell, :chosen_power) do
+    case spell.chosen do
+      {:permanent, id, power} ->
+        case State.permanent(s, id) do
+          %{} = o -> Characteristics.power(s, o)
+          nil -> power
+        end
+
+      {:card, _id, power} ->
+        power
+
+      nil ->
+        0
+    end
+  end
+
   defp amount(s, spell, {:plus, n, amount}), do: n + amount(s, spell, amount)
 
   defp amount(s, spell, {:count, requirement}),
@@ -603,6 +643,13 @@ defmodule Doppelgang.Resolution do
       {_, s} = State.move(s, spell.owner, :stack, spell.id, to)
       if to == :hand, do: State.event(s, {:buyback, spell.owner, spell.card.name}), else: s
     end
+  end
+
+  # Tapped and attacking (506.3: never declared, so "whenever this attacks" doesn't
+  # trigger); unblocked, as blockers have been declared (509.1h).
+  defp enter_attacking(s, id) do
+    s = State.update_permanent(s, id, &%{&1 | tapped: true})
+    %{s | attackers: s.attackers ++ [id]}
   end
 
   defp off_stack(%Object{flashback: true}), do: :exile
@@ -742,6 +789,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:sacrifice, i}), do: i
   defp target_index({:return_to_battlefield, i}), do: i
   defp target_index({:rebound}), do: nil
+  defp target_index({:echo, _cost}), do: :source
+  defp target_index({:ninjutsu}), do: nil
   defp target_index({:cast_rebound, _id}), do: :you
   defp target_index({:warp_exile, i}), do: i
 
@@ -1090,6 +1139,33 @@ defmodule Doppelgang.Resolution do
     s
     |> State.update_permanent(o.id, &%{&1 | counters: o.card.enters_with})
     |> State.event({:put_onto_battlefield, p, o.card.name, o.id})
+  end
+
+  # 702.49a: ninjutsu puts the card onto the battlefield from its owner's hand, tapped and
+  # attacking, if it's still there.
+  defp apply_effect(s, {:ninjutsu}, spell, nil) do
+    p = spell.controller
+    id = spell.ability.source
+
+    if Enum.any?(State.hand(s, p), &(&1.id == id)) do
+      {o, s} = State.move(s, p, :hand, id, :battlefield)
+
+      s
+      |> enter_attacking(o.id)
+      |> State.event({:put_onto_battlefield, p, o.card.name, o.id})
+    else
+      s
+    end
+  end
+
+  # 702.30a: echo is paid once: whether or not it is, it isn't due again.
+  defp apply_effect(s, {:echo, cost}, spell, {:permanent, id}) do
+    s = State.update_permanent(s, id, &%{&1 | echo: false})
+    p = spell.controller
+
+    if Mana.affordable?(s, p, cost),
+      do: {:choice, {:pay_or, :pay_unless, p, cost, [], [{:sacrifice, :source}]}, s},
+      else: State.sacrifice(s, p, State.permanent(s, id))
   end
 
   # 702.88a: "you may cast this card from exile without paying its mana cost", if it's

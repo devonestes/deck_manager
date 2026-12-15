@@ -17,7 +17,9 @@ defmodule Doppelgang.Target do
     * `:spell`: a spell on the stack (113.7, 701.6: not an ability);
       `{:spell, filters}`, with `{:types, types}` (one of those card types)
       or `{:not_type, type}` ("noncreature spell")
-    * `:creature_card_in_your_graveyard`, `{:card_in_your_graveyard, types}`
+    * `:spell_or_ability`: a spell or an ability on the stack, `{:spell, id}` too
+    * `:creature_card_in_your_graveyard`, `{:card_in_your_graveyard, types}`,
+      `{:card_in_your_graveyard, types, [{:max_mana_value, n}]}`
 
   Filters on a permanent, as printed on cards ("target nonblack creature"):
 
@@ -63,6 +65,10 @@ defmodule Doppelgang.Target do
   def candidates(game, :opponent, caster, _casting),
     do: for(p <- game.order, p != caster, do: {:player, p})
 
+  # "Target spell or ability": anything on the stack but itself (mana abilities never are).
+  def candidates(game, :spell_or_ability, _caster, casting),
+    do: for(o <- game.stack, o.id != casting, do: {:spell, o.id})
+
   # 113.7, 701.6: abilities on the stack aren't spells.
   def candidates(game, :spell, caster, casting),
     do: candidates(game, {:spell, []}, caster, casting)
@@ -81,9 +87,14 @@ defmodule Doppelgang.Target do
   def candidates(game, :creature_card_in_your_graveyard, caster, casting),
     do: candidates(game, {:card_in_your_graveyard, [:creature]}, caster, casting)
 
-  def candidates(game, {:card_in_your_graveyard, types}, caster, _casting) do
+  def candidates(game, {:card_in_your_graveyard, types}, caster, casting),
+    do: candidates(game, {:card_in_your_graveyard, types, []}, caster, casting)
+
+  # "with mana value 2 or less": `{:max_mana_value, n}`.
+  def candidates(game, {:card_in_your_graveyard, types, filters}, caster, _casting) do
     for o <- game.players[caster].graveyard,
         Enum.any?(types, &(&1 in o.card.types)),
+        Enum.all?(filters, fn {:max_mana_value, n} -> Card.mana_value(o.card) <= n end),
         do: {:card, o.id}
   end
 

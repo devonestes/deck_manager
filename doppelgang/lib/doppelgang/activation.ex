@@ -37,6 +37,7 @@ defmodule Doppelgang.Activation do
           o.controller == p,
           {%{kind: :activated} = ability, i} <- Enum.with_index(Card.abilities(o.card)),
           not restricted?(s, o),
+          not activated_this_turn?(s, o, i, ability),
           activatable?(s, p, o, ability),
           do: {:activate, o.id, i}
 
@@ -54,6 +55,12 @@ defmodule Doppelgang.Activation do
 
     on_battlefield ++ in_hand ++ in_graveyard
   end
+
+  # 602.5b: "Activate only once each turn".
+  defp activated_this_turn?(_s, _o, _i, ability) when not is_map_key(ability, :once), do: false
+
+  defp activated_this_turn?(s, o, i, _ability),
+    do: {:activated, o.id, i} in State.this_turn(s)
 
   # "Its activated abilities can't be activated [unless they're mana abilities]."
   defp restricted?(s, o),
@@ -75,7 +82,7 @@ defmodule Doppelgang.Activation do
   defp payable?(_s, _p, _o, :exile_from_graveyard, _except), do: true
 
   defp payable?(s, p, o, {kind, _} = cost, _except)
-       when kind in [:sacrifice_a, :tap_a, :discard_a, :exile_a],
+       when kind in [:sacrifice_a, :tap_a, :discard_a, :exile_a, :return_a, :choose_a],
        do: Casting.can_pay?(s, p, [cost], o.id, o.id)
 
   # An ability with {X} in its cost is offered only with X at least 1 (a simplification:
@@ -95,7 +102,9 @@ defmodule Doppelgang.Activation do
   @doc "602.2a: the ability goes on the stack; then targets and costs, as for a spell."
   def start(%State{priority: p} = s, id, index) do
     source = State.permanent(s, id)
-    put_on_stack(s, p, source, Enum.at(Card.abilities(source.card), index))
+    ability = Enum.at(Card.abilities(source.card), index)
+    s = if Map.get(ability, :once), do: State.event(s, {:activated, id, index}), else: s
+    put_on_stack(s, p, source, ability)
   end
 
   @doc "An ability of a card in `p`'s hand (cycling), as `start/3`."
