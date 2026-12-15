@@ -132,7 +132,7 @@ defmodule Doppelgang.CountersTest do
 
       {s, _, _, guard} = ready("Fortress Kin-Guard", [{"Plains", 2}])
       s = s |> cast_and_resolve(guard) |> act!(:pass) |> act!(:pass) |> act!(:token)
-      assert [%{token: true} = spirit] = named(s, "Spirit")
+      assert [%{token: true} = spirit] = named(s, "Spirit 1/1")
       assert Characteristics.power(s, spirit) == 1 and Card.colours(spirit.card) == [:W]
     end
   end
@@ -295,7 +295,7 @@ defmodule Doppelgang.CountersTest do
       {angel, s} = bury(s, second, "Serra Angel")
       {bears, s} = bury(s, first, "Grizzly Bears")
       s = s |> cast_and_resolve(horde) |> act!(:pass) |> act!(:pass)
-      zombies = named(s, "Zombie with decayed")
+      zombies = named(s, "Zombie 2/2")
       assert length(zombies) == 2
       # "When you do": the reflexive ability goes on the stack, choosing its targets.
       assert %{kind: :target} = decision(s)
@@ -327,7 +327,7 @@ defmodule Doppelgang.CountersTest do
     do: %{
       o
       | token: true,
-        card: %{Card.token("Zombie with decayed") | name: "Zombie with decayed"}
+        card: %{Card.token("Zombie 2/2") | name: "Zombie 2/2"}
     }
 
   describe "trigger conditions" do

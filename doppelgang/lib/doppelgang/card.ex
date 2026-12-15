@@ -24,15 +24,23 @@ defmodule Doppelgang.Card do
   to cast it besides its mana cost (601.2b), such as `{:sacrifice_a,
   requirement}`. An ability's cost may also include `{:sacrifice_a,
   requirement}` ("Sacrifice a creature", "Sacrifice another creature").
-  Kicked effects: `{:if_kicked, effects}` happen only if it was kicked;
-  `{:kicked_replaces, index, effects}` replaces the effect at that index
-  if it was ("If this spell was kicked, it deals 4 damage instead").
+  Other optional additional costs (601.2b): `buyback` (702.27, mana: if
+  paid, the spell returns to its owner's hand as it resolves), `bargain`
+  (702.166, true: sacrificing an artifact, enchantment or token),
+  `replicate` (702.56, mana, paid any number of times: a copy of the spell
+  for each) and `escalate` (702.120, mana paid for each mode chosen beyond
+  the first).
+  Conditional effects: `{:if, condition, effects}` happen only if the
+  condition holds; `{:replaces_if, condition, index, effects}` replace the
+  effect at that index if it does ("If this spell was kicked, it deals 4
+  damage instead"). Conditions: `:kicked` (702.33d), `:bargained`.
   `flashback` is the cost (as for abilities: mana and life) for which the
   card can be cast from its owner's graveyard (702.34).
 
   A modal spell (700.2) has `spell.modes`, each `%{targets: [index],
   effects: [...]}`, and `spell.choose`, how many modes may be chosen (1, or
-  2 for "choose one or both"). Target indices count across all the modes;
+  2 for "choose one or both"), or `:spree` (702.172: one or more, each
+  with an additional cost, the mode's `cost`). Target indices count across all the modes;
   `spell.targets` and `spell.effects` are all of them, in printed order.
 
   Auras and Equipment (303.4, 301.5): `enchant` is an Aura's enchant
@@ -154,7 +162,11 @@ defmodule Doppelgang.Card do
     ward: nil,
     kicker: nil,
     entwine: nil,
-    additional_costs: []
+    additional_costs: [],
+    buyback: nil,
+    bargain: false,
+    replicate: nil,
+    escalate: nil
   ]
 
   @type t :: %__MODULE__{}
@@ -216,8 +228,13 @@ defmodule Doppelgang.Card do
   @doc """
   700.2: the sets of modes the caster of a modal spell may choose, as lists
   of mode indices in printed order (every single mode, and for "choose one
-  or both", both). Nil for a spell that isn't modal.
+  or both", both; for spree, any one or more). Nil for a spell that isn't
+  modal.
   """
+  def mode_choices(%__MODULE__{spell: %{modes: modes, choose: :spree}}) do
+    for chosen <- subsets(Enum.to_list(0..(length(modes) - 1))), chosen != [], do: chosen
+  end
+
   def mode_choices(%__MODULE__{spell: %{modes: modes, choose: max}}) do
     n = length(modes)
     singles = for i <- 0..(n - 1), do: [i]
@@ -225,6 +242,12 @@ defmodule Doppelgang.Card do
   end
 
   def mode_choices(%__MODULE__{}), do: nil
+
+  # Subsets in printed order, smallest first.
+  defp subsets([]), do: [[]]
+
+  defp subsets([x | rest]),
+    do: Enum.sort_by(subsets(rest) ++ for(t <- subsets(rest), do: [x | t]), &{length(&1), &1})
 
   @doc """
   What a card is for, judged by what it does rather than its name: `:land`,

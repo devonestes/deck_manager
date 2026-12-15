@@ -27,7 +27,7 @@ defmodule Doppelgang.Triggers do
     * `{:step, :end}`: unearth's "exile it at the beginning of the next end
       step" (702.84a)
     * `{:cast_complete, ...}`: "whenever you cast a spell that targets this
-      creature" (heroic)
+      creature" (heroic), and replicate (702.56a)
     * `{:cast, ...}` also: "when you cast this spell" (`:cast_self`), from the
       spell on the stack
     * `{:reflexive, ...}`: "when you do, ..." (603.12)
@@ -213,12 +213,14 @@ defmodule Doppelgang.Triggers do
   # with its targets chosen (601.2i).
   defp triggered(s, {:cast_complete, p, id}) do
     case Enum.find(s.stack, &(&1.id == id)) do
-      %{ability: nil, targets: targets} ->
-        for {:permanent, t} <- Enum.uniq(targets),
-            o = State.permanent(s, t),
-            o != nil and o.controller == p,
-            tr <- triggers(o.card, :targeted_by_your_spell),
-            do: ability(p, t, o.card, tr)
+      %{ability: nil, targets: targets} = spell ->
+        for(
+          {:permanent, t} <- Enum.uniq(targets),
+          o = State.permanent(s, t),
+          o != nil and o.controller == p,
+          tr <- triggers(o.card, :targeted_by_your_spell),
+          do: ability(p, t, o.card, tr)
+        ) ++ replicate(p, spell)
 
       _ ->
         []
@@ -290,6 +292,20 @@ defmodule Doppelgang.Triggers do
       _ ->
         false
     end)
+  end
+
+  # 702.56a: replicate, "when you cast this spell, copy it for each time you paid its
+  # replicate cost".
+  defp replicate(_p, %{replicated: 0}), do: []
+
+  defp replicate(p, spell) do
+    trigger = %{
+      when: :replicate,
+      targets: [],
+      effects: [{:copy_spell, spell.id, spell.replicated}]
+    }
+
+    [ability(p, spell.id, spell.card, trigger)]
   end
 
   # "Whenever another creature you control enters".

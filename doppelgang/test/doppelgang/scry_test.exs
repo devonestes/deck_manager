@@ -50,7 +50,7 @@ defmodule Doppelgang.ScryTest do
     assert Enum.take(library(s, first), 3) == ~w(Mountain Island Forest)
     assert Enum.map(View.for_player(s, first).library_top, & &1.card.name) == ~w(Mountain Island)
     assert View.for_player(s, second).library_top == []
-    assert length(for o <- s.battlefield, o.card.name == "Samurai with vigilance", do: o) == 3
+    assert length(for o <- s.battlefield, o.card.name == "Samurai", do: o) == 3
   end
 
   test "surveil: cards go to the graveyard, in public, or back on top (701.25a)" do

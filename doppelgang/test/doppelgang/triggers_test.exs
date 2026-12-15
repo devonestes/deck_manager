@@ -46,7 +46,7 @@ defmodule Doppelgang.TriggersTest do
     {s, first, second, bolt} = ready("Lightning Bolt", [{"Mountain", 1}])
     {traveler, s} = put(s, second, "Doomed Traveler")
     s = s |> cast(bolt, [{:permanent, traveler}]) |> resolve()
-    [spirit] = for o <- s.battlefield, o.card.name == "Spirit with flying", do: o
+    [spirit] = for o <- s.battlefield, o.card.name == "Spirit", do: o
     assert spirit.controller == second and spirit.token
     assert Characteristics.has?(s, spirit, :flying)
     assert s.priority == first

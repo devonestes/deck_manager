@@ -29,6 +29,7 @@ defmodule Doppelgang.Target do
   Filters on a permanent, as printed on cards ("target nonblack creature"):
 
     * `{:types, types}`: it has one of these card types
+    * `{:types_or_token, types}`: it has one of these card types or is a token
     * `{:colours, colours}`: it's one of these colours ("blue or black")
 
     * `{:not_colour, colour}`: "non[colour]" (105.2), such as `{:not_colour, :B}`
@@ -188,6 +189,10 @@ defmodule Doppelgang.Target do
 
   defp holds?(_game, o, {:types, types}, _caster, _source),
     do: Enum.any?(types, &(&1 in o.card.types))
+
+  # "An artifact, enchantment, or token" (702.166a).
+  defp holds?(_game, o, {:types_or_token, types}, _caster, _source),
+    do: o.token or Enum.any?(types, &(&1 in o.card.types))
 
   defp holds?(_game, o, {:subtype, subtype}, _caster, _source), do: subtype in o.card.subtypes
 

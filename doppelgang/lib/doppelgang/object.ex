@@ -24,6 +24,18 @@ defmodule Doppelgang.Object do
   card. Abilities aren't spells or cards: nothing that counts cards or
   targets spells sees them. `flashback` marks a spell cast with flashback:
   it's exiled whenever it would leave the stack (702.34a).
+
+  How a spell was cast (601.2): `cast_from` is the zone it was cast from
+  (`:hand`, `:graveyard`, `:exile`), `cast_with` the alternative way or
+  cost it was cast with, if any (`:flashback`, `:evoke`, `:escape`, ...;
+  see `Doppelgang.Casting`), which a permanent spell keeps on the
+  battlefield. `x` is the value chosen for X (107.3), for a spell or an
+  activated ability; a permanent keeps it. `buyback` and `bargained` say
+  those optional costs were paid (702.27, 702.166), `replicated` how many
+  times replicate was (702.56). `copy` marks a copy of a
+  spell (707.10): not a card, it ceases to exist when it leaves the stack.
+  `chosen` is what was chosen for a cost such as Monstrous Emergence's
+  ("choose a creature you control or reveal a creature card").
   """
 
   defstruct [
@@ -45,6 +57,14 @@ defmodule Doppelgang.Object do
     skip_untap: false,
     kicked: false,
     unearthed: false,
+    x: nil,
+    cast_from: nil,
+    cast_with: nil,
+    buyback: false,
+    bargained: false,
+    replicated: 0,
+    copy: false,
+    chosen: nil,
     sacrifice_at: nil
   ]
 
