@@ -9,8 +9,8 @@ defmodule Doppelgang.Triggers do
   (`State.trigger_mark`), so any rule that logs an event can trigger
   abilities without knowing about them:
 
-    * `{:enters, ...}`, `{:play_land, ...}`, `{:create_token, ...}`: "when
-      this enters" (603.6a)
+    * `{:enters, ...}`, `{:play_land, ...}`, `{:create_token, ...}`,
+      `{:put_onto_battlefield, ...}`: "when this enters" (603.6a)
     * `{:dies, ...}`: "when this dies", a leaves-the-battlefield ability
       that looks back in time at the creature as it last existed (603.10a)
     * `{:attack, ...}`: "whenever this attacks" (508.3a)
@@ -41,8 +41,9 @@ defmodule Doppelgang.Triggers do
     {active ++ others, s}
   end
 
-  defp triggered(s, {kind, p, name, id}) when kind in [:enters, :play_land, :create_token],
-    do: abilities(s, id, name, p, :enters)
+  defp triggered(s, {kind, p, name, id})
+       when kind in [:enters, :play_land, :create_token, :put_onto_battlefield],
+       do: abilities(s, id, name, p, :enters)
 
   defp triggered(_s, {:dies, owner, name, id}),
     do:

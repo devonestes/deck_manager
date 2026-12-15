@@ -49,27 +49,57 @@ defmodule Doppelgang.Mana do
 
   @doc """
   Whether `p` could pay `cost` from their pool plus their untapped mana
-  sources. Each source makes one fixed mana, which is true of basic lands;
-  sources with a choice of colour will need a proper matching.
+  sources.
   """
-  def affordable?(%State{} = s, p, cost) do
-    available =
-      s
-      |> sources(p)
-      |> Enum.reduce(State.player(s, p).mana, fn {_, _, ability}, pool ->
-        add(pool, ability.add)
+  def affordable?(%State{} = s, p, cost),
+    do: payable?(State.player(s, p).mana, units(s, p), cost)
+
+  @doc """
+  `p`'s untapped mana sources as `{permanent_id, colours}`: each can make
+  one mana of any one of those colours. A dual land has two mana abilities
+  (305.6) but tapping for one uses up the other, so it's one source. Every
+  mana ability so far makes exactly one mana.
+  """
+  def units(%State{} = s, p) do
+    s
+    |> sources(p)
+    |> Enum.group_by(&elem(&1, 0), fn {_, _, ability} -> Map.keys(ability.add) end)
+    |> Enum.map(fn {id, colours} -> {id, colours |> List.flatten() |> Enum.uniq()} end)
+  end
+
+  @doc """
+  Whether `cost` can be paid from `pool` plus `units` (see `units/2`).
+  Each coloured symbol needs its own mana of that colour; generic symbols
+  take whatever is left.
+  """
+  def payable?(pool, units, cost) do
+    {coloured, generic} = Enum.split_with(cost, &is_atom/1)
+    {fixed, flexible} = Enum.split_with(units, &match?({_, [_]}, &1))
+
+    counts =
+      Enum.reduce(fixed, pool, fn {_, [c]}, counts -> Map.update(counts, c, 1, &(&1 + 1)) end)
+
+    # A coloured symbol takes mana that can only be that colour where there is some: that
+    # mana could otherwise only pay generic, which any mana can, so it's never worse.
+    {missing, left} =
+      Enum.reduce(coloured, {[], counts}, fn c, {missing, counts} ->
+        if Map.get(counts, c, 0) > 0,
+          do: {missing, Map.update!(counts, c, &(&1 - 1))},
+          else: {[c | missing], counts}
       end)
 
-    {coloured, generic} = Enum.split_with(cost, &is_atom/1)
+    flexible = Enum.map(flexible, &elem(&1, 1))
 
-    Enum.reduce_while(coloured, available, fn colour, pool ->
-      if Map.get(pool, colour, 0) > 0,
-        do: {:cont, Map.update!(pool, colour, &(&1 - 1))},
-        else: {:halt, nil}
-    end)
-    |> case do
-      nil -> false
-      left -> Enum.sum(Map.values(left)) >= Enum.sum(generic)
-    end
+    Enum.sum(Map.values(left)) + length(flexible) - length(missing) >= Enum.sum(generic) and
+      assign(missing, flexible)
+  end
+
+  # Each colour still missing from a different source that can make it.
+  defp assign([], _units), do: true
+
+  defp assign([c | rest], units) do
+    units
+    |> Enum.with_index()
+    |> Enum.any?(fn {colours, i} -> c in colours and assign(rest, List.delete_at(units, i)) end)
   end
 end

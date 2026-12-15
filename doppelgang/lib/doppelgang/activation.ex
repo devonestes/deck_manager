@@ -4,8 +4,8 @@ defmodule Doppelgang.Activation do
 
   An activated ability is `%{kind: :activated, cost: [part], targets:
   [requirement], effects: [effect]}` in a card's `abilities`. Cost parts:
-  `:tap` ({T}), `:sacrifice` (sacrifice this permanent) and `{:mana,
-  symbols}`. Effects are as for spells (`Doppelgang.Card`); `:source` as
+  `:tap` ({T}), `:sacrifice` (sacrifice this permanent), `{:life, n}` (pay
+  n life, 119.4) and `{:mana, symbols}`. Effects are as for spells (`Doppelgang.Card`); `:source` as
   the target index means the ability's source itself ("this creature gets
   +1/+1").
 
@@ -41,6 +41,8 @@ defmodule Doppelgang.Activation do
   defp payable?(s, _p, o, :tap), do: not o.tapped and not sick?(s, o)
   defp payable?(_s, _p, _o, :sacrifice), do: true
   defp payable?(s, p, _o, {:mana, symbols}), do: Mana.affordable?(s, p, symbols)
+  # 119.4: a player can pay life only if their life total is at least the payment.
+  defp payable?(s, p, _o, {:life, n}), do: State.player(s, p).life >= n
 
   @doc "302.6: a summoning-sick creature without haste can't pay {T}."
   def sick?(game, o),
@@ -51,7 +53,7 @@ defmodule Doppelgang.Activation do
     source = State.permanent(s, id)
     ability = Enum.at(Card.abilities(source.card), index)
     mana = for({:mana, symbols} <- ability.cost, symbol <- symbols, do: symbol)
-    other = Enum.filter(ability.cost, &(&1 in [:tap, :sacrifice]))
+    other = Enum.reject(ability.cost, &match?({:mana, _}, &1))
 
     object = %Object{
       id: s.next_id,
@@ -73,7 +75,7 @@ defmodule Doppelgang.Activation do
   def pay_other_costs(%State{} = s, id) do
     case Enum.find(s.stack, &(&1.id == id)) do
       %Object{ability: %{costs: [_ | _] = costs, source: source}} = object ->
-        s = Enum.reduce(costs, s, &pay(&2, &1, source))
+        s = Enum.reduce(costs, s, &pay(&2, &1, source, object.controller))
         State.update_spell(s, id, fn _ -> %{object | ability: %{object.ability | costs: []}} end)
 
       _ ->
@@ -81,10 +83,15 @@ defmodule Doppelgang.Activation do
     end
   end
 
-  defp pay(s, :tap, source), do: State.update_permanent(s, source, &%{&1 | tapped: true})
+  defp pay(s, :tap, source, _p), do: State.update_permanent(s, source, &%{&1 | tapped: true})
+
+  # 119.4: paying life is losing that much.
+  defp pay(s, {:life, n}, _source, p) do
+    s |> State.update_player(p, &%{&1 | life: &1.life - n}) |> State.event({:pay_life, p, n})
+  end
 
   # 701.17a: to sacrifice a permanent, its controller moves it to its owner's graveyard.
-  defp pay(s, :sacrifice, source) do
+  defp pay(s, :sacrifice, source, _p) do
     {_, s} = State.leave_battlefield(s, State.permanent(s, source), :graveyard)
     s
   end

@@ -46,6 +46,12 @@ defmodule Doppelgang.Card do
     * `{:gain_life_equal_to_power, target}`: the creature's controller gains
       life equal to its power
     * `{:create_tokens, n, token}` (111): `token` names one of `tokens/0`
+    * `{:search_land, land_types}`: its controller searches their library
+      for a land card with one of those land types, puts it onto the
+      battlefield, then shuffles (701.19, fetch lands)
+
+  Lands: the basics, the ten original dual lands (two basic land types
+  each, so two mana abilities, 305.6) and the ten fetch lands.
   """
 
   defstruct [
@@ -257,6 +263,59 @@ defmodule Doppelgang.Card do
            end)
          )
 
+  # The original dual lands: no abilities printed, just two basic land types, each
+  # giving its mana ability (305.6). Not basic: they're limited to four (100.2a).
+  @duals [
+    {"Tundra", :plains, :island},
+    {"Underground Sea", :island, :swamp},
+    {"Badlands", :swamp, :mountain},
+    {"Taiga", :mountain, :forest},
+    {"Savannah", :forest, :plains},
+    {"Scrubland", :plains, :swamp},
+    {"Volcanic Island", :island, :mountain},
+    {"Bayou", :swamp, :forest},
+    {"Plateau", :mountain, :plains},
+    {"Tropical Island", :forest, :island}
+  ]
+
+  # Fetch lands: "{T}, Pay 1 life, Sacrifice this land: Search your library for a
+  # [type] or [type] card, put it onto the battlefield, then shuffle."
+  @fetches [
+    {"Flooded Strand", :plains, :island},
+    {"Polluted Delta", :island, :swamp},
+    {"Bloodstained Mire", :swamp, :mountain},
+    {"Wooded Foothills", :mountain, :forest},
+    {"Windswept Heath", :forest, :plains},
+    {"Marsh Flats", :plains, :swamp},
+    {"Scalding Tarn", :island, :mountain},
+    {"Verdant Catacombs", :swamp, :forest},
+    {"Arid Mesa", :mountain, :plains},
+    {"Misty Rainforest", :forest, :island}
+  ]
+
+  @cards Map.merge(
+           @cards,
+           Map.new(@duals, fn {name, a, b} -> {name, %{types: [:land], subtypes: [a, b]}} end)
+         )
+
+  @cards Map.merge(
+           @cards,
+           Map.new(@fetches, fn {name, a, b} ->
+             {name,
+              %{
+                types: [:land],
+                abilities: [
+                  %{
+                    kind: :activated,
+                    cost: [:tap, {:life, 1}, :sacrifice],
+                    targets: [],
+                    effects: [{:search_land, [a, b]}]
+                  }
+                ]
+              }}
+           end)
+         )
+
   # 305.6: each basic land type gives its land "{T}: Add [mana]".
   @basic_land_mana %{plains: :W, island: :U, swamp: :B, mountain: :R, forest: :G}
 
@@ -355,6 +414,29 @@ defmodule Doppelgang.Card do
       true -> :other
     end
   end
+
+  @doc "The colour of mana each basic land type makes (305.6)."
+  def land_type_colour(type), do: Map.fetch!(@basic_land_mana, type)
+
+  @doc """
+  The colours of mana a land could give its controller: from its mana
+  abilities, or for a fetch land, those of the land types it finds.
+  """
+  def land_colours(%__MODULE__{abilities: abilities}) do
+    for ability <- abilities, colour <- ability_colours(ability), uniq: true, do: colour
+  end
+
+  defp ability_colours(%{kind: :mana, add: add}), do: Map.keys(add)
+
+  defp ability_colours(%{effects: effects}),
+    do: for({:search_land, types} <- effects, type <- types, do: land_type_colour(type))
+
+  @doc "Whether this is a fetch land: an ability that searches for a land."
+  def fetch?(%__MODULE__{abilities: abilities}),
+    do:
+      Enum.any?(abilities, fn a ->
+        Enum.any?(Map.get(a, :effects, []), &match?({:search_land, _}, &1))
+      end)
 
   @doc "The colours of mana in a cost, one entry per coloured symbol."
   def coloured_symbols(%__MODULE__{mana_cost: cost}), do: Enum.filter(cost, &is_atom/1)

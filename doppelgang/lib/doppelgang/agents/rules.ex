@@ -13,8 +13,13 @@ defmodule Doppelgang.Agents.Rules do
       battlefield.
     * Lands: plays one whenever it can, picking the colour its hand needs
       most (enough for two of each spell in it).
-    * Mana: never taps a land except to pay for a spell, and then only the
-      colour the cost asks for, keeping blue for last.
+    * Mana: never taps a land except to pay for a spell. For a coloured
+      symbol it taps a source that makes only that colour if it has one
+      (a basic before a dual land); for generic mana, the source whose
+      colours the rest of its hand needs least, keeping blue for last.
+    * Fetch lands: cracks one as soon as it can, unless that would cost its
+      last life or its library has nothing left to find. Fetches a dual
+      land before a basic, and otherwise the colour its hand is short of.
     * Its own turn: discard spells first, in the first main phase; then
       creatures, the most expensive first: in the first main phase if they
       have haste or none of its creatures can attack, otherwise after
@@ -75,6 +80,7 @@ defmodule Doppelgang.Agents.Rules do
       play_or_draw: Keyword.get(opts, :play_or_draw, :draw),
       counter_at: Keyword.get(opts, :counter_at, 6),
       block_at: Keyword.get(opts, :block_at, 12),
+      deck: Keyword.get(opts, :deck),
       opponent_deck: Keyword.get(opts, :opponent_deck),
       counting: Keyword.get(opts, :counting, true),
       bolt_risk: Keyword.get(opts, :bolt_risk, 0.0),
@@ -113,12 +119,30 @@ defmodule Doppelgang.Agents.Rules do
     cond do
       colour = Enum.find(from_pool, &(&1 in cost)) -> {:pay, colour}
       from_pool != [] -> {:pay, hd(from_pool)}
-      true -> tap_for(view, options, Enum.find(cost, &is_atom/1))
+      true -> tap_for(view, options, cost)
     end
   end
 
+  # A dual land first (both colours), otherwise the land whose colours the hand needs most.
+  defp decide(_view, %Decision{kind: :search, context: %{found: []}}, _config), do: :fail_to_find
+
+  defp decide(view, %Decision{kind: :search, context: %{found: found}}, _config) do
+    deficit = colour_deficit(view)
+
+    land =
+      Enum.max_by(found, fn land ->
+        colours = Card.land_colours(land.card)
+        short = Enum.count(colours, &(Map.get(deficit, &1, 0) > 0))
+        need = colours |> Enum.map(&Map.get(deficit, &1, 0)) |> Enum.max(fn -> 0 end)
+        {length(colours), short, need}
+      end)
+
+    {:search, land.id}
+  end
+
   defp decide(view, %Decision{kind: :priority, options: options}, config) do
-    land_to_play(view, options) || counter_to_cast(view, options, config) ||
+    land_to_play(view, options) || fetch_to_crack(view, options, config) ||
+      counter_to_cast(view, options, config) ||
       burn_to_cast(view, options, config) || discard_to_cast(view, options, config) ||
       creature_to_cast(view, options) || (config.spells && Spells.to_cast(view, options)) ||
       (config.spells && Spells.to_activate(view, options)) || :pass
@@ -237,6 +261,45 @@ defmodule Doppelgang.Agents.Rules do
     end)
     |> Enum.frequencies()
     |> Map.new(fn {colour, n} -> {colour, n - Map.get(sources, colour, 0)} end)
+  end
+
+  # A fetch land is cracked at once: it thins the library before the next draw and its
+  # mana is ready whenever it's wanted. Not for the last point of life (119.4 lets a player
+  # pay it, and then they lose), nor with nothing left in the library to find.
+  defp fetch_to_crack(view, options, config) do
+    Enum.find(options, fn
+      {:activate, id, i} ->
+        source = object(view.battlefield, id)
+        ability = source && Enum.at(Card.abilities(source.card), i)
+
+        case ability do
+          %{kind: :activated, effects: [{:search_land, types}]} ->
+            view.players[view.player].life > 1 and findable?(view, types, config)
+
+          _ ->
+            false
+        end
+
+      _ ->
+        false
+    end)
+  end
+
+  # Whether its library still holds a land with one of these types: its decklist less
+  # what's been seen and what's in its hand. Without the decklist it assumes so.
+  defp findable?(_view, _types, %{deck: nil}), do: true
+
+  defp findable?(view, types, config) do
+    in_hand = view.hand |> Enum.map(& &1.card.name) |> Enum.frequencies()
+
+    view
+    |> Knowledge.unseen(view.player, config.deck)
+    |> Enum.any?(fn {name, n} ->
+      card = Card.get(name)
+
+      n > Map.get(in_hand, name, 0) and Card.land?(card) and
+        Enum.any?(card.subtypes, &(&1 in types))
+    end)
   end
 
   defp counter_to_cast(view, options, config) do
@@ -681,19 +744,35 @@ defmodule Doppelgang.Agents.Rules do
 
   ## Paying
 
-  defp tap_for(view, options, colour) do
-    lands =
-      for {:activate, id, _} = option <- options,
-          land = object(view.battlefield, id),
-          do: {option, colours(land)}
+  # For the first coloured symbol some source can make, the source that makes it and the
+  # fewest other colours (a basic land before a dual); for generic mana, the source whose
+  # colours the rest of the hand needs least, keeping blue for last. The engine only offers
+  # taps that leave the rest of the cost payable.
+  defp tap_for(view, options, cost) do
+    taps =
+      for {:activate, id, i} = option <- options,
+          source = object(view.battlefield, id),
+          ability = Enum.at(Card.abilities(source.card), i),
+          do: {option, Map.keys(ability.add), colours(source)}
 
-    case Enum.find(lands, fn {_, colours} -> colour in colours end) do
-      {option, _} ->
-        option
+    demand = view.hand |> Enum.flat_map(&Card.coloured_symbols(&1.card)) |> Enum.frequencies()
 
-      nil ->
-        lands |> Enum.min_by(fn {_, colours} -> if :U in colours, do: 1, else: 0 end) |> elem(0)
+    spare = fn colours ->
+      {length(colours), Enum.sum(Enum.map(colours, &Map.get(demand, &1, 0))), :U in colours}
     end
+
+    coloured =
+      cost
+      |> Enum.filter(&is_atom/1)
+      |> Enum.find_value(fn colour ->
+        case Enum.filter(taps, fn {_, makes, _} -> colour in makes end) do
+          [] -> nil
+          makers -> Enum.min_by(makers, fn {_, _, colours} -> spare.(colours) end)
+        end
+      end)
+
+    {option, _, _} = coloured || Enum.min_by(taps, fn {_, _, colours} -> spare.(colours) end)
+    option
   end
 
   ## Cards
@@ -720,13 +799,8 @@ defmodule Doppelgang.Agents.Rules do
   defp creatures(view, p),
     do: for(o <- view.battlefield, o.controller == p, Card.creature?(o.card), do: o)
 
-  defp colours(object),
-    do:
-      for(
-        %{kind: :mana, add: add} <- Card.abilities(object.card),
-        colour <- Map.keys(add),
-        do: colour
-      )
+  # The colours a permanent can make, a fetch land's being those it can find.
+  defp colours(object), do: Card.land_colours(object.card)
 
   defp my_lands(view), do: lands(view, view.player)
 

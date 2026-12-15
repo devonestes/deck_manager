@@ -92,8 +92,10 @@ defmodule Doppelgang.Agents.Exchange do
     # make one, and the value function never saw a player hold a land back, so it can't judge it.
     known_decks? = agent.deck != nil and agent.opponent_deck != nil
 
+    # Cracking a fetch land too: it costs a life and gains nothing the value function sees.
     searchable? =
-      known_decks? and decision.kind == :priority and not match?({:play_land, _}, rules_choice)
+      known_decks? and decision.kind == :priority and not match?({:play_land, _}, rules_choice) and
+        not fetch?(view, rules_choice)
 
     cond do
       decision.kind == :attack and known_decks? and agent.attacks ->
@@ -475,13 +477,13 @@ defmodule Doppelgang.Agents.Exchange do
 
   ## Options
 
-  # One option per distinct card or ability, and no tapping for mana or playing lands at
-  # priority.
+  # One option per distinct card or ability, and no tapping for mana, playing lands or
+  # cracking fetch lands at priority.
   defp candidates(view, options) do
     options
     |> Enum.filter(fn
       {:play_land, _} -> false
-      {:activate, id, i} -> activated?(view, id, i)
+      {:activate, id, i} = option -> activated?(view, id, i) and not fetch?(view, option)
       _ -> true
     end)
     |> Enum.uniq_by(fn
@@ -502,6 +504,15 @@ defmodule Doppelgang.Agents.Exchange do
       o -> match?(%{kind: :activated}, Enum.at(Card.abilities(o.card), i))
     end
   end
+
+  defp fetch?(view, {:activate, id, _}) do
+    case Enum.find(view.battlefield, &(&1.id == id)) do
+      nil -> false
+      o -> Card.fetch?(o.card)
+    end
+  end
+
+  defp fetch?(_view, _option), do: false
 
   defp colours(object),
     do: for(%{kind: :mana, add: add} <- Card.abilities(object.card), c <- Map.keys(add), do: c)

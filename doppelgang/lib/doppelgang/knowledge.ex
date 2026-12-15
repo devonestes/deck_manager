@@ -184,6 +184,10 @@ defmodule Doppelgang.Knowledge do
     %{t | dist: dist, hand: h - 1}
   end
 
+  # A land searched out of their library (a fetch land): one fewer land among the hidden cards.
+  defp track({:put_onto_battlefield, p, _, _}, t, p, _, _, _),
+    do: %{t | lands_seen: t.lands_seen + 1, cards_seen: t.cards_seen + 1}
+
   defp track({:cast, p, _, _}, t, p, _, _, _),
     do: %{t | hand: t.hand - 1, cards_seen: t.cards_seen + 1}
 

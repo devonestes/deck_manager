@@ -27,6 +27,8 @@ defmodule Doppelgang.Decision do
     * `:choose_discard` (Duress, while it resolves): `{:choose, card_id}`;
       context `%{player: whose_hand, revealed: [objects]}`
     * `:discard` (514.1, hand size): `{:discard, card_id}`, one card at a time
+    * `:search` (a fetch land resolving): `{:search, card_id}` or `:fail_to_find`;
+      context `%{found: [objects]}`, one of each matching card in the library
   """
 
   defstruct [:player, :kind, options: [], context: %{}]
