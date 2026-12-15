@@ -30,11 +30,13 @@ defmodule Doppelgang.Resolution do
       (see `Doppelgang.Target`) to its owner's hand, `{:choose, permanent_id}`
       (decision kind `:return_to_hand`; its context's `source` is the
       ability's source)
-    * `{:unless_pays, player, cost, spell_id}` ("counter target spell unless
-      its controller pays {3}"): the spell's controller pays the cost a step
-      at a time, as when casting (`{:pay, colour}`, `{:activate, id, index}`),
-      or `:decline`s and the spell is countered (decision kind `:pay_unless`;
-      only steps that leave the rest payable are offered)
+    * `{:pay_or, kind, player, cost, paid, declined}`: the player pays the
+      cost a step at a time, as when casting (`{:pay, colour}`, `{:activate,
+      id, index}`; only steps that leave the rest payable are offered), and
+      then the `paid` effects happen; or `:decline`s, and the `declined`
+      ones do. Decision kind `:pay_unless` ("counter target spell unless its
+      controller pays {3}", 118.12: declining counters it) or `:may_pay`
+      ("you may pay {W/B}. If you do, ...")
     * `{:search, player, filter, to}` (`{:search_land, filter, to}`): the
       player picks a land card the filter allows from their library,
       `{:search, card_id}`,
@@ -130,12 +132,12 @@ defmodule Doppelgang.Resolution do
     }
   end
 
-  def decision(%State{pending: {:resolving, _, {:unless_pays, p, cost, id}, _}} = s) do
+  def decision(%State{pending: {:resolving, _, {:pay_or, kind, p, cost, _, _}, _}} = s) do
     %Decision{
       player: p,
-      kind: :pay_unless,
+      kind: kind,
       options: [:decline | Mana.payment_options(s, p, cost)],
-      context: %{cost: cost, spell: id}
+      context: %{cost: cost}
     }
   end
 
@@ -256,12 +258,15 @@ defmodule Doppelgang.Resolution do
     run(s, spell, rest)
   end
 
-  def apply(%State{pending: {:resolving, sid, {:unless_pays, p, cost, id}, rest}} = s, choice) do
+  def apply(
+        %State{pending: {:resolving, sid, {:pay_or, kind, p, cost, paid, declined}, rest}} = s,
+        choice
+      ) do
     spell = Enum.find(s.stack, &(&1.id == sid))
 
     case choice do
       :decline ->
-        %{s | pending: nil} |> counter(spell, id) |> run(spell, rest)
+        run(%{s | pending: nil}, spell, declined ++ rest)
 
       {:activate, source, i} ->
         Mana.activate(s, p, source, i)
@@ -271,8 +276,8 @@ defmodule Doppelgang.Resolution do
         s = s |> State.update_player(p, &%{&1 | mana: pool}) |> State.event({:pay, p, colour})
 
         if cost == [],
-          do: run(%{s | pending: nil}, spell, rest),
-          else: %{s | pending: {:resolving, sid, {:unless_pays, p, cost, id}, rest}}
+          do: run(%{s | pending: nil}, spell, paid ++ rest),
+          else: %{s | pending: {:resolving, sid, {:pay_or, kind, p, cost, paid, declined}, rest}}
     end
   end
 
@@ -347,6 +352,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:damage, _amount, i}), do: i
   defp target_index({:counter, i}), do: i
   defp target_index({:counter_unless_pays, _cost, i}), do: i
+  defp target_index({:countered, _spell_id}), do: nil
+  defp target_index({:may_pay, _cost, _effects}), do: :you
   defp target_index({:reveal_hand, i}), do: i
   defp target_index({:choose_discard, i, _filter}), do: i
   defp target_index({:discard, _n, who}), do: who
@@ -364,6 +371,9 @@ defmodule Doppelgang.Resolution do
   defp target_index({:gain_life_equal_to_power, i}), do: i
   defp target_index({:create_tokens, _n, _token}), do: :you
   defp target_index({:pump_attackers, _power, _toughness, _which}), do: nil
+  defp target_index({:pump_all, _power, _toughness, _keywords}), do: :you
+  defp target_index({:adapt, _n}), do: :source
+  defp target_index({:untap, i}), do: i
   defp target_index({:search_land, _filter, _to}), do: :you
   defp target_index({:get_energy, _n, who}), do: who
   defp target_index({:may_pay_energy, _n, _effects}), do: nil
@@ -381,8 +391,17 @@ defmodule Doppelgang.Resolution do
     p = Enum.find(s.stack, &(&1.id == id)).controller
 
     if Mana.affordable?(s, p, cost),
-      do: {:choice, {:unless_pays, p, cost, id}},
+      do: {:choice, {:pay_or, :pay_unless, p, cost, [], [{:countered, id}]}},
       else: counter(s, spell, id)
+  end
+
+  defp apply_effect(s, {:countered, id}, spell, nil), do: counter(s, spell, id)
+
+  # "You may pay {W/B}. If you do, ...": if they can, they choose.
+  defp apply_effect(s, {:may_pay, cost, effects}, _spell, {:player, p}) do
+    if Mana.affordable?(s, p, cost),
+      do: {:choice, {:pay_or, :may_pay, p, cost, effects, []}},
+      else: s
   end
 
   # A revealed hand is shown to every player.
@@ -456,6 +475,28 @@ defmodule Doppelgang.Resolution do
       s -> State.add_effect(s, id, %{power: power, toughness: toughness})
     end
   end
+
+  # 611.2c: "creatures you control get +1/+0" affects the creatures there as it resolves.
+  defp apply_effect(s, {:pump_all, power, toughness, keywords}, spell, {:player, p}) do
+    change = %{power: power, toughness: toughness}
+    change = if keywords == [], do: change, else: Map.put(change, :keywords, keywords)
+
+    for o <- s.battlefield, o.controller == p, Card.creature?(o.card), reduce: s do
+      s -> State.add_effect(s, o.id, change)
+    end
+    |> State.event({:pump_all, spell.card.name, p, power, toughness})
+  end
+
+  # 701.46a: adapt N, if it has no +1/+1 counters.
+  defp apply_effect(s, {:adapt, n}, spell, {:permanent, id}) do
+    if Map.get(State.permanent(s, id).counters, :p1p1, 0) > 0,
+      do: s,
+      else: apply_effect(s, {:put_counters, :p1p1, n, :source}, spell, {:permanent, id})
+  end
+
+  # 701.26b: to untap a permanent, return it to upright.
+  defp apply_effect(s, {:untap, _}, _spell, {:permanent, id}),
+    do: s |> State.update_permanent(id, &%{&1 | tapped: false}) |> State.event({:untap, id})
 
   # 701.26a: to tap a permanent, turn it sideways.
   defp apply_effect(s, {:tap, _}, _spell, {:permanent, id}),

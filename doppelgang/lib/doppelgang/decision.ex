@@ -31,9 +31,10 @@ defmodule Doppelgang.Decision do
     * `:discard` (514.1, hand size): `{:discard, card_id}`, one card at a time
     * `:search` (a search for a land resolving): `{:search, card_id}` or `:fail_to_find`;
       context `%{found: [objects]}`, one of each matching card in the library
-    * `:pay_unless` ("counter target spell unless its controller pays"):
-      `:decline`, or `{:pay, colour}` and `{:activate, permanent_id, index}`
-      as for `:pay`; context `%{cost: cost_left, spell: spell_id}`
+    * `:pay_unless` ("counter target spell unless its controller pays") and
+      `:may_pay` ("you may pay {W/B}. If you do, ..."): `:decline`, or
+      `{:pay, colour}` and `{:activate, permanent_id, index}` as for `:pay`;
+      context `%{cost: cost_left}`
     * `:return_to_hand` (a bounceland's trigger resolving): `{:choose,
       land_id}`, a land of theirs to return to hand; context `%{source: id}`
   """

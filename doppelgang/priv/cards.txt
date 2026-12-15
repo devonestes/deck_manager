@@ -1015,3 +1015,72 @@ Wither and Bloom {1}{B}
 Instant
 Target creature gets -3/-3 until end of turn.
 {1}{B}, Exile this card from your graveyard: Put a +1/+1 counter on target creature you control. Activate only as a sorcery.
+
+Arbor Elf {G}
+Creature — Elf Druid 1/1
+{T}: Untap target Forest.
+
+Dimir Guildmage {U/B}{U/B}
+Creature — Human Wizard 2/2
+({U/B} can be paid with either {U} or {B}.)
+{3}{U}: Target player draws a card. Activate only as a sorcery.
+{3}{B}: Target player discards a card. Activate only as a sorcery.
+
+Eagles of the North {5}{W}
+Creature — Bird Soldier 3/3
+Flying
+When this creature enters, creatures you control get +1/+0 and gain first strike until end of turn.
+Plainscycling {1} ({1}, Discard this card: Search your library for a Plains card, reveal it, put it into your hand, then shuffle.)
+
+Judge's Familiar {W/U}
+Creature — Bird 1/1
+Flying
+Sacrifice this creature: Counter target instant or sorcery spell unless its controller pays {1}.
+
+Kingpin's Pet {1}{W}{B}
+Creature — Thrull 2/2
+Flying
+Extort (Whenever you cast a spell, you may pay {W/B}. If you do, each opponent loses 1 life and you gain that much life.)
+
+Monastery Swiftspear {R}
+Creature — Human Monk 1/2
+Haste
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+
+Rally the Peasants {2}{W}
+Instant
+Creatures you control get +2/+0 until end of turn.
+Flashback {2}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Seeker of the Way {1}{W}
+Creature — Human Warrior 2/2
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+Whenever you cast a noncreature spell, this creature gains lifelink until end of turn.
+
+Shipwreck Dowser {3}{U}{U}
+Creature — Merfolk Wizard 3/3
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+When this creature enters, return target instant or sorcery card from your graveyard to your hand.
+
+Shore Up {U}
+Instant
+Target creature you control gets +1/+1 and gains hexproof until end of turn. Untap it. (It can't be the target of spells or abilities your opponents control.)
+
+Syndic of Tithes {1}{W}
+Creature — Human Cleric 2/2
+Extort (Whenever you cast a spell, you may pay {W/B}. If you do, each opponent loses 1 life and you gain that much life.)
+
+Tempest Angler {1}{U/R}{U/R}
+Creature — Otter Wizard 2/2
+Whenever you cast a noncreature spell, put a +1/+1 counter on this creature.
+
+Tithe Drinker {W}{B}
+Creature — Vampire 2/1
+Lifelink (Damage dealt by this creature also causes you to gain that much life.)
+Extort (Whenever you cast a spell, you may pay {W/B}. If you do, each opponent loses 1 life and you gain that much life.)
+
+Vizier of Tumbling Sands {2}{U}
+Creature — Human Cleric 1/3
+{T}: Untap another target permanent.
+Cycling {1}{U} ({1}{U}, Discard this card: Draw a card.)
+When you cycle this card, untap target permanent.

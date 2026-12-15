@@ -98,7 +98,7 @@ defmodule Doppelgang.Oracle do
   @target_suffix "(?: from your graveyard| an opponent controls| you control| you don't control" <>
                    "| with (?:total power and toughness|power|mana value) \\d+ or less| without flying)"
   @target "(?:any target|(?:another )?target [a-z, ]*?" <>
-            "(?:creature|artifact|enchantment|land|permanent|player|opponent|spell|card|planeswalker)" <>
+            "(?:creature|artifact|enchantment|land|permanent|player|opponent|spell|card|planeswalker|Plains|Island|Swamp|Mountain|Forest)" <>
             "#{@target_suffix}*)"
   # An object an effect acts on: a target, or one already mentioned.
   @object "(?:#{@target}|it|~|that permanent|that creature)"
@@ -184,9 +184,16 @@ defmodule Doppelgang.Oracle do
 
   defp mana_cost(cost) do
     for [_, symbol] <- Regex.scan(~r/\{([^}]+)\}/, cost) do
-      case Integer.parse(symbol) do
-        {n, ""} -> n
-        _ -> known(@mana, symbol, "mana symbol")
+      case {Integer.parse(symbol), String.split(symbol, "/")} do
+        {{n, ""}, _} ->
+          n
+
+        # 107.4e: a hybrid symbol, paid with either colour.
+        {_, [a, b]} when is_map_key(@mana, a) and is_map_key(@mana, b) ->
+          {:hybrid, @mana[a], @mana[b]}
+
+        _ ->
+          known(@mana, symbol, "mana symbol")
       end
     end
   end
@@ -249,7 +256,23 @@ defmodule Doppelgang.Oracle do
         battle_cry =
           for _ <- battle_cry, do: trigger(:attacks, [], [{:pump_attackers, 1, 0, :others}])
 
-        {add(card, :triggers, battle_cry), spell_text, tokens}
+        # 702.108a: "whenever you cast a noncreature spell, this creature gets +1/+1 until
+        # end of turn". It keeps the keyword, so agents can see it.
+        prowess =
+          for :prowess <- keywords,
+              do: trigger(:you_cast_noncreature, [], [{:pump, 1, 1, :source}])
+
+        # 702.101a: "whenever you cast a spell, you may pay {W/B}. If you do, each opponent
+        # loses 1 life and you gain that much life."
+        extort =
+          for :extort <- keywords,
+              do:
+                trigger(:you_cast_spell, [], [
+                  {:may_pay, [{:hybrid, :W, :B}],
+                   [{:lose_life, 1, :each_opponent}, {:gain_life, 1, :you}]}
+                ])
+
+        {add(card, :triggers, battle_cry ++ prowess ++ extort), spell_text, tokens}
 
       # 702.29a, 702.29e: cycling and landcycling, abilities of the card in hand.
       match = Regex.run(~r/^(?:(\w+|Basic land)c|C)ycling ((?:\{[^}]+\})+)$/, line) ->
@@ -313,7 +336,12 @@ defmodule Doppelgang.Oracle do
   defp keywords(line) do
     words = line |> String.downcase() |> String.split(", ")
 
-    special = %{"battle cry" => :battle_cry, "devoid" => :devoid}
+    special = %{
+      "battle cry" => :battle_cry,
+      "devoid" => :devoid,
+      "prowess" => :prowess,
+      "extort" => :extort
+    }
 
     if Enum.all?(words, &(&1 in @keywords or Map.has_key?(special, &1))),
       do: Enum.map(words, &(Map.get(@keyword_atoms, &1) || special[&1]))
@@ -327,6 +355,8 @@ defmodule Doppelgang.Oracle do
   defp events("~ attacks"), do: [:attacks]
   defp events("the beginning of your upkeep"), do: [:your_upkeep]
   defp events("you cast an instant or sorcery spell"), do: [:you_cast_instant_or_sorcery]
+  defp events("you cast a noncreature spell"), do: [:you_cast_noncreature]
+  defp events("you cast a spell"), do: [:you_cast_spell]
   defp events("you cycle ~"), do: [:cycle]
   defp events(event), do: throw({:unsupported, event})
 
@@ -643,6 +673,28 @@ defmodule Doppelgang.Oracle do
         {what, ctx} = object(Enum.at(match, 1), ctx)
         emit(ctx, {:return_to_hand, what})
 
+      # 701.46a: adapt.
+      match = Regex.run(~r/^adapt (\d+)$/, text) ->
+        emit(ctx, {:adapt, String.to_integer(Enum.at(match, 1))})
+
+      # 701.26b: untap.
+      match = Regex.run(~r/^untap (#{@object})$/, text) ->
+        {what, ctx} = object(Enum.at(match, 1), ctx)
+        emit(ctx, {:untap, what})
+
+      # 611.2c: only the creatures on the battlefield as it resolves.
+      match =
+          Regex.run(
+            ~r/^creatures you control get ([+-]\d+)\/([+-]\d+)(?: and gain (#{@keyword}(?: and #{@keyword})*))? until end of turn$/,
+            text
+          ) ->
+        [_, power, toughness | keywords] = match
+
+        keywords =
+          for k <- keywords, k != "", k <- String.split(k, " and "), do: @keyword_atoms[k]
+
+        emit(ctx, {:pump_all, String.to_integer(power), String.to_integer(toughness), keywords})
+
       match = Regex.run(~r/^put #{@number} \+1\/\+1 counters? on (#{@object})$/, text) ->
         [_, n, what] = match
         {what, ctx} = object(what, ctx)
@@ -814,6 +866,10 @@ defmodule Doppelgang.Oracle do
 
       [type, "card"] when filters == [:from_your_graveyard] ->
         {:card_in_your_graveyard, Enum.map(types ++ [type], &known(@types, &1, "card type"))}
+
+      # A basic land type ("target Forest"), 305.6.
+      [type] when types == [] and type in ~w(Plains Island Swamp Mountain Forest) ->
+        {:permanent, [{:subtype, land_type(type)} | filters]}
 
       [type] when not graveyard? ->
         types = Enum.map(types ++ [type], &known(@types, &1, "card type"))

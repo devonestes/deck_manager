@@ -143,7 +143,7 @@ defmodule Mix.Tasks.Doppelgang.TuneDecks do
       for card <- Card.known(),
           c = Card.get(card),
           not Card.land?(c),
-          Enum.all?(Card.coloured_symbols(c), &(&1 in colours)),
+          Card.castable_with?(c, colours),
           card not in spells,
           do: card
 

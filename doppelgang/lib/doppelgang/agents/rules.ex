@@ -215,12 +215,17 @@ defmodule Doppelgang.Agents.Rules do
     end)
   end
 
-  # Paying for a spell an opponent would counter unless it pays: always, if it can.
-  defp decide(view, %Decision{kind: :pay_unless, options: options} = decision, config) do
-    case List.delete(options, :decline) do
-      [] -> :decline
-      steps -> decide(view, %{decision | kind: :pay, options: steps}, config)
-    end
+  # Paying for a spell an opponent would counter unless it pays: always, if it can. An
+  # optional payment (extort): with mana left over once the hand's cheapest spell is paid
+  # for, or with nothing left in hand to cast. (Paying a step leaves that unchanged, so it
+  # finishes what it starts.)
+  defp decide(view, %Decision{kind: kind, options: options} = decision, config)
+       when kind in [:pay_unless, :may_pay] do
+    steps = List.delete(options, :decline)
+
+    if steps != [] and (kind == :pay_unless or spare_mana?(view, decision.context.cost)),
+      do: decide(view, %{decision | kind: :pay, options: steps}, config),
+      else: :decline
   end
 
   # A dual land first (both colours), otherwise the land whose colours the hand needs most.
@@ -566,6 +571,14 @@ defmodule Doppelgang.Agents.Rules do
         mana_open(view, spell.controller) <
           Enum.sum(for x <- cost, do: if(is_integer(x), do: x, else: 1))
     end
+  end
+
+  defp spare_mana?(view, cost) do
+    cheapest =
+      for(o <- view.hand, not Card.land?(o.card), do: Card.mana_value(o.card))
+      |> Enum.min(fn -> 0 end)
+
+    mana_open(view, view.player) - length(cost) >= cheapest
   end
 
   # Mana a player could still make: their pool and their untapped mana sources.

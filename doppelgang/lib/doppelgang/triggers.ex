@@ -15,7 +15,8 @@ defmodule Doppelgang.Triggers do
       that looks back in time at the creature as it last existed (603.10a)
     * `{:attack, ...}`: "whenever this attacks" (508.3a)
     * `{:step, :upkeep}`: "at the beginning of your upkeep" (503.1)
-    * `{:cast, ...}`: "whenever you cast an instant or sorcery spell" (601.2i)
+    * `{:cast, ...}`: "whenever you cast a spell", "a noncreature spell",
+      "an instant or sorcery spell" (601.2i)
     * `{:cycle, ...}`: "when you cycle this card" (702.29d)
 
   603.3b: the active player puts all of theirs on the stack first, in the
@@ -58,18 +59,23 @@ defmodule Doppelgang.Triggers do
   defp triggered(s, {:attack, p, attackers}),
     do: Enum.flat_map(attackers, fn {id, name} -> abilities(s, id, name, p, :attacks) end)
 
-  # "Whenever you cast an instant or sorcery spell" (603.2: it triggers as the spell is cast).
+  # "Whenever you cast a spell", "a noncreature spell", "an instant or sorcery spell" (603.2:
+  # it triggers as the spell is cast).
   defp triggered(s, {:cast, p, name, _id}) do
     card = Card.get_any(name)
 
-    if Card.instant?(card) or Card.sorcery?(card) do
-      for o <- s.battlefield,
-          o.controller == p,
-          t <- triggers(o.card, :you_cast_instant_or_sorcery),
-          do: ability(p, o.id, o.card, t)
-    else
-      []
-    end
+    events =
+      [:you_cast_spell] ++
+        if(Card.creature?(card), do: [], else: [:you_cast_noncreature]) ++
+        if Card.instant?(card) or Card.sorcery?(card),
+          do: [:you_cast_instant_or_sorcery],
+          else: []
+
+    for o <- s.battlefield,
+        o.controller == p,
+        t <- o.card.triggers,
+        t.when in events,
+        do: ability(p, o.id, o.card, t)
   end
 
   defp triggered(s, {:step, :upkeep}) do

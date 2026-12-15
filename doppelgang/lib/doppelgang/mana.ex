@@ -10,24 +10,34 @@ defmodule Doppelgang.Mana do
 
   @doc "Which mana in the pool could pay part of this cost."
   def payable_colours(pool, cost) do
-    for {colour, n} <- pool, n > 0, colour in cost or Enum.any?(cost, &is_integer/1), do: colour
+    for {colour, n} <- pool, n > 0, Enum.any?(cost, &pays?(colour, &1)), do: colour
   end
+
+  defp pays?(_colour, n) when is_integer(n), do: true
+  defp pays?(colour, {:hybrid, a, b}), do: colour in [a, b]
+  defp pays?(colour, symbol), do: colour == symbol
 
   @doc """
   Pays one mana of `colour` from the pool: a symbol of that colour if the
-  cost has one, otherwise one generic. Returns `{pool, cost}`.
+  cost has one, else a hybrid symbol with that colour (107.4e), otherwise
+  one generic. Returns `{pool, cost}`.
   """
   def pay(pool, cost, colour) do
     pool = Map.update!(pool, colour, &(&1 - 1))
     pool = if pool[colour] == 0, do: Map.delete(pool, colour), else: pool
 
     cost =
-      if colour in cost do
-        List.delete(cost, colour)
-      else
-        i = Enum.find_index(cost, &is_integer/1)
-        n = Enum.at(cost, i)
-        if n == 1, do: List.delete_at(cost, i), else: List.replace_at(cost, i, n - 1)
+      cond do
+        colour in cost ->
+          List.delete(cost, colour)
+
+        hybrid = Enum.find(cost, &(is_tuple(&1) and pays?(colour, &1))) ->
+          List.delete(cost, hybrid)
+
+        true ->
+          i = Enum.find_index(cost, &is_integer/1)
+          n = Enum.at(cost, i)
+          if n == 1, do: List.delete_at(cost, i), else: List.replace_at(cost, i, n - 1)
       end
 
     {pool, cost}
@@ -151,6 +161,18 @@ defmodule Doppelgang.Mana do
   take whatever is left.
   """
   def payable?(pool, units, cost) do
+    case Enum.split_with(cost, &is_tuple/1) do
+      {[], cost} ->
+        payable_plain?(pool, units, cost)
+
+      # 107.4e: each hybrid symbol is paid with one of its colours: payable if some choice is.
+      {[{:hybrid, a, b} | hybrids], rest} ->
+        payable?(pool, units, [a | hybrids ++ rest]) or
+          payable?(pool, units, [b | hybrids ++ rest])
+    end
+  end
+
+  defp payable_plain?(pool, units, cost) do
     {coloured, generic} = Enum.split_with(cost, &is_atom/1)
     {fixed, flexible} = Enum.split_with(units, &match?({_, [_]}, &1))
 

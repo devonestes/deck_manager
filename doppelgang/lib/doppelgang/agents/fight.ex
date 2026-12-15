@@ -82,7 +82,12 @@ defmodule Doppelgang.Agents.Fight do
       for trigger <- card.triggers do
         case trigger do
           %{when: event, effects: effects}
-          when event in [:attacks, :you_cast_instant_or_sorcery] ->
+          when event in [
+                 :attacks,
+                 :you_cast_spell,
+                 :you_cast_noncreature,
+                 :you_cast_instant_or_sorcery
+               ] ->
             Enum.sum(for e <- effects, do: effect_value(e))
 
           %{when: :dies, effects: effects} ->

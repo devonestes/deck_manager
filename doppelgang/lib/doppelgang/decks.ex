@@ -634,7 +634,7 @@ defmodule Doppelgang.Decks do
       for name <- Keyword.get_lazy(opts, :pool, &Card.known/0),
           card = Card.get(name),
           not Card.land?(card),
-          Enum.all?(Card.coloured_symbols(card), &(&1 in colours)),
+          Card.castable_with?(card, colours),
           do: name
 
     copies = max(4, ceil(36 / max(length(pool), 1)))

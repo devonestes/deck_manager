@@ -32,8 +32,9 @@ defmodule Doppelgang.Card do
   (battle cry, 702.91). `when` is `:enters` ("when this enters", 603.6a),
   `:dies` ("when this dies", 603.6c, 603.10a), `:attacks` ("whenever this
   attacks", 508.3a), `:your_upkeep` ("at the beginning of your upkeep",
-  503.1), `:you_cast_instant_or_sorcery` ("whenever you cast an instant
-  or sorcery spell") or `:cycle` ("when you cycle this card", 702.29d,
+  503.1), `:you_cast_spell`, `:you_cast_noncreature` (as prowess, 702.108),
+  `:you_cast_instant_or_sorcery` ("whenever you cast an instant or sorcery
+  spell") or `:cycle` ("when you cycle this card", 702.29d,
   from the card in the graveyard). Targets may also be `:creature_card_in_your_graveyard`.
 
   `enters_with` is counters a permanent enters with (614.1c), such as
@@ -58,6 +59,12 @@ defmodule Doppelgang.Card do
       until end of turn (611.2, layer 7c)
     * `{:grant, keywords, target}`: it gains those keywords until end of turn
     * `{:put_counters, :p1p1, n, target}`: +1/+1 counters on it (122)
+    * `{:adapt, n}`: n +1/+1 counters on its source, if it has none (701.46)
+    * `{:may_pay, cost, effects}`: its controller may pay the cost; if they
+      do, the effects happen (extort, 702.101)
+    * `{:untap, target}` (701.26b)
+    * `{:pump_all, power, toughness, keywords}`: "creatures you control get
+      +1/+0 [and gain first strike] until end of turn" (611.2c)
     * `{:destroy, target}` (701.8), `{:exile, target}` (701.13),
       `{:return_to_hand, target}`: to its owner's hand
     * `{:return_chosen, requirement}`: its controller chooses a permanent
@@ -226,13 +233,39 @@ defmodule Doppelgang.Card do
   colourless),
   or for a token, the colours the effect that made it gave it (111.4).
   """
-  def colours(%__MODULE__{colours: nil, mana_cost: cost}),
-    do: cost |> Enum.filter(&(is_atom(&1) and &1 != :C)) |> Enum.uniq()
+  def colours(%__MODULE__{colours: nil, mana_cost: cost}) do
+    cost
+    |> Enum.flat_map(fn
+      {:hybrid, a, b} -> [a, b]
+      symbol -> [symbol]
+    end)
+    |> Enum.filter(&(is_atom(&1) and &1 != :C))
+    |> Enum.uniq()
+  end
 
   def colours(%__MODULE__{colours: colours}), do: colours
 
-  @doc "The colours of mana in a cost, one entry per coloured symbol."
-  def coloured_symbols(%__MODULE__{mana_cost: cost}), do: Enum.filter(cost, &is_atom/1)
+  @doc """
+  The colours of mana in a cost, one entry per coloured symbol; a hybrid
+  symbol counts as its first colour (for estimates of what a hand needs).
+  """
+  def coloured_symbols(%__MODULE__{mana_cost: cost}) do
+    for symbol <- cost, not is_integer(symbol) do
+      case symbol do
+        {:hybrid, a, _} -> a
+        colour -> colour
+      end
+    end
+  end
+
+  @doc "Whether mana of only these colours could pay the card's coloured symbols."
+  def castable_with?(%__MODULE__{mana_cost: cost}, colours) do
+    Enum.all?(cost, fn
+      n when is_integer(n) -> true
+      {:hybrid, a, b} -> a in colours or b in colours
+      colour -> colour in colours
+    end)
+  end
 
   @doc "Mana value (202.3): the total amount of mana in the cost."
   def mana_value(%__MODULE__{mana_cost: cost}),

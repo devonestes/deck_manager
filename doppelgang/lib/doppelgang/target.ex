@@ -35,6 +35,7 @@ defmodule Doppelgang.Target do
     * `:tapped`, `:untapped`
     * `{:max_power, n}`, `{:max_mana_value, n}`: "with power n or less"
     * `{:without, keyword}`: "without flying"
+    * `{:subtype, subtype}`: "target Forest" is `{:subtype, :forest}`
 
   702.11b: a creature with hexproof can't be the target of spells or
   abilities its controller's opponents control.
@@ -142,6 +143,8 @@ defmodule Doppelgang.Target do
 
   defp holds?(_game, o, {:types, types}, _caster, _source),
     do: Enum.any?(types, &(&1 in o.card.types))
+
+  defp holds?(_game, o, {:subtype, subtype}, _caster, _source), do: subtype in o.card.subtypes
 
   defp holds?(game, o, {:max_power, n}, _caster, _source),
     do: Card.creature?(o.card) and Characteristics.power(game, o) <= n

@@ -247,7 +247,7 @@ defmodule Doppelgang.OracleTest do
                "card type planeswalker"
 
       assert error("Rat Colony {1}{B}\nCreature — Rat Badger 2/1") == "subtype badger"
-      assert error("Kitchen Finks {1}{G/W}{G/W}\nCreature — Ouphe 3/2") == "mana symbol G/W"
+      assert error("Mutagenic Growth {G/P}\nInstant") == "mana symbol G/P"
     end
 
     test "an optional effect the engine would always do, when that could be worse" do
