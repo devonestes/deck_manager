@@ -37,10 +37,10 @@ defmodule Doppelgang.Card do
   `replicate` (702.56, mana, paid any number of times: a copy of the spell
   for each) and `escalate` (702.120, mana paid for each mode chosen beyond
   the first).
-  Conditional effects: `{:if, condition, effects}` happen only if the
-  condition holds; `{:replaces_if, condition, index, effects}` replace the
-  effect at that index if it does ("If this spell was kicked, it deals 4
-  damage instead"). Conditions: `:kicked` (702.33d), `:bargained`.
+  Conditional effects are `{:if, condition, effects, otherwise}` (below):
+  "If this spell was kicked, it deals 4 damage instead" has the damage it
+  would deal otherwise as `otherwise`. Conditions: `:kicked` (702.33d),
+  `:bargained`.
   `flashback` is the cost (as for abilities: mana and life) for which the
   card can be cast from its owner's graveyard (702.34).
   601.2f: `cost_reductions` make it cost less, `{n, amount}` being {n}
@@ -107,6 +107,25 @@ defmodule Doppelgang.Card do
   (614.12, `Object.colour`). `mana_extra` is what an Aura's "whenever
   enchanted land is tapped for mana, its controller adds an additional ..."
   adds (605.1b): `:G`, `:any` or `:chosen` (`Doppelgang.Mana`).
+  `enters_with_if` lists `{condition, counters}` it enters with
+  only if the condition holds (`Doppelgang.Condition`: "if it was kicked").
+
+  `statics` are its static abilities that affect objects (604.2), each
+  `%{affects: :self | {:yours, filter}, condition: condition, power: n,
+  toughness: n, keywords: [...]}`: "this creature gets +3/+3 as long as
+  there are seven or more cards in your graveyard" affects `:self`; "each
+  creature you control with a +1/+1 counter on it has first strike"
+  affects `{:yours, {:counter, :p1p1}}`; "modified creatures you control"
+  `{:yours, :modified}`. The condition (`Doppelgang.Condition`, nil for
+  none) is its controller's; see `Doppelgang.Characteristics`.
+
+  A trigger may have a `condition`, an intervening "if" clause (603.4):
+  it triggers only if the condition holds, and does nothing as it resolves
+  unless it still does.
+
+  `{:if, condition, effects, otherwise}`: the effects if the condition
+  holds as it resolves, else the others ("deals 5 damage instead if a
+  creature died this turn").
 
   An instant or sorcery's effect is `%{targets: [requirement], effects: [effect]}`.
   Target requirements are described in `Doppelgang.Target`. Effects, applied in
@@ -209,11 +228,13 @@ defmodule Doppelgang.Card do
     retrace: false,
     rebound: false,
     foretell: nil,
+    choose_colour: false,
+    mana_extra: nil,
+    statics: [],
+    enters_with_if: [],
     cost_reductions: [],
     spell_cost_reduction: nil,
-    echo: nil,
-    choose_colour: false,
-    mana_extra: nil
+    echo: nil
   ]
 
   @type t :: %__MODULE__{}
@@ -304,14 +325,19 @@ defmodule Doppelgang.Card do
   `:draw`, `:tokens`, `:lifegain`, `:tap` or `:other`.
   """
   def role(%__MODULE__{} = card) do
-    effects = if card.spell, do: card.spell.effects, else: []
-    kinds = Enum.map(effects, &elem(&1, 0))
-
     cond do
       land?(card) -> :land
       creature?(card) -> :creature
       card.enchant != nil -> aura_role(card.static)
       card.spell == nil -> :other
+      true -> spell_role(unconditional(card.spell.effects))
+    end
+  end
+
+  defp spell_role(effects) do
+    kinds = Enum.map(effects, &elem(&1, 0))
+
+    cond do
       :counter in kinds or :counter_unless_pays in kinds -> :counter
       :damage in kinds -> :burn
       Enum.any?(effects, &match?({:pay_any_energy, {:damage, _, _}}, &1)) -> :burn
@@ -398,6 +424,18 @@ defmodule Doppelgang.Card do
       {:phyrexian, _} -> true
       colour -> colour in colours
     end)
+  end
+
+  defp unconditional([]), do: []
+
+  defp unconditional([{:if, _condition, then, otherwise} | rest]),
+    do: then ++ otherwise ++ unconditional(rest)
+
+  defp unconditional([effect | rest] = effects) do
+    case unconditional(rest) do
+      ^rest -> effects
+      rest -> [effect | rest]
+    end
   end
 
   # An Aura that stops a creature attacking or shrinks it is removal; one that helps, a pump.

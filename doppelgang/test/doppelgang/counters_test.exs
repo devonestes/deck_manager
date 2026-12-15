@@ -379,7 +379,7 @@ defmodule Doppelgang.CountersTest do
       {bears, s} = give(s, first, "Grizzly Bears")
       s = s |> main(first) |> cast_and_resolve(bears)
       s = pass_until(s, &(&1.turn == 1 and &1.step == :end))
-      assert [%{ability: %{effects: [{:only_if, _} | _]}}] = s.stack
+      assert [%{ability: %{condition: :another_creature_entered_this_turn}}] = s.stack
     end
 
     test "exploit: sacrificing a creature triggers the exploit ability (702.110)" do

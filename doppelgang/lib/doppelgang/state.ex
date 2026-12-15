@@ -37,12 +37,18 @@ defmodule Doppelgang.State do
   `%{object: id, power: n, toughness: n, keywords: [...], timestamp: n}`;
   all of them last until end of turn for now (514.2).
 
+  `last_known` keeps each permanent that left the battlefield this turn as
+  it last existed there, by its id (608.2h, 603.10a: "if it had counters on
+  it"): `%{object: object, triggers: its triggered abilities, attached:
+  [objects attached to it], zone: zone, id: new_id}`, with where it went and
+  its id there; it's emptied as each turn begins.
+
   `events` is newest first; `Doppelgang.events/1` gives them in order.
   `event_count` counts them, and `trigger_mark` is how many had been
   checked for triggered abilities (see `Doppelgang.Triggers`).
   """
 
-  alias Doppelgang.{Card, Object, Player}
+  alias Doppelgang.{Card, Characteristics, Object, Player}
 
   defstruct players: %{},
             order: [],
@@ -66,6 +72,7 @@ defmodule Doppelgang.State do
             trigger_mark: 0,
             monarch: nil,
             exiled_by: %{},
+            last_known: %{},
             activated: []
 
   @type t :: %__MODULE__{}
@@ -117,8 +124,14 @@ defmodule Doppelgang.State do
     do: %{s | battlefield: Enum.map(s.battlefield, &if(&1.id == id, do: fun.(&1), else: &1))}
 
   @doc "Creatures `p` controls."
-  def creatures(s, p),
-    do: for(o <- s.battlefield, o.controller == p, Card.creature?(o.card), do: o)
+  def creatures(s, p) do
+    made = Characteristics.made_creatures(s)
+
+    for o <- s.battlefield,
+        o.controller == p,
+        Card.creature?(o.card) or o.id in made,
+        do: o
+  end
 
   def update_spell(s, id, fun),
     do: %{s | stack: Enum.map(s.stack, &if(&1.id == id, do: fun.(&1), else: &1))}
@@ -233,10 +246,16 @@ defmodule Doppelgang.State do
   def leave_battlefield(s, %Object{} = object, to) do
     # 702.84a: an unearthed permanent is exiled instead of going anywhere else.
     to = if object.unearthed, do: :exile, else: to
+    attached = for a <- s.battlefield, a.attached_to == object.id, do: a
+    triggers = Characteristics.triggers(s, object)
+    creature? = Characteristics.creature?(s, object)
     {moved, s} = move(s, object.owner, :battlefield, object.id, to)
 
+    known = %{object: object, triggers: triggers, attached: attached, zone: to, id: moved.id}
+    s = %{s | last_known: Map.put(s.last_known, object.id, known)}
+
     event =
-      if to == :graveyard and Card.creature?(object.card),
+      if to == :graveyard and creature?,
         do: {:dies, object.owner, object.card.name, object.id},
         else: {:leaves, object.owner, object.card.name, object.id, to}
 
@@ -264,7 +283,7 @@ defmodule Doppelgang.State do
         Enum.reduce(cards, s, fn {owner, id}, s ->
           if Enum.any?(player(s, owner).exile, &(&1.id == id)) do
             {back, s} = move(s, owner, :exile, id, :battlefield)
-            s = update_permanent(s, back.id, &%{&1 | counters: back.card.enters_with})
+            s = update_permanent(s, back.id, &%{&1 | counters: entering_counters(s, back)})
             event(s, {:put_onto_battlefield, owner, back.card.name, back.id})
           else
             s
@@ -276,6 +295,18 @@ defmodule Doppelgang.State do
     end
   end
 
+  @doc """
+  614.1c: the counters a permanent enters with: those it always does, and
+  those it does if a condition holds ("if it was kicked").
+  """
+  def entering_counters(s, %Object{card: card} = object) do
+    for {condition, counters} <- card.enters_with_if,
+        Doppelgang.Condition.holds?(s, condition, object.controller, object),
+        reduce: card.enters_with do
+      acc -> Map.merge(acc, counters, fn _, a, b -> a + b end)
+    end
+  end
+
   @doc "Records that `source` exiled `card` (owned by `owner`), see `exiled_by`."
   def link_exile(s, source, owner, card, until?) do
     entry = Map.get(s.exiled_by, source, %{cards: [], until: until?})
@@ -284,6 +315,56 @@ defmodule Doppelgang.State do
       s
       | exiled_by: Map.put(s.exiled_by, source, %{entry | cards: entry.cards ++ [{owner, card}]})
     }
+  end
+
+  @doc """
+  701.8: destroying a permanent moves it to its owner's graveyard, unless
+  it's indestructible (702.12b) or regenerates. 701.19c: a regeneration
+  shield replaces being destroyed: the permanent is tapped, the damage on
+  it removed, and it's removed from combat, instead, unless it "can't be
+  regenerated".
+  """
+  def destroy(s, %Object{} = object) do
+    shield = Enum.find(s.effects, &(&1.object == object.id and Map.get(&1, :shield)))
+
+    umbra =
+      Enum.find(
+        s.battlefield,
+        &(&1.attached_to == object.id and Characteristics.has?(s, &1, :umbra_armor))
+      )
+
+    cond do
+      Characteristics.has?(s, object, :indestructible) ->
+        s
+
+      # 702.89a: umbra armor, "if enchanted creature would be destroyed, instead remove all
+      # damage from it and destroy this Aura".
+      umbra != nil ->
+        s
+        |> update_permanent(object.id, &%{&1 | damage: 0, deathtouched: false})
+        |> event({:umbra_armor, umbra.card.name, object.id})
+        |> destroy(umbra)
+
+      shield != nil and not Characteristics.has?(s, object, :cant_be_regenerated) ->
+        %{s | effects: List.delete(s.effects, shield)}
+        |> update_permanent(object.id, &%{&1 | tapped: true, damage: 0, deathtouched: false})
+        |> remove_from_combat(object.id)
+        |> event({:regenerate, object.controller, object.card.name, object.id})
+
+      true ->
+        s |> leave_battlefield(object, :graveyard) |> elem(1)
+    end
+  end
+
+  @doc """
+  506.4: a permanent removed from combat stops being an attacking or
+  blocking creature. A creature it blocked stays blocked (509.1h): its block
+  is kept as `{{:removed, id}, attacker}`, which no longer deals or is dealt
+  damage.
+  """
+  def remove_from_combat(s, id) do
+    blocks = for {b, a} <- s.blocks, do: if(b == id, do: {{:removed, b}, a}, else: {b, a})
+    %{s | attackers: List.delete(s.attackers, id), blocks: blocks}
   end
 
   @doc """

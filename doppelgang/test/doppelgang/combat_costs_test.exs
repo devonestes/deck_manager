@@ -161,7 +161,7 @@ defmodule Doppelgang.CombatCostsTest do
       {s, first, _} = start()
       {hacker, s} = put(s, first, "Moon-Circuit Hacker", entered: s.turn)
       s = s |> unblocked(hacker, first) |> pass_until(&(&1.stack != []))
-      {_card, s} = State.move(s, first, :battlefield, hacker, :graveyard)
+      {_card, s} = State.leave_battlefield(s, State.permanent(s, hacker), :graveyard)
       s = pass_until(s, &(&1.pending != nil))
       cards = length(State.hand(s, first))
       s = act!(s, :yes)

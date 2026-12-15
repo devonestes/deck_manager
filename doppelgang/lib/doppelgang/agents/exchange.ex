@@ -57,7 +57,7 @@ defmodule Doppelgang.Agents.Exchange do
 
   @behaviour Doppelgang.Agent
 
-  alias Doppelgang.{Card, Decision, Determinize, Game, Knowledge, State, Value}
+  alias Doppelgang.{Card, Characteristics, Decision, Determinize, Game, Knowledge, State, Value}
   alias Doppelgang.Agents.Rules
 
   @impl true
@@ -501,7 +501,7 @@ defmodule Doppelgang.Agents.Exchange do
   defp activated?(view, id, i) do
     case Enum.find(view.battlefield, &(&1.id == id)) do
       nil -> false
-      o -> match?(%{kind: :activated}, Enum.at(Card.abilities(o.card), i))
+      o -> match?(%{kind: :activated}, Enum.at(Characteristics.abilities(view, o), i))
     end
   end
 

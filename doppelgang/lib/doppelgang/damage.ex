@@ -9,6 +9,8 @@ defmodule Doppelgang.Damage do
       and state-based actions destroy it however much damage it was (704.5h).
     * 702.15b: damage dealt by a source with lifelink also makes the
       source's controller gain that much life.
+    * 615: prevented damage isn't dealt at all; protection (702.16e)
+      prevents damage from sources with its quality.
 
   `source` is the object dealing the damage: a permanent in combat, or the
   spell on the stack. The event is `{kind, source_name, target, amount}`,
@@ -20,6 +22,54 @@ defmodule Doppelgang.Damage do
   def deal(s, _source, _target, amount, _kind) when amount <= 0, do: s
 
   def deal(s, source, target, amount, kind) do
+    permanent =
+      case target do
+        {:permanent, id} -> State.permanent(s, id)
+        _ -> nil
+      end
+
+    cond do
+      prevented?(s, source, permanent, kind) ->
+        State.event(s, {:prevented, source.card.name, target, amount})
+
+      # Phantom Nomad: "If damage would be dealt to this creature, prevent that damage.
+      # Remove a +1/+1 counter from it." Combat damage is dealt all at once, so for that
+      # `Doppelgang.Combat` removes one counter however many sources it came from.
+      permanent != nil and Characteristics.has?(s, permanent, :phantom) ->
+        s = State.event(s, {:prevented, source.card.name, target, amount})
+        if kind == :combat_damage, do: s, else: remove_p1p1(s, permanent.id)
+
+      true ->
+        dealt(s, source, target, amount, kind)
+    end
+  end
+
+  @doc "Removes a +1/+1 counter from a permanent, if it has one."
+  def remove_p1p1(s, id) do
+    State.update_permanent(s, id, fn o ->
+      case o.counters do
+        %{p1p1: 1} -> %{o | counters: Map.delete(o.counters, :p1p1)}
+        %{p1p1: n} -> %{o | counters: %{o.counters | p1p1: n - 1}}
+        _ -> o
+      end
+    end)
+  end
+
+  # 615: prevented damage isn't dealt. 702.16e: protection prevents damage from sources
+  # with its quality. "Prevent all combat damage that would be dealt to and dealt by this
+  # creature" (`:no_combat_damage`). "Prevent all damage that sources of the color of your
+  # choice would deal this turn": an effect with no object, `%{prevent: quality}`.
+  defp prevented?(s, source, permanent, kind) do
+    (permanent != nil and Characteristics.protected_from?(s, permanent, source)) or
+      (kind == :combat_damage and
+         (Characteristics.has?(s, source, :no_combat_damage) or
+            (permanent != nil and Characteristics.has?(s, permanent, :no_combat_damage)))) or
+      Enum.any?(s.effects, fn e ->
+        e.object == nil and Characteristics.has_quality?(s, source, Map.get(e, :prevent))
+      end)
+  end
+
+  defp dealt(s, source, target, amount, kind) do
     s
     |> mark(source, target, amount)
     |> lifelink(source, amount)
