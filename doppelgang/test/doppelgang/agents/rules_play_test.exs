@@ -109,5 +109,25 @@ defmodule Doppelgang.Agents.RulesPlayTest do
       assert choice(s, [consider: false] ++ opts) == :pass
       assert choice(s, opts) == {:cast, outburst}
     end
+
+    test "the attack is chosen whole at the first declaration and kept for the rest" do
+      {s, first, second} = start()
+      {bear, s} = put(s, first, "Grizzly Bears")
+      {lion, s} = put(s, first, "Savannah Lions")
+      s = to_attacks(s)
+      opts = [deck: deck_of(s, first), opponent_deck: deck_of(s, second)]
+      config = Rules.init(first, opts)
+
+      {action, config} = Rules.choose(Doppelgang.view(s, first), decision(s), config)
+      # Nothing can block: every creature attacks, as its rules say too.
+      assert {3, plan} = config.attack
+      assert Enum.sort(plan) == Enum.sort([bear, lion])
+      assert action == {:attack, hd(plan)}
+
+      s = act!(s, action)
+      {next, config} = Rules.choose(Doppelgang.view(s, first), decision(s), config)
+      assert next == {:attack, List.last(plan)}
+      assert {3, ^plan} = config.attack
+    end
   end
 end

@@ -15,6 +15,12 @@ defmodule Doppelgang.Agents.Consider do
   in chance of winning). `consider_model:` is the value model to judge with
   (a model, or the path of a saved one; default the project's saved model).
 
+  Attacks the same way (`consider_attacks:`, on by default): at the first
+  declaration of a combat it weighs the rules' attack against attacking with
+  everything, with nothing, and with one creature fewer or one more, each
+  played out to the end of combat, and attacks with the best if it beats the
+  rules' attack by the margin.
+
   The opponent's hidden cards are guessed from what has been seen
   (`Doppelgang.Determinize`), `consider_worlds:` times (default 1), and
   every play is judged on the same guesses. It needs both decklists.
@@ -88,7 +94,57 @@ defmodule Doppelgang.Agents.Consider do
     end
   end
 
+  @max_attacks 6
+
+  @doc """
+  A better attack than `plan` (the attackers' ids), or nil: at the first
+  declaration of a combat (`decision`), when `consider_attacks:` is on.
+  """
+  def attack(view, decision, plan, config) do
+    with true <- config.consider and config.consider_attacks,
+         true <- config.deck != nil and config.opponent_deck != nil,
+         [_ | _] = able <- for({:attack, id} <- decision.options, do: id),
+         [_, _ | _] = attacks <- attacks(plan, able) do
+      value = valuer(view, config, &rest_of_combat/3)
+
+      scored =
+        for a <- attacks, v = value.(Enum.map(a, &{:attack, &1}) ++ [:done]), v != nil, do: {a, v}
+
+      planned = Enum.find_value(scored, fn {a, v} -> if a == plan, do: v end)
+      {best, v} = Enum.max_by(scored, &elem(&1, 1), fn -> {plan, nil} end)
+      if planned != nil and v > planned + config.consider_margin, do: best
+    else
+      _ -> nil
+    end
+  end
+
+  # The rules' attack first, then everything, nothing, and one fewer or one more.
+  defp attacks(plan, able) do
+    plan = Enum.filter(plan, &(&1 in able))
+
+    ([plan, able, []] ++
+       for(id <- plan, do: plan -- [id]) ++ for(id <- able, id not in plan, do: plan ++ [id]))
+    |> Enum.uniq_by(&Enum.sort/1)
+    |> Enum.take(@max_attacks)
+  end
+
   defp best(view, plays, config) do
+    value = valuer(view, config, &rest_of_step/3)
+    passing = value.([:pass])
+
+    case for(p <- plays, v = value.([p]), v != nil, do: {p, v}) do
+      [] ->
+        nil
+
+      scored ->
+        {play, v} = Enum.max_by(scored, &elem(&1, 1))
+        if passing != nil and v > passing + config.consider_margin, do: play
+    end
+  end
+
+  # How good each course of action (its choices in order) is, by the value model, after
+  # `rest` plays on, on the same guesses of the hidden cards.
+  defp valuer(view, config, rest) do
     me = view.player
     them = Enum.find(view.order, &(&1 != me))
     decks = %{me => config.deck, them => config.opponent_deck}
@@ -100,40 +156,55 @@ defmodule Doppelgang.Agents.Consider do
         Determinize.sample(view, decks, rng)
       end)
 
-    value = fn option ->
+    fn actions ->
       scores =
         for s <- guesses do
-          case Doppelgang.act(s, option) do
-            {:ok, s} -> Value.chance(model, rest_of_step(s, view, decks), me)
-            {:error, _} -> nil
+          case act_all(s, actions) do
+            {:ok, s} -> Value.chance(model, rest.(s, view, decks), me)
+            :error -> nil
           end
         end
 
       if nil in scores, do: nil, else: Enum.sum(scores) / length(scores)
     end
+  end
 
-    passing = value.(:pass)
+  defp act_all(s, []), do: {:ok, s}
 
-    case for(p <- plays, v = value.(p), v != nil, do: {p, v}) do
-      [] ->
-        nil
-
-      scored ->
-        {play, v} = Enum.max_by(scored, &elem(&1, 1))
-        if passing != nil and v > passing + config.consider_margin, do: play
+  defp act_all(s, [action | rest]) do
+    case Doppelgang.act(s, action) do
+      {:ok, s} -> act_all(s, rest)
+      {:error, _} -> :error
     end
+  end
+
+  @combat [
+    :beginning_of_combat,
+    :declare_attackers,
+    :declare_blockers,
+    :first_strike_damage,
+    :combat_damage,
+    :end_of_combat
+  ]
+
+  # Plays on until combat is over.
+  defp rest_of_combat(s, view, decks) do
+    play_until(s, decks, fn s -> s.turn != view.turn or s.step not in @combat end)
   end
 
   # Plays on until the step the choice was made in has ended, both sides played by the
   # rule-based agent (without this lookahead).
   defp rest_of_step(s, view, decks) do
+    play_until(s, decks, fn s -> s.turn != view.turn or s.step != view.step end)
+  end
+
+  defp play_until(s, decks, over) do
     seats =
       Map.new(s.order, fn p ->
         other = Enum.find(s.order, &(&1 != p))
         {p, {Rules, Rules.init(p, deck: decks[p], opponent_deck: decks[other], consider: false)}}
       end)
 
-    over = fn s -> s.turn != view.turn or s.step != view.step end
     Game.run(s, seats, until: over, max_decisions: 20_000).state
   end
 

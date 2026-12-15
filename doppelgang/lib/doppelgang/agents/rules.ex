@@ -101,11 +101,23 @@ defmodule Doppelgang.Agents.Rules do
       consider_worlds: Keyword.get(opts, :consider_worlds, 1),
       consider_margin: Keyword.get(opts, :consider_margin, 0.02),
       consider_steps: Keyword.get(opts, :consider_steps, [:main2, :end]),
-      consider_model: Keyword.get(opts, :consider_model)
+      consider_model: Keyword.get(opts, :consider_model),
+      consider_attacks: Keyword.get(opts, :consider_attacks, true),
+      # The attack chosen at the first declaration of a combat: {turn, ids}.
+      attack: nil
     }
   end
 
   @impl true
+  # The first declaration of a combat: the whole attack is chosen now (its rules' plan, or
+  # a better one the lookahead finds) and kept for the declarations after.
+  def choose(view, %Decision{kind: :attack, context: %{declared: []}} = decision, config) do
+    plan = attack_plan(view, config)
+    plan = Consider.attack(view, decision, plan, config) || plan
+    config = %{config | attack: {view.turn, plan}}
+    {decide(view, decision, config), config}
+  end
+
   def choose(view, %Decision{} = decision, config), do: {decide(view, decision, config), config}
 
   defp decide(_view, %Decision{kind: :play_or_draw}, config), do: config.play_or_draw
@@ -338,7 +350,13 @@ defmodule Doppelgang.Agents.Rules do
          %Decision{kind: :attack, options: options, context: %{declared: declared}},
          config
        ) do
-    case Enum.find(attack_plan(view, config), &({:attack, &1} in options and &1 not in declared)) do
+    plan =
+      case config.attack do
+        {turn, plan} when turn == view.turn -> plan
+        _ -> attack_plan(view, config)
+      end
+
+    case Enum.find(plan, &({:attack, &1} in options and &1 not in declared)) do
       nil -> :done
       id -> {:attack, id}
     end
