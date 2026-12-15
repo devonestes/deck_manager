@@ -39,6 +39,8 @@ defmodule Doppelgang.Resolution do
       Card.permanent?(spell.card) ->
         s = State.event(s, {:resolve, spell.card.name, spell.id})
         {object, s} = State.move(s, spell.controller, :stack, spell.id, :battlefield)
+        # 614.1c: "enters with counters" puts them on as it enters, before anything sees it.
+        s = State.update_permanent(s, object.id, &%{&1 | counters: object.card.enters_with})
         State.event(s, {:enters, spell.controller, object.card.name, object.id})
 
       spell.targets != [] and not any_legal_target?(s, spell) ->
@@ -148,6 +150,18 @@ defmodule Doppelgang.Resolution do
 
       nil ->
         apply_effect(s, effect, spell, nil)
+
+      # "Each opponent", not targeted. The engine has two players, so a choice (a discard)
+      # only ever comes from the one opponent.
+      :each_opponent ->
+        s.order
+        |> Enum.reject(&(&1 == spell.controller))
+        |> Enum.reduce_while(s, fn p, s ->
+          case apply_effect(s, effect, spell, {:player, p}) do
+            {:choice, _} = choice -> {:halt, choice}
+            s -> {:cont, s}
+          end
+        end)
 
       index ->
         target = Enum.at(spell.targets, index)

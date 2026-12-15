@@ -60,6 +60,22 @@ defmodule Doppelgang.Card.Cube do
         creature([3, :B, :B], 3, 4, [:vampire, :noble], [:flying], [
           enters([:opponent], [{:lose_life, 3, 0}, {:gain_life, 3, :you}])
         ]),
+      "Liliana's Specter" =>
+        creature([1, :B, :B], 2, 1, [:specter], [:flying], [
+          enters([], [{:discard, 1, :each_opponent}])
+        ]),
+      "Faithful Watchdog" =>
+        [:G, :W]
+        |> creature(0, 0, [:dog], [:vigilance])
+        |> Map.put(:enters_with, %{p1p1: 3}),
+      "Guttersnipe" =>
+        creature([2, :R], 2, 2, [:goblin, :shaman], [], [
+          cast_spell([{:damage, 2, :each_opponent}])
+        ]),
+      "Murmuring Mystic" =>
+        creature([3, :U], 1, 5, [:human, :wizard], [], [
+          cast_spell([{:create_tokens, 1, "Bird Illusion"}])
+        ]),
 
       # Creatures with activated abilities.
       "Gideon's Lawkeeper" =>
@@ -142,6 +158,10 @@ defmodule Doppelgang.Card.Cube do
     do: %{types: types, mana_cost: cost, spell: %{targets: targets, effects: effects}}
 
   defp enters(targets, effects), do: %{when: :enters, targets: targets, effects: effects}
+
+  defp cast_spell(effects),
+    do: %{when: :you_cast_instant_or_sorcery, targets: [], effects: effects}
+
   defp attacks(targets, effects), do: %{when: :attacks, targets: targets, effects: effects}
 
   defp mana(colour), do: %{kind: :mana, cost: [:tap], add: %{colour => 1}}

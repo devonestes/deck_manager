@@ -19,14 +19,18 @@ defmodule Doppelgang.Card do
   as for spells below, plus `{:pump_attackers, power, toughness, :others}`
   (battle cry, 702.91). `when` is `:enters` ("when this enters", 603.6a),
   `:dies` ("when this dies", 603.6c, 603.10a), `:attacks` ("whenever this
-  attacks", 508.3a) or `:your_upkeep` ("at the beginning of your upkeep",
-  503.1). Targets may also be `:creature_card_in_your_graveyard`.
+  attacks", 508.3a), `:your_upkeep` ("at the beginning of your upkeep",
+  503.1) or `:you_cast_instant_or_sorcery` ("whenever you cast an instant
+  or sorcery spell"). Targets may also be `:creature_card_in_your_graveyard`.
+
+  `enters_with` is counters a permanent enters with (614.1c), such as
+  `%{p1p1: 3}`.
 
   An instant or sorcery's effect is `%{targets: [requirement], effects: [effect]}`.
-  Target requirements: `:any` (115.4: a creature or a player here),
-  `:creature`, `:player`, `:opponent` or `:spell`. Effects, applied in
+  Target requirements are described in `Doppelgang.Target`. Effects, applied in
   order, where `target` is the index of one of the spell's targets and
-  `who` is either such an index or `:you` (the spell's controller):
+  `who` is either such an index, `:you` (the spell's controller) or
+  `:each_opponent` (not targeted):
 
     * `{:damage, amount, target}` (120)
     * `{:counter, target}` (701.6)
@@ -66,7 +70,8 @@ defmodule Doppelgang.Card do
     toughness: nil,
     keywords: [],
     triggers: [],
-    colours: nil
+    colours: nil,
+    enters_with: %{}
   ]
 
   @type t :: %__MODULE__{}
@@ -354,7 +359,15 @@ defmodule Doppelgang.Card do
       toughness: 1,
       keywords: [:flying]
     },
-    "Goblin" => %{types: [:creature], subtypes: [:goblin], colours: [:R], power: 1, toughness: 1}
+    "Goblin" => %{types: [:creature], subtypes: [:goblin], colours: [:R], power: 1, toughness: 1},
+    "Bird Illusion" => %{
+      types: [:creature],
+      subtypes: [:bird, :illusion],
+      colours: [:U],
+      power: 1,
+      toughness: 1,
+      keywords: [:flying]
+    }
   }
 
   @doc "Tokens effects can create, by name."

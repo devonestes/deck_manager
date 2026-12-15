@@ -15,6 +15,7 @@ defmodule Doppelgang.Triggers do
       that looks back in time at the creature as it last existed (603.10a)
     * `{:attack, ...}`: "whenever this attacks" (508.3a)
     * `{:step, :upkeep}`: "at the beginning of your upkeep" (503.1)
+    * `{:cast, ...}`: "whenever you cast an instant or sorcery spell" (601.2i)
 
   603.3b: the active player puts all of theirs on the stack first, in the
   order they choose (here, the order they triggered), then the other
@@ -51,6 +52,20 @@ defmodule Doppelgang.Triggers do
 
   defp triggered(s, {:attack, p, attackers}),
     do: Enum.flat_map(attackers, fn {id, name} -> abilities(s, id, name, p, :attacks) end)
+
+  # "Whenever you cast an instant or sorcery spell" (603.2: it triggers as the spell is cast).
+  defp triggered(s, {:cast, p, name, _id}) do
+    card = Card.get_any(name)
+
+    if Card.instant?(card) or Card.sorcery?(card) do
+      for o <- s.battlefield,
+          o.controller == p,
+          t <- triggers(o.card, :you_cast_instant_or_sorcery),
+          do: ability(p, o.id, o.card, t)
+    else
+      []
+    end
+  end
 
   defp triggered(s, {:step, :upkeep}) do
     for o <- s.battlefield,
