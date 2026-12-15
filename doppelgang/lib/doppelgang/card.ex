@@ -65,7 +65,8 @@ defmodule Doppelgang.Card do
     power: nil,
     toughness: nil,
     keywords: [],
-    triggers: []
+    triggers: [],
+    colours: nil
   ]
 
   @type t :: %__MODULE__{}
@@ -263,6 +264,8 @@ defmodule Doppelgang.Card do
            end)
          )
 
+  @cards Map.merge(@cards, Doppelgang.Card.Cube.cards())
+
   # The original dual lands: no abilities printed, just two basic land types, each
   # giving its mana ability (305.6). Not basic: they're limited to four (100.2a).
   @duals [
@@ -336,14 +339,22 @@ defmodule Doppelgang.Card do
 
   # 111.4: a token's characteristics are set by the effect that creates it.
   @tokens %{
-    "Soldier" => %{types: [:creature], subtypes: [:soldier], power: 1, toughness: 1},
+    "Soldier" => %{
+      types: [:creature],
+      subtypes: [:soldier],
+      colours: [:W],
+      power: 1,
+      toughness: 1
+    },
     "Spirit" => %{
       types: [:creature],
       subtypes: [:spirit],
+      colours: [:W],
       power: 1,
       toughness: 1,
       keywords: [:flying]
-    }
+    },
+    "Goblin" => %{types: [:creature], subtypes: [:goblin], colours: [:R], power: 1, toughness: 1}
   }
 
   @doc "Tokens effects can create, by name."
@@ -437,6 +448,15 @@ defmodule Doppelgang.Card do
       Enum.any?(abilities, fn a ->
         Enum.any?(Map.get(a, :effects, []), &match?({:search_land, _}, &1))
       end)
+
+  @doc """
+  A card's colours (105.2, 202.2): those of the mana symbols in its cost,
+  or for a token, the colours the effect that made it gave it (111.4).
+  """
+  def colours(%__MODULE__{colours: nil, mana_cost: cost}),
+    do: cost |> Enum.filter(&is_atom/1) |> Enum.uniq()
+
+  def colours(%__MODULE__{colours: colours}), do: colours
 
   @doc "The colours of mana in a cost, one entry per coloured symbol."
   def coloured_symbols(%__MODULE__{mana_cost: cost}), do: Enum.filter(cost, &is_atom/1)

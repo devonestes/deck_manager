@@ -1,0 +1,117 @@
+defmodule Doppelgang.Card.Cube do
+  @moduledoc """
+  Cards from the pauper cube (`decks/pauper_cube.txt`), in the same shape
+  as the cards in `Doppelgang.Card`, which merges them in at compile time.
+
+  They're added deck by deck: these are the cards of the ten cube decks
+  (`Doppelgang.Decks.cube/1`), chosen to need as few new rules as possible.
+  """
+
+  @doc "Card attributes by name, as `Doppelgang.Card` keeps them."
+  def cards do
+    %{
+      # Creatures whose only abilities are keywords.
+      "Elite Vanguard" => creature([:W], 2, 1, [:human, :soldier]),
+      "Warship Scout" => creature([:R], 2, 1, [:human, :scout]),
+      "Stormfront Pegasus" => creature([1, :W], 2, 1, [:pegasus], [:flying]),
+
+      # Mana creatures.
+      "Elvish Mystic" => creature([:G], 1, 1, [:elf, :druid], [], [], [mana(:G)]),
+      "Llanowar Visionary" =>
+        creature([2, :G], 2, 2, [:elf, :druid], [], [enters([], [{:draw, 1, :you}])], [mana(:G)]),
+
+      # Creatures with triggered abilities.
+      "Baleful Strix" =>
+        [:U, :B]
+        |> creature(1, 1, [:bird], [:flying, :deathtouch], [enters([], [{:draw, 1, :you}])])
+        |> Map.put(:types, [:artifact, :creature]),
+      "Beetleback Chief" =>
+        creature([2, :R, :R], 2, 2, [:goblin, :warrior], [], [
+          enters([], [{:create_tokens, 2, "Goblin"}])
+        ]),
+      "Cloudkin Seer" =>
+        creature([2, :U], 2, 1, [:elemental, :wizard], [:flying], [
+          enters([], [{:draw, 1, :you}])
+        ]),
+      "Filigree Familiar" =>
+        [3]
+        |> creature(2, 2, [:fox], [], [
+          enters([], [{:gain_life, 2, :you}]),
+          %{when: :dies, targets: [], effects: [{:draw, 1, :you}]}
+        ])
+        |> Map.put(:types, [:artifact, :creature]),
+      "Inspiring Overseer" =>
+        creature([2, :W], 2, 1, [:angel, :cleric], [:flying], [
+          enters([], [{:gain_life, 1, :you}, {:draw, 1, :you}])
+        ]),
+      "Man-o'-War" =>
+        creature([2, :U], 2, 2, [:jellyfish], [], [
+          enters([:creature], [{:return_to_hand, 0}])
+        ]),
+      "Mist Raven" =>
+        creature([2, :U, :U], 2, 2, [:bird], [:flying], [
+          enters([:creature], [{:return_to_hand, 0}])
+        ]),
+      "Owlbear" =>
+        creature([3, :G, :G], 4, 4, [:bird, :bear], [:trample], [
+          enters([], [{:draw, 1, :you}])
+        ]),
+      "Vampire Sovereign" =>
+        creature([3, :B, :B], 3, 4, [:vampire, :noble], [:flying], [
+          enters([:opponent], [{:lose_life, 3, 0}, {:gain_life, 3, :you}])
+        ]),
+
+      # Creatures with activated abilities.
+      "Gideon's Lawkeeper" =>
+        creature([:W], 1, 1, [:human, :soldier], [], [], [
+          %{
+            kind: :activated,
+            cost: [{:mana, [:W]}, :tap],
+            targets: [:creature],
+            effects: [{:tap, 0}]
+          }
+        ]),
+      "Goblin Motivator" =>
+        creature([:R], 1, 1, [:goblin, :warrior], [], [], [
+          %{
+            kind: :activated,
+            cost: [:tap],
+            targets: [:creature],
+            effects: [{:grant, [:haste], 0}]
+          }
+        ]),
+
+      # Instants and sorceries.
+      "Flame Slash" => spell([:sorcery], [:R], [:creature], [{:damage, 4, 0}]),
+      # "Can't be regenerated" does nothing yet: nothing regenerates.
+      "Incinerate" => spell([:instant], [1, :R], [:any], [{:damage, 3, 0}]),
+      "Lightning Strike" => spell([:instant], [1, :R], [:any], [{:damage, 3, 0}]),
+      "Searing Spear" => spell([:instant], [1, :R], [:any], [{:damage, 3, 0}]),
+      "Hordeling Outburst" => spell([:sorcery], [1, :R, :R], [], [{:create_tokens, 3, "Goblin"}]),
+      "Repulse" =>
+        spell([:instant], [2, :U], [:creature], [{:return_to_hand, 0}, {:draw, 1, :you}]),
+      # The cube's Counterspell, under another name.
+      "Wild Rose Rebellion" => spell([:instant], [:U, :U], [:spell], [{:counter, 0}])
+    }
+  end
+
+  defp creature(cost, power, toughness, subtypes, keywords \\ [], triggers \\ [], abilities \\ []) do
+    %{
+      types: [:creature],
+      subtypes: subtypes,
+      mana_cost: cost,
+      power: power,
+      toughness: toughness,
+      keywords: keywords,
+      triggers: triggers,
+      abilities: abilities
+    }
+  end
+
+  defp spell(types, cost, targets, effects),
+    do: %{types: types, mana_cost: cost, spell: %{targets: targets, effects: effects}}
+
+  defp enters(targets, effects), do: %{when: :enters, targets: targets, effects: effects}
+
+  defp mana(colour), do: %{kind: :mana, cost: [:tap], add: %{colour => 1}}
+end
