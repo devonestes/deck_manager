@@ -161,6 +161,7 @@ defmodule Doppelgang.Rules do
   def apply(%State{} = s, {:cast, id}), do: Casting.start(s, id)
   def apply(%State{} = s, {:activate_in_hand, id, i}), do: Activation.start_in_hand(s, id, i)
   def apply(%State{} = s, {:flashback, id}), do: Casting.start_flashback(s, id)
+  def apply(%State{} = s, {:cast_with, id, method}), do: Casting.start_with(s, id, method)
 
   def apply(%State{} = s, {:activate_in_graveyard, id, i}),
     do: Activation.start_in_graveyard(s, id, i)

@@ -426,6 +426,35 @@ defmodule Doppelgang.Oracle do
 
         {Map.put(card, key, mana_cost(cost)), spell_text, tokens}
 
+      # 118.9: alternative costs, from the hand. 702.74a evoke, 702.137a spectacle ("if an
+      # opponent lost life this turn"), 702.152a blitz, 702.185a warp.
+      match = Regex.run(~r/^(Evoke|Spectacle|Blitz|Warp) ((?:\{[^}]+\})+)$/, line) ->
+        [_, keyword, cost] = match
+
+        kinds = %{
+          "Evoke" => :evoke,
+          "Spectacle" => :spectacle,
+          "Blitz" => :blitz,
+          "Warp" => :warp
+        }
+
+        kind = known(kinds, keyword, "keyword")
+        condition = if kind == :spectacle, do: :opponent_lost_life
+        alternative = %{kind: kind, cost: [{:mana, mana_cost(cost)}], condition: condition}
+        {add(card, :alternative_costs, [alternative]), spell_text, tokens}
+
+      # "[If you control a Swamp, ]you may pay 4 life rather than pay this spell's mana cost."
+      match =
+          Regex.run(
+            ~r/^(?:If you control (an? [A-Z]\w+), y|Y)ou may (.+) rather than pay ~'s mana cost\.$/,
+            line
+          ) ->
+        [_, control, cost] = match
+        condition = if control != "", do: {:control, sacrifice_requirement(control)}
+        cost = cost(String.capitalize(String.first(cost)) <> String.slice(cost, 1..-1//1))
+        alternative = %{kind: :alternative, cost: cost, condition: condition}
+        {add(card, :alternative_costs, [alternative]), spell_text, tokens}
+
       # 702.166a: bargain.
       line == "Bargain" ->
         {Map.put(card, :bargain, true), spell_text, tokens}
@@ -718,33 +747,38 @@ defmodule Doppelgang.Oracle do
   defp events("you cast a spell that targets ~"), do: [:targeted_by_your_spell]
   defp events(event), do: throw({:unsupported, event})
 
-  defp cost(text) do
-    for part <- String.split(text, ", ") do
-      cond do
-        part == "{T}" ->
-          :tap
+  defp cost(text), do: Enum.flat_map(String.split(text, ", "), &List.wrap(cost_part(text, &1)))
 
-        part == "Sacrifice ~" ->
-          :sacrifice
+  defp cost_part(text, part) do
+    cond do
+      part == "{T}" ->
+        :tap
 
-        part == "Exile ~ from your graveyard" ->
-          :exile_from_graveyard
+      part == "Sacrifice ~" ->
+        :sacrifice
 
-        part == "Discard ~" ->
-          :discard
+      part == "Exile ~ from your graveyard" ->
+        :exile_from_graveyard
 
-        match = Regex.run(~r/^Sacrifice (an? .+|another .+)$/, part) ->
-          {:sacrifice_a, sacrifice_requirement(Enum.at(match, 1))}
+      part == "Discard ~" ->
+        :discard
 
-        match = Regex.run(~r/^Pay (\d+) life$/, part) ->
-          {:life, String.to_integer(Enum.at(match, 1))}
+      match = Regex.run(~r/^Sacrifice (an? .+|another .+)$/, part) ->
+        {:sacrifice_a, sacrifice_requirement(Enum.at(match, 1))}
 
-        part =~ ~r/^(\{[^}T]+\})+$/ ->
-          {:mana, mana_cost(part)}
+      # "Sacrifice two Mountains", "Sacrifice three creatures": one cost part for each.
+      match = Regex.run(~r/^Sacrifice #{@number} (\w+)s$/, part) ->
+        [_, n, what] = match
+        List.duplicate({:sacrifice_a, sacrifice_requirement("a " <> what)}, number(n))
 
-        true ->
-          throw({:unsupported, text})
-      end
+      match = Regex.run(~r/^Pay (\d+) life$/, part) ->
+        {:life, String.to_integer(Enum.at(match, 1))}
+
+      part =~ ~r/^(\{[^}T]+\})+$/ ->
+        {:mana, mana_cost(part)}
+
+      true ->
+        throw({:unsupported, text})
     end
   end
 
@@ -875,6 +909,25 @@ defmodule Doppelgang.Oracle do
     sentences(rest, conditional(ctx, condition, then))
   end
 
+  # "~ deals 3 damage instead if [condition]" (void, an ability word, 207.2c), as for kicked
+  # effects above.
+  defp sentences([sentence | rest], ctx)
+       when binary_part(sentence, 0, 2) == "~ " and byte_size(sentence) > 2 do
+    case Regex.run(~r/^(.+) instead if (.+)$/, sentence) do
+      [_, then, condition] ->
+        conditions = %{
+          "a nonland permanent left the battlefield this turn or a spell was warped this turn" =>
+            :void
+        }
+
+        condition = known(conditions, condition, "condition")
+        sentences(rest, conditional(ctx, condition, then <> " instead"))
+
+      nil ->
+        sentences_plain([sentence | rest], ctx)
+    end
+  end
+
   # "You may [effect]": its controller chooses, as it resolves.
   defp sentences(["you may " <> text = sentence | rest], ctx) do
     case may(sentence) do
@@ -929,6 +982,10 @@ defmodule Doppelgang.Oracle do
         [n, "damage"] = String.split(amount, " ")
         emit(ctx, {:replaces_if, condition, last, [{:damage, number(n), to}]})
 
+      {"~ deals " <> amount, {:damage, _, to}} ->
+        [n, "damage"] = String.split(amount, " ")
+        emit(ctx, {:replaces_if, condition, last, [{:damage, number(n), to}]})
+
       {"those creatures get " <> pt, {kind, _, _, rest}} when kind in [:pump_all, :pump_each] ->
         [_, p, t] =
           Regex.run(~r/^([+-]\d+)\/([+-]\d+) until end of turn$/, pt) ||
@@ -961,7 +1018,9 @@ defmodule Doppelgang.Oracle do
       case sentence(sentence, ctx) do
         :clauses ->
           sentence
-          |> String.split(~r/,? then |,? and (?=you |draws? |loses? |gains? \d|discards? )/)
+          |> String.split(
+            ~r/,? then |,? and (?=you |draws? |loses? |gains? \d|discards? |put an? stun counter )/
+          )
           |> Enum.reduce(ctx, &clause(may(&1), &2))
 
         ctx ->
@@ -992,7 +1051,10 @@ defmodule Doppelgang.Oracle do
         emit(ctx, {:search_land, %{types: search_types(types), basic: basic != ""}, to})
 
       # Nothing regenerates yet (701.15), so this does nothing.
-      text == "a creature dealt damage this way can't be regenerated this turn" ->
+      text in [
+        "a creature dealt damage this way can't be regenerated this turn",
+        "it can't be regenerated"
+      ] ->
         ctx
 
       true ->

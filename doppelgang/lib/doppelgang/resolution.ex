@@ -490,6 +490,19 @@ defmodule Doppelgang.Resolution do
   defp holds?(_s, spell, :kicked), do: spell.kicked
   defp holds?(_s, spell, :bargained), do: spell.bargained
 
+  # Void: "if a nonland permanent left the battlefield this turn or a spell was warped this
+  # turn".
+  defp holds?(s, _spell, :void) do
+    s
+    |> State.this_turn()
+    |> Enum.any?(fn
+      {:dies, _, name, _} -> not Card.land?(Card.get_any(name))
+      {:leaves, _, name, _, _} -> not Card.land?(Card.get_any(name))
+      {:cast_with, _, _, :warp} -> true
+      _ -> false
+    end)
+  end
+
   defp run(s, spell, []), do: finish(s, spell)
 
   defp run(s, spell, [effect | rest]) do
@@ -629,6 +642,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:dig, _n, _filter, _take, _to}), do: :you
   defp target_index({:surveil, _n, who}), do: who
   defp target_index({:copy_spell, _id, _n}), do: nil
+  defp target_index({:sacrifice, i}), do: i
+  defp target_index({:warp_exile, i}), do: i
 
   defp apply_effect(s, {:damage, amount, _}, spell, target),
     do: Damage.deal(s, spell, target, amount, :damage)
@@ -945,6 +960,26 @@ defmodule Doppelgang.Resolution do
 
   defp apply_effect(_s, {:pay_any_energy, effect}, spell, nil),
     do: {:choice, {:pay_any_energy, spell.controller, effect}}
+
+  # 701.17a: its controller sacrifices it (evoke, blitz).
+  defp apply_effect(s, {:sacrifice, _}, _spell, {:permanent, id}) do
+    object = State.permanent(s, id)
+    State.sacrifice(s, object.controller, object)
+  end
+
+  # 702.185a: a warped permanent is exiled at the beginning of the next end step; 702.185c:
+  # its owner may cast the card from exile after this turn.
+  defp apply_effect(s, {:warp_exile, _}, _spell, {:permanent, id}) do
+    {exiled, s} = State.leave_battlefield(s, State.permanent(s, id), :exile)
+
+    State.update_player(s, exiled.owner, fn player ->
+      exile =
+        for o <- player.exile,
+            do: if(o.id == exiled.id, do: %{o | may_cast: {:from_exile, s.turn}}, else: o)
+
+      %{player | exile: exile}
+    end)
+  end
 
   # 707.10: a copy of the spell on the stack, controlled by the ability's controller, with
   # the same targets, modes and choices made casting it, which they may change (707.10c).

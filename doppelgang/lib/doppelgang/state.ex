@@ -151,7 +151,8 @@ defmodule Doppelgang.State do
         replicated: 0,
         flashback: false,
         modes: nil,
-        chosen: nil
+        chosen: nil,
+        may_cast: nil
     }
 
     {object, put(%{s | next_id: s.next_id + 1}, p, to, object, position)}
@@ -225,7 +226,15 @@ defmodule Doppelgang.State do
         do: {:dies, object.owner, object.card.name, object.id},
         else: {:leaves, object.owner, object.card.name, object.id, to}
 
-    {moved, s |> event(event) |> return_exiled(object.id, true)}
+    s = event(s, event)
+
+    # 702.152a: a blitzed creature has "when this creature dies, draw a card".
+    s =
+      if object.cast_with == :blitz and elem(event, 0) == :dies,
+        do: event(s, {:blitz_dies, object.controller, object.card.name, object.id}),
+        else: s
+
+    {moved, return_exiled(s, object.id, true)}
   end
 
   @doc """

@@ -13,7 +13,8 @@ defmodule Doppelgang.Decision do
     * `:mulligan` (103.5): `:keep` or `:mulligan`
     * `:bottom` (103.5c, London mulligan): `{:bottom, card_id}`, one card at a time
     * `:priority` (117): `:pass`, `{:play_land, card_id}`, `{:cast, card_id}`,
-      `{:flashback, card_id}` (from the graveyard), `{:activate, permanent_id,
+      `{:flashback, card_id}` (from the graveyard), `{:cast_with, card_id,
+      method}` (another way to cast it, `Doppelgang.Casting`), `{:activate, permanent_id,
       ability_index}`, `{:activate_in_hand, card_id, ability_index}`
       (cycling) or `{:activate_in_graveyard, card_id, ability_index}`
     * `:target` (601.2c), while casting: `{:target, {:player, player}}`,

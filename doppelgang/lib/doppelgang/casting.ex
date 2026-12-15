@@ -2,8 +2,11 @@ defmodule Doppelgang.Casting do
   @moduledoc """
   Casting a spell (601.2) as a series of decisions. Casting starts with a
   priority action, which puts the card on the stack (601.2a): `{:cast,
-  card_id}` from the hand for its mana cost, or `{:flashback, card_id}`
-  from the graveyard for its flashback cost (702.34).
+  card_id}` from the hand for its mana cost, `{:flashback, card_id}`
+  from the graveyard for its flashback cost (702.34), or `{:cast_with,
+  card_id, method}` another way: for one of its alternative costs (118.9;
+  method `:evoke`, `:spectacle`, `:blitz`, `:warp` or `:alternative`, see
+  `Doppelgang.Card`), or a warped card from exile (`:from_exile`, 702.185c).
 
   Then, as 601.2b–h has it:
 
@@ -59,7 +62,45 @@ defmodule Doppelgang.Casting do
           castable?(s, p, object, :flashback),
           do: {:flashback, object.id}
 
-    from_hand ++ flashback
+    # 118.9: alternative costs, each a separate way to cast it.
+    alternative =
+      for object <- State.hand(s, p),
+          %{kind: kind, condition: condition} <- object.card.alternative_costs,
+          timely?(s, p, object.card),
+          condition?(s, p, condition),
+          castable?(s, p, object, kind),
+          do: {:cast_with, object.id, kind}
+
+    # 702.185c: a warped card its owner may cast from exile on a later turn.
+    from_exile =
+      for object <- State.player(s, p).exile,
+          {method, turn} <- [object.may_cast],
+          s.turn > turn,
+          timely?(s, p, object.card),
+          castable?(s, p, object, method),
+          do: {:cast_with, object.id, method}
+
+    from_hand ++ flashback ++ alternative ++ from_exile
+  end
+
+  defp condition?(_s, _p, nil), do: true
+
+  defp condition?(s, p, {:control, requirement}),
+    do:
+      Enum.any?(
+        s.battlefield,
+        &(&1.controller == p and Target.permanent?(s, &1, requirement, p, nil))
+      )
+
+  # 702.137a: spectacle, "if an opponent lost life this turn".
+  defp condition?(s, p, :opponent_lost_life) do
+    s
+    |> State.this_turn()
+    |> Enum.any?(fn
+      {kind, q, n} when kind in [:lose_life, :pay_life] -> q != p and n > 0
+      {kind, _, {:player, q}, n} when kind in [:damage, :combat_damage] -> q != p and n > 0
+      _ -> false
+    end)
   end
 
   # Whether every target can be chosen and every cost paid this way.
@@ -89,8 +130,18 @@ defmodule Doppelgang.Casting do
   """
   def costs(card, :normal), do: {card.mana_cost, card.additional_costs}
 
-  def costs(card, :flashback) do
-    {mana, other} = split(card.flashback)
+  def costs(card, :flashback), do: alternative(card, card.flashback)
+
+  # A warped card cast from exile, for its mana cost.
+  def costs(card, :from_exile), do: costs(card, :normal)
+
+  def costs(card, kind) do
+    %{cost: cost} = Enum.find(card.alternative_costs, &(&1.kind == kind))
+    alternative(card, cost)
+  end
+
+  defp alternative(card, cost) do
+    {mana, other} = split(cost)
     {mana, other ++ card.additional_costs}
   end
 
@@ -306,8 +357,15 @@ defmodule Doppelgang.Casting do
   """
   def start_flashback(%State{priority: p} = s, id), do: start(s, p, id, :flashback)
 
+  @doc "Casting a card another way (`{:cast_with, card_id, method}`), see `options/2`."
+  def start_with(%State{priority: p} = s, id, method), do: start(s, p, id, method)
+
+  defp zone(:flashback), do: :graveyard
+  defp zone(:from_exile), do: :exile
+  defp zone(_method), do: :hand
+
   defp start(s, p, id, method) do
-    zone = if method == :flashback, do: :graveyard, else: :hand
+    zone = zone(method)
     {spell, s} = State.move(s, p, zone, id, :stack)
 
     s =
@@ -320,7 +378,16 @@ defmodule Doppelgang.Casting do
         }
       end)
 
-    s = if method == :flashback, do: State.event(s, {:flashback, p, spell.card.name}), else: s
+    # For card counting: a card cast from somewhere other than the hand.
+    s =
+      cond do
+        method == :flashback -> State.event(s, {:flashback, p, spell.card.name})
+        zone != :hand -> State.event(s, {:cast_from, p, spell.card.name, zone})
+        true -> s
+      end
+
+    s =
+      if method == :normal, do: s, else: State.event(s, {:cast_with, p, spell.card.name, method})
 
     s
     |> announce(p, spell.id, costs(spell.card, method), steps(spell.card))

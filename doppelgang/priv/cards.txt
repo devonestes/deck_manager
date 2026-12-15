@@ -1467,3 +1467,46 @@ Instant
 Spree (Choose one or more additional costs.)
 + {3} — Create a 2/2 white Spirit creature token with flying.
 + {1} — Counter target spell unless its controller pays {2}.
+
+Fireblast {4}{R}{R}
+Instant
+You may sacrifice two Mountains rather than pay this spell's mana cost.
+Fireblast deals 4 damage to any target.
+
+Mayhem Patrol {1}{R}
+Creature — Devil Warrior 1/2
+Menace (This creature can't be blocked except by two or more creatures.)
+Whenever this creature attacks, target creature gets +1/+0 until end of turn.
+Blitz {1}{R} (If you cast this spell for its blitz cost, it gains haste and "When this creature dies, draw a card." Sacrifice it at the beginning of the next end step.)
+
+Mechanozoa {4}{U}{U}
+Artifact Creature — Robot Jellyfish 5/5
+When this creature enters, tap target artifact or creature an opponent controls and put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+Warp {2}{U} (You may cast this card from your hand for its warp cost. Exile this creature at the beginning of the next end step, then you may cast it from exile on a later turn.)
+
+Mulldrifter {4}{U}
+Creature — Elemental 2/2
+Flying
+When this creature enters, draw two cards.
+Evoke {2}{U} (You may cast this spell for its evoke cost. If you do, it's sacrificed when it enters.)
+
+Plasma Bolt {R}
+Sorcery
+Plasma Bolt deals 2 damage to any target.
+Void — Plasma Bolt deals 3 damage instead if a nonland permanent left the battlefield this turn or a spell was warped this turn.
+
+Skewer the Critics {2}{R}
+Sorcery
+Spectacle {R} (You may cast this spell for its spectacle cost rather than its mana cost if an opponent lost life this turn.)
+Skewer the Critics deals 3 damage to any target.
+
+Snuff Out {3}{B}
+Instant
+If you control a Swamp, you may pay 4 life rather than pay this spell's mana cost.
+Destroy target nonblack creature. It can't be regenerated.
+
+Starbreach Whale {4}{U}
+Creature — Whale 3/5
+Flying
+When this creature enters, surveil 2. (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)
+Warp {1}{U} (You may cast this card from your hand for its warp cost. Exile this creature at the beginning of the next end step, then you may cast it from exile on a later turn.)

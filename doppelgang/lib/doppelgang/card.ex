@@ -35,6 +35,12 @@ defmodule Doppelgang.Card do
   damage instead"). Conditions: `:kicked` (702.33d), `:bargained`.
   `flashback` is the cost (as for abilities: mana and life) for which the
   card can be cast from its owner's graveyard (702.34).
+  `alternative_costs` (118.9) are other costs it may be cast for from
+  the hand, each `%{kind: kind, cost: [part], condition: condition}`:
+  kinds `:evoke` (702.74), `:spectacle` (702.137, condition
+  `:opponent_lost_life`), `:blitz` (702.152), `:warp` (702.185) and
+  `:alternative` ("you may sacrifice two Mountains rather than pay this
+  spell's mana cost"; condition nil or `{:control, requirement}`).
 
   A modal spell (700.2) has `spell.modes`, each `%{targets: [index],
   effects: [...]}`, and `spell.choose`, how many modes may be chosen (1, or
@@ -164,7 +170,8 @@ defmodule Doppelgang.Card do
     buyback: nil,
     bargain: false,
     replicate: nil,
-    escalate: nil
+    escalate: nil,
+    alternative_costs: []
   ]
 
   @type t :: %__MODULE__{}

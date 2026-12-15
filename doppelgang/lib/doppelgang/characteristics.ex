@@ -54,8 +54,9 @@ defmodule Doppelgang.Characteristics do
 
   @doc "The keyword abilities the object has: printed ones and any granted (layer 6)."
   def keywords(game, %Object{card: card} = o) do
-    # 702.84a: an unearthed permanent has haste.
-    own = if o.unearthed, do: [:haste | card.keywords], else: card.keywords
+    # 702.84a: an unearthed permanent has haste; 702.152a: so does a blitzed one.
+    own =
+      if o.unearthed or o.cast_with == :blitz, do: [:haste | card.keywords], else: card.keywords
 
     case effects_on(game, o) do
       [] -> own
