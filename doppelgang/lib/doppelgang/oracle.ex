@@ -133,7 +133,7 @@ defmodule Doppelgang.Oracle do
       |> Enum.reject(&String.starts_with?(&1, "#"))
       |> Enum.join("\n")
       |> String.split(~r/\n\s*\n/, trim: true)
-      |> Enum.map(&parse/1)
+      |> Enum.map(&with_text(&1, parse(&1)))
 
     case for {:error, name, text} <- results, do: "  #{name}: #{text}" do
       [] ->
@@ -154,6 +154,19 @@ defmodule Doppelgang.Oracle do
         raise ArgumentError, "can't read the rules of:\n" <> Enum.join(errors, "\n")
     end
   end
+
+  # A card's rules text, for `Doppelgang.Rating`: each face's lines after its name and type.
+  defp with_text(block, {:ok, card, tokens}) do
+    text =
+      block
+      |> String.split(~r/\n\/\/\n/)
+      |> Enum.flat_map(&(&1 |> String.split("\n", trim: true) |> Enum.drop(2)))
+      |> Enum.join("\n")
+
+    {:ok, Map.put(card, :text, text), tokens}
+  end
+
+  defp with_text(_block, error), do: error
 
   # Tokens are known by name (111.4: their subtypes). Two different tokens with the same
   # subtypes (a 1/1 and a 2/2 Spirit) are told apart by adding power and toughness to the

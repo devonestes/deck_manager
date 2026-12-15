@@ -204,6 +204,9 @@ defmodule Doppelgang.Card do
 
   defstruct [
     :name,
+    # The oracle text it was read from, rules lines only (all faces'): what
+    # `Doppelgang.Rating` reads. Nothing in the rules uses it.
+    :text,
     supertypes: [],
     types: [],
     subtypes: [],

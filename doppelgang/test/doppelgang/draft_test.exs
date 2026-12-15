@@ -1,0 +1,126 @@
+defmodule Doppelgang.DraftTest do
+  use ExUnit.Case, async: true
+
+  alias Doppelgang.{Card, Cube, Deckbuilder, Draft, Game, Rating}
+  alias Doppelgang.Agents.Rules
+
+  setup_all do
+    cards = Cube.cards()
+    %{cards: cards, values: Rating.heuristic(cards)}
+  end
+
+  describe "Cube" do
+    test "the pauper cube: 450 cards the engine can play" do
+      assert length(Cube.names()) == 450
+      assert Enum.all?(Cube.names(), &match?(%Card{}, Card.get(&1)))
+    end
+
+    test "a land's colours are what it makes or fetches" do
+      assert Cube.colours(Card.get("Boros Garrison")) == [:W, :R]
+      # "Search your library for a basic Swamp, Forest, or Island card".
+      assert Cube.colours(Card.get("Foreboding Landscape")) == [:U, :B, :G]
+      assert Cube.colours(Card.get("Lightning Bolt")) == [:R]
+    end
+
+    test "fixing: lands of two or more colours, and cards that find any colour" do
+      assert Cube.fixing(Card.get("Boros Garrison")) == [:W, :R]
+      assert Cube.fixing(Card.get("Escape Tunnel")) == [:W, :U, :B, :R, :G]
+      assert Cube.fixing(Card.get("Witch's Cottage")) == []
+      assert Cube.fixing(Card.get("Lightning Bolt")) == []
+    end
+  end
+
+  describe "Rating" do
+    test "removal and evasive creatures rate above vanilla ones", %{values: values} do
+      bears = Rating.value(Card.get("Grizzly Bears"))
+      assert values["Journey to Nowhere"] > bears
+      assert values["Lightning Bolt"] > bears
+    end
+
+    test "learned corrections are shrunk toward zero by the prior" do
+      learned = Rating.learned(%{"A" => %{wins: 10, games: 10}, "B" => %{wins: 0, games: 100}})
+      # (10 + 50) / 110 and (0 + 50) / 200 against 0.5, times 10.
+      assert learned == %{"A" => 0.45, "B" => -2.5}
+      assert Rating.combine(%{"A" => 1.0, "B" => 1.0}, learned) == %{"A" => 1.45, "B" => 0.0}
+    end
+  end
+
+  describe "Draft" do
+    test "eight seats of 45 picks, every card dealt once", %{cards: cards, values: values} do
+      seats = Draft.run(cards, seed: 1, values: values)
+
+      assert length(seats) == 8
+      assert Enum.all?(seats, &(length(&1.picks) == 45))
+
+      picked = Enum.flat_map(seats, & &1.picks)
+      assert length(Enum.uniq_by(picked, & &1.name)) == 360
+      assert Enum.all?(picked, &(&1 in cards))
+    end
+
+    test "the seed decides the draft", %{cards: cards, values: values} do
+      names = fn seed ->
+        for seat <- Draft.run(cards, seed: seed, values: values),
+            do: Enum.map(seat.picks, & &1.name)
+      end
+
+      assert names.(7) == names.(7)
+      assert names.(7) != names.(8)
+    end
+
+    test "a bot settles into its colours", %{cards: cards, values: values} do
+      for %{picks: picks} <- Draft.run(cards, seed: 3, values: values) do
+        main = Draft.top_colours(picks, values)
+        late = picks |> Enum.drop(30) |> Enum.reject(&Cube.land?/1)
+        on = Enum.count(late, fn c -> Enum.all?(Cube.colours(c), &(&1 in main)) end)
+        assert on >= length(late) / 2
+      end
+    end
+
+    test "too small a cube is refused", %{cards: cards, values: values} do
+      assert_raise ArgumentError, fn ->
+        Draft.run(Enum.take(cards, 100), seed: 1, values: values)
+      end
+    end
+  end
+
+  describe "Deckbuilder" do
+    test "every drafted pool makes a 40-card deck the engine plays", %{
+      cards: cards,
+      values: values
+    } do
+      [a, b | _] =
+        decks =
+        for seat <- Draft.run(cards, seed: 2, values: values),
+            do: Deckbuilder.build(seat.picks, values)
+
+      for deck <- decks do
+        assert Deckbuilder.size(deck) == 40
+        assert length(Deckbuilder.decklist(deck)) == 40
+        assert length(deck.spells) == 23
+        assert deck.colours != []
+      end
+
+      %{result: %{winner: winner}} =
+        Game.play([Deckbuilder.decklist(a), Deckbuilder.decklist(b)], [{Rules, []}, {Rules, []}],
+          seed: 2
+        )
+
+      assert winner in [0, 1, nil]
+    end
+
+    test "a pool of one colour builds a mono-coloured deck", %{cards: cards, values: values} do
+      red = Enum.filter(cards, &(Card.colours(&1) == [:R] and not Cube.land?(&1)))
+      deck = Deckbuilder.build(red, values)
+
+      assert deck.colours == [:R]
+      assert deck.basics == %{"Mountain" => 17}
+    end
+
+    test "castability follows Karsten's sources (40 cards)" do
+      bolt = Card.get("Lightning Bolt")
+      assert Deckbuilder.castability(bolt, %{R: 9}) == 1.0
+      assert Deckbuilder.castability(bolt, %{R: 0}) == 0.0
+      assert_in_delta Deckbuilder.castability(bolt, %{R: 6}), 6 / 9, 1.0e-9
+    end
+  end
+end
