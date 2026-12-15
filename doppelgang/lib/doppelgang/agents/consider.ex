@@ -2,10 +2,11 @@ defmodule Doppelgang.Agents.Consider do
   @moduledoc """
   "What would this play do?": the rule-based agent's way of judging a play
   its rules don't cover (`consider: true`). Where a player would weigh
-  doing something against doing nothing (its own main phase or the end of
-  the opponent's turn, with the stack empty: `consider_steps:`, default its
-  second main phase and their end step, which play as well as adding its
-  first main phase at less cost), it imagines each play it
+  doing something against doing nothing, with the stack empty (the steps in
+  `consider_steps:`: by default its own main phases, after blockers are
+  declared in either player's combat, and the end of the opponent's turn;
+  a main phase counts only on its own turn and the end step only on
+  theirs), it imagines each play it
   could make (casting, activating, a card's ability from hand or
   graveyard), lets the rest of the step play out with both sides played by
   the rule-based agent, and judges where that leaves it with the value
@@ -53,12 +54,18 @@ defmodule Doppelgang.Agents.Consider do
     end
   end
 
-  # Its own main phase, or the end of the opponent's turn (those of them in `steps`): the
-  # moments a player looks for something useful to do.
+  # The moments a player looks for something useful to do, those of them in `steps`, with the
+  # stack empty: its own main phases, the end of the opponent's turn, and any other step of
+  # either turn.
   defp window?(view, steps) do
+    mine? = view.active == view.player
+
     view.stack == [] and view.step in steps and
-      ((view.active == view.player and view.step in [:main1, :main2]) or
-         (view.active != view.player and view.step == :end))
+      case view.step do
+        main when main in [:main1, :main2] -> mine?
+        :end -> not mine?
+        _ -> true
+      end
   end
 
   # Plays worth imagining: one per card or ability, no land plays and no mana abilities.
