@@ -28,7 +28,7 @@ defmodule Doppelgang.Condition do
   began.
   """
 
-  alias Doppelgang.{Card, Characteristics}
+  alias Doppelgang.{Card, Characteristics, Target}
 
   @doc "Whether `condition` holds for `player` (and `object`, if it's about one)."
   def holds?(game, condition, player, object \\ nil)
@@ -48,6 +48,15 @@ defmodule Doppelgang.Condition do
 
   def holds?(game, :your_turn, player, _object), do: game.active == player
   def holds?(game, :monarch, player, _object), do: game.monarch == player
+
+  # "If you control an Eldrazi".
+  def holds?(game, {:control, requirement}, player, _object),
+    do:
+      Enum.any?(
+        game.battlefield,
+        &(&1.controller == player and Target.matches?(game, &1, requirement, player))
+      )
+
   # Layer 4 only (`Characteristics.type_creature?/2`): this conditions an Aura's static
   # ability, which is itself among the effects `Characteristics.creature?/2` applies.
   def holds?(game, :creature, _player, object), do: Characteristics.type_creature?(game, object)

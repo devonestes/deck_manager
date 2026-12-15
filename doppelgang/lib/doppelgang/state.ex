@@ -120,6 +120,20 @@ defmodule Doppelgang.State do
 
   def permanent(s, id), do: Enum.find(s.battlefield, &(&1.id == id))
 
+  @doc """
+  701.26a: taps a permanent. One that was untapped "becomes tapped"
+  (`{:becomes_tapped, id}`, for "when enchanted creature becomes tapped").
+  """
+  def tap(s, id) do
+    case permanent(s, id) do
+      %{tapped: false} ->
+        s |> update_permanent(id, &%{&1 | tapped: true}) |> event({:becomes_tapped, id})
+
+      _ ->
+        s
+    end
+  end
+
   def update_permanent(s, id, fun),
     do: %{s | battlefield: Enum.map(s.battlefield, &if(&1.id == id, do: fun.(&1), else: &1))}
 

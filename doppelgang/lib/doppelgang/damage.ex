@@ -69,11 +69,13 @@ defmodule Doppelgang.Damage do
       end)
   end
 
+  # "Whenever enchanted creature deals damage" sees `{:deals_damage, ...}`.
   defp dealt(s, source, target, amount, kind) do
     s
     |> mark(source, target, amount)
     |> lifelink(source, amount)
     |> State.event({kind, source.card.name, target, amount})
+    |> State.event({:deals_damage, source_id(source), amount})
     |> to_player(source, target, kind)
   end
 
@@ -95,6 +97,10 @@ defmodule Doppelgang.Damage do
 
   defp to_player(s, _source, _target, _kind), do: s
 
+  # 113.7: an ability's source is the object it came from.
+  defp source_id(%{ability: %{source: id}}), do: id
+  defp source_id(source), do: source.id
+
   defp mark(s, _source, {:player, p}, amount),
     do: State.update_player(s, p, &%{&1 | life: &1.life - amount})
 
@@ -108,7 +114,7 @@ defmodule Doppelgang.Damage do
     |> State.update_permanent(id, fn o ->
       %{o | damage: o.damage + amount, deathtouched: o.deathtouched or deathtouch}
     end)
-    |> State.event({:dealt_damage, target.controller, target.card.name, id})
+    |> State.event({:dealt_damage, target.controller, target.card.name, id, amount})
   end
 
   defp lifelink(s, source, amount) do

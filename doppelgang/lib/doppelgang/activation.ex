@@ -213,8 +213,7 @@ defmodule Doppelgang.Activation do
     end
   end
 
-  defp pay(s, :tap, source, _ability),
-    do: State.update_permanent(s, source, &%{&1 | tapped: true})
+  defp pay(s, :tap, source, _ability), do: State.tap(s, source)
 
   # Leonin Bola's "{T}, Unattach this: ...", an ability it gives the creature.
   defp pay(s, :unattach, _source, ability) do

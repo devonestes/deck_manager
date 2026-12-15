@@ -2143,6 +2143,60 @@ Artifact Creature — Phyrexian Imp 1/1
 Flying
 Lifelink (Damage dealt by this creature also causes you to gain that much life.)
 
+Apostle's Blessing {1}{W/P}
+Instant
+({W/P} can be paid with either {W} or 2 life.)
+Target artifact or creature you control gains protection from artifacts or from the color of your choice until end of turn.
+
+Armadillo Cloak {1}{G}{W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/+2 and has trample.
+Whenever enchanted creature deals damage, you gain that much life.
+
+Cryoshatter {U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets -5/-0.
+When enchanted creature becomes tapped or is dealt damage, destroy it.
+
+Gnawing Crescendo {2}{R}
+Instant
+Creatures you control get +2/+0 until end of turn. Whenever a nontoken creature you control dies this turn, create a 1/1 black Rat creature token with "This token can't block."
+
+Hissing Iguanar {2}{R}
+Creature — Lizard 3/1
+Whenever another creature dies, you may have this creature deal 1 damage to target player or planeswalker.
+
+Horrific Assault {G}
+Sorcery
+Target creature you control deals damage equal to its power to target creature or planeswalker you don't control. If you control an Eldrazi, you gain 3 life.
+
+Jackal Pup {R}
+Creature — Jackal 2/1
+Whenever this creature is dealt damage, it deals that much damage to you.
+
+Raid Bombardment {2}{R}
+Enchantment
+Whenever a creature you control with power 2 or less attacks, this enchantment deals 1 damage to the player or planeswalker that creature is attacking.
+
+Rally at the Hornburg {1}{R}
+Sorcery
+Create two 1/1 white Human Soldier creature tokens. Humans you control gain haste until end of turn.
+
+Ram Through {1}{G}
+Instant
+Target creature you control deals damage equal to its power to target creature you don't control. If the creature you control has trample, excess damage is dealt to that creature's controller instead.
+
+Voracious Vermin {2}{B}
+Creature — Rat 2/1
+When this creature enters, create a 1/1 black Rat creature token with "This token can't block."
+Whenever another creature you control dies, put a +1/+1 counter on this creature.
+
+Wildfire Elemental {2}{R}{R}
+Creature — Elemental 3/3
+Whenever an opponent is dealt noncombat damage, creatures you control get +1/+0 until end of turn.
+
 Mirrorshell Crab {5}{U}{U}
 Artifact Creature — Crab 5/7
 Ward {3} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {3}.)
