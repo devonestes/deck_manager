@@ -637,13 +637,14 @@ defmodule Doppelgang.Resolution do
   defp holds?(_s, spell, :bargained), do: spell.bargained
   defp holds?(_s, spell, :cast_from_graveyard), do: spell.cast_from == :graveyard
 
-  # "Unless this creature entered this turn": its source is summoning sick, which on its
-  # controller's turn (when it deals combat damage to a player) is the same thing. Once it
-  # has left the battlefield, as if it hadn't (a simplification).
+  # "Unless this creature entered this turn": the turn its source entered the battlefield
+  # as a new object (400.7), so neither summoning sickness nor a change of control. If the
+  # source has left, as it last existed (608.2h): the turn noted when the trigger went on the
+  # stack. An id on the battlefield is always the same object (a move makes a new id).
   defp holds?(s, spell, :not_entered_this_turn) do
     case State.permanent(s, spell.ability.source) do
-      %{summoning_sick: sick?} -> not sick?
-      nil -> true
+      %{entered: turn} -> turn != s.turn
+      nil -> Map.get(spell.ability, :source_entered) != s.turn
     end
   end
 
@@ -1412,7 +1413,8 @@ defmodule Doppelgang.Resolution do
         owner: p,
         controller: p,
         token: true,
-        summoning_sick: true
+        summoning_sick: true,
+        entered: s.turn
       }
 
       %{s | battlefield: s.battlefield ++ [token], next_id: s.next_id + 1}

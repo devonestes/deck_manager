@@ -436,7 +436,14 @@ defmodule Doppelgang.Triggers do
       card: t.card,
       owner: t.controller,
       controller: t.controller,
-      ability: %{source: t.source, effects: effects(t.trigger), targets: t.trigger.targets}
+      ability: %{
+        source: t.source,
+        effects: effects(t.trigger),
+        targets: t.trigger.targets,
+        # The turn the source entered the battlefield, as it last existed (608.2h), for
+        # "unless this creature entered this turn".
+        source_entered: source_entered(s, t.source)
+      }
     }
 
     s =
@@ -444,6 +451,13 @@ defmodule Doppelgang.Triggers do
       |> State.event({:trigger, t.controller, t.card.name, object.id})
 
     next_target(s, object, t.trigger.targets, {rest, p})
+  end
+
+  defp source_entered(s, id) do
+    case State.permanent(s, id) do
+      %{entered: turn} -> turn
+      nil -> nil
+    end
   end
 
   defp next_target(s, _object, [], {rest, p}), do: put_on_stack(%{s | pending: nil}, rest, p)

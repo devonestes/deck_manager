@@ -137,6 +137,38 @@ defmodule Doppelgang.CombatCostsTest do
       assert graveyard(s, first) == []
     end
 
+    test "Moon-Circuit Hacker reads the turn it entered, not summoning sickness (400.7)" do
+      {s, first, _} = start()
+      # Entered this turn but able to attack (as with haste): no discard.
+      {hacker, s} = put(s, first, "Moon-Circuit Hacker", entered: s.turn)
+      s = s |> unblocked(hacker, first) |> pass_until(&(&1.pending != nil))
+      cards = length(State.hand(s, first))
+      s = act!(s, :yes)
+      assert length(State.hand(s, first)) == cards + 1
+      assert graveyard(s, first) == []
+    end
+
+    test "Moon-Circuit Hacker that entered on an earlier turn discards" do
+      {s, first, _} = start()
+      {hacker, s} = put(s, first, "Moon-Circuit Hacker", entered: s.turn - 1)
+      s = s |> unblocked(hacker, first) |> pass_until(&(&1.pending != nil))
+      s = act!(s, :yes)
+      s = act!(s, hd(options(s)))
+      assert length(graveyard(s, first)) == 1
+    end
+
+    test "Moon-Circuit Hacker gone before its trigger resolves uses the turn it entered" do
+      {s, first, _} = start()
+      {hacker, s} = put(s, first, "Moon-Circuit Hacker", entered: s.turn)
+      s = s |> unblocked(hacker, first) |> pass_until(&(&1.stack != []))
+      {_card, s} = State.move(s, first, :battlefield, hacker, :graveyard)
+      s = pass_until(s, &(&1.pending != nil))
+      cards = length(State.hand(s, first))
+      s = act!(s, :yes)
+      assert length(State.hand(s, first)) == cards + 1
+      assert graveyard(s, first) == ["Moon-Circuit Hacker"]
+    end
+
     test "ninjutsu isn't offered before blockers are declared" do
       {s, first, _} = start()
       {bears, s} = put(s, first, "Grizzly Bears")
