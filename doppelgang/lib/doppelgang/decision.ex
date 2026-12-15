@@ -35,6 +35,8 @@ defmodule Doppelgang.Decision do
       `:may_pay` ("you may pay {W/B}. If you do, ..."): `:decline`, or
       `{:pay, colour}` and `{:activate, permanent_id, index}` as for `:pay`;
       context `%{cost: cost_left}`
+    * `:choose_modes` (a modal spell being cast, 700.2): `{:modes, [index]}`,
+      the modes in printed order; context `%{spell: spell_id}`
     * `:return_to_hand` (a bounceland's trigger resolving): `{:choose,
       land_id}`, a land of theirs to return to hand; context `%{source: id}`
   """

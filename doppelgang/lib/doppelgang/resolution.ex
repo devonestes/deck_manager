@@ -87,7 +87,7 @@ defmodule Doppelgang.Resolution do
       true ->
         s
         |> State.event({:resolve, spell.card.name, spell.id})
-        |> run(spell, spell.card.spell.effects)
+        |> run(spell, Object.effects(spell))
     end
   end
 
@@ -325,6 +325,20 @@ defmodule Doppelgang.Resolution do
   defp off_stack(%Object{flashback: true}), do: :exile
   defp off_stack(_spell), do: :graveyard
 
+  # 701.14a-b: each deals damage equal to its power to the other; if either is no longer a
+  # legal target, neither deals damage.
+  defp effect(s, {:fight, i, j}, spell) do
+    [a, b] = for k <- [i, j], do: fight_target(s, spell, k)
+
+    if a && b do
+      s
+      |> Damage.deal(a, {:permanent, b.id}, Characteristics.power(s, a), :damage)
+      |> Damage.deal(b, {:permanent, a.id}, Characteristics.power(s, b), :damage)
+    else
+      s
+    end
+  end
+
   defp effect(s, effect, spell) do
     case target_index(effect) do
       :you ->
@@ -398,6 +412,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:adapt, _n}), do: :source
   defp target_index({:untap, i}), do: i
   defp target_index({:attach, i}), do: i
+  defp target_index({:blink, i}), do: i
   defp target_index({:attach_to_token}), do: :source
   defp target_index({:search_land, _filter, _to}), do: :you
   defp target_index({:get_energy, _n, who}), do: who
@@ -517,6 +532,15 @@ defmodule Doppelgang.Resolution do
     if Map.get(State.permanent(s, id).counters, :p1p1, 0) > 0,
       do: s,
       else: apply_effect(s, {:put_counters, :p1p1, n, :source}, spell, {:permanent, id})
+  end
+
+  # Exiled, then back as a new object (400.7) under its owner's control: it enters again.
+  defp apply_effect(s, {:blink, _}, _spell, {:permanent, id}) do
+    object = State.permanent(s, id)
+    {exiled, s} = State.leave_battlefield(s, object, :exile)
+    {back, s} = State.move(s, object.owner, :exile, exiled.id, :battlefield)
+    s = State.update_permanent(s, back.id, &%{&1 | counters: back.card.enters_with})
+    State.event(s, {:put_onto_battlefield, object.owner, back.card.name, back.id})
   end
 
   # 701.3a: attaching an Equipment (its source) to the target. 701.3b: it can't be attached
@@ -689,10 +713,21 @@ defmodule Doppelgang.Resolution do
   defp legal_target?(s, spell, index, target),
     do: Target.legal?(s, spell, Target.requirement(spell, index), target)
 
+  defp fight_target(s, spell, k) do
+    target = Enum.at(spell.targets, k)
+
+    case target do
+      {:permanent, id} -> if legal_target?(s, spell, k, target), do: State.permanent(s, id)
+      _ -> nil
+    end
+  end
+
   defp any_legal_target?(s, spell) do
     spell.targets
     |> Enum.with_index()
-    |> Enum.any?(fn {target, index} -> legal_target?(s, spell, index, target) end)
+    |> Enum.any?(fn {target, index} ->
+      target != nil and legal_target?(s, spell, index, target)
+    end)
   end
 
   @doc "702.11b: see `Doppelgang.Target.targetable?/3`."

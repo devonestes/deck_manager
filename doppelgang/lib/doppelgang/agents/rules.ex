@@ -228,6 +228,22 @@ defmodule Doppelgang.Agents.Rules do
       else: :decline
   end
 
+  # A modal spell's modes (700.2): those that do what it was cast for (its role), as many
+  # as it may choose; else as many as it may.
+  defp decide(
+         view,
+         %Decision{kind: :choose_modes, options: options, context: %{spell: id}},
+         _config
+       ) do
+    card = Enum.find(view.stack, &(&1.id == id)).card
+    role = Card.role(card)
+
+    Enum.max_by(options, fn {:modes, chosen} ->
+      effects = Enum.flat_map(chosen, &Enum.at(card.spell.modes, &1).effects)
+      {Card.role(%{card | spell: %{card.spell | effects: effects}}) == role, length(chosen)}
+    end)
+  end
+
   # A dual land first (both colours), otherwise the land whose colours the hand needs most.
   defp decide(_view, %Decision{kind: :search, context: %{found: []}}, _config), do: :fail_to_find
 
@@ -339,6 +355,15 @@ defmodule Doppelgang.Agents.Rules do
 
         req when req in [:opponent, :player] ->
           {:player, opponent(view)}
+
+        # A card in its graveyard: the one that cost most.
+        req
+        when req == :creature_card_in_your_graveyard or
+               elem(req, 0) == :card_in_your_graveyard ->
+          graveyard = view.players[view.player].graveyard
+          cards = for {:target, {:card, id}} <- options, do: object(graveyard, id)
+          best = Enum.max_by(cards, &Card.mana_value(&1.card), fn -> nil end)
+          best && {:card, best.id}
 
         requirement ->
           damage = casting_damage(view, context.spell)

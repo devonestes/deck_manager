@@ -15,7 +15,8 @@ defmodule Doppelgang.Target do
       say which types (`{:types, [:artifact, :enchantment]}`)
     * `:player`, `:opponent`
     * `:spell`: a spell on the stack (113.7, 701.6: not an ability);
-      `{:spell, [{:types, types}]}`, one with one of those card types
+      `{:spell, filters}`, with `{:types, types}` (one of those card types)
+      or `{:not_type, type}` ("noncreature spell")
     * `:creature_card_in_your_graveyard`, `{:card_in_your_graveyard, types}`
 
   Filters on a permanent, as printed on cards ("target nonblack creature"):
@@ -64,7 +65,10 @@ defmodule Doppelgang.Target do
     for spell <- game.stack,
         spell.id != casting,
         spell.ability == nil,
-        Enum.all?(filters, fn {:types, types} -> Enum.any?(types, &(&1 in spell.card.types)) end),
+        Enum.all?(filters, fn
+          {:types, types} -> Enum.any?(types, &(&1 in spell.card.types))
+          {:not_type, type} -> type not in spell.card.types
+        end),
         do: {:spell, spell.id}
   end
 

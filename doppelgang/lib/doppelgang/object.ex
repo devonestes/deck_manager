@@ -8,7 +8,8 @@ defmodule Doppelgang.Object do
   controller hasn't controlled it continuously since their most recent turn
   began (302.6). `counters` counts counters on it by kind, such as
   `%{p1p1: 2}` (122). `token` marks a token (111): it ceases to exist once
-  it leaves the battlefield (704.5d). `attached_to` is the id of the
+  it leaves the battlefield (704.5d). `modes` are the modes chosen for a
+  modal spell (700.2a); a target of a mode not chosen is nil. `attached_to` is the id of the
   permanent an Aura or Equipment is attached to (301.5, 303.4).
 
   On the stack, `ability` marks a triggered ability rather than a spell
@@ -32,13 +33,22 @@ defmodule Doppelgang.Object do
     token: false,
     ability: nil,
     flashback: false,
-    attached_to: nil
+    attached_to: nil,
+    modes: nil
   ]
 
   @type t :: %__MODULE__{}
 
-  @doc "What a stack object does when it resolves: an ability's or a spell's effects."
+  @doc """
+  What a stack object does when it resolves: an ability's or a spell's
+  effects; for a modal spell, those of the modes chosen, in printed order
+  (700.2).
+  """
   def effects(%__MODULE__{ability: %{effects: effects}}), do: effects
+
+  def effects(%__MODULE__{modes: modes, card: %{spell: %{modes: all}}}) when modes != nil,
+    do: Enum.flat_map(modes, &Enum.at(all, &1).effects)
+
   def effects(%__MODULE__{card: %{spell: %{effects: effects}}}), do: effects
   def effects(%__MODULE__{}), do: []
 end

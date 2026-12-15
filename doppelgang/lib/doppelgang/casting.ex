@@ -14,7 +14,11 @@ defmodule Doppelgang.Casting do
   graveyard for each generic mana left, `{:delve, card_id}`, instead of
   paying it with mana.
 
-  Pending state while casting: `{:casting, player, spell_id, targets_left, cost_left}`.
+  Modal spells (700.2): first the caster chooses the modes (601.2b, kind
+  `:choose_modes`, `{:modes, [index]}`), then targets only for those.
+
+  Pending state while casting: `{:casting, player, spell_id, targets_left, cost_left}`,
+  and before that for a modal spell, `{:choosing_modes, player, spell_id, cost}`.
   """
 
   alias Doppelgang.{Activation, Card, Decision, Mana, State, Target, Turn}
@@ -30,7 +34,7 @@ defmodule Doppelgang.Casting do
       for object <- State.hand(s, p),
           not Card.land?(object.card),
           timely?(s, p, object.card),
-          Enum.all?(Card.targets(object.card), &(candidates(s, &1, p, nil) != [])),
+          targetable?(s, p, object.card),
           Mana.affordable?(s, p, delved(s, p, object.card, object.card.mana_cost)),
           do: {:cast, object.id}
 
@@ -39,12 +43,34 @@ defmodule Doppelgang.Casting do
       for object <- State.player(s, p).graveyard,
           cost = object.card.flashback,
           timely?(s, p, object.card),
-          Enum.all?(Card.targets(object.card), &(candidates(s, &1, p, nil) != [])),
+          targetable?(s, p, object.card),
           Mana.affordable?(s, p, for({:mana, m} <- cost, x <- m, do: x)),
           Enum.all?(for({:life, n} <- cost, do: n), &(State.player(s, p).life >= &1)),
           do: {:flashback, object.id}
 
     from_hand ++ flashback
+  end
+
+  # 601.2c: every target can be chosen; for a modal spell, those of some choice of modes.
+  defp targetable?(s, p, card) do
+    case Card.mode_choices(card) do
+      nil -> Enum.all?(Card.targets(card), &(candidates(s, &1, p, nil) != []))
+      choices -> modes(s, p, card, nil, choices) != []
+    end
+  end
+
+  # The choices of modes whose targets can all be chosen.
+  defp modes(s, p, card, id, choices) do
+    targets = Card.targets(card)
+
+    Enum.filter(choices, fn chosen ->
+      Enum.all?(chosen, fn m ->
+        Enum.all?(
+          Enum.at(card.spell.modes, m).targets,
+          &(candidates(s, Enum.at(targets, &1), p, id) != [])
+        )
+      end)
+    end)
   end
 
   @doc "Whether `p` could cast this card now: an instant or flash any time, else at sorcery speed."
@@ -53,6 +79,12 @@ defmodule Doppelgang.Casting do
 
   @doc "307.1: in a main phase of their own turn with an empty stack."
   def sorcery_speed?(s, p), do: p == s.active and s.step in [:main1, :main2] and s.stack == []
+
+  def decision(%State{pending: {:choosing_modes, p, id, _cost}} = s) do
+    card = Enum.find(s.stack, &(&1.id == id)).card
+    options = for chosen <- modes(s, p, card, id, Card.mode_choices(card)), do: {:modes, chosen}
+    %Decision{player: p, kind: :choose_modes, options: options, context: %{spell: id}}
+  end
 
   def decision(%State{pending: {:casting, p, id, [requirement | _], _cost}} = s) do
     options = for target <- candidates(s, requirement, p, id), do: {:target, target}
@@ -100,8 +132,16 @@ defmodule Doppelgang.Casting do
   def start(%State{priority: p} = s, id) do
     {spell, s} = State.move(s, p, :hand, id, :stack)
 
-    %{s | pending: {:casting, p, spell.id, Card.targets(spell.card), spell.card.mana_cost}}
+    s
+    |> begin(p, spell, spell.card.mana_cost)
     |> State.event({:cast, p, spell.card.name, spell.id})
+  end
+
+  # 601.2b: modes first, if it's modal; then targets.
+  defp begin(s, p, spell, cost) do
+    if Card.mode_choices(spell.card),
+      do: %{s | pending: {:choosing_modes, p, spell.id, cost}},
+      else: %{s | pending: {:casting, p, spell.id, Card.targets(spell.card), cost}}
   end
 
   @doc """
@@ -122,14 +162,25 @@ defmodule Doppelgang.Casting do
           |> State.event({:pay_life, p, life}),
         else: s
 
-    %{
-      s
-      | pending:
-          {:casting, p, spell.id, Card.targets(spell.card),
-           for({:mana, m} <- cost, x <- m, do: x)}
-    }
+    s
+    |> begin(p, spell, for({:mana, m} <- cost, x <- m, do: x))
     |> State.event({:flashback, p, spell.card.name})
     |> State.event({:cast, p, spell.card.name, spell.id})
+  end
+
+  # 700.2a: the chosen modes; targets are asked for only for those (the rest stay nil).
+  def apply(%State{pending: {:choosing_modes, p, id, cost}} = s, {:modes, chosen}) do
+    card = Enum.find(s.stack, &(&1.id == id)).card
+    wanted = Enum.flat_map(chosen, &Enum.at(card.spell.modes, &1).targets)
+
+    requirements =
+      for {requirement, i} <- Enum.with_index(Card.targets(card)),
+          do: if(i in wanted, do: requirement, else: :unchosen)
+
+    s
+    |> State.update_spell(id, &%{&1 | modes: chosen})
+    |> State.event({:modes, p, id, chosen})
+    |> continue(p, id, requirements, cost)
   end
 
   def apply(%State{pending: {:casting, p, id, [_ | rest], cost}} = s, {:target, target}) do
@@ -170,6 +221,12 @@ defmodule Doppelgang.Casting do
     else
       %{s | pending: {:casting, p, id, [], cost}}
     end
+  end
+
+  def continue(s, p, id, [:unchosen | rest], cost) do
+    s
+    |> State.update_spell(id, &%{&1 | targets: &1.targets ++ [nil]})
+    |> continue(p, id, rest, cost)
   end
 
   def continue(s, p, id, targets, cost), do: %{s | pending: {:casting, p, id, targets, cost}}

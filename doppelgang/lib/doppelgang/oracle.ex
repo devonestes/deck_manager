@@ -157,10 +157,8 @@ defmodule Doppelgang.Oracle do
 
       {card, tokens} =
         if spell? do
-          ctx = effect(Enum.join(spell_text, " "))
-
-          {Map.put(card, :spell, %{targets: ctx.targets, effects: ctx.effects}),
-           Map.merge(tokens, ctx.tokens)}
+          {spell, spell_tokens} = spell(spell_text)
+          {Map.put(card, :spell, spell), Map.merge(tokens, spell_tokens)}
         else
           {card, tokens}
         end
@@ -169,6 +167,41 @@ defmodule Doppelgang.Oracle do
     catch
       {:unsupported, text} -> {:error, name, text}
     end
+  end
+
+  # 700.2: a modal spell, "Choose one —" then a line for each mode ("• ..."). Each mode is
+  # read on from the targets of those before it, so target indices are the spell's.
+  defp spell(["Choose one " <> _ = choose | modes]) do
+    max =
+      case choose do
+        "Choose one —" -> 1
+        "Choose one or both —" -> 2
+        _ -> throw({:unsupported, choose})
+      end
+
+    {modes, {targets, tokens}} =
+      Enum.map_reduce(modes, {[], %{}}, fn
+        "• " <> text, {targets, tokens} ->
+          ctx = effect(text, targets)
+
+          mode = %{
+            targets: Enum.to_list(length(targets)..(length(ctx.targets) - 1)//1),
+            effects: ctx.effects
+          }
+
+          {mode, {ctx.targets, Map.merge(tokens, ctx.tokens)}}
+
+        line, _ ->
+          throw({:unsupported, line})
+      end)
+
+    {%{targets: targets, effects: Enum.flat_map(modes, & &1.effects), modes: modes, choose: max},
+     tokens}
+  end
+
+  defp spell(text) do
+    ctx = effect(Enum.join(text, " "))
+    {%{targets: ctx.targets, effects: ctx.effects}, ctx.tokens}
   end
 
   defp normalise(line, name) do
@@ -554,7 +587,7 @@ defmodule Doppelgang.Oracle do
   # tokens they create, the subject of the sentence ("target player draws two cards and
   # loses 2 life"), the player and object last mentioned ("that player", "it"), and whether
   # an amount of energy has just been paid ("deals that much damage").
-  defp effect(text) do
+  defp effect(text, targets \\ []) do
     # Quoted abilities (a token's "Sacrifice this token: Add {C}.") are set aside, so their
     # full stops don't end sentences, and read when a token gets them.
     quotes = for [_, quote] <- Regex.scan(~r/"([^"]*)"/, text), do: quote
@@ -565,7 +598,7 @@ defmodule Doppelgang.Oracle do
       end)
 
     ctx = %{
-      targets: [],
+      targets: targets,
       effects: [],
       tokens: %{},
       subject: :you,
@@ -773,6 +806,20 @@ defmodule Doppelgang.Oracle do
         [_, what, cost] = match
         {what, ctx} = object(what, ctx)
         emit(ctx, {:counter_unless_pays, mana_cost(cost), what})
+
+      # 701.14a: fight.
+      match = Regex.run(~r/^(#{@object}) fights (#{@object})$/, text) ->
+        [_, a, b] = match
+        {a, ctx} = object(a, ctx)
+        {b, ctx} = object(b, ctx)
+        emit(ctx, {:fight, a, b})
+
+      # "Exile target creature you control, then return it to the battlefield": a new
+      # object (400.7), which enters again.
+      text =~ ~r/^return (?:it|that card) to the battlefield under (?:its owner's|your) control$/ and
+          match?([{:exile, _} | _], Enum.reverse(ctx.effects)) ->
+        {:exile, what} = List.last(ctx.effects)
+        %{ctx | effects: List.replace_at(ctx.effects, -1, {:blink, what})}
 
       match = Regex.run(~r/^(destroy|exile|tap|counter) (#{@object})$/, text) ->
         [_, verb, what] = match
@@ -984,6 +1031,7 @@ defmodule Doppelgang.Oracle do
   defp kind(["player"], []), do: :player
   defp kind(["opponent"], []), do: :opponent
   defp kind(["spell"], []), do: :spell
+  defp kind(["spell"], filters), do: {:spell, filters}
   defp kind(["creature"], []), do: :creature
   defp kind(["creature"], filters), do: {:creature, filters}
   defp kind(["permanent"], filters), do: {:permanent, filters}

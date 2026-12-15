@@ -21,6 +21,11 @@ defmodule Doppelgang.Card do
   `flashback` is the cost (as for abilities: mana and life) for which the
   card can be cast from its owner's graveyard (702.34).
 
+  A modal spell (700.2) has `spell.modes`, each `%{targets: [index],
+  effects: [...]}`, and `spell.choose`, how many modes may be chosen (1, or
+  2 for "choose one or both"). Target indices count across all the modes;
+  `spell.targets` and `spell.effects` are all of them, in printed order.
+
   Auras and Equipment (303.4, 301.5): `enchant` is an Aura's enchant
   ability (702.5), a target requirement, which is also its target as a
   spell (303.4a). `static` is what an Aura or Equipment does to the
@@ -73,6 +78,9 @@ defmodule Doppelgang.Card do
     * `{:may_pay, cost, effects}`: its controller may pay the cost; if they
       do, the effects happen (extort, 702.101)
     * `{:untap, target}` (701.26b)
+    * `{:fight, target, target}` (701.14)
+    * `{:blink, target}`: exile it, then return it to the battlefield under
+      its owner's control, as a new object (400.7)
     * `{:pump_all, power, toughness, keywords}`: "creatures you control get
       +1/+0 [and gain first strike] until end of turn" (611.2c)
     * `{:destroy, target}` (701.8), `{:exile, target}` (701.13),
@@ -181,6 +189,19 @@ defmodule Doppelgang.Card do
   def targets(%__MODULE__{enchant: enchant}) when enchant != nil, do: [enchant]
   def targets(%__MODULE__{spell: nil}), do: []
   def targets(%__MODULE__{spell: spell}), do: spell.targets
+
+  @doc """
+  700.2: the sets of modes the caster of a modal spell may choose, as lists
+  of mode indices in printed order (every single mode, and for "choose one
+  or both", both). Nil for a spell that isn't modal.
+  """
+  def mode_choices(%__MODULE__{spell: %{modes: modes, choose: max}}) do
+    n = length(modes)
+    singles = for i <- 0..(n - 1), do: [i]
+    if max >= 2 and n == 2, do: singles ++ [[0, 1]], else: singles
+  end
+
+  def mode_choices(%__MODULE__{}), do: nil
 
   @doc """
   What a card is for, judged by what it does rather than its name: `:land`,

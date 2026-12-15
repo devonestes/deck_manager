@@ -1156,3 +1156,55 @@ Vulshok Morningstar {2}
 Artifact — Equipment
 Equipped creature gets +2/+2.
 Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Abrade {1}{R}
+Instant
+Choose one —
+• Abrade deals 3 damage to target creature.
+• Destroy target artifact.
+
+Bushwhack {G}
+Sorcery
+Choose one —
+• Search your library for a basic land card, reveal it, put it into your hand, then shuffle.
+• Target creature you control fights target creature you don't control. (Each deals damage equal to its power to the other.)
+
+Charge the Sanctum {2}{R/W}
+Instant
+Choose one —
+• Creatures you control get +2/+0 until end of turn.
+• Target creature gets +2/+0 and gains first strike until end of turn. Put a +1/+1 counter on it.
+
+Goblin Surprise {2}{R}
+Instant
+Choose one —
+• Creatures you control get +2/+0 until end of turn.
+• Create two 1/1 red Goblin creature tokens.
+
+Izzet Charm {U}{R}
+Instant
+Choose one —
+• Counter target noncreature spell unless its controller pays {2}.
+• Izzet Charm deals 2 damage to target creature.
+• Draw two cards, then discard two cards.
+
+Momentary Blink {1}{W}
+Instant
+Exile target creature you control, then return it to the battlefield under its owner's control.
+Flashback {3}{U} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Savage Smash {1}{R}{G}
+Sorcery
+Target creature you control gets +2/+2 until end of turn. It fights target creature you don't control. (Each deals damage equal to its power to the other.)
+
+Settle Beyond Reality {4}{W}
+Sorcery
+Choose one or both —
+• Exile target creature you don't control.
+• Exile target creature you control, then return it to the battlefield under its owner's control.
+
+Soul Manipulation {1}{U}{B}
+Instant
+Choose one or both —
+• Counter target creature spell.
+• Return target creature card from your graveyard to your hand.
