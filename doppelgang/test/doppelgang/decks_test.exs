@@ -71,6 +71,19 @@ defmodule Doppelgang.DecksTest do
     assert Enum.any?(decks, fn {name, deck} -> Decks.dual(name) not in deck end)
   end
 
+  test "the cube decks: 40 cards, 23 different spells of the pair's colours and 17 basics" do
+    for name <- Decks.names() do
+      deck = Decks.cube(name)
+      {lands, spells} = Enum.split_with(deck, &Card.land?(Card.get(&1)))
+      assert length(deck) == 40 and length(lands) == 17
+      assert length(Enum.uniq(spells)) == 23
+      assert Enum.count(spells, &Card.creature?(Card.get(&1))) >= 13
+
+      for spell <- spells,
+          do: assert(Card.colours(Card.get(spell)) -- Decks.colours(name) == [], spell)
+    end
+  end
+
   test "an unknown deck name is refused" do
     assert_raise ArgumentError, fn -> Decks.get("UU") end
   end

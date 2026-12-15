@@ -15,6 +15,11 @@ defmodule Doppelgang.Decks do
   Counterspell, Duress, Lightning Bolt, Grizzly Bears). The Forge
   comparison was run with these.
 
+  `cube/1` gives 40-card decks from the pauper cube: 23 cards, one of
+  each, and 17 basics. Their cards were chosen from the cube for needing as
+  few rules as possible, weighing how well each did in Forge's simulated
+  drafts of the cube.
+
   `random/1` builds a random deck from the whole card pool instead, for
   testing the engine and training agents on decks nobody designed.
   """
@@ -211,6 +216,299 @@ defmodule Doppelgang.Decks do
     {"R", "Mountain", "Lightning Bolt"},
     {"G", "Forest", "Grizzly Bears"}
   ]
+
+  # 40-card singleton decks from the pauper cube: 23 spells and 17 basics.
+  @cube %{
+    "WU" => {
+      [
+        "Cloudkin Seer",
+        "Consider",
+        "Doomed Traveler",
+        "Elite Vanguard",
+        "Faerie Seer",
+        "Filigree Familiar",
+        "Gideon's Lawkeeper",
+        "Imperial Oath",
+        "Inspiring Overseer",
+        "Man-o'-War",
+        "Mist Raven",
+        "Murmuring Mystic",
+        "Perilous Myr",
+        "Preordain",
+        "Raise the Alarm",
+        "Repulse",
+        "Rhox Veteran",
+        "Savannah Lions",
+        "Serum Visionary",
+        "Stormfront Pegasus",
+        "Sunlance",
+        "Territorial Hammerskull",
+        "Wild Rose Rebellion"
+      ],
+      [{"Plains", 8}, {"Island", 9}]
+    },
+    "WB" => {
+      [
+        "Cast Down",
+        "Cut Down",
+        "Disfigure",
+        "Doom Blade",
+        "Doomed Traveler",
+        "Duress",
+        "Elite Vanguard",
+        "Filigree Familiar",
+        "Gideon's Lawkeeper",
+        "Go for the Throat",
+        "Gurmag Angler",
+        "Imperial Oath",
+        "Inspiring Overseer",
+        "Liliana's Specter",
+        "Perilous Myr",
+        "Raise the Alarm",
+        "Rhox Veteran",
+        "Savannah Lions",
+        "Stormfront Pegasus",
+        "Sunlance",
+        "Territorial Hammerskull",
+        "Vampire Sovereign",
+        "Wreckage Wickerfolk"
+      ],
+      [{"Plains", 8}, {"Swamp", 9}]
+    },
+    "WR" => {
+      [
+        "Aether Chaser",
+        "Beetleback Chief",
+        "Doomed Traveler",
+        "Elite Vanguard",
+        "Filigree Familiar",
+        "Flame Slash",
+        "Galvanic Discharge",
+        "Gideon's Lawkeeper",
+        "Hordeling Outburst",
+        "Imperial Oath",
+        "Incinerate",
+        "Inspiring Overseer",
+        "Lightning Bolt",
+        "Lightning Strike",
+        "Perilous Myr",
+        "Raise the Alarm",
+        "Rhox Veteran",
+        "Savannah Lions",
+        "Stormfront Pegasus",
+        "Sunlance",
+        "Territorial Hammerskull",
+        "Thriving Grubs",
+        "Warship Scout"
+      ],
+      [{"Plains", 8}, {"Mountain", 9}]
+    },
+    "WG" => {
+      [
+        "Doomed Traveler",
+        "Elite Vanguard",
+        "Elvish Mystic",
+        "Faithful Watchdog",
+        "Filigree Familiar",
+        "Flesh Burrower",
+        "Giant Growth",
+        "Gideon's Lawkeeper",
+        "Hooting Mandrills",
+        "Imperial Oath",
+        "Inspiring Overseer",
+        "Llanowar Elves",
+        "Llanowar Visionary",
+        "Lys Alana Informant",
+        "Owlbear",
+        "Perilous Myr",
+        "Raise the Alarm",
+        "Rhox Veteran",
+        "Savannah Lions",
+        "Snakeskin Veil",
+        "Stormfront Pegasus",
+        "Sunlance",
+        "Territorial Hammerskull"
+      ],
+      [{"Plains", 9}, {"Forest", 8}]
+    },
+    "UB" => {
+      [
+        "Baleful Strix",
+        "Cast Down",
+        "Cloudkin Seer",
+        "Cut Down",
+        "Disfigure",
+        "Doom Blade",
+        "Duress",
+        "Faerie Seer",
+        "Filigree Familiar",
+        "Go for the Throat",
+        "Gravedigger",
+        "Gurmag Angler",
+        "Liliana's Specter",
+        "Man-o'-War",
+        "Mist Raven",
+        "Murmuring Mystic",
+        "Perilous Myr",
+        "Preordain",
+        "Repulse",
+        "Serum Visionary",
+        "Vampire Sovereign",
+        "Wild Rose Rebellion",
+        "Wreckage Wickerfolk"
+      ],
+      [{"Island", 8}, {"Swamp", 9}]
+    },
+    "UR" => {
+      [
+        "Aether Chaser",
+        "Beetleback Chief",
+        "Cloudkin Seer",
+        "Faerie Seer",
+        "Filigree Familiar",
+        "Flame Slash",
+        "Galvanic Discharge",
+        "Goblin Motivator",
+        "Hordeling Outburst",
+        "Incinerate",
+        "Lightning Bolt",
+        "Lightning Strike",
+        "Man-o'-War",
+        "Mist Raven",
+        "Murmuring Mystic",
+        "Perilous Myr",
+        "Preordain",
+        "Repulse",
+        "Searing Spear",
+        "Serum Visionary",
+        "Thriving Grubs",
+        "Warship Scout",
+        "Wild Rose Rebellion"
+      ],
+      [{"Island", 7}, {"Mountain", 10}]
+    },
+    "UG" => {
+      [
+        "Cloudkin Seer",
+        "Consider",
+        "Elvish Mystic",
+        "Faerie Seer",
+        "Filigree Familiar",
+        "Flesh Burrower",
+        "Giant Growth",
+        "Hooting Mandrills",
+        "Llanowar Elves",
+        "Llanowar Visionary",
+        "Lys Alana Informant",
+        "Man-o'-War",
+        "Mist Raven",
+        "Murmuring Mystic",
+        "Owlbear",
+        "Perilous Myr",
+        "Preordain",
+        "Repulse",
+        "Serum Visionary",
+        "Serum Visions",
+        "Snakeskin Veil",
+        "Treasure Cruise",
+        "Wild Rose Rebellion"
+      ],
+      [{"Island", 10}, {"Forest", 7}]
+    },
+    "BR" => {
+      [
+        "Aether Chaser",
+        "Beetleback Chief",
+        "Cast Down",
+        "Cut Down",
+        "Disfigure",
+        "Doom Blade",
+        "Filigree Familiar",
+        "Flame Slash",
+        "Galvanic Discharge",
+        "Go for the Throat",
+        "Goblin Motivator",
+        "Gravedigger",
+        "Gurmag Angler",
+        "Guttersnipe",
+        "Hordeling Outburst",
+        "Lightning Bolt",
+        "Lightning Strike",
+        "Liliana's Specter",
+        "Perilous Myr",
+        "Thriving Grubs",
+        "Vampire Sovereign",
+        "Warship Scout",
+        "Wreckage Wickerfolk"
+      ],
+      [{"Swamp", 8}, {"Mountain", 9}]
+    },
+    "BG" => {
+      [
+        "Cast Down",
+        "Cut Down",
+        "Disfigure",
+        "Doom Blade",
+        "Duress",
+        "Elvish Mystic",
+        "Filigree Familiar",
+        "Flesh Burrower",
+        "Giant Growth",
+        "Go for the Throat",
+        "Gravedigger",
+        "Grim Bauble",
+        "Gurmag Angler",
+        "Hooting Mandrills",
+        "Liliana's Specter",
+        "Llanowar Elves",
+        "Llanowar Visionary",
+        "Lys Alana Informant",
+        "Owlbear",
+        "Perilous Myr",
+        "Snakeskin Veil",
+        "Vampire Sovereign",
+        "Wreckage Wickerfolk"
+      ],
+      [{"Swamp", 10}, {"Forest", 7}]
+    },
+    "RG" => {
+      [
+        "Aether Chaser",
+        "Beetleback Chief",
+        "Elvish Mystic",
+        "Filigree Familiar",
+        "Flame Slash",
+        "Flesh Burrower",
+        "Galvanic Discharge",
+        "Giant Growth",
+        "Goblin Motivator",
+        "Hooting Mandrills",
+        "Hordeling Outburst",
+        "Incinerate",
+        "Lightning Bolt",
+        "Lightning Strike",
+        "Llanowar Elves",
+        "Llanowar Visionary",
+        "Lys Alana Informant",
+        "Owlbear",
+        "Perilous Myr",
+        "Searing Spear",
+        "Snakeskin Veil",
+        "Thriving Grubs",
+        "Warship Scout"
+      ],
+      [{"Mountain", 10}, {"Forest", 7}]
+    }
+  }
+
+  @doc """
+  The pauper cube decklist (40 card names) for a deck name such as "UR":
+  23 cards from the cube, one of each, and 17 basics.
+  """
+  def cube(name) do
+    {spells, lands} = Map.fetch!(@cube, name)
+    spells ++ expand(lands)
+  end
 
   @doc "Every deck's name, in WUBRG order."
   def names do
