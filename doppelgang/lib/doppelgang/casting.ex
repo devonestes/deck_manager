@@ -164,6 +164,7 @@ defmodule Doppelgang.Casting do
   # whose costs (escalate, spree) can be paid.
   @doc "Whether `p` could choose every target and pay every cost to cast this card this way."
   def castable?(s, p, %{card: card} = object, method) do
+    card = if method == :bestow, do: Card.bestowed(card), else: card
     {mana, costs} = reduced(s, p, card, costs(card, method))
 
     can_pay?(s, p, costs, nil, object.id, delved(s, p, card, with_x(mana, 0))) and
@@ -757,7 +758,8 @@ defmodule Doppelgang.Casting do
           spell
           | cast_from: zone,
             cast_with: if(method != :normal, do: method),
-            flashback: method == :flashback
+            flashback: method == :flashback,
+            card: if(method == :bestow, do: Card.bestowed(spell.card), else: spell.card)
         }
       end)
 

@@ -294,6 +294,14 @@ defmodule Doppelgang.Characteristics do
         do: static
   end
 
+  # "Gets +1/+1 for each +1/+1 counter on this Aura".
+  defp per_counter(%{per_counter: kind} = static, a) do
+    n = Map.get(a.counters, kind, 0)
+    %{static | power: static.power * n, toughness: static.toughness * n}
+  end
+
+  defp per_counter(static, _a), do: static
+
   # The static abilities of `a` that apply to `o`: an Aura's or Equipment's on what it's
   # attached to (while its condition, if any, holds), and those of its own.
   defp statics(game, %Object{card: card} = a, o) do
@@ -301,7 +309,7 @@ defmodule Doppelgang.Characteristics do
       case card.static do
         %{} = static when a.attached_to == o.id ->
           if Condition.holds?(game, Map.get(static, :condition), a.controller, o),
-            do: [Map.put(static, :from, a.id)],
+            do: [static |> per_counter(a) |> Map.put(:from, a.id)],
             else: []
 
         _ ->

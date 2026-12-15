@@ -88,6 +88,13 @@ defmodule Doppelgang.Resolution do
         |> State.event({:resolve_ability, spell.card.name, spell.id})
         |> run(spell, spell.ability.effects)
 
+      # 702.103e: a bestowed Aura spell whose target is illegal becomes a creature spell
+      # and resolves as one.
+      spell.card.bestowed and not any_legal_target?(s, spell) ->
+        s
+        |> State.update_spell(spell.id, &%{&1 | card: Card.get_any(spell.card.name), targets: []})
+        |> resolve_top()
+
       # 608.3b: an Aura spell whose target is illegal doesn't resolve.
       spell.card.enchant != nil and not any_legal_target?(s, spell) ->
         s |> State.event({:fizzle, spell.card.name, spell.id}) |> finish(spell)
@@ -1197,6 +1204,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:pay_life, _n}), do: :you
   defp target_index({:may_sacrifice, _requirement, _then}), do: :you
   defp target_index({:move_counters, i}), do: i
+  defp target_index({:provoke, i}), do: i
   defp target_index({:adapt, _n}), do: :source
   defp target_index({:untap, i}), do: i
   defp target_index({:attach, i}), do: i
@@ -1896,6 +1904,15 @@ defmodule Doppelgang.Resolution do
       s -> State.add_effect(s, o.id, change)
     end
     |> State.event({:pump_all, spell.card.name, p, power, toughness})
+  end
+
+  # 702.39a: provoke, "untap and block it if able" (509.1c, `Doppelgang.Combat`), this
+  # combat (until end of turn).
+  defp apply_effect(s, {:provoke, _}, spell, {:permanent, id}) do
+    s
+    |> State.update_permanent(id, &Turn.untap_permanent/1)
+    |> State.add_effect(id, %{must_block: spell.ability.source})
+    |> State.event({:untap, id})
   end
 
   # 119.4: paying life is losing that much.

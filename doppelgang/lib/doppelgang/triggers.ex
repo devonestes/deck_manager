@@ -216,6 +216,20 @@ defmodule Doppelgang.Triggers do
     end)
   end
 
+  # 509.3c-d: "whenever this blocks" and "whenever this becomes blocked" trigger once each
+  # combat, however many creatures it blocks or is blocked by.
+  defp triggered(s, {:block, _p, blocks}) do
+    blockers = blocks |> Enum.map(&elem(&1, 0)) |> Enum.uniq()
+    blocked = blocks |> Enum.map(&elem(&1, 1)) |> Enum.uniq()
+
+    for {ids, event} <- [{blockers, :blocks}, {blocked, :becomes_blocked}],
+        id <- ids,
+        o = State.permanent(s, id),
+        o != nil,
+        t <- triggers(s, o, event),
+        do: ability(o.controller, id, o.card, t)
+  end
+
   # "Whenever you cast a spell", "a noncreature spell", "an instant or sorcery spell" (603.2:
   # it triggers as the spell is cast).
   defp triggered(s, {:cast, p, name, id}) do

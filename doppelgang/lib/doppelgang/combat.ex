@@ -73,20 +73,27 @@ defmodule Doppelgang.Combat do
   end
 
   def decision(%State{pending: {:declare_blockers, p, blocks}} = s) do
-    blocking = Enum.map(blocks, &elem(&1, 0))
-    free = for o <- State.creatures(s, p), not o.tapped, o.id not in blocking, do: o
+    free = for o <- State.creatures(s, p), not o.tapped, blocks_left?(s, o, blocks), do: o
     attackers = Enum.map(attacking(s), &State.permanent(s, &1))
 
     options =
-      case half_blocked_menace(s, attackers, blocks) do
+      case {half_blocked_menace(s, attackers, blocks), provoked(s, free, attackers, blocks)} do
         # 509.1b: a menace attacker with one blocker needs another before blocks are done.
-        %{} = attacker ->
-          for b <- free, can_block?(s, b, attacker), do: {:block, b.id, attacker.id}
+        {%{} = attacker, _} ->
+          for b <- free,
+              {b.id, attacker.id} not in blocks,
+              can_block?(s, b, attacker),
+              do: {:block, b.id, attacker.id}
 
-        nil ->
+        # 509.1c: a creature provoked (702.39a) blocks the provoking creature if able.
+        {nil, [_ | _] = required} ->
+          required
+
+        {nil, []} ->
           offered =
             for b <- free,
                 a <- attackers,
+                {b.id, a.id} not in blocks,
                 can_block?(s, b, a),
                 menace_satisfiable?(s, a, blocks, free),
                 do: {:block, b.id, a.id}
@@ -97,9 +104,18 @@ defmodule Doppelgang.Combat do
     %Decision{player: p, kind: :block, options: options, context: %{blocks: blocks}}
   end
 
-  def decision(%State{pending: {:assign_combat_damage, p, [attacker | _], _}} = s) do
-    options = for split <- assignments(s, State.permanent(s, attacker)), do: {:assign, split}
-    %Decision{player: p, kind: :assign_damage, options: options, context: %{attacker: attacker}}
+  # An attacker's damage is divided by the attacking player, a blocker's among the
+  # creatures it blocks by its controller (510.1c-d).
+  def decision(%State{pending: {:assign_combat_damage, _p, [attacker | _], _}} = s) do
+    object = State.permanent(s, attacker)
+    options = for split <- assignments(s, object), do: {:assign, split}
+
+    %Decision{
+      player: object.controller,
+      kind: :assign_damage,
+      options: options,
+      context: %{attacker: attacker}
+    }
   end
 
   def apply(%State{pending: {:declare_attackers, p, declared}} = s, {:attack, id}),
@@ -195,6 +211,27 @@ defmodule Doppelgang.Combat do
 
   defp evaded?(_game, _keyword, _blocker, _blocking), do: true
 
+  # 509.1a: each creature blocks one attacker, or one more with "can block an additional
+  # creature each combat".
+  defp blocks_left?(s, o, blocks) do
+    n = Enum.count(blocks, &(elem(&1, 0) == o.id))
+    n == 0 or (n == 1 and has?(s, o, :extra_block))
+  end
+
+  # Blocks a provoked creature still has to make (702.39a): one if it can block the
+  # creature that provoked it and isn't yet.
+  defp provoked(s, free, attackers, blocks) do
+    for %{object: b, must_block: a} <- s.effects,
+        blocker = Enum.find(free, &(&1.id == b)),
+        blocker != nil,
+        attacker = Enum.find(attackers, &(&1.id == a)),
+        attacker != nil,
+        {b, a} not in blocks,
+        can_block?(s, blocker, attacker),
+        menace_satisfiable?(s, attacker, blocks, free),
+        do: {:block, b, a}
+  end
+
   defp half_blocked_menace(s, attackers, blocks) do
     Enum.find(attackers, fn a ->
       has?(s, a, :menace) and Enum.count(blocks, &(elem(&1, 1) == a.id)) == 1
@@ -229,10 +266,14 @@ defmodule Doppelgang.Combat do
     s = if step == :first_strike, do: %{s | first_strikers: first_strikers(s)}, else: s
     dealing = dealing(s)
 
+    blockers = s.blocks |> Enum.map(&elem(&1, 0)) |> Enum.uniq()
+
     to_divide =
-      for id <- attacking(s),
+      for id <- attacking(s) ++ blockers,
           id in dealing,
-          match?([_, _ | _], assignments(s, State.permanent(s, id))),
+          o = State.permanent(s, id),
+          o != nil,
+          match?([_, _ | _], assignments(s, o)),
           do: id
 
     if to_divide == [],
@@ -266,13 +307,12 @@ defmodule Doppelgang.Combat do
           do: {attacker, target, amount}
 
     from_blockers =
-      for {blocker_id, attacker_id} <- s.blocks,
+      for blocker_id <- s.blocks |> Enum.map(&elem(&1, 0)) |> Enum.uniq(),
           blocker_id in dealing,
           blocker = State.permanent(s, blocker_id),
           blocker != nil,
-          attacker_id in s.attackers,
-          State.permanent(s, attacker_id) != nil,
-          do: {blocker, {:permanent, attacker_id}, power(s, blocker)}
+          {target, amount} <- assigned(s, blocker, assignments),
+          do: {blocker, target, amount}
 
     dealt = from_attackers ++ from_blockers
 
@@ -303,9 +343,25 @@ defmodule Doppelgang.Combat do
 
   @doc """
   Every legal way for an attacking creature to assign its combat damage,
-  each a list of `{blocker_id or {:player, p}, amount}`.
+  each a list of `{blocker_id or {:player, p}, amount}`; for a blocker, among
+  the attackers it blocks (510.1d: more than one with "can block an
+  additional creature").
   """
-  def assignments(game, attacker) do
+  def assignments(game, creature) do
+    if creature.id in game.attackers,
+      do: attacker_assignments(game, creature),
+      else: blocker_assignments(game, creature)
+  end
+
+  defp blocker_assignments(game, blocker) do
+    attackers =
+      for {b, a} <- game.blocks, b == blocker.id, a in game.attackers, live?(game, a), do: a
+
+    amount = max(power(game, blocker), 0)
+    for split <- divisions(amount, max(length(attackers), 1)), do: Enum.zip(attackers, split)
+  end
+
+  defp attacker_assignments(game, attacker) do
     defender = {:player, Enum.find(game.order, &(&1 != attacker.controller))}
     amount = max(power(game, attacker), 0)
     blocked? = Enum.any?(game.blocks, fn {_, a} -> a == attacker.id end)

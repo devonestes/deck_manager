@@ -232,12 +232,27 @@ defmodule Doppelgang.Turn do
 
     s =
       Enum.reduce(wrong, s, fn o, s ->
-        if :aura in o.card.subtypes,
-          do: s |> State.leave_battlefield(o, :graveyard) |> elem(1),
-          else: State.update_permanent(s, o.id, &%{&1 | attached_to: nil})
+        cond do
+          # 702.103f: an unattached bestowed Aura becomes the enchantment creature again.
+          o.card.bestowed ->
+            State.update_permanent(
+              s,
+              o.id,
+              &%{&1 | card: Card.get_any(o.card.name), attached_to: nil}
+            )
+
+          true ->
+            detach_wrong(s, o)
+        end
       end)
 
     {wrong, s}
+  end
+
+  defp detach_wrong(s, o) do
+    if :aura in o.card.subtypes,
+      do: s |> State.leave_battlefield(o, :graveyard) |> elem(1),
+      else: State.update_permanent(s, o.id, &%{&1 | attached_to: nil})
   end
 
   defp attached_legally?(s, o) do

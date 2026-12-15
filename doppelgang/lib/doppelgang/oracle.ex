@@ -708,6 +708,23 @@ defmodule Doppelgang.Oracle do
 
         {add(card, :triggers, [persist]), spell_text, tokens}
 
+      # 702.45a: bushido N, "whenever this creature blocks or becomes blocked, it gets
+      # +N/+N until end of turn".
+      match = Regex.run(~r/^Bushido (\d+)$/, line) ->
+        n = String.to_integer(Enum.at(match, 1))
+        pump = [{:pump, n, n, :source}]
+
+        {add(card, :triggers, [trigger(:blocks, [], pump), trigger(:becomes_blocked, [], pump)]),
+         spell_text, tokens}
+
+      # 702.39a: provoke, "whenever this creature attacks, you may have target creature
+      # defending player controls untap and block it if able".
+      line == "Provoke" ->
+        provoke =
+          trigger(:attacks, [{:creature, [{:controller, :opponent}]}], [{:may, [{:provoke, 0}]}])
+
+        {add(card, :triggers, [provoke]), spell_text, tokens}
+
       # 702.100a: evolve, "whenever a creature you control enters, if that creature has
       # greater power or toughness than this creature, put a +1/+1 counter on this
       # creature" (the condition, `:evolve`, compares the two: `Doppelgang.Triggers`).
@@ -771,6 +788,12 @@ defmodule Doppelgang.Oracle do
         {[ability], ability_tokens} = activated(cost(cost), text)
         ability = Map.merge(ability, %{boast: true, once_each_turn: true})
         {add(card, :abilities, [ability]), spell_text, Map.merge(tokens, ability_tokens)}
+
+      # 702.103a: bestow, an alternative cost that casts it as an Aura (`Card.bestowed/1`).
+      match = Regex.run(~r/^Bestow ((?:\{[^}]+\})+)$/, line) ->
+        cost = mana_cost(Enum.at(match, 1))
+        alternative = %{kind: :bestow, cost: [{:mana, cost}], condition: nil}
+        {add(Map.put(card, :bestow, cost), :alternative_costs, [alternative]), spell_text, tokens}
 
       # 702.21a: ward.
       match = Regex.run(~r/^Ward ((?:\{[^}]+\})+)$/, line) ->
@@ -1087,13 +1110,25 @@ defmodule Doppelgang.Oracle do
   defp static(text) do
     text = String.trim_trailing(text, ".")
 
-    case Regex.run(~r/^gets ([+-]\d+)\/([+-]\d+)(?: and has (.+))?$/, text) do
-      [_, power, toughness | has] ->
-        %{
+    case Regex.run(
+           ~r/^gets ([+-]\d+)\/([+-]\d+)( for each \+1\/\+1 counter on ~)?(?: and has (.+))?$/,
+           text
+         ) do
+      [_, power, toughness | rest] ->
+        {per_counter, has} =
+          case rest do
+            [] -> {"", []}
+            [per_counter | has] -> {per_counter, has}
+          end
+
+        static = %{
           power: String.to_integer(power),
           toughness: String.to_integer(toughness),
           keywords: has_keywords(has)
         }
+
+        # "For each +1/+1 counter on this Aura": times the counters on the source.
+        if per_counter == "", do: static, else: Map.put(static, :per_counter, :p1p1)
 
       nil ->
         case text do
@@ -1209,6 +1244,10 @@ defmodule Doppelgang.Oracle do
       "doesn't untap during its controller's untap step" ->
         [:doesnt_untap]
 
+      # 509.1a: it may block one more attacker (`Doppelgang.Combat`).
+      "can block an additional creature each combat" ->
+        [:extra_block]
+
       "can't attack or block, and its activated abilities can't be activated" ->
         [:cant_attack, :cant_block, :cant_activate]
 
@@ -1310,7 +1349,7 @@ defmodule Doppelgang.Oracle do
       end
 
     case Regex.run(
-           ~r/^(#{@static_subject}) ((?:gets|has|have) .+?)(?: as long as (.+))?\.$/,
+           ~r/^(#{@static_subject}) ((?:gets|has|have|can block) .+?)(?: as long as (.+))?\.$/,
            rest
          ) do
       [_, subject, what | condition] ->

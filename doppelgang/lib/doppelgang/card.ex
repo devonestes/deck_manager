@@ -234,7 +234,9 @@ defmodule Doppelgang.Card do
     enters_with_if: [],
     cost_reductions: [],
     spell_cost_reduction: nil,
-    echo: nil
+    echo: nil,
+    bestow: nil,
+    bestowed: false
   ]
 
   @type t :: %__MODULE__{}
@@ -447,6 +449,16 @@ defmodule Doppelgang.Card do
        do: :removal,
        else: :pump
   end
+
+  @doc """
+  702.103b: a card cast for its bestow cost is an Aura enchantment spell
+  with enchant creature, not a creature spell (and stays an Aura on the
+  battlefield while attached, 702.103f). `bestowed` marks it; once it's
+  anywhere else, or unattached, it's the printed card again
+  (`Doppelgang.State.move/6`, `Doppelgang.Turn`).
+  """
+  def bestowed(%__MODULE__{} = card),
+    do: %{card | types: [:enchantment], subtypes: [:aura], enchant: :creature, bestowed: true}
 
   @doc "301.5, 303.4: an Aura or Equipment, which attaches to another permanent."
   def attachment?(%__MODULE__{subtypes: subtypes}),

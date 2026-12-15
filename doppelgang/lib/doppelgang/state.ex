@@ -162,14 +162,26 @@ defmodule Doppelgang.State do
     # A permanent spell keeps how it was cast, and X, on the battlefield.
     resolves? = from == :stack and to == :battlefield
 
+    # 702.103b, 702.103f: a bestowed card is the printed card again anywhere but on the
+    # battlefield.
+    card =
+      if Map.get(object.card, :bestowed) and not resolves?,
+        do: Card.get_any(object.card.name),
+        else: object.card
+
     object = %{
       object
       | id: s.next_id,
+        card: card,
         tapped: to == :battlefield and enters_tapped?(s, p, object.card),
         controller: p,
         damage: 0,
         deathtouched: false,
-        counters: if(to == :battlefield, do: object.card.enters_with, else: %{}),
+        counters:
+          if(to == :battlefield,
+            do: x_counters(card.enters_with, resolves? && object.x),
+            else: %{}
+          ),
         targets: [],
         summoning_sick: to == :battlefield,
         echo: to == :battlefield and object.card.echo != nil,
@@ -316,9 +328,18 @@ defmodule Doppelgang.State do
   def entering_counters(s, %Object{card: card} = object) do
     for {condition, counters} <- card.enters_with_if,
         Doppelgang.Condition.holds?(s, condition, object.controller, object),
-        reduce: card.enters_with do
+        reduce: x_counters(card.enters_with, object.x) do
       acc -> Map.merge(acc, counters, fn _, a, b -> a + b end)
     end
+  end
+
+  # "Enters with X +1/+1 counters": X as it was cast, else 0 (107.3).
+  defp x_counters(counters, x) do
+    for {kind, n} <- counters,
+        n = if(n == {:amount, :x}, do: x || 0, else: n),
+        n > 0,
+        into: %{},
+        do: {kind, n}
   end
 
   @doc "Records that `source` exiled `card` (owned by `owner`), see `exiled_by`."
