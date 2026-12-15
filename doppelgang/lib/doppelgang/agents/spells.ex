@@ -185,7 +185,7 @@ defmodule Doppelgang.Agents.Spells do
     Enum.find(options, fn
       {:activate, id, i} ->
         source = object(view.battlefield, id)
-        ability = source && Enum.at(Card.abilities(source.card), i)
+        ability = source && Enum.at(Characteristics.abilities(view, source), i)
         match?(%{kind: :activated}, ability) and activate?(view, source, ability)
 
       _ ->

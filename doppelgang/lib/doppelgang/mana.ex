@@ -10,7 +10,7 @@ defmodule Doppelgang.Mana do
   in the middle of paying a cost.
   """
 
-  alias Doppelgang.{Activation, Card, State}
+  alias Doppelgang.{Activation, Card, Characteristics, State}
 
   @colours ~w(W U B R G)a
 
@@ -144,12 +144,22 @@ defmodule Doppelgang.Mana do
   The permanents an attached Aura stops activating abilities: one of these
   restrictions (`Doppelgang.Card`) is among its static abilities.
   """
-  def restricted(%State{battlefield: battlefield}, restrictions) do
-    for a <- battlefield,
-        a.attached_to != nil,
-        a.card.static != nil,
-        Enum.any?(restrictions, &(&1 in a.card.static.keywords)),
-        do: a.attached_to
+  def restricted(%State{battlefield: battlefield} = s, restrictions) do
+    from_auras =
+      for a <- battlefield,
+          a.attached_to != nil,
+          a.card.static != nil,
+          Enum.any?(restrictions, &(&1 in a.card.static.keywords)),
+          do: a.attached_to
+
+    from_auras ++ restricted_by_effects(s, restrictions)
+  end
+
+  # And effects from resolution (detain, 701.35a).
+  defp restricted_by_effects(%{effects: effects}, restrictions) do
+    for e <- effects,
+        Enum.any?(restrictions, &(&1 in Map.get(e, :keywords, []))),
+        do: e.object
   end
 
   @doc """
@@ -161,12 +171,20 @@ defmodule Doppelgang.Mana do
   """
   def abilities(%State{} = s, object) do
     {_restricted, extras} = attached(s)
-    abilities(s, object, extras)
+    abilities(s, object, extras, Characteristics.abilities_changed(s))
   end
 
-  defp abilities(s, object, extras) do
+  # Its abilities as layers make them (613.1f: it may have lost them, or an Equipment may
+  # grant one) for `changed` permanents, else its printed ones.
+  defp abilities(s, object, extras, changed) do
     extras = Map.get(extras, object.id, [])
-    abilities(s, object, Card.abilities(object.card), 0, extras)
+
+    printed =
+      if changed != [] and object.id in changed,
+        do: Characteristics.abilities(s, object),
+        else: Card.abilities(object.card)
+
+    abilities(s, object, printed, 0, extras)
   end
 
   defp abilities(_s, _object, [], _i, _extras), do: []
@@ -257,11 +275,13 @@ defmodule Doppelgang.Mana do
   # With a nil pool, mana costs are left out of account (for planning, `units/2`).
   defp sources(s, p, pool) do
     {restricted, extras} = attached(s)
+    restricted = restricted ++ restricted_by_effects(s, [:cant_activate])
+    changed = Characteristics.abilities_changed(s)
 
     for object <- s.battlefield,
         object.controller == p,
         object.id not in restricted,
-        {i, ability} <- abilities(s, object, extras),
+        {i, ability} <- abilities(s, object, extras, changed),
         payable_costs?(s, p, object, ability.cost, pool),
         not (is_map_key(ability, :once_each_turn) and {object.id, i} in s.activated),
         do: {object.id, i, ability}

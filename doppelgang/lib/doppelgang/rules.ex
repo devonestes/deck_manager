@@ -9,6 +9,7 @@ defmodule Doppelgang.Rules do
     Activation,
     Card,
     Casting,
+    Characteristics,
     Combat,
     Decision,
     Mana,
@@ -220,7 +221,7 @@ defmodule Doppelgang.Rules do
   def apply(%State{priority: p} = s, {:activate, id, index}) do
     object = State.permanent(s, id)
 
-    case Enum.at(Card.abilities(object.card), index) do
+    case Enum.at(Characteristics.abilities(s, object), index) do
       %{kind: :mana} -> s |> Mana.activate(p, id, index) |> reset_passes()
       %{kind: :activated} -> Activation.start(s, id, index)
     end

@@ -54,10 +54,15 @@ defmodule Doppelgang.Decision do
       `%{spell: id, target: target}`
     * `:sacrifice` (paying a cost of sacrificing a permanent, 601.2h):
       `{:sacrifice, permanent_id}`; context `%{spell: stack_id, requirement: r}`
+    * `:tap_cost` (paying a cost of tapping an untapped creature you
+      control): `{:tap, permanent_id}`; context as for `:sacrifice`
     * `:dig` (looking at the top cards of a library): `{:take, card_ids}`,
       the cards put into the hand; context `%{cards: looked_at}`
     * `:choose_modes` (a modal spell being cast, 700.2): `{:modes, [index]}`,
       the modes in printed order; context `%{spell: spell_id}`
+    * `:choose_quality` ("the color of your choice", as a spell or ability
+      resolves): `{:choose, quality}`, `{:colour, colour}` or `:artifacts`;
+      context `%{effect: effect}`, with `:chosen` standing for the choice
     * `:return_to_hand` (a bounceland's trigger resolving): `{:choose,
       land_id}`, a land of theirs to return to hand; context `%{source: id}`
     * `:colour` ("as this enters, choose a color", 614.12): `{:colour,

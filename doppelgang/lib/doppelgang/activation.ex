@@ -5,7 +5,9 @@ defmodule Doppelgang.Activation do
   An activated ability is `%{kind: :activated, cost: [part], targets:
   [requirement], effects: [effect]}` in a card's `abilities`. Cost parts:
   `:tap` ({T}), `:sacrifice` (sacrifice this permanent), `{:life, n}` (pay
-  n life, 119.4) and `{:mana, symbols}`. Effects are as for spells (`Doppelgang.Card`); `:source` as
+  n life, 119.4), `{:remove_counters, kind, n}` (from the permanent itself;
+  kind `:any` for "a counter") and `{:mana, symbols}`. `step` limits it to
+  one step ("Activate only during the end of combat step"). Effects are as for spells (`Doppelgang.Card`); `:source` as
   the target index means the ability's source itself ("this creature gets
   +1/+1").
 
@@ -32,10 +34,17 @@ defmodule Doppelgang.Activation do
   `Card.graveyard_abilities`.
   """
   def options(%State{} = s, p) do
+    changed = Characteristics.abilities_changed(s)
+
     on_battlefield =
       for o <- s.battlefield,
           o.controller == p,
-          {%{kind: :activated} = ability, i} <- Enum.with_index(Card.abilities(o.card)),
+          abilities =
+            if(changed != [] and o.id in changed,
+              do: Characteristics.abilities(s, o),
+              else: o.card.abilities
+            ),
+          {%{kind: :activated} = ability, i} <- Enum.with_index(abilities),
           not restricted?(s, o),
           activatable?(s, p, o, ability),
           do: {:activate, o.id, i}
@@ -65,16 +74,19 @@ defmodule Doppelgang.Activation do
     except = if Enum.any?(ability.cost, &(&1 in [:tap, :sacrifice])), do: o.id
 
     (not Map.get(ability, :sorcery, false) or Casting.sorcery_speed?(s, p)) and
-      not (Map.get(ability, :once_each_turn, false) and {o.id, index(o, ability)} in s.activated) and
+      Map.get(ability, :step, s.step) == s.step and
+      not (Map.get(ability, :once_each_turn, false) and
+             {o.id, index(s, o, ability)} in s.activated) and
       (not Map.get(ability, :boast, false) or attacked_this_turn?(s, o.id)) and
       Enum.all?(ability.cost, &payable?(s, p, o, &1, except)) and
       Enum.all?(
         ability.targets,
-        &(Target.optional?(&1) or Casting.candidates(s, &1, p, nil) != [])
+        &(Target.optional?(&1) or Casting.candidates(s, &1, p, nil, o.card) != [])
       )
   end
 
-  defp index(o, ability), do: Enum.find_index(Card.abilities(o.card), &(&1 == ability))
+  defp index(s, o, ability),
+    do: Enum.find_index(Characteristics.abilities(s, o), &(&1 == ability))
 
   # 702.142a: boast works only if the creature attacked (was declared as an attacker) this
   # turn.
@@ -92,9 +104,21 @@ defmodule Doppelgang.Activation do
   defp payable?(_s, _p, _o, :discard, _except), do: true
   defp payable?(_s, _p, _o, :exile_from_graveyard, _except), do: true
 
+  defp payable?(_s, _p, o, {:remove_counters, kind, n}, _except),
+    do: counters(o, kind) >= n
+
   defp payable?(s, p, o, {kind, _} = cost, _except)
        when kind in [:sacrifice_a, :tap_a, :discard_a, :exile_a],
        do: Casting.can_pay?(s, p, [cost], o.id, o.id)
+
+  defp payable?(s, p, o, {:tap_a, _} = cost, _except),
+    do: Casting.can_sacrifice?(s, p, [cost], o.id)
+
+  # 702.122a: crew N, untapped creatures with total power N or more, besides itself.
+  defp payable?(s, p, o, {:crew, n}, _except),
+    do: Casting.crew_power(s, p, o.id) >= n
+
+  defp payable?(_s, _p, _o, :unattach, _except), do: true
 
   # An ability with {X} in its cost is offered only with X at least 1 (a simplification:
   # with X 0 it costs nothing and does nothing, and could be activated endlessly).
@@ -106,15 +130,20 @@ defmodule Doppelgang.Activation do
   # 119.4: a player can pay life only if their life total is at least the payment.
   defp payable?(s, p, _o, {:life, n}, _except), do: State.player(s, p).life >= n
 
+  defp counters(o, :any), do: o.counters |> Map.values() |> Enum.sum()
+  defp counters(o, kind), do: Map.get(o.counters, kind, 0)
+
   @doc "302.6: a summoning-sick creature without haste can't pay {T}."
   def sick?(game, o),
-    do: Card.creature?(o.card) and o.summoning_sick and not Characteristics.has?(game, o, :haste)
+    do:
+      o.summoning_sick and Characteristics.creature?(game, o) and
+        not Characteristics.has?(game, o, :haste)
 
   @doc "602.2a: the ability goes on the stack; then targets and costs, as for a spell."
   def start(%State{priority: p} = s, id, index) do
     source = State.permanent(s, id)
     s = %{s | activated: [{id, index} | s.activated]}
-    put_on_stack(s, p, source, Enum.at(Card.abilities(source.card), index))
+    put_on_stack(s, p, source, Enum.at(Characteristics.abilities(s, source), index))
   end
 
   @doc "An ability of a card in `p`'s hand (cycling), as `start/3`."
@@ -132,7 +161,12 @@ defmodule Doppelgang.Activation do
   defp put_on_stack(s, p, source, ability) do
     id = source.id
     mana = for({:mana, symbols} <- ability.cost, symbol <- symbols, do: symbol)
-    other = Enum.reject(ability.cost, &(match?({:mana, _}, &1) or Casting.choice_cost?(&1)))
+
+    other =
+      Enum.reject(
+        ability.cost,
+        &(match?({:mana, _}, &1) or Casting.choice_cost?(&1))
+      )
 
     object = %Object{
       id: s.next_id,
@@ -145,6 +179,7 @@ defmodule Doppelgang.Activation do
         targets: ability.targets,
         costs: other,
         cycling: Map.get(ability, :cycling, false),
+        from: Map.get(ability, :from),
         x_colour: Map.get(ability, :x_colour)
       }
     }
@@ -184,6 +219,14 @@ defmodule Doppelgang.Activation do
   defp pay(s, :tap, source, _ability),
     do: State.update_permanent(s, source, &%{&1 | tapped: true})
 
+  # Leonin Bola's "{T}, Unattach this: ...", an ability it gives the creature.
+  defp pay(s, :unattach, _source, ability) do
+    case ability.ability.from && State.permanent(s, ability.ability.from) do
+      %{} = from -> State.update_permanent(s, from.id, &%{&1 | attached_to: nil})
+      _ -> s
+    end
+  end
+
   # 119.4: paying life is losing that much.
   defp pay(s, {:life, n}, _source, ability) do
     p = ability.controller
@@ -193,6 +236,21 @@ defmodule Doppelgang.Activation do
   # 701.17a: to sacrifice a permanent, its controller moves it to its owner's graveyard.
   defp pay(s, :sacrifice, source, ability),
     do: State.sacrifice(s, ability.controller, State.permanent(s, source))
+
+  # Removing counters from the source. "Remove a counter" takes one of the kind it has most
+  # of (the player's choice of kind isn't offered: a simplification).
+  defp pay(s, {:remove_counters, kind, n}, source, _ability) do
+    counters = State.permanent(s, source).counters
+    kind = if kind == :any, do: counters |> Enum.max_by(&elem(&1, 1)) |> elem(0), else: kind
+
+    s
+    |> State.update_permanent(source, fn o ->
+      left = Map.fetch!(o.counters, kind) - n
+      counters = if left > 0, do: %{o.counters | kind => left}, else: Map.delete(o.counters, kind)
+      %{o | counters: counters}
+    end)
+    |> State.event({:remove_counters, source, kind, n})
+  end
 
   defp pay(s, :exile_from_graveyard, source, ability) do
     p = ability.controller
