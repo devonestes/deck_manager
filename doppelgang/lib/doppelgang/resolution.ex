@@ -86,7 +86,7 @@ defmodule Doppelgang.Resolution do
       spell.ability != nil ->
         s
         |> State.event({:resolve_ability, spell.card.name, spell.id})
-        |> run(spell, conditional(s, spell, spell.ability.effects))
+        |> run(spell, spell.ability.effects)
 
       # 608.3b: an Aura spell whose target is illegal doesn't resolve.
       spell.card.enchant != nil and not any_legal_target?(s, spell) ->
@@ -105,6 +105,13 @@ defmodule Doppelgang.Resolution do
             else: counters
 
         s = State.update_permanent(s, object.id, &%{&1 | counters: counters})
+
+        # Sneak: it enters tapped and attacking (506.3: it wasn't declared as an attacker).
+        s =
+          if spell.cast_with == :sneak,
+            do: enter_attacking(s, object.id),
+            else: s
+
         # 303.4f: an Aura spell enters attached to its target.
         s =
           case spell.targets do
@@ -124,7 +131,7 @@ defmodule Doppelgang.Resolution do
       true ->
         s
         |> State.event({:resolve, spell.card.name, spell.id})
-        |> run(spell, conditional(s, spell, Object.effects(spell)))
+        |> run(spell, Object.effects(spell))
     end
   end
 
@@ -776,24 +783,8 @@ defmodule Doppelgang.Resolution do
   defp chosen(l, quality) when is_list(l), do: Enum.map(l, &chosen(&1, quality))
   defp chosen(x, _quality), do: x
 
-  # What a spell or ability does differently when a condition holds as it resolves: "if
-  # this spell was kicked" (702.33d), "if it was bargained" (702.166b).
-  defp conditional(s, spell, effects) do
-    replaced =
-      for {:replaces_if, condition, i, new} <- effects,
-          holds?(s, spell, condition),
-          into: %{},
-          do: {i, new}
-
-    effects
-    |> Enum.with_index()
-    |> Enum.flat_map(fn
-      {{:replaces_if, _, _, _}, _} -> []
-      {{:if, condition, inner}, _} -> if holds?(s, spell, condition), do: inner, else: []
-      {effect, i} -> Map.get(replaced, i, [effect])
-    end)
-  end
-
+  # Conditions as a spell or ability resolves: "if this spell was kicked" (702.33d), "if it
+  # was bargained" (702.166b), and the game's (`Doppelgang.Condition`).
   # The ability of a kicked permanent sees its source's kicker.
   defp holds?(s, %{ability: %{source: source}}, :kicked) do
     case State.permanent(s, source) do
@@ -805,6 +796,26 @@ defmodule Doppelgang.Resolution do
   defp holds?(_s, spell, :kicked), do: spell.kicked
   defp holds?(_s, spell, :bargained), do: spell.bargained
   defp holds?(_s, spell, :cast_from_graveyard), do: spell.cast_from == :graveyard
+
+  # "Unless this creature entered this turn": the turn its source entered the battlefield
+  # as a new object (400.7), so neither summoning sickness nor a change of control; if it
+  # has left, as it last existed (608.2h, `last_known`).
+  defp holds?(s, spell, :not_entered_this_turn) do
+    source = spell.ability.source
+
+    known =
+      State.permanent(s, source) ||
+        case s.last_known do
+          %{^source => %{object: o}} -> o
+          _ -> nil
+        end
+
+    case known do
+      %{entered: turn} -> turn != s.turn
+      nil -> true
+    end
+  end
+
   defp holds?(_s, spell, :not_cast_from_hand), do: spell.cast_from != :hand
 
   # Morbid and other conditions on the game (`Doppelgang.Condition`).
@@ -828,7 +839,7 @@ defmodule Doppelgang.Resolution do
 
   defp run(s, spell, [{:if, condition, then, otherwise} | rest]) do
     effects =
-      if Condition.holds?(s, condition, spell.controller, spell), do: then, else: otherwise
+      if holds?(s, spell, condition), do: then, else: otherwise
 
     run(s, spell, effects ++ rest)
   end
@@ -880,6 +891,23 @@ defmodule Doppelgang.Resolution do
 
   # "That much": the damage that triggered the ability.
   defp amount(_s, spell, :event), do: (spell.ability && Map.get(spell.ability, :amount)) || 0
+
+  defp amount(s, spell, :chosen_power) do
+    case spell.chosen do
+      {:permanent, id, power} ->
+        case State.permanent(s, id) do
+          %{} = o -> Characteristics.power(s, o)
+          nil -> power
+        end
+
+      {:card, _id, power} ->
+        power
+
+      nil ->
+        0
+    end
+  end
+
   defp amount(s, spell, {:plus, n, amount}), do: n + amount(s, spell, amount)
   defp amount(s, spell, {:times, n, amount}), do: n * amount(s, spell, amount)
 
@@ -950,18 +978,18 @@ defmodule Doppelgang.Resolution do
     # 702.88a: rebound, cast from the hand, exiles it instead, to be cast at the next upkeep.
     if spell.card.rebound and spell.cast_from == :hand and to == :graveyard do
       {exiled, s} = State.move(s, spell.owner, :stack, spell.id, :exile)
-
-      State.update_player(s, spell.owner, fn player ->
-        exile =
-          for o <- player.exile,
-              do: if(o.id == exiled.id, do: %{o | may_cast: {:rebound, s.turn}}, else: o)
-
-        %{player | exile: exile}
-      end)
+      State.may_cast(s, spell.owner, exiled.id, {:rebound, s.turn})
     else
       {_, s} = State.move(s, spell.owner, :stack, spell.id, to)
       if to == :hand, do: State.event(s, {:buyback, spell.owner, spell.card.name}), else: s
     end
+  end
+
+  # Tapped and attacking (506.3: never declared, so "whenever this attacks" doesn't
+  # trigger); unblocked, as blockers have been declared (509.1h).
+  defp enter_attacking(s, id) do
+    s = State.update_permanent(s, id, &%{&1 | tapped: true})
+    %{s | attackers: s.attackers ++ [id]}
   end
 
   defp off_stack(%Object{flashback: true}), do: :exile
@@ -1085,7 +1113,7 @@ defmodule Doppelgang.Resolution do
 
       # "X target creature cards", "divided among any number of targets": each target from
       # the `i`th on, damage as divided (601.2d).
-      {:each, i} ->
+      {:each_from, i} ->
         spell.targets
         |> Enum.with_index()
         |> Enum.drop(i)
@@ -1215,6 +1243,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:copy_spell, _id, _n}), do: nil
   defp target_index({:return_to_battlefield, i}), do: i
   defp target_index({:rebound}), do: nil
+  defp target_index({:echo, _cost}), do: :source
+  defp target_index({:ninjutsu}), do: nil
   defp target_index({:cast_rebound, _id}), do: :you
   defp target_index({:warp_exile, i}), do: i
 
@@ -2053,7 +2083,8 @@ defmodule Doppelgang.Resolution do
         owner: p,
         controller: p,
         token: true,
-        summoning_sick: true
+        summoning_sick: true,
+        entered: s.turn
       }
 
       %{s | battlefield: s.battlefield ++ [token], next_id: s.next_id + 1}
@@ -2086,6 +2117,33 @@ defmodule Doppelgang.Resolution do
     |> State.event({:put_onto_battlefield, p, o.card.name, o.id})
   end
 
+  # 702.49a: ninjutsu puts the card onto the battlefield from its owner's hand, tapped and
+  # attacking, if it's still there.
+  defp apply_effect(s, {:ninjutsu}, spell, nil) do
+    p = spell.controller
+    id = spell.ability.source
+
+    if Enum.any?(State.hand(s, p), &(&1.id == id)) do
+      {o, s} = State.move(s, p, :hand, id, :battlefield)
+
+      s
+      |> enter_attacking(o.id)
+      |> State.event({:put_onto_battlefield, p, o.card.name, o.id})
+    else
+      s
+    end
+  end
+
+  # 702.30a: echo is paid once: whether or not it is, it isn't due again.
+  defp apply_effect(s, {:echo, cost}, spell, {:permanent, id}) do
+    s = State.update_permanent(s, id, &%{&1 | echo: false})
+    p = spell.controller
+
+    if Mana.affordable?(s, p, cost),
+      do: {:choice, {:pay_or, :pay_unless, p, cost, [], [{:sacrifice, :source}]}, s},
+      else: State.sacrifice(s, p, State.permanent(s, id))
+  end
+
   # 702.88a: "you may cast this card from exile without paying its mana cost", if it's
   # still there; whether or not they do, it isn't rebound again. The ability leaves the
   # stack first, then the card is cast (608.2g); the caster then gets priority.
@@ -2095,11 +2153,7 @@ defmodule Doppelgang.Resolution do
 
     case Enum.find(State.player(s, p).exile, &(&1.id == id)) do
       %{may_cast: {:rebound, _}} = card ->
-        s =
-          State.update_player(s, p, fn player ->
-            exile = for o <- player.exile, do: if(o.id == id, do: %{o | may_cast: nil}, else: o)
-            %{player | exile: exile}
-          end)
+        s = State.may_cast(s, p, id, nil)
 
         if Casting.castable?(s, p, card, :rebound),
           do: {:choice, {:may, p, [{:cast_rebound, id}]}, s},
@@ -2119,14 +2173,7 @@ defmodule Doppelgang.Resolution do
   # its owner may cast the card from exile after this turn.
   defp apply_effect(s, {:warp_exile, _}, _spell, {:permanent, id}) do
     {exiled, s} = State.leave_battlefield(s, State.permanent(s, id), :exile)
-
-    State.update_player(s, exiled.owner, fn player ->
-      exile =
-        for o <- player.exile,
-            do: if(o.id == exiled.id, do: %{o | may_cast: {:from_exile, s.turn}}, else: o)
-
-      %{player | exile: exile}
-    end)
+    State.may_cast(s, exiled.owner, exiled.id, {:from_exile, s.turn})
   end
 
   # 707.10: a copy of the spell on the stack, controlled by the ability's controller, with

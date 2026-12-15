@@ -36,6 +36,10 @@ defmodule Doppelgang.Object do
   spell (707.10): not a card, it ceases to exist when it leaves the stack.
   `chosen` is what was chosen for a cost such as Monstrous Emergence's
   ("choose a creature you control or reveal a creature card").
+  `entered` is the turn a permanent entered the battlefield (as a new
+  object, 400.7; a change of control doesn't change it), nil elsewhere.
+  `echo` marks a permanent with echo whose echo cost is yet to be paid
+  (702.30a).
   `division` is how a spell divides its damage among its targets, in
   order (601.2d).
   `may_cast` is `{method, turn}` on a card in exile its owner may cast
@@ -86,7 +90,9 @@ defmodule Doppelgang.Object do
     division: nil,
     may_cast: nil,
     colour: nil,
-    prepared: false
+    prepared: false,
+    echo: false,
+    entered: nil
   ]
 
   @type t :: %__MODULE__{}

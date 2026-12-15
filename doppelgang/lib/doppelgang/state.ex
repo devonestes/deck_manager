@@ -176,6 +176,8 @@ defmodule Doppelgang.State do
         counters: if(to == :battlefield, do: object.card.enters_with, else: %{}),
         targets: [],
         summoning_sick: to == :battlefield,
+        echo: to == :battlefield and object.card.echo != nil,
+        entered: if(to == :battlefield, do: s.turn),
         kicked: resolves? and object.kicked,
         unearthed: false,
         x: if(resolves?, do: object.x),
@@ -407,11 +409,17 @@ defmodule Doppelgang.State do
   """
   def may_play(s, p, id, until, what) do
     method = if what == :play, do: :may_play, else: :may_cast
+    may_cast(s, p, id, {method, until})
+  end
 
+  @doc """
+  Sets how `p` may cast their exiled card `id` (`Object.may_cast`): `{method,
+  turn}`, as for `may_play/5`, a warped or foretold card (after that turn)
+  or a rebound one (cast by its trigger); nil for no longer.
+  """
+  def may_cast(s, p, id, may_cast) do
     update_player(s, p, fn player ->
-      exile =
-        for o <- player.exile, do: if(o.id == id, do: %{o | may_cast: {method, until}}, else: o)
-
+      exile = for o <- player.exile, do: if(o.id == id, do: %{o | may_cast: may_cast}, else: o)
       %{player | exile: exile}
     end)
   end
