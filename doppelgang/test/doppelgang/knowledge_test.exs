@@ -103,7 +103,7 @@ defmodule Doppelgang.KnowledgeTest do
     end
 
     test "makes a card it showed certain, and one it didn't show unlikely" do
-      deck = Decks.get("UR")
+      deck = Decks.starter("UR")
       counter? = &(Doppelgang.Card.role(&1) == :counter)
       shown = revealed(["Counterspell", "Island", "Island"])
       assert Knowledge.chance_in_hand(shown, 1, deck, counter?) == 1.0
@@ -114,7 +114,7 @@ defmodule Doppelgang.KnowledgeTest do
 
     test "fixes how many lands they hold" do
       view = revealed(["Counterspell", "Island", "Mountain"])
-      assert Knowledge.lands_in_hand(view, 1, Decks.get("UR")) == %{2 => 1.0}
+      assert Knowledge.lands_in_hand(view, 1, Decks.starter("UR")) == %{2 => 1.0}
     end
   end
 end

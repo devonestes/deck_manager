@@ -11,7 +11,8 @@ defmodule Mix.Tasks.Doppelgang.Match do
   optionally followed by `:key=value,...` options.
 
   `--deck` gives both agents the same deck: a two-colour deck's name (see
-  `Doppelgang.Decks`, default "UR") or a list like "Island:30,Counterspell:30".
+  `Doppelgang.Decks`, default "UR"; "starter:UR" for a starter deck) or a
+  list like "Island:30,Counterspell:30".
   `--decks A,B` gives the first agent deck A and the second deck B. Seats
   alternate every game; `--seed` makes a match repeatable.
   """
@@ -91,7 +92,15 @@ defmodule Mix.Tasks.Doppelgang.Match do
   end
 
   defp parse_deck(spec) do
-    if spec in Doppelgang.Decks.names(), do: Doppelgang.Decks.get(spec), else: parse_list(spec)
+    case spec do
+      "starter:" <> name ->
+        Doppelgang.Decks.starter(name)
+
+      _ ->
+        if spec in Doppelgang.Decks.names(),
+          do: Doppelgang.Decks.get(spec),
+          else: parse_list(spec)
+    end
   end
 
   defp parse_list(spec) do

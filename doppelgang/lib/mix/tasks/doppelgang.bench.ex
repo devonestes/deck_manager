@@ -7,7 +7,7 @@ defmodule Mix.Tasks.Doppelgang.Bench do
 
   Plays games between rule-based agents with different numbers of games
   running at once, and reports games per second, the time a game takes,
-  and peak memory. The games cycle through every pairing of the two-colour
+  and peak memory. The games cycle through every pairing of the constructed
   decks (`Doppelgang.Decks`), mirrors included. The target while developing
   is 1,000 games per second or more on the whole machine.
 

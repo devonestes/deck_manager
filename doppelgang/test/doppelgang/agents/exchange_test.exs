@@ -111,7 +111,7 @@ defmodule Doppelgang.Agents.ExchangeTest do
     end
 
     test "declares the attack it chose one creature at a time, in whole games" do
-      decks = [Doppelgang.Decks.get("WG"), Doppelgang.Decks.get("BR")]
+      decks = [Doppelgang.Decks.starter("WG"), Doppelgang.Decks.starter("BR")]
 
       for seed <- 1..2 do
         agents = [{Exchange, [seed: seed]}, {Rules, []}]

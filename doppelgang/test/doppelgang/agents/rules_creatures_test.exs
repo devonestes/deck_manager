@@ -18,7 +18,7 @@ defmodule Doppelgang.Agents.RulesCreaturesTest do
   end
 
   # Both keep; the starting player's first upkeep. Returns `{state, first, second}`.
-  defp started(decks \\ [Decks.get("WG"), Decks.get("WG")]) do
+  defp started(decks \\ [Decks.starter("WG"), Decks.starter("WG")]) do
     s =
       Doppelgang.new(decks, seed: 2, shuffle: false)
       |> act!(:play)
@@ -127,7 +127,7 @@ defmodule Doppelgang.Agents.RulesCreaturesTest do
 
   describe "spells" do
     test "Lightning Bolt goes at the opponent's creature rather than their face" do
-      {s, first, second} = started([Decks.get("RG"), Decks.get("WG")])
+      {s, first, second} = started([Decks.starter("RG"), Decks.starter("WG")])
       s = s |> put(first, "Mountain") |> put(second, "Grizzly Bears")
       {bolt, s} = give(s, first, "Lightning Bolt")
       s = pass_until(s, &(&1.turn == 1 and &1.step == :main1 and &1.priority == first))
@@ -138,7 +138,7 @@ defmodule Doppelgang.Agents.RulesCreaturesTest do
     end
 
     test "Lightning Bolt goes at the face when that's lethal" do
-      {s, first, second} = started([Decks.get("RG"), Decks.get("WG")])
+      {s, first, second} = started([Decks.starter("RG"), Decks.starter("WG")])
       s = s |> put(first, "Mountain") |> put(second, "Grizzly Bears")
       s = State.update_player(s, second, &%{&1 | life: 3})
       {bolt, s} = give(s, first, "Lightning Bolt")
@@ -149,7 +149,7 @@ defmodule Doppelgang.Agents.RulesCreaturesTest do
     end
 
     test "Duress takes burn from a player protecting creatures, else counter spells" do
-      {s, first, second} = started([Decks.get("WB"), Decks.get("UR")])
+      {s, first, second} = started([Decks.starter("WB"), Decks.starter("UR")])
       revealed = for name <- ["Counterspell", "Lightning Bolt"], do: object(s, second, name)
       revealed = Enum.with_index(revealed, fn o, i -> %{o | id: 10_000 + i} end)
       [counter, bolt] = Enum.map(revealed, & &1.id)
@@ -175,7 +175,7 @@ defmodule Doppelgang.Agents.RulesCreaturesTest do
 
   test "beats a random player with every deck but UB, which can't deal damage" do
     for name <- Decks.names(), name != "UB" do
-      deck = Decks.get(name)
+      deck = Decks.starter(name)
       r = Match.run({Rules, []}, {Random, []}, decks: [deck, deck], games: 40, seed: 3)
       assert r.wins >= 30, "#{name}: #{r.wins}/40"
     end

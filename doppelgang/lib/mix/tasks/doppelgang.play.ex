@@ -7,7 +7,8 @@ defmodule Mix.Tasks.Doppelgang.Play do
       mix doppelgang.play --deck "Mountain:24,Lightning Bolt:36"
 
   Both players get the same deck: a two-colour deck's name (see
-  `Doppelgang.Decks`, default "UR") or a list of cards and counts. Prints
+  `Doppelgang.Decks`, default "UR"; "starter:UR" for a starter deck) or a
+  list of cards and counts. Prints
   who won (the player who went first or second), how the loser lost, on
   which turn, and how many decisions a game took. `--log` prints the first
   game's events.
@@ -60,7 +61,15 @@ defmodule Mix.Tasks.Doppelgang.Play do
   end
 
   defp parse_deck(spec) do
-    if spec in Doppelgang.Decks.names(), do: Doppelgang.Decks.get(spec), else: parse_list(spec)
+    case spec do
+      "starter:" <> name ->
+        Doppelgang.Decks.starter(name)
+
+      _ ->
+        if spec in Doppelgang.Decks.names(),
+          do: Doppelgang.Decks.get(spec),
+          else: parse_list(spec)
+    end
   end
 
   defp parse_list(spec) do

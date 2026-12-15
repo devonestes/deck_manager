@@ -3,14 +3,14 @@ defmodule Doppelgang.ValueTest do
 
   alias Doppelgang.{Card, Decks, Object, State, Value}
 
-  @deck Decks.get("UR")
+  @deck Decks.starter("UR")
 
   defp in_hand(f, side) do
     f["#{side} cards in hand"]
   end
 
   test "a position's features describe it from the given player's side" do
-    s = Doppelgang.new([@deck, Decks.get("WG")], seed: 3)
+    s = Doppelgang.new([@deck, Decks.starter("WG")], seed: 3)
     s = s |> State.draw_n(0, 7) |> State.draw_n(1, 7)
     names = Value.names()
     assert length(names) == length(Value.features(s, 0))
@@ -28,7 +28,7 @@ defmodule Doppelgang.ValueTest do
   end
 
   test "creatures on the battlefield count for their controller" do
-    s = Doppelgang.new([@deck, Decks.get("WG")], seed: 3)
+    s = Doppelgang.new([@deck, Decks.starter("WG")], seed: 3)
     bears = %Object{id: s.next_id, card: Card.get("Grizzly Bears"), owner: 1, controller: 1}
     s = %{s | battlefield: [bears], next_id: s.next_id + 1}
     f = Map.new(Enum.zip(Value.names(), Value.features(s, 1)))

@@ -1,15 +1,19 @@
 defmodule Doppelgang.Decks do
   @moduledoc """
-  The two-colour decks: one for each of the ten pairs of colours. Each is
-  11 of each of its two basic lands and 19 of each colour's card:
+  The two-colour decks, one for each of the ten pairs of colours, named by
+  their colours in WUBRG order: "WU", "WB", ... "RG".
 
-    * white: Plains and Savannah Lions
-    * blue: Island and Counterspell
-    * black: Swamp and Duress
-    * red: Mountain and Lightning Bolt
-    * green: Forest and Grizzly Bears
+  `get/1` gives the constructed decks: four copies of each spell (nine or
+  ten different ones), and a mana base of four of the pair's dual land,
+  four of its fetch land (the one that finds both its basic land types),
+  sometimes four of another fetch land that finds one of them (and so the
+  dual), and basics split by how many coloured symbols the spells need.
+  `build/3` makes such a deck from a list of spells.
 
-  Decks are named by their colours in WUBRG order: "WU", "WB", ... "RG".
+  `starter/1` gives the first ten decks the engine played: 11 of each of
+  the two basic lands and 19 of each colour's card (Savannah Lions,
+  Counterspell, Duress, Lightning Bolt, Grizzly Bears). The Forge
+  comparison was run with these.
 
   `random/1` builds a random deck from the whole card pool instead, for
   testing the engine and training agents on decks nobody designed.
@@ -17,7 +21,190 @@ defmodule Doppelgang.Decks do
 
   alias Doppelgang.Card
 
-  @colours [
+  @order [:W, :U, :B, :R, :G]
+  @basics %{W: "Plains", U: "Island", B: "Swamp", R: "Mountain", G: "Forest"}
+  @types %{W: :plains, U: :island, B: :swamp, R: :mountain, G: :forest}
+
+  @duals %{
+    "WU" => "Tundra",
+    "UB" => "Underground Sea",
+    "BR" => "Badlands",
+    "RG" => "Taiga",
+    "WG" => "Savannah",
+    "WB" => "Scrubland",
+    "UR" => "Volcanic Island",
+    "BG" => "Bayou",
+    "WR" => "Plateau",
+    "UG" => "Tropical Island"
+  }
+
+  @fetches %{
+    "WU" => "Flooded Strand",
+    "UB" => "Polluted Delta",
+    "BR" => "Bloodstained Mire",
+    "RG" => "Wooded Foothills",
+    "WG" => "Windswept Heath",
+    "WB" => "Marsh Flats",
+    "UR" => "Scalding Tarn",
+    "BG" => "Verdant Catacombs",
+    "WR" => "Arid Mesa",
+    "UG" => "Misty Rainforest"
+  }
+
+  @decks %{
+    "WU" => [
+      {"Savannah Lions", 4},
+      {"Youthful Knight", 4},
+      {"Accorder Paladin", 4},
+      {"Attended Knight", 4},
+      {"Serra Angel", 4},
+      {"Swords to Plowshares", 4},
+      {"Counterspell", 4},
+      {"Wind Drake", 4},
+      {"Prodigal Sorcerer", 4},
+      {"Tundra", 4},
+      {"Flooded Strand", 4},
+      {"Plains", 10},
+      {"Island", 6}
+    ],
+    "WB" => [
+      {"Savannah Lions", 4},
+      {"Youthful Knight", 4},
+      {"Accorder Paladin", 4},
+      {"Attended Knight", 4},
+      {"Swords to Plowshares", 4},
+      {"Vampire Nighthawk", 4},
+      {"Murder", 4},
+      {"Disfigure", 4},
+      {"Serra Angel", 4},
+      {"Scrubland", 4},
+      {"Marsh Flats", 4},
+      {"Plains", 9},
+      {"Swamp", 7}
+    ],
+    "WR" => [
+      {"Savannah Lions", 4},
+      {"Youthful Knight", 4},
+      {"Accorder Paladin", 4},
+      {"Attended Knight", 4},
+      {"Swords to Plowshares", 4},
+      {"Lightning Bolt", 4},
+      {"Shock", 4},
+      {"Flametongue Kavu", 4},
+      {"Boggart Brute", 4},
+      {"Plateau", 4},
+      {"Arid Mesa", 4},
+      {"Plains", 9},
+      {"Mountain", 7}
+    ],
+    "WG" => [
+      {"Savannah Lions", 4},
+      {"Youthful Knight", 4},
+      {"Accorder Paladin", 4},
+      {"Attended Knight", 4},
+      {"Swords to Plowshares", 4},
+      {"Llanowar Elves", 4},
+      {"Giant Growth", 4},
+      {"Ambush Viper", 4},
+      {"Serra Angel", 4},
+      {"Savannah", 4},
+      {"Windswept Heath", 4},
+      {"Plains", 11},
+      {"Forest", 5}
+    ],
+    "UB" => [
+      {"Counterspell", 4},
+      {"Prodigal Sorcerer", 4},
+      {"Wind Drake", 4},
+      {"Vampire Nighthawk", 4},
+      {"Murder", 4},
+      {"Disfigure", 4},
+      {"Royal Assassin", 4},
+      {"Typhoid Rats", 4},
+      {"Gravedigger", 4},
+      {"Underground Sea", 4},
+      {"Polluted Delta", 4},
+      {"Island", 5},
+      {"Swamp", 11}
+    ],
+    "UR" => [
+      {"Counterspell", 4},
+      {"Prodigal Sorcerer", 4},
+      {"Wind Drake", 4},
+      {"Lightning Bolt", 4},
+      {"Shock", 4},
+      {"Flametongue Kavu", 4},
+      {"Boggart Brute", 4},
+      {"Mogg Fanatic", 4},
+      {"Unsummon", 4},
+      {"Volcanic Island", 4},
+      {"Scalding Tarn", 4},
+      {"Island", 8},
+      {"Mountain", 8}
+    ],
+    "UG" => [
+      {"Counterspell", 4},
+      {"Prodigal Sorcerer", 4},
+      {"Wind Drake", 4},
+      {"Llanowar Elves", 4},
+      {"Grizzly Bears", 4},
+      {"Ambush Viper", 4},
+      {"Giant Growth", 4},
+      {"Elvish Visionary", 4},
+      {"Colossal Dreadmaw", 4},
+      {"Tropical Island", 4},
+      {"Misty Rainforest", 4},
+      {"Island", 6},
+      {"Forest", 10}
+    ],
+    "BR" => [
+      {"Lightning Bolt", 4},
+      {"Shock", 4},
+      {"Flametongue Kavu", 4},
+      {"Boggart Brute", 4},
+      {"Vampire Nighthawk", 4},
+      {"Murder", 4},
+      {"Disfigure", 4},
+      {"Typhoid Rats", 4},
+      {"Mogg Fanatic", 4},
+      {"Badlands", 4},
+      {"Bloodstained Mire", 4},
+      {"Swamp", 9},
+      {"Mountain", 7}
+    ],
+    "BG" => [
+      {"Vampire Nighthawk", 4},
+      {"Murder", 4},
+      {"Disfigure", 4},
+      {"Typhoid Rats", 4},
+      {"Llanowar Elves", 4},
+      {"Grizzly Bears", 4},
+      {"Ambush Viper", 4},
+      {"Giant Growth", 4},
+      {"Gravedigger", 4},
+      {"Bayou", 4},
+      {"Verdant Catacombs", 4},
+      {"Swamp", 10},
+      {"Forest", 6}
+    ],
+    "RG" => [
+      {"Lightning Bolt", 4},
+      {"Shock", 4},
+      {"Flametongue Kavu", 4},
+      {"Boggart Brute", 4},
+      {"Llanowar Elves", 4},
+      {"Grizzly Bears", 4},
+      {"Ambush Viper", 4},
+      {"Giant Growth", 4},
+      {"Mogg Fanatic", 4},
+      {"Taiga", 4},
+      {"Wooded Foothills", 4},
+      {"Mountain", 9},
+      {"Forest", 7}
+    ]
+  }
+
+  @starter_colours [
     {"W", "Plains", "Savannah Lions"},
     {"U", "Island", "Counterspell"},
     {"B", "Swamp", "Duress"},
@@ -25,49 +212,125 @@ defmodule Doppelgang.Decks do
     {"G", "Forest", "Grizzly Bears"}
   ]
 
-  @lands 11
-  @spells 19
-
   @doc "Every deck's name, in WUBRG order."
   def names do
-    for {{a, _, _}, i} <- Enum.with_index(@colours),
-        {b, _, _} <- Enum.drop(@colours, i + 1),
-        do: a <> b
+    for {a, i} <- Enum.with_index(@order),
+        b <- Enum.drop(@order, i + 1),
+        do: Atom.to_string(a) <> Atom.to_string(b)
   end
 
-  @doc "The decklist (60 card names) for a deck name such as \"UR\"."
+  @doc "The constructed decklist (60 card names) for a deck name such as \"UR\"."
   @spec get(String.t()) :: [String.t()]
   def get(name) do
-    unless name in names(), do: raise(ArgumentError, "no deck called #{inspect(name)}")
+    check!(name)
+    expand(Map.fetch!(@decks, name))
+  end
+
+  @doc "The constructed decklist as `[{card, copies}]`."
+  def list(name) do
+    check!(name)
+    Map.fetch!(@decks, name)
+  end
+
+  @doc "Every constructed deck, by name."
+  def all, do: Map.new(names(), &{&1, get(&1)})
+
+  @doc "The starter decklist for a deck name: 11 + 11 basics and 19 + 19 of two cards."
+  def starter(name) do
+    check!(name)
 
     for letter <- String.graphemes(name),
-        {^letter, land, spell} <- @colours,
-        {card, n} <- [{land, @lands}, {spell, @spells}],
+        {^letter, land, spell} <- @starter_colours,
+        {card, n} <- [{land, 11}, {spell, 19}],
         _ <- 1..n,
         do: card
   end
 
-  @doc "Every deck, by name."
-  def all, do: Map.new(names(), &{&1, get(&1)})
+  @doc """
+  A deck of colours `name` (such as "WU") with four of each of `spells`
+  and the rest lands: four of the dual land, four of the fetch land, four
+  of another fetch land if `extra_fetch: true`, and basics split by the
+  coloured symbols in the spells (at least two of each). Returns
+  `[{card, copies}]`.
+  """
+  def build(name, spells, opts \\ []) do
+    check!(name)
+    Enum.map(spells, &{&1, 4}) ++ mana_base(name, spells, 60 - 4 * length(spells), opts)
+  end
 
-  @basics %{W: "Plains", U: "Island", B: "Swamp", R: "Mountain", G: "Forest"}
+  defp mana_base(name, spells, lands, opts) do
+    [a, b] = colours(name)
+    fetches = [@fetches[name]] ++ if(opts[:extra_fetch], do: [extra_fetch(name)], else: [])
+    basics = lands - 4 - 4 * length(fetches)
+    first = split(basics, spells, a)
+
+    [{@duals[name], 4}] ++
+      Enum.map(fetches, &{&1, 4}) ++
+      Enum.reject([{@basics[a], first}, {@basics[b], basics - first}], &(elem(&1, 1) == 0))
+  end
+
+  # How many of `basics` are the first colour's: its share of the spells' coloured
+  # symbols, at least two of each.
+  defp split(basics, spells, a) do
+    symbols = Enum.flat_map(spells, &Card.coloured_symbols(Card.get(&1)))
+    share = if symbols == [], do: 0.5, else: Enum.count(symbols, &(&1 == a)) / length(symbols)
+    basics |> Kernel.*(share) |> round() |> max(2) |> min(basics - 2)
+  end
+
+  @doc "The pair's dual land."
+  def dual(name), do: Map.fetch!(@duals, name)
+
+  @doc "The pair's fetch land, which finds both its basic land types."
+  def fetch(name), do: Map.fetch!(@fetches, name)
 
   @doc """
-  A random 60-card deck from a seed: two random colours, 24 basic lands
-  split by how many coloured symbols the spells need, and 36 spells drawn
-  from every nonland card those colours can cast (colourless ones too), at
-  most four of each unless the pool is too small for that. Returns
-  `{colours, decklist}`, `colours` like `"BG"`. Pass `pool:` to choose from
-  particular cards.
+  The other fetch land a deck plays, if it plays two: of those that find
+  one of its basic land types (and so its dual land), the first by name.
+  """
+  def extra_fetch(name) do
+    types = name |> colours() |> Enum.map(&@types[&1])
+
+    @fetches
+    |> Enum.reject(fn {pair, _} -> pair == name end)
+    |> Enum.map(&elem(&1, 1))
+    |> Enum.filter(fn fetch -> fetch_types(fetch) |> Enum.any?(&(&1 in types)) end)
+    |> Enum.min()
+  end
+
+  defp fetch_types(fetch) do
+    for %{effects: effects} <- Card.get(fetch).abilities,
+        {:search_land, types} <- effects,
+        type <- types,
+        do: type
+  end
+
+  @doc "The colours of a deck name, as atoms."
+  def colours(name), do: name |> String.graphemes() |> Enum.map(&String.to_existing_atom/1)
+
+  @doc "A decklist as `[{card, copies}]` turned into 60 names."
+  def expand(list), do: for({card, n} <- list, _ <- 1..n//1, do: card)
+
+  defp check!(name) do
+    unless name in names(), do: raise(ArgumentError, "no deck called #{inspect(name)}")
+  end
+
+  @doc """
+  A random 60-card deck from a seed: two random colours, 24 lands, and 36
+  spells drawn from every nonland card those colours can cast (colourless
+  ones too), at most four of each unless the pool is too small for that.
+  Half the decks have only basic lands, split by how many coloured symbols
+  the spells need; the other half the constructed decks' mana base (dual,
+  fetch land, basics). Returns `{colours, decklist}`, `colours` like
+  `"BG"`. Pass `pool:` to choose from particular cards.
   """
   def random(seed, opts \\ []) do
     rng = :rand.seed_s(:exsss, {seed, 7, 11})
-    {pair, rng} = shuffle([:W, :U, :B, :R, :G], rng)
+    {pair, rng} = shuffle(@order, rng)
 
     colours =
       pair
       |> Enum.take(2)
-      |> Enum.sort_by(&Enum.find_index([:W, :U, :B, :R, :G], fn c -> c == &1 end))
+      |> Enum.sort_by(&Enum.find_index(@order, fn c -> c == &1 end))
 
     pool =
       for name <- Keyword.get_lazy(opts, :pool, &Card.known/0),
@@ -77,19 +340,21 @@ defmodule Doppelgang.Decks do
           do: name
 
     copies = max(4, ceil(36 / max(length(pool), 1)))
-    {candidates, _rng} = shuffle(Enum.flat_map(Enum.sort(pool), &List.duplicate(&1, copies)), rng)
+    {candidates, rng} = shuffle(Enum.flat_map(Enum.sort(pool), &List.duplicate(&1, copies)), rng)
     spells = Enum.take(candidates, 36)
-
-    symbols = Enum.flat_map(spells, &Card.coloured_symbols(Card.get(&1)))
-    first = Enum.count(symbols, &(&1 == hd(colours)))
-    total = max(length(symbols), 1)
-    first_lands = if symbols == [], do: 12, else: min(max(round(24 * first / total), 4), 20)
-    [a, b] = colours
+    name = Enum.map_join(colours, &Atom.to_string/1)
+    {u, _rng} = :rand.uniform_s(rng)
 
     lands =
-      List.duplicate(@basics[a], first_lands) ++ List.duplicate(@basics[b], 24 - first_lands)
+      if u < 0.5 do
+        [a, b] = colours
+        first = split(24, spells, a) |> max(4) |> min(20)
+        List.duplicate(@basics[a], first) ++ List.duplicate(@basics[b], 24 - first)
+      else
+        expand(mana_base(name, spells, 24, []))
+      end
 
-    {Enum.map_join(colours, &Atom.to_string/1), lands ++ spells}
+    {name, lands ++ spells}
   end
 
   defp shuffle(list, rng) do
