@@ -112,4 +112,79 @@ defmodule Doppelgang.TargetTest do
         o.card.types == [:creature],
         do: {:permanent, o.id}
       )
+
+  describe "permanents, spells and cards of some types" do
+    test "Exclude targets only a creature spell" do
+      {s, first, second} = start()
+      s = s |> lands(first, "Forest", 2) |> lands(second, "Island", 3)
+      {bears, s} = give(s, first, "Grizzly Bears")
+      {exclude, s} = give(s, second, "Exclude")
+      s = s |> pass_until(at(1, :main1)) |> State.update_player(first, &%{&1 | lands_played: 1})
+      s = s |> cast(bears) |> act!(:pass)
+      s = act!(s, {:cast, exclude})
+      [spell] = for o <- s.stack, o.card.name == "Grizzly Bears", do: o.id
+      assert targets(s) == [{:spell, spell}]
+    end
+
+    test "Cathar Commando destroys an artifact, not a creature" do
+      {s, first, second} = start()
+      {commando, s} = put(s, first, "Cathar Commando")
+      s = lands(s, first, "Plains", 1)
+      {stone, s} = put(s, second, "Mind Stone")
+      {_bears, s} = put(s, second, "Grizzly Bears")
+      s = pass_until(s, at(1, :main1))
+      s = act!(s, {:activate, commando, 0})
+      assert targets(s) == [{:permanent, stone}]
+      s = s |> act!({:target, {:permanent, stone}}) |> pay() |> resolve()
+      refute on_battlefield?(s, stone)
+      assert "Cathar Commando" in graveyard(s, first)
+    end
+
+    test "Archaeomancer returns an instant or sorcery card, not a creature card" do
+      {s, first, _} = start()
+
+      s =
+        State.update_player(s, first, fn pl ->
+          cards =
+            for {name, i} <- Enum.with_index(["Lightning Bolt", "Grizzly Bears"]),
+                do: %Doppelgang.Object{
+                  id: 9000 + i,
+                  card: Doppelgang.Card.get(name),
+                  owner: first,
+                  controller: first
+                }
+
+          %{pl | graveyard: cards}
+        end)
+
+      s = lands(s, first, "Island", 4)
+      {mancer, s} = give(s, first, "Archaeomancer")
+      s = s |> pass_until(at(1, :main1)) |> cast(mancer) |> resolve()
+      assert targets(s) == [{:card, 9000}]
+      s = s |> act!({:target, {:card, 9000}}) |> resolve()
+      assert Enum.any?(State.hand(s, first), &(&1.card.name == "Lightning Bolt"))
+    end
+
+    test "Kor Skyfisher returns a permanent its controller chooses, Silver Drake only a white or blue creature" do
+      {s, first, _} = start()
+      s = lands(s, first, "Plains", 2)
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {lions, s} = put(s, first, "Savannah Lions")
+      {fisher, s} = give(s, first, "Kor Skyfisher")
+      s = s |> pass_until(at(1, :main1)) |> cast(fisher) |> resolve() |> resolve()
+      assert %{kind: :return_to_hand, options: options} = decision(s)
+      assert {:choose, bears} in options and {:choose, lions} in options
+      assert length(options) == 5
+
+      {s, first, _} = start()
+      s = s |> lands(first, "Plains", 3) |> lands(first, "Island", 2)
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {lions, s} = put(s, first, "Savannah Lions")
+      {drake, s} = give(s, first, "Silver Drake")
+      s = s |> pass_until(at(1, :main1)) |> cast(drake) |> resolve() |> resolve()
+      assert %{kind: :return_to_hand, options: options} = decision(s)
+      assert {:choose, lions} in options
+      refute {:choose, bears} in options
+    end
+  end
 end

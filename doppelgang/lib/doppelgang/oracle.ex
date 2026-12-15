@@ -93,11 +93,13 @@ defmodule Doppelgang.Oracle do
               &{Atom.to_string(&1), &1}
             )
 
-  # "target ..." as printed: what's targeted (115), see `Doppelgang.Target`.
-  @target "(?:any target|(?:another )?target (?:(?:non\\w+|tapped) )*" <>
-            "(?:creature card from your graveyard|creature|player|opponent|spell)" <>
-            "(?: or planeswalker)?(?: an opponent controls| you control)?" <>
-            "(?: with total power and toughness \\d+ or less)?)"
+  # "target ..." as printed: what's targeted (115), see `Doppelgang.Target`. This only
+  # finds where the phrase ends; `requirement/1` reads it, word by word.
+  @target_suffix "(?: from your graveyard| an opponent controls| you control| you don't control" <>
+                   "| with (?:total power and toughness|power|mana value) \\d+ or less| without flying)"
+  @target "(?:any target|(?:another )?target [a-z, ]*?" <>
+            "(?:creature|artifact|enchantment|land|permanent|player|opponent|spell|card|planeswalker)" <>
+            "#{@target_suffix}*)"
   # An object an effect acts on: a target, or one already mentioned.
   @object "(?:#{@target}|it|~|that permanent|that creature)"
   # A player an effect acts on.
@@ -567,9 +569,20 @@ defmodule Doppelgang.Oracle do
         verbs = %{"destroy" => :destroy, "exile" => :exile, "tap" => :tap, "counter" => :counter}
         emit(ctx, {known(verbs, verb, "verb"), what})
 
-      # Not targeted: the land is chosen as the ability resolves (608.2c).
-      text == "return a land you control to its owner's hand" ->
-        emit(ctx, {:return_chosen, :land})
+      # Not targeted: the permanent is chosen as the ability resolves (608.2c).
+      match =
+          Regex.run(
+            ~r/^return an? (land|permanent|(\w+) or (\w+) creature) you control to its owner's hand$/,
+            text
+          ) ->
+        requirement =
+          case match do
+            [_, "land"] -> {:permanent, [{:types, [:land]}, {:controller, :you}]}
+            [_, "permanent"] -> {:permanent, [{:controller, :you}]}
+            [_, _, a, b] -> {:creature, [{:colours, [colour(a), colour(b)]}, {:controller, :you}]}
+          end
+
+        emit(ctx, {:return_chosen, requirement})
 
       match = Regex.run(~r/^return (#{@object}) to (?:its owner's|your) hand$/, text) ->
         {what, ctx} = object(Enum.at(match, 1), ctx)
@@ -620,6 +633,8 @@ defmodule Doppelgang.Oracle do
     emit(ctx, {:create_tokens, number(n), subtypes})
   end
 
+  defp colour(word), do: known(@colours, word, "colour")
+
   defp energy(symbols), do: length(Regex.scan(~r/\{E\}/, symbols))
 
   defp emit(ctx, effect), do: %{ctx | effects: ctx.effects ++ [effect]}
@@ -631,6 +646,7 @@ defmodule Doppelgang.Oracle do
   defp player("", ctx), do: {ctx.subject, ctx}
   defp player("you", ctx), do: {:you, %{ctx | subject: :you}}
   defp player("each opponent", ctx), do: {:each_opponent, %{ctx | subject: :each_opponent}}
+  defp player("that player", %{player: nil}), do: throw({:unsupported, "that player"})
   defp player("that player", ctx), do: {ctx.player, %{ctx | subject: ctx.player}}
 
   defp player(phrase, ctx) do
@@ -654,37 +670,99 @@ defmodule Doppelgang.Oracle do
 
   defp requirement("any target"), do: :any
 
+  # "[another] target [adjectives] [nouns] [suffixes]": the nouns say what kind of thing
+  # (a permanent of some types, a player, a spell, a card in a graveyard), the adjectives
+  # and suffixes filter it.
   defp requirement(phrase) do
     case Regex.run(
-           ~r/^(another )?target ((?:(?:non\w+|tapped) )*)(creature card from your graveyard|creature|player|opponent|spell)(?: or planeswalker)?(?: (an opponent|you) controls?)?(?: with total power and toughness (\d+) or less)?$/,
+           ~r/^(another )?target ((?:(?:non\w+|tapped|untapped|attacking|blocking|attacking or blocking) )*)(.+?)((?:#{@target_suffix})*)$/,
            phrase
          ) do
-      [_, _, "", "player" | _] -> :player
-      [_, _, "", "opponent" | _] -> :opponent
-      [_, _, "", "spell" | _] -> :spell
-      [_, _, "", "creature card from your graveyard" | _] -> :creature_card_in_your_graveyard
-      [_, another, prefixes, "creature" | rest] -> creature(another, prefixes, rest)
-      _ -> throw({:unsupported, phrase})
+      [_, another, adjectives, nouns | suffixes] ->
+        filters =
+          if(another == "", do: [], else: [:another]) ++
+            adjectives(adjectives) ++ suffixes(Enum.join(suffixes))
+
+        kind(
+          nouns |> String.replace(" or planeswalker", "") |> String.split(~r/,? or |, /),
+          filters
+        )
+
+      nil ->
+        throw({:unsupported, phrase})
     end
   end
 
-  defp creature(another, prefixes, rest) do
-    [controller, total] = rest ++ List.duplicate("", 2 - length(rest))
+  defp kind(["player"], []), do: :player
+  defp kind(["opponent"], []), do: :opponent
+  defp kind(["spell"], []), do: :spell
+  defp kind(["creature"], []), do: :creature
+  defp kind(["creature"], filters), do: {:creature, filters}
+  defp kind(["permanent"], filters), do: {:permanent, filters}
 
-    filters =
-      if(another == "", do: [], else: [:another]) ++
-        Enum.map(String.split(prefixes, " ", trim: true), &prefix/1) ++
-        case controller do
-          "" -> []
-          "you" -> [{:controller, :you}]
-          "an opponent" -> [{:controller, :opponent}]
-        end ++
-        if(total == "", do: [], else: [{:max_total_power_toughness, String.to_integer(total)}])
+  defp kind(nouns, filters) do
+    {last, types} = List.pop_at(nouns, -1)
+    graveyard? = :from_your_graveyard in filters
 
-    if filters == [], do: :creature, else: {:creature, filters}
+    case String.split(last, " ") do
+      [type, "spell"] when filters == [] ->
+        {:spell, [{:types, Enum.map(types ++ [type], &known(@types, &1, "card type"))}]}
+
+      ["creature", "card"] when types == [] and filters == [:from_your_graveyard] ->
+        :creature_card_in_your_graveyard
+
+      [type, "card"] when filters == [:from_your_graveyard] ->
+        {:card_in_your_graveyard, Enum.map(types ++ [type], &known(@types, &1, "card type"))}
+
+      [type] when not graveyard? ->
+        types = Enum.map(types ++ [type], &known(@types, &1, "card type"))
+        {:permanent, [{:types, types} | filters]}
+
+      _ ->
+        throw({:unsupported, "target " <> Enum.join(nouns, " or ")})
+    end
+  end
+
+  defp adjectives(text) do
+    if String.starts_with?(text, "attacking or blocking "),
+      do: [
+        :attacking_or_blocking
+        | adjectives(String.replace_prefix(text, "attacking or blocking ", ""))
+      ],
+      else: text |> String.split(" ", trim: true) |> Enum.map(&prefix/1)
+  end
+
+  defp suffixes(""), do: []
+
+  defp suffixes(text) do
+    for [suffix] <- Regex.scan(~r/#{@target_suffix}/, text) do
+      case String.trim(suffix) do
+        "from your graveyard" -> :from_your_graveyard
+        "an opponent controls" -> {:controller, :opponent}
+        "you control" -> {:controller, :you}
+        # With two players, "you don't control" is the same as "an opponent controls".
+        "you don't control" -> {:controller, :opponent}
+        "without flying" -> {:without, :flying}
+        "with " <> limit -> limit(limit)
+      end
+    end
+  end
+
+  defp limit(text) do
+    [_, what, n] = Regex.run(~r/^(.+) (\d+) or less$/, text)
+    n = String.to_integer(n)
+
+    case what do
+      "total power and toughness" -> {:max_total_power_toughness, n}
+      "power" -> {:max_power, n}
+      "mana value" -> {:max_mana_value, n}
+    end
   end
 
   defp prefix("tapped"), do: :tapped
+  defp prefix("untapped"), do: :untapped
+  defp prefix("attacking"), do: :attacking
+  defp prefix("blocking"), do: :blocking
 
   defp prefix("non" <> word) do
     cond do

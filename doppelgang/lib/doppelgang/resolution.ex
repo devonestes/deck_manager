@@ -25,8 +25,9 @@ defmodule Doppelgang.Resolution do
       `:pay_energy`, or not, `:decline` (decision kind `:pay_energy`)
     * `{:pay_any_energy, player, effect}`: `{:energy, k}` pays k of their
       energy, from 0 up to all of it (decision kind `:pay_energy_amount`)
-    * `{:return_chosen, player, :land}` (a bounceland): the player returns a
-      land they control to its owner's hand, `{:choose, permanent_id}`
+    * `{:return_chosen, player, requirement}` (a bounceland, Kor Skyfisher):
+      the player returns a permanent they control that fits the requirement
+      (see `Doppelgang.Target`) to its owner's hand, `{:choose, permanent_id}`
       (decision kind `:return_to_hand`; its context's `source` is the
       ability's source)
     * `{:search, player, filter, to}` (`{:search_land, filter, to}`): the
@@ -113,13 +114,13 @@ defmodule Doppelgang.Resolution do
     }
   end
 
-  def decision(%State{pending: {:resolving, id, {:return_chosen, p, :land}, _}} = s) do
+  def decision(%State{pending: {:resolving, id, {:return_chosen, p, requirement}, _}} = s) do
     ability = Enum.find(s.stack, &(&1.id == id)).ability
 
     %Decision{
       player: p,
       kind: :return_to_hand,
-      options: for(o <- own_lands(s, p), do: {:choose, o.id}),
+      options: for(o <- returnable(s, p, requirement), do: {:choose, o.id}),
       context: %{source: ability && ability.source}
     }
   end
@@ -232,12 +233,12 @@ defmodule Doppelgang.Resolution do
   end
 
   def apply(
-        %State{pending: {:resolving, id, {:return_chosen, _, :land}, rest}} = s,
-        {:choose, land}
+        %State{pending: {:resolving, id, {:return_chosen, _, _}, rest}} = s,
+        {:choose, permanent}
       ) do
     spell = Enum.find(s.stack, &(&1.id == id))
     s = %{s | pending: nil}
-    {_, s} = State.leave_battlefield(s, State.permanent(s, land), :hand)
+    {_, s} = State.leave_battlefield(s, State.permanent(s, permanent), :hand)
     run(s, spell, rest)
   end
 
@@ -319,7 +320,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:destroy, i}), do: i
   defp target_index({:exile, i}), do: i
   defp target_index({:return_to_hand, i}), do: i
-  defp target_index({:return_chosen, :land}), do: :you
+  defp target_index({:return_chosen, _requirement}), do: :you
   defp target_index({:tap, i}), do: i
   defp target_index({:gain_life_equal_to_power, i}), do: i
   defp target_index({:create_tokens, _n, _token}), do: :you
@@ -465,8 +466,10 @@ defmodule Doppelgang.Resolution do
     end
   end
 
-  defp apply_effect(s, {:return_chosen, :land}, _spell, {:player, p}) do
-    if own_lands(s, p) == [], do: s, else: {:choice, {:return_chosen, p, :land}}
+  defp apply_effect(s, {:return_chosen, requirement}, _spell, {:player, p}) do
+    if returnable(s, p, requirement) == [],
+      do: s,
+      else: {:choice, {:return_chosen, p, requirement}}
   end
 
   # With no such land in the library there's nothing to find, but it's still shuffled.
@@ -483,7 +486,15 @@ defmodule Doppelgang.Resolution do
       else: {:choice, {:choose_discard, spell.controller, p}}
   end
 
-  defp own_lands(s, p), do: for(o <- s.battlefield, o.controller == p, Card.land?(o.card), do: o)
+  # Not targeted, so hexproof doesn't matter; it's always their own anyway.
+  defp returnable(s, p, requirement),
+    do:
+      for(
+        o <- s.battlefield,
+        o.controller == p,
+        Target.permanent?(s, o, requirement, p, nil),
+        do: o
+      )
 
   # Land cards in `p`'s library the search allows.
   defp searchable(s, p, %{types: types, basic: basic?}) do

@@ -830,3 +830,57 @@ Land
 {T}: Add {C}.
 {T}, Sacrifice this land: Search your library for a basic Swamp, Mountain, or Forest card, put it onto the battlefield tapped, then shuffle.
 Cycling {B}{R}{G} ({B}{R}{G}, Discard this card: Draw a card.)
+
+Archaeomancer {2}{U}{U}
+Creature — Human Wizard 1/2
+When this creature enters, return target instant or sorcery card from your graveyard to your hand.
+
+Ardent Elementalist {3}{R}
+Creature — Human Shaman 2/1
+When this creature enters, return target instant or sorcery card from your graveyard to your hand.
+
+Cathar Commando {1}{W}
+Creature — Human Soldier 3/1
+Flash
+{1}, Sacrifice this creature: Destroy target artifact or enchantment.
+
+Cavern Harpy {U}{B}
+Creature — Harpy Beast 2/1
+Flying
+When this creature enters, return a blue or black creature you control to its owner's hand.
+Pay 1 life: Return this creature to its owner's hand.
+
+Exclude {2}{U}
+Instant
+Counter target creature spell.
+Draw a card.
+
+Harrier Strix {U}
+Creature — Bird 1/1
+Flying
+When this creature enters, tap target permanent.
+{2}{U}: Draw a card, then discard a card.
+
+Kor Skyfisher {1}{W}
+Creature — Kor Soldier 2/3
+Flying
+When this creature enters, return a permanent you control to its owner's hand.
+
+Quicksand
+Land
+{T}: Add {C}.
+{T}, Sacrifice this land: Target attacking creature without flying gets -1/-2 until end of turn.
+
+Remove Soul {1}{U}
+Instant
+Counter target creature spell.
+
+Silver Drake {1}{W}{U}
+Creature — Drake 3/3
+Flying
+When this creature enters, return a white or blue creature you control to its owner's hand.
+
+Voracious Varmint {1}{G}
+Creature — Varmint 2/2
+Vigilance
+{1}, Sacrifice this creature: Destroy target artifact or enchantment.

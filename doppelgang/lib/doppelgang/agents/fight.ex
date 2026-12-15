@@ -19,7 +19,7 @@ defmodule Doppelgang.Agents.Fight do
   leaves something behind).
   """
 
-  alias Doppelgang.Characteristics
+  alias Doppelgang.{Card, Characteristics}
 
   import Characteristics, only: [has?: 3]
 
@@ -39,7 +39,13 @@ defmodule Doppelgang.Agents.Fight do
     flash: 0.25
   }
 
-  @doc "What a creature is worth in a trade."
+  @doc """
+  What a creature is worth in a trade. Another permanent (an artifact, an
+  enchantment, a land) is worth about half its mana value, a land 1.
+  """
+  def value(_game, %{card: card}) when card.power == nil,
+    do: if(Card.land?(card), do: 1.0, else: max(0.5 * Card.mana_value(card), 0.5))
+
   def value(game, creature) do
     power = Characteristics.power(game, creature)
     toughness = Characteristics.toughness(game, creature)

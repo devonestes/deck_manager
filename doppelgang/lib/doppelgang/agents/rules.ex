@@ -194,13 +194,24 @@ defmodule Doppelgang.Agents.Rules do
     end
   end
 
-  # A bounceland returns a tapped land that makes the least, ideally one that comes back
-  # untapped; itself only if there's nothing else.
+  # Returning a permanent (a bounceland, Kor Skyfisher): a creature whose enters ability
+  # can be used again, else a tapped land that makes the least and comes back untapped,
+  # else the least valuable; the source itself only if there's nothing else.
   defp decide(view, %Decision{kind: :return_to_hand, options: options, context: context}, _config) do
     options
     |> Enum.min_by(fn {:choose, id} ->
-      land = object(view.battlefield, id)
-      {id == context.source, not land.tapped, land.card.enters_tapped, mana_made(land)}
+      o = object(view.battlefield, id)
+      land? = Card.land?(o.card)
+
+      rank =
+        cond do
+          not land? and Enum.any?(o.card.triggers, &(&1.when == :enters)) -> 0
+          land? and o.tapped -> 1
+          true -> 2
+        end
+
+      worth = if land?, do: mana_made(o), else: Fight.value(view, o)
+      {id == context.source, rank, o.card.enters_tapped, worth}
     end)
   end
 
@@ -293,7 +304,7 @@ defmodule Doppelgang.Agents.Rules do
           damage = casting_damage(view, context.spell)
           burn_target(view, damage, damage, :any)
 
-        :spell ->
+        req when req == :spell or elem(req, 0) == :spell ->
           spell =
             Enum.find(view.stack, &(&1.controller != view.player and &1.id != context.spell))
 
@@ -372,7 +383,10 @@ defmodule Doppelgang.Agents.Rules do
   end
 
   defp bounceland?(card),
-    do: Enum.any?(card.triggers, &({:return_chosen, :land} in &1.effects))
+    do:
+      Enum.any?(card.triggers, fn t ->
+        Enum.any?(t.effects, &match?({:return_chosen, {:permanent, [{:types, [:land]} | _]}}, &1))
+      end)
 
   # How many more sources of each colour the hand wants: enough for two of each spell.
   defp colour_deficit(view) do

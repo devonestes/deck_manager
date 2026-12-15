@@ -79,9 +79,8 @@ defmodule Doppelgang.OracleTest do
     assert chancery.enters_tapped
     assert chancery.abilities == [%{kind: :mana, cost: [:tap], add: %{W: 1, U: 1}}]
 
-    assert chancery.triggers == [
-             %{when: :enters, targets: [], effects: [{:return_chosen, :land}]}
-           ]
+    land = {:permanent, [{:types, [:land]}, {:controller, :you}]}
+    assert chancery.triggers == [%{when: :enters, targets: [], effects: [{:return_chosen, land}]}]
 
     {cove, _} = parse!("Tranquil Cove\nLand\n{T}: Add {W} or {U}.")
     assert Enum.map(cove.abilities, & &1.add) == [%{W: 1}, %{U: 1}]
@@ -159,6 +158,31 @@ defmodule Doppelgang.OracleTest do
     assert cut_down.spell.targets == [
              {:creature, [{:not_colour, :B}, {:max_total_power_toughness, 5}]}
            ]
+  end
+
+  test "targets of other kinds: permanents, spells and cards by type" do
+    target = fn line ->
+      {card, _} = parse!("X {1}\nInstant\n" <> line)
+      hd(card.spell.targets)
+    end
+
+    assert target.("Destroy target artifact or enchantment.") ==
+             {:permanent, [{:types, [:artifact, :enchantment]}]}
+
+    assert target.("Tap target permanent.") == {:permanent, []}
+    assert target.("Counter target creature spell.") == {:spell, [{:types, [:creature]}]}
+
+    assert target.("Return target instant or sorcery card from your graveyard to your hand.") ==
+             {:card_in_your_graveyard, [:instant, :sorcery]}
+
+    assert target.("Target attacking creature without flying gets -1/-2 until end of turn.") ==
+             {:creature, [:attacking, {:without, :flying}]}
+
+    assert target.("Target creature you don't control gets -1/-1 until end of turn.") ==
+             {:creature, [{:controller, :opponent}]}
+
+    assert target.("Destroy target creature with power 2 or less.") ==
+             {:creature, [{:max_power, 2}]}
   end
 
   test "tokens are described by the effect that creates them (111.4)" do

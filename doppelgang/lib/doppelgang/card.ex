@@ -54,6 +54,9 @@ defmodule Doppelgang.Card do
     * `{:put_counters, :p1p1, n, target}`: +1/+1 counters on it (122)
     * `{:destroy, target}` (701.8), `{:exile, target}` (701.13),
       `{:return_to_hand, target}`: to its owner's hand
+    * `{:return_chosen, requirement}`: its controller chooses a permanent
+      they control that fits the requirement (as for targets) as it
+      resolves and returns it to its owner's hand (bouncelands, Kor Skyfisher)
     * `{:tap, target}` (701.26)
     * `{:gain_life_equal_to_power, target}`: the creature's controller gains
       life equal to its power
