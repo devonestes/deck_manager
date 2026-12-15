@@ -18,6 +18,8 @@ defmodule Doppelgang.Target do
       `{:spell, filters}`, with `{:types, types}` (one of those card types)
       or `{:not_type, type}` ("noncreature spell")
     * `:creature_card_in_your_graveyard`, `{:card_in_your_graveyard, types}`
+    * `{:up_to_one, requirement}`: "up to one target ...", which may be left
+      unchosen (a nil target)
 
   Filters on a permanent, as printed on cards ("target nonblack creature"):
 
@@ -49,19 +51,28 @@ defmodule Doppelgang.Target do
   spell or ability on the stack the target is for, if it's there yet: 115.5,
   a spell can't target itself, and `:another` means not the ability's source.
   """
-  def candidates(game, :any, caster, casting),
-    do: for(p <- game.order, do: {:player, p}) ++ candidates(game, :creature, caster, casting)
+  def candidates(game, requirement, caster, casting, card \\ nil)
 
-  def candidates(game, :player, _caster, _casting), do: for(p <- game.order, do: {:player, p})
+  # "Up to one target": the same candidates; choosing none is offered by the decision.
+  def candidates(game, {:up_to_one, requirement}, caster, casting, card),
+    do: candidates(game, requirement, caster, casting, card)
 
-  def candidates(game, :opponent, caster, _casting),
+  def candidates(game, :any, caster, casting, card),
+    do:
+      for(p <- game.order, do: {:player, p}) ++
+        candidates(game, :creature, caster, casting, card)
+
+  def candidates(game, :player, _caster, _casting, _card),
+    do: for(p <- game.order, do: {:player, p})
+
+  def candidates(game, :opponent, caster, _casting, _card),
     do: for(p <- game.order, p != caster, do: {:player, p})
 
   # 113.7, 701.6: abilities on the stack aren't spells.
-  def candidates(game, :spell, caster, casting),
-    do: candidates(game, {:spell, []}, caster, casting)
+  def candidates(game, :spell, caster, casting, card),
+    do: candidates(game, {:spell, []}, caster, casting, card)
 
-  def candidates(game, {:spell, filters}, _caster, casting) do
+  def candidates(game, {:spell, filters}, _caster, casting, _card) do
     for spell <- game.stack,
         spell.id != casting,
         spell.ability == nil,
@@ -72,28 +83,45 @@ defmodule Doppelgang.Target do
         do: {:spell, spell.id}
   end
 
-  def candidates(game, :creature_card_in_your_graveyard, caster, casting),
-    do: candidates(game, {:card_in_your_graveyard, [:creature]}, caster, casting)
+  def candidates(game, :creature_card_in_your_graveyard, caster, casting, card),
+    do: candidates(game, {:card_in_your_graveyard, [:creature]}, caster, casting, card)
 
-  def candidates(game, {:card_in_your_graveyard, types}, caster, _casting) do
+  def candidates(game, {:card_in_your_graveyard, types}, caster, _casting, _card) do
     for o <- game.players[caster].graveyard,
         Enum.any?(types, &(&1 in o.card.types)),
         do: {:card, o.id}
   end
 
-  def candidates(game, requirement, caster, casting) do
+  def candidates(game, requirement, caster, casting, card) do
     source = source(game, casting)
+    card = card || card_of(game, casting)
+
+    # Most permanents aren't creatures: rule them out at once.
+    creature? = requirement in [:any, :creature] or match?({:creature, _}, requirement)
+    made = if creature?, do: Characteristics.made_creatures(game), else: []
 
     for o <- game.battlefield,
+        not creature? or Card.creature?(o.card) or o.id in made,
         permanent?(game, o, requirement, caster, source),
+        not protected?(game, o, card),
         do: {:permanent, o.id}
   end
 
   @doc """
   Whether `object` is a permanent `caster` could target with this
-  requirement, for a spell or ability whose source is `source` (an id or nil).
+  requirement, for a spell or ability whose source is `source` (an id or
+  nil). Protection is checked by `candidates/5` and `legal?/4`, which know
+  what's targeting it.
   """
-  def permanent?(game, object, requirement, caster, source) do
+  def permanent?(game, object, requirement, caster, source),
+    do: matches?(game, object, requirement, caster, source) and targetable?(game, object, caster)
+
+  @doc """
+  Whether `object` fits the requirement, targeted or not: what may be
+  sacrificed, returned or enchanted (an Aura on the battlefield doesn't
+  target, 303.4d).
+  """
+  def matches?(game, object, requirement, caster, source) do
     filters =
       case requirement do
         r when r in [:any, :creature] -> [{:types, [:creature]}]
@@ -101,13 +129,28 @@ defmodule Doppelgang.Target do
         {:permanent, filters} -> filters
       end
 
-    targetable?(game, object, caster) and
-      Enum.all?(filters, &holds?(game, object, &1, caster, source))
+    Enum.all?(filters, &holds?(game, object, &1, caster, source))
+  end
+
+  # 702.16b: a permanent with protection can't be the target of spells with that quality or
+  # abilities from sources with it.
+  defp protected?(_game, _o, nil), do: false
+  defp protected?(game, o, card), do: Characteristics.protected_from?(game, o, card)
+
+  defp card_of(_game, nil), do: nil
+
+  defp card_of(game, id) do
+    case Enum.find(game.stack, &(&1.id == id)) do
+      nil -> nil
+      object -> object.card
+    end
   end
 
   @doc "Whether `object` is a creature `caster` could target this way (see `permanent?/5`)."
   def creature?(game, object, requirement, caster, source),
-    do: Card.creature?(object.card) and permanent?(game, object, requirement, caster, source)
+    do:
+      Characteristics.creature?(game, object) and
+        permanent?(game, object, requirement, caster, source)
 
   @doc """
   608.2b: whether a target chosen for `requirement` is still legal as the
@@ -118,6 +161,9 @@ defmodule Doppelgang.Target do
   """
   def legal?(game, object, requirement, target)
 
+  def legal?(game, object, {:up_to_one, requirement}, target),
+    do: legal?(game, object, requirement, target)
+
   def legal?(game, _object, _requirement, {:player, p}), do: p in game.order
   def legal?(game, _object, _requirement, {:spell, id}), do: Enum.any?(game.stack, &(&1.id == id))
 
@@ -126,14 +172,27 @@ defmodule Doppelgang.Target do
 
   def legal?(game, object, requirement, {:permanent, id}) do
     case Enum.find(game.battlefield, &(&1.id == id)) do
-      nil -> false
-      permanent -> permanent?(game, permanent, requirement, object.controller, source(object))
+      nil ->
+        false
+
+      permanent ->
+        permanent?(game, permanent, requirement, object.controller, source(object)) and
+          not protected?(game, permanent, object.card)
     end
   end
 
-  @doc "702.11b: hexproof stops opponents' spells and abilities from targeting it."
-  def targetable?(game, object, by),
-    do: object.controller == by or not Characteristics.has?(game, object, :hexproof)
+  @doc """
+  702.11b: hexproof stops opponents' spells and abilities from targeting
+  it; 702.18a: shroud stops all; "can't be the target of spells or
+  abilities your opponents control" stops those of that player's opponents.
+  """
+  def targetable?(game, object, by) do
+    keywords = Characteristics.keywords(game, object)
+
+    :shroud not in keywords and
+      (object.controller == by or :hexproof not in keywords) and
+      not Enum.any?(keywords, &match?({:untargetable_by_opponents_of, p} when p != by, &1))
+  end
 
   @doc """
   The requirement for a stack object's `index`th target: from the spell's
@@ -142,16 +201,20 @@ defmodule Doppelgang.Target do
   def requirement(%{ability: %{targets: targets}}, index), do: Enum.at(targets, index)
   def requirement(%{ability: nil, card: card}, index), do: Enum.at(Card.targets(card), index)
 
-  defp holds?(_game, o, {:colours, colours}, _caster, _source),
-    do: Enum.any?(Card.colours(o.card), &(&1 in colours))
+  defp holds?(game, o, {:colours, colours}, _caster, _source),
+    do: Enum.any?(Characteristics.colours(game, o), &(&1 in colours))
 
-  defp holds?(_game, o, {:types, types}, _caster, _source),
-    do: Enum.any?(types, &(&1 in o.card.types))
+  defp holds?(game, o, {:types, [:creature]}, _caster, _source),
+    do: Characteristics.creature?(game, o)
 
-  defp holds?(_game, o, {:subtype, subtype}, _caster, _source), do: subtype in o.card.subtypes
+  defp holds?(game, o, {:types, types}, _caster, _source),
+    do: Enum.any?(types, &(&1 in Characteristics.types(game, o)))
+
+  defp holds?(game, o, {:subtype, subtype}, _caster, _source),
+    do: subtype in Characteristics.subtypes(game, o)
 
   defp holds?(game, o, {:max_power, n}, _caster, _source),
-    do: Card.creature?(o.card) and Characteristics.power(game, o) <= n
+    do: Characteristics.creature?(game, o) and Characteristics.power(game, o) <= n
 
   defp holds?(_game, o, {:max_mana_value, n}, _caster, _source),
     do: Card.mana_value(o.card) <= n
@@ -165,10 +228,11 @@ defmodule Doppelgang.Target do
   defp holds?(game, o, :blocking, _caster, _source),
     do: Enum.any?(game.blocks, fn {b, _} -> b == o.id end)
 
-  defp holds?(_game, o, {:not_colour, colour}, _caster, _source),
-    do: colour not in Card.colours(o.card)
+  defp holds?(game, o, {:not_colour, colour}, _caster, _source),
+    do: colour not in Characteristics.colours(game, o)
 
-  defp holds?(_game, o, {:not_type, type}, _caster, _source), do: type not in o.card.types
+  defp holds?(game, o, {:not_type, type}, _caster, _source),
+    do: type not in Characteristics.types(game, o)
 
   defp holds?(_game, o, {:not_supertype, supertype}, _caster, _source),
     do: supertype not in o.card.supertypes

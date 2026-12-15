@@ -4,7 +4,7 @@ defmodule Doppelgang.Mana do
   list of symbols (see `Doppelgang.Card`).
   """
 
-  alias Doppelgang.{Activation, Card, State}
+  alias Doppelgang.{Activation, Card, Characteristics, State}
 
   def add(pool, mana), do: Map.merge(pool, mana, fn _, a, b -> a + b end)
 
@@ -62,12 +62,27 @@ defmodule Doppelgang.Mana do
   The permanents an attached Aura stops activating abilities: one of these
   restrictions (`Doppelgang.Card`) is among its static abilities.
   """
-  def restricted(%State{battlefield: battlefield}, restrictions) do
-    for a <- battlefield,
-        a.attached_to != nil,
-        a.card.static != nil,
-        Enum.any?(restrictions, &(&1 in a.card.static.keywords)),
-        do: a.attached_to
+  def restricted(%State{battlefield: battlefield, effects: effects}, restrictions) do
+    from_auras =
+      for a <- battlefield,
+          a.attached_to != nil,
+          a.card.static != nil,
+          Enum.any?(restrictions, &(&1 in a.card.static.keywords)),
+          do: a.attached_to
+
+    # And effects from resolution (detain).
+    from_effects =
+      for e <- effects,
+          Enum.any?(restrictions, &(&1 in Map.get(e, :keywords, []))),
+          do: e.object
+
+    from_auras ++ from_effects
+  end
+
+  defp abilities(s, object, changed) do
+    if changed != [] and object.id in changed,
+      do: Characteristics.abilities(s, object),
+      else: Card.abilities(object.card)
   end
 
   @doc """
@@ -77,10 +92,11 @@ defmodule Doppelgang.Mana do
   """
   def sources(%State{} = s, p) do
     restricted = restricted(s, [:cant_activate])
+    changed = Characteristics.abilities_changed(s)
 
     for object <- s.battlefield,
         object.controller == p,
-        {ability, i} <- Enum.with_index(Card.abilities(object.card)),
+        {ability, i} <- Enum.with_index(abilities(s, object, changed)),
         ability.kind == :mana,
         object.id not in restricted,
         :tap not in ability.cost or (not object.tapped and not Activation.sick?(s, object)),
@@ -93,7 +109,7 @@ defmodule Doppelgang.Mana do
   """
   def activate(%State{} = s, p, id, index) do
     object = State.permanent(s, id)
-    ability = Enum.at(Card.abilities(object.card), index)
+    ability = Enum.at(Characteristics.abilities(s, object), index)
 
     ability.cost
     |> Enum.reduce(s, fn

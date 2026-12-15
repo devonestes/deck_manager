@@ -164,16 +164,35 @@ defmodule Doppelgang.Combat do
   """
   #
   # 702.28b: a creature with shadow can block or be blocked only by creatures with shadow.
-  # "Can't be blocked", and "can't be blocked by white creatures" (509.1b).
+  # "Can't be blocked", "can't be blocked by white creatures" and "can't be blocked except
+  # by creatures with haste" (509.1b). 702.14c: landwalk, while the defending player (the
+  # blocker's controller) controls a land of that type.
   def can_block?(game, blocker, attacker) do
     attacking = Characteristics.keywords(game, attacker)
     blocking = Characteristics.keywords(game, blocker)
 
+    # 702.16f: a creature with protection can't be blocked by creatures with that quality.
     :cant_block not in blocking and :unblockable not in attacking and
+      not Characteristics.protected_from?(game, attacker, blocker) and
       :shadow in attacking == :shadow in blocking and
       (:flying not in attacking or :flying in blocking or :reach in blocking) and
-      not Enum.any?(Card.colours(blocker.card), &({:cant_be_blocked_by, &1} in attacking))
+      not Enum.any?(
+        Characteristics.colours(game, blocker),
+        &({:cant_be_blocked_by, &1} in attacking)
+      ) and
+      Enum.all?(attacking, &evaded?(game, &1, blocker, blocking))
   end
+
+  defp evaded?(_game, {:only_blocked_by, keyword}, _blocker, blocking), do: keyword in blocking
+
+  defp evaded?(game, {:landwalk, type}, blocker, _blocking) do
+    not Enum.any?(game.battlefield, fn o ->
+      o.controller == blocker.controller and Card.land?(o.card) and
+        type in Characteristics.subtypes(game, o)
+    end)
+  end
+
+  defp evaded?(_game, _keyword, _blocker, _blocking), do: true
 
   defp half_blocked_menace(s, attackers, blocks) do
     Enum.find(attackers, fn a ->
@@ -250,13 +269,26 @@ defmodule Doppelgang.Combat do
           blocker_id in dealing,
           blocker = State.permanent(s, blocker_id),
           blocker != nil,
+          attacker_id in s.attackers,
           State.permanent(s, attacker_id) != nil,
           do: {blocker, {:permanent, attacker_id}, power(s, blocker)}
 
-    (from_attackers ++ from_blockers)
+    dealt = from_attackers ++ from_blockers
+
+    # Phantom Nomad loses one +1/+1 counter however many creatures would have damaged it
+    # (any of that damage that another effect prevented is counted too, a simplification).
+    phantoms =
+      for {_, {:permanent, id}, amount} <- dealt,
+          amount > 0,
+          has?(s, State.permanent(s, id), :phantom),
+          uniq: true,
+          do: id
+
+    dealt
     |> Enum.reduce(s, fn {source, target, amount}, acc ->
       Damage.deal(acc, source, target, amount, :combat_damage)
     end)
+    |> then(&Enum.reduce(phantoms, &1, fn id, acc -> Damage.remove_p1p1(acc, id) end))
     |> Turn.give_priority(s.active)
   end
 

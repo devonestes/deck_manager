@@ -39,7 +39,7 @@ defmodule Doppelgang.Triggers do
   resolves like a spell (608.2) and then ceases to exist.
   """
 
-  alias Doppelgang.{Card, Casting, Decision, Object, State, Turn}
+  alias Doppelgang.{Card, Casting, Characteristics, Condition, Decision, Object, State, Turn}
 
   @doc """
   Abilities that triggered since the last check, in the order they go on
@@ -49,7 +49,17 @@ defmodule Doppelgang.Triggers do
     new = s.events |> Enum.take(s.event_count - s.trigger_mark) |> Enum.reverse()
     s = %{s | trigger_mark: s.event_count}
 
-    triggered = Enum.flat_map(new, &triggered(s, &1))
+    # 603.4: one with an intervening "if" clause triggers only if the condition holds.
+    triggered =
+      for event <- new,
+          t <- triggered(s, event),
+          condition_holds?(s, %{
+            source: t.source,
+            controller: t.controller,
+            condition: Map.get(t.trigger, :condition)
+          }),
+          do: t
+
     {active, others} = Enum.split_with(triggered, &(&1.controller == s.active))
     {active ++ others, s}
   end
@@ -60,17 +70,24 @@ defmodule Doppelgang.Triggers do
   end
 
   # "When this dies", and "whenever this or another creature dies" on it and on each other
-  # permanent there.
+  # permanent there. 603.10a: these look back in time, at its abilities as it last existed (`last_known`),
+  # and at Auras attached to it then ("when enchanted creature dies").
   defp triggered(s, {:dies, owner, name, id}) do
-    card = Card.get_any(name)
+    {card, own, attached} = last_known(s, id, name)
 
     for(
-      t <- card.triggers,
-      t.when in [:dies, :creature_dies, :leaves],
+      t <- own,
+      t.when in [:dies, :creature_dies, :leaves, :put_into_graveyard],
       do: ability(owner, id, card, t)
     ) ++
+      for(
+        a <- attached,
+        t <- a.card.triggers,
+        t.when == :enchanted_dies,
+        do: a.controller |> ability(a.id, a.card, t) |> Map.put(:subject, id)
+      ) ++
       for o <- s.battlefield,
-          t <- triggers(o.card, :creature_dies),
+          t <- triggers(s, o, :creature_dies),
           do: ability(o.controller, o.id, o.card, t)
   end
 
@@ -78,15 +95,16 @@ defmodule Doppelgang.Triggers do
   defp triggered(s, {:sacrifice, p, _name, id}) do
     for o <- s.battlefield,
         o.controller == p,
-        t <- o.card.triggers,
+        t <- Characteristics.triggers(s, o),
         t.when == :you_sacrifice or (t.when == :you_sacrifice_another and o.id != id),
         do: ability(p, o.id, o.card, t)
   end
 
   # "When this leaves the battlefield" (603.6c, 603.10a).
-  defp triggered(_s, {:leaves, owner, name, id, _to}) do
-    card = Card.get_any(name)
-    for t <- triggers(card, :leaves), do: ability(owner, id, card, t)
+  defp triggered(s, {:leaves, owner, name, id, to}) do
+    {card, own, _} = last_known(s, id, name)
+    events = if to == :graveyard, do: [:leaves, :put_into_graveyard], else: [:leaves]
+    for t <- own, t.when in events, do: ability(owner, id, card, t)
   end
 
   # 702.21a: ward, "whenever this becomes the target of a spell or ability an opponent
@@ -104,10 +122,23 @@ defmodule Doppelgang.Triggers do
 
   # "When you cycle this card" (702.29d): the card is in the graveyard by now.
   defp triggered(_s, {:cycle, p, name, id}),
-    do: for(t <- triggers(Card.get(name), :cycle), do: ability(p, id, Card.get(name), t))
+    do:
+      for(
+        t <- Card.get(name).triggers,
+        t.when == :cycle,
+        do: ability(p, id, Card.get(name), t)
+      )
 
-  defp triggered(s, {:attack, p, attackers}),
-    do: Enum.flat_map(attackers, fn {id, name} -> abilities(s, id, name, p, :attacks) end)
+  # "Whenever this attacks", and "whenever equipped creature attacks" on what's attached.
+  defp triggered(s, {:attack, p, attackers}) do
+    Enum.flat_map(attackers, fn {id, name} ->
+      abilities(s, id, name, p, :attacks) ++
+        for a <- s.battlefield,
+            a.attached_to == id,
+            t <- triggers(s, a, :equipped_attacks),
+            do: ability(a.controller, a.id, a.card, t)
+    end)
+  end
 
   # "Whenever you cast a spell", "a noncreature spell", "an instant or sorcery spell" (603.2:
   # it triggers as the spell is cast).
@@ -123,7 +154,7 @@ defmodule Doppelgang.Triggers do
 
     for o <- s.battlefield,
         o.controller == p,
-        t <- o.card.triggers,
+        t <- Characteristics.triggers(s, o),
         t.when in events,
         do: ability(p, o.id, o.card, t)
   end
@@ -135,8 +166,11 @@ defmodule Doppelgang.Triggers do
         if player != p, do: [:damage_to_opponent], else: []
 
     case State.permanent(s, id) do
-      nil -> []
-      o -> for t <- o.card.triggers, t.when in events, do: ability(p, id, o.card, t)
+      nil ->
+        []
+
+      o ->
+        for t <- Characteristics.triggers(s, o), t.when in events, do: ability(p, id, o.card, t)
     end
   end
 
@@ -156,7 +190,7 @@ defmodule Doppelgang.Triggers do
         for {:permanent, t} <- Enum.uniq(targets),
             o = State.permanent(s, t),
             o != nil and o.controller == p,
-            tr <- triggers(o.card, :targeted_by_your_spell),
+            tr <- triggers(s, o, :targeted_by_your_spell),
             do: ability(p, t, o.card, tr)
 
       _ ->
@@ -167,7 +201,7 @@ defmodule Doppelgang.Triggers do
   defp triggered(s, {:step, :upkeep}) do
     for o <- s.battlefield,
         o.controller == s.active,
-        t <- triggers(o.card, :your_upkeep),
+        t <- triggers(s, o, :your_upkeep),
         do: ability(o.controller, o.id, o.card, t)
   end
 
@@ -176,12 +210,12 @@ defmodule Doppelgang.Triggers do
   # "Whenever another creature you control enters".
   defp another_enters(s, p, id) do
     case State.permanent(s, id) do
-      %{card: card} ->
-        if Card.creature?(card) do
+      %{} = entered ->
+        if Characteristics.creature?(s, entered) do
           for o <- s.battlefield,
               o.controller == p,
               o.id != id,
-              t <- triggers(o.card, :another_creature_enters),
+              t <- triggers(s, o, :another_creature_enters),
               do: ability(p, o.id, o.card, t)
         else
           []
@@ -192,20 +226,52 @@ defmodule Doppelgang.Triggers do
     end
   end
 
-  defp abilities(s, id, name, p, event) do
-    card =
-      case State.permanent(s, id) do
-        nil -> Card.get_any(name)
-        object -> object.card
-      end
+  defp last_known(s, id, name) do
+    case s.last_known do
+      %{^id => %{object: o, triggers: triggers, attached: attached}} ->
+        {o.card, triggers, attached}
 
-    for t <- triggers(card, event), do: ability(p, id, card, t)
+      _ ->
+        {Card.get_any(name), Card.get_any(name).triggers, []}
+    end
   end
 
-  defp triggers(card, event), do: for(t <- card.triggers, t.when == event, do: t)
+  defp abilities(s, id, name, p, event) do
+    case State.permanent(s, id) do
+      nil ->
+        card = Card.get_any(name)
+        for t <- card.triggers, t.when == event, do: ability(p, id, card, t)
+
+      object ->
+        for t <- triggers(s, object, event), do: ability(p, id, object.card, t)
+    end
+  end
+
+  defp triggers(s, object, event),
+    do: for(t <- Characteristics.triggers(s, object), t.when == event, do: t)
 
   defp ability(controller, source, card, trigger),
     do: %{controller: controller, source: source, card: card, trigger: trigger}
+
+  @doc """
+  603.4: whether a triggered ability's intervening "if" clause holds, for
+  its controller and source (as it last existed, if it has left the
+  battlefield).
+  """
+  def condition_holds?(_s, %{condition: nil}), do: true
+
+  def condition_holds?(s, %{condition: condition, source: source} = ability) do
+    object =
+      State.permanent(s, source) ||
+        case s.last_known do
+          %{^source => %{object: o}} -> o
+          _ -> nil
+        end
+
+    Condition.holds?(s, condition, ability.controller, object)
+  end
+
+  def condition_holds?(_s, _ability), do: true
 
   @doc """
   Puts triggered abilities on the stack one at a time, asking for targets
@@ -219,7 +285,13 @@ defmodule Doppelgang.Triggers do
       card: t.card,
       owner: t.controller,
       controller: t.controller,
-      ability: %{source: t.source, effects: t.trigger.effects, targets: t.trigger.targets}
+      ability: %{
+        source: t.source,
+        effects: t.trigger.effects,
+        targets: t.trigger.targets,
+        condition: Map.get(t.trigger, :condition),
+        subject: Map.get(t, :subject)
+      }
     }
 
     s =
@@ -230,6 +302,20 @@ defmodule Doppelgang.Triggers do
   end
 
   defp next_target(s, _object, [], {rest, p}), do: put_on_stack(%{s | pending: nil}, rest, p)
+
+  defp next_target(s, object, [{:up_to_one, _} = requirement | more] = left, then) do
+    if Casting.candidates(s, requirement, object.controller, object.id) == [] do
+      s
+      |> State.update_spell(object.id, &%{&1 | targets: &1.targets ++ [nil]})
+      |> next_target(object, more, then)
+    else
+      %{
+        s
+        | pending: {:trigger_targets, object.controller, object.id, left, then},
+          priority: nil
+      }
+    end
+  end
 
   defp next_target(s, object, [requirement | _] = left, {rest, p} = then) do
     if Casting.candidates(s, requirement, object.controller, object.id) == [] do
@@ -243,6 +329,9 @@ defmodule Doppelgang.Triggers do
 
   def decision(%State{pending: {:trigger_targets, p, id, [requirement | _], _}} = s) do
     options = for t <- Casting.candidates(s, requirement, p, id), do: {:target, t}
+
+    options =
+      if match?({:up_to_one, _}, requirement), do: options ++ [{:target, nil}], else: options
 
     %Decision{
       player: p,

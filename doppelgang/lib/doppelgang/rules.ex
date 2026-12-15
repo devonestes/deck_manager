@@ -9,6 +9,7 @@ defmodule Doppelgang.Rules do
     Activation,
     Card,
     Casting,
+    Characteristics,
     Combat,
     Decision,
     Mana,
@@ -127,7 +128,7 @@ defmodule Doppelgang.Rules do
   end
 
   def apply(%State{pending: {:casting, _, _, _, _}} = s, {kind, _} = action)
-      when kind in [:target, :pay, :delve, :sacrifice],
+      when kind in [:target, :pay, :delve, :sacrifice, :tap],
       do: Casting.apply(s, action)
 
   def apply(%State{pending: {:kicking, _, _, _}} = s, action) when action in [:kick, :no_kick],
@@ -185,7 +186,7 @@ defmodule Doppelgang.Rules do
   def apply(%State{priority: p} = s, {:activate, id, index}) do
     object = State.permanent(s, id)
 
-    case Enum.at(Card.abilities(object.card), index) do
+    case Enum.at(Characteristics.abilities(s, object), index) do
       %{kind: :mana} -> s |> Mana.activate(p, id, index) |> reset_passes()
       %{kind: :activated} -> Activation.start(s, id, index)
     end

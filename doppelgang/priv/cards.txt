@@ -1439,3 +1439,249 @@ Sorcery
 Choose one —
 • Form a Party — Look at the top five cards of your library. You may reveal any number of creature cards from among them and put them into your hand. Put the rest on the bottom of your library in a random order.
 • Start a Brawl — Creatures you control get +2/+2 until end of turn.
+
+Ainok Bond-Kin {1}{W}
+Creature — Dog Soldier 2/1
+Outlast {1}{W} ({1}{W}, {T}: Put a +1/+1 counter on this creature. Outlast only as a sorcery.)
+Each creature you control with a +1/+1 counter on it has first strike.
+
+Blood Aspirant {1}{R}
+Creature — Satyr Berserker 1/1
+Whenever you sacrifice a permanent, put a +1/+1 counter on this creature.
+{1}{R}, {T}, Sacrifice a creature or enchantment: This creature deals 1 damage to target creature. That creature can't block this turn.
+
+Brambleback Brute {2}{R}
+Creature — Giant Warrior 4/5
+This creature enters with two -1/-1 counters on it.
+{1}{R}, Remove a counter from this creature: Target creature can't block this turn. Activate only as a sorcery.
+
+Brimstone Volley {2}{R}
+Instant
+Brimstone Volley deals 3 damage to any target.
+Morbid — Brimstone Volley deals 5 damage instead if a creature died this turn.
+
+Cindering Cutthroat {2}{B/R}
+Creature — Lizard Assassin 3/2
+This creature enters with a +1/+1 counter on it if an opponent lost life this turn.
+{1}{B/R}: This creature gains menace until end of turn. (It can't be blocked except by two or more creatures.)
+
+Crash of Rhino Beetles {4}{G}
+Creature — Insect 5/5
+Trample
+This creature gets +10/+10 as long as you control ten or more lands.
+
+Desert
+Land — Desert
+{T}: Add {C}.
+{T}: This land deals 1 damage to target attacking creature. Activate only during the end of combat step.
+
+Escape Tunnel
+Land
+{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+{T}, Sacrifice this land: Target creature with power 2 or less can't be blocked this turn.
+
+Frenzied Goblin {R}
+Creature — Goblin Berserker 1/1
+Whenever this creature attacks, you may pay {R}. If you do, target creature can't block this turn.
+
+Furnace Strider {4}{R}
+Creature — Phyrexian Beast 4/5
+This creature enters with two oil counters on it.
+Remove an oil counter from this creature: Target creature you control gains haste until end of turn.
+
+Gingerbrute {1}
+Artifact Creature — Food Golem 1/1
+Haste (This creature can attack and {T} as soon as it comes under your control.)
+{1}: This creature can't be blocked this turn except by creatures with haste.
+{2}, {T}, Sacrifice this creature: You gain 3 life.
+
+Gnarlid Colony {1}{G}
+Creature — Beast 2/2
+Kicker {2}{G} (You may pay an additional {2}{G} as you cast this spell.)
+If this creature was kicked, it enters with two +1/+1 counters on it.
+Each creature you control with a +1/+1 counter on it has trample. (It can deal excess combat damage to the player or planeswalker it's attacking.)
+
+Inspiring Paladin {2}{W}
+Creature — Human Knight 3/3
+During your turn, this creature has first strike. (It deals combat damage before creatures without first strike.)
+During your turn, creatures you control with +1/+1 counters on them have first strike.
+
+Mardu Skullhunter {1}{B}
+Creature — Human Warrior 2/1
+This creature enters tapped.
+Raid — When this creature enters, if you attacked this turn, target opponent discards a card.
+
+Spelleater Wolverine {2}{R}
+Creature — Wolverine 3/2
+This creature has double strike as long as there are three or more instant and/or sorcery cards in your graveyard.
+
+Sulfurous Blast {2}{R}{R}
+Instant
+Sulfurous Blast deals 2 damage to each creature and each player. If you cast this spell during your main phase, Sulfurous Blast deals 3 damage to each creature and each player instead.
+
+Temperamental Oozewagg {3}{G}
+Creature — Ooze Brushwagg 4/4
+{2}{G}: Adapt 2. (If this creature has no +1/+1 counters on it, put two +1/+1 counters on it.)
+Modified creatures you control have trample. (Equipment, Auras you control, and counters are modifications.)
+
+Tragic Slip {B}
+Instant
+Target creature gets -1/-1 until end of turn.
+Morbid — That creature gets -13/-13 until end of turn instead if a creature died this turn.
+
+Vampire Lacerator {B}
+Creature — Vampire Warrior 2/2
+At the beginning of your upkeep, you lose 1 life unless an opponent has 10 or less life.
+
+Werebear {1}{G}
+Creature — Human Bear Druid 1/1
+{T}: Add {G}.
+Threshold — This creature gets +3/+3 as long as there are seven or more cards in your graveyard.
+
+Blastoderm {2}{G}{G}
+Creature — Beast 5/5
+Shroud (This creature can't be the target of spells or abilities.)
+Fading 3 (This creature enters with three fade counters on it. At the beginning of your upkeep, remove a fade counter from it. If you can't, sacrifice it.)
+
+Coalition Honor Guard {3}{W}
+Creature — Human Flagbearer 2/4
+While an opponent is choosing targets as part of casting a spell they control or activating an ability they control, that player must choose at least one Flagbearer on the battlefield if able.
+
+Gods Willing {W}
+Instant
+Target creature you control gains protection from the color of your choice until end of turn. (It can't be blocked, targeted, dealt damage, enchanted, or equipped by anything of that color.)
+Scry 1.
+
+Guardian of the Guildpact {3}{W}
+Creature — Spirit 2/3
+Protection from monocolored
+
+Vines of Vastwood {G}
+Instant
+Kicker {G} (You may pay an additional {G} as you cast this spell.)
+Target creature can't be the target of spells or abilities your opponents control this turn. If this spell was kicked, that creature gets +4/+4 until end of turn.
+
+Ferocity of the Hunt {1}{B/G}
+Enchantment — Aura
+Flash
+Enchant creature
+Enchanted creature gets +1/+0 and has deathtouch.
+When enchanted creature dies, return that card to the battlefield tapped under its owner's control.
+
+Phantom Nomad {1}{W}
+Creature — Spirit Nomad 0/0
+This creature enters with two +1/+1 counters on it.
+If damage would be dealt to this creature, prevent that damage. Remove a +1/+1 counter from this creature.
+
+Phantom Tiger {2}{G}
+Creature — Cat Spirit 1/0
+This creature enters with two +1/+1 counters on it.
+If damage would be dealt to this creature, prevent that damage. Remove a +1/+1 counter from this creature.
+
+Prismatic Strands {2}{W}
+Instant
+Prevent all damage that sources of the color of your choice would deal this turn.
+Flashback—Tap an untapped white creature you control. (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Putrid Goblin {1}{B}
+Creature — Zombie Goblin 2/2
+Persist (When this creature dies, if it had no -1/-1 counters on it, return it to the battlefield under its owner's control with a -1/-1 counter on it.)
+
+Rancor {G}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/+0 and has trample.
+When this Aura is put into a graveyard from the battlefield, return it to its owner's hand.
+
+River Boa {1}{G}
+Creature — Snake 2/1
+Islandwalk (This creature can't be blocked as long as defending player controls an Island.)
+{G}: Regenerate this creature.
+
+Undying Malice {B}
+Instant
+Until end of turn, target creature gains "When this creature dies, return it to the battlefield tapped under its owner's control with a +1/+1 counter on it."
+
+Vendetta {B}
+Instant
+Destroy target nonblack creature. It can't be regenerated. You lose life equal to that creature's toughness.
+
+Bogardan Dragonheart {2}{R}
+Creature — Human Shaman 2/2
+Sacrifice another creature: Until end of turn, this creature becomes a Dragon with base power and toughness 4/4, flying, and haste.
+
+Clawing Torment {B}
+Enchantment — Aura
+Enchant artifact or creature
+As long as enchanted permanent is a creature, it gets -1/-1 and can't block.
+Enchanted permanent has "At the beginning of your upkeep, you lose 1 life."
+
+Dog Umbra {1}{W}
+Enchantment — Aura
+Flash
+Enchant creature
+As long as another player controls enchanted creature, it can't attack or block. Otherwise, this Aura has umbra armor. (If enchanted creature would be destroyed, instead remove all damage from it and destroy this Aura.)
+
+Greatsword of Tyr {1}{W}
+Artifact — Equipment
+Whenever equipped creature attacks, put a +1/+1 counter on it and tap up to one target creature defending player controls.
+Equip {W} ({W}: Attach to target creature you control. Equip only as a sorcery.)
+
+Guardian Idol {2}
+Artifact
+This artifact enters tapped.
+{T}: Add {C}.
+{2}: This artifact becomes a 2/2 Golem artifact creature until end of turn.
+
+Leonin Bola {1}
+Artifact — Equipment
+Equipped creature has "{T}, Unattach Leonin Bola: Tap target creature."
+Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Lyev Skyknight {1}{W}{U}
+Creature — Human Knight 3/1
+Flying
+When this creature enters, detain target nonland permanent an opponent controls. (Until your next turn, that permanent can't attack or block and its activated abilities can't be activated.)
+
+Pillory of the Sleepless {1}{W}{B}
+Enchantment — Aura
+Enchant creature
+Enchanted creature can't attack or block.
+Enchanted creature has "At the beginning of your upkeep, you lose 1 life."
+
+Pinnacle Kill-Ship {7}
+Artifact — Spacecraft 7/7
+When this Spacecraft enters, it deals 10 damage to up to one target creature.
+Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 7+.)
+7+ | Flying
+
+Renegade Freighter {3}
+Artifact — Vehicle 4/3
+Whenever this Vehicle attacks, it gets +1/+1 and gains trample until end of turn.
+Crew 2 (Tap any number of creatures you control with total power 2 or more: This Vehicle becomes an artifact creature until end of turn.)
+
+Unable to Scream {U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature loses all abilities and is a Toy artifact creature with base power and toughness 0/2 in addition to its other types.
+As long as enchanted creature is face down, it can't be turned face up.
+
+Weakstone's Subjugation {U}
+Enchantment — Aura
+Enchant artifact or creature
+When this Aura enters, you may pay {3}. If you do, tap enchanted permanent.
+Enchanted permanent doesn't untap during its controller's untap step.
+
+Witness Protection {U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature loses all abilities and is a green and white Citizen creature with base power and toughness 1/1 named Legitimate Businessperson. (It loses all other colors, card types, creature types, and names.)
+
+Wrangle {1}{R}
+Sorcery
+Gain control of target creature with power 4 or less until end of turn. Untap that creature. It gains haste until end of turn.
+
+Zephyr Winder {1}{U}
+Creature — Elemental 2/1
+Flying
+Whenever this creature deals combat damage to a player, untap up to one target creature.

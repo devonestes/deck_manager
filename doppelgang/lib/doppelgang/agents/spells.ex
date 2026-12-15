@@ -74,6 +74,19 @@ defmodule Doppelgang.Agents.Spells do
   nothing to kill), helpful ones at its own things, and the most valuable
   creature card to get back from its graveyard.
   """
+  # "Up to one target" also offers no target, `{:target, nil}`: taken only when nothing
+  # else fits.
+  def ability_target(view, ability, {:up_to_one, requirement}, options) do
+    case for({:target, t} = o <- options, t != nil, do: o) do
+      [] ->
+        {:target, nil}
+
+      some ->
+        choice = ability_target(view, ability, requirement, some)
+        if choice in options, do: choice, else: {:target, nil}
+    end
+  end
+
   def ability_target(view, ability, requirement, options) do
     targets = for {:target, t} <- options, do: t
     effects = Object.effects(ability)
@@ -185,7 +198,7 @@ defmodule Doppelgang.Agents.Spells do
     Enum.find(options, fn
       {:activate, id, i} ->
         source = object(view.battlefield, id)
-        ability = source && Enum.at(Card.abilities(source.card), i)
+        ability = source && Enum.at(Characteristics.abilities(view, source), i)
         match?(%{kind: :activated}, ability) and activate?(view, source, ability)
 
       _ ->

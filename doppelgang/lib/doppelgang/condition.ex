@@ -1,0 +1,101 @@
+defmodule Doppelgang.Condition do
+  @moduledoc """
+  Conditions that rules text checks: "as long as you control ten or more
+  lands" (a static ability that applies only while it's true, 604.1),
+  "if a creature died this turn" (morbid), "if you attacked this turn"
+  (raid, an intervening "if" clause, 603.4). Each is checked for a player
+  (the controller of the ability) and, when it's about an object, that
+  object; the game may be the state or a player's view.
+
+    * `{:lands_at_least, n}`: they control n or more lands
+    * `{:graveyard_at_least, n, types}`: n or more cards in their graveyard,
+      of those card types (`:any` for any card)
+    * `:your_turn`: it's their turn ("during your turn")
+    * `:monarch`: they're the monarch (724)
+    * `:creature`: the object is a creature
+    * `:controlled_by_you`: they control the object
+    * `:enchanting_yours`: the object (an Aura) enchants a permanent they control
+    * `{:counters_at_least, kind, n}`: the object has n or more of those counters
+    * `:kicked`: the object (a permanent spell) was kicked (702.33d)
+    * `:creature_died_this_turn` (morbid), `:you_attacked_this_turn` (raid),
+      `:opponent_lost_life_this_turn`
+    * `{:opponent_life_at_most, n}`: an opponent has n or less life
+    * `:cast_in_your_main_phase`: the spell was cast during its controller's
+      main phase (the object is the spell)
+    * `{:not, condition}`
+
+  What happened "this turn" is read from the game's events since the turn
+  began.
+  """
+
+  alias Doppelgang.{Card, Characteristics}
+
+  @doc "Whether `condition` holds for `player` (and `object`, if it's about one)."
+  def holds?(game, condition, player, object \\ nil)
+
+  def holds?(_game, nil, _player, _object), do: true
+  def holds?(game, {:not, c}, player, object), do: not holds?(game, c, player, object)
+
+  def holds?(game, {:lands_at_least, n}, player, _object),
+    do: Enum.count(game.battlefield, &(&1.controller == player and Card.land?(&1.card))) >= n
+
+  def holds?(game, {:graveyard_at_least, n, types}, player, _object) do
+    Enum.count(
+      game.players[player].graveyard,
+      &(types == :any or Enum.any?(types, fn t -> t in &1.card.types end))
+    ) >= n
+  end
+
+  def holds?(game, :your_turn, player, _object), do: game.active == player
+  def holds?(game, :monarch, player, _object), do: game.monarch == player
+  # Layer 4 only (`Characteristics.type_creature?/2`): this conditions an Aura's static
+  # ability, which is itself among the effects `Characteristics.creature?/2` applies.
+  def holds?(game, :creature, _player, object), do: Characteristics.type_creature?(game, object)
+  def holds?(_game, :controlled_by_you, player, object), do: object.controller == player
+
+  def holds?(game, :enchanting_yours, player, aura) do
+    Enum.any?(game.battlefield, &(&1.id == aura.attached_to and &1.controller == player))
+  end
+
+  def holds?(_game, {:counters_at_least, kind, n}, _player, object),
+    do: Map.get(object.counters, kind, 0) >= n
+
+  def holds?(_game, :kicked, _player, object), do: object.kicked
+
+  def holds?(game, {:opponent_life_at_most, n}, player, _object),
+    do: Enum.any?(game.order, &(&1 != player and game.players[&1].life <= n))
+
+  def holds?(game, :creature_died_this_turn, _player, _object),
+    do: Enum.any?(this_turn(game), &match?({:dies, _, _, _}, &1))
+
+  def holds?(game, :you_attacked_this_turn, player, _object),
+    do: Enum.any?(this_turn(game), &match?({:attack, ^player, [_ | _]}, &1))
+
+  def holds?(game, :opponent_lost_life_this_turn, player, _object),
+    do: Enum.any?(this_turn(game), &lost_life?(&1, player))
+
+  # 505.1: a main phase; "your" main phase is during your turn.
+  def holds?(game, :cast_in_your_main_phase, player, spell) do
+    step =
+      game.events
+      |> Enum.drop_while(&(not match?({:cast, _, _, id} when id == spell.id, &1)))
+      |> Enum.find_value(fn
+        {:step, step} -> step
+        _ -> nil
+      end)
+
+    game.active == player and step in [:main1, :main2]
+  end
+
+  defp lost_life?({:lose_life, p, n}, player), do: p != player and n > 0
+  defp lost_life?({:pay_life, p, n}, player), do: p != player and n > 0
+
+  defp lost_life?({kind, _source, {:player, p}, n}, player)
+       when kind in [:damage, :combat_damage],
+       do: p != player and n > 0
+
+  defp lost_life?(_event, _player), do: false
+
+  # The events since the current turn began, newest first.
+  defp this_turn(game), do: Enum.take_while(game.events, &(not match?({:turn, _, _}, &1)))
+end

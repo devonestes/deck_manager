@@ -61,7 +61,26 @@ defmodule Doppelgang.Card do
   from the card in the graveyard). Targets may also be `:creature_card_in_your_graveyard`.
 
   `enters_with` is counters a permanent enters with (614.1c), such as
-  `%{p1p1: 3}`, and `enters_tapped` whether it enters tapped (614.1c).
+  `%{p1p1: 3}` or `%{m1m1: 2}`, and `enters_tapped` whether it enters tapped
+  (614.1c). `enters_with_if` lists `{condition, counters}` it enters with
+  only if the condition holds (`Doppelgang.Condition`: "if it was kicked").
+
+  `statics` are its static abilities that affect objects (604.2), each
+  `%{affects: :self | {:yours, filter}, condition: condition, power: n,
+  toughness: n, keywords: [...]}`: "this creature gets +3/+3 as long as
+  there are seven or more cards in your graveyard" affects `:self`; "each
+  creature you control with a +1/+1 counter on it has first strike"
+  affects `{:yours, {:counter, :p1p1}}`; "modified creatures you control"
+  `{:yours, :modified}`. The condition (`Doppelgang.Condition`, nil for
+  none) is its controller's; see `Doppelgang.Characteristics`.
+
+  A trigger may have a `condition`, an intervening "if" clause (603.4):
+  it triggers only if the condition holds, and does nothing as it resolves
+  unless it still does.
+
+  `{:if, condition, effects, otherwise}`: the effects if the condition
+  holds as it resolves, else the others ("deals 5 damage instead if a
+  creature died this turn").
 
   An instant or sorcery's effect is `%{targets: [requirement], effects: [effect]}`.
   Target requirements are described in `Doppelgang.Target`. Effects, applied in
@@ -152,7 +171,9 @@ defmodule Doppelgang.Card do
     static: nil,
     ward: nil,
     kicker: nil,
-    additional_costs: []
+    additional_costs: [],
+    statics: [],
+    enters_with_if: []
   ]
 
   @type t :: %__MODULE__{}
@@ -232,14 +253,19 @@ defmodule Doppelgang.Card do
   `:draw`, `:tokens`, `:lifegain`, `:tap` or `:other`.
   """
   def role(%__MODULE__{} = card) do
-    effects = if card.spell, do: card.spell.effects, else: []
-    kinds = Enum.map(effects, &elem(&1, 0))
-
     cond do
       land?(card) -> :land
       creature?(card) -> :creature
       card.enchant != nil -> aura_role(card.static)
       card.spell == nil -> :other
+      true -> spell_role(unconditional(card.spell.effects))
+    end
+  end
+
+  defp spell_role(effects) do
+    kinds = Enum.map(effects, &elem(&1, 0))
+
+    cond do
       :counter in kinds or :counter_unless_pays in kinds -> :counter
       :damage in kinds -> :burn
       Enum.any?(effects, &match?({:pay_any_energy, {:damage, _, _}}, &1)) -> :burn
@@ -322,6 +348,18 @@ defmodule Doppelgang.Card do
       {:hybrid, a, b} -> a in colours or b in colours
       colour -> colour in colours
     end)
+  end
+
+  defp unconditional([]), do: []
+
+  defp unconditional([{:if, _condition, then, otherwise} | rest]),
+    do: then ++ otherwise ++ unconditional(rest)
+
+  defp unconditional([effect | rest] = effects) do
+    case unconditional(rest) do
+      ^rest -> effects
+      rest -> [effect | rest]
+    end
   end
 
   # An Aura that stops a creature attacking or shrinks it is removal; one that helps, a pump.
