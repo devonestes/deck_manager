@@ -326,12 +326,23 @@ defmodule Doppelgang.Triggers do
         ability(s.active, o.id, o.card, %{when: :rebound, targets: [], effects: [{:rebound}]})
       end
 
+    # 702.30a: echo, "at the beginning of your upkeep, if this came under your control
+    # since the beginning of your last upkeep, sacrifice it unless you pay its echo cost".
+    echo =
+      for o <- s.battlefield, o.controller == s.active, o.echo do
+        ability(o.controller, o.id, o.card, %{
+          when: :echo,
+          targets: [],
+          effects: [{:echo, o.card.echo}]
+        })
+      end
+
     for(
       o <- s.battlefield,
       o.controller == s.active,
       t <- triggers(s, o, :your_upkeep),
       do: ability(o.controller, o.id, o.card, t)
-    ) ++ rebound
+    ) ++ echo ++ rebound
   end
 
   defp triggered(_s, {:reflexive, p, source, name, trigger}),

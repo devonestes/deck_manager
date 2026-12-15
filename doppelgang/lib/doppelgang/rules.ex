@@ -148,7 +148,10 @@ defmodule Doppelgang.Rules do
              :discard,
              :exile,
              :divide,
-             :phyrexian
+             :phyrexian,
+             :convoke,
+             :return,
+             :choose
            ],
       do: Casting.apply(s, action)
 

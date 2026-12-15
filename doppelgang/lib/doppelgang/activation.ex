@@ -24,7 +24,7 @@ defmodule Doppelgang.Activation do
   (`Doppelgang.Mana`).
   """
 
-  alias Doppelgang.{Card, Casting, Characteristics, Mana, Object, State, Target}
+  alias Doppelgang.{Casting, Characteristics, Mana, Object, State, Target}
 
   @doc """
   Activated abilities `p` may activate now: `{:activate, permanent_id,
@@ -108,7 +108,7 @@ defmodule Doppelgang.Activation do
     do: counters(o, kind) >= n
 
   defp payable?(s, p, o, {kind, _} = cost, _except)
-       when kind in [:sacrifice_a, :tap_a, :discard_a, :exile_a],
+       when kind in [:sacrifice_a, :tap_a, :discard_a, :exile_a, :return_a, :choose_a],
        do: Casting.can_pay?(s, p, [cost], o.id, o.id)
 
   defp payable?(s, p, o, {:tap_a, _} = cost, _except),
@@ -120,12 +120,9 @@ defmodule Doppelgang.Activation do
 
   defp payable?(_s, _p, _o, :unattach, _except), do: true
 
-  # An ability with {X} in its cost is offered only with X at least 1 (a simplification:
-  # with X 0 it costs nothing and does nothing, and could be activated endlessly).
-  defp payable?(s, p, o, {:mana, symbols}, except) do
-    colour = Enum.find_value(Card.abilities(o.card), &Map.get(&1, :x_colour))
-    Mana.affordable?(s, p, Casting.with_x(symbols, 1, colour), except)
-  end
+  # 107.3: with {X} in the cost, X may be 0.
+  defp payable?(s, p, _o, {:mana, symbols}, except),
+    do: Mana.affordable?(s, p, Casting.with_x(symbols, 0), except)
 
   # 119.4: a player can pay life only if their life total is at least the payment.
   defp payable?(s, p, _o, {:life, n}, _except), do: State.player(s, p).life >= n

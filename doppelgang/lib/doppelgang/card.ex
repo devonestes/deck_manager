@@ -23,7 +23,8 @@ defmodule Doppelgang.Card do
   `:discard` (discarding the card), and cycling ones have `cycling: true`.
   `graveyard_abilities` work only from its owner's graveyard; their cost
   includes `:exile_from_graveyard`. An ability with `sorcery: true` can be
-  activated only when its controller could cast a sorcery (602.5d).
+  activated only when its controller could cast a sorcery (602.5d); one
+  with `once: true` only once each turn (602.5b).
   `ward` is the cost of its ward ability (702.21), if it has one.
   `kicker` is its kicker cost (702.33), mana; `entwine` a modal spell's
   entwine cost (702.42), for which all its modes are chosen; `additional_costs` are costs
@@ -36,10 +37,10 @@ defmodule Doppelgang.Card do
   `replicate` (702.56, mana, paid any number of times: a copy of the spell
   for each) and `escalate` (702.120, mana paid for each mode chosen beyond
   the first).
-  Conditional effects: `{:if, condition, effects}` happen only if the
-  condition holds; `{:replaces_if, condition, index, effects}` replace the
-  effect at that index if it does ("If this spell was kicked, it deals 4
-  damage instead"). Conditions: `:kicked` (702.33d), `:bargained`.
+  Conditional effects are `{:if, condition, effects, otherwise}` (below):
+  "If this spell was kicked, it deals 4 damage instead" has the damage it
+  would deal otherwise as `otherwise`. Conditions: `:kicked` (702.33d),
+  `:bargained`.
   `flashback` is the cost (as for abilities: mana and life) for which the
   card can be cast from its owner's graveyard (702.34).
   601.2f: `cost_reductions` make it cost less, `{n, amount}` being {n}
@@ -48,6 +49,9 @@ defmodule Doppelgang.Card do
   `{:if, :creature_died}` once); `spell_cost_reduction` on a permanent,
   `%{types: types, n: n}`, makes its controller's spells of those types
   cost {n} less ("Instant and sorcery spells you cast cost {1} less").
+
+  `echo` is its echo cost (702.30): mana paid at its controller's first
+  upkeep with it, or it's sacrificed.
 
   Casting from other zones: `escape` (702.138) is a cost for which it may
   be cast from its owner's graveyard, and `escapes_with` the counters it
@@ -229,7 +233,8 @@ defmodule Doppelgang.Card do
     statics: [],
     enters_with_if: [],
     cost_reductions: [],
-    spell_cost_reduction: nil
+    spell_cost_reduction: nil,
+    echo: nil
   ]
 
   @type t :: %__MODULE__{}
@@ -425,8 +430,6 @@ defmodule Doppelgang.Card do
 
   defp unconditional([{:if, _condition, then, otherwise} | rest]),
     do: then ++ otherwise ++ unconditional(rest)
-
-  defp unconditional([{:if, _condition, then} | rest]), do: then ++ unconditional(rest)
 
   defp unconditional([effect | rest] = effects) do
     case unconditional(rest) do

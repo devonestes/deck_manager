@@ -2241,3 +2241,64 @@ Artifact
 This artifact enters with three arrowhead counters on it.
 At the beginning of your upkeep, if there are no arrowhead counters on this artifact, sacrifice it.
 {T}, Remove an arrowhead counter from this artifact: Put a -1/-1 counter on target creature.
+
+
+Mirrorshell Crab {5}{U}{U}
+Artifact Creature — Crab 5/7
+Ward {3} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {3}.)
+Channel — {2}{U}, Discard this card: Counter target spell or ability unless its controller pays {3}.
+
+Mogg War Marshal {1}{R}
+Creature — Goblin Warrior 1/1
+Echo {1}{R} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)
+When this creature enters or dies, create a 1/1 red Goblin creature token.
+
+Monstrous Emergence {1}{G}
+Sorcery
+As an additional cost to cast this spell, choose a creature you control or reveal a creature card from your hand.
+Monstrous Emergence deals damage equal to the power of the creature you chose or the card you revealed to target creature.
+
+Moon-Circuit Hacker {1}{U}
+Enchantment Creature — Human Ninja 2/1
+Ninjutsu {U} ({U}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)
+Whenever this creature deals combat damage to a player, you may draw a card. If you do, discard a card unless this creature entered this turn.
+
+Moonblade Shinobi {3}{U}
+Creature — Human Ninja 3/2
+Ninjutsu {2}{U} ({2}{U}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)
+Whenever this creature deals combat damage to a player, create a 1/1 blue Illusion creature token with flying.
+
+Ninja of the Deep Hours {3}{U}
+Creature — Human Ninja 2/2
+Ninjutsu {1}{U} ({1}{U}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)
+Whenever this creature deals combat damage to a player, you may draw a card.
+
+Okiba-Gang Shinobi {3}{B}{B}
+Creature — Rat Ninja 3/2
+Ninjutsu {3}{B} ({3}{B}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)
+Whenever this creature deals combat damage to a player, that player discards two cards.
+
+Oroku Saki, Shredder Rising {2}{B}
+Legendary Creature — Human Ninja 3/1
+Sneak {1}{B} (You may cast this spell for {1}{B} if you also return an unblocked attacker you control to hand during the declare blockers step. He enters tapped and attacking.)
+Whenever Oroku Saki deals combat damage to a player, you draw a card and lose 1 life.
+
+Putrid Leech {B}{G}
+Creature — Zombie Leech 2/2
+Pay 2 life: This creature gets +2/+2 until end of turn. Activate only once each turn.
+
+Sprout Swarm {1}{G}
+Instant
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Buyback {3} (You may pay an additional {3} as you cast this spell. If you do, put this card into your hand as it resolves.)
+Create a 1/1 green Saproling creature token.
+
+Thunderhead Gunner {4}{R}
+Creature — Shark Pirate 4/5
+Reach
+Discard a card: Draw a card. Activate only as a sorcery and only once each turn.
+
+Triplicate Spirits {4}{W}{W}
+Sorcery
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Create three 1/1 white Spirit creature tokens with flying.

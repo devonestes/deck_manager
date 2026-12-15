@@ -95,16 +95,17 @@ defmodule Doppelgang.XCostsTest do
   end
 
   describe "X in an ability's cost" do
-    test "Crypt Rats spends only black mana on X, at least 1" do
+    test "Crypt Rats spends only black mana on X, which may be 0 (107.3)" do
       {s, first, second} = start()
       {rats, s} = put(s, first, "Crypt Rats")
       {bears, s} = put(s, second, "Grizzly Bears")
       s = lands(s, first, "Mountain", 2)
       s = main(s, first)
-      refute Enum.any?(options(s), &match?({:activate, ^rats, _}, &1))
+      activate = Enum.find(options(s), &match?({:activate, ^rats, _}, &1))
+      assert options(act!(s, activate)) == [{:x, 0}]
       s = lands(s, first, "Swamp", 2)
-      s = act!(s, Enum.find(options(s), &match?({:activate, ^rats, _}, &1)))
-      assert options(s) == [{:x, 2}, {:x, 1}]
+      s = act!(s, activate)
+      assert options(s) == [{:x, 2}, {:x, 1}, {:x, 0}]
       s = s |> act!({:x, 2}) |> pay() |> resolve()
       refute on_battlefield?(s, bears)
       refute on_battlefield?(s, rats)
