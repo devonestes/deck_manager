@@ -13,7 +13,7 @@ defmodule Doppelgang.Card do
   paid as generic mana (`x_colour` on an ability: "spend only black mana on
   X"). Amounts in effects may be `{:amount, expression}` (`:x`, the chosen
   X; `{:count, requirement}`, permanents; `{:devotion, colour}`;
-  `{:plus, n, expression}`; `:source_power`), worked out as it resolves.
+  `{:plus, n, expression}`; `{:times, n, expression}`; `:source_power`), worked out as it resolves.
 
   `abilities` are activated abilities (602): mana abilities (`kind: :mana`,
   605, `add` saying how much of each colour, `%{W: 1, U: 1}` for {W}{U})

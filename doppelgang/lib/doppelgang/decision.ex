@@ -62,6 +62,17 @@ defmodule Doppelgang.Decision do
       land_id}`, a land of theirs to return to hand; context `%{source: id}`
     * `:colour` ("as this enters, choose a color", 614.12): `{:colour,
       colour}`; context `%{permanent: id}`
+    * `:graveyard_take` (a card from the graveyard, from among those milled
+      or any that fits): `{:take, []}` or `{:take, [card_id]}`; context
+      `%{cards: cards}`
+    * `:choose_kind` ("choose creature or land"): `{:choose, kind}`
+    * `:put_from_hand` (a land from the hand onto the battlefield): `{:put,
+      card_id}`
+    * `:put_back` (a card from the hand on top of the library, once per
+      card): `{:put_back, card_id}`
+    * `:tap_or_untap` (701.26): `:tap` or `:untap`; context `%{target: id}`
+    * `:vote` (701.38, each player in turn): `{:vote, card_id}`; context
+      `%{votes: %{card_id => n}}`
   """
 
   defstruct [:player, :kind, options: [], context: %{}]

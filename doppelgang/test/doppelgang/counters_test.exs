@@ -164,7 +164,7 @@ defmodule Doppelgang.CountersTest do
     test "Contagious Vorrac proliferates only if it took no land" do
       top = ["Forest", "Serra Angel", "Grizzly Bears", "Island"]
       {s, first, _, vorrac} = ready("Contagious Vorrac", [{"Forest", 3}], top)
-      {bears, s} = put(s, first, "Grizzly Bears", counters: %{p1p1: 1})
+      {_bears, s} = put(s, first, "Grizzly Bears", counters: %{p1p1: 1})
       s = s |> cast_and_resolve(vorrac) |> act!(:pass) |> act!(:pass)
       forest = Enum.find(decision(s).context.cards, &(&1.card.name == "Forest"))
       s = act!(s, {:take, [forest.id]})
@@ -176,7 +176,6 @@ defmodule Doppelgang.CountersTest do
       assert %{kind: :proliferate} = decision(s)
       s = s |> act!({:proliferate, {:permanent, bears}})
       assert counters(s, bears) == %{p1p1: 2}
-      _ = bears
     end
   end
 
