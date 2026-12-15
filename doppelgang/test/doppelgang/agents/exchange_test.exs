@@ -89,7 +89,7 @@ defmodule Doppelgang.Agents.ExchangeTest do
       card = Enum.find(State.player(s, p).library, &(&1.card.name == name))
       s = State.update_player(s, p, &%{&1 | library: List.delete(&1.library, card)})
       creature = %{card | controller: p, summoning_sick: false}
-      {card.id, %{s | battlefield: s.battlefield ++ [creature]}}
+      {card.id, Doppelgang.State.put_battlefield(s, s.battlefield ++ [creature])}
     end
 
     defp attack_values(s, attacker) do

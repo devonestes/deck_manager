@@ -56,7 +56,7 @@ defmodule Doppelgang.DuressTest do
 
   defp put!(s, p, name) do
     object = %Object{id: s.next_id, card: Card.get(name), owner: p, controller: p}
-    %{s | battlefield: s.battlefield ++ [object], next_id: s.next_id + 1}
+    %{Doppelgang.State.put_battlefield(s, s.battlefield ++ [object]) | next_id: s.next_id + 1}
   end
 
   # The starting player's first main phase with a Swamp in play, Duress cast at the opponent.

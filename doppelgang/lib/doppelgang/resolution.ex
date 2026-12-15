@@ -2186,7 +2186,7 @@ defmodule Doppelgang.Resolution do
         entered: s.turn
       }
 
-      %{s | battlefield: s.battlefield ++ [token], next_id: s.next_id + 1}
+      %{State.put_battlefield(s, s.battlefield ++ [token]) | next_id: s.next_id + 1}
       |> State.event({:create_token, p, name, token.id})
     end)
   end

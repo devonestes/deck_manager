@@ -53,6 +53,7 @@ defmodule Doppelgang.State do
   defstruct players: %{},
             order: [],
             battlefield: [],
+            layered: true,
             stack: [],
             attackers: [],
             blocks: [],
@@ -135,7 +136,18 @@ defmodule Doppelgang.State do
   end
 
   def update_permanent(s, id, fun),
-    do: %{s | battlefield: Enum.map(s.battlefield, &if(&1.id == id, do: fun.(&1), else: &1))}
+    do: put_battlefield(s, Enum.map(s.battlefield, &if(&1.id == id, do: fun.(&1), else: &1)))
+
+  @doc """
+  Sets the battlefield to `battlefield`, keeping `layered` right: whether
+  any permanent has a static ability. `Doppelgang.Characteristics` skips
+  looking for static abilities while it's false (most of the time), so
+  every change that could add a permanent or change a permanent's card goes
+  through here. A change that only removes permanents or changes their
+  status may leave it true, which is only slower.
+  """
+  def put_battlefield(s, battlefield),
+    do: %{s | battlefield: battlefield, layered: Characteristics.layered?(battlefield)}
 
   @doc "Creatures `p` controls."
   def creatures(s, p) do
@@ -223,7 +235,7 @@ defmodule Doppelgang.State do
 
   defp take(s, _p, :battlefield, id) do
     {object, rest} = pop(s.battlefield, id)
-    {object, %{s | battlefield: rest}}
+    {object, put_battlefield(s, rest)}
   end
 
   defp take(s, p, zone, id) do
@@ -239,7 +251,7 @@ defmodule Doppelgang.State do
   defp put(s, _p, :stack, object, _position), do: %{s | stack: [object | s.stack]}
 
   defp put(s, _p, :battlefield, object, _position),
-    do: %{s | battlefield: s.battlefield ++ [object]}
+    do: put_battlefield(s, s.battlefield ++ [object])
 
   defp put(s, p, zone, object, :top),
     do: update_player(s, p, &Map.update!(&1, zone, fn cards -> [object | cards] end))

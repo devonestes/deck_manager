@@ -33,7 +33,10 @@ defmodule Doppelgang.Agents.RulesCreaturesTest do
 
   # Test setup only: a permanent straight onto the battlefield, or a card into a hand.
   defp put(s, p, name, attrs \\ []),
-    do: %{s | battlefield: s.battlefield ++ [object(s, p, name, attrs)], next_id: s.next_id + 1}
+    do: %{
+      Doppelgang.State.put_battlefield(s, s.battlefield ++ [object(s, p, name, attrs)])
+      | next_id: s.next_id + 1
+    }
 
   defp give(s, p, name) do
     card = object(s, p, name)

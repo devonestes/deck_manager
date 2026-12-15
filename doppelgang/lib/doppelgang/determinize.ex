@@ -52,6 +52,7 @@ defmodule Doppelgang.Determinize do
       players: Map.new(players),
       order: view.order,
       battlefield: view.battlefield,
+      layered: Map.get(view, :layered, true),
       stack: view.stack,
       attackers: view.attackers,
       blocks: view.blocks,

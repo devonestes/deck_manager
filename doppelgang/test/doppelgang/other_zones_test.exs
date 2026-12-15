@@ -117,7 +117,12 @@ defmodule Doppelgang.OtherZonesTest do
       # Two white creatures (the Birds) aren't three.
       refute {:flashback, screech.id} in options(s)
       bird = %Object{id: s.next_id, card: Card.token("Bird"), owner: first, controller: first}
-      s = %{s | battlefield: s.battlefield ++ [%{bird | token: true}], next_id: s.next_id + 1}
+
+      s = %{
+        Doppelgang.State.put_battlefield(s, s.battlefield ++ [%{bird | token: true}])
+        | next_id: s.next_id + 1
+      }
+
       assert {:flashback, screech.id} in options(s)
       s = act!(s, {:flashback, screech.id})
       assert %{kind: :tap_cost} = decision(s)

@@ -342,7 +342,7 @@ defmodule Doppelgang.CountersTest do
       {s, first, _} = start()
       {chrysalis, s} = put(s, first, "Writhing Chrysalis")
       {spawn, s} = put(s, first, "Plains")
-      s = %{s | battlefield: Enum.map(s.battlefield, &spawnify(&1, spawn))}
+      s = Doppelgang.State.put_battlefield(s, Enum.map(s.battlefield, &spawnify(&1, spawn)))
       s = pass_until(s, at(1, :main1))
       # Activating a mana ability doesn't give priority again: the ability waits until a
       # player would receive priority (603.3).

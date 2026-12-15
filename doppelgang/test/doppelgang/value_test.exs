@@ -30,7 +30,7 @@ defmodule Doppelgang.ValueTest do
   test "creatures on the battlefield count for their controller" do
     s = Doppelgang.new([@deck, Decks.starter("WG")], seed: 3)
     bears = %Object{id: s.next_id, card: Card.get("Grizzly Bears"), owner: 1, controller: 1}
-    s = %{s | battlefield: [bears], next_id: s.next_id + 1}
+    s = %{Doppelgang.State.put_battlefield(s, [bears]) | next_id: s.next_id + 1}
     f = Map.new(Enum.zip(Value.names(), Value.features(s, 1)))
     assert f["my creatures"] == 1.0 and f["my creature power"] == 2.0
     assert f["their creatures"] == 0.0

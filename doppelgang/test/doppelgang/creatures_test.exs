@@ -54,7 +54,8 @@ defmodule Doppelgang.CreaturesTest do
     object =
       struct!(Object, [id: s.next_id, card: Card.get(name), owner: p, controller: p] ++ attrs)
 
-    {object.id, %{s | battlefield: s.battlefield ++ [object], next_id: s.next_id + 1}}
+    {object.id,
+     %{Doppelgang.State.put_battlefield(s, s.battlefield ++ [object]) | next_id: s.next_id + 1}}
   end
 
   defp put!(s, p, name, attrs \\ []), do: s |> put(p, name, attrs) |> elem(1)

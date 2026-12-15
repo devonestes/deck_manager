@@ -154,13 +154,13 @@ defmodule Doppelgang.Characteristics do
   The ids of permanents whose activated abilities may not be their printed
   ones: an effect takes them away or grants more. Others' are `Card.abilities/1`.
   """
-  def abilities_changed(%{effects: effects, battlefield: battlefield}) do
+  def abilities_changed(%{effects: effects, battlefield: battlefield} = game) do
     from_effects =
       for e <- effects,
           Map.has_key?(e, :loses_abilities) or Map.has_key?(e, :abilities),
           do: e.object
 
-    if layered?(battlefield),
+    if Map.get(game, :layered, true) and layered?(battlefield),
       do: changed_by_attached(battlefield) ++ from_effects,
       else: from_effects
   end
@@ -275,6 +275,10 @@ defmodule Doppelgang.Characteristics do
   timestamp order whenever the permanent with the static ability was there
   first (613.7), a simplification.
   """
+  # `layered: false` (see `Doppelgang.State.put_battlefield/2`) says no permanent has a
+  # static ability, so there's no need to look; a view or state without it looks.
+  def effects_on(%{effects: [], layered: false}, %Object{}), do: []
+
   def effects_on(%{effects: [], battlefield: battlefield} = game, %Object{} = o) do
     if layered?(battlefield), do: statics_on(game, battlefield, o), else: []
   end
@@ -282,10 +286,10 @@ defmodule Doppelgang.Characteristics do
   def effects_on(%{effects: effects, battlefield: battlefield} = game, %Object{} = o),
     do: statics_on(game, battlefield, o) ++ for(e <- effects, e.object == o.id, do: e)
 
-  # Whether any permanent has a static ability (most of the time, none does).
-  defp layered?([]), do: false
-  defp layered?([%{card: %{static: nil, statics: []}} | rest]), do: layered?(rest)
-  defp layered?(_), do: true
+  @doc "Whether any of these permanents has a static ability (most of the time, none does)."
+  def layered?([]), do: false
+  def layered?([%{card: %{static: nil, statics: []}} | rest]), do: layered?(rest)
+  def layered?(_), do: true
 
   defp statics_on(game, battlefield, o) do
     for %{card: card} = a <- battlefield,
@@ -361,6 +365,8 @@ defmodule Doppelgang.Characteristics do
   The ids of noncreature permanents something makes creatures (`type_creature?/2`).
   For checking many permanents at once: `Card.creature?/1` or in this list.
   """
+  def made_creatures(%{effects: [], layered: false}), do: []
+
   def made_creatures(%{effects: [], battlefield: battlefield} = game) do
     if layered?(battlefield), do: made_creatures_by_statics(game, battlefield), else: []
   end
