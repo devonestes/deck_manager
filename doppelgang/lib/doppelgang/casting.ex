@@ -39,7 +39,17 @@ defmodule Doppelgang.Casting do
   (`Doppelgang.Activation`): `{:sacrifice_a, requirement}` and `{:life, n}`.
   """
 
-  alias Doppelgang.{Activation, Card, Characteristics, Decision, Mana, State, Target, Turn}
+  alias Doppelgang.{
+    Activation,
+    Card,
+    Characteristics,
+    Decision,
+    Mana,
+    Object,
+    State,
+    Target,
+    Turn
+  }
 
   # 702.166a: "sacrifice an artifact, enchantment, or token".
   @bargain {:permanent, [{:types_or_token, [:artifact, :enchantment]}]}
@@ -96,9 +106,33 @@ defmodule Doppelgang.Casting do
           castable?(s, p, object, method),
           do: {:cast_with, object.id, method}
 
-    from_hand ++ flashback ++ alternative ++ from_graveyard ++ from_exile
+    # 715.3a: an Adventurer card's Adventure, cast from the hand instead of the card; an
+    # Omen likewise. With its spell face's characteristics (715.3b).
+    faces =
+      for object <- State.hand(s, p),
+          {kind, name} <- [object.card.spell_face],
+          kind in [:adventure, :omen],
+          face = Card.get(name),
+          timely?(s, p, face),
+          castable?(s, p, %{object | card: face}, :normal),
+          do: {:cast_with, object.id, kind}
+
+    # A copy of the spell face of a prepared permanent its caster controls.
+    prepared =
+      for object <- s.battlefield,
+          object.prepared,
+          object.controller == p,
+          {:prepare, name} <- [object.card.spell_face],
+          face = Card.get(name),
+          timely?(s, p, face),
+          castable?(s, p, %{object | card: face}, :normal),
+          do: {:cast_with, object.id, :prepared}
+
+    from_hand ++ flashback ++ alternative ++ from_graveyard ++ from_exile ++ faces ++ prepared
   end
 
+  # 715.4: a card on an adventure may be cast from exile whenever it could be otherwise.
+  defp may_cast_now?(_s, :on_adventure, _turn), do: true
   defp may_cast_now?(s, method, turn) when method in [:may_play, :may_cast], do: s.turn <= turn
   defp may_cast_now?(s, _method, turn), do: s.turn > turn
 
@@ -277,6 +311,11 @@ defmodule Doppelgang.Casting do
   def costs(card, :from_exile), do: costs(card, :normal)
   # "You may play/cast that card": for its mana cost.
   def costs(card, method) when method in [:may_play, :may_cast], do: costs(card, :normal)
+  # An Adventure, an Omen or a prepared spell (the card being its spell face), and a card
+  # cast from exile after its Adventure: for its mana cost.
+  def costs(card, method) when method in [:adventure, :omen, :prepared, :on_adventure],
+    do: costs(card, :normal)
+
   # 702.138a: escape, an alternative cost from the graveyard.
   def costs(card, :escape), do: alternative(card, card.escape)
   # 702.81a: retrace, its mana cost and discarding a land card.
@@ -649,6 +688,13 @@ defmodule Doppelgang.Casting do
   defp choosable(s, p, {:cost, :exile, :other_card}, _source, self),
     do: for(o <- State.player(s, p).graveyard, o.id != self, do: o.id)
 
+  # 702.167a: craft with creature, "Exile a creature you control or a creature card from your
+  # graveyard".
+  defp choosable(s, p, {:cost, :exile, :creature_material}, _source, self),
+    do:
+      for(o <- s.battlefield, o.controller == p, o.id != self, Card.creature?(o.card), do: o.id) ++
+        for(o <- State.player(s, p).graveyard, Card.creature?(o.card), do: o.id)
+
   ## Starting to cast
 
   def start(%State{priority: p} = s, id), do: start(s, p, id, :normal)
@@ -671,17 +717,47 @@ defmodule Doppelgang.Casting do
 
   defp zone(method) when method in [:flashback, :escape, :retrace], do: :graveyard
 
-  defp zone(method) when method in [:from_exile, :foretold, :rebound, :may_play, :may_cast],
-    do: :exile
+  defp zone(method)
+       when method in [:from_exile, :foretold, :rebound, :may_play, :may_cast, :on_adventure],
+       do: :exile
 
   defp zone(_method), do: :hand
+
+  # 707.12: casting a copy of a prepared permanent's spell face, which unprepares it. The
+  # copy is put on the stack, then cast as a card would be.
+  defp start(s, p, id, :prepared) do
+    {:prepare, name} = State.permanent(s, id).card.spell_face
+
+    copy = %Object{
+      id: s.next_id,
+      card: Card.get(name),
+      owner: p,
+      controller: p,
+      copy: true,
+      cast_with: :prepared
+    }
+
+    %{s | stack: [copy | s.stack], next_id: s.next_id + 1}
+    |> State.update_permanent(id, &%{&1 | prepared: false})
+    |> State.event({:cast_with, p, copy.card.name, :prepared})
+    |> announce(p, copy.id, reduced(s, p, copy.card, costs(copy.card, :normal)), steps(copy.card))
+    |> State.event({:cast, p, copy.card.name, copy.id})
+  end
 
   defp start(s, p, id, method) do
     zone = zone(method)
     {spell, s} = State.move(s, p, zone, id, :stack)
 
+    # 715.3b: an Adventure (or an Omen) on the stack has only its spell face's
+    # characteristics.
+    spell =
+      case {method, spell.card.spell_face} do
+        {kind, {kind, name}} -> %{spell | card: Card.get(name)}
+        _ -> spell
+      end
+
     s =
-      State.update_spell(s, spell.id, fn spell ->
+      State.update_spell(s, spell.id, fn _ ->
         %{
           spell
           | cast_from: zone,
@@ -950,11 +1026,17 @@ defmodule Doppelgang.Casting do
         %State{pending: {:casting, p, id, [{:cost, :exile, _} | rest], cost}} = s,
         {:exile, o}
       ) do
-    {card, s} = State.move(s, p, :graveyard, o, :exile)
+    s =
+      case State.permanent(s, o) do
+        nil ->
+          {card, s} = State.move(s, p, :graveyard, o, :exile)
+          State.event(s, {:exile_from_graveyard, p, card.card.name})
 
-    s
-    |> State.event({:exile_from_graveyard, p, card.card.name})
-    |> continue(p, id, rest, cost)
+        permanent ->
+          s |> State.leave_battlefield(permanent, :exile) |> elem(1)
+      end
+
+    continue(s, p, id, rest, cost)
   end
 
   def apply(%State{pending: {:casting, p, id, [_ | rest], cost}} = s, :no_target) do

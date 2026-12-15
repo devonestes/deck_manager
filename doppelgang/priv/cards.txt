@@ -2288,3 +2288,123 @@ Whenever another creature you control dies, put a +1/+1 counter on this creature
 Wildfire Elemental {2}{R}{R}
 Creature — Elemental 3/3
 Whenever an opponent is dealt noncombat damage, creatures you control get +1/+0 until end of turn.
+
+Ardenvale Tactician {1}{W}{W}
+Creature — Human Knight 2/3
+Flying
+//
+Dizzying Swoop {1}{W}
+Instant — Adventure
+Tap up to two target creatures. (Then exile this card. You may cast the creature later from exile.)
+
+Blessed Hippogriff {3}{W}
+Creature — Hippogriff 2/3
+Flying
+Whenever this creature attacks, target attacking creature without flying gains flying until end of turn.
+//
+Tyr's Blessing {W}
+Instant — Adventure
+Target creature gains indestructible until end of turn. (Then exile this card. You may cast the creature later from exile.)
+
+Ecstatic Awakener {B}
+Creature — Human Wizard 1/1
+{2}{B}, Sacrifice another creature: Draw a card, then transform this creature. Activate only once each turn.
+//
+Awoken Demon
+Creature — Demon 4/4
+
+Elite Interceptor {W}
+Creature — Human Wizard 1/2
+This creature enters prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.)
+//
+Rejoinder {1}{W}
+Sorcery
+You may tap or untap target creature.
+Draw a card.
+
+Emergency Phytomedic {G/W}
+Creature — Dryad Cleric 1/1
+This creature enters prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.)
+//
+Seed Suture {G/W}
+Sorcery
+Put a +1/+1 counter on target creature. You gain 1 life.
+
+Faerie Guidemother {W}
+Creature — Faerie 1/1
+Flying
+//
+Gift of the Fae {1}{W}
+Sorcery — Adventure
+Target creature gets +2/+1 and gains flying until end of turn. (Then exile this card. You may cast the creature later from exile.)
+
+Okiba Reckoner Raid {B}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter.)
+I, II — Each opponent loses 1 life and you gain 1 life.
+III — Exile this Saga, then return it to the battlefield transformed under your control.
+//
+Nezumi Road Captain
+Enchantment Creature — Rat Rogue 2/2
+Menace
+Vehicles you control have menace. (They can't be blocked except by two or more creatures.)
+
+Riling Dawnbreaker {4}{W}
+Creature — Dragon 3/4
+Flying, vigilance
+At the beginning of combat on your turn, another target creature you control gets +1/+0 until end of turn.
+//
+Signaling Roar {1}{W}
+Sorcery — Omen
+Create a 2/2 white Soldier creature token. (Then shuffle this card into its owner's library.)
+
+Rimrock Knight {1}{R}
+Creature — Dwarf Knight 3/1
+This creature can't block.
+//
+Boulder Rush {R}
+Instant — Adventure
+Target creature gets +2/+0 until end of turn. (Then exile this card. You may cast the creature later from exile.)
+
+Sagu Wildling {4}{G}
+Creature — Dragon 3/3
+Flying
+When this creature enters, you gain 3 life.
+//
+Roost Seek {G}
+Sorcery — Omen
+Search your library for a basic land card, reveal it, put it into your hand, then shuffle. (Also shuffle this card.)
+
+Spellbook Seeker {3}{U}
+Creature — Bird Wizard 3/3
+Flying
+This creature enters prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.)
+//
+Careful Study {U}
+Sorcery
+Draw two cards, then discard two cards.
+
+Sword Coast Serpent {5}{U}{U}
+Creature — Serpent Dragon 6/6
+This creature can't be blocked as long as you've cast a noncreature spell this turn.
+//
+Capsizing Wave {1}{U}
+Instant — Adventure
+Return target creature to its owner's hand. (Then exile this card. You may cast the creature later from exile.)
+
+Tithing Blade {1}{B}
+Artifact
+When this artifact enters, each opponent sacrifices a creature of their choice.
+Craft with creature {4}{B} ({4}{B}, Exile this artifact, Exile a creature you control or a creature card from your graveyard: Return this card transformed under its owner's control. Craft only as a sorcery.)
+//
+Consuming Sepulcher
+Artifact
+At the beginning of your upkeep, each opponent loses 1 life and you gain 1 life.
+
+Young Blue Dragon {4}{U}
+Creature — Dragon 3/3
+Flying
+//
+Sand Augury {1}{U}
+Sorcery — Adventure
+Scry 1, then draw a card. (Then exile this card. You may cast the creature later from exile.)

@@ -161,6 +161,10 @@ defmodule Doppelgang.State do
     {object, s} = take(s, p, from, id)
     # A permanent spell keeps how it was cast, and X, on the battlefield.
     resolves? = from == :stack and to == :battlefield
+    # 715.4, 712.8a: an Adventure spell's or a transformed permanent's card is its whole card
+    # again (front face up) in its new zone.
+    card = if object.card.whole, do: Card.whole(object.card), else: object.card
+    object = %{object | card: card}
 
     object = %{
       object
@@ -186,7 +190,8 @@ defmodule Doppelgang.State do
         sacrifice_at: nil,
         division: nil,
         may_cast: nil,
-        colour: nil
+        colour: nil,
+        prepared: to == :battlefield and card.enters_prepared
     }
 
     {object, put(%{s | next_id: s.next_id + 1}, p, to, object, position)}

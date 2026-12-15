@@ -79,10 +79,21 @@ defmodule Doppelgang.Activation do
              {o.id, index(s, o, ability)} in s.activated) and
       (not Map.get(ability, :boast, false) or attacked_this_turn?(s, o.id)) and
       Enum.all?(ability.cost, &payable?(s, p, o, &1, except)) and
+      choices_leave_mana?(s, p, o, ability.cost) and
       Enum.all?(
         ability.targets,
         &(Target.optional?(&1) or Casting.candidates(s, &1, p, nil, o.card) != [])
       )
+  end
+
+  # A permanent sacrificed or tapped for a cost can't also make the mana for it (as
+  # `Casting.can_pay?/6` checks while it's paid): with "{2}{B}, Sacrifice another creature",
+  # some other creature must leave {2}{B} payable.
+  defp choices_leave_mana?(s, p, o, cost) do
+    case for({:mana, symbols} <- cost, symbol <- Casting.with_x(symbols, 0), do: symbol) do
+      [] -> true
+      mana -> Casting.can_pay?(s, p, Enum.filter(cost, &Casting.choice_cost?/1), o.id, o.id, mana)
+    end
   end
 
   defp index(s, o, ability),
@@ -103,6 +114,7 @@ defmodule Doppelgang.Activation do
   defp payable?(_s, _p, _o, :sacrifice, _except), do: true
   defp payable?(_s, _p, _o, :discard, _except), do: true
   defp payable?(_s, _p, _o, :exile_from_graveyard, _except), do: true
+  defp payable?(_s, _p, _o, :exile_self, _except), do: true
 
   defp payable?(_s, _p, o, {:remove_counters, kind, n}, _except),
     do: counters(o, kind) >= n
@@ -209,7 +221,7 @@ defmodule Doppelgang.Activation do
     case Enum.find(s.stack, &(&1.id == id)) do
       %Object{ability: %{costs: [_ | _] = costs, source: source}} = object ->
         s = Enum.reduce(costs, s, &pay(&2, &1, source, object))
-        State.update_spell(s, id, fn _ -> %{object | ability: %{object.ability | costs: []}} end)
+        State.update_spell(s, id, &%{&1 | ability: %{&1.ability | costs: []}})
 
       _ ->
         s
@@ -249,6 +261,13 @@ defmodule Doppelgang.Activation do
       %{o | counters: counters}
     end)
     |> State.event({:remove_counters, source, kind, n})
+  end
+
+  # 702.167a: craft exiles the permanent; the ability's source is the exiled card from then on,
+  # for it to return.
+  defp pay(s, :exile_self, source, ability) do
+    {exiled, s} = State.leave_battlefield(s, State.permanent(s, source), :exile)
+    State.update_spell(s, ability.id, &%{&1 | ability: %{&1.ability | source: exiled.id}})
   end
 
   defp pay(s, :exile_from_graveyard, source, ability) do

@@ -14,7 +14,10 @@ defmodule Doppelgang.Decision do
     * `:bottom` (103.5c, London mulligan): `{:bottom, card_id}`, one card at a time
     * `:priority` (117): `:pass`, `{:play_land, card_id}`, `{:cast, card_id}`,
       `{:flashback, card_id}` (from the graveyard), `{:cast_with, card_id,
-      method}` (another way to cast it, `Doppelgang.Casting`), `{:activate, permanent_id,
+      method}` (another way to cast it, `Doppelgang.Casting`: among them
+      `:adventure` and `:omen` for a card's spell face, `:on_adventure` for
+      the card in exile afterwards, and `:prepared` with a permanent's id for
+      a copy of its spell), `{:activate, permanent_id,
       ability_index}`, `{:activate_in_hand, card_id, ability_index}`
       (cycling) or `{:activate_in_graveyard, card_id, ability_index}`;
       `{:play_exiled_land, card_id}` for a land in exile its player may play

@@ -64,6 +64,14 @@ defmodule Doppelgang.Card do
   `:alternative` ("you may sacrifice two Mountains rather than pay this
   spell's mana cost"; condition nil or `{:control, requirement}`).
 
+  Multi-face cards: a card's other face is a card of its own, got by its
+  name, whose `whole` is the card's name (`whole/1`). `spell_face` is
+  `{kind, name}` for a spell face: an Adventure (715, `:adventure`) or an
+  Omen (`:omen`), which may be cast from the hand instead of the card, or
+  the spell of a card that `enters_prepared` (`:prepare`), of which a copy
+  may be cast while the permanent is prepared. `back` names the back face
+  of a transforming double-faced card (712).
+
   A modal spell (700.2) has `spell.modes`, each `%{targets: [index],
   effects: [...]}`, and `spell.choose`, how many modes may be chosen (1, or
   2 for "choose one or both"), or `:spree` (702.172: one or more, each
@@ -229,7 +237,11 @@ defmodule Doppelgang.Card do
     statics: [],
     enters_with_if: [],
     cost_reductions: [],
-    spell_cost_reduction: nil
+    spell_cost_reduction: nil,
+    spell_face: nil,
+    back: nil,
+    whole: nil,
+    enters_prepared: false
   ]
 
   @type t :: %__MODULE__{}
@@ -239,9 +251,10 @@ defmodule Doppelgang.Card do
 
   # Every card, read from its oracle text at compile time (`Doppelgang.Oracle`).
   @external_resource cards_file = Path.expand("../../priv/cards.txt", __DIR__)
-  %{cards: cards, tokens: tokens} = Doppelgang.Oracle.read!(cards_file)
+  %{cards: cards, tokens: tokens, faces: faces} = Doppelgang.Oracle.read!(cards_file)
   @built cards
   @tokens tokens
+  @faces faces
 
   # 305.6: the colour of mana each basic land type gives.
   @basic_land_mana %{plains: :W, island: :U, swamp: :B, mountain: :R, forest: :G}
@@ -256,10 +269,23 @@ defmodule Doppelgang.Card do
   @spec get(String.t()) :: t
   def get(name) do
     case @built do
-      %{^name => attrs} -> struct!(__MODULE__, attrs)
-      _ -> raise ArgumentError, "the engine has no rules for #{inspect(name)} yet"
+      %{^name => attrs} ->
+        struct!(__MODULE__, attrs)
+
+      _ ->
+        case @faces do
+          %{^name => attrs} -> struct!(__MODULE__, attrs)
+          _ -> raise ArgumentError, "the engine has no rules for #{inspect(name)} yet"
+        end
     end
   end
+
+  @doc """
+  The card a face is part of (715.4, 712.8a: outside the battlefield and the stack, a card
+  has only its first face's characteristics): the card itself if it's a whole card.
+  """
+  def whole(%__MODULE__{whole: nil} = card), do: card
+  def whole(%__MODULE__{whole: name}), do: get(name)
 
   @doc "Names of every card the engine can play."
   def known, do: Map.keys(@built)

@@ -140,6 +140,22 @@ defmodule Doppelgang.Turn do
       else: finish_cleanup(s)
   end
 
+  # 714.3b: as the active player's precombat main phase begins, they put a lore counter on
+  # each Saga they control (a turn-based action).
+  defp start(s, :main1) do
+    s
+    |> Map.fetch!(:battlefield)
+    |> Enum.filter(&(&1.controller == s.active and :saga in &1.card.subtypes))
+    |> Enum.reduce(s, fn o, s ->
+      n = Map.get(o.counters, :lore, 0)
+
+      s
+      |> State.update_permanent(o.id, &%{&1 | counters: Map.put(&1.counters, :lore, n + 1)})
+      |> State.event({:lore, o.id, n, n + 1})
+    end)
+    |> give_priority(s.active)
+  end
+
   defp start(s, _step), do: give_priority(s, s.active)
 
   # 502.3: an effect may stop it untapping during the untap step.
@@ -212,12 +228,31 @@ defmodule Doppelgang.Turn do
   # 704.3: state-based actions happen all at once, and are checked again until none apply.
   defp check_state_based_actions(s) do
     with {[], s} <- destroy_creatures(s),
-         {[], s} <- detach(s) do
+         {[], s} <- detach(s),
+         {[], s} <- finish_sagas(s) do
       s |> remove_tokens() |> annihilate_counters() |> check_players()
     else
       {_changed, s} -> check_state_based_actions(s)
     end
   end
+
+  # 714.4: a Saga with as many lore counters as its final chapter number, that isn't the
+  # source of a chapter ability that has triggered but not yet left the stack, is
+  # sacrificed. (Not while abilities that may have triggered wait to be put on the stack.)
+  defp finish_sagas(s) do
+    done =
+      for o <- s.battlefield,
+          :saga in o.card.subtypes,
+          Map.get(o.counters, :lore, 0) >= final_chapter(o.card),
+          s.event_count == s.trigger_mark,
+          not Enum.any?(s.stack, &(&1.ability != nil and &1.ability.source == o.id)),
+          do: o
+
+    {done, Enum.reduce(done, s, &State.sacrifice(&2, &1.controller, &1))}
+  end
+
+  defp final_chapter(card),
+    do: for(%{when: {:chapter, n}} <- card.triggers, reduce: 0, do: (m -> max(m, n)))
 
   # 704.5m: an Aura attached to nothing, or to something it couldn't enchant, goes to its
   # owner's graveyard. 704.5n: an Equipment attached to something that isn't a creature
