@@ -62,6 +62,14 @@ defmodule Doppelgang.Rules do
 
   def decision(%State{pending: {:assign_combat_damage, _, _, _}} = s), do: Combat.decision(s)
 
+  def decision(%State{pending: {:choose_colour, p, id, _}}),
+    do: %Decision{
+      player: p,
+      kind: :colour,
+      options: for(c <- ~w(W U B R G)a, do: {:colour, c}),
+      context: %{permanent: id}
+    }
+
   def decision(%State{priority: p} = s) when p != nil do
     options =
       [:pass | land_plays(s, p) ++ Casting.options(s, p) ++ mana_abilities(s, p)] ++
@@ -153,6 +161,13 @@ defmodule Doppelgang.Rules do
 
   def apply(%State{pending: {:assign_combat_damage, _, _, _}} = s, action),
     do: Combat.apply(s, action)
+
+  def apply(%State{pending: {:choose_colour, p, id, next}} = s, {:colour, colour}) do
+    %{s | pending: nil}
+    |> State.update_permanent(id, &%{&1 | colour: colour})
+    |> State.event({:choose_colour, p, id, colour})
+    |> Turn.give_priority(next)
+  end
 
   # 117.4: when all players pass in succession, the top of the stack resolves and the
   # active player receives priority (117.3b); with an empty stack the step ends (500.2).

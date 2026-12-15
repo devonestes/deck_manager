@@ -50,7 +50,9 @@ defmodule Doppelgang.Characteristics do
 
   @doc "Toughness (208.3)."
   def toughness(game, %Object{card: card} = o),
-    do: card.toughness + Map.get(o.counters, :p1p1, 0) + modify(game, o, :toughness)
+    do:
+      card.toughness + Map.get(o.counters, :p1p1, 0) - Map.get(o.counters, :m0m1, 0) +
+        modify(game, o, :toughness)
 
   # 122.1b: a keyword counter gives the permanent that keyword.
   @keyword_counters [

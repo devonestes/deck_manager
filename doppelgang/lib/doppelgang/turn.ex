@@ -172,6 +172,11 @@ defmodule Doppelgang.Turn do
       s.event_count == s.trigger_mark ->
         %{s | priority: p}
 
+      # 614.12: "As this enters, choose a color." (Chosen here, before anything else
+      # happens, rather than as it enters.)
+      o = Enum.find(s.battlefield, &(&1.card.choose_colour and &1.colour == nil)) ->
+        %{s | pending: {:choose_colour, o.controller, o.id, p}, priority: nil}
+
       true ->
         case Triggers.collect(s) do
           {[], s} -> %{s | priority: p}

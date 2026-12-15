@@ -127,7 +127,7 @@ defmodule Doppelgang.State do
   Moves a card from one zone to another. The card becomes a new object
   (400.7) with a new id, untapped, undamaged, controlled by `p`; on the
   battlefield it starts summoning sick (302.6), and tapped if it enters
-  tapped (614.1c). `p` is whose zone it leaves
+  tapped and with counters if it enters so (614.1c). `p` is whose zone it leaves
   or enters: for a card going to a graveyard, its owner. Returns `{object, state}`.
   """
   def move(%__MODULE__{} = s, p, from, id, to, position \\ :top) do
@@ -138,11 +138,11 @@ defmodule Doppelgang.State do
     object = %{
       object
       | id: s.next_id,
-        tapped: to == :battlefield and object.card.enters_tapped,
+        tapped: to == :battlefield and enters_tapped?(s, p, object.card),
         controller: p,
         damage: 0,
         deathtouched: false,
-        counters: %{},
+        counters: if(to == :battlefield, do: object.card.enters_with, else: %{}),
         targets: [],
         summoning_sick: to == :battlefield,
         kicked: resolves? and object.kicked,
@@ -157,11 +157,17 @@ defmodule Doppelgang.State do
         modes: nil,
         chosen: nil,
         sacrifice_at: nil,
-        may_cast: nil
+        may_cast: nil,
+        colour: nil
     }
 
     {object, put(%{s | next_id: s.next_id + 1}, p, to, object, position)}
   end
+
+  defp enters_tapped?(s, p, %{enters_tapped: {:unless_other, n, type}}),
+    do: Enum.count(s.battlefield, &(&1.controller == p and type in &1.card.subtypes)) < n
+
+  defp enters_tapped?(_s, _p, card), do: card.enters_tapped
 
   defp take(s, _p, :stack, id) do
     {object, rest} = pop(s.stack, id)

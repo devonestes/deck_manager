@@ -77,7 +77,8 @@ defmodule Doppelgang.Triggers do
 
   defp triggered(s, {kind, p, name, id})
        when kind in [:enters, :play_land, :create_token, :put_onto_battlefield] do
-    abilities(s, id, name, p, :enters) ++ another_enters(s, p, id) ++ evoke(s, id)
+    abilities(s, id, name, p, :enters) ++
+      entered_untapped(s, id, name, p) ++ another_enters(s, p, id) ++ evoke(s, id)
   end
 
   # "When this dies", and "whenever this or another creature dies" on it and on each other
@@ -397,6 +398,14 @@ defmodule Doppelgang.Triggers do
   end
 
   defp triggers(card, event), do: for(t <- card.triggers, t.when == event, do: t)
+
+  # "When this land enters untapped": triggers are collected before anyone could tap it.
+  defp entered_untapped(s, id, name, p) do
+    case State.permanent(s, id) do
+      %{tapped: false} -> abilities(s, id, name, p, :enters_untapped)
+      _ -> []
+    end
+  end
 
   defp ability(controller, source, card, trigger),
     do: %{controller: controller, source: source, card: card, trigger: trigger}

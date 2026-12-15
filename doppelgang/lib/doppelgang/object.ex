@@ -41,7 +41,8 @@ defmodule Doppelgang.Object do
   foretold one, `:foretold`), or play (`:may_play`: cast, or play as their
   land play) or cast (`:may_cast`) until the end of that turn ("exile the
   top card of your library; you may play it this turn"). It ends as the
-  card leaves exile (400.7).
+  card leaves exile (400.7). `colour` is the colour chosen for a permanent
+  as it entered ("As this enters, choose a color", 614.12).
   """
 
   defstruct [
@@ -72,7 +73,8 @@ defmodule Doppelgang.Object do
     copy: false,
     chosen: nil,
     sacrifice_at: nil,
-    may_cast: nil
+    may_cast: nil,
+    colour: nil
   ]
 
   @type t :: %__MODULE__{}

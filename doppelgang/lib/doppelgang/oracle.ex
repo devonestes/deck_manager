@@ -111,7 +111,7 @@ defmodule Doppelgang.Oracle do
   # An object an effect acts on: a target, or one already mentioned.
   @object "(?:#{@up_to}|#{@target}|it|~|that permanent|that creature|enchanted creature|equipped creature)"
   # A player an effect acts on.
-  @player "(?:you|each opponent|that player|target player(?: or planeswalker)?|target opponent|that player or that planeswalker's controller)"
+  @player "(?:you|each opponent|each player who controls a permanent named ~|that player|target player(?: or planeswalker)?|target opponent|that player or that planeswalker's controller)"
 
   @doc """
   Every card in a cards file: `%{cards: %{name => attributes}, tokens:
@@ -620,6 +620,23 @@ defmodule Doppelgang.Oracle do
         [_, type, cost] = match
         {add(card, :hand_abilities, [cycling(type, cost)]), spell_text, tokens}
 
+      # 605.1b, 106.12a: "Whenever enchanted land is tapped for mana, its controller adds an
+      # additional ..." (a triggered mana ability, resolving at once: `Doppelgang.Mana`).
+      match =
+          Regex.run(
+            ~r/^Whenever enchanted (?:land|Forest) is tapped for mana, its controller adds an additional (.+)\.$/,
+            line
+          ) ->
+        extra =
+          case Enum.at(match, 1) do
+            "one mana of any color" -> :any
+            "one mana of the chosen color" -> :chosen
+            "{G}" -> :G
+            other -> throw({:unsupported, other})
+          end
+
+        {Map.put(card, :mana_extra, extra), spell_text, tokens}
+
       match = Regex.run(~r/^(?:When|Whenever|At) (.+?), (.+)$/, line) ->
         [_, event, text] = match
         {condition, text} = intervening_if(text)
@@ -643,6 +660,34 @@ defmodule Doppelgang.Oracle do
 
       match = Regex.run(~r/^~ enters with #{@number} \+1\/\+1 counters? on it\.$/, line) ->
         {Map.put(card, :enters_with, %{p1p1: number(Enum.at(match, 1))}), spell_text, tokens}
+
+      match = Regex.run(~r/^~ enters tapped with #{@number} (\w+) counters on it\.$/, line) ->
+        [_, n, kind] = match
+        kind = known(%{"depletion" => :depletion}, kind, "counter")
+
+        {Map.merge(card, %{enters_tapped: true, enters_with: %{kind => number(n)}}), spell_text,
+         tokens}
+
+      # "This land enters tapped unless you control three or more other Swamps."
+      match =
+          Regex.run(
+            ~r/^~ enters tapped unless you control #{@number} or more other (\w+)s\.$/,
+            line
+          ) ->
+        [_, n, type] = match
+        type = land_type(type)
+        {Map.put(card, :enters_tapped, {:unless_other, number(n), type}), spell_text, tokens}
+
+      # 614.12: "As this enters, choose a color" (`Object.colour`).
+      line in ["As ~ enters, choose a color.", "~ enters tapped. As it enters, choose a color."] ->
+        card = Map.put(card, :choose_colour, true)
+
+        card =
+          if String.starts_with?(line, "~ enters tapped."),
+            do: Map.put(card, :enters_tapped, true),
+            else: card
+
+        {card, spell_text, tokens}
 
       # 702.34a: flashback, casting the card from the graveyard for another cost.
       match = Regex.run(~r/^Flashback(?: |—)(.+?)\.?$/, line) ->
@@ -832,6 +877,7 @@ defmodule Doppelgang.Oracle do
   defp intervening_if(text), do: {nil, text}
 
   defp events("~ enters"), do: [:enters]
+  defp events("~ enters untapped"), do: [:enters_untapped]
   defp events("~ dies"), do: [:dies]
   defp events("~ or another creature dies"), do: [:creature_dies]
   defp events("~ leaves the battlefield"), do: [:leaves]
@@ -881,6 +927,15 @@ defmodule Doppelgang.Oracle do
       part == "Discard ~" ->
         :discard
 
+      part == "Mill a card" ->
+        :mill
+
+      part == "Put a -0/-1 counter on ~" ->
+        {:put_counter, :m0m1}
+
+      part == "Remove a depletion counter from ~" ->
+        {:remove_counter, :depletion}
+
       match = Regex.run(~r/^Sacrifice (an? .+|another .+)$/, part) ->
         {:sacrifice_a, sacrifice_requirement(Enum.at(match, 1))}
 
@@ -913,11 +968,37 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # 605.1a: an activated ability that could add mana and doesn't target is a mana ability,
+  # whatever else it does ("Add {C}. You gain 1 life.").
   defp activated(cost, "Add " <> mana) do
-    if cost not in [[:tap], [:sacrifice], [:tap, :sacrifice]],
-      do: throw({:unsupported, "mana ability costing more than {T} and sacrificing it"})
+    # The costs `Doppelgang.Mana` can pay.
+    known? = fn
+      c when c in [:tap, :sacrifice, :mill] -> true
+      {kind, _} when kind in [:mana, :put_counter, :remove_counter] -> true
+      _ -> false
+    end
 
-    {mana_abilities(cost, mana), %{}}
+    if not Enum.all?(cost, known?), do: throw({:unsupported, "mana ability cost"})
+
+    {mana, once?} =
+      case String.split(mana, ~r/ Activate only once each turn\.$/) do
+        [mana, ""] -> {mana, true}
+        [mana] -> {mana, false}
+      end
+
+    {mana, also} =
+      case String.split(mana, ". ", parts: 2) do
+        [mana, also] -> {mana <> ".", mana_also(also)}
+        [mana] -> {mana, %{}}
+      end
+
+    abilities =
+      for ability <- mana_abilities(cost, mana) do
+        ability = Map.merge(ability, also)
+        if once?, do: Map.put(ability, :once_each_turn, true), else: ability
+      end
+
+    {abilities, %{}}
   end
 
   # 602.5d: "Activate only as a sorcery": only when its controller could cast a sorcery.
@@ -938,7 +1019,33 @@ defmodule Doppelgang.Oracle do
   defp mana_abilities(cost, "one mana of any color."),
     do: for(colour <- ~w(W U B R G)a, do: mana_ability(cost, colour))
 
+  # "Add one mana of the chosen color": an ability for each, usable only for the colour
+  # chosen as it entered (`Object.colour`).
+  defp mana_abilities(cost, "one mana of the chosen color."),
+    do: for(colour <- ~w(W U B R G)a, do: Map.put(mana_ability(cost, colour), :chosen, colour))
+
+  # "Add {G} for each Elf on the battlefield."
   defp mana_abilities(cost, text) do
+    case Regex.run(~r/^(\{[WUBRGC]\}) for each (\w+) on the battlefield\.$/, text) do
+      [_, symbol, type] ->
+        [colour] = mana_cost(symbol)
+        type = known(%{"Elf" => :elf}, type, "creature type")
+        [Map.put(mana_ability(cost, colour), :per, {:subtype, type})]
+
+      nil ->
+        plain_mana_abilities(cost, text)
+    end
+  end
+
+  # What a mana ability does besides adding mana.
+  defp mana_also("You gain 1 life."), do: %{gain_life: 1}
+
+  defp mana_also("If there are no depletion counters on ~, sacrifice it."),
+    do: %{sacrifice_without: :depletion}
+
+  defp mana_also(text), do: throw({:unsupported, text})
+
+  defp plain_mana_abilities(cost, text) do
     cond do
       text =~ ~r/^\{[WUBRGC]\}(?: or \{[WUBRGC]\})+\.$/ ->
         for symbol <- mana_cost(text), do: mana_ability(cost, symbol)
@@ -1441,6 +1548,10 @@ defmodule Doppelgang.Oracle do
         {what, ctx} = object(Enum.at(match, 1), ctx)
         emit(ctx, {:return_to_battlefield, what})
 
+      match = Regex.run(~r/^put (#{@object}) on top of (?:its owner's|your) library$/, text) ->
+        {what, ctx} = object(Enum.at(match, 1), ctx)
+        emit(ctx, {:put_on_library, what})
+
       match = Regex.run(~r/^return (#{@object}) to (?:its owner's|your) hand$/, text) ->
         {what, ctx} = object(Enum.at(match, 1), ctx)
         emit(ctx, {:return_to_hand, what})
@@ -1705,6 +1816,9 @@ defmodule Doppelgang.Oracle do
   defp player("", ctx), do: {ctx.subject, ctx}
   defp player("you", ctx), do: {:you, %{ctx | subject: :you}}
   defp player("each opponent", ctx), do: {:each_opponent, %{ctx | subject: :each_opponent}}
+
+  defp player("each player who controls a permanent named ~", ctx),
+    do: {:each_controlling_same_name, %{ctx | subject: :each_controlling_same_name}}
 
   defp player("that player or that planeswalker's controller", ctx),
     do: player("that player", ctx)

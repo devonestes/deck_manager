@@ -54,6 +54,8 @@ defmodule Doppelgang.Decision do
       the modes in printed order; context `%{spell: spell_id}`
     * `:return_to_hand` (a bounceland's trigger resolving): `{:choose,
       land_id}`, a land of theirs to return to hand; context `%{source: id}`
+    * `:colour` ("as this enters, choose a color", 614.12): `{:colour,
+      colour}`; context `%{permanent: id}`
   """
 
   defstruct [:player, :kind, options: [], context: %{}]

@@ -1725,3 +1725,91 @@ Creature — Elemental Dog 3/1
 This creature attacks each combat if able.
 Escape—{3}{R}, Exile three other cards from your graveyard. (You may cast this card from your graveyard for its escape cost.)
 This creature escapes with a +1/+1 counter on it.
+
+Bloodwater Entity {1}{U}{R}
+Creature — Elemental 2/2
+Flying
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+When this creature enters, you may put target instant or sorcery card from your graveyard on top of your library.
+
+Bonder's Ornament {3}
+Artifact
+{T}: Add one mana of any color.
+{4}, {T}: Each player who controls a permanent named Bonder's Ornament draws a card.
+
+Conduit Pylons
+Land — Desert
+When this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+{T}: Add {C}.
+{1}, {T}: Add one mana of any color.
+
+Deranged Assistant {1}{U}
+Creature — Human Wizard 1/1
+{T}, Mill a card: Add {C}. (Activate only as an instant. To mill a card, put the top card of your library into your graveyard.)
+
+Fertile Ground {1}{G}
+Enchantment — Aura
+Enchant land
+Whenever enchanted land is tapped for mana, its controller adds an additional one mana of any color.
+
+Giant's Boulder {1}
+Artifact
+When this artifact enters, scry 2. (Look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)
+{1}, {T}: Add one mana of any color.
+{7}, {T}, Sacrifice this artifact: Destroy target permanent.
+
+Hickory Woodlot
+Land
+This land enters tapped with two depletion counters on it.
+{T}, Remove a depletion counter from this land: Add {G}{G}. If there are no depletion counters on this land, sacrifice it.
+
+Hidden Grotto
+Land
+When this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+{T}: Add {C}.
+{1}, {T}: Add one mana of any color.
+
+Night Market
+Land
+This land enters tapped. As it enters, choose a color.
+{T}: Add one mana of the chosen color.
+Cycling {3} ({3}, Discard this card: Draw a card.)
+
+Priest of Titania {1}{G}
+Creature — Elf Druid 1/1
+{T}: Add {G} for each Elf on the battlefield.
+
+Pristine Talisman {3}
+Artifact
+{T}: Add {C}. You gain 1 life.
+
+Tethmos High Priest {2}{W}
+Creature — Cat Cleric 2/3
+Heroic — Whenever you cast a spell that targets this creature, return target creature card with mana value 2 or less from your graveyard to the battlefield.
+
+Unearth {B}
+Sorcery
+Return target creature card with mana value 3 or less from your graveyard to the battlefield.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Utopia Sprawl {G}
+Enchantment — Aura
+Enchant Forest
+As this Aura enters, choose a color.
+Whenever enchanted Forest is tapped for mana, its controller adds an additional one mana of the chosen color.
+
+Wall of Roots {1}{G}
+Creature — Plant Wall 0/5
+Defender
+Put a -0/-1 counter on this creature: Add {G}. Activate only once each turn.
+
+Wild Growth {G}
+Enchantment — Aura
+Enchant land
+Whenever enchanted land is tapped for mana, its controller adds an additional {G}.
+
+Witch's Cottage
+Land — Swamp
+({T}: Add {B}.)
+This land enters tapped unless you control three or more other Swamps.
+When this land enters untapped, you may put target creature card from your graveyard on top of your library.

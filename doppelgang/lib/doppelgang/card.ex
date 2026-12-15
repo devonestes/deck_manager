@@ -84,7 +84,12 @@ defmodule Doppelgang.Card do
   from the card in the graveyard). Targets may also be `:creature_card_in_your_graveyard`.
 
   `enters_with` is counters a permanent enters with (614.1c), such as
-  `%{p1p1: 3}`, and `enters_tapped` whether it enters tapped (614.1c).
+  `%{p1p1: 3}`, and `enters_tapped` whether it enters tapped (614.1c):
+  `true`, or `{:unless_other, n, land_type}` ("unless you control three or
+  more other Swamps"). `choose_colour` says a colour is chosen as it enters
+  (614.12, `Object.colour`). `mana_extra` is what an Aura's "whenever
+  enchanted land is tapped for mana, its controller adds an additional ..."
+  adds (605.1b): `:G`, `:any` or `:chosen` (`Doppelgang.Mana`).
 
   An instant or sorcery's effect is `%{targets: [requirement], effects: [effect]}`.
   Target requirements are described in `Doppelgang.Target`. Effects, applied in
@@ -186,7 +191,9 @@ defmodule Doppelgang.Card do
     escapes_with: %{},
     retrace: false,
     rebound: false,
-    foretell: nil
+    foretell: nil,
+    choose_colour: false,
+    mana_extra: nil
   ]
 
   @type t :: %__MODULE__{}

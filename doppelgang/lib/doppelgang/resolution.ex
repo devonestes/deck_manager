@@ -750,6 +750,14 @@ defmodule Doppelgang.Resolution do
       nil ->
         apply_effect(s, effect, spell, nil)
 
+      # "Each player who controls a permanent named [this card]" (Bonder's Ornament).
+      :each_controlling_same_name ->
+        s.order
+        |> Enum.filter(fn p ->
+          Enum.any?(s.battlefield, &(&1.controller == p and &1.card.name == spell.card.name))
+        end)
+        |> Enum.reduce(s, &apply_effect(&2, effect, spell, {:player, &1}))
+
       # "Each opponent", not targeted. The engine has two players, so a choice (a discard)
       # only ever comes from the one opponent.
       :each_opponent ->
@@ -834,6 +842,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:sacrifice_at, _when}), do: :source
   defp target_index({:exploit}), do: :you
   defp target_index({:impulse, _n, _until, _what}), do: :you
+  defp target_index({:put_on_library, i}), do: i
   defp target_index({:exile_may_play, i, _until, _what}), do: i
   defp target_index({:copy_spell, _id, _n}), do: nil
   defp target_index({:return_to_battlefield, i}), do: i
@@ -1103,6 +1112,16 @@ defmodule Doppelgang.Resolution do
     p = graveyard_owner(s, id)
     {card, s} = State.move(s, p, :graveyard, id, :hand)
     State.event(s, {:return_from_graveyard, p, card.card.name})
+  end
+
+  # Its owner knows the card on top now.
+  defp apply_effect(s, {:put_on_library, _}, _spell, {:card, id}) do
+    p = graveyard_owner(s, id)
+    {card, s} = State.move(s, p, :graveyard, id, :library)
+
+    s
+    |> State.update_player(p, &%{&1 | known_top: &1.known_top + 1})
+    |> State.event({:put_on_library, p, card.card.name})
   end
 
   defp apply_effect(s, {:exile, _}, _spell, {:card, id}) do
