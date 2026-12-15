@@ -90,4 +90,24 @@ defmodule Doppelgang.Agents.RulesPlayTest do
       assert choice(s, []) == {:attack, bears}
     end
   end
+
+  describe "considering a play its rules don't cover (consider:, on by default)" do
+    # Every card a player owns, wherever it is: the decklist as Determinize needs it.
+    defp deck_of(s, p) do
+      player = State.player(s, p)
+      zones = player.library ++ player.hand ++ player.graveyard ++ player.exile
+      owned = for o <- s.battlefield, o.owner == p, not o.token, do: o
+      for o <- zones ++ owned, do: o.card.name
+    end
+
+    test "a sorcery that makes creature tokens is cast in its main phase" do
+      {s, first, second} = start()
+      s = lands(s, first, "Mountain", 3)
+      {outburst, s} = give(s, first, "Hordeling Outburst")
+      s = s |> main(first) |> pass_until(&(&1.step == :main2))
+      opts = [deck: deck_of(s, first), opponent_deck: deck_of(s, second)]
+      assert choice(s, [consider: false] ++ opts) == :pass
+      assert choice(s, opts) == {:cast, outburst}
+    end
+  end
 end

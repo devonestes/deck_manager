@@ -75,12 +75,15 @@ defmodule Doppelgang.Agents.Rules do
       `spells: false` never casts or activates them.
       `counting: false` turns it off: it then assumes the opponent always
       holds a counter spell.
+    * Anything else it could do, with `consider: true`: it imagines each
+      play and judges where it leaves the position, against passing
+      (`Doppelgang.Agents.Consider`).
   """
 
   @behaviour Doppelgang.Agent
 
   alias Doppelgang.{Card, Characteristics, Combat, Decision, Knowledge, Object, Target}
-  alias Doppelgang.Agents.{Fight, Spells}
+  alias Doppelgang.Agents.{Consider, Fight, Spells}
 
   @impl true
   def init(_player, opts) do
@@ -93,7 +96,11 @@ defmodule Doppelgang.Agents.Rules do
       counting: Keyword.get(opts, :counting, true),
       bolt_risk: Keyword.get(opts, :bolt_risk, 0.0),
       end_step_risk: Keyword.get(opts, :end_step_risk, 1.0),
-      spells: Keyword.get(opts, :spells, true)
+      spells: Keyword.get(opts, :spells, true),
+      consider: Keyword.get(opts, :consider, true),
+      consider_worlds: Keyword.get(opts, :consider_worlds, 1),
+      consider_margin: Keyword.get(opts, :consider_margin, 0.02),
+      consider_steps: Keyword.get(opts, :consider_steps, [:main2, :end])
     }
   end
 
@@ -462,7 +469,7 @@ defmodule Doppelgang.Agents.Rules do
       burn_to_cast(view, options, config) || discard_to_cast(view, options, config) ||
       creature_to_cast(view, options) || (config.spells && Spells.to_cast(view, options)) ||
       (config.spells && Spells.to_activate(view, options)) ||
-      graveyard_to_activate(view, options) || :pass
+      graveyard_to_activate(view, options) || Consider.play(view, options, config) || :pass
   end
 
   # An ability that works from the graveyard: one usable only as a sorcery in its second
