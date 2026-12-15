@@ -796,6 +796,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:sacrifice, i}), do: i
   defp target_index({:sacrifice_at, _when}), do: :source
   defp target_index({:exploit}), do: :you
+  defp target_index({:impulse, _n, _until, _what}), do: :you
+  defp target_index({:exile_may_play, i, _until, _what}), do: i
   defp target_index({:copy_spell, _id, _n}), do: nil
 
   defp apply_effect(s, {:damage, amount, _}, spell, target),
@@ -992,6 +994,36 @@ defmodule Doppelgang.Resolution do
   # 603.7: a delayed triggered ability, "sacrifice it at end of combat" (decayed).
   defp apply_effect(s, {:sacrifice_at, at}, _spell, {:permanent, id}),
     do: State.update_permanent(s, id, &%{&1 | sacrifice_at: at})
+
+  # "Exile the top two cards of your library. Until the end of your next turn, you may play
+  # those cards." Exiled face up, so everyone sees them.
+  defp apply_effect(s, {:impulse, n, until, what}, _spell, {:player, p}) do
+    top = s |> State.player(p) |> Map.fetch!(:library) |> Enum.take(n)
+    until = if until == :this_turn, do: s.turn, else: State.next_turn_of(s, p)
+
+    top
+    |> Enum.reduce(s, fn card, s ->
+      {exiled, s} = State.move(s, p, :library, card.id, :exile)
+
+      s
+      |> State.update_player(p, &%{&1 | known_top: max(&1.known_top - 1, 0)})
+      |> State.may_play(p, exiled.id, until, what)
+      |> State.event({:exile_top, p, exiled.card.name})
+    end)
+  end
+
+  # "Exile up to one target instant or sorcery card from your graveyard. You may cast that
+  # card until the end of your next turn."
+  defp apply_effect(s, {:exile_may_play, _, until, what}, spell, {:card, id}) do
+    p = spell.controller
+    owner = graveyard_owner(s, id)
+    {exiled, s} = State.move(s, owner, :graveyard, id, :exile)
+    until = if until == :this_turn, do: s.turn, else: State.next_turn_of(s, p)
+
+    s
+    |> State.event({:exile_from_graveyard, owner, exiled.card.name})
+    |> State.may_play(p, exiled.id, until, what)
+  end
 
   # 702.110a: exploit, "you may sacrifice a creature".
   defp apply_effect(s, {:exploit}, spell, {:player, p}) do

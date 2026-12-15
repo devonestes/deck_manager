@@ -15,7 +15,9 @@ defmodule Doppelgang.Decision do
     * `:priority` (117): `:pass`, `{:play_land, card_id}`, `{:cast, card_id}`,
       `{:flashback, card_id}` (from the graveyard), `{:activate, permanent_id,
       ability_index}`, `{:activate_in_hand, card_id, ability_index}`
-      (cycling) or `{:activate_in_graveyard, card_id, ability_index}`
+      (cycling) or `{:activate_in_graveyard, card_id, ability_index}`;
+      `{:cast_exiled, card_id}` and `{:play_exiled_land, card_id}` for a card
+      in exile its player may play
     * `:target` (601.2c), while casting: `{:target, {:player, player}}`,
       `{:target, {:permanent, creature_id}}` or `{:target, {:spell, spell_id}}`;
       also new targets for a copy of a spell (707.10c), the first option

@@ -281,7 +281,7 @@ defmodule Doppelgang.Oracle do
   defp normalise(line, name) do
     line
     |> String.replace(~r/\s*\([^)]*\)/, "")
-    |> String.replace(~r/^(• )?[A-Z][\w' ]* — /, "\\1")
+    |> String.replace(~r/^(• )?(?!Boast )[A-Z][\w' ]* — /, "\\1")
     |> String.replace(name, "~")
     |> String.replace(
       ~r/\b[Tt]his (creature|artifact|enchantment|land|spell|card|token|Aura|Equipment)\b/,
@@ -531,6 +531,14 @@ defmodule Doppelgang.Oracle do
 
         {add(card, :triggers, [trigger(:attacks, [], [mobilize])]), spell_text,
          Map.merge(tokens, made.tokens)}
+
+      # 702.142a: boast, an activated ability that can be activated only if the creature
+      # attacked this turn, and only once each turn.
+      match = Regex.run(~r/^Boast — ([^:]+): (.+)$/, line) ->
+        [_, cost, text] = match
+        {[ability], ability_tokens} = activated(cost(cost), text)
+        ability = Map.merge(ability, %{boast: true, once_each_turn: true})
+        {add(card, :abilities, [ability]), spell_text, Map.merge(tokens, ability_tokens)}
 
       # 702.21a: ward.
       match = Regex.run(~r/^Ward ((?:\{[^}]+\})+)$/, line) ->
@@ -991,6 +999,40 @@ defmodule Doppelgang.Oracle do
     sentences(rest, emit(ctx, {:dig, n, filter, take, to}))
   end
 
+  # "Exile the top two cards of your library. Until the end of your next turn, you may play
+  # those cards." The permission lasts "this turn" or "until the end of your next turn".
+  defp sentences(["exile " <> exiled = sentence, permission | rest], ctx)
+       when binary_part(permission, 0, 6) in ["you ma", "until "] do
+    {what, until} =
+      case permission do
+        "until the end of your next turn, you may play those cards" -> {:play, :next_turn}
+        "you may play that card this turn" -> {:play, :this_turn}
+        "you may play it until the end of your next turn" -> {:play, :next_turn}
+        "you may play them this turn" -> {:play, :this_turn}
+        "you may cast that card until the end of your next turn" -> {:cast, :next_turn}
+        _ -> {nil, nil}
+      end
+
+    top = Regex.run(~r/^the top (?:card|#{@number} cards) of your library$/, exiled)
+    target = Regex.run(~r/^(#{@object})$/, exiled)
+
+    cond do
+      what == nil ->
+        sentences_plain([sentence, permission | rest], ctx)
+
+      top ->
+        n = if length(top) == 2, do: number(Enum.at(top, 1)), else: 1
+        sentences(rest, emit(ctx, {:impulse, n, until, what}))
+
+      target ->
+        {i, ctx} = object(exiled, ctx)
+        sentences(rest, emit(ctx, {:exile_may_play, i, until, what}))
+
+      true ->
+        throw({:unsupported, sentence})
+    end
+  end
+
   defp sentences(["if you didn't put a card into your hand this way, " <> then | rest], ctx) do
     inner = sentences([then], %{ctx | effects: []})
     sentences(rest, %{inner | effects: ctx.effects ++ [{:if_none_taken, inner.effects}]})
@@ -1220,7 +1262,11 @@ defmodule Doppelgang.Oracle do
            :you}
         )
 
-      match = Regex.run(~r/^(#{@object}) gets? ([+-]\d+)\/([+-]\d+) until end of turn$/, text) ->
+      match =
+          Regex.run(
+            ~r/^(#{@object}) (?:each )?gets? ([+-]\d+)\/([+-]\d+) until end of turn$/,
+            text
+          ) ->
         [_, what, power, toughness] = match
         {what, ctx} = object(what, ctx)
         emit(ctx, {:pump, String.to_integer(power), String.to_integer(toughness), what})

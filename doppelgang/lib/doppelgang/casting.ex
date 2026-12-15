@@ -61,7 +61,15 @@ defmodule Doppelgang.Casting do
           castable?(s, p, object, :flashback),
           do: {:flashback, object.id}
 
-    from_hand ++ flashback
+    # Cards in exile its controller may play (or cast) for now.
+    exiled =
+      for {object, _what} <- State.playable_exiled(s, p),
+          not Card.land?(object.card),
+          timely?(s, p, object.card),
+          castable?(s, p, object, :normal),
+          do: {:cast_exiled, object.id}
+
+    from_hand ++ flashback ++ exiled
   end
 
   # Whether every target can be chosen and every cost paid this way.
@@ -327,8 +335,18 @@ defmodule Doppelgang.Casting do
   """
   def start_flashback(%State{priority: p} = s, id), do: start(s, p, id, :flashback)
 
+  @doc "Casting a card from exile that its caster may play (`Doppelgang.Player`'s `may_play`)."
+  def start_exiled(%State{priority: p} = s, id), do: start(s, p, id, :exiled)
+
   defp start(s, p, id, method) do
-    zone = if method == :flashback, do: :graveyard, else: :hand
+    zone =
+      case method do
+        :flashback -> :graveyard
+        :exiled -> :exile
+        :normal -> :hand
+      end
+
+    method = if method == :exiled, do: :normal, else: method
     {spell, s} = State.move(s, p, zone, id, :stack)
 
     s =

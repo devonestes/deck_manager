@@ -65,11 +65,26 @@ defmodule Doppelgang.Activation do
     except = if Enum.any?(ability.cost, &(&1 in [:tap, :sacrifice])), do: o.id
 
     (not Map.get(ability, :sorcery, false) or Casting.sorcery_speed?(s, p)) and
+      not (Map.get(ability, :once_each_turn, false) and {o.id, index(o, ability)} in s.activated) and
+      (not Map.get(ability, :boast, false) or attacked_this_turn?(s, o.id)) and
       Enum.all?(ability.cost, &payable?(s, p, o, &1, except)) and
       Enum.all?(
         ability.targets,
         &(Target.optional?(&1) or Casting.candidates(s, &1, p, nil) != [])
       )
+  end
+
+  defp index(o, ability), do: Enum.find_index(Card.abilities(o.card), &(&1 == ability))
+
+  # 702.142a: boast works only if the creature attacked (was declared as an attacker) this
+  # turn.
+  defp attacked_this_turn?(s, id) do
+    s.events
+    |> Enum.take_while(&(not match?({:turn, _, _}, &1)))
+    |> Enum.any?(fn
+      {:attack, _p, attackers} -> Enum.any?(attackers, &(elem(&1, 0) == id))
+      _ -> false
+    end)
   end
 
   defp payable?(s, _p, o, :tap, _except), do: not o.tapped and not sick?(s, o)
@@ -91,6 +106,7 @@ defmodule Doppelgang.Activation do
   @doc "602.2a: the ability goes on the stack; then targets and costs, as for a spell."
   def start(%State{priority: p} = s, id, index) do
     source = State.permanent(s, id)
+    s = %{s | activated: [{id, index} | s.activated]}
     put_on_stack(s, p, source, Enum.at(Card.abilities(source.card), index))
   end
 

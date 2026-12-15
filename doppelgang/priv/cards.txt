@@ -1599,3 +1599,34 @@ Instant
 Spree (Choose one or more additional costs.)
 + {3} — Create a 2/2 white Spirit creature token with flying.
 + {1} — Counter target spell unless its controller pays {2}.
+
+Clockwork Percussionist {R}
+Artifact Creature — Monkey Toy 1/1
+Haste
+When this creature dies, exile the top card of your library. You may play it until the end of your next turn.
+
+Dark-Dweller Oracle {1}{R}
+Creature — Goblin Shaman 2/2
+{1}, Sacrifice a creature: Exile the top card of your library. You may play that card this turn. (You still pay its costs. You can play a land this way only if you have an available land play remaining.)
+
+Reckless Impulse {1}{R}
+Sorcery
+Exile the top two cards of your library. Until the end of your next turn, you may play those cards.
+
+Scholar of Combustion {3}{R}
+Creature — Human Wizard 3/2
+When this creature enters, exile up to one target instant or sorcery card from your graveyard. You may cast that card until the end of your next turn. (You still pay its costs. Timing rules still apply.)
+
+Seize Opportunity {2}{R}
+Instant
+Choose one —
+• Exile the top two cards of your library. Until the end of your next turn, you may play those cards.
+• Up to two target creatures each get +2/+1 until end of turn.
+
+Tuskeri Firewalker {2}{R}
+Creature — Human Berserker 3/2
+Boast — {1}: Exile the top card of your library. You may play that card this turn. (Activate only if this creature attacked this turn and only once each turn.)
+
+Wrenn's Resolve {1}{R}
+Sorcery
+Exile the top two cards of your library. Until the end of your next turn, you may play those cards.

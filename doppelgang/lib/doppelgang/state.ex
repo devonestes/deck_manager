@@ -30,6 +30,9 @@ defmodule Doppelgang.State do
   exiled card" finds them, and cards exiled "until this leaves the
   battlefield" come back when it does (610.3).
 
+  `activated` lists the `{permanent_id, ability_index}` of activated
+  abilities activated this turn, for "activate only once each turn".
+
   `effects` are continuous effects from resolved spells (611.2), each
   `%{object: id, power: n, toughness: n, keywords: [...], timestamp: n}`;
   all of them last until end of turn for now (514.2).
@@ -62,7 +65,8 @@ defmodule Doppelgang.State do
             event_count: 0,
             trigger_mark: 0,
             monarch: nil,
-            exiled_by: %{}
+            exiled_by: %{},
+            activated: []
 
   @type t :: %__MODULE__{}
 
@@ -277,6 +281,35 @@ defmodule Doppelgang.State do
   def add_effect(s, id, changes) do
     effect = Map.merge(%{object: id, power: 0, toughness: 0, keywords: []}, changes)
     %{s | effects: s.effects ++ [Map.put(effect, :timestamp, length(s.events))]}
+  end
+
+  @doc """
+  `p` may play (or only cast, `what: :cast`) the exiled card `id` until the
+  end of the turn `until` (see `Doppelgang.Player`).
+  """
+  def may_play(s, p, id, until, what),
+    do:
+      update_player(
+        s,
+        p,
+        &%{&1 | may_play: &1.may_play ++ [%{card: id, until: until, what: what}]}
+      )
+
+  @doc """
+  The turn at whose end "until the end of your next turn" ends, for `p`
+  (two players take turns in turn: their next turn is the next one, or the one
+  after if it's theirs now).
+  """
+  def next_turn_of(s, p), do: if(s.active == p, do: s.turn + 2, else: s.turn + 1)
+
+  @doc "Cards in exile `p` may play now (whose permission hasn't run out), with what they may do."
+  def playable_exiled(s, p) do
+    player = player(s, p)
+
+    for %{card: id, until: until, what: what} <- player.may_play,
+        until == nil or until >= s.turn,
+        o = Enum.find(player.exile, &(&1.id == id)),
+        do: {o, what}
   end
 
   def shuffle_library(s, p) do
