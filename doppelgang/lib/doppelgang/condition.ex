@@ -18,7 +18,8 @@ defmodule Doppelgang.Condition do
     * `{:counters_at_least, kind, n}`: the object has n or more of those counters
     * `:kicked`: the object (a permanent spell) was kicked (702.33d)
     * `:creature_died_this_turn` (morbid), `:you_attacked_this_turn` (raid),
-      `:opponent_lost_life_this_turn`, `:another_creature_entered_this_turn`
+      `:opponent_lost_life_this_turn`, `:another_creature_entered_this_turn`,
+      `:cast_noncreature_this_turn` ("you've cast a noncreature spell this turn")
     * `{:opponent_life_at_most, n}`: an opponent has n or less life
     * `:cast_in_your_main_phase`: the spell was cast during its controller's
       main phase (the object is the spell)
@@ -112,6 +113,13 @@ defmodule Doppelgang.Condition do
 
   def holds?(game, :opponent_lost_life_this_turn, player, _object),
     do: Enum.any?(this_turn(game), &lost_life?(&1, player))
+
+  def holds?(game, :cast_noncreature_this_turn, player, _object) do
+    Enum.any?(this_turn(game), fn
+      {:cast, ^player, name, _} -> not Card.creature?(Card.get_any(name))
+      _ -> false
+    end)
+  end
 
   # 505.1: a main phase; "your" main phase is during your turn.
   def holds?(game, :cast_in_your_main_phase, player, spell) do

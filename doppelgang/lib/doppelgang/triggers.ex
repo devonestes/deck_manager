@@ -14,7 +14,11 @@ defmodule Doppelgang.Triggers do
     * `{:dies, ...}`: "when this dies", a leaves-the-battlefield ability
       that looks back in time at the creature as it last existed (603.10a)
     * `{:attack, ...}`: "whenever this attacks" (508.3a)
-    * `{:step, :upkeep}`: "at the beginning of your upkeep" (503.1)
+    * `{:step, :upkeep}`: "at the beginning of your upkeep" (503.1);
+      `{:step, :beginning_of_combat}`: "at the beginning of combat on your
+      turn" (507.1)
+    * `{:lore, ...}`: a Saga's chapter abilities (714.2b), and as it enters
+      with lore counters
     * `{:cast, ...}`: "whenever you cast a spell", "a noncreature spell",
       "an instant or sorcery spell" (601.2i)
     * `{:cycle, ...}`: "when you cycle this card" (702.29d)
@@ -112,7 +116,25 @@ defmodule Doppelgang.Triggers do
   defp triggered(s, {kind, p, name, id})
        when kind in [:enters, :play_land, :create_token, :put_onto_battlefield] do
     abilities(s, id, name, p, :enters) ++
-      entered_untapped(s, id, name, p) ++ another_enters(s, p, id) ++ evoke(s, id)
+      entered_untapped(s, id, name, p) ++
+      another_enters(s, p, id) ++ evoke(s, id) ++ chapters_entering(s, id)
+  end
+
+  # 714.2b: a chapter ability triggers as lore counters are put on a Saga, its count rising
+  # to the chapter number or past it; 714.3a: so as it enters with one.
+  defp triggered(s, {:lore, id, from, to}) do
+    case State.permanent(s, id) do
+      nil -> []
+      o -> chapters(o, from, to)
+    end
+  end
+
+  # 507.1: "at the beginning of combat on your turn".
+  defp triggered(s, {:step, :beginning_of_combat}) do
+    for o <- s.battlefield,
+        o.controller == s.active,
+        t <- triggers(s, o, :your_beginning_of_combat),
+        do: ability(o.controller, o.id, o.card, t)
   end
 
   # "When this dies", and "whenever this or another creature dies" on it and on each other
@@ -298,14 +320,6 @@ defmodule Doppelgang.Triggers do
           do: ability(o.controller, o.id, o.card, t)
 
     delayed ++ sacrifice_now(s, :end) ++ your_end
-  end
-
-  # "At the beginning of combat on your turn" (507.1).
-  defp triggered(s, {:step, :beginning_of_combat}) do
-    for o <- s.battlefield,
-        o.controller == s.active,
-        t <- triggers(s, o, :your_beginning_of_combat),
-        do: ability(o.controller, o.id, o.card, t)
   end
 
   # 702.152a: a blitzed creature has "when this creature dies, draw a card".
@@ -586,6 +600,19 @@ defmodule Doppelgang.Triggers do
 
   # A card's printed ones (one no longer on the battlefield).
   defp triggers(%Card{} = card, event), do: for(t <- card.triggers, t.when == event, do: t)
+
+  defp chapters_entering(s, id) do
+    case State.permanent(s, id) do
+      %{counters: %{lore: n}} = o when n > 0 -> chapters(o, 0, n)
+      _ -> []
+    end
+  end
+
+  defp chapters(o, from, to) do
+    for %{when: {:chapter, n}} = t <- o.card.triggers,
+        n > from and n <= to,
+        do: ability(o.controller, o.id, o.card, t)
+  end
 
   # "When this land enters untapped": triggers are collected before anyone could tap it.
   defp entered_untapped(s, id, name, p) do

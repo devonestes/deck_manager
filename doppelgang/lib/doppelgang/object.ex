@@ -48,7 +48,15 @@ defmodule Doppelgang.Object do
   land play) or cast (`:may_cast`) until the end of that turn ("exile the
   top card of your library; you may play it this turn"). It ends as the
   card leaves exile (400.7). `colour` is the colour chosen for a permanent
-  as it entered ("As this enters, choose a color", 614.12).
+  as it entered ("As this enters, choose a color", 614.12). An Adventure
+  card exiled as its Adventure resolved has `may_cast: {:on_adventure,
+  turn}`: its owner may cast it (its creature) later (715.4).
+
+  Multi-face cards: an Adventure or Omen spell on the stack has its spell
+  face as its `card` (715.3b), and a transformed permanent its back face
+  (712.8e); a card that moves to another zone is its whole card again
+  (`Doppelgang.Card.whole/1`). `prepared` marks a permanent that's
+  prepared: while it is, its controller may cast a copy of its spell face.
   """
 
   defstruct [
@@ -82,6 +90,7 @@ defmodule Doppelgang.Object do
     division: nil,
     may_cast: nil,
     colour: nil,
+    prepared: false,
     echo: false,
     entered: nil
   ]

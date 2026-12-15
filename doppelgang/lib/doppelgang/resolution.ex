@@ -1007,6 +1007,34 @@ defmodule Doppelgang.Resolution do
   defp finish(s, spell) do
     to = if spell.buyback and not spell.flashback, do: :hand, else: off_stack(spell)
 
+    cond do
+      # 715.4: an Adventure that resolves is exiled instead, and its owner may cast the card
+      # (its creature) from exile later.
+      spell.cast_with == :adventure and to == :graveyard ->
+        {exiled, s} = State.move(s, spell.owner, :stack, spell.id, :exile)
+        s = set_may_cast(s, exiled, {:on_adventure, s.turn})
+        State.event(s, {:on_adventure, spell.owner, exiled.card.name})
+
+      # An Omen that resolves is shuffled into its owner's library instead.
+      spell.cast_with == :omen and to == :graveyard ->
+        {_, s} = State.move(s, spell.owner, :stack, spell.id, :library)
+        s |> State.shuffle_library(spell.owner) |> State.event({:omen, spell.owner})
+
+      true ->
+        finish_card(s, spell, to)
+    end
+  end
+
+  defp set_may_cast(s, card, may_cast) do
+    State.update_player(s, card.owner, fn player ->
+      exile =
+        for o <- player.exile, do: if(o.id == card.id, do: %{o | may_cast: may_cast}, else: o)
+
+      %{player | exile: exile}
+    end)
+  end
+
+  defp finish_card(s, spell, to) do
     # 702.88a: rebound, cast from the hand, exiles it instead, to be cast at the next upkeep.
     if spell.card.rebound and spell.cast_from == :hand and to == :graveyard do
       {exiled, s} = State.move(s, spell.owner, :stack, spell.id, :exile)
@@ -1230,6 +1258,9 @@ defmodule Doppelgang.Resolution do
   defp target_index({:reveal_top_land}), do: :you
   defp target_index({:graveyard_take, _types}), do: :you
   defp target_index({:return_then_discard, i}), do: i
+  defp target_index({:transform}), do: :source
+  defp target_index({:exile_return_transformed}), do: nil
+  defp target_index({:return_transformed}), do: nil
   defp target_index({:return_random, _type}), do: :you
   defp target_index({:return_source_to_battlefield, _tapped, _counters}), do: nil
   defp target_index({:tap_or_untap, i}), do: i
@@ -1655,6 +1686,38 @@ defmodule Doppelgang.Resolution do
 
   # "Return a creature or land card from your graveyard to your hand", chosen as it
   # resolves.
+  # 701.28a, 712.8: to transform a permanent, turn it over to its other face; it's the same
+  # object.
+  defp apply_effect(s, {:transform}, _spell, {:permanent, id}) do
+    s
+    |> State.update_permanent(id, &%{&1 | card: other_face(&1.card)})
+    |> State.event({:transform, id})
+  end
+
+  # "Exile this Saga, then return it to the battlefield transformed under your control"
+  # (712.14a: it enters transformed), if it's still there.
+  defp apply_effect(s, {:exile_return_transformed}, spell, nil) do
+    case State.permanent(s, spell.ability.source) do
+      nil ->
+        s
+
+      o ->
+        {exiled, s} = State.leave_battlefield(s, o, :exile)
+        enter_transformed(s, exiled, spell.controller)
+    end
+  end
+
+  # 702.167a: craft, returning the card exiled as a cost (the ability's source now) to the
+  # battlefield transformed under its owner's control.
+  defp apply_effect(s, {:return_transformed}, spell, nil) do
+    id = spell.ability.source
+
+    case Enum.find(State.player(s, spell.controller).exile, &(&1.id == id)) do
+      nil -> s
+      card -> enter_transformed(s, card, card.owner)
+    end
+  end
+
   # Dinrova Horror: the permanent's owner (to whose hand it went) discards.
   defp apply_effect(s, {:return_then_discard, i}, spell, {:permanent, id}) do
     owner = State.permanent(s, id).owner
@@ -2275,6 +2338,21 @@ defmodule Doppelgang.Resolution do
 
   defp card_kind?(card, :nonland), do: not Card.land?(card)
   defp card_kind?(card, type), do: type in card.types
+
+  defp other_face(%Card{back: back}) when back != nil, do: Card.get(back)
+  defp other_face(card), do: Card.whole(card)
+
+  defp enter_transformed(s, card, p) do
+    {o, s} = State.move(s, card.owner, :exile, card.id, :battlefield)
+    back = other_face(o.card)
+
+    s
+    |> State.update_permanent(
+      o.id,
+      &%{&1 | card: back, controller: p, counters: back.enters_with, prepared: false}
+    )
+    |> State.event({:put_onto_battlefield, p, back.name, o.id})
+  end
 
   defp chain_player(s, id) do
     case State.permanent(s, id) do

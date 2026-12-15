@@ -86,11 +86,12 @@ defmodule Doppelgang.Oracle do
   @subtypes Map.new(
               ~w(plains island swamp mountain forest desert gate
                  arcane clue food blood treasure spawn scion aura equipment vehicle spacecraft
-                 germ glimmer rebel
+                 germ glimmer rebel adventure omen saga
                  angel ape army artificer assassin bear beast berserker bird boar brushwagg cat
-                 citizen cleric construct crab dauthi detective devil dinosaur dog drake drone
-                 dragon druid dryad eldrazi elemental elephant elf faerie fish flagbearer fox frog giant
-                 goblin golem gorgon gremlin harpy horror horse human hydra illusion imp insect
+                 citizen cleric construct crab dauthi demon detective devil dinosaur dog drake drone
+                 dragon druid dryad dwarf eldrazi elemental elephant elf faerie fish flagbearer fox
+                 frog giant goblin golem gorgon gremlin harpy hippogriff horror horse human hydra
+                 illusion imp insect
                  jackal jellyfish kavu kithkin knight kor leech lizard merfolk monk monkey mutant
                  myr nightmare ninja noble nomad ooze otter peasant pegasus phyrexian pirate plant
                  ranger rat rhino robot rogue samurai saproling satyr scarecrow scout serpent servo shade
@@ -143,7 +144,11 @@ defmodule Doppelgang.Oracle do
             &merge_tokens/2
           )
 
-        %{cards: Map.new(cards, &{&1.name, &1}), tokens: tokens}
+        # The other faces of multi-face cards, known by name but not cards on their own.
+        faces = for card <- cards, face <- Map.get(card, :faces, []), do: {face.name, face}
+        cards = Enum.map(cards, &Map.delete(&1, :faces))
+
+        %{cards: Map.new(cards, &{&1.name, &1}), tokens: tokens, faces: Map.new(faces)}
 
       errors ->
         raise ArgumentError, "can't read the rules of:\n" <> Enum.join(errors, "\n")
@@ -194,6 +199,72 @@ defmodule Doppelgang.Oracle do
   tokens}`, or `{:error, name, text}` with the text it couldn't read.
   """
   def parse(text) do
+    case String.split(text, ~r/\n\/\/\n/) do
+      [front, other] -> parse_faces(front, other)
+      [_] -> parse_face(text)
+    end
+  end
+
+  # Two faces, written one after the other with a line "//" between them: the card is its
+  # first face (715.4, 712.8a: its characteristics outside the stack, or front face up), and
+  # the other is `faces`, named in it:
+  #   * an Adventure (715) or Omen spell, cast instead of the card from the hand, or a spell
+  #     cast as a copy while the permanent is prepared: `spell_face: {kind, name}`
+  #   * the back face of a transforming double-faced card (712), with no mana cost:
+  #     `back: name`. 712.8d-e: it has no mana cost; its colour indicator gives it its colour,
+  #     which for these cards is the front face's (taken as that).
+  # A face's `whole` is the card's name.
+  defp parse_faces(front, other) do
+    [_, name, _] = Regex.run(~r/^(.*?)\s*((?:\{[^}]+\})*)$/, hd(String.split(front, "\n")))
+
+    try do
+      case faces(front, other) do
+        {:error, _face, text} -> {:error, name, text}
+        ok -> ok
+      end
+    catch
+      {:unsupported, text} -> {:error, name, text}
+    end
+  end
+
+  defp faces(front, other) do
+    with {:ok, card, tokens} <- parse_face(front),
+         {:ok, face, face_tokens} <- parse_face(other) do
+      face = Map.put(face, :whole, card.name)
+      spell? = Enum.any?(face.types, &(&1 in [:instant, :sorcery]))
+
+      {card, face} =
+        cond do
+          not spell? and face.mana_cost == [] ->
+            colours = Map.get(card, :colours) || colours_of(card.mana_cost)
+            {Map.put(card, :back, face.name), Map.put(face, :colours, colours)}
+
+          :adventure in face.subtypes ->
+            {Map.put(card, :spell_face, {:adventure, face.name}), face}
+
+          :omen in face.subtypes ->
+            {Map.put(card, :spell_face, {:omen, face.name}), face}
+
+          Map.get(card, :enters_prepared) ->
+            {Map.put(card, :spell_face, {:prepare, face.name}), face}
+
+          true ->
+            throw({:unsupported, "the faces of #{card.name}"})
+        end
+
+      {:ok, Map.put(card, :faces, [face]), Map.merge(tokens, face_tokens)}
+    end
+  end
+
+  defp colours_of(mana_cost) do
+    for symbol <- mana_cost,
+        colour <- if(is_tuple(symbol), do: Tuple.to_list(symbol), else: [symbol]),
+        colour in [:W, :U, :B, :R, :G],
+        uniq: true,
+        do: colour
+  end
+
+  defp parse_face(text) do
     [head, type_line | lines] = text |> String.split("\n", trim: true) |> Enum.map(&String.trim/1)
     [_, name, cost] = Regex.run(~r/^(.*?)\s*((?:\{[^}]+\})*)$/, head)
 
@@ -291,11 +362,11 @@ defmodule Doppelgang.Oracle do
 
     line
     |> String.replace(~r/\s*\([^)]*\)/, "")
-    |> String.replace(~r/^(• )?(?!Boast )[A-Z][\w' ]* — /, "\\1")
+    |> String.replace(~r/^(• )?(?!Boast |[IVX]+ — )[A-Z][\w' ]* — /, "\\1")
     |> String.replace(name, "~")
     |> String.replace(short, "~")
     |> String.replace(
-      ~r/\b[Tt]his (creature|artifact|enchantment|land|spell|card|token|permanent|Aura|Equipment|Vehicle|Spacecraft)\b/,
+      ~r/\b[Tt]his (creature|artifact|enchantment|land|spell|card|token|permanent|Aura|Equipment|Vehicle|Spacecraft|Saga)\b/,
       "~"
     )
     |> String.trim()
@@ -349,6 +420,9 @@ defmodule Doppelgang.Oracle do
       subtypes: subtypes(sub)
     })
   end
+
+  defp roman(numeral),
+    do: known(%{"I" => 1, "II" => 2, "III" => 3, "IV" => 4}, numeral, "chapter")
 
   defp words(text), do: text |> String.downcase() |> String.split(" ", trim: true)
 
@@ -892,6 +966,41 @@ defmodule Doppelgang.Oracle do
 
         {add(card, :triggers, triggers), spell_text, Map.merge(tokens, ctx.tokens)}
 
+      # "This creature enters prepared": while it's prepared, its controller may cast a copy
+      # of its spell face, which unprepares it.
+      line == "~ enters prepared." ->
+        {Map.put(card, :enters_prepared, true), spell_text, tokens}
+
+      # 714.2: a Saga's chapter abilities, "I, II — [effect]", triggered as lore counters
+      # reach the chapter number. 714.3a: it enters with a lore counter.
+      match = Regex.run(~r/^((?:[IVX]+, )*[IVX]+) — (.+)$/, line) ->
+        [_, numerals, text] = match
+        ctx = effect(text)
+
+        triggers =
+          for numeral <- String.split(numerals, ", "),
+              do: trigger({:chapter, roman(numeral)}, ctx.targets, ctx.effects)
+
+        card = card |> add(:triggers, triggers) |> Map.put(:enters_with, %{lore: 1})
+        {card, spell_text, Map.merge(tokens, ctx.tokens)}
+
+      # 702.167a: craft, "[cost], Exile this artifact, Exile [materials]: Return this card
+      # transformed under its owner's control. Craft only as a sorcery."
+      match = Regex.run(~r/^Craft with creature ((?:\{[^}]+\})+)$/, line) ->
+        craft = %{
+          kind: :activated,
+          cost: [
+            {:mana, mana_cost(Enum.at(match, 1))},
+            :exile_self,
+            {:exile_a, :creature_material}
+          ],
+          targets: [],
+          effects: [{:return_transformed}],
+          sorcery: true
+        }
+
+        {add(card, :abilities, [craft]), spell_text, tokens}
+
       # 614.1c: a replacement effect on how it enters.
       line == "~ enters tapped." ->
         {Map.put(card, :enters_tapped, true), spell_text, tokens}
@@ -1144,6 +1253,9 @@ defmodule Doppelgang.Oracle do
           "has " <> has ->
             %{power: 0, toughness: 0, keywords: has_keywords([has])}
 
+          "can't be blocked" ->
+            %{power: 0, toughness: 0, keywords: [:unblockable]}
+
           "loses all abilities and is " <> is ->
             Map.merge(%{power: 0, toughness: 0, keywords: [], loses_abilities: true}, becomes(is))
 
@@ -1315,6 +1427,7 @@ defmodule Doppelgang.Oracle do
             "a creature died this turn" => :creature_died_this_turn,
             "you attacked this turn" => :you_attacked_this_turn,
             "an opponent lost life this turn" => :opponent_lost_life_this_turn,
+            "you've cast a noncreature spell this turn" => :cast_noncreature_this_turn,
             "you cast ~ during your main phase" => :cast_in_your_main_phase,
             "another creature entered the battlefield under your control this turn" =>
               :another_creature_entered_this_turn,
@@ -1335,7 +1448,8 @@ defmodule Doppelgang.Oracle do
     "~" => :self,
     "each creature you control with a +1/+1 counter on it" => {:yours, {:counter, :p1p1}},
     "creatures you control with +1/+1 counters on them" => {:yours, {:counter, :p1p1}},
-    "modified creatures you control" => {:yours, :modified}
+    "modified creatures you control" => {:yours, :modified},
+    "vehicles you control" => {:your_subtype, :vehicle}
   }
   @static_subject "(?:" <>
                     (@static_subjects |> Map.keys() |> Enum.map_join("|", &Regex.escape/1)) <>
@@ -1349,7 +1463,7 @@ defmodule Doppelgang.Oracle do
       end
 
     case Regex.run(
-           ~r/^(#{@static_subject}) ((?:gets|has|have|can block) .+?)(?: as long as (.+))?\.$/,
+           ~r/^(#{@static_subject}) ((?:gets|has|have|can block) .+?|can't be blocked)(?: as long as (.+))?\.$/,
            rest
          ) do
       [_, subject, what | condition] ->
@@ -1388,6 +1502,7 @@ defmodule Doppelgang.Oracle do
   defp events("~ enters or attacks"), do: [:enters, :attacks]
   defp events("~ deals damage to an opponent"), do: [:damage_to_opponent]
   defp events("the beginning of your upkeep"), do: [:your_upkeep]
+  defp events("the beginning of combat on your turn"), do: [:your_beginning_of_combat]
   defp events("you cast an instant or sorcery spell"), do: [:you_cast_instant_or_sorcery]
   defp events("you cast a noncreature spell"), do: [:you_cast_noncreature]
   defp events("you cast a spell"), do: [:you_cast_spell]
@@ -1411,7 +1526,6 @@ defmodule Doppelgang.Oracle do
   defp events("enchanted creature deals damage"), do: [:enchanted_deals_damage]
   # Each end step, whoever's turn it is (513.1).
   defp events("the beginning of the end step"), do: [:end_step]
-  defp events("the beginning of combat on your turn"), do: [:your_beginning_of_combat]
 
   defp events("enchanted creature becomes tapped or is dealt damage"),
     do: [:enchanted_becomes_tapped, :enchanted_dealt_damage]
@@ -2181,6 +2295,11 @@ defmodule Doppelgang.Oracle do
         trigger = %{when: event, targets: inner.targets, effects: inner.effects}
         emit(%{inner | effects: ctx.effects, targets: ctx.targets}, {:delayed, trigger})
 
+      # 701.28: a Saga's last chapter, "Exile this Saga, then return it to the battlefield
+      # transformed under your control."
+      text == "exile ~, then return it to the battlefield transformed under your control" ->
+        emit(ctx, {:exile_return_transformed})
+
       # 701.19: searching for a land (fetch lands, landscapes, landcycling).
       match =
           Regex.run(
@@ -2926,6 +3045,10 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^create #{@number} (\w+) tokens?$/, text) ->
         [_, n, name] = match
         predefined(name, number(n), ctx)
+
+      # 701.28a: "then transform this creature".
+      text == "transform ~" ->
+        emit(ctx, {:transform})
 
       text == "investigate" ->
         predefined("Clue", 1, ctx)
