@@ -56,6 +56,7 @@ defmodule Doppelgang.Combat do
     for o <- State.creatures(s, p),
         not o.tapped,
         not has?(s, o, :defender),
+        not has?(s, o, :cant_attack),
         not o.summoning_sick or has?(s, o, :haste),
         do: o.id
   end
@@ -156,8 +157,9 @@ defmodule Doppelgang.Combat do
   can't be blocked except by creatures with flying or reach (702.17b).
   """
   def can_block?(game, blocker, attacker) do
-    not has?(game, attacker, :flying) or has?(game, blocker, :flying) or
-      has?(game, blocker, :reach)
+    not has?(game, blocker, :cant_block) and
+      (not has?(game, attacker, :flying) or has?(game, blocker, :flying) or
+         has?(game, blocker, :reach))
   end
 
   defp half_blocked_menace(s, attackers, blocks) do

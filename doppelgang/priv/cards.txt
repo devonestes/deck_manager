@@ -1084,3 +1084,75 @@ Creature — Human Cleric 1/3
 {T}: Untap another target permanent.
 Cycling {1}{U} ({1}{U}, Discard this card: Draw a card.)
 When you cycle this card, untap target permanent.
+
+Ancestral Blade {1}{W}
+Artifact — Equipment
+When this Equipment enters, create a 1/1 white Soldier creature token, then attach this Equipment to it.
+Equipped creature gets +1/+1.
+Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Barbed Batterfist {1}{R}
+Artifact — Equipment
+For Mirrodin! (When this Equipment enters, create a 2/2 red Rebel creature token, then attach this to it.)
+Equipped creature gets +1/-1.
+Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Bonesplitter {1}
+Artifact — Equipment
+Equipped creature gets +2/+0.
+Equip {1}
+
+Colossal Dreadmask {4}{G}{G}
+Artifact — Equipment
+Living weapon (When this Equipment enters, create a 0/0 black Phyrexian Germ creature token, then attach this to it.)
+Equipped creature gets +6/+6 and has trample.
+Equip {3}{G}{G}
+
+Faith's Fetters {3}{W}
+Enchantment — Aura
+Enchant permanent
+When this Aura enters, you gain 4 life.
+Enchanted permanent can't attack or block, and its activated abilities can't be activated unless they're mana abilities.
+
+Flayer Husk {1}
+Artifact — Equipment
+Living weapon (When this Equipment enters, create a 0/0 black Phyrexian Germ creature token, then attach this to it.)
+Equipped creature gets +1/+1.
+Equip {2}
+
+Forced Adaptation {G}
+Enchantment — Aura
+Enchant creature
+At the beginning of your upkeep, put a +1/+1 counter on enchanted creature.
+
+Gift of Orzhova {1}{W/B}{W/B}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +1/+1 and has flying and lifelink.
+
+Glimmerlight {2}
+Artifact — Equipment
+When this Equipment enters, create a 1/1 white Glimmer enchantment creature token.
+Equipped creature gets +1/+1.
+Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Mandibular Kite {W}
+Artifact — Equipment
+Living weapon (When this Equipment enters, create a 0/0 black Phyrexian Germ creature token, then attach this to it.)
+Equipped creature gets +1/+1 and has flying.
+Equip {3}{W}
+
+Petrify {1}{W}
+Enchantment — Aura
+Enchant artifact or creature
+Enchanted permanent can't attack or block, and its activated abilities can't be activated.
+
+Planar Disruption {1}{W}
+Enchantment — Aura
+Enchant artifact, creature, or planeswalker
+Enchanted permanent can't attack or block, and its activated abilities can't be activated.
+
+Vulshok Morningstar {2}
+Artifact — Equipment
+Equipped creature gets +2/+2.
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)

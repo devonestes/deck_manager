@@ -6,7 +6,7 @@ defmodule Doppelgang.Turn do
   to make or the game is over.
   """
 
-  alias Doppelgang.{Card, Characteristics, Combat, State, Triggers}
+  alias Doppelgang.{Card, Characteristics, Combat, State, Target, Triggers}
 
   @steps [
     :untap,
@@ -156,9 +156,47 @@ defmodule Doppelgang.Turn do
 
   # 704.3: state-based actions happen all at once, and are checked again until none apply.
   defp check_state_based_actions(s) do
-    case destroy_creatures(s) do
-      {[], s} -> s |> remove_tokens() |> check_players()
-      {_died, s} -> check_state_based_actions(s)
+    with {[], s} <- destroy_creatures(s),
+         {[], s} <- detach(s) do
+      s |> remove_tokens() |> check_players()
+    else
+      {_changed, s} -> check_state_based_actions(s)
+    end
+  end
+
+  # 704.5m: an Aura attached to nothing, or to something it couldn't enchant, goes to its
+  # owner's graveyard. 704.5n: an Equipment attached to something that isn't a creature
+  # becomes unattached and stays on the battlefield.
+  defp detach(s) do
+    wrong =
+      for o <- s.battlefield,
+          Card.attachment?(o.card),
+          o.attached_to != nil or :aura in o.card.subtypes,
+          not attached_legally?(s, o),
+          do: o
+
+    s =
+      Enum.reduce(wrong, s, fn o, s ->
+        if :aura in o.card.subtypes,
+          do: s |> State.leave_battlefield(o, :graveyard) |> elem(1),
+          else: State.update_permanent(s, o.id, &%{&1 | attached_to: nil})
+      end)
+
+    {wrong, s}
+  end
+
+  defp attached_legally?(s, o) do
+    host = o.attached_to && State.permanent(s, o.attached_to)
+
+    cond do
+      host == nil ->
+        false
+
+      :aura in o.card.subtypes ->
+        Target.permanent?(s, host, o.card.enchant, host.controller, o.id)
+
+      true ->
+        Card.creature?(host.card)
     end
   end
 

@@ -21,6 +21,16 @@ defmodule Doppelgang.Card do
   `flashback` is the cost (as for abilities: mana and life) for which the
   card can be cast from its owner's graveyard (702.34).
 
+  Auras and Equipment (303.4, 301.5): `enchant` is an Aura's enchant
+  ability (702.5), a target requirement, which is also its target as a
+  spell (303.4a). `static` is what an Aura or Equipment does to the
+  permanent it's attached to (604.2): `%{power: n, toughness: n,
+  keywords: [...]}`, where keywords may also be restrictions,
+  `:cant_attack`, `:cant_block`, `:cant_activate` (its activated
+  abilities) and `:cant_activate_nonmana`. Equip is an activated ability
+  whose effect is `{:attach, target}` (702.6); living weapon (702.92) is an
+  enters trigger, `[{:create_tokens, 1, "Phyrexian Germ"}, {:attach_to_token}]`.
+
   Creatures have `power` and `toughness`; a creature spell has no effects,
   it becomes a permanent when it resolves (608.3). `keywords` are the
   keyword abilities printed on a card (702), such as `:flying`; see
@@ -111,7 +121,9 @@ defmodule Doppelgang.Card do
     enters_tapped: false,
     hand_abilities: [],
     graveyard_abilities: [],
-    flashback: nil
+    flashback: nil,
+    enchant: nil,
+    static: nil
   ]
 
   @type t :: %__MODULE__{}
@@ -165,6 +177,8 @@ defmodule Doppelgang.Card do
   def get_any(name), do: if(Map.has_key?(@tokens, name), do: token(name), else: get(name))
 
   @doc "The target requirements of a spell, if it has any."
+  # 303.4a: an Aura spell targets what it will enchant.
+  def targets(%__MODULE__{enchant: enchant}) when enchant != nil, do: [enchant]
   def targets(%__MODULE__{spell: nil}), do: []
   def targets(%__MODULE__{spell: spell}), do: spell.targets
 
@@ -182,6 +196,7 @@ defmodule Doppelgang.Card do
     cond do
       land?(card) -> :land
       creature?(card) -> :creature
+      card.enchant != nil -> aura_role(card.static)
       card.spell == nil -> :other
       :counter in kinds or :counter_unless_pays in kinds -> :counter
       :damage in kinds -> :burn
@@ -266,6 +281,20 @@ defmodule Doppelgang.Card do
       colour -> colour in colours
     end)
   end
+
+  # An Aura that stops a creature attacking or shrinks it is removal; one that helps, a pump.
+  defp aura_role(nil), do: :other
+
+  defp aura_role(static) do
+    if static.power < 0 or static.toughness < 0 or
+         Enum.any?(static.keywords, &(&1 in [:cant_attack, :cant_block])),
+       do: :removal,
+       else: :pump
+  end
+
+  @doc "301.5, 303.4: an Aura or Equipment, which attaches to another permanent."
+  def attachment?(%__MODULE__{subtypes: subtypes}),
+    do: :aura in subtypes or :equipment in subtypes
 
   @doc "Mana value (202.3): the total amount of mana in the cost."
   def mana_value(%__MODULE__{mana_cost: cost}),

@@ -59,11 +59,25 @@ defmodule Doppelgang.Resolution do
         |> State.event({:resolve_ability, spell.card.name, spell.id})
         |> run(spell, spell.ability.effects)
 
+      # 608.3b: an Aura spell whose target is illegal doesn't resolve.
+      spell.card.enchant != nil and not any_legal_target?(s, spell) ->
+        s |> State.event({:fizzle, spell.card.name, spell.id}) |> finish(spell)
+
       Card.permanent?(spell.card) ->
         s = State.event(s, {:resolve, spell.card.name, spell.id})
         {object, s} = State.move(s, spell.controller, :stack, spell.id, :battlefield)
         # 614.1c: "enters with counters" puts them on as it enters, before anything sees it.
         s = State.update_permanent(s, object.id, &%{&1 | counters: object.card.enters_with})
+        # 303.4f: an Aura spell enters attached to its target.
+        s =
+          case spell.targets do
+            [{:permanent, id}] when spell.card.enchant != nil ->
+              State.update_permanent(s, object.id, &%{&1 | attached_to: id})
+
+            _ ->
+              s
+          end
+
         State.event(s, {:enters, spell.controller, object.card.name, object.id})
 
       spell.targets != [] and not any_legal_target?(s, spell) ->
@@ -322,6 +336,15 @@ defmodule Doppelgang.Resolution do
           do: apply_effect(s, effect, spell, {:permanent, spell.ability.source}),
           else: s
 
+      # What the ability's source (an Aura or Equipment) is attached to.
+      :attached ->
+        with %{attached_to: id} when id != nil <- State.permanent(s, spell.ability.source),
+             %{} <- State.permanent(s, id) do
+          apply_effect(s, effect, spell, {:permanent, id})
+        else
+          _ -> s
+        end
+
       nil ->
         apply_effect(s, effect, spell, nil)
 
@@ -374,6 +397,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:pump_all, _power, _toughness, _keywords}), do: :you
   defp target_index({:adapt, _n}), do: :source
   defp target_index({:untap, i}), do: i
+  defp target_index({:attach, i}), do: i
+  defp target_index({:attach_to_token}), do: :source
   defp target_index({:search_land, _filter, _to}), do: :you
   defp target_index({:get_energy, _n, who}), do: who
   defp target_index({:may_pay_energy, _n, _effects}), do: nil
@@ -492,6 +517,35 @@ defmodule Doppelgang.Resolution do
     if Map.get(State.permanent(s, id).counters, :p1p1, 0) > 0,
       do: s,
       else: apply_effect(s, {:put_counters, :p1p1, n, :source}, spell, {:permanent, id})
+  end
+
+  # 701.3a: attaching an Equipment (its source) to the target. 701.3b: it can't be attached
+  # to something it couldn't be, and if it's already attached there, nothing happens.
+  defp apply_effect(s, {:attach, _}, spell, {:permanent, id}) do
+    source = State.permanent(s, spell.ability.source)
+
+    if source == nil or source.attached_to == id,
+      do: s,
+      else:
+        s
+        |> State.update_permanent(source.id, &%{&1 | attached_to: id})
+        |> State.event({:attach, source.id, id})
+  end
+
+  # "Create a token, then attach this Equipment to it": the token this ability just made.
+  defp apply_effect(s, {:attach_to_token}, _spell, {:permanent, source}) do
+    case Enum.find(s.events, &match?({:create_token, _, _, _}, &1)) do
+      {:create_token, _, _, id} ->
+        if State.permanent(s, id),
+          do:
+            s
+            |> State.update_permanent(source, &%{&1 | attached_to: id})
+            |> State.event({:attach, source, id}),
+          else: s
+
+      nil ->
+        s
+    end
   end
 
   # 701.26b: to untap a permanent, return it to upright.

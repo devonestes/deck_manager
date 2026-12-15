@@ -8,7 +8,8 @@ defmodule Doppelgang.Object do
   controller hasn't controlled it continuously since their most recent turn
   began (302.6). `counters` counts counters on it by kind, such as
   `%{p1p1: 2}` (122). `token` marks a token (111): it ceases to exist once
-  it leaves the battlefield (704.5d).
+  it leaves the battlefield (704.5d). `attached_to` is the id of the
+  permanent an Aura or Equipment is attached to (301.5, 303.4).
 
   On the stack, `ability` marks a triggered ability rather than a spell
   (113.7): `%{source: id, effects: [...]}`, and `card` is its source's
@@ -30,7 +31,8 @@ defmodule Doppelgang.Object do
     counters: %{},
     token: false,
     ability: nil,
-    flashback: false
+    flashback: false,
+    attached_to: nil
   ]
 
   @type t :: %__MODULE__{}

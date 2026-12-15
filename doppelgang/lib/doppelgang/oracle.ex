@@ -79,7 +79,7 @@ defmodule Doppelgang.Oracle do
   # engine has those rules.
   @subtypes Map.new(
               ~w(plains island swamp mountain forest desert gate
-                 arcane clue food treasure spawn scion
+                 arcane clue food treasure spawn scion aura equipment germ glimmer rebel
                  angel ape artificer assassin bear beast berserker bird boar brushwagg cat
                  citizen cleric construct crab dauthi detective devil dinosaur dog drake drone
                  druid dryad eldrazi elemental elephant elf faerie fish flagbearer fox frog giant
@@ -101,7 +101,7 @@ defmodule Doppelgang.Oracle do
             "(?:creature|artifact|enchantment|land|permanent|player|opponent|spell|card|planeswalker|Plains|Island|Swamp|Mountain|Forest)" <>
             "#{@target_suffix}*)"
   # An object an effect acts on: a target, or one already mentioned.
-  @object "(?:#{@target}|it|~|that permanent|that creature)"
+  @object "(?:#{@target}|it|~|that permanent|that creature|enchanted creature|equipped creature)"
   # A player an effect acts on.
   @player "(?:you|each opponent|that player|target player(?: or planeswalker)?|target opponent)"
 
@@ -176,7 +176,10 @@ defmodule Doppelgang.Oracle do
     |> String.replace(~r/\s*\([^)]*\)/, "")
     |> String.replace(~r/^[A-Z][\w' ]* — /, "")
     |> String.replace(name, "~")
-    |> String.replace(~r/\b[Tt]his (creature|artifact|enchantment|land|spell|card|token)\b/, "~")
+    |> String.replace(
+      ~r/\b[Tt]his (creature|artifact|enchantment|land|spell|card|token|Aura|Equipment)\b/,
+      "~"
+    )
     |> String.trim()
   end
 
@@ -272,7 +275,64 @@ defmodule Doppelgang.Oracle do
                    [{:lose_life, 1, :each_opponent}, {:gain_life, 1, :you}]}
                 ])
 
-        {add(card, :triggers, battle_cry ++ prowess ++ extort), spell_text, tokens}
+        # 702.92a: "when this Equipment enters, create a 0/0 black Phyrexian Germ creature
+        # token, then attach this Equipment to it".
+        {living_weapon, card} =
+          case Enum.split_with(card.keywords, &(&1 == :living_weapon)) do
+            {[], _} ->
+              {[], card}
+
+            {_, keywords} ->
+              {[
+                 trigger(:enters, [], [{:create_tokens, 1, "Phyrexian Germ"}, {:attach_to_token}])
+               ], %{card | keywords: keywords}}
+          end
+
+        tokens =
+          if living_weapon == [], do: tokens, else: Map.put(tokens, "Phyrexian Germ", germ())
+
+        # 702.163a: "when this Equipment enters, create a 2/2 red Rebel creature token, then
+        # attach this Equipment to it".
+        {for_mirrodin, card} =
+          case Enum.split_with(card.keywords, &(&1 == :for_mirrodin)) do
+            {[], _} ->
+              {nil, card}
+
+            {_, keywords} ->
+              {effect("create a 2/2 red Rebel creature token, then attach ~ to it"),
+               %{card | keywords: keywords}}
+          end
+
+        {for_mirrodin, tokens} =
+          case for_mirrodin do
+            nil -> {[], tokens}
+            ctx -> {[trigger(:enters, [], ctx.effects)], Map.merge(tokens, ctx.tokens)}
+          end
+
+        {add(card, :triggers, battle_cry ++ prowess ++ extort ++ living_weapon ++ for_mirrodin),
+         spell_text, tokens}
+
+      # 303.4a: an Aura's enchant ability says what it can be attached to.
+      match = Regex.run(~r/^Enchant (.+)$/, line) ->
+        {Map.put(card, :enchant, requirement("target " <> Enum.at(match, 1))), spell_text, tokens}
+
+      # 702.6a: "[Cost]: Attach this Equipment to target creature you control. Equip only as
+      # a sorcery."
+      match = Regex.run(~r/^Equip ((?:\{[^}]+\})+)$/, line) ->
+        equip = %{
+          kind: :activated,
+          cost: [{:mana, mana_cost(Enum.at(match, 1))}],
+          targets: [{:creature, [{:controller, :you}]}],
+          effects: [{:attach, 0}],
+          sorcery: true
+        }
+
+        {add(card, :abilities, [equip]), spell_text, tokens}
+
+      # 604.2: a static ability of an Aura or Equipment, on what it's attached to.
+      match = Regex.run(~r/^(?:Enchanted|Equipped) (?:creature|permanent) (.+)$/, line) ->
+        static = static(Enum.at(match, 1))
+        {Map.update(card, :static, static, &merge_static(&1, static)), spell_text, tokens}
 
       # 702.29a, 702.29e: cycling and landcycling, abilities of the card in hand.
       match = Regex.run(~r/^(?:(\w+|Basic land)c|C)ycling ((?:\{[^}]+\})+)$/, line) ->
@@ -340,7 +400,9 @@ defmodule Doppelgang.Oracle do
       "battle cry" => :battle_cry,
       "devoid" => :devoid,
       "prowess" => :prowess,
-      "extort" => :extort
+      "extort" => :extort,
+      "living weapon" => :living_weapon,
+      "for mirrodin!" => :for_mirrodin
     }
 
     if Enum.all?(words, &(&1 in @keywords or Map.has_key?(special, &1))),
@@ -348,6 +410,70 @@ defmodule Doppelgang.Oracle do
   end
 
   defp trigger(event, targets, effects), do: %{when: event, targets: targets, effects: effects}
+
+  defp germ do
+    {:ok, germ, %{}} = parse("Phyrexian Germ\nCreature — Phyrexian Germ 0/0")
+    germ |> Map.drop([:name, :mana_cost]) |> Map.put(:colours, [:B])
+  end
+
+  # What an Aura or Equipment does to what it's attached to: "gets +2/+2 and has trample",
+  # "can't attack or block". Restrictions are kept with the keywords, as `:cant_attack`,
+  # `:cant_block`, `:cant_activate` and `:cant_activate_nonmana`.
+  defp static(text) do
+    text = String.trim_trailing(text, ".")
+
+    case Regex.run(~r/^gets ([+-]\d+)\/([+-]\d+)(?: and has (.+))?$/, text) do
+      [_, power, toughness | has] ->
+        %{
+          power: String.to_integer(power),
+          toughness: String.to_integer(toughness),
+          keywords: has_keywords(has)
+        }
+
+      nil ->
+        case text do
+          "has " <> has -> %{power: 0, toughness: 0, keywords: has_keywords([has])}
+          _ -> %{power: 0, toughness: 0, keywords: restrictions(text)}
+        end
+    end
+  end
+
+  defp has_keywords([]), do: []
+
+  defp has_keywords([text]) do
+    for k <- String.split(text, ~r/, and |, | and /) do
+      Map.get(@keyword_atoms, k) || throw({:unsupported, "has " <> text})
+    end
+  end
+
+  defp restrictions(text) do
+    case text do
+      "can't attack or block" ->
+        [:cant_attack, :cant_block]
+
+      "can't block" ->
+        [:cant_block]
+
+      "can't attack" ->
+        [:cant_attack]
+
+      "can't attack or block, and its activated abilities can't be activated" ->
+        [:cant_attack, :cant_block, :cant_activate]
+
+      "can't attack or block, and its activated abilities can't be activated unless they're mana abilities" ->
+        [:cant_attack, :cant_block, :cant_activate_nonmana]
+
+      _ ->
+        throw({:unsupported, text})
+    end
+  end
+
+  defp merge_static(a, b),
+    do: %{
+      power: a.power + b.power,
+      toughness: a.toughness + b.toughness,
+      keywords: a.keywords ++ b.keywords
+    }
 
   defp events("~ enters"), do: [:enters]
   defp events("~ dies"), do: [:dies]
@@ -673,6 +799,10 @@ defmodule Doppelgang.Oracle do
         {what, ctx} = object(Enum.at(match, 1), ctx)
         emit(ctx, {:return_to_hand, what})
 
+      # 701.3a: attaching an Equipment to the token just created.
+      ctx.token && text == "attach ~ to it" ->
+        emit(ctx, {:attach_to_token})
+
       # 701.46a: adapt.
       match = Regex.run(~r/^adapt (\d+)$/, text) ->
         emit(ctx, {:adapt, String.to_integer(Enum.at(match, 1))})
@@ -706,7 +836,7 @@ defmodule Doppelgang.Oracle do
 
       match =
           Regex.run(
-            ~r/^create #{@number} (\d+)\/(\d+) ([a-z, ]+?) ([A-Z][\w ]*?) ((?:artifact )?creature) tokens?(?: with (#{@keyword}(?: and #{@keyword})*|«\d+»))?$/,
+            ~r/^create #{@number} (\d+)\/(\d+) ([a-z, ]+?) ([A-Z][\w ]*?) ((?:artifact |enchantment )?creature) tokens?(?: with (#{@keyword}(?: and #{@keyword})*|«\d+»))?$/,
             text
           ) ->
         create_tokens(match, ctx)
@@ -813,6 +943,11 @@ defmodule Doppelgang.Oracle do
     do: {ctx.it || :source, ctx}
 
   defp object("~", ctx), do: {:source, ctx}
+
+  # What the Aura or Equipment that's the source is attached to (not targeted).
+  defp object(phrase, ctx) when phrase in ["enchanted creature", "equipped creature"],
+    do: {:attached, ctx}
+
   defp object(phrase, ctx), do: target(phrase, ctx)
 
   defp target(phrase, ctx) do
@@ -837,7 +972,7 @@ defmodule Doppelgang.Oracle do
             adjectives(adjectives) ++ suffixes(Enum.join(suffixes))
 
         kind(
-          nouns |> String.replace(" or planeswalker", "") |> String.split(~r/,? or |, /),
+          nouns |> String.replace(~r/,? or planeswalker/, "") |> String.split(~r/,? or |, /),
           filters
         )
 

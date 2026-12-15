@@ -36,6 +36,10 @@ defmodule Doppelgang.Characteristics do
       instant
     * `:delve` (702.66): cards exiled from its caster's graveyard pay for
       generic mana (`Doppelgang.Casting`)
+
+  Restrictions from Auras and Equipment are kept with the keywords:
+  `:cant_attack`, `:cant_block` (`Doppelgang.Combat`), `:cant_activate`
+  and `:cant_activate_nonmana` (`Doppelgang.Activation`, `Doppelgang.Mana`).
   """
 
   alias Doppelgang.Object
@@ -60,8 +64,17 @@ defmodule Doppelgang.Characteristics do
     for effect <- effects_on(game, o), reduce: 0, do: (sum -> sum + Map.fetch!(effect, key))
   end
 
-  defp effects_on(%{effects: []}, _o), do: []
-  defp effects_on(%{effects: effects}, o), do: for(e <- effects, e.object == o.id, do: e)
+  # Effects until end of turn, and the static abilities of Auras and Equipment attached to
+  # it (604.2).
+  defp effects_on(%{effects: effects, battlefield: battlefield}, o) do
+    attached =
+      for a <- battlefield, a.attached_to == o.id, a.card.static != nil, do: a.card.static
+
+    case effects do
+      [] -> attached
+      _ -> for(e <- effects, e.object == o.id, do: e) ++ attached
+    end
+  end
 
   def has?(game, %Object{} = object, keyword), do: keyword in keywords(game, object)
 end

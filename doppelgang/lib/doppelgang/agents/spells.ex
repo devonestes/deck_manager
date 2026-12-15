@@ -28,6 +28,11 @@ defmodule Doppelgang.Agents.Spells do
       turn (for the card).
     * Discard of the player's choice: in the first main phase when the
       opponent holds two or more cards.
+    * Auras: one that stops a creature attacking and blocking (or shrinks
+      it) on the opponent's most valuable creature, in its first main
+      phase; one that helps, on its own most valuable creature.
+    * Equipment: cast in its first main phase, and equipped to its most
+      valuable creature when it isn't attached to anything.
   """
 
   alias Doppelgang.{Card, Characteristics, Object, Target}
@@ -35,7 +40,8 @@ defmodule Doppelgang.Agents.Spells do
 
   @doc "A spell to cast now, or nil."
   def to_cast(view, options) do
-    removal(view, options) || trick(view, options) || tokens(view, options) ||
+    aura(view, options) || equipment(view, options) ||
+      removal(view, options) || trick(view, options) || tokens(view, options) ||
       lifegain(view, options) || draw(view, options) || tapper(view, options) ||
       mind_rot(view, options)
   end
@@ -46,6 +52,7 @@ defmodule Doppelgang.Agents.Spells do
 
     choice =
       case {Card.role(card), requirement} do
+        _ when card.enchant != nil -> aura_target(view, card, options)
         {:removal, _} -> with {id, _} <- removal_target(view, card), do: {:permanent, id}
         {:pump, _} -> with {id, _} <- trick_target(view, card), do: {:permanent, id}
         {:tap, _} -> with %{} = c <- tap_target(view), do: {:permanent, c.id}
@@ -182,6 +189,10 @@ defmodule Doppelgang.Agents.Spells do
     end)
   end
 
+  # Equip (702.6): an Equipment that isn't attached to anything.
+  defp activate?(view, source, %{effects: [{:attach, _}]}),
+    do: source.attached_to == nil and my_main_phase?(view) and creatures(view, view.player) != []
+
   defp activate?(view, source, ability) do
     damage = for({:damage, n, _} <- ability.effects, do: n) |> Enum.sum()
     them = opponent(view)
@@ -285,6 +296,63 @@ defmodule Doppelgang.Agents.Spells do
     view.step == :declare_blockers and view.stack == [] and source.id in view.attackers and
       not Enum.any?(view.blocks, fn {_, a} -> a == source.id end)
   end
+
+  ## Auras and Equipment
+
+  defp aura(view, options) do
+    Enum.find_value(options, fn
+      {:cast, id} ->
+        card = object(view.hand, id).card
+
+        if card.enchant != nil and my_main_phase?(view) and view.step == :main1 and
+             aura_worth(view, card) >= 2.0,
+           do: {:cast, id}
+
+      _ ->
+        nil
+    end)
+  end
+
+  defp equipment(view, options) do
+    Enum.find_value(options, fn
+      {:cast, id} ->
+        card = object(view.hand, id).card
+        if :equipment in card.subtypes and my_main_phase?(view), do: {:cast, id}
+
+      _ ->
+        nil
+    end)
+  end
+
+  # What the Aura is worth on its best target: the creature's value, for one that stops it
+  # (on theirs) or helps it (on ours).
+  defp aura_worth(view, card) do
+    case best_for_aura(view, card) do
+      nil -> 0.0
+      c -> Fight.value(view, c)
+    end
+  end
+
+  defp best_for_aura(view, card) do
+    whose = if Card.role(card) == :removal, do: opponent(view), else: view.player
+
+    view.battlefield
+    |> Enum.filter(
+      &(&1.controller == whose and Target.permanent?(view, &1, card.enchant, view.player, nil) and
+          not Enum.any?(view.battlefield, fn a -> a.attached_to == &1.id and a.card.enchant end))
+    )
+    |> Enum.max_by(&Fight.value(view, &1), fn -> nil end)
+  end
+
+  defp aura_target(view, card, options) do
+    case best_for_aura(view, card) do
+      nil -> with [{:target, t} | _] <- options, do: t
+      c -> {:permanent, c.id}
+    end
+  end
+
+  defp my_main_phase?(view),
+    do: view.active == view.player and view.step in [:main1, :main2] and view.stack == []
 
   ## Removal
 
@@ -591,11 +659,12 @@ defmodule Doppelgang.Agents.Spells do
 
   ## Helpers
 
+  # Spells by role (an Aura's role is judged separately: it has no spell effects).
   defp castable(view, options, role) do
     Enum.find_value(options, fn
       {:cast, id} ->
         card = object(view.hand, id).card
-        if Card.role(card) == role, do: {id, card}
+        if card.spell != nil and Card.role(card) == role, do: {id, card}
 
       _ ->
         nil

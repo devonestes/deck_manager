@@ -36,6 +36,7 @@ defmodule Doppelgang.Activation do
       for o <- s.battlefield,
           o.controller == p,
           {%{kind: :activated} = ability, i} <- Enum.with_index(Card.abilities(o.card)),
+          not restricted?(s, o),
           activatable?(s, p, o, ability),
           do: {:activate, o.id, i}
 
@@ -53,6 +54,10 @@ defmodule Doppelgang.Activation do
 
     on_battlefield ++ in_hand ++ in_graveyard
   end
+
+  # "Its activated abilities can't be activated [unless they're mana abilities]."
+  defp restricted?(s, o),
+    do: o.id in Mana.restricted(s, [:cant_activate, :cant_activate_nonmana])
 
   defp activatable?(s, p, o, ability) do
     # Its {T} or sacrifice is paid before its mana (`Casting.continue/5`), so a mana
