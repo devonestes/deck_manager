@@ -723,7 +723,7 @@ defmodule Doppelgang.Agents.Rules do
     |> Enum.any?(fn c ->
       Enum.any?(
         Card.abilities(c.card),
-        &match?(%{kind: :activated, targets: [:tapped_creature]}, &1)
+        &match?(%{kind: :activated, targets: [{:creature, [:tapped]}]}, &1)
       )
     end)
   end

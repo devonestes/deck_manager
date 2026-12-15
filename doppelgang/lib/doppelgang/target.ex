@@ -11,7 +11,6 @@ defmodule Doppelgang.Target do
       battles yet)
     * `:creature`, `{:creature, filters}`: a creature on the battlefield,
       with every filter below holding
-    * `:tapped_creature`: `{:creature, [:tapped]}`
     * `:player`, `:opponent`
     * `:spell`: a spell on the stack (113.7, 701.6: not an ability)
     * `:creature_card_in_your_graveyard`
@@ -73,7 +72,6 @@ defmodule Doppelgang.Target do
     filters =
       case requirement do
         r when r in [:any, :creature] -> []
-        :tapped_creature -> [:tapped]
         {:creature, filters} -> filters
       end
 

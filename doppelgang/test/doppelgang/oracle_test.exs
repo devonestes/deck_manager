@@ -1,0 +1,184 @@
+defmodule Doppelgang.OracleTest do
+  use ExUnit.Case, async: true
+
+  alias Doppelgang.Oracle
+
+  defp parse!(text) do
+    {:ok, card, tokens} = Oracle.parse(text)
+    {card, tokens}
+  end
+
+  defp error(text) do
+    {:error, _name, unreadable} = Oracle.parse(text)
+    unreadable
+  end
+
+  test "a spell: its name is read as `~`, its targets and effects in order" do
+    {card, _} =
+      parse!("""
+      Sign in Blood {B}{B}
+      Sorcery
+      Target player draws two cards and loses 2 life.
+      """)
+
+    assert card.mana_cost == [:B, :B] and card.types == [:sorcery]
+    assert card.spell == %{targets: [:player], effects: [{:draw, 2, 0}, {:lose_life, 2, 0}]}
+  end
+
+  test "keywords, triggered abilities, reminder text and ability words" do
+    {card, _} =
+      parse!("""
+      Owlbear {3}{G}{G}
+      Creature — Bird Bear 4/4
+      Trample (This creature can deal excess combat damage to the player it's attacking.)
+      Keen Senses — When this creature enters, draw a card.
+      """)
+
+    assert {card.power, card.toughness, card.subtypes} == {4, 4, [:bird, :bear]}
+    assert card.keywords == [:trample]
+    assert card.triggers == [%{when: :enters, targets: [], effects: [{:draw, 1, :you}]}]
+  end
+
+  test "activated abilities: costs, mana abilities and the source as `it`" do
+    {card, _} =
+      parse!("""
+      Grim Bauble {B}
+      Artifact
+      {2}{B}, {T}, Sacrifice this artifact: Surveil 2.
+      """)
+
+    assert card.abilities == [
+             %{
+               kind: :activated,
+               cost: [{:mana, [2, :B]}, :tap, :sacrifice],
+               targets: [],
+               effects: [{:surveil, 2, :you}]
+             }
+           ]
+
+    {elf, _} = parse!("Llanowar Elves {G}\nCreature — Elf Druid 1/1\n{T}: Add {G}.")
+    assert elf.abilities == [%{kind: :mana, cost: [:tap], add: %{G: 1}}]
+  end
+
+  test "basic land types give their mana abilities (305.6)" do
+    {card, _} = parse!("Tundra\nLand — Plains Island\n({T}: Add {W} or {U}.)")
+    assert card.mana_cost == [] and card.subtypes == [:plains, :island]
+    assert Enum.map(card.abilities, & &1.add) == [%{W: 1}, %{U: 1}]
+  end
+
+  test "target phrases become requirements with filters" do
+    {card, _} =
+      parse!("""
+      Flesh Burrower {1}{G}
+      Creature — Insect 2/2
+      Deathtouch
+      Whenever this creature attacks, another target creature you control gains deathtouch until end of turn.
+      """)
+
+    assert [%{targets: [{:creature, [:another, {:controller, :you}]}]}] = card.triggers
+
+    {cut_down, _} =
+      parse!("""
+      Cut Down {B}
+      Instant
+      Destroy target nonblack creature with total power and toughness 5 or less.
+      """)
+
+    assert cut_down.spell.targets == [
+             {:creature, [{:not_colour, :B}, {:max_total_power_toughness, 5}]}
+           ]
+  end
+
+  test "tokens are described by the effect that creates them (111.4)" do
+    {card, tokens} =
+      parse!("""
+      Imperial Oath {5}{W}
+      Sorcery
+      Create three 2/2 white Samurai creature tokens with vigilance. Scry 3.
+      """)
+
+    assert card.spell.effects == [{:create_tokens, 3, "Samurai"}, {:scry, 3, :you}]
+
+    assert tokens == %{
+             "Samurai" => %{
+               types: [:creature],
+               subtypes: [:samurai],
+               colours: [:W],
+               power: 2,
+               toughness: 2,
+               keywords: [:vigilance]
+             }
+           }
+  end
+
+  test "paying energy: \"if you do\" and \"that much\"" do
+    {grubs, _} =
+      parse!("""
+      Thriving Grubs {1}{R}
+      Creature — Gremlin 2/1
+      Whenever this creature attacks, you may pay {E}{E}. If you do, put a +1/+1 counter on it.
+      """)
+
+    assert [%{effects: [{:may_pay_energy, 2, [{:put_counters, :p1p1, 1, :source}]}]}] =
+             grubs.triggers
+
+    {discharge, _} =
+      parse!("""
+      Galvanic Discharge {R}
+      Instant
+      Choose target creature or planeswalker. You get {E}{E}{E}, then you may pay any amount of {E}. Galvanic Discharge deals that much damage to that permanent.
+      """)
+
+    assert discharge.spell == %{
+             targets: [:creature],
+             effects: [{:get_energy, 3, :you}, {:pay_any_energy, {:damage, :paid, 0}}]
+           }
+  end
+
+  describe "what it can't read is an error naming the text" do
+    test "an unknown sentence" do
+      assert error("Fog {G}\nInstant\nPrevent all combat damage that would be dealt this turn.") ==
+               "prevent all combat damage that would be dealt this turn"
+    end
+
+    test "an unknown keyword" do
+      assert error("Spectral Sailor {U}\nCreature — Spirit 1/1\nFlash\nFlying, ward 2") =~
+               "ward"
+    end
+
+    test "an unknown card type, subtype or mana symbol" do
+      assert error("Liliana {1}{B}{B}\nLegendary Planeswalker — Liliana") ==
+               "card type planeswalker"
+
+      assert error("Rat Colony {1}{B}\nCreature — Rat Badger 2/1") == "subtype badger"
+      assert error("Kitchen Finks {1}{G/W}{G/W}\nCreature — Ouphe 3/2") == "mana symbol G/W"
+    end
+
+    test "an optional effect the engine would always do, when that could be worse" do
+      assert error(
+               "Seer {1}{U}\nCreature — Human Wizard 1/1\nWhen this creature enters, you may draw a card."
+             ) ==
+               "you may draw a card"
+    end
+
+    @tag :tmp_dir
+    test "reading a cards file raises, listing every card it can't read", %{tmp_dir: dir} do
+      path = Path.join(dir, "cards.txt")
+
+      File.write!(path, """
+      # A comment.
+      Shock {R}
+      Instant
+      Shock deals 2 damage to any target.
+
+      Fog {G}
+      Instant
+      Prevent all combat damage that would be dealt this turn.
+      """)
+
+      error = assert_raise ArgumentError, fn -> Oracle.read!(path) end
+      assert error.message =~ "Fog: prevent all combat damage"
+      refute error.message =~ "Shock"
+    end
+  end
+end

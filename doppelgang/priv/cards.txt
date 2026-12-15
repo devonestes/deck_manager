@@ -1,0 +1,525 @@
+# The cards Doppelgang can play, as their oracle text (Scryfall), laid out like a
+# card: name and mana cost, then the type line with power/toughness, then one line
+# per paragraph of rules text. Blank lines separate cards. Doppelgang.Oracle parses
+# each into its rules; Doppelgang.Card reads this file at compile time.
+
+Accorder Paladin {1}{W}
+Creature — Human Knight 3/1
+Battle cry (Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.)
+
+Aether Chaser {1}{R}
+Creature — Human Artificer 2/1
+First strike
+When this creature enters, you get {E}{E} (two energy counters).
+Whenever this creature attacks, you may pay {E}{E}. If you do, create a 1/1 colorless Servo artifact creature token.
+
+Ambush Viper {1}{G}
+Creature — Snake 2/1
+Flash
+Deathtouch
+
+Angel's Mercy {2}{W}{W}
+Instant
+You gain 7 life.
+
+Arid Mesa
+Land
+{T}, Pay 1 life, Sacrifice this land: Search your library for a Mountain or Plains card, put it onto the battlefield, then shuffle.
+
+Attended Knight {2}{W}
+Creature — Human Knight 2/2
+First strike
+When this creature enters, create a 1/1 white Soldier creature token.
+
+Badlands
+Land — Swamp Mountain
+({T}: Add {B} or {R}.)
+
+Baleful Strix {U}{B}
+Artifact Creature — Bird 1/1
+Flying, deathtouch
+When this creature enters, draw a card.
+
+Battlegrowth {G}
+Instant
+Put a +1/+1 counter on target creature.
+
+Bayou
+Land — Swamp Forest
+({T}: Add {B} or {G}.)
+
+Beetleback Chief {2}{R}{R}
+Creature — Goblin Warrior 2/2
+When this creature enters, create two 1/1 red Goblin creature tokens.
+
+Bloodstained Mire
+Land
+{T}, Pay 1 life, Sacrifice this land: Search your library for a Swamp or Mountain card, put it onto the battlefield, then shuffle.
+
+Boggart Brute {2}{R}
+Creature — Goblin Warrior 3/2
+Menace (This creature can't be blocked except by two or more creatures.)
+
+Cast Down {1}{B}
+Instant
+Destroy target nonlegendary creature.
+
+Cloudkin Seer {2}{U}
+Creature — Elemental Wizard 2/1
+Flying
+When this creature enters, draw a card.
+
+Colossal Dreadmaw {4}{G}{G}
+Creature — Dinosaur 6/6
+Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)
+
+Consider {U}
+Instant
+Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+Draw a card.
+
+Counterspell {U}{U}
+Instant
+Counter target spell.
+
+Cut Down {B}
+Instant
+Destroy target creature with total power and toughness 5 or less.
+
+Darksteel Myr {3}
+Artifact Creature — Myr 0/1
+Indestructible (Damage and effects that say "destroy" don't destroy this creature. If its toughness is 0 or less, it still dies.)
+
+Disfigure {B}
+Instant
+Target creature gets -2/-2 until end of turn.
+
+Divination {2}{U}
+Sorcery
+Draw two cards.
+
+Doom Blade {1}{B}
+Instant
+Destroy target nonblack creature.
+
+Doomed Traveler {W}
+Creature — Human Soldier 1/1
+When this creature dies, create a 1/1 white Spirit creature token with flying.
+
+Duress {B}
+Sorcery
+Target opponent reveals their hand. You choose a noncreature, nonland card from it. That player discards that card.
+
+Elite Vanguard {W}
+Creature — Human Soldier 2/1
+
+Elvish Mystic {G}
+Creature — Elf Druid 1/1
+{T}: Add {G}.
+
+Elvish Visionary {1}{G}
+Creature — Elf Shaman 1/1
+When this creature enters, draw a card.
+
+Faerie Seer {U}
+Creature — Faerie Wizard 1/1
+Flying
+When this creature enters, scry 2. (Look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)
+
+Faithful Watchdog {G}{W}
+Creature — Dog 0/0
+Vigilance
+This creature enters with three +1/+1 counters on it.
+
+Fencing Ace {1}{W}
+Creature — Human Soldier 1/1
+Double strike (This creature deals both first-strike and regular combat damage.)
+
+Filigree Familiar {3}
+Artifact Creature — Fox 2/2
+When this creature enters, you gain 2 life.
+When this creature dies, draw a card.
+
+Flame Slash {R}
+Sorcery
+Flame Slash deals 4 damage to target creature.
+
+Flametongue Kavu {3}{R}
+Creature — Kavu 4/2
+When this creature enters, it deals 4 damage to target creature.
+
+Flesh Burrower {1}{G}
+Creature — Insect 2/2
+Deathtouch
+Whenever this creature attacks, another target creature you control gains deathtouch until end of turn.
+
+Flooded Strand
+Land
+{T}, Pay 1 life, Sacrifice this land: Search your library for a Plains or Island card, put it onto the battlefield, then shuffle.
+
+Forest
+Basic Land — Forest
+({T}: Add {G}.)
+
+Frozen Shade {2}{B}
+Creature — Shade 0/1
+{B}: This creature gets +1/+1 until end of turn.
+
+Galvanic Discharge {R}
+Instant
+Choose target creature or planeswalker. You get {E}{E}{E} (three energy counters), then you may pay any amount of {E}. Galvanic Discharge deals that much damage to that permanent.
+
+Giant Growth {G}
+Instant
+Target creature gets +3/+3 until end of turn.
+
+Giant Spider {3}{G}
+Creature — Spider 2/4
+Reach (This creature can block creatures with flying.)
+
+Gideon's Lawkeeper {W}
+Creature — Human Soldier 1/1
+{W}, {T}: Tap target creature.
+
+Gladecover Scout {G}
+Creature — Elf Scout 1/1
+Hexproof (This creature can't be the target of spells or abilities your opponents control.)
+
+Go for the Throat {1}{B}
+Instant
+Destroy target nonartifact creature.
+
+Goblin Motivator {R}
+Creature — Goblin Warrior 1/1
+{T}: Target creature gains haste until end of turn. (It can attack and {T} this turn.)
+
+Gravedigger {3}{B}
+Creature — Zombie 2/2
+When this creature enters, you may return target creature card from your graveyard to your hand.
+
+Grim Bauble {B}
+Artifact
+When this artifact enters, target creature an opponent controls gets -2/-2 until end of turn.
+{2}{B}, {T}, Sacrifice this artifact: Surveil 2. (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)
+
+Grizzly Bears {1}{G}
+Creature — Bear 2/2
+
+Gurmag Angler {6}{B}
+Creature — Zombie Fish 5/5
+Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)
+
+Guttersnipe {2}{R}
+Creature — Goblin Shaman 2/2
+Whenever you cast an instant or sorcery spell, this creature deals 2 damage to each opponent.
+
+Hooting Mandrills {5}{G}
+Creature — Ape 4/4
+Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)
+Trample
+
+Hordeling Outburst {1}{R}{R}
+Sorcery
+Create three 1/1 red Goblin creature tokens.
+
+Imperial Oath {5}{W}
+Sorcery
+Create three 2/2 white Samurai creature tokens with vigilance. Scry 3.
+
+Incinerate {1}{R}
+Instant
+Incinerate deals 3 damage to any target. A creature dealt damage this way can't be regenerated this turn.
+
+Inspiring Overseer {2}{W}
+Creature — Angel Cleric 2/1
+Flying
+When this creature enters, you gain 1 life and draw a card.
+
+Island
+Basic Land — Island
+({T}: Add {U}.)
+
+Jump {U}
+Instant
+Target creature gains flying until end of turn.
+
+Lava Axe {4}{R}
+Sorcery
+Lava Axe deals 5 damage to target player or planeswalker.
+
+Lightning Bolt {R}
+Instant
+Lightning Bolt deals 3 damage to any target.
+
+Lightning Strike {1}{R}
+Instant
+Lightning Strike deals 3 damage to any target.
+
+Liliana's Specter {1}{B}{B}
+Creature — Specter 2/1
+Flying
+When this creature enters, each opponent discards a card.
+
+Llanowar Elves {G}
+Creature — Elf Druid 1/1
+{T}: Add {G}.
+
+Llanowar Visionary {2}{G}
+Creature — Elf Druid 2/2
+When this creature enters, draw a card.
+{T}: Add {G}.
+
+Lone Missionary {1}{W}
+Creature — Kor Monk 2/1
+When this creature enters, you gain 4 life.
+
+Lys Alana Informant {1}{G}
+Creature — Elf Scout 3/1
+When this creature enters or dies, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Man-o'-War {2}{U}
+Creature — Jellyfish 2/2
+When this creature enters, return target creature to its owner's hand.
+
+Marsh Flats
+Land
+{T}, Pay 1 life, Sacrifice this land: Search your library for a Plains or Swamp card, put it onto the battlefield, then shuffle.
+
+Mind Rot {2}{B}
+Sorcery
+Target player discards two cards.
+
+Mist Raven {2}{U}{U}
+Creature — Bird 2/2
+Flying
+When this creature enters, return target creature to its owner's hand.
+
+Misty Rainforest
+Land
+{T}, Pay 1 life, Sacrifice this land: Search your library for a Forest or Island card, put it onto the battlefield, then shuffle.
+
+Mogg Fanatic {R}
+Creature — Goblin 1/1
+Sacrifice this creature: It deals 1 damage to any target.
+
+Mountain
+Basic Land — Mountain
+({T}: Add {R}.)
+
+Murder {1}{B}{B}
+Instant
+Destroy target creature.
+
+Murmuring Mystic {3}{U}
+Creature — Human Wizard 1/5
+Whenever you cast an instant or sorcery spell, create a 1/1 blue Bird Illusion creature token with flying.
+
+Owlbear {3}{G}{G}
+Creature — Bird Bear 4/4
+Trample
+Keen Senses — When this creature enters, draw a card.
+
+Perilous Myr {2}
+Artifact Creature — Phyrexian Myr 1/1
+When this creature dies, it deals 2 damage to any target.
+
+Phyrexian Arena {1}{B}{B}
+Enchantment
+At the beginning of your upkeep, you draw a card and lose 1 life.
+
+Plains
+Basic Land — Plains
+({T}: Add {W}.)
+
+Plateau
+Land — Mountain Plains
+({T}: Add {R} or {W}.)
+
+Polluted Delta
+Land
+{T}, Pay 1 life, Sacrifice this land: Search your library for an Island or Swamp card, put it onto the battlefield, then shuffle.
+
+Preordain {U}
+Sorcery
+Scry 2, then draw a card. (To scry 2, look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)
+
+Pressure Point {1}{W}
+Instant
+Tap target creature.
+Draw a card.
+
+Prodigal Sorcerer {2}{U}
+Creature — Human Wizard Sorcerer 1/1
+{T}: This creature deals 1 damage to any target.
+
+Raging Goblin {R}
+Creature — Goblin Berserker 1/1
+Haste (This creature can attack and {T} as soon as it comes under your control.)
+
+Raise the Alarm {1}{W}
+Instant
+Create two 1/1 white Soldier creature tokens.
+
+Repulse {2}{U}
+Instant
+Return target creature to its owner's hand.
+Draw a card.
+
+Rhox Veteran {3}{W}
+Creature — Rhino Soldier 2/4
+Battle cry (Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.)
+Whenever this creature attacks, tap target creature an opponent controls.
+
+Royal Assassin {1}{B}{B}
+Creature — Human Assassin 1/1
+{T}: Destroy target tapped creature.
+
+Savannah
+Land — Forest Plains
+({T}: Add {G} or {W}.)
+
+Savannah Lions {W}
+Creature — Cat 2/1
+
+Scalding Tarn
+Land
+{T}, Pay 1 life, Sacrifice this land: Search your library for an Island or Mountain card, put it onto the battlefield, then shuffle.
+
+Scrubland
+Land — Plains Swamp
+({T}: Add {W} or {B}.)
+
+Searing Spear {1}{R}
+Instant
+Searing Spear deals 3 damage to any target.
+
+Serra Angel {3}{W}{W}
+Creature — Angel 4/4
+Flying
+Vigilance (Attacking doesn't cause this creature to tap.)
+
+Serum Visionary {2}{U}
+Creature — Vedalken Wizard 2/2
+When this creature enters, draw a card, then scry 2.
+
+Serum Visions {U}
+Sorcery
+Draw a card. Scry 2.
+
+Shock {R}
+Instant
+Shock deals 2 damage to any target.
+
+Sign in Blood {B}{B}
+Sorcery
+Target player draws two cards and loses 2 life.
+
+Snakeskin Veil {G}
+Instant
+Put a +1/+1 counter on target creature you control. It gains hexproof until end of turn. (It can't be the target of spells or abilities your opponents control.)
+
+Stormfront Pegasus {1}{W}
+Creature — Pegasus 2/1
+Flying
+
+Sunlance {W}
+Sorcery
+Sunlance deals 3 damage to target nonwhite creature.
+
+Swamp
+Basic Land — Swamp
+({T}: Add {B}.)
+
+Swords to Plowshares {W}
+Instant
+Exile target creature. Its controller gains life equal to its power.
+
+Taiga
+Land — Mountain Forest
+({T}: Add {R} or {G}.)
+
+Territorial Hammerskull {2}{W}
+Creature — Dinosaur 2/3
+Whenever this creature attacks, tap target creature an opponent controls.
+
+Thriving Grubs {1}{R}
+Creature — Gremlin 2/1
+When this creature enters, you get {E}{E} (two energy counters).
+Whenever this creature attacks, you may pay {E}{E}. If you do, put a +1/+1 counter on it.
+
+Treasure Cruise {7}{U}
+Sorcery
+Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)
+Draw three cards.
+
+Tropical Island
+Land — Forest Island
+({T}: Add {G} or {U}.)
+
+Tundra
+Land — Plains Island
+({T}: Add {W} or {U}.)
+
+Typhoid Rats {B}
+Creature — Rat 1/1
+Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)
+
+Underground Sea
+Land — Island Swamp
+({T}: Add {U} or {B}.)
+
+Unsummon {U}
+Instant
+Return target creature to its owner's hand.
+
+Vampire Nighthawk {1}{B}{B}
+Creature — Vampire Shaman 2/3
+Flying
+Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)
+Lifelink (Damage dealt by this creature also causes you to gain that much life.)
+
+Vampire Sovereign {3}{B}{B}
+Creature — Vampire Noble 3/4
+Flying
+When this creature enters, target opponent loses 3 life and you gain 3 life.
+
+Verdant Catacombs
+Land
+{T}, Pay 1 life, Sacrifice this land: Search your library for a Swamp or Forest card, put it onto the battlefield, then shuffle.
+
+Volcanic Island
+Land — Island Mountain
+({T}: Add {U} or {R}.)
+
+Wall of Wood {G}
+Creature — Wall 0/3
+Defender (This creature can't attack.)
+
+Warship Scout {R}
+Creature — Human Scout 2/1
+
+# The cube's Counterspell, under another name.
+Wild Rose Rebellion {U}{U}
+Instant
+Counter target spell.
+
+Wind Drake {2}{U}
+Creature — Drake 2/2
+Flying
+
+Windswept Heath
+Land
+{T}, Pay 1 life, Sacrifice this land: Search your library for a Forest or Plains card, put it onto the battlefield, then shuffle.
+
+Wooded Foothills
+Land
+{T}, Pay 1 life, Sacrifice this land: Search your library for a Mountain or Forest card, put it onto the battlefield, then shuffle.
+
+Wreckage Wickerfolk {1}{B}
+Artifact Creature — Scarecrow 1/3
+Flying
+When this creature enters, surveil 2. (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)
+
+Youthful Knight {1}{W}
+Creature — Human Knight 2/1
+First strike

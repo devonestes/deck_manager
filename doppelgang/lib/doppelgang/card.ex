@@ -1,7 +1,9 @@
 defmodule Doppelgang.Card do
   @moduledoc """
-  A card's rules: its types, mana cost and abilities. Cards are added one at
-  a time as the engine learns to play them; asking for any other card raises.
+  A card's rules: its types, mana cost and abilities. Cards are written as
+  their oracle text in `priv/cards.txt`, which `Doppelgang.Oracle` reads at
+  compile time; a card it can't read stops the build. Asking for a card
+  that isn't there raises.
 
   Mana costs are lists of symbols: a colour (`:W`, `:U`, `:B`, `:R`, `:G`) or
   an integer for generic mana, so {2}{R} is `[2, :R]`.
@@ -63,6 +65,9 @@ defmodule Doppelgang.Card do
 
   Lands: the basics, the ten original dual lands (two basic land types
   each, so two mana abilities, 305.6) and the ten fetch lands.
+
+  Tokens (111) are described by the effects that create them, as in
+  "create a 1/1 white Soldier creature token"; `token/1` gives one by name.
   """
 
   defstruct [
@@ -86,311 +91,14 @@ defmodule Doppelgang.Card do
           %{kind: :mana, cost: [:tap], add: %{atom => pos_integer}}
           | %{kind: :activated, cost: list, targets: list, effects: list}
 
-  spell = fn types, cost, targets, effects ->
-    %{types: types, mana_cost: cost, spell: %{targets: targets, effects: effects}}
-  end
+  # Every card, read from its oracle text at compile time (`Doppelgang.Oracle`).
+  @external_resource cards_file = Path.expand("../../priv/cards.txt", __DIR__)
+  %{cards: cards, tokens: tokens} = Doppelgang.Oracle.read!(cards_file)
+  @built cards
+  @tokens tokens
 
-  creature = fn cost, power, toughness, subtypes, keywords, triggers ->
-    %{
-      types: [:creature],
-      subtypes: subtypes,
-      mana_cost: cost,
-      power: power,
-      toughness: toughness,
-      keywords: keywords,
-      triggers: triggers
-    }
-  end
-
-  @cards %{
-    "Plains" => %{supertypes: [:basic], types: [:land], subtypes: [:plains]},
-    "Island" => %{supertypes: [:basic], types: [:land], subtypes: [:island]},
-    "Swamp" => %{supertypes: [:basic], types: [:land], subtypes: [:swamp]},
-    "Mountain" => %{supertypes: [:basic], types: [:land], subtypes: [:mountain]},
-    "Forest" => %{supertypes: [:basic], types: [:land], subtypes: [:forest]},
-    "Savannah Lions" => %{
-      types: [:creature],
-      subtypes: [:cat],
-      mana_cost: [:W],
-      power: 2,
-      toughness: 1
-    },
-    "Grizzly Bears" => %{
-      types: [:creature],
-      subtypes: [:bear],
-      mana_cost: [1, :G],
-      power: 2,
-      toughness: 2
-    },
-    # Instants and sorceries with one-shot effects.
-    "Shock" => spell.([:instant], [:R], [:any], [{:damage, 2, 0}]),
-    "Lava Axe" => spell.([:sorcery], [4, :R], [:player], [{:damage, 5, 0}]),
-    "Giant Growth" => spell.([:instant], [:G], [:creature], [{:pump, 3, 3, 0}]),
-    "Disfigure" => spell.([:instant], [:B], [:creature], [{:pump, -2, -2, 0}]),
-    "Jump" => spell.([:instant], [:U], [:creature], [{:grant, [:flying], 0}]),
-    "Battlegrowth" => spell.([:instant], [:G], [:creature], [{:put_counters, :p1p1, 1, 0}]),
-    "Murder" => spell.([:instant], [1, :B, :B], [:creature], [{:destroy, 0}]),
-    # Exile, then its controller gains life equal to its power: the power it had as it
-    # was exiled (608.2h), which is what it has just before.
-    "Swords to Plowshares" =>
-      spell.([:instant], [:W], [:creature], [{:gain_life_equal_to_power, 0}, {:exile, 0}]),
-    "Unsummon" => spell.([:instant], [:U], [:creature], [{:return_to_hand, 0}]),
-    "Pressure Point" => spell.([:instant], [1, :W], [:creature], [{:tap, 0}, {:draw, 1, :you}]),
-    "Divination" => spell.([:sorcery], [2, :U], [], [{:draw, 2, :you}]),
-    "Sign in Blood" =>
-      spell.([:sorcery], [:B, :B], [:player], [{:draw, 2, 0}, {:lose_life, 2, 0}]),
-    "Angel's Mercy" => spell.([:instant], [2, :W, :W], [], [{:gain_life, 7, :you}]),
-    "Raise the Alarm" => spell.([:instant], [1, :W], [], [{:create_tokens, 2, "Soldier"}]),
-    "Mind Rot" => spell.([:sorcery], [2, :B], [:player], [{:discard, 2, 0}]),
-    # Permanents with triggered abilities.
-    "Elvish Visionary" =>
-      creature.([1, :G], 1, 1, [:elf, :shaman], [], [
-        %{when: :enters, targets: [], effects: [{:draw, 1, :you}]}
-      ]),
-    "Lone Missionary" =>
-      creature.([1, :W], 2, 1, [:kor, :monk], [], [
-        %{when: :enters, targets: [], effects: [{:gain_life, 4, :you}]}
-      ]),
-    "Attended Knight" =>
-      creature.([2, :W], 2, 2, [:human, :knight], [:first_strike], [
-        %{when: :enters, targets: [], effects: [{:create_tokens, 1, "Soldier"}]}
-      ]),
-    "Flametongue Kavu" =>
-      creature.([3, :R], 4, 2, [:kavu], [], [
-        %{when: :enters, targets: [:creature], effects: [{:damage, 4, 0}]}
-      ]),
-    "Gravedigger" =>
-      creature.([3, :B], 2, 2, [:zombie], [], [
-        %{
-          when: :enters,
-          targets: [:creature_card_in_your_graveyard],
-          effects: [{:return_to_hand, 0}]
-        }
-      ]),
-    "Doomed Traveler" =>
-      creature.([:W], 1, 1, [:human, :soldier], [], [
-        %{when: :dies, targets: [], effects: [{:create_tokens, 1, "Spirit"}]}
-      ]),
-    "Perilous Myr" =>
-      Map.put(
-        creature.([2], 1, 1, [:phyrexian, :myr], [], [
-          %{when: :dies, targets: [:any], effects: [{:damage, 2, 0}]}
-        ]),
-        :types,
-        [:artifact, :creature]
-      ),
-    "Accorder Paladin" =>
-      creature.([1, :W], 3, 1, [:human, :knight], [], [
-        %{when: :attacks, targets: [], effects: [{:pump_attackers, 1, 0, :others}]}
-      ]),
-    "Phyrexian Arena" => %{
-      types: [:enchantment],
-      mana_cost: [1, :B, :B],
-      triggers: [
-        %{when: :your_upkeep, targets: [], effects: [{:draw, 1, :you}, {:lose_life, 1, :you}]}
-      ]
-    },
-    # Permanents with activated abilities (602, `Doppelgang.Activation`).
-    "Llanowar Elves" =>
-      Map.put(creature.([:G], 1, 1, [:elf, :druid], [], []), :abilities, [
-        %{kind: :mana, cost: [:tap], add: %{G: 1}}
-      ]),
-    "Prodigal Sorcerer" =>
-      Map.put(creature.([2, :U], 1, 1, [:human, :wizard], [], []), :abilities, [
-        %{kind: :activated, cost: [:tap], targets: [:any], effects: [{:damage, 1, 0}]}
-      ]),
-    "Mogg Fanatic" =>
-      Map.put(creature.([:R], 1, 1, [:goblin], [], []), :abilities, [
-        %{kind: :activated, cost: [:sacrifice], targets: [:any], effects: [{:damage, 1, 0}]}
-      ]),
-    "Frozen Shade" =>
-      Map.put(creature.([2, :B], 0, 1, [:shade], [], []), :abilities, [
-        %{
-          kind: :activated,
-          cost: [{:mana, [:B]}],
-          targets: [],
-          effects: [{:pump, 1, 1, :source}]
-        }
-      ]),
-    "Royal Assassin" =>
-      Map.put(creature.([1, :B, :B], 1, 1, [:human, :assassin], [], []), :abilities, [
-        %{
-          kind: :activated,
-          cost: [:tap],
-          targets: [:tapped_creature],
-          effects: [{:destroy, 0}]
-        }
-      ]),
-    "Duress" => %{
-      types: [:sorcery],
-      mana_cost: [:B],
-      spell: %{
-        targets: [:opponent],
-        effects: [{:reveal_hand, 0}, {:choose_discard, 0, :noncreature_nonland}]
-      }
-    },
-    "Lightning Bolt" => %{
-      types: [:instant],
-      mana_cost: [:R],
-      spell: %{targets: [:any], effects: [{:damage, 3, 0}]}
-    },
-    "Counterspell" => %{
-      types: [:instant],
-      mana_cost: [:U, :U],
-      spell: %{targets: [:spell], effects: [{:counter, 0}]}
-    }
-  }
-
-  # Creatures whose only abilities are keywords (702):
-  # {name, types, subtypes, mana cost, power, toughness, keywords}.
-  @creatures [
-    {"Serra Angel", [:creature], [:angel], [3, :W, :W], 4, 4, [:flying, :vigilance]},
-    {"Wind Drake", [:creature], [:drake], [2, :U], 2, 2, [:flying]},
-    {"Giant Spider", [:creature], [:spider], [3, :G], 2, 4, [:reach]},
-    {"Typhoid Rats", [:creature], [:rat], [:B], 1, 1, [:deathtouch]},
-    {"Raging Goblin", [:creature], [:goblin, :berserker], [:R], 1, 1, [:haste]},
-    {"Wall of Wood", [:creature], [:wall], [:G], 0, 3, [:defender]},
-    {"Boggart Brute", [:creature], [:goblin, :warrior], [2, :R], 3, 2, [:menace]},
-    {"Youthful Knight", [:creature], [:human, :knight], [1, :W], 2, 1, [:first_strike]},
-    {"Fencing Ace", [:creature], [:human, :soldier], [1, :W], 1, 1, [:double_strike]},
-    {"Colossal Dreadmaw", [:creature], [:dinosaur], [4, :G, :G], 6, 6, [:trample]},
-    {"Vampire Nighthawk", [:creature], [:vampire, :shaman], [1, :B, :B], 2, 3,
-     [:flying, :deathtouch, :lifelink]},
-    {"Darksteel Myr", [:artifact, :creature], [:myr], [3], 0, 1, [:indestructible]},
-    {"Gladecover Scout", [:creature], [:elf, :scout], [:G], 1, 1, [:hexproof]},
-    {"Ambush Viper", [:creature], [:snake], [1, :G], 2, 1, [:flash, :deathtouch]}
-  ]
-
-  @cards Map.merge(
-           @cards,
-           Map.new(@creatures, fn {name, types, subtypes, cost, power, toughness, keywords} ->
-             {name,
-              %{
-                types: types,
-                subtypes: subtypes,
-                mana_cost: cost,
-                power: power,
-                toughness: toughness,
-                keywords: keywords
-              }}
-           end)
-         )
-
-  @cards Map.merge(@cards, Doppelgang.Card.Cube.cards())
-
-  # The original dual lands: no abilities printed, just two basic land types, each
-  # giving its mana ability (305.6). Not basic: they're limited to four (100.2a).
-  @duals [
-    {"Tundra", :plains, :island},
-    {"Underground Sea", :island, :swamp},
-    {"Badlands", :swamp, :mountain},
-    {"Taiga", :mountain, :forest},
-    {"Savannah", :forest, :plains},
-    {"Scrubland", :plains, :swamp},
-    {"Volcanic Island", :island, :mountain},
-    {"Bayou", :swamp, :forest},
-    {"Plateau", :mountain, :plains},
-    {"Tropical Island", :forest, :island}
-  ]
-
-  # Fetch lands: "{T}, Pay 1 life, Sacrifice this land: Search your library for a
-  # [type] or [type] card, put it onto the battlefield, then shuffle."
-  @fetches [
-    {"Flooded Strand", :plains, :island},
-    {"Polluted Delta", :island, :swamp},
-    {"Bloodstained Mire", :swamp, :mountain},
-    {"Wooded Foothills", :mountain, :forest},
-    {"Windswept Heath", :forest, :plains},
-    {"Marsh Flats", :plains, :swamp},
-    {"Scalding Tarn", :island, :mountain},
-    {"Verdant Catacombs", :swamp, :forest},
-    {"Arid Mesa", :mountain, :plains},
-    {"Misty Rainforest", :forest, :island}
-  ]
-
-  @cards Map.merge(
-           @cards,
-           Map.new(@duals, fn {name, a, b} -> {name, %{types: [:land], subtypes: [a, b]}} end)
-         )
-
-  @cards Map.merge(
-           @cards,
-           Map.new(@fetches, fn {name, a, b} ->
-             {name,
-              %{
-                types: [:land],
-                abilities: [
-                  %{
-                    kind: :activated,
-                    cost: [:tap, {:life, 1}, :sacrifice],
-                    targets: [],
-                    effects: [{:search_land, [a, b]}]
-                  }
-                ]
-              }}
-           end)
-         )
-
-  # 305.6: each basic land type gives its land "{T}: Add [mana]".
+  # 305.6: the colour of mana each basic land type gives.
   @basic_land_mana %{plains: :W, island: :U, swamp: :B, mountain: :R, forest: :G}
-
-  # Every card built once, with its intrinsic mana abilities (305.6) first.
-  @built Map.new(@cards, fn {name, attrs} ->
-           intrinsic =
-             for type <- Map.get(attrs, :subtypes, []), Map.has_key?(@basic_land_mana, type) do
-               %{kind: :mana, cost: [:tap], add: %{@basic_land_mana[type] => 1}}
-             end
-
-           attrs =
-             attrs
-             |> Map.put(:name, name)
-             |> Map.put(:abilities, intrinsic ++ Map.get(attrs, :abilities, []))
-
-           {name, attrs}
-         end)
-
-  # 111.4: a token's characteristics are set by the effect that creates it.
-  @tokens %{
-    "Soldier" => %{
-      types: [:creature],
-      subtypes: [:soldier],
-      colours: [:W],
-      power: 1,
-      toughness: 1
-    },
-    "Spirit" => %{
-      types: [:creature],
-      subtypes: [:spirit],
-      colours: [:W],
-      power: 1,
-      toughness: 1,
-      keywords: [:flying]
-    },
-    "Goblin" => %{types: [:creature], subtypes: [:goblin], colours: [:R], power: 1, toughness: 1},
-    "Samurai" => %{
-      types: [:creature],
-      subtypes: [:samurai],
-      colours: [:W],
-      power: 2,
-      toughness: 2,
-      keywords: [:vigilance]
-    },
-    "Servo" => %{
-      types: [:artifact, :creature],
-      subtypes: [:servo],
-      colours: [],
-      power: 1,
-      toughness: 1
-    },
-    "Bird Illusion" => %{
-      types: [:creature],
-      subtypes: [:bird, :illusion],
-      colours: [:U],
-      power: 1,
-      toughness: 1,
-      keywords: [:flying]
-    }
-  }
 
   @doc "Tokens effects can create, by name."
   def tokens, do: Map.keys(@tokens)
@@ -408,10 +116,10 @@ defmodule Doppelgang.Card do
   end
 
   @doc "Names of every card the engine can play."
-  def known, do: Map.keys(@cards)
+  def known, do: Map.keys(@built)
 
   @doc "Whether a name is a card's (tokens aren't cards, 111.1)."
-  def card?(name), do: Map.has_key?(@cards, name)
+  def card?(name), do: Map.has_key?(@built, name)
 
   def land?(%__MODULE__{types: types}), do: :land in types
 

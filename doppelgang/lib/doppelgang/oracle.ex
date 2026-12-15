@@ -1,0 +1,621 @@
+defmodule Doppelgang.Oracle do
+  @moduledoc """
+  Reads cards' rules from their oracle text, so that cards are written down
+  as they're printed rather than programmed one by one.
+
+  Cards come from `priv/cards.txt`, laid out like a card: the name and mana
+  cost, then the type line with power/toughness, then a line per paragraph
+  of rules text. `parse/1` turns one into the attributes `Doppelgang.Card`
+  keeps (see there for what each means), plus the tokens its effects create.
+
+  Rules text is read a line at a time, after dropping reminder text (in
+  parentheses, 207.2a) and ability words (207.2c), and writing `~` for the
+  card's name and for "this creature", "this artifact" and so on (201.5).
+  A line is one of:
+
+    * keywords, comma separated ("Flying, deathtouch", 702)
+    * a triggered ability: "When/Whenever/At [event], [effect]" (603)
+    * an activated ability: "[cost]: [effect]" (602); "{T}: Add {G}" is a
+      mana ability (605)
+    * "~ enters with N +1/+1 counters on it" (614.1c)
+    * for an instant or sorcery, its effect (with all such lines together)
+
+  An effect is a sequence of sentences, each a sequence of clauses joined
+  by "then" or "and". The grammar below covers the sentences of the cards
+  so far; anything else is an error naming the text it couldn't read, so a
+  new card shows what grammar it needs.
+  """
+
+  @numbers %{
+    "a" => 1,
+    "an" => 1,
+    "one" => 1,
+    "two" => 2,
+    "three" => 3,
+    "four" => 4,
+    "five" => 5,
+    "six" => 6,
+    "seven" => 7,
+    "eight" => 8,
+    "nine" => 9,
+    "ten" => 10
+  }
+  @number_word "(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|\\d+)"
+  @number "(#{@number_word})"
+
+  @keywords [
+    "first strike",
+    "double strike",
+    "flying",
+    "deathtouch",
+    "trample",
+    "vigilance",
+    "reach",
+    "menace",
+    "lifelink",
+    "haste",
+    "defender",
+    "indestructible",
+    "hexproof",
+    "flash",
+    "delve"
+  ]
+  @keyword "(?:" <> Enum.join(@keywords, "|") <> ")"
+  @keyword_atoms Map.new(@keywords, &{&1, :"#{String.replace(&1, " ", "_")}"})
+
+  # Every word the parser turns into an atom comes from one of these lists, so a card
+  # with a type, supertype, subtype, keyword or colour the engine doesn't know is an
+  # error rather than a card the engine half understands. Subtypes don't change the
+  # rules (except basic land types, 305.6); add a new card's here.
+  @colours %{"white" => :W, "blue" => :U, "black" => :B, "red" => :R, "green" => :G}
+  @mana %{"W" => :W, "U" => :U, "B" => :B, "R" => :R, "G" => :G}
+  @supertypes Map.new(~w(basic legendary snow)a, &{Atom.to_string(&1), &1})
+  @types Map.new(
+           ~w(land creature artifact enchantment instant sorcery)a,
+           &{Atom.to_string(&1), &1}
+         )
+  @subtypes Map.new(
+              ~w(plains island swamp mountain forest
+                 angel ape artificer assassin bear berserker bird cat cleric dinosaur dog drake
+                 druid elemental elf faerie fish fox goblin gremlin human illusion insect jellyfish
+                 kavu knight kor monk myr noble pegasus phyrexian rat rhino samurai scarecrow
+                 scout servo shade shaman snake soldier sorcerer specter spider spirit vampire
+                 vedalken wall warrior wizard zombie)a,
+              &{Atom.to_string(&1), &1}
+            )
+
+  # "target ..." as printed: what's targeted (115), see `Doppelgang.Target`.
+  @target "(?:any target|(?:another )?target (?:(?:non\\w+|tapped) )*" <>
+            "(?:creature card from your graveyard|creature|player|opponent|spell)" <>
+            "(?: or planeswalker)?(?: an opponent controls| you control)?" <>
+            "(?: with total power and toughness \\d+ or less)?)"
+  # An object an effect acts on: a target, or one already mentioned.
+  @object "(?:#{@target}|it|~|that permanent|that creature)"
+  # A player an effect acts on.
+  @player "(?:you|each opponent|that player|target player(?: or planeswalker)?|target opponent)"
+
+  @doc """
+  Every card in a cards file: `%{cards: %{name => attributes}, tokens:
+  %{name => attributes}}`. Raises listing every card it can't read.
+  """
+  def read!(path) do
+    results =
+      path
+      |> File.read!()
+      |> String.split("\n")
+      |> Enum.reject(&String.starts_with?(&1, "#"))
+      |> Enum.join("\n")
+      |> String.split(~r/\n\s*\n/, trim: true)
+      |> Enum.map(&parse/1)
+
+    case for {:error, name, text} <- results, do: "  #{name}: #{text}" do
+      [] ->
+        %{
+          cards: Map.new(for {:ok, card, _} <- results, do: {card.name, card}),
+          tokens: Enum.reduce(for({:ok, _, tokens} <- results, do: tokens), %{}, &merge_tokens/2)
+        }
+
+      errors ->
+        raise ArgumentError, "can't read the rules of:\n" <> Enum.join(errors, "\n")
+    end
+  end
+
+  defp merge_tokens(tokens, acc) do
+    Map.merge(acc, tokens, fn name, a, b ->
+      if a == b, do: a, else: raise(ArgumentError, "two different #{name} tokens")
+    end)
+  end
+
+  @doc """
+  One card's rules from its text (see the module doc): `{:ok, attributes,
+  tokens}`, or `{:error, name, text}` with the text it couldn't read.
+  """
+  def parse(text) do
+    [head, type_line | lines] = text |> String.split("\n", trim: true) |> Enum.map(&String.trim/1)
+    [_, name, cost] = Regex.run(~r/^(.*?)\s*((?:\{[^}]+\})*)$/, head)
+
+    try do
+      card = Map.merge(%{name: name, mana_cost: mana_cost(cost)}, type_line(type_line))
+      spell? = Enum.any?(card.types, &(&1 in [:instant, :sorcery]))
+
+      {card, spell_text, tokens} =
+        lines
+        |> Enum.map(&normalise(&1, name))
+        |> Enum.reject(&(&1 == ""))
+        |> Enum.reduce({card, [], %{}}, fn line, acc -> line(line, spell?, acc) end)
+
+      {card, tokens} =
+        if spell? do
+          ctx = effect(Enum.join(spell_text, " "))
+
+          {Map.put(card, :spell, %{targets: ctx.targets, effects: ctx.effects}),
+           Map.merge(tokens, ctx.tokens)}
+        else
+          {card, tokens}
+        end
+
+      {:ok, Map.update(card, :abilities, intrinsic(card), &(intrinsic(card) ++ &1)), tokens}
+    catch
+      {:unsupported, text} -> {:error, name, text}
+    end
+  end
+
+  defp normalise(line, name) do
+    line
+    |> String.replace(~r/\s*\([^)]*\)/, "")
+    |> String.replace(~r/^[A-Z][\w' ]* — /, "")
+    |> String.replace(name, "~")
+    |> String.replace(~r/\b[Tt]his (creature|artifact|enchantment|land|spell)\b/, "~")
+    |> String.trim()
+  end
+
+  ## Mana costs and type lines
+
+  defp mana_cost(cost) do
+    for [_, symbol] <- Regex.scan(~r/\{([^}]+)\}/, cost) do
+      case Integer.parse(symbol) do
+        {n, ""} -> n
+        _ -> known(@mana, symbol, "mana symbol")
+      end
+    end
+  end
+
+  defp type_line(line) do
+    [_, types, power, toughness | _] = Regex.run(~r/^(.+?)(?: (\d+)\/(\d+))?$/, line) ++ ["", ""]
+
+    {main, sub} =
+      case String.split(types, " — ") do
+        [main, sub] -> {main, sub}
+        [main] -> {main, ""}
+      end
+
+    {supertypes, types} = main |> words() |> Enum.split_with(&Map.has_key?(@supertypes, &1))
+
+    pt =
+      if power == "",
+        do: %{},
+        else: %{power: String.to_integer(power), toughness: String.to_integer(toughness)}
+
+    Map.merge(pt, %{
+      supertypes: Enum.map(supertypes, &known(@supertypes, &1, "supertype")),
+      types: Enum.map(types, &known(@types, &1, "card type")),
+      subtypes: subtypes(sub)
+    })
+  end
+
+  defp words(text), do: text |> String.downcase() |> String.split(" ", trim: true)
+
+  defp subtypes(text), do: text |> words() |> Enum.map(&known(@subtypes, &1, "subtype"))
+
+  defp known(map, word, what) do
+    case map do
+      %{^word => atom} -> atom
+      _ -> throw({:unsupported, "#{what} #{word}"})
+    end
+  end
+
+  # 305.6: a basic land type gives its land "{T}: Add [mana]".
+  @land_mana %{plains: :W, island: :U, swamp: :B, mountain: :R, forest: :G}
+  @land_mana_names Map.new(@land_mana, fn {type, _} -> {Atom.to_string(type), type} end)
+
+  defp intrinsic(card) do
+    for type <- card.subtypes, colour = @land_mana[type], do: mana_ability([:tap], colour)
+  end
+
+  defp mana_ability(cost, colour), do: %{kind: :mana, cost: cost, add: %{colour => 1}}
+
+  ## Lines
+
+  defp line(line, spell?, {card, spell_text, tokens}) do
+    cond do
+      keywords = keywords(line) ->
+        {battle_cry, keywords} = Enum.split_with(keywords, &(&1 == :battle_cry))
+        card = Map.update(card, :keywords, keywords, &(&1 ++ keywords))
+        # 702.91a: "whenever this creature attacks, each other attacking creature gets +1/+0".
+        battle_cry =
+          for _ <- battle_cry, do: trigger(:attacks, [], [{:pump_attackers, 1, 0, :others}])
+
+        {add(card, :triggers, battle_cry), spell_text, tokens}
+
+      match = Regex.run(~r/^(?:When|Whenever|At) (.+?), (.+)$/, line) ->
+        [_, event, text] = match
+        ctx = effect(text)
+        triggers = for e <- events(event), do: trigger(e, ctx.targets, ctx.effects)
+        {add(card, :triggers, triggers), spell_text, Map.merge(tokens, ctx.tokens)}
+
+      match = Regex.run(~r/^~ enters with #{@number} \+1\/\+1 counters? on it\.$/, line) ->
+        {Map.put(card, :enters_with, %{p1p1: number(Enum.at(match, 1))}), spell_text, tokens}
+
+      match = Regex.run(~r/^([^:]+): (.+)$/, line) ->
+        [_, cost, text] = match
+        {ability, ability_tokens} = activated(cost(cost), text)
+        {add(card, :abilities, [ability]), spell_text, Map.merge(tokens, ability_tokens)}
+
+      spell? ->
+        {card, spell_text ++ [line], tokens}
+
+      true ->
+        throw({:unsupported, line})
+    end
+  end
+
+  defp add(card, key, items), do: Map.update(card, key, items, &(&1 ++ items))
+
+  defp keywords(line) do
+    words = line |> String.downcase() |> String.split(", ")
+
+    if Enum.all?(words, &(&1 in @keywords or &1 == "battle cry")),
+      do: Enum.map(words, &Map.get(@keyword_atoms, &1, :battle_cry))
+  end
+
+  defp trigger(event, targets, effects), do: %{when: event, targets: targets, effects: effects}
+
+  defp events("~ enters"), do: [:enters]
+  defp events("~ dies"), do: [:dies]
+  defp events("~ enters or dies"), do: [:enters, :dies]
+  defp events("~ attacks"), do: [:attacks]
+  defp events("the beginning of your upkeep"), do: [:your_upkeep]
+  defp events("you cast an instant or sorcery spell"), do: [:you_cast_instant_or_sorcery]
+  defp events(event), do: throw({:unsupported, event})
+
+  defp cost(text) do
+    for part <- String.split(text, ", ") do
+      cond do
+        part == "{T}" ->
+          :tap
+
+        part == "Sacrifice ~" ->
+          :sacrifice
+
+        match = Regex.run(~r/^Pay (\d+) life$/, part) ->
+          {:life, String.to_integer(Enum.at(match, 1))}
+
+        part =~ ~r/^(\{[^}T]+\})+$/ ->
+          {:mana, mana_cost(part)}
+
+        true ->
+          throw({:unsupported, text})
+      end
+    end
+  end
+
+  defp activated(cost, text) do
+    case Regex.run(~r/^Add \{([WUBRG])\}\.$/, text) do
+      [_, colour] ->
+        {mana_ability(cost, @mana[colour]), %{}}
+
+      nil ->
+        ctx = effect(text)
+        {%{kind: :activated, cost: cost, targets: ctx.targets, effects: ctx.effects}, ctx.tokens}
+    end
+  end
+
+  ## Effects
+
+  # What reading an effect keeps track of: the targets so far, the effects so far, the
+  # tokens they create, the subject of the sentence ("target player draws two cards and
+  # loses 2 life"), the player and object last mentioned ("that player", "it"), and whether
+  # an amount of energy has just been paid ("deals that much damage").
+  defp effect(text) do
+    ctx = %{
+      targets: [],
+      effects: [],
+      tokens: %{},
+      subject: :you,
+      player: nil,
+      it: nil,
+      paid: false
+    }
+
+    text
+    |> String.trim_trailing(".")
+    |> String.split(~r/\.\s+/)
+    |> Enum.map(&lower_first/1)
+    |> sentences(ctx)
+  end
+
+  defp lower_first(text), do: String.replace(text, ~r/^[A-Z]/, &String.downcase/1)
+
+  defp sentences([], ctx), do: ctx
+
+  # "You may pay {E}{E}. If you do, [effects]" (107.14, 122.1f).
+  defp sentences([pay, "if you do, " <> then | rest], ctx) do
+    case Regex.run(~r/^you may pay ((?:\{E\})+)$/, pay) do
+      [_, energy] ->
+        inner = sentences([then], %{ctx | effects: []})
+        effect = {:may_pay_energy, energy(energy), inner.effects}
+        sentences(rest, %{inner | effects: ctx.effects ++ [effect]})
+
+      nil ->
+        throw({:unsupported, pay})
+    end
+  end
+
+  # Duress: "You choose a noncreature, nonland card from it. That player discards that card."
+  defp sentences([choose, "that player discards that card" | rest], ctx) do
+    case Regex.run(~r/^you choose an? ((?:non\w+(?:, )?)+) card from it$/, choose) do
+      [_, kinds] ->
+        kind = known(%{"noncreature, nonland" => :noncreature_nonland}, kinds, "card kind")
+        sentences(rest, emit(ctx, {:choose_discard, ctx.player, kind}))
+
+      nil ->
+        throw({:unsupported, choose})
+    end
+  end
+
+  defp sentences([sentence | rest], ctx) do
+    ctx = %{ctx | subject: :you}
+
+    ctx =
+      case sentence(sentence, ctx) do
+        :clauses ->
+          sentence
+          |> String.split(~r/,? then |,? and (?=you |draws? |loses? |gains? |discards? )/)
+          |> Enum.reduce(ctx, &clause(may(&1), &2))
+
+        ctx ->
+          ctx
+      end
+
+    sentences(rest, ctx)
+  end
+
+  # Sentences read whole, before splitting into clauses.
+  defp sentence(text, ctx) do
+    cond do
+      # 701.19: fetch lands.
+      match =
+          Regex.run(
+            ~r/^search your library for an? (\w+) or (\w+) card, put it onto the battlefield, then shuffle$/,
+            text
+          ) ->
+        [_, a, b] = match
+        emit(ctx, {:search_land, [land_type(a), land_type(b)]})
+
+      # Nothing regenerates yet (701.15), so this does nothing.
+      text == "a creature dealt damage this way can't be regenerated this turn" ->
+        ctx
+
+      true ->
+        :clauses
+    end
+  end
+
+  defp land_type(name), do: known(@land_mana_names, String.downcase(name), "land type")
+
+  # "You may" (an optional effect): the engine always does it, which is only the same when
+  # doing it is never worse. Returning a card to your hand is never worse; anything else
+  # needs a choice the engine doesn't have yet.
+  defp may("you may return " <> rest), do: "return " <> rest
+  defp may("you may pay any amount of {E}" = text), do: text
+  defp may("you may " <> _ = text), do: throw({:unsupported, text})
+  defp may(text), do: text
+
+  defp clause(text, ctx) do
+    cond do
+      text == "you may pay any amount of {E}" ->
+        %{ctx | paid: true}
+
+      match =
+          Regex.run(
+            ~r/^(?:#{@object} )?deals? (#{@number_word}|that much) damage to (each opponent|#{@object})$/,
+            text
+          ) ->
+        [_, amount, to] = match
+        {to, ctx} = if to == "each opponent", do: {:each_opponent, ctx}, else: object(to, ctx)
+
+        if amount == "that much",
+          do: emit(%{ctx | paid: false}, {:pay_any_energy, {:damage, :paid, to}}),
+          else: emit(ctx, {:damage, number(amount), to})
+
+      # 608.2h: the life is its power as it last existed, so it's gained just before the
+      # creature is exiled (which the engine reads from the creature while it's there).
+      text == "its controller gains life equal to its power" ->
+        {effects, [last]} = Enum.split(ctx.effects, -1)
+        effect = {:gain_life_equal_to_power, ctx.it}
+
+        if last == {:exile, ctx.it},
+          do: %{ctx | effects: effects ++ [effect, last]},
+          else: emit(ctx, effect)
+
+      match = Regex.run(~r/^(?:(#{@player}) )?(draw|discard)s? #{@number} cards?$/, text) ->
+        [_, who, verb, n] = match
+        {who, ctx} = player(who, ctx)
+
+        emit(
+          ctx,
+          {known(%{"draw" => :draw, "discard" => :discard}, verb, "verb"), number(n), who}
+        )
+
+      match = Regex.run(~r/^(?:(#{@player}) )?(gain|lose)s? (\d+) life$/, text) ->
+        [_, who, verb, n] = match
+        {who, ctx} = player(who, ctx)
+
+        emit(
+          ctx,
+          {known(%{"gain" => :gain_life, "lose" => :lose_life}, verb, "verb"),
+           String.to_integer(n), who}
+        )
+
+      match = Regex.run(~r/^(?:(#{@player}) )?gets? ((?:\{E\})+)$/, text) ->
+        [_, who, energy] = match
+        {who, ctx} = player(who, ctx)
+        emit(ctx, {:get_energy, energy(energy), who})
+
+      match = Regex.run(~r/^(#{@player}) reveals their hand$/, text) ->
+        {who, ctx} = player(Enum.at(match, 1), ctx)
+        emit(ctx, {:reveal_hand, who})
+
+      match = Regex.run(~r/^(scry|surveil) (\d+)$/, text) ->
+        [_, verb, n] = match
+
+        emit(
+          ctx,
+          {known(%{"scry" => :scry, "surveil" => :surveil}, verb, "verb"), String.to_integer(n),
+           :you}
+        )
+
+      match = Regex.run(~r/^(#{@object}) gets? ([+-]\d+)\/([+-]\d+) until end of turn$/, text) ->
+        [_, what, power, toughness] = match
+        {what, ctx} = object(what, ctx)
+        emit(ctx, {:pump, String.to_integer(power), String.to_integer(toughness), what})
+
+      match =
+          Regex.run(
+            ~r/^(#{@object}) gains? (#{@keyword}(?: and #{@keyword})*) until end of turn$/,
+            text
+          ) ->
+        [_, what, keywords] = match
+        {what, ctx} = object(what, ctx)
+        keywords = for k <- String.split(keywords, " and "), do: @keyword_atoms[k]
+        emit(ctx, {:grant, keywords, what})
+
+      match = Regex.run(~r/^(destroy|exile|tap|counter) (#{@object})$/, text) ->
+        [_, verb, what] = match
+        {what, ctx} = object(what, ctx)
+        verbs = %{"destroy" => :destroy, "exile" => :exile, "tap" => :tap, "counter" => :counter}
+        emit(ctx, {known(verbs, verb, "verb"), what})
+
+      match = Regex.run(~r/^return (#{@object}) to (?:its owner's|your) hand$/, text) ->
+        {what, ctx} = object(Enum.at(match, 1), ctx)
+        emit(ctx, {:return_to_hand, what})
+
+      match = Regex.run(~r/^put #{@number} \+1\/\+1 counters? on (#{@object})$/, text) ->
+        [_, n, what] = match
+        {what, ctx} = object(what, ctx)
+        emit(ctx, {:put_counters, :p1p1, number(n), what})
+
+      match = Regex.run(~r/^choose (#{@target})$/, text) ->
+        {_, ctx} = object(Enum.at(match, 1), ctx)
+        ctx
+
+      match =
+          Regex.run(
+            ~r/^create #{@number} (\d+)\/(\d+) ([a-z, ]+?) ([A-Z][\w ]*?) ((?:artifact )?creature) tokens?(?: with (#{@keyword}(?: and #{@keyword})*))?$/,
+            text
+          ) ->
+        create_tokens(match, ctx)
+
+      true ->
+        throw({:unsupported, text})
+    end
+  end
+
+  # 111.4: a token's name is its subtypes plus "Token"; here, just its subtypes.
+  defp create_tokens([_, n, power, toughness, colours, subtypes, types | keywords], ctx) do
+    colours =
+      for c <- String.split(colours, ~r/,? and |, /),
+          c != "colorless",
+          do: Map.get(@colours, c) || throw({:unsupported, c})
+
+    keywords =
+      for k <- keywords, k != "", k <- String.split(k, " and "), do: @keyword_atoms[k]
+
+    token =
+      %{
+        types: types |> String.split(" ") |> Enum.map(&known(@types, &1, "card type")),
+        subtypes: subtypes(subtypes),
+        colours: colours,
+        power: String.to_integer(power),
+        toughness: String.to_integer(toughness)
+      }
+      |> then(&if keywords == [], do: &1, else: Map.put(&1, :keywords, keywords))
+
+    ctx = %{ctx | tokens: Map.put(ctx.tokens, subtypes, token)}
+    emit(ctx, {:create_tokens, number(n), subtypes})
+  end
+
+  defp energy(symbols), do: length(Regex.scan(~r/\{E\}/, symbols))
+
+  defp emit(ctx, effect), do: %{ctx | effects: ctx.effects ++ [effect]}
+
+  defp number(text), do: Map.get_lazy(@numbers, text, fn -> String.to_integer(text) end)
+
+  # The player an effect acts on, as `who` in an effect: :you, :each_opponent or the index
+  # of a target. With no subject, the sentence's subject so far.
+  defp player("", ctx), do: {ctx.subject, ctx}
+  defp player("you", ctx), do: {:you, %{ctx | subject: :you}}
+  defp player("each opponent", ctx), do: {:each_opponent, %{ctx | subject: :each_opponent}}
+  defp player("that player", ctx), do: {ctx.player, %{ctx | subject: ctx.player}}
+
+  defp player(phrase, ctx) do
+    {i, ctx} = target(phrase, ctx)
+    {i, %{ctx | subject: i, player: i}}
+  end
+
+  # The object an effect acts on: the index of a target, or :source for the ability's own
+  # permanent ("it" with nothing targeted yet).
+  defp object(phrase, ctx) when phrase in ["it", "that permanent", "that creature"],
+    do: {ctx.it || :source, ctx}
+
+  defp object("~", ctx), do: {:source, ctx}
+  defp object(phrase, ctx), do: target(phrase, ctx)
+
+  defp target(phrase, ctx) do
+    i = length(ctx.targets)
+    ctx = %{ctx | targets: ctx.targets ++ [requirement(phrase)], it: i}
+    {i, if(requirement(phrase) in [:player, :opponent], do: %{ctx | player: i}, else: ctx)}
+  end
+
+  defp requirement("any target"), do: :any
+
+  defp requirement(phrase) do
+    case Regex.run(
+           ~r/^(another )?target ((?:(?:non\w+|tapped) )*)(creature card from your graveyard|creature|player|opponent|spell)(?: or planeswalker)?(?: (an opponent|you) controls?)?(?: with total power and toughness (\d+) or less)?$/,
+           phrase
+         ) do
+      [_, _, "", "player" | _] -> :player
+      [_, _, "", "opponent" | _] -> :opponent
+      [_, _, "", "spell" | _] -> :spell
+      [_, _, "", "creature card from your graveyard" | _] -> :creature_card_in_your_graveyard
+      [_, another, prefixes, "creature" | rest] -> creature(another, prefixes, rest)
+      _ -> throw({:unsupported, phrase})
+    end
+  end
+
+  defp creature(another, prefixes, rest) do
+    [controller, total] = rest ++ List.duplicate("", 2 - length(rest))
+
+    filters =
+      if(another == "", do: [], else: [:another]) ++
+        Enum.map(String.split(prefixes, " ", trim: true), &prefix/1) ++
+        case controller do
+          "" -> []
+          "you" -> [{:controller, :you}]
+          "an opponent" -> [{:controller, :opponent}]
+        end ++
+        if(total == "", do: [], else: [{:max_total_power_toughness, String.to_integer(total)}])
+
+    if filters == [], do: :creature, else: {:creature, filters}
+  end
+
+  defp prefix("tapped"), do: :tapped
+
+  defp prefix("non" <> word) do
+    cond do
+      colour = @colours[word] -> {:not_colour, colour}
+      supertype = @supertypes[word] -> {:not_supertype, supertype}
+      true -> {:not_type, known(@types, word, "card type")}
+    end
+  end
+end
