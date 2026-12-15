@@ -50,13 +50,36 @@ defmodule Doppelgang.Characteristics do
 
   @doc "Toughness (208.3)."
   def toughness(game, %Object{card: card} = o),
-    do: card.toughness + Map.get(o.counters, :p1p1, 0) + modify(game, o, :toughness)
+    do:
+      card.toughness + Map.get(o.counters, :p1p1, 0) - Map.get(o.counters, :m0m1, 0) +
+        modify(game, o, :toughness)
+
+  # 122.1b: a keyword counter gives the permanent that keyword.
+  @keyword_counters [
+    :flying,
+    :first_strike,
+    :double_strike,
+    :deathtouch,
+    :haste,
+    :hexproof,
+    :indestructible,
+    :lifelink,
+    :menace,
+    :reach,
+    :trample,
+    :vigilance
+  ]
 
   @doc "The keyword abilities the object has: printed ones and any granted (layer 6)."
   def keywords(game, %Object{card: card} = o) do
     # 702.84a: an unearthed permanent has haste; 702.152a: so does a blitzed one.
     own =
       if o.unearthed or o.cast_with == :blitz, do: [:haste | card.keywords], else: card.keywords
+
+    own =
+      if o.counters == %{},
+        do: own,
+        else: Enum.uniq(own ++ for({k, n} <- o.counters, n > 0, k in @keyword_counters, do: k))
 
     case effects_on(game, o) do
       [] -> own

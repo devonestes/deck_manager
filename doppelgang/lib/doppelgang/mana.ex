@@ -2,9 +2,17 @@ defmodule Doppelgang.Mana do
   @moduledoc """
   Mana pools and costs. A pool is a map of colour to amount; a cost is a
   list of symbols (see `Doppelgang.Card`).
+
+  `:any` in a pool is mana of any colour whose colour hasn't been chosen
+  yet, from Fertile Ground ("adds an additional one mana of any color",
+  106.12a). Simplification: its colour is chosen as it's spent rather than
+  as it's added, which is never worse for its player, and saves a choice
+  in the middle of paying a cost.
   """
 
   alias Doppelgang.{Activation, Card, State}
+
+  @colours ~w(W U B R G)a
 
   def add(pool, mana), do: Map.merge(pool, mana, fn _, a, b -> a + b end)
 
@@ -14,6 +22,8 @@ defmodule Doppelgang.Mana do
   end
 
   defp pays?(_colour, n) when is_integer(n), do: true
+  defp pays?(:any, {:hybrid, _, _}), do: true
+  defp pays?(:any, symbol), do: symbol in @colours
   defp pays?(colour, {:hybrid, a, b}), do: colour in [a, b]
   defp pays?(colour, {:phyrexian, c}), do: colour == c
   defp pays?(colour, symbol), do: colour == symbol
@@ -29,6 +39,9 @@ defmodule Doppelgang.Mana do
 
     cost =
       cond do
+        colour == :any ->
+          pay_any(pool, cost)
+
         colour in cost ->
           List.delete(cost, colour)
 
@@ -42,6 +55,74 @@ defmodule Doppelgang.Mana do
       end
 
     {pool, cost}
+  end
+
+  # Mana of any colour pays a coloured symbol nothing else in the pool can, else a hybrid
+  # one, else generic, else any coloured symbol.
+  defp pay_any(pool, cost) do
+    coloured = Enum.filter(cost, &(&1 in @colours))
+
+    symbol =
+      Enum.find(coloured, &(Map.get(pool, &1, 0) == 0)) ||
+        Enum.find(cost, &is_tuple/1) ||
+        if(Enum.any?(cost, &is_integer/1), do: :generic, else: hd(coloured))
+
+    case symbol do
+      :generic -> reduce_generic(cost, 1)
+      symbol -> List.delete(cost, symbol)
+    end
+  end
+
+  @doc """
+  Pays a mana cost entirely from the pool, the same way each time: each
+  coloured symbol with its colour, then generic with colourless first, then
+  the colour there is most of. Returns the pool left, or nil if it can't.
+  """
+  def spend(pool, cost) do
+    {generic, symbols} = Enum.split_with(cost, &is_integer/1)
+
+    symbols
+    |> Enum.sort_by(&is_tuple/1)
+    |> Enum.reduce(pool, &spend_symbol/2)
+    |> spend_generic(Enum.sum(generic))
+  end
+
+  defp spend_symbol(_symbol, nil), do: nil
+
+  defp spend_symbol({:hybrid, a, b}, pool),
+    do: take(pool, a) || take(pool, b) || take(pool, :any)
+
+  defp spend_symbol(colour, pool),
+    do: take(pool, colour) || (colour in @colours && take(pool, :any)) || nil
+
+  defp spend_generic(nil, _n), do: nil
+  defp spend_generic(pool, 0), do: pool
+
+  defp spend_generic(pool, n) do
+    colour =
+      cond do
+        Map.get(pool, :C, 0) > 0 ->
+          :C
+
+        pool |> Map.delete(:any) |> Enum.any?(fn {_, k} -> k > 0 end) ->
+          pool |> Map.delete(:any) |> Enum.max_by(&elem(&1, 1)) |> elem(0)
+
+        Map.get(pool, :any, 0) > 0 ->
+          :any
+
+        true ->
+          nil
+      end
+
+    if colour, do: spend_generic(take(pool, colour), n - 1), else: nil
+  end
+
+  defp take(pool, colour) do
+    case Map.get(pool, colour, 0) do
+      0 -> nil
+      1 -> Map.delete(pool, colour)
+      n -> Map.put(pool, colour, n - 1)
+    end
   end
 
   @doc "The cost with `n` of its generic mana taken off (as far as it has any)."
@@ -72,41 +153,209 @@ defmodule Doppelgang.Mana do
   end
 
   @doc """
-  Untapped mana abilities `p` could activate: `{permanent_id, ability_index, ability}`.
-  302.6: not a {T} ability of a creature while it's summoning sick (unless
-  it has haste); one that only sacrifices it (an Eldrazi Spawn) is fine.
+  The mana abilities of a permanent as they are now, `{ability_index, ability}`,
+  with `add` what each would add: "for each Elf on the battlefield" counted,
+  "one mana of the chosen color" only for the colour chosen (614.12), and on
+  a land, what Auras on it add whenever it's tapped for mana (605.1b,
+  106.12a: a triggered mana ability, which resolves at once).
   """
-  def sources(%State{} = s, p) do
-    restricted = restricted(s, [:cant_activate])
+  def abilities(%State{} = s, object) do
+    {_restricted, extras} = attached(s)
+    abilities(s, object, extras)
+  end
+
+  defp abilities(s, object, extras) do
+    extras = Map.get(extras, object.id, [])
+    abilities(s, object, Card.abilities(object.card), 0, extras)
+  end
+
+  defp abilities(_s, _object, [], _i, _extras), do: []
+
+  defp abilities(s, object, [%{kind: :mana} = ability | rest], i, extras) do
+    rest = abilities(s, object, rest, i + 1, extras)
+
+    case effective(s, object, ability, extras) do
+      nil -> rest
+      ability -> [{i, ability} | rest]
+    end
+  end
+
+  defp abilities(s, object, [_ | rest], i, extras), do: abilities(s, object, rest, i + 1, extras)
+
+  # The ability with what it would add now, or nil if it wouldn't add anything.
+  defp effective(_s, _object, ability, [])
+       when not is_map_key(ability, :per) and not is_map_key(ability, :chosen),
+       do: ability
+
+  defp effective(_s, object, %{chosen: colour}, _extras) when colour != object.colour, do: nil
+
+  defp effective(s, object, ability, extras) do
+    extras = if Card.land?(object.card), do: extras, else: []
+
+    case produced(s, ability, extras) do
+      add when add == %{} -> nil
+      add -> %{ability | add: add}
+    end
+  end
+
+  defp produced(s, ability, extras) do
+    add =
+      case Map.get(ability, :per) do
+        nil ->
+          ability.add
+
+        {:subtype, type} ->
+          n = Enum.count(s.battlefield, &(type in &1.card.subtypes))
+          for {colour, k} <- ability.add, n > 0, into: %{}, do: {colour, k * n}
+      end
+
+    if :tap in ability.cost, do: Enum.reduce(extras, add, &add(&2, &1)), else: add
+  end
+
+  # From what's attached to permanents, in one pass: those whose abilities can't be
+  # activated (`restricted/2`), and what Auras add to the lands they're on, by land.
+  defp attached(s) do
+    for a <- s.battlefield, a.attached_to != nil, reduce: {[], %{}} do
+      {restricted, extras} ->
+        restricted =
+          if a.card.static != nil and :cant_activate in a.card.static.keywords,
+            do: [a.attached_to | restricted],
+            else: restricted
+
+        extras =
+          case a.card.mana_extra do
+            nil ->
+              extras
+
+            kind ->
+              Map.update(
+                extras,
+                a.attached_to,
+                [extra(kind, a.colour)],
+                &[extra(kind, a.colour) | &1]
+              )
+          end
+
+        {restricted, extras}
+    end
+  end
+
+  defp extra(:G, _colour), do: %{G: 1}
+  defp extra(:any, _colour), do: %{any: 1}
+  defp extra(:chosen, nil), do: %{}
+  defp extra(:chosen, colour), do: %{colour => 1}
+
+  @doc """
+  Mana abilities `p` could activate now: `{permanent_id, ability_index, ability}`
+  (see `abilities/2`). 302.6: not a {T} ability of a creature while it's
+  summoning sick (unless it has haste); one that only sacrifices it (an
+  Eldrazi Spawn) is fine. One with a mana cost (a filter: "{1}, {T}: Add one
+  mana of any color") only with that mana in the pool.
+  """
+  def sources(%State{} = s, p), do: sources(s, p, State.player(s, p).mana)
+
+  # With a nil pool, mana costs are left out of account (for planning, `units/2`).
+  defp sources(s, p, pool) do
+    {restricted, extras} = attached(s)
 
     for object <- s.battlefield,
         object.controller == p,
-        {ability, i} <- Enum.with_index(Card.abilities(object.card)),
-        ability.kind == :mana,
         object.id not in restricted,
-        :tap not in ability.cost or (not object.tapped and not Activation.sick?(s, object)),
+        {i, ability} <- abilities(s, object, extras),
+        payable_costs?(s, p, object, ability.cost, pool),
+        not (is_map_key(ability, :once_each_turn) and {object.id, i} in s.activated),
         do: {object.id, i, ability}
   end
 
+  defp payable_costs?(_s, _p, _object, [], _pool), do: true
+
+  defp payable_costs?(s, p, object, [cost | rest], pool),
+    do: cost_payable?(s, p, object, cost, pool) and payable_costs?(s, p, object, rest, pool)
+
+  defp cost_payable?(s, _p, object, :tap, _pool),
+    do: not object.tapped and not Activation.sick?(s, object)
+
+  # 701.13b: a player can't mill more cards than are in their library.
+  defp cost_payable?(s, p, _object, :mill, _pool), do: State.player(s, p).library != []
+
+  defp cost_payable?(_s, _p, object, {:remove_counter, kind}, _pool),
+    do: Map.get(object.counters, kind, 0) > 0
+
+  defp cost_payable?(_s, _p, _object, {:mana, _cost}, nil), do: true
+  defp cost_payable?(_s, _p, _object, {:mana, cost}, pool), do: spend(pool, cost) != nil
+  defp cost_payable?(_s, _p, _object, _cost, _pool), do: true
+
   @doc """
   605.3a: `p` activates the mana ability `index` of permanent `id`: pays its
-  cost ({T}, sacrificing it) and adds its mana to their pool.
+  cost and adds its mana to their pool, then does whatever else it does
+  ("You gain 1 life").
   """
   def activate(%State{} = s, p, id, index) do
     object = State.permanent(s, id)
-    ability = Enum.at(Card.abilities(object.card), index)
+    {^index, ability} = List.keyfind(abilities(s, object), index, 0)
+    s = %{s | activated: [{id, index} | s.activated]}
 
     ability.cost
-    |> Enum.reduce(s, fn
-      :tap, s ->
-        State.update_permanent(s, id, &%{&1 | tapped: true})
-
-      # 701.17a: sacrificing it moves it to its owner's graveyard.
-      :sacrifice, s ->
-        State.sacrifice(s, p, State.permanent(s, id))
-    end)
+    |> Enum.reduce(s, &pay_cost(&2, p, id, &1))
     |> State.update_player(p, &%{&1 | mana: add(&1.mana, ability.add)})
     |> State.event({:add_mana, p, object.card.name, ability.add})
+    |> also(p, id, ability)
+  end
+
+  defp pay_cost(s, _p, id, :tap), do: State.update_permanent(s, id, &%{&1 | tapped: true})
+
+  # 701.17a: sacrificing it moves it to its owner's graveyard.
+  defp pay_cost(s, p, id, :sacrifice), do: State.sacrifice(s, p, State.permanent(s, id))
+
+  # 701.13a: milling a card puts the top card of the library into the graveyard.
+  defp pay_cost(s, p, _id, :mill) do
+    [top | _] = State.player(s, p).library
+    {moved, s} = State.move(s, p, :library, top.id, :graveyard)
+
+    s
+    |> State.update_player(p, &%{&1 | known_top: max(&1.known_top - 1, 0)})
+    |> State.event({:mill, p, moved.card.name})
+  end
+
+  defp pay_cost(s, p, _id, {:mana, cost}),
+    do: State.update_player(s, p, &%{&1 | mana: spend(&1.mana, cost)})
+
+  defp pay_cost(s, _p, id, {:put_counter, kind}),
+    do:
+      State.update_permanent(
+        s,
+        id,
+        &%{&1 | counters: Map.update(&1.counters, kind, 1, fn n -> n + 1 end)}
+      )
+
+  defp pay_cost(s, _p, id, {:remove_counter, kind}),
+    do:
+      State.update_permanent(
+        s,
+        id,
+        &%{&1 | counters: Map.update!(&1.counters, kind, fn n -> n - 1 end)}
+      )
+
+  defp also(s, p, id, ability) do
+    s =
+      case Map.get(ability, :gain_life) do
+        nil ->
+          s
+
+        n ->
+          s
+          |> State.update_player(p, &%{&1 | life: &1.life + n})
+          |> State.event({:gain_life, p, n})
+      end
+
+    # "If there are no depletion counters on this land, sacrifice it."
+    with kind when kind != nil <- Map.get(ability, :sacrifice_without),
+         %{} = object <- State.permanent(s, id),
+         0 <- Map.get(object.counters, kind, 0) do
+      State.sacrifice(s, p, object)
+    else
+      _ -> s
+    end
   end
 
   @doc """
@@ -132,10 +381,17 @@ defmodule Doppelgang.Mana do
     activate =
       for {source, i, ability} <- sources(s, p),
           rest = Enum.reject(units, &(elem(&1, 0) == source)),
-          payable?(add(pool, ability.add), rest, reduce.(cost)),
+          payable?(add(spend_for(pool, ability), ability.add), rest, reduce.(cost)),
           do: {:activate, source, i}
 
     pay ++ activate
+  end
+
+  defp spend_for(pool, ability) do
+    case for({:mana, cost} <- ability.cost, do: cost) do
+      [] -> pool
+      [cost] -> spend(pool, cost)
+    end
   end
 
   @doc """
@@ -170,15 +426,70 @@ defmodule Doppelgang.Mana do
   """
   def units(%State{} = s, p) do
     s
-    |> sources(p)
+    |> sources(p, nil)
     |> Enum.group_by(&elem(&1, 0), &elem(&1, 2))
-    |> Enum.flat_map(fn
-      {id, [%{add: add}]} ->
-        for {colour, n} <- add, _ <- 1..n, do: {id, [colour]}
+    |> Enum.flat_map(fn {id, abilities} ->
+      {filters, plain} =
+        Enum.split_with(abilities, fn a -> Enum.any?(a.cost, &match?({:mana, _}, &1)) end)
 
-      {id, abilities} ->
-        [{id, abilities |> Enum.flat_map(&Map.keys(&1.add)) |> Enum.uniq()}]
+      plain = plain_units(id, plain)
+
+      # A filter ({1}, {T}: Add one mana of any color) makes mana of its colours from
+      # mana paid into it: `payable?/3` tries it both ways. Only with one plain unit or
+      # none for the same {T}.
+      case {filters, plain} do
+        {[], plain} ->
+          plain
+
+        {[%{cost: cost} | _], [] = plain} ->
+          [{id, [], {:filter, mana_of(cost), colours(filters)}} | plain]
+
+        {[%{cost: cost} | _], [{^id, colours}]} ->
+          [{id, colours, {:filter, mana_of(cost), colours(filters)}}]
+
+        {_, plain} ->
+          plain
+      end
     end)
+  end
+
+  defp mana_of(cost), do: Enum.find_value(cost, fn c -> match?({:mana, _}, c) && elem(c, 1) end)
+
+  defp colours(abilities),
+    do:
+      abilities
+      |> Enum.flat_map(&Map.keys(&1.add))
+      |> Enum.flat_map(&unit_colours/1)
+      |> Enum.uniq()
+
+  defp unit_colours(:any), do: @colours
+  defp unit_colours(colour), do: [colour]
+
+  defp plain_units(_id, []), do: []
+
+  defp plain_units(id, [%{add: add}]),
+    do: for({colour, n} <- add, _ <- 1..n, do: {id, unit_colours(colour)})
+
+  # A choice of abilities (a dual land): what they all add, then one unit of any of the
+  # colours of the rest.
+  defp plain_units(id, abilities) do
+    adds = Enum.map(abilities, & &1.add)
+
+    common =
+      Enum.reduce(adds, fn add, acc ->
+        for {c, n} <- acc, m = min(n, Map.get(add, c, 0)), m > 0, into: %{}, do: {c, m}
+      end)
+
+    rest =
+      for add <- adds, do: Map.keys(Map.filter(add, fn {c, n} -> n > Map.get(common, c, 0) end))
+
+    common_units = plain_units(id, [%{add: common}])
+
+    if Enum.all?(rest, &(&1 != [])),
+      do:
+        common_units ++
+          [{id, rest |> List.flatten() |> Enum.flat_map(&unit_colours/1) |> Enum.uniq()}],
+      else: common_units
   end
 
   @doc """
@@ -186,20 +497,43 @@ defmodule Doppelgang.Mana do
   Each coloured symbol needs its own mana of that colour; generic symbols
   take whatever is left.
   """
+  def payable?(pool, units, cost) when not is_map_key(pool, :any) do
+    case Enum.split_with(units, &(tuple_size(&1) == 3)) do
+      {[], units} -> payable_hybrid?(pool, units, cost)
+      {filters, units} -> payable_filtered?(pool, units, cost, filters)
+    end
+  end
+
   def payable?(pool, units, cost) do
+    {any, pool} = Map.pop(pool, :any)
+    payable?(pool, List.duplicate({:pool, @colours}, any) ++ units, cost)
+  end
+
+  # Each filter is either its plain unit or makes one mana of its colours, its own cost
+  # added to what's to be paid.
+  defp payable_filtered?(pool, units, cost, []), do: payable_hybrid?(pool, units, cost)
+
+  defp payable_filtered?(pool, units, cost, [{id, plain, {:filter, extra, out}} | rest]) do
+    plain = if plain == [], do: [], else: [{id, plain}]
+
+    payable_filtered?(pool, plain ++ units, cost, rest) or
+      payable_filtered?(pool, [{id, out} | units], cost ++ extra, rest)
+  end
+
+  defp payable_hybrid?(pool, units, cost) do
     case Enum.split_with(cost, &is_tuple/1) do
       {[], cost} ->
         payable_plain?(pool, units, cost)
 
       # 107.4e: each hybrid symbol is paid with one of its colours: payable if some choice is.
       {[{:hybrid, a, b} | hybrids], rest} ->
-        payable?(pool, units, [a | hybrids ++ rest]) or
-          payable?(pool, units, [b | hybrids ++ rest])
+        payable_hybrid?(pool, units, [a | hybrids ++ rest]) or
+          payable_hybrid?(pool, units, [b | hybrids ++ rest])
 
       # 107.4f: with mana, a Phyrexian symbol is one of its colour (`affordable?/4` also
       # considers paying life).
       {[{:phyrexian, c} | others], rest} ->
-        payable?(pool, units, [c | others ++ rest])
+        payable_hybrid?(pool, units, [c | others ++ rest])
     end
   end
 

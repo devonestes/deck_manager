@@ -22,7 +22,7 @@ defmodule Doppelgang.Activation do
   (`Doppelgang.Mana`).
   """
 
-  alias Doppelgang.{Card, Casting, Characteristics, Mana, Object, State}
+  alias Doppelgang.{Card, Casting, Characteristics, Mana, Object, State, Target}
 
   @doc """
   Activated abilities `p` may activate now: `{:activate, permanent_id,
@@ -37,7 +37,6 @@ defmodule Doppelgang.Activation do
           o.controller == p,
           {%{kind: :activated} = ability, i} <- Enum.with_index(Card.abilities(o.card)),
           not restricted?(s, o),
-          not activated_this_turn?(s, o, i, ability),
           activatable?(s, p, o, ability),
           do: {:activate, o.id, i}
 
@@ -56,12 +55,6 @@ defmodule Doppelgang.Activation do
     on_battlefield ++ in_hand ++ in_graveyard
   end
 
-  # 602.5b: "Activate only once each turn".
-  defp activated_this_turn?(_s, _o, _i, ability) when not is_map_key(ability, :once), do: false
-
-  defp activated_this_turn?(s, o, i, _ability),
-    do: {:activated, o.id, i} in State.this_turn(s)
-
   # "Its activated abilities can't be activated [unless they're mana abilities]."
   defp restricted?(s, o),
     do: o.id in Mana.restricted(s, [:cant_activate, :cant_activate_nonmana])
@@ -72,8 +65,26 @@ defmodule Doppelgang.Activation do
     except = if Enum.any?(ability.cost, &(&1 in [:tap, :sacrifice])), do: o.id
 
     (not Map.get(ability, :sorcery, false) or Casting.sorcery_speed?(s, p)) and
+      not (Map.get(ability, :once_each_turn, false) and {o.id, index(o, ability)} in s.activated) and
+      (not Map.get(ability, :boast, false) or attacked_this_turn?(s, o.id)) and
       Enum.all?(ability.cost, &payable?(s, p, o, &1, except)) and
-      Enum.all?(ability.targets, &(Casting.candidates(s, &1, p, nil) != []))
+      Enum.all?(
+        ability.targets,
+        &(Target.optional?(&1) or Casting.candidates(s, &1, p, nil) != [])
+      )
+  end
+
+  defp index(o, ability), do: Enum.find_index(Card.abilities(o.card), &(&1 == ability))
+
+  # 702.142a: boast works only if the creature attacked (was declared as an attacker) this
+  # turn.
+  defp attacked_this_turn?(s, id) do
+    s.events
+    |> Enum.take_while(&(not match?({:turn, _, _}, &1)))
+    |> Enum.any?(fn
+      {:attack, _p, attackers} -> Enum.any?(attackers, &(elem(&1, 0) == id))
+      _ -> false
+    end)
   end
 
   defp payable?(s, _p, o, :tap, _except), do: not o.tapped and not sick?(s, o)
@@ -102,9 +113,8 @@ defmodule Doppelgang.Activation do
   @doc "602.2a: the ability goes on the stack; then targets and costs, as for a spell."
   def start(%State{priority: p} = s, id, index) do
     source = State.permanent(s, id)
-    ability = Enum.at(Card.abilities(source.card), index)
-    s = if Map.get(ability, :once), do: State.event(s, {:activated, id, index}), else: s
-    put_on_stack(s, p, source, ability)
+    s = %{s | activated: [{id, index} | s.activated]}
+    put_on_stack(s, p, source, Enum.at(Card.abilities(source.card), index))
   end
 
   @doc "An ability of a card in `p`'s hand (cycling), as `start/3`."

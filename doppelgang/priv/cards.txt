@@ -1440,6 +1440,138 @@ Choose one —
 • Form a Party — Look at the top five cards of your library. You may reveal any number of creature cards from among them and put them into your hand. Put the rest on the bottom of your library in a random order.
 • Start a Brawl — Creatures you control get +2/+2 until end of turn.
 
+Aerie Auxiliary {3}{W}
+Creature — Bird Soldier 3/3
+Flying
+When this creature enters, support 2. (Put a +1/+1 counter on each of up to two other target creatures.)
+
+Bannerhide Krushok {3}{G}
+Creature — Beast 4/4
+Trample
+Reinforce 2—{1}{G} ({1}{G}, Discard this card: Put two +1/+1 counters on target creature.)
+Scavenge {5}{G}{G} ({5}{G}{G}, Exile this card from your graveyard: Put a number of +1/+1 counters equal to this card's power on target creature. Scavenge only as a sorcery.)
+
+Basking Broodscale {1}{G}
+Creature — Eldrazi Lizard 2/2
+Devoid (This card has no color.)
+{1}{G}: Adapt 1. (If this creature has no +1/+1 counters on it, put a +1/+1 counter on it.)
+Whenever one or more +1/+1 counters are put on this creature, you may create a 0/1 colorless Eldrazi Spawn creature token with "Sacrifice this token: Add {C}."
+
+Captured by Lagacs {1}{G}{W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature can't attack or block.
+When this Aura enters, support 2. (Put a +1/+1 counter on each of up to two target creatures.)
+
+Champion of Dusan {2}{G}
+Creature — Human Warrior 4/2
+Trample
+Renew — {1}{G}, Exile this card from your graveyard: Put a +1/+1 counter and a trample counter on target creature. Activate only as a sorcery.
+
+Contagious Vorrac {2}{G}
+Creature — Phyrexian Boar Beast 3/3
+When this creature enters, look at the top four cards of your library. You may reveal a land card from among them and put it into your hand. Put the rest on the bottom of your library in a random order. If you didn't put a card into your hand this way, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)
+
+Cryogen Relic {1}{U}
+Artifact
+When this artifact enters or leaves the battlefield, draw a card.
+{1}{U}, Sacrifice this artifact: Put a stun counter on up to one target tapped creature. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+
+Diregraf Horde {4}{B}
+Creature — Zombie 3/4
+When this creature enters, create two 2/2 black Zombie creature tokens with decayed. When you do, exile up to two target cards from graveyards. (A creature with decayed can't block. When it attacks, sacrifice it at end of combat.)
+
+Dreg Mangler {1}{B}{G}
+Creature — Plant Zombie 3/3
+Haste
+Scavenge {3}{B}{G} ({3}{B}{G}, Exile this card from your graveyard: Put a number of +1/+1 counters equal to this card's power on target creature. Scavenge only as a sorcery.)
+
+Eldrazi Repurposer {2}{G}
+Creature — Eldrazi Drone 3/3
+Devoid (This card has no color.)
+When you cast this spell and when this creature dies, create a 0/1 colorless Eldrazi Spawn creature token with "Sacrifice this token: Add {C}."
+
+Evolution Witness {2}{G}
+Creature — Elf Shaman Mutant 2/1
+{1}{G}: Adapt 2. (If this creature has no +1/+1 counters on it, put two +1/+1 counters on it.)
+Whenever one or more +1/+1 counters are put on this creature, return target permanent card from your graveyard to your hand.
+
+Expanding Ooze {1}{B}{G}
+Creature — Ooze 3/3
+{B}{G}: Adapt 1. (If this creature has no +1/+1 counters on it, put a +1/+1 counter on it.)
+Whenever this creature attacks, put a +1/+1 counter on target modified creature you control. (Equipment, Auras you control, and counters are modifications.)
+
+Fortress Kin-Guard {1}{W}
+Creature — Dog Soldier 1/2
+When this creature enters, it endures 1. (Put a +1/+1 counter on it or create a 1/1 white Spirit creature token.)
+
+Goblin-town Flunkies {1}{R}
+Creature — Goblin Soldier 1/1
+Haste
+When this creature enters, amass Goblins 1. (Put a +1/+1 counter on an Army you control. It's also a Goblin. If you don't control an Army, create a 0/0 black Goblin Army creature token first.)
+
+Grim Initiate {R}
+Creature — Zombie Warrior 1/1
+First strike
+When this creature dies, amass Zombies 1. (Put a +1/+1 counter on an Army you control. It's also a Zombie. If you don't control an Army, create a 0/0 black Zombie Army creature token first.)
+
+Loathsome Curator {4}{B}
+Creature — Gorgon Wizard 5/4
+Exploit (When this creature enters, you may sacrifice a creature.)
+Menace
+When this creature exploits a creature, destroy target creature you don't control with mana value 3 or less.
+
+Miner's Guidewing {W}
+Creature — Bird 1/1
+Flying, vigilance
+When this creature dies, target creature you control explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on that creature, then put the card back or put it into your graveyard.)
+
+Pulse of Murasa {2}{G}
+Instant
+Return target creature or land card from a graveyard to its owner's hand. You gain 6 life.
+
+Shock Brigade {1}{R}
+Creature — Goblin Soldier 1/3
+Menace (This creature can't be blocked except by two or more creatures.)
+Mobilize 1 (Whenever this creature attacks, create a tapped and attacking 1/1 red Warrior creature token. Sacrifice it at the beginning of the next end step.)
+
+Snarling Gorehound {B}
+Creature — Dog 1/1
+Menace
+Whenever another creature you control with power 2 or less enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Unbounded Potential {1}{W}
+Instant
+Choose one —
+• Put a +1/+1 counter on each of up to two target creatures.
+• Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)
+Entwine {3}{W} (Choose both if you pay the entwine cost.)
+
+Urban Daggertooth {2}{G}{G}
+Creature — Dinosaur 4/3
+Vigilance
+Enrage — Whenever this creature is dealt damage, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)
+
+Wary Farmer {1}{G/W}{G/W}
+Creature — Kithkin Citizen 3/3
+At the beginning of your end step, if another creature entered the battlefield under your control this turn, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Winter Eladrin {2}{U}
+Creature — Faerie Elf Wizard 2/2
+Gust of Wind — When this creature enters, return up to one other target creature to its owner's hand.
+
+Writhing Chrysalis {2}{R}{G}
+Creature — Eldrazi Drone 2/3
+Devoid (This card has no color.)
+When you cast this spell, create two 0/1 colorless Eldrazi Spawn creature tokens with "Sacrifice this token: Add {C}."
+Reach
+Whenever you sacrifice another Eldrazi, put a +1/+1 counter on this creature.
+
+Zephyr Winder {1}{U}
+Creature — Elemental 2/1
+Flying
+Whenever this creature deals combat damage to a player, untap up to one target creature.
+
 Borrowed Grace {2}{W}
 Instant
 Escalate {1}{W} (Pay this cost for each mode chosen beyond the first.)
@@ -1467,6 +1599,37 @@ Instant
 Spree (Choose one or more additional costs.)
 + {3} — Create a 2/2 white Spirit creature token with flying.
 + {1} — Counter target spell unless its controller pays {2}.
+
+Clockwork Percussionist {R}
+Artifact Creature — Monkey Toy 1/1
+Haste
+When this creature dies, exile the top card of your library. You may play it until the end of your next turn.
+
+Dark-Dweller Oracle {1}{R}
+Creature — Goblin Shaman 2/2
+{1}, Sacrifice a creature: Exile the top card of your library. You may play that card this turn. (You still pay its costs. You can play a land this way only if you have an available land play remaining.)
+
+Reckless Impulse {1}{R}
+Sorcery
+Exile the top two cards of your library. Until the end of your next turn, you may play those cards.
+
+Scholar of Combustion {3}{R}
+Creature — Human Wizard 3/2
+When this creature enters, exile up to one target instant or sorcery card from your graveyard. You may cast that card until the end of your next turn. (You still pay its costs. Timing rules still apply.)
+
+Seize Opportunity {2}{R}
+Instant
+Choose one —
+• Exile the top two cards of your library. Until the end of your next turn, you may play those cards.
+• Up to two target creatures each get +2/+1 until end of turn.
+
+Tuskeri Firewalker {2}{R}
+Creature — Human Berserker 3/2
+Boast — {1}: Exile the top card of your library. You may play that card this turn. (Activate only if this creature attacked this turn and only once each turn.)
+
+Wrenn's Resolve {1}{R}
+Sorcery
+Exile the top two cards of your library. Until the end of your next turn, you may play those cards.
 
 Fireblast {4}{R}{R}
 Instant
@@ -1562,6 +1725,94 @@ Creature — Elemental Dog 3/1
 This creature attacks each combat if able.
 Escape—{3}{R}, Exile three other cards from your graveyard. (You may cast this card from your graveyard for its escape cost.)
 This creature escapes with a +1/+1 counter on it.
+
+Bloodwater Entity {1}{U}{R}
+Creature — Elemental 2/2
+Flying
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+When this creature enters, you may put target instant or sorcery card from your graveyard on top of your library.
+
+Bonder's Ornament {3}
+Artifact
+{T}: Add one mana of any color.
+{4}, {T}: Each player who controls a permanent named Bonder's Ornament draws a card.
+
+Conduit Pylons
+Land — Desert
+When this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+{T}: Add {C}.
+{1}, {T}: Add one mana of any color.
+
+Deranged Assistant {1}{U}
+Creature — Human Wizard 1/1
+{T}, Mill a card: Add {C}. (Activate only as an instant. To mill a card, put the top card of your library into your graveyard.)
+
+Fertile Ground {1}{G}
+Enchantment — Aura
+Enchant land
+Whenever enchanted land is tapped for mana, its controller adds an additional one mana of any color.
+
+Giant's Boulder {1}
+Artifact
+When this artifact enters, scry 2. (Look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)
+{1}, {T}: Add one mana of any color.
+{7}, {T}, Sacrifice this artifact: Destroy target permanent.
+
+Hickory Woodlot
+Land
+This land enters tapped with two depletion counters on it.
+{T}, Remove a depletion counter from this land: Add {G}{G}. If there are no depletion counters on this land, sacrifice it.
+
+Hidden Grotto
+Land
+When this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+{T}: Add {C}.
+{1}, {T}: Add one mana of any color.
+
+Night Market
+Land
+This land enters tapped. As it enters, choose a color.
+{T}: Add one mana of the chosen color.
+Cycling {3} ({3}, Discard this card: Draw a card.)
+
+Priest of Titania {1}{G}
+Creature — Elf Druid 1/1
+{T}: Add {G} for each Elf on the battlefield.
+
+Pristine Talisman {3}
+Artifact
+{T}: Add {C}. You gain 1 life.
+
+Tethmos High Priest {2}{W}
+Creature — Cat Cleric 2/3
+Heroic — Whenever you cast a spell that targets this creature, return target creature card with mana value 2 or less from your graveyard to the battlefield.
+
+Unearth {B}
+Sorcery
+Return target creature card with mana value 3 or less from your graveyard to the battlefield.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Utopia Sprawl {G}
+Enchantment — Aura
+Enchant Forest
+As this Aura enters, choose a color.
+Whenever enchanted Forest is tapped for mana, its controller adds an additional one mana of the chosen color.
+
+Wall of Roots {1}{G}
+Creature — Plant Wall 0/5
+Defender
+Put a -0/-1 counter on this creature: Add {G}. Activate only once each turn.
+
+Wild Growth {G}
+Enchantment — Aura
+Enchant land
+Whenever enchanted land is tapped for mana, its controller adds an additional {G}.
+
+Witch's Cottage
+Land — Swamp
+({T}: Add {B}.)
+This land enters tapped unless you control three or more other Swamps.
+When this land enters untapped, you may put target creature card from your graveyard on top of your library.
 
 Basilisk Gate
 Land — Gate
@@ -1701,10 +1952,6 @@ Convoke (Your creatures can help cast this spell. Each creature you tap while ca
 Buyback {3} (You may pay an additional {3} as you cast this spell. If you do, put this card into your hand as it resolves.)
 Create a 1/1 green Saproling creature token.
 
-Tethmos High Priest {2}{W}
-Creature — Cat Cleric 2/3
-Heroic — Whenever you cast a spell that targets this creature, return target creature card with mana value 2 or less from your graveyard to the battlefield.
-
 Thunderhead Gunner {4}{R}
 Creature — Shark Pirate 4/5
 Reach
@@ -1714,8 +1961,3 @@ Triplicate Spirits {4}{W}{W}
 Sorcery
 Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
 Create three 1/1 white Spirit creature tokens with flying.
-
-Unearth {B}
-Sorcery
-Return target creature card with mana value 3 or less from your graveyard to the battlefield.
-Cycling {2} ({2}, Discard this card: Draw a card.)

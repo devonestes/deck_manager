@@ -6,7 +6,9 @@ defmodule Doppelgang.Casting do
   from the graveyard for its flashback cost (702.34), or `{:cast_with,
   card_id, method}` another way: for one of its alternative costs (118.9;
   method `:evoke`, `:spectacle`, `:blitz`, `:warp` or `:alternative`, see
-  `Doppelgang.Card`), or a warped card from exile (`:from_exile`, 702.185c).
+  `Doppelgang.Card`), a warped card from exile (`:from_exile`, 702.185c),
+  or a card an effect lets its owner play or cast from exile (`:may_play`,
+  `:may_cast`, see `Doppelgang.Object`'s `may_cast`).
 
   Then, as 601.2b–h has it:
 
@@ -16,9 +18,11 @@ defmodule Doppelgang.Casting do
        (702.27, kind `:buyback`, `:buyback` or `:no_buyback`), bargain
        (702.166, kind `:bargain`, `:bargain` or `:no_bargain`), how many
        times to pay replicate (702.56, kind `:replicate`, `{:replicate,
-       n}`), the modes of a modal spell (700.2, kind `:choose_modes`,
+       n}`), entwine (702.42, kind `:entwine`, `:entwine` choosing every
+       mode, or `:no_entwine`), the modes of a modal spell (700.2, kind `:choose_modes`,
        `{:modes, [index]}`, with escalate or spree costs for them).
-    2. Targets (601.2c, kind `:target`), only for the modes chosen.
+    2. Targets (601.2c, kind `:target`), only for the modes chosen. An "up
+       to" target may be left out, `:no_target`.
     3. Costs other than mana that need a choice (601.2h), such as
        sacrificing a creature (kind `:sacrifice`, `{:sacrifice, id}`).
     4. Mana (601.2g–h, kind `:pay`): the caster may activate mana
@@ -80,17 +84,35 @@ defmodule Doppelgang.Casting do
           do: {:cast_with, object.id, method}
 
     # 702.185c: a warped card its owner may cast from exile on a later turn; 702.143a: a
-    # foretold card, for its foretell cost. (A rebound card is cast by its trigger.)
+    # foretold card, for its foretell cost; a card exiled by an effect that lets its owner
+    # play or cast it until the end of a turn ("exile the top card of your library; you may
+    # play it this turn"). (A rebound card is cast by its trigger.)
     from_exile =
       for object <- State.player(s, p).exile,
           {method, turn} <- [object.may_cast],
           method != :rebound,
-          s.turn > turn,
+          may_cast_now?(s, method, turn),
           timely?(s, p, object.card),
           castable?(s, p, object, method),
           do: {:cast_with, object.id, method}
 
     from_hand ++ flashback ++ alternative ++ from_graveyard ++ from_exile
+  end
+
+  defp may_cast_now?(s, method, turn) when method in [:may_play, :may_cast], do: s.turn <= turn
+  defp may_cast_now?(s, _method, turn), do: s.turn > turn
+
+  @doc """
+  Lands in exile `p` may play now (`{:play_exiled_land, card_id}`, 305.2: as
+  their land play): cards exiled by an effect that lets them
+  play it this turn or until the end of a later one (`may_cast:
+  {:may_play, turn}`).
+  """
+  def exiled_lands(%State{} = s, p) do
+    for %{may_cast: {:may_play, turn}} = object <- State.player(s, p).exile,
+        s.turn <= turn,
+        Card.land?(object.card),
+        do: {:play_exiled_land, object.id}
   end
 
   defp graveyard_methods(card) do
@@ -257,6 +279,8 @@ defmodule Doppelgang.Casting do
 
   # A warped card cast from exile, for its mana cost.
   def costs(card, :from_exile), do: costs(card, :normal)
+  # "You may play/cast that card": for its mana cost.
+  def costs(card, method) when method in [:may_play, :may_cast], do: costs(card, :normal)
   # 702.138a: escape, an alternative cost from the graveyard.
   def costs(card, :escape), do: alternative(card, card.escape)
   # 702.81a: retrace, its mana cost and discarding a land card.
@@ -278,10 +302,11 @@ defmodule Doppelgang.Casting do
   defp split(cost),
     do: {for({:mana, m} <- cost, x <- m, do: x), Enum.reject(cost, &match?({:mana, _}, &1))}
 
-  # Enough different candidates for each requirement, as many as it's asked for.
+  # Enough different candidates for each requirement, as many as it's asked for ("up to"
+  # targets needn't be chosen).
   defp enough_targets?(s, p, requirements, id) do
     requirements
-    |> Enum.reject(&match?({:any_number, _, _}, &1))
+    |> Enum.reject(&(Target.optional?(&1) or match?({:any_number, _, _}, &1)))
     |> Enum.frequencies()
     |> Enum.all?(fn {requirement, n} -> length(candidates(s, requirement, p, id)) >= n end)
   end
@@ -388,22 +413,11 @@ defmodule Doppelgang.Casting do
   # 601.2c: "two target creatures" are two different creatures: a target already chosen for
   # the same requirement isn't offered again.
   def decision(%State{pending: {:casting, p, id, [requirement | _], _cost}} = s) do
-    spell = spell(s, id)
-
-    chosen =
-      for {t, i} <- Enum.with_index(spell.targets),
-          t != nil,
-          Target.requirement(spell, i) == requirement,
-          do: t
-
-    options =
-      for target <- candidates(s, requirement, p, id), target not in chosen, do: {:target, target}
-
     %Decision{
       player: p,
       kind: :target,
-      options: options,
-      context: %{spell: id, requirement: requirement}
+      options: target_options(s, p, id, requirement),
+      context: %{spell: id, requirement: unwrap(requirement)}
     }
   end
 
@@ -445,9 +459,34 @@ defmodule Doppelgang.Casting do
     }
   end
 
+  @doc """
+  The choices for a target of the spell or ability `id` on the stack (601.2c):
+  each candidate, but not one already chosen for the same requirement ("two
+  target creatures" are two different creatures); for an "up to" target, also
+  `:no_target`.
+  """
+  def target_options(s, p, id, requirement) do
+    spell = spell(s, id)
+
+    chosen =
+      for {t, i} <- Enum.with_index(spell.targets),
+          t != nil,
+          Target.requirement(spell, i) == requirement,
+          do: t
+
+    options =
+      for target <- candidates(s, requirement, p, id), target not in chosen, do: {:target, target}
+
+    if Target.optional?(requirement), do: options ++ [:no_target], else: options
+  end
+
+  defp unwrap({:up_to, requirement}), do: requirement
+  defp unwrap(requirement), do: requirement
+
   defp announcement(_s, _p, _spell, _costs, :kicker), do: {:kicker, [:kick, :no_kick]}
   defp announcement(_s, _p, _spell, _costs, :buyback), do: {:buyback, [:buyback, :no_buyback]}
   defp announcement(_s, _p, _spell, _costs, :bargain), do: {:bargain, [:bargain, :no_bargain]}
+  defp announcement(_s, _p, _spell, _costs, :entwine), do: {:entwine, [:entwine, :no_entwine]}
 
   # Most first.
   defp announcement(s, p, spell, {mana, _}, :replicate) do
@@ -683,7 +722,10 @@ defmodule Doppelgang.Casting do
   def cast_by_effect(s, p, id, method), do: start(s, p, id, method)
 
   defp zone(method) when method in [:flashback, :escape, :retrace], do: :graveyard
-  defp zone(method) when method in [:from_exile, :foretold, :rebound], do: :exile
+
+  defp zone(method) when method in [:from_exile, :foretold, :rebound, :may_play, :may_cast],
+    do: :exile
+
   defp zone(_method), do: :hand
 
   defp start(s, p, id, method) do
@@ -728,6 +770,7 @@ defmodule Doppelgang.Casting do
       card.buyback && :buyback,
       card.bargain && :bargain,
       card.replicate && :replicate,
+      card.entwine && :entwine,
       Card.mode_choices(card) && :modes,
       :x
     ]
@@ -788,6 +831,10 @@ defmodule Doppelgang.Casting do
         :replicate ->
           afford.(card.replicate)
 
+        # Only if it could also choose targets for every mode.
+        :entwine ->
+          entwinable?(s, p, card, id, mana)
+
         :modes ->
           true
 
@@ -799,6 +846,13 @@ defmodule Doppelgang.Casting do
       do: %{s | pending: {:announcing, p, id, {mana, costs}, steps}},
       else: announce(s, p, id, {mana, costs}, rest)
   end
+
+  defp entwinable?(s, p, card, id, mana) do
+    Mana.affordable?(s, p, delved(s, p, card, mana ++ card.entwine)) and
+      modes(s, p, card, id, [all_modes(card)]) != []
+  end
+
+  defp all_modes(card), do: Enum.to_list(0..(length(card.spell.modes) - 1))
 
   ## Choices
 
@@ -816,13 +870,7 @@ defmodule Doppelgang.Casting do
       {card, s} = State.move(%{s | pending: nil}, p, :hand, id, :exile)
 
       s
-      |> State.update_player(p, fn player ->
-        exile =
-          for o <- player.exile,
-              do: if(o.id == card.id, do: %{o | may_cast: {:foretold, s.turn}}, else: o)
-
-        %{player | exile: exile}
-      end)
+      |> State.may_cast(p, card.id, {:foretold, s.turn})
       |> State.event({:foretell, p, card.id})
       |> Map.put(:passed, MapSet.new())
       |> Turn.give_priority(p)
@@ -852,6 +900,18 @@ defmodule Doppelgang.Casting do
           s = State.update_spell(s, id, &%{&1 | replicated: n})
           {s, mana ++ List.flatten(List.duplicate(card.replicate, n)), costs}
 
+        # 702.42b: entwined, every mode is chosen and the entwine cost is added.
+        {:entwine, :entwine} ->
+          chosen = all_modes(card)
+
+          s =
+            s
+            |> State.update_spell(id, &%{&1 | modes: chosen})
+            |> State.event({:entwined, p, id})
+            |> State.event({:modes, p, id, chosen})
+
+          {s, mana ++ card.entwine, costs}
+
         # 700.2a: the chosen modes; targets are asked for only for those (the rest stay nil).
         {:modes, {:modes, chosen}} ->
           s =
@@ -875,6 +935,8 @@ defmodule Doppelgang.Casting do
           {s, mana, costs}
       end
 
+    # Entwined, the modes are chosen already.
+    rest = if {step, choice} == {:entwine, :entwine}, do: rest -- [:modes], else: rest
     announce(%{s | pending: nil}, p, id, {mana, costs}, rest)
   end
 
@@ -988,6 +1050,12 @@ defmodule Doppelgang.Casting do
       else: continue(s, p, id, [{:divide, left - n} | rest], cost)
   end
 
+  def apply(%State{pending: {:casting, p, id, [_ | rest], cost}} = s, :no_target) do
+    s
+    |> State.update_spell(id, &%{&1 | targets: &1.targets ++ [nil]})
+    |> continue(p, id, rest, cost)
+  end
+
   def apply(%State{pending: {:casting, p, id, [_ | rest], cost}} = s, {:target, target}) do
     s
     |> State.update_spell(id, &%{&1 | targets: &1.targets ++ [target]})
@@ -1063,6 +1131,13 @@ defmodule Doppelgang.Casting do
     |> State.update_player(p, &%{&1 | life: &1.life - n})
     |> State.event({:pay_life, p, n})
     |> continue(p, id, rest, cost)
+  end
+
+  # 601.2c: an "up to" target with nothing to choose is left out.
+  def continue(s, p, id, [{:up_to, _} = requirement | _] = targets, cost) do
+    if target_options(s, p, id, requirement) == [:no_target],
+      do: __MODULE__.apply(%{s | pending: {:casting, p, id, targets, cost}}, :no_target),
+      else: %{s | pending: {:casting, p, id, targets, cost}}
   end
 
   def continue(s, p, id, targets, cost), do: %{s | pending: {:casting, p, id, targets, cost}}

@@ -48,12 +48,17 @@ defmodule Doppelgang.Damage do
   defp mark(s, _source, {:player, p}, amount),
     do: State.update_player(s, p, &%{&1 | life: &1.life - amount})
 
+  # "Whenever this creature is dealt damage" sees `{:dealt_damage, ...}`, even if the
+  # damage destroys it.
   defp mark(s, source, {:permanent, id}, amount) do
     deathtouch = Characteristics.has?(s, source, :deathtouch)
+    target = State.permanent(s, id)
 
-    State.update_permanent(s, id, fn o ->
+    s
+    |> State.update_permanent(id, fn o ->
       %{o | damage: o.damage + amount, deathtouched: o.deathtouched or deathtouch}
     end)
+    |> State.event({:dealt_damage, target.controller, target.card.name, id})
   end
 
   defp lifelink(s, source, amount) do

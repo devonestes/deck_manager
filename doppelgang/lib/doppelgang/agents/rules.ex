@@ -504,7 +504,7 @@ defmodule Doppelgang.Agents.Rules do
         Enum.max_by(lands, fn land ->
           tempo =
             cond do
-              not land.card.enters_tapped -> 1
+              land.card.enters_tapped == false -> 1
               wanted? -> 0
               true -> 2
             end

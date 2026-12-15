@@ -13,7 +13,10 @@ defmodule Doppelgang.Object do
   `kicked` says it was cast with its kicker (702.33d; a
   permanent spell keeps it on the battlefield). `skip_untap` says it doesn't untap during its
   controller's next untap step. `modes` are the modes chosen for a
-  modal spell (700.2a); a target of a mode not chosen is nil. `attached_to` is the id of the
+  modal spell (700.2a); a target of a mode not chosen is nil, as is an "up to"
+  target left out (601.2c). `sacrifice_at` is `:end` or `:end_of_combat` when a delayed
+  triggered ability will sacrifice it at the beginning of the next end step (mobilize) or at
+  end of combat (decayed, 603.7). `attached_to` is the id of the
   permanent an Aura or Equipment is attached to (301.5, 303.4).
 
   On the stack, `ability` marks a triggered ability rather than a spell
@@ -38,7 +41,12 @@ defmodule Doppelgang.Object do
   `division` is how a spell divides its damage among its targets, in
   order (601.2d).
   `may_cast` is `{method, turn}` on a card in exile its owner may cast
-  after that turn (a warped card, 702.185c: method `:from_exile`).
+  after that turn (a warped card, 702.185c: method `:from_exile`; a
+  foretold one, `:foretold`), or play (`:may_play`: cast, or play as their
+  land play) or cast (`:may_cast`) until the end of that turn ("exile the
+  top card of your library; you may play it this turn"). It ends as the
+  card leaves exile (400.7). `colour` is the colour chosen for a permanent
+  as it entered ("As this enters, choose a color", 614.12).
   """
 
   defstruct [
@@ -69,7 +77,9 @@ defmodule Doppelgang.Object do
     copy: false,
     chosen: nil,
     division: nil,
+    sacrifice_at: nil,
     may_cast: nil,
+    colour: nil,
     echo: false
   ]
 

@@ -30,6 +30,9 @@ defmodule Doppelgang.State do
   exiled card" finds them, and cards exiled "until this leaves the
   battlefield" come back when it does (610.3).
 
+  `activated` lists the `{permanent_id, ability_index}` of activated
+  abilities activated this turn, for "activate only once each turn".
+
   `effects` are continuous effects from resolved spells (611.2), each
   `%{object: id, power: n, toughness: n, keywords: [...], timestamp: n}`;
   all of them last until end of turn for now (514.2).
@@ -62,7 +65,8 @@ defmodule Doppelgang.State do
             event_count: 0,
             trigger_mark: 0,
             monarch: nil,
-            exiled_by: %{}
+            exiled_by: %{},
+            activated: []
 
   @type t :: %__MODULE__{}
 
@@ -123,7 +127,7 @@ defmodule Doppelgang.State do
   Moves a card from one zone to another. The card becomes a new object
   (400.7) with a new id, untapped, undamaged, controlled by `p`; on the
   battlefield it starts summoning sick (302.6), and tapped if it enters
-  tapped (614.1c). `p` is whose zone it leaves
+  tapped and with counters if it enters so (614.1c). `p` is whose zone it leaves
   or enters: for a card going to a graveyard, its owner. Returns `{object, state}`.
   """
   def move(%__MODULE__{} = s, p, from, id, to, position \\ :top) do
@@ -134,11 +138,11 @@ defmodule Doppelgang.State do
     object = %{
       object
       | id: s.next_id,
-        tapped: to == :battlefield and object.card.enters_tapped,
+        tapped: to == :battlefield and enters_tapped?(s, p, object.card),
         controller: p,
         damage: 0,
         deathtouched: false,
-        counters: %{},
+        counters: if(to == :battlefield, do: object.card.enters_with, else: %{}),
         targets: [],
         summoning_sick: to == :battlefield,
         echo: to == :battlefield and object.card.echo != nil,
@@ -154,11 +158,18 @@ defmodule Doppelgang.State do
         modes: nil,
         chosen: nil,
         division: nil,
-        may_cast: nil
+        sacrifice_at: nil,
+        may_cast: nil,
+        colour: nil
     }
 
     {object, put(%{s | next_id: s.next_id + 1}, p, to, object, position)}
   end
+
+  defp enters_tapped?(s, p, %{enters_tapped: {:unless_other, n, type}}),
+    do: Enum.count(s.battlefield, &(&1.controller == p and type in &1.card.subtypes)) < n
+
+  defp enters_tapped?(_s, _p, card), do: card.enters_tapped
 
   defp take(s, _p, :stack, id) do
     {object, rest} = pop(s.stack, id)
@@ -288,6 +299,36 @@ defmodule Doppelgang.State do
     effect = Map.merge(%{object: id, power: 0, toughness: 0, keywords: []}, changes)
     %{s | effects: s.effects ++ [Map.put(effect, :timestamp, length(s.events))]}
   end
+
+  @doc """
+  The owner `p` of the exiled card `id` may play it (`what: :play`) or only
+  cast it (`:cast`) until the end of the turn `until` (`Object.may_cast`).
+  As the card leaves exile it becomes a new object (400.7), and the
+  permission ends.
+  """
+  def may_play(s, p, id, until, what) do
+    method = if what == :play, do: :may_play, else: :may_cast
+    may_cast(s, p, id, {method, until})
+  end
+
+  @doc """
+  Sets how `p` may cast their exiled card `id` (`Object.may_cast`): `{method,
+  turn}`, as for `may_play/5`, a warped or foretold card (after that turn)
+  or a rebound one (cast by its trigger); nil for no longer.
+  """
+  def may_cast(s, p, id, may_cast) do
+    update_player(s, p, fn player ->
+      exile = for o <- player.exile, do: if(o.id == id, do: %{o | may_cast: may_cast}, else: o)
+      %{player | exile: exile}
+    end)
+  end
+
+  @doc """
+  The turn at whose end "until the end of your next turn" ends, for `p`
+  (two players take turns in turn: their next turn is the next one, or the one
+  after if it's theirs now).
+  """
+  def next_turn_of(s, p), do: if(s.active == p, do: s.turn + 2, else: s.turn + 1)
 
   def shuffle_library(s, p) do
     {keyed, rng} =

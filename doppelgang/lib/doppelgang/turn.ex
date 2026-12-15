@@ -32,6 +32,8 @@ defmodule Doppelgang.Turn do
     s =
       Enum.reduce(s.order, s, fn p, s -> State.update_player(s, p, &%{&1 | lands_played: 0}) end)
 
+    s = %{s | activated: []}
+
     # 302.6: from now on the active player has controlled their permanents
     # continuously since their most recent turn began.
     battlefield =
@@ -169,6 +171,11 @@ defmodule Doppelgang.Turn do
 
       s.event_count == s.trigger_mark ->
         %{s | priority: p}
+
+      # 614.12: "As this enters, choose a color." (Chosen here, before anything else
+      # happens, rather than as it enters.)
+      o = Enum.find(s.battlefield, &(&1.card.choose_colour and &1.colour == nil)) ->
+        %{s | pending: {:choose_colour, o.controller, o.id, p}, priority: nil}
 
       true ->
         case Triggers.collect(s) do
