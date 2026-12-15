@@ -87,4 +87,23 @@ defmodule Doppelgang.ValueTest do
   defp uniforms(n, rng) do
     Enum.map_reduce(1..n, rng, fn _, rng -> :rand.uniform_s(rng) end)
   end
+
+  test "every candidate feature is named; the first are features/2 and a model picks its columns" do
+    s = Doppelgang.new([List.duplicate("Mountain", 60), List.duplicate("Forest", 60)], seed: 3)
+    all = Value.all_features(s, 0)
+    assert length(all) == length(Value.all_names())
+    assert Enum.take(all, length(Value.names())) == Value.features(s, 0)
+
+    life = Enum.find_index(Value.all_names(), &(&1 == "life difference"))
+    assert Enum.at(all, life) == 0.0
+
+    # A model fitted on chosen columns sees just those.
+    model = %{columns: [life], mean: [0.0], sd: [1.0], weights: [0.0, 1.0]}
+    assert Value.chance(model, s, 0) == 0.5
+
+    # A linear model (fitted to differences between options) gives its sum as it is.
+    linear = Map.merge(model, %{kind: :linear, weights: [0.5, 0.25], sd: [2.0]})
+    assert Value.chance(linear, s, 0) == 0.5
+    assert Value.predict(linear, [4.0]) == 1.0
+  end
 end

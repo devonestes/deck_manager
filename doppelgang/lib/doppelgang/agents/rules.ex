@@ -100,7 +100,8 @@ defmodule Doppelgang.Agents.Rules do
       consider: Keyword.get(opts, :consider, true),
       consider_worlds: Keyword.get(opts, :consider_worlds, 1),
       consider_margin: Keyword.get(opts, :consider_margin, 0.02),
-      consider_steps: Keyword.get(opts, :consider_steps, [:main2, :end])
+      consider_steps: Keyword.get(opts, :consider_steps, [:main2, :end]),
+      consider_model: Keyword.get(opts, :consider_model)
     }
   end
 

@@ -12,7 +12,8 @@ defmodule Doppelgang.Agents.Consider do
   function (`Doppelgang.Value`): the board, the hands and the life totals,
   described by what the cards do, never by which cards they are. It makes
   the best play if that beats passing by `consider_margin:` (default 0.02,
-  in chance of winning).
+  in chance of winning). `consider_model:` is the value model to judge with
+  (a model, or the path of a saved one; default the project's saved model).
 
   The opponent's hidden cards are guessed from what has been seen
   (`Doppelgang.Determinize`), `consider_worlds:` times (default 1), and
@@ -91,7 +92,7 @@ defmodule Doppelgang.Agents.Consider do
     me = view.player
     them = Enum.find(view.order, &(&1 != me))
     decks = %{me => config.deck, them => config.opponent_deck}
-    model = model()
+    model = model(config.consider_model)
     rng = :rand.seed_s(:exsss, {view.turn, view.next_id, me + 1})
 
     {guesses, _} =
@@ -103,7 +104,7 @@ defmodule Doppelgang.Agents.Consider do
       scores =
         for s <- guesses do
           case Doppelgang.act(s, option) do
-            {:ok, s} -> Value.predict(model, Value.features(rest_of_step(s, view, decks), me))
+            {:ok, s} -> Value.chance(model, rest_of_step(s, view, decks), me)
             {:error, _} -> nil
           end
         end
@@ -136,12 +137,15 @@ defmodule Doppelgang.Agents.Consider do
     Game.run(s, seats, until: over, max_decisions: 20_000).state
   end
 
-  # The saved value model, loaded once.
-  defp model do
-    case :persistent_term.get({__MODULE__, :model}, nil) do
+  # The value model: one given, the one saved at a path, or the project's saved model;
+  # loaded once.
+  defp model(%{} = model), do: model
+
+  defp model(path) do
+    case :persistent_term.get({__MODULE__, :model, path}, nil) do
       nil ->
-        model = Value.load()
-        :persistent_term.put({__MODULE__, :model}, model)
+        model = Value.load(path)
+        :persistent_term.put({__MODULE__, :model, path}, model)
         model
 
       model ->

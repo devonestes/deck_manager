@@ -244,15 +244,169 @@ defmodule Doppelgang.Value do
   defp colours(object),
     do: for(%{kind: :mana, add: add} <- Card.abilities(object.card), c <- Map.keys(add), do: c)
 
+  ## Candidate features
+
+  # More of what a position holds, for each side, that a model may choose among
+  # (`all_features/2`): tokens, counters, attachments, the graveyard, keywords in play,
+  # what creatures are ready to attack, other permanents, energy, the monarch, and what
+  # kinds of cards are in hand.
+  @extra ~w(tokens p1p1_counters m1m1_counters attachments graveyard_creatures graveyard_cards
+            flying_power deathtouch first_strike trample_power menace protected biggest_power
+            biggest_toughness ready_power sick_creatures mana_creatures other_permanents energy
+            monarch hand_pump hand_draw hand_tokens hand_lifegain hand_tap hand_other hand_auras
+            hand_mana_value hand_castable activated_creatures)
+
+  # Built from the others: differences, thresholds, interactions and clocks.
+  @engineered [
+    "life difference",
+    "my life <= 5",
+    "their life <= 5",
+    "power difference",
+    "creature value difference",
+    "card difference",
+    "my ready power when they have no untapped creature",
+    "their ready power when I have no untapped creature",
+    "my removal × their creature value",
+    "their removal × my creature value",
+    "my clock",
+    "their clock",
+    "clock difference",
+    "my evasive power × turn",
+    "lands × castable cards in hand"
+  ]
+
+  @all_names @names ++
+               Enum.map(@extra, &"my #{&1}") ++
+               Enum.map(@extra, &"their #{&1}") ++ @engineered
+
+  @doc "The names of every candidate feature, in `all_features/2`'s order."
+  def all_names, do: @all_names
+
+  @doc """
+  Every candidate feature of the position from `me`'s side: `features/2`,
+  then the extra ones for each side, then those built from them.
+  """
+  def all_features(%State{} = state, me) do
+    them = State.next_player(state, me)
+    base = features(state, me)
+    extra = Enum.map(extra(state, me) ++ extra(state, them), &(&1 * 1.0))
+
+    named =
+      Map.new(
+        Enum.zip(
+          @names ++ Enum.map(@extra, &"my #{&1}") ++ Enum.map(@extra, &"their #{&1}"),
+          base ++ extra
+        )
+      )
+
+    base ++ extra ++ engineered(named)
+  end
+
+  @doc false
+  def engineered(c) do
+    clock = fn life, power -> min(life / max(power, 0.5), 20.0) end
+    my_clock = clock.(c["their life"], c["my creature power"])
+    their_clock = clock.(c["my life"], c["their creature power"])
+    flag = fn bool -> if bool, do: 1.0, else: 0.0 end
+
+    [
+      c["my life"] - c["their life"],
+      flag.(c["my life"] <= 5),
+      flag.(c["their life"] <= 5),
+      c["my creature power"] - c["their creature power"],
+      c["my creature value"] - c["their creature value"],
+      c["my cards in hand"] + c["my creatures"] -
+        (c["their cards in hand"] + c["their creatures"]),
+      c["my ready_power"] * flag.(c["their untapped creatures"] == 0),
+      c["their ready_power"] * flag.(c["my untapped creatures"] == 0),
+      c["my removal in hand"] * c["their creature value"],
+      c["their removal in hand"] * c["my creature value"],
+      my_clock,
+      their_clock,
+      their_clock - my_clock,
+      c["my evasive power"] * c["turn"],
+      c["my lands"] * c["my hand_castable"]
+    ]
+  end
+
+  defp extra(s, p) do
+    player = State.player(s, p)
+    mine = Enum.filter(s.battlefield, &(&1.controller == p))
+    creatures = Enum.filter(mine, &Characteristics.creature?(s, &1))
+    ids = MapSet.new(creatures, & &1.id)
+    has = fn o, k -> Characteristics.has?(s, o, k) end
+    power = fn o -> max(Characteristics.power(s, o), 0) end
+    sum = fn list, f -> list |> Enum.map(f) |> Enum.sum() end
+    lands = Enum.count(mine, &Card.land?(&1.card))
+    role = fn r -> Enum.count(player.hand, &(Card.role(&1.card) == r)) end
+    mana? = fn o -> Enum.any?(Card.abilities(o.card), &(&1.kind == :mana)) end
+    sick? = fn o -> o.summoning_sick and not has.(o, :haste) end
+
+    [
+      Enum.count(creatures, & &1.token),
+      sum.(creatures, &Map.get(&1.counters, :p1p1, 0)),
+      sum.(creatures, &Map.get(&1.counters, :m1m1, 0)),
+      Enum.count(s.battlefield, &(&1.attached_to != nil and MapSet.member?(ids, &1.attached_to))),
+      Enum.count(player.graveyard, &Card.creature?(&1.card)),
+      length(player.graveyard),
+      creatures |> Enum.filter(&has.(&1, :flying)) |> sum.(power),
+      Enum.count(creatures, &has.(&1, :deathtouch)),
+      Enum.count(creatures, &(has.(&1, :first_strike) or has.(&1, :double_strike))),
+      creatures |> Enum.filter(&has.(&1, :trample)) |> sum.(power),
+      Enum.count(creatures, &has.(&1, :menace)),
+      Enum.count(creatures, &(has.(&1, :hexproof) or has.(&1, :indestructible))),
+      creatures |> Enum.map(power) |> Enum.max(fn -> 0 end),
+      creatures |> Enum.map(&Characteristics.toughness(s, &1)) |> Enum.max(fn -> 0 end),
+      creatures |> Enum.reject(&(&1.tapped or sick?.(&1))) |> sum.(power),
+      Enum.count(creatures, sick?),
+      Enum.count(mine, &(not Card.land?(&1.card) and mana?.(&1))),
+      Enum.count(
+        mine,
+        &(not Card.land?(&1.card) and not Characteristics.creature?(s, &1) and
+            &1.attached_to == nil)
+      ),
+      player.energy,
+      if(s.monarch == p, do: 1, else: 0),
+      role.(:pump),
+      role.(:draw),
+      role.(:tokens),
+      role.(:lifegain),
+      role.(:tap),
+      role.(:other),
+      Enum.count(player.hand, &(&1.card.enchant != nil)),
+      sum.(player.hand, &Card.mana_value(&1.card)),
+      Enum.count(player.hand, &(not Card.land?(&1.card) and Card.mana_value(&1.card) <= lands)),
+      Enum.count(creatures, fn o ->
+        Enum.any?(Card.abilities(o.card), &(&1.kind == :activated))
+      end)
+    ]
+  end
+
   ## Model
 
-  @doc "The chance of winning, given a model and a position's features."
+  @doc """
+  The chance that `me` wins from `state`, by `model`: a model fitted on a
+  chosen set of features (`:columns` of `all_names/0`), or one fitted on
+  `features/2` alone.
+  """
+  def chance(%{columns: columns} = model, %State{} = state, me) do
+    all = List.to_tuple(all_features(state, me))
+    predict(model, Enum.map(columns, &elem(all, &1)))
+  end
+
+  def chance(model, %State{} = state, me), do: predict(model, features(state, me))
+
+  @doc """
+  The chance of winning, given a model and a position's features. A linear
+  model (`kind: :linear`, fitted to how options change the chance rather
+  than to outcomes) gives it directly; only its differences mean much.
+  """
   def predict(model, features) do
     z =
       Enum.zip([features, model.mean, model.sd, tl(model.weights)])
       |> Enum.reduce(hd(model.weights), fn {x, m, s, w}, acc -> acc + w * (x - m) / s end)
 
-    sigmoid(z)
+    if Map.get(model, :kind) == :linear, do: z, else: sigmoid(z)
   end
 
   @doc """

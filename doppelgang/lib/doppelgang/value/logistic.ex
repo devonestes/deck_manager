@@ -16,13 +16,15 @@ defmodule Doppelgang.Value.Logistic do
   @doc """
   Fits `x` (rows × features) to `y` (rows): returns `%{mean, sd, weights}`
   as lists, `weights` with the intercept first. `lambda:` sets the penalty
-  (default 1.0); `iterations:` caps Newton steps (default 25).
+  (default 1.0); `iterations:` caps Newton steps (default 25); `type:` is
+  the float type to compute in (default `:f64`; `:f32` halves the memory).
   """
   def fit(x, y, opts \\ []) do
     lambda = Keyword.get(opts, :lambda, 1.0)
     iterations = Keyword.get(opts, :iterations, 25)
-    x = Nx.as_type(x, :f64)
-    y = Nx.as_type(y, :f64)
+    type = Keyword.get(opts, :type, :f64)
+    x = Nx.as_type(x, type)
+    y = Nx.as_type(y, type)
     mean = Nx.mean(x, axes: [0])
     sd = Nx.standard_deviation(x, axes: [0])
     sd = Nx.select(Nx.greater(sd, 0), sd, 1.0)
@@ -35,14 +37,15 @@ defmodule Doppelgang.Value.Logistic do
     }
   end
 
-  @doc "The fitted chance for each row of `x` (a tensor), as a tensor."
+  @doc "The fitted chance for each row of `x` (a tensor), as a tensor of `x`'s float type."
   def predict(model, x) do
-    w = Nx.tensor(model.weights, type: :f64)
+    type = if Nx.type(x) == {:f, 32}, do: :f32, else: :f64
+    w = Nx.tensor(model.weights, type: type)
 
     z =
       Nx.divide(
-        Nx.subtract(Nx.as_type(x, :f64), Nx.tensor(model.mean, type: :f64)),
-        Nx.tensor(model.sd, type: :f64)
+        Nx.subtract(Nx.as_type(x, type), Nx.tensor(model.mean, type: type)),
+        Nx.tensor(model.sd, type: type)
       )
 
     Nx.sigmoid(Nx.add(Nx.dot(z, w[1..-1//1]), w[0]))
@@ -53,8 +56,12 @@ defmodule Doppelgang.Value.Logistic do
     n = Nx.axis_size(x, 0)
     k = Nx.axis_size(x, 1)
     z = Nx.concatenate([Nx.broadcast(1.0, {n, 1}), (x - mean) / sd], axis: 1)
-    penalty = Nx.concatenate([Nx.tensor([0.0], type: :f64), Nx.broadcast(lambda, {k})])
-    w = Nx.broadcast(Nx.tensor(0.0, type: :f64), {k + 1})
+    type = Nx.type(x)
+
+    penalty =
+      Nx.concatenate([Nx.tensor([0.0], type: type), Nx.broadcast(Nx.as_type(lambda, type), {k})])
+
+    w = Nx.broadcast(Nx.tensor(0.0, type: type), {k + 1})
 
     {w, _, _, _, _} =
       while {w, z, y, penalty, i = 0}, i < opts[:iterations] do

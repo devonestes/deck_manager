@@ -310,7 +310,7 @@ defmodule Doppelgang.Agents.Exchange do
   end
 
   defp leaf(state, %{agent: %{playouts: 0}} = ctx),
-    do: Value.predict(ctx.agent.model, Value.features(state, ctx.me))
+    do: Value.chance(ctx.agent.model, state, ctx.me)
 
   # The chance of winning measured instead of judged: the game played out from here by
   # rule-based agents. The same random draws for every option, so options that lead to
