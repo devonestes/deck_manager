@@ -54,6 +54,22 @@ defmodule Doppelgang.Characteristics do
   @doc "Toughness (208.3)."
   def toughness(game, %Object{} = o), do: elem(power_toughness(game, o), 1)
 
+  # 122.1b: a keyword counter gives the permanent that keyword.
+  @keyword_counters [
+    :flying,
+    :first_strike,
+    :double_strike,
+    :deathtouch,
+    :haste,
+    :hexproof,
+    :indestructible,
+    :lifelink,
+    :menace,
+    :reach,
+    :trample,
+    :vigilance
+  ]
+
   @doc """
   Power and toughness (613.4): the printed values, or the last base values
   an effect set (7b), then +1/+1 and -1/-1 counters and the effects that
@@ -63,6 +79,8 @@ defmodule Doppelgang.Characteristics do
     effects = effects_on(game, o)
     {power, toughness} = base(effects, {card.power || 0, card.toughness || 0})
     counters = Map.get(o.counters, :p1p1, 0) - Map.get(o.counters, :m1m1, 0)
+    # A -0/-1 counter (122.1a).
+    toughness = toughness - Map.get(o.counters, :m0m1, 0)
 
     Enum.reduce(effects, {power + counters, toughness + counters}, fn e, {p, t} ->
       {p + Map.get(e, :power, 0), t + Map.get(e, :toughness, 0)}
@@ -85,6 +103,11 @@ defmodule Doppelgang.Characteristics do
     own = own(effects, card.keywords)
     # 702.84a: an unearthed permanent has haste; 702.152a: so does a blitzed one.
     own = if o.unearthed or o.cast_with == :blitz, do: [:haste | own], else: own
+
+    own =
+      if o.counters == %{},
+        do: own,
+        else: Enum.uniq(own ++ for({k, n} <- o.counters, n > 0, k in @keyword_counters, do: k))
 
     case effects do
       [] -> own

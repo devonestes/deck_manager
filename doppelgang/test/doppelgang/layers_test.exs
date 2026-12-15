@@ -116,8 +116,8 @@ defmodule Doppelgang.LayersTest do
       {bears, s} = put(s, second, "Grizzly Bears")
       {ship, s} = give(s, first, "Pinnacle Kill-Ship")
       s = s |> main(first) |> cast(ship) |> resolve()
-      assert {:target, nil} in options(s)
-      s = s |> act!({:target, nil}) |> resolve()
+      assert :no_target in options(s)
+      s = s |> act!(:no_target) |> resolve()
       assert on_battlefield?(s, bears) and s.stack == []
 
       {s, first, second} = start()
@@ -215,7 +215,7 @@ defmodule Doppelgang.LayersTest do
       {_sword, s} = put(s, first, "Greatsword of Tyr", attached_to: bears)
       {theirs, s} = put(s, second, "Grizzly Bears")
       s = s |> to_attacks() |> act!({:attack, bears}) |> act!(:done)
-      assert {:target, nil} in options(s)
+      assert :no_target in options(s)
       s = s |> act!({:target, {:permanent, theirs}}) |> resolve()
       assert o(s, bears).counters == %{p1p1: 1}
       assert o(s, theirs).tapped

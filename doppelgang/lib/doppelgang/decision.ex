@@ -16,7 +16,8 @@ defmodule Doppelgang.Decision do
       `{:flashback, card_id}` (from the graveyard), `{:cast_with, card_id,
       method}` (another way to cast it, `Doppelgang.Casting`), `{:activate, permanent_id,
       ability_index}`, `{:activate_in_hand, card_id, ability_index}`
-      (cycling) or `{:activate_in_graveyard, card_id, ability_index}`
+      (cycling) or `{:activate_in_graveyard, card_id, ability_index}`;
+      `{:play_exiled_land, card_id}` for a land in exile its player may play
     * `:target` (601.2c), while casting: `{:target, {:player, player}}`,
       `{:target, {:permanent, creature_id}}` or `{:target, {:spell, spell_id}}`;
       also new targets for a copy of a spell (707.10c), the first option
@@ -58,6 +59,8 @@ defmodule Doppelgang.Decision do
       context `%{effect: effect}`, with `:chosen` standing for the choice
     * `:return_to_hand` (a bounceland's trigger resolving): `{:choose,
       land_id}`, a land of theirs to return to hand; context `%{source: id}`
+    * `:colour` ("as this enters, choose a color", 614.12): `{:colour,
+      colour}`; context `%{permanent: id}`
   """
 
   defstruct [:player, :kind, options: [], context: %{}]

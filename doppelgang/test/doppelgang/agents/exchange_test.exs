@@ -46,6 +46,8 @@ defmodule Doppelgang.Agents.ExchangeTest do
     end
   end
 
+  # Three whole games of search take about a minute on two schedulers.
+  @tag timeout: 180_000
   test "plays whole games against the rule-based agent, always choosing a legal option" do
     for seed <- 1..3 do
       result =

@@ -19,7 +19,8 @@ defmodule Doppelgang.Card do
   includes `:exile_from_graveyard`. An ability with `sorcery: true` can be
   activated only when its controller could cast a sorcery (602.5d).
   `ward` is the cost of its ward ability (702.21), if it has one.
-  `kicker` is its kicker cost (702.33), mana; `additional_costs` are costs
+  `kicker` is its kicker cost (702.33), mana; `entwine` a modal spell's
+  entwine cost (702.42), for which all its modes are chosen; `additional_costs` are costs
   to cast it besides its mana cost (601.2b), such as `{:sacrifice_a,
   requirement}`. An ability's cost may also include `{:sacrifice_a,
   requirement}` ("Sacrifice a creature", "Sacrifice another creature").
@@ -83,8 +84,13 @@ defmodule Doppelgang.Card do
   from the card in the graveyard). Targets may also be `:creature_card_in_your_graveyard`.
 
   `enters_with` is counters a permanent enters with (614.1c), such as
-  `%{p1p1: 3}` or `%{m1m1: 2}`, and `enters_tapped` whether it enters tapped
-  (614.1c). `enters_with_if` lists `{condition, counters}` it enters with
+  `%{p1p1: 3}`, and `enters_tapped` whether it enters tapped (614.1c):
+  `true`, or `{:unless_other, n, land_type}` ("unless you control three or
+  more other Swamps"). `choose_colour` says a colour is chosen as it enters
+  (614.12, `Object.colour`). `mana_extra` is what an Aura's "whenever
+  enchanted land is tapped for mana, its controller adds an additional ..."
+  adds (605.1b): `:G`, `:any` or `:chosen` (`Doppelgang.Mana`).
+  `enters_with_if` lists `{condition, counters}` it enters with
   only if the condition holds (`Doppelgang.Condition`: "if it was kicked").
 
   `statics` are its static abilities that affect objects (604.2), each
@@ -193,6 +199,7 @@ defmodule Doppelgang.Card do
     static: nil,
     ward: nil,
     kicker: nil,
+    entwine: nil,
     additional_costs: [],
     buyback: nil,
     bargain: false,
@@ -204,6 +211,8 @@ defmodule Doppelgang.Card do
     retrace: false,
     rebound: false,
     foretell: nil,
+    choose_colour: false,
+    mana_extra: nil,
     statics: [],
     enters_with_if: []
   ]

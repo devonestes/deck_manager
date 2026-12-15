@@ -17,9 +17,14 @@ defmodule Doppelgang.Target do
     * `:spell`: a spell on the stack (113.7, 701.6: not an ability);
       `{:spell, filters}`, with `{:types, types}` (one of those card types)
       or `{:not_type, type}` ("noncreature spell")
-    * `:creature_card_in_your_graveyard`, `{:card_in_your_graveyard, types}`
-    * `{:up_to_one, requirement}`: "up to one target ...", which may be left
-      unchosen (a nil target)
+    * `:creature_card_in_your_graveyard`, `{:card_in_your_graveyard, types}`,
+      `{:card_in_your_graveyard, types, filters}` (filters as for a permanent
+      that make sense for a card, such as `{:max_mana_value, 3}`), and
+      `{:card_in_a_graveyard, types}`: a card in any player's graveyard (types
+      `:any` for any card); `types` may include `:permanent` (a permanent card,
+      110.4)
+    * `{:up_to, requirement}`: "up to one target ..." (601.2c): the
+      caster may choose no target for it; it's then nil
 
   Filters on a permanent, as printed on cards ("target nonblack creature"):
 
@@ -40,6 +45,8 @@ defmodule Doppelgang.Target do
     * `{:max_power, n}`, `{:max_mana_value, n}`: "with power n or less"
     * `{:without, keyword}`: "without flying"
     * `{:subtype, subtype}`: "target Forest" is `{:subtype, :forest}`
+    * `:modified`: with counters on it, equipped or enchanted by an Aura its
+      controller controls (700.9)
 
   702.11b: a creature with hexproof can't be the target of spells or
   abilities its controller's opponents control.
@@ -53,10 +60,6 @@ defmodule Doppelgang.Target do
   a spell can't target itself, and `:another` means not the ability's source.
   """
   def candidates(game, requirement, caster, casting, card \\ nil)
-
-  # "Up to one target": the same candidates; choosing none is offered by the decision.
-  def candidates(game, {:up_to_one, requirement}, caster, casting, card),
-    do: candidates(game, requirement, caster, casting, card)
 
   def candidates(game, :any, caster, casting, card),
     do:
@@ -87,11 +90,25 @@ defmodule Doppelgang.Target do
   def candidates(game, :creature_card_in_your_graveyard, caster, casting, card),
     do: candidates(game, {:card_in_your_graveyard, [:creature]}, caster, casting, card)
 
-  def candidates(game, {:card_in_your_graveyard, types}, caster, _casting, _card) do
+  def candidates(game, {:card_in_your_graveyard, types}, caster, casting, card),
+    do: candidates(game, {:card_in_your_graveyard, types, []}, caster, casting, card)
+
+  def candidates(game, {:card_in_your_graveyard, types, filters}, caster, _casting, _card) do
     for o <- game.players[caster].graveyard,
-        Enum.any?(types, &(&1 in o.card.types)),
+        card_type?(o.card, types),
+        Enum.all?(filters, &card_holds?(o.card, &1)),
         do: {:card, o.id}
   end
+
+  def candidates(game, {:card_in_a_graveyard, types}, _caster, _casting, _card) do
+    for p <- game.order,
+        o <- game.players[p].graveyard,
+        card_type?(o.card, types),
+        do: {:card, o.id}
+  end
+
+  def candidates(game, {:up_to, requirement}, caster, casting, card),
+    do: candidates(game, requirement, caster, casting, card)
 
   def candidates(game, requirement, caster, casting, card) do
     source = source(game, casting)
@@ -114,6 +131,9 @@ defmodule Doppelgang.Target do
   nil). Protection is checked by `candidates/5` and `legal?/4`, which know
   what's targeting it.
   """
+  def permanent?(game, object, {:up_to, requirement}, caster, source),
+    do: permanent?(game, object, requirement, caster, source)
+
   def permanent?(game, object, requirement, caster, source),
     do: matches?(game, object, requirement, caster, source) and targetable?(game, object, caster)
 
@@ -122,15 +142,20 @@ defmodule Doppelgang.Target do
   sacrificed, returned or enchanted (an Aura on the battlefield doesn't
   target, 303.4d).
   """
+  def matches?(game, object, {:up_to, requirement}, caster, source),
+    do: matches?(game, object, requirement, caster, source)
+
   def matches?(game, object, requirement, caster, source) do
     filters =
       case requirement do
         r when r in [:any, :creature] -> [{:types, [:creature]}]
         {:creature, filters} -> [{:types, [:creature]} | filters]
         {:permanent, filters} -> filters
+        # A requirement for a player, spell or card: no permanent fits it.
+        _ -> nil
       end
 
-    Enum.all?(filters, &holds?(game, object, &1, caster, source))
+    filters != nil and Enum.all?(filters, &holds?(game, object, &1, caster, source))
   end
 
   # 702.16b: a permanent with protection can't be the target of spells with that quality or
@@ -147,6 +172,19 @@ defmodule Doppelgang.Target do
     end
   end
 
+  @doc "Whether a requirement is for an optional target (\"up to one target ...\")."
+  def optional?({:up_to, _}), do: true
+  def optional?(_requirement), do: false
+
+  # 110.4: a permanent card is an artifact, creature, enchantment, land (or planeswalker,
+  # battle) card.
+  defp card_type?(_card, :any), do: true
+
+  defp card_type?(card, types),
+    do: Enum.any?(types, &(&1 in card.types or (&1 == :permanent and Card.permanent?(card))))
+
+  defp card_holds?(card, {:max_mana_value, n}), do: Card.mana_value(card) <= n
+
   @doc "Whether `object` is a creature `caster` could target this way (see `permanent?/5`)."
   def creature?(game, object, requirement, caster, source),
     do:
@@ -162,14 +200,11 @@ defmodule Doppelgang.Target do
   """
   def legal?(game, object, requirement, target)
 
-  def legal?(game, object, {:up_to_one, requirement}, target),
-    do: legal?(game, object, requirement, target)
-
   def legal?(game, _object, _requirement, {:player, p}), do: p in game.order
   def legal?(game, _object, _requirement, {:spell, id}), do: Enum.any?(game.stack, &(&1.id == id))
 
-  def legal?(game, object, _requirement, {:card, id}),
-    do: Enum.any?(game.players[object.controller].graveyard, &(&1.id == id))
+  def legal?(game, _object, _requirement, {:card, id}),
+    do: Enum.any?(game.order, fn p -> Enum.any?(game.players[p].graveyard, &(&1.id == id)) end)
 
   def legal?(game, object, requirement, {:permanent, id}) do
     case Enum.find(game.battlefield, &(&1.id == id)) do
@@ -228,6 +263,18 @@ defmodule Doppelgang.Target do
     do: not Characteristics.has?(game, o, keyword)
 
   defp holds?(_game, o, :untapped, _caster, _source), do: not o.tapped
+
+  # 700.9: modified, with a counter on it, equipped, or enchanted by an Aura its controller
+  # controls.
+  defp holds?(game, o, :modified, _caster, _source) do
+    Enum.any?(o.counters, fn {_, n} -> n > 0 end) or
+      Enum.any?(game.battlefield, fn a ->
+        a.attached_to == o.id and
+          (:equipment in a.card.subtypes or
+             (:aura in a.card.subtypes and a.controller == o.controller))
+      end)
+  end
+
   defp holds?(game, o, :attacking, _caster, _source), do: o.id in game.attackers
 
   defp holds?(game, o, :blocking, _caster, _source),

@@ -18,7 +18,7 @@ defmodule Doppelgang.Condition do
     * `{:counters_at_least, kind, n}`: the object has n or more of those counters
     * `:kicked`: the object (a permanent spell) was kicked (702.33d)
     * `:creature_died_this_turn` (morbid), `:you_attacked_this_turn` (raid),
-      `:opponent_lost_life_this_turn`
+      `:opponent_lost_life_this_turn`, `:another_creature_entered_this_turn`
     * `{:opponent_life_at_most, n}`: an opponent has n or less life
     * `:cast_in_your_main_phase`: the spell was cast during its controller's
       main phase (the object is the spell)
@@ -67,6 +67,19 @@ defmodule Doppelgang.Condition do
 
   def holds?(game, :creature_died_this_turn, _player, _object),
     do: Enum.any?(this_turn(game), &match?({:dies, _, _, _}, &1))
+
+  # The object is the ability's source, which doesn't count.
+  def holds?(game, :another_creature_entered_this_turn, player, object) do
+    source = object && object.id
+
+    Enum.any?(this_turn(game), fn
+      {kind, ^player, name, id} when kind in [:enters, :create_token, :put_onto_battlefield] ->
+        id != source and Card.creature?(Card.get_any(name))
+
+      _ ->
+        false
+    end)
+  end
 
   def holds?(game, :you_attacked_this_turn, player, _object),
     do: Enum.any?(this_turn(game), &match?({:attack, ^player, [_ | _]}, &1))

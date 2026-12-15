@@ -63,6 +63,14 @@ defmodule Doppelgang.Rules do
 
   def decision(%State{pending: {:assign_combat_damage, _, _, _}} = s), do: Combat.decision(s)
 
+  def decision(%State{pending: {:choose_colour, p, id, _}}),
+    do: %Decision{
+      player: p,
+      kind: :colour,
+      options: for(c <- ~w(W U B R G)a, do: {:colour, c}),
+      context: %{permanent: id}
+    }
+
   def decision(%State{priority: p} = s) when p != nil do
     options =
       [:pass | land_plays(s, p) ++ Casting.options(s, p) ++ mana_abilities(s, p)] ++
@@ -73,10 +81,13 @@ defmodule Doppelgang.Rules do
 
   # 305.2, 505.6b, 116.2a: playing a land is a special action the active player may take
   # when they have priority in a main phase with an empty stack, once per turn.
+  # A land in exile it may play counts as its land play too (305.2).
   defp land_plays(s, p) do
     if p == s.active and s.step in [:main1, :main2] and s.stack == [] and
          State.player(s, p).lands_played < 1,
-       do: for(o <- State.hand(s, p), Card.land?(o.card), do: {:play_land, o.id}),
+       do:
+         for(o <- State.hand(s, p), Card.land?(o.card), do: {:play_land, o.id}) ++
+           Casting.exiled_lands(s, p),
        else: []
   end
 
@@ -131,6 +142,9 @@ defmodule Doppelgang.Rules do
       when kind in [:target, :pay, :delve, :sacrifice, :tap, :discard, :exile],
       do: Casting.apply(s, action)
 
+  def apply(%State{pending: {:casting, _, _, _, _}} = s, :no_target),
+    do: Casting.apply(s, :no_target)
+
   def apply(%State{pending: {:announcing, _, _, _, _}} = s, action),
     do: Casting.apply(s, action)
 
@@ -148,6 +162,13 @@ defmodule Doppelgang.Rules do
 
   def apply(%State{pending: {:assign_combat_damage, _, _, _}} = s, action),
     do: Combat.apply(s, action)
+
+  def apply(%State{pending: {:choose_colour, p, id, next}} = s, {:colour, colour}) do
+    %{s | pending: nil}
+    |> State.update_permanent(id, &%{&1 | colour: colour})
+    |> State.event({:choose_colour, p, id, colour})
+    |> Turn.give_priority(next)
+  end
 
   # 117.4: when all players pass in succession, the top of the stack resolves and the
   # active player receives priority (117.3b); with an empty stack the step ends (500.2).
@@ -172,8 +193,9 @@ defmodule Doppelgang.Rules do
     do: Activation.start_in_graveyard(s, id, i)
 
   # 117.3c: after taking a special action, the player receives priority again.
-  def apply(%State{priority: p} = s, {:play_land, id}) do
-    {object, s} = State.move(s, p, :hand, id, :battlefield)
+  def apply(%State{priority: p} = s, {kind, id}) when kind in [:play_land, :play_exiled_land] do
+    {object, s} =
+      State.move(s, p, if(kind == :play_land, do: :hand, else: :exile), id, :battlefield)
 
     s
     |> State.update_player(p, &%{&1 | lands_played: &1.lands_played + 1})

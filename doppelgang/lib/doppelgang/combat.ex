@@ -172,7 +172,8 @@ defmodule Doppelgang.Combat do
     blocking = Characteristics.keywords(game, blocker)
 
     # 702.16f: a creature with protection can't be blocked by creatures with that quality.
-    :cant_block not in blocking and :unblockable not in attacking and
+    # 702.147a: a creature with decayed can't block.
+    :cant_block not in blocking and :decayed not in blocking and :unblockable not in attacking and
       not Characteristics.protected_from?(game, attacker, blocker) and
       :shadow in attacking == :shadow in blocking and
       (:flying not in attacking or :flying in blocking or :reach in blocking) and
