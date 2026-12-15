@@ -374,7 +374,13 @@ defmodule Doppelgang.Oracle do
 
       match = Regex.run(~r/^(?:When|Whenever|At) (.+?), (.+)$/, line) ->
         [_, event, text] = match
-        ctx = effect(text)
+        # "That player" after "deals combat damage to a player" is the player dealt damage:
+        # with two players, the opponent.
+        ctx =
+          if event == "~ deals combat damage to a player",
+            do: effect(text, [], %{player: :each_opponent}),
+            else: effect(text)
+
         triggers = for e <- events(event), do: trigger(e, ctx.targets, ctx.effects)
         {add(card, :triggers, triggers), spell_text, Map.merge(tokens, ctx.tokens)}
 
@@ -517,6 +523,8 @@ defmodule Doppelgang.Oracle do
   defp events("you cast a noncreature spell"), do: [:you_cast_noncreature]
   defp events("you cast a spell"), do: [:you_cast_spell]
   defp events("you cycle ~"), do: [:cycle]
+  defp events("~ deals combat damage to a player"), do: [:combat_damage_to_player]
+  defp events("you cast a spell that targets ~"), do: [:targeted_by_your_spell]
   defp events(event), do: throw({:unsupported, event})
 
   defp cost(text) do
@@ -587,7 +595,7 @@ defmodule Doppelgang.Oracle do
   # tokens they create, the subject of the sentence ("target player draws two cards and
   # loses 2 life"), the player and object last mentioned ("that player", "it"), and whether
   # an amount of energy has just been paid ("deals that much damage").
-  defp effect(text, targets \\ []) do
+  defp effect(text, targets \\ [], overrides \\ %{}) do
     # Quoted abilities (a token's "Sacrifice this token: Add {C}.") are set aside, so their
     # full stops don't end sentences, and read when a token gets them.
     quotes = for [_, quote] <- Regex.scan(~r/"([^"]*)"/, text), do: quote
@@ -609,6 +617,8 @@ defmodule Doppelgang.Oracle do
       token: nil
     }
 
+    ctx = Map.merge(ctx, overrides)
+
     text
     |> String.trim_trailing(".")
     |> String.split(~r/\.\s+/)
@@ -620,16 +630,43 @@ defmodule Doppelgang.Oracle do
 
   defp sentences([], ctx), do: ctx
 
-  # "You may pay {E}{E}. If you do, [effects]" (107.14, 122.1f).
-  defp sentences([pay, "if you do, " <> then | rest], ctx) do
-    case Regex.run(~r/^you may pay ((?:\{E\})+)$/, pay) do
-      [_, energy] ->
+  # "You may pay {E}{E}. If you do, [effects]" (107.14, 122.1f); "you may pay {R}. If you
+  # do, ..."; "you may [do something]. If you do, ...".
+  defp sentences([may, "if you do, " <> then | rest], ctx) do
+    cond do
+      match = Regex.run(~r/^you may pay ((?:\{E\})+)$/, may) ->
         inner = sentences([then], %{ctx | effects: []})
-        effect = {:may_pay_energy, energy(energy), inner.effects}
+        effect = {:may_pay_energy, energy(Enum.at(match, 1)), inner.effects}
         sentences(rest, %{inner | effects: ctx.effects ++ [effect]})
 
-      nil ->
-        throw({:unsupported, pay})
+      match = Regex.run(~r/^you may pay ((?:\{[^}E]+\})+)$/, may) ->
+        inner = sentences([then], %{ctx | effects: []})
+        effect = {:may_pay, mana_cost(Enum.at(match, 1)), inner.effects}
+        sentences(rest, %{inner | effects: ctx.effects ++ [effect]})
+
+      String.starts_with?(may, "you may ") ->
+        first = sentences([String.replace_prefix(may, "you may ", "")], %{ctx | effects: []})
+        inner = sentences([then], %{first | effects: []})
+
+        sentences(rest, %{
+          inner
+          | effects: ctx.effects ++ [{:may, first.effects ++ inner.effects}]
+        })
+
+      true ->
+        throw({:unsupported, may})
+    end
+  end
+
+  # "You may [effect]": its controller chooses, as it resolves.
+  defp sentences(["you may " <> text = sentence | rest], ctx) do
+    case may(sentence) do
+      ^sentence ->
+        inner = sentences([text], %{ctx | effects: []})
+        sentences(rest, %{inner | effects: ctx.effects ++ [{:may, inner.effects}]})
+
+      _ ->
+        sentences_plain([sentence | rest], ctx)
     end
   end
 
@@ -645,7 +682,11 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  defp sentences([sentence | rest], ctx) do
+  defp sentences(sentences, ctx), do: sentences_plain(sentences, ctx)
+
+  defp sentences_plain([], ctx), do: ctx
+
+  defp sentences_plain([sentence | rest], ctx) do
     ctx = %{ctx | subject: :you}
 
     ctx =
@@ -706,7 +747,7 @@ defmodule Doppelgang.Oracle do
   # 701.19b: a search can always find nothing, so searching is never worse.
   defp may("you may search " <> rest), do: "search " <> rest
   defp may("you may pay any amount of {E}" = text), do: text
-  defp may("you may " <> _ = text), do: throw({:unsupported, text})
+  defp may("you may " <> _ = text), do: text
   defp may(text), do: text
 
   defp clause(text, ctx) do
@@ -850,6 +891,10 @@ defmodule Doppelgang.Oracle do
       ctx.token && text == "attach ~ to it" ->
         emit(ctx, {:attach_to_token})
 
+      # 724.1: the monarch.
+      text == "you become the monarch" ->
+        emit(ctx, {:become_monarch})
+
       # 701.46a: adapt.
       match = Regex.run(~r/^adapt (\d+)$/, text) ->
         emit(ctx, {:adapt, String.to_integer(Enum.at(match, 1))})
@@ -871,6 +916,19 @@ defmodule Doppelgang.Oracle do
           for k <- keywords, k != "", k <- String.split(k, " and "), do: @keyword_atoms[k]
 
         emit(ctx, {:pump_all, String.to_integer(power), String.to_integer(toughness), keywords})
+
+      # 122.1d: a stun counter.
+      match = Regex.run(~r/^put an? stun counter on (#{@object})$/, text) ->
+        {what, ctx} = object(Enum.at(match, 1), ctx)
+        emit(ctx, {:put_counters, :stun, 1, what})
+
+      match =
+          Regex.run(
+            ~r/^(#{@object}) doesn't untap during its controller's next untap step$/,
+            text
+          ) ->
+        {what, ctx} = object(Enum.at(match, 1), ctx)
+        emit(ctx, {:skip_untap, what})
 
       match = Regex.run(~r/^put #{@number} \+1\/\+1 counters? on (#{@object})$/, text) ->
         [_, n, what] = match

@@ -1208,3 +1208,40 @@ Instant
 Choose one or both —
 • Counter target creature spell.
 • Return target creature card from your graveyard to your hand.
+
+Conclave Naturalists {4}{G}
+Creature — Dryad 4/4
+When this creature enters, you may destroy target artifact or enchantment.
+
+Frost Trickster {2}{U}
+Creature — Bird Wizard 2/2
+Flying
+When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
+
+Gnarlback Rhino {2}{G}{G}
+Creature — Rhino 4/4
+Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)
+Whenever you cast a spell that targets this creature, draw a card.
+
+Hero of the Pride {1}{W}
+Creature — Cat Soldier 2/2
+Whenever you cast a spell that targets this creature, creatures you control get +1/+0 until end of turn.
+
+Jhessian Thief {2}{U}
+Creature — Human Rogue 1/3
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+Whenever this creature deals combat damage to a player, draw a card.
+
+Palace Sentinels {3}{W}
+Creature — Human Soldier 2/4
+When this creature enters, you become the monarch.
+
+Tenth District Legionnaire {R}{W}
+Creature — Human Soldier 2/2
+Haste
+Whenever you cast a spell that targets this creature, put a +1/+1 counter on this creature, then scry 1.
+
+Thorn of the Black Rose {3}{B}
+Creature — Human Assassin 1/3
+Deathtouch
+When this creature enters, you become the monarch.

@@ -18,6 +18,10 @@ defmodule Doppelgang.Triggers do
     * `{:cast, ...}`: "whenever you cast a spell", "a noncreature spell",
       "an instant or sorcery spell" (601.2i)
     * `{:cycle, ...}`: "when you cycle this card" (702.29d)
+    * `{:combat_damage_to_player, ...}`: "whenever this deals combat damage
+      to a player" (510.3a)
+    * `{:cast_complete, ...}`: "whenever you cast a spell that targets this
+      creature" (heroic)
 
   603.3b: the active player puts all of theirs on the stack first, in the
   order they choose (here, the order they triggered), then the other
@@ -76,6 +80,29 @@ defmodule Doppelgang.Triggers do
         t <- o.card.triggers,
         t.when in events,
         do: ability(p, o.id, o.card, t)
+  end
+
+  defp triggered(s, {:combat_damage_to_player, p, id, _player}) do
+    case State.permanent(s, id) do
+      nil -> []
+      o -> for t <- triggers(o.card, :combat_damage_to_player), do: ability(p, id, o.card, t)
+    end
+  end
+
+  # "Whenever you cast a spell that targets this creature" (heroic): once the spell is cast,
+  # with its targets chosen (601.2i).
+  defp triggered(s, {:cast_complete, p, id}) do
+    case Enum.find(s.stack, &(&1.id == id)) do
+      %{ability: nil, targets: targets} ->
+        for {:permanent, t} <- Enum.uniq(targets),
+            o = State.permanent(s, t),
+            o != nil and o.controller == p,
+            tr <- triggers(o.card, :targeted_by_your_spell),
+            do: ability(p, t, o.card, tr)
+
+      _ ->
+        []
+    end
   end
 
   defp triggered(s, {:step, :upkeep}) do

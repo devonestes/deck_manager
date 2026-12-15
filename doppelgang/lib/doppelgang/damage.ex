@@ -24,7 +24,21 @@ defmodule Doppelgang.Damage do
     |> mark(source, target, amount)
     |> lifelink(source, amount)
     |> State.event({kind, source.card.name, target, amount})
+    |> to_player(source, target, kind)
   end
+
+  # Combat damage to a player: "whenever this deals combat damage to a player" sees this
+  # event. 724.2: the controller of a creature that deals combat damage to the monarch
+  # becomes the monarch.
+  defp to_player(s, source, {:player, p}, :combat_damage) do
+    s = State.event(s, {:combat_damage_to_player, source.controller, source.id, p})
+
+    if s.monarch == p and source.controller != p,
+      do: s |> Map.put(:monarch, source.controller) |> State.event({:monarch, source.controller}),
+      else: s
+  end
+
+  defp to_player(s, _source, _target, _kind), do: s
 
   defp mark(s, _source, {:player, p}, amount),
     do: State.update_player(s, p, &%{&1 | life: &1.life - amount})

@@ -90,13 +90,23 @@ defmodule Doppelgang.Turn do
   end
 
   # 502.3: the active player's permanents untap. 502.4: nobody gets priority.
+  # 122.1d: a permanent with a stun counter that would untap loses a stun counter instead.
   defp start(s, :untap) do
     battlefield =
       for object <- s.battlefield do
-        if object.controller == s.active, do: %{object | tapped: false}, else: object
+        if object.controller == s.active, do: untap(object), else: object
       end
 
     end_step(%{s | battlefield: battlefield})
+  end
+
+  # 724.1: at the beginning of the monarch's end step, they draw a card. (A triggered ability
+  # in the rules; done here as the step begins, without the stack.)
+  defp start(s, :end) when s.monarch == s.active and s.monarch != nil do
+    s
+    |> State.event({:monarch_draws, s.active})
+    |> State.draw(s.active)
+    |> give_priority(s.active)
   end
 
   # 504.1: the active player draws. 103.8a: in a two-player game the starting
@@ -120,6 +130,20 @@ defmodule Doppelgang.Turn do
   end
 
   defp start(s, _step), do: give_priority(s, s.active)
+
+  # 502.3: an effect may stop it untapping during the untap step.
+  defp untap(%{skip_untap: true} = object), do: %{object | skip_untap: false}
+  defp untap(object), do: untap_permanent(object)
+
+  @doc "Untapping a permanent (701.26b), unless a stun counter stops it (122.1d)."
+  def untap_permanent(%{tapped: true, counters: %{stun: n}} = object) do
+    counters =
+      if n == 1, do: Map.delete(object.counters, :stun), else: %{object.counters | stun: n - 1}
+
+    %{object | counters: counters}
+  end
+
+  def untap_permanent(object), do: %{object | tapped: false}
 
   @doc """
   514.2: after discarding, damage marked on permanents wears off and

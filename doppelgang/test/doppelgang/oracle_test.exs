@@ -231,6 +231,23 @@ defmodule Doppelgang.OracleTest do
            }
   end
 
+  test "\"you may\" is a choice as it resolves; \"if you do\" goes with it" do
+    {card, _} =
+      parse!("""
+      Seer {1}{U}
+      Creature — Human Wizard 1/1
+      When this creature enters, you may draw a card.
+      Whenever this creature attacks, you may discard a card. If you do, draw a card.
+      Whenever this creature deals combat damage to a player, that player discards a card.
+      """)
+
+    assert [
+             %{when: :enters, effects: [{:may, [{:draw, 1, :you}]}]},
+             %{when: :attacks, effects: [{:may, [{:discard, 1, :you}, {:draw, 1, :you}]}]},
+             %{when: :combat_damage_to_player, effects: [{:discard, 1, :each_opponent}]}
+           ] = card.triggers
+  end
+
   describe "what it can't read is an error naming the text" do
     test "an unknown sentence" do
       assert error("Fog {G}\nInstant\nPrevent all combat damage that would be dealt this turn.") ==
@@ -250,11 +267,11 @@ defmodule Doppelgang.OracleTest do
       assert error("Mutagenic Growth {G/P}\nInstant") == "mana symbol G/P"
     end
 
-    test "an optional effect the engine would always do, when that could be worse" do
+    test "an optional effect it can't read" do
       assert error(
-               "Seer {1}{U}\nCreature — Human Wizard 1/1\nWhen this creature enters, you may draw a card."
+               "Seer {1}{U}\nCreature — Human Wizard 1/1\nWhen this creature enters, you may juggle."
              ) ==
-               "you may draw a card"
+               "juggle"
     end
 
     @tag :tmp_dir

@@ -24,6 +24,8 @@ defmodule Doppelgang.State do
   an attacker stays blocked even if its blockers leave (509.1h).
   `first_strikers` are the creatures in combat that had first strike or
   double strike as the first-strike combat damage step began (510.4).
+  `monarch` is the player who is the monarch (724), if anyone is.
+
   `effects` are continuous effects from resolved spells (611.2), each
   `%{object: id, power: n, toughness: n, keywords: [...], timestamp: n}`;
   all of them last until end of turn for now (514.2).
@@ -54,7 +56,8 @@ defmodule Doppelgang.State do
             next_id: 1,
             events: [],
             event_count: 0,
-            trigger_mark: 0
+            trigger_mark: 0,
+            monarch: nil
 
   @type t :: %__MODULE__{}
 

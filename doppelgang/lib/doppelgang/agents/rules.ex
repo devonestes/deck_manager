@@ -228,6 +228,26 @@ defmodule Doppelgang.Agents.Rules do
       else: :decline
   end
 
+  # "You may ...": yes, unless it would destroy, exile, damage, bounce or tap one of its own
+  # permanents, or draw with two cards or fewer left in its library.
+  defp decide(view, %Decision{kind: :may, context: %{effects: effects, source: id}}, _config) do
+    spell = Enum.find(view.stack, &(&1.id == id))
+    harmful = [:destroy, :exile, :damage, :return_to_hand, :tap]
+
+    hurts_mine? =
+      Enum.any?(effects, fn e ->
+        i = elem(e, tuple_size(e) - 1)
+
+        elem(e, 0) in harmful and is_integer(i) and
+          match?({:permanent, _}, Enum.at(spell.targets, i)) and
+          object(view.battlefield, elem(Enum.at(spell.targets, i), 1)).controller == view.player
+      end)
+
+    draws? = Enum.any?(effects, &match?({:draw, _, :you}, &1))
+
+    if hurts_mine? or (draws? and view.players[view.player].library <= 2), do: :no, else: :yes
+  end
+
   # A modal spell's modes (700.2): those that do what it was cast for (its role), as many
   # as it may choose; else as many as it may.
   defp decide(

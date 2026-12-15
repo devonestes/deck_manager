@@ -41,6 +41,7 @@ defmodule Doppelgang.View do
       events: s.events,
       event_count: s.event_count,
       trigger_mark: s.trigger_mark,
+      monarch: s.monarch,
       players:
         Map.new(s.players, fn {q, player} ->
           {q,

@@ -79,6 +79,11 @@ defmodule Doppelgang.Card do
       do, the effects happen (extort, 702.101)
     * `{:untap, target}` (701.26b)
     * `{:fight, target, target}` (701.14)
+    * `{:may, effects}`: "you may ...", its controller chooses as it resolves
+    * `{:may_pay, cost, effects}`: "you may pay {R}. If you do, ..."
+    * `{:become_monarch}` (724)
+    * `{:skip_untap, target}`: it doesn't untap during its controller's next
+      untap step; `{:put_counters, :stun, 1, target}`: a stun counter (122.1d)
     * `{:blink, target}`: exile it, then return it to the battlefield under
       its owner's control, as a new object (400.7)
     * `{:pump_all, power, toughness, keywords}`: "creatures you control get
