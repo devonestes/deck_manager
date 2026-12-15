@@ -240,13 +240,27 @@ defmodule Doppelgang.Agents.Rules do
     {:search, land.id}
   end
 
+  # Flashback: a card it could cast from its graveyard is judged as if it were in hand.
   defp decide(view, %Decision{kind: :priority, options: options}, config) do
-    land_to_play(view, options) || fetch_to_crack(view, options, config) ||
-      search_to_activate(view, options, config) || cycling_to_activate(view, options) ||
-      counter_to_cast(view, options, config) ||
-      burn_to_cast(view, options, config) || discard_to_cast(view, options, config) ||
-      creature_to_cast(view, options) || (config.spells && Spells.to_cast(view, options)) ||
-      (config.spells && Spells.to_activate(view, options)) || :pass
+    flashback = for {:flashback, id} <- options, do: id
+
+    if flashback == [] do
+      priority(view, options, config)
+    else
+      graveyard = view.players[view.player].graveyard
+      cards = for id <- flashback, do: object(graveyard, id)
+
+      options =
+        Enum.map(options, fn
+          {:flashback, id} -> {:cast, id}
+          o -> o
+        end)
+
+      case priority(%{view | hand: view.hand ++ cards}, options, config) do
+        {:cast, id} -> if id in flashback, do: {:flashback, id}, else: {:cast, id}
+        choice -> choice
+      end
+    end
   end
 
   defp decide(
@@ -347,6 +361,33 @@ defmodule Doppelgang.Agents.Rules do
   end
 
   ## Priority
+
+  defp priority(view, options, config) do
+    land_to_play(view, options) || fetch_to_crack(view, options, config) ||
+      search_to_activate(view, options, config) || cycling_to_activate(view, options) ||
+      counter_to_cast(view, options, config) ||
+      burn_to_cast(view, options, config) || discard_to_cast(view, options, config) ||
+      creature_to_cast(view, options) || (config.spells && Spells.to_cast(view, options)) ||
+      (config.spells && Spells.to_activate(view, options)) ||
+      graveyard_to_activate(view, options) || :pass
+  end
+
+  # An ability that works from the graveyard: one usable only as a sorcery in its second
+  # main phase, with nothing else to do; any other at the end of the opponent's turn.
+  defp graveyard_to_activate(view, options) do
+    Enum.find(options, fn
+      {:activate_in_graveyard, id, i} ->
+        card = object(view.players[view.player].graveyard, id).card
+        ability = Enum.at(card.graveyard_abilities, i)
+
+        if Map.get(ability, :sorcery, false),
+          do: view.active == view.player and view.step == :main2,
+          else: their_end_step?(view)
+
+      _ ->
+        false
+    end)
+  end
 
   # A land that enters tapped goes down on a turn its mana isn't wanted (no spell in hand
   # costs exactly one more than it can make now), an untapped one on a turn it is; then the

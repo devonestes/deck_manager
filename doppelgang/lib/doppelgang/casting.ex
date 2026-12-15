@@ -7,6 +7,9 @@ defmodule Doppelgang.Casting do
   abilities, and spend mana from their pool one symbol at a time. Once the
   cost is paid the spell is cast and the caster receives priority (117.3c).
 
+  Flashback (702.34): `{:flashback, card_id}` casts a card from the
+  graveyard for its flashback cost (`start_flashback/2`).
+
   Delve (702.66): while paying, the caster may exile a card from their
   graveyard for each generic mana left, `{:delve, card_id}`, instead of
   paying it with mana.
@@ -23,15 +26,33 @@ defmodule Doppelgang.Casting do
   choose every target and pay.
   """
   def options(%State{} = s, p) do
-    sorcery_speed? = p == s.active and s.step in [:main1, :main2] and s.stack == []
+    from_hand =
+      for object <- State.hand(s, p),
+          not Card.land?(object.card),
+          timely?(s, p, object.card),
+          Enum.all?(Card.targets(object.card), &(candidates(s, &1, p, nil) != [])),
+          Mana.affordable?(s, p, delved(s, p, object.card, object.card.mana_cost)),
+          do: {:cast, object.id}
 
-    for object <- State.hand(s, p),
-        not Card.land?(object.card),
-        Card.instant?(object.card) or sorcery_speed? or :flash in object.card.keywords,
-        Enum.all?(Card.targets(object.card), &(candidates(s, &1, p, nil) != [])),
-        Mana.affordable?(s, p, delved(s, p, object.card, object.card.mana_cost)),
-        do: {:cast, object.id}
+    # 702.34a: with flashback, from the graveyard for its flashback cost.
+    flashback =
+      for object <- State.player(s, p).graveyard,
+          cost = object.card.flashback,
+          timely?(s, p, object.card),
+          Enum.all?(Card.targets(object.card), &(candidates(s, &1, p, nil) != [])),
+          Mana.affordable?(s, p, for({:mana, m} <- cost, x <- m, do: x)),
+          Enum.all?(for({:life, n} <- cost, do: n), &(State.player(s, p).life >= &1)),
+          do: {:flashback, object.id}
+
+    from_hand ++ flashback
   end
+
+  @doc "Whether `p` could cast this card now: an instant or flash any time, else at sorcery speed."
+  def timely?(s, p, card),
+    do: Card.instant?(card) or :flash in card.keywords or sorcery_speed?(s, p)
+
+  @doc "307.1: in a main phase of their own turn with an empty stack."
+  def sorcery_speed?(s, p), do: p == s.active and s.step in [:main1, :main2] and s.stack == []
 
   def decision(%State{pending: {:casting, p, id, [requirement | _], _cost}} = s) do
     options = for target <- candidates(s, requirement, p, id), do: {:target, target}
@@ -80,6 +101,34 @@ defmodule Doppelgang.Casting do
     {spell, s} = State.move(s, p, :hand, id, :stack)
 
     %{s | pending: {:casting, p, spell.id, Card.targets(spell.card), spell.card.mana_cost}}
+    |> State.event({:cast, p, spell.card.name, spell.id})
+  end
+
+  @doc """
+  702.34a: casting with flashback. The card goes from the graveyard to the
+  stack, its life cost is paid at once (601.2h), and its mana as for any spell.
+  """
+  def start_flashback(%State{priority: p} = s, id) do
+    {spell, s} = State.move(s, p, :graveyard, id, :stack)
+    s = State.update_spell(s, spell.id, &%{&1 | flashback: true})
+    cost = spell.card.flashback
+    life = Enum.sum(for {:life, n} <- cost, do: n)
+
+    s =
+      if life > 0,
+        do:
+          s
+          |> State.update_player(p, &%{&1 | life: &1.life - life})
+          |> State.event({:pay_life, p, life}),
+        else: s
+
+    %{
+      s
+      | pending:
+          {:casting, p, spell.id, Card.targets(spell.card),
+           for({:mana, m} <- cost, x <- m, do: x)}
+    }
+    |> State.event({:flashback, p, spell.card.name})
     |> State.event({:cast, p, spell.card.name, spell.id})
   end
 

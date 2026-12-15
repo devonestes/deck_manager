@@ -27,7 +27,9 @@ defmodule Doppelgang.Activation do
   @doc """
   Activated abilities `p` may activate now: `{:activate, permanent_id,
   index}` for a permanent's, `{:activate_in_hand, card_id, index}` for one
-  that works from the hand (cycling, 702.29a), of `Card.hand_abilities`.
+  that works from the hand (cycling, 702.29a), of `Card.hand_abilities`,
+  and `{:activate_in_graveyard, card_id, index}` for one of
+  `Card.graveyard_abilities`.
   """
   def options(%State{} = s, p) do
     on_battlefield =
@@ -43,7 +45,13 @@ defmodule Doppelgang.Activation do
           activatable?(s, p, o, ability),
           do: {:activate_in_hand, o.id, i}
 
-    on_battlefield ++ in_hand
+    in_graveyard =
+      for o <- State.player(s, p).graveyard,
+          {ability, i} <- Enum.with_index(o.card.graveyard_abilities),
+          activatable?(s, p, o, ability),
+          do: {:activate_in_graveyard, o.id, i}
+
+    on_battlefield ++ in_hand ++ in_graveyard
   end
 
   defp activatable?(s, p, o, ability) do
@@ -51,13 +59,15 @@ defmodule Doppelgang.Activation do
     # ability of its own can't help pay.
     except = if Enum.any?(ability.cost, &(&1 in [:tap, :sacrifice])), do: o.id
 
-    Enum.all?(ability.cost, &payable?(s, p, o, &1, except)) and
+    (not Map.get(ability, :sorcery, false) or Casting.sorcery_speed?(s, p)) and
+      Enum.all?(ability.cost, &payable?(s, p, o, &1, except)) and
       Enum.all?(ability.targets, &(Casting.candidates(s, &1, p, nil) != []))
   end
 
   defp payable?(s, _p, o, :tap, _except), do: not o.tapped and not sick?(s, o)
   defp payable?(_s, _p, _o, :sacrifice, _except), do: true
   defp payable?(_s, _p, _o, :discard, _except), do: true
+  defp payable?(_s, _p, _o, :exile_from_graveyard, _except), do: true
   defp payable?(s, p, _o, {:mana, symbols}, except), do: Mana.affordable?(s, p, symbols, except)
   # 119.4: a player can pay life only if their life total is at least the payment.
   defp payable?(s, p, _o, {:life, n}, _except), do: State.player(s, p).life >= n
@@ -76,6 +86,12 @@ defmodule Doppelgang.Activation do
   def start_in_hand(%State{priority: p} = s, id, index) do
     source = Enum.find(State.hand(s, p), &(&1.id == id))
     put_on_stack(s, p, source, Enum.at(source.card.hand_abilities, index))
+  end
+
+  @doc "An ability of a card in `p`'s graveyard, as `start/3`."
+  def start_in_graveyard(%State{priority: p} = s, id, index) do
+    source = Enum.find(State.player(s, p).graveyard, &(&1.id == id))
+    put_on_stack(s, p, source, Enum.at(source.card.graveyard_abilities, index))
   end
 
   defp put_on_stack(s, p, source, ability) do
@@ -130,6 +146,12 @@ defmodule Doppelgang.Activation do
   defp pay(s, :sacrifice, source, _ability) do
     {_, s} = State.leave_battlefield(s, State.permanent(s, source), :graveyard)
     s
+  end
+
+  defp pay(s, :exile_from_graveyard, source, ability) do
+    p = ability.controller
+    {card, s} = State.move(s, p, :graveyard, source, :exile)
+    State.event(s, {:exile_from_graveyard, p, card.card.name})
   end
 
   # 702.29a: cycling discards the card; 702.29d: that's cycling it, which can trigger

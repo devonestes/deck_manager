@@ -296,11 +296,15 @@ defmodule Doppelgang.Resolution do
   defp finish(s, %Object{ability: %{}} = ability),
     do: %{s | stack: Enum.reject(s.stack, &(&1.id == ability.id))}
 
-  # 608.2n: an instant or sorcery goes to its owner's graveyard as the last step of resolving.
+  # 608.2n: an instant or sorcery goes to its owner's graveyard as the last step of resolving
+  # (702.34a: to exile, if cast with flashback).
   defp finish(s, spell) do
-    {_, s} = State.move(s, spell.owner, :stack, spell.id, :graveyard)
+    {_, s} = State.move(s, spell.owner, :stack, spell.id, off_stack(spell))
     s
   end
+
+  defp off_stack(%Object{flashback: true}), do: :exile
+  defp off_stack(_spell), do: :graveyard
 
   defp effect(s, effect, spell) do
     case target_index(effect) do
@@ -528,7 +532,7 @@ defmodule Doppelgang.Resolution do
   # 701.6a: a countered spell is removed from the stack and put into its owner's graveyard.
   defp counter(s, spell, id) do
     countered = Enum.find(s.stack, &(&1.id == id))
-    {_, s} = State.move(s, countered.owner, :stack, id, :graveyard)
+    {_, s} = State.move(s, countered.owner, :stack, id, off_stack(countered))
     State.event(s, {:counter, spell.card.name, countered.card.name, id})
   end
 

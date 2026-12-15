@@ -15,6 +15,11 @@ defmodule Doppelgang.Card do
   `hand_abilities` are activated abilities that work only while the card is
   in its owner's hand, as cycling (702.29) does: their cost includes
   `:discard` (discarding the card), and cycling ones have `cycling: true`.
+  `graveyard_abilities` work only from its owner's graveyard; their cost
+  includes `:exile_from_graveyard`. An ability with `sorcery: true` can be
+  activated only when its controller could cast a sorcery (602.5d).
+  `flashback` is the cost (as for abilities: mana and life) for which the
+  card can be cast from its owner's graveyard (702.34).
 
   Creatures have `power` and `toughness`; a creature spell has no effects,
   it becomes a permanent when it resolves (608.3). `keywords` are the
@@ -97,7 +102,9 @@ defmodule Doppelgang.Card do
     colours: nil,
     enters_with: %{},
     enters_tapped: false,
-    hand_abilities: []
+    hand_abilities: [],
+    graveyard_abilities: [],
+    flashback: nil
   ]
 
   @type t :: %__MODULE__{}

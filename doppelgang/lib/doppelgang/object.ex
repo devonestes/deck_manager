@@ -13,7 +13,8 @@ defmodule Doppelgang.Object do
   On the stack, `ability` marks a triggered ability rather than a spell
   (113.7): `%{source: id, effects: [...]}`, and `card` is its source's
   card. Abilities aren't spells or cards: nothing that counts cards or
-  targets spells sees them.
+  targets spells sees them. `flashback` marks a spell cast with flashback:
+  it's exiled whenever it would leave the stack (702.34a).
   """
 
   defstruct [
@@ -28,7 +29,8 @@ defmodule Doppelgang.Object do
     summoning_sick: false,
     counters: %{},
     token: false,
-    ability: nil
+    ability: nil,
+    flashback: false
   ]
 
   @type t :: %__MODULE__{}

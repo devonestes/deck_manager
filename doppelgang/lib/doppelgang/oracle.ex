@@ -269,10 +269,17 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^~ enters with #{@number} \+1\/\+1 counters? on it\.$/, line) ->
         {Map.put(card, :enters_with, %{p1p1: number(Enum.at(match, 1))}), spell_text, tokens}
 
+      # 702.34a: flashback, casting the card from the graveyard for another cost.
+      match = Regex.run(~r/^Flashback(?: |—)(.+?)\.?$/, line) ->
+        {Map.put(card, :flashback, cost(Enum.at(match, 1))), spell_text, tokens}
+
       match = Regex.run(~r/^([^:]+): (.+)$/, line) ->
         [_, cost, text] = match
-        {abilities, ability_tokens} = activated(cost(cost), text)
-        {add(card, :abilities, abilities), spell_text, Map.merge(tokens, ability_tokens)}
+        cost = cost(cost)
+        {abilities, ability_tokens} = activated(cost, text)
+        # An ability that exiles the card from the graveyard works only from there.
+        key = if :exile_from_graveyard in cost, do: :graveyard_abilities, else: :abilities
+        {add(card, key, abilities), spell_text, Map.merge(tokens, ability_tokens)}
 
       spell? ->
         {card, spell_text ++ [line], tokens}
@@ -332,6 +339,9 @@ defmodule Doppelgang.Oracle do
         part == "Sacrifice ~" ->
           :sacrifice
 
+        part == "Exile ~ from your graveyard" ->
+          :exile_from_graveyard
+
         match = Regex.run(~r/^Pay (\d+) life$/, part) ->
           {:life, String.to_integer(Enum.at(match, 1))}
 
@@ -351,9 +361,17 @@ defmodule Doppelgang.Oracle do
     {mana_abilities(cost, mana), %{}}
   end
 
+  # 602.5d: "Activate only as a sorcery": only when its controller could cast a sorcery.
   defp activated(cost, text) do
+    {text, sorcery?} =
+      case String.split(text, ~r/\s*Activate only as a sorcery\.$/) do
+        [text, ""] -> {text, true}
+        [text] -> {text, false}
+      end
+
     ctx = effect(text)
-    {[%{kind: :activated, cost: cost, targets: ctx.targets, effects: ctx.effects}], ctx.tokens}
+    ability = %{kind: :activated, cost: cost, targets: ctx.targets, effects: ctx.effects}
+    {[if(sorcery?, do: Map.put(ability, :sorcery, true), else: ability)], ctx.tokens}
   end
 
   # 106.1, 605.1a: what a mana ability adds. A choice of colours ("{R} or {G}", "one mana
@@ -445,7 +463,7 @@ defmodule Doppelgang.Oracle do
       case sentence(sentence, ctx) do
         :clauses ->
           sentence
-          |> String.split(~r/,? then |,? and (?=you |draws? |loses? |gains? |discards? )/)
+          |> String.split(~r/,? then |,? and (?=you |draws? |loses? |gains? \d|discards? )/)
           |> Enum.reduce(ctx, &clause(may(&1), &2))
 
         ctx ->
@@ -570,6 +588,19 @@ defmodule Doppelgang.Oracle do
         [_, what, power, toughness] = match
         {what, ctx} = object(what, ctx)
         emit(ctx, {:pump, String.to_integer(power), String.to_integer(toughness), what})
+
+      match =
+          Regex.run(
+            ~r/^(#{@object}) gets? ([+-]\d+)\/([+-]\d+) and gains (#{@keyword}(?: and #{@keyword})*) until end of turn$/,
+            text
+          ) ->
+        [_, what, power, toughness, keywords] = match
+        {what, ctx} = object(what, ctx)
+        keywords = for k <- String.split(keywords, " and "), do: @keyword_atoms[k]
+
+        ctx
+        |> emit({:pump, String.to_integer(power), String.to_integer(toughness), what})
+        |> emit({:grant, keywords, what})
 
       match =
           Regex.run(

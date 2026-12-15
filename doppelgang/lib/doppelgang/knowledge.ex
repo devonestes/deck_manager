@@ -49,6 +49,7 @@ defmodule Doppelgang.Knowledge do
       {:leaves, ^p, name, _, :hand}, known -> if Card.card?(name), do: [name | known], else: known
       {:return_from_graveyard, ^p, name}, known -> [name | known]
       {:search_to_hand, ^p, name}, known -> [name | known]
+      {:flashback, ^p, name}, known -> [name | known]
       _, known -> known
     end)
   end
@@ -218,6 +219,11 @@ defmodule Doppelgang.Knowledge do
         %{t | hand: t.hand + 1, cards_seen: t.cards_seen - 1}
     end
   end
+
+  # A spell cast with flashback comes from the graveyard, not the hand: as if it came back
+  # to the hand first, then was cast (which counts it as leaving the hand).
+  defp track({:flashback, p, _}, t, p, _, _, _),
+    do: %{t | hand: t.hand + 1, cards_seen: t.cards_seen - 1}
 
   # A land searched out of their library into their hand (landcycling), revealed: it's
   # still hidden there, but certainly a land.

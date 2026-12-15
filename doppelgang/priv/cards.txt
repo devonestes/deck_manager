@@ -943,3 +943,75 @@ Miscalculation {1}{U}
 Instant
 Counter target spell unless its controller pays {2}.
 Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Bestial Incursion {3}{G}
+Sorcery
+Create a 4/4 green Beast creature token with trample.
+Flashback {5}{G} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Bramble Wurm {6}{G}
+Creature — Wurm 7/6
+Reach, trample
+When this creature enters, you gain 5 life.
+{2}{G}, Exile this card from your graveyard: You gain 5 life.
+
+Cradle of the Accursed
+Land — Desert
+{T}: Add {C}.
+{3}, {T}, Sacrifice this land: Create a 2/2 black Zombie creature token. Activate only as a sorcery.
+
+Deep Analysis {3}{U}
+Sorcery
+Target player draws two cards.
+Flashback—{1}{U}, Pay 3 life. (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Firebolt {R}
+Sorcery
+Firebolt deals 2 damage to any target.
+Flashback {4}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Homestead Courage {W}
+Sorcery
+Put a +1/+1 counter on target creature you control. It gains vigilance until end of turn.
+Flashback {W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Mother Bear {1}{G}
+Creature — Bear 2/2
+{3}{G}{G}, Exile this card from your graveyard: Create two 2/2 green Bear creature tokens. Activate only as a sorcery.
+
+Oliphaunt {5}{R}
+Creature — Elephant 6/4
+Trample
+Whenever this creature attacks, another target creature you control gets +2/+0 and gains trample until end of turn.
+Mountaincycling {1} ({1}, Discard this card: Search your library for a Mountain card, reveal it, put it into your hand, then shuffle.)
+
+Reckless Charge {R}
+Sorcery
+Target creature gets +3/+0 and gains haste until end of turn.
+Flashback {2}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Rubblebelt Maverick {G}
+Creature — Human Detective 1/1
+When this creature enters, surveil 2. (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)
+{G}, Exile this card from your graveyard: Put a +1/+1 counter on target creature. Activate only as a sorcery.
+
+Sylvan Might {1}{G}
+Instant
+Target creature gets +2/+2 and gains trample until end of turn.
+Flashback {2}{G}{G} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Treetop Snarespinner {3}{G}
+Creature — Spider 1/4
+Reach (This creature can block creatures with flying.)
+Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)
+{2}{G}: Put a +1/+1 counter on target creature you control. Activate only as a sorcery.
+
+Unwilling Ingredient {B}
+Creature — Frog 1/1
+Menace (This creature can't be blocked except by two or more creatures.)
+{2}{B}, Exile this card from your graveyard: You draw a card and you lose 1 life.
+
+Wither and Bloom {1}{B}
+Instant
+Target creature gets -3/-3 until end of turn.
+{1}{B}, Exile this card from your graveyard: Put a +1/+1 counter on target creature you control. Activate only as a sorcery.
