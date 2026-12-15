@@ -798,6 +798,13 @@ defmodule Doppelgang.Oracle do
             event == "equipped creature attacks" ->
               effect(text, [], %{it: :attached})
 
+            # "It" is the creature the Aura's ability is about; "that much" is the damage.
+            event == "enchanted creature becomes tapped or is dealt damage" ->
+              effect(text, [], %{it: :subject})
+
+            event in ["~ is dealt damage", "enchanted creature deals damage"] ->
+              effect(text, [], %{event_amount: true})
+
             true ->
               effect(text)
           end
@@ -1175,6 +1182,9 @@ defmodule Doppelgang.Oracle do
   # What a condition says, as `Doppelgang.Condition` reads it.
   defp condition(text) do
     cond do
+      match = Regex.run(~r/^you control (an? \w+)$/, text) ->
+        {:control, sacrifice_requirement(Enum.at(match, 1))}
+
       match = Regex.run(~r/^you control #{@number} or more lands$/, text) ->
         {:lands_at_least, number(Enum.at(match, 1))}
 
@@ -1286,6 +1296,22 @@ defmodule Doppelgang.Oracle do
     do: [{:another_creature_enters, {:max_power, 2}}]
 
   defp events("the beginning of your end step"), do: [:your_end_step]
+  defp events("enchanted creature deals damage"), do: [:enchanted_deals_damage]
+
+  defp events("enchanted creature becomes tapped or is dealt damage"),
+    do: [:enchanted_becomes_tapped, :enchanted_dealt_damage]
+
+  defp events("an opponent is dealt noncombat damage"), do: [:opponent_dealt_noncombat_damage]
+  defp events("another creature dies"), do: [:another_creature_dies]
+  defp events("another creature you control dies"), do: [:another_creature_you_control_dies]
+
+  defp events("a creature you control with power " <> rest) do
+    case Regex.run(~r/^(\d+) or less attacks$/, rest) do
+      [_, n] -> [{:your_creature_attacks, {:max_power, String.to_integer(n)}}]
+      nil -> throw({:unsupported, "a creature you control with power " <> rest})
+    end
+  end
+
   defp events(event), do: throw({:unsupported, event})
 
   defp cost(text), do: Enum.flat_map(String.split(text, ", "), &List.wrap(cost_part(text, &1)))
@@ -1491,7 +1517,8 @@ defmodule Doppelgang.Oracle do
       it: nil,
       paid: false,
       quotes: quotes,
-      token: nil
+      token: nil,
+      event_amount: false
     }
 
     ctx = Map.merge(ctx, overrides)
@@ -1636,6 +1663,14 @@ defmodule Doppelgang.Oracle do
       end
 
     sentences(rest, conditional(ctx, condition, then))
+  end
+
+  # "If you control an Eldrazi, you gain 3 life": a condition on the game as it resolves.
+  defp sentences([<<"if you control ", _::binary>> = sentence | rest], ctx) do
+    case Regex.run(~r/^if (you control an? \w+), (.+)$/, sentence) do
+      [_, condition, then] -> sentences(rest, conditional(ctx, condition(condition), then))
+      nil -> throw({:unsupported, sentence})
+    end
   end
 
   # "~ deals 3 damage instead if [condition]" (void, an ability word, 207.2c), as for kicked
@@ -1814,6 +1849,33 @@ defmodule Doppelgang.Oracle do
   # Sentences read whole, before splitting into clauses.
   defp sentence(text, ctx) do
     cond do
+      # Ram Through: the damage over lethal goes to the player instead.
+      text ==
+          "if the creature you control has trample, excess damage is dealt to that creature's controller instead" ->
+        case Enum.split(ctx.effects, -1) do
+          {before, [{:bite, a, b, nil}]} ->
+            %{ctx | effects: before ++ [{:bite, a, b, :trample_excess}]}
+
+          _ ->
+            throw({:unsupported, text})
+        end
+
+      # 603.7: "Whenever a nontoken creature you control dies this turn, ...", a delayed
+      # triggered ability.
+      match = Regex.run(~r/^whenever (.+?) this turn, (.+)$/, text) ->
+        [_, event, then] = match
+
+        event =
+          known(
+            %{"a nontoken creature you control dies" => {:creature_you_control_dies, :nontoken}},
+            event,
+            "delayed trigger"
+          )
+
+        inner = sentences([then], %{ctx | effects: [], targets: []})
+        trigger = %{when: event, targets: inner.targets, effects: inner.effects}
+        emit(%{inner | effects: ctx.effects, targets: ctx.targets}, {:delayed, trigger})
+
       # 701.19: searching for a land (fetch lands, landscapes, landcycling).
       match =
           Regex.run(
@@ -1924,7 +1986,7 @@ defmodule Doppelgang.Oracle do
 
       match =
           Regex.run(
-            ~r/^(?:#{@object} )?deals? (#{@number_word}|that much) damage to (each opponent|you|#{@object})$/,
+            ~r/^(?:#{@object} )?deals? (#{@number_word}|that much) damage to (each opponent|you|the player or planeswalker that creature is attacking|#{@object})$/,
             text
           ) ->
         [_, amount, to] = match
@@ -1933,12 +1995,15 @@ defmodule Doppelgang.Oracle do
           case to do
             "each opponent" -> {:each_opponent, ctx}
             "you" -> {:you, ctx}
+            # 506.2: with two players and no planeswalkers, the defending player.
+            "the player or planeswalker that creature is attacking" -> {:each_opponent, ctx}
             _ -> object(to, ctx)
           end
 
         cond do
           amount != "that much" -> emit(ctx, {:damage, number(amount), to})
           ctx.paid -> emit(%{ctx | paid: false}, {:pay_any_energy, {:damage, :paid, to}})
+          ctx.event_amount -> emit(ctx, {:damage, {:amount, :event}, to})
           true -> throw({:unsupported, text})
         end
 
@@ -1960,6 +2025,28 @@ defmodule Doppelgang.Oracle do
           ctx,
           {known(%{"draw" => :draw, "discard" => :discard}, verb, "verb"), number(n), who}
         )
+
+      text == "you gain that much life" and ctx.event_amount ->
+        emit(ctx, {:gain_life, {:amount, :event}, :you})
+
+      # "You may have ~ deal 1 damage to target player."
+      match = Regex.run(~r/^have (~ .+)$/, text) ->
+        clause(Enum.at(match, 1), ctx)
+
+      # "Target creature you control deals damage equal to its power to target creature you
+      # don't control" (a one-sided fight).
+      match =
+          Regex.run(
+            ~r/^(#{@object}) deals damage equal to its power to (#{@object})(?: or planeswalker (you don't control))?$/,
+            text
+          ) ->
+        [_, a, b | suffix] = match
+        # Planeswalkers aren't in the engine: "target creature or planeswalker you don't
+        # control" is a creature you don't control.
+        b = if suffix == [], do: b, else: b <> " " <> hd(suffix)
+        {a, ctx} = object(a, ctx)
+        {b, ctx} = object(b, ctx)
+        emit(ctx, {:bite, a, b, nil})
 
       match = Regex.run(~r/^(?:(#{@player}) )?(gain|lose)s? (\d+|X) life$/, text) ->
         [_, who, verb, n] = match
@@ -2316,6 +2403,19 @@ defmodule Doppelgang.Oracle do
         {what, ctx} = object(Enum.at(match, 1), ctx)
         emit(ctx, {:untap, what})
 
+      # "Humans you control gain haste until end of turn".
+      match =
+          Regex.run(
+            ~r/^(\w+)s you control gain (#{@keyword}(?: and #{@keyword})*) until end of turn$/,
+            text
+          ) ->
+        [_, noun, keywords] = match
+        keywords = for k <- String.split(keywords, " and "), do: @keyword_atoms[k]
+
+        if noun == "creature",
+          do: emit(ctx, {:pump_all, 0, 0, keywords}),
+          else: emit(ctx, {:pump_subtype, known(@subtypes, noun, "subtype"), 0, 0, keywords})
+
       # 611.2c: only the creatures on the battlefield as it resolves.
       match =
           Regex.run(
@@ -2638,6 +2738,10 @@ defmodule Doppelgang.Oracle do
       # A basic land type ("target Forest"), 305.6.
       [type] when types == [] and type in ~w(Plains Island Swamp Mountain Forest) ->
         {:permanent, [{:subtype, land_type(type)} | filters]}
+
+      # A creature type with a capital ("an Eldrazi"), 205.3m.
+      [<<first, _::binary>> = type] when types == [] and first in ?A..?Z ->
+        {:permanent, [{:subtype, known(@subtypes, String.downcase(type), "subtype")} | filters]}
 
       [type] when not graveyard? ->
         types = Enum.map(types ++ [type], &known(@types, &1, "card type"))

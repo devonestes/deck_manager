@@ -908,7 +908,7 @@ defmodule Doppelgang.Casting do
     power = Characteristics.power(s, State.permanent(s, o))
 
     s
-    |> State.update_permanent(o, &%{&1 | tapped: true})
+    |> State.tap(o)
     |> State.update_spell(id, fn
       %{ability: %{} = ability} = spell ->
         %{spell | ability: Map.put(ability, :tapped_power, power)}
@@ -929,7 +929,7 @@ defmodule Doppelgang.Casting do
     rest = if left > 0, do: [{:cost, :crew, left} | rest], else: rest
 
     s
-    |> State.update_permanent(target, &%{&1 | tapped: true})
+    |> State.tap(target)
     |> State.event({:crew, p, target})
     |> continue(p, id, rest, cost)
   end
