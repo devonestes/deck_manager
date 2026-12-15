@@ -832,9 +832,10 @@ defmodule Doppelgang.Resolution do
 
   # Conditions as a spell or ability resolves: "if this spell was kicked" (702.33d), "if it
   # was bargained" (702.166b), and the game's (`Doppelgang.Condition`).
-  # The ability of a kicked permanent sees its source's kicker.
+  # The ability of a kicked permanent sees its source's kicker, as it last existed if it
+  # has left (608.2h).
   defp holds?(s, %{ability: %{source: source}}, :kicked) do
-    case State.permanent(s, source) do
+    case known(s, source) do
       %{kicked: kicked} -> kicked
       nil -> false
     end
@@ -848,16 +849,7 @@ defmodule Doppelgang.Resolution do
   # as a new object (400.7), so neither summoning sickness nor a change of control; if it
   # has left, as it last existed (608.2h, `last_known`).
   defp holds?(s, spell, :not_entered_this_turn) do
-    source = spell.ability.source
-
-    known =
-      State.permanent(s, source) ||
-        case s.last_known do
-          %{^source => %{object: o}} -> o
-          _ -> nil
-        end
-
-    case known do
+    case known(s, spell.ability.source) do
       %{entered: turn} -> turn != s.turn
       nil -> true
     end
@@ -880,6 +872,15 @@ defmodule Doppelgang.Resolution do
       {:cast_with, _, _, :warp} -> true
       _ -> false
     end)
+  end
+
+  # A permanent, or as it last existed on the battlefield if it has left (608.2h).
+  defp known(s, id) do
+    State.permanent(s, id) ||
+      case s.last_known do
+        %{^id => %{object: o}} -> o
+        _ -> nil
+      end
   end
 
   defp run(s, spell, []), do: finish(s, spell)
@@ -2210,13 +2211,14 @@ defmodule Doppelgang.Resolution do
     do: {:choice, {:pay_any_energy, spell.controller, effect}}
 
   # A card returned from its owner's graveyard to the battlefield, under the control of the
-  # effect's controller (it's their graveyard). It enters with its counters (614.1c).
+  # effect's controller (it's their graveyard). It enters with its counters (614.1c; X is
+  # 0, 107.3).
   defp apply_effect(s, {:return_to_battlefield, _}, spell, {:card, id}) do
     p = spell.controller
     {o, s} = State.move(s, p, :graveyard, id, :battlefield)
 
     s
-    |> State.update_permanent(o.id, &%{&1 | counters: o.card.enters_with})
+    |> State.update_permanent(o.id, &%{&1 | counters: State.entering_counters(s, o)})
     |> State.event({:put_onto_battlefield, p, o.card.name, o.id})
   end
 
@@ -2349,11 +2351,12 @@ defmodule Doppelgang.Resolution do
   defp enter_transformed(s, card, p) do
     {o, s} = State.move(s, card.owner, :exile, card.id, :battlefield)
     back = other_face(o.card)
+    counters = State.entering_counters(s, %{o | card: back, controller: p, x: nil})
 
     s
     |> State.update_permanent(
       o.id,
-      &%{&1 | card: back, controller: p, counters: back.enters_with, prepared: false}
+      &%{&1 | card: back, controller: p, counters: counters, prepared: false}
     )
     |> State.event({:put_onto_battlefield, p, back.name, o.id})
   end

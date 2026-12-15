@@ -76,6 +76,28 @@ defmodule Doppelgang.DamageTriggersTest do
     end
   end
 
+  describe "an ability's damage comes from its source (113.7, 609.7)" do
+    test "Prodigal Sorcerer given lifelink gains its controller life" do
+      {s, first, second} = start()
+      {sorcerer, s} = put(s, first, "Prodigal Sorcerer")
+      s = State.add_effect(s, sorcerer, %{keywords: [:lifelink]})
+      s = main(s, first)
+      s = act!(s, {:activate, sorcerer, 0}) |> act!({:target, {:player, second}}) |> resolve()
+      assert life(s, second) == 19
+      assert life(s, first) == 21
+    end
+
+    test "with deathtouch given to it, the ping destroys a creature" do
+      {s, first, second} = start()
+      {sorcerer, s} = put(s, first, "Prodigal Sorcerer")
+      {lions, s} = put(s, second, "Savannah Lions", counters: %{p1p1: 2})
+      s = State.add_effect(s, sorcerer, %{keywords: [:deathtouch]})
+      s = main(s, first)
+      s = act!(s, {:activate, sorcerer, 0}) |> act!({:target, {:permanent, lions}}) |> resolve()
+      refute on_battlefield?(s, lions)
+    end
+  end
+
   describe "an Aura's triggers on what it enchants" do
     test "Cryoshatter destroys the creature when it becomes tapped by attacking" do
       {s, first, second} = start()

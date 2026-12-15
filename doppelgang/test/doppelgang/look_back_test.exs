@@ -51,4 +51,16 @@ defmodule Doppelgang.LookBackTest do
       assert {life(s, first), life(s, second)} == {22, 18}
     end
   end
+
+  describe "603.3a: a leaves-the-battlefield ability's controller" do
+    test "Doomed Traveler's Spirit goes to the player who controlled it, not its owner" do
+      {s, first, second} = start()
+      {traveler, s} = put(s, first, "Doomed Traveler", owner: second)
+      {bolt, s} = give(s, first, "Lightning Bolt")
+      s = s |> lands(first, "Mountain", 1) |> main(first)
+      s = s |> cast(bolt, [{:permanent, traveler}]) |> resolve() |> resolve()
+      assert "Doomed Traveler" in graveyard(s, second)
+      assert [%{controller: ^first}] = for(o <- s.battlefield, o.card.name == "Spirit", do: o)
+    end
+  end
 end

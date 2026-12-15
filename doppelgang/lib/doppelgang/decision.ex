@@ -25,6 +25,9 @@ defmodule Doppelgang.Decision do
       `{:target, {:permanent, creature_id}}` or `{:target, {:spell, spell_id}}`;
       also new targets for a copy of a spell (707.10c), the first option
       keeping the old one
+    * `:order_triggers` (603.3b): `{:trigger_first, index}`, which of the
+      player's triggered abilities goes on the stack next (so resolves after
+      the ones put on later); context `%{triggers: card_names}`
     * `:pay` (601.2g–h), while casting: `{:pay, colour}` from the pool, or
       `{:activate, permanent_id, ability_index}` to make mana
     * `:attack` (508.1): `{:attack, creature_id}` one at a time, then `:done`;

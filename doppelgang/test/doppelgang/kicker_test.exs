@@ -69,6 +69,24 @@ defmodule Doppelgang.KickerTest do
     end
   end
 
+  describe "608.2h: an ability sees its source's kicker as it last existed" do
+    test "a kicked Goblin Bushwhacker that has left still gives its bonus" do
+      {s, first, _} = start()
+      {bears, s} = put(s, first, "Grizzly Bears")
+      s = lands(s, first, "Mountain", 2)
+      {goblin, s} = give(s, first, "Goblin Bushwhacker")
+      s = s |> main(first) |> act!({:cast, goblin}) |> act!(:kick) |> pay()
+      s = s |> act!(:pass) |> act!(:pass)
+      # Its enters ability is on the stack; the Bushwhacker leaves before it resolves.
+      [%{ability: %{source: source}}] = s.stack
+      s = State.destroy(s, State.permanent(s, source))
+      refute on_battlefield?(s, source)
+      s = resolve(s)
+      bears = State.permanent(s, bears)
+      assert Characteristics.power(s, bears) == 3 and Characteristics.has?(s, bears, :haste)
+    end
+  end
+
   describe "sacrificing as a cost (701.17)" do
     test "Village Rites: a creature is chosen and sacrificed as it's cast" do
       {s, first, _} = start()

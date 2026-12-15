@@ -40,6 +40,8 @@ defmodule Doppelgang.Damage do
       dealt
       |> Enum.filter(fn {_source, _target, amount} -> amount > 0 end)
       |> Enum.reduce({s, [], []}, fn {source, target, amount}, {s, done, phantoms} ->
+        source = dealer(s, source)
+
         permanent =
           case target do
             {:permanent, id} -> State.permanent(s, id)
@@ -124,7 +126,24 @@ defmodule Doppelgang.Damage do
 
   defp to_player(s, _source, _target, _kind), do: s
 
-  # 113.7: an ability's source is the object it came from.
+  # 113.7, 609.7: the source of an ability's damage is the object it came from: the
+  # permanent as it is now (its lifelink, deathtouch and colours), or as it last existed
+  # on the battlefield if it has left.
+  defp dealer(s, %{ability: %{source: id}} = ability) do
+    case State.permanent(s, id) do
+      %{} = o ->
+        o
+
+      nil ->
+        case s.last_known do
+          %{^id => %{object: o}} -> o
+          _ -> ability
+        end
+    end
+  end
+
+  defp dealer(_s, source), do: source
+
   defp source_id(%{ability: %{source: id}}), do: id
   defp source_id(source), do: source.id
 

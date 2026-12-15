@@ -39,6 +39,15 @@ defmodule Doppelgang.ConditionalTriggersTest do
       refute on_battlefield?(s, pestilence)
     end
 
+    test "Pestilence triggers at every end step, not just its controller's (513.1)" do
+      {s, first, second} = start()
+      {pestilence, s} = put(s, second, "Pestilence")
+      s = pass_until(s, at(1, :end))
+      assert s.active == first
+      s = pass_until(s, at(2, :upkeep))
+      refute on_battlefield?(s, pestilence)
+    end
+
     test "Pestilence stays while there's a creature" do
       {s, first, second} = start()
       {pestilence, s} = put(s, first, "Pestilence")

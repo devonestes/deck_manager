@@ -99,7 +99,9 @@ defmodule Doppelgang.RegenerateTest do
       assert Characteristics.power_toughness(s, State.permanent(s, bears)) == {5, 2}
       {bolt, s} = give(s, first, "Lightning Bolt")
       s = s |> main(first) |> cast(bolt, [{:permanent, bears}]) |> resolve()
-      s = resolve(s)
+      # The two Auras' abilities trigger together; their controller orders them (603.3b).
+      assert %{kind: :order_triggers} = decision(s)
+      s = s |> act!(hd(options(s))) |> resolve()
       [back] = named(s, "Grizzly Bears")
       assert back.tapped
       assert Enum.any?(State.hand(s, first), &(&1.card.name == "Rancor"))

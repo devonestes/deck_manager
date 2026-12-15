@@ -20,7 +20,11 @@ defmodule Doppelgang.AlternativeCostsTest do
       assert {:cast_with, drifter, :evoke} in options(s)
       hand = length(State.hand(s, first))
       s = s |> act!({:cast_with, drifter, :evoke}) |> pay() |> resolve()
-      s = resolve(s)
+      # Its enters ability and evoke's sacrifice trigger together: its controller orders
+      # them (603.3b). The sacrifice first, so it resolves last.
+      assert %{kind: :order_triggers, options: [_, _] = options} = decision(s)
+      sacrifice = Enum.find(options, fn {:trigger_first, i} -> i == 1 end) || hd(options)
+      s = s |> act!(sacrifice) |> resolve()
       assert "Mulldrifter" in graveyard(s, first)
       assert length(State.hand(s, first)) == hand - 1 + 2
     end

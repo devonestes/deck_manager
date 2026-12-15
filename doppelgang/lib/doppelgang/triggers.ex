@@ -153,14 +153,16 @@ defmodule Doppelgang.Triggers do
 
   # "When this dies", and "whenever this or another creature dies" on it and on each other
   # permanent there. 603.10a: these look back in time, at its abilities as it last existed (`last_known`),
-  # and at Auras attached to it then ("when enchanted creature dies").
+  # and at Auras attached to it then ("when enchanted creature dies"). 603.3a: its own
+  # abilities are controlled by whoever controlled it as it last existed.
   defp triggered(s, {:dies, owner, name, id}) do
     {card, own, attached} = last_known(s, id, name)
+    controller = dead_controller(s, id, owner)
 
     for(
       t <- own,
       t.when in [:dies, :creature_dies, :leaves, :put_into_graveyard],
-      do: ability(owner, id, card, t)
+      do: ability(controller, id, card, t)
     ) ++
       for(
         a <- attached,
@@ -171,13 +173,13 @@ defmodule Doppelgang.Triggers do
       for(
         o <- s.battlefield,
         t <- Characteristics.triggers(s, o),
-        another_dies?(t.when, o, dead_controller(s, id, owner)),
+        another_dies?(t.when, o, controller),
         do: ability(o.controller, o.id, o.card, t)
       ) ++
       for(
         %{object: o, triggers: triggers} <- left_with(s, id),
         t <- triggers,
-        another_dies?(t.when, o, dead_controller(s, id, owner)),
+        another_dies?(t.when, o, controller),
         do: ability(o.controller, o.id, o.card, t)
       ) ++ delayed_dies(s, id, owner)
   end
@@ -193,11 +195,13 @@ defmodule Doppelgang.Triggers do
         do: ability(p, o.id, o.card, t)
   end
 
-  # "When this leaves the battlefield" (603.6c, 603.10a).
+  # "When this leaves the battlefield" (603.6c, 603.10a), controlled by whoever controlled
+  # it as it last existed (603.3a).
   defp triggered(s, {:leaves, owner, name, id, to}) do
     {card, own, _} = last_known(s, id, name)
     events = if to == :graveyard, do: [:leaves, :put_into_graveyard], else: [:leaves]
-    for t <- own, t.when in events, do: ability(owner, id, card, t)
+    controller = dead_controller(s, id, owner)
+    for t <- own, t.when in events, do: ability(controller, id, card, t)
   end
 
   # 702.21a: ward, "whenever this becomes the target of a spell or ability an opponent
@@ -324,7 +328,8 @@ defmodule Doppelgang.Triggers do
   # 702.84a: "exile it at the beginning of the next end step", for each unearthed permanent;
   # 702.152a: "sacrifice it at the beginning of the next end step" for a blitzed one;
   # 702.185a: warp, "exile it at the beginning of the next end step"; other delayed
-  # triggered abilities (603.7); "at the beginning of your end step".
+  # triggered abilities (603.7); "at the beginning of your end step"; "at the beginning of
+  # the end step", every end step, whoever's turn it is (513.1).
   defp triggered(s, {:step, :end}) do
     delayed =
       for o <- s.battlefield, effect = end_step_effect(o), effect != nil do
@@ -334,9 +339,8 @@ defmodule Doppelgang.Triggers do
 
     your_end =
       for o <- s.battlefield,
-          o.controller == s.active,
           t <- Characteristics.triggers(s, o),
-          t.when == :your_end_step or t.when == :end_step,
+          t.when == :end_step or (t.when == :your_end_step and o.controller == s.active),
           do: ability(o.controller, o.id, o.card, t)
 
     delayed ++ sacrifice_now(s, :end) ++ your_end
@@ -706,7 +710,27 @@ defmodule Doppelgang.Triggers do
   """
   def put_on_stack(s, [], p), do: Turn.give_priority(%{s | passed: MapSet.new()}, p)
 
-  def put_on_stack(s, [t | rest], p) do
+  # 603.3b: each player puts theirs on the stack in any order they choose (the active
+  # player's first): the player picks the next to go on, among abilities that differ.
+  def put_on_stack(s, [t | rest] = triggered, p) do
+    case orderable(triggered, t.controller) do
+      [_, _ | _] -> %{s | pending: {:order_triggers, t.controller, triggered, p}, priority: nil}
+      _ -> put_one(s, t, rest, p)
+    end
+  end
+
+  # The player's abilities waiting, one index for each that differs from the others.
+  defp orderable(triggered, player) do
+    triggered
+    |> Enum.with_index()
+    |> Enum.take_while(fn {t, _} -> t.controller == player end)
+    |> Enum.uniq_by(fn {t, _} ->
+      {t.card.name, t.trigger, Map.get(t, :subject), Map.get(t, :amount)}
+    end)
+    |> Enum.map(&elem(&1, 1))
+  end
+
+  defp put_one(s, t, rest, p) do
     object = %Object{
       id: s.next_id,
       card: t.card,
@@ -754,6 +778,17 @@ defmodule Doppelgang.Triggers do
     end
   end
 
+  def decision(%State{pending: {:order_triggers, player, triggered, _p}}) do
+    indices = orderable(triggered, player)
+
+    %Decision{
+      player: player,
+      kind: :order_triggers,
+      options: for(i <- indices, do: {:trigger_first, i}),
+      context: %{triggers: for(i <- indices, do: Enum.at(triggered, i).card.name)}
+    }
+  end
+
   def decision(%State{pending: {:trigger_targets, p, id, [requirement | _], _}} = s) do
     %Decision{
       player: p,
@@ -765,6 +800,11 @@ defmodule Doppelgang.Triggers do
 
   defp unwrap({:up_to, requirement}), do: requirement
   defp unwrap(requirement), do: requirement
+
+  def apply(%State{pending: {:order_triggers, _player, triggered, p}} = s, {:trigger_first, i}) do
+    {t, rest} = List.pop_at(triggered, i)
+    put_one(%{s | pending: nil}, t, rest, p)
+  end
 
   def apply(%State{pending: {:trigger_targets, _p, id, [_ | left], then}} = s, :no_target) do
     s = State.update_spell(s, id, &%{&1 | targets: &1.targets ++ [nil]})

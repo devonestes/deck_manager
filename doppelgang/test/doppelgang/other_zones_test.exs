@@ -151,6 +151,20 @@ defmodule Doppelgang.OtherZonesTest do
       assert Enum.count(graveyard(s, first), &(&1 == "Grizzly Bears")) == 3
     end
 
+    test "Dread Return on Nyxborn Hydra: X is 0 off the stack, so it enters with no counters" do
+      {s, first, _} = start()
+      {return, s} = bury(s, first, "Dread Return")
+      {hydra, s} = bury(s, first, "Nyxborn Hydra")
+      s = main(s, first)
+      s = Enum.reduce(1..3, s, fn _, s -> s |> put(first, "Grizzly Bears") |> elem(1) end)
+      s = act!(s, {:flashback, return}) |> act!({:target, {:card, hydra}})
+      s = Enum.reduce(1..3, s, fn _, s -> act!(s, hd(options(s))) end)
+      s = resolve(s)
+      # A 0/1 with no counters.
+      assert %{counters: counters} = named(s, "Nyxborn Hydra")
+      assert counters == %{}
+    end
+
     test "Twinned Vision draws two cast with flashback, discarding a card" do
       {s, first, _} = start()
       s = lands(s, first, "Island", 3)
