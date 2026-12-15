@@ -421,7 +421,13 @@ defmodule Doppelgang.Mana do
   """
   def affordable?(%State{} = s, p, cost, except \\ nil) do
     pool = State.player(s, p).mana
-    units = units(s, p) |> Enum.reject(&(elem(&1, 0) == except))
+
+    # Without `except`, and so without what it adds to other sources (an Aura on a land
+    # sacrificed for bargain).
+    units =
+      if except == nil,
+        do: units(s, p),
+        else: units(%{s | battlefield: Enum.reject(s.battlefield, &(&1.id == except))}, p)
 
     payable?(pool, units, cost) or phyrexian_with_life?(s, p, pool, units, cost)
   end

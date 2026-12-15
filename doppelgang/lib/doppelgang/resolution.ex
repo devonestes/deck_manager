@@ -257,6 +257,25 @@ defmodule Doppelgang.Resolution do
     }
   end
 
+  def decision(%State{pending: {:resolving, id, {:may_else, p, effects, _otherwise}, _}}) do
+    %Decision{
+      player: p,
+      kind: :may,
+      options: [:yes, :no],
+      context: %{effects: effects, source: id}
+    }
+  end
+
+  def decision(%State{pending: {:resolving, _id, {:may_sacrifice, p, requirement, _}, _}} = s) do
+    options =
+      for o <- s.battlefield,
+          o.controller == p,
+          Target.matches?(s, o, requirement, p),
+          do: {:sacrifice, o.id}
+
+    %Decision{player: p, kind: :may_sacrifice, options: [:decline | options], context: %{}}
+  end
+
   def decision(%State{pending: {:resolving, id, {:may, p, effects}, _}}) do
     %Decision{
       player: p,
@@ -615,6 +634,27 @@ defmodule Doppelgang.Resolution do
       else: %{s | pending: {:resolving, id, {:retarget, p, copy, more, left}, rest}}
   end
 
+  def apply(
+        %State{pending: {:resolving, id, {:may_else, _p, effects, otherwise}, rest}} = s,
+        answer
+      ) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    run(%{s | pending: nil}, spell, if(answer == :yes, do: effects, else: otherwise) ++ rest)
+  end
+
+  def apply(%State{pending: {:resolving, id, {:may_sacrifice, p, _, then}, rest}} = s, choice) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    s = %{s | pending: nil}
+
+    case choice do
+      :decline ->
+        run(s, spell, rest)
+
+      {:sacrifice, o} ->
+        s |> State.sacrifice(p, State.permanent(s, o)) |> run(spell, then ++ rest)
+    end
+  end
+
   def apply(%State{pending: {:resolving, id, {:may, _p, effects}, rest}} = s, answer) do
     spell = Enum.find(s.stack, &(&1.id == id))
     run(%{s | pending: nil}, spell, if(answer == :yes, do: effects ++ rest, else: rest))
@@ -693,6 +733,19 @@ defmodule Doppelgang.Resolution do
 
   # "If you didn't put a card into your hand this way, ...": after looking at cards and
   # taking any number of them.
+  # "Tap ~ unless you pay 1 life": 119.4, only with at least that much life.
+  defp run(s, spell, [{:pay_life_or, n, otherwise} | rest]) do
+    p = spell.controller
+
+    if State.player(s, p).life >= n,
+      do: %{
+        s
+        | pending: {:resolving, spell.id, {:may_else, p, [{:pay_life, n}], otherwise}, rest},
+          priority: nil
+      },
+      else: run(s, spell, otherwise ++ rest)
+  end
+
   defp run(s, spell, [{:if_none_taken, effects} | rest]) do
     case Enum.find(s.events, &match?({:took, _, _}, &1)) do
       {:took, _, 0} -> run(s, spell, effects ++ rest)
@@ -960,6 +1013,9 @@ defmodule Doppelgang.Resolution do
   defp target_index({:pump_all, _power, _toughness, _keywords}), do: :you
   defp target_index({:pump_subtype, _subtype, _power, _toughness, _keywords}), do: :you
   defp target_index({:delayed, _trigger}), do: :you
+  defp target_index({:pay_life, _n}), do: :you
+  defp target_index({:may_sacrifice, _requirement, _then}), do: :you
+  defp target_index({:move_counters, i}), do: i
   defp target_index({:adapt, _n}), do: :source
   defp target_index({:untap, i}), do: i
   defp target_index({:attach, i}), do: i
@@ -1445,6 +1501,32 @@ defmodule Doppelgang.Resolution do
       s -> State.add_effect(s, o.id, change)
     end
     |> State.event({:pump_all, spell.card.name, p, power, toughness})
+  end
+
+  # 119.4: paying life is losing that much.
+  defp apply_effect(s, {:pay_life, n}, _spell, {:player, p}) do
+    s |> State.update_player(p, &%{&1 | life: &1.life - n}) |> State.event({:pay_life, p, n})
+  end
+
+  # "You may sacrifice a creature": a choice if there's one to sacrifice.
+  defp apply_effect(s, {:may_sacrifice, requirement, then}, _spell, {:player, p}) do
+    if Enum.any?(s.battlefield, &(&1.controller == p and Target.matches?(s, &1, requirement, p))),
+      do: {:choice, {:may_sacrifice, p, requirement, then}},
+      else: s
+  end
+
+  # "Put those counters on target creature": the counters the source had as it last
+  # existed (603.10a).
+  defp apply_effect(s, {:move_counters, _}, spell, {:permanent, id}) do
+    source = spell.ability.source
+
+    case s.last_known do
+      %{^source => %{object: %{counters: counters}}} ->
+        Enum.reduce(counters, s, fn {kind, n}, s -> add_counters(s, id, kind, n) end)
+
+      _ ->
+        s
+    end
   end
 
   # 603.7c: a delayed triggered ability a resolving spell creates, for the rest of the turn

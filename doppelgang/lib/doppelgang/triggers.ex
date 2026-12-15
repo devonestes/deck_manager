@@ -74,7 +74,8 @@ defmodule Doppelgang.Triggers do
         &condition_holds?(s, %{
           source: &1.source,
           controller: &1.controller,
-          condition: Map.get(&1.trigger, :condition)
+          condition: Map.get(&1.trigger, :condition),
+          subject: Map.get(&1, :subject)
         })
       )
 
@@ -237,12 +238,16 @@ defmodule Doppelgang.Triggers do
           []
       end
 
+    # Opus: how much mana was spent to cast it (601.2h), for "if five or more mana was
+    # spent to cast that spell".
+    spent = mana_spent(s, p, id)
+
     own ++
       for o <- s.battlefield,
           o.controller == p,
           t <- Characteristics.triggers(s, o),
           t.when in events,
-          do: ability(p, o.id, o.card, t)
+          do: p |> ability(o.id, o.card, t) |> Map.merge(%{subject: id, amount: spent})
   end
 
   defp triggered(s, {kind, p, id, player})
@@ -274,10 +279,19 @@ defmodule Doppelgang.Triggers do
     your_end =
       for o <- s.battlefield,
           o.controller == s.active,
-          t <- triggers(s, o, :your_end_step),
+          t <- Characteristics.triggers(s, o),
+          t.when == :your_end_step or t.when == :end_step,
           do: ability(o.controller, o.id, o.card, t)
 
     delayed ++ sacrifice_now(s, :end) ++ your_end
+  end
+
+  # "At the beginning of combat on your turn" (507.1).
+  defp triggered(s, {:step, :beginning_of_combat}) do
+    for o <- s.battlefield,
+        o.controller == s.active,
+        t <- triggers(s, o, :your_beginning_of_combat),
+        do: ability(o.controller, o.id, o.card, t)
   end
 
   # 702.152a: a blitzed creature has "when this creature dies, draw a card".
@@ -440,7 +454,7 @@ defmodule Doppelgang.Triggers do
               o.id != id,
               t <- Characteristics.triggers(s, o),
               another_enters?(s, t.when, entered),
-              do: ability(p, o.id, o.card, t)
+              do: p |> ability(o.id, o.card, t) |> Map.put(:subject, id)
         else
           []
         end
@@ -556,6 +570,13 @@ defmodule Doppelgang.Triggers do
     end
   end
 
+  # The mana paid for the spell `id`: each `{:pay, ...}` since it was cast (`{:cast, ...}`).
+  defp mana_spent(s, p, id) do
+    s.events
+    |> Enum.take_while(&(not match?({:cast, _, _, ^id}, &1)))
+    |> Enum.count(&match?({:pay, ^p, _}, &1))
+  end
+
   defp ability(controller, source, card, trigger),
     do: %{controller: controller, source: source, card: card, trigger: trigger}
 
@@ -565,6 +586,23 @@ defmodule Doppelgang.Triggers do
   battlefield).
   """
   def condition_holds?(_s, %{condition: nil}), do: true
+
+  # 702.100a: evolve, "if that creature has greater power or toughness than this creature"
+  # (702.100c: as it last existed, if it has left the battlefield).
+  def condition_holds?(s, %{condition: :evolve, source: source, subject: entered}) do
+    me = State.permanent(s, source)
+
+    it =
+      State.permanent(s, entered) ||
+        case s.last_known do
+          %{^entered => %{object: o}} -> o
+          _ -> nil
+        end
+
+    me != nil and it != nil and
+      (Characteristics.power(s, it) > Characteristics.power(s, me) or
+         Characteristics.toughness(s, it) > Characteristics.toughness(s, me))
+  end
 
   def condition_holds?(s, %{condition: condition, source: source} = ability) do
     object =

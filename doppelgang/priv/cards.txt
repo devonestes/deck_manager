@@ -2196,3 +2196,48 @@ Whenever another creature you control dies, put a +1/+1 counter on this creature
 Wildfire Elemental {2}{R}{R}
 Creature — Elemental 3/3
 Whenever an opponent is dealt noncombat damage, creatures you control get +1/+0 until end of turn.
+
+Carnophage {B}
+Creature — Zombie 2/2
+At the beginning of your upkeep, tap this creature unless you pay 1 life.
+
+Conduit Goblin {R}{W}
+Creature — Goblin Warrior 2/2
+When this creature enters, you get {E}{E} (two energy counters).
+At the beginning of combat on your turn, you may pay {E}. If you do, another target creature you control gets +1/+0 and gains haste until end of turn.
+
+Deluge Virtuoso {2}{U}
+Creature — Human Wizard 2/2
+When this creature enters, tap target creature an opponent controls and put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+Opus — Whenever you cast an instant or sorcery spell, this creature gets +1/+1 until end of turn. If five or more mana was spent to cast that spell, this creature gets +2/+2 until end of turn instead.
+
+Experiment One {G}
+Creature — Human Ooze 1/1
+Evolve (Whenever a creature you control enters, if that creature has greater power or toughness than this creature, put a +1/+1 counter on this creature.)
+Remove two +1/+1 counters from this creature: Regenerate it. (The next time this creature would be destroyed this turn, instead tap it, remove it from combat, and heal all damage on it.)
+
+Fireblade Artist {B}{R}
+Creature — Human Shaman 2/2
+Haste
+At the beginning of your upkeep, you may sacrifice a creature. When you do, this creature deals 2 damage to target opponent or planeswalker.
+
+Guildsworn Prowler {1}{B}
+Creature — Tiefling Rogue Assassin 2/1
+Deathtouch
+When this creature dies, if it wasn't blocking, draw a card.
+
+Iron Apprentice {1}
+Artifact Creature — Construct 0/0
+This creature enters with a +1/+1 counter on it.
+When this creature dies, if it had counters on it, put those counters on target creature you control.
+
+Pestilence {2}{B}{B}
+Enchantment
+At the beginning of the end step, if no creatures are on the battlefield, sacrifice this enchantment.
+{B}: This enchantment deals 1 damage to each creature and each player.
+
+Serrated Arrows {4}
+Artifact
+This artifact enters with three arrowhead counters on it.
+At the beginning of your upkeep, if there are no arrowhead counters on this artifact, sacrifice it.
+{T}, Remove an arrowhead counter from this artifact: Put a -1/-1 counter on target creature.

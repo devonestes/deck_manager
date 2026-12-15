@@ -49,6 +49,23 @@ defmodule Doppelgang.Condition do
   def holds?(game, :your_turn, player, _object), do: game.active == player
   def holds?(game, :monarch, player, _object), do: game.monarch == player
 
+  def holds?(game, :no_creatures, _player, _object),
+    do: not Enum.any?(game.battlefield, &Characteristics.creature?(game, &1))
+
+  def holds?(_game, :had_counters, _player, object),
+    do: object != nil and Enum.any?(object.counters, fn {_, n} -> n > 0 end)
+
+  # 509.1g: a creature declared as a blocker is blocking until it's removed from combat.
+  def holds?(game, :blocking, _player, object),
+    do: object != nil and Enum.any?(game.blocks, &(elem(&1, 0) == object.id))
+
+  # The mana spent to cast the spell that triggered the ability (`Doppelgang.Triggers`).
+  def holds?(_game, {:mana_spent_at_least, n}, _player, %{ability: %{amount: spent}})
+      when is_integer(spent),
+      do: spent >= n
+
+  def holds?(_game, {:mana_spent_at_least, _n}, _player, _object), do: false
+
   # "If you control an Eldrazi".
   def holds?(game, {:control, requirement}, player, _object),
     do:

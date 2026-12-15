@@ -286,7 +286,7 @@ defmodule Doppelgang.Oracle do
     |> String.replace(~r/^(• )?(?!Boast )[A-Z][\w' ]* — /, "\\1")
     |> String.replace(name, "~")
     |> String.replace(
-      ~r/\b[Tt]his (creature|artifact|enchantment|land|spell|card|token|Aura|Equipment|Vehicle|Spacecraft)\b/,
+      ~r/\b[Tt]his (creature|artifact|enchantment|land|spell|card|token|permanent|Aura|Equipment|Vehicle|Spacecraft)\b/,
       "~"
     )
     |> String.trim()
@@ -666,6 +666,17 @@ defmodule Doppelgang.Oracle do
           |> Map.put(:condition, {:not, {:counters_at_least, :m1m1, 1}})
 
         {add(card, :triggers, [persist]), spell_text, tokens}
+
+      # 702.100a: evolve, "whenever a creature you control enters, if that creature has
+      # greater power or toughness than this creature, put a +1/+1 counter on this
+      # creature" (the condition, `:evolve`, compares the two: `Doppelgang.Triggers`).
+      line == "Evolve" ->
+        evolve =
+          :another_creature_enters
+          |> trigger([], [{:put_counters, :p1p1, 1, :source}])
+          |> Map.put(:condition, :evolve)
+
+        {add(card, :triggers, [evolve]), spell_text, tokens}
 
       # 615.1: a prevention effect on itself, which removes a +1/+1 counter each time.
       line == "If damage would be dealt to ~, prevent that damage. Remove a +1/+1 counter from ~." ->
@@ -1182,6 +1193,13 @@ defmodule Doppelgang.Oracle do
   # What a condition says, as `Doppelgang.Condition` reads it.
   defp condition(text) do
     cond do
+      match = Regex.run(~r/^there are no (\S+) counters on ~$/, text) ->
+        {:not, {:counters_at_least, counter_kind(Enum.at(match, 1)), 1}}
+
+      # Opus: the mana spent on the spell that triggered the ability (601.2h).
+      match = Regex.run(~r/^#{@number} or more mana was spent to cast that spell$/, text) ->
+        {:mana_spent_at_least, number(Enum.at(match, 1))}
+
       match = Regex.run(~r/^you control (an? \w+)$/, text) ->
         {:control, sacrifice_requirement(Enum.at(match, 1))}
 
@@ -1209,7 +1227,11 @@ defmodule Doppelgang.Oracle do
             "an opponent lost life this turn" => :opponent_lost_life_this_turn,
             "you cast ~ during your main phase" => :cast_in_your_main_phase,
             "another creature entered the battlefield under your control this turn" =>
-              :another_creature_entered_this_turn
+              :another_creature_entered_this_turn,
+            "no creatures are on the battlefield" => :no_creatures,
+            # 603.10a: of a creature that died, as it last existed.
+            "it had counters on it" => :had_counters,
+            "it wasn't blocking" => {:not, :blocking}
           },
           text
         ) || throw({:unsupported, text})
@@ -1297,6 +1319,9 @@ defmodule Doppelgang.Oracle do
 
   defp events("the beginning of your end step"), do: [:your_end_step]
   defp events("enchanted creature deals damage"), do: [:enchanted_deals_damage]
+  # Each end step, whoever's turn it is (513.1).
+  defp events("the beginning of the end step"), do: [:end_step]
+  defp events("the beginning of combat on your turn"), do: [:your_beginning_of_combat]
 
   defp events("enchanted creature becomes tapped or is dealt damage"),
     do: [:enchanted_becomes_tapped, :enchanted_dealt_damage]
@@ -1611,6 +1636,15 @@ defmodule Doppelgang.Oracle do
 
   defp sentences([], ctx), do: ctx
 
+  # "You may sacrifice a creature. When you do, ...": the reflexive ability triggers only if
+  # it's sacrificed (603.12).
+  defp sentences(["you may sacrifice " <> what, "when you do, " <> text | rest], ctx) do
+    inner = effect(text)
+    trigger = %{targets: inner.targets, effects: inner.effects}
+    effect = {:may_sacrifice, sacrifice_requirement(what), [{:reflexive, trigger}]}
+    sentences(rest, %{emit(ctx, effect) | tokens: Map.merge(ctx.tokens, inner.tokens)})
+  end
+
   # "You may pay {E}{E}. If you do, [effects]" (107.14, 122.1f); "you may pay {R}. If you
   # do, ..."; "you may [do something]. If you do, ...".
   defp sentences([may, "if you do, " <> then | rest], ctx) do
@@ -1666,10 +1700,14 @@ defmodule Doppelgang.Oracle do
   end
 
   # "If you control an Eldrazi, you gain 3 life": a condition on the game as it resolves.
-  defp sentences([<<"if you control ", _::binary>> = sentence | rest], ctx) do
-    case Regex.run(~r/^if (you control an? \w+), (.+)$/, sentence) do
+  defp sentences([<<"if ", text::binary>> = sentence | rest], ctx)
+       when binary_part(text, 0, 12) in ["you control ", "five or more"] do
+    case Regex.run(
+           ~r/^if (you control an? \w+|#{@number_word} or more mana was spent to cast that spell), (.+)$/,
+           sentence
+         ) do
       [_, condition, then] -> sentences(rest, conditional(ctx, condition(condition), then))
-      nil -> throw({:unsupported, sentence})
+      nil -> sentences_plain([sentence | rest], ctx)
     end
   end
 
@@ -2026,6 +2064,17 @@ defmodule Doppelgang.Oracle do
           {known(%{"draw" => :draw, "discard" => :discard}, verb, "verb"), number(n), who}
         )
 
+      # "Tap ~ unless you pay 1 life" (119.4).
+      match = Regex.run(~r/^(.+) unless you pay (\d+) life$/, text) ->
+        [_, then, n] = match
+        inner = clause(then, %{ctx | effects: []})
+        emit(%{inner | effects: ctx.effects}, {:pay_life_or, String.to_integer(n), inner.effects})
+
+      # Iron Apprentice: the counters it had as it last existed (603.10a).
+      match = Regex.run(~r/^put those counters on (#{@object})$/, text) ->
+        {what, ctx} = object(Enum.at(match, 1), ctx)
+        emit(ctx, {:move_counters, what})
+
       text == "you gain that much life" and ctx.event_amount ->
         emit(ctx, {:gain_life, {:amount, :event}, :you})
 
@@ -2065,6 +2114,11 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^(#{@player}) reveals their hand$/, text) ->
         {who, ctx} = player(Enum.at(match, 1), ctx)
         emit(ctx, {:reveal_hand, who})
+
+      # 701.17a: "sacrifice ~" (only its controller can).
+      text in ["sacrifice ~", "sacrifice it"] ->
+        {what, ctx} = object(String.replace_prefix(text, "sacrifice ", ""), ctx)
+        emit(ctx, {:sacrifice, what})
 
       # 701.17a: a player sacrifices permanents of their choice.
       match =
@@ -2442,10 +2496,10 @@ defmodule Doppelgang.Oracle do
         {what, ctx} = object(Enum.at(match, 1), ctx)
         emit(ctx, {:skip_untap, what})
 
-      match = Regex.run(~r/^put #{@number} \+1\/\+1 counters? on (#{@object})$/, text) ->
-        [_, n, what] = match
+      match = Regex.run(~r/^put #{@number} ([+-]1\/[+-]1) counters? on (#{@object})$/, text) ->
+        [_, n, kind, what] = match
         {what, ctx} = object(what, ctx)
-        emit(ctx, {:put_counters, :p1p1, number(n), what})
+        emit(ctx, {:put_counters, counter_kind(kind), number(n), what})
 
       # Support N (on a permanent): "put a +1/+1 counter on each of up to N other target
       # creatures".
