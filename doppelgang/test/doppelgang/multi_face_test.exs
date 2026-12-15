@@ -187,6 +187,20 @@ defmodule Doppelgang.MultiFaceTest do
     end
   end
 
+  describe "costs that remove a permanent" do
+    test "crafting can't exile the creature whose mana it needs" do
+      {s, first, _, _} = ready("Plains", [{"Swamp", 4}])
+      {blade, s} = put(s, first, "Tithing Blade")
+      {bears, s} = bury(s, first, "Grizzly Bears")
+      {scion, s} = put(s, first, "Savannah Lions")
+      scion_card = Card.token("Eldrazi Scion")
+      s = State.update_permanent(s, scion, &%{&1 | token: true, card: scion_card})
+      # {4}{B}: four Swamps and the Scion's {C}, so the Scion can't be the creature exiled.
+      s = act!(s, {:activate, blade, 0})
+      assert options(s) == [{:exile, bears}]
+    end
+  end
+
   describe "static abilities" do
     test "Sword Coast Serpent can't be blocked once you've cast a noncreature spell this turn" do
       {s, first, second, bolt} = ready("Lightning Bolt", [{"Mountain", 1}])
