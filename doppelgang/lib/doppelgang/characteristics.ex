@@ -83,8 +83,8 @@ defmodule Doppelgang.Characteristics do
   def keywords(game, %Object{card: card} = o) do
     effects = effects_on(game, o)
     own = own(effects, card.keywords)
-    # 702.84a: an unearthed permanent has haste.
-    own = if o.unearthed, do: [:haste | own], else: own
+    # 702.84a: an unearthed permanent has haste; 702.152a: so does a blitzed one.
+    own = if o.unearthed or o.cast_with == :blitz, do: [:haste | own], else: own
 
     case effects do
       [] -> own

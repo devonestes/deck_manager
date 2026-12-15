@@ -87,8 +87,9 @@ defmodule Doppelgang.Activation do
   defp payable?(_s, _p, o, {:remove_counters, kind, n}, _except),
     do: counters(o, kind) >= n
 
-  defp payable?(s, p, o, {:sacrifice_a, _} = cost, _except),
-    do: Casting.can_sacrifice?(s, p, [cost], o.id)
+  defp payable?(s, p, o, {kind, _} = cost, _except)
+       when kind in [:sacrifice_a, :tap_a, :discard_a, :exile_a],
+       do: Casting.can_pay?(s, p, [cost], o.id, o.id)
 
   defp payable?(s, p, o, {:tap_a, _} = cost, _except),
     do: Casting.can_sacrifice?(s, p, [cost], o.id)
@@ -137,8 +138,7 @@ defmodule Doppelgang.Activation do
     other =
       Enum.reject(
         ability.cost,
-        &(match?({:mana, _}, &1) or match?({:sacrifice_a, _}, &1) or match?({:tap_a, _}, &1) or
-            match?({:crew, _}, &1))
+        &(match?({:mana, _}, &1) or Casting.choice_cost?(&1))
       )
 
     object = %Object{

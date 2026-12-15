@@ -1685,3 +1685,126 @@ Zephyr Winder {1}{U}
 Creature — Elemental 2/1
 Flying
 Whenever this creature deals combat damage to a player, untap up to one target creature.
+
+Borrowed Grace {2}{W}
+Instant
+Escalate {1}{W} (Pay this cost for each mode chosen beyond the first.)
+Choose one or both —
+• Creatures you control get +2/+0 until end of turn.
+• Creatures you control get +0/+2 until end of turn.
+
+Candy Grapple {1}{B}
+Instant
+Bargain (You may sacrifice an artifact, enchantment, or token as you cast this spell.)
+Target creature gets -3/-3 until end of turn. If this spell was bargained, that creature gets -5/-5 until end of turn instead.
+
+Capsize {1}{U}{U}
+Instant
+Buyback {3} (You may pay an additional {3} as you cast this spell. If you do, put this card into your hand as it resolves.)
+Return target permanent to its owner's hand.
+
+Lose Focus {1}{U}
+Instant
+Replicate {U} (When you cast this spell, copy it for each time you paid its replicate cost. You may choose new targets for the copies.)
+Counter target spell unless its controller pays {2}.
+
+Phantom Interference {U}
+Instant
+Spree (Choose one or more additional costs.)
++ {3} — Create a 2/2 white Spirit creature token with flying.
++ {1} — Counter target spell unless its controller pays {2}.
+
+Fireblast {4}{R}{R}
+Instant
+You may sacrifice two Mountains rather than pay this spell's mana cost.
+Fireblast deals 4 damage to any target.
+
+Mayhem Patrol {1}{R}
+Creature — Devil Warrior 1/2
+Menace (This creature can't be blocked except by two or more creatures.)
+Whenever this creature attacks, target creature gets +1/+0 until end of turn.
+Blitz {1}{R} (If you cast this spell for its blitz cost, it gains haste and "When this creature dies, draw a card." Sacrifice it at the beginning of the next end step.)
+
+Mechanozoa {4}{U}{U}
+Artifact Creature — Robot Jellyfish 5/5
+When this creature enters, tap target artifact or creature an opponent controls and put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+Warp {2}{U} (You may cast this card from your hand for its warp cost. Exile this creature at the beginning of the next end step, then you may cast it from exile on a later turn.)
+
+Mulldrifter {4}{U}
+Creature — Elemental 2/2
+Flying
+When this creature enters, draw two cards.
+Evoke {2}{U} (You may cast this spell for its evoke cost. If you do, it's sacrificed when it enters.)
+
+Plasma Bolt {R}
+Sorcery
+Plasma Bolt deals 2 damage to any target.
+Void — Plasma Bolt deals 3 damage instead if a nonland permanent left the battlefield this turn or a spell was warped this turn.
+
+Skewer the Critics {2}{R}
+Sorcery
+Spectacle {R} (You may cast this spell for its spectacle cost rather than its mana cost if an opponent lost life this turn.)
+Skewer the Critics deals 3 damage to any target.
+
+Snuff Out {3}{B}
+Instant
+If you control a Swamp, you may pay 4 life rather than pay this spell's mana cost.
+Destroy target nonblack creature. It can't be regenerated.
+
+Starbreach Whale {4}{U}
+Creature — Whale 3/5
+Flying
+When this creature enters, surveil 2. (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)
+Warp {1}{U} (You may cast this card from your hand for its warp cost. Exile this creature at the beginning of the next end step, then you may cast it from exile on a later turn.)
+
+Battle Screech {2}{W}{W}
+Sorcery
+Create two 1/1 white Bird creature tokens with flying.
+Flashback—Tap three untapped white creatures you control. (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Behold the Multiverse {3}{U}
+Instant
+Scry 2, then draw two cards.
+Foretell {1}{U} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)
+
+Dread Return {2}{B}{B}
+Sorcery
+Return target creature card from your graveyard to the battlefield.
+Flashback—Sacrifice three creatures. (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Ephemerate {W}
+Instant
+Exile target creature you control, then return it to the battlefield under its owner's control.
+Rebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.)
+
+Plunder the Trollshaws {1}{U}
+Instant
+Draw a card. If this spell was cast from a graveyard, draw two cards instead.
+Flashback {3}{U} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Raven's Crime {B}
+Sorcery
+Target player discards a card.
+Retrace (You may cast this card from your graveyard by discarding a land card in addition to paying its other costs.)
+
+Sarulf's Packmate {3}{G}
+Creature — Wolf 3/3
+When this creature enters, draw a card.
+Foretell {1}{G} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)
+
+Twinned Vision {1}{U/R}
+Instant
+Draw a card. If this spell wasn't cast from your hand, draw two cards instead.
+Flashback—{1}{U/R}{U/R}, Discard a card. (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Underworld Charger {2}{B}
+Creature — Nightmare Horse 3/3
+This creature can't block.
+Escape—{4}{B}, Exile three other cards from your graveyard. (You may cast this card from your graveyard for its escape cost.)
+This creature escapes with two +1/+1 counters on it.
+
+Underworld Rage-Hound {1}{R}
+Creature — Elemental Dog 3/1
+This creature attacks each combat if able.
+Escape—{3}{R}, Exile three other cards from your graveyard. (You may cast this card from your graveyard for its escape cost.)
+This creature escapes with a +1/+1 counter on it.

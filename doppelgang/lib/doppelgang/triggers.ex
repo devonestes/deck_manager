@@ -25,9 +25,10 @@ defmodule Doppelgang.Triggers do
       to a player" (510.3a); with `{:damage_to_player, ...}`, "whenever this
       deals damage to an opponent"
     * `{:step, :end}`: unearth's "exile it at the beginning of the next end
-      step" (702.84a)
+      step" (702.84a), blitz's sacrifice (702.152a) and warp's exile (702.185a)
+    * `{:blitz_dies, ...}`: a blitzed creature's "when this dies, draw a card"
     * `{:cast_complete, ...}`: "whenever you cast a spell that targets this
-      creature" (heroic)
+      creature" (heroic), and replicate (702.56a)
 
   603.3b: the active player puts all of theirs on the stack first, in the
   order they choose (here, the order they triggered), then the other
@@ -66,7 +67,7 @@ defmodule Doppelgang.Triggers do
 
   defp triggered(s, {kind, p, name, id})
        when kind in [:enters, :play_land, :create_token, :put_onto_battlefield] do
-    abilities(s, id, name, p, :enters) ++ another_enters(s, p, id)
+    abilities(s, id, name, p, :enters) ++ another_enters(s, p, id) ++ evoke(s, id)
   end
 
   # "When this dies", and "whenever this or another creature dies" on it and on each other
@@ -174,38 +175,94 @@ defmodule Doppelgang.Triggers do
     end
   end
 
-  # 702.84a: "exile it at the beginning of the next end step", for each unearthed permanent.
+  # 702.84a: "exile it at the beginning of the next end step", for each unearthed permanent;
+  # 702.152a: "sacrifice it at the beginning of the next end step" for a blitzed one;
+  # 702.185a: warp, "exile it at the beginning of the next end step".
   defp triggered(s, {:step, :end}) do
-    for o <- s.battlefield, o.unearthed do
-      trigger = %{when: :unearth, targets: [], effects: [{:exile, :source}]}
+    for o <- s.battlefield, effect = end_step_effect(o), effect != nil do
+      trigger = %{when: :end_step, targets: [], effects: [effect]}
       ability(o.controller, o.id, o.card, trigger)
     end
+  end
+
+  # 702.152a: a blitzed creature has "when this creature dies, draw a card".
+  defp triggered(_s, {:blitz_dies, p, name, id}) do
+    trigger = %{when: :dies, targets: [], effects: [{:draw, 1, :you}]}
+    [ability(p, id, Card.get_any(name), trigger)]
   end
 
   # "Whenever you cast a spell that targets this creature" (heroic): once the spell is cast,
   # with its targets chosen (601.2i).
   defp triggered(s, {:cast_complete, p, id}) do
     case Enum.find(s.stack, &(&1.id == id)) do
-      %{ability: nil, targets: targets} ->
-        for {:permanent, t} <- Enum.uniq(targets),
-            o = State.permanent(s, t),
-            o != nil and o.controller == p,
-            tr <- triggers(s, o, :targeted_by_your_spell),
-            do: ability(p, t, o.card, tr)
+      %{ability: nil, targets: targets} = spell ->
+        for(
+          {:permanent, t} <- Enum.uniq(targets),
+          o = State.permanent(s, t),
+          o != nil and o.controller == p,
+          tr <- triggers(s, o, :targeted_by_your_spell),
+          do: ability(p, t, o.card, tr)
+        ) ++ replicate(p, spell)
 
       _ ->
         []
     end
   end
 
+  # 702.88a: rebound, "at the beginning of your next upkeep, you may cast this card from
+  # exile without paying its mana cost".
   defp triggered(s, {:step, :upkeep}) do
-    for o <- s.battlefield,
-        o.controller == s.active,
-        t <- triggers(s, o, :your_upkeep),
-        do: ability(o.controller, o.id, o.card, t)
+    rebound =
+      for %{may_cast: {:rebound, _}} = o <- State.player(s, s.active).exile do
+        ability(s.active, o.id, o.card, %{when: :rebound, targets: [], effects: [{:rebound}]})
+      end
+
+    for(
+      o <- s.battlefield,
+      o.controller == s.active,
+      t <- triggers(s, o, :your_upkeep),
+      do: ability(o.controller, o.id, o.card, t)
+    ) ++ rebound
   end
 
   defp triggered(_s, _event), do: []
+
+  defp end_step_effect(o) do
+    cond do
+      o.unearthed -> {:exile, :source}
+      o.cast_with == :blitz -> {:sacrifice, :source}
+      o.cast_with == :warp -> {:warp_exile, :source}
+      true -> nil
+    end
+  end
+
+  # 702.74a: evoke, "when this permanent enters, if its evoke cost was paid, its controller
+  # sacrifices it". (Its controller would choose the order with its other enters abilities;
+  # it goes on the stack last here, so it resolves first.)
+  defp evoke(s, id) do
+    case State.permanent(s, id) do
+      %{cast_with: :evoke} = o ->
+        trigger = %{when: :enters, targets: [], effects: [{:sacrifice, :source}]}
+        [ability(o.controller, id, o.card, trigger)]
+
+      _ ->
+        []
+    end
+  end
+
+  # 702.56a: replicate, "when you cast this spell, copy it for each time you paid its
+  # replicate cost".
+  defp replicate(_p, %{replicated: 0}), do: []
+
+  defp replicate(p, spell) do
+    trigger = %{
+      when: :replicate,
+      targets: [],
+      effects: [{:copy_spell, spell.id, spell.replicated}]
+    }
+
+    [ability(p, spell.id, spell.card, trigger)]
+  end
 
   # "Whenever another creature you control enters".
   defp another_enters(s, p, id) do

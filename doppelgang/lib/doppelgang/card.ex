@@ -23,15 +23,37 @@ defmodule Doppelgang.Card do
   to cast it besides its mana cost (601.2b), such as `{:sacrifice_a,
   requirement}`. An ability's cost may also include `{:sacrifice_a,
   requirement}` ("Sacrifice a creature", "Sacrifice another creature").
-  Kicked effects: `{:if_kicked, effects}` happen only if it was kicked;
-  `{:kicked_replaces, index, effects}` replaces the effect at that index
-  if it was ("If this spell was kicked, it deals 4 damage instead").
+  Other optional additional costs (601.2b): `buyback` (702.27, mana: if
+  paid, the spell returns to its owner's hand as it resolves), `bargain`
+  (702.166, true: sacrificing an artifact, enchantment or token),
+  `replicate` (702.56, mana, paid any number of times: a copy of the spell
+  for each) and `escalate` (702.120, mana paid for each mode chosen beyond
+  the first).
+  Conditional effects: `{:if, condition, effects}` happen only if the
+  condition holds; `{:replaces_if, condition, index, effects}` replace the
+  effect at that index if it does ("If this spell was kicked, it deals 4
+  damage instead"). Conditions: `:kicked` (702.33d), `:bargained`.
   `flashback` is the cost (as for abilities: mana and life) for which the
   card can be cast from its owner's graveyard (702.34).
+  Casting from other zones: `escape` (702.138) is a cost for which it may
+  be cast from its owner's graveyard, and `escapes_with` the counters it
+  then enters with; with `retrace` (702.81) it may be cast from the
+  graveyard by also discarding a land card; with `rebound` (702.88), cast
+  from the hand, it's exiled as it resolves and may be cast again from
+  exile at its owner's next upkeep; `foretell` (702.143) is the cost for
+  which it may be cast once foretold. Conditions on how it was cast:
+  `:cast_from_graveyard`, `:not_cast_from_hand`.
+  `alternative_costs` (118.9) are other costs it may be cast for from
+  the hand, each `%{kind: kind, cost: [part], condition: condition}`:
+  kinds `:evoke` (702.74), `:spectacle` (702.137, condition
+  `:opponent_lost_life`), `:blitz` (702.152), `:warp` (702.185) and
+  `:alternative` ("you may sacrifice two Mountains rather than pay this
+  spell's mana cost"; condition nil or `{:control, requirement}`).
 
   A modal spell (700.2) has `spell.modes`, each `%{targets: [index],
   effects: [...]}`, and `spell.choose`, how many modes may be chosen (1, or
-  2 for "choose one or both"). Target indices count across all the modes;
+  2 for "choose one or both"), or `:spree` (702.172: one or more, each
+  with an additional cost, the mode's `cost`). Target indices count across all the modes;
   `spell.targets` and `spell.effects` are all of them, in printed order.
 
   Auras and Equipment (303.4, 301.5): `enchant` is an Aura's enchant
@@ -172,6 +194,16 @@ defmodule Doppelgang.Card do
     ward: nil,
     kicker: nil,
     additional_costs: [],
+    buyback: nil,
+    bargain: false,
+    replicate: nil,
+    escalate: nil,
+    alternative_costs: [],
+    escape: nil,
+    escapes_with: %{},
+    retrace: false,
+    rebound: false,
+    foretell: nil,
     statics: [],
     enters_with_if: []
   ]
@@ -235,8 +267,13 @@ defmodule Doppelgang.Card do
   @doc """
   700.2: the sets of modes the caster of a modal spell may choose, as lists
   of mode indices in printed order (every single mode, and for "choose one
-  or both", both). Nil for a spell that isn't modal.
+  or both", both; for spree, any one or more). Nil for a spell that isn't
+  modal.
   """
+  def mode_choices(%__MODULE__{spell: %{modes: modes, choose: :spree}}) do
+    for chosen <- subsets(Enum.to_list(0..(length(modes) - 1))), chosen != [], do: chosen
+  end
+
   def mode_choices(%__MODULE__{spell: %{modes: modes, choose: max}}) do
     n = length(modes)
     singles = for i <- 0..(n - 1), do: [i]
@@ -244,6 +281,12 @@ defmodule Doppelgang.Card do
   end
 
   def mode_choices(%__MODULE__{}), do: nil
+
+  # Subsets in printed order, smallest first.
+  defp subsets([]), do: [[]]
+
+  defp subsets([x | rest]),
+    do: Enum.sort_by(subsets(rest) ++ for(t <- subsets(rest), do: [x | t]), &{length(&1), &1})
 
   @doc """
   What a card is for, judged by what it does rather than its name: `:land`,
@@ -354,6 +397,8 @@ defmodule Doppelgang.Card do
 
   defp unconditional([{:if, _condition, then, otherwise} | rest]),
     do: then ++ otherwise ++ unconditional(rest)
+
+  defp unconditional([{:if, _condition, then} | rest]), do: then ++ unconditional(rest)
 
   defp unconditional([effect | rest] = effects) do
     case unconditional(rest) do

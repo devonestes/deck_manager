@@ -13,11 +13,14 @@ defmodule Doppelgang.Decision do
     * `:mulligan` (103.5): `:keep` or `:mulligan`
     * `:bottom` (103.5c, London mulligan): `{:bottom, card_id}`, one card at a time
     * `:priority` (117): `:pass`, `{:play_land, card_id}`, `{:cast, card_id}`,
-      `{:flashback, card_id}` (from the graveyard), `{:activate, permanent_id,
+      `{:flashback, card_id}` (from the graveyard), `{:cast_with, card_id,
+      method}` (another way to cast it, `Doppelgang.Casting`), `{:activate, permanent_id,
       ability_index}`, `{:activate_in_hand, card_id, ability_index}`
       (cycling) or `{:activate_in_graveyard, card_id, ability_index}`
     * `:target` (601.2c), while casting: `{:target, {:player, player}}`,
-      `{:target, {:permanent, creature_id}}` or `{:target, {:spell, spell_id}}`
+      `{:target, {:permanent, creature_id}}` or `{:target, {:spell, spell_id}}`;
+      also new targets for a copy of a spell (707.10c), the first option
+      keeping the old one
     * `:pay` (601.2g–h), while casting: `{:pay, colour}` from the pool, or
       `{:activate, permanent_id, ability_index}` to make mana
     * `:attack` (508.1): `{:attack, creature_id}` one at a time, then `:done`;
@@ -39,6 +42,9 @@ defmodule Doppelgang.Decision do
       context `%{effects: effects, source: stack_id}`
     * `:kicker` (a spell with kicker being cast, 702.33): `:kick` or
       `:no_kick`; offered only if it could pay both
+    * `:buyback` (702.27): `:buyback` or `:no_buyback`; `:bargain`
+      (702.166): `:bargain` or `:no_bargain`; `:replicate` (702.56):
+      `{:replicate, times}`, most first. Each offered only if it could pay.
     * `:sacrifice` (paying a cost of sacrificing a permanent, 601.2h):
       `{:sacrifice, permanent_id}`; context `%{spell: stack_id, requirement: r}`
     * `:tap_cost` (paying a cost of tapping an untapped creature you
