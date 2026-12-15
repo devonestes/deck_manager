@@ -61,9 +61,6 @@ defmodule Doppelgang.Casting do
   601.2c and 601.2h: only if they can choose every target and pay.
   """
   def options(%State{} = s, p) do
-    # Whether each card could be paid for asks what mana `p` could make, of the same state.
-    s = Mana.with_units(s, p)
-
     from_hand =
       for object <- State.hand(s, p),
           not Card.land?(object.card),
@@ -353,7 +350,7 @@ defmodule Doppelgang.Casting do
     |> Enum.reject(&match?({:any_number, _, _}, &1))
     |> Enum.frequencies()
     |> Enum.all?(fn {requirement, n} ->
-      Target.at_least?(s, requirement, p, id, card, n)
+      length(candidates(s, requirement, p, id, card)) >= n
     end)
   end
 

@@ -61,44 +61,32 @@ defmodule Doppelgang.Target do
   spell or ability on the stack the target is for, if it's there yet: 115.5,
   a spell can't target itself, and `:another` means not the ability's source.
   """
-  def candidates(game, requirement, caster, casting, card \\ nil),
-    do: find(game, requirement, caster, casting, card, :all)
+  def candidates(game, requirement, caster, casting, card \\ nil)
 
-  @doc """
-  Whether there are at least `n` different candidates: `candidates/5` has
-  at least `n` entries, but it stops looking through the battlefield once it
-  has found that many.
-  """
-  def at_least?(game, requirement, caster, casting, card, n),
-    do: n <= 0 or length(find(game, requirement, caster, casting, card, n)) >= n
-
-  # The candidates. `limit` (a number, or :all) lets the battlefield search stop once it has
-  # found that many; the other lists are short, so they come whole.
-  #
   # "Any number of targets" (601.2d): each is chosen as for the requirement.
-  defp find(game, {:any_number, requirement, _n}, caster, casting, card, limit),
-    do: find(game, requirement, caster, casting, card, limit)
+  def candidates(game, {:any_number, requirement, _n}, caster, casting, card),
+    do: candidates(game, requirement, caster, casting, card)
 
-  defp find(game, :any, caster, casting, card, limit),
+  def candidates(game, :any, caster, casting, card),
     do:
       for(p <- game.order, do: {:player, p}) ++
-        find(game, :creature, caster, casting, card, limit)
+        candidates(game, :creature, caster, casting, card)
 
-  defp find(game, :player, _caster, _casting, _card, _limit),
+  def candidates(game, :player, _caster, _casting, _card),
     do: for(p <- game.order, do: {:player, p})
 
-  defp find(game, :opponent, caster, _casting, _card, _limit),
+  def candidates(game, :opponent, caster, _casting, _card),
     do: for(p <- game.order, p != caster, do: {:player, p})
 
   # "Target spell or ability": anything on the stack but itself (mana abilities never are).
-  defp find(game, :spell_or_ability, _caster, casting, _card, _limit),
+  def candidates(game, :spell_or_ability, _caster, casting, _card),
     do: for(o <- game.stack, o.id != casting, do: {:spell, o.id})
 
   # 113.7, 701.6: abilities on the stack aren't spells.
-  defp find(game, :spell, caster, casting, card, limit),
-    do: find(game, {:spell, []}, caster, casting, card, limit)
+  def candidates(game, :spell, caster, casting, card),
+    do: candidates(game, {:spell, []}, caster, casting, card)
 
-  defp find(game, {:spell, filters}, _caster, casting, _card, _limit) do
+  def candidates(game, {:spell, filters}, _caster, casting, _card) do
     for spell <- game.stack,
         spell.id != casting,
         spell.ability == nil,
@@ -109,30 +97,30 @@ defmodule Doppelgang.Target do
         do: {:spell, spell.id}
   end
 
-  defp find(game, :creature_card_in_your_graveyard, caster, casting, card, limit),
-    do: find(game, {:card_in_your_graveyard, [:creature]}, caster, casting, card, limit)
+  def candidates(game, :creature_card_in_your_graveyard, caster, casting, card),
+    do: candidates(game, {:card_in_your_graveyard, [:creature]}, caster, casting, card)
 
-  defp find(game, {:card_in_your_graveyard, types}, caster, casting, card, limit),
-    do: find(game, {:card_in_your_graveyard, types, []}, caster, casting, card, limit)
+  def candidates(game, {:card_in_your_graveyard, types}, caster, casting, card),
+    do: candidates(game, {:card_in_your_graveyard, types, []}, caster, casting, card)
 
-  defp find(game, {:card_in_your_graveyard, types, filters}, caster, _casting, _card, _limit) do
+  def candidates(game, {:card_in_your_graveyard, types, filters}, caster, _casting, _card) do
     for o <- game.players[caster].graveyard,
         card_type?(o.card, types),
         Enum.all?(filters, &card_holds?(o.card, &1)),
         do: {:card, o.id}
   end
 
-  defp find(game, {:card_in_a_graveyard, types}, _caster, _casting, _card, _limit) do
+  def candidates(game, {:card_in_a_graveyard, types}, _caster, _casting, _card) do
     for p <- game.order,
         o <- game.players[p].graveyard,
         card_type?(o.card, types),
         do: {:card, o.id}
   end
 
-  defp find(game, {:up_to, requirement}, caster, casting, card, limit),
-    do: find(game, requirement, caster, casting, card, limit)
+  def candidates(game, {:up_to, requirement}, caster, casting, card),
+    do: candidates(game, requirement, caster, casting, card)
 
-  defp find(game, requirement, caster, casting, card, limit) do
+  def candidates(game, requirement, caster, casting, card) do
     source = source(game, casting)
     card = card || card_of(game, casting)
 
@@ -140,25 +128,11 @@ defmodule Doppelgang.Target do
     creature? = requirement in [:any, :creature] or match?({:creature, _}, requirement)
     made = if creature?, do: Characteristics.made_creatures(game), else: []
 
-    candidate? = fn o ->
-      (not creature? or Card.creature?(o.card) or o.id in made) and
-        permanent?(game, o, requirement, caster, source) and not protected?(game, o, card)
-    end
-
-    case limit do
-      :all -> for o <- game.battlefield, candidate?.(o), do: {:permanent, o.id}
-      n -> first(game.battlefield, candidate?, n, [])
-    end
-  end
-
-  # The first `n` permanents that are candidates.
-  defp first(_battlefield, _candidate?, 0, found), do: Enum.reverse(found)
-  defp first([], _candidate?, _n, found), do: Enum.reverse(found)
-
-  defp first([o | rest], candidate?, n, found) do
-    if candidate?.(o),
-      do: first(rest, candidate?, n - 1, [{:permanent, o.id} | found]),
-      else: first(rest, candidate?, n, found)
+    for o <- game.battlefield,
+        not creature? or Card.creature?(o.card) or o.id in made,
+        permanent?(game, o, requirement, caster, source),
+        not protected?(game, o, card),
+        do: {:permanent, o.id}
   end
 
   @doc """
