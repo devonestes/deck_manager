@@ -157,6 +157,7 @@ defmodule Doppelgang.State do
         modes: nil,
         chosen: nil,
         sacrifice_at: nil,
+        division: nil,
         may_cast: nil,
         colour: nil
     }

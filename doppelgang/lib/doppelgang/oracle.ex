@@ -41,7 +41,7 @@ defmodule Doppelgang.Oracle do
     "nine" => 9,
     "ten" => 10
   }
-  @number_word "(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|\\d+)"
+  @number_word "(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|\\d+|X)"
   @number "(#{@number_word})"
 
   @keywords [
@@ -91,7 +91,7 @@ defmodule Doppelgang.Oracle do
                  jackal jellyfish kavu kithkin knight kor leech lizard merfolk monk monkey mutant
                  myr nightmare ninja noble nomad ooze otter peasant pegasus phyrexian pirate plant
                  ranger rat rhino robot rogue samurai satyr scarecrow scout serpent servo shade
-                 shaman shark snake soldier soltari sorcerer specter spider spirit thrull tiefling
+                 shaman shark snake soldier soltari sorcerer specter spider spirit squirrel thrull tiefling
                  toy turtle vampire varmint vedalken wall warrior whale wizard wolf wolverine
                  wurm zombie)a,
               &{Atom.to_string(&1), &1}
@@ -100,7 +100,7 @@ defmodule Doppelgang.Oracle do
   # "target ..." as printed: what's targeted (115), see `Doppelgang.Target`. This only
   # finds where the phrase ends; `requirement/1` reads it, word by word.
   @target_suffix "(?: from your graveyard| from a graveyard| from graveyards| an opponent controls| you control| you don't control" <>
-                   "| with (?:total power and toughness|power|mana value) \\d+ or less| without flying)"
+                   "| with (?:total power and toughness|power|mana value) \\d+ or less| with mana value X| without flying)"
   @target "(?:any target|(?:another )?target [a-z, ]*?" <>
             "(?:creature|artifact|enchantment|land|permanent|player|opponent|spell|card|planeswalker|Plains|Island|Swamp|Mountain|Forest)" <>
             "#{@target_suffix}*)"
@@ -297,6 +297,14 @@ defmodule Doppelgang.Oracle do
       case {Integer.parse(symbol), String.split(symbol, "/")} do
         {{n, ""}, _} ->
           n
+
+        # 107.3: X, chosen as the spell is cast or the ability activated.
+        {_, ["X"]} ->
+          :X
+
+        # 107.4f: a Phyrexian mana symbol.
+        {_, [c, "P"]} when is_map_key(@mana, c) ->
+          {:phyrexian, @mana[c]}
 
         # 107.4e: a hybrid symbol, paid with either colour.
         {_, [a, b]} when is_map_key(@mana, a) and is_map_key(@mana, b) ->
@@ -498,6 +506,25 @@ defmodule Doppelgang.Oracle do
       # 702.143a: foretell.
       match = Regex.run(~r/^Foretell ((?:\{[^}]+\})+)$/, line) ->
         {Map.put(card, :foretell, mana_cost(Enum.at(match, 1))), spell_text, tokens}
+
+      # 601.2f: "This spell costs {1} less to cast for each instant and sorcery card in your
+      # graveyard."
+      match = Regex.run(~r/^~ costs \{(\d+)\} less to cast (.+)\.$/, line) ->
+        [_, n, condition] = match
+        reduction = {String.to_integer(n), reduction(condition)}
+        {add(card, :cost_reductions, [reduction]), spell_text, tokens}
+
+      # 702.41a: affinity for creatures.
+      match = Regex.run(~r/^Affinity for (\w+)$/, line) ->
+        requirement = counted(Enum.at(match, 1), [{:controller, :you}])
+        {add(card, :cost_reductions, [{1, {:count, requirement}}]), spell_text, tokens}
+
+      match = Regex.run(~r/^(\w+) and (\w+) spells you cast cost \{(\d+)\} less to cast\.$/, line) ->
+        [_, a, b, n] = match
+        types = for t <- [a, b], do: known(@types, String.downcase(t), "card type")
+
+        {Map.put(card, :spell_cost_reduction, %{types: types, n: String.to_integer(n)}),
+         spell_text, tokens}
 
       # 702.166a: bargain.
       line == "Bargain" ->
@@ -1009,8 +1036,16 @@ defmodule Doppelgang.Oracle do
         [text] -> {text, false}
       end
 
+    # 107.3: "Spend only black mana on X."
+    {text, x_colour} =
+      case Regex.run(~r/^(.+?)\s*Spend only (\w+) mana on X\.$/, text) do
+        [_, text, colour] -> {text, colour(colour)}
+        nil -> {text, nil}
+      end
+
     ctx = effect(text)
     ability = %{kind: :activated, cost: cost, targets: ctx.targets, effects: ctx.effects}
+    ability = if x_colour, do: Map.put(ability, :x_colour, x_colour), else: ability
     {[if(sorcery?, do: Map.put(ability, :sorcery, true), else: ability)], ctx.tokens}
   end
 
@@ -1088,11 +1123,88 @@ defmodule Doppelgang.Oracle do
 
     ctx = Map.merge(ctx, overrides)
 
-    text
-    |> String.trim_trailing(".")
-    |> String.split(~r/\.\s+/)
-    |> Enum.map(&lower_first/1)
-    |> sentences(ctx)
+    # "..., where X is the number of Goblins on the battlefield": every X in the text is
+    # that amount, worked out as it resolves.
+    {sentences, where} =
+      text
+      |> String.trim_trailing(".")
+      |> String.split(~r/\.\s+/)
+      |> Enum.map(&lower_first/1)
+      |> Enum.map_reduce(nil, fn sentence, where ->
+        case Regex.run(~r/^(.+), where X is (.+)$/, sentence) do
+          [_, sentence, amount] -> {sentence, amount(amount)}
+          nil -> {sentence, where}
+        end
+      end)
+
+    ctx = sentences(sentences, ctx)
+    if where, do: %{ctx | effects: replace_x(ctx.effects, where)}, else: ctx
+  end
+
+  defp replace_x({:amount, :x}, amount), do: {:amount, amount}
+
+  defp replace_x(tuple, amount) when is_tuple(tuple),
+    do: tuple |> Tuple.to_list() |> replace_x(amount) |> List.to_tuple()
+
+  defp replace_x(list, amount) when is_list(list), do: Enum.map(list, &replace_x(&1, amount))
+  defp replace_x(term, _amount), do: term
+
+  # What X is (see `Doppelgang.Card`): "2 plus the number of creatures you control", "the
+  # number of Gates you control", "your devotion to black", "~'s power".
+  defp amount(text) do
+    cond do
+      match = Regex.run(~r/^(\d+) plus (.+)$/, text) ->
+        {:plus, String.to_integer(Enum.at(match, 1)), amount(Enum.at(match, 2))}
+
+      # 700.5: devotion, the coloured symbols in the mana costs of permanents you control.
+      match = Regex.run(~r/^your devotion to (\w+)$/, text) ->
+        {:devotion, colour(Enum.at(match, 1))}
+
+      text in ["~'s power", "its power"] ->
+        :source_power
+
+      match = Regex.run(~r/^the number of (.+?) (you control|on the battlefield)$/, text) ->
+        [_, nouns, whose] = match
+        filters = if whose == "you control", do: [{:controller, :you}], else: []
+        {:count, counted(nouns, filters)}
+
+      true ->
+        throw({:unsupported, "X is " <> text})
+    end
+  end
+
+  # How much a cost reduction counts (601.2f), see `Doppelgang.Card`.
+  defp reduction(text) do
+    cond do
+      match = Regex.run(~r/^for each (\w+) (?:and|and\/or) (\w+) card in your graveyard$/, text) ->
+        [_, a, b] = match
+        {:graveyard_cards, for(t <- [a, b], do: known(@types, t, "card type"))}
+
+      text == "for each creature you attacked with this turn" ->
+        :attacked_with
+
+      text == "if a creature died this turn" ->
+        {:if, :creature_died}
+
+      true ->
+        throw({:unsupported, "costs less " <> text})
+    end
+  end
+
+  # Permanents counted: "creatures", "creatures and/or Spacecraft" (there are no
+  # Spacecraft yet), "Goblins", "Gates".
+  defp counted(nouns, filters) do
+    case nouns do
+      "creatures and/or Spacecraft" ->
+        {:creature, filters}
+
+      "creatures" ->
+        {:creature, filters}
+
+      plural ->
+        subtype = plural |> String.replace_suffix("s", "") |> String.downcase()
+        {:permanent, [{:subtype, known(@subtypes, subtype, "subtype")} | filters]}
+    end
   end
 
   defp lower_first(text), do: String.replace(text, ~r/^[A-Z]/, &String.downcase/1)
@@ -1380,6 +1492,11 @@ defmodule Doppelgang.Oracle do
       text == "you may pay any amount of {E}" ->
         %{ctx | paid: true}
 
+      # "~ deals X damage to each creature and each player".
+      match =
+          Regex.run(~r/^~ deals #{@number} damage to each creature and each player$/, text) ->
+        emit(ctx, {:damage_each, number(Enum.at(match, 1)), :creature, :players})
+
       match =
           Regex.run(
             ~r/^(?:#{@object} )?deals? (#{@number_word}|that much) damage to (each opponent|you|#{@object})$/,
@@ -1419,14 +1536,13 @@ defmodule Doppelgang.Oracle do
           {known(%{"draw" => :draw, "discard" => :discard}, verb, "verb"), number(n), who}
         )
 
-      match = Regex.run(~r/^(?:(#{@player}) )?(gain|lose)s? (\d+) life$/, text) ->
+      match = Regex.run(~r/^(?:(#{@player}) )?(gain|lose)s? (\d+|X) life$/, text) ->
         [_, who, verb, n] = match
         {who, ctx} = player(who, ctx)
 
         emit(
           ctx,
-          {known(%{"gain" => :gain_life, "lose" => :lose_life}, verb, "verb"),
-           String.to_integer(n), who}
+          {known(%{"gain" => :gain_life, "lose" => :lose_life}, verb, "verb"), number(n), who}
         )
 
       match = Regex.run(~r/^(?:(#{@player}) )?gets? ((?:\{E\})+)$/, text) ->
@@ -1472,12 +1588,12 @@ defmodule Doppelgang.Oracle do
 
       match =
           Regex.run(
-            ~r/^(#{@object}) (?:each )?gets? ([+-]\d+)\/([+-]\d+) until end of turn$/,
+            ~r/^(#{@object}) (?:each )?gets? ([+-]\d+|\+X)\/([+-]\d+|\+X) until end of turn$/,
             text
           ) ->
         [_, what, power, toughness] = match
         {what, ctx} = object(what, ctx)
-        emit(ctx, {:pump, String.to_integer(power), String.to_integer(toughness), what})
+        emit(ctx, {:pump, signed(power), signed(toughness), what})
 
       match =
           Regex.run(
@@ -1503,7 +1619,10 @@ defmodule Doppelgang.Oracle do
         emit(ctx, {:grant, keywords, what})
 
       match =
-          Regex.run(~r/^counter (#{@object}) unless its controller pays ((?:\{\d+\})+)$/, text) ->
+          Regex.run(
+            ~r/^counter (#{@object}) unless its controller pays ((?:\{(?:\d+|X)\})+)$/,
+            text
+          ) ->
         [_, what, cost] = match
         {what, ctx} = object(what, ctx)
         emit(ctx, {:counter_unless_pays, mana_cost(cost), what})
@@ -1551,6 +1670,30 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^put (#{@object}) on top of (?:its owner's|your) library$/, text) ->
         {what, ctx} = object(Enum.at(match, 1), ctx)
         emit(ctx, {:put_on_library, what})
+
+      # "Return X target creature cards from your graveyard to your hand": X targets, chosen
+      # once X is (`{:x_times, requirement}`), each returned.
+      match =
+          ctx.targets == [] &&
+            Regex.run(~r/^return X target creature cards from your graveyard to your hand$/, text) ->
+        _ = match
+        ctx = %{ctx | targets: [{:x_times, :creature_card_in_your_graveyard}]}
+        emit(ctx, {:return_to_hand, {:each, 0}})
+
+      # 601.2d: "~ deals X damage divided as you choose among any number of targets".
+      ctx.targets == [] &&
+          text == "~ deals X damage divided as you choose among any number of targets" ->
+        ctx = %{ctx | targets: [{:divided, :any}]}
+        emit(ctx, {:damage, :divided, {:each, 0}})
+
+      # Gray Merchant: "you gain life equal to the life lost this way", after "each opponent
+      # loses X life". With two players that's X (a simplification: a player can't lose
+      # less than all of it yet).
+      text == "you gain life equal to the life lost this way" ->
+        case List.last(ctx.effects) do
+          {:lose_life, n, :each_opponent} -> emit(ctx, {:gain_life, n, :you})
+          _ -> throw({:unsupported, text})
+        end
 
       match = Regex.run(~r/^return (#{@object}) to (?:its owner's|your) hand$/, text) ->
         {what, ctx} = object(Enum.at(match, 1), ctx)
@@ -1703,6 +1846,13 @@ defmodule Doppelgang.Oracle do
         {_, ctx} = object(Enum.at(match, 1), ctx)
         ctx
 
+      # "create X tapped 1/1 green Squirrel creature tokens".
+      match = Regex.run(~r/^create #{@number} tapped (.+)$/, text) ->
+        [_, n, rest] = match
+        ctx = clause("create #{n} #{rest}", ctx)
+        {:create_tokens, n, _} = List.last(ctx.effects)
+        emit(ctx, {:tap_created, n})
+
       match =
           Regex.run(
             ~r/^create #{@number} (\d+)\/(\d+) ([a-z, ]+?) ([A-Z][\w ]*?) ((?:artifact |enchantment )?creature) tokens?(?: with (#{@keyword}(?: and #{@keyword})*|«\d+»))?$/,
@@ -1789,10 +1939,10 @@ defmodule Doppelgang.Oracle do
 
   defp energy(symbols), do: length(Regex.scan(~r/\{E\}/, symbols))
 
-  # An effect on several targets ("each of up to two target creatures") is one effect for
-  # each.
+  # An effect on several targets ("each of up to two target creatures", `{:each, [index]}`)
+  # is one effect for each. (`{:each, index}`, X targets with the one requirement, stays.)
   defp emit(ctx, effect) do
-    case Enum.find(Tuple.to_list(effect), &match?({:each, _}, &1)) do
+    case Enum.find(Tuple.to_list(effect), &match?({:each, [_ | _]}, &1)) do
       nil ->
         %{ctx | effects: ctx.effects ++ [effect]}
 
@@ -1809,7 +1959,13 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # 107.3: X, the value chosen as it was cast, unless "where X is ..." says otherwise.
+  defp number("X"), do: {:amount, :x}
   defp number(text), do: Map.get_lazy(@numbers, text, fn -> String.to_integer(text) end)
+
+  # "+2", "-1", "+X".
+  defp signed("+X"), do: {:amount, :x}
+  defp signed(text), do: String.to_integer(text)
 
   # The player an effect acts on, as `who` in an effect: :you, :each_opponent or the index
   # of a target. With no subject, the sentence's subject so far.
@@ -1874,7 +2030,7 @@ defmodule Doppelgang.Oracle do
   # and suffixes filter it.
   defp requirement(phrase) do
     case Regex.run(
-           ~r/^(another )?target ((?:(?:non\w+|tapped|untapped|attacking|blocking|modified|attacking or blocking) )*)(.+?)((?:#{@target_suffix})*)$/,
+           ~r/^(another )?target ((?:(?:attacking or blocking|non\w+|tapped|untapped|attacking|blocking|modified) )*)(.+?)((?:#{@target_suffix})*)$/,
            phrase
          ) do
       [_, another, adjectives, nouns | suffixes] ->
@@ -1960,6 +2116,7 @@ defmodule Doppelgang.Oracle do
         # With two players, "you don't control" is the same as "an opponent controls".
         "you don't control" -> {:controller, :opponent}
         "without flying" -> {:without, :flying}
+        "with mana value X" -> {:mana_value, :x}
         "with " <> limit -> limit(limit)
       end
     end

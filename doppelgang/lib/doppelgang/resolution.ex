@@ -664,12 +664,55 @@ defmodule Doppelgang.Resolution do
   end
 
   defp run(s, spell, [effect | rest]) do
-    case effect(s, effect, spell) do
+    case effect(s, amounts(s, spell, effect), spell) do
       # 608.2: nobody has priority while a spell resolves.
       {:choice, choice} -> %{s | pending: {:resolving, spell.id, choice, rest}, priority: nil}
       # A choice partway through an effect, after what it has done so far.
       {:choice, choice, s} -> %{s | pending: {:resolving, spell.id, choice, rest}, priority: nil}
       s -> run(s, spell, rest)
+    end
+  end
+
+  # Amounts worked out as it resolves (see `Doppelgang.Card`): X, counts, devotion; X in a
+  # cost ("unless its controller pays {X}").
+  defp amounts(s, spell, {:amount, amount}), do: amount(s, spell, amount)
+
+  defp amounts(s, spell, tuple) when is_tuple(tuple),
+    do: tuple |> Tuple.to_list() |> Enum.map(&amounts(s, spell, &1)) |> List.to_tuple()
+
+  defp amounts(s, spell, list) when is_list(list) do
+    list = Enum.map(list, &amounts(s, spell, &1))
+    if :X in list, do: Casting.with_x(list, spell.x || 0), else: list
+  end
+
+  defp amounts(_s, _spell, term), do: term
+
+  defp amount(_s, spell, :x), do: spell.x || 0
+  defp amount(s, spell, {:plus, n, amount}), do: n + amount(s, spell, amount)
+
+  defp amount(s, spell, {:count, requirement}),
+    do: Enum.count(s.battlefield, &Target.matches?(s, &1, requirement, spell.controller))
+
+  # 700.5: each {B} in the mana costs of permanents its controller controls (and each
+  # hybrid symbol with black).
+  defp amount(s, spell, {:devotion, colour}) do
+    for o <- s.battlefield,
+        o.controller == spell.controller,
+        symbol <- o.card.mana_cost,
+        symbol == colour or (is_tuple(symbol) and colour in Tuple.to_list(symbol)),
+        reduce: 0,
+        do: (n -> n + 1)
+  end
+
+  # 608.2h: the source's power, or as it last existed on the battlefield. (A simplification:
+  # once it has left, its printed power plus +1/+1 counters, which it no longer has; so
+  # just its printed power.)
+  defp amount(s, spell, :source_power) do
+    source = spell.ability && spell.ability.source
+
+    case State.permanent(s, source) do
+      %{} = o -> Characteristics.power(s, o)
+      nil -> spell.card.power || 0
     end
   end
 
@@ -771,6 +814,24 @@ defmodule Doppelgang.Resolution do
           end
         end)
 
+      # "X target creature cards", "divided among any number of targets": each target from
+      # the `i`th on, damage as divided (601.2d).
+      {:each, i} ->
+        spell.targets
+        |> Enum.with_index()
+        |> Enum.drop(i)
+        |> Enum.reduce(s, fn {target, k}, s ->
+          effect =
+            case effect do
+              {:damage, :divided, _} -> {:damage, Enum.at(spell.division, k), k}
+              _ -> put_elem(effect, tuple_size(effect) - 1, k)
+            end
+
+          if legal_target?(s, spell, k, target),
+            do: apply_effect(s, effect, spell, target),
+            else: s
+        end)
+
       index ->
         target = Enum.at(spell.targets, index)
 
@@ -805,6 +866,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:tap, i}), do: i
   defp target_index({:gain_life_equal_to_power, i}), do: i
   defp target_index({:create_tokens, _n, _token}), do: :you
+  defp target_index({:tap_created, _n}), do: nil
+  defp target_index({:damage_each, _n, _requirement, _players}), do: nil
   defp target_index({:pump_attackers, _power, _toughness, _which}), do: nil
   defp target_index({:pump_all, _power, _toughness, _keywords}), do: :you
   defp target_index({:adapt, _n}), do: :source
@@ -1276,6 +1339,26 @@ defmodule Doppelgang.Resolution do
     s
     |> State.update_player(object.controller, &%{&1 | life: &1.life + n})
     |> State.event({:gain_life, object.controller, n})
+  end
+
+  # "Create X tapped tokens": the tokens just created enter tapped. (A simplification: they're
+  # tapped just after entering, which nothing here can tell apart.)
+  defp apply_effect(s, {:tap_created, n}, _spell, nil) do
+    ids = for {:create_token, _, _, id} <- Enum.take(s.events, n), do: id
+    Enum.reduce(ids, s, fn id, s -> State.update_permanent(s, id, &%{&1 | tapped: true}) end)
+  end
+
+  # "Deals X damage to each creature and each player" (to each simultaneously, 120.3,
+  # a simplification: one after another, before state-based actions).
+  defp apply_effect(s, {:damage_each, n, requirement, :players}, spell, nil) do
+    creatures =
+      for o <- s.battlefield,
+          Target.matches?(s, o, requirement, spell.controller),
+          do: {:permanent, o.id}
+
+    Enum.reduce(creatures ++ for(p <- s.order, do: {:player, p}), s, fn target, s ->
+      Damage.deal(s, spell, target, n, :damage)
+    end)
   end
 
   # 111.1: tokens are created on the battlefield under the spell controller's control.

@@ -101,12 +101,18 @@ defmodule Doppelgang.Agents.Fight do
     Enum.sum(activated) + Enum.sum(triggered)
   end
 
-  defp effect_value({:damage, n, _}), do: 1.0 * n
+  # Amounts worked out as it resolves (X, counts) count as nothing here.
+  defp effect_value({:damage, n, _}) when is_integer(n), do: 1.0 * n
   defp effect_value({:destroy, _}), do: 1.5
-  defp effect_value({:pump, power, toughness, :source}), do: 0.25 * (power + toughness)
-  defp effect_value({:pump_attackers, power, _toughness, _}), do: 1.0 * power
 
-  defp effect_value({:create_tokens, n, name}) do
+  defp effect_value({:pump, power, toughness, :source})
+       when is_integer(power) and is_integer(toughness),
+       do: 0.25 * (power + toughness)
+
+  defp effect_value({:pump_attackers, power, _toughness, _}) when is_integer(power),
+    do: 1.0 * power
+
+  defp effect_value({:create_tokens, n, name}) when is_integer(n) do
     token = Doppelgang.Card.token(name)
 
     n *

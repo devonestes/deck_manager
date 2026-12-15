@@ -96,7 +96,13 @@ defmodule Doppelgang.Activation do
        when kind in [:sacrifice_a, :tap_a, :discard_a, :exile_a],
        do: Casting.can_pay?(s, p, [cost], o.id, o.id)
 
-  defp payable?(s, p, _o, {:mana, symbols}, except), do: Mana.affordable?(s, p, symbols, except)
+  # An ability with {X} in its cost is offered only with X at least 1 (a simplification:
+  # with X 0 it costs nothing and does nothing, and could be activated endlessly).
+  defp payable?(s, p, o, {:mana, symbols}, except) do
+    colour = Enum.find_value(Card.abilities(o.card), &Map.get(&1, :x_colour))
+    Mana.affordable?(s, p, Casting.with_x(symbols, 1, colour), except)
+  end
+
   # 119.4: a player can pay life only if their life total is at least the payment.
   defp payable?(s, p, _o, {:life, n}, _except), do: State.player(s, p).life >= n
 
@@ -138,18 +144,26 @@ defmodule Doppelgang.Activation do
         effects: ability.effects,
         targets: ability.targets,
         costs: other,
-        cycling: Map.get(ability, :cycling, false)
+        cycling: Map.get(ability, :cycling, false),
+        x_colour: Map.get(ability, :x_colour)
       }
     }
 
-    %{s | stack: [object | s.stack], next_id: s.next_id + 1, priority: p}
-    |> State.event({:activate, p, source.card.name, object.id})
-    |> Casting.continue(
-      p,
-      object.id,
-      ability.targets ++ Casting.cost_choices_of(ability.cost),
-      mana
-    )
+    s =
+      %{s | stack: [object | s.stack], next_id: s.next_id + 1, priority: p}
+      |> State.event({:activate, p, source.card.name, object.id})
+
+    # 602.2b, 601.2b: the value of X is announced first.
+    if :X in mana,
+      do: Casting.announce_x(s, p, object.id, mana, Casting.cost_choices_of(ability.cost)),
+      else:
+        Casting.continue(
+          s,
+          p,
+          object.id,
+          ability.targets ++ Casting.cost_choices_of(ability.cost),
+          mana
+        )
   end
 
   @doc """

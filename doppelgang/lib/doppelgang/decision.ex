@@ -46,6 +46,12 @@ defmodule Doppelgang.Decision do
     * `:buyback` (702.27): `:buyback` or `:no_buyback`; `:bargain`
       (702.166): `:bargain` or `:no_bargain`; `:replicate` (702.56):
       `{:replicate, times}`, most first. Each offered only if it could pay.
+    * `:choose_x` (107.3a, a spell or ability with X in its cost): `{:x, n}`,
+      most first, each one it could pay for (and choose targets for)
+    * `:target` for "any number of targets" (601.2c) also offers `:done`
+      once one is chosen; `:divide` (601.2d, dividing damage among them):
+      `{:divide, n}` for the next target in turn, at least 1 each; context
+      `%{spell: id, target: target}`
     * `:sacrifice` (paying a cost of sacrificing a permanent, 601.2h):
       `{:sacrifice, permanent_id}`; context `%{spell: stack_id, requirement: r}`
     * `:dig` (looking at the top cards of a library): `{:take, card_ids}`,
