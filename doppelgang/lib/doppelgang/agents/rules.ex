@@ -443,7 +443,8 @@ defmodule Doppelgang.Agents.Rules do
   end
 
   defp needs_sacrifice?(view, {:activate, id, i}) do
-    ability = Enum.at(Card.abilities(object(view.battlefield, id).card), i)
+    # Its abilities now: an Equipment can give one (Leonin Bola).
+    ability = Enum.at(Characteristics.abilities(view, object(view.battlefield, id)), i)
     Enum.any?(ability.cost, &match?({:sacrifice_a, _}, &1))
   end
 
@@ -550,7 +551,7 @@ defmodule Doppelgang.Agents.Rules do
     Enum.find(options, fn
       {:activate, id, i} ->
         source = object(view.battlefield, id)
-        ability = source && Enum.at(Card.abilities(source.card), i)
+        ability = source && Enum.at(Characteristics.abilities(view, source), i)
 
         case ability do
           %{kind: :activated, effects: [{:search_land, filter, :battlefield}]} ->
@@ -573,7 +574,7 @@ defmodule Doppelgang.Agents.Rules do
       {:activate, id, i} ->
         source = object(view.battlefield, id)
 
-        case source && Enum.at(Card.abilities(source.card), i) do
+        case source && Enum.at(Characteristics.abilities(view, source), i) do
           %{kind: :activated, effects: [{:search_land, filter, :battlefield_tapped}]} ->
             blocking? = Enum.any?(view.blocks, fn {b, _} -> b == id end)
 
@@ -1218,7 +1219,7 @@ defmodule Doppelgang.Agents.Rules do
     taps =
       for {:activate, id, i} = option <- options,
           source = object(view.battlefield, id),
-          ability = Enum.at(Card.abilities(source.card), i),
+          ability = Enum.at(Characteristics.abilities(view, source), i),
           do: {option, Map.keys(ability.add), {:sacrifice in ability.cost, colours(source)}}
 
     demand = view.hand |> Enum.flat_map(&Card.coloured_symbols(&1.card)) |> Enum.frequencies()

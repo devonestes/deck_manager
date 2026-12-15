@@ -39,7 +39,7 @@ defmodule Doppelgang.Casting do
   (`Doppelgang.Activation`): `{:sacrifice_a, requirement}` and `{:life, n}`.
   """
 
-  alias Doppelgang.{Activation, Card, Decision, Mana, State, Target, Turn}
+  alias Doppelgang.{Activation, Card, Characteristics, Decision, Mana, State, Target, Turn}
 
   # 702.166a: "sacrifice an artifact, enchantment, or token".
   @bargain {:permanent, [{:types_or_token, [:artifact, :enchantment]}]}
@@ -142,7 +142,7 @@ defmodule Doppelgang.Casting do
     do:
       Enum.any?(
         s.battlefield,
-        &(&1.controller == p and Target.permanent?(s, &1, requirement, p, nil))
+        &(&1.controller == p and Target.matches?(s, &1, requirement, p, nil))
       )
 
   # 702.137a: spectacle, "if an opponent lost life this turn".
@@ -168,7 +168,7 @@ defmodule Doppelgang.Casting do
           if :X in mana,
             do: x_values(s, p, card, nil, mana, :any) != [],
             else:
-              enough_targets?(s, p, Card.targets(card), nil) and
+              enough_targets?(s, p, Card.targets(card), nil, card) and
                 Mana.affordable?(s, p, delved(s, p, card, mana))
 
         choices ->
@@ -234,7 +234,7 @@ defmodule Doppelgang.Casting do
 
     possible? =
       &(Mana.affordable?(s, p, delved(s, p, card, with_x(mana, &1))) and
-          enough_targets?(s, p, x_targets(Card.targets(card), &1), id))
+          enough_targets?(s, p, x_targets(Card.targets(card), &1), id, card))
 
     # With `:any`, only whether there's one (the smallest).
     case how do
@@ -299,13 +299,15 @@ defmodule Doppelgang.Casting do
     do: {for({:mana, m} <- cost, x <- m, do: x), Enum.reject(cost, &match?({:mana, _}, &1))}
 
   # Enough different candidates for each requirement, as many as it's asked for ("up to"
-  # targets needn't be chosen).
-  defp enough_targets?(s, p, requirements, id) do
+  # targets needn't be chosen). Protection from the card counts (702.16b).
+  defp enough_targets?(s, p, requirements, id, card) do
     requirements
     |> Enum.reject(&Target.optional?/1)
     |> Enum.reject(&match?({:any_number, _, _}, &1))
     |> Enum.frequencies()
-    |> Enum.all?(fn {requirement, n} -> length(candidates(s, requirement, p, id)) >= n end)
+    |> Enum.all?(fn {requirement, n} ->
+      length(candidates(s, requirement, p, id, card)) >= n
+    end)
   end
 
   # The choices of modes whose targets can all be chosen.
@@ -318,7 +320,8 @@ defmodule Doppelgang.Casting do
           s,
           p,
           Enum.map(Enum.at(card.spell.modes, m).targets, &Enum.at(targets, &1)),
-          id
+          id,
+          card
         )
       end)
     end)
@@ -361,6 +364,17 @@ defmodule Doppelgang.Casting do
       kind: :sacrifice,
       options: options,
       context: %{spell: id, requirement: requirement}
+    }
+  end
+
+  def decision(%State{pending: {:casting, p, id, [{:cost, :crew, n} | _], _cost}} = s) do
+    source = source_of(s, id)
+
+    %Decision{
+      player: p,
+      kind: :tap_cost,
+      options: for(o <- crew(s, p, source), do: {:tap, o.id}),
+      context: %{spell: id, crew: n}
     }
   end
 
@@ -413,7 +427,7 @@ defmodule Doppelgang.Casting do
     %Decision{
       player: p,
       kind: :target,
-      options: target_options(s, p, id, requirement),
+      options: flagbearers(s, p, spell(s, id), target_options(s, p, id, requirement)),
       context: %{spell: id, requirement: unwrap(requirement)}
     }
   end
@@ -532,7 +546,7 @@ defmodule Doppelgang.Casting do
   the spell or ability being cast, if it's already on the stack (115.5: a
   spell can't target itself). See `Doppelgang.Target`.
   """
-  defdelegate candidates(game, requirement, caster, casting), to: Target
+  defdelegate candidates(game, requirement, caster, casting, card \\ nil), to: Target
 
   # What `p` could sacrifice for this requirement, for the spell or ability `id`: leaving
   # the rest of the cost payable.
@@ -541,7 +555,7 @@ defmodule Doppelgang.Casting do
 
     for o <- s.battlefield,
         o.controller == p,
-        Target.permanent?(s, o, requirement, p, source),
+        Target.matches?(s, o, requirement, p, source),
         Mana.affordable?(s, p, cost, o.id),
         do: o.id
   end
@@ -570,6 +584,7 @@ defmodule Doppelgang.Casting do
 
   defp choice({:sacrifice_a, r}), do: {:cost, :sacrifice, r}
   defp choice({:tap_a, r}), do: {:cost, :tap, r}
+  defp choice({:crew, n}), do: {:cost, :crew, n}
   defp choice({:discard_a, filter}), do: {:cost, :discard, filter}
   defp choice({:exile_a, filter}), do: {:cost, :exile, filter}
   defp choice(_cost), do: nil
@@ -608,8 +623,7 @@ defmodule Doppelgang.Casting do
 
   # What could pay one cost choice.
   defp choosable(s, p, {:cost, :sacrifice, r}, source, _self),
-    do:
-      for(o <- s.battlefield, o.controller == p, Target.permanent?(s, o, r, p, source), do: o.id)
+    do: for(o <- s.battlefield, o.controller == p, Target.matches?(s, o, r, p, source), do: o.id)
 
   # Tapping an untapped creature as a cost isn't a {T} ability, so summoning sickness
   # doesn't matter (302.6).
@@ -617,9 +631,12 @@ defmodule Doppelgang.Casting do
     for o <- s.battlefield,
         o.controller == p,
         not o.tapped,
-        Target.permanent?(s, o, r, p, source),
+        Target.matches?(s, o, r, p, source),
         do: o.id
   end
+
+  defp choosable(s, p, {:cost, :crew, _power}, source, _self),
+    do: for(o <- crew(s, p, source), do: o.id)
 
   defp choosable(s, p, {:cost, :discard, filter}, _source, self) do
     for o <- State.hand(s, p),
@@ -887,10 +904,34 @@ defmodule Doppelgang.Casting do
     |> continue(p, id, rest, cost)
   end
 
+  # An ability remembers the tapped creature's power (station puts that many counters).
   def apply(%State{pending: {:casting, p, id, [{:cost, :tap, _} | rest], cost}} = s, {:tap, o}) do
+    power = Characteristics.power(s, State.permanent(s, o))
+
     s
     |> State.update_permanent(o, &%{&1 | tapped: true})
+    |> State.update_spell(id, fn
+      %{ability: %{} = ability} = spell ->
+        %{spell | ability: Map.put(ability, :tapped_power, power)}
+
+      spell ->
+        spell
+    end)
     |> State.event({:tap, o})
+    |> continue(p, id, rest, cost)
+  end
+
+  # 702.122a: crewing, a creature at a time until their total power is enough.
+  def apply(
+        %State{pending: {:casting, p, id, [{:cost, :crew, n} | rest], cost}} = s,
+        {:tap, target}
+      ) do
+    left = n - max(Characteristics.power(s, State.permanent(s, target)), 0)
+    rest = if left > 0, do: [{:cost, :crew, left} | rest], else: rest
+
+    s
+    |> State.update_permanent(target, &%{&1 | tapped: true})
+    |> State.event({:crew, p, target})
     |> continue(p, id, rest, cost)
   end
 
@@ -1039,4 +1080,40 @@ defmodule Doppelgang.Casting do
   end
 
   def continue(s, p, id, targets, cost), do: %{s | pending: {:casting, p, id, targets, cost}}
+
+  @doc "702.122a: the total power of the untapped creatures `p` could crew `source` with."
+  def crew_power(s, p, source),
+    do: s |> crew(p, source) |> Enum.map(&max(Characteristics.power(s, &1), 0)) |> Enum.sum()
+
+  defp crew(s, p, source),
+    do: for(o <- State.creatures(s, p), not o.tapped, o.id != source, do: o)
+
+  # Coalition Honor Guard: while an opponent of a Flagbearer rule's controller chooses
+  # targets for a spell or an activated ability, they must choose a Flagbearer if able.
+  # Here they must choose one for the first target that could be one, unless one is
+  # already chosen; that it could have gone to a later target instead isn't considered,
+  # a simplification.
+  defp flagbearers(s, p, spell, options) do
+    ruled? =
+      Enum.any?(s.battlefield, &(&1.controller != p and Characteristics.has?(s, &1, :flagbearer)))
+
+    if ruled? and not Enum.any?(spell.targets, &flagbearer?(s, &1)) do
+      case Enum.filter(options, &match?({:target, _}, &1))
+           |> Enum.filter(&flagbearer?(s, elem(&1, 1))) do
+        [] -> options
+        forced -> forced
+      end
+    else
+      options
+    end
+  end
+
+  defp flagbearer?(s, {:permanent, id}) do
+    case State.permanent(s, id) do
+      nil -> false
+      o -> :flagbearer in Characteristics.subtypes(s, o)
+    end
+  end
+
+  defp flagbearer?(_s, _target), do: false
 end

@@ -41,14 +41,19 @@ defmodule Doppelgang.Turn do
         if o.controller == player, do: %{o | summoning_sick: false}, else: o
       end
 
+    # 611.2b: "until your next turn" ends as that turn begins.
+    effects = Enum.reject(s.effects, &match?(%{until: {:next_turn, ^player}}, &1))
+
     %{
       s
       | turn: turn,
         active: player,
+        effects: effects,
         battlefield: battlefield,
         attackers: [],
         blocks: [],
-        first_strikers: []
+        first_strikers: [],
+        last_known: %{}
     }
     |> State.event({:turn, turn, player})
     |> enter(:untap)
@@ -93,10 +98,14 @@ defmodule Doppelgang.Turn do
 
   # 502.3: the active player's permanents untap. 502.4: nobody gets priority.
   # 122.1d: a permanent with a stun counter that would untap loses a stun counter instead.
+  # "Doesn't untap during its controller's untap step" (Weakstone's Subjugation).
   defp start(s, :untap) do
     battlefield =
       for object <- s.battlefield do
-        if object.controller == s.active, do: untap(object), else: object
+        if object.controller == s.active and
+             not (object.tapped and Characteristics.has?(s, object, :doesnt_untap)),
+           do: untap(object),
+           else: object
       end
 
     end_step(%{s | battlefield: battlefield})
@@ -152,9 +161,24 @@ defmodule Doppelgang.Turn do
   "until end of turn" effects end, at the same time. 514.3: normally
   nobody gets priority in the cleanup step, so the turn ends.
   """
+  #
+  # Effects that last "until your next turn" (detain) stay until that turn begins. Control
+  # gained until end of turn goes back (layer 2): the permanent's controller changes, so
+  # it's summoning sick until its controller's next turn (302.6).
   def finish_cleanup(%State{} = s) do
     battlefield = for o <- s.battlefield, do: %{o | damage: 0, deathtouched: false}
-    end_step(%{s | battlefield: battlefield, effects: [], pending: nil})
+    returned = for %{control: p, object: id} <- s.effects, do: {id, p}
+
+    battlefield =
+      for o <- battlefield do
+        case List.keyfind(returned, o.id, 0) do
+          {_, p} when p != o.controller -> %{o | controller: p, summoning_sick: true}
+          _ -> o
+        end
+      end
+
+    effects = Enum.filter(s.effects, &match?(%{until: {:next_turn, _}}, &1))
+    end_step(%{s | battlefield: battlefield, effects: effects, pending: nil})
   end
 
   @doc """
@@ -189,7 +213,7 @@ defmodule Doppelgang.Turn do
   defp check_state_based_actions(s) do
     with {[], s} <- destroy_creatures(s),
          {[], s} <- detach(s) do
-      s |> remove_tokens() |> check_players()
+      s |> remove_tokens() |> annihilate_counters() |> check_players()
     else
       {_changed, s} -> check_state_based_actions(s)
     end
@@ -224,10 +248,34 @@ defmodule Doppelgang.Turn do
         false
 
       :aura in o.card.subtypes ->
-        Target.permanent?(s, host, o.card.enchant, host.controller, o.id)
+        Target.matches?(s, host, o.card.enchant, o.controller, o.id) and
+          not Characteristics.protected_from?(s, host, o)
 
       true ->
-        Card.creature?(host.card)
+        Characteristics.creature?(s, host) and not Characteristics.protected_from?(s, host, o)
+    end
+  end
+
+  # 704.5q: a permanent with both +1/+1 and -1/-1 counters on it loses N of each, N the
+  # smaller number. (It can't change toughness, so nothing else needs checking again.)
+  defp annihilate_counters(s) do
+    if Enum.any?(s.battlefield, &match?(%{counters: %{p1p1: _, m1m1: _}}, &1)) do
+      battlefield =
+        for o <- s.battlefield do
+          case o.counters do
+            %{p1p1: a, m1m1: b} ->
+              n = min(a, b)
+              counters = %{o.counters | p1p1: a - n, m1m1: b - n}
+              %{o | counters: :maps.filter(fn _, v -> v > 0 end, counters)}
+
+            _ ->
+              o
+          end
+        end
+
+      %{s | battlefield: battlefield}
+    else
+      s
     end
   end
 
@@ -255,13 +303,17 @@ defmodule Doppelgang.Turn do
   # with damage marked on it at least equal to its toughness is destroyed, and 704.5h: so is
   # one dealt damage by a source with deathtouch. 702.12b: indestructible ones aren't destroyed.
   defp destroy_creatures(s) do
-    dying =
-      for o <- s.battlefield, Card.creature?(o.card), dies?(s, o), do: o
+    made = Characteristics.made_creatures(s)
 
+    dying =
+      for o <- s.battlefield, Card.creature?(o.card) or o.id in made, dies?(s, o), do: o
+
+    # 704.5f isn't destruction, so regeneration can't replace it.
     s =
       Enum.reduce(dying, s, fn o, s ->
-        {_, s} = State.leave_battlefield(s, o, :graveyard)
-        s
+        if Characteristics.toughness(s, o) <= 0,
+          do: s |> State.leave_battlefield(o, :graveyard) |> elem(1),
+          else: State.destroy(s, o)
       end)
 
     {dying, s}

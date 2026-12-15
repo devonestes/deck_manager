@@ -60,6 +60,7 @@ defmodule Doppelgang.Resolution do
     Card,
     Casting,
     Characteristics,
+    Condition,
     Damage,
     Decision,
     Mana,
@@ -76,6 +77,11 @@ defmodule Doppelgang.Resolution do
       spell.ability != nil and targeted?(spell) and not any_legal_target?(s, spell) ->
         s |> State.event({:fizzle, spell.card.name, spell.id}) |> finish(spell)
 
+      # 603.4: an intervening "if" clause is checked again as the ability resolves.
+      spell.ability != nil and
+          not Triggers.condition_holds?(s, Map.put(spell.ability, :controller, spell.controller)) ->
+        s |> State.event({:resolve_ability, spell.card.name, spell.id}) |> finish(spell)
+
       spell.ability != nil ->
         s
         |> State.event({:resolve_ability, spell.card.name, spell.id})
@@ -89,12 +95,13 @@ defmodule Doppelgang.Resolution do
         s = State.event(s, {:resolve, spell.card.name, spell.id})
         {object, s} = State.move(s, spell.controller, :stack, spell.id, :battlefield)
         # 614.1c: "enters with counters" puts them on as it enters, before anything sees it.
+        counters = State.entering_counters(s, object)
+
         # 702.138c: "escapes with" counters, if it was cast with escape.
         counters =
           if spell.cast_with == :escape,
-            do:
-              Map.merge(object.card.enters_with, object.card.escapes_with, fn _, a, b -> a + b end),
-            else: object.card.enters_with
+            do: Map.merge(counters, object.card.escapes_with, fn _, a, b -> a + b end),
+            else: counters
 
         s = State.update_permanent(s, object.id, &%{&1 | counters: counters})
         # 303.4f: an Aura spell enters attached to its target.
@@ -286,6 +293,15 @@ defmodule Doppelgang.Resolution do
       kind: :return_to_hand,
       options: for(o <- returnable(s, p, requirement), do: {:choose, o.id}),
       context: %{source: ability && ability.source}
+    }
+  end
+
+  def decision(%State{pending: {:resolving, _id, {:choose_quality, p, qualities, effect}, _}}) do
+    %Decision{
+      player: p,
+      kind: :choose_quality,
+      options: for(q <- qualities, do: {:choose, q}),
+      context: %{effect: effect}
     }
   end
 
@@ -714,6 +730,15 @@ defmodule Doppelgang.Resolution do
   end
 
   def apply(
+        %State{pending: {:resolving, id, {:choose_quality, _, _, effect}, rest}} = s,
+        {:choose, quality}
+      ) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    s = State.event(%{s | pending: nil}, {:chose, spell.controller, quality})
+    run(s, spell, [chosen(effect, quality) | rest])
+  end
+
+  def apply(
         %State{pending: {:resolving, id, {:retarget, p, copy, [i | more], left}, rest}} = s,
         {:target, target}
       ) do
@@ -741,6 +766,14 @@ defmodule Doppelgang.Resolution do
     s = discard(%{s | pending: nil}, p, card)
     run(s, spell, rest)
   end
+
+  defp chosen(:chosen, quality), do: quality
+
+  defp chosen(t, quality) when is_tuple(t),
+    do: t |> Tuple.to_list() |> chosen(quality) |> List.to_tuple()
+
+  defp chosen(l, quality) when is_list(l), do: Enum.map(l, &chosen(&1, quality))
+  defp chosen(x, _quality), do: x
 
   # What a spell or ability does differently when a condition holds as it resolves: "if
   # this spell was kicked" (702.33d), "if it was bargained" (702.166b).
@@ -773,6 +806,10 @@ defmodule Doppelgang.Resolution do
   defp holds?(_s, spell, :cast_from_graveyard), do: spell.cast_from == :graveyard
   defp holds?(_s, spell, :not_cast_from_hand), do: spell.cast_from != :hand
 
+  # Morbid and other conditions on the game (`Doppelgang.Condition`).
+  defp holds?(s, spell, condition) when condition != :void,
+    do: Condition.holds?(s, condition, spell.controller, spell)
+
   # Void: "if a nonland permanent left the battlefield this turn or a spell was warped this
   # turn".
   defp holds?(s, _spell, :void) do
@@ -788,12 +825,11 @@ defmodule Doppelgang.Resolution do
 
   defp run(s, spell, []), do: finish(s, spell)
 
-  # 603.4: an intervening "if" checked again as the ability resolves: if it no longer holds,
-  # the ability does nothing.
-  defp run(s, spell, [{:only_if, condition} | rest]) do
-    if Triggers.holds?(s, condition, spell.controller, spell.ability.source),
-      do: run(s, spell, rest),
-      else: finish(s, spell)
+  defp run(s, spell, [{:if, condition, then, otherwise} | rest]) do
+    effects =
+      if Condition.holds?(s, condition, spell.controller, spell), do: then, else: otherwise
+
+    run(s, spell, effects ++ rest)
   end
 
   # "If you didn't put a card into your hand this way, ...": after looking at cards and
@@ -946,6 +982,21 @@ defmodule Doppelgang.Resolution do
       nil ->
         apply_effect(s, effect, spell, nil)
 
+      # The card a leaves-the-battlefield ability's source (or the creature its source
+      # enchanted) became in its owner's graveyard, if it's still there (400.7).
+      which when which in [:source_card, :enchanted_card] ->
+        id = if which == :source_card, do: spell.ability.source, else: spell.ability.subject
+
+        case s.last_known do
+          %{^id => %{zone: :graveyard, id: card, object: %{owner: owner}}} ->
+            if Enum.any?(State.player(s, owner).graveyard, &(&1.id == card)),
+              do: apply_effect(s, effect, spell, {:card, owner, card}),
+              else: s
+
+          _ ->
+            s
+        end
+
       # "Each player who controls a permanent named [this card]" (Bonder's Ornament).
       :each_controlling_same_name ->
         s.order
@@ -1066,6 +1117,19 @@ defmodule Doppelgang.Resolution do
   defp target_index({:connive, i}), do: i
   defp target_index({:dig, _n, _filter, _take, _to}), do: :you
   defp target_index({:surveil, _n, who}), do: who
+  defp target_index({:damage_each, _n, _each}), do: nil
+  defp target_index({:regenerate, i}), do: i
+  defp target_index({:become, _changes, i}), do: i
+  defp target_index({:gain_control, i}), do: i
+  defp target_index({:detain, i}), do: i
+  defp target_index({:station}), do: :source
+  defp target_index({:prevent_from, _quality}), do: nil
+  defp target_index({:return_card, which, _opts}), do: which
+  defp target_index({:lose_life_toughness, i}), do: i
+  defp target_index({:grant_trigger, _trigger, i}), do: i
+  defp target_index({:choose_quality, _qualities, _effect}), do: :you
+  defp target_index({:shield_from_opponents, i}), do: i
+  defp target_index({:remove_counter_or_sacrifice, _kind}), do: :source
   defp target_index({:amass, _type, _n, _token}), do: :you
   defp target_index({:explore, i}), do: i
   defp target_index({:endure, _n, i, _token}), do: i
@@ -1086,6 +1150,125 @@ defmodule Doppelgang.Resolution do
 
   defp apply_effect(s, {:damage, amount, _}, spell, target),
     do: Damage.deal(s, spell, target, amount, :damage)
+
+  # 120.2: dealt to each at once (one event each, in the order the engine lists them).
+  defp apply_effect(s, {:damage_each, n, each}, spell, nil) do
+    creatures =
+      if :creatures in each,
+        do: for(o <- s.battlefield, Characteristics.creature?(s, o), do: {:permanent, o.id}),
+        else: []
+
+    players = if :players in each, do: for(p <- s.order, do: {:player, p}), else: []
+    Enum.reduce(creatures ++ players, s, &Damage.deal(&2, spell, &1, n, :damage))
+  end
+
+  defp apply_effect(_s, {:choose_quality, qualities, effect}, _spell, {:player, p}),
+    do: {:choice, {:choose_quality, p, qualities, effect}}
+
+  # "Can't be the target of spells or abilities your opponents control this turn."
+  defp apply_effect(s, {:shield_from_opponents, _}, spell, {:permanent, id}) do
+    keywords = [{:untargetable_by_opponents_of, spell.controller}]
+
+    s
+    |> State.add_effect(id, %{keywords: keywords})
+    |> State.event({:grant, spell.card.name, id, keywords})
+  end
+
+  # 702.32a: fading, "remove a fade counter from it. If you can't, sacrifice it."
+  defp apply_effect(s, {:remove_counter_or_sacrifice, kind}, _spell, {:permanent, id}) do
+    o = State.permanent(s, id)
+
+    case o.counters do
+      %{^kind => n} when n > 1 ->
+        State.update_permanent(s, id, &%{&1 | counters: %{&1.counters | kind => n - 1}})
+
+      %{^kind => _} ->
+        State.update_permanent(s, id, &%{&1 | counters: Map.delete(&1.counters, kind)})
+
+      _ ->
+        State.sacrifice(s, o.controller, o)
+    end
+  end
+
+  # 205.1b, 613.1d: "becomes a 2/2 Golem artifact creature until end of turn".
+  defp apply_effect(s, {:become, changes, _}, spell, {:permanent, id}) do
+    s
+    |> State.add_effect(id, changes)
+    |> State.event({:become, spell.card.name, id})
+  end
+
+  # 613.1b: control until end of turn (`Doppelgang.Turn.finish_cleanup/1` gives it back).
+  # 302.6: its new controller hasn't controlled it since their turn began.
+  defp apply_effect(s, {:gain_control, _}, spell, {:permanent, id}) do
+    o = State.permanent(s, id)
+
+    if o.controller == spell.controller do
+      s
+    else
+      %{s | effects: s.effects ++ [%{object: id, control: o.controller}]}
+      |> State.update_permanent(id, &%{&1 | controller: spell.controller, summoning_sick: true})
+      |> State.event({:gain_control, spell.controller, id})
+    end
+  end
+
+  # 701.35a: detain, until its controller's next turn.
+  defp apply_effect(s, {:detain, _}, spell, {:permanent, id}) do
+    changes = %{
+      keywords: [:cant_attack, :cant_block, :cant_activate],
+      until: {:next_turn, spell.controller}
+    }
+
+    s |> State.add_effect(id, changes) |> State.event({:detain, spell.controller, id})
+  end
+
+  # 702.184a: station, charge counters equal to the tapped creature's power.
+  defp apply_effect(s, {:station}, spell, {:permanent, _} = source) do
+    case Map.get(spell.ability, :tapped_power, 0) do
+      n when n > 0 -> apply_effect(s, {:put_counters, :charge, n, :source}, spell, source)
+      _ -> s
+    end
+  end
+
+  # 701.19a: a regeneration shield, used up the next time it would be destroyed this turn
+  # (`State.destroy/2`).
+  defp apply_effect(s, {:regenerate, _}, spell, {:permanent, id}) do
+    %{s | effects: s.effects ++ [%{object: id, shield: :regenerate}]}
+    |> State.event({:regeneration_shield, spell.card.name, id})
+  end
+
+  # 615: a prevention effect until end of turn on damage from sources with the quality.
+  defp apply_effect(s, {:prevent_from, quality}, spell, nil) do
+    %{s | effects: s.effects ++ [%{object: nil, prevent: quality}]}
+    |> State.event({:prevent_from, spell.controller, quality})
+  end
+
+  defp apply_effect(s, {:return_card, _, opts}, _spell, {:card, owner, id}) do
+    {o, s} = State.move(s, owner, :graveyard, id, :battlefield)
+    counters = Map.merge(State.entering_counters(s, o), opts.counters, fn _, a, b -> a + b end)
+
+    s
+    |> State.update_permanent(o.id, &%{&1 | counters: counters, tapped: opts.tapped})
+    |> State.event({:put_onto_battlefield, owner, o.card.name, o.id})
+  end
+
+  defp apply_effect(s, {:return_to_hand, _}, _spell, {:card, owner, id}) do
+    {card, s} = State.move(s, owner, :graveyard, id, :hand)
+    State.event(s, {:return_from_graveyard, owner, card.card.name})
+  end
+
+  defp apply_effect(s, {:lose_life_toughness, _}, spell, {:permanent, id}) do
+    n = max(Characteristics.toughness(s, State.permanent(s, id)), 0)
+    apply_effect(s, {:lose_life, n, :you}, spell, {:player, spell.controller})
+  end
+
+  defp apply_effect(s, {:grant_trigger, trigger, _}, spell, {:permanent, id}) do
+    s
+    |> State.add_effect(id, %{triggers: [trigger]})
+    |> State.event({:grant, spell.card.name, id, [trigger.when]})
+  end
+
+  # Players have no abilities to gain ("a creature dealt damage this way", a player).
+  defp apply_effect(s, {:grant, _, _}, _spell, {:player, _}), do: s
 
   defp apply_effect(s, {:counter, _}, spell, {:spell, id}), do: counter(s, spell, id)
 
@@ -1159,7 +1342,10 @@ defmodule Doppelgang.Resolution do
       {o, s} = State.move(s, p, :graveyard, id, :battlefield)
 
       s
-      |> State.update_permanent(o.id, &%{&1 | unearthed: true, counters: o.card.enters_with})
+      |> State.update_permanent(
+        o.id,
+        &%{&1 | unearthed: true, counters: State.entering_counters(s, o)}
+      )
       |> State.event({:put_onto_battlefield, p, o.card.name, o.id})
     else
       s
@@ -1364,7 +1550,7 @@ defmodule Doppelgang.Resolution do
 
     if Enum.any?(State.player(s, p).graveyard, &(&1.id == id)) do
       {o, s} = State.move(s, p, :graveyard, id, :battlefield)
-      counters = Map.merge(o.card.enters_with, counters, fn _k, a, b -> a + b end)
+      counters = Map.merge(State.entering_counters(s, o), counters, fn _k, a, b -> a + b end)
       counters = Map.reject(counters, fn {_k, n} -> n == 0 end)
 
       s
@@ -1511,14 +1697,9 @@ defmodule Doppelgang.Resolution do
       else: {:choice, {:exploit, p, spell.ability.source, spell.card.name}}
   end
 
-  # 701.8b: an indestructible permanent can't be destroyed.
-  defp apply_effect(s, {:destroy, _}, _spell, {:permanent, id}) do
-    object = State.permanent(s, id)
-
-    if Characteristics.has?(s, object, :indestructible),
-      do: s,
-      else: s |> State.leave_battlefield(object, :graveyard) |> elem(1)
-  end
+  # 701.8b: an indestructible permanent can't be destroyed (`State.destroy/2`).
+  defp apply_effect(s, {:destroy, _}, _spell, {:permanent, id}),
+    do: State.destroy(s, State.permanent(s, id))
 
   # An ability of a permanent that exiles a card: the card is linked to it (607.2a), for
   # "return the exiled card".
@@ -1572,7 +1753,7 @@ defmodule Doppelgang.Resolution do
     change = %{power: power, toughness: toughness}
     change = if keywords == [], do: change, else: Map.put(change, :keywords, keywords)
 
-    for o <- s.battlefield, o.controller == p, Card.creature?(o.card), reduce: s do
+    for o <- s.battlefield, o.controller == p, Characteristics.creature?(s, o), reduce: s do
       s -> State.add_effect(s, o.id, change)
     end
     |> State.event({:pump_all, spell.card.name, p, power, toughness})
@@ -1600,7 +1781,7 @@ defmodule Doppelgang.Resolution do
         {back, s}
       end
 
-    s = State.update_permanent(s, back.id, &%{&1 | counters: back.card.enters_with})
+    s = State.update_permanent(s, back.id, &%{&1 | counters: State.entering_counters(s, back)})
     State.event(s, {:put_onto_battlefield, object.owner, back.card.name, back.id})
   end
 
@@ -1679,7 +1860,7 @@ defmodule Doppelgang.Resolution do
   end
 
   defp apply_effect(s, {:pump_each, power, toughness, _}, spell, {:player, p}) do
-    for o <- s.battlefield, o.controller == p, Card.creature?(o.card), reduce: s do
+    for o <- s.battlefield, o.controller == p, Characteristics.creature?(s, o), reduce: s do
       s -> State.add_effect(s, o.id, %{power: power, toughness: toughness})
     end
     |> State.event({:pump_all, spell.card.name, p, power, toughness})
@@ -1928,7 +2109,7 @@ defmodule Doppelgang.Resolution do
       for(
         o <- s.battlefield,
         o.controller == p,
-        Target.permanent?(s, o, requirement, p, nil),
+        Target.matches?(s, o, requirement, p, nil),
         do: o
       )
 
@@ -1975,13 +2156,16 @@ defmodule Doppelgang.Resolution do
 
   # Discarding moves a card from its owner's hand to their graveyard.
   defp sacrificeable(s, p, kind) do
-    for o <- s.battlefield, o.controller == p, sacrificeable?(o, kind), do: o
+    for o <- s.battlefield, o.controller == p, sacrificeable?(s, o, kind), do: o
   end
 
-  defp sacrificeable?(_o, :permanent), do: true
-  defp sacrificeable?(o, :creature), do: Card.creature?(o.card)
-  defp sacrificeable?(o, :nontoken_creature), do: Card.creature?(o.card) and not o.token
-  defp sacrificeable?(o, :nontoken_permanent), do: not o.token
+  defp sacrificeable?(_s, _o, :permanent), do: true
+  defp sacrificeable?(s, o, :creature), do: Characteristics.creature?(s, o)
+
+  defp sacrificeable?(s, o, :nontoken_creature),
+    do: Characteristics.creature?(s, o) and not o.token
+
+  defp sacrificeable?(_s, o, :nontoken_permanent), do: not o.token
 
   defp dig_match?(_card, nil), do: true
 
