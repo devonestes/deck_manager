@@ -50,6 +50,7 @@ defmodule Doppelgang.Card do
     * `{:gain_life_equal_to_power, target}`: the creature's controller gains
       life equal to its power
     * `{:create_tokens, n, token}` (111): `token` names one of `tokens/0`
+    * `{:scry, n, who}` (701.22), `{:surveil, n, who}` (701.25)
     * `{:search_land, land_types}`: its controller searches their library
       for a land card with one of those land types, puts it onto the
       battlefield, then shuffles (701.19, fetch lands)
@@ -360,6 +361,14 @@ defmodule Doppelgang.Card do
       keywords: [:flying]
     },
     "Goblin" => %{types: [:creature], subtypes: [:goblin], colours: [:R], power: 1, toughness: 1},
+    "Samurai" => %{
+      types: [:creature],
+      subtypes: [:samurai],
+      colours: [:W],
+      power: 2,
+      toughness: 2,
+      keywords: [:vigilance]
+    },
     "Bird Illusion" => %{
       types: [:creature],
       subtypes: [:bird, :illusion],

@@ -77,6 +77,41 @@ defmodule Doppelgang.Card.Cube do
           cast_spell([{:create_tokens, 1, "Bird Illusion"}])
         ]),
 
+      # Looking at the top of the library: scry (701.22) and surveil (701.25).
+      "Faerie Seer" =>
+        creature([:U], 1, 1, [:faerie, :wizard], [:flying], [enters([], [{:scry, 2, :you}])]),
+      "Serum Visionary" =>
+        creature([2, :U], 2, 2, [:vedalken, :wizard], [], [
+          enters([], [{:draw, 1, :you}, {:scry, 2, :you}])
+        ]),
+      "Lys Alana Informant" =>
+        creature([1, :G], 3, 1, [:elf, :scout], [], [
+          enters([], [{:surveil, 1, :you}]),
+          %{when: :dies, targets: [], effects: [{:surveil, 1, :you}]}
+        ]),
+      "Wreckage Wickerfolk" =>
+        [1, :B]
+        |> creature(1, 3, [:scarecrow], [:flying], [enters([], [{:surveil, 2, :you}])])
+        |> Map.put(:types, [:artifact, :creature]),
+      "Grim Bauble" => %{
+        types: [:artifact],
+        mana_cost: [:B],
+        triggers: [enters([{:creature, [{:controller, :opponent}]}], [{:pump, -2, -2, 0}])],
+        abilities: [
+          %{
+            kind: :activated,
+            cost: [{:mana, [2, :B]}, :tap, :sacrifice],
+            targets: [],
+            effects: [{:surveil, 2, :you}]
+          }
+        ]
+      },
+      "Preordain" => spell([:sorcery], [:U], [], [{:scry, 2, :you}, {:draw, 1, :you}]),
+      "Serum Visions" => spell([:sorcery], [:U], [], [{:draw, 1, :you}, {:scry, 2, :you}]),
+      "Consider" => spell([:instant], [:U], [], [{:surveil, 1, :you}, {:draw, 1, :you}]),
+      "Imperial Oath" =>
+        spell([:sorcery], [5, :W], [], [{:create_tokens, 3, "Samurai"}, {:scry, 3, :you}]),
+
       # Creatures with activated abilities.
       "Gideon's Lawkeeper" =>
         creature([:W], 1, 1, [:human, :soldier], [], [], [

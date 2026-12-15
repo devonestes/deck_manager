@@ -175,7 +175,10 @@ defmodule Doppelgang.State do
 
       [top | _] ->
         {_, s} = move(s, p, :library, top.id, :hand)
-        event(s, {:draw, p})
+
+        s
+        |> update_player(p, &%{&1 | known_top: max(&1.known_top - 1, 0)})
+        |> event({:draw, p})
     end
   end
 
@@ -212,7 +215,10 @@ defmodule Doppelgang.State do
       end)
 
     library = keyed |> Enum.sort_by(&elem(&1, 0)) |> Enum.map(&elem(&1, 1))
-    %{s | rng: rng} |> update_player(p, &%{&1 | library: library}) |> event({:shuffle, p})
+
+    %{s | rng: rng}
+    |> update_player(p, &%{&1 | library: library, known_top: 0})
+    |> event({:shuffle, p})
   end
 
   def hand_into_library(s, p) do

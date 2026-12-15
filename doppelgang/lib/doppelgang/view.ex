@@ -1,7 +1,8 @@
 defmodule Doppelgang.View do
   @moduledoc """
   What one player can see: their own hand, everything public, and only the
-  sizes of hidden zones (opponents' hands, every library). Agents get this,
+  sizes of hidden zones (opponents' hands, every library), except the top
+  cards of their own library they've looked at (`library_top`). Agents get this,
   never the full state, so they can't peek.
 
   It holds every public part of the state (who has passed, a decision in
@@ -32,6 +33,7 @@ defmodule Doppelgang.View do
       order: s.order,
       next_id: s.next_id,
       hand: me.hand,
+      library_top: Enum.take(me.library, me.known_top),
       mana: me.mana,
       lands_played: me.lands_played,
       battlefield: s.battlefield,

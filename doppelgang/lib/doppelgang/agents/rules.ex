@@ -107,6 +107,24 @@ defmodule Doppelgang.Agents.Rules do
   end
 
   defp decide(view, %Decision{kind: :bottom}, _config), do: {:bottom, excess(view).id}
+
+  # Scry and surveil: keeps a land while it has fewer than five counting its hand, and a
+  # spell it could cast within two more land drops; the rest go to the bottom (or the
+  # graveyard). Kept lands go on top when it has fewer than three.
+  defp decide(view, %Decision{kind: kind, context: %{cards: cards}}, _config)
+       when kind in [:scry, :surveil] do
+    lands =
+      Enum.count(my_lands(view)) + Enum.count(view.hand, &Card.land?(&1.card))
+
+    {keep, away} =
+      Enum.split_with(cards, fn o ->
+        if Card.land?(o.card), do: lands < 5, else: Card.mana_value(o.card) <= lands + 2
+      end)
+
+    keep = Enum.sort_by(keep, &if(Card.land?(&1.card) == lands < 3, do: 0, else: 1))
+    {kind, Enum.map(keep, & &1.id), Enum.map(away, & &1.id)}
+  end
+
   defp decide(view, %Decision{kind: :discard}, _config), do: {:discard, excess(view).id}
 
   defp decide(view, %Decision{kind: :target, options: options, context: context}, config) do

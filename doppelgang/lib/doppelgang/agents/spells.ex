@@ -84,6 +84,13 @@ defmodule Doppelgang.Agents.Spells do
         damage > 0 ->
           damage_target(view, targets, damage, them)
 
+        # -X/-X kills like X damage would (Grim Bauble).
+        shrink =
+            Enum.find_value(effects, fn e ->
+              match?({:pump, _, t, _} when t < 0, e) && -elem(e, 2)
+            end) ->
+          damage_target(view, targets, shrink, them)
+
         Enum.any?(effects, &(elem(&1, 0) in [:destroy, :exile, :tap, :return_to_hand])) ->
           theirs = Enum.reject(targets, &mine?(view, &1))
           pool = if theirs != [], do: theirs, else: targets
@@ -197,6 +204,10 @@ defmodule Doppelgang.Agents.Spells do
 
       Enum.any?(ability.effects, &match?({:destroy, _}, &1)) ->
         Enum.any?(creatures(view, them), &(&1.tapped and Fight.value(view, &1) >= 2))
+
+      # Looking at cards (Grim Bauble's surveil): at the end of their turn.
+      Enum.all?(ability.effects, &(elem(&1, 0) in [:scry, :surveil, :draw])) ->
+        their_end_step?(view) and view.stack == []
 
       Enum.any?(ability.effects, &match?({:pump, _, _, :source}, &1)) ->
         {:pump, p, t, :source} = Enum.find(ability.effects, &match?({:pump, _, _, :source}, &1))

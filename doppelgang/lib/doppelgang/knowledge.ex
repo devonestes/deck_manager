@@ -199,6 +199,12 @@ defmodule Doppelgang.Knowledge do
     if Card.card?(name), do: %{t | hand: t.hand + 1, cards_seen: t.cards_seen - 1}, else: t
   end
 
+  # Cards surveilled into the graveyard come from the library, not the hand.
+  defp track({:surveil, p, _kept, names}, t, p, land_names, _, _) do
+    lands = Enum.count(names, &(&1 in land_names))
+    %{t | lands_seen: t.lands_seen + lands, cards_seen: t.cards_seen + length(names)}
+  end
+
   defp track(_event, t, _, _, _, _), do: t
 
   # Moves probability mass and renormalises.

@@ -88,7 +88,10 @@ defmodule Doppelgang.Determinize do
           deal(names, hand_size, lands_in_hand, rng)
 
         _ when p == view.player ->
-          deal(names, hand_size, lands_in_hand, rng)
+          # The top cards it has looked at (scry, surveil) stay on top.
+          known = for o <- Map.get(view, :library_top, []), do: o.card.name
+          {{hand, library}, rng} = deal(names -- known, hand_size, lands_in_hand, rng)
+          {{hand, known ++ library}, rng}
 
         _ ->
           # Known cards go in the hand; the rest of it is dealt from the other hidden cards.
@@ -117,7 +120,8 @@ defmodule Doppelgang.Determinize do
       mana: public.mana,
       lands_played: public.lands_played,
       mulligans: public.mulligans,
-      drew_from_empty: public.drew_from_empty
+      drew_from_empty: public.drew_from_empty,
+      known_top: if(p == view.player, do: length(Map.get(view, :library_top, [])), else: 0)
     }
 
     {player, {next_id, rng}}

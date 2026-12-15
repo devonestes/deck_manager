@@ -15,6 +15,12 @@ defmodule Doppelgang.Resolution do
       the decision's context holds the revealed hand
     * `{:discard, player, n}`: the player discards a card of their choice,
       `{:discard, card_id}`, `n` times in all (decision kind `:discard`)
+    * `{:scry, player, n}` (701.22) and `{:surveil, player, n}` (701.25):
+      the player looks at the top `n` cards of their library and answers
+      `{:scry, top, bottom}` (card ids, top and bottom each in the order
+      they'll lie, the first of `top` on top) or `{:surveil, top,
+      graveyard}`. Every arrangement is an option; the decision's context
+      holds the cards. Only that player learns what they were.
     * `{:search, player, land_types}` (a fetch land): the player picks a land
       card with one of those types from their library, `{:search, card_id}`,
       or `:fail_to_find` (701.19b: they needn't find it even if it's there).
@@ -52,6 +58,12 @@ defmodule Doppelgang.Resolution do
         |> State.event({:resolve, spell.card.name, spell.id})
         |> run(spell, spell.card.spell.effects)
     end
+  end
+
+  def decision(%State{pending: {:resolving, _id, {kind, p, n}, _}} = s)
+      when kind in [:scry, :surveil] do
+    cards = s |> State.player(p) |> Map.fetch!(:library) |> Enum.take(n)
+    %Decision{player: p, kind: kind, options: arrangements(kind, cards), context: %{cards: cards}}
   end
 
   def decision(%State{pending: {:resolving, _id, {:discard, p, n}, _}} = s) do
@@ -94,6 +106,40 @@ defmodule Doppelgang.Resolution do
     s
     |> State.event({:put_onto_battlefield, p, land.card.name, land.id})
     |> State.shuffle_library(p)
+    |> run(spell, rest)
+  end
+
+  # 701.22a: the rest of the library stays between the cards kept on top and those on the
+  # bottom.
+  def apply(%State{pending: {:resolving, id, {:scry, p, n}, rest}} = s, {:scry, top, bottom}) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+
+    %{s | pending: nil}
+    |> State.update_player(p, fn player ->
+      {looked, others} = Enum.split(player.library, n)
+      library = pick(looked, top) ++ others ++ pick(looked, bottom)
+      %{player | library: library, known_top: length(top) + max(player.known_top - n, 0)}
+    end)
+    |> State.event({:scry, p, length(top), length(bottom)})
+    |> run(spell, rest)
+  end
+
+  # 701.25a: cards put into the graveyard are seen by everyone there.
+  def apply(%State{pending: {:resolving, id, {:surveil, p, n}, rest}} = s, {:surveil, top, gone}) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+
+    s =
+      State.update_player(%{s | pending: nil}, p, fn player ->
+        {looked, others} = Enum.split(player.library, n)
+        known = length(top) + max(player.known_top - n, 0)
+        %{player | library: pick(looked, top) ++ pick(looked, gone) ++ others, known_top: known}
+      end)
+
+    names = for o <- State.player(s, p).library, o.id in gone, do: o.card.name
+
+    gone
+    |> Enum.reduce(s, fn card, s -> s |> State.move(p, :library, card, :graveyard) |> elem(1) end)
+    |> State.event({:surveil, p, length(top), names})
     |> run(spell, rest)
   end
 
@@ -194,6 +240,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:create_tokens, _n, _token}), do: :you
   defp target_index({:pump_attackers, _power, _toughness, _which}), do: nil
   defp target_index({:search_land, _types}), do: :you
+  defp target_index({:scry, _n, who}), do: who
+  defp target_index({:surveil, _n, who}), do: who
 
   defp apply_effect(s, {:damage, amount, _}, spell, target),
     do: Damage.deal(s, spell, target, amount, :damage)
@@ -307,6 +355,14 @@ defmodule Doppelgang.Resolution do
     end)
   end
 
+  # 701.22b, 701.25b: with fewer cards in the library, the player looks at all of them.
+  defp apply_effect(s, {kind, n, _}, _spell, {:player, p}) when kind in [:scry, :surveil] do
+    case min(n, length(State.player(s, p).library)) do
+      0 -> s
+      n -> {:choice, {kind, p, n}}
+    end
+  end
+
   # With no such land in the library there's nothing to find, but it's still shuffled.
   defp apply_effect(s, {:search_land, types}, _spell, {:player, p}) do
     if searchable(s, p, types) == [],
@@ -328,6 +384,26 @@ defmodule Doppelgang.Resolution do
         Enum.any?(o.card.subtypes, &(&1 in types)),
         do: o
   end
+
+  # Every way to arrange the looked-at cards: which go away (to the bottom or the
+  # graveyard), and the order of those kept on top and, for scry, of those on the bottom.
+  defp arrangements(kind, cards) do
+    ids = Enum.map(cards, & &1.id)
+
+    for away <- subsets(ids),
+        top <- permutations(ids -- away),
+        bottom <- if(kind == :scry, do: permutations(away), else: [away]),
+        do: {kind, top, bottom}
+  end
+
+  defp subsets([]), do: [[]]
+  defp subsets([x | rest]), do: for(s <- subsets(rest), t <- [s, [x | s]], do: t)
+
+  defp permutations([]), do: [[]]
+  defp permutations(xs), do: for(x <- xs, rest <- permutations(xs -- [x]), do: [x | rest])
+
+  # The objects with these ids, in this order.
+  defp pick(objects, ids), do: Enum.map(ids, fn id -> Enum.find(objects, &(&1.id == id)) end)
 
   defp choosable(hand),
     do: Enum.reject(hand, &(Card.creature?(&1.card) or Card.land?(&1.card)))
