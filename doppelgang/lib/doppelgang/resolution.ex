@@ -30,6 +30,11 @@ defmodule Doppelgang.Resolution do
       (see `Doppelgang.Target`) to its owner's hand, `{:choose, permanent_id}`
       (decision kind `:return_to_hand`; its context's `source` is the
       ability's source)
+    * `{:unless_pays, player, cost, spell_id}` ("counter target spell unless
+      its controller pays {3}"): the spell's controller pays the cost a step
+      at a time, as when casting (`{:pay, colour}`, `{:activate, id, index}`),
+      or `:decline`s and the spell is countered (decision kind `:pay_unless`;
+      only steps that leave the rest payable are offered)
     * `{:search, player, filter, to}` (`{:search_land, filter, to}`): the
       player picks a land card the filter allows from their library,
       `{:search, card_id}`,
@@ -38,7 +43,7 @@ defmodule Doppelgang.Resolution do
       name that matches (copies of a card are interchangeable).
   """
 
-  alias Doppelgang.{Card, Characteristics, Damage, Decision, Object, State, Target}
+  alias Doppelgang.{Card, Characteristics, Damage, Decision, Mana, Object, State, Target}
 
   def resolve_top(%State{stack: [spell | _]} = s) do
     cond do
@@ -122,6 +127,15 @@ defmodule Doppelgang.Resolution do
       kind: :return_to_hand,
       options: for(o <- returnable(s, p, requirement), do: {:choose, o.id}),
       context: %{source: ability && ability.source}
+    }
+  end
+
+  def decision(%State{pending: {:resolving, _, {:unless_pays, p, cost, id}, _}} = s) do
+    %Decision{
+      player: p,
+      kind: :pay_unless,
+      options: [:decline | Mana.payment_options(s, p, cost)],
+      context: %{cost: cost, spell: id}
     }
   end
 
@@ -242,6 +256,26 @@ defmodule Doppelgang.Resolution do
     run(s, spell, rest)
   end
 
+  def apply(%State{pending: {:resolving, sid, {:unless_pays, p, cost, id}, rest}} = s, choice) do
+    spell = Enum.find(s.stack, &(&1.id == sid))
+
+    case choice do
+      :decline ->
+        %{s | pending: nil} |> counter(spell, id) |> run(spell, rest)
+
+      {:activate, source, i} ->
+        Mana.activate(s, p, source, i)
+
+      {:pay, colour} ->
+        {pool, cost} = Mana.pay(State.player(s, p).mana, cost, colour)
+        s = s |> State.update_player(p, &%{&1 | mana: pool}) |> State.event({:pay, p, colour})
+
+        if cost == [],
+          do: run(%{s | pending: nil}, spell, rest),
+          else: %{s | pending: {:resolving, sid, {:unless_pays, p, cost, id}, rest}}
+    end
+  end
+
   def apply(%State{pending: {:resolving, id, {:choose_discard, _, p}, rest}} = s, {:choose, card}) do
     spell = Enum.find(s.stack, &(&1.id == id))
     s = discard(%{s | pending: nil}, p, card)
@@ -308,6 +342,7 @@ defmodule Doppelgang.Resolution do
   # not targeted) or nil (no one in particular).
   defp target_index({:damage, _amount, i}), do: i
   defp target_index({:counter, i}), do: i
+  defp target_index({:counter_unless_pays, _cost, i}), do: i
   defp target_index({:reveal_hand, i}), do: i
   defp target_index({:choose_discard, i, _filter}), do: i
   defp target_index({:discard, _n, who}), do: who
@@ -335,11 +370,15 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:damage, amount, _}, spell, target),
     do: Damage.deal(s, spell, target, amount, :damage)
 
-  # 701.6a: a countered spell is removed from the stack and put into its owner's graveyard.
-  defp apply_effect(s, {:counter, _}, spell, {:spell, id}) do
-    countered = Enum.find(s.stack, &(&1.id == id))
-    {_, s} = State.move(s, countered.owner, :stack, id, :graveyard)
-    State.event(s, {:counter, spell.card.name, countered.card.name, id})
+  defp apply_effect(s, {:counter, _}, spell, {:spell, id}), do: counter(s, spell, id)
+
+  # 118.12: "unless [a player] pays": that player chooses whether to pay, if they can.
+  defp apply_effect(s, {:counter_unless_pays, cost, _}, spell, {:spell, id}) do
+    p = Enum.find(s.stack, &(&1.id == id)).controller
+
+    if Mana.affordable?(s, p, cost),
+      do: {:choice, {:unless_pays, p, cost, id}},
+      else: counter(s, spell, id)
   end
 
   # A revealed hand is shown to every player.
@@ -484,6 +523,13 @@ defmodule Doppelgang.Resolution do
     if choosable(State.hand(s, p)) == [],
       do: s,
       else: {:choice, {:choose_discard, spell.controller, p}}
+  end
+
+  # 701.6a: a countered spell is removed from the stack and put into its owner's graveyard.
+  defp counter(s, spell, id) do
+    countered = Enum.find(s.stack, &(&1.id == id))
+    {_, s} = State.move(s, countered.owner, :stack, id, :graveyard)
+    State.event(s, {:counter, spell.card.name, countered.card.name, id})
   end
 
   # Not targeted, so hexproof doesn't matter; it's always their own anyway.

@@ -174,17 +174,9 @@ defmodule Doppelgang.Rules do
     object = State.permanent(s, id)
 
     case Enum.at(Card.abilities(object.card), index) do
-      %{kind: :mana} = ability -> activate_mana(s, p, object, ability)
+      %{kind: :mana} -> s |> Mana.activate(p, id, index) |> reset_passes()
       %{kind: :activated} -> Activation.start(s, id, index)
     end
-  end
-
-  defp activate_mana(s, p, object, ability) do
-    s
-    |> pay(object, ability.cost)
-    |> State.update_player(p, &%{&1 | mana: Mana.add(&1.mana, ability.add)})
-    |> State.event({:add_mana, p, object.card.name, ability.add})
-    |> reset_passes()
   end
 
   # 117.3b: once a spell has resolved, the active player receives priority. A spell
@@ -208,17 +200,6 @@ defmodule Doppelgang.Rules do
   end
 
   defp next_mulligan(s, rest, mulliganed), do: %{s | pending: {:mulligan, rest, mulliganed}}
-
-  defp pay(s, object, cost) do
-    Enum.reduce(cost, s, fn
-      :tap, s ->
-        State.update_permanent(s, object.id, &%{&1 | tapped: true})
-
-      # 701.17a: sacrificing it moves it to its owner's graveyard.
-      :sacrifice, s ->
-        s |> State.leave_battlefield(State.permanent(s, object.id), :graveyard) |> elem(1)
-    end)
-  end
 
   # 500.2: "in succession" means with no other action in between.
   defp reset_passes(s), do: %{s | passed: MapSet.new()}

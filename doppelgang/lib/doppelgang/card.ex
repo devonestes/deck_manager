@@ -41,7 +41,8 @@ defmodule Doppelgang.Card do
   `:each_opponent` (not targeted):
 
     * `{:damage, amount, target}` (120)
-    * `{:counter, target}` (701.6)
+    * `{:counter, target}` (701.6), `{:counter_unless_pays, cost, target}`:
+      unless the spell's controller pays the cost (118.12)
     * `{:reveal_hand, target}`: that player reveals their hand
     * `{:choose_discard, target, :noncreature_nonland}`: the spell's
       controller chooses such a card from that player's hand, and they
@@ -168,7 +169,7 @@ defmodule Doppelgang.Card do
       land?(card) -> :land
       creature?(card) -> :creature
       card.spell == nil -> :other
-      :counter in kinds -> :counter
+      :counter in kinds or :counter_unless_pays in kinds -> :counter
       :damage in kinds -> :burn
       Enum.any?(effects, &match?({:pay_any_energy, {:damage, _, _}}, &1)) -> :burn
       Enum.any?(kinds, &(&1 in [:destroy, :exile, :return_to_hand])) -> :removal

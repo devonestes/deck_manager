@@ -44,25 +44,10 @@ defmodule Doppelgang.Casting do
     }
   end
 
-  # Only steps that leave the rest of the cost payable are offered: tapping a dual land for
-  # the wrong colour could otherwise strand a cost halfway paid. (The rules would let a
-  # player try and then undo the whole cast, 728; offering only what works skips that.)
+  # Only steps that leave the rest of the cost payable (`Mana.payment_options/4`).
   def decision(%State{pending: {:casting, p, id, [], cost}} = s) do
-    pool = State.player(s, p).mana
-    units = Mana.units(s, p)
     card = Enum.find(s.stack, &(&1.id == id)).card
-
-    pay =
-      for colour <- Mana.payable_colours(pool, cost),
-          {pool, cost} = Mana.pay(pool, cost, colour),
-          Mana.payable?(pool, units, delved(s, p, card, cost)),
-          do: {:pay, colour}
-
-    activate =
-      for {source, i, ability} <- Mana.sources(s, p),
-          rest = Enum.reject(units, &(elem(&1, 0) == source)),
-          Mana.payable?(Mana.add(pool, ability.add), rest, delved(s, p, card, cost)),
-          do: {:activate, source, i}
+    steps = Mana.payment_options(s, p, cost, &delved(s, p, card, &1))
 
     delve =
       if :delve in card.keywords and Enum.any?(cost, &is_integer/1),
@@ -72,7 +57,7 @@ defmodule Doppelgang.Casting do
     %Decision{
       player: p,
       kind: :pay,
-      options: pay ++ activate ++ delve,
+      options: steps ++ delve,
       context: %{spell: id, cost: cost}
     }
   end

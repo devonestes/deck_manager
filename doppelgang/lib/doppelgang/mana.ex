@@ -63,6 +63,56 @@ defmodule Doppelgang.Mana do
   end
 
   @doc """
+  605.3a: `p` activates the mana ability `index` of permanent `id`: pays its
+  cost ({T}, sacrificing it) and adds its mana to their pool.
+  """
+  def activate(%State{} = s, p, id, index) do
+    object = State.permanent(s, id)
+    ability = Enum.at(Card.abilities(object.card), index)
+
+    ability.cost
+    |> Enum.reduce(s, fn
+      :tap, s ->
+        State.update_permanent(s, id, &%{&1 | tapped: true})
+
+      # 701.17a: sacrificing it moves it to its owner's graveyard.
+      :sacrifice, s ->
+        s |> State.leave_battlefield(State.permanent(s, id), :graveyard) |> elem(1)
+    end)
+    |> State.update_player(p, &%{&1 | mana: add(&1.mana, ability.add)})
+    |> State.event({:add_mana, p, object.card.name, ability.add})
+  end
+
+  @doc """
+  The next steps `p` could take towards paying `cost` (601.2g–h): spending
+  a mana from their pool, `{:pay, colour}`, or activating a mana ability,
+  `{:activate, permanent_id, index}`. Only steps that leave the rest
+  payable are offered: tapping a dual land for the wrong colour could
+  otherwise strand a cost halfway paid (the rules would let a player try
+  and then undo it all, 728; offering only what works skips that).
+  `reduce` is what can pay the cost besides mana (delve), applied to what's
+  left before checking it.
+  """
+  def payment_options(%State{} = s, p, cost, reduce \\ & &1) do
+    pool = State.player(s, p).mana
+    units = units(s, p)
+
+    pay =
+      for colour <- payable_colours(pool, cost),
+          {pool, cost} = pay(pool, cost, colour),
+          payable?(pool, units, reduce.(cost)),
+          do: {:pay, colour}
+
+    activate =
+      for {source, i, ability} <- sources(s, p),
+          rest = Enum.reject(units, &(elem(&1, 0) == source)),
+          payable?(add(pool, ability.add), rest, reduce.(cost)),
+          do: {:activate, source, i}
+
+    pay ++ activate
+  end
+
+  @doc """
   Whether `p` could pay `cost` from their pool plus their untapped mana
   sources, other than `except` (a permanent that taps or is sacrificed for
   the same ability, so can't also make mana for it).

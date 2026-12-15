@@ -581,6 +581,12 @@ defmodule Doppelgang.Oracle do
         keywords = for k <- String.split(keywords, " and "), do: @keyword_atoms[k]
         emit(ctx, {:grant, keywords, what})
 
+      match =
+          Regex.run(~r/^counter (#{@object}) unless its controller pays ((?:\{\d+\})+)$/, text) ->
+        [_, what, cost] = match
+        {what, ctx} = object(what, ctx)
+        emit(ctx, {:counter_unless_pays, mana_cost(cost), what})
+
       match = Regex.run(~r/^(destroy|exile|tap|counter) (#{@object})$/, text) ->
         [_, verb, what] = match
         {what, ctx} = object(what, ctx)

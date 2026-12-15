@@ -215,6 +215,14 @@ defmodule Doppelgang.Agents.Rules do
     end)
   end
 
+  # Paying for a spell an opponent would counter unless it pays: always, if it can.
+  defp decide(view, %Decision{kind: :pay_unless, options: options} = decision, config) do
+    case List.delete(options, :decline) do
+      [] -> :decline
+      steps -> decide(view, %{decision | kind: :pay, options: steps}, config)
+    end
+  end
+
   # A dual land first (both colours), otherwise the land whose colours the hand needs most.
   defp decide(_view, %Decision{kind: :search, context: %{found: []}}, _config), do: :fail_to_find
 
@@ -496,15 +504,40 @@ defmodule Doppelgang.Agents.Rules do
     end)
   end
 
+  # A soft counter ("unless its controller pays {3}") only when they couldn't pay.
   defp counter_to_cast(view, options, config) do
     with [top | _] <- view.stack,
          true <- top.controller != view.player and top.ability == nil,
          true <- threat?(view, top, config),
-         id when id != nil <- castable(view, options, :counter) do
+         id when id != nil <- castable(view, options, :counter, &sticks?(view, top, &1)) do
       {:cast, id}
     else
       _ -> nil
     end
+  end
+
+  defp sticks?(view, spell, card) do
+    case for({:counter_unless_pays, cost, _} <- card.spell.effects, do: cost) do
+      [] ->
+        true
+
+      [cost | _] ->
+        mana_open(view, spell.controller) <
+          Enum.sum(for x <- cost, do: if(is_integer(x), do: x, else: 1))
+    end
+  end
+
+  # Mana a player could still make: their pool and their untapped mana sources.
+  defp mana_open(view, p) do
+    pool = view.players[p].mana |> Map.values() |> Enum.sum()
+
+    sources =
+      Enum.count(view.battlefield, fn o ->
+        o.controller == p and not o.tapped and
+          Enum.any?(Card.abilities(o.card), &(&1.kind == :mana))
+      end)
+
+    pool + sources
   end
 
   defp threat?(view, spell, config) do
@@ -781,10 +814,14 @@ defmodule Doppelgang.Agents.Rules do
     if choice, do: {:cast, elem(choice, 0)}
   end
 
-  defp castable(view, options, role) do
+  defp castable(view, options, role, ok? \\ fn _ -> true end) do
     Enum.find_value(options, fn
-      {:cast, id} -> if Card.role(object(view.hand, id).card) == role, do: id
-      _ -> nil
+      {:cast, id} ->
+        card = object(view.hand, id).card
+        if Card.role(card) == role and ok?.(card), do: id
+
+      _ ->
+        nil
     end)
   end
 
