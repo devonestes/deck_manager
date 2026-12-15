@@ -176,7 +176,6 @@ defmodule Doppelgang.CountersTest do
       assert %{kind: :proliferate} = decision(s)
       s = s |> act!({:proliferate, {:permanent, bears}})
       assert counters(s, bears) == %{p1p1: 2}
-      _ = bears
     end
   end
 

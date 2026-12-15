@@ -688,7 +688,8 @@ defmodule Doppelgang.Casting do
   defp choosable(s, p, {:cost, :discard, filter}, _source, self) do
     for o <- State.hand(s, p),
         o.id != self,
-        filter == :any or Card.land?(o.card),
+        filter == :any or (filter == :land and Card.land?(o.card)) or
+          (filter == :creature and Card.creature?(o.card)),
         do: o.id
   end
 
