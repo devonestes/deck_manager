@@ -13,7 +13,10 @@ defmodule Doppelgang.Object do
   `kicked` says it was cast with its kicker (702.33d; a
   permanent spell keeps it on the battlefield). `skip_untap` says it doesn't untap during its
   controller's next untap step. `modes` are the modes chosen for a
-  modal spell (700.2a); a target of a mode not chosen is nil. `attached_to` is the id of the
+  modal spell (700.2a); a target of a mode not chosen is nil, as is an "up to"
+  target left out (601.2c). `sacrifice_at` is `:end` or `:end_of_combat` when a delayed
+  triggered ability will sacrifice it at the beginning of the next end step (mobilize) or at
+  end of combat (decayed, 603.7). `attached_to` is the id of the
   permanent an Aura or Equipment is attached to (301.5, 303.4).
 
   On the stack, `ability` marks a triggered ability rather than a spell
@@ -41,7 +44,8 @@ defmodule Doppelgang.Object do
     modes: nil,
     skip_untap: false,
     kicked: false,
-    unearthed: false
+    unearthed: false,
+    sacrifice_at: nil
   ]
 
   @type t :: %__MODULE__{}

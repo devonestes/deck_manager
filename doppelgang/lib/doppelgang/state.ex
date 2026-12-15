@@ -137,7 +137,8 @@ defmodule Doppelgang.State do
         targets: [],
         summoning_sick: to == :battlefield,
         kicked: from == :stack and to == :battlefield and object.kicked,
-        unearthed: false
+        unearthed: false,
+        sacrifice_at: nil
     }
 
     {object, put(%{s | next_id: s.next_id + 1}, p, to, object, position)}

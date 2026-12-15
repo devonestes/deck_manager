@@ -60,9 +60,11 @@ defmodule Doppelgang.Casting do
     end
   end
 
-  # Enough different candidates for each requirement, as many as it's asked for.
+  # Enough different candidates for each requirement, as many as it's asked for ("up to"
+  # targets needn't be chosen).
   defp enough_targets?(s, p, requirements, id) do
     requirements
+    |> Enum.reject(&Target.optional?/1)
     |> Enum.frequencies()
     |> Enum.all?(fn {requirement, n} -> length(candidates(s, requirement, p, id)) >= n end)
   end
@@ -93,6 +95,14 @@ defmodule Doppelgang.Casting do
   def decision(%State{pending: {:kicking, p, id, _cost}}),
     do: %Decision{player: p, kind: :kicker, options: [:kick, :no_kick], context: %{spell: id}}
 
+  def decision(%State{pending: {:entwining, p, id, _cost}}),
+    do: %Decision{
+      player: p,
+      kind: :entwine,
+      options: [:entwine, :no_entwine],
+      context: %{spell: id}
+    }
+
   def decision(
         %State{pending: {:casting, p, id, [{:cost, :sacrifice, requirement} | _], cost}} = s
       ) do
@@ -112,25 +122,12 @@ defmodule Doppelgang.Casting do
     %Decision{player: p, kind: :choose_modes, options: options, context: %{spell: id}}
   end
 
-  # 601.2c: "two target creatures" are two different creatures: a target already chosen for
-  # the same requirement isn't offered again.
   def decision(%State{pending: {:casting, p, id, [requirement | _], _cost}} = s) do
-    spell = Enum.find(s.stack, &(&1.id == id))
-
-    chosen =
-      for {t, i} <- Enum.with_index(spell.targets),
-          t != nil,
-          Target.requirement(spell, i) == requirement,
-          do: t
-
-    options =
-      for target <- candidates(s, requirement, p, id), target not in chosen, do: {:target, target}
-
     %Decision{
       player: p,
       kind: :target,
-      options: options,
-      context: %{spell: id, requirement: requirement}
+      options: target_options(s, p, id, requirement),
+      context: %{spell: id, requirement: unwrap(requirement)}
     }
   end
 
@@ -185,10 +182,24 @@ defmodule Doppelgang.Casting do
   end
 
   defp choose_modes(s, p, spell, cost) do
-    if Card.mode_choices(spell.card),
-      do: %{s | pending: {:choosing_modes, p, spell.id, cost}},
-      else: continue(s, p, spell.id, Card.targets(spell.card) ++ cost_choices(spell.card), cost)
+    card = spell.card
+
+    cond do
+      # 702.42a: with entwine, first whether to pay it, if it could pay that too and choose
+      # targets for every mode.
+      card.entwine != nil and Mana.affordable?(s, p, cost ++ card.entwine) and
+          modes(s, p, card, spell.id, [all_modes(card)]) != [] ->
+        %{s | pending: {:entwining, p, spell.id, cost}}
+
+      Card.mode_choices(card) ->
+        %{s | pending: {:choosing_modes, p, spell.id, cost}}
+
+      true ->
+        continue(s, p, spell.id, Card.targets(card) ++ cost_choices(card), cost)
+    end
   end
+
+  defp all_modes(card), do: Enum.to_list(0..(length(card.spell.modes) - 1))
 
   # Additional costs with a choice in them, paid after targets are chosen (601.2h).
   defp cost_choices(card),
@@ -261,6 +272,24 @@ defmodule Doppelgang.Casting do
     end
   end
 
+  # 702.42b: entwined, every mode is chosen and the entwine cost is added.
+  def apply(%State{pending: {:entwining, p, id, cost}} = s, choice) do
+    card = Enum.find(s.stack, &(&1.id == id)).card
+
+    case choice do
+      :entwine ->
+        s = State.event(s, {:entwined, p, id})
+
+        __MODULE__.apply(
+          %{s | pending: {:choosing_modes, p, id, cost ++ card.entwine}},
+          {:modes, all_modes(card)}
+        )
+
+      :no_entwine ->
+        %{s | pending: {:choosing_modes, p, id, cost}}
+    end
+  end
+
   # 701.17a: sacrificing a permanent as a cost.
   def apply(
         %State{pending: {:casting, p, id, [{:cost, :sacrifice, _} | rest], cost}} = s,
@@ -284,6 +313,12 @@ defmodule Doppelgang.Casting do
     |> State.update_spell(id, &%{&1 | modes: chosen})
     |> State.event({:modes, p, id, chosen})
     |> continue(p, id, requirements ++ cost_choices(card), cost)
+  end
+
+  def apply(%State{pending: {:casting, p, id, [_ | rest], cost}} = s, :no_target) do
+    s
+    |> State.update_spell(id, &%{&1 | targets: &1.targets ++ [nil]})
+    |> continue(p, id, rest, cost)
   end
 
   def apply(%State{pending: {:casting, p, id, [_ | rest], cost}} = s, {:target, target}) do
@@ -332,5 +367,36 @@ defmodule Doppelgang.Casting do
     |> continue(p, id, rest, cost)
   end
 
+  # 601.2c: an "up to" target with nothing to choose is left out.
+  def continue(s, p, id, [{:up_to, _} = requirement | _] = targets, cost) do
+    if target_options(s, p, id, requirement) == [:no_target],
+      do: __MODULE__.apply(%{s | pending: {:casting, p, id, targets, cost}}, :no_target),
+      else: %{s | pending: {:casting, p, id, targets, cost}}
+  end
+
   def continue(s, p, id, targets, cost), do: %{s | pending: {:casting, p, id, targets, cost}}
+
+  @doc """
+  The choices for a target of the spell or ability `id` on the stack (601.2c):
+  each candidate, but not one already chosen for the same requirement ("two
+  target creatures" are two different creatures); for an "up to" target, also
+  `:no_target`.
+  """
+  def target_options(s, p, id, requirement) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+
+    chosen =
+      for {t, i} <- Enum.with_index(spell.targets),
+          t != nil,
+          Target.requirement(spell, i) == requirement,
+          do: t
+
+    options =
+      for target <- candidates(s, requirement, p, id), target not in chosen, do: {:target, target}
+
+    if Target.optional?(requirement), do: options ++ [:no_target], else: options
+  end
+
+  defp unwrap({:up_to, requirement}), do: requirement
+  defp unwrap(requirement), do: requirement
 end

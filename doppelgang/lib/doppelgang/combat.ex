@@ -169,7 +169,8 @@ defmodule Doppelgang.Combat do
     attacking = Characteristics.keywords(game, attacker)
     blocking = Characteristics.keywords(game, blocker)
 
-    :cant_block not in blocking and :unblockable not in attacking and
+    # 702.147a: a creature with decayed can't block.
+    :cant_block not in blocking and :decayed not in blocking and :unblockable not in attacking and
       :shadow in attacking == :shadow in blocking and
       (:flying not in attacking or :flying in blocking or :reach in blocking) and
       not Enum.any?(Card.colours(blocker.card), &({:cant_be_blocked_by, &1} in attacking))

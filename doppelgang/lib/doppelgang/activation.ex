@@ -22,7 +22,7 @@ defmodule Doppelgang.Activation do
   (`Doppelgang.Mana`).
   """
 
-  alias Doppelgang.{Card, Casting, Characteristics, Mana, Object, State}
+  alias Doppelgang.{Card, Casting, Characteristics, Mana, Object, State, Target}
 
   @doc """
   Activated abilities `p` may activate now: `{:activate, permanent_id,
@@ -66,7 +66,10 @@ defmodule Doppelgang.Activation do
 
     (not Map.get(ability, :sorcery, false) or Casting.sorcery_speed?(s, p)) and
       Enum.all?(ability.cost, &payable?(s, p, o, &1, except)) and
-      Enum.all?(ability.targets, &(Casting.candidates(s, &1, p, nil) != []))
+      Enum.all?(
+        ability.targets,
+        &(Target.optional?(&1) or Casting.candidates(s, &1, p, nil) != [])
+      )
   end
 
   defp payable?(s, _p, o, :tap, _except), do: not o.tapped and not sick?(s, o)

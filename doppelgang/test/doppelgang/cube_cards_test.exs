@@ -61,7 +61,7 @@ defmodule Doppelgang.CubeCardsTest do
     {s, first, second, bolt} = ready("Lightning Bolt", [{"Mountain", 1}])
     {_mystic, s} = put(s, first, "Murmuring Mystic")
     s = s |> cast(bolt, [{:player, second}]) |> resolve()
-    [bird] = for o <- s.battlefield, o.card.name == "Bird Illusion", do: o
+    [bird] = for o <- s.battlefield, o.card.name == "Bird Illusion with flying", do: o
     assert bird.controller == first and Characteristics.has?(s, bird, :flying)
   end
 

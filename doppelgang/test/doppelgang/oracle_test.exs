@@ -193,10 +193,10 @@ defmodule Doppelgang.OracleTest do
       Create three 2/2 white Samurai creature tokens with vigilance. Scry 3.
       """)
 
-    assert card.spell.effects == [{:create_tokens, 3, "Samurai"}, {:scry, 3, :you}]
+    assert card.spell.effects == [{:create_tokens, 3, "Samurai with vigilance"}, {:scry, 3, :you}]
 
     assert tokens == %{
-             "Samurai" => %{
+             "Samurai with vigilance" => %{
                types: [:creature],
                subtypes: [:samurai],
                colours: [:W],

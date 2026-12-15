@@ -19,7 +19,8 @@ defmodule Doppelgang.Card do
   includes `:exile_from_graveyard`. An ability with `sorcery: true` can be
   activated only when its controller could cast a sorcery (602.5d).
   `ward` is the cost of its ward ability (702.21), if it has one.
-  `kicker` is its kicker cost (702.33), mana; `additional_costs` are costs
+  `kicker` is its kicker cost (702.33), mana; `entwine` a modal spell's
+  entwine cost (702.42), for which all its modes are chosen; `additional_costs` are costs
   to cast it besides its mana cost (601.2b), such as `{:sacrifice_a,
   requirement}`. An ability's cost may also include `{:sacrifice_a,
   requirement}` ("Sacrifice a creature", "Sacrifice another creature").
@@ -152,6 +153,7 @@ defmodule Doppelgang.Card do
     static: nil,
     ward: nil,
     kicker: nil,
+    entwine: nil,
     additional_costs: []
   ]
 
