@@ -25,6 +25,10 @@ defmodule Doppelgang.State do
   `first_strikers` are the creatures in combat that had first strike or
   double strike as the first-strike combat damage step began (510.4).
   `monarch` is the player who is the monarch (724), if anyone is.
+  `exiled_by` links a permanent to the cards its abilities exiled (607.2a),
+  `%{source_id => %{cards: [id], until: until_it_leaves?}}`, so "return the
+  exiled card" finds them, and cards exiled "until this leaves the
+  battlefield" come back when it does (610.3).
 
   `effects` are continuous effects from resolved spells (611.2), each
   `%{object: id, power: n, toughness: n, keywords: [...], timestamp: n}`;
@@ -57,7 +61,8 @@ defmodule Doppelgang.State do
             events: [],
             event_count: 0,
             trigger_mark: 0,
-            monarch: nil
+            monarch: nil,
+            exiled_by: %{}
 
   @type t :: %__MODULE__{}
 
@@ -202,7 +207,42 @@ defmodule Doppelgang.State do
         do: {:dies, object.owner, object.card.name, object.id},
         else: {:leaves, object.owner, object.card.name, object.id, to}
 
-    {moved, event(s, event)}
+    {moved, s |> event(event) |> return_exiled(object.id, true)}
+  end
+
+  @doc """
+  Returns the cards `source` exiled to the battlefield under their owners'
+  control (610.3a for "until ... leaves the battlefield", or "return the
+  exiled card"): only those exiled "until" it leaves, if `until?`.
+  """
+  def return_exiled(%__MODULE__{exiled_by: exiled_by} = s, source, until?) do
+    case exiled_by do
+      %{^source => %{cards: cards, until: until}} when until or not until? ->
+        s = %{s | exiled_by: Map.delete(exiled_by, source)}
+
+        Enum.reduce(cards, s, fn {owner, id}, s ->
+          if Enum.any?(player(s, owner).exile, &(&1.id == id)) do
+            {back, s} = move(s, owner, :exile, id, :battlefield)
+            s = update_permanent(s, back.id, &%{&1 | counters: back.card.enters_with})
+            event(s, {:put_onto_battlefield, owner, back.card.name, back.id})
+          else
+            s
+          end
+        end)
+
+      _ ->
+        s
+    end
+  end
+
+  @doc "Records that `source` exiled `card` (owned by `owner`), see `exiled_by`."
+  def link_exile(s, source, owner, card, until?) do
+    entry = Map.get(s.exiled_by, source, %{cards: [], until: until?})
+
+    %{
+      s
+      | exiled_by: Map.put(s.exiled_by, source, %{entry | cards: entry.cards ++ [{owner, card}]})
+    }
   end
 
   @doc "A continuous effect on a permanent until end of turn (611.2a)."

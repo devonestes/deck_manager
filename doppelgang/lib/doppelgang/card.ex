@@ -18,6 +18,7 @@ defmodule Doppelgang.Card do
   `graveyard_abilities` work only from its owner's graveyard; their cost
   includes `:exile_from_graveyard`. An ability with `sorcery: true` can be
   activated only when its controller could cast a sorcery (602.5d).
+  `ward` is the cost of its ward ability (702.21), if it has one.
   `flashback` is the cost (as for abilities: mana and life) for which the
   card can be cast from its owner's graveyard (702.34).
 
@@ -82,6 +83,11 @@ defmodule Doppelgang.Card do
     * `{:may, effects}`: "you may ...", its controller chooses as it resolves
     * `{:may_pay, cost, effects}`: "you may pay {R}. If you do, ..."
     * `{:become_monarch}` (724)
+    * `{:exile_until, target}`: exiled until its source leaves the
+      battlefield (610.3); `{:return_exiled}`: what its source exiled comes back
+    * `{:mill, n, who}` (701.13), `{:add_mana, mana}`, `{:untap_lands, n}`
+    * `{:pump_each, power, toughness, who}`: "creatures target player
+      controls get -2/-2 until end of turn"
     * `{:skip_untap, target}`: it doesn't untap during its controller's next
       untap step; `{:put_counters, :stun, 1, target}`: a stun counter (122.1d)
     * `{:blink, target}`: exile it, then return it to the battlefield under
@@ -136,7 +142,8 @@ defmodule Doppelgang.Card do
     graveyard_abilities: [],
     flashback: nil,
     enchant: nil,
-    static: nil
+    static: nil,
+    ward: nil
   ]
 
   @type t :: %__MODULE__{}

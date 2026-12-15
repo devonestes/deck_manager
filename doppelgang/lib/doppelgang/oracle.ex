@@ -103,7 +103,7 @@ defmodule Doppelgang.Oracle do
   # An object an effect acts on: a target, or one already mentioned.
   @object "(?:#{@target}|it|~|that permanent|that creature|enchanted creature|equipped creature)"
   # A player an effect acts on.
-  @player "(?:you|each opponent|that player|target player(?: or planeswalker)?|target opponent)"
+  @player "(?:you|each opponent|that player|target player(?: or planeswalker)?|target opponent|that player or that planeswalker's controller)"
 
   @doc """
   Every card in a cards file: `%{cards: %{name => attributes}, tokens:
@@ -345,6 +345,10 @@ defmodule Doppelgang.Oracle do
         {add(card, :triggers, battle_cry ++ prowess ++ extort ++ living_weapon ++ for_mirrodin),
          spell_text, tokens}
 
+      # 702.21a: ward.
+      match = Regex.run(~r/^Ward ((?:\{[^}]+\})+)$/, line) ->
+        {Map.put(card, :ward, mana_cost(Enum.at(match, 1))), spell_text, tokens}
+
       # 303.4a: an Aura's enchant ability says what it can be attached to.
       match = Regex.run(~r/^Enchant (.+)$/, line) ->
         {Map.put(card, :enchant, requirement("target " <> Enum.at(match, 1))), spell_text, tokens}
@@ -516,6 +520,8 @@ defmodule Doppelgang.Oracle do
 
   defp events("~ enters"), do: [:enters]
   defp events("~ dies"), do: [:dies]
+  defp events("~ or another creature dies"), do: [:creature_dies]
+  defp events("~ leaves the battlefield"), do: [:leaves]
   defp events("~ enters or dies"), do: [:enters, :dies]
   defp events("~ attacks"), do: [:attacks]
   defp events("the beginning of your upkeep"), do: [:your_upkeep]
@@ -757,11 +763,17 @@ defmodule Doppelgang.Oracle do
 
       match =
           Regex.run(
-            ~r/^(?:#{@object} )?deals? (#{@number_word}|that much) damage to (each opponent|#{@object})$/,
+            ~r/^(?:#{@object} )?deals? (#{@number_word}|that much) damage to (each opponent|you|#{@object})$/,
             text
           ) ->
         [_, amount, to] = match
-        {to, ctx} = if to == "each opponent", do: {:each_opponent, ctx}, else: object(to, ctx)
+
+        {to, ctx} =
+          case to do
+            "each opponent" -> {:each_opponent, ctx}
+            "you" -> {:you, ctx}
+            _ -> object(to, ctx)
+          end
 
         if amount == "that much",
           do: emit(%{ctx | paid: false}, {:pay_any_energy, {:damage, :paid, to}}),
@@ -890,6 +902,54 @@ defmodule Doppelgang.Oracle do
       # 701.3a: attaching an Equipment to the token just created.
       ctx.token && text == "attach ~ to it" ->
         emit(ctx, {:attach_to_token})
+
+      # Fireslinger: "deals 1 damage to any target and 1 damage to you".
+      match =
+          Regex.run(
+            ~r/^~ deals (#{@number_word}) damage to (#{@object}) and (#{@number_word}) damage to you$/,
+            text
+          ) ->
+        [_, n, to, m] = match
+        {to, ctx} = object(to, ctx)
+        ctx |> emit({:damage, number(n), to}) |> emit({:damage, number(m), :you})
+
+      # 610.3: exiled until the source leaves the battlefield.
+      match = Regex.run(~r/^exile (#{@object}) until ~ leaves the battlefield$/, text) ->
+        {what, ctx} = object(Enum.at(match, 1), ctx)
+        emit(ctx, {:exile_until, what})
+
+      text == "return the exiled card to the battlefield under its owner's control" ->
+        emit(ctx, {:return_exiled})
+
+      # 701.13a: mill.
+      match = Regex.run(~r/^(?:(#{@player}) )?mills? #{@number} cards?$/, text) ->
+        [_, who, n] = match
+        {who, ctx} = player(who, ctx)
+        emit(ctx, {:mill, number(n), who})
+
+      # 106.4: mana added by a triggered ability that isn't a mana ability.
+      match = Regex.run(~r/^add ((?:\{[WUBRGC]\})+)$/, text) ->
+        emit(ctx, {:add_mana, mana_cost(Enum.at(match, 1)) |> Enum.frequencies()})
+
+      match = Regex.run(~r/^untap up to #{@number} lands$/, text) ->
+        emit(ctx, {:untap_lands, number(Enum.at(match, 1))})
+
+      match =
+          Regex.run(
+            ~r/^creatures (#{@player}) controls? get ([+-]\d+)\/([+-]\d+) until end of turn$/,
+            text
+          ) ->
+        [_, who, power, toughness] = match
+        {who, ctx} = player(who, ctx)
+        emit(ctx, {:pump_each, String.to_integer(power), String.to_integer(toughness), who})
+
+      # Two targets with the same requirement ("exile two target nonartifact creatures").
+      match = Regex.run(~r/^(destroy|exile) two (target [a-z, ]+?)s$/, text) ->
+        [_, verb, what] = match
+        {a, ctx} = object(what, ctx)
+        {b, ctx} = object(what, ctx)
+        verb = known(%{"destroy" => :destroy, "exile" => :exile}, verb, "verb")
+        ctx |> emit({verb, a}) |> emit({verb, b})
 
       # 724.1: the monarch.
       text == "you become the monarch" ->
@@ -1034,6 +1094,10 @@ defmodule Doppelgang.Oracle do
   defp player("", ctx), do: {ctx.subject, ctx}
   defp player("you", ctx), do: {:you, %{ctx | subject: :you}}
   defp player("each opponent", ctx), do: {:each_opponent, %{ctx | subject: :each_opponent}}
+
+  defp player("that player or that planeswalker's controller", ctx),
+    do: player("that player", ctx)
+
   defp player("that player", %{player: nil}), do: throw({:unsupported, "that player"})
   defp player("that player", ctx), do: {ctx.player, %{ctx | subject: ctx.player}}
 

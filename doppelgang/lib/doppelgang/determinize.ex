@@ -68,7 +68,8 @@ defmodule Doppelgang.Determinize do
       events: view.events,
       event_count: view.event_count,
       trigger_mark: view.trigger_mark,
-      monarch: Map.get(view, :monarch)
+      monarch: Map.get(view, :monarch),
+      exiled_by: Map.get(view, :exiled_by, %{})
     }
 
     {state, rng}

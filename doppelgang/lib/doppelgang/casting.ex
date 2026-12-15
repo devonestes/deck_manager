@@ -54,9 +54,16 @@ defmodule Doppelgang.Casting do
   # 601.2c: every target can be chosen; for a modal spell, those of some choice of modes.
   defp targetable?(s, p, card) do
     case Card.mode_choices(card) do
-      nil -> Enum.all?(Card.targets(card), &(candidates(s, &1, p, nil) != []))
+      nil -> enough_targets?(s, p, Card.targets(card), nil)
       choices -> modes(s, p, card, nil, choices) != []
     end
+  end
+
+  # Enough different candidates for each requirement, as many as it's asked for.
+  defp enough_targets?(s, p, requirements, id) do
+    requirements
+    |> Enum.frequencies()
+    |> Enum.all?(fn {requirement, n} -> length(candidates(s, requirement, p, id)) >= n end)
   end
 
   # The choices of modes whose targets can all be chosen.
@@ -65,9 +72,11 @@ defmodule Doppelgang.Casting do
 
     Enum.filter(choices, fn chosen ->
       Enum.all?(chosen, fn m ->
-        Enum.all?(
-          Enum.at(card.spell.modes, m).targets,
-          &(candidates(s, Enum.at(targets, &1), p, id) != [])
+        enough_targets?(
+          s,
+          p,
+          Enum.map(Enum.at(card.spell.modes, m).targets, &Enum.at(targets, &1)),
+          id
         )
       end)
     end)
@@ -86,8 +95,19 @@ defmodule Doppelgang.Casting do
     %Decision{player: p, kind: :choose_modes, options: options, context: %{spell: id}}
   end
 
+  # 601.2c: "two target creatures" are two different creatures: a target already chosen for
+  # the same requirement isn't offered again.
   def decision(%State{pending: {:casting, p, id, [requirement | _], _cost}} = s) do
-    options = for target <- candidates(s, requirement, p, id), do: {:target, target}
+    spell = Enum.find(s.stack, &(&1.id == id))
+
+    chosen =
+      for {t, i} <- Enum.with_index(spell.targets),
+          t != nil,
+          Target.requirement(spell, i) == requirement,
+          do: t
+
+    options =
+      for target <- candidates(s, requirement, p, id), target not in chosen, do: {:target, target}
 
     %Decision{
       player: p,

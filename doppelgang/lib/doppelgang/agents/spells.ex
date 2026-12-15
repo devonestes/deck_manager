@@ -43,7 +43,8 @@ defmodule Doppelgang.Agents.Spells do
     aura(view, options) || equipment(view, options) ||
       removal(view, options) || trick(view, options) || tokens(view, options) ||
       lifegain(view, options) || draw(view, options) || tapper(view, options) ||
-      mind_rot(view, options)
+      mind_rot(view, options) || removal_permanent(view, options) ||
+      other_permanent(view, options)
   end
 
   @doc "The target for one of these spells, or nil to leave it to the caller."
@@ -76,7 +77,7 @@ defmodule Doppelgang.Agents.Spells do
   def ability_target(view, ability, requirement, options) do
     targets = for {:target, t} <- options, do: t
     effects = Object.effects(ability)
-    damage = for({:damage, n, _} <- effects, do: n) |> Enum.sum()
+    damage = for({:damage, n, to} <- effects, to != :you, do: n) |> Enum.sum()
     them = opponent(view)
 
     choice =
@@ -98,7 +99,10 @@ defmodule Doppelgang.Agents.Spells do
             end) ->
           damage_target(view, targets, shrink, them)
 
-        Enum.any?(effects, &(elem(&1, 0) in [:destroy, :exile, :tap, :return_to_hand])) ->
+        Enum.any?(
+          effects,
+          &(elem(&1, 0) in [:destroy, :exile, :exile_until, :tap, :return_to_hand])
+        ) ->
           theirs = Enum.reject(targets, &mine?(view, &1))
           pool = if theirs != [], do: theirs, else: targets
           Enum.max_by(pool, &target_value(view, &1))
@@ -194,7 +198,7 @@ defmodule Doppelgang.Agents.Spells do
     do: source.attached_to == nil and my_main_phase?(view) and creatures(view, view.player) != []
 
   defp activate?(view, source, ability) do
-    damage = for({:damage, n, _} <- ability.effects, do: n) |> Enum.sum()
+    damage = for({:damage, n, to} <- ability.effects, to != :you, do: n) |> Enum.sum()
     them = opponent(view)
     lethal? = damage > 0 and view.players[them].life <= damage and :any in ability.targets
 
@@ -349,6 +353,56 @@ defmodule Doppelgang.Agents.Spells do
       nil -> with [{:target, t} | _] <- options, do: t
       c -> {:permanent, c.id}
     end
+  end
+
+  # A permanent whose enters ability exiles or destroys (Oblivion Ring, Journey to Nowhere):
+  # in its first main phase, when the opponent has a creature worth answering.
+  defp removal_permanent(view, options) do
+    Enum.find_value(options, fn
+      {:cast, id} ->
+        card = object(view.hand, id).card
+
+        if plain_permanent?(card) and enters_removal?(card) and view.step == :main1 and
+             my_main_phase?(view) and best_threat(view) >= 2.0,
+           do: {:cast, id}
+
+      _ ->
+        nil
+    end)
+  end
+
+  # Any other artifact or enchantment (Mind Stone): in its second main phase.
+  defp other_permanent(view, options) do
+    Enum.find_value(options, fn
+      {:cast, id} ->
+        card = object(view.hand, id).card
+
+        if plain_permanent?(card) and not enters_removal?(card) and view.step == :main2 and
+             my_main_phase?(view),
+           do: {:cast, id}
+
+      _ ->
+        nil
+    end)
+  end
+
+  defp plain_permanent?(card),
+    do:
+      card.spell == nil and card.enchant == nil and not Card.creature?(card) and
+        not Card.land?(card) and :equipment not in card.subtypes
+
+  defp enters_removal?(card) do
+    Enum.any?(card.triggers, fn t ->
+      t.when == :enters and
+        Enum.any?(t.effects, &(elem(&1, 0) in [:exile, :exile_until, :destroy]))
+    end)
+  end
+
+  defp best_threat(view) do
+    view
+    |> creatures(opponent(view))
+    |> Enum.map(&Fight.value(view, &1))
+    |> Enum.max(fn -> 0.0 end)
   end
 
   defp my_main_phase?(view),

@@ -1245,3 +1245,58 @@ Thorn of the Black Rose {3}{B}
 Creature — Human Assassin 1/3
 Deathtouch
 When this creature enters, you become the monarch.
+
+Alabaster Host Intercessor {5}{W}
+Creature — Phyrexian Samurai 3/4
+When this creature enters, exile target creature an opponent controls until this creature leaves the battlefield.
+Plainscycling {2} ({2}, Discard this card: Search your library for a Plains card, reveal it, put it into your hand, then shuffle.)
+
+Arms of Hadar {3}{B}
+Sorcery
+Creatures target player controls get -2/-2 until end of turn.
+
+Ashes to Ashes {1}{B}{B}
+Sorcery
+Exile two target nonartifact creatures. Ashes to Ashes deals 5 damage to you.
+
+Blightning {1}{B}{R}
+Sorcery
+Blightning deals 3 damage to target player or planeswalker. That player or that planeswalker's controller discards two cards.
+
+Burning-Tree Emissary {R/G}{R/G}
+Creature — Human Shaman 2/2
+When this creature enters, add {R}{G}.
+
+Falkenrath Noble {3}{B}
+Creature — Vampire Noble 2/2
+Flying
+Whenever this creature or another creature dies, target player loses 1 life and you gain 1 life.
+
+Fireslinger {1}{R}
+Creature — Human Wizard 1/1
+{T}: This creature deals 1 damage to any target and 1 damage to you.
+
+Journey to Nowhere {1}{W}
+Enchantment
+When this enchantment enters, exile target creature.
+When this enchantment leaves the battlefield, return the exiled card to the battlefield under its owner's control.
+
+Mire Triton {1}{B}
+Creature — Zombie Merfolk 2/1
+Deathtouch
+When this creature enters, mill two cards and you gain 2 life. (To mill two cards, put the top two cards of your library into your graveyard.)
+
+Oblivion Ring {2}{W}
+Enchantment
+When this enchantment enters, exile another target nonland permanent.
+When this enchantment leaves the battlefield, return the exiled card to the battlefield under its owner's control.
+
+Peregrine Drake {4}{U}
+Creature — Drake 2/3
+Flying
+When this creature enters, untap up to five lands.
+
+Trapped in the Screen {2}{W}
+Enchantment
+Ward {2} (Whenever this enchantment becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)
+When this enchantment enters, exile target artifact, creature, or enchantment an opponent controls until this enchantment leaves the battlefield.

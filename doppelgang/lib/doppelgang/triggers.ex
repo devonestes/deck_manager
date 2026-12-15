@@ -18,6 +18,9 @@ defmodule Doppelgang.Triggers do
     * `{:cast, ...}`: "whenever you cast a spell", "a noncreature spell",
       "an instant or sorcery spell" (601.2i)
     * `{:cycle, ...}`: "when you cycle this card" (702.29d)
+    * `{:leaves, ...}`: "when this leaves the battlefield"; `{:dies, ...}`
+      too, and "whenever this or another creature dies"
+    * `{:target, ...}`: ward (702.21)
     * `{:combat_damage_to_player, ...}`: "whenever this deals combat damage
       to a player" (510.3a)
     * `{:cast_complete, ...}`: "whenever you cast a spell that targets this
@@ -52,9 +55,39 @@ defmodule Doppelgang.Triggers do
        when kind in [:enters, :play_land, :create_token, :put_onto_battlefield],
        do: abilities(s, id, name, p, :enters)
 
-  defp triggered(_s, {:dies, owner, name, id}),
-    do:
-      for(t <- triggers(Card.get_any(name), :dies), do: ability(owner, id, Card.get_any(name), t))
+  # "When this dies", and "whenever this or another creature dies" on it and on each other
+  # permanent there.
+  defp triggered(s, {:dies, owner, name, id}) do
+    card = Card.get_any(name)
+
+    for(
+      t <- card.triggers,
+      t.when in [:dies, :creature_dies, :leaves],
+      do: ability(owner, id, card, t)
+    ) ++
+      for o <- s.battlefield,
+          t <- triggers(o.card, :creature_dies),
+          do: ability(o.controller, o.id, o.card, t)
+  end
+
+  # "When this leaves the battlefield" (603.6c, 603.10a).
+  defp triggered(_s, {:leaves, owner, name, id, _to}) do
+    card = Card.get_any(name)
+    for t <- triggers(card, :leaves), do: ability(owner, id, card, t)
+  end
+
+  # 702.21a: ward, "whenever this becomes the target of a spell or ability an opponent
+  # controls, counter it unless that player pays [cost]".
+  defp triggered(s, {:target, p, stack_id, {:permanent, id}}) do
+    case State.permanent(s, id) do
+      %{controller: q, card: %{ward: cost}} = o when cost != nil and q != p ->
+        trigger = %{when: :ward, targets: [], effects: [{:ward, cost, stack_id}]}
+        [ability(q, id, o.card, trigger)]
+
+      _ ->
+        []
+    end
+  end
 
   # "When you cycle this card" (702.29d): the card is in the graveyard by now.
   defp triggered(_s, {:cycle, p, name, id}),

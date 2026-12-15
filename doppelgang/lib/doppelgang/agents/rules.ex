@@ -654,7 +654,7 @@ defmodule Doppelgang.Agents.Rules do
       :burn ->
         damage =
           for {:damage, n, i} <- Object.effects(spell),
-              Enum.at(spell.targets, i) == {:player, me},
+              is_integer(i) and Enum.at(spell.targets, i) == {:player, me},
               reduce: 0,
               do: (total -> total + n)
 
@@ -796,7 +796,9 @@ defmodule Doppelgang.Agents.Rules do
   # Damage it deals; energy-paid damage (Galvanic Discharge) counts the energy it gives.
   defp damage(card) do
     effects = card.spell.effects
-    fixed = for {:damage, n, _} <- effects, is_integer(n), reduce: 0, do: (s -> s + n)
+
+    fixed =
+      for {:damage, n, to} <- effects, is_integer(n), to != :you, reduce: 0, do: (s -> s + n)
 
     if Enum.any?(effects, &match?({:pay_any_energy, {:damage, :paid, _}}, &1)),
       do: fixed + Enum.sum(for {:get_energy, n, _} <- effects, do: n),

@@ -431,6 +431,13 @@ defmodule Doppelgang.Resolution do
   defp target_index({:attach, i}), do: i
   defp target_index({:blink, i}), do: i
   defp target_index({:skip_untap, i}), do: i
+  defp target_index({:exile_until, i}), do: i
+  defp target_index({:return_exiled}), do: nil
+  defp target_index({:mill, _n, who}), do: who
+  defp target_index({:add_mana, _mana}), do: :you
+  defp target_index({:untap_lands, _n}), do: :you
+  defp target_index({:pump_each, _p, _t, who}), do: who
+  defp target_index({:ward, _cost, _id}), do: nil
   defp target_index({:become_monarch}), do: :you
   defp target_index({:may, _effects}), do: :you
   defp target_index({:attach_to_token}), do: :source
@@ -515,8 +522,17 @@ defmodule Doppelgang.Resolution do
       else: s |> State.leave_battlefield(object, :graveyard) |> elem(1)
   end
 
-  defp apply_effect(s, {:exile, _}, _spell, {:permanent, id}),
-    do: s |> State.leave_battlefield(State.permanent(s, id), :exile) |> elem(1)
+  # An ability of a permanent that exiles a card: the card is linked to it (607.2a), for
+  # "return the exiled card".
+  defp apply_effect(s, {:exile, _}, spell, {:permanent, id}) do
+    object = State.permanent(s, id)
+    {exiled, s} = State.leave_battlefield(s, object, :exile)
+
+    case spell.ability do
+      %{source: source} -> State.link_exile(s, source, object.owner, exiled.id, false)
+      nil -> s
+    end
+  end
 
   defp apply_effect(s, {:return_to_hand, _}, _spell, {:permanent, id}),
     do: s |> State.leave_battlefield(State.permanent(s, id), :hand) |> elem(1)
@@ -595,6 +611,62 @@ defmodule Doppelgang.Resolution do
   # 701.26b: to untap a permanent, return it to upright.
   defp apply_effect(s, {:untap, _}, _spell, {:permanent, id}),
     do: s |> State.update_permanent(id, &Turn.untap_permanent/1) |> State.event({:untap, id})
+
+  # 610.3: exiled until the source leaves; 610.3c: if it has already left, nothing happens.
+  defp apply_effect(s, {:exile_until, _}, spell, {:permanent, id}) do
+    source = spell.ability && spell.ability.source
+
+    if source && State.permanent(s, source) do
+      object = State.permanent(s, id)
+      {exiled, s} = State.leave_battlefield(s, object, :exile)
+      State.link_exile(s, source, object.owner, exiled.id, true)
+    else
+      s
+    end
+  end
+
+  defp apply_effect(s, {:return_exiled}, spell, nil),
+    do: State.return_exiled(s, spell.ability.source, false)
+
+  # 701.13a: mill, the top cards into the graveyard.
+  defp apply_effect(s, {:mill, n, _}, _spell, {:player, p}) do
+    library = State.player(s, p).library
+
+    Enum.reduce(Enum.take(library, n), s, fn card, s ->
+      {moved, s} = State.move(s, p, :library, card.id, :graveyard)
+      State.event(s, {:mill, p, moved.card.name})
+    end)
+  end
+
+  defp apply_effect(s, {:add_mana, mana}, spell, {:player, p}) do
+    s
+    |> State.update_player(p, &%{&1 | mana: Mana.add(&1.mana, mana)})
+    |> State.event({:add_mana, p, spell.card.name, mana})
+  end
+
+  # Untapping is never worse for its controller: its own tapped lands, as many as it may.
+  defp apply_effect(s, {:untap_lands, n}, _spell, {:player, p}) do
+    lands = for o <- s.battlefield, o.controller == p, o.tapped, Card.land?(o.card), do: o.id
+
+    lands
+    |> Enum.take(n)
+    |> Enum.reduce(s, fn id, s -> State.update_permanent(s, id, &Turn.untap_permanent/1) end)
+  end
+
+  defp apply_effect(s, {:pump_each, power, toughness, _}, spell, {:player, p}) do
+    for o <- s.battlefield, o.controller == p, Card.creature?(o.card), reduce: s do
+      s -> State.add_effect(s, o.id, %{power: power, toughness: toughness})
+    end
+    |> State.event({:pump_all, spell.card.name, p, power, toughness})
+  end
+
+  # 702.21a: ward counters the spell or ability unless its controller pays.
+  defp apply_effect(s, {:ward, cost, id}, spell, nil) do
+    case Enum.find(s.stack, &(&1.id == id)) do
+      nil -> s
+      target -> apply_effect(s, {:counter_unless_pays, cost, nil}, spell, {:spell, target.id})
+    end
+  end
 
   defp apply_effect(s, {:skip_untap, _}, _spell, {:permanent, id}),
     do: State.update_permanent(s, id, &%{&1 | skip_untap: true})
@@ -679,9 +751,15 @@ defmodule Doppelgang.Resolution do
   end
 
   # 701.6a: a countered spell is removed from the stack and put into its owner's graveyard.
+  # 701.6b: a countered ability is removed from the stack.
   defp counter(s, spell, id) do
     countered = Enum.find(s.stack, &(&1.id == id))
-    {_, s} = State.move(s, countered.owner, :stack, id, off_stack(countered))
+
+    s =
+      if countered.ability,
+        do: %{s | stack: Enum.reject(s.stack, &(&1.id == id))},
+        else: s |> State.move(countered.owner, :stack, id, off_stack(countered)) |> elem(1)
+
     State.event(s, {:counter, spell.card.name, countered.card.name, id})
   end
 
