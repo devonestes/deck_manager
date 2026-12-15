@@ -34,6 +34,8 @@ defmodule Doppelgang.Characteristics do
       controller's opponents control (`Doppelgang.Casting`)
     * `:flash` (702.8): may be cast any time its controller could cast an
       instant
+    * `:delve` (702.66): cards exiled from its caster's graveyard pay for
+      generic mana (`Doppelgang.Casting`)
   """
 
   alias Doppelgang.Object

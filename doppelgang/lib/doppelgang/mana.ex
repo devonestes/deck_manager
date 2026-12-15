@@ -33,6 +33,21 @@ defmodule Doppelgang.Mana do
     {pool, cost}
   end
 
+  @doc "The cost with `n` of its generic mana taken off (as far as it has any)."
+  def reduce_generic(cost, 0), do: cost
+
+  def reduce_generic(cost, n) do
+    case Enum.find_index(cost, &is_integer/1) do
+      nil ->
+        cost
+
+      i ->
+        m = Enum.at(cost, i)
+        cost = if m <= n, do: List.delete_at(cost, i), else: List.replace_at(cost, i, m - n)
+        reduce_generic(cost, max(n - m, 0))
+    end
+  end
+
   @doc """
   Untapped mana abilities `p` could activate: `{permanent_id, ability_index, ability}`.
   302.6: not a creature's while it's summoning sick (unless it has haste).

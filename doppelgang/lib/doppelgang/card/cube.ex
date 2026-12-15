@@ -112,6 +112,14 @@ defmodule Doppelgang.Card.Cube do
       "Imperial Oath" =>
         spell([:sorcery], [5, :W], [], [{:create_tokens, 3, "Samurai"}, {:scry, 3, :you}]),
 
+      # Delve (702.66).
+      "Gurmag Angler" => creature([6, :B], 5, 5, [:zombie, :fish], [:delve]),
+      "Hooting Mandrills" => creature([5, :G], 4, 4, [:ape], [:delve, :trample]),
+      "Treasure Cruise" =>
+        [:sorcery]
+        |> spell([7, :U], [], [{:draw, 3, :you}])
+        |> Map.put(:keywords, [:delve]),
+
       # Creatures with activated abilities.
       "Gideon's Lawkeeper" =>
         creature([:W], 1, 1, [:human, :soldier], [], [], [

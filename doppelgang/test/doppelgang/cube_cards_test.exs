@@ -64,4 +64,54 @@ defmodule Doppelgang.CubeCardsTest do
     [bird] = for o <- s.battlefield, o.card.name == "Bird Illusion", do: o
     assert bird.controller == first and Characteristics.has?(s, bird, :flying)
   end
+
+  defp fill_graveyard(s, p, names) do
+    State.update_player(s, p, fn player ->
+      cards =
+        for {name, i} <- Enum.with_index(names),
+            do: %Doppelgang.Object{
+              id: 10_000 + i,
+              card: Doppelgang.Card.get(name),
+              owner: p,
+              controller: p
+            }
+
+      %{player | graveyard: cards ++ player.graveyard}
+    end)
+  end
+
+  test "delve: Gurmag Angler can be cast with one Swamp and six cards to exile (702.66)" do
+    {s, first, _, angler} = ready("Gurmag Angler", [{"Swamp", 1}])
+    assert {:cast, angler} not in options(s)
+
+    s = fill_graveyard(s, first, List.duplicate("Lightning Bolt", 6))
+    assert {:cast, angler} in options(s)
+    s = act!(s, {:cast, angler})
+    assert Enum.count(options(s), &match?({:delve, _}, &1)) == 6
+
+    s =
+      Enum.reduce(1..6, s, fn _, s ->
+        {:delve, id} = Enum.find(options(s), &match?({:delve, _}, &1))
+        act!(s, {:delve, id})
+      end)
+
+    assert graveyard(s, first) == []
+    assert length(State.player(s, first).exile) == 6
+    s = s |> pay() |> resolve()
+    assert Enum.any?(s.battlefield, &(&1.card.name == "Gurmag Angler"))
+  end
+
+  test "delve can pay only generic mana" do
+    {s, first, _, cruise} = ready("Treasure Cruise", [{"Island", 1}])
+    s = fill_graveyard(s, first, List.duplicate("Lightning Bolt", 9)) |> act!({:cast, cruise})
+
+    s =
+      Enum.reduce(1..7, s, fn _, s ->
+        {:delve, id} = Enum.find(options(s), &match?({:delve, _}, &1))
+        act!(s, {:delve, id})
+      end)
+
+    refute Enum.any?(options(s), &match?({:delve, _}, &1))
+    assert length(graveyard(s, first)) == 2
+  end
 end

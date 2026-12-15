@@ -13,6 +13,8 @@ defmodule Doppelgang.Agents.Rules do
       battlefield.
     * Lands: plays one whenever it can, picking the colour its hand needs
       most (enough for two of each spell in it).
+    * Delve: exiles as many cards from its graveyard as it can, noncreature
+      cards first.
     * Mana: never taps a land except to pay for a spell. For a coloured
       symbol it taps a source that makes only that colour if it has one
       (a basic before a dual land); for generic mana, the source whose
@@ -139,11 +141,21 @@ defmodule Doppelgang.Agents.Rules do
 
   defp decide(view, %Decision{kind: :pay, options: options, context: %{cost: cost}}, _config) do
     from_pool = for {:pay, colour} <- options, do: colour
+    delve = for {:delve, id} <- options, do: object(view.players[view.player].graveyard, id)
 
     cond do
-      colour = Enum.find(from_pool, &(&1 in cost)) -> {:pay, colour}
-      from_pool != [] -> {:pay, hd(from_pool)}
-      true -> tap_for(view, options, cost)
+      colour = Enum.find(from_pool, &(&1 in cost)) ->
+        {:pay, colour}
+
+      # Delve: exiles noncreature cards first, keeping creatures to get back.
+      delve != [] ->
+        {:delve, Enum.min_by(delve, &{Card.creature?(&1.card), Card.mana_value(&1.card)}).id}
+
+      from_pool != [] ->
+        {:pay, hd(from_pool)}
+
+      true ->
+        tap_for(view, options, cost)
     end
   end
 

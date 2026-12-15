@@ -7,6 +7,10 @@ defmodule Doppelgang.Casting do
   abilities, and spend mana from their pool one symbol at a time. Once the
   cost is paid the spell is cast and the caster receives priority (117.3c).
 
+  Delve (702.66): while paying, the caster may exile a card from their
+  graveyard for each generic mana left, `{:delve, card_id}`, instead of
+  paying it with mana.
+
   Pending state while casting: `{:casting, player, spell_id, targets_left, cost_left}`.
   """
 
@@ -25,7 +29,7 @@ defmodule Doppelgang.Casting do
         not Card.land?(object.card),
         Card.instant?(object.card) or sorcery_speed? or :flash in object.card.keywords,
         Enum.all?(Card.targets(object.card), &(candidates(s, &1, p, nil) != [])),
-        Mana.affordable?(s, p, object.card.mana_cost),
+        Mana.affordable?(s, p, delved(s, p, object.card, object.card.mana_cost)),
         do: {:cast, object.id}
   end
 
@@ -46,20 +50,38 @@ defmodule Doppelgang.Casting do
   def decision(%State{pending: {:casting, p, id, [], cost}} = s) do
     pool = State.player(s, p).mana
     units = Mana.units(s, p)
+    card = Enum.find(s.stack, &(&1.id == id)).card
 
     pay =
       for colour <- Mana.payable_colours(pool, cost),
           {pool, cost} = Mana.pay(pool, cost, colour),
-          Mana.payable?(pool, units, cost),
+          Mana.payable?(pool, units, delved(s, p, card, cost)),
           do: {:pay, colour}
 
     activate =
       for {source, i, ability} <- Mana.sources(s, p),
           rest = Enum.reject(units, &(elem(&1, 0) == source)),
-          Mana.payable?(Mana.add(pool, ability.add), rest, cost),
+          Mana.payable?(Mana.add(pool, ability.add), rest, delved(s, p, card, cost)),
           do: {:activate, source, i}
 
-    %Decision{player: p, kind: :pay, options: pay ++ activate, context: %{spell: id, cost: cost}}
+    delve =
+      if :delve in card.keywords and Enum.any?(cost, &is_integer/1),
+        do: for(o <- State.player(s, p).graveyard, do: {:delve, o.id}),
+        else: []
+
+    %Decision{
+      player: p,
+      kind: :pay,
+      options: pay ++ activate ++ delve,
+      context: %{spell: id, cost: cost}
+    }
+  end
+
+  # 702.66a: with delve, each card in the graveyard can pay for one generic mana.
+  defp delved(s, p, card, cost) do
+    if :delve in card.keywords,
+      do: Mana.reduce_generic(cost, length(State.player(s, p).graveyard)),
+      else: cost
   end
 
   @doc """
@@ -90,6 +112,14 @@ defmodule Doppelgang.Casting do
     |> State.update_player(p, &%{&1 | mana: pool})
     |> State.event({:pay, p, colour})
     |> continue(p, id, [], cost)
+  end
+
+  def apply(%State{pending: {:casting, p, id, [], cost}} = s, {:delve, card}) do
+    {exiled, s} = State.move(s, p, :graveyard, card, :exile)
+
+    s
+    |> State.event({:delve, p, exiled.card.name})
+    |> continue(p, id, [], Mana.reduce_generic(cost, 1))
   end
 
   @doc """
