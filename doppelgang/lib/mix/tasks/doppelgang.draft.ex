@@ -5,9 +5,11 @@ defmodule Mix.Tasks.Doppelgang.Draft do
       mix doppelgang.draft
       mix doppelgang.draft --seed 7 --games 4
       mix doppelgang.draft --games 0 --lists
+      mix doppelgang.draft --heuristic
 
   Eight bots draft the pauper cube (`Doppelgang.Cube`, three packs of 15,
-  picking by `Doppelgang.Rating`'s heuristic), each builds a 40-card deck
+  picking by `Doppelgang.Rating.values/1`: the heuristic with what drafts
+  have taught added; `--heuristic` for the heuristic alone), each builds a 40-card deck
   (`Doppelgang.Deckbuilder`), and the decks play a round robin with the
   rule-based agent: `--games` games for each pair of decks (default 2,
   seats alternating; 0 to only draft and build). `--seed` makes it
@@ -19,7 +21,7 @@ defmodule Mix.Tasks.Doppelgang.Draft do
   alias Doppelgang.{Cube, Deckbuilder, Draft, Game, Rating}
   alias Doppelgang.Agents.Rules
 
-  @switches [seed: :integer, games: :integer, lists: :boolean]
+  @switches [seed: :integer, games: :integer, lists: :boolean, heuristic: :boolean]
 
   @impl Mix.Task
   def run(args) do
@@ -29,7 +31,7 @@ defmodule Mix.Tasks.Doppelgang.Draft do
     seed = Keyword.get(opts, :seed, 1)
     games = Keyword.get(opts, :games, 2)
     cards = Cube.cards()
-    values = Rating.heuristic(cards)
+    values = if opts[:heuristic], do: Rating.heuristic(cards), else: Rating.values(cards)
 
     decks =
       for seat <- Draft.run(cards, seed: seed, values: values),

@@ -43,6 +43,19 @@ defmodule Doppelgang.DraftTest do
       assert learned == %{"A" => 0.45, "B" => -2.5}
       assert Rating.combine(%{"A" => 1.0, "B" => 1.0}, learned) == %{"A" => 1.45, "B" => 0.0}
     end
+
+    test "the learned corrections are for cube cards, and values adds them", %{cards: cards} do
+      names = MapSet.new(cards, & &1.name)
+      corrections = Rating.corrections()
+      assert map_size(corrections) > 100
+      assert Enum.all?(Map.keys(corrections), &MapSet.member?(names, &1))
+
+      values = Rating.values(cards)
+      heuristic = Rating.heuristic(cards)
+      {name, correction} = Enum.max_by(corrections, &elem(&1, 1))
+      assert_in_delta values[name], heuristic[name] + correction, 1.0e-9
+      assert Enum.all?(values, fn {_, v} -> v >= 0.0 end)
+    end
   end
 
   describe "Draft" do

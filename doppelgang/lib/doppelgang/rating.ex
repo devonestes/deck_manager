@@ -10,7 +10,9 @@ defmodule Doppelgang.Rating do
   from the results of drafted decks, and that correction is the learning
   part of the loop.
 
-  Values are `%{name => value}`, as `Doppelgang.Draft` and
+  `values/1` is the heuristic with the corrections learned so far added
+  (`priv/rating_corrections.txt`: card name, tab, correction; `#` starts a
+  comment line). Values are `%{name => value}`, as `Doppelgang.Draft` and
   `Doppelgang.Deckbuilder` take them.
   """
 
@@ -44,6 +46,28 @@ defmodule Doppelgang.Rating do
      1.2},
     {~r/return target (creature|nonland permanent)[^.]* to (its|their) owner's hand/, 0.8}
   ]
+
+  @corrections_path Path.join([__DIR__, "..", "..", "priv", "rating_corrections.txt"])
+  @external_resource @corrections_path
+
+  @corrections (if File.exists?(@corrections_path) do
+                  @corrections_path
+                  |> File.read!()
+                  |> String.split("\n", trim: true)
+                  |> Enum.reject(&String.starts_with?(&1, "#"))
+                  |> Map.new(fn line ->
+                    [name, value] = String.split(line, "\t")
+                    {name, String.to_float(value)}
+                  end)
+                else
+                  %{}
+                end)
+
+  @doc "The corrections learned so far, as `%{name => correction}`."
+  def corrections, do: @corrections
+
+  @doc "Every card's value: the heuristic with the learned corrections added."
+  def values(cards), do: combine(heuristic(cards), @corrections)
 
   @doc "Heuristic value for every card, as `%{name => value}`."
   def heuristic(cards) do

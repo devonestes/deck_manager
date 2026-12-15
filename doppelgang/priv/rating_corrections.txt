@@ -1,0 +1,400 @@
+# Corrections to Doppelgang.Rating.heuristic/1, in rating units: what six rounds of drafts
+# taught (2026-12-16). Each round drafted 100 pods with the ratings so far, played 2 games
+# per pair of decks with the rule-based agent, and added half of Rating.learned/2 from how
+# often each maindecked card's decks won. In mixed pods against the heuristic alone, seats
+# drafting with these won 77% of games. Card name, tab, correction.
+Abrade	-1.06
+Abundant Harvest	-0.76
+Accursed Marauder	-0.51
+Aerie Auxiliary	1.05
+Aether Chaser	-1.32
+Ainok Bond-Kin	-0.36
+Ainok Wayfarer	0.66
+Alabaster Host Intercessor	0.55
+Ancestral Blade	0.73
+Apostle's Blessing	-0.68
+Arbor Elf	0.16
+Archaeomancer	-1.42
+Ardent Elementalist	-1.27
+Ardenvale Tactician	0.10
+Armadillo Cloak	0.65
+Arms of Hadar	1.02
+Ashes to Ashes	0.44
+Baleful Strix	-0.49
+Bannerhide Krushok	1.55
+Barbed Batterfist	-1.25
+Basking Broodscale	-0.03
+Battle Screech	0.87
+Beetleback Chief	-0.63
+Behold the Multiverse	-1.40
+Bestial Incursion	1.97
+Blastoderm	1.13
+Blessed Hippogriff	0.51
+Blightning	-0.28
+Blood Aspirant	-1.01
+Blood Fountain	-0.31
+Bloodwater Entity	-1.43
+Bogardan Dragonheart	-0.63
+Bonder's Ornament	0.18
+Bone Picker	0.38
+Bonesplitter	0.48
+Borrowed Grace	-0.46
+Bramble Wurm	1.54
+Brambleback Brute	-0.41
+Brimstone Volley	-0.98
+Burning-Tree Emissary	-0.02
+Burst Lightning	-1.22
+Bushwhack	-0.03
+Candy Grapple	-0.11
+Capsize	-0.19
+Captured by Lagacs	1.37
+Carnophage	-0.58
+Carrier Thrall	0.22
+Carrion Feeder	-0.46
+Cast Down	0.26
+Cathar Commando	-0.23
+Cavern Harpy	-1.70
+Chain Lightning	-0.90
+Champion of Dusan	1.23
+Charge the Sanctum	-0.35
+Chitin Gravestalker	0.31
+Cindering Cutthroat	-0.83
+Clawing Torment	-0.60
+Clockwork Percussionist	-1.00
+Cloudkin Seer	-0.42
+Coalition Honor Guard	0.39
+Coiling Oracle	-0.18
+Colossal Dreadmask	1.56
+Conclave Naturalists	1.14
+Condescend	-0.84
+Conduit Goblin	-0.41
+Consider	-0.54
+Contagious Vorrac	1.24
+Crash of Rhino Beetles	1.42
+Cryogen Relic	-1.23
+Cryoshatter	-0.27
+Crypt Rats	-0.17
+Custodi Squire	0.95
+Cut Down	-0.27
+Dark-Dweller Oracle	-1.22
+Dauntless Unity	-0.58
+Dauthi Horror	0.28
+Dauthi Slayer	0.31
+Death Denied	-0.12
+Deduce	-0.58
+Deep Analysis	-0.24
+Deftblade Elite	0.13
+Deluge Virtuoso	-0.78
+Deranged Assistant	-0.31
+Dimir Guildmage	-0.83
+Dinrova Horror	-0.17
+Diregraf Horde	0.78
+Disfigure	0.37
+Dog Umbra	-0.28
+Doom Blade	0.41
+Doomed Traveler	0.24
+Dread Return	-0.26
+Dreg Mangler	1.22
+Duress	0.06
+Eagles of the North	0.76
+Ecstatic Awakener	0.42
+Eldrazi Repurposer	0.75
+Eldrazi Skyspawner	-0.49
+Elite Interceptor	0.53
+Elite Vanguard	0.48
+Elvish Mystic	0.77
+Emergency Phytomedic	0.66
+Endwalker	-0.95
+Entourage of Trest	1.15
+Ephemerate	-0.56
+Evolution Witness	1.19
+Exclude	-0.66
+Expanding Ooze	1.29
+Experiment One	0.93
+Faerie Guidemother	-0.18
+Faerie Seer	-0.94
+Faith's Fetters	0.59
+Faithful Watchdog	1.10
+Falkenrath Noble	-0.63
+Fanatical Firebrand	-1.16
+Ferocity of the Hunt	-0.29
+Fertile Ground	-0.45
+Filigree Familiar	0.35
+Fireblade Artist	-1.23
+Fireblast	-1.53
+Firebolt	-0.90
+Fireslinger	-1.19
+First-Sphere Gargantua	0.24
+Flame Slash	-0.76
+Flayer Husk	0.18
+Flesh Burrower	0.90
+Focus Fire	0.80
+Forced Adaptation	-0.48
+Fortress Kin-Guard	0.55
+Frenzied Goblin	-1.32
+Frost Trickster	-0.90
+Furnace Strider	-0.82
+Galvanic Discharge	-0.08
+Ghostly Flicker	-0.26
+Giant Growth	-0.43
+Giant's Boulder	-0.28
+Gideon's Lawkeeper	-0.20
+Gift of Orzhova	1.02
+Gingerbrute	-0.11
+Gixian Infiltrator	-0.11
+Glimmerlight	0.39
+Gnarlback Rhino	1.44
+Gnarlid Colony	1.25
+Gnawing Crescendo	-0.88
+Go for the Throat	0.57
+Goblin Bushwhacker	-1.14
+Goblin Motivator	-1.33
+Goblin Surprise	-0.81
+Goblin-town Flunkies	-0.47
+Gods Willing	-0.73
+Grapple with the Past	-0.34
+Gravedigger	-0.08
+Gray Merchant of Asphodel	0.89
+Greater Tanuki	0.65
+Greatsword of Tyr	0.24
+Grim Bauble	-0.38
+Grim Initiate	-1.45
+Growth Spiral	-0.08
+Guardian Idol	-0.60
+Guardian of the Guildpact	-0.70
+Guildsworn Prowler	0.34
+Gurmag Angler	0.59
+Guttersnipe	-0.59
+Hard Evidence	-1.14
+Harrier Strix	-0.51
+Heliod's Pilgrim	-0.23
+Hero of the Pride	0.29
+Hissing Iguanar	-0.58
+Homestead Courage	-0.12
+Hooting Mandrills	1.10
+Hordeling Outburst	-0.66
+Horrific Assault	0.62
+Imperial Oath	0.97
+Improvised Club	-1.18
+Impulse	-0.29
+Incinerate	-1.03
+Inspiring Overseer	1.18
+Inspiring Paladin	0.92
+Into the Roil	-0.58
+Iron Apprentice	-0.47
+Ironhoof Boar	-0.38
+Izzet Charm	-2.07
+Jackal Pup	-1.19
+Jade Avenger	2.19
+Jewel Thief	1.31
+Jhessian Thief	-1.25
+Journey to Nowhere	0.63
+Judge's Familiar	-0.95
+Kingpin's Pet	0.57
+Kor Skyfisher	0.47
+Krosan Tusker	-0.97
+Leonin Bola	-0.81
+Lightning Bolt	-0.53
+Lightning Strike	-0.99
+Liliana's Specter	0.18
+Llanowar Elves	0.83
+Llanowar Visionary	0.89
+Loathsome Curator	0.21
+Looter il-Kor	-1.16
+Lose Focus	-1.18
+Lyev Skyknight	-0.56
+Lys Alana Informant	0.85
+Malevolent Rumble	-0.08
+Man-o'-War	-0.89
+Mana Leak	-0.92
+Mana Tithe	-0.53
+Mandibular Kite	0.04
+Mardu Skullhunter	0.02
+Mayhem Patrol	-0.90
+Mechanozoa	-0.49
+Merfolk Looter	-1.18
+Militia Bugler	0.55
+Mind Stone	-0.20
+Miner's Guidewing	0.54
+Mire Triton	0.66
+Mirkwood Nurturer	-0.02
+Mirrorshell Crab	-1.05
+Miscalculation	-1.43
+Mist Raven	-0.58
+Mocking Sprite	-0.89
+Mogg War Marshal	-0.70
+Molten Gatekeeper	-0.96
+Momentary Blink	-0.91
+Monastery Swiftspear	-1.04
+Monstrous Emergence	-0.70
+Moon-Circuit Hacker	-1.54
+Moonblade Shinobi	-0.29
+Mother Bear	1.42
+Mulldrifter	-0.43
+Murmuring Mystic	-0.90
+Mutagenic Growth	-0.67
+Nest Invader	0.93
+Nested Shambler	0.01
+Night's Whisper	-0.14
+Ninja of the Deep Hours	-0.98
+Novice Inspector	0.52
+Nyxborn Hydra	0.96
+Oblivion Ring	0.84
+Okiba Reckoner Raid	0.51
+Okiba-Gang Shinobi	-0.14
+Oliphaunt	-0.42
+Opt	-0.89
+Oroku Saki, Shredder Rising	0.01
+Owlbear	1.16
+Palace Sentinels	0.91
+Peregrine Drake	-1.15
+Perilous Myr	0.14
+Pestermite	-1.53
+Pestilence	-0.54
+Petrify	0.01
+Phantom Interference	-0.65
+Phantom Nomad	0.73
+Phantom Tiger	-0.18
+Pillory of the Sleepless	0.78
+Pinnacle Kill-Ship	-0.09
+Planar Disruption	-0.73
+Plasma Bolt	-1.56
+Plunder the Trollshaws	-1.11
+Porcelain Legionnaire	0.73
+Preordain	-0.67
+Priest of Titania	-0.92
+Prismatic Strands	-0.32
+Pristine Talisman	-0.38
+Pulse of Murasa	0.28
+Putrid Goblin	0.47
+Putrid Leech	-0.39
+Quick Study	-0.51
+Raffine's Informant	0.71
+Raid Bombardment	-0.55
+Raise the Alarm	0.18
+Rally at the Hornburg	-0.68
+Rally the Peasants	-0.50
+Ram Through	0.80
+Rancor	0.45
+Raven's Crime	0.09
+Reckless Charge	-0.32
+Reckless Impulse	-0.28
+Remove Soul	-0.60
+Renegade Freighter	-0.28
+Repeal	-1.39
+Repulse	-0.93
+Resentful Revelation	-0.36
+Retrofitted Transmogrant	0.12
+Rhox Veteran	1.15
+Riling Dawnbreaker	0.79
+Rimrock Knight	-1.48
+River Boa	1.06
+Rolling Thunder	0.02
+Rubblebelt Maverick	0.75
+Sagu Wildling	1.30
+Sakura-Tribe Elder	0.41
+Salt Road Packbeast	1.23
+Sarulf's Packmate	1.52
+Savage Smash	-0.31
+Savannah Lions	0.59
+Scholar of Combustion	-0.63
+Scorched Rusalka	-1.22
+Scrapwork Mutt	0.04
+Scurrilous Sentry	0.70
+Search Party Captain	0.58
+Searing Spear	-1.05
+Seeker of the Way	0.43
+Seize Opportunity	-0.35
+Serrated Arrows	-0.41
+Serum Visionary	-0.74
+Serum Visions	-0.22
+Settle Beyond Reality	0.14
+Shardless Outlander	0.02
+Shipwreck Dowser	-1.17
+Shock Brigade	-0.74
+Shore Up	-0.17
+Silver Drake	-0.80
+Skewer the Critics	-0.91
+Snakeskin Veil	-0.58
+Snapping Voidcraw	-1.05
+Snarling Gorehound	-0.03
+Snuff Out	0.10
+Soltari Trooper	1.12
+Something Worth Saving	-0.52
+Soul Manipulation	-0.76
+Sparksmith	-1.43
+Spellbook Seeker	-0.58
+Spelleater Wolverine	-1.06
+Sprout Swarm	0.56
+Starbreach Whale	-0.34
+Stormfront Pegasus	0.28
+Striped Riverwinder	-0.55
+Sulfurous Blast	-1.55
+Sunlance	0.20
+Sword Coast Serpent	-0.40
+Sylvan Might	-0.51
+Syndic of Tithes	0.61
+Temperamental Oozewagg	1.82
+Tempest Angler	-0.47
+Tenth District Legionnaire	-0.46
+Territorial Hammerskull	0.46
+Tethmos High Priest	0.63
+Thorn of the Black Rose	0.69
+Thraben Charm	0.43
+Thraben Inspector	0.41
+Thriving Grubs	-0.97
+Thunderhead Gunner	-0.24
+Tithe Drinker	0.68
+Tithing Blade	-0.37
+Tolarian Terror	-0.21
+Tortured Existence	-0.83
+Toxin Analysis	-0.94
+Tragic Slip	-0.01
+Trapped in the Screen	0.39
+Treasure Cruise	-0.71
+Treetop Snarespinner	0.86
+Triplicate Spirits	0.95
+Tuskeri Firewalker	-0.86
+Twinned Vision	-1.29
+Ulamog's Crusher	-0.59
+Unable to Scream	-0.44
+Unbounded Potential	-0.61
+Underworld Charger	0.74
+Underworld Rage-Hound	-0.45
+Undying Malice	-0.37
+Unearth	0.23
+Unwilling Ingredient	-0.27
+Urban Daggertooth	1.15
+Utopia Sprawl	-0.73
+Vampire Lacerator	0.05
+Vampire Sovereign	1.64
+Vault Skirge	0.36
+Vendetta	-0.06
+Vermin Gorger	0.04
+Village Rites	-0.57
+Vines of Vastwood	-0.35
+Vizier of Tumbling Sands	-1.21
+Voracious Varmint	0.42
+Voracious Vermin	0.35
+Vulshok Morningstar	-0.44
+Wall of Roots	0.86
+Warship Scout	-1.39
+Wary Farmer	1.51
+Weakstone's Subjugation	-0.61
+Werebear	0.55
+Wild Growth	-0.61
+Wild Rose Rebellion	-1.10
+Wildfire Elemental	-0.47
+Winding Way	-0.86
+Winter Eladrin	-0.47
+Wither and Bloom	0.48
+Witness Protection	-0.20
+Witty Roastmaster	-0.93
+Wolf Cove Villager	0.56
+Wrangle	-0.22
+Wreckage Wickerfolk	0.25
+Wrenn's Resolve	-0.33
+Writhing Chrysalis	-1.34
+You Meet in a Tavern	-0.56
+Young Blue Dragon	-1.84
+Zephyr Winder	-0.51
