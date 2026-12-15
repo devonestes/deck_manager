@@ -28,14 +28,17 @@ defmodule Doppelgang.Agents.Rules do
       nonland card is at least 25%. Takes their burn if it has creatures to
       protect, otherwise their counter spells first.
     * Burn: at the opponent's face if the burn it can cast now is lethal;
-      otherwise at their best creature it can target (an attacking one
-      first), and at their face only when there's none. A creature is burned when it
-      attacks, in the opponent's end step, or whenever they can't counter
-      it. Burn at the face is cast when the opponent can't counter it (they
-      can't make UU, or card counting says they hold no counter spell);
-      otherwise when the chance they hold one is at most `end_step_risk:` in
-      their end step (default 1.0, always) or `bolt_risk:` at other times
-      (default 0.0, never). Never on top of its own spell.
+      otherwise at the best of their creatures it would kill (an attacking
+      one first), with the cheapest burn that does it. A creature is burned
+      when it attacks, in the opponent's end step, or whenever they can't
+      counter it. Burn goes at the face only when that's worth a card: it's
+      lethal, their life is within reach of its burn plus its creatures'
+      power, or fewer than one in seven of their unseen cards is a creature.
+      Then it's cast when the opponent can't counter it (they can't make
+      UU, or card counting says they hold no counter spell); otherwise when
+      the chance they hold one is at most `end_step_risk:` in their end
+      step (default 1.0, always) or `bolt_risk:` at other times (default
+      0.0, never). Never on top of its own spell.
     * Counter spells: counters the opponent's spell on top of the stack if
       it targets one of its spells, or if it's burn aimed at it that would
       leave it at `counter_at:` life or less (default 6). With two or more
@@ -49,7 +52,10 @@ defmodule Doppelgang.Agents.Rules do
     * Attacking: predicts the opponent's best block for each attacker (one
       or two blockers, judged from their side) and attacks with those they
       can't block profitably, or that would trade when it's ahead in the
-      race (fewer turns to kill them than they need). Then keeps back enough
+      race (fewer turns to kill them than they need). Creatures with a {T}
+      ability other than mana stay home to use it; against something that
+      destroys tapped creatures (Royal Assassin), only creatures with
+      vigilance attack, unless it's ahead in the race. Then keeps back enough
       untapped creatures that the opponent's swing back next turn isn't
       lethal, counting which can legally block which (flying, reach). If
       the attack is lethal however they block, attacks with everything.
@@ -208,7 +214,8 @@ defmodule Doppelgang.Agents.Rules do
       case context.requirement do
         :any ->
           # The spell being cast is on the stack now, not in hand: count it too.
-          burn_target(view, casting_damage(view, context.spell))
+          damage = casting_damage(view, context.spell)
+          burn_target(view, damage, damage)
 
         :spell ->
           spell =
@@ -220,7 +227,8 @@ defmodule Doppelgang.Agents.Rules do
           {:player, opponent(view)}
 
         :creature ->
-          burn_target(view, casting_damage(view, context.spell))
+          damage = casting_damage(view, context.spell)
+          burn_target(view, damage, damage)
       end
 
     face = {:target, {:player, opponent(view)}}
@@ -377,32 +385,61 @@ defmodule Doppelgang.Agents.Rules do
 
   defp knows_deck?(config), do: config.counting and config.opponent_deck != nil
 
-  # Lethal at their face, else their best creature, else their face. `casting` is
-  # burn already on its way (cast but still being targeted).
-  defp burn_target(view, casting \\ 0) do
+  # Lethal at their face, else the best of their creatures `damage` would kill (an attacking
+  # one first), else their face. `casting` is burn already on its way (cast but still
+  # being targeted).
+  defp burn_target(view, damage, casting \\ 0) do
     opponent = opponent(view)
+
+    killable =
+      for c <- creatures(view, opponent),
+          not Characteristics.has?(view, c, :hexproof),
+          not Characteristics.has?(view, c, :indestructible),
+          Characteristics.toughness(view, c) - c.damage <= damage,
+          do: c
 
     cond do
       lethal?(view, casting) ->
         {:player, opponent}
 
-      (theirs = creatures(view, opponent)) != [] ->
-        targetable = Enum.reject(theirs, &Characteristics.has?(view, &1, :hexproof))
+      killable != [] ->
+        best =
+          Enum.max_by(killable, fn c ->
+            {if(c.id in view.attackers, do: 1, else: 0), Fight.value(view, c)}
+          end)
 
-        if targetable == [] do
-          {:player, opponent}
-        else
-          best =
-            Enum.max_by(targetable, fn c ->
-              {if(c.id in view.attackers, do: 1, else: 0), Fight.value(view, c)}
-            end)
-
-          {:permanent, best.id}
-        end
+        {:permanent, best.id}
 
       true ->
         {:player, opponent}
     end
+  end
+
+  # Burn at the face is worth a card only when it helps win soon: it's lethal, or their
+  # life is within reach of the burn in hand plus its creatures' attack, or their deck has
+  # little left that's worth burning instead.
+  defp face_worthwhile?(view, config) do
+    power =
+      view
+      |> creatures(view.player)
+      |> Enum.map(&max(Characteristics.power(view, &1), 0))
+      |> Enum.sum()
+
+    lethal?(view) or view.players[opponent(view)].life <= burn_potential(view) + power or
+      few_targets?(view, config)
+  end
+
+  # Fewer than one card in seven of what they haven't shown is a creature.
+  defp few_targets?(_view, %{opponent_deck: nil}), do: false
+
+  defp few_targets?(view, config) do
+    unseen = Knowledge.unseen(view, opponent(view), config.opponent_deck)
+    total = unseen |> Map.values() |> Enum.sum()
+
+    creatures =
+      for {name, n} <- unseen, Card.creature?(Card.get(name)), reduce: 0, do: (sum -> sum + n)
+
+    total == 0 or creatures / total < 1 / 7
   end
 
   # Lethal if the burn in hand that the mana available can pay for, plus `casting` (damage
@@ -440,11 +477,18 @@ defmodule Doppelgang.Agents.Rules do
     end
   end
 
+  # Of the burn it could cast, the cheapest that kills a creature worth burning now, else
+  # the biggest at the face if that's worth it now.
   defp burn_to_cast(view, options, config) do
     on_top_of_mine? = match?([%{controller: c} | _] when c == view.player, view.stack)
-    id = castable(view, options, :burn)
 
-    if id && not on_top_of_mine? do
+    burns =
+      for {:cast, id} <- options,
+          card = object(view.hand, id).card,
+          Card.role(card) == :burn,
+          do: {id, card, damage(card)}
+
+    if burns != [] and not on_top_of_mine? do
       opponent = opponent(view)
 
       risk =
@@ -452,21 +496,40 @@ defmodule Doppelgang.Agents.Rules do
 
       their_end_step? = view.active == opponent and view.step == :end
 
-      cast? =
-        case burn_target(view) do
-          {:permanent, creature} ->
-            attacking? = view.active == opponent and creature in view.attackers
-            attacking? or their_end_step? or risk == 0.0
+      choices =
+        for {id, card, damage} <- burns do
+          target =
+            if :any in Card.targets(card),
+              do: burn_target(view, damage),
+              else: {:player, opponent}
 
-          {:player, _} ->
-            cond do
-              lethal?(view) or risk == 0.0 -> true
-              their_end_step? -> risk <= config.end_step_risk
-              true -> risk <= config.bolt_risk
+          cast? =
+            case target do
+              {:permanent, creature} ->
+                attacking? = view.active == opponent and creature in view.attackers
+                attacking? or their_end_step? or risk == 0.0
+
+              {:player, _} ->
+                face_worthwhile?(view, config) and
+                  cond do
+                    lethal?(view) or risk == 0.0 -> true
+                    their_end_step? -> risk <= config.end_step_risk
+                    true -> risk <= config.bolt_risk
+                  end
             end
-        end
 
-      if cast?, do: {:cast, id}
+          {id, target, damage, cast?}
+        end
+        |> Enum.filter(&elem(&1, 3))
+
+      at_creature = for {id, {:permanent, _}, damage, _} <- choices, do: {id, damage}
+      at_face = for {id, {:player, _}, damage, _} <- choices, do: {id, damage}
+
+      cond do
+        at_creature != [] -> {:cast, at_creature |> Enum.min_by(&elem(&1, 1)) |> elem(0)}
+        at_face != [] -> {:cast, at_face |> Enum.max_by(&elem(&1, 1)) |> elem(0)}
+        true -> nil
+      end
     end
   end
 
@@ -544,12 +607,34 @@ defmodule Doppelgang.Agents.Rules do
 
       true ->
         racing? = race(view, me) < race(view, opponent)
+        punished? = punishes_tapped?(view, opponent) and not racing?
 
         attackers
+        |> Enum.reject(&taps_for_more?(&1))
+        |> Enum.reject(&(punished? and not Characteristics.has?(view, &1, :vigilance)))
         |> Enum.filter(&good_attack?(view, &1, blockers, racing?, config))
         |> keep_defenders(view)
         |> Enum.map(& &1.id)
     end
+  end
+
+  # A creature whose {T} ability (other than mana) is worth more than its attack, like a
+  # pinger or Royal Assassin: it stays home to use it.
+  defp taps_for_more?(creature) do
+    Enum.any?(Card.abilities(creature.card), &match?(%{kind: :activated, cost: [:tap | _]}, &1))
+  end
+
+  # They have something that destroys tapped creatures (Royal Assassin): an attacker that
+  # taps will still be tapped on their turn.
+  defp punishes_tapped?(view, p) do
+    view
+    |> creatures(p)
+    |> Enum.any?(fn c ->
+      Enum.any?(
+        Card.abilities(c.card),
+        &match?(%{kind: :activated, targets: [:tapped_creature]}, &1)
+      )
+    end)
   end
 
   # Turns each player needs to kill the other with the creatures they have now.

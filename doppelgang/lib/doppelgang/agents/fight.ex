@@ -14,7 +14,9 @@ defmodule Doppelgang.Agents.Fight do
 
   `value/2` scores a creature for trading purposes. The weights are a
   starting point written by hand: power counts most, toughness half as
-  much, and each keyword adds what it tends to be worth in combat.
+  much, each keyword adds what it tends to be worth in combat, and other
+  abilities what they do (a pinger, a battle cry, a dies trigger that
+  leaves something behind).
   """
 
   alias Doppelgang.Characteristics
@@ -45,9 +47,57 @@ defmodule Doppelgang.Agents.Fight do
     double = if :double_strike in keywords, do: power, else: 0
     defender = if :defender in keywords, do: power, else: 0
 
-    0.5 + power + double - defender + 0.5 * toughness +
-      Enum.sum(for k <- keywords, do: Map.get(@keyword_value, k, 0))
+    base =
+      0.5 + power + double - defender + 0.5 * toughness +
+        Enum.sum(for k <- keywords, do: Map.get(@keyword_value, k, 0))
+
+    max(base + abilities_value(creature.card), 0.25)
   end
+
+  # What its other abilities add: an ability it can use again and again is worth about
+  # two uses, a sacrifice ability half of one (it's a trade it can make by itself). A
+  # dies trigger is what it leaves behind, so it's taken off: a creature that becomes
+  # something as good when it dies costs little to lose. Enters triggers have done their
+  # work by the time it's on the battlefield.
+  defp abilities_value(card) do
+    activated =
+      for ability <- card.abilities do
+        case ability do
+          %{kind: :mana} ->
+            0.5
+
+          %{kind: :activated, cost: cost, effects: effects} ->
+            use = Enum.sum(for e <- effects, do: effect_value(e))
+            if :sacrifice in cost, do: 0.5 * use, else: 2.0 * use
+        end
+      end
+
+    triggered =
+      for trigger <- card.triggers do
+        case trigger do
+          %{when: :attacks, effects: effects} -> Enum.sum(for e <- effects, do: effect_value(e))
+          %{when: :dies, effects: effects} -> -Enum.sum(for e <- effects, do: effect_value(e))
+          _ -> 0.0
+        end
+      end
+
+    Enum.sum(activated) + Enum.sum(triggered)
+  end
+
+  defp effect_value({:damage, n, _}), do: 1.0 * n
+  defp effect_value({:destroy, _}), do: 1.5
+  defp effect_value({:pump, power, toughness, :source}), do: 0.25 * (power + toughness)
+  defp effect_value({:pump_attackers, power, _toughness, _}), do: 1.0 * power
+
+  defp effect_value({:create_tokens, n, name}) do
+    token = Doppelgang.Card.token(name)
+
+    n *
+      (0.5 + token.power + 0.5 * token.toughness +
+         Enum.sum(for k <- token.keywords, do: Map.get(@keyword_value, k, 0)))
+  end
+
+  defp effect_value(_effect), do: 0.0
 
   @doc """
   The outcome of `attacker` being blocked by `blockers` (none: unblocked):
