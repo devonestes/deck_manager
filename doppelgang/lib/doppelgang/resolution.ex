@@ -52,7 +52,18 @@ defmodule Doppelgang.Resolution do
       name that matches (copies of a card are interchangeable).
   """
 
-  alias Doppelgang.{Card, Characteristics, Damage, Decision, Mana, Object, State, Target, Turn}
+  alias Doppelgang.{
+    Card,
+    Casting,
+    Characteristics,
+    Damage,
+    Decision,
+    Mana,
+    Object,
+    State,
+    Target,
+    Turn
+  }
 
   def resolve_top(%State{stack: [spell | _]} = s) do
     cond do
@@ -74,7 +85,14 @@ defmodule Doppelgang.Resolution do
         s = State.event(s, {:resolve, spell.card.name, spell.id})
         {object, s} = State.move(s, spell.controller, :stack, spell.id, :battlefield)
         # 614.1c: "enters with counters" puts them on as it enters, before anything sees it.
-        s = State.update_permanent(s, object.id, &%{&1 | counters: object.card.enters_with})
+        # 702.138c: "escapes with" counters, if it was cast with escape.
+        counters =
+          if spell.cast_with == :escape,
+            do:
+              Map.merge(object.card.enters_with, object.card.escapes_with, fn _, a, b -> a + b end),
+            else: object.card.enters_with
+
+        s = State.update_permanent(s, object.id, &%{&1 | counters: counters})
         # 303.4f: an Aura spell enters attached to its target.
         s =
           case spell.targets do
@@ -489,6 +507,8 @@ defmodule Doppelgang.Resolution do
 
   defp holds?(_s, spell, :kicked), do: spell.kicked
   defp holds?(_s, spell, :bargained), do: spell.bargained
+  defp holds?(_s, spell, :cast_from_graveyard), do: spell.cast_from == :graveyard
+  defp holds?(_s, spell, :not_cast_from_hand), do: spell.cast_from != :hand
 
   # Void: "if a nonland permanent left the battlefield this turn or a spell was warped this
   # turn".
@@ -524,8 +544,22 @@ defmodule Doppelgang.Resolution do
   # (702.34a: to exile, if cast with flashback; 702.27a: to its owner's hand, with buyback).
   defp finish(s, spell) do
     to = if spell.buyback and not spell.flashback, do: :hand, else: off_stack(spell)
-    {_, s} = State.move(s, spell.owner, :stack, spell.id, to)
-    if to == :hand, do: State.event(s, {:buyback, spell.owner, spell.card.name}), else: s
+
+    # 702.88a: rebound, cast from the hand, exiles it instead, to be cast at the next upkeep.
+    if spell.card.rebound and spell.cast_from == :hand and to == :graveyard do
+      {exiled, s} = State.move(s, spell.owner, :stack, spell.id, :exile)
+
+      State.update_player(s, spell.owner, fn player ->
+        exile =
+          for o <- player.exile,
+              do: if(o.id == exiled.id, do: %{o | may_cast: {:rebound, s.turn}}, else: o)
+
+        %{player | exile: exile}
+      end)
+    else
+      {_, s} = State.move(s, spell.owner, :stack, spell.id, to)
+      if to == :hand, do: State.event(s, {:buyback, spell.owner, spell.card.name}), else: s
+    end
   end
 
   defp off_stack(%Object{flashback: true}), do: :exile
@@ -643,6 +677,9 @@ defmodule Doppelgang.Resolution do
   defp target_index({:surveil, _n, who}), do: who
   defp target_index({:copy_spell, _id, _n}), do: nil
   defp target_index({:sacrifice, i}), do: i
+  defp target_index({:return_to_battlefield, i}), do: i
+  defp target_index({:rebound}), do: nil
+  defp target_index({:cast_rebound, _id}), do: :you
   defp target_index({:warp_exile, i}), do: i
 
   defp apply_effect(s, {:damage, amount, _}, spell, target),
@@ -960,6 +997,46 @@ defmodule Doppelgang.Resolution do
 
   defp apply_effect(_s, {:pay_any_energy, effect}, spell, nil),
     do: {:choice, {:pay_any_energy, spell.controller, effect}}
+
+  # A card returned from its owner's graveyard to the battlefield, under the control of the
+  # effect's controller (it's their graveyard). It enters with its counters (614.1c).
+  defp apply_effect(s, {:return_to_battlefield, _}, spell, {:card, id}) do
+    p = spell.controller
+    {o, s} = State.move(s, p, :graveyard, id, :battlefield)
+
+    s
+    |> State.update_permanent(o.id, &%{&1 | counters: o.card.enters_with})
+    |> State.event({:put_onto_battlefield, p, o.card.name, o.id})
+  end
+
+  # 702.88a: "you may cast this card from exile without paying its mana cost", if it's
+  # still there; whether or not they do, it isn't rebound again. The ability leaves the
+  # stack first, then the card is cast (608.2g); the caster then gets priority.
+  defp apply_effect(s, {:rebound}, spell, nil) do
+    p = spell.controller
+    id = spell.ability.source
+
+    case Enum.find(State.player(s, p).exile, &(&1.id == id)) do
+      %{may_cast: {:rebound, _}} = card ->
+        s =
+          State.update_player(s, p, fn player ->
+            exile = for o <- player.exile, do: if(o.id == id, do: %{o | may_cast: nil}, else: o)
+            %{player | exile: exile}
+          end)
+
+        if Casting.castable?(s, p, card, :rebound),
+          do: {:choice, {:may, p, [{:cast_rebound, id}]}, s},
+          else: s
+
+      _ ->
+        s
+    end
+  end
+
+  defp apply_effect(s, {:cast_rebound, id}, spell, {:player, p}) do
+    s = %{s | stack: Enum.reject(s.stack, &(&1.id == spell.id)), pending: nil}
+    Casting.cast_by_effect(s, p, id, :rebound)
+  end
 
   # 701.17a: its controller sacrifices it (evoke, blitz).
   defp apply_effect(s, {:sacrifice, _}, _spell, {:permanent, id}) do

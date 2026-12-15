@@ -455,6 +455,26 @@ defmodule Doppelgang.Oracle do
         alternative = %{kind: :alternative, cost: cost, condition: condition}
         {add(card, :alternative_costs, [alternative]), spell_text, tokens}
 
+      # 702.138a: escape, an alternative cost to cast it from the graveyard.
+      match = Regex.run(~r/^Escape—(.+?)\.?$/, line) ->
+        {Map.put(card, :escape, cost(Enum.at(match, 1))), spell_text, tokens}
+
+      # 702.138c: "This creature escapes with two +1/+1 counters on it."
+      match = Regex.run(~r/^~ escapes with #{@number} \+1\/\+1 counters? on it\.$/, line) ->
+        {Map.put(card, :escapes_with, %{p1p1: number(Enum.at(match, 1))}), spell_text, tokens}
+
+      # 702.81a retrace, 702.88a rebound.
+      line in ["Retrace", "Rebound"] ->
+        {Map.put(
+           card,
+           known(%{"Retrace" => :retrace, "Rebound" => :rebound}, line, "keyword"),
+           true
+         ), spell_text, tokens}
+
+      # 702.143a: foretell.
+      match = Regex.run(~r/^Foretell ((?:\{[^}]+\})+)$/, line) ->
+        {Map.put(card, :foretell, mana_cost(Enum.at(match, 1))), spell_text, tokens}
+
       # 702.166a: bargain.
       line == "Bargain" ->
         {Map.put(card, :bargain, true), spell_text, tokens}
@@ -771,6 +791,19 @@ defmodule Doppelgang.Oracle do
         [_, n, what] = match
         List.duplicate({:sacrifice_a, sacrifice_requirement("a " <> what)}, number(n))
 
+      # "Tap three untapped white creatures you control" (not a {T} cost: 302.6 doesn't apply).
+      match = Regex.run(~r/^Tap #{@number} untapped (?:(\w+) )?creatures you control$/, part) ->
+        [_, n | colour] = match ++ [""]
+        filters = for c <- colour, c != "", do: {:colours, [colour(c)]}
+        List.duplicate({:tap_a, {:creature, filters ++ [{:controller, :you}]}}, number(n))
+
+      part == "Discard a card" ->
+        {:discard_a, :any}
+
+      # Escape: "Exile three other cards from your graveyard".
+      match = Regex.run(~r/^Exile #{@number} other cards from your graveyard$/, part) ->
+        List.duplicate({:exile_a, :other_card}, number(Enum.at(match, 1)))
+
       match = Regex.run(~r/^Pay (\d+) life$/, part) ->
         {:life, String.to_integer(Enum.at(match, 1))}
 
@@ -894,13 +927,19 @@ defmodule Doppelgang.Oracle do
   defp sentences([<<"if ", text::binary>> = sentence | rest], ctx)
        when binary_part(text, 0, 4) in ["~ wa", "it w"] do
     {condition, then} =
-      case Regex.run(~r/^if (?:~|it) (was kicked|was bargained), (.+)$/, sentence) do
+      case Regex.run(
+             ~r/^if (?:~|it) (was kicked|was bargained|was cast from a graveyard|wasn't cast from your hand), (.+)$/,
+             sentence
+           ) do
         [_, condition, then] ->
-          {known(
-             %{"was kicked" => :kicked, "was bargained" => :bargained},
-             condition,
-             "condition"
-           ), then}
+          conditions = %{
+            "was kicked" => :kicked,
+            "was bargained" => :bargained,
+            "was cast from a graveyard" => :cast_from_graveyard,
+            "wasn't cast from your hand" => :not_cast_from_hand
+          }
+
+          {known(conditions, condition, "condition"), then}
 
         nil ->
           throw({:unsupported, sentence})
@@ -1241,6 +1280,11 @@ defmodule Doppelgang.Oracle do
           end
 
         emit(ctx, {:return_chosen, requirement})
+
+      # A card from a graveyard put onto the battlefield.
+      match = Regex.run(~r/^return (#{@target}) to the battlefield$/, text) ->
+        {what, ctx} = object(Enum.at(match, 1), ctx)
+        emit(ctx, {:return_to_battlefield, what})
 
       match = Regex.run(~r/^return (#{@object}) to (?:its owner's|your) hand$/, text) ->
         {what, ctx} = object(Enum.at(match, 1), ctx)

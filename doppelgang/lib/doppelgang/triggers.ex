@@ -175,11 +175,20 @@ defmodule Doppelgang.Triggers do
     end
   end
 
+  # 702.88a: rebound, "at the beginning of your next upkeep, you may cast this card from
+  # exile without paying its mana cost".
   defp triggered(s, {:step, :upkeep}) do
-    for o <- s.battlefield,
-        o.controller == s.active,
-        t <- triggers(o.card, :your_upkeep),
-        do: ability(o.controller, o.id, o.card, t)
+    rebound =
+      for %{may_cast: {:rebound, _}} = o <- State.player(s, s.active).exile do
+        ability(s.active, o.id, o.card, %{when: :rebound, targets: [], effects: [{:rebound}]})
+      end
+
+    for(
+      o <- s.battlefield,
+      o.controller == s.active,
+      t <- triggers(o.card, :your_upkeep),
+      do: ability(o.controller, o.id, o.card, t)
+    ) ++ rebound
   end
 
   defp triggered(_s, _event), do: []

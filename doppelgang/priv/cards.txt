@@ -1510,3 +1510,55 @@ Creature — Whale 3/5
 Flying
 When this creature enters, surveil 2. (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)
 Warp {1}{U} (You may cast this card from your hand for its warp cost. Exile this creature at the beginning of the next end step, then you may cast it from exile on a later turn.)
+
+Battle Screech {2}{W}{W}
+Sorcery
+Create two 1/1 white Bird creature tokens with flying.
+Flashback—Tap three untapped white creatures you control. (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Behold the Multiverse {3}{U}
+Instant
+Scry 2, then draw two cards.
+Foretell {1}{U} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)
+
+Dread Return {2}{B}{B}
+Sorcery
+Return target creature card from your graveyard to the battlefield.
+Flashback—Sacrifice three creatures. (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Ephemerate {W}
+Instant
+Exile target creature you control, then return it to the battlefield under its owner's control.
+Rebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.)
+
+Plunder the Trollshaws {1}{U}
+Instant
+Draw a card. If this spell was cast from a graveyard, draw two cards instead.
+Flashback {3}{U} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Raven's Crime {B}
+Sorcery
+Target player discards a card.
+Retrace (You may cast this card from your graveyard by discarding a land card in addition to paying its other costs.)
+
+Sarulf's Packmate {3}{G}
+Creature — Wolf 3/3
+When this creature enters, draw a card.
+Foretell {1}{G} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)
+
+Twinned Vision {1}{U/R}
+Instant
+Draw a card. If this spell wasn't cast from your hand, draw two cards instead.
+Flashback—{1}{U/R}{U/R}, Discard a card. (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Underworld Charger {2}{B}
+Creature — Nightmare Horse 3/3
+This creature can't block.
+Escape—{4}{B}, Exile three other cards from your graveyard. (You may cast this card from your graveyard for its escape cost.)
+This creature escapes with two +1/+1 counters on it.
+
+Underworld Rage-Hound {1}{R}
+Creature — Elemental Dog 3/1
+This creature attacks each combat if able.
+Escape—{3}{R}, Exile three other cards from your graveyard. (You may cast this card from your graveyard for its escape cost.)
+This creature escapes with a +1/+1 counter on it.

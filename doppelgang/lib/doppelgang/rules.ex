@@ -52,6 +52,7 @@ defmodule Doppelgang.Rules do
 
   def decision(%State{pending: {:casting, _, _, _, _}} = s), do: Casting.decision(s)
   def decision(%State{pending: {:announcing, _, _, _, _}} = s), do: Casting.decision(s)
+  def decision(%State{pending: {:foretelling, _, _, _}} = s), do: Casting.decision(s)
   def decision(%State{pending: {:resolving, _, _, _}} = s), do: Resolution.decision(s)
   def decision(%State{pending: {:trigger_targets, _, _, _, _}} = s), do: Triggers.decision(s)
 
@@ -64,7 +65,7 @@ defmodule Doppelgang.Rules do
   def decision(%State{priority: p} = s) when p != nil do
     options =
       [:pass | land_plays(s, p) ++ Casting.options(s, p) ++ mana_abilities(s, p)] ++
-        Activation.options(s, p)
+        Activation.options(s, p) ++ Casting.foretell_options(s, p)
 
     %Decision{player: p, kind: :priority, options: options}
   end
@@ -126,11 +127,13 @@ defmodule Doppelgang.Rules do
   end
 
   def apply(%State{pending: {:casting, _, _, _, _}} = s, {kind, _} = action)
-      when kind in [:target, :pay, :delve, :sacrifice],
+      when kind in [:target, :pay, :delve, :sacrifice, :tap, :discard, :exile],
       do: Casting.apply(s, action)
 
   def apply(%State{pending: {:announcing, _, _, _, _}} = s, action),
     do: Casting.apply(s, action)
+
+  def apply(%State{pending: {:foretelling, _, _, _}} = s, action), do: Casting.apply(s, action)
 
   def apply(%State{pending: {:resolving, _, _, _}} = s, action),
     do: s |> Resolution.apply(action) |> after_resolution()
@@ -162,6 +165,7 @@ defmodule Doppelgang.Rules do
   def apply(%State{} = s, {:activate_in_hand, id, i}), do: Activation.start_in_hand(s, id, i)
   def apply(%State{} = s, {:flashback, id}), do: Casting.start_flashback(s, id)
   def apply(%State{} = s, {:cast_with, id, method}), do: Casting.start_with(s, id, method)
+  def apply(%State{} = s, {:foretell, id}), do: Casting.start_foretell(s, id)
 
   def apply(%State{} = s, {:activate_in_graveyard, id, i}),
     do: Activation.start_in_graveyard(s, id, i)

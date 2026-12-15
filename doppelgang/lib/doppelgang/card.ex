@@ -35,6 +35,14 @@ defmodule Doppelgang.Card do
   damage instead"). Conditions: `:kicked` (702.33d), `:bargained`.
   `flashback` is the cost (as for abilities: mana and life) for which the
   card can be cast from its owner's graveyard (702.34).
+  Casting from other zones: `escape` (702.138) is a cost for which it may
+  be cast from its owner's graveyard, and `escapes_with` the counters it
+  then enters with; with `retrace` (702.81) it may be cast from the
+  graveyard by also discarding a land card; with `rebound` (702.88), cast
+  from the hand, it's exiled as it resolves and may be cast again from
+  exile at its owner's next upkeep; `foretell` (702.143) is the cost for
+  which it may be cast once foretold. Conditions on how it was cast:
+  `:cast_from_graveyard`, `:not_cast_from_hand`.
   `alternative_costs` (118.9) are other costs it may be cast for from
   the hand, each `%{kind: kind, cost: [part], condition: condition}`:
   kinds `:evoke` (702.74), `:spectacle` (702.137, condition
@@ -171,7 +179,12 @@ defmodule Doppelgang.Card do
     bargain: false,
     replicate: nil,
     escalate: nil,
-    alternative_costs: []
+    alternative_costs: [],
+    escape: nil,
+    escapes_with: %{},
+    retrace: false,
+    rebound: false,
+    foretell: nil
   ]
 
   @type t :: %__MODULE__{}

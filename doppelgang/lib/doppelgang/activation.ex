@@ -74,8 +74,9 @@ defmodule Doppelgang.Activation do
   defp payable?(_s, _p, _o, :discard, _except), do: true
   defp payable?(_s, _p, _o, :exile_from_graveyard, _except), do: true
 
-  defp payable?(s, p, o, {:sacrifice_a, _} = cost, _except),
-    do: Casting.can_sacrifice?(s, p, [cost], o.id)
+  defp payable?(s, p, o, {kind, _} = cost, _except)
+       when kind in [:sacrifice_a, :tap_a, :discard_a, :exile_a],
+       do: Casting.can_pay?(s, p, [cost], o.id, o.id)
 
   defp payable?(s, p, _o, {:mana, symbols}, except), do: Mana.affordable?(s, p, symbols, except)
   # 119.4: a player can pay life only if their life total is at least the payment.
@@ -106,7 +107,7 @@ defmodule Doppelgang.Activation do
   defp put_on_stack(s, p, source, ability) do
     id = source.id
     mana = for({:mana, symbols} <- ability.cost, symbol <- symbols, do: symbol)
-    other = Enum.reject(ability.cost, &(match?({:mana, _}, &1) or match?({:sacrifice_a, _}, &1)))
+    other = Enum.reject(ability.cost, &(match?({:mana, _}, &1) or Casting.choice_cost?(&1)))
 
     object = %Object{
       id: s.next_id,

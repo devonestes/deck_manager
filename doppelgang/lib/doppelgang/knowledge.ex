@@ -231,6 +231,10 @@ defmodule Doppelgang.Knowledge do
   defp track({:flashback, p, _}, t, p, _, _, _),
     do: %{t | hand: t.hand + 1, cards_seen: t.cards_seen - 1}
 
+  # A foretold card leaves the hand face down (702.143a).
+  defp track({:foretell, p, _}, t, p, _, _, _),
+    do: %{t | hand: t.hand - 1, cards_seen: t.cards_seen + 1}
+
   defp track({:cast_from, p, _, _}, t, p, _, _, _),
     do: %{t | hand: t.hand + 1, cards_seen: t.cards_seen - 1}
 
