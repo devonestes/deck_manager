@@ -281,8 +281,25 @@ defmodule Doppelgang.Agents.Rules do
     {:search, land.id}
   end
 
+  # Kicked whenever it can pay for it.
+  defp decide(_view, %Decision{kind: :kicker}, _config), do: :kick
+
+  # Sacrificing for a cost: what it would give up (`Spells.fodder/2`), else the least
+  # valuable.
+  defp decide(view, %Decision{kind: :sacrifice, options: options}, _config) do
+    ids = for {:sacrifice, id} <- options, do: id
+
+    case Spells.fodder(view, ids) do
+      nil -> {:sacrifice, Enum.min_by(ids, &Fight.value(view, object(view.battlefield, &1)))}
+      o -> {:sacrifice, o.id}
+    end
+  end
+
   # Flashback: a card it could cast from its graveyard is judged as if it were in hand.
+  # Spells and abilities that cost sacrificing a permanent only with something it would
+  # give up.
   defp decide(view, %Decision{kind: :priority, options: options}, config) do
+    options = Enum.filter(options, &(not needs_sacrifice?(view, &1) or fodder?(view)))
     flashback = for {:flashback, id} <- options, do: id
 
     if flashback == [] do
@@ -411,6 +428,23 @@ defmodule Doppelgang.Agents.Rules do
   end
 
   ## Priority
+
+  defp needs_sacrifice?(view, {:cast, id}) do
+    card = object(view.hand, id).card
+    Enum.any?(card.additional_costs, &match?({:sacrifice_a, _}, &1))
+  end
+
+  defp needs_sacrifice?(view, {:activate, id, i}) do
+    ability = Enum.at(Card.abilities(object(view.battlefield, id).card), i)
+    Enum.any?(ability.cost, &match?({:sacrifice_a, _}, &1))
+  end
+
+  defp needs_sacrifice?(_view, _option), do: false
+
+  defp fodder?(view) do
+    mine = for o <- view.battlefield, o.controller == view.player, do: o.id
+    Spells.fodder(view, mine) != nil
+  end
 
   defp priority(view, options, config) do
     land_to_play(view, options) || fetch_to_crack(view, options, config) ||

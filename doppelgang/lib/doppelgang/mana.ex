@@ -102,7 +102,7 @@ defmodule Doppelgang.Mana do
 
       # 701.17a: sacrificing it moves it to its owner's graveyard.
       :sacrifice, s ->
-        s |> State.leave_battlefield(State.permanent(s, id), :graveyard) |> elem(1)
+        State.sacrifice(s, p, State.permanent(s, id))
     end)
     |> State.update_player(p, &%{&1 | mana: add(&1.mana, ability.add)})
     |> State.event({:add_mana, p, object.card.name, ability.add})

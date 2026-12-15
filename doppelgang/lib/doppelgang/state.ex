@@ -135,7 +135,8 @@ defmodule Doppelgang.State do
         deathtouched: false,
         counters: %{},
         targets: [],
-        summoning_sick: to == :battlefield
+        summoning_sick: to == :battlefield,
+        kicked: from == :stack and to == :battlefield and object.kicked
     }
 
     {object, put(%{s | next_id: s.next_id + 1}, p, to, object, position)}
@@ -243,6 +244,15 @@ defmodule Doppelgang.State do
       s
       | exiled_by: Map.put(s.exiled_by, source, %{entry | cards: entry.cards ++ [{owner, card}]})
     }
+  end
+
+  @doc """
+  701.17a: `p` sacrifices a permanent: it goes to its owner's graveyard,
+  and "whenever you sacrifice a permanent" can see it.
+  """
+  def sacrifice(s, p, %Object{} = object) do
+    {_, s} = leave_battlefield(s, object, :graveyard)
+    event(s, {:sacrifice, p, object.card.name, object.id})
   end
 
   @doc "A continuous effect on a permanent until end of turn (611.2a)."

@@ -255,6 +255,23 @@ defmodule Doppelgang.Agents.Spells do
 
   # The source is about to die: the opponent's spell on the stack kills it, or the fight it's
   # in does.
+  @doc """
+  What it would sacrifice for a cost ("Sacrifice a creature"): a creature
+  that's about to die anyway, else a token worth little (an Eldrazi Spawn, a
+  Treasure); nil if there's nothing it would give up. `allowed` are the ids
+  it may choose from.
+  """
+  def fodder(view, allowed) do
+    mine = for o <- view.battlefield, o.id in allowed, do: o
+
+    Enum.find(mine, &(Card.creature?(&1.card) and doomed?(view, &1))) ||
+      mine
+      |> Enum.filter(&(&1.token and cheap?(view, &1)))
+      |> Enum.min_by(&Fight.value(view, &1), fn -> nil end)
+  end
+
+  defp cheap?(view, o), do: Fight.value(view, o) <= 1.0
+
   defp doomed?(view, source) do
     on_stack =
       case view.stack do

@@ -19,6 +19,13 @@ defmodule Doppelgang.Card do
   includes `:exile_from_graveyard`. An ability with `sorcery: true` can be
   activated only when its controller could cast a sorcery (602.5d).
   `ward` is the cost of its ward ability (702.21), if it has one.
+  `kicker` is its kicker cost (702.33), mana; `additional_costs` are costs
+  to cast it besides its mana cost (601.2b), such as `{:sacrifice_a,
+  requirement}`. An ability's cost may also include `{:sacrifice_a,
+  requirement}` ("Sacrifice a creature", "Sacrifice another creature").
+  Kicked effects: `{:if_kicked, effects}` happen only if it was kicked;
+  `{:kicked_replaces, index, effects}` replaces the effect at that index
+  if it was ("If this spell was kicked, it deals 4 damage instead").
   `flashback` is the cost (as for abilities: mana and life) for which the
   card can be cast from its owner's graveyard (702.34).
 
@@ -143,7 +150,9 @@ defmodule Doppelgang.Card do
     flashback: nil,
     enchant: nil,
     static: nil,
-    ward: nil
+    ward: nil,
+    kicker: nil,
+    additional_costs: []
   ]
 
   @type t :: %__MODULE__{}

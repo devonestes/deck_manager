@@ -70,6 +70,15 @@ defmodule Doppelgang.Triggers do
           do: ability(o.controller, o.id, o.card, t)
   end
 
+  # "Whenever you sacrifice a permanent" / "another permanent".
+  defp triggered(s, {:sacrifice, p, _name, id}) do
+    for o <- s.battlefield,
+        o.controller == p,
+        t <- o.card.triggers,
+        t.when == :you_sacrifice or (t.when == :you_sacrifice_another and o.id != id),
+        do: ability(p, o.id, o.card, t)
+  end
+
   # "When this leaves the battlefield" (603.6c, 603.10a).
   defp triggered(_s, {:leaves, owner, name, id, _to}) do
     card = Card.get_any(name)

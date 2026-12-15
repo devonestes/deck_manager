@@ -35,6 +35,7 @@ defmodule Doppelgang.Casting do
           not Card.land?(object.card),
           timely?(s, p, object.card),
           targetable?(s, p, object.card),
+          can_sacrifice?(s, p, object.card.additional_costs, nil),
           Mana.affordable?(s, p, delved(s, p, object.card, object.card.mana_cost)),
           do: {:cast, object.id}
 
@@ -88,6 +89,22 @@ defmodule Doppelgang.Casting do
 
   @doc "307.1: in a main phase of their own turn with an empty stack."
   def sorcery_speed?(s, p), do: p == s.active and s.step in [:main1, :main2] and s.stack == []
+
+  def decision(%State{pending: {:kicking, p, id, _cost}}),
+    do: %Decision{player: p, kind: :kicker, options: [:kick, :no_kick], context: %{spell: id}}
+
+  def decision(
+        %State{pending: {:casting, p, id, [{:cost, :sacrifice, requirement} | _], cost}} = s
+      ) do
+    options = for o <- sacrificeable(s, p, requirement, id, cost), do: {:sacrifice, o}
+
+    %Decision{
+      player: p,
+      kind: :sacrifice,
+      options: options,
+      context: %{spell: id, requirement: requirement}
+    }
+  end
 
   def decision(%State{pending: {:choosing_modes, p, id, _cost}} = s) do
     card = Enum.find(s.stack, &(&1.id == id)).card
@@ -158,10 +175,52 @@ defmodule Doppelgang.Casting do
   end
 
   # 601.2b: modes first, if it's modal; then targets.
+  # 601.2b: first whether to kick it, if its controller could pay that too; then modes.
   defp begin(s, p, spell, cost) do
+    kicker = spell.card.kicker
+
+    if kicker && Mana.affordable?(s, p, cost ++ kicker),
+      do: %{s | pending: {:kicking, p, spell.id, cost}},
+      else: choose_modes(s, p, spell, cost)
+  end
+
+  defp choose_modes(s, p, spell, cost) do
     if Card.mode_choices(spell.card),
       do: %{s | pending: {:choosing_modes, p, spell.id, cost}},
-      else: %{s | pending: {:casting, p, spell.id, Card.targets(spell.card), cost}}
+      else: continue(s, p, spell.id, Card.targets(spell.card) ++ cost_choices(spell.card), cost)
+  end
+
+  # Additional costs with a choice in them, paid after targets are chosen (601.2h).
+  defp cost_choices(card),
+    do: for({:sacrifice_a, r} <- card.additional_costs, do: {:cost, :sacrifice, r})
+
+  @doc "The choices a cost of sacrificing something adds to activating or casting."
+  def cost_choices_of(costs), do: for({:sacrifice_a, r} <- costs, do: {:cost, :sacrifice, r})
+
+  # What `p` could sacrifice for this requirement, for the spell or ability `id`: leaving
+  # the rest of the cost payable.
+  defp sacrificeable(s, p, requirement, id, cost) do
+    source = source_of(s, id)
+
+    for o <- s.battlefield,
+        o.controller == p,
+        Target.permanent?(s, o, requirement, p, source),
+        Mana.affordable?(s, p, cost, o.id),
+        do: o.id
+  end
+
+  defp source_of(s, id) do
+    case Enum.find(s.stack, &(&1.id == id)) do
+      %{ability: %{source: source}} -> source
+      _ -> nil
+    end
+  end
+
+  @doc "Whether `p` has something to sacrifice for each of these costs."
+  def can_sacrifice?(s, p, costs, source) do
+    Enum.all?(for({:sacrifice_a, r} <- costs, do: r), fn r ->
+      Enum.any?(s.battlefield, &(&1.controller == p and Target.permanent?(s, &1, r, p, source)))
+    end)
   end
 
   @doc """
@@ -188,6 +247,30 @@ defmodule Doppelgang.Casting do
     |> State.event({:cast, p, spell.card.name, spell.id})
   end
 
+  # 702.33d: kicked, it costs its kicker too.
+  def apply(%State{pending: {:kicking, p, id, cost}} = s, choice) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+
+    if choice == :kick do
+      s
+      |> State.update_spell(id, &%{&1 | kicked: true})
+      |> State.event({:kicked, p, id})
+      |> choose_modes(p, spell, cost ++ spell.card.kicker)
+    else
+      choose_modes(s, p, spell, cost)
+    end
+  end
+
+  # 701.17a: sacrificing a permanent as a cost.
+  def apply(
+        %State{pending: {:casting, p, id, [{:cost, :sacrifice, _} | rest], cost}} = s,
+        {:sacrifice, target}
+      ) do
+    s
+    |> State.sacrifice(p, State.permanent(s, target))
+    |> continue(p, id, rest, cost)
+  end
+
   # 700.2a: the chosen modes; targets are asked for only for those (the rest stay nil).
   def apply(%State{pending: {:choosing_modes, p, id, cost}} = s, {:modes, chosen}) do
     card = Enum.find(s.stack, &(&1.id == id)).card
@@ -200,7 +283,7 @@ defmodule Doppelgang.Casting do
     s
     |> State.update_spell(id, &%{&1 | modes: chosen})
     |> State.event({:modes, p, id, chosen})
-    |> continue(p, id, requirements, cost)
+    |> continue(p, id, requirements ++ cost_choices(card), cost)
   end
 
   def apply(%State{pending: {:casting, p, id, [_ | rest], cost}} = s, {:target, target}) do

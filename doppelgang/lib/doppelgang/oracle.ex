@@ -345,6 +345,22 @@ defmodule Doppelgang.Oracle do
         {add(card, :triggers, battle_cry ++ prowess ++ extort ++ living_weapon ++ for_mirrodin),
          spell_text, tokens}
 
+      # 702.33a: kicker, an optional additional cost.
+      match = Regex.run(~r/^Kicker ((?:\{[^}]+\})+)$/, line) ->
+        {Map.put(card, :kicker, mana_cost(Enum.at(match, 1))), spell_text, tokens}
+
+      # 601.2b: "As an additional cost to cast this spell, sacrifice a creature."
+      match = Regex.run(~r/^As an additional cost to cast ~, sacrifice (an? .+)\.$/, line) ->
+        {add(card, :additional_costs, [{:sacrifice_a, sacrifice_requirement(Enum.at(match, 1))}]),
+         spell_text, tokens}
+
+      # A restriction on the creature itself, kept with its keywords (`Doppelgang.Combat`).
+      line in ["~ can't block.", "~ can't attack.", "~ can't attack or block."] ->
+        restrictions =
+          restrictions(line |> String.replace_prefix("~ ", "") |> String.trim_trailing("."))
+
+        {Map.update(card, :keywords, restrictions, &(&1 ++ restrictions)), spell_text, tokens}
+
       # 702.21a: ward.
       match = Regex.run(~r/^Ward ((?:\{[^}]+\})+)$/, line) ->
         {Map.put(card, :ward, mana_cost(Enum.at(match, 1))), spell_text, tokens}
@@ -454,6 +470,12 @@ defmodule Doppelgang.Oracle do
 
   defp trigger(event, targets, effects), do: %{when: event, targets: targets, effects: effects}
 
+  # "a creature", "another creature", "an artifact or creature": what may be sacrificed,
+  # as a target requirement (though nothing is targeted).
+  defp sacrifice_requirement("another " <> what), do: requirement("another target " <> what)
+  defp sacrifice_requirement("an " <> what), do: requirement("target " <> what)
+  defp sacrifice_requirement("a " <> what), do: requirement("target " <> what)
+
   defp germ do
     {:ok, germ, %{}} = parse("Phyrexian Germ\nCreature — Phyrexian Germ 0/0")
     germ |> Map.drop([:name, :mana_cost]) |> Map.put(:colours, [:B])
@@ -522,6 +544,8 @@ defmodule Doppelgang.Oracle do
   defp events("~ dies"), do: [:dies]
   defp events("~ or another creature dies"), do: [:creature_dies]
   defp events("~ leaves the battlefield"), do: [:leaves]
+  defp events("you sacrifice a permanent"), do: [:you_sacrifice]
+  defp events("you sacrifice another permanent"), do: [:you_sacrifice_another]
   defp events("~ enters or dies"), do: [:enters, :dies]
   defp events("~ attacks"), do: [:attacks]
   defp events("the beginning of your upkeep"), do: [:your_upkeep]
@@ -544,6 +568,9 @@ defmodule Doppelgang.Oracle do
 
         part == "Exile ~ from your graveyard" ->
           :exile_from_graveyard
+
+        match = Regex.run(~r/^Sacrifice (an? .+|another .+)$/, part) ->
+          {:sacrifice_a, sacrifice_requirement(Enum.at(match, 1))}
 
         match = Regex.run(~r/^Pay (\d+) life$/, part) ->
           {:life, String.to_integer(Enum.at(match, 1))}
@@ -662,6 +689,46 @@ defmodule Doppelgang.Oracle do
       true ->
         throw({:unsupported, may})
     end
+  end
+
+  # 702.33d: "If this spell was kicked, ..."; "..., it deals 4 damage instead" replaces the
+  # effect before it.
+  defp sentences([<<"if ", kicked::binary>> | rest], ctx)
+       when binary_part(kicked, 0, 4) in ["~ wa", "it w"] do
+    then =
+      case kicked do
+        "~ was kicked, " <> then -> then
+        "it was kicked, " <> then -> then
+        _ -> throw({:unsupported, "if " <> kicked})
+      end
+
+    last = length(ctx.effects) - 1
+
+    ctx =
+      case {String.replace_suffix(then, " instead", ""), Enum.at(ctx.effects, last)} do
+        {^then, _} ->
+          inner = sentences([then], %{ctx | effects: []})
+          %{inner | effects: ctx.effects ++ [{:if_kicked, inner.effects}]}
+
+        {"it deals " <> amount, {:damage, _, to}} ->
+          [n, "damage"] = String.split(amount, " ")
+          emit(ctx, {:kicked_replaces, last, [{:damage, number(n), to}]})
+
+        {"those creatures get " <> pt, {kind, _, _, rest}} when kind in [:pump_all, :pump_each] ->
+          [_, p, t] =
+            Regex.run(~r/^([+-]\d+)\/([+-]\d+) until end of turn$/, pt) ||
+              throw({:unsupported, then})
+
+          emit(
+            ctx,
+            {:kicked_replaces, last, [{kind, String.to_integer(p), String.to_integer(t), rest}]}
+          )
+
+        _ ->
+          throw({:unsupported, then})
+      end
+
+    sentences(rest, ctx)
   end
 
   # "You may [effect]": its controller chooses, as it resolves.

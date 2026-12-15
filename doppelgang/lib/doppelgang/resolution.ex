@@ -60,7 +60,7 @@ defmodule Doppelgang.Resolution do
       spell.ability != nil ->
         s
         |> State.event({:resolve_ability, spell.card.name, spell.id})
-        |> run(spell, spell.ability.effects)
+        |> run(spell, kick(spell.ability.effects, kicked?(s, spell)))
 
       # 608.3b: an Aura spell whose target is illegal doesn't resolve.
       spell.card.enchant != nil and not any_legal_target?(s, spell) ->
@@ -90,7 +90,7 @@ defmodule Doppelgang.Resolution do
       true ->
         s
         |> State.event({:resolve, spell.card.name, spell.id})
-        |> run(spell, Object.effects(spell))
+        |> run(spell, kick(Object.effects(spell), spell.kicked))
     end
   end
 
@@ -316,6 +316,26 @@ defmodule Doppelgang.Resolution do
     spell = Enum.find(s.stack, &(&1.id == id))
     s = discard(%{s | pending: nil}, p, card)
     run(s, spell, rest)
+  end
+
+  # 702.33d: what a kicked spell (or the ability of a kicked permanent) does differently.
+  defp kick(effects, kicked?) do
+    replaced = for {:kicked_replaces, i, new} <- effects, into: %{}, do: {i, new}
+
+    effects
+    |> Enum.with_index()
+    |> Enum.flat_map(fn
+      {{:kicked_replaces, _, _}, _} -> []
+      {{:if_kicked, inner}, _} -> if kicked?, do: inner, else: []
+      {effect, i} -> if kicked? and Map.has_key?(replaced, i), do: replaced[i], else: [effect]
+    end)
+  end
+
+  defp kicked?(s, %{ability: %{source: source}}) do
+    case State.permanent(s, source) do
+      %{kicked: kicked} -> kicked
+      nil -> false
+    end
   end
 
   defp run(s, spell, []), do: finish(s, spell)

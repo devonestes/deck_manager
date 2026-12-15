@@ -1300,3 +1300,50 @@ Trapped in the Screen {2}{W}
 Enchantment
 Ward {2} (Whenever this enchantment becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)
 When this enchantment enters, exile target artifact, creature, or enchantment an opponent controls until this enchantment leaves the battlefield.
+
+Burst Lightning {R}
+Instant
+Kicker {4} (You may pay an additional {4} as you cast this spell.)
+Burst Lightning deals 2 damage to any target. If this spell was kicked, it deals 4 damage instead.
+
+Carrion Feeder {B}
+Creature — Zombie 1/1
+This creature can't block.
+Sacrifice a creature: Put a +1/+1 counter on this creature.
+
+Dauntless Unity {1}{W}
+Instant
+Kicker {1}{W} (You may pay an additional {1}{W} as you cast this spell.)
+Creatures you control get +1/+1 until end of turn. If this spell was kicked, those creatures get +2/+1 until end of turn instead.
+
+Gixian Infiltrator {1}{B}
+Creature — Phyrexian Human 2/1
+Whenever you sacrifice another permanent, put a +1/+1 counter on this creature.
+
+Goblin Bushwhacker {R}
+Creature — Goblin Warrior 1/1
+Kicker {R} (You may pay an additional {R} as you cast this spell.)
+When this creature enters, if it was kicked, creatures you control get +1/+0 and gain haste until end of turn.
+
+Improvised Club {1}{R}
+Instant
+As an additional cost to cast this spell, sacrifice an artifact or creature.
+Improvised Club deals 4 damage to any target.
+
+Into the Roil {1}{U}
+Instant
+Kicker {1}{U} (You may pay an additional {1}{U} as you cast this spell.)
+Return target nonland permanent to its owner's hand. If this spell was kicked, draw a card.
+
+Scorched Rusalka {R}
+Creature — Spirit 1/1
+{R}, Sacrifice a creature: This creature deals 1 damage to target player or planeswalker.
+
+Vermin Gorger {1}{B}
+Creature — Vampire 2/2
+{T}, Sacrifice another creature: Each opponent loses 2 life and you gain 2 life.
+
+Village Rites {B}
+Instant
+As an additional cost to cast this spell, sacrifice a creature.
+Draw two cards.

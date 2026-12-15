@@ -73,6 +73,10 @@ defmodule Doppelgang.Activation do
   defp payable?(_s, _p, _o, :sacrifice, _except), do: true
   defp payable?(_s, _p, _o, :discard, _except), do: true
   defp payable?(_s, _p, _o, :exile_from_graveyard, _except), do: true
+
+  defp payable?(s, p, o, {:sacrifice_a, _} = cost, _except),
+    do: Casting.can_sacrifice?(s, p, [cost], o.id)
+
   defp payable?(s, p, _o, {:mana, symbols}, except), do: Mana.affordable?(s, p, symbols, except)
   # 119.4: a player can pay life only if their life total is at least the payment.
   defp payable?(s, p, _o, {:life, n}, _except), do: State.player(s, p).life >= n
@@ -102,7 +106,7 @@ defmodule Doppelgang.Activation do
   defp put_on_stack(s, p, source, ability) do
     id = source.id
     mana = for({:mana, symbols} <- ability.cost, symbol <- symbols, do: symbol)
-    other = Enum.reject(ability.cost, &match?({:mana, _}, &1))
+    other = Enum.reject(ability.cost, &(match?({:mana, _}, &1) or match?({:sacrifice_a, _}, &1)))
 
     object = %Object{
       id: s.next_id,
@@ -120,7 +124,12 @@ defmodule Doppelgang.Activation do
 
     %{s | stack: [object | s.stack], next_id: s.next_id + 1, priority: p}
     |> State.event({:activate, p, source.card.name, object.id})
-    |> Casting.continue(p, object.id, ability.targets, mana)
+    |> Casting.continue(
+      p,
+      object.id,
+      ability.targets ++ Casting.cost_choices_of(ability.cost),
+      mana
+    )
   end
 
   @doc """
@@ -148,10 +157,8 @@ defmodule Doppelgang.Activation do
   end
 
   # 701.17a: to sacrifice a permanent, its controller moves it to its owner's graveyard.
-  defp pay(s, :sacrifice, source, _ability) do
-    {_, s} = State.leave_battlefield(s, State.permanent(s, source), :graveyard)
-    s
-  end
+  defp pay(s, :sacrifice, source, ability),
+    do: State.sacrifice(s, ability.controller, State.permanent(s, source))
 
   defp pay(s, :exile_from_graveyard, source, ability) do
     p = ability.controller
