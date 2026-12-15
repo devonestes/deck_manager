@@ -22,7 +22,10 @@ defmodule Doppelgang.Triggers do
       too, and "whenever this or another creature dies"
     * `{:target, ...}`: ward (702.21)
     * `{:combat_damage_to_player, ...}`: "whenever this deals combat damage
-      to a player" (510.3a)
+      to a player" (510.3a); with `{:damage_to_player, ...}`, "whenever this
+      deals damage to an opponent"
+    * `{:step, :end}`: unearth's "exile it at the beginning of the next end
+      step" (702.84a)
     * `{:cast_complete, ...}`: "whenever you cast a spell that targets this
       creature" (heroic)
 
@@ -52,8 +55,9 @@ defmodule Doppelgang.Triggers do
   end
 
   defp triggered(s, {kind, p, name, id})
-       when kind in [:enters, :play_land, :create_token, :put_onto_battlefield],
-       do: abilities(s, id, name, p, :enters)
+       when kind in [:enters, :play_land, :create_token, :put_onto_battlefield] do
+    abilities(s, id, name, p, :enters) ++ another_enters(s, p, id)
+  end
 
   # "When this dies", and "whenever this or another creature dies" on it and on each other
   # permanent there.
@@ -124,10 +128,23 @@ defmodule Doppelgang.Triggers do
         do: ability(p, o.id, o.card, t)
   end
 
-  defp triggered(s, {:combat_damage_to_player, p, id, _player}) do
+  defp triggered(s, {kind, p, id, player})
+       when kind in [:combat_damage_to_player, :damage_to_player] do
+    events =
+      if(kind == :combat_damage_to_player, do: [:combat_damage_to_player], else: []) ++
+        if player != p, do: [:damage_to_opponent], else: []
+
     case State.permanent(s, id) do
       nil -> []
-      o -> for t <- triggers(o.card, :combat_damage_to_player), do: ability(p, id, o.card, t)
+      o -> for t <- o.card.triggers, t.when in events, do: ability(p, id, o.card, t)
+    end
+  end
+
+  # 702.84a: "exile it at the beginning of the next end step", for each unearthed permanent.
+  defp triggered(s, {:step, :end}) do
+    for o <- s.battlefield, o.unearthed do
+      trigger = %{when: :unearth, targets: [], effects: [{:exile, :source}]}
+      ability(o.controller, o.id, o.card, trigger)
     end
   end
 
@@ -155,6 +172,25 @@ defmodule Doppelgang.Triggers do
   end
 
   defp triggered(_s, _event), do: []
+
+  # "Whenever another creature you control enters".
+  defp another_enters(s, p, id) do
+    case State.permanent(s, id) do
+      %{card: card} ->
+        if Card.creature?(card) do
+          for o <- s.battlefield,
+              o.controller == p,
+              o.id != id,
+              t <- triggers(o.card, :another_creature_enters),
+              do: ability(p, o.id, o.card, t)
+        else
+          []
+        end
+
+      nil ->
+        []
+    end
+  end
 
   defp abilities(s, id, name, p, event) do
     card =

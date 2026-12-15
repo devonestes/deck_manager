@@ -32,7 +32,7 @@ defmodule Doppelgang.Combat do
   attacks the defending player.
   """
 
-  alias Doppelgang.{Characteristics, Damage, Decision, State, Turn}
+  alias Doppelgang.{Card, Characteristics, Damage, Decision, State, Turn}
 
   import Characteristics, only: [has?: 3, power: 2]
 
@@ -47,9 +47,15 @@ defmodule Doppelgang.Combat do
   def start_attackers(%State{} = s) do
     s = %{s | attackers: [], blocks: [], first_strikers: []}
 
-    if can_attack(s, s.active) == [],
-      do: Turn.give_priority(s, s.active),
-      else: %{s | pending: {:declare_attackers, s.active, []}}
+    case can_attack(s, s.active) do
+      [] ->
+        Turn.give_priority(s, s.active)
+
+      able ->
+        # 508.1d: a creature that "attacks each combat if able" is declared as an attacker.
+        required = for id <- able, has?(s, State.permanent(s, id), :attacks_each_combat), do: id
+        %{s | pending: {:declare_attackers, s.active, required}}
+    end
   end
 
   defp can_attack(s, p) do
@@ -156,10 +162,17 @@ defmodule Doppelgang.Combat do
   Whether `blocker` may block `attacker`: 702.9b, a creature with flying
   can't be blocked except by creatures with flying or reach (702.17b).
   """
+  #
+  # 702.28b: a creature with shadow can block or be blocked only by creatures with shadow.
+  # "Can't be blocked", and "can't be blocked by white creatures" (509.1b).
   def can_block?(game, blocker, attacker) do
-    not has?(game, blocker, :cant_block) and
-      (not has?(game, attacker, :flying) or has?(game, blocker, :flying) or
-         has?(game, blocker, :reach))
+    attacking = Characteristics.keywords(game, attacker)
+    blocking = Characteristics.keywords(game, blocker)
+
+    :cant_block not in blocking and :unblockable not in attacking and
+      :shadow in attacking == :shadow in blocking and
+      (:flying not in attacking or :flying in blocking or :reach in blocking) and
+      not Enum.any?(Card.colours(blocker.card), &({:cant_be_blocked_by, &1} in attacking))
   end
 
   defp half_blocked_menace(s, attackers, blocks) do

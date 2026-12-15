@@ -59,7 +59,8 @@ defmodule Doppelgang.Oracle do
     "indestructible",
     "hexproof",
     "flash",
-    "delve"
+    "delve",
+    "shadow"
   ]
   @keyword "(?:" <> Enum.join(@keywords, "|") <> ")"
   @keyword_atoms Map.new(@keywords, &{&1, :"#{String.replace(&1, " ", "_")}"})
@@ -207,7 +208,7 @@ defmodule Doppelgang.Oracle do
   defp normalise(line, name) do
     line
     |> String.replace(~r/\s*\([^)]*\)/, "")
-    |> String.replace(~r/^[A-Z][\w' ]* — /, "")
+    |> String.replace(~r/^(• )?[A-Z][\w' ]* — /, "\\1")
     |> String.replace(name, "~")
     |> String.replace(
       ~r/\b[Tt]his (creature|artifact|enchantment|land|spell|card|token|Aura|Equipment)\b/,
@@ -361,6 +362,36 @@ defmodule Doppelgang.Oracle do
 
         {Map.update(card, :keywords, restrictions, &(&1 ++ restrictions)), spell_text, tokens}
 
+      # 702.84a: unearth, an ability that works only from the graveyard, as a sorcery.
+      match = Regex.run(~r/^Unearth ((?:\{[^}]+\})+)$/, line) ->
+        ability = %{
+          kind: :activated,
+          cost: [{:mana, mana_cost(Enum.at(match, 1))}],
+          targets: [],
+          effects: [{:unearth}],
+          sorcery: true
+        }
+
+        {add(card, :graveyard_abilities, [ability]), spell_text, tokens}
+
+      # Evasion and attack requirements, kept with its keywords (`Doppelgang.Combat`).
+      match = Regex.run(~r/^~ can't be blocked by (\w+) creatures\.$/, line) ->
+        colour = known(@colours, Enum.at(match, 1), "colour")
+        {add(card, :keywords, [{:cant_be_blocked_by, colour}]), spell_text, tokens}
+
+      line == "~ can't be blocked." ->
+        {add(card, :keywords, [:unblockable]), spell_text, tokens}
+
+      line == "~ attacks each combat if able." ->
+        {add(card, :keywords, [:attacks_each_combat]), spell_text, tokens}
+
+      # 702.86a: annihilator, "whenever this creature attacks, defending player sacrifices
+      # N permanents".
+      match = Regex.run(~r/^Annihilator (\d+)$/, line) ->
+        n = String.to_integer(Enum.at(match, 1))
+        sacrifice = {:sacrifice_n, n, :permanent, :each_opponent}
+        {add(card, :triggers, [trigger(:attacks, [], [sacrifice])]), spell_text, tokens}
+
       # 702.21a: ward.
       match = Regex.run(~r/^Ward ((?:\{[^}]+\})+)$/, line) ->
         {Map.put(card, :ward, mana_cost(Enum.at(match, 1))), spell_text, tokens}
@@ -420,7 +451,14 @@ defmodule Doppelgang.Oracle do
         cost = cost(cost)
         {abilities, ability_tokens} = activated(cost, text)
         # An ability that exiles the card from the graveyard works only from there.
-        key = if :exile_from_graveyard in cost, do: :graveyard_abilities, else: :abilities
+        # One that discards it works only from the hand (channel, 702.29-like).
+        key =
+          cond do
+            :exile_from_graveyard in cost -> :graveyard_abilities
+            :discard in cost -> :hand_abilities
+            true -> :abilities
+          end
+
         {add(card, key, abilities), spell_text, Map.merge(tokens, ability_tokens)}
 
       spell? ->
@@ -475,6 +513,46 @@ defmodule Doppelgang.Oracle do
   defp sacrifice_requirement("another " <> what), do: requirement("another target " <> what)
   defp sacrifice_requirement("an " <> what), do: requirement("target " <> what)
   defp sacrifice_requirement("a " <> what), do: requirement("target " <> what)
+
+  # What's taken from the cards looked at, and where the rest go.
+  defp dig(put, rest) do
+    case {put, rest} do
+      {"put one of them into your hand and the rest on the bottom of your library in any order",
+       rest} ->
+        {:one, nil, :bottom, rest}
+
+      {"put one of them into your hand and the " <> other, rest}
+      when other in ["rest into your graveyard", "other into your graveyard"] ->
+        {:one, nil, :graveyard, rest}
+
+      {"you may reveal " <> reveal,
+       ["put the rest on the bottom of your library in " <> order | rest]}
+      when order in ["a random order", "any order"] ->
+        pattern =
+          ~r/^(an?|any number of) (\w+) cards?(?: with power (\d+) or less)? from among them and put (?:it|them) into your hand$/
+
+        case Regex.run(pattern, reveal) do
+          [_, how_many, type | power] ->
+            take = if how_many == "any number of", do: :any, else: :up_to_one
+
+            type =
+              known(
+                %{"land" => :land, "creature" => :creature, "permanent" => :permanent},
+                type,
+                "card type"
+              )
+
+            power = Enum.map(power, &String.to_integer/1) |> List.first()
+            {take, %{type: type, max_power: power}, :bottom, rest}
+
+          nil ->
+            throw({:unsupported, reveal})
+        end
+
+      _ ->
+        throw({:unsupported, put})
+    end
+  end
 
   defp germ do
     {:ok, germ, %{}} = parse("Phyrexian Germ\nCreature — Phyrexian Germ 0/0")
@@ -545,9 +623,12 @@ defmodule Doppelgang.Oracle do
   defp events("~ or another creature dies"), do: [:creature_dies]
   defp events("~ leaves the battlefield"), do: [:leaves]
   defp events("you sacrifice a permanent"), do: [:you_sacrifice]
+  defp events("another creature you control enters"), do: [:another_creature_enters]
   defp events("you sacrifice another permanent"), do: [:you_sacrifice_another]
   defp events("~ enters or dies"), do: [:enters, :dies]
   defp events("~ attacks"), do: [:attacks]
+  defp events("~ enters or attacks"), do: [:enters, :attacks]
+  defp events("~ deals damage to an opponent"), do: [:damage_to_opponent]
   defp events("the beginning of your upkeep"), do: [:your_upkeep]
   defp events("you cast an instant or sorcery spell"), do: [:you_cast_instant_or_sorcery]
   defp events("you cast a noncreature spell"), do: [:you_cast_noncreature]
@@ -568,6 +649,9 @@ defmodule Doppelgang.Oracle do
 
         part == "Exile ~ from your graveyard" ->
           :exile_from_graveyard
+
+        part == "Discard ~" ->
+          :discard
 
         match = Regex.run(~r/^Sacrifice (an? .+|another .+)$/, part) ->
           {:sacrifice_a, sacrifice_requirement(Enum.at(match, 1))}
@@ -743,6 +827,20 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # "Look at the top four cards of your library. Put one of them into your hand and the
+  # rest ...", or "You may reveal a land card from among them and put it into your hand.
+  # Put the rest on the bottom of your library in a random order."
+  defp sentences(["look at the top " <> _ = look, put | rest], ctx) do
+    n =
+      case Regex.run(~r/^look at the top #{@number} cards of your library$/, look) do
+        [_, n] -> number(n)
+        nil -> throw({:unsupported, look})
+      end
+
+    {take, filter, to, rest} = dig(put, rest)
+    sentences(rest, emit(ctx, {:dig, n, filter, take, to}))
+  end
+
   # Duress: "You choose a noncreature, nonland card from it. That player discards that card."
   defp sentences([choose, "that player discards that card" | rest], ctx) do
     case Regex.run(~r/^you choose an? ((?:non\w+(?:, )?)+) card from it$/, choose) do
@@ -883,6 +981,29 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^(#{@player}) reveals their hand$/, text) ->
         {who, ctx} = player(Enum.at(match, 1), ctx)
         emit(ctx, {:reveal_hand, who})
+
+      # 701.17a: a player sacrifices permanents of their choice.
+      match =
+          Regex.run(
+            ~r/^(#{@player}|each player) sacrifices? #{@number} (nontoken )?(creature|permanent)s?(?: of their choice)?$/,
+            text
+          ) ->
+        [_, who, n, nontoken, kind] = match
+        kind = if nontoken == "", do: String.to_existing_atom(kind), else: :"nontoken_#{kind}"
+
+        if who == "each player" do
+          ctx
+          |> emit({:sacrifice_n, number(n), kind, :you})
+          |> emit({:sacrifice_n, number(n), kind, :each_opponent})
+        else
+          {who, ctx} = player(who, ctx)
+          emit(ctx, {:sacrifice_n, number(n), kind, who})
+        end
+
+      # 701.50a: connive.
+      match = Regex.run(~r/^(#{@object}) connives$/, text) ->
+        {what, ctx} = object(Enum.at(match, 1), ctx)
+        emit(ctx, {:connive, what})
 
       match = Regex.run(~r/^(scry|surveil) (\d+)$/, text) ->
         [_, verb, n] = match

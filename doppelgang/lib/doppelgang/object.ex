@@ -8,7 +8,9 @@ defmodule Doppelgang.Object do
   controller hasn't controlled it continuously since their most recent turn
   began (302.6). `counters` counts counters on it by kind, such as
   `%{p1p1: 2}` (122). `token` marks a token (111): it ceases to exist once
-  it leaves the battlefield (704.5d). `kicked` says it was cast with its kicker (702.33d; a
+  it leaves the battlefield (704.5d). `unearthed` says it was returned by unearth
+  (702.84a): it has haste, and is exiled if it would leave the battlefield.
+  `kicked` says it was cast with its kicker (702.33d; a
   permanent spell keeps it on the battlefield). `skip_untap` says it doesn't untap during its
   controller's next untap step. `modes` are the modes chosen for a
   modal spell (700.2a); a target of a mode not chosen is nil. `attached_to` is the id of the
@@ -38,7 +40,8 @@ defmodule Doppelgang.Object do
     attached_to: nil,
     modes: nil,
     skip_untap: false,
-    kicked: false
+    kicked: false,
+    unearthed: false
   ]
 
   @type t :: %__MODULE__{}

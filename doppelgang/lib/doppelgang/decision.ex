@@ -41,6 +41,8 @@ defmodule Doppelgang.Decision do
       `:no_kick`; offered only if it could pay both
     * `:sacrifice` (paying a cost of sacrificing a permanent, 601.2h):
       `{:sacrifice, permanent_id}`; context `%{spell: stack_id, requirement: r}`
+    * `:dig` (looking at the top cards of a library): `{:take, card_ids}`,
+      the cards put into the hand; context `%{cards: looked_at}`
     * `:choose_modes` (a modal spell being cast, 700.2): `{:modes, [index]}`,
       the modes in printed order; context `%{spell: spell_id}`
     * `:return_to_hand` (a bounceland's trigger resolving): `{:choose,

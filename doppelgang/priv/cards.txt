@@ -1347,3 +1347,95 @@ Village Rites {B}
 Instant
 As an additional cost to cast this spell, sacrifice a creature.
 Draw two cards.
+
+Accursed Marauder {1}{B}
+Creature — Zombie Warrior 2/1
+When this creature enters, each player sacrifices a nontoken creature of their choice.
+
+Dauthi Horror {1}{B}
+Creature — Dauthi Horror 2/1
+Shadow (This creature can block or be blocked by only creatures with shadow.)
+This creature can't be blocked by white creatures.
+
+Dauthi Slayer {B}{B}
+Creature — Dauthi Soldier 2/2
+Shadow (This creature can block or be blocked by only creatures with shadow.)
+This creature attacks each combat if able.
+
+First-Sphere Gargantua {4}{B}{B}
+Creature — Phyrexian Horror 5/4
+When this creature enters, you draw a card and you lose 1 life.
+Unearth {2}{B} ({2}{B}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)
+
+Greater Tanuki {4}{G}{G}
+Enchantment Creature — Dog 6/5
+Trample
+Channel — {2}{G}, Discard this card: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+
+Impulse {1}{U}
+Instant
+Look at the top four cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.
+
+Ironhoof Boar {5}{R}
+Artifact Creature — Boar 5/4
+Trample, haste
+Channel — {1}{R}, Discard this card: Target creature gets +3/+1 and gains trample until end of turn.
+
+Looter il-Kor {1}{U}
+Creature — Kor Rogue 1/1
+Shadow (This creature can block or be blocked by only creatures with shadow.)
+Whenever this creature deals damage to an opponent, draw a card, then discard a card.
+
+Militia Bugler {2}{W}
+Creature — Human Soldier 2/3
+Vigilance (Attacking doesn't cause this creature to tap.)
+When this creature enters, look at the top four cards of your library. You may reveal a creature card with power 2 or less from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
+
+Molten Gatekeeper {2}{R}
+Artifact Creature — Golem 2/3
+Whenever another creature you control enters, this creature deals 1 damage to each opponent.
+Unearth {R} ({R}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)
+
+Raffine's Informant {1}{W}
+Creature — Human Wizard 2/1
+When this creature enters, it connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)
+
+Resentful Revelation {1}{B}
+Sorcery
+Look at the top three cards of your library. Put one of them into your hand and the rest into your graveyard.
+Flashback {6}{B} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Scrapwork Mutt {2}
+Artifact Creature — Dog 2/1
+When this creature enters, you may discard a card. If you do, draw a card.
+Unearth {1}{R} ({1}{R}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)
+
+Scurrilous Sentry {3}{B}
+Creature — Human Knight Rogue 2/3
+Menace
+Whenever this creature enters or attacks, it connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)
+
+Soltari Trooper {1}{W}
+Creature — Soltari Soldier 1/1
+Shadow (This creature can block or be blocked by only creatures with shadow.)
+Whenever this creature attacks, it gets +1/+1 until end of turn.
+
+Ulamog's Crusher {8}
+Creature — Eldrazi 8/8
+Annihilator 2 (Whenever this creature attacks, defending player sacrifices two permanents of their choice.)
+This creature attacks each combat if able.
+
+Visionary's Dance {5}{U}{R}
+Sorcery
+Create two 3/3 blue and red Elemental creature tokens with flying.
+{2}, Discard this card: Look at the top two cards of your library. Put one of them into your hand and the other into your graveyard.
+
+Witty Roastmaster {2}{R}
+Creature — Devil Citizen 3/2
+Alliance — Whenever another creature you control enters, this creature deals 1 damage to each opponent.
+
+You Meet in a Tavern {2}{G}{G}
+Sorcery
+Choose one —
+• Form a Party — Look at the top five cards of your library. You may reveal any number of creature cards from among them and put them into your hand. Put the rest on the bottom of your library in a random order.
+• Start a Brawl — Creatures you control get +2/+2 until end of turn.

@@ -376,6 +376,10 @@ defmodule Doppelgang.Agents.Rules do
     end)
   end
 
+  # A decision it hasn't been taught (rules are being added before play is improved): the
+  # first option.
+  defp decide(_view, %Decision{options: [first | _]}, _config), do: first
+
   defp burn_or_counter_target(view, options, context, _config) do
     target =
       case context.requirement do

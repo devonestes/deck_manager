@@ -38,6 +38,11 @@ defmodule Doppelgang.Damage do
       else: s
   end
 
+  # Noncombat damage a permanent deals to a player ("whenever this deals damage to an
+  # opponent").
+  defp to_player(s, %{ability: nil} = source, {:player, p}, _kind),
+    do: State.event(s, {:damage_to_player, source.controller, source.id, p})
+
   defp to_player(s, _source, _target, _kind), do: s
 
   defp mark(s, _source, {:player, p}, amount),

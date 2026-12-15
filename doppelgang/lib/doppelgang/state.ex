@@ -136,7 +136,8 @@ defmodule Doppelgang.State do
         counters: %{},
         targets: [],
         summoning_sick: to == :battlefield,
-        kicked: from == :stack and to == :battlefield and object.kicked
+        kicked: from == :stack and to == :battlefield and object.kicked,
+        unearthed: false
     }
 
     {object, put(%{s | next_id: s.next_id + 1}, p, to, object, position)}
@@ -201,6 +202,8 @@ defmodule Doppelgang.State do
   otherwise. Returns `{new_object, state}`.
   """
   def leave_battlefield(s, %Object{} = object, to) do
+    # 702.84a: an unearthed permanent is exiled instead of going anywhere else.
+    to = if object.unearthed, do: :exile, else: to
     {moved, s} = move(s, object.owner, :battlefield, object.id, to)
 
     event =

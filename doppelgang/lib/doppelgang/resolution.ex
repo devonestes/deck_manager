@@ -118,6 +118,38 @@ defmodule Doppelgang.Resolution do
     }
   end
 
+  def decision(%State{pending: {:resolving, _id, {:sacrifice_n, p, n, kind}, _}} = s) do
+    %Decision{
+      player: p,
+      kind: :sacrifice,
+      options: for(o <- sacrificeable(s, p, kind), do: {:sacrifice, o.id}),
+      context: %{left: n, kind: kind}
+    }
+  end
+
+  def decision(%State{pending: {:resolving, _id, {:connive, p, id}, _}} = s) do
+    %Decision{
+      player: p,
+      kind: :discard,
+      options: for(o <- State.hand(s, p), do: {:discard, o.id}),
+      context: %{left: 1, connive: id}
+    }
+  end
+
+  def decision(%State{pending: {:resolving, _id, {:dig, p, ids, filter, take, _}, _}} = s) do
+    cards = for o <- State.player(s, p).library, o.id in ids, do: o
+    matching = for o <- cards, dig_match?(o.card, filter), do: o.id
+
+    options =
+      case take do
+        :one -> for id <- ids, do: {:take, [id]}
+        :up_to_one -> [{:take, []} | for(id <- matching, do: {:take, [id]})]
+        :any -> for subset <- subsets(matching), do: {:take, subset}
+      end
+
+    %Decision{player: p, kind: :dig, options: options, context: %{cards: cards}}
+  end
+
   def decision(%State{pending: {:resolving, _id, {:discard, p, n}, _}} = s) do
     %Decision{
       player: p,
@@ -265,6 +297,80 @@ defmodule Doppelgang.Resolution do
     %{s | pending: nil} |> State.shuffle_library(p) |> run(spell, rest)
   end
 
+  def apply(
+        %State{pending: {:resolving, id, {:sacrifice_n, p, n, kind}, rest}} = s,
+        {:sacrifice, o}
+      ) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    s = State.sacrifice(%{s | pending: nil}, p, State.permanent(s, o))
+
+    if n > 1 and sacrificeable(s, p, kind) != [],
+      do: %{s | pending: {:resolving, id, {:sacrifice_n, p, n - 1, kind}, rest}},
+      else: run(s, spell, rest)
+  end
+
+  def apply(
+        %State{pending: {:resolving, id, {:connive, p, creature}, rest}} = s,
+        {:discard, card}
+      ) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    land? = Card.land?(Enum.find(State.hand(s, p), &(&1.id == card)).card)
+    s = discard(%{s | pending: nil}, p, card)
+
+    s =
+      if not land? and State.permanent(s, creature) do
+        s
+        |> State.update_permanent(
+          creature,
+          &%{&1 | counters: Map.update(&1.counters, :p1p1, 1, fn n -> n + 1 end)}
+        )
+        |> State.event({:counters, creature, :p1p1, 1})
+      else
+        s
+      end
+
+    run(s, spell, rest)
+  end
+
+  # Cards taken go to the hand (revealed if they had to be a kind of card); the rest go to
+  # the bottom of the library, in the order they were (the player's choice of order isn't
+  # modelled), or to the graveyard.
+  def apply(
+        %State{pending: {:resolving, id, {:dig, p, ids, filter, _, to}, rest}} = s,
+        {:take, taken}
+      ) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    others = ids -- taken
+
+    s =
+      State.update_player(%{s | pending: nil}, p, fn player ->
+        {looked, library} = Enum.split_with(player.library, &(&1.id in ids))
+        known = max(player.known_top - length(ids), 0)
+        %{player | library: looked ++ library, known_top: known}
+      end)
+
+    names = for o <- State.player(s, p).library, o.id in taken, do: o.card.name
+    s = Enum.reduce(taken, s, fn c, s -> s |> State.move(p, :library, c, :hand) |> elem(1) end)
+
+    s =
+      case to do
+        :graveyard ->
+          Enum.reduce(others, s, fn c, s ->
+            s |> State.move(p, :library, c, :graveyard) |> elem(1)
+          end)
+
+        :bottom ->
+          State.update_player(s, p, fn player ->
+            {back, library} = Enum.split_with(player.library, &(&1.id in others))
+            %{player | library: library ++ back}
+          end)
+      end
+
+    s
+    |> State.event({:dig, p, length(taken), if(filter, do: names, else: [])})
+    |> run(spell, rest)
+  end
+
   def apply(%State{pending: {:resolving, id, {:discard, p, n}, rest}} = s, {:discard, card}) do
     spell = Enum.find(s.stack, &(&1.id == id))
     s = discard(%{s | pending: nil}, p, card)
@@ -344,6 +450,8 @@ defmodule Doppelgang.Resolution do
     case effect(s, effect, spell) do
       # 608.2: nobody has priority while a spell resolves.
       {:choice, choice} -> %{s | pending: {:resolving, spell.id, choice, rest}, priority: nil}
+      # A choice partway through an effect, after what it has done so far.
+      {:choice, choice, s} -> %{s | pending: {:resolving, spell.id, choice, rest}, priority: nil}
       s -> run(s, spell, rest)
     end
   end
@@ -407,6 +515,7 @@ defmodule Doppelgang.Resolution do
         |> Enum.reduce_while(s, fn p, s ->
           case apply_effect(s, effect, spell, {:player, p}) do
             {:choice, _} = choice -> {:halt, choice}
+            {:choice, _, _} = choice -> {:halt, choice}
             s -> {:cont, s}
           end
         end)
@@ -466,6 +575,10 @@ defmodule Doppelgang.Resolution do
   defp target_index({:may_pay_energy, _n, _effects}), do: nil
   defp target_index({:pay_any_energy, _effect}), do: nil
   defp target_index({:scry, _n, who}), do: who
+  defp target_index({:unearth}), do: nil
+  defp target_index({:sacrifice_n, _n, _kind, who}), do: who
+  defp target_index({:connive, i}), do: i
+  defp target_index({:dig, _n, _filter, _take, _to}), do: :you
   defp target_index({:surveil, _n, who}), do: who
 
   defp apply_effect(s, {:damage, amount, _}, spell, target),
@@ -525,6 +638,47 @@ defmodule Doppelgang.Resolution do
     |> State.event({:grant, spell.card.name, id, keywords})
   end
 
+  # 701.17a: the player chooses which of their permanents to sacrifice; with fewer than
+  # asked for, they sacrifice them all.
+  defp apply_effect(s, {:sacrifice_n, n, kind, _}, _spell, {:player, p}) do
+    case sacrificeable(s, p, kind) do
+      [] -> s
+      _ -> {:choice, {:sacrifice_n, p, n, kind}}
+    end
+  end
+
+  # 702.84a: unearth returns the card from its owner's graveyard, if it's still there.
+  defp apply_effect(s, {:unearth}, spell, nil) do
+    p = spell.controller
+    id = spell.ability.source
+
+    if Enum.any?(State.player(s, p).graveyard, &(&1.id == id)) do
+      {o, s} = State.move(s, p, :graveyard, id, :battlefield)
+
+      s
+      |> State.update_permanent(o.id, &%{&1 | unearthed: true, counters: o.card.enters_with})
+      |> State.event({:put_onto_battlefield, p, o.card.name, o.id})
+    else
+      s
+    end
+  end
+
+  # 701.50a: to connive, its controller draws a card, then discards a card; a nonland card
+  # discarded puts a +1/+1 counter on it.
+  defp apply_effect(s, {:connive, _}, _spell, {:permanent, id}) do
+    p = State.permanent(s, id).controller
+    s = s |> State.draw(p) |> State.event({:connive, p, id})
+    if State.hand(s, p) == [], do: s, else: {:choice, {:connive, p, id}, s}
+  end
+
+  # Looking at the top cards of a library: the player chooses what to take.
+  defp apply_effect(s, {:dig, n, filter, take, to}, _spell, {:player, p}) do
+    case Enum.take(State.player(s, p).library, n) do
+      [] -> s
+      looked -> {:choice, {:dig, p, Enum.map(looked, & &1.id), filter, take, to}}
+    end
+  end
+
   defp apply_effect(s, {:put_counters, kind, n, _}, _spell, {:permanent, id}) do
     s
     |> State.update_permanent(id, fn o ->
@@ -549,6 +703,7 @@ defmodule Doppelgang.Resolution do
     {exiled, s} = State.leave_battlefield(s, object, :exile)
 
     case spell.ability do
+      %{source: ^id} -> s
       %{source: source} -> State.link_exile(s, source, object.owner, exiled.id, false)
       nil -> s
     end
@@ -832,6 +987,28 @@ defmodule Doppelgang.Resolution do
     do: Enum.reject(hand, &(Card.creature?(&1.card) or Card.land?(&1.card)))
 
   # Discarding moves a card from its owner's hand to their graveyard.
+  defp sacrificeable(s, p, kind) do
+    for o <- s.battlefield, o.controller == p, sacrificeable?(o, kind), do: o
+  end
+
+  defp sacrificeable?(_o, :permanent), do: true
+  defp sacrificeable?(o, :creature), do: Card.creature?(o.card)
+  defp sacrificeable?(o, :nontoken_creature), do: Card.creature?(o.card) and not o.token
+  defp sacrificeable?(o, :nontoken_permanent), do: not o.token
+
+  defp dig_match?(_card, nil), do: true
+
+  defp dig_match?(card, %{type: type, max_power: power}) do
+    kind? =
+      case type do
+        :land -> Card.land?(card)
+        :creature -> Card.creature?(card)
+        :permanent -> not Card.instant?(card) and not Card.sorcery?(card)
+      end
+
+    kind? and (power == nil or (Card.creature?(card) and card.power <= power))
+  end
+
   defp discard(s, p, id) do
     {object, s} = State.move(s, p, :hand, id, :graveyard)
     State.event(s, {:discard, p, object.card.name})

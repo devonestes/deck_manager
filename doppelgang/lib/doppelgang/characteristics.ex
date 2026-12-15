@@ -54,9 +54,12 @@ defmodule Doppelgang.Characteristics do
 
   @doc "The keyword abilities the object has: printed ones and any granted (layer 6)."
   def keywords(game, %Object{card: card} = o) do
+    # 702.84a: an unearthed permanent has haste.
+    own = if o.unearthed, do: [:haste | card.keywords], else: card.keywords
+
     case effects_on(game, o) do
-      [] -> card.keywords
-      effects -> Enum.uniq(card.keywords ++ Enum.flat_map(effects, & &1.keywords))
+      [] -> own
+      effects -> Enum.uniq(own ++ Enum.flat_map(effects, & &1.keywords))
     end
   end
 
