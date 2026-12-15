@@ -64,22 +64,35 @@ defmodule Doppelgang.Mana do
 
   @doc """
   Whether `p` could pay `cost` from their pool plus their untapped mana
-  sources.
+  sources, other than `except` (a permanent that taps or is sacrificed for
+  the same ability, so can't also make mana for it).
   """
-  def affordable?(%State{} = s, p, cost),
-    do: payable?(State.player(s, p).mana, units(s, p), cost)
+  def affordable?(%State{} = s, p, cost, except \\ nil),
+    do:
+      payable?(
+        State.player(s, p).mana,
+        units(s, p) |> Enum.reject(&(elem(&1, 0) == except)),
+        cost
+      )
 
   @doc """
-  `p`'s untapped mana sources as `{permanent_id, colours}`: each can make
-  one mana of any one of those colours. A dual land has two mana abilities
-  (305.6) but tapping for one uses up the other, so it's one source. Every
-  mana ability so far makes exactly one mana.
+  `p`'s untapped mana sources as `{permanent_id, colours}`: each unit can
+  make one mana of any one of those colours. A dual land has two mana
+  abilities (305.6) but tapping for one uses up the other, so it's one
+  unit. A source with one ability that makes more than one mana, such as a
+  bounceland's {W}{U}, is a unit for each mana, all with its id.
   """
   def units(%State{} = s, p) do
     s
     |> sources(p)
-    |> Enum.group_by(&elem(&1, 0), fn {_, _, ability} -> Map.keys(ability.add) end)
-    |> Enum.map(fn {id, colours} -> {id, colours |> List.flatten() |> Enum.uniq()} end)
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 2))
+    |> Enum.flat_map(fn
+      {id, [%{add: add}]} ->
+        for {colour, n} <- add, _ <- 1..n, do: {id, [colour]}
+
+      {id, abilities} ->
+        [{id, abilities |> Enum.flat_map(&Map.keys(&1.add)) |> Enum.uniq()}]
+    end)
   end
 
   @doc """

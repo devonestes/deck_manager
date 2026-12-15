@@ -29,6 +29,8 @@ defmodule Doppelgang.Decision do
     * `:discard` (514.1, hand size): `{:discard, card_id}`, one card at a time
     * `:search` (a fetch land resolving): `{:search, card_id}` or `:fail_to_find`;
       context `%{found: [objects]}`, one of each matching card in the library
+    * `:return_to_hand` (a bounceland's trigger resolving): `{:choose,
+      land_id}`, a land of theirs to return to hand; context `%{source: id}`
   """
 
   defstruct [:player, :kind, options: [], context: %{}]

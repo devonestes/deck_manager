@@ -194,6 +194,16 @@ defmodule Doppelgang.Agents.Rules do
     end
   end
 
+  # A bounceland returns a tapped land that makes the least, ideally one that comes back
+  # untapped; itself only if there's nothing else.
+  defp decide(view, %Decision{kind: :return_to_hand, options: options, context: context}, _config) do
+    options
+    |> Enum.min_by(fn {:choose, id} ->
+      land = object(view.battlefield, id)
+      {id == context.source, not land.tapped, land.card.enters_tapped, mana_made(land)}
+    end)
+  end
+
   # A dual land first (both colours), otherwise the land whose colours the hand needs most.
   defp decide(_view, %Decision{kind: :search, context: %{found: []}}, _config), do: :fail_to_find
 
@@ -318,20 +328,50 @@ defmodule Doppelgang.Agents.Rules do
 
   ## Priority
 
+  # A land that enters tapped goes down on a turn its mana isn't wanted (no spell in hand
+  # costs exactly one more than it can make now), an untapped one on a turn it is; then the
+  # land whose colours the hand needs most. A bounceland only with another land to return.
   defp land_to_play(view, options) do
-    lands = for {:play_land, id} <- options, do: object(view.hand, id)
+    lands =
+      for {:play_land, id} <- options,
+          land = object(view.hand, id),
+          not bounceland?(land.card) or my_lands(view) != [],
+          do: land
 
     if lands != [] do
       deficit = colour_deficit(view)
 
+      mana =
+        view |> my_lands() |> Enum.reject(& &1.tapped) |> Enum.map(&mana_made/1) |> Enum.sum()
+
+      wanted? =
+        Enum.any?(view.hand, &(not Card.land?(&1.card) and Card.mana_value(&1.card) == mana + 1))
+
       land =
         Enum.max_by(lands, fn land ->
-          land |> colours() |> Enum.map(&Map.get(deficit, &1, 0)) |> Enum.max(fn -> 0 end)
+          tempo =
+            cond do
+              not land.card.enters_tapped -> 1
+              wanted? -> 0
+              true -> 2
+            end
+
+          need = land |> colours() |> Enum.map(&Map.get(deficit, &1, 0)) |> Enum.max(fn -> 0 end)
+          {tempo, need}
         end)
 
       {:play_land, land.id}
     end
   end
+
+  # The most mana one of its abilities makes.
+  defp mana_made(land) do
+    for(%{kind: :mana, add: add} <- Card.abilities(land.card), do: Enum.sum(Map.values(add)))
+    |> Enum.max(fn -> 0 end)
+  end
+
+  defp bounceland?(card),
+    do: Enum.any?(card.triggers, &({:return_chosen, :land} in &1.effects))
 
   # How many more sources of each colour the hand wants: enough for two of each spell.
   defp colour_deficit(view) do

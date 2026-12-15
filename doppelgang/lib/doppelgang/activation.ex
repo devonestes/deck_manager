@@ -34,15 +34,19 @@ defmodule Doppelgang.Activation do
   end
 
   defp activatable?(s, p, o, ability) do
-    Enum.all?(ability.cost, &payable?(s, p, o, &1)) and
+    # Its {T} or sacrifice is paid before its mana (`Casting.continue/5`), so a mana
+    # ability of its own can't help pay.
+    except = if Enum.any?(ability.cost, &(&1 in [:tap, :sacrifice])), do: o.id
+
+    Enum.all?(ability.cost, &payable?(s, p, o, &1, except)) and
       Enum.all?(ability.targets, &(Casting.candidates(s, &1, p, nil) != []))
   end
 
-  defp payable?(s, _p, o, :tap), do: not o.tapped and not sick?(s, o)
-  defp payable?(_s, _p, _o, :sacrifice), do: true
-  defp payable?(s, p, _o, {:mana, symbols}), do: Mana.affordable?(s, p, symbols)
+  defp payable?(s, _p, o, :tap, _except), do: not o.tapped and not sick?(s, o)
+  defp payable?(_s, _p, _o, :sacrifice, _except), do: true
+  defp payable?(s, p, _o, {:mana, symbols}, except), do: Mana.affordable?(s, p, symbols, except)
   # 119.4: a player can pay life only if their life total is at least the payment.
-  defp payable?(s, p, _o, {:life, n}), do: State.player(s, p).life >= n
+  defp payable?(s, p, _o, {:life, n}, _except), do: State.player(s, p).life >= n
 
   @doc "302.6: a summoning-sick creature without haste can't pay {T}."
   def sick?(game, o),

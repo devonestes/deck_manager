@@ -111,7 +111,8 @@ defmodule Doppelgang.State do
   @doc """
   Moves a card from one zone to another. The card becomes a new object
   (400.7) with a new id, untapped, undamaged, controlled by `p`; on the
-  battlefield it starts summoning sick (302.6). `p` is whose zone it leaves
+  battlefield it starts summoning sick (302.6), and tapped if it enters
+  tapped (614.1c). `p` is whose zone it leaves
   or enters: for a card going to a graveyard, its owner. Returns `{object, state}`.
   """
   def move(%__MODULE__{} = s, p, from, id, to, position \\ :top) do
@@ -120,7 +121,7 @@ defmodule Doppelgang.State do
     object = %{
       object
       | id: s.next_id,
-        tapped: false,
+        tapped: to == :battlefield and object.card.enters_tapped,
         controller: p,
         damage: 0,
         deathtouched: false,

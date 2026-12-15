@@ -16,8 +16,9 @@ defmodule Doppelgang.Oracle do
     * keywords, comma separated ("Flying, deathtouch", 702)
     * a triggered ability: "When/Whenever/At [event], [effect]" (603)
     * an activated ability: "[cost]: [effect]" (602); "{T}: Add {G}" is a
-      mana ability (605)
-    * "~ enters with N +1/+1 counters on it" (614.1c)
+      mana ability (605), as are "Add {R} or {G}", "Add {W}{U}", "Add {C}"
+      and "Add one mana of any color"
+    * "~ enters tapped" and "~ enters with N +1/+1 counters on it" (614.1c)
     * for an instant or sorcery, its effect (with all such lines together)
 
   An effect is a sequence of sentences, each a sequence of clauses joined
@@ -68,19 +69,27 @@ defmodule Doppelgang.Oracle do
   # error rather than a card the engine half understands. Subtypes don't change the
   # rules (except basic land types, 305.6); add a new card's here.
   @colours %{"white" => :W, "blue" => :U, "black" => :B, "red" => :R, "green" => :G}
-  @mana %{"W" => :W, "U" => :U, "B" => :B, "R" => :R, "G" => :G}
+  @mana %{"W" => :W, "U" => :U, "B" => :B, "R" => :R, "G" => :G, "C" => :C}
   @supertypes Map.new(~w(basic legendary snow)a, &{Atom.to_string(&1), &1})
   @types Map.new(
            ~w(land creature artifact enchantment instant sorcery)a,
            &{Atom.to_string(&1), &1}
          )
+  # Subtypes with rules of their own (Aura, Equipment, Vehicle) aren't here until the
+  # engine has those rules.
   @subtypes Map.new(
-              ~w(plains island swamp mountain forest
-                 angel ape artificer assassin bear berserker bird cat cleric dinosaur dog drake
-                 druid elemental elf faerie fish fox goblin gremlin human illusion insect jellyfish
-                 kavu knight kor monk myr noble pegasus phyrexian rat rhino samurai scarecrow
-                 scout servo shade shaman snake soldier sorcerer specter spider spirit vampire
-                 vedalken wall warrior wizard zombie)a,
+              ~w(plains island swamp mountain forest desert gate
+                 arcane
+                 angel ape artificer assassin bear beast berserker bird boar brushwagg cat
+                 citizen cleric construct crab dauthi detective devil dinosaur dog drake drone
+                 druid dryad eldrazi elemental elephant elf faerie fish flagbearer fox frog giant
+                 goblin golem gorgon gremlin harpy horror horse human hydra illusion imp insect
+                 jackal jellyfish kavu kithkin knight kor leech lizard merfolk monk monkey mutant
+                 myr nightmare ninja noble nomad ooze otter peasant pegasus phyrexian pirate plant
+                 ranger rat rhino robot rogue samurai satyr scarecrow scout serpent servo shade
+                 shaman shark snake soldier soltari sorcerer specter spider spirit thrull tiefling
+                 toy turtle vampire varmint vedalken wall warrior whale wizard wolf wolverine
+                 wurm zombie)a,
               &{Atom.to_string(&1), &1}
             )
 
@@ -243,13 +252,17 @@ defmodule Doppelgang.Oracle do
         triggers = for e <- events(event), do: trigger(e, ctx.targets, ctx.effects)
         {add(card, :triggers, triggers), spell_text, Map.merge(tokens, ctx.tokens)}
 
+      # 614.1c: a replacement effect on how it enters.
+      line == "~ enters tapped." ->
+        {Map.put(card, :enters_tapped, true), spell_text, tokens}
+
       match = Regex.run(~r/^~ enters with #{@number} \+1\/\+1 counters? on it\.$/, line) ->
         {Map.put(card, :enters_with, %{p1p1: number(Enum.at(match, 1))}), spell_text, tokens}
 
       match = Regex.run(~r/^([^:]+): (.+)$/, line) ->
         [_, cost, text] = match
-        {ability, ability_tokens} = activated(cost(cost), text)
-        {add(card, :abilities, [ability]), spell_text, Map.merge(tokens, ability_tokens)}
+        {abilities, ability_tokens} = activated(cost(cost), text)
+        {add(card, :abilities, abilities), spell_text, Map.merge(tokens, ability_tokens)}
 
       spell? ->
         {card, spell_text ++ [line], tokens}
@@ -299,14 +312,31 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  defp activated(cost, text) do
-    case Regex.run(~r/^Add \{([WUBRG])\}\.$/, text) do
-      [_, colour] ->
-        {mana_ability(cost, @mana[colour]), %{}}
+  defp activated(cost, "Add " <> mana) do
+    if cost != [:tap], do: throw({:unsupported, "mana ability costing more than {T}"})
+    {mana_abilities(cost, mana), %{}}
+  end
 
-      nil ->
-        ctx = effect(text)
-        {%{kind: :activated, cost: cost, targets: ctx.targets, effects: ctx.effects}, ctx.tokens}
+  defp activated(cost, text) do
+    ctx = effect(text)
+    {[%{kind: :activated, cost: cost, targets: ctx.targets, effects: ctx.effects}], ctx.tokens}
+  end
+
+  # 106.1, 605.1a: what a mana ability adds. A choice of colours ("{R} or {G}", "one mana
+  # of any color") is an ability for each, as with a dual land's two land types (305.6).
+  defp mana_abilities(cost, "one mana of any color."),
+    do: for(colour <- ~w(W U B R G)a, do: mana_ability(cost, colour))
+
+  defp mana_abilities(cost, text) do
+    cond do
+      text =~ ~r/^\{[WUBRGC]\}(?: or \{[WUBRGC]\})+\.$/ ->
+        for symbol <- mana_cost(text), do: mana_ability(cost, symbol)
+
+      text =~ ~r/^(?:\{[WUBRGC]\})+\.$/ ->
+        [%{kind: :mana, cost: cost, add: Enum.frequencies(mana_cost(text))}]
+
+      true ->
+        throw({:unsupported, "Add " <> text})
     end
   end
 
@@ -495,6 +525,10 @@ defmodule Doppelgang.Oracle do
         {what, ctx} = object(what, ctx)
         verbs = %{"destroy" => :destroy, "exile" => :exile, "tap" => :tap, "counter" => :counter}
         emit(ctx, {known(verbs, verb, "verb"), what})
+
+      # Not targeted: the land is chosen as the ability resolves (608.2c).
+      text == "return a land you control to its owner's hand" ->
+        emit(ctx, {:return_chosen, :land})
 
       match = Regex.run(~r/^return (#{@object}) to (?:its owner's|your) hand$/, text) ->
         {what, ctx} = object(Enum.at(match, 1), ctx)

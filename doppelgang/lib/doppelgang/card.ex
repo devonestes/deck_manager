@@ -5,11 +5,13 @@ defmodule Doppelgang.Card do
   compile time; a card it can't read stops the build. Asking for a card
   that isn't there raises.
 
-  Mana costs are lists of symbols: a colour (`:W`, `:U`, `:B`, `:R`, `:G`) or
-  an integer for generic mana, so {2}{R} is `[2, :R]`.
+  Mana costs are lists of symbols: a colour (`:W`, `:U`, `:B`, `:R`, `:G`),
+  `:C` for colourless mana ({C}, 107.4c) or an integer for generic mana,
+  so {2}{R} is `[2, :R]`.
 
   `abilities` are activated abilities (602): mana abilities (`kind: :mana`,
-  605) and others (`kind: :activated`, see `Doppelgang.Activation`).
+  605, `add` saying how much of each colour, `%{W: 1, U: 1}` for {W}{U})
+  and others (`kind: :activated`, see `Doppelgang.Activation`).
 
   Creatures have `power` and `toughness`; a creature spell has no effects,
   it becomes a permanent when it resolves (608.3). `keywords` are the
@@ -26,7 +28,7 @@ defmodule Doppelgang.Card do
   or sorcery spell"). Targets may also be `:creature_card_in_your_graveyard`.
 
   `enters_with` is counters a permanent enters with (614.1c), such as
-  `%{p1p1: 3}`.
+  `%{p1p1: 3}`, and `enters_tapped` whether it enters tapped (614.1c).
 
   An instant or sorcery's effect is `%{targets: [requirement], effects: [effect]}`.
   Target requirements are described in `Doppelgang.Target`. Effects, applied in
@@ -83,7 +85,8 @@ defmodule Doppelgang.Card do
     keywords: [],
     triggers: [],
     colours: nil,
-    enters_with: %{}
+    enters_with: %{},
+    enters_tapped: false
   ]
 
   @type t :: %__MODULE__{}

@@ -137,6 +137,56 @@ defmodule Doppelgang.LandsTest do
     end
   end
 
+  describe "lands that enter tapped, bouncelands and colourless mana" do
+    test "a tapped land enters tapped (614.1c) and its trigger resolves" do
+      {s, first, _} = start()
+      {barrens, s} = give(s, first, "Scoured Barrens")
+      s = s |> main() |> act!({:play_land, barrens}) |> resolve()
+      [land] = for o <- s.battlefield, o.card.name == "Scoured Barrens", do: o
+      assert land.tapped
+      assert life(s, first) == 21
+    end
+
+    test "a bounceland makes {W}{U} with one tap" do
+      {s, first, _} = start()
+      {_chancery, s} = put(s, first, "Azorius Chancery")
+      assert Mana.affordable?(s, first, [:W, :U])
+      refute Mana.affordable?(s, first, [:W, :U, 1])
+      assert Mana.affordable?(s, first, [2])
+    end
+
+    test "a bounceland returns a land its controller chooses, itself included" do
+      {s, first, _} = start()
+      {plains, s} = put(s, first, "Plains")
+      {chancery, s} = give(s, first, "Azorius Chancery")
+      s = s |> main() |> act!({:play_land, chancery}) |> resolve()
+      assert %{kind: :return_to_hand, options: options} = decision(s)
+      assert {:choose, plains} in options
+      [new] = for o <- s.battlefield, o.card.name == "Azorius Chancery", do: o.id
+      assert {:choose, new} in options
+      s = act!(s, {:choose, plains})
+      refute on_battlefield?(s, plains)
+      assert Enum.any?(State.hand(s, first), &(&1.card.name == "Plains"))
+      assert s.stack == []
+    end
+
+    test "{C} pays generic mana but no colour" do
+      {s, first, _} = start()
+      s = lands(s, first, "Tocasia's Dig Site", 1)
+      assert Mana.affordable?(s, first, [1])
+      refute Mana.affordable?(s, first, [:W])
+    end
+
+    test "a land's own {T} ability can't use its own mana for its cost" do
+      {s, first, _} = start()
+      {campus, s} = put(s, first, "Quandrix Campus")
+      s = s |> lands(first, "Forest", 3) |> main_after_land(first)
+      refute {:activate, campus, 2} in options(s)
+      s = lands(s, first, "Forest", 1)
+      assert {:activate, campus, 2} in options(s)
+    end
+  end
+
   describe "the rule-based agent" do
     test "cracks a fetch land at once and fetches the dual land" do
       deck = deck(["Island", "Tundra"]) ++ ["Flooded Strand"]
@@ -181,6 +231,33 @@ defmodule Doppelgang.LandsTest do
       s = Enum.reduce(1..4, s, fn _, s -> act!(s, rules_choice(s)) end)
       assert Enum.any?(s.stack, &(&1.card.name == "Youthful Knight"))
       refute State.permanent(s, tundra).tapped
+    end
+
+    test "a bounceland returns a tapped land, not itself" do
+      {s, first, _} = start()
+      {plains, s} = put(s, first, "Plains", tapped: true)
+      {_forest, s} = put(s, first, "Forest")
+      {chancery, s} = give(s, first, "Azorius Chancery")
+      s = s |> main() |> act!({:play_land, chancery}) |> resolve()
+      assert rules_choice(s) == {:choose, plains}
+    end
+
+    test "doesn't play a bounceland with no other land to return" do
+      {s, first, _} = start()
+      s = State.update_player(s, first, &%{&1 | hand: []})
+      {_chancery, s} = give(s, first, "Azorius Chancery")
+      s = main(s)
+      assert rules_choice(s) == :pass
+    end
+
+    test "plays a tapped land when no spell wants the mana this turn, an untapped one when one does" do
+      {s, first, _} = start()
+      s = lands(s, first, "Plains", 1)
+      {barrens, s} = give(s, first, "Scoured Barrens")
+      {plains, s} = give(s, first, "Plains")
+      assert rules_choice(main(s)) == {:play_land, barrens}
+      {_knight, s} = give(s, first, "Youthful Knight")
+      assert rules_choice(main(s)) == {:play_land, plains}
     end
   end
 end

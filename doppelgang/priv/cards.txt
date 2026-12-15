@@ -523,3 +523,225 @@ When this creature enters, surveil 2. (Look at the top two cards of your library
 Youthful Knight {1}{W}
 Creature — Human Knight 2/1
 First strike
+
+Abraded Bluffs
+Land — Desert
+This land enters tapped.
+When this land enters, it deals 1 damage to target opponent.
+{T}: Add {R} or {W}.
+
+Azorius Chancery
+Land
+This land enters tapped.
+When this land enters, return a land you control to its owner's hand.
+{T}: Add {W}{U}.
+
+Boiling Rock Prison
+Land
+This land enters tapped.
+{T}: Add {B} or {R}.
+{4}, {T}, Sacrifice this land: Draw a card.
+
+Boros Garrison
+Land
+This land enters tapped.
+When this land enters, return a land you control to its owner's hand.
+{T}: Add {R}{W}.
+
+Bristling Backwoods
+Land — Desert
+This land enters tapped.
+When this land enters, it deals 1 damage to target opponent.
+{T}: Add {R} or {G}.
+
+Dimir Aqueduct
+Land
+This land enters tapped.
+When this land enters, return a land you control to its owner's hand.
+{T}: Add {U}{B}.
+
+Eroded Canyon
+Land — Desert
+This land enters tapped.
+When this land enters, it deals 1 damage to target opponent.
+{T}: Add {U} or {R}.
+
+Fanatical Firebrand {R}
+Creature — Goblin Pirate 1/1
+Haste (This creature can attack and {T} as soon as it comes under your control.)
+{T}, Sacrifice this creature: It deals 1 damage to any target.
+
+Fields of Strife
+Land
+This land enters tapped.
+{T}: Add {R} or {W}.
+{2}{R}{W}, {T}: Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Forum of Amity
+Land
+This land enters tapped.
+{T}: Add {W} or {B}.
+{2}{W}{B}, {T}: Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Golgari Rot Farm
+Land
+This land enters tapped.
+When this land enters, return a land you control to its owner's hand.
+{T}: Add {B}{G}.
+
+Gruul Turf
+Land
+This land enters tapped.
+When this land enters, return a land you control to its owner's hand.
+{T}: Add {R}{G}.
+
+Izzet Boilerworks
+Land
+This land enters tapped.
+When this land enters, return a land you control to its owner's hand.
+{T}: Add {U}{R}.
+
+Kyoshi Village
+Land
+This land enters tapped.
+{T}: Add {G} or {W}.
+{4}, {T}, Sacrifice this land: Draw a card.
+
+Merfolk Looter {1}{U}
+Creature — Merfolk Rogue 1/1
+{T}: Draw a card, then discard a card.
+
+Mind Stone {2}
+Artifact
+{T}: Add {C}.
+{1}, {T}, Sacrifice this artifact: Draw a card.
+
+Night's Whisper {1}{B}
+Sorcery
+You draw two cards and lose 2 life.
+
+Ominous Asylum
+Land
+This land enters tapped.
+{T}: Add {B} or {R}.
+{4}, {T}: Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Opt {U}
+Instant
+Scry 1. (Look at the top card of your library. You may put that card on the bottom.)
+Draw a card.
+
+Orzhov Basilica
+Land
+This land enters tapped.
+When this land enters, return a land you control to its owner's hand.
+{T}: Add {W}{B}.
+
+Paradox Gardens
+Land
+This land enters tapped.
+{T}: Add {G} or {U}.
+{2}{G}{U}, {T}: Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Quandrix Campus
+Land
+This land enters tapped.
+{T}: Add {G} or {U}.
+{4}, {T}: Scry 1. (Look at the top card of your library. You may put that card on the bottom.)
+
+Quick Study {2}{U}
+Instant
+Draw two cards.
+
+Rakdos Carnarium
+Land
+This land enters tapped.
+When this land enters, return a land you control to its owner's hand.
+{T}: Add {B}{R}.
+
+Savage Mansion
+Land
+This land enters tapped.
+{T}: Add {R} or {G}.
+{4}, {T}: Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Scoured Barrens
+Land
+This land enters tapped.
+When this land enters, you gain 1 life.
+{T}: Add {W} or {B}.
+
+Selesnya Sanctuary
+Land
+This land enters tapped.
+When this land enters, return a land you control to its owner's hand.
+{T}: Add {G}{W}.
+
+Serpent's Pass
+Land
+This land enters tapped.
+{T}: Add {U} or {B}.
+{4}, {T}, Sacrifice this land: Draw a card.
+
+Simic Growth Chamber
+Land
+This land enters tapped.
+When this land enters, return a land you control to its owner's hand.
+{T}: Add {G}{U}.
+
+Sinister Hideout
+Land
+This land enters tapped.
+{T}: Add {U} or {B}.
+{4}, {T}: Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Spectacle Summit
+Land
+This land enters tapped.
+{T}: Add {U} or {R}.
+{2}{U}{R}, {T}: Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Suburban Sanctuary
+Land
+This land enters tapped.
+{T}: Add {G} or {W}.
+{4}, {T}: Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Teetering Peaks
+Land
+This land enters tapped.
+When this land enters, target creature gets +2/+0 until end of turn.
+{T}: Add {R}.
+
+Titan's Grave
+Land
+This land enters tapped.
+{T}: Add {B} or {G}.
+{2}{B}{G}, {T}: Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Tocasia's Dig Site
+Land
+{T}: Add {C}.
+{3}, {T}: Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Tranquil Cove
+Land
+This land enters tapped.
+When this land enters, you gain 1 life.
+{T}: Add {W} or {U}.
+
+University Campus
+Land
+This land enters tapped.
+{T}: Add {W} or {U}.
+{4}, {T}: Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Witherbloom Campus
+Land
+This land enters tapped.
+{T}: Add {B} or {G}.
+{4}, {T}: Scry 1. (Look at the top card of your library. You may put that card on the bottom.)
+
+Wolf Cove Villager {W}
+Creature — Human Peasant 2/2
+This creature enters tapped.
