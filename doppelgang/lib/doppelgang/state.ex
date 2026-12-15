@@ -156,7 +156,8 @@ defmodule Doppelgang.State do
         flashback: false,
         modes: nil,
         chosen: nil,
-        sacrifice_at: nil
+        sacrifice_at: nil,
+        may_cast: nil
     }
 
     {object, put(%{s | next_id: s.next_id + 1}, p, to, object, position)}
@@ -230,7 +231,15 @@ defmodule Doppelgang.State do
         do: {:dies, object.owner, object.card.name, object.id},
         else: {:leaves, object.owner, object.card.name, object.id, to}
 
-    {moved, s |> event(event) |> return_exiled(object.id, true)}
+    s = event(s, event)
+
+    # 702.152a: a blitzed creature has "when this creature dies, draw a card".
+    s =
+      if object.cast_with == :blitz and elem(event, 0) == :dies,
+        do: event(s, {:blitz_dies, object.controller, object.card.name, object.id}),
+        else: s
+
+    {moved, return_exiled(s, object.id, true)}
   end
 
   @doc """
@@ -284,16 +293,21 @@ defmodule Doppelgang.State do
   end
 
   @doc """
-  `p` may play (or only cast, `what: :cast`) the exiled card `id` until the
-  end of the turn `until` (see `Doppelgang.Player`).
+  The owner `p` of the exiled card `id` may play it (`what: :play`) or only
+  cast it (`:cast`) until the end of the turn `until` (`Object.may_cast`).
+  As the card leaves exile it becomes a new object (400.7), and the
+  permission ends.
   """
-  def may_play(s, p, id, until, what),
-    do:
-      update_player(
-        s,
-        p,
-        &%{&1 | may_play: &1.may_play ++ [%{card: id, until: until, what: what}]}
-      )
+  def may_play(s, p, id, until, what) do
+    method = if what == :play, do: :may_play, else: :may_cast
+
+    update_player(s, p, fn player ->
+      exile =
+        for o <- player.exile, do: if(o.id == id, do: %{o | may_cast: {method, until}}, else: o)
+
+      %{player | exile: exile}
+    end)
+  end
 
   @doc """
   The turn at whose end "until the end of your next turn" ends, for `p`
@@ -301,16 +315,6 @@ defmodule Doppelgang.State do
   after if it's theirs now).
   """
   def next_turn_of(s, p), do: if(s.active == p, do: s.turn + 2, else: s.turn + 1)
-
-  @doc "Cards in exile `p` may play now (whose permission hasn't run out), with what they may do."
-  def playable_exiled(s, p) do
-    player = player(s, p)
-
-    for %{card: id, until: until, what: what} <- player.may_play,
-        until == nil or until >= s.turn,
-        o = Enum.find(player.exile, &(&1.id == id)),
-        do: {o, what}
-  end
 
   def shuffle_library(s, p) do
     {keyed, rng} =

@@ -36,6 +36,12 @@ defmodule Doppelgang.Object do
   spell (707.10): not a card, it ceases to exist when it leaves the stack.
   `chosen` is what was chosen for a cost such as Monstrous Emergence's
   ("choose a creature you control or reveal a creature card").
+  `may_cast` is `{method, turn}` on a card in exile its owner may cast
+  after that turn (a warped card, 702.185c: method `:from_exile`; a
+  foretold one, `:foretold`), or play (`:may_play`: cast, or play as their
+  land play) or cast (`:may_cast`) until the end of that turn ("exile the
+  top card of your library; you may play it this turn"). It ends as the
+  card leaves exile (400.7).
   """
 
   defstruct [
@@ -65,7 +71,8 @@ defmodule Doppelgang.Object do
     replicated: 0,
     copy: false,
     chosen: nil,
-    sacrifice_at: nil
+    sacrifice_at: nil,
+    may_cast: nil
   ]
 
   @type t :: %__MODULE__{}

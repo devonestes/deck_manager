@@ -2,8 +2,13 @@ defmodule Doppelgang.Casting do
   @moduledoc """
   Casting a spell (601.2) as a series of decisions. Casting starts with a
   priority action, which puts the card on the stack (601.2a): `{:cast,
-  card_id}` from the hand for its mana cost, or `{:flashback, card_id}`
-  from the graveyard for its flashback cost (702.34).
+  card_id}` from the hand for its mana cost, `{:flashback, card_id}`
+  from the graveyard for its flashback cost (702.34), or `{:cast_with,
+  card_id, method}` another way: for one of its alternative costs (118.9;
+  method `:evoke`, `:spectacle`, `:blitz`, `:warp` or `:alternative`, see
+  `Doppelgang.Card`), a warped card from exile (`:from_exile`, 702.185c),
+  or a card an effect lets its owner play or cast from exile (`:may_play`,
+  `:may_cast`, see `Doppelgang.Object`'s `may_cast`).
 
   Then, as 601.2b–h has it:
 
@@ -61,29 +66,103 @@ defmodule Doppelgang.Casting do
           castable?(s, p, object, :flashback),
           do: {:flashback, object.id}
 
-    # Cards in exile its controller may play (or cast) for now.
-    exiled =
-      for {object, _what} <- State.playable_exiled(s, p),
-          not Card.land?(object.card),
+    # 118.9: alternative costs, each a separate way to cast it.
+    alternative =
+      for object <- State.hand(s, p),
+          %{kind: kind, condition: condition} <- object.card.alternative_costs,
           timely?(s, p, object.card),
-          castable?(s, p, object, :normal),
-          do: {:cast_exiled, object.id}
+          condition?(s, p, condition),
+          castable?(s, p, object, kind),
+          do: {:cast_with, object.id, kind}
 
-    from_hand ++ flashback ++ exiled
+    # 702.138a escape, 702.81a retrace: from the graveyard.
+    from_graveyard =
+      for object <- State.player(s, p).graveyard,
+          method <- graveyard_methods(object.card),
+          timely?(s, p, object.card),
+          castable?(s, p, object, method),
+          do: {:cast_with, object.id, method}
+
+    # 702.185c: a warped card its owner may cast from exile on a later turn; 702.143a: a
+    # foretold card, for its foretell cost; a card exiled by an effect that lets its owner
+    # play or cast it until the end of a turn ("exile the top card of your library; you may
+    # play it this turn"). (A rebound card is cast by its trigger.)
+    from_exile =
+      for object <- State.player(s, p).exile,
+          {method, turn} <- [object.may_cast],
+          method != :rebound,
+          may_cast_now?(s, method, turn),
+          timely?(s, p, object.card),
+          castable?(s, p, object, method),
+          do: {:cast_with, object.id, method}
+
+    from_hand ++ flashback ++ alternative ++ from_graveyard ++ from_exile
   end
 
-  # Whether every target can be chosen and every cost paid this way.
+  defp may_cast_now?(s, method, turn) when method in [:may_play, :may_cast], do: s.turn <= turn
+  defp may_cast_now?(s, _method, turn), do: s.turn > turn
+
+  @doc """
+  Lands in exile `p` may play now (`{:play_exiled_land, card_id}`, 305.2: as
+  their land play): cards exiled by an effect that lets them
+  play it this turn or until the end of a later one (`may_cast:
+  {:may_play, turn}`).
+  """
+  def exiled_lands(%State{} = s, p) do
+    for %{may_cast: {:may_play, turn}} = object <- State.player(s, p).exile,
+        s.turn <= turn,
+        Card.land?(object.card),
+        do: {:play_exiled_land, object.id}
+  end
+
+  defp graveyard_methods(card) do
+    if(card.escape, do: [:escape], else: []) ++ if card.retrace, do: [:retrace], else: []
+  end
+
+  @doc """
+  702.143a: foretelling is a special action (116.2h): during their turn, a
+  player with priority may pay {2} and exile a card with foretell from
+  their hand face down, `{:foretell, card_id}`.
+  """
+  def foretell_options(%State{} = s, p) do
+    if s.active == p,
+      do:
+        for(
+          o <- State.hand(s, p),
+          o.card.foretell,
+          Mana.affordable?(s, p, [2]),
+          do: {:foretell, o.id}
+        ),
+      else: []
+  end
+
+  defp condition?(_s, _p, nil), do: true
+
+  defp condition?(s, p, {:control, requirement}),
+    do:
+      Enum.any?(
+        s.battlefield,
+        &(&1.controller == p and Target.permanent?(s, &1, requirement, p, nil))
+      )
+
+  # 702.137a: spectacle, "if an opponent lost life this turn".
+  defp condition?(s, p, :opponent_lost_life) do
+    s
+    |> State.this_turn()
+    |> Enum.any?(fn
+      {kind, q, n} when kind in [:lose_life, :pay_life] -> q != p and n > 0
+      {kind, _, {:player, q}, n} when kind in [:damage, :combat_damage] -> q != p and n > 0
+      _ -> false
+    end)
+  end
+
   # 601.2c: for a modal spell, some choice of modes whose targets can all be chosen and
   # whose costs (escalate, spree) can be paid.
-  defp castable?(s, p, %{card: card}, method) do
+  @doc "Whether `p` could choose every target and pay every cost to cast this card this way."
+  def castable?(s, p, %{card: card} = object, method) do
     {mana, costs} = costs(card, method)
 
-    # A permanent to sacrifice that isn't needed to pay the mana.
-    can_pay?(s, p, costs, nil) and
-      Enum.all?(
-        for({:sacrifice_a, r} <- costs, do: r),
-        &(sacrificeable(s, p, &1, nil, delved(s, p, card, mana)) != [])
-      ) and
+    can_pay?(s, p, costs, nil, object.id, delved(s, p, card, mana)) and
       case Card.mode_choices(card) do
         nil ->
           enough_targets?(s, p, Card.targets(card), nil) and
@@ -104,8 +183,27 @@ defmodule Doppelgang.Casting do
   """
   def costs(card, :normal), do: {card.mana_cost, card.additional_costs}
 
-  def costs(card, :flashback) do
-    {mana, other} = split(card.flashback)
+  def costs(card, :flashback), do: alternative(card, card.flashback)
+
+  # A warped card cast from exile, for its mana cost.
+  def costs(card, :from_exile), do: costs(card, :normal)
+  # "You may play/cast that card": for its mana cost.
+  def costs(card, method) when method in [:may_play, :may_cast], do: costs(card, :normal)
+  # 702.138a: escape, an alternative cost from the graveyard.
+  def costs(card, :escape), do: alternative(card, card.escape)
+  # 702.81a: retrace, its mana cost and discarding a land card.
+  def costs(card, :retrace), do: {card.mana_cost, card.additional_costs ++ [{:discard_a, :land}]}
+  def costs(card, :foretold), do: {card.foretell, card.additional_costs}
+  # 702.88a: rebound, "without paying its mana cost".
+  def costs(card, :rebound), do: {[], card.additional_costs}
+
+  def costs(card, kind) do
+    %{cost: cost} = Enum.find(card.alternative_costs, &(&1.kind == kind))
+    alternative(card, cost)
+  end
+
+  defp alternative(card, cost) do
+    {mana, other} = split(cost)
     {mana, other ++ card.additional_costs}
   end
 
@@ -144,7 +242,19 @@ defmodule Doppelgang.Casting do
   @doc "307.1: in a main phase of their own turn with an empty stack."
   def sorcery_speed?(s, p), do: p == s.active and s.step in [:main1, :main2] and s.stack == []
 
+  @doc "Starts foretelling a card: {2} is paid a step at a time (kind `:pay`), then it's exiled."
+  def start_foretell(%State{priority: p} = s, id), do: %{s | pending: {:foretelling, p, id, [2]}}
+
   ## Decisions
+
+  def decision(%State{pending: {:foretelling, p, id, cost}} = s) do
+    %Decision{
+      player: p,
+      kind: :pay,
+      options: Mana.payment_options(s, p, cost),
+      context: %{foretell: id, cost: cost}
+    }
+  end
 
   def decision(%State{pending: {:announcing, p, id, costs, [step | _]}} = s) do
     spell = spell(s, id)
@@ -165,6 +275,22 @@ defmodule Doppelgang.Casting do
     }
   end
 
+  # Tapping, discarding or exiling as a cost; tapping only what leaves the mana payable.
+  def decision(%State{pending: {:casting, p, id, [{:cost, kind, _} = choice | _], cost}} = s)
+      when kind in [:tap, :discard, :exile] do
+    ids = choosable(s, p, choice, source_of(s, id), nil)
+    ids = if kind == :tap, do: Enum.filter(ids, &Mana.affordable?(s, p, cost, &1)), else: ids
+
+    %Decision{
+      player: p,
+      kind: :"#{kind}_cost",
+      options: for(o <- ids, do: {kind, o}),
+      context: %{spell: id, cost: choice}
+    }
+  end
+
+  # 601.2c: "two target creatures" are two different creatures: a target already chosen for
+  # the same requirement isn't offered again.
   def decision(%State{pending: {:casting, p, id, [requirement | _], _cost}} = s) do
     %Decision{
       player: p,
@@ -290,40 +416,81 @@ defmodule Doppelgang.Casting do
 
   defp spell(s, id), do: Enum.find(s.stack, &(&1.id == id))
 
-  @doc "The choices a cost of sacrificing something adds to activating or casting."
-  def cost_choices_of(costs), do: for({:sacrifice_a, r} <- costs, do: {:cost, :sacrifice, r})
+  @doc """
+  The choices costs other than mana add to activating or casting (601.2h),
+  as entries of the list of choices left (see `continue/5`):
+  `{:sacrifice_a, requirement}`, `{:tap_a, requirement}` ("tap an untapped
+  creature you control"), `{:discard_a, filter}` ("discard a card",
+  `:any` or `:land`) and `{:exile_a, :other_card}` ("exile another card
+  from your graveyard").
+  """
+  def cost_choices_of(costs), do: for(cost <- costs, choice = choice(cost), do: choice)
 
-  # Costs paid as the spell's costs are (601.2h), in the list of choices left: those that
-  # need a choice, and life.
-  defp cost_choices(costs) do
-    for cost <- costs do
-      case cost do
-        {:sacrifice_a, r} -> {:cost, :sacrifice, r}
-        {:life, n} -> {:cost, :life, n}
-      end
-    end
-  end
+  @doc "Whether a cost part is paid with a choice (`cost_choices_of/1`)."
+  def choice_cost?(cost), do: choice(cost) != nil
+
+  defp choice({:sacrifice_a, r}), do: {:cost, :sacrifice, r}
+  defp choice({:tap_a, r}), do: {:cost, :tap, r}
+  defp choice({:discard_a, filter}), do: {:cost, :discard, filter}
+  defp choice({:exile_a, filter}), do: {:cost, :exile, filter}
+  defp choice(_cost), do: nil
+
+  # A spell's costs paid as it's cast (601.2h): those that need a choice, then life.
+  defp cost_choices(costs),
+    do: cost_choices_of(costs) ++ for({:life, n} <- costs, do: {:cost, :life, n})
 
   @doc "Whether `p` has something to sacrifice for each of these costs."
   def can_sacrifice?(s, p, costs, source), do: can_pay?(s, p, costs, source)
 
   @doc """
   Whether `p` could pay these costs other than mana (`source` is the
-  ability's source, if any): enough different permanents to sacrifice for
-  each requirement, and enough life (119.4).
+  ability's source, if any; `self` the card being cast or activated, which
+  can't pay for itself): enough different permanents to sacrifice or tap
+  for each requirement, cards to discard or exile, and enough life (119.4).
   """
-  def can_pay?(s, p, costs, source) do
-    sacrifices = for({:sacrifice_a, r} <- costs, do: r) |> Enum.frequencies()
+  def can_pay?(s, p, costs, source, self \\ nil, mana \\ []) do
     life = Enum.sum(for {:life, n} <- costs, do: n)
 
     State.player(s, p).life >= life and
-      Enum.all?(sacrifices, fn {r, n} ->
-        Enum.count(
-          s.battlefield,
-          &(&1.controller == p and Target.permanent?(s, &1, r, p, source))
-        ) >= n
-      end)
+      costs
+      |> Enum.map(&choice/1)
+      |> Enum.reject(&is_nil/1)
+      |> Enum.frequencies()
+      |> Enum.all?(fn {choice, n} -> length(choosable(s, p, choice, source, self, mana)) >= n end)
   end
+
+  # Permanents sacrificed or tapped for a cost can't also make mana for it: only those that
+  # leave `mana` payable count. (With several, each is checked alone.)
+  defp choosable(s, p, {:cost, kind, _} = choice, source, self, mana)
+       when kind in [:sacrifice, :tap] and mana != [],
+       do: Enum.filter(choosable(s, p, choice, source, self), &Mana.affordable?(s, p, mana, &1))
+
+  defp choosable(s, p, choice, source, self, _mana), do: choosable(s, p, choice, source, self)
+
+  # What could pay one cost choice.
+  defp choosable(s, p, {:cost, :sacrifice, r}, source, _self),
+    do:
+      for(o <- s.battlefield, o.controller == p, Target.permanent?(s, o, r, p, source), do: o.id)
+
+  # Tapping an untapped creature as a cost isn't a {T} ability, so summoning sickness
+  # doesn't matter (302.6).
+  defp choosable(s, p, {:cost, :tap, r}, source, _self) do
+    for o <- s.battlefield,
+        o.controller == p,
+        not o.tapped,
+        Target.permanent?(s, o, r, p, source),
+        do: o.id
+  end
+
+  defp choosable(s, p, {:cost, :discard, filter}, _source, self) do
+    for o <- State.hand(s, p),
+        o.id != self,
+        filter == :any or Card.land?(o.card),
+        do: o.id
+  end
+
+  defp choosable(s, p, {:cost, :exile, :other_card}, _source, self),
+    do: for(o <- State.player(s, p).graveyard, o.id != self, do: o.id)
 
   ## Starting to cast
 
@@ -335,18 +502,25 @@ defmodule Doppelgang.Casting do
   """
   def start_flashback(%State{priority: p} = s, id), do: start(s, p, id, :flashback)
 
-  @doc "Casting a card from exile that its caster may play (`Doppelgang.Player`'s `may_play`)."
-  def start_exiled(%State{priority: p} = s, id), do: start(s, p, id, :exiled)
+  @doc "Casting a card another way (`{:cast_with, card_id, method}`), see `options/2`."
+  def start_with(%State{priority: p} = s, id, method), do: start(s, p, id, method)
+
+  @doc """
+  Casting a card as part of an effect (rebound, 702.88a: from exile
+  without paying its mana cost), ignoring timing (608.2g); the caster
+  receives priority once it's cast.
+  """
+  def cast_by_effect(s, p, id, method), do: start(s, p, id, method)
+
+  defp zone(method) when method in [:flashback, :escape, :retrace], do: :graveyard
+
+  defp zone(method) when method in [:from_exile, :foretold, :rebound, :may_play, :may_cast],
+    do: :exile
+
+  defp zone(_method), do: :hand
 
   defp start(s, p, id, method) do
-    zone =
-      case method do
-        :flashback -> :graveyard
-        :exiled -> :exile
-        :normal -> :hand
-      end
-
-    method = if method == :exiled, do: :normal, else: method
+    zone = zone(method)
     {spell, s} = State.move(s, p, zone, id, :stack)
 
     s =
@@ -359,7 +533,16 @@ defmodule Doppelgang.Casting do
         }
       end)
 
-    s = if method == :flashback, do: State.event(s, {:flashback, p, spell.card.name}), else: s
+    # For card counting: a card cast from somewhere other than the hand.
+    s =
+      cond do
+        method == :flashback -> State.event(s, {:flashback, p, spell.card.name})
+        zone != :hand -> State.event(s, {:cast_from, p, spell.card.name, zone})
+        true -> s
+      end
+
+    s =
+      if method == :normal, do: s, else: State.event(s, {:cast_with, p, spell.card.name, method})
 
     s
     |> announce(p, spell.id, costs(spell.card, method), steps(spell.card))
@@ -409,10 +592,8 @@ defmodule Doppelgang.Casting do
         :buyback ->
           Mana.affordable?(s, p, delved(s, p, card, mana ++ card.buyback))
 
-        # Something to sacrifice that isn't needed to pay the mana.
         :bargain ->
-          can_pay?(s, p, [{:sacrifice_a, @bargain} | costs], nil) and
-            sacrificeable(s, p, @bargain, id, delved(s, p, card, mana)) != []
+          can_pay?(s, p, [{:sacrifice_a, @bargain} | costs], nil, nil, delved(s, p, card, mana))
 
         :replicate ->
           Mana.affordable?(s, p, delved(s, p, card, mana ++ card.replicate))
@@ -438,6 +619,35 @@ defmodule Doppelgang.Casting do
   defp all_modes(card), do: Enum.to_list(0..(length(card.spell.modes) - 1))
 
   ## Choices
+
+  def apply(%State{pending: {:foretelling, p, _, _}} = s, {:activate, source, i}),
+    do: Mana.activate(s, p, source, i)
+
+  # 702.143a: the card is exiled face down, and may be cast on a later turn for its
+  # foretell cost. (Face down, only its owner should know what it is; the engine shows it
+  # to everyone.)
+  def apply(%State{pending: {:foretelling, p, id, cost}} = s, {:pay, colour}) do
+    {pool, cost} = Mana.pay(State.player(s, p).mana, cost, colour)
+    s = s |> State.update_player(p, &%{&1 | mana: pool}) |> State.event({:pay, p, colour})
+
+    if cost == [] do
+      {card, s} = State.move(%{s | pending: nil}, p, :hand, id, :exile)
+
+      s
+      |> State.update_player(p, fn player ->
+        exile =
+          for o <- player.exile,
+              do: if(o.id == card.id, do: %{o | may_cast: {:foretold, s.turn}}, else: o)
+
+        %{player | exile: exile}
+      end)
+      |> State.event({:foretell, p, card.id})
+      |> Map.put(:passed, MapSet.new())
+      |> Turn.give_priority(p)
+    else
+      %{s | pending: {:foretelling, p, id, cost}}
+    end
+  end
 
   def apply(%State{pending: {:announcing, p, id, {mana, costs}, [step | rest]}} = s, choice) do
     card = spell(s, id).card
@@ -497,6 +707,35 @@ defmodule Doppelgang.Casting do
       ) do
     s
     |> State.sacrifice(p, State.permanent(s, target))
+    |> continue(p, id, rest, cost)
+  end
+
+  def apply(%State{pending: {:casting, p, id, [{:cost, :tap, _} | rest], cost}} = s, {:tap, o}) do
+    s
+    |> State.update_permanent(o, &%{&1 | tapped: true})
+    |> State.event({:tap, o})
+    |> continue(p, id, rest, cost)
+  end
+
+  def apply(
+        %State{pending: {:casting, p, id, [{:cost, :discard, _} | rest], cost}} = s,
+        {:discard, o}
+      ) do
+    {card, s} = State.move(s, p, :hand, o, :graveyard)
+
+    s
+    |> State.event({:discard, p, card.card.name})
+    |> continue(p, id, rest, cost)
+  end
+
+  def apply(
+        %State{pending: {:casting, p, id, [{:cost, :exile, _} | rest], cost}} = s,
+        {:exile, o}
+      ) do
+    {card, s} = State.move(s, p, :graveyard, o, :exile)
+
+    s
+    |> State.event({:exile_from_graveyard, p, card.card.name})
     |> continue(p, id, rest, cost)
   end
 

@@ -38,13 +38,13 @@ defmodule Doppelgang.ImpulseTest do
 
       bolt = exiled_id(s, first, "Lightning Bolt")
       mountain = exiled_id(s, first, "Mountain")
-      assert {:cast_exiled, bolt} in options(s)
+      assert {:cast_with, bolt, :may_play} in options(s)
       # This turn's land play is used already.
       refute {:play_exiled_land, mountain} in options(s)
 
       # On their next turn (turn 3) both are still playable.
       s = s |> pass_until(at(3, :main1))
-      assert {:cast_exiled, bolt} in options(s)
+      assert {:cast_with, bolt, :may_play} in options(s)
       assert {:play_exiled_land, mountain} in options(s)
       s = act!(s, {:play_exiled_land, mountain})
       assert Enum.count(s.battlefield, &(&1.card.name == "Mountain")) == 5
@@ -52,8 +52,9 @@ defmodule Doppelgang.ImpulseTest do
 
       # After that turn, no longer.
       s = pass_until(s, at(5, :main1))
-      refute Enum.any?(options(s), &match?({:cast_exiled, _}, &1))
-      assert State.player(s, first).may_play == []
+      refute Enum.any?(options(s), &match?({:cast_with, _, :may_play}, &1))
+      # The permission went with the card's leaving exile, or with its turn.
+      assert [%{card: %{name: "Lightning Bolt"}, may_cast: {:may_play, 3}}] = exiled(s, first)
     end
 
     test "casting an exiled card follows the normal timing rules" do
@@ -65,9 +66,9 @@ defmodule Doppelgang.ImpulseTest do
       bolt = exiled_id(s, first, "Lightning Bolt")
       s = pass_until(s, &(&1.turn == 2 and &1.step == :upkeep and &1.priority == first))
       # An instant on the opponent's turn, but not a creature.
-      assert {:cast_exiled, bolt} in options(s)
-      refute {:cast_exiled, bears} in options(s)
-      s = s |> act!({:cast_exiled, bolt}) |> act!({:target, {:player, second}}) |> pay()
+      assert {:cast_with, bolt, :may_play} in options(s)
+      refute {:cast_with, bears, :may_play} in options(s)
+      s = s |> act!({:cast_with, bolt, :may_play}) |> act!({:target, {:player, second}}) |> pay()
       s = pass_until(s, &(&1.stack == []))
       assert life(s, second) == 17
       assert "Lightning Bolt" in graveyard(s, first)
@@ -93,9 +94,9 @@ defmodule Doppelgang.ImpulseTest do
       s = act!(s, {:activate, oracle, 0})
       s = s |> act!({:sacrifice, bears}) |> pay() |> resolve()
       shock = exiled_id(s, first, "Shock")
-      assert {:cast_exiled, shock} in options(s)
+      assert {:cast_with, shock, :may_play} in options(s)
       s = pass_until(s, &(&1.turn == 2 and &1.step == :upkeep and &1.priority == first))
-      refute {:cast_exiled, shock} in options(s)
+      refute {:cast_with, shock, :may_play} in options(s)
     end
   end
 
@@ -145,8 +146,8 @@ defmodule Doppelgang.ImpulseTest do
       s = act!(s, {:target, {:card, object.id}})
       s = resolve(s)
       bolt = exiled_id(s, first, "Lightning Bolt")
-      assert [%{card: ^bolt, what: :cast}] = State.player(s, first).may_play
-      s = s |> act!({:cast_exiled, bolt}) |> act!({:target, {:player, second}}) |> pay()
+      assert [%{id: ^bolt, may_cast: {:may_cast, 3}}] = exiled(s, first)
+      s = s |> act!({:cast_with, bolt, :may_cast}) |> act!({:target, {:player, second}}) |> pay()
       s = resolve(s)
       assert life(s, second) == 17
     end

@@ -29,21 +29,8 @@ defmodule Doppelgang.Turn do
   def begin_turn(%State{} = s, player) do
     turn = s.turn + 1
 
-    # Permissions to play exiled cards that have run out, or whose card has left exile, go.
     s =
-      Enum.reduce(s.order, s, fn p, s ->
-        State.update_player(s, p, fn state ->
-          exiled = MapSet.new(state.exile, & &1.id)
-
-          may_play =
-            for m <- state.may_play,
-                m.until == nil or m.until >= turn,
-                MapSet.member?(exiled, m.card),
-                do: m
-
-          %{state | lands_played: 0, may_play: may_play}
-        end)
-      end)
+      Enum.reduce(s.order, s, fn p, s -> State.update_player(s, p, &%{&1 | lands_played: 0}) end)
 
     s = %{s | activated: []}
 

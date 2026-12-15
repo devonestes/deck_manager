@@ -6,12 +6,6 @@ defmodule Doppelgang.Player do
   at (scry, surveil) and so knows, though no one else does: drawing one
   takes it off, shuffling forgets them all. `energy` counts the player's
   energy counters (122.1f).
-
-  `may_play` lists cards in exile the player may play or cast, each
-  `%{card: id, until: turn, what: :play | :cast}`: until the end of that
-  turn (nil for no limit), playing (a land, or casting a spell) or casting
-  only. Cards exiled by "exile the top card of your library. You may play it
-  this turn" and the like.
   """
 
   defstruct [
@@ -26,8 +20,7 @@ defmodule Doppelgang.Player do
     mulligans: 0,
     drew_from_empty: false,
     known_top: 0,
-    energy: 0,
-    may_play: []
+    energy: 0
   ]
 
   @type t :: %__MODULE__{}
