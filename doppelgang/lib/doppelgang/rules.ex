@@ -127,7 +127,17 @@ defmodule Doppelgang.Rules do
   end
 
   def apply(%State{pending: {:casting, _, _, _, _}} = s, {kind, _} = action)
-      when kind in [:target, :pay, :delve, :sacrifice, :tap, :discard, :exile, :divide],
+      when kind in [
+             :target,
+             :pay,
+             :delve,
+             :sacrifice,
+             :tap,
+             :discard,
+             :exile,
+             :divide,
+             :phyrexian
+           ],
       do: Casting.apply(s, action)
 
   def apply(%State{pending: {:casting, _, _, _, _}} = s, :done), do: Casting.apply(s, :done)

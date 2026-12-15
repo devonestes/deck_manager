@@ -264,7 +264,7 @@ defmodule Doppelgang.OracleTest do
                "card type planeswalker"
 
       assert error("Rat Colony {1}{B}\nCreature — Rat Badger 2/1") == "subtype badger"
-      assert error("Mutagenic Growth {G/P}\nInstant") == "mana symbol G/P"
+      assert error("Icehide Troll {2}{S}{G}\nSnow Creature — Troll 2/3") == "mana symbol S"
     end
 
     test "an optional effect it can't read" do

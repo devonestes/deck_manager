@@ -7,7 +7,9 @@ defmodule Doppelgang.Card do
 
   Mana costs are lists of symbols: a colour (`:W`, `:U`, `:B`, `:R`, `:G`),
   `:C` for colourless mana ({C}, 107.4c) or an integer for generic mana,
-  so {2}{R} is `[2, :R]`; `:X` is {X} (107.3), chosen as it's cast and then
+  so {2}{R} is `[2, :R]`; `{:hybrid, a, b}` is a hybrid symbol (107.4e)
+  and `{:phyrexian, colour}` a Phyrexian one, paid with that colour or 2
+  life (107.4f); `:X` is {X} (107.3), chosen as it's cast and then
   paid as generic mana (`x_colour` on an ability: "spend only black mana on
   X"). Amounts in effects may be `{:amount, expression}` (`:x`, the chosen
   X; `{:count, requirement}`, permanents; `{:devotion, colour}`;
@@ -39,6 +41,13 @@ defmodule Doppelgang.Card do
   damage instead"). Conditions: `:kicked` (702.33d), `:bargained`.
   `flashback` is the cost (as for abilities: mana and life) for which the
   card can be cast from its owner's graveyard (702.34).
+  601.2f: `cost_reductions` make it cost less, `{n, amount}` being {n}
+  less for each of `amount` (`{:graveyard_cards, types}`, `:attacked_with`
+  creatures this turn, `{:count, requirement}` for affinity 702.41,
+  `{:if, :creature_died}` once); `spell_cost_reduction` on a permanent,
+  `%{types: types, n: n}`, makes its controller's spells of those types
+  cost {n} less ("Instant and sorcery spells you cast cost {1} less").
+
   Casting from other zones: `escape` (702.138) is a cost for which it may
   be cast from its owner's graveyard, and `escapes_with` the counters it
   then enters with; with `retrace` (702.81) it may be cast from the
@@ -188,7 +197,9 @@ defmodule Doppelgang.Card do
     escapes_with: %{},
     retrace: false,
     rebound: false,
-    foretell: nil
+    foretell: nil,
+    cost_reductions: [],
+    spell_cost_reduction: nil
   ]
 
   @type t :: %__MODULE__{}
@@ -341,6 +352,7 @@ defmodule Doppelgang.Card do
     cost
     |> Enum.flat_map(fn
       {:hybrid, a, b} -> [a, b]
+      {:phyrexian, c} -> [c]
       symbol -> [symbol]
     end)
     |> Enum.filter(&(is_atom(&1) and &1 not in [:C, :X]))
@@ -357,6 +369,7 @@ defmodule Doppelgang.Card do
     for symbol <- cost, not is_integer(symbol), symbol != :X do
       case symbol do
         {:hybrid, a, _} -> a
+        {:phyrexian, c} -> c
         colour -> colour
       end
     end
@@ -368,6 +381,7 @@ defmodule Doppelgang.Card do
       n when is_integer(n) -> true
       :X -> true
       {:hybrid, a, b} -> a in colours or b in colours
+      {:phyrexian, _} -> true
       colour -> colour in colours
     end)
   end

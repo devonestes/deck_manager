@@ -15,6 +15,7 @@ defmodule Doppelgang.Mana do
 
   defp pays?(_colour, n) when is_integer(n), do: true
   defp pays?(colour, {:hybrid, a, b}), do: colour in [a, b]
+  defp pays?(colour, {:phyrexian, c}), do: colour == c
   defp pays?(colour, symbol), do: colour == symbol
 
   @doc """
@@ -142,13 +143,23 @@ defmodule Doppelgang.Mana do
   sources, other than `except` (a permanent that taps or is sacrificed for
   the same ability, so can't also make mana for it).
   """
-  def affordable?(%State{} = s, p, cost, except \\ nil),
-    do:
-      payable?(
-        State.player(s, p).mana,
-        units(s, p) |> Enum.reject(&(elem(&1, 0) == except)),
-        cost
-      )
+  def affordable?(%State{} = s, p, cost, except \\ nil) do
+    pool = State.player(s, p).mana
+    units = units(s, p) |> Enum.reject(&(elem(&1, 0) == except))
+
+    payable?(pool, units, cost) or phyrexian_with_life?(s, p, pool, units, cost)
+  end
+
+  # 107.4f: Phyrexian symbols paid with 2 life each (the first so many of them, all
+  # alike in the costs there are).
+  defp phyrexian_with_life?(s, p, pool, units, cost) do
+    phyrexian = for {:phyrexian, _} = symbol <- cost, do: symbol
+    life = State.player(s, p).life
+
+    Enum.any?(1..length(phyrexian)//1, fn k ->
+      life >= 2 * k and payable?(pool, units, cost -- Enum.take(phyrexian, k))
+    end)
+  end
 
   @doc """
   `p`'s untapped mana sources as `{permanent_id, colours}`: each unit can
@@ -184,6 +195,11 @@ defmodule Doppelgang.Mana do
       {[{:hybrid, a, b} | hybrids], rest} ->
         payable?(pool, units, [a | hybrids ++ rest]) or
           payable?(pool, units, [b | hybrids ++ rest])
+
+      # 107.4f: with mana, a Phyrexian symbol is one of its colour (`affordable?/4` also
+      # considers paying life).
+      {[{:phyrexian, c} | others], rest} ->
+        payable?(pool, units, [c | others ++ rest])
     end
   end
 

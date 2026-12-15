@@ -138,7 +138,7 @@ defmodule Doppelgang.Casting do
   # whose costs (escalate, spree) can be paid.
   @doc "Whether `p` could choose every target and pay every cost to cast this card this way."
   def castable?(s, p, %{card: card} = object, method) do
-    {mana, costs} = costs(card, method)
+    {mana, costs} = reduced(s, p, card, costs(card, method))
 
     can_pay?(s, p, costs, nil, object.id, delved(s, p, card, with_x(mana, 0))) and
       case Card.mode_choices(card) do
@@ -155,6 +155,50 @@ defmodule Doppelgang.Casting do
             &Mana.affordable?(s, p, delved(s, p, card, mana ++ mode_cost(card, &1)))
           )
       end
+  end
+
+  @doc """
+  601.2f: the cost after reductions, which take off generic mana only:
+  the card's own (`cost_reductions`) and those of permanents its caster
+  controls (`spell_cost_reduction`). See `Doppelgang.Card`.
+  """
+  def reduced(s, p, card, {mana, costs}) do
+    own = for {n, amount} <- card.cost_reductions, do: n * reduction(s, p, amount)
+
+    others =
+      for o <- s.battlefield,
+          o.controller == p,
+          %{types: types, n: n} <- [o.card.spell_cost_reduction],
+          Enum.any?(types, &(&1 in card.types)),
+          do: n
+
+    {Mana.reduce_generic(mana, Enum.sum(own) + Enum.sum(others)), costs}
+  end
+
+  defp reduction(s, p, {:graveyard_cards, types}),
+    do:
+      Enum.count(State.player(s, p).graveyard, &Enum.any?(types, fn t -> t in &1.card.types end))
+
+  defp reduction(s, p, :attacked_with),
+    do:
+      s
+      |> State.this_turn()
+      |> Enum.map(fn
+        {:attack, ^p, attackers} -> length(attackers)
+        _ -> 0
+      end)
+      |> Enum.sum()
+
+  defp reduction(s, p, {:count, requirement}),
+    do: Enum.count(s.battlefield, &Target.matches?(s, &1, requirement, p))
+
+  defp reduction(s, _p, {:if, :creature_died}) do
+    died? =
+      s
+      |> State.this_turn()
+      |> Enum.any?(&(match?({:dies, _, _, _}, &1) and Card.creature?(Card.get_any(elem(&1, 2)))))
+
+    if died?, do: 1, else: 0
   end
 
   @doc """
@@ -363,6 +407,15 @@ defmodule Doppelgang.Casting do
   def decision(%State{pending: {:casting, p, id, [], cost}} = s) do
     card = spell(s, id).card
     steps = Mana.payment_options(s, p, cost, &delved(s, p, card, &1))
+
+    # 107.4f: 2 life for a Phyrexian symbol, if the rest could still be paid.
+    life =
+      for {:phyrexian, c} = symbol <- Enum.uniq(cost),
+          State.player(s, p).life >= 2,
+          Mana.affordable?(s, p, delved(s, p, card, List.delete(cost, symbol))),
+          do: {:phyrexian, c}
+
+    steps = steps ++ life
 
     delve =
       if :delve in card.keywords and Enum.any?(cost, &is_integer/1),
@@ -588,7 +641,12 @@ defmodule Doppelgang.Casting do
       if method == :normal, do: s, else: State.event(s, {:cast_with, p, spell.card.name, method})
 
     s
-    |> announce(p, spell.id, costs(spell.card, method), steps(spell.card))
+    |> announce(
+      p,
+      spell.id,
+      reduced(s, p, spell.card, costs(spell.card, method)),
+      steps(spell.card)
+    )
     |> State.event({:cast, p, spell.card.name, spell.id})
   end
 
@@ -843,6 +901,14 @@ defmodule Doppelgang.Casting do
     |> State.update_player(p, &%{&1 | mana: pool})
     |> State.event({:pay, p, colour})
     |> continue(p, id, [], cost)
+  end
+
+  # 107.4f, 119.4: paying 2 life for a Phyrexian symbol.
+  def apply(%State{pending: {:casting, p, id, [], cost}} = s, {:phyrexian, c}) do
+    s
+    |> State.update_player(p, &%{&1 | life: &1.life - 2})
+    |> State.event({:pay_life, p, 2})
+    |> continue(p, id, [], List.delete(cost, {:phyrexian, c}))
   end
 
   def apply(%State{pending: {:casting, p, id, [], cost}} = s, {:delve, card}) do

@@ -1604,3 +1604,49 @@ Rolling Thunder deals X damage divided as you choose among any number of targets
 Sparksmith {1}{R}
 Creature — Goblin 1/1
 {T}: This creature deals X damage to target creature and X damage to you, where X is the number of Goblins on the battlefield.
+
+Bone Picker {3}{B}
+Creature — Bird 3/2
+This spell costs {3} less to cast if a creature died this turn.
+Flying, deathtouch
+
+Chitin Gravestalker {5}{B}
+Creature — Insect Warrior 5/4
+This spell costs {1} less to cast for each artifact and/or creature card in your graveyard.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Mocking Sprite {2}{U}
+Creature — Faerie Rogue 2/1
+Flying
+Instant and sorcery spells you cast cost {1} less to cast.
+
+Mutagenic Growth {G/P}
+Instant
+({G/P} can be paid with either {G} or 2 life.)
+Target creature gets +2/+2 until end of turn.
+
+Porcelain Legionnaire {2}{W/P}
+Artifact Creature — Phyrexian Soldier 3/1
+({W/P} can be paid with either {W} or 2 life.)
+First strike
+
+Salt Road Packbeast {5}{W}
+Creature — Beast 4/3
+Affinity for creatures (This spell costs {1} less to cast for each creature you control.)
+When this creature enters, draw a card.
+
+Search Party Captain {3}{W}
+Creature — Human Soldier 2/2
+This spell costs {1} less to cast for each creature you attacked with this turn.
+When this creature enters, draw a card.
+
+Tolarian Terror {6}{U}
+Creature — Serpent 5/5
+This spell costs {1} less to cast for each instant and sorcery card in your graveyard.
+Ward {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)
+
+Vault Skirge {1}{B/P}
+Artifact Creature — Phyrexian Imp 1/1
+({B/P} can be paid with either {B} or 2 life.)
+Flying
+Lifelink (Damage dealt by this creature also causes you to gain that much life.)

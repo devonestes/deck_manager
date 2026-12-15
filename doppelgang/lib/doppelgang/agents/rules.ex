@@ -189,6 +189,10 @@ defmodule Doppelgang.Agents.Rules do
       from_pool != [] ->
         {:pay, hd(from_pool)}
 
+      # Nothing to tap: another way to pay (2 life for a Phyrexian symbol).
+      not Enum.any?(options, &match?({:activate, _, _}, &1)) ->
+        hd(options)
+
       true ->
         tap_for(view, options, cost)
     end

@@ -292,6 +292,10 @@ defmodule Doppelgang.Oracle do
         {_, ["X"]} ->
           :X
 
+        # 107.4f: a Phyrexian mana symbol.
+        {_, [c, "P"]} when is_map_key(@mana, c) ->
+          {:phyrexian, @mana[c]}
+
         # 107.4e: a hybrid symbol, paid with either colour.
         {_, [a, b]} when is_map_key(@mana, a) and is_map_key(@mana, b) ->
           {:hybrid, @mana[a], @mana[b]}
@@ -478,6 +482,25 @@ defmodule Doppelgang.Oracle do
       # 702.143a: foretell.
       match = Regex.run(~r/^Foretell ((?:\{[^}]+\})+)$/, line) ->
         {Map.put(card, :foretell, mana_cost(Enum.at(match, 1))), spell_text, tokens}
+
+      # 601.2f: "This spell costs {1} less to cast for each instant and sorcery card in your
+      # graveyard."
+      match = Regex.run(~r/^~ costs \{(\d+)\} less to cast (.+)\.$/, line) ->
+        [_, n, condition] = match
+        reduction = {String.to_integer(n), reduction(condition)}
+        {add(card, :cost_reductions, [reduction]), spell_text, tokens}
+
+      # 702.41a: affinity for creatures.
+      match = Regex.run(~r/^Affinity for (\w+)$/, line) ->
+        requirement = counted(Enum.at(match, 1), [{:controller, :you}])
+        {add(card, :cost_reductions, [{1, {:count, requirement}}]), spell_text, tokens}
+
+      match = Regex.run(~r/^(\w+) and (\w+) spells you cast cost \{(\d+)\} less to cast\.$/, line) ->
+        [_, a, b, n] = match
+        types = for t <- [a, b], do: known(@types, String.downcase(t), "card type")
+
+        {Map.put(card, :spell_cost_reduction, %{types: types, n: String.to_integer(n)}),
+         spell_text, tokens}
 
       # 702.166a: bargain.
       line == "Bargain" ->
@@ -942,6 +965,24 @@ defmodule Doppelgang.Oracle do
 
       true ->
         throw({:unsupported, "X is " <> text})
+    end
+  end
+
+  # How much a cost reduction counts (601.2f), see `Doppelgang.Card`.
+  defp reduction(text) do
+    cond do
+      match = Regex.run(~r/^for each (\w+) (?:and|and\/or) (\w+) card in your graveyard$/, text) ->
+        [_, a, b] = match
+        {:graveyard_cards, for(t <- [a, b], do: known(@types, t, "card type"))}
+
+      text == "for each creature you attacked with this turn" ->
+        :attacked_with
+
+      text == "if a creature died this turn" ->
+        {:if, :creature_died}
+
+      true ->
+        throw({:unsupported, "costs less " <> text})
     end
   end
 
