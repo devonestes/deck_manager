@@ -1,0 +1,377 @@
+defmodule DoppelgangWeb.Labels do
+  @moduledoc """
+  Plain words for what the game shows the player: each option of a decision, the card it
+  is about (to make that card clickable), the prompt, and the game's events.
+  """
+
+  alias Doppelgang.Decision
+
+  @me 0
+
+  @doc "Every object the player may see, by id: battlefield, stack, graveyards, exile, own hand."
+  def objects(state) do
+    view = Doppelgang.view(state, @me)
+
+    zones =
+      view.battlefield ++
+        view.stack ++
+        view.hand ++
+        Enum.flat_map(view.players, fn {_, p} -> p.graveyard ++ p.exile end)
+
+    Map.new(zones, &{&1.id, &1})
+  end
+
+  @doc "The prompt for a decision."
+  def prompt(%Decision{kind: kind, context: ctx}, state) do
+    case kind do
+      :priority ->
+        "Your move (#{step(state.step)}, #{if state.active == @me, do: "your", else: "their"} turn)"
+
+      :play_or_draw ->
+        "You won the toss: play first or draw?"
+
+      :mulligan ->
+        "Keep this hand?"
+
+      :bottom ->
+        "Put a card on the bottom of your library"
+
+      :target ->
+        "Choose a target" <> for_spell(ctx, state)
+
+      :pay ->
+        "Pay the cost" <> for_spell(ctx, state)
+
+      :attack ->
+        "Declare attackers: click creatures to attack, then Done"
+
+      :block ->
+        "Declare blockers: choose blocks, then Done"
+
+      :assign_damage ->
+        "Divide combat damage"
+
+      :discard ->
+        "Discard down to seven"
+
+      :choose_discard ->
+        "Choose a card for them to discard"
+
+      :order_triggers ->
+        "Order your triggered abilities (the first goes on the stack first)"
+
+      :may ->
+        "Do you want to?"
+
+      :choose_x ->
+        "Choose X"
+
+      :choose_modes ->
+        "Choose modes"
+
+      :search ->
+        "Search your library"
+
+      :dig ->
+        "Choose cards to keep"
+
+      other ->
+        other |> to_string() |> String.replace("_", " ") |> String.capitalize()
+    end
+  end
+
+  defp for_spell(%{spell: id}, state) do
+    case Map.get(objects(state), id) do
+      %{card: card} -> " for #{card.name}"
+      _ -> ""
+    end
+  end
+
+  defp for_spell(_, _), do: ""
+
+  @doc "An option's words and the id of the card it's about (or nil)."
+  def option(option, %Decision{} = d, state, objects \\ nil) do
+    o = objects || objects(state)
+    n = &name(o, &1)
+
+    case option do
+      :pass ->
+        {"Pass", nil}
+
+      :done ->
+        {"Done", nil}
+
+      {:play_land, id} ->
+        {"Play #{n.(id)}", id}
+
+      {:play_exiled_land, id} ->
+        {"Play #{n.(id)} from exile", id}
+
+      {:cast, id} ->
+        {"Cast #{n.(id)}", id}
+
+      {:flashback, id} ->
+        {"Flashback #{n.(id)}", id}
+
+      {:cast_with, id, method} ->
+        {"Cast #{n.(id)} (#{method_name(method)})", id}
+
+      {:activate, id, i} ->
+        {"#{n.(id)}: #{ability(o, id, i)}", id}
+
+      {:activate_in_hand, id, i} ->
+        {"#{n.(id)} from hand: #{ability(o, id, i, :hand)}", id}
+
+      {:activate_in_graveyard, id, i} ->
+        {"#{n.(id)} from graveyard: ability #{i + 1}", id}
+
+      {:target, {:player, p}} ->
+        {if(p == @me, do: "Target yourself", else: "Target your opponent"), nil}
+
+      {:target, {:permanent, id}} ->
+        {"Target #{n.(id)}#{whose(o, id)}", id}
+
+      {:target, {:spell, id}} ->
+        {"Target #{n.(id)} on the stack", id}
+
+      {:target, {:card, id}} ->
+        {"Target #{n.(id)}", id}
+
+      {:pay, colour} ->
+        {"Pay {#{colour}} from your mana pool", nil}
+
+      {:attack, id} ->
+        {"Attack with #{n.(id)}", id}
+
+      {:block, b, a} ->
+        {"Block #{n.(a)} with #{n.(b)}", b}
+
+      {:assign, split} ->
+        {"Assign " <> Enum.map_join(split, ", ", fn {id, k} -> "#{k} to #{n.(id)}" end), nil}
+
+      {:bottom, id} ->
+        {"Bottom #{n.(id)}", id}
+
+      {:discard, id} ->
+        {"Discard #{n.(id)}", id}
+
+      {:choose, id} when is_integer(id) ->
+        {"Choose #{n.(id)}", id}
+
+      {:choose, other} ->
+        {"Choose #{word(other)}", nil}
+
+      {:search, id} ->
+        {"Take #{n.(id)}", id}
+
+      {:take, []} ->
+        {"Take nothing", nil}
+
+      {:take, ids} ->
+        {"Take " <> Enum.map_join(ids, ", ", n), nil}
+
+      {:x, x} ->
+        {"X = #{x}", nil}
+
+      {:modes, modes} ->
+        {"Modes " <> Enum.map_join(modes, " and ", &to_string(&1 + 1)), nil}
+
+      {:divide, k} ->
+        {"#{k} to this target", nil}
+
+      {:trigger_first, i} ->
+        {"First: #{Enum.at(Map.get(d.context, :triggers, []), i, "trigger #{i + 1}")}", nil}
+
+      {:remove_counters, kind} ->
+        {"Remove a #{word(kind)} counter", nil}
+
+      {:sacrifice, id} ->
+        {"Sacrifice #{n.(id)}", id}
+
+      {:tap, id} ->
+        {"Tap #{n.(id)}", id}
+
+      {:untap, ids} ->
+        {"Untap " <> Enum.map_join(ids, ", ", n), nil}
+
+      {:bottom_order, ids} ->
+        {"Bottom, top to bottom: " <> Enum.map_join(ids, ", ", n), nil}
+
+      {:colour, c} ->
+        {"#{colour_name(c)}", nil}
+
+      {:put, id} ->
+        {"Put #{n.(id)} onto the battlefield", id}
+
+      {:put_back, id} ->
+        {"Put #{n.(id)} on top", id}
+
+      {:vote, id} ->
+        {"Vote for #{n.(id)}", id}
+
+      {:replicate, k} ->
+        {"Replicate #{k} times", nil}
+
+      {:take_card, id} ->
+        {"Take #{n.(id)}", id}
+
+      atom when is_atom(atom) ->
+        {word(atom), nil}
+
+      other ->
+        {inspect(other), nil}
+    end
+  end
+
+  defp name(objects, id) do
+    case Map.get(objects, id) do
+      %{card: card, ability: nil} -> card.name
+      %{card: card} -> "#{card.name}'s ability"
+      nil -> "card #{id}"
+    end
+  end
+
+  defp whose(objects, id) do
+    case Map.get(objects, id) do
+      %{controller: @me} -> " (yours)"
+      %{controller: _} -> ""
+      _ -> ""
+    end
+  end
+
+  defp ability(objects, id, i, zone \\ :battlefield) do
+    card = Map.get(objects, id) |> then(&(&1 && &1.card))
+    list = if zone == :hand, do: card && card.hand_abilities, else: card && card.abilities
+
+    case list && Enum.at(list, i) do
+      %{kind: :mana, add: add} ->
+        "add " <> Enum.map_join(add, "", fn {c, k} -> String.duplicate("{#{c}}", k) end)
+
+      %{cost: cost} ->
+        "ability #{i + 1} (" <> Enum.map_join(List.wrap(cost), " ", &cost_word/1) <> ")"
+
+      _ ->
+        "ability #{i + 1}"
+    end
+  end
+
+  defp cost_word(:tap), do: "{T}"
+  defp cost_word({:life, n}), do: "pay #{n} life"
+  defp cost_word(:sacrifice), do: "sacrifice it"
+  defp cost_word(c) when is_atom(c), do: "{#{c}}"
+  defp cost_word(n) when is_integer(n), do: "{#{n}}"
+
+  defp cost_word(other) when is_tuple(other),
+    do: other |> Tuple.to_list() |> Enum.map_join(" ", &cost_word/1)
+
+  defp cost_word(other), do: to_string(inspect(other))
+
+  defp method_name(m) when is_atom(m), do: word(m)
+  defp method_name({m, _}), do: word(m)
+  defp method_name(m), do: inspect(m)
+
+  defp colour_name(c),
+    do: %{W: "White", U: "Blue", B: "Black", R: "Red", G: "Green"}[c] || word(c)
+
+  def word(a), do: a |> to_string() |> String.replace("_", " ") |> String.capitalize()
+
+  def step(step), do: word(step)
+
+  @doc "The game's events in words, newest first, with whether each is the player's."
+  def events(state, n \\ 60) do
+    o = objects(state)
+    you = fn p -> if p == @me, do: "You", else: "Bot" end
+
+    state.events
+    |> Stream.map(fn e ->
+      case e do
+        {:turn, t, p} ->
+          {"— Turn #{t}: #{if p == @me, do: "yours", else: "the bot's"} —", p == @me}
+
+        {:play_land, p, name, _} ->
+          {"#{you.(p)} played #{name}", p == @me}
+
+        {:cast, p, name, _} ->
+          {"#{you.(p)} cast #{name}", p == @me}
+
+        {:resolve, name, _} ->
+          {"#{name} resolved", nil}
+
+        {:resolve_ability, name, _} ->
+          {"#{name}'s ability resolved", nil}
+
+        {:activate, p, name, _} ->
+          {"#{you.(p)} activated #{name}", p == @me}
+
+        {:trigger, p, name, _} ->
+          {"#{name} triggered", p == @me}
+
+        {:attack, p, list} ->
+          {"#{you.(p)} attacked with " <> Enum.map_join(list, ", ", &elem(&1, 1)), p == @me}
+
+        {:block, p, []} ->
+          {"#{you.(p)} didn't block", p == @me}
+
+        {:block, p, list} ->
+          {"#{you.(p)} blocked (#{length(list)})", p == @me}
+
+        {:combat_damage, name, {:player, p}, k} ->
+          {"#{name} dealt #{k} to #{if p == @me, do: "you", else: "the bot"}", p != @me}
+
+        {:combat_damage, name, _, k} ->
+          {"#{name} dealt #{k} in combat", nil}
+
+        {:damage, name, {:player, p}, k} ->
+          {"#{name} dealt #{k} to #{if p == @me, do: "you", else: "the bot"}", p != @me}
+
+        {:damage, name, {:permanent, id}, k} ->
+          {"#{name} dealt #{k} to #{name(o, id)}", nil}
+
+        {:dies, _p, name, _} ->
+          {"#{name} died", nil}
+
+        {:enters, p, name, _} ->
+          {"#{name} entered under #{if p == @me, do: "your", else: "the bot's"} control",
+           p == @me}
+
+        {:counter, name, target, _} ->
+          {"#{name} countered #{target}", nil}
+
+        {:gain_life, p, k} ->
+          {"#{you.(p)} gained #{k} life", p == @me}
+
+        {:pay_life, p, k} ->
+          {"#{you.(p)} paid #{k} life", p == @me}
+
+        {:pump, name, id, a, b} ->
+          {"#{name} gave #{name(o, id)} +#{a}/+#{b}", nil}
+
+        {:leaves, _p, name, _, zone} ->
+          {"#{name} left for #{word(zone)}", nil}
+
+        {:create_token, p, name, _} ->
+          {"#{you.(p)} made a #{name} token", p == @me}
+
+        {:keep, p, k} ->
+          {"#{you.(p)} kept #{k}", p == @me}
+
+        {:play_or_draw, p, c} ->
+          {"#{you.(p)} chose to #{c}", p == @me}
+
+        {:loses, p, why} ->
+          {"#{you.(p)} lost (#{word(why)})", p == @me}
+
+        {:fizzle, name, _} ->
+          {"#{name} fizzled", nil}
+
+        {:sacrifice, p, name, _} ->
+          {"#{you.(p)} sacrificed #{name}", p == @me}
+
+        _ ->
+          nil
+      end
+    end)
+    |> Stream.reject(&is_nil/1)
+    |> Enum.take(n)
+  end
+end

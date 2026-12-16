@@ -1,0 +1,299 @@
+defmodule DoppelgangWeb.GameLive do
+  use Phoenix.LiveView
+  import DoppelgangWeb.Cards
+
+  alias Doppelgang.Characteristics
+  alias DoppelgangWeb.{GameSession, Labels, Store}
+
+  @me 0
+  @bot 1
+
+  def mount(_params, _session, socket) do
+    case Store.get(:game) do
+      nil -> {:ok, push_navigate(socket, to: "/")}
+      game -> {:ok, socket |> assign(focus: nil, zone: nil) |> show(game)}
+    end
+  end
+
+  # Everything the page shows, worked out once per change.
+  defp show(socket, game) do
+    Store.put(:game, game)
+    state = game.state
+    view = GameSession.view(game)
+    decision = GameSession.decision(game)
+    objects = Labels.objects(state)
+
+    options =
+      if decision && decision.player == @me do
+        decision.options
+        |> Enum.with_index()
+        |> Enum.map(fn {o, i} ->
+          {text, id} = Labels.option(o, decision, state, objects)
+          %{index: i, text: text, id: id, mana: GameSession.mana_ability?(state, o)}
+        end)
+      else
+        []
+      end
+
+    assign(socket,
+      me: @me,
+      game: game,
+      state: state,
+      view: view,
+      decision: decision,
+      options: options,
+      clickable: MapSet.new(for o <- options, o.id, do: o.id),
+      result: GameSession.result(game),
+      log: Labels.events(state)
+    )
+  end
+
+  def render(assigns) do
+    ~H"""
+    <header>
+      <h1>You vs {@game.bot_name}</h1>
+      <span class="pill turn">Turn {@state.turn}</span>
+      <span class="pill">{Labels.step(@state.step)}</span>
+      <span class="mute">{if @state.active == @me, do: "your turn", else: "their turn"}</span>
+      <label class="mute" style="margin-left:auto">
+        <input type="checkbox" phx-click="auto_pay" checked={@game.auto_pay} /> pay mana for me
+      </label>
+      <a href="/">home</a>
+    </header>
+    <main class="layout">
+      <div class="table">
+        <.bar view={@view} p={1} label={@game.bot_name} />
+        <div class="hand opp">
+          <div :for={_ <- 1..@view.players[1].hand//1} class="card back"></div>
+        </div>
+        <.row objects={them(@view, :lands)} state={@state} {assigns_for_row(assigns)} class="lands" />
+        <.row objects={them(@view, :other)} state={@state} {assigns_for_row(assigns)} class="" />
+        <div class="stack">
+          <span class="mute" style="font-size:12px">Stack</span>
+          <.card
+            :for={o <- @view.stack}
+            card={o.card}
+            class={classes(o, assigns)}
+            click="card"
+            value={o.id}
+          >
+            <span class="badge pt">{if o.controller == @me, do: "you", else: "bot"}{if o.ability,
+              do: " · ability"}</span>
+          </.card>
+        </div>
+        <.row objects={mine(@view, :other)} state={@state} {assigns_for_row(assigns)} class="" />
+        <.row objects={mine(@view, :lands)} state={@state} {assigns_for_row(assigns)} class="lands" />
+        <.bar view={@view} p={0} label="You" />
+        <div class="hand">
+          <.card
+            :for={o <- @view.hand}
+            card={o.card}
+            class={classes(o, assigns)}
+            click="card"
+            value={o.id}
+          />
+        </div>
+      </div>
+      <div class="col">
+        <div class="panel">
+          <div :if={@result} class="col">
+            <div class={if @result.winner == @me, do: "win", else: "lose"}>
+              {if @result.winner == @me,
+                do: "You won!",
+                else: if(@result.winner == nil, do: "A draw", else: "You lost")}
+            </div>
+            <button class="primary" phx-click="rematch">Rematch</button>
+            <a href="/build">Back to your deck</a>
+          </div>
+          <div :if={!@result && @decision && @decision.player == @me}>
+            <div class="prompt">{Labels.prompt(@decision, @state)}</div>
+            <div :if={@focus} class="mute" style="margin-bottom:6px">
+              Options for this card · <a href="#" phx-click="unfocus">show all</a>
+            </div>
+            <div class="opts">
+              <button
+                :for={o <- visible(@options, if(@game.auto_pay, do: @focus, else: @focus || :all))}
+                phx-click="opt"
+                phx-value-i={o.index}
+                class={if o.text in ["Pass", "Done", "Keep"], do: "primary"}
+              >
+                {o.text}
+              </button>
+            </div>
+          </div>
+        </div>
+        <div :if={@zone} class="panel">
+          <h2>{@zone_label} <a href="#" phx-click="zone" phx-value-p="" phx-value-z="">close</a></h2>
+          <div class="pool">
+            <.card :for={o <- zone_cards(@view, @zone)} card={o.card} />
+          </div>
+        </div>
+        <div class="panel">
+          <h2>Log</h2>
+          <div class="log">
+            <div :for={{text, mine} <- @log} class={if mine, do: "me"}>{text}</div>
+          </div>
+        </div>
+      </div>
+    </main>
+    """
+  end
+
+  defp assigns_for_row(assigns),
+    do: %{clickable: assigns.clickable, focus: assigns.focus, view: assigns.view}
+
+  attr :objects, :list
+  attr :state, :any
+  attr :clickable, :any
+  attr :focus, :any
+  attr :view, :any
+  attr :class, :string
+
+  defp row(assigns) do
+    ~H"""
+    <div class={"row #{@class}"}>
+      <div :for={o <- @objects} class={"slot #{if o.tapped, do: "tapped"}"}>
+        <.card card={o.card} token={o.token} class={classes(o, assigns)} click="card" value={o.id}>
+          <span :if={creature?(@state, o)} class="badge pt">{pt(@state, o)}</span>
+          <span :if={counters(o) != ""} class="badge ctr">{counters(o)}</span>
+          <span :if={o.damage > 0} class="badge dmg">{o.damage}</span>
+        </.card>
+      </div>
+    </div>
+    """
+  end
+
+  attr :view, :map
+  attr :p, :integer
+  attr :label, :string
+
+  defp bar(assigns) do
+    assigns = assign(assigns, :pl, assigns.view.players[assigns.p])
+
+    ~H"""
+    <div class="bar">
+      <span class="life">{@pl.life}</span>
+      <span class="who">{@label}</span>
+      <span class="pill">hand {if @p == 0, do: length(@view.hand), else: @pl.hand}</span>
+      <span class="pill">library {@pl.library}</span>
+      <a href="#" class="pill" phx-click="zone" phx-value-p={@p} phx-value-z="graveyard">
+        graveyard {length(@pl.graveyard)}
+      </a>
+      <a
+        :if={@pl.exile != []}
+        href="#"
+        class="pill"
+        phx-click="zone"
+        phx-value-p={@p}
+        phx-value-z="exile"
+      >
+        exile {length(@pl.exile)}
+      </a>
+      <span :if={pool(@pl.mana) != ""} class="pill">mana {pool(@pl.mana)}</span>
+      <span :if={Map.get(@pl, :energy, 0) > 0} class="pill">energy {@pl.energy}</span>
+    </div>
+    """
+  end
+
+  defp them(view, kind), do: split(view, @bot, kind)
+  defp mine(view, kind), do: split(view, @me, kind)
+
+  defp split(view, p, kind) do
+    view.battlefield
+    |> Enum.filter(&(&1.controller == p))
+    |> Enum.filter(fn o ->
+      land? = :land in o.card.types and :creature not in o.card.types
+      if kind == :lands, do: land?, else: not land?
+    end)
+  end
+
+  defp classes(o, assigns) do
+    [
+      o.id in assigns.clickable && "opt",
+      assigns.focus == o.id && "focus",
+      o.id in assigns.view.attackers && "attacking",
+      Enum.any?(assigns.view.blocks, fn {b, _} -> b == o.id end) && "blocking",
+      Map.get(o, :summoning_sick) && "sick"
+    ]
+    |> Enum.filter(& &1)
+    |> Enum.join(" ")
+  end
+
+  defp creature?(state, o), do: :creature in Characteristics.types(state, o)
+
+  defp pt(state, o) do
+    {p, t} = Characteristics.power_toughness(state, o)
+    "#{p}/#{t}"
+  end
+
+  defp counters(o) do
+    o.counters
+    |> Enum.filter(fn {_, n} -> n > 0 end)
+    |> Enum.map_join(" ", fn
+      {:p1p1, n} -> "+#{n}"
+      {:m1m1, n} -> "−#{n}"
+      {k, n} -> "#{n} #{k}"
+    end)
+  end
+
+  defp pool(mana) when is_map(mana),
+    do:
+      mana
+      |> Enum.filter(fn {_, n} -> is_integer(n) and n > 0 end)
+      |> Enum.map_join("", fn {c, n} -> String.duplicate("{#{c}}", n) end)
+
+  defp pool(_), do: ""
+
+  # Making mana by hand is there on the land itself; the list keeps to real moves.
+  defp visible(options, nil), do: Enum.reject(options, & &1.mana)
+
+  defp visible(options, :all), do: options
+
+  defp visible(options, focus) do
+    case Enum.filter(options, &(&1.id == focus)) do
+      [] -> options
+      some -> some
+    end
+  end
+
+  defp zone_cards(view, {p, zone}), do: Map.fetch!(view.players[p], zone)
+
+  def handle_event("opt", %{"i" => i}, socket), do: act(socket, String.to_integer(i))
+
+  def handle_event("card", %{"id" => id}, socket) do
+    id = String.to_integer(id)
+
+    case Enum.filter(socket.assigns.options, &(&1.id == id)) do
+      [one] -> act(socket, one.index)
+      [] -> {:noreply, socket}
+      _ -> {:noreply, assign(socket, focus: id)}
+    end
+  end
+
+  def handle_event("unfocus", _, socket), do: {:noreply, assign(socket, focus: nil)}
+
+  def handle_event("zone", %{"p" => ""}, socket), do: {:noreply, assign(socket, zone: nil)}
+
+  def handle_event("zone", %{"p" => p, "z" => z}, socket) do
+    p = String.to_integer(p)
+    zone = if z == "exile", do: :exile, else: :graveyard
+    label = "#{if p == @me, do: "Your", else: "The bot's"} #{z}"
+    {:noreply, assign(socket, zone: {p, zone}, zone_label: label)}
+  end
+
+  def handle_event("auto_pay", _, socket) do
+    game = %{socket.assigns.game | auto_pay: !socket.assigns.game.auto_pay}
+    {:noreply, show(socket, game)}
+  end
+
+  def handle_event("rematch", _, socket) do
+    {mine, theirs, name} = Store.get(:rematch)
+    game = GameSession.new(mine, theirs, name, :erlang.unique_integer([:positive]))
+    {:noreply, socket |> assign(focus: nil) |> show(game)}
+  end
+
+  defp act(socket, index) do
+    game = GameSession.act(socket.assigns.game, index)
+    {:noreply, socket |> assign(focus: nil) |> show(game)}
+  end
+end

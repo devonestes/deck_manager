@@ -1,0 +1,4 @@
+/_build/
+/deps/
+/priv/static/images/
+erl_crash.dump

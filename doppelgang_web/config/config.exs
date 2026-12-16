@@ -1,0 +1,21 @@
+import Config
+
+# Runs only on this laptop (127.0.0.1).
+config :doppelgang_web, DoppelgangWeb.Endpoint,
+  url: [host: "localhost"],
+  http: [ip: {127, 0, 0, 1}, port: 4040],
+  server: true,
+  # Made fresh each start: sessions only need to last while the server runs.
+  secret_key_base: Base.encode64(:crypto.strong_rand_bytes(48)),
+  live_view: [signing_salt: "e5acfc5008f75509"],
+  pubsub_server: DoppelgangWeb.PubSub,
+  adapter: Bandit.PhoenixAdapter,
+  render_errors: [formats: [html: DoppelgangWeb.ErrorHTML], layout: false]
+
+config :phoenix, :json_library, Jason
+config :logger, level: :info
+
+# Tests don't open the port (a table may already be running on it).
+if config_env() == :test do
+  config :doppelgang_web, DoppelgangWeb.Endpoint, server: false
+end

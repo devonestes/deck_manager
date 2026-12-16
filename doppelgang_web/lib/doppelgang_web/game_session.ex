@@ -1,0 +1,106 @@
+defmodule DoppelgangWeb.GameSession do
+  @moduledoc """
+  A game between the player (player 0) and the rule-based bot (player 1). The bot plays
+  every decision of its own as soon as it comes up. The player's own decisions that have
+  only one sensible answer are taken for them (`auto/2`): passing priority where they
+  can only pass or make mana and nothing waits on the stack, outside the steps they stop
+  in, and paying mana costs (the bot's rules pick the sources).
+  """
+
+  alias Doppelgang.Agents.Rules
+  alias Doppelgang.Decision
+
+  @me 0
+  @bot 1
+
+  defstruct [:state, :bot, :helper, :my_deck, :bot_deck, :bot_name, stops: nil, auto_pay: true]
+
+  # Steps the player stops in to act, on their own turn and on the bot's.
+  @stops %{
+    mine: [:main1, :declare_blockers, :main2],
+    theirs: [:declare_attackers, :declare_blockers, :end]
+  }
+
+  def me, do: @me
+  def bot, do: @bot
+
+  def new(my_deck, bot_deck, bot_name, seed) do
+    state = Doppelgang.new([my_deck, bot_deck], seed: seed)
+
+    %__MODULE__{
+      state: state,
+      my_deck: my_deck,
+      bot_deck: bot_deck,
+      bot_name: bot_name,
+      bot: Rules.init(@bot, deck: bot_deck, opponent_deck: my_deck),
+      # Plays the player's mana payments, as the bot would.
+      helper: Rules.init(@me, deck: my_deck, opponent_deck: bot_deck),
+      stops: @stops
+    }
+    |> advance()
+  end
+
+  def decision(%__MODULE__{state: s}), do: Doppelgang.decision(s)
+  def view(%__MODULE__{state: s}), do: Doppelgang.view(s, @me)
+  def result(%__MODULE__{state: s}), do: Doppelgang.result(s)
+
+  @doc "The player takes the option at `index` of their decision."
+  def act(%__MODULE__{} = g, index) do
+    %Decision{player: @me, options: options} = decision(g)
+    {:ok, state} = Doppelgang.act(g.state, Enum.at(options, index))
+    advance(%{g | state: state})
+  end
+
+  # Plays on until the player has a decision worth asking them, or the game is over.
+  defp advance(g, n \\ 0)
+  defp advance(g, n) when n > 20_000, do: g
+
+  defp advance(g, n) do
+    case decision(g) do
+      nil ->
+        g
+
+      %Decision{player: @bot} = d ->
+        {action, bot} = Rules.choose(Doppelgang.view(g.state, @bot), d, g.bot)
+        {:ok, state} = Doppelgang.act(g.state, action)
+        advance(%{g | state: state, bot: bot}, n + 1)
+
+      %Decision{} = d ->
+        case auto(g, d) do
+          nil ->
+            g
+
+          {action, helper} ->
+            {:ok, state} = Doppelgang.act(g.state, action)
+            advance(%{g | state: state, helper: helper}, n + 1)
+        end
+    end
+  end
+
+  # The action to take for the player without asking, or nil to ask.
+  defp auto(g, %Decision{options: [only]}), do: {only, g.helper}
+
+  defp auto(g, %Decision{kind: :pay} = d) when g.auto_pay,
+    do: Rules.choose(Doppelgang.view(g.state, @me), d, g.helper)
+
+  defp auto(g, %Decision{kind: :priority, options: options}) do
+    s = g.state
+    only_pass? = Enum.all?(options, &(&1 == :pass or mana_ability?(s, &1)))
+    whose = if s.active == @me, do: :mine, else: :theirs
+    stop? = s.stack != [] or s.step in Map.fetch!(g.stops, whose)
+
+    if only_pass? or not stop?, do: {:pass, g.helper}
+  end
+
+  defp auto(_g, _d), do: nil
+
+  @doc "Whether an option is making mana with a permanent's mana ability."
+  def mana_ability?(s, {:activate, id, i}) do
+    case Enum.find(s.battlefield, &(&1.id == id)) do
+      %{card: card} -> match?(%{kind: :mana}, Enum.at(card.abilities, i))
+      nil -> false
+    end
+  end
+
+  def mana_ability?(_s, _), do: false
+end

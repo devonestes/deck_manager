@@ -1,0 +1,93 @@
+defmodule DoppelgangWeb.Cards do
+  @moduledoc "How the table shows a card: its image, or a text face for a card without one."
+  use Phoenix.Component
+
+  alias Doppelgang.Card
+
+  @doc "The image file for a card name, under /images."
+  def image(name) do
+    (name |> String.downcase() |> String.replace(~r/[^a-z0-9]+/, "-") |> String.trim("-")) <>
+      ".jpg"
+  end
+
+  @doc "The image file for a token's name (kept apart from cards of the same name)."
+  def token_image(name), do: image("token " <> name)
+
+  @doc "The image's URL, or nil if it wasn't downloaded."
+  def url(name, token? \\ false) do
+    files =
+      case :persistent_term.get({__MODULE__, :files}, nil) do
+        nil ->
+          dir = Application.app_dir(:doppelgang_web, "priv/static/images")
+          files = MapSet.new(File.ls!(dir))
+          :persistent_term.put({__MODULE__, :files}, files)
+          files
+
+        files ->
+          files
+      end
+
+    file = if token?, do: token_image(name), else: image(name)
+    if file in files, do: "/images/" <> file
+  end
+
+  attr :card, Card, required: true
+  attr :class, :string, default: ""
+  attr :click, :string, default: nil
+  attr :value, :any, default: nil
+  attr :token, :boolean, default: false
+  attr :rest, :global
+  slot :inner_block
+
+  @doc "A card face: its image if there is one, else its name, cost, type and text."
+  def card(assigns) do
+    assigns = assign(assigns, :src, url(assigns.card.name, assigns.token))
+
+    ~H"""
+    <div
+      class={"card #{@class}"}
+      data-zoom={@src}
+      phx-click={@click}
+      phx-value-id={@value}
+      title={@card.name}
+      {@rest}
+    >
+      <img :if={@src} src={@src} alt={@card.name} loading="lazy" />
+      <div :if={!@src} class="frame">
+        <b>{@card.name}</b>
+        <span>{cost(@card)}</span>
+        <span>{type_line(@card)}</span>
+        <span :if={@card.power}>{@card.power}/{@card.toughness}</span>
+      </div>
+      {render_slot(@inner_block)}
+    </div>
+    """
+  end
+
+  @doc "A card's mana cost as text, such as {2}{G}{G}."
+  def cost(%Card{mana_cost: cost}) do
+    Enum.map_join(List.wrap(cost), &symbol/1)
+  end
+
+  def symbol(n) when is_integer(n), do: "{#{n}}"
+  def symbol({:hybrid, a, b}), do: "{#{a}/#{b}}"
+  def symbol({:phyrexian, c}), do: "{#{c}/P}"
+  def symbol(c) when is_atom(c), do: "{#{c}}"
+  def symbol(other), do: "{#{inspect(other)}}"
+
+  @doc "Mana value (202.3): X counts as 0."
+  def mana_value(%Card{mana_cost: cost}) do
+    Enum.reduce(List.wrap(cost), 0, fn
+      n, acc when is_integer(n) -> acc + n
+      :X, acc -> acc
+      _, acc -> acc + 1
+    end)
+  end
+
+  def type_line(%Card{} = c) do
+    sub = if c.subtypes == [], do: "", else: " — " <> Enum.map_join(c.subtypes, " ", &cap/1)
+    Enum.map_join(c.supertypes ++ c.types, " ", &cap/1) <> sub
+  end
+
+  defp cap(a), do: a |> to_string() |> String.replace("_", " ") |> String.capitalize()
+end
