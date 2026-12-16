@@ -106,8 +106,14 @@ defmodule Doppelgang.Agents.Rules do
       consider_attacks: Keyword.get(opts, :consider_attacks, true),
       attack_horizon: Keyword.get(opts, :attack_horizon, :their_combat),
       attack_worlds: Keyword.get(opts, :attack_worlds, 3),
+      replay_attacks: Keyword.get(opts, :replay_attacks, false),
+      replay_blocks: Keyword.get(opts, :replay_blocks, false),
+      replays: Keyword.get(opts, :replays, 10),
+      replay_margin: Keyword.get(opts, :replay_margin, 0.05),
       # The attack chosen at the first declaration of a combat: {turn, ids}.
-      attack: nil
+      attack: nil,
+      # The blocks chosen at the first block declaration of a combat: {turn, [{blocker, attacker}]}.
+      block: nil
     }
   end
 
@@ -118,6 +124,19 @@ defmodule Doppelgang.Agents.Rules do
     plan = attack_plan(view, config)
     plan = Consider.attack(view, decision, plan, config) || plan
     config = %{config | attack: {view.turn, plan}}
+    {decide(view, decision, config), config}
+  end
+
+  # Replaying blocks: the whole block is chosen at the first declaration of a combat (the
+  # rules' plan, or a better one the replays find) and kept for the declarations after.
+  def choose(
+        view,
+        %Decision{kind: :block, context: %{blocks: []}} = decision,
+        %{replay_blocks: true} = config
+      ) do
+    plan = block_plan(view, config)
+    plan = Consider.block(view, decision, plan, config) || plan
+    config = %{config | block: {view.turn, plan}}
     {decide(view, decision, config), config}
   end
 
@@ -366,10 +385,14 @@ defmodule Doppelgang.Agents.Rules do
   end
 
   defp decide(view, %Decision{kind: :block, options: options, context: %{blocks: blocks}}, config) do
+    plan =
+      case config do
+        %{replay_blocks: true, block: {turn, plan}} when turn == view.turn -> plan
+        _ -> block_plan(view, config)
+      end
+
     planned =
-      view
-      |> block_plan(config)
-      |> Enum.find(fn {b, a} = block -> {:block, b, a} in options and block not in blocks end)
+      Enum.find(plan, fn {b, a} = block -> {:block, b, a} in options and block not in blocks end)
 
     cond do
       planned -> {:block, elem(planned, 0), elem(planned, 1)}

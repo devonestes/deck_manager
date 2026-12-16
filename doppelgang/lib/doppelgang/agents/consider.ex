@@ -27,6 +27,14 @@ defmodule Doppelgang.Agents.Consider do
   cards decides too much, so attacks are judged on `attack_worlds:` guesses
   (default 3).
 
+  Replays (`replay_attacks:`, `replay_blocks:`, off by default): attacks, and
+  blocks (`block/4`), judged instead by playing each choice out to the end of
+  the game `replays:` times (default 10), each on its own guess of the hidden
+  cards and the same guesses for every choice, both sides played by the
+  rule-based agent without this lookahead; the rules' choice is replaced if
+  another wins `replay_margin:` (default 0.05) more often. Slow (a replay is
+  tens of milliseconds, run in parallel), so for playing against a person.
+
   The opponent's hidden cards are guessed from what has been seen
   (`Doppelgang.Determinize`), `consider_worlds:` times (default 1), and
   every play is judged on the same guesses. It needs both decklists.
@@ -117,21 +125,103 @@ defmodule Doppelgang.Agents.Consider do
          true <- config.deck != nil and config.opponent_deck != nil,
          [_ | _] = able <- for({:attack, id} <- decision.options, do: id),
          [_, _ | _] = attacks <- attacks(plan, able) do
-      rest =
-        if config.attack_horizon == :combat,
-          do: &rest_of_combat/3,
-          else: &through_their_combat/3
+      {value, margin} =
+        if config.replay_attacks do
+          {replayer(view, config), config.replay_margin}
+        else
+          rest =
+            if config.attack_horizon == :combat,
+              do: &rest_of_combat/3,
+              else: &through_their_combat/3
 
-      value = valuer(view, config, rest, config.attack_worlds)
+          {valuer(view, config, rest, config.attack_worlds), config.consider_margin}
+        end
 
-      scored =
-        for a <- attacks, v = value.(Enum.map(a, &{:attack, &1}) ++ [:done]), v != nil, do: {a, v}
-
-      planned = Enum.find_value(scored, fn {a, v} -> if a == plan, do: v end)
-      {best, v} = Enum.max_by(scored, &elem(&1, 1), fn -> {plan, nil} end)
-      if planned != nil and v > planned + config.consider_margin, do: best
+      pick(attacks, plan, margin, &value.(Enum.map(&1, fn id -> {:attack, id} end) ++ [:done]))
     else
       _ -> nil
+    end
+  end
+
+  @doc """
+  The blocks to make instead of the rules' `plan` (`[{blocker, attacker}]`), by replays
+  (`replay_blocks:`), or nil.
+  """
+  def block(view, decision, plan, config) do
+    with true <- config.deck != nil and config.opponent_deck != nil,
+         [_ | _] = able <- for({:block, b, a} <- decision.options, do: {b, a}),
+         [_, _ | _] = blocks <- blocks(plan, able) do
+      value = replayer(view, config)
+
+      pick(
+        blocks,
+        plan,
+        config.replay_margin,
+        &value.(Enum.map(&1, fn {b, a} -> {:block, b, a} end) ++ [:done])
+      )
+    else
+      _ -> nil
+    end
+  end
+
+  # The best of the choices by `value`, if it beats `plan` by the margin.
+  defp pick(choices, plan, margin, value) do
+    scored = for c <- choices, v = value.(c), v != nil, do: {c, v}
+    planned = Enum.find_value(scored, fn {c, v} -> if c == plan, do: v end)
+    {best, v} = Enum.max_by(scored, &elem(&1, 1), fn -> {plan, nil} end)
+    if planned != nil and v > planned + margin, do: best
+  end
+
+  @max_blocks 8
+
+  # The rules' blocks first, then none, one fewer, and one more single block.
+  defp blocks(plan, able) do
+    blocked = MapSet.new(plan, &elem(&1, 0))
+
+    ([plan, []] ++
+       for(b <- plan, do: plan -- [b]) ++
+       for({b, _} = x <- able, not MapSet.member?(blocked, b), do: plan ++ [x]))
+    |> Enum.uniq_by(&Enum.sort/1)
+    |> Enum.take(@max_blocks)
+  end
+
+  # How often each course of action (its choices in order) wins, played out to the end on
+  # `replays` guesses of the hidden cards (the same for every course), in parallel.
+  defp replayer(view, config) do
+    me = view.player
+    them = Enum.find(view.order, &(&1 != me))
+    decks = %{me => config.deck, them => config.opponent_deck}
+    rng = :rand.seed_s(:exsss, {view.turn, view.next_id, me + 7})
+
+    {guesses, _} =
+      Enum.map_reduce(1..config.replays, rng, fn _, rng ->
+        Determinize.sample(view, decks, rng)
+      end)
+
+    fn actions ->
+      scores =
+        guesses
+        |> Task.async_stream(
+          fn s ->
+            case act_all(s, actions) do
+              {:ok, s} ->
+                case Doppelgang.result(play_until(s, decks, &(&1.result != nil))) do
+                  %{winner: ^me} -> 1.0
+                  %{winner: nil} -> 0.5
+                  %{} -> 0.0
+                  nil -> 0.5
+                end
+
+              :error ->
+                nil
+            end
+          end,
+          timeout: :infinity,
+          ordered: false
+        )
+        |> Enum.map(fn {:ok, v} -> v end)
+
+      if nil in scores, do: nil, else: Enum.sum(scores) / length(scores)
     end
   end
 
