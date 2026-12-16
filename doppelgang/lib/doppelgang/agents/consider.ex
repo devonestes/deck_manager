@@ -18,9 +18,14 @@ defmodule Doppelgang.Agents.Consider do
 
   Attacks the same way (`consider_attacks:`, on by default): at the first
   declaration of a combat it weighs the rules' attack against attacking with
-  everything, with nothing, and with one creature fewer or one more, each
-  played out to the end of combat, and attacks with the best if it beats the
-  rules' attack by the margin.
+  everything, with nothing, and with one creature fewer or one more, and
+  attacks with the best if it beats the rules' attack by the margin. Each is
+  played out through the opponent's next combat (`attack_horizon:
+  :their_combat`, the default), so an attack that leaves it open to the swing
+  back is judged after the swing back, or only to the end of its own combat
+  (`:combat`). Looking a whole turn ahead, one guess at the opponent's hidden
+  cards decides too much, so attacks are judged on `attack_worlds:` guesses
+  (default 3).
 
   The opponent's hidden cards are guessed from what has been seen
   (`Doppelgang.Determinize`), `consider_worlds:` times (default 1), and
@@ -112,7 +117,12 @@ defmodule Doppelgang.Agents.Consider do
          true <- config.deck != nil and config.opponent_deck != nil,
          [_ | _] = able <- for({:attack, id} <- decision.options, do: id),
          [_, _ | _] = attacks <- attacks(plan, able) do
-      value = valuer(view, config, &rest_of_combat/3)
+      rest =
+        if config.attack_horizon == :combat,
+          do: &rest_of_combat/3,
+          else: &through_their_combat/3
+
+      value = valuer(view, config, rest, config.attack_worlds)
 
       scored =
         for a <- attacks, v = value.(Enum.map(a, &{:attack, &1}) ++ [:done]), v != nil, do: {a, v}
@@ -136,7 +146,7 @@ defmodule Doppelgang.Agents.Consider do
   end
 
   defp best(view, plays, config) do
-    value = valuer(view, config, &rest_of_step/3)
+    value = valuer(view, config, &rest_of_step/3, config.consider_worlds)
     passing = value.([:pass])
 
     case for(p <- plays, v = value.([p]), v != nil, do: {p, v}) do
@@ -151,7 +161,7 @@ defmodule Doppelgang.Agents.Consider do
 
   # How good each course of action (its choices in order) is, by the value model, after
   # `rest` plays on, on the same guesses of the hidden cards.
-  defp valuer(view, config, rest) do
+  defp valuer(view, config, rest, worlds) do
     me = view.player
     them = Enum.find(view.order, &(&1 != me))
     decks = %{me => config.deck, them => config.opponent_deck}
@@ -159,7 +169,7 @@ defmodule Doppelgang.Agents.Consider do
     rng = :rand.seed_s(:exsss, {view.turn, view.next_id, me + 1})
 
     {guesses, _} =
-      Enum.map_reduce(1..config.consider_worlds, rng, fn _, rng ->
+      Enum.map_reduce(1..worlds, rng, fn _, rng ->
         Determinize.sample(view, decks, rng)
       end)
 
@@ -197,6 +207,14 @@ defmodule Doppelgang.Agents.Consider do
   # Plays on until combat is over.
   defp rest_of_combat(s, view, decks) do
     play_until(s, decks, fn s -> s.turn != view.turn or s.step not in @combat end)
+  end
+
+  # Plays on through the opponent's next turn up to its second main phase: their attack, and
+  # what the attack being judged left to block it.
+  defp through_their_combat(s, view, decks) do
+    play_until(s, decks, fn s ->
+      s.turn > view.turn + 1 or (s.turn == view.turn + 1 and s.step in [:main2, :end, :cleanup])
+    end)
   end
 
   # Plays on until the step the choice was made in has ended, both sides played by the

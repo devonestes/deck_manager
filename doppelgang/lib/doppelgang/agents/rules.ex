@@ -104,6 +104,8 @@ defmodule Doppelgang.Agents.Rules do
         Keyword.get(opts, :consider_steps, [:main1, :declare_blockers, :main2, :end]),
       consider_model: Keyword.get(opts, :consider_model),
       consider_attacks: Keyword.get(opts, :consider_attacks, true),
+      attack_horizon: Keyword.get(opts, :attack_horizon, :their_combat),
+      attack_worlds: Keyword.get(opts, :attack_worlds, 3),
       # The attack chosen at the first declaration of a combat: {turn, ids}.
       attack: nil
     }
