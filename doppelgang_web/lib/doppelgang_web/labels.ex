@@ -91,7 +91,7 @@ defmodule DoppelgangWeb.Labels do
 
   @doc "An option's words and the id of the card it's about (or nil)."
   def option(option, %Decision{} = d, state, objects \\ nil) do
-    o = objects || objects(state)
+    o = Map.merge(searched(option, d, state), objects || objects(state))
     n = &name(o, &1)
 
     case option do
@@ -222,6 +222,23 @@ defmodule DoppelgangWeb.Labels do
         {inspect(other), nil}
     end
   end
+
+  # Cards of your own library that your own choice names (a search, cards looked at): you see
+  # those while you choose.
+  defp searched(option, %Decision{player: @me}, state) do
+    ids = option |> ids() |> MapSet.new()
+
+    state.players[@me].library
+    |> Enum.filter(&(&1.id in ids))
+    |> Map.new(&{&1.id, Map.put_new(&1, :ability, nil)})
+  end
+
+  defp searched(_, _, _), do: %{}
+
+  defp ids(n) when is_integer(n), do: [n]
+  defp ids(t) when is_tuple(t), do: t |> Tuple.to_list() |> Enum.flat_map(&ids/1)
+  defp ids(l) when is_list(l), do: Enum.flat_map(l, &ids/1)
+  defp ids(_), do: []
 
   defp name(objects, id) do
     case Map.get(objects, id) do

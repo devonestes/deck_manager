@@ -37,6 +37,7 @@ defmodule DoppelgangWeb.SessionsTest do
               for o <- decision.options do
                 assert {text, _} = Labels.option(o, decision, g.state)
                 assert is_binary(text)
+                refute text =~ ~r/card \d+/, "#{inspect(o)} reads #{text}"
               end
 
               assert is_binary(Labels.prompt(decision, g.state))
