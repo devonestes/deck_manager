@@ -10,8 +10,16 @@ defmodule DoppelgangWeb.GameLive do
 
   def mount(_params, _session, socket) do
     case Store.get(:game) do
-      nil -> {:ok, push_navigate(socket, to: "/")}
-      game -> {:ok, socket |> assign(focus: nil, zone: nil) |> show(game)}
+      nil ->
+        {:ok, push_navigate(socket, to: "/")}
+
+      game ->
+        game = GameSession.upgrade(game)
+
+        {:ok,
+         socket
+         |> assign(focus: nil, zone: nil, flagging: false, note: "", flagged: nil)
+         |> show(game)}
     end
   end
 
@@ -44,6 +52,8 @@ defmodule DoppelgangWeb.GameLive do
       options: options,
       clickable: MapSet.new(for o <- options, o.id, do: o.id),
       result: GameSession.result(game),
+      moves:
+        if(socket.assigns[:flagging], do: Enum.take(GameSession.bot_moves(game), 10), else: []),
       log: Labels.events(state)
     )
   end
@@ -128,6 +138,30 @@ defmodule DoppelgangWeb.GameLive do
                 </button>
               </div>
             </div>
+          </div>
+          <div class="panel flags">
+            <a :if={!@flagging} href="#" phx-click="flagging">Flag a bot move…</a>
+            <div :if={@flagging} class="col">
+              <h2>
+                Flag a bot move <a href="#" phx-click="flagging">close</a>
+              </h2>
+              <form phx-change="note" onsubmit="return false">
+                <input
+                  name="note"
+                  value={@note}
+                  placeholder="What should it have done? (optional)"
+                  autocomplete="off"
+                />
+              </form>
+              <div :if={@moves == []} class="mute">No moves of the bot's in the last turns.</div>
+              <div :for={{m, i} <- Enum.with_index(@moves)} class="move">
+                <span>
+                  <span class="mute">Turn {m.turn}, {Labels.step(m.step)}:</span> {Labels.bot_move(m)}
+                </span>
+                <button phx-click="flag" phx-value-i={i}>Flag</button>
+              </div>
+            </div>
+            <div :if={@flagged} class="mute">{@flagged}</div>
           </div>
           <div :if={@zone} class="panel">
             <h2>
@@ -324,6 +358,26 @@ defmodule DoppelgangWeb.GameLive do
   end
 
   def handle_event("unfocus", _, socket), do: {:noreply, assign(socket, focus: nil)}
+
+  def handle_event("flagging", _, socket) do
+    socket = assign(socket, flagging: !socket.assigns.flagging, flagged: nil)
+    {:noreply, show(socket, socket.assigns.game)}
+  end
+
+  def handle_event("note", %{"note" => note}, socket), do: {:noreply, assign(socket, note: note)}
+
+  def handle_event("flag", %{"i" => i}, socket) do
+    move = Enum.at(socket.assigns.moves, String.to_integer(i))
+    path = DoppelgangWeb.Flags.save(socket.assigns.game, move, socket.assigns.note)
+
+    {:noreply,
+     assign(socket,
+       flagging: false,
+       note: "",
+       moves: [],
+       flagged: "Flagged “#{Labels.bot_move(move)}”, saved as #{Path.basename(path)}."
+     )}
+  end
 
   def handle_event("zone", %{"p" => ""}, socket), do: {:noreply, assign(socket, zone: nil)}
 

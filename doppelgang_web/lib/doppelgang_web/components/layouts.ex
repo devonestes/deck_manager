@@ -158,6 +158,9 @@ defmodule DoppelgangWeb.Layouts do
     .side2{display:flex;flex-direction:column;gap:10px;min-height:0}
     .side2 .panel{overflow:auto}
     table.list td{white-space:nowrap}
+    .flags input{width:100%;font:inherit;color:var(--ink);background:#0f1820;border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+    .flags .move{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px;padding:3px 0;border-bottom:1px solid #ffffff0d}
+    .flags .move button{min-height:28px;flex:none}
     table.list td.names{max-width:0;width:100%;overflow:hidden;text-overflow:ellipsis}
     table.list{border-collapse:collapse;width:100%;font-size:13px}
     table.list td{padding:3px 6px;border-bottom:1px solid #ffffff0d}

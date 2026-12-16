@@ -51,4 +51,50 @@ defmodule DoppelgangWeb.SessionsTest do
       assert Labels.events(game.state) != []
     end
   end
+
+  @tag :tmp_dir
+  test "the bot's moves are worded, and a flagged one replays", %{tmp_dir: dir} do
+    System.put_env("FLAGS_DIR", dir)
+    on_exit(fn -> System.delete_env("FLAGS_DIR") end)
+
+    moves =
+      Enum.flat_map(1..3, fn seed ->
+        g = GameSession.new(Doppelgang.Decks.get("WG"), Doppelgang.Decks.get("UR"), "bot", seed)
+
+        g =
+          Enum.reduce_while(1..400, g, fn _, g ->
+            case GameSession.decision(g) do
+              nil ->
+                {:halt, g}
+
+              d ->
+                {:cont,
+                 GameSession.act(
+                   g,
+                   rem(:erlang.phash2({seed, g.state.moment}), length(d.options))
+                 )}
+            end
+          end)
+
+        for m <- GameSession.bot_moves(g), do: {g, m}
+      end)
+
+    assert moves != []
+
+    for {_, m} <- moves do
+      text = DoppelgangWeb.Labels.bot_move(m)
+      assert is_binary(text) and text != ""
+      refute text =~ ~r/card \d+/, text
+    end
+
+    {g, m} =
+      Enum.find(moves, fn {_, m} -> hd(m.entries).decision.kind == :attack end) || hd(moves)
+
+    path = DoppelgangWeb.Flags.save(g, m, "test")
+    assert File.exists?(path)
+    assert [{_, flag}] = DoppelgangWeb.Flags.all()
+    assert flag.note == "test"
+    # The same code in the same position gives the same answer.
+    assert DoppelgangWeb.Flags.replay(flag) == flag.did
+  end
 end

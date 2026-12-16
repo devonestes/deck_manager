@@ -13,7 +13,21 @@ defmodule DoppelgangWeb.GameSession do
   @me 0
   @bot 1
 
-  defstruct [:state, :bot, :helper, :my_deck, :bot_deck, :bot_name, stops: nil, auto_pay: true]
+  defstruct [
+    :state,
+    :bot,
+    :helper,
+    :my_deck,
+    :bot_deck,
+    :bot_name,
+    stops: nil,
+    auto_pay: true,
+    # The bot's decisions of the last few turns, newest first, for flagging (see `bot_moves/1`).
+    bot_log: []
+  ]
+
+  # How many turns back the bot's decisions are kept.
+  @log_turns 3
 
   # Steps the player stops in to act, on their own turn and on the bot's.
   @stops %{
@@ -40,6 +54,9 @@ defmodule DoppelgangWeb.GameSession do
     |> advance()
   end
 
+  @doc "A game saved by an older version of the table, with any fields it lacks filled in."
+  def upgrade(%{} = g), do: struct(__MODULE__, Map.from_struct(g))
+
   def decision(%__MODULE__{state: s}), do: Doppelgang.decision(s)
   def view(%__MODULE__{state: s}), do: Doppelgang.view(s, @me)
   def result(%__MODULE__{state: s}), do: Doppelgang.result(s)
@@ -63,7 +80,7 @@ defmodule DoppelgangWeb.GameSession do
       %Decision{player: @bot} = d ->
         {action, bot} = Rules.choose(Doppelgang.view(g.state, @bot), d, g.bot)
         {:ok, state} = Doppelgang.act(g.state, action)
-        advance(%{g | state: state, bot: bot}, n + 1)
+        advance(%{g | state: state, bot: bot, bot_log: log(g, d, action)}, n + 1)
 
       %Decision{} = d ->
         case auto(g, d) do
@@ -76,6 +93,40 @@ defmodule DoppelgangWeb.GameSession do
         end
     end
   end
+
+  # A decision of the bot's with a real choice, with everything needed to ask the bot again:
+  # the game before it and the bot's own state then.
+  defp log(%{bot_log: log, state: s} = g, %Decision{options: [_, _ | _]} = d, action) do
+    entry = %{turn: s.turn, step: s.step, state: s, decision: d, bot: g.bot, action: action}
+    [entry | Enum.take_while(Map.get(g, :bot_log) || log, &(&1.turn > s.turn - @log_turns))]
+  end
+
+  defp log(g, _d, _action), do: Map.get(g, :bot_log) || []
+
+  @doc """
+  The bot's moves of the last few turns, newest first: its decisions in one step of one
+  turn, leaving out paying mana and passing priority (but keeping not attacking or not
+  blocking). Each is `%{turn, step, entries}`, its decisions oldest first.
+  """
+  def bot_moves(%__MODULE__{} = g) do
+    (Map.get(g, :bot_log) || [])
+    |> Enum.reverse()
+    |> Enum.chunk_by(&{&1.turn, &1.step})
+    |> Enum.map(fn entries -> Enum.filter(entries, &move?(&1, g)) end)
+    |> Enum.reject(&(&1 == []))
+    |> Enum.map(fn [first | _] = entries ->
+      %{turn: first.turn, step: first.step, entries: entries}
+    end)
+    |> Enum.reverse()
+  end
+
+  defp move?(%{decision: %Decision{kind: kind}}, _g) when kind in [:attack, :block], do: true
+  defp move?(%{decision: %Decision{kind: :pay}}, _g), do: false
+
+  defp move?(%{decision: %Decision{kind: :priority}, action: action, state: s}, _g),
+    do: action != :pass and not mana_ability?(s, action)
+
+  defp move?(_entry, _g), do: true
 
   # The action to take for the player without asking, or nil to ask.
   defp auto(g, %Decision{options: [only]}), do: {only, g.helper}

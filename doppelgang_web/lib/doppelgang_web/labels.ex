@@ -223,6 +223,53 @@ defmodule DoppelgangWeb.Labels do
     end
   end
 
+  @doc """
+  A move of the bot's (from `GameSession.bot_moves/1`) in words, as you'd say it after
+  seeing it: "Attacked with Wind Drake, Boggart Brute", "Didn't block", "Cast Lightning
+  Bolt, targeting you". Cards it took from hidden places stay hidden.
+  """
+  def bot_move(%{entries: entries}) do
+    attacks = for %{action: {:attack, id}, state: s} <- entries, do: any_name(s, id)
+
+    blocks =
+      for %{action: {:block, b, a}, state: s} <- entries, do: {any_name(s, a), any_name(s, b)}
+
+    kinds = Enum.map(entries, & &1.decision.kind)
+
+    cond do
+      :attack in kinds and attacks == [] -> "Didn't attack"
+      attacks != [] -> "Attacked with " <> Enum.join(attacks, ", ")
+      :block in kinds and blocks == [] -> "Didn't block"
+      blocks != [] -> Enum.map_join(blocks, ", ", fn {a, b} -> "Blocked #{a} with #{b}" end)
+      true -> entries |> Enum.map(&bot_action/1) |> Enum.reject(&is_nil/1) |> Enum.join(", ")
+    end
+  end
+
+  @hidden [:search, :take_card, :bottom, :mulligan, :choose_card]
+
+  defp bot_action(%{action: action, decision: d, state: s}) do
+    case action do
+      a when a in [:pass, :done] -> nil
+      {:target, {:player, @me}} -> "targeting you"
+      {:target, {:player, _}} -> "targeting itself"
+      {:target, {_, id}} -> "targeting #{any_name(s, id)}"
+      _ when d.kind in @hidden -> "chose a card"
+      _ -> d |> then(&option(action, %{&1 | player: nil}, s, everything(s))) |> elem(0)
+    end
+  end
+
+  defp any_name(s, id), do: name(everything(s), id)
+
+  # Every object in the game, hidden or not, by id.
+  defp everything(s) do
+    zones =
+      s.battlefield ++
+        s.stack ++
+        Enum.flat_map(s.players, fn {_, p} -> p.hand ++ p.graveyard ++ p.exile ++ p.library end)
+
+    Map.new(zones, &{&1.id, Map.put_new(&1, :ability, nil)})
+  end
+
   # Cards of your own library that your own choice names (a search, cards looked at): you see
   # those while you choose.
   defp searched(option, %Decision{player: @me}, state) do
