@@ -104,6 +104,21 @@ defmodule Doppelgang.DraftTest do
           do: assert(hd(Enum.at(seats, seat).picks) == hd(Enum.at(plain, seat).picks))
     end
 
+    test "commitment keeps bots in their colours", %{cards: cards, values: values} do
+      # Late picks outside each bot's two main colours, across the pod.
+      off = fn opts ->
+        for %{picks: picks} <- Draft.run(cards, [seed: 5, values: values] ++ opts),
+            main = Draft.top_colours(picks, values),
+            card <- Enum.drop(picks, 30),
+            not Cube.land?(card),
+            Enum.any?(Cube.colours(card), &(&1 not in main)),
+            reduce: 0,
+            do: (n -> n + 1)
+      end
+
+      assert off.([]) < off.(commitment: 0.0)
+    end
+
     test "too small a cube is refused", %{cards: cards, values: values} do
       assert_raise ArgumentError, fn ->
         Draft.run(Enum.take(cards, 100), seed: 1, values: values)

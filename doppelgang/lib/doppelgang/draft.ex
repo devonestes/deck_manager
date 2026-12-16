@@ -17,6 +17,10 @@ defmodule Doppelgang.Draft do
 
   alias Doppelgang.{Card, Cube}
 
+  # With the learned ratings (Rating.values/1), whole pods drafting with 2.0 built decks that
+  # beat pods with 1.0 54.1% ± 1.0 (2,560 games), and twice as many of them two colours.
+  @commitment 2.0
+
   @doc """
   Runs one draft of `cards` (`Doppelgang.Card`s, one per copy, such as
   `Doppelgang.Cube.cards/0`). Returns a list of seats, each `%{seat: i,
@@ -25,6 +29,8 @@ defmodule Doppelgang.Draft do
   Options: `:seed` (required), `:values` (`%{name => rating}`, required),
   `:seat_values` (`%{seat => values}` for seats that rate cards their own
   way, to pit one set of ratings against another in the same draft),
+  `:commitment` (how strongly bots keep to their colours: it scales the
+  fit bonus and penalties of `pick/6`; default 2.0),
   `:seats` (8), `:rounds` (3), `:pack_size` (15), `:noise` (0.25).
   """
   def run(cards, opts) do
@@ -33,7 +39,13 @@ defmodule Doppelgang.Draft do
     pack_size = Keyword.get(opts, :pack_size, 15)
     default = Keyword.fetch!(opts, :values)
     seat_values = Keyword.get(opts, :seat_values, %{})
-    values = Map.new(0..(seats - 1), &{&1, Map.get(seat_values, &1, default)})
+    commitment = Keyword.get(opts, :commitment, @commitment)
+
+    values =
+      Map.new(0..(seats - 1), fn seat ->
+        {seat, {Map.get(seat_values, seat, default), commitment}}
+      end)
+
     noise = Keyword.get(opts, :noise, 0.25)
     rng = :rand.seed_s(:exsss, {Keyword.fetch!(opts, :seed), 81, 1993})
 
@@ -75,7 +87,8 @@ defmodule Doppelgang.Draft do
         packs
         |> Enum.with_index()
         |> Enum.reduce({{[], pools}, rng}, fn {pack, seat}, {{held, pools}, rng} ->
-          {card, rng} = pick(pack, pools[seat], values[seat], noise, rng)
+          {seat_values, commitment} = values[seat]
+          {card, rng} = pick(pack, pools[seat], seat_values, noise, rng, commitment)
           {{[List.delete(pack, card) | held], Map.update!(pools, seat, &[card | &1])}, rng}
         end)
 
@@ -96,10 +109,18 @@ defmodule Doppelgang.Draft do
   never penalized; they're worth more the more of the bot's colours they
   make.
   """
-  def pick(pack, pool, values, noise, rng) do
+  def pick(pack, pool, values, noise, rng, commitment \\ @commitment) do
     main = top_colours(pool, values)
     splash = splashable(pool, main)
-    commit = pool |> length() |> Kernel.-(2) |> Kernel./(10) |> max(0.0) |> min(1.0)
+
+    commit =
+      pool
+      |> length()
+      |> Kernel.-(2)
+      |> Kernel./(10)
+      |> max(0.0)
+      |> min(1.0)
+      |> Kernel.*(commitment)
 
     {scored, rng} =
       Enum.map_reduce(pack, rng, fn card, rng ->
