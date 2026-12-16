@@ -420,33 +420,58 @@ defmodule Doppelgang.Value do
   `lambda:` the penalty, default 1.0), or with `model: :mlp` a small neural
   network (`Doppelgang.Value.MLP`, which takes the other options).
   """
-  def train(rows, opts \\ []) do
-    y = Enum.map(rows, fn {_, won} -> outcome(won) end)
+  def train(data, opts \\ []) do
+    {x, y} = tensors(data)
 
     case Keyword.get(opts, :model, :logistic) do
       :mlp ->
-        x = Nx.tensor(Enum.map(rows, &elem(&1, 0)), type: :f32)
-
         opts =
           case Keyword.get(opts, :validation) do
-            [_ | _] = held ->
-              xv = Nx.tensor(Enum.map(held, &elem(&1, 0)), type: :f32)
-              yv = Nx.tensor(Enum.map(held, fn {_, won} -> outcome(won) end), type: :f32)
-              Keyword.put(opts, :validation, {xv, yv})
-
-            _ ->
-              Keyword.delete(opts, :validation)
+            nil -> Keyword.delete(opts, :validation)
+            [] -> Keyword.delete(opts, :validation)
+            held -> Keyword.put(opts, :validation, tensors(held))
           end
 
-        model = MLP.fit(x, Nx.tensor(y, type: :f32), Keyword.delete(opts, :model))
+        model = MLP.fit(x, y, Keyword.delete(opts, :model))
         Map.put(model, :names, @names)
 
       :logistic ->
         lambda = Keyword.get(opts, :lambda, 1.0)
-        x = Nx.tensor(Enum.map(rows, &elem(&1, 0)), type: :f64)
-        model = Logistic.fit(x, Nx.tensor(y, type: :f64), lambda: lambda)
+        type = Keyword.get(opts, :type, :f64)
+        model = Logistic.fit(x, y, lambda: lambda, type: type)
         Map.merge(model, %{names: @names, lambda: lambda})
     end
+  end
+
+  @doc """
+  Rows of `{features, won?}` packed as 32-bit floats: `%{x: binary, y: binary, n: rows}`,
+  a sixth or so of the memory of the lists. `pack/1` packs, `join/1` puts packs together;
+  `train/2` and `evaluate/2` take either.
+  """
+  def pack(rows) do
+    %{
+      x: for({x, _} <- rows, f <- x, into: <<>>, do: <<f * 1.0::float-32-native>>),
+      y: for({_, won} <- rows, into: <<>>, do: <<outcome(won)::float-32-native>>),
+      n: length(rows)
+    }
+  end
+
+  def join(packs) do
+    %{
+      x: IO.iodata_to_binary(Enum.map(packs, & &1.x)),
+      y: IO.iodata_to_binary(Enum.map(packs, & &1.y)),
+      n: Enum.sum(Enum.map(packs, & &1.n))
+    }
+  end
+
+  defp tensors(%{x: x, y: y, n: n}) do
+    k = if n == 0, do: 0, else: div(byte_size(x), 4 * n)
+    {Nx.from_binary(x, :f32) |> Nx.reshape({n, k}), Nx.from_binary(y, :f32)}
+  end
+
+  defp tensors(rows) when is_list(rows) do
+    y = Enum.map(rows, fn {_, won} -> outcome(won) end)
+    {Nx.tensor(Enum.map(rows, &elem(&1, 0)), type: :f32), Nx.tensor(y, type: :f32)}
   end
 
   defp outcome(true), do: 1.0
@@ -463,8 +488,23 @@ defmodule Doppelgang.Value do
   loss of always predicting the average, and a calibration table of
   `{predicted, actual, count}` by tenths of predicted chance.
   """
+  def evaluate(model, %{x: _} = packed) do
+    {x, y} = tensors(packed)
+
+    p =
+      case model do
+        %{kind: :mlp} -> MLP.predict_all(model, x)
+        _ -> Logistic.predict(model, x)
+      end
+
+    score(Enum.zip(Nx.to_flat_list(p), Nx.to_flat_list(y)))
+  end
+
   def evaluate(model, rows) do
-    scored = for {x, won?} <- rows, do: {predict(model, x), if(won?, do: 1.0, else: 0.0)}
+    score(for {x, won?} <- rows, do: {predict(model, x), if(won?, do: 1.0, else: 0.0)})
+  end
+
+  defp score(scored) do
     n = length(scored)
     base = Enum.sum(for {_, y} <- scored, do: y) / n
     clip = fn p -> min(max(p, 1.0e-9), 1 - 1.0e-9) end

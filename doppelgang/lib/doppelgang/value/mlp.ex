@@ -107,6 +107,21 @@ defmodule Doppelgang.Value.MLP do
     }
   end
 
+  @doc "The chance of winning for each row of `x` (a tensor of features), with Nx."
+  def predict_all(model, x) do
+    z =
+      x
+      |> Nx.as_type(:f32)
+      |> Nx.subtract(Nx.tensor(model.mean, type: :f32))
+      |> Nx.divide(Nx.tensor(model.sd, type: :f32))
+
+    params =
+      {Nx.tensor(model.w1, type: :f32) |> Nx.transpose(), Nx.tensor(model.b1, type: :f32),
+       Nx.tensor(model.w2, type: :f32), Nx.tensor(model.b2, type: :f32)}
+
+    Nx.sigmoid(logits(params, z))
+  end
+
   @doc "The chance of winning from one position's features (a list), in plain Elixir."
   def predict(model, features) do
     z = Enum.zip_with([features, model.mean, model.sd], fn [x, m, s] -> (x - m) / s end)

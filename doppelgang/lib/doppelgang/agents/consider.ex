@@ -12,7 +12,7 @@ defmodule Doppelgang.Agents.Consider do
   the rule-based agent, and judges where that leaves it with the value
   function (`Doppelgang.Value`): the board, the hands and the life totals,
   described by what the cards do, never by which cards they are. It makes
-  the best play if that beats passing by `consider_margin:` (default 0.02,
+  the best play if that beats passing by `consider_margin:` (default 0.04,
   in chance of winning). `consider_model:` is the value model to judge with
   (a model, or the path of a saved one; default the project's saved model).
 

@@ -20,6 +20,13 @@ defmodule Mix.Tasks.Doppelgang.Value do
   times (default 1). They're all trained on; the held-out games stay the
   bots'.
 
+  `--features all` measures every candidate feature (`Value.all_features/2`,
+  #{length(Doppelgang.Value.all_names())}) rather than the chosen ones (`Value.features/2`,
+  #{length(Doppelgang.Value.names())}); the model keeps which it was fitted on.
+
+  `--agent-model PATH` has the bots playing the games judge with that model
+  rather than the saved one.
+
   `--model mlp` fits a small neural network instead (`Doppelgang.Value.MLP`;
   `--hidden` units, default 16, `--epochs`, default 40, `--decay`, default
   0.001), and fits the
@@ -58,7 +65,9 @@ defmodule Mix.Tasks.Doppelgang.Value do
     epochs: :integer,
     decay: :float,
     table_games: :string,
-    table_weight: :integer
+    table_weight: :integer,
+    features: :string,
+    agent_model: :string
   ]
 
   @impl Mix.Task
@@ -74,11 +83,15 @@ defmodule Mix.Tasks.Doppelgang.Value do
     names = opts |> Keyword.get(:decks, Enum.join(Decks.names(), ",")) |> String.split(",")
     pairings = for {a, i} <- Enum.with_index(names), b <- Enum.drop(names, i), do: {a, b}
     out = Keyword.get(opts, :out, "priv/value_model.etf")
+    all? = Keyword.get(opts, :features) == "all"
+    measure = if all?, do: &Value.all_features/2, else: &Value.features/2
+    agent_opts = if m = opts[:agent_model], do: [consider_model: m], else: []
 
     {micros, by_game} =
       :timer.tc(fn ->
         1..games
-        |> Task.async_stream(&{&1, positions(pairings, seed + &1, every, explore, random)},
+        |> Task.async_stream(
+          &{&1, positions(pairings, seed + &1, every, explore, random, measure, agent_opts)},
           max_concurrency: Keyword.get(opts, :workers, 4),
           timeout: :infinity
         )
@@ -89,12 +102,12 @@ defmodule Mix.Tasks.Doppelgang.Value do
     # pairing appears in both sets.
     rounds = length(pairings)
     {test, train} = Enum.split_with(by_game, fn {i, _} -> rem(div(i, rounds), 5) == 0 end)
-    table = table_rows(opts[:table_games], Keyword.get(opts, :table_weight, 1))
-    train_rows = Enum.flat_map(train, &elem(&1, 1)) ++ table
-    test_rows = Enum.flat_map(test, &elem(&1, 1))
+    table = table_rows(opts[:table_games], Keyword.get(opts, :table_weight, 1), measure)
+    train_rows = Value.join(Enum.map(train, &elem(&1, 1)) ++ [table])
+    test_rows = Value.join(Enum.map(test, &elem(&1, 1)))
 
     info(
-      "#{games} games in #{round(micros / 1_000_000)} s: #{length(train_rows)} training positions, #{length(test_rows)} held out"
+      "#{games} games in #{round(micros / 1_000_000)} s: #{train_rows.n} training positions, #{test_rows.n} held out"
     )
 
     lambda = Keyword.get(opts, :lambda, 1.0)
@@ -104,15 +117,15 @@ defmodule Mix.Tasks.Doppelgang.Value do
         "mlp" ->
           # A tenth of the training games (whole games) chooses the network's epoch.
           {held, fit} = Enum.split_with(train, fn {i, _} -> rem(div(i, rounds), 10) == 1 end)
-          held_rows = Enum.flat_map(held, &elem(&1, 1))
-          fit_rows = Enum.flat_map(fit, &elem(&1, 1)) ++ table
+          held_rows = Value.join(Enum.map(held, &elem(&1, 1)))
+          fit_rows = Value.join(Enum.map(fit, &elem(&1, 1)) ++ [table])
 
           mlp =
             [model: :mlp, log: &epoch/1, validation: held_rows] ++
               Keyword.take(opts, [:hidden, :epochs, :decay]) ++ [seed: seed]
 
           {micros, model} = :timer.tc(fn -> Value.train(fit_rows, mlp) end)
-          linear = Value.train(train_rows, lambda: lambda)
+          linear = Value.train(train_rows, lambda: lambda, type: :f32)
           e = Value.evaluate(linear, test_rows)
 
           info(
@@ -148,12 +161,21 @@ defmodule Mix.Tasks.Doppelgang.Value do
       info("  #{String.pad_trailing(name, 58)} #{fmt(w)}  #{fmt(life)} life")
     end
 
+    model =
+      if all?,
+        do:
+          Map.merge(model, %{
+            names: Value.all_names(),
+            columns: Enum.to_list(0..(length(Value.all_names()) - 1))
+          }),
+        else: model
+
     Value.save(model, out)
     info("\nsaved #{out}")
   end
 
   # Features and outcome for both players at every `every`th finished exchange.
-  defp positions(pairings, seed, every, explore, random) do
+  defp positions(pairings, seed, every, explore, random, measure, agent_opts) do
     decks =
       if :erlang.phash2({seed, :random}, 1_000_000) < random * 1_000_000 do
         [elem(Decks.random(seed), 1), elem(Decks.random(seed + 1_000_000), 1)]
@@ -163,15 +185,25 @@ defmodule Mix.Tasks.Doppelgang.Value do
       end
 
     state = Doppelgang.new(decks, seed: seed)
-    agents = Map.new([0, 1], &{&1, Rules.init(&1, opponent_deck: Enum.at(decks, 1 - &1))})
+
+    agents =
+      Map.new(
+        [0, 1],
+        &{&1, Rules.init(&1, [opponent_deck: Enum.at(decks, 1 - &1)] ++ agent_opts)}
+      )
+
     rng = :rand.seed_s(:exsss, {seed, 7, 11})
 
     {final, snapshots} = play(state, agents, {every, explore}, 0, rng, [])
 
-    # Drawn games are left out: neither side won.
+    # Drawn games are left out: neither side won. Packed: lists of floats take six times
+    # the memory.
     case Doppelgang.result(final).winner do
-      nil -> []
-      winner -> for {state, p} <- snapshots, do: {Value.features(state, p), p == winner}
+      nil ->
+        Value.pack([])
+
+      winner ->
+        Value.pack(for {state, p} <- snapshots, do: {measure.(state, p), p == winner})
     end
   end
 
@@ -234,9 +266,9 @@ defmodule Mix.Tasks.Doppelgang.Value do
   end
 
   # Positions from the games played at the web table, both sides, by who won.
-  defp table_rows(nil, _weight), do: []
+  defp table_rows(nil, _weight, _measure), do: Value.pack([])
 
-  defp table_rows(dir, weight) do
+  defp table_rows(dir, weight, measure) do
     games =
       for game <- File.ls!(dir),
           File.exists?(Path.join([dir, game, "result.etf"])),
@@ -250,10 +282,10 @@ defmodule Mix.Tasks.Doppelgang.Value do
           state = read(Path.join(folder, file)),
           p <- [0, 1],
           _ <- 1..weight,
-          do: {Value.features(state, p), p == winner}
+          do: {measure.(state, p), p == winner}
 
     info("#{length(games)} table games: #{length(rows)} positions")
-    rows
+    Value.pack(rows)
   end
 
   defp read(path), do: path |> File.read!() |> :erlang.binary_to_term()
