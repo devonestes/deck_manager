@@ -1,6 +1,5 @@
 defmodule DoppelgangWeb.BuildLive do
   use Phoenix.LiveView
-  import DoppelgangWeb.Cards
 
   alias Doppelgang.{Cube, Deckbuilder}
   alias DoppelgangWeb.{DraftLive, DraftSession, GameSession, Store}
@@ -65,47 +64,47 @@ defmodule DoppelgangWeb.BuildLive do
       <button phx-click="suggest">Use the suggested deck</button>
       <span class="mute" style="margin-left:auto"><a href="/">home</a></span>
     </header>
-    <main class="col" style="gap:14px">
-      <div class="panel">
-        <h2>Deck: click a card to move it to the sideboard</h2>
-        <div :for={{mv, cards} <- by_curve(@in_deck)} style="margin-bottom:6px">
-          <div class="mute" style="font-size:12px">{mv}</div>
-          <div class="pool">
-            <.card :for={{c, i} <- cards} card={c} click="out" value={i} />
+    <main class="build">
+      <div class="left">
+        <div class="panel" style="--grow:1.3">
+          <h2>Deck: click a card to move it to the sideboard</h2>
+          <DraftLive.piles piles={DraftLive.curve(@in_deck)} click="out" />
+        </div>
+        <div class="panel">
+          <h2>Sideboard: click a card to put it in the deck</h2>
+          <DraftLive.piles piles={DraftLive.curve(@side)} click="in" />
+        </div>
+      </div>
+      <div class="side2">
+        <div class="panel" style="flex:none">
+          <h2>Basic lands</h2>
+          <div class="basics">
+            <span :for={b <- basics()}>
+              <button phx-click="basic" phx-value-name={b} phx-value-d="-1">−</button>
+              <span class="count">{b} {@deck.basics[b]}</span>
+              <button phx-click="basic" phx-value-name={b} phx-value-d="1">+</button>
+            </span>
           </div>
         </div>
-        <div class="basics" style="margin-top:8px">
-          <span :for={b <- basics()}>
-            <button phx-click="basic" phx-value-name={b} phx-value-d="-1">−</button>
-            <span class="count">{b} {@deck.basics[b]}</span>
-            <button phx-click="basic" phx-value-name={b} phx-value-d="1">+</button>
-          </span>
+        <div class="panel">
+          <h2>Play against a bot from your draft</h2>
+          <table class="list">
+            <tr :for={{seat, deck} <- @bots}>
+              <td>Seat {seat}</td>
+              <td>{Enum.join(deck.colours)}</td>
+              <td class="mute names">
+                {Enum.map_join(
+                  Enum.take(Enum.sort_by(deck.spells, &(-Map.get(@draft.values, &1.name, 0))), 2),
+                  ", ",
+                  & &1.name
+                )}
+              </td>
+              <td>
+                <button phx-click="play" phx-value-seat={seat} disabled={@size < 40}>Play</button>
+              </td>
+            </tr>
+          </table>
         </div>
-      </div>
-      <div class="panel">
-        <h2>Sideboard: click a card to put it in the deck</h2>
-        <div class="pool">
-          <.card :for={{c, i} <- DraftLive.sorted_indexed(@side)} card={c} click="in" value={i} />
-        </div>
-      </div>
-      <div class="panel">
-        <h2>Play against a bot from your draft</h2>
-        <table class="list">
-          <tr :for={{seat, deck} <- @bots}>
-            <td>Seat {seat}</td>
-            <td>{Enum.join(deck.colours)}</td>
-            <td class="mute">
-              {Enum.map_join(
-                Enum.take(Enum.sort_by(deck.spells, &(-Map.get(@draft.values, &1.name, 0))), 4),
-                ", ",
-                & &1.name
-              )}
-            </td>
-            <td>
-              <button phx-click="play" phx-value-seat={seat} disabled={@size < 40}>Play</button>
-            </td>
-          </tr>
-        </table>
       </div>
     </main>
     """
@@ -115,20 +114,6 @@ defmodule DoppelgangWeb.BuildLive do
 
   defp lands(in_deck, basics),
     do: Enum.count(in_deck, fn {c, _} -> Cube.land?(c) end) + Enum.sum(Map.values(basics))
-
-  defp by_curve(in_deck) do
-    {lands, spells} = Enum.split_with(in_deck, fn {c, _} -> Cube.land?(c) end)
-
-    curve =
-      spells
-      |> Enum.group_by(fn {c, _} -> min(mana_value(c), 6) end)
-      |> Enum.sort()
-      |> Enum.map(fn {mv, cs} ->
-        {if(mv == 6, do: "6+", else: "#{mv}"), DraftLive.sorted_indexed(cs)}
-      end)
-
-    if lands == [], do: curve, else: curve ++ [{"lands", lands}]
-  end
 
   def handle_event("out", %{"id" => i}, socket),
     do: update_deck(socket, &%{&1 | cards: MapSet.delete(&1.cards, String.to_integer(i))})

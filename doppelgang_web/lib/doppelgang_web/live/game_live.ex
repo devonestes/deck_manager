@@ -60,78 +60,88 @@ defmodule DoppelgangWeb.GameLive do
       </label>
       <a href="/">home</a>
     </header>
-    <main class="layout">
-      <div class="table">
-        <.bar view={@view} p={1} label={@game.bot_name} />
-        <div class="hand opp">
-          <div :for={_ <- 1..@view.players[1].hand//1} class="card back"></div>
-        </div>
-        <.row objects={them(@view, :lands)} state={@state} {assigns_for_row(assigns)} class="lands" />
-        <.row objects={them(@view, :other)} state={@state} {assigns_for_row(assigns)} class="" />
-        <div class="stack">
-          <span class="mute" style="font-size:12px">Stack</span>
-          <.card
-            :for={o <- @view.stack}
-            card={o.card}
-            class={classes(o, assigns)}
-            click="card"
-            value={o.id}
+    <main class="game">
+      <div class="layout">
+        <div class="table">
+          <.bar view={@view} p={1} label={@game.bot_name} />
+          <div class="hand opp">
+            <div :for={_ <- 1..@view.players[1].hand//1} class="card back"></div>
+          </div>
+          <.row objects={them(@view, :lands)} state={@state} {assigns_for_row(assigns)} class="lands" />
+          <.row objects={them(@view, :other)} state={@state} {assigns_for_row(assigns)} class="" />
+          <div class="divider"></div>
+          <.row objects={mine(@view, :other)} state={@state} {assigns_for_row(assigns)} class="" />
+          <.row objects={mine(@view, :lands)} state={@state} {assigns_for_row(assigns)} class="lands" />
+          <.bar view={@view} p={0} label="You" />
+          <div
+            class="hand"
+            style={"--units:#{max(length(@view.hand), 1)};--gaps:#{max(length(@view.hand) - 1, 0) * 6}px"}
           >
-            <span class="badge pt">{if o.controller == @me, do: "you", else: "bot"}{if o.ability,
-              do: " · ability"}</span>
-          </.card>
-        </div>
-        <.row objects={mine(@view, :other)} state={@state} {assigns_for_row(assigns)} class="" />
-        <.row objects={mine(@view, :lands)} state={@state} {assigns_for_row(assigns)} class="lands" />
-        <.bar view={@view} p={0} label="You" />
-        <div class="hand">
-          <.card
-            :for={o <- @view.hand}
-            card={o.card}
-            class={classes(o, assigns)}
-            click="card"
-            value={o.id}
-          />
-        </div>
-      </div>
-      <div class="col">
-        <div class="panel">
-          <div :if={@result} class="col">
-            <div class={if @result.winner == @me, do: "win", else: "lose"}>
-              {if @result.winner == @me,
-                do: "You won!",
-                else: if(@result.winner == nil, do: "A draw", else: "You lost")}
-            </div>
-            <button class="primary" phx-click="rematch">Rematch</button>
-            <a href="/build">Back to your deck</a>
+            <.card
+              :for={o <- @view.hand}
+              card={o.card}
+              class={classes(o, assigns)}
+              click="card"
+              value={o.id}
+            />
           </div>
-          <div :if={!@result && @decision && @decision.player == @me}>
-            <div class="prompt">{Labels.prompt(@decision, @state)}</div>
-            <div :if={@focus} class="mute" style="margin-bottom:6px">
-              Options for this card · <a href="#" phx-click="unfocus">show all</a>
-            </div>
-            <div class="opts">
-              <button
-                :for={o <- visible(@options, if(@game.auto_pay, do: @focus, else: @focus || :all))}
-                phx-click="opt"
-                phx-value-i={o.index}
-                class={if o.text in ["Pass", "Done", "Keep"], do: "primary"}
+        </div>
+        <div class="side">
+          <div :if={@view.stack != []} class="panel">
+            <h2>Stack (top first)</h2>
+            <div class="stack">
+              <.card
+                :for={o <- @view.stack}
+                card={o.card}
+                class={classes(o, assigns)}
+                click="card"
+                value={o.id}
               >
-                {o.text}
-              </button>
+                <span class="badge pt">{if o.controller == @me, do: "you", else: "bot"}{if o.ability,
+                  do: " · ability"}</span>
+              </.card>
             </div>
           </div>
-        </div>
-        <div :if={@zone} class="panel">
-          <h2>{@zone_label} <a href="#" phx-click="zone" phx-value-p="" phx-value-z="">close</a></h2>
-          <div class="pool">
-            <.card :for={o <- zone_cards(@view, @zone)} card={o.card} />
+          <div class="panel">
+            <div :if={@result} class="col">
+              <div class={if @result.winner == @me, do: "win", else: "lose"}>
+                {if @result.winner == @me,
+                  do: "You won!",
+                  else: if(@result.winner == nil, do: "A draw", else: "You lost")}
+              </div>
+              <button class="primary" phx-click="rematch">Rematch</button>
+              <a href="/build">Back to your deck</a>
+            </div>
+            <div :if={!@result && @decision && @decision.player == @me}>
+              <div class="prompt">{Labels.prompt(@decision, @state)}</div>
+              <div :if={@focus} class="mute" style="margin-bottom:6px">
+                Options for this card · <a href="#" phx-click="unfocus">show all</a>
+              </div>
+              <div class="opts">
+                <button
+                  :for={o <- visible(@options, if(@game.auto_pay, do: @focus, else: @focus || :all))}
+                  phx-click="opt"
+                  phx-value-i={o.index}
+                  class={if o.text in ["Pass", "Done", "Keep"], do: "primary"}
+                >
+                  {o.text}
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
-        <div class="panel">
-          <h2>Log</h2>
-          <div class="log">
-            <div :for={{text, mine} <- @log} class={if mine, do: "me"}>{text}</div>
+          <div :if={@zone} class="panel">
+            <h2>
+              {@zone_label} <a href="#" phx-click="zone" phx-value-p="" phx-value-z="">close</a>
+            </h2>
+            <div class="pool">
+              <.card :for={o <- zone_cards(@view, @zone)} card={o.card} />
+            </div>
+          </div>
+          <div class="panel grow">
+            <h2>Log</h2>
+            <div class="log">
+              <div :for={{text, mine} <- @log} class={if mine, do: "me"}>{text}</div>
+            </div>
           </div>
         </div>
       </div>
@@ -150,17 +160,60 @@ defmodule DoppelgangWeb.GameLive do
   attr :class, :string
 
   defp row(assigns) do
+    groups = stacks(assigns.objects, assigns)
+    assigns = assign(assigns, groups: groups, fit: fit(groups))
+
     ~H"""
-    <div class={"row #{@class}"}>
-      <div :for={o <- @objects} class={"slot #{if o.tapped, do: "tapped"}"}>
-        <.card card={o.card} token={o.token} class={classes(o, assigns)} click="card" value={o.id}>
+    <div class={"row #{@class}"} style={@fit}>
+      <div
+        :for={g <- @groups}
+        class={"slot #{if hd(g).tapped, do: "tapped"}"}
+        style={"--k:#{length(g) - 1}"}
+      >
+        <.card
+          :for={{o, j} <- Enum.with_index(g)}
+          card={o.card}
+          token={o.token}
+          class={classes(o, assigns)}
+          click="card"
+          value={o.id}
+          style={"--j:#{j}"}
+        >
           <span :if={creature?(@state, o)} class="badge pt">{pt(@state, o)}</span>
           <span :if={counters(o) != ""} class="badge ctr">{counters(o)}</span>
           <span :if={o.damage > 0} class="badge dmg">{o.damage}</span>
         </.card>
+        <span :if={length(g) > 1} class="badge n">×{length(g)}</span>
       </div>
     </div>
     """
+  end
+
+  # Lands that look and act the same (same card, both tapped or both untapped, nothing on
+  # them, the same to click) share a slot; everything else stands alone.
+  defp stacks(objects, assigns) do
+    key = fn o ->
+      if :land in o.card.types and :creature not in o.card.types and o.damage == 0 and
+           counters(o) == "" and assigns.focus != o.id,
+         do: {o.card.name, o.token, o.tapped, o.id in assigns.clickable},
+         else: {:alone, o.id}
+    end
+
+    groups = Enum.group_by(objects, key)
+    objects |> Enum.map(key) |> Enum.uniq() |> Enum.map(&Map.fetch!(groups, &1))
+  end
+
+  # The row's width in card widths and gaps, so CSS can shrink its cards to fit the table.
+  defp fit(groups) do
+    units =
+      groups
+      |> Enum.map(fn g ->
+        # Tapped stacks grow sideways by min(.15 per card, .4) card widths (see the CSS).
+        if hd(g).tapped, do: 1.4 + min(0.15 * (length(g) - 1), 0.4), else: 1.0
+      end)
+      |> Enum.sum()
+
+    "--units:#{Float.round(max(units, 1.0), 2)};--gaps:#{max(length(groups) - 1, 0) * 6}px"
   end
 
   attr :view, :map

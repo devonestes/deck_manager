@@ -50,7 +50,13 @@ defmodule DoppelgangWeb.Layouts do
     """
     :root{color-scheme:dark;--table:#16212b;--felt:#1d2b37;--panel:#0e151c;--line:#2b3a47;--ink:#e8eef2;--mute:#93a4b1;--chosen:#3fd0c9;--attack:#ff6b5a;--block:#5aa9ff;--warn:#f2b84b;--good:#55d68b;--cw:clamp(56px,min(6.6vw,9vh),120px)}
     *{box-sizing:border-box}
+    html,body{height:100%;overflow:hidden}
     body{margin:0;background:var(--table);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif}
+    /* Every page is exactly the window: the header, then main filling the rest. Nothing in it
+       sizes from guesses about the window; cards size from the space main actually has. */
+    [data-phx-main]{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+    [data-phx-main]>header{flex:none}
+    [data-phx-main]>main{flex:1;min-height:0;min-width:0;overflow:hidden}
     a{color:var(--chosen)}
     button{font:inherit;color:var(--ink);background:#1b2732;border:1px solid var(--line);border-radius:8px;min-height:38px;padding:0 12px;cursor:pointer}
     button:hover{border-color:var(--chosen)}
@@ -66,13 +72,20 @@ defmodule DoppelgangWeb.Layouts do
     .card img{width:100%;height:100%;object-fit:cover;display:block}
     .card .frame{position:absolute;inset:0;padding:4px 5px;display:flex;flex-direction:column;gap:2px;font-size:calc(var(--cw)*.105);line-height:1.15;color:#111;background:#cfc6b4}
     .card .frame b{font-size:calc(var(--cw)*.12)}
-    .card.big{--cw:clamp(90px,11vw,150px)}
-    .slot{position:relative;width:var(--cw);height:calc(var(--cw)*1.4);flex:none;transition:width .15s}
-    .slot.tapped{width:calc(var(--cw)*1.4)}
-    .slot>.card{position:absolute;left:0;top:0}
-    .slot.tapped>.card{transform:translate(calc(var(--cw)*.2),calc(var(--cw)*-.2)) rotate(90deg)}
-    .hand .card{--cw:clamp(64px,min(7vw,13vh),112px)}
-    .hand.opp .card{--cw:30px;cursor:default}
+    /* The pack: as big as fits --cols across and --rows down its box. */
+    .fit{flex:1;min-height:0;container-type:size;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start}
+    .fit>.card{--cw:min(170px,calc((100cqw - (var(--cols) - 1)*8px)/var(--cols)),calc((100cqh - (var(--rows) - 1)*8px)/var(--rows)/1.4))}
+    /* A stack of k+1 lands: each card sits --off further along its own length than the one
+       under it, so the top (name) of every card underneath shows. Tapped cards turn clockwise,
+       so their tops point right and the stack grows to the left. */
+    .slot{--off:min(calc(var(--cw)*.15),calc(var(--cw)*.4/max(var(--k,0),1)));position:relative;width:var(--cw);height:calc(var(--cw)*1.4 + var(--off)*var(--k,0));flex:none}
+    .slot.tapped{width:calc(var(--cw)*1.4 + var(--off)*var(--k,0));height:calc(var(--cw)*1.4)}
+    .badge.n{left:2px;bottom:2px;z-index:5;background:#14524fee}
+    .slot>.card{position:absolute;left:0;top:0;transform:translateY(calc(var(--off)*var(--j,0)))}
+    .slot.tapped>.card{left:calc(var(--off)*var(--k,0));transform:translate(calc(var(--cw)*.2),calc(var(--cw)*-.2)) rotate(90deg) translateY(calc(var(--off)*var(--j,0)))}
+    .table>.hand:last-child{--cw:min(calc(var(--base)*1.1),calc((100cqw - var(--gaps,0px))/var(--units,1)))}
+    .hand.opp{height:30px;flex:none;overflow:hidden}
+    .hand.opp .card{--cw:20px;cursor:default}
     .card.opt{outline:3px solid var(--chosen);outline-offset:1px}
     .card.focus{outline:3px solid var(--warn)}
     .card.attacking{outline:3px solid var(--attack)}
@@ -83,10 +96,11 @@ defmodule DoppelgangWeb.Layouts do
     .badge.ctr{left:2px;top:2px;background:#2d5e2dcc}
     .badge.dmg{right:2px;top:2px;background:#8b1d1dcc}
     .back{background:repeating-linear-gradient(45deg,#3a2a1c,#3a2a1c 6px,#2c2016 6px,#2c2016 12px);border:3px solid #120d09}
-    #zoom{position:fixed;right:12px;top:60px;width:min(300px,32vw);pointer-events:none;z-index:50;display:none}
+    #zoom{position:fixed;right:12px;top:60px;width:min(300px,32vw);max-height:calc(100dvh - 72px);pointer-events:none;z-index:50;display:none}
     #zoom.on{display:block}
-    #zoom img{width:100%;border-radius:14px;box-shadow:0 8px 30px #000}
-    .layout{display:grid;grid-template-columns:1fr minmax(260px,340px);gap:12px;align-items:start}
+    #zoom img{width:100%;max-height:calc(100dvh - 72px);object-fit:contain;border-radius:14px;box-shadow:0 8px 30px #000}
+    .layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(190px,26vw,320px);gap:10px;align-items:start}
+    .layout>*{min-width:0}
     .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
     .panel h2{font-size:14px;margin:0 0 8px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
     .opts{display:flex;flex-direction:column;gap:6px}
@@ -94,30 +108,64 @@ defmodule DoppelgangWeb.Layouts do
     .log{font-size:12.5px;color:var(--mute);max-height:34vh;overflow:auto;display:flex;flex-direction:column-reverse}
     .log div{padding:1px 0;border-bottom:1px solid #ffffff08}
     .log .me{color:#cfe7ff}
-    .table{background:radial-gradient(ellipse at 50% 50%,var(--felt),var(--table) 75%);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+    .table{background:radial-gradient(ellipse at 50% 50%,var(--felt),var(--table) 75%);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;
+      /* Card width from main's height (cqh), so the whole table fits: 7.4 card widths of rows
+         (lands .85 at 1.8 high for their stacks, others 1 and hand 1.1 at 1.4) plus 160px of
+         padding, bars, the bot's hand and gaps. */
+      --base:clamp(20px,calc((100cqh - 160px)/7.4),130px);--cw:var(--base);height:100%;overflow:hidden;container-type:inline-size;min-width:0}
+    main.game{padding:6px 10px;container-type:size}
+    main.game .layout{height:100%;grid-template-rows:minmax(0,100%)}
+    main.game .side{height:100%;overflow:hidden;display:flex;flex-direction:column;gap:8px}
+    main.game .side>.panel{flex:0 1 auto;min-height:0;overflow:auto}
+    main.game .side .grow{flex:1 1 80px;min-height:60px;display:flex;flex-direction:column;overflow:hidden}
+    main.game .side .grow .log{max-height:none;flex:1;min-height:0}
+    .side .stack .card{--cw:64px}
     .bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
     .bar .who{color:var(--ink);font-weight:600}
     .bar .life{font:700 30px/1 system-ui,sans-serif;color:var(--ink);min-width:2ch}
     .pill{border:1px solid var(--line);border-radius:12px;padding:2px 8px;background:#0f1820}
     .pill.turn{color:var(--chosen);border-color:var(--chosen)}
-    .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:calc(var(--cw)*1.4 + 4px)}
-    .row.lands{--cw:clamp(46px,min(5.2vw,7vh),96px);min-height:calc(var(--cw)*1.4 + 4px)}
-    .hand{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
-    .stack{display:flex;gap:8px;align-items:center;min-height:30px;padding:4px;border:1px dashed var(--line);border-radius:8px}
+    /* Each row's cards are as big as its height allows, or smaller if that's what fits the
+       table's width (the row tells how many card widths and gaps it holds). */
+    .row{--max:var(--base);--cw:min(var(--max),calc((100cqw - var(--gaps,0px))/var(--units,1)));display:flex;flex-wrap:nowrap;gap:6px;align-items:center;flex:none;height:calc(var(--max)*1.4)}
+    .row.lands{--max:calc(var(--base)*.85);height:calc(var(--max)*1.8)}
+    .table .bar{flex:none;height:34px}
+    .table .bar .life{font-size:26px}
+    .hand{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;flex:none}
+    .table>.hand:last-child{height:calc(var(--base)*1.54)}
+    .stack{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
     .divider{border-top:1px solid #ffffff14}
     .prompt{font-weight:600;margin-bottom:8px}
     .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
     .count{font-variant-numeric:tabular-nums}
     .pool{display:flex;flex-wrap:wrap;gap:4px}
+    /* Columns by mana value; each card after the first shows only its name line (.21 of a card
+       width). Cards are as big as fits --cols columns across and the longest (--n cards) down. */
+    .curve{flex:1;min-height:0;container-type:size;display:flex;gap:10px;align-items:flex-start}
+    .pile{display:flex;flex-direction:column;flex:none;--cw:min(120px,calc((100cqw - (var(--cols) - 1)*10px)/var(--cols)),calc((100cqh - 24px)/(1.4 + .21*(var(--n) - 1))));width:var(--cw)}
+    .pile h3{margin:0 0 4px;font-size:13px;line-height:20px;height:20px;text-align:center;white-space:nowrap}
+    .pile .card+.card{margin-top:calc(var(--cw)*-1.19)}
+    .pile .card:hover{transform:translateY(-6px)}
     .pool .card{--cw:58px}
     .col{display:flex;flex-direction:column;gap:6px}
+    /* A page of panels stacked down main: --grow sets each panel's share of the height. */
+    main.split{display:flex;flex-direction:column;gap:10px;padding:10px 14px}
+    main.split .panel,.side2 .panel{display:flex;flex-direction:column;min-height:0;flex:var(--grow,1) 1 0}
+    main.split .panel>h2,.side2 .panel>h2{flex:none}
+    main.build{display:grid;grid-template-columns:minmax(0,1fr) clamp(220px,28vw,340px);grid-template-rows:minmax(0,100%);gap:10px;padding:10px 14px}
+    main.build .left{display:flex;flex-direction:column;gap:10px;min-height:0}
+    main.build .left .panel{display:flex;flex-direction:column;min-height:0;flex:var(--grow,1) 1 0}
+    .side2{display:flex;flex-direction:column;gap:10px;min-height:0}
+    .side2 .panel{overflow:auto}
+    table.list td{white-space:nowrap}
+    table.list td.names{max-width:0;width:100%;overflow:hidden;text-overflow:ellipsis}
     table.list{border-collapse:collapse;width:100%;font-size:13px}
     table.list td{padding:3px 6px;border-bottom:1px solid #ffffff0d}
     .basics{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
     .basics span{min-width:7ch;display:inline-block}
     .win{font-size:28px;font-weight:700;color:var(--good)}
     .lose{font-size:28px;font-weight:700;color:var(--attack)}
-    @media (max-width:800px){.layout{grid-template-columns:1fr}#zoom{display:none!important}}
+    @media (max-width:800px){#zoom{display:none!important}}
     """
   end
 end

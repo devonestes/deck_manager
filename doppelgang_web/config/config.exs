@@ -3,7 +3,8 @@ import Config
 # Runs only on this laptop (127.0.0.1).
 config :doppelgang_web, DoppelgangWeb.Endpoint,
   url: [host: "localhost"],
-  http: [ip: {127, 0, 0, 1}, port: 4040],
+  check_origin: ["//localhost", "//127.0.0.1"],
+  http: [ip: {127, 0, 0, 1}, port: String.to_integer(System.get_env("PORT", "4040"))],
   server: true,
   # Made fresh each start: sessions only need to last while the server runs.
   secret_key_base: Base.encode64(:crypto.strong_rand_bytes(48)),
