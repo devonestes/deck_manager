@@ -287,6 +287,10 @@ defmodule DoppelgangWeb.Labels do
   defp ids(l) when is_list(l), do: Enum.flat_map(l, &ids/1)
   defp ids(_), do: []
 
+  # Damage can be assigned to a player (trample, 702.19c).
+  defp name(_objects, {:player, @me}), do: "you"
+  defp name(_objects, {:player, _}), do: "the bot"
+
   defp name(objects, id) do
     case Map.get(objects, id) do
       %{card: card, ability: nil} -> card.name

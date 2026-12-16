@@ -97,4 +97,13 @@ defmodule DoppelgangWeb.SessionsTest do
     # The same code in the same position gives the same answer.
     assert DoppelgangWeb.Flags.replay(flag) == flag.did
   end
+
+  test "damage assigned to a player is worded" do
+    g = GameSession.new(Doppelgang.Decks.get("WG"), Doppelgang.Decks.get("UR"), "bot", 1)
+    [creature | _] = g.state.players[0].library
+    option = {:assign, [{creature.id, 2}, {{:player, 1}, 3}]}
+    d = %Doppelgang.Decision{player: 0, kind: :assign_damage, options: [option], context: %{}}
+    assert {"Assign 2 to " <> rest, nil} = Labels.option(option, d, g.state)
+    assert rest =~ "3 to the bot"
+  end
 end
