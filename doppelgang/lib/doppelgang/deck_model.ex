@@ -1,0 +1,345 @@
+defmodule Doppelgang.DeckModel do
+  @moduledoc """
+  How strong is a deck? A small neural network gives each 40-card deck a
+  strength, and the chance that deck A beats deck B is
+  `sigmoid(strength(A) - strength(B) + play)`, `play` being what going first
+  is worth (Bradley–Terry with a learned strength). Fitted on drafted decks
+  playing each other (`mix doppelgang.deck_data`, `mix doppelgang.deck_model`).
+
+  A deck is described (`features/1`) by the sum of its cards' attributes
+  (`card_vector/1`: mana value, type, power and toughness, keywords, what the
+  card does, colours, abilities, its rating), its creature curve, its mana
+  (sources of each colour, how castable its spells are), and how many of
+  each cube card it holds, so the network can learn a value for a card that
+  its attributes miss. The strength is a one-hidden-layer network (ReLU)
+  plus a linear part, fitted with Adam on cross-entropy with an L2 penalty;
+  the epoch kept is the one that best predicts games of drafts held back.
+  `strength/2` runs in plain Elixir.
+  """
+
+  import Nx.Defn
+
+  alias Doppelgang.{Card, Cube, Deckbuilder, Rating}
+
+  @keywords ~w(flying first_strike double_strike deathtouch lifelink trample vigilance haste
+               reach menace hexproof indestructible defender)a
+  @roles ~w(counter burn removal discard pump draw tokens lifegain tap)a
+  @colours [:W, :U, :B, :R, :G]
+
+  @card_names ["land", "basic land", "fixing land", "creature", "power", "toughness"] ++
+                Enum.map(0..6, &"mana value #{&1}#{if &1 == 6, do: "+", else: ""}") ++
+                Enum.map(@keywords, &to_string/1) ++
+                Enum.map(@roles, &to_string/1) ++
+                [
+                  "other spell",
+                  "colours",
+                  "multicoloured",
+                  "activated ability",
+                  "trigger",
+                  "rating"
+                ]
+
+  @doc "The names of a card's attributes, in `card_vector/1`'s order."
+  def card_names, do: @card_names
+
+  @doc "A card's attributes (`card_names/0`), as floats."
+  def card_vector(%Card{} = card) do
+    land? = Card.land?(card)
+    creature? = Card.creature?(card)
+    mv = if land?, do: nil, else: min(Card.mana_value(card), 6)
+    role = Card.role(card)
+    colours = length(Card.colours(card))
+    int = fn v -> if is_integer(v), do: v, else: 0 end
+
+    ([
+       flag(land?),
+       flag(land? and :basic in card.supertypes),
+       flag(land? and length(Cube.fixing(card)) >= 2),
+       flag(creature?),
+       if(creature?, do: int.(card.power), else: 0),
+       if(creature?, do: int.(card.toughness), else: 0)
+     ] ++
+       Enum.map(0..6, &flag(mv == &1)) ++
+       Enum.map(@keywords, &flag(&1 in card.keywords)) ++
+       Enum.map(@roles, &flag(role == &1)) ++
+       [
+         flag(not land? and not creature? and role not in @roles),
+         colours,
+         flag(colours >= 2),
+         flag(Enum.any?(card.abilities, &(&1.kind == :activated))),
+         flag(card.triggers != []),
+         Map.get(ratings(), card.name, 0.0)
+       ])
+    |> Enum.map(&(&1 * 1.0))
+  end
+
+  defp flag(true), do: 1
+  defp flag(false), do: 0
+
+  @doc "The names of a deck's features, in `features/1`'s order."
+  def names do
+    Enum.map(@card_names, &"total #{&1}") ++
+      Enum.map(~w(2- 3 4 5+), &"creatures at #{&1}") ++
+      Enum.map(@colours, &"#{&1} cards") ++
+      Enum.map(@colours, &"#{&1} sources") ++
+      ["deck colours", "castability"] ++
+      Enum.map(cube_names(), &"copies of #{&1}")
+  end
+
+  @doc "A deck's features (`names/0`) from its card names."
+  def features(names) do
+    cards = Enum.map(names, &card/1)
+    {lands, spells} = Enum.split_with(cards, &Card.land?/1)
+    vectors = Enum.map(names, &vector/1)
+    totals = Enum.zip_with(vectors, &Enum.sum/1)
+
+    creature_mvs = for c <- spells, Card.creature?(c), do: Card.mana_value(c)
+
+    sources =
+      Map.new(@colours, fn colour ->
+        from_lands = Enum.count(lands, &(colour in Cube.fixing(&1)))
+        from_spells = Enum.count(spells, &(colour in Cube.fixing(&1)))
+        {colour, from_lands + 0.5 * from_spells}
+      end)
+
+    used = Enum.filter(@colours, fn c -> Enum.any?(spells, &(c in Card.colours(&1))) end)
+
+    castability =
+      case spells do
+        [] -> 0.0
+        _ -> Enum.sum(Enum.map(spells, &Deckbuilder.castability(&1, sources))) / length(spells)
+      end
+
+    counts = Enum.frequencies(names)
+
+    (totals ++
+       [
+         Enum.count(creature_mvs, &(&1 <= 2)),
+         Enum.count(creature_mvs, &(&1 == 3)),
+         Enum.count(creature_mvs, &(&1 == 4)),
+         Enum.count(creature_mvs, &(&1 >= 5))
+       ] ++
+       Enum.map(@colours, fn c -> Enum.count(spells, &(c in Card.colours(&1))) end) ++
+       Enum.map(@colours, &sources[&1]) ++
+       [length(used), castability] ++
+       Enum.map(cube_names(), &Map.get(counts, &1, 0)))
+    |> Enum.map(&(&1 * 1.0))
+  end
+
+  # Cards, their vectors, the cube's card names and the ratings, worked out once.
+  defp card(name), do: cached({:card, name}, fn -> Card.get(name) end)
+  defp vector(name), do: cached({:vector, name}, fn -> card_vector(card(name)) end)
+  defp ratings, do: cached(:ratings, fn -> Rating.values(Cube.cards()) end)
+
+  defp cube_names,
+    do:
+      cached(:cube_names, fn ->
+        Cube.cards() |> Enum.map(& &1.name) |> Enum.uniq() |> Enum.sort()
+      end)
+
+  defp cached(key, make) do
+    case :persistent_term.get({__MODULE__, key}, nil) do
+      nil ->
+        value = make.()
+        :persistent_term.put({__MODULE__, key}, value)
+        value
+
+      value ->
+        value
+    end
+  end
+
+  ## Strength
+
+  @doc "A deck's strength by `model`, from its card names (plain Elixir)."
+  def strength(model, names), do: strength_of(model, features(names))
+
+  @doc "A deck's strength by `model`, from its features."
+  def strength_of(model, x) do
+    z = Enum.zip_with([x, model.mean, model.sd], fn [v, m, s] -> (v - m) / s end)
+    linear = dot(model.u, z)
+
+    Enum.zip([model.w1, model.b1, model.w2])
+    |> Enum.reduce(linear, fn {w, b, out}, acc -> acc + out * max(dot(w, z) + b, 0.0) end)
+  end
+
+  @doc "The chance that the first deck beats the second, by strengths, going first or not."
+  def chance(model, a, b, first? \\ true) do
+    play = if first?, do: model.play, else: -model.play
+    sigmoid(a - b + play)
+  end
+
+  defp dot(ws, xs), do: Enum.zip_reduce(ws, xs, 0.0, fn w, x, acc -> acc + w * x end)
+  defp sigmoid(z) when z >= 0, do: 1 / (1 + :math.exp(-z))
+  defp sigmoid(z), do: :math.exp(z) / (1 + :math.exp(z))
+
+  ## Fitting
+
+  @doc """
+  Fits a model. `x`: a tensor of decks' features (one row a deck); `games`:
+  `{first, second, first_won?}` deck rows; `held`: games to choose the epoch
+  by. Options: `hidden:` (default 32), `epochs:` (default 40), `batch:` (default
+  1024), `rate:` (default 0.003), `decay:` (default 1.0e-3), `seed:`, `log:` (a
+  function given `{epoch, training loss, held loss}`).
+  """
+  def fit(x, games, held, opts \\ []) do
+    hidden = Keyword.get(opts, :hidden, 32)
+    epochs = Keyword.get(opts, :epochs, 40)
+    batch = Keyword.get(opts, :batch, 1024)
+    rate = Keyword.get(opts, :rate, 0.003)
+    decay = Keyword.get(opts, :decay, 1.0e-3)
+    log = Keyword.get(opts, :log, fn _ -> :ok end)
+    rng = :rand.seed_s(:exsss, {Keyword.get(opts, :seed, 1), 3, 5})
+
+    x = Nx.as_type(x, :f32)
+    mean = Nx.mean(x, axes: [0])
+    sd = x |> Nx.standard_deviation(axes: [0]) |> then(&Nx.select(Nx.less(&1, 1.0e-6), 1.0, &1))
+    z = Nx.divide(Nx.subtract(x, mean), sd)
+    k = Nx.axis_size(z, 1)
+
+    {params, rng} = initial(k, hidden, rng)
+    zeros = map(params, &Nx.broadcast(0.0, Nx.shape(&1)))
+    {a, b, y} = game_tensors(games)
+    {ha, hb, hy} = game_tensors(held)
+    n = length(games)
+
+    {_, _, _, best, _, _} =
+      Enum.reduce(1..epochs, {params, zeros, zeros, {params, :infinity}, 0, rng}, fn epoch,
+                                                                                     {params, m,
+                                                                                      v, best, t,
+                                                                                      rng} ->
+        {order, rng} = shuffle(n, rng)
+
+        {params, m, v, t, losses} =
+          order
+          |> Enum.chunk_every(batch)
+          |> Enum.reduce({params, m, v, t, []}, fn idx, {params, m, v, t, losses} ->
+            i = Nx.tensor(idx)
+            t = t + 1
+
+            {params, m, v, l} =
+              step(params, m, v, z, Nx.take(a, i), Nx.take(b, i), Nx.take(y, i), t,
+                rate: rate,
+                decay: decay
+              )
+
+            {params, m, v, t, [Nx.to_number(l) | losses]}
+          end)
+
+        held_loss = Nx.to_number(loss(params, z, ha, hb, hy, 0.0))
+        log.({epoch, Enum.sum(losses) / length(losses), held_loss})
+        best = if held_loss < elem(best, 1), do: {params, held_loss}, else: best
+        {params, m, v, best, t, rng}
+      end)
+
+    {{w1, b1, w2, u, play}, _} = best
+
+    %{
+      kind: :deck_mlp,
+      names: names(),
+      mean: Nx.to_flat_list(mean),
+      sd: Nx.to_flat_list(sd),
+      w1: w1 |> Nx.transpose() |> Nx.to_list(),
+      b1: Nx.to_flat_list(b1),
+      w2: Nx.to_flat_list(w2),
+      u: Nx.to_flat_list(u),
+      play: Nx.to_number(play)
+    }
+  end
+
+  @doc "Held-out log loss and accuracy of `model` on `games`, given the decks' features."
+  def evaluate(model, features, games) do
+    strengths = Map.new(features, fn {i, x} -> {i, strength_of(model, x)} end)
+
+    scored =
+      for {a, b, won?} <- games do
+        p = chance(model, strengths[a], strengths[b])
+        y = if won?, do: 1.0, else: 0.0
+        q = min(max(p, 1.0e-6), 1 - 1.0e-6)
+        {-(y * :math.log(q) + (1 - y) * :math.log(1 - q)), p > 0.5 == won?}
+      end
+
+    n = max(length(scored), 1)
+
+    %{
+      log_loss: Enum.sum(Enum.map(scored, &elem(&1, 0))) / n,
+      accuracy: Enum.count(scored, &elem(&1, 1)) / n
+    }
+  end
+
+  defp game_tensors(games) do
+    {Nx.tensor(Enum.map(games, &elem(&1, 0))), Nx.tensor(Enum.map(games, &elem(&1, 1))),
+     Nx.tensor(Enum.map(games, &if(elem(&1, 2), do: 1.0, else: 0.0)), type: :f32)}
+  end
+
+  defp initial(k, hidden, rng) do
+    {w1, rng} = normals(k * hidden, :math.sqrt(2 / k), rng)
+    {w2, rng} = normals(hidden, :math.sqrt(1 / hidden), rng)
+
+    {{Nx.tensor(w1, type: :f32) |> Nx.reshape({k, hidden}),
+      Nx.broadcast(Nx.tensor(0.0), {hidden}), Nx.tensor(w2, type: :f32),
+      Nx.broadcast(Nx.tensor(0.0), {k}), Nx.tensor(0.0)}, rng}
+  end
+
+  defp normals(n, sd, rng) do
+    Enum.map_reduce(1..n, rng, fn _, rng ->
+      {v, rng} = :rand.normal_s(rng)
+      {v * sd, rng}
+    end)
+  end
+
+  defp shuffle(n, rng) do
+    {keys, rng} = Enum.map_reduce(1..n, rng, fn _, rng -> :rand.uniform_s(rng) end)
+    {keys |> Enum.with_index() |> Enum.sort() |> Enum.map(&elem(&1, 1)), rng}
+  end
+
+  defp map({a, b, c, d, e}, f), do: {f.(a), f.(b), f.(c), f.(d), f.(e)}
+
+  defn strengths({w1, b1, w2, u, _play}, z) do
+    Nx.dot(Nx.max(Nx.dot(z, w1) + b1, 0.0), w2) + Nx.dot(z, u)
+  end
+
+  defn loss({_, _, _, _, play} = params, z, a, b, y, decay) do
+    s = strengths(params, z)
+    logit = Nx.take(s, a) - Nx.take(s, b) + play
+    # Stable binary cross-entropy from logits.
+    ce = Nx.max(logit, 0.0) - logit * y + Nx.log(1.0 + Nx.exp(-Nx.abs(logit)))
+    {w1, _, w2, u, _} = params
+    Nx.mean(ce) + decay * (Nx.sum(w1 * w1) + Nx.sum(w2 * w2) + Nx.sum(u * u))
+  end
+
+  defn step(params, m, v, z, a, b, y, t, opts \\ []) do
+    opts = keyword!(opts, rate: 0.003, decay: 1.0e-3)
+    {l, grads} = value_and_grad(params, &loss(&1, z, a, b, y, opts[:decay]))
+    {p1, p2, p3, p4, p5} = params
+    {g1, g2, g3, g4, g5} = grads
+    {m1, m2, m3, m4, m5} = m
+    {v1, v2, v3, v4, v5} = v
+    {p1, m1, v1} = adam(p1, g1, m1, v1, t, opts[:rate])
+    {p2, m2, v2} = adam(p2, g2, m2, v2, t, opts[:rate])
+    {p3, m3, v3} = adam(p3, g3, m3, v3, t, opts[:rate])
+    {p4, m4, v4} = adam(p4, g4, m4, v4, t, opts[:rate])
+    {p5, m5, v5} = adam(p5, g5, m5, v5, t, opts[:rate])
+    {{p1, p2, p3, p4, p5}, {m1, m2, m3, m4, m5}, {v1, v2, v3, v4, v5}, l}
+  end
+
+  defn adam(p, g, m, v, t, rate) do
+    m = 0.9 * m + 0.1 * g
+    v = 0.999 * v + 0.001 * g * g
+    m_hat = m / (1 - Nx.pow(0.9, t))
+    v_hat = v / (1 - Nx.pow(0.999, t))
+    {p - rate * m_hat / (Nx.sqrt(v_hat) + 1.0e-8), m, v}
+  end
+
+  @doc "Saves a model (default `priv/deck_model.etf`)."
+  def save(model, path \\ "priv/deck_model.etf"),
+    do: File.write!(path, :erlang.term_to_binary(model, [:compressed]))
+
+  @doc "Loads a model (default the project's `priv/deck_model.etf`)."
+  def load(path \\ nil) do
+    (path || Path.join(:code.priv_dir(:doppelgang), "deck_model.etf"))
+    |> to_string()
+    |> File.read!()
+    |> :erlang.binary_to_term()
+  end
+end
