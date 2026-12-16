@@ -13,6 +13,9 @@ defmodule DoppelgangWeb.GameSession do
 
   @me 0
   @bot 1
+  # The bot judges its attacks and blocks by playing each choice out 30 times (slow for
+  # self-play, fine against a person).
+  @bot_opts [replay_attacks: true, replay_blocks: true, replays: 30]
 
   defstruct [
     :state,
@@ -50,7 +53,7 @@ defmodule DoppelgangWeb.GameSession do
       my_deck: my_deck,
       bot_deck: bot_deck,
       bot_name: bot_name,
-      bot: Rules.init(@bot, deck: bot_deck, opponent_deck: my_deck),
+      bot: Rules.init(@bot, [deck: bot_deck, opponent_deck: my_deck] ++ @bot_opts),
       record_id: Recorder.id(seed),
       # Plays the player's mana payments, as the bot would.
       helper: Rules.init(@me, deck: my_deck, opponent_deck: bot_deck),
@@ -60,7 +63,17 @@ defmodule DoppelgangWeb.GameSession do
   end
 
   @doc "A game saved by an older version of the table, with any fields it lacks filled in."
-  def upgrade(%{} = g), do: struct(__MODULE__, Map.from_struct(g))
+  # A session saved by an earlier version: new fields, and the agents' new settings (the
+  # bot's as it's set up now).
+  def upgrade(%{} = g) do
+    g = struct(__MODULE__, Map.from_struct(g))
+
+    %{
+      g
+      | bot: Map.merge(Rules.init(@bot, @bot_opts), Map.drop(g.bot, Keyword.keys(@bot_opts))),
+        helper: Map.merge(Rules.init(@me, []), g.helper)
+    }
+  end
 
   def decision(%__MODULE__{state: s}), do: Doppelgang.decision(s)
   def view(%__MODULE__{state: s}), do: Doppelgang.view(s, @me)
