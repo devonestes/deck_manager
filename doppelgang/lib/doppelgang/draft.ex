@@ -7,7 +7,10 @@ defmodule Doppelgang.Draft do
   Bots pick by `Doppelgang.Rating` value plus colour fit. Early picks take
   the best card; as a bot's pool grows it commits to its two strongest
   colours, stays open to a third colour it has fixing for, and takes fixing
-  lands that cover its colours. `Doppelgang.Deckbuilder` then decides
+  lands that cover its colours. With `:signals`, a bot also reads
+  signals like a person: from the packs passed to it, which colours the
+  drafters upstream are leaving (`read/5`), and while it chooses its colours
+  it leans towards cards in those. `Doppelgang.Deckbuilder` then decides
   whether a splash (or more) is worth it. A little noise keeps drafts from
   repeating.
 
@@ -21,16 +24,29 @@ defmodule Doppelgang.Draft do
   # beat pods with 1.0 54.1% ± 1.0 (2,560 games), and twice as many of them two colours.
   @commitment 2.0
 
+  # How much a colour's openness (`read/5`) adds to a card's rating while a bot is still
+  # choosing its colours. Off: whole pods reading signals at 1.0 or 2.0 built more
+  # two-colour decks but won 49.4% and 48.9% ± 1.0 against pods that didn't (2,560 games).
+  @signals 0.0
+
+  @colours [:W, :U, :B, :R, :G]
+
+  # Picks after which a bot has settled into its colours and stops reading signals.
+  @settled 15
+
   @doc """
   Runs one draft of `cards` (`Doppelgang.Card`s, one per copy, such as
   `Doppelgang.Cube.cards/0`). Returns a list of seats, each `%{seat: i,
-  picks: [card]}` with picks in pick order.
+  picks: [card], openness: %{colour => float}}`, with picks in pick order
+  and how open each colour looked to it (`openness/1`).
 
   Options: `:seed` (required), `:values` (`%{name => rating}`, required),
   `:seat_values` (`%{seat => values}` for seats that rate cards their own
   way, to pit one set of ratings against another in the same draft),
   `:commitment` (how strongly bots keep to their colours: it scales the
   fit bonus and penalties of `pick/6`; default 2.0),
+  `:signals` (how much bots lean towards cards in colours their packs show
+  open while choosing their colours; default 0.0, none),
   `:seats` (8), `:rounds` (3), `:pack_size` (15), `:noise` (0.25).
   """
   def run(cards, opts) do
@@ -39,12 +55,14 @@ defmodule Doppelgang.Draft do
     pack_size = Keyword.get(opts, :pack_size, 15)
     default = Keyword.fetch!(opts, :values)
     seat_values = Keyword.get(opts, :seat_values, %{})
-    commitment = Keyword.get(opts, :commitment, @commitment)
 
-    values =
-      Map.new(0..(seats - 1), fn seat ->
-        {seat, {Map.get(seat_values, seat, default), commitment}}
-      end)
+    style = [
+      commitment: Keyword.get(opts, :commitment, @commitment),
+      signals: Keyword.get(opts, :signals, @signals)
+    ]
+
+    values = Map.new(0..(seats - 1), &{&1, Map.get(seat_values, &1, default)})
+    shares = Map.new(values, fn {seat, v} -> {seat, shares(cards, v)} end)
 
     noise = Keyword.get(opts, :noise, 0.25)
     rng = :rand.seed_s(:exsss, {Keyword.fetch!(opts, :seed), 81, 1993})
@@ -65,36 +83,97 @@ defmodule Doppelgang.Draft do
       |> Enum.chunk_every(seats)
 
     pools = Map.new(0..(seats - 1), &{&1, []})
+    reads = Map.new(0..(seats - 1), &{&1, %{}})
 
-    {pools, _rng} =
+    {{pools, reads}, _rng} =
       packs
       |> Enum.with_index()
-      |> Enum.reduce({pools, rng}, fn {round_packs, round}, {pools, rng} ->
+      |> Enum.reduce({{pools, reads}, rng}, fn {round_packs, round}, {seen, rng} ->
         direction = if rem(round, 2) == 0, do: 1, else: -1
-        draft_round(round_packs, pools, direction, values, noise, rng)
+        draft_round(round_packs, seen, direction, {values, shares, style, pack_size}, noise, rng)
       end)
 
-    Enum.map(0..(seats - 1), fn seat -> %{seat: seat, picks: Enum.reverse(pools[seat])} end)
+    Enum.map(0..(seats - 1), fn seat ->
+      %{seat: seat, picks: Enum.reverse(pools[seat]), openness: openness(reads[seat])}
+    end)
   end
 
   # `packs` is indexed by the seat holding it, `values` by seat. Pools are kept newest pick
-  # first while drafting.
-  defp draft_round(packs, pools, direction, values, noise, rng) do
+  # first while drafting; `reads` are each seat's signals so far (`read/5`).
+  defp draft_round(packs, {pools, reads}, direction, setup, noise, rng) do
+    {values, shares, style, pack_size} = setup
+
     if Enum.all?(packs, &(&1 == [])) do
-      {pools, rng}
+      {{pools, reads}, rng}
     else
-      {{packs, pools}, rng} =
+      {{packs, pools, reads}, rng} =
         packs
         |> Enum.with_index()
-        |> Enum.reduce({{[], pools}, rng}, fn {pack, seat}, {{held, pools}, rng} ->
-          {seat_values, commitment} = values[seat]
-          {card, rng} = pick(pack, pools[seat], seat_values, noise, rng, commitment)
-          {{[List.delete(pack, card) | held], Map.update!(pools, seat, &[card | &1])}, rng}
+        |> Enum.reduce({{[], pools, reads}, rng}, fn {pack, seat}, {{held, pools, reads}, rng} ->
+          read = read(reads[seat], pack, values[seat], shares[seat], pack_size)
+          opts = [{:openness, openness(read)} | style]
+          {card, rng} = pick(pack, pools[seat], values[seat], noise, rng, opts)
+
+          {{[List.delete(pack, card) | held], Map.update!(pools, seat, &[card | &1]),
+            Map.put(reads, seat, read)}, rng}
         end)
 
-      draft_round(pass(Enum.reverse(packs), direction), pools, direction, values, noise, rng)
+      draft_round(
+        pass(Enum.reverse(packs), direction),
+        {pools, reads},
+        direction,
+        setup,
+        noise,
+        rng
+      )
     end
   end
+
+  @doc """
+  What a pack passed to a bot says about which colours are open, added to
+  what it has read so far (`%{colour => {sum, weight}}`).
+
+  For each colour, the rating left in it, against its share of all the
+  rating left as the cube would have it (`shares/2`): a colour whose good
+  cards keep coming round is one the drafters upstream aren't taking.
+  Later picks say more (more of the pack is gone); a first pick from a
+  fresh pack says nothing.
+  """
+  def read(read, pack, values, shares, pack_size) do
+    taken = pack_size - length(pack)
+
+    if taken == 0 do
+      read
+    else
+      left = colour_values(pack, values)
+      total = Enum.sum(Map.values(left))
+      weight = min(taken, 8) / 8
+
+      Enum.reduce(@colours, read, fn colour, read ->
+        x = weight * (left[colour] - total * shares[colour])
+        Map.update(read, colour, {x, weight}, fn {sum, w} -> {sum + x, w + weight} end)
+      end)
+    end
+  end
+
+  @doc "Each colour's share of the rating of `cards`' spells (gold cards count in each colour)."
+  def shares(cards, values) do
+    by_colour = colour_values(cards, values)
+    total = Enum.sum(Map.values(by_colour))
+    Map.new(by_colour, fn {colour, v} -> {colour, if(total > 0, do: v / total, else: 0.2)} end)
+  end
+
+  defp colour_values(cards, values) do
+    for card <- cards,
+        not Cube.land?(card),
+        colour <- Cube.colours(card),
+        reduce: Map.new(@colours, &{&1, 0.0}) do
+      acc -> Map.update!(acc, colour, &(&1 + Map.get(values, card.name, 0.0)))
+    end
+  end
+
+  @doc "How open each colour has looked (`read/5`), in rating units: 0 for one never read."
+  def openness(read), do: Map.new(read, fn {colour, {sum, w}} -> {colour, sum / w} end)
 
   # Passing left means seat i receives the pack seat i-1 just held.
   defp pass(packs, 1), do: [List.last(packs) | Enum.drop(packs, -1)]
@@ -102,6 +181,8 @@ defmodule Doppelgang.Draft do
 
   @doc """
   The card a bot with `pool` picks from `pack`, and the random state after.
+  Options: `:commitment` and `:signals` (as for `run/2`), and `:openness`
+  (`openness/1` of what the bot has read).
 
   Fit to the bot's colours grows as its pool does: on-colour cards get a
   bonus, cards in a colour it has fixing for (two or more sources in the
@@ -109,7 +190,11 @@ defmodule Doppelgang.Draft do
   never penalized; they're worth more the more of the bot's colours they
   make.
   """
-  def pick(pack, pool, values, noise, rng, commitment \\ @commitment) do
+  def pick(pack, pool, values, noise, rng, opts \\ []) do
+    commitment = Keyword.get(opts, :commitment, @commitment)
+    open = Keyword.get(opts, :openness, %{})
+    # Signals guide the choice of colours early on, fading as the bot settles into them.
+    signals = Keyword.get(opts, :signals, @signals) * max(0.0, 1 - length(pool) / @settled)
     main = top_colours(pool, values)
     splash = splashable(pool, main)
 
@@ -126,11 +211,19 @@ defmodule Doppelgang.Draft do
       Enum.map_reduce(pack, rng, fn card, rng ->
         {r, rng} = :rand.normal_s(rng)
 
-        {{Map.get(values, card.name, 0.0) + fit(card, main, splash, commit) + noise * r, card},
-         rng}
+        {{Map.get(values, card.name, 0.0) + fit(card, main, splash, commit) +
+            signals * signal(card, open) + noise * r, card}, rng}
       end)
 
     {scored |> Enum.max_by(&elem(&1, 0)) |> elem(1), rng}
+  end
+
+  # How open a card's colours have looked, on average (0 for colourless cards and lands).
+  defp signal(card, open) do
+    case if(Cube.land?(card), do: [], else: Cube.colours(card)) do
+      [] -> 0.0
+      colours -> Enum.sum(Enum.map(colours, &Map.get(open, &1, 0.0))) / length(colours)
+    end
   end
 
   defp fit(card, main, splash, commit) do

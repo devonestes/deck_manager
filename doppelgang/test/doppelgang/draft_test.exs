@@ -119,6 +119,25 @@ defmodule Doppelgang.DraftTest do
       assert off.([]) < off.(commitment: 0.0)
     end
 
+    test "bots read the colours taken upstream as less open", %{cards: cards, values: values} do
+      # After one pack passed left, the colours of the seat passing to each bot against the rest.
+      {upstream, others} =
+        for seed <- 1..20,
+            seats = Draft.run(cards, seed: seed, values: values, rounds: 1),
+            %{seat: i, openness: open} <- seats,
+            taken = Draft.top_colours(Enum.at(seats, rem(i + 7, 8)).picks, values),
+            colour <- [:W, :U, :B, :R, :G],
+            reduce: {[], []} do
+          {up, rest} ->
+            if colour in taken,
+              do: {[open[colour] | up], rest},
+              else: {up, [open[colour] | rest]}
+        end
+
+      mean = &(Enum.sum(&1) / length(&1))
+      assert mean.(upstream) < mean.(others)
+    end
+
     test "too small a cube is refused", %{cards: cards, values: values} do
       assert_raise ArgumentError, fn ->
         Draft.run(Enum.take(cards, 100), seed: 1, values: values)
