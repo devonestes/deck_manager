@@ -203,7 +203,7 @@ defmodule Doppelgang.Card do
   "create a 1/1 white Soldier creature token"; `token/1` gives one by name.
   """
 
-  defstruct [
+  @fields [
     :name,
     # The oracle text it was read from, rules lines only (all faces'): what
     # `Doppelgang.Rating` reads. Nothing in the rules uses it.
@@ -255,6 +255,8 @@ defmodule Doppelgang.Card do
     bestowed: false
   ]
 
+  defstruct @fields
+
   @type t :: %__MODULE__{}
   @type ability ::
           %{kind: :mana, cost: [:tap], add: %{atom => pos_integer}}
@@ -263,9 +265,28 @@ defmodule Doppelgang.Card do
   # Every card, read from its oracle text at compile time (`Doppelgang.Oracle`).
   @external_resource cards_file = Path.expand("../../priv/cards.txt", __DIR__)
   %{cards: cards, tokens: tokens, faces: faces} = Doppelgang.Oracle.read!(cards_file)
-  @built cards
   @tokens tokens
-  @faces faces
+
+  # Built into structs here rather than on every `get/1`: the engine looks cards up a lot
+  # (every guessed library in the agents' checks), and struct!/2 costs more than the lookup.
+  defaults =
+    @fields
+    |> Enum.map(fn
+      {k, v} -> {k, v}
+      k -> {k, nil}
+    end)
+    |> Map.new()
+    |> Map.put(:__struct__, __MODULE__)
+
+  build = fn attrs ->
+    case Map.keys(attrs) -- Map.keys(defaults) do
+      [] -> Map.merge(defaults, attrs)
+      keys -> raise ArgumentError, "unknown card fields #{inspect(keys)}"
+    end
+  end
+
+  @built Map.new(cards, fn {name, attrs} -> {name, build.(attrs)} end)
+  @faces Map.new(faces, fn {name, attrs} -> {name, build.(attrs)} end)
 
   # 305.6: the colour of mana each basic land type gives.
   @basic_land_mana %{plains: :W, island: :U, swamp: :B, mountain: :R, forest: :G}
@@ -280,12 +301,12 @@ defmodule Doppelgang.Card do
   @spec get(String.t()) :: t
   def get(name) do
     case @built do
-      %{^name => attrs} ->
-        struct!(__MODULE__, attrs)
+      %{^name => card} ->
+        card
 
       _ ->
         case @faces do
-          %{^name => attrs} -> struct!(__MODULE__, attrs)
+          %{^name => card} -> card
           _ -> raise ArgumentError, "the engine has no rules for #{inspect(name)} yet"
         end
     end
