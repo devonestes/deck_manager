@@ -1,5 +1,6 @@
 defmodule DoppelgangWeb.SessionsTest do
-  use ExUnit.Case, async: true
+  # Not async: tests point the recorder and the flags at their own folders (environment variables).
+  use ExUnit.Case, async: false
 
   alias Doppelgang.Deckbuilder
   alias DoppelgangWeb.{DraftSession, GameSession, Labels}
@@ -54,8 +55,12 @@ defmodule DoppelgangWeb.SessionsTest do
 
   @tag :tmp_dir
   test "the bot's moves are worded, and a flagged one replays", %{tmp_dir: dir} do
+    before = System.get_env("FLAGS_DIR")
     System.put_env("FLAGS_DIR", dir)
-    on_exit(fn -> System.delete_env("FLAGS_DIR") end)
+
+    on_exit(fn ->
+      if before, do: System.put_env("FLAGS_DIR", before), else: System.delete_env("FLAGS_DIR")
+    end)
 
     moves =
       Enum.flat_map(1..3, fn seed ->
@@ -105,5 +110,30 @@ defmodule DoppelgangWeb.SessionsTest do
     d = %Doppelgang.Decision{player: 0, kind: :assign_damage, options: [option], context: %{}}
     assert {"Assign 2 to " <> rest, nil} = Labels.option(option, d, g.state)
     assert rest =~ "3 to the bot"
+  end
+
+  @tag :tmp_dir
+  test "a finished game is recorded for training", %{tmp_dir: dir} do
+    before = System.get_env("RECORD_DIR")
+    System.put_env("RECORD_DIR", dir)
+    on_exit(fn -> System.put_env("RECORD_DIR", before) end)
+
+    g = GameSession.new(Doppelgang.Decks.get("WG"), Doppelgang.Decks.get("UR"), "bot", 5)
+
+    g =
+      Enum.reduce_while(1..3000, g, fn _, g ->
+        case GameSession.decision(g) do
+          nil -> {:halt, g}
+          d -> {:cont, GameSession.act(g, rem(:erlang.phash2(g.state.moment), length(d.options)))}
+        end
+      end)
+
+    assert GameSession.result(g)
+    [folder] = File.ls!(dir)
+    files = File.ls!(Path.join(dir, folder))
+    assert "result.etf" in files
+    assert length(files) > 3
+    result = Path.join([dir, folder, "result.etf"]) |> File.read!() |> :erlang.binary_to_term()
+    assert result.winner == GameSession.result(g).winner
   end
 end

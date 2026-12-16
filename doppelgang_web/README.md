@@ -19,3 +19,13 @@ in the browser. Runs on this laptop and needs no network once set up.
   bot-against-bot games); it never sees your hand.
 - Your draft, deck and game survive a page reload, not a server restart.
 - Quick game: constructed decks from `Doppelgang.Decks`, no draft.
+
+## Data from your games
+
+- **Flags.** "Flag a bot move…" in the game's side panel saves a move of the bot's you
+  think was poor, with your note, in `flags/`. `mix doppelgang_web.flags` shows what the bot
+  did then and what it does now in each flagged position.
+- **Games.** Every game you start is recorded in `games/` (git-ignored) as training data
+  for the bot's value model: run `mix doppelgang.value --model mlp --table-games
+  ../doppelgang_web/games` in `doppelgang/` to train on them with the bots' own games.
+

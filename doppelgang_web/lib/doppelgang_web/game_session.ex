@@ -9,6 +9,7 @@ defmodule DoppelgangWeb.GameSession do
 
   alias Doppelgang.Agents.Rules
   alias Doppelgang.Decision
+  alias DoppelgangWeb.Recorder
 
   @me 0
   @bot 1
@@ -23,7 +24,10 @@ defmodule DoppelgangWeb.GameSession do
     stops: nil,
     auto_pay: true,
     # The bot's decisions of the last few turns, newest first, for flagging (see `bot_moves/1`).
-    bot_log: []
+    bot_log: [],
+    # Recording the game as training data (`DoppelgangWeb.Recorder`): its id, settled points.
+    record_id: nil,
+    settled: 0
   ]
 
   # How many turns back the bot's decisions are kept.
@@ -47,6 +51,7 @@ defmodule DoppelgangWeb.GameSession do
       bot_deck: bot_deck,
       bot_name: bot_name,
       bot: Rules.init(@bot, deck: bot_deck, opponent_deck: my_deck),
+      record_id: Recorder.id(seed),
       # Plays the player's mana payments, as the bot would.
       helper: Rules.init(@me, deck: my_deck, opponent_deck: bot_deck),
       stops: @stops
@@ -73,8 +78,17 @@ defmodule DoppelgangWeb.GameSession do
   defp advance(g, n) when n > 20_000, do: g
 
   defp advance(g, n) do
+    g = %{g | settled: Recorder.settled(g.record_id, g.state, g.settled)}
+
     case decision(g) do
       nil ->
+        if r = result(g) do
+          Recorder.finished(g.record_id, r, %{
+            bot_name: g.bot_name,
+            decks: [g.my_deck, g.bot_deck]
+          })
+        end
+
         g
 
       %Decision{player: @bot} = d ->
