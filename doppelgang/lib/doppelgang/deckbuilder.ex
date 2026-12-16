@@ -199,4 +199,66 @@ defmodule Doppelgang.Deckbuilder do
       (chosen -- drop) ++ Enum.take(spare_creatures, swaps)
     end
   end
+
+  @doc """
+  Improves a 40-card decklist (`names`) with `Doppelgang.DeckModel`: makes the swap that
+  raises the deck's strength most, a card of `pool` (names, the drafter's picks) or a basic
+  in for a card out, until none does. Kept near the deck it started from and the decks the
+  model learned from: at most `max_swaps:` cards differ from `names` (default 3), the lands
+  stay within one of the deck's own count and within `lands:` (default 15..18), and what
+  comes in is of the deck's colours (its spells' colours; a land must make one of them).
+  Unchecked, the search found what the model overrates: six swaps cut decks to 15 lands
+  and added off-colour cards, and lost 44.8% of 4,104 games to the decks it started from.
+  """
+  def improve(names, pool, model, opts \\ []) do
+    max_swaps = Keyword.get(opts, :max_swaps, 3)
+    land? = fn name -> Card.land?(Card.get(name)) end
+    original = names
+    own = Enum.count(names, land?)
+    range = Keyword.get(opts, :lands, 15..18)
+    land_range = max(own - 1, range.first)..min(own + 1, range.last)//1
+
+    colours =
+      names |> Enum.reject(land?) |> Enum.flat_map(&Card.colours(Card.get(&1))) |> Enum.uniq()
+
+    fits? = fn name ->
+      card = Card.get(name)
+
+      if Card.land?(card),
+        do: Enum.any?(Cube.fixing(card), &(&1 in colours)),
+        else: Enum.all?(Card.colours(card), &(&1 in colours))
+    end
+
+    basics = for {c, name} <- @basics, c in colours, do: name
+
+    climb = fn climb, deck, strength ->
+      spare = pool -- deck
+      ins = Enum.uniq(Enum.filter(spare, fits?) ++ basics)
+      outs = Enum.uniq(deck)
+      lands = Enum.count(deck, land?)
+
+      best =
+        for out <- outs,
+            into <- ins,
+            into != out,
+            (lands - flag(land?.(out)) + flag(land?.(into))) in land_range,
+            candidate = [into | List.delete(deck, out)],
+            length(original -- candidate) <= max_swaps,
+            reduce: nil do
+          best ->
+            s = Doppelgang.DeckModel.strength(model, candidate)
+            if s > strength and (best == nil or s > elem(best, 1)), do: {candidate, s}, else: best
+        end
+
+      case best do
+        nil -> deck
+        {deck, s} -> climb.(climb, deck, s)
+      end
+    end
+
+    climb.(climb, names, Doppelgang.DeckModel.strength(model, names))
+  end
+
+  defp flag(true), do: 1
+  defp flag(false), do: 0
 end
