@@ -14,6 +14,18 @@ defmodule Mix.Tasks.Doppelgang.Value do
   predicts the other fifth (whole rounds of pairings held out), and saves
   the model to `priv/value_model.etf` (or `--out`).
 
+  `--table-games DIR` adds the games played at the web table
+  (`../doppelgang_web/games`, recorded by `DoppelgangWeb.Recorder`): each
+  saved position from both sides, labelled with who won, `--table-weight`
+  times (default 1). They're all trained on; the held-out games stay the
+  bots'.
+
+  `--model mlp` fits a small neural network instead (`Doppelgang.Value.MLP`;
+  `--hidden` units, default 16, `--epochs`, default 40, `--decay`, default
+  0.001), and fits the
+  logistic model on the same positions too, to compare them on the held-out
+  games.
+
   `--random` (default 0.5) is the share of games played instead between
   random decks from the whole card pool (`Doppelgang.Decks.random/2`), so
   the model sees every card the engine knows, not just the ten decks'.
@@ -40,12 +52,20 @@ defmodule Mix.Tasks.Doppelgang.Value do
     explore: :float,
     decks: :string,
     random: :float,
-    out: :string
+    out: :string,
+    model: :string,
+    hidden: :integer,
+    epochs: :integer,
+    decay: :float,
+    table_games: :string,
+    table_weight: :integer
   ]
 
   @impl Mix.Task
   def run(args) do
     {opts, _, _} = OptionParser.parse(args, strict: @switches)
+    # Fitting runs on EXLA's backend (config/config.exs).
+    {:ok, _} = Application.ensure_all_started(:exla)
     games = Keyword.get(opts, :games, 3000)
     seed = Keyword.get(opts, :seed, 1)
     every = Keyword.get(opts, :every, 4)
@@ -69,15 +89,41 @@ defmodule Mix.Tasks.Doppelgang.Value do
     # pairing appears in both sets.
     rounds = length(pairings)
     {test, train} = Enum.split_with(by_game, fn {i, _} -> rem(div(i, rounds), 5) == 0 end)
-    train_rows = Enum.flat_map(train, &elem(&1, 1))
+    table = table_rows(opts[:table_games], Keyword.get(opts, :table_weight, 1))
+    train_rows = Enum.flat_map(train, &elem(&1, 1)) ++ table
     test_rows = Enum.flat_map(test, &elem(&1, 1))
 
     info(
       "#{games} games in #{round(micros / 1_000_000)} s: #{length(train_rows)} training positions, #{length(test_rows)} held out"
     )
 
+    lambda = Keyword.get(opts, :lambda, 1.0)
+
     {micros, model} =
-      :timer.tc(fn -> Value.train(train_rows, lambda: Keyword.get(opts, :lambda, 1.0)) end)
+      case Keyword.get(opts, :model, "logistic") do
+        "mlp" ->
+          # A tenth of the training games (whole games) chooses the network's epoch.
+          {held, fit} = Enum.split_with(train, fn {i, _} -> rem(div(i, rounds), 10) == 1 end)
+          held_rows = Enum.flat_map(held, &elem(&1, 1))
+          fit_rows = Enum.flat_map(fit, &elem(&1, 1)) ++ table
+
+          mlp =
+            [model: :mlp, log: &epoch/1, validation: held_rows] ++
+              Keyword.take(opts, [:hidden, :epochs, :decay]) ++ [seed: seed]
+
+          {micros, model} = :timer.tc(fn -> Value.train(fit_rows, mlp) end)
+          linear = Value.train(train_rows, lambda: lambda)
+          e = Value.evaluate(linear, test_rows)
+
+          info(
+            "logistic model on the same positions, held-out games: log loss #{r(e.log_loss)}, Brier #{r(e.brier)}, picks the winner #{round(100 * e.accuracy)}%"
+          )
+
+          {micros, model}
+
+        "logistic" ->
+          :timer.tc(fn -> Value.train(train_rows, lambda: lambda) end)
+      end
 
     info("fitted in #{round(micros / 1_000_000)} s\n")
 
@@ -186,6 +232,34 @@ defmodule Mix.Tasks.Doppelgang.Value do
     {i, rng} = :rand.uniform_s(length(options), rng)
     {Enum.at(options, i - 1), rng}
   end
+
+  # Positions from the games played at the web table, both sides, by who won.
+  defp table_rows(nil, _weight), do: []
+
+  defp table_rows(dir, weight) do
+    games =
+      for game <- File.ls!(dir),
+          File.exists?(Path.join([dir, game, "result.etf"])),
+          %{winner: winner} when winner != nil <- [read(Path.join([dir, game, "result.etf"]))],
+          do: {Path.join(dir, game), winner}
+
+    rows =
+      for {folder, winner} <- games,
+          file <- File.ls!(folder),
+          file != "result.etf",
+          state = read(Path.join(folder, file)),
+          p <- [0, 1],
+          _ <- 1..weight,
+          do: {Value.features(state, p), p == winner}
+
+    info("#{length(games)} table games: #{length(rows)} positions")
+    rows
+  end
+
+  defp read(path), do: path |> File.read!() |> :erlang.binary_to_term()
+
+  defp epoch({n, train, held}),
+    do: info("  epoch #{n}: training loss #{r(train)}, held-back games #{r(held)}")
 
   defp info(text), do: Mix.shell().info(text)
   defp r(x), do: Float.round(x, 3)

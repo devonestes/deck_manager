@@ -1,7 +1,10 @@
 defmodule Doppelgang.Value do
   @moduledoc """
-  "How likely am I to win from here?" A logistic regression over a full
-  position, measured for both players: life, cards in hand by what they do
+  "How likely am I to win from here?" A small neural network
+  (`Doppelgang.Value.MLP`; the saved model, `priv/value_model.etf`) or a
+  logistic regression (`Doppelgang.Value.Logistic`; the earlier model,
+  `priv/value_model_linear.etf`) over a full position, measured for both
+  players: life, cards in hand by what they do
   (creatures, removal, burn, counter spells, discard, lands), lands and
   untapped lands, creatures on the battlefield (how many, their power and
   toughness as they are now, how many are untapped, what they're worth by
@@ -28,7 +31,7 @@ defmodule Doppelgang.Value do
 
   alias Doppelgang.{Card, Characteristics, State}
   alias Doppelgang.Agents.Fight
-  alias Doppelgang.Value.Logistic
+  alias Doppelgang.Value.{Logistic, MLP}
 
   # Each feature is measured for both players, "my" and "their" versions. They describe
   # what cards do (their role, keywords and abilities), not which cards they are, so a
@@ -401,6 +404,8 @@ defmodule Doppelgang.Value do
   model (`kind: :linear`, fitted to how options change the chance rather
   than to outcomes) gives it directly; only its differences mean much.
   """
+  def predict(%{kind: :mlp} = model, features), do: Doppelgang.Value.MLP.predict(model, features)
+
   def predict(model, features) do
     z =
       Enum.zip([features, model.mean, model.sd, tl(model.weights)])
@@ -410,16 +415,38 @@ defmodule Doppelgang.Value do
   end
 
   @doc """
-  Fits a model to `rows` of `{features, won?}` (or `{features, chance}`)
-  by L2-regularised logistic regression (`Doppelgang.Value.Logistic`).
-  `lambda:` sets the penalty (default 1.0).
+  Fits a model to `rows` of `{features, won?}` (or `{features, chance}`):
+  by L2-regularised logistic regression (`Doppelgang.Value.Logistic`,
+  `lambda:` the penalty, default 1.0), or with `model: :mlp` a small neural
+  network (`Doppelgang.Value.MLP`, which takes the other options).
   """
   def train(rows, opts \\ []) do
-    lambda = Keyword.get(opts, :lambda, 1.0)
-    x = Nx.tensor(Enum.map(rows, &elem(&1, 0)), type: :f64)
-    y = Nx.tensor(Enum.map(rows, fn {_, won} -> outcome(won) end), type: :f64)
-    model = Logistic.fit(x, y, lambda: lambda)
-    Map.merge(model, %{names: @names, lambda: lambda})
+    y = Enum.map(rows, fn {_, won} -> outcome(won) end)
+
+    case Keyword.get(opts, :model, :logistic) do
+      :mlp ->
+        x = Nx.tensor(Enum.map(rows, &elem(&1, 0)), type: :f32)
+
+        opts =
+          case Keyword.get(opts, :validation) do
+            [_ | _] = held ->
+              xv = Nx.tensor(Enum.map(held, &elem(&1, 0)), type: :f32)
+              yv = Nx.tensor(Enum.map(held, fn {_, won} -> outcome(won) end), type: :f32)
+              Keyword.put(opts, :validation, {xv, yv})
+
+            _ ->
+              Keyword.delete(opts, :validation)
+          end
+
+        model = MLP.fit(x, Nx.tensor(y, type: :f32), Keyword.delete(opts, :model))
+        Map.put(model, :names, @names)
+
+      :logistic ->
+        lambda = Keyword.get(opts, :lambda, 1.0)
+        x = Nx.tensor(Enum.map(rows, &elem(&1, 0)), type: :f64)
+        model = Logistic.fit(x, Nx.tensor(y, type: :f64), lambda: lambda)
+        Map.merge(model, %{names: @names, lambda: lambda})
+    end
   end
 
   defp outcome(true), do: 1.0
@@ -466,6 +493,8 @@ defmodule Doppelgang.Value do
   Each feature's effect in log-odds per unit, and in life points: how much
   life one more of it is worth, judged against the weight on your own life.
   """
+  def effects(%{kind: :mlp}), do: []
+
   def effects(model) do
     per_unit = Enum.zip_with([tl(model.weights), model.sd], fn [w, s] -> w / s end)
     life = hd(per_unit)
@@ -482,7 +511,7 @@ defmodule Doppelgang.Value do
 
   @doc "Loads the saved model (or the one at `path`)."
   def load(path \\ nil) do
-    (path || Path.join(:code.priv_dir(:doppelgang), "value_model.etf"))
+    ((path && to_string(path)) || Path.join(:code.priv_dir(:doppelgang), "value_model.etf"))
     |> File.read!()
     |> :erlang.binary_to_term()
   end
