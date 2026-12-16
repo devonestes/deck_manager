@@ -136,7 +136,9 @@ defmodule DoppelgangWeb.BuildLive do
     seat = String.to_integer(seat)
     {^seat, bot} = List.keyfind(socket.assigns.bots, seat, 0)
     mine = decklist(socket.assigns.picks, socket.assigns.deck)
-    theirs = Deckbuilder.decklist(bot)
+    # The bot's deck, improved by the deck-strength network (a few seconds).
+    pool = Enum.map(socket.assigns.draft.pools[seat], & &1.name)
+    theirs = bot |> Deckbuilder.decklist() |> Deckbuilder.improve(pool, deck_model())
     name = "the #{Enum.join(bot.colours)} bot (seat #{seat})"
     Store.put(:game, GameSession.new(mine, theirs, name, :erlang.unique_integer([:positive])))
     Store.put(:rematch, {mine, theirs, name})
@@ -152,5 +154,17 @@ defmodule DoppelgangWeb.BuildLive do
     deck = fun.(socket.assigns.deck)
     Store.put(:deck, deck)
     {:noreply, assign(socket, deck: deck)}
+  end
+
+  defp deck_model do
+    case :persistent_term.get({__MODULE__, :deck_model}, nil) do
+      nil ->
+        model = Doppelgang.DeckModel.load()
+        :persistent_term.put({__MODULE__, :deck_model}, model)
+        model
+
+      model ->
+        model
+    end
   end
 end
