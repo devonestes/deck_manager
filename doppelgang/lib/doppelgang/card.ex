@@ -27,7 +27,10 @@ defmodule Doppelgang.Card do
   includes `:exile_from_graveyard`. An ability with `sorcery: true` can be
   activated only when its controller could cast a sorcery (602.5d); one
   with `once: true` only once each turn (602.5b).
-  `ward` is the cost of its ward ability (702.21), if it has one.
+  `ward` is the cost of its ward ability (702.21), if it has one: mana, or
+  `{:action, action}` for another cost, a `{:may, ...}` action of the
+  player whose spell or ability targets it (`[{:discard_one}]`,
+  `[{:sacrifice_one, requirement}]`).
   `plot` is its plot cost (702.170), mana.
   `prevents`: its static prevention effects (615.1a), each `%{damage: :any |
   :combat | :noncombat, to: requirement}` ("Prevent all noncombat damage that

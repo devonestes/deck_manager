@@ -344,6 +344,60 @@ defmodule Doppelgang.OnAStickR3KeywordsTest do
     end
   end
 
+  describe "ward with a cost that isn't mana (702.21a)" do
+    test "Scavenger Regent: the spell is countered unless its controller discards a card" do
+      {s, first, second} = start()
+      {regent, s} = put(s, first, "Scavenger Regent")
+      s = s |> main(first) |> act!(:pass)
+      s = pass_until(s, at(2, :main1))
+      s = lands(s, second, "Mountain", 1)
+      {bolt, s} = give(s, second, "Lightning Bolt")
+      s = s |> cast(bolt, [{:permanent, regent}]) |> act!(:pass) |> act!(:pass)
+      assert %{kind: :may, player: ^second} = decision(s)
+      hand = length(State.player(s, second).hand)
+      s = s |> act!(:yes)
+      s = act!(s, hd(options(s)))
+      assert length(State.player(s, second).hand) == hand - 1
+      s = resolve(s)
+      assert State.permanent(s, regent).damage == 3
+    end
+
+    test "declined, the spell is countered" do
+      {s, first, second} = start()
+      {regent, s} = put(s, first, "Scavenger Regent")
+      s = pass_until(s, at(2, :main1))
+      s = lands(s, second, "Mountain", 1)
+      {bolt, s} = give(s, second, "Lightning Bolt")
+      s = s |> cast(bolt, [{:permanent, regent}]) |> act!(:pass) |> act!(:pass) |> act!(:no)
+      s = resolve(s)
+      assert State.permanent(s, regent).damage == 0
+      assert "Lightning Bolt" in graveyard(s, second)
+    end
+  end
+
+  test "Exude Toxin: each non-Dragon creature gets -X/-X" do
+    {s, first, second} = start()
+    {regent, s} = put(s, first, "Scavenger Regent")
+    {bears, s} = put(s, second, "Grizzly Bears")
+    s = lands(s, first, "Swamp", 4)
+    {card, s} = give(s, first, "Scavenger Regent")
+    s = s |> main(first) |> act!({:cast_with, card, :omen}) |> act!({:x, 2}) |> pay() |> resolve()
+    refute on_battlefield?(s, bears)
+    assert on_battlefield?(s, regent)
+  end
+
+  test "Agonasaur Rex: cycling puts counters on up to one target creature or Vehicle" do
+    {s, first, _} = start()
+    {freighter, s} = put(s, first, "Renegade Freighter")
+    s = lands(s, first, "Forest", 3)
+    {rex, s} = give(s, first, "Agonasaur Rex")
+    s = s |> main(first) |> act!({:activate_in_hand, rex, 0}) |> pay() |> resolve()
+    assert %{kind: :target, options: options} = decision(s)
+    assert {:target, {:permanent, freighter}} in options
+    s = s |> act!({:target, {:permanent, freighter}}) |> resolve()
+    assert counters(s, freighter) == 2
+  end
+
   test "partner and companion do nothing in a game (702.124a, 702.139a)" do
     assert %{keywords: [:reach]} = Card.get("Halana, Kessig Ranger")
   end

@@ -1135,6 +1135,18 @@ defmodule Doppelgang.Oracle do
 
         {Map.put(card, :ward, mana_cost(Enum.at(match, 2))), spell_text, tokens}
 
+      # 702.21a: ward with a cost that isn't mana ("Ward—Discard a card."): the player whose
+      # spell or ability targets it may do that; if they don't, it's countered.
+      match = Regex.run(~r/^Ward—(.+?)\.?$/, line) ->
+        action =
+          case cost(Enum.at(match, 1)) do
+            [{:discard_a, :any}] -> [{:discard_one}]
+            [{:sacrifice_a, requirement}] -> [{:sacrifice_one, requirement}]
+            _ -> throw({:unsupported, line})
+          end
+
+        {Map.put(card, :ward, {:action, action}), spell_text, tokens}
+
       # 303.4a: an Aura's enchant ability says what it can be attached to.
       match = Regex.run(~r/^Enchant (.+)$/, line) ->
         {Map.put(card, :enchant, requirement("target " <> Enum.at(match, 1))), spell_text, tokens}
@@ -3956,6 +3968,7 @@ defmodule Doppelgang.Oracle do
   # 107.3: X, the value chosen as it was cast, unless "where X is ..." says otherwise.
   defp effect_amount(n) when is_integer(n), do: n
   defp effect_amount(:x), do: {:amount, :x}
+  defp effect_amount({:minus, :x}), do: {:amount, {:times, -1, :x}}
 
   defp effect_amount({:quantity, q}) do
     if resolves?(q), do: {:amount, q}

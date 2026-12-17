@@ -1069,6 +1069,7 @@ defmodule Doppelgang.Resolution do
   defp possible?(s, _spell, p, {:pay_energy, n}), do: State.player(s, p).energy >= n
   defp possible?(s, _spell, p, {:pay_life, n}), do: State.player(s, p).life >= n
   defp possible?(s, spell, p, {:sacrifice_one, r}), do: sacrificeable_one(s, spell, p, r) != []
+  defp possible?(s, _spell, p, {:discard_one}), do: State.hand(s, p) != []
 
   defp possible?(s, spell, _p, {:remove_counters, kind, n, i}) when is_integer(n) do
     permanent =
@@ -1093,6 +1094,9 @@ defmodule Doppelgang.Resolution do
 
   defp perform(s, spell, p, [{:pay_life, n}], next),
     do: s |> apply_effect({:pay_life, n}, spell, {:player, p}) |> run(spell, next)
+
+  defp perform(s, spell, p, [{:discard_one}], next),
+    do: %{s | pending: {:resolving, spell.id, {:discard, p, 1}, next}}
 
   defp perform(s, spell, p, [{:sacrifice_one, requirement}], next),
     do: %{s | pending: {:resolving, spell.id, {:sacrifice_one, p, requirement}, next}}
@@ -2397,7 +2401,20 @@ defmodule Doppelgang.Resolution do
     if n > 0, do: Doppelgang.Activation.remove_counters(s, id, kind, n), else: s
   end
 
-  # 702.21a: ward counters the spell or ability unless its controller pays.
+  # 702.21a: ward counters the spell or ability unless its controller pays: a cost that
+  # isn't mana is an action they may take ("discard a card").
+  defp apply_effect(s, {:ward, {:action, action}, id}, spell, nil) do
+    case Enum.find(s.stack, &(&1.id == id)) do
+      nil ->
+        s
+
+      target ->
+        if possible?(s, spell, target.controller, action),
+          do: {:choice, {:may, target.controller, action, [], [{:countered, id}]}},
+          else: counter(s, spell, id)
+    end
+  end
+
   defp apply_effect(s, {:ward, cost, id}, spell, nil) do
     case Enum.find(s.stack, &(&1.id == id)) do
       nil -> s

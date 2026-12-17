@@ -50,6 +50,7 @@ defmodule Doppelgang.Target do
     * `:another`: not the ability's own source ("another target creature")
     * `:attacking_or_blocking`, `:attacking`, `:blocking`
     * `:tapped`, `:untapped`
+    * `{:or, filters}`: any of the filters ("creature or Vehicle")
     * `{:counter, kind}`: with a counter of that kind on it (`:any`: any counter)
     * `{:max_power, n}`, `{:max_mana_value, n}`: "with power n or less";
       `{:min_power, n}`: "with power n or greater"
@@ -321,6 +322,9 @@ defmodule Doppelgang.Target do
   # "An artifact, enchantment, or token" (702.166a).
   defp holds?(game, o, {:types_or_token, types}, _caster, _source),
     do: o.token or Enum.any?(types, &(&1 in Characteristics.types(game, o)))
+
+  defp holds?(game, o, {:or, filters}, caster, source),
+    do: Enum.any?(filters, &holds?(game, o, &1, caster, source))
 
   defp holds?(game, o, {:subtype, subtype}, _caster, _source),
     do: subtype in Characteristics.subtypes(game, o)

@@ -528,6 +528,11 @@ defmodule Doppelgang.Oracle.Object do
       when init == [] and type in @type_atoms and not graveyard? ->
         {:ok, {:creature, [{:types, [type]} | filters]}}
 
+      # "Target creature or Vehicle": one of those types, or that subtype.
+      [{:subtype, subtype}] when init != [] and not graveyard? ->
+        with {:ok, types} <- types(init, false),
+             do: {:ok, {:permanent, [{:or, [{:types, types}, {:subtype, subtype}]} | filters]}}
+
       # "Target Forest" (305.6), "an Eldrazi" (205.3m).
       [{:subtype, subtype}] when init == [] ->
         {:ok, {:permanent, [{:subtype, subtype} | filters]}}

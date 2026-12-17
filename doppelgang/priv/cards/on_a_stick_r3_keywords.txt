@@ -73,3 +73,18 @@ Creature — Brushwagg Mount 2/2
 At the beginning of combat on your turn, put a +1/+1 counter on target creature.
 Whenever this creature attacks while saddled, double the number of +1/+1 counters on target creature.
 Saddle 2 (Tap any number of other creatures you control with total power 2 or more: This Mount becomes saddled until end of turn. Saddle only as a sorcery.)
+
+Scavenger Regent {3}{B}
+Creature — Dragon 4/4
+Flying
+Ward—Discard a card.
+//
+Exude Toxin {X}{B}{B}
+Sorcery — Omen
+Each non-Dragon creature gets -X/-X until end of turn. (Then shuffle this card into its owner's library.)
+
+Agonasaur Rex {3}{G}{G}
+Creature — Dinosaur 8/8
+Trample
+Cycling {2}{G} ({2}{G}, Discard this card: Draw a card.)
+When you cycle this card, put two +1/+1 counters on up to one target creature or Vehicle. It gains trample and indestructible until end of turn.
