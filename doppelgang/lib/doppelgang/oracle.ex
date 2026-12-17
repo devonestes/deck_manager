@@ -86,7 +86,7 @@ defmodule Doppelgang.Oracle do
   # engine has those rules.
   @subtypes Map.new(
               ~w(plains island swamp mountain forest desert gate
-                 arcane clue food blood treasure spawn scion aura equipment vehicle spacecraft
+                 arcane clue food blood treasure map spawn scion aura equipment vehicle spacecraft
                  germ glimmer rebel adventure omen saga
                  angel ape army artificer assassin bear beast berserker bird boar brushwagg cat
                  citizen cleric construct crab dauthi demon detective devil dinosaur dog drake drone
@@ -108,7 +108,7 @@ defmodule Doppelgang.Oracle do
   @target_suffix "(?: from your graveyard| from a graveyard| from graveyards| an opponent controls| you control| you don't control| defending player controls" <>
                    "| with (?:total power and toughness|power|mana value) \\d+ or less| with power \\d+ or greater| with mana value X| without flying)"
   @target "(?:any target|(?:another )?target (?:non-[A-Z]\\w+ )?[a-z, ]*?" <>
-            "(?:creature|artifact|enchantment|land|permanent|player|opponent|spell or ability|spell|card|planeswalker|Plains|Island|Swamp|Mountain|Forest)" <>
+            "(?:creature|artifact|enchantment|land|permanent|player|opponent|spell or ability|spell|ability|card|planeswalker|Plains|Island|Swamp|Mountain|Forest)" <>
             "#{@target_suffix}*)"
   # "Up to two target creatures", "each of up to two other target creatures": several
   # targets with one requirement, any of which may be left out (601.2c).
@@ -2454,7 +2454,12 @@ defmodule Doppelgang.Oracle do
           {known(conditions, condition, "condition"), then}
 
         nil ->
-          throw({:unsupported, sentence})
+          # "If it was an artifact, ...": the target just acted on, as it last existed
+          # (608.2h).
+          case is_integer(ctx.it) && Regex.run(~r/^if it was an? (\w+), (.+)$/, sentence) do
+            [_, type, then] -> {{:target_was, ctx.it, known(@types, type, "card type")}, then}
+            _ -> throw({:unsupported, sentence})
+          end
       end
 
     sentences(rest, conditional(ctx, condition, then))
@@ -2844,13 +2849,15 @@ defmodule Doppelgang.Oracle do
       text == "exile ~, then return it to the battlefield" ->
         emit(ctx, {:blink, :source})
 
-      # 701.19: searching for a land (fetch lands, landscapes, landcycling).
+      # 701.19: searching for a land (fetch lands, landscapes, landcycling), or for a card
+      # of a kind ("an Aura card", "a basic Plains card or a creature card with mana value 1
+      # or less").
       match =
           Regex.run(
-            ~r/^(?:you may )?search your library for an? (basic )?([\w, ]+?) card, (?:reveal (?:it|that card), )?put (?:it|that card) (onto the battlefield tapped|onto the battlefield|into your hand), then shuffle$/,
+            ~r/^(?:you may )?search your library for (an? .+? card(?: with mana value \d+ or less)?), (?:reveal (?:it|that card), )?put (?:it|that card) (onto the battlefield tapped|onto the battlefield|into your hand), then shuffle$/,
             text
           ) ->
-        [_, basic, types, to] = match
+        [_, kinds, to] = match
 
         to =
           %{
@@ -2859,10 +2866,11 @@ defmodule Doppelgang.Oracle do
             "into your hand" => :hand
           }[to]
 
-        # An Aura card (Heliod's Pilgrim), else lands.
-        if types == "Aura",
-          do: emit(ctx, {:search_card, %{subtype: :aura}, to}),
-          else: emit(ctx, {:search_land, %{types: search_types(types), basic: basic != ""}, to})
+        case kinds |> String.split(~r/ or (?=an? )/) |> Enum.map(&search_filter/1) do
+          [%{types: _} = land] -> emit(ctx, {:search_land, land, to})
+          [filter] -> emit(ctx, {:search_card, filter, to})
+          filters -> emit(ctx, {:search_card, %{any: filters}, to})
+        end
 
       # "Search your library for up to two basic land cards, reveal them, put one onto the
       # battlefield tapped and the other into your hand, then shuffle": one search for each,
@@ -2944,6 +2952,26 @@ defmodule Doppelgang.Oracle do
       end
 
     %{inner | effects: effects ++ [{:if, condition, inner.effects, [last]}]}
+  end
+
+  # One kind of card searched for: lands (`%{types: _, basic: _}`), an Aura, or a card
+  # type with at most a mana value.
+  defp search_filter(text) do
+    case Regex.run(~r/^an? (basic )?([\w, ]+?) card(?: with mana value (\d+) or less)?$/, text) do
+      [_, "", "Aura"] ->
+        %{subtype: :aura}
+
+      [_, basic, types] ->
+        if Map.has_key?(@types, types) and types != "land",
+          do: %{type: @types[types]},
+          else: %{types: search_types(types), basic: basic != ""}
+
+      [_, "", type, n] ->
+        %{type: known(@types, type, "card type"), max_mana_value: String.to_integer(n)}
+
+      _ ->
+        throw({:unsupported, "search your library for " <> text})
+    end
   end
 
   # "land", or land types: "Plains", "Plains or Island", "Forest, Island, or Mountain".
@@ -3684,18 +3712,21 @@ defmodule Doppelgang.Oracle do
       text == "proliferate" ->
         emit(ctx, {:proliferate})
 
-      # Keyword counters (122.1b): "a +1/+1 counter and a trample counter".
+      # Keyword counters (122.1b): "a +1/+1 counter and a trample counter", "a flying
+      # counter, a deathtouch counter, and a lifelink counter".
       match =
           Regex.run(
-            ~r/^put an? \+1\/\+1 counter and an? (#{@keyword}) counter on (#{@object})$/,
+            ~r/^put (an? \S+ counter(?:(?:,| and|, and) an? \S+ counter)+) on (#{@object})$/,
             text
           ) ->
-        [_, keyword, what] = match
+        [_, kinds, what] = match
         {what, ctx} = object(what, ctx)
 
-        ctx
-        |> emit({:put_counters, :p1p1, 1, what})
-        |> emit({:put_counters, @keyword_atoms[keyword], 1, what})
+        for [_, kind] <- Regex.scan(~r/an? (\S+) counter/, kinds), reduce: ctx do
+          ctx ->
+            kind = @keyword_atoms[kind] || counter_kind(kind)
+            emit(ctx, {:put_counters, kind, 1, what})
+        end
 
       match = Regex.run(~r/^choose (#{@target})$/, text) ->
         {_, ctx} = object(Enum.at(match, 1), ctx)
@@ -3746,6 +3777,11 @@ defmodule Doppelgang.Oracle do
             text
           ) ->
         create_tokens(match, ctx)
+
+      # "create a 3/3 ... token with deathtouch and a 3/3 ... token with lifelink": each.
+      match = Regex.run(~r/^create (.+? tokens?(?: with .+?)?) and (an? \d+\/\d+ .+)$/, text) ->
+        [_, first, second] = match
+        clause("create " <> second, clause("create " <> first, ctx))
 
       # 111.10: predefined tokens; 701.16a: investigating creates a Clue.
       match = Regex.run(~r/^create #{@number} (\w+) tokens?$/, text) ->
@@ -3800,8 +3836,19 @@ defmodule Doppelgang.Oracle do
       |> then(&if keywords == [], do: &1, else: Map.put(&1, :keywords, keywords))
       |> Map.merge(abilities)
 
-    ctx = %{ctx | tokens: Map.put(ctx.tokens, subtypes, token), token: subtypes}
-    emit(ctx, {:create_tokens, number(n), subtypes})
+    # Two different tokens with the same subtypes on one card (Wurmcoil Engine's) are told
+    # apart by their keywords.
+    name =
+      case ctx.tokens do
+        %{^subtypes => other} when other != token ->
+          Enum.join([subtypes, "with" | Enum.map(keywords, &Atom.to_string/1)], " ")
+
+        _ ->
+          subtypes
+      end
+
+    ctx = %{ctx | tokens: Map.put(ctx.tokens, name, token), token: name}
+    emit(ctx, {:create_tokens, number(n), name})
   end
 
   # A quoted ability, read as a line of the token's rules text ("this token" is `~`).
@@ -3817,7 +3864,9 @@ defmodule Doppelgang.Oracle do
     "Clue" => "Clue\nArtifact — Clue\n{2}, Sacrifice this artifact: Draw a card.",
     "Food" => "Food\nArtifact — Food\n{2}, {T}, Sacrifice this artifact: You gain 3 life.",
     "Blood" =>
-      "Blood\nArtifact — Blood\n{1}, {T}, Discard a card, Sacrifice this artifact: Draw a card."
+      "Blood\nArtifact — Blood\n{1}, {T}, Discard a card, Sacrifice this artifact: Draw a card.",
+    "Map" =>
+      "Map\nArtifact — Map\n{1}, {T}, Sacrifice this artifact: Target creature you control explores. Activate only as a sorcery."
   }
 
   defp predefined(name, n, ctx) do
@@ -3976,6 +4025,9 @@ defmodule Doppelgang.Oracle do
   defp kind(["opponent"], []), do: :opponent
   defp kind(["spell"], []), do: :spell
   defp kind(["spell", "ability"], []), do: :spell_or_ability
+  defp kind(["spell", "activated ability", "triggered ability"], []), do: :spell_or_ability
+  # 113.7: abilities on the stack, not spells ("target activated or triggered ability").
+  defp kind(["activated", "triggered ability"], filters), do: {:ability, filters}
   defp kind(["spell"], filters), do: {:spell, filters}
   defp kind(["creature"], []), do: :creature
   defp kind(["creature"], filters), do: {:creature, filters}

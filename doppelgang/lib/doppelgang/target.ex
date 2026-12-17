@@ -18,6 +18,8 @@ defmodule Doppelgang.Target do
       `{:spell, filters}`, with `{:types, types}` (one of those card types)
       or `{:not_type, type}` ("noncreature spell")
     * `:spell_or_ability`: a spell or an ability on the stack, `{:spell, id}` too
+    * `{:ability, filters}`: an activated or triggered ability on the stack (not a
+      spell), `{:spell, id}` too; filters `{:controller, _}`
     * `:creature_card_in_your_graveyard`, `{:card_in_your_graveyard, types}`,
       `{:card_in_your_graveyard, types, filters}` (filters as for a permanent
       that make sense for a card, such as `{:max_mana_value, 3}`), and
@@ -87,6 +89,17 @@ defmodule Doppelgang.Target do
   # "Target spell or ability": anything on the stack but itself (mana abilities never are).
   def candidates(game, :spell_or_ability, _caster, casting, _card),
     do: for(o <- game.stack, o.id != casting, do: {:spell, o.id})
+
+  def candidates(game, {:ability, filters}, caster, casting, _card) do
+    for o <- game.stack,
+        o.id != casting,
+        o.ability != nil,
+        Enum.all?(filters, fn
+          {:controller, :opponent} -> o.controller != caster
+          {:controller, :you} -> o.controller == caster
+        end),
+        do: {:spell, o.id}
+  end
 
   # 113.7, 701.6: abilities on the stack aren't spells.
   def candidates(game, :spell, caster, casting, card),
