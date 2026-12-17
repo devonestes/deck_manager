@@ -1167,6 +1167,11 @@ defmodule Doppelgang.Oracle do
 
         {add(card, :abilities, [outlast]), spell_text, tokens}
 
+      # 614.1c: "Each other creature you control enters with an additional +1/+1 counter on
+      # it", on how other permanents enter.
+      others = others_enter_with(line) ->
+        {add(card, :others_enter_with, [others]), spell_text, tokens}
+
       static = static_ability(line) ->
         {add(card, :statics, [static]), spell_text, tokens}
 
@@ -1247,6 +1252,22 @@ defmodule Doppelgang.Oracle do
   end
 
   defp add(card, key, items), do: Map.update(card, key, items, &(&1 ++ items))
+
+  # "[Objects] enter(s) with an additional [counters] on [it | them]": `{requirement,
+  # counters}`, or nil for a line that isn't one.
+  defp others_enter_with(line) do
+    with [_, object, n, counters] <-
+           Regex.run(~r/^(.+) enters? with (\S+) additional (.+) on (?:it|them)\.$/, line),
+         {:ok, object} <- Object.read(object),
+         true <- object.determiner in [:each, nil] and object.other,
+         {:ok, requirement} <- Object.requirement(object),
+         {:ok, %Effect{verb: :put_counters, counters: counters}} <-
+           Effect.read("put #{n} #{counters} on ~") do
+      {requirement, Map.new(counters)}
+    else
+      _ -> nil
+    end
+  end
 
   # "[Cost], Discard this card: Draw a card", or for landcycling, "Search your library for
   # a [type] card, reveal it, put it into your hand, then shuffle".

@@ -430,15 +430,27 @@ defmodule Doppelgang.State do
   end
 
   @doc """
-  614.1c: the counters a permanent enters with: those it always does, and
-  those it does if a condition holds ("if it was kicked").
+  614.1c: the counters a permanent enters with: those it always does,
+  those it does if a condition holds ("if it was kicked"), and those other
+  permanents give it (`Card.others_enter_with`).
   """
   def entering_counters(s, %Object{card: card} = object) do
-    for {condition, counters} <- card.enters_with_if,
-        Doppelgang.Condition.holds?(s, condition, object.controller, object),
-        reduce: x_counters(card.enters_with, object.x) do
-      acc -> Map.merge(acc, counters, fn _, a, b -> a + b end)
-    end
+    conditional =
+      for {condition, counters} <- card.enters_with_if,
+          Doppelgang.Condition.holds?(s, condition, object.controller, object),
+          do: counters
+
+    # "Each other creature you control enters with an additional +1/+1 counter on it."
+    others =
+      for o <- s.battlefield,
+          o.id != object.id,
+          {requirement, counters} <- o.card.others_enter_with,
+          Doppelgang.Target.matches?(s, object, requirement, o.controller, o.id),
+          do: counters
+
+    Enum.reduce(conditional ++ others, x_counters(card.enters_with, object.x), fn counters, acc ->
+      Map.merge(acc, counters, fn _, a, b -> a + b end)
+    end)
   end
 
   # "Enters with X +1/+1 counters": X as it was cast, else 0 (107.3).

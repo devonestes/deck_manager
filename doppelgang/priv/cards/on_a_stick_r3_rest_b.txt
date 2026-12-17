@@ -28,3 +28,8 @@ Raffine, Scheming Seer {W}{U}{B}
 Legendary Creature — Sphinx Demon 1/4
 Flying, ward {1}
 Whenever you attack, target attacking creature connives X, where X is the number of attacking creatures. (Draw X cards, then discard X cards. Put a +1/+1 counter on that creature for each nonland card discarded this way.)
+
+Renata, Called to the Hunt {2}{G}{G}
+Legendary Enchantment Creature — Demigod */3
+Renata's power is equal to your devotion to green. (Each {G} in the mana costs of permanents you control counts toward your devotion to green.)
+Each other creature you control enters with an additional +1/+1 counter on it.

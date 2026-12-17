@@ -140,6 +140,11 @@ defmodule Doppelgang.Card do
   adds (605.1b): `:G`, `:any` or `:chosen` (`Doppelgang.Mana`).
   `enters_with_if` lists `{condition, counters}` it enters with
   only if the condition holds (`Doppelgang.Condition`: "if it was kicked").
+  `others_enter_with` lists `{requirement, counters}`: while it's on the
+  battlefield, other permanents that meet the `Doppelgang.Target`
+  requirement (from its controller's point of view) enter with those
+  counters too (614.1c: "each other creature you control enters with an
+  additional +1/+1 counter on it").
 
   `statics` are its static abilities that affect objects (604.2), each
   `%{affects: :self | {:yours, filter}, condition: condition, power: n,
@@ -292,6 +297,7 @@ defmodule Doppelgang.Card do
     mana_extra: nil,
     statics: [],
     enters_with_if: [],
+    others_enter_with: [],
     cost_reductions: [],
     spell_cost_reduction: nil,
     extra_land_plays: 0,

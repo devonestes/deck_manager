@@ -2655,6 +2655,8 @@ defmodule Doppelgang.Resolution do
         entered: s.turn
       }
 
+      token = %{token | counters: State.entering_counters(s, token)}
+
       %{State.put_battlefield(s, s.battlefield ++ [token]) | next_id: s.next_id + 1}
       |> State.event({:create_token, p, name, token.id})
     end)

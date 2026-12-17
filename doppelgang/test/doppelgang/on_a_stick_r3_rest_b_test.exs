@@ -240,4 +240,31 @@ defmodule Doppelgang.OnAStickR3RestBTest do
       assert State.permanent(s, bears).counters == %{p1p1: 1}
     end
   end
+
+  describe "other permanents entering with counters (614.1c)" do
+    test "Renata: each other creature you control enters with an additional +1/+1 counter" do
+      {card, _} =
+        parse!("""
+        Test Demigod {2}{G}{G}
+        Creature — Demigod 2/3
+        Each other creature you control enters with an additional +1/+1 counter on it.
+        """)
+
+      assert card.others_enter_with == [
+               {{:creature, [:another, {:controller, :you}]}, %{p1p1: 1}}
+             ]
+    end
+
+    test "a creature cast gets the counter; an opponent's creature doesn't" do
+      {s, first, second} = start()
+      s = lands(s, first, "Forest", 2)
+      {_renata, s} = put(s, first, "Renata, Called to the Hunt")
+      {bears, s} = give(s, first, "Grizzly Bears")
+      s = main(s, first)
+      s = s |> cast(bears) |> resolve()
+      [on_battlefield] = Enum.filter(s.battlefield, &(&1.card.name == "Grizzly Bears"))
+      assert on_battlefield.counters == %{p1p1: 1}
+      assert State.entering_counters(s, %{on_battlefield | id: -1, controller: second}) == %{}
+    end
+  end
 end
