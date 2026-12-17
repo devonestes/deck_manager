@@ -21,3 +21,22 @@ Massacre Wurm {3}{B}{B}{B}
 Creature — Phyrexian Wurm 6/5
 When this creature enters, creatures your opponents control get -2/-2 until end of turn.
 Whenever a creature an opponent controls dies, that player loses 2 life.
+
+Guiding Hydra {X}{W}
+Creature — Hydra Horror 1/0
+This creature enters with X +1/+1 counters on it.
+At the beginning of combat on your turn, you may remove a +1/+1 counter from this creature. If you do, put a +1/+1 counter on each other creature you control.
+
+Machinesmith Automaton {2}{R}
+Artifact Creature — Robot Villain 2/2
+Trample
+Whenever another artifact you control enters, put a +1/+1 counter on this creature.
+
+Data, New Life {1}{U}
+Legendary Artifact Creature — Android Scientist 0/1
+Whenever you draw a card, put a +1/+1 counter on Data.
+
+Brineborn Cutthroat {1}{U}
+Creature — Merfolk Pirate 2/1
+Flash (You may cast this spell any time you could cast an instant.)
+Whenever you cast a spell during an opponent's turn, put a +1/+1 counter on this creature.

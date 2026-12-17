@@ -1340,6 +1340,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:untap_lands, _n}), do: :you
   defp target_index({:pump_each, _p, _t, who}), do: who
   defp target_index({:pump_every, _p, _t, _requirement}), do: nil
+  defp target_index({:remove_counters, _kind, _n, i}), do: i
+  defp target_index({:may_remove_counters, _kind, _n, _then, i}), do: i
   defp target_index({:counters_every, _kind, _n, _requirement}), do: nil
   defp target_index({:ward, _cost, _id}), do: nil
   defp target_index({:become_monarch}), do: :you
@@ -2234,6 +2236,19 @@ defmodule Doppelgang.Resolution do
       s -> State.add_effect(s, o.id, %{power: power, toughness: toughness})
     end
     |> State.event({:pump_all, spell.card.name, spell.controller, power, toughness})
+  end
+
+  defp apply_effect(s, {:remove_counters, kind, n, _}, _spell, {:permanent, id}) do
+    n = min(n, Map.get(State.permanent(s, id).counters, kind, 0))
+    if n > 0, do: Doppelgang.Activation.remove_counters(s, id, kind, n), else: s
+  end
+
+  # "You may remove a +1/+1 counter from ~. If you do, ...": a choice only if there are
+  # enough to remove.
+  defp apply_effect(s, {:may_remove_counters, kind, n, then, i}, spell, {:permanent, id}) do
+    if Map.get(State.permanent(s, id).counters, kind, 0) >= n,
+      do: {:choice, {:may, spell.controller, [{:remove_counters, kind, n, i} | then]}},
+      else: s
   end
 
   # "Put a +1/+1 counter on each other creature you control."

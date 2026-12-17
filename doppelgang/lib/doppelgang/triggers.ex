@@ -288,6 +288,7 @@ defmodule Doppelgang.Triggers do
 
     events =
       [:you_cast_spell] ++
+        if(s.active != p, do: [:you_cast_spell_opponents_turn], else: []) ++
         if(Card.creature?(card), do: [], else: [:you_cast_noncreature]) ++
         if Card.instant?(card) or Card.sorcery?(card),
           do: [:you_cast_instant_or_sorcery],
@@ -473,6 +474,14 @@ defmodule Doppelgang.Triggers do
 
   defp triggered(s, {:step, :end_of_combat}), do: sacrifice_now(s, :end_of_combat)
 
+  # "Whenever you draw a card": each card drawn (121.2).
+  defp triggered(s, {:draw, p}) do
+    for o <- s.battlefield,
+        o.controller == p,
+        t <- triggers(s, o, :you_draw),
+        do: ability(p, o.id, o.card, t)
+  end
+
   defp triggered(_s, {:exploit, p, source, name}) do
     card = Card.get_any(name)
     for(t <- triggers(card, :exploits), do: ability(p, source, card, t))
@@ -525,20 +534,18 @@ defmodule Doppelgang.Triggers do
     [ability(p, spell.id, spell.card, trigger)]
   end
 
-  # "Whenever another creature you control enters".
+  # "Whenever another creature you control enters", "another artifact you control".
   defp another_enters(s, p, id) do
     case State.permanent(s, id) do
       %{} = entered ->
-        if Characteristics.creature?(s, entered) do
-          for o <- s.battlefield,
-              o.controller == p,
-              o.id != id,
-              t <- Characteristics.triggers(s, o),
-              another_enters?(s, t.when, entered),
-              do: p |> ability(o.id, o.card, t) |> Map.put(:subject, id)
-        else
-          []
-        end
+        creature? = Characteristics.creature?(s, entered)
+
+        for o <- s.battlefield,
+            o.controller == p,
+            o.id != id,
+            t <- Characteristics.triggers(s, o),
+            another_enters?(s, t.when, entered, creature?),
+            do: p |> ability(o.id, o.card, t) |> Map.put(:subject, id)
 
       nil ->
         []
@@ -593,12 +600,15 @@ defmodule Doppelgang.Triggers do
         do: ability(controller, e.source, Card.get_any(e.card), t)
   end
 
-  defp another_enters?(_s, :another_creature_enters, _entered), do: true
+  defp another_enters?(_s, :another_creature_enters, _entered, creature?), do: creature?
 
-  defp another_enters?(s, {:another_creature_enters, {:max_power, n}}, entered),
-    do: Characteristics.power(s, entered) <= n
+  defp another_enters?(s, {:another_creature_enters, {:max_power, n}}, entered, creature?),
+    do: creature? and Characteristics.power(s, entered) <= n
 
-  defp another_enters?(_s, _when, _entered), do: false
+  defp another_enters?(s, {:another_enters, types}, entered, _creature?),
+    do: Enum.any?(types, &(&1 in Characteristics.types(s, entered)))
+
+  defp another_enters?(_s, _when, _entered, _creature?), do: false
 
   # "Whenever a creature you control with power 2 or less attacks".
   defp your_attacker?(s, {:your_creature_attacks, {:max_power, n}}, attacker),

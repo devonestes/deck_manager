@@ -1532,6 +1532,8 @@ defmodule Doppelgang.Oracle do
   defp events("you cast an instant or sorcery spell"), do: [:you_cast_instant_or_sorcery]
   defp events("you cast a noncreature spell"), do: [:you_cast_noncreature]
   defp events("you cast a spell"), do: [:you_cast_spell]
+  defp events("you cast a spell during an opponent's turn"), do: [:you_cast_spell_opponents_turn]
+  defp events("you draw a card"), do: [:you_draw]
   defp events("you cycle ~"), do: [:cycle]
   defp events("~ deals combat damage to a player"), do: [:combat_damage_to_player]
   defp events("you cast a spell that targets ~"), do: [:targeted_by_your_spell]
@@ -1544,6 +1546,8 @@ defmodule Doppelgang.Oracle do
 
   defp events("you sacrifice another Eldrazi"),
     do: [{:you_sacrifice_another, {:subtype, :eldrazi}}]
+
+  defp events("another artifact you control enters"), do: [{:another_enters, [:artifact]}]
 
   defp events("another creature you control with power 2 or less enters"),
     do: [{:another_creature_enters, {:max_power, 2}}]
@@ -1917,6 +1921,15 @@ defmodule Doppelgang.Oracle do
           _ ->
             throw({:unsupported, may})
         end
+
+      # "You may remove a +1/+1 counter from ~. If you do, ...": only if there's one to
+      # remove.
+      match = Regex.run(~r/^you may remove #{@number} (\S+) counters? from (#{@object})$/, may) ->
+        [_, n, kind, what] = match
+        {what, ctx} = object(what, ctx)
+        inner = sentences([then], %{ctx | effects: []})
+        effect = {:may_remove_counters, counter_kind(kind), number(n), inner.effects, what}
+        sentences(rest, %{inner | effects: ctx.effects ++ [effect]})
 
       String.starts_with?(may, "you may ") ->
         first = sentences([String.replace_prefix(may, "you may ", "")], %{ctx | effects: []})
@@ -3002,6 +3015,12 @@ defmodule Doppelgang.Oracle do
           for k <- keywords, k != "", k <- String.split(k, " and "), do: @keyword_atoms[k]
 
         emit(ctx, {:pump_all, String.to_integer(power), String.to_integer(toughness), keywords})
+
+      # 122.8: "remove a -1/-1 counter from ~" (as many as there are, up to that many).
+      match = Regex.run(~r/^remove #{@number} (\S+) counters? from (#{@object})$/, text) ->
+        [_, n, kind, what] = match
+        {what, ctx} = object(what, ctx)
+        emit(ctx, {:remove_counters, counter_kind(kind), number(n), what})
 
       # 122.1d: a stun counter.
       match = Regex.run(~r/^put an? stun counter on (#{@object})$/, text) ->
