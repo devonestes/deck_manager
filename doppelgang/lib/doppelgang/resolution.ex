@@ -2951,6 +2951,9 @@ defmodule Doppelgang.Resolution do
 
   defp sacrificeable?(_s, o, :nontoken_permanent), do: not o.token
 
+  # "A creature or land": a requirement (`Doppelgang.Target`).
+  defp sacrificeable?(s, o, requirement), do: Target.matches?(s, o, requirement, o.controller)
+
   defp dig_match?(_card, nil), do: true
 
   defp dig_match?(card, %{type: type, max_power: power}) do

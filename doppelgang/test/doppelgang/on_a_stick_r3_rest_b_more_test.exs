@@ -182,4 +182,35 @@ defmodule Doppelgang.OnAStickR3RestBMoreTest do
                decision(s)
     end
   end
+
+  describe "Thalia and The Gitrog Monster" do
+    defp enter(s, p, name) do
+      {id, s} = give(s, p, name)
+      {object, s} = State.move(s, p, :hand, id, :battlefield)
+      {object.tapped, s}
+    end
+
+    test "creatures and nonbasic lands opponents control enter tapped" do
+      {s, first, second} = start()
+      {_thalia, s} = put(s, first, "Thalia and The Gitrog Monster")
+      {tapped, s} = enter(s, second, "Grizzly Bears")
+      assert tapped
+      {tapped, s} = enter(s, second, "Forest")
+      refute tapped
+      {tapped, s} = enter(s, first, "Grizzly Bears")
+      refute tapped
+      {tapped, _} = enter(s, second, "Arid Mesa")
+      assert tapped
+    end
+
+    test "attacking sacrifices a creature or land, then draws" do
+      {s, first, _} = start()
+      {thalia, s} = put(s, first, "Thalia and The Gitrog Monster")
+      {forest, s} = put(s, first, "Forest")
+      s = s |> to_attacks() |> act!({:attack, thalia}) |> act!(:done)
+      s = pass_until(s, &(&1.pending != nil))
+      assert {:sacrifice, forest} in options(s)
+      refute Enum.any?(options(s), &match?({:sacrifice, id} when id not in [forest, thalia], &1))
+    end
+  end
 end

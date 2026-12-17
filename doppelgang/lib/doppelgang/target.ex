@@ -35,6 +35,8 @@ defmodule Doppelgang.Target do
     * `{:types, types}`: it has one of these card types
     * `{:types_or_token, types}`: it has one of these card types or is a token
     * `{:colours, colours}`: it's one of these colours ("blue or black")
+    * `{:any_of, [filters]}`: all of one of these lists of filters hold
+      ("creatures and nonbasic lands")
 
     * `{:not_colour, colour}`: "non[colour]" (105.2), such as `{:not_colour, :B}`
     * `{:not_type, type}`: "nonartifact"
@@ -306,6 +308,11 @@ defmodule Doppelgang.Target do
       do: {kind, Enum.map(filters, &if(&1 == {:mana_value, :x}, do: {:mana_value, n}, else: &1))}
 
   def with_x(requirement, _n), do: requirement
+
+  # "Creatures and nonbasic lands": the filters of one of the kinds hold.
+  defp holds?(game, o, {:any_of, groups}, caster, source),
+    do:
+      Enum.any?(groups, fn filters -> Enum.all?(filters, &holds?(game, o, &1, caster, source)) end)
 
   defp holds?(game, o, {:colours, colours}, _caster, _source),
     do: Enum.any?(Characteristics.colours(game, o), &(&1 in colours))

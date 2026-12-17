@@ -64,3 +64,10 @@ Whenever Typhoid Mary attacks, choose one at random. If you discarded a card thi
 • Mary — Create a Treasure token.
 • Typhoid Mary — Draw a card.
 • Bloody Mary — Each opponent loses 2 life and you gain 2 life.
+
+Thalia and The Gitrog Monster {1}{W}{B}{G}
+Legendary Creature — Human Frog Horror 4/4
+First strike, deathtouch
+You may play an additional land on each of your turns.
+Creatures and nonbasic lands your opponents control enter tapped.
+Whenever Thalia and The Gitrog Monster attacks, sacrifice a creature or land, then draw a card.

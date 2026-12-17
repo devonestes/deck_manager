@@ -140,6 +140,9 @@ defmodule Doppelgang.Card do
   adds (605.1b): `:G`, `:any` or `:chosen` (`Doppelgang.Mana`).
   `enters_with_if` lists `{condition, counters}` it enters with
   only if the condition holds (`Doppelgang.Condition`: "if it was kicked").
+  `others_enter_tapped` lists requirements: while it's on the battlefield,
+  other permanents that meet one (from its controller's point of view)
+  enter tapped (614.1c: "creatures your opponents control enter tapped").
   `others_enter_with` lists `{requirement, counters}`: while it's on the
   battlefield, other permanents that meet the `Doppelgang.Target`
   requirement (from its controller's point of view) enter with those
@@ -298,6 +301,7 @@ defmodule Doppelgang.Card do
     statics: [],
     enters_with_if: [],
     others_enter_with: [],
+    others_enter_tapped: [],
     cost_reductions: [],
     spell_cost_reduction: nil,
     extra_land_plays: 0,

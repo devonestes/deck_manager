@@ -1197,6 +1197,10 @@ defmodule Doppelgang.Oracle do
       others = others_enter_with(line) ->
         {add(card, :others_enter_with, [others]), spell_text, tokens}
 
+      # 614.1c: "Creatures and nonbasic lands your opponents control enter tapped."
+      others = others_enter_tapped(line) ->
+        {add(card, :others_enter_tapped, [others]), spell_text, tokens}
+
       static = static_ability(line) ->
         {add(card, :statics, [static]), spell_text, tokens}
 
@@ -1289,6 +1293,17 @@ defmodule Doppelgang.Oracle do
          {:ok, %Effect{verb: :put_counters, counters: counters}} <-
            Effect.read("put #{n} #{counters} on ~") do
       {requirement, Map.new(counters)}
+    else
+      _ -> nil
+    end
+  end
+
+  defp others_enter_tapped(line) do
+    with [_, object] <- Regex.run(~r/^(.+) enters? tapped\.$/, line),
+         {:ok, object} <- Object.read(object),
+         true <- object.determiner in [:each, nil] and object.qualifiers != [],
+         {:ok, requirement} <- Object.requirement(object) do
+      requirement
     else
       _ -> nil
     end
@@ -3451,9 +3466,10 @@ defmodule Doppelgang.Oracle do
   end
 
   # 701.21a: "each player sacrifices a creature" (in turn order, each knowing what was
-  # chosen before, 101.4), "target player sacrifices two nontoken creatures".
+  # chosen before, 101.4), "target player sacrifices two nontoken creatures"; "sacrifice a
+  # creature or land" (its controller).
   defp verb_effect(%Effect{verb: :sacrifice, subject: subject, object: object}, text, ctx)
-       when subject != nil do
+       when subject != nil or is_struct(object, Object) do
     with {:ok, n, kind} <- sacrificed(object),
          {:ok, who, ctx} <- who(subject, ctx, text) do
       if who == :each_player,
@@ -3889,11 +3905,21 @@ defmodule Doppelgang.Oracle do
 
     kind =
       case {object.adjectives, object.nouns} do
-        {[], [[{:type, :creature}]]} -> :creature
-        {[], [[{:noun, :permanent}]]} -> :permanent
-        {[:nontoken], [[{:type, :creature}]]} -> :nontoken_creature
-        {[:nontoken], [[{:noun, :permanent}]]} -> :nontoken_permanent
-        _ -> nil
+        {[], [[{:type, :creature}]]} ->
+          :creature
+
+        {[], [[{:noun, :permanent}]]} ->
+          :permanent
+
+        {[:nontoken], [[{:type, :creature}]]} ->
+          :nontoken_creature
+
+        {[:nontoken], [[{:noun, :permanent}]]} ->
+          :nontoken_permanent
+
+        # "a creature or land": any other kind of permanent.
+        _ ->
+          with {:ok, {:permanent, _} = r} <- Object.requirement(object), do: r, else: (_ -> nil)
       end
 
     if n && kind, do: {:ok, n, kind}, else: :error

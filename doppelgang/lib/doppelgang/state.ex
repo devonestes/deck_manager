@@ -256,6 +256,11 @@ defmodule Doppelgang.State do
         prepared: to == :battlefield and card.enters_prepared
     }
 
+    object =
+      if to == :battlefield and not object.tapped and others_enter_tapped?(s, object),
+        do: %{object | tapped: true},
+        else: object
+
     s = put(%{s | next_id: s.next_id + 1}, p, to, object, position)
 
     # 701.58b: a permanent card put into a player's graveyard from anywhere (descend).
@@ -265,6 +270,16 @@ defmodule Doppelgang.State do
         else: s
 
     {object, s}
+  end
+
+  # 614.1c: "Creatures your opponents control enter tapped", from another permanent.
+  defp others_enter_tapped?(s, object) do
+    Enum.any?(s.battlefield, fn o ->
+      Enum.any?(
+        o.card.others_enter_tapped,
+        &Doppelgang.Target.matches?(s, object, &1, o.controller, o.id)
+      )
+    end)
   end
 
   @doc """

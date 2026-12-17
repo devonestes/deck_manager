@@ -15,7 +15,7 @@ defmodule Doppelgang.Oracle.Object do
       adjective  := colour ["or" colour] | non-X | "tapped" | "untapped"
                   | "attacking" | "blocking" | "attacking or blocking" | "modified"
                     (optionally followed by a comma)
-      noun-list  := noun+ (("," | "or" | ", or" | "and/or" | ", and/or") noun+)*
+      noun-list  := noun+ (("," | "or" | ", or" | "and/or" | ", and/or") [non-X] noun+)*
                     ("and" joins too when nothing is targeted)
       noun       := card type | subtype | card | permanent | spell | player
                   | opponent | ability | activated | triggered
@@ -136,7 +136,28 @@ defmodule Doppelgang.Oracle.Object do
         if(subtypes == [], do: [], else: [{:subtypes, subtypes}]) ++
         token ++ object.qualifiers
 
-    kind(nouns, filters)
+    if Enum.any?(nouns, fn group -> Enum.any?(group, &match?({:filter, _}, &1)) end),
+      do: kinds_with_adjectives(nouns, filters),
+      else: kind(nouns, filters)
+  end
+
+  # "Creatures and nonbasic lands": a permanent of one of these card types, each with its
+  # own adjectives (`{:any_of, [filters]}`, see `Doppelgang.Target`).
+  defp kinds_with_adjectives(nouns, filters) do
+    groups =
+      Enum.map(nouns, fn group ->
+        {adjectives, kind} = Enum.split_with(group, &match?({:filter, _}, &1))
+
+        case kind do
+          [{:type, type}] when type in @type_atoms ->
+            [{:types, [type]} | for({:filter, f} <- adjectives, do: f)]
+
+          _ ->
+            nil
+        end
+      end)
+
+    if nil in groups, do: :error, else: {:ok, {:permanent, [{:any_of, groups} | filters]}}
   end
 
   # 111.1: "a creature token", "a token": a permanent that's a token, of that kind.
@@ -302,6 +323,16 @@ defmodule Doppelgang.Oracle.Object do
           :error ->
             {[group], plural, rest}
         end
+    end
+  end
+
+  # "creatures and nonbasic lands": an adjective of one noun of the list (`{:filter, f}`).
+  defp group([{:non, _} = adjective, next | rest] = tokens, [], plural) do
+    with {filter, []} <- adjective([adjective]),
+         {noun, plural?} <- noun(next) do
+      group(rest, [noun, {:filter, filter}], plural or plural?)
+    else
+      _ -> {[], plural, tokens}
     end
   end
 
