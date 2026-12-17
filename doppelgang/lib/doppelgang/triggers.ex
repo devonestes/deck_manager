@@ -853,7 +853,8 @@ defmodule Doppelgang.Triggers do
         condition: Map.get(t.trigger, :condition),
         subject: Map.get(t, :subject),
         amount: Map.get(t, :amount),
-        modes: Map.get(t.trigger, :modes)
+        modes: Map.get(t.trigger, :modes),
+        random: Map.get(t.trigger, :random)
       }
     }
 
@@ -878,11 +879,43 @@ defmodule Doppelgang.Triggers do
           end),
           do: {:modes, [i]}
 
-    if options == [] do
-      s = %{s | stack: Enum.reject(s.stack, &(&1.id == object.id)), pending: nil}
-      s |> State.event({:removed, object.card.name, object.id}) |> put_on_stack(rest, p)
-    else
-      %{s | pending: {:trigger_modes, object.controller, object.id, options, then}, priority: nil}
+    cond do
+      options == [] ->
+        s = %{s | stack: Enum.reject(s.stack, &(&1.id == object.id)), pending: nil}
+        s |> State.event({:removed, object.card.name, object.id}) |> put_on_stack(rest, p)
+
+      # 706.2: "choose one at random".
+      random?(s, object) ->
+        {i, rng} = :rand.uniform_s(length(options), s.rng)
+
+        s = %{
+          s
+          | rng: rng,
+            pending: {:trigger_modes, object.controller, object.id, options, then}
+        }
+
+        __MODULE__.apply(s, Enum.at(options, i - 1))
+
+      true ->
+        %{
+          s
+          | pending: {:trigger_modes, object.controller, object.id, options, then},
+            priority: nil
+        }
+    end
+  end
+
+  # "If you discarded a card this turn, you choose one instead."
+  defp random?(s, object) do
+    case Map.get(object.ability, :random) do
+      nil ->
+        false
+
+      :always ->
+        true
+
+      {:unless, c} ->
+        not Condition.holds?(s, c, object.controller, State.permanent(s, object.ability.source))
     end
   end
 

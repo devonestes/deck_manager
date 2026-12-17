@@ -163,4 +163,23 @@ defmodule Doppelgang.OnAStickR3RestBMoreTest do
       assert counters(s, stalker) == %{p1p1: 1}
     end
   end
+
+  describe "modes chosen at random (706.2)" do
+    test "Typhoid Mary's mode is random unless you discarded a card this turn" do
+      {s, first, _} = start()
+      {mary, s} = put(s, first, "Typhoid Mary, Fractured")
+      s = s |> to_attacks() |> act!({:attack, mary}) |> act!(:done)
+      refute decision(s).kind == :choose_modes
+      assert [%{modes: [_]}] = s.stack
+
+      {s, first, _} = start()
+      {mary, s} = put(s, first, "Typhoid Mary, Fractured")
+      s = to_attacks(s)
+      s = State.event(s, {:discard, first, "Plains"})
+      s = s |> act!({:attack, mary}) |> act!(:done)
+
+      assert %{kind: :choose_modes, options: [{:modes, [0]}, {:modes, [1]}, {:modes, [2]}]} =
+               decision(s)
+    end
+  end
 end

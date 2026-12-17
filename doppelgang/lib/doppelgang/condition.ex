@@ -147,6 +147,9 @@ defmodule Doppelgang.Condition do
   def holds?(game, {:opponent_life_at_most, n}, player, _object),
     do: Enum.any?(game.order, &(&1 != player and game.players[&1].life <= n))
 
+  def holds?(game, :discarded_this_turn, player, _object),
+    do: Enum.any?(this_turn(game), &match?({:discard, ^player, _}, &1))
+
   # 701.58b: a permanent card was put into the player's graveyard from anywhere.
   def holds?(game, :descended_this_turn, player, _object),
     do: Enum.any?(this_turn(game), &(&1 == {:descended, player}))

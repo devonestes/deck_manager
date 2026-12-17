@@ -57,3 +57,10 @@ Creature — Goblin Rogue 1/1
 Menace
 At the beginning of your end step, if you descended this turn, put a +1/+1 counter on this creature. (You descended if a permanent card was put into your graveyard from anywhere.)
 {2}{B}, Sacrifice this creature: Target creature gets -X/-X until end of turn, where X is this creature's power.
+
+Typhoid Mary, Fractured {1}{B}{R}
+Legendary Creature — Mutant Villain 3/3
+Whenever Typhoid Mary attacks, choose one at random. If you discarded a card this turn, you choose one instead.
+• Mary — Create a Treasure token.
+• Typhoid Mary — Draw a card.
+• Bloody Mary — Each opponent loses 2 life and you gain 2 life.

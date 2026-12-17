@@ -303,6 +303,8 @@ defmodule Doppelgang.Oracle do
     {modes, {targets, tokens}} =
       Enum.map_reduce(lines, {[], %{}}, fn
         "• " <> text, {targets, tokens} ->
+          # A mode's name ("• Mary — Create a Treasure token.") has no rules meaning.
+          text = String.replace(text, ~r/^[A-Z][A-Za-z' ]* — /, "")
           ctx = effect(text, targets, overrides)
 
           mode = %{
@@ -320,9 +322,11 @@ defmodule Doppelgang.Oracle do
   end
 
   # 700.2, 603.3c: a modal triggered ability, "When ..., choose one —" with its modes on the
-  # lines after it: one line, the modes after newlines, for `line/3`.
+  # lines after it: one line, the modes after newlines, for `line/3`. 706.2: "choose one at
+  # random[. If <condition>, you choose one instead.]".
+  @modal_header ~r/, choose one(?: —| at random\.(?: If [^,]+, you choose one instead\.)?)$/
   defp modal_abilities([line | rest]) do
-    if String.ends_with?(line, ", choose one —") do
+    if Regex.match?(@modal_header, line) do
       {modes, rest} = Enum.split_while(rest, &String.starts_with?(&1, "• "))
       [Enum.join([line | modes], "\n") | modal_abilities(rest)]
     else
@@ -1052,9 +1056,26 @@ defmodule Doppelgang.Oracle do
 
       # 700.2, 603.3c: a modal triggered ability; its modes are chosen as it's put on the
       # stack.
-      match = Regex.run(~r/^(?:When|Whenever|At) (.+?), choose one —\n(.+)$/s, line) ->
-        [_, event, modes] = match
+      match =
+          Regex.run(
+            ~r/^(?:When|Whenever|At) (.+?), choose one( —| at random\.(?: If ([^,]+), you choose one instead\.)?)\n(.+)$/s,
+            line
+          ) ->
+        [_, event, how, unless, modes] =
+          case match do
+            [_, event, how, modes] -> [nil, event, how, nil, modes]
+            match -> match
+          end
+
         events = events(event)
+
+        # 706.2: modes chosen at random, unless the condition holds as it's put on the stack.
+        random =
+          cond do
+            how == " —" -> %{}
+            unless in [nil, ""] -> %{random: :always}
+            true -> %{random: {:unless, condition(unless)}}
+          end
 
         {modes, targets, mode_tokens} =
           modes(String.split(modes, "\n"), trigger_overrides(events))
@@ -1063,7 +1084,11 @@ defmodule Doppelgang.Oracle do
 
         triggers =
           for e <- events,
-              do: e |> trigger(targets, effects) |> Map.merge(%{modes: modes, choose: 1})
+              do:
+                e
+                |> trigger(targets, effects)
+                |> Map.merge(%{modes: modes, choose: 1})
+                |> Map.merge(random)
 
         {add(card, :triggers, triggers), spell_text, Map.merge(tokens, mode_tokens)}
 
