@@ -2031,6 +2031,32 @@ defmodule Doppelgang.Resolution do
 
   # 603.12: a reflexive triggered ability triggers now, and goes on the stack next time a
   # player would receive priority.
+  # "When you discard a card this way": only if this spell or ability discarded one; the
+  # ability's amount is that card's mana value.
+  defp apply_effect(s, {:reflexive, %{on: :discard} = trigger}, spell, nil) do
+    discarded =
+      s.events
+      |> Enum.take_while(
+        &(not match?(
+            {kind, _, id} when kind in [:resolve, :resolve_ability] and id == spell.id,
+            &1
+          ))
+      )
+      |> Enum.find_value(fn
+        {:discard, p, name} when p == spell.controller -> name
+        _ -> nil
+      end)
+
+    if discarded do
+      trigger =
+        trigger |> Map.delete(:on) |> Map.put(:amount, Card.mana_value(Card.get_any(discarded)))
+
+      apply_effect(s, {:reflexive, trigger}, spell, nil)
+    else
+      s
+    end
+  end
+
   defp apply_effect(s, {:reflexive, trigger}, spell, nil) do
     source = if spell.ability, do: spell.ability.source, else: spell.id
     State.event(s, {:reflexive, spell.controller, source, spell.card.name, trigger})

@@ -301,8 +301,11 @@ defmodule Doppelgang.Triggers do
       echo ++ rebound
   end
 
-  defp triggered(_s, {:reflexive, p, source, name, trigger}),
-    do: [ability(p, source, Card.get_any(name), Map.put(trigger, :when, :reflexive))]
+  defp triggered(_s, {:reflexive, p, source, name, trigger}) do
+    a = ability(p, source, Card.get_any(name), Map.put(trigger, :when, :reflexive))
+    # "When you discard a card this way": that card's mana value.
+    [if(n = trigger[:amount], do: Map.put(a, :amount, n), else: a)]
+  end
 
   defp triggered(s, {:step, :end_of_combat}), do: sacrifice_now(s, :end_of_combat)
 

@@ -1863,6 +1863,22 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # "Until end of turn, whenever a Kraken, Leviathan, or Serpent attacks, draw a card": the
+  # event "... this turn" ends at the first comma after which it reads.
+  defp until_end_of_turn_whenever("until end of turn, whenever " <> rest) do
+    parts = String.split(rest, ", ")
+
+    Enum.find_value(1..(length(parts) - 1)//1, fn i ->
+      {event, then} = Enum.split(parts, i)
+      event = Enum.join(event, ", ") <> " this turn"
+
+      if Trigger.delayed(event) != :error,
+        do: [rest, event, Enum.join(then, ", ")]
+    end)
+  end
+
+  defp until_end_of_turn_whenever(_text), do: nil
+
   defp trailing_condition(text) do
     with [_, then, condition] <- Regex.run(~r/^([^,]+) if ([^,]+)$/, text),
          false <- String.ends_with?(then, " instead"),
@@ -2630,6 +2646,18 @@ defmodule Doppelgang.Oracle do
     })
   end
 
+  # 603.12: "When you discard a card this way, ...": a reflexive triggered ability that
+  # triggers if what came before discarded a card; "that card" is the card discarded.
+  defp sentences(["when you discard a card this way, " <> text | rest], ctx) do
+    inner = effect(text, [], %{event_amount: true})
+    trigger = %{targets: inner.targets, effects: inner.effects, on: :discard}
+
+    sentences(rest, %{
+      emit(ctx, {:reflexive, trigger})
+      | tokens: Map.merge(ctx.tokens, inner.tokens)
+    })
+  end
+
   # "Draw a card if it was attacking. Otherwise, each opponent loses 1 life": one effect or
   # the other, by a condition as it resolves.
   defp sentences([sentence, "otherwise, " <> otherwise | rest] = all, ctx) do
@@ -2760,7 +2788,9 @@ defmodule Doppelgang.Oracle do
 
       # 603.7: "Whenever a nontoken creature you control dies this turn, ...", a delayed
       # triggered ability.
-      match = Regex.run(~r/^whenever (.+? this turn), (.+)$/, text) ->
+      match =
+          Regex.run(~r/^whenever (.+? this turn), (.+)$/, text) ||
+            until_end_of_turn_whenever(text) ->
         [_, event, then] = match
 
         event =
@@ -4031,6 +4061,10 @@ defmodule Doppelgang.Oracle do
         emit(%{ctx | paid: false}, {:pay_any_energy, {:damage, :paid, to}})
 
       {:that_much, {:ok, to, %{event_amount: true} = ctx}} ->
+        emit(ctx, {:damage, {:amount, :event}, to})
+
+      # "That card's mana value": of the card the event was about.
+      {{:quantity, {:mana_value, :that_card}}, {:ok, to, %{event_amount: true} = ctx}} ->
         emit(ctx, {:damage, {:amount, :event}, to})
 
       {:that_much, _} ->

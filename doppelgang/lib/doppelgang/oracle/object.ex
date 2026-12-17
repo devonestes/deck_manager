@@ -22,6 +22,7 @@ defmodule Doppelgang.Oracle.Object do
                   | opponent | ability | activated | triggered
                   | token (last: "creature token", filter `:token`)
       qualifier  := "you control" | "they control" | "an opponent controls" | "you don't control"
+                  | "that isn't" ("a" | "an") subtype (("," | "or" | ", or") subtype)*
                   | "your opponents control" | "defending player controls"
                   | "target player controls" | "target opponent controls"
                   | "that player controls"
@@ -380,15 +381,32 @@ defmodule Doppelgang.Oracle.Object do
 
   ## Qualifiers
 
+  defp not_subtypes([{:subtype, s}, :comma, {:word, "or"} | rest], acc),
+    do: not_subtypes(rest, [s | acc])
+
+  defp not_subtypes([{:subtype, s}, :comma | rest], acc), do: not_subtypes(rest, [s | acc])
+  defp not_subtypes([{:subtype, s}, {:word, "or"} | rest], acc), do: not_subtypes(rest, [s | acc])
+  defp not_subtypes([{:subtype, s} | rest], acc), do: {Enum.reverse([s | acc]), rest}
+  defp not_subtypes(_tokens, _acc), do: {[], []}
+
   defp qualifiers(tokens, acc, other) do
     case qualifier(tokens) do
       {:other, rest} -> qualifiers(rest, acc, true)
+      {{:all, filters}, rest} -> qualifiers(rest, Enum.reverse(filters) ++ acc, other)
       {filter, rest} -> qualifiers(rest, [filter | acc], other)
       nil -> {Enum.reverse(acc), other, tokens}
     end
   end
 
   defp qualifier([{:word, "you"}, {:word, "control"} | rest]), do: {{:controller, :you}, rest}
+
+  # "That isn't a Kraken, Leviathan, Merfolk, Octopus, or Serpent": none of them.
+  defp qualifier([{:word, "that"}, {:word, "isn't"}, {:word, a} | rest]) when a in ["a", "an"] do
+    case not_subtypes(rest, []) do
+      {[_ | _] = subtypes, rest} -> {{:all, for(s <- subtypes, do: {:not_subtype, s})}, rest}
+      _ -> nil
+    end
+  end
 
   # "Any opponent may tap an untapped creature they control": the player doing it, whose
   # side it's seen from as "you control" is.
@@ -628,6 +646,15 @@ defmodule Doppelgang.Oracle.Object do
       # "Target Forest" (305.6), "an Eldrazi" (205.3m).
       [{:subtype, subtype}] when init == [] ->
         {:ok, {:permanent, [{:subtype, subtype} | filters]}}
+
+      # "A Kraken, Leviathan, or Serpent": one with any of those subtypes.
+      [{:subtype, subtype}] ->
+        if Enum.all?(init, &match?([{:subtype, _}], &1)) do
+          subtypes = for([{:subtype, s}] <- init, do: s) ++ [subtype]
+          {:ok, {:permanent, [{:subtypes, subtypes} | filters]}}
+        else
+          :error
+        end
 
       [{:type, type}] when type in @type_atoms and not graveyard? ->
         with {:ok, types} <- types(init, false),

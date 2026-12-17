@@ -9,7 +9,7 @@ defmodule Doppelgang.Oracle.Quantity do
       quantity := N "plus" quantity | "twice" quantity
                 | "your devotion to" colour
                 | ("~'s" | "its") "power" | "that creature's power" | "its toughness"
-                | "the mana value of the exiled card"
+                | "the mana value of the exiled card" | "that card's mana value"
                 | "the number of" count
       each     := "for each" count
       count    := [counter] counter(s) "on ~"
@@ -90,6 +90,9 @@ defmodule Doppelgang.Oracle.Quantity do
         {:noun, :card} | rest
       ]),
       do: {:ok, :exiled_mana_value, rest}
+
+  def parse([{:word, "that"}, {:word, "card's"}, {:word, "mana"}, {:word, "value"} | rest]),
+    do: {:ok, {:mana_value, :that_card}, rest}
 
   def parse(_tokens), do: :error
 

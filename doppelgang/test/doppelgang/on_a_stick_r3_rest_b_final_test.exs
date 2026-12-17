@@ -135,4 +135,42 @@ defmodule Doppelgang.OnAStickR3RestBFinalTest do
       assert {:play_exiled_land, exiled.id} in options(s)
     end
   end
+
+  describe "a reflexive trigger on a discard (Summon: Kujata III)" do
+    test "deals damage equal to the discarded card's mana value to each opponent" do
+      {s, first, second} = start()
+      {_saga, s} = put(s, first, "Summon: Kujata", counters: %{lore: 2})
+      {bears, s} = give(s, first, "Grizzly Bears")
+      s = pass_until(s, &(&1.turn == 1 and &1.step == :main1 and &1.stack != [])) |> resolve()
+      assert decision(s).kind == :discard
+      s = s |> act!({:discard, bears}) |> resolve()
+      assert life(s, second) == 18
+    end
+  end
+
+  describe "Summon: Leviathan" do
+    test "I returns each creature that isn't a Kraken, Leviathan, Merfolk, Octopus, or Serpent" do
+      {s, first, second} = start()
+      {saga, s} = give(s, first, "Summon: Leviathan")
+      s = lands(s, first, "Island", 6)
+      {bear, s} = put(s, second, "Grizzly Bears")
+      {kraken, s} = put(s, second, "Reservoir Kraken")
+      s = s |> pass_until(at(1, :main1)) |> cast(saga) |> resolve() |> resolve()
+      refute on_battlefield?(s, bear)
+      assert on_battlefield?(s, kraken)
+      assert Enum.any?(s.battlefield, &(&1.card.name == "Summon: Leviathan"))
+    end
+
+    test "II: until end of turn, whenever a Kraken attacks, draw a card" do
+      {s, first, _second} = start()
+      {_saga, s} = put(s, first, "Summon: Leviathan", counters: %{lore: 1})
+      {kraken, s} = put(s, first, "Reservoir Kraken")
+      s = pass_until(s, &(&1.turn == 1 and &1.step == :main1 and &1.stack != [])) |> resolve()
+      hand = length(State.player(s, first).hand)
+      s = pass_until(s, &(&1.step == :declare_attackers and &1.pending != nil))
+      s = s |> act!({:attack, kraken}) |> act!(:done)
+      s = pass_until(s, &(&1.stack != [])) |> resolve()
+      assert length(State.player(s, first).hand) == hand + 1
+    end
+  end
 end
