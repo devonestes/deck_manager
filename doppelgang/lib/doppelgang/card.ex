@@ -27,7 +27,15 @@ defmodule Doppelgang.Card do
   includes `:exile_from_graveyard`. An ability with `sorcery: true` can be
   activated only when its controller could cast a sorcery (602.5d); one
   with `once: true` only once each turn (602.5b).
-  `ward` is the cost of its ward ability (702.21), if it has one.
+  `ward` is the cost of its ward ability (702.21), if it has one: mana, or
+  `{:action, action}` for another cost, a `{:may, ...}` action of the
+  player whose spell or ability targets it (`[{:discard_one, :any}]`,
+  `[{:sacrifice_one, requirement}]`).
+  `plot` is its plot cost (702.170), mana; `madness` its madness cost
+  (702.35), mana (discarded, it's exiled instead and may be cast for it).
+  `prevents`: its static prevention effects (615.1a), each `%{damage: :any |
+  :combat | :noncombat, to: requirement}` ("Prevent all noncombat damage that
+  would be dealt to other creatures you control", `Doppelgang.Damage`).
 
   `cda: {[:power] or [:power, :toughness], amount}`: a characteristic-defining
   ability (604.3) setting a "*" power (and toughness) to an amount, as for an
@@ -172,9 +180,10 @@ defmodule Doppelgang.Card do
     * `{:counter, target}` (701.6), `{:counter_unless_pays, cost, target}`:
       unless the spell's controller pays the cost (118.12)
     * `{:reveal_hand, target}`: that player reveals their hand
-    * `{:choose_discard, target, kind}` (`:noncreature_nonland` or `:nonland`): the
-      spell's controller chooses such a card from that player's hand, and they
-      discard it
+    * `{:choose_from_hand, target, kind, to}` (`:noncreature_nonland` or
+      `:nonland`): the spell's controller chooses such a card from that
+      player's hand, and they discard it (`to` `:discard`) or it's exiled
+      (`:exile`)
     * `{:discard, n, who}`: that player discards `n` cards of their choice (701.9)
     * `{:discard_hand, who}`: that player discards their hand (701.9a)
     * `{:draw, n, who}` (121), `{:gain_life, n, who}`, `{:lose_life, n, who}` (119);
@@ -308,7 +317,29 @@ defmodule Doppelgang.Card do
     impending: nil,
     impended: false,
     flash_for: [],
-    cda: nil
+    cda: nil,
+    prevents: [],
+    plot: nil,
+    madness: nil,
+    # 707: the card a copy was before it became one (`Doppelgang.Copy`).
+    original: nil,
+    enters_as_copy: nil,
+    offspring: nil,
+    squad: nil,
+    prototype: nil,
+    prototyped: false,
+    # 702.52: dredge N.
+    dredge: nil,
+    # 702.151: has reconfigure; while attached it isn't a creature (`reconfigured/2`).
+    reconfigure: false,
+    reconfigured: false,
+    # Alternative costs it may also be cast for from its owner's graveyard ("you may cast
+    # this card from your graveyard using its warp ability").
+    from_graveyard_with: [],
+    # "Once during each of your turns, you may cast a permanent spell with mana value 2 or
+    # less from your graveyard": `%{type: type, max: mana_value}`, a permission its
+    # controller uses once a turn (`Object.permission_used`).
+    graveyard_casting: nil
   ]
 
   defstruct @fields
@@ -471,7 +502,7 @@ defmodule Doppelgang.Card do
       Enum.any?(effects, &match?({:pay_any_energy, {:damage, _, _}}, &1)) -> :burn
       Enum.any?(kinds, &(&1 in [:destroy, :exile, :return_to_hand])) -> :removal
       Enum.any?(effects, &match?({:pump, _, t, _} when t < 0, &1)) -> :removal
-      Enum.any?(kinds, &(&1 in [:choose_discard, :discard])) -> :discard
+      Enum.any?(kinds, &(&1 in [:choose_from_hand, :discard])) -> :discard
       Enum.any?(kinds, &(&1 in [:pump, :grant, :put_counters])) -> :pump
       :tap in kinds -> :tap
       :draw in kinds -> :draw
@@ -585,6 +616,39 @@ defmodule Doppelgang.Card do
   """
   def bestowed(%__MODULE__{} = card),
     do: %{card | types: [:enchantment], subtypes: [:aura], enchant: :creature, bestowed: true}
+
+  @doc """
+  The card as a spell cast this way: bestowed (`bestowed/1`), prototyped
+  (`prototyped/1`), or as it is.
+  """
+  def cast_as(card, :bestow), do: bestowed(card)
+  def cast_as(card, :prototype), do: prototyped(card)
+  def cast_as(card, _method), do: card
+
+  @doc """
+  702.160a, 718.3b: a card cast prototyped has its prototype's mana cost,
+  power and toughness, and the colours of that mana cost; it keeps its
+  other characteristics. `prototyped` marks it; it's the printed card again
+  anywhere but on the stack and the battlefield (718.4), and its copiable
+  values are the prototyped ones (718.3c).
+  """
+  def prototyped(%__MODULE__{prototype: %{cost: cost, power: p, toughness: t}} = card),
+    do: %{card | mana_cost: cost, power: p, toughness: t, colours: nil, prototyped: true}
+
+  @doc """
+  702.151b: an Equipment with reconfigure isn't a creature while it's
+  attached to a creature; `reconfigured` marks it. Unattached, it's a
+  creature again.
+  """
+  def reconfigured(%__MODULE__{reconfigure: false} = card, _attached?), do: card
+
+  def reconfigured(%__MODULE__{} = card, true),
+    do: %{card | types: card.types -- [:creature], reconfigured: true}
+
+  def reconfigured(%__MODULE__{reconfigured: true} = card, false),
+    do: %{card | types: card.types ++ [:creature], reconfigured: false}
+
+  def reconfigured(card, false), do: card
 
   @doc """
   702.176a: a permanent cast for its impending cost (`impending` is its

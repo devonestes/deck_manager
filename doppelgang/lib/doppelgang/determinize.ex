@@ -130,6 +130,8 @@ defmodule Doppelgang.Determinize do
       mulligans: public.mulligans,
       drew_from_empty: public.drew_from_empty,
       energy: Map.get(public, :energy, 0),
+      speed: Map.get(public, :speed),
+      speed_turn: Map.get(public, :speed_turn),
       known_top: if(p == view.player, do: length(Map.get(view, :library_top, [])), else: 0)
     }
 

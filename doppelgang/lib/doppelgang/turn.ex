@@ -6,7 +6,7 @@ defmodule Doppelgang.Turn do
   to make or the game is over.
   """
 
-  alias Doppelgang.{Card, Characteristics, Combat, State, Target, Triggers}
+  alias Doppelgang.{Card, Characteristics, Combat, Copy, State, Target, Triggers}
 
   @steps [
     :untap,
@@ -78,7 +78,23 @@ defmodule Doppelgang.Turn do
       # 514.3a: players had priority in the cleanup step, so another one follows.
       _ when s.step == :cleanup -> enter(s, :cleanup)
       nil -> begin_turn(s, State.next_player(s, s.active))
+      :end -> s |> end_copies(:end_step) |> enter(:end)
       step -> enter(s, step)
+    end
+  end
+
+  # 707.2: copy effects that last until now end; each copy is its own card again.
+  defp end_copies(s, until) do
+    if Enum.any?(s.battlefield, &(&1.copy_until == until)) do
+      State.put_battlefield(
+        s,
+        Enum.map(s.battlefield, fn
+          %{copy_until: ^until} = o -> %{o | card: Copy.original(o.card), copy_until: nil}
+          o -> o
+        end)
+      )
+    else
+      s
     end
   end
 
@@ -123,8 +139,17 @@ defmodule Doppelgang.Turn do
   # 504.1: the active player draws. 103.8a: in a two-player game the starting
   # player skips the draw on their first turn.
   defp start(s, :draw) do
-    s = if s.turn == 1, do: s, else: State.draw(s, s.active)
-    give_priority(s, s.active)
+    cond do
+      s.turn == 1 ->
+        give_priority(s, s.active)
+
+      # 702.52a: a card with dredge may replace the draw.
+      (ids = State.dredgeable(s, s.active)) != [] ->
+        %{s | pending: {:dredge, s.active, ids, s.active}, priority: nil}
+
+      true ->
+        s |> State.draw(s.active) |> give_priority(s.active)
+    end
   end
 
   # 508.1, 509.1, 510.1: the turn-based actions of the combat steps.
@@ -185,7 +210,11 @@ defmodule Doppelgang.Turn do
   # gained until end of turn goes back (layer 2): the permanent's controller changes, so
   # it's summoning sick until its controller's next turn (302.6).
   def finish_cleanup(%State{} = s) do
-    battlefield = for o <- s.battlefield, do: %{o | damage: 0, deathtouched: false}
+    s = end_copies(s, :end_of_turn)
+
+    battlefield =
+      for o <- s.battlefield, do: %{o | damage: 0, deathtouched: false, saddled: false}
+
     returned = for %{control: p, object: id} <- s.effects, do: {id, p}
 
     battlefield =
@@ -196,7 +225,10 @@ defmodule Doppelgang.Turn do
         end
       end
 
-    effects = Enum.filter(s.effects, &match?(%{until: {:next_turn, _}}, &1))
+    # 514.2: "until end of turn" effects end; 611.2a: those with no duration don't.
+    effects =
+      Enum.filter(s.effects, &match?(%{until: until} when until != :end_of_turn, &1))
+
     s = %{s | battlefield: battlefield, effects: effects, pending: nil}
     before = s.event_count
     s = s |> Triggers.detect() |> check_state_based_actions()
@@ -227,10 +259,16 @@ defmodule Doppelgang.Turn do
     # 614.12, 614.1c: a shockland's "you may pay 2 life. If you don't, it enters tapped" is
     # chosen at the same moment, for the same reason: nothing has seen it untapped yet. One
     # that entered tapped anyway, or whose controller can't pay (119.4), stays or is tapped.
+    # 707.9, 614.1c: "You may have this creature enter as a copy of ..." is chosen at the
+    # same moment, for the same reason: nothing has seen it as itself yet.
+    copy = Enum.find(s.battlefield, &(&1.copy_choice != nil))
     colour = Enum.find(s.battlefield, &(&1.colour == nil and &1.card.choose_colour))
     shock = Enum.find(s.battlefield, &(&1.pay_life_or_tap != nil))
 
     cond do
+      copy ->
+        %{s | pending: {:enter_as_copy, copy.controller, copy.id, p}, priority: nil}
+
       colour ->
         %{s | pending: {:choose_colour, colour.controller, colour.id, p}, priority: nil}
 
@@ -272,7 +310,7 @@ defmodule Doppelgang.Turn do
     with {[], s} <- destroy_creatures(s),
          {[], s} <- detach(s),
          {[], s} <- finish_sagas(s) do
-      s |> remove_tokens() |> annihilate_counters() |> check_players()
+      s |> remove_tokens() |> annihilate_counters() |> speed() |> check_players()
     else
       # 603.2: what these actions did triggers abilities from the game as it is now.
       {_changed, s} -> s |> Triggers.detect() |> check_state_based_actions()
@@ -330,7 +368,7 @@ defmodule Doppelgang.Turn do
   defp detach_wrong(s, o) do
     if :aura in o.card.subtypes,
       do: s |> State.leave_battlefield(o, :graveyard) |> elem(1),
-      else: State.update_permanent(s, o.id, &%{&1 | attached_to: nil})
+      else: State.set_attached(s, o.id, nil)
   end
 
   defp attached_legally?(s, o) do
@@ -421,6 +459,26 @@ defmodule Doppelgang.Turn do
     toughness <= 0 or
       ((o.damage >= toughness or (o.deathtouched and o.damage > 0)) and
          not Characteristics.has?(s, o, :indestructible))
+  end
+
+  # 702.179a: "Start your engines!": a player with no speed who controls a permanent with it
+  # has speed 1. 702.179c (taken as done at once rather than as a triggered ability):
+  # "whenever one or more opponents lose life during your turn, if your speed is less than
+  # 4, your speed increases by 1. This ability triggers only once each turn."
+  defp speed(s) do
+    s =
+      Enum.reduce(s.battlefield, s, fn o, s ->
+        if :start_your_engines in o.card.keywords and State.player(s, o.controller).speed == nil,
+          do: State.update_player(s, o.controller, &%{&1 | speed: 1}),
+          else: s
+      end)
+
+    active = State.player(s, s.active)
+
+    if active.speed in 1..3 and active.speed_turn != s.turn and
+         State.opponent_lost_life?(s, s.active),
+       do: State.update_player(s, s.active, &%{&1 | speed: &1.speed + 1, speed_turn: s.turn}),
+       else: s
   end
 
   # 704.5a: a player with 0 or less life loses. 704.5b: a player who drew from an empty

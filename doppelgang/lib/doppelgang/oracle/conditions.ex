@@ -22,6 +22,8 @@ defmodule Doppelgang.Oracle.Conditions do
                  | "an opponent lost" N "or more life this turn"
                  | "a" type "entered the battlefield under your control this turn"
                  | "X is" N "or more"
+                 | "its" ("offspring" | "squad") "cost was paid"
+                 | "~ is attached to" object
                  | a fixed phrase ("you're the monarch", "it's your turn", ...)
 
   `read/1` gives the term `Doppelgang.Condition.holds?/4` checks (see there),
@@ -31,6 +33,9 @@ defmodule Doppelgang.Oracle.Conditions do
   alias Doppelgang.Oracle.{Lexer, Object, Quantity, Words}
 
   @type_atoms Map.values(Words.types())
+
+  # Optional additional costs whose payment a permanent remembers (`Object.paid`).
+  @paid_costs %{"offspring" => :offspring, "squad" => :squad}
 
   # Conditions said in one way only, as tokens.
   @fixed [
@@ -242,6 +247,24 @@ defmodule Doppelgang.Oracle.Conditions do
        ])
        when is_integer(n),
        do: {:ok, {:mana_spent_at_least, n}, rest}
+
+  # 301.5, 303.4: "~ is attached to a creature you control".
+  defp clause_of([:self, {:word, "is"}, {:word, "attached"}, {:word, "to"} | rest]) do
+    with {:ok, %Object{determiner: :a} = object, rest} <- Object.parse(rest),
+         {:ok, requirement} <- Object.requirement(object),
+         do: {:ok, {:attached_to, requirement}, rest}
+  end
+
+  # 702.175a, 702.157a: "if its offspring cost was paid", an optional additional cost.
+  defp clause_of([
+         {:word, "its"},
+         {:word, keyword},
+         {:word, "cost"},
+         {:word, "was"},
+         {:word, "paid"} | rest
+       ])
+       when is_map_key(@paid_costs, keyword),
+       do: {:ok, {:paid, @paid_costs[keyword]}, rest}
 
   # "{W}{W} was spent to cast it" (601.2h): that much mana of one colour.
   defp clause_of([{:mana, colour} | _] = tokens) when colour in [:W, :U, :B, :R, :G] do

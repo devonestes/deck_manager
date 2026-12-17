@@ -68,7 +68,7 @@ defmodule Doppelgang.Oracle.Words do
   @subtypes Map.new(
               ~w(plains island swamp mountain forest desert gate
                  arcane clue food blood treasure map spawn scion aura equipment vehicle spacecraft
-                 germ glimmer rebel adventure omen saga
+                 shard germ glimmer rebel adventure omen saga
                  angel ape army artificer assassin bear beast berserker bird boar brushwagg cat
                  citizen cleric construct crab dauthi demon detective devil dinosaur dog drake drone
                  dragon druid dryad dwarf eldrazi elemental elephant elf faerie fish flagbearer fox
@@ -87,7 +87,8 @@ defmodule Doppelgang.Oracle.Words do
   # Subtypes that aren't creature types (205.3g-i, 205.3k): land, artifact, enchantment and
   # spell types.
   @noncreature_subtypes ~w(plains island swamp mountain forest desert gate arcane adventure omen
-                           clue food blood treasure map equipment vehicle spacecraft aura saga)a
+                           clue food blood treasure map equipment vehicle spacecraft aura saga
+                           shard)a
 
   @counter_kinds %{
     "+1/+1" => :p1p1,
@@ -97,7 +98,8 @@ defmodule Doppelgang.Oracle.Words do
     "charge" => :charge,
     "fade" => :fade,
     "stun" => :stun,
-    "nest" => :nest
+    "nest" => :nest,
+    "level" => :level
   }
 
   # Nouns for objects that aren't a card type or subtype: "target card", "a spell".

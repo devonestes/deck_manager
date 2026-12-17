@@ -5,11 +5,13 @@ defmodule Doppelgang.Oracle.Object do
   creature or Vehicle", "a creature card with mana value 3 or less from your
   graveyard"), over the tokens of `Doppelgang.Oracle.Lexer`:
 
-      object     := determiner ["other"] adjective* noun-list qualifier*
+      object     := one ["or" adjective* noun-list qualifier+]   (one with a qualifier)
+      one        := determiner ["other"] adjective* noun-list qualifier*
                   | "any target"
       determiner := ["each of"] count ["other"] "target" | "another target"
                   | "one other target"
-                  | "each" | "all" | "a" | "an" | "another" | "one or more" | N
+                  | "each" | "all" | "a" | "an" | "any" | "another" | "one or more" | N
+                  | "any number of"
                   | (nothing: "creatures you control")
       count      := (nothing: one) | N | "up to" N | "any number of" | "one or two"
       adjective  := colour ["or" colour] | non-X | "tapped" | "untapped"
@@ -25,10 +27,13 @@ defmodule Doppelgang.Oracle.Object do
                   | "that player controls"
                   | "from your graveyard" | "from a graveyard" | "from graveyards"
                   | "with power N or less" | "with power N or greater"
+                  | "with lesser power" | "with greater power"   (than ~'s)
                   | "with total power and toughness N or less"
                   | "with mana value N or less" | "with mana value X"
                   | "with" keyword | "without" keyword | "other than ~"
                   | "with a" counter "on it" | "with" counters "on them"
+                  | "with counters on them" | ("on" | "from") "the battlefield"
+                  | "you own and control"
 
   `parse/1` reads the longest object at the start of a token list and
   returns it with the tokens after it; `requirement/1` turns it into the
@@ -57,6 +62,9 @@ defmodule Doppelgang.Oracle.Object do
     or `{:noun, _}` tokens ("artifact creature or Vehicle" is
     `[[{:type, :artifact}, {:type, :creature}], [{:subtype, :vehicle}]]`)
   * `plural`: whether a noun was plural
+  * `alternatives`: other objects it may be instead ("creature from the
+    battlefield or creature card from a graveyard"), each with its own
+    qualifiers; its requirement is `{:either, requirements}`
   """
   @type t :: %__MODULE__{}
 
@@ -67,7 +75,8 @@ defmodule Doppelgang.Oracle.Object do
             adjectives: [],
             nouns: [],
             qualifiers: [],
-            plural: false
+            plural: false,
+            alternatives: []
 
   @doc "The object at the start of `tokens`, and the tokens after it."
   @spec parse([Lexer.token()]) :: {:ok, t(), [Lexer.token()]} | :error
@@ -75,6 +84,26 @@ defmodule Doppelgang.Oracle.Object do
     do: {:ok, %__MODULE__{determiner: :any_target, count: {1, 1}}, rest}
 
   def parse(tokens) do
+    with {:ok, object, rest} <- parse_one(tokens) do
+      alternative(object, rest)
+    end
+  end
+
+  # "Target creature from the battlefield or creature card from a graveyard": one object of
+  # either kind, each with its own qualifiers.
+  defp alternative(%{qualifiers: [_ | _]} = object, [{:word, "or"} | more] = rest) do
+    case parse_one(more) do
+      {:ok, %{determiner: nil, qualifiers: [_ | _]} = other, rest} ->
+        {:ok, %{object | alternatives: [other]}, rest}
+
+      _ ->
+        {:ok, object, rest}
+    end
+  end
+
+  defp alternative(object, rest), do: {:ok, object, rest}
+
+  defp parse_one(tokens) do
     with {object, rest} <- determiner(tokens),
          {object, rest} = other(object, rest),
          {adjectives, rest} = adjectives(rest, []),
@@ -113,6 +142,17 @@ defmodule Doppelgang.Oracle.Object do
   @spec requirement(t()) :: {:ok, term()} | :error
   def requirement(%__MODULE__{determiner: :any_target}), do: {:ok, :any}
 
+  def requirement(%__MODULE__{alternatives: [_ | _] = others} = object) do
+    requirements =
+      for o <- [%{object | alternatives: []} | others] do
+        requirement(%{o | determiner: object.determiner, count: object.count})
+      end
+
+    if Enum.all?(requirements, &match?({:ok, _}, &1)),
+      do: {:ok, {:either, for({:ok, r} <- requirements, do: r)}},
+      else: :error
+  end
+
   # "Creatures target player controls": the effect reading it says which target.
   def requirement(%__MODULE__{qualifiers: qualifiers} = object) do
     if Enum.any?(qualifiers, &match?({:controller, w} when w in @players_named, &1)),
@@ -131,7 +171,8 @@ defmodule Doppelgang.Oracle.Object do
     filters =
       if(object.other, do: [:another], else: []) ++
         object.adjectives ++
-        if(subtypes == [], do: [], else: [{:subtypes, subtypes}]) ++ object.qualifiers
+        if(subtypes == [], do: [], else: [{:subtypes, subtypes}]) ++
+        List.delete(object.qualifiers, :on_battlefield)
 
     kind(nouns, filters)
   end
@@ -186,7 +227,11 @@ defmodule Doppelgang.Oracle.Object do
   defp other_determiner([{:word, "another"} | rest]),
     do: {%__MODULE__{determiner: :a, other: true}, rest}
 
-  defp other_determiner([{:word, a} | rest]) when a in ["a", "an"],
+  # "Exile any number of other nonland permanents you own and control": chosen, not targeted.
+  defp other_determiner([{:word, "any"}, {:word, "number"}, {:word, "of"} | rest]),
+    do: {%__MODULE__{determiner: :any_number}, rest}
+
+  defp other_determiner([{:word, a} | rest]) when a in ["a", "an", "any"],
     do: {%__MODULE__{determiner: :a}, rest}
 
   defp other_determiner([{:number, 1}, {:word, "or"}, {:word, "more"} | rest]),
@@ -322,13 +367,31 @@ defmodule Doppelgang.Oracle.Object do
 
   ## Qualifiers
 
+  # "Any creature on the battlefield": a permanent, as every requirement here is unless it
+  # says what zone.
+  defp qualifiers([{:word, on}, {:word, "the"}, {:word, "battlefield"} | rest], acc, other)
+       when on in ["on", "from"],
+       do: qualifiers(rest, [:on_battlefield | acc], other)
+
   defp qualifiers(tokens, acc, other) do
     case qualifier(tokens) do
-      {:other, rest} -> qualifiers(rest, acc, true)
-      {filter, rest} -> qualifiers(rest, [filter | acc], other)
-      nil -> {Enum.reverse(acc), other, tokens}
+      {:other, rest} ->
+        qualifiers(rest, acc, true)
+
+      {filters, rest} when is_list(filters) ->
+        qualifiers(rest, Enum.reverse(filters) ++ acc, other)
+
+      {filter, rest} ->
+        qualifiers(rest, [filter | acc], other)
+
+      nil ->
+        {Enum.reverse(acc), other, tokens}
     end
   end
+
+  # "Permanents you own and control".
+  defp qualifier([{:word, "you"}, {:word, "own"}, {:word, "and"}, {:word, "control"} | rest]),
+    do: {[{:owner, :you}, {:controller, :you}], rest}
 
   defp qualifier([{:word, "you"}, {:word, "control"} | rest]), do: {{:controller, :you}, rest}
 
@@ -371,6 +434,11 @@ defmodule Doppelgang.Oracle.Object do
        ])
        when is_integer(n) and b in ["less", "greater"],
        do: {{if(b == "less", do: :max_power, else: :min_power), n}, rest}
+
+  # 702.134a, 702.149a: "with lesser power", "with greater power", than the source's.
+  defp qualifier([{:word, "with"}, {:word, than}, {:word, "power"} | rest])
+       when than in ["lesser", "greater"],
+       do: {{:power_than_source, if(than == "lesser", do: :less, else: :greater)}, rest}
 
   defp qualifier([
          {:word, "with"},
@@ -420,6 +488,10 @@ defmodule Doppelgang.Oracle.Object do
          {:word, "them"} | rest
        ]),
        do: {{:counter, kind}, rest}
+
+  # "With counters on them": any kind.
+  defp qualifier([{:word, "with"}, {:word, "counters"}, {:word, "on"}, {:word, "them"} | rest]),
+    do: {{:counter, :any}, rest}
 
   defp qualifier([{:word, "other"}, {:word, "than"}, :self | rest]), do: {:other, rest}
 
@@ -516,6 +588,11 @@ defmodule Doppelgang.Oracle.Object do
       [{:type, type}, {:type, :creature}]
       when init == [] and type in @type_atoms and not graveyard? ->
         {:ok, {:creature, [{:types, [type]} | filters]}}
+
+      # "Target creature or Vehicle": one of those types, or that subtype.
+      [{:subtype, subtype}] when init != [] and not graveyard? ->
+        with {:ok, types} <- types(init, false),
+             do: {:ok, {:permanent, [{:or, [{:types, types}, {:subtype, subtype}]} | filters]}}
 
       # "Target Forest" (305.6), "an Eldrazi" (205.3m).
       [{:subtype, subtype}] when init == [] ->

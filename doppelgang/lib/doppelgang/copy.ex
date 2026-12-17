@@ -1,0 +1,52 @@
+defmodule Doppelgang.Copy do
+  @moduledoc """
+  Copies of objects (707).
+
+  An object's copiable values (707.2) are its `card`: the values printed on
+  it, as changed by other copy effects (a permanent that's a copy has the
+  copied card as its `card`) and by the exceptions of those effects (707.9b),
+  and a prototyped permanent's prototype characteristics (718.3c). Counters,
+  Auras, and every other effect (`Doppelgang.Characteristics`) aren't part
+  of them, since they're kept on the object and in the game's effects, not
+  on its card. Nor is being bestowed or impending (702.103b, 702.176a):
+  those come from how it was cast; nor an attached reconfigure Equipment's not
+  being a creature (702.151b).
+
+  A copy effect makes an object's card the copiable values of what it
+  copies, then the exceptions: `{:pt, power, toughness}` (base power and
+  toughness), `{:add_subtypes, subtypes}`, `{:not_supertype, supertype}` and
+  `{:keywords, keywords}` (707.9a, 707.9b). A card that's a copy keeps its
+  own card as `original`, which it is again when it leaves the battlefield
+  (400.7) or when a copy effect with a duration ends.
+  """
+
+  alias Doppelgang.{Card, Object}
+
+  @doc "The copiable values of an object (707.2), or of a card."
+  def copiable(%Object{card: card}), do: copiable(card)
+
+  def copiable(%Card{} = card),
+    do: %{Card.reconfigured(card, false) | bestowed: false, impended: false, original: nil}
+
+  @doc "The card `object` has while it's a copy of `card` with `exceptions`."
+  def become(%Object{card: own}, %Card{} = card, exceptions) do
+    copy = card |> copiable() |> except(exceptions)
+    %{copy | original: own.original || own}
+  end
+
+  @doc "A copy of `card` (a token's), with `exceptions` (707.9)."
+  def of(%Card{} = card, exceptions), do: card |> copiable() |> except(exceptions)
+
+  @doc "The card it was before any copy effect (and a no-op if there's none)."
+  def original(%Card{original: nil} = card), do: card
+  def original(%Card{original: card}), do: card
+
+  defp except(card, exceptions) do
+    Enum.reduce(exceptions, card, fn
+      {:pt, p, t}, card -> %{card | power: p, toughness: t, cda: nil}
+      {:add_subtypes, subtypes}, card -> %{card | subtypes: Enum.uniq(card.subtypes ++ subtypes)}
+      {:not_supertype, s}, card -> %{card | supertypes: card.supertypes -- [s]}
+      {:keywords, keywords}, card -> %{card | keywords: Enum.uniq(card.keywords ++ keywords)}
+    end)
+  end
+end

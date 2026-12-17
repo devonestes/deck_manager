@@ -159,7 +159,7 @@ defmodule Doppelgang.Agents.RulesCreaturesTest do
 
       decision = %Decision{
         player: first,
-        kind: :choose_discard,
+        kind: :choose_from_hand,
         options: [{:choose, counter}, {:choose, bolt}],
         context: %{player: second, revealed: revealed}
       }

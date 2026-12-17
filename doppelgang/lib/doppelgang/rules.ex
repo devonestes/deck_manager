@@ -11,10 +11,12 @@ defmodule Doppelgang.Rules do
     Casting,
     Characteristics,
     Combat,
+    Copy,
     Decision,
     Mana,
     Resolution,
     State,
+    Target,
     Triggers,
     Turn
   }
@@ -53,7 +55,7 @@ defmodule Doppelgang.Rules do
 
   def decision(%State{pending: {:casting, _, _, _, _}} = s), do: Casting.decision(s)
   def decision(%State{pending: {:announcing, _, _, _, _}} = s), do: Casting.decision(s)
-  def decision(%State{pending: {:foretelling, _, _, _}} = s), do: Casting.decision(s)
+  def decision(%State{pending: {:foretelling, _, _, _, _}} = s), do: Casting.decision(s)
   def decision(%State{pending: {:resolving, _, _, _}} = s), do: Resolution.decision(s)
   def decision(%State{pending: {:trigger_targets, _, _, _, _}} = s), do: Triggers.decision(s)
   def decision(%State{pending: {:trigger_modes, _, _, _, _}} = s), do: Triggers.decision(s)
@@ -64,6 +66,28 @@ defmodule Doppelgang.Rules do
       do: Combat.decision(s)
 
   def decision(%State{pending: {:assign_combat_damage, _, _, _}} = s), do: Combat.decision(s)
+
+  # 702.52a: the active player's draw in the draw step, which a card with dredge may
+  # replace.
+  def decision(%State{pending: {:dredge, p, ids, _next}}), do: dredge_decision(p, ids)
+
+  # 707.9: what it enters as a copy of, any creature (but itself) or nothing.
+  def decision(%State{pending: {:enter_as_copy, p, id, _}} = s) do
+    %{of: requirement} = State.permanent(s, id).copy_choice
+
+    %Decision{
+      player: p,
+      kind: :enter_as_copy,
+      options:
+        for(
+          o <- s.battlefield,
+          o.id != id,
+          Target.matches?(s, o, requirement, p, nil),
+          do: {:copy, o.id}
+        ) ++ [:no_copy],
+      context: %{permanent: id}
+    }
+  end
 
   def decision(%State{pending: {:choose_colour, p, id, _}}),
     do: %Decision{
@@ -159,8 +183,7 @@ defmodule Doppelgang.Rules do
   end
 
   def apply(%State{pending: {:discard, p}} = s, {:discard, id}) do
-    {object, s} = State.move(s, p, :hand, id, :graveyard)
-    s = State.event(s, {:discard, p, object.card.name})
+    {_object, s} = State.discard(s, p, id)
 
     if length(State.hand(s, p)) > 7, do: s, else: Turn.finish_cleanup(s)
   end
@@ -179,7 +202,8 @@ defmodule Doppelgang.Rules do
              :convoke,
              :return,
              :choose,
-             :remove_counters
+             :remove_counters,
+             :remove_counter
            ],
       do: Casting.apply(s, action)
 
@@ -194,7 +218,7 @@ defmodule Doppelgang.Rules do
   def apply(%State{pending: {:announcing, _, _, _, _}} = s, action),
     do: Casting.apply(s, action)
 
-  def apply(%State{pending: {:foretelling, _, _, _}} = s, action), do: Casting.apply(s, action)
+  def apply(%State{pending: {:foretelling, _, _, _, _}} = s, action), do: Casting.apply(s, action)
 
   def apply(%State{pending: {:resolving, _, _, _}} = s, action),
     do: s |> Resolution.apply(action) |> after_resolution()
@@ -214,6 +238,28 @@ defmodule Doppelgang.Rules do
 
   def apply(%State{pending: {:assign_combat_damage, _, _, _}} = s, action),
     do: Combat.apply(s, action)
+
+  def apply(%State{pending: {:dredge, p, _, next}} = s, choice) do
+    %{s | pending: nil} |> draw_or_dredge(p, choice) |> Turn.give_priority(next)
+  end
+
+  def apply(%State{pending: {:enter_as_copy, p, id, next}} = s, choice) do
+    object = State.permanent(s, id)
+    s = State.update_permanent(%{s | pending: nil}, id, &%{&1 | copy_choice: nil})
+
+    case choice do
+      {:copy, copied} ->
+        card = Copy.become(object, State.permanent(s, copied).card, object.copy_choice.except)
+
+        s
+        |> State.update_permanent(id, &%{&1 | card: card})
+        |> State.event({:enter_as_copy, p, id, card.name})
+        |> Turn.give_priority(next)
+
+      :no_copy ->
+        Turn.give_priority(s, next)
+    end
+  end
 
   def apply(%State{pending: {:choose_colour, p, id, next}} = s, {:colour, colour}) do
     %{s | pending: nil}
@@ -258,7 +304,8 @@ defmodule Doppelgang.Rules do
   def apply(%State{} = s, {:activate_in_hand, id, i}), do: Activation.start_in_hand(s, id, i)
   def apply(%State{} = s, {:flashback, id}), do: Casting.start_flashback(s, id)
   def apply(%State{} = s, {:cast_with, id, method}), do: Casting.start_with(s, id, method)
-  def apply(%State{} = s, {:foretell, id}), do: Casting.start_foretell(s, id)
+  def apply(%State{} = s, {:foretell, id}), do: Casting.start_foretell(s, id, :foretell)
+  def apply(%State{} = s, {:plot, id}), do: Casting.start_foretell(s, id, :plot)
 
   def apply(%State{} = s, {:activate_in_graveyard, id, i}),
     do: Activation.start_in_graveyard(s, id, i)
@@ -318,4 +365,12 @@ defmodule Doppelgang.Rules do
 
   # 500.2: "in succession" means with no other action in between.
   defp reset_passes(s), do: %{s | passed: MapSet.new()}
+
+  @doc "702.52a: whether to dredge one of these cards instead of drawing."
+  def dredge_decision(p, ids),
+    do: %Decision{player: p, kind: :dredge, options: [:draw | for(id <- ids, do: {:dredge, id})]}
+
+  @doc "Draws, or dredges the card chosen instead."
+  def draw_or_dredge(s, p, :draw), do: State.draw(s, p)
+  def draw_or_dredge(s, p, {:dredge, id}), do: State.dredge(s, p, id)
 end

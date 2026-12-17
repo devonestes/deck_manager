@@ -5,7 +5,9 @@ defmodule Doppelgang.Player do
   `known_top` is how many cards on top of the library the player has looked
   at (scry, surveil) and so knows, though no one else does: drawing one
   takes it off, shuffling forgets them all. `energy` counts the player's
-  energy counters (122.1f).
+  energy counters (122.1f). `speed` is the player's speed (702.179: nil
+  until a "Start your engines!" permanent gives them one), `speed_turn` the
+  turn it last increased.
   """
 
   defstruct [
@@ -20,7 +22,9 @@ defmodule Doppelgang.Player do
     mulligans: 0,
     drew_from_empty: false,
     known_top: 0,
-    energy: 0
+    energy: 0,
+    speed: nil,
+    speed_turn: nil
   ]
 
   @type t :: %__MODULE__{}

@@ -12,8 +12,11 @@ defmodule Doppelgang.Oracle.Effect do
                   | "the owner of" object "puts it on their choice of the top or
                     bottom of their library"
                   | "create" N ["tapped"] token ["that's" | "that are" "tapped and attacking"]
+                  | "create" N ["tapped" | "tapped and attacking"] ("token that's" | "tokens
+                    that are") copy ["for each" count]
       token      := P/T colour* subtype+ ["artifact" | "enchantment"] "creature"
-                    ("token" | "tokens") ["with" (keywords | quoted-ability)]
+                    ("token" | "tokens") ["with" (keywords ["and" quoted-ability]
+                    | quoted-ability)]
       colour*    := "colorless" | colour (("," | "and" | ", and") colour)*
       imperative := ("destroy" | "exile" | "tap" | "untap" | "counter" | "sacrifice") object
                   | "counter" object "unless" ("its controller pays" | "they pay") mana+
@@ -44,7 +47,7 @@ defmodule Doppelgang.Oracle.Effect do
       keywords   := keyword (("," | "and" | ", and") keyword)*
       amount     := N | "that much" (a quantity is `{:quantity, q}`)
       object     := reference | `Doppelgang.Oracle.Object`
-      reference  := "~" | "it" | "that creature" | "that permanent" | "that card"
+      reference  := "~" | "it" | "that creature" | "that permanent" | "that card" | "that token"
                   | "those creatures" | "those permanents"
                   | "enchanted creature" | "enchanted permanent" | "equipped creature"
       recipient  := object | "you" | "the player or planeswalker that creature is attacking"
@@ -55,7 +58,7 @@ defmodule Doppelgang.Oracle.Effect do
   :defending | :those}`.
   """
 
-  alias Doppelgang.Oracle.{Lexer, Object, Quantity}
+  alias Doppelgang.Oracle.{Copy, Lexer, Object, Quantity}
 
   @typedoc """
   * `verb`: `:destroy`, `:exile`, `:tap`, `:untap`, `:counter`, `:sacrifice`,
@@ -70,7 +73,8 @@ defmodule Doppelgang.Oracle.Effect do
     `:that_much`
   * `duration`: `:end_of_turn` or nil
   * `cost`: the mana for `:counter_unless_pays`, as in a mana cost (`:X` for X)
-  * `token`: for `:create`, the tokens' `%{power:, toughness:, colours:,
+  * `token`: for `:create`, `%{copy_of: object, except: exceptions}` for copies
+    (`Doppelgang.Oracle.Copy`), else the tokens' `%{power:, toughness:, colours:,
     subtypes:, types:, keywords:, quote:}` (`quote` the index of a quoted
     ability they have, or nil), `amount` how many, `to` `:tapped` or
     `:attacking` (tapped and attacking, 506.3) or nil
@@ -211,30 +215,29 @@ defmodule Doppelgang.Oracle.Effect do
   end
 
   # 111.1: "create two 1/1 white Soldier creature tokens with lifelink".
+  # 707.2: "create a token that's a copy of target creature you control", "create two
+  # tokens that are copies of ~, except they're 1/1" (`Doppelgang.Oracle.Copy`).
   defp effect([{:word, "create"} | rest]) do
     with {:ok, n, rest} <- token_count(rest),
-         {tapped, rest} = tapped(rest),
-         {:ok, token, rest} <- token(rest) do
-      {to, rest} =
-        case rest do
-          [{:word, w}, {:word, "tapped"}, {:word, "and"}, {:word, "attacking"} | rest]
-          when w in ["that's", "that"] ->
-            {:attacking, rest}
+         {to, [token | rest]} when token in [{:noun, :token}, {:plural, {:noun, :token}}] <-
+           tapped(rest),
+         rest = with([{:word, w} | more] when w in ["that's", "that"] <- rest, do: more),
+         rest = with([{:word, "are"} | more] <- rest, do: more),
+         {:ok, object, exceptions, rest} <- Copy.read(rest) do
+      copy = %{copy_of: object, except: exceptions}
 
-          [
-            {:word, "that"},
-            {:word, "are"},
-            {:word, "tapped"},
-            {:word, "and"},
-            {:word, "attacking"} | rest
-          ] ->
-            {:attacking, rest}
-
-          rest ->
-            {tapped, rest}
+      {n, rest} =
+        with [{:word, "for"}, {:word, "each"} | more] <- rest,
+             1 <- n,
+             {:ok, q, more} <- Quantity.count(more) do
+          {{:quantity, q}, more}
+        else
+          _ -> {n, rest}
         end
 
-      {:ok, %__MODULE__{verb: :create, amount: n, token: token, to: to}, rest}
+      {:ok, %__MODULE__{verb: :create, amount: n, token: copy, to: to}, rest}
+    else
+      _ -> create_token(rest)
     end
   end
 
@@ -580,9 +583,39 @@ defmodule Doppelgang.Oracle.Effect do
 
   ## Tokens
 
+  defp create_token(rest) do
+    with {:ok, n, rest} <- token_count(rest),
+         {tapped, rest} = tapped(rest),
+         {:ok, token, rest} <- token(rest) do
+      {to, rest} =
+        case rest do
+          [{:word, w}, {:word, "tapped"}, {:word, "and"}, {:word, "attacking"} | rest]
+          when w in ["that's", "that"] ->
+            {:attacking, rest}
+
+          [
+            {:word, "that"},
+            {:word, "are"},
+            {:word, "tapped"},
+            {:word, "and"},
+            {:word, "attacking"} | rest
+          ] ->
+            {:attacking, rest}
+
+          rest ->
+            {tapped, rest}
+        end
+
+      {:ok, %__MODULE__{verb: :create, amount: n, token: token, to: to}, rest}
+    end
+  end
+
   defp token_count([{:word, a} | rest]) when a in ["a", "an"], do: {:ok, 1, rest}
   defp token_count([{:number, n} | rest]), do: {:ok, n, rest}
   defp token_count(_), do: :error
+
+  defp tapped([{:word, "tapped"}, {:word, "and"}, {:word, "attacking"} | rest]),
+    do: {:attacking, rest}
 
   defp tapped([{:word, "tapped"} | rest]), do: {:tapped, rest}
   defp tapped(rest), do: {nil, rest}
@@ -629,7 +662,16 @@ defmodule Doppelgang.Oracle.Effect do
     do: {:ok, [], i, rest}
 
   defp token_with([{:word, "with"} | rest]) do
-    with {:ok, keywords, rest} <- keywords(rest, []), do: {:ok, keywords, nil, rest}
+    with {:ok, keywords, rest} <- keywords(rest, []) do
+      case rest do
+        # "with flying and "This token can block only creatures with flying.""
+        [{:word, "and"}, :open_ability, {:number, i}, :close_ability | rest] ->
+          {:ok, keywords, i, rest}
+
+        _ ->
+          {:ok, keywords, nil, rest}
+      end
+    end
   end
 
   defp token_with(rest), do: {:ok, [], nil, rest}
@@ -679,7 +721,7 @@ defmodule Doppelgang.Oracle.Effect do
   defp object([{:word, "it"} | rest]), do: {:ok, {:ref, :it}, rest}
 
   defp object([{:word, "that"}, noun | rest])
-       when noun in [{:type, :creature}, {:noun, :permanent}, {:noun, :card}],
+       when noun in [{:type, :creature}, {:noun, :permanent}, {:noun, :card}, {:noun, :token}],
        do: {:ok, {:ref, :it}, rest}
 
   defp object([{:word, "those"}, {:plural, noun} | rest])

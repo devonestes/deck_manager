@@ -17,7 +17,7 @@ defmodule Doppelgang.Damage do
   where `kind` is `:combat_damage` or `:damage`.
   """
 
-  alias Doppelgang.{Characteristics, State}
+  alias Doppelgang.{Characteristics, State, Target}
 
   @doc "One source deals `amount` damage to one target (see `deal_all/3`)."
   def deal(s, source, target, amount, kind), do: deal_all(s, [{source, target, amount}], kind)
@@ -108,7 +108,19 @@ defmodule Doppelgang.Damage do
                   Characteristics.has?(s, permanent, :no_combat_damage_to))))) or
       Enum.any?(s.effects, fn e ->
         e.object == nil and Characteristics.has_quality?(s, source, Map.get(e, :prevent))
+      end) or
+      (permanent != nil and statically_prevented?(s, permanent, kind))
+  end
+
+  # 615.1a: a static prevention effect of a permanent, "Prevent all noncombat damage that
+  # would be dealt to other creatures you control" (`prevents` in its card).
+  defp statically_prevented?(s, permanent, kind) do
+    Enum.any?(s.battlefield, fn o ->
+      Enum.any?(Map.get(o.card, :prevents, []), fn %{damage: damage, to: requirement} ->
+        damage in [:any, if(kind == :combat_damage, do: :combat, else: :noncombat)] and
+          Target.matches?(s, permanent, requirement, o.controller, o.id)
       end)
+    end)
   end
 
   # Combat damage to a player: "whenever this deals combat damage to a player" sees this

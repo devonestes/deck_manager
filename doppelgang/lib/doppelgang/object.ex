@@ -21,7 +21,9 @@ defmodule Doppelgang.Object do
   triggered ability will sacrifice it at the beginning of the next end step (mobilize) or at
   end of combat (decayed, 603.7). In exile, `return_at` is `{:end, player}` when a delayed
   triggered ability `player` controls returns it to the battlefield at the beginning of the
-  next end step. `attached_to` is the id of the
+  next end step. `at_end` lists the effects of delayed triggered abilities for it at the
+  beginning of the next end step ("sacrifice that token unless you pay ...", 603.7), each
+  with `:source` meaning it. `attached_to` is the id of the
   permanent an Aura or Equipment is attached to (301.5, 303.4).
 
   On the stack, `ability` marks a triggered ability rather than a spell
@@ -63,6 +65,9 @@ defmodule Doppelgang.Object do
   (712.8e); a card that moves to another zone is its whole card again
   (`Doppelgang.Card.whole/1`). `prepared` marks a permanent that's
   prepared: while it is, its controller may cast a copy of its spell face.
+  `saddled`: a Mount saddled this turn (702.171b). `copy_choice` is set on a
+  permanent that just entered and may enter as a copy (707.9, `Card.enters_as_copy`)
+  until its controller has chosen what it copies.
   """
 
   defstruct [
@@ -102,8 +107,16 @@ defmodule Doppelgang.Object do
     colour: nil,
     pay_life_or_tap: nil,
     prepared: false,
+    # The turn its permission to cast a spell from the graveyard (`Card.graveyard_casting`)
+    # was last used.
+    permission_used: nil,
     echo: false,
-    entered: nil
+    entered: nil,
+    saddled: false,
+    copy_choice: nil,
+    paid: %{},
+    at_end: [],
+    copy_until: nil
   ]
 
   @type t :: %__MODULE__{}

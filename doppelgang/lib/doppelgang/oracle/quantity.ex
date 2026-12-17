@@ -8,29 +8,34 @@ defmodule Doppelgang.Oracle.Quantity do
 
       quantity := N "plus" quantity | "twice" quantity
                 | "your devotion to" colour
-                | ("~'s" | "its") "power" | "that creature's power"
+                | ("~'s" | "its") "power" | "that creature's power" | "its mana value"
                 | "the number of" count
       each     := "for each" count
       count    := [counter] counter(s) "on ~"
                 | "opponents you attacked this turn"
+                | "time its squad cost was paid"
                 | object "you attacked with this turn"
-                | object ("in your graveyard" | "in your hand" | "on the battlefield")
+                | object ("in your graveyard" | "in your hand" | "in all graveyards"
+                         | "on the battlefield")
                 | object                    (permanents: "artifacts you control")
 
   Amounts are the terms `Doppelgang.Card` documents and
   `Doppelgang.Resolution` works out as an effect resolves:
 
     * `{:plus, n, q}`, `{:times, n, q}`, `{:devotion, colour}`,
-      `:source_power`, `:sacrificed_power` (the creature sacrificed for "you
+      `:source_power`, `:source_mana_value`, `:sacrificed_power` (the creature sacrificed for "you
       may sacrifice ... If you do")
     * `{:source_counters, kind | :any}`: counters on the ability's source
     * `{:if, :you_attacked_this_turn, 1}`: opponents you attacked (with two
       players, one if you attacked)
     * `{:graveyard_cards, types | :any}`, `{:hand_cards, :any}`: cards of
-      those types in that zone of yours
+      those types in that zone of yours; `{:all_graveyard_cards, types}` in
+      every player's graveyard
     * `{:count, requirement}`: permanents on the battlefield that meet a
       `Doppelgang.Target` requirement
     * `:attacked_with`: creatures you attacked with this turn
+    * `{:times_paid, kind}`: times the source's optional additional cost
+      `kind` was paid as it was cast (`Doppelgang.Object`'s `paid`)
 
   Which of them a rule can use is the reader's to say: a cost reduction,
   a static ability's "for each" and a resolving effect count different
@@ -38,6 +43,9 @@ defmodule Doppelgang.Oracle.Quantity do
   """
 
   alias Doppelgang.Oracle.{Lexer, Object, Words}
+
+  # Optional additional costs that may be paid any number of times (`Object.paid`).
+  @paid_costs %{"squad" => :squad}
 
   @type_atoms Map.values(Words.types())
 
@@ -60,6 +68,9 @@ defmodule Doppelgang.Oracle.Quantity do
 
   def parse([:self, {:word, "'s"}, {:word, "power"} | rest]), do: {:ok, :source_power, rest}
   def parse([{:word, "its"}, {:word, "power"} | rest]), do: {:ok, :source_power, rest}
+
+  def parse([{:word, "its"}, {:word, "mana"}, {:word, "value"} | rest]),
+    do: {:ok, :source_mana_value, rest}
 
   def parse([{:word, "that"}, {:word, "creature's"}, {:word, "power"} | rest]),
     do: {:ok, :sacrificed_power, rest}
@@ -102,6 +113,18 @@ defmodule Doppelgang.Oracle.Quantity do
   @spec count([Lexer.token()]) :: {:ok, term(), [Lexer.token()]} | :error
   def count(tokens)
 
+  # 702.157a: "for each time its squad cost was paid".
+  def count([
+        {:word, "time"},
+        {:word, "its"},
+        {:word, keyword},
+        {:word, "cost"},
+        {:word, "was"},
+        {:word, "paid"} | rest
+      ])
+      when is_map_key(@paid_costs, keyword),
+      do: {:ok, {:times_paid, @paid_costs[keyword]}, rest}
+
   # "+1/+1 counters on ~", "a counter on ~".
   def count([{:plural, {:counter, kind}} | rest]), do: on_self({:source_counters, kind}, rest)
   def count([{:counter, kind} | rest]), do: on_self({:source_counters, kind}, rest)
@@ -128,12 +151,23 @@ defmodule Doppelgang.Oracle.Quantity do
     end
   end
 
+  defp all_graveyards(object, rest) do
+    with true <- object.adjectives == [] and object.qualifiers == [] and not object.other,
+         {:ok, types} <- card_types(object.nouns),
+         do: {:ok, {:all_graveyard_cards, types}, rest},
+         else: (_ -> :error)
+  end
+
   defp on_self(q, [{:word, "on"}, :self | rest]), do: {:ok, q, rest}
   defp on_self(_q, _rest), do: :error
 
   # There are no Spacecraft yet: "creatures and/or Spacecraft you control" counts creatures.
   defp drop_spacecraft([first | rest]),
     do: [first | Enum.reject(rest, &(&1 == [{:subtype, :spacecraft}]))]
+
+  # "Creature cards in all graveyards".
+  defp counted(object, [{:word, "in"}, {:word, "all"}, {:word, "graveyards"} | rest]),
+    do: all_graveyards(object, rest)
 
   defp counted(object, [{:word, "in"}, {:word, "your"}, {:word, zone} | rest])
        when zone in ["graveyard", "hand"] do

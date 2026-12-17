@@ -89,7 +89,8 @@ defmodule Doppelgang.Triggers do
           source: &1.source,
           controller: &1.controller,
           condition: Map.get(&1.trigger, :condition),
-          subject: Map.get(&1, :subject)
+          subject: Map.get(&1, :subject),
+          amount: Map.get(&1, :amount)
         })
       )
 
@@ -217,7 +218,16 @@ defmodule Doppelgang.Triggers do
         ability(controller, o.id, o.card, trigger)
       end
 
-    delayed ++ sacrifice_now(s, :end) ++ your_end ++ monarch ++ impending ++ returning
+    # 603.7: delayed triggered abilities for a permanent ("sacrifice it at the beginning of
+    # the next end step"), which trigger once.
+    for_it =
+      for o <- s.battlefield, effects <- o.at_end do
+        trigger = %{when: :delayed, targets: [], effects: [{:end_delayed} | effects]}
+        ability(o.controller, o.id, o.card, trigger)
+      end
+
+    delayed ++
+      sacrifice_now(s, :end) ++ for_it ++ your_end ++ monarch ++ impending ++ returning
   end
 
   # 702.152a: a blitzed creature has "when this creature dies, draw a card".
@@ -266,10 +276,20 @@ defmodule Doppelgang.Triggers do
       echo ++ rebound
   end
 
-  defp triggered(_s, {:reflexive, p, source, name, trigger}),
-    do: [ability(p, source, Card.get_any(name), Map.put(trigger, :when, :reflexive))]
+  # A reflexive ability is about what the ability that made it was about.
+  defp triggered(_s, {:reflexive, p, source, name, trigger}) do
+    {subject, trigger} = Map.pop(trigger, :subject)
+    a = ability(p, source, Card.get_any(name), Map.put(trigger, :when, :reflexive))
+    [if(subject, do: Map.put(a, :subject, subject), else: a)]
+  end
 
   defp triggered(s, {:step, :end_of_combat}), do: sacrifice_now(s, :end_of_combat)
+
+  # 702.35a: a card discarded with madness is exiled, and its madness ability triggers.
+  defp triggered(_s, {:madness, p, name, id}) do
+    trigger = %{when: :madness, targets: [], effects: [{:madness, id}]}
+    [ability(p, id, Card.get_any(name), trigger)]
+  end
 
   defp triggered(_s, _event), do: []
 
@@ -394,7 +414,20 @@ defmodule Doppelgang.Triggers do
       damage?(Map.get(opts, :damage), Map.get(info, :combat)) and
       (not Map.get(opts, :untapped, false) or Map.get(info, :untapped, false)) and
       Map.get(opts, :counter) in [nil, Map.get(info, :counter)] and
+      attacks_with?(s, Map.get(opts, :with), info, l) and
+      (not Map.get(opts, :saddled, false) or Map.get(info, :saddled, false)) and
       (Map.get(opts, :turn) != :opponents or s.active != l.controller)
+  end
+
+  # 702.149a: "attacks with another creature with greater power": another of the creatures
+  # attacking with it meets the requirement.
+  defp attacks_with?(_s, nil, _info, _l), do: true
+
+  defp attacks_with?(s, requirement, info, l) do
+    Enum.any?(Map.get(info, :attackers, []), fn id ->
+      o = State.permanent(s, id)
+      o != nil and Target.matches?(s, o, requirement, l.controller, l.id)
+    end)
   end
 
   # "Whenever this deals damage" sees all the damage it deals at once; "to a player" or "to
@@ -450,10 +483,20 @@ defmodule Doppelgang.Triggers do
 
   # 508.3a: each attacking creature attacks.
   defp occurrences(s, {:attack, _p, attackers}) do
+    ids = Enum.map(attackers, &elem(&1, 0))
+
     for {id, _name} <- attackers,
         o = State.permanent(s, id),
         o != nil,
-        do: occurrence([:attacks], o, %{})
+        do: occurrence([:attacks], o, %{attackers: ids, saddled: o.saddled})
+  end
+
+  # 702.149d: a creature trains as its training ability puts a counter on it.
+  defp occurrences(s, {:trains, id}) do
+    case State.permanent(s, id) do
+      nil -> []
+      o -> [occurrence([:trains], o, %{})]
+    end
   end
 
   # 509.3c-d: "whenever this blocks" and "whenever this becomes blocked" trigger once each
@@ -751,6 +794,19 @@ defmodule Doppelgang.Triggers do
     me != nil and it != nil and
       (Characteristics.power(s, it) > Characteristics.power(s, me) or
          Characteristics.toughness(s, it) > Characteristics.toughness(s, me))
+  end
+
+  # Increment: "if the amount of mana you spent is greater than this creature's power or
+  # toughness".
+  def condition_holds?(s, %{condition: {:spent_more_than, :power_or_toughness}} = ability) do
+    case State.permanent(s, ability.source) do
+      nil ->
+        false
+
+      me ->
+        n = Map.get(ability, :amount) || 0
+        n > Characteristics.power(s, me) or n > Characteristics.toughness(s, me)
+    end
   end
 
   def condition_holds?(s, %{condition: condition, source: source} = ability) do

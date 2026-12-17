@@ -45,15 +45,19 @@ defmodule Doppelgang.Target do
     * `{:controller, :you}` or `{:controller, :opponent}`: "you control" or
       "an opponent controls", from the point of view of the spell's or
       ability's controller (109.5)
+    * `{:owner, :you}`: "you own" (108.3)
     * `{:controller, {:player, p}}`: controlled by that player (a target
       player, worked out as the spell resolves)
     * `:another`: not the ability's own source ("another target creature")
     * `:attacking_or_blocking`, `:attacking`, `:blocking`
     * `:tapped`, `:untapped`
-    * `{:counter, kind}`: with a counter of that kind on it
+    * `{:or, filters}`: any of the filters ("creature or Vehicle")
+    * `{:counter, kind}`: with a counter of that kind on it (`:any`: any counter)
     * `{:max_power, n}`, `{:max_mana_value, n}`: "with power n or less";
       `{:min_power, n}`: "with power n or greater"
       `{:mana_value, n}`: "with mana value X", `n` being `:x` until X is chosen
+    * `{:power_than_source, :less | :greater}`: "with lesser power", "with
+      greater power" than the source's (which must be on the battlefield)
     * `{:without, keyword}`: "without flying"; `{:with, keyword}`: "with flying"
     * `{:subtype, subtype}`: "target Forest" is `{:subtype, :forest}`;
       `{:not_subtype, subtype}`: "non-Giant"
@@ -65,12 +69,13 @@ defmodule Doppelgang.Target do
   abilities its controller's opponents control.
   """
 
-  alias Doppelgang.{Card, Characteristics}
+  alias Doppelgang.{Card, Characteristics, State}
 
   @doc """
   What `caster` could choose for `requirement`. `casting` is the id of the
   spell or ability on the stack the target is for, if it's there yet: 115.5,
-  a spell can't target itself, and `:another` means not the ability's source.
+  a spell can't target itself, and `:another` means not the ability's source;
+  or `{:source, id}` for an ability of permanent `id` not yet activated.
   """
   def candidates(game, requirement, caster, casting, card \\ nil)
 
@@ -140,6 +145,10 @@ defmodule Doppelgang.Target do
         do: {:card, o.id}
   end
 
+  # "Creature from the battlefield or creature card from a graveyard".
+  def candidates(game, {:either, requirements}, caster, casting, card),
+    do: Enum.flat_map(requirements, &candidates(game, &1, caster, casting, card))
+
   def candidates(game, {:up_to, requirement}, caster, casting, card),
     do: candidates(game, requirement, caster, casting, card)
 
@@ -197,6 +206,9 @@ defmodule Doppelgang.Target do
 
   def matches?(game, object, {:any_number, requirement, _n}, controller, source),
     do: matches?(game, object, requirement, controller, source)
+
+  def matches?(game, object, {:either, requirements}, controller, source),
+    do: Enum.any?(requirements, &matches?(game, object, &1, controller, source))
 
   def matches?(game, object, requirement, controller, source) do
     filters =
@@ -320,6 +332,9 @@ defmodule Doppelgang.Target do
   defp holds?(game, o, {:types_or_token, types}, _caster, _source),
     do: o.token or Enum.any?(types, &(&1 in Characteristics.types(game, o)))
 
+  defp holds?(game, o, {:or, filters}, caster, source),
+    do: Enum.any?(filters, &holds?(game, o, &1, caster, source))
+
   defp holds?(game, o, {:subtype, subtype}, _caster, _source),
     do: subtype in Characteristics.subtypes(game, o)
 
@@ -333,6 +348,20 @@ defmodule Doppelgang.Target do
 
   defp holds?(game, o, {:min_power, n}, _caster, _source),
     do: Characteristics.creature?(game, o) and Characteristics.power(game, o) >= n
+
+  defp holds?(game, o, {:power_than_source, than}, _caster, source) do
+    case source && State.permanent(game, source) do
+      nil ->
+        false
+
+      source ->
+        power = Characteristics.power(game, o)
+        own = Characteristics.power(game, source)
+
+        Characteristics.creature?(game, o) and
+          if(than == :less, do: power < own, else: power > own)
+    end
+  end
 
   defp holds?(game, o, {:max_mana_value, n}, _caster, _source),
     do: mana_value(game, o) <= n
@@ -381,6 +410,7 @@ defmodule Doppelgang.Target do
     do: Characteristics.power(game, o) + Characteristics.toughness(game, o) <= n
 
   defp holds?(_game, o, {:controller, :you}, caster, _source), do: o.controller == caster
+  defp holds?(_game, o, {:owner, :you}, caster, _source), do: o.owner == caster
   defp holds?(_game, o, {:controller, :opponent}, caster, _source), do: o.controller != caster
 
   # A player chosen as a target as the spell resolves ("creatures target player controls").
@@ -388,6 +418,7 @@ defmodule Doppelgang.Target do
   defp holds?(_game, _o, {:controller, nil}, _caster, _source), do: false
   defp holds?(_game, o, :another, _caster, source), do: o.id != source
   defp holds?(_game, o, :tapped, _caster, _source), do: o.tapped
+  defp holds?(_game, o, {:counter, :any}, _caster, _source), do: map_size(o.counters) > 0
   defp holds?(_game, o, {:counter, kind}, _caster, _source), do: Map.get(o.counters, kind, 0) > 0
 
   defp holds?(game, o, :attacking_or_blocking, _caster, _source),
@@ -398,6 +429,7 @@ defmodule Doppelgang.Target do
   defp source(_object), do: nil
 
   defp source(_game, nil), do: nil
+  defp source(_game, {:source, id}), do: id
   defp source(game, id), do: game.stack |> Enum.find(&(&1.id == id)) |> source()
 
   # 202.3e: X counts as its chosen value for a spell on the stack, and as 0 elsewhere.

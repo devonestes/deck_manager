@@ -201,11 +201,20 @@ defmodule Doppelgang.Characteristics do
   end
 
   defp changed_by_attached(battlefield) do
-    for %{card: %{static: static}} = a <- battlefield,
-        static != nil,
-        a.attached_to != nil,
-        Map.has_key?(static, :loses_abilities) or Map.has_key?(static, :abilities),
-        do: a.attached_to
+    attached =
+      for %{card: %{static: static}} = a <- battlefield,
+          static != nil,
+          a.attached_to != nil,
+          Map.has_key?(static, :loses_abilities) or Map.has_key?(static, :abilities),
+          do: a.attached_to
+
+    # Its own static abilities that give it abilities (a leveler's striations, 711.2a).
+    own =
+      for %{card: %{statics: [_ | _] = statics}} = a <- battlefield,
+          Enum.any?(statics, &(&1.affects == :self and Map.has_key?(&1, :abilities))),
+          do: a.id
+
+    attached ++ own
   end
 
   @doc "Its card types (205.2a), as effects in layer 4 change them."
@@ -242,6 +251,7 @@ defmodule Doppelgang.Characteristics do
   def colours(game, %Object{card: card} = o) do
     Enum.reduce(effects_on(game, o), Card.colours(card), fn
       %{colours: colours}, _ -> colours
+      %{add_colours: add}, acc -> Enum.uniq(acc ++ add)
       _, acc -> acc
     end)
   end
@@ -331,7 +341,7 @@ defmodule Doppelgang.Characteristics do
   hold — then effects from resolved spells and abilities (611.2), in
   timestamp order. Each is a map with any of `power`, `toughness` (7c),
   `base` (`{power, toughness}`, 7b), `keywords` and `triggers` (abilities
-  it gains, 6), `loses_abilities` (6), `colours` (5), `add_types`,
+  it gains, 6), `loses_abilities` (6), `colours` and `add_colours` (5), `add_types`,
   `set_types`, `add_subtypes` and `set_subtypes` (4).
 
   Within each layer they apply in timestamp order (613.7): a static
@@ -378,10 +388,22 @@ defmodule Doppelgang.Characteristics do
   defp per_counter(static, _a), do: static
 
   # "Gets +1/+1 for each creature card in your graveyard", "gets -1/-1 for each card in your
-  # hand": times the cards in that zone of the source's controller. A player's view has
+  # hand": times the cards in that zone of the source's controller ("in all graveyards":
+  # every player's). A player's view has
   # only the size of an opponent's hand. "For each other artifact you control": times its
   # controller's permanents of that printed type, so that this doesn't ask what statics
   # make something.
+  defp per_card(%{per_card: {:all_graveyards, types}} = static, game, _a) do
+    n =
+      for {_, player} <- game.players,
+          o <- player.graveyard,
+          types == :any or Enum.any?(types, &(&1 in o.card.types)),
+          reduce: 0,
+          do: (n -> n + 1)
+
+    %{static | power: static.power * n, toughness: static.toughness * n}
+  end
+
   defp per_card(%{per_card: {zone, types}} = static, game, a) do
     n =
       case Map.fetch!(game.players[a.controller], zone) do
@@ -528,6 +550,7 @@ defmodule Doppelgang.Characteristics do
     do: Enum.any?(subtypes, &(&1 in o.card.subtypes))
 
   defp filter?(_game, nil, _o), do: true
+  defp filter?(_game, {:counter, :any}, o), do: map_size(o.counters) > 0
   defp filter?(_game, {:counter, kind}, o), do: Map.get(o.counters, kind, 0) > 0
 
   # 700.9: a modified permanent has a counter on it, or an Equipment or Aura its controller

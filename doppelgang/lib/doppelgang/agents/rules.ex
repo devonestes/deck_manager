@@ -194,7 +194,14 @@ defmodule Doppelgang.Agents.Rules do
     {kind, Enum.map(keep, & &1.id), Enum.map(away, & &1.id)}
   end
 
-  defp decide(view, %Decision{kind: :discard}, _config), do: {:discard, excess(view).id}
+  defp decide(view, %Decision{kind: :discard, options: options}, _config) do
+    choice = {:discard, excess(view).id}
+
+    if choice in options,
+      do: choice,
+      else:
+        Enum.min_by(options, fn {:discard, id} -> Card.mana_value(object(view.hand, id).card) end)
+  end
 
   defp decide(view, %Decision{kind: :target, options: options, context: context}, config) do
     spell = Enum.find(view.stack, &(&1.id == context.spell))
@@ -357,6 +364,14 @@ defmodule Doppelgang.Agents.Rules do
     {:search, land.id}
   end
 
+  # Enters as a copy of the most valuable creature it can.
+  defp decide(view, %Decision{kind: :enter_as_copy, options: options}, _config) do
+    case for({:copy, id} <- options, do: id) do
+      [] -> :no_copy
+      ids -> {:copy, Enum.max_by(ids, &Fight.value(view, object(view.battlefield, &1)))}
+    end
+  end
+
   # Kicked whenever it can pay for it.
   defp decide(_view, %Decision{kind: :kicker}, _config), do: :kick
 
@@ -450,7 +465,7 @@ defmodule Doppelgang.Agents.Rules do
     end)
   end
 
-  defp decide(view, %Decision{kind: :choose_discard} = decision, _config) do
+  defp decide(view, %Decision{kind: :choose_from_hand} = decision, _config) do
     order =
       if creatures?(view),
         do: [:burn, :counter, :discard, :other],
@@ -464,6 +479,19 @@ defmodule Doppelgang.Agents.Rules do
 
   # A decision it hasn't been taught (rules are being added before play is improved): the
   # first option.
+  # Any number of its own permanents to exile and return: those that do something as they
+  # enter, never a token (which would cease to exist, 111.7).
+  defp decide(view, %Decision{kind: :choose_any, options: options}, _config) do
+    Enum.find(options, :done, fn
+      {:choose, id} ->
+        o = object(view.battlefield, id)
+        not o.token and Enum.any?(o.card.triggers, &match?(%{when: {:enters, :self, _}}, &1))
+
+      :done ->
+        false
+    end)
+  end
+
   defp decide(_view, %Decision{options: [first | _]}, _config), do: first
 
   defp burn_or_counter_target(view, options, context, _config) do

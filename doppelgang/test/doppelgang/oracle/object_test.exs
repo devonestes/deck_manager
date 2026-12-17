@@ -123,7 +123,8 @@ defmodule Doppelgang.Oracle.ObjectTest do
     assert {:ok, %Object{determiner: :target, count: {0, 1}} = up_to} =
              Object.read("up to one target creature or Vehicle")
 
-    assert Object.requirement(up_to) == :error
+    assert Object.requirement(up_to) ==
+             {:ok, {:permanent, [{:or, [{:types, [:creature]}, {:subtype, :vehicle}]}]}}
 
     assert {:ok, %Object{determiner: :target, count: {0, 1}, other: true}} =
              Object.read("up to one other target creature")

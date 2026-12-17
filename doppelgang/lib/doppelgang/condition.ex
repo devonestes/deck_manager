@@ -22,8 +22,15 @@ defmodule Doppelgang.Condition do
     * `:controlled_by_you`: they control the object
     * `:enchanting_yours`: the object (an Aura) enchants a permanent they control
     * `{:counters_at_least, kind, n}`: the object has n or more of those counters
+    * `:max_speed`: the player's speed is 4 (702.179d)
+    * `{:counters_between, kind, n, m}`: from n to m of them (`m` may be
+      `:infinity`)
     * `:cast`: the object (a permanent) was cast ("if you cast it");
     * `:kicked`: the object (a permanent spell) was kicked (702.33d);
+    * `{:paid, kind}`: its optional additional cost `kind` was paid as it
+      was cast ("if its offspring cost was paid", 702.175a);
+    * `{:attached_to, requirement}`: the object is attached to a permanent
+      that meets the requirement;
       `{:x_at_least, n}`: its X was n or more
     * `:creature_died_this_turn` (morbid), `:you_attacked_this_turn` (raid),
       `:opponent_lost_life_this_turn`, `:another_creature_entered_this_turn`,
@@ -134,7 +141,32 @@ defmodule Doppelgang.Condition do
   def holds?(_game, {:counters_at_least, kind, n}, _player, object),
     do: Map.get(object.counters, kind, 0) >= n
 
+  # 702.179d: "max speed": its controller's speed is 4.
+  def holds?(game, :max_speed, player, _object),
+    do: Map.get(game.players[player], :speed) == 4
+
+  def holds?(_game, {:counters_between, kind, n, m}, _player, object) do
+    count = Map.get(object.counters, kind, 0)
+    count >= n and (m == :infinity or count <= m)
+  end
+
   def holds?(_game, :kicked, _player, object), do: object.kicked
+  def holds?(_game, {:paid, kind}, _player, object), do: Map.get(object.paid, kind, 0) > 0
+
+  # Of an ability: its source's.
+  def holds?(game, {:attached_to, _} = condition, player, %{ability: %{source: id}}) do
+    case Enum.find(game.battlefield, &(&1.id == id)) do
+      nil -> false
+      source -> holds?(game, condition, player, source)
+    end
+  end
+
+  def holds?(game, {:attached_to, requirement}, player, object) do
+    case object.attached_to && Enum.find(game.battlefield, &(&1.id == object.attached_to)) do
+      nil -> false
+      attached -> Target.matches?(game, attached, requirement, player, object.id)
+    end
+  end
 
   def holds?(_game, {:mana_spent_of, colour, n}, _player, object),
     do: object != nil and Map.get(object.spent, colour, 0) >= n

@@ -84,7 +84,7 @@ defmodule Doppelgang.Activation do
       choices_leave_mana?(s, p, o, ability.cost) and
       Enum.all?(
         ability.targets,
-        &(Target.optional?(&1) or Casting.candidates(s, &1, p, nil, o.card) != [])
+        &(Target.optional?(&1) or Casting.candidates(s, &1, p, {:source, o.id}, o.card) != [])
       )
   end
 
@@ -122,7 +122,8 @@ defmodule Doppelgang.Activation do
     do: counters(o, kind) >= n
 
   defp payable?(s, p, o, {kind, _} = cost, _except)
-       when kind in [:sacrifice_a, :tap_a, :discard_a, :exile_a, :return_a, :choose_a],
+       when kind in [:sacrifice_a, :tap_a, :discard_a, :exile_a, :return_a, :choose_a] or
+              kind == :remove_counter_a,
        do: Casting.can_pay?(s, p, [cost], o.id, o.id)
 
   defp payable?(s, p, o, {:tap_a, _} = cost, _except),
@@ -270,8 +271,7 @@ defmodule Doppelgang.Activation do
   # "when you cycle this card" (`Doppelgang.Triggers`).
   defp pay(s, :discard, source, ability) do
     p = ability.controller
-    {card, s} = State.move(s, p, :hand, source, :graveyard)
-    s = State.event(s, {:discard, p, card.card.name})
+    {card, s} = State.discard(s, p, source)
     if ability.ability.cycling, do: State.event(s, {:cycle, p, card.card.name, card.id}), else: s
   end
 

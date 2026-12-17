@@ -38,8 +38,11 @@ defmodule Doppelgang.Decision do
       `:done`; context `%{blocks: [{blocker_id, attacker_id}]}`
     * `:assign_damage` (510.1c): `{:assign, [{blocker_id, amount}]}`, dividing an
       attacker's damage among its blockers; context `%{attacker: id}`
-    * `:choose_discard` (Duress, while it resolves): `{:choose, card_id}`;
-      context `%{player: whose_hand, revealed: [objects]}`
+    * `:choose_any` ("exile any number of other nonland permanents you own
+      and control"): `{:choose, permanent_id}` one at a time, then `:done`;
+      context `%{chosen: ids, effects: effects}`
+    * `:choose_from_hand` (Duress, while it resolves): `{:choose, card_id}`;
+      context `%{player: whose_hand, revealed: [objects], to: :discard | :exile}`
     * `:discard` (514.1, hand size): `{:discard, card_id}`, one card at a time
     * `:search` (a search for a land resolving): `{:search, card_id}` or `:fail_to_find`;
       context `%{found: [objects]}`, one of each matching card in the library
@@ -57,7 +60,9 @@ defmodule Doppelgang.Decision do
       `:no_kick`; offered only if it could pay both
     * `:buyback` (702.27): `:buyback` or `:no_buyback`; `:bargain`
       (702.166): `:bargain` or `:no_bargain`; `:replicate` (702.56):
-      `{:replicate, times}`, most first. Each offered only if it could pay.
+      `{:replicate, times}`, most first; `:offspring` (702.175): `{:offspring,
+      1}` (pay) or `{:offspring, 0}`; `:squad` (702.157): `{:squad, times}`,
+      most first. Each offered only if it could pay.
     * `:choose_x` (107.3a, a spell or ability with X in its cost): `{:x, n}`,
       most first, each one it could pay for (and choose targets for)
     * `:target` for "any number of targets" (601.2c) also offers `:done`
@@ -66,6 +71,9 @@ defmodule Doppelgang.Decision do
       `%{spell: id, target: target}`
     * `:remove_counters_cost` ("remove a counter from this creature"):
       `{:remove_counters, kind}`; context `%{spell: id, n: n}`
+    * `:remove_counter_cost` (a counter from among permanents, "Remove two
+      +1/+1 counters from among creatures you control", one at a time):
+      `{:remove_counter, permanent_id}`
     * `:sacrifice` (paying a cost of sacrificing a permanent, 601.2h):
       `{:sacrifice, permanent_id}`; context `%{spell: stack_id, requirement: r}`
     * `:tap_cost` (paying a cost of tapping an untapped creature you
@@ -91,6 +99,12 @@ defmodule Doppelgang.Decision do
       land_id}`, a land of theirs to return to hand; context `%{source: id}`
     * `:colour` ("as this enters, choose a color", 614.12): `{:colour,
       colour}`; context `%{permanent: id}`
+    * `:dredge` (a draw a card with dredge in its owner's graveyard may
+      replace, 702.52a): `:draw`, or `{:dredge, id}` to mill and return that
+      card instead
+    * `:enter_as_copy` ("you may have this creature enter as a copy of any
+      creature on the battlefield", 707.9): `{:copy, id}` for each it may
+      copy, or `:no_copy`; context `%{permanent: id}`
     * `:pay_life_or_tap` ("as this land enters, you may pay 2 life. If you
       don't, it enters tapped", 614.12): `{:pay_life, n}` or `:decline`;
       context `%{permanent: id}`
@@ -98,7 +112,7 @@ defmodule Doppelgang.Decision do
       or any that fits): `{:take, []}` or `{:take, [card_id]}`; context
       `%{cards: cards}`
     * `:choose_kind` ("choose creature or land"): `{:choose, kind}`
-    * `:put_from_hand` (a land from the hand onto the battlefield): `{:put,
+    * `:put_from_hand` (a card of a type from the hand onto the battlefield): `{:put,
       card_id}`
     * `:put_back` (a card from the hand on top of the library, once per
       card): `{:put_back, card_id}`
