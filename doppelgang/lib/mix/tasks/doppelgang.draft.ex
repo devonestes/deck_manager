@@ -6,6 +6,7 @@ defmodule Mix.Tasks.Doppelgang.Draft do
       mix doppelgang.draft --seed 7 --games 4
       mix doppelgang.draft --games 0 --lists
       mix doppelgang.draft --heuristic
+      mix doppelgang.draft --cube on_a_stick
 
   Eight bots draft the pauper cube (`Doppelgang.Cube`, three packs of 15,
   picking by `Doppelgang.Rating.values/1`: the heuristic with what drafts
@@ -13,7 +14,10 @@ defmodule Mix.Tasks.Doppelgang.Draft do
   (`Doppelgang.Deckbuilder`), and the decks play a round robin with the
   rule-based agent: `--games` games for each pair of decks (default 2,
   seats alternating; 0 to only draft and build). `--seed` makes it
-  repeatable; `--lists` prints each deck's cards.
+  repeatable; `--lists` prints each deck's cards. `--cube` drafts another
+  cube (`Doppelgang.Cube.cubes/0`, e.g. `on_a_stick`); one the engine plays
+  fewer than 360 cards of has them repeated to fill the packs
+  (`Doppelgang.Cube.pool/2`).
   """
 
   use Mix.Task
@@ -21,7 +25,13 @@ defmodule Mix.Tasks.Doppelgang.Draft do
   alias Doppelgang.{Cube, Deckbuilder, Draft, Game, Rating}
   alias Doppelgang.Agents.Rules
 
-  @switches [seed: :integer, games: :integer, lists: :boolean, heuristic: :boolean]
+  @switches [
+    seed: :integer,
+    games: :integer,
+    lists: :boolean,
+    heuristic: :boolean,
+    cube: :string
+  ]
 
   @impl Mix.Task
   def run(args) do
@@ -30,7 +40,7 @@ defmodule Mix.Tasks.Doppelgang.Draft do
 
     seed = Keyword.get(opts, :seed, 1)
     games = Keyword.get(opts, :games, 2)
-    cards = Cube.cards()
+    cards = opts |> Keyword.get(:cube, "pauper") |> Cube.parse!() |> Cube.pool()
     values = if opts[:heuristic], do: Rating.heuristic(cards), else: Rating.values(cards)
 
     decks =

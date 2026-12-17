@@ -3,9 +3,11 @@ defmodule Mix.Tasks.Doppelgang.DeckData do
   @moduledoc """
       mix doppelgang.deck_data --drafts 500 --out priv/deck_data
       mix doppelgang.deck_data --drafts 500 --start 1000 --workers 10
+      mix doppelgang.deck_data --cube on_a_stick --out priv/deck_data_on_a_stick
 
   Data for learning what makes a deck strong. Each draft (seeds `--start`
-  onwards, default 1) is eight bots drafting the pauper cube; each pool is
+  onwards, default 1) is eight bots drafting the pauper cube (or `--cube`,
+  as for `mix doppelgang.draft`); each pool is
   built twice: by `Doppelgang.Deckbuilder` with the ratings, and with the
   ratings randomly scaled (`--noise`, default 0.5, the spread of a
   log-normal factor per card), so the data holds other colours, splashes and
@@ -33,7 +35,8 @@ defmodule Mix.Tasks.Doppelgang.DeckData do
     games: :integer,
     noise: :float,
     out: :string,
-    workers: :integer
+    workers: :integer,
+    cube: :string
   ]
 
   @impl true
@@ -45,7 +48,7 @@ defmodule Mix.Tasks.Doppelgang.DeckData do
     File.mkdir_p!(out)
     start = Keyword.get(opts, :start, 1)
     drafts = Keyword.get(opts, :drafts, 100)
-    cards = Cube.cards()
+    cards = opts |> Keyword.get(:cube, "pauper") |> Cube.parse!() |> Cube.pool()
     values = Rating.values(cards)
 
     config = %{
