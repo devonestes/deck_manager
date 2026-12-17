@@ -1064,6 +1064,20 @@ defmodule Doppelgang.Resolution do
   end
 
   # 608.2h: the source's power, or as it last existed on the battlefield.
+  # Every counter on the ability's source, or on it as it last existed (608.2h).
+  defp amount(s, spell, :source_counters) do
+    source = spell.ability && spell.ability.source
+
+    counters =
+      case {State.permanent(s, source), s.last_known} do
+        {%{} = o, _} -> o.counters
+        {nil, %{^source => %{object: o}}} -> o.counters
+        {nil, _} -> %{}
+      end
+
+    counters |> Map.values() |> Enum.sum()
+  end
+
   defp amount(s, spell, :source_power) do
     source = spell.ability && spell.ability.source
 

@@ -325,4 +325,22 @@ defmodule Doppelgang.OnAStickStaticsTest do
       assert treasures(s, first) == 1
     end
   end
+
+  describe "Twitching Doll" do
+    test "its mana ability puts a nest counter on it" do
+      {s, first, _second} = start()
+      {doll, s} = put(s, first, "Twitching Doll")
+      s = s |> main(first) |> act!({:activate, doll, 4})
+      assert State.permanent(s, doll).counters == %{nest: 1}
+      assert State.player(s, first).mana[:G] == 1
+    end
+
+    test "sacrificed, it makes a Spider for each counter it had (608.2h)" do
+      {s, first, _second} = start()
+      {doll, s} = put(s, first, "Twitching Doll", counters: %{nest: 3})
+      s = s |> main(first) |> act!({:activate, doll, 5}) |> pay() |> resolve()
+      refute on_battlefield?(s, doll)
+      assert Enum.count(names(s, first), &(&1 =~ "Spider")) == 3
+    end
+  end
 end

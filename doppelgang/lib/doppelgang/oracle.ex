@@ -1442,7 +1442,8 @@ defmodule Doppelgang.Oracle do
     "arrowhead" => :arrowhead,
     "charge" => :charge,
     "fade" => :fade,
-    "stun" => :stun
+    "stun" => :stun,
+    "nest" => :nest
   }
 
   # 122.1: a kind of counter.
@@ -1884,6 +1885,14 @@ defmodule Doppelgang.Oracle do
 
   defp mana_also("If there are no depletion counters on ~, sacrifice it."),
     do: %{sacrifice_without: :depletion}
+
+  # "Put a nest counter on ~."
+  defp mana_also("Put a " <> counter = text) do
+    case Regex.run(~r/^(\S+) counter on ~\.$/, counter) do
+      [_, kind] -> %{put_counter: counter_kind(kind)}
+      nil -> throw({:unsupported, text})
+    end
+  end
 
   defp mana_also(text), do: throw({:unsupported, text})
 
@@ -3231,6 +3240,12 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^choose (#{@target})$/, text) ->
         {_, ctx} = object(Enum.at(match, 1), ctx)
         ctx
+
+      # "Create a 2/2 green Spider creature token with reach for each counter on ~": that
+      # many, counted as it resolves (or as ~ last existed, 608.2h).
+      match = Regex.run(~r/^create an? (.+? token(?: with .+?)?) for each counter on ~$/, text) ->
+        inner = clause("create X " <> Enum.at(match, 1), %{ctx | effects: []})
+        %{inner | effects: ctx.effects ++ replace_x(inner.effects, :source_counters)}
 
       # "create X tapped 1/1 green Squirrel creature tokens": they enter tapped.
       match = Regex.run(~r/^create #{@number} tapped (.+)$/, text) ->
