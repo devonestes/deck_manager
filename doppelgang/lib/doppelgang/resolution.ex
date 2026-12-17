@@ -505,14 +505,27 @@ defmodule Doppelgang.Resolution do
     }
   end
 
-  # A payment the player has chosen to make (`:pay`), or may decline.
+  # A payment the player has chosen to make (`:pay`), or may decline. Waterbending
+  # (701.67), tapping an untapped artifact or creature pays for {1} of the generic mana.
   def decision(%State{pending: {:resolving, _, {:pay_or, kind, p, cost, _, _}, _}} = s) do
     decline = if kind == :pay, do: [], else: [:decline]
+
+    {kind, help} =
+      case kind do
+        {kind, :waterbend} ->
+          ids = if Enum.any?(cost, &is_integer/1), do: waterbenders(s, p), else: []
+          {kind, Enum.map(ids, &{:waterbend, &1})}
+
+        kind ->
+          {kind, []}
+      end
+
+    reduce = &Mana.reduce_generic(&1, length(help))
 
     %Decision{
       player: p,
       kind: kind,
-      options: decline ++ Mana.payment_options(s, p, cost),
+      options: decline ++ Mana.payment_options(s, p, cost, reduce) ++ help,
       context: %{cost: cost}
     }
   end
@@ -1065,6 +1078,14 @@ defmodule Doppelgang.Resolution do
 
       {:activate, source, i} ->
         Mana.activate(s, p, source, i)
+
+      {:waterbend, id} ->
+        cost = Mana.reduce_generic(cost, 1)
+        s = s |> State.tap(id) |> State.event({:tap, id})
+
+        if cost == [],
+          do: run(%{s | pending: nil}, spell, paid ++ rest),
+          else: %{s | pending: {:resolving, sid, {:pay_or, kind, p, cost, paid, declined}, rest}}
 
       {:pay, colour} ->
         {pool, cost} = Mana.pay(State.player(s, p).mana, cost, colour)
@@ -3452,6 +3473,23 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  # 701.67: "Ward—Waterbend {4}": its controller may tap their untapped artifacts and
+  # creatures to help pay, each for {1} (`{:pay_or, {:pay_unless, :waterbend}, ...}`).
+  defp apply_effect(s, {:ward, {:waterbend, cost}, id}, spell, nil) do
+    case Enum.find(s.stack, &(&1.id == id)) do
+      nil ->
+        s
+
+      target ->
+        p = target.controller
+        helpers = length(waterbenders(s, p))
+
+        if Mana.affordable?(s, p, Mana.reduce_generic(cost, helpers)),
+          do: {:choice, {:pay_or, {:pay_unless, :waterbend}, p, cost, [], [{:countered, id}]}},
+          else: counter(s, spell, id)
+    end
+  end
+
   defp apply_effect(s, {:ward, cost, id}, spell, nil) do
     case Enum.find(s.stack, &(&1.id == id)) do
       nil -> s
@@ -4152,6 +4190,14 @@ defmodule Doppelgang.Resolution do
         until: until
       })
     end)
+  end
+
+  # 701.67: the permanents a player could tap to help pay a waterbend cost.
+  defp waterbenders(s, p) do
+    for o <- s.battlefield,
+        o.controller == p and not o.tapped,
+        Enum.any?(Characteristics.types(s, o), &(&1 in [:artifact, :creature])),
+        do: o.id
   end
 
   defp graveyard_owner(s, id),

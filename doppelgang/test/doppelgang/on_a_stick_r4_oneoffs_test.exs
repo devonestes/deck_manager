@@ -82,4 +82,47 @@ defmodule Doppelgang.OnAStickR4OneoffsTest do
       assert graveyard(s, first) == ["Lightning Bolt"]
     end
   end
+
+  describe "The Unagi of Kyoshi Island" do
+    # The second player, on their turn, bolts the Unagi with four Grizzly Bears untapped.
+    defp bolt_unagi do
+      {s, first, second} = start()
+      {unagi, s} = put(s, first, "The Unagi of Kyoshi Island")
+      {bolt, s} = give(s, second, "Lightning Bolt")
+      s = s |> lands(second, "Mountain", 1)
+      s = Enum.reduce(1..4, s, fn _, s -> s |> put(second, "Grizzly Bears") |> elem(1) end)
+      s = s |> pass_until(at(2, :main1)) |> cast(bolt, [{:permanent, unagi}]) |> resolve()
+      {s, unagi, second}
+    end
+
+    test "ward—waterbend: tapping four artifacts or creatures pays {4}" do
+      {s, unagi, second} = bolt_unagi()
+      assert %{kind: :pay_unless, options: options} = decision(s)
+      bears = for {:waterbend, id} <- options, do: id
+      assert length(bears) == 4
+      s = Enum.reduce(bears, s, &act!(&2, {:waterbend, &1}))
+      assert Enum.all?(bears, &State.permanent(s, &1).tapped)
+      s = resolve(s)
+      assert State.permanent(s, unagi).damage == 3
+      assert "Lightning Bolt" in graveyard(s, second)
+    end
+
+    test "declining counters the spell" do
+      {s, unagi, _second} = bolt_unagi()
+      s = s |> act!(:decline) |> resolve()
+      assert State.permanent(s, unagi).damage == 0
+    end
+
+    test "an opponent's second card drawn in a turn draws you two" do
+      {s, first, second} = start()
+      {_unagi, s} = put(s, first, "The Unagi of Kyoshi Island")
+      {opt, s} = give(s, second, "Opt")
+      s = s |> lands(second, "Island", 1) |> pass_until(at(2, :main1))
+      hand = length(State.hand(s, first))
+      s = s |> cast(opt) |> resolve()
+      s = if decision(s).kind == :scry, do: act!(s, hd(options(s))), else: s
+      s = resolve(s)
+      assert length(State.hand(s, first)) == hand + 2
+    end
+  end
 end

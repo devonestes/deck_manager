@@ -1301,15 +1301,20 @@ defmodule Doppelgang.Oracle do
 
       # 702.21a: ward with a cost that isn't mana ("Ward—Discard a card."): the player whose
       # spell or ability targets it may do that; if they don't, it's countered.
+      # 701.67: "Ward—Waterbend {4}": mana, which the player may help pay by tapping their
+      # untapped artifacts and creatures, each for {1}.
       match = Regex.run(~r/^Ward—(.+?)\.?$/, line) ->
-        action =
-          case cost(Enum.at(match, 1)) do
-            [{:discard_a, kind}] -> [{:discard_one, kind}]
-            [{:sacrifice_a, requirement}] -> [{:sacrifice_one, requirement}]
+        text = Enum.at(match, 1)
+
+        ward =
+          case Regex.run(~r/^Waterbend ((?:\{[^}]+\})+)$/, text) || cost(text) do
+            [_, mana] when is_binary(mana) -> {:waterbend, mana_cost(mana)}
+            [{:discard_a, kind}] -> {:action, [{:discard_one, kind}]}
+            [{:sacrifice_a, requirement}] -> {:action, [{:sacrifice_one, requirement}]}
             _ -> throw({:unsupported, line})
           end
 
-        {Map.put(card, :ward, {:action, action}), spell_text, tokens}
+        {Map.put(card, :ward, ward), spell_text, tokens}
 
       # 303.4a: an Aura's enchant ability says what it can be attached to.
       match = Regex.run(~r/^Enchant (.+)$/, line) ->

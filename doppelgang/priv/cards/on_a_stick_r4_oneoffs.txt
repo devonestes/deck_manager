@@ -10,3 +10,8 @@ Legendary Creature — Leviathan Avatar 7/7
 Flying
 Whenever Sin enters or attacks, exile a permanent card from your graveyard at random, then create a tapped token that's a copy of that card. If the exiled card is a land card, repeat this process.
 
+The Unagi of Kyoshi Island {3}{U}{U}
+Legendary Creature — Serpent 5/5
+Flash
+Ward—Waterbend {4}. (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {4}. They can tap their artifacts and creatures to help. Each one pays for {1}.)
+Whenever an opponent draws their second card each turn, you draw two cards.
