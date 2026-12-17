@@ -2713,18 +2713,14 @@ defmodule Doppelgang.Oracle do
 
       # 603.7: "Whenever a nontoken creature you control dies this turn, ...", a delayed
       # triggered ability.
-      match = Regex.run(~r/^whenever (.+?) this turn, (.+)$/, text) ->
+      match = Regex.run(~r/^whenever (.+? this turn), (.+)$/, text) ->
         [_, event, then] = match
 
         event =
-          known(
-            %{
-              "a nontoken creature you control dies" => {:creature_you_control_dies, :nontoken},
-              "a creature dies" => :creature_dies
-            },
-            event,
-            "delayed trigger"
-          )
+          case Trigger.delayed(event) do
+            {:ok, event} -> event
+            :error -> throw({:unsupported, event})
+          end
 
         inner = sentences([then], %{ctx | effects: [], targets: []})
         trigger = %{when: event, targets: inner.targets, effects: inner.effects}

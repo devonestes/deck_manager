@@ -172,4 +172,15 @@ defmodule Doppelgang.Oracle.TriggerTest do
     assert Trigger.read("you sacrifice a creature") == :error
     assert Trigger.read("an opponent draws their second card each turn") == :error
   end
+
+  test "delayed events this turn" do
+    assert Trigger.delayed("a creature dies this turn") == {:ok, :creature_dies}
+
+    assert Trigger.delayed("a nontoken creature you control dies this turn") ==
+             {:ok, {:creature_you_control_dies, :nontoken}}
+
+    assert Trigger.delayed("a creature dies") == :error
+    assert Trigger.delayed("a creature you control dies this turn") == :error
+    assert Trigger.delayed("you cast a spell this turn") == :error
+  end
 end

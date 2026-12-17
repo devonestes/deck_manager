@@ -45,6 +45,34 @@ defmodule Doppelgang.Oracle.Trigger do
     end
   end
 
+  @doc """
+  The event of a delayed triggered ability that a resolving spell creates
+  for the rest of the turn (603.7c), "whenever [event] this turn": the
+  `when:` term the state's delayed abilities are checked by, or :error.
+  """
+  @spec delayed(String.t() | [Lexer.token()]) :: {:ok, term()} | :error
+  def delayed(text) when is_binary(text), do: delayed(Lexer.lex(text))
+
+  def delayed(tokens) do
+    with [{:word, "turn"}, {:word, "this"} | reversed] <- Enum.reverse(tokens),
+         {:ok, {:object, %Object{determiner: :a} = object}, rest} <-
+           subject(Enum.reverse(reversed)),
+         {:ok, [:dies], []} <- verbs(rest, []) do
+      case Object.requirement(object) do
+        {:ok, :creature} ->
+          {:ok, :creature_dies}
+
+        {:ok, {:creature, [:nontoken, {:controller, :you}]}} ->
+          {:ok, {:creature_you_control_dies, :nontoken}}
+
+        _ ->
+          :error
+      end
+    else
+      _ -> :error
+    end
+  end
+
   ## Times (503.1, 507.1, 513.1)
 
   defp time([{:word, "the"}, {:word, "beginning"}, {:word, "of"} | rest]), do: step(rest)
