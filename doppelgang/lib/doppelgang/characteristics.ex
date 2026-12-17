@@ -318,11 +318,16 @@ defmodule Doppelgang.Characteristics do
   # `key` ones; "loses all abilities" takes away every ability it has at that point,
   # printed or gained, and later gains still apply.
   defp layer6(effects, printed, key) do
-    if lost?(effects) do
+    if lost?(effects) or Enum.any?(effects, &Map.has_key?(&1, :loses_keywords)) do
       effects
       |> Enum.sort_by(&Map.get(&1, :timestamp, 0))
       |> Enum.reduce(printed, fn e, acc ->
-        if Map.get(e, :loses_abilities, false), do: [], else: acc ++ Map.get(e, key, [])
+        cond do
+          Map.get(e, :loses_abilities, false) -> []
+          # "Loses defender": that keyword, then what it gains.
+          key == :keywords -> (acc -- Map.get(e, :loses_keywords, [])) ++ Map.get(e, key, [])
+          true -> acc ++ Map.get(e, key, [])
+        end
       end)
     else
       printed ++ Enum.flat_map(effects, &Map.get(&1, key, []))
@@ -337,7 +342,7 @@ defmodule Doppelgang.Characteristics do
   hold — then effects from resolved spells and abilities (611.2), in
   timestamp order. Each is a map with any of `power`, `toughness` (7c),
   `base` (`{power, toughness}`, 7b), `keywords` and `triggers` (abilities
-  it gains, 6), `loses_abilities` (6), `colours` (5), `add_types`,
+  it gains, 6), `loses_abilities` (6), `loses_keywords` (6), `colours` (5), `add_types`,
   `set_types`, `add_subtypes` and `set_subtypes` (4).
 
   Within each layer they apply in timestamp order (613.7): a static

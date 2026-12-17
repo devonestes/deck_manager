@@ -92,3 +92,10 @@ Sovereign Okinec Ahau {2}{G}{W}
 Legendary Creature — Cat Noble 3/4
 Ward {2}
 Whenever Sovereign Okinec Ahau attacks, for each creature you control with power greater than that creature's base power, put a number of +1/+1 counters on that creature equal to the difference.
+
+Surge Engine {2}
+Artifact Creature — Construct 3/2
+Defender
+{U}: This creature loses defender and gains "This creature can't be blocked."
+{2}{U}: This creature becomes blue and has base power and toughness 5/4. Activate only if this creature doesn't have defender.
+{4}{U}{U}: Draw three cards. Activate only if this creature is blue and only once.

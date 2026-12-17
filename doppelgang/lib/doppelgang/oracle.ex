@@ -1620,6 +1620,9 @@ defmodule Doppelgang.Oracle do
       "can't attack or block" ->
         [:cant_attack, :cant_block]
 
+      "can't be blocked" ->
+        [:unblockable]
+
       "can't block" ->
         [:cant_block]
 
@@ -2007,7 +2010,7 @@ defmodule Doppelgang.Oracle do
         [mana] -> {mana, false}
       end
 
-    {mana, condition} = activate_only_if(mana)
+    {mana, condition, false} = activate_only_if(mana)
 
     {mana, also} =
       case String.split(mana, ". ", parts: 2) do
@@ -2046,7 +2049,8 @@ defmodule Doppelgang.Oracle do
         nil -> {text, nil}
       end
 
-    {text, condition} = activate_only_if(text)
+    # "... and only once": once for the object, as with exhaust (702.177a).
+    {text, condition, once_ever?} = activate_only_if(text)
 
     # 107.3: "Spend only black mana on X."
     {text, x_colour} =
@@ -2062,15 +2066,17 @@ defmodule Doppelgang.Oracle do
     ability = if x_colour, do: Map.put(ability, :x_colour, x_colour), else: ability
     ability = if condition, do: Map.put(ability, :condition, condition), else: ability
     ability = if once?, do: Map.put(ability, :once_each_turn, true), else: ability
+    ability = if once_ever?, do: Map.put(ability, :exhaust, text), else: ability
     {[ability], ctx.tokens}
   end
 
   # 602.5b: "Activate only if you attacked this turn", "Activate only if you control a
   # Mountain or a Plains": the ability can be activated only while the condition holds.
   defp activate_only_if(text) do
-    case Regex.run(~r/^(.+?)\s*Activate only if ([^.]+)\.$/, text) do
-      [_, text, condition] -> {text, condition(condition)}
-      nil -> {text, nil}
+    case Regex.run(~r/^(.+?)\s*Activate only if ([^.]+?)( and only once)?\.$/, text) do
+      [_, text, condition] -> {text, condition(condition), false}
+      [_, text, condition, _] -> {text, condition(condition), true}
+      nil -> {text, nil, false}
     end
   end
 
@@ -3112,6 +3118,36 @@ defmodule Doppelgang.Oracle do
           do: throw({:unsupported, text})
 
         %{ctx | effects: kept ++ for({:exile, i} <- exiled, do: {kind, i})}
+
+      # 611.2a, 613.1f: "~ loses defender and gains "This creature can't be blocked."", for
+      # good.
+      match = Regex.run(~r/^(.+?) loses (\w+) and gains «(\d+)»$/, text) ->
+        [_, what, lost, quote] = match
+        {what, ctx} = object(what, ctx)
+        lost = Map.get(@keyword_atoms, lost) || throw({:unsupported, text})
+
+        gained =
+          case ctx.quotes |> Enum.at(String.to_integer(quote)) |> normalise("\u0000") do
+            "~ " <> restriction -> restrictions(String.trim_trailing(restriction, "."))
+            _ -> throw({:unsupported, text})
+          end
+
+        emit(
+          ctx,
+          {:become, %{keywords: gained, loses_keywords: [lost], until: :indefinite}, what}
+        )
+
+      # 611.2a, 613.1e-g: "~ becomes blue and has base power and toughness 5/4", for good.
+      match =
+          Regex.run(
+            ~r/^(.+?) becomes ((?:white|blue|black|red|green)(?: and (?:white|blue|black|red|green))*) and has base power and toughness (\d+)\/(\d+)$/,
+            text
+          ) ->
+        [_, what, colours, p, t] = match
+        {what, ctx} = object(what, ctx)
+        colours = for c <- String.split(colours, " and "), do: colour(c)
+        changes = %{keywords: [], colours: colours, base: pt({p, t}), until: :indefinite}
+        emit(ctx, {:become, changes, what})
 
       # 611.2a, 613.1d: "it becomes a Vampire in addition to its other types", for good.
       match = Regex.run(~r/^(.+?) becomes (.+ in addition to its other types)$/, text) ->

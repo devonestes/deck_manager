@@ -22,6 +22,7 @@ defmodule Doppelgang.Oracle.Conditions do
                  | "an opponent lost" N "or more life this turn"
                  | "a" type "entered the battlefield under your control this turn"
                  | "X is" N "or more"
+                 | "~ doesn't have" keyword | "~ is" colour
                  | a fixed phrase ("you're the monarch", "it's your turn", ...)
 
   `read/1` gives the term `Doppelgang.Condition.holds?/4` checks (see there),
@@ -94,6 +95,13 @@ defmodule Doppelgang.Oracle.Conditions do
         do: {:ok, term, Enum.drop(tokens, length(prefix))}
     end) || clause_of(tokens)
   end
+
+  # "~ doesn't have defender", "~ is blue": the source as it is.
+  defp clause_of([:self, {:word, "doesn't"}, {:word, "have"}, {:keyword, k} | rest]),
+    do: {:ok, {:not, {:source_has, k}}, rest}
+
+  defp clause_of([:self, {:word, "is"}, {:colour, c} | rest]),
+    do: {:ok, {:source_colour, c}, rest}
 
   defp clause_of([{:word, "you"}, {:word, "control"}, {:word, "no"} | rest]) do
     with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),

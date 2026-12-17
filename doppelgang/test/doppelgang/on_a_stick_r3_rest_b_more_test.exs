@@ -285,4 +285,31 @@ defmodule Doppelgang.OnAStickR3RestBMoreTest do
       assert counters(s, elves) == %{}
     end
   end
+
+  describe "Surge Engine" do
+    alias Doppelgang.Characteristics, as: C
+
+    test "loses defender for good, then becomes a blue 5/4 and draws three once" do
+      {s, first, _} = start()
+      s = lands(s, first, "Island", 10)
+      {engine, s} = put(s, first, "Surge Engine")
+      s = main(s, first)
+      refute {:activate, engine, 1} in options(s)
+      s = s |> act!({:activate, engine, 0}) |> pay() |> resolve()
+      e = State.permanent(s, engine)
+      refute C.has?(s, e, :defender)
+      assert C.has?(s, e, :unblockable)
+      refute {:activate, engine, 2} in options(s)
+      s = s |> act!({:activate, engine, 1}) |> pay() |> resolve()
+      e = State.permanent(s, engine)
+      assert C.colours(s, e) == [:U]
+      assert C.power_toughness(s, e) == {5, 4}
+      s = s |> act!({:activate, engine, 2}) |> pay() |> resolve()
+      refute {:activate, engine, 2} in options(s)
+      s = pass_until(s, at(3, :upkeep))
+      e = State.permanent(s, engine)
+      assert C.power_toughness(s, e) == {5, 4}
+      refute C.has?(s, e, :defender)
+    end
+  end
 end

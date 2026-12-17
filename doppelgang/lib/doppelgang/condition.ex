@@ -158,6 +158,13 @@ defmodule Doppelgang.Condition do
     end
   end
 
+  # Of the source: "~ doesn't have defender", "~ is blue".
+  def holds?(game, {:source_has, keyword}, _player, %Doppelgang.Object{} = o),
+    do: Characteristics.has?(game, o, keyword)
+
+  def holds?(game, {:source_colour, c}, _player, %Doppelgang.Object{} = o),
+    do: c in Characteristics.colours(game, o)
+
   def holds?(game, :discarded_this_turn, player, _object),
     do: Enum.any?(this_turn(game), &match?({:discard, ^player, _}, &1))
 
