@@ -30,7 +30,7 @@ defmodule Doppelgang.OtherPlayersCardsTest do
     assert length(State.player(s, second).graveyard) == graveyard + 2
     assert [exiled] = State.player(s, second).exile
 
-    assert %{owner: ^second, cast_by: ^first, any_type: true, may_cast: {:may_cast, :exiled}} =
+    assert %{owner: ^second, cast_by: ^first, pay: :any_type, may_cast: {:may_cast, :exiled}} =
              exiled
 
     # Two Swamps pay for {1}{G}: mana of any type can be spent to cast it.

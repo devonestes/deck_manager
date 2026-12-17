@@ -190,7 +190,9 @@ defmodule Doppelgang.Casting do
   {:may_play, turn}`).
   """
   def exiled_lands(%State{} = s, p) do
-    for %{may_cast: {:may_play, until}, cast_by: nil} = object <- State.player(s, p).exile,
+    for q <- s.order,
+        %{may_cast: {:may_play, until}} = object <- State.player(s, q).exile,
+        (object.cast_by || object.owner) == p,
         State.open?(s, until),
         Card.land?(object.card),
         do: {:play_exiled_land, object.id}
@@ -351,9 +353,21 @@ defmodule Doppelgang.Casting do
 
   # 601.2f: what casting `object` this way costs `p`, after reductions; 609.4b: with mana of
   # any type spendable on it, every mana symbol is one mana of any type (X stays X).
+  # A permission to play it may say how it's paid for (`Object.pay`): without paying its
+  # mana cost, or life equal to its mana value rather than its mana cost (118.9).
   defp total_cost(s, p, object, method, from) do
-    {mana, costs} = reduced(s, p, object.card, costs(object.card, method), from)
-    if Map.get(object, :any_type), do: {Mana.any_type(mana), costs}, else: {mana, costs}
+    card = object.card
+    pay = Map.get(object, :pay, :mana_cost)
+
+    costs =
+      case pay do
+        :free when method in [:may_play, :may_cast] -> costs(card, :free)
+        :life when method in [:may_play, :may_cast] -> life_instead(card)
+        _ -> costs(card, method)
+      end
+
+    {mana, costs} = reduced(s, p, card, costs, from)
+    if pay == :any_type, do: {Mana.any_type(mana), costs}, else: {mana, costs}
   end
 
   @doc """
@@ -389,6 +403,9 @@ defmodule Doppelgang.Casting do
 
     {Mana.reduce_generic(mana, Enum.sum(own) + Enum.sum(others)), costs}
   end
+
+  defp life_instead(card),
+    do: {[], card.additional_costs ++ [{:life, Card.mana_value(card)}]}
 
   defp reduction(s, p, {:graveyard_cards, types}),
     do:
@@ -1128,6 +1145,9 @@ defmodule Doppelgang.Casting do
     {spell, s} = State.move(s, owner, zone, id, :stack)
     spell = %{spell | controller: p}
 
+    s =
+      if method in [:may_play, :may_cast], do: State.permission_used(s, object), else: s
+
     # 715.3b: an Adventure (or an Omen) on the stack has only its spell face's
     # characteristics.
     spell =
@@ -1162,7 +1182,7 @@ defmodule Doppelgang.Casting do
     |> announce(
       p,
       spell.id,
-      total_cost(s, p, %{spell | any_type: object.any_type}, method, zone),
+      total_cost(s, p, %{spell | pay: object.pay}, method, zone),
       steps(spell.card)
     )
     |> State.event({:cast, p, spell.card.name, spell.id})

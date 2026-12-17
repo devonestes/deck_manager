@@ -322,7 +322,8 @@ defmodule Doppelgang.State do
         division: nil,
         may_cast: nil,
         cast_by: nil,
-        any_type: false,
+        pay: :mana_cost,
+        one_of: nil,
         colour: nil,
         pay_life_or_tap: if(to == :battlefield, do: pay_life_or_tap(card)),
         prepared: to == :battlefield and card.enters_prepared,
@@ -754,16 +755,42 @@ defmodule Doppelgang.State do
   @doc """
   `p` may play the exiled card `id` (`what: :play`) or only cast it
   (`:cast`) until the end of the turn `until` (`Object.may_cast`), or for
-  as long as it remains exiled (`:exiled`); with `any_type`, spending mana
-  of any type (609.4b). The card may be another player's: it stays theirs
+  as long as it remains exiled (`:exiled`), paying as `pay` says
+  (`Object.pay`). The card may be another player's: it stays theirs
   (108.3). As the card leaves exile it becomes a new object (400.7), and
   the permission ends.
   """
-  def may_play(s, p, id, until, what, any_type \\ false) do
+  def may_play(s, p, id, until, what, pay \\ :mana_cost) do
+    # "One of those cards": `{:one_of, what, group}`, the cards sharing `group`.
+    {what, one_of} =
+      case what do
+        {:one_of, what, group} -> {what, group}
+        what -> {what, nil}
+      end
+
     method = if what == :play, do: :may_play, else: :may_cast
 
     update_card(s, id, fn o ->
-      %{o | may_cast: {method, until}, cast_by: if(p != o.owner, do: p), any_type: any_type}
+      %{o | may_cast: {method, until}, cast_by: if(p != o.owner, do: p), pay: pay, one_of: one_of}
+    end)
+  end
+
+  @doc """
+  The exiled card `object` (as it was in exile) is played with its
+  permission: if that permission was for only one of several cards
+  (`Object.one_of`), the others' ends.
+  """
+  def permission_used(s, %{one_of: nil}), do: s
+
+  def permission_used(s, %{one_of: group}) do
+    Enum.reduce(s.order, s, fn p, s ->
+      update_player(s, p, fn player ->
+        exile =
+          for o <- player.exile,
+              do: if(o.one_of == group, do: %{o | may_cast: nil, one_of: nil}, else: o)
+
+        %{player | exile: exile}
+      end)
     end)
   end
 

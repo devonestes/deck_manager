@@ -1496,7 +1496,7 @@ defmodule Doppelgang.Resolution do
     with {owner, zone} <- id && State.locate(s, id),
          card = Enum.find(Map.fetch!(State.player(s, owner), zone), &(&1.id == id)),
          false <- Card.land?(card.card),
-         card = %{card | any_type: pay == :any_type},
+         card = %{card | pay: if(pay == :any_type, do: :any_type, else: :mana_cost)},
          true <- Casting.castable?(s, spell.controller, card, cast_method(pay)) do
       card
     else
@@ -2166,7 +2166,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:sacrifice_at, _when}), do: :source
   defp target_index({:become_copy, _what, _except, _until, i}), do: i
   defp target_index({:exploit}), do: :you
-  defp target_index({:exile_top, _n}), do: :you
+  defp target_index({:exile_top, _n, who}), do: who
   defp target_index({:until_your_next_turn, effect}), do: target_index(effect)
   defp target_index({:may_cast_from_graveyard, _type}), do: :you
   defp target_index({:exile_random}), do: :you
@@ -2730,7 +2730,7 @@ defmodule Doppelgang.Resolution do
     do: State.add_effect(s, nil, %{graveyard_cast: type, player: p})
 
   # "Exile the top two cards of your library": face up, so everyone sees them.
-  defp apply_effect(s, {:exile_top, n}, _spell, {:player, p}) do
+  defp apply_effect(s, {:exile_top, n, _who}, _spell, {:player, p}) do
     s
     |> State.player(p)
     |> Map.fetch!(:library)
@@ -2786,8 +2786,8 @@ defmodule Doppelgang.Resolution do
             if(who == :owner, do: owner, else: p),
             id,
             until,
-            what,
-            pay == :any_type
+            with({:one_of, what} <- what, do: {:one_of, what, spell.id}),
+            pay
           ),
         else: s
     end)
@@ -3788,7 +3788,7 @@ defmodule Doppelgang.Resolution do
         }
 
         s =
-          if pay == :any_type, do: State.update_card(s, card.id, &%{&1 | any_type: true}), else: s
+          if pay == :any_type, do: State.update_card(s, card.id, &%{&1 | pay: :any_type}), else: s
 
         Casting.cast_by_effect(s, spell.controller, card.id, cast_method(pay))
     end

@@ -111,4 +111,56 @@ defmodule Doppelgang.OnAStickR4QuickTest do
       assert Enum.any?(s.battlefield, &(&1.card.name == "Carnage, Crimson Chaos"))
     end
   end
+
+  describe "Fallen Shinobi" do
+    test "its combat damage exiles the top two of that player's library; play them free" do
+      {s, first, second} = start()
+      {_shinobi, s} = put(s, first, "Fallen Shinobi")
+      s = s |> to_attacks() |> stack_library(second, ["Grizzly Bears", "Forest"])
+      shinobi = Enum.find(s.battlefield, &(&1.card.name == "Fallen Shinobi"))
+      s = s |> attack([shinobi.id]) |> finish_combat()
+      assert life(s, second) == 15
+      exiled = State.player(s, second).exile
+      assert Enum.all?(exiled, &(&1.cast_by == first and &1.pay == :free))
+      bears = Enum.find(exiled, &(&1.card.name == "Grizzly Bears"))
+      forest = Enum.find(exiled, &(&1.card.name == "Forest"))
+      s = pass_until(s, &(&1.step == :main2 and &1.pending == nil and &1.stack == []))
+      assert {:play_exiled_land, forest.id} in options(s)
+      s = s |> act!({:play_exiled_land, forest.id})
+
+      assert %{controller: ^first, owner: ^second} =
+               Enum.find(s.battlefield, &(&1.card.name == "Forest"))
+
+      s = s |> act!({:cast_with, bears.id, :may_play}) |> pay() |> resolve()
+      assert %{controller: ^first} = Enum.find(s.battlefield, &(&1.card.name == "Grizzly Bears"))
+    end
+  end
+
+  describe "Nashi, Moon Sage's Scion" do
+    test "exiles the top card of each library; play one, paying life rather than mana" do
+      {s, first, second} = start()
+      {_nashi, s} = put(s, first, "Nashi, Moon Sage's Scion")
+      s = to_attacks(s)
+
+      s =
+        s |> stack_library(first, ["Lightning Bolt"]) |> stack_library(second, ["Grizzly Bears"])
+
+      nashi = Enum.find(s.battlefield, &(&1.card.name == "Nashi, Moon Sage's Scion"))
+      s = s |> attack([nashi.id]) |> finish_combat()
+      assert life(s, second) == 17
+      [bolt] = State.player(s, first).exile
+      [bears] = State.player(s, second).exile
+      s = pass_until(s, &(&1.step == :main2 and &1.pending == nil and &1.stack == []))
+      opts = options(s)
+
+      assert {:cast_with, bolt.id, :may_play} in opts and
+               {:cast_with, bears.id, :may_play} in opts
+
+      life = life(s, first)
+      s = s |> act!({:cast_with, bears.id, :may_play}) |> pay() |> resolve()
+      assert life(s, first) == life - 2
+      assert Enum.any?(s.battlefield, &(&1.card.name == "Grizzly Bears"))
+      refute Enum.any?(options(s), &match?({:cast_with, _, :may_play}, &1))
+    end
+  end
 end

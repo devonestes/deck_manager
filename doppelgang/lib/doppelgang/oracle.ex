@@ -1935,16 +1935,17 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  @permission ~r/^(?:until (the end of your next turn|your next end step), |(during any turn you put a lore counter on ~), |(for as long as that card remains exiled), )?(you|its owner) may (play|cast) (?:that card|those cards|them|it)(?: (this turn|until the end of your next turn|until your next end step|for as long as (?:it remains|they remain) exiled))?(, and mana of any type can be spent to cast (?:that spell|those spells|it|them))?$/
+  @permission ~r/^(?:until (?<before>end of turn|the end of your next turn|your next end step), |(?<during>during any turn you put a lore counter on ~), |(?<exiled>for as long as that card remains exiled), )?(?<who>you|its owner) may (?<what>play|cast) (?<one>one of )?(?:that card|those cards|them|it)(?: (?<until>this turn|until the end of your next turn|until your next end step|for as long as (?:it remains|they remain) exiled))?(?<pay>, and mana of any type can be spent to cast (?:that spell|those spells|it|them)| without paying (?:its|their) mana costs?)?$/
 
+  # `{what, until, pay, who}`: what `:play` or `:cast`, or `{:one_of, what}` for only one of
+  # the cards ("you may play one of those cards").
   defp permission(text) do
-    case Regex.run(@permission, text) do
-      [_, before, during, exiled, who, what | after_it] ->
-        [until, any_type] = after_it ++ List.duplicate("", 2 - length(after_it))
-
+    case Regex.named_captures(@permission, text) do
+      %{"who" => who, "what" => what, "one" => one, "pay" => pay} = c ->
         until =
-          case before <> during <> exiled <> until do
+          case c["before"] <> c["during"] <> c["exiled"] <> c["until"] do
             "this turn" -> :this_turn
+            "end of turn" -> :this_turn
             "until the end of your next turn" -> :next_turn
             "the end of your next turn" -> :next_turn
             "until your next end step" -> :next_end_step
@@ -1955,11 +1956,19 @@ defmodule Doppelgang.Oracle do
             _ -> nil
           end
 
-        pay = if any_type == "", do: :mana_cost, else: :any_type
-        who = if who == "you", do: :you, else: :owner
-        if until, do: {if(what == "play", do: :play, else: :cast), until, pay, who}
+        pay =
+          case pay do
+            "" -> :mana_cost
+            " without paying " <> _ -> :free
+            _ -> :any_type
+          end
 
-      _ ->
+        who = if who == "you", do: :you, else: :owner
+        what = if what == "play", do: :play, else: :cast
+        what = if one == "", do: what, else: {:one_of, what}
+        if until, do: {what, until, pay, who}
+
+      nil ->
         nil
     end
   end
@@ -3054,8 +3063,25 @@ defmodule Doppelgang.Oracle do
       {what, until, pay, who} ->
         n =
           case List.last(ctx.effects) do
-            {:exile_top, n} -> n
+            # The engine's games have two players.
+            {:exile_top, n, :each_player} -> n * 2
+            {:exile_top, n, _who} -> n
             _ -> 1
+          end
+
+        # "If you cast a spell this way, pay life equal to its mana value rather than paying
+        # its mana cost."
+        {pay, rest} =
+          case rest do
+            [
+              "if you cast a spell this way, pay life equal to its mana value rather than paying its mana cost"
+              | rest
+            ]
+            when pay == :mana_cost ->
+              {:life, rest}
+
+            rest ->
+              {pay, rest}
           end
 
         sentences(rest, emit(ctx, {:may_play_exiled, n, until, what, pay, who}))
@@ -4387,10 +4413,32 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^look at (target opponent|target player)'s hand$/, text) ->
         clause(Enum.at(match, 1) <> " reveals their hand", ctx)
 
-      # "Exile the top two cards of your library".
-      match = Regex.run(~r/^exile the top (?:card|#{@number} cards) of your library$/, text) ->
-        n = if length(match) == 2, do: number(Enum.at(match, 1)), else: 1
-        emit(ctx, {:exile_top, n})
+      # "Exile the top two cards of your library", "that player exiles the top two cards of
+      # their library", "exile the top card of each player's library".
+      match =
+          Regex.run(
+            ~r/^(?:(that player) exiles|exile) the top (card|#{@number} cards) of (your|their|each player's) library$/,
+            text
+          ) ->
+        [_, subject, count, n, whose] = match
+        n = if count == "card", do: 1, else: number(n)
+
+        who =
+          case {subject, whose} do
+            {"", "your"} -> :you
+            {"", "each player's"} -> :each_player
+            {"that player", "their"} -> who({:ref, :that_player}, ctx, text)
+            _ -> throw({:unsupported, text})
+          end
+
+        who =
+          case who do
+            {:ok, who, _} -> who
+            :error -> throw({:unsupported, text})
+            who -> who
+          end
+
+        emit(ctx, {:exile_top, n, who})
 
       # "Exile a card at random from your graveyard".
       text == "exile a card at random from your graveyard" ->

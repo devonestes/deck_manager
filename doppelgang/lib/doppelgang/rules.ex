@@ -354,7 +354,24 @@ defmodule Doppelgang.Rules do
       if kind == :play_land_back,
         do: Card.get(Enum.find(State.hand(s, p), &(&1.id == id)).card.modal_face)
 
-    {object, s} = State.move(s, p, from, id, :battlefield, :top, face)
+    # 108.3: a land in another player's exile played with a permission stays theirs.
+    {owner, s} =
+      case from do
+        :exile ->
+          {owner, :exile} = State.locate(s, id)
+          exiled = Enum.find(State.player(s, owner).exile, &(&1.id == id))
+          {owner, State.permission_used(s, exiled)}
+
+        _ ->
+          {p, s}
+      end
+
+    {object, s} = State.move(s, owner, from, id, :battlefield, :top, face)
+
+    s =
+      if owner == p,
+        do: s,
+        else: State.update_permanent(s, object.id, &%{&1 | controller: p})
 
     s
     |> State.update_player(p, &%{&1 | lands_played: &1.lands_played + 1})
