@@ -92,13 +92,29 @@ defmodule Doppelgang.Rules do
   # 305.2, 505.6b, 116.2a: playing a land is a special action the active player may take
   # when they have priority in a main phase with an empty stack, once per turn.
   # A land in exile it may play counts as its land play too (305.2).
+  # 305.2: more with "you may play an additional land on each of your turns", and from the
+  # graveyard with "you may play lands from your graveyard".
   defp land_plays(s, p) do
+    yours = for o <- s.battlefield, o.controller == p, do: o.card
+    allowed = 1 + Enum.sum(for card <- yours, do: card.extra_land_plays)
+
     if p == s.active and s.step in [:main1, :main2] and s.stack == [] and
-         State.player(s, p).lands_played < 1,
+         State.player(s, p).lands_played < allowed,
        do:
          for(o <- State.hand(s, p), Card.land?(o.card), do: {:play_land, o.id}) ++
-           Casting.exiled_lands(s, p),
+           Casting.exiled_lands(s, p) ++ graveyard_lands(s, p, yours),
        else: []
+  end
+
+  defp graveyard_lands(s, p, yours) do
+    if Enum.any?(yours, & &1.lands_from_graveyard),
+      do:
+        for(
+          o <- State.player(s, p).graveyard,
+          Card.land?(o.card),
+          do: {:play_graveyard_land, o.id}
+        ),
+      else: []
   end
 
   # 605.3a: a player may activate a mana ability whenever they have priority.
@@ -247,9 +263,10 @@ defmodule Doppelgang.Rules do
     do: Activation.start_in_graveyard(s, id, i)
 
   # 117.3c: after taking a special action, the player receives priority again.
-  def apply(%State{priority: p} = s, {kind, id}) when kind in [:play_land, :play_exiled_land] do
-    {object, s} =
-      State.move(s, p, if(kind == :play_land, do: :hand, else: :exile), id, :battlefield)
+  def apply(%State{priority: p} = s, {kind, id})
+      when kind in [:play_land, :play_exiled_land, :play_graveyard_land] do
+    from = %{play_land: :hand, play_exiled_land: :exile, play_graveyard_land: :graveyard}[kind]
+    {object, s} = State.move(s, p, from, id, :battlefield)
 
     s
     |> State.update_player(p, &%{&1 | lands_played: &1.lands_played + 1})

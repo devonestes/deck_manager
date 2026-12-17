@@ -13,7 +13,8 @@ defmodule Doppelgang.Card do
   paid as generic mana (`x_colour` on an ability: "spend only black mana on
   X"). Amounts in effects may be `{:amount, expression}` (`:x`, the chosen
   X; `{:count, requirement}`, permanents; `{:devotion, colour}`;
-  `{:plus, n, expression}`; `{:times, n, expression}`; `:source_power`), worked out as it resolves.
+  `{:plus, n, expression}`; `{:times, n, expression}`; `:source_power`;
+  `{:source_counters, kind | :any}`), worked out as it resolves.
 
   `abilities` are activated abilities (602): mana abilities (`kind: :mana`,
   605, `add` saying how much of each colour, `%{W: 1, U: 1}` for {W}{U};
@@ -54,6 +55,9 @@ defmodule Doppelgang.Card do
   `{:if, :creature_died}` once); `spell_cost_reduction` on a permanent,
   `%{types: types, n: n}`, makes its controller's spells of those types
   cost {n} less ("Instant and sorcery spells you cast cost {1} less").
+  305.2: `extra_land_plays` on a permanent lets its controller play that many
+  more lands each of their turns, and `lands_from_graveyard` lets them play
+  lands from their graveyard.
 
   `echo` is its echo cost (702.30): mana paid at its controller's first
   upkeep with it, or it's sacrificed.
@@ -136,10 +140,12 @@ defmodule Doppelgang.Card do
   there are seven or more cards in your graveyard" affects `:self`; "each
   creature you control with a +1/+1 counter on it has first strike"
   affects `{:yours, {:counter, :p1p1}}`; "modified creatures you control"
-  `{:yours, :modified}`; "other tapped creatures you control" and "other
-  Wolves and Werewolves you control" `{:other_yours, :creature | {:subtypes,
-  subtypes}, [:tapped | :untapped]}`. The condition (`Doppelgang.Condition`, nil for
-  none) is its controller's; see `Doppelgang.Characteristics`.
+  `{:yours, :modified}`; "creatures you control", "other artifact creatures
+  you control", "other tapped creatures you control" and "other Wolves and
+  Werewolves you control" `{:your_creatures, filters}`, filters being
+  `:another`, `:tapped`, `:untapped`, `{:type, type}` and `{:subtypes,
+  subtypes}`. The condition (`Doppelgang.Condition`, nil for none) is its
+  controller's; see `Doppelgang.Characteristics`.
 
   A trigger may have a `condition`, an intervening "if" clause (603.4):
   it triggers only if the condition holds, and does nothing as it resolves
@@ -182,8 +188,20 @@ defmodule Doppelgang.Card do
       battlefield (610.3); `{:return_exiled}`: what its source exiled comes back
     * `{:mill, n, who}` (701.13), `{:add_mana, mana}`, `{:untap_lands, n}`
     * `{:pump_each, power, toughness, who}`: "creatures target player
-      controls get -2/-2 until end of turn"; with `:each_player`, "all
-      creatures get -3/-3 until end of turn"
+      controls get -2/-2 until end of turn"
+    * `{:pump_every, power, toughness, requirement}`: every creature that fits
+      the requirement (`Doppelgang.Target`, "other" being other than the
+      source) gets +power/+toughness until end of turn ("other creatures get
+      -2/-2 until end of turn", "all creatures get -3/-3 until end of turn");
+      `{:put_counters_each, kind, n, requirement}` puts n counters of that
+      kind on each ("put a +1/+1 counter on each artifact creature you control")
+    * `{:destroy_all, requirement}`: destroys every permanent that fits
+      (701.8), "destroy all non-Giant creatures"
+    * `{:return_all, type, tapped}`: every card of that type in its
+      controller's graveyard to the battlefield (tapped if `tapped`)
+    * `{:remove_counters, kind, n, target}`: removes up to n counters of a
+      kind (122.8); `{:may_remove_counters, kind, n, effects, target}`: "you
+      may remove ... If you do, ...", offered only if it has n of them
     * `{:skip_untap, target}`: it doesn't untap during its controller's next
       untap step; `{:put_counters, :stun, 1, target}`: a stun counter (122.1d)
     * `{:blink, target}`: exile it, then return it to the battlefield under
@@ -199,6 +217,7 @@ defmodule Doppelgang.Card do
     * `{:gain_life_equal_to_power, target}`: the creature's controller gains
       life equal to its power
     * `{:create_tokens, n, token}` (111): `token` names one of `tokens/0`;
+    `{:create_attacking_tokens, n, token}`: tapped and attacking (506.3);
       `{:create_tapped_tokens, n, token}`: they enter the battlefield tapped
     * `{:scry, n, who}` (701.22), `{:surveil, n, who}` (701.25)
     * `{:get_energy, n, who}`: that player gets n energy counters (122.1f)
@@ -263,6 +282,8 @@ defmodule Doppelgang.Card do
     enters_with_if: [],
     cost_reductions: [],
     spell_cost_reduction: nil,
+    extra_land_plays: 0,
+    lands_from_graveyard: false,
     echo: nil,
     spell_face: nil,
     back: nil,

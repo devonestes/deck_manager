@@ -24,7 +24,7 @@ defmodule Doppelgang.Activation do
   (`Doppelgang.Mana`).
   """
 
-  alias Doppelgang.{Casting, Characteristics, Mana, Object, State, Target}
+  alias Doppelgang.{Casting, Characteristics, Condition, Mana, Object, State, Target}
 
   @doc """
   Activated abilities `p` may activate now: `{:activate, permanent_id,
@@ -77,7 +77,9 @@ defmodule Doppelgang.Activation do
       Map.get(ability, :step, s.step) == s.step and
       not (Map.get(ability, :once_each_turn, false) and
              {o.id, index(s, o, ability)} in s.activated) and
+      {o.id, Map.get(ability, :exhaust)} not in s.exhausted and
       (not Map.get(ability, :boast, false) or attacked_this_turn?(s, o.id)) and
+      Condition.holds?(s, Map.get(ability, :condition), p, o) and
       Enum.all?(ability.cost, &payable?(s, p, o, &1, except)) and
       choices_leave_mana?(s, p, o, ability.cost) and
       Enum.all?(
@@ -151,8 +153,9 @@ defmodule Doppelgang.Activation do
   @doc "602.2a: the ability goes on the stack; then targets and costs, as for a spell."
   def start(%State{priority: p} = s, id, index) do
     source = State.permanent(s, id)
-    s = %{s | activated: [{id, index} | s.activated]}
-    put_on_stack(s, p, source, Enum.at(Characteristics.abilities(s, source), index))
+    ability = Enum.at(Characteristics.abilities(s, source), index)
+    s = %{s | activated: [{id, index} | s.activated]} |> Mana.exhaust(id, ability)
+    put_on_stack(s, p, source, ability)
   end
 
   @doc "An ability of a card in `p`'s hand (cycling), as `start/3`."

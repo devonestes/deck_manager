@@ -392,17 +392,15 @@ defmodule Doppelgang.Characteristics do
   defp affects?(_game, a, {:your_subtype, subtype}, o),
     do: o.controller == a.controller and subtype in o.card.subtypes
 
-  defp affects?(game, a, {:other_yours, kinds, filters}, o) do
-    o.controller == a.controller and o.id != a.id and
-      case kinds do
-        :creature -> type_creature?(game, o)
-        {:subtypes, subtypes} -> Enum.any?(subtypes, &(&1 in o.card.subtypes))
-      end and
-      Enum.all?(filters, fn
-        :tapped -> o.tapped
-        :untapped -> not o.tapped
-      end)
-  end
+  # "Other artifact creatures you control get +1/+0", "other Wolves and Werewolves you
+  # control": by printed types and subtypes (as `{:your_subtype, _}`), so that this doesn't
+  # ask what statics make something. Creature types are on creatures and kindred cards
+  # (205.3m), so a lord of a creature type affects its permanents, creatures or not.
+  defp affects?(game, a, {:your_creatures, filters}, o),
+    do:
+      o.controller == a.controller and
+        (List.keymember?(filters, :subtypes, 0) or type_creature?(game, o)) and
+        Enum.all?(filters, &creature_filter?(a, &1, o))
 
   defp affects?(game, a, {:yours, filter}, o),
     do: o.controller == a.controller and type_creature?(game, o) and filter?(game, filter, o)
@@ -462,6 +460,14 @@ defmodule Doppelgang.Characteristics do
     do:
       :creature in Map.get(effect, :add_types, []) or
         :creature in Map.get(effect, :set_types, [])
+
+  defp creature_filter?(a, :another, o), do: a.id != o.id
+  defp creature_filter?(_a, :tapped, o), do: o.tapped
+  defp creature_filter?(_a, :untapped, o), do: not o.tapped
+  defp creature_filter?(_a, {:type, type}, o), do: type in o.card.types
+
+  defp creature_filter?(_a, {:subtypes, subtypes}, o),
+    do: Enum.any?(subtypes, &(&1 in o.card.subtypes))
 
   defp filter?(_game, nil, _o), do: true
   defp filter?(_game, {:counter, kind}, o), do: Map.get(o.counters, kind, 0) > 0

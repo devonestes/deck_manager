@@ -7,7 +7,10 @@ defmodule Doppelgang.Condition do
   (the controller of the ability) and, when it's about an object, that
   object; the game may be the state or a player's view.
 
-    * `{:lands_at_least, n}`: they control n or more lands
+    * `{:lands_at_least, n}`: they control n or more lands;
+      `{:creatures_at_least, n}`: n or more creatures;
+      `{:graveyard_card_types_at_least, n}`: n or more card types among the
+      cards in their graveyard (delirium)
     * `{:graveyard_at_least, n, types}`: n or more cards in their graveyard,
       of those card types (`:any` for any card)
     * `:your_turn`: it's their turn ("during your turn")
@@ -16,7 +19,9 @@ defmodule Doppelgang.Condition do
     * `:controlled_by_you`: they control the object
     * `:enchanting_yours`: the object (an Aura) enchants a permanent they control
     * `{:counters_at_least, kind, n}`: the object has n or more of those counters
-    * `:kicked`: the object (a permanent spell) was kicked (702.33d)
+    * `:cast`: the object (a permanent) was cast ("if you cast it");
+    * `:kicked`: the object (a permanent spell) was kicked (702.33d);
+      `{:x_at_least, n}`: its X was n or more
     * `:creature_died_this_turn` (morbid), `:you_attacked_this_turn` (raid),
       `:opponent_lost_life_this_turn`, `:another_creature_entered_this_turn`,
       `:cast_noncreature_this_turn` ("you've cast a noncreature spell this turn")
@@ -25,8 +30,6 @@ defmodule Doppelgang.Condition do
       main phase (the object is the spell)
     * `{:opponent_lost_life_at_least, n}`: an opponent lost n or more life this turn
     * `:cast_spell_this_turn`: they cast a spell this turn
-    * `{:graveyard_card_types_at_least, n}`: n or more card types among the
-      cards in their graveyard (delirium)
     * `{:not, condition}`, `{:any_of, conditions}` (one of them holds)
 
   What happened "this turn" is read from the game's events since the turn
@@ -46,6 +49,22 @@ defmodule Doppelgang.Condition do
 
   def holds?(game, {:lands_at_least, n}, player, _object),
     do: Enum.count(game.battlefield, &(&1.controller == player and Card.land?(&1.card))) >= n
+
+  # Delirium: card types (205.2a) among the cards, not the number of cards.
+  def holds?(game, {:graveyard_card_types_at_least, n}, player, _object),
+    do:
+      game.players[player].graveyard
+      |> Enum.flat_map(& &1.card.types)
+      |> Enum.uniq()
+      |> length() >= n
+
+  # 613.8: counted by what makes things creatures, as for "creatures you control" statics.
+  def holds?(game, {:creatures_at_least, n}, player, _object),
+    do:
+      Enum.count(
+        game.battlefield,
+        &(&1.controller == player and Characteristics.type_creature?(game, &1))
+      ) >= n
 
   def holds?(game, {:graveyard_at_least, n, types}, player, _object) do
     Enum.count(
@@ -95,6 +114,10 @@ defmodule Doppelgang.Condition do
     do: Map.get(object.counters, kind, 0) >= n
 
   def holds?(_game, :kicked, _player, object), do: object.kicked
+  def holds?(_game, :cast, _player, object), do: object != nil and object.cast
+
+  # The X its spell was cast with (107.3), "if X is 5 or more" (ravenous).
+  def holds?(_game, {:x_at_least, n}, _player, object), do: object != nil and (object.x || 0) >= n
 
   def holds?(game, {:opponent_life_at_most, n}, player, _object),
     do: Enum.any?(game.order, &(&1 != player and game.players[&1].life <= n))
@@ -138,14 +161,6 @@ defmodule Doppelgang.Condition do
 
   def holds?(game, :cast_spell_this_turn, player, _object),
     do: Enum.any?(this_turn(game), &match?({:cast, ^player, _, _}, &1))
-
-  # Delirium: card types (205.2a) among the cards, not the number of cards.
-  def holds?(game, {:graveyard_card_types_at_least, n}, player, _object) do
-    game.players[player].graveyard
-    |> Enum.flat_map(& &1.card.types)
-    |> Enum.uniq()
-    |> length() >= n
-  end
 
   # 505.1: a main phase; "your" main phase is during your turn.
   def holds?(game, :cast_in_your_main_phase, player, spell) do

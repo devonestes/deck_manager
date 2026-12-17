@@ -1078,6 +1078,24 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  # The counters of a kind (`:any` for every counter) on the ability's source, or on it as
+  # it last existed (608.2h).
+  defp amount(s, spell, {:source_counters, kind}) do
+    source = spell.ability && spell.ability.source
+
+    counters =
+      case {State.permanent(s, source), s.last_known} do
+        {%{} = o, _} -> o.counters
+        {nil, %{^source => %{object: o}}} -> o.counters
+        {nil, _} -> %{}
+      end
+
+    if kind == :any, do: counters |> Map.values() |> Enum.sum(), else: Map.get(counters, kind, 0)
+  end
+
+  defp amount(s, spell, {:if, condition, n}),
+    do: if(Condition.holds?(s, condition, spell.controller), do: n, else: 0)
+
   defp amount(s, spell, {:plus, n, amount}), do: n + amount(s, spell, amount)
   defp amount(s, spell, {:times, n, amount}), do: n * amount(s, spell, amount)
 
@@ -1096,20 +1114,6 @@ defmodule Doppelgang.Resolution do
   end
 
   # 608.2h: the source's power, or as it last existed on the battlefield.
-  # Every counter on the ability's source, or on it as it last existed (608.2h).
-  defp amount(s, spell, :source_counters) do
-    source = spell.ability && spell.ability.source
-
-    counters =
-      case {State.permanent(s, source), s.last_known} do
-        {%{} = o, _} -> o.counters
-        {nil, %{^source => %{object: o}}} -> o.counters
-        {nil, _} -> %{}
-      end
-
-    counters |> Map.values() |> Enum.sum()
-  end
-
   defp amount(s, spell, :source_power) do
     source = spell.ability && spell.ability.source
 
@@ -1399,6 +1403,10 @@ defmodule Doppelgang.Resolution do
   defp target_index({:add_mana, _mana}), do: :you
   defp target_index({:untap_lands, _n}), do: :you
   defp target_index({:pump_each, _p, _t, who}), do: who
+  defp target_index({:pump_every, _p, _t, _requirement}), do: nil
+  defp target_index({:return_all, _type, _tapped}), do: :you
+  defp target_index({:remove_counters, _kind, _n, i}), do: i
+  defp target_index({:may_remove_counters, _kind, _n, _then, i}), do: i
   defp target_index({:ward, _cost, _id}), do: nil
   defp target_index({:become_monarch}), do: :you
   defp target_index({:may, _effects}), do: :you
@@ -1457,6 +1465,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:proliferate}), do: :you
   defp target_index({:reflexive, _trigger}), do: nil
   defp target_index({:mobilize, _n, _token}), do: :you
+  defp target_index({:create_attacking_tokens, _n, _token}), do: :you
   defp target_index({:sacrifice, i}), do: i
   defp target_index({:sacrifice_at, _when}), do: :source
   defp target_index({:exploit}), do: :you
@@ -1781,19 +1790,12 @@ defmodule Doppelgang.Resolution do
   # Mobilize: tokens put onto the battlefield attacking (506.3: they were never declared
   # as attackers, so "whenever this attacks" doesn't see them), sacrificed at the
   # beginning of the next end step.
-  defp apply_effect(s, {:mobilize, n, token}, spell, {:player, p}) do
-    s = apply_effect(s, {:create_tokens, n, token}, spell, {:player, p})
-    made = s.battlefield |> Enum.take(-n) |> Enum.map(& &1.id)
+  defp apply_effect(s, {:mobilize, n, token}, spell, {:player, p}),
+    do: attacking_tokens(s, n, token, spell, p, :end)
 
-    s =
-      Enum.reduce(made, s, fn id, s ->
-        State.update_permanent(s, id, &%{&1 | tapped: true, sacrifice_at: :end})
-      end)
-
-    if s.step in [:declare_attackers, :declare_blockers, :first_strike_damage, :combat_damage],
-      do: %{s | attackers: s.attackers ++ made},
-      else: s
-  end
+  # 506.3: tokens that enter tapped and attacking (only during combat; otherwise just tapped).
+  defp apply_effect(s, {:create_attacking_tokens, n, token}, spell, {:player, p}),
+    do: attacking_tokens(s, n, token, spell, p, nil)
 
   # 701.17a: sacrificing it (a delayed triggered ability's "sacrifice it"; evoke, blitz):
   # only its controller can.
@@ -2086,8 +2088,8 @@ defmodule Doppelgang.Resolution do
 
   # 701.8a: "destroy all ...": every permanent that fits, at once (one moment: they see
   # each other die, 603.10a).
-  defp apply_effect(s, {:destroy_all, requirement}, spell, {:player, p}) do
-    for(o <- s.battlefield, Target.matches?(s, o, requirement, p, spell.id), do: o.id)
+  defp apply_effect(s, {:destroy_all, requirement}, spell, {:player, _p}) do
+    for(o <- every(s, requirement, spell), do: o.id)
     |> Enum.reduce(s, fn id, s ->
       case State.permanent(s, id) do
         nil -> s
@@ -2209,12 +2211,13 @@ defmodule Doppelgang.Resolution do
 
   # 603.7c: a delayed triggered ability a resolving spell creates, for the rest of the turn
   # ("whenever a nontoken creature you control dies this turn", `Doppelgang.Triggers`).
+  # Its source is the resolving spell, or the permanent whose ability created it.
   defp apply_effect(s, {:delayed, trigger}, spell, {:player, p}),
     do:
       State.add_effect(s, nil, %{
         delayed: trigger,
         player: p,
-        source: spell.id,
+        source: (spell.ability && spell.ability.source) || spell.id,
         card: spell.card.name
       })
 
@@ -2358,6 +2361,27 @@ defmodule Doppelgang.Resolution do
     |> State.event({:pump_all, spell.card.name, p, power, toughness})
   end
 
+  # 611.2c: "other creatures get -2/-2 until end of turn" affects those there as it resolves.
+  defp apply_effect(s, {:pump_every, power, toughness, requirement}, spell, nil) do
+    for o <- every(s, requirement, spell), reduce: s do
+      s -> State.add_effect(s, o.id, %{power: power, toughness: toughness})
+    end
+    |> State.event({:pump_all, spell.card.name, spell.controller, power, toughness})
+  end
+
+  defp apply_effect(s, {:remove_counters, kind, n, _}, _spell, {:permanent, id}) do
+    n = min(n, Map.get(State.permanent(s, id).counters, kind, 0))
+    if n > 0, do: Doppelgang.Activation.remove_counters(s, id, kind, n), else: s
+  end
+
+  # "You may remove a +1/+1 counter from ~. If you do, ...": a choice only if there are
+  # enough to remove.
+  defp apply_effect(s, {:may_remove_counters, kind, n, then, i}, spell, {:permanent, id}) do
+    if Map.get(State.permanent(s, id).counters, kind, 0) >= n,
+      do: {:choice, {:may, spell.controller, [{:remove_counters, kind, n, i} | then]}},
+      else: s
+  end
+
   # 702.21a: ward counters the spell or ability unless its controller pays.
   defp apply_effect(s, {:ward, cost, id}, spell, nil) do
     case Enum.find(s.stack, &(&1.id == id)) do
@@ -2389,11 +2413,11 @@ defmodule Doppelgang.Resolution do
     |> State.event({:gain_life, object.controller, n})
   end
 
+  # "Put a +1/+1 counter on each other creature you control": those there as it resolves.
   defp apply_effect(s, {:put_counters_each, kind, n, requirement}, spell, nil) do
-    for o <- s.battlefield,
-        Target.matches?(s, o, requirement, spell.controller),
-        reduce: s,
-        do: (s -> add_counters(s, o.id, kind, n))
+    for o <- every(s, requirement, spell), reduce: s do
+      s -> add_counters(s, o.id, kind, n)
+    end
   end
 
   # "Deals X damage to each creature and each player": to each at once (120.3).
@@ -2449,6 +2473,20 @@ defmodule Doppelgang.Resolution do
       &%{&1 | controller: p, counters: State.entering_counters(s, o)}
     )
     |> State.event({:put_onto_battlefield, p, o.card.name, o.id})
+  end
+
+  # "Return all land cards from your graveyard to the battlefield tapped": at once.
+  defp apply_effect(s, {:return_all, type, tapped}, _spell, {:player, p}) do
+    cards = for o <- State.player(s, p).graveyard, type in o.card.types, do: o.id
+
+    Enum.reduce(cards, s, fn id, s ->
+      {o, s} = State.move(s, p, :graveyard, id, :battlefield)
+
+      s
+      |> State.update_permanent(o.id, &%{&1 | tapped: tapped or &1.tapped})
+      |> State.update_permanent(o.id, &%{&1 | counters: State.entering_counters(s, o)})
+      |> State.event({:put_onto_battlefield, p, o.card.name, o.id})
+    end)
   end
 
   # 702.49a: ninjutsu puts the card onto the battlefield from its owner's hand, tapped and
@@ -2682,6 +2720,27 @@ defmodule Doppelgang.Resolution do
 
   defp graveyard_owner(s, id),
     do: Enum.find(s.order, fn p -> Enum.any?(State.player(s, p).graveyard, &(&1.id == id)) end)
+
+  defp attacking_tokens(s, n, token, spell, p, sacrifice_at) do
+    s = apply_effect(s, {:create_tokens, n, token}, spell, {:player, p})
+    made = s.battlefield |> Enum.take(-n) |> Enum.map(& &1.id)
+
+    s =
+      Enum.reduce(made, s, fn id, s ->
+        State.update_permanent(s, id, &%{&1 | tapped: true, sacrifice_at: sacrifice_at})
+      end)
+
+    if s.step in [:declare_attackers, :declare_blockers, :first_strike_damage, :combat_damage],
+      do: %{s | attackers: s.attackers ++ made},
+      else: s
+  end
+
+  # The permanents on the battlefield that fit a requirement, "other" meaning other than the
+  # ability's source.
+  defp every(s, requirement, spell) do
+    source = spell.ability && spell.ability.source
+    for o <- s.battlefield, Target.matches?(s, o, requirement, spell.controller, source), do: o
+  end
 
   # The time a counter was put on (613.7, for a keyword counter's ability).
   defp add_counters(s, id, kind, n) do

@@ -142,7 +142,6 @@ defmodule Doppelgang.Triggers do
     abilities(s, id, name, p, :enters) ++
       entered_untapped(s, id, name, p) ++
       another_enters(s, p, id) ++
-      land_enters(s, p, id) ++
       evoke(s, id) ++
       chapters_entering(s, id)
   end
@@ -301,6 +300,7 @@ defmodule Doppelgang.Triggers do
 
     events =
       [:you_cast_spell] ++
+        if(s.active != p, do: [:you_cast_spell_opponents_turn], else: []) ++
         if(Card.creature?(card), do: [], else: [:you_cast_noncreature]) ++
         if Card.instant?(card) or Card.sorcery?(card),
           do: [:you_cast_instant_or_sorcery],
@@ -514,15 +514,23 @@ defmodule Doppelgang.Triggers do
         do: o.controller |> ability(o.id, o.card, t) |> Map.put(:amount, amount)
   end
 
-  # "Whenever an opponent draws a card".
-  defp triggered(s, {:draw, p}) do
+  defp triggered(s, {:step, :end_of_combat}), do: sacrifice_now(s, :end_of_combat)
+
+  # "Whenever you discard a card", "whenever you cycle or discard another card" (cycling
+  # discards it, 702.29a, so that's one trigger).
+  defp triggered(s, {:discard, p, _name}) do
     for o <- s.battlefield,
-        o.controller != p,
-        t <- triggers(s, o, :opponent_draws),
-        do: ability(o.controller, o.id, o.card, t)
+        o.controller == p,
+        t <- triggers(s, o, :you_discard),
+        do: ability(p, o.id, o.card, t)
   end
 
-  defp triggered(s, {:step, :end_of_combat}), do: sacrifice_now(s, :end_of_combat)
+  # "Whenever you draw a card", "whenever an opponent draws a card": each card drawn (121.2).
+  defp triggered(s, {:draw, p}) do
+    for o <- s.battlefield,
+        t <- triggers(s, o, if(o.controller == p, do: :you_draw, else: :opponent_draws)),
+        do: ability(o.controller, o.id, o.card, t)
+  end
 
   defp triggered(_s, {:exploit, p, source, name}) do
     card = Card.get_any(name)
@@ -597,38 +605,19 @@ defmodule Doppelgang.Triggers do
     end
   end
 
-  # Landfall: "whenever a land you control enters", the land itself included.
-  defp land_enters(s, p, id) do
-    case State.permanent(s, id) do
-      %{} = entered ->
-        if :land in Characteristics.types(s, entered) do
-          for o <- s.battlefield,
-              o.controller == p,
-              t <- triggers(s, o, :land_you_control_enters),
-              do: p |> ability(o.id, o.card, t) |> Map.put(:subject, id)
-        else
-          []
-        end
-
-      nil ->
-        []
-    end
-  end
-
-  # "Whenever another creature you control enters".
+  # "Whenever another creature you control enters", "another artifact you control", and
+  # landfall, "whenever a land you control enters".
   defp another_enters(s, p, id) do
     case State.permanent(s, id) do
       %{} = entered ->
-        if Characteristics.creature?(s, entered) do
-          for o <- s.battlefield,
-              o.controller == p,
-              o.id != id,
-              t <- Characteristics.triggers(s, o),
-              another_enters?(s, t.when, entered),
-              do: p |> ability(o.id, o.card, t) |> Map.put(:subject, id)
-        else
-          []
-        end
+        creature? = Characteristics.creature?(s, entered)
+
+        for o <- s.battlefield,
+            o.controller == p,
+            t <- Characteristics.triggers(s, o),
+            o.id != id or match?({:yours_enters, _}, t.when),
+            another_enters?(s, t.when, entered, creature?),
+            do: p |> ability(o.id, o.card, t) |> Map.put(:subject, id)
 
       nil ->
         []
@@ -655,6 +644,8 @@ defmodule Doppelgang.Triggers do
   defp another_dies?(:another_creature_you_control_dies, o, controller),
     do: o.controller == controller
 
+  defp another_dies?(:opponent_creature_dies, o, controller), do: o.controller != controller
+
   defp another_dies?(_when, _o, _controller), do: false
 
   defp dead_controller(s, id, owner) do
@@ -675,21 +666,34 @@ defmodule Doppelgang.Triggers do
         _ -> false
       end
 
-    for %{delayed: %{when: {:creature_you_control_dies, :nontoken}} = t, player: ^controller} = e <-
-          s.effects,
-        not token?,
-        do: ability(controller, e.source, Card.get_any(e.card), t)
+    for %{delayed: %{when: event} = t, player: player} = e <- s.effects,
+        delayed_dies?(event, player == controller, token?),
+        do: ability(player, e.source, Card.get_any(e.card), t)
   end
 
-  defp another_enters?(_s, :another_creature_enters, _entered), do: true
+  defp delayed_dies?({:creature_you_control_dies, :nontoken}, yours?, token?),
+    do: yours? and not token?
 
-  defp another_enters?(s, {:another_creature_enters, {:max_power, n}}, entered),
-    do: Characteristics.power(s, entered) <= n
+  defp delayed_dies?(:creature_dies, _yours?, _token?), do: true
+  defp delayed_dies?(_event, _yours?, _token?), do: false
 
-  defp another_enters?(s, {:another_creature_enters, {:subtype, subtype}}, entered),
-    do: subtype in Characteristics.subtypes(s, entered)
+  defp another_enters?(_s, :another_creature_enters, _entered, creature?), do: creature?
 
-  defp another_enters?(_s, _when, _entered), do: false
+  defp another_enters?(s, {:another_creature_enters, {:max_power, n}}, entered, creature?),
+    do: creature? and Characteristics.power(s, entered) <= n
+
+  # "Whenever this creature or another Dragon you control enters".
+  defp another_enters?(s, {:another_creature_enters, {:subtype, subtype}}, entered, creature?),
+    do: creature? and subtype in Characteristics.subtypes(s, entered)
+
+  defp another_enters?(s, {:another_enters, types}, entered, _creature?),
+    do: Enum.any?(types, &(&1 in Characteristics.types(s, entered)))
+
+  # Landfall, "whenever a land you control enters": a land creature's own entering too.
+  defp another_enters?(s, {:yours_enters, types}, entered, creature?),
+    do: another_enters?(s, {:another_enters, types}, entered, creature?)
+
+  defp another_enters?(_s, _when, _entered, _creature?), do: false
 
   # "Whenever a creature you control with power 2 or less attacks".
   defp your_attacker?(s, {:your_creature_attacks, {:max_power, n}}, attacker),
@@ -698,6 +702,7 @@ defmodule Doppelgang.Triggers do
   defp your_attacker?(_s, _when, _attacker), do: false
 
   defp sacrificed?(:you_sacrifice, _card, _other?), do: true
+  defp sacrificed?({:you_sacrifice, {:subtype, type}}, card, _other?), do: type in card.subtypes
   defp sacrificed?(:you_sacrifice_another, _card, other?), do: other?
 
   defp sacrificed?({:you_sacrifice_another, {:subtype, type}}, card, other?),
