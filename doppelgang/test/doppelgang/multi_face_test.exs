@@ -220,6 +220,32 @@ defmodule Doppelgang.MultiFaceTest do
       assert Characteristics.has?(s, State.permanent(s, freighter), :menace)
     end
 
+    test "Jill transforms into Shiva, a Saga creature, which taps the opponent's lands and returns as Jill" do
+      {s, first, second, _} = ready("Plains", [{"Island", 5}])
+      {jill, s} = put(s, first, "Jill, Shiva's Dominant")
+      s = lands(s, second, "Plains", 2)
+      s = s |> act!({:activate, jill, 0}) |> pay() |> resolve()
+
+      # 712.14a, 714.3a: it enters transformed, with a lore counter, so chapter I triggers.
+      shiva = named(s, "Shiva, Warden of Ice")
+      assert shiva.counters == %{lore: 1}
+      assert named(s, "Jill, Shiva's Dominant") == nil
+      assert %{kind: :target} = decision(s)
+      s = s |> act!({:target, {:permanent, shiva.id}}) |> resolve()
+      assert Characteristics.has?(s, named(s, "Shiva, Warden of Ice"), :unblockable)
+
+      # Chapter III: the opponent's lands tapped, then Shiva leaves and returns as Jill (a new
+      # object, front face up), whose enters ability triggers.
+      s = State.update_permanent(s, shiva.id, &%{&1 | counters: %{lore: 2}})
+      s = pass_until(s, at(3, :main1))
+      s = resolve(s)
+
+      assert Enum.all?(s.battlefield, &(&1.controller != second or &1.tapped))
+      jill = named(s, "Jill, Shiva's Dominant")
+      assert jill && jill.id != shiva.id
+      assert named(s, "Shiva, Warden of Ice") == nil
+    end
+
     test "714.4: a Saga with its final chapter's lore counters, and no chapter ability waiting, is sacrificed" do
       {s, first, _, _} = ready("Plains", [])
       {_saga, s} = put(s, first, "Okiba Reckoner Raid", counters: %{lore: 3})

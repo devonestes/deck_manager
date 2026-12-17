@@ -6,3 +6,14 @@ Boggart Bog
 Land
 As this land enters, you may pay 3 life. If you don't, it enters tapped.
 {T}: Add {B}.
+
+Jill, Shiva's Dominant {2}{U}
+Legendary Creature — Human Noble Warrior 2/2
+When Jill enters, return up to one other target nonland permanent to its owner's hand.
+{3}{U}{U}, {T}: Exile Jill, then return it to the battlefield transformed under its owner's control. Activate only as a sorcery.
+//
+Shiva, Warden of Ice
+Legendary Enchantment Creature — Saga Elemental 4/5
+(As this Saga enters and after your draw step, add a lore counter.)
+I, II — Mesmerize — Target creature can't be blocked this turn.
+III — Cold Snap — Tap all lands your opponents control. Exile Shiva, then return it to the battlefield (front face up).

@@ -1373,6 +1373,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:put_counters, _kind, _n, i}), do: i
   defp target_index({:destroy, i}), do: i
   defp target_index({:destroy_all, _requirement}), do: :you
+  defp target_index({:tap_all, _requirement}), do: :you
   defp target_index({:exile, i}), do: i
   defp target_index({:return_to_hand, i}), do: i
   defp target_index({:return_chosen, _requirement}), do: :you
@@ -1423,6 +1424,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:transform}), do: :source
   defp target_index({:remove_time_counter}), do: :source
   defp target_index({:exile_return_transformed}), do: nil
+  defp target_index({:exile_return_transformed, :owner}), do: nil
   defp target_index({:return_transformed}), do: nil
   defp target_index({:return_random, _type}), do: :you
   defp target_index({:return_source_to_battlefield, _tapped, _counters}), do: nil
@@ -1886,16 +1888,12 @@ defmodule Doppelgang.Resolution do
 
   # "Exile this Saga, then return it to the battlefield transformed under your control"
   # (712.14a: it enters transformed), if it's still there.
-  defp apply_effect(s, {:exile_return_transformed}, spell, nil) do
-    case State.permanent(s, spell.ability.source) do
-      nil ->
-        s
+  # "... under its owner's control" likewise.
+  defp apply_effect(s, {:exile_return_transformed}, spell, nil),
+    do: exile_return_transformed(s, spell, fn _ -> spell.controller end)
 
-      o ->
-        {exiled, s} = State.leave_battlefield(s, o, :exile)
-        enter_transformed(s, exiled, spell.controller)
-    end
-  end
+  defp apply_effect(s, {:exile_return_transformed, :owner}, spell, nil),
+    do: exile_return_transformed(s, spell, & &1.owner)
 
   # 702.167a: craft, returning the card exiled as a cost (the ability's source now) to the
   # battlefield transformed under its owner's control.
@@ -2096,6 +2094,11 @@ defmodule Doppelgang.Resolution do
         o -> State.destroy(s, o)
       end
     end)
+  end
+
+  defp apply_effect(s, {:tap_all, requirement}, spell, {:player, _p}) do
+    for(o <- every(s, requirement, spell), do: o.id)
+    |> Enum.reduce(s, fn id, s -> s |> State.tap(id) |> State.event({:tap, id}) end)
   end
 
   # 701.8b: an indestructible permanent can't be destroyed (`State.destroy/2`).
@@ -2618,6 +2621,17 @@ defmodule Doppelgang.Resolution do
 
   defp other_face(%Card{back: back}) when back != nil, do: Card.get(back)
   defp other_face(card), do: Card.whole(card)
+
+  defp exile_return_transformed(s, spell, whose) do
+    case State.permanent(s, spell.ability.source) do
+      nil ->
+        s
+
+      o ->
+        {exiled, s} = State.leave_battlefield(s, o, :exile)
+        enter_transformed(s, exiled, whose.(o))
+    end
+  end
 
   defp enter_transformed(s, card, p) do
     {o, s} = State.move(s, card.owner, :exile, card.id, :battlefield)

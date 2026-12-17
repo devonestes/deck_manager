@@ -414,6 +414,8 @@ defmodule Doppelgang.Oracle do
     line
     |> String.replace(~r/\s*\([^)]*\)/, "")
     |> String.replace(~r/^(• )?(?!Boast |Exhaust |[IVX]+ — )[A-Z][\w' ]* — /, "\\1")
+    # 207.2d: a flavor word after a Saga's chapter numbers ("I, II — Mesmerize — ...").
+    |> String.replace(~r/^((?:[IVX]+, )*[IVX]+ — )[A-Z][\w' ]* — /, "\\1")
     |> String.replace(name, "~")
     |> String.replace(short, "~")
     |> String.replace(
@@ -2725,9 +2727,21 @@ defmodule Doppelgang.Oracle do
         emit(%{inner | effects: ctx.effects, targets: ctx.targets}, {:delayed, trigger})
 
       # 701.28: a Saga's last chapter, "Exile this Saga, then return it to the battlefield
-      # transformed under your control."
-      text == "exile ~, then return it to the battlefield transformed under your control" ->
-        emit(ctx, {:exile_return_transformed})
+      # transformed under your control."; "Exile Jill, then return it to the battlefield
+      # transformed under its owner's control."
+      match =
+          Regex.run(
+            ~r/^exile ~, then return it to the battlefield transformed under (your|its owner's) control$/,
+            text
+          ) ->
+        if Enum.at(match, 1) == "your",
+          do: emit(ctx, {:exile_return_transformed}),
+          else: emit(ctx, {:exile_return_transformed, :owner})
+
+      # A transformed Saga's last chapter, "Exile Shiva, then return it to the battlefield
+      # (front face up)": a new object under its owner's control (712.8a: front face up).
+      text == "exile ~, then return it to the battlefield" ->
+        emit(ctx, {:blink, :source})
 
       # 701.19: searching for a land (fetch lands, landscapes, landcycling).
       match =
@@ -3457,6 +3471,12 @@ defmodule Doppelgang.Oracle do
       # 701.8a: "destroy all non-Giant creatures": each such permanent, at once (608.2c).
       match = Regex.run(~r/^destroy all ([\w -]+?)s$/, text) ->
         emit(ctx, {:destroy_all, requirement("target " <> Enum.at(match, 1))})
+
+      # 701.26a: "tap all lands your opponents control": each such permanent.
+      match = Regex.run(~r/^tap all ([\w -]+?)s( you control| your opponents control)?$/, text) ->
+        [noun | whose] = tl(match)
+        whose = if whose == [" your opponents control"], do: " an opponent controls", else: whose
+        emit(ctx, {:tap_all, requirement("target #{noun}#{whose}")})
 
       # Two targets with the same requirement ("exile two target nonartifact creatures").
       match = Regex.run(~r/^(destroy|exile) two (target [a-z, ]+?)s$/, text) ->
