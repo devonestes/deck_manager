@@ -431,4 +431,50 @@ defmodule Doppelgang.OnAStickR3KeywordsTest do
   test "partner and companion do nothing in a game (702.124a, 702.139a)" do
     assert %{keywords: [:reach]} = Card.get("Halana, Kessig Ranger")
   end
+
+  describe "Golgari Grave-Troll" do
+    defp in_graveyard(s, p, name) do
+      object = %Doppelgang.Object{id: s.next_id, card: Card.get(name), owner: p, controller: p}
+      s = State.update_player(s, p, &%{&1 | graveyard: [object | &1.graveyard]})
+      {object.id, %{s | next_id: s.next_id + 1}}
+    end
+
+    test "enters with a +1/+1 counter for each creature card in your graveyard" do
+      {s, first, _} = start()
+      {_, s} = in_graveyard(s, first, "Grizzly Bears")
+      {_, s} = in_graveyard(s, first, "Grizzly Bears")
+      {troll, s} = give(s, first, "Golgari Grave-Troll")
+      s = lands(s, first, "Forest", 5)
+      s = s |> main(first) |> cast(troll) |> resolve()
+      [o] = Enum.filter(s.battlefield, &(&1.card.name == "Golgari Grave-Troll"))
+      assert counters(s, o.id) == 2
+    end
+
+    test "dredge 6 replaces the draw step's draw, if chosen" do
+      {s, first, _} = start()
+      {troll, s} = in_graveyard(s, first, "Golgari Grave-Troll")
+      s = pass_until(s, &(&1.pending != nil and match?(%{kind: :dredge}, decision(&1))))
+      assert s.active == first and s.step == :draw
+      library = length(State.player(s, first).library)
+      hand = length(State.hand(s, first))
+      assert %{options: [:draw, {:dredge, ^troll}]} = decision(s)
+      s = act!(s, {:dredge, troll})
+      assert length(State.player(s, first).library) == library - 6
+      assert length(State.hand(s, first)) == hand + 1
+      assert Enum.any?(State.hand(s, first), &(&1.card.name == "Golgari Grave-Troll"))
+    end
+
+    test "a draw effect asks for each card drawn" do
+      {s, first, _} = start()
+      {troll, s} = in_graveyard(s, first, "Golgari Grave-Troll")
+      {infiltrator, s} = give(s, first, "Sicarian Infiltrator")
+      s = lands(s, first, "Island", 3)
+      s = s |> main(first) |> cast(infiltrator) |> resolve()
+      assert %{kind: :dredge, options: [:draw, {:dredge, ^troll}]} = decision(s)
+      library = length(State.player(s, first).library)
+      s = s |> act!({:dredge, troll}) |> resolve()
+      assert length(State.player(s, first).library) == library - 6
+      assert Enum.any?(State.hand(s, first), &(&1.card.name == "Golgari Grave-Troll"))
+    end
+  end
 end

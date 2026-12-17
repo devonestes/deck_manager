@@ -96,6 +96,9 @@ defmodule Doppelgang.Decision do
       land_id}`, a land of theirs to return to hand; context `%{source: id}`
     * `:colour` ("as this enters, choose a color", 614.12): `{:colour,
       colour}`; context `%{permanent: id}`
+    * `:dredge` (a draw a card with dredge in its owner's graveyard may
+      replace, 702.52a): `:draw`, or `{:dredge, id}` to mill and return that
+      card instead
     * `:enter_as_copy` ("you may have this creature enter as a copy of any
       creature on the battlefield", 707.9): `{:copy, id}` for each it may
       copy, or `:no_copy`; context `%{permanent: id}`

@@ -666,6 +666,11 @@ defmodule Doppelgang.Oracle do
 
         {Map.put(card, key, mana_cost(cost)), spell_text, tokens}
 
+      # 702.52a: dredge N, "if you would draw a card, you may mill N cards instead. If you
+      # do, return this card from your graveyard to your hand" (`Doppelgang.State.dredge/3`).
+      match = Regex.run(~r/^Dredge (\d+)$/, line) ->
+        {Map.put(card, :dredge, String.to_integer(Enum.at(match, 1))), spell_text, tokens}
+
       # 702.175a offspring, 702.157a squad: optional additional costs (paid once, or any
       # number of times), and the triggered ability that makes copies for them.
       match = Regex.run(~r/^(Offspring|Squad) ((?:\{[^}]+\})+)$/, line) ->
@@ -1361,11 +1366,23 @@ defmodule Doppelgang.Oracle do
 
       match =
           Regex.run(
-            ~r/^(?:If ~ was kicked, it|~) enters with #{@number} (\S+) counters? on it(?: if (.+))?\.$/,
+            ~r/^(?:If ~ was kicked, it|~) enters with #{@number} (\S+) counters? on it(?: (for each .+?))?(?: if (.+))?\.$/,
             line
           ) ->
-        [_, n, kind | condition] = match
-        counters = %{counter_kind(kind) => number(n)}
+        [_, n, kind | more] = match
+        {each, condition} = Enum.split(more, 1)
+
+        # "With a +1/+1 counter on it for each creature card in your graveyard", counted as
+        # it enters.
+        n =
+          case {each, Quantity.each(Enum.join(each))} do
+            {e, _} when e in [[], [""]] -> number(n)
+            {_, {:ok, {:graveyard_cards, _} = q}} when n in ["a", "an"] -> {:amount, q}
+            _ -> throw({:unsupported, line})
+          end
+
+        condition = Enum.reject(condition, &(&1 == ""))
+        counters = %{counter_kind(kind) => n}
 
         condition =
           cond do

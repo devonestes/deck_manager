@@ -326,7 +326,9 @@ defmodule Doppelgang.Card do
     offspring: nil,
     squad: nil,
     prototype: nil,
-    prototyped: false
+    prototyped: false,
+    # 702.52: dredge N.
+    dredge: nil
   ]
 
   defstruct @fields

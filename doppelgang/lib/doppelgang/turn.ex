@@ -139,8 +139,17 @@ defmodule Doppelgang.Turn do
   # 504.1: the active player draws. 103.8a: in a two-player game the starting
   # player skips the draw on their first turn.
   defp start(s, :draw) do
-    s = if s.turn == 1, do: s, else: State.draw(s, s.active)
-    give_priority(s, s.active)
+    cond do
+      s.turn == 1 ->
+        give_priority(s, s.active)
+
+      # 702.52a: a card with dredge may replace the draw.
+      (ids = State.dredgeable(s, s.active)) != [] ->
+        %{s | pending: {:dredge, s.active, ids, s.active}, priority: nil}
+
+      true ->
+        s |> State.draw(s.active) |> give_priority(s.active)
+    end
   end
 
   # 508.1, 509.1, 510.1: the turn-based actions of the combat steps.

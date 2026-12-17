@@ -274,6 +274,10 @@ defmodule Doppelgang.Resolution do
       context: %{permanent: permanent}
     }
 
+  # 702.52a: dredge instead of drawing, or draw.
+  def decision(%State{pending: {:resolving, _id, {:dredge, p, ids, _n}, _}}),
+    do: Doppelgang.Rules.dredge_decision(p, ids)
+
   def decision(%State{pending: {:resolving, _id, {:graveyard_take, p, ids, _}, _}} = s) do
     cards = for o <- State.player(s, p).graveyard, o.id in ids, do: o
 
@@ -681,6 +685,16 @@ defmodule Doppelgang.Resolution do
       end
 
     run(s, spell, rest)
+  end
+
+  def apply(%State{pending: {:resolving, id, {:dredge, p, _, n}, rest}} = s, choice) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    s = Doppelgang.Rules.draw_or_dredge(%{s | pending: nil}, p, choice)
+
+    case draws(s, p, n - 1) do
+      {:choice, choice, s} -> %{s | pending: {:resolving, id, choice, rest}, priority: nil}
+      s -> run(s, spell, rest)
+    end
   end
 
   # A card taken from the graveyard (from among those milled, or any that fits).
@@ -1759,7 +1773,7 @@ defmodule Doppelgang.Resolution do
     if State.hand(s, p) == [], do: s, else: {:choice, {:discard, p, n}}
   end
 
-  defp apply_effect(s, {:draw, n, _}, _spell, {:player, p}), do: State.draw_n(s, p, n)
+  defp apply_effect(s, {:draw, n, _}, _spell, {:player, p}), do: draws(s, p, n)
 
   defp apply_effect(s, {:discard_hand, _}, _spell, {:player, p}) do
     State.hand(s, p) |> Enum.reduce(s, &discard(&2, p, &1.id))
@@ -2877,6 +2891,16 @@ defmodule Doppelgang.Resolution do
 
       _ ->
         nil
+    end
+  end
+
+  # Draws one at a time: before each, a card with dredge may replace it (702.52a).
+  defp draws(s, _p, n) when n <= 0, do: s
+
+  defp draws(s, p, n) do
+    case State.dredgeable(s, p) do
+      [] -> draws(State.draw(s, p), p, n - 1)
+      ids -> {:choice, {:dredge, p, ids, n}, s}
     end
   end
 

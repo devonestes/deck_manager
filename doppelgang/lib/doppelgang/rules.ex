@@ -67,6 +67,10 @@ defmodule Doppelgang.Rules do
 
   def decision(%State{pending: {:assign_combat_damage, _, _, _}} = s), do: Combat.decision(s)
 
+  # 702.52a: the active player's draw in the draw step, which a card with dredge may
+  # replace.
+  def decision(%State{pending: {:dredge, p, ids, _next}}), do: dredge_decision(p, ids)
+
   # 707.9: what it enters as a copy of, any creature (but itself) or nothing.
   def decision(%State{pending: {:enter_as_copy, p, id, _}} = s) do
     %{of: requirement} = State.permanent(s, id).copy_choice
@@ -235,6 +239,10 @@ defmodule Doppelgang.Rules do
   def apply(%State{pending: {:assign_combat_damage, _, _, _}} = s, action),
     do: Combat.apply(s, action)
 
+  def apply(%State{pending: {:dredge, p, _, next}} = s, choice) do
+    %{s | pending: nil} |> draw_or_dredge(p, choice) |> Turn.give_priority(next)
+  end
+
   def apply(%State{pending: {:enter_as_copy, p, id, next}} = s, choice) do
     object = State.permanent(s, id)
     s = State.update_permanent(%{s | pending: nil}, id, &%{&1 | copy_choice: nil})
@@ -357,4 +365,12 @@ defmodule Doppelgang.Rules do
 
   # 500.2: "in succession" means with no other action in between.
   defp reset_passes(s), do: %{s | passed: MapSet.new()}
+
+  @doc "702.52a: whether to dredge one of these cards instead of drawing."
+  def dredge_decision(p, ids),
+    do: %Decision{player: p, kind: :dredge, options: [:draw | for(id <- ids, do: {:dredge, id})]}
+
+  @doc "Draws, or dredges the card chosen instead."
+  def draw_or_dredge(s, p, :draw), do: State.draw(s, p)
+  def draw_or_dredge(s, p, {:dredge, id}), do: State.dredge(s, p, id)
 end

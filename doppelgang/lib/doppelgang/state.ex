@@ -251,7 +251,7 @@ defmodule Doppelgang.State do
         deathtouched: false,
         counters:
           if(to == :battlefield,
-            do: x_counters(card.enters_with, resolves? && object.x),
+            do: x_counters(card.enters_with, resolves? && object.x, s, p),
             else: %{}
           ),
         targets: [],
@@ -365,6 +365,32 @@ defmodule Doppelgang.State do
   def draw_n(s, p, n), do: Enum.reduce(1..n//1, s, fn _, s -> draw(s, p) end)
 
   @doc """
+  702.52a: the cards in `p`'s graveyard with dredge N they may dredge instead of drawing:
+  only with at least N cards in their library.
+  """
+  def dredgeable(s, p) do
+    library = length(player(s, p).library)
+    for o <- player(s, p).graveyard, o.card.dredge != nil, o.card.dredge <= library, do: o.id
+  end
+
+  @doc "702.52a: instead of drawing, `p` mills N cards and returns the card `id` to hand."
+  def dredge(s, p, id) do
+    card = Enum.find(player(s, p).graveyard, &(&1.id == id))
+
+    s =
+      Enum.reduce(Enum.take(player(s, p).library, card.card.dredge), s, fn top, s ->
+        {moved, s} = move(s, p, :library, top.id, :graveyard)
+
+        s
+        |> update_player(p, &%{&1 | known_top: max(&1.known_top - 1, 0)})
+        |> event({:mill, p, moved.card.name})
+      end)
+
+    {_, s} = move(s, p, :graveyard, id, :hand)
+    event(s, {:dredge, p, card.card.name})
+  end
+
+  @doc """
   A permanent leaves the battlefield for its owner's graveyard, hand or
   exile (400.3), with the event saying so: `{:dies, owner, name, id}` for a
   creature going to the graveyard (700.4), `{:leaves, owner, name, id, to}`
@@ -439,19 +465,31 @@ defmodule Doppelgang.State do
   def entering_counters(s, %Object{card: card} = object) do
     for {condition, counters} <- card.enters_with_if,
         Doppelgang.Condition.holds?(s, condition, object.controller, object),
-        reduce: x_counters(card.enters_with, object.x) do
+        reduce: x_counters(card.enters_with, object.x, s, object.controller) do
       acc -> Map.merge(acc, counters, fn _, a, b -> a + b end)
     end
   end
 
-  # "Enters with X +1/+1 counters": X as it was cast, else 0 (107.3).
-  defp x_counters(counters, x) do
+  # "Enters with X +1/+1 counters": X as it was cast, else 0 (107.3); "for each creature
+  # card in your graveyard", counted as it enters.
+  defp x_counters(counters, x, s, p) do
     for {kind, n} <- counters,
-        n = if(n == {:amount, :x}, do: x || 0, else: n),
+        n = entering_amount(n, x, s, p),
         n > 0,
         into: %{},
         do: {kind, n}
   end
+
+  defp entering_amount({:amount, :x}, x, _s, _p), do: x || 0
+
+  defp entering_amount({:amount, {:graveyard_cards, types}}, _x, s, p),
+    do:
+      Enum.count(
+        player(s, p).graveyard,
+        &(types == :any or Enum.any?(types, fn t -> t in &1.card.types end))
+      )
+
+  defp entering_amount(n, _x, _s, _p), do: n
 
   @doc "Records that `source` exiled `card` (owned by `owner`), see `exiled_by`."
   def link_exile(s, source, owner, card, until?) do

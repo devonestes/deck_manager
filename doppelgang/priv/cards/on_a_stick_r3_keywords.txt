@@ -142,3 +142,9 @@ Niko, Light of Hope {2}{W}{U}
 Legendary Creature — Human Wizard 3/4
 When Niko enters, create two Shard tokens. (They're enchantments with "{2}, Sacrifice this token: Scry 1, then draw a card.")
 {2}, {T}: Exile target nonlegendary creature you control. Shards you control become copies of it until the next end step. Return it to the battlefield under its owner's control at the beginning of the next end step.
+
+Golgari Grave-Troll {4}{G}
+Creature — Troll Skeleton 0/0
+This creature enters with a +1/+1 counter on it for each creature card in your graveyard.
+{1}, Remove a +1/+1 counter from this creature: Regenerate this creature.
+Dredge 6 (If you would draw a card, you may mill six cards instead. If you do, return this card from your graveyard to your hand.)
