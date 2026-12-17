@@ -3661,6 +3661,7 @@ defmodule Doppelgang.Oracle do
       {:controller, whose}, {:ok, object, ctx} when whose in [:target_player, :target_opponent] ->
         player = %Object{
           determiner: :target,
+          count: {1, 1},
           nouns: [[{:noun, if(whose == :target_player, do: :player, else: :opponent)}]]
         }
 
