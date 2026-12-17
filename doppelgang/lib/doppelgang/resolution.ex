@@ -226,12 +226,15 @@ defmodule Doppelgang.Resolution do
     cards = for o <- State.player(s, p).library, o.id in ids, do: o
     matching = for o <- cards, dig_match?(o.card, filter), do: o.id
 
+    # How many may be taken, `{min, max}`: "one of them", "a creature card from among
+    # them" (up to one), "any number of".
+    {min, max} = take
+
     options =
-      case take do
-        :one -> for id <- ids, do: {:take, [id]}
-        :up_to_one -> [{:take, []} | for(id <- matching, do: {:take, [id]})]
-        :any -> for subset <- subsets(matching), do: {:take, subset}
-      end
+      for subset <- subsets(matching),
+          length(subset) >= min,
+          max == :any or length(subset) <= max,
+          do: {:take, subset}
 
     %Decision{player: p, kind: :dig, options: options, context: %{cards: cards}}
   end

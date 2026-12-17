@@ -1313,11 +1313,11 @@ defmodule Doppelgang.Oracle do
     case {put, rest} do
       {"put one of them into your hand and the rest on the bottom of your library in any order",
        rest} ->
-        {:one, nil, :bottom, rest}
+        {{1, 1}, nil, :bottom, rest}
 
       {"put one of them into your hand and the " <> other, rest}
       when other in ["rest into your graveyard", "other into your graveyard"] ->
-        {:one, nil, :graveyard, rest}
+        {{1, 1}, nil, :graveyard, rest}
 
       {"you may reveal " <> reveal,
        ["put the rest on the bottom of your library in " <> order | rest]}
@@ -1327,7 +1327,7 @@ defmodule Doppelgang.Oracle do
 
         case Regex.run(pattern, reveal) do
           [_, how_many, type | power] ->
-            take = if how_many == "any number of", do: :any, else: :up_to_one
+            take = if how_many == "any number of", do: {0, :any}, else: {0, 1}
 
             type =
               known(
@@ -2297,7 +2297,7 @@ defmodule Doppelgang.Oracle do
 
       sentences(
         rest,
-        emit(ctx, {:dig, number(n), %{type: type, max_power: nil}, :up_to_one, :graveyard})
+        emit(ctx, {:dig, number(n), %{type: type, max_power: nil}, {0, 1}, :graveyard})
       )
     else
       _ -> throw({:unsupported, top})
@@ -3734,33 +3734,25 @@ defmodule Doppelgang.Oracle do
   defp effect_amount(_), do: nil
 
   # A targeted object's target: `{:ok, index, ctx}`, or :error for an object that isn't
-  # targeted or a requirement the engine can't check.
-  # "Up to one target creature": a target that may be left unchosen (601.2c, 115.1d).
-  # "Up to two target creatures": a target for each, each of which may be left out (601.2c),
-  # as `{:each, [index]}` (see `emit/2`). "Two target creatures": two, with one requirement.
-  defp targeted(%Object{determiner: {several, n}} = object, ctx)
-       when several in [:up_to, :targets] do
-    with {:ok, requirement} <- Object.requirement(object) do
-      requirement = if several == :up_to, do: {:up_to, requirement}, else: requirement
-      i = length(ctx.targets)
-      indices = Enum.to_list(i..(i + n - 1))
-
-      ctx = %{
-        ctx
-        | targets: ctx.targets ++ List.duplicate(requirement, n),
-          it: List.last(indices)
-      }
-
-      {:ok, if(n == 1, do: i, else: {:each, indices}), ctx}
-    end
-  end
-
-  defp targeted(%Object{determiner: determiner} = object, ctx)
-       when determiner in [:target, :any_target] do
+  # targeted or a requirement the engine can't check. However many may be chosen ("target
+  # creature", "two target creatures", "up to one other target creature", "one or two
+  # target creatures"), there's a target for each (601.2c): the first `min` must be
+  # chosen, the rest may be left unchosen (`{:up_to, requirement}`, 115.1d). Several are
+  # acted on as `{:each, [index]}` (see `emit/2`).
+  defp targeted(%Object{determiner: determiner, count: {min, max}} = object, ctx)
+       when determiner in [:target, :any_target] and is_integer(max) and max > 0 do
     with {:ok, requirement} <- Object.requirement(object) do
       i = length(ctx.targets)
-      ctx = %{ctx | targets: ctx.targets ++ [requirement], it: i}
-      {:ok, i, if(requirement in [:player, :opponent], do: %{ctx | player: i}, else: ctx)}
+      slots = List.duplicate(requirement, min) ++ List.duplicate({:up_to, requirement}, max - min)
+      indices = Enum.to_list(i..(i + max - 1))
+      ctx = %{ctx | targets: ctx.targets ++ slots, it: List.last(indices)}
+
+      ctx =
+        if slots == [requirement] and requirement in [:player, :opponent],
+          do: %{ctx | player: i},
+          else: ctx
+
+      {:ok, if(max == 1, do: i, else: {:each, indices}), ctx}
     end
   end
 
@@ -3772,7 +3764,7 @@ defmodule Doppelgang.Oracle do
   defp requirement(phrase, determiners \\ [:target, :any_target]) do
     case Object.read(phrase) do
       {:ok, %{determiner: determiner} = object} ->
-        if determiner in determiners,
+        if determiner in determiners and object.count in [nil, {1, 1}],
           do: object_requirement(object, phrase),
           else: throw({:unsupported, phrase})
 

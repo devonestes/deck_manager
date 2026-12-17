@@ -38,7 +38,8 @@ defmodule Doppelgang.Oracle.EffectTest do
 
     assert requirement(object) == :creature_card_in_your_graveyard
 
-    assert {:ok, %Effect{verb: :return, to: :hand, object: %Object{determiner: {:up_to, 2}}}} =
+    assert {:ok,
+            %Effect{verb: :return, to: :hand, object: %Object{determiner: :target, count: {0, 2}}}} =
              Effect.read("return up to two target creatures to their owners' hands")
 
     assert {:ok, %Effect{verb: :return, to: :hand, object: %Object{determiner: :a}}} =
@@ -78,7 +79,7 @@ defmodule Doppelgang.Oracle.EffectTest do
     assert {:ok, %Effect{counters: [p1p1: 1, trample: 1]}} =
              Effect.read("put a +1/+1 counter and a trample counter on ~")
 
-    assert {:ok, %Effect{object: %Object{determiner: {:up_to, 2}, each: true}}} =
+    assert {:ok, %Effect{object: %Object{determiner: :target, count: {0, 2}, each: true}}} =
              Effect.read("put a +1/+1 counter on each of up to two other target creatures")
 
     # A plural count needs a plural counter.
@@ -100,7 +101,7 @@ defmodule Doppelgang.Oracle.EffectTest do
     assert {:ok, %Effect{verb: :gain, keywords: [:flying, :first_strike, :lifelink]}} =
              Effect.read("~ gains flying, first strike, and lifelink until end of turn")
 
-    assert {:ok, %Effect{verb: :get, subject: %Object{determiner: {:up_to, 2}}}} =
+    assert {:ok, %Effect{verb: :get, subject: %Object{determiner: :target, count: {0, 2}}}} =
              Effect.read("up to two target creatures each get +1/+1 until end of turn")
 
     assert {:ok, %Effect{verb: :gain, subject: %Object{determiner: nil}}} =

@@ -207,6 +207,28 @@ defmodule Doppelgang.OracleTest do
            }
   end
 
+  test "how many targets: the first min chosen, the rest may be left out (601.2c, 115.1d)" do
+    spell = fn text ->
+      {card, _} = parse!("Test {R}\nSorcery\n" <> text)
+      card.spell
+    end
+
+    assert spell.("Tap two target creatures.") ==
+             %{targets: [:creature, :creature], effects: [{:tap, 0}, {:tap, 1}]}
+
+    assert spell.("Tap up to two target creatures.") ==
+             %{
+               targets: [{:up_to, :creature}, {:up_to, :creature}],
+               effects: [{:tap, 0}, {:tap, 1}]
+             }
+
+    assert spell.("Tap one or two target creatures.") ==
+             %{targets: [:creature, {:up_to, :creature}], effects: [{:tap, 0}, {:tap, 1}]}
+
+    assert spell.("Return up to one other target creature to its owner's hand.") ==
+             %{targets: [{:up_to, {:creature, [:another]}}], effects: [{:return_to_hand, 0}]}
+  end
+
   test "paying energy: \"if you do\" and \"that much\"" do
     {grubs, _} =
       parse!("""
