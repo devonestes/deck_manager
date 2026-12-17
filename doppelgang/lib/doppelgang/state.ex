@@ -226,7 +226,7 @@ defmodule Doppelgang.State do
         deathtouched: false,
         counters:
           if(to == :battlefield,
-            do: x_counters(card.enters_with, resolves? && object.x),
+            do: x_counters(card.enters_with, resolves? && object.x, object.spent),
             else: %{}
           ),
         targets: [],
@@ -416,7 +416,7 @@ defmodule Doppelgang.State do
     counters =
       for {condition, counters} <- card.enters_with_if,
           Doppelgang.Condition.holds?(s, condition, object.controller, object),
-          reduce: x_counters(card.enters_with, object.x) do
+          reduce: x_counters(card.enters_with, object.x, object.spent) do
         acc -> Map.merge(acc, counters, fn _, a, b -> a + b end)
       end
 
@@ -440,9 +440,15 @@ defmodule Doppelgang.State do
   end
 
   # "Enters with X +1/+1 counters": X as it was cast, else 0 (107.3).
-  defp x_counters(counters, x) do
+  # X as it was cast, and the mana spent to cast it (601.2h), else 0.
+  defp x_counters(counters, x, spent) do
     for {kind, n} <- counters,
-        n = if(n == {:amount, :x}, do: x || 0, else: n),
+        n =
+          (case n do
+             {:amount, :x} -> x || 0
+             {:amount, :mana_spent} -> spent |> Map.values() |> Enum.sum()
+             n -> n
+           end),
         n > 0,
         into: %{},
         do: {kind, n}

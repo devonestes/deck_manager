@@ -721,4 +721,52 @@ defmodule Doppelgang.OnAStickR3RestATest do
       assert life(s, second) == 20 - 8
     end
   end
+
+  describe "Dyadrine, Synthesis Amalgam" do
+    test "enters with a +1/+1 counter for each mana spent to cast it" do
+      {s, first, _second} = start()
+      s = lands(s, first, "Forest", 3)
+      s = lands(s, first, "Plains", 2)
+      {dyadrine, s} = give(s, first, "Dyadrine, Synthesis Amalgam")
+      s = main(s, first)
+      s = s |> act!({:cast, dyadrine}) |> act!({:x, 3}) |> pay() |> resolve()
+      [o] = named(s, "Dyadrine, Synthesis Amalgam")
+      assert o.counters[:p1p1] == 5
+    end
+
+    test "attacking, you may remove a counter from each of two creatures: a card and a Robot" do
+      {s, first, _second} = start()
+      {dyadrine, s} = put(s, first, "Dyadrine, Synthesis Amalgam", counters: %{p1p1: 3})
+      {bears, s} = put(s, first, "Grizzly Bears", counters: %{p1p1: 1})
+      s = pass_until(s, &(&1.turn == 3 and &1.step == :declare_attackers and &1.pending != nil))
+      before = hand_size(s, first)
+      s = s |> attack([dyadrine])
+      assert decision(s).kind == :may
+      s = act!(s, :yes)
+      assert %{kind: :remove_counter, options: options} = decision(s)
+
+      assert Enum.sort(options) ==
+               Enum.sort([{:remove_counter, dyadrine}, {:remove_counter, bears}])
+
+      s = act!(s, {:remove_counter, bears})
+      assert options(s) == [{:remove_counter, dyadrine}]
+      s = s |> act!({:remove_counter, dyadrine}) |> resolve()
+      assert State.permanent(s, dyadrine).counters[:p1p1] == 2
+      assert State.permanent(s, bears).counters[:p1p1] in [nil, 0]
+      assert hand_size(s, first) == before + 1
+      assert [_] = named(s, "Robot")
+    end
+
+    test "with one creature with a counter, there's nothing to choose" do
+      {s, first, _second} = start()
+      {dyadrine, s} = put(s, first, "Dyadrine, Synthesis Amalgam", counters: %{p1p1: 3})
+      {_bears, s} = put(s, first, "Grizzly Bears")
+      s = pass_until(s, &(&1.turn == 3 and &1.step == :declare_attackers and &1.pending != nil))
+      before = hand_size(s, first)
+      s = s |> attack([dyadrine]) |> resolve()
+      refute decision(s).kind == :may
+      assert hand_size(s, first) == before
+      assert named(s, "Robot") == []
+    end
+  end
 end

@@ -5,7 +5,9 @@ defmodule Doppelgang.Oracle.Optional do
   tokens of `Doppelgang.Oracle.Lexer`:
 
       optional  := "you may" action [follow-up]
-      action    := "pay" cost | "sacrifice" object | effect
+      action    := "pay" cost | "sacrifice" object
+                 | "remove a" counter "from each of" N objects
+                 | effect
       cost      := mana-symbol+ | {E}+ | N "life"
       follow-up := "." ("if you do" | "when you do") "," text ["." "if you don't" "," text]
                  | "." "if you don't" "," text
@@ -24,7 +26,9 @@ defmodule Doppelgang.Oracle.Optional do
   @typedoc """
   * `action`: `{:pay, {:mana, cost}}` (cost as in a mana cost),
     `{:pay, {:energy, n}}`, `{:pay, {:life, n}}`, `{:sacrifice, object}`
-    (an `Doppelgang.Oracle.Object` with no target), or `{:effect, text}`
+    (an `Doppelgang.Oracle.Object` with no target), `{:remove_counter_each,
+    kind, n, object}` (one counter from each of n of their permanents), or
+    `{:effect, text}`
   * `then`: the text after "if you do" (or "when you do", with `reflexive`:
     a reflexive triggered ability, 603.12), or nil
   * `otherwise`: the text after "if you don't", or nil
@@ -76,7 +80,31 @@ defmodule Doppelgang.Oracle.Optional do
     end
   end
 
+  # "Remove a +1/+1 counter from each of two creatures you control": of their choice,
+  # nothing targeted.
+  defp action(text, [
+         {:word, "remove"},
+         {:word, "a"},
+         {:counter, kind},
+         {:word, "from"},
+         {:word, "each"},
+         {:word, "of"},
+         {:number, n} | object
+       ])
+       when is_integer(n) do
+    case Object.parse([{:word, "a"} | singular(object)]) do
+      {:ok, %Object{determiner: :a} = object, []} ->
+        {:ok, {:remove_counter_each, kind, n, object}}
+
+      _ ->
+        {:ok, {:effect, text}}
+    end
+  end
+
   defp action(text, _tokens), do: {:ok, {:effect, text}}
+
+  defp singular([{:plural, noun} | rest]), do: [noun | rest]
+  defp singular(tokens), do: tokens
 
   defp cost([:energy | _] = tokens) do
     if Enum.all?(tokens, &(&1 == :energy)), do: {:ok, {:energy, length(tokens)}}, else: :error

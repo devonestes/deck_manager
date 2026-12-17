@@ -40,6 +40,10 @@ defmodule Doppelgang.Resolution do
       `if_not` (decision kind `:may`). Pending only if the action can be done.
     * `{:sacrifice_one, player, requirement}`: the player sacrifices one
       they control that fits, `{:sacrifice, id}` (decision kind `:sacrifice`)
+    * `{:remove_counter_each, player, kind, n, requirement, chosen}`: the
+      player removes a `kind` counter from each of `n` more they control that
+      fit, one at a time, `{:remove_counter, id}` (decision kind
+      `:remove_counter`)
     * `{:retarget, player, copy_id, indices, then}` (707.10c): the
       controller of a copy of a spell chooses its targets again, one index
       at a time, keeping the old one or picking another (kind `:target`),
@@ -387,6 +391,20 @@ defmodule Doppelgang.Resolution do
       kind: :sacrifice,
       options: for(o <- sacrificeable_one(s, spell, p, requirement), do: {:sacrifice, o.id}),
       context: %{requirement: requirement}
+    }
+  end
+
+  # "Remove a +1/+1 counter from each of two creatures you control": one at a time.
+  def decision(
+        %State{pending: {:resolving, id, {:remove_counter_each, p, kind, _, r, chosen}, _}} = s
+      ) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+
+    %Decision{
+      player: p,
+      kind: :remove_counter,
+      options: for(o <- with_counter(s, spell, p, kind, r, chosen), do: {:remove_counter, o.id}),
+      context: %{counter: kind}
     }
   end
 
@@ -915,6 +933,22 @@ defmodule Doppelgang.Resolution do
     %{s | pending: nil} |> State.sacrifice(p, object) |> run(spell, rest)
   end
 
+  def apply(
+        %State{pending: {:resolving, id, {:remove_counter_each, p, kind, n, r, chosen}, rest}} =
+          s,
+        {:remove_counter, o}
+      ) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    s = Doppelgang.Activation.remove_counters(%{s | pending: nil}, o, kind, 1)
+
+    if n > 1,
+      do: %{
+        s
+        | pending: {:resolving, id, {:remove_counter_each, p, kind, n - 1, r, [o | chosen]}, rest}
+      },
+      else: run(s, spell, rest)
+  end
+
   # "X is that creature's power": the sacrificed creature's as it last existed.
   defp sacrificed_power({:amount, :sacrificed_power}, power), do: max(power, 0)
 
@@ -1075,6 +1109,9 @@ defmodule Doppelgang.Resolution do
   defp possible?(s, _spell, p, {:pay_life, n}), do: State.player(s, p).life >= n
   defp possible?(s, spell, p, {:sacrifice_one, r}), do: sacrificeable_one(s, spell, p, r) != []
 
+  defp possible?(s, spell, p, {:remove_counter_each, kind, n, r}),
+    do: length(with_counter(s, spell, p, kind, r, [])) >= n
+
   defp possible?(s, spell, _p, {:remove_counters, kind, n, i}) when is_integer(n) do
     permanent =
       case {i, Enum.at(spell.targets, if(is_integer(i), do: i, else: -1))} do
@@ -1102,7 +1139,20 @@ defmodule Doppelgang.Resolution do
   defp perform(s, spell, p, [{:sacrifice_one, requirement}], next),
     do: %{s | pending: {:resolving, spell.id, {:sacrifice_one, p, requirement}, next}}
 
+  defp perform(s, spell, p, [{:remove_counter_each, kind, n, requirement}], next) do
+    choice = {:remove_counter_each, p, kind, n, requirement, []}
+    %{s | pending: {:resolving, spell.id, choice, next}}
+  end
+
   defp perform(s, spell, _p, action, next), do: run(s, spell, action ++ next)
+
+  # Their permanents that fit, with a `kind` counter, not yet chosen.
+  defp with_counter(s, spell, p, kind, requirement, chosen) do
+    for o <- sacrificeable_one(s, spell, p, requirement),
+        Map.get(o.counters, kind, 0) > 0,
+        o.id not in chosen,
+        do: o
+  end
 
   # "Another creature": other than the ability's source.
   defp sacrificeable_one(s, spell, p, requirement) do

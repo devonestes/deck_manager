@@ -129,7 +129,8 @@ defmodule Doppelgang.Card do
   Targets may also be `:creature_card_in_your_graveyard`.
 
   `enters_with` is counters a permanent enters with (614.1c), such as
-  `%{p1p1: 3}`, and `enters_tapped` whether it enters tapped (614.1c):
+  `%{p1p1: 3}` (or `{:amount, :x}`, X as cast; `{:amount, :mana_spent}`, the
+  mana spent to cast it), and `enters_tapped` whether it enters tapped (614.1c):
   `true`, or `{:unless_other, :at_least | :at_most, n, land_type}` ("unless
   you control three or more other Swamps"; `:land` for any land: "two or
   fewer other lands"), `:unless_your_turn`, `{:unless, condition}` ("unless

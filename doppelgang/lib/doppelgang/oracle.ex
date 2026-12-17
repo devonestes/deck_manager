@@ -1174,6 +1174,18 @@ defmodule Doppelgang.Oracle do
       line == "~ enters tapped." ->
         {Map.put(card, :enters_tapped, true), spell_text, tokens}
 
+      # 601.2h: "enters with a number of +1/+1 counters on it equal to the amount of mana
+      # spent to cast it".
+      match =
+          Regex.run(
+            ~r/^~ enters with a number of (\S+) counters on it equal to the amount of mana spent to cast it\.$/,
+            line
+          ) ->
+        [_, kind] = match
+
+        {Map.put(card, :enters_with, %{counter_kind(kind) => {:amount, :mana_spent}}), spell_text,
+         tokens}
+
       match =
           Regex.run(
             ~r/^(?:If ~ was kicked, it|~) enters with #{@number} (\S+) counters? on it(?: if (.+))?\.$/,
@@ -2918,6 +2930,9 @@ defmodule Doppelgang.Oracle do
 
   defp optional_action({:sacrifice, object}, ctx),
     do: {[{:sacrifice_one, object_requirement(object, "sacrifice")}], ctx}
+
+  defp optional_action({:remove_counter_each, kind, n, object}, ctx),
+    do: {[{:remove_counter_each, kind, n, object_requirement(object, "remove")}], ctx}
 
   defp optional_action({:effect, text}, ctx) do
     inner = sentences([text], ctx)

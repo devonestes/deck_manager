@@ -138,3 +138,9 @@ Combustible Gearhulk {4}{R}{R}
 Artifact Creature — Construct 6/6
 First strike
 When this creature enters, target opponent may have you draw three cards. If the player doesn't, you mill three cards, then this creature deals damage to that player equal to the total mana value of those cards.
+
+Dyadrine, Synthesis Amalgam {X}{G}{W}
+Legendary Artifact Creature — Construct 0/1
+Trample
+Dyadrine enters with a number of +1/+1 counters on it equal to the amount of mana spent to cast it.
+Whenever you attack, you may remove a +1/+1 counter from each of two creatures you control. If you do, draw a card and create a 2/2 colorless Robot artifact creature token.
