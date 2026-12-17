@@ -290,6 +290,7 @@ defmodule Doppelgang.Oracle do
         lines
         |> Enum.map(&normalise(&1, name))
         |> Enum.reject(&(&1 == ""))
+        |> modal_abilities()
         |> Enum.reduce({card, [], %{}}, fn line, acc -> line(line, spell?, acc) end)
 
       {card, tokens} =
@@ -306,8 +307,7 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  # 700.2: a modal spell, "Choose one —" then a line for each mode ("• ..."). Each mode is
-  # read on from the targets of those before it, so target indices are the spell's.
+  # 700.2: a modal spell, "Choose one —" then a line for each mode ("• ...").
   defp spell(["Choose one " <> _ = choose | modes]) do
     max =
       case choose do
@@ -316,21 +316,7 @@ defmodule Doppelgang.Oracle do
         _ -> throw({:unsupported, choose})
       end
 
-    {modes, {targets, tokens}} =
-      Enum.map_reduce(modes, {[], %{}}, fn
-        "• " <> text, {targets, tokens} ->
-          ctx = effect(text, targets)
-
-          mode = %{
-            targets: Enum.to_list(length(targets)..(length(ctx.targets) - 1)//1),
-            effects: ctx.effects
-          }
-
-          {mode, {ctx.targets, Map.merge(tokens, ctx.tokens)}}
-
-        line, _ ->
-          throw({:unsupported, line})
-      end)
+    {modes, targets, tokens} = modes(modes)
 
     {%{targets: targets, effects: Enum.flat_map(modes, & &1.effects), modes: modes, choose: max},
      tokens}
@@ -369,6 +355,41 @@ defmodule Doppelgang.Oracle do
     ctx = effect(Enum.join(text, " "))
     {%{targets: ctx.targets, effects: ctx.effects}, ctx.tokens}
   end
+
+  # 700.2: the modes of a modal spell or ability, a line each ("• ..."). Each mode is read
+  # on from the targets of those before it, so target indices are the spell's or ability's.
+  defp modes(lines, overrides \\ %{}) do
+    {modes, {targets, tokens}} =
+      Enum.map_reduce(lines, {[], %{}}, fn
+        "• " <> text, {targets, tokens} ->
+          ctx = effect(text, targets, overrides)
+
+          mode = %{
+            targets: Enum.to_list(length(targets)..(length(ctx.targets) - 1)//1),
+            effects: ctx.effects
+          }
+
+          {mode, {ctx.targets, Map.merge(tokens, ctx.tokens)}}
+
+        line, _ ->
+          throw({:unsupported, line})
+      end)
+
+    {modes, targets, tokens}
+  end
+
+  # 700.2, 603.3c: a modal triggered ability, "When ..., choose one —" with its modes on the
+  # lines after it: one line, the modes after newlines, for `line/3`.
+  defp modal_abilities([line | rest]) do
+    if String.ends_with?(line, ", choose one —") do
+      {modes, rest} = Enum.split_while(rest, &String.starts_with?(&1, "• "))
+      [Enum.join([line | modes], "\n") | modal_abilities(rest)]
+    else
+      [line | modal_abilities(rest)]
+    end
+  end
+
+  defp modal_abilities([]), do: []
 
   defp normalise(line, name) do
     # 201.4b: a legendary card may use the first part of its name ("Oroku Saki").
@@ -940,6 +961,19 @@ defmodule Doppelgang.Oracle do
 
         {Map.put(card, :mana_extra, extra), spell_text, tokens}
 
+      # 700.2, 603.3c: a modal triggered ability; its modes are chosen as it's put on the
+      # stack.
+      match = Regex.run(~r/^(?:When|Whenever|At) (.+?), choose one —\n(.+)$/s, line) ->
+        [_, event, modes] = match
+        {modes, targets, mode_tokens} = modes(String.split(modes, "\n"), trigger_overrides(event))
+        effects = Enum.flat_map(modes, & &1.effects)
+
+        triggers =
+          for e <- events(event),
+              do: e |> trigger(targets, effects) |> Map.merge(%{modes: modes, choose: 1})
+
+        {add(card, :triggers, triggers), spell_text, Map.merge(tokens, mode_tokens)}
+
       match = Regex.run(~r/^(?:When|Whenever|At) (.+?), (.+)$/, line) ->
         [_, event, text] = match
 
@@ -952,34 +986,7 @@ defmodule Doppelgang.Oracle do
             nil -> {nil, text}
           end
 
-        # "That player" after "deals combat damage to a player" is the player dealt damage:
-        # with two players, the opponent.
-        # "It" in "when this dies, return it to ..." is the card in the graveyard (400.7);
-        # "that card" when an enchanted creature dies is that creature's.
-        ctx =
-          cond do
-            event == "~ deals combat damage to a player" ->
-              effect(text, [], %{player: :each_opponent})
-
-            event in ["~ dies", "~ is put into a graveyard from the battlefield"] ->
-              effect(text, [], %{it: :source_card})
-
-            event == "enchanted creature dies" ->
-              effect(text, [], %{it: :enchanted_card})
-
-            event == "equipped creature attacks" ->
-              effect(text, [], %{it: :attached})
-
-            # "It" is the creature the Aura's ability is about; "that much" is the damage.
-            event == "enchanted creature becomes tapped or is dealt damage" ->
-              effect(text, [], %{it: :subject})
-
-            event in ["~ is dealt damage", "enchanted creature deals damage"] ->
-              effect(text, [], %{event_amount: true})
-
-            true ->
-              effect(text)
-          end
+        ctx = effect(text, [], trigger_overrides(event))
 
         triggers =
           for e <- events(event) do
@@ -1505,6 +1512,23 @@ defmodule Doppelgang.Oracle do
 
       nil ->
         if during, do: throw({:unsupported, line})
+    end
+  end
+
+  # "That player" after "deals combat damage to a player" is the player dealt damage:
+  # with two players, the opponent.
+  # "It" in "when this dies, return it to ..." is the card in the graveyard (400.7);
+  # "that card" when an enchanted creature dies is that creature's.
+  defp trigger_overrides(event) do
+    cond do
+      event == "~ deals combat damage to a player" -> %{player: :each_opponent}
+      event in ["~ dies", "~ is put into a graveyard from the battlefield"] -> %{it: :source_card}
+      event == "enchanted creature dies" -> %{it: :enchanted_card}
+      event == "equipped creature attacks" -> %{it: :attached}
+      # "It" is the creature the Aura's ability is about; "that much" is the damage.
+      event == "enchanted creature becomes tapped or is dealt damage" -> %{it: :subject}
+      event in ["~ is dealt damage", "enchanted creature deals damage"] -> %{event_amount: true}
+      true -> %{}
     end
   end
 

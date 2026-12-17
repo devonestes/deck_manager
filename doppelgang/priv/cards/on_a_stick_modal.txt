@@ -15,3 +15,10 @@ Overlord of the Mistmoors {5}{W}{W}
 Enchantment Creature — Avatar Horror 6/6
 Impending 4—{2}{W}{W} (If you cast this spell for its impending cost, it enters with four time counters and isn't a creature until the last is removed. At the beginning of your end step, remove a time counter from it.)
 Whenever this permanent enters or attacks, create two 2/1 white Insect creature tokens with flying.
+
+Aether Channeler {2}{U}
+Creature — Human Wizard 2/1
+When this creature enters, choose one —
+• Create a 1/1 white Bird creature token with flying.
+• Return another target nonland permanent to its owner's hand.
+• Draw a card.
