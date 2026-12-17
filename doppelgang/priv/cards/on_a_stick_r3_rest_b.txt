@@ -104,3 +104,9 @@ Siren Stormtamer {U}
 Creature — Siren Pirate Wizard 1/1
 Flying
 {U}, Sacrifice this creature: Counter target spell or ability that targets you or a creature you control.
+
+Trumpeting Carnosaur {4}{R}{R}
+Creature — Dinosaur 7/6
+Trample
+When this creature enters, discover 5.
+{2}{R}, Discard this card: It deals 3 damage to target creature or planeswalker.

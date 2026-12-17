@@ -1589,6 +1589,9 @@ defmodule Doppelgang.Resolution do
   defp target_index({:echo, _cost}), do: :source
   defp target_index({:ninjutsu}), do: nil
   defp target_index({:cast_rebound, _id}), do: :you
+  defp target_index({:discover, _n}), do: :you
+  defp target_index({:cast_discovered, _id}), do: :you
+  defp target_index({:discovered_to_hand, _id}), do: :you
   defp target_index({:warp_exile, i}), do: i
   defp target_index({:double_counters, _kind, i}), do: i
 
@@ -2606,6 +2609,41 @@ defmodule Doppelgang.Resolution do
     Casting.cast_by_effect(s, p, id, :rebound)
   end
 
+  # 701.57a: discover N: exile cards from the top of the library until a nonland card with
+  # mana value N or less; cast it without paying its mana cost or put it into the hand; the
+  # rest go on the bottom in a random order.
+  defp apply_effect(s, {:discover, n}, _spell, {:player, p}) do
+    {found, exiled, s} = discover_exile(s, p, n, [])
+    {exiled, rng} = shuffled(exiled, s.rng)
+
+    s =
+      Enum.reduce(exiled, %{s | rng: rng}, fn id, s ->
+        s |> State.move(p, :exile, id, :library, :bottom) |> elem(1)
+      end)
+      |> State.event({:discover, p, n})
+
+    case found do
+      nil ->
+        s
+
+      id ->
+        card = Enum.find(State.player(s, p).exile, &(&1.id == id))
+
+        if Casting.castable?(s, p, card, :without_paying),
+          do: {:choice, {:may, p, [{:cast_discovered, id}], [], [{:discovered_to_hand, id}]}, s},
+          else: s |> State.move(p, :exile, id, :hand) |> elem(1)
+    end
+  end
+
+  # As with rebound, the ability leaves the stack first, then the card is cast (608.2g).
+  defp apply_effect(s, {:cast_discovered, id}, spell, {:player, p}) do
+    s = %{s | stack: Enum.reject(s.stack, &(&1.id == spell.id)), pending: nil}
+    Casting.cast_by_effect(s, p, id, :without_paying)
+  end
+
+  defp apply_effect(s, {:discovered_to_hand, id}, _spell, {:player, p}),
+    do: s |> State.move(p, :exile, id, :hand) |> elem(1)
+
   # 702.185a: a warped permanent is exiled at the beginning of the next end step; 702.185c:
   # its owner may cast the card from exile after this turn.
   defp apply_effect(s, {:warp_exile, _}, _spell, {:permanent, id}) do
@@ -2706,6 +2744,20 @@ defmodule Doppelgang.Resolution do
       &%{&1 | card: back, controller: p, counters: counters, prepared: false}
     )
     |> State.event({:put_onto_battlefield, p, back.name, o.id})
+  end
+
+  defp discover_exile(s, p, n, exiled) do
+    case State.player(s, p).library do
+      [] ->
+        {nil, Enum.reverse(exiled), s}
+
+      [top | _] ->
+        {o, s} = State.move(s, p, :library, top.id, :exile)
+
+        if not Card.land?(o.card) and Card.mana_value(o.card) <= n,
+          do: {o.id, Enum.reverse(exiled), s},
+          else: discover_exile(s, p, n, [o.id | exiled])
+    end
   end
 
   # The card (`{owner, id}`) the ability's source exiled (607.2a), if any.

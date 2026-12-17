@@ -337,4 +337,45 @@ defmodule Doppelgang.OnAStickR3RestBMoreTest do
       refute {:activate, siren, 0} in options(s)
     end
   end
+
+  describe "discover (701.57a)" do
+    defp library!(s, p, names) do
+      cards =
+        for {name, i} <- Enum.with_index(names),
+            do: %Doppelgang.Object{
+              id: 800 + i,
+              card: Doppelgang.Card.get(name),
+              owner: p,
+              controller: p
+            }
+
+      State.update_player(s, p, &%{&1 | library: cards})
+    end
+
+    defp carnosaur_enters(s, first) do
+      s = lands(s, first, "Mountain", 6)
+      {carnosaur, s} = give(s, first, "Trumpeting Carnosaur")
+      s |> main(first) |> cast(carnosaur) |> resolve() |> resolve()
+    end
+
+    test "Trumpeting Carnosaur casts the first nonland card with mana value 5 or less free" do
+      {s, first, _} = start()
+      s = library!(s, first, ["Forest", "Trumpeting Carnosaur", "Llanowar Elves", "Plains"])
+      s = carnosaur_enters(s, first)
+      assert %{kind: :may} = decision(s)
+      s = s |> act!(:yes) |> resolve()
+      assert Enum.any?(s.battlefield, &(&1.card.name == "Llanowar Elves"))
+      library = for o <- State.player(s, first).library, do: o.card.name
+      assert ["Plains" | rest] = library
+      assert Enum.sort(rest) == ["Forest", "Trumpeting Carnosaur"]
+    end
+
+    test "or puts it into your hand" do
+      {s, first, _} = start()
+      s = library!(s, first, ["Llanowar Elves"])
+      s = carnosaur_enters(s, first)
+      s = act!(s, :no)
+      assert Enum.any?(State.player(s, first).hand, &(&1.card.name == "Llanowar Elves"))
+    end
+  end
 end

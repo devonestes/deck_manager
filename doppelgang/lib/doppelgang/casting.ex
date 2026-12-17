@@ -344,6 +344,9 @@ defmodule Doppelgang.Casting do
   # 702.88a: rebound, "without paying its mana cost".
   def costs(card, :rebound), do: {[], card.additional_costs}
 
+  # "Cast it without paying its mana cost" (discover, 701.57a; 118.9).
+  def costs(card, :without_paying), do: {[], card.additional_costs}
+
   def costs(card, kind) do
     %{cost: cost} = Enum.find(card.alternative_costs, &(&1.kind == kind))
     alternative(card, cost)
@@ -885,7 +888,8 @@ defmodule Doppelgang.Casting do
   defp zone(method) when method in [:flashback, :escape, :retrace], do: :graveyard
 
   defp zone(method)
-       when method in [:from_exile, :foretold, :rebound, :may_play, :may_cast, :on_adventure],
+       when method in [:from_exile, :foretold, :rebound, :may_play, :may_cast, :on_adventure] or
+              method == :without_paying,
        do: :exile
 
   defp zone(_method), do: :hand

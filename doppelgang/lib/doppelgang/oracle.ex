@@ -3081,6 +3081,10 @@ defmodule Doppelgang.Oracle do
         {who, ctx} = player(Enum.at(match, 1), ctx)
         emit(ctx, {:graveyard_to_bottom, who})
 
+      # 701.57a: "discover 5".
+      match = Regex.run(~r/^discover (\d+)$/, text) ->
+        emit(ctx, {:discover, String.to_integer(Enum.at(match, 1))})
+
       match = Regex.run(~r/^(scry|surveil) (\d+)$/, text) ->
         [_, verb, n] = match
 
