@@ -36,6 +36,7 @@ defmodule Doppelgang.Target do
     * `{:not_colour, colour}`: "non[colour]" (105.2), such as `{:not_colour, :B}`
     * `{:not_type, type}`: "nonartifact"
     * `{:not_supertype, supertype}`: "nonlegendary"
+    * `{:not_subtype, subtype}`: "non-Angel"
     * `{:max_total_power_toughness, n}`: total power and toughness n or less
     * `{:controller, :you}` or `{:controller, :opponent}`: "you control" or
       "an opponent controls", from the point of view of the spell's or
@@ -320,6 +321,9 @@ defmodule Doppelgang.Target do
 
   defp holds?(game, o, {:not_type, type}, _caster, _source),
     do: type not in Characteristics.types(game, o)
+
+  defp holds?(game, o, {:not_subtype, subtype}, _caster, _source),
+    do: subtype not in Characteristics.subtypes(game, o)
 
   defp holds?(_game, o, {:not_supertype, supertype}, _caster, _source),
     do: supertype not in o.card.supertypes

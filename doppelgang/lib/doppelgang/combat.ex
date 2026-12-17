@@ -205,6 +205,12 @@ defmodule Doppelgang.Combat do
     end)
   end
 
+  # 702.36b: fear, blocked only by artifact creatures and/or black creatures.
+  defp evaded?(game, :fear, blocker, _blocking),
+    do:
+      :artifact in Characteristics.types(game, blocker) or
+        :B in Characteristics.colours(game, blocker)
+
   defp evaded?(_game, _keyword, _blocker, _blocking), do: true
 
   # 509.1a: each creature blocks one attacker, or one more with "can block an additional

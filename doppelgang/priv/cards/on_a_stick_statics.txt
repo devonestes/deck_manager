@@ -55,3 +55,15 @@ Vigilance
 This creature gets +1/+1 for each creature card in your graveyard.
 {T}, Sacrifice another creature: Search your library for a land card, put it onto the battlefield tapped, then shuffle.
 
+Restoration Angel {3}{W}
+Creature — Angel 3/4
+Flash
+Flying
+When this creature enters, you may exile target non-Angel creature you control, then return that card to the battlefield under your control.
+
+Shriekmaw {4}{B}
+Creature — Elemental 3/2
+Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)
+When this creature enters, destroy target nonartifact, nonblack creature.
+Evoke {1}{B} (You may cast this spell for its evoke cost. If you do, it's sacrificed when it enters.)
+

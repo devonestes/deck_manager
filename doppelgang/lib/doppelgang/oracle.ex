@@ -63,7 +63,8 @@ defmodule Doppelgang.Oracle do
     "shadow",
     "shroud",
     "decayed",
-    "convoke"
+    "convoke",
+    "fear"
   ]
   @keyword "(?:" <> Enum.join(@keywords, "|") <> ")"
   @keyword_atoms Map.new(@keywords, &{&1, :"#{String.replace(&1, " ", "_")}"})
@@ -106,7 +107,7 @@ defmodule Doppelgang.Oracle do
   # finds where the phrase ends; `requirement/1` reads it, word by word.
   @target_suffix "(?: from your graveyard| from a graveyard| from graveyards| an opponent controls| you control| you don't control| defending player controls" <>
                    "| with (?:total power and toughness|power|mana value) \\d+ or less| with mana value X| without flying)"
-  @target "(?:any target|(?:another )?target [a-z, ]*?" <>
+  @target "(?:any target|(?:another )?target (?:non-[A-Z]\\w+ )?[a-z, ]*?" <>
             "(?:creature|artifact|enchantment|land|permanent|player|opponent|spell or ability|spell|card|planeswalker|Plains|Island|Swamp|Mountain|Forest)" <>
             "#{@target_suffix}*)"
   # "Up to two target creatures", "each of up to two other target creatures": several
@@ -883,9 +884,15 @@ defmodule Doppelgang.Oracle do
         alternative = %{kind: :bestow, cost: [{:mana, cost}], condition: nil}
         {add(Map.put(card, :bestow, cost), :alternative_costs, [alternative]), spell_text, tokens}
 
-      # 702.21a: ward.
-      match = Regex.run(~r/^Ward ((?:\{[^}]+\})+)$/, line) ->
-        {Map.put(card, :ward, mana_cost(Enum.at(match, 1))), spell_text, tokens}
+      # 702.21a: ward, alone or last in a line of keywords ("Flying, ward {1}").
+      match = Regex.run(~r/^(?:(.+), )?[Ww]ard ((?:\{[^}]+\})+)$/, line) ->
+        {card, spell_text, tokens} =
+          case Enum.at(match, 1) do
+            "" -> {card, spell_text, tokens}
+            keywords -> line(keywords, spell?, {card, spell_text, tokens})
+          end
+
+        {Map.put(card, :ward, mana_cost(Enum.at(match, 2))), spell_text, tokens}
 
       # 303.4a: an Aura's enchant ability says what it can be attached to.
       match = Regex.run(~r/^Enchant (.+)$/, line) ->
@@ -3344,7 +3351,7 @@ defmodule Doppelgang.Oracle do
   # and suffixes filter it.
   defp requirement(phrase) do
     case Regex.run(
-           ~r/^(another )?target ((?:(?:attacking or blocking|non\w+|tapped|untapped|attacking|blocking|modified|white|blue|black|red|green) )*)(.+?)((?:#{@target_suffix})*)$/,
+           ~r/^(another )?target ((?:(?:attacking or blocking|non-?\w+|tapped|untapped|attacking|blocking|modified|white|blue|black|red|green),? )*)(.+?)((?:#{@target_suffix})*)$/,
            phrase
          ) do
       [_, another, adjectives, nouns | suffixes] ->
@@ -3431,7 +3438,7 @@ defmodule Doppelgang.Oracle do
         :attacking_or_blocking
         | adjectives(String.replace_prefix(text, "attacking or blocking ", ""))
       ],
-      else: text |> String.split(" ", trim: true) |> Enum.map(&prefix/1)
+      else: text |> String.split([" ", ","], trim: true) |> Enum.map(&prefix/1)
   end
 
   defp suffixes(""), do: []
@@ -3472,6 +3479,10 @@ defmodule Doppelgang.Oracle do
   defp prefix("blocking"), do: :blocking
   defp prefix("modified"), do: :modified
   defp prefix(colour) when is_map_key(@colours, colour), do: {:colours, [@colours[colour]]}
+
+  # "non-Angel": not of that creature type.
+  defp prefix("non-" <> word),
+    do: {:not_subtype, known(@subtypes, String.downcase(word), "subtype")}
 
   defp prefix("non" <> word) do
     cond do

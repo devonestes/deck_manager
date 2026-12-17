@@ -155,4 +155,57 @@ defmodule Doppelgang.OnAStickStaticsTest do
       assert life(s, second) == 18 and life(s, first) == 20
     end
   end
+
+  describe "keywords and target words" do
+    test "Shriekmaw: fear, and its enters ability targets a nonartifact, nonblack creature" do
+      {s, first, second} = start()
+      {shriekmaw, s} = put(s, first, "Shriekmaw")
+      attacker = State.permanent(s, shriekmaw)
+      {bears, s} = put(s, second, "Grizzly Bears")
+      {myr, s} = put(s, second, "Darksteel Myr")
+      {black, s} = put(s, second, "Vampire Nighthawk")
+      refute Doppelgang.Combat.can_block?(s, State.permanent(s, bears), attacker)
+      assert Doppelgang.Combat.can_block?(s, State.permanent(s, myr), attacker)
+      assert Doppelgang.Combat.can_block?(s, State.permanent(s, black), attacker)
+
+      s = lands(s, first, "Swamp", 5)
+      {card, s} = give(s, first, "Shriekmaw")
+      s = s |> main(first) |> act!({:cast, card}) |> pay() |> resolve()
+      assert {:target, {:permanent, bears}} in options(s)
+      refute {:target, {:permanent, myr}} in options(s)
+      refute {:target, {:permanent, black}} in options(s)
+    end
+
+    test "Restoration Angel blinks a non-Angel creature its controller controls" do
+      {s, first, second} = start()
+      {angel, s} = put(s, first, "Restoration Angel")
+      {bears, s} = put(s, first, "Grizzly Bears", counters: %{p1p1: 2})
+      {theirs, s} = put(s, second, "Grizzly Bears")
+      s = lands(s, first, "Plains", 4)
+      {card, s} = give(s, first, "Restoration Angel")
+      s = s |> main(first) |> act!({:cast, card}) |> pay() |> resolve()
+      assert {:target, {:permanent, bears}} in options(s)
+      refute {:target, {:permanent, angel}} in options(s)
+      refute {:target, {:permanent, theirs}} in options(s)
+      s = s |> act!({:target, {:permanent, bears}}) |> resolve()
+      s = if decision(s).kind == :may, do: s |> act!(:yes) |> resolve(), else: s
+      refute on_battlefield?(s, bears)
+
+      blinked =
+        Enum.find(s.battlefield, &(&1.card.name == "Grizzly Bears" and &1.controller == first))
+
+      assert blinked.counters == %{} or Map.get(blinked.counters, :p1p1, 0) == 0
+    end
+  end
+
+  test "ward last in a line of keywords" do
+    {:ok, card, _} =
+      Doppelgang.Oracle.parse("""
+      Test Kraken {2}{U}{U}
+      Creature — Kraken 6/6
+      Trample, ward {2}
+      """)
+
+    assert card.keywords == [:trample] and card.ward == [2]
+  end
 end
