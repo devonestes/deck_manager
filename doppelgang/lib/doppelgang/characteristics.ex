@@ -374,6 +374,18 @@ defmodule Doppelgang.Characteristics do
   defp affects?(_game, a, {:your_subtype, subtype}, o),
     do: o.controller == a.controller and subtype in o.card.subtypes
 
+  defp affects?(game, a, {:other_yours, kinds, filters}, o) do
+    o.controller == a.controller and o.id != a.id and
+      case kinds do
+        :creature -> type_creature?(game, o)
+        {:subtypes, subtypes} -> Enum.any?(subtypes, &(&1 in o.card.subtypes))
+      end and
+      Enum.all?(filters, fn
+        :tapped -> o.tapped
+        :untapped -> not o.tapped
+      end)
+  end
+
   defp affects?(game, a, {:yours, filter}, o),
     do: o.controller == a.controller and type_creature?(game, o) and filter?(game, filter, o)
 

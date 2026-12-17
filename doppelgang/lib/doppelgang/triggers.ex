@@ -412,7 +412,13 @@ defmodule Doppelgang.Triggers do
       o.controller == s.active,
       t <- triggers(s, o, :your_upkeep),
       do: ability(o.controller, o.id, o.card, t)
-    ) ++ echo ++ rebound
+    ) ++
+      for(
+        o <- s.battlefield,
+        t <- triggers(s, o, :upkeep),
+        do: ability(o.controller, o.id, o.card, t)
+      ) ++
+      echo ++ rebound
   end
 
   defp triggered(_s, {:reflexive, p, source, name, trigger}),

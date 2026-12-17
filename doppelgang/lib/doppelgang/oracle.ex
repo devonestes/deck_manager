@@ -97,7 +97,7 @@ defmodule Doppelgang.Oracle do
                  ranger rat rhino robot rogue samurai saproling satyr scarecrow scout serpent servo shade
                  shaman shark snake soldier soltari sorcerer specter spider spirit squirrel thrull tiefling
                  toy turtle vampire varmint vedalken wall warrior whale wizard wolf wolverine
-                 wurm zombie
+                 wurm zombie werewolf
                  advisor android archer avatar bard centaur demigod doctor drix elk goat hero incarnation klingon kraken leviathan minion moonfolk mount octopus ogre orc ox praetor rabbit raccoon scorpion shapeshifter siren skeleton sphinx symbiote thopter treefolk troll villain vulcan warlock weird ally officer scientist)a,
               &{Atom.to_string(&1), &1}
             )
@@ -1423,6 +1423,14 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^you control #{@number} or more lands$/, text) ->
         {:lands_at_least, number(Enum.at(match, 1))}
 
+      # Delirium (an ability word, 207.2c).
+      match =
+          Regex.run(
+            ~r/^there are #{@number} or more card types among cards in your graveyard$/,
+            text
+          ) ->
+        {:graveyard_card_types_at_least, number(Enum.at(match, 1))}
+
       match = Regex.run(~r/^there are #{@number} or more (.*?)cards in your graveyard$/, text) ->
         [_, n, kinds] = match
 
@@ -1434,6 +1442,15 @@ defmodule Doppelgang.Oracle do
           end
 
         {:graveyard_at_least, number(n), types}
+
+      match = Regex.run(~r/^you control no (\w+)$/, text) ->
+        {:not, {:control, sacrifice_requirement("a " <> singular(Enum.at(match, 1)))}}
+
+      match = Regex.run(~r/^an opponent lost #{@number} or more life this turn$/, text) ->
+        {:opponent_lost_life_at_least, number(Enum.at(match, 1))}
+
+      text in ["you haven't cast a spell this turn", "you didn't cast a spell this turn"] ->
+        {:not, :cast_spell_this_turn}
 
       true ->
         Map.get(
@@ -1477,6 +1494,8 @@ defmodule Doppelgang.Oracle do
         _ -> {nil, lower_first(line)}
       end
 
+    {affects, rest} = other_yours(rest)
+
     case Regex.run(
            ~r/^(#{@static_subject}) ((?:gets|has|have|can block) .+?|can't be blocked)(?: as long as (.+))?\.$/,
            rest
@@ -1492,10 +1511,39 @@ defmodule Doppelgang.Oracle do
         what = String.replace_prefix(what, "have ", "has ")
 
         static(what)
-        |> Map.merge(%{affects: @static_subjects[subject], condition: condition})
+        |> Map.merge(%{affects: affects || @static_subjects[subject], condition: condition})
 
       nil ->
         if during, do: throw({:unsupported, line})
+    end
+  end
+
+  # "Other Wolves and Werewolves you control get +1/+1", "other tapped creatures you control
+  # have hexproof": every other permanent of those kinds its controller controls, read as
+  # if its subject were "~" (with "gets" and "has").
+  defp other_yours(text) do
+    case Regex.run(~r/^other ((?:tapped |untapped )*)(.+?) you control (get|have) (.+)$/, text) do
+      [_, adjectives, nouns, verb, rest] ->
+        kinds =
+          case nouns do
+            "creatures" ->
+              :creature
+
+            _ ->
+              {:subtypes,
+               nouns
+               |> String.split(~r/,? (?:and\/)?(?:and|or) |, /)
+               |> Enum.map(&known(@subtypes, String.downcase(singular(&1)), "subtype"))}
+          end
+
+        filters =
+          adjectives |> String.split(" ", trim: true) |> Enum.map(&String.to_existing_atom/1)
+
+        verb = if verb == "get", do: "gets", else: "has"
+        {{:other_yours, kinds, filters}, "~ #{verb} #{rest}"}
+
+      nil ->
+        {nil, text}
     end
   end
 
@@ -1541,6 +1589,9 @@ defmodule Doppelgang.Oracle do
   defp events("enchanted creature deals damage"), do: [:enchanted_deals_damage]
   # Each end step, whoever's turn it is (513.1).
   defp events("the beginning of the end step"), do: [:end_step]
+  defp events("the beginning of each end step"), do: [:end_step]
+  # Each upkeep, whoever's turn it is (503.1).
+  defp events("the beginning of each upkeep"), do: [:upkeep]
 
   defp events("enchanted creature becomes tapped or is dealt damage"),
     do: [:enchanted_becomes_tapped, :enchanted_dealt_damage]
@@ -1861,6 +1912,14 @@ defmodule Doppelgang.Oracle do
       plural ->
         subtype = plural |> String.replace_suffix("s", "") |> String.downcase()
         {:permanent, [{:subtype, known(@subtypes, subtype, "subtype")} | filters]}
+    end
+  end
+
+  # "Snakes", "Wolves", "Elves": the subtype's name.
+  defp singular(plural) do
+    cond do
+      String.ends_with?(plural, "ves") -> String.replace_suffix(plural, "ves", "f")
+      true -> String.replace_suffix(plural, "s", "")
     end
   end
 

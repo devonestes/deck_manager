@@ -103,7 +103,7 @@ defmodule Doppelgang.Card do
   (battle cry, 702.91). `when` is `:enters` ("when this enters", 603.6a),
   `:dies` ("when this dies", 603.6c, 603.10a), `:attacks` ("whenever this
   attacks", 508.3a), `:your_upkeep` ("at the beginning of your upkeep",
-  503.1), `:you_cast_spell`, `:you_cast_noncreature` (as prowess, 702.108),
+  503.1), `:upkeep` (each upkeep), `:you_cast_spell`, `:you_cast_noncreature` (as prowess, 702.108),
   `:you_cast_instant_or_sorcery` ("whenever you cast an instant or sorcery
   spell") or `:cycle` ("when you cycle this card", 702.29d,
   from the card in the graveyard). Targets may also be `:creature_card_in_your_graveyard`.
@@ -124,7 +124,9 @@ defmodule Doppelgang.Card do
   there are seven or more cards in your graveyard" affects `:self`; "each
   creature you control with a +1/+1 counter on it has first strike"
   affects `{:yours, {:counter, :p1p1}}`; "modified creatures you control"
-  `{:yours, :modified}`. The condition (`Doppelgang.Condition`, nil for
+  `{:yours, :modified}`; "other tapped creatures you control" and "other
+  Wolves and Werewolves you control" `{:other_yours, :creature | {:subtypes,
+  subtypes}, [:tapped | :untapped]}`. The condition (`Doppelgang.Condition`, nil for
   none) is its controller's; see `Doppelgang.Characteristics`.
 
   A trigger may have a `condition`, an intervening "if" clause (603.4):

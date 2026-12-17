@@ -1,1 +1,34 @@
 # On a Stick cards (on_a_stick_statics), laid out like priv/cards.txt.
+
+Nightpack Ambusher {2}{G}{G}
+Creature — Wolf 4/4
+Flash
+Other Wolves and Werewolves you control get +1/+1.
+At the beginning of your end step, if you didn't cast a spell this turn, create a 2/2 green Wolf creature token.
+
+Ophiomancer {2}{B}
+Creature — Human Shaman 2/2
+At the beginning of each upkeep, if you control no Snakes, create a 1/1 black Snake creature token with deathtouch.
+
+Stoic Sphinx {2}{U}{U}
+Creature — Sphinx 5/3
+Flash
+Flying
+This creature has hexproof as long as you haven't cast a spell this turn.
+
+Sygg, River Cutthroat {U/B}{U/B}
+Legendary Creature — Merfolk Rogue 1/3
+At the beginning of each end step, if an opponent lost 3 or more life this turn, you may draw a card. (Damage causes loss of life.)
+
+The Wandering Rescuer {3}{W}{W}
+Legendary Creature — Human Samurai Noble 3/4
+Flash
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Double strike
+Other tapped creatures you control have hexproof.
+
+Wildfire Wickerfolk {R}{G}
+Artifact Creature — Scarecrow 3/2
+Haste
+Delirium — This creature gets +1/+1 and has trample as long as there are four or more card types among cards in your graveyard.
+
