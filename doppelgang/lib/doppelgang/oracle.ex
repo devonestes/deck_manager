@@ -3050,11 +3050,6 @@ defmodule Doppelgang.Oracle do
         n = if n == [nil] or n == [], do: 0, else: number(hd(n))
         emit(ctx, {:return_source_to_battlefield, tapped not in ["", nil], %{p1p1: n}})
 
-      # 701.21a, 701.26a: "tap or untap target permanent", its controller's choice.
-      match = Regex.run(~r/^tap or untap (#{@object})$/, text) ->
-        {what, ctx} = object(Enum.at(match, 1), ctx)
-        emit(ctx, {:tap_or_untap, what})
-
       # Thraben Charm: "deals damage equal to twice the number of creatures you control".
       match = Regex.run(~r/^~ deals damage equal to (.+) to (#{@object})$/, text) ->
         [_, amount, what] = match
@@ -3073,24 +3068,6 @@ defmodule Doppelgang.Oracle do
         i = length(ctx.targets)
         %{ctx | targets: ctx.targets ++ [:player]} |> emit({:exile_graveyard, i})
 
-      # Each player in turn order, starting with the active player (101.4).
-      match = Regex.run(~r/^each player draws #{@number} cards?$/, text) ->
-        emit(ctx, {:draw, number(Enum.at(match, 1)), :each_player})
-
-      # 701.9a: "discard your hand", every card in it.
-      match = Regex.run(~r/^(?:(#{@player}) )?discards? (?:your|their) hand$/, text) ->
-        {who, ctx} = player(Enum.at(match, 1) || "", ctx)
-        emit(ctx, {:discard_hand, who})
-
-      match = Regex.run(~r/^(?:(#{@player}) )?(draw|discard)s? #{@number} cards?$/, text) ->
-        [_, who, verb, n] = match
-        {who, ctx} = player(who, ctx)
-
-        emit(
-          ctx,
-          {known(%{"draw" => :draw, "discard" => :discard}, verb, "verb"), number(n), who}
-        )
-
       # "Tap ~ unless you pay 1 life" (119.4).
       match = Regex.run(~r/^(.+) unless you pay (\d+) life$/, text) ->
         [_, then, n] = match
@@ -3101,9 +3078,6 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^put those counters on (#{@object})$/, text) ->
         {what, ctx} = object(Enum.at(match, 1), ctx)
         emit(ctx, {:move_counters, what})
-
-      text == "you gain that much life" and ctx.event_amount ->
-        emit(ctx, {:gain_life, {:amount, :event}, :you})
 
       # "You may have ~ deal 1 damage to target player."
       match = Regex.run(~r/^have (~ .+)$/, text) ->
@@ -3124,20 +3098,6 @@ defmodule Doppelgang.Oracle do
         {b, ctx} = object(b, ctx)
         emit(ctx, {:bite, a, b, nil})
 
-      match = Regex.run(~r/^(?:(#{@player}) )?(gain|lose)s? (\d+|X) life$/, text) ->
-        [_, who, verb, n] = match
-        {who, ctx} = player(who, ctx)
-
-        emit(
-          ctx,
-          {known(%{"gain" => :gain_life, "lose" => :lose_life}, verb, "verb"), number(n), who}
-        )
-
-      match = Regex.run(~r/^(?:(#{@player}) )?gets? ((?:\{E\})+)$/, text) ->
-        [_, who, energy] = match
-        {who, ctx} = player(who, ctx)
-        emit(ctx, {:get_energy, energy(energy), who})
-
       # Endurance: "up to one target player puts all the cards from their graveyard on the
       # bottom of their library in a random order".
       match =
@@ -3147,10 +3107,6 @@ defmodule Doppelgang.Oracle do
           ) ->
         {who, ctx} = player(Enum.at(match, 1), ctx)
         emit(ctx, {:graveyard_to_bottom, who})
-
-      match = Regex.run(~r/^(#{@player}) reveals their hand$/, text) ->
-        {who, ctx} = player(Enum.at(match, 1), ctx)
-        emit(ctx, {:reveal_hand, who})
 
       # 701.17a: a player sacrifices permanents of their choice.
       match =
@@ -3167,11 +3123,6 @@ defmodule Doppelgang.Oracle do
           {who, ctx} = player(who, ctx)
           emit(ctx, {:sacrifice_n, number(n), kind, who})
         end
-
-      # 701.50a: connive.
-      match = Regex.run(~r/^(#{@object}) connives$/, text) ->
-        {what, ctx} = object(Enum.at(match, 1), ctx)
-        emit(ctx, {:connive, what})
 
       match = Regex.run(~r/^(scry|surveil) (\d+)$/, text) ->
         [_, verb, n] = match
@@ -3190,13 +3141,6 @@ defmodule Doppelgang.Oracle do
         [_, what, cost] = match
         {what, ctx} = object(what, ctx)
         emit(ctx, {:counter_unless_pays, mana_cost(cost), what})
-
-      # 701.14a: fight.
-      match = Regex.run(~r/^(#{@object}) fights (#{@object})$/, text) ->
-        [_, a, b] = match
-        {a, ctx} = object(a, ctx)
-        {b, ctx} = object(b, ctx)
-        emit(ctx, {:fight, a, b})
 
       # "Exile target creature you control, then return it to the battlefield": a new
       # object (400.7), which enters again.
@@ -3235,21 +3179,6 @@ defmodule Doppelgang.Oracle do
         [_, what, becomes] = match
         {what, ctx} = object(what, ctx)
         emit(ctx, {:become, becomes(becomes), what})
-
-      # 613.1b: "gain control of target creature until end of turn".
-      match = Regex.run(~r/^gain control of (#{@object}) until end of turn$/, text) ->
-        {what, ctx} = object(Enum.at(match, 1), ctx)
-        emit(ctx, {:gain_control, what})
-
-      # 701.35a: detain.
-      match = Regex.run(~r/^detain (#{@object})$/, text) ->
-        {what, ctx} = object(Enum.at(match, 1), ctx)
-        emit(ctx, {:detain, what})
-
-      # 701.19: regenerate.
-      match = Regex.run(~r/^regenerate (#{@object})$/, text) ->
-        {what, ctx} = object(Enum.at(match, 1), ctx)
-        emit(ctx, {:regenerate, what})
 
       # A card put into a graveyard, returned to the battlefield ("when this dies, return it
       # to the battlefield tapped under its owner's control with a +1/+1 counter on it").
@@ -3413,19 +3342,8 @@ defmodule Doppelgang.Oracle do
       ctx.token && text == "attach ~ to it" ->
         emit(ctx, {:attach_to_token})
 
-      # 610.3: exiled until the source leaves the battlefield.
-      match = Regex.run(~r/^exile (#{@object}) until ~ leaves the battlefield$/, text) ->
-        {what, ctx} = object(Enum.at(match, 1), ctx)
-        emit(ctx, {:exile_until, what})
-
       text == "return the exiled card to the battlefield under its owner's control" ->
         emit(ctx, {:return_exiled})
-
-      # 701.13a: mill.
-      match = Regex.run(~r/^(?:(#{@player}) )?mills? #{@number} cards?$/, text) ->
-        [_, who, n] = match
-        {who, ctx} = player(who, ctx)
-        emit(ctx, {:mill, number(n), who})
 
       # 106.4: mana added by a triggered ability that isn't a mana ability.
       match = Regex.run(~r/^add ((?:\{[WUBRGC]\})+)$/, text) ->
@@ -3451,20 +3369,6 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^adapt (\d+)$/, text) ->
         emit(ctx, {:adapt, String.to_integer(Enum.at(match, 1))})
 
-      # 122.8: "remove a -1/-1 counter from ~" (as many as there are, up to that many).
-      match = Regex.run(~r/^remove #{@number} (\S+) counters? from (#{@object})$/, text) ->
-        [_, n, kind, what] = match
-        {what, ctx} = object(what, ctx)
-        emit(ctx, {:remove_counters, counter_kind(kind), number(n), what})
-
-      match =
-          Regex.run(
-            ~r/^(#{@object}) doesn't untap during its controller's next untap step$/,
-            text
-          ) ->
-        {what, ctx} = object(Enum.at(match, 1), ctx)
-        emit(ctx, {:skip_untap, what})
-
       # Support N (on a permanent): "put a +1/+1 counter on each of up to N other target
       # creatures".
       match = Regex.run(~r/^support #{@number}$/, text) ->
@@ -3478,11 +3382,6 @@ defmodule Doppelgang.Oracle do
         made = clause(army, %{ctx | effects: []})
         subtype = known(@subtypes, String.downcase(type), "subtype")
         emit(%{ctx | tokens: made.tokens}, {:amass, subtype, String.to_integer(n), made.token})
-
-      # 701.44a: explore.
-      match = Regex.run(~r/^(#{@object}) explores$/, text) ->
-        {what, ctx} = object(Enum.at(match, 1), ctx)
-        emit(ctx, {:explore, what})
 
       # Endure N: N +1/+1 counters on it, or an N/N white Spirit creature token.
       match = Regex.run(~r/^(#{@object}) endures (\d+)$/, text) ->
@@ -3732,8 +3631,26 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  defp verb_effect(%Effect{verb: verb, object: object}, text, ctx)
-       when verb in [:destroy, :exile, :tap, :untap, :counter, :sacrifice] do
+  # 610.3: exiled until the source leaves the battlefield.
+  defp verb_effect(%Effect{verb: :exile, duration: :source_leaves, object: object}, text, ctx) do
+    case acted_on(object, ctx, text) do
+      {:ok, what, ctx} -> emit(ctx, {:exile_until, what})
+      _ -> nil
+    end
+  end
+
+  # 613.1b: "gain control of target creature until end of turn".
+  defp verb_effect(%Effect{verb: :gain_control, duration: :end_of_turn} = effect, text, ctx) do
+    case acted_on(effect.object, ctx, text) do
+      {:ok, what, ctx} -> emit(ctx, {:gain_control, what})
+      _ -> nil
+    end
+  end
+
+  # 701.19 regenerate, 701.35a detain, 701.21a/701.26a "tap or untap target permanent".
+  defp verb_effect(%Effect{verb: verb, object: object, duration: nil}, text, ctx)
+       when verb in [:destroy, :exile, :tap, :untap, :counter, :sacrifice] or
+              verb in [:regenerate, :detain, :tap_or_untap] do
     case acted_on(object, ctx, text) do
       {:ok, what, ctx} when verb != :sacrifice or not is_integer(what) -> emit(ctx, {verb, what})
       # 701.8a, 701.26a: "destroy all non-Giant creatures", "tap all lands your opponents
@@ -3846,7 +3763,97 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # 122.8: "remove a -1/-1 counter from ~" (as many as there are, up to that many).
+  defp verb_effect(%Effect{verb: :remove_counters, counters: [{kind, n}]} = effect, text, ctx) do
+    case acted_on(effect.object, ctx, text) do
+      {:ok, what, ctx} -> emit(ctx, {:remove_counters, kind, effect_amount(n), what})
+      _ -> nil
+    end
+  end
+
+  # 701.50a connive, 701.44a explore, and "doesn't untap during its controller's next untap
+  # step".
+  defp verb_effect(%Effect{verb: verb, subject: subject}, text, ctx)
+       when verb in [:connive, :explore, :skip_untap] do
+    case acted_on(subject, ctx, text) do
+      {:ok, what, ctx} -> emit(ctx, {verb, what})
+      _ -> nil
+    end
+  end
+
+  # 701.14a: fight.
+  defp verb_effect(%Effect{verb: :fight, subject: subject, object: object}, text, ctx) do
+    with {:ok, a, ctx} <- acted_on(subject, ctx, text),
+         {:ok, b, ctx} <- acted_on(object, ctx, text) do
+      emit(ctx, {:fight, a, b})
+    else
+      _ -> nil
+    end
+  end
+
+  # A player draws, discards, mills, gains or loses life (each player in turn order,
+  # starting with the active player, 101.4).
+  defp verb_effect(%Effect{verb: verb, subject: subject, amount: n}, text, ctx)
+       when verb in [:draw, :discard, :mill, :gain_life, :lose_life, :get_energy] or
+              verb in [:discard_hand, :reveal_hand] do
+    amount =
+      case n do
+        :that_much when ctx.event_amount -> {:amount, :event}
+        n -> effect_amount(n)
+      end
+
+    case who(subject, ctx, text) do
+      {:ok, :each_player, ctx} when verb == :draw and amount != nil ->
+        emit(ctx, {:draw, amount, :each_player})
+
+      {:ok, :each_player, _ctx} ->
+        nil
+
+      {:ok, who, ctx} when verb in [:discard_hand, :reveal_hand] ->
+        emit(ctx, {verb, who})
+
+      {:ok, who, ctx} when amount != nil ->
+        emit(ctx, {verb, amount, who})
+
+      _ ->
+        nil
+    end
+  end
+
   defp verb_effect(_effect, _text, _ctx), do: nil
+
+  # The player an effect acts on, as `who` in an effect: :you, :each_opponent or the index
+  # of a target (also the sentence's subject from here on). With no subject, the
+  # sentence's subject so far.
+  defp who(nil, ctx, _text), do: {:ok, ctx.subject, ctx}
+  defp who({:ref, :you}, ctx, _text), do: {:ok, :you, %{ctx | subject: :you}}
+  defp who({:ref, :that_player}, %{player: nil}, _text), do: :error
+
+  defp who({:ref, :that_player}, ctx, _text),
+    do: {:ok, ctx.player, %{ctx | subject: ctx.player}}
+
+  defp who({:ref, :same_name}, ctx, _text),
+    do: {:ok, :each_controlling_same_name, %{ctx | subject: :each_controlling_same_name}}
+
+  defp who(%Object{} = object, ctx, text) do
+    case acted_on(object, ctx, text) do
+      {:all, :opponent} ->
+        {:ok, :each_opponent, %{ctx | subject: :each_opponent}}
+
+      {:all, :player} ->
+        {:ok, :each_player, ctx}
+
+      {:ok, i, new} when is_integer(i) ->
+        if Enum.at(new.targets, i) in [:player, :opponent, {:up_to, :player}, {:up_to, :opponent}],
+          do: {:ok, i, %{new | subject: i, player: i}},
+          else: :error
+
+      _ ->
+        :error
+    end
+  end
+
+  defp who(_subject, _ctx, _text), do: :error
 
   # "~ deals 1 damage to any target and 1 damage to you": each, in order.
   defp damage_each_of(damage, text, ctx) do

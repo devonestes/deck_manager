@@ -138,4 +138,61 @@ defmodule Doppelgang.Oracle.EffectTest do
 
     assert Effect.read("~ deals damage equal to its power to target creature") == :error
   end
+
+  test "a player draws, discards, mills, gains or loses life" do
+    assert {:ok, %Effect{verb: :draw, subject: nil, amount: 2}} = Effect.read("draw two cards")
+
+    assert {:ok, %Effect{verb: :draw, subject: %Object{determiner: :each}, amount: 1}} =
+             Effect.read("each player draws a card")
+
+    assert {:ok, %Effect{verb: :discard, subject: {:ref, :that_player}}} =
+             Effect.read("that player or that planeswalker's controller discards two cards")
+
+    assert {:ok, %Effect{verb: :discard_hand, subject: nil}} = Effect.read("discard your hand")
+
+    assert {:ok, %Effect{verb: :mill, subject: %Object{determiner: :target}, amount: 3}} =
+             Effect.read("target player mills three cards")
+
+    assert {:ok, %Effect{verb: :lose_life, amount: 2}} = Effect.read("each opponent loses 2 life")
+    assert {:ok, %Effect{verb: :gain_life, amount: :x}} = Effect.read("you gain X life")
+
+    assert {:ok, %Effect{verb: :gain_life, amount: :that_much}} =
+             Effect.read("you gain that much life")
+
+    assert {:ok, %Effect{verb: :get_energy, subject: {:ref, :you}, amount: 2}} =
+             Effect.read("you get {E}{E}")
+
+    assert {:ok, %Effect{verb: :reveal_hand}} = Effect.read("target opponent reveals their hand")
+
+    assert {:ok, %Effect{verb: :draw, subject: {:ref, :same_name}}} =
+             Effect.read("each player who controls a permanent named ~ draws a card")
+
+    assert Effect.read("draw a creature") == :error
+  end
+
+  test "other verbs on objects" do
+    assert {:ok, %Effect{verb: :tap_or_untap}} = Effect.read("tap or untap target permanent")
+
+    assert {:ok, %Effect{verb: :exile, duration: :source_leaves}} =
+             Effect.read(
+               "exile target creature an opponent controls until ~ leaves the battlefield"
+             )
+
+    assert {:ok, %Effect{verb: :gain_control, duration: :end_of_turn}} =
+             Effect.read("gain control of target creature until end of turn")
+
+    assert {:ok, %Effect{verb: :remove_counters, counters: [m1m1: 1], object: {:ref, :self}}} =
+             Effect.read("remove a -1/-1 counter from ~")
+
+    assert {:ok, %Effect{verb: :fight, subject: %Object{}, object: %Object{}}} =
+             Effect.read("target creature you control fights target creature you don't control")
+
+    assert {:ok, %Effect{verb: :explore}} = Effect.read("target creature you control explores")
+    assert {:ok, %Effect{verb: :connive, subject: {:ref, :self}}} = Effect.read("~ connives")
+
+    assert {:ok, %Effect{verb: :skip_untap, subject: {:ref, :it}}} =
+             Effect.read("it doesn't untap during its controller's next untap step")
+
+    assert {:ok, %Effect{verb: :regenerate}} = Effect.read("regenerate target creature")
+  end
 end

@@ -62,6 +62,7 @@ defmodule Doppelgang.Oracle.Effect do
             pt: nil,
             keywords: [],
             damage: [],
+            amount: nil,
             duration: nil
 
   @imperatives %{
@@ -70,8 +71,21 @@ defmodule Doppelgang.Oracle.Effect do
     "tap" => :tap,
     "untap" => :untap,
     "counter" => :counter,
-    "sacrifice" => :sacrifice
+    "sacrifice" => :sacrifice,
+    "regenerate" => :regenerate,
+    "detain" => :detain
   }
+
+  # Verbs a player does to cards ("you draw two cards", "target player mills three
+  # cards"), or to life ("each opponent loses 2 life").
+  @card_verbs %{"draw" => :draw, "discard" => :discard, "mill" => :mill}
+  @life_verbs %{"gain" => :gain_life, "lose" => :lose_life}
+  @player_verbs (Map.keys(@card_verbs) ++ Map.keys(@life_verbs) ++ ["get", "reveal"])
+                |> Enum.flat_map(&[{&1, &1}, {&1 <> "s", &1}])
+                |> Map.new()
+
+  # Verbs with only a subject: "target creature you control explores".
+  @intransitive %{"connives" => :connive, "explores" => :explore}
 
   @doc "The effect `text` (or tokens) is, all of it, or :error."
   @spec read(String.t() | [Lexer.token()]) :: {:ok, t()} | :error
@@ -95,9 +109,44 @@ defmodule Doppelgang.Oracle.Effect do
     end
   end
 
-  defp effect([{:word, verb} | rest]) when is_map_key(@imperatives, verb) do
+  # 701.21a, 701.26a: its controller's choice.
+  defp effect([{:word, "tap"}, {:word, "or"}, {:word, "untap"} | rest]) do
     with {:ok, object, rest} <- object(rest),
-         do: {:ok, %__MODULE__{verb: @imperatives[verb], object: object}, rest}
+         do: {:ok, %__MODULE__{verb: :tap_or_untap, object: object}, rest}
+  end
+
+  # 610.3: "exile target creature until ~ leaves the battlefield".
+  defp effect([{:word, verb} | rest]) when is_map_key(@imperatives, verb) do
+    with {:ok, object, rest} <- object(rest) do
+      effect = %__MODULE__{verb: @imperatives[verb], object: object}
+
+      case rest do
+        [
+          {:word, "until"},
+          :self,
+          {:word, "leaves"},
+          {:word, "the"},
+          {:word, "battlefield"} | rest
+        ] ->
+          {:ok, %{effect | duration: :source_leaves}, rest}
+
+        _ ->
+          {:ok, effect, rest}
+      end
+    end
+  end
+
+  # 613.1b: "gain control of target creature until end of turn".
+  defp effect([{:word, "gain"}, {:word, "control"}, {:word, "of"} | rest]) do
+    with {:ok, object, rest} <- object(rest),
+         do: until_end_of_turn(%__MODULE__{verb: :gain_control, object: object}, rest)
+  end
+
+  # 122.8: "remove a -1/-1 counter from ~".
+  defp effect([{:word, "remove"} | rest]) do
+    with {:ok, [counter], [{:word, "from"} | rest]} <- counters(rest, []),
+         {:ok, object, rest} <- object(rest),
+         do: {:ok, %__MODULE__{verb: :remove_counters, counters: [counter], object: object}, rest}
   end
 
   defp effect([{:word, "return"} | rest]) do
@@ -113,14 +162,44 @@ defmodule Doppelgang.Oracle.Effect do
          do: {:ok, %__MODULE__{verb: :put, object: object, to: to}, rest}
   end
 
-  defp effect([{:word, deal} | _] = tokens) when deal in ["deal", "deals"],
-    do: predicate(nil, tokens)
+  defp effect([{:word, verb} | _] = tokens)
+       when verb in ["deal", "deals"] or is_map_key(@player_verbs, verb),
+       do: predicate(nil, tokens)
 
   defp effect(tokens), do: subject_effect(tokens)
 
   defp subject_effect(tokens) do
-    with {:ok, subject, rest} <- object(tokens), do: predicate(subject, rest)
+    with {:ok, subject, rest} <- subject(tokens), do: predicate(subject, rest)
   end
+
+  # A player ("you", "that player", "each opponent") or an object.
+  defp subject([{:word, "you"} | rest]), do: {:ok, {:ref, :you}, rest}
+
+  defp subject([
+         {:word, "that"},
+         {:noun, :player},
+         {:word, "or"},
+         {:word, "that"},
+         {:word, "planeswalker's"},
+         {:word, "controller"} | rest
+       ]),
+       do: {:ok, {:ref, :that_player}, rest}
+
+  defp subject([{:word, "that"}, {:noun, :player} | rest]), do: {:ok, {:ref, :that_player}, rest}
+
+  defp subject([
+         {:word, "each"},
+         {:noun, :player},
+         {:word, "who"},
+         {:word, "controls"},
+         {:word, "a"},
+         {:noun, :permanent},
+         {:word, "named"},
+         :self | rest
+       ]),
+       do: {:ok, {:ref, :same_name}, rest}
+
+  defp subject(tokens), do: object(tokens)
 
   defp put_counters(tokens) do
     with {:ok, counters, [{:word, "on"} | rest]} <- counters(tokens, []),
@@ -149,6 +228,29 @@ defmodule Doppelgang.Oracle.Effect do
 
   defp put_where(_), do: :error
 
+  defp predicate(subject, [{:word, verb} | rest])
+       when subject != nil and is_map_key(@intransitive, verb),
+       do: {:ok, %__MODULE__{verb: @intransitive[verb], subject: subject}, rest}
+
+  # 701.14a: fight.
+  defp predicate(subject, [{:word, "fights"} | rest]) when subject != nil do
+    with {:ok, object, rest} <- object(rest),
+         do: {:ok, %__MODULE__{verb: :fight, subject: subject, object: object}, rest}
+  end
+
+  defp predicate(subject, [
+         {:word, "doesn't"},
+         {:word, "untap"},
+         {:word, "during"},
+         {:word, "its"},
+         {:word, "controller's"},
+         {:word, "next"},
+         {:word, "untap"},
+         {:word, "step"} | rest
+       ])
+       when subject != nil,
+       do: {:ok, %__MODULE__{verb: :skip_untap, subject: subject}, rest}
+
   # "Up to two target creatures each get +1/+1 until end of turn."
   defp predicate(subject, [{:word, "each"} | rest]) when subject != nil,
     do: predicate(subject, rest)
@@ -166,7 +268,10 @@ defmodule Doppelgang.Oracle.Effect do
     end
   end
 
-  defp predicate(subject, [{:word, gain} | rest]) when gain in ["gain", "gains"] do
+  defp predicate(subject, [{:word, gain}, {:keyword, _} | _] = tokens)
+       when gain in ["gain", "gains"] do
+    rest = tl(tokens)
+
     with {:ok, keywords, rest} <- keywords(rest, []),
          do:
            until_end_of_turn(
@@ -196,7 +301,51 @@ defmodule Doppelgang.Oracle.Effect do
     end
   end
 
+  # "Draw two cards", "each player draws a card", "target player mills three cards".
+  defp predicate(subject, [{:word, verb} | rest]) when is_map_key(@player_verbs, verb),
+    do: player_predicate(subject, @player_verbs[verb], rest)
+
   defp predicate(_subject, _tokens), do: :error
+
+  defp player_predicate(subject, verb, rest) when is_map_key(@card_verbs, verb) do
+    effect = %__MODULE__{verb: @card_verbs[verb], subject: subject}
+
+    case {verb, rest} do
+      # 701.9a: "discard your hand", every card in it.
+      {"discard", [{:word, whose}, {:word, "hand"} | rest]} when whose in ["your", "their"] ->
+        {:ok, %{effect | verb: :discard_hand}, rest}
+
+      {_, rest} ->
+        with {:ok, n, [card | rest]} when card in [{:noun, :card}, {:plural, {:noun, :card}}] <-
+               amount(rest),
+             true <- n != :that_much do
+          {:ok, %{effect | amount: n}, rest}
+        else
+          _ -> :error
+        end
+    end
+  end
+
+  defp player_predicate(subject, verb, rest) when is_map_key(@life_verbs, verb) do
+    case amount(rest) do
+      {:ok, n, [{:word, "life"} | rest]} ->
+        {:ok, %__MODULE__{verb: @life_verbs[verb], subject: subject, amount: n}, rest}
+
+      _ ->
+        :error
+    end
+  end
+
+  # 107.14: "you get {E}{E}".
+  defp player_predicate(subject, "get", [:energy | _] = rest) do
+    {energy, rest} = Enum.split_while(rest, &(&1 == :energy))
+    {:ok, %__MODULE__{verb: :get_energy, subject: subject, amount: length(energy)}, rest}
+  end
+
+  defp player_predicate(subject, "reveal", [{:word, "their"}, {:word, "hand"} | rest]),
+    do: {:ok, %__MODULE__{verb: :reveal_hand, subject: subject}, rest}
+
+  defp player_predicate(_subject, _verb, _rest), do: :error
 
   defp until_end_of_turn(effect, [
          {:word, "until"},
@@ -206,8 +355,7 @@ defmodule Doppelgang.Oracle.Effect do
        ]),
        do: {:ok, %{effect | duration: :end_of_turn}, rest}
 
-  defp until_end_of_turn(%{verb: verb} = effect, rest) when verb in [:get, :gain],
-    do: {:ok, effect, rest}
+  defp until_end_of_turn(effect, rest), do: {:ok, effect, rest}
 
   ## Damage
 
