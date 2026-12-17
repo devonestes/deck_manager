@@ -73,7 +73,7 @@ defmodule Doppelgang.Oracle.Effect do
   * `amount`: how many (cards drawn, discarded, milled; life): an integer,
     `:x`, `:that_many` (as many as the instruction before did), or `{min,
     max}` for a choice of how many ("discard up to two cards")
-  * `duration`: `:end_of_turn` or nil
+  * `duration`: `:end_of_turn`, `:your_next_turn` or nil
   * `cost`: the mana for `:counter_unless_pays`, as in a mana cost (`:X` for X)
   * `token`: for `:create`, the tokens' `%{power:, toughness:, colours:,
     subtypes:, types:, keywords:, quote:}` (`quote` the index of a quoted
@@ -582,6 +582,14 @@ defmodule Doppelgang.Oracle.Effect do
          {:word, "turn"} | rest
        ]),
        do: {:ok, %{effect | duration: :end_of_turn}, rest}
+
+  defp until_end_of_turn(effect, [
+         {:word, "until"},
+         {:word, "your"},
+         {:word, "next"},
+         {:word, "turn"} | rest
+       ]),
+       do: {:ok, %{effect | duration: :your_next_turn}, rest}
 
   defp until_end_of_turn(effect, rest), do: {:ok, effect, rest}
 

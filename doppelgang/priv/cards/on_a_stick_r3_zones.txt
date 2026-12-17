@@ -85,3 +85,8 @@ Enchantment Creature — Centaur 2/4
 Play with the top card of your library revealed.
 You may play lands from the top of your library.
 Landfall — Whenever a land you control enters, you gain 1 life.
+
+Chainer, Nightmare Adept {2}{B}{R}
+Legendary Creature — Human Minion 3/2
+Discard a card: You may cast a creature spell from your graveyard this turn. Activate only once each turn.
+Whenever a nontoken creature you control enters, if you didn't cast it from your hand, it gains haste until your next turn.

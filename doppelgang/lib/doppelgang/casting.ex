@@ -102,7 +102,7 @@ defmodule Doppelgang.Casting do
 
     from_graveyard =
       for object <- State.player(s, p).graveyard,
-          method <- graveyard_methods(object, retrace),
+          method <- graveyard_methods(object, retrace) ++ permitted(s, p, object),
           timely?(s, p, object.card),
           castable?(s, p, object, method),
           do: {:cast_with, object.id, method}
@@ -167,6 +167,17 @@ defmodule Doppelgang.Casting do
         Card.land?(object.card),
         do: {:play_exiled_land, object.id}
   end
+
+  # "You may cast a creature spell from your graveyard this turn": one spell for each such
+  # permission (`%{graveyard_cast: type, player: p}` among the turn's effects).
+  defp permitted(s, p, object) do
+    if Enum.any?(s.effects, &permits?(&1, p, object.card)),
+      do: [:graveyard_permission],
+      else: []
+  end
+
+  defp permits?(%{graveyard_cast: type, player: p}, p, card), do: type in card.types
+  defp permits?(_effect, _p, _card), do: false
 
   defp graveyard_methods(%{card: card} = object, retrace) do
     retrace? = card.retrace or {:card, object.id} in retrace
@@ -348,7 +359,9 @@ defmodule Doppelgang.Casting do
   # A warped card cast from exile, for its mana cost.
   def costs(card, :from_exile), do: costs(card, :normal)
   # "You may play/cast that card": for its mana cost.
-  def costs(card, method) when method in [:may_play, :may_cast], do: costs(card, :normal)
+  def costs(card, method) when method in [:may_play, :may_cast, :graveyard_permission],
+    do: costs(card, :normal)
+
   # An Adventure, an Omen or a prepared spell (the card being its spell face), and a card
   # cast from exile after its Adventure: for its mana cost.
   def costs(card, method) when method in [:adventure, :omen, :prepared, :on_adventure],
@@ -900,13 +913,20 @@ defmodule Doppelgang.Casting do
   """
   def cast_by_effect(s, p, id, method), do: start(s, p, id, method)
 
-  defp zone(method) when method in [:flashback, :escape, :retrace], do: :graveyard
+  defp zone(method) when method in [:flashback, :escape, :retrace, :graveyard_permission],
+    do: :graveyard
 
   defp zone(method)
        when method in [:from_exile, :foretold, :rebound, :may_play, :may_cast, :on_adventure],
        do: :exile
 
   defp zone(_method), do: :hand
+
+  defp use_permission(s, p, card) do
+    i = Enum.find_index(s.effects, &permits?(&1, p, card))
+
+    %{s | effects: List.delete_at(s.effects, i)}
+  end
 
   # 707.12: casting a copy of a prepared permanent's spell face, which unprepares it. The
   # copy is put on the stack, then cast as a card would be.
@@ -932,6 +952,7 @@ defmodule Doppelgang.Casting do
   defp start(s, p, id, method) do
     zone = zone(method)
     {spell, s} = State.move(s, p, zone, id, :stack)
+    s = if method == :graveyard_permission, do: use_permission(s, p, spell.card), else: s
 
     # 715.3b: an Adventure (or an Omen) on the stack has only its spell face's
     # characteristics.

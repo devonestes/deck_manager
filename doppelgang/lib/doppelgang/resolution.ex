@@ -1684,6 +1684,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:sacrifice_at, _when}), do: :source
   defp target_index({:exploit}), do: :you
   defp target_index({:exile_top, _n}), do: :you
+  defp target_index({:until_your_next_turn, effect}), do: target_index(effect)
+  defp target_index({:may_cast_from_graveyard, _type}), do: :you
   defp target_index({:exile_random}), do: :you
   defp target_index({:may_play_exiled, _n, _until, _what}), do: :you
   defp target_index({:put_on_library, i}), do: i
@@ -1748,6 +1750,18 @@ defmodule Doppelgang.Resolution do
       |> State.update_permanent(id, &%{&1 | controller: spell.controller, summoning_sick: true})
       |> State.event({:gain_control, spell.controller, id})
     end
+  end
+
+  # "Until your next turn" (611.2b): the effects it makes end as that turn begins.
+  defp apply_effect(s, {:until_your_next_turn, effect}, spell, target) do
+    n = length(s.effects)
+    s = apply_effect(s, effect, spell, target)
+    {before, added} = Enum.split(s.effects, n)
+
+    %{
+      s
+      | effects: before ++ for(e <- added, do: Map.put(e, :until, {:next_turn, spell.controller}))
+    }
   end
 
   # 701.35a: detain, until its controller's next turn.
@@ -2045,6 +2059,11 @@ defmodule Doppelgang.Resolution do
   # 603.7: a delayed triggered ability, "sacrifice it at end of combat" (decayed).
   defp apply_effect(s, {:sacrifice_at, at}, _spell, {:permanent, id}),
     do: State.update_permanent(s, id, &%{&1 | sacrifice_at: at})
+
+  # "You may cast a creature spell from your graveyard this turn" (601.3e): one spell, this
+  # turn (the effect ends at cleanup with the others, 514.2).
+  defp apply_effect(s, {:may_cast_from_graveyard, type}, _spell, {:player, p}),
+    do: State.add_effect(s, nil, %{graveyard_cast: type, player: p})
 
   # "Exile the top two cards of your library": face up, so everyone sees them.
   defp apply_effect(s, {:exile_top, n}, _spell, {:player, p}) do

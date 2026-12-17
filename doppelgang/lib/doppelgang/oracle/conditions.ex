@@ -36,6 +36,7 @@ defmodule Doppelgang.Oracle.Conditions do
   @fixed [
            {"you're the monarch", :monarch},
            {"it's your turn", :your_turn},
+           {"you didn't cast it from your hand", :subject_not_cast_from_hand},
            {"a creature died this turn", :creature_died_this_turn},
            {"you attacked this turn", :you_attacked_this_turn},
            {"an opponent lost life this turn", :opponent_lost_life_this_turn},

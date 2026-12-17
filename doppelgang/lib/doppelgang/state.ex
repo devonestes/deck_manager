@@ -235,7 +235,7 @@ defmodule Doppelgang.State do
         unearthed: false,
         x: if(resolves?, do: object.x),
         cast_with: if(resolves?, do: object.cast_with),
-        cast_from: nil,
+        cast_from: if(resolves?, do: object.cast_from),
         buyback: false,
         bargained: false,
         replicated: 0,

@@ -433,4 +433,34 @@ defmodule Doppelgang.OnAStickZonesTest do
       refute {:play_library_land, bears} in options(s)
     end
   end
+
+  describe "Chainer, Nightmare Adept" do
+    test "discard a card: cast one creature spell from the graveyard this turn, with haste" do
+      {s, first, _} = start()
+      {chainer, s} = put(s, first, "Chainer, Nightmare Adept")
+      {bolt, s} = give(s, first, "Lightning Bolt")
+      s = s |> lands(first, "Forest", 4) |> main(first)
+      {bears, s} = bury(s, first, "Grizzly Bears")
+      {_bears2, s} = bury(s, first, "Grizzly Bears")
+      refute {:cast_with, bears, :graveyard_permission} in options(s)
+      s = s |> act!({:activate, chainer, 0}) |> act!({:discard, bolt}) |> resolve()
+      assert {:cast_with, bears, :graveyard_permission} in options(s)
+      s = s |> act!({:cast_with, bears, :graveyard_permission}) |> pay() |> resolve()
+      s = resolve(s)
+      entered = Enum.find(s.battlefield, &(&1.card.name == "Grizzly Bears"))
+      assert entered != nil
+      assert :haste in Doppelgang.Characteristics.keywords(s, entered)
+      # One spell for each activation.
+      refute Enum.any?(options(s), &match?({:cast_with, _, :graveyard_permission}, &1))
+    end
+
+    test "a creature cast from the hand doesn't gain haste" do
+      {s, first, _} = start()
+      {_chainer, s} = put(s, first, "Chainer, Nightmare Adept")
+      {bears, s} = give(s, first, "Grizzly Bears")
+      s = s |> lands(first, "Forest", 2) |> main(first) |> cast(bears) |> resolve() |> resolve()
+      entered = Enum.find(s.battlefield, &(&1.card.name == "Grizzly Bears"))
+      refute :haste in Doppelgang.Characteristics.keywords(s, entered)
+    end
+  end
 end

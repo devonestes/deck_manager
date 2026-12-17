@@ -774,6 +774,15 @@ defmodule Doppelgang.Triggers do
          Characteristics.toughness(s, it) > Characteristics.toughness(s, me))
   end
 
+  # "Whenever a nontoken creature you control enters, if you didn't cast it from your hand":
+  # the permanent that entered (`cast_from`, kept from its spell).
+  def condition_holds?(s, %{condition: :subject_not_cast_from_hand, subject: entered}) do
+    case State.permanent(s, entered) do
+      %{cast_from: :hand} -> false
+      _ -> true
+    end
+  end
+
   def condition_holds?(s, %{condition: condition, source: source} = ability) do
     object =
       State.permanent(s, source) ||

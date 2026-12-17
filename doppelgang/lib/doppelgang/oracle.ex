@@ -2340,8 +2340,18 @@ defmodule Doppelgang.Oracle do
         sentences(rest, emit(ctx, {:may_play_exiled, n, until, what}))
 
       nil when binary_part(permission, 0, 6) == "you ma" ->
-        {:ok, optional, after_it} = Optional.read([permission | rest])
-        sentences(after_it, optional(optional, ctx))
+        case Regex.run(
+               ~r/^you may cast an? (\w+) spell from your graveyard this turn$/,
+               permission
+             ) do
+          [_, type] ->
+            type = known(@types, type, "card type")
+            sentences(rest, emit(ctx, {:may_cast_from_graveyard, type}))
+
+          nil ->
+            {:ok, optional, after_it} = Optional.read([permission | rest])
+            sentences(after_it, optional(optional, ctx))
+        end
 
       nil ->
         sentences_plain([permission | rest], ctx)
@@ -3644,8 +3654,10 @@ defmodule Doppelgang.Oracle do
 
   # 611.2c: "creatures you control get +1/+1 until end of turn", "each other creature gets
   # -1/-1 until end of turn": only the creatures on the battlefield as it resolves.
-  defp verb_effect(%Effect{verb: verb, duration: :end_of_turn} = effect, text, ctx)
-       when verb in [:get, :gain] do
+  # "It gains haste until your next turn": the same, lasting until then
+  # (`{:until_your_next_turn, effect}`).
+  defp verb_effect(%Effect{verb: verb, duration: duration} = effect, text, ctx)
+       when verb in [:get, :gain] and duration in [:end_of_turn, :your_next_turn] do
     {power, toughness} = effect.pt || {0, 0}
     keywords = effect.keywords
 
@@ -3655,9 +3667,14 @@ defmodule Doppelgang.Oracle do
         if(verb == :get, do: [{:pump, p, t, :each}], else: []) ++
           if keywords == [], do: [], else: [{:grant, keywords, :each}]
 
+      actions =
+        if duration == :your_next_turn,
+          do: for(a <- actions, do: {:until_your_next_turn, a}),
+          else: actions
+
       case acted_on(effect.subject, ctx, text) do
         {:ok, what, ctx} ->
-          Enum.reduce(actions, ctx, &emit(&2, put_elem(&1, tuple_size(&1) - 1, what)))
+          Enum.reduce(actions, ctx, &emit(&2, acting_on(&1, what)))
 
         {:all, requirement, ctx} ->
           each(ctx, requirement, actions)
@@ -3837,6 +3854,11 @@ defmodule Doppelgang.Oracle do
   # effect before acted on), `{:chosen, requirement}` for one chosen as it resolves ("a
   # creature you control"), `{:count, {min, max}, requirement}` for as many as that chosen
   # as it resolves ("up to five lands"), or :error.
+  defp acting_on({:until_your_next_turn, action}, what),
+    do: {:until_your_next_turn, acting_on(action, what)}
+
+  defp acting_on(action, what), do: put_elem(action, tuple_size(action) - 1, what)
+
   defp acted_on({:ref, :self}, ctx, _text), do: {:ok, :source, ctx}
   defp acted_on({:ref, :it}, ctx, _text), do: {:ok, ctx.it || :source, ctx}
   defp acted_on({:ref, :attached}, ctx, _text), do: {:ok, :attached, ctx}
