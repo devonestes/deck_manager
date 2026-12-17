@@ -1663,6 +1663,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:additional_combat}), do: nil
   defp target_index({:change_target_to_source, i}), do: i
   defp target_index({:cast_discarded_free}), do: nil
+  defp target_index({:graveyard_adventure, it}), do: it
   defp target_index({:spells_cost_more, _n, who}), do: who
   defp target_index({:return_card, which, _opts}), do: which
   defp target_index({:card_to_bottom, which}), do: which
@@ -2754,6 +2755,20 @@ defmodule Doppelgang.Resolution do
       _ ->
         s
     end
+  end
+
+  # 715.3: its owner may cast the card as its Adventure from their graveyard, until the end
+  # of their next turn (`may_cast: {:graveyard_adventure, turn}`).
+  defp apply_effect(s, {:graveyard_adventure, _}, _spell, {:card, owner, id}) do
+    turn = State.next_turn_of(s, owner)
+
+    State.update_player(s, owner, fn player ->
+      graveyard =
+        for o <- player.graveyard,
+            do: if(o.id == id, do: %{o | may_cast: {:graveyard_adventure, turn}}, else: o)
+
+      %{player | graveyard: graveyard}
+    end)
   end
 
   # 608.2g: casting the card its controller just discarded (on top of their graveyard

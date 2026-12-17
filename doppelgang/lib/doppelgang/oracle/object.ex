@@ -486,8 +486,25 @@ defmodule Doppelgang.Oracle.Object do
   defp kind([[{:noun, :source}]], [{:controller, _}] = filters), do: {:ok, {:source, filters}}
 
   # "Target instant or sorcery spell", "target creature spell or planeswalker spell".
+  # 111.1: "creature tokens", "artifact token": of that kind, and tokens.
+  defp kind(nouns, filters) when nouns != [] do
+    case List.last(nouns) do
+      [_ | _] = last when length(last) > 1 ->
+        if List.last(last) == {:noun, :token},
+          do:
+            kind(
+              List.replace_at(nouns, -1, Enum.drop(last, -1)),
+              [:token | Enum.reject(filters, &(&1 == :token))]
+            ),
+          else: kind_spell(nouns, filters)
+
+      _ ->
+        kind_spell(nouns, filters)
+    end
+  end
+
   # (... "with a single target", 115.10.)
-  defp kind(nouns, filters) do
+  defp kind_spell(nouns, filters) do
     {init, [last]} = Enum.split(nouns, -1)
 
     with [{:type, type}, {:noun, :spell}] <- last,

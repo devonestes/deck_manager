@@ -1779,8 +1779,20 @@ defmodule Doppelgang.Oracle do
   end
 
   # "Artifact creatures": `{:type, _}` for each type besides creature. "Wolves and
-  # Werewolves": one of those creature types.
+  # Werewolves": one of those creature types. "Creature tokens": `:token` (111.1).
   defp your_kinds([group]) do
+    if List.last(group) == {:noun, :token},
+      do:
+        with({:ok, kinds} <- creature_kinds(Enum.drop(group, -1)), do: {:ok, kinds ++ [:token]}),
+      else: creature_kinds(group)
+  end
+
+  defp your_kinds(groups) do
+    subtypes = for [{:subtype, subtype}] <- groups, do: subtype
+    if length(subtypes) == length(groups), do: {:ok, [{:subtypes, subtypes}]}, else: :error
+  end
+
+  defp creature_kinds(group) do
     case Enum.split(group, -1) do
       {types, [{:type, :creature}]} ->
         if Enum.all?(types, &match?({:type, t} when t in @type_atoms, &1)),
@@ -1793,11 +1805,6 @@ defmodule Doppelgang.Oracle do
       _ ->
         :error
     end
-  end
-
-  defp your_kinds(groups) do
-    subtypes = for [{:subtype, subtype}] <- groups, do: subtype
-    if length(subtypes) == length(groups), do: {:ok, [{:subtypes, subtypes}]}, else: :error
   end
 
   defp static_ability(line) do
@@ -2361,6 +2368,14 @@ defmodule Doppelgang.Oracle do
       nil ->
         sentences_plain([sentence | rest], ctx)
     end
+  end
+
+  # "You may cast it from your graveyard as an Adventure until the end of your next turn"
+  # (715.3): a permission for the card (its owner's) to be cast as its Adventure.
+  defp sentences([sentence | rest], ctx)
+       when sentence ==
+              "you may cast it from your graveyard as an Adventure until the end of your next turn" do
+    sentences(rest, emit(ctx, {:graveyard_adventure, ctx.it}))
   end
 
   # "You may [action]. If you do, ... If you don't, ...", read by

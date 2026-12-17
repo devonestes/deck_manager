@@ -129,6 +129,18 @@ defmodule Doppelgang.Casting do
           castable?(s, p, %{object | card: face}, :normal),
           do: {:cast_with, object.id, kind}
 
+    # 715.3: an Adventurer card its owner may cast from their graveyard as its Adventure
+    # ("until the end of your next turn").
+    graveyard_faces =
+      for object <- State.player(s, p).graveyard,
+          {:graveyard_adventure, turn} <- [object.may_cast],
+          s.turn <= turn,
+          {:adventure, name} <- [object.card.spell_face],
+          face = Card.get(name),
+          timely?(s, p, face),
+          castable?(s, p, %{object | card: face}, :graveyard_adventure),
+          do: {:cast_with, object.id, :graveyard_adventure}
+
     # A copy of the spell face of a prepared permanent its caster controls.
     prepared =
       for object <- s.battlefield,
@@ -140,7 +152,9 @@ defmodule Doppelgang.Casting do
           castable?(s, p, %{object | card: face}, :normal),
           do: {:cast_with, object.id, :prepared}
 
-    from_hand ++ flashback ++ alternative ++ from_graveyard ++ from_exile ++ faces ++ prepared
+    from_hand ++
+      flashback ++
+      alternative ++ from_graveyard ++ from_exile ++ faces ++ graveyard_faces ++ prepared
   end
 
   # 715.4: a card on an adventure may be cast from exile whenever it could be otherwise.
@@ -355,8 +369,9 @@ defmodule Doppelgang.Casting do
   def costs(card, method) when method in [:may_play, :may_cast], do: costs(card, :normal)
   # An Adventure, an Omen or a prepared spell (the card being its spell face), and a card
   # cast from exile after its Adventure: for its mana cost.
-  def costs(card, method) when method in [:adventure, :omen, :prepared, :on_adventure],
-    do: costs(card, :normal)
+  def costs(card, method)
+      when method in [:adventure, :omen, :prepared, :on_adventure, :graveyard_adventure],
+      do: costs(card, :normal)
 
   # 702.138a: escape, an alternative cost from the graveyard.
   def costs(card, :escape), do: alternative(card, card.escape)
@@ -932,7 +947,14 @@ defmodule Doppelgang.Casting do
   def cast_by_effect(s, p, id, method), do: start(s, p, id, method)
 
   defp zone(method)
-       when method in [:flashback, :escape, :retrace, :from_graveyard, :free_from_graveyard],
+       when method in [
+              :flashback,
+              :escape,
+              :retrace,
+              :from_graveyard,
+              :free_from_graveyard,
+              :graveyard_adventure
+            ],
        do: :graveyard
 
   defp zone(method)
@@ -968,6 +990,9 @@ defmodule Doppelgang.Casting do
 
     # 715.3b: an Adventure (or an Omen) on the stack has only its spell face's
     # characteristics.
+    # (An Adventure cast from the graveyard is an Adventure, exiled as it resolves.)
+    method = if method == :graveyard_adventure, do: :adventure, else: method
+
     spell =
       case {method, spell.card.spell_face} do
         {kind, {kind, name}} -> %{spell | card: Card.get(name)}

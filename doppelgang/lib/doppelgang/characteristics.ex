@@ -570,6 +570,7 @@ defmodule Doppelgang.Characteristics do
   defp creature_filter?(a, :another, o), do: a.id != o.id
   defp creature_filter?(_a, :tapped, o), do: o.tapped
   defp creature_filter?(_a, :untapped, o), do: not o.tapped
+  defp creature_filter?(_a, :token, o), do: o.token
   defp creature_filter?(_a, {:type, type}, o), do: type in o.card.types
 
   defp creature_filter?(_a, {:subtypes, subtypes}, o),

@@ -1142,4 +1142,50 @@ defmodule Doppelgang.OnAStickR3RestATest do
       assert life(s, second) == 18
     end
   end
+
+  describe "Hildibrand Manderville" do
+    test "creature tokens you control get +1/+1; dying, it may be cast from the graveyard as its Adventure" do
+      {s, first, second} = start()
+      s = s |> lands(first, "Swamp", 3) |> lands(second, "Mountain", 1)
+      {hildibrand, s} = put(s, first, "Hildibrand Manderville")
+      {bolt, s} = give(s, second, "Lightning Bolt")
+      s = main(s, first)
+      s = s |> act!(:pass) |> cast(bolt, [{:permanent, hildibrand}]) |> resolve()
+      s = resolve(s)
+      assert "Hildibrand Manderville" in graveyard(s, first)
+      [card] = for o <- State.player(s, first).graveyard, do: o.id
+      assert {:cast_with, card, :graveyard_adventure} in options(s)
+      s = s |> act!({:cast_with, card, :graveyard_adventure}) |> pay() |> resolve()
+      assert [zombie] = named(s, "Zombie")
+      assert graveyard(s, first) == []
+      # On an adventure: the creature may be cast from exile later.
+      assert [%{may_cast: {:on_adventure, _}}] = State.player(s, first).exile
+      assert zombie.token
+    end
+
+    test "the permission ends after its owner's next turn" do
+      {s, first, second} = start()
+      s = s |> lands(second, "Mountain", 1)
+      {hildibrand, s} = put(s, first, "Hildibrand Manderville")
+      {bolt, s} = give(s, second, "Lightning Bolt")
+      s = main(s, first)
+      s = s |> act!(:pass) |> cast(bolt, [{:permanent, hildibrand}]) |> resolve() |> resolve()
+      [card] = for o <- State.player(s, first).graveyard, do: o.id
+      s = pass_until(s, at(3, :main1))
+      s = lands(s, first, "Swamp", 3)
+      assert {:cast_with, card, :graveyard_adventure} in options(s)
+      s = pass_until(s, at(5, :main1))
+      refute {:cast_with, card, :graveyard_adventure} in options(s)
+    end
+
+    test "creature tokens get +1/+1" do
+      {s, first, _second} = start()
+      {_hildibrand, s} = put(s, first, "Hildibrand Manderville")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {token, s} = put(s, first, "Grizzly Bears")
+      s = State.update_permanent(s, token, &%{&1 | token: true})
+      assert Doppelgang.Characteristics.power(s, State.permanent(s, bears)) == 2
+      assert Doppelgang.Characteristics.power(s, State.permanent(s, token)) == 3
+    end
+  end
 end

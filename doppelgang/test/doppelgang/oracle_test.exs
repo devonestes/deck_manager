@@ -96,6 +96,19 @@ defmodule Doppelgang.OracleTest do
              card.triggers
   end
 
+  test "creature tokens you control; cast from the graveyard as an Adventure" do
+    {card, _} =
+      parse!("""
+      Test Hildibrand {1}
+      Creature — Human 1/1
+      Creature tokens you control get +1/+1.
+      When this creature dies, you may cast it from your graveyard as an Adventure until the end of your next turn.
+      """)
+
+    assert [%{affects: {:your_creatures, [:token]}, power: 1, toughness: 1}] = card.statics
+    assert [%{effects: [{:graveyard_adventure, :source_card}]}] = card.triggers
+  end
+
   test "cast from the graveyard, without spending mana" do
     {card, _} =
       parse!("""

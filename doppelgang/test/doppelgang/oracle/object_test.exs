@@ -14,6 +14,7 @@ defmodule Doppelgang.Oracle.ObjectTest do
     assert requirement("target player") == {:ok, :player}
     assert requirement("target player or planeswalker") == {:ok, :player}
     assert requirement("a token") == {:ok, {:permanent, [:token]}}
+    assert requirement("target creature token") == {:ok, {:creature, [:token]}}
 
     assert requirement("target instant or sorcery spell with a single target") ==
              {:ok, {:spell, [{:types, [:instant, :sorcery]}, :single_target]}}

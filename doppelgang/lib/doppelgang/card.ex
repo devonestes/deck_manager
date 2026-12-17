@@ -235,6 +235,8 @@ defmodule Doppelgang.Card do
     * `{:unpreventable}`: damage can't be prevented this turn (615.12)
     * `{:spells_cost_more, n, who}`: spells the player casts this turn cost
       {n} more (601.2f; `Doppelgang.Casting.reduced/4`)
+    * `{:graveyard_adventure, it}`: the card may be cast from its owner's
+      graveyard as its Adventure until the end of their next turn (715.3)
     * `{:cast_discarded_free}`: its controller casts the card they just
       discarded, from their graveyard, without paying its mana cost (608.2g)
     * `{:change_target_to_source, i}`: target spell's single target becomes

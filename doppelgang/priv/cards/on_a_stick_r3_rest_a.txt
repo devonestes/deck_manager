@@ -193,3 +193,12 @@ Legendary Creature — Siren Pirate 2/1
 Flash
 Flying
 Whenever Malcolm deals combat damage to a player, put a chorus counter on it. Draw a card, then discard a card. If there are four or more chorus counters on Malcolm, you may cast the discarded card without paying its mana cost.
+
+Hildibrand Manderville {1}{W}
+Legendary Creature — Human Detective 2/2
+Creature tokens you control get +1/+1.
+When Hildibrand Manderville dies, you may cast it from your graveyard as an Adventure until the end of your next turn.
+//
+Gentleman's Rise {2}{B}
+Instant — Adventure
+Create a 2/2 black Zombie creature token. (Then exile this card. You may cast the creature later from exile.)
