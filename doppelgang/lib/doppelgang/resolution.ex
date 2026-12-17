@@ -963,6 +963,14 @@ defmodule Doppelgang.Resolution do
 
   defp holds?(_s, spell, :not_cast_from_hand), do: spell.cast_from != :hand
 
+  # "If it was an artifact": the target, as it last existed on the battlefield (608.2h).
+  defp holds?(s, spell, {:target_was, i, type}) do
+    with {:permanent, id} <- Enum.at(spell.targets, i),
+         %Object{} = o <- known(s, id),
+         do: type in Characteristics.types(s, o),
+         else: (_ -> false)
+  end
+
   # Morbid and other conditions on the game (`Doppelgang.Condition`).
   defp holds?(s, spell, condition) when condition != :void,
     do: Condition.holds?(s, condition, spell.controller, spell)

@@ -43,3 +43,9 @@ Flash
 Flying
 Exploit (When this creature enters, you may sacrifice a creature.)
 When this creature exploits a creature, counter target spell, activated ability, or triggered ability.
+
+Rescue, Pepper Potts {1}{U}
+Legendary Artifact Creature — Human Hero 2/1
+Flash
+Flying
+When Rescue enters, return up to one other target artifact or creature you control to its owner's hand. If it was an artifact, put a +1/+1 counter on Rescue.

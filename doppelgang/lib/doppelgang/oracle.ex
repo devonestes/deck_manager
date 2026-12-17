@@ -2343,7 +2343,12 @@ defmodule Doppelgang.Oracle do
           {known(conditions, condition, "condition"), then}
 
         nil ->
-          throw({:unsupported, sentence})
+          # "If it was an artifact, ...": the target just acted on, as it last existed
+          # (608.2h).
+          case is_integer(ctx.it) && Regex.run(~r/^if it was an? (\w+), (.+)$/, sentence) do
+            [_, type, then] -> {{:target_was, ctx.it, known(@types, type, "card type")}, then}
+            _ -> throw({:unsupported, sentence})
+          end
       end
 
     sentences(rest, conditional(ctx, condition, then))

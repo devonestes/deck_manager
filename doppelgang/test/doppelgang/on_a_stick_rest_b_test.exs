@@ -119,4 +119,23 @@ defmodule Doppelgang.OnAStickRestBTest do
       assert length(State.player(s, second).hand) == 8
     end
   end
+
+  describe "what a target was (608.2h)" do
+    defp rescue_returning(name) do
+      {s, first, _second} = start()
+      s = lands(s, first, "Island", 2)
+      {returned, s} = put(s, first, name)
+      {potts, s} = give(s, first, "Rescue, Pepper Potts")
+      s = s |> main(first) |> cast(potts) |> act!(:pass) |> act!(:pass)
+      s = s |> act!({:target, {:permanent, returned}}) |> resolve()
+      [potts] = named(s, "Rescue, Pepper Potts")
+      refute on_battlefield?(s, returned)
+      State.permanent(s, potts.id).counters
+    end
+
+    test "Rescue, Pepper Potts: a +1/+1 counter if the returned permanent was an artifact" do
+      assert rescue_returning("Darksteel Myr") == %{p1p1: 1}
+      assert rescue_returning("Grizzly Bears") == %{}
+    end
+  end
 end
