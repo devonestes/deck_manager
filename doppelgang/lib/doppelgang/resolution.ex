@@ -276,14 +276,24 @@ defmodule Doppelgang.Resolution do
       context: %{permanent: permanent}
     }
 
-  def decision(%State{pending: {:resolving, _id, {:graveyard_take, p, ids, _}, _}} = s) do
+  # How many may be taken, `{min, max}` (no more than there are), and where they go.
+  def decision(
+        %State{pending: {:resolving, _id, {:graveyard_take, p, ids, {{min, max}, to}}, _}} = s
+      ) do
     cards = for o <- State.player(s, p).graveyard, o.id in ids, do: o
+    min = min(min, length(cards))
+
+    options =
+      for subset <- subsets(Enum.map(cards, & &1.id)),
+          length(subset) >= min,
+          max == :any or length(subset) <= max,
+          do: {:take, subset}
 
     %Decision{
       player: p,
       kind: :graveyard_take,
-      options: [{:take, []} | for(o <- cards, do: {:take, [o.id]})],
-      context: %{cards: cards}
+      options: Enum.sort_by(options, fn {:take, ids} -> length(ids) end),
+      context: %{cards: cards, to: to}
     }
   end
 
@@ -697,15 +707,25 @@ defmodule Doppelgang.Resolution do
 
   # A card taken from the graveyard (from among those milled, or any that fits).
   def apply(
-        %State{pending: {:resolving, id, {:graveyard_take, p, _, _}, rest}} = s,
+        %State{pending: {:resolving, id, {:graveyard_take, p, _, {_, to}}, rest}} = s,
         {:take, taken}
       ) do
     spell = Enum.find(s.stack, &(&1.id == id))
 
     s =
       Enum.reduce(taken, %{s | pending: nil}, fn card, s ->
-        {object, s} = State.move(s, p, :graveyard, card, :hand)
-        State.event(s, {:return_from_graveyard, p, object.card.name})
+        case to do
+          :hand ->
+            {object, s} = State.move(s, p, :graveyard, card, :hand)
+            State.event(s, {:return_from_graveyard, p, object.card.name})
+
+          :battlefield ->
+            {o, s} = State.move(s, p, :graveyard, card, :battlefield)
+
+            s
+            |> State.update_permanent(o.id, &%{&1 | counters: State.entering_counters(s, o)})
+            |> State.event({:put_onto_battlefield, p, o.card.name, o.id})
+        end
       end)
 
     s |> State.event({:took, p, length(taken)}) |> run(spell, rest)
@@ -1521,6 +1541,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:search_land, _filter, _to}), do: :you
   defp target_index({:search_card, _filter, _to}), do: :you
   defp target_index({:mill_take, _n, _type}), do: :you
+  defp target_index({:put_from_among, _kinds, _count, _to}), do: :you
   defp target_index({:choose_kind, _kinds, _then}), do: :you
   defp target_index({:reveal_take_all, _n, _kind}), do: :you
   defp target_index({:reveal_until, _kind}), do: :you
@@ -1976,7 +1997,7 @@ defmodule Doppelgang.Resolution do
 
     case for(o <- milled, card_kind?(o.card, type), do: o.id) do
       [] -> State.event(s, {:took, p, 0})
-      ids -> {:choice, {:graveyard_take, p, ids, type}, s}
+      ids -> {:choice, {:graveyard_take, p, ids, {{0, 1}, :hand}}, s}
     end
   end
 
@@ -2107,7 +2128,7 @@ defmodule Doppelgang.Resolution do
            do: o.id
          ) do
       [] -> State.event(s, {:took, p, 0})
-      ids -> {:choice, {:graveyard_take, p, ids, types}}
+      ids -> {:choice, {:graveyard_take, p, ids, {{0, 1}, :hand}}}
     end
   end
 
@@ -2392,13 +2413,37 @@ defmodule Doppelgang.Resolution do
     do: State.return_exiled(s, spell.ability.source, false)
 
   # 701.13a: mill, the top cards into the graveyard.
+  # The cards milled are logged (`{:milled, player, ids}`) for "from among them".
   defp apply_effect(s, {:mill, n, _}, _spell, {:player, p}) do
     library = State.player(s, p).library
 
-    Enum.reduce(Enum.take(library, n), s, fn card, s ->
-      {moved, s} = State.move(s, p, :library, card.id, :graveyard)
-      State.event(s, {:mill, p, moved.card.name})
-    end)
+    {ids, s} =
+      Enum.map_reduce(Enum.take(library, n), s, fn card, s ->
+        {moved, s} = State.move(s, p, :library, card.id, :graveyard)
+        {moved.id, State.event(s, {:mill, p, moved.card.name})}
+      end)
+
+    State.event(s, {:milled, p, ids})
+  end
+
+  # "Then put a creature card from among them onto the battlefield": from the cards just
+  # milled that are still in the graveyard, as many as `count` allows.
+  defp apply_effect(s, {:put_from_among, kinds, count, to}, _spell, {:player, p}) do
+    milled =
+      case Enum.find(s.events, &match?({:milled, ^p, _}, &1)) do
+        {:milled, _, ids} -> ids
+        nil -> []
+      end
+
+    case for(
+           o <- State.player(s, p).graveyard,
+           o.id in milled,
+           Enum.any?(kinds, &card_kind?(o.card, &1)),
+           do: o.id
+         ) do
+      [] -> State.event(s, {:took, p, 0})
+      ids -> {:choice, {:graveyard_take, p, ids, {count, to}}}
+    end
   end
 
   defp apply_effect(s, {:add_mana, mana}, spell, {:player, p}) do

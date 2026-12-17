@@ -333,6 +333,17 @@ defmodule Doppelgang.Agents.Rules do
     if hurts_mine? or (draws? and view.players[view.player].library <= 2), do: :no, else: :yes
   end
 
+  # Cards from a graveyard ("put a creature card from among them onto the battlefield",
+  # "you may put a land card from among them into your hand"): as many as it may, the
+  # costliest.
+  defp decide(_view, %Decision{kind: :graveyard_take, options: options, context: context}, _) do
+    value = Map.new(context.cards, &{&1.id, Card.mana_value(&1.card)})
+
+    Enum.max_by(options, fn {:take, ids} ->
+      {length(ids), ids |> Enum.map(&value[&1]) |> Enum.sum()}
+    end)
+  end
+
   # A modal spell's modes (700.2): those that do what it was cast for (its role), as many
   # as it may choose; else as many as it may.
   defp decide(

@@ -19,7 +19,8 @@ defmodule Doppelgang.Oracle.Effect do
                   | "counter" object "unless" ("its controller pays" | "they pay") mana+
                   | "return" object "to" destination
                   | "put" counters "on" object
-                  | "put" object ("onto the battlefield under your control"
+                  | "put" object ("onto the battlefield" ["under your control"]
+                                  | "into your hand"
                                   | "on top of" ("its owner's" | "your") "library")
       destination:= "its owner's hand" | "your hand" | "their owners' hands"
                   | "the battlefield"
@@ -326,6 +327,12 @@ defmodule Doppelgang.Oracle.Effect do
          {:word, "control"} | rest
        ]),
        do: {:ok, :battlefield, rest}
+
+  defp put_where([{:word, "into"}, {:word, "your"}, {:word, "hand"} | rest]),
+    do: {:ok, :hand, rest}
+
+  defp put_where([{:word, "onto"}, {:word, "the"}, {:word, "battlefield"} | rest]),
+    do: {:ok, :battlefield, rest}
 
   defp put_where([{:word, "on"}, {:word, "top"}, {:word, "of"} | rest]) do
     case rest do

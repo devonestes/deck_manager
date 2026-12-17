@@ -1,3 +1,21 @@
 Greasewrench Goblin {R}
 Creature — Goblin Artificer 2/1
 Exhaust — {2}{R}: Discard up to two cards, then draw that many cards. Put a +1/+1 counter on this creature. (Activate each exhaust ability only once.)
+
+Bramble Familiar {1}{G}
+Creature — Elemental Raccoon 2/2
+{T}: Add {G}.
+{1}{G}, {T}, Discard a card: Return this creature to its owner's hand.
+//
+Fetch Quest {5}{G}{G}
+Sorcery — Adventure
+Mill seven cards. Then put a creature, enchantment, or land card from among the milled cards onto the battlefield.
+
+Vastlands Scavenger {1}{G}{G}
+Creature — Bear Druid 4/4
+Deathtouch
+This creature enters prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.)
+//
+Bind to Life {4}{G}
+Instant
+Mill seven cards. Then put a creature card from among them onto the battlefield.

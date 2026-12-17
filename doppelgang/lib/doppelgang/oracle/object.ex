@@ -24,6 +24,7 @@ defmodule Doppelgang.Oracle.Object do
                   | "target player controls" | "target opponent controls"
                   | "that player controls"
                   | "from your graveyard" | "from a graveyard" | "from graveyards"
+                  | "from among them" | "from among the milled cards" | "milled this way"
                   | "with power N or less" | "with power N or greater"
                   | "with total power and toughness N or less"
                   | "with mana value N or less" | "with mana value X"
@@ -367,6 +368,22 @@ defmodule Doppelgang.Oracle.Object do
 
   defp qualifier([{:word, "from"}, {:word, "graveyards"} | rest]), do: {:from_a_graveyard, rest}
 
+  # The cards an instruction just before put into a graveyard (milled), as they are now.
+  defp qualifier([{:word, "from"}, {:word, "among"}, {:word, "them"} | rest]),
+    do: {:from_among, rest}
+
+  defp qualifier([
+         {:word, "from"},
+         {:word, "among"},
+         {:word, "the"},
+         {:word, "milled"},
+         {:plural, {:noun, :card}} | rest
+       ]),
+       do: {:from_among, rest}
+
+  defp qualifier([{:word, "milled"}, {:word, "this"}, {:word, "way"} | rest]),
+    do: {:from_among, rest}
+
   defp qualifier([
          {:word, "with"},
          {:word, "power"},
@@ -486,6 +503,10 @@ defmodule Doppelgang.Oracle.Object do
     yours? = :from_your_graveyard in filters
 
     case last do
+      # "A creature, enchantment, or land card from among the milled cards".
+      [card_type, {:noun, :card}] when filters == [:from_among] ->
+        with {:ok, types} <- types(init ++ [[card_type]], true), do: {:ok, {:from_among, types}}
+
       [{:type, type}, {:noun, :spell}] when type in @type_atoms and filters == [] ->
         with {:ok, types} <- types(init, false), do: {:ok, {:spell, [{:types, types ++ [type]}]}}
 

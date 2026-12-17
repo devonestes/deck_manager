@@ -2545,6 +2545,10 @@ defmodule Doppelgang.Oracle do
 
   defp sentences_plain([], ctx), do: ctx
 
+  # "Mill seven cards. Then put ...": "then" only orders them (608.2c).
+  defp sentences_plain(["then " <> sentence | rest], ctx),
+    do: sentences_plain([sentence | rest], ctx)
+
   defp sentences_plain([sentence | rest], ctx) do
     ctx = %{ctx | subject: :you}
 
@@ -3426,6 +3430,14 @@ defmodule Doppelgang.Oracle do
 
       {:library, {:ok, what, ctx}} ->
         emit(ctx, {:put_on_library, what})
+
+      # "Mill seven cards. Then put a creature card from among them onto the battlefield",
+      # "put up to one enchantment card milled this way into your hand".
+      {to, {:chosen, {:from_among, kinds}}} ->
+        emit(ctx, {:put_from_among, kinds, {1, 1}, to})
+
+      {to, {:count, {min, max}, {:from_among, kinds}}} when is_integer(max) ->
+        emit(ctx, {:put_from_among, kinds, {min, max}, to})
 
       _ ->
         nil

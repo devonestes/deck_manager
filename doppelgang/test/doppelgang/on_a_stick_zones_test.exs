@@ -59,4 +59,48 @@ defmodule Doppelgang.OnAStickZonesTest do
 
     assert card.spell.effects == [{:discard, {0, 2}, :you}, {:draw, {:amount, :this_way}, :you}]
   end
+
+  describe "put a card from among the milled cards" do
+    test "Vastlands Scavenger's Bind to Life must put a creature card onto the battlefield" do
+      {s, first, _} = start(List.duplicate(List.duplicate("Grizzly Bears", 60), 2))
+      {scavenger, s} = put(s, first, "Vastlands Scavenger", prepared: true)
+      s = s |> lands(first, "Forest", 5) |> main(first)
+      s = s |> act!({:cast_with, scavenger, :prepared}) |> pay() |> resolve()
+      assert %{kind: :graveyard_take, options: options} = decision(s)
+      refute {:take, []} in options
+      assert Enum.all?(options, &match?({:take, [_]}, &1))
+      bears = length(for o <- s.battlefield, o.card.name == "Grizzly Bears", do: o)
+      s = act!(s, hd(options))
+      assert length(for o <- s.battlefield, o.card.name == "Grizzly Bears", do: o) == bears + 1
+      assert length(graveyard(s, first)) == 6
+    end
+
+    test "Bramble Familiar's Fetch Quest: a creature, enchantment, or land card" do
+      deck = List.duplicate("Lightning Bolt", 10) ++ List.duplicate("Plains", 50)
+      {s, first, _} = start([deck, deck])
+      {familiar, s} = give(s, first, "Bramble Familiar")
+      s = s |> lands(first, "Forest", 7) |> main(first)
+      s = s |> act!({:cast_with, familiar, :adventure}) |> pay() |> resolve()
+      assert %{kind: :graveyard_take, context: %{cards: cards}} = decision(s)
+      # Of the seven milled, the Plains, not the Lightning Bolts.
+      assert cards != [] and Enum.all?(cards, &(&1.card.name == "Plains"))
+      lands = length(for o <- s.battlefield, o.card.name == "Plains", do: o)
+      s = act!(s, {:take, [hd(cards).id]})
+      assert length(for o <- s.battlefield, o.card.name == "Plains", do: o) == lands + 1
+    end
+
+    test "\"up to one ... milled this way\" is a count of {0, 1}" do
+      {:ok, card, _} =
+        Doppelgang.Oracle.parse("""
+        Test {G}
+        Sorcery
+        Mill five cards. Put up to one enchantment card milled this way into your hand.
+        """)
+
+      assert card.spell.effects == [
+               {:mill, 5, :you},
+               {:put_from_among, [:enchantment], {0, 1}, :hand}
+             ]
+    end
+  end
 end
