@@ -347,6 +347,8 @@ defmodule Doppelgang.Casting do
   # 702.81a: retrace, its mana cost and discarding a land card.
   def costs(card, :retrace), do: {card.mana_cost, card.additional_costs ++ [{:discard_a, :land}]}
   def costs(card, :foretold), do: {card.foretell, card.additional_costs}
+  # 702.35a: madness, an alternative cost from exile.
+  def costs(card, :madness), do: {card.madness, card.additional_costs}
   # 702.88a rebound, 702.85a cascade: "without paying its mana cost".
   def costs(card, method) when method in [:rebound, :free, :plotted],
     do: {[], card.additional_costs}
@@ -919,6 +921,7 @@ defmodule Doppelgang.Casting do
               :foretold,
               :rebound,
               :plotted,
+              :madness,
               :free,
               :may_play,
               :may_cast,
@@ -1235,11 +1238,8 @@ defmodule Doppelgang.Casting do
         %State{pending: {:casting, p, id, [{:cost, :discard, _} | rest], cost}} = s,
         {:discard, o}
       ) do
-    {card, s} = State.move(s, p, :hand, o, :graveyard)
-
-    s
-    |> State.event({:discard, p, card.card.name})
-    |> continue(p, id, rest, cost)
+    {_card, s} = State.discard(s, p, o)
+    continue(s, p, id, rest, cost)
   end
 
   # Kept as `{:permanent | :card, id, power}`: a revealed card's power, or a creature's

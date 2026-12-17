@@ -1548,8 +1548,10 @@ defmodule Doppelgang.Resolution do
   defp target_index({:rebound}), do: nil
   defp target_index({:echo, _cost}), do: :source
   defp target_index({:ninjutsu}), do: nil
-  defp target_index({:cast_free, _id, _method}), do: :you
+  defp target_index({:cast_exiled, _id, _method}), do: :you
   defp target_index({:cascade}), do: :you
+  defp target_index({:madness, _id}), do: :you
+  defp target_index({:exiled_to_graveyard, _id}), do: :you
   defp target_index({:exiled_to_bottom, _id}), do: :you
   defp target_index({:warp_exile, i}), do: i
 
@@ -2560,7 +2562,7 @@ defmodule Doppelgang.Resolution do
         s = State.may_cast(s, p, id, nil)
 
         if Casting.castable?(s, p, card, :rebound),
-          do: {:choice, {:may, p, [{:cast_free, id, :rebound}], [], []}, s},
+          do: {:choice, {:may, p, [{:cast_exiled, id, :rebound}], [], []}, s},
           else: s
 
       _ ->
@@ -2568,10 +2570,35 @@ defmodule Doppelgang.Resolution do
     end
   end
 
-  # Casting a card in exile without paying its mana cost (rebound, cascade).
-  defp apply_effect(s, {:cast_free, id, method}, spell, {:player, p}) do
-    s = %{s | stack: Enum.reject(s.stack, &(&1.id == spell.id)), pending: nil}
+  # Casting a card in exile as part of an effect: without paying its mana cost (rebound,
+  # cascade), or for its madness cost.
+  defp apply_effect(s, {:cast_exiled, id, method}, spell, {:player, p}) do
+    # The caster casts it as they would with priority (paying with mana abilities, 601.2g).
+    s = %{s | stack: Enum.reject(s.stack, &(&1.id == spell.id)), pending: nil, priority: p}
     Casting.cast_by_effect(s, p, id, method)
+  end
+
+  # 702.35a: madness, "when this card is exiled this way, its owner may cast it by paying
+  # [cost] rather than paying its mana cost. If that player doesn't, they put this card
+  # into their graveyard."
+  defp apply_effect(s, {:madness, id}, spell, {:player, p}) do
+    case Enum.find(State.player(s, p).exile, &(&1.id == id)) do
+      nil ->
+        s
+
+      card ->
+        if Casting.castable?(s, p, card, :madness),
+          do:
+            {:choice, {:may, p, [{:cast_exiled, id, :madness}], [], [{:exiled_to_graveyard, id}]}},
+          else: apply_effect(s, {:exiled_to_graveyard, id}, spell, {:player, p})
+    end
+  end
+
+  defp apply_effect(s, {:exiled_to_graveyard, id}, _spell, {:player, p}) do
+    case Enum.find(State.player(s, p).exile, &(&1.id == id)) do
+      nil -> s
+      _ -> s |> State.move(p, :exile, id, :graveyard) |> elem(1)
+    end
   end
 
   # 702.85a: cascade, "exile cards from the top of your library until you exile a nonland
@@ -2607,7 +2634,7 @@ defmodule Doppelgang.Resolution do
         if Casting.castable?(s, p, exiled, :free),
           do:
             {:choice,
-             {:may, p, [{:cast_free, exiled.id, :free}], [], [{:exiled_to_bottom, exiled.id}]},
+             {:may, p, [{:cast_exiled, exiled.id, :free}], [], [{:exiled_to_bottom, exiled.id}]},
              s},
           else: apply_effect(s, {:exiled_to_bottom, exiled.id}, spell, {:player, p})
     end
@@ -2976,10 +3003,7 @@ defmodule Doppelgang.Resolution do
     kind? and (power == nil or (Card.creature?(card) and card.power <= power))
   end
 
-  defp discard(s, p, id) do
-    {object, s} = State.move(s, p, :hand, id, :graveyard)
-    State.event(s, {:discard, p, object.card.name})
-  end
+  defp discard(s, p, id), do: s |> State.discard(p, id) |> elem(1)
 
   # 608.2b, see `Doppelgang.Target.legal?/4`.
   defp legal_target?(s, spell, index, target),

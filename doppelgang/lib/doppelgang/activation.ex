@@ -271,8 +271,7 @@ defmodule Doppelgang.Activation do
   # "when you cycle this card" (`Doppelgang.Triggers`).
   defp pay(s, :discard, source, ability) do
     p = ability.controller
-    {card, s} = State.move(s, p, :hand, source, :graveyard)
-    s = State.event(s, {:discard, p, card.card.name})
+    {card, s} = State.discard(s, p, source)
     if ability.ability.cycling, do: State.event(s, {:cycle, p, card.card.name, card.id}), else: s
   end
 

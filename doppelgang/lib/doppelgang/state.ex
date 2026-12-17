@@ -136,6 +136,19 @@ defmodule Doppelgang.State do
   @doc "The events of the current turn, newest first (for \"this turn\" conditions)."
   def this_turn(%{events: events}), do: Enum.take_while(events, &(not match?({:turn, _, _}, &1)))
 
+  @doc """
+  701.9a: `p` discards card `id` from their hand: to their graveyard, or
+  with madness (702.35a) into exile, where its madness ability triggers
+  (`{:madness, p, name, exiled_id}`). Returns `{card, state}`.
+  """
+  def discard(s, p, id) do
+    madness? = Enum.find(hand(s, p), &(&1.id == id)).card.madness != nil
+    {object, s} = move(s, p, :hand, id, if(madness?, do: :exile, else: :graveyard))
+    s = event(s, {:discard, p, object.card.name})
+    s = if madness?, do: event(s, {:madness, p, object.card.name, object.id}), else: s
+    {object, s}
+  end
+
   @doc "Whether an opponent of `p` lost life this turn (from damage, paying it or losing it)."
   def opponent_lost_life?(s, p) do
     s

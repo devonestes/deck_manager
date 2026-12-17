@@ -398,6 +398,36 @@ defmodule Doppelgang.OnAStickR3KeywordsTest do
     assert counters(s, freighter) == 2
   end
 
+  describe "madness (702.35a)" do
+    test "discarded, it's exiled and may be cast for its madness cost" do
+      {s, first, second} = start()
+      s = lands(s, first, "Swamp", 1)
+      {hunter, s} = give(s, first, "Big Game Hunter")
+      {rex, s} = put(s, second, "Agonasaur Rex")
+      s = main(s, first)
+      {_, s} = State.discard(s, first, hunter)
+      assert [%{card: %{name: "Big Game Hunter"}}] = State.player(s, first).exile
+      s = resolve_triggers(s)
+      assert %{kind: :may, player: ^first} = decision(s)
+      s = s |> act!(:yes) |> pay() |> resolve()
+      s = if decision(s).kind == :target, do: act!(s, {:target, {:permanent, rex}}), else: s
+      s = resolve(s)
+      assert [_] = named(s, "Big Game Hunter")
+      refute on_battlefield?(s, rex)
+    end
+
+    test "not cast, it goes to the graveyard" do
+      {s, first, _} = start()
+      {ravager, s} = give(s, first, "Anje's Ravager")
+      s = main(s, first)
+      {_, s} = State.discard(s, first, ravager)
+      s = resolve_triggers(s)
+      # No mana to pay its madness cost: nothing to choose.
+      assert "Anje's Ravager" in graveyard(s, first)
+      assert State.player(s, first).exile == []
+    end
+  end
+
   test "partner and companion do nothing in a game (702.124a, 702.139a)" do
     assert %{keywords: [:reach]} = Card.get("Halana, Kessig Ranger")
   end

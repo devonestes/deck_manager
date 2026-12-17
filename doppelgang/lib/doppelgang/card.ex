@@ -31,7 +31,8 @@ defmodule Doppelgang.Card do
   `{:action, action}` for another cost, a `{:may, ...}` action of the
   player whose spell or ability targets it (`[{:discard_one}]`,
   `[{:sacrifice_one, requirement}]`).
-  `plot` is its plot cost (702.170), mana.
+  `plot` is its plot cost (702.170), mana; `madness` its madness cost
+  (702.35), mana (discarded, it's exiled instead and may be cast for it).
   `prevents`: its static prevention effects (615.1a), each `%{damage: :any |
   :combat | :noncombat, to: requirement}` ("Prevent all noncombat damage that
   would be dealt to other creatures you control", `Doppelgang.Damage`).
@@ -317,7 +318,8 @@ defmodule Doppelgang.Card do
     flash_for: [],
     cda: nil,
     prevents: [],
-    plot: nil
+    plot: nil,
+    madness: nil
   ]
 
   defstruct @fields

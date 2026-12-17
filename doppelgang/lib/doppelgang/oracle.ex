@@ -740,6 +740,10 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^Echo ((?:\{[^}]+\})+)$/, line) ->
         {Map.put(card, :echo, mana_cost(Enum.at(match, 1))), spell_text, tokens}
 
+      # 702.35a: madness (`Doppelgang.State.discard/3`).
+      match = Regex.run(~r/^Madness ((?:\{[^}]+\})+)$/, line) ->
+        {Map.put(card, :madness, mana_cost(Enum.at(match, 1))), spell_text, tokens}
+
       # 702.170a: plot, a special action from the hand (`Doppelgang.Casting`).
       match = Regex.run(~r/^Plot ((?:\{[^}]+\})+)$/, line) ->
         {Map.put(card, :plot, mana_cost(Enum.at(match, 1))), spell_text, tokens}

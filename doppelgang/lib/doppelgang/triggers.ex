@@ -276,6 +276,12 @@ defmodule Doppelgang.Triggers do
 
   defp triggered(s, {:step, :end_of_combat}), do: sacrifice_now(s, :end_of_combat)
 
+  # 702.35a: a card discarded with madness is exiled, and its madness ability triggers.
+  defp triggered(_s, {:madness, p, name, id}) do
+    trigger = %{when: :madness, targets: [], effects: [{:madness, id}]}
+    [ability(p, id, Card.get_any(name), trigger)]
+  end
+
   defp triggered(_s, _event), do: []
 
   ## Events happening to objects and players: `{event, subject, opts}`

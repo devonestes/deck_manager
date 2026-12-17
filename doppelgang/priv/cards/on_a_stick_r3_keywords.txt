@@ -88,3 +88,14 @@ Creature — Dinosaur 8/8
 Trample
 Cycling {2}{G} ({2}{G}, Discard this card: Draw a card.)
 When you cycle this card, put two +1/+1 counters on up to one target creature or Vehicle. It gains trample and indestructible until end of turn.
+
+Anje's Ravager {2}{R}
+Creature — Vampire Berserker 3/3
+This creature attacks each combat if able.
+Whenever this creature attacks, discard your hand, then draw three cards.
+Madness {1}{R} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)
+
+Big Game Hunter {1}{B}{B}
+Creature — Human Rebel Assassin 1/1
+When this creature enters, destroy target creature with power 4 or greater. It can't be regenerated.
+Madness {B} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)
