@@ -98,6 +98,18 @@ defmodule Doppelgang.Oracle.Effect do
     end
   end
 
+  @doc """
+  The player (or object) `text` names as a subject, all of it ("you", "that
+  player", "each opponent", "target player"), or :error.
+  """
+  @spec player(String.t()) :: {:ok, term()} | :error
+  def player(text) do
+    case subject(Lexer.lex(text)) do
+      {:ok, subject, []} -> {:ok, subject}
+      _ -> :error
+    end
+  end
+
   ## Effects
 
   defp effect([{:word, "until"}, {:word, "end"}, {:word, "of"}, {:word, "turn"}, :comma | rest]) do
