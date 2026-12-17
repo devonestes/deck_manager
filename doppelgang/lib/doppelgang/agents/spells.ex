@@ -180,6 +180,7 @@ defmodule Doppelgang.Agents.Spells do
     * destroying a tapped creature: whenever there's one worth 2 or more
     * pumping the source: once blocks are declared, when it changes the
       fight the source is in or gets more damage through
+    * copying an ability: one of its own on top of the stack
   """
   def to_activate(view, options) do
     Enum.find(options, fn
@@ -221,6 +222,18 @@ defmodule Doppelgang.Agents.Spells do
 
       Enum.any?(ability.effects, &match?({:destroy, _}, &1)) ->
         Enum.any?(creatures(view, them), &(&1.tapped and Fight.value(view, &1) >= 2))
+
+      # Copying an ability (707.10): more of what its own ability on top of the stack does,
+      # unless that's a copy itself or can't be copied.
+      Enum.any?(ability.effects, &match?({:copy_spell, {:target, _}, _}, &1)) ->
+        case view.stack do
+          [%{controller: p, ability: %{effects: effects} = top} | _] when p == view.player ->
+            not Map.get(top, :uncopyable, false) and
+              not Enum.any?(effects, &match?({:copy_spell, _, _}, &1))
+
+          _ ->
+            false
+        end
 
       # Looking at cards (Grim Bauble's surveil) and drawing or looting: at the end of their
       # turn. Not by sacrificing a mana source (Mind Stone) before it has six lands.

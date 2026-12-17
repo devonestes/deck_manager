@@ -133,6 +133,8 @@ defmodule Doppelgang.Determinize do
       energy: Map.get(public, :energy, 0),
       speed: Map.get(public, :speed),
       speed_turn: Map.get(public, :speed_turn),
+      ring: Map.get(public, :ring, 0),
+      ring_bearer: Map.get(public, :ring_bearer),
       known_top: if(p == view.player, do: length(Map.get(view, :library_top, [])), else: 0)
     }
 

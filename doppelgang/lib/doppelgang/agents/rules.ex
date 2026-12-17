@@ -411,6 +411,21 @@ defmodule Doppelgang.Agents.Rules do
     {:keep, Enum.max_by(ids, &Fight.value(view, object(view.battlefield, &1)))}
   end
 
+  # 701.54a: the Ring-bearer, the creature that gets the most from attacking: one that can
+  # attack soonest, then the most power (fewer creatures can block it, 701.54c), then the
+  # most valuable.
+  defp decide(view, %Decision{kind: :ring_bearer, options: options}, _config) do
+    Enum.max_by(options, fn {:ring_bearer, id} ->
+      o = object(view.battlefield, id)
+
+      ready? =
+        not Characteristics.has?(view, o, :defender) and
+          (not o.summoning_sick or Characteristics.has?(view, o, :haste))
+
+      {ready?, Characteristics.power(view, o), Fight.value(view, o)}
+    end)
+  end
+
   defp decide(view, %Decision{kind: :sacrifice, options: options}, _config) do
     ids = for {:sacrifice, id} <- options, do: id
 

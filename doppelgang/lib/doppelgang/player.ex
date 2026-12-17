@@ -7,7 +7,10 @@ defmodule Doppelgang.Player do
   takes it off, shuffling forgets them all. `energy` counts the player's
   energy counters (122.1f). `speed` is the player's speed (702.179: nil
   until a "Start your engines!" permanent gives them one), `speed_turn` the
-  turn it last increased.
+  turn it last increased. `ring` is how many of the Ring's abilities the
+  player's emblem has (701.54c: 0 until the Ring first tempts them, at most
+  4), `ring_bearer` the creature they last chose as their Ring-bearer
+  (701.54a), by id.
   """
 
   defstruct [
@@ -24,7 +27,9 @@ defmodule Doppelgang.Player do
     known_top: 0,
     energy: 0,
     speed: nil,
-    speed_turn: nil
+    speed_turn: nil,
+    ring: 0,
+    ring_bearer: nil
   ]
 
   @type t :: %__MODULE__{}

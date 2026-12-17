@@ -370,6 +370,16 @@ defmodule Doppelgang.Resolution do
     }
   end
 
+  # 701.54a: a creature they control as their Ring-bearer (the same one again, if they like).
+  def decision(%State{pending: {:resolving, _id, {:ring_bearer, p}, _}} = s) do
+    options =
+      for o <- s.battlefield,
+          o.controller == p and Characteristics.creature?(s, o),
+          do: {:ring_bearer, o.id}
+
+    %Decision{player: p, kind: :ring_bearer, options: options}
+  end
+
   def decision(%State{pending: {:resolving, _id, {:choose_kind, p, kinds, _}, _}}),
     do: %Decision{player: p, kind: :choose_kind, options: for(k <- kinds, do: {:choose, k})}
 
@@ -896,6 +906,18 @@ defmodule Doppelgang.Resolution do
       end)
 
     s |> State.event({:took, p, length(taken)}) |> run(spell, rest)
+  end
+
+  def apply(
+        %State{pending: {:resolving, id, {:ring_bearer, p}, rest}} = s,
+        {:ring_bearer, chosen}
+      ) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+
+    %{s | pending: nil}
+    |> State.update_player(p, &%{&1 | ring_bearer: chosen})
+    |> State.event({:ring_bearer, p, chosen})
+    |> run(spell, rest)
   end
 
   def apply(
@@ -2083,6 +2105,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:look_top, _n}), do: :you
   defp target_index({:put_rest, _to}), do: :you
   defp target_index({:choose_kind, _kinds, _then}), do: :you
+  defp target_index({:tempt}), do: :you
   defp target_index({:reveal_take_all, _n, _kind}), do: :you
   defp target_index({:reveal_until, _kind}), do: :you
   defp target_index({:reveal_top_land}), do: :you
@@ -2149,7 +2172,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:create_attacking_tokens, _n, _token}), do: :you
   defp target_index({:create_copies, _n, _what, _except, _to}), do: :you
   defp target_index({:sacrifice, i}), do: i
-  defp target_index({:sacrifice_at, _when}), do: :source
+  defp target_index({:sacrifice_at, _when, what}), do: what
   defp target_index({:become_copy, _what, _except, _until, i}), do: i
   defp target_index({:exploit}), do: :you
   defp target_index({:exile_top, _n}), do: :you
@@ -2158,6 +2181,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:exile_random}), do: :you
   defp target_index({:may_play_exiled, _n, _until, _what, _pay, _who}), do: :you
   defp target_index({:put_on_library, i}), do: i
+  defp target_index({:copy_spell, {:target, i}, _n}), do: i
   defp target_index({:copy_spell, _id, _n}), do: nil
   defp target_index({:return_to_battlefield, i}), do: i
   defp target_index({:rebound}), do: nil
@@ -2693,7 +2717,7 @@ defmodule Doppelgang.Resolution do
     end
   end
 
-  defp apply_effect(s, {:sacrifice_at, at}, _spell, {:permanent, id}),
+  defp apply_effect(s, {:sacrifice_at, at, _what}, _spell, {:permanent, id}),
     do: State.update_permanent(s, id, &%{&1 | sacrifice_at: at})
 
   # "You may cast a creature spell from your graveyard this turn" (601.3e): one spell, this
@@ -2924,6 +2948,28 @@ defmodule Doppelgang.Resolution do
       [] -> State.event(s, {:took, p, 0})
       ids -> {:choice, {:graveyard_take, p, ids, {{0, 1}, :hand}}}
     end
+  end
+
+  # 701.54a-c: the Ring tempts a player: their emblem (made the first time) gains its next
+  # ability, and they choose a creature they control, if any, as their Ring-bearer.
+  defp apply_effect(s, {:tempt}, _spell, {:player, p}) do
+    level = State.player(s, p).ring
+    s = State.update_player(s, p, &%{&1 | ring: min(level + 1, 4)})
+
+    s =
+      case Enum.at(Card.ring(), level - 1) do
+        trigger when level in 1..3 ->
+          delayed(s, [Map.put(trigger, :until, :game)], p, nil, %Card{name: "The Ring"})
+
+        _ ->
+          s
+      end
+
+    s = State.event(s, {:tempted, p})
+
+    if Enum.any?(s.battlefield, &(&1.controller == p and Characteristics.creature?(s, &1))),
+      do: {:choice, {:ring_bearer, p}, s},
+      else: s
   end
 
   defp apply_effect(_s, {:choose_kind, kinds, then}, _spell, {:player, p}),
@@ -3792,15 +3838,22 @@ defmodule Doppelgang.Resolution do
     State.may_cast(s, exiled.owner, exiled.id, {:from_exile, s.turn})
   end
 
-  # 707.10: a copy of the spell on the stack, controlled by the ability's controller, with
+  # 707.10: a copy of the spell or ability on the stack, controlled by the ability's controller, with
   # the same targets, modes and choices made casting it, which they may change (707.10c).
   # If the spell has already left the stack, nothing is copied (its last known information
   # isn't kept).
+  defp apply_effect(s, {:copy_spell, {:target, _}, n}, spell, {:spell, id}),
+    do: apply_effect(s, {:copy_spell, id, n}, spell, nil)
+
   defp apply_effect(s, {:copy_spell, _id, 0}, _spell, nil), do: s
 
   defp apply_effect(s, {:copy_spell, id, n}, spell, nil) do
     case Enum.find(s.stack, &(&1.id == id)) do
       nil ->
+        s
+
+      # "This ability can't be copied."
+      %{ability: %{uncopyable: true}} ->
         s
 
       original ->

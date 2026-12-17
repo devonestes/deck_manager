@@ -71,7 +71,9 @@ defmodule Doppelgang.View do
              drew_from_empty: player.drew_from_empty,
              energy: player.energy,
              speed: player.speed,
-             speed_turn: player.speed_turn
+             speed_turn: player.speed_turn,
+             ring: player.ring,
+             ring_bearer: player.ring_bearer
            }}
         end)
     }

@@ -258,6 +258,27 @@ defmodule Doppelgang.Characteristics do
     attached ++ own
   end
 
+  @doc """
+  701.54a: whether the object is its controller's Ring-bearer (chosen by
+  them, so not once another player controls it).
+  """
+  def ring_bearer?(game, %Object{id: id, controller: p}) do
+    case game.players do
+      %{^p => %{ring_bearer: ^id}} -> true
+      _ -> false
+    end
+  end
+
+  @doc """
+  Its supertypes (205.4): printed, and legendary for a Ring-bearer (the
+  Ring's first ability, "Your Ring-bearer is legendary").
+  """
+  def supertypes(game, %Object{card: card} = o) do
+    if ring_bearer?(game, o) and :legendary not in card.supertypes,
+      do: [:legendary | card.supertypes],
+      else: card.supertypes
+  end
+
   @doc "Its card types (205.2a), as effects in layer 4 change them."
   def types(game, %Object{card: card} = o), do: apply_types(effects_on(game, o), card.types)
 

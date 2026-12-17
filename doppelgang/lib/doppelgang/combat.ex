@@ -195,8 +195,16 @@ defmodule Doppelgang.Combat do
         &({:cant_be_blocked_by, &1} in attacking)
       ) and
       Enum.all?(attacking, &evaded?(game, &1, blocker, blocking)) and
+      not ring_evades?(game, attacker, blocker) and
       Enum.all?(blocking, &blocks?(&1, attacking))
   end
+
+  # The Ring's first ability (701.54c): "Your Ring-bearer ... can't be blocked by creatures
+  # with greater power."
+  defp ring_evades?(game, attacker, blocker),
+    do:
+      Characteristics.ring_bearer?(game, attacker) and
+        Characteristics.power(game, blocker) > Characteristics.power(game, attacker)
 
   # "Can block only creatures with flying" (509.1b).
   defp blocks?({:blocks_only, keyword}, attacking), do: keyword in attacking
