@@ -27,7 +27,7 @@ defmodule Doppelgang.Oracle do
   new card shows what grammar it needs.
   """
 
-  alias Doppelgang.Oracle.{Conditions, Object, Quantity, Words}
+  alias Doppelgang.Oracle.{Conditions, Lexer, Object, Quantity, Words}
 
   @numbers Words.numbers()
   @number_word "(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|\\d+|X)"
@@ -1303,9 +1303,10 @@ defmodule Doppelgang.Oracle do
   defp protection(_word), do: nil
 
   defp protection_subtype(plural) do
-    case Map.fetch(@subtypes, singular(plural)) do
-      {:ok, subtype} -> {:protection, {:subtype, subtype}}
-      :error -> nil
+    case Lexer.lex(plural) do
+      [{:plural, {:subtype, subtype}}] -> {:protection, {:subtype, subtype}}
+      [{:subtype, subtype}] -> {:protection, {:subtype, subtype}}
+      _ -> nil
     end
   end
 
@@ -2240,14 +2241,6 @@ defmodule Doppelgang.Oracle do
       {:ok, {:count, _} = count} -> count
       {:ok, :attacked_with} -> :attacked_with
       _ -> throw({:unsupported, "costs less " <> text})
-    end
-  end
-
-  # "Snakes", "Wolves", "Elves": the subtype's name.
-  defp singular(plural) do
-    cond do
-      String.ends_with?(plural, "ves") -> String.replace_suffix(plural, "ves", "f")
-      true -> String.replace_suffix(plural, "s", "")
     end
   end
 
