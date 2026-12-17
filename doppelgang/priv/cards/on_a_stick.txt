@@ -328,3 +328,9 @@ Flickerwisp {1}{W}{W}
 Creature — Elemental 3/1
 Flying
 When this creature enters, exile another target permanent. Return that card to the battlefield under its owner's control at the beginning of the next end step.
+
+Wildborn Preserver {1}{G}
+Creature — Elf Archer 2/2
+Flash (You may cast this spell any time you could cast an instant.)
+Reach (This creature can block creatures with flying.)
+Whenever another non-Human creature you control enters, you may pay {X}. When you do, put X +1/+1 counters on this creature.
