@@ -1315,6 +1315,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:discard, _n, who}), do: who
   defp target_index({:draw, _n, who}), do: who
   defp target_index({:discard_hand, who}), do: who
+  defp target_index({:put_counters_each, _kind, _n, _requirement}), do: nil
   defp target_index({:gain_life, _n, who}), do: who
   defp target_index({:lose_life, _n, who}), do: who
   defp target_index({:pump, _power, _toughness, i}), do: i
@@ -2275,6 +2276,13 @@ defmodule Doppelgang.Resolution do
     s
     |> State.update_player(object.controller, &%{&1 | life: &1.life + n})
     |> State.event({:gain_life, object.controller, n})
+  end
+
+  defp apply_effect(s, {:put_counters_each, kind, n, requirement}, spell, nil) do
+    for o <- s.battlefield,
+        Target.matches?(s, o, requirement, spell.controller),
+        reduce: s,
+        do: (s -> add_counters(s, o.id, kind, n))
   end
 
   # "Deals X damage to each creature and each player": to each at once (120.3).

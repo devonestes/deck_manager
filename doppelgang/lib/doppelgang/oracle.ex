@@ -1627,6 +1627,8 @@ defmodule Doppelgang.Oracle do
 
   defp events("an opponent is dealt noncombat damage"), do: [:opponent_dealt_noncombat_damage]
   defp events("another creature dies"), do: [:another_creature_dies]
+  # Landfall (an ability word, 207.2c).
+  defp events("a land you control enters"), do: [:land_you_control_enters]
   # Once for each card drawn (121.2).
   defp events("an opponent draws a card"), do: [:opponent_draws]
   defp events("another creature you control dies"), do: [:another_creature_you_control_dies]
@@ -2600,6 +2602,15 @@ defmodule Doppelgang.Oracle do
         ctx |> emit({:exile_graveyard, i}) |> emit({:exile_graveyard, i + 1})
 
       # Each player in turn order, starting with the active player (101.4).
+      # "Put a +1/+1 counter on each artifact creature you control": not targeted.
+      match = Regex.run(~r/^put an? ([+-]1\/[+-]1) counter on each (?!of )(.+?)$/, text) ->
+        [_, kind, what] = match
+
+        emit(
+          ctx,
+          {:put_counters_each, counter_kind(kind), 1, sacrifice_requirement("a " <> what)}
+        )
+
       # 611.2c: the creatures on the battlefield as it resolves, whoever controls them.
       match = Regex.run(~r/^all creatures get ([+-]\d+)\/([+-]\d+) until end of turn$/, text) ->
         [_, power, toughness] = match
@@ -3414,6 +3425,10 @@ defmodule Doppelgang.Oracle do
 
         {:card_in_your_graveyard, Enum.map(types ++ [type], &known(@types, &1, "card type")),
          limits}
+
+      # "Target artifact creature": a creature that's also of that type.
+      [type, "creature"] when types == [] and not graveyard? ->
+        {:creature, [{:types, [known(@types, type, "card type")]} | filters]}
 
       # A basic land type ("target Forest"), 305.6.
       [type] when types == [] and type in ~w(Plains Island Swamp Mountain Forest) ->

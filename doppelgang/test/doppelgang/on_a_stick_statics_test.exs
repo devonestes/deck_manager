@@ -208,4 +208,35 @@ defmodule Doppelgang.OnAStickStaticsTest do
 
     assert card.keywords == [:trample] and card.ward == [2]
   end
+
+  describe "landfall and counters on each" do
+    test "Steel Overseer puts a +1/+1 counter on each artifact creature its controller controls" do
+      {s, first, second} = start()
+      {overseer, s} = put(s, first, "Steel Overseer")
+      {myr, s} = put(s, first, "Darksteel Myr")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {theirs, s} = put(s, second, "Darksteel Myr")
+      s = s |> main(first) |> act!({:activate, overseer, 0}) |> pay() |> resolve()
+      assert pt(s, overseer) == {2, 2} and pt(s, myr) == {1, 2}
+      assert pt(s, bears) == {2, 2} and pt(s, theirs) == {0, 1}
+    end
+
+    test "Tatyova: a land its controller plays gains 1 life and draws a card" do
+      {s, first, _second} = start()
+      {_tatyova, s} = put(s, first, "Tatyova, Benthic Druid")
+      {forest, s} = give(s, first, "Forest")
+      s = s |> pass_until(at(1, :main1))
+      hand = hand_size(s, first)
+      s = s |> act!({:play_land, forest}) |> resolve()
+      assert life(s, first) == 21 and hand_size(s, first) == hand
+    end
+
+    test "Tatyova doesn't see an opponent's land" do
+      {s, first, second} = start()
+      {_tatyova, s} = put(s, second, "Tatyova, Benthic Druid")
+      {forest, s} = give(s, first, "Forest")
+      s = s |> pass_until(at(1, :main1)) |> act!({:play_land, forest}) |> resolve()
+      assert life(s, second) == 20 and s.stack == []
+    end
+  end
 end

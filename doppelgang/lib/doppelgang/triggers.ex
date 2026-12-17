@@ -131,7 +131,10 @@ defmodule Doppelgang.Triggers do
        when kind in [:enters, :play_land, :create_token, :put_onto_battlefield] do
     abilities(s, id, name, p, :enters) ++
       entered_untapped(s, id, name, p) ++
-      another_enters(s, p, id) ++ evoke(s, id) ++ chapters_entering(s, id)
+      another_enters(s, p, id) ++
+      land_enters(s, p, id) ++
+      evoke(s, id) ++
+      chapters_entering(s, id)
   end
 
   # 714.2b: a chapter ability triggers as lore counters are put on a Saga, its count rising
@@ -537,6 +540,24 @@ defmodule Doppelgang.Triggers do
     }
 
     [ability(p, spell.id, spell.card, trigger)]
+  end
+
+  # Landfall: "whenever a land you control enters", the land itself included.
+  defp land_enters(s, p, id) do
+    case State.permanent(s, id) do
+      %{} = entered ->
+        if :land in Characteristics.types(s, entered) do
+          for o <- s.battlefield,
+              o.controller == p,
+              t <- triggers(s, o, :land_you_control_enters),
+              do: p |> ability(o.id, o.card, t) |> Map.put(:subject, id)
+        else
+          []
+        end
+
+      nil ->
+        []
+    end
   end
 
   # "Whenever another creature you control enters".
