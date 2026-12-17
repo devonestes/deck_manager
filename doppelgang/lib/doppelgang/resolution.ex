@@ -1842,6 +1842,13 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:put_counters, kind, :card_power, i}, spell, target),
     do: apply_effect(s, {:put_counters, kind, spell.card.power, i}, spell, target)
 
+  # "Equal to the difference": its power above its base power (208.4).
+  defp apply_effect(s, {:put_counters, kind, :power_above_base, i}, spell, {:permanent, id}) do
+    o = State.permanent(s, id)
+    n = Characteristics.power(s, o) - Characteristics.base_power(s, o)
+    if n > 0, do: apply_effect(s, {:put_counters, kind, n, i}, spell, {:permanent, id}), else: s
+  end
+
   defp apply_effect(s, {:put_counters, kind, n, _}, _spell, {:permanent, id}),
     do: add_counters(s, id, kind, n)
 

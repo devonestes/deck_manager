@@ -87,6 +87,12 @@ defmodule Doppelgang.Characteristics do
     end)
   end
 
+  @doc "Base power (208.4): its power before counters and effects that modify it (7c)."
+  def base_power(game, %Object{card: card} = o) do
+    {power, _} = base(effects_on(game, o), cda(game, o, {card.power || 0, card.toughness || 0}))
+    power
+  end
+
   # 613.4a: a characteristic-defining ability sets power (and toughness) first, in layer
   # 7a. It counts permanents by printed type, so that this doesn't ask what statics make
   # something (as `affects?/4`).

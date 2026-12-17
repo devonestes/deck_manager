@@ -21,6 +21,7 @@ defmodule Doppelgang.Oracle.Effect do
                   | "counter" object "unless" ("its controller pays" | "they pay") mana+
                   | "return" object "to" destination
                   | "put" counters "on" object
+                  | "put a number of" counter-kind "counters on" object "equal to" quantity
                   | "distribute" count "among" object
                   | "double the number of" counter-kind "counters on" object
                   | "put" object ("onto the battlefield under your control"
@@ -350,6 +351,23 @@ defmodule Doppelgang.Oracle.Effect do
        do: {:ok, {:ref, :same_name}, rest}
 
   defp subject(tokens), do: object(tokens)
+
+  # "put a number of +1/+1 counters on that creature equal to the difference".
+  defp put_counters([
+         {:word, "a"},
+         {:word, "number"},
+         {:word, "of"},
+         {:plural, {:counter, kind}},
+         {:word, "on"} | rest
+       ]) do
+    with {:ok, object, [{:word, "equal"}, {:word, "to"} | rest]} <- object(rest),
+         {:ok, q, rest} <- Quantity.parse(rest) do
+      {:ok, %__MODULE__{verb: :put_counters, counters: [{kind, {:quantity, q}}], object: object},
+       rest}
+    else
+      _ -> :error
+    end
+  end
 
   defp put_counters(tokens) do
     with {:ok, counters, [{:word, "on"} | rest]} <- counters(tokens, []),

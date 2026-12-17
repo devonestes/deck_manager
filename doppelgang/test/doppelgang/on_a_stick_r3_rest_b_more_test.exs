@@ -273,4 +273,16 @@ defmodule Doppelgang.OnAStickR3RestBMoreTest do
       assert [%{ability: %{effects: [{:create_tokens, 1, "Vampire"}]}}] = s.stack
     end
   end
+
+  describe "base power (208.4)" do
+    test "Sovereign Okinec Ahau adds counters equal to power above base power" do
+      {s, first, _} = start()
+      {sovereign, s} = put(s, first, "Sovereign Okinec Ahau")
+      {bears, s} = put(s, first, "Grizzly Bears", counters: %{p1p1: 2})
+      {elves, s} = put(s, first, "Llanowar Elves")
+      s = s |> to_attacks() |> act!({:attack, sovereign}) |> act!(:done) |> resolve()
+      assert counters(s, bears) == %{p1p1: 4}
+      assert counters(s, elves) == %{}
+    end
+  end
 end

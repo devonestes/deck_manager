@@ -26,6 +26,7 @@ defmodule Doppelgang.Oracle.Object do
                   | "that player controls"
                   | "from your graveyard" | "from a graveyard" | "from graveyards"
                   | "with power N or less" | "with power N or greater"
+                  | "with power greater than that creature's base power"
                   | "with total power and toughness N or less"
                   | "with mana value N or less" | "with mana value X"
                   | "with" keyword | "without" keyword | "other than ~"
@@ -417,6 +418,20 @@ defmodule Doppelgang.Oracle.Object do
        ])
        when is_integer(n) and b in ["less", "greater"],
        do: {{if(b == "less", do: :max_power, else: :min_power), n}, rest}
+
+  # "with power greater than that creature's base power" (208.4: power after effects that
+  # set it, before counters and modifications).
+  defp qualifier([
+         {:word, "with"},
+         {:word, "power"},
+         {:word, "greater"},
+         {:word, "than"},
+         {:word, "that"},
+         {:word, "creature's"},
+         {:word, "base"},
+         {:word, "power"} | rest
+       ]),
+       do: {:power_above_base, rest}
 
   defp qualifier([
          {:word, "with"},

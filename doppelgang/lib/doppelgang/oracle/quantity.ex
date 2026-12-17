@@ -72,6 +72,10 @@ defmodule Doppelgang.Oracle.Quantity do
 
   def parse([{:word, "the"}, {:word, "number"}, {:word, "of"} | rest]), do: count(rest)
 
+  # "Equal to the difference": the one an object phrase compared ("with power greater than
+  # that creature's base power"), for each object.
+  def parse([{:word, "the"}, {:word, "difference"} | rest]), do: {:ok, :difference, rest}
+
   # 607.2a: "the mana value of the exiled card", the card the source's ability exiled.
   def parse([
         {:word, "the"},

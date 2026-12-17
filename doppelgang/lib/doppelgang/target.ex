@@ -35,6 +35,7 @@ defmodule Doppelgang.Target do
     * `{:types, types}`: it has one of these card types
     * `{:types_or_token, types}`: it has one of these card types or is a token
     * `{:colours, colours}`: it's one of these colours ("blue or black")
+    * `:power_above_base`: its power is greater than its base power (208.4)
     * `{:any_of, [filters]}`: all of one of these lists of filters hold
       ("creatures and nonbasic lands")
 
@@ -313,6 +314,9 @@ defmodule Doppelgang.Target do
   defp holds?(game, o, {:any_of, groups}, caster, source),
     do:
       Enum.any?(groups, fn filters -> Enum.all?(filters, &holds?(game, o, &1, caster, source)) end)
+
+  defp holds?(game, o, :power_above_base, _caster, _source),
+    do: Characteristics.power(game, o) > Characteristics.base_power(game, o)
 
   defp holds?(game, o, {:colours, colours}, _caster, _source),
     do: Enum.any?(Characteristics.colours(game, o), &(&1 in colours))

@@ -2608,6 +2608,19 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # "Equal to the difference" the requirement compares: how far its power is above its base
+  # power, for each object (`:power_above_base`).
+  defp difference({:put_counters, kind, {:amount, :difference}, :each}, {_, filters}, _text)
+       when is_list(filters) do
+    if :power_above_base in filters,
+      do: {:put_counters, kind, :power_above_base, :each},
+      else: throw({:unsupported, "the difference"})
+  end
+
+  defp difference(effect, _requirement, text) do
+    if inspect(effect) =~ ":difference", do: throw({:unsupported, text}), else: effect
+  end
+
   # The target of the last "destroy" among `effects` (an optional one's too).
   defp last_destroyed(effects) do
     effects
@@ -2789,6 +2802,17 @@ defmodule Doppelgang.Oracle do
         i = last_destroyed(ctx.effects)
         inner = sentences([Enum.at(match, 1)], %{ctx | effects: [], it: i})
         %{inner | effects: ctx.effects ++ [{:if, {:destroyed, i}, inner.effects, []}]}
+
+      # "For each creature you control with power greater than that creature's base power,
+      # put ... on that creature equal to the difference": the effect on each of them.
+      (match = Regex.run(~r/^for each ([^,]+), (.+ that creature.*)$/, text)) &&
+          match?({:ok, %{determiner: nil}}, Object.read(Enum.at(match, 1))) ->
+        [_, object, then] = match
+        {:ok, object} = Object.read(object)
+        requirement = object_requirement(object, text)
+        inner = sentences([then], %{ctx | effects: [], it: :each})
+        actions = Enum.map(inner.effects, &difference(&1, requirement, text))
+        each(%{inner | effects: ctx.effects, it: ctx.it}, requirement, actions)
 
       # "You lose 1 life unless an opponent has 10 or less life."
       match = Regex.run(~r/^(.+) unless (an opponent has \d+ or less life)$/, text) ->
