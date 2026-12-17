@@ -1045,6 +1045,11 @@ defmodule Doppelgang.Oracle do
 
         {Map.put(card, :mana_extra, extra), spell_text, tokens}
 
+      # 603.7c: an instant or sorcery that creates a delayed triggered ability ("Whenever
+      # you cast a creature spell this turn, draw a card.") is a spell, not an ability.
+      spell? and Regex.match?(~r/^Whenever [^,]+ this turn, /, line) ->
+        {card, spell_text ++ [line], tokens}
+
       # 700.2, 603.3c: a modal triggered ability; its modes are chosen as it's put on the
       # stack.
       match = Regex.run(~r/^(?:When|Whenever|At) (.+?), choose one —\n(.+)$/s, line) ->

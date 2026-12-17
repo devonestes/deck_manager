@@ -132,4 +132,25 @@ defmodule Doppelgang.GenericTriggersTest do
       assert life(s, first) == 21
     end
   end
+
+  describe "a delayed triggered ability (603.7c)" do
+    test "an instant or sorcery's \"whenever ... this turn\" is its effect" do
+      {:ok, attrs, _} =
+        Doppelgang.Oracle.parse("""
+        Delayed Test {G}
+        Sorcery
+        Whenever you cast a creature spell this turn, draw a card.
+        """)
+
+      creature_spell = {:spell, [{:types, [:creature]}, {:controller, :you}]}
+
+      assert attrs.spell.effects == [
+               delayed: %{
+                 when: {:cast, creature_spell, %{}},
+                 targets: [],
+                 effects: [{:draw, 1, :you}]
+               }
+             ]
+    end
+  end
 end
