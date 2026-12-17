@@ -692,6 +692,14 @@ defmodule Doppelgang.Oracle do
         bonus = %{kind: counter_kind(kind), affects: requirement, n: number(n)}
         {Map.update(card, :counter_bonuses, [bonus], &(&1 ++ [bonus])), spell_text, tokens}
 
+      # 601.2a: "You may cast this card from your graveyard" (for its costs).
+      line == "You may cast ~ from your graveyard." ->
+        {add(card, :keywords, [:cast_from_graveyard]), spell_text, tokens}
+
+      # 601.2g-h: "You can't spend mana to cast this spell" (convoke and delve can pay).
+      line == "You can't spend mana to cast ~." ->
+        {add(card, :keywords, [:no_mana_to_cast]), spell_text, tokens}
+
       # 305.1: "You may play lands from your graveyard" (still counting as land plays).
       line == "You may play lands from your graveyard." ->
         {Map.put(card, :lands_from_graveyard, true), spell_text, tokens}

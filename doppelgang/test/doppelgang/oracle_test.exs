@@ -74,6 +74,19 @@ defmodule Doppelgang.OracleTest do
            }
   end
 
+  test "cast from the graveyard, without spending mana" do
+    {card, _} =
+      parse!("""
+      Test Hogaak {5}{B/G}{B/G}
+      Creature — Avatar 8/8
+      You can't spend mana to cast this spell.
+      Convoke, delve
+      You may cast this card from your graveyard.
+      """)
+
+    assert card.keywords == [:no_mana_to_cast, :convoke, :delve, :cast_from_graveyard]
+  end
+
   test "a fixed amount of damage divided among any number of targets" do
     {card, _} =
       parse!("""

@@ -170,3 +170,10 @@ Legendary Creature — Elf Detective 5/4
 Menace
 Whenever Izoni enters or attacks, you may collect evidence 4. If you do, create two 2/1 black and green Spider creature tokens with reach and menace.
 Sacrifice four tokens: Surveil 2, then draw two cards. You gain 2 life.
+
+Hogaak, Arisen Necropolis {5}{B/G}{B/G}
+Legendary Creature — Avatar 8/8
+You can't spend mana to cast this spell.
+Convoke, delve (Each creature you tap while casting this spell pays for {1} or one mana of that creature's color. Each card you exile from your graveyard pays for {1}.)
+You may cast this card from your graveyard.
+Trample

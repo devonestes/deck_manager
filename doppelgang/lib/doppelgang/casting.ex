@@ -162,8 +162,11 @@ defmodule Doppelgang.Casting do
         do: {:play_exiled_land, object.id}
   end
 
+  # Also "you may cast this card from your graveyard", for its costs.
   defp graveyard_methods(card) do
-    if(card.escape, do: [:escape], else: []) ++ if card.retrace, do: [:retrace], else: []
+    if(card.escape, do: [:escape], else: []) ++
+      if(card.retrace, do: [:retrace], else: []) ++
+      if :cast_from_graveyard in card.keywords, do: [:from_graveyard], else: []
   end
 
   @doc """
@@ -212,6 +215,14 @@ defmodule Doppelgang.Casting do
   @doc "Whether `p` could choose every target and pay every cost to cast this card this way."
   def castable?(s, p, %{card: card} = object, method) do
     card = if method == :bestow, do: Card.bestowed(card), else: card
+
+    # 601.2a: a card cast from the graveyard is on the stack as its costs are paid (not
+    # there to delve).
+    s =
+      if zone(method) == :graveyard,
+        do: State.update_player(s, p, &%{&1 | graveyard: List.delete(&1.graveyard, object)}),
+        else: s
+
     {mana, costs} = reduced(s, p, card, costs(card, method))
 
     can_pay?(s, p, costs, nil, object.id, delved(s, p, card, with_x(mana, 0))) and
@@ -221,12 +232,12 @@ defmodule Doppelgang.Casting do
             do: x_values(s, p, card, nil, mana, :any) != [],
             else:
               enough_targets?(s, p, Card.targets(card), nil, card) and
-                Mana.affordable?(s, p, delved(s, p, card, mana))
+                affordable?(s, p, card, mana)
 
         choices ->
           Enum.any?(
             modes(s, p, card, nil, choices),
-            &Mana.affordable?(s, p, delved(s, p, card, mana ++ mode_cost(card, &1)))
+            &affordable?(s, p, card, mana ++ mode_cost(card, &1))
           )
       end
   end
@@ -293,7 +304,7 @@ defmodule Doppelgang.Casting do
     most = min(pool + length(Mana.units(s, p)) + length(State.player(s, p).graveyard), 20)
 
     possible? =
-      &(Mana.affordable?(s, p, delved(s, p, card, with_x(mana, &1))) and
+      &(affordable?(s, p, card, with_x(mana, &1)) and
           enough_targets?(s, p, x_targets(Card.targets(card), &1), id, card))
 
     # With `:any`, only whether there's one (the smallest).
@@ -336,6 +347,8 @@ defmodule Doppelgang.Casting do
 
   # A warped card cast from exile, for its mana cost.
   def costs(card, :from_exile), do: costs(card, :normal)
+  # "You may cast this card from your graveyard."
+  def costs(card, :from_graveyard), do: costs(card, :normal)
   # "You may play/cast that card": for its mana cost.
   def costs(card, method) when method in [:may_play, :may_cast], do: costs(card, :normal)
   # An Adventure, an Omen or a prepared spell (the card being its spell face), and a card
@@ -536,13 +549,18 @@ defmodule Doppelgang.Casting do
   # Only steps that leave the rest of the cost payable (`Mana.payment_options/4`).
   def decision(%State{pending: {:casting, p, id, [], cost}} = s) do
     card = spell(s, id).card
-    steps = Mana.payment_options(s, p, cost, &delved(s, p, card, &1))
+
+    # "You can't spend mana to cast this spell."
+    steps =
+      if :no_mana_to_cast in card.keywords,
+        do: [],
+        else: Mana.payment_options(s, p, cost, &delved(s, p, card, &1))
 
     # 107.4f: 2 life for a Phyrexian symbol, if the rest could still be paid.
     life =
       for {:phyrexian, c} = symbol <- Enum.uniq(cost),
           State.player(s, p).life >= 2,
-          Mana.affordable?(s, p, delved(s, p, card, List.delete(cost, symbol))),
+          affordable?(s, p, card, List.delete(cost, symbol)),
           do: {:phyrexian, c}
 
     # 702.51a: convoke, tapping a creature that can pay something; which symbol it pays,
@@ -627,7 +645,7 @@ defmodule Doppelgang.Casting do
 
     options =
       for chosen <- modes(s, p, card, spell.id, Card.mode_choices(card)),
-          Mana.affordable?(s, p, delved(s, p, card, mana ++ mode_cost(card, chosen))),
+          affordable?(s, p, card, mana ++ mode_cost(card, chosen)),
           do: {:modes, chosen}
 
     {:choose_modes, options}
@@ -636,7 +654,7 @@ defmodule Doppelgang.Casting do
   # How many times (up to 5) `p` could pay `extra` on top of `mana`.
   defp max_times(s, p, card, mana, extra) do
     Enum.find(5..0//-1, fn k ->
-      Mana.affordable?(s, p, delved(s, p, card, mana ++ List.flatten(List.duplicate(extra, k))))
+      affordable?(s, p, card, mana ++ List.flatten(List.duplicate(extra, k)))
     end)
   end
 
@@ -650,6 +668,14 @@ defmodule Doppelgang.Casting do
 
   defp mode_cost(_card, _chosen), do: []
 
+  # Whether `cost` can be paid: with mana once delve and convoke have paid what they could,
+  # or, for a spell no mana can be spent to cast, by them alone (every creature convoking).
+  defp affordable?(s, p, card, cost) do
+    if :no_mana_to_cast in card.keywords,
+      do: delved(s, p, card, cost) == [],
+      else: Mana.affordable?(s, p, delved(s, p, card, cost))
+  end
+
   # 702.66a: with delve, each card in the graveyard can pay for one generic mana.
   # What's left to pay with mana once delve and convoke have paid what they could (an
   # estimate for checking a cost is payable: convoke counts only creatures that don't
@@ -661,7 +687,10 @@ defmodule Doppelgang.Casting do
         else: cost
 
     if :convoke in card.keywords do
-      sources = for {id, _, _} <- Mana.sources(s, p), do: id
+      sources =
+        if :no_mana_to_cast in card.keywords,
+          do: [],
+          else: for({id, _, _} <- Mana.sources(s, p), do: id)
 
       s
       |> convokers(p)
@@ -900,7 +929,8 @@ defmodule Doppelgang.Casting do
   """
   def cast_by_effect(s, p, id, method), do: start(s, p, id, method)
 
-  defp zone(method) when method in [:flashback, :escape, :retrace], do: :graveyard
+  defp zone(method) when method in [:flashback, :escape, :retrace, :from_graveyard],
+    do: :graveyard
 
   defp zone(method)
        when method in [:from_exile, :foretold, :rebound, :may_play, :may_cast, :on_adventure],
@@ -1018,7 +1048,7 @@ defmodule Doppelgang.Casting do
     card = spell(s, id).card
 
     # With X as 0 until it's chosen.
-    afford = &Mana.affordable?(s, p, delved(s, p, card, with_x(mana ++ &1, 0)))
+    afford = &affordable?(s, p, card, with_x(mana ++ &1, 0))
 
     offer? =
       case step do
@@ -1058,7 +1088,7 @@ defmodule Doppelgang.Casting do
   end
 
   defp entwinable?(s, p, card, id, mana) do
-    Mana.affordable?(s, p, delved(s, p, card, mana ++ card.entwine)) and
+    affordable?(s, p, card, mana ++ card.entwine) and
       modes(s, p, card, id, [all_modes(card)]) != []
   end
 

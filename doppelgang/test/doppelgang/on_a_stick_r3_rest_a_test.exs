@@ -1002,4 +1002,75 @@ defmodule Doppelgang.OnAStickR3RestATest do
       assert life(s, first) == life + 2
     end
   end
+
+  describe "Hogaak, Arisen Necropolis" do
+    defp hogaak_graveyard(s, p, names) do
+      Enum.reduce(names, s, fn name, s ->
+        object = %Doppelgang.Object{
+          id: s.next_id,
+          card: Doppelgang.Card.get(name),
+          owner: p,
+          controller: p
+        }
+
+        s = State.update_player(s, p, &%{&1 | graveyard: [object | &1.graveyard]})
+        %{s | next_id: s.next_id + 1}
+      end)
+    end
+
+    test "can't be cast with mana; convoke and delve pay, from the graveyard too" do
+      {s, first, _second} = start()
+      s = lands(s, first, "Forest", 10)
+      {hogaak, s} = give(s, first, "Hogaak, Arisen Necropolis")
+      s = main(s, first)
+      refute {:cast, hogaak} in options(s)
+
+      # Two green creatures for {B/G}{B/G}, five cards to delve for {5}.
+      {_, s} = put(s, first, "Grizzly Bears")
+      {_, s} = put(s, first, "Llanowar Elves")
+      s = hogaak_graveyard(s, first, List.duplicate("Lightning Bolt", 4))
+      refute {:cast, hogaak} in options(s)
+      s = hogaak_graveyard(s, first, ["Lightning Bolt"])
+      assert {:cast, hogaak} in options(s)
+
+      s = act!(s, {:cast, hogaak})
+      assert %{kind: :pay, options: options} = decision(s)
+      refute Enum.any?(options, &match?({:tap, _}, &1))
+      refute Enum.any?(options, &match?({:mana, _}, &1))
+
+      s =
+        Enum.reduce_while(1..20, s, fn _, s ->
+          case decision(s) do
+            %{kind: :pay, options: [option | _]} -> {:cont, act!(s, option)}
+            _ -> {:halt, s}
+          end
+        end)
+
+      s = resolve(s)
+      assert [_] = named(s, "Hogaak, Arisen Necropolis")
+      assert length(State.player(s, first).exile) == 5
+
+      assert Enum.all?(
+               s.battlefield,
+               &(&1.card.name =~ "Forest" or &1.tapped or &1.card.name =~ "Hogaak")
+             )
+    end
+
+    test "cast from its owner's graveyard, which then has one card fewer to delve" do
+      {s, first, _second} = start()
+      {_, s} = put(s, first, "Grizzly Bears")
+      {_, s} = put(s, first, "Llanowar Elves")
+
+      s =
+        hogaak_graveyard(s, first, [
+          "Hogaak, Arisen Necropolis" | List.duplicate("Lightning Bolt", 4)
+        ])
+
+      [hogaak] = for o <- State.player(s, first).graveyard, o.card.name =~ "Hogaak", do: o.id
+      s = main(s, first)
+      refute {:cast_with, hogaak, :from_graveyard} in options(s)
+      s = hogaak_graveyard(s, first, ["Lightning Bolt"])
+      assert {:cast_with, hogaak, :from_graveyard} in options(s)
+    end
+  end
 end
