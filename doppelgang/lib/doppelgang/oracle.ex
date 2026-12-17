@@ -113,7 +113,7 @@ defmodule Doppelgang.Oracle do
   # "Up to two target creatures", "each of up to two other target creatures": several
   # targets with one requirement, any of which may be left out (601.2c).
   @up_to "(?:(?:each of )?up to #{@number_word} (?:other )?target [a-z, ]*?" <>
-           "(?:creature|artifact|enchantment|land|permanent|card|player)s?#{@target_suffix}*)"
+           "(?:creature|artifact|enchantment|land|permanent|card|player|spell)s?#{@target_suffix}*)"
   # "Two target artifacts, creatures, and/or lands you control": that many targets with one
   # requirement.
   @n_targets "(?:(?:two|three) target [a-z, \/]*?" <>
@@ -125,7 +125,7 @@ defmodule Doppelgang.Oracle do
   # creatures" (see `each_creature/1`).
   @each_creature "(?:each (?!of )(?:other )?(?:[a-z]+ )*?creature|each creature other than ~|all creatures|(?:other )?creatures)(?: you control| your opponents control)?"
   # A player an effect acts on.
-  @player "(?:you|each opponent|each player who controls a permanent named ~|that player|target player(?: or planeswalker)?|target opponent|that player or that planeswalker's controller)"
+  @player "(?:you|each opponent|each player who controls a permanent named ~|that player|target player(?: or planeswalker)?|up to one target player|target opponent|that player or that planeswalker's controller)"
 
   @doc """
   Every card in a cards file: `%{cards: %{name => attributes}, tokens:
@@ -2600,11 +2600,30 @@ defmodule Doppelgang.Oracle do
     sentences(rest, %{inner | effects: ctx.effects ++ [{:if_none_taken, inner.effects}]})
   end
 
+  # Subtlety: "Choose up to one target creature spell or planeswalker spell. Its owner puts it
+  # on their choice of the top or bottom of their library."
+  defp sentences(
+         [
+           "choose " <> target,
+           "its owner puts it on their choice of the top or bottom of their library" | rest
+         ],
+         ctx
+       ),
+       do:
+         sentences(
+           [
+             "the owner of #{target} puts it on their choice of the top or bottom of their library"
+           ] ++
+             rest,
+           ctx
+         )
+
   # Duress: "You choose a noncreature, nonland card from it. That player discards that card."
   defp sentences([choose, "that player discards that card" | rest], ctx) do
     case Regex.run(~r/^you choose an? ((?:non\w+(?:, )?)+) card from it$/, choose) do
       [_, kinds] ->
-        kind = known(%{"noncreature, nonland" => :noncreature_nonland}, kinds, "card kind")
+        known_kinds = %{"noncreature, nonland" => :noncreature_nonland, "nonland" => :nonland}
+        kind = known(known_kinds, kinds, "card kind")
         sentences(rest, emit(ctx, {:choose_discard, ctx.player, kind}))
 
       nil ->
@@ -3056,6 +3075,16 @@ defmodule Doppelgang.Oracle do
         {who, ctx} = player(who, ctx)
         emit(ctx, {:get_energy, energy(energy), who})
 
+      # Endurance: "up to one target player puts all the cards from their graveyard on the
+      # bottom of their library in a random order".
+      match =
+          Regex.run(
+            ~r/^(#{@player}) puts? all the cards from their graveyard on the bottom of their library in a random order$/,
+            text
+          ) ->
+        {who, ctx} = player(Enum.at(match, 1), ctx)
+        emit(ctx, {:graveyard_to_bottom, who})
+
       match = Regex.run(~r/^(#{@player}) reveals their hand$/, text) ->
         {who, ctx} = player(Enum.at(match, 1), ctx)
         emit(ctx, {:reveal_hand, who})
@@ -3219,7 +3248,7 @@ defmodule Doppelgang.Oracle do
       # of their library."
       match =
           Regex.run(
-            ~r/^the owner of (#{@target}) puts it on their choice of the top or bottom of their library$/,
+            ~r/^the owner of (#{@up_to}|#{@target}) puts it on their choice of the top or bottom of their library$/,
             text
           ) ->
         {what, ctx} = object(Enum.at(match, 1), ctx)
@@ -3741,6 +3770,11 @@ defmodule Doppelgang.Oracle do
   defp player("that player or that planeswalker's controller", ctx),
     do: player("that player", ctx)
 
+  defp player("up to one target player", ctx) do
+    i = length(ctx.targets)
+    {i, %{ctx | targets: ctx.targets ++ [{:up_to, :player}], subject: i, player: i, it: i}}
+  end
+
   defp player("that player", %{player: nil}), do: throw({:unsupported, "that player"})
   defp player("that player", ctx), do: {ctx.player, %{ctx | subject: ctx.player}}
 
@@ -3819,7 +3853,19 @@ defmodule Doppelgang.Oracle do
   # "[another] target [adjectives] [nouns] [suffixes]": the nouns say what kind of thing
   # (a permanent of some types, a player, a spell, a card in a graveyard), the adjectives
   # and suffixes filter it.
+  # "target creature spell or planeswalker spell".
   defp requirement(phrase) do
+    case Regex.run(~r/^target (\w+) spell or (\w+) spell$/, phrase) do
+      [_ | types] ->
+        known = Map.put(@types, "planeswalker", :planeswalker)
+        {:spell, [{:types, Enum.map(types, &known(known, &1, "card type"))}]}
+
+      nil ->
+        requirement_phrase(phrase)
+    end
+  end
+
+  defp requirement_phrase(phrase) do
     case Regex.run(
            ~r/^(another )?target ((?:(?:attacking or blocking|non-?\w+|tapped|untapped|attacking|blocking|modified|white|blue|black|red|green),? )*)(.+?)((?:#{@target_suffix})*)$/,
            phrase

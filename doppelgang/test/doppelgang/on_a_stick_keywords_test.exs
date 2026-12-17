@@ -56,6 +56,61 @@ defmodule Doppelgang.OnAStickKeywordsTest do
     end
   end
 
+  describe "the Incarnations' enters abilities" do
+    test "Grief: its controller chooses a nonland card, creature or not" do
+      {s, first, second} = start()
+      s = lands(s, first, "Swamp", 4)
+      {grief, s} = give(s, first, "Grief")
+      s = State.update_player(s, second, &%{&1 | hand: []})
+      {bears, s} = give(s, second, "Grizzly Bears")
+      {_land, s} = give(s, second, "Forest")
+      s = s |> main(first) |> cast(grief) |> resolve()
+      s = if decision(s).kind == :target, do: act!(s, hd(options(s))), else: s
+      s = resolve(s)
+      assert %{kind: :choose_discard, options: [{:choose, ^bears}]} = decision(s)
+      s = act!(s, {:choose, bears})
+      assert "Grizzly Bears" in graveyard(s, second)
+    end
+
+    test "Endurance: up to one target player's graveyard to the bottom of their library" do
+      {s, first, second} = start()
+      s = lands(s, first, "Forest", 3)
+      {endurance, s} = give(s, first, "Endurance")
+      {bears, s} = put(s, second, "Grizzly Bears")
+      s = State.update_player(s, second, &%{&1 | graveyard: []})
+      {_, s} = Doppelgang.State.leave_battlefield(s, State.permanent(s, bears), :graveyard)
+      library = length(State.player(s, second).library)
+      s = s |> main(first) |> cast(endurance) |> resolve()
+      assert %{kind: :target, options: options} = decision(s)
+      assert :no_target in options
+      s = s |> act!({:target, {:player, second}}) |> resolve()
+      assert State.player(s, second).graveyard == []
+      assert length(State.player(s, second).library) == library + 1
+      assert List.last(State.player(s, second).library).card.name == "Grizzly Bears"
+    end
+
+    test "Subtlety puts a creature spell on top of its owner's library" do
+      {s, first, second} = start()
+      s = lands(s, first, "Island", 4)
+      s = lands(s, second, "Forest", 2)
+      s = State.update_player(s, first, &%{&1 | hand: []})
+      {subtlety, s} = give(s, first, "Subtlety")
+      {bears, s} = give(s, second, "Grizzly Bears")
+      s = s |> pass_until(at(2, :main1)) |> cast(bears)
+      assert decision(s).player == second
+      s = act!(s, :pass)
+      s = s |> act!({:cast, subtlety}) |> pay() |> act!(:pass) |> act!(:pass)
+      # The trigger targets the creature spell still on the stack.
+      assert %{kind: :target, options: [{:target, {:spell, _}} = spell, :no_target]} = decision(s)
+      s = act!(s, spell)
+      s = s |> act!(:pass) |> act!(:pass)
+      assert %{kind: :top_or_bottom, player: ^second} = decision(s)
+      s = act!(s, :top)
+      assert [%{card: %{name: "Grizzly Bears"}} | _] = State.player(s, second).library
+      refute Enum.any?(s.stack, &(&1.card.name == "Grizzly Bears"))
+    end
+  end
+
   # Orders triggers, chooses `target` for any target asked and resolves, until the stack
   # is empty.
   defp settle(s, target) do

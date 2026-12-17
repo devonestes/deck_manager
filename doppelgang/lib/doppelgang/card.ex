@@ -165,8 +165,8 @@ defmodule Doppelgang.Card do
     * `{:counter, target}` (701.6), `{:counter_unless_pays, cost, target}`:
       unless the spell's controller pays the cost (118.12)
     * `{:reveal_hand, target}`: that player reveals their hand
-    * `{:choose_discard, target, :noncreature_nonland}`: the spell's
-      controller chooses such a card from that player's hand, and they
+    * `{:choose_discard, target, kind}` (`:noncreature_nonland` or `:nonland`): the
+      spell's controller chooses such a card from that player's hand, and they
       discard it
     * `{:discard, n, who}`: that player discards `n` cards of their choice (701.9)
     * `{:discard_hand, who}`: that player discards their hand (701.9a)
