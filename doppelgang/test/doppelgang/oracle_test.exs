@@ -45,6 +45,18 @@ defmodule Doppelgang.OracleTest do
            """) =~ "loses all abilities"
   end
 
+  test "a predefined token, tapped, created after another clause joined by and" do
+    {card, _} =
+      parse!("""
+      Test Turtle {1}
+      Creature — Turtle 1/1
+      When this creature dies, exile it and create ten tapped Treasure tokens.
+      """)
+
+    assert [%{effects: [{:exile, :source_card}, {:create_tapped_tokens, 10, "Treasure"}]}] =
+             card.triggers
+  end
+
   test "keywords, triggered abilities, reminder text and ability words" do
     {card, _} =
       parse!("""

@@ -126,3 +126,10 @@ Creature — Bird Soldier 4/3
 Flying
 Whenever this creature enters or deals combat damage to a player, exile up to one target nonland permanent. For as long as that card remains exiled, its owner may cast it.
 Whenever another player casts a spell from anywhere other than their hand, draw a card.
+
+Ancient Adamantoise {5}{G}{G}{G}
+Creature — Turtle 8/20
+Vigilance, ward {3}
+Damage isn't removed from this creature during cleanup steps.
+All damage that would be dealt to you and other permanents you control is dealt to this creature instead.
+When this creature dies, exile it and create ten tapped Treasure tokens.

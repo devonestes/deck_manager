@@ -191,11 +191,18 @@ defmodule Doppelgang.Turn do
   everyone passes, there's another cleanup step.
   """
   #
+  # Damage isn't removed from a permanent with `:keeps_damage`.
   # Effects that last "until your next turn" (detain) stay until that turn begins. Control
   # gained until end of turn goes back (layer 2): the permanent's controller changes, so
   # it's summoning sick until its controller's next turn (302.6).
   def finish_cleanup(%State{} = s) do
-    battlefield = for o <- s.battlefield, do: %{o | damage: 0, deathtouched: false}
+    battlefield =
+      for o <- s.battlefield do
+        if Characteristics.has?(s, o, :keeps_damage),
+          do: o,
+          else: %{o | damage: 0, deathtouched: false}
+      end
+
     returned = for %{control: p, object: id} <- s.effects, do: {id, p}
 
     battlefield =

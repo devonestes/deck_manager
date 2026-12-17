@@ -11,6 +11,9 @@ defmodule Doppelgang.Damage do
       source's controller gain that much life.
     * 615: prevented damage isn't dealt at all; protection (702.16e)
       prevents damage from sources with its quality.
+    * 614.1b: damage redirected to a permanent with `:takes_your_damage`
+      ("all damage that would be dealt to you and other permanents you
+      control is dealt to this creature instead") is dealt to it.
 
   `source` is the object dealing the damage: a permanent in combat, or the
   spell on the stack. The event is `{kind, source_name, target, amount}`,
@@ -39,6 +42,7 @@ defmodule Doppelgang.Damage do
     {s, done, phantoms} =
       dealt
       |> Enum.filter(fn {_source, _target, amount} -> amount > 0 end)
+      |> Enum.map(fn {source, target, amount} -> {source, redirected(s, target), amount} end)
       |> Enum.reduce({s, [], []}, fn {source, target, amount}, {s, done, phantoms} ->
         source = dealer(s, source)
 
@@ -82,6 +86,26 @@ defmodule Doppelgang.Damage do
       # "Whenever enchanted creature deals damage" sees `{:deals_damage, ...}`.
       |> State.event({:deals_damage, id, total, kind})
     end)
+  end
+
+  # 614.1b: "All damage that would be dealt to you and other permanents you control is
+  # dealt to this creature instead" (`:takes_your_damage`); with several, the first.
+  defp redirected(s, target) do
+    controller =
+      case target do
+        {:player, p} -> p
+        {:permanent, id} -> State.permanent(s, id) && State.permanent(s, id).controller
+        _ -> nil
+      end
+
+    taker =
+      controller != nil &&
+        Enum.find(s.battlefield, fn o ->
+          o.controller == controller and target != {:permanent, o.id} and
+            Characteristics.has?(s, o, :takes_your_damage)
+        end)
+
+    if taker, do: {:permanent, taker.id}, else: target
   end
 
   @doc "Removes a +1/+1 counter from a permanent, if it has one."

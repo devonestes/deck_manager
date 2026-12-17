@@ -931,6 +931,15 @@ defmodule Doppelgang.Oracle do
 
         {add(card, :triggers, [evolve]), spell_text, tokens}
 
+      # 514.2: its damage stays (`Doppelgang.Turn.finish_cleanup/1`).
+      line == "Damage isn't removed from ~ during cleanup steps." ->
+        {add(card, :keywords, [:keeps_damage]), spell_text, tokens}
+
+      # 614.1b: a redirection effect, onto itself (`Doppelgang.Damage`).
+      line ==
+          "All damage that would be dealt to you and other permanents you control is dealt to ~ instead." ->
+        {add(card, :keywords, [:takes_your_damage]), spell_text, tokens}
+
       # 615.1: a prevention effect on itself, which removes a +1/+1 counter each time.
       line == "If damage would be dealt to ~, prevent that damage. Remove a +1/+1 counter from ~." ->
         {add(card, :keywords, [:phantom]), spell_text, tokens}
@@ -2626,7 +2635,7 @@ defmodule Doppelgang.Oracle do
         :clauses ->
           sentence
           |> String.split(
-            ~r/,? then |,? and (?=you |draws? |loses? |gains? \d|discards? |tap |put an? stun counter )/
+            ~r/,? then |,? and (?=you |draws? |loses? |gains? \d|discards? |tap |put an? stun counter |create )/
           )
           |> Enum.reduce(ctx, &clause(may(&1), &2))
 
@@ -3331,10 +3340,12 @@ defmodule Doppelgang.Oracle do
       (match = Regex.run(~r/^create #{@number} of those tokens$/, text)) && ctx.token ->
         emit(ctx, {:create_tokens, number(Enum.at(match, 1)), ctx.token})
 
-      # 111.10: predefined tokens; 701.16a: investigating creates a Clue.
-      match = Regex.run(~r/^create #{@number} (\w+) tokens?$/, text) ->
-        [_, n, name] = match
-        predefined(name, number(n), ctx)
+      # 111.10: predefined tokens ("create ten tapped Treasure tokens"); 701.16a:
+      # investigating creates a Clue.
+      match = Regex.run(~r/^create #{@number} (tapped )?(\w+) tokens?$/, text) ->
+        [_, n, tapped, name] = match
+        kind = if tapped == "", do: :create_tokens, else: :create_tapped_tokens
+        predefined(name, number(n), ctx, kind)
 
       # 701.28a: "then transform this creature".
       text == "transform ~" ->
@@ -3391,12 +3402,12 @@ defmodule Doppelgang.Oracle do
       "Map\nArtifact — Map\n{1}, {T}, Sacrifice this artifact: Target creature you control explores. Activate only as a sorcery."
   }
 
-  defp predefined(name, n, ctx) do
+  defp predefined(name, n, ctx, kind \\ :create_tokens) do
     text = Map.get(@predefined, name) || throw({:unsupported, "#{name} token"})
     {:ok, token, %{}} = parse(text)
     token = token |> Map.drop([:name, :mana_cost]) |> Map.put(:colours, [])
     ctx = %{ctx | tokens: Map.put(ctx.tokens, name, token), token: name}
-    emit(ctx, {:create_tokens, n, name})
+    emit(ctx, {kind, n, name})
   end
 
   defp colour(word), do: known(@colours, word, "colour")

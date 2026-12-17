@@ -640,4 +640,39 @@ defmodule Doppelgang.OnAStickR3RestATest do
       assert hand_size(s, first) == before
     end
   end
+
+  describe "Ancient Adamantoise" do
+    test "damage to you and your other permanents is dealt to it, and stays marked" do
+      {s, first, second} = start()
+      s = lands(s, second, "Mountain", 2)
+      {turtle, s} = put(s, first, "Ancient Adamantoise")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {bolt, s} = give(s, second, "Lightning Bolt")
+      {other, s} = give(s, second, "Lightning Bolt")
+      s = pass_until(s, at(2, :main1))
+      before = life(s, first)
+
+      s = s |> act!({:cast, bolt}) |> act!({:target, {:player, first}}) |> pay() |> resolve()
+      s = s |> act!({:cast, other}) |> act!({:target, {:permanent, bears}}) |> pay() |> resolve()
+      assert life(s, first) == before
+      assert on_battlefield?(s, bears)
+      assert State.permanent(s, turtle).damage == 6
+
+      s = pass_until(s, at(3, :upkeep))
+      assert State.permanent(s, turtle).damage == 6
+    end
+
+    test "dies: exiled, and ten tapped Treasures" do
+      {s, first, _second} = start()
+      {turtle, s} = put(s, first, "Ancient Adamantoise")
+      s = State.update_permanent(s, turtle, &%{&1 | damage: 20})
+      s = pass_until(s, &(&1.stack != [] or &1.pending != nil))
+      s = resolve(s)
+      refute on_battlefield?(s, turtle)
+      assert [%{card: %{name: "Ancient Adamantoise"}}] = State.player(s, first).exile
+      treasures = named(s, "Treasure")
+      assert length(treasures) == 10
+      assert Enum.all?(treasures, & &1.tapped)
+    end
+  end
 end

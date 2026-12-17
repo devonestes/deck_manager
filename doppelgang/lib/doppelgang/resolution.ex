@@ -1672,6 +1672,12 @@ defmodule Doppelgang.Resolution do
     State.event(s, {:return_from_graveyard, owner, card.card.name})
   end
 
+  # "When this creature dies, exile it".
+  defp apply_effect(s, {:exile, _}, _spell, {:card, owner, id}) do
+    {card, s} = State.move(s, owner, :graveyard, id, :exile)
+    State.event(s, {:exile_from_graveyard, owner, card.card.name})
+  end
+
   defp apply_effect(s, {:lose_life_toughness, _}, spell, {:permanent, id}) do
     n = max(Characteristics.toughness(s, State.permanent(s, id)), 0)
     apply_effect(s, {:lose_life, n, :you}, spell, {:player, spell.controller})
