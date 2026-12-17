@@ -62,7 +62,9 @@ defmodule Doppelgang.Card do
   cost {n} less ("Instant and sorcery spells you cast cost {1} less").
   305.2: `extra_land_plays` on a permanent lets its controller play that many
   more lands each of their turns, and `lands_from_graveyard` lets them play
-  lands from their graveyard.
+  lands from their graveyard; `graveyard_retrace`, a requirement, gives the
+  cards in its controller's graveyard that fit it retrace during their turn
+  (702.81a: Six).
 
   `echo` is its echo cost (702.30): mana paid at its controller's first
   upkeep with it, or it's sacrificed.
@@ -300,6 +302,7 @@ defmodule Doppelgang.Card do
     spell_cost_reduction: nil,
     extra_land_plays: 0,
     lands_from_graveyard: false,
+    graveyard_retrace: nil,
     echo: nil,
     spell_face: nil,
     back: nil,

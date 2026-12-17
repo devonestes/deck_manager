@@ -98,9 +98,11 @@ defmodule Doppelgang.Casting do
           do: {:cast_with, object.id, kind}
 
     # 702.138a escape, 702.81a retrace: from the graveyard.
+    retrace = granted_retrace(s, p)
+
     from_graveyard =
       for object <- State.player(s, p).graveyard,
-          method <- graveyard_methods(object.card),
+          method <- graveyard_methods(object, retrace),
           timely?(s, p, object.card),
           castable?(s, p, object, method),
           do: {:cast_with, object.id, method}
@@ -161,8 +163,19 @@ defmodule Doppelgang.Casting do
         do: {:play_exiled_land, object.id}
   end
 
-  defp graveyard_methods(card) do
-    if(card.escape, do: [:escape], else: []) ++ if card.retrace, do: [:retrace], else: []
+  defp graveyard_methods(%{card: card} = object, retrace) do
+    retrace? = card.retrace or {:card, object.id} in retrace
+    if(card.escape, do: [:escape], else: []) ++ if retrace?, do: [:retrace], else: []
+  end
+
+  # 702.81a: Six, "During your turn, nonland permanent cards in your graveyard have retrace".
+  defp granted_retrace(s, p) do
+    for o <- s.battlefield,
+        o.controller == p and s.active == p,
+        requirement = o.card.graveyard_retrace,
+        requirement != nil,
+        card <- Target.candidates(s, requirement, p, nil, nil),
+        do: card
   end
 
   @doc """

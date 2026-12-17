@@ -175,4 +175,37 @@ defmodule Doppelgang.OnAStickZonesTest do
     assert Doppelgang.Oracle.Object.requirement(object) ==
              {:ok, {:card_in_your_graveyard, [:creature, {:subtype, :spacecraft}]}}
   end
+
+  describe "Six" do
+    test "during your turn, nonland permanent cards in your graveyard have retrace" do
+      {s, first, _} = start()
+      {_six, s} = put(s, first, "Six")
+      {bears, s} = bury(s, first, "Grizzly Bears")
+      {bolt, s} = bury(s, first, "Lightning Bolt")
+      {plains, s} = bury(s, first, "Plains")
+      {forest, s} = give(s, first, "Forest")
+      s = s |> lands(first, "Forest", 2) |> main(first)
+      assert {:cast_with, bears, :retrace} in options(s)
+      refute {:cast_with, bolt, :retrace} in options(s)
+      refute {:cast_with, plains, :retrace} in options(s)
+      s = s |> act!({:cast_with, bears, :retrace}) |> act!({:discard, forest}) |> pay()
+      s = resolve(s)
+      assert Enum.any?(s.battlefield, &(&1.card.name == "Grizzly Bears"))
+      assert "Forest" in graveyard(s, first)
+    end
+
+    test "not during an opponent's turn" do
+      {s, first, second} = start()
+      {_six, s} = put(s, first, "Six")
+      {bears, s} = bury(s, first, "Grizzly Bears")
+      {_forest, s} = give(s, first, "Forest")
+
+      s =
+        s
+        |> lands(first, "Forest", 2)
+        |> pass_until(&(&1.active == second and &1.priority == first))
+
+      refute {:cast_with, bears, :retrace} in options(s)
+    end
+  end
 end

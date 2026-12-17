@@ -606,6 +606,21 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^~ escapes with #{@number} \+1\/\+1 counters? on it\.$/, line) ->
         {Map.put(card, :escapes_with, %{p1p1: number(Enum.at(match, 1))}), spell_text, tokens}
 
+      # 702.81a: "During your turn, nonland permanent cards in your graveyard have
+      # retrace": cards in its controller's graveyard that fit, while it's their turn.
+      match = Regex.run(~r/^During your turn, (.+) have retrace\.$/, line) ->
+        words = Lexer.lex(String.downcase(Enum.at(match, 1)))
+
+        # "Cards in your graveyard" (as a quantity counts them): the cards there that fit.
+        with {:ok, object, [{:word, "in"}, {:word, "your"}, {:word, "graveyard"}]} <-
+               Object.parse(words),
+             object = %{object | qualifiers: object.qualifiers ++ [:from_your_graveyard]},
+             {:ok, requirement} <- Object.requirement(object) do
+          {Map.put(card, :graveyard_retrace, requirement), spell_text, tokens}
+        else
+          _ -> throw({:unsupported, line})
+        end
+
       # 702.81a retrace, 702.88a rebound.
       line in ["Retrace", "Rebound"] ->
         {Map.put(
