@@ -106,14 +106,34 @@ defmodule Doppelgang.Oracle.Object do
   def requirement(%__MODULE__{determiner: :any_target}), do: {:ok, :any}
 
   def requirement(%__MODULE__{} = object) do
-    filters = if(object.other, do: [:another], else: []) ++ object.adjectives ++ object.qualifiers
-
     nouns =
       case object.nouns do
         [first | rest] -> [first | Enum.reject(rest, &(&1 == [{:type, :planeswalker}]))]
       end
 
+    {subtypes, nouns} = subtype_modifiers(nouns)
+
+    filters =
+      if(object.other, do: [:another], else: []) ++
+        object.adjectives ++
+        if(subtypes == [], do: [], else: [{:subtypes, subtypes}]) ++ object.qualifiers
+
     kind(nouns, filters)
+  end
+
+  # "Elf creature", "Angel or Human creature card": subtypes before a card type say which
+  # creature types it may have (one of them, 205.3).
+  defp subtype_modifiers(nouns) do
+    {init, [last]} = Enum.split(nouns, -1)
+    {leading, rest} = Enum.split_while(last, &match?({:subtype, _}, &1))
+
+    with [_ | _] <- leading,
+         [{:type, _} | _] <- rest,
+         true <- Enum.all?(init, &match?([{:subtype, _}], &1)) do
+      {Enum.map(List.flatten(init) ++ leading, fn {:subtype, s} -> s end), [rest]}
+    else
+      _ -> {[], nouns}
+    end
   end
 
   ## Determiners

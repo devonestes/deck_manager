@@ -50,18 +50,18 @@ defmodule Doppelgang.Oracle do
   # "target ..." as printed: what's targeted (115), see `Doppelgang.Target`. This only
   # finds where the phrase ends; `requirement/1` reads it, word by word.
   @target_suffix "(?: from your graveyard| from a graveyard| from graveyards| an opponent controls| you control| you don't control| defending player controls" <>
-                   "| with (?:total power and toughness|power|mana value) \\d+ or less| with power \\d+ or greater| with mana value X| without flying)"
-  @target "(?:any target|(?:another )?target (?:non-[A-Z]\\w+ )?[a-z, ]*?" <>
-            "(?:creature|artifact|enchantment|land|permanent|player|opponent|spell or ability|spell|ability|card|planeswalker|Plains|Island|Swamp|Mountain|Forest)" <>
+                   "| with (?:total power and toughness|power|mana value) \\d+ or less| with power \\d+ or greater| with mana value X| without #{@keyword})"
+  @target "(?:any target|(?:another )?target [\\w, \/-]*?" <>
+            "(?:creature|artifact|enchantment|land|permanent|player|opponent|spell or ability|spell|ability|card|planeswalker|[A-Z][a-z]+)" <>
             "#{@target_suffix}*)"
   # "Up to two target creatures", "each of up to two other target creatures": several
   # targets with one requirement, any of which may be left out (601.2c).
-  @up_to "(?:(?:each of )?up to #{@number_word} (?:other )?target [a-z, ]*?" <>
-           "(?:creature|artifact|enchantment|land|permanent|card|player|spell)s?#{@target_suffix}*)"
+  @up_to "(?:(?:each of )?up to #{@number_word} (?:other )?target [\\w, \/-]*?" <>
+           "(?:creature|artifact|enchantment|land|permanent|card|player|spell|[A-Z][a-z]+)s?#{@target_suffix}*)"
   # "Two target artifacts, creatures, and/or lands you control": that many targets with one
   # requirement.
-  @n_targets "(?:(?:two|three) target [a-z, \/]*?" <>
-               "(?:creature|artifact|land|permanent|card|player)s#{@target_suffix}*)"
+  @n_targets "(?:(?:two|three) target [\\w, \/-]*?" <>
+               "(?:creature|artifact|enchantment|land|permanent|card|player|[A-Z][a-z]+)s#{@target_suffix}*)"
   # An object an effect acts on: a target, or one already mentioned.
   @object "(?:#{@up_to}|#{@n_targets}|#{@target}|it|~|that permanent|that creature|that card|enchanted creature|enchanted permanent|equipped creature)"
   # Every creature of a kind, not targeted: "each other creature you control", "each artifact

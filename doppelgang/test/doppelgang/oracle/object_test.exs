@@ -71,6 +71,16 @@ defmodule Doppelgang.Oracle.ObjectTest do
              {:ok, {:card_in_your_graveyard, [:permanent]}}
   end
 
+  test "subtypes before a card type" do
+    assert requirement("target Elf creature") == {:ok, {:creature, [{:subtypes, [:elf]}]}}
+
+    assert requirement("target Angel or Human creature card from your graveyard") ==
+             {:ok, {:card_in_your_graveyard, [:creature], [{:subtypes, [:angel, :human]}]}}
+
+    # A creature card or a Spacecraft card: not one card type with subtypes.
+    assert requirement("target creature or Spacecraft card from your graveyard") == :error
+  end
+
   test "objects that aren't targeted" do
     assert {:ok, %Object{determiner: :each, other: true, plural: false} = each} =
              Object.read("each other artifact creature you control")
