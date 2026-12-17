@@ -383,12 +383,9 @@ defmodule Doppelgang.Casting do
   # 702.81a: retrace, its mana cost and discarding a land card.
   def costs(card, :retrace), do: {card.mana_cost, card.additional_costs ++ [{:discard_a, :land}]}
   def costs(card, :foretold), do: {card.foretell, card.additional_costs}
-  # "Without paying its mana cost" (601.2f: its mana cost is no cost), as rebound casts it
-  # (702.88a).
+  # "Without paying its mana cost" (601.2f: its mana cost is no cost), as rebound (702.88a)
+  # and discover (701.57a) cast it.
   def costs(card, :free), do: {[], card.additional_costs}
-
-  # "Cast it without paying its mana cost" (discover, 701.57a; 118.9).
-  def costs(card, :without_paying), do: {[], card.additional_costs}
 
   def costs(card, kind) do
     %{cost: cost} = Enum.find(card.alternative_costs, &(&1.kind == kind))

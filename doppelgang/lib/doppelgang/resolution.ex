@@ -1250,17 +1250,17 @@ defmodule Doppelgang.Resolution do
 
   # "You may [action]. If you do, ... If you don't, ...": its controller's choice, if the
   # action can be done (608.2c-d); if it can't, it isn't done.
-  defp run(s, spell, [{:may, action, then, otherwise} | rest]) do
+  # "Any opponent may ..." (`who` `:opponent`): with two players, the opponent's choice, and
+  # they do it.
+  defp run(s, spell, [{:may, who, action, then, otherwise} | rest]) do
     s = %{s | moment: s.moment + 1}
-    choice = {:may, spell.controller, action, then, otherwise}
-    may(s, spell, choice, rest)
-  end
 
-  # "Any opponent may ...": with two players, the opponent's choice, and they do it.
-  defp run(s, spell, [{:may, :opponent, action, then, otherwise} | rest]) do
-    s = %{s | moment: s.moment + 1}
-    opponent = Enum.find(s.order, &(&1 != spell.controller))
-    may(s, spell, {:may, opponent, action, then, otherwise}, rest)
+    p =
+      if who == :opponent,
+        do: Enum.find(s.order, &(&1 != spell.controller)),
+        else: spell.controller
+
+    may(s, spell, {:may, p, action, then, otherwise}, rest)
   end
 
   defp run(s, spell, [{:if_none_taken, effects} | rest]) do
@@ -1969,7 +1969,6 @@ defmodule Doppelgang.Resolution do
   defp target_index({:cast_card, _which, _pay}), do: nil
   defp target_index({:discover, _n}), do: :you
   defp target_index({:extra_end_step}), do: nil
-  defp target_index({:cast_discovered, _id}), do: :you
   defp target_index({:discovered_to_hand, _id}), do: :you
   defp target_index({:warp_exile, i}), do: i
   defp target_index({:double_counters, _kind, i}), do: i
@@ -3325,7 +3324,7 @@ defmodule Doppelgang.Resolution do
   # 701.57a: discover N: exile cards from the top of the library until a nonland card with
   # mana value N or less; cast it without paying its mana cost or put it into the hand; the
   # rest go on the bottom in a random order.
-  defp apply_effect(s, {:discover, n}, _spell, {:player, p}) do
+  defp apply_effect(s, {:discover, n}, spell, {:player, p}) do
     {found, exiled, s} = discover_exile(s, p, n, [])
     {exiled, rng} = shuffled(exiled, s.rng)
 
@@ -3340,10 +3339,10 @@ defmodule Doppelgang.Resolution do
         s
 
       id ->
-        card = Enum.find(State.player(s, p).exile, &(&1.id == id))
+        cast = {:cast_card, {:card, id}, :free}
 
-        if Casting.castable?(s, p, card, :without_paying),
-          do: {:choice, {:may, p, [{:cast_discovered, id}], [], [{:discovered_to_hand, id}]}, s},
+        if possible?(s, spell, p, cast),
+          do: {:choice, {:may, p, [cast], [], [{:discovered_to_hand, id}]}, s},
           else: s |> State.move(p, :exile, id, :hand) |> elem(1)
     end
   end
@@ -3351,12 +3350,6 @@ defmodule Doppelgang.Resolution do
   # 500.8: another end step after this one.
   defp apply_effect(s, {:extra_end_step}, _spell, nil),
     do: %{s | extra_end_steps: s.extra_end_steps + 1}
-
-  # As with rebound, the ability leaves the stack first, then the card is cast (608.2g).
-  defp apply_effect(s, {:cast_discovered, id}, spell, {:player, p}) do
-    s = %{s | stack: Enum.reject(s.stack, &(&1.id == spell.id)), pending: nil}
-    Casting.cast_by_effect(s, p, id, :without_paying)
-  end
 
   defp apply_effect(s, {:discovered_to_hand, id}, _spell, {:player, p}),
     do: s |> State.move(p, :exile, id, :hand) |> elem(1)

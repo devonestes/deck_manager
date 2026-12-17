@@ -236,7 +236,10 @@ defmodule Doppelgang.LandsTest do
       {tusker, s} = give(s, first, "Krosan Tusker")
       s = s |> main_after_land(first) |> act!({:activate_in_hand, tusker, 0}) |> pay()
 
-      assert [%{ability: %{effects: [{:may, [{:search_land, _, :hand}], [], []}]}}, _cycling] =
+      assert [
+               %{ability: %{effects: [{:may, :you, [{:search_land, _, :hand}], [], []}]}},
+               _cycling
+             ] =
                s.stack
 
       s = s |> resolve() |> act!(:yes)

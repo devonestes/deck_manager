@@ -25,7 +25,8 @@ defmodule Doppelgang.OptionalActionTest do
     assert [
              %{
                effects: [
-                 {:may, [{:sacrifice_one, {:creature, [:another]}}], [], [{:lose_life, 2, :you}]}
+                 {:may, :you, [{:sacrifice_one, {:creature, [:another]}}], [],
+                  [{:lose_life, 2, :you}]}
                ]
              }
            ] = card.triggers

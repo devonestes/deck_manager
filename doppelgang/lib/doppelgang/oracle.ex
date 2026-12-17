@@ -471,7 +471,7 @@ defmodule Doppelgang.Oracle do
           for :extort <- keywords,
               do:
                 trigger(on("you cast a spell"), [], [
-                  {:may, [{:pay_mana, [{:hybrid, :W, :B}]}],
+                  {:may, :you, [{:pay_mana, [{:hybrid, :W, :B}]}],
                    [{:lose_life, 1, :each_opponent}, {:gain_life, 1, :you}], []}
                 ])
 
@@ -924,7 +924,7 @@ defmodule Doppelgang.Oracle do
       line == "Provoke" ->
         provoke =
           trigger(on("~ attacks"), [{:creature, [{:controller, :opponent}]}], [
-            {:may, [{:provoke, 0}], [], []}
+            {:may, :you, [{:provoke, 0}], [], []}
           ])
 
         {add(card, :triggers, [provoke]), spell_text, tokens}
@@ -1446,7 +1446,7 @@ defmodule Doppelgang.Oracle do
     Enum.any?(effects, fn
       {:return_source_to_battlefield, _, _} -> true
       {:return_source_to_hand} -> true
-      {:may, action, then, _} -> returns_source?(action ++ then)
+      {:may, _who, action, then, _} -> returns_source?(action ++ then)
       _ -> false
     end)
   end
@@ -2345,7 +2345,7 @@ defmodule Doppelgang.Oracle do
 
     outside =
       for effect <- ctx.effects,
-          not match?({:may, [{:sacrifice_one, _}], _, _}, effect),
+          not match?({:may, _, [{:sacrifice_one, _}], _, _}, effect),
           do: effect
 
     if inspect(outside) =~ ":sacrificed_power",
@@ -2490,7 +2490,7 @@ defmodule Doppelgang.Oracle do
       ctx =
         if may == "",
           do: %{inner | effects: ctx.effects ++ [choice | inner.effects]},
-          else: %{inner | effects: ctx.effects ++ [{:may, [choice], inner.effects, []}]}
+          else: %{inner | effects: ctx.effects ++ [{:may, :you, [choice], inner.effects, []}]}
 
       sentences(rest, ctx)
     else
@@ -2906,7 +2906,7 @@ defmodule Doppelgang.Oracle do
     |> Enum.reverse()
     |> Enum.find_value(fn
       {:destroy, i} when is_integer(i) -> i
-      {:may, actions, _, _} -> last_destroyed(actions)
+      {:may, _who, actions, _, _} -> last_destroyed(actions)
       _ -> nil
     end)
   end
@@ -3294,7 +3294,7 @@ defmodule Doppelgang.Oracle do
   defp land_type(name), do: known(@land_mana_names, String.downcase(name), "land type")
 
   # "You may" (an optional action): its controller's choice as it resolves, the term
-  # `Doppelgang.Resolution` resolves: `{:may, action, if_done, if_not}`.
+  # `Doppelgang.Resolution` resolves: `{:may, who, action, if_done, if_not}`.
   defp optional(%Optional{} = optional, ctx) do
     outer = ctx.effects
     {action, ctx} = optional_action(optional.action, %{ctx | effects: []})
@@ -3325,13 +3325,7 @@ defmodule Doppelgang.Oracle do
           {inner.effects, inner}
       end
 
-    may =
-      case optional.who do
-        :you -> {:may, action, then, otherwise}
-        who -> {:may, who, action, then, otherwise}
-      end
-
-    %{ctx | effects: outer ++ [may]}
+    %{ctx | effects: outer ++ [{:may, optional.who, action, then, otherwise}]}
   end
 
   defp optional_action({:pay, {:mana, cost}}, ctx), do: {[{:pay_mana, cost}], ctx}
@@ -3485,7 +3479,7 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^(.+) unless you pay (\d+) life$/, text) ->
         [_, then, n] = match
         inner = clause(then, %{ctx | effects: []})
-        effect = {:may, [{:pay_life, String.to_integer(n)}], [], inner.effects}
+        effect = {:may, :you, [{:pay_life, String.to_integer(n)}], [], inner.effects}
         emit(%{inner | effects: ctx.effects}, effect)
 
       # Iron Apprentice: the counters it had as it last existed (603.10a).

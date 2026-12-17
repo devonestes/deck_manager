@@ -134,7 +134,9 @@ defmodule Doppelgang.OracleTest do
                when: {:cycle, :self, %{}},
                targets: [],
                # 701.19b: choosing not to search doesn't shuffle either.
-               effects: [{:may, [{:search_land, %{types: :any, basic: true}, :hand}], [], []}]
+               effects: [
+                 {:may, :you, [{:search_land, %{types: :any, basic: true}, :hand}], [], []}
+               ]
              }
            ]
 
@@ -244,7 +246,13 @@ defmodule Doppelgang.OracleTest do
       Whenever this creature attacks, you may pay {E}{E}. If you do, put a +1/+1 counter on it.
       """)
 
-    assert [%{effects: [{:may, [{:pay_energy, 2}], [{:put_counters, :p1p1, 1, :source}], []}]}] =
+    assert [
+             %{
+               effects: [
+                 {:may, :you, [{:pay_energy, 2}], [{:put_counters, :p1p1, 1, :source}], []}
+               ]
+             }
+           ] =
              grubs.triggers
 
     {discharge, _} =
@@ -271,10 +279,10 @@ defmodule Doppelgang.OracleTest do
       """)
 
     assert [
-             %{when: {:enters, :self, %{}}, effects: [{:may, [{:draw, 1, :you}], [], []}]},
+             %{when: {:enters, :self, %{}}, effects: [{:may, :you, [{:draw, 1, :you}], [], []}]},
              %{
                when: {:attacks, :self, %{}},
-               effects: [{:may, [{:discard, 1, :you}], [{:draw, 1, :you}], []}]
+               effects: [{:may, :you, [{:discard, 1, :you}], [{:draw, 1, :you}], []}]
              },
              %{
                when: {:deals_damage, :self, %{damage: :combat, to: :player}},

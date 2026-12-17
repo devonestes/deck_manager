@@ -50,7 +50,7 @@ defmodule Doppelgang.Decision do
       as for `:pay`; context `%{cost: cost_left}`. `:pay` likewise, without
       `:decline`, for a payment chosen as a spell or ability resolves
     * `:may` (an optional action as a spell or ability resolves, "you may
-      ...", see `Doppelgang.Card`'s `{:may, action, if_done, if_not}`):
+      ...", see `Doppelgang.Card`'s `{:may, who, action, if_done, if_not}`):
       `:yes` or `:no`, offered only if the action can be done; context
       `%{action: action, effects: action ++ if_done, source: stack_id}`.
       Having said yes to sacrificing, the player chooses which (`:sacrifice`,

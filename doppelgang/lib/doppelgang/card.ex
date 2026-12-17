@@ -201,9 +201,9 @@ defmodule Doppelgang.Card do
     * `{:adapt, n}`: n +1/+1 counters on its source, if it has none (701.46)
     * `{:untap, target}` (701.26b)
     * `{:fight, target, target}` (701.14)
-    * `{:may, action, if_done, if_not}`: an optional action, "you may
+    * `{:may, who, action, if_done, if_not}`: an optional action, "you may
       [action]. If you do, [if_done]. If you don't, [if_not]" (608.2c-d;
-      603.5 in a triggered ability). Its controller chooses as it resolves,
+      603.5 in a triggered ability). `who` (`:you`, its controller) chooses as it resolves,
       and may choose to only if the action can be done; `if_done` happens
       only if it was, `if_not` otherwise. The action is a list of effects,
       or one cost: `{:pay_mana, cost}` (paid a step at a time, as when
@@ -211,9 +211,9 @@ defmodule Doppelgang.Card do
       n}` (119.4: only with that much life; "tap ~ unless you pay 1 life" is
       paying it or not), `{:sacrifice_one, requirement}` (one they control
       that fits, of their choice), or `{:remove_counters, kind, n, target}`
-      (only with n of them). `{:may, :opponent, action, if_done, if_not}`:
-      the same, "any opponent may [action]. If they do, ...", chosen and done
-      by the opponent (with two players, the one opponent)
+      (only with n of them). With `who` `:opponent`, "any opponent may
+      [action]. If they do, ...": chosen and done by the opponent (with two
+      players, the one opponent)
     * `{:each_chosen, {min, max}, requirement, actions}`: "tap X untapped Myr
       you control", "sacrifice any number of other creatures": the player
       chooses between min and max permanents that fit as it resolves, X
