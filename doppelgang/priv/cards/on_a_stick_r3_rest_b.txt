@@ -1,0 +1,197 @@
+Welcoming Vampire {2}{W}
+Creature — Vampire 2/3
+Flying
+Whenever one or more other creatures you control with power 2 or less enter, draw a card. This ability triggers only once each turn.
+
+Teysa, Opulent Oligarch {1}{W}{B}
+Legendary Creature — Human Advisor 2/3
+Deathtouch
+At the beginning of your end step, investigate for each opponent who lost life this turn.
+Whenever a Clue you control is put into a graveyard from the battlefield, create a 1/1 white and black Spirit creature token with flying. This ability triggers only once each turn.
+
+Sower of Temptation {2}{U}{U}
+Creature — Faerie Wizard 2/2
+Flying
+When this creature enters, gain control of target creature for as long as this creature remains on the battlefield.
+
+Soulherder {1}{W}{U}
+Creature — Spirit 1/1
+Whenever a creature is exiled from the battlefield, put a +1/+1 counter on this creature.
+At the beginning of your end step, you may exile another target creature you control, then return that card to the battlefield under its owner's control.
+
+Zurgo Stormrender {R}{W}{B}
+Legendary Creature — Orc Warrior 3/3
+Mobilize 1 (Whenever this creature attacks, create a tapped and attacking 1/1 red Warrior creature token. Sacrifice it at the beginning of the next end step.)
+Whenever a creature token you control leaves the battlefield, draw a card if it was attacking. Otherwise, each opponent loses 1 life.
+
+Raffine, Scheming Seer {W}{U}{B}
+Legendary Creature — Sphinx Demon 1/4
+Flying, ward {1}
+Whenever you attack, target attacking creature connives X, where X is the number of attacking creatures. (Draw X cards, then discard X cards. Put a +1/+1 counter on that creature for each nonland card discarded this way.)
+
+Renata, Called to the Hunt {2}{G}{G}
+Legendary Enchantment Creature — Demigod */3
+Renata's power is equal to your devotion to green. (Each {G} in the mana costs of permanents you control counts toward your devotion to green.)
+Each other creature you control enters with an additional +1/+1 counter on it.
+
+Verdurous Gearhulk {3}{G}{G}
+Artifact Creature — Construct 4/4
+Trample
+When this creature enters, distribute four +1/+1 counters among any number of target creatures you control.
+
+Omnivorous Flytrap {2}{G}
+Creature — Plant 2/4
+Delirium — Whenever this creature enters or attacks, if there are four or more card types among cards in your graveyard, distribute two +1/+1 counters among one or two target creatures. Then if there are six or more card types among cards in your graveyard, double the number of +1/+1 counters on those creatures.
+
+Noxious Gearhulk {4}{B}{B}
+Artifact Creature — Construct 5/4
+Menace
+When this creature enters, you may destroy another target creature. If a creature is destroyed this way, you gain life equal to its toughness.
+
+Mikey & Leo, Chaos & Order {G/W}{G/W}
+Legendary Creature — Mutant Ninja Turtle 2/2
+Whenever you put a counter on a creature you control, draw a card. This ability triggers only once each turn.
+
+Stalactite Stalker {B}
+Creature — Goblin Rogue 1/1
+Menace
+At the beginning of your end step, if you descended this turn, put a +1/+1 counter on this creature. (You descended if a permanent card was put into your graveyard from anywhere.)
+{2}{B}, Sacrifice this creature: Target creature gets -X/-X until end of turn, where X is this creature's power.
+
+Typhoid Mary, Fractured {1}{B}{R}
+Legendary Creature — Mutant Villain 3/3
+Whenever Typhoid Mary attacks, choose one at random. If you discarded a card this turn, you choose one instead.
+• Mary — Create a Treasure token.
+• Typhoid Mary — Draw a card.
+• Bloody Mary — Each opponent loses 2 life and you gain 2 life.
+
+Thalia and The Gitrog Monster {1}{W}{B}{G}
+Legendary Creature — Human Frog Horror 4/4
+First strike, deathtouch
+You may play an additional land on each of your turns.
+Creatures and nonbasic lands your opponents control enter tapped.
+Whenever Thalia and The Gitrog Monster attacks, sacrifice a creature or land, then draw a card.
+
+Skyclave Apparition {1}{W}{W}
+Creature — Kor Spirit 2/2
+When this creature enters, exile up to one target nonland, nontoken permanent you don't control with mana value 4 or less.
+When this creature leaves the battlefield, the exiled card's owner creates an X/X blue Illusion creature token, where X is the mana value of the exiled card.
+
+Olivia, Mobilized for War {1}{B}{R}
+Legendary Creature — Vampire Knight 3/3
+Flying
+Whenever another creature you control enters, you may discard a card. If you do, put a +1/+1 counter on that creature, it gains haste until end of turn, and it becomes a Vampire in addition to its other types.
+
+Preacher of the Schism {2}{B}
+Creature — Vampire Cleric 2/4
+Deathtouch
+Whenever this creature attacks the player with the most life or tied for most life, create a 1/1 white Vampire creature token with lifelink.
+Whenever this creature attacks while you have the most life or are tied for most life, you draw a card and you lose 1 life.
+
+Sovereign Okinec Ahau {2}{G}{W}
+Legendary Creature — Cat Noble 3/4
+Ward {2}
+Whenever Sovereign Okinec Ahau attacks, for each creature you control with power greater than that creature's base power, put a number of +1/+1 counters on that creature equal to the difference.
+
+Surge Engine {2}
+Artifact Creature — Construct 3/2
+Defender
+{U}: This creature loses defender and gains "This creature can't be blocked."
+{2}{U}: This creature becomes blue and has base power and toughness 5/4. Activate only if this creature doesn't have defender.
+{4}{U}{U}: Draw three cards. Activate only if this creature is blue and only once.
+
+Siren Stormtamer {U}
+Creature — Siren Pirate Wizard 1/1
+Flying
+{U}, Sacrifice this creature: Counter target spell or ability that targets you or a creature you control.
+
+Trumpeting Carnosaur {4}{R}{R}
+Creature — Dinosaur 7/6
+Trample
+When this creature enters, discover 5.
+{2}{R}, Discard this card: It deals 3 damage to target creature or planeswalker.
+
+Turncoat Kunoichi {2}{W}
+Creature — Mutant Ninja Fox 3/2
+Sneak {2}{W}{B} (You may cast this spell for {2}{W}{B} if you also return an unblocked attacker you control to hand during the declare blockers step. It enters tapped and attacking.)
+When this creature enters, choose target creature an opponent controls. Exile that creature until this creature leaves the battlefield. If this creature's sneak cost was paid, instead exile the chosen creature.
+
+Y'shtola Rhul {4}{U}{U}
+Legendary Creature — Cat Druid 3/5
+At the beginning of your end step, exile target creature you control, then return it to the battlefield under its owner's control. Then if it's the first end step of the turn, there is an additional end step after this step.
+
+Myr Battlesphere {7}
+Artifact Creature — Myr Construct 4/7
+When this creature enters, create four 1/1 colorless Myr artifact creature tokens.
+Whenever this creature attacks, you may tap X untapped Myr you control. If you do, this creature gets +X/+0 until end of turn and deals X damage to the player or planeswalker it's attacking.
+
+Reservoir Kraken {2}{U}{U}
+Creature — Kraken 6/6
+Trample, ward {2}
+At the beginning of each combat, if this creature is untapped, any opponent may tap an untapped creature they control. If they do, tap this creature and create a 1/1 blue Fish creature token with "This token can't be blocked."
+
+Wildgrowth Archaic {2/G}{2/G}
+Creature — Avatar 0/0
+Reach, trample
+Converge — This creature enters with a +1/+1 counter on it for each color of mana spent to cast it.
+Whenever you cast a creature spell, that creature enters with X additional +1/+1 counters on it, where X is the number of colors of mana spent to cast it.
+
+Summon: Brynhildr {1}{R}
+Enchantment Creature — Saga Knight 2/1
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Chain — Exile the top card of your library. During any turn you put a lore counter on this Saga, you may play that card.
+II, III — Gestalt Mode — When you next cast a creature spell this turn, it gains haste until end of turn.
+
+Summon: Fenrir {2}{G}
+Enchantment Creature — Saga Wolf 3/2
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Crescent Fang — Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+II — Heavenward Howl — When you next cast a creature spell this turn, that creature enters with an additional +1/+1 counter on it.
+III — Ecliptic Growl — Draw a card if you control the creature with the greatest power or tied for the greatest power.
+
+Summon: Kujata {5}{R}
+Enchantment Creature — Saga Ox 7/5
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Lightning — This creature deals 3 damage to each of up to two target creatures.
+II — Ice — Up to three target creatures can't block this turn.
+III — Fire — Discard a card, then draw two cards. When you discard a card this way, this creature deals damage equal to that card's mana value to each opponent.
+Trample, haste
+
+Summon: Leviathan {4}{U}{U}
+Enchantment Creature — Saga Leviathan 6/6
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Return each creature that isn't a Kraken, Leviathan, Merfolk, Octopus, or Serpent to its owner's hand.
+II, III — Until end of turn, whenever a Kraken, Leviathan, Merfolk, Octopus, or Serpent attacks, draw a card.
+Ward {2}
+
+Zack Fair {W}
+Legendary Creature — Human Soldier 0/1
+Zack Fair enters with a +1/+1 counter on it.
+{1}, Sacrifice Zack Fair: Target creature you control gains indestructible until end of turn. Put Zack Fair's counters on that creature and attach an Equipment that was attached to Zack Fair to that creature.
+
+Tishana's Tidebinder {2}{U}
+Creature — Merfolk Wizard 3/2
+Flash
+When this creature enters, counter up to one target activated or triggered ability. If an ability of an artifact, creature, or planeswalker is countered this way, that permanent loses all abilities for as long as this creature remains on the battlefield. (Mana abilities can't be targeted.)
+
+Overlord of the Hauntwoods {3}{G}{G}
+Enchantment Creature — Avatar Horror 6/5
+Impending 4—{1}{G}{G} (If you cast this spell for its impending cost, it enters with four time counters and isn't a creature until the last is removed. At the beginning of your end step, remove a time counter from it.)
+Whenever this permanent enters or attacks, create a tapped colorless land token named Everywhere that is every basic land type.
+
+Sephiroth, Fabled SOLDIER {2}{B}
+Legendary Creature — Human Avatar Soldier 3/3
+Whenever Sephiroth enters or attacks, you may sacrifice another creature. If you do, draw a card.
+Whenever another creature dies, target opponent loses 1 life and you gain 1 life. If this is the fourth time this ability has resolved this turn, transform Sephiroth.
+//
+Sephiroth, One-Winged Angel
+Legendary Creature — Angel Nightmare Avatar 5/5
+Flying
+Super Nova — As this creature transforms into Sephiroth, One-Winged Angel, you get an emblem with "Whenever a creature dies, target opponent loses 1 life and you gain 1 life."
+Whenever Sephiroth attacks, you may sacrifice any number of other creatures. If you do, draw that many cards.
+
+Spectral Adversary {1}{U}
+Creature — Spirit 2/1
+Flash
+Flying
+When this creature enters, you may pay {1}{U} any number of times. When you pay this cost one or more times, put that many +1/+1 counters on this creature, then up to that many other target artifacts, creatures, and/or enchantments phase out.

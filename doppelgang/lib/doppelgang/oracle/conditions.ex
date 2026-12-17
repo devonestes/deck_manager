@@ -22,9 +22,10 @@ defmodule Doppelgang.Oracle.Conditions do
                  | "an opponent lost" N "or more life this turn"
                  | "a" type "entered the battlefield under your control this turn"
                  | "X is" N "or more"
-                 | "its" ("offspring" | "squad") "cost was paid"
+                 | ("its" | "~'s") ("offspring" | "squad" | "sneak") "cost was paid"
                  | "~ is attached to" object
                  | ("the" | "that") "creature had power" N "or greater"
+                 | "~ doesn't have" keyword | "~ is" colour | "~ is" ("tapped" | "untapped" | "saddled") | "saddled"
                  | a fixed phrase ("you're the monarch", "it's your turn", ...)
 
   `read/1` gives the term `Doppelgang.Condition.holds?/4` checks (see there),
@@ -36,17 +37,23 @@ defmodule Doppelgang.Oracle.Conditions do
   @type_atoms Map.values(Words.types())
 
   # Optional additional costs whose payment a permanent remembers (`Object.paid`).
-  @paid_costs %{"offspring" => :offspring, "squad" => :squad}
+  @states %{"tapped" => :tapped, "untapped" => :untapped, "saddled" => :saddled}
+
+  @paid_costs %{"offspring" => :offspring, "squad" => :squad, "sneak" => :sneak}
 
   # Conditions said in one way only, as tokens.
   @fixed [
            {"you're the monarch", :monarch},
            {"it's your turn", :your_turn},
+           {"you didn't cast it from your hand", :subject_not_cast_from_hand},
            {"a creature died this turn", :creature_died_this_turn},
            # Void.
            {"a nonland permanent left the battlefield this turn", :nonland_left_this_turn},
            {"a spell was warped this turn", :warped_this_turn},
            {"you attacked this turn", :you_attacked_this_turn},
+           {"you descended this turn", :descended_this_turn},
+           {"you discarded a card this turn", :discarded_this_turn},
+           {"it's the first end step of the turn", :first_end_step},
            {"an opponent lost life this turn", :opponent_lost_life_this_turn},
            {"you've cast a noncreature spell this turn", :cast_noncreature_this_turn},
            {"you've cast a spell this turn", :cast_spell_this_turn},
@@ -56,10 +63,14 @@ defmodule Doppelgang.Oracle.Conditions do
            {"another creature entered the battlefield under your control this turn",
             :another_creature_entered_this_turn},
            {"no creatures are on the battlefield", :no_creatures},
+           {"you have the most life or are tied for most life", {:most_life, :you}},
+           {"you control the creature with the greatest power or tied for the greatest power",
+            :greatest_power},
            # 603.10a: of a creature that died, as it last existed.
            {"it had counters on it", :had_counters},
            {"it was a creature", :was_creature},
            {"it wasn't blocking", {:not, :blocking}},
+           {"it was attacking", :was_attacking},
            {"you cast it", :cast}
          ]
          |> Enum.map(fn {text, term} -> {Lexer.lex(text), term} end)
@@ -115,6 +126,19 @@ defmodule Doppelgang.Oracle.Conditions do
        ])
        when the in ["the", "that"] and is_integer(n),
        do: {:ok, {:subject_power_at_least, n}, rest}
+
+  # "~ doesn't have defender", "~ is blue": the source as it is.
+  defp clause_of([:self, {:word, "doesn't"}, {:word, "have"}, {:keyword, k} | rest]),
+    do: {:ok, {:not, {:source_has, k}}, rest}
+
+  defp clause_of([:self, {:word, "is"}, {:colour, c} | rest]),
+    do: {:ok, {:source_colour, c}, rest}
+
+  defp clause_of([:self, {:word, "is"}, {:word, state} | rest]) when is_map_key(@states, state),
+    do: {:ok, {:source_is, @states[state]}, rest}
+
+  # 702.171b: "whenever this creature attacks while saddled": the source is.
+  defp clause_of([{:word, "saddled"} | rest]), do: {:ok, {:source_is, :saddled}, rest}
 
   defp clause_of([{:word, "you"}, {:word, "control"}, {:word, "no"} | rest]) do
     with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),
@@ -231,11 +255,13 @@ defmodule Doppelgang.Oracle.Conditions do
     end
   end
 
-  # "~ has two or more +1/+1 counters on it", "~ has no +1/+1 counters on it".
+  # "~ has two or more +1/+1 counters on it", "~ has no +1/+1 counters on it", "~ has a
+  # -1/-1 counter on it".
   defp clause_of([:self, {:word, "has"} | rest]) do
     {n, rest} =
       case rest do
         [{:word, "no"} | rest] -> {0, rest}
+        [{:word, "a"} | rest] -> {1, rest}
         [{:number, n}, {:word, "or"}, {:word, "more"} | rest] when is_integer(n) -> {n, rest}
         _ -> {nil, rest}
       end
@@ -274,16 +300,10 @@ defmodule Doppelgang.Oracle.Conditions do
          do: {:ok, {:attached_to, requirement}, rest}
   end
 
-  # 702.175a, 702.157a: "if its offspring cost was paid", an optional additional cost.
-  defp clause_of([
-         {:word, "its"},
-         {:word, keyword},
-         {:word, "cost"},
-         {:word, "was"},
-         {:word, "paid"} | rest
-       ])
-       when is_map_key(@paid_costs, keyword),
-       do: {:ok, {:paid, @paid_costs[keyword]}, rest}
+  # 702.175a, 702.157a: "if its offspring cost was paid", an optional additional cost;
+  # 702.190a: "if ~'s sneak cost was paid", the alternative cost it was cast for.
+  defp clause_of([{:word, "its"} | rest]), do: paid(rest)
+  defp clause_of([:self, {:word, "'s"} | rest]), do: paid(rest)
 
   # "{W}{W} was spent to cast it" (601.2h): that much mana of one colour.
   defp clause_of([{:mana, colour} | _] = tokens) when colour in [:W, :U, :B, :R, :G] do
@@ -358,6 +378,12 @@ defmodule Doppelgang.Oracle.Conditions do
        do: {:ok, {:x_at_least, n}, rest}
 
   defp clause_of(_tokens), do: :error
+
+  defp paid([{:word, keyword}, {:word, "cost"}, {:word, "was"}, {:word, "paid"} | rest])
+       when is_map_key(@paid_costs, keyword),
+       do: {:ok, {:paid, @paid_costs[keyword]}, rest}
+
+  defp paid(_tokens), do: :error
 
   # "A Mountain or a Plains": requirements, each a/an/another.
   defp some(tokens) do

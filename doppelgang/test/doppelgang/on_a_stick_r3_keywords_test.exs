@@ -688,7 +688,7 @@ defmodule Doppelgang.OnAStickR3KeywordsTest do
     s = lands(s, first, "Plains", 3)
     s = lands(s, first, "Island", 2)
     s = s |> main(first) |> cast(yorion) |> resolve()
-    s = pass_until(s, &match?(%{kind: :choose_any}, decision(&1)))
+    s = pass_until(s, &match?(%{kind: :choose_each}, decision(&1)))
     assert %{options: options} = decision(s)
     assert {:choose, bears} in options and {:choose, other} in options and :done in options
     refute Enum.any?(options, &match?({:choose, id} when id not in [bears, other], &1))

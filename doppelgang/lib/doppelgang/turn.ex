@@ -84,6 +84,10 @@ defmodule Doppelgang.Turn do
       _ when s.step == :end_of_combat and s.extra_combats > 0 ->
         enter(%{s | extra_combats: s.extra_combats - 1}, :beginning_of_combat)
 
+      # 500.8: an additional end step after this one.
+      _ when s.step == :end and s.extra_end_steps > 0 ->
+        enter(%{s | extra_end_steps: s.extra_end_steps - 1}, :end)
+
       nil ->
         begin_turn(s, State.next_player(s, s.active))
 
@@ -137,6 +141,9 @@ defmodule Doppelgang.Turn do
   # 122.1d: a permanent with a stun counter that would untap loses a stun counter instead.
   # "Doesn't untap during its controller's untap step" (Weakstone's Subjugation).
   defp start(s, :untap) do
+    # 502.1: phasing first, then untapping.
+    s = State.phase_in(s, s.active)
+
     battlefield =
       for object <- s.battlefield do
         if object.controller == s.active and
@@ -219,7 +226,8 @@ defmodule Doppelgang.Turn do
   """
   #
   # Damage isn't removed from a permanent with `:keeps_damage`.
-  # Effects that last "until your next turn" (detain) stay until that turn begins. Control
+  # Effects that last "until your next turn" (detain) stay until that turn begins, those
+  # that last while their source remains on the battlefield until it leaves. Control
   # gained until end of turn goes back (layer 2): the permanent's controller changes, so
   # it's summoning sick until its controller's next turn (302.6).
   def finish_cleanup(%State{} = s) do
@@ -232,7 +240,7 @@ defmodule Doppelgang.Turn do
           else: %{o | damage: 0, deathtouched: false, saddled: false}
       end
 
-    returned = for %{control: p, object: id} <- s.effects, do: {id, p}
+    returned = for %{control: p, object: id} = e <- s.effects, not lasting?(s, e), do: {id, p}
 
     battlefield =
       for o <- battlefield do
@@ -242,10 +250,10 @@ defmodule Doppelgang.Turn do
         end
       end
 
-    # 514.2: "until end of turn" effects end; 611.2a: those with no duration don't.
-    effects =
-      Enum.filter(s.effects, &match?(%{until: until} when until != :end_of_turn, &1))
-
+    # 514.2: "until end of turn" and "this turn" effects end; others last longer: "until your
+    # next turn", those with no duration (611.2), and once-only delayed triggered abilities
+    # still waiting (603.7b).
+    effects = Enum.filter(s.effects, &lasting?(s, &1))
     s = %{s | battlefield: battlefield, effects: effects, pending: nil}
     before = s.event_count
     s = s |> Triggers.detect() |> check_state_based_actions()
@@ -257,6 +265,8 @@ defmodule Doppelgang.Turn do
     end
   end
 
+  # Effects that outlast the turn: "until your next turn", and those that last while their
+  # source remains on the battlefield (611.2b).
   defp end_turn(s) do
     s = Enum.reduce(s.order, s, fn p, s -> State.update_player(s, p, &%{&1 | mana: %{}}) end)
     begin_turn(s, State.next_player(s, s.active))
@@ -525,4 +535,20 @@ defmodule Doppelgang.Turn do
         %{s | priority: nil, result: result}
     end
   end
+
+  defp lasting?(_s, %{until: {:next_turn, _}}), do: true
+  # Until a permanent leaves the battlefield (it ends as it does, `State`).
+  defp lasting?(_s, %{until: {:leaves, _}}), do: true
+  # 114.4: an emblem's abilities, for the rest of the game.
+  defp lasting?(_s, %{until: :game}), do: true
+  # 400.7: one on a permanent that has left the battlefield is over.
+  defp lasting?(s, %{until: :indefinite, object: id}), do: State.permanent(s, id) != nil
+  # 603.7b: a delayed triggered ability with no stated duration waits until it triggers
+  # (`until: :triggered`); one waiting for something to happen to a permanent that's gone
+  # never will.
+  defp lasting?(s, %{delayed: %{when: {_, :self, _}}, until: :triggered, source: id}),
+    do: State.permanent(s, id) != nil
+
+  defp lasting?(_s, %{until: :triggered}), do: true
+  defp lasting?(_s, _effect), do: false
 end

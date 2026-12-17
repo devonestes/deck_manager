@@ -145,12 +145,28 @@ defmodule Doppelgang.GenericTriggersTest do
       creature_spell = {:spell, [{:types, [:creature]}, {:controller, :you}]}
 
       assert attrs.spell.effects == [
-               delayed: %{
-                 when: {:cast, creature_spell, %{}},
-                 targets: [],
-                 effects: [{:draw, 1, :you}]
-               }
+               {:delayed,
+                %{
+                  when: {:cast, creature_spell, %{}},
+                  targets: [],
+                  effects: [{:draw, 1, :you}]
+                }, :you}
              ]
+    end
+  end
+
+  describe "an optional cost of {X} (107.3)" do
+    test "Wildborn Preserver: pay {X} as {1} as many times as chosen, X that many" do
+      {s, first, _} = start()
+      s = lands(s, first, "Forest", 4)
+      {preserver, s} = put(s, first, "Wildborn Preserver")
+      {elves, s} = give(s, first, "Llanowar Elves")
+      s = s |> main(first) |> cast(elves) |> resolve()
+      s = pass_until(s, &match?(%{kind: :may}, decision(&1)))
+      s = act!(s, :yes)
+      assert %{kind: :pay_times, options: [{:times, 3} | _]} = decision(s)
+      s = s |> act!({:times, 2}) |> pay() |> resolve()
+      assert State.permanent(s, preserver).counters == %{p1p1: 2}
     end
   end
 end

@@ -15,6 +15,12 @@ defmodule Doppelgang.View do
 
   alias Doppelgang.State
 
+  # 401.5: "Play with the top card of your library revealed".
+  defp known_top(s, p, me) do
+    revealed = Enum.any?(s.battlefield, &(&1.controller == p and &1.card.top_revealed))
+    if revealed, do: max(me.known_top, 1), else: me.known_top
+  end
+
   def for_player(%State{} = s, p) do
     me = State.player(s, p)
 
@@ -33,10 +39,11 @@ defmodule Doppelgang.View do
       order: s.order,
       next_id: s.next_id,
       hand: me.hand,
-      library_top: Enum.take(me.library, me.known_top),
+      library_top: Enum.take(me.library, known_top(s, p, me)),
       mana: me.mana,
       lands_played: me.lands_played,
       battlefield: s.battlefield,
+      phased_out: s.phased_out,
       layered: s.layered,
       stack: s.stack,
       events: s.events,

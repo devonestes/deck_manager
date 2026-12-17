@@ -16,6 +16,7 @@ defmodule DoppelgangWeb.Labels do
       view.battlefield ++
         view.stack ++
         view.hand ++
+        view.library_top ++
         Enum.flat_map(view.players, fn {_, p} -> p.graveyard ++ p.exile end)
 
     Map.new(zones, &{&1.id, &1})
@@ -54,8 +55,11 @@ defmodule DoppelgangWeb.Labels do
       :discard ->
         "Discard down to seven"
 
-      :choose_discard ->
+      :choose_from_hand ->
         "Choose a card for them to discard"
+
+      :keep ->
+        "Choose a permanent to keep; the rest are sacrificed"
 
       :order_triggers ->
         "Order your triggered abilities (the first goes on the stack first)"
@@ -128,6 +132,9 @@ defmodule DoppelgangWeb.Labels do
 
       {:play_graveyard_land, id} ->
         {"Play #{n.(id)} from your graveyard", id}
+
+      {:play_library_land, id} ->
+        {"Play #{n.(id)} from the top of your library", id}
 
       {:pay_life, life} ->
         {"Pay #{life} life (it enters untapped)", nil}
@@ -221,6 +228,9 @@ defmodule DoppelgangWeb.Labels do
 
       {:sacrifice, id} ->
         {"Sacrifice #{n.(id)}", id}
+
+      {:keep, id} ->
+        {"Keep #{n.(id)}", id}
 
       {:tap, id} ->
         {"Tap #{n.(id)}", id}

@@ -29,7 +29,8 @@ defmodule Doppelgang.Condition do
     * `:cast`: the object (a permanent) was cast ("if you cast it");
     * `:kicked`: the object (a permanent spell) was kicked (702.33d);
     * `{:paid, kind}`: its optional additional cost `kind` was paid as it
-      was cast ("if its offspring cost was paid", 702.175a);
+      was cast ("if its offspring cost was paid", 702.175a), or it was cast
+      for its alternative cost `kind` ("if ~'s sneak cost was paid", 702.190a);
     * `{:attached_to, requirement}`: the object is attached to a permanent
       that meets the requirement;
       `{:x_at_least, n}`: its X was n or more
@@ -39,7 +40,7 @@ defmodule Doppelgang.Condition do
       ability is about had power n or greater, as it last existed
     * `:nonland_left_this_turn` (a nonland permanent left the battlefield),
       `:warped_this_turn` (a spell was cast for its warp cost): void
-    * `:creature_died_this_turn` (morbid), `:you_attacked_this_turn` (raid),
+    * `:descended_this_turn` (701.58b), `:creature_died_this_turn` (morbid), `:you_attacked_this_turn` (raid),
       `:opponent_lost_life_this_turn`, `:another_creature_entered_this_turn`,
       `{:entered_this_turn, type}` (a permanent of that card type entered under
       their control),
@@ -122,6 +123,19 @@ defmodule Doppelgang.Condition do
   def holds?(game, :was_creature, _player, object),
     do: object != nil and Characteristics.creature?(game, object)
 
+  # "You control the creature with the greatest power or tied for the greatest power."
+  def holds?(game, :greatest_power, player, _object) do
+    powers =
+      for o <- game.battlefield,
+          Characteristics.creature?(game, o),
+          do: {o.controller, Characteristics.power(game, o)}
+
+    case powers do
+      [] -> false
+      _ -> Enum.member?(powers, {player, powers |> Enum.map(&elem(&1, 1)) |> Enum.max()})
+    end
+  end
+
   def holds?(_game, :had_counters, _player, object),
     do: object != nil and Enum.any?(object.counters, fn {_, n} -> n > 0 end)
 
@@ -185,7 +199,9 @@ defmodule Doppelgang.Condition do
   end
 
   def holds?(_game, :kicked, _player, object), do: object.kicked
-  def holds?(_game, {:paid, kind}, _player, object), do: Map.get(object.paid, kind, 0) > 0
+
+  def holds?(_game, {:paid, kind}, _player, object),
+    do: Map.get(object.paid, kind, 0) > 0 or Map.get(object, :cast_with) == kind
 
   # Of an ability: its source's.
   def holds?(game, {:attached_to, _} = condition, player, %{ability: %{source: id}}) do
@@ -225,6 +241,42 @@ defmodule Doppelgang.Condition do
 
   def holds?(game, :warped_this_turn, _player, _object),
     do: Enum.any?(this_turn(game), &match?({:cast_with, _, _, :warp}, &1))
+
+  # "You have the most life or are tied for most life"; with two players, an opponent (the
+  # one attacked) has.
+  def holds?(game, {:most_life, who}, player, _object) do
+    most = game.order |> Enum.map(&game.players[&1].life) |> Enum.max()
+
+    case who do
+      :you -> game.players[player].life == most
+      :opponent -> Enum.any?(game.order, &(&1 != player and game.players[&1].life == most))
+    end
+  end
+
+  # Of the source: "~ doesn't have defender", "~ is blue".
+  def holds?(game, {:source_has, keyword}, _player, %Doppelgang.Object{} = o),
+    do: Characteristics.has?(game, o, keyword)
+
+  def holds?(game, {:source_colour, c}, _player, %Doppelgang.Object{} = o),
+    do: c in Characteristics.colours(game, o)
+
+  def holds?(_game, {:source_is, :tapped}, _player, %Doppelgang.Object{} = o), do: o.tapped
+  def holds?(_game, {:source_is, :untapped}, _player, %Doppelgang.Object{} = o), do: not o.tapped
+  def holds?(_game, {:source_is, :saddled}, _player, %Doppelgang.Object{} = o), do: o.saddled
+
+  def holds?(game, :first_end_step, _player, _object),
+    do: Enum.count(this_turn(game), &(&1 == {:step, :end})) == 1
+
+  def holds?(game, :discarded_this_turn, player, _object),
+    do: Enum.any?(this_turn(game), &match?({:discard, ^player, _, _}, &1))
+
+  # 701.58b: a permanent card was put into the player's graveyard from anywhere (descend).
+  def holds?(game, :descended_this_turn, player, _object) do
+    Enum.any?(this_turn(game), fn
+      {:graveyard_card, :enter, ^player, _from, name} -> Card.permanent?(Card.get_any(name))
+      _ -> false
+    end)
+  end
 
   def holds?(game, :creature_died_this_turn, _player, _object),
     do: Enum.any?(this_turn(game), &match?({:dies, _, _, _}, &1))

@@ -91,6 +91,8 @@ defmodule Doppelgang.TriggersTest do
       s = cast_and_resolve(s, digger)
       [{:target, {:card, card}}] = options(s)
       s = s |> act!({:target, {:card, card}}) |> resolve()
+      assert %{kind: :may} = decision(s)
+      s = act!(s, :yes)
       assert Enum.any?(State.hand(s, first), &(&1.card.name == "Grizzly Bears"))
       assert State.player(s, first).graveyard == []
     end

@@ -73,8 +73,8 @@ defmodule Doppelgang.Oracle.TriggerTest do
 
     assert Trigger.read("~ enters tapped") == :error
 
-    assert Trigger.read("~ attacks while saddled") ==
-             {:ok, [{:attacks, :self, %{saddled: true}}]}
+    # "While saddled" is a condition as it happens (`while:`), read with the ability.
+    assert Doppelgang.Oracle.Conditions.read("saddled") == {:ok, {:source_is, :saddled}}
 
     assert Trigger.read("~ attacks with another creature with greater power") ==
              {:ok,

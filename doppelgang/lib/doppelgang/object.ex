@@ -21,9 +21,7 @@ defmodule Doppelgang.Object do
   triggered ability will sacrifice it at the beginning of the next end step (mobilize) or at
   end of combat (decayed, 603.7). In exile, `return_at` is `{:end, player}` when a delayed
   triggered ability `player` controls returns it to the battlefield at the beginning of the
-  next end step. `at_end` lists the effects of delayed triggered abilities for it at the
-  beginning of the next end step ("sacrifice that token unless you pay ...", 603.7), each
-  with `:source` meaning it. `attached_to` is the id of the
+  next end step. `attached_to` is the id of the
   permanent an Aura or Equipment is attached to (301.5, 303.4).
 
   On the stack, `ability` marks a triggered ability rather than a spell
@@ -54,9 +52,12 @@ defmodule Doppelgang.Object do
   after that turn (a warped card, 702.185c: method `:from_exile`; a
   foretold one, `:foretold`), or play (`:may_play`: cast, or play as their
   land play) or cast (`:may_cast`) until the end of that turn ("exile the
-  top card of your library; you may play it this turn"), or for as long as
-  it remains exiled (`{:may_cast, :while_exiled}`). It ends as the
-  card leaves exile (400.7). `colour` is the colour chosen for a permanent
+  top card of your library; you may play it this turn"), for as long as
+  it remains exiled (`:exiled`), or `{:lore, saga_id}`
+  for during any turn a lore counter was put on that Saga. It ends as the
+  card leaves exile (400.7). `cast_by` is the player the permission is
+  for, when it isn't the card's owner (108.3: the card stays its owner's);
+  `any_type` that mana of any type can be spent to cast it (609.4b). `colour` is the colour chosen for a permanent
   as it entered ("As this enters, choose a color", 614.12). An Adventure
   card exiled as its Adventure resolved has `may_cast: {:on_adventure,
   turn}`: its owner may cast it (its creature) later (715.4). A card in a
@@ -107,6 +108,8 @@ defmodule Doppelgang.Object do
     return_at: nil,
     division: nil,
     may_cast: nil,
+    cast_by: nil,
+    any_type: false,
     colour: nil,
     pay_life_or_tap: nil,
     prepared: false,
@@ -118,7 +121,6 @@ defmodule Doppelgang.Object do
     saddled: false,
     copy_choice: nil,
     paid: %{},
-    at_end: [],
     copy_until: nil
   ]
 

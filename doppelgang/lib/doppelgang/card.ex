@@ -7,7 +7,8 @@ defmodule Doppelgang.Card do
 
   Mana costs are lists of symbols: a colour (`:W`, `:U`, `:B`, `:R`, `:G`),
   `:C` for colourless mana ({C}, 107.4c) or an integer for generic mana,
-  so {2}{R} is `[2, :R]`; `{:hybrid, a, b}` is a hybrid symbol (107.4e)
+  so {2}{R} is `[2, :R]`; `{:hybrid, a, b}` is a hybrid symbol (107.4e;
+  `{:hybrid, 2, :G}` is {2/G}, paid with {G} or {2})
   and `{:phyrexian, colour}` a Phyrexian one, paid with that colour or 2
   life (107.4f); `:X` is {X} (107.3), chosen as it's cast and then
   paid as generic mana (`x_colour` on an ability: "spend only black mana on
@@ -24,7 +25,9 @@ defmodule Doppelgang.Card do
   in its owner's hand, as cycling (702.29) does: their cost includes
   `:discard` (discarding the card), and cycling ones have `cycling: true`.
   `graveyard_abilities` work only from its owner's graveyard; their cost
-  includes `:exile_from_graveyard`. An ability with `sorcery: true` can be
+  includes `:exile_from_graveyard`. `graveyard_triggers` are triggered
+  abilities that work only there, because they return the card from it
+  (113.6k: Bloodghast, Squee). An ability with `sorcery: true` can be
   activated only when its controller could cast a sorcery (602.5d); one
   with `once: true` only once each turn (602.5b).
   `ward` is the cost of its ward ability (702.21), if it has one: mana, or
@@ -67,8 +70,11 @@ defmodule Doppelgang.Card do
   `%{types: types, n: n}`, makes its controller's spells of those types
   cost {n} less ("Instant and sorcery spells you cast cost {1} less").
   305.2: `extra_land_plays` on a permanent lets its controller play that many
-  more lands each of their turns, and `lands_from_graveyard` lets them play
-  lands from their graveyard.
+  more lands each of their turns, `lands_from_graveyard` lets them play
+  lands from their graveyard and `lands_from_library_top` from the top of
+  their library, which `top_revealed` has them play with revealed (401.5); `graveyard_retrace`, a requirement, gives the
+  cards in its controller's graveyard that fit it retrace during their turn
+  (702.81a: Six).
 
   `echo` is its echo cost (702.30): mana paid at its controller's first
   upkeep with it, or it's sacrificed.
@@ -97,8 +103,8 @@ defmodule Doppelgang.Card do
   name, whose `whole` is the card's name (`whole/1`). `spell_face` is
   `{kind, name}` for a spell face: an Adventure (715, `:adventure`) or an
   Omen (`:omen`), which may be cast from the hand instead of the card, or
-  the spell of a card that `enters_prepared` (`:prepare`), of which a copy
-  may be cast while the permanent is prepared. `back` names the back face
+  the spell of a card that `enters_prepared` or becomes prepared
+  (`:prepare`), of which a copy may be cast while the permanent is prepared. `back` names the back face
   of a transforming double-faced card (712). `modal_face` names the land
   face of a modal double-faced card (712.2), which its owner may play from
   their hand instead as their land play (`{:play_land_back, id}`); anywhere
@@ -149,6 +155,14 @@ defmodule Doppelgang.Card do
   adds (605.1b): `:G`, `:any` or `:chosen` (`Doppelgang.Mana`).
   `enters_with_if` lists `{condition, counters}` it enters with
   only if the condition holds (`Doppelgang.Condition`: "if it was kicked").
+  `others_enter_tapped` lists requirements: while it's on the battlefield,
+  other permanents that meet one (from its controller's point of view)
+  enter tapped (614.1c: "creatures your opponents control enter tapped").
+  `others_enter_with` lists `{requirement, counters}`: while it's on the
+  battlefield, other permanents that meet the `Doppelgang.Target`
+  requirement (from its controller's point of view) enter with those
+  counters too (614.1c: "each other creature you control enters with an
+  additional +1/+1 counter on it").
 
   `counter_bonuses` are replacement effects on counters being put on
   permanents (614.1a): `%{kind: :p1p1, affects: requirement, n: 1}`, "if one
@@ -189,11 +203,11 @@ defmodule Doppelgang.Card do
     * `{:counter, target}` (701.6), `{:counter_unless_pays, cost, target}`:
       unless the spell's controller pays the cost (118.12)
     * `{:reveal_hand, target}`: that player reveals their hand
-    * `{:choose_from_hand, target, kind, to}` (`:noncreature_nonland` or
-      `:nonland`): the spell's controller chooses such a card from that
-      player's hand, and they discard it (`to` `:discard`) or it's exiled
-      (`:exile`)
-    * `{:discard, n, who}`: that player discards `n` cards of their choice (701.9)
+    * `{:choose_from_hand, target, kind, action}` (`:noncreature_nonland` or
+      `:nonland`; `:discard` or `:exile`): the spell's controller chooses such a
+      card from that player's hand, and they discard or exile it
+    * `{:discard, n, who}`: that player discards `n` cards of their choice (701.9),
+      or as many as they choose between `min` and `max` for `n` `{min, max}`
     * `{:discard_hand, who}`: that player discards their hand (701.9a)
     * `{:draw, n, who}` (121), `{:gain_life, n, who}`, `{:lose_life, n, who}` (119);
       `who` may be `:each_player` for a draw (in APNAP order, 101.4)
@@ -204,12 +218,9 @@ defmodule Doppelgang.Card do
     * `{:adapt, n}`: n +1/+1 counters on its source, if it has none (701.46)
     * `{:untap, target}` (701.26b)
     * `{:fight, target, target}` (701.14)
-    * `{:may_by, target, action, if_done, if_not}`: the same, but the
-      choice is the target player's: "target opponent may have you draw
-      three cards. If the player doesn't, ..."
-    * `{:may, action, if_done, if_not}`: an optional action, "you may
+    * `{:may, who, action, if_done, if_not}`: an optional action, "you may
       [action]. If you do, [if_done]. If you don't, [if_not]" (608.2c-d;
-      603.5 in a triggered ability). Its controller chooses as it resolves,
+      603.5 in a triggered ability). `who` (`:you`, its controller) chooses as it resolves,
       and may choose to only if the action can be done; `if_done` happens
       only if it was, `if_not` otherwise. The action is a list of effects,
       or one cost: `{:pay_mana, cost}` (paid a step at a time, as when
@@ -217,7 +228,30 @@ defmodule Doppelgang.Card do
       n}` (119.4: only with that much life; "tap ~ unless you pay 1 life" is
       paying it or not), `{:sacrifice_one, requirement}` (one they control
       that fits, of their choice), or `{:remove_counters, kind, n, target}`
-      (only with n of them)
+      (only with n of them). With `who` `:opponent`, "any opponent may
+      [action]. If they do, ...": chosen and done by the opponent (with two
+      players, the one opponent); with `who` a target's index, "target
+      opponent may have you draw three cards. If the player doesn't, ...",
+      or `:event_player`, "that player may draw an additional card": that
+      player chooses
+    * `{:each_chosen, {min, max}, requirement, actions}`: "tap X untapped Myr
+      you control", "sacrifice any number of other creatures": the player
+      chooses between min and max permanents that fit as it resolves, X
+      becomes how many, and `actions` (their target `:each`) are done to each
+    * `{:enters_with_counters, kind, n, target}` (614.1c): "that creature
+      enters with an additional +1/+1 counter on it", of a spell (the one a
+      cast trigger is about); other effects on a permanent spell apply to the
+      permanent it becomes too
+    * `{:put_source_counters, target}`: "put ~'s counters on that creature",
+      each counter on the source, or on it as it last existed (608.2h)
+    * `{:attach_to, target}`: an action of `{:each_chosen, ...}`, attaching
+      the Equipment chosen to the target (701.3a, 301.5c)
+    * `{:countered_source, requirement, actions}`: "if an ability of an
+      artifact or creature is countered this way, that permanent ...": the
+      actions (their target `:each`) on the source of the ability this one
+      countered, if it fits
+    * `{:emblem, triggers}` (114): the player gets an emblem with these
+      triggered abilities, in the command zone for the rest of the game
     * `{:become_monarch}` (724)
     * `{:exile_until, target}`: exiled until its source leaves the
       battlefield (610.3); `{:return_exiled}`: what its source exiled comes back
@@ -309,6 +343,7 @@ defmodule Doppelgang.Card do
     enters_tapped: false,
     hand_abilities: [],
     graveyard_abilities: [],
+    graveyard_triggers: [],
     flashback: nil,
     enchant: nil,
     static: nil,
@@ -330,10 +365,18 @@ defmodule Doppelgang.Card do
     mana_extra: nil,
     statics: [],
     enters_with_if: [],
+    others_enter_with: [],
+    others_enter_tapped: [],
+    # Effects that happen as a permanent transforms into this face ("As this creature
+    # transforms into ~, you get an emblem with ...").
+    as_transforms: [],
     cost_reductions: [],
     spell_cost_reduction: nil,
     extra_land_plays: 0,
     lands_from_graveyard: false,
+    lands_from_library_top: false,
+    top_revealed: false,
+    graveyard_retrace: nil,
     echo: nil,
     spell_face: nil,
     back: nil,
@@ -599,7 +642,7 @@ defmodule Doppelgang.Card do
   def coloured_symbols(%__MODULE__{mana_cost: cost}) do
     for symbol <- cost, not is_integer(symbol), symbol != :X do
       case symbol do
-        {:hybrid, a, _} -> a
+        {:hybrid, a, b} -> if is_integer(a), do: b, else: a
         {:phyrexian, c} -> c
         colour -> colour
       end
@@ -733,6 +776,8 @@ defmodule Doppelgang.Card do
 
   defp symbol_value(n) when is_integer(n), do: n
   defp symbol_value(:X), do: 0
+  # 202.3f: a monocolored hybrid symbol, its largest component.
+  defp symbol_value({:hybrid, n, _c}) when is_integer(n), do: n
   defp symbol_value(_symbol), do: 1
 
   @doc """

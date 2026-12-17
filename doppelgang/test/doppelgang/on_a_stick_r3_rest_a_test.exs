@@ -618,7 +618,7 @@ defmodule Doppelgang.OnAStickR3RestATest do
       s = s |> act!({:target, {:permanent, bears}}) |> resolve()
       refute on_battlefield?(s, bears)
       [exiled] = State.player(s, second).exile
-      assert exiled.may_cast == {:may_cast, :while_exiled}
+      assert exiled.may_cast == {:may_cast, :exiled}
 
       # Two turns on, its owner casts it from exile, and Extortionist's controller draws.
       s = pass_until(s, at(4, :main1))

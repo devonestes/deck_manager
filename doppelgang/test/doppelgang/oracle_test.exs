@@ -34,7 +34,7 @@ defmodule Doppelgang.OracleTest do
       """)
 
     assert card.spell.effects == [
-             {:become, %{keywords: [], loses_abilities: true, until: :your_next_turn}, 0},
+             {:become, %{loses_abilities: true, until: :your_next_turn}, 0},
              {:if, {:target_is, 0, :creature}, [{:become, %{base: {2, 2}}, 0}], []}
            ]
 
@@ -68,7 +68,7 @@ defmodule Doppelgang.OracleTest do
     assert card.spell == %{
              targets: [:opponent],
              effects: [
-               {:may_by, 0, [{:draw, 3, :you}], [],
+               {:may, 0, [{:draw, 3, :you}], [],
                 [{:mill, 3, :you}, {:damage, {:amount, :milled_mana_value}, 0}]}
              ]
            }
@@ -89,7 +89,7 @@ defmodule Doppelgang.OracleTest do
                  _,
                  _,
                  {:if, {:counters_at_least, :chorus, 4},
-                  [{:may, [{:cast_card, :discarded, :free}], [], []}], []}
+                  [{:may, :you, [{:cast_card, :discarded, :free}], [], []}], []}
                ]
              }
            ] =
@@ -248,7 +248,10 @@ defmodule Doppelgang.OracleTest do
              %{
                when: {:cycle, :self, %{}},
                targets: [],
-               effects: [{:search_land, %{types: :any, basic: true}, :hand}]
+               # 701.19b: choosing not to search doesn't shuffle either.
+               effects: [
+                 {:may, :you, [{:search_land, %{types: :any, basic: true}, :hand}], [], []}
+               ]
              }
            ]
 
@@ -358,7 +361,13 @@ defmodule Doppelgang.OracleTest do
       Whenever this creature attacks, you may pay {E}{E}. If you do, put a +1/+1 counter on it.
       """)
 
-    assert [%{effects: [{:may, [{:pay_energy, 2}], [{:put_counters, :p1p1, 1, :source}], []}]}] =
+    assert [
+             %{
+               effects: [
+                 {:may, :you, [{:pay_energy, 2}], [{:put_counters, :p1p1, 1, :source}], []}
+               ]
+             }
+           ] =
              grubs.triggers
 
     {discharge, _} =
@@ -385,10 +394,10 @@ defmodule Doppelgang.OracleTest do
       """)
 
     assert [
-             %{when: {:enters, :self, %{}}, effects: [{:may, [{:draw, 1, :you}], [], []}]},
+             %{when: {:enters, :self, %{}}, effects: [{:may, :you, [{:draw, 1, :you}], [], []}]},
              %{
                when: {:attacks, :self, %{}},
-               effects: [{:may, [{:discard, 1, :you}], [{:draw, 1, :you}], []}]
+               effects: [{:may, :you, [{:discard, 1, :you}], [{:draw, 1, :you}], []}]
              },
              %{
                when: {:deals_damage, :self, %{damage: :combat, to: :player}},

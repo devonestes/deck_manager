@@ -24,6 +24,10 @@ defmodule Doppelgang.Triggers do
   Delayed triggered abilities from resolved spells ("whenever a creature
   dies this turn", 603.7c) look the same way.
 
+  113.6k: a card's `graveyard_triggers` (abilities that return it from the
+  graveyard) trigger only while it's in its owner's graveyard, its owner
+  controlling them.
+
   Times trigger from `{:step, ...}`: "at the beginning of your upkeep"
   (503.1), "of combat on your turn" (507.1), "of your end step" (513.1);
   with them the engine's own delayed abilities (unearth, blitz, warp,
@@ -94,7 +98,24 @@ defmodule Doppelgang.Triggers do
         })
       )
 
+    {triggered, s} = once_each_turn(triggered, s)
+    s = drop_fired(s, triggered)
+    triggered = Enum.map(triggered, &Map.delete(&1, :delayed_group))
     if triggered == [], do: s, else: %{s | triggered: s.triggered ++ triggered}
+  end
+
+  # "This ability triggers only once each turn": each such ability of each permanent,
+  # remembered with the abilities activated this turn.
+  defp once_each_turn(triggered, s) do
+    Enum.flat_map_reduce(triggered, s, fn a, s ->
+      key = {:triggered, a.source, a.trigger}
+
+      cond do
+        not Map.get(a.trigger, :once_each_turn, false) -> {[a], s}
+        key in s.activated -> {[], s}
+        true -> {[a], %{s | activated: [key | s.activated]}}
+      end
+    end)
   end
 
   # One ability triggers once for several events at once (all combat damage is dealt at
@@ -136,11 +157,12 @@ defmodule Doppelgang.Triggers do
     end
   end
 
-  # 507.1: "at the beginning of combat on your turn".
+  # 507.1: "at the beginning of combat on your turn", "at the beginning of each combat".
   defp triggered(s, {:step, :beginning_of_combat}) do
     for o <- s.battlefield,
-        o.controller == s.active,
-        t <- triggers(s, o, :your_beginning_of_combat),
+        t <-
+          triggers(s, o, :beginning_of_combat) ++
+            if(o.controller == s.active, do: triggers(s, o, :your_beginning_of_combat), else: []),
         do: ability(o.controller, o.id, o.card, t)
   end
 
@@ -218,16 +240,8 @@ defmodule Doppelgang.Triggers do
         ability(controller, o.id, o.card, trigger)
       end
 
-    # 603.7: delayed triggered abilities for a permanent ("sacrifice it at the beginning of
-    # the next end step"), which trigger once.
-    for_it =
-      for o <- s.battlefield, effects <- o.at_end do
-        trigger = %{when: :delayed, targets: [], effects: [{:end_delayed} | effects]}
-        ability(o.controller, o.id, o.card, trigger)
-      end
-
     delayed ++
-      sacrifice_now(s, :end) ++ for_it ++ your_end ++ monarch ++ impending ++ returning
+      sacrifice_now(s, :end) ++ your_end ++ monarch ++ impending ++ returning
   end
 
   # 702.152a: a blitzed creature has "when this creature dies, draw a card".
@@ -273,14 +287,22 @@ defmodule Doppelgang.Triggers do
         t <- triggers(s, o, :upkeep),
         do: ability(o.controller, o.id, o.card, t)
       ) ++
+      for(
+        o <- State.player(s, s.active).graveyard,
+        t <- o.card.graveyard_triggers,
+        t.when == :your_upkeep,
+        do: ability(s.active, o.id, o.card, t)
+      ) ++
       echo ++ rebound
   end
 
-  # A reflexive ability is about what the ability that made it was about.
+  # A reflexive ability is about what the ability that made it was about; "when you discard
+  # a card this way": that card's mana value.
   defp triggered(_s, {:reflexive, p, source, name, trigger}) do
     {subject, trigger} = Map.pop(trigger, :subject)
     a = ability(p, source, Card.get_any(name), Map.put(trigger, :when, :reflexive))
-    [if(subject, do: Map.put(a, :subject, subject), else: a)]
+    a = if subject, do: Map.put(a, :subject, subject), else: a
+    [if(n = trigger[:amount], do: Map.put(a, :amount, n), else: a)]
   end
 
   defp triggered(s, {:step, :end_of_combat}), do: sacrifice_now(s, :end_of_combat)
@@ -305,10 +327,18 @@ defmodule Doppelgang.Triggers do
   # Each permanent with a triggered ability on an event (`{event, subject, opts}`), as it
   # is now, looking for events.
   defp listeners(s) do
-    for o <- s.battlefield,
-        triggers = Characteristics.triggers(s, o),
-        Enum.any?(triggers, &generic?/1),
-        do: listener(o, triggers)
+    for(
+      o <- s.battlefield,
+      triggers = Characteristics.triggers(s, o),
+      Enum.any?(triggers, &generic?/1),
+      do: listener(o, triggers)
+    ) ++
+      for(
+        p <- s.order,
+        o <- State.player(s, p).graveyard,
+        Enum.any?(o.card.graveyard_triggers, &generic?/1),
+        do: listener(%{o | controller: p}, o.card.graveyard_triggers)
+      )
   end
 
   defp listener(%{id: id, controller: c, card: card} = o, triggers, only_self \\ false) do
@@ -346,6 +376,7 @@ defmodule Doppelgang.Triggers do
 
   # 603.7c: "whenever a nontoken creature you control dies this turn", from a resolved
   # spell (`%{delayed: trigger}` in the state's effects).
+  # A once-only one (603.7b) is gone once it triggers (see `detect/1`).
   defp delayed(s) do
     for %{delayed: t, player: player} = e <- s.effects do
       %{
@@ -354,15 +385,26 @@ defmodule Doppelgang.Triggers do
         card: e.card,
         triggers: [t],
         attached_to: nil,
-        only_self: false
+        only_self: false,
+        group: Map.get(e, :group)
       }
     end
+  end
+
+  # The groups of once-only delayed triggered abilities that triggered.
+  defp drop_fired(s, triggered) do
+    fired = for %{delayed_group: g} <- triggered, g != nil, into: MapSet.new(), do: g
+
+    if MapSet.size(fired) == 0,
+      do: s,
+      else: %{s | effects: Enum.reject(s.effects, &(Map.get(&1, :group) in fired))}
   end
 
   defp fire(l, t, occurrence) do
     {_, _, opts} = t.when
     card = if is_binary(l.card), do: Card.get_any(l.card), else: l.card
     a = ability(l.controller, l.id, card, t)
+    a = if Map.get(t, :once), do: Map.put(a, :delayed_group, Map.get(l, :group)), else: a
 
     a =
       case Map.get(occurrence.info, :amount) do
@@ -398,6 +440,7 @@ defmodule Doppelgang.Triggers do
       opts?(s, opts, occurrence.info, l)
   end
 
+  defp subject?(_s, step, :beginning, %{info: %{step: now}}, _l), do: step == now
   defp subject?(_s, :self, _event, %{id: id}, l), do: id != nil and id == l.id
   defp subject?(_s, :attached, _event, %{id: id}, l), do: id != nil and id == l.attached_to
   defp subject?(_s, :you, _event, %{player: p}, l), do: p == l.controller
@@ -413,6 +456,11 @@ defmodule Doppelgang.Triggers do
   defp subject?(_s, {:source, [{:controller, who}]}, _event, %{info: %{source_controller: p}}, l),
     do: if(who == :you, do: p == l.controller, else: p != l.controller)
 
+  defp subject?(_s, {:cards, types}, _event, %{info: %{card: name}}, _l) do
+    card = Card.get_any(name)
+    Enum.any?(types, &(&1 in card.types or (&1 == :permanent and Card.permanent?(card))))
+  end
+
   # 700.4: what dies was a creature.
   defp subject?(s, requirement, :dies, %{object: %Object{} = o}, l),
     do: Target.matches?(s, o, permanent(requirement), l.controller, l.id)
@@ -427,17 +475,18 @@ defmodule Doppelgang.Triggers do
   defp permanent(requirement), do: requirement
 
   defp opts?(s, opts, info, l) do
-    recipient?(Map.get(info, :to), Map.get(opts, :to), l) and
+    graveyard?(opts, info, l) and
+      recipient?(Map.get(info, :to), Map.get(opts, :to), l) and
       targets?(info, Map.get(opts, :targets), l) and
       damage?(Map.get(opts, :damage), Map.get(info, :combat)) and
       (not Map.get(opts, :untapped, false) or Map.get(info, :untapped, false)) and
       Map.get(opts, :counter) in [nil, Map.get(info, :counter)] and
       attacks_with?(s, Map.get(opts, :with), info, l) and
-      (not Map.get(opts, :saddled, false) or Map.get(info, :saddled, false)) and
       Map.get(opts, :nth) in [nil, Map.get(info, :nth)] and
-      Map.get(opts, :by) in [nil, Map.get(info, :by)] and
-      (Map.get(opts, :turn) != :opponents or s.active != l.controller) and
-      Map.get(opts, :not_from, :none) != Map.get(info, :cast_from)
+      by?(Map.get(opts, :by), Map.get(info, :by), l) and
+      (not Map.has_key?(opts, :while) or
+         Condition.holds?(s, opts.while, l.controller, State.permanent(s, l.id))) and
+      (Map.get(opts, :turn) != :opponents or s.active != l.controller)
   end
 
   # 702.149a: "attacks with another creature with greater power": another of the creatures
@@ -450,6 +499,21 @@ defmodule Doppelgang.Triggers do
       o != nil and Target.matches?(s, o, requirement, l.controller, l.id)
     end)
   end
+
+  # A card put into "your graveyard" or "a graveyard"; "from anywhere other than the
+  # battlefield", a spell cast "from anywhere other than your hand": the zone it came from.
+  defp graveyard?(opts, info, l) do
+    (Map.get(opts, :whose) != :you or Map.get(info, :graveyard_of) == l.controller) and
+      (Map.get(opts, :not_from) == nil or
+         (Map.get(info, :zone) || Map.get(info, :cast_from)) != opts.not_from)
+  end
+
+  # Who put the counters (122.6a).
+  defp by?(nil, _by, _l), do: true
+  defp by?(:player, by, _l), do: by != nil
+  defp by?(:you, by, l), do: by == l.controller
+  defp by?(:opponent, by, l), do: by != nil and by != l.controller
+  defp by?(wanted, by, _l), do: wanted == by
 
   # "Whenever this deals damage" sees all the damage it deals at once; "to a player" or "to
   # an opponent", the damage dealt to one.
@@ -477,8 +541,12 @@ defmodule Doppelgang.Triggers do
        when kind in [:enters, :play_land, :create_token, :put_onto_battlefield] do
     case State.permanent(s, id) do
       # "When this land enters untapped": triggers are collected before anyone could tap it.
+      # 122.6, 122.6a: counters it enters with are put on it, by its controller.
       %{} = o ->
-        [occurrence([:enters], o, %{untapped: not o.tapped})]
+        [occurrence([:enters], o, %{untapped: not o.tapped})] ++
+          for {kind, n} <- o.counters,
+              n > 0,
+              do: occurrence([:counters_put], o, %{counter: kind, by: o.controller})
 
       nil ->
         card = Card.get_any(name)
@@ -495,7 +563,13 @@ defmodule Doppelgang.Triggers do
     do: [left(s, id, name, owner, [:dies, :leaves, :put_into_graveyard], nil)]
 
   defp occurrences(s, {:leaves, owner, name, id, to}) do
-    events = if to == :graveyard, do: [:leaves, :put_into_graveyard], else: [:leaves]
+    events =
+      case to do
+        :graveyard -> [:leaves, :put_into_graveyard]
+        :exile -> [:leaves, :exiled]
+        _ -> [:leaves]
+      end
+
     [left(s, id, name, owner, events, nil)]
   end
 
@@ -647,13 +721,22 @@ defmodule Doppelgang.Triggers do
   end
 
   # "Whenever you discard a card"; "one or more cards", "that many" their number.
-  defp occurrences(_s, {:discard, p, _name}),
-    do: [%{occurrence([:discard], nil, %{amount: 1}) | player: p}]
+  defp occurrences(_s, {:graveyard_card, direction, p, zone, name}) do
+    event = if direction == :enter, do: :to_graveyard, else: :leaves_graveyard
+    info = %{card: name, zone: zone, graveyard_of: p}
+    [%{occurrence([event], nil, info) | player: p}]
+  end
 
-  defp occurrences(s, {:counters, id, kind, n}) when n > 0 do
+  # The card discarded, as it is in the graveyard ("you may exile that card").
+  defp occurrences(s, {:discard, p, _name, id}) do
+    card = Enum.find(State.player(s, p).graveyard, &(&1.id == id))
+    [%{occurrence([:discard], card, %{amount: 1}) | player: p, id: id}]
+  end
+
+  defp occurrences(s, {:counters, id, kind, n, by}) when n > 0 do
     case State.permanent(s, id) do
       nil -> []
-      o -> [occurrence([:counters_put], o, %{counter: kind})]
+      o -> [occurrence([:counters_put], o, %{counter: kind, by: by})]
     end
   end
 
@@ -669,6 +752,9 @@ defmodule Doppelgang.Triggers do
         [%{occurrence([:exploits], nil, %{}) | id: source, extra: [self]}]
     end
   end
+
+  # "At the beginning of the next upkeep" (a delayed triggered ability, 603.7).
+  defp occurrences(_s, {:step, step}), do: [occurrence([:beginning], nil, %{step: step})]
 
   defp occurrences(_s, _event), do: []
 
@@ -852,6 +938,15 @@ defmodule Doppelgang.Triggers do
     end
   end
 
+  # "Whenever a nontoken creature you control enters, if you didn't cast it from your hand":
+  # the permanent that entered (`cast_from`, kept from its spell).
+  def condition_holds?(s, %{condition: :subject_not_cast_from_hand, subject: entered}) do
+    case State.permanent(s, entered) do
+      %{cast_from: :hand} -> false
+      _ -> true
+    end
+  end
+
   def condition_holds?(s, %{condition: condition, source: source} = ability) do
     object =
       State.permanent(s, source) ||
@@ -917,11 +1012,14 @@ defmodule Doppelgang.Triggers do
         effects: t.trigger.effects,
         targets: t.trigger.targets,
         condition: Map.get(t.trigger, :condition),
+        # 701.28f: when it was put on the stack, or when it was created if it's delayed.
+        since: Map.get(t.trigger, :since, s.event_count),
         subject: Map.get(t, :subject),
         amount: Map.get(t, :amount),
         player: Map.get(t, :player),
         modes: Map.get(t.trigger, :modes),
-        modes_once_each_turn: Map.get(t.trigger, :modes_once_each_turn, false)
+        modes_once_each_turn: Map.get(t.trigger, :modes_once_each_turn, false),
+        random: Map.get(t.trigger, :random)
       }
     }
 
@@ -959,15 +1057,47 @@ defmodule Doppelgang.Triggers do
           end),
           do: {:modes, [i]}
 
-    if options == [] do
-      s = %{s | stack: Enum.reject(s.stack, &(&1.id == object.id)), pending: nil}
-      s |> State.event({:removed, object.card.name, object.id}) |> put_on_stack(rest, p)
-    else
-      %{s | pending: {:trigger_modes, object.controller, object.id, options, then}, priority: nil}
+    cond do
+      options == [] ->
+        s = %{s | stack: Enum.reject(s.stack, &(&1.id == object.id)), pending: nil}
+        s |> State.event({:removed, object.card.name, object.id}) |> put_on_stack(rest, p)
+
+      # 706.2: "choose one at random".
+      random?(s, object) ->
+        {i, rng} = :rand.uniform_s(length(options), s.rng)
+
+        s = %{
+          s
+          | rng: rng,
+            pending: {:trigger_modes, object.controller, object.id, options, then}
+        }
+
+        __MODULE__.apply(s, Enum.at(options, i - 1))
+
+      true ->
+        %{
+          s
+          | pending: {:trigger_modes, object.controller, object.id, options, then},
+            priority: nil
+        }
     end
   end
 
-  defp next_target(s, _object, [], {rest, p}), do: put_on_stack(%{s | pending: nil}, rest, p)
+  # "If you discarded a card this turn, you choose one instead."
+  defp random?(s, object) do
+    case Map.get(object.ability, :random) do
+      nil ->
+        false
+
+      :always ->
+        true
+
+      {:unless, c} ->
+        not Condition.holds?(s, c, object.controller, State.permanent(s, object.ability.source))
+    end
+  end
+
+  defp next_target(s, object, [], then), do: divide(s, object.id, then)
 
   # A target of a mode not chosen.
   defp next_target(s, object, [:unchosen | more], then) do
@@ -984,7 +1114,7 @@ defmodule Doppelgang.Triggers do
         s |> State.event({:removed, object.card.name, object.id}) |> put_on_stack(rest, p)
 
       [] ->
-        divide(s, object, amount, more, then)
+        next_target(s, object, more, then)
 
       _ ->
         left = [{:divided, r, amount} | more]
@@ -1020,6 +1150,78 @@ defmodule Doppelgang.Triggers do
     end
   end
 
+  # 601.2d, 603.3d: what an ability divides among its targets ("distribute two +1/+1
+  # counters among one or two target creatures", "it deals 4 damage divided as you choose
+  # among any number of target creatures") is divided as it's put on the stack, at least
+  # one to each target chosen: `division` is each target's share, by target index.
+  defp divide(s, id, {rest, p} = then) do
+    object = Enum.find(s.stack, &(&1.id == id))
+
+    case shares(object) do
+      nil ->
+        put_on_stack(%{s | pending: nil}, rest, p)
+
+      {n, chosen} ->
+        s = State.update_spell(s, id, &%{&1 | division: List.duplicate(nil, length(&1.targets))})
+
+        case chosen do
+          [] ->
+            put_on_stack(%{s | pending: nil}, rest, p)
+
+          [i] ->
+            s |> share(id, i, n) |> put_on_stack(rest, p)
+
+          _ ->
+            %{
+              s
+              | pending: {:trigger_divide, object.controller, id, n, chosen, then},
+                priority: nil
+            }
+        end
+    end
+  end
+
+  defp share(s, id, i, n) do
+    %{
+      State.update_spell(s, id, &%{&1 | division: List.replace_at(&1.division, i, n)})
+      | pending: nil
+    }
+  end
+
+  # The amount divided and the indices of the targets it's divided among: an amount in the
+  # effects for each target (`{:divided, n, i}`), or for the targets chosen for a
+  # `{:divided, requirement, n}` target, each from its index on.
+  defp shares(object) do
+    case {divided(object.ability.effects),
+          Enum.find_index(object.ability.targets, &match?({:divided, _, _}, &1))} do
+      {[{n, _} | _] = shares, _} ->
+        {n, for({_, i} <- shares, Enum.at(object.targets, i) != nil, do: i)}
+
+      {[], nil} ->
+        nil
+
+      {[], j} ->
+        {:divided, _, n} = Enum.at(object.ability.targets, j)
+        {n, Enum.to_list(j..(length(object.targets) - 1)//1)}
+    end
+  end
+
+  defp divided({:divided, n, i}) when is_integer(i), do: [{n, i}]
+  defp divided(term) when is_tuple(term), do: term |> Tuple.to_list() |> divided()
+  defp divided(list) when is_list(list), do: list |> Enum.flat_map(&divided/1) |> Enum.uniq()
+  defp divided(_term), do: []
+
+  def decision(%State{pending: {:trigger_divide, p, id, left, [i | more], _}} = s) do
+    object = Enum.find(s.stack, &(&1.id == id))
+
+    %Decision{
+      player: p,
+      kind: :divide,
+      options: for(n <- 1..(left - length(more))//1, do: {:divide, n}),
+      context: %{spell: id, target: Enum.at(object.targets, i)}
+    }
+  end
+
   def decision(%State{pending: {:order_triggers, player, triggered, _p}}) do
     indices = orderable(triggered, player)
 
@@ -1046,18 +1248,6 @@ defmodule Doppelgang.Triggers do
     }
   end
 
-  def decision(%State{pending: {:trigger_divide, p, id, left, _, _}} = s) do
-    object = Enum.find(s.stack, &(&1.id == id))
-    after_this = length(object.targets) - length(object.division) - 1
-
-    %Decision{
-      player: p,
-      kind: :divide,
-      options: for(n <- 1..(left - after_this)//1, do: {:divide, n}),
-      context: %{spell: id, target: Enum.at(object.targets, length(object.division))}
-    }
-  end
-
   def decision(%State{pending: {:trigger_targets, p, id, [requirement | _], _}} = s) do
     %Decision{
       player: p,
@@ -1077,24 +1267,6 @@ defmodule Doppelgang.Triggers do
           t not in object.targets,
           do: {:target, t}
         )
-  end
-
-  # With one target it gets all the damage; with more, its controller divides it.
-  defp divide(s, object, amount, more, then) do
-    case object.targets do
-      [_] ->
-        s = State.update_spell(s, object.id, &%{&1 | division: [amount]})
-        next_target(s, Enum.find(s.stack, &(&1.id == object.id)), more, then)
-
-      _ ->
-        s = State.update_spell(s, object.id, &%{&1 | division: []})
-
-        %{
-          s
-          | pending: {:trigger_divide, object.controller, object.id, amount, more, then},
-            priority: nil
-        }
-    end
   end
 
   defp unwrap({:up_to, requirement}), do: requirement
@@ -1147,19 +1319,19 @@ defmodule Doppelgang.Triggers do
     object = Enum.find(s.stack, &(&1.id == id))
 
     if choice == :done or length(object.targets) >= n,
-      do: divide(s, object, n, more, then),
+      do: next_target(s, object, more, then),
       else: next_target(s, object, [{:divided, r, n} | more], then)
   end
 
-  def apply(%State{pending: {:trigger_divide, p, id, left, more, then}} = s, {:divide, n}) do
-    s = State.update_spell(s, id, &%{&1 | division: &1.division ++ [n]})
-    object = Enum.find(s.stack, &(&1.id == id))
+  def apply(
+        %State{pending: {:trigger_divide, p, id, left, [i | more], {rest, q} = then}} = s,
+        {:divide, n}
+      ) do
+    s = share(s, id, i, n)
 
-    if length(object.division) == length(object.targets) - 1 do
-      s = State.update_spell(s, id, &%{&1 | division: &1.division ++ [left - n]})
-      next_target(s, Enum.find(s.stack, &(&1.id == id)), more, then)
-    else
-      %{s | pending: {:trigger_divide, p, id, left - n, more, then}}
+    case more do
+      [last] -> s |> share(id, last, left - n) |> put_on_stack(rest, q)
+      _ -> %{s | pending: {:trigger_divide, p, id, left - n, more, then}, priority: nil}
     end
   end
 

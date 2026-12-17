@@ -85,8 +85,9 @@ defmodule Doppelgang.Oracle.ObjectTest do
     assert requirement("target Angel or Human creature card from your graveyard") ==
              {:ok, {:card_in_your_graveyard, [:creature], [{:subtypes, [:angel, :human]}]}}
 
-    # A creature card or a Spacecraft card: not one card type with subtypes.
-    assert requirement("target creature or Spacecraft card from your graveyard") == :error
+    # A creature card or a Spacecraft card: not one card type with subtypes, but either kind.
+    assert requirement("target creature or Spacecraft card from your graveyard") ==
+             {:ok, {:card_in_your_graveyard, [:creature, {:subtype, :spacecraft}]}}
   end
 
   test "objects that aren't targeted" do
@@ -156,12 +157,12 @@ defmodule Doppelgang.Oracle.ObjectTest do
     assert {:ok, %Object{determiner: :target, count: {0, :any}, plural: true}} =
              Object.read("any number of target creatures")
 
-    # Not targeted: no cardinality here.
+    # Not targeted: "one or more" (603.2c) has no cardinality; a count is the same one.
     assert {:ok, %Object{determiner: :one_or_more, count: nil}} =
              Object.read("one or more creatures")
 
-    assert {:ok, %Object{determiner: {:count, 2}}} = Object.read("two creatures")
-    assert Object.read("up to two creatures") == :error
+    assert {:ok, %Object{determiner: :count, count: {2, 2}}} = Object.read("two creatures")
+    assert {:ok, %Object{determiner: :count, count: {0, 2}}} = Object.read("up to two creatures")
   end
 
   test "parse leaves what follows the object" do
@@ -176,11 +177,15 @@ defmodule Doppelgang.Oracle.ObjectTest do
 
   test "what isn't an object, or that the engine can't check" do
     assert Object.read("target") == :error
-    assert Object.read("up to one creature") == :error
+    assert Object.read("up to one") == :error
     assert Object.read("target creature with a funny hat") == :error
     assert requirement("target creature or player") == :error
-    assert requirement("target basic land") == :error
     assert requirement("target creature card") == :error
+  end
+
+  test "a supertype" do
+    assert requirement("target basic land") ==
+             {:ok, {:permanent, [types: [:land], supertype: :basic]}}
   end
 
   test "with counters on it" do
@@ -205,5 +210,24 @@ defmodule Doppelgang.Oracle.ObjectTest do
              )
 
     assert requirement("target creature each with flying") == :error
+  end
+
+  test "a count with nothing targeted: the same {min, max} as a targeted one" do
+    assert {:ok, %Object{determiner: :count, count: {0, 2}, nouns: [[{:noun, :card}]]}} =
+             Object.read("up to two cards")
+
+    assert {:ok, %Object{determiner: :count, count: {2, 2}}} = Object.read("two creatures")
+    assert {:ok, %Object{determiner: :count, count: {0, 5}}} = Object.read("up to five lands")
+
+    assert {:ok, %Object{determiner: :count, count: {0, :any}}} =
+             Object.read("any number of cards")
+
+    assert {:ok, %Object{determiner: :count, count: {0, 1}, nouns: [[{:type, :enchantment}, _]]}} =
+             Object.read("up to one enchantment card")
+
+    assert {:ok, %Object{determiner: :one_or_more}} = Object.read("one or more creatures")
+
+    assert {:ok, %Object{determiner: :target, count: {0, 2}}} =
+             Object.read("up to two target creatures")
   end
 end

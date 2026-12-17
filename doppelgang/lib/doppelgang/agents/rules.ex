@@ -194,13 +194,23 @@ defmodule Doppelgang.Agents.Rules do
     {kind, Enum.map(keep, & &1.id), Enum.map(away, & &1.id)}
   end
 
+  # "Discard up to two cards, then draw that many": only lands it has more of than it needs.
   defp decide(view, %Decision{kind: :discard, options: options}, _config) do
-    choice = {:discard, excess(view).id}
+    card = excess(view)
+    choice = {:discard, card.id}
 
-    if choice in options,
-      do: choice,
-      else:
+    cond do
+      :done in options ->
+        if choice in options and Card.land?(card.card) and length(view.hand) > 1,
+          do: choice,
+          else: :done
+
+      choice in options ->
+        choice
+
+      true ->
         Enum.min_by(options, fn {:discard, id} -> Card.mana_value(object(view.hand, id).card) end)
+    end
   end
 
   defp decide(view, %Decision{kind: :target, options: options, context: context}, config) do
@@ -311,6 +321,13 @@ defmodule Doppelgang.Agents.Rules do
   defp decide(_view, %Decision{kind: :may, context: %{action: [{:sacrifice_one, _}]}}, _config),
     do: :no
 
+  defp decide(
+         _view,
+         %Decision{kind: :may, context: %{action: [{:each_chosen, _, _, [{:sacrifice, :each}]}]}},
+         _config
+       ),
+       do: :no
+
   # "You may ...": yes, unless it would destroy, exile, damage, bounce or tap one of its own
   # permanents, or draw with two cards or fewer left in its library.
   defp decide(view, %Decision{kind: :may, context: %{effects: effects, source: id}}, _config) do
@@ -329,6 +346,17 @@ defmodule Doppelgang.Agents.Rules do
     draws? = Enum.any?(effects, &match?({:draw, _, :you}, &1))
 
     if hurts_mine? or (draws? and view.players[view.player].library <= 2), do: :no, else: :yes
+  end
+
+  # Cards from a graveyard ("put a creature card from among them onto the battlefield",
+  # "you may put a land card from among them into your hand"): as many as it may, the
+  # costliest.
+  defp decide(_view, %Decision{kind: :graveyard_take, options: options, context: context}, _) do
+    value = Map.new(context.cards, &{&1.id, Card.mana_value(&1.card)})
+
+    Enum.max_by(options, fn {:take, ids} ->
+      {length(ids), ids |> Enum.map(&value[&1]) |> Enum.sum()}
+    end)
   end
 
   # A modal spell's modes (700.2): those that do what it was cast for (its role), as many
@@ -377,6 +405,12 @@ defmodule Doppelgang.Agents.Rules do
 
   # Sacrificing for a cost: what it would give up (`Spells.fodder/2`), else the least
   # valuable.
+  # What to keep: the most valuable.
+  defp decide(view, %Decision{kind: :keep, options: options}, _config) do
+    ids = for {:keep, id} <- options, do: id
+    {:keep, Enum.max_by(ids, &Fight.value(view, object(view.battlefield, &1)))}
+  end
+
   defp decide(view, %Decision{kind: :sacrifice, options: options}, _config) do
     ids = for {:sacrifice, id} <- options, do: id
 
@@ -477,11 +511,10 @@ defmodule Doppelgang.Agents.Rules do
     end)
   end
 
-  # A decision it hasn't been taught (rules are being added before play is improved): the
-  # first option.
   # Any number of its own permanents to exile and return: those that do something as they
   # enter, never a token (which would cease to exist, 111.7).
-  defp decide(view, %Decision{kind: :choose_any, options: options}, _config) do
+  defp decide(view, %Decision{kind: :choose_each, options: options, context: context}, _config)
+       when context.actions == [{:blink_at_end, :each}] do
     Enum.find(options, :done, fn
       {:choose, id} ->
         o = object(view.battlefield, id)
@@ -492,6 +525,8 @@ defmodule Doppelgang.Agents.Rules do
     end)
   end
 
+  # A decision it hasn't been taught (rules are being added before play is improved): the
+  # first option.
   defp decide(_view, %Decision{options: [first | _]}, _config), do: first
 
   defp burn_or_counter_target(view, options, context, _config) do
@@ -596,7 +631,18 @@ defmodule Doppelgang.Agents.Rules do
   # costs exactly one more than it can make now), an untapped one on a turn it is; then the
   # land whose colours the hand needs most. A bounceland only with another land to return.
   # A modal double-faced card's land face only with no other land to play.
+  # A land from outside the hand (the top of the library, exile, the graveyard) first: it
+  # leaves the cards in hand for later.
   defp land_to_play(view, options) do
+    elsewhere =
+      for {kind, id} <- options,
+          kind in [:play_library_land, :play_exiled_land, :play_graveyard_land],
+          do: {kind, id}
+
+    if elsewhere != [], do: hd(elsewhere), else: land_from_hand(view, options)
+  end
+
+  defp land_from_hand(view, options) do
     lands =
       for {:play_land, id} <- options,
           land = object(view.hand, id),

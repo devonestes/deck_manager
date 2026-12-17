@@ -1,0 +1,136 @@
+Greasewrench Goblin {R}
+Creature — Goblin Artificer 2/1
+Exhaust — {2}{R}: Discard up to two cards, then draw that many cards. Put a +1/+1 counter on this creature. (Activate each exhaust ability only once.)
+
+Bramble Familiar {1}{G}
+Creature — Elemental Raccoon 2/2
+{T}: Add {G}.
+{1}{G}, {T}, Discard a card: Return this creature to its owner's hand.
+//
+Fetch Quest {5}{G}{G}
+Sorcery — Adventure
+Mill seven cards. Then put a creature, enchantment, or land card from among the milled cards onto the battlefield.
+
+Vastlands Scavenger {1}{G}{G}
+Creature — Bear Druid 4/4
+Deathtouch
+This creature enters prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.)
+//
+Bind to Life {4}{G}
+Instant
+Mill seven cards. Then put a creature card from among them onto the battlefield.
+
+Bloodghast {B}{B}
+Creature — Vampire Spirit 2/1
+This creature can't block.
+This creature has haste as long as an opponent has 10 or less life.
+Landfall — Whenever a land you control enters, you may return this card from your graveyard to the battlefield.
+
+Squee, Goblin Nabob {2}{R}
+Legendary Creature — Goblin 1/1
+At the beginning of your upkeep, you may return this card from your graveyard to your hand.
+
+Seedship Broodtender {B}{G}
+Creature — Insect Citizen 2/3
+When this creature enters, mill three cards. (Put the top three cards of your library into your graveyard.)
+{3}{B}{G}, Sacrifice this creature: Return target creature or Spacecraft card from your graveyard to the battlefield. Activate only as a sorcery.
+
+Six {2}{G}
+Legendary Creature — Treefolk 2/4
+Reach
+Whenever Six attacks, mill three cards. You may put a land card from among them into your hand.
+During your turn, nonland permanent cards in your graveyard have retrace. (You may cast permanent cards from your graveyard by discarding a land card in addition to paying their other costs.)
+
+Soul of Windgrace {1}{B}{R}{G}
+Legendary Creature — Cat Avatar 5/4
+Whenever Soul of Windgrace enters or attacks, you may put a land card from a graveyard onto the battlefield tapped under your control.
+{G}, Discard a land card: You gain 3 life.
+{1}{R}, Discard a land card: Draw a card.
+{2}{B}, Discard a land card: Soul of Windgrace gains indestructible until end of turn. Tap it.
+
+Wickerfolk Thresher {3}{G}
+Artifact Creature — Scarecrow 5/4
+Delirium — Whenever this creature attacks, if there are four or more card types among cards in your graveyard, look at the top card of your library. If it's a land card, you may put it onto the battlefield. If you don't put the card onto the battlefield, put it into your hand.
+
+Inti, Seneschal of the Sun {1}{R}
+Legendary Creature — Human Knight 2/2
+Whenever you attack, you may discard a card. When you do, put a +1/+1 counter on target attacking creature. It gains trample until end of turn.
+Whenever you discard one or more cards, exile the top card of your library. You may play that card until your next end step.
+
+Tersa Lightshatter {2}{R}
+Legendary Creature — Orc Wizard 3/3
+Haste
+When Tersa Lightshatter enters, discard up to two cards, then draw that many cards.
+Whenever Tersa Lightshatter attacks, if there are seven or more cards in your graveyard, exile a card at random from your graveyard. You may play that card this turn.
+
+Containment Construct {2}
+Artifact Creature — Construct 2/1
+Whenever you discard a card, you may exile that card from your graveyard. If you do, you may play that card this turn.
+
+Grave Researcher {2}{B}
+Creature — Troll Warlock 3/3
+At the beginning of your upkeep, surveil 1. Then if there are three or more creature cards in your graveyard, this creature becomes prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.)
+//
+Reanimate {B}
+Sorcery
+Put target creature card from a graveyard onto the battlefield under your control. You lose life equal to that card's mana value.
+
+Salt Vampire {1}{B}
+Creature — Vampire Shapeshifter 2/2
+Lifelink
+When this creature enters, look at target opponent's hand. You may choose a nonland card from it. If you do, that player exiles that card, then draws a card.
+
+Courser of Kruphix {1}{G}{G}
+Enchantment Creature — Centaur 2/4
+Play with the top card of your library revealed.
+You may play lands from the top of your library.
+Landfall — Whenever a land you control enters, you gain 1 life.
+
+Chainer, Nightmare Adept {2}{B}{R}
+Legendary Creature — Human Minion 3/2
+Discard a card: You may cast a creature spell from your graveyard this turn. Activate only once each turn.
+Whenever a nontoken creature you control enters, if you didn't cast it from your hand, it gains haste until your next turn.
+
+Moonshadow {B}
+Creature — Elemental 7/7
+Menace
+This creature enters with six -1/-1 counters on it.
+Whenever one or more permanent cards are put into your graveyard from anywhere while this creature has a -1/-1 counter on it, remove a -1/-1 counter from this creature.
+
+Syr Konrad, the Grim {3}{B}{B}
+Legendary Creature — Human Knight 5/4
+Whenever another creature dies, or a creature card is put into a graveyard from anywhere other than the battlefield, or a creature card leaves your graveyard, Syr Konrad deals 1 damage to each opponent.
+{1}{B}: Each player mills a card. (They each put the top card of their library into their graveyard.)
+
+Cataclysmic Gearhulk {3}{W}{W}
+Artifact Creature — Construct 4/5
+Vigilance
+When this creature enters, each player chooses an artifact, a creature, an enchantment, and a planeswalker from among the nonland permanents they control, then sacrifices the rest.
+
+Thief of Sanity {1}{U}{B}
+Creature — Specter 2/2
+Flying
+Whenever this creature deals combat damage to a player, look at the top three cards of that player's library, exile one of them face down, then put the rest into their graveyard. You may cast that card for as long as it remains exiled, and mana of any type can be spent to cast that spell.
+
+Tinybones, the Pickpocket {B}
+Legendary Creature — Skeleton Rogue 1/1
+Deathtouch
+Whenever Tinybones deals combat damage to a player, you may cast target nonland permanent card from that player's graveyard, and mana of any type can be spent to cast that spell.
+
+Transcendent Dragon {4}{U}{U}
+Creature — Dragon 4/3
+Flash
+Flying
+When this creature enters, if you cast it, counter target spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard, then you may cast it without paying its mana cost.
+
+Aang, at the Crossroads {2}{G}{W}{U}
+Legendary Creature — Human Avatar Ally 3/3
+Flying
+When Aang enters, look at the top five cards of your library. You may put a creature card with mana value 4 or less from among them onto the battlefield. Put the rest on the bottom of your library in a random order.
+When another creature you control leaves the battlefield, transform Aang at the beginning of the next upkeep.
+//
+Aang, Destined Savior
+Legendary Creature — Avatar Ally 4/4
+Flying
+Land creatures you control have vigilance.
+At the beginning of combat on your turn, earthbend 2. (Target land you control becomes a 0/0 creature with haste that's still a land. Put two +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)

@@ -20,7 +20,7 @@ defmodule Doppelgang.Knowledge do
     seen =
       (view.players[p].graveyard ++
          view.players[p].exile ++
-         Enum.filter(view.battlefield ++ view.stack, &(&1.owner == p)))
+         Enum.filter(view.battlefield ++ view.stack ++ phased_out(view), &(&1.owner == p)))
       |> Enum.reject(&(&1.token or &1.copy or &1.ability != nil))
 
     seen
@@ -45,7 +45,7 @@ defmodule Doppelgang.Knowledge do
       {:mulligan, ^p}, _ -> []
       {:cast, ^p, name, _}, known -> List.delete(known, name)
       {:play_land, ^p, name, _}, known -> List.delete(known, Card.whole(Card.get(name)).name)
-      {:discard, ^p, name}, known -> List.delete(known, name)
+      {:discard, ^p, name, _id}, known -> List.delete(known, name)
       {:leaves, ^p, name, _, :hand}, known -> if Card.card?(name), do: [name | known], else: known
       {:return_from_graveyard, ^p, name}, known -> [name | known]
       {:search_to_hand, ^p, name}, known -> [name | known]
@@ -170,7 +170,7 @@ defmodule Doppelgang.Knowledge do
     }
   end
 
-  defp track({:discard, p, name}, t, p, land_names, _, _) do
+  defp track({:discard, p, name, _id}, t, p, land_names, _, _) do
     t = %{t | hand: t.hand - 1, cards_seen: t.cards_seen + 1}
 
     if name in land_names do
@@ -274,4 +274,7 @@ defmodule Doppelgang.Knowledge do
 
   defp binomial(n, k),
     do: Enum.reduce(1..min(k, n - k)//1, 1.0, fn i, acc -> acc * (n - min(k, n - k) + i) / i end)
+
+  # Phased-out permanents (702.26) are seen too, though treated as though they don't exist.
+  defp phased_out(view), do: view |> Map.get(:phased_out, []) |> Enum.flat_map(&elem(&1, 1))
 end

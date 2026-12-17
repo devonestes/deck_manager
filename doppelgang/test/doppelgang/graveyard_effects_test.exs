@@ -82,9 +82,11 @@ defmodule Doppelgang.GraveyardEffectsTest do
       top = ["Lightning Bolt", "Grizzly Bears", "Plains", "Plains"]
       {s, first, _, saving} = ready("Something Worth Saving", [{"Forest", 2}], top)
       s = cast_and_resolve(s, saving)
+      %{kind: :may} = decision(s)
+      s = act!(s, :yes)
       %{kind: :graveyard_take, options: options} = decision(s)
-      # Nothing, the Bears or either Plains.
-      assert length(options) == 4
+      # The Bears or either Plains.
+      assert length(options) == 3
 
       [bears] =
         for o <- State.player(s, first).graveyard, o.card.name == "Grizzly Bears", do: o.id
@@ -98,13 +100,13 @@ defmodule Doppelgang.GraveyardEffectsTest do
       top = ["Plains", "Lightning Bolt", "Grizzly Bears"]
       {s, _first, _, ainok} = ready("Ainok Wayfarer", [{"Forest", 2}], top)
       s = cast_and_resolve(s, ainok) |> act!(:pass) |> act!(:pass)
-      %{kind: :graveyard_take} = decision(s)
-      s = act!(s, {:take, []})
+      %{kind: :may} = decision(s)
+      s = act!(s, :no)
       assert named(s, "Ainok Wayfarer").counters == %{p1p1: 1}
 
       {s, first, _, ainok} = ready("Ainok Wayfarer", [{"Forest", 2}], top)
-      s = cast_and_resolve(s, ainok) |> act!(:pass) |> act!(:pass)
-      %{options: [_, {:take, [plains]}]} = decision(s)
+      s = cast_and_resolve(s, ainok) |> act!(:pass) |> act!(:pass) |> act!(:yes)
+      %{options: [{:take, [plains]}]} = decision(s)
       s = act!(s, {:take, [plains]})
       assert named(s, "Ainok Wayfarer").counters == %{}
       assert List.first(names(s, first, :hand)) == "Plains"
@@ -114,11 +116,20 @@ defmodule Doppelgang.GraveyardEffectsTest do
       {s, first, _, grapple} = ready("Grapple with the Past", [{"Forest", 2}], ["Lightning Bolt"])
       {bears, s} = bury(s, first, "Grizzly Bears")
       s = cast_and_resolve(s, grapple)
-      %{kind: :graveyard_take, options: options} = decision(s)
-      # The Bears and the two milled Plains, but not Lightning Bolt.
-      assert length(options) == 4
-      s = act!(s, {:take, [bears]})
+      %{kind: :may} = decision(s)
+      %{kind: :graveyard_take, options: options} = s |> act!(:yes) |> decision()
+      # The Bears or either milled Plains, but not Lightning Bolt.
+      assert length(options) == 3
+      s = s |> act!(:yes) |> act!({:take, [bears]})
       assert "Grizzly Bears" in names(s, first, :hand)
+    end
+
+    test "Grapple with the Past: may choose not to return a card" do
+      {s, first, _, grapple} = ready("Grapple with the Past", [{"Forest", 2}], ["Lightning Bolt"])
+      {_bears, s} = bury(s, first, "Grizzly Bears")
+      s = s |> cast_and_resolve(grapple) |> act!(:no)
+      assert "Grizzly Bears" in graveyard(s, first)
+      assert s.pending == nil
     end
 
     test "Winding Way: every card of the chosen kind into the hand, the rest into the graveyard" do
@@ -163,6 +174,8 @@ defmodule Doppelgang.GraveyardEffectsTest do
     test "Heliod's Pilgrim searches for an Aura" do
       {s, first, _, pilgrim} = ready("Heliod's Pilgrim", [{"Plains", 3}], ["Faith's Fetters"])
       s = s |> cast_and_resolve(pilgrim) |> resolve()
+      assert options(s) == [:yes, :no]
+      s = act!(s, :yes)
       [{:search, fetters} | _] = options(s)
 
       assert Enum.find(State.player(s, first).library, &(&1.id == fetters)).card.name ==
@@ -170,6 +183,15 @@ defmodule Doppelgang.GraveyardEffectsTest do
 
       s = act!(s, {:search, fetters})
       assert "Faith's Fetters" in names(s, first, :hand)
+    end
+
+    test "Heliod's Pilgrim: not searching leaves the library unshuffled (701.19b)" do
+      {s, first, _, pilgrim} = ready("Heliod's Pilgrim", [{"Plains", 3}], ["Faith's Fetters"])
+      s = s |> cast_and_resolve(pilgrim) |> resolve()
+      library = State.player(s, first).library
+      s = act!(s, :no)
+      assert State.player(s, first).library == library
+      refute Enum.any?(s.events, &match?({:shuffle, _}, &1))
     end
   end
 

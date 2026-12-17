@@ -22,6 +22,7 @@ defmodule Doppelgang.Decision do
       (cycling) or `{:activate_in_graveyard, card_id, ability_index}`;
       `{:play_land_back, card_id}` for a modal double-faced card's land face,
       `{:play_exiled_land, card_id}` for a land in exile its player may play,
+      `{:play_library_land, card_id}` for the top card of their library,
       `{:play_graveyard_land, card_id}` for one in their graveyard
     * `:target` (601.2c), while casting: `{:target, {:player, player}}`,
       `{:target, {:permanent, creature_id}}` or `{:target, {:spell, spell_id}}`;
@@ -38,11 +39,9 @@ defmodule Doppelgang.Decision do
       `:done`; context `%{blocks: [{blocker_id, attacker_id}]}`
     * `:assign_damage` (510.1c): `{:assign, [{blocker_id, amount}]}`, dividing an
       attacker's damage among its blockers; context `%{attacker: id}`
-    * `:choose_any` ("exile any number of other nonland permanents you own
-      and control"): `{:choose, permanent_id}` one at a time, then `:done`;
-      context `%{chosen: ids, effects: effects}`
     * `:choose_from_hand` (Duress, while it resolves): `{:choose, card_id}`;
       context `%{player: whose_hand, revealed: [objects], to: :discard | :exile}`
+    * `:keep` (Cataclysmic Gearhulk, one of each type): `{:keep, permanent_id}`
     * `:discard` (514.1, hand size): `{:discard, card_id}`, one card at a time
     * `:search` (a search for a land resolving): `{:search, card_id}` or `:fail_to_find`;
       context `%{found: [objects]}`, one of each matching card in the library
@@ -51,11 +50,16 @@ defmodule Doppelgang.Decision do
       as for `:pay`; context `%{cost: cost_left}`. `:pay` likewise, without
       `:decline`, for a payment chosen as a spell or ability resolves
     * `:may` (an optional action as a spell or ability resolves, "you may
-      ...", see `Doppelgang.Card`'s `{:may, action, if_done, if_not}`):
+      ...", see `Doppelgang.Card`'s `{:may, who, action, if_done, if_not}`):
       `:yes` or `:no`, offered only if the action can be done; context
       `%{action: action, effects: action ++ if_done, source: stack_id}`.
       Having said yes to sacrificing, the player chooses which (`:sacrifice`,
       context `%{requirement: r}`); to paying mana, pays it (`:pay`)
+    * `:pay_times` ("you may pay {1}{U} any number of times", having said
+      yes): `{:times, k}`, most first; context `%{cost: cost}`
+    * `:choose_each` ("tap X untapped Myr you control", "sacrifice any number
+      of other creatures", as it resolves): `{:choose, permanent_id}` one at a
+      time, then `:done`; context `%{chosen: ids, requirement: r}`
     * `:kicker` (a spell with kicker being cast, 702.33): `:kick` or
       `:no_kick`; offered only if it could pay both
     * `:buyback` (702.27): `:buyback` or `:no_buyback`; `:bargain`

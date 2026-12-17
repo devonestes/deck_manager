@@ -6,7 +6,7 @@ defmodule Doppelgang.Oracle.Trigger do
 
       event   := time | clause (("and when" | "and whenever") clause)*
       time    := "the beginning of" ["your" | "each" | "the"] ("upkeep" | "end step")
-               | "the beginning of combat on your turn"
+               | "the beginning of combat on your turn" | "the beginning of each combat"
                | "the beginning of each player's draw step"
       clause  := subject verb ("or" verb)*
                | "one or more" counter "are put on ~"
@@ -17,13 +17,15 @@ defmodule Doppelgang.Oracle.Trigger do
                | ("enchanted" | "equipped") "creature"
                | object                (`Doppelgang.Oracle.Object`)
       verb    := ("enters" | "enter") ["the battlefield"] ["tapped" | "untapped"]
-               | "dies" | "attacks" ["with" object | "while saddled"] | "trains"
-               | "attacks for the" ordinal "time each turn"
+               | "dies" | "attacks" ["with" object
+                             | "the player with the most life or tied for most life"]
+               | "trains" | "attacks for the" ordinal "time each turn"
                | "attack with" object    (after "you": "one or more ... creatures")
                | "blocks" | "becomes blocked" | "becomes tapped"
                | "becomes the target of a spell"
                | "leaves the battlefield"
                | "is put into a graveyard from the battlefield"
+               | "is exiled from the battlefield"
                | "is dealt" ["combat" | "noncombat"] "damage"
                | ("deals" | "deal") ["combat"] "damage" ["to a player" ["or planeswalker"]
                                                       | "to an opponent"]
@@ -35,6 +37,8 @@ defmodule Doppelgang.Oracle.Trigger do
                                                    | "from anywhere other than" ("their" | "your") "hand"]
                | ("sacrifices" | "sacrifice") object
                | "exploits a creature"
+               | ("puts" | "put") ("a" | "one or more") [counter-kind] ("counter" | "counters")
+                 "on" object
 
   `read/1` turns the event into the `when:` terms `Doppelgang.Triggers`
   checks, one for each event the ability triggers on, or :error. A time is
@@ -42,7 +46,8 @@ defmodule Doppelgang.Oracle.Trigger do
   `{event, subject, opts}`:
 
     * `event`: `:enters`, `:dies`, `:attacks`, `:trains`, `:blocks`, `:becomes_blocked`,
-      `:becomes_tapped`, `:becomes_target`, `:leaves`, `:put_into_graveyard`, `:dealt_damage`,
+      `:becomes_tapped`, `:becomes_target`, `:leaves`, `:put_into_graveyard`, `:exiled`,
+      `:dealt_damage`,
       `:deals_damage`, `:counters_put`, `:exploits`, `:sacrifice`, `:cast`,
       `:cycle`, `:draw` or `:discard`
     * `subject`, what it happens to: `:self` (the ability's source),
@@ -56,10 +61,10 @@ defmodule Doppelgang.Oracle.Trigger do
       damage's recipient), `untapped: true`, `counter: kind`,
       `turn: :opponents`, `targets: :self` ("a spell that targets ~"),
       `with: requirement` ("attacks with another creature with greater
-      power": 702.149a, another attacker meeting it), `saddled: true`
-      ("attacks while saddled", 702.171b), `nth: n` (the player's nth card
-      drawn this turn, or the nth time it attacks this turn), `by: :spell`
-      (what it became the target of)
+      power": 702.149a, another attacker meeting it), `nth: n` (the player's nth card
+      drawn this turn, or the nth time it attacks this turn), `by`: what it
+      became the target of (`:spell`), or who put the counters (`:you`,
+      122.6a), `while: condition` (holding as it happens)
 
   "~ enters or attacks" is `[{:enters, :self, %{}}, {:attacks, :self, %{}}]`.
   """
@@ -68,8 +73,16 @@ defmodule Doppelgang.Oracle.Trigger do
 
   @ordinals %{"first" => 1, "second" => 2, "third" => 3}
 
+  # "Whenever ~ attacks the player with the most life ...": a condition on the game as it
+  # attacks (`while:`, `Doppelgang.Condition`), not checked again as it resolves.
+  @attacks_while [
+                   {"the player with the most life or tied for most life",
+                    {:most_life, :opponent}}
+                 ]
+                 |> Enum.map(fn {text, condition} -> {Lexer.lex(text), condition} end)
+
   @object_verbs [:dies, :attacks, :blocks, :becomes_blocked, :becomes_tapped, :leaves] ++
-                  [:put_into_graveyard, :trains]
+                  [:put_into_graveyard, :trains, :exiled]
 
   @doc "The trigger events `text` (or tokens) names, all of it, or :error."
   @spec read(String.t() | [Lexer.token()]) :: {:ok, [term()]} | :error
@@ -116,6 +129,7 @@ defmodule Doppelgang.Oracle.Trigger do
       {"your", [{:word, "upkeep"}]} -> {:ok, :your_upkeep}
       {"your", [{:word, "end"}, {:word, "step"}]} -> {:ok, :your_end_step}
       {"each", [{:word, "upkeep"}]} -> {:ok, :upkeep}
+      {"each", [{:word, "combat"}]} -> {:ok, :beginning_of_combat}
       {_, [{:word, "end"}, {:word, "step"}]} -> {:ok, :end_step}
       _ -> :error
     end
@@ -134,6 +148,9 @@ defmodule Doppelgang.Oracle.Trigger do
           {:ok, Enum.uniq(acc ++ events)}
 
         [{:word, "and"}, {:word, w} | more] when w in ["when", "whenever"] ->
+          clauses(more, acc ++ events, subject)
+
+        [:comma, {:word, "or"} | more] ->
           clauses(more, acc ++ events, subject)
 
         _ ->
@@ -221,6 +238,33 @@ defmodule Doppelgang.Oracle.Trigger do
   # Set aside by `subject/1`.
   defp verb([{:counters_put, _} = verb | rest]), do: {:ok, verb, rest}
 
+  # A card (not a permanent) put into a graveyard, "from anywhere" (400.3, 700.4: from the
+  # battlefield it also dies), or "from anywhere other than the battlefield".
+  defp verb([
+         {:word, w},
+         {:word, "put"},
+         {:word, "into"},
+         {:word, whose},
+         {:word, "graveyard"},
+         {:word, "from"},
+         {:word, "anywhere"} | rest
+       ])
+       when w in ["is", "are"] and whose in ["a", "your"] do
+    whose = if whose == "your", do: :you, else: :any
+
+    case rest do
+      [{:word, "other"}, {:word, "than"}, {:word, "the"}, {:word, "battlefield"} | rest] ->
+        {:ok, {:to_graveyard, %{whose: whose, not_from: :battlefield}}, rest}
+
+      rest ->
+        {:ok, {:to_graveyard, %{whose: whose}}, rest}
+    end
+  end
+
+  defp verb([{:word, w}, {:word, "your"}, {:word, "graveyard"} | rest])
+       when w in ["leaves", "leave"],
+       do: {:ok, {:leaves_graveyard, %{whose: :you}}, rest}
+
   defp verb([{:word, w} | rest]) when w in ["enters", "enter"] do
     rest =
       case rest do
@@ -243,10 +287,6 @@ defmodule Doppelgang.Oracle.Trigger do
     with {:ok, object, rest} <- Object.parse(rest), do: {:ok, {:attacks_with, object}, rest}
   end
 
-  defp verb([{:word, w}, {:word, "while"}, {:word, "saddled"} | rest])
-       when w in ["attacks", "attack"],
-       do: {:ok, :attacks_saddled, rest}
-
   # "Whenever this creature attacks for the first time each turn" (with additional combat
   # phases, it may attack again).
   defp verb([
@@ -259,12 +299,21 @@ defmodule Doppelgang.Oracle.Trigger do
          {:word, "turn"} | rest
        ])
        when is_map_key(@ordinals, ordinal),
-       do: {:ok, {:attacks, @ordinals[ordinal]}, rest}
+       do: {:ok, {:attacks, %{nth: @ordinals[ordinal]}}, rest}
 
-  defp verb([{:word, w} | rest]) when w in ["attacks", "attack"], do: {:ok, :attacks, rest}
+  defp verb([{:word, w} | rest]) when w in ["attacks", "attack"] do
+    case Enum.find(@attacks_while, fn {tokens, _} -> List.starts_with?(rest, tokens) end) do
+      {tokens, condition} ->
+        {:ok, {:attacks, %{while: condition}}, Enum.drop(rest, length(tokens))}
+
+      nil ->
+        {:ok, :attacks, rest}
+    end
+  end
 
   # 702.149d: "whenever this creature trains", as its training ability puts a counter on it.
   defp verb([{:word, "trains"} | rest]), do: {:ok, :trains, rest}
+
   defp verb([{:word, w} | rest]) when w in ["blocks", "block"], do: {:ok, :blocks, rest}
 
   # 115.1: "becomes the target of a spell".
@@ -295,6 +344,16 @@ defmodule Doppelgang.Oracle.Trigger do
        ])
        when w in ["is", "are"],
        do: {:ok, :put_into_graveyard, rest}
+
+  defp verb([
+         {:word, w},
+         {:word, "exiled"},
+         {:word, "from"},
+         {:word, "the"},
+         {:word, "battlefield"} | rest
+       ])
+       when w in ["is", "are"],
+       do: {:ok, :exiled, rest}
 
   defp verb([{:word, w}, {:word, "dealt"} | rest]) when w in ["is", "are"] do
     case damage(rest) do
@@ -397,6 +456,32 @@ defmodule Doppelgang.Oracle.Trigger do
   defp verb([{:word, "exploits"}, {:word, "a"}, {:type, :creature} | rest]),
     do: {:ok, :exploits, rest}
 
+  # 122.6: "you put a counter on a creature you control", "one or more +1/+1 counters".
+  defp verb([{:word, w} | rest]) when w in ["puts", "put"] do
+    {batch, rest} =
+      case rest do
+        [{:word, a} | rest] when a in ["a", "an"] -> {false, rest}
+        [{:number, 1}, {:word, "or"}, {:word, "more"} | rest] -> {true, rest}
+        _ -> {nil, rest}
+      end
+
+    kind =
+      case rest do
+        [{:word, c}, {:word, "on"} | rest] when c in ["counter", "counters"] -> {nil, rest}
+        [{:counter, kind}, {:word, "on"} | rest] when not batch -> {kind, rest}
+        [{:plural, {:counter, kind}}, {:word, "on"} | rest] when batch -> {kind, rest}
+        _ -> :error
+      end
+
+    with false <- batch == nil,
+         {kind, rest} <- kind,
+         {:ok, object, rest} <- Object.parse(rest) do
+      {:ok, {:puts_counters, kind, object, batch}, rest}
+    else
+      _ -> :error
+    end
+  end
+
   defp verb(_), do: :error
 
   defp damage([{:word, "combat"} | rest]), do: {:combat, rest}
@@ -422,9 +507,8 @@ defmodule Doppelgang.Oracle.Trigger do
       {:enters, :tapped} -> :error
       {:counters_put, kind} -> {:ok, :counters_put, %{counter: kind}}
       {:attacks_with, object} -> attacks_with(object)
-      :attacks_saddled -> {:ok, :attacks, %{saddled: true}}
       {:becomes_target, by} -> {:ok, :becomes_target, %{by: by}}
-      {:attacks, nth} -> {:ok, :attacks, %{nth: nth}}
+      {:attacks, how} -> {:ok, :attacks, how}
       {:dealt_damage, kind} -> {:ok, :dealt_damage, damage(kind, %{})}
       {:deals_damage, kind, nil} -> {:ok, :deals_damage, damage(kind, %{})}
       {:deals_damage, kind, to} -> {:ok, :deals_damage, damage(kind, %{to: to})}
@@ -446,6 +530,35 @@ defmodule Doppelgang.Oracle.Trigger do
   defp damage(kind, opts), do: Map.put(opts, :damage, kind)
 
   defp events(:self, :exploits), do: {:ok, [{:exploits, :self, %{}}]}
+
+  # "One or more permanent cards are put into your graveyard from anywhere", "a creature
+  # card leaves your graveyard": cards of those types (`{:cards, types}`).
+  defp events({:object, %Object{nouns: nouns} = object}, {kind, opts})
+       when kind in [:to_graveyard, :leaves_graveyard] do
+    types =
+      for group <- nouns do
+        case group do
+          [{:type, t}, {:noun, :card}] -> t
+          [{:noun, :permanent}, {:noun, :card}] -> :permanent
+          [{:type, t}] -> t
+          _ -> :error
+        end
+      end
+
+    cond do
+      :error in types or object.adjectives != [] or object.qualifiers != [] ->
+        :error
+
+      object.determiner == :one_or_more ->
+        {:ok, [{kind, {:cards, types}, Map.put(opts, :batch, true)}]}
+
+      object.determiner == :a ->
+        {:ok, [{kind, {:cards, types}, opts}]}
+
+      true ->
+        :error
+    end
+  end
 
   defp events(:self, verb) do
     with {:ok, event, opts} <- object_event(verb), do: {:ok, [{event, :self, opts}]}
@@ -507,6 +620,7 @@ defmodule Doppelgang.Oracle.Trigger do
       {:discards, :one_or_more} -> {:ok, [{:discard, player, %{batch: true}}]}
       {:dealt_damage, kind} -> {:ok, [{:dealt_damage, player, damage(kind, %{})}]}
       {:casts, %Object{determiner: :a} = object, timing} -> cast(player, object, timing)
+      {:puts_counters, kind, object, batch} -> counters_put(player, kind, object, batch)
       _ -> :error
     end
   end
@@ -541,6 +655,18 @@ defmodule Doppelgang.Oracle.Trigger do
   end
 
   defp events(_subject, _verb), do: :error
+
+  defp counters_put(player, kind, %Object{determiner: :a} = object, batch) do
+    with {:ok, requirement} <- Object.requirement(object),
+         true <- permanent?(requirement) do
+      opts = %{by: player, counter: kind, batch: batch}
+      {:ok, [{:counters_put, requirement, Map.reject(opts, fn {_, v} -> v in [nil, false] end)}]}
+    else
+      _ -> :error
+    end
+  end
+
+  defp counters_put(_player, _kind, _object, _batch), do: :error
 
   defp permanent?(:creature), do: true
   defp permanent?({kind, filters}) when kind in [:creature, :permanent], do: is_list(filters)
