@@ -9,6 +9,7 @@ defmodule Doppelgang.Oracle.Quantity do
       quantity := N "plus" quantity | "twice" quantity
                 | "your devotion to" colour
                 | ("~'s" | "its") "power" | "that creature's power" | "its toughness"
+                | "the mana value of the exiled card"
                 | "the number of" count
       each     := "for each" count
       count    := [counter] counter(s) "on ~"
@@ -70,6 +71,19 @@ defmodule Doppelgang.Oracle.Quantity do
     do: {:ok, :sacrificed_power, rest}
 
   def parse([{:word, "the"}, {:word, "number"}, {:word, "of"} | rest]), do: count(rest)
+
+  # 607.2a: "the mana value of the exiled card", the card the source's ability exiled.
+  def parse([
+        {:word, "the"},
+        {:word, "mana"},
+        {:word, "value"},
+        {:word, "of"},
+        {:word, "the"},
+        {:word, "exiled"},
+        {:noun, :card} | rest
+      ]),
+      do: {:ok, :exiled_mana_value, rest}
+
   def parse(_tokens), do: :error
 
   @doc "The amount `text` (or tokens) is, all of it, or :error."

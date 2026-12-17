@@ -1215,6 +1215,16 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  # 607.2a: the mana value of the card the source's ability exiled.
+  defp amount(s, spell, :exiled_mana_value) do
+    with {owner, id} <- exiled(s, spell),
+         %Object{card: card} <- Enum.find(State.player(s, owner).exile, &(&1.id == id)) do
+      Card.mana_value(card)
+    else
+      _ -> 0
+    end
+  end
+
   # 608.2h: the source's power, or as it last existed on the battlefield.
   defp amount(s, spell, :source_power) do
     source = spell.ability && spell.ability.source
@@ -1346,6 +1356,13 @@ defmodule Doppelgang.Resolution do
     case target_index(effect) do
       :you ->
         apply_effect(s, effect, spell, {:player, spell.controller})
+
+      # 607.2a: the owner of the card the source's ability exiled, if it did.
+      :exiled_owner ->
+        case exiled(s, spell) do
+          {owner, _id} -> apply_effect(s, effect, spell, {:player, owner})
+          nil -> s
+        end
 
       # "This creature": the ability's source, if it's still on the battlefield.
       :source ->
@@ -1480,6 +1497,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:tap, i}), do: i
   defp target_index({:gain_life_equal_to_power, i}), do: i
   defp target_index({:create_tokens, _n, _token}), do: :you
+  defp target_index({:create_tokens, _n, _token, who}), do: who
   defp target_index({:create_tapped_tokens, _n, _token}), do: :you
   defp target_index({:pump_attackers, _power, _toughness, _which}), do: nil
   defp target_index({:delayed, _trigger}), do: :you
@@ -2476,12 +2494,15 @@ defmodule Doppelgang.Resolution do
   end
 
   # 111.1: tokens are created on the battlefield under the spell controller's control.
-  defp apply_effect(s, {:create_tokens, n, name}, _spell, {:player, p}),
-    do: create_tokens(s, p, n, name, false)
+  defp apply_effect(s, {:create_tokens, n, name}, spell, {:player, p}),
+    do: create_tokens(s, p, n, name, false, spell)
+
+  defp apply_effect(s, {:create_tokens, n, name, _who}, spell, {:player, p}),
+    do: create_tokens(s, p, n, name, false, spell)
 
   # "Create X tapped tokens": they enter the battlefield tapped.
-  defp apply_effect(s, {:create_tapped_tokens, n, name}, _spell, {:player, p}),
-    do: create_tokens(s, p, n, name, true)
+  defp apply_effect(s, {:create_tapped_tokens, n, name}, spell, {:player, p}),
+    do: create_tokens(s, p, n, name, true, spell)
 
   defp apply_effect(s, {:get_energy, n, _}, _spell, {:player, p}) do
     s |> State.update_player(p, &%{&1 | energy: &1.energy + n}) |> State.event({:energy, p, n})
@@ -2680,11 +2701,33 @@ defmodule Doppelgang.Resolution do
     |> State.event({:put_onto_battlefield, p, back.name, o.id})
   end
 
-  defp create_tokens(s, p, n, name, tapped) do
+  # The card (`{owner, id}`) the ability's source exiled (607.2a), if any.
+  defp exiled(s, spell) do
+    source = spell.ability && spell.ability.source
+
+    case s.exiled_by do
+      %{^source => %{cards: [card | _]}} -> card
+      _ -> nil
+    end
+  end
+
+  defp create_tokens(s, p, n, name, tapped, spell) do
+    # "An X/X ... token": its power and toughness worked out as it's created.
+    card = Card.token(name)
+
+    card =
+      if is_integer(card.power) or spell == nil,
+        do: card,
+        else: %{
+          card
+          | power: amounts(s, spell, card.power),
+            toughness: amounts(s, spell, card.toughness)
+        }
+
     Enum.reduce(1..n//1, s, fn _, s ->
       token = %Object{
         id: s.next_id,
-        card: Card.token(name),
+        card: card,
         owner: p,
         controller: p,
         token: true,

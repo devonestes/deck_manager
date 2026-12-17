@@ -13,7 +13,7 @@ defmodule Doppelgang.Oracle.Effect do
                     bottom of their library"
                   | "gain control of" object ["until end of turn"
                     | "for as long as ~ remains on the battlefield"]
-                  | "create" N ["tapped"] token ["that's" | "that are" "tapped and attacking"]
+                  | ["the exiled card's owner creates" | "create"] N ["tapped"] token ["that's" | "that are" "tapped and attacking"]
       token      := P/T colour* subtype+ ["artifact" | "enchantment"] "creature"
                     ("token" | "tokens") ["with" (keywords | quoted-ability)]
       colour*    := "colorless" | colour (("," | "and" | ", and") colour)*
@@ -216,7 +216,19 @@ defmodule Doppelgang.Oracle.Effect do
     end
   end
 
-  # 111.1: "create two 1/1 white Soldier creature tokens with lifelink".
+  # 111.1: "create two 1/1 white Soldier creature tokens with lifelink"; "the exiled card's
+  # owner creates an X/X blue Illusion creature token" (607.2a).
+  defp effect([
+         {:word, "the"},
+         {:word, "exiled"},
+         {:word, "card's"},
+         {:word, "owner"},
+         {:word, "creates"} | rest
+       ]) do
+    with {:ok, effect, rest} <- effect([{:word, "create"} | rest]),
+         do: {:ok, %{effect | subject: {:ref, :exiled_owner}}, rest}
+  end
+
   defp effect([{:word, "create"} | rest]) do
     with {:ok, n, rest} <- token_count(rest),
          {tapped, rest} = tapped(rest),
@@ -655,6 +667,12 @@ defmodule Doppelgang.Oracle.Effect do
 
   defp tapped([{:word, "tapped"} | rest]), do: {:tapped, rest}
   defp tapped(rest), do: {nil, rest}
+
+  # "an X/X ... token": X worked out as it's created.
+  defp token([{:pt, :x, :x} | rest]) do
+    with {:ok, token, rest} <- token([{:pt, 0, 0} | rest]),
+         do: {:ok, %{token | power: {:amount, :x}, toughness: {:amount, :x}}, rest}
+  end
 
   defp token([{:pt, p, t} | rest]) when is_integer(p) and is_integer(t) do
     {colours, rest} = token_colours(rest)

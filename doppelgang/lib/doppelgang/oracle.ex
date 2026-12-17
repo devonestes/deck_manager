@@ -2186,7 +2186,11 @@ defmodule Doppelgang.Oracle do
       end)
 
     ctx = sentences(sentences, ctx)
-    ctx = if where, do: %{ctx | effects: replace_x(ctx.effects, where)}, else: ctx
+
+    ctx =
+      if where,
+        do: %{ctx | effects: replace_x(ctx.effects, where), tokens: replace_x(ctx.tokens, where)},
+        else: ctx
 
     outside =
       for effect <- ctx.effects,
@@ -2204,6 +2208,10 @@ defmodule Doppelgang.Oracle do
     do: tuple |> Tuple.to_list() |> replace_x(amount) |> List.to_tuple()
 
   defp replace_x(list, amount) when is_list(list), do: Enum.map(list, &replace_x(&1, amount))
+
+  defp replace_x(map, amount) when is_map(map) and not is_struct(map),
+    do: Map.new(map, fn {k, v} -> {k, replace_x(v, amount)} end)
+
   defp replace_x(term, _amount), do: term
 
   # What X is (see `Doppelgang.Card`), read by `Doppelgang.Oracle.Quantity`: "2 plus the
@@ -3444,7 +3452,12 @@ defmodule Doppelgang.Oracle do
   end
 
   # 111.1: tokens created under the controller's control; 506.3: "tapped and attacking".
-  defp verb_effect(%Effect{verb: :create, token: token, amount: n, to: to}, _text, ctx) do
+  defp verb_effect(
+         %Effect{verb: :create, token: token, amount: n, to: to, subject: subject},
+         _text,
+         ctx
+       )
+       when subject in [nil, {:ref, :exiled_owner}] do
     abilities =
       if token.quote, do: token_abilities(Enum.at(ctx.quotes, token.quote)), else: %{}
 
@@ -3462,7 +3475,18 @@ defmodule Doppelgang.Oracle do
       end
 
     name = Enum.map_join(token.subtypes, " ", &@subtype_names[&1])
-    add_token(ctx, kind, effect_amount(n), name, attrs, token.keywords)
+    # Tokens are looked up by name across cards: an X/X one isn't another card's fixed one.
+    name = if is_integer(token.power), do: name, else: "X/X " <> name
+    ctx = add_token(ctx, kind, effect_amount(n), name, attrs, token.keywords)
+
+    # "The exiled card's owner creates ...": who creates them.
+    case subject do
+      nil ->
+        ctx
+
+      {:ref, :exiled_owner} ->
+        %{ctx | effects: List.update_at(ctx.effects, -1, &Tuple.append(&1, :exiled_owner))}
+    end
   end
 
   # 701.21a: "each player sacrifices a creature" (in turn order, each knowing what was

@@ -71,3 +71,8 @@ First strike, deathtouch
 You may play an additional land on each of your turns.
 Creatures and nonbasic lands your opponents control enter tapped.
 Whenever Thalia and The Gitrog Monster attacks, sacrifice a creature or land, then draw a card.
+
+Skyclave Apparition {1}{W}{W}
+Creature — Kor Spirit 2/2
+When this creature enters, exile up to one target nonland, nontoken permanent you don't control with mana value 4 or less.
+When this creature leaves the battlefield, the exiled card's owner creates an X/X blue Illusion creature token, where X is the mana value of the exiled card.

@@ -213,4 +213,22 @@ defmodule Doppelgang.OnAStickR3RestBMoreTest do
       refute Enum.any?(options(s), &match?({:sacrifice, id} when id not in [forest, thalia], &1))
     end
   end
+
+  describe "the exiled card (607.2a)" do
+    test "Skyclave Apparition's leaving gives the exiled card's owner an X/X Illusion" do
+      {s, first, second} = start()
+      s = lands(s, first, "Plains", 3)
+      {bears, s} = put(s, second, "Grizzly Bears")
+      {apparition, s} = give(s, first, "Skyclave Apparition")
+      s = s |> main(first) |> cast(apparition) |> resolve()
+      s = s |> act!({:target, {:permanent, bears}}) |> resolve()
+      refute on_battlefield?(s, bears)
+      [skyclave] = Enum.filter(s.battlefield, &(&1.card.name == "Skyclave Apparition"))
+      {_, s} = State.leave_battlefield(s, skyclave, :graveyard)
+      s = pass_until(s, &(&1.stack != [])) |> resolve()
+      assert [token] = Enum.filter(s.battlefield, & &1.token)
+      assert token.controller == second
+      assert {token.card.power, token.card.toughness} == {2, 2}
+    end
+  end
 end
