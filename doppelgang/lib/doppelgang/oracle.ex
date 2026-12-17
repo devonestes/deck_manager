@@ -669,8 +669,13 @@ defmodule Doppelgang.Oracle do
 
       # 702.41a: affinity for creatures.
       match = Regex.run(~r/^Affinity for (\w+)$/, line) ->
-        requirement = counted(Enum.at(match, 1), [{:controller, :you}])
-        {add(card, :cost_reductions, [{1, {:count, requirement}}]), spell_text, tokens}
+        count =
+          case Quantity.each(Enum.at(match, 1) <> " you control") do
+            {:ok, {:count, _} = count} -> count
+            _ -> throw({:unsupported, line})
+          end
+
+        {add(card, :cost_reductions, [{1, count}]), spell_text, tokens}
 
       # "Instant and sorcery spells you cast cost {1} less to cast", "Creature spells ...".
       match =
@@ -1377,6 +1382,42 @@ defmodule Doppelgang.Oracle do
     germ |> Map.drop([:name, :mana_cost]) |> Map.put(:colours, [:B])
   end
 
+  # "Gets +1/+1 for each ...", by what `Doppelgang.Characteristics` multiplies by: counters
+  # on the source ("for each +1/+1 counter on this Aura"), cards in a zone of the source's
+  # controller ("for each creature card in your graveyard", "for each card in your hand"),
+  # or their permanents of a printed card type ("for each other artifact you control").
+  defp per_each(static, text) do
+    case Quantity.each(text) do
+      {:ok, {:source_counters, kind}} when kind != :any ->
+        Map.put(static, :per_counter, kind)
+
+      {:ok, {:hand_cards, types}} ->
+        Map.put(static, :per_card, {:hand, types})
+
+      {:ok, {:graveyard_cards, types}} ->
+        Map.put(static, :per_card, {:graveyard, types})
+
+      {:ok, {:count, requirement}} ->
+        Map.put(static, :per_permanent, per_permanent(requirement, text))
+
+      _ ->
+        throw({:unsupported, "for each " <> text})
+    end
+  end
+
+  defp per_permanent({:creature, filters}, text),
+    do: per_permanent({:permanent, [{:types, [:creature]} | filters]}, text)
+
+  defp per_permanent({:permanent, [{:types, [type]} | filters]}, text) do
+    case filters do
+      [{:controller, :you}] -> {type, :all}
+      [:another, {:controller, :you}] -> {type, :other}
+      _ -> throw({:unsupported, "for each " <> text})
+    end
+  end
+
+  defp per_permanent(_requirement, text), do: throw({:unsupported, "for each " <> text})
+
   # What an Aura or Equipment does to what it's attached to: "gets +2/+2 and has trample",
   # "can't attack or block". Restrictions are kept with the keywords, as `:cant_attack`,
   # `:cant_block`, `:cant_activate` and `:cant_activate_nonmana`.
@@ -1400,39 +1441,7 @@ defmodule Doppelgang.Oracle do
           keywords: has_keywords(has)
         }
 
-        case per_each do
-          "" ->
-            static
-
-          # "For each +1/+1 counter on this Aura": times the counters on the source.
-          "+1/+1 counter on ~" ->
-            Map.put(static, :per_counter, :p1p1)
-
-          # Times the cards in a zone of the source's controller (`Doppelgang.Characteristics`).
-          "card in your hand" ->
-            Map.put(static, :per_card, {:hand, :any})
-
-          _ ->
-            case Regex.run(~r/^(?:(\w+) )?card in your graveyard$/, per_each) do
-              [_, type] ->
-                Map.put(static, :per_card, {:graveyard, [known(@types, type, "card type")]})
-
-              [_] ->
-                Map.put(static, :per_card, {:graveyard, :any})
-
-              # "For each other artifact you control": times those permanents, by printed
-              # type (`Doppelgang.Characteristics`).
-              nil ->
-                case Regex.run(~r/^(other )?(\w+) you control$/, per_each) do
-                  [_, other, type] ->
-                    whose = if other == "", do: :all, else: :other
-                    Map.put(static, :per_permanent, {known(@types, type, "card type"), whose})
-
-                  nil ->
-                    throw({:unsupported, "for each " <> per_each})
-                end
-            end
-        end
+        if per_each == "", do: static, else: per_each(static, per_each)
 
       nil ->
         case text do
@@ -2121,13 +2130,23 @@ defmodule Doppelgang.Oracle do
   defp mana_abilities(cost, "one mana of the chosen color."),
     do: for(colour <- ~w(W U B R G)a, do: Map.put(mana_ability(cost, colour), :chosen, colour))
 
-  # "Add {G} for each Elf on the battlefield."
+  # "Add {G} for each Elf on the battlefield", "Add {U} for each artifact you control": times
+  # the permanents of that subtype, or that meet a requirement (`Doppelgang.Mana`).
   defp mana_abilities(cost, text) do
-    case Regex.run(~r/^(\{[WUBRGC]\}) for each (\w+) on the battlefield\.$/, text) do
-      [_, symbol, type] ->
+    case Regex.run(~r/^(\{[WUBRGC]\}) (for each .+)\.$/, text) do
+      [_, symbol, per_each] ->
         [colour] = mana_cost(symbol)
-        type = known(%{"Elf" => :elf}, type, "creature type")
-        [Map.put(mana_ability(cost, colour), :per, {:subtype, type})]
+
+        case Quantity.each(per_each) do
+          {:ok, {:count, {:permanent, [{:subtype, _} = subtype]}}} ->
+            [Map.put(mana_ability(cost, colour), :per, subtype)]
+
+          {:ok, {:count, _} = count} ->
+            [Map.put(mana_ability(cost, colour), :per, count)]
+
+          _ ->
+            throw({:unsupported, per_each})
+        end
 
       nil ->
         plain_mana_abilities(cost, text)
@@ -2243,43 +2262,17 @@ defmodule Doppelgang.Oracle do
   defp resolves?(:attacked_with), do: false
   defp resolves?(_amount), do: true
 
-  # How much a cost reduction counts (601.2f), see `Doppelgang.Card`.
+  # How much a cost reduction counts (601.2f), see `Doppelgang.Card`: "for each instant
+  # and sorcery card in your graveyard" (`Doppelgang.Oracle.Quantity`), "if a creature died
+  # this turn".
+  defp reduction("if a creature died this turn"), do: {:if, :creature_died}
+
   defp reduction(text) do
-    cond do
-      match = Regex.run(~r/^for each (\w+) (?:and|and\/or) (\w+) card in your graveyard$/, text) ->
-        [_, a, b] = match
-        {:graveyard_cards, for(t <- [a, b], do: known(@types, t, "card type"))}
-
-      # 110.4b: a permanent card is an artifact, creature, enchantment or land card
-      # (planeswalkers and battles aren't in the engine).
-      text == "for each permanent card in your graveyard" ->
-        {:graveyard_cards, [:artifact, :creature, :enchantment, :land]}
-
-      text == "for each creature you attacked with this turn" ->
-        :attacked_with
-
-      text == "if a creature died this turn" ->
-        {:if, :creature_died}
-
-      true ->
-        throw({:unsupported, "costs less " <> text})
-    end
-  end
-
-  # Permanents counted: "creatures", "artifact creatures", "Goblins", "Gates", "creatures
-  # and/or Spacecraft" (there are no Spacecraft yet), with `filters` added.
-  defp counted(nouns, filters) do
-    with {:ok, %{determiner: nil, plural: true} = object} <- Object.read(nouns),
-         [first | rest] = object.nouns,
-         object = %{
-           object
-           | nouns: [first | Enum.reject(rest, &(&1 == [{:subtype, :spacecraft}]))],
-             qualifiers: object.qualifiers ++ filters
-         },
-         {:ok, requirement} <- Object.requirement(object) do
-      if requirement == :creature, do: {:creature, []}, else: requirement
-    else
-      _ -> throw({:unsupported, nouns})
+    case Quantity.each(text) do
+      {:ok, {:graveyard_cards, _} = count} -> count
+      {:ok, {:count, _} = count} -> count
+      {:ok, :attacked_with} -> :attacked_with
+      _ -> throw({:unsupported, "costs less " <> text})
     end
   end
 
@@ -3704,15 +3697,18 @@ defmodule Doppelgang.Oracle do
       # creature token that's tapped and attacking for each creature card in your graveyard".
       match =
           Regex.run(
-            ~r/^create an? (.+? token(?: with .+?| that's tapped and attacking)?) for each (counter on ~|\w+ card in your graveyard)$/,
+            ~r/^create an? (.+? token(?: with .+?| that's tapped and attacking)?) for each (.+)$/,
             text
           ) ->
         [_, tokens, per_each] = match
 
         amount =
-          if per_each == "counter on ~",
-            do: {:source_counters, :any},
-            else: amount("the number of #{String.replace(per_each, "card", "cards")}")
+          with {:ok, amount} <- Quantity.each(per_each),
+               true <- resolves?(amount) do
+            amount
+          else
+            _ -> throw({:unsupported, "for each " <> per_each})
+          end
 
         inner = clause("create X " <> tokens, %{ctx | effects: []})
         %{inner | effects: ctx.effects ++ replace_x(inner.effects, amount)}
