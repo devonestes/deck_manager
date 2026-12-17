@@ -68,4 +68,26 @@ defmodule Doppelgang.ImpendingTest do
       assert Characteristics.creature?(s, o)
     end
   end
+
+  test "Overlord of the Balemurk mills four, then may return a non-Avatar creature card" do
+    decks = List.duplicate(List.duplicate("Grizzly Bears", 60), 2)
+    {s, first, _} = start(decks)
+    {card, s} = give(s, first, "Overlord of the Balemurk")
+    # An Avatar creature card in the graveyard can't be returned.
+    {avatar, s} = give(s, first, "Overlord of the Floodpits")
+    {_, s} = State.move(s, first, :hand, avatar, :graveyard)
+    s = s |> lands(first, "Swamp", 2) |> main(first)
+    s = s |> act!({:cast_with, card, :impending}) |> pay() |> resolve()
+    assert %{kind: :graveyard_take, options: options} = decision(s)
+    graveyard = State.player(s, first).graveyard
+    assert length(graveyard) == 5
+    [avatar] = for o <- graveyard, o.card.name == "Overlord of the Floodpits", do: o.id
+    [bears | _] = for o <- graveyard, o.card.name == "Grizzly Bears", do: o.id
+    assert {:take, [bears]} in options
+    refute {:take, [avatar]} in options
+    hand = length(State.hand(s, first))
+    s = s |> act!({:take, [bears]}) |> resolve()
+    assert length(State.hand(s, first)) == hand + 1
+    assert length(State.player(s, first).graveyard) == 4
+  end
 end

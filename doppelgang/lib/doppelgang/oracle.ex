@@ -2928,14 +2928,26 @@ defmodule Doppelgang.Oracle do
 
       # "(You may) return a creature or land card from your graveyard to your hand" (not
       # targeted: chosen as it resolves, or none).
+      # "Return a non-Avatar creature card or a planeswalker card from your graveyard".
       match =
           Regex.run(
-            ~r/^return an? ([\w ]+?) card from your graveyard to your hand$/,
+            ~r/^return (an? [\w -]+? card(?: or an? [\w -]+? card)?) from your graveyard to your hand$/,
             text
           ) ->
+        kinds = %{"creature" => :creature, "land" => :land, "planeswalker" => :planeswalker}
+
         types =
-          for t <- String.split(Enum.at(match, 1), " or "),
-              do: known(%{"creature" => :creature, "land" => :land}, t, "card type")
+          for phrase <- String.split(Enum.at(match, 1), ~r/ card or an? | card$/, trim: true),
+              t <- String.split(String.replace(phrase, ~r/^an? /, ""), " or ") do
+            case Regex.run(~r/^non-([A-Z]\w+) (\w+)$/, t) do
+              [_, subtype, type] ->
+                {known(kinds, type, "card type"),
+                 {:not_subtype, known(@subtypes, String.downcase(subtype), "subtype")}}
+
+              nil ->
+                known(kinds, t, "card type")
+            end
+          end
 
         emit(ctx, {:graveyard_take, types})
 

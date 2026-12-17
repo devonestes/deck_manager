@@ -2504,6 +2504,10 @@ defmodule Doppelgang.Resolution do
       )
 
   defp card_kind?(card, :nonland), do: not Card.land?(card)
+  # "a non-Avatar creature card".
+  defp card_kind?(card, {type, {:not_subtype, subtype}}),
+    do: type in card.types and subtype not in card.subtypes
+
   defp card_kind?(card, type), do: type in card.types
 
   defp other_face(%Card{back: back}) when back != nil, do: Card.get(back)

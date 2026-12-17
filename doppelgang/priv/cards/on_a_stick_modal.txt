@@ -102,3 +102,8 @@ This creature enters tapped unless it's your turn.
 Lagoon Breach {1}{U}
 Instant — Adventure
 The owner of target attacking creature you don't control puts it on their choice of the top or bottom of their library.
+
+Overlord of the Balemurk {3}{B}{B}
+Enchantment Creature — Avatar Horror 5/5
+Impending 5—{1}{B} (If you cast this spell for its impending cost, it enters with five time counters and isn't a creature until the last is removed. At the beginning of your end step, remove a time counter from it.)
+Whenever this permanent enters or attacks, mill four cards, then you may return a non-Avatar creature card or a planeswalker card from your graveyard to your hand.
