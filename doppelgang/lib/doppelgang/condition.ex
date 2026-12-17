@@ -23,6 +23,10 @@ defmodule Doppelgang.Condition do
     * `{:opponent_life_at_most, n}`: an opponent has n or less life
     * `:cast_in_your_main_phase`: the spell was cast during its controller's
       main phase (the object is the spell)
+    * `{:opponent_lost_life_at_least, n}`: an opponent lost n or more life this turn
+    * `:cast_spell_this_turn`: they cast a spell this turn
+    * `{:graveyard_card_types_at_least, n}`: n or more card types among the
+      cards in their graveyard (delirium)
     * `{:not, condition}`, `{:any_of, conditions}` (one of them holds)
 
   What happened "this turn" is read from the game's events since the turn
@@ -124,6 +128,25 @@ defmodule Doppelgang.Condition do
     end)
   end
 
+  def holds?(game, {:opponent_lost_life_at_least, n}, player, _object) do
+    game
+    |> this_turn()
+    |> Enum.flat_map(&life_lost(&1, player))
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+    |> Enum.any?(fn {_, amounts} -> Enum.sum(amounts) >= n end)
+  end
+
+  def holds?(game, :cast_spell_this_turn, player, _object),
+    do: Enum.any?(this_turn(game), &match?({:cast, ^player, _, _}, &1))
+
+  # Delirium: card types (205.2a) among the cards, not the number of cards.
+  def holds?(game, {:graveyard_card_types_at_least, n}, player, _object) do
+    game.players[player].graveyard
+    |> Enum.flat_map(& &1.card.types)
+    |> Enum.uniq()
+    |> length() >= n
+  end
+
   # 505.1: a main phase; "your" main phase is during your turn.
   def holds?(game, :cast_in_your_main_phase, player, spell) do
     step =
@@ -145,6 +168,20 @@ defmodule Doppelgang.Condition do
        do: p != player and n > 0
 
   defp lost_life?(_event, _player), do: false
+
+  # The life an opponent of `player` lost in an event, as `[{opponent, amount}]`.
+  defp life_lost(event, player) do
+    case event do
+      {kind, p, n} when kind in [:lose_life, :pay_life] and p != player and n > 0 ->
+        [{p, n}]
+
+      {kind, _source, {:player, p}, n} when kind in [:damage, :combat_damage] and p != player ->
+        [{p, n}]
+
+      _ ->
+        []
+    end
+  end
 
   # The events since the current turn began, newest first.
   defp this_turn(game), do: Enum.take_while(game.events, &(not match?({:turn, _, _}, &1)))

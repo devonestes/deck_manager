@@ -205,6 +205,12 @@ defmodule Doppelgang.Combat do
     end)
   end
 
+  # 702.36b: fear, blocked only by artifact creatures and/or black creatures.
+  defp evaded?(game, :fear, blocker, _blocking),
+    do:
+      :artifact in Characteristics.types(game, blocker) or
+        :B in Characteristics.colours(game, blocker)
+
   defp evaded?(_game, _keyword, _blocker, _blocking), do: true
 
   # 509.1a: each creature blocks one attacker, or one more with "can block an additional
@@ -230,14 +236,33 @@ defmodule Doppelgang.Combat do
 
   defp half_blocked_menace(s, attackers, blocks) do
     Enum.find(attackers, fn a ->
-      has?(s, a, :menace) and Enum.count(blocks, &(elem(&1, 1) == a.id)) == 1
+      n = Enum.count(blocks, &(elem(&1, 1) == a.id))
+      n > 0 and n < min_blockers(s, a)
     end)
   end
 
-  # 702.110b: a first blocker for a menace attacker only if a second could join it.
+  # 702.110b: a first blocker for a menace attacker only if a second could join it; for
+  # "can't be blocked except by three or more creatures" (509.1b), two more.
   defp menace_satisfiable?(s, attacker, blocks, free) do
-    not has?(s, attacker, :menace) or Enum.any?(blocks, &(elem(&1, 1) == attacker.id)) or
-      Enum.count(free, &can_block?(s, &1, attacker)) >= 2
+    case min_blockers(s, attacker) do
+      1 ->
+        true
+
+      n ->
+        Enum.any?(blocks, &(elem(&1, 1) == attacker.id)) or
+          Enum.count(free, &can_block?(s, &1, attacker)) >= n
+    end
+  end
+
+  # How many creatures it takes to block it.
+  defp min_blockers(s, attacker) do
+    keywords = Characteristics.keywords(s, attacker)
+
+    cond do
+      {:min_blockers, 3} in keywords -> 3
+      :menace in keywords -> 2
+      true -> 1
+    end
   end
 
   ## Combat damage

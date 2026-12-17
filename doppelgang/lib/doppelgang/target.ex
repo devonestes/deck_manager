@@ -36,6 +36,8 @@ defmodule Doppelgang.Target do
     * `{:not_colour, colour}`: "non[colour]" (105.2), such as `{:not_colour, :B}`
     * `{:not_type, type}`: "nonartifact"
     * `{:not_supertype, supertype}`: "nonlegendary"
+    * `{:not_subtype, subtype}`: "non-Angel"
+    * `{:subtypes, subtypes}`: one of these creature types ("Ninja or Rogue")
     * `{:max_total_power_toughness, n}`: total power and toughness n or less
     * `{:controller, :you}` or `{:controller, :opponent}`: "you control" or
       "an opponent controls", from the point of view of the spell's or
@@ -284,6 +286,9 @@ defmodule Doppelgang.Target do
   defp holds?(game, o, {:subtype, subtype}, _caster, _source),
     do: subtype in Characteristics.subtypes(game, o)
 
+  defp holds?(game, o, {:subtypes, subtypes}, _caster, _source),
+    do: Enum.any?(Characteristics.subtypes(game, o), &(&1 in subtypes))
+
   defp holds?(game, o, {:max_power, n}, _caster, _source),
     do: Characteristics.creature?(game, o) and Characteristics.power(game, o) <= n
 
@@ -320,6 +325,9 @@ defmodule Doppelgang.Target do
 
   defp holds?(game, o, {:not_type, type}, _caster, _source),
     do: type not in Characteristics.types(game, o)
+
+  defp holds?(game, o, {:not_subtype, subtype}, _caster, _source),
+    do: subtype not in Characteristics.subtypes(game, o)
 
   defp holds?(_game, o, {:not_supertype, supertype}, _caster, _source),
     do: supertype not in o.card.supertypes

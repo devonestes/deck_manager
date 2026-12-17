@@ -61,6 +61,18 @@ defmodule Doppelgang.Casting do
   601.2c and 601.2h: only if they can choose every target and pay.
   """
   def options(%State{} = s, p) do
+    if prohibited?(s, p), do: [], else: cast_options(s, p)
+  end
+
+  # "Your opponents can't cast spells during your turn" (101.2: a "can't" beats a "may").
+  # Spells an effect casts (rebound, cascade) aren't checked against it.
+  defp prohibited?(s, p) do
+    Enum.any?(s.battlefield, fn o ->
+      o.card.opponents_cant_cast == :your_turn and o.controller != p and o.controller == s.active
+    end)
+  end
+
+  defp cast_options(s, p) do
     from_hand =
       for object <- State.hand(s, p),
           not Card.land?(object.card),
@@ -373,7 +385,20 @@ defmodule Doppelgang.Casting do
 
   @doc "Whether `p` could cast this card now: an instant or flash any time, else at sorcery speed."
   def timely?(s, p, card),
-    do: Card.instant?(card) or :flash in card.keywords or sorcery_speed?(s, p)
+    do:
+      Card.instant?(card) or :flash in card.keywords or sorcery_speed?(s, p) or
+        flash_granted?(s, p, card)
+
+  # 702.8d: "you may cast green creature spells as though they had flash".
+  defp flash_granted?(s, p, card) do
+    Enum.any?(s.battlefield, fn
+      %{controller: ^p, card: %{flash_spells: %{colours: colours, types: types}}} ->
+        Enum.any?(Card.colours(card), &(&1 in colours)) and Enum.any?(card.types, &(&1 in types))
+
+      _ ->
+        false
+    end)
+  end
 
   @doc "307.1: in a main phase of their own turn with an empty stack."
   def sorcery_speed?(s, p), do: p == s.active and s.step in [:main1, :main2] and s.stack == []

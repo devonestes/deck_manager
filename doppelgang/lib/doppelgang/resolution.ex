@@ -1064,6 +1064,20 @@ defmodule Doppelgang.Resolution do
   end
 
   # 608.2h: the source's power, or as it last existed on the battlefield.
+  # Every counter on the ability's source, or on it as it last existed (608.2h).
+  defp amount(s, spell, :source_counters) do
+    source = spell.ability && spell.ability.source
+
+    counters =
+      case {State.permanent(s, source), s.last_known} do
+        {%{} = o, _} -> o.counters
+        {nil, %{^source => %{object: o}}} -> o.counters
+        {nil, _} -> %{}
+      end
+
+    counters |> Map.values() |> Enum.sum()
+  end
+
   defp amount(s, spell, :source_power) do
     source = spell.ability && spell.ability.source
 
@@ -1243,6 +1257,15 @@ defmodule Doppelgang.Resolution do
         end)
         |> Enum.reduce(s, &apply_effect(&2, effect, spell, {:player, &1}))
 
+      # "Each player" draws: in APNAP order (101.4). Only effects that need no choice read
+      # "each player" this way.
+      :each_player ->
+        {before, from_active} = Enum.split_while(s.order, &(&1 != s.active))
+
+        Enum.reduce(from_active ++ before, s, fn p, s ->
+          %State{} = apply_effect(s, effect, spell, {:player, p})
+        end)
+
       # "Each opponent", not targeted. The engine has two players, so a choice (a discard)
       # only ever comes from the one opponent.
       :each_opponent ->
@@ -1305,6 +1328,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:choose_discard, i, _filter}), do: i
   defp target_index({:discard, _n, who}), do: who
   defp target_index({:draw, _n, who}), do: who
+  defp target_index({:discard_hand, who}), do: who
+  defp target_index({:put_counters_each, _kind, _n, _requirement}), do: nil
   defp target_index({:gain_life, _n, who}), do: who
   defp target_index({:lose_life, _n, who}), do: who
   defp target_index({:pump, _power, _toughness, i}), do: i
@@ -1562,6 +1587,10 @@ defmodule Doppelgang.Resolution do
   end
 
   defp apply_effect(s, {:draw, n, _}, _spell, {:player, p}), do: State.draw_n(s, p, n)
+
+  defp apply_effect(s, {:discard_hand, _}, _spell, {:player, p}) do
+    State.hand(s, p) |> Enum.reduce(s, &discard(&2, p, &1.id))
+  end
 
   # 119.3: life gained or lost changes the life total.
   defp apply_effect(s, {:gain_life, n, _}, _spell, {:player, p}) do
@@ -2261,6 +2290,13 @@ defmodule Doppelgang.Resolution do
     s
     |> State.update_player(object.controller, &%{&1 | life: &1.life + n})
     |> State.event({:gain_life, object.controller, n})
+  end
+
+  defp apply_effect(s, {:put_counters_each, kind, n, requirement}, spell, nil) do
+    for o <- s.battlefield,
+        Target.matches?(s, o, requirement, spell.controller),
+        reduce: s,
+        do: (s -> add_counters(s, o.id, kind, n))
   end
 
   # "Deals X damage to each creature and each player": to each at once (120.3).

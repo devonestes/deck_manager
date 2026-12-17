@@ -62,7 +62,17 @@ defmodule Doppelgang.Triggers do
   resolves like a spell (608.2) and then ceases to exist.
   """
 
-  alias Doppelgang.{Card, Casting, Characteristics, Condition, Decision, Object, State, Turn}
+  alias Doppelgang.{
+    Card,
+    Casting,
+    Characteristics,
+    Condition,
+    Decision,
+    Object,
+    State,
+    Target,
+    Turn
+  }
 
   @doc """
   Abilities that have triggered and wait to go on the stack, in the order
@@ -131,7 +141,10 @@ defmodule Doppelgang.Triggers do
        when kind in [:enters, :play_land, :create_token, :put_onto_battlefield] do
     abilities(s, id, name, p, :enters) ++
       entered_untapped(s, id, name, p) ++
-      another_enters(s, p, id) ++ evoke(s, id) ++ chapters_entering(s, id)
+      another_enters(s, p, id) ++
+      land_enters(s, p, id) ++
+      evoke(s, id) ++
+      chapters_entering(s, id)
   end
 
   # 714.2b: a chapter ability triggers as lore counters are put on a Saga, its count rising
@@ -327,7 +340,12 @@ defmodule Doppelgang.Triggers do
           []
 
         o ->
-          for t <- Characteristics.triggers(s, o), t.when in events, do: ability(p, id, o.card, t)
+          for(
+            t <- Characteristics.triggers(s, o),
+            t.when in events,
+            do: ability(p, id, o.card, t)
+          ) ++
+            if kind == :combat_damage_to_player, do: yours_dealt_combat_damage(s, p, o), else: []
       end
 
     # 724.2: "Whenever a creature deals combat damage to the monarch, its controller becomes
@@ -412,7 +430,13 @@ defmodule Doppelgang.Triggers do
       o.controller == s.active,
       t <- triggers(s, o, :your_upkeep),
       do: ability(o.controller, o.id, o.card, t)
-    ) ++ echo ++ rebound
+    ) ++
+      for(
+        o <- s.battlefield,
+        t <- triggers(s, o, :upkeep),
+        do: ability(o.controller, o.id, o.card, t)
+      ) ++
+      echo ++ rebound
   end
 
   defp triggered(_s, {:reflexive, p, source, name, trigger}),
@@ -471,6 +495,14 @@ defmodule Doppelgang.Triggers do
         do: o.controller |> ability(o.id, o.card, t) |> Map.put(:amount, amount)
   end
 
+  # "Whenever an opponent draws a card".
+  defp triggered(s, {:draw, p}) do
+    for o <- s.battlefield,
+        o.controller != p,
+        t <- triggers(s, o, :opponent_draws),
+        do: ability(o.controller, o.id, o.card, t)
+  end
+
   defp triggered(s, {:step, :end_of_combat}), do: sacrifice_now(s, :end_of_combat)
 
   defp triggered(_s, {:exploit, p, source, name}) do
@@ -523,6 +555,45 @@ defmodule Doppelgang.Triggers do
     }
 
     [ability(p, spell.id, spell.card, trigger)]
+  end
+
+  # "Whenever an artifact creature you control deals combat damage to a player", for a
+  # creature still on the battlefield.
+  # "Whenever one or more creatures you control deal combat damage to a player": once for
+  # all the combat damage dealt at once (`merge_once/1`).
+  defp yours_dealt_combat_damage(s, p, dealer) do
+    for o <- s.battlefield,
+        o.controller == p,
+        %{when: {kind, requirement}} = t <- Characteristics.triggers(s, o),
+        kind in [
+          :yours_deal_combat_damage_to_player,
+          :one_or_more_yours_deal_combat_damage_to_player
+        ],
+        Target.matches?(s, dealer, requirement, p) do
+      a = ability(p, o.id, o.card, t)
+
+      if kind == :yours_deal_combat_damage_to_player,
+        do: Map.put(a, :subject, dealer.id),
+        else: Map.put(a, :once, {:one_or_more, o.id, t})
+    end
+  end
+
+  # Landfall: "whenever a land you control enters", the land itself included.
+  defp land_enters(s, p, id) do
+    case State.permanent(s, id) do
+      %{} = entered ->
+        if :land in Characteristics.types(s, entered) do
+          for o <- s.battlefield,
+              o.controller == p,
+              t <- triggers(s, o, :land_you_control_enters),
+              do: p |> ability(o.id, o.card, t) |> Map.put(:subject, id)
+        else
+          []
+        end
+
+      nil ->
+        []
+    end
   end
 
   # "Whenever another creature you control enters".

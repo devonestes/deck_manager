@@ -377,6 +377,21 @@ defmodule Doppelgang.Mana do
           |> State.event({:gain_life, p, n})
       end
 
+    # "Put a nest counter on this creature."
+    s =
+      case Map.get(ability, :put_counter) do
+        nil ->
+          s
+
+        kind ->
+          s
+          |> State.update_permanent(
+            id,
+            &%{&1 | counters: Map.update(&1.counters, kind, 1, fn n -> n + 1 end)}
+          )
+          |> State.event({:counters, id, kind, 1})
+      end
+
     # "If there are no depletion counters on this land, sacrifice it."
     with kind when kind != nil <- Map.get(ability, :sacrifice_without),
          %{} = object <- State.permanent(s, id),

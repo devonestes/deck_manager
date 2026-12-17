@@ -1,1 +1,119 @@
 # On a Stick cards (on_a_stick_statics), laid out like priv/cards.txt.
+
+Nightpack Ambusher {2}{G}{G}
+Creature — Wolf 4/4
+Flash
+Other Wolves and Werewolves you control get +1/+1.
+At the beginning of your end step, if you didn't cast a spell this turn, create a 2/2 green Wolf creature token.
+
+Ophiomancer {2}{B}
+Creature — Human Shaman 2/2
+At the beginning of each upkeep, if you control no Snakes, create a 1/1 black Snake creature token with deathtouch.
+
+Stoic Sphinx {2}{U}{U}
+Creature — Sphinx 5/3
+Flash
+Flying
+This creature has hexproof as long as you haven't cast a spell this turn.
+
+Sygg, River Cutthroat {U/B}{U/B}
+Legendary Creature — Merfolk Rogue 1/3
+At the beginning of each end step, if an opponent lost 3 or more life this turn, you may draw a card. (Damage causes loss of life.)
+
+The Wandering Rescuer {3}{W}{W}
+Legendary Creature — Human Samurai Noble 3/4
+Flash
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Double strike
+Other tapped creatures you control have hexproof.
+
+Wildfire Wickerfolk {R}{G}
+Artifact Creature — Scarecrow 3/2
+Haste
+Delirium — This creature gets +1/+1 and has trample as long as there are four or more card types among cards in your graveyard.
+
+Night Incarnate {4}{B}
+Creature — Elemental 3/4
+Deathtouch
+When this creature leaves the battlefield, all creatures get -3/-3 until end of turn.
+Evoke {3}{B} (You may cast this spell for its evoke cost. If you do, it's sacrificed when it enters.)
+
+Ox of Agonas {3}{R}{R}
+Creature — Ox 4/2
+When this creature enters, discard your hand, then draw three cards.
+Escape—{R}{R}, Exile eight other cards from your graveyard. (You may cast this card from your graveyard for its escape cost.)
+This creature escapes with a +1/+1 counter on it.
+
+Scrawling Crawler {3}
+Artifact Creature — Phyrexian Construct 3/2
+At the beginning of your upkeep, each player draws a card.
+Whenever an opponent draws a card, that player loses 1 life.
+
+Wight of the Reliquary {B}{G}
+Creature — Zombie Knight 2/2
+Vigilance
+This creature gets +1/+1 for each creature card in your graveyard.
+{T}, Sacrifice another creature: Search your library for a land card, put it onto the battlefield tapped, then shuffle.
+
+Restoration Angel {3}{W}
+Creature — Angel 3/4
+Flash
+Flying
+When this creature enters, you may exile target non-Angel creature you control, then return that card to the battlefield under your control.
+
+Shriekmaw {4}{B}
+Creature — Elemental 3/2
+Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)
+When this creature enters, destroy target nonartifact, nonblack creature.
+Evoke {1}{B} (You may cast this spell for its evoke cost. If you do, it's sacrificed when it enters.)
+
+Steel Overseer {2}
+Artifact Creature — Construct 1/1
+{T}: Put a +1/+1 counter on each artifact creature you control.
+
+Tatyova, Benthic Druid {3}{G}{U}
+Legendary Creature — Merfolk Druid 3/3
+Landfall — Whenever a land you control enters, you gain 1 life and draw a card.
+
+Patchwork Beastie {G}
+Artifact Creature — Beast 3/3
+Delirium — This creature can't attack or block unless there are four or more card types among cards in your graveyard.
+At the beginning of your upkeep, you may mill a card. (You may put the top card of your library into your graveyard.)
+
+Research Thief {4}{U}
+Artifact Creature — Moonfolk Wizard 3/3
+Flash
+Flying
+Whenever an artifact creature you control deals combat damage to a player, draw a card.
+
+Troll of Khazad-dûm {5}{B}
+Creature — Troll 6/5
+This creature can't be blocked except by three or more creatures.
+Swampcycling {1} ({1}, Discard this card: Search your library for a Swamp card, reveal it, put it into your hand, then shuffle.)
+
+Yeva, Nature's Herald {2}{G}{G}
+Legendary Creature — Elf Shaman 4/4
+Flash (You may cast this spell any time you could cast an instant.)
+You may cast green creature spells as though they had flash.
+
+Professional Face-Breaker {2}{R}
+Creature — Human Warrior 2/3
+Menace
+Whenever one or more creatures you control deal combat damage to a player, create a Treasure token.
+Sacrifice a Treasure: Exile the top card of your library. You may play that card this turn.
+
+Prosperous Thief {2}{U}
+Creature — Human Ninja 3/2
+Ninjutsu {1}{U} ({1}{U}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)
+Whenever one or more Ninja or Rogue creatures you control deal combat damage to a player, create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Twitching Doll {1}{G}
+Artifact Creature — Spider Toy 2/2
+{T}: Add one mana of any color. Put a nest counter on this creature.
+{T}, Sacrifice this creature: Create a 2/2 green Spider creature token with reach for each counter on this creature. Activate only as a sorcery.
+
+Voice of Victory {1}{W}
+Creature — Human Bard 1/3
+Mobilize 2 (Whenever this creature attacks, create two tapped and attacking 1/1 red Warrior creature tokens. Sacrifice them at the beginning of the next end step.)
+Your opponents can't cast spells during your turn.
+

@@ -27,6 +27,13 @@ defmodule Doppelgang.Card do
   activated only when its controller could cast a sorcery (602.5d); one
   with `once: true` only once each turn (602.5b).
   `ward` is the cost of its ward ability (702.21), if it has one.
+
+  `flash_spells`, `%{colours: colours, types: types}`: while it's on the
+  battlefield, its controller may cast spells of one of those colours and
+  one of those types as though they had flash ("you may cast green creature
+  spells as though they had flash", 702.8d). `opponents_cant_cast:
+  :your_turn`: its controller's opponents can't cast spells during its
+  controller's turn.
   `kicker` is its kicker cost (702.33), mana; `entwine` a modal spell's
   entwine cost (702.42), for which all its modes are chosen; `additional_costs` are costs
   to cast it besides its mana cost (601.2b), such as `{:sacrifice_a,
@@ -104,7 +111,7 @@ defmodule Doppelgang.Card do
   (battle cry, 702.91). `when` is `:enters` ("when this enters", 603.6a),
   `:dies` ("when this dies", 603.6c, 603.10a), `:attacks` ("whenever this
   attacks", 508.3a), `:your_upkeep` ("at the beginning of your upkeep",
-  503.1), `:you_cast_spell`, `:you_cast_noncreature` (as prowess, 702.108),
+  503.1), `:upkeep` (each upkeep), `:you_cast_spell`, `:you_cast_noncreature` (as prowess, 702.108),
   `:you_cast_instant_or_sorcery` ("whenever you cast an instant or sorcery
   spell") or `:cycle` ("when you cycle this card", 702.29d,
   from the card in the graveyard). Targets may also be `:creature_card_in_your_graveyard`.
@@ -127,7 +134,9 @@ defmodule Doppelgang.Card do
   there are seven or more cards in your graveyard" affects `:self`; "each
   creature you control with a +1/+1 counter on it has first strike"
   affects `{:yours, {:counter, :p1p1}}`; "modified creatures you control"
-  `{:yours, :modified}`. The condition (`Doppelgang.Condition`, nil for
+  `{:yours, :modified}`; "other tapped creatures you control" and "other
+  Wolves and Werewolves you control" `{:other_yours, :creature | {:subtypes,
+  subtypes}, [:tapped | :untapped]}`. The condition (`Doppelgang.Condition`, nil for
   none) is its controller's; see `Doppelgang.Characteristics`.
 
   A trigger may have a `condition`, an intervening "if" clause (603.4):
@@ -152,7 +161,9 @@ defmodule Doppelgang.Card do
       controller chooses such a card from that player's hand, and they
       discard it
     * `{:discard, n, who}`: that player discards `n` cards of their choice (701.9)
-    * `{:draw, n, who}` (121), `{:gain_life, n, who}`, `{:lose_life, n, who}` (119)
+    * `{:discard_hand, who}`: that player discards their hand (701.9a)
+    * `{:draw, n, who}` (121), `{:gain_life, n, who}`, `{:lose_life, n, who}` (119);
+      `who` may be `:each_player` for a draw (in APNAP order, 101.4)
     * `{:pump, power, toughness, target}`: the creature gets +power/+toughness
       until end of turn (611.2, layer 7c)
     * `{:grant, keywords, target}`: it gains those keywords until end of turn
@@ -169,7 +180,8 @@ defmodule Doppelgang.Card do
       battlefield (610.3); `{:return_exiled}`: what its source exiled comes back
     * `{:mill, n, who}` (701.13), `{:add_mana, mana}`, `{:untap_lands, n}`
     * `{:pump_each, power, toughness, who}`: "creatures target player
-      controls get -2/-2 until end of turn"
+      controls get -2/-2 until end of turn"; with `:each_player`, "all
+      creatures get -3/-3 until end of turn"
     * `{:skip_untap, target}`: it doesn't untap during its controller's next
       untap step; `{:put_counters, :stun, 1, target}`: a stun counter (122.1d)
     * `{:blink, target}`: exile it, then return it to the battlefield under
@@ -255,7 +267,9 @@ defmodule Doppelgang.Card do
     whole: nil,
     enters_prepared: false,
     bestow: nil,
-    bestowed: false
+    bestowed: false,
+    flash_spells: nil,
+    opponents_cant_cast: nil
   ]
 
   defstruct @fields
