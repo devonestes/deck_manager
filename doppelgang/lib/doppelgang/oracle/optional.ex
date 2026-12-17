@@ -4,10 +4,11 @@ defmodule Doppelgang.Oracle.Optional do
   triggered ability), with what follows it in the next sentences, over the
   tokens of `Doppelgang.Oracle.Lexer`:
 
-      optional  := "you may" action [follow-up]
+      optional  := ("you" | "any opponent") "may" action [follow-up]
       action    := "pay" cost | "sacrifice" object | effect
       cost      := mana-symbol+ | {E}+ | N "life"
-      follow-up := "." ("if you do" | "when you do") "," text ["." "if you don't" "," text]
+      follow-up := "." ("if you do" | "if they do" | "when you do") "," text
+                   ["." "if you don't" "," text]
                  | "." "if you don't" "," text
 
   `read/1` takes the sentences of an ability (lower-cased at the start, as
@@ -15,13 +16,15 @@ defmodule Doppelgang.Oracle.Optional do
   sentences after it. The effect of the action and the texts after "if you
   do" and "if you don't" are left to `Doppelgang.Oracle` to read; a cost
   and what's sacrificed are read here. However it's worded, it's one rule:
-  the player chooses as it resolves whether to do it, may choose to only if
+  the player (the controller, unless an opponent is named) chooses as it resolves whether to do it, may choose to only if
   it can be done, and what follows "if you do" happens only if it was.
   """
 
   alias Doppelgang.Oracle.{Lexer, Object}
 
   @typedoc """
+  * `who`: who chooses and does it, `:you` (the controller) or `:opponent`
+    (with two players, the opponent)
   * `action`: `{:pay, {:mana, cost}}` (cost as in a mana cost),
     `{:pay, {:energy, n}}`, `{:pay, {:life, n}}`, `{:sacrifice, object}`
     (an `Doppelgang.Oracle.Object` with no target), or `{:effect, text}`
@@ -31,20 +34,25 @@ defmodule Doppelgang.Oracle.Optional do
   """
   @type t :: %__MODULE__{}
 
-  defstruct action: nil, then: nil, reflexive: false, otherwise: nil
+  defstruct who: :you, action: nil, then: nil, reflexive: false, otherwise: nil
 
   @doc "The optional action at the start of `sentences`, and the sentences after it, or :error."
   @spec read([String.t()]) :: {:ok, t(), [String.t()]} | :error
-  def read(["you may " <> text | rest]) do
+  def read(["you may " <> text | rest]), do: read(:you, text, rest)
+  def read(["any opponent may " <> text | rest]), do: read(:opponent, text, rest)
+  def read(_sentences), do: :error
+
+  defp read(who, text, rest) do
     with {:ok, action} <- action(text, Lexer.lex(text)) do
-      {optional, rest} = follow_up(%__MODULE__{action: action}, rest)
+      {optional, rest} = follow_up(%__MODULE__{action: action, who: who}, rest)
       {:ok, optional, rest}
     end
   end
 
-  def read(_sentences), do: :error
-
   defp follow_up(optional, ["if you do, " <> then | rest]),
+    do: otherwise(%{optional | then: then}, rest)
+
+  defp follow_up(%{who: :opponent} = optional, ["if they do, " <> then | rest]),
     do: otherwise(%{optional | then: then}, rest)
 
   defp follow_up(optional, ["when you do, " <> then | rest]),

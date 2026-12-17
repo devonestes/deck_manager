@@ -6,7 +6,7 @@ defmodule Doppelgang.Oracle.Trigger do
 
       event   := time | clause ("and when" clause)*
       time    := "the beginning of" ["your" | "each" | "the"] ("upkeep" | "end step")
-               | "the beginning of combat on your turn"
+               | "the beginning of combat on your turn" | "the beginning of each combat"
       clause  := subject verb ("or" verb)*
                | "one or more" counter "are put on ~"
       subject := "~" ["or" object]   (object being "another ...")
@@ -111,6 +111,7 @@ defmodule Doppelgang.Oracle.Trigger do
       {"your", [{:word, "upkeep"}]} -> {:ok, :your_upkeep}
       {"your", [{:word, "end"}, {:word, "step"}]} -> {:ok, :your_end_step}
       {"each", [{:word, "upkeep"}]} -> {:ok, :upkeep}
+      {"each", [{:word, "combat"}]} -> {:ok, :beginning_of_combat}
       {_, [{:word, "end"}, {:word, "step"}]} -> {:ok, :end_step}
       _ -> :error
     end

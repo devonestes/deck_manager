@@ -124,3 +124,8 @@ Myr Battlesphere {7}
 Artifact Creature — Myr Construct 4/7
 When this creature enters, create four 1/1 colorless Myr artifact creature tokens.
 Whenever this creature attacks, you may tap X untapped Myr you control. If you do, this creature gets +X/+0 until end of turn and deals X damage to the player or planeswalker it's attacking.
+
+Reservoir Kraken {2}{U}{U}
+Creature — Kraken 6/6
+Trample, ward {2}
+At the beginning of each combat, if this creature is untapped, any opponent may tap an untapped creature they control. If they do, tap this creature and create a 1/1 blue Fish creature token with "This token can't be blocked."

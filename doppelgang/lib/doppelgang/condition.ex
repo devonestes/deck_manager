@@ -165,6 +165,9 @@ defmodule Doppelgang.Condition do
   def holds?(game, {:source_colour, c}, _player, %Doppelgang.Object{} = o),
     do: c in Characteristics.colours(game, o)
 
+  def holds?(_game, {:source_is, :tapped}, _player, %Doppelgang.Object{} = o), do: o.tapped
+  def holds?(_game, {:source_is, :untapped}, _player, %Doppelgang.Object{} = o), do: not o.tapped
+
   def holds?(game, :first_end_step, _player, _object),
     do: Enum.count(this_turn(game), &(&1 == {:step, :end})) == 1
 

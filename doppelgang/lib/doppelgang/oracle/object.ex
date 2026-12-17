@@ -21,7 +21,7 @@ defmodule Doppelgang.Oracle.Object do
       noun       := card type | subtype | card | permanent | spell | player
                   | opponent | ability | activated | triggered
                   | token (last: "creature token", filter `:token`)
-      qualifier  := "you control" | "an opponent controls" | "you don't control"
+      qualifier  := "you control" | "they control" | "an opponent controls" | "you don't control"
                   | "your opponents control" | "defending player controls"
                   | "target player controls" | "target opponent controls"
                   | "that player controls"
@@ -389,6 +389,10 @@ defmodule Doppelgang.Oracle.Object do
   end
 
   defp qualifier([{:word, "you"}, {:word, "control"} | rest]), do: {{:controller, :you}, rest}
+
+  # "Any opponent may tap an untapped creature they control": the player doing it, whose
+  # side it's seen from as "you control" is.
+  defp qualifier([{:word, "they"}, {:word, "control"} | rest]), do: {{:controller, :you}, rest}
 
   defp qualifier([{:word, "an"}, {:noun, :opponent}, {:word, "controls"} | rest]),
     do: {{:controller, :opponent}, rest}

@@ -26,4 +26,32 @@ defmodule Doppelgang.OnAStickR3RestBFinalTest do
       assert Doppelgang.Characteristics.power(s, State.permanent(s, sphere)) == 6
     end
   end
+
+  describe "an opponent's optional action (Reservoir Kraken)" do
+    defp kraken_combat do
+      {s, first, second} = start()
+      {kraken, s} = put(s, first, "Reservoir Kraken")
+      {bear, s} = put(s, second, "Grizzly Bears")
+      s = pass_until(s, &(&1.pending != nil and decision(&1).kind == :may))
+      # The first combat of the game, on the Kraken's controller's turn.
+      assert s.step == :beginning_of_combat and s.active == first
+      {s, first, second, kraken, bear}
+    end
+
+    test "at each combat, the opponent may tap a creature: the Kraken taps, its controller gets a Fish" do
+      {s, first, second, kraken, bear} = kraken_combat()
+      assert %{kind: :may, player: ^second} = decision(s)
+      s = act!(s, :yes)
+      assert %{kind: :choose_each, player: ^second} = decision(s)
+      s = act!(s, {:choose, bear})
+      assert tapped?(s, bear) and tapped?(s, kraken)
+      assert [%{controller: ^first}] = Enum.filter(s.battlefield, &(&1.card.name == "Fish"))
+    end
+
+    test "declining leaves it untapped" do
+      {s, _first, _second, kraken, _bear} = kraken_combat()
+      s = act!(s, :no)
+      refute tapped?(s, kraken)
+    end
+  end
 end

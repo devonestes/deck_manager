@@ -2347,6 +2347,11 @@ defmodule Doppelgang.Oracle do
       else: sentences(after_it, optional(optional, ctx))
   end
 
+  defp sentences(["any opponent may " <> _ | _] = all, ctx) do
+    {:ok, optional, after_it} = Optional.read(all)
+    sentences(after_it, optional(optional, ctx))
+  end
+
   # "Look at the top four cards of your library. Put one of them into your hand and the
   # rest ...", or "You may reveal a land card from among them and put it into your hand.
   # Put the rest on the bottom of your library in a random order."
@@ -2685,7 +2690,7 @@ defmodule Doppelgang.Oracle do
         :clauses ->
           sentence
           |> String.split(
-            ~r/,? then |,? and (?=you |draws? |loses? |gains? \d|discards? |tap |put an? stun counter )|,(?: and)? (?=it (?:gains|becomes) )/
+            ~r/,? then |,? and (?=you |draws? |loses? |gains? \d|discards? |tap |create |put an? stun counter )|,(?: and)? (?=it (?:gains|becomes) )/
           )
           |> Enum.reduce(ctx, &clause(may(&1), &2))
 
@@ -2941,7 +2946,13 @@ defmodule Doppelgang.Oracle do
           {inner.effects, inner}
       end
 
-    %{ctx | effects: outer ++ [{:may, action, then, otherwise}]}
+    may =
+      case optional.who do
+        :you -> {:may, action, then, otherwise}
+        who -> {:may, who, action, then, otherwise}
+      end
+
+    %{ctx | effects: outer ++ [may]}
   end
 
   defp optional_action({:pay, {:mana, cost}}, ctx), do: {[{:pay_mana, cost}], ctx}
@@ -3650,6 +3661,10 @@ defmodule Doppelgang.Oracle do
 
       {:all, requirement, ctx} when verb not in [:counter, :tap_or_untap] ->
         each(ctx, requirement, [{verb, :each}])
+
+      # "Tap an untapped creature you control": one, chosen as it resolves.
+      {:chosen, requirement} when verb in [:tap, :untap] ->
+        emit(ctx, {:each_chosen, {1, 1}, requirement, [{verb, :each}]})
 
       # 701.21a: a player sacrifices only permanents they control.
       {:choose, count, requirement, ctx} when verb in [:tap, :untap, :sacrifice] ->

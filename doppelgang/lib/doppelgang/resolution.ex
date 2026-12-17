@@ -257,7 +257,7 @@ defmodule Doppelgang.Resolution do
     done = if length(chosen) >= min, do: [:done], else: []
 
     options =
-      for o <- every(s, r, spell), more?, o.id not in chosen, do: {:choose, o.id}
+      for o <- choosable(s, spell, p, r), more?, o.id not in chosen, do: {:choose, o.id}
 
     %Decision{
       player: p,
@@ -1090,6 +1090,13 @@ defmodule Doppelgang.Resolution do
     may(s, spell, choice, rest)
   end
 
+  # "Any opponent may ...": with two players, the opponent's choice, and they do it.
+  defp run(s, spell, [{:may, :opponent, action, then, otherwise} | rest]) do
+    s = %{s | moment: s.moment + 1}
+    opponent = Enum.find(s.order, &(&1 != spell.controller))
+    may(s, spell, {:may, opponent, action, then, otherwise}, rest)
+  end
+
   defp run(s, spell, [{:if_none_taken, effects} | rest]) do
     case Enum.find(s.events, &match?({:took, _, _}, &1)) do
       {:took, _, 0} -> run(s, spell, effects ++ rest)
@@ -1140,6 +1147,9 @@ defmodule Doppelgang.Resolution do
   defp possible?(s, _spell, p, {:pay_life, n}), do: State.player(s, p).life >= n
   defp possible?(s, spell, p, {:sacrifice_one, r}), do: sacrificeable_one(s, spell, p, r) != []
 
+  defp possible?(s, spell, p, {:each_chosen, {min, _}, r, _}),
+    do: length(choosable(s, spell, p, r)) >= min
+
   defp possible?(s, spell, _p, {:remove_counters, kind, n, i}) when is_integer(n) do
     permanent =
       case {i, Enum.at(spell.targets, if(is_integer(i), do: i, else: -1))} do
@@ -1167,7 +1177,16 @@ defmodule Doppelgang.Resolution do
   defp perform(s, spell, p, [{:sacrifice_one, requirement}], next),
     do: %{s | pending: {:resolving, spell.id, {:sacrifice_one, p, requirement}, next}}
 
+  defp perform(s, spell, p, [{:each_chosen, count, r, actions}], next),
+    do: %{s | pending: {:resolving, spell.id, {:choose_each, p, count, r, [], actions}, next}}
+
   defp perform(s, spell, _p, action, next), do: run(s, spell, action ++ next)
+
+  # The permanents that fit, from the side of `p`, the player choosing.
+  defp choosable(s, spell, p, requirement) do
+    source = spell.ability && spell.ability.source
+    for o <- s.battlefield, Target.matches?(s, o, requirement, p, source), do: o
+  end
 
   # "Another creature": other than the ability's source.
   defp sacrificeable_one(s, spell, p, requirement) do
@@ -2569,7 +2588,7 @@ defmodule Doppelgang.Resolution do
   # "Tap X untapped Myr you control", "sacrifice any number of other creatures": the
   # controller chooses which as it resolves (608.2c), then they're acted on.
   defp apply_effect(s, {:each_chosen, count, requirement, actions}, spell, nil) do
-    if every(s, requirement, spell) == [],
+    if choosable(s, spell, spell.controller, requirement) == [],
       do: State.update_spell(s, spell.id, &%{&1 | x: 0}),
       else: {:choice, {:choose_each, spell.controller, count, requirement, [], actions}}
   end

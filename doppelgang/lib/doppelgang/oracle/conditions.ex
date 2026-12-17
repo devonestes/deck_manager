@@ -22,7 +22,8 @@ defmodule Doppelgang.Oracle.Conditions do
                  | "an opponent lost" N "or more life this turn"
                  | "a" type "entered the battlefield under your control this turn"
                  | "X is" N "or more"
-                 | "~ doesn't have" keyword | "~ is" colour | "~'s sneak cost was paid"
+                 | "~ doesn't have" keyword | "~ is" colour | "~ is" ("tapped" | "untapped")
+                 | "~'s sneak cost was paid"
                  | a fixed phrase ("you're the monarch", "it's your turn", ...)
 
   `read/1` gives the term `Doppelgang.Condition.holds?/4` checks (see there),
@@ -114,6 +115,10 @@ defmodule Doppelgang.Oracle.Conditions do
 
   defp clause_of([:self, {:word, "is"}, {:colour, c} | rest]),
     do: {:ok, {:source_colour, c}, rest}
+
+  defp clause_of([:self, {:word, "is"}, {:word, state} | rest])
+       when state in ["tapped", "untapped"],
+       do: {:ok, {:source_is, if(state == "tapped", do: :tapped, else: :untapped)}, rest}
 
   defp clause_of([{:word, "you"}, {:word, "control"}, {:word, "no"} | rest]) do
     with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),

@@ -204,7 +204,13 @@ defmodule Doppelgang.Card do
       n}` (119.4: only with that much life; "tap ~ unless you pay 1 life" is
       paying it or not), `{:sacrifice_one, requirement}` (one they control
       that fits, of their choice), or `{:remove_counters, kind, n, target}`
-      (only with n of them)
+      (only with n of them). `{:may, :opponent, action, if_done, if_not}`:
+      the same, "any opponent may [action]. If they do, ...", chosen and done
+      by the opponent (with two players, the one opponent)
+    * `{:each_chosen, {min, max}, requirement, actions}`: "tap X untapped Myr
+      you control", "sacrifice any number of other creatures": the player
+      chooses between min and max permanents that fit as it resolves, X
+      becomes how many, and `actions` (their target `:each`) are done to each
     * `{:become_monarch}` (724)
     * `{:exile_until, target}`: exiled until its source leaves the
       battlefield (610.3); `{:return_exiled}`: what its source exiled comes back

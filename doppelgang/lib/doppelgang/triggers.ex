@@ -150,11 +150,12 @@ defmodule Doppelgang.Triggers do
     end
   end
 
-  # 507.1: "at the beginning of combat on your turn".
+  # 507.1: "at the beginning of combat on your turn", "at the beginning of each combat".
   defp triggered(s, {:step, :beginning_of_combat}) do
     for o <- s.battlefield,
-        o.controller == s.active,
-        t <- triggers(s, o, :your_beginning_of_combat),
+        t <-
+          triggers(s, o, :beginning_of_combat) ++
+            if(o.controller == s.active, do: triggers(s, o, :your_beginning_of_combat), else: []),
         do: ability(o.controller, o.id, o.card, t)
   end
 
