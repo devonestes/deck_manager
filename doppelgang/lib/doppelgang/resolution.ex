@@ -2786,16 +2786,19 @@ defmodule Doppelgang.Resolution do
         do: o
       )
 
-  # Land cards in `p`'s library the search allows.
-  defp searchable(s, p, %{subtype: type}),
-    do: for(o <- State.player(s, p).library, type in o.card.subtypes, do: o)
+  # Cards in `p`'s library the search allows.
+  defp searchable(s, p, filter),
+    do: for(o <- State.player(s, p).library, search_match?(o.card, filter), do: o)
 
-  defp searchable(s, p, %{types: types, basic: basic?}) do
-    for o <- State.player(s, p).library,
-        Card.land?(o.card),
-        types == :any or Enum.any?(o.card.subtypes, &(&1 in types)),
-        not basic? or :basic in o.card.supertypes,
-        do: o
+  defp search_match?(card, %{any: filters}), do: Enum.any?(filters, &search_match?(card, &1))
+  defp search_match?(card, %{subtype: type}), do: type in card.subtypes
+
+  defp search_match?(card, %{type: type} = filter),
+    do: type in card.types and Card.mana_value(card) <= Map.get(filter, :max_mana_value, 99)
+
+  defp search_match?(card, %{types: types, basic: basic?}) do
+    Card.land?(card) and (types == :any or Enum.any?(card.subtypes, &(&1 in types))) and
+      (not basic? or :basic in card.supertypes)
   end
 
   defp pay_energy(s, _p, 0), do: s

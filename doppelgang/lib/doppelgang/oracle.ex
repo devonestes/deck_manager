@@ -2721,13 +2721,15 @@ defmodule Doppelgang.Oracle do
       text == "exile ~, then return it to the battlefield transformed under your control" ->
         emit(ctx, {:exile_return_transformed})
 
-      # 701.19: searching for a land (fetch lands, landscapes, landcycling).
+      # 701.19: searching for a land (fetch lands, landscapes, landcycling), or for a card
+      # of a kind ("an Aura card", "a basic Plains card or a creature card with mana value 1
+      # or less").
       match =
           Regex.run(
-            ~r/^(?:you may )?search your library for an? (basic )?([\w, ]+?) card, (?:reveal (?:it|that card), )?put (?:it|that card) (onto the battlefield tapped|onto the battlefield|into your hand), then shuffle$/,
+            ~r/^(?:you may )?search your library for (an? .+? card(?: with mana value \d+ or less)?), (?:reveal (?:it|that card), )?put (?:it|that card) (onto the battlefield tapped|onto the battlefield|into your hand), then shuffle$/,
             text
           ) ->
-        [_, basic, types, to] = match
+        [_, kinds, to] = match
 
         to =
           %{
@@ -2736,10 +2738,11 @@ defmodule Doppelgang.Oracle do
             "into your hand" => :hand
           }[to]
 
-        # An Aura card (Heliod's Pilgrim), else lands.
-        if types == "Aura",
-          do: emit(ctx, {:search_card, %{subtype: :aura}, to}),
-          else: emit(ctx, {:search_land, %{types: search_types(types), basic: basic != ""}, to})
+        case kinds |> String.split(~r/ or (?=an? )/) |> Enum.map(&search_filter/1) do
+          [%{types: _} = land] -> emit(ctx, {:search_land, land, to})
+          [filter] -> emit(ctx, {:search_card, filter, to})
+          filters -> emit(ctx, {:search_card, %{any: filters}, to})
+        end
 
       # "Search your library for up to two basic land cards, reveal them, put one onto the
       # battlefield tapped and the other into your hand, then shuffle": one search for each,
@@ -2821,6 +2824,26 @@ defmodule Doppelgang.Oracle do
       end
 
     %{inner | effects: effects ++ [{:if, condition, inner.effects, [last]}]}
+  end
+
+  # One kind of card searched for: lands (`%{types: _, basic: _}`), an Aura, or a card
+  # type with at most a mana value.
+  defp search_filter(text) do
+    case Regex.run(~r/^an? (basic )?([\w, ]+?) card(?: with mana value (\d+) or less)?$/, text) do
+      [_, "", "Aura"] ->
+        %{subtype: :aura}
+
+      [_, basic, types] ->
+        if Map.has_key?(@types, types) and types != "land",
+          do: %{type: @types[types]},
+          else: %{types: search_types(types), basic: basic != ""}
+
+      [_, "", type, n] ->
+        %{type: known(@types, type, "card type"), max_mana_value: String.to_integer(n)}
+
+      _ ->
+        throw({:unsupported, "search your library for " <> text})
+    end
   end
 
   # "land", or land types: "Plains", "Plains or Island", "Forest, Island, or Mountain".
