@@ -387,6 +387,9 @@ defmodule Doppelgang.Casting do
   # (702.88a).
   def costs(card, :free), do: {[], card.additional_costs}
 
+  # "Cast it without paying its mana cost" (discover, 701.57a; 118.9).
+  def costs(card, :without_paying), do: {[], card.additional_costs}
+
   def costs(card, kind) do
     %{cost: cost} = Enum.find(card.alternative_costs, &(&1.kind == kind))
     alternative(card, cost)

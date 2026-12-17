@@ -22,6 +22,8 @@ defmodule Doppelgang.Oracle.Conditions do
                  | "an opponent lost" N "or more life this turn"
                  | "a" type "entered the battlefield under your control this turn"
                  | "X is" N "or more"
+                 | "~ doesn't have" keyword | "~ is" colour | "~ is" ("tapped" | "untapped")
+                 | "~'s sneak cost was paid"
                  | a fixed phrase ("you're the monarch", "it's your turn", ...)
 
   `read/1` gives the term `Doppelgang.Condition.holds?/4` checks (see there),
@@ -39,6 +41,9 @@ defmodule Doppelgang.Oracle.Conditions do
            {"you didn't cast it from your hand", :subject_not_cast_from_hand},
            {"a creature died this turn", :creature_died_this_turn},
            {"you attacked this turn", :you_attacked_this_turn},
+           {"you descended this turn", :descended_this_turn},
+           {"you discarded a card this turn", :discarded_this_turn},
+           {"it's the first end step of the turn", :first_end_step},
            {"an opponent lost life this turn", :opponent_lost_life_this_turn},
            {"you've cast a noncreature spell this turn", :cast_noncreature_this_turn},
            {"you've cast a spell this turn", :cast_spell_this_turn},
@@ -48,9 +53,13 @@ defmodule Doppelgang.Oracle.Conditions do
            {"another creature entered the battlefield under your control this turn",
             :another_creature_entered_this_turn},
            {"no creatures are on the battlefield", :no_creatures},
+           {"you have the most life or are tied for most life", {:most_life, :you}},
+           {"you control the creature with the greatest power or tied for the greatest power",
+            :greatest_power},
            # 603.10a: of a creature that died, as it last existed.
            {"it had counters on it", :had_counters},
            {"it wasn't blocking", {:not, :blocking}},
+           {"it was attacking", :was_attacking},
            {"you cast it", :cast}
          ]
          |> Enum.map(fn {text, term} -> {Lexer.lex(text), term} end)
@@ -92,6 +101,28 @@ defmodule Doppelgang.Oracle.Conditions do
         do: {:ok, term, Enum.drop(tokens, length(prefix))}
     end) || clause_of(tokens)
   end
+
+  # 702.190a: "~'s sneak cost was paid": how its permanent was cast.
+  defp clause_of([
+         :self,
+         {:word, "'s"},
+         {:word, "sneak"},
+         {:word, "cost"},
+         {:word, "was"},
+         {:word, "paid"} | rest
+       ]),
+       do: {:ok, {:source_cast_with, :sneak}, rest}
+
+  # "~ doesn't have defender", "~ is blue": the source as it is.
+  defp clause_of([:self, {:word, "doesn't"}, {:word, "have"}, {:keyword, k} | rest]),
+    do: {:ok, {:not, {:source_has, k}}, rest}
+
+  defp clause_of([:self, {:word, "is"}, {:colour, c} | rest]),
+    do: {:ok, {:source_colour, c}, rest}
+
+  defp clause_of([:self, {:word, "is"}, {:word, state} | rest])
+       when state in ["tapped", "untapped"],
+       do: {:ok, {:source_is, if(state == "tapped", do: :tapped, else: :untapped)}, rest}
 
   defp clause_of([{:word, "you"}, {:word, "control"}, {:word, "no"} | rest]) do
     with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),

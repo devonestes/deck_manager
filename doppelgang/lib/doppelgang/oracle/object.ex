@@ -10,16 +10,21 @@ defmodule Doppelgang.Oracle.Object do
       determiner := ["each of"] count ["other"] "target" | "another target"
                   | "one other target"
                   | "each" | "all" | "a" | "an" | "another" | "one or more" | count
+                  | "X" (as many as the player chooses)
                   | (nothing: "creatures you control")
       count      := (nothing: one) | N | "up to" N | "any number of" | "one or two"
+                  | "up to that many"
       adjective  := colour ["or" colour] | non-X | supertype | "tapped" | "untapped"
                   | "attacking" | "blocking" | "attacking or blocking" | "modified"
                     (optionally followed by a comma)
-      noun-list  := noun+ (("," | "or" | ", or" | "and/or" | ", and/or") noun+)*
+      noun-list  := noun+ (("," | "or" | ", or" | "and/or" | ", and/or") [non-X] noun+)*
                     ("and" joins too when nothing is targeted)
       noun       := card type | subtype | card | permanent | spell | player
                   | opponent | ability | activated | triggered
-      qualifier  := "you control" | "an opponent controls" | "you don't control"
+                  | token (last: "creature token", filter `:token`)
+      qualifier  := "you control" | "they control" | "an opponent controls" | "you don't control"
+                  | "that isn't" ("a" | "an") subtype (("," | "or" | ", or") subtype)*
+                  | "that was attached to ~"
                   | "your opponents control" | "defending player controls"
                   | "target player controls" | "target opponent controls"
                   | "that player controls"
@@ -27,9 +32,11 @@ defmodule Doppelgang.Oracle.Object do
                   | "from an opponent's graveyard"
                   | "from among them" | "from among the milled cards" | "milled this way"
                   | "with power N or less" | "with power N or greater"
+                  | "with power greater than that creature's base power"
                   | "with total power and toughness N or less"
                   | "with mana value N or less" | "with mana value X"
                   | "with" keyword | "without" keyword | "other than ~"
+                  | "that targets" ("you" | object) ("or" ("you" | object))*
                   | "with a" counter "on it" | "with" counters "on them"
 
   `parse/1` reads the longest object at the start of a token list and
@@ -49,7 +56,8 @@ defmodule Doppelgang.Oracle.Object do
   @typedoc """
   * `determiner`: `:target` (how many in `count`), `:any_target`, `:each`,
     `:all`, `:a`, `:one_or_more`, `:count` (how many in `count`, nothing
-    targeted: "two creatures", "up to two cards"), or nil (a bare plural)
+    targeted, chosen as it resolves: "two creatures", "up to two cards",
+    "any number of creatures", "X Myr"), or nil (a bare plural)
   * `count`: how many may be targeted or chosen, `{min, max}` (601.2c,
     115.1d): "target" is `{1, 1}`, "two target" `{2, 2}`, "up to two target"
     `{0, 2}`, "one or two target" `{1, 2}`, "any number of target" `{0, :any}`;
@@ -130,14 +138,49 @@ defmodule Doppelgang.Oracle.Object do
         [first | rest] -> [first | Enum.reject(rest, &(&1 == [{:type, :planeswalker}]))]
       end
 
+    {token, nouns} = token_noun(nouns)
     {subtypes, nouns} = subtype_modifiers(nouns)
 
     filters =
       if(object.other, do: [:another], else: []) ++
         object.adjectives ++
-        if(subtypes == [], do: [], else: [{:subtypes, subtypes}]) ++ object.qualifiers
+        if(subtypes == [], do: [], else: [{:subtypes, subtypes}]) ++
+        token ++ object.qualifiers
 
-    kind(nouns, filters)
+    if Enum.any?(nouns, fn group -> Enum.any?(group, &match?({:filter, _}, &1)) end),
+      do: kinds_with_adjectives(nouns, filters),
+      else: kind(nouns, filters)
+  end
+
+  # "Creatures and nonbasic lands": a permanent of one of these card types, each with its
+  # own adjectives (`{:any_of, [filters]}`, see `Doppelgang.Target`).
+  defp kinds_with_adjectives(nouns, filters) do
+    groups =
+      Enum.map(nouns, fn group ->
+        {adjectives, kind} = Enum.split_with(group, &match?({:filter, _}, &1))
+
+        case kind do
+          [{:type, type}] when type in @type_atoms ->
+            [{:types, [type]} | for({:filter, f} <- adjectives, do: f)]
+
+          _ ->
+            nil
+        end
+      end)
+
+    if nil in groups, do: :error, else: {:ok, {:permanent, [{:any_of, groups} | filters]}}
+  end
+
+  # 111.1: "a creature token", "a token": a permanent that's a token, of that kind.
+  defp token_noun([[{:noun, :token}]]), do: {[:token], [[{:noun, :permanent}]]}
+
+  defp token_noun(nouns) do
+    {init, [last]} = Enum.split(nouns, -1)
+
+    case Enum.split(last, -1) do
+      {[_ | _] = kind, [{:noun, :token}]} -> {[:token], init ++ [kind]}
+      _ -> {[], nouns}
+    end
   end
 
   # "Elf creature", "Angel or Human creature card": subtypes before a card type say which
@@ -201,6 +244,11 @@ defmodule Doppelgang.Oracle.Object do
   defp other_determiner([{:word, a} | rest]) when a in ["a", "an"],
     do: {%__MODULE__{determiner: :a}, rest}
 
+  # "Tap X untapped Myr you control": as many as the player chooses as it resolves (X
+  # defined by nothing else is that number).
+  defp other_determiner([{:number, :x} | rest]),
+    do: {%__MODULE__{determiner: :count, count: {0, :any}}, rest}
+
   defp other_determiner(tokens), do: {%__MODULE__{}, tokens}
 
   # How many may be targeted or chosen: "two", "up to two", "any number of", "one or two".
@@ -208,6 +256,10 @@ defmodule Doppelgang.Oracle.Object do
     do: {{0, n}, rest}
 
   defp count([{:word, "any"}, {:word, "number"}, {:word, "of"} | rest]), do: {{0, :any}, rest}
+
+  # "Up to that many": as many as were paid for or chosen before.
+  defp count([{:word, "up"}, {:word, "to"}, {:word, "that"}, {:word, "many"} | rest]),
+    do: {{0, :that_many}, rest}
 
   defp count([{:number, a}, {:word, "or"}, {:number, b} | rest])
        when is_integer(a) and is_integer(b) and a < b,
@@ -298,6 +350,16 @@ defmodule Doppelgang.Oracle.Object do
     end
   end
 
+  # "creatures and nonbasic lands": an adjective of one noun of the list (`{:filter, f}`).
+  defp group([{:non, _} = adjective, next | rest] = tokens, [], plural) do
+    with {filter, []} <- adjective([adjective]),
+         {noun, plural?} <- noun(next) do
+      group(rest, [noun, {:filter, filter}], plural or plural?)
+    else
+      _ -> {[], plural, tokens}
+    end
+  end
+
   defp group([token | rest] = tokens, acc, plural) do
     case noun(token) do
       {noun, plural?} -> group(rest, [noun | acc], plural or plural?)
@@ -330,15 +392,46 @@ defmodule Doppelgang.Oracle.Object do
 
   ## Qualifiers
 
+  defp not_subtypes([{:subtype, s}, :comma, {:word, "or"} | rest], acc),
+    do: not_subtypes(rest, [s | acc])
+
+  defp not_subtypes([{:subtype, s}, :comma | rest], acc), do: not_subtypes(rest, [s | acc])
+  defp not_subtypes([{:subtype, s}, {:word, "or"} | rest], acc), do: not_subtypes(rest, [s | acc])
+  defp not_subtypes([{:subtype, s} | rest], acc), do: {Enum.reverse([s | acc]), rest}
+  defp not_subtypes(_tokens, _acc), do: {[], []}
+
   defp qualifiers(tokens, acc, other) do
     case qualifier(tokens) do
       {:other, rest} -> qualifiers(rest, acc, true)
+      {{:all, filters}, rest} -> qualifiers(rest, Enum.reverse(filters) ++ acc, other)
       {filter, rest} -> qualifiers(rest, [filter | acc], other)
       nil -> {Enum.reverse(acc), other, tokens}
     end
   end
 
   defp qualifier([{:word, "you"}, {:word, "control"} | rest]), do: {{:controller, :you}, rest}
+
+  # 701.3: "an Equipment that was attached to ~" (as ~ last existed, if it has left).
+  defp qualifier([
+         {:word, "that"},
+         {:word, "was"},
+         {:word, "attached"},
+         {:word, "to"},
+         :self | rest
+       ]),
+       do: {:was_attached_to_source, rest}
+
+  # "That isn't a Kraken, Leviathan, Merfolk, Octopus, or Serpent": none of them.
+  defp qualifier([{:word, "that"}, {:word, "isn't"}, {:word, a} | rest]) when a in ["a", "an"] do
+    case not_subtypes(rest, []) do
+      {[_ | _] = subtypes, rest} -> {{:all, for(s <- subtypes, do: {:not_subtype, s})}, rest}
+      _ -> nil
+    end
+  end
+
+  # "Any opponent may tap an untapped creature they control": the player doing it, whose
+  # side it's seen from as "you control" is.
+  defp qualifier([{:word, "they"}, {:word, "control"} | rest]), do: {{:controller, :you}, rest}
 
   defp qualifier([{:word, "an"}, {:noun, :opponent}, {:word, "controls"} | rest]),
     do: {{:controller, :opponent}, rest}
@@ -404,6 +497,20 @@ defmodule Doppelgang.Oracle.Object do
        when is_integer(n) and b in ["less", "greater"],
        do: {{if(b == "less", do: :max_power, else: :min_power), n}, rest}
 
+  # "with power greater than that creature's base power" (208.4: power after effects that
+  # set it, before counters and modifications).
+  defp qualifier([
+         {:word, "with"},
+         {:word, "power"},
+         {:word, "greater"},
+         {:word, "than"},
+         {:word, "that"},
+         {:word, "creature's"},
+         {:word, "base"},
+         {:word, "power"} | rest
+       ]),
+       do: {:power_above_base, rest}
+
   defp qualifier([
          {:word, "with"},
          {:word, "total"},
@@ -455,7 +562,36 @@ defmodule Doppelgang.Oracle.Object do
 
   defp qualifier([{:word, "other"}, {:word, "than"}, :self | rest]), do: {:other, rest}
 
+  # "that targets you or a creature you control": a spell or ability with one of those
+  # among its targets (`{:targets, [:you | requirements]}`).
+  defp qualifier([{:word, "that"}, {:word, "targets"} | rest]) do
+    case targets_list(rest, []) do
+      {[], _} -> nil
+      {targeted, rest} -> {{:targets, targeted}, rest}
+    end
+  end
+
   defp qualifier(_), do: nil
+
+  defp targets_list([{:word, "you"} | rest], acc), do: targets_more(rest, acc ++ [:you])
+
+  defp targets_list(tokens, acc) do
+    with {:ok, object, rest} <- parse(tokens),
+         {:ok, requirement} <- requirement(object) do
+      targets_more(rest, acc ++ [requirement])
+    else
+      _ -> {acc, tokens}
+    end
+  end
+
+  defp targets_more([{:word, "or"} | rest] = tokens, acc) do
+    case targets_list(rest, acc) do
+      {^acc, _} -> {acc, tokens}
+      more -> more
+    end
+  end
+
+  defp targets_more(rest, acc), do: {acc, rest}
 
   ## Requirements
 
@@ -463,6 +599,9 @@ defmodule Doppelgang.Oracle.Object do
   defp kind([[{:noun, :opponent}]], []), do: {:ok, :opponent}
   defp kind([[{:noun, :spell}]], []), do: {:ok, :spell}
   defp kind([[{:noun, :spell}], [{:noun, :ability}]], []), do: {:ok, :spell_or_ability}
+
+  defp kind([[{:noun, :spell}], [{:noun, :ability}]], [{:targets, _}] = filters),
+    do: {:ok, {:spell_or_ability, filters}}
 
   defp kind(
          [
@@ -578,6 +717,15 @@ defmodule Doppelgang.Oracle.Object do
       # "Target Forest" (305.6), "an Eldrazi" (205.3m).
       [{:subtype, subtype}] when init == [] ->
         {:ok, {:permanent, [{:subtype, subtype} | filters]}}
+
+      # "A Kraken, Leviathan, or Serpent": one with any of those subtypes.
+      [{:subtype, subtype}] ->
+        if Enum.all?(init, &match?([{:subtype, _}], &1)) do
+          subtypes = for([{:subtype, s}] <- init, do: s) ++ [subtype]
+          {:ok, {:permanent, [{:subtypes, subtypes} | filters]}}
+        else
+          :error
+        end
 
       [{:type, type}] when type in @type_atoms and not graveyard? ->
         with {:ok, types} <- types(init, false),

@@ -7,7 +7,8 @@ defmodule Doppelgang.Card do
 
   Mana costs are lists of symbols: a colour (`:W`, `:U`, `:B`, `:R`, `:G`),
   `:C` for colourless mana ({C}, 107.4c) or an integer for generic mana,
-  so {2}{R} is `[2, :R]`; `{:hybrid, a, b}` is a hybrid symbol (107.4e)
+  so {2}{R} is `[2, :R]`; `{:hybrid, a, b}` is a hybrid symbol (107.4e;
+  `{:hybrid, 2, :G}` is {2/G}, paid with {G} or {2})
   and `{:phyrexian, colour}` a Phyrexian one, paid with that colour or 2
   life (107.4f); `:X` is {X} (107.3), chosen as it's cast and then
   paid as generic mana (`x_colour` on an ability: "spend only black mana on
@@ -145,6 +146,14 @@ defmodule Doppelgang.Card do
   adds (605.1b): `:G`, `:any` or `:chosen` (`Doppelgang.Mana`).
   `enters_with_if` lists `{condition, counters}` it enters with
   only if the condition holds (`Doppelgang.Condition`: "if it was kicked").
+  `others_enter_tapped` lists requirements: while it's on the battlefield,
+  other permanents that meet one (from its controller's point of view)
+  enter tapped (614.1c: "creatures your opponents control enter tapped").
+  `others_enter_with` lists `{requirement, counters}`: while it's on the
+  battlefield, other permanents that meet the `Doppelgang.Target`
+  requirement (from its controller's point of view) enter with those
+  counters too (614.1c: "each other creature you control enters with an
+  additional +1/+1 counter on it").
 
   `statics` are its static abilities that affect objects (604.2), each
   `%{affects: :self | {:yours, filter}, condition: condition, power: n,
@@ -202,7 +211,29 @@ defmodule Doppelgang.Card do
       n}` (119.4: only with that much life; "tap ~ unless you pay 1 life" is
       paying it or not), `{:sacrifice_one, requirement}` (one they control
       that fits, of their choice), or `{:remove_counters, kind, n, target}`
-      (only with n of them)
+      (only with n of them). `{:may, :opponent, action, if_done, if_not}`:
+      the same, "any opponent may [action]. If they do, ...", chosen and done
+      by the opponent (with two players, the one opponent)
+    * `{:each_chosen, {min, max}, requirement, actions}`: "tap X untapped Myr
+      you control", "sacrifice any number of other creatures": the player
+      chooses between min and max permanents that fit as it resolves, X
+      becomes how many, and `actions` (their target `:each`) are done to each
+    * `{:enters_with_counters, kind, n, target}` (614.1c): "that creature
+      enters with an additional +1/+1 counter on it", of a spell (the one a
+      cast trigger is about); other effects on a permanent spell apply to the
+      permanent it becomes too
+    * `{:put_source_counters, target}`: "put ~'s counters on that creature",
+      each counter on the source, or on it as it last existed (608.2h)
+    * `{:attach_to, target}`: an action of `{:each_chosen, ...}`, attaching
+      the Equipment chosen to the target (701.3a, 301.5c)
+    * `{:countered_source, requirement, actions}`: "if an ability of an
+      artifact or creature is countered this way, that permanent ...": the
+      actions (their target `:each`) on the source of the ability this one
+      countered, if it fits
+    * `{:lose_abilities, duration, target}` (613.1f): `:end_of_turn` or
+      `:source_leaves` (611.2b)
+    * `{:emblem, triggers}` (114): the player gets an emblem with these
+      triggered abilities, in the command zone for the rest of the game
     * `{:become_monarch}` (724)
     * `{:exile_until, target}`: exiled until its source leaves the
       battlefield (610.3); `{:return_exiled}`: what its source exiled comes back
@@ -299,6 +330,11 @@ defmodule Doppelgang.Card do
     mana_extra: nil,
     statics: [],
     enters_with_if: [],
+    others_enter_with: [],
+    others_enter_tapped: [],
+    # Effects that happen as a permanent transforms into this face ("As this creature
+    # transforms into ~, you get an emblem with ...").
+    as_transforms: [],
     cost_reductions: [],
     spell_cost_reduction: nil,
     extra_land_plays: 0,
@@ -546,7 +582,7 @@ defmodule Doppelgang.Card do
   def coloured_symbols(%__MODULE__{mana_cost: cost}) do
     for symbol <- cost, not is_integer(symbol), symbol != :X do
       case symbol do
-        {:hybrid, a, _} -> a
+        {:hybrid, a, b} -> if is_integer(a), do: b, else: a
         {:phyrexian, c} -> c
         colour -> colour
       end
@@ -623,6 +659,8 @@ defmodule Doppelgang.Card do
 
   defp symbol_value(n) when is_integer(n), do: n
   defp symbol_value(:X), do: 0
+  # 202.3f: a monocolored hybrid symbol, its largest component.
+  defp symbol_value({:hybrid, n, _c}) when is_integer(n), do: n
   defp symbol_value(_symbol), do: 1
 
   @doc """

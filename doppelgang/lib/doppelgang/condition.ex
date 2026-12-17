@@ -25,7 +25,7 @@ defmodule Doppelgang.Condition do
     * `:cast`: the object (a permanent) was cast ("if you cast it");
     * `:kicked`: the object (a permanent spell) was kicked (702.33d);
       `{:x_at_least, n}`: its X was n or more
-    * `:creature_died_this_turn` (morbid), `:you_attacked_this_turn` (raid),
+    * `:descended_this_turn` (701.58b), `:creature_died_this_turn` (morbid), `:you_attacked_this_turn` (raid),
       `:opponent_lost_life_this_turn`, `:another_creature_entered_this_turn`,
       `{:entered_this_turn, type}` (a permanent of that card type entered under
       their control),
@@ -83,6 +83,19 @@ defmodule Doppelgang.Condition do
 
   def holds?(game, :no_creatures, _player, _object),
     do: not Enum.any?(game.battlefield, &Characteristics.creature?(game, &1))
+
+  # "You control the creature with the greatest power or tied for the greatest power."
+  def holds?(game, :greatest_power, player, _object) do
+    powers =
+      for o <- game.battlefield,
+          Characteristics.creature?(game, o),
+          do: {o.controller, Characteristics.power(game, o)}
+
+    case powers do
+      [] -> false
+      _ -> Enum.member?(powers, {player, powers |> Enum.map(&elem(&1, 1)) |> Enum.max()})
+    end
+  end
 
   def holds?(_game, :had_counters, _player, object),
     do: object != nil and Enum.any?(object.counters, fn {_, n} -> n > 0 end)
@@ -146,6 +159,37 @@ defmodule Doppelgang.Condition do
 
   def holds?(game, {:opponent_life_at_most, n}, player, _object),
     do: Enum.any?(game.order, &(&1 != player and game.players[&1].life <= n))
+
+  # "You have the most life or are tied for most life"; with two players, an opponent (the
+  # one attacked) has.
+  def holds?(game, {:most_life, who}, player, _object) do
+    most = game.order |> Enum.map(&game.players[&1].life) |> Enum.max()
+
+    case who do
+      :you -> game.players[player].life == most
+      :opponent -> Enum.any?(game.order, &(&1 != player and game.players[&1].life == most))
+    end
+  end
+
+  # Of the source: "~ doesn't have defender", "~ is blue".
+  def holds?(game, {:source_has, keyword}, _player, %Doppelgang.Object{} = o),
+    do: Characteristics.has?(game, o, keyword)
+
+  def holds?(game, {:source_colour, c}, _player, %Doppelgang.Object{} = o),
+    do: c in Characteristics.colours(game, o)
+
+  def holds?(_game, {:source_is, :tapped}, _player, %Doppelgang.Object{} = o), do: o.tapped
+  def holds?(_game, {:source_is, :untapped}, _player, %Doppelgang.Object{} = o), do: not o.tapped
+
+  def holds?(game, :first_end_step, _player, _object),
+    do: Enum.count(this_turn(game), &(&1 == {:step, :end})) == 1
+
+  def holds?(game, :discarded_this_turn, player, _object),
+    do: Enum.any?(this_turn(game), &match?({:discard, ^player, _, _}, &1))
+
+  # 701.58b: a permanent card was put into the player's graveyard from anywhere.
+  def holds?(game, :descended_this_turn, player, _object),
+    do: Enum.any?(this_turn(game), &(&1 == {:descended, player}))
 
   def holds?(game, :creature_died_this_turn, _player, _object),
     do: Enum.any?(this_turn(game), &match?({:dies, _, _, _}, &1))

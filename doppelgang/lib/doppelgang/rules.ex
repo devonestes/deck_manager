@@ -57,6 +57,7 @@ defmodule Doppelgang.Rules do
   def decision(%State{pending: {:resolving, _, _, _}} = s), do: Resolution.decision(s)
   def decision(%State{pending: {:trigger_targets, _, _, _, _}} = s), do: Triggers.decision(s)
   def decision(%State{pending: {:trigger_modes, _, _, _, _}} = s), do: Triggers.decision(s)
+  def decision(%State{pending: {:trigger_divide, _, _, _, _, _}} = s), do: Triggers.decision(s)
   def decision(%State{pending: {:order_triggers, _, _, _}} = s), do: Triggers.decision(s)
 
   def decision(%State{pending: {kind, _, _}} = s)
@@ -216,6 +217,9 @@ defmodule Doppelgang.Rules do
     do: Triggers.apply(s, action)
 
   def apply(%State{pending: {:trigger_modes, _, _, _, _}} = s, action),
+    do: Triggers.apply(s, action)
+
+  def apply(%State{pending: {:trigger_divide, _, _, _, _, _}} = s, action),
     do: Triggers.apply(s, action)
 
   def apply(%State{pending: {:order_triggers, _, _, _}} = s, action),

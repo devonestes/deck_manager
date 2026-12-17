@@ -17,7 +17,9 @@ defmodule Doppelgang.Target do
     * `:spell`: a spell on the stack (113.7, 701.6: not an ability);
       `{:spell, filters}`, with `{:types, types}` (one of those card types)
       or `{:not_type, type}` ("noncreature spell")
-    * `:spell_or_ability`: a spell or an ability on the stack, `{:spell, id}` too
+    * `:spell_or_ability`: a spell or an ability on the stack, `{:spell, id}` too;
+      `{:spell_or_ability, [{:targets, targeted}]}` one with a target among
+      `targeted` (`:you` or permanent requirements)
     * `{:ability, filters}`: an activated or triggered ability on the stack (not a
       spell), `{:spell, id}` too; filters `{:controller, _}`
     * `:creature_card_in_your_graveyard`, `{:card_in_your_graveyard, types}`
@@ -36,6 +38,9 @@ defmodule Doppelgang.Target do
     * `{:types, types}`: it has one of these card types
     * `{:types_or_token, types}`: it has one of these card types or is a token
     * `{:colours, colours}`: it's one of these colours ("blue or black")
+    * `:power_above_base`: its power is greater than its base power (208.4)
+    * `{:any_of, [filters]}`: all of one of these lists of filters hold
+      ("creatures and nonbasic lands")
 
     * `{:not_colour, colour}`: "non[colour]" (105.2), such as `{:not_colour, :B}`
     * `{:not_type, type}`: "nonartifact"
@@ -43,6 +48,8 @@ defmodule Doppelgang.Target do
     * `{:supertype, supertype}`: "legendary", "basic"
     * `{:not_subtype, subtype}`: "non-Angel"
     * `{:subtypes, subtypes}`: one of these creature types ("Ninja or Rogue")
+    * `:was_attached_to_source`: attached to the source, or to it as it last
+      existed ("an Equipment that was attached to ~")
     * `{:max_total_power_toughness, n}`: total power and toughness n or less
     * `{:controller, :you}` or `{:controller, :opponent}`: "you control" or
       "an opponent controls", from the point of view of the spell's or
@@ -59,7 +66,7 @@ defmodule Doppelgang.Target do
     * `{:without, keyword}`: "without flying"; `{:with, keyword}`: "with flying"
     * `{:subtype, subtype}`: "target Forest" is `{:subtype, :forest}`;
       `{:not_subtype, subtype}`: "non-Giant"
-    * `:nontoken`: a card, not a token (111.1)
+    * `:nontoken`: a card, not a token (111.1); `:token`: a token
     * `:modified`: with counters on it, equipped or enchanted by an Aura its
       controller controls (700.9)
 
@@ -94,6 +101,14 @@ defmodule Doppelgang.Target do
   # "Target spell or ability": anything on the stack but itself (mana abilities never are).
   def candidates(game, :spell_or_ability, _caster, casting, _card),
     do: for(o <- game.stack, o.id != casting, do: {:spell, o.id})
+
+  # "Target spell or ability that targets you or a creature you control".
+  def candidates(game, {:spell_or_ability, filters}, caster, casting, _card) do
+    for o <- game.stack,
+        o.id != casting,
+        stack_filters?(game, o, filters, caster),
+        do: {:spell, o.id}
+  end
 
   def candidates(game, {:ability, filters}, caster, casting, _card) do
     for o <- game.stack,
@@ -268,6 +283,14 @@ defmodule Doppelgang.Target do
   def legal?(game, object, requirement, target)
 
   def legal?(game, _object, _requirement, {:player, p}), do: p in game.order
+
+  def legal?(game, object, {:spell_or_ability, filters}, {:spell, id}) do
+    case Enum.find(game.stack, &(&1.id == id)) do
+      nil -> false
+      o -> stack_filters?(game, o, filters, object.controller)
+    end
+  end
+
   def legal?(game, _object, _requirement, {:spell, id}), do: Enum.any?(game.stack, &(&1.id == id))
 
   def legal?(game, _object, _requirement, {:card, id}),
@@ -319,6 +342,14 @@ defmodule Doppelgang.Target do
 
   def with_x(requirement, _n), do: requirement
 
+  # "Creatures and nonbasic lands": the filters of one of the kinds hold.
+  defp holds?(game, o, {:any_of, groups}, caster, source),
+    do:
+      Enum.any?(groups, fn filters -> Enum.all?(filters, &holds?(game, o, &1, caster, source)) end)
+
+  defp holds?(game, o, :power_above_base, _caster, _source),
+    do: Characteristics.power(game, o) > Characteristics.base_power(game, o)
+
   defp holds?(game, o, {:colours, colours}, _caster, _source),
     do: Enum.any?(Characteristics.colours(game, o), &(&1 in colours))
 
@@ -339,6 +370,7 @@ defmodule Doppelgang.Target do
     do: Enum.any?(Characteristics.subtypes(game, o), &(&1 in subtypes))
 
   defp holds?(_game, o, :nontoken, _caster, _source), do: not o.token
+  defp holds?(_game, o, :token, _caster, _source), do: o.token
 
   defp holds?(game, o, {:max_power, n}, _caster, _source),
     do: Characteristics.creature?(game, o) and Characteristics.power(game, o) <= n
@@ -402,6 +434,14 @@ defmodule Doppelgang.Target do
   defp holds?(_game, o, {:controller, {:player, p}}, _caster, _source), do: o.controller == p
   defp holds?(_game, _o, {:controller, nil}, _caster, _source), do: false
   defp holds?(_game, o, :another, _caster, source), do: o.id != source
+
+  # "An Equipment that was attached to ~": to the source, or as it last existed.
+  defp holds?(game, o, :was_attached_to_source, _caster, source) do
+    o.attached_to == source or
+      (match?(%{attached: attached} when is_list(attached), game.last_known[source]) and
+         Enum.any?(game.last_known[source].attached, &(&1.id == o.id)))
+  end
+
   defp holds?(_game, o, :tapped, _caster, _source), do: o.tapped
   defp holds?(_game, o, {:counter, kind}, _caster, _source), do: Map.get(o.counters, kind, 0) > 0
 
@@ -423,4 +463,24 @@ defmodule Doppelgang.Target do
   end
 
   defp mana_value(_game, o), do: Card.mana_value(o.card)
+
+  # A spell or ability that targets one of `targeted` (`:you`, or a permanent requirement
+  # from `caster`'s point of view).
+  defp stack_filters?(game, o, filters, caster) do
+    Enum.all?(filters, fn {:targets, targeted} ->
+      Enum.any?(o.targets || [], fn
+        {:player, p} ->
+          :you in targeted and p == caster
+
+        {:permanent, id} ->
+          case Enum.find(game.battlefield, &(&1.id == id)) do
+            nil -> false
+            permanent -> Enum.any?(targeted -- [:you], &matches?(game, permanent, &1, caster))
+          end
+
+        _ ->
+          false
+      end)
+    end)
+  end
 end

@@ -4,10 +4,12 @@ defmodule Doppelgang.Oracle.Optional do
   triggered ability), with what follows it in the next sentences, over the
   tokens of `Doppelgang.Oracle.Lexer`:
 
-      optional  := "you may" action [follow-up]
+      optional  := ("you" | "any opponent") "may" action [follow-up]
       action    := "pay" cost | "sacrifice" object | effect
-      cost      := mana-symbol+ | {E}+ | N "life"
-      follow-up := "." ("if you do" | "when you do") "," text ["." "if you don't" "," text]
+      cost      := mana-symbol+ ["any number of times"] | {E}+ | N "life"
+      follow-up := "." ("if you do" | "if they do" | "when you do"
+                       | "when you pay this cost one or more times") "," text
+                   ["." "if you don't" "," text]
                    ("when you do": with the sentences after it that start "it" or
                    "that creature")
                  | "." "if you don't" "," text
@@ -17,14 +19,17 @@ defmodule Doppelgang.Oracle.Optional do
   sentences after it. The effect of the action and the texts after "if you
   do" and "if you don't" are left to `Doppelgang.Oracle` to read; a cost
   and what's sacrificed are read here. However it's worded, it's one rule:
-  the player chooses as it resolves whether to do it, may choose to only if
+  the player (the controller, unless an opponent is named) chooses as it resolves whether to do it, may choose to only if
   it can be done, and what follows "if you do" happens only if it was.
   """
 
   alias Doppelgang.Oracle.{Lexer, Object}
 
   @typedoc """
+  * `who`: who chooses and does it, `:you` (the controller) or `:opponent`
+    (with two players, the opponent)
   * `action`: `{:pay, {:mana, cost}}` (cost as in a mana cost),
+    `{:pay, {:mana_times, cost}}` (that cost any number of times),
     `{:pay, {:energy, n}}`, `{:pay, {:life, n}}`, `{:sacrifice, object}`
     (an `Doppelgang.Oracle.Object` with no target), or `{:effect, text}`
   * `then`: the text after "if you do" (or "when you do", with `reflexive`:
@@ -33,20 +38,25 @@ defmodule Doppelgang.Oracle.Optional do
   """
   @type t :: %__MODULE__{}
 
-  defstruct action: nil, then: nil, reflexive: false, otherwise: nil
+  defstruct who: :you, action: nil, then: nil, reflexive: false, otherwise: nil
 
   @doc "The optional action at the start of `sentences`, and the sentences after it, or :error."
   @spec read([String.t()]) :: {:ok, t(), [String.t()]} | :error
-  def read(["you may " <> text | rest]) do
+  def read(["you may " <> text | rest]), do: read(:you, text, rest)
+  def read(["any opponent may " <> text | rest]), do: read(:opponent, text, rest)
+  def read(_sentences), do: :error
+
+  defp read(who, text, rest) do
     with {:ok, action} <- action(text, Lexer.lex(text)) do
-      {optional, rest} = follow_up(%__MODULE__{action: action}, rest)
+      {optional, rest} = follow_up(%__MODULE__{action: action, who: who}, rest)
       {:ok, optional, rest}
     end
   end
 
-  def read(_sentences), do: :error
-
   defp follow_up(optional, ["if you do, " <> then | rest]),
+    do: otherwise(%{optional | then: then}, rest)
+
+  defp follow_up(%{who: :opponent} = optional, ["if they do, " <> then | rest]),
     do: otherwise(%{optional | then: then}, rest)
 
   # The reflexive ability goes on while its sentences are about what it targets: "When you
@@ -56,6 +66,11 @@ defmodule Doppelgang.Oracle.Optional do
     {more, rest} = Enum.split_while(rest, &String.starts_with?(&1, ["it ", "that creature "]))
     otherwise(%{optional | then: Enum.join([then | more], ". "), reflexive: true}, rest)
   end
+
+  defp follow_up(%{action: {:pay, {:mana_times, _}}} = optional, [
+         "when you pay this cost one or more times, " <> then | rest
+       ]),
+       do: otherwise(%{optional | then: then, reflexive: true}, rest)
 
   defp follow_up(optional, rest), do: otherwise(optional, rest)
 
@@ -91,11 +106,24 @@ defmodule Doppelgang.Oracle.Optional do
 
   defp cost([{:number, n}, {:word, "life"}]) when is_integer(n), do: {:ok, {:life, n}}
 
-  defp cost([{:mana, _} | _] = tokens) do
+  # "Pay {1}{U} any number of times": the cost as many times as they choose.
+  defp cost([{:mana, _} | _] = tokens) when length(tokens) > 4 do
+    case Enum.split(tokens, -4) do
+      {mana, [{:word, "any"}, {:word, "number"}, {:word, "of"}, {:word, "times"}]} ->
+        with {:ok, {:mana, cost}} <- cost(mana), do: {:ok, {:mana_times, cost}}
+
+      _ ->
+        cost_once(tokens)
+    end
+  end
+
+  defp cost(tokens), do: cost_once(tokens)
+
+  defp cost_once([{:mana, _} | _] = tokens) do
     if Enum.all?(tokens, &match?({:mana, _}, &1)),
       do: {:ok, {:mana, for({:mana, m} <- tokens, do: if(m == :x, do: :X, else: m))}},
       else: :error
   end
 
-  defp cost(_tokens), do: :error
+  defp cost_once(_tokens), do: :error
 end

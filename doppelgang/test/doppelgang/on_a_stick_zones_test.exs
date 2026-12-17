@@ -63,7 +63,7 @@ defmodule Doppelgang.OnAStickZonesTest do
       Discard up to two cards, then draw that many cards.
       """)
 
-    assert card.spell.effects == [{:discard, {0, 2}, :you}, {:draw, {:amount, :this_way}, :you}]
+    assert card.spell.effects == [{:discard, {0, 2}, :you}, {:draw, {:amount, :x}, :you}]
   end
 
   describe "put a card from among the milled cards" do

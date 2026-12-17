@@ -52,7 +52,8 @@ defmodule Doppelgang.Object do
   after that turn (a warped card, 702.185c: method `:from_exile`; a
   foretold one, `:foretold`), or play (`:may_play`: cast, or play as their
   land play) or cast (`:may_cast`) until the end of that turn ("exile the
-  top card of your library; you may play it this turn"). It ends as the
+  top card of your library; you may play it this turn"), or `{:lore,
+  saga_id}` for during any turn a lore counter was put on that Saga. It ends as the
   card leaves exile (400.7). `cast_by` is the player the permission is
   for, when it isn't the card's owner (108.3: the card stays its owner's);
   `any_type` that mana of any type can be spent to cast it (609.4b). `colour` is the colour chosen for a permanent

@@ -303,6 +303,8 @@ defmodule Doppelgang.Oracle do
     {modes, {targets, tokens}} =
       Enum.map_reduce(lines, {[], %{}}, fn
         "• " <> text, {targets, tokens} ->
+          # A mode's name ("• Mary — Create a Treasure token.") has no rules meaning.
+          text = String.replace(text, ~r/^[A-Z][A-Za-z' ]* — /, "")
           ctx = effect(text, targets, overrides)
 
           mode = %{
@@ -320,9 +322,11 @@ defmodule Doppelgang.Oracle do
   end
 
   # 700.2, 603.3c: a modal triggered ability, "When ..., choose one —" with its modes on the
-  # lines after it: one line, the modes after newlines, for `line/3`.
+  # lines after it: one line, the modes after newlines, for `line/3`. 706.2: "choose one at
+  # random[. If <condition>, you choose one instead.]".
+  @modal_header ~r/, choose one(?: —| at random\.(?: If [^,]+, you choose one instead\.)?)$/
   defp modal_abilities([line | rest]) do
-    if String.ends_with?(line, ", choose one —") do
+    if Regex.match?(@modal_header, line) do
       {modes, rest} = Enum.split_while(rest, &String.starts_with?(&1, "• "))
       [Enum.join([line | modes], "\n") | modal_abilities(rest)]
     else
@@ -369,6 +373,10 @@ defmodule Doppelgang.Oracle do
         # 107.4e: a hybrid symbol, paid with either colour.
         {_, [a, b]} when is_map_key(@mana, a) and is_map_key(@mana, b) ->
           {:hybrid, @mana[a], @mana[b]}
+
+        # 107.4e: a monocolored hybrid symbol, {2/G}: paid with {G} or with {2}.
+        {_, [n, c]} when n in ["2"] and is_map_key(@mana, c) ->
+          {:hybrid, String.to_integer(n), @mana[c]}
 
         _ ->
           known(@mana, symbol, "mana symbol")
@@ -1074,9 +1082,26 @@ defmodule Doppelgang.Oracle do
 
       # 700.2, 603.3c: a modal triggered ability; its modes are chosen as it's put on the
       # stack.
-      match = Regex.run(~r/^(?:When|Whenever|At) (.+?), choose one —\n(.+)$/s, line) ->
-        [_, event, modes] = match
+      match =
+          Regex.run(
+            ~r/^(?:When|Whenever|At) (.+?), choose one( —| at random\.(?: If ([^,]+), you choose one instead\.)?)\n(.+)$/s,
+            line
+          ) ->
+        [_, event, how, unless, modes] =
+          case match do
+            [_, event, how, modes] -> [nil, event, how, nil, modes]
+            match -> match
+          end
+
         events = events(event)
+
+        # 706.2: modes chosen at random, unless the condition holds as it's put on the stack.
+        random =
+          cond do
+            how == " —" -> %{}
+            unless in [nil, ""] -> %{random: :always}
+            true -> %{random: {:unless, condition(unless)}}
+          end
 
         {modes, targets, mode_tokens} =
           modes(String.split(modes, "\n"), trigger_overrides(events))
@@ -1085,7 +1110,11 @@ defmodule Doppelgang.Oracle do
 
         triggers =
           for e <- events,
-              do: e |> trigger(targets, effects) |> Map.merge(%{modes: modes, choose: 1})
+              do:
+                e
+                |> trigger(targets, effects)
+                |> Map.merge(%{modes: modes, choose: 1})
+                |> Map.merge(random)
 
         {add(card, :triggers, triggers), spell_text, Map.merge(tokens, mode_tokens)}
 
@@ -1093,12 +1122,16 @@ defmodule Doppelgang.Oracle do
         [_, event, text] = match
         {event, text} = or_events(event, text)
 
-        # "Whenever ... while ~ has a -1/-1 counter on it": only while that's so.
+        # "Whenever ... while ~ has a -1/-1 counter on it", "whenever ~ attacks while you have
+        # the most life": only while that's so as the event happens (`while:`, not checked
+        # again as it resolves).
         {event, during} =
           case String.split(event, " while ", parts: 2) do
             [event, during] -> {event, condition(during)}
             [event] -> {event, nil}
           end
+
+        {text, once} = once_each_turn(text)
 
         # 603.4: an intervening "if" clause.
         {condition, text} =
@@ -1109,20 +1142,14 @@ defmodule Doppelgang.Oracle do
             nil -> {nil, text}
           end
 
-        condition =
-          case {during, condition} do
-            {nil, condition} -> condition
-            {during, nil} -> during
-            _ -> throw({:unsupported, line})
-          end
-
-        events = events(event)
+        events = for e <- events(event), do: while(e, during, line)
         ctx = effect(text, [], trigger_overrides(events))
 
         triggers =
           for e <- events do
             trigger = trigger(e, ctx.targets, ctx.effects)
-            if condition, do: Map.put(trigger, :condition, condition), else: trigger
+            trigger = if condition, do: Map.put(trigger, :condition, condition), else: trigger
+            if once, do: Map.put(trigger, :once_each_turn, true), else: trigger
           end
 
         # 113.6k: one that returns its card from the graveyard works only there.
@@ -1187,6 +1214,26 @@ defmodule Doppelgang.Oracle do
           do: {add(card, :enters_with_if, [{condition, counters}]), spell_text, tokens},
           else: {Map.put(card, :enters_with, counters), spell_text, tokens}
 
+      # "As ~ transforms into ~, you get an emblem with ...": effects as it transforms into
+      # this face.
+      match = Regex.run(~r/^As ~ transforms into ~, (.+?)\.?$/, line) ->
+        inner = effect(Enum.at(match, 1))
+        {Map.put(card, :as_transforms, inner.effects), spell_text, tokens}
+
+      # Converge (207.2c): "~ enters with a +1/+1 counter on it for each color of mana spent
+      # to cast it", counted as it enters.
+      match = Regex.run(~r/^~ enters with an? (\S+) counter on it (for each .+)\.$/, line) ->
+        [_, kind, each] = match
+
+        case Quantity.each(each) do
+          {:ok, {:colours_spent, :it} = q} ->
+            {Map.put(card, :enters_with, %{counter_kind(kind) => {:amount, q}}), spell_text,
+             tokens}
+
+          _ ->
+            throw({:unsupported, each})
+        end
+
       # 702.107a: outlast, "[cost], {T}: Put a +1/+1 counter on this creature. Activate only
       # as a sorcery."
       match = Regex.run(~r/^Outlast ((?:\{[^}]+\})+)$/, line) ->
@@ -1199,6 +1246,15 @@ defmodule Doppelgang.Oracle do
         }
 
         {add(card, :abilities, [outlast]), spell_text, tokens}
+
+      # 614.1c: "Each other creature you control enters with an additional +1/+1 counter on
+      # it", on how other permanents enter.
+      others = others_enter_with(line) ->
+        {add(card, :others_enter_with, [others]), spell_text, tokens}
+
+      # 614.1c: "Creatures and nonbasic lands your opponents control enter tapped."
+      others = others_enter_tapped(line) ->
+        {add(card, :others_enter_tapped, [others]), spell_text, tokens}
 
       static = static_ability(line) ->
         {add(card, :statics, [static]), spell_text, tokens}
@@ -1281,6 +1337,33 @@ defmodule Doppelgang.Oracle do
 
   defp add(card, key, items), do: Map.update(card, key, items, &(&1 ++ items))
 
+  # "[Objects] enter(s) with an additional [counters] on [it | them]": `{requirement,
+  # counters}`, or nil for a line that isn't one.
+  defp others_enter_with(line) do
+    with [_, object, n, counters] <-
+           Regex.run(~r/^(.+) enters? with (\S+) additional (.+) on (?:it|them)\.$/, line),
+         {:ok, object} <- Object.read(object),
+         true <- object.determiner in [:each, nil] and object.other,
+         {:ok, requirement} <- Object.requirement(object),
+         {:ok, %Effect{verb: :put_counters, counters: counters}} <-
+           Effect.read("put #{n} #{counters} on ~") do
+      {requirement, Map.new(counters)}
+    else
+      _ -> nil
+    end
+  end
+
+  defp others_enter_tapped(line) do
+    with [_, object] <- Regex.run(~r/^(.+) enters? tapped\.$/, line),
+         {:ok, object} <- Object.read(object),
+         true <- object.determiner in [:each, nil] and object.qualifiers != [],
+         {:ok, requirement} <- Object.requirement(object) do
+      requirement
+    else
+      _ -> nil
+    end
+  end
+
   # "[Cost], Discard this card: Draw a card", or for landcycling, "Search your library for
   # a [type] card, reveal it, put it into your hand, then shuffle".
   defp cycling(type, cost) do
@@ -1345,6 +1428,19 @@ defmodule Doppelgang.Oracle do
 
   defp trigger(event, targets, effects), do: %{when: event, targets: targets, effects: effects}
 
+  defp while(event, nil, _line), do: event
+  defp while({kind, who, opts}, during, _line), do: {kind, who, Map.put(opts, :while, during)}
+  defp while(_event, _during, line), do: throw({:unsupported, line})
+
+  # "This ability triggers only once each turn": after it has triggered this turn, its
+  # event does nothing more (`Doppelgang.Triggers`).
+  defp once_each_turn(text) do
+    case String.split(text, ~r/ This ability triggers only once each turn\.$/) do
+      [text, ""] -> {text, true}
+      _ -> {text, false}
+    end
+  end
+
   # Whether effects (or those of a "you may") return the source's card from the graveyard.
   defp returns_source?(effects) do
     Enum.any?(effects, fn
@@ -1404,21 +1500,23 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  @permission ~r/^(?:until (the end of your next turn|your next end step), )?you may (play|cast) (?:that card|those cards|them|it)(?: (this turn|until the end of your next turn|until your next end step|for as long as (?:it remains|they remain) exiled))?(, and mana of any type can be spent to cast (?:that spell|those spells|it|them))?$/
+  @permission ~r/^(?:until (the end of your next turn|your next end step), |(during any turn you put a lore counter on ~), )?you may (play|cast) (?:that card|those cards|them|it)(?: (this turn|until the end of your next turn|until your next end step|for as long as (?:it remains|they remain) exiled))?(, and mana of any type can be spent to cast (?:that spell|those spells|it|them))?$/
 
   defp permission(text) do
     case Regex.run(@permission, text) do
-      [_, before, what | after_it] ->
+      [_, before, during, what | after_it] ->
         [until, any_type] = after_it ++ List.duplicate("", 2 - length(after_it))
 
         until =
-          case before <> until do
+          case before <> during <> until do
             "this turn" -> :this_turn
             "until the end of your next turn" -> :next_turn
             "the end of your next turn" -> :next_turn
             "until your next end step" -> :next_end_step
             "your next end step" -> :next_end_step
             "for as long as " <> _ -> :exiled
+            # A Saga's: in this turn and in each later one it gets a lore counter.
+            "during any turn " <> _ -> :lore_turns
             _ -> nil
           end
 
@@ -1579,7 +1677,7 @@ defmodule Doppelgang.Oracle do
     text = String.replace(text, ~r/ named [A-Z][\w ]*$/, "")
 
     case Regex.run(
-           ~r/^an? (?:(\d+)\/(\d+) )?((?:(?:white|blue|black|red|green|and) )*)([A-Z]\w*) ((?:artifact )?creature)?\s*(?:with base power and toughness (\d+)\/(\d+))?(?:, (.+))?$/,
+           ~r/^an? (?:(\d+)\/(\d+) )?((?:(?:white|blue|black|red|green|and) )*)([A-Z]\w*)(?: ((?:artifact )?creature))?\s*(?:with base power and toughness (\d+)\/(\d+))?(?:, (.+))?$/,
            text
          ) do
       [_, p, t, colours, subtype | rest] ->
@@ -1606,6 +1704,7 @@ defmodule Doppelgang.Oracle do
         |> then(&if colours != [], do: Map.put(&1, :colours, colours), else: &1)
         |> then(fn m ->
           cond do
+            types == nil and keep? -> Map.put(m, :add_subtypes, [subtype])
             types == nil -> Map.put(m, :set_subtypes, [subtype])
             keep? -> Map.merge(m, %{add_types: types, add_subtypes: [subtype]})
             true -> Map.merge(m, %{set_types: types, set_subtypes: [subtype]})
@@ -1635,6 +1734,9 @@ defmodule Doppelgang.Oracle do
     case text do
       "can't attack or block" ->
         [:cant_attack, :cant_block]
+
+      "can't be blocked" ->
+        [:unblockable]
 
       "can't block" ->
         [:cant_block]
@@ -1858,6 +1960,32 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # "Until end of turn, whenever a Kraken, Leviathan, or Serpent attacks, draw a card": the
+  # event "... this turn" ends at the first comma after which it reads.
+  defp until_end_of_turn_whenever("until end of turn, whenever " <> rest) do
+    parts = String.split(rest, ", ")
+
+    Enum.find_value(1..(length(parts) - 1)//1, fn i ->
+      {event, then} = Enum.split(parts, i)
+      event = Enum.join(event, ", ") <> " this turn"
+
+      if Trigger.delayed(event) != :error,
+        do: [rest, event, Enum.join(then, ", ")]
+    end)
+  end
+
+  defp until_end_of_turn_whenever(_text), do: nil
+
+  defp trailing_condition(text) do
+    with [_, then, condition] <- Regex.run(~r/^([^,]+) if ([^,]+)$/, text),
+         false <- String.ends_with?(then, " instead"),
+         {:ok, condition} <- Conditions.read(condition) do
+      {then, condition}
+    else
+      _ -> nil
+    end
+  end
+
   # What the words of a triggered ability's effect refer to, from its event (or the
   # events, where they agree): "that player" after "deals combat damage to a player" is
   # the player dealt damage, with two players the opponent; so after "an opponent draws a
@@ -1894,7 +2022,7 @@ defmodule Doppelgang.Oracle do
         {_, :self, _} -> %{}
         {:discard, _, opts} when not is_map_key(opts, :batch) -> %{it: :subject_card}
         {_, s, _} when s in [:you, :opponent, :player] -> %{}
-        {_, {:spell, _}, _} -> %{}
+        {_, {:spell, _}, _} -> %{it: :subject}
         {_, _, %{batch: true}} -> %{}
         {e, _, _} when e in [:dies, :put_into_graveyard] -> %{it: :subject_card}
         _ -> %{it: :subject}
@@ -2025,7 +2153,7 @@ defmodule Doppelgang.Oracle do
         [mana] -> {mana, false}
       end
 
-    {mana, condition} = activate_only_if(mana)
+    {mana, condition, false} = activate_only_if(mana)
 
     {mana, also} =
       case String.split(mana, ". ", parts: 2) do
@@ -2064,7 +2192,8 @@ defmodule Doppelgang.Oracle do
         nil -> {text, nil}
       end
 
-    {text, condition} = activate_only_if(text)
+    # "... and only once": once for the object, as with exhaust (702.177a).
+    {text, condition, once_ever?} = activate_only_if(text)
 
     # 107.3: "Spend only black mana on X."
     {text, x_colour} =
@@ -2080,15 +2209,17 @@ defmodule Doppelgang.Oracle do
     ability = if x_colour, do: Map.put(ability, :x_colour, x_colour), else: ability
     ability = if condition, do: Map.put(ability, :condition, condition), else: ability
     ability = if once?, do: Map.put(ability, :once_each_turn, true), else: ability
+    ability = if once_ever?, do: Map.put(ability, :exhaust, text), else: ability
     {[ability], ctx.tokens}
   end
 
   # 602.5b: "Activate only if you attacked this turn", "Activate only if you control a
   # Mountain or a Plains": the ability can be activated only while the condition holds.
   defp activate_only_if(text) do
-    case Regex.run(~r/^(.+?)\s*Activate only if ([^.]+)\.$/, text) do
-      [_, text, condition] -> {text, condition(condition)}
-      nil -> {text, nil}
+    case Regex.run(~r/^(.+?)\s*Activate only if ([^.]+?)( and only once)?\.$/, text) do
+      [_, text, condition] -> {text, condition(condition), false}
+      [_, text, condition, _] -> {text, condition(condition), true}
+      nil -> {text, nil, false}
     end
   end
 
@@ -2185,6 +2316,7 @@ defmodule Doppelgang.Oracle do
       quotes: quotes,
       token: nil,
       event_amount: false,
+      chose: false,
       those: nil
     }
 
@@ -2205,7 +2337,11 @@ defmodule Doppelgang.Oracle do
       end)
 
     ctx = sentences(sentences, ctx)
-    ctx = if where, do: %{ctx | effects: replace_x(ctx.effects, where)}, else: ctx
+
+    ctx =
+      if where,
+        do: %{ctx | effects: replace_x(ctx.effects, where), tokens: replace_x(ctx.tokens, where)},
+        else: ctx
 
     outside =
       for effect <- ctx.effects,
@@ -2223,6 +2359,10 @@ defmodule Doppelgang.Oracle do
     do: tuple |> Tuple.to_list() |> replace_x(amount) |> List.to_tuple()
 
   defp replace_x(list, amount) when is_list(list), do: Enum.map(list, &replace_x(&1, amount))
+
+  defp replace_x(map, amount) when is_map(map) and not is_struct(map),
+    do: Map.new(map, fn {k, v} -> {k, replace_x(v, amount)} end)
+
   defp replace_x(term, _amount), do: term
 
   # What X is (see `Doppelgang.Card`), read by `Doppelgang.Oracle.Quantity`: "2 plus the
@@ -2365,7 +2505,7 @@ defmodule Doppelgang.Oracle do
   # that spell" (609.4b). Not an optional action: `{:may_play_exiled, n, until, what, pay}`,
   # for the last `n` cards exiled, `pay` `:any_type` or `:mana_cost`.
   defp sentences([permission | rest], ctx)
-       when binary_part(permission, 0, 6) in ["you ma", "until "] do
+       when binary_part(permission, 0, 6) in ["you ma", "until ", "during"] do
     case permission(permission) do
       {what, until, pay} ->
         n =
@@ -2423,6 +2563,11 @@ defmodule Doppelgang.Oracle do
       ", then " <> then -> sentences([then | rest], ctx)
       _ -> throw({:unsupported, then})
     end
+  end
+
+  defp sentences(["any opponent may " <> _ | _] = all, ctx) do
+    {:ok, optional, after_it} = Optional.read(all)
+    sentences(after_it, optional(optional, ctx))
   end
 
   # "Look at the top four cards of your library. Put one of them into your hand and the
@@ -2659,6 +2804,35 @@ defmodule Doppelgang.Oracle do
     })
   end
 
+  # 603.12: "When you discard a card this way, ...": a reflexive triggered ability that
+  # triggers if what came before discarded a card; "that card" is the card discarded.
+  defp sentences(["when you discard a card this way, " <> text | rest], ctx) do
+    inner = effect(text, [], %{event_amount: true})
+    trigger = %{targets: inner.targets, effects: inner.effects, on: :discard}
+
+    sentences(rest, %{
+      emit(ctx, {:reflexive, trigger})
+      | tokens: Map.merge(ctx.tokens, inner.tokens)
+    })
+  end
+
+  # "Draw a card if it was attacking. Otherwise, each opponent loses 1 life": one effect or
+  # the other, by a condition as it resolves.
+  defp sentences([sentence, "otherwise, " <> otherwise | rest] = all, ctx) do
+    with [_, then, condition] <- Regex.run(~r/^(.+) if ([^,]+)$/, sentence),
+         {:ok, condition} <- Conditions.read(condition) do
+      inner = sentences([then], %{ctx | effects: []})
+      other = sentences([otherwise], %{inner | effects: []})
+
+      sentences(rest, %{
+        other
+        | effects: ctx.effects ++ [{:if, condition, inner.effects, other.effects}]
+      })
+    else
+      _ -> sentences_plain(all, ctx)
+    end
+  end
+
   # "Discard a card unless this creature entered this turn."
   # "If you control an Eldrazi, you gain 3 life", "if there are three or more creature
   # cards in your graveyard, ~ becomes prepared": a condition on the game as it resolves,
@@ -2689,20 +2863,10 @@ defmodule Doppelgang.Oracle do
 
   defp sentences(["then if " <> text | rest], ctx), do: sentences(["if " <> text | rest], ctx)
 
-  defp sentences(["if " <> text = sentence | rest], ctx) do
-    split =
-      text
-      |> String.split(", ")
-      |> then(fn parts ->
-        for i <- 1..(length(parts) - 1)//1,
-            {condition, then} = {Enum.take(parts, i), Enum.drop(parts, i)},
-            {:ok, condition} <- [Conditions.read(Enum.join(condition, ", "))],
-            do: {condition, Enum.join(then, ", ")}
-      end)
-
-    case split do
-      [{condition, then} | _] -> sentences(rest, conditional(ctx, condition, then))
-      [] -> unless_entered(sentence, rest, ctx)
+  defp sentences(["if " <> _ = sentence | rest], ctx) do
+    case if_condition(sentence, ctx) do
+      nil -> unless_entered(sentence, rest, ctx)
+      ctx -> sentences(rest, ctx)
     end
   end
 
@@ -2722,6 +2886,57 @@ defmodule Doppelgang.Oracle do
         sentences_plain([sentence | rest], ctx)
     end
   end
+
+  # "Equal to the difference" the requirement compares: how far its power is above its base
+  # power, for each object (`:power_above_base`).
+  defp difference({:put_counters, kind, {:amount, :difference}, :each}, {_, filters}, _text)
+       when is_list(filters) do
+    if :power_above_base in filters,
+      do: {:put_counters, kind, :power_above_base, :each},
+      else: throw({:unsupported, "the difference"})
+  end
+
+  defp difference(effect, _requirement, text) do
+    if inspect(effect) =~ ":difference", do: throw({:unsupported, text}), else: effect
+  end
+
+  # The target of the last "destroy" among `effects` (an optional one's too).
+  defp last_destroyed(effects) do
+    effects
+    |> Enum.reverse()
+    |> Enum.find_value(fn
+      {:destroy, i} when is_integer(i) -> i
+      {:may, actions, _, _} -> last_destroyed(actions)
+      _ -> nil
+    end)
+  end
+
+  # "[Then] if there are six or more card types among cards in your graveyard, double ...":
+  # the effects only if the condition (any `Doppelgang.Oracle.Conditions` one, which may
+  # have commas in it) holds as it resolves; nil if no condition is read.
+  defp if_condition("then " <> text, ctx), do: if_condition(text, ctx)
+
+  defp if_condition("if " <> text, ctx) do
+    split =
+      text
+      |> String.split(", ")
+      |> then(fn parts ->
+        for i <- 1..(length(parts) - 1)//1,
+            {condition, then} = {Enum.take(parts, i), Enum.drop(parts, i)},
+            {:ok, condition} <- [Conditions.read(Enum.join(condition, ", "))],
+            do: {condition, Enum.join(then, ", ")}
+      end)
+
+    # "If this creature's sneak cost was paid, instead exile the chosen creature": in place
+    # of the effect before, as "..., exile the chosen creature instead".
+    case split do
+      [{condition, "instead " <> then} | _] -> conditional(ctx, condition, then <> " instead")
+      [{condition, then} | _] -> conditional(ctx, condition, then)
+      [] -> nil
+    end
+  end
+
+  defp if_condition(_text, _ctx), do: nil
 
   # The effects of `then` only if the condition holds; with "instead", in place of the
   # effect before.
@@ -2773,7 +2988,7 @@ defmodule Doppelgang.Oracle do
         :clauses ->
           sentence
           |> String.split(
-            ~r/,? then |,? and (?=you |draws? |loses? |gains? \d|discards? |tap |put an? stun counter )/
+            ~r/,? then |,? and (?=you |draws? |loses? |gains? \d|discards? |tap |create |attach |put an? stun counter )|,(?: and)? (?=it (?:gains|becomes) )/
           )
           |> Enum.reduce(ctx, &clause/2)
 
@@ -2800,7 +3015,9 @@ defmodule Doppelgang.Oracle do
 
       # 603.7: "Whenever a nontoken creature you control dies this turn, ...", a delayed
       # triggered ability.
-      match = Regex.run(~r/^whenever (.+? this turn), (.+)$/, text) ->
+      match =
+          Regex.run(~r/^whenever (.+? this turn), (.+)$/, text) ||
+            until_end_of_turn_whenever(text) ->
         [_, event, then] = match
 
         event =
@@ -2811,6 +3028,30 @@ defmodule Doppelgang.Oracle do
 
         inner = sentences([then], %{ctx | effects: [], targets: []})
         trigger = %{when: event, targets: inner.targets, effects: inner.effects}
+        emit(%{inner | effects: ctx.effects, targets: ctx.targets}, {:delayed, trigger})
+
+      # "Draw a card if you control the creature with the greatest power ...": the effect
+      # only if the condition holds as it resolves.
+      trailing = trailing_condition(text) ->
+        {then, condition} = trailing
+        inner = sentences([then], %{ctx | effects: []})
+        %{inner | effects: ctx.effects ++ [{:if, condition, inner.effects, []}]}
+
+      # 603.7c: "When you next cast a creature spell this turn, ...": a delayed triggered
+      # ability that triggers only the next time.
+      match = Regex.run(~r/^when (\w+) next (.+? this turn), (.+)$/, text) ->
+        [_, who, event, then] = match
+
+        event =
+          case Trigger.delayed(who <> " " <> event) do
+            {:ok, event} -> event
+            :error -> throw({:unsupported, event})
+          end
+
+        overrides = Map.take(trigger_override(event), [:it])
+        inner = sentences([then], Map.merge(%{ctx | effects: [], targets: []}, overrides))
+        trigger = %{when: event, targets: inner.targets, effects: inner.effects, once: true}
+        inner = Map.merge(inner, Map.take(ctx, [:it]))
         emit(%{inner | effects: ctx.effects, targets: ctx.targets}, {:delayed, trigger})
 
       # 701.28: a Saga's last chapter, "Exile this Saga, then return it to the battlefield
@@ -2859,6 +3100,52 @@ defmodule Doppelgang.Oracle do
           end
 
         instead(ctx, condition(condition), then)
+
+      if_ctx = if_condition(text, ctx) ->
+        if_ctx
+
+      # "If this is the fourth time this ability has resolved this turn, ...".
+      match =
+          Regex.run(
+            ~r/^if this is the (\w+) time this ability has resolved this turn, (.+)$/,
+            text
+          ) ->
+        [_, nth, then] = match
+        ordinals = %{"second" => 2, "third" => 3, "fourth" => 4, "fifth" => 5}
+        inner = sentences([then], %{ctx | effects: []})
+        n = known(ordinals, nth, "ordinal")
+        %{inner | effects: ctx.effects ++ [{:if, {:resolved_times, n}, inner.effects, []}]}
+
+      # "If an ability of an artifact, creature, or planeswalker is countered this way, that
+      # permanent ...": the countered ability's source, if it's one of those.
+      match = Regex.run(~r/^if an ability of (an? .+) is countered this way, (.+)$/, text) ->
+        [_, object, then] = match
+        requirement = object_requirement(Object.read(object) |> elem(1), text)
+        inner = sentences([then], %{ctx | effects: [], it: :each})
+
+        emit(
+          %{inner | effects: ctx.effects, it: ctx.it},
+          {:countered_source, requirement, inner.effects}
+        )
+
+      # "If a creature is destroyed this way, you gain life equal to its toughness": only if
+      # the target last destroyed was (701.8b: not if indestructible or regenerated).
+      (match = Regex.run(~r/^if (?:a|an|that) [a-z ]+ is destroyed this way, (.+)$/, text)) &&
+          last_destroyed(ctx.effects) != nil ->
+        i = last_destroyed(ctx.effects)
+        inner = sentences([Enum.at(match, 1)], %{ctx | effects: [], it: i})
+        %{inner | effects: ctx.effects ++ [{:if, {:destroyed, i}, inner.effects, []}]}
+
+      # "For each creature you control with power greater than that creature's base power,
+      # put ... on that creature equal to the difference": the effect on each of them.
+      (match = Regex.run(~r/^for each ([^,]+), (.+ that creature.*)$/, text)) &&
+          match?({:ok, %{determiner: nil}}, Object.read(Enum.at(match, 1))) ->
+        [_, object, then] = match
+        {:ok, object} = Object.read(object)
+        requirement = object_requirement(object, text)
+        inner = sentences([then], %{ctx | effects: [], it: :each})
+        actions = Enum.map(inner.effects, &difference(&1, requirement, text))
+        each(%{inner | effects: ctx.effects, it: ctx.it}, requirement, actions)
 
       # "You lose 1 life unless an opponent has 10 or less life."
       match = Regex.run(~r/^(.+) unless (an opponent has \d+ or less life)$/, text) ->
@@ -3019,7 +3306,7 @@ defmodule Doppelgang.Oracle do
 
         # 603.12: a reflexive triggered ability, with its own targets.
         optional.reflexive ->
-          inner = effect(optional.then)
+          inner = effect(optional.then, [], Map.take(ctx, [:chose]))
           trigger = %{targets: inner.targets, effects: inner.effects}
           {[{:reflexive, trigger}], %{ctx | tokens: Map.merge(ctx.tokens, inner.tokens)}}
 
@@ -3038,10 +3325,21 @@ defmodule Doppelgang.Oracle do
           {inner.effects, inner}
       end
 
-    %{ctx | effects: outer ++ [{:may, action, then, otherwise}]}
+    may =
+      case optional.who do
+        :you -> {:may, action, then, otherwise}
+        who -> {:may, who, action, then, otherwise}
+      end
+
+    %{ctx | effects: outer ++ [may]}
   end
 
   defp optional_action({:pay, {:mana, cost}}, ctx), do: {[{:pay_mana, cost}], ctx}
+
+  # How many times it was paid is X ("that many").
+  defp optional_action({:pay, {:mana_times, cost}}, ctx),
+    do: {[{:pay_mana_times, cost}], %{ctx | chose: true}}
+
   defp optional_action({:pay, {:energy, n}}, ctx), do: {[{:pay_energy, n}], ctx}
   defp optional_action({:pay, {:life, n}}, ctx), do: {[{:pay_life, n}], ctx}
 
@@ -3102,6 +3400,18 @@ defmodule Doppelgang.Oracle do
 
       text == "you may pay any amount of {E}" ->
         %{ctx | paid: true}
+
+      # 114.1: "you get an emblem with "[triggered ability]"".
+      match = Regex.run(~r/^you get an emblem with «(\d+)»$/, text) ->
+        quote = Enum.at(ctx.quotes, String.to_integer(Enum.at(match, 1)))
+
+        case token_abilities(quote) do
+          %{triggers: [_ | _] = triggers} = card when map_size(card) == 1 ->
+            emit(ctx, {:emblem, triggers})
+
+          _ ->
+            throw({:unsupported, text})
+        end
 
       # Monstrous Emergence: the power of what was chosen as it was cast.
       text ==
@@ -3211,6 +3521,14 @@ defmodule Doppelgang.Oracle do
         {who, ctx} = player(Enum.at(match, 1), ctx)
         emit(ctx, {:graveyard_to_bottom, who})
 
+      # 500.8: "there is an additional end step after this step".
+      text == "there is an additional end step after this step" ->
+        emit(ctx, {:extra_end_step})
+
+      # 701.57a: "discover 5".
+      match = Regex.run(~r/^discover (\d+)$/, text) ->
+        emit(ctx, {:discover, String.to_integer(Enum.at(match, 1))})
+
       match = Regex.run(~r/^(scry|surveil) (\d+)$/, text) ->
         [_, verb, n] = match
 
@@ -3260,10 +3578,47 @@ defmodule Doppelgang.Oracle do
           when: {:beginning, step, %{}},
           targets: inner.targets,
           effects: inner.effects,
-          once: true
+          once: true,
+          until: :triggered
         }
 
         emit(%{inner | effects: ctx.effects, targets: ctx.targets}, {:delayed, trigger})
+
+      # 611.2a, 613.1f: "~ loses defender and gains "This creature can't be blocked."", for
+      # good.
+      match = Regex.run(~r/^(.+?) loses (\w+) and gains «(\d+)»$/, text) ->
+        [_, what, lost, quote] = match
+        {what, ctx} = object(what, ctx)
+        lost = Map.get(@keyword_atoms, lost) || throw({:unsupported, text})
+
+        gained =
+          case ctx.quotes |> Enum.at(String.to_integer(quote)) |> normalise("\u0000") do
+            "~ " <> restriction -> restrictions(String.trim_trailing(restriction, "."))
+            _ -> throw({:unsupported, text})
+          end
+
+        emit(
+          ctx,
+          {:become, %{keywords: gained, loses_keywords: [lost], until: :indefinite}, what}
+        )
+
+      # 611.2a, 613.1e-g: "~ becomes blue and has base power and toughness 5/4", for good.
+      match =
+          Regex.run(
+            ~r/^(.+?) becomes ((?:white|blue|black|red|green)(?: and (?:white|blue|black|red|green))*) and has base power and toughness (\d+)\/(\d+)$/,
+            text
+          ) ->
+        [_, what, colours, p, t] = match
+        {what, ctx} = object(what, ctx)
+        colours = for c <- String.split(colours, " and "), do: colour(c)
+        changes = %{keywords: [], colours: colours, base: pt({p, t}), until: :indefinite}
+        emit(ctx, {:become, changes, what})
+
+      # 611.2a, 613.1d: "it becomes a Vampire in addition to its other types", for good.
+      match = Regex.run(~r/^(.+?) becomes (.+ in addition to its other types)$/, text) ->
+        [_, what, becomes] = match
+        {what, ctx} = object(what, ctx)
+        emit(ctx, {:become, Map.put(becomes(becomes), :until, :indefinite), what})
 
       # 613.1d: "~ becomes a 2/2 Golem artifact creature until end of turn", "until end of
       # turn, ~ becomes a Dragon with base power and toughness 4/4, flying, and haste".
@@ -3498,8 +3853,10 @@ defmodule Doppelgang.Oracle do
       text == "transform ~" ->
         emit(ctx, {:transform})
 
-      text == "investigate" ->
-        predefined("Clue", 1, ctx)
+      # 701.16a: investigating is creating a Clue token ("investigate for each ...": once
+      # for each).
+      text == "investigate" or String.starts_with?(text, "investigate for each ") ->
+        clause("create a Clue token" <> String.replace_prefix(text, "investigate", ""), ctx)
 
       # A quoted ability for the token just created ("It has ...").
       match = ctx.token && Regex.run(~r/^it has «(\d+)»$/, text) ->
@@ -3565,6 +3922,9 @@ defmodule Doppelgang.Oracle do
         %{ctx | effects: ctx.effects ++ [effect]}
 
       {:each, indices} = each ->
+        # "Those creatures": the targets just acted on.
+        ctx = %{ctx | those: {:targets, indices}}
+
         effects =
           for i <- indices do
             effect
@@ -3576,6 +3936,10 @@ defmodule Doppelgang.Oracle do
         %{ctx | effects: ctx.effects ++ effects}
     end
   end
+
+  # "That many": as many as were chosen or paid for before, X (nil if nothing was).
+  defp chosen_amount(:that_many, ctx), do: if(ctx.chose, do: {:amount, :x})
+  defp chosen_amount(n, _ctx), do: effect_amount(n)
 
   # 107.3: X, the value chosen as it was cast, unless "where X is ..." says otherwise.
   defp number("X"), do: {:amount, :x}
@@ -3620,8 +3984,19 @@ defmodule Doppelgang.Oracle do
   # or unsupported).
   defp verb_effect(text, ctx) do
     case Effect.read(text) do
-      {:ok, effect} -> verb_effect(effect, text, ctx)
-      :error -> nil
+      {:ok, effect} ->
+        verb_effect(effect, text, ctx)
+
+      :error ->
+        case Effect.read_compound(text) do
+          {:ok, effects} ->
+            Enum.reduce_while(effects, ctx, fn effect, ctx ->
+              if ctx = verb_effect(effect, text, ctx), do: {:cont, ctx}, else: {:halt, nil}
+            end)
+
+          :error ->
+            nil
+        end
     end
   end
 
@@ -3633,16 +4008,24 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  # 613.1b: "gain control of target creature until end of turn".
-  defp verb_effect(%Effect{verb: :gain_control, duration: :end_of_turn} = effect, text, ctx) do
+  # 613.1b: "gain control of target creature until end of turn", or for as long as the
+  # source remains on the battlefield (611.2b).
+  defp verb_effect(%Effect{verb: :gain_control, duration: duration} = effect, text, ctx)
+       when duration in [:end_of_turn, :source_leaves] do
     case acted_on(effect.object, ctx, text) do
-      {:ok, what, ctx} -> emit(ctx, {:gain_control, what})
+      {:ok, what, ctx} when duration == :end_of_turn -> emit(ctx, {:gain_control, what})
+      {:ok, what, ctx} -> emit(ctx, {:gain_control_while, what})
       _ -> nil
     end
   end
 
   # 111.1: tokens created under the controller's control; 506.3: "tapped and attacking".
-  defp verb_effect(%Effect{verb: :create, token: token, amount: n, to: to}, _text, ctx) do
+  defp verb_effect(
+         %Effect{verb: :create, token: token, amount: n, to: to, subject: subject},
+         _text,
+         ctx
+       )
+       when subject in [nil, {:ref, :exiled_owner}] do
     abilities =
       if token.quote, do: token_abilities(Enum.at(ctx.quotes, token.quote)), else: %{}
 
@@ -3652,6 +4035,13 @@ defmodule Doppelgang.Oracle do
       |> then(&if token.keywords == [], do: &1, else: Map.put(&1, :keywords, token.keywords))
       |> Map.merge(abilities)
 
+    # 305.6: a land token's basic land types give it their mana abilities.
+    attrs =
+      case intrinsic(attrs) do
+        [] -> attrs
+        mana -> Map.update(attrs, :abilities, mana, &(mana ++ &1))
+      end
+
     kind =
       case to do
         nil -> :create_tokens
@@ -3660,13 +4050,33 @@ defmodule Doppelgang.Oracle do
       end
 
     name = Enum.map_join(token.subtypes, " ", &@subtype_names[&1])
-    add_token(ctx, kind, effect_amount(n), name, attrs, token.keywords)
+    # Tokens are looked up by name across cards: an X/X one isn't another card's fixed one.
+    name =
+      cond do
+        token[:name] -> token.name
+        is_integer(token.power) -> name
+        true -> "X/X " <> name
+      end
+
+    ctx = add_token(ctx, kind, effect_amount(n), name, attrs, token.keywords)
+
+    # "The exiled card's owner creates ...": who creates them.
+    case subject do
+      nil ->
+        ctx
+
+      {:ref, :exiled_owner} ->
+        %{ctx | effects: List.update_at(ctx.effects, -1, &Tuple.append(&1, :exiled_owner))}
+    end
   end
 
   # 701.21a: "each player sacrifices a creature" (in turn order, each knowing what was
-  # chosen before, 101.4), "target player sacrifices two nontoken creatures".
+  # chosen before, 101.4), "target player sacrifices two nontoken creatures"; "sacrifice a
+  # creature or land" (its controller).
   defp verb_effect(%Effect{verb: :sacrifice, subject: subject, object: object}, text, ctx)
-       when subject != nil do
+       when (subject != nil or is_struct(object, Object)) and
+              not (is_struct(object, Object) and object.determiner == :count and
+                     elem(object.count, 0) != elem(object.count, 1)) do
     with {:ok, n, kind} <- sacrificed(object),
          {:ok, who, ctx} <- who(subject, ctx, text) do
       if who == :each_player,
@@ -3681,6 +4091,57 @@ defmodule Doppelgang.Oracle do
   defp verb_effect(%Effect{verb: :counter_unless_pays, object: object, cost: cost}, text, ctx) do
     case acted_on(object, ctx, text) do
       {:ok, what, ctx} -> emit(ctx, {:counter_unless_pays, cost, what})
+      _ -> nil
+    end
+  end
+
+  # "Put ~'s counters on that creature": each counter on the source as it last existed.
+  defp verb_effect(%Effect{verb: :put_source_counters, object: object}, text, ctx) do
+    case acted_on(object, ctx, text) do
+      {:ok, what, ctx} -> emit(ctx, {:put_source_counters, what})
+      _ -> nil
+    end
+  end
+
+  # 701.3a: "attach an Equipment that was attached to ~ to that creature": one chosen as
+  # it resolves, attached to the object.
+  defp verb_effect(%Effect{verb: :attach, subject: attached, object: object}, text, ctx) do
+    with {:chosen, requirement} <- acted_on(attached, ctx, text),
+         {:ok, what, ctx} <- acted_on(object, ctx, text) do
+      emit(ctx, {:each_chosen, {1, 1}, requirement, [{:attach_to, what}]})
+    else
+      _ -> nil
+    end
+  end
+
+  # 702.26a: phasing out.
+  defp verb_effect(%Effect{verb: :phase_out, subject: subject}, text, ctx) do
+    case acted_on(subject, ctx, text) do
+      {:ok, what, ctx} -> emit(ctx, {:phase_out, what})
+      _ -> nil
+    end
+  end
+
+  # 613.1f: "that permanent loses all abilities for as long as ~ remains on the
+  # battlefield".
+  defp verb_effect(%Effect{verb: :lose_abilities, subject: subject, duration: d}, text, ctx)
+       when d in [:end_of_turn, :source_leaves] do
+    case acted_on(subject, ctx, text) do
+      {:ok, what, ctx} -> emit(ctx, {:lose_abilities, d, what})
+      _ -> nil
+    end
+  end
+
+  # 614.1c: "that creature enters with an additional +1/+1 counter on it", a spell.
+  defp verb_effect(
+         %Effect{verb: :enters_with, subject: subject, counters: [{kind, n}]},
+         text,
+         ctx
+       ) do
+    with {:ok, what, ctx} <- acted_on(subject, ctx, text),
+         amount when amount != nil <- effect_amount(n) do
+      emit(ctx, {:enters_with_counters, kind, amount, what})
+    else
       _ -> nil
     end
   end
@@ -3731,8 +4192,17 @@ defmodule Doppelgang.Oracle do
         each(ctx, requirement, [{verb, :each}])
 
       # Peregrine Drake: "untap up to five lands", chosen as it resolves.
-      {:count, {0, n}, {:permanent, [{:types, [:land]}]}} when verb == :untap ->
+      {:count, {0, n}, {:permanent, [{:types, [:land]}]}, ctx} when verb == :untap ->
         emit(ctx, {:untap_lands, n})
+
+      # "Tap an untapped creature you control": one, chosen as it resolves.
+      {:chosen, requirement} when verb in [:tap, :untap] ->
+        emit(ctx, {:each_chosen, {1, 1}, requirement, [{verb, :each}]})
+
+      # 701.21a: a player sacrifices only permanents they control.
+      {:count, count, requirement, ctx} when verb in [:tap, :untap, :sacrifice] ->
+        requirement = if verb == :sacrifice, do: controlled(requirement), else: requirement
+        emit(%{ctx | chose: true}, {:each_chosen, count, requirement, [{verb, :each}]})
 
       _ ->
         nil
@@ -3768,7 +4238,7 @@ defmodule Doppelgang.Oracle do
       when zone in [:card_in_a_graveyard, :card_in_your_graveyard] ->
         emit(ctx, {:put_chosen, requirement, {1, 1}, to})
 
-      {to, {:count, {min, max}, {zone, _} = requirement}}
+      {to, {:count, {min, max}, {zone, _} = requirement, ctx}}
       when zone in [:card_in_a_graveyard, :card_in_your_graveyard] and is_integer(max) ->
         emit(ctx, {:put_chosen, requirement, {min, max}, to})
 
@@ -3777,7 +4247,7 @@ defmodule Doppelgang.Oracle do
       {to, {:chosen, {:from_among, kinds}}} ->
         emit(ctx, {:put_from_among, kinds, {1, 1}, to})
 
-      {to, {:count, {min, max}, {:from_among, kinds}}} when is_integer(max) ->
+      {to, {:count, {min, max}, {:from_among, kinds}, ctx}} when is_integer(max) ->
         emit(ctx, {:put_from_among, kinds, {min, max}, to})
 
       _ ->
@@ -3789,21 +4259,67 @@ defmodule Doppelgang.Oracle do
   # a deathtouch counter, and a lifelink counter"; "on each other creature you control",
   # not targeted.
   defp verb_effect(%Effect{verb: :put_counters, object: object, counters: counters}, text, ctx) do
-    case acted_on(object, ctx, text) do
-      {:ok, what, ctx} ->
+    counters = for {kind, n} <- counters, do: {kind, chosen_amount(n, ctx)}
+
+    case {Enum.any?(counters, &(elem(&1, 1) == nil)), acted_on(object, ctx, text)} do
+      {true, _} ->
+        nil
+
+      {_, {:ok, what, ctx}} ->
         Enum.reduce(counters, ctx, fn {kind, n}, ctx ->
-          emit(ctx, {:put_counters, kind, effect_amount(n), what})
+          emit(ctx, {:put_counters, kind, n, what})
         end)
 
-      {:all, requirement, ctx} ->
-        each(
-          ctx,
-          requirement,
-          for({kind, n} <- counters, do: {:put_counters, kind, effect_amount(n), :each})
-        )
+      {_, {:all, requirement, ctx}} ->
+        each(ctx, requirement, for({kind, n} <- counters, do: {:put_counters, kind, n, :each}))
 
       _ ->
         nil
+    end
+  end
+
+  # 701.10e: "double the number of +1/+1 counters on those creatures".
+  defp verb_effect(
+         %Effect{verb: :double_counters, object: object, counters: [{kind, _}]},
+         text,
+         ctx
+       ) do
+    case acted_on(object, ctx, text) do
+      {:ok, what, ctx} -> emit(ctx, {:double_counters, kind, what})
+      {:all, requirement, ctx} -> each(ctx, requirement, [{:double_counters, kind, :each}])
+      _ -> nil
+    end
+  end
+
+  # 601.2d, 603.3d: "distribute N counters among one or two target creatures": divided as
+  # the targets are chosen, at least one to each, so there are at most N targets ("any
+  # number of" is up to N). Each target's share is `{:divided, n, index}`.
+  defp verb_effect(
+         %Effect{
+           verb: :distribute,
+           object: %Object{determiner: :target, count: {min, max}} = object,
+           counters: [{kind, n}]
+         },
+         text,
+         ctx
+       )
+       when is_integer(n) do
+    object = %{object | count: {min, if(max == :any, do: n, else: min(max, n))}}
+
+    case targeted(object, ctx) do
+      {:ok, what, ctx} ->
+        indices =
+          case what do
+            {:each, indices} -> indices
+            i -> [i]
+          end
+
+        Enum.reduce(indices, %{ctx | those: {:targets, indices}}, fn i, ctx ->
+          emit(ctx, {:put_counters, kind, {:amount, {:divided, n, i}}, i})
+        end)
+
+      :error ->
+        throw({:unsupported, text})
     end
   end
 
@@ -3857,10 +4373,17 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  # 701.50a connive, 701.44a explore, and "doesn't untap during its controller's next untap
-  # step".
+  # 701.50a: "connives", "connives N" (`{:connive, n, target}`).
+  defp verb_effect(%Effect{verb: :connive, subject: subject, amount: n}, text, ctx) do
+    case acted_on(subject, ctx, text) do
+      {:ok, what, ctx} -> emit(ctx, {:connive, effect_amount(n || 1), what})
+      _ -> nil
+    end
+  end
+
+  # 701.44a explore, and "doesn't untap during its controller's next untap step".
   defp verb_effect(%Effect{verb: verb, subject: subject}, text, ctx)
-       when verb in [:connive, :explore, :skip_untap] do
+       when verb in [:explore, :skip_untap] do
     case acted_on(subject, ctx, text) do
       {:ok, what, ctx} -> emit(ctx, {verb, what})
       _ -> nil
@@ -3883,13 +4406,15 @@ defmodule Doppelgang.Oracle do
        when verb in [:draw, :discard, :mill, :gain_life, :lose_life, :get_energy] or
               verb in [:discard_hand, :reveal_hand] do
     amount =
-      case {n, List.last(ctx.effects)} do
-        {:that_much, _} when ctx.event_amount -> {:amount, :event}
-        # "Discard up to two cards, then draw that many cards": as many as were chosen.
-        {:that_many, {:discard, {_, _}, _}} -> {:amount, :this_way}
+      case n do
+        :that_much when ctx.event_amount -> {:amount, :event}
         # "Discard up to two cards": how many is chosen as it resolves.
-        {{min, max}, _} when verb == :discard -> {min, max}
-        {n, _} -> effect_amount(n)
+        {min, max} when verb == :discard -> {min, max}
+        # As many as were chosen before ("discard up to two cards, then draw that many
+        # cards", "sacrifice any number of ..., then draw that many").
+        :that_many -> chosen_amount(n, ctx)
+        {:quantity, {:toughness, :it}} -> {:amount, {:toughness, ctx.it || :source}}
+        n -> effect_amount(n)
       end
 
     case who(subject, ctx, text) do
@@ -3901,6 +4426,12 @@ defmodule Doppelgang.Oracle do
 
       {:ok, who, ctx} when verb in [:discard_hand, :reveal_hand] ->
         emit(ctx, {verb, who})
+
+      # The spell's X becomes how many were discarded ("then draw that many").
+      {:ok, who, ctx}
+      when verb == :discard and is_tuple(amount) and tuple_size(amount) == 2 and
+             is_integer(elem(amount, 0)) ->
+        emit(%{ctx | chose: true}, {verb, amount, who})
 
       {:ok, who, ctx} when amount != nil ->
         emit(ctx, {verb, amount, who})
@@ -3989,6 +4520,10 @@ defmodule Doppelgang.Oracle do
       {:that_much, {:ok, to, %{event_amount: true} = ctx}} ->
         emit(ctx, {:damage, {:amount, :event}, to})
 
+      # "That card's mana value": of the card the event was about.
+      {{:quantity, {:mana_value, :that_card}}, {:ok, to, %{event_amount: true} = ctx}} ->
+        emit(ctx, {:damage, {:amount, :event}, to})
+
       {:that_much, _} ->
         throw({:unsupported, text})
 
@@ -4007,8 +4542,9 @@ defmodule Doppelgang.Oracle do
   # object already mentioned, `{:all, requirement, ctx}` for every object of a kind
   # ("each", "all", or none: "creatures you control"; "those creatures", the ones the
   # effect before acted on), `{:chosen, requirement}` for one chosen as it resolves ("a
-  # creature you control"), `{:count, {min, max}, requirement}` for as many as that chosen
-  # as it resolves ("up to five lands"), or :error.
+  # creature you control"), `{:count, {min, max}, requirement, ctx}` for as many as the
+  # player chooses as it resolves ("up to five lands", "X untapped Myr you control", "any
+  # number of other creatures"), or :error.
   defp acting_on({:until_your_next_turn, action}, what),
     do: {:until_your_next_turn, acting_on(action, what)}
 
@@ -4018,6 +4554,10 @@ defmodule Doppelgang.Oracle do
   defp acted_on({:ref, :it}, ctx, _text), do: {:ok, ctx.it || :source, ctx}
   defp acted_on({:ref, :attached}, ctx, _text), do: {:ok, :attached, ctx}
   defp acted_on({:ref, :those}, %{those: nil}, _text), do: :error
+
+  defp acted_on({:ref, :those}, %{those: {:targets, indices}} = ctx, _text),
+    do: {:ok, {:each, indices}, ctx}
+
   defp acted_on({:ref, :those}, ctx, _text), do: {:all, ctx.those, ctx}
 
   defp acted_on(%Object{determiner: :a} = object, _ctx, _text) do
@@ -4027,10 +4567,10 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  defp acted_on(%Object{determiner: :count, count: count} = object, _ctx, _text) do
-    case Object.requirement(object) do
-      {:ok, requirement} -> {:count, count, requirement}
-      :error -> :error
+  defp acted_on(%Object{determiner: :count, count: count} = object, ctx, _text) do
+    with {:ok, object, ctx} <- controller_targets(object, ctx),
+         {:ok, requirement} <- Object.requirement(object) do
+      {:count, count, requirement, ctx}
     end
   end
 
@@ -4091,17 +4631,35 @@ defmodule Doppelgang.Oracle do
 
     kind =
       case {object.adjectives, object.nouns} do
-        {[], [[{:type, :creature}]]} -> :creature
-        {[], [[{:noun, :permanent}]]} -> :permanent
-        {[:nontoken], [[{:type, :creature}]]} -> :nontoken_creature
-        {[:nontoken], [[{:noun, :permanent}]]} -> :nontoken_permanent
-        _ -> nil
+        {[], [[{:type, :creature}]]} ->
+          :creature
+
+        {[], [[{:noun, :permanent}]]} ->
+          :permanent
+
+        {[:nontoken], [[{:type, :creature}]]} ->
+          :nontoken_creature
+
+        {[:nontoken], [[{:noun, :permanent}]]} ->
+          :nontoken_permanent
+
+        # "a creature or land": any other kind of permanent.
+        _ ->
+          with {:ok, {:permanent, _} = r} <- Object.requirement(object), do: r, else: (_ -> nil)
       end
 
     if n && kind, do: {:ok, n, kind}, else: :error
   end
 
   defp sacrificed(_object), do: :error
+
+  defp controlled({:any_of, requirements}), do: {:any_of, Enum.map(requirements, &controlled/1)}
+
+  defp controlled({kind, filters}) do
+    if Enum.any?(filters, &match?({:controller, _}, &1)),
+      do: {kind, filters},
+      else: {kind, filters ++ [{:controller, :you}]}
+  end
 
   # `actions`, on one object (their target `:each`), on every object that fits the
   # requirement (see `Doppelgang.Card`).
@@ -4110,6 +4668,11 @@ defmodule Doppelgang.Oracle do
   # 107.3: X, the value chosen as it was cast, unless "where X is ..." says otherwise.
   defp effect_amount(n) when is_integer(n), do: n
   defp effect_amount(:x), do: {:amount, :x}
+
+  # "-X/-X": the amount negated as it resolves.
+  defp effect_amount({:minus, n}) do
+    if amount = effect_amount(n), do: {:minus, amount}
+  end
 
   defp effect_amount({:quantity, q}) do
     if resolves?(q), do: {:amount, q}
@@ -4137,6 +4700,19 @@ defmodule Doppelgang.Oracle do
           else: ctx
 
       {:ok, if(max == 1, do: i, else: {:each, indices}), ctx}
+    end
+  end
+
+  # "Up to that many other target creatures": as many targets as were chosen or paid for
+  # before (`{:x_times, {:up_to, requirement}}`, X targets once it's known), each acted on.
+  defp targeted(
+         %Object{determiner: :target, count: {0, :that_many}} = object,
+         %{chose: true} = ctx
+       ) do
+    with {:ok, requirement} <- Object.requirement(object) do
+      i = length(ctx.targets)
+      ctx = %{ctx | targets: ctx.targets ++ [{:x_times, {:up_to, requirement}}], it: nil}
+      {:ok, {:each_from, i}, ctx}
     end
   end
 

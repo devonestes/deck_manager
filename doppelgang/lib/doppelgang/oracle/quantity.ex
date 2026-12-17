@@ -8,11 +8,13 @@ defmodule Doppelgang.Oracle.Quantity do
 
       quantity := N "plus" quantity | "twice" quantity
                 | "your devotion to" colour
-                | ("~'s" | "its") "power" | "that creature's power"
+                | ("~'s" | "its") "power" | "that creature's power" | "its toughness"
+                | "the mana value of the exiled card" | "that card's mana value"
                 | "the number of" count
       each     := "for each" count
       count    := [counter] counter(s) "on ~"
-                | "opponents you attacked this turn"
+                | "opponents you attacked this turn" | "opponent(s) who lost life this turn"
+                | ("color" | "colors") "of mana spent to cast" ("it" | "~")
                 | object "you attacked with this turn"
                 | object ("in your graveyard" | "in your hand" | "on the battlefield")
                 | object                    (permanents: "artifacts you control")
@@ -25,12 +27,15 @@ defmodule Doppelgang.Oracle.Quantity do
       may sacrifice ... If you do")
     * `{:source_counters, kind | :any}`: counters on the ability's source
     * `{:if, :you_attacked_this_turn, 1}`: opponents you attacked (with two
-      players, one if you attacked)
+      players, one if you attacked); `{:if, :opponent_lost_life_this_turn, 1}`
+      opponents who lost life this turn
     * `{:graveyard_cards, types | :any}`, `{:hand_cards, :any}`: cards of
       those types in that zone of yours
     * `{:count, requirement}`: permanents on the battlefield that meet a
       `Doppelgang.Target` requirement
     * `:attacked_with`: creatures you attacked with this turn
+    * `{:colours_spent, :it}`: the colours of mana spent to cast the object
+      "it" is (the permanent itself, or the spell an ability is about)
 
   Which of them a rule can use is the reader's to say: a cost reduction,
   a static ability's "for each" and a resolving effect count different
@@ -61,10 +66,34 @@ defmodule Doppelgang.Oracle.Quantity do
   def parse([:self, {:word, "'s"}, {:word, "power"} | rest]), do: {:ok, :source_power, rest}
   def parse([{:word, "its"}, {:word, "power"} | rest]), do: {:ok, :source_power, rest}
 
+  # "Its toughness": of the object last mentioned (`{:toughness, :it}`), as it last
+  # existed if it has left (608.2h).
+  def parse([{:word, "its"}, {:word, "toughness"} | rest]), do: {:ok, {:toughness, :it}, rest}
+
   def parse([{:word, "that"}, {:word, "creature's"}, {:word, "power"} | rest]),
     do: {:ok, :sacrificed_power, rest}
 
   def parse([{:word, "the"}, {:word, "number"}, {:word, "of"} | rest]), do: count(rest)
+
+  # "Equal to the difference": the one an object phrase compared ("with power greater than
+  # that creature's base power"), for each object.
+  def parse([{:word, "the"}, {:word, "difference"} | rest]), do: {:ok, :difference, rest}
+
+  # 607.2a: "the mana value of the exiled card", the card the source's ability exiled.
+  def parse([
+        {:word, "the"},
+        {:word, "mana"},
+        {:word, "value"},
+        {:word, "of"},
+        {:word, "the"},
+        {:word, "exiled"},
+        {:noun, :card} | rest
+      ]),
+      do: {:ok, :exiled_mana_value, rest}
+
+  def parse([{:word, "that"}, {:word, "card's"}, {:word, "mana"}, {:word, "value"} | rest]),
+    do: {:ok, {:mana_value, :that_card}, rest}
+
   def parse(_tokens), do: :error
 
   @doc "The amount `text` (or tokens) is, all of it, or :error."
@@ -102,6 +131,19 @@ defmodule Doppelgang.Oracle.Quantity do
   @spec count([Lexer.token()]) :: {:ok, term(), [Lexer.token()]} | :error
   def count(tokens)
 
+  # Converge (207.2c): "colors of mana spent to cast it", of the spell or permanent "it" is.
+  def count([
+        {:word, color},
+        {:word, "of"},
+        {:word, "mana"},
+        {:word, "spent"},
+        {:word, "to"},
+        {:word, "cast"},
+        it | rest
+      ])
+      when color in ["color", "colors"] and it in [{:word, "it"}, :self],
+      do: {:ok, {:colours_spent, :it}, rest}
+
   # "+1/+1 counters on ~", "a counter on ~".
   def count([{:plural, {:counter, kind}} | rest]), do: on_self({:source_counters, kind}, rest)
   def count([{:counter, kind} | rest]), do: on_self({:source_counters, kind}, rest)
@@ -118,6 +160,18 @@ defmodule Doppelgang.Oracle.Quantity do
         {:word, "turn"} | rest
       ]),
       do: {:ok, {:if, :you_attacked_this_turn, 1}, rest}
+
+  # With two players, the opponent if they lost life this turn.
+  def count([
+        opponent,
+        {:word, "who"},
+        {:word, "lost"},
+        {:word, "life"},
+        {:word, "this"},
+        {:word, "turn"} | rest
+      ])
+      when opponent in [{:noun, :opponent}, {:plural, {:noun, :opponent}}],
+      do: {:ok, {:if, :opponent_lost_life_this_turn, 1}, rest}
 
   def count(tokens) do
     with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(tokens) do

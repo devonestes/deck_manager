@@ -106,9 +106,10 @@ defmodule Mix.Tasks.Doppelgang.Match do
     end
   end
 
-  # "Mikaeus, the Lunarch:4,Plains:20": a name may have a comma in it.
+  # "Mikaeus, the Lunarch:4,Plains:20": a name may have a comma in it, or a colon
+  # ("Summon: Fenrir:4").
   defp parse_list(spec) do
-    for [_, name, count] <- Regex.scan(~r/\s*([^:]+?):(\d+)\s*(?:,|$)/, spec),
+    for [_, name, count] <- Regex.scan(~r/\s*(.+?):(\d+)\s*(?:,|$)/, spec),
         card <- List.duplicate(name, String.to_integer(count)),
         do: card
   end
