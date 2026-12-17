@@ -405,7 +405,7 @@ defmodule Doppelgang.Oracle do
 
     line
     |> String.replace(~r/\s*\([^)]*\)/, "")
-    |> String.replace(~r/^(• )?(?!Boast |Exhaust |[IVX]+ — )[A-Z][\w' ]* — /, "\\1")
+    |> String.replace(~r/^(• )?(?!Boast |Exhaust |Max speed |[IVX]+ — )[A-Z][\w' ]* — /, "\\1")
     |> String.replace(name, "~")
     |> String.replace(short, "~")
     |> String.replace(
@@ -573,6 +573,20 @@ defmodule Doppelgang.Oracle do
       # 702.33a: kicker, an optional additional cost.
       match = Regex.run(~r/^Kicker ((?:\{[^}]+\})+)$/, line) ->
         {Map.put(card, :kicker, mana_cost(Enum.at(match, 1))), spell_text, tokens}
+
+      # 702.123a: fabricate N, "when this permanent enters, you may put N +1/+1 counters on
+      # it. If you don't, create N 1/1 colorless Servo artifact creature tokens."
+      match = Regex.run(~r/^Fabricate (\d+)$/, line) ->
+        n = Enum.at(match, 1)
+
+        ctx =
+          effect(
+            "you may put #{n} +1/+1 counters on ~. If you don't, create #{n} 1/1 colorless " <>
+              "Servo artifact creature tokens."
+          )
+
+        {add(card, :triggers, [trigger(:enters, ctx.targets, ctx.effects)]), spell_text,
+         Map.merge(tokens, ctx.tokens)}
 
       # 702.42a: entwine, an additional cost for choosing all the modes.
       match = Regex.run(~r/^Entwine ((?:\{[^}]+\})+)$/, line) ->
@@ -1286,12 +1300,20 @@ defmodule Doppelgang.Oracle do
     case {quality, @colours[quality]} do
       {"monocolored", _} -> {:protection, :monocolored}
       {"artifacts", _} -> {:protection, :artifacts}
-      {_, nil} -> nil
+      # A creature type: "protection from Humans" (the line is read lowercased).
+      {_, nil} -> protection_subtype(quality)
       {_, colour} -> {:protection, {:colour, colour}}
     end
   end
 
   defp protection(_word), do: nil
+
+  defp protection_subtype(plural) do
+    case Map.fetch(@subtypes, singular(plural)) do
+      {:ok, subtype} -> {:protection, {:subtype, subtype}}
+      :error -> nil
+    end
+  end
 
   defp trigger(event, targets, effects), do: %{when: event, targets: targets, effects: effects}
 
@@ -2284,6 +2306,14 @@ defmodule Doppelgang.Oracle do
     trigger = %{targets: inner.targets, effects: inner.effects}
     effect = {:may_sacrifice, sacrifice_requirement(what), [{:reflexive, trigger}]}
     sentences(rest, %{emit(ctx, effect) | tokens: Map.merge(ctx.tokens, inner.tokens)})
+  end
+
+  # "You may [do something]. If you don't, [something else]": its controller chooses as it
+  # resolves.
+  defp sentences(["you may " <> may, "if you don't, " <> then | rest], ctx) do
+    first = sentences([may], %{ctx | effects: []})
+    inner = sentences([then], %{first | effects: []})
+    sentences(rest, %{inner | effects: ctx.effects ++ [{:may, first.effects, inner.effects}]})
   end
 
   # "You may pay {E}{E}. If you do, [effects]" (107.14, 122.1f); "you may pay {R}. If you

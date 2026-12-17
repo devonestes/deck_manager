@@ -111,6 +111,39 @@ defmodule Doppelgang.OnAStickKeywordsTest do
     end
   end
 
+  describe "protection from a creature type (702.16a)" do
+    test "Yawgmoth: Humans can't block it or damage it; others can" do
+      {s, first, second} = start()
+      {yawgmoth, s} = put(s, first, "Yawgmoth, Thran Physician")
+      {paladin, s} = put(s, second, "Accorder Paladin")
+      {bears, s} = put(s, second, "Grizzly Bears")
+      me = State.permanent(s, yawgmoth)
+      assert me.card.keywords == [{:protection, {:subtype, :human}}]
+      refute Doppelgang.Combat.can_block?(s, State.permanent(s, paladin), me)
+      assert Doppelgang.Combat.can_block?(s, State.permanent(s, bears), me)
+
+      s =
+        Doppelgang.Damage.deal(s, State.permanent(s, paladin), {:permanent, yawgmoth}, 2, :damage)
+
+      assert State.permanent(s, yawgmoth).damage == 0
+    end
+  end
+
+  describe "fabricate (702.123a)" do
+    for {answer, counters, servos} <- [{:yes, %{p1p1: 2}, 0}, {:no, %{}, 2}] do
+      test "Angel of Invention: #{answer} to the counters" do
+        {s, first, _} = start()
+        s = lands(s, first, "Plains", 5)
+        {angel, s} = give(s, first, "Angel of Invention")
+        s = s |> main(first) |> cast(angel) |> resolve()
+        assert %{kind: :may} = decision(s)
+        s = act!(s, unquote(answer))
+        assert named(s, "Angel of Invention").counters == unquote(Macro.escape(counters))
+        assert length(Enum.filter(s.battlefield, &(&1.card.name == "Servo"))) == unquote(servos)
+      end
+    end
+  end
+
   # Orders triggers, chooses `target` for any target asked and resolves, until the stack
   # is empty.
   defp settle(s, target) do

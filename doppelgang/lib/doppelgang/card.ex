@@ -181,7 +181,8 @@ defmodule Doppelgang.Card do
       do, the effects happen (extort, 702.101)
     * `{:untap, target}` (701.26b)
     * `{:fight, target, target}` (701.14)
-    * `{:may, effects}`: "you may ...", its controller chooses as it resolves
+    * `{:may, effects}`: "you may ...", its controller chooses as it resolves;
+      `{:may, effects, otherwise}` with "if you don't, ..."
     * `{:may_pay, cost, effects}`: "you may pay {R}. If you do, ..."
     * `{:become_monarch}` (724)
     * `{:exile_until, target}`: exiled until its source leaves the

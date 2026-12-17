@@ -394,6 +394,9 @@ defmodule Doppelgang.Resolution do
     %Decision{player: p, kind: :may_sacrifice, options: [:decline | options], context: %{}}
   end
 
+  def decision(%State{pending: {:resolving, id, {:may, p, effects, _otherwise}, _}} = s),
+    do: decision(%{s | pending: {:resolving, id, {:may, p, effects}, nil}})
+
   def decision(%State{pending: {:resolving, id, {:may, p, effects}, _}}) do
     %Decision{
       player: p,
@@ -929,6 +932,11 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  def apply(%State{pending: {:resolving, id, {:may, _p, effects, otherwise}, rest}} = s, answer) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    run(%{s | pending: nil}, spell, if(answer == :yes, do: effects, else: otherwise) ++ rest)
+  end
+
   def apply(%State{pending: {:resolving, id, {:may, _p, effects}, rest}} = s, answer) do
     spell = Enum.find(s.stack, &(&1.id == id))
     run(%{s | pending: nil}, spell, if(answer == :yes, do: effects ++ rest, else: rest))
@@ -1426,6 +1434,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:ward, _cost, _id}), do: nil
   defp target_index({:become_monarch}), do: :you
   defp target_index({:may, _effects}), do: :you
+  defp target_index({:may, _effects, _otherwise}), do: :you
   defp target_index({:attach_to_token}), do: :source
   defp target_index({:search_land, _filter, _to}), do: :you
   defp target_index({:search_card, _filter, _to}), do: :you
@@ -2434,6 +2443,9 @@ defmodule Doppelgang.Resolution do
 
   # "You may ...": its controller chooses as it resolves.
   defp apply_effect(_s, {:may, effects}, _spell, {:player, p}), do: {:choice, {:may, p, effects}}
+
+  defp apply_effect(_s, {:may, effects, otherwise}, _spell, {:player, p}),
+    do: {:choice, {:may, p, effects, otherwise}}
 
   # 701.26a: to tap a permanent, turn it sideways.
   defp apply_effect(s, {:tap, _}, _spell, {:permanent, id}),
