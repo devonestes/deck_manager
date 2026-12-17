@@ -97,7 +97,8 @@ defmodule Doppelgang.Oracle do
                  ranger rat rhino robot rogue samurai saproling satyr scarecrow scout serpent servo shade
                  shaman shark snake soldier soltari sorcerer specter spider spirit squirrel thrull tiefling
                  toy turtle vampire varmint vedalken wall warrior whale wizard wolf wolverine
-                 wurm zombie)a,
+                 wurm zombie
+                 advisor android archer avatar bard centaur demigod doctor drix elk goat hero incarnation klingon kraken leviathan minion moonfolk mount octopus ogre orc ox praetor rabbit raccoon scorpion shapeshifter siren skeleton sphinx symbiote thopter treefolk troll villain vulcan warlock weird ally officer scientist)a,
               &{Atom.to_string(&1), &1}
             )
 

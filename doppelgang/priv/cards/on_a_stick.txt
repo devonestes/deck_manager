@@ -1,0 +1,325 @@
+# On a Stick cards (on_a_stick), laid out like priv/cards.txt.
+
+Abzan Falconer {2}{W}
+Creature — Human Soldier 2/3
+Outlast {W} ({W}, {T}: Put a +1/+1 counter on this creature. Outlast only as a sorcery.)
+Each creature you control with a +1/+1 counter on it has flying.
+
+Armus, Skin of Evil {5}{B}{B}
+Legendary Creature — Ooze Horror 6/6
+Menace
+At the beginning of your end step, target opponent discards two cards.
+{2}{B}, Discard this card: Target creature gets -4/-4 until end of turn.
+
+Blood Artist {1}{B}
+Creature — Vampire 0/1
+Whenever this creature or another creature dies, target player loses 1 life and you gain 1 life.
+
+Bounding Krasis {1}{G}{U}
+Creature — Fish Lizard 3/3
+Flash (You may cast this spell any time you could cast an instant.)
+When this creature enters, you may tap or untap target creature.
+
+Canyon Slough
+Land — Swamp Mountain
+({T}: Add {B} or {R}.)
+This land enters tapped.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Cloudblazer {3}{W}{U}
+Creature — Human Scout 2/2
+Flying
+When this creature enters, you gain 2 life and draw two cards.
+
+Coastal Peak
+Land — Island Mountain
+({T}: Add {U} or {R}.)
+This land enters tapped.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Commercial District
+Land — Mountain Forest
+({T}: Add {R} or {G}.)
+This land enters tapped.
+When this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Disruptor of Currents {3}{U}{U}
+Creature — Merfolk Wizard 3/3
+Flash
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+When this creature enters, return up to one other target nonland permanent to its owner's hand.
+
+Dryad Arbor
+Land Creature — Forest Dryad 1/1
+(This land isn't a spell, it's affected by summoning sickness, and it has "{T}: Add {G}.")
+
+Elas il-Kor, Sadistic Pilgrim {W}{B}
+Legendary Creature — Phyrexian Kor Cleric 2/2
+Deathtouch
+Whenever another creature you control enters, you gain 1 life.
+Whenever another creature you control dies, each opponent loses 1 life.
+
+Elenda, the Dusk Rose {2}{W}{B}
+Legendary Creature — Vampire Knight 1/1
+Lifelink
+Whenever another creature dies, put a +1/+1 counter on Elenda.
+When Elenda dies, create X 1/1 white Vampire creature tokens with lifelink, where X is Elenda's power.
+
+Festering Thicket
+Land — Swamp Forest
+({T}: Add {B} or {G}.)
+This land enters tapped.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Fetid Pools
+Land — Island Swamp
+({T}: Add {U} or {B}.)
+This land enters tapped.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Flamecache Gecko {1}{R}
+Creature — Lizard Warlock 2/2
+When this creature enters, if an opponent lost life this turn, add {B}{R}.
+{1}{R}, Discard a card: Draw a card.
+
+Frilled Mystic {G}{G}{U}{U}
+Creature — Elf Lizard Wizard 3/2
+Flash
+When this creature enters, you may counter target spell.
+
+Generous Ent {5}{G}
+Creature — Treefolk 5/7
+Reach
+When this creature enters, create a Food token. (It's an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")
+Forestcycling {1} ({1}, Discard this card: Search your library for a Forest card, reveal it, put it into your hand, then shuffle.)
+
+Ghor-Clan Rampager {2}{R}{G}
+Creature — Beast 4/4
+Trample
+Bloodrush — {R}{G}, Discard this card: Target attacking creature gets +4/+4 and gains trample until end of turn.
+
+Glittering Massif
+Land — Mountain Plains
+({T}: Add {R} or {W}.)
+This land enters tapped.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Goldhound {R}
+Artifact Creature — Treasure Dog 1/1
+First strike
+Menace (This creature can't be blocked except by two or more creatures.)
+{T}, Sacrifice this creature: Add one mana of any color.
+
+Hedge Maze
+Land — Forest Island
+({T}: Add {G} or {U}.)
+This land enters tapped.
+When this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Imodane's Recruiter {2}{R}
+Creature — Human Knight 2/2
+When this creature enters, creatures you control get +1/+0 and gain haste until end of turn.
+//
+Train Troops {4}{W}
+Sorcery — Adventure
+Create two 2/2 white Knight creature tokens with vigilance. (Then exile this card. You may cast the creature later from exile.)
+
+Irrigated Farmland
+Land — Plains Island
+({T}: Add {W} or {U}.)
+This land enters tapped.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Locke Cole {1}{U}{B}
+Legendary Creature — Human Rogue 2/3
+Deathtouch, lifelink
+Whenever Locke Cole deals combat damage to a player, draw a card, then discard a card.
+
+Luminarch Aspirant {1}{W}
+Creature — Human Cleric 1/1
+At the beginning of combat on your turn, put a +1/+1 counter on target creature you control.
+
+Lush Portico
+Land — Forest Plains
+({T}: Add {G} or {W}.)
+This land enters tapped.
+When this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Mentor of the Meek {2}{W}
+Creature — Human Soldier 2/2
+Whenever another creature you control with power 2 or less enters, you may pay {1}. If you do, draw a card.
+
+Meteor Golem {7}
+Artifact Creature — Golem 3/3
+When this creature enters, destroy target nonland permanent an opponent controls.
+
+Meticulous Archive
+Land — Plains Island
+({T}: Add {W} or {U}.)
+This land enters tapped.
+When this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Mighty Mutanimals {2}{W}{W}
+Creature — Mutant Rebel 2/1
+When this creature enters, create a 2/2 red Mutant creature token.
+Alliance — Whenever another creature you control enters, put a +1/+1 counter on target creature you control.
+
+Millikin {2}
+Artifact Creature — Construct 0/1
+{T}, Mill a card: Add {C}. (Activate only as an instant. To mill a card, put the top card of your library into your graveyard.)
+
+Mystic Snake {1}{G}{U}{U}
+Creature — Snake 2/2
+Flash
+When this creature enters, counter target spell.
+
+Network Disruptor {U}
+Artifact Creature — Moonfolk Rogue 1/1
+Flying
+When this creature enters, tap target permanent.
+
+Ornithopter of Paradise {2}
+Artifact Creature — Thopter 0/2
+Flying
+{T}: Add one mana of any color.
+
+Piggy Bank {1}{R}
+Artifact Creature — Boar Toy 3/2
+When this creature dies, create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Rain-Slicked Copse
+Land — Forest Island
+({T}: Add {G} or {U}.)
+This land enters tapped.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Raucous Theater
+Land — Swamp Mountain
+({T}: Add {B} or {R}.)
+This land enters tapped.
+When this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Reinforced Ronin {R}
+Artifact Creature — Human Samurai 2/2
+Haste
+At the beginning of your end step, return this creature to its owner's hand.
+Channel — {1}{R}, Discard this card: Draw a card.
+
+Satyr Wayfinder {1}{G}
+Creature — Satyr 1/1
+When this creature enters, reveal the top four cards of your library. You may put a land card from among them into your hand. Put the rest into your graveyard.
+
+Scattered Groves
+Land — Forest Plains
+({T}: Add {G} or {W}.)
+This land enters tapped.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Searslicer Goblin {1}{R}
+Creature — Goblin Warrior 2/1
+Raid — At the beginning of your end step, if you attacked this turn, create a 1/1 red Goblin creature token.
+
+Shadowy Backstreet
+Land — Plains Swamp
+({T}: Add {W} or {B}.)
+This land enters tapped.
+When this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Sheltered Thicket
+Land — Mountain Forest
+({T}: Add {R} or {G}.)
+This land enters tapped.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Solemn Simulacrum {4}
+Artifact Creature — Golem 2/2
+When this creature enters, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+When this creature dies, you may draw a card.
+
+Spirited Companion {1}{W}
+Enchantment Creature — Dog 1/1
+When this creature enters, draw a card.
+
+Stitcher's Supplier {B}
+Creature — Zombie 1/1
+When this creature enters or dies, mill three cards. (Put the top three cards of your library into your graveyard.)
+
+Thundering Falls
+Land — Island Mountain
+({T}: Add {U} or {R}.)
+This land enters tapped.
+When this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Trickster's Elk {2}{G}
+Enchantment Creature — Elk 3/3
+Bestow {1}{G} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)
+Enchanted creature loses all abilities and is a green Elk creature with base power and toughness 3/3.
+
+Twinmaw Stormbrood {5}{W}
+Creature — Dragon 5/4
+Flying
+When this creature enters, you gain 5 life.
+//
+Charring Bite {1}{R}
+Sorcery — Omen
+Charring Bite deals 5 damage to target creature without flying. (Then shuffle this card into its owner's library.)
+
+Twinshot Sniper {3}{R}
+Artifact Creature — Goblin Archer 2/3
+Reach
+When this creature enters, it deals 2 damage to any target.
+Channel — {1}{R}, Discard this card: It deals 2 damage to any target.
+
+Umbral Collar Zealot {1}{B}
+Creature — Human Cleric 3/2
+Sacrifice another creature or artifact: Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Umbral Expanse
+Land — Plains Swamp
+({T}: Add {W} or {B}.)
+This land enters tapped.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Undercity Sewers
+Land — Island Swamp
+({T}: Add {U} or {B}.)
+This land enters tapped.
+When this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Underground Mortuary
+Land — Swamp Forest
+({T}: Add {B} or {G}.)
+This land enters tapped.
+When this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Voracious Greatshark {3}{U}{U}
+Creature — Shark 5/4
+Flash (You may cast this spell any time you could cast an instant.)
+When this creature enters, counter target artifact or creature spell.
+
+Wall of Omens {1}{W}
+Creature — Wall 0/4
+Defender
+When this creature enters, draw a card.
+
+Wasteland Viper {G}
+Creature — Snake 1/2
+Deathtouch
+Bloodrush — {G}, Discard this card: Target attacking creature gets +1/+2 and gains deathtouch until end of turn.
+
+Woe Strider {2}{B}
+Creature — Horror 3/2
+When this creature enters, create a 0/1 white Goat creature token.
+Sacrifice another creature: Scry 1.
+Escape—{3}{B}{B}, Exile four other cards from your graveyard. (You may cast this card from your graveyard for its escape cost.)
+This creature escapes with two +1/+1 counters on it.
+
+Wrecking Ogre {4}{R}
+Creature — Ogre Warrior 3/3
+Double strike
+Bloodrush — {3}{R}{R}, Discard this card: Target attacking creature gets +3/+3 and gains double strike until end of turn.
+
+Yoshimaru, Scrappy Stray {1}{G}
+Legendary Creature — Dog 1/1
+When Yoshimaru enters, another target creature you control fights up to one target creature an opponent controls. (Each deals damage equal to its power to the other.)
+{6}: Put a +1/+1 counter on target nonlegendary creature.

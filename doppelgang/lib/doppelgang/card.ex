@@ -262,9 +262,28 @@ defmodule Doppelgang.Card do
           %{kind: :mana, cost: [:tap], add: %{atom => pos_integer}}
           | %{kind: :activated, cost: list, targets: list, effects: list}
 
-  # Every card, read from its oracle text at compile time (`Doppelgang.Oracle`).
-  @external_resource cards_file = Path.expand("../../priv/cards.txt", __DIR__)
-  %{cards: cards, tokens: tokens, faces: faces} = Doppelgang.Oracle.read!(cards_file)
+  # Every card, read from its oracle text at compile time (`Doppelgang.Oracle`):
+  # `priv/cards.txt` and the files in `priv/cards/` (one per cube or batch of cards, so work
+  # on different cards doesn't touch the same file). A new file there needs
+  # `mix compile --force`.
+  card_files = [
+    Path.expand("../../priv/cards.txt", __DIR__)
+    | Enum.sort(Path.wildcard(Path.expand("../../priv/cards/*.txt", __DIR__)))
+  ]
+
+  for file <- card_files, do: @external_resource(file)
+
+  %{cards: cards, tokens: tokens, faces: faces} =
+    card_files
+    |> Enum.map(&Doppelgang.Oracle.read!/1)
+    |> Enum.reduce(fn %{cards: c, tokens: t, faces: f}, acc ->
+      %{
+        cards: Map.merge(acc.cards, c, fn name, _, _ -> raise "#{name} is in two card files" end),
+        tokens: Map.merge(acc.tokens, t),
+        faces: Map.merge(acc.faces, f)
+      }
+    end)
+
   @tokens tokens
 
   # Built into structs here rather than on every `get/1`: the engine looks cards up a lot

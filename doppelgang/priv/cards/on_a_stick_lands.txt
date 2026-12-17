@@ -1,0 +1,1 @@
+# On a Stick cards (on_a_stick_lands), laid out like priv/cards.txt.
