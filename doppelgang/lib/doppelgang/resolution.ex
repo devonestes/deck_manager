@@ -62,6 +62,7 @@ defmodule Doppelgang.Resolution do
     Characteristics,
     Combat,
     Condition,
+    Copy,
     Damage,
     Decision,
     Mana,
@@ -1132,6 +1133,16 @@ defmodule Doppelgang.Resolution do
   # "That much": the damage that triggered the ability.
   defp amount(_s, spell, :event), do: (spell.ability && Map.get(spell.ability, :amount)) || 0
 
+  # 702.157a: times the source's squad cost was paid, as it last existed if it's gone.
+  defp amount(s, spell, {:times_paid, kind}) do
+    id = spell.ability.source
+
+    case State.permanent(s, id) || get_in(s.last_known, [id, :object]) do
+      %Object{paid: paid} -> Map.get(paid, kind, 0)
+      nil -> 0
+    end
+  end
+
   defp amount(s, spell, :chosen_power) do
     case spell.chosen do
       {:permanent, id, power} ->
@@ -1348,6 +1359,19 @@ defmodule Doppelgang.Resolution do
       nil ->
         apply_effect(s, effect, spell, nil)
 
+      # The token this ability just created ("create a token that's a copy of ... It gains
+      # haste"), if it's still on the battlefield.
+      :token ->
+        case Enum.find(s.events, &match?({:create_token, _, _, _}, &1)) do
+          {:create_token, _, _, id} ->
+            if State.permanent(s, id),
+              do: apply_effect(s, effect, spell, {:permanent, id}),
+              else: s
+
+          nil ->
+            s
+        end
+
       # The card a leaves-the-battlefield ability's source (or the creature its source
       # enchanted) became in its owner's graveyard, if it's still there (400.7).
       which when which in [:source_card, :subject_card] ->
@@ -1537,6 +1561,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:reflexive, _trigger}), do: nil
   defp target_index({:mobilize, _n, _token}), do: :you
   defp target_index({:create_attacking_tokens, _n, _token}), do: :you
+  defp target_index({:create_copies, _n, _what, _except, _to}), do: :you
   defp target_index({:sacrifice, i}), do: i
   defp target_index({:sacrifice_at, _when}), do: :source
   defp target_index({:exploit}), do: :you
@@ -2472,6 +2497,30 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  # 707.2: tokens that are copies of an object, as it is now or as it last existed on the
+  # battlefield (608.2h); none if it was never there or a target was illegal.
+  defp apply_effect(s, {:create_copies, n, what, except, to}, spell, {:player, p}) do
+    case copied(s, spell, what) do
+      nil ->
+        s
+
+      card ->
+        copy = Copy.of(card, except)
+        s = create_tokens(s, p, n, copy.name, to != nil, copy)
+        made = s.battlefield |> Enum.take(-n) |> Enum.map(& &1.id)
+
+        if to == :attacking and
+             s.step in [
+               :declare_attackers,
+               :declare_blockers,
+               :first_strike_damage,
+               :combat_damage
+             ],
+           do: %{s | attackers: s.attackers ++ made},
+           else: s
+    end
+  end
+
   # 111.1: tokens are created on the battlefield under the spell controller's control.
   defp apply_effect(s, {:create_tokens, n, name}, _spell, {:player, p}),
     do: create_tokens(s, p, n, name, false)
@@ -2749,11 +2798,40 @@ defmodule Doppelgang.Resolution do
     |> State.event({:put_onto_battlefield, p, back.name, o.id})
   end
 
-  defp create_tokens(s, p, n, name, tapped) do
+  defp copied(s, spell, what) do
+    id =
+      case what do
+        :source -> spell.ability && spell.ability.source
+        :subject -> spell.ability && spell.ability.subject
+        :attached -> spell.ability && attached_to(s, spell.ability.source)
+        i when is_integer(i) -> copied_target(s, spell, i)
+      end
+
+    case id && (State.permanent(s, id) || get_in(s.last_known, [id, :object])) do
+      %Object{card: card} -> card
+      nil -> nil
+    end
+  end
+
+  defp attached_to(s, id) do
+    case State.permanent(s, id) || get_in(s.last_known, [id, :object]) do
+      %Object{attached_to: attached} -> attached
+      nil -> nil
+    end
+  end
+
+  defp copied_target(s, spell, i) do
+    case Enum.at(spell.targets, i) do
+      {:permanent, id} = target -> if legal_target?(s, spell, i, target), do: id
+      _ -> nil
+    end
+  end
+
+  defp create_tokens(s, p, n, name, tapped, card \\ nil) do
     Enum.reduce(1..n//1, s, fn _, s ->
       token = %Object{
         id: s.next_id,
-        card: Card.token(name),
+        card: card || Card.token(name),
         owner: p,
         controller: p,
         token: true,

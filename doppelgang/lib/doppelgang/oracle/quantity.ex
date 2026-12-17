@@ -13,6 +13,7 @@ defmodule Doppelgang.Oracle.Quantity do
       each     := "for each" count
       count    := [counter] counter(s) "on ~"
                 | "opponents you attacked this turn"
+                | "time its squad cost was paid"
                 | object "you attacked with this turn"
                 | object ("in your graveyard" | "in your hand" | "on the battlefield")
                 | object                    (permanents: "artifacts you control")
@@ -31,6 +32,8 @@ defmodule Doppelgang.Oracle.Quantity do
     * `{:count, requirement}`: permanents on the battlefield that meet a
       `Doppelgang.Target` requirement
     * `:attacked_with`: creatures you attacked with this turn
+    * `{:times_paid, kind}`: times the source's optional additional cost
+      `kind` was paid as it was cast (`Doppelgang.Object`'s `paid`)
 
   Which of them a rule can use is the reader's to say: a cost reduction,
   a static ability's "for each" and a resolving effect count different
@@ -38,6 +41,9 @@ defmodule Doppelgang.Oracle.Quantity do
   """
 
   alias Doppelgang.Oracle.{Lexer, Object, Words}
+
+  # Optional additional costs that may be paid any number of times (`Object.paid`).
+  @paid_costs %{"squad" => :squad}
 
   @type_atoms Map.values(Words.types())
 
@@ -101,6 +107,18 @@ defmodule Doppelgang.Oracle.Quantity do
   """
   @spec count([Lexer.token()]) :: {:ok, term(), [Lexer.token()]} | :error
   def count(tokens)
+
+  # 702.157a: "for each time its squad cost was paid".
+  def count([
+        {:word, "time"},
+        {:word, "its"},
+        {:word, keyword},
+        {:word, "cost"},
+        {:word, "was"},
+        {:word, "paid"} | rest
+      ])
+      when is_map_key(@paid_costs, keyword),
+      do: {:ok, {:times_paid, @paid_costs[keyword]}, rest}
 
   # "+1/+1 counters on ~", "a counter on ~".
   def count([{:plural, {:counter, kind}} | rest]), do: on_self({:source_counters, kind}, rest)

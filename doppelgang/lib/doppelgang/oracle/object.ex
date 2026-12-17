@@ -9,7 +9,7 @@ defmodule Doppelgang.Oracle.Object do
                   | "any target"
       determiner := ["each of"] count ["other"] "target" | "another target"
                   | "one other target"
-                  | "each" | "all" | "a" | "an" | "another" | "one or more" | N
+                  | "each" | "all" | "a" | "an" | "any" | "another" | "one or more" | N
                   | (nothing: "creatures you control")
       count      := (nothing: one) | N | "up to" N | "any number of" | "one or two"
       adjective  := colour ["or" colour] | non-X | "tapped" | "untapped"
@@ -30,7 +30,7 @@ defmodule Doppelgang.Oracle.Object do
                   | "with mana value N or less" | "with mana value X"
                   | "with" keyword | "without" keyword | "other than ~"
                   | "with a" counter "on it" | "with" counters "on them"
-                  | "with counters on them"
+                  | "with counters on them" | "on the battlefield"
 
   `parse/1` reads the longest object at the start of a token list and
   returns it with the tokens after it; `requirement/1` turns it into the
@@ -188,7 +188,7 @@ defmodule Doppelgang.Oracle.Object do
   defp other_determiner([{:word, "another"} | rest]),
     do: {%__MODULE__{determiner: :a, other: true}, rest}
 
-  defp other_determiner([{:word, a} | rest]) when a in ["a", "an"],
+  defp other_determiner([{:word, a} | rest]) when a in ["a", "an", "any"],
     do: {%__MODULE__{determiner: :a}, rest}
 
   defp other_determiner([{:number, 1}, {:word, "or"}, {:word, "more"} | rest]),
@@ -323,6 +323,11 @@ defmodule Doppelgang.Oracle.Object do
   defp separator(_, _), do: :error
 
   ## Qualifiers
+
+  # "Any creature on the battlefield": a permanent, as every requirement here is unless it
+  # says what zone.
+  defp qualifiers([{:word, "on"}, {:word, "the"}, {:word, "battlefield"} | rest], acc, other),
+    do: qualifiers(rest, acc, other)
 
   defp qualifiers(tokens, acc, other) do
     case qualifier(tokens) do

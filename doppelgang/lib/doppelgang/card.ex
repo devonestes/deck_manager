@@ -319,7 +319,14 @@ defmodule Doppelgang.Card do
     cda: nil,
     prevents: [],
     plot: nil,
-    madness: nil
+    madness: nil,
+    # 707: the card a copy was before it became one (`Doppelgang.Copy`).
+    original: nil,
+    enters_as_copy: nil,
+    offspring: nil,
+    squad: nil,
+    prototype: nil,
+    prototyped: false
   ]
 
   defstruct @fields
@@ -596,6 +603,24 @@ defmodule Doppelgang.Card do
   """
   def bestowed(%__MODULE__{} = card),
     do: %{card | types: [:enchantment], subtypes: [:aura], enchant: :creature, bestowed: true}
+
+  @doc """
+  The card as a spell cast this way: bestowed (`bestowed/1`), prototyped
+  (`prototyped/1`), or as it is.
+  """
+  def cast_as(card, :bestow), do: bestowed(card)
+  def cast_as(card, :prototype), do: prototyped(card)
+  def cast_as(card, _method), do: card
+
+  @doc """
+  702.160a, 718.3b: a card cast prototyped has its prototype's mana cost,
+  power and toughness, and the colours of that mana cost; it keeps its
+  other characteristics. `prototyped` marks it; it's the printed card again
+  anywhere but on the stack and the battlefield (718.4), and its copiable
+  values are the prototyped ones (718.3c).
+  """
+  def prototyped(%__MODULE__{prototype: %{cost: cost, power: p, toughness: t}} = card),
+    do: %{card | mana_cost: cost, power: p, toughness: t, colours: nil, prototyped: true}
 
   @doc """
   702.176a: a permanent cast for its impending cost (`impending` is its

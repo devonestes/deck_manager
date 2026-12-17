@@ -27,6 +27,8 @@ defmodule Doppelgang.Condition do
       `:infinity`)
     * `:cast`: the object (a permanent) was cast ("if you cast it");
     * `:kicked`: the object (a permanent spell) was kicked (702.33d);
+    * `{:paid, kind}`: its optional additional cost `kind` was paid as it
+      was cast ("if its offspring cost was paid", 702.175a);
       `{:x_at_least, n}`: its X was n or more
     * `:creature_died_this_turn` (morbid), `:you_attacked_this_turn` (raid),
       `:opponent_lost_life_this_turn`, `:another_creature_entered_this_turn`,
@@ -147,6 +149,7 @@ defmodule Doppelgang.Condition do
   end
 
   def holds?(_game, :kicked, _player, object), do: object.kicked
+  def holds?(_game, {:paid, kind}, _player, object), do: Map.get(object.paid, kind, 0) > 0
 
   def holds?(_game, {:mana_spent_of, colour, n}, _player, object),
     do: object != nil and Map.get(object.spent, colour, 0) >= n

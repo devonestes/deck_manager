@@ -64,7 +64,7 @@ defmodule Doppelgang.State do
   `Doppelgang.Triggers`).
   """
 
-  alias Doppelgang.{Card, Characteristics, Object, Player}
+  alias Doppelgang.{Card, Characteristics, Copy, Object, Player}
 
   defstruct players: %{},
             order: [],
@@ -225,16 +225,20 @@ defmodule Doppelgang.State do
     resolves? = from == :stack and to == :battlefield
     # 715.4, 712.8a: an Adventure spell's or a transformed permanent's card is its whole card
     # again (front face up) in its new zone.
-    card = if object.card.whole, do: Card.whole(object.card), else: object.card
+    # 400.7, 707: a copy is its own card again.
+    card = Copy.original(object.card)
+    card = if card.whole, do: Card.whole(card), else: card
     object = %{object | card: face || card}
 
     # 702.103b, 702.103f: a bestowed card is the printed card again anywhere but on the
     # battlefield.
-    # 702.176a: so is an impended one.
+    # 702.176a: so is an impended one; 718.4: a prototyped one is anywhere but the stack and
+    # the battlefield.
     card =
-      if (Map.get(object.card, :bestowed) and not resolves?) or Map.get(object.card, :impended),
-        do: Card.get_any(object.card.name),
-        else: object.card
+      if ((object.card.bestowed or object.card.prototyped) and not resolves?) or
+           object.card.impended,
+         do: Card.get_any(object.card.name),
+         else: object.card
 
     object = %{
       object
@@ -254,6 +258,7 @@ defmodule Doppelgang.State do
         echo: to == :battlefield and object.card.echo != nil,
         entered: if(to == :battlefield, do: s.turn),
         kicked: resolves? and object.kicked,
+        paid: if(resolves?, do: object.paid, else: %{}),
         spent: if(resolves?, do: object.spent, else: %{}),
         cast: resolves? and not object.copy,
         unearthed: false,
@@ -272,7 +277,8 @@ defmodule Doppelgang.State do
         may_cast: nil,
         colour: nil,
         pay_life_or_tap: if(to == :battlefield, do: pay_life_or_tap(card)),
-        prepared: to == :battlefield and card.enters_prepared
+        prepared: to == :battlefield and card.enters_prepared,
+        copy_choice: if(to == :battlefield, do: card.enters_as_copy)
     }
 
     {object, put(%{s | next_id: s.next_id + 1}, p, to, object, position)}

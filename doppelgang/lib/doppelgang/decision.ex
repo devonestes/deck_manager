@@ -57,7 +57,9 @@ defmodule Doppelgang.Decision do
       `:no_kick`; offered only if it could pay both
     * `:buyback` (702.27): `:buyback` or `:no_buyback`; `:bargain`
       (702.166): `:bargain` or `:no_bargain`; `:replicate` (702.56):
-      `{:replicate, times}`, most first. Each offered only if it could pay.
+      `{:replicate, times}`, most first; `:offspring` (702.175): `{:offspring,
+      1}` (pay) or `{:offspring, 0}`; `:squad` (702.157): `{:squad, times}`,
+      most first. Each offered only if it could pay.
     * `:choose_x` (107.3a, a spell or ability with X in its cost): `{:x, n}`,
       most first, each one it could pay for (and choose targets for)
     * `:target` for "any number of targets" (601.2c) also offers `:done`

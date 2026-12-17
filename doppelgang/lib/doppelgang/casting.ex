@@ -18,7 +18,9 @@ defmodule Doppelgang.Casting do
        (702.27, kind `:buyback`, `:buyback` or `:no_buyback`), bargain
        (702.166, kind `:bargain`, `:bargain` or `:no_bargain`), how many
        times to pay replicate (702.56, kind `:replicate`, `{:replicate,
-       n}`), entwine (702.42, kind `:entwine`, `:entwine` choosing every
+       n}`), offspring (702.175, kind `:offspring`, `{:offspring, 1 | 0}`),
+       how many times to pay squad (702.157, kind `:squad`, `{:squad, n}`),
+       entwine (702.42, kind `:entwine`, `:entwine` choosing every
        mode, or `:no_entwine`), the modes of a modal spell (700.2, kind `:choose_modes`,
        `{:modes, [index]}`, with escalate or spree costs for them).
     2. Targets (601.2c, kind `:target`), only for the modes chosen. An "up
@@ -216,7 +218,7 @@ defmodule Doppelgang.Casting do
   # whose costs (escalate, spree) can be paid.
   @doc "Whether `p` could choose every target and pay every cost to cast this card this way."
   def castable?(s, p, %{card: card} = object, method) do
-    card = if method == :bestow, do: Card.bestowed(card), else: card
+    card = Card.cast_as(card, method)
     {mana, costs} = reduced(s, p, card, costs(card, method))
 
     can_pay?(s, p, costs, nil, object.id, delved(s, p, card, with_x(mana, 0))) and
@@ -611,6 +613,16 @@ defmodule Doppelgang.Casting do
   defp unwrap(requirement), do: requirement
 
   defp announcement(_s, _p, _spell, _costs, :kicker), do: {:kicker, [:kick, :no_kick]}
+
+  defp announcement(_s, _p, _spell, _costs, :offspring),
+    do: {:offspring, [{:offspring, 1}, {:offspring, 0}]}
+
+  # Most first.
+  defp announcement(s, p, spell, {mana, _}, :squad) do
+    n = max_times(s, p, spell.card, mana, spell.card.squad)
+    {:squad, for(k <- n..0//-1, do: {:squad, k})}
+  end
+
   defp announcement(_s, _p, _spell, _costs, :buyback), do: {:buyback, [:buyback, :no_buyback]}
   defp announcement(_s, _p, _spell, _costs, :bargain), do: {:bargain, [:bargain, :no_bargain]}
   defp announcement(_s, _p, _spell, _costs, :entwine), do: {:entwine, [:entwine, :no_entwine]}
@@ -971,7 +983,7 @@ defmodule Doppelgang.Casting do
           | cast_from: zone,
             cast_with: if(method != :normal, do: method),
             flashback: method == :flashback,
-            card: if(method == :bestow, do: Card.bestowed(spell.card), else: spell.card)
+            card: Card.cast_as(spell.card, method)
         }
       end)
 
@@ -1003,6 +1015,8 @@ defmodule Doppelgang.Casting do
       card.buyback && :buyback,
       card.bargain && :bargain,
       card.replicate && :replicate,
+      card.offspring && :offspring,
+      card.squad && :squad,
       card.entwine && :entwine,
       Card.mode_choices(card) && :modes,
       :x
@@ -1063,6 +1077,9 @@ defmodule Doppelgang.Casting do
 
         :replicate ->
           afford.(card.replicate)
+
+        kind when kind in [:offspring, :squad] ->
+          afford.(Map.fetch!(card, kind))
 
         # Only if it could also choose targets for every mode.
         :entwine ->
@@ -1129,6 +1146,12 @@ defmodule Doppelgang.Casting do
         {:bargain, :bargain} ->
           s = State.update_spell(s, id, &%{&1 | bargained: true})
           {s, mana, [{:sacrifice_a, @bargain} | costs]}
+
+        # 702.175a offspring (once), 702.157a squad (any number of times): optional
+        # additional costs.
+        {kind, {kind, n}} when kind in [:offspring, :squad] ->
+          s = State.update_spell(s, id, &%{&1 | paid: Map.put(&1.paid, kind, n)})
+          {s, mana ++ List.flatten(List.duplicate(Map.fetch!(card, kind), n)), costs}
 
         {:replicate, {:replicate, n}} ->
           s = State.update_spell(s, id, &%{&1 | replicated: n})

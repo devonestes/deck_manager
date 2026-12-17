@@ -656,6 +656,24 @@ defmodule Doppelgang.Oracle do
 
         {Map.put(card, key, mana_cost(cost)), spell_text, tokens}
 
+      # 702.175a offspring, 702.157a squad: optional additional costs (paid once, or any
+      # number of times), and the triggered ability that makes copies for them.
+      match = Regex.run(~r/^(Offspring|Squad) ((?:\{[^}]+\})+)$/, line) ->
+        [_, keyword, cost] = match
+
+        {key, text} =
+          case keyword do
+            "Offspring" ->
+              {:offspring,
+               "When ~ enters, if its offspring cost was paid, create a token that's a copy of it, except it's 1/1."}
+
+            "Squad" ->
+              {:squad,
+               "When ~ enters, if its squad cost was paid, create a token that's a copy of it for each time its squad cost was paid."}
+          end
+
+        line(text, spell?, {Map.put(card, key, mana_cost(cost)), spell_text, tokens})
+
       # 118.9: alternative costs, from the hand. 702.74a evoke, 702.137a spectacle ("if an
       # opponent lost life this turn"), 702.152a blitz, 702.185a warp.
       match = Regex.run(~r/^(Evoke|Spectacle|Blitz|Warp) ((?:\{[^}]+\})+)$/, line) ->
@@ -672,6 +690,23 @@ defmodule Doppelgang.Oracle do
         condition = if kind == :spectacle, do: :opponent_lost_life
         alternative = %{kind: kind, cost: [{:mana, mana_cost(cost)}], condition: condition}
         {add(card, :alternative_costs, [alternative]), spell_text, tokens}
+
+      # 702.160a: prototype, casting it with another mana cost, power and toughness
+      # (`Card.prototyped/1`).
+      match = Regex.run(~r/^Prototype ((?:\{[^}]+\})+) — (\d+)\/(\d+)$/, line) ->
+        [_, cost, power, toughness] = match
+        cost = mana_cost(cost)
+
+        prototype = %{
+          cost: cost,
+          power: String.to_integer(power),
+          toughness: String.to_integer(toughness)
+        }
+
+        alternative = %{kind: :prototype, cost: [{:mana, cost}], condition: nil}
+
+        {card |> Map.put(:prototype, prototype) |> add(:alternative_costs, [alternative]),
+         spell_text, tokens}
 
       # 702.74a: evoke with a cost that isn't mana ("Evoke—Exile a white card from your hand").
       match = Regex.run(~r/^Evoke—(.+?)\.?$/, line) ->
@@ -3546,6 +3581,18 @@ defmodule Doppelgang.Oracle do
     case acted_on(effect.object, ctx, text) do
       {:ok, what, ctx} -> emit(ctx, {:gain_control, what})
       _ -> nil
+    end
+  end
+
+  # 707.2, 111.1: tokens that are copies of an object (`Doppelgang.Copy`); "it" after is
+  # the token.
+  defp verb_effect(%Effect{verb: :create, token: %{copy_of: of, except: except}} = e, text, ctx) do
+    case acted_on(of, ctx, text) do
+      {:ok, what, ctx} ->
+        emit(%{ctx | it: :token}, {:create_copies, effect_amount(e.amount), what, except, e.to})
+
+      _ ->
+        nil
     end
   end
 
