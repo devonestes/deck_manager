@@ -15,7 +15,8 @@ defmodule Doppelgang.Oracle.Quantity do
                 | "opponents you attacked this turn"
                 | "time its squad cost was paid"
                 | object "you attacked with this turn"
-                | object ("in your graveyard" | "in your hand" | "on the battlefield")
+                | object ("in your graveyard" | "in your hand" | "in all graveyards"
+                         | "on the battlefield")
                 | object                    (permanents: "artifacts you control")
 
   Amounts are the terms `Doppelgang.Card` documents and
@@ -28,7 +29,8 @@ defmodule Doppelgang.Oracle.Quantity do
     * `{:if, :you_attacked_this_turn, 1}`: opponents you attacked (with two
       players, one if you attacked)
     * `{:graveyard_cards, types | :any}`, `{:hand_cards, :any}`: cards of
-      those types in that zone of yours
+      those types in that zone of yours; `{:all_graveyard_cards, types}` in
+      every player's graveyard
     * `{:count, requirement}`: permanents on the battlefield that meet a
       `Doppelgang.Target` requirement
     * `:attacked_with`: creatures you attacked with this turn
@@ -149,12 +151,23 @@ defmodule Doppelgang.Oracle.Quantity do
     end
   end
 
+  defp all_graveyards(object, rest) do
+    with true <- object.adjectives == [] and object.qualifiers == [] and not object.other,
+         {:ok, types} <- card_types(object.nouns),
+         do: {:ok, {:all_graveyard_cards, types}, rest},
+         else: (_ -> :error)
+  end
+
   defp on_self(q, [{:word, "on"}, :self | rest]), do: {:ok, q, rest}
   defp on_self(_q, _rest), do: :error
 
   # There are no Spacecraft yet: "creatures and/or Spacecraft you control" counts creatures.
   defp drop_spacecraft([first | rest]),
     do: [first | Enum.reject(rest, &(&1 == [{:subtype, :spacecraft}]))]
+
+  # "Creature cards in all graveyards".
+  defp counted(object, [{:word, "in"}, {:word, "all"}, {:word, "graveyards"} | rest]),
+    do: all_graveyards(object, rest)
 
   defp counted(object, [{:word, "in"}, {:word, "your"}, {:word, zone} | rest])
        when zone in ["graveyard", "hand"] do

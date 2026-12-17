@@ -1409,7 +1409,7 @@ defmodule Doppelgang.Oracle do
         {add(card, :abilities, [outlast]), spell_text, tokens}
 
       static = static_ability(line) ->
-        {add(card, :statics, [static]), spell_text, tokens}
+        {add(card, :statics, List.wrap(static)), spell_text, tokens}
 
       match = Regex.run(~r/^~ enters tapped with #{@number} (\w+) counters on it\.$/, line) ->
         [_, n, kind] = match
@@ -1672,6 +1672,9 @@ defmodule Doppelgang.Oracle do
       {:ok, {:graveyard_cards, types}} ->
         Map.put(static, :per_card, {:graveyard, types})
 
+      {:ok, {:all_graveyard_cards, types}} ->
+        Map.put(static, :per_card, {:all_graveyards, types})
+
       {:ok, {:count, requirement}} ->
         Map.put(static, :per_permanent, per_permanent(requirement, text))
 
@@ -1919,6 +1922,7 @@ defmodule Doppelgang.Oracle do
   # "Vehicles you control", or a lord's subjects ("other Wolves and Werewolves you
   # control"). Nil for a subject that isn't one.
   defp static_subject("~"), do: :self
+  defp static_subject("enchanted creature"), do: :attached
 
   defp static_subject(subject) do
     case Object.read(subject) do
@@ -2009,6 +2013,25 @@ defmodule Doppelgang.Oracle do
     # "Creatures you control also get +1/+0 ...": a second ability like the first.
     rest = String.replace(rest, ~r/^(\S.*? you control) also /, "\\1 ")
 
+    # 107.3: "gets +X/+X, where X is the number of ...", counted all the time, is "gets
+    # +1/+1 for each ...".
+    rest =
+      case Regex.run(~r/^(.+) ([+-])X\/([+-])X, where X is the number of (.+)\.$/, rest) do
+        [_, before, p, t, counted] -> "#{before} #{p}1/#{t}1 for each #{counted}."
+        nil -> rest
+      end
+
+    # "This creature and enchanted creature each get ...": an ability for each.
+    case Regex.run(~r/^(~|enchanted creature) and (enchanted creature|~) each (get .+)$/, rest) do
+      [_, a, b, get] when during == nil ->
+        Enum.map([a, b], &static_ability(upper_first(&1) <> " " <> get))
+
+      _ ->
+        static_ability_of(line, during, rest)
+    end
+  end
+
+  defp static_ability_of(line, during, rest) do
     # "~ can't attack or block unless there are four or more card types among cards in your
     # graveyard": the restriction applies while the condition doesn't hold.
     case Regex.run(~r/^~ (can't (?:attack or block|attack|block)) unless (.+)\.$/, rest) do
@@ -2461,6 +2484,7 @@ defmodule Doppelgang.Oracle do
   end
 
   defp lower_first(text), do: String.replace(text, ~r/^[A-Z]/, &String.downcase/1)
+  defp upper_first(text), do: String.replace(text, ~r/^[a-z]/, &String.upcase/1)
 
   defp sentences([], ctx), do: ctx
 

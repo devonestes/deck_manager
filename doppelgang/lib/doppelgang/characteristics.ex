@@ -387,10 +387,22 @@ defmodule Doppelgang.Characteristics do
   defp per_counter(static, _a), do: static
 
   # "Gets +1/+1 for each creature card in your graveyard", "gets -1/-1 for each card in your
-  # hand": times the cards in that zone of the source's controller. A player's view has
+  # hand": times the cards in that zone of the source's controller ("in all graveyards":
+  # every player's). A player's view has
   # only the size of an opponent's hand. "For each other artifact you control": times its
   # controller's permanents of that printed type, so that this doesn't ask what statics
   # make something.
+  defp per_card(%{per_card: {:all_graveyards, types}} = static, game, _a) do
+    n =
+      for {_, player} <- game.players,
+          o <- player.graveyard,
+          types == :any or Enum.any?(types, &(&1 in o.card.types)),
+          reduce: 0,
+          do: (n -> n + 1)
+
+    %{static | power: static.power * n, toughness: static.toughness * n}
+  end
+
   defp per_card(%{per_card: {zone, types}} = static, game, a) do
     n =
       case Map.fetch!(game.players[a.controller], zone) do

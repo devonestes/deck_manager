@@ -477,4 +477,24 @@ defmodule Doppelgang.OnAStickR3KeywordsTest do
       assert Enum.any?(State.hand(s, first), &(&1.card.name == "Golgari Grave-Troll"))
     end
   end
+
+  describe "Nighthowler" do
+    test "it and the creature it enchants get +1/+1 for each creature card in all graveyards" do
+      {s, first, second} = start()
+      {_, s} = in_graveyard(s, first, "Grizzly Bears")
+      {_, s} = in_graveyard(s, second, "Grizzly Bears")
+      {howler, s} = put(s, first, "Nighthowler")
+      assert Doppelgang.Characteristics.power_toughness(s, State.permanent(s, howler)) == {2, 2}
+
+      {bears, s} = put(s, first, "Grizzly Bears")
+
+      {_, s} =
+        put(s, first, "Nighthowler",
+          card: Card.bestowed(Card.get("Nighthowler")),
+          attached_to: bears
+        )
+
+      assert Doppelgang.Characteristics.power_toughness(s, State.permanent(s, bears)) == {4, 4}
+    end
+  end
 end
