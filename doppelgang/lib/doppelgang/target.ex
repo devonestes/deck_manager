@@ -44,9 +44,11 @@ defmodule Doppelgang.Target do
     * `:attacking_or_blocking`, `:attacking`, `:blocking`
     * `:tapped`, `:untapped`
     * `{:max_power, n}`, `{:max_mana_value, n}`: "with power n or less";
+      `{:min_power, n}`: "with power n or greater"
       `{:mana_value, n}`: "with mana value X", `n` being `:x` until X is chosen
     * `{:without, keyword}`: "without flying"
-    * `{:subtype, subtype}`: "target Forest" is `{:subtype, :forest}`
+    * `{:subtype, subtype}`: "target Forest" is `{:subtype, :forest}`;
+      `{:not_subtype, subtype}`: "non-Giant"
     * `:modified`: with counters on it, equipped or enchanted by an Aura its
       controller controls (700.9)
 
@@ -284,8 +286,14 @@ defmodule Doppelgang.Target do
   defp holds?(game, o, {:subtype, subtype}, _caster, _source),
     do: subtype in Characteristics.subtypes(game, o)
 
+  defp holds?(game, o, {:not_subtype, subtype}, _caster, _source),
+    do: subtype not in Characteristics.subtypes(game, o)
+
   defp holds?(game, o, {:max_power, n}, _caster, _source),
     do: Characteristics.creature?(game, o) and Characteristics.power(game, o) <= n
+
+  defp holds?(game, o, {:min_power, n}, _caster, _source),
+    do: Characteristics.creature?(game, o) and Characteristics.power(game, o) >= n
 
   defp holds?(game, o, {:max_mana_value, n}, _caster, _source),
     do: mana_value(game, o) <= n

@@ -22,3 +22,19 @@ When this creature enters, choose one —
 • Create a 1/1 white Bird creature token with flying.
 • Return another target nonland permanent to its owner's hand.
 • Draw a card.
+
+Giant Killer {W}
+Creature — Human Peasant 1/2
+{1}{W}, {T}: Tap target creature.
+//
+Chop Down {2}{W}
+Instant — Adventure
+Destroy target creature with power 4 or greater. (Then exile this card. You may cast the creature later from exile.)
+
+Realm-Cloaked Giant {5}{W}{W}
+Creature — Giant 7/7
+Vigilance
+//
+Cast Off {3}{W}{W}
+Sorcery — Adventure
+Destroy all non-Giant creatures. (Then exile this card. You may cast the creature later from exile.)

@@ -1323,6 +1323,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:grant, _keywords, i}), do: i
   defp target_index({:put_counters, _kind, _n, i}), do: i
   defp target_index({:destroy, i}), do: i
+  defp target_index({:destroy_all, _requirement}), do: :you
   defp target_index({:exile, i}), do: i
   defp target_index({:return_to_hand, i}), do: i
   defp target_index({:return_chosen, _requirement}), do: :you
@@ -2019,6 +2020,18 @@ defmodule Doppelgang.Resolution do
     if State.creatures(s, p) == [],
       do: s,
       else: {:choice, {:exploit, p, spell.ability.source, spell.card.name}}
+  end
+
+  # 701.8a: "destroy all ...": every permanent that fits, at once (one moment: they see
+  # each other die, 603.10a).
+  defp apply_effect(s, {:destroy_all, requirement}, spell, {:player, p}) do
+    for(o <- s.battlefield, Target.matches?(s, o, requirement, p, spell.id), do: o.id)
+    |> Enum.reduce(s, fn id, s ->
+      case State.permanent(s, id) do
+        nil -> s
+        o -> State.destroy(s, o)
+      end
+    end)
   end
 
   # 701.8b: an indestructible permanent can't be destroyed (`State.destroy/2`).

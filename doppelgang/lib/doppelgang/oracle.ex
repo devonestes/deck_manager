@@ -105,7 +105,7 @@ defmodule Doppelgang.Oracle do
   # "target ..." as printed: what's targeted (115), see `Doppelgang.Target`. This only
   # finds where the phrase ends; `requirement/1` reads it, word by word.
   @target_suffix "(?: from your graveyard| from a graveyard| from graveyards| an opponent controls| you control| you don't control| defending player controls" <>
-                   "| with (?:total power and toughness|power|mana value) \\d+ or less| with mana value X| without flying)"
+                   "| with (?:total power and toughness|power|mana value) \\d+ or less| with power \\d+ or greater| with mana value X| without flying)"
   @target "(?:any target|(?:another )?target [a-z, ]*?" <>
             "(?:creature|artifact|enchantment|land|permanent|player|opponent|spell or ability|spell|card|planeswalker|Plains|Island|Swamp|Mountain|Forest)" <>
             "#{@target_suffix}*)"
@@ -2957,6 +2957,10 @@ defmodule Doppelgang.Oracle do
         {who, ctx} = player(who, ctx)
         emit(ctx, {:pump_each, String.to_integer(power), String.to_integer(toughness), who})
 
+      # 701.8a: "destroy all non-Giant creatures": each such permanent, at once (608.2c).
+      match = Regex.run(~r/^destroy all ([\w -]+?)s$/, text) ->
+        emit(ctx, {:destroy_all, requirement("target " <> Enum.at(match, 1))})
+
       # Two targets with the same requirement ("exile two target nonartifact creatures").
       match = Regex.run(~r/^(destroy|exile) two (target [a-z, ]+?)s$/, text) ->
         [_, verb, what] = match
@@ -3276,7 +3280,7 @@ defmodule Doppelgang.Oracle do
   # and suffixes filter it.
   defp requirement(phrase) do
     case Regex.run(
-           ~r/^(another )?target ((?:(?:attacking or blocking|non\w+|tapped|untapped|attacking|blocking|modified|white|blue|black|red|green) )*)(.+?)((?:#{@target_suffix})*)$/,
+           ~r/^(another )?target ((?:(?:attacking or blocking|non-?\w+|tapped|untapped|attacking|blocking|modified|white|blue|black|red|green) )*)(.+?)((?:#{@target_suffix})*)$/,
            phrase
          ) do
       [_, another, adjectives, nouns | suffixes] ->
@@ -3388,13 +3392,14 @@ defmodule Doppelgang.Oracle do
   end
 
   defp limit(text) do
-    [_, what, n] = Regex.run(~r/^(.+) (\d+) or less$/, text)
+    [_, what, n, bound] = Regex.run(~r/^(.+) (\d+) or (less|greater)$/, text)
     n = String.to_integer(n)
 
-    case what do
-      "total power and toughness" -> {:max_total_power_toughness, n}
-      "power" -> {:max_power, n}
-      "mana value" -> {:max_mana_value, n}
+    case {what, bound} do
+      {"total power and toughness", "less"} -> {:max_total_power_toughness, n}
+      {"power", "less"} -> {:max_power, n}
+      {"power", "greater"} -> {:min_power, n}
+      {"mana value", "less"} -> {:max_mana_value, n}
     end
   end
 
@@ -3404,6 +3409,10 @@ defmodule Doppelgang.Oracle do
   defp prefix("blocking"), do: :blocking
   defp prefix("modified"), do: :modified
   defp prefix(colour) when is_map_key(@colours, colour), do: {:colours, [@colours[colour]]}
+
+  # "non-Giant" (205.3).
+  defp prefix("non-" <> subtype),
+    do: {:not_subtype, known(@subtypes, String.downcase(subtype), "subtype")}
 
   defp prefix("non" <> word) do
     cond do
