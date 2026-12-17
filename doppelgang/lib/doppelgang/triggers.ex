@@ -407,7 +407,8 @@ defmodule Doppelgang.Triggers do
       Map.get(opts, :counter) in [nil, Map.get(info, :counter)] and
       Map.get(opts, :nth) in [nil, Map.get(info, :nth)] and
       Map.get(opts, :by) in [nil, Map.get(info, :by)] and
-      (Map.get(opts, :turn) != :opponents or s.active != l.controller)
+      (Map.get(opts, :turn) != :opponents or s.active != l.controller) and
+      Map.get(opts, :not_from, :none) != Map.get(info, :cast_from)
   end
 
   # "Whenever this deals damage" sees all the damage it deals at once; "to a player" or "to
@@ -502,7 +503,7 @@ defmodule Doppelgang.Triggers do
         _ -> {%Object{id: id, owner: p, controller: p, card: Card.get_any(name)}, []}
       end
 
-    info = %{amount: mana_spent(s, p, id), complete: false}
+    info = %{amount: mana_spent(s, p, id), complete: false, cast_from: spell.cast_from}
     [%{occurrence([:cast], spell, info) | player: p, extra: own}]
   end
 

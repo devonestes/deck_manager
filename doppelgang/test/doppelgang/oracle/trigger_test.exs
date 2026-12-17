@@ -39,6 +39,9 @@ defmodule Doppelgang.Oracle.TriggerTest do
     assert Trigger.read("~ deals combat damage to a player") ==
              {:ok, [{:deals_damage, :self, %{damage: :combat, to: :player}}]}
 
+    assert Trigger.read("another player casts a spell from anywhere other than their hand") ==
+             {:ok, [{:cast, {:spell, [{:controller, :opponent}]}, %{not_from: :hand}}]}
+
     assert Trigger.read("~ attacks for the first time each turn") ==
              {:ok, [{:attacks, :self, %{nth: 1}}]}
 

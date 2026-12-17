@@ -2342,9 +2342,10 @@ defmodule Doppelgang.Oracle do
   end
 
   # "Exile the top two cards of your library. Until the end of your next turn, you may play
-  # those cards." The permission lasts "this turn" or "until the end of your next turn".
+  # those cards." The permission lasts "this turn" or "until the end of your next turn", or
+  # "for as long as that card remains exiled" (its owner's).
   defp sentences(["exile " <> exiled = sentence, permission | rest], ctx)
-       when binary_part(permission, 0, 6) in ["you ma", "until "] do
+       when binary_part(permission, 0, 6) in ["you ma", "until ", "for as"] do
     {what, until} =
       case permission do
         "until the end of your next turn, you may play those cards" -> {:play, :next_turn}
@@ -2352,6 +2353,7 @@ defmodule Doppelgang.Oracle do
         "you may play it until the end of your next turn" -> {:play, :next_turn}
         "you may play them this turn" -> {:play, :this_turn}
         "you may cast that card until the end of your next turn" -> {:cast, :next_turn}
+        "for as long as that card remains exiled, its owner may cast it" -> {:cast, :while_exiled}
         _ -> {nil, nil}
       end
 

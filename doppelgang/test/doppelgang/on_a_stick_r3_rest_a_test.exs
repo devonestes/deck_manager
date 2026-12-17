@@ -604,4 +604,40 @@ defmodule Doppelgang.OnAStickR3RestATest do
       refute {:block, bears, binder} in options(s)
     end
   end
+
+  describe "Aerial Extortionist" do
+    test "exiles a nonland permanent its owner may cast while it's exiled; their cast draws you a card" do
+      {s, first, second} = start()
+      s = lands(s, first, "Plains", 5)
+      s = lands(s, second, "Forest", 2)
+      {bears, s} = put(s, second, "Grizzly Bears")
+      {bird, s} = give(s, first, "Aerial Extortionist")
+      s = main(s, first)
+      s = s |> cast(bird) |> resolve()
+      assert {:target, {:permanent, bears}} in options(s)
+      s = s |> act!({:target, {:permanent, bears}}) |> resolve()
+      refute on_battlefield?(s, bears)
+      [exiled] = State.player(s, second).exile
+      assert exiled.may_cast == {:may_cast, :while_exiled}
+
+      # Two turns on, its owner casts it from exile, and Extortionist's controller draws.
+      s = pass_until(s, at(4, :main1))
+      assert {:cast_with, exiled.id, :may_cast} in options(s)
+      before = hand_size(s, first)
+      s = s |> act!({:cast_with, exiled.id, :may_cast}) |> pay() |> resolve()
+      assert [_] = named(s, "Grizzly Bears")
+      assert hand_size(s, first) == before + 1
+    end
+
+    test "a spell cast from hand draws nothing" do
+      {s, first, second} = start()
+      s = lands(s, second, "Forest", 2)
+      {_bird, s} = put(s, first, "Aerial Extortionist")
+      {bears, s} = give(s, second, "Grizzly Bears")
+      s = pass_until(s, at(2, :main1))
+      before = hand_size(s, first)
+      s = s |> act!({:cast, bears}) |> pay() |> resolve()
+      assert hand_size(s, first) == before
+    end
+  end
 end

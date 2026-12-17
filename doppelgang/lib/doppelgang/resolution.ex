@@ -1915,11 +1915,23 @@ defmodule Doppelgang.Resolution do
 
   # "Exile up to one target instant or sorcery card from your graveyard. You may cast that
   # card until the end of your next turn."
+  # "Exile up to one target nonland permanent. For as long as that card remains exiled,
+  # its owner may cast it."
+  defp apply_effect(s, {:exile_may_play, _, until, what}, spell, {:permanent, id}) do
+    object = State.permanent(s, id)
+    {exiled, s} = State.leave_battlefield(s, object, :exile)
+    until = until(s, spell.controller, until)
+
+    if exiled && not object.token,
+      do: State.may_play(s, object.owner, exiled.id, until, what),
+      else: s
+  end
+
   defp apply_effect(s, {:exile_may_play, _, until, what}, spell, {:card, id}) do
     p = spell.controller
     owner = graveyard_owner(s, id)
     {exiled, s} = State.move(s, owner, :graveyard, id, :exile)
-    until = if until == :this_turn, do: s.turn, else: State.next_turn_of(s, p)
+    until = until(s, p, until)
 
     s
     |> State.event({:exile_from_graveyard, owner, exiled.card.name})
@@ -2651,6 +2663,11 @@ defmodule Doppelgang.Resolution do
 
   defp returned_as(s, id, types),
     do: State.update_permanent(s, id, &%{&1 | card: Card.retyped(&1.card, types)})
+
+  # The turn a permission lasts until the end of, for `p`.
+  defp until(s, _p, :this_turn), do: s.turn
+  defp until(s, p, :next_turn), do: State.next_turn_of(s, p)
+  defp until(_s, _p, :while_exiled), do: :while_exiled
 
   defp other_face(%Card{back: back}) when back != nil, do: Card.get(back)
   defp other_face(card), do: Card.whole(card)

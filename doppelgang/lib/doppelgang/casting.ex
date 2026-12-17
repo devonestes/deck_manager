@@ -145,6 +145,7 @@ defmodule Doppelgang.Casting do
 
   # 715.4: a card on an adventure may be cast from exile whenever it could be otherwise.
   defp may_cast_now?(_s, :on_adventure, _turn), do: true
+  defp may_cast_now?(_s, :may_cast, :while_exiled), do: true
   defp may_cast_now?(s, method, turn) when method in [:may_play, :may_cast], do: s.turn <= turn
   defp may_cast_now?(s, _method, turn), do: s.turn > turn
 

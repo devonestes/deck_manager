@@ -12,7 +12,7 @@ defmodule Doppelgang.Oracle.Trigger do
       subject := "~" ["or" object]   (object being "another ...")
                | "it"                  (after "and when": ~ again)
                | "~ or" ("enchanted" | "equipped") "creature"
-               | "you" | "an opponent" | "a player"
+               | "you" | "an opponent" | "another player" | "a player"
                | ("enchanted" | "equipped") "creature"
                | object                (`Doppelgang.Oracle.Object`)
       verb    := ("enters" | "enter") ["the battlefield"] ["tapped" | "untapped"]
@@ -29,7 +29,8 @@ defmodule Doppelgang.Oracle.Trigger do
                | ("draws" | "draw") ("their" | "your") ordinal "card each turn"
                | ("discards" | "discard" | "cycle or discard") ("a card" | "another card" | "one or more cards")
                | ("cycles" | "cycle") "~"
-               | ("casts" | "cast") ("~" | object) ["that targets ~" | "during an opponent's turn"]
+               | ("casts" | "cast") ("~" | object) ["that targets ~" | "during an opponent's turn"
+                                                   | "from anywhere other than" ("their" | "your") "hand"]
                | ("sacrifices" | "sacrifice") object
                | "exploits a creature"
 
@@ -176,6 +177,8 @@ defmodule Doppelgang.Oracle.Trigger do
   defp subject([{:word, "you"} | rest]), do: {:ok, :you, rest}
   defp subject([{:word, "an"}, {:noun, :opponent} | rest]), do: {:ok, :opponent, rest}
   defp subject([{:word, "a"}, {:noun, :player} | rest]), do: {:ok, :player, rest}
+  # With two players, "another player" is the opponent.
+  defp subject([{:word, "another"}, {:noun, :player} | rest]), do: {:ok, :opponent, rest}
 
   defp subject([{:word, attached}, {:type, :creature} | rest])
        when attached in ["enchanted", "equipped"],
@@ -351,6 +354,18 @@ defmodule Doppelgang.Oracle.Trigger do
         [{:word, "during"}, {:word, "an"}, {:word, "opponent's"}, {:word, "turn"} | rest] ->
           {:ok, {:casts, object, :opponents_turn}, rest}
 
+        # 601.2a: from the zone it was in.
+        [
+          {:word, "from"},
+          {:word, "anywhere"},
+          {:word, "other"},
+          {:word, "than"},
+          {:word, w},
+          {:word, "hand"} | rest
+        ]
+        when w in ["their", "your"] ->
+          {:ok, {:casts, object, :not_from_hand}, rest}
+
         rest ->
           {:ok, {:casts, object, nil}, rest}
       end
@@ -509,6 +524,7 @@ defmodule Doppelgang.Oracle.Trigger do
         nil -> %{}
         :opponents_turn -> %{turn: :opponents}
         :targets_self -> %{targets: :self}
+        :not_from_hand -> %{not_from: :hand}
       end
 
     case Object.requirement(object) do
