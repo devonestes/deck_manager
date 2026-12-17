@@ -257,4 +257,21 @@ defmodule Doppelgang.OnAStickTriggersTest do
       assert Enum.any?(State.hand(s, second), &(&1.card.name == "Llanowar Elves"))
     end
   end
+
+  describe "from the graveyard" do
+    test "Aftermath Analyst: all land cards back, tapped; not other cards" do
+      {s, first, _second} = start()
+      s = lands(s, first, "Forest", 4)
+      {analyst, s} = put(s, first, "Aftermath Analyst")
+      {_, s} = bury(s, first, "Island")
+      {_, s} = bury(s, first, "Swamp")
+      {_, s} = bury(s, first, "Grizzly Bears")
+      s = main(s, first)
+      s = s |> act!({:activate, analyst, 0}) |> pay() |> resolve()
+      back = for o <- s.battlefield, o.card.name in ["Island", "Swamp"], do: o
+      assert length(back) == 2 and Enum.all?(back, & &1.tapped)
+      assert "Grizzly Bears" in graveyard(s, first)
+      assert "Aftermath Analyst" in graveyard(s, first)
+    end
+  end
 end

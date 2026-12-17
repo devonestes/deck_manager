@@ -1350,6 +1350,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:untap_lands, _n}), do: :you
   defp target_index({:pump_each, _p, _t, who}), do: who
   defp target_index({:pump_every, _p, _t, _requirement}), do: nil
+  defp target_index({:return_all, _type, _tapped}), do: :you
   defp target_index({:remove_counters, _kind, _n, i}), do: i
   defp target_index({:may_remove_counters, _kind, _n, _then, i}), do: i
   defp target_index({:counters_every, _kind, _n, _requirement}), do: nil
@@ -2342,6 +2343,20 @@ defmodule Doppelgang.Resolution do
     s
     |> State.update_permanent(o.id, &%{&1 | counters: State.entering_counters(s, o)})
     |> State.event({:put_onto_battlefield, p, o.card.name, o.id})
+  end
+
+  # "Return all land cards from your graveyard to the battlefield tapped": at once.
+  defp apply_effect(s, {:return_all, type, tapped}, _spell, {:player, p}) do
+    cards = for o <- State.player(s, p).graveyard, type in o.card.types, do: o.id
+
+    Enum.reduce(cards, s, fn id, s ->
+      {o, s} = State.move(s, p, :graveyard, id, :battlefield)
+
+      s
+      |> State.update_permanent(o.id, &%{&1 | tapped: tapped or &1.tapped})
+      |> State.update_permanent(o.id, &%{&1 | counters: State.entering_counters(s, o)})
+      |> State.event({:put_onto_battlefield, p, o.card.name, o.id})
+    end)
   end
 
   # 702.49a: ninjutsu puts the card onto the battlefield from its owner's hand, tapped and

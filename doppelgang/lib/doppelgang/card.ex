@@ -172,6 +172,8 @@ defmodule Doppelgang.Card do
       source) gets +power/+toughness until end of turn ("other creatures get
       -2/-2 until end of turn"); `{:counters_every, kind, n, requirement}`
       puts n counters of that kind on each
+    * `{:return_all, type, tapped}`: every card of that type in its
+      controller's graveyard to the battlefield (tapped if `tapped`)
     * `{:remove_counters, kind, n, target}`: removes up to n counters of a
       kind (122.8); `{:may_remove_counters, kind, n, effects, target}`: "you
       may remove ... If you do, ...", offered only if it has n of them

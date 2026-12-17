@@ -2661,6 +2661,15 @@ defmodule Doppelgang.Oracle do
       text == "return a creature card at random from your graveyard to your hand" ->
         emit(ctx, {:return_random, :creature})
 
+      # "Return all land cards from your graveyard to the battlefield tapped".
+      match =
+          Regex.run(
+            ~r/^return all (\w+) cards from your graveyard to the battlefield( tapped)?$/,
+            text
+          ) ->
+        [_, type | tapped] = match
+        emit(ctx, {:return_all, known(@types, type, "card type"), tapped != []})
+
       # Retrofitted Transmogrant, from the graveyard.
       match =
           Regex.run(
