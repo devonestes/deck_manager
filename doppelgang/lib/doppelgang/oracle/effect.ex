@@ -16,6 +16,7 @@ defmodule Doppelgang.Oracle.Effect do
                   | ["the exiled card's owner creates" | "create"] N ["tapped"] token ["that's" | "that are" "tapped and attacking"]
       token      := P/T colour* subtype+ ["artifact" | "enchantment"] "creature"
                     ("token" | "tokens") ["with" (keywords | quoted-ability)]
+                  | colour* type+ "token named" name ["that is every basic land type"]
       colour*    := "colorless" | colour (("," | "and" | ", and") colour)*
       imperative := ("destroy" | "exile" | "tap" | "untap" | "counter" | "sacrifice") object
                   | "counter" object "unless" ("its controller pays" | "they pay") mana+
@@ -777,7 +778,47 @@ defmodule Doppelgang.Oracle.Effect do
     end
   end
 
-  defp token(_), do: :error
+  # 111.4: a named token with no power and toughness, "a colorless land token named
+  # Everywhere that is every basic land type".
+  defp token(tokens) do
+    {colours, rest} = token_colours(tokens)
+    {types, rest} = Enum.split_while(rest, &match?({:type, _}, &1))
+
+    with [_ | _] <- types,
+         [{:noun, :token}, {:word, "named"} | rest] <- rest,
+         {[_ | _] = name, rest} <-
+           Enum.split_while(rest, &match?({:word, w} when w != "that", &1)) do
+      {subtypes, rest} =
+        case rest do
+          [
+            {:word, "that"},
+            {:word, "is"},
+            {:word, "every"},
+            {:supertype, :basic},
+            {:type, :land},
+            {:word, "type"} | rest
+          ] ->
+            {[:plains, :island, :swamp, :mountain, :forest], rest}
+
+          rest ->
+            {[], rest}
+        end
+
+      {:ok,
+       %{
+         name: Enum.map_join(name, " ", fn {:word, w} -> String.capitalize(w) end),
+         power: nil,
+         toughness: nil,
+         colours: colours,
+         subtypes: subtypes,
+         types: for({:type, t} <- types, do: t),
+         keywords: [],
+         quote: nil
+       }, rest}
+    else
+      _ -> :error
+    end
+  end
 
   defp token_colours([{:word, "colorless"} | rest]), do: {[], rest}
   defp token_colours([{:colour, _} | _] = tokens), do: token_colours(tokens, [])

@@ -212,4 +212,19 @@ defmodule Doppelgang.OnAStickR3RestBFinalTest do
       assert Doppelgang.Characteristics.triggers(s, v) != []
     end
   end
+
+  describe "Overlord of the Hauntwoods" do
+    test "creates a tapped land token named Everywhere that is every basic land type" do
+      {s, first, _second} = start()
+      s = lands(s, first, "Forest", 5)
+      {overlord, s} = give(s, first, "Overlord of the Hauntwoods")
+      s = s |> pass_until(at(1, :main1)) |> cast(overlord) |> resolve() |> resolve()
+      [everywhere] = Enum.filter(s.battlefield, &(&1.card.name == "Everywhere"))
+      assert everywhere.tapped and everywhere.token
+      assert Doppelgang.Card.land?(everywhere.card)
+      assert everywhere.card.subtypes == [:plains, :island, :swamp, :mountain, :forest]
+      added = for a <- Doppelgang.Characteristics.abilities(s, everywhere), do: a[:add]
+      assert length(Enum.uniq(added)) == 5
+    end
+  end
 end

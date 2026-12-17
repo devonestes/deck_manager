@@ -3680,6 +3680,13 @@ defmodule Doppelgang.Oracle do
       |> then(&if token.keywords == [], do: &1, else: Map.put(&1, :keywords, token.keywords))
       |> Map.merge(abilities)
 
+    # 305.6: a land token's basic land types give it their mana abilities.
+    attrs =
+      case intrinsic(attrs) do
+        [] -> attrs
+        mana -> Map.update(attrs, :abilities, mana, &(mana ++ &1))
+      end
+
     kind =
       case to do
         nil -> :create_tokens
@@ -3689,7 +3696,13 @@ defmodule Doppelgang.Oracle do
 
     name = Enum.map_join(token.subtypes, " ", &@subtype_names[&1])
     # Tokens are looked up by name across cards: an X/X one isn't another card's fixed one.
-    name = if is_integer(token.power), do: name, else: "X/X " <> name
+    name =
+      cond do
+        token[:name] -> token.name
+        is_integer(token.power) -> name
+        true -> "X/X " <> name
+      end
+
     ctx = add_token(ctx, kind, effect_amount(n), name, attrs, token.keywords)
 
     # "The exiled card's owner creates ...": who creates them.
