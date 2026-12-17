@@ -301,4 +301,26 @@ defmodule Doppelgang.OnAStickTriggersTest do
       assert on_battlefield?(s, elves)
     end
   end
+
+  describe "land plays (305.2)" do
+    test "Icetill Explorer: an additional land, from the graveyard too; landfall mills" do
+      {s, first, _second} = start()
+      {_explorer, s} = put(s, first, "Icetill Explorer")
+      {forest, s} = give(s, first, "Forest")
+      {island, s} = bury(s, first, "Island")
+      s = pass_until(s, at(1, :main1))
+      assert {:play_land, forest} in options(s)
+      assert {:play_graveyard_land, island} in options(s)
+      library = length(State.player(s, first).library)
+      s = s |> act!({:play_land, forest}) |> resolve()
+      s = s |> act!({:play_graveyard_land, island}) |> resolve()
+      assert Enum.any?(s.battlefield, &(&1.card.name == "Forest"))
+      assert Enum.any?(s.battlefield, &(&1.card.name == "Island"))
+      # Two land plays used: no third.
+      refute Enum.any?(options(s), &match?({:play_land, _}, &1))
+      refute Enum.any?(options(s), &match?({:play_graveyard_land, _}, &1))
+      # Landfall: a card milled for each land.
+      assert length(State.player(s, first).library) == library - 2
+    end
+  end
 end

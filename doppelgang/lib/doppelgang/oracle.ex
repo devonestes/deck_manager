@@ -661,6 +661,14 @@ defmodule Doppelgang.Oracle do
         {Map.put(card, :spell_cost_reduction, %{types: types, n: String.to_integer(n)}),
          spell_text, tokens}
 
+      # 305.2: "You may play an additional land on each of your turns."
+      line == "You may play an additional land on each of your turns." ->
+        {Map.update(card, :extra_land_plays, 1, &(&1 + 1)), spell_text, tokens}
+
+      # 305.1: "You may play lands from your graveyard" (still counting as land plays).
+      line == "You may play lands from your graveyard." ->
+        {Map.put(card, :lands_from_graveyard, true), spell_text, tokens}
+
       # 702.166a: bargain.
       line == "Bargain" ->
         {Map.put(card, :bargain, true), spell_text, tokens}

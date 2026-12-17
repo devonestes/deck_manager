@@ -49,6 +49,9 @@ defmodule Doppelgang.Card do
   `{:if, :creature_died}` once); `spell_cost_reduction` on a permanent,
   `%{types: types, n: n}`, makes its controller's spells of those types
   cost {n} less ("Instant and sorcery spells you cast cost {1} less").
+  305.2: `extra_land_plays` on a permanent lets its controller play that many
+  more lands each of their turns, and `lands_from_graveyard` lets them play
+  lands from their graveyard.
 
   `echo` is its echo cost (702.30): mana paid at its controller's first
   upkeep with it, or it's sacrificed.
@@ -259,6 +262,8 @@ defmodule Doppelgang.Card do
     enters_with_if: [],
     cost_reductions: [],
     spell_cost_reduction: nil,
+    extra_land_plays: 0,
+    lands_from_graveyard: false,
     echo: nil,
     spell_face: nil,
     back: nil,

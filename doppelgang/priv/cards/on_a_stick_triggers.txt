@@ -125,3 +125,9 @@ Massacre Girl {3}{B}{B}
 Legendary Creature — Human Assassin 4/4
 Menace
 When Massacre Girl enters, each other creature gets -1/-1 until end of turn. Whenever a creature dies this turn, each creature other than Massacre Girl gets -1/-1 until end of turn.
+
+Icetill Explorer {2}{G}{G}
+Creature — Insect Scout 2/4
+You may play an additional land on each of your turns.
+You may play lands from your graveyard.
+Landfall — Whenever a land you control enters, mill a card.

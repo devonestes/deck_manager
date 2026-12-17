@@ -20,7 +20,8 @@ defmodule Doppelgang.Decision do
       a copy of its spell), `{:activate, permanent_id,
       ability_index}`, `{:activate_in_hand, card_id, ability_index}`
       (cycling) or `{:activate_in_graveyard, card_id, ability_index}`;
-      `{:play_exiled_land, card_id}` for a land in exile its player may play
+      `{:play_exiled_land, card_id}` for a land in exile its player may play,
+      `{:play_graveyard_land, card_id}` for one in their graveyard
     * `:target` (601.2c), while casting: `{:target, {:player, player}}`,
       `{:target, {:permanent, creature_id}}` or `{:target, {:spell, spell_id}}`;
       also new targets for a copy of a spell (707.10c), the first option
