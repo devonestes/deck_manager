@@ -11,10 +11,12 @@ defmodule Doppelgang.Rules do
     Casting,
     Characteristics,
     Combat,
+    Copy,
     Decision,
     Mana,
     Resolution,
     State,
+    Target,
     Triggers,
     Turn
   }
@@ -64,6 +66,24 @@ defmodule Doppelgang.Rules do
       do: Combat.decision(s)
 
   def decision(%State{pending: {:assign_combat_damage, _, _, _}} = s), do: Combat.decision(s)
+
+  # 707.9: what it enters as a copy of, any creature (but itself) or nothing.
+  def decision(%State{pending: {:enter_as_copy, p, id, _}} = s) do
+    %{of: requirement} = State.permanent(s, id).copy_choice
+
+    %Decision{
+      player: p,
+      kind: :enter_as_copy,
+      options:
+        for(
+          o <- s.battlefield,
+          o.id != id,
+          Target.matches?(s, o, requirement, p, nil),
+          do: {:copy, o.id}
+        ) ++ [:no_copy],
+      context: %{permanent: id}
+    }
+  end
 
   def decision(%State{pending: {:choose_colour, p, id, _}}),
     do: %Decision{
@@ -214,6 +234,24 @@ defmodule Doppelgang.Rules do
 
   def apply(%State{pending: {:assign_combat_damage, _, _, _}} = s, action),
     do: Combat.apply(s, action)
+
+  def apply(%State{pending: {:enter_as_copy, p, id, next}} = s, choice) do
+    object = State.permanent(s, id)
+    s = State.update_permanent(%{s | pending: nil}, id, &%{&1 | copy_choice: nil})
+
+    case choice do
+      {:copy, copied} ->
+        card = Copy.become(object, State.permanent(s, copied).card, object.copy_choice.except)
+
+        s
+        |> State.update_permanent(id, &%{&1 | card: card})
+        |> State.event({:enter_as_copy, p, id, card.name})
+        |> Turn.give_priority(next)
+
+      :no_copy ->
+        Turn.give_priority(s, next)
+    end
+  end
 
   def apply(%State{pending: {:choose_colour, p, id, next}} = s, {:colour, colour}) do
     %{s | pending: nil}

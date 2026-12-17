@@ -27,7 +27,17 @@ defmodule Doppelgang.Oracle do
   new card shows what grammar it needs.
   """
 
-  alias Doppelgang.Oracle.{Conditions, Effect, Lexer, Object, Optional, Quantity, Trigger, Words}
+  alias Doppelgang.Oracle.{
+    Conditions,
+    Copy,
+    Effect,
+    Lexer,
+    Object,
+    Optional,
+    Quantity,
+    Trigger,
+    Words
+  }
 
   @numbers Words.numbers()
   @number_word "(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|\\d+|X)"
@@ -1331,6 +1341,19 @@ defmodule Doppelgang.Oracle do
         }
 
         {add(card, :abilities, [craft]), spell_text, tokens}
+
+      # 707.9, 614.1c: "You may have ~ enter as a copy of any creature on the battlefield
+      # [, except ...]", a replacement effect choosing as it enters what it copies
+      # (`Doppelgang.Copy`).
+      match = Regex.run(~r/^You may have ~ enter as (a copy of .+)\.$/, line) ->
+        with {:ok, object, except, []} <- Copy.read(Lexer.lex(Enum.at(match, 1))),
+             %Object{determiner: :a} <- object,
+             {:ok, requirement} <- Object.requirement(object) do
+          copy = %{of: requirement, except: except}
+          {Map.put(card, :enters_as_copy, copy), spell_text, tokens}
+        else
+          _ -> throw({:unsupported, line})
+        end
 
       # 614.1c: a replacement effect on how it enters.
       line == "~ enters tapped." ->

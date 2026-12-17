@@ -96,6 +96,9 @@ defmodule Doppelgang.Decision do
       land_id}`, a land of theirs to return to hand; context `%{source: id}`
     * `:colour` ("as this enters, choose a color", 614.12): `{:colour,
       colour}`; context `%{permanent: id}`
+    * `:enter_as_copy` ("you may have this creature enter as a copy of any
+      creature on the battlefield", 707.9): `{:copy, id}` for each it may
+      copy, or `:no_copy`; context `%{permanent: id}`
     * `:pay_life_or_tap` ("as this land enters, you may pay 2 life. If you
       don't, it enters tapped", 614.12): `{:pay_life, n}` or `:decline`;
       context `%{permanent: id}`

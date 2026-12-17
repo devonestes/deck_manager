@@ -229,10 +229,16 @@ defmodule Doppelgang.Turn do
     # 614.12, 614.1c: a shockland's "you may pay 2 life. If you don't, it enters tapped" is
     # chosen at the same moment, for the same reason: nothing has seen it untapped yet. One
     # that entered tapped anyway, or whose controller can't pay (119.4), stays or is tapped.
+    # 707.9, 614.1c: "You may have this creature enter as a copy of ..." is chosen at the
+    # same moment, for the same reason: nothing has seen it as itself yet.
+    copy = Enum.find(s.battlefield, &(&1.copy_choice != nil))
     colour = Enum.find(s.battlefield, &(&1.colour == nil and &1.card.choose_colour))
     shock = Enum.find(s.battlefield, &(&1.pay_life_or_tap != nil))
 
     cond do
+      copy ->
+        %{s | pending: {:enter_as_copy, copy.controller, copy.id, p}, priority: nil}
+
       colour ->
         %{s | pending: {:choose_colour, colour.controller, colour.id, p}, priority: nil}
 

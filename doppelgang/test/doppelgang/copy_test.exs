@@ -88,4 +88,32 @@ defmodule Doppelgang.CopyTest do
       assert [%{card: %{power: 4, mana_cost: [9]}}] = State.player(s, first).graveyard
     end
   end
+
+  describe "entering as a copy (707.9)" do
+    test "a copy of a creature, with the exception; itself again once it leaves" do
+      {s, first, second} = start()
+      {bears, s} = put(s, second, "Grizzly Bears")
+      {student, s} = give(s, first, "Sakashima's Student")
+      s = lands(s, first, "Island", 4)
+      s = s |> main(first) |> cast(student) |> resolve()
+      assert %{kind: :enter_as_copy, options: [{:copy, ^bears}, :no_copy]} = decision(s)
+      s = act!(s, {:copy, bears})
+      [copy] = Enum.filter(s.battlefield, &(&1.controller == first and Card.creature?(&1.card)))
+      assert copy.card.name == "Grizzly Bears"
+      assert copy.card.subtypes == [:bear, :ninja]
+      assert Characteristics.power_toughness(s, copy) == {2, 2}
+
+      {_, s} = State.move(s, first, :battlefield, copy.id, :hand)
+      assert Enum.any?(State.hand(s, first), &(&1.card.name == "Sakashima's Student"))
+    end
+
+    test "or not: a 0/0 that dies" do
+      {s, first, second} = start()
+      {_bears, s} = put(s, second, "Grizzly Bears")
+      {student, s} = give(s, first, "Sakashima's Student")
+      s = lands(s, first, "Island", 4)
+      s = s |> main(first) |> cast(student) |> resolve() |> act!(:no_copy)
+      assert "Sakashima's Student" in graveyard(s, first)
+    end
+  end
 end

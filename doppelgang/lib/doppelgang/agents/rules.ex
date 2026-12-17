@@ -357,6 +357,14 @@ defmodule Doppelgang.Agents.Rules do
     {:search, land.id}
   end
 
+  # Enters as a copy of the most valuable creature it can.
+  defp decide(view, %Decision{kind: :enter_as_copy, options: options}, _config) do
+    case for({:copy, id} <- options, do: id) do
+      [] -> :no_copy
+      ids -> {:copy, Enum.max_by(ids, &Fight.value(view, object(view.battlefield, &1)))}
+    end
+  end
+
   # Kicked whenever it can pay for it.
   defp decide(_view, %Decision{kind: :kicker}, _config), do: :kick
 
