@@ -163,4 +163,36 @@ defmodule Doppelgang.OnAStickAdventuresTest do
     refute on_battlefield?(s, bird)
     refute Enum.any?(State.player(s, first).library, & &1.token)
   end
+
+  describe "Swift Spiral" do
+    test "exiles a nontoken creature and returns it at the beginning of the next end step" do
+      {s, first, second} = start()
+      {bears, s} = put(s, second, "Grizzly Bears")
+      {twins, s} = give(s, first, "Twining Twins")
+      s = s |> lands(first, "Plains", 2) |> main(first)
+      s = s |> act!({:cast_with, twins, :adventure}) |> act!({:target, {:permanent, bears}})
+      s = s |> pay() |> resolve()
+      refute on_battlefield?(s, bears)
+      assert [%{card: %{name: "Grizzly Bears"}}] = State.player(s, second).exile
+      s = pass_until(s, &(&1.step == :end and &1.stack == [] and &1.pending == nil))
+      s = pass_until(s, &(&1.step == :cleanup or &1.turn == 2))
+
+      assert [%{controller: ^second}] =
+               Enum.filter(s.battlefield, &(&1.card.name == "Grizzly Bears"))
+
+      assert State.player(s, second).exile == []
+    end
+
+    test "can't target a token" do
+      {s, first, _} = start()
+      s = s |> lands(first, "Island", 3) |> main(first)
+      {channeler, s} = give(s, first, "Aether Channeler")
+      s = s |> act!({:cast, channeler}) |> pay() |> resolve() |> act!({:modes, [0]}) |> resolve()
+      [bird] = for o <- s.battlefield, o.card.name == "Bird", do: o.id
+      {twins, s} = give(s, first, "Twining Twins")
+      s = lands(s, first, "Plains", 2)
+      s = act!(s, {:cast_with, twins, :adventure})
+      refute {:target, {:permanent, bird}} in options(s)
+    end
+  end
 end

@@ -372,7 +372,15 @@ defmodule Doppelgang.Triggers do
         ability(o.controller, o.id, o.card, trigger)
       end
 
-    delayed ++ sacrifice_now(s, :end) ++ your_end ++ monarch ++ impending
+    # 603.7: "return it to the battlefield at the beginning of the next end step".
+    returning =
+      for p <- s.order,
+          %{return_at: {:end, controller}} = o <- State.player(s, p).exile do
+        trigger = %{when: :delayed, targets: [], effects: [{:return_from_exile, o.id}]}
+        ability(controller, o.id, o.card, trigger)
+      end
+
+    delayed ++ sacrifice_now(s, :end) ++ your_end ++ monarch ++ impending ++ returning
   end
 
   # 702.152a: a blitzed creature has "when this creature dies, draw a card".

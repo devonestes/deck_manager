@@ -1365,6 +1365,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:attach, i}), do: i
   defp target_index({:blink, i}), do: i
   defp target_index({:flicker, i}), do: i
+  defp target_index({:blink_at_end, i}), do: i
+  defp target_index({:return_from_exile, _id}), do: nil
   defp target_index({:skip_untap, i}), do: i
   defp target_index({:exile_until, i}), do: i
   defp target_index({:return_exiled}), do: nil
@@ -2192,6 +2194,36 @@ defmodule Doppelgang.Resolution do
     if Map.get(State.permanent(s, id).counters, :p1p1, 0) > 0,
       do: s,
       else: apply_effect(s, {:put_counters, :p1p1, n, :source}, spell, {:permanent, id})
+  end
+
+  # Exiled now, and back at the beginning of the next end step (603.7) under its owner's
+  # control, as a new object (400.7); a token ceases to exist in exile (704.5d).
+  defp apply_effect(s, {:blink_at_end, _}, spell, {:permanent, id}) do
+    object = State.permanent(s, id)
+    {exiled, s} = State.leave_battlefield(s, object, :exile)
+
+    State.update_player(s, exiled.owner, fn player ->
+      exile =
+        for o <- player.exile,
+            do: if(o.id == exiled.id, do: %{o | return_at: {:end, spell.controller}}, else: o)
+
+      %{player | exile: exile}
+    end)
+  end
+
+  # The delayed ability's card, if it's still in exile (400.7).
+  defp apply_effect(s, {:return_from_exile, id}, _spell, nil) do
+    case Enum.find(s.order, fn p -> Enum.any?(State.player(s, p).exile, &(&1.id == id)) end) do
+      nil ->
+        s
+
+      owner ->
+        {back, s} = State.move(s, owner, :exile, id, :battlefield)
+
+        s
+        |> State.update_permanent(back.id, &%{&1 | counters: State.entering_counters(s, back)})
+        |> State.event({:put_onto_battlefield, owner, back.card.name, back.id})
+    end
   end
 
   # Exiled, then back as a new object (400.7) under its owner's control (or, flickered,

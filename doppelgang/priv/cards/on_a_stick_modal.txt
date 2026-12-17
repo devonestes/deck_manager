@@ -107,3 +107,11 @@ Overlord of the Balemurk {3}{B}{B}
 Enchantment Creature — Avatar Horror 5/5
 Impending 5—{1}{B} (If you cast this spell for its impending cost, it enters with five time counters and isn't a creature until the last is removed. At the beginning of your end step, remove a time counter from it.)
 Whenever this permanent enters or attacks, mill four cards, then you may return a non-Avatar creature card or a planeswalker card from your graveyard to your hand.
+
+Twining Twins {2}{U}{U}
+Creature — Faerie Wizard 4/4
+Flying, vigilance, ward {1}
+//
+Swift Spiral {1}{W}
+Instant — Adventure
+Exile target nontoken creature. Return it to the battlefield under its owner's control at the beginning of the next end step.

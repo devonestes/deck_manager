@@ -2739,13 +2739,23 @@ defmodule Doppelgang.Oracle do
       # object (400.7), which enters again.
       # "... then return those cards to the battlefield under your control" (Ghostly
       # Flicker): each of them, under the control of the spell's controller (`:flicker`).
+      # 603.7: "... at the beginning of the next end step", a delayed triggered ability that
+      # returns it then (`:blink_at_end`, under its owner's control).
       (match =
          Regex.run(
-           ~r/^return (it|that card|those cards) to the battlefield under (its owner's|their owners'|your) control$/,
+           ~r/^return (it|that card|those cards) to the battlefield under (its owner's|their owners'|your) control( at the beginning of the next end step)?$/,
            text
          )) && match?([{:exile, _} | _], Enum.reverse(ctx.effects)) ->
-        [_, those, whose] = match
-        kind = if whose == "your", do: :flicker, else: :blink
+        [_, those, whose | later] = match
+
+        kind =
+          case {whose, later} do
+            {"your", []} -> :flicker
+            {_, []} -> :blink
+            {"your", _} -> throw({:unsupported, text})
+            _ -> :blink_at_end
+          end
+
         n = if those == "those cards", do: length(ctx.targets), else: 1
         {kept, exiled} = Enum.split(ctx.effects, -n)
 
