@@ -1468,6 +1468,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:return_from_exile, _id}), do: nil
   defp target_index({:skip_untap, i}), do: i
   defp target_index({:prepare, i}), do: i
+  defp target_index({:shuffle_into_library, i}), do: i
   defp target_index({:exile_until, i}), do: i
   defp target_index({:return_exiled}), do: nil
   defp target_index({:mill, _n, who}), do: who
@@ -2387,6 +2388,13 @@ defmodule Doppelgang.Resolution do
 
   defp apply_effect(s, {:skip_untap, _}, _spell, {:permanent, id}),
     do: State.update_permanent(s, id, &%{&1 | skip_untap: true})
+
+  # 701.24: into its owner's library, then shuffled (a token ceases to exist, 111.8).
+  defp apply_effect(s, {:shuffle_into_library, _}, _spell, {:permanent, id}) do
+    o = State.permanent(s, id)
+    {_, s} = State.leave_battlefield(s, o, :library)
+    State.shuffle_library(s, o.owner)
+  end
 
   # Only a permanent with a spell face to copy can be prepared.
   defp apply_effect(s, {:prepare, _}, _spell, {:permanent, id}) do

@@ -150,8 +150,14 @@ defmodule Doppelgang.Characteristics do
           do: %{keywords: [k], timestamp: Map.get(o.counters_at, k, o.id)}
 
     case {effects, counters} do
-      {[], []} -> printed
-      _ -> effects |> Enum.concat(counters) |> layer6(printed, :keywords) |> Enum.uniq()
+      {[], []} ->
+        printed
+
+      _ ->
+        # "Can't have or gain trample": not even from an effect that would grant it later.
+        cant_have = Enum.flat_map(effects, &Map.get(&1, :cant_have, []))
+        keywords = effects |> Enum.concat(counters) |> layer6(printed, :keywords) |> Enum.uniq()
+        keywords -- cant_have
     end
   end
 
@@ -339,7 +345,8 @@ defmodule Doppelgang.Characteristics do
   hold — then effects from resolved spells and abilities (611.2), in
   timestamp order. Each is a map with any of `power`, `toughness` (7c),
   `base` (`{power, toughness}`, 7b), `keywords` and `triggers` (abilities
-  it gains, 6), `loses_abilities` (6), `colours` (5), `add_types`,
+  it gains, 6), `loses_abilities` (6), `cant_have` (keywords it can't have,
+  6), `colours` (5), `add_types`,
   `set_types`, `add_subtypes` and `set_subtypes` (4).
 
   Within each layer they apply in timestamp order (613.7): a static
@@ -465,6 +472,12 @@ defmodule Doppelgang.Characteristics do
   defp affects?(game, a, {:your_creatures, filters}, o),
     do:
       o.controller == a.controller and
+        (List.keymember?(filters, :subtypes, 0) or type_creature?(game, o)) and
+        Enum.all?(filters, &creature_filter?(a, &1, o))
+
+  defp affects?(game, a, {:their_creatures, filters}, o),
+    do:
+      o.controller != a.controller and
         (List.keymember?(filters, :subtypes, 0) or type_creature?(game, o)) and
         Enum.all?(filters, &creature_filter?(a, &1, o))
 

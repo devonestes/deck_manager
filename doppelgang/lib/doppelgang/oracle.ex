@@ -1463,6 +1463,16 @@ defmodule Doppelgang.Oracle do
           "loses all abilities and is " <> is ->
             Map.merge(%{power: 0, toughness: 0, keywords: [], loses_abilities: true}, becomes(is))
 
+          # "Loses trample and can't have or gain trample": whatever else grants it.
+          "loses " <> loses ->
+            case Regex.run(~r/^(.+) and can't have or gain (.+)$/, loses) do
+              [_, lost, lost] ->
+                %{power: 0, toughness: 0, keywords: [], cant_have: has_keywords([lost])}
+
+              _ ->
+                throw({:unsupported, text})
+            end
+
           "gets " <> _ ->
             case Regex.run(~r/^gets ([+-]\d+)\/([+-]\d+)(?: and|,) (.+)$/, text) do
               # "Gets +2/+0 and can't block", "gets +2/+2, has flying, and attacks each
@@ -1685,6 +1695,13 @@ defmodule Doppelgang.Oracle do
   defp yours(%{determiner: nil, qualifiers: [{:controller, :you}]} = object, subject),
     do: your_creatures(object, subject)
 
+  # "Creatures your opponents control".
+  defp yours(%{determiner: nil, qualifiers: [{:controller, :opponent}]} = object, subject) do
+    case your_creatures(%{object | qualifiers: [{:controller, :you}]}, subject) do
+      {:your_creatures, filters} -> {:their_creatures, filters}
+    end
+  end
+
   defp yours(_object, _subject), do: nil
 
   # "Creatures you control", "other artifact creatures you control", "other tapped creatures
@@ -1760,7 +1777,7 @@ defmodule Doppelgang.Oracle do
   defp static_ability(line, during, rest) do
     match =
       Regex.run(
-        ~r/^(?!.* until end of turn)(.+?) ((?:gets|get|has|have|can block) .+?|can't be blocked(?: except by three or more creatures)?)(?: as long as (.+))?\.$/,
+        ~r/^(?!.* until end of turn)(.+?) ((?:gets|get|has|have|can block|loses|lose) .+?|can't be blocked(?: except by three or more creatures)?)(?: as long as (.+))?\.$/,
         rest
       )
 
@@ -1779,6 +1796,7 @@ defmodule Doppelgang.Oracle do
           what
           |> String.replace_prefix("have ", "has ")
           |> String.replace_prefix("get ", "gets ")
+          |> String.replace_prefix("lose ", "loses ")
           |> String.replace(" and have ", " and has ")
 
         static(what) |> Map.merge(%{affects: affects, condition: condition})
@@ -3587,6 +3605,16 @@ defmodule Doppelgang.Oracle do
       {:ok, what, ctx} -> emit(ctx, {verb, what})
       _ -> nil
     end
+  end
+
+  # 701.24: each object into its owner's library, which is then shuffled.
+  defp verb_effect(%Effect{verb: :shuffle_into_library, object: objects}, text, ctx) do
+    Enum.reduce_while(objects, ctx, fn object, ctx ->
+      case acted_on(object, ctx, text) do
+        {:ok, what, ctx} -> {:cont, emit(ctx, {:shuffle_into_library, what})}
+        _ -> {:halt, nil}
+      end
+    end)
   end
 
   # 701.14a: fight.

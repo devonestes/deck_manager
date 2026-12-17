@@ -81,6 +81,9 @@ defmodule Doppelgang.Oracle.TriggerTest do
              {:ok, [{:becomes_tapped, :attached, %{}}, {:dealt_damage, :attached, %{}}]}
 
     assert Trigger.read("~ enters or explodes") == :error
+
+    assert Trigger.read("an opponent draws their second card each turn") ==
+             {:ok, [{:draw, :opponent, %{nth: 2}}]}
   end
 
   test "this or another: its own event, and the other's" do
@@ -235,7 +238,7 @@ defmodule Doppelgang.Oracle.TriggerTest do
              {:ok, [{:dealt_damage, :opponent, %{damage: :noncombat}}]}
 
     assert Trigger.read("you cast a blue spell") == :error
-    assert Trigger.read("an opponent draws their second card each turn") == :error
+    assert Trigger.read("an opponent draws their fourth card each turn") == :error
   end
 
   test "delayed events this turn" do

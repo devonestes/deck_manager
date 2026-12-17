@@ -170,4 +170,58 @@ defmodule Doppelgang.OnAStickR3RestATest do
     s = act!(s, {:block, elves, fear})
     assert :done in options(s)
   end
+
+  test "Faerie Mastermind: draws when an opponent draws their second card each turn" do
+    {s, first, second} = start()
+    s = lands(s, first, "Island", 4)
+    {mastermind, s} = put(s, first, "Faerie Mastermind")
+    s = pass_until(s, &(&1.turn == 2 and &1.step == :main1 and &1.priority == first))
+    before = {hand_size(s, first), hand_size(s, second)}
+    s = s |> act!({:activate, mastermind, 0}) |> pay() |> resolve() |> resolve()
+    # Each player draws one; the opponent's is their second this turn, so one more for us.
+    assert {hand_size(s, first), hand_size(s, second)} ==
+             {elem(before, 0) + 2, elem(before, 1) + 1}
+
+    # Not for the opponent's third.
+    s = lands(s, first, "Island", 4) |> act!(:pass)
+    s = s |> act!({:activate, mastermind, 0}) |> pay() |> resolve() |> resolve()
+    assert hand_size(s, first) == elem(before, 0) + 3
+  end
+
+  test "Archetype of Aggression: yours have trample; the opponent's can't have or gain it" do
+    {s, first, second} = start()
+    {_archetype, s} = put(s, first, "Archetype of Aggression")
+    {bears, s} = put(s, first, "Grizzly Bears")
+    {elves, s} = put(s, second, "Llanowar Elves")
+    has? = fn s, id -> Doppelgang.Characteristics.has?(s, State.permanent(s, id), :trample) end
+    assert has?.(s, bears)
+    refute has?.(s, elves)
+
+    s = State.add_effect(s, elves, %{keywords: [:trample]})
+    refute has?.(s, elves)
+
+    # The opponent's Archetype takes it from ours.
+    {_theirs, s} = put(s, second, "Archetype of Aggression")
+    refute has?.(s, bears)
+  end
+
+  test "Floodpits Drowner: stuns, then shuffles itself and the stunned creature away" do
+    {s, first, second} = start()
+    s = lands(s, first, "Island", 4)
+    {drowner, s} = give(s, first, "Floodpits Drowner")
+    {bears, s} = put(s, second, "Grizzly Bears")
+    s = main(s, first)
+    s = s |> cast(drowner) |> resolve()
+    s = s |> act!({:target, {:permanent, bears}}) |> resolve()
+    assert State.permanent(s, bears).tapped
+    assert State.permanent(s, bears).counters[:stun] == 1
+    [%{id: drowner}] = named(s, "Floodpits Drowner")
+    s = State.update_permanent(s, drowner, &%{&1 | summoning_sick: false})
+    library = length(State.player(s, second).library)
+    s = s |> act!({:activate, drowner, 0}) |> act!({:target, {:permanent, bears}}) |> pay()
+    s = resolve(s)
+    refute on_battlefield?(s, bears) or on_battlefield?(s, drowner)
+    assert length(State.player(s, second).library) == library + 1
+    assert "Floodpits Drowner" in Enum.map(State.player(s, first).library, & &1.card.name)
+  end
 end

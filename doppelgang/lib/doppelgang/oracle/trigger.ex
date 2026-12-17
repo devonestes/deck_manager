@@ -23,6 +23,7 @@ defmodule Doppelgang.Oracle.Trigger do
                | "is dealt" ["combat" | "noncombat"] "damage"
                | ("deals" | "deal") ["combat"] "damage" ["to a player" | "to an opponent"]
                | ("draws" | "draw") "a card"
+               | ("draws" | "draw") ("their" | "your") ordinal "card each turn"
                | ("discards" | "discard" | "cycle or discard") ("a card" | "another card" | "one or more cards")
                | ("cycles" | "cycle") "~"
                | ("casts" | "cast") ("~" | object) ["that targets ~" | "during an opponent's turn"]
@@ -47,12 +48,15 @@ defmodule Doppelgang.Oracle.Trigger do
     * `opts`: `batch: true` for "one or more" (603.2c: once for all at
       once), `damage: :combat | :noncombat`, `to: :player | :opponent` (the
       damage's recipient), `untapped: true`, `counter: kind`,
-      `turn: :opponents`, `targets: :self` ("a spell that targets ~")
+      `turn: :opponents`, `targets: :self` ("a spell that targets ~"), `nth: n`
+      (the player's nth card drawn this turn)
 
   "~ enters or attacks" is `[{:enters, :self, %{}}, {:attacks, :self, %{}}]`.
   """
 
   alias Doppelgang.Oracle.{Lexer, Object}
+
+  @ordinals %{"first" => 1, "second" => 2, "third" => 3}
 
   @object_verbs [:dies, :attacks, :blocks, :becomes_blocked, :becomes_tapped, :leaves] ++
                   [:put_into_graveyard]
@@ -277,6 +281,19 @@ defmodule Doppelgang.Oracle.Trigger do
   defp verb([{:word, w}, {:word, "a"}, {:noun, :card} | rest]) when w in ["draws", "draw"],
     do: {:ok, :draws, rest}
 
+  # "Whenever an opponent draws their second card each turn" (the second card drawn).
+  defp verb([
+         {:word, w},
+         {:word, whose},
+         {:word, ordinal},
+         {:noun, :card},
+         {:word, "each"},
+         {:word, "turn"} | rest
+       ])
+       when w in ["draws", "draw"] and whose in ["their", "your"] and
+              is_map_key(@ordinals, ordinal),
+       do: {:ok, {:draws, @ordinals[ordinal]}, rest}
+
   # 702.29a: cycling a card discards it.
   defp verb([{:word, "cycle"}, {:word, "or"}, {:word, "discard"} | rest]),
     do: discarded(rest)
@@ -402,6 +419,7 @@ defmodule Doppelgang.Oracle.Trigger do
     case verb do
       # Once for each card drawn (121.2) or discarded.
       :draws -> {:ok, [{:draw, player, %{}}]}
+      {:draws, nth} -> {:ok, [{:draw, player, %{nth: nth}}]}
       {:discards, :each} -> {:ok, [{:discard, player, %{}}]}
       # 603.2c: once for all the cards discarded at once.
       {:discards, :one_or_more} -> {:ok, [{:discard, player, %{batch: true}}]}

@@ -18,6 +18,8 @@ defmodule Doppelgang.Oracle.Effect do
       imperative := ("destroy" | "exile" | "tap" | "untap" | "counter" | "sacrifice") object
                   | "counter" object "unless" ("its controller pays" | "they pay") mana+
                   | "return" object "to" destination
+                  | "shuffle" object ("and" object)* "into" ("its owner's library"
+                    | "their owners' libraries")
                   | "put" counters "on" object
                   | "put" object ("onto the battlefield under your control"
                                   | "on top of" ("its owner's" | "your") "library")
@@ -62,7 +64,7 @@ defmodule Doppelgang.Oracle.Effect do
   * `verb`: `:destroy`, `:exile`, `:tap`, `:untap`, `:counter`, `:sacrifice`,
     `:return`, `:put` (onto the battlefield or a library), `:put_counters`, `:get`, `:gain` or `:damage`
   * `subject`: who gets, gains or deals (an object, a reference or nil)
-  * `object`: what the verb acts on
+  * `object`: what the verb acts on (a list of them for `:shuffle_into_library`)
   * `to`: where it's returned or put, `:hand`, `:battlefield` or `:library` (on top)
   * `counters`: `[{kind, n}]`, `kind` a counter kind or keyword
   * `pt`: `{power, toughness}`, each an integer, `:x` or `{:minus, :x}`
@@ -250,6 +252,14 @@ defmodule Doppelgang.Oracle.Effect do
     with {:ok, [counter], [{:word, "from"} | rest]} <- counters(rest, []),
          {:ok, object, rest} <- object(rest),
          do: {:ok, %__MODULE__{verb: :remove_counters, counters: [counter], object: object}, rest}
+  end
+
+  # 701.24: "shuffle ~ and target creature ... into their owners' libraries", each one.
+  defp effect([{:word, "shuffle"} | rest]) do
+    with {:ok, objects, rest} <- objects(rest, []),
+         {:ok, rest} <- into_libraries(rest, length(objects)) do
+      {:ok, %__MODULE__{verb: :shuffle_into_library, object: objects}, rest}
+    end
   end
 
   defp effect([{:word, "return"} | rest]) do
@@ -699,6 +709,30 @@ defmodule Doppelgang.Oracle.Effect do
     do: {:ok, {:ref, :attached}, rest}
 
   defp object(tokens), do: Object.parse(tokens)
+
+  defp objects(tokens, acc) do
+    with {:ok, object, rest} <- object(tokens) do
+      case rest do
+        [{:word, "and"} | more] -> objects(more, [object | acc])
+        rest -> {:ok, Enum.reverse([object | acc]), rest}
+      end
+    end
+  end
+
+  defp into_libraries(
+         [{:word, "into"}, {:word, "its"}, {:word, "owner's"}, {:word, "library"} | rest],
+         1
+       ),
+       do: {:ok, rest}
+
+  defp into_libraries(
+         [{:word, "into"}, {:word, "their"}, {:word, "owners'"}, {:word, "libraries"} | rest],
+         n
+       )
+       when n > 1,
+       do: {:ok, rest}
+
+  defp into_libraries(_, _), do: :error
 
   defp destination([{:word, "its"}, {:word, "owner's"}, {:word, "hand"} | rest]),
     do: {:ok, :hand, rest}

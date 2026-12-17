@@ -43,3 +43,22 @@ Fear of Being Hunted {1}{R}{R}
 Enchantment Creature — Nightmare 4/2
 Haste
 This creature must be blocked if able.
+
+Faerie Mastermind {1}{U}
+Creature — Faerie Rogue 2/1
+Flash
+Flying
+Whenever an opponent draws their second card each turn, you draw a card.
+{3}{U}: Each player draws a card.
+
+Archetype of Aggression {1}{R}{R}
+Enchantment Creature — Human Warrior 3/2
+Creatures you control have trample.
+Creatures your opponents control lose trample and can't have or gain trample.
+
+Floodpits Drowner {1}{U}
+Creature — Merfolk 2/1
+Flash
+Vigilance
+When this creature enters, tap target creature an opponent controls and put a stun counter on it.
+{1}{U}, {T}: Shuffle this creature and target creature with a stun counter on it into their owners' libraries.

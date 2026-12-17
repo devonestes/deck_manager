@@ -394,6 +394,7 @@ defmodule Doppelgang.Triggers do
       damage?(Map.get(opts, :damage), Map.get(info, :combat)) and
       (not Map.get(opts, :untapped, false) or Map.get(info, :untapped, false)) and
       Map.get(opts, :counter) in [nil, Map.get(info, :counter)] and
+      Map.get(opts, :nth) in [nil, Map.get(info, :nth)] and
       (Map.get(opts, :turn) != :opponents or s.active != l.controller)
   end
 
@@ -558,7 +559,11 @@ defmodule Doppelgang.Triggers do
   end
 
   # "Whenever you draw a card", "whenever an opponent draws a card": each card drawn (121.2).
-  defp occurrences(_s, {:draw, p}), do: [%{occurrence([:draw], nil, %{}) | player: p}]
+  # "Draws their second card each turn": how many they've drawn this turn, this one too.
+  defp occurrences(s, {:draw, p}) do
+    nth = s |> State.this_turn() |> Enum.count(&(&1 == {:draw, p}))
+    [%{occurrence([:draw], nil, %{nth: nth}) | player: p}]
+  end
 
   # "Whenever you discard a card"; "one or more cards", "that many" their number.
   defp occurrences(_s, {:discard, p, _name}),

@@ -151,7 +151,10 @@ defmodule Doppelgang.Card do
   you control", "other tapped creatures you control" and "other Wolves and
   Werewolves you control" `{:your_creatures, filters}`, filters being
   `:another`, `:tapped`, `:untapped`, `{:type, type}` and `{:subtypes,
-  subtypes}`. The condition (`Doppelgang.Condition`, nil for none) is its
+  subtypes}`; "creatures your opponents control" `{:their_creatures,
+  filters}`. `cant_have`: keywords the affected objects can't have or gain
+  ("lose trample and can't have or gain trample"). The condition
+  (`Doppelgang.Condition`, nil for none) is its
   controller's; see `Doppelgang.Characteristics`.
 
   A trigger may have a `condition`, an intervening "if" clause (603.4):
@@ -220,6 +223,8 @@ defmodule Doppelgang.Card do
       kind (122.8)
     * `{:skip_untap, target}`: it doesn't untap during its controller's next
       untap step; `{:put_counters, :stun, 1, target}`: a stun counter (122.1d)
+    * `{:shuffle_into_library, target}`: into its owner's library, which is
+      then shuffled (701.24)
     * `{:prepare, target}`: it becomes prepared, if it has a spell face to
       copy (`enters_prepared`)
     * `{:blink, target}`: exile it, then return it to the battlefield under
