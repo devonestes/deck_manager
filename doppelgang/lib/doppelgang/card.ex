@@ -196,16 +196,19 @@ defmodule Doppelgang.Card do
     * `{:exile_until, target}`: exiled until its source leaves the
       battlefield (610.3); `{:return_exiled}`: what its source exiled comes back
     * `{:mill, n, who}` (701.13), `{:add_mana, mana}`, `{:untap_lands, n}`
-    * `{:pump_each, power, toughness, who}`: "creatures target player
-      controls get -2/-2 until end of turn"
-    * `{:pump_every, power, toughness, requirement}`: every creature that fits
-      the requirement (`Doppelgang.Target`, "other" being other than the
-      source) gets +power/+toughness until end of turn ("other creatures get
-      -2/-2 until end of turn", "all creatures get -3/-3 until end of turn");
-      `{:put_counters_each, kind, n, requirement}` puts n counters of that
-      kind on each ("put a +1/+1 counter on each artifact creature you control")
-    * `{:destroy_all, requirement}`: destroys every permanent that fits
-      (701.8), "destroy all non-Giant creatures"
+    * `{:each, requirement, actions}`: `actions`, effects on one object with
+      `:each` as their target, done to every permanent that fits the
+      requirement (`Doppelgang.Target`, "other" being other than the source;
+      `{:controller, {:target, i}}` the player chosen for target i), or
+      every player for `:player` (`:opponent`), or all of several kinds for
+      `{:any_of, requirements}`; which ones is worked out once as it resolves
+      (608.2c, 611.2c), and damage is dealt to all of them at once (120.3):
+      "destroy all non-Giant creatures" is `{:each, {:creature,
+      [{:not_subtype, :giant}]}, [{:destroy, :each}]}`, "creatures you control
+      get +1/+0 and gain first strike until end of turn" `{:each, {:creature,
+      [{:controller, :you}]}, [{:pump, 1, 0, :each}, {:grant, [:first_strike],
+      :each}]}`, "~ deals 2 damage to each creature and each player"
+      `{:each, {:any_of, [:creature, :player]}, [{:damage, 2, :each}]}`
     * `{:return_all, type, tapped}`: every card of that type in its
       controller's graveyard to the battlefield (tapped if `tapped`)
     * `{:remove_counters, kind, n, target}`: removes up to n counters of a
@@ -215,8 +218,6 @@ defmodule Doppelgang.Card do
       untap step; `{:put_counters, :stun, 1, target}`: a stun counter (122.1d)
     * `{:blink, target}`: exile it, then return it to the battlefield under
       its owner's control, as a new object (400.7)
-    * `{:pump_all, power, toughness, keywords}`: "creatures you control get
-      +1/+0 [and gain first strike] until end of turn" (611.2c)
     * `{:destroy, target}` (701.8), `{:exile, target}` (701.13),
       `{:return_to_hand, target}`: to its owner's hand
     * `{:return_chosen, requirement}`: its controller chooses a permanent

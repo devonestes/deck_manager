@@ -1411,6 +1411,7 @@ defmodule Doppelgang.Resolution do
   # Which of the spell's targets an effect works on: an index, `:you` (its controller,
   # not targeted) or nil (no one in particular).
   defp target_index({:damage, _amount, i}), do: i
+  defp target_index({:each, _requirement, _actions}), do: nil
   defp target_index({:counter, i}), do: i
   defp target_index({:counter_unless_pays, _cost, i}), do: i
   defp target_index({:countered, _spell_id}), do: nil
@@ -1421,15 +1422,12 @@ defmodule Doppelgang.Resolution do
   defp target_index({:discard, _n, who}), do: who
   defp target_index({:draw, _n, who}), do: who
   defp target_index({:discard_hand, who}), do: who
-  defp target_index({:put_counters_each, _kind, _n, _requirement}), do: nil
   defp target_index({:gain_life, _n, who}), do: who
   defp target_index({:lose_life, _n, who}), do: who
   defp target_index({:pump, _power, _toughness, i}), do: i
   defp target_index({:grant, _keywords, i}), do: i
   defp target_index({:put_counters, _kind, _n, i}), do: i
   defp target_index({:destroy, i}), do: i
-  defp target_index({:destroy_all, _requirement}), do: :you
-  defp target_index({:tap_all, _requirement}), do: :you
   defp target_index({:exile, i}), do: i
   defp target_index({:return_to_hand, i}), do: i
   defp target_index({:return_chosen, _requirement}), do: :you
@@ -1437,10 +1435,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:gain_life_equal_to_power, i}), do: i
   defp target_index({:create_tokens, _n, _token}), do: :you
   defp target_index({:create_tapped_tokens, _n, _token}), do: :you
-  defp target_index({:damage_each, _n, _requirement, _players}), do: nil
   defp target_index({:pump_attackers, _power, _toughness, _which}), do: nil
-  defp target_index({:pump_all, _power, _toughness, _keywords}), do: :you
-  defp target_index({:pump_subtype, _subtype, _power, _toughness, _keywords}), do: :you
   defp target_index({:delayed, _trigger}), do: :you
   defp target_index({:pay_life, _n}), do: :you
   defp target_index({:may_sacrifice, _requirement, _then}), do: :you
@@ -1459,8 +1454,6 @@ defmodule Doppelgang.Resolution do
   defp target_index({:mill, _n, who}), do: who
   defp target_index({:add_mana, _mana}), do: :you
   defp target_index({:untap_lands, _n}), do: :you
-  defp target_index({:pump_each, _p, _t, who}), do: who
-  defp target_index({:pump_every, _p, _t, _requirement}), do: nil
   defp target_index({:return_all, _type, _tapped}), do: :you
   defp target_index({:remove_counters, _kind, _n, i}), do: i
   defp target_index({:may_remove_counters, _kind, _n, _then, i}), do: i
@@ -1503,7 +1496,6 @@ defmodule Doppelgang.Resolution do
   defp target_index({:connive, i}), do: i
   defp target_index({:dig, _n, _filter, _take, _to}), do: :you
   defp target_index({:surveil, _n, who}), do: who
-  defp target_index({:damage_each, _n, _each}), do: nil
   defp target_index({:regenerate, i}), do: i
   defp target_index({:become, _changes, i}), do: i
   defp target_index({:gain_control, i}), do: i
@@ -1541,17 +1533,6 @@ defmodule Doppelgang.Resolution do
 
   defp apply_effect(s, {:damage, amount, _}, spell, target),
     do: Damage.deal(s, spell, target, amount, :damage)
-
-  # 120.2: dealt to each at once (one event each, in the order the engine lists them).
-  defp apply_effect(s, {:damage_each, n, each}, spell, nil) do
-    creatures =
-      if :creatures in each,
-        do: for(o <- s.battlefield, Characteristics.creature?(s, o), do: {:permanent, o.id}),
-        else: []
-
-    players = if :players in each, do: for(p <- s.order, do: {:player, p}), else: []
-    Damage.deal_all(s, for(target <- creatures ++ players, do: {spell, target, n}), :damage)
-  end
 
   defp apply_effect(_s, {:choose_quality, qualities, effect}, _spell, {:player, p}),
     do: {:choice, {:choose_quality, p, qualities, effect}}
@@ -2160,23 +2141,6 @@ defmodule Doppelgang.Resolution do
       else: {:choice, {:exploit, p, spell.ability.source, spell.card.name}}
   end
 
-  # 701.8a: "destroy all ...": every permanent that fits, at once (one moment: they see
-  # each other die, 603.10a).
-  defp apply_effect(s, {:destroy_all, requirement}, spell, {:player, _p}) do
-    for(o <- every(s, requirement, spell), do: o.id)
-    |> Enum.reduce(s, fn id, s ->
-      case State.permanent(s, id) do
-        nil -> s
-        o -> State.destroy(s, o)
-      end
-    end)
-  end
-
-  defp apply_effect(s, {:tap_all, requirement}, spell, {:player, _p}) do
-    for(o <- every(s, requirement, spell), do: o.id)
-    |> Enum.reduce(s, fn id, s -> s |> State.tap(id) |> State.event({:tap, id}) end)
-  end
-
   # 701.8b: an indestructible permanent can't be destroyed (`State.destroy/2`).
   defp apply_effect(s, {:destroy, _}, _spell, {:permanent, id}),
     do: State.destroy(s, State.permanent(s, id))
@@ -2226,31 +2190,6 @@ defmodule Doppelgang.Resolution do
     for id <- s.attackers, id != source, State.permanent(s, id) != nil, reduce: s do
       s -> State.add_effect(s, id, %{power: power, toughness: toughness})
     end
-  end
-
-  # 611.2c: "creatures you control get +1/+0" affects the creatures there as it resolves.
-  defp apply_effect(s, {:pump_all, power, toughness, keywords}, spell, {:player, p}) do
-    change = %{power: power, toughness: toughness}
-    change = if keywords == [], do: change, else: Map.put(change, :keywords, keywords)
-
-    for o <- s.battlefield, o.controller == p, Characteristics.creature?(s, o), reduce: s do
-      s -> State.add_effect(s, o.id, change)
-    end
-    |> State.event({:pump_all, spell.card.name, p, power, toughness})
-  end
-
-  # "Humans you control gain haste until end of turn" (611.2c: those there as it resolves).
-  defp apply_effect(s, {:pump_subtype, subtype, power, toughness, keywords}, spell, {:player, p}) do
-    change = %{power: power, toughness: toughness, keywords: keywords}
-
-    for o <- s.battlefield,
-        o.controller == p,
-        Characteristics.creature?(s, o),
-        subtype in Characteristics.subtypes(s, o),
-        reduce: s do
-      s -> State.add_effect(s, o.id, change)
-    end
-    |> State.event({:pump_all, spell.card.name, p, power, toughness})
   end
 
   # 702.39a: provoke, "untap and block it if able" (509.1c, `Doppelgang.Combat`), this
@@ -2433,21 +2372,6 @@ defmodule Doppelgang.Resolution do
       else: {:choice, {:untap_lands, p, lands, n}}
   end
 
-  defp apply_effect(s, {:pump_each, power, toughness, _}, spell, {:player, p}) do
-    for o <- s.battlefield, o.controller == p, Characteristics.creature?(s, o), reduce: s do
-      s -> State.add_effect(s, o.id, %{power: power, toughness: toughness})
-    end
-    |> State.event({:pump_all, spell.card.name, p, power, toughness})
-  end
-
-  # 611.2c: "other creatures get -2/-2 until end of turn" affects those there as it resolves.
-  defp apply_effect(s, {:pump_every, power, toughness, requirement}, spell, nil) do
-    for o <- every(s, requirement, spell), reduce: s do
-      s -> State.add_effect(s, o.id, %{power: power, toughness: toughness})
-    end
-    |> State.event({:pump_all, spell.card.name, spell.controller, power, toughness})
-  end
-
   defp apply_effect(s, {:remove_counters, kind, n, _}, _spell, {:permanent, id}) do
     n = min(n, Map.get(State.permanent(s, id).counters, kind, 0))
     if n > 0, do: Doppelgang.Activation.remove_counters(s, id, kind, n), else: s
@@ -2495,22 +2419,32 @@ defmodule Doppelgang.Resolution do
     |> State.event({:gain_life, object.controller, n})
   end
 
-  # "Put a +1/+1 counter on each other creature you control": those there as it resolves.
-  defp apply_effect(s, {:put_counters_each, kind, n, requirement}, spell, nil) do
-    for o <- every(s, requirement, spell), reduce: s do
-      s -> add_counters(s, o.id, kind, n)
+  # "Destroy all creatures", "untap all lands you control", "put a +1/+1 counter on each
+  # other creature you control", "creatures you control get +1/+1 and gain trample until
+  # end of turn", "~ deals 2 damage to each creature and each player": `actions` (effects
+  # on one object, their target `:each`) on every object that fits the requirement. Which
+  # objects is worked out once, as it resolves (608.2c, 611.2c: not those that come
+  # later); damage is dealt to all of them at once (120.3), the rest done to each in turn
+  # within the one instruction (608.2c; 101.4 for choices, which these don't need).
+  defp apply_effect(s, {:each, requirement, actions}, spell, nil) do
+    objects = each_object(s, with_targets(requirement, spell), spell)
+
+    case actions do
+      [{:damage, n, :each}] ->
+        Damage.deal_all(s, for(o <- objects, do: {spell, o, n}), :damage)
+
+      _ ->
+        for object <- objects, action <- actions, reduce: s do
+          s ->
+            case object do
+              {:permanent, id} ->
+                if State.permanent(s, id), do: apply_effect(s, action, spell, object), else: s
+
+              {:player, _} ->
+                apply_effect(s, action, spell, object)
+            end
+        end
     end
-  end
-
-  # "Deals X damage to each creature and each player": to each at once (120.3).
-  defp apply_effect(s, {:damage_each, n, requirement, :players}, spell, nil) do
-    creatures =
-      for o <- s.battlefield,
-          Target.matches?(s, o, requirement, spell.controller),
-          do: {:permanent, o.id}
-
-    targets = creatures ++ for(p <- s.order, do: {:player, p})
-    Damage.deal_all(s, for(target <- targets, do: {spell, target, n}), :damage)
   end
 
   # 111.1: tokens are created on the battlefield under the spell controller's control.
@@ -2830,6 +2764,34 @@ defmodule Doppelgang.Resolution do
 
   # The permanents on the battlefield that fit a requirement, "other" meaning other than the
   # ability's source.
+  # The objects `{:each, requirement, actions}` acts on: permanents that fit, or players.
+  defp each_object(s, {:any_of, requirements}, spell),
+    do: Enum.flat_map(requirements, &each_object(s, &1, spell))
+
+  defp each_object(s, :player, _spell), do: for(p <- s.order, do: {:player, p})
+
+  defp each_object(s, :opponent, spell),
+    do: for(p <- s.order, p != spell.controller, do: {:player, p})
+
+  defp each_object(s, requirement, spell),
+    do: for(o <- every(s, requirement, spell), do: {:permanent, o.id})
+
+  # "Creatures target player controls": the player chosen for that target.
+  defp with_targets({:any_of, requirements}, spell),
+    do: {:any_of, Enum.map(requirements, &with_targets(&1, spell))}
+
+  defp with_targets({kind, filters}, spell) when kind in [:creature, :permanent] do
+    filters =
+      Enum.map(filters, fn
+        {:controller, {:target, i}} -> {:controller, Enum.at(spell.targets, i)}
+        filter -> filter
+      end)
+
+    {kind, filters}
+  end
+
+  defp with_targets(requirement, _spell), do: requirement
+
   defp every(s, requirement, spell) do
     source = spell.ability && spell.ability.source
     for o <- s.battlefield, Target.matches?(s, o, requirement, spell.controller, source), do: o

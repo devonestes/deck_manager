@@ -20,11 +20,13 @@ defmodule Doppelgang.Oracle.Object do
                   | opponent | ability | activated | triggered
       qualifier  := "you control" | "an opponent controls" | "you don't control"
                   | "your opponents control" | "defending player controls"
+                  | "target player controls" | "target opponent controls"
+                  | "that player controls"
                   | "from your graveyard" | "from a graveyard" | "from graveyards"
                   | "with power N or less" | "with power N or greater"
                   | "with total power and toughness N or less"
                   | "with mana value N or less" | "with mana value X"
-                  | "without" keyword | "other than ~"
+                  | "with" keyword | "without" keyword | "other than ~"
                   | "with a" counter "on it" | "with" counters "on them"
 
   `parse/1` reads the longest object at the start of a token list and
@@ -38,6 +40,7 @@ defmodule Doppelgang.Oracle.Object do
 
   @types Words.types()
   @type_atoms Map.values(@types)
+  @players_named [:target_player, :target_opponent, :that_player]
   @states Map.new(~w(tapped untapped attacking blocking modified)a, &{Atom.to_string(&1), &1})
 
   @typedoc """
@@ -106,7 +109,14 @@ defmodule Doppelgang.Oracle.Object do
   @spec requirement(t()) :: {:ok, term()} | :error
   def requirement(%__MODULE__{determiner: :any_target}), do: {:ok, :any}
 
-  def requirement(%__MODULE__{} = object) do
+  # "Creatures target player controls": the effect reading it says which target.
+  def requirement(%__MODULE__{qualifiers: qualifiers} = object) do
+    if Enum.any?(qualifiers, &match?({:controller, w} when w in @players_named, &1)),
+      do: :error,
+      else: requirement_of(object)
+  end
+
+  defp requirement_of(object) do
     nouns =
       case object.nouns do
         [first | rest] -> [first | Enum.reject(rest, &(&1 == [{:type, :planeswalker}]))]
@@ -313,6 +323,14 @@ defmodule Doppelgang.Oracle.Object do
   defp qualifier([{:word, "defending"}, {:noun, :player}, {:word, "controls"} | rest]),
     do: {{:controller, :opponent}, rest}
 
+  # A player who is a target, or the one last mentioned: worked out by the effect.
+  defp qualifier([{:word, "target"}, {:noun, noun}, {:word, "controls"} | rest])
+       when noun in [:player, :opponent],
+       do: {{:controller, if(noun == :player, do: :target_player, else: :target_opponent)}, rest}
+
+  defp qualifier([{:word, "that"}, {:noun, :player}, {:word, "controls"} | rest]),
+    do: {{:controller, :that_player}, rest}
+
   defp qualifier([{:word, "from"}, {:word, "your"}, {:word, "graveyard"} | rest]),
     do: {:from_your_graveyard, rest}
 
@@ -359,6 +377,7 @@ defmodule Doppelgang.Oracle.Object do
     do: {{:mana_value, :x}, rest}
 
   defp qualifier([{:word, "without"}, {:keyword, k} | rest]), do: {{:without, k}, rest}
+  defp qualifier([{:word, "with"}, {:keyword, k} | rest]), do: {{:with, k}, rest}
 
   # "With a +1/+1 counter on it", "with +1/+1 counters on them".
   defp qualifier([

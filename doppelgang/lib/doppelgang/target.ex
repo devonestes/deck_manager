@@ -45,6 +45,8 @@ defmodule Doppelgang.Target do
     * `{:controller, :you}` or `{:controller, :opponent}`: "you control" or
       "an opponent controls", from the point of view of the spell's or
       ability's controller (109.5)
+    * `{:controller, {:player, p}}`: controlled by that player (a target
+      player, worked out as the spell resolves)
     * `:another`: not the ability's own source ("another target creature")
     * `:attacking_or_blocking`, `:attacking`, `:blocking`
     * `:tapped`, `:untapped`
@@ -52,7 +54,7 @@ defmodule Doppelgang.Target do
     * `{:max_power, n}`, `{:max_mana_value, n}`: "with power n or less";
       `{:min_power, n}`: "with power n or greater"
       `{:mana_value, n}`: "with mana value X", `n` being `:x` until X is chosen
-    * `{:without, keyword}`: "without flying"
+    * `{:without, keyword}`: "without flying"; `{:with, keyword}`: "with flying"
     * `{:subtype, subtype}`: "target Forest" is `{:subtype, :forest}`;
       `{:not_subtype, subtype}`: "non-Giant"
     * `:nontoken`: a card, not a token (111.1)
@@ -334,6 +336,9 @@ defmodule Doppelgang.Target do
   defp holds?(game, o, {:without, keyword}, _caster, _source),
     do: not Characteristics.has?(game, o, keyword)
 
+  defp holds?(game, o, {:with, keyword}, _caster, _source),
+    do: Characteristics.has?(game, o, keyword)
+
   defp holds?(_game, o, :untapped, _caster, _source), do: not o.tapped
 
   # 700.9: modified, with a counter on it, equipped, or enchanted by an Aura its controller
@@ -369,6 +374,10 @@ defmodule Doppelgang.Target do
 
   defp holds?(_game, o, {:controller, :you}, caster, _source), do: o.controller == caster
   defp holds?(_game, o, {:controller, :opponent}, caster, _source), do: o.controller != caster
+
+  # A player chosen as a target as the spell resolves ("creatures target player controls").
+  defp holds?(_game, o, {:controller, {:player, p}}, _caster, _source), do: o.controller == p
+  defp holds?(_game, _o, {:controller, nil}, _caster, _source), do: false
   defp holds?(_game, o, :another, _caster, source), do: o.id != source
   defp holds?(_game, o, :tapped, _caster, _source), do: o.tapped
   defp holds?(_game, o, {:counter, kind}, _caster, _source), do: Map.get(o.counters, kind, 0) > 0

@@ -28,13 +28,14 @@ defmodule Doppelgang.Oracle.Effect do
       amount     := N | "that much"
       object     := reference | `Doppelgang.Oracle.Object`
       reference  := "~" | "it" | "that creature" | "that permanent" | "that card"
+                  | "those creatures" | "those permanents"
                   | "enchanted creature" | "enchanted permanent" | "equipped creature"
       recipient  := object | "you" | "the player or planeswalker that creature is attacking"
 
   `read/1` gives an `%Effect{}`; `Doppelgang.Oracle` turns it into the
   effect term `Doppelgang.Resolution` resolves, given what was targeted
   before it. A reference is `{:ref, :self | :it | :attached | :you |
-  :defending}`.
+  :defending | :those}`.
   """
 
   alias Doppelgang.Oracle.{Lexer, Object}
@@ -408,6 +409,10 @@ defmodule Doppelgang.Oracle.Effect do
   defp object([{:word, "that"}, noun | rest])
        when noun in [{:type, :creature}, {:noun, :permanent}, {:noun, :card}],
        do: {:ok, {:ref, :it}, rest}
+
+  defp object([{:word, "those"}, {:plural, noun} | rest])
+       when noun in [{:type, :creature}, {:noun, :permanent}],
+       do: {:ok, {:ref, :those}, rest}
 
   defp object([{:word, "enchanted"}, noun | rest])
        when noun in [{:type, :creature}, {:noun, :permanent}],
