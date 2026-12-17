@@ -84,6 +84,19 @@ defmodule Doppelgang.Condition do
   def holds?(game, :no_creatures, _player, _object),
     do: not Enum.any?(game.battlefield, &Characteristics.creature?(game, &1))
 
+  # "You control the creature with the greatest power or tied for the greatest power."
+  def holds?(game, :greatest_power, player, _object) do
+    powers =
+      for o <- game.battlefield,
+          Characteristics.creature?(game, o),
+          do: {o.controller, Characteristics.power(game, o)}
+
+    case powers do
+      [] -> false
+      _ -> Enum.member?(powers, {player, powers |> Enum.map(&elem(&1, 1)) |> Enum.max()})
+    end
+  end
+
   def holds?(_game, :had_counters, _player, object),
     do: object != nil and Enum.any?(object.counters, fn {_, n} -> n > 0 end)
 

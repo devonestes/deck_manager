@@ -52,6 +52,8 @@ defmodule Doppelgang.Oracle.Conditions do
            {"another creature entered the battlefield under your control this turn",
             :another_creature_entered_this_turn},
            {"no creatures are on the battlefield", :no_creatures},
+           {"you control the creature with the greatest power or tied for the greatest power",
+            :greatest_power},
            # 603.10a: of a creature that died, as it last existed.
            {"it had counters on it", :had_counters},
            {"it wasn't blocking", {:not, :blocking}},

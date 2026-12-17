@@ -1889,6 +1889,11 @@ defmodule Doppelgang.Resolution do
     |> State.event({:pump, spell.card.name, id, power, toughness})
   end
 
+  # A creature spell that gains a keyword has it as the permanent it becomes (see
+  # `resolve_top/1`).
+  defp apply_effect(s, {:grant, keywords, _}, _spell, {:spell, id}),
+    do: State.add_effect(s, id, %{keywords: keywords})
+
   defp apply_effect(s, {:grant, keywords, _}, spell, {:permanent, id}) do
     s
     |> State.add_effect(id, %{keywords: keywords})
@@ -2058,9 +2063,15 @@ defmodule Doppelgang.Resolution do
 
   # "Exile the top two cards of your library. Until the end of your next turn, you may play
   # those cards." Exiled face up, so everyone sees them.
-  defp apply_effect(s, {:impulse, n, until, what}, _spell, {:player, p}) do
+  defp apply_effect(s, {:impulse, n, until, what}, spell, {:player, p}) do
     top = s |> State.player(p) |> Map.fetch!(:library) |> Enum.take(n)
-    until = if until == :this_turn, do: s.turn, else: State.next_turn_of(s, p)
+
+    until =
+      case until do
+        :this_turn -> s.turn
+        :next_turn -> State.next_turn_of(s, p)
+        :lore_turns -> {:lore, spell.ability.source}
+      end
 
     top
     |> Enum.reduce(s, fn card, s ->

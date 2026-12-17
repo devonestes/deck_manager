@@ -79,4 +79,60 @@ defmodule Doppelgang.OnAStickR3RestBFinalTest do
       assert o.counters == %{p1p1: 2}
     end
   end
+
+  describe "Summon Sagas" do
+    defp to_chapter_two(name) do
+      {s, first, second} = start()
+      {saga, s} = put(s, first, name, counters: %{lore: 1})
+      # Its controller's first precombat main phase: the second lore counter.
+      s = pass_until(s, &(&1.turn == 1 and &1.step == :main1 and &1.stack != []))
+      s = resolve(s)
+      {s, first, second, saga}
+    end
+
+    defp cast_bears(s, p) do
+      s = lands(s, p, "Forest", 2)
+      {bears, s} = give(s, p, "Grizzly Bears")
+      s = s |> cast(bears) |> resolve()
+      {s, s.battlefield |> Enum.filter(&(&1.card.name == "Grizzly Bears")) |> List.last()}
+    end
+
+    test "Fenrir II: the next creature spell this turn enters with a +1/+1 counter, only the next" do
+      {s, first, _second, _saga} = to_chapter_two("Summon: Fenrir")
+      {s, bears} = cast_bears(s, first)
+      assert bears.counters == %{p1p1: 1}
+      {_s, bears} = cast_bears(s, first)
+      assert bears.counters == %{}
+    end
+
+    test "Fenrir III: draws if you control the creature with the greatest power" do
+      {s, first, second} = start()
+      {_saga, s} = put(s, first, "Summon: Fenrir", counters: %{lore: 2})
+      {_bear, s} = put(s, second, "Grizzly Bears")
+      hand = length(State.player(s, first).hand)
+      s = pass_until(s, &(&1.turn == 1 and &1.step == :main1 and &1.stack != [])) |> resolve()
+      # Fenrir (3 power) is the greatest.
+      assert length(State.player(s, first).hand) == hand + 1
+    end
+
+    test "Brynhildr II: the next creature spell this turn gains haste" do
+      {s, first, _second, _saga} = to_chapter_two("Summon: Brynhildr")
+      {s, bears} = cast_bears(s, first)
+      assert Doppelgang.Characteristics.has?(s, bears, :haste)
+    end
+
+    test "Brynhildr I: the exiled card may be played during turns it gets a lore counter" do
+      {s, first, _second} = start()
+      s = lands(s, first, "Mountain", 2)
+      {saga, s} = give(s, first, "Summon: Brynhildr")
+      s = s |> pass_until(at(1, :main1)) |> State.update_player(first, &%{&1 | lands_played: 0})
+      s = s |> cast(saga) |> resolve() |> resolve()
+      [exiled] = State.player(s, first).exile
+      assert {:play_exiled_land, exiled.id} in options(s)
+      s = pass_until(s, at(2, :main1))
+      refute {:play_exiled_land, exiled.id} in Doppelgang.Casting.exiled_lands(s, first)
+      s = pass_until(s, &(&1.turn == 3 and &1.step == :main1 and &1.stack != [])) |> resolve()
+      assert {:play_exiled_land, exiled.id} in options(s)
+    end
+  end
 end

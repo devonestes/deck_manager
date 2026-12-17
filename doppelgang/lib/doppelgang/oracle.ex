@@ -1863,6 +1863,16 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  defp trailing_condition(text) do
+    with [_, then, condition] <- Regex.run(~r/^([^,]+) if ([^,]+)$/, text),
+         false <- String.ends_with?(then, " instead"),
+         {:ok, condition} <- Conditions.read(condition) do
+      {then, condition}
+    else
+      _ -> nil
+    end
+  end
+
   # What the words of a triggered ability's effect refer to, from its event (or the
   # events, where they agree): "that player" after "deals combat damage to a player" is
   # the player dealt damage, with two players the opponent; so after "an opponent draws a
@@ -2387,15 +2397,30 @@ defmodule Doppelgang.Oracle do
   # "Exile the top two cards of your library. Until the end of your next turn, you may play
   # those cards." The permission lasts "this turn" or "until the end of your next turn".
   defp sentences(["exile " <> exiled = sentence, permission | rest], ctx)
-       when binary_part(permission, 0, 6) in ["you ma", "until "] do
+       when binary_part(permission, 0, 6) in ["you ma", "until ", "during"] do
     {what, until} =
       case permission do
-        "until the end of your next turn, you may play those cards" -> {:play, :next_turn}
-        "you may play that card this turn" -> {:play, :this_turn}
-        "you may play it until the end of your next turn" -> {:play, :next_turn}
-        "you may play them this turn" -> {:play, :this_turn}
-        "you may cast that card until the end of your next turn" -> {:cast, :next_turn}
-        _ -> {nil, nil}
+        "until the end of your next turn, you may play those cards" ->
+          {:play, :next_turn}
+
+        "you may play that card this turn" ->
+          {:play, :this_turn}
+
+        "you may play it until the end of your next turn" ->
+          {:play, :next_turn}
+
+        "you may play them this turn" ->
+          {:play, :this_turn}
+
+        "you may cast that card until the end of your next turn" ->
+          {:cast, :next_turn}
+
+        # A Saga's: in this turn and in each later one it gets a lore counter.
+        "during any turn you put a lore counter on ~, you may play that card" ->
+          {:play, :lore_turns}
+
+        _ ->
+          {nil, nil}
       end
 
     top = Regex.run(~r/^the top (?:card|#{@number} cards) of your library$/, exiled)
@@ -2746,6 +2771,30 @@ defmodule Doppelgang.Oracle do
 
         inner = sentences([then], %{ctx | effects: [], targets: []})
         trigger = %{when: event, targets: inner.targets, effects: inner.effects}
+        emit(%{inner | effects: ctx.effects, targets: ctx.targets}, {:delayed, trigger})
+
+      # "Draw a card if you control the creature with the greatest power ...": the effect
+      # only if the condition holds as it resolves.
+      trailing = trailing_condition(text) ->
+        {then, condition} = trailing
+        inner = sentences([then], %{ctx | effects: []})
+        %{inner | effects: ctx.effects ++ [{:if, condition, inner.effects, []}]}
+
+      # 603.7c: "When you next cast a creature spell this turn, ...": a delayed triggered
+      # ability that triggers only the next time.
+      match = Regex.run(~r/^when (\w+) next (.+? this turn), (.+)$/, text) ->
+        [_, who, event, then] = match
+
+        event =
+          case Trigger.delayed(who <> " " <> event) do
+            {:ok, event} -> event
+            :error -> throw({:unsupported, event})
+          end
+
+        overrides = Map.take(trigger_override(event), [:it])
+        inner = sentences([then], Map.merge(%{ctx | effects: [], targets: []}, overrides))
+        trigger = %{when: event, targets: inner.targets, effects: inner.effects, next: true}
+        inner = Map.merge(inner, Map.take(ctx, [:it]))
         emit(%{inner | effects: ctx.effects, targets: ctx.targets}, {:delayed, trigger})
 
       # 701.28: a Saga's last chapter, "Exile this Saga, then return it to the battlefield

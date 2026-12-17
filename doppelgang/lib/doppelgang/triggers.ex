@@ -94,7 +94,26 @@ defmodule Doppelgang.Triggers do
       )
 
     {triggered, s} = once_each_turn(triggered, s)
+    {triggered, s} = next_time(triggered, s)
     if triggered == [], do: s, else: %{s | triggered: s.triggered ++ triggered}
+  end
+
+  # 603.7c: a delayed ability that says "when you next ..." triggers only once: it ends as
+  # it does.
+  defp next_time(triggered, s) do
+    Enum.flat_map_reduce(triggered, s, fn a, s ->
+      if Map.get(a.trigger, :next) do
+        i =
+          Enum.find_index(
+            s.effects,
+            &(Map.get(&1, :delayed) == a.trigger and &1.source == a.source)
+          )
+
+        if i, do: {[a], %{s | effects: List.delete_at(s.effects, i)}}, else: {[], s}
+      else
+        {[a], s}
+      end
+    end)
   end
 
   # "This ability triggers only once each turn": each such ability of each permanent,

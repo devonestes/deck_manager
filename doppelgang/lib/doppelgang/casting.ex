@@ -145,7 +145,10 @@ defmodule Doppelgang.Casting do
 
   # 715.4: a card on an adventure may be cast from exile whenever it could be otherwise.
   defp may_cast_now?(_s, :on_adventure, _turn), do: true
-  defp may_cast_now?(s, method, turn) when method in [:may_play, :may_cast], do: s.turn <= turn
+
+  defp may_cast_now?(s, method, until) when method in [:may_play, :may_cast],
+    do: permitted_now?(s, until)
+
   defp may_cast_now?(s, _method, turn), do: s.turn > turn
 
   @doc """
@@ -155,11 +158,22 @@ defmodule Doppelgang.Casting do
   {:may_play, turn}`).
   """
   def exiled_lands(%State{} = s, p) do
-    for %{may_cast: {:may_play, turn}} = object <- State.player(s, p).exile,
-        s.turn <= turn,
+    for %{may_cast: {:may_play, until}} = object <- State.player(s, p).exile,
+        permitted_now?(s, until),
         Card.land?(object.card),
         do: {:play_exiled_land, object.id}
   end
+
+  # Until the end of a turn; or "during any turn you put a lore counter on this Saga"
+  # (`{:lore, saga_id}`; 122.6, 714.3a: as it entered with one, too).
+  defp permitted_now?(s, {:lore, id}) do
+    match?(%{entered: turn} when turn == s.turn, State.permanent(s, id)) or
+      s.events
+      |> Enum.take_while(&(not match?({:turn, _, _}, &1)))
+      |> Enum.any?(&match?({:lore, ^id, _, _}, &1))
+  end
+
+  defp permitted_now?(s, turn), do: s.turn <= turn
 
   defp graveyard_methods(card) do
     if(card.escape, do: [:escape], else: []) ++ if card.retrace, do: [:retrace], else: []

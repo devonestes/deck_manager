@@ -135,3 +135,16 @@ Creature — Avatar 0/0
 Reach, trample
 Converge — This creature enters with a +1/+1 counter on it for each color of mana spent to cast it.
 Whenever you cast a creature spell, that creature enters with X additional +1/+1 counters on it, where X is the number of colors of mana spent to cast it.
+
+Summon: Brynhildr {1}{R}
+Enchantment Creature — Saga Knight 2/1
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Chain — Exile the top card of your library. During any turn you put a lore counter on this Saga, you may play that card.
+II, III — Gestalt Mode — When you next cast a creature spell this turn, it gains haste until end of turn.
+
+Summon: Fenrir {2}{G}
+Enchantment Creature — Saga Wolf 3/2
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Crescent Fang — Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+II — Heavenward Howl — When you next cast a creature spell this turn, that creature enters with an additional +1/+1 counter on it.
+III — Ecliptic Growl — Draw a card if you control the creature with the greatest power or tied for the greatest power.
