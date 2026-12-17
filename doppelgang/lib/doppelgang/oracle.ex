@@ -335,7 +335,7 @@ defmodule Doppelgang.Oracle do
   # 700.2, 603.3c: a modal triggered ability, "When ..., choose one —" with its modes on the
   # lines after it: one line, the modes after newlines, for `line/3`. 706.2: "choose one at
   # random[. If <condition>, you choose one instead.]".
-  @modal_header ~r/, choose one(?: —| that hasn't been chosen this turn\.| at random\.(?: If [^,]+, you choose one instead\.)?)$/
+  @modal_header ~r/, choose one(?: —| that hasn't been chosen(?: this turn\.| —)| at random\.(?: If [^,]+, you choose one instead\.)?)$/
   defp modal_abilities([line | rest]) do
     if Regex.match?(@modal_header, line) do
       {modes, rest} = Enum.split_while(rest, &String.starts_with?(&1, "• "))
@@ -1436,10 +1436,10 @@ defmodule Doppelgang.Oracle do
       # 700.2, 603.3c: a modal triggered ability; its modes are chosen as it's put on the
       # stack.
       # "Choose one that hasn't been chosen this turn": each mode once a turn (for this
-      # permanent's ability).
+      # permanent's ability); "choose one that hasn't been chosen —": once ever.
       match =
           Regex.run(
-            ~r/^(?:When|Whenever|At) (.+?), choose one( —| that hasn't been chosen this turn\.| at random\.(?: If ([^,]+), you choose one instead\.)?)\n(.+)$/s,
+            ~r/^(?:When|Whenever|At) (.+?), choose one( —| that hasn't been chosen(?: this turn\.| —)| at random\.(?: If ([^,]+), you choose one instead\.)?)\n(.+)$/s,
             line
           ) ->
         [_, event, how, unless, modes] =
@@ -1453,9 +1453,14 @@ defmodule Doppelgang.Oracle do
         # 706.2: modes chosen at random, unless the condition holds as it's put on the stack.
         random =
           cond do
-            how in [" —", " that hasn't been chosen this turn."] -> %{}
-            unless in [nil, ""] -> %{random: :always}
-            true -> %{random: {:unless, condition(unless)}}
+            how in [" —", " that hasn't been chosen this turn.", " that hasn't been chosen —"] ->
+              %{}
+
+            unless in [nil, ""] ->
+              %{random: :always}
+
+            true ->
+              %{random: {:unless, condition(unless)}}
           end
 
         {modes, targets, mode_tokens} =
@@ -1464,9 +1469,11 @@ defmodule Doppelgang.Oracle do
         effects = Enum.flat_map(modes, & &1.effects)
 
         once =
-          if how == " that hasn't been chosen this turn.",
-            do: %{modes_once_each_turn: true},
-            else: %{}
+          case how do
+            " that hasn't been chosen this turn." -> %{modes_once: :turn}
+            " that hasn't been chosen —" -> %{modes_once: :ever}
+            _ -> %{}
+          end
 
         triggers =
           for e <- events,

@@ -163,4 +163,35 @@ defmodule Doppelgang.OnAStickR4QuickTest do
       refute Enum.any?(options(s), &match?({:cast_with, _, :may_play}, &1))
     end
   end
+
+  describe "Silent Hallcreeper" do
+    test "each mode once: counters, then a card, then a copy of another creature" do
+      {s, first, _second} = start()
+      {creeper, s} = put(s, first, "Silent Hallcreeper")
+      {_bears, s} = put(s, first, "Grizzly Bears")
+
+      hit = fn s, turn ->
+        s = pass_until(s, &(&1.turn == turn and &1.step == :declare_attackers))
+        s = attack(s, [creeper])
+        pass_until(s, &(decision(&1).kind != :priority))
+      end
+
+      s = hit.(s, 3)
+      assert %{kind: :choose_modes, options: [modes: [0], modes: [1], modes: [2]]} = decision(s)
+      s = s |> act!({:modes, [0]}) |> resolve()
+      assert State.permanent(s, creeper).counters == %{p1p1: 2}
+
+      s = hit.(s, 5)
+      assert %{kind: :choose_modes, options: [modes: [1], modes: [2]]} = decision(s)
+      hand = length(State.hand(s, first))
+      s = s |> act!({:modes, [1]}) |> resolve()
+      assert length(State.hand(s, first)) == hand + 1
+
+      s = hit.(s, 7)
+      assert %{kind: :choose_modes, options: [modes: [2]]} = decision(s)
+      s = act!(s, {:modes, [2]})
+      s = s |> act!(hd(options(s))) |> resolve()
+      assert State.permanent(s, creeper).card.name == "Grizzly Bears"
+    end
+  end
 end

@@ -33,3 +33,11 @@ Nashi, Moon Sage's Scion {1}{B}{B}
 Legendary Creature — Rat Ninja 3/2
 Ninjutsu {3}{B} ({3}{B}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)
 Whenever Nashi deals combat damage to a player, exile the top card of each player's library. Until end of turn, you may play one of those cards. If you cast a spell this way, pay life equal to its mana value rather than paying its mana cost.
+
+Silent Hallcreeper {1}{U}
+Enchantment Creature — Horror 1/1
+This creature can't be blocked.
+Whenever this creature deals combat damage to a player, choose one that hasn't been chosen —
+• Put two +1/+1 counters on this creature.
+• Draw a card.
+• This creature becomes a copy of another target creature you control.

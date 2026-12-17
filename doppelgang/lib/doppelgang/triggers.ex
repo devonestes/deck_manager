@@ -1033,7 +1033,7 @@ defmodule Doppelgang.Triggers do
         amount: Map.get(t, :amount),
         player: Map.get(t, :player),
         modes: Map.get(t.trigger, :modes),
-        modes_once_each_turn: Map.get(t.trigger, :modes_once_each_turn, false),
+        modes_once: Map.get(t.trigger, :modes_once),
         random: Map.get(t.trigger, :random)
       }
     }
@@ -1051,17 +1051,21 @@ defmodule Doppelgang.Triggers do
   # 700.2, 603.3c: a modal triggered ability's controller chooses its mode as it's put on
   # the stack, among those whose targets can be chosen (700.2a); with none, it's removed.
   defp choose_modes(s, object, modes, {rest, p} = then) do
-    # "Choose one that hasn't been chosen this turn".
+    # "Choose one that hasn't been chosen [this turn]": by this permanent's ability (a new
+    # object if it left and came back, 400.7).
     chosen =
-      if Map.get(object.ability, :modes_once_each_turn, false),
-        do:
-          for(
-            {:modes_chosen, source, modes} <- State.this_turn(s),
-            source == object.ability.source,
-            i <- modes,
-            do: i
-          ),
-        else: []
+      case Map.get(object.ability, :modes_once) do
+        nil ->
+          []
+
+        once ->
+          events = if once == :turn, do: State.this_turn(s), else: s.events
+
+          for {:modes_chosen, source, modes} <- events,
+              source == object.ability.source,
+              i <- modes,
+              do: i
+      end
 
     options =
       for {mode, i} <- Enum.with_index(modes),
@@ -1309,7 +1313,7 @@ defmodule Doppelgang.Triggers do
       |> State.event({:modes, p, id, chosen})
 
     s =
-      if Map.get(object.ability, :modes_once_each_turn, false),
+      if Map.get(object.ability, :modes_once),
         do: State.event(s, {:modes_chosen, object.ability.source, chosen}),
         else: s
 
