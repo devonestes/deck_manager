@@ -89,6 +89,9 @@ defmodule Doppelgang.Resolution do
         s |> State.event({:resolve_ability, spell.card.name, spell.id}) |> finish(spell)
 
       spell.ability != nil ->
+        # "If this is the fourth time this ability has resolved this turn": counted here.
+        s = %{s | activated: [resolved_key(spell) | s.activated]}
+
         s
         |> State.event({:resolve_ability, spell.card.name, spell.id})
         |> run(spell, spell.ability.effects)
@@ -1042,6 +1045,9 @@ defmodule Doppelgang.Resolution do
   end
 
   # "If a creature is destroyed this way": the target was (701.8).
+  defp holds?(s, spell, {:resolved_times, n}),
+    do: Enum.count(s.activated, &(&1 == resolved_key(spell))) == n
+
   defp holds?(s, spell, {:destroyed, i}) do
     case Enum.at(spell.targets, i) do
       {:permanent, id} -> Enum.any?(s.events, &(&1 == {:destroyed, id}))
@@ -1678,6 +1684,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:each_chosen, _count, _requirement, _actions}), do: nil
   defp target_index({:enters_with_counters, _kind, _n, i}), do: i
   defp target_index({:put_source_counters, i}), do: i
+  defp target_index({:emblem, _triggers}), do: :you
   defp target_index({:countered_source, _requirement, _actions}), do: nil
   defp target_index({:lose_abilities, _duration, i}), do: i
   defp target_index({:reflexive, _trigger}), do: nil
@@ -2162,10 +2169,17 @@ defmodule Doppelgang.Resolution do
 
   # 701.28a, 712.8: to transform a permanent, turn it over to its other face; it's the same
   # object.
-  defp apply_effect(s, {:transform}, _spell, {:permanent, id}) do
-    s
-    |> State.update_permanent(id, &%{&1 | card: other_face(&1.card)})
-    |> State.event({:transform, id})
+  defp apply_effect(s, {:transform}, spell, {:permanent, id}) do
+    s =
+      s
+      |> State.update_permanent(id, &%{&1 | card: other_face(&1.card)})
+      |> State.event({:transform, id})
+
+    # "As this creature transforms into ~, ...".
+    case State.permanent(s, id).card.as_transforms do
+      [] -> s
+      effects -> Enum.reduce(effects, s, &as_transforming(&2, &1, spell, State.permanent(s, id)))
+    end
   end
 
   # "Exile this Saga, then return it to the battlefield transformed under your control"
@@ -2550,6 +2564,11 @@ defmodule Doppelgang.Resolution do
     else
       s
     end
+  end
+
+  defp apply_effect(s, {:emblem, triggers}, spell, {:player, p}) do
+    source = (spell.ability && spell.ability.source) || spell.id
+    emblem(s, p, %{id: source, card: spell.card}, triggers)
   end
 
   # 613.1f: it loses all abilities, until end of turn or for as long as the source remains
@@ -3316,6 +3335,28 @@ defmodule Doppelgang.Resolution do
     {object, s} = State.move(s, p, :hand, id, :graveyard)
     State.event(s, {:discard, p, object.card.name})
   end
+
+  defp as_transforming(s, {:emblem, triggers}, _spell, o),
+    do: emblem(s, o.controller, o, triggers)
+
+  # 114.1, 114.4: an emblem in its owner's command zone, its triggered abilities working
+  # from there for the rest of the game (kept as abilities waiting for their events).
+  defp emblem(s, p, o, triggers) do
+    for t <- triggers, reduce: s do
+      s ->
+        State.add_effect(s, nil, %{
+          delayed: t,
+          player: p,
+          source: o.id,
+          card: o.card.name,
+          until: :indefinite
+        })
+    end
+  end
+
+  # Which ability of which object resolved, for counting resolutions this turn.
+  defp resolved_key(spell),
+    do: {:resolved, spell.ability.source, Map.get(spell.ability, :trigger, spell.ability.effects)}
 
   # 608.2b, see `Doppelgang.Target.legal?/4`.
   defp legal_target?(s, spell, index, target),

@@ -178,3 +178,14 @@ Overlord of the Hauntwoods {3}{G}{G}
 Enchantment Creature — Avatar Horror 6/5
 Impending 4—{1}{G}{G} (If you cast this spell for its impending cost, it enters with four time counters and isn't a creature until the last is removed. At the beginning of your end step, remove a time counter from it.)
 Whenever this permanent enters or attacks, create a tapped colorless land token named Everywhere that is every basic land type.
+
+Sephiroth, Fabled SOLDIER {2}{B}
+Legendary Creature — Human Avatar Soldier 3/3
+Whenever Sephiroth enters or attacks, you may sacrifice another creature. If you do, draw a card.
+Whenever another creature dies, target opponent loses 1 life and you gain 1 life. If this is the fourth time this ability has resolved this turn, transform Sephiroth.
+//
+Sephiroth, One-Winged Angel
+Legendary Creature — Angel Nightmare Avatar 5/5
+Flying
+Super Nova — As this creature transforms into Sephiroth, One-Winged Angel, you get an emblem with "Whenever a creature dies, target opponent loses 1 life and you gain 1 life."
+Whenever Sephiroth attacks, you may sacrifice any number of other creatures. If you do, draw that many cards.

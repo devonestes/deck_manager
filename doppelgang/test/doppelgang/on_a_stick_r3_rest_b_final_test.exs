@@ -227,4 +227,54 @@ defmodule Doppelgang.OnAStickR3RestBFinalTest do
       assert length(Enum.uniq(added)) == 5
     end
   end
+
+  describe "Sephiroth, Fabled SOLDIER" do
+    # Destroys a creature and resolves what it triggered, choosing the first target.
+    defp kill(s, id) do
+      s =
+        s
+        |> State.destroy(State.permanent(s, id))
+        |> pass_until(&(&1.stack != [] or &1.pending != nil))
+
+      settle(s)
+    end
+
+    defp settle(s) do
+      cond do
+        s.pending != nil and decision(s).kind == :target -> s |> act!(hd(options(s))) |> settle()
+        s.stack != [] -> s |> act!(:pass) |> settle()
+        true -> s
+      end
+    end
+
+    test "transforms the fourth time its ability resolves in a turn, and its emblem stays" do
+      {s, first, second} = start()
+      {sephiroth, s} = put(s, first, "Sephiroth, Fabled SOLDIER")
+
+      {bears, s} =
+        Enum.map_reduce(1..5, s, fn _, s ->
+          {id, s} = put(s, second, "Grizzly Bears")
+          {id, s}
+        end)
+
+      s = pass_until(s, at(1, :main1))
+      [b1, b2, b3, b4, b5] = bears
+      s = s |> kill(b1) |> kill(b2) |> kill(b3)
+      assert State.permanent(s, sephiroth).card.name == "Sephiroth, Fabled SOLDIER"
+      s = kill(s, b4)
+      assert State.permanent(s, sephiroth).card.name == "Sephiroth, One-Winged Angel"
+      assert life(s, second) == 16
+      # The emblem's ability: whenever a creature dies.
+      s =
+        s
+        |> State.destroy(State.permanent(s, sephiroth))
+        |> pass_until(&(&1.stack != [] or &1.pending != nil))
+        |> settle()
+
+      assert life(s, second) == 15
+      s = kill(s, b5)
+      assert life(s, second) == 14
+      assert life(s, first) == 26
+    end
+  end
 end

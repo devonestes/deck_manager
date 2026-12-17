@@ -1183,6 +1183,12 @@ defmodule Doppelgang.Oracle do
           do: {add(card, :enters_with_if, [{condition, counters}]), spell_text, tokens},
           else: {Map.put(card, :enters_with, counters), spell_text, tokens}
 
+      # "As ~ transforms into ~, you get an emblem with ...": effects as it transforms into
+      # this face.
+      match = Regex.run(~r/^As ~ transforms into ~, (.+?)\.?$/, line) ->
+        inner = effect(Enum.at(match, 1))
+        {Map.put(card, :as_transforms, inner.effects), spell_text, tokens}
+
       # Converge (207.2c): "~ enters with a +1/+1 counter on it for each color of mana spent
       # to cast it", counted as it enters.
       match = Regex.run(~r/^~ enters with an? (\S+) counter on it (for each .+)\.$/, line) ->
@@ -2910,6 +2916,18 @@ defmodule Doppelgang.Oracle do
         [_, condition, then] = match
         conditional(ctx, condition(condition), then <> " instead")
 
+      # "If this is the fourth time this ability has resolved this turn, ...".
+      match =
+          Regex.run(
+            ~r/^if this is the (\w+) time this ability has resolved this turn, (.+)$/,
+            text
+          ) ->
+        [_, nth, then] = match
+        ordinals = %{"second" => 2, "third" => 3, "fourth" => 4, "fifth" => 5}
+        inner = sentences([then], %{ctx | effects: []})
+        n = known(ordinals, nth, "ordinal")
+        %{inner | effects: ctx.effects ++ [{:if, {:resolved_times, n}, inner.effects, []}]}
+
       # "If an ability of an artifact, creature, or planeswalker is countered this way, that
       # permanent ...": the countered ability's source, if it's one of those.
       match = Regex.run(~r/^if an ability of (an? .+) is countered this way, (.+)$/, text) ->
@@ -3103,6 +3121,18 @@ defmodule Doppelgang.Oracle do
     cond do
       text == "you may pay any amount of {E}" ->
         %{ctx | paid: true}
+
+      # 114.1: "you get an emblem with "[triggered ability]"".
+      match = Regex.run(~r/^you get an emblem with «(\d+)»$/, text) ->
+        quote = Enum.at(ctx.quotes, String.to_integer(Enum.at(match, 1)))
+
+        case token_abilities(quote) do
+          %{triggers: [_ | _] = triggers} = card when map_size(card) == 1 ->
+            emit(ctx, {:emblem, triggers})
+
+          _ ->
+            throw({:unsupported, text})
+        end
 
       # Monstrous Emergence: the power of what was chosen as it was cast.
       text ==

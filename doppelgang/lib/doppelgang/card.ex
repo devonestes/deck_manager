@@ -226,6 +226,8 @@ defmodule Doppelgang.Card do
       countered, if it fits
     * `{:lose_abilities, duration, target}` (613.1f): `:end_of_turn` or
       `:source_leaves` (611.2b)
+    * `{:emblem, triggers}` (114): the player gets an emblem with these
+      triggered abilities, in the command zone for the rest of the game
     * `{:become_monarch}` (724)
     * `{:exile_until, target}`: exiled until its source leaves the
       battlefield (610.3); `{:return_exiled}`: what its source exiled comes back
@@ -323,6 +325,9 @@ defmodule Doppelgang.Card do
     enters_with_if: [],
     others_enter_with: [],
     others_enter_tapped: [],
+    # Effects that happen as a permanent transforms into this face ("As this creature
+    # transforms into ~, you get an emblem with ...").
+    as_transforms: [],
     cost_reductions: [],
     spell_cost_reduction: nil,
     extra_land_plays: 0,
