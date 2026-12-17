@@ -56,3 +56,13 @@ When this creature dies, put it on the bottom of its owner's library.
 Swift End {1}{B}{B}
 Instant — Adventure
 Destroy target creature or planeswalker. You lose 2 life. (Then exile this card. You may cast the creature later from exile.)
+
+Brazen Borrower {1}{U}{U}
+Creature — Faerie Rogue 3/1
+Flash
+Flying
+This creature can block only creatures with flying.
+//
+Petty Theft {1}{U}
+Instant — Adventure
+Return target nonland permanent an opponent controls to its owner's hand.

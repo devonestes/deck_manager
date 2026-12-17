@@ -708,6 +708,11 @@ defmodule Doppelgang.Oracle do
 
         {Map.update(card, :keywords, restrictions, &(&1 ++ restrictions)), spell_text, tokens}
 
+      # 509.1b: "This creature can block only creatures with flying."
+      match = Regex.run(~r/^~ can block only creatures with (\w+)\.$/, line) ->
+        keyword = known(@keyword_atoms, Enum.at(match, 1), "keyword")
+        {add(card, :keywords, [{:blocks_only, keyword}]), spell_text, tokens}
+
       # 702.84a: unearth, an ability that works only from the graveyard, as a sorcery.
       match = Regex.run(~r/^Unearth ((?:\{[^}]+\})+)$/, line) ->
         ability = %{

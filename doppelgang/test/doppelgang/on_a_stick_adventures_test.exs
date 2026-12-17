@@ -53,4 +53,14 @@ defmodule Doppelgang.OnAStickAdventuresTest do
     s = s |> act!({:target, {:permanent, stone}}) |> resolve()
     refute on_battlefield?(s, stone)
   end
+
+  test "Brazen Borrower can block only creatures with flying (509.1b)" do
+    {s, first, second} = start()
+    {borrower, s} = put(s, first, "Brazen Borrower")
+    {bears, s} = put(s, second, "Grizzly Bears")
+    {seer, s} = put(s, second, "Cloudkin Seer")
+    me = State.permanent(s, borrower)
+    assert Doppelgang.Combat.can_block?(s, me, State.permanent(s, seer))
+    refute Doppelgang.Combat.can_block?(s, me, State.permanent(s, bears))
+  end
 end

@@ -177,7 +177,7 @@ defmodule Doppelgang.Combat do
   #
   # 702.28b: a creature with shadow can block or be blocked only by creatures with shadow.
   # "Can't be blocked", "can't be blocked by white creatures" and "can't be blocked except
-  # by creatures with haste" (509.1b). 702.14c: landwalk, while the defending player (the
+  # by creatures with haste" and "can block only creatures with flying" (509.1b). 702.14c: landwalk, while the defending player (the
   # blocker's controller) controls a land of that type.
   def can_block?(game, blocker, attacker) do
     attacking = Characteristics.keywords(game, attacker)
@@ -193,8 +193,13 @@ defmodule Doppelgang.Combat do
         Characteristics.colours(game, blocker),
         &({:cant_be_blocked_by, &1} in attacking)
       ) and
-      Enum.all?(attacking, &evaded?(game, &1, blocker, blocking))
+      Enum.all?(attacking, &evaded?(game, &1, blocker, blocking)) and
+      Enum.all?(blocking, &blocks?(&1, attacking))
   end
+
+  # "Can block only creatures with flying" (509.1b).
+  defp blocks?({:blocks_only, keyword}, attacking), do: keyword in attacking
+  defp blocks?(_keyword, _attacking), do: true
 
   defp evaded?(_game, {:only_blocked_by, keyword}, _blocker, blocking), do: keyword in blocking
 
