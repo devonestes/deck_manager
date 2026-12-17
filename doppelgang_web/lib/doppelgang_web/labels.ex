@@ -44,7 +44,10 @@ defmodule DoppelgangWeb.Labels do
         "Pay the cost" <> for_spell(ctx, state)
 
       :attack ->
-        "Declare attackers: click creatures to attack, then Done"
+        "Declare attackers: click creatures to attack (you or a planeswalker), then Done"
+
+      :legend_rule ->
+        "The legend rule: choose the one to keep; the rest go to the graveyard"
 
       :block ->
         "Declare blockers: choose blocks, then Done"
@@ -184,6 +187,9 @@ defmodule DoppelgangWeb.Labels do
       {:attack, id} ->
         {"Attack with #{n.(id)}", id}
 
+      {:attack, id, walker} ->
+        {"Attack #{n.(walker)} with #{n.(id)}", id}
+
       {:block, b, a} ->
         {"Block #{n.(a)} with #{n.(b)}", b}
 
@@ -273,7 +279,14 @@ defmodule DoppelgangWeb.Labels do
   Bolt, targeting you". Cards it took from hidden places stay hidden.
   """
   def bot_move(%{entries: entries}) do
-    attacks = for %{action: {:attack, id}, state: s} <- entries, do: any_name(s, id)
+    attacks =
+      for %{action: action, state: s} <- entries,
+          match?({:attack, _}, action) or match?({:attack, _, _}, action) do
+        case action do
+          {:attack, id} -> any_name(s, id)
+          {:attack, id, walker} -> "#{any_name(s, id)} (at #{any_name(s, walker)})"
+        end
+      end
 
     blocks =
       for %{action: {:block, b, a}, state: s} <- entries, do: {any_name(s, a), any_name(s, b)}
@@ -430,6 +443,9 @@ defmodule DoppelgangWeb.Labels do
         {:combat_damage, name, {:player, p}, k} ->
           {"#{name} dealt #{k} to #{if p == @me, do: "you", else: "the bot"}", p != @me}
 
+        {:combat_damage, name, {:permanent, id}, k} ->
+          {"#{name} dealt #{k} to #{name(o, id)} in combat", nil}
+
         {:combat_damage, name, _, k} ->
           {"#{name} dealt #{k} in combat", nil}
 
@@ -466,6 +482,15 @@ defmodule DoppelgangWeb.Labels do
 
         {:keep, p, k} ->
           {"#{you.(p)} kept #{k}", p == @me}
+
+        {:legend_rule, p, id} ->
+          {"#{you.(p)} kept #{name(o, id)} (the legend rule)", p == @me}
+
+        {:counters, id, :loyalty, k, _} ->
+          {"#{name(o, id)} got #{k} loyalty", nil}
+
+        {:remove_counters, id, :loyalty, k} ->
+          {"#{name(o, id)} lost #{k} loyalty", nil}
 
         {:play_or_draw, p, c} ->
           {"#{you.(p)} chose to #{c}", p == @me}

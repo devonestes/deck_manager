@@ -90,6 +90,24 @@ defmodule Doppelgang.PlaneswalkersTest do
       assert life(s, second) == 20
     end
 
+    test "a player's view, and a state sampled from it, keep what each attacks" do
+      {s, first, _second, walker, bear} = walker_to_attack()
+      s = s |> act!({:attack, bear, walker}) |> act!(:done)
+      view = Doppelgang.View.for_player(s, first)
+      assert view.attack_targets == %{bear => walker}
+
+      decks =
+        Map.new(s.order, fn p ->
+          player = State.player(s, p)
+          cards = player.library ++ player.hand ++ player.graveyard
+          cards = cards ++ Enum.filter(s.battlefield, &(&1.owner == p))
+          {p, Enum.map(cards, & &1.card.name)}
+        end)
+
+      {sampled, _} = Doppelgang.Determinize.sample(view, decks, :rand.seed_s(:exsss, 1))
+      assert sampled.attack_targets == %{bear => walker}
+    end
+
     test "if the planeswalker leaves, an unblocked attacker deals no damage (506.4)" do
       {s, _first, second, walker, bear} = walker_to_attack()
       s = s |> act!({:attack, bear, walker}) |> act!(:done)
