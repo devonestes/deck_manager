@@ -136,7 +136,7 @@ defmodule Doppelgang.ConditionalTriggersTest do
       s = pass_until(s, &(decision(&1).kind == :target))
 
       s =
-        s |> act!({:target, {:permanent, bears}}) |> until_kind(:pay_energy) |> act!(:pay_energy)
+        s |> act!({:target, {:permanent, bears}}) |> until_kind(:may) |> act!(:yes)
 
       assert pt(s, bears) == {3, 2}
       assert Characteristics.has?(s, o(s, bears), :haste)
@@ -147,8 +147,9 @@ defmodule Doppelgang.ConditionalTriggersTest do
       {s, first, second} = start()
       {_artist, s} = put(s, first, "Fireblade Artist")
       {bears, s} = put(s, first, "Grizzly Bears")
-      s = s |> pass_until(at(2, :draw)) |> until_kind(:may_sacrifice)
-      s = s |> act!({:sacrifice, bears}) |> resolve()
+      s = s |> pass_until(at(2, :draw)) |> until_kind(:may)
+      assert %{context: %{action: [{:sacrifice_one, :creature}]}} = decision(s)
+      s = s |> act!(:yes) |> act!({:sacrifice, bears}) |> resolve()
       s = s |> act!({:target, {:player, second}}) |> resolve()
       refute on_battlefield?(s, bears)
       assert life(s, second) == 18
@@ -158,8 +159,8 @@ defmodule Doppelgang.ConditionalTriggersTest do
       {s, first, second} = start()
       {_artist, s} = put(s, first, "Fireblade Artist")
       {bears, s} = put(s, first, "Grizzly Bears")
-      s = s |> pass_until(at(2, :draw)) |> until_kind(:may_sacrifice)
-      s = s |> act!(:decline) |> resolve()
+      s = s |> pass_until(at(2, :draw)) |> until_kind(:may)
+      s = s |> act!(:no) |> resolve()
       assert on_battlefield?(s, bears)
       assert life(s, second) == 20
     end

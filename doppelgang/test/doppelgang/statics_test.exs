@@ -298,7 +298,7 @@ defmodule Doppelgang.StaticsTest do
       s = s |> to_attacks() |> act!({:attack, goblin}) |> act!(:done)
       s = act!(s, {:target, {:permanent, bears}})
       s = s |> act!(:pass) |> act!(:pass)
-      assert decision(s).kind == :may_pay
+      assert %{kind: :may, context: %{action: [{:pay_mana, _}]}} = decision(s)
       s = pay_may(s)
       s = pass_until(s, &(&1.step == :declare_blockers or &1.step == :combat_damage))
       assert has?(s, bears, :cant_block)
@@ -321,8 +321,10 @@ defmodule Doppelgang.StaticsTest do
   defp first_player(s), do: hd(s.order)
 
   defp pay_may(s) do
-    if decision(s).kind == :may_pay,
-      do: s |> act!(hd(Enum.reject(options(s), &(&1 == :decline)))) |> pay_may(),
-      else: s
+    case decision(s).kind do
+      :may -> s |> act!(:yes) |> pay_may()
+      :pay -> s |> act!(hd(options(s))) |> pay_may()
+      _ -> s
+    end
   end
 end

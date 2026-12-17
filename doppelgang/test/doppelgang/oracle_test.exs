@@ -215,7 +215,7 @@ defmodule Doppelgang.OracleTest do
       Whenever this creature attacks, you may pay {E}{E}. If you do, put a +1/+1 counter on it.
       """)
 
-    assert [%{effects: [{:may_pay_energy, 2, [{:put_counters, :p1p1, 1, :source}]}]}] =
+    assert [%{effects: [{:may, [{:pay_energy, 2}], [{:put_counters, :p1p1, 1, :source}], []}]}] =
              grubs.triggers
 
     {discharge, _} =
@@ -242,8 +242,8 @@ defmodule Doppelgang.OracleTest do
       """)
 
     assert [
-             %{when: :enters, effects: [{:may, [{:draw, 1, :you}]}]},
-             %{when: :attacks, effects: [{:may, [{:discard, 1, :you}, {:draw, 1, :you}]}]},
+             %{when: :enters, effects: [{:may, [{:draw, 1, :you}], [], []}]},
+             %{when: :attacks, effects: [{:may, [{:discard, 1, :you}], [{:draw, 1, :you}], []}]},
              %{when: :combat_damage_to_player, effects: [{:discard, 1, :each_opponent}]}
            ] = card.triggers
   end

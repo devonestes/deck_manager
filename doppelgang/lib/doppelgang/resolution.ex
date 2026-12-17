@@ -21,8 +21,6 @@ defmodule Doppelgang.Resolution do
       they'll lie, the first of `top` on top) or `{:surveil, top,
       graveyard}`. Every arrangement is an option; the decision's context
       holds the cards. Only that player learns what they were.
-    * `{:may_pay_energy, player, n, effects}`: pay n energy for the effects,
-      `:pay_energy`, or not, `:decline` (decision kind `:pay_energy`)
     * `{:pay_any_energy, player, effect}`: `{:energy, k}` pays k of their
       energy, from 0 up to all of it (decision kind `:pay_energy_amount`)
     * `{:return_chosen, player, requirement}` (a bounceland, Kor Skyfisher):
@@ -35,11 +33,13 @@ defmodule Doppelgang.Resolution do
       id, index}`; only steps that leave the rest payable are offered), and
       then the `paid` effects happen; or `:decline`s, and the `declined`
       ones do. Decision kind `:pay_unless` ("counter target spell unless its
-      controller pays {3}", 118.12: declining counters it) or `:may_pay`
-      ("you may pay {W/B}. If you do, ...")
-    * `{:may, player, effects}` ("you may ..."): `:yes` and the effects
-      happen, or `:no` (decision kind `:may`; context `%{effects: effects,
-      source: stack_id}`)
+      controller pays {3}", 118.12: declining counters it), or `:pay` (no
+      declining) for a payment the player chose to make
+    * `{:may, player, action, if_done, if_not}` (608.2c-d, "you may ..."):
+      `:yes`, and the action is done and then `if_done`, or `:no` and
+      `if_not` (decision kind `:may`). Pending only if the action can be done.
+    * `{:sacrifice_one, player, requirement}`: the player sacrifices one
+      they control that fits, `{:sacrifice, id}` (decision kind `:sacrifice`)
     * `{:retarget, player, copy_id, indices, then}` (707.10c): the
       controller of a copy of a spell chooses its targets again, one index
       at a time, keeping the old one or picking another (kind `:target`),
@@ -158,15 +158,6 @@ defmodule Doppelgang.Resolution do
       when kind in [:scry, :surveil] do
     cards = s |> State.player(p) |> Map.fetch!(:library) |> Enum.take(n)
     %Decision{player: p, kind: kind, options: arrangements(kind, cards), context: %{cards: cards}}
-  end
-
-  def decision(%State{pending: {:resolving, _id, {:may_pay_energy, p, n, effects}, _}}) do
-    %Decision{
-      player: p,
-      kind: :pay_energy,
-      options: [:pay_energy, :decline],
-      context: %{amount: n, effects: effects}
-    }
   end
 
   def decision(%State{pending: {:resolving, id, {:pay_any_energy, p, effect}, _}} = s) do
@@ -375,42 +366,35 @@ defmodule Doppelgang.Resolution do
     }
   end
 
-  def decision(%State{pending: {:resolving, id, {:may_else, p, effects, _otherwise}, _}}) do
+  # 608.2c-d: an optional action, chosen only when it can be done.
+  def decision(%State{pending: {:resolving, id, {:may, p, action, then, _otherwise}, _}}) do
     %Decision{
       player: p,
       kind: :may,
       options: [:yes, :no],
-      context: %{effects: effects, source: id}
+      context: %{action: action, effects: action ++ then, source: id}
     }
   end
 
-  def decision(%State{pending: {:resolving, _id, {:may_sacrifice, p, requirement, _}, _}} = s) do
-    options =
-      for o <- s.battlefield,
-          o.controller == p,
-          Target.matches?(s, o, requirement, p),
-          do: {:sacrifice, o.id}
+  def decision(%State{pending: {:resolving, id, {:sacrifice_one, p, requirement}, _}} = s) do
+    spell = Enum.find(s.stack, &(&1.id == id))
 
-    %Decision{player: p, kind: :may_sacrifice, options: [:decline | options], context: %{}}
-  end
-
-  def decision(%State{pending: {:resolving, id, {:may, p, effects, _otherwise}, _}} = s),
-    do: decision(%{s | pending: {:resolving, id, {:may, p, effects}, nil}})
-
-  def decision(%State{pending: {:resolving, id, {:may, p, effects}, _}}) do
     %Decision{
       player: p,
-      kind: :may,
-      options: [:yes, :no],
-      context: %{effects: effects, source: id}
+      kind: :sacrifice,
+      options: for(o <- sacrificeable_one(s, spell, p, requirement), do: {:sacrifice, o.id}),
+      context: %{requirement: requirement}
     }
   end
 
+  # A payment the player has chosen to make (`:pay`), or may decline.
   def decision(%State{pending: {:resolving, _, {:pay_or, kind, p, cost, _, _}, _}} = s) do
+    decline = if kind == :pay, do: [], else: [:decline]
+
     %Decision{
       player: p,
       kind: kind,
-      options: [:decline | Mana.payment_options(s, p, cost)],
+      options: decline ++ Mana.payment_options(s, p, cost),
       context: %{cost: cost}
     }
   end
@@ -499,16 +483,6 @@ defmodule Doppelgang.Resolution do
     |> Enum.reduce(s, fn card, s -> s |> State.move(p, :library, card, :graveyard) |> elem(1) end)
     |> State.event({:surveil, p, length(top), names})
     |> run(spell, rest)
-  end
-
-  def apply(%State{pending: {:resolving, id, {:may_pay_energy, p, n, effects}, rest}} = s, choice) do
-    spell = Enum.find(s.stack, &(&1.id == id))
-    s = %{s | pending: nil}
-
-    case choice do
-      :pay_energy -> s |> pay_energy(p, n) |> run(spell, effects ++ rest)
-      :decline -> run(s, spell, rest)
-    end
   end
 
   def apply(
@@ -912,45 +886,35 @@ defmodule Doppelgang.Resolution do
   end
 
   def apply(
-        %State{pending: {:resolving, id, {:may_else, _p, effects, otherwise}, rest}} = s,
-        answer
-      ) do
-    spell = Enum.find(s.stack, &(&1.id == id))
-    run(%{s | pending: nil}, spell, if(answer == :yes, do: effects, else: otherwise) ++ rest)
-  end
-
-  def apply(%State{pending: {:resolving, id, {:may_sacrifice, p, _, then}, rest}} = s, choice) do
-    spell = Enum.find(s.stack, &(&1.id == id))
-    s = %{s | pending: nil}
-
-    case choice do
-      :decline ->
-        run(s, spell, rest)
-
-      {:sacrifice, o} ->
-        object = State.permanent(s, o)
-        then = sacrificed_power(then, Characteristics.power(s, object))
-        s |> State.sacrifice(p, object) |> run(spell, then ++ rest)
-    end
-  end
-
-  def apply(%State{pending: {:resolving, id, {:may, _p, effects, otherwise}, rest}} = s, answer) do
-    spell = Enum.find(s.stack, &(&1.id == id))
-    run(%{s | pending: nil}, spell, if(answer == :yes, do: effects, else: otherwise) ++ rest)
-  end
-
-  def apply(%State{pending: {:resolving, id, {:may, _p, effects}, rest}} = s, answer) do
-    spell = Enum.find(s.stack, &(&1.id == id))
-    run(%{s | pending: nil}, spell, if(answer == :yes, do: effects ++ rest, else: rest))
-  end
-
-  def apply(
         %State{pending: {:resolving, id, {:choose_discard, _, p, _}, rest}} = s,
         {:choose, card}
       ) do
     spell = Enum.find(s.stack, &(&1.id == id))
     s = discard(%{s | pending: nil}, p, card)
     run(s, spell, rest)
+  end
+
+  def apply(
+        %State{pending: {:resolving, id, {:may, p, action, then, otherwise}, rest}} = s,
+        answer
+      ) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    s = %{s | pending: nil}
+
+    case answer do
+      :yes -> perform(s, spell, p, action, then ++ rest)
+      :no -> run(s, spell, otherwise ++ rest)
+    end
+  end
+
+  def apply(
+        %State{pending: {:resolving, id, {:sacrifice_one, p, _}, rest}} = s,
+        {:sacrifice, o}
+      ) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    object = State.permanent(s, o)
+    rest = sacrificed_power(rest, Characteristics.power(s, object))
+    %{s | pending: nil} |> State.sacrifice(p, object) |> run(spell, rest)
   end
 
   # "X is that creature's power": the sacrificed creature's as it last existed.
@@ -1044,17 +1008,13 @@ defmodule Doppelgang.Resolution do
 
   # "If you didn't put a card into your hand this way, ...": after looking at cards and
   # taking any number of them.
-  # "Tap ~ unless you pay 1 life": 119.4, only with at least that much life.
-  defp run(s, spell, [{:pay_life_or, n, otherwise} | rest]) do
-    p = spell.controller
 
-    if State.player(s, p).life >= n,
-      do: %{
-        s
-        | pending: {:resolving, spell.id, {:may_else, p, [{:pay_life, n}], otherwise}, rest},
-          priority: nil
-      },
-      else: run(s, spell, otherwise ++ rest)
+  # "You may [action]. If you do, ... If you don't, ...": its controller's choice, if the
+  # action can be done (608.2c-d); if it can't, it isn't done.
+  defp run(s, spell, [{:may, action, then, otherwise} | rest]) do
+    s = %{s | moment: s.moment + 1}
+    choice = {:may, spell.controller, action, then, otherwise}
+    may(s, spell, choice, rest)
   end
 
   defp run(s, spell, [{:if_none_taken, effects} | rest]) do
@@ -1087,12 +1047,68 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  defp may(s, spell, {:may, p, action, _then, otherwise} = choice, rest) do
+    if possible?(s, spell, p, action),
+      do: %{s | pending: {:resolving, spell.id, choice, rest}, priority: nil},
+      else: run(s, spell, otherwise ++ rest)
+  end
+
+  # Whether `p` can do an optional action, so may choose to (608.2c-d): pay the cost (119.4
+  # for life, 107.14 for energy), sacrifice one that fits, remove the counters. Any other
+  # effect can be chosen.
+  defp possible?(s, spell, p, {:may, _p, action, _then, _otherwise}),
+    do: possible?(s, spell, p, action)
+
+  defp possible?(s, spell, p, actions) when is_list(actions),
+    do: Enum.all?(actions, &possible?(s, spell, p, &1))
+
+  defp possible?(s, _spell, p, {:pay_mana, cost}), do: Mana.affordable?(s, p, cost)
+  defp possible?(s, _spell, p, {:pay_energy, n}), do: State.player(s, p).energy >= n
+  defp possible?(s, _spell, p, {:pay_life, n}), do: State.player(s, p).life >= n
+  defp possible?(s, spell, p, {:sacrifice_one, r}), do: sacrificeable_one(s, spell, p, r) != []
+
+  defp possible?(s, spell, _p, {:remove_counters, kind, n, i}) when is_integer(n) do
+    permanent =
+      case {i, Enum.at(spell.targets, if(is_integer(i), do: i, else: -1))} do
+        {:source, _} -> State.permanent(s, spell.ability.source)
+        {i, {:permanent, id}} when is_integer(i) -> State.permanent(s, id)
+        _ -> nil
+      end
+
+    permanent != nil and Map.get(permanent.counters, kind, 0) >= n
+  end
+
+  defp possible?(_s, _spell, _p, _effect), do: true
+
+  # Doing the optional action `p` chose to, then `next`: paying (a step at a time, as when
+  # casting), sacrificing one of their choice, or the effects.
+  defp perform(s, spell, p, [{:pay_mana, cost}], next),
+    do: %{s | pending: {:resolving, spell.id, {:pay_or, :pay, p, cost, [], []}, next}}
+
+  defp perform(s, spell, p, [{:pay_energy, n}], next),
+    do: s |> pay_energy(p, n) |> run(spell, next)
+
+  defp perform(s, spell, p, [{:pay_life, n}], next),
+    do: s |> apply_effect({:pay_life, n}, spell, {:player, p}) |> run(spell, next)
+
+  defp perform(s, spell, p, [{:sacrifice_one, requirement}], next),
+    do: %{s | pending: {:resolving, spell.id, {:sacrifice_one, p, requirement}, next}}
+
+  defp perform(s, spell, _p, action, next), do: run(s, spell, action ++ next)
+
+  # "Another creature": other than the ability's source.
+  defp sacrificeable_one(s, spell, p, requirement) do
+    source = spell.ability && spell.ability.source
+
+    for o <- s.battlefield,
+        o.controller == p,
+        Target.matches?(s, o, requirement, p, source),
+        do: o
+  end
+
   # Amounts worked out as it resolves (see `Doppelgang.Card`): X, counts, devotion; X in a
   # cost ("unless its controller pays {X}").
   defp amounts(s, spell, {:amount, amount}), do: amount(s, spell, amount)
-
-  # Worked out once the creature is sacrificed.
-  defp amounts(_s, _spell, {:may_sacrifice, _, _} = effect), do: effect
 
   defp amounts(s, spell, tuple) when is_tuple(tuple),
     do: tuple |> Tuple.to_list() |> Enum.map(&amounts(s, spell, &1)) |> List.to_tuple()
@@ -1414,7 +1430,6 @@ defmodule Doppelgang.Resolution do
   defp target_index({:counter, i}), do: i
   defp target_index({:counter_unless_pays, _cost, i}), do: i
   defp target_index({:countered, _spell_id}), do: nil
-  defp target_index({:may_pay, _cost, _effects}), do: :you
   defp target_index({:reveal_hand, i}), do: i
   defp target_index({:graveyard_to_bottom, who}), do: who
   defp target_index({:choose_discard, i, _filter}), do: i
@@ -1443,7 +1458,6 @@ defmodule Doppelgang.Resolution do
   defp target_index({:pump_subtype, _subtype, _power, _toughness, _keywords}), do: :you
   defp target_index({:delayed, _trigger}), do: :you
   defp target_index({:pay_life, _n}), do: :you
-  defp target_index({:may_sacrifice, _requirement, _then}), do: :you
   defp target_index({:move_counters, i}), do: i
   defp target_index({:provoke, i}), do: i
   defp target_index({:adapt, _n}), do: :source
@@ -1463,11 +1477,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:pump_every, _p, _t, _requirement}), do: nil
   defp target_index({:return_all, _type, _tapped}), do: :you
   defp target_index({:remove_counters, _kind, _n, i}), do: i
-  defp target_index({:may_remove_counters, _kind, _n, _then, i}), do: i
   defp target_index({:ward, _cost, _id}), do: nil
   defp target_index({:become_monarch}), do: :you
-  defp target_index({:may, _effects}), do: :you
-  defp target_index({:may, _effects, _otherwise}), do: :you
   defp target_index({:attach_to_token}), do: :source
   defp target_index({:search_land, _filter, _to}), do: :you
   defp target_index({:search_card, _filter, _to}), do: :you
@@ -1490,11 +1501,10 @@ defmodule Doppelgang.Resolution do
   defp target_index({:vote_return, _types}), do: :you
   defp target_index({:chain_copy, _i, _cost}), do: nil
   defp target_index({:copy_for, _id, _p}), do: nil
-  defp target_index({:may_copy, _id, _p}), do: nil
+  defp target_index({:choice, _choice}), do: nil
   defp target_index({:put_from_hand, _type}), do: :you
   defp target_index({:put_back, _n}), do: :you
   defp target_index({:get_energy, _n, who}), do: who
-  defp target_index({:may_pay_energy, _n, _effects}), do: nil
   defp target_index({:pay_any_energy, _effect}), do: nil
   defp target_index({:scry, _n, who}), do: who
   defp target_index({:unearth}), do: nil
@@ -1685,13 +1695,6 @@ defmodule Doppelgang.Resolution do
   end
 
   defp apply_effect(s, {:countered, id}, spell, nil), do: counter(s, spell, id)
-
-  # "You may pay {W/B}. If you do, ...": if they can, they choose.
-  defp apply_effect(s, {:may_pay, cost, effects}, _spell, {:player, p}) do
-    if Mana.affordable?(s, p, cost),
-      do: {:choice, {:pay_or, :may_pay, p, cost, effects, []}},
-      else: s
-  end
 
   # Each card from the graveyard to the bottom of the library, in a random order.
   defp apply_effect(s, {:graveyard_to_bottom, _}, _spell, {:player, p}) do
@@ -2053,14 +2056,13 @@ defmodule Doppelgang.Resolution do
         _ -> nil
       end
 
-    if p != nil and Mana.affordable?(s, p, cost),
-      do: {:choice, {:pay_or, :may_pay, p, cost, [{:may_copy, spell.id, p}], []}},
-      else: s
+    copy = {:may, p, [{:copy_for, spell.id, p}], [], []}
+    choice = {:may, p, [{:pay_mana, cost}], [{:choice, copy}], []}
+    if p != nil and possible?(s, spell, p, choice), do: {:choice, choice}, else: s
   end
 
-  # 707.10: a copy controlled by `p`, who may choose new targets for it.
-  defp apply_effect(_s, {:may_copy, id, p}, _spell, nil),
-    do: {:choice, {:may, p, [{:copy_for, id, p}]}}
+  # A choice made by someone other than the controller, once it comes up.
+  defp apply_effect(_s, {:choice, choice}, _spell, nil), do: {:choice, choice}
 
   defp apply_effect(s, {:copy_for, id, p}, spell, nil),
     do: apply_effect(s, {:copy_spell, id, 1}, %{spell | controller: p}, nil)
@@ -2267,13 +2269,6 @@ defmodule Doppelgang.Resolution do
     s |> State.update_player(p, &%{&1 | life: &1.life - n}) |> State.event({:pay_life, p, n})
   end
 
-  # "You may sacrifice a creature": a choice if there's one to sacrifice.
-  defp apply_effect(s, {:may_sacrifice, requirement, then}, _spell, {:player, p}) do
-    if Enum.any?(s.battlefield, &(&1.controller == p and Target.matches?(s, &1, requirement, p))),
-      do: {:choice, {:may_sacrifice, p, requirement, then}},
-      else: s
-  end
-
   # "Put those counters on target creature": the counters the source had as it last
   # existed (603.10a).
   defp apply_effect(s, {:move_counters, _}, spell, {:permanent, id}) do
@@ -2453,14 +2448,6 @@ defmodule Doppelgang.Resolution do
     if n > 0, do: Doppelgang.Activation.remove_counters(s, id, kind, n), else: s
   end
 
-  # "You may remove a +1/+1 counter from ~. If you do, ...": a choice only if there are
-  # enough to remove.
-  defp apply_effect(s, {:may_remove_counters, kind, n, then, i}, spell, {:permanent, id}) do
-    if Map.get(State.permanent(s, id).counters, kind, 0) >= n,
-      do: {:choice, {:may, spell.controller, [{:remove_counters, kind, n, i} | then]}},
-      else: s
-  end
-
   # 702.21a: ward counters the spell or ability unless its controller pays.
   defp apply_effect(s, {:ward, cost, id}, spell, nil) do
     case Enum.find(s.stack, &(&1.id == id)) do
@@ -2475,12 +2462,6 @@ defmodule Doppelgang.Resolution do
   # 724.1, 724.3: a player who becomes the monarch takes it from whoever was.
   defp apply_effect(s, {:become_monarch}, _spell, {:player, p}),
     do: %{s | monarch: p} |> State.event({:monarch, p})
-
-  # "You may ...": its controller chooses as it resolves.
-  defp apply_effect(_s, {:may, effects}, _spell, {:player, p}), do: {:choice, {:may, p, effects}}
-
-  defp apply_effect(_s, {:may, effects, otherwise}, _spell, {:player, p}),
-    do: {:choice, {:may, p, effects, otherwise}}
 
   # 701.26a: to tap a permanent, turn it sideways.
   defp apply_effect(s, {:tap, _}, _spell, {:permanent, id}),
@@ -2523,13 +2504,6 @@ defmodule Doppelgang.Resolution do
 
   defp apply_effect(s, {:get_energy, n, _}, _spell, {:player, p}) do
     s |> State.update_player(p, &%{&1 | energy: &1.energy + n}) |> State.event({:energy, p, n})
-  end
-
-  # 107.14: a player can pay {E} only with that many energy counters.
-  defp apply_effect(s, {:may_pay_energy, n, effects}, spell, nil) do
-    if State.player(s, spell.controller).energy >= n,
-      do: {:choice, {:may_pay_energy, spell.controller, n, effects}},
-      else: s
   end
 
   defp apply_effect(_s, {:pay_any_energy, effect}, spell, nil),
@@ -2610,7 +2584,7 @@ defmodule Doppelgang.Resolution do
         s = State.may_cast(s, p, id, nil)
 
         if Casting.castable?(s, p, card, :rebound),
-          do: {:choice, {:may, p, [{:cast_rebound, id}]}, s},
+          do: {:choice, {:may, p, [{:cast_rebound, id}], [], []}, s},
           else: s
 
       _ ->

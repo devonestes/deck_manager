@@ -27,7 +27,7 @@ defmodule Doppelgang.Oracle do
   new card shows what grammar it needs.
   """
 
-  alias Doppelgang.Oracle.{Conditions, Effect, Lexer, Object, Quantity, Trigger, Words}
+  alias Doppelgang.Oracle.{Conditions, Effect, Lexer, Object, Optional, Quantity, Trigger, Words}
 
   @numbers Words.numbers()
   @number_word "(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|\\d+|X)"
@@ -462,8 +462,8 @@ defmodule Doppelgang.Oracle do
           for :extort <- keywords,
               do:
                 trigger(:you_cast_spell, [], [
-                  {:may_pay, [{:hybrid, :W, :B}],
-                   [{:lose_life, 1, :each_opponent}, {:gain_life, 1, :you}]}
+                  {:may, [{:pay_mana, [{:hybrid, :W, :B}]}],
+                   [{:lose_life, 1, :each_opponent}, {:gain_life, 1, :you}], []}
                 ])
 
         # 702.92a: "when this Equipment enters, create a 0/0 black Phyrexian Germ creature
@@ -884,7 +884,9 @@ defmodule Doppelgang.Oracle do
       # defending player controls untap and block it if able".
       line == "Provoke" ->
         provoke =
-          trigger(:attacks, [{:creature, [{:controller, :opponent}]}], [{:may, [{:provoke, 0}]}])
+          trigger(:attacks, [{:creature, [{:controller, :opponent}]}], [
+            {:may, [{:provoke, 0}], [], []}
+          ])
 
         {add(card, :triggers, [provoke]), spell_text, tokens}
 
@@ -1297,7 +1299,7 @@ defmodule Doppelgang.Oracle do
   defp returns_source?(effects) do
     Enum.any?(effects, fn
       {:return_source_to_battlefield, _, _} -> true
-      {:may, inner} -> returns_source?(inner)
+      {:may, action, then, _} -> returns_source?(action ++ then)
       _ -> false
     end)
   end
@@ -2083,7 +2085,10 @@ defmodule Doppelgang.Oracle do
     ctx = sentences(sentences, ctx)
     ctx = if where, do: %{ctx | effects: replace_x(ctx.effects, where)}, else: ctx
 
-    outside = for effect <- ctx.effects, not match?({:may_sacrifice, _, _}, effect), do: effect
+    outside =
+      for effect <- ctx.effects,
+          not match?({:may, [{:sacrifice_one, _}], _, _}, effect),
+          do: effect
 
     if inspect(outside) =~ ":sacrificed_power",
       do: throw({:unsupported, "that creature's power"}),
@@ -2133,84 +2138,18 @@ defmodule Doppelgang.Oracle do
 
   defp sentences([], ctx), do: ctx
 
-  # "You may sacrifice a creature. When you do, ...": the reflexive ability triggers only if
-  # it's sacrificed (603.12).
-  defp sentences(["you may sacrifice " <> what, "when you do, " <> text | rest], ctx) do
-    inner = effect(text)
-    trigger = %{targets: inner.targets, effects: inner.effects}
-    effect = {:may_sacrifice, sacrifice_requirement(what), [{:reflexive, trigger}]}
-    sentences(rest, %{emit(ctx, effect) | tokens: Map.merge(ctx.tokens, inner.tokens)})
-  end
-
-  # "You may sacrifice another creature. If you do, you gain X life and draw X cards, where
-  # X is that creature's power": the effects only if it's sacrificed (X its power then).
-  defp sentences(["you may sacrifice " <> what, "if you do, " <> then | rest], ctx) do
-    inner = sentences([then], %{ctx | effects: []})
-    effect = {:may_sacrifice, sacrifice_requirement(what), inner.effects}
-    sentences(rest, %{inner | effects: ctx.effects ++ [effect]})
-  end
-
-  # "You may [do something]. If you don't, [something else]": its controller chooses as it
-  # resolves.
-  defp sentences(["you may " <> may, "if you don't, " <> then | rest], ctx) do
+  # "Return up to one other target permanent you control to its owner's hand. If you do,
+  # ...": only if that target was chosen and is still legal as it resolves.
+  defp sentences(["return up to one " <> _ = may, "if you do, " <> then | rest], ctx) do
     first = sentences([may], %{ctx | effects: []})
-    inner = sentences([then], %{first | effects: []})
-    sentences(rest, %{inner | effects: ctx.effects ++ [{:may, first.effects, inner.effects}]})
-  end
 
-  # "You may pay {E}{E}. If you do, [effects]" (107.14, 122.1f); "you may pay {R}. If you
-  # do, ..."; "you may [do something]. If you do, ...".
-  defp sentences([may, "if you do, " <> then | rest], ctx) do
-    cond do
-      match = Regex.run(~r/^you may pay ((?:\{E\})+)$/, may) ->
-        inner = sentences([then], %{ctx | effects: []})
-        effect = {:may_pay_energy, energy(Enum.at(match, 1)), inner.effects}
-        sentences(rest, %{inner | effects: ctx.effects ++ [effect]})
-
-      match = Regex.run(~r/^you may pay ((?:\{[^}E]+\})+)$/, may) ->
-        inner = sentences([then], %{ctx | effects: []})
-        effect = {:may_pay, mana_cost(Enum.at(match, 1)), inner.effects}
-        sentences(rest, %{inner | effects: ctx.effects ++ [effect]})
-
-      # "Return up to one other target permanent you control to its owner's hand. If you
-      # do, ...": only if that target was chosen and is still legal as it resolves.
-      String.starts_with?(may, "return up to one ") ->
-        first = sentences([may], %{ctx | effects: []})
-
-        case first.effects do
-          [{:return_to_hand, i}] when is_integer(i) ->
-            inner = sentences([then], %{first | effects: []})
-            effect = {:if_target, i, first.effects ++ inner.effects}
-            sentences(rest, %{inner | effects: ctx.effects ++ [effect]})
-
-          _ ->
-            throw({:unsupported, may})
-        end
-
-      # "You may remove a +1/+1 counter from ~. If you do, ...": only if there's one to
-      # remove.
-      match?(
-        {:ok, %Effect{verb: :remove_counters}},
-        Effect.read(String.replace_prefix(may, "you may ", ""))
-      ) ->
-        {:ok, %Effect{counters: [{kind, n}], object: object}} =
-          Effect.read(String.replace_prefix(may, "you may ", ""))
-
-        {:ok, what, ctx} = acted_on(object, ctx, may)
-        inner = sentences([then], %{ctx | effects: []})
-        effect = {:may_remove_counters, kind, effect_amount(n), inner.effects, what}
-        sentences(rest, %{inner | effects: ctx.effects ++ [effect]})
-
-      String.starts_with?(may, "you may ") ->
-        first = sentences([String.replace_prefix(may, "you may ", "")], %{ctx | effects: []})
+    case first.effects do
+      [{:return_to_hand, i}] when is_integer(i) ->
         inner = sentences([then], %{first | effects: []})
+        effect = {:if_target, i, first.effects ++ inner.effects}
+        sentences(rest, %{inner | effects: ctx.effects ++ [effect]})
 
-        sentences(rest, %{
-          inner
-          | effects: ctx.effects ++ [{:may, first.effects ++ inner.effects}]
-        })
-
-      true ->
+      _ ->
         throw({:unsupported, may})
     end
   end
@@ -2278,16 +2217,15 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  # "You may [effect]": its controller chooses, as it resolves.
-  defp sentences(["you may " <> text = sentence | rest], ctx) do
-    case may(sentence) do
-      ^sentence ->
-        inner = sentences([text], %{ctx | effects: []})
-        sentences(rest, %{inner | effects: ctx.effects ++ [{:may, inner.effects}]})
+  # "You may [action]. If you do, ... If you don't, ...", read by
+  # `Doppelgang.Oracle.Optional`: one optional action, its controller's choice as it
+  # resolves (608.2c-d).
+  defp sentences(["you may " <> _ = sentence | rest] = all, ctx) do
+    {:ok, optional, after_it} = Optional.read(all)
 
-      _ ->
-        sentences_plain([sentence | rest], ctx)
-    end
+    if optional.then == nil and optional.otherwise == nil and may(sentence) != sentence,
+      do: sentences_plain([sentence | rest], ctx),
+      else: sentences(after_it, optional(optional, ctx))
   end
 
   # "Look at the top four cards of your library. Put one of them into your hand and the
@@ -2781,6 +2719,52 @@ defmodule Doppelgang.Oracle do
   # "You may" (an optional effect): the engine always does it, which is only the same when
   # doing it is never worse. Returning a card to your hand is never worse; anything else
   # (returning a creature to its owner's hand) is its controller's choice (`{:may, _}`).
+  # The term `Doppelgang.Resolution` resolves: `{:may, action, if_done, if_not}`.
+  defp optional(%Optional{} = optional, ctx) do
+    outer = ctx.effects
+    {action, ctx} = optional_action(optional.action, %{ctx | effects: []})
+
+    {then, ctx} =
+      cond do
+        optional.then == nil ->
+          {[], ctx}
+
+        # 603.12: a reflexive triggered ability, with its own targets.
+        optional.reflexive ->
+          inner = effect(optional.then)
+          trigger = %{targets: inner.targets, effects: inner.effects}
+          {[{:reflexive, trigger}], %{ctx | tokens: Map.merge(ctx.tokens, inner.tokens)}}
+
+        true ->
+          inner = sentences([optional.then], %{ctx | effects: []})
+          {inner.effects, inner}
+      end
+
+    {otherwise, ctx} =
+      case optional.otherwise do
+        nil ->
+          {[], ctx}
+
+        text ->
+          inner = sentences([text], %{ctx | effects: []})
+          {inner.effects, inner}
+      end
+
+    %{ctx | effects: outer ++ [{:may, action, then, otherwise}]}
+  end
+
+  defp optional_action({:pay, {:mana, cost}}, ctx), do: {[{:pay_mana, cost}], ctx}
+  defp optional_action({:pay, {:energy, n}}, ctx), do: {[{:pay_energy, n}], ctx}
+  defp optional_action({:pay, {:life, n}}, ctx), do: {[{:pay_life, n}], ctx}
+
+  defp optional_action({:sacrifice, object}, ctx),
+    do: {[{:sacrifice_one, object_requirement(object, "sacrifice")}], ctx}
+
+  defp optional_action({:effect, text}, ctx) do
+    inner = sentences([text], ctx)
+    {inner.effects, inner}
+  end
+
   defp may("you may return " <> rest) do
     if String.ends_with?(rest, " to your hand"),
       do: "return " <> rest,
@@ -2883,7 +2867,8 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^(.+) unless you pay (\d+) life$/, text) ->
         [_, then, n] = match
         inner = clause(then, %{ctx | effects: []})
-        emit(%{inner | effects: ctx.effects}, {:pay_life_or, String.to_integer(n), inner.effects})
+        effect = {:may, [{:pay_life, String.to_integer(n)}], [], inner.effects}
+        emit(%{inner | effects: ctx.effects}, effect)
 
       # Iron Apprentice: the counters it had as it last existed (603.10a).
       match = Regex.run(~r/^put those counters on (.+)$/, text) ->
@@ -3361,8 +3346,6 @@ defmodule Doppelgang.Oracle do
   end
 
   defp colour(word), do: known(@colours, word, "colour")
-
-  defp energy(symbols), do: length(Regex.scan(~r/\{E\}/, symbols))
 
   # An effect on several targets ("each of up to two target creatures", `{:each, [index]}`)
   # is one effect for each. (`{:each, index}`, X targets with the one requirement, stays.)

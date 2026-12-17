@@ -212,7 +212,7 @@ defmodule Doppelgang.LayersTest do
       {bears, s} = put(s, second, "Grizzly Bears")
       {aura, s} = give(s, first, "Weakstone's Subjugation")
       s = s |> main(first) |> cast(aura, [{:permanent, bears}]) |> resolve() |> resolve()
-      assert decision(s).kind == :may_pay
+      assert %{kind: :may, context: %{action: [{:pay_mana, _}]}} = decision(s)
       s = pay_may(s) |> resolve()
       assert o(s, bears).tapped
       s = pass_until(s, at(2, :main1))
@@ -263,8 +263,10 @@ defmodule Doppelgang.LayersTest do
   end
 
   defp pay_may(s) do
-    if decision(s).kind == :may_pay,
-      do: s |> act!(hd(Enum.reject(options(s), &(&1 == :decline)))) |> pay_may(),
-      else: s
+    case decision(s).kind do
+      :may -> s |> act!(:yes) |> pay_may()
+      :pay -> s |> act!(hd(options(s))) |> pay_may()
+      _ -> s
+    end
   end
 end
