@@ -406,13 +406,33 @@ defmodule Doppelgang.State do
 
   @doc """
   614.1c: the counters a permanent enters with: those it always does, and
-  those it does if a condition holds ("if it was kicked").
+  those it does if a condition holds ("if it was kicked"), with the
+  replacement effects on them (`counters_put/4`).
   """
   def entering_counters(s, %Object{card: card} = object) do
-    for {condition, counters} <- card.enters_with_if,
-        Doppelgang.Condition.holds?(s, condition, object.controller, object),
-        reduce: x_counters(card.enters_with, object.x) do
-      acc -> Map.merge(acc, counters, fn _, a, b -> a + b end)
+    counters =
+      for {condition, counters} <- card.enters_with_if,
+          Doppelgang.Condition.holds?(s, condition, object.controller, object),
+          reduce: x_counters(card.enters_with, object.x) do
+        acc -> Map.merge(acc, counters, fn _, a, b -> a + b end)
+      end
+
+    Map.new(counters, fn {kind, n} -> {kind, counters_put(s, object, kind, n)} end)
+  end
+
+  @doc """
+  614.1a: how many `kind` counters are put on the permanent `o` when `n` would
+  be: "that many plus one" for each permanent's `counter_bonuses` that affects it
+  (in the order its controller would choose, these only add).
+  """
+  def counters_put(_s, _o, _kind, n) when n <= 0, do: n
+
+  def counters_put(s, o, kind, n) do
+    for %{card: %{counter_bonuses: [_ | _] = bonuses}} = source <- s.battlefield,
+        %{kind: ^kind} = bonus <- bonuses,
+        Doppelgang.Target.matches?(s, o, bonus.affects, source.controller, source.id),
+        reduce: n do
+      n -> n + bonus.n
     end
   end
 

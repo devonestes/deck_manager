@@ -679,6 +679,19 @@ defmodule Doppelgang.Oracle do
       line == "You may play an additional land on each of your turns." ->
         {Map.update(card, :extra_land_plays, 1, &(&1 + 1)), spell_text, tokens}
 
+      # 614.1a: "If one or more +1/+1 counters would be put on a creature you control, that
+      # many plus one +1/+1 counters are put on that creature instead."
+      match =
+          Regex.run(
+            ~r/^If one or more (\S+) counters would be put on (.+?), that many plus (\w+) \1 counters are put on (?:it|that \w+) instead\.$/,
+            line
+          ) ->
+        [_, kind, what, n] = match
+        requirement = requirement(what, [:a])
+
+        bonus = %{kind: counter_kind(kind), affects: requirement, n: number(n)}
+        {Map.update(card, :counter_bonuses, [bonus], &(&1 ++ [bonus])), spell_text, tokens}
+
       # 305.1: "You may play lands from your graveyard" (still counting as land plays).
       line == "You may play lands from your graveyard." ->
         {Map.put(card, :lands_from_graveyard, true), spell_text, tokens}

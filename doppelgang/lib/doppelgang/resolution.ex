@@ -541,12 +541,7 @@ defmodule Doppelgang.Resolution do
 
     s =
       if not land? and State.permanent(s, creature) do
-        s
-        |> State.update_permanent(
-          creature,
-          &%{&1 | counters: Map.update(&1.counters, :p1p1, 1, fn n -> n + 1 end)}
-        )
-        |> State.event({:counters, creature, :p1p1, 1})
+        add_counters(s, creature, :p1p1, 1)
       else
         s
       end
@@ -2806,6 +2801,7 @@ defmodule Doppelgang.Resolution do
   # The time a counter was put on (613.7, for a keyword counter's ability).
   defp add_counters(s, id, kind, n) do
     now = State.timestamp(s)
+    n = State.counters_put(s, State.permanent(s, id), kind, n)
 
     s
     |> State.update_permanent(id, fn o ->

@@ -141,6 +141,11 @@ defmodule Doppelgang.Card do
   `enters_with_if` lists `{condition, counters}` it enters with
   only if the condition holds (`Doppelgang.Condition`: "if it was kicked").
 
+  `counter_bonuses` are replacement effects on counters being put on
+  permanents (614.1a): `%{kind: :p1p1, affects: requirement, n: 1}`, "if one
+  or more +1/+1 counters would be put on a creature you control, that many
+  plus one are put on it instead" (`Doppelgang.State.counters_put/4`).
+
   `statics` are its static abilities that affect objects (604.2), each
   `%{affects: :self | {:yours, filter}, condition: condition, power: n,
   toughness: n, keywords: [...]}`: "this creature gets +3/+3 as long as
@@ -318,6 +323,7 @@ defmodule Doppelgang.Card do
     impending: nil,
     impended: false,
     retyped: false,
+    counter_bonuses: [],
     flash_for: [],
     cda: nil
   ]

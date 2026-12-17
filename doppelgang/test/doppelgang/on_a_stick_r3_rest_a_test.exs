@@ -465,4 +465,42 @@ defmodule Doppelgang.OnAStickR3RestATest do
       refute Doppelgang.Characteristics.creature?(s, o)
     end
   end
+
+  describe "Conclave Mentor" do
+    test "one more +1/+1 counter on your creatures, also as they enter; not on theirs" do
+      {s, first, second} = start()
+      s = lands(s, first, "Forest", 4)
+      {mentor, s} = put(s, first, "Conclave Mentor")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {theirs, s} = put(s, second, "Grizzly Bears")
+      {growth, s} = give(s, first, "Battlegrowth")
+      {other, s} = give(s, first, "Battlegrowth")
+      {apprentice, s} = give(s, first, "Iron Apprentice")
+      s = main(s, first)
+
+      s = s |> cast(growth, [{:permanent, bears}]) |> resolve()
+      assert State.permanent(s, bears).counters[:p1p1] == 2
+
+      s = s |> cast(other, [{:permanent, theirs}]) |> resolve()
+      assert State.permanent(s, theirs).counters[:p1p1] == 1
+
+      s = s |> cast(apprentice) |> resolve()
+      [o] = named(s, "Iron Apprentice")
+      assert o.counters[:p1p1] == 2
+      assert Doppelgang.Characteristics.power(s, State.permanent(s, mentor)) == 2
+    end
+
+    test "dies: you gain life equal to its power as it last existed" do
+      {s, first, _second} = start()
+      s = lands(s, first, "Mountain", 2)
+      {mentor, s} = put(s, first, "Conclave Mentor", counters: %{p1p1: 1})
+      {bolt, s} = give(s, first, "Lightning Bolt")
+      s = main(s, first)
+      before = life(s, first)
+      s = s |> cast(bolt, [{:permanent, mentor}]) |> resolve()
+      s = resolve(s)
+      refute on_battlefield?(s, mentor)
+      assert life(s, first) == before + 3
+    end
+  end
 end
