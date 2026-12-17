@@ -27,81 +27,24 @@ defmodule Doppelgang.Oracle do
   new card shows what grammar it needs.
   """
 
-  @numbers %{
-    "a" => 1,
-    "an" => 1,
-    "one" => 1,
-    "two" => 2,
-    "three" => 3,
-    "four" => 4,
-    "five" => 5,
-    "six" => 6,
-    "seven" => 7,
-    "eight" => 8,
-    "nine" => 9,
-    "ten" => 10
-  }
+  alias Doppelgang.Oracle.{Object, Words}
+
+  @numbers Words.numbers()
   @number_word "(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|\\d+|X)"
   @number "(#{@number_word})"
 
-  @keywords [
-    "first strike",
-    "double strike",
-    "flying",
-    "deathtouch",
-    "trample",
-    "vigilance",
-    "reach",
-    "menace",
-    "lifelink",
-    "haste",
-    "defender",
-    "indestructible",
-    "hexproof",
-    "flash",
-    "delve",
-    "shadow",
-    "shroud",
-    "decayed",
-    "convoke",
-    "fear"
-  ]
+  @keywords Words.keywords()
   @keyword "(?:" <> Enum.join(@keywords, "|") <> ")"
-  @keyword_atoms Map.new(@keywords, &{&1, :"#{String.replace(&1, " ", "_")}"})
+  @keyword_atoms Words.keyword_atoms()
 
-  # Every word the parser turns into an atom comes from one of these lists, so a card
-  # with a type, supertype, subtype, keyword or colour the engine doesn't know is an
-  # error rather than a card the engine half understands. Subtypes don't change the
-  # rules (except basic land types, 305.6); add a new card's here.
-  @colours %{"white" => :W, "blue" => :U, "black" => :B, "red" => :R, "green" => :G}
-  @mana %{"W" => :W, "U" => :U, "B" => :B, "R" => :R, "G" => :G, "C" => :C}
-  @supertypes Map.new(~w(basic legendary snow)a, &{Atom.to_string(&1), &1})
+  # Every word the parser turns into an atom comes from `Doppelgang.Oracle.Words`.
+  @colours Words.colours()
+  @mana Words.mana()
+  @supertypes Words.supertypes()
   # Kinds of card a target or search can ask for: card types, or a permanent card (110.4).
-  @types Map.new(
-           ~w(land creature artifact enchantment instant sorcery)a,
-           &{Atom.to_string(&1), &1}
-         )
+  @types Words.types()
   @card_types Map.put(@types, "permanent", :permanent)
-  # Subtypes with rules of their own (Aura, Equipment, Vehicle) aren't here until the
-  # engine has those rules.
-  @subtypes Map.new(
-              ~w(plains island swamp mountain forest desert gate
-                 arcane clue food blood treasure map spawn scion aura equipment vehicle spacecraft
-                 germ glimmer rebel adventure omen saga
-                 angel ape army artificer assassin bear beast berserker bird boar brushwagg cat
-                 citizen cleric construct crab dauthi demon detective devil dinosaur dog drake drone
-                 dragon druid dryad dwarf eldrazi elemental elephant elf faerie fish flagbearer fox
-                 frog giant goblin golem gorgon gremlin harpy hippogriff horror horse human hydra
-                 illusion imp insect
-                 jackal jellyfish kavu kithkin knight kor leech lizard merfolk monk monkey mutant
-                 myr nightmare ninja noble nomad ooze otter peasant pegasus phyrexian pirate plant
-                 ranger rat rhino robot rogue samurai saproling satyr scarecrow scout serpent servo shade
-                 shaman shark snake soldier soltari sorcerer specter spider spirit squirrel thrull tiefling
-                 toy turtle vampire varmint vedalken wall warrior whale wizard wolf wolverine
-                 wurm zombie werewolf
-                 advisor android archer avatar bard centaur demigod doctor drix elk goat hero incarnation klingon kraken leviathan minion moonfolk mount octopus ogre orc ox praetor rabbit raccoon scorpion shapeshifter siren skeleton sphinx symbiote thopter treefolk troll villain vulcan warlock weird ally officer scientist gnome)a,
-              &{Atom.to_string(&1), &1}
-            )
+  @subtypes Words.subtypes()
 
   # "target ..." as printed: what's targeted (115), see `Doppelgang.Target`. This only
   # finds where the phrase ends; `requirement/1` reads it, word by word.
@@ -1645,16 +1588,7 @@ defmodule Doppelgang.Oracle do
     end)
   end
 
-  @counter_kinds %{
-    "+1/+1" => :p1p1,
-    "-1/-1" => :m1m1,
-    "oil" => :oil,
-    "arrowhead" => :arrowhead,
-    "charge" => :charge,
-    "fade" => :fade,
-    "stun" => :stun,
-    "nest" => :nest
-  }
+  @counter_kinds Words.counter_kinds()
 
   # 122.1: a kind of counter.
   defp counter_kind(word), do: known(@counter_kinds, word, "counter kind")
@@ -4079,182 +4013,14 @@ defmodule Doppelgang.Oracle do
     {i, if(requirement(phrase) in [:player, :opponent], do: %{ctx | player: i}, else: ctx)}
   end
 
-  defp requirement("any target"), do: :any
-
-  # "[another] target [adjectives] [nouns] [suffixes]": the nouns say what kind of thing
-  # (a permanent of some types, a player, a spell, a card in a graveyard), the adjectives
-  # and suffixes filter it.
-  # "target creature spell or planeswalker spell".
+  # "[another] target [adjectives] [nouns] [qualifiers]", read by `Doppelgang.Oracle.Object`.
   defp requirement(phrase) do
-    case Regex.run(~r/^target (\w+) spell or (\w+) spell$/, phrase) do
-      [_ | types] ->
-        known = Map.put(@types, "planeswalker", :planeswalker)
-        {:spell, [{:types, Enum.map(types, &known(known, &1, "card type"))}]}
-
-      nil ->
-        requirement_phrase(phrase)
-    end
-  end
-
-  defp requirement_phrase(phrase) do
-    case Regex.run(
-           ~r/^(another )?target ((?:(?:attacking or blocking|non-?\w+|tapped|untapped|attacking|blocking|modified|white|blue|black|red|green),? )*)(.+?)((?:#{@target_suffix})*)$/,
-           phrase
-         ) do
-      [_, another, adjectives, nouns | suffixes] ->
-        filters =
-          if(another == "", do: [], else: [:another]) ++
-            adjectives(adjectives) ++ suffixes(Enum.join(suffixes))
-
-        kind(
-          nouns
-          |> String.replace(~r/,? or planeswalker/, "")
-          |> String.split(~r/,? (?:and\/)?or |, /),
-          filters
-        )
-
-      nil ->
-        throw({:unsupported, phrase})
-    end
-  end
-
-  defp kind(["player"], []), do: :player
-  defp kind(["opponent"], []), do: :opponent
-  defp kind(["spell"], []), do: :spell
-  defp kind(["spell", "ability"], []), do: :spell_or_ability
-  defp kind(["spell", "activated ability", "triggered ability"], []), do: :spell_or_ability
-  # 113.7: abilities on the stack, not spells ("target activated or triggered ability").
-  defp kind(["activated", "triggered ability"], filters), do: {:ability, filters}
-  defp kind(["spell"], filters), do: {:spell, filters}
-  defp kind(["creature"], []), do: :creature
-  defp kind(["creature"], filters), do: {:creature, filters}
-  defp kind(["permanent"], filters), do: {:permanent, filters}
-
-  defp kind(nouns, filters) do
-    {last, types} = List.pop_at(nouns, -1)
-    graveyard? = :from_your_graveyard in filters or :from_a_graveyard in filters
-    yours? = :from_your_graveyard in filters
-    card_types = fn types -> Enum.map(types, &known(@card_types, &1, "card type")) end
-
-    case String.split(last, " ") do
-      [type, "spell"] when filters == [] ->
-        {:spell, [{:types, Enum.map(types ++ [type], &known(@types, &1, "card type"))}]}
-
-      ["creature", "card"] when types == [] and filters == [:from_your_graveyard] ->
-        :creature_card_in_your_graveyard
-
-      [type, "card"] when filters == [:from_your_graveyard] ->
-        {:card_in_your_graveyard, card_types.(types ++ [type])}
-
-      [type, "card"] when yours? ->
-        {:card_in_your_graveyard, card_types.(types ++ [type]), filters -- [:from_your_graveyard]}
-
-      [type, "card"] when filters == [:from_a_graveyard] ->
-        {:card_in_a_graveyard, card_types.(types ++ [type])}
-
-      ["card"] when types == [] and filters == [:from_a_graveyard] ->
-        {:card_in_a_graveyard, :any}
-
-      # "target non-Dragon creature card from a graveyard".
-      [type, "card"] when graveyard? and not yours? ->
-        limits = List.delete(filters, :from_a_graveyard)
-
-        unless Enum.all?(limits, &match?({:not_subtype, _}, &1)),
-          do: throw({:unsupported, "target " <> Enum.join(nouns, " or ")})
-
-        {:card_in_a_graveyard, card_types.(types ++ [type]), limits}
-
-      # "target creature card with mana value 2 or less from your graveyard".
-      [type, "card"] when graveyard? ->
-        limits = List.delete(filters, :from_your_graveyard)
-
-        unless Enum.all?(limits, &match?({:max_mana_value, _}, &1)),
-          do: throw({:unsupported, "target " <> Enum.join(nouns, " or ")})
-
-        {:card_in_your_graveyard, Enum.map(types ++ [type], &known(@types, &1, "card type")),
-         limits}
-
-      # "Target artifact creature": a creature that's also of that type.
-      [type, "creature"] when types == [] and not graveyard? ->
-        {:creature, [{:types, [known(@types, type, "card type")]} | filters]}
-
-      # A basic land type ("target Forest"), 305.6.
-      [type] when types == [] and type in ~w(Plains Island Swamp Mountain Forest) ->
-        {:permanent, [{:subtype, land_type(type)} | filters]}
-
-      # A creature type with a capital ("an Eldrazi"), 205.3m.
-      [<<first, _::binary>> = type] when types == [] and first in ?A..?Z ->
-        {:permanent, [{:subtype, known(@subtypes, String.downcase(type), "subtype")} | filters]}
-
-      [type] when not graveyard? ->
-        types = Enum.map(types ++ [type], &known(@types, &1, "card type"))
-        {:permanent, [{:types, types} | filters]}
-
-      _ ->
-        throw({:unsupported, "target " <> Enum.join(nouns, " or ")})
-    end
-  end
-
-  defp adjectives(text) do
-    if String.starts_with?(text, "attacking or blocking "),
-      do: [
-        :attacking_or_blocking
-        | adjectives(String.replace_prefix(text, "attacking or blocking ", ""))
-      ],
-      else: text |> String.split([" ", ","], trim: true) |> Enum.map(&prefix/1)
-  end
-
-  defp suffixes(""), do: []
-
-  defp suffixes(text) do
-    for [suffix] <- Regex.scan(~r/#{@target_suffix}/, text) do
-      case String.trim(suffix) do
-        "from your graveyard" -> :from_your_graveyard
-        "from a graveyard" -> :from_a_graveyard
-        "from graveyards" -> :from_a_graveyard
-        "an opponent controls" -> {:controller, :opponent}
-        "you control" -> {:controller, :you}
-        # With two players, "you don't control" is the same as "an opponent controls", and
-        # the defending player is the opponent.
-        "you don't control" -> {:controller, :opponent}
-        "defending player controls" -> {:controller, :opponent}
-        "without flying" -> {:without, :flying}
-        "with mana value X" -> {:mana_value, :x}
-        "with " <> limit -> limit(limit)
-      end
-    end
-  end
-
-  defp limit(text) do
-    [_, what, n, bound] = Regex.run(~r/^(.+) (\d+) or (less|greater)$/, text)
-    n = String.to_integer(n)
-
-    case {what, bound} do
-      {"total power and toughness", "less"} -> {:max_total_power_toughness, n}
-      {"power", "less"} -> {:max_power, n}
-      {"power", "greater"} -> {:min_power, n}
-      {"mana value", "less"} -> {:max_mana_value, n}
-    end
-  end
-
-  defp prefix("tapped"), do: :tapped
-  defp prefix("untapped"), do: :untapped
-  defp prefix("attacking"), do: :attacking
-  defp prefix("blocking"), do: :blocking
-  defp prefix("modified"), do: :modified
-  defp prefix(colour) when is_map_key(@colours, colour), do: {:colours, [@colours[colour]]}
-
-  defp prefix("nontoken"), do: :nontoken
-
-  # "non-Giant" (205.3).
-  defp prefix("non-" <> subtype),
-    do: {:not_subtype, known(@subtypes, String.downcase(subtype), "subtype")}
-
-  defp prefix("non" <> word) do
-    cond do
-      colour = @colours[word] -> {:not_colour, colour}
-      supertype = @supertypes[word] -> {:not_supertype, supertype}
-      true -> {:not_type, known(@types, word, "card type")}
+    with {:ok, %{determiner: determiner} = object} when determiner in [:target, :any_target] <-
+           Object.read(phrase),
+         {:ok, requirement} <- Object.requirement(object) do
+      requirement
+    else
+      _ -> throw({:unsupported, phrase})
     end
   end
 end

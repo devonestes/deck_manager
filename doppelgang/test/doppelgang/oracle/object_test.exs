@@ -1,0 +1,127 @@
+defmodule Doppelgang.Oracle.ObjectTest do
+  use ExUnit.Case, async: true
+
+  alias Doppelgang.Oracle.{Lexer, Object}
+
+  defp requirement(text) do
+    with {:ok, object} <- Object.read(text), do: Object.requirement(object)
+  end
+
+  test "a targeted object" do
+    assert {:ok, %Object{determiner: :target, other: false}} = Object.read("target creature")
+    assert requirement("target creature") == {:ok, :creature}
+    assert requirement("any target") == {:ok, :any}
+    assert requirement("target player") == {:ok, :player}
+    assert requirement("target player or planeswalker") == {:ok, :player}
+
+    assert requirement("target nonblack creature an opponent controls") ==
+             {:ok, {:creature, [{:not_colour, :B}, {:controller, :opponent}]}}
+
+    assert requirement("another target creature you control") ==
+             {:ok, {:creature, [:another, {:controller, :you}]}}
+
+    assert requirement("target nonartifact, nonblack creature") ==
+             {:ok, {:creature, [{:not_type, :artifact}, {:not_colour, :B}]}}
+
+    assert requirement("target attacking or blocking creature with power 3 or less") ==
+             {:ok, {:creature, [:attacking_or_blocking, {:max_power, 3}]}}
+
+    assert requirement("target red or green creature") ==
+             {:ok, {:creature, [{:colours, [:R, :G]}]}}
+  end
+
+  test "nouns joined by or, commas and and/or" do
+    assert requirement("target artifact, enchantment, or land") ==
+             {:ok, {:permanent, [{:types, [:artifact, :enchantment, :land]}]}}
+
+    assert requirement("target artifact creature") ==
+             {:ok, {:creature, [{:types, [:artifact]}]}}
+
+    assert requirement("target instant or sorcery spell") ==
+             {:ok, {:spell, [{:types, [:instant, :sorcery]}]}}
+
+    assert requirement("target creature spell or planeswalker spell") ==
+             {:ok, {:spell, [{:types, [:creature, :planeswalker]}]}}
+
+    assert requirement("target noncreature spell") == {:ok, {:spell, [{:not_type, :creature}]}}
+    assert requirement("target spell or ability") == {:ok, :spell_or_ability}
+
+    assert requirement("target activated or triggered ability you control") ==
+             {:ok, {:ability, [{:controller, :you}]}}
+
+    assert requirement("target Forest") == {:ok, {:permanent, [{:subtype, :forest}]}}
+
+    assert requirement("target non-Dragon creature") ==
+             {:ok, {:creature, [{:not_subtype, :dragon}]}}
+  end
+
+  test "cards in graveyards" do
+    assert requirement("target creature card from your graveyard") ==
+             {:ok, :creature_card_in_your_graveyard}
+
+    assert requirement("target artifact or creature card from your graveyard") ==
+             {:ok, {:card_in_your_graveyard, [:artifact, :creature]}}
+
+    assert requirement("target creature card with mana value 3 or less from your graveyard") ==
+             {:ok, {:card_in_your_graveyard, [:creature], [{:max_mana_value, 3}]}}
+
+    assert requirement("target card from a graveyard") == {:ok, {:card_in_a_graveyard, :any}}
+
+    assert requirement("target permanent card from your graveyard") ==
+             {:ok, {:card_in_your_graveyard, [:permanent]}}
+  end
+
+  test "objects that aren't targeted" do
+    assert {:ok, %Object{determiner: :each, other: true, plural: false} = each} =
+             Object.read("each other artifact creature you control")
+
+    assert Object.requirement(each) ==
+             {:ok, {:creature, [{:types, [:artifact]}, :another, {:controller, :you}]}}
+
+    assert {:ok, %Object{determiner: nil, plural: true} = creatures} =
+             Object.read("creatures your opponents control")
+
+    assert Object.requirement(creatures) == {:ok, {:creature, [{:controller, :opponent}]}}
+
+    assert {:ok, %Object{other: true} = other} = Object.read("each creature other than ~")
+    assert Object.requirement(other) == {:ok, {:creature, [:another]}}
+
+    assert {:ok, %Object{determiner: :a, other: true}} = Object.read("another creature")
+    assert {:ok, %Object{determiner: :one_or_more}} = Object.read("one or more creatures")
+
+    assert {:ok, %Object{nouns: [[{:subtype, :wolf}], [{:subtype, :werewolf}]], plural: true}} =
+             Object.read("Wolves and Werewolves you control")
+  end
+
+  test "several targets" do
+    assert {:ok, %Object{determiner: {:up_to, 1}} = up_to} =
+             Object.read("up to one target creature or Vehicle")
+
+    assert Object.requirement(up_to) == :error
+
+    assert {:ok, %Object{determiner: {:up_to, 2}, each: true, other: true, plural: true}} =
+             Object.read("each of up to two other target creatures")
+
+    assert {:ok, %Object{determiner: {:targets, 2}, plural: true}} =
+             Object.read("two target artifacts, creatures, and/or lands you control")
+  end
+
+  test "parse leaves what follows the object" do
+    assert {:ok, %Object{qualifiers: [{:controller, :you}]}, rest} =
+             Object.parse(Lexer.lex("target creature you control gets +2/+2"))
+
+    assert rest == [{:word, "gets"}, {:mod, 2, 2}]
+
+    assert {:ok, %Object{nouns: [[{:type, :creature}]]}, [{:word, "and"} | _]} =
+             Object.parse(Lexer.lex("target creature and target land"))
+  end
+
+  test "what isn't an object, or that the engine can't check" do
+    assert Object.read("target") == :error
+    assert Object.read("up to one creature") == :error
+    assert Object.read("target creature with a funny hat") == :error
+    assert requirement("target creature or player") == :error
+    assert requirement("target basic land") == :error
+    assert requirement("target creature card") == :error
+  end
+end

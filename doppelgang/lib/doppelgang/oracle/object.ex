@@ -1,0 +1,460 @@
+defmodule Doppelgang.Oracle.Object do
+  @moduledoc """
+  The grammar of an object phrase ("target nonblack creature an opponent
+  controls", "each other artifact creature you control", "up to one target
+  creature or Vehicle", "a creature card with mana value 3 or less from your
+  graveyard"), over the tokens of `Doppelgang.Oracle.Lexer`:
+
+      object     := determiner ["other"] adjective* noun-list qualifier*
+                  | "any target"
+      determiner := "target" | "another target" | "up to" N ["other"] "target"
+                  | "each of up to" N ["other"] "target" | N "target"
+                  | "each" | "all" | "a" | "an" | "another" | "one or more" | N
+                  | (nothing: "creatures you control")
+      adjective  := colour ["or" colour] | non-X | "tapped" | "untapped"
+                  | "attacking" | "blocking" | "attacking or blocking" | "modified"
+                    (optionally followed by a comma)
+      noun-list  := noun+ (("," | "or" | ", or" | "and/or" | ", and/or") noun+)*
+                    ("and" joins too when nothing is targeted)
+      noun       := card type | subtype | card | permanent | spell | player
+                  | opponent | ability | activated | triggered
+      qualifier  := "you control" | "an opponent controls" | "you don't control"
+                  | "your opponents control" | "defending player controls"
+                  | "from your graveyard" | "from a graveyard" | "from graveyards"
+                  | "with power N or less" | "with power N or greater"
+                  | "with total power and toughness N or less"
+                  | "with mana value N or less" | "with mana value X"
+                  | "without" keyword | "other than ~"
+
+  `parse/1` reads the longest object at the start of a token list and
+  returns it with the tokens after it; `requirement/1` turns it into the
+  target requirement `Doppelgang.Target` checks (the same term whether it's
+  targeted or not: "each creature you control" and "target creature you
+  control" are both `{:creature, [{:controller, :you}]}`).
+  """
+
+  alias Doppelgang.Oracle.{Lexer, Words}
+
+  @types Words.types()
+  @type_atoms Map.values(@types)
+  @states Map.new(~w(tapped untapped attacking blocking modified)a, &{Atom.to_string(&1), &1})
+
+  @typedoc """
+  * `determiner`: `:target`, `:any_target`, `{:targets, n}` (n targets with
+    one requirement), `{:up_to, n}`, `:each`, `:all`, `:a`, `:one_or_more`,
+    `{:count, n}`, or nil (a bare plural)
+  * `each`: "each of up to two target creatures"
+  * `other`: "another", "other", "other than ~" (filter `:another`)
+  * `adjectives`, `qualifiers`: filters, in printed order
+  * `nouns`: the noun groups, each a list of `{:type, _}`, `{:subtype, _}`
+    or `{:noun, _}` tokens ("artifact creature or Vehicle" is
+    `[[{:type, :artifact}, {:type, :creature}], [{:subtype, :vehicle}]]`)
+  * `plural`: whether a noun was plural
+  """
+  @type t :: %__MODULE__{}
+
+  defstruct determiner: nil,
+            each: false,
+            other: false,
+            adjectives: [],
+            nouns: [],
+            qualifiers: [],
+            plural: false
+
+  @doc "The object at the start of `tokens`, and the tokens after it."
+  @spec parse([Lexer.token()]) :: {:ok, t(), [Lexer.token()]} | :error
+  def parse([{:word, "any"}, {:word, "target"} | rest]),
+    do: {:ok, %__MODULE__{determiner: :any_target}, rest}
+
+  def parse(tokens) do
+    with {object, rest} <- determiner(tokens),
+         {object, rest} = other(object, rest),
+         {adjectives, rest} = adjectives(rest, []),
+         {[_ | _] = nouns, plural, rest} <- nouns(rest, object.determiner) do
+      {qualifiers, other, rest} = qualifiers(rest, [], false)
+
+      {:ok,
+       %{
+         object
+         | adjectives: adjectives,
+           nouns: nouns,
+           plural: plural,
+           qualifiers: qualifiers,
+           other: object.other or other
+       }, rest}
+    else
+      _ -> :error
+    end
+  end
+
+  @doc "The object `text` (or tokens) is, all of it, or :error."
+  @spec read(String.t() | [Lexer.token()]) :: {:ok, t()} | :error
+  def read(text) when is_binary(text), do: read(Lexer.lex(text))
+
+  def read(tokens) do
+    case parse(tokens) do
+      {:ok, object, []} -> {:ok, object}
+      _ -> :error
+    end
+  end
+
+  @doc """
+  What an object may be, as a target requirement (`Doppelgang.Target`):
+  `{:ok, requirement}`, or :error for one the engine can't check.
+  """
+  @spec requirement(t()) :: {:ok, term()} | :error
+  def requirement(%__MODULE__{determiner: :any_target}), do: {:ok, :any}
+
+  def requirement(%__MODULE__{} = object) do
+    filters = if(object.other, do: [:another], else: []) ++ object.adjectives ++ object.qualifiers
+
+    nouns =
+      case object.nouns do
+        [first | rest] -> [first | Enum.reject(rest, &(&1 == [{:type, :planeswalker}]))]
+      end
+
+    kind(nouns, filters)
+  end
+
+  ## Determiners
+
+  defp determiner([
+         {:word, "each"},
+         {:word, "of"},
+         {:word, "up"},
+         {:word, "to"},
+         {:number, n} | rest
+       ])
+       when is_integer(n),
+       do: targeted(%__MODULE__{determiner: {:up_to, n}, each: true}, rest)
+
+  defp determiner([{:word, "up"}, {:word, "to"}, {:number, n} | rest]) when is_integer(n),
+    do: targeted(%__MODULE__{determiner: {:up_to, n}}, rest)
+
+  defp determiner([{:number, n}, {:word, "target"} | rest]) when is_integer(n) and n > 1,
+    do: {%__MODULE__{determiner: {:targets, n}}, rest}
+
+  defp determiner([{:word, "another"}, {:word, "target"} | rest]),
+    do: {%__MODULE__{determiner: :target, other: true}, rest}
+
+  defp determiner([{:word, "target"} | rest]), do: {%__MODULE__{determiner: :target}, rest}
+
+  defp determiner([{:word, "each"}, {:word, "of"} | _] = tokens),
+    do: {%__MODULE__{}, tokens}
+
+  defp determiner([{:word, "each"} | rest]), do: {%__MODULE__{determiner: :each}, rest}
+  defp determiner([{:word, "all"} | rest]), do: {%__MODULE__{determiner: :all}, rest}
+
+  defp determiner([{:word, "another"} | rest]),
+    do: {%__MODULE__{determiner: :a, other: true}, rest}
+
+  defp determiner([{:word, a} | rest]) when a in ["a", "an"],
+    do: {%__MODULE__{determiner: :a}, rest}
+
+  defp determiner([{:number, 1}, {:word, "or"}, {:word, "more"} | rest]),
+    do: {%__MODULE__{determiner: :one_or_more}, rest}
+
+  defp determiner([{:number, n} | rest]), do: {%__MODULE__{determiner: {:count, n}}, rest}
+  defp determiner(tokens), do: {%__MODULE__{}, tokens}
+
+  # "up to two [other] target".
+  defp targeted(object, [{:word, "other"}, {:word, "target"} | rest]),
+    do: {%{object | other: true}, rest}
+
+  defp targeted(object, [{:word, "target"} | rest]), do: {object, rest}
+  defp targeted(_object, _rest), do: :error
+
+  defp other(object, [{:word, "other"} | rest]), do: {%{object | other: true}, rest}
+  defp other(object, rest), do: {object, rest}
+
+  ## Adjectives
+
+  defp adjectives(tokens, acc) do
+    case adjective(tokens) do
+      {filter, [:comma | rest]} ->
+        case adjective(rest) do
+          nil -> {Enum.reverse([filter | acc]), [:comma | rest]}
+          _ -> adjectives(rest, [filter | acc])
+        end
+
+      {filter, rest} ->
+        adjectives(rest, [filter | acc])
+
+      nil ->
+        {Enum.reverse(acc), tokens}
+    end
+  end
+
+  defp adjective([{:word, "attacking"}, {:word, "or"}, {:word, "blocking"} | rest]),
+    do: {:attacking_or_blocking, rest}
+
+  defp adjective([{:colour, _} | _] = tokens) do
+    {colours, rest} = colours(tokens, [])
+    {{:colours, colours}, rest}
+  end
+
+  defp adjective([{:non, {:colour, c}} | rest]), do: {{:not_colour, c}, rest}
+  defp adjective([{:non, {:type, t}} | rest]) when t in @type_atoms, do: {{:not_type, t}, rest}
+  defp adjective([{:non, {:supertype, s}} | rest]), do: {{:not_supertype, s}, rest}
+  defp adjective([{:non, {:subtype, s}} | rest]), do: {{:not_subtype, s}, rest}
+  defp adjective([{:non, {:noun, :token}} | rest]), do: {:nontoken, rest}
+
+  defp adjective([{:word, w} | rest]) when is_map_key(@states, w), do: {@states[w], rest}
+
+  defp adjective(_), do: nil
+
+  # "red", "white or blue", "white, blue, or black".
+  defp colours([{:colour, c}, {:word, "or"}, {:colour, _} = next | rest], acc),
+    do: colours([next | rest], [c | acc])
+
+  defp colours([{:colour, c}, :comma, {:word, "or"}, {:colour, _} = next | rest], acc),
+    do: colours([next | rest], [c | acc])
+
+  defp colours([{:colour, c}, :comma, {:colour, _} = next | rest], acc),
+    do: colours([next | rest], [c | acc])
+
+  defp colours([{:colour, c} | rest], acc), do: {Enum.reverse([c | acc]), rest}
+
+  ## Nouns
+
+  defp nouns(tokens, determiner) do
+    case group(tokens, [], false) do
+      {[], _, _} ->
+        {[], false, tokens}
+
+      {group, plural, rest} ->
+        case separator(rest, determiner) do
+          {:ok, after_separator} ->
+            case nouns(after_separator, determiner) do
+              {[], _, _} -> {[group], plural, rest}
+              {groups, more_plural, rest} -> {[group | groups], plural or more_plural, rest}
+            end
+
+          :error ->
+            {[group], plural, rest}
+        end
+    end
+  end
+
+  defp group([token | rest] = tokens, acc, plural) do
+    case noun(token) do
+      {noun, plural?} -> group(rest, [noun | acc], plural or plural?)
+      nil -> {Enum.reverse(acc), plural, tokens}
+    end
+  end
+
+  defp group([], acc, plural), do: {Enum.reverse(acc), plural, []}
+
+  defp noun({:plural, token}) do
+    case noun(token) do
+      {noun, _} -> {noun, true}
+      nil -> nil
+    end
+  end
+
+  defp noun({kind, _} = token) when kind in [:type, :subtype, :noun], do: {token, false}
+  defp noun(_), do: nil
+
+  defp separator([:comma, {:word, w} | rest], _) when w in ["or", "and/or"], do: {:ok, rest}
+  defp separator([{:word, w} | rest], _) when w in ["or", "and/or"], do: {:ok, rest}
+  defp separator([:comma | rest], _), do: {:ok, rest}
+
+  # "Wolves and Werewolves you control": with nothing targeted, "and" joins kinds too.
+  defp separator([{:word, "and"} | rest], determiner)
+       when determiner != :target and not is_tuple(determiner),
+       do: {:ok, rest}
+
+  defp separator(_, _), do: :error
+
+  ## Qualifiers
+
+  defp qualifiers(tokens, acc, other) do
+    case qualifier(tokens) do
+      {:other, rest} -> qualifiers(rest, acc, true)
+      {filter, rest} -> qualifiers(rest, [filter | acc], other)
+      nil -> {Enum.reverse(acc), other, tokens}
+    end
+  end
+
+  defp qualifier([{:word, "you"}, {:word, "control"} | rest]), do: {{:controller, :you}, rest}
+
+  defp qualifier([{:word, "an"}, {:noun, :opponent}, {:word, "controls"} | rest]),
+    do: {{:controller, :opponent}, rest}
+
+  # With two players, "you don't control" is the same as "an opponent controls", and the
+  # defending player is the opponent.
+  defp qualifier([{:word, "you"}, {:word, "don't"}, {:word, "control"} | rest]),
+    do: {{:controller, :opponent}, rest}
+
+  defp qualifier([{:word, "your"}, {:plural, {:noun, :opponent}}, {:word, "control"} | rest]),
+    do: {{:controller, :opponent}, rest}
+
+  defp qualifier([{:word, "defending"}, {:noun, :player}, {:word, "controls"} | rest]),
+    do: {{:controller, :opponent}, rest}
+
+  defp qualifier([{:word, "from"}, {:word, "your"}, {:word, "graveyard"} | rest]),
+    do: {:from_your_graveyard, rest}
+
+  defp qualifier([{:word, "from"}, {:word, "a"}, {:word, "graveyard"} | rest]),
+    do: {:from_a_graveyard, rest}
+
+  defp qualifier([{:word, "from"}, {:word, "graveyards"} | rest]), do: {:from_a_graveyard, rest}
+
+  defp qualifier([
+         {:word, "with"},
+         {:word, "power"},
+         {:number, n},
+         {:word, "or"},
+         {:word, b} | rest
+       ])
+       when is_integer(n) and b in ["less", "greater"],
+       do: {{if(b == "less", do: :max_power, else: :min_power), n}, rest}
+
+  defp qualifier([
+         {:word, "with"},
+         {:word, "total"},
+         {:word, "power"},
+         {:word, "and"},
+         {:word, "toughness"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "less"} | rest
+       ])
+       when is_integer(n),
+       do: {{:max_total_power_toughness, n}, rest}
+
+  defp qualifier([
+         {:word, "with"},
+         {:word, "mana"},
+         {:word, "value"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "less"} | rest
+       ])
+       when is_integer(n),
+       do: {{:max_mana_value, n}, rest}
+
+  defp qualifier([{:word, "with"}, {:word, "mana"}, {:word, "value"}, {:number, :x} | rest]),
+    do: {{:mana_value, :x}, rest}
+
+  defp qualifier([{:word, "without"}, {:keyword, k} | rest]), do: {{:without, k}, rest}
+
+  defp qualifier([{:word, "other"}, {:word, "than"}, :self | rest]), do: {:other, rest}
+
+  defp qualifier(_), do: nil
+
+  ## Requirements
+
+  defp kind([[{:noun, :player}]], []), do: {:ok, :player}
+  defp kind([[{:noun, :opponent}]], []), do: {:ok, :opponent}
+  defp kind([[{:noun, :spell}]], []), do: {:ok, :spell}
+  defp kind([[{:noun, :spell}], [{:noun, :ability}]], []), do: {:ok, :spell_or_ability}
+
+  defp kind(
+         [
+           [{:noun, :spell}],
+           [{:noun, :activated}, {:noun, :ability}],
+           [{:noun, :triggered}, {:noun, :ability}]
+         ],
+         []
+       ),
+       do: {:ok, :spell_or_ability}
+
+  # 113.7: abilities on the stack, not spells ("target activated or triggered ability").
+  defp kind([[{:noun, :activated}], [{:noun, :triggered}, {:noun, :ability}]], filters),
+    do: {:ok, {:ability, filters}}
+
+  defp kind([[{:noun, :spell}]], filters), do: {:ok, {:spell, filters}}
+  defp kind([[{:type, :creature}]], []), do: {:ok, :creature}
+  defp kind([[{:type, :creature}]], filters), do: {:ok, {:creature, filters}}
+  defp kind([[{:noun, :permanent}]], filters), do: {:ok, {:permanent, filters}}
+
+  # "Target instant or sorcery spell", "target creature spell or planeswalker spell".
+  defp kind(nouns, []) when length(nouns) > 0 do
+    {init, [last]} = Enum.split(nouns, -1)
+
+    with [{:type, type}, {:noun, :spell}] <- last,
+         {:ok, types} <- spell_types(init) do
+      {:ok, {:spell, [{:types, types ++ [type]}]}}
+    else
+      _ -> kind_of(init, last, [])
+    end
+  end
+
+  defp kind(nouns, filters) do
+    {init, [last]} = Enum.split(nouns, -1)
+    kind_of(init, last, filters)
+  end
+
+  defp spell_types(groups) do
+    Enum.reduce_while(groups, {:ok, []}, fn
+      [{:type, t}], {:ok, ts} when t in @type_atoms -> {:cont, {:ok, ts ++ [t]}}
+      [{:type, t}, {:noun, :spell}], {:ok, ts} -> {:cont, {:ok, ts ++ [t]}}
+      _, _ -> {:halt, :error}
+    end)
+  end
+
+  defp kind_of(init, last, filters) do
+    graveyard? = :from_your_graveyard in filters or :from_a_graveyard in filters
+    yours? = :from_your_graveyard in filters
+
+    case last do
+      [{:type, type}, {:noun, :spell}] when type in @type_atoms and filters == [] ->
+        with {:ok, types} <- types(init, false), do: {:ok, {:spell, [{:types, types ++ [type]}]}}
+
+      [{:type, :creature}, {:noun, :card}]
+      when init == [] and filters == [:from_your_graveyard] ->
+        {:ok, :creature_card_in_your_graveyard}
+
+      [card_type, {:noun, :card}] when graveyard? ->
+        with {:ok, types} <- types(init ++ [[card_type]], true) do
+          cond do
+            filters == [:from_your_graveyard] ->
+              {:ok, {:card_in_your_graveyard, types}}
+
+            yours? ->
+              {:ok, {:card_in_your_graveyard, types, filters -- [:from_your_graveyard]}}
+
+            filters == [:from_a_graveyard] ->
+              {:ok, {:card_in_a_graveyard, types}}
+
+            true ->
+              limits = List.delete(filters, :from_a_graveyard)
+
+              if Enum.all?(limits, &match?({:not_subtype, _}, &1)),
+                do: {:ok, {:card_in_a_graveyard, types, limits}},
+                else: :error
+          end
+        end
+
+      [{:noun, :card}] when init == [] and filters == [:from_a_graveyard] ->
+        {:ok, {:card_in_a_graveyard, :any}}
+
+      # "Target artifact creature": a creature that's also of that type.
+      [{:type, type}, {:type, :creature}]
+      when init == [] and type in @type_atoms and not graveyard? ->
+        {:ok, {:creature, [{:types, [type]} | filters]}}
+
+      # "Target Forest" (305.6), "an Eldrazi" (205.3m).
+      [{:subtype, subtype}] when init == [] ->
+        {:ok, {:permanent, [{:subtype, subtype} | filters]}}
+
+      [{:type, type}] when type in @type_atoms and not graveyard? ->
+        with {:ok, types} <- types(init, false),
+             do: {:ok, {:permanent, [{:types, types ++ [type]} | filters]}}
+
+      _ ->
+        :error
+    end
+  end
+
+  # One-word groups naming card types ("artifact or enchantment"), or a permanent card
+  # (110.4) when `permanent?`.
+  defp types(groups, permanent?) do
+    Enum.reduce_while(groups, {:ok, []}, fn
+      [{:type, t}], {:ok, ts} when t in @type_atoms -> {:cont, {:ok, ts ++ [t]}}
+      [{:noun, :permanent}], {:ok, ts} when permanent? -> {:cont, {:ok, ts ++ [:permanent]}}
+      _, _ -> {:halt, :error}
+    end)
+  end
+end
