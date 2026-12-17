@@ -62,3 +62,14 @@ Flash
 Vigilance
 When this creature enters, tap target creature an opponent controls and put a stun counter on it.
 {1}{U}, {T}: Shuffle this creature and target creature with a stun counter on it into their owners' libraries.
+
+Anax, Hardened in the Forge {1}{R}{R}
+Legendary Enchantment Creature — Demigod */3
+Anax's power is equal to your devotion to red. (Each {R} in the mana costs of permanents you control counts toward your devotion to red.)
+Whenever Anax or another nontoken creature you control dies, create a 1/1 red Satyr creature token with "This token can't block." If the creature had power 4 or greater, create two of those tokens instead.
+
+Elegy Acolyte {2}{B}{B}
+Creature — Human Cleric 4/4
+Lifelink
+Whenever one or more creatures you control deal combat damage to a player, you draw a card and lose 1 life.
+Void — At the beginning of your end step, if a nonland permanent left the battlefield this turn or a spell was warped this turn, create a 2/2 colorless Robot artifact creature token.

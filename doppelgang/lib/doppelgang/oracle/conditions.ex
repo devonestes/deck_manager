@@ -22,6 +22,7 @@ defmodule Doppelgang.Oracle.Conditions do
                  | "an opponent lost" N "or more life this turn"
                  | "a" type "entered the battlefield under your control this turn"
                  | "X is" N "or more"
+                 | ("the" | "that") "creature had power" N "or greater"
                  | a fixed phrase ("you're the monarch", "it's your turn", ...)
 
   `read/1` gives the term `Doppelgang.Condition.holds?/4` checks (see there),
@@ -37,6 +38,9 @@ defmodule Doppelgang.Oracle.Conditions do
            {"you're the monarch", :monarch},
            {"it's your turn", :your_turn},
            {"a creature died this turn", :creature_died_this_turn},
+           # Void.
+           {"a nonland permanent left the battlefield this turn", :nonland_left_this_turn},
+           {"a spell was warped this turn", :warped_this_turn},
            {"you attacked this turn", :you_attacked_this_turn},
            {"an opponent lost life this turn", :opponent_lost_life_this_turn},
            {"you've cast a noncreature spell this turn", :cast_noncreature_this_turn},
@@ -91,6 +95,20 @@ defmodule Doppelgang.Oracle.Conditions do
         do: {:ok, term, Enum.drop(tokens, length(prefix))}
     end) || clause_of(tokens)
   end
+
+  # 603.10a: "if the creature had power 4 or greater", the one the ability triggered on, as
+  # it last existed.
+  defp clause_of([
+         {:word, the},
+         {:type, :creature},
+         {:word, "had"},
+         {:word, "power"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "greater"} | rest
+       ])
+       when the in ["the", "that"] and is_integer(n),
+       do: {:ok, {:subject_power_at_least, n}, rest}
 
   defp clause_of([{:word, "you"}, {:word, "control"}, {:word, "no"} | rest]) do
     with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),

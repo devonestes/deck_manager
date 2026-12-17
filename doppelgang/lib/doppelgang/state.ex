@@ -345,12 +345,14 @@ defmodule Doppelgang.State do
     attached = for a <- s.battlefield, a.attached_to == object.id, do: a
     triggers = Characteristics.triggers(s, object)
     creature? = Characteristics.creature?(s, object)
+    # 608.2h: its power and toughness as it last existed, with every effect applied (and
+    # itself still on the battlefield, for devotion).
+    power_toughness = if creature?, do: Characteristics.power_toughness(s, object)
     {moved, s} = move(s, object.owner, :battlefield, object.id, to, position)
 
     known = %{
       object: object,
-      # 608.2h: its power and toughness as it last existed, with every effect applied.
-      power_toughness: if(creature?, do: Characteristics.power_toughness(s, object)),
+      power_toughness: power_toughness,
       triggers: triggers,
       attached: attached,
       zone: to,

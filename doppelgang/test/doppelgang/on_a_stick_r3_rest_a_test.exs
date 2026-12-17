@@ -224,4 +224,58 @@ defmodule Doppelgang.OnAStickR3RestATest do
     assert length(State.player(s, second).library) == library + 1
     assert "Floodpits Drowner" in Enum.map(State.player(s, first).library, & &1.card.name)
   end
+
+  describe "Anax, Hardened in the Forge" do
+    test "a Satyr that can't block when a creature with power 3 or less dies" do
+      {s, first, _second} = start()
+      s = lands(s, first, "Mountain", 1)
+      {_anax, s} = put(s, first, "Anax, Hardened in the Forge")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {bolt, s} = give(s, first, "Lightning Bolt")
+      s = main(s, first)
+      s = s |> cast(bolt, [{:permanent, bears}]) |> resolve() |> resolve()
+      assert [satyr] = named(s, "Satyr")
+      assert :cant_block in satyr.card.keywords
+    end
+
+    test "two when it dies with power 4 or greater (its devotion counting itself)" do
+      {s, first, _second} = start()
+      s = lands(s, first, "Mountain", 1)
+      {anax, s} = put(s, first, "Anax, Hardened in the Forge")
+
+      {_, s} =
+        put(s, first, "Anax, Hardened in the Forge",
+          card: %{Doppelgang.Card.get("Grizzly Bears") | mana_cost: [:R, :R]}
+        )
+
+      assert Doppelgang.Characteristics.power(s, State.permanent(s, anax)) == 4
+      s = State.update_permanent(s, anax, &%{&1 | damage: 2})
+      {bolt, s} = give(s, first, "Lightning Bolt")
+      s = main(s, first)
+      s = s |> cast(bolt, [{:permanent, anax}]) |> resolve() |> resolve()
+      refute on_battlefield?(s, anax)
+      assert length(named(s, "Satyr")) == 2
+    end
+  end
+
+  describe "Elegy Acolyte" do
+    test "void: a Robot at your end step if a nonland permanent left the battlefield" do
+      {s, first, second} = start()
+      s = lands(s, first, "Mountain", 1)
+      {_acolyte, s} = put(s, first, "Elegy Acolyte")
+      {elves, s} = put(s, second, "Llanowar Elves")
+      {bolt, s} = give(s, first, "Lightning Bolt")
+      s = main(s, first)
+      s = s |> cast(bolt, [{:permanent, elves}]) |> resolve()
+      s = pass_until(s, &(&1.turn == 2))
+      assert [%{controller: ^first}] = named(s, "Robot")
+    end
+
+    test "no Robot otherwise" do
+      {s, first, _second} = start()
+      {_acolyte, s} = put(s, first, "Elegy Acolyte")
+      s = pass_until(s, &(&1.turn == 2))
+      assert named(s, "Robot") == []
+    end
+  end
 end

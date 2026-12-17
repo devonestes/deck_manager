@@ -26,6 +26,10 @@ defmodule Doppelgang.Condition do
     * `:cast`: the object (a permanent) was cast ("if you cast it");
     * `:kicked`: the object (a permanent spell) was kicked (702.33d);
       `{:x_at_least, n}`: its X was n or more
+    * `{:subject_power_at_least, n}`: the creature the resolving triggered
+      ability is about had power n or greater, as it last existed
+    * `:nonland_left_this_turn` (a nonland permanent left the battlefield),
+      `:warped_this_turn` (a spell was cast for its warp cost): void
     * `:creature_died_this_turn` (morbid), `:you_attacked_this_turn` (raid),
       `:opponent_lost_life_this_turn`, `:another_creature_entered_this_turn`,
       `{:entered_this_turn, type}` (a permanent of that card type entered under
@@ -84,6 +88,26 @@ defmodule Doppelgang.Condition do
 
   def holds?(game, :no_creatures, _player, _object),
     do: not Enum.any?(game.battlefield, &Characteristics.creature?(game, &1))
+
+  # The creature the triggered ability resolving is about, as it last existed (608.2h).
+  def holds?(game, {:subject_power_at_least, n}, _player, %{ability: %{subject: id}})
+      when id != nil do
+    power =
+      case game.last_known do
+        %{^id => %{power_toughness: {power, _}}} ->
+          power
+
+        _ ->
+          case Enum.find(game.battlefield, &(&1.id == id)) do
+            nil -> 0
+            o -> Characteristics.power(game, o)
+          end
+      end
+
+    power >= n
+  end
+
+  def holds?(_game, {:subject_power_at_least, _}, _player, _object), do: false
 
   def holds?(_game, :had_counters, _player, object),
     do: object != nil and Enum.any?(object.counters, fn {_, n} -> n > 0 end)
@@ -150,6 +174,19 @@ defmodule Doppelgang.Condition do
 
   def holds?(game, {:opponent_life_at_most, n}, player, _object),
     do: Enum.any?(game.order, &(&1 != player and game.players[&1].life <= n))
+
+  def holds?(game, :nonland_left_this_turn, _player, _object) do
+    game
+    |> this_turn()
+    |> Enum.any?(fn
+      {:dies, _, name, _} -> not Card.land?(Card.get_any(name))
+      {:leaves, _, name, _, _} -> not Card.land?(Card.get_any(name))
+      _ -> false
+    end)
+  end
+
+  def holds?(game, :warped_this_turn, _player, _object),
+    do: Enum.any?(this_turn(game), &match?({:cast_with, _, _, :warp}, &1))
 
   def holds?(game, :creature_died_this_turn, _player, _object),
     do: Enum.any?(this_turn(game), &match?({:dies, _, _, _}, &1))

@@ -2115,8 +2115,13 @@ defmodule Doppelgang.Oracle do
     # full stops don't end sentences, and read when a token gets them.
     quotes = for [_, quote] <- Regex.scan(~r/"([^"]*)"/, text), do: quote
 
+    # A quote's closing full stop ends the sentence around it too, when another follows
+    # ("... token with "This token can't block." If the creature ...").
     {text, _} =
       Enum.reduce(quotes, {text, 0}, fn q, {t, i} ->
+        ends = if String.ends_with?(q, "."), do: "(?= [A-Z])", else: "(?!)"
+        quoted = Regex.escape(~s("#{q}"))
+        t = Regex.replace(~r/#{quoted}#{ends}/, t, "«#{i}».", global: false)
         {String.replace(t, ~s("#{q}"), "«#{i}»", global: false), i + 1}
       end)
 
@@ -2271,14 +2276,7 @@ defmodule Doppelgang.Oracle do
        when binary_part(sentence, 0, 2) == "~ " and byte_size(sentence) > 2 do
     case Regex.run(~r/^(.+) instead if (.+)$/, sentence) do
       [_, then, condition] ->
-        conditions = %{
-          "a nonland permanent left the battlefield this turn or a spell was warped this turn" =>
-            :void
-        }
-
-        # Otherwise one `condition/1` reads (morbid: "if a creature died this turn").
-        condition = Map.get(conditions, condition) || condition(condition)
-        sentences(rest, conditional(ctx, condition, then <> " instead"))
+        sentences(rest, conditional(ctx, condition(condition), then <> " instead"))
 
       nil ->
         sentences_plain([sentence | rest], ctx)
@@ -3255,6 +3253,10 @@ defmodule Doppelgang.Oracle do
           {:ok, :you, ctx} -> clause("create " <> Enum.at(match, 2), ctx)
           _ -> throw({:unsupported, text})
         end
+
+      # "Create two of those tokens instead": the token just read.
+      (match = Regex.run(~r/^create #{@number} of those tokens$/, text)) && ctx.token ->
+        emit(ctx, {:create_tokens, number(Enum.at(match, 1)), ctx.token})
 
       # 111.10: predefined tokens; 701.16a: investigating creates a Clue.
       match = Regex.run(~r/^create #{@number} (\w+) tokens?$/, text) ->

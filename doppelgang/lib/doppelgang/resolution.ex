@@ -975,21 +975,8 @@ defmodule Doppelgang.Resolution do
   end
 
   # Morbid and other conditions on the game (`Doppelgang.Condition`).
-  defp holds?(s, spell, condition) when condition != :void,
+  defp holds?(s, spell, condition),
     do: Condition.holds?(s, condition, spell.controller, spell)
-
-  # Void: "if a nonland permanent left the battlefield this turn or a spell was warped this
-  # turn".
-  defp holds?(s, _spell, :void) do
-    s
-    |> State.this_turn()
-    |> Enum.any?(fn
-      {:dies, _, name, _} -> not Card.land?(Card.get_any(name))
-      {:leaves, _, name, _, _} -> not Card.land?(Card.get_any(name))
-      {:cast_with, _, _, :warp} -> true
-      _ -> false
-    end)
-  end
 
   # A permanent, or as it last existed on the battlefield if it has left (608.2h).
   defp known(s, id) do
