@@ -975,6 +975,14 @@ defmodule Doppelgang.Resolution do
          else: (_ -> false)
   end
 
+  # "If a creature is destroyed this way": the target was (701.8).
+  defp holds?(s, spell, {:destroyed, i}) do
+    case Enum.at(spell.targets, i) do
+      {:permanent, id} -> Enum.any?(s.events, &(&1 == {:destroyed, id}))
+      _ -> false
+    end
+  end
+
   # Morbid and other conditions on the game (`Doppelgang.Condition`).
   defp holds?(s, spell, condition) when condition != :void,
     do: Condition.holds?(s, condition, spell.controller, spell)
@@ -1189,6 +1197,21 @@ defmodule Doppelgang.Resolution do
         symbol == colour or (is_tuple(symbol) and colour in Tuple.to_list(symbol)),
         reduce: 0,
         do: (n -> n + 1)
+  end
+
+  # 608.2h: a target's (or the source's) toughness, or as it last existed on the battlefield.
+  defp amount(s, spell, {:toughness, which}) do
+    id =
+      case which do
+        :source -> spell.ability && spell.ability.source
+        i -> with {:permanent, id} <- Enum.at(spell.targets, i), do: id, else: (_ -> nil)
+      end
+
+    case {State.permanent(s, id), s.last_known} do
+      {%{} = o, _} -> Characteristics.toughness(s, o)
+      {nil, %{^id => %{power_toughness: {_, toughness}}}} -> toughness
+      _ -> 0
+    end
   end
 
   # 608.2h: the source's power, or as it last existed on the battlefield.
@@ -2165,8 +2188,10 @@ defmodule Doppelgang.Resolution do
   end
 
   # 701.8b: an indestructible permanent can't be destroyed (`State.destroy/2`).
-  defp apply_effect(s, {:destroy, _}, _spell, {:permanent, id}),
-    do: State.destroy(s, State.permanent(s, id))
+  defp apply_effect(s, {:destroy, _}, _spell, {:permanent, id}) do
+    s = State.destroy(s, State.permanent(s, id))
+    if State.permanent(s, id), do: s, else: State.event(s, {:destroyed, id})
+  end
 
   # An ability of a permanent that exiles a card: the card is linked to it (607.2a), for
   # "return the exiled card".

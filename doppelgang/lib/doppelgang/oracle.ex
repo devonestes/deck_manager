@@ -2559,6 +2559,17 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # The target of the last "destroy" among `effects` (an optional one's too).
+  defp last_destroyed(effects) do
+    effects
+    |> Enum.reverse()
+    |> Enum.find_value(fn
+      {:destroy, i} when is_integer(i) -> i
+      {:may, actions, _, _} -> last_destroyed(actions)
+      _ -> nil
+    end)
+  end
+
   # The effects of `then` only if the condition holds; with "instead", in place of the
   # effect before.
   defp conditional(ctx, condition, then) do
@@ -2721,6 +2732,14 @@ defmodule Doppelgang.Oracle do
           match?({:ok, _}, Conditions.read(Enum.at(match, 1))) ->
         [_, condition, then] = match
         conditional(ctx, condition(condition), then)
+
+      # "If a creature is destroyed this way, you gain life equal to its toughness": only if
+      # the target last destroyed was (701.8b: not if indestructible or regenerated).
+      (match = Regex.run(~r/^if (?:a|an|that) [a-z ]+ is destroyed this way, (.+)$/, text)) &&
+          last_destroyed(ctx.effects) != nil ->
+        i = last_destroyed(ctx.effects)
+        inner = sentences([Enum.at(match, 1)], %{ctx | effects: [], it: i})
+        %{inner | effects: ctx.effects ++ [{:if, {:destroyed, i}, inner.effects, []}]}
 
       # "You lose 1 life unless an opponent has 10 or less life."
       match = Regex.run(~r/^(.+) unless (an opponent has \d+ or less life)$/, text) ->
@@ -3651,6 +3670,7 @@ defmodule Doppelgang.Oracle do
     amount =
       case n do
         :that_much when ctx.event_amount -> {:amount, :event}
+        {:quantity, {:toughness, :it}} -> {:amount, {:toughness, ctx.it || :source}}
         n -> effect_amount(n)
       end
 

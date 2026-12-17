@@ -75,4 +75,30 @@ defmodule Doppelgang.OnAStickR3RestBMoreTest do
       assert counters(s, a) == %{p1p1: 6}
     end
   end
+
+  describe "if a creature is destroyed this way (701.8)" do
+    test "Noxious Gearhulk gains life equal to the destroyed creature's toughness" do
+      {s, first, second} = start()
+      s = lands(s, first, "Swamp", 6)
+      {bears, s} = put(s, second, "Grizzly Bears")
+      {gearhulk, s} = give(s, first, "Noxious Gearhulk")
+      s = s |> main(first) |> cast(gearhulk) |> resolve()
+      s = s |> act!({:target, {:permanent, bears}}) |> resolve()
+      assert %{kind: :may} = decision(s)
+      s = act!(s, :yes)
+      refute on_battlefield?(s, bears)
+      assert life(s, first) == 22
+    end
+
+    test "no life for a creature that wasn't destroyed" do
+      {s, first, second} = start()
+      s = lands(s, first, "Swamp", 6)
+      {bears, s} = put(s, second, "Darksteel Myr")
+      {gearhulk, s} = give(s, first, "Noxious Gearhulk")
+      s = s |> main(first) |> cast(gearhulk) |> resolve()
+      s = s |> act!({:target, {:permanent, bears}}) |> resolve() |> act!(:yes)
+      assert on_battlefield?(s, bears)
+      assert life(s, first) == 20
+    end
+  end
 end

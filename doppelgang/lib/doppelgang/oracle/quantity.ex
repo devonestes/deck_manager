@@ -8,7 +8,7 @@ defmodule Doppelgang.Oracle.Quantity do
 
       quantity := N "plus" quantity | "twice" quantity
                 | "your devotion to" colour
-                | ("~'s" | "its") "power" | "that creature's power"
+                | ("~'s" | "its") "power" | "that creature's power" | "its toughness"
                 | "the number of" count
       each     := "for each" count
       count    := [counter] counter(s) "on ~"
@@ -61,6 +61,10 @@ defmodule Doppelgang.Oracle.Quantity do
 
   def parse([:self, {:word, "'s"}, {:word, "power"} | rest]), do: {:ok, :source_power, rest}
   def parse([{:word, "its"}, {:word, "power"} | rest]), do: {:ok, :source_power, rest}
+
+  # "Its toughness": of the object last mentioned (`{:toughness, :it}`), as it last
+  # existed if it has left (608.2h).
+  def parse([{:word, "its"}, {:word, "toughness"} | rest]), do: {:ok, {:toughness, :it}, rest}
 
   def parse([{:word, "that"}, {:word, "creature's"}, {:word, "power"} | rest]),
     do: {:ok, :sacrificed_power, rest}

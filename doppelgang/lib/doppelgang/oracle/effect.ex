@@ -549,6 +549,19 @@ defmodule Doppelgang.Oracle.Effect do
     end
   end
 
+  # "you gain life equal to its toughness": the amount a quantity.
+  defp player_predicate(subject, verb, [{:word, "life"}, {:word, "equal"}, {:word, "to"} | rest])
+       when is_map_key(@life_verbs, verb) do
+    case Quantity.parse(rest) do
+      {:ok, q, rest} ->
+        {:ok, %__MODULE__{verb: @life_verbs[verb], subject: subject, amount: {:quantity, q}},
+         rest}
+
+      :error ->
+        :error
+    end
+  end
+
   defp player_predicate(subject, verb, rest) when is_map_key(@life_verbs, verb) do
     case amount(rest) do
       {:ok, n, [{:word, "life"} | rest]} ->
