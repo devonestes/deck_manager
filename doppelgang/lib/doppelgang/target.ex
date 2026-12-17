@@ -58,7 +58,7 @@ defmodule Doppelgang.Target do
     * `{:without, keyword}`: "without flying"; `{:with, keyword}`: "with flying"
     * `{:subtype, subtype}`: "target Forest" is `{:subtype, :forest}`;
       `{:not_subtype, subtype}`: "non-Giant"
-    * `:nontoken`: a card, not a token (111.1)
+    * `:nontoken`: a card, not a token (111.1); `:token`, a token
     * `:modified`: with counters on it, equipped or enchanted by an Aura its
       controller controls (700.9)
 
@@ -331,6 +331,7 @@ defmodule Doppelgang.Target do
     do: Enum.any?(Characteristics.subtypes(game, o), &(&1 in subtypes))
 
   defp holds?(_game, o, :nontoken, _caster, _source), do: not o.token
+  defp holds?(_game, o, :token, _caster, _source), do: o.token
 
   defp holds?(game, o, {:max_power, n}, _caster, _source),
     do: Characteristics.creature?(game, o) and Characteristics.power(game, o) <= n

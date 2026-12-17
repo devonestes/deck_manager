@@ -27,7 +27,8 @@ defmodule Doppelgang.Oracle.Optional do
   * `action`: `{:pay, {:mana, cost}}` (cost as in a mana cost),
     `{:pay, {:energy, n}}`, `{:pay, {:life, n}}`, `{:sacrifice, object}`
     (an `Doppelgang.Oracle.Object` with no target), `{:remove_counter_each,
-    kind, n, object}` (one counter from each of n of their permanents), or
+    kind, n, object}` (one counter from each of n of their permanents),
+    `{:collect_evidence, n}` (701.59a), or
     `{:effect, text}`
   * `then`: the text after "if you do" (or "when you do", with `reflexive`:
     a reflexive triggered ability, 603.12), or nil
@@ -79,6 +80,11 @@ defmodule Doppelgang.Oracle.Optional do
         {:ok, {:effect, text}}
     end
   end
+
+  # 701.59a: "collect evidence N", exiling cards from their graveyard with total mana value
+  # N or greater.
+  defp action(_text, [{:word, "collect"}, {:word, "evidence"}, {:number, n}]) when is_integer(n),
+    do: {:ok, {:collect_evidence, n}}
 
   # "Remove a +1/+1 counter from each of two creatures you control": of their choice,
   # nothing targeted.

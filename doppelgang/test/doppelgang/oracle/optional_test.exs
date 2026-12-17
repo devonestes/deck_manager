@@ -10,6 +10,9 @@ defmodule Doppelgang.Oracle.OptionalTest do
     assert {:ok, %Optional{action: {:pay, {:energy, 2}}}, []} =
              Optional.read(["you may pay {E}{E}"])
 
+    assert {:ok, %Optional{action: {:collect_evidence, 4}, then: "create a token"}, []} =
+             Optional.read(["you may collect evidence 4", "if you do, create a token"])
+
     assert {:ok, %Optional{action: {:pay, {:life, 2}}}, []} =
              Optional.read(["you may pay 2 life"])
 

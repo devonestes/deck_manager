@@ -2968,6 +2968,8 @@ defmodule Doppelgang.Oracle do
   defp optional_action({:remove_counter_each, kind, n, object}, ctx),
     do: {[{:remove_counter_each, kind, n, object_requirement(object, "remove")}], ctx}
 
+  defp optional_action({:collect_evidence, n}, ctx), do: {[{:collect_evidence, n}], ctx}
+
   defp optional_action({:effect, text}, ctx) do
     inner = sentences([text], ctx)
     {inner.effects, inner}

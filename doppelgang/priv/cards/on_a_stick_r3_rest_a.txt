@@ -164,3 +164,9 @@ At the beginning of each player's draw step, that player may draw an additional 
 Marvin, Murderous Mimic {2}
 Legendary Artifact Creature — Toy 2/2
 Marvin has all activated abilities of creatures you control that don't have the same name as this creature.
+
+Izoni, Center of the Web {4}{B}{G}
+Legendary Creature — Elf Detective 5/4
+Menace
+Whenever Izoni enters or attacks, you may collect evidence 4. If you do, create two 2/1 black and green Spider creature tokens with reach and menace.
+Sacrifice four tokens: Surveil 2, then draw two cards. You gain 2 life.

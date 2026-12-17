@@ -923,4 +923,83 @@ defmodule Doppelgang.OnAStickR3RestATest do
       assert Doppelgang.Characteristics.abilities(s, State.permanent(s, marvin)) == []
     end
   end
+
+  describe "Izoni, Center of the Web" do
+    defp in_graveyard(s, p, name) do
+      object = %Doppelgang.Object{
+        id: s.next_id,
+        card: Doppelgang.Card.get(name),
+        owner: p,
+        controller: p
+      }
+
+      s = State.update_player(s, p, &%{&1 | graveyard: [object | &1.graveyard]})
+      {object.id, %{s | next_id: s.next_id + 1}}
+    end
+
+    test "entering, may collect evidence 4 (exiling cards until total mana value 4) for two Spiders" do
+      {s, first, _second} = start()
+      {izoni, s} = give(s, first, "Izoni, Center of the Web")
+      s = s |> lands(first, "Swamp", 3) |> lands(first, "Forest", 3)
+      {bolt, s} = in_graveyard(s, first, "Lightning Bolt")
+      {angel, s} = in_graveyard(s, first, "Serra Angel")
+      {bears, s} = in_graveyard(s, first, "Grizzly Bears")
+      s = main(s, first)
+      s = s |> cast(izoni) |> resolve()
+      assert %{kind: :may} = decision(s)
+      s = act!(s, :yes)
+      assert %{kind: :collect_evidence, options: options} = decision(s)
+      assert length(options) == 3
+      # Bears (2) and Bolt (1) aren't 4 yet; Angel (5) is.
+      s = s |> act!({:exile, bears}) |> act!({:exile, bolt})
+      assert %{kind: :collect_evidence, options: [{:exile, ^angel}]} = decision(s)
+      s = s |> act!({:exile, angel}) |> resolve()
+      assert length(named(s, "Spider")) == 2
+      assert graveyard(s, first) == []
+    end
+
+    test "can't collect evidence without enough mana value in the graveyard" do
+      {s, first, _second} = start()
+      {izoni, s} = give(s, first, "Izoni, Center of the Web")
+      s = s |> lands(first, "Swamp", 3) |> lands(first, "Forest", 3)
+      {_bolt, s} = in_graveyard(s, first, "Lightning Bolt")
+      s = main(s, first)
+      s = s |> cast(izoni) |> resolve()
+      refute decision(s).kind == :may
+      assert named(s, "Spider") == []
+    end
+
+    test "sacrifice four tokens (not nontoken creatures): surveil 2, draw two, gain 2" do
+      {s, first, _second} = start()
+      {izoni, s} = put(s, first, "Izoni, Center of the Web")
+      {ids, s} = Enum.map_reduce(1..4, s, fn _, s -> put(s, first, "Grizzly Bears") end)
+      s = main(s, first)
+      refute Enum.any?(options(s), &match?({:activate, ^izoni, _}, &1))
+      s = Enum.reduce(ids, s, fn id, s -> State.update_permanent(s, id, &%{&1 | token: true}) end)
+      assert {:activate, izoni, 0} in options(s)
+      life = life(s, first)
+      s = act!(s, {:activate, izoni, 0})
+
+      s =
+        Enum.reduce_while(1..10, s, fn _, s ->
+          case decision(s) do
+            %{kind: :priority} -> {:halt, s}
+            %{options: [option | _]} -> {:cont, act!(s, option)}
+          end
+        end)
+
+      s = resolve(s)
+
+      s =
+        Enum.reduce_while(1..10, s, fn _, s ->
+          case decision(s) do
+            %{kind: :priority} -> {:halt, s}
+            %{options: [option | _]} -> {:cont, act!(s, option)}
+          end
+        end)
+
+      assert named(s, "Grizzly Bears") == []
+      assert life(s, first) == life + 2
+    end
+  end
 end

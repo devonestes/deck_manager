@@ -40,6 +40,9 @@ defmodule Doppelgang.Resolution do
       `if_not` (decision kind `:may`). Pending only if the action can be done.
     * `{:sacrifice_one, player, requirement}`: the player sacrifices one
       they control that fits, `{:sacrifice, id}` (decision kind `:sacrifice`)
+    * `{:collect_evidence, player, left}`: collecting evidence (701.59a), a
+      card from their graveyard at a time, `{:exile, card_id}` (decision kind
+      `:collect_evidence`), until the mana value exiled reaches `left`
     * `{:remove_counter_each, player, kind, n, requirement, chosen}`: the
       player removes a `kind` counter from each of `n` more they control that
       fit, one at a time, `{:remove_counter, id}` (decision kind
@@ -391,6 +394,17 @@ defmodule Doppelgang.Resolution do
       kind: :sacrifice,
       options: for(o <- sacrificeable_one(s, spell, p, requirement), do: {:sacrifice, o.id}),
       context: %{requirement: requirement}
+    }
+  end
+
+  # 701.59a: collecting evidence, a card from their graveyard at a time until the mana
+  # value exiled reaches what's `left`.
+  def decision(%State{pending: {:resolving, _, {:collect_evidence, p, left}, _}} = s) do
+    %Decision{
+      player: p,
+      kind: :collect_evidence,
+      options: for(c <- State.player(s, p).graveyard, do: {:exile, c.id}),
+      context: %{left: left}
     }
   end
 
@@ -934,6 +948,20 @@ defmodule Doppelgang.Resolution do
   end
 
   def apply(
+        %State{pending: {:resolving, id, {:collect_evidence, p, left}, rest}} = s,
+        {:exile, c}
+      ) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    card = Enum.find(State.player(s, p).graveyard, &(&1.id == c))
+    {_, s} = State.move(%{s | pending: nil}, p, :graveyard, c, :exile)
+    left = left - Card.mana_value(card.card)
+
+    if left > 0,
+      do: %{s | pending: {:resolving, id, {:collect_evidence, p, left}, rest}},
+      else: run(s, spell, rest)
+  end
+
+  def apply(
         %State{pending: {:resolving, id, {:remove_counter_each, p, kind, n, r, chosen}, rest}} =
           s,
         {:remove_counter, o}
@@ -1114,6 +1142,10 @@ defmodule Doppelgang.Resolution do
   defp possible?(s, _spell, p, {:pay_life, n}), do: State.player(s, p).life >= n
   defp possible?(s, spell, p, {:sacrifice_one, r}), do: sacrificeable_one(s, spell, p, r) != []
 
+  # 701.59a: only with that much mana value in their graveyard.
+  defp possible?(s, _spell, p, {:collect_evidence, n}),
+    do: State.player(s, p).graveyard |> Enum.map(&Card.mana_value(&1.card)) |> Enum.sum() >= n
+
   defp possible?(s, spell, p, {:remove_counter_each, kind, n, r}),
     do: length(with_counter(s, spell, p, kind, r, [])) >= n
 
@@ -1143,6 +1175,9 @@ defmodule Doppelgang.Resolution do
 
   defp perform(s, spell, p, [{:sacrifice_one, requirement}], next),
     do: %{s | pending: {:resolving, spell.id, {:sacrifice_one, p, requirement}, next}}
+
+  defp perform(s, spell, p, [{:collect_evidence, n}], next),
+    do: %{s | pending: {:resolving, spell.id, {:collect_evidence, p, n}, next}}
 
   defp perform(s, spell, p, [{:remove_counter_each, kind, n, requirement}], next) do
     choice = {:remove_counter_each, p, kind, n, requirement, []}
