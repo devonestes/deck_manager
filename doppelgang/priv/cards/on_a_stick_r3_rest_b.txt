@@ -168,3 +168,8 @@ Zack Fair {W}
 Legendary Creature — Human Soldier 0/1
 Zack Fair enters with a +1/+1 counter on it.
 {1}, Sacrifice Zack Fair: Target creature you control gains indestructible until end of turn. Put Zack Fair's counters on that creature and attach an Equipment that was attached to Zack Fair to that creature.
+
+Tishana's Tidebinder {2}{U}
+Creature — Merfolk Wizard 3/2
+Flash
+When this creature enters, counter up to one target activated or triggered ability. If an ability of an artifact, creature, or planeswalker is countered this way, that permanent loses all abilities for as long as this creature remains on the battlefield. (Mana abilities can't be targeted.)

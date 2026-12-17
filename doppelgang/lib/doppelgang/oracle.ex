@@ -2910,6 +2910,18 @@ defmodule Doppelgang.Oracle do
         [_, condition, then] = match
         conditional(ctx, condition(condition), then <> " instead")
 
+      # "If an ability of an artifact, creature, or planeswalker is countered this way, that
+      # permanent ...": the countered ability's source, if it's one of those.
+      match = Regex.run(~r/^if an ability of (an? .+) is countered this way, (.+)$/, text) ->
+        [_, object, then] = match
+        requirement = object_requirement(Object.read(object) |> elem(1), text)
+        inner = sentences([then], %{ctx | effects: [], it: :each})
+
+        emit(
+          %{inner | effects: ctx.effects, it: ctx.it},
+          {:countered_source, requirement, inner.effects}
+        )
+
       # "If a creature is destroyed this way, you gain life equal to its toughness": only if
       # the target last destroyed was (701.8b: not if indestructible or regenerated).
       (match = Regex.run(~r/^if (?:a|an|that) [a-z ]+ is destroyed this way, (.+)$/, text)) &&
@@ -3729,6 +3741,16 @@ defmodule Doppelgang.Oracle do
          {:ok, what, ctx} <- acted_on(object, ctx, text) do
       emit(ctx, {:each_chosen, {1, 1}, requirement, [{:attach_to, what}]})
     else
+      _ -> nil
+    end
+  end
+
+  # 613.1f: "that permanent loses all abilities for as long as ~ remains on the
+  # battlefield".
+  defp verb_effect(%Effect{verb: :lose_abilities, subject: subject, duration: d}, text, ctx)
+       when d in [:end_of_turn, :source_leaves] do
+    case acted_on(subject, ctx, text) do
+      {:ok, what, ctx} -> emit(ctx, {:lose_abilities, d, what})
       _ -> nil
     end
   end

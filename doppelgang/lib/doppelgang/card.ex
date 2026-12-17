@@ -220,6 +220,12 @@ defmodule Doppelgang.Card do
       each counter on the source, or on it as it last existed (608.2h)
     * `{:attach_to, target}`: an action of `{:each_chosen, ...}`, attaching
       the Equipment chosen to the target (701.3a, 301.5c)
+    * `{:countered_source, requirement, actions}`: "if an ability of an
+      artifact or creature is countered this way, that permanent ...": the
+      actions (their target `:each`) on the source of the ability this one
+      countered, if it fits
+    * `{:lose_abilities, duration, target}` (613.1f): `:end_of_turn` or
+      `:source_leaves` (611.2b)
     * `{:become_monarch}` (724)
     * `{:exile_until, target}`: exiled until its source leaves the
       battlefield (610.3); `{:return_exiled}`: what its source exiled comes back

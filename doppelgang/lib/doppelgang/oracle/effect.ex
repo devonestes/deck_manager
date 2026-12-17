@@ -37,6 +37,8 @@ defmodule Doppelgang.Oracle.Effect do
                   | ["each"] ("gain" | "gains") keywords "until end of turn"
                   | ("deal" | "deals") damage ["and" (recipient | damage)]
                   | "connives" [N] | "explores"
+                  | "loses all abilities" ("for as long as ~ remains on the battlefield"
+                                           | "until end of turn")
                   | "enters with" count "additional" counter-kind ("counter" | "counters") "on it"
                   | ("sacrifice" | "sacrifices") object ["of their choice"]
                   | ("gain" | "gains") "protection from" ["artifacts or from"]
@@ -440,6 +442,18 @@ defmodule Doppelgang.Oracle.Effect do
   defp predicate(subject, [{:word, verb} | rest])
        when subject != nil and is_map_key(@intransitive, verb),
        do: {:ok, %__MODULE__{verb: @intransitive[verb], subject: subject}, rest}
+
+  # 613.1f: "that permanent loses all abilities for as long as ~ remains on the
+  # battlefield" (or until end of turn).
+  defp predicate(subject, [{:word, "loses"}, {:word, "all"}, {:plural, {:noun, :ability}} | rest])
+       when subject != nil do
+    effect = %__MODULE__{verb: :lose_abilities, subject: subject}
+
+    case while_on_battlefield(rest) do
+      {:ok, rest} -> {:ok, %{effect | duration: :source_leaves}, rest}
+      :error -> until_end_of_turn(effect, rest)
+    end
+  end
 
   # 614.1c: "that creature enters with an additional +1/+1 counter on it", of a spell as
   # it resolves.

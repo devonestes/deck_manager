@@ -191,4 +191,25 @@ defmodule Doppelgang.OnAStickR3RestBFinalTest do
       assert Doppelgang.Characteristics.has?(s, bear, :indestructible)
     end
   end
+
+  describe "Tishana's Tidebinder" do
+    test "counters a triggered ability; its creature loses all abilities while the Tidebinder stays" do
+      {s, first, _second} = start()
+      s = s |> lands(first, "Forest", 2) |> lands(first, "Island", 3)
+      {visionary, s} = give(s, first, "Elvish Visionary")
+      {binder, s} = give(s, first, "Tishana's Tidebinder")
+      s = s |> pass_until(at(1, :main1)) |> cast(visionary) |> act!(:pass) |> act!(:pass)
+      [%{ability: %{}} = trigger] = s.stack
+      hand = length(State.player(s, first).hand)
+      s = cast(s, binder) |> act!(:pass) |> act!(:pass)
+      s = s |> act!({:target, {:spell, trigger.id}}) |> resolve()
+      assert s.stack == []
+      assert length(State.player(s, first).hand) == hand - 1
+      [v] = Enum.filter(s.battlefield, &(&1.card.name == "Elvish Visionary"))
+      assert Doppelgang.Characteristics.triggers(s, v) == []
+      [b] = Enum.filter(s.battlefield, &(&1.card.name == "Tishana's Tidebinder"))
+      s = State.destroy(s, b)
+      assert Doppelgang.Characteristics.triggers(s, v) != []
+    end
+  end
 end

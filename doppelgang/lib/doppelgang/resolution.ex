@@ -1678,6 +1678,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:each_chosen, _count, _requirement, _actions}), do: nil
   defp target_index({:enters_with_counters, _kind, _n, i}), do: i
   defp target_index({:put_source_counters, i}), do: i
+  defp target_index({:countered_source, _requirement, _actions}), do: nil
+  defp target_index({:lose_abilities, _duration, i}), do: i
   defp target_index({:reflexive, _trigger}), do: nil
   defp target_index({:mobilize, _n, _token}), do: :you
   defp target_index({:create_attacking_tokens, _n, _token}), do: :you
@@ -2525,6 +2527,47 @@ defmodule Doppelgang.Resolution do
         |> State.event({:attach, source.id, id})
   end
 
+  # "If an ability of an artifact, creature, or planeswalker is countered this way, that
+  # permanent ...": the source of the ability this spell or ability countered, if it's on
+  # the battlefield and fits.
+  defp apply_effect(s, {:countered_source, requirement, actions}, spell, nil) do
+    countered =
+      s.events
+      |> Enum.take_while(
+        &(not match?({k, _, id} when k in [:resolve, :resolve_ability] and id == spell.id, &1))
+      )
+      |> Enum.find_value(fn
+        {:countered_ability, _, source} -> source
+        _ -> nil
+      end)
+
+    o = countered && State.permanent(s, countered)
+
+    if o != nil and Target.matches?(s, o, requirement, spell.controller, nil) do
+      for action <- actions, reduce: s do
+        s -> apply_effect(s, action, spell, {:permanent, o.id})
+      end
+    else
+      s
+    end
+  end
+
+  # 613.1f: it loses all abilities, until end of turn or for as long as the source remains
+  # on the battlefield (611.2b: not at all if it has already left).
+  defp apply_effect(s, {:lose_abilities, duration, _}, spell, {:permanent, id}) do
+    source = spell.ability && spell.ability.source
+
+    case duration do
+      :end_of_turn ->
+        State.add_effect(s, id, %{loses_abilities: true})
+
+      :source_leaves ->
+        if State.permanent(s, source),
+          do: State.add_effect(s, id, %{loses_abilities: true, until: {:leaves, source}}),
+          else: s
+    end
+  end
+
   # "Put ~'s counters on that creature": those on the source, or on it as it last existed
   # (608.2h).
   defp apply_effect(s, {:put_source_counters, _}, spell, {:permanent, id}) do
@@ -3177,7 +3220,11 @@ defmodule Doppelgang.Resolution do
         do: %{s | stack: Enum.reject(s.stack, &(&1.id == id))},
         else: s |> State.move(countered.owner, :stack, id, off_stack(countered)) |> elem(1)
 
-    State.event(s, {:counter, spell.card.name, countered.card.name, id})
+    s = State.event(s, {:counter, spell.card.name, countered.card.name, id})
+
+    if countered.ability,
+      do: State.event(s, {:countered_ability, id, countered.ability.source}),
+      else: s
   end
 
   # Not targeted, so hexproof doesn't matter; it's always their own anyway.
