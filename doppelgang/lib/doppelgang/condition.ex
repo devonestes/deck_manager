@@ -165,6 +165,9 @@ defmodule Doppelgang.Condition do
   def holds?(game, {:source_colour, c}, _player, %Doppelgang.Object{} = o),
     do: c in Characteristics.colours(game, o)
 
+  def holds?(game, :first_end_step, _player, _object),
+    do: Enum.count(this_turn(game), &(&1 == {:step, :end})) == 1
+
   def holds?(game, :discarded_this_turn, player, _object),
     do: Enum.any?(this_turn(game), &match?({:discard, ^player, _}, &1))
 

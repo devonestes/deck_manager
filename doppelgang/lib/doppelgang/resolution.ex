@@ -1598,6 +1598,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:ninjutsu}), do: nil
   defp target_index({:cast_rebound, _id}), do: :you
   defp target_index({:discover, _n}), do: :you
+  defp target_index({:extra_end_step}), do: nil
   defp target_index({:cast_discovered, _id}), do: :you
   defp target_index({:discovered_to_hand, _id}), do: :you
   defp target_index({:warp_exile, i}), do: i
@@ -2642,6 +2643,10 @@ defmodule Doppelgang.Resolution do
           else: s |> State.move(p, :exile, id, :hand) |> elem(1)
     end
   end
+
+  # 500.8: another end step after this one.
+  defp apply_effect(s, {:extra_end_step}, _spell, nil),
+    do: %{s | extra_end_steps: s.extra_end_steps + 1}
 
   # As with rebound, the ability leaves the stack first, then the card is cast (608.2g).
   defp apply_effect(s, {:cast_discovered, id}, spell, {:player, p}) do

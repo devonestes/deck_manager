@@ -41,6 +41,7 @@ defmodule Doppelgang.Oracle.Conditions do
            {"you attacked this turn", :you_attacked_this_turn},
            {"you descended this turn", :descended_this_turn},
            {"you discarded a card this turn", :discarded_this_turn},
+           {"it's the first end step of the turn", :first_end_step},
            {"an opponent lost life this turn", :opponent_lost_life_this_turn},
            {"you've cast a noncreature spell this turn", :cast_noncreature_this_turn},
            {"you've cast a spell this turn", :cast_spell_this_turn},

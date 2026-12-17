@@ -29,6 +29,7 @@ defmodule Doppelgang.State do
   `first_strikers` are the creatures in combat that had first strike or
   double strike as the first-strike combat damage step began (510.4).
   `monarch` is the player who is the monarch (724), if anyone is.
+  `extra_end_steps` is how many more end steps follow this one (500.8).
   `exiled_by` links a permanent to the cards its abilities exiled (607.2a),
   `%{source_id => %{cards: [id], until: until_it_leaves?}}`, so "return the
   exiled card" finds them, and cards exiled "until this leaves the
@@ -96,6 +97,7 @@ defmodule Doppelgang.State do
             triggered: [],
             monarch: nil,
             exiled_by: %{},
+            extra_end_steps: 0,
             last_known: %{},
             activated: [],
             exhausted: []

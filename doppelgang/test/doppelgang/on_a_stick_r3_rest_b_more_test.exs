@@ -413,4 +413,25 @@ defmodule Doppelgang.OnAStickR3RestBMoreTest do
       assert Enum.any?(State.player(s, second).exile, &(&1.card.name == "Grizzly Bears"))
     end
   end
+
+  describe "an additional end step (500.8)" do
+    test "Y'shtola blinks a creature and adds one more end step, once" do
+      {s, first, _} = start()
+      {_yshtola, s} = put(s, first, "Y'shtola Rhul")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      s = s |> State.update_player(first, &%{&1 | lands_played: 1}) |> pass_until(at(1, :end))
+      s = s |> act!({:target, {:permanent, bears}}) |> resolve()
+      refute on_battlefield?(s, bears)
+
+      s =
+        pass_until(s, &(&1.pending != nil and match?({:trigger_targets, _, _, _, _}, &1.pending)))
+
+      assert s.step == :end
+      [new_bears] = Enum.filter(s.battlefield, &(&1.card.name == "Grizzly Bears"))
+      s = s |> act!({:target, {:permanent, new_bears.id}}) |> resolve()
+      assert Enum.count(State.this_turn(s), &(&1 == {:step, :end})) == 2
+      # No third end step, so no third trigger to target.
+      assert pass_until(s, &(&1.turn == 2)).turn == 2
+    end
+  end
 end

@@ -115,3 +115,7 @@ Turncoat Kunoichi {2}{W}
 Creature — Mutant Ninja Fox 3/2
 Sneak {2}{W}{B} (You may cast this spell for {2}{W}{B} if you also return an unblocked attacker you control to hand during the declare blockers step. It enters tapped and attacking.)
 When this creature enters, choose target creature an opponent controls. Exile that creature until this creature leaves the battlefield. If this creature's sneak cost was paid, instead exile the chosen creature.
+
+Y'shtola Rhul {4}{U}{U}
+Legendary Creature — Cat Druid 3/5
+At the beginning of your end step, exile target creature you control, then return it to the battlefield under its owner's control. Then if it's the first end step of the turn, there is an additional end step after this step.

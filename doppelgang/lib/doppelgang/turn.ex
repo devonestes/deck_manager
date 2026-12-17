@@ -76,9 +76,18 @@ defmodule Doppelgang.Turn do
 
     case next_step(s) do
       # 514.3a: players had priority in the cleanup step, so another one follows.
-      _ when s.step == :cleanup -> enter(s, :cleanup)
-      nil -> begin_turn(s, State.next_player(s, s.active))
-      step -> enter(s, step)
+      _ when s.step == :cleanup ->
+        enter(s, :cleanup)
+
+      # 500.8: an additional end step after this one.
+      _ when s.step == :end and s.extra_end_steps > 0 ->
+        enter(%{s | extra_end_steps: s.extra_end_steps - 1}, :end)
+
+      nil ->
+        begin_turn(s, State.next_player(s, s.active))
+
+      step ->
+        enter(s, step)
     end
   end
 

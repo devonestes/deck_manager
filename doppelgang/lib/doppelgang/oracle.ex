@@ -3087,6 +3087,10 @@ defmodule Doppelgang.Oracle do
         {who, ctx} = player(Enum.at(match, 1), ctx)
         emit(ctx, {:graveyard_to_bottom, who})
 
+      # 500.8: "there is an additional end step after this step".
+      text == "there is an additional end step after this step" ->
+        emit(ctx, {:extra_end_step})
+
       # 701.57a: "discover 5".
       match = Regex.run(~r/^discover (\d+)$/, text) ->
         emit(ctx, {:discover, String.to_integer(Enum.at(match, 1))})
