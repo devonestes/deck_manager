@@ -376,6 +376,9 @@ defmodule Doppelgang.Card do
     # 601.2f: "spells your opponents cast from graveyards or from exile cost {2} more to
     # cast": `%{n: 2, who: :opponents | :you, from: [zone] | nil}`.
     spells_cost_more: nil,
+    # 113.6: "enchantment spells you cast from your hand have cascade": `%{types: [type],
+    # from: :hand | nil, triggers: [trigger]}`, the triggers of a keyword the spells have.
+    spells_have: nil,
     extra_land_plays: 0,
     lands_from_graveyard: false,
     lands_from_library_top: false,

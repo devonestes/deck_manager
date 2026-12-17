@@ -12,3 +12,8 @@ Flash
 Flying
 When this creature enters, exile target spell. It becomes plotted. (Its owner may cast it as a sorcery on a later turn without paying its mana cost.)
 Spells your opponents cast from graveyards or from exile cost {2} more to cast.
+
+Wildsear, Scouring Maw {3}{R}{G}
+Legendary Creature — Elemental Wolf 6/6
+Trample
+Enchantment spells you cast from your hand have cascade. (Whenever you cast an enchantment spell from your hand, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)

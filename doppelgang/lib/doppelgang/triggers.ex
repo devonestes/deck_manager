@@ -341,6 +341,18 @@ defmodule Doppelgang.Triggers do
       )
   end
 
+  # 113.6: triggered abilities the spell has from its caster's permanents ("enchantment
+  # spells you cast from your hand have cascade").
+  defp granted(s, p, spell) do
+    for o <- s.battlefield,
+        o.controller == p,
+        %{types: types, from: from, triggers: triggers} <- [o.card.spells_have],
+        from == nil or from == spell.cast_from,
+        Enum.any?(types, &(&1 in spell.card.types)),
+        trigger <- triggers,
+        do: trigger
+  end
+
   defp listener(%{id: id, controller: c, card: card} = o, triggers, only_self \\ false) do
     %{
       id: id,
@@ -627,8 +639,11 @@ defmodule Doppelgang.Triggers do
   defp occurrences(s, {:cast, p, name, id}) do
     {spell, own} =
       case Enum.find(s.stack, &(&1.id == id)) do
-        %{ability: nil} = spell -> {spell, [listener(spell, spell.card.triggers, true)]}
-        _ -> {%Object{id: id, owner: p, controller: p, card: Card.get_any(name)}, []}
+        %{ability: nil} = spell ->
+          {spell, [listener(spell, spell.card.triggers ++ granted(s, p, spell), true)]}
+
+        _ ->
+          {%Object{id: id, owner: p, controller: p, card: Card.get_any(name)}, []}
       end
 
     info = %{amount: mana_spent(s, p, id), complete: false, cast_from: spell.cast_from}

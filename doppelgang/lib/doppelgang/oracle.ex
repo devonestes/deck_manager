@@ -883,6 +883,26 @@ defmodule Doppelgang.Oracle do
         {Map.put(card, :spell_cost_reduction, %{types: types, n: String.to_integer(n)}),
          spell_text, tokens}
 
+      # 702.85a, 113.6: "Enchantment spells you cast from your hand have cascade": a
+      # keyword whose ability triggers as its spell is cast, which the spells have.
+      match =
+          Regex.run(~r/^(\w+) spells you cast( from your hand)? have (\w+)\.$/, line) ->
+        [_, type, from, keyword] = match
+
+        triggers =
+          case line(String.capitalize(keyword), false, {%{}, nil, []}) do
+            {%{triggers: triggers} = granted, _, _} when map_size(granted) == 1 -> triggers
+            _ -> throw({:unsupported, line})
+          end
+
+        spells_have = %{
+          types: [known(@types, String.downcase(type), "card type")],
+          from: if(from == "", do: nil, else: :hand),
+          triggers: triggers
+        }
+
+        {Map.put(card, :spells_have, spells_have), spell_text, tokens}
+
       # 601.2f: "Spells your opponents cast from graveyards or from exile cost {2} more to
       # cast."
       match =
