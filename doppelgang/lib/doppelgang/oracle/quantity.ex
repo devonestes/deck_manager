@@ -12,7 +12,7 @@ defmodule Doppelgang.Oracle.Quantity do
                 | "the number of" count
       each     := "for each" count
       count    := [counter] counter(s) "on ~"
-                | "opponents you attacked this turn"
+                | "opponents you attacked this turn" | "opponent(s) who lost life this turn"
                 | object "you attacked with this turn"
                 | object ("in your graveyard" | "in your hand" | "on the battlefield")
                 | object                    (permanents: "artifacts you control")
@@ -25,7 +25,8 @@ defmodule Doppelgang.Oracle.Quantity do
       may sacrifice ... If you do")
     * `{:source_counters, kind | :any}`: counters on the ability's source
     * `{:if, :you_attacked_this_turn, 1}`: opponents you attacked (with two
-      players, one if you attacked)
+      players, one if you attacked); `{:if, :opponent_lost_life_this_turn, 1}`
+      opponents who lost life this turn
     * `{:graveyard_cards, types | :any}`, `{:hand_cards, :any}`: cards of
       those types in that zone of yours
     * `{:count, requirement}`: permanents on the battlefield that meet a
@@ -118,6 +119,18 @@ defmodule Doppelgang.Oracle.Quantity do
         {:word, "turn"} | rest
       ]),
       do: {:ok, {:if, :you_attacked_this_turn, 1}, rest}
+
+  # With two players, the opponent if they lost life this turn.
+  def count([
+        opponent,
+        {:word, "who"},
+        {:word, "lost"},
+        {:word, "life"},
+        {:word, "this"},
+        {:word, "turn"} | rest
+      ])
+      when opponent in [{:noun, :opponent}, {:plural, {:noun, :opponent}}],
+      do: {:ok, {:if, :opponent_lost_life_this_turn, 1}, rest}
 
   def count(tokens) do
     with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(tokens) do

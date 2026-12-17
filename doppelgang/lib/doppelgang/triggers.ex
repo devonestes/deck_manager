@@ -93,7 +93,22 @@ defmodule Doppelgang.Triggers do
         })
       )
 
+    {triggered, s} = once_each_turn(triggered, s)
     if triggered == [], do: s, else: %{s | triggered: s.triggered ++ triggered}
+  end
+
+  # "This ability triggers only once each turn": each such ability of each permanent,
+  # remembered with the abilities activated this turn.
+  defp once_each_turn(triggered, s) do
+    Enum.flat_map_reduce(triggered, s, fn a, s ->
+      key = {:triggered, a.source, a.trigger}
+
+      cond do
+        not Map.get(a.trigger, :once_each_turn, false) -> {[a], s}
+        key in s.activated -> {[], s}
+        true -> {[a], %{s | activated: [key | s.activated]}}
+      end
+    end)
   end
 
   # One ability triggers once for several events at once (all combat damage is dealt at

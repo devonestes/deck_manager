@@ -33,7 +33,9 @@ defmodule Doppelgang.State do
   battlefield" come back when it does (610.3).
 
   `activated` lists the `{permanent_id, ability_index}` of activated
-  abilities activated this turn, for "activate only once each turn";
+  abilities activated this turn, for "activate only once each turn", and
+  `{:triggered, permanent_id, trigger}` of abilities that "trigger only once
+  each turn" and have;
   `exhausted` lists `{permanent_id, line}` of exhaust abilities ever activated
   (702.177a: each only once, until the permanent becomes a new object, 400.7).
 

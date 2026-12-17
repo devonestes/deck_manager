@@ -1069,6 +1069,7 @@ defmodule Doppelgang.Oracle do
 
       match = Regex.run(~r/^(?:When|Whenever|At) (.+?), (.+)$/, line) ->
         [_, event, text] = match
+        {text, once} = once_each_turn(text)
 
         # 603.4: an intervening "if" clause.
         {condition, text} =
@@ -1089,7 +1090,8 @@ defmodule Doppelgang.Oracle do
         triggers =
           for e <- events do
             trigger = trigger(e, ctx.targets, ctx.effects)
-            if condition, do: Map.put(trigger, :condition, condition), else: trigger
+            trigger = if condition, do: Map.put(trigger, :condition, condition), else: trigger
+            if once, do: Map.put(trigger, :once_each_turn, true), else: trigger
           end
 
         {add(card, :triggers, triggers), spell_text, Map.merge(tokens, ctx.tokens)}
@@ -1309,6 +1311,15 @@ defmodule Doppelgang.Oracle do
   end
 
   defp trigger(event, targets, effects), do: %{when: event, targets: targets, effects: effects}
+
+  # "This ability triggers only once each turn": after it has triggered this turn, its
+  # event does nothing more (`Doppelgang.Triggers`).
+  defp once_each_turn(text) do
+    case String.split(text, ~r/ This ability triggers only once each turn\.$/) do
+      [text, ""] -> {text, true}
+      _ -> {text, false}
+    end
+  end
 
   # Whether effects (or those of a "you may") return the source's card to the battlefield.
   defp returns_source?(effects) do
@@ -3177,8 +3188,10 @@ defmodule Doppelgang.Oracle do
       text == "transform ~" ->
         emit(ctx, {:transform})
 
-      text == "investigate" ->
-        predefined("Clue", 1, ctx)
+      # 701.16a: investigating is creating a Clue token ("investigate for each ...": once
+      # for each).
+      text == "investigate" or String.starts_with?(text, "investigate for each ") ->
+        clause("create a Clue token" <> String.replace_prefix(text, "investigate", ""), ctx)
 
       # A quoted ability for the token just created ("It has ...").
       match = ctx.token && Regex.run(~r/^it has «(\d+)»$/, text) ->

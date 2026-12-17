@@ -1,0 +1,10 @@
+Welcoming Vampire {2}{W}
+Creature — Vampire 2/3
+Flying
+Whenever one or more other creatures you control with power 2 or less enter, draw a card. This ability triggers only once each turn.
+
+Teysa, Opulent Oligarch {1}{W}{B}
+Legendary Creature — Human Advisor 2/3
+Deathtouch
+At the beginning of your end step, investigate for each opponent who lost life this turn.
+Whenever a Clue you control is put into a graveyard from the battlefield, create a 1/1 white and black Spirit creature token with flying. This ability triggers only once each turn.
