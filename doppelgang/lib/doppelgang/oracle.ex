@@ -58,6 +58,10 @@ defmodule Doppelgang.Oracle do
   @type_atoms Map.values(@types)
   @card_types Map.put(@types, "permanent", :permanent)
   @subtypes Words.subtypes()
+
+  # The planeswalker tokens empower makes, by the subtype it names.
+  @empowered %{"Jace" => "Jace\nPlaneswalker — Jace\n[−1]: Surveil 1.\n[−3]: Draw a card."}
+
   @subtype_names Map.new(@subtypes, fn {name, subtype} -> {subtype, String.capitalize(name)} end)
 
   @doc """
@@ -263,6 +267,16 @@ defmodule Doppelgang.Oracle do
       if stars != [] and elem(Map.get(card, :cda, {[], nil}), 0) != stars,
         do: throw({:unsupported, "*"})
 
+      # 306.5b: a planeswalker enters with its printed loyalty in loyalty counters.
+      card =
+        case card do
+          %{loyalty: n} ->
+            Map.update(card, :enters_with, %{loyalty: n}, &Map.put(&1, :loyalty, n))
+
+          _ ->
+            card
+        end
+
       {:ok, Map.update(card, :abilities, intrinsic(card), &(intrinsic(card) ++ &1)), tokens}
     catch
       {:unsupported, text} -> {:error, name, text}
@@ -383,7 +397,7 @@ defmodule Doppelgang.Oracle do
     |> String.replace(name, "~")
     |> String.replace(shortened_name(name), "~")
     |> String.replace(
-      ~r/\b[Tt]his (creature|artifact|enchantment|land|spell|card|token|permanent|Aura|Equipment|Vehicle|Spacecraft|Saga)\b/,
+      ~r/\b[Tt]his (creature|artifact|enchantment|land|spell|card|token|permanent|Aura|Equipment|Vehicle|Spacecraft|Saga|planeswalker)\b/,
       "~"
     )
     |> String.trim()
@@ -446,6 +460,14 @@ defmodule Doppelgang.Oracle do
         [main] -> {main, ""}
       end
 
+    # 209.1: a planeswalker's printed loyalty, after its subtypes as a creature's power and
+    # toughness are ("Legendary Planeswalker — Vraska 4"); a token's may have none.
+    {sub, loyalty} =
+      case String.contains?(main, "Planeswalker") && Regex.run(~r/^(.*?) ?(\d+)$/, sub) do
+        [_, sub, n] -> {sub, %{loyalty: String.to_integer(n)}}
+        _ -> {sub, %{}}
+      end
+
     {supertypes, types} = main |> words() |> Enum.split_with(&Map.has_key?(@supertypes, &1))
 
     # 208.2a: a "*" is a characteristic-defining ability's number (0 until one sets it, and
@@ -460,7 +482,9 @@ defmodule Doppelgang.Oracle do
         true -> %{power: int.(power), toughness: int.(toughness), stars: stars}
       end
 
-    Map.merge(pt, %{
+    pt
+    |> Map.merge(loyalty)
+    |> Map.merge(%{
       supertypes: Enum.map(supertypes, &known(@supertypes, &1, "supertype")),
       types: Enum.map(types, &known(@types, &1, "card type")),
       subtypes: subtypes(sub)
@@ -1315,6 +1339,26 @@ defmodule Doppelgang.Oracle do
         {add(card, :triggers, [trigger(on("~ attacks"), [], [mobilize])]), spell_text,
          Map.merge(tokens, made.tokens)}
 
+      # 606: a loyalty ability, "+2: ...", "−3: ...", "0: ..." ("[−1]: ..." in a quoted
+      # ability, as Scryfall writes it there). 606.4: its cost is putting on or removing that
+      # many loyalty counters; 606.3: it's activated only as a sorcery, and only if none of
+      # its permanent's loyalty abilities has been this turn (`Doppelgang.Activation`).
+      match = Regex.run(~r/^\[?([+−-]?)(\d+)\]?: (.+)$/u, line) ->
+        [_, sign, n, text] = match
+        n = String.to_integer(n)
+
+        cost =
+          case sign do
+            "+" when n > 0 -> [{:put_counters, :loyalty, n}]
+            "" when n == 0 -> []
+            minus when minus in ["−", "-"] and n > 0 -> [{:remove_counters, :loyalty, n}]
+            _ -> throw({:unsupported, line})
+          end
+
+        {[ability], ability_tokens} = activated(cost, text)
+        ability = Map.merge(ability, %{loyalty: true, sorcery: true})
+        {add(card, :abilities, [ability]), spell_text, Map.merge(tokens, ability_tokens)}
+
       # 702.177a: exhaust, an activated ability that can be activated only once (until the
       # permanent becomes a new object).
       match = Regex.run(~r/^Exhaust — ([^:]+): (.+)$/, line) ->
@@ -2163,7 +2207,9 @@ defmodule Doppelgang.Oracle do
         case text do
           # A quoted ability it gains (`Doppelgang.Characteristics`).
           "has \"" <> quoted ->
-            ability = token_abilities(String.trim_trailing(quoted, "\""))
+            quoted = String.trim_trailing(quoted, "\"")
+            quoted = if String.ends_with?(quoted, "."), do: quoted, else: quoted <> "."
+            ability = token_abilities(quoted)
 
             Map.merge(
               %{power: 0, toughness: 0, keywords: []},
@@ -2315,6 +2361,10 @@ defmodule Doppelgang.Oracle do
       "doesn't untap during its controller's untap step" ->
         [:doesnt_untap]
 
+      # 704.5i doesn't put it into the graveyard (`Doppelgang.Turn`).
+      "isn't put into its owner's graveyard for having 0 loyalty" ->
+        [:zero_loyalty_stays]
+
       # 509.1a: it may block one more attacker (`Doppelgang.Combat`).
       "can block an additional creature each combat" ->
         [:extra_block]
@@ -2417,6 +2467,12 @@ defmodule Doppelgang.Oracle do
   defp yours(%{other: false, nouns: [[{:type, :creature}]], adjectives: [:modified]} = object, _)
        when object.qualifiers == [{:controller, :you}],
        do: {:yours, :modified}
+
+  # "Planeswalkers you control have ...": by a card type other than creature, as by subtype.
+  defp yours(%{other: false, plural: true, nouns: [[{:type, type}]]} = object, _subject)
+       when type != :creature and object.adjectives == [] and
+              object.qualifiers == [{:controller, :you}],
+       do: {:your_type, type}
 
   # "Vehicles you control have menace": by subtype, for one that isn't a creature type.
   defp yours(%{other: false, plural: true, nouns: [[{:subtype, subtype}]]} = object, subject)
@@ -2535,9 +2591,12 @@ defmodule Doppelgang.Oracle do
   end
 
   defp static_ability(line, during, rest) do
+    # A quoted ability's full stop ends the line too: 'have "...: Draw a card."'.
+    rest = String.replace(rest, ~r/\."$/, "\".")
+
     match =
       Regex.run(
-        ~r/^(?!.* until end of turn)(.+?) ((?:gets|get|has|have|can block|loses|lose) .+?|can't be blocked(?: except by three or more creatures)?)(?: as long as (.+))?\.$/,
+        ~r/^(?!.* until end of turn)(.+?) ((?:gets|get|has|have|can block|loses|lose|aren't put|isn't put) .+?|can't be blocked(?: except by three or more creatures)?)(?: as long as (.+))?\.$/,
         rest
       )
 
@@ -2557,6 +2616,10 @@ defmodule Doppelgang.Oracle do
           |> String.replace_prefix("have ", "has ")
           |> String.replace_prefix("get ", "gets ")
           |> String.replace_prefix("lose ", "loses ")
+          |> String.replace_prefix(
+            "aren't put into their owners' graveyards",
+            "isn't put into its owner's graveyard"
+          )
           |> String.replace(" and have ", " and has ")
 
         static(what) |> Map.merge(%{affects: affects, condition: condition})
@@ -4443,8 +4506,6 @@ defmodule Doppelgang.Oracle do
             ~r/^(.+?) deals damage equal to its power to (.+)$/,
             text
           ) ->
-        # Planeswalkers aren't in the engine: "target creature or planeswalker you don't
-        # control" is a creature you don't control (see `Doppelgang.Oracle.Object`).
         [_, a, b] = match
         {a, ctx} = object(a, ctx)
         {b, ctx} = object(b, ctx)
@@ -4998,6 +5059,17 @@ defmodule Doppelgang.Oracle do
       # for each).
       text == "investigate" or String.starts_with?(text, "investigate for each ") ->
         clause("create a Clue token" <> String.replace_prefix(text, "investigate", ""), ctx)
+
+      # Empower: "put that many loyalty counters on a Jace token you control. If you don't
+      # control one, first create a blue Jace planeswalker token with ..." (its reminder
+      # text, the token below).
+      match = Regex.run(~r/^empower (\w+) (\w+)$/, text) ->
+        [_, name, n] = match
+        text = Map.get(@empowered, name) || throw({:unsupported, text})
+        {:ok, token, %{}} = parse(text)
+        token = token |> Map.drop([:name, :mana_cost]) |> Map.put(:colours, [:U])
+        ctx = %{ctx | tokens: Map.put(ctx.tokens, name, token)}
+        emit(ctx, {:empower, name, number(n)})
 
       # A quoted ability for the token just created ("It has ...").
       match = ctx.token && Regex.run(~r/^it has «(\d+)»$/, text) ->
@@ -5659,7 +5731,7 @@ defmodule Doppelgang.Oracle do
   # starting with the active player, 101.4).
   defp verb_effect(%Effect{verb: verb, subject: subject, amount: n}, text, ctx)
        when verb in [:draw, :discard, :mill, :gain_life, :lose_life, :get_energy] or
-              verb in [:discard_hand, :reveal_hand] do
+              verb in [:discard_hand, :reveal_hand, :lose_game] do
     amount =
       case n do
         :that_much when ctx.event_amount -> {:amount, :event}
@@ -5679,7 +5751,7 @@ defmodule Doppelgang.Oracle do
       {:ok, :each_player, _ctx} ->
         nil
 
-      {:ok, who, ctx} when verb in [:discard_hand, :reveal_hand] ->
+      {:ok, who, ctx} when verb in [:discard_hand, :reveal_hand, :lose_game] ->
         emit(ctx, {verb, who})
 
       # The spell's X becomes how many were discarded ("then draw that many").
@@ -5761,9 +5833,9 @@ defmodule Doppelgang.Oracle do
         {:ref, :you} ->
           {:ok, :you, ctx}
 
-        # 506.2: with two players and no planeswalkers, the defending player.
-        {:ref, :defending} ->
-          {:ok, :each_opponent, ctx}
+        # 506.3: the player or planeswalker a creature attacks (`Doppelgang.Resolution`).
+        {:ref, {:attacked, _} = attacked} ->
+          {:ok, attacked, ctx}
 
         # The player the triggering event was by.
         {:ref, :event_player} ->
@@ -5985,10 +6057,13 @@ defmodule Doppelgang.Oracle do
       indices = Enum.to_list(i..(i + max - 1))
       ctx = %{ctx | targets: ctx.targets ++ slots, it: List.last(indices)}
 
+      # "Target player or planeswalker. That player or that planeswalker's controller ...".
       ctx =
-        if slots == [requirement] and requirement in [:player, :opponent],
-          do: %{ctx | player: i},
-          else: ctx
+        if slots == [requirement] and
+             (requirement in [:player, :opponent] or
+                match?({:any_of, [who, _]} when who in [:player, :opponent], requirement)),
+           do: %{ctx | player: i},
+           else: ctx
 
       {:ok, if(max == 1, do: i, else: {:each, indices}), ctx}
     end

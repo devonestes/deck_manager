@@ -382,7 +382,6 @@ defmodule Doppelgang.Oracle.Trigger do
     case damage(rest) do
       {kind, [{:word, "damage"} | rest]} ->
         case rest do
-          # No planeswalkers in the engine: "to a player or planeswalker" is to a player.
           [
             {:word, "to"},
             {:word, "a"},
@@ -390,7 +389,7 @@ defmodule Doppelgang.Oracle.Trigger do
             {:word, "or"},
             {:type, :planeswalker} | rest
           ] ->
-            {:ok, {:deals_damage, kind, :player}, rest}
+            {:ok, {:deals_damage, kind, :player_or_planeswalker}, rest}
 
           [{:word, "to"}, {:word, "a"}, {:noun, :player} | rest] ->
             {:ok, {:deals_damage, kind, :player}, rest}

@@ -53,6 +53,7 @@ defmodule Doppelgang.Oracle.Effect do
                     "the color of your choice until end of turn"
                   | "can't" restriction
                   | "becomes prepared"
+                  | ("lose" | "loses") "the game"
                   | ("gain" | "gains" | "lose" | "loses") (amount "life"
                     | "life equal to" `Doppelgang.Oracle.Quantity`) (a player)
                   | "can't be the target of spells or abilities your opponents
@@ -78,7 +79,7 @@ defmodule Doppelgang.Oracle.Effect do
   `read/1` gives an `%Effect{}`; `Doppelgang.Oracle` turns it into the
   effect term `Doppelgang.Resolution` resolves, given what was targeted
   before it. A reference is `{:ref, :self | :it | :attached | :you |
-  :defending | :those}`.
+  {:attacked, :subject | :source} | :those}`.
   """
 
   alias Doppelgang.Oracle.{Copy, Lexer, Object, Quantity}
@@ -719,6 +720,10 @@ defmodule Doppelgang.Oracle.Effect do
     end
   end
 
+  # 104.3e: "that player loses the game".
+  defp player_predicate(subject, "lose", [{:word, "the"}, {:word, "game"} | rest]),
+    do: {:ok, %__MODULE__{verb: :lose_game, subject: subject}, rest}
+
   defp player_predicate(subject, verb, rest) when is_map_key(@life_verbs, verb) do
     case amount(rest) do
       {:ok, n, [{:word, "life"} | rest]} ->
@@ -1033,7 +1038,8 @@ defmodule Doppelgang.Oracle.Effect do
        when whose in ["spell's", "source's"],
        do: {:ok, {:ref, :event_player}, rest}
 
-  # 506.2: with two players and no planeswalkers, the defending player.
+  # 506.3: the player or planeswalker the creature attacks: the subject of the trigger
+  # ("that creature is attacking") or the source ("it's attacking").
   defp recipient([
          {:word, "the"},
          {:noun, :player},
@@ -1044,7 +1050,7 @@ defmodule Doppelgang.Oracle.Effect do
          {:word, "is"},
          {:word, "attacking"} | rest
        ]),
-       do: {:ok, {:ref, :defending}, rest}
+       do: {:ok, {:ref, {:attacked, :subject}}, rest}
 
   defp recipient([
          {:word, "the"},
@@ -1054,7 +1060,7 @@ defmodule Doppelgang.Oracle.Effect do
          {:word, "it's"},
          {:word, "attacking"} | rest
        ]),
-       do: {:ok, {:ref, :defending}, rest}
+       do: {:ok, {:ref, {:attacked, :source}}, rest}
 
   defp recipient(tokens), do: object(tokens)
 

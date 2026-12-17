@@ -6,7 +6,8 @@ defmodule Doppelgang.Activation do
   [requirement], effects: [effect]}` in a card's `abilities`. Cost parts:
   `:tap` ({T}), `:sacrifice` (sacrifice this permanent), `{:life, n}` (pay
   n life, 119.4), `{:remove_counters, kind, n}` (from the permanent itself;
-  kind `:any` for "a counter"), `{:remove_counter_a, kind, requirement}` (one
+  kind `:any` for "a counter"), `{:put_counters, kind, n}` (on it: a loyalty
+  ability's +N, 606.4), `{:remove_counter_a, kind, requirement}` (one
   counter from one of theirs that fits, a choice: "remove two +1/+1 counters
   from among artifacts you control" is two) and `{:mana, symbols}`. `step` limits it to
   one step ("Activate only during the end of combat step"). Effects are as for spells (`Doppelgang.Card`); `:source` as
@@ -79,6 +80,7 @@ defmodule Doppelgang.Activation do
       Map.get(ability, :step, s.step) == s.step and
       not (Map.get(ability, :once_each_turn, false) and
              {o.id, index(s, o, ability)} in s.activated) and
+      not (Map.get(ability, :loyalty, false) and {:loyalty, o.id} in s.activated) and
       {o.id, Map.get(ability, :exhaust)} not in s.exhausted and
       (not Map.get(ability, :boast, false) or attacked_this_turn?(s, o.id)) and
       Condition.holds?(s, Map.get(ability, :condition), p, o) and
@@ -122,6 +124,8 @@ defmodule Doppelgang.Activation do
   defp payable?(_s, _p, o, {:remove_counters, kind, n}, _except),
     do: counters(o, kind) >= n
 
+  defp payable?(_s, _p, _o, {:put_counters, _kind, _n}, _except), do: true
+
   defp payable?(s, p, o, {kind, _} = cost, _except)
        when kind in [:sacrifice_a, :tap_a, :discard_a, :exile_a, :return_a, :choose_a],
        do: Casting.can_pay?(s, p, [cost], o.id, o.id)
@@ -162,7 +166,9 @@ defmodule Doppelgang.Activation do
   def start(%State{priority: p} = s, id, index) do
     source = State.permanent(s, id)
     ability = Enum.at(Characteristics.abilities(s, source), index)
-    s = %{s | activated: [{id, index} | s.activated]} |> Mana.exhaust(id, ability)
+    # 606.3: one loyalty ability of a permanent each turn, whichever it is.
+    loyalty = if Map.get(ability, :loyalty, false), do: [{:loyalty, id}], else: []
+    s = %{s | activated: loyalty ++ [{id, index} | s.activated]} |> Mana.exhaust(id, ability)
     put_on_stack(s, p, source, ability)
   end
 
@@ -262,6 +268,23 @@ defmodule Doppelgang.Activation do
   # choice its controller makes: `Doppelgang.Casting`.)
   defp pay(s, {:remove_counters, kind, n}, source, _ability),
     do: remove_counters(s, source, kind, n)
+
+  # 606.4: a loyalty ability's "+N" cost puts N loyalty counters on its permanent.
+  defp pay(s, {:put_counters, kind, n}, source, ability) do
+    case State.permanent(s, source) do
+      nil ->
+        s
+
+      o ->
+        n = State.counters_put(s, o, kind, n)
+
+        s
+        |> State.update_permanent(source, fn o ->
+          %{o | counters: Map.update(o.counters, kind, n, &(&1 + n))}
+        end)
+        |> State.event({:counters, source, kind, n, ability.controller})
+    end
+  end
 
   # 702.167a: craft exiles the permanent; the ability's source is the exiled card from then on,
   # for it to return.

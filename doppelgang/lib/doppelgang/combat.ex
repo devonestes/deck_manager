@@ -28,8 +28,12 @@ defmodule Doppelgang.Combat do
       In the first, only those creatures deal damage; in the second, the
       rest do, along with those that have double strike.
 
-  Only one opponent and no planeswalkers or battles, so every attacker
-  attacks the defending player.
+  506.3, 508.1b: with one opponent and no battles, each attacker attacks
+  the defending player (`{:attack, id}`) or a planeswalker they control
+  (`{:attack, id, planeswalker_id}`, kept in the state's `attack_targets`).
+  Blocking doesn't depend on what it attacks; unblocked, it deals its
+  combat damage to what it attacks (510.1b), and to nothing if that
+  planeswalker has left the battlefield (506.4).
   """
 
   alias Doppelgang.{Card, Characteristics, Damage, Decision, State, Turn}
@@ -45,7 +49,7 @@ defmodule Doppelgang.Combat do
   nothing is declared.
   """
   def start_attackers(%State{} = s) do
-    s = %{s | attackers: [], blocks: [], first_strikers: []}
+    s = %{s | attackers: [], blocks: [], first_strikers: [], attack_targets: %{}}
 
     case can_attack(s, s.active) do
       [] ->
@@ -55,6 +59,26 @@ defmodule Doppelgang.Combat do
         # 508.1d: a creature that "attacks each combat if able" is declared as an attacker.
         required = for id <- able, has?(s, State.permanent(s, id), :attacks_each_combat), do: id
         %{s | pending: {:declare_attackers, s.active, required}}
+    end
+  end
+
+  @doc "506.3: the planeswalkers player `p` controls, which creatures may attack."
+  def planeswalkers(s, p) do
+    for o <- s.battlefield,
+        o.controller == p,
+        :planeswalker in o.card.types,
+        :planeswalker in Characteristics.types(s, o),
+        do: o.id
+  end
+
+  @doc """
+  What an attacking creature attacks: `{:player, p}`, or `{:permanent, id}`
+  for a planeswalker (still so after it leaves the battlefield, 506.4).
+  """
+  def attacked(%State{} = s, attacker) do
+    case s.attack_targets do
+      %{^attacker => walker} -> {:permanent, walker}
+      _ -> {:player, State.next_player(s, State.permanent(s, attacker).controller)}
     end
   end
 
@@ -68,7 +92,16 @@ defmodule Doppelgang.Combat do
   end
 
   def decision(%State{pending: {:declare_attackers, p, declared}} = s) do
-    options = for(id <- can_attack(s, p), id not in declared, do: {:attack, id}) ++ [:done]
+    walkers = planeswalkers(s, State.next_player(s, p))
+
+    options =
+      for(
+        id <- can_attack(s, p),
+        id not in declared,
+        option <- [{:attack, id} | for(w <- walkers, do: {:attack, id, w})],
+        do: option
+      ) ++ [:done]
+
     %Decision{player: p, kind: :attack, options: options, context: %{declared: declared}}
   end
 
@@ -121,6 +154,14 @@ defmodule Doppelgang.Combat do
 
   def apply(%State{pending: {:declare_attackers, p, declared}} = s, {:attack, id}),
     do: %{s | pending: {:declare_attackers, p, declared ++ [id]}}
+
+  def apply(%State{pending: {:declare_attackers, p, declared}} = s, {:attack, id, walker}) do
+    %{
+      s
+      | pending: {:declare_attackers, p, declared ++ [id]},
+        attack_targets: Map.put(s.attack_targets, id, walker)
+    }
+  end
 
   # 508.1f: attacking creatures tap, unless they have vigilance (702.20b). 508.2: then the
   # active player gets priority.
@@ -409,13 +450,29 @@ defmodule Doppelgang.Combat do
   end
 
   defp attacker_assignments(game, attacker, assigned) do
-    defender = {:player, Enum.find(game.order, &(&1 != attacker.controller))}
+    defender =
+      case game.attack_targets do
+        %{} = targets when is_map_key(targets, attacker.id) ->
+          walker = targets[attacker.id]
+          if live?(game, walker), do: walker, else: nil
+
+        _ ->
+          {:player, Enum.find(game.order, &(&1 != attacker.controller))}
+      end
+
     amount = max(power(game, attacker), 0)
     blocked? = Enum.any?(game.blocks, fn {_, a} -> a == attacker.id end)
     blockers = for {b, a} <- game.blocks, a == attacker.id, live?(game, b), do: b
     trample? = has?(game, attacker, :trample)
 
     cond do
+      # 506.4: the planeswalker it attacks is gone, so an unblocked attacker deals no damage.
+      defender == nil and (not blocked? or (blockers == [] and trample?)) ->
+        [[]]
+
+      defender == nil and trample? ->
+        for split <- divisions(amount, length(blockers)), do: Enum.zip(blockers, split)
+
       not blocked? ->
         [[{defender, amount}]]
 
@@ -486,5 +543,6 @@ defmodule Doppelgang.Combat do
       )
 
   @doc "511.3: as the end of combat step ends, creatures are removed from combat."
-  def remove_from_combat(%State{} = s), do: %{s | attackers: [], blocks: [], first_strikers: []}
+  def remove_from_combat(%State{} = s),
+    do: %{s | attackers: [], blocks: [], first_strikers: [], attack_targets: %{}}
 end

@@ -919,7 +919,7 @@ defmodule Doppelgang.OnAStickR3RestATest do
       {s, first, _second} = start()
       {marvin, s} = put(s, first, "Marvin, Murderous Mimic")
       {_other, s} = put(s, first, "Marvin, Murderous Mimic")
-      s = main(s, first)
+      # Looked at before state-based actions: the legend rule (704.5j) would keep only one.
       assert Doppelgang.Characteristics.abilities(s, State.permanent(s, marvin)) == []
     end
   end

@@ -11,6 +11,8 @@ defmodule Doppelgang.Player do
   player's emblem has (701.54c: 0 until the Ring first tempts them, at most
   4), `ring_bearer` the creature they last chose as their Ring-bearer
   (701.54a), by id.
+  `lost` says an effect made them lose the game
+  (104.3e), which the next state-based action check carries out.
   """
 
   defstruct [
@@ -24,6 +26,7 @@ defmodule Doppelgang.Player do
     lands_played: 0,
     mulligans: 0,
     drew_from_empty: false,
+    lost: false,
     known_top: 0,
     energy: 0,
     speed: nil,

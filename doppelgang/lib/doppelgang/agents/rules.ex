@@ -30,7 +30,7 @@ defmodule Doppelgang.Agents.Rules do
       nonland card is at least 25%. Takes their burn if it has creatures to
       protect, otherwise their counter spells first.
     * Burn: at the opponent's face if the burn it can cast now is lethal;
-      otherwise at the best of their creatures it would kill (an attacking
+      otherwise at the best of their creatures (or planeswalkers) it would kill (an attacking
       one first), with the cheapest burn that does it. A creature is burned
       when it attacks, in the opponent's end step, or whenever they can't
       counter it. Burn goes at the face only when that's worth a card: it's
@@ -51,6 +51,12 @@ defmodule Doppelgang.Agents.Rules do
     * Combat is judged with `Doppelgang.Agents.Fight`: how an attacker and
       its blockers come out of combat damage, keywords included, and what
       each creature is worth.
+    * Attacking planeswalkers (506.3): unless the attack could be lethal,
+      just enough attackers to take all of a planeswalker's loyalty go at
+      it, the cheapest first; one it can't finish off isn't attacked.
+    * Loyalty abilities: see `Doppelgang.Agents.Spells`.
+    * The legend rule (704.5j): keeps the one with most counters, then an
+      untapped one, then the one worth most.
     * Attacking: predicts the opponent's best block for each attacker (one
       or two blockers, judged from their side) and attacks with those they
       can't block profitably, or that would trade when it's ahead in the
@@ -124,7 +130,7 @@ defmodule Doppelgang.Agents.Rules do
   def choose(view, %Decision{kind: :attack, context: %{declared: []}} = decision, config) do
     plan = attack_plan(view, config)
     plan = Consider.attack(view, decision, plan, config) || plan
-    config = %{config | attack: {view.turn, plan}}
+    config = %{config | attack: {view.turn, aim(view, plan)}}
     {decide(view, decision, config), config}
   end
 
@@ -484,12 +490,17 @@ defmodule Doppelgang.Agents.Rules do
     plan =
       case config.attack do
         {turn, plan} when turn == view.turn -> plan
-        _ -> attack_plan(view, config)
+        _ -> aim(view, attack_plan(view, config))
       end
 
-    case Enum.find(plan, &({:attack, &1} in options and &1 not in declared)) do
+    attack = fn
+      {id, walker} -> {id, {:attack, id, walker}}
+      id -> {id, {:attack, id}}
+    end
+
+    case Enum.find(Enum.map(plan, attack), fn {id, a} -> a in options and id not in declared end) do
       nil -> :done
-      id -> {:attack, id}
+      {_id, a} -> a
     end
   end
 
@@ -557,6 +568,18 @@ defmodule Doppelgang.Agents.Rules do
 
   # A decision it hasn't been taught (rules are being added before play is improved): the
   # first option.
+  # 704.5j: keeps the one with the most counters (a planeswalker's loyalty, +1/+1
+  # counters), then an untapped one, then the one worth most (`Fight.value/2`: bigger,
+  # better keywords, less damage marked).
+  defp decide(view, %Decision{kind: :legend_rule, options: options}, _config) do
+    Enum.max_by(options, fn {:keep, id} ->
+      o = object(view.battlefield, id)
+
+      {o.counters |> Map.values() |> Enum.sum(), if(o.tapped, do: 0, else: 1),
+       Fight.value(view, o) - o.damage}
+    end)
+  end
+
   defp decide(_view, %Decision{options: [first | _]}, _config), do: first
 
   defp burn_or_counter_target(view, options, context, _config) do
@@ -636,6 +659,7 @@ defmodule Doppelgang.Agents.Rules do
       counter_to_cast(view, options, config) ||
       burn_to_cast(view, options, config) || discard_to_cast(view, options, config) ||
       mutate_to_cast(view, options) || creature_to_cast(view, options) ||
+      Spells.loyalty_to_activate(view, options) ||
       (config.spells && Spells.to_cast(view, options)) ||
       (config.spells && Spells.to_activate(view, options)) ||
       graveyard_to_activate(view, options) || Consider.play(view, options, config) || :pass
@@ -951,7 +975,10 @@ defmodule Doppelgang.Agents.Rules do
   # Nil if there's nothing for it.
   defp burn_target(view, damage, casting, requirement) do
     opponent = opponent(view)
-    face? = requirement in [:any, :player, :opponent]
+
+    face? =
+      requirement in [:any, :player, :opponent] or
+        match?({:any_of, [who, _]} when who in [:player, :opponent], requirement)
 
     killable =
       for c <- creatures(view, opponent),
@@ -960,6 +987,17 @@ defmodule Doppelgang.Agents.Rules do
           not Characteristics.has?(view, c, :indestructible),
           Characteristics.toughness(view, c) - c.damage <= damage,
           do: c
+
+    # 120.3c: a planeswalker whose loyalty the burn takes all of.
+    walkers =
+      for id <- Combat.planeswalkers(view, opponent),
+          w = object(view.battlefield, id),
+          not Characteristics.creature?(view, w),
+          Target.matches?(view, w, requirement, view.player),
+          Map.get(w.counters, :loyalty, 0) <= damage,
+          do: w
+
+    killable = killable ++ walkers
 
     cond do
       face? and lethal?(view, casting) ->
@@ -1233,6 +1271,57 @@ defmodule Doppelgang.Agents.Rules do
         |> Enum.filter(&good_attack?(view, &1, blockers, racing?, config))
         |> keep_defenders(view)
         |> Enum.map(& &1.id)
+    end
+  end
+
+  # 506.3: what each attacker attacks. Unless the attack could be lethal to the player, the
+  # opponent's planeswalkers are attacked by just enough of them to take all their loyalty,
+  # the cheapest first (a planeswalker it can't finish off isn't worth the damage). An
+  # attacker aimed at a planeswalker is `{id, planeswalker_id}` in the plan.
+  defp aim(view, plan) do
+    opponent = opponent(view)
+    attackers = for id <- plan, do: object(view.battlefield, id)
+    power = fn c -> max(Characteristics.power(view, c), 0) end
+
+    walkers =
+      view
+      |> Combat.planeswalkers(opponent)
+      |> Enum.map(&object(view.battlefield, &1))
+      |> Enum.sort_by(&Map.get(&1.counters, :loyalty, 0))
+
+    if walkers == [] or Enum.sum(Enum.map(attackers, power)) >= view.players[opponent].life do
+      plan
+    else
+      {aimed, _left} =
+        Enum.reduce(walkers, {%{}, Enum.sort_by(attackers, power)}, fn w, {aimed, left} ->
+          case finishers(left, Map.get(w.counters, :loyalty, 0), power) do
+            nil -> {aimed, left}
+            used -> {Map.merge(aimed, Map.new(used, &{&1.id, w.id})), left -- used}
+          end
+        end)
+
+      for id <- plan, do: if(Map.has_key?(aimed, id), do: {id, aimed[id]}, else: id)
+    end
+  end
+
+  # The fewest of `attackers` (sorted by power) that take `loyalty`: the smallest one that
+  # does alone, else the biggest together; nil if they can't.
+  defp finishers(attackers, loyalty, power) do
+    case Enum.find(attackers, &(power.(&1) >= loyalty)) do
+      %{} = one ->
+        [one]
+
+      nil ->
+        {used, total} =
+          attackers
+          |> Enum.reverse()
+          |> Enum.reduce_while({[], 0}, fn c, {used, total} ->
+            if total >= loyalty,
+              do: {:halt, {used, total}},
+              else: {:cont, {[c | used], total + power.(c)}}
+          end)
+
+        if total >= loyalty and total > 0, do: used
     end
   end
 

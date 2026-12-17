@@ -133,7 +133,7 @@ defmodule Doppelgang.OracleTest do
 
     assert [
              %{
-               targets: [{:divided, :creature, 4}],
+               targets: [{:divided, {:permanent, [types: [:creature, :planeswalker]]}, 4}],
                effects: [{:damage, :divided, {:each_from, 0}}]
              }
            ] =
@@ -378,7 +378,7 @@ defmodule Doppelgang.OracleTest do
       """)
 
     assert discharge.spell == %{
-             targets: [:creature],
+             targets: [{:permanent, [types: [:creature, :planeswalker]]}],
              effects: [{:get_energy, 3, :you}, {:pay_any_energy, {:damage, :paid, 0}}]
            }
   end
@@ -418,8 +418,7 @@ defmodule Doppelgang.OracleTest do
     end
 
     test "an unknown card type, subtype or mana symbol" do
-      assert error("Liliana {1}{B}{B}\nLegendary Planeswalker — Liliana") ==
-               "card type planeswalker"
+      assert error("Liliana {1}{B}{B}\nLegendary Battle — Siege") == "card type battle"
 
       assert error("Rat Colony {1}{B}\nCreature — Rat Badger 2/1") == "subtype badger"
       assert error("Icehide Troll {2}{S}{G}\nSnow Creature — Troll 2/3") == "mana symbol S"

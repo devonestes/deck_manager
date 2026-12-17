@@ -93,6 +93,7 @@ defmodule DoppelgangWeb.Layouts do
     .card.sick{filter:saturate(.75)}
     .badge{position:absolute;z-index:2;pointer-events:none;font:700 calc(var(--cw)*.15)/1 system-ui,sans-serif;padding:2px 4px;border-radius:4px;background:#000c;color:#fff}
     .badge.pt{right:2px;bottom:2px}
+    .badge.loyalty{background:#3a3a7acc}
     .badge.ctr{left:2px;top:2px;background:#2d5e2dcc}
     .badge.dmg{right:2px;top:2px;background:#8b1d1dcc}
     .back{background:repeating-linear-gradient(45deg,#3a2a1c,#3a2a1c 6px,#2c2016 6px,#2c2016 12px);border:3px solid #120d09}

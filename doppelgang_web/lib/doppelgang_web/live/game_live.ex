@@ -214,6 +214,7 @@ defmodule DoppelgangWeb.GameLive do
           style={"--j:#{j}"}
         >
           <span :if={creature?(@state, o)} class="badge pt">{pt(@state, o)}</span>
+          <span :if={planeswalker?(@state, o)} class="badge pt loyalty">{loyalty(o)}</span>
           <span :if={counters(o) != ""} class="badge ctr">{counters(o)}</span>
           <span :if={o.damage > 0} class="badge dmg">{o.damage}</span>
         </.card>
@@ -319,6 +320,12 @@ defmodule DoppelgangWeb.GameLive do
 
   defp creature?(state, o), do: :creature in Characteristics.types(state, o)
 
+  # 306.5b: a planeswalker's loyalty, where a creature shows its power and toughness.
+  defp planeswalker?(state, o),
+    do: :planeswalker in Characteristics.types(state, o) and not creature?(state, o)
+
+  defp loyalty(o), do: "◆#{Map.get(o.counters, :loyalty, 0)}"
+
   defp pt(state, o) do
     {p, t} = Characteristics.power_toughness(state, o)
     "#{p}/#{t}"
@@ -326,7 +333,7 @@ defmodule DoppelgangWeb.GameLive do
 
   defp counters(o) do
     o.counters
-    |> Enum.filter(fn {_, n} -> n > 0 end)
+    |> Enum.filter(fn {k, n} -> n > 0 and k != :loyalty end)
     |> Enum.map_join(" ", fn
       {:p1p1, n} -> "+#{n}"
       {:m1m1, n} -> "−#{n}"

@@ -544,6 +544,8 @@ defmodule Doppelgang.Triggers do
   # "Whenever this deals damage" sees all the damage it deals at once; "to a player" or "to
   # an opponent", the damage dealt to one.
   defp recipient?(nil, nil, _l), do: true
+  defp recipient?({:player, _}, :player_or_planeswalker, _l), do: true
+  defp recipient?({:planeswalker, _}, :player_or_planeswalker, _l), do: true
   defp recipient?({:player, _}, :player, _l), do: true
   defp recipient?({:player, p}, :opponent, l), do: p != l.controller
   defp recipient?({:player, p}, :you, l), do: p == l.controller
@@ -731,6 +733,18 @@ defmodule Doppelgang.Triggers do
       source_controller: p,
       player: p,
       once: :deals
+    }
+
+    [occurrence([:deals_damage], permanent_or_known(s, id), info)]
+  end
+
+  defp occurrences(s, {kind, p, id, walker, amount})
+       when kind in [:combat_damage_to_planeswalker, :damage_to_planeswalker] do
+    info = %{
+      combat: kind == :combat_damage_to_planeswalker,
+      to: {:planeswalker, walker},
+      amount: amount,
+      source_controller: p
     }
 
     [occurrence([:deals_damage], permanent_or_known(s, id), info)]

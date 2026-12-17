@@ -319,6 +319,10 @@ defmodule Doppelgang.Turn do
       s.result != nil ->
         s
 
+      legends = s.result == nil && legend_rule(s) ->
+        {owner, ids} = legends
+        %{s | pending: {:legend_rule, owner, ids, p}, priority: nil}
+
       s.event_count == s.trigger_mark and s.triggered == [] ->
         %{s | priority: p}
 
@@ -335,6 +339,7 @@ defmodule Doppelgang.Turn do
     s = %{s | moment: s.moment + 1}
 
     with {[], s} <- destroy_creatures(s),
+         {[], s} <- zero_loyalty(s),
          {[], s} <- detach(s),
          {[], s} <- finish_sagas(s) do
       s |> remove_tokens() |> annihilate_counters() |> speed() |> check_players()
@@ -342,6 +347,36 @@ defmodule Doppelgang.Turn do
       # 603.2: what these actions did triggers abilities from the game as it is now.
       {_changed, s} -> s |> Triggers.detect() |> check_state_based_actions()
     end
+  end
+
+  # 704.5j: a player who controls two or more legendary permanents with the same name
+  # chooses one, and the rest go to their owners' graveyards (`Doppelgang.Rules`): the first
+  # such player and their permanents' ids, or nil.
+  defp legend_rule(s) do
+    legends = for o <- s.battlefield, :legendary in o.card.supertypes, do: o
+
+    if length(legends) > 1 do
+      legends
+      |> Enum.group_by(&{&1.controller, &1.card.name}, & &1.id)
+      |> Enum.find_value(fn
+        {{p, _}, [_, _ | _] = ids} -> {p, ids}
+        _ -> nil
+      end)
+    end
+  end
+
+  # 704.5i: a planeswalker with 0 loyalty goes to its owner's graveyard (not destroyed), unless
+  # something lets it stay (`:zero_loyalty_stays`).
+  defp zero_loyalty(s) do
+    gone =
+      for o <- s.battlefield,
+          :planeswalker in o.card.types,
+          Map.get(o.counters, :loyalty, 0) == 0,
+          :planeswalker in Characteristics.types(s, o),
+          not Characteristics.has?(s, o, :zero_loyalty_stays),
+          do: o
+
+    {gone, Enum.reduce(gone, s, &(&2 |> State.leave_battlefield(&1, :graveyard) |> elem(1)))}
   end
 
   # 714.4: a Saga with as many lore counters as its final chapter number, that isn't the
@@ -514,8 +549,8 @@ defmodule Doppelgang.Turn do
     losers =
       for p <- s.order,
           player = State.player(s, p),
-          player.life <= 0 or player.drew_from_empty,
-          do: {p, if(player.life <= 0, do: :life, else: :drew_from_empty_library)}
+          player.life <= 0 or player.drew_from_empty or player.lost,
+          do: {p, loss(player)}
 
     case losers do
       [] ->
@@ -535,6 +570,10 @@ defmodule Doppelgang.Turn do
         %{s | priority: nil, result: result}
     end
   end
+
+  defp loss(%{life: life}) when life <= 0, do: :life
+  defp loss(%{drew_from_empty: true}), do: :drew_from_empty_library
+  defp loss(_player), do: :effect
 
   defp lasting?(_s, %{until: {:next_turn, _}}), do: true
   # Until a permanent leaves the battlefield (it ends as it does, `State`).

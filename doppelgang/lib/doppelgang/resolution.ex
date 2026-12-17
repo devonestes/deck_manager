@@ -2056,6 +2056,23 @@ defmodule Doppelgang.Resolution do
             s
         end
 
+      # 506.3: the player or planeswalker the source or the trigger's subject attacks ("deals
+      # 1 damage to the player or planeswalker that creature is attacking"); nothing if it
+      # attacks a planeswalker that has left the battlefield (506.4).
+      {:attacked, which} ->
+        attacker = if which == :source, do: spell.ability.source, else: spell.ability.subject
+
+        case s.attack_targets do
+          %{^attacker => walker} ->
+            if State.permanent(s, walker),
+              do: apply_effect(s, effect, spell, {:permanent, walker}),
+              else: s
+
+          _ ->
+            opponent = Enum.find(s.order, &(&1 != spell.controller))
+            apply_effect(s, effect, spell, {:player, opponent})
+        end
+
       # The player the triggering event was by ("that spell's controller").
       :event_player ->
         case spell.ability do
@@ -2154,10 +2171,23 @@ defmodule Doppelgang.Resolution do
         # 608.2b: the effect does nothing to a target that has become illegal (or that
         # wasn't chosen: an "up to" target, or one of a mode not chosen).
         if target != nil and legal_target?(s, spell, index, target),
-          do: apply_effect(s, effect, spell, target),
+          do: apply_effect(s, effect, spell, player_of(s, effect, target)),
           else: s
     end
   end
+
+  # "That player or that planeswalker's controller": what a player does, with a planeswalker
+  # targeted, its controller does.
+  @player_effects [:discard, :draw, :discard_hand, :reveal_hand, :lose_life, :gain_life, :mill] ++
+                    [:lose_game]
+  defp player_of(s, effect, {:permanent, id} = target) do
+    case State.permanent(s, id) do
+      %{controller: p} when elem(effect, 0) in @player_effects -> {:player, p}
+      _ -> target
+    end
+  end
+
+  defp player_of(_s, _effect, target), do: target
 
   # Which of the spell's targets an effect works on: an index, `:you` (its controller,
   # not targeted) or nil (no one in particular).
@@ -2173,6 +2203,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:discard, _n, who}), do: who
   defp target_index({:draw, _n, who}), do: who
   defp target_index({:discard_hand, who}), do: who
+  defp target_index({:lose_game, who}), do: who
+  defp target_index({:empower, _name, _n}), do: :you
   defp target_index({:gain_life, _n, who}), do: who
   defp target_index({:lose_life, _n, who}), do: who
   defp target_index({:pump, _power, _toughness, i}), do: i
@@ -2588,6 +2620,36 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:discard_hand, _}, _spell, {:player, p}) do
     State.hand(s, p) |> Enum.reduce(s, &discard(&2, p, &1.id))
   end
+
+  # Empower N: N loyalty counters on a token of the named planeswalker type the player
+  # controls, created first if they control none.
+  defp apply_effect(s, {:empower, name, n}, spell, {:player, p}) do
+    subtypes = Card.token(name).subtypes
+
+    find = fn s ->
+      Enum.find(s.battlefield, fn o ->
+        o.controller == p and o.token and :planeswalker in Characteristics.types(s, o) and
+          Enum.any?(subtypes, &(&1 in Characteristics.subtypes(s, o)))
+      end)
+    end
+
+    {s, token} =
+      case find.(s) do
+        nil ->
+          s = create_tokens(s, p, 1, name, false, spell)
+          {s, find.(s)}
+
+        token ->
+          {s, token}
+      end
+
+    if n > 0, do: add_counters(s, token.id, :loyalty, n), else: s
+  end
+
+  # 104.3e: an effect says the player loses the game (carried out with the state-based
+  # actions, `Doppelgang.Turn`).
+  defp apply_effect(s, {:lose_game, _}, _spell, {:player, p}),
+    do: State.update_player(s, p, &%{&1 | lost: true})
 
   # 119.3: life gained or lost changes the life total.
   defp apply_effect(s, {:gain_life, n, _}, _spell, {:player, p}) do

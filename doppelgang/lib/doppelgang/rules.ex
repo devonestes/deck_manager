@@ -98,6 +98,14 @@ defmodule Doppelgang.Rules do
       context: %{permanent: id}
     }
 
+  def decision(%State{pending: {:legend_rule, p, ids, _}}),
+    do: %Decision{
+      player: p,
+      kind: :legend_rule,
+      options: for(id <- ids, do: {:keep, id}),
+      context: %{permanents: ids}
+    }
+
   def decision(%State{pending: {:pay_life_or_tap, p, id, _}} = s),
     do: %Decision{
       player: p,
@@ -282,6 +290,18 @@ defmodule Doppelgang.Rules do
     %{s | pending: nil}
     |> State.update_permanent(id, &%{&1 | colour: colour})
     |> State.event({:choose_colour, p, id, colour})
+    |> Turn.give_priority(next)
+  end
+
+  # 704.5j: the rest aren't destroyed or sacrificed; they're put into the graveyard.
+  def apply(%State{pending: {:legend_rule, p, ids, next}} = s, {:keep, kept}) do
+    s = State.event(%{s | pending: nil}, {:legend_rule, p, kept})
+
+    ids
+    |> List.delete(kept)
+    |> Enum.reduce(s, fn id, s ->
+      s |> State.leave_battlefield(State.permanent(s, id), :graveyard) |> elem(1)
+    end)
     |> Turn.give_priority(next)
   end
 

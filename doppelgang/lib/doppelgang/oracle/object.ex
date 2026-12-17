@@ -195,10 +195,7 @@ defmodule Doppelgang.Oracle.Object do
   end
 
   defp requirement_of(object) do
-    nouns =
-      case object.nouns do
-        [first | rest] -> [first | Enum.reject(rest, &(&1 == [{:type, :planeswalker}]))]
-      end
+    nouns = object.nouns
 
     {token, nouns} = token_noun(nouns)
     {subtypes, nouns} = subtype_modifiers(nouns)
@@ -712,6 +709,12 @@ defmodule Doppelgang.Oracle.Object do
   ## Requirements
 
   defp kind([[{:noun, :player}]], []), do: {:ok, :player}
+
+  # "Target player or planeswalker", "target opponent or planeswalker" (115.4).
+  defp kind([[{:noun, who}], [{:type, :planeswalker}]], [])
+       when who in [:player, :opponent],
+       do: {:ok, {:any_of, [who, {:permanent, [{:types, [:planeswalker]}]}]}}
+
   defp kind([[{:noun, :opponent}]], []), do: {:ok, :opponent}
   defp kind([[{:noun, :spell}]], []), do: {:ok, :spell}
   defp kind([[{:noun, :spell}], [{:noun, :ability}]], []), do: {:ok, :spell_or_ability}

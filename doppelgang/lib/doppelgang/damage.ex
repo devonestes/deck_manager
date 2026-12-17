@@ -3,6 +3,8 @@ defmodule Doppelgang.Damage do
   Dealing damage (120), from combat or from a spell or ability.
 
     * 120.3a: damage dealt to a player makes them lose that much life.
+    * 120.3c: damage dealt to a planeswalker removes that many loyalty
+      counters from it.
     * 120.3e: damage dealt to a creature is marked on it; state-based
       actions destroy it once the damage reaches its toughness (704.5g).
     * 702.2b: damage from a source with deathtouch to a creature marks it,
@@ -165,6 +167,26 @@ defmodule Doppelgang.Damage do
   defp to_player(s, %{ability: nil} = source, {:player, p}, amount, _kind),
     do: State.event(s, {:damage_to_player, source.controller, source.id, p, amount})
 
+  # 506.3: and to a planeswalker ("deals combat damage to a player or planeswalker").
+  defp to_player(s, source, {:permanent, id}, amount, kind) do
+    case State.permanent(s, id) do
+      %{} = o when kind == :combat_damage or source.ability == nil ->
+        if :planeswalker in Characteristics.types(s, o) do
+          event =
+            if kind == :combat_damage,
+              do: :combat_damage_to_planeswalker,
+              else: :damage_to_planeswalker
+
+          State.event(s, {event, source.controller, source.id, id, amount})
+        else
+          s
+        end
+
+      _ ->
+        s
+    end
+  end
+
   defp to_player(s, _source, _target, _amount, _kind), do: s
 
   # 113.7, 609.7: the source of an ability's damage is the object it came from: the
@@ -194,18 +216,45 @@ defmodule Doppelgang.Damage do
   # "Whenever this creature is dealt damage" sees `{:dealt_damage, ...}`, even if the
   # damage destroys it; "whenever a source an opponent controls deals damage to a
   # permanent you control", `{:damage_to_permanent, ...}`.
+  # 120.3c: damage dealt to a planeswalker removes that many loyalty counters from it;
+  # 120.3e: damage dealt to a creature is marked on it (to a planeswalker creature, both).
   defp mark(s, source, {:permanent, id}, amount, kind) do
     deathtouch = Characteristics.has?(s, source, :deathtouch)
     target = State.permanent(s, id)
+    planeswalker? = :planeswalker in Characteristics.types(s, target)
+
+    s =
+      if planeswalker?,
+        do: lose_loyalty(s, target, amount),
+        else: s
+
+    s =
+      if planeswalker? and not Characteristics.creature?(s, target),
+        do: s,
+        else:
+          State.update_permanent(s, id, fn o ->
+            %{o | damage: o.damage + amount, deathtouched: o.deathtouched or deathtouch}
+          end)
 
     s
-    |> State.update_permanent(id, fn o ->
-      %{o | damage: o.damage + amount, deathtouched: o.deathtouched or deathtouch}
-    end)
     |> State.event({:dealt_damage, target.controller, target.card.name, id, amount, kind})
     |> State.event(
       {:damage_to_permanent, source.controller, source_id(source), id, target.controller, amount}
     )
+  end
+
+  defp lose_loyalty(s, target, amount) do
+    case min(Map.get(target.counters, :loyalty, 0), amount) do
+      0 ->
+        s
+
+      n ->
+        s
+        |> State.update_permanent(target.id, fn o ->
+          %{o | counters: Map.update!(o.counters, :loyalty, &(&1 - n))}
+        end)
+        |> State.event({:remove_counters, target.id, :loyalty, n})
+    end
   end
 
   defp lifelink(s, source, amount) do

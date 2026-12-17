@@ -55,13 +55,13 @@ defmodule Doppelgang.Oracle.Words do
 
   # Kinds of card a target or search can ask for: card types (205.2a) the engine has.
   @types Map.new(
-           ~w(land creature artifact enchantment instant sorcery)a,
+           ~w(land creature artifact enchantment instant sorcery planeswalker)a,
            &{Atom.to_string(&1), &1}
          )
 
   # Card types as words in rules text: the engine's, and those printed on cards it reads
-  # only to leave out (there are no planeswalkers or battles yet).
-  @type_words Map.merge(@types, %{"planeswalker" => :planeswalker, "battle" => :battle})
+  # only to leave out (there are no battles yet).
+  @type_words Map.merge(@types, %{"battle" => :battle})
 
   # Subtypes with rules of their own (Aura, Equipment, Vehicle) aren't here until the
   # engine has those rules.
@@ -80,7 +80,8 @@ defmodule Doppelgang.Oracle.Words do
                  shaman shark snake soldier soltari sorcerer specter spider spirit squirrel thrull tiefling
                  toy turtle vampire varmint vedalken wall warrior whale wizard wolf wolverine
                  wurm zombie werewolf
-                 advisor android archer avatar bard centaur demigod doctor drix elk goat hero incarnation klingon kraken leviathan minion moonfolk mount octopus ogre orc ox praetor rabbit raccoon scorpion shapeshifter siren skeleton sphinx symbiote thopter treefolk troll villain vulcan warlock weird ally officer scientist gnome)a,
+                 advisor android archer avatar bard centaur demigod doctor drix elk goat hero incarnation klingon kraken leviathan minion moonfolk mount octopus ogre orc ox praetor rabbit raccoon scorpion shapeshifter siren skeleton sphinx symbiote thopter treefolk troll villain vulcan warlock weird ally officer scientist gnome
+                 jace vraska daretti)a,
               &{Atom.to_string(&1), &1}
             )
 
@@ -88,7 +89,7 @@ defmodule Doppelgang.Oracle.Words do
   # spell types.
   @noncreature_subtypes ~w(plains island swamp mountain forest desert gate arcane adventure omen
                            clue food blood treasure map lander equipment vehicle spacecraft aura saga
-                           shard glimmer incubator)a
+                           shard glimmer incubator jace vraska daretti)a
 
   @counter_kinds %{
     "+1/+1" => :p1p1,
@@ -101,7 +102,8 @@ defmodule Doppelgang.Oracle.Words do
     "nest" => :nest,
     "level" => :level,
     "chorus" => :chorus,
-    "lore" => :lore
+    "lore" => :lore,
+    "loyalty" => :loyalty
   }
 
   # Nouns for objects that aren't a card type or subtype: "target card", "a spell".

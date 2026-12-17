@@ -33,6 +33,7 @@ defmodule Doppelgang.Agents.Spells do
       phase; one that helps, on its own most valuable creature.
     * Equipment: cast in its first main phase, and equipped to its most
       valuable creature when it isn't attached to anything.
+    * Loyalty abilities: see `loyalty_to_activate/2`.
   """
 
   alias Doppelgang.{Card, Characteristics, Object, Target}
@@ -191,6 +192,77 @@ defmodule Doppelgang.Agents.Spells do
 
       _ ->
         false
+    end)
+  end
+
+  @doc """
+  606: a loyalty ability to activate now, or nil: in its own main phase, one
+  for each planeswalker. In order: its ultimate (the planeswalker's
+  costliest minus ability, 6 or more) when it can pay for it; a minus
+  ability that targets something of the opponent's worth 2 or more, if the
+  planeswalker survives it; the plus (or 0) ability that adds most; the
+  cheapest minus ability it survives; else the costliest it can pay.
+  """
+  def loyalty_to_activate(view, options) do
+    if my_main_phase?(view) and view.stack == [] do
+      options
+      |> Enum.flat_map(fn
+        {:activate, id, i} = option ->
+          source = object(view.battlefield, id)
+          ability = source && Enum.at(Characteristics.abilities(view, source), i)
+          if match?(%{loyalty: true}, ability), do: [{option, source, ability}], else: []
+
+        _ ->
+          []
+      end)
+      |> Enum.group_by(fn {_, source, _} -> source.id end)
+      |> Enum.find_value(fn {_, choices} -> loyalty_choice(view, choices) end)
+    end
+  end
+
+  defp loyalty_choice(view, [{_, source, _} | _] = choices) do
+    loyalty = Map.get(source.counters, :loyalty, 0)
+    stays? = Characteristics.has?(view, source, :zero_loyalty_stays)
+    survives? = fn ability -> stays? or loyalty + loyalty_change(ability) > 0 end
+
+    costliest =
+      for(%{loyalty: true} = a <- Characteristics.abilities(view, source), do: loyalty_change(a))
+      |> Enum.min()
+
+    by_change = Enum.sort_by(choices, fn {_, _, a} -> loyalty_change(a) end)
+    minus = for {_, _, a} = c <- by_change, loyalty_change(a) < 0, do: c
+    plus = for {_, _, a} = c <- by_change, loyalty_change(a) >= 0, do: c
+
+    choice =
+      Enum.find(minus, fn {_, _, a} -> loyalty_change(a) == costliest and costliest <= -6 end) ||
+        Enum.find(minus, fn {_, _, a} -> survives?.(a) and worth_targeting?(view, source, a) end) ||
+        List.last(plus) || Enum.find(Enum.reverse(minus), fn {_, _, a} -> survives?.(a) end) ||
+        List.first(minus)
+
+    with {option, _, _} <- choice, do: option
+  end
+
+  defp loyalty_change(ability) do
+    Enum.sum(
+      for part <- ability.cost do
+        case part do
+          {:put_counters, :loyalty, n} -> n
+          {:remove_counters, :loyalty, n} -> -n
+          _ -> 0
+        end
+      end
+    )
+  end
+
+  # Something of the opponent's worth 2 or more that one of its targets may be.
+  defp worth_targeting?(view, source, ability) do
+    them = opponent(view)
+
+    Enum.any?(ability.targets, fn requirement ->
+      Enum.any?(view.battlefield, fn o ->
+        o.controller == them and Fight.value(view, o) >= 2 and
+          Target.matches?(view, o, requirement, view.player, source.id)
+      end)
     end)
   end
 
@@ -410,13 +482,19 @@ defmodule Doppelgang.Agents.Spells do
         card = object(view.hand, id).card
 
         if plain_permanent?(card) and not enters_removal?(card) and view.step == :main2 and
-             my_main_phase?(view),
+             my_main_phase?(view) and not legend_held?(view, card),
            do: {:cast, id}
 
       _ ->
         nil
     end)
   end
+
+  # 704.5j: another legendary permanent with its name would only send one to the graveyard.
+  defp legend_held?(view, card),
+    do:
+      :legendary in card.supertypes and
+        Enum.any?(view.battlefield, &(&1.controller == view.player and &1.card.name == card.name))
 
   defp plain_permanent?(card),
     do:
