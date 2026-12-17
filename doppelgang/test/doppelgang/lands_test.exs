@@ -235,8 +235,11 @@ defmodule Doppelgang.LandsTest do
       s = lands(s, first, "Forest", 3)
       {tusker, s} = give(s, first, "Krosan Tusker")
       s = s |> main_after_land(first) |> act!({:activate_in_hand, tusker, 0}) |> pay()
-      assert [%{ability: %{effects: [{:search_land, _, :hand}]}}, _cycling] = s.stack
-      s = resolve(s)
+
+      assert [%{ability: %{effects: [{:may, [{:search_land, _, :hand}], [], []}]}}, _cycling] =
+               s.stack
+
+      s = s |> resolve() |> act!(:yes)
       forest = Enum.find(decision(s).context.found, &(&1.card.name == "Forest"))
       s = s |> act!({:search, forest.id}) |> resolve()
       names = Enum.map(State.hand(s, first), & &1.card.name)

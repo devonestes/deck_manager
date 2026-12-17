@@ -2251,12 +2251,9 @@ defmodule Doppelgang.Oracle do
   # "You may [action]. If you do, ... If you don't, ...", read by
   # `Doppelgang.Oracle.Optional`: one optional action, its controller's choice as it
   # resolves (608.2c-d).
-  defp sentences(["you may " <> _ = sentence | rest] = all, ctx) do
+  defp sentences(["you may " <> _ | _] = all, ctx) do
     {:ok, optional, after_it} = Optional.read(all)
-
-    if optional.then == nil and optional.otherwise == nil and may(sentence) != sentence,
-      do: sentences_plain([sentence | rest], ctx),
-      else: sentences(after_it, optional(optional, ctx))
+    sentences(after_it, optional(optional, ctx))
   end
 
   # "Look at the top four cards of your library. Put one of them into your hand and the
@@ -2558,7 +2555,7 @@ defmodule Doppelgang.Oracle do
           |> String.split(
             ~r/,? then |,? and (?=you |draws? |loses? |gains? \d|discards? |tap |put an? stun counter )/
           )
-          |> Enum.reduce(ctx, &clause(may(&1), &2))
+          |> Enum.reduce(ctx, &clause/2)
 
         ctx ->
           ctx
@@ -2618,7 +2615,7 @@ defmodule Doppelgang.Oracle do
       # or less").
       match =
           Regex.run(
-            ~r/^(?:you may )?search your library for (an? .+? card(?: with mana value \d+ or less)?), (?:reveal (?:it|that card), )?put (?:it|that card) (onto the battlefield tapped|onto the battlefield|into your hand), then shuffle$/,
+            ~r/^search your library for (an? .+? card(?: with mana value \d+ or less)?), (?:reveal (?:it|that card), )?put (?:it|that card) (onto the battlefield tapped|onto the battlefield|into your hand), then shuffle$/,
             text
           ) ->
         [_, kinds, to] = match
@@ -2746,10 +2743,8 @@ defmodule Doppelgang.Oracle do
 
   defp land_type(name), do: known(@land_mana_names, String.downcase(name), "land type")
 
-  # "You may" (an optional effect): the engine always does it, which is only the same when
-  # doing it is never worse. Returning a card to your hand is never worse; anything else
-  # (returning a creature to its owner's hand) is its controller's choice (`{:may, _}`).
-  # The term `Doppelgang.Resolution` resolves: `{:may, action, if_done, if_not}`.
+  # "You may" (an optional action): its controller's choice as it resolves, the term
+  # `Doppelgang.Resolution` resolves: `{:may, action, if_done, if_not}`.
   defp optional(%Optional{} = optional, ctx) do
     outer = ctx.effects
     {action, ctx} = optional_action(optional.action, %{ctx | effects: []})
@@ -2795,17 +2790,11 @@ defmodule Doppelgang.Oracle do
     {inner.effects, inner}
   end
 
-  defp may("you may return " <> rest) do
-    if String.ends_with?(rest, " to your hand"),
-      do: "return " <> rest,
-      else: "you may return " <> rest
+  # "Mill three cards, then you may return ...": an optional action within a sentence.
+  defp clause("you may " <> _ = text, ctx) when text != "you may pay any amount of {E}" do
+    {:ok, optional, []} = Optional.read([text])
+    optional(optional, ctx)
   end
-
-  # 701.19b: a search can always find nothing, so searching is never worse.
-  defp may("you may search " <> rest), do: "search " <> rest
-  defp may("you may pay any amount of {E}" = text), do: text
-  defp may("you may " <> _ = text), do: text
-  defp may(text), do: text
 
   # "Target creature that player controls", when that player is the opponent (the player
   # dealt combat damage, with two players): one an opponent controls.

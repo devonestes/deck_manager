@@ -78,6 +78,8 @@ defmodule Doppelgang.ImpendingTest do
     {_, s} = State.move(s, first, :hand, avatar, :graveyard)
     s = s |> lands(first, "Swamp", 2) |> main(first)
     s = s |> act!({:cast_with, card, :impending}) |> pay() |> resolve()
+    assert %{kind: :may} = decision(s)
+    s = act!(s, :yes)
     assert %{kind: :graveyard_take, options: options} = decision(s)
     graveyard = State.player(s, first).graveyard
     assert length(graveyard) == 5

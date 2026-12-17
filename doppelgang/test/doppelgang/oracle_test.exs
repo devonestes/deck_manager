@@ -133,7 +133,8 @@ defmodule Doppelgang.OracleTest do
              %{
                when: {:cycle, :self, %{}},
                targets: [],
-               effects: [{:search_land, %{types: :any, basic: true}, :hand}]
+               # 701.19b: choosing not to search doesn't shuffle either.
+               effects: [{:may, [{:search_land, %{types: :any, basic: true}, :hand}], [], []}]
              }
            ]
 
