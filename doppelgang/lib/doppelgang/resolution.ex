@@ -271,6 +271,14 @@ defmodule Doppelgang.Resolution do
     }
   end
 
+  def decision(%State{pending: {:resolving, _id, {:top_or_bottom, p, permanent}, _}}),
+    do: %Decision{
+      player: p,
+      kind: :top_or_bottom,
+      options: [:top, :bottom],
+      context: %{permanent: permanent}
+    }
+
   def decision(%State{pending: {:resolving, _id, {:graveyard_take, p, ids, _}, _}} = s) do
     cards = for o <- State.player(s, p).graveyard, o.id in ids, do: o
 
@@ -725,6 +733,18 @@ defmodule Doppelgang.Resolution do
     %{s | pending: nil}
     |> State.event({:choose_kind, p, kind})
     |> run(spell, [then | rest])
+  end
+
+  def apply(%State{pending: {:resolving, id, {:top_or_bottom, p, permanent}, rest}} = s, where)
+      when where in [:top, :bottom] do
+    spell = Enum.find(s.stack, &(&1.id == id))
+
+    {_, s} =
+      State.leave_battlefield(%{s | pending: nil}, State.permanent(s, permanent), :library, where)
+
+    s
+    |> State.event({:top_or_bottom, p, where})
+    |> run(spell, rest)
   end
 
   def apply(%State{pending: {:resolving, id, {:put_from_hand, p, _, _}, rest}} = s, {:put, card}) do
@@ -1398,6 +1418,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:prevent_from, _quality}), do: nil
   defp target_index({:return_card, which, _opts}), do: which
   defp target_index({:card_to_bottom, which}), do: which
+  defp target_index({:top_or_bottom, i}), do: i
   defp target_index({:lose_life_toughness, i}), do: i
   defp target_index({:grant_trigger, _trigger, i}), do: i
   defp target_index({:choose_quality, _qualities, _effect}), do: :you
@@ -1525,6 +1546,10 @@ defmodule Doppelgang.Resolution do
     |> State.update_permanent(o.id, &%{&1 | counters: counters, tapped: opts.tapped})
     |> State.event({:put_onto_battlefield, owner, o.card.name, o.id})
   end
+
+  # Its owner chooses.
+  defp apply_effect(s, {:top_or_bottom, _}, _spell, {:permanent, id}),
+    do: {:choice, {:top_or_bottom, State.permanent(s, id).owner, id}}
 
   defp apply_effect(s, {:card_to_bottom, _}, _spell, {:card, owner, id}) do
     {card, s} = State.move(s, owner, :graveyard, id, :library, :bottom)

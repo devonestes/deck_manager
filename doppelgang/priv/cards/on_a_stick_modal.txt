@@ -92,3 +92,13 @@ You may cast sorcery spells and Dragon spells as though they had flash.
 Dynamic Soar {2}{G}
 Sorcery — Omen
 Put three +1/+1 counters on target creature you control. (Then shuffle this card into its owner's library.)
+
+Horned Loch-Whale {4}{U}{U}
+Creature — Whale 6/6
+Flash
+Ward {2}
+This creature enters tapped unless it's your turn.
+//
+Lagoon Breach {1}{U}
+Instant — Adventure
+The owner of target attacking creature you don't control puts it on their choice of the top or bottom of their library.

@@ -116,4 +116,51 @@ defmodule Doppelgang.OnAStickAdventuresTest do
     assert {:cast, dragon} in options(s)
     refute {:cast, bears} in options(s)
   end
+
+  describe "Horned Loch-Whale" do
+    test "it enters tapped unless it's your turn" do
+      {s, first, second} = start()
+      s = s |> lands(first, "Island", 12) |> main(first)
+      {whale, s} = give(s, first, "Horned Loch-Whale")
+      s = s |> act!({:cast, whale}) |> pay() |> resolve()
+      refute Enum.find(s.battlefield, &(&1.card.name == "Horned Loch-Whale")).tapped
+
+      s = pass_until(s, &(&1.active == second and &1.step == :upkeep and &1.priority == first))
+      {whale, s} = give(s, first, "Horned Loch-Whale")
+      s = s |> act!({:cast, whale}) |> pay() |> resolve()
+      assert Enum.count(s.battlefield, &(&1.card.name == "Horned Loch-Whale" and &1.tapped)) == 1
+    end
+
+    test "Lagoon Breach: the attacker's owner puts it on the top or bottom of their library" do
+      {s, first, second} = start()
+      {bears, s} = put(s, second, "Grizzly Bears")
+      s = s |> lands(first, "Island", 2)
+      s = pass_until(s, &(&1.active == second and &1.step == :declare_attackers))
+      s = attack(s, [bears])
+      s = pass_until(s, &(&1.priority == first))
+      {whale, s} = give(s, first, "Horned Loch-Whale")
+      s = s |> act!({:cast_with, whale, :adventure}) |> act!({:target, {:permanent, bears}})
+      s = s |> pay() |> resolve()
+      assert %{kind: :top_or_bottom, player: ^second, options: [:top, :bottom]} = decision(s)
+      s = s |> act!(:bottom) |> resolve()
+      refute on_battlefield?(s, bears)
+      assert List.last(State.player(s, second).library).card.name == "Grizzly Bears"
+    end
+  end
+
+  test "a token put into a library ceases to exist (704.5d)" do
+    {s, first, second} = start()
+    s = s |> lands(first, "Island", 3) |> main(first)
+    {channeler, s} = give(s, first, "Aether Channeler")
+    s = s |> act!({:cast, channeler}) |> pay() |> resolve() |> act!({:modes, [0]}) |> resolve()
+    [bird] = for o <- s.battlefield, o.card.name == "Bird", do: o.id
+    s = s |> lands(second, "Island", 2)
+    s = pass_until(s, &(&1.active == second))
+    s = s |> to_attacks() |> attack([bird]) |> pass_until(&(&1.priority == second))
+    {whale, s} = give(s, second, "Horned Loch-Whale")
+    s = s |> act!({:cast_with, whale, :adventure}) |> act!({:target, {:permanent, bird}})
+    s = s |> pay() |> resolve() |> act!(:top) |> resolve()
+    refute on_battlefield?(s, bird)
+    refute Enum.any?(State.player(s, first).library, & &1.token)
+  end
 end

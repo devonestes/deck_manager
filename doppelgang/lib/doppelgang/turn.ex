@@ -360,13 +360,16 @@ defmodule Doppelgang.Turn do
     Enum.reduce(s.order, s, fn p, s ->
       player = State.player(s, p)
 
-      if Enum.any?(player.hand ++ player.graveyard ++ player.exile, & &1.token) do
+      if Enum.any?([player.hand, player.graveyard, player.exile, player.library], fn zone ->
+           Enum.any?(zone, & &1.token)
+         end) do
         State.update_player(s, p, fn player ->
           %{
             player
             | hand: Enum.reject(player.hand, & &1.token),
               graveyard: Enum.reject(player.graveyard, & &1.token),
-              exile: Enum.reject(player.exile, & &1.token)
+              exile: Enum.reject(player.exile, & &1.token),
+              library: Enum.reject(player.library, & &1.token)
           }
         end)
       else

@@ -243,6 +243,7 @@ defmodule Doppelgang.State do
   defp enters_tapped?(s, p, %{enters_tapped: {:unless_other, n, type}}),
     do: Enum.count(s.battlefield, &(&1.controller == p and type in &1.card.subtypes)) < n
 
+  defp enters_tapped?(s, p, %{enters_tapped: :unless_your_turn}), do: p != s.active
   defp enters_tapped?(_s, _p, card), do: card.enters_tapped
 
   defp take(s, _p, :stack, id) do
@@ -303,13 +304,13 @@ defmodule Doppelgang.State do
   creature going to the graveyard (700.4), `{:leaves, owner, name, id, to}`
   otherwise. Returns `{new_object, state}`.
   """
-  def leave_battlefield(s, %Object{} = object, to) do
+  def leave_battlefield(s, %Object{} = object, to, position \\ :top) do
     # 702.84a: an unearthed permanent is exiled instead of going anywhere else.
     to = if object.unearthed, do: :exile, else: to
     attached = for a <- s.battlefield, a.attached_to == object.id, do: a
     triggers = Characteristics.triggers(s, object)
     creature? = Characteristics.creature?(s, object)
-    {moved, s} = move(s, object.owner, :battlefield, object.id, to)
+    {moved, s} = move(s, object.owner, :battlefield, object.id, to, position)
 
     known = %{
       object: object,

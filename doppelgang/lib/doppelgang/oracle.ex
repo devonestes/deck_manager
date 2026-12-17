@@ -1099,6 +1099,9 @@ defmodule Doppelgang.Oracle do
         {Map.merge(card, %{enters_tapped: true, enters_with: %{kind => number(n)}}), spell_text,
          tokens}
 
+      line == "~ enters tapped unless it's your turn." ->
+        {Map.put(card, :enters_tapped, :unless_your_turn), spell_text, tokens}
+
       # "This land enters tapped unless you control three or more other Swamps."
       match =
           Regex.run(
@@ -2793,6 +2796,16 @@ defmodule Doppelgang.Oracle do
 
         tapped = match?([" tapped" | _], rest)
         emit(ctx, {:return_card, ctx.it, %{tapped: tapped, counters: counters}})
+
+      # "The owner of target attacking creature puts it on their choice of the top or bottom
+      # of their library."
+      match =
+          Regex.run(
+            ~r/^the owner of (#{@target}) puts it on their choice of the top or bottom of their library$/,
+            text
+          ) ->
+        {what, ctx} = object(Enum.at(match, 1), ctx)
+        emit(ctx, {:top_or_bottom, what})
 
       # The card put into a graveyard, to the bottom of its owner's library ("when this dies,
       # put it on the bottom of its owner's library").
