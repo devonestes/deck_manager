@@ -68,7 +68,7 @@ defmodule Doppelgang.Oracle.Words do
   @subtypes Map.new(
               ~w(plains island swamp mountain forest desert gate
                  arcane clue food blood treasure map lander spawn scion aura equipment vehicle spacecraft
-                 shard germ glimmer rebel adventure omen saga
+                 shard germ glimmer rebel adventure omen saga incubator
                  angel ape army artificer assassin bear beast berserker bird boar brushwagg cat
                  citizen cleric construct crab dauthi demon detective devil dinosaur dog drake drone
                  dragon druid dryad dwarf eldrazi elemental elephant elf faerie fish flagbearer fox
@@ -88,7 +88,7 @@ defmodule Doppelgang.Oracle.Words do
   # spell types.
   @noncreature_subtypes ~w(plains island swamp mountain forest desert gate arcane adventure omen
                            clue food blood treasure map lander equipment vehicle spacecraft aura saga
-                           shard glimmer)a
+                           shard glimmer incubator)a
 
   @counter_kinds %{
     "+1/+1" => :p1p1,

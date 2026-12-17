@@ -27,3 +27,16 @@ Legendary Enchantment Creature — Saga Wizard 6/6
 I, II, III — Create a token that's a copy of target nonlegendary enchantment you control. It gains haste. If it's a Saga, put up to three lore counters on it. Sacrifice it at the beginning of your next end step.
 IV — Add {W}{W}, {U}{U}, {B}{B}, {R}{R}, and {G}{G}. Exile Esper Terra, then return it to the battlefield (front face up).
 Flying
+
+Elesh Norn {2}{W}{W}
+Legendary Creature — Phyrexian Praetor 3/5
+Vigilance
+Whenever a source an opponent controls deals damage to you or a permanent you control, that source's controller loses 2 life unless they pay {1}.
+{2}{W}, Sacrifice three other creatures: Exile Elesh Norn, then return it to the battlefield transformed under its owner's control. Activate only as a sorcery.
+//
+The Argent Etchings
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter.)
+I — Incubate 2 five times, then transform all Incubator tokens you control.
+II — Creatures you control get +1/+1 and gain double strike until end of turn.
+III — Destroy all other permanents except for artifacts, lands, and Phyrexians. Exile this Saga, then return it to the battlefield (front face up).

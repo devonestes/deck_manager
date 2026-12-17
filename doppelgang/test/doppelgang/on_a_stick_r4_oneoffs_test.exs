@@ -175,22 +175,6 @@ defmodule Doppelgang.OnAStickR4OneoffsTest do
       assert State.permanent(s, esper).counters == %{lore: 1}
       # The copy's chapters I and II (and the Raid's own II) drain; its chapter III exiles
       # it, and a token in exile ceases to exist (111.7).
-      IO.inspect(
-        s.events
-        |> Enum.reverse()
-        |> Enum.filter(
-          &(elem(&1, 0) in [
-              :lore,
-              :create_token,
-              :resolve_ability,
-              :lose_life,
-              :trigger,
-              :counters
-            ])
-        ),
-        limit: :infinity
-      )
-
       assert life(s, second) == 17
       assert tokens_named(s, "Okiba Reckoner Raid") == []
     end
@@ -201,6 +185,61 @@ defmodule Doppelgang.OnAStickR4OneoffsTest do
       s = s |> pass_until(at(1, :main1)) |> settle(nil)
       assert Enum.any?(s.battlefield, &(&1.card.name == "Terra, Magical Adept"))
       assert State.player(s, first).mana == %{W: 2, U: 2, B: 2, R: 2, G: 2}
+    end
+  end
+
+  describe "Elesh Norn" do
+    defp bolt_from_opponent(target, mountains) do
+      {s, first, second} = start()
+      {norn, s} = put(s, first, "Elesh Norn")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {bolt, s} = give(s, second, "Lightning Bolt")
+      s = s |> lands(second, "Mountain", mountains)
+      target = if target == :you, do: {:player, first}, else: {:permanent, bears}
+      s = s |> pass_until(at(2, :main1)) |> cast(bolt, [target]) |> resolve()
+      {s, norn, second}
+    end
+
+    test "a source an opponent controls damaging you: they lose 2 life unless they pay {1}" do
+      {s, _norn, second} = bolt_from_opponent(:you, 1)
+      assert life(s, second) == 18
+
+      {s, _norn, second} = bolt_from_opponent(:permanent, 2)
+      assert %{kind: :may, player: ^second} = decision(s)
+      s = s |> act!(:yes) |> pay() |> resolve()
+      assert life(s, second) == 20
+    end
+
+    test "its Saga incubates five times and transforms the Incubators, then wipes the rest" do
+      {s, first, _} = start()
+      {norn, s} = put(s, first, "Elesh Norn")
+      s = Enum.reduce(1..3, s, fn _, s -> s |> put(first, "Grizzly Bears") |> elem(1) end)
+      {arena, s} = put(s, first, "Phyrexian Arena")
+      s = s |> lands(first, "Plains", 3) |> main(first) |> act!({:activate, norn, 0})
+      s = pass_until_decided(s)
+      s = resolve(s)
+      s = if s.stack != [], do: resolve(s), else: s
+      phyrexians = Enum.filter(s.battlefield, &(&1.card.name == "Phyrexian Token"))
+      assert length(phyrexians) == 5
+      assert Enum.all?(phyrexians, &(&1.counters == %{p1p1: 2}))
+      assert graveyard(s, first) |> Enum.count(&(&1 == "Grizzly Bears")) == 3
+
+      # Chapter III: the Arena goes; the Phyrexians and lands stay; Elesh Norn returns.
+      etchings = Enum.find(s.battlefield, &(&1.card.name == "The Argent Etchings"))
+      s = State.update_permanent(s, etchings.id, &%{&1 | counters: %{lore: 2}})
+      s = s |> pass_until(at(3, :main1)) |> resolve()
+      refute on_battlefield?(s, arena)
+      assert Enum.count(s.battlefield, &(&1.card.name == "Phyrexian Token")) == 5
+      assert Enum.any?(s.battlefield, &(&1.card.name == "Elesh Norn"))
+    end
+
+    # Pays for the activation, sacrificing what's offered.
+    defp pass_until_decided(s) do
+      case decision(s).kind do
+        :sacrifice -> s |> act!(hd(options(s))) |> pass_until_decided()
+        :pay -> s |> act!(hd(options(s))) |> pass_until_decided()
+        _ -> s
+      end
     end
   end
 end

@@ -2162,6 +2162,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:exile_return_transformed, :owner}), do: nil
   defp target_index({:return_transformed}), do: nil
   defp target_index({:at_random, _requirement, _actions}), do: :you
+  defp target_index({:incubate, _n}), do: :you
   defp target_index({:return_source_to_battlefield, _tapped, _counters}), do: nil
   defp target_index({:return_source_to_hand}), do: nil
   defp target_index({:tap_or_untap, i}), do: i
@@ -3617,6 +3618,12 @@ defmodule Doppelgang.Resolution do
       else: {:choice, {:choose_each, spell.controller, count, requirement, [], actions}}
   end
 
+  # 701.53a: incubate N, an Incubator token with N +1/+1 counters on it.
+  defp apply_effect(s, {:incubate, n}, spell, {:player, p}) do
+    s = create_tokens(s, p, 1, "Incubator", false, spell)
+    add_counters(s, List.last(s.battlefield).id, :p1p1, n)
+  end
+
   # 111.1: tokens are created on the battlefield under the spell controller's control.
   defp apply_effect(s, {:create_tokens, n, name}, spell, {:player, p}),
     do: create_tokens(s, p, n, name, false, spell)
@@ -3945,7 +3952,7 @@ defmodule Doppelgang.Resolution do
     do: State.update_permanent(s, id, &%{&1 | card: Card.retyped(&1.card, types)})
 
   # The turn a permission lasts until the end of, for `p`.
-  defp other_face(%Card{back: back}) when back != nil, do: Card.get(back)
+  defp other_face(%Card{back: back}) when back != nil, do: Card.get_any(back)
   defp other_face(card), do: Card.whole(card)
 
   defp exile_return_transformed(s, spell, whose) do

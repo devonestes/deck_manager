@@ -520,6 +520,9 @@ defmodule Doppelgang.Triggers do
   defp recipient?(nil, nil, _l), do: true
   defp recipient?({:player, _}, :player, _l), do: true
   defp recipient?({:player, p}, :opponent, l), do: p != l.controller
+  defp recipient?({:player, p}, :you, l), do: p == l.controller
+  defp recipient?({:permanent, c}, {:permanent, :you}, l), do: c == l.controller
+  defp recipient?(to, {:any_of, wanted}, l), do: Enum.any?(wanted, &recipient?(to, &1, l))
   defp recipient?(_to, _wanted, _l), do: false
 
   # "Whenever you cast a spell that targets this creature" (heroic): once the spell is cast,
@@ -663,14 +666,32 @@ defmodule Doppelgang.Triggers do
   end
 
   # A spell that dealt the damage has left the stack by now: only who controlled it is
-  # known ("a source you control", `source_controller`).
+  # known ("a source you control", `source_controller`). A source dealing damage to
+  # players and permanents at once triggers an ability once (`once`).
   defp occurrences(s, {kind, p, id, player, amount})
        when kind in [:combat_damage_to_player, :damage_to_player] do
     info = %{
       combat: kind == :combat_damage_to_player,
       to: {:player, player},
       amount: amount,
-      source_controller: p
+      source_controller: p,
+      player: p,
+      once: :deals
+    }
+
+    [occurrence([:deals_damage], permanent_or_known(s, id), info)]
+  end
+
+  # Damage to a permanent, by its controller then ("to a permanent you control"); a source
+  # dealing damage to several of them at once triggers once (`once`).
+  defp occurrences(s, {:damage_to_permanent, p, id, _target, controller, amount}) do
+    info = %{
+      combat: s.step in [:first_strike_damage, :combat_damage],
+      to: {:permanent, controller},
+      amount: amount,
+      source_controller: p,
+      player: p,
+      once: :deals
     }
 
     [occurrence([:deals_damage], permanent_or_known(s, id), info)]

@@ -134,7 +134,8 @@ defmodule Doppelgang.Oracle.Effect do
     "counter" => :counter,
     "sacrifice" => :sacrifice,
     "regenerate" => :regenerate,
-    "detain" => :detain
+    "detain" => :detain,
+    "transform" => :transform
   }
 
   # Verbs a player does to cards ("you draw two cards", "target player mills three
@@ -398,6 +399,10 @@ defmodule Doppelgang.Oracle.Effect do
        do: {:ok, {:ref, :that_player}, rest}
 
   defp subject([{:word, "that"}, {:noun, :player} | rest]), do: {:ok, {:ref, :that_player}, rest}
+
+  defp subject([{:word, "that"}, {:word, whose}, {:word, "controller"} | rest])
+       when whose in ["spell's", "source's"],
+       do: {:ok, {:ref, :event_player}, rest}
 
   defp subject([
          {:word, "each"},
@@ -1013,9 +1018,11 @@ defmodule Doppelgang.Oracle.Effect do
   defp recipient([{:word, "that"}, {:noun, :player} | rest]),
     do: {:ok, {:ref, :that_player}, rest}
 
-  # The player whose spell the event was about ("whenever ~ becomes the target of a spell").
-  defp recipient([{:word, "that"}, {:word, "spell's"}, {:word, "controller"} | rest]),
-    do: {:ok, {:ref, :event_player}, rest}
+  # The player whose spell the event was about ("whenever ~ becomes the target of a spell"),
+  # or whose source dealt the damage ("that source's controller").
+  defp recipient([{:word, "that"}, {:word, whose}, {:word, "controller"} | rest])
+       when whose in ["spell's", "source's"],
+       do: {:ok, {:ref, :event_player}, rest}
 
   # 506.2: with two players and no planeswalkers, the defending player.
   defp recipient([
