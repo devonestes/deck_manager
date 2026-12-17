@@ -89,6 +89,9 @@ defmodule DoppelgangWeb.Labels do
       :dig ->
         "Choose cards to keep"
 
+      :ring_bearer ->
+        "The Ring tempts you: choose your Ring-bearer"
+
       other ->
         other |> to_string() |> String.replace("_", " ") |> String.capitalize()
     end
@@ -241,6 +244,9 @@ defmodule DoppelgangWeb.Labels do
 
       {:keep, id} ->
         {"Keep #{n.(id)}", id}
+
+      {:ring_bearer, id} ->
+        {"#{n.(id)} as Ring-bearer", id}
 
       {:tap, id} ->
         {"Tap #{n.(id)}", id}
@@ -491,6 +497,15 @@ defmodule DoppelgangWeb.Labels do
 
         {:sacrifice, p, name, _} ->
           {"#{you.(p)} sacrificed #{name}", p == @me}
+
+        {:tempted, p} ->
+          {"The Ring tempted #{if p == @me, do: "you", else: "the bot"}", p == @me}
+
+        {:ring_bearer, p, id} ->
+          {"#{you.(p)} chose #{name(o, id)} as Ring-bearer", p == @me}
+
+        {:copy, p, name, _} ->
+          {"#{you.(p)} copied #{name}", p == @me}
 
         _ ->
           nil

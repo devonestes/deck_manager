@@ -6,8 +6,9 @@ defmodule Doppelgang.Oracle.Object do
   graveyard"), over the tokens of `Doppelgang.Oracle.Lexer`:
 
       object     := one ["or" adjective* noun-list qualifier+]   (one with a qualifier)
+                  | one ["or" adjective+ noun-list]   (one with an adjective)
       one        := determiner ["other"] adjective* noun-list qualifier*
-                  | "any target"
+                  | "any target" | "your Ring-bearer"
       determiner := ["each of"] count ["other"] "target" | "another target"
                   | "one other target"
                   | "each" | "all" | "a" | "an" | "any" | "another" | "one or more" | count
@@ -97,17 +98,34 @@ defmodule Doppelgang.Oracle.Object do
   def parse([{:word, "any"}, {:word, "target"} | rest]),
     do: {:ok, %__MODULE__{determiner: :any_target, count: {1, 1}}, rest}
 
+  # 701.54a: "your Ring-bearer", the creature the Ring chose of yours.
+  def parse([{:word, "your"}, {:word, "ring-bearer"} | rest]) do
+    object = %__MODULE__{
+      determiner: :a,
+      nouns: [[{:type, :creature}]],
+      qualifiers: [{:controller, :you}, :ring_bearer]
+    }
+
+    {:ok, object, rest}
+  end
+
   def parse(tokens) do
     with {:ok, object, rest} <- parse_one(tokens) do
       alternative(object, rest)
     end
   end
 
-  # "Target creature from the battlefield or creature card from a graveyard": one object of
-  # either kind, each with its own qualifiers.
-  defp alternative(%{qualifiers: [_ | _]} = object, [{:word, "or"} | more] = rest) do
+  # "Target creature from the battlefield or creature card from a graveyard", "a legendary
+  # artifact or legendary creature": one object of either kind, each with its own
+  # qualifiers or adjectives.
+  defp alternative(object, [{:word, "or"} | more] = rest) do
     case parse_one(more) do
-      {:ok, %{determiner: nil, qualifiers: [_ | _]} = other, rest} ->
+      {:ok, %{determiner: nil, qualifiers: [_ | _]} = other, rest}
+      when object.qualifiers != [] ->
+        {:ok, %{object | alternatives: [other]}, rest}
+
+      {:ok, %{determiner: nil, adjectives: [_ | _], qualifiers: []} = other, rest}
+      when object.adjectives != [] ->
         {:ok, %{object | alternatives: [other]}, rest}
 
       _ ->

@@ -808,11 +808,12 @@ defmodule Doppelgang.Casting do
     {:replicate, for(k <- n..0//-1, do: {:replicate, k})}
   end
 
-  # 107.3a, 601.2b: the value of X, most first.
+  # 107.3a, 601.2b: the value of X, most first ("X can't be 0": down to 1).
   defp announcement(s, p, %{ability: %{}} = ability, {mana, _}, :x) do
     colour = ability.ability.x_colour
-    most = Enum.find(20..0//-1, &Mana.affordable?(s, p, with_x(mana, &1, colour)))
-    {:choose_x, for(n <- most..0//-1, do: {:x, n})}
+    least = Map.get(ability.ability, :x_min, 0)
+    most = Enum.find(20..least//-1, least, &Mana.affordable?(s, p, with_x(mana, &1, colour)))
+    {:choose_x, for(n <- most..least//-1, do: {:x, n})}
   end
 
   defp announcement(s, p, spell, {mana, _}, :x) do

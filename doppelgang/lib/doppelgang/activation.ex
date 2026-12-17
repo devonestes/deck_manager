@@ -82,7 +82,7 @@ defmodule Doppelgang.Activation do
       {o.id, Map.get(ability, :exhaust)} not in s.exhausted and
       (not Map.get(ability, :boast, false) or attacked_this_turn?(s, o.id)) and
       Condition.holds?(s, Map.get(ability, :condition), p, o) and
-      Enum.all?(ability.cost, &payable?(s, p, o, &1, except)) and
+      Enum.all?(ability.cost, &payable?(s, p, o, least_x(&1, ability), except)) and
       choices_leave_mana?(s, p, o, ability.cost) and
       Enum.all?(
         ability.targets,
@@ -145,6 +145,10 @@ defmodule Doppelgang.Activation do
   # 119.4: a player can pay life only if their life total is at least the payment.
   defp payable?(s, p, _o, {:life, n}, _except), do: State.player(s, p).life >= n
 
+  # 107.3: "X can't be 0": the cost with X at its least.
+  defp least_x({:mana, symbols}, %{x_min: n}), do: {:mana, Casting.with_x(symbols, n)}
+  defp least_x(cost, _ability), do: cost
+
   defp counters(o, :any), do: o.counters |> Map.values() |> Enum.sum()
   defp counters(o, kind), do: Map.get(o.counters, kind, 0)
 
@@ -196,7 +200,9 @@ defmodule Doppelgang.Activation do
         costs: other,
         cycling: Map.get(ability, :cycling, false),
         from: Map.get(ability, :from),
-        x_colour: Map.get(ability, :x_colour)
+        x_colour: Map.get(ability, :x_colour),
+        x_min: Map.get(ability, :x_min, 0),
+        uncopyable: Map.get(ability, :uncopyable, false)
       }
     }
 

@@ -464,6 +464,10 @@ defmodule Doppelgang.Card do
     end)
 
   @tokens tokens
+  @ring Doppelgang.Oracle.ring()
+
+  @doc "The triggered abilities of the Ring's emblem, in the order it gains them (701.54c)."
+  def ring, do: @ring
 
   # Built into structs here rather than on every `get/1`: the engine looks cards up a lot
   # (every guessed library in the agents' checks), and struct!/2 costs more than the lookup.

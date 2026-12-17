@@ -14,6 +14,7 @@ defmodule Doppelgang.Oracle.Trigger do
                | "it"                  (after "and when": ~ again)
                | "~ or" ("enchanted" | "equipped") "creature"
                | "you" | "an opponent" | "another player" | "a player"
+               | "the Ring tempts you"   (701.54, event `:tempted`)
                | ("enchanted" | "equipped") "creature"
                | object                (`Doppelgang.Oracle.Object`)
       verb    := ("enters" | "enter") ["the battlefield"] ["tapped" | "untapped"]
@@ -21,7 +22,7 @@ defmodule Doppelgang.Oracle.Trigger do
                              | "the player with the most life or tied for most life"]
                | "trains" | "attacks for the" ordinal "time each turn"
                | "attack with" object    (after "you": "one or more ... creatures")
-               | "blocks" | "becomes blocked" | "becomes tapped"
+               | "blocks" | "becomes blocked" ["by" object] | "becomes tapped"
                | "becomes the target of a spell"
                | "leaves the battlefield"
                | "is put into a graveyard from the battlefield"
@@ -46,6 +47,7 @@ defmodule Doppelgang.Oracle.Trigger do
   `{event, subject, opts}`:
 
     * `event`: `:enters`, `:dies`, `:attacks`, `:trains`, `:blocks`, `:becomes_blocked`,
+      `:blocked_by` (opts `blocker:`, its blocker's requirement), `:tempted`,
       `:becomes_tapped`, `:becomes_target`, `:leaves`, `:put_into_graveyard`, `:exiled`,
       `:dealt_damage`,
       `:deals_damage`, `:counters_put`, `:exploits`, `:sacrifice`, `:cast`,
@@ -199,6 +201,10 @@ defmodule Doppelgang.Oracle.Trigger do
        when attached in ["enchanted", "equipped"],
        do: {:ok, :self_or_attached, rest}
 
+  # 701.54: "the Ring tempts you".
+  defp subject([{:word, "the"}, {:word, "ring"}, {:word, "tempts"}, {:word, "you"} | rest]),
+    do: {:ok, :you, [:tempted | rest]}
+
   defp subject([:self | rest]), do: {:ok, :self, rest}
   defp subject([{:word, "you"} | rest]), do: {:ok, :you, rest}
   defp subject([{:word, "an"}, {:noun, :opponent} | rest]), do: {:ok, :opponent, rest}
@@ -237,6 +243,7 @@ defmodule Doppelgang.Oracle.Trigger do
 
   # Set aside by `subject/1`.
   defp verb([{:counters_put, _} = verb | rest]), do: {:ok, verb, rest}
+  defp verb([:tempted | rest]), do: {:ok, :tempted, rest}
 
   # A card (not a permanent) put into a graveyard, "from anywhere" (400.3, 700.4: from the
   # battlefield it also dies), or "from anywhere other than the battlefield".
@@ -320,6 +327,15 @@ defmodule Doppelgang.Oracle.Trigger do
   defp verb([{:word, "becomes"}, {:word, "the"}, {:word, "target"}, {:word, "of"} | rest]) do
     case rest do
       [{:word, "a"}, {:noun, :spell} | rest] -> {:ok, {:becomes_target, :spell}, rest}
+      _ -> :error
+    end
+  end
+
+  # 509.3d: "becomes blocked by a creature", once for each creature blocking it.
+  defp verb([{:word, w}, {:word, "blocked"}, {:word, "by"} | rest])
+       when w in ["becomes", "become"] do
+    case Object.parse(rest) do
+      {:ok, %Object{determiner: :a} = object, rest} -> {:ok, {:blocked_by, object}, rest}
       _ -> :error
     end
   end
@@ -532,6 +548,7 @@ defmodule Doppelgang.Oracle.Trigger do
       {:enters, :tapped} -> :error
       {:counters_put, kind} -> {:ok, :counters_put, %{counter: kind}}
       {:attacks_with, object} -> attacks_with(object)
+      {:blocked_by, object} -> blocked_by(object)
       {:becomes_target, by} -> {:ok, :becomes_target, %{by: by}}
       {:attacks, how} -> {:ok, :attacks, how}
       {:dealt_damage, kind} -> {:ok, :dealt_damage, damage(kind, %{})}
@@ -547,6 +564,14 @@ defmodule Doppelgang.Oracle.Trigger do
   defp attacks_with(object) do
     case Object.requirement(object) do
       {:ok, requirement} -> {:ok, :attacks, %{with: requirement}}
+      :error -> :error
+    end
+  end
+
+  # 509.3d: the creature blocking it meets the requirement ("that creature" in the effect).
+  defp blocked_by(object) do
+    case Object.requirement(object) do
+      {:ok, requirement} -> {:ok, :blocked_by, %{blocker: requirement}}
       :error -> :error
     end
   end
@@ -622,6 +647,7 @@ defmodule Doppelgang.Oracle.Trigger do
     end
   end
 
+  defp events(:you, :tempted), do: {:ok, [{:tempted, :you, %{}}]}
   defp events(:you, :cycles_self), do: {:ok, [{:cycle, :self, %{}}]}
   defp events(:you, {:casts, :self, nil}), do: {:ok, [{:cast, :self, %{}}]}
 

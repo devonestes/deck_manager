@@ -184,7 +184,7 @@ defmodule Doppelgang.Triggers do
     for {id, _name} <- attackers,
         o = State.permanent(s, id),
         o != nil and :decayed in Characteristics.keywords(s, o) do
-      effects = [{:sacrifice_at, :end_of_combat}]
+      effects = [{:sacrifice_at, :end_of_combat, :source}]
       ability(p, id, o.card, %{when: {:attacks, :self, %{}}, targets: [], effects: effects})
     end
   end
@@ -439,6 +439,10 @@ defmodule Doppelgang.Triggers do
       once = Map.get(occurrence.info, :once) ->
         Map.merge(a, %{subject: occurrence.id, once: {once, l.id, occurrence.id, t}})
 
+      # "Whenever ~ becomes blocked by a creature, ... that creature": the blocker.
+      blocker = Map.get(occurrence.info, :blocker) ->
+        Map.put(a, :subject, blocker)
+
       occurrence.id != nil ->
         Map.put(a, :subject, occurrence.id)
 
@@ -494,6 +498,7 @@ defmodule Doppelgang.Triggers do
       (not Map.get(opts, :untapped, false) or Map.get(info, :untapped, false)) and
       Map.get(opts, :counter) in [nil, Map.get(info, :counter)] and
       attacks_with?(s, Map.get(opts, :with), info, l) and
+      blocker?(s, Map.get(opts, :blocker), info, l) and
       Map.get(opts, :nth) in [nil, Map.get(info, :nth)] and
       by?(Map.get(opts, :by), Map.get(info, :by), l) and
       (not Map.has_key?(opts, :while) or
@@ -511,6 +516,15 @@ defmodule Doppelgang.Triggers do
       o != nil and Target.matches?(s, o, requirement, l.controller, l.id)
     end)
   end
+
+  defp blocker?(_s, nil, _info, _l), do: true
+
+  defp blocker?(s, requirement, %{blocker: id}, l) do
+    o = State.permanent(s, id)
+    o != nil and Target.matches?(s, o, requirement, l.controller, l.id)
+  end
+
+  defp blocker?(_s, _requirement, _info, _l), do: false
 
   # A card put into "your graveyard" or "a graveyard"; "from anywhere other than the
   # battlefield", a spell cast "from anywhere other than your hand": the zone it came from.
@@ -622,11 +636,21 @@ defmodule Doppelgang.Triggers do
     blockers = blocks |> Enum.map(&elem(&1, 0)) |> Enum.uniq()
     blocked = blocks |> Enum.map(&elem(&1, 1)) |> Enum.uniq()
 
-    for {ids, event} <- [{blockers, :blocks}, {blocked, :becomes_blocked}],
-        id <- ids,
-        o = State.permanent(s, id),
-        o != nil,
-        do: occurrence([event], o, %{})
+    once =
+      for {ids, event} <- [{blockers, :blocks}, {blocked, :becomes_blocked}],
+          id <- ids,
+          o = State.permanent(s, id),
+          o != nil,
+          do: occurrence([event], o, %{})
+
+    # 509.3d: "whenever this becomes blocked by a creature", once for each blocker.
+    each =
+      for {blocker, attacker} <- Enum.uniq(blocks),
+          o = State.permanent(s, attacker),
+          o != nil,
+          do: occurrence([:blocked_by], o, %{blocker: blocker})
+
+    once ++ each
   end
 
   defp occurrences(s, {:becomes_tapped, id}) do
@@ -791,6 +815,9 @@ defmodule Doppelgang.Triggers do
 
   # "At the beginning of the next upkeep" (a delayed triggered ability, 603.7).
   defp occurrences(_s, {:step, step}), do: [occurrence([:beginning], nil, %{step: step})]
+
+  # 701.54: "whenever the Ring tempts you".
+  defp occurrences(_s, {:tempted, p}), do: [%{occurrence([:tempted], nil, %{}) | player: p}]
 
   defp occurrences(_s, _event), do: []
 

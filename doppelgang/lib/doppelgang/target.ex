@@ -456,11 +456,15 @@ defmodule Doppelgang.Target do
   defp holds?(game, o, {:not_subtype, subtype}, _caster, _source),
     do: subtype not in Characteristics.subtypes(game, o)
 
-  defp holds?(_game, o, {:not_supertype, supertype}, _caster, _source),
-    do: supertype not in o.card.supertypes
+  defp holds?(game, o, {:not_supertype, supertype}, _caster, _source),
+    do: supertype not in Characteristics.supertypes(game, o)
 
-  defp holds?(_game, o, {:supertype, supertype}, _caster, _source),
-    do: supertype in o.card.supertypes
+  defp holds?(game, o, {:supertype, supertype}, _caster, _source),
+    do: supertype in Characteristics.supertypes(game, o)
+
+  # 701.54a: "your Ring-bearer".
+  defp holds?(game, o, :ring_bearer, caster, _source),
+    do: o.controller == caster and Characteristics.ring_bearer?(game, o)
 
   defp holds?(game, o, {:max_total_power_toughness, n}, _caster, _source),
     do: Characteristics.power(game, o) + Characteristics.toughness(game, o) <= n

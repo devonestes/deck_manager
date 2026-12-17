@@ -2812,6 +2812,16 @@ defmodule Doppelgang.Oracle do
     # "... and only once": once for the object, as with exhaust (702.177a).
     {text, condition, once_ever?} = activate_only_if(text)
 
+    # 707.10: "This ability can't be copied"; 107.3: "X can't be 0" (X at least 1).
+    {text, restrictions} =
+      case Regex.run(
+             ~r/^(.+?)\s*(This ability can't be copied and X can't be 0|This ability can't be copied|X can't be 0)\.$/,
+             text
+           ) do
+        [_, text, restriction] -> {text, String.split(restriction, " and ")}
+        nil -> {text, []}
+      end
+
     # 107.3: "Spend only black mana on X."
     {text, x_colour} =
       case Regex.run(~r/^(.+?)\s*Spend only (\w+) mana on X\.$/, text) do
@@ -2827,6 +2837,13 @@ defmodule Doppelgang.Oracle do
     ability = if condition, do: Map.put(ability, :condition, condition), else: ability
     ability = if once?, do: Map.put(ability, :once_each_turn, true), else: ability
     ability = if once_ever?, do: Map.put(ability, :exhaust, text), else: ability
+
+    ability =
+      Enum.reduce(restrictions, ability, fn
+        "This ability can't be copied", ability -> Map.put(ability, :uncopyable, true)
+        "X can't be 0", ability -> Map.put(ability, :x_min, 1)
+      end)
+
     {[ability], ctx.tokens}
   end
 
@@ -3431,6 +3448,29 @@ defmodule Doppelgang.Oracle do
       end
 
     sentences(rest, %{done | effects: ctx.effects ++ [{:may, who, done.effects, then, []}]})
+  end
+
+  # 707.10, 707.10c: "Copy target activated or triggered ability you control X times. You
+  # may choose new targets for the copies." A copy of a spell or ability on the stack, each
+  # put on the stack in turn, whose targets its controller may change.
+  defp sentences(["copy " <> copy, "you may choose new targets for the " <> copies | rest], ctx)
+       when copies in ["copy", "copies"] do
+    case Regex.run(~r/^(target .+?)(?: (\w+) times| (twice))?$/, copy) do
+      [_, what | times] ->
+        n =
+          case Enum.reject(times, &(&1 == "")) do
+            [] -> 1
+            ["twice"] -> 2
+            [n] -> number(n)
+          end
+
+        i = length(ctx.targets)
+        ctx = %{ctx | targets: ctx.targets ++ [requirement(what)]}
+        sentences(rest, emit(ctx, {:copy_spell, {:target, i}, n}))
+
+      nil ->
+        throw({:unsupported, "copy " <> copy})
+    end
   end
 
   defp sentences(["if you didn't put a card into your hand this way, " <> then | rest], ctx) do
@@ -4158,6 +4198,10 @@ defmodule Doppelgang.Oracle do
       text == "you may pay any amount of {E}" ->
         %{ctx | paid: true}
 
+      # 701.54a: "the Ring tempts you".
+      String.downcase(text) == "the ring tempts you" ->
+        emit(ctx, {:tempt})
+
       # 114.1: "you get an emblem with "[triggered ability]"".
       match = Regex.run(~r/^you get an emblem with «(\d+)»$/, text) ->
         quote = Enum.at(ctx.quotes, String.to_integer(Enum.at(match, 1)))
@@ -4291,6 +4335,22 @@ defmodule Doppelgang.Oracle do
           {:all, requirement, ctx} -> each(ctx, requirement, [action])
           _ -> throw({:unsupported, text})
         end
+
+      # 511.2, 603.7: "sacrifice ~ at end of combat", "that creature's controller sacrifices
+      # it at end of combat": as the end of combat step begins, its controller sacrifices it
+      # (`{:sacrifice_at, :end_of_combat, what}`, as decayed does).
+      match =
+          Regex.run(
+            ~r/^(?:sacrifice (~|it)|(?:that creature's|its) controller sacrifices (it)) at end of combat$/,
+            text
+          ) ->
+        what =
+          case Enum.reject(tl(match), &(&1 == "")) do
+            ["~"] -> :source
+            ["it"] -> ctx.it || throw({:unsupported, text})
+          end
+
+        emit(ctx, {:sacrifice_at, :end_of_combat, what})
 
       # 603.7: "sacrifice it at the beginning of the next end step", "at the beginning of
       # the next end step, sacrifice that token unless ...", "transform ~ at the beginning of
@@ -4968,6 +5028,24 @@ defmodule Doppelgang.Oracle do
   end
 
   # A quoted ability, read as a line of the token's rules text ("this token" is `~`).
+  @doc """
+  701.54c: the triggered abilities the Ring's emblem gains, in order, the
+  second to the fourth time the Ring tempts a player (the first, "Your
+  Ring-bearer is legendary and can't be blocked by creatures with greater
+  power", is `Doppelgang.Characteristics.supertypes/2` and
+  `Doppelgang.Combat.can_block?/3`).
+  """
+  def ring do
+    for text <- [
+          "Whenever your Ring-bearer attacks, draw a card, then discard a card.",
+          "Whenever your Ring-bearer becomes blocked by a creature, that creature's controller sacrifices it at end of combat.",
+          "Whenever your Ring-bearer deals combat damage to a player, each opponent loses 3 life."
+        ] do
+      %{triggers: [trigger]} = token_abilities(text)
+      trigger
+    end
+  end
+
   defp token_abilities(text) do
     {card, [], %{}} = line(normalise(text, "\u0000"), false, {%{}, [], %{}})
     card

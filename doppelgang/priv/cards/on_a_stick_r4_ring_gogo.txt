@@ -1,0 +1,11 @@
+Gogo, Master of Mimicry {2}{U}
+Legendary Creature — Wizard 2/4
+{X}{X}, {T}: Copy target activated or triggered ability you control X times. You may choose new targets for the copies. This ability can't be copied and X can't be 0. (Mana abilities can't be targeted.)
+
+
+Sauron, the Dark Lord {3}{U}{B}{R}
+Legendary Creature — Avatar Horror 7/6
+Ward—Sacrifice a legendary artifact or legendary creature.
+Whenever an opponent casts a spell, amass Orcs 1.
+Whenever an Army you control deals combat damage to a player, the Ring tempts you.
+Whenever the Ring tempts you, you may discard your hand. If you do, draw four cards.

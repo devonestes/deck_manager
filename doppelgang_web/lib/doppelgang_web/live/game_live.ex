@@ -278,8 +278,19 @@ defmodule DoppelgangWeb.GameLive do
       </a>
       <span :if={pool(@pl.mana) != ""} class="pill">mana {pool(@pl.mana)}</span>
       <span :if={Map.get(@pl, :energy, 0) > 0} class="pill">energy {@pl.energy}</span>
+      <span :if={Map.get(@pl, :ring, 0) > 0} class="pill">
+        the Ring {@pl.ring}/4{ring_bearer(@view, @pl)}
+      </span>
     </div>
     """
+  end
+
+  # 701.54a: the player's Ring-bearer, while it's on the battlefield under their control.
+  defp ring_bearer(view, pl) do
+    case Enum.find(view.battlefield, &(&1.id == Map.get(pl, :ring_bearer))) do
+      nil -> ""
+      o -> ", Ring-bearer " <> o.card.name
+    end
   end
 
   defp them(view, kind), do: split(view, @bot, kind)
