@@ -368,7 +368,7 @@ defmodule Doppelgang.Turn do
   defp detach_wrong(s, o) do
     if :aura in o.card.subtypes,
       do: s |> State.leave_battlefield(o, :graveyard) |> elem(1),
-      else: State.update_permanent(s, o.id, &%{&1 | attached_to: nil})
+      else: State.set_attached(s, o.id, nil)
   end
 
   defp attached_legally?(s, o) do

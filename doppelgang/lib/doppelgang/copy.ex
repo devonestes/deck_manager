@@ -9,7 +9,8 @@ defmodule Doppelgang.Copy do
   Auras, and every other effect (`Doppelgang.Characteristics`) aren't part
   of them, since they're kept on the object and in the game's effects, not
   on its card. Nor is being bestowed or impending (702.103b, 702.176a):
-  those come from how it was cast.
+  those come from how it was cast; nor an attached reconfigure Equipment's not
+  being a creature (702.151b).
 
   A copy effect makes an object's card the copiable values of what it
   copies, then the exceptions: `{:pt, power, toughness}` (base power and
@@ -25,7 +26,7 @@ defmodule Doppelgang.Copy do
   def copiable(%Object{card: card}), do: copiable(card)
 
   def copiable(%Card{} = card),
-    do: %{card | bestowed: false, impended: false, original: nil}
+    do: %{Card.reconfigured(card, false) | bestowed: false, impended: false, original: nil}
 
   @doc "The card `object` has while it's a copy of `card` with `exceptions`."
   def become(%Object{card: own}, %Card{} = card, exceptions) do

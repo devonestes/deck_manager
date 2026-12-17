@@ -518,4 +518,56 @@ defmodule Doppelgang.OnAStickR3KeywordsTest do
                2
     end
   end
+
+  describe "reconfigure (702.151)" do
+    test "attached it isn't a creature; unattached, or when the creature leaves, it is again" do
+      {s, first, _} = start()
+      {blades, s} = put(s, first, "Lizard Blades")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      s = lands(s, first, "Mountain", 6)
+      s = main(s, first)
+      refute {:activate, blades, 1} in options(s)
+      s = s |> act!({:activate, blades, 0}) |> act!({:target, {:permanent, bears}})
+      s = s |> pay() |> resolve()
+      o = State.permanent(s, blades)
+      assert o.attached_to == bears and not Card.creature?(o.card)
+      assert Doppelgang.Characteristics.has?(s, State.permanent(s, bears), :double_strike)
+
+      s = s |> act!({:activate, blades, 1}) |> pay() |> resolve()
+      o = State.permanent(s, blades)
+      assert o.attached_to == nil and Card.creature?(o.card)
+
+      s = s |> act!({:activate, blades, 0}) |> act!({:target, {:permanent, bears}}) |> pay()
+      s = resolve(s)
+      s = State.sacrifice(s, first, State.permanent(s, bears))
+      s = s |> Doppelgang.Turn.give_priority(s.active)
+      o = State.permanent(s, blades)
+      assert o.attached_to == nil and Card.creature?(o.card)
+    end
+  end
+
+  describe "reconfigure Equipment" do
+    alias Doppelgang.Characteristics, as: C
+
+    test "Blade of the Oni makes the creature a 5/5 black Demon with menace" do
+      {s, first, _} = start()
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {blade, s} = put(s, first, "Blade of the Oni", attached_to: bears)
+      s = State.update_permanent(s, blade, &%{&1 | card: Card.reconfigured(&1.card, true)})
+      o = State.permanent(s, bears)
+      assert C.power_toughness(s, o) == {5, 5}
+      assert C.has?(s, o, :menace) and :B in C.colours(s, o) and :G in C.colours(s, o)
+      assert :demon in C.subtypes(s, o) and :bear in C.subtypes(s, o)
+    end
+
+    test "Lion Sash exiles a card from a graveyard, with a counter if it was a permanent card" do
+      {s, first, second} = start()
+      {sash, s} = put(s, first, "Lion Sash")
+      {card, s} = in_graveyard(s, second, "Grizzly Bears")
+      s = lands(s, first, "Plains", 1)
+      s = s |> main(first) |> act!({:activate, sash, 0}) |> act!({:target, {:card, card}})
+      s = s |> pay() |> resolve()
+      assert counters(s, sash) == 1
+    end
+  end
 end

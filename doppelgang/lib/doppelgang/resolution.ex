@@ -983,9 +983,9 @@ defmodule Doppelgang.Resolution do
 
   # "If it was an artifact": the target, as it last existed on the battlefield (608.2h).
   defp holds?(s, spell, {:target_was, i, type}) do
-    with {:permanent, id} <- Enum.at(spell.targets, i),
+    with {kind, id} when kind in [:permanent, :card] <- Enum.at(spell.targets, i),
          %Object{} = o <- known(s, id),
-         do: type in Characteristics.types(s, o),
+         do: type_was?(Characteristics.types(s, o), type),
          else: (_ -> false)
   end
 
@@ -1007,6 +1007,11 @@ defmodule Doppelgang.Resolution do
   end
 
   # A permanent, or as it last existed on the battlefield if it has left (608.2h).
+  defp type_was?(types, :permanent),
+    do: Enum.any?(types, &(&1 in [:artifact, :creature, :enchantment, :land, :planeswalker]))
+
+  defp type_was?(types, type), do: type in types
+
   defp known(s, id) do
     State.permanent(s, id) ||
       case s.last_known do
@@ -1519,6 +1524,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:adapt, _n}), do: :source
   defp target_index({:untap, i}), do: i
   defp target_index({:attach, i}), do: i
+  defp target_index({:unattach}), do: :source
   defp target_index({:blink, i}), do: i
   defp target_index({:flicker, i}), do: i
   defp target_index({:blink_at_end, i}), do: i
@@ -2295,8 +2301,11 @@ defmodule Doppelgang.Resolution do
 
   defp apply_effect(s, {:exile, _}, spell, {:card, id}) do
     p = graveyard_owner(s, id)
+    object = Enum.find(State.player(s, p).graveyard, &(&1.id == id))
     {card, s} = State.move(s, p, :graveyard, id, :exile)
     s = State.event(s, {:exile_from_graveyard, p, card.card.name})
+    # 608.2h: as it last existed in the graveyard ("if it was a permanent card").
+    s = %{s | last_known: Map.put(s.last_known, id, %{object: object})}
 
     # Linked to the permanent whose ability exiled it (607.2a), as from the battlefield.
     case spell.ability do
@@ -2419,9 +2428,13 @@ defmodule Doppelgang.Resolution do
       do: s,
       else:
         s
-        |> State.update_permanent(source.id, &%{&1 | attached_to: id})
+        |> State.set_attached(source.id, id)
         |> State.event({:attach, source.id, id})
   end
+
+  # 702.151a: reconfigure's "unattach this permanent".
+  defp apply_effect(s, {:unattach}, _spell, {:permanent, id}),
+    do: State.set_attached(s, id, nil)
 
   # "Create a token, then attach this Equipment to it": the token this ability just made.
   defp apply_effect(s, {:attach_to_token}, _spell, {:permanent, source}) do

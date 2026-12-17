@@ -159,3 +159,27 @@ Creature — Human Soldier 1/2
 Training (Whenever this creature attacks with another creature with greater power, put a +1/+1 counter on this creature.)
 Whenever this creature trains, exile up to one other target creature from the battlefield or creature card from a graveyard.
 When this creature leaves the battlefield, put the exiled cards onto the battlefield under their owners' control.
+
+Lizard Blades {1}{R}
+Artifact Creature — Equipment Lizard 1/1
+Double strike
+Equipped creature has double strike.
+Reconfigure {2} ({2}: Attach to target creature you control; or unattach from a creature. Reconfigure only as a sorcery. While attached, this isn't a creature.)
+
+Ogre-Head Helm {1}{R}
+Artifact Creature — Equipment Ogre 2/2
+Equipped creature gets +2/+2.
+Whenever this creature or equipped creature deals combat damage to a player, you may sacrifice it. If you do, discard your hand, then draw three cards.
+Reconfigure {3} ({3}: Attach to target creature you control; or unattach from a creature. Reconfigure only as a sorcery. While attached, this isn't a creature.)
+
+Lion Sash {1}{W}
+Artifact Creature — Equipment Cat 1/1
+{W}: Exile target card from a graveyard. If it was a permanent card, put a +1/+1 counter on this permanent.
+Equipped creature gets +1/+1 for each +1/+1 counter on this Equipment.
+Reconfigure {2} ({2}: Attach to target creature you control; or unattach from a creature. Reconfigure only as a sorcery. While attached, this isn't a creature.)
+
+Blade of the Oni {1}{B}
+Artifact Creature — Equipment Demon 3/1
+Menace
+Equipped creature has base power and toughness 5/5, has menace, and is a black Demon in addition to its other colors and types.
+Reconfigure {2}{B}{B} ({2}{B}{B}: Attach to target creature you control; or unattach from a creature. Reconfigure only as a sorcery. While attached, this isn't a creature.)

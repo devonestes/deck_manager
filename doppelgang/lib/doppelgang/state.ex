@@ -237,7 +237,7 @@ defmodule Doppelgang.State do
     # the battlefield.
     card =
       if ((object.card.bestowed or object.card.prototyped) and not resolves?) or
-           object.card.impended,
+           object.card.impended or object.card.reconfigured,
          do: Card.get_any(object.card.name),
          else: object.card
 
@@ -490,6 +490,16 @@ defmodule Doppelgang.State do
       )
 
   defp entering_amount(n, _x, _s, _p), do: n
+
+  @doc """
+  Attaches the Aura or Equipment `id` to the permanent `host`, or unattaches it (`host`
+  nil). 702.151b: an Equipment with reconfigure isn't a creature while attached.
+  """
+  def set_attached(s, id, host) do
+    update_permanent(s, id, fn o ->
+      %{o | attached_to: host, card: Card.reconfigured(o.card, host != nil)}
+    end)
+  end
 
   @doc "Records that `source` exiled `card` (owned by `owner`), see `exiled_by`."
   def link_exile(s, source, owner, card, until?) do

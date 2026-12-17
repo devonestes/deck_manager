@@ -1218,6 +1218,32 @@ defmodule Doppelgang.Oracle do
 
         {add(card, :abilities, [equip]), spell_text, tokens}
 
+      # 702.151a: reconfigure, "[Cost]: Attach this permanent to another target creature you
+      # control. Activate only as a sorcery." and "[Cost]: Unattach this permanent. Activate
+      # only if this permanent is attached to a creature and only as a sorcery."
+      match = Regex.run(~r/^Reconfigure ((?:\{[^}]+\})+)$/, line) ->
+        cost = [{:mana, mana_cost(Enum.at(match, 1))}]
+
+        attach = %{
+          kind: :activated,
+          cost: cost,
+          targets: [{:creature, [:another, {:controller, :you}]}],
+          effects: [{:attach, 0}],
+          sorcery: true
+        }
+
+        unattach = %{
+          kind: :activated,
+          cost: cost,
+          targets: [],
+          effects: [{:unattach}],
+          sorcery: true,
+          condition: {:attached_to, :creature}
+        }
+
+        {card |> Map.put(:reconfigure, true) |> add(:abilities, [attach, unattach]), spell_text,
+         tokens}
+
       # 604.2: a static ability of an Aura or Equipment, on what it's attached to.
       match = Regex.run(~r/^(?:Enchanted|Equipped) (?:creature|permanent) (.+)$/, line) ->
         # 702.135a: "and has afterlife 1", a triggered ability it gains.
@@ -1702,6 +1728,47 @@ defmodule Doppelgang.Oracle do
   defp static(text) do
     text = String.trim_trailing(text, ".")
 
+    if String.starts_with?(text, "has base power and toughness "),
+      do: static_layers(text),
+      else: static_gets(text)
+  end
+
+  # "Has base power and toughness 5/5, has menace, and is a black Demon in addition to its
+  # other colors and types": base power and toughness (7b), keywords (6), colours added (5)
+  # and subtypes added (4).
+  defp static_layers(text) do
+    text
+    |> String.split(~r/, and |, /)
+    |> Enum.reduce(%{power: 0, toughness: 0, keywords: []}, fn part, static ->
+      cond do
+        match = Regex.run(~r/^has base power and toughness (\d+)\/(\d+)$/, part) ->
+          [_, p, t] = match
+          Map.put(static, :base, {String.to_integer(p), String.to_integer(t)})
+
+        match = Regex.run(~r/^is an? (.+) in addition to its other colors and types$/, part) ->
+          {colours, subtypes} =
+            match
+            |> Enum.at(1)
+            |> String.split(" ")
+            |> Enum.split_with(&Map.has_key?(@colours, String.downcase(&1)))
+
+          subtypes =
+            Enum.map(
+              subtypes,
+              &(Words.subtypes()[String.downcase(&1)] || throw({:unsupported, part}))
+            )
+
+          static
+          |> Map.put(:add_colours, Enum.map(colours, &colour(String.downcase(&1))))
+          |> Map.put(:add_subtypes, subtypes)
+
+        true ->
+          Map.update!(static, :keywords, &(&1 ++ static_part(part)))
+      end
+    end)
+  end
+
+  defp static_gets(text) do
     case Regex.run(
            ~r/^gets ([+-]\d+)\/([+-]\d+)(?: for each (.+?))?(?: and has (.+))?$/,
            text
@@ -2526,9 +2593,14 @@ defmodule Doppelgang.Oracle do
         nil ->
           # "If it was an artifact, ...": the target just acted on, as it last existed
           # (608.2h).
-          case is_integer(ctx.it) && Regex.run(~r/^if it was an? (\w+), (.+)$/, sentence) do
-            [_, type, then] -> {{:target_was, ctx.it, known(@types, type, "card type")}, then}
-            _ -> throw({:unsupported, sentence})
+          case is_integer(ctx.it) &&
+                 Regex.run(~r/^if it was an? (\w+)(?: card)?, (.+)$/, sentence) do
+            [_, type, then] ->
+              types = Map.put(@types, "permanent", :permanent)
+              {{:target_was, ctx.it, known(types, type, "card type")}, then}
+
+            _ ->
+              throw({:unsupported, sentence})
           end
       end
 

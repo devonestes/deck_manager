@@ -328,7 +328,10 @@ defmodule Doppelgang.Card do
     prototype: nil,
     prototyped: false,
     # 702.52: dredge N.
-    dredge: nil
+    dredge: nil,
+    # 702.151: has reconfigure; while attached it isn't a creature (`reconfigured/2`).
+    reconfigure: false,
+    reconfigured: false
   ]
 
   defstruct @fields
@@ -623,6 +626,21 @@ defmodule Doppelgang.Card do
   """
   def prototyped(%__MODULE__{prototype: %{cost: cost, power: p, toughness: t}} = card),
     do: %{card | mana_cost: cost, power: p, toughness: t, colours: nil, prototyped: true}
+
+  @doc """
+  702.151b: an Equipment with reconfigure isn't a creature while it's
+  attached to a creature; `reconfigured` marks it. Unattached, it's a
+  creature again.
+  """
+  def reconfigured(%__MODULE__{reconfigure: false} = card, _attached?), do: card
+
+  def reconfigured(%__MODULE__{} = card, true),
+    do: %{card | types: card.types -- [:creature], reconfigured: true}
+
+  def reconfigured(%__MODULE__{reconfigured: true} = card, false),
+    do: %{card | types: card.types ++ [:creature], reconfigured: false}
+
+  def reconfigured(card, false), do: card
 
   @doc """
   702.176a: a permanent cast for its impending cost (`impending` is its

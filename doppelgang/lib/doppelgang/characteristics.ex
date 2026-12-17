@@ -251,6 +251,7 @@ defmodule Doppelgang.Characteristics do
   def colours(game, %Object{card: card} = o) do
     Enum.reduce(effects_on(game, o), Card.colours(card), fn
       %{colours: colours}, _ -> colours
+      %{add_colours: add}, acc -> Enum.uniq(acc ++ add)
       _, acc -> acc
     end)
   end
@@ -340,7 +341,7 @@ defmodule Doppelgang.Characteristics do
   hold — then effects from resolved spells and abilities (611.2), in
   timestamp order. Each is a map with any of `power`, `toughness` (7c),
   `base` (`{power, toughness}`, 7b), `keywords` and `triggers` (abilities
-  it gains, 6), `loses_abilities` (6), `colours` (5), `add_types`,
+  it gains, 6), `loses_abilities` (6), `colours` and `add_colours` (5), `add_types`,
   `set_types`, `add_subtypes` and `set_subtypes` (4).
 
   Within each layer they apply in timestamp order (613.7): a static
