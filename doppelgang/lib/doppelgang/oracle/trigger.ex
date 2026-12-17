@@ -382,8 +382,12 @@ defmodule Doppelgang.Oracle.Trigger do
           [{:word, "to"}, {:word, "an"}, {:noun, :opponent} | rest] ->
             {:ok, {:deals_damage, kind, :opponent}, rest}
 
-          [{:word, "to"} | _] ->
-            :error
+          # "To you or a permanent you control" (`{:any_of, [:you, {:permanent, :you}]}`).
+          [{:word, "to"} | rest] ->
+            case recipients(rest, []) do
+              {:ok, to, rest} -> {:ok, {:deals_damage, kind, to}, rest}
+              :error -> :error
+            end
 
           rest ->
             {:ok, {:deals_damage, kind, nil}, rest}
@@ -483,6 +487,27 @@ defmodule Doppelgang.Oracle.Trigger do
   end
 
   defp verb(_), do: :error
+
+  defp recipients(tokens, acc) do
+    {one, rest} =
+      case tokens do
+        [{:word, "you"} | rest] ->
+          {:you, rest}
+
+        [{:word, "a"}, {:noun, :permanent}, {:word, "you"}, {:word, "control"} | rest] ->
+          {{:permanent, :you}, rest}
+
+        _ ->
+          {nil, tokens}
+      end
+
+    case {one, rest} do
+      {nil, _} -> :error
+      {one, [{:word, "or"} | more]} -> recipients(more, [one | acc])
+      {one, rest} when acc == [] -> {:ok, one, rest}
+      {one, rest} -> {:ok, {:any_of, Enum.reverse([one | acc])}, rest}
+    end
+  end
 
   defp damage([{:word, "combat"} | rest]), do: {:combat, rest}
   defp damage([{:word, "noncombat"} | rest]), do: {:noncombat, rest}

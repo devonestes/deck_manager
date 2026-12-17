@@ -532,6 +532,9 @@ defmodule Doppelgang.Triggers do
   defp recipient?(nil, nil, _l), do: true
   defp recipient?({:player, _}, :player, _l), do: true
   defp recipient?({:player, p}, :opponent, l), do: p != l.controller
+  defp recipient?({:player, p}, :you, l), do: p == l.controller
+  defp recipient?({:permanent, c}, {:permanent, :you}, l), do: c == l.controller
+  defp recipient?(to, {:any_of, wanted}, l), do: Enum.any?(wanted, &recipient?(to, &1, l))
   defp recipient?(_to, _wanted, _l), do: false
 
   # "Whenever you cast a spell that targets this creature" (heroic): once the spell is cast,
@@ -678,14 +681,32 @@ defmodule Doppelgang.Triggers do
   end
 
   # A spell that dealt the damage has left the stack by now: only who controlled it is
-  # known ("a source you control", `source_controller`).
+  # known ("a source you control", `source_controller`). A source dealing damage to
+  # players and permanents at once triggers an ability once (`once`).
   defp occurrences(s, {kind, p, id, player, amount})
        when kind in [:combat_damage_to_player, :damage_to_player] do
     info = %{
       combat: kind == :combat_damage_to_player,
       to: {:player, player},
       amount: amount,
-      source_controller: p
+      source_controller: p,
+      player: p,
+      once: :deals
+    }
+
+    [occurrence([:deals_damage], permanent_or_known(s, id), info)]
+  end
+
+  # Damage to a permanent, by its controller then ("to a permanent you control"); a source
+  # dealing damage to several of them at once triggers once (`once`).
+  defp occurrences(s, {:damage_to_permanent, p, id, _target, controller, amount}) do
+    info = %{
+      combat: s.step in [:first_strike_damage, :combat_damage],
+      to: {:permanent, controller},
+      amount: amount,
+      source_controller: p,
+      player: p,
+      once: :deals
     }
 
     [occurrence([:deals_damage], permanent_or_known(s, id), info)]
@@ -890,12 +911,26 @@ defmodule Doppelgang.Triggers do
   defp triggers(s, object, event),
     do: for(t <- Characteristics.triggers(s, object), t.when == event, do: t)
 
+  # The lore counters it entered with: those put on it since (`{:lore, id, from, to}`)
+  # trigger their own chapters.
   defp chapters_entering(s, id) do
+    since =
+      for {:lore, ^id, from, to} <-
+            Enum.take_while(s.events, &(not entering?(&1, id))),
+          reduce: 0,
+          do: (n -> n + to - from)
+
     case State.permanent(s, id) do
-      %{counters: %{lore: n}} = o when n > 0 -> chapters(o, 0, n)
+      %{counters: %{lore: n}} = o when n - since > 0 -> chapters(o, 0, n - since)
       _ -> []
     end
   end
+
+  defp entering?({kind, _p, _name, id}, id)
+       when kind in [:enters, :play_land, :create_token, :put_onto_battlefield],
+       do: true
+
+  defp entering?(_event, _id), do: false
 
   defp chapters(o, from, to) do
     for %{when: {:chapter, n}} = t <- o.card.triggers,

@@ -1,0 +1,42 @@
+Dr. Leonard "Bones" McCoy {1}{G}{G}
+Legendary Creature — Human Doctor 3/2
+Flash
+When Dr. McCoy enters, choose one —
+• Return target non-Doctor permanent card from your graveyard to your hand.
+• Choose up to one other target creature. When it dies this turn, return that card to the battlefield under its owner's control with a +1/+1 counter on it at the beginning of the next end step.
+
+Sin, Spira's Punishment {4}{B}{G}{U}
+Legendary Creature — Leviathan Avatar 7/7
+Flying
+Whenever Sin enters or attacks, exile a permanent card from your graveyard at random, then create a tapped token that's a copy of that card. If the exiled card is a land card, repeat this process.
+
+The Unagi of Kyoshi Island {3}{U}{U}
+Legendary Creature — Serpent 5/5
+Flash
+Ward—Waterbend {4}. (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {4}. They can tap their artifacts and creatures to help. Each one pays for {1}.)
+Whenever an opponent draws their second card each turn, you draw two cards.
+
+Terra, Magical Adept {1}{R}{G}
+Legendary Creature — Human Wizard Warrior 4/2
+When Terra enters, mill five cards. Put up to one enchantment card milled this way into your hand.
+Trance — {4}{R}{G}, {T}: Exile Terra, then return it to the battlefield transformed under its owner's control. Activate only as a sorcery.
+//
+Esper Terra
+Legendary Enchantment Creature — Saga Wizard 6/6
+(As this Saga enters and after your draw step, add a lore counter.)
+I, II, III — Create a token that's a copy of target nonlegendary enchantment you control. It gains haste. If it's a Saga, put up to three lore counters on it. Sacrifice it at the beginning of your next end step.
+IV — Add {W}{W}, {U}{U}, {B}{B}, {R}{R}, and {G}{G}. Exile Esper Terra, then return it to the battlefield (front face up).
+Flying
+
+Elesh Norn {2}{W}{W}
+Legendary Creature — Phyrexian Praetor 3/5
+Vigilance
+Whenever a source an opponent controls deals damage to you or a permanent you control, that source's controller loses 2 life unless they pay {1}.
+{2}{W}, Sacrifice three other creatures: Exile Elesh Norn, then return it to the battlefield transformed under its owner's control. Activate only as a sorcery.
+//
+The Argent Etchings
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter.)
+I — Incubate 2 five times, then transform all Incubator tokens you control.
+II — Creatures you control get +1/+1 and gain double strike until end of turn.
+III — Destroy all other permanents except for artifacts, lands, and Phyrexians. Exile this Saga, then return it to the battlefield (front face up).

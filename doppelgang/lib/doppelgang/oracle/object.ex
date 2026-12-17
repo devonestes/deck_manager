@@ -444,6 +444,19 @@ defmodule Doppelgang.Oracle.Object do
   defp not_subtypes([{:subtype, s} | rest], acc), do: {Enum.reverse([s | acc]), rest}
   defp not_subtypes(_tokens, _acc), do: {[], []}
 
+  defp excepted([{:plural, {kind, k}} | rest], acc) when kind in [:type, :subtype] do
+    filter = if kind == :type, do: {:not_type, k}, else: {:not_subtype, k}
+
+    case rest do
+      [:comma, {:word, "and"} | more] -> excepted(more, [filter | acc])
+      [{:word, "and"} | more] -> excepted(more, [filter | acc])
+      [:comma | more] -> excepted(more, [filter | acc])
+      _ -> {Enum.reverse([filter | acc]), rest}
+    end
+  end
+
+  defp excepted(_tokens, _acc), do: {[], []}
+
   # "Any creature on the battlefield": a permanent, as every requirement here is unless it
   # says what zone.
   defp qualifiers([{:word, on}, {:word, "the"}, {:word, "battlefield"} | rest], acc, other)
@@ -477,6 +490,14 @@ defmodule Doppelgang.Oracle.Object do
          :self | rest
        ]),
        do: {:was_attached_to_source, rest}
+
+  # "Except for artifacts, lands, and Phyrexians": none of those kinds.
+  defp qualifier([{:word, "except"}, {:word, "for"} | rest]) do
+    case excepted(rest, []) do
+      {[_ | _] = filters, rest} -> {{:all, filters}, rest}
+      _ -> nil
+    end
+  end
 
   # "That isn't a Kraken, Leviathan, Merfolk, Octopus, or Serpent": none of them.
   defp qualifier([{:word, "that"}, {:word, "isn't"}, {:word, a} | rest]) when a in ["a", "an"] do
