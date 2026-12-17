@@ -67,7 +67,7 @@ defmodule Doppelgang.OnAStickKeywordsTest do
       s = s |> main(first) |> cast(grief) |> resolve()
       s = if decision(s).kind == :target, do: act!(s, hd(options(s))), else: s
       s = resolve(s)
-      assert %{kind: :choose_discard, options: [{:choose, ^bears}]} = decision(s)
+      assert %{kind: :choose_from_hand, options: [{:choose, ^bears}]} = decision(s)
       s = act!(s, {:choose, bears})
       assert "Grizzly Bears" in graveyard(s, second)
     end

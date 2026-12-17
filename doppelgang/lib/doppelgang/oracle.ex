@@ -1953,8 +1953,13 @@ defmodule Doppelgang.Oracle do
 
   @counter_kinds Words.counter_kinds()
 
-  # 122.1: a kind of counter.
-  defp counter_kind(word), do: known(@counter_kinds, word, "counter kind")
+  # 122.1: a kind of counter; 122.1b: a keyword counter ("a menace counter"), the keyword.
+  defp counter_kind(word) do
+    case @keyword_atoms do
+      %{^word => keyword} when is_atom(keyword) -> keyword
+      _ -> known(@counter_kinds, word, "counter kind")
+    end
+  end
 
   # What a condition says, as `Doppelgang.Condition` reads it (`Doppelgang.Oracle.Conditions`).
   defp condition(text) do
@@ -2511,6 +2516,8 @@ defmodule Doppelgang.Oracle do
             one -> one
           end))
       )
+      # "That player reveals their hand and you choose a nonland card from it".
+      |> Enum.flat_map(&String.split(&1, ~r/(?<=reveals their hand) and (?=you choose )/))
       |> Enum.map(&lower_first/1)
       |> Enum.map_reduce(nil, fn sentence, where ->
         case Regex.run(~r/^(.+), where X is (.+)$/, sentence) do
@@ -2891,12 +2898,15 @@ defmodule Doppelgang.Oracle do
          )
 
   # Duress: "You choose a noncreature, nonland card from it. That player discards that card."
-  defp sentences([choose, "that player discards that card" | rest], ctx) do
+  # Biting-Palm Ninja: "... Exile that card."
+  defp sentences([choose, then | rest], ctx)
+       when then in ["that player discards that card", "exile that card"] do
     case Regex.run(~r/^you choose an? ((?:non\w+(?:, )?)+) card from it$/, choose) do
       [_, kinds] ->
         known_kinds = %{"noncreature, nonland" => :noncreature_nonland, "nonland" => :nonland}
         kind = known(known_kinds, kinds, "card kind")
-        sentences(rest, emit(ctx, {:choose_discard, ctx.player, kind}))
+        to = if then == "exile that card", do: :exile, else: :discard
+        sentences(rest, emit(ctx, {:choose_from_hand, ctx.player, kind, to}))
 
       nil ->
         throw({:unsupported, choose})

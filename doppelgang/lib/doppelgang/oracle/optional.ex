@@ -59,8 +59,12 @@ defmodule Doppelgang.Oracle.Optional do
   defp follow_up(optional, ["if you do, " <> then | rest]),
     do: otherwise(%{optional | then: then}, rest)
 
-  defp follow_up(optional, ["when you do, " <> then | rest]),
-    do: otherwise(%{optional | then: then, reflexive: true}, rest)
+  # 603.12: the reflexive triggered ability is the rest of the text, up to "if you don't".
+  defp follow_up(optional, ["when you do, " <> then | rest]) do
+    {more, rest} = Enum.split_while(rest, &(not String.starts_with?(&1, "if you don't, ")))
+    then = Enum.join([then | more], ". ")
+    otherwise(%{optional | then: then, reflexive: true}, rest)
+  end
 
   defp follow_up(optional, rest), do: otherwise(optional, rest)
 

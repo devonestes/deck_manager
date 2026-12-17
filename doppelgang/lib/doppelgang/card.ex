@@ -180,9 +180,10 @@ defmodule Doppelgang.Card do
     * `{:counter, target}` (701.6), `{:counter_unless_pays, cost, target}`:
       unless the spell's controller pays the cost (118.12)
     * `{:reveal_hand, target}`: that player reveals their hand
-    * `{:choose_discard, target, kind}` (`:noncreature_nonland` or `:nonland`): the
-      spell's controller chooses such a card from that player's hand, and they
-      discard it
+    * `{:choose_from_hand, target, kind, to}` (`:noncreature_nonland` or
+      `:nonland`): the spell's controller chooses such a card from that
+      player's hand, and they discard it (`to` `:discard`) or it's exiled
+      (`:exile`)
     * `{:discard, n, who}`: that player discards `n` cards of their choice (701.9)
     * `{:discard_hand, who}`: that player discards their hand (701.9a)
     * `{:draw, n, who}` (121), `{:gain_life, n, who}`, `{:lose_life, n, who}` (119);
@@ -497,7 +498,7 @@ defmodule Doppelgang.Card do
       Enum.any?(effects, &match?({:pay_any_energy, {:damage, _, _}}, &1)) -> :burn
       Enum.any?(kinds, &(&1 in [:destroy, :exile, :return_to_hand])) -> :removal
       Enum.any?(effects, &match?({:pump, _, t, _} when t < 0, &1)) -> :removal
-      Enum.any?(kinds, &(&1 in [:choose_discard, :discard])) -> :discard
+      Enum.any?(kinds, &(&1 in [:choose_from_hand, :discard])) -> :discard
       Enum.any?(kinds, &(&1 in [:pump, :grant, :put_counters])) -> :pump
       :tap in kinds -> :tap
       :draw in kinds -> :draw

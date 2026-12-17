@@ -11,7 +11,7 @@ defmodule Doppelgang.Resolution do
 
   Choices:
 
-    * `{:choose_discard, chooser, player, kind}`, answered with `{:choose, card_id}`;
+    * `{:choose_from_hand, chooser, player, kind, to}`, answered with `{:choose, card_id}`;
       the decision's context holds the revealed hand
     * `{:discard, player, n, kind}`: the player discards a card of their
       choice (of type `kind`, or `:any`), `{:discard, card_id}`, `n` times in
@@ -344,14 +344,16 @@ defmodule Doppelgang.Resolution do
     }
   end
 
-  def decision(%State{pending: {:resolving, _id, {:choose_discard, chooser, p, kind}, _}} = s) do
+  def decision(
+        %State{pending: {:resolving, _id, {:choose_from_hand, chooser, p, kind, to}, _}} = s
+      ) do
     hand = State.hand(s, p)
 
     %Decision{
       player: chooser,
-      kind: :choose_discard,
+      kind: :choose_from_hand,
       options: for(o <- choosable(hand, kind), do: {:choose, o.id}),
-      context: %{player: p, revealed: hand}
+      context: %{player: p, revealed: hand, to: to}
     }
   end
 
@@ -912,11 +914,22 @@ defmodule Doppelgang.Resolution do
   end
 
   def apply(
-        %State{pending: {:resolving, id, {:choose_discard, _, p, _}, rest}} = s,
+        %State{pending: {:resolving, id, {:choose_from_hand, _, p, _, to}, rest}} = s,
         {:choose, card}
       ) do
     spell = Enum.find(s.stack, &(&1.id == id))
-    s = discard(%{s | pending: nil}, p, card)
+    s = %{s | pending: nil}
+
+    s =
+      case to do
+        :discard ->
+          discard(s, p, card)
+
+        :exile ->
+          {object, s} = State.move(s, p, :hand, card, :exile)
+          State.event(s, {:exile_from_hand, p, object.card.name})
+      end
+
     run(s, spell, rest)
   end
 
@@ -1512,7 +1525,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:countered, _spell_id}), do: nil
   defp target_index({:reveal_hand, i}), do: i
   defp target_index({:graveyard_to_bottom, who}), do: who
-  defp target_index({:choose_discard, i, _filter}), do: i
+  defp target_index({:choose_from_hand, i, _filter, _to}), do: i
   defp target_index({:discard, _n, who}), do: who
   defp target_index({:draw, _n, who}), do: who
   defp target_index({:discard_hand, who}), do: who
@@ -2845,10 +2858,10 @@ defmodule Doppelgang.Resolution do
   end
 
   # With nothing of the kind in their hand there's nothing to choose.
-  defp apply_effect(s, {:choose_discard, _, kind}, spell, {:player, p}) do
+  defp apply_effect(s, {:choose_from_hand, _, kind, to}, spell, {:player, p}) do
     if choosable(State.hand(s, p), kind) == [],
       do: s,
-      else: {:choice, {:choose_discard, spell.controller, p, kind}}
+      else: {:choice, {:choose_from_hand, spell.controller, p, kind, to}}
   end
 
   defp card_kind?(card, :permanent),

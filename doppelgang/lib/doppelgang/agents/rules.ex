@@ -465,7 +465,7 @@ defmodule Doppelgang.Agents.Rules do
     end)
   end
 
-  defp decide(view, %Decision{kind: :choose_discard} = decision, _config) do
+  defp decide(view, %Decision{kind: :choose_from_hand} = decision, _config) do
     order =
       if creatures?(view),
         do: [:burn, :counter, :discard, :other],

@@ -632,4 +632,23 @@ defmodule Doppelgang.OnAStickR3KeywordsTest do
     s = s |> act!({:target, {:permanent, foe}}) |> resolve()
     assert State.permanent(s, foe) == nil
   end
+
+  test "Biting-Palm Ninja: enters with menace; removes the counter to exile a nonland card from that hand" do
+    {s, first, second} = start()
+    {ninja, s} = give(s, first, "Biting-Palm Ninja")
+    s = lands(s, first, "Swamp", 4)
+    s = s |> main(first) |> cast(ninja) |> resolve()
+    ninja = Enum.find(s.battlefield, &(&1.card.name == "Biting-Palm Ninja")).id
+    assert Map.get(State.permanent(s, ninja).counters, :menace, 0) == 1
+    assert Doppelgang.Characteristics.has?(s, State.permanent(s, ninja), :menace)
+    s = to_attacks(s)
+    {card, s} = give(s, second, "Grizzly Bears")
+    s = attack(s, [ninja])
+    s = pass_until(s, &match?(%{kind: :may}, decision(&1)))
+    s = act!(s, :yes)
+    s = pass_until(s, &match?(%{kind: :choose_from_hand}, decision(&1)))
+    s = act!(s, {:choose, card})
+    assert Enum.any?(State.player(s, second).exile, &(&1.card.name == "Grizzly Bears"))
+    assert Map.get(State.permanent(s, ninja).counters, :menace, 0) == 0
+  end
 end

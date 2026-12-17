@@ -108,7 +108,7 @@ defmodule Doppelgang.DuressTest do
 
     assert {:reveal, second, Enum.sort(@hand)} in Doppelgang.events(s)
     d = decision(s)
-    assert d.kind == :choose_discard and d.player == first
+    assert d.kind == :choose_from_hand and d.player == first
     assert d.context.player == second
     assert length(d.context.revealed) == 7
 

@@ -38,8 +38,8 @@ defmodule Doppelgang.Decision do
       `:done`; context `%{blocks: [{blocker_id, attacker_id}]}`
     * `:assign_damage` (510.1c): `{:assign, [{blocker_id, amount}]}`, dividing an
       attacker's damage among its blockers; context `%{attacker: id}`
-    * `:choose_discard` (Duress, while it resolves): `{:choose, card_id}`;
-      context `%{player: whose_hand, revealed: [objects]}`
+    * `:choose_from_hand` (Duress, while it resolves): `{:choose, card_id}`;
+      context `%{player: whose_hand, revealed: [objects], to: :discard | :exile}`
     * `:discard` (514.1, hand size): `{:discard, card_id}`, one card at a time
     * `:search` (a search for a land resolving): `{:search, card_id}` or `:fail_to_find`;
       context `%{found: [objects]}`, one of each matching card in the library
