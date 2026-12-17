@@ -2850,7 +2850,16 @@ defmodule Doppelgang.Resolution do
           counters_at: Map.put(o.counters_at, kind, now)
       }
     end)
-    |> State.event({:counters, id, kind, n})
+    |> State.event({:counters, id, kind, n, putter(s, id)})
+  end
+
+  # 122.6a: who puts counters: the controller of the spell or ability resolving (608.2:
+  # the top of the stack), else the permanent's controller.
+  defp putter(s, id) do
+    case s.stack do
+      [top | _] -> top.controller
+      [] -> State.permanent(s, id).controller
+    end
   end
 
   # What proliferate can choose: permanents with counters, players with energy counters.

@@ -47,3 +47,7 @@ Noxious Gearhulk {4}{B}{B}
 Artifact Creature — Construct 5/4
 Menace
 When this creature enters, you may destroy another target creature. If a creature is destroyed this way, you gain life equal to its toughness.
+
+Mikey & Leo, Chaos & Order {G/W}{G/W}
+Legendary Creature — Mutant Ninja Turtle 2/2
+Whenever you put a counter on a creature you control, draw a card. This ability triggers only once each turn.

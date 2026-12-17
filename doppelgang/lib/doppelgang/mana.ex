@@ -400,7 +400,7 @@ defmodule Doppelgang.Mana do
             id,
             &%{&1 | counters: Map.update(&1.counters, kind, 1, fn n -> n + 1 end)}
           )
-          |> State.event({:counters, id, kind, 1})
+          |> State.event({:counters, id, kind, 1, p})
       end
 
     # "If there are no depletion counters on this land, sacrifice it."

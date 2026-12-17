@@ -101,4 +101,34 @@ defmodule Doppelgang.OnAStickR3RestBMoreTest do
       assert life(s, first) == 20
     end
   end
+
+  describe "putting counters (122.6)" do
+    defp hand_size(s, p), do: length(State.player(s, p).hand)
+
+    test "Mikey & Leo draws once when you put counters on creatures you control" do
+      {s, first, _} = start()
+      s = lands(s, first, "Forest", 5)
+      {_mikey, s} = put(s, first, "Mikey & Leo, Chaos & Order")
+      {a, s} = put(s, first, "Grizzly Bears")
+      {gearhulk, s} = give(s, first, "Verdurous Gearhulk")
+      s = main(s, first)
+      before = hand_size(s, first)
+      s = s |> cast(gearhulk) |> resolve()
+      s = s |> act!({:target, {:permanent, a}}) |> no_more_targets() |> resolve()
+      s = resolve(s)
+      assert hand_size(s, first) == before - 1 + 1
+    end
+
+    test "a creature entering with counters has them put on it by its controller" do
+      {s, first, _} = start()
+      s = lands(s, first, "Forest", 2)
+      {_mikey, s} = put(s, first, "Mikey & Leo, Chaos & Order")
+      {_renata, s} = put(s, first, "Renata, Called to the Hunt")
+      {bears, s} = give(s, first, "Grizzly Bears")
+      s = main(s, first)
+      before = hand_size(s, first)
+      s = s |> cast(bears) |> resolve() |> resolve()
+      assert hand_size(s, first) == before
+    end
+  end
 end

@@ -409,8 +409,16 @@ defmodule Doppelgang.Triggers do
       damage?(Map.get(opts, :damage), Map.get(info, :combat)) and
       (not Map.get(opts, :untapped, false) or Map.get(info, :untapped, false)) and
       Map.get(opts, :counter) in [nil, Map.get(info, :counter)] and
+      by?(Map.get(opts, :by), Map.get(info, :by), l) and
       (Map.get(opts, :turn) != :opponents or s.active != l.controller)
   end
+
+  # Who put the counters (122.6a).
+  defp by?(nil, _by, _l), do: true
+  defp by?(:player, by, _l), do: by != nil
+  defp by?(:you, by, l), do: by == l.controller
+  defp by?(:opponent, by, l), do: by != nil and by != l.controller
+  defp by?(_wanted, _by, _l), do: false
 
   # "Whenever this deals damage" sees all the damage it deals at once; "to a player" or "to
   # an opponent", the damage dealt to one.
@@ -438,8 +446,12 @@ defmodule Doppelgang.Triggers do
        when kind in [:enters, :play_land, :create_token, :put_onto_battlefield] do
     case State.permanent(s, id) do
       # "When this land enters untapped": triggers are collected before anyone could tap it.
+      # 122.6, 122.6a: counters it enters with are put on it, by its controller.
       %{} = o ->
-        [occurrence([:enters], o, %{untapped: not o.tapped})]
+        [occurrence([:enters], o, %{untapped: not o.tapped})] ++
+          for {kind, n} <- o.counters,
+              n > 0,
+              do: occurrence([:counters_put], o, %{counter: kind, by: o.controller})
 
       nil ->
         card = Card.get_any(name)
@@ -585,10 +597,10 @@ defmodule Doppelgang.Triggers do
   defp occurrences(_s, {:discard, p, _name}),
     do: [%{occurrence([:discard], nil, %{amount: 1}) | player: p}]
 
-  defp occurrences(s, {:counters, id, kind, n}) when n > 0 do
+  defp occurrences(s, {:counters, id, kind, n, by}) when n > 0 do
     case State.permanent(s, id) do
       nil -> []
-      o -> [occurrence([:counters_put], o, %{counter: kind})]
+      o -> [occurrence([:counters_put], o, %{counter: kind, by: by})]
     end
   end
 
