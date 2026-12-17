@@ -195,4 +195,10 @@ defmodule Doppelgang.OnAStickAdventuresTest do
       refute {:target, {:permanent, bird}} in options(s)
     end
   end
+
+  test "a keyword line ending in ward: \"Flying, vigilance, ward {1}\"" do
+    card = Doppelgang.Card.get("Twining Twins")
+    assert :flying in card.keywords and :vigilance in card.keywords
+    assert card.ward == [1]
+  end
 end
