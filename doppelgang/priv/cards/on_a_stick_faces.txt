@@ -26,3 +26,12 @@ Garden of Freyalise
 Land
 As this land enters, you may pay 3 life. If you don't, it enters tapped.
 {T}: Add {G}.
+
+Witch Enchanter {3}{W}
+Creature — Human Warlock 2/2
+When this creature enters, destroy target artifact or enchantment an opponent controls.
+//
+Witch-Blessed Meadow
+Land
+As this land enters, you may pay 3 life. If you don't, it enters tapped.
+{T}: Add {W}.
