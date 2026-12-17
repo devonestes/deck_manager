@@ -147,4 +147,12 @@ defmodule Doppelgang.Oracle.ObjectTest do
     assert requirement("target basic land") == :error
     assert requirement("target creature card") == :error
   end
+
+  test "with counters on it" do
+    assert requirement("target creature with a +1/+1 counter on it") ==
+             {:ok, {:creature, [{:counter, :p1p1}]}}
+
+    assert {:ok, %Object{qualifiers: [{:controller, :you}, {:counter, :p1p1}], plural: true}} =
+             Object.read("creatures you control with +1/+1 counters on them")
+  end
 end

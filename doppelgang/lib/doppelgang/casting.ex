@@ -250,7 +250,10 @@ defmodule Doppelgang.Casting do
 
   defp reduction(s, p, {:graveyard_cards, types}),
     do:
-      Enum.count(State.player(s, p).graveyard, &Enum.any?(types, fn t -> t in &1.card.types end))
+      Enum.count(
+        State.player(s, p).graveyard,
+        &(types == :any or Enum.any?(types, fn t -> t in &1.card.types end))
+      )
 
   defp reduction(s, p, :attacked_with),
     do:

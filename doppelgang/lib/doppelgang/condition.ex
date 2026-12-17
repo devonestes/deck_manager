@@ -11,6 +11,9 @@ defmodule Doppelgang.Condition do
       `{:creatures_at_least, n}`: n or more creatures;
       `{:graveyard_card_types_at_least, n}`: n or more card types among the
       cards in their graveyard (delirium)
+    * `{:control, requirement}`: they control a permanent that meets the
+      requirement (`Doppelgang.Target`); `{:control_at_least, n, requirement}`:
+      n or more; `{:opponent_controls, requirement}`: an opponent controls one
     * `{:graveyard_at_least, n, types}`: n or more cards in their graveyard,
       of those card types (`:any` for any card)
     * `:your_turn`: it's their turn ("during your turn")
@@ -101,6 +104,22 @@ defmodule Doppelgang.Condition do
       Enum.any?(
         game.battlefield,
         &(&1.controller == player and Target.matches?(game, &1, requirement, player))
+      )
+
+  # "If you control three or more artifacts".
+  def holds?(game, {:control_at_least, n, requirement}, player, _object),
+    do:
+      Enum.count(
+        game.battlefield,
+        &(&1.controller == player and Target.matches?(game, &1, requirement, player))
+      ) >= n
+
+  # "As long as an opponent controls an Island".
+  def holds?(game, {:opponent_controls, requirement}, player, _object),
+    do:
+      Enum.any?(
+        game.battlefield,
+        &(&1.controller != player and Target.matches?(game, &1, requirement, player))
       )
 
   # Layer 4 only (`Characteristics.type_creature?/2`): this conditions an Aura's static
