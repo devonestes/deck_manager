@@ -58,6 +58,9 @@ defmodule DoppelgangWeb.Labels do
       :choose_discard ->
         "Choose a card for them to discard"
 
+      :keep ->
+        "Choose a permanent to keep; the rest are sacrificed"
+
       :order_triggers ->
         "Order your triggered abilities (the first goes on the stack first)"
 
@@ -225,6 +228,9 @@ defmodule DoppelgangWeb.Labels do
 
       {:sacrifice, id} ->
         {"Sacrifice #{n.(id)}", id}
+
+      {:keep, id} ->
+        {"Keep #{n.(id)}", id}
 
       {:tap, id} ->
         {"Tap #{n.(id)}", id}

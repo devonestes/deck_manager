@@ -101,3 +101,8 @@ Syr Konrad, the Grim {3}{B}{B}
 Legendary Creature — Human Knight 5/4
 Whenever another creature dies, or a creature card is put into a graveyard from anywhere other than the battlefield, or a creature card leaves your graveyard, Syr Konrad deals 1 damage to each opponent.
 {1}{B}: Each player mills a card. (They each put the top card of their library into their graveyard.)
+
+Cataclysmic Gearhulk {3}{W}{W}
+Artifact Creature — Construct 4/5
+Vigilance
+When this creature enters, each player chooses an artifact, a creature, an enchantment, and a planeswalker from among the nonland permanents they control, then sacrifices the rest.

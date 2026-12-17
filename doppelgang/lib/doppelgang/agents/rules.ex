@@ -382,6 +382,12 @@ defmodule Doppelgang.Agents.Rules do
 
   # Sacrificing for a cost: what it would give up (`Spells.fodder/2`), else the least
   # valuable.
+  # What to keep: the most valuable.
+  defp decide(view, %Decision{kind: :keep, options: options}, _config) do
+    ids = for {:keep, id} <- options, do: id
+    {:keep, Enum.max_by(ids, &Fight.value(view, object(view.battlefield, &1)))}
+  end
+
   defp decide(view, %Decision{kind: :sacrifice, options: options}, _config) do
     ids = for {:sacrifice, id} <- options, do: id
 

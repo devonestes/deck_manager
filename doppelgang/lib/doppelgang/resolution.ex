@@ -188,6 +188,15 @@ defmodule Doppelgang.Resolution do
     }
   end
 
+  def decision(%State{pending: {:resolving, _id, {:keep_one, [{p, type} | _], kept}, _}} = s) do
+    %Decision{
+      player: p,
+      kind: :keep,
+      options: for(o <- keepable(s, p, type, kept), do: {:keep, o.id}),
+      context: %{type: type}
+    }
+  end
+
   def decision(%State{pending: {:resolving, _id, {:sacrifice_n, p, n, kind}, _}} = s) do
     %Decision{
       player: p,
@@ -545,6 +554,18 @@ defmodule Doppelgang.Resolution do
     queue = if n > 1, do: [{p, n - 1} | queue], else: queue
 
     case next_sacrifice(%{s | pending: nil}, queue, kind, chosen ++ [{p, o}]) do
+      {:choice, choice} -> %{s | pending: {:resolving, id, choice, rest}}
+      s -> run(s, spell, rest)
+    end
+  end
+
+  def apply(
+        %State{pending: {:resolving, id, {:keep_one, [_ | queue], kept}, rest}} = s,
+        {:keep, o}
+      ) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+
+    case next_keep(%{s | pending: nil}, queue, [o | kept]) do
       {:choice, choice} -> %{s | pending: {:resolving, id, choice, rest}}
       s -> run(s, spell, rest)
     end
@@ -1655,6 +1676,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:unearth}), do: nil
   defp target_index({:sacrifice_n, _n, _kind, who}), do: who
   defp target_index({:sacrifice_each, _n, _kind}), do: nil
+  defp target_index({:keep_one_of_each, _types}), do: nil
   defp target_index({:connive, i}), do: i
   defp target_index({:dig, _n, _filter, _take, _to}), do: :you
   defp target_index({:surveil, _n, who}), do: who
@@ -1921,6 +1943,17 @@ defmodule Doppelgang.Resolution do
   # asked for, they sacrifice them all.
   # 101.4: "each player sacrifices": the active player chooses first, then each other player
   # in turn order, knowing what was chosen before; then all of them are sacrificed at once.
+  # Each player in turn order (101.4) chooses one nonland permanent of each type to keep;
+  # then each sacrifices the rest at once.
+  defp apply_effect(s, {:keep_one_of_each, types}, _spell, nil) do
+    queue = for p <- s.order, type <- types, do: {p, type}
+
+    case next_keep(s, queue, []) do
+      {:choice, choice} -> {:choice, choice}
+      s -> s
+    end
+  end
+
   defp apply_effect(s, {:sacrifice_each, n, kind}, _spell, nil) do
     {after_active, before} = Enum.split_while(s.order, &(&1 != s.active))
     queue = for p <- before ++ after_active, do: {p, n}
@@ -2903,6 +2936,29 @@ defmodule Doppelgang.Resolution do
       %{State.put_battlefield(s, s.battlefield ++ [token]) | next_id: s.next_id + 1}
       |> State.event({:create_token, p, name, token.id})
     end)
+  end
+
+  defp keepable(s, p, type, kept) do
+    for o <- s.battlefield,
+        o.controller == p,
+        not Card.land?(o.card),
+        type in Characteristics.types(s, o),
+        o.id not in kept,
+        do: o
+  end
+
+  # The next player with a permanent of the next type chooses one to keep; once all have,
+  # the nonland permanents not kept are sacrificed at once.
+  defp next_keep(s, [], kept) do
+    for(o <- s.battlefield, not Card.land?(o.card), o.id not in kept, do: o)
+    |> Enum.reduce(s, fn o, s -> State.sacrifice(s, o.controller, o) end)
+  end
+
+  defp next_keep(s, [{p, type} | queue] = all, kept) do
+    case keepable(s, p, type, kept) do
+      [] -> next_keep(s, queue, kept)
+      _ -> {:choice, {:keep_one, all, kept}}
+    end
   end
 
   # The next player with something left to sacrifice chooses; once nobody has, everything

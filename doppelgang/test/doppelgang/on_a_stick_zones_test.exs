@@ -508,4 +508,27 @@ defmodule Doppelgang.OnAStickZonesTest do
       assert life(s, second) == 19
     end
   end
+
+  describe "Cataclysmic Gearhulk" do
+    test "each player keeps one nonland permanent of each type and sacrifices the rest" do
+      {s, first, second} = start()
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {a, s} = put(s, second, "Grizzly Bears")
+      {b, s} = put(s, second, "Grizzly Bears")
+      {gearhulk, s} = give(s, first, "Cataclysmic Gearhulk")
+      s = s |> lands(first, "Plains", 5) |> main(first) |> cast(gearhulk) |> resolve()
+      s = resolve(s)
+      # First: an artifact (the Gearhulk, the only one), then a creature (the Bears).
+      assert %{kind: :keep, player: ^first, options: [{:keep, hulk}]} = decision(s)
+      s = act!(s, {:keep, hulk})
+      assert %{kind: :keep, options: [{:keep, ^bears}]} = decision(s)
+      s = act!(s, {:keep, bears})
+      assert %{kind: :keep, player: ^second, options: options} = decision(s)
+      assert Enum.sort(options) == Enum.sort([{:keep, a}, {:keep, b}])
+      s = act!(s, {:keep, a})
+      assert on_battlefield?(s, a) and on_battlefield?(s, bears) and on_battlefield?(s, hulk)
+      refute on_battlefield?(s, b)
+      assert Enum.count(s.battlefield, &(&1.card.name == "Plains")) == 5
+    end
+  end
 end

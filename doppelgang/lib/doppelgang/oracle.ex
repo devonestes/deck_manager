@@ -2602,6 +2602,30 @@ defmodule Doppelgang.Oracle do
   # "If you control an Eldrazi, you gain 3 life", "if there are three or more creature
   # cards in your graveyard, ~ becomes prepared": a condition on the game as it resolves,
   # any that `Doppelgang.Oracle.Conditions` reads (the first comma after which it reads).
+  # Cataclysmic Gearhulk: "Each player chooses an artifact, a creature, an enchantment, and
+  # a planeswalker from among the nonland permanents they control, then sacrifices the
+  # rest" (one permanent for each, in turn order, 101.4; then all at once).
+  defp sentences(["each player chooses " <> chosen = sentence | rest], ctx) do
+    case Regex.run(
+           ~r/^(.+) from among the nonland permanents they control, then sacrifices the rest$/,
+           chosen
+         ) do
+      [_, items] ->
+        types =
+          for item <- String.split(items, ~r/,? and |, /) do
+            case Regex.run(~r/^an? (\w+)$/, item) do
+              [_, type] -> known(Words.type_words(), type, "card type")
+              nil -> throw({:unsupported, sentence})
+            end
+          end
+
+        sentences(rest, emit(ctx, {:keep_one_of_each, types}))
+
+      nil ->
+        sentences_plain([sentence | rest], ctx)
+    end
+  end
+
   defp sentences(["then if " <> text | rest], ctx), do: sentences(["if " <> text | rest], ctx)
 
   defp sentences(["if " <> text = sentence | rest], ctx) do

@@ -40,6 +40,7 @@ defmodule Doppelgang.Decision do
     * `:assign_damage` (510.1c): `{:assign, [{blocker_id, amount}]}`, dividing an
       attacker's damage among its blockers; context `%{attacker: id}`
     * `:choose_discard` (Duress, while it resolves): `{:choose, card_id}`;
+    * `:keep` (Cataclysmic Gearhulk, one of each type): `{:keep, permanent_id}`;
       context `%{player: whose_hand, revealed: [objects]}`
     * `:discard` (514.1, hand size): `{:discard, card_id}`, one card at a time
     * `:search` (a search for a land resolving): `{:search, card_id}` or `:fail_to_find`;
