@@ -99,7 +99,9 @@ defmodule Doppelgang.Casting do
           castable?(s, p, object, kind),
           do: {:cast_with, object.id, kind}
 
-    # 702.138a escape, 702.81a retrace: from the graveyard.
+    # 702.138a escape, 702.81a retrace: from the graveyard; and an alternative cost the card
+    # says may be used from there ("cast this card from your graveyard using its warp
+    # ability").
     from_graveyard =
       for object <- State.player(s, p).graveyard,
           method <- graveyard_methods(object.card),
@@ -165,7 +167,9 @@ defmodule Doppelgang.Casting do
   end
 
   defp graveyard_methods(card) do
-    if(card.escape, do: [:escape], else: []) ++ if card.retrace, do: [:retrace], else: []
+    if(card.escape, do: [:escape], else: []) ++
+      if(card.retrace, do: [:retrace], else: []) ++
+      for(kind <- card.from_graveyard_with, do: kind)
   end
 
   @doc """
@@ -966,6 +970,13 @@ defmodule Doppelgang.Casting do
 
   defp start(s, p, id, method) do
     zone = zone(method)
+
+    # 702.185a: "you may cast this card from your graveyard using its warp ability".
+    zone =
+      if zone == :hand and Enum.any?(State.player(s, p).graveyard, &(&1.id == id)),
+        do: :graveyard,
+        else: zone
+
     {spell, s} = State.move(s, p, zone, id, :stack)
 
     # 715.3b: an Adventure (or an Omen) on the stack has only its spell face's

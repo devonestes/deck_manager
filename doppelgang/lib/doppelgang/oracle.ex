@@ -691,7 +691,9 @@ defmodule Doppelgang.Oracle do
 
       # 118.9: alternative costs, from the hand. 702.74a evoke, 702.137a spectacle ("if an
       # opponent lost life this turn"), 702.152a blitz, 702.185a warp.
-      match = Regex.run(~r/^(Evoke|Spectacle|Blitz|Warp) ((?:\{[^}]+\})+)$/, line) ->
+      # "Warp—{B}, Pay 2 life.": a cost with more than mana.
+      match =
+          Regex.run(~r/^(Evoke|Spectacle|Blitz|Warp)(?: |—)((?:\{[^}]+\})+(?:, .+?)?)\.?$/, line) ->
         [_, keyword, cost] = match
 
         kinds = %{
@@ -703,8 +705,16 @@ defmodule Doppelgang.Oracle do
 
         kind = known(kinds, keyword, "keyword")
         condition = if kind == :spectacle, do: :opponent_lost_life
-        alternative = %{kind: kind, cost: [{:mana, mana_cost(cost)}], condition: condition}
+        alternative = %{kind: kind, cost: cost(cost), condition: condition}
         {add(card, :alternative_costs, [alternative]), spell_text, tokens}
+
+      match =
+          Regex.run(
+            ~r/^You may cast ~ from your graveyard using its (\w+) ability\.$/,
+            line
+          ) ->
+        kind = known(%{"warp" => :warp}, Enum.at(match, 1), "keyword")
+        {Map.update(card, :from_graveyard_with, [kind], &[kind | &1]), spell_text, tokens}
 
       # 702.160a: prototype, casting it with another mana cost, power and toughness
       # (`Card.prototyped/1`).
@@ -2490,6 +2500,17 @@ defmodule Doppelgang.Oracle do
       text
       |> String.trim_trailing(".")
       |> String.split(~r/\.\s+/)
+      # "Draw a card, then you may put ...": an optional action after the first, its own
+      # sentence (608.2c: done in order either way). "Then you may pay any amount of {E}" is
+      # read with what it pays for.
+      |> Enum.flat_map(
+        &(String.split(&1, ", then you may ", parts: 2)
+          |> then(fn
+            [a, "pay any amount" <> _ = b] -> [a <> ", then you may " <> b]
+            [a, b] -> [a, "you may " <> b]
+            one -> one
+          end))
+      )
       |> Enum.map(&lower_first/1)
       |> Enum.map_reduce(nil, fn sentence, where ->
         case Regex.run(~r/^(.+), where X is (.+)$/, sentence) do
@@ -3539,8 +3560,41 @@ defmodule Doppelgang.Oracle do
 
         emit(ctx, {:graveyard_take, types})
 
-      text == "put a land card from your hand onto the battlefield" ->
-        emit(ctx, {:put_from_hand, :land})
+      # "Put a land card from your hand onto the battlefield", "put a permanent card with
+      # mana value less than or equal to the number of lands you control from your hand onto
+      # the battlefield tapped".
+      match =
+          Regex.run(
+            ~r/^put an? (land|creature|artifact|permanent) card(?: with mana value less than or equal to (.+?))? from your hand onto the battlefield( tapped)?$/,
+            text
+          ) ->
+        [_, type | more] = match
+
+        type =
+          known(
+            %{
+              "land" => :land,
+              "creature" => :creature,
+              "artifact" => :artifact,
+              "permanent" => :permanent
+            },
+            type,
+            "card type"
+          )
+
+        max =
+          case Enum.at(more, 0, "") do
+            "" ->
+              nil
+
+            q ->
+              case Quantity.read(q) do
+                {:ok, q} -> {:amount, q}
+                :error -> throw({:unsupported, text})
+              end
+          end
+
+        emit(ctx, {:put_from_hand, type, max, Enum.at(more, 1, "") != ""})
 
       # Endwalker: "put two cards from your hand on top of your library in any order".
       match =

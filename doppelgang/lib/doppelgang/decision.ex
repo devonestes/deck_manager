@@ -109,7 +109,7 @@ defmodule Doppelgang.Decision do
       or any that fits): `{:take, []}` or `{:take, [card_id]}`; context
       `%{cards: cards}`
     * `:choose_kind` ("choose creature or land"): `{:choose, kind}`
-    * `:put_from_hand` (a land from the hand onto the battlefield): `{:put,
+    * `:put_from_hand` (a card of a type from the hand onto the battlefield): `{:put,
       card_id}`
     * `:put_back` (a card from the hand on top of the library, once per
       card): `{:put_back, card_id}`

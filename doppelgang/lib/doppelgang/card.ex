@@ -331,7 +331,10 @@ defmodule Doppelgang.Card do
     dredge: nil,
     # 702.151: has reconfigure; while attached it isn't a creature (`reconfigured/2`).
     reconfigure: false,
-    reconfigured: false
+    reconfigured: false,
+    # Alternative costs it may also be cast for from its owner's graveyard ("you may cast
+    # this card from your graveyard using its warp ability").
+    from_graveyard_with: []
   ]
 
   defstruct @fields

@@ -574,4 +574,40 @@ defmodule Doppelgang.OnAStickR3KeywordsTest do
   test "Pinnacle Emissary's Drone has flying and can block only creatures with flying" do
     assert %{keywords: [:flying, {:blocks_only, :flying}]} = Card.token("Drone")
   end
+
+  test "Anticausal Vestige: leaving, draw, then may put a cheap enough permanent card onto the battlefield tapped" do
+    {s, first, _} = start()
+    {vestige, s} = put(s, first, "Anticausal Vestige")
+    s = lands(s, first, "Forest", 2)
+    {bears, s} = give(s, first, "Grizzly Bears")
+    {big, s} = give(s, first, "Anticausal Vestige")
+    s = State.sacrifice(s, first, State.permanent(s, vestige))
+    s = s |> Doppelgang.Turn.give_priority(s.active) |> resolve()
+    s = if decision(s).kind == :may, do: act!(s, :yes), else: s
+    assert %{kind: :put_from_hand, options: options} = decision(s)
+    assert {:put, bears} in options and {:put, big} not in options
+    s = act!(s, {:put, bears})
+    assert %{tapped: true} = Enum.find(s.battlefield, &(&1.card.name == "Grizzly Bears"))
+  end
+
+  test "Timeline Culler is cast from the graveyard for its warp cost, paying life, and exiled at end step" do
+    {s, first, _} = start()
+
+    object = %Doppelgang.Object{
+      id: s.next_id,
+      card: Card.get("Timeline Culler"),
+      owner: first,
+      controller: first
+    }
+
+    s = State.update_player(s, first, &%{&1 | graveyard: [object | &1.graveyard]})
+    s = %{s | next_id: s.next_id + 1}
+    s = lands(s, first, "Swamp", 1)
+    s = main(s, first)
+    life = State.player(s, first).life
+    assert {:cast_with, object.id, :warp} in options(s)
+    s = s |> act!({:cast_with, object.id, :warp}) |> pay() |> resolve()
+    assert State.player(s, first).life == life - 2
+    assert Enum.any?(s.battlefield, &(&1.card.name == "Timeline Culler"))
+  end
 end

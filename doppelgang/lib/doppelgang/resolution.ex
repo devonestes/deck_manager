@@ -51,7 +51,7 @@ defmodule Doppelgang.Resolution do
       Decision kind `:search`; its context's `found` lists one card of each
       name that matches (copies of a card are interchangeable).
     * `{:graveyard_take, player, card_ids, filter}`, `{:choose_kind, player,
-      kinds, then}`, `{:put_from_hand, player, type, _}`, `{:put_back, player,
+      kinds, then}`, `{:put_from_hand, player, {type, max_mana_value}, tapped}`, `{:put_back, player,
       n, _}`, `{:tap_or_untap, player, permanent_id, _}` and `{:vote, voters,
       card_ids, votes}`: see `Doppelgang.Decision` for their kinds.
   """
@@ -292,11 +292,11 @@ defmodule Doppelgang.Resolution do
   def decision(%State{pending: {:resolving, _id, {:choose_kind, p, kinds, _}, _}}),
     do: %Decision{player: p, kind: :choose_kind, options: for(k <- kinds, do: {:choose, k})}
 
-  def decision(%State{pending: {:resolving, _id, {:put_from_hand, p, type, _}, _}} = s) do
+  def decision(%State{pending: {:resolving, _id, {:put_from_hand, p, filter, _}, _}} = s) do
     %Decision{
       player: p,
       kind: :put_from_hand,
-      options: for(o <- State.hand(s, p), type in o.card.types, do: {:put, o.id})
+      options: for(o <- State.hand(s, p), puttable?(o.card, filter), do: {:put, o.id})
     }
   end
 
@@ -754,9 +754,13 @@ defmodule Doppelgang.Resolution do
     |> run(spell, rest)
   end
 
-  def apply(%State{pending: {:resolving, id, {:put_from_hand, p, _, _}, rest}} = s, {:put, card}) do
+  def apply(
+        %State{pending: {:resolving, id, {:put_from_hand, p, _, tapped}, rest}} = s,
+        {:put, card}
+      ) do
     spell = Enum.find(s.stack, &(&1.id == id))
     {object, s} = State.move(%{s | pending: nil}, p, :hand, card, :battlefield)
+    s = if tapped, do: State.update_permanent(s, object.id, &%{&1 | tapped: true}), else: s
 
     s
     |> State.event({:put_onto_battlefield, p, object.card.name, object.id})
@@ -1007,6 +1011,10 @@ defmodule Doppelgang.Resolution do
   end
 
   # A permanent, or as it last existed on the battlefield if it has left (608.2h).
+  # A card of that type (and mana value at most `max`) to put from the hand.
+  defp puttable?(card, {type, max}),
+    do: card_kind?(card, type) and (max == nil or Card.mana_value(card) <= max)
+
   defp type_was?(types, :permanent),
     do: Enum.any?(types, &(&1 in [:artifact, :creature, :enchantment, :land, :planeswalker]))
 
@@ -1562,7 +1570,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:chain_copy, _i, _cost}), do: nil
   defp target_index({:copy_for, _id, _p}), do: nil
   defp target_index({:choice, _choice}), do: nil
-  defp target_index({:put_from_hand, _type}), do: :you
+  defp target_index({:put_from_hand, _type, _max, _tapped}), do: :you
   defp target_index({:put_back, _n}), do: :you
   defp target_index({:get_energy, _n, who}), do: who
   defp target_index({:pay_any_energy, _effect}), do: nil
@@ -2246,9 +2254,9 @@ defmodule Doppelgang.Resolution do
     end
   end
 
-  defp apply_effect(s, {:put_from_hand, type}, _spell, {:player, p}) do
-    if Enum.any?(State.hand(s, p), &(type in &1.card.types)),
-      do: {:choice, {:put_from_hand, p, type, nil}},
+  defp apply_effect(s, {:put_from_hand, type, max, tapped}, _spell, {:player, p}) do
+    if Enum.any?(State.hand(s, p), &puttable?(&1.card, {type, max})),
+      do: {:choice, {:put_from_hand, p, {type, max}, tapped}},
       else: s
   end
 
