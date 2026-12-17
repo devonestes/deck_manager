@@ -4224,8 +4224,6 @@ defmodule Doppelgang.Oracle do
             ~r/^(.+?) deals damage equal to its power to (.+)$/,
             text
           ) ->
-        # Planeswalkers aren't in the engine: "target creature or planeswalker you don't
-        # control" is a creature you don't control (see `Doppelgang.Oracle.Object`).
         [_, a, b] = match
         {a, ctx} = object(a, ctx)
         {b, ctx} = object(b, ctx)
@@ -5407,9 +5405,9 @@ defmodule Doppelgang.Oracle do
         {:ref, :you} ->
           {:ok, :you, ctx}
 
-        # 506.2: with two players and no planeswalkers, the defending player.
-        {:ref, :defending} ->
-          {:ok, :each_opponent, ctx}
+        # 506.3: the player or planeswalker a creature attacks (`Doppelgang.Resolution`).
+        {:ref, {:attacked, _} = attacked} ->
+          {:ok, attacked, ctx}
 
         # The player the triggering event was by.
         {:ref, :event_player} ->
@@ -5631,10 +5629,13 @@ defmodule Doppelgang.Oracle do
       indices = Enum.to_list(i..(i + max - 1))
       ctx = %{ctx | targets: ctx.targets ++ slots, it: List.last(indices)}
 
+      # "Target player or planeswalker. That player or that planeswalker's controller ...".
       ctx =
-        if slots == [requirement] and requirement in [:player, :opponent],
-          do: %{ctx | player: i},
-          else: ctx
+        if slots == [requirement] and
+             (requirement in [:player, :opponent] or
+                match?({:any_of, [who, _]} when who in [:player, :opponent], requirement)),
+           do: %{ctx | player: i},
+           else: ctx
 
       {:ok, if(max == 1, do: i, else: {:each, indices}), ctx}
     end

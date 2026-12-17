@@ -1915,6 +1915,23 @@ defmodule Doppelgang.Resolution do
             s
         end
 
+      # 506.3: the player or planeswalker the source or the trigger's subject attacks ("deals
+      # 1 damage to the player or planeswalker that creature is attacking"); nothing if it
+      # attacks a planeswalker that has left the battlefield (506.4).
+      {:attacked, which} ->
+        attacker = if which == :source, do: spell.ability.source, else: spell.ability.subject
+
+        case s.attack_targets do
+          %{^attacker => walker} ->
+            if State.permanent(s, walker),
+              do: apply_effect(s, effect, spell, {:permanent, walker}),
+              else: s
+
+          _ ->
+            opponent = Enum.find(s.order, &(&1 != spell.controller))
+            apply_effect(s, effect, spell, {:player, opponent})
+        end
+
       # The player the triggering event was by ("that spell's controller").
       :event_player ->
         case spell.ability do
@@ -2013,10 +2030,23 @@ defmodule Doppelgang.Resolution do
         # 608.2b: the effect does nothing to a target that has become illegal (or that
         # wasn't chosen: an "up to" target, or one of a mode not chosen).
         if target != nil and legal_target?(s, spell, index, target),
-          do: apply_effect(s, effect, spell, target),
+          do: apply_effect(s, effect, spell, player_of(s, effect, target)),
           else: s
     end
   end
+
+  # "That player or that planeswalker's controller": what a player does, with a planeswalker
+  # targeted, its controller does.
+  @player_effects [:discard, :draw, :discard_hand, :reveal_hand, :lose_life, :gain_life, :mill] ++
+                    [:lose_game]
+  defp player_of(s, effect, {:permanent, id} = target) do
+    case State.permanent(s, id) do
+      %{controller: p} when elem(effect, 0) in @player_effects -> {:player, p}
+      _ -> target
+    end
+  end
+
+  defp player_of(_s, _effect, target), do: target
 
   # Which of the spell's targets an effect works on: an index, `:you` (its controller,
   # not targeted) or nil (no one in particular).

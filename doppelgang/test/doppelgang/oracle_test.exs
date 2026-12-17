@@ -133,7 +133,7 @@ defmodule Doppelgang.OracleTest do
 
     assert [
              %{
-               targets: [{:divided, :creature, 4}],
+               targets: [{:divided, {:permanent, [types: [:creature, :planeswalker]]}, 4}],
                effects: [{:damage, :divided, {:each_from, 0}}]
              }
            ] =
@@ -378,7 +378,7 @@ defmodule Doppelgang.OracleTest do
       """)
 
     assert discharge.spell == %{
-             targets: [:creature],
+             targets: [{:permanent, [types: [:creature, :planeswalker]]}],
              effects: [{:get_energy, 3, :you}, {:pay_any_energy, {:damage, :paid, 0}}]
            }
   end

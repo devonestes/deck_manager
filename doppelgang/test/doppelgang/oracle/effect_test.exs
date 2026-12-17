@@ -135,7 +135,7 @@ defmodule Doppelgang.Oracle.EffectTest do
     assert requirement(creatures) == :creature
     assert requirement(players) == :player
 
-    assert {:ok, %Effect{subject: nil, damage: [{:that_much, {:ref, :defending}}]}} =
+    assert {:ok, %Effect{subject: nil, damage: [{:that_much, {:ref, {:attacked, :subject}}}]}} =
              Effect.read(
                "deals that much damage to the player or planeswalker that creature is attacking"
              )

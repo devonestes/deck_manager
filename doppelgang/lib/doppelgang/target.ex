@@ -7,7 +7,7 @@ defmodule Doppelgang.Target do
 
   Requirements:
 
-    * `:any`: a creature or a player (115.4; there are no planeswalkers or
+    * `:any`: a creature, a planeswalker or a player (115.4; there are no
       battles yet)
     * `:creature`, `{:creature, filters}`: a creature on the battlefield,
       with every filter below holding
@@ -96,7 +96,13 @@ defmodule Doppelgang.Target do
   def candidates(game, :any, caster, casting, card),
     do:
       for(p <- game.order, do: {:player, p}) ++
-        candidates(game, :creature, caster, casting, card)
+        candidates(
+          game,
+          {:permanent, [{:types, [:creature, :planeswalker]}]},
+          caster,
+          casting,
+          card
+        )
 
   def candidates(game, :player, _caster, _casting, _card),
     do: for(p <- game.order, do: {:player, p})
@@ -235,7 +241,8 @@ defmodule Doppelgang.Target do
   def matches?(game, object, requirement, controller, source) do
     filters =
       case requirement do
-        r when r in [:any, :creature] -> [{:types, [:creature]}]
+        :creature -> [{:types, [:creature]}]
+        :any -> [{:types, [:creature, :planeswalker]}]
         {:creature, filters} -> [{:types, [:creature]} | filters]
         {:permanent, filters} -> filters
         # Players, spells, cards in graveyards: no permanent.

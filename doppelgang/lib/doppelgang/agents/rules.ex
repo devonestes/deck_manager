@@ -30,7 +30,7 @@ defmodule Doppelgang.Agents.Rules do
       nonland card is at least 25%. Takes their burn if it has creatures to
       protect, otherwise their counter spells first.
     * Burn: at the opponent's face if the burn it can cast now is lethal;
-      otherwise at the best of their creatures it would kill (an attacking
+      otherwise at the best of their creatures (or planeswalkers) it would kill (an attacking
       one first), with the cheapest burn that does it. A creature is burned
       when it attacks, in the opponent's end step, or whenever they can't
       counter it. Burn goes at the face only when that's worth a card: it's
@@ -937,7 +937,10 @@ defmodule Doppelgang.Agents.Rules do
   # Nil if there's nothing for it.
   defp burn_target(view, damage, casting, requirement) do
     opponent = opponent(view)
-    face? = requirement in [:any, :player, :opponent]
+
+    face? =
+      requirement in [:any, :player, :opponent] or
+        match?({:any_of, [who, _]} when who in [:player, :opponent], requirement)
 
     killable =
       for c <- creatures(view, opponent),
@@ -946,6 +949,17 @@ defmodule Doppelgang.Agents.Rules do
           not Characteristics.has?(view, c, :indestructible),
           Characteristics.toughness(view, c) - c.damage <= damage,
           do: c
+
+    # 120.3c: a planeswalker whose loyalty the burn takes all of.
+    walkers =
+      for id <- Combat.planeswalkers(view, opponent),
+          w = object(view.battlefield, id),
+          not Characteristics.creature?(view, w),
+          Target.matches?(view, w, requirement, view.player),
+          Map.get(w.counters, :loyalty, 0) <= damage,
+          do: w
+
+    killable = killable ++ walkers
 
     cond do
       face? and lethal?(view, casting) ->

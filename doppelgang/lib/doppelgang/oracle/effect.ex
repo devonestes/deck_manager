@@ -78,7 +78,7 @@ defmodule Doppelgang.Oracle.Effect do
   `read/1` gives an `%Effect{}`; `Doppelgang.Oracle` turns it into the
   effect term `Doppelgang.Resolution` resolves, given what was targeted
   before it. A reference is `{:ref, :self | :it | :attached | :you |
-  :defending | :those}`.
+  {:attacked, :subject | :source} | :those}`.
   """
 
   alias Doppelgang.Oracle.{Copy, Lexer, Object, Quantity}
@@ -1022,7 +1022,8 @@ defmodule Doppelgang.Oracle.Effect do
   defp recipient([{:word, "that"}, {:word, "spell's"}, {:word, "controller"} | rest]),
     do: {:ok, {:ref, :event_player}, rest}
 
-  # 506.2: with two players and no planeswalkers, the defending player.
+  # 506.3: the player or planeswalker the creature attacks: the subject of the trigger
+  # ("that creature is attacking") or the source ("it's attacking").
   defp recipient([
          {:word, "the"},
          {:noun, :player},
@@ -1033,7 +1034,7 @@ defmodule Doppelgang.Oracle.Effect do
          {:word, "is"},
          {:word, "attacking"} | rest
        ]),
-       do: {:ok, {:ref, :defending}, rest}
+       do: {:ok, {:ref, {:attacked, :subject}}, rest}
 
   defp recipient([
          {:word, "the"},
@@ -1043,7 +1044,7 @@ defmodule Doppelgang.Oracle.Effect do
          {:word, "it's"},
          {:word, "attacking"} | rest
        ]),
-       do: {:ok, {:ref, :defending}, rest}
+       do: {:ok, {:ref, {:attacked, :source}}, rest}
 
   defp recipient(tokens), do: object(tokens)
 

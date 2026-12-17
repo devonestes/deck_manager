@@ -143,4 +143,43 @@ defmodule Doppelgang.PlaneswalkersTest do
       assert agent_choice(s, first) == {:activate, walker, 0}
     end
   end
+
+  describe "targets and recipients" do
+    defp with_walker do
+      {s, first, second} = start()
+      {walker, s} = put(s, second, @vraska, counters: %{loyalty: 4})
+
+      {s |> lands(first, "Mountain", 5) |> lands(first, "Swamp", 1) |> main(first), first, second,
+       walker}
+    end
+
+    test "any target includes planeswalkers (115.4)" do
+      {s, first, _second, walker} = with_walker()
+      {bolt, s} = give(s, first, "Lightning Bolt")
+      s = s |> cast(bolt, [{:permanent, walker}]) |> resolve()
+      assert loyalty(s, walker) == 1
+    end
+
+    test "\"that player or that planeswalker's controller\": the planeswalker's controller" do
+      {s, first, second, walker} = with_walker()
+      {bolt, s} = give(s, second, "Lightning Bolt")
+      {shock, s} = give(s, second, "Shock")
+      {blightning, s} = give(s, first, "Blightning")
+      s = s |> cast(blightning, [{:permanent, walker}]) |> resolve()
+      assert loyalty(s, walker) == 1
+      assert %{kind: :discard, player: ^second} = decision(s)
+      s = s |> act!({:discard, bolt}) |> act!({:discard, shock})
+      assert graveyard(s, second) |> Enum.sort() == ["Lightning Bolt", "Shock"]
+    end
+
+    test "the player or planeswalker that creature is attacking (506.3)" do
+      {s, first, second} = start()
+      {walker, s} = put(s, second, @vraska, counters: %{loyalty: 4})
+      {_raid, s} = put(s, first, "Raid Bombardment")
+      {bear, s} = put(s, first, "Grizzly Bears")
+      s = s |> to_attacks() |> act!({:attack, bear, walker}) |> act!(:done) |> resolve()
+      assert loyalty(s, walker) == 3
+      assert life(s, second) == 20
+    end
+  end
 end

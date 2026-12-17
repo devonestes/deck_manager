@@ -167,6 +167,26 @@ defmodule Doppelgang.Damage do
   defp to_player(s, %{ability: nil} = source, {:player, p}, amount, _kind),
     do: State.event(s, {:damage_to_player, source.controller, source.id, p, amount})
 
+  # 506.3: and to a planeswalker ("deals combat damage to a player or planeswalker").
+  defp to_player(s, source, {:permanent, id}, amount, kind) do
+    case State.permanent(s, id) do
+      %{} = o when kind == :combat_damage or source.ability == nil ->
+        if :planeswalker in Characteristics.types(s, o) do
+          event =
+            if kind == :combat_damage,
+              do: :combat_damage_to_planeswalker,
+              else: :damage_to_planeswalker
+
+          State.event(s, {event, source.controller, source.id, id, amount})
+        else
+          s
+        end
+
+      _ ->
+        s
+    end
+  end
+
   defp to_player(s, _source, _target, _amount, _kind), do: s
 
   # 113.7, 609.7: the source of an ability's damage is the object it came from: the
