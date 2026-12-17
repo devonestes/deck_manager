@@ -790,6 +790,11 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^Escape—(.+?)\.?$/, line) ->
         {Map.put(card, :escape, cost(Enum.at(match, 1))), spell_text, tokens}
 
+      # Mayhem, "you may cast this card from your graveyard for [cost] if you discarded it
+      # this turn": an alternative cost from the graveyard, as escape is.
+      match = Regex.run(~r/^Mayhem ((?:\{[^}]+\})+)$/, line) ->
+        {Map.put(card, :mayhem, cost(Enum.at(match, 1))), spell_text, tokens}
+
       # 702.138c: "This creature escapes with two +1/+1 counters on it."
       match = Regex.run(~r/^~ escapes with #{@number} \+1\/\+1 counters? on it\.$/, line) ->
         {Map.put(card, :escapes_with, %{p1p1: number(Enum.at(match, 1))}), spell_text, tokens}
@@ -4442,6 +4447,37 @@ defmodule Doppelgang.Oracle do
           _ -> throw({:unsupported, quoted})
         end
 
+      # 611.2a: abilities gained for good ("it gains 'This creature attacks each combat if
+      # able' and 'When this creature deals combat damage to a player, sacrifice it'"): its
+      # keywords (restrictions among them) and triggers.
+      match = Regex.run(~r/^(.+?) gains («\d+»(?: and «\d+»)*)$/, text) ->
+        [_, what, quotes] = match
+        {what, ctx} = object(what, ctx)
+
+        gained =
+          for [_, i] <- Regex.scan(~r/«(\d+)»/, quotes),
+              # A quoted ability is a sentence whether or not the period is inside the quotes.
+              quoted =
+                String.trim_trailing(Enum.at(ctx.quotes, String.to_integer(i)), ".") <> ".",
+              reduce: %{keywords: [], triggers: []} do
+            acc ->
+              case token_abilities(quoted) do
+                abilities when map_size(abilities) > 0 ->
+                  if Map.keys(abilities) -- [:keywords, :triggers] != [],
+                    do: throw({:unsupported, quoted})
+
+                  %{
+                    keywords: acc.keywords ++ Map.get(abilities, :keywords, []),
+                    triggers: acc.triggers ++ Map.get(abilities, :triggers, [])
+                  }
+
+                _ ->
+                  throw({:unsupported, quoted})
+              end
+          end
+
+        emit(ctx, {:become, Map.put(gained, :until, :indefinite), what})
+
       # "Return a non-Avatar creature card or a planeswalker card from your graveyard to your
       # hand" (not targeted: chosen as it resolves, or none), two objects the Object grammar
       # doesn't join; one object is `put_chosen`.
@@ -5108,8 +5144,9 @@ defmodule Doppelgang.Oracle do
       # A card from a graveyard put onto the battlefield ("return target creature card from
       # your graveyard to the battlefield", "put target creature card from a graveyard onto
       # the battlefield under your control").
+      # 400.7: "it" after that is the new permanent (`:entered`).
       {:battlefield, {:ok, what, ctx}} when is_integer(what) ->
-        emit(ctx, {:return_to_battlefield, what})
+        emit(%{ctx | it: :entered}, {:return_to_battlefield, what})
 
       {:library, {:ok, what, ctx}} ->
         emit(ctx, {:put_on_library, what})

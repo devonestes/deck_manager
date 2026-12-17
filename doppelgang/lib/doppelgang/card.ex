@@ -358,6 +358,8 @@ defmodule Doppelgang.Card do
     escalate: nil,
     alternative_costs: [],
     escape: nil,
+    # Mayhem: an alternative cost to cast it from the graveyard the turn it was discarded.
+    mayhem: nil,
     escapes_with: %{},
     retrace: false,
     rebound: false,

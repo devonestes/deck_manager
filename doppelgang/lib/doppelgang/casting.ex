@@ -108,7 +108,7 @@ defmodule Doppelgang.Casting do
 
     from_graveyard =
       for object <- State.player(s, p).graveyard,
-          method <- graveyard_methods(object, retrace),
+          method <- graveyard_methods(s, p, object, retrace),
           timely?(s, p, object.card),
           castable?(s, p, object, method),
           do: {:cast_with, object.id, method}
@@ -231,10 +231,16 @@ defmodule Doppelgang.Casting do
       ((type == :permanent and Card.permanent?(card)) or type in card.types) and
         Card.mana_value(card) <= max
 
-  defp graveyard_methods(%{card: card} = object, retrace) do
+  defp graveyard_methods(s, p, %{card: card} = object, retrace) do
     retrace? = card.retrace or {:card, object.id} in retrace
 
+    # Mayhem: if its owner discarded it this turn (the card in the graveyard is the one
+    # discarded, 400.7).
+    mayhem? =
+      card.mayhem != nil and Enum.member?(State.this_turn(s), {:discard, p, card.name, object.id})
+
     if(card.escape, do: [:escape], else: []) ++
+      if(mayhem?, do: [:mayhem], else: []) ++
       if(retrace?, do: [:retrace], else: []) ++
       for(
         kind <- card.from_graveyard_with,
@@ -478,6 +484,7 @@ defmodule Doppelgang.Casting do
 
   # 702.138a: escape, an alternative cost from the graveyard.
   def costs(card, :escape), do: alternative(card, card.escape)
+  def costs(card, :mayhem), do: alternative(card, card.mayhem)
   # 702.81a: retrace, its mana cost and discarding a land card.
   def costs(card, :retrace), do: {card.mana_cost, card.additional_costs ++ [{:discard_a, :land}]}
   def costs(card, :foretold), do: {card.foretell, card.additional_costs}

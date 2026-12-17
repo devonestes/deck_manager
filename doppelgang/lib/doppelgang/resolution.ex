@@ -1915,6 +1915,20 @@ defmodule Doppelgang.Resolution do
             s
         end
 
+      # The permanent this effect just put onto the battlefield from a graveyard ("return
+      # target creature card from your graveyard to the battlefield. It gains ..."), if it's
+      # still there (400.7).
+      :entered ->
+        case Enum.find(s.events, &match?({:put_onto_battlefield, _, _, _}, &1)) do
+          {:put_onto_battlefield, _, _, id} ->
+            if State.permanent(s, id),
+              do: apply_effect(s, effect, spell, {:permanent, id}),
+              else: s
+
+          nil ->
+            s
+        end
+
       # The player the triggering event was by ("that spell's controller").
       :event_player ->
         case spell.ability do

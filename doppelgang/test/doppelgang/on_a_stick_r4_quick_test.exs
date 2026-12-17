@@ -66,4 +66,49 @@ defmodule Doppelgang.OnAStickR4QuickTest do
       assert [%{ability: nil}] = s.stack
     end
   end
+
+  describe "Carnage, Crimson Chaos" do
+    test "returns a creature card that must attack and is sacrificed after hitting a player" do
+      {s, first, second} = start()
+      s = s |> lands(first, "Swamp", 2) |> lands(first, "Mountain", 2)
+
+      bears = %Object{
+        id: s.next_id,
+        card: Card.get("Grizzly Bears"),
+        owner: first,
+        controller: first
+      }
+
+      s = State.update_player(%{s | next_id: s.next_id + 1}, first, &%{&1 | graveyard: [bears]})
+      {carnage, s} = give(s, first, "Carnage, Crimson Chaos")
+      s = s |> main(first) |> cast(carnage) |> resolve()
+      s = s |> act!({:target, {:card, bears.id}}) |> resolve()
+      returned = Enum.find(s.battlefield, &(&1.card.name == "Grizzly Bears"))
+      assert :attacks_each_combat in Doppelgang.Characteristics.keywords(s, returned)
+
+      # It must attack (not an option to leave out), and is sacrificed after hitting the
+      # player.
+      s = to_attacks(s)
+      refute {:attack, returned.id} in options(s)
+      s = s |> attack([]) |> finish_combat()
+      assert life(s, second) == 18
+      refute on_battlefield?(s, returned.id)
+      assert "Grizzly Bears" in graveyard(s, first)
+    end
+
+    test "mayhem: cast from the graveyard the turn it was discarded" do
+      {s, first, _} = start()
+      s = s |> lands(first, "Swamp", 1) |> lands(first, "Mountain", 1)
+      {carnage, s} = give(s, first, "Carnage, Crimson Chaos")
+      s = main(s, first)
+      refute Enum.any?(options(s), &match?({:cast_with, _, :mayhem}, &1))
+      {_, s} = State.discard(s, first, carnage)
+
+      assert [{:cast_with, _, :mayhem} = cast] =
+               Enum.filter(options(s), &match?({:cast_with, _, :mayhem}, &1))
+
+      s = s |> act!(cast) |> pay() |> resolve()
+      assert Enum.any?(s.battlefield, &(&1.card.name == "Carnage, Crimson Chaos"))
+    end
+  end
 end
