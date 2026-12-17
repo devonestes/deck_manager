@@ -537,6 +537,7 @@ defmodule Doppelgang.Characteristics do
     do: Enum.any?(subtypes, &(&1 in o.card.subtypes))
 
   defp filter?(_game, nil, _o), do: true
+  defp filter?(_game, {:counter, :any}, o), do: map_size(o.counters) > 0
   defp filter?(_game, {:counter, kind}, o), do: Map.get(o.counters, kind, 0) > 0
 
   # 700.9: a modified permanent has a counter on it, or an Equipment or Aura its controller

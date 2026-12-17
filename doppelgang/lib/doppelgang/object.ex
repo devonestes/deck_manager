@@ -63,6 +63,7 @@ defmodule Doppelgang.Object do
   (712.8e); a card that moves to another zone is its whole card again
   (`Doppelgang.Card.whole/1`). `prepared` marks a permanent that's
   prepared: while it is, its controller may cast a copy of its spell face.
+  `saddled`: a Mount saddled this turn (702.171b).
   """
 
   defstruct [
@@ -103,7 +104,8 @@ defmodule Doppelgang.Object do
     pay_life_or_tap: nil,
     prepared: false,
     echo: false,
-    entered: nil
+    entered: nil,
+    saddled: false
   ]
 
   @type t :: %__MODULE__{}

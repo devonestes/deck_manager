@@ -225,6 +225,125 @@ defmodule Doppelgang.OnAStickR3KeywordsTest do
     end
   end
 
+  defp named(s, name), do: Enum.filter(s.battlefield, &(&1.card.name == name))
+
+  describe "afterlife (702.135a)" do
+    test "a 1/1 flying Spirit when it's put into a graveyard from the battlefield" do
+      {s, first, _} = start()
+      {spirit, s} = put(s, first, "Indebted Spirit")
+      s = s |> main(first)
+      s = s |> State.destroy(State.permanent(s, spirit)) |> resolve_triggers()
+      assert [%{card: %{power: 1, toughness: 1, keywords: [:flying]}}] = named(s, "Spirit")
+    end
+
+    test "bestowed, the creature it enchants has afterlife 1" do
+      {s, first, _} = start()
+      {bears, s} = put(s, first, "Grizzly Bears")
+      s = lands(s, first, "Plains", 3)
+      {spirit, s} = give(s, first, "Indebted Spirit")
+      s = s |> main(first) |> act!({:cast_with, spirit, :bestow})
+      s = s |> act!({:target, {:permanent, bears}}) |> pay() |> resolve()
+      assert Doppelgang.Characteristics.power(s, State.permanent(s, bears)) == 3
+      s = s |> State.destroy(State.permanent(s, bears)) |> resolve_triggers()
+      assert [_] = named(s, "Spirit")
+      # The Aura becomes a creature again (702.103f).
+      assert [_] = named(s, "Indebted Spirit")
+    end
+  end
+
+  # Lets state-based actions and triggers happen, and resolves what goes on the stack.
+  defp resolve_triggers(s), do: s |> Doppelgang.Turn.give_priority(s.active) |> resolve()
+
+  describe "increment" do
+    test "a counter when the mana spent is greater than its power or toughness" do
+      {s, first, _} = start()
+      {colony, s} = put(s, first, "Cuboid Colony")
+      s = lands(s, first, "Forest", 3)
+      {bears, s} = give(s, first, "Grizzly Bears")
+      {ox, s} = give(s, first, "Bulwark Ox")
+      s = s |> main(first) |> cast(bears) |> resolve()
+      assert counters(s, colony) == 1
+      # Now 2/2: two mana isn't more.
+      s = s |> State.update_player(first, &%{&1 | lands_played: 0})
+      s = lands(s, first, "Plains", 2)
+      s = s |> cast(ox) |> resolve()
+      assert counters(s, colony) == 1
+    end
+  end
+
+  describe "speed (702.179)" do
+    test "start your engines gives speed 1; it rises once a turn as an opponent loses life" do
+      {s, first, second} = start()
+      {bot, s} = put(s, first, "Nesting Bot")
+      s = main(s, first)
+      assert State.player(s, first).speed == 1
+      assert State.player(s, second).speed == nil
+      s = State.update_player(s, second, &%{&1 | life: &1.life - 1})
+      s = State.event(s, {:lose_life, second, 1}) |> State.event({:lose_life, second, 1})
+      s = s |> act!(:pass)
+      assert State.player(s, first).speed == 2
+      s = State.event(s, {:lose_life, second, 1})
+      s = s |> act!(:pass)
+      assert State.player(s, first).speed == 2
+      s = State.update_player(s, first, &%{&1 | speed: 4})
+      assert Doppelgang.Characteristics.power(s, State.permanent(s, bot)) == 2
+    end
+
+    test "max speed gives Zahur its triggered ability" do
+      {s, first, _} = start()
+      {_zahur, s} = put(s, first, "Zahur, Glory's Past")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      s = main(s, first)
+      s = s |> State.destroy(State.permanent(s, bears)) |> resolve_triggers()
+      assert named(s, "Zombie") == []
+      {bears, s} = put(s, first, "Grizzly Bears")
+      s = State.update_player(s, first, &%{&1 | speed: 4})
+      s = s |> State.destroy(State.permanent(s, bears)) |> resolve_triggers()
+      assert [%{tapped: true}] = named(s, "Zombie")
+    end
+  end
+
+  describe "saddle (702.171)" do
+    test "saddled by tapping other creatures with enough power; then its attack trigger" do
+      {s, first, _} = start()
+      {ox, s} = put(s, first, "Bulwark Ox")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      s = s |> pass_until(at(3, :main1))
+      saddle = {:activate, ox, 1}
+      assert saddle in options(s)
+      s = s |> act!(saddle) |> act!({:tap, bears}) |> resolve()
+      assert State.permanent(s, ox).saddled
+      s = s |> pass_until(&(&1.step == :declare_attackers)) |> attack([ox])
+      s = s |> act!({:target, {:permanent, ox}}) |> resolve()
+      assert counters(s, ox) == 1
+      s = pass_until(s, at(4, :upkeep))
+      refute State.permanent(s, ox).saddled
+    end
+
+    test "no trigger when it attacks unsaddled" do
+      {s, first, _} = start()
+      {ox, s} = put(s, first, "Bulwark Ox")
+      s = s |> to_attacks() |> attack([ox])
+      assert s.stack == []
+    end
+
+    test "Ornery Tumblewagg doubles the +1/+1 counters on its target" do
+      {s, first, _} = start()
+      {wagg, s} = put(s, first, "Ornery Tumblewagg")
+      {bears, s} = put(s, first, "Grizzly Bears", counters: %{p1p1: 3})
+      # "At the beginning of combat on your turn, put a +1/+1 counter on target creature."
+      target? = &(decision(&1).kind == :target)
+      s = s |> pass_until(target?) |> act!({:target, {:permanent, bears}}) |> resolve()
+      assert counters(s, bears) == 4
+      s = pass_until(s, &(&1.turn == 3 and target?.(&1)))
+      s = s |> act!({:target, {:permanent, bears}}) |> resolve()
+      s = State.update_permanent(s, wagg, &%{&1 | saddled: true})
+      s = s |> pass_until(&(&1.step == :declare_attackers)) |> attack([wagg])
+      s = s |> act!({:target, {:permanent, bears}}) |> resolve()
+      assert counters(s, bears) == 10
+    end
+  end
+
   test "partner and companion do nothing in a game (702.124a, 702.139a)" do
     assert %{keywords: [:reach]} = Card.get("Halana, Kessig Ranger")
   end

@@ -185,7 +185,9 @@ defmodule Doppelgang.Turn do
   # gained until end of turn goes back (layer 2): the permanent's controller changes, so
   # it's summoning sick until its controller's next turn (302.6).
   def finish_cleanup(%State{} = s) do
-    battlefield = for o <- s.battlefield, do: %{o | damage: 0, deathtouched: false}
+    battlefield =
+      for o <- s.battlefield, do: %{o | damage: 0, deathtouched: false, saddled: false}
+
     returned = for %{control: p, object: id} <- s.effects, do: {id, p}
 
     battlefield =
@@ -272,7 +274,7 @@ defmodule Doppelgang.Turn do
     with {[], s} <- destroy_creatures(s),
          {[], s} <- detach(s),
          {[], s} <- finish_sagas(s) do
-      s |> remove_tokens() |> annihilate_counters() |> check_players()
+      s |> remove_tokens() |> annihilate_counters() |> speed() |> check_players()
     else
       # 603.2: what these actions did triggers abilities from the game as it is now.
       {_changed, s} -> s |> Triggers.detect() |> check_state_based_actions()
@@ -421,6 +423,26 @@ defmodule Doppelgang.Turn do
     toughness <= 0 or
       ((o.damage >= toughness or (o.deathtouched and o.damage > 0)) and
          not Characteristics.has?(s, o, :indestructible))
+  end
+
+  # 702.179a: "Start your engines!": a player with no speed who controls a permanent with it
+  # has speed 1. 702.179c (taken as done at once rather than as a triggered ability):
+  # "whenever one or more opponents lose life during your turn, if your speed is less than
+  # 4, your speed increases by 1. This ability triggers only once each turn."
+  defp speed(s) do
+    s =
+      Enum.reduce(s.battlefield, s, fn o, s ->
+        if :start_your_engines in o.card.keywords and State.player(s, o.controller).speed == nil,
+          do: State.update_player(s, o.controller, &%{&1 | speed: 1}),
+          else: s
+      end)
+
+    active = State.player(s, s.active)
+
+    if active.speed in 1..3 and active.speed_turn != s.turn and
+         State.opponent_lost_life?(s, s.active),
+       do: State.update_player(s, s.active, &%{&1 | speed: &1.speed + 1, speed_turn: s.turn}),
+       else: s
   end
 
   # 704.5a: a player with 0 or less life loses. 704.5b: a player who drew from an empty

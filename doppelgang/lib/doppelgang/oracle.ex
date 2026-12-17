@@ -583,29 +583,43 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^LEVEL (\d+)(?:-(\d+)|\+)\n(\d+)\/(\d+)((?:\n.+)*)$/, line) ->
         [_, from, to, power, toughness, abilities] = match
         to = if to == "", do: :infinity, else: String.to_integer(to)
+        condition = {:counters_between, :level, String.to_integer(from), to}
+        {[static], gained_tokens} = conditional_abilities(abilities, condition)
+        static = Map.put(static, :base, {String.to_integer(power), String.to_integer(toughness)})
+        {add(card, :statics, [static]), spell_text, Map.merge(tokens, gained_tokens)}
 
-        {gained, [], gained_tokens} =
-          abilities
-          |> String.split("\n", trim: true)
-          |> Enum.reduce({%{}, [], %{}}, &line(&1, false, &2))
+      # 702.179d: "Max speed — [ability]": it has the ability as long as its controller's
+      # speed is 4.
+      match = Regex.run(~r/^Max speed — (.+)$/, line) ->
+        {statics, gained_tokens} = conditional_abilities(Enum.at(match, 1), :max_speed)
 
-        if Map.drop(gained, [:keywords, :abilities, :triggers]) != %{},
-          do: throw({:unsupported, line})
-
-        static =
-          Map.merge(
-            %{
-              affects: :self,
-              condition: {:counters_between, :level, String.to_integer(from), to},
-              power: 0,
-              toughness: 0,
-              base: {String.to_integer(power), String.to_integer(toughness)},
-              keywords: Map.get(gained, :keywords, [])
-            },
-            Map.take(gained, [:abilities, :triggers])
+        statics =
+          Enum.reject(
+            statics,
+            &(&1 == %{affects: :self, condition: :max_speed, power: 0, toughness: 0, keywords: []})
           )
 
-        {add(card, :statics, [static]), spell_text, Map.merge(tokens, gained_tokens)}
+        {add(card, :statics, statics), spell_text, Map.merge(tokens, gained_tokens)}
+
+      # 702.179a: "Start your engines!" (`Doppelgang.Turn` gives its controller a speed).
+      line == "Start your engines!" ->
+        {add(card, :keywords, [:start_your_engines]), spell_text, tokens}
+
+      # Increment: "whenever you cast a spell, if the amount of mana you spent is greater
+      # than this creature's power or toughness, put a +1/+1 counter on this creature".
+      line == "Increment" ->
+        increment =
+          on("you cast a spell")
+          |> trigger([], [{:put_counters, :p1p1, 1, :source}])
+          |> Map.put(:condition, {:spent_more_than, :power_or_toughness})
+
+        {add(card, :triggers, [increment]), spell_text, tokens}
+
+      # 702.135a: afterlife N, "when this permanent is put into a graveyard from the
+      # battlefield, create N 1/1 white and black Spirit creature tokens with flying".
+      match = Regex.run(~r/^Afterlife (\d+)$/, line) ->
+        {trigger, afterlife_tokens} = afterlife(String.to_integer(Enum.at(match, 1)))
+        {add(card, :triggers, [trigger]), spell_text, Map.merge(tokens, afterlife_tokens)}
 
       # 702.33a: kicker, an optional additional cost.
       match = Regex.run(~r/^Kicker ((?:\{[^}]+\})+)$/, line) ->
@@ -903,6 +917,20 @@ defmodule Doppelgang.Oracle do
 
         {add(card, :abilities, [crew]), spell_text, tokens}
 
+      # 702.171a: saddle N, "tap any number of other untapped creatures you control with
+      # total power N or more: this permanent becomes saddled until end of turn. Saddle only
+      # as a sorcery." (The same cost as crew's.)
+      match = Regex.run(~r/^Saddle (\d+)$/, line) ->
+        saddle = %{
+          kind: :activated,
+          cost: [{:crew, String.to_integer(Enum.at(match, 1))}],
+          targets: [],
+          effects: [{:saddle}],
+          sorcery: true
+        }
+
+        {add(card, :abilities, [saddle]), spell_text, tokens}
+
       # 702.184a: station, "tap another creature you control: put charge counters equal to
       # its power on this permanent. Station only as a sorcery."
       line == "Station" ->
@@ -1126,8 +1154,26 @@ defmodule Doppelgang.Oracle do
 
       # 604.2: a static ability of an Aura or Equipment, on what it's attached to.
       match = Regex.run(~r/^(?:Enchanted|Equipped) (?:creature|permanent) (.+)$/, line) ->
-        static = static(Enum.at(match, 1))
-        {Map.update(card, :static, static, &merge_static(&1, static)), spell_text, tokens}
+        # 702.135a: "and has afterlife 1", a triggered ability it gains.
+        {what, gained, gained_tokens} =
+          case Regex.run(~r/^(.+) and has afterlife (\d+)\.$/, Enum.at(match, 1)) do
+            [_, what, n] ->
+              {trigger, afterlife_tokens} = afterlife(String.to_integer(n))
+              {what, [trigger], afterlife_tokens}
+
+            nil ->
+              {Enum.at(match, 1), [], %{}}
+          end
+
+        static = static(what)
+
+        static =
+          if gained == [],
+            do: static,
+            else: Map.update(static, :triggers, gained, &(&1 ++ gained))
+
+        {Map.update(card, :static, static, &merge_static(&1, static)), spell_text,
+         Map.merge(tokens, gained_tokens)}
 
       # 702.29a, 702.29e: cycling and landcycling, abilities of the card in hand.
       match = Regex.run(~r/^(?:(\w+|Basic land)c|C)ycling ((?:\{[^}]+\})+)$/, line) ->
@@ -1351,6 +1397,51 @@ defmodule Doppelgang.Oracle do
   end
 
   defp add(card, key, items), do: Map.update(card, key, items, &(&1 ++ items))
+
+  # Abilities a permanent has only while a condition holds (a leveler's striation, "Max
+  # speed — ..."), read from their lines (after newlines), as its own static abilities: one
+  # giving the keywords, triggered and activated abilities, and any static abilities among
+  # them with the condition too.
+  defp conditional_abilities(text, condition) do
+    {gained, [], tokens} =
+      text
+      |> String.split("\n", trim: true)
+      |> Enum.reduce({%{}, [], %{}}, &line(&1, false, &2))
+
+    if Map.drop(gained, [:keywords, :abilities, :triggers, :statics]) != %{},
+      do: throw({:unsupported, text})
+
+    statics =
+      for static <- Map.get(gained, :statics, []) do
+        if static.affects != :self or static.condition != nil, do: throw({:unsupported, text})
+        %{static | condition: condition}
+      end
+
+    granted =
+      Map.merge(
+        %{
+          affects: :self,
+          condition: condition,
+          power: 0,
+          toughness: 0,
+          keywords: Map.get(gained, :keywords, [])
+        },
+        Map.take(gained, [:abilities, :triggers])
+      )
+
+    {[granted | statics], tokens}
+  end
+
+  # 702.135a: afterlife N.
+  defp afterlife(n) do
+    tokens =
+      if n == 1,
+        do: "a 1/1 white and black Spirit creature token",
+        else: "#{n} 1/1 white and black Spirit creature tokens"
+
+    ctx = effect("create #{tokens} with flying")
+    {trigger(on("~ is put into a graveyard from the battlefield"), [], ctx.effects), ctx.tokens}
+  end
 
   # "[Cost], Discard this card: Draw a card", or for landcycling, "Search your library for
   # a [type] card, reveal it, put it into your hand, then shuffle".
@@ -3008,6 +3099,13 @@ defmodule Doppelgang.Oracle do
         inner = clause(then, %{ctx | effects: []})
         effect = {:may, [{:pay_life, String.to_integer(n)}], [], inner.effects}
         emit(%{inner | effects: ctx.effects}, effect)
+
+      # 701.10e: doubling the number of a kind of counters on a permanent puts that many more
+      # on it.
+      match = Regex.run(~r/^double the number of (\S+) counters on (.+)$/, text) ->
+        [_, kind, object] = match
+        {what, ctx} = object(object, ctx)
+        emit(ctx, {:double_counters, counter_kind(kind), what})
 
       # Iron Apprentice: the counters it had as it last existed (603.10a).
       match = Regex.run(~r/^put those counters on (.+)$/, text) ->

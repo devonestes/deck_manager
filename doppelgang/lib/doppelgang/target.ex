@@ -50,7 +50,7 @@ defmodule Doppelgang.Target do
     * `:another`: not the ability's own source ("another target creature")
     * `:attacking_or_blocking`, `:attacking`, `:blocking`
     * `:tapped`, `:untapped`
-    * `{:counter, kind}`: with a counter of that kind on it
+    * `{:counter, kind}`: with a counter of that kind on it (`:any`: any counter)
     * `{:max_power, n}`, `{:max_mana_value, n}`: "with power n or less";
       `{:min_power, n}`: "with power n or greater"
       `{:mana_value, n}`: "with mana value X", `n` being `:x` until X is chosen
@@ -404,6 +404,7 @@ defmodule Doppelgang.Target do
   defp holds?(_game, _o, {:controller, nil}, _caster, _source), do: false
   defp holds?(_game, o, :another, _caster, source), do: o.id != source
   defp holds?(_game, o, :tapped, _caster, _source), do: o.tapped
+  defp holds?(_game, o, {:counter, :any}, _caster, _source), do: map_size(o.counters) > 0
   defp holds?(_game, o, {:counter, kind}, _caster, _source), do: Map.get(o.counters, kind, 0) > 0
 
   defp holds?(game, o, :attacking_or_blocking, _caster, _source),

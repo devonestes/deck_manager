@@ -22,6 +22,7 @@ defmodule Doppelgang.Condition do
     * `:controlled_by_you`: they control the object
     * `:enchanting_yours`: the object (an Aura) enchants a permanent they control
     * `{:counters_at_least, kind, n}`: the object has n or more of those counters
+    * `:max_speed`: the player's speed is 4 (702.179d)
     * `{:counters_between, kind, n, m}`: from n to m of them (`m` may be
       `:infinity`)
     * `:cast`: the object (a permanent) was cast ("if you cast it");
@@ -135,6 +136,10 @@ defmodule Doppelgang.Condition do
 
   def holds?(_game, {:counters_at_least, kind, n}, _player, object),
     do: Map.get(object.counters, kind, 0) >= n
+
+  # 702.179d: "max speed": its controller's speed is 4.
+  def holds?(game, :max_speed, player, _object),
+    do: Map.get(game.players[player], :speed) == 4
 
   def holds?(_game, {:counters_between, kind, n, m}, _player, object) do
     count = Map.get(object.counters, kind, 0)

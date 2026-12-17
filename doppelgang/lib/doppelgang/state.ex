@@ -136,6 +136,17 @@ defmodule Doppelgang.State do
   @doc "The events of the current turn, newest first (for \"this turn\" conditions)."
   def this_turn(%{events: events}), do: Enum.take_while(events, &(not match?({:turn, _, _}, &1)))
 
+  @doc "Whether an opponent of `p` lost life this turn (from damage, paying it or losing it)."
+  def opponent_lost_life?(s, p) do
+    s
+    |> this_turn()
+    |> Enum.any?(fn
+      {kind, q, n} when kind in [:lose_life, :pay_life] -> q != p and n > 0
+      {kind, _, {:player, q}, n} when kind in [:damage, :combat_damage] -> q != p and n > 0
+      _ -> false
+    end)
+  end
+
   def hand(s, p), do: player(s, p).hand
 
   def permanent(s, id), do: Enum.find(s.battlefield, &(&1.id == id))

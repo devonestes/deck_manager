@@ -48,7 +48,19 @@ defmodule Doppelgang.Oracle.TriggerTest do
              {:ok, [{:counters_put, :self, %{counter: :p1p1}}]}
 
     assert Trigger.read("~ enters tapped") == :error
-    assert Trigger.read("~ attacks while saddled") == :error
+
+    assert Trigger.read("~ attacks while saddled") ==
+             {:ok, [{:attacks, :self, %{saddled: true}}]}
+
+    assert Trigger.read("~ attacks with another creature with greater power") ==
+             {:ok,
+              [
+                {:attacks, :self,
+                 %{with: {:creature, [:another, {:power_than_source, :greater}]}}}
+              ]}
+
+    assert Trigger.read("~ trains") == {:ok, [{:trains, :self, %{}}]}
+    assert Trigger.read("~ attacks while crewed") == :error
     assert Trigger.read("~ deals combat damage to a creature") == :error
   end
 

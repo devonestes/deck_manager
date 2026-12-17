@@ -210,15 +210,7 @@ defmodule Doppelgang.Casting do
       )
 
   # 702.137a: spectacle, "if an opponent lost life this turn".
-  defp condition?(s, p, :opponent_lost_life) do
-    s
-    |> State.this_turn()
-    |> Enum.any?(fn
-      {kind, q, n} when kind in [:lose_life, :pay_life] -> q != p and n > 0
-      {kind, _, {:player, q}, n} when kind in [:damage, :combat_damage] -> q != p and n > 0
-      _ -> false
-    end)
-  end
+  defp condition?(s, p, :opponent_lost_life), do: State.opponent_lost_life?(s, p)
 
   # 601.2c: for a modal spell, some choice of modes whose targets can all be chosen and
   # whose costs (escalate, spree) can be paid.

@@ -62,7 +62,9 @@ defmodule Doppelgang.View do
              lands_played: player.lands_played,
              mulligans: player.mulligans,
              drew_from_empty: player.drew_from_empty,
-             energy: player.energy
+             energy: player.energy,
+             speed: player.speed,
+             speed_turn: player.speed_turn
            }}
         end)
     }

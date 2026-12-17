@@ -1446,6 +1446,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:grant, _keywords, i}), do: i
   defp target_index({:put_counters, _kind, _n, i}), do: i
   defp target_index({:train}), do: :source
+  defp target_index({:saddle}), do: :source
   defp target_index({:destroy, i}), do: i
   defp target_index({:exile, i}), do: i
   defp target_index({:return_to_hand, i}), do: i
@@ -1458,6 +1459,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:delayed, _trigger}), do: :you
   defp target_index({:pay_life, _n}), do: :you
   defp target_index({:move_counters, i}), do: i
+  defp target_index({:double_counters, _kind, i}), do: i
   defp target_index({:provoke, i}), do: i
   defp target_index({:adapt, _n}), do: :source
   defp target_index({:untap, i}), do: i
@@ -1795,6 +1797,17 @@ defmodule Doppelgang.Resolution do
 
   defp apply_effect(s, {:put_counters, kind, n, _}, _spell, {:permanent, id}),
     do: add_counters(s, id, kind, n)
+
+  defp apply_effect(s, {:double_counters, kind, _}, _spell, {:permanent, id}) do
+    case Map.get(State.permanent(s, id).counters, kind, 0) do
+      0 -> s
+      n -> add_counters(s, id, kind, n)
+    end
+  end
+
+  # 702.171b: saddled until end of turn (`Doppelgang.Turn` clears it in the cleanup step).
+  defp apply_effect(s, {:saddle}, _spell, {:permanent, id}),
+    do: s |> State.update_permanent(id, &%{&1 | saddled: true}) |> State.event({:saddled, id})
 
   # 702.149a, 702.149d: training puts a +1/+1 counter on it, and so it trains.
   defp apply_effect(s, {:train}, _spell, {:permanent, id}),

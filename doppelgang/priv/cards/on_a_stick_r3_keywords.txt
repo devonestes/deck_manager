@@ -37,3 +37,39 @@ LEVEL 2-3
 LEVEL 4+
 4/4
 {B}, {T}: Target creature gets -4/-4 until end of turn.
+
+Indebted Spirit {W}
+Enchantment Creature — Spirit 1/1
+Bestow {2}{W} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)
+Afterlife 1 (When this permanent is put into a graveyard from the battlefield, create a 1/1 white and black Spirit creature token with flying.)
+Enchanted creature gets +1/+1 and has afterlife 1.
+
+Cuboid Colony {G}{U}
+Creature — Insect 1/1
+Flash
+Flying, trample
+Increment (Whenever you cast a spell, if the amount of mana you spent is greater than this creature's power or toughness, put a +1/+1 counter on this creature.)
+
+Nesting Bot {W}
+Artifact Creature — Robot 1/1
+Start your engines! (If you have no speed, it starts at 1. It increases once on each of your turns when an opponent loses life. Max speed is 4.)
+When this creature dies, create a 1/1 colorless Servo artifact creature token.
+Max speed — This creature gets +1/+0.
+
+Zahur, Glory's Past {W}{B}
+Legendary Creature — Zombie Cat Warrior 3/2
+Start your engines! (If you have no speed, it starts at 1. It increases once on each of your turns when an opponent loses life. Max speed is 4.)
+Sacrifice another creature: Surveil 1. Activate only once each turn.
+Max speed — Whenever a nontoken creature you control dies, create a tapped 2/2 black Zombie creature token.
+
+Bulwark Ox {1}{W}
+Creature — Ox Mount 2/2
+Whenever this creature attacks while saddled, put a +1/+1 counter on target creature.
+Sacrifice this creature: Creatures you control with counters on them gain hexproof and indestructible until end of turn.
+Saddle 1 (Tap any number of other creatures you control with total power 1 or more: This Mount becomes saddled until end of turn. Saddle only as a sorcery.)
+
+Ornery Tumblewagg {2}{G}
+Creature — Brushwagg Mount 2/2
+At the beginning of combat on your turn, put a +1/+1 counter on target creature.
+Whenever this creature attacks while saddled, double the number of +1/+1 counters on target creature.
+Saddle 2 (Tap any number of other creatures you control with total power 2 or more: This Mount becomes saddled until end of turn. Saddle only as a sorcery.)

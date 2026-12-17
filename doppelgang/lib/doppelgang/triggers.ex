@@ -89,7 +89,8 @@ defmodule Doppelgang.Triggers do
           source: &1.source,
           controller: &1.controller,
           condition: Map.get(&1.trigger, :condition),
-          subject: Map.get(&1, :subject)
+          subject: Map.get(&1, :subject),
+          amount: Map.get(&1, :amount)
         })
       )
 
@@ -399,6 +400,7 @@ defmodule Doppelgang.Triggers do
       (not Map.get(opts, :untapped, false) or Map.get(info, :untapped, false)) and
       Map.get(opts, :counter) in [nil, Map.get(info, :counter)] and
       attacks_with?(s, Map.get(opts, :with), info, l) and
+      (not Map.get(opts, :saddled, false) or Map.get(info, :saddled, false)) and
       (Map.get(opts, :turn) != :opponents or s.active != l.controller)
   end
 
@@ -471,7 +473,7 @@ defmodule Doppelgang.Triggers do
     for {id, _name} <- attackers,
         o = State.permanent(s, id),
         o != nil,
-        do: occurrence([:attacks], o, %{attackers: ids})
+        do: occurrence([:attacks], o, %{attackers: ids, saddled: o.saddled})
   end
 
   # 702.149d: a creature trains as its training ability puts a counter on it.
@@ -777,6 +779,19 @@ defmodule Doppelgang.Triggers do
     me != nil and it != nil and
       (Characteristics.power(s, it) > Characteristics.power(s, me) or
          Characteristics.toughness(s, it) > Characteristics.toughness(s, me))
+  end
+
+  # Increment: "if the amount of mana you spent is greater than this creature's power or
+  # toughness".
+  def condition_holds?(s, %{condition: {:spent_more_than, :power_or_toughness}} = ability) do
+    case State.permanent(s, ability.source) do
+      nil ->
+        false
+
+      me ->
+        n = Map.get(ability, :amount) || 0
+        n > Characteristics.power(s, me) or n > Characteristics.toughness(s, me)
+    end
   end
 
   def condition_holds?(s, %{condition: condition, source: source} = ability) do

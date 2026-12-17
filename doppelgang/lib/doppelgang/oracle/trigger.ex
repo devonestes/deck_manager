@@ -15,7 +15,7 @@ defmodule Doppelgang.Oracle.Trigger do
                | ("enchanted" | "equipped") "creature"
                | object                (`Doppelgang.Oracle.Object`)
       verb    := ("enters" | "enter") ["the battlefield"] ["tapped" | "untapped"]
-               | "dies" | "attacks" ["with" object] | "trains"
+               | "dies" | "attacks" ["with" object | "while saddled"] | "trains"
                | "blocks" | "becomes blocked" | "becomes tapped"
                | "leaves the battlefield"
                | "is put into a graveyard from the battlefield"
@@ -48,7 +48,8 @@ defmodule Doppelgang.Oracle.Trigger do
       damage's recipient), `untapped: true`, `counter: kind`,
       `turn: :opponents`, `targets: :self` ("a spell that targets ~"),
       `with: requirement` ("attacks with another creature with greater
-      power": 702.149a, another attacker meeting it)
+      power": 702.149a, another attacker meeting it), `saddled: true`
+      ("attacks while saddled", 702.171b)
 
   "~ enters or attacks" is `[{:enters, :self, %{}}, {:attacks, :self, %{}}]`.
   """
@@ -213,6 +214,10 @@ defmodule Doppelgang.Oracle.Trigger do
     with {:ok, object, rest} <- Object.parse(rest), do: {:ok, {:attacks_with, object}, rest}
   end
 
+  defp verb([{:word, w}, {:word, "while"}, {:word, "saddled"} | rest])
+       when w in ["attacks", "attack"],
+       do: {:ok, :attacks_saddled, rest}
+
   defp verb([{:word, w} | rest]) when w in ["attacks", "attack"], do: {:ok, :attacks, rest}
 
   # 702.149d: "whenever this creature trains", as its training ability puts a counter on it.
@@ -331,6 +336,7 @@ defmodule Doppelgang.Oracle.Trigger do
       {:enters, :tapped} -> :error
       {:counters_put, kind} -> {:ok, :counters_put, %{counter: kind}}
       {:attacks_with, object} -> attacks_with(object)
+      :attacks_saddled -> {:ok, :attacks, %{saddled: true}}
       {:dealt_damage, kind} -> {:ok, :dealt_damage, damage(kind, %{})}
       {:deals_damage, kind, nil} -> {:ok, :deals_damage, damage(kind, %{})}
       {:deals_damage, kind, to} -> {:ok, :deals_damage, damage(kind, %{to: to})}
