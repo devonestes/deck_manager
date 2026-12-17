@@ -1394,6 +1394,10 @@ defmodule Doppelgang.Oracle do
       "can't block" ->
         [:cant_block]
 
+      # 509.1b: a restriction on how it's blocked, like menace (702.110b).
+      "can't be blocked except by three or more creatures" ->
+        [{:min_blockers, 3}]
+
       "can't attack" ->
         [:cant_attack]
 
@@ -1553,7 +1557,7 @@ defmodule Doppelgang.Oracle do
 
   defp static_ability(line, during, affects, rest) do
     case Regex.run(
-           ~r/^(#{@static_subject}) ((?:gets|has|have|can block) .+?|can't be blocked)(?: as long as (.+))?\.$/,
+           ~r/^(#{@static_subject}) ((?:gets|has|have|can block) .+?|can't be blocked(?: except by three or more creatures)?)(?: as long as (.+))?\.$/,
            rest
          ) do
       [_, subject, what | condition] ->

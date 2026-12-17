@@ -86,3 +86,8 @@ Flash
 Flying
 Whenever an artifact creature you control deals combat damage to a player, draw a card.
 
+Troll of Khazad-dûm {5}{B}
+Creature — Troll 6/5
+This creature can't be blocked except by three or more creatures.
+Swampcycling {1} ({1}, Discard this card: Search your library for a Swamp card, reveal it, put it into your hand, then shuffle.)
+

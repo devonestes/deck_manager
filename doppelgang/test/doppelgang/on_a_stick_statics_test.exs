@@ -260,4 +260,30 @@ defmodule Doppelgang.OnAStickStaticsTest do
       assert hand_size(s, first) == hand + 1
     end
   end
+
+  describe "can't be blocked except by three or more creatures (509.1b)" do
+    test "two creatures can't block Troll of Khazad-dûm" do
+      {s, first, second} = start()
+      {troll, s} = put(s, first, "Troll of Khazad-dûm")
+      {_a, s} = put(s, second, "Grizzly Bears")
+      {_b, s} = put(s, second, "Grizzly Bears")
+      s = s |> to_attacks() |> attack([troll])
+      refute decision(s).kind == :block and options(s) != [:done]
+      assert s |> finish_combat() |> life(second) == 14
+    end
+
+    test "once one creature blocks it, two more must" do
+      {s, first, second} = start()
+      {troll, s} = put(s, first, "Troll of Khazad-dûm")
+      {a, s} = put(s, second, "Grizzly Bears")
+      {b, s} = put(s, second, "Grizzly Bears")
+      {c, s} = put(s, second, "Grizzly Bears")
+      s = s |> to_attacks() |> attack([troll]) |> act!({:block, a, troll})
+      refute :done in options(s)
+      s = act!(s, {:block, b, troll})
+      assert options(s) == [{:block, c, troll}]
+      s = s |> act!({:block, c, troll})
+      assert :done in options(s)
+    end
+  end
 end
