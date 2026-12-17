@@ -1806,7 +1806,21 @@ defmodule Doppelgang.Oracle do
   # "that card" when an enchanted creature dies is that creature's.
   defp trigger_overrides(events) do
     case events do
-      [e] when e in [:combat_damage_to_player, :opponent_draws, :opponent_creature_dies] ->
+      [e]
+      when e in [
+             :combat_damage_to_player,
+             :damage_to_opponent,
+             :opponent_draws,
+             :opponent_creature_dies,
+             :opponent_dealt_noncombat_damage
+           ] ->
+        %{player: :each_opponent}
+
+      [{e, _}]
+      when e in [
+             :yours_deal_combat_damage_to_player,
+             :one_or_more_yours_deal_combat_damage_to_player
+           ] ->
         %{player: :each_opponent}
 
       [e] when e in [:dies, :put_into_graveyard] ->
