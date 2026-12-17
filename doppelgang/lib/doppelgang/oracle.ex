@@ -1608,6 +1608,8 @@ defmodule Doppelgang.Oracle do
   defp events("~ enters or leaves the battlefield"), do: [:enters, :leaves]
   defp events("~ exploits a creature"), do: [:exploits]
 
+  defp events("you sacrifice a Treasure"), do: [{:you_sacrifice, {:subtype, :treasure}}]
+
   defp events("you sacrifice another Eldrazi"),
     do: [{:you_sacrifice_another, {:subtype, :eldrazi}}]
 
@@ -1907,6 +1909,17 @@ defmodule Doppelgang.Oracle do
 
       text in ["~'s power", "its power"] ->
         :source_power
+
+      match = Regex.run(~r/^the number of (\S+) counters on ~$/, text) ->
+        {:source_counters, counter_kind(Enum.at(match, 1))}
+
+      # With two players, the opponent if you attacked this turn.
+      text == "the number of opponents you attacked this turn" ->
+        {:if, :you_attacked_this_turn, 1}
+
+      match = Regex.run(~r/^the number of creatures you control with power (\d+) or less$/, text) ->
+        n = String.to_integer(Enum.at(match, 1))
+        {:count, {:creature, [{:controller, :you}, {:max_power, n}]}}
 
       match = Regex.run(~r/^the number of (.+?) (you control|on the battlefield)$/, text) ->
         [_, nouns, whose] = match

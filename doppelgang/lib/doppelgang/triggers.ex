@@ -630,6 +630,7 @@ defmodule Doppelgang.Triggers do
   defp your_attacker?(_s, _when, _attacker), do: false
 
   defp sacrificed?(:you_sacrifice, _card, _other?), do: true
+  defp sacrificed?({:you_sacrifice, {:subtype, type}}, card, _other?), do: type in card.subtypes
   defp sacrificed?(:you_sacrifice_another, _card, other?), do: other?
 
   defp sacrificed?({:you_sacrifice_another, {:subtype, type}}, card, other?),

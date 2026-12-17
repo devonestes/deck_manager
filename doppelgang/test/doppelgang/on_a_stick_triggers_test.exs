@@ -159,4 +159,40 @@ defmodule Doppelgang.OnAStickTriggersTest do
       assert Enum.any?(s.battlefield, &(&1.card.name == "Grizzly Bears"))
     end
   end
+
+  describe "attack triggers with amounts" do
+    test "Arabella: X is the number of creatures you control with power 2 or less" do
+      {s, first, second} = start()
+      {arabella, s} = put(s, first, "Arabella, Abandoned Doll")
+      {_bears, s} = put(s, first, "Grizzly Bears")
+      {_angel, s} = put(s, first, "Serra Angel")
+      s = s |> to_attacks() |> act!({:attack, arabella}) |> act!(:done) |> resolve()
+      assert life(s, second) == 20 - 2
+      assert life(s, first) == 20 + 2
+    end
+
+    test "Kurn: X is the number of opponents you attacked this turn (one)" do
+      {s, first, _second} = start()
+      {kurn, s} = put(s, first, "Kurn, Son of Mogh")
+      s = s |> to_attacks()
+      hand = length(State.hand(s, first))
+      s = s |> act!({:attack, kurn}) |> act!(:done) |> resolve()
+      assert length(State.hand(s, first)) == hand + 1
+      assert life(s, first) == 19
+    end
+
+    test "Captain Lannery Storm: +1/+0 whenever you sacrifice a Treasure" do
+      {s, first, _second} = start()
+      {storm, s} = put(s, first, "Captain Lannery Storm")
+      s = s |> to_attacks() |> act!({:attack, storm}) |> act!(:done) |> resolve()
+      [treasure] = for o <- s.battlefield, o.card.name == "Treasure", do: o.id
+      [ability | _] = for {:activate, ^treasure, _} = a <- options(s), do: a
+      s = s |> act!(ability)
+      s = if decision(s).kind == :choose_colour, do: act!(s, hd(options(s))), else: s
+      # A mana ability's trigger waits until a player next receives priority (603.3).
+      s = s |> act!(:pass) |> resolve()
+      o = State.permanent(s, storm)
+      assert Doppelgang.Characteristics.power(s, o) == 3
+    end
+  end
 end

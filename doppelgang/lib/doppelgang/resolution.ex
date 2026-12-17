@@ -1046,6 +1046,16 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  defp amount(s, spell, {:source_counters, kind}) do
+    case State.permanent(s, spell.ability && spell.ability.source) do
+      nil -> 0
+      o -> Map.get(o.counters, kind, 0)
+    end
+  end
+
+  defp amount(s, spell, {:if, condition, n}),
+    do: if(Condition.holds?(s, condition, spell.controller), do: n, else: 0)
+
   defp amount(s, spell, {:plus, n, amount}), do: n + amount(s, spell, amount)
   defp amount(s, spell, {:times, n, amount}), do: n * amount(s, spell, amount)
 

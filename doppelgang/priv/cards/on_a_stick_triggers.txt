@@ -73,3 +73,18 @@ Creature — Demon 5/4
 Flying
 Whenever you cycle or discard another card, put a -1/-1 counter on each creature your opponents control.
 Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Arabella, Abandoned Doll {R}{W}
+Legendary Artifact Creature — Toy 1/3
+Whenever Arabella attacks, it deals X damage to each opponent and you gain X life, where X is the number of creatures you control with power 2 or less.
+
+Captain Lannery Storm {2}{R}
+Legendary Creature — Human Pirate 2/2
+Haste
+Whenever Captain Lannery Storm attacks, create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+Whenever you sacrifice a Treasure, Captain Lannery Storm gets +1/+0 until end of turn.
+
+Kurn, Son of Mogh {2}{B}
+Legendary Creature — Klingon Warrior Officer 2/3
+Deathtouch
+Battlefront — Whenever Kurn attacks, you draw X cards and lose X life, where X is the number of opponents you attacked this turn.
