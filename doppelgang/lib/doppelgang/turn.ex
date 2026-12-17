@@ -53,6 +53,7 @@ defmodule Doppelgang.Turn do
         attackers: [],
         blocks: [],
         first_strikers: [],
+        extra_combats: 0,
         last_known: %{}
     }
     |> State.event({:turn, turn, player})
@@ -76,10 +77,21 @@ defmodule Doppelgang.Turn do
 
     case next_step(s) do
       # 514.3a: players had priority in the cleanup step, so another one follows.
-      _ when s.step == :cleanup -> enter(s, :cleanup)
-      nil -> begin_turn(s, State.next_player(s, s.active))
-      :end -> s |> end_copies(:end_step) |> enter(:end)
-      step -> enter(s, step)
+      _ when s.step == :cleanup ->
+        enter(s, :cleanup)
+
+      # 500.8: an additional combat phase directly after this one.
+      _ when s.step == :end_of_combat and s.extra_combats > 0 ->
+        enter(%{s | extra_combats: s.extra_combats - 1}, :beginning_of_combat)
+
+      nil ->
+        begin_turn(s, State.next_player(s, s.active))
+
+      :end ->
+        s |> end_copies(:end_step) |> enter(:end)
+
+      step ->
+        enter(s, step)
     end
   end
 
@@ -206,6 +218,7 @@ defmodule Doppelgang.Turn do
   everyone passes, there's another cleanup step.
   """
   #
+  # Damage isn't removed from a permanent with `:keeps_damage`.
   # Effects that last "until your next turn" (detain) stay until that turn begins. Control
   # gained until end of turn goes back (layer 2): the permanent's controller changes, so
   # it's summoning sick until its controller's next turn (302.6).
@@ -213,7 +226,11 @@ defmodule Doppelgang.Turn do
     s = end_copies(s, :end_of_turn)
 
     battlefield =
-      for o <- s.battlefield, do: %{o | damage: 0, deathtouched: false, saddled: false}
+      for o <- s.battlefield do
+        if Characteristics.has?(s, o, :keeps_damage),
+          do: %{o | saddled: false},
+          else: %{o | damage: 0, deathtouched: false, saddled: false}
+      end
 
     returned = for %{control: p, object: id} <- s.effects, do: {id, p}
 

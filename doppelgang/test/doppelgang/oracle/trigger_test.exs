@@ -5,6 +5,7 @@ defmodule Doppelgang.Oracle.TriggerTest do
 
   test "times" do
     assert Trigger.read("the beginning of your upkeep") == {:ok, [:your_upkeep]}
+    assert Trigger.read("the beginning of each player's draw step") == {:ok, [:draw_step]}
     assert Trigger.read("the beginning of each upkeep") == {:ok, [:upkeep]}
     assert Trigger.read("the beginning of your end step") == {:ok, [:your_end_step]}
     assert Trigger.read("the beginning of each end step") == {:ok, [:end_step]}
@@ -39,10 +40,33 @@ defmodule Doppelgang.Oracle.TriggerTest do
     assert Trigger.read("~ deals combat damage to a player") ==
              {:ok, [{:deals_damage, :self, %{damage: :combat, to: :player}}]}
 
+    assert Trigger.read("another player casts a spell from anywhere other than their hand") ==
+             {:ok, [{:cast, {:spell, [{:controller, :opponent}]}, %{not_from: :hand}}]}
+
+    assert Trigger.read("~ attacks for the first time each turn") ==
+             {:ok, [{:attacks, :self, %{nth: 1}}]}
+
+    assert Trigger.read("~ deals combat damage to a player or planeswalker") ==
+             {:ok, [{:deals_damage, :self, %{damage: :combat, to: :player}}]}
+
     assert Trigger.read("~ deals combat damage") ==
              {:ok, [{:deals_damage, :self, %{damage: :combat}}]}
 
     assert Trigger.read("~ exploits a creature") == {:ok, [{:exploits, :self, %{}}]}
+
+    assert Trigger.read("a source you control deals noncombat damage to an opponent") ==
+             {:ok,
+              [
+                {:deals_damage, {:source, [{:controller, :you}]},
+                 %{damage: :noncombat, to: :opponent}}
+              ]}
+
+    assert Trigger.read("a source you control dies") == :error
+
+    assert Trigger.read("~ becomes the target of a spell") ==
+             {:ok, [{:becomes_target, :self, %{by: :spell}}]}
+
+    assert Trigger.read("~ becomes the target of an ability") == :error
 
     assert Trigger.read("one or more +1/+1 counters are put on ~") ==
              {:ok, [{:counters_put, :self, %{counter: :p1p1}}]}
@@ -74,10 +98,28 @@ defmodule Doppelgang.Oracle.TriggerTest do
     assert Trigger.read("you cast ~ and when ~ dies") ==
              {:ok, [{:cast, :self, %{}}, {:dies, :self, %{}}]}
 
+    assert Trigger.read("~ enters and whenever it deals combat damage to a player") ==
+             {:ok,
+              [{:enters, :self, %{}}, {:deals_damage, :self, %{damage: :combat, to: :player}}]}
+
+    assert Trigger.read("a creature enters and whenever it attacks") == :error
+
+    assert Trigger.read("you attack with one or more non-Gnome creatures") ==
+             {:ok,
+              [
+                {:attacks, {:creature, [{:not_subtype, :gnome}, {:controller, :you}]},
+                 %{batch: true}}
+              ]}
+
+    assert Trigger.read("you attack with a creature") == :error
+
     assert Trigger.read("enchanted creature becomes tapped or is dealt damage") ==
              {:ok, [{:becomes_tapped, :attached, %{}}, {:dealt_damage, :attached, %{}}]}
 
     assert Trigger.read("~ enters or explodes") == :error
+
+    assert Trigger.read("an opponent draws their second card each turn") ==
+             {:ok, [{:draw, :opponent, %{nth: 2}}]}
   end
 
   test "this or another: its own event, and the other's" do
@@ -232,7 +274,7 @@ defmodule Doppelgang.Oracle.TriggerTest do
              {:ok, [{:dealt_damage, :opponent, %{damage: :noncombat}}]}
 
     assert Trigger.read("you cast a blue spell") == :error
-    assert Trigger.read("an opponent draws their second card each turn") == :error
+    assert Trigger.read("an opponent draws their fourth card each turn") == :error
   end
 
   test "delayed events this turn" do

@@ -71,6 +71,14 @@ defmodule Doppelgang.Characteristics do
   ]
 
   @doc """
+  Base power and toughness (208.4): the printed values, or what a
+  characteristic-defining ability or an effect setting them made them (7a,
+  7b), before counters and modifying effects.
+  """
+  def base_power_toughness(game, %Object{card: card} = o),
+    do: base(effects_on(game, o), cda(game, o, {card.power || 0, card.toughness || 0}))
+
+  @doc """
   Power and toughness (613.4): the printed values, or the last base values
   an effect set (7b), then +1/+1 and -1/-1 counters and the effects that
   modify them (7c).
@@ -142,8 +150,14 @@ defmodule Doppelgang.Characteristics do
           do: %{keywords: [k], timestamp: Map.get(o.counters_at, k, o.id)}
 
     case {effects, counters} do
-      {[], []} -> printed
-      _ -> effects |> Enum.concat(counters) |> layer6(printed, :keywords) |> Enum.uniq()
+      {[], []} ->
+        printed
+
+      _ ->
+        # "Can't have or gain trample": not even from an effect that would grant it later.
+        cant_have = Enum.flat_map(effects, &Map.get(&1, :cant_have, []))
+        keywords = effects |> Enum.concat(counters) |> layer6(printed, :keywords) |> Enum.uniq()
+        keywords -- cant_have
     end
   end
 
@@ -170,10 +184,32 @@ defmodule Doppelgang.Characteristics do
   '{T}, Unattach this: ...'", each with `from`, the permanent giving it).
   """
   def abilities(game, %Object{card: card} = o) do
-    case effects_on(game, o) do
-      [] -> Card.abilities(card)
-      effects -> layer6(granted_abilities(effects), Card.abilities(card), :abilities)
-    end
+    own =
+      case effects_on(game, o) do
+        [] -> Card.abilities(card)
+        effects -> layer6(granted_abilities(effects), Card.abilities(card), :abilities)
+      end
+
+    if :others_activated_abilities in card.keywords and
+         has?(game, o, :others_activated_abilities),
+       do: own ++ others_activated(game, o),
+       else: own
+  end
+
+  # "Has all activated abilities of creatures you control that don't have the same name as
+  # this creature" (layer 6): theirs as they have them now (one with this ability too, only
+  # its own, so this doesn't go round).
+  defp others_activated(game, o) do
+    for c <- game.battlefield,
+        c.controller == o.controller,
+        c.card.name != o.card.name,
+        type_creature?(game, c),
+        a <-
+          if(:others_activated_abilities in c.card.keywords,
+            do: Card.abilities(c.card),
+            else: abilities(game, c)
+          ),
+        do: a
   end
 
   defp granted_abilities(effects) do
@@ -195,9 +231,14 @@ defmodule Doppelgang.Characteristics do
           Map.has_key?(e, :loses_abilities) or Map.has_key?(e, :abilities),
           do: e.object
 
+    others =
+      for %{card: %{keywords: keywords}} = o <- battlefield,
+          :others_activated_abilities in keywords,
+          do: o.id
+
     if Map.get(game, :layered, true) and layered?(battlefield),
-      do: changed_by_attached(battlefield) ++ from_effects,
-      else: from_effects
+      do: changed_by_attached(battlefield) ++ from_effects ++ others,
+      else: from_effects ++ others
   end
 
   defp changed_by_attached(battlefield) do
@@ -341,7 +382,8 @@ defmodule Doppelgang.Characteristics do
   hold — then effects from resolved spells and abilities (611.2), in
   timestamp order. Each is a map with any of `power`, `toughness` (7c),
   `base` (`{power, toughness}`, 7b), `keywords` and `triggers` (abilities
-  it gains, 6), `loses_abilities` (6), `colours` and `add_colours` (5), `add_types`,
+  it gains, 6), `loses_abilities` (6), `cant_have` (keywords it can't have,
+  6), `colours` and `add_colours` (5), `add_types`,
   `set_types`, `add_subtypes` and `set_subtypes` (4).
 
   Within each layer they apply in timestamp order (613.7): a static
@@ -482,6 +524,12 @@ defmodule Doppelgang.Characteristics do
         (List.keymember?(filters, :subtypes, 0) or type_creature?(game, o)) and
         Enum.all?(filters, &creature_filter?(a, &1, o))
 
+  defp affects?(game, a, {:their_creatures, filters}, o),
+    do:
+      o.controller != a.controller and
+        (List.keymember?(filters, :subtypes, 0) or type_creature?(game, o)) and
+        Enum.all?(filters, &creature_filter?(a, &1, o))
+
   defp affects?(game, a, {:yours, filter}, o),
     do: o.controller == a.controller and type_creature?(game, o) and filter?(game, filter, o)
 
@@ -544,6 +592,7 @@ defmodule Doppelgang.Characteristics do
   defp creature_filter?(a, :another, o), do: a.id != o.id
   defp creature_filter?(_a, :tapped, o), do: o.tapped
   defp creature_filter?(_a, :untapped, o), do: not o.tapped
+  defp creature_filter?(_a, :token, o), do: o.token
   defp creature_filter?(_a, {:type, type}, o), do: type in o.card.types
 
   defp creature_filter?(_a, {:subtypes, subtypes}, o),

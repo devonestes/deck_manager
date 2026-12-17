@@ -19,8 +19,8 @@ defmodule Doppelgang.Oracle.Object do
                     (optionally followed by a comma)
       noun-list  := noun+ (("," | "or" | ", or" | "and/or" | ", and/or") noun+)*
                     ("and" joins too when nothing is targeted)
-      noun       := card type | subtype | card | permanent | spell | player
-                  | opponent | ability | activated | triggered
+      noun       := card type | subtype | card | permanent | spell | player | source
+                  | opponent | token | ability | activated | triggered
       qualifier  := "you control" | "an opponent controls" | "you don't control"
                   | "your opponents control" | "defending player controls"
                   | "target player controls" | "target opponent controls"
@@ -30,10 +30,12 @@ defmodule Doppelgang.Oracle.Object do
                   | "with lesser power" | "with greater power"   (than ~'s)
                   | "with total power and toughness N or less"
                   | "with mana value N or less" | "with mana value X"
+                  | ["each"] "with power greater than" ("its" | "their") "base power"
                   | "with" keyword | "without" keyword | "other than ~"
                   | "with a" counter "on it" | "with" counters "on them"
                   | "with counters on them" | ("on" | "from") "the battlefield"
                   | "you own and control"
+                  | "with a single target"
 
   `parse/1` reads the longest object at the start of a token list and
   returns it with the tokens after it; `requirement/1` turns it into the
@@ -64,7 +66,7 @@ defmodule Doppelgang.Oracle.Object do
   * `plural`: whether a noun was plural
   * `alternatives`: other objects it may be instead ("creature from the
     battlefield or creature card from a graveyard"), each with its own
-    qualifiers; its requirement is `{:either, requirements}`
+    qualifiers; its requirement is `{:any_of, requirements}`
   """
   @type t :: %__MODULE__{}
 
@@ -149,15 +151,17 @@ defmodule Doppelgang.Oracle.Object do
       end
 
     if Enum.all?(requirements, &match?({:ok, _}, &1)),
-      do: {:ok, {:either, for({:ok, r} <- requirements, do: r)}},
+      do: {:ok, {:any_of, for({:ok, r} <- requirements, do: r)}},
       else: :error
   end
 
   # "Creatures target player controls": the effect reading it says which target.
   def requirement(%__MODULE__{qualifiers: qualifiers} = object) do
-    if Enum.any?(qualifiers, &match?({:controller, w} when w in @players_named, &1)),
-      do: :error,
-      else: requirement_of(object)
+    cond do
+      Enum.any?(qualifiers, &match?({:controller, w} when w in @players_named, &1)) -> :error
+      (found = requirement_of(object)) != :error -> found
+      true -> any_of(object)
+    end
   end
 
   defp requirement_of(object) do
@@ -425,6 +429,10 @@ defmodule Doppelgang.Oracle.Object do
 
   defp qualifier([{:word, "from"}, {:word, "graveyards"} | rest]), do: {:from_a_graveyard, rest}
 
+  # A spell that targets one thing ("with a single target").
+  defp qualifier([{:word, "with"}, {:word, "a"}, {:word, "single"}, {:word, "target"} | rest]),
+    do: {:single_target, rest}
+
   defp qualifier([
          {:word, "with"},
          {:word, "power"},
@@ -466,6 +474,26 @@ defmodule Doppelgang.Oracle.Object do
 
   defp qualifier([{:word, "with"}, {:word, "mana"}, {:word, "value"}, {:number, :x} | rest]),
     do: {{:mana_value, :x}, rest}
+
+  # 208.4: "creatures you control each with power greater than its base power".
+  defp qualifier([{:word, "each"}, {:word, "with"} | rest]) do
+    case qualifier([{:word, "with"} | rest]) do
+      {:power_above_base, rest} -> {:power_above_base, rest}
+      _ -> nil
+    end
+  end
+
+  defp qualifier([
+         {:word, "with"},
+         {:word, "power"},
+         {:word, "greater"},
+         {:word, "than"},
+         {:word, its},
+         {:word, "base"},
+         {:word, "power"} | rest
+       ])
+       when its in ["its", "their"],
+       do: {:power_above_base, rest}
 
   defp qualifier([{:word, "without"}, {:keyword, k} | rest]), do: {{:without, k}, rest}
   defp qualifier([{:word, "with"}, {:keyword, k} | rest]), do: {{:with, k}, rest}
@@ -523,22 +551,63 @@ defmodule Doppelgang.Oracle.Object do
   defp kind([[{:type, :creature}]], filters), do: {:ok, {:creature, filters}}
   defp kind([[{:noun, :permanent}]], filters), do: {:ok, {:permanent, filters}}
 
-  # "Target instant or sorcery spell", "target creature spell or planeswalker spell".
-  defp kind(nouns, []) when length(nouns) > 0 do
-    {init, [last]} = Enum.split(nouns, -1)
+  # 111.1: "a token", "four tokens" (a permanent that's a token).
+  defp kind([[{:noun, :token}]], filters), do: {:ok, {:permanent, [:token | filters]}}
 
-    with [{:type, type}, {:noun, :spell}] <- last,
-         {:ok, types} <- spell_types(init) do
-      {:ok, {:spell, [{:types, types ++ [type]}]}}
-    else
-      _ -> kind_of(init, last, [])
+  # 609.7: a source of damage, a permanent or a spell.
+  defp kind([[{:noun, :source}]], [{:controller, _}] = filters), do: {:ok, {:source, filters}}
+
+  # "Target instant or sorcery spell", "target creature spell or planeswalker spell".
+  # 111.1: "creature tokens", "artifact token": of that kind, and tokens.
+  defp kind(nouns, filters) when nouns != [] do
+    case List.last(nouns) do
+      [_ | _] = last when length(last) > 1 ->
+        if List.last(last) == {:noun, :token},
+          do:
+            kind(
+              List.replace_at(nouns, -1, Enum.drop(last, -1)),
+              [:token | Enum.reject(filters, &(&1 == :token))]
+            ),
+          else: kind_spell(nouns, filters)
+
+      _ ->
+        kind_spell(nouns, filters)
     end
   end
 
-  defp kind(nouns, filters) do
+  # (... "with a single target", 115.10.)
+  defp kind_spell(nouns, filters) do
     {init, [last]} = Enum.split(nouns, -1)
-    kind_of(init, last, filters)
+
+    with [{:type, type}, {:noun, :spell}] <- last,
+         true <- Enum.all?(filters, &(&1 == :single_target)),
+         {:ok, types} <- spell_types(init) do
+      {:ok, {:spell, [{:types, types ++ [type]} | filters]}}
+    else
+      _ -> kind_of(init, last, filters)
+    end
   end
+
+  # "Each artifact creature and/or Vehicle you control": what fits any one of the kinds
+  # (not targeted: a target has one requirement).
+  defp any_of(%__MODULE__{determiner: determiner, nouns: [_, _ | _] = nouns} = object)
+       when determiner in [:each, :all, nil] do
+    Enum.reduce_while(nouns, {:ok, []}, fn group, {:ok, acc} ->
+      case requirement_of(%{object | nouns: [group]}) do
+        {:ok, {kind, _} = requirement} when kind in [:creature, :permanent] ->
+          {:cont, {:ok, acc ++ [requirement]}}
+
+        _ ->
+          {:halt, :error}
+      end
+    end)
+    |> case do
+      {:ok, requirements} -> {:ok, {:any_of, requirements}}
+      :error -> :error
+    end
+  end
+
+  defp any_of(_object), do: :error
 
   defp spell_types(groups) do
     Enum.reduce_while(groups, {:ok, []}, fn
@@ -583,6 +652,9 @@ defmodule Doppelgang.Oracle.Object do
 
       [{:noun, :card}] when init == [] and filters == [:from_a_graveyard] ->
         {:ok, {:card_in_a_graveyard, :any}}
+
+      [{:noun, :card}] when init == [] and filters == [:from_your_graveyard] ->
+        {:ok, {:card_in_your_graveyard, :any}}
 
       # "Target artifact creature": a creature that's also of that type.
       [{:type, type}, {:type, :creature}]

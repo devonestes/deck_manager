@@ -14,7 +14,9 @@ defmodule Doppelgang.State do
     * `{:resolving, spell_id, choice, effects_left}`: a spell waiting on a
       choice while it resolves (see `Doppelgang.Resolution`)
     * `{:trigger_targets, player, ability_id, targets_left, then}`: targets
-      for a triggered ability being put on the stack, `{:trigger_modes, player,
+      for a triggered ability being put on the stack (`{:trigger_divide, player,
+      ability_id, left, targets_left, then}`: dividing its damage among them),
+      `{:trigger_modes, player,
       ability_id, options, then}`: a modal one's mode (700.2), `{:order_triggers,
       player, waiting, then}`: which goes on next (see `Doppelgang.Triggers`)
     * `{:declare_attackers, player, declared}`, `{:declare_blockers, player, blocks}`
@@ -27,6 +29,8 @@ defmodule Doppelgang.State do
   `first_strikers` are the creatures in combat that had first strike or
   double strike as the first-strike combat damage step began (510.4).
   `monarch` is the player who is the monarch (724), if anyone is.
+  `extra_combats` is how many additional combat phases follow this one
+  (500.8: "after this phase, there is an additional combat phase").
   `exiled_by` links a permanent to the cards its abilities exiled (607.2a),
   `%{source_id => %{cards: [id], until: until_it_leaves?}}`, so "return the
   exiled card" finds them, and cards exiled "until this leaves the
@@ -94,7 +98,8 @@ defmodule Doppelgang.State do
             exiled_by: %{},
             last_known: %{},
             activated: [],
-            exhausted: []
+            exhausted: [],
+            extra_combats: 0
 
   @type t :: %__MODULE__{}
 
@@ -233,11 +238,11 @@ defmodule Doppelgang.State do
 
     # 702.103b, 702.103f: a bestowed card is the printed card again anywhere but on the
     # battlefield.
-    # 702.176a: so is an impended one; 718.4: a prototyped one is anywhere but the stack and
-    # the battlefield.
+    # 702.176a: so is an impended one, and one returned as another type (`Card.retyped/2`);
+    # 718.4: a prototyped one is anywhere but the stack and the battlefield.
     card =
       if ((object.card.bestowed or object.card.prototyped) and not resolves?) or
-           object.card.impended or object.card.reconfigured,
+           object.card.impended or object.card.reconfigured or object.card.retyped,
          do: Card.get_any(object.card.name),
          else: object.card
 
@@ -251,7 +256,7 @@ defmodule Doppelgang.State do
         deathtouched: false,
         counters:
           if(to == :battlefield,
-            do: x_counters(card.enters_with, resolves? && object.x, s, p),
+            do: x_counters(card.enters_with, resolves? && object.x, object.spent, s, p),
             else: %{}
           ),
         targets: [],
@@ -402,12 +407,14 @@ defmodule Doppelgang.State do
     attached = for a <- s.battlefield, a.attached_to == object.id, do: a
     triggers = Characteristics.triggers(s, object)
     creature? = Characteristics.creature?(s, object)
+    # 608.2h: its power and toughness as it last existed, with every effect applied (and
+    # itself still on the battlefield, for devotion).
+    power_toughness = if creature?, do: Characteristics.power_toughness(s, object)
     {moved, s} = move(s, object.owner, :battlefield, object.id, to, position)
 
     known = %{
       object: object,
-      # 608.2h: its power and toughness as it last existed, with every effect applied.
-      power_toughness: if(creature?, do: Characteristics.power_toughness(s, object)),
+      power_toughness: power_toughness,
       triggers: triggers,
       attached: attached,
       zone: to,
@@ -460,36 +467,59 @@ defmodule Doppelgang.State do
 
   @doc """
   614.1c: the counters a permanent enters with: those it always does, and
-  those it does if a condition holds ("if it was kicked").
+  those it does if a condition holds ("if it was kicked"), with the
+  replacement effects on them (`counters_put/4`).
   """
   def entering_counters(s, %Object{card: card} = object) do
-    for {condition, counters} <- card.enters_with_if,
-        Doppelgang.Condition.holds?(s, condition, object.controller, object),
-        reduce: x_counters(card.enters_with, object.x, s, object.controller) do
-      acc -> Map.merge(acc, counters, fn _, a, b -> a + b end)
+    counters =
+      for {condition, counters} <- card.enters_with_if,
+          Doppelgang.Condition.holds?(s, condition, object.controller, object),
+          reduce: x_counters(card.enters_with, object.x, object.spent, s, object.controller) do
+        acc -> Map.merge(acc, counters, fn _, a, b -> a + b end)
+      end
+
+    Map.new(counters, fn {kind, n} -> {kind, counters_put(s, object, kind, n)} end)
+  end
+
+  @doc """
+  614.1a: how many `kind` counters are put on the permanent `o` when `n` would
+  be: "that many plus one" for each permanent's `counter_bonuses` that affects it
+  (in the order its controller would choose, these only add).
+  """
+  def counters_put(_s, _o, _kind, n) when n <= 0, do: n
+
+  def counters_put(s, o, kind, n) do
+    for %{card: %{counter_bonuses: [_ | _] = bonuses}} = source <- s.battlefield,
+        %{kind: ^kind} = bonus <- bonuses,
+        Doppelgang.Target.matches?(s, o, bonus.affects, source.controller, source.id),
+        reduce: n do
+      n -> n + bonus.n
     end
   end
 
-  # "Enters with X +1/+1 counters": X as it was cast, else 0 (107.3); "for each creature
-  # card in your graveyard", counted as it enters.
-  defp x_counters(counters, x, s, p) do
+  # "Enters with X +1/+1 counters": X as it was cast, or the mana spent to cast it (601.2h),
+  # else 0 (107.3); "for each creature card in your graveyard", counted as it enters.
+  defp x_counters(counters, x, spent, s, p) do
     for {kind, n} <- counters,
-        n = entering_amount(n, x, s, p),
+        n = entering_amount(n, x, spent, s, p),
         n > 0,
         into: %{},
         do: {kind, n}
   end
 
-  defp entering_amount({:amount, :x}, x, _s, _p), do: x || 0
+  defp entering_amount({:amount, :x}, x, _spent, _s, _p), do: x || 0
 
-  defp entering_amount({:amount, {:graveyard_cards, types}}, _x, s, p),
+  defp entering_amount({:amount, :mana_spent}, _x, spent, _s, _p),
+    do: spent |> Map.values() |> Enum.sum()
+
+  defp entering_amount({:amount, {:graveyard_cards, types}}, _x, _spent, s, p),
     do:
       Enum.count(
         player(s, p).graveyard,
         &(types == :any or Enum.any?(types, fn t -> t in &1.card.types end))
       )
 
-  defp entering_amount(n, _x, _s, _p), do: n
+  defp entering_amount(n, _x, _spent, _s, _p), do: n
 
   @doc """
   Attaches the Aura or Equipment `id` to the permanent `host`, or unattaches it (`host`

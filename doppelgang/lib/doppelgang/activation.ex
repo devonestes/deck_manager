@@ -6,7 +6,9 @@ defmodule Doppelgang.Activation do
   [requirement], effects: [effect]}` in a card's `abilities`. Cost parts:
   `:tap` ({T}), `:sacrifice` (sacrifice this permanent), `{:life, n}` (pay
   n life, 119.4), `{:remove_counters, kind, n}` (from the permanent itself;
-  kind `:any` for "a counter") and `{:mana, symbols}`. `step` limits it to
+  kind `:any` for "a counter"), `{:remove_counter_a, kind, requirement}` (one
+  counter from one of theirs that fits, a choice: "remove two +1/+1 counters
+  from among artifacts you control" is two) and `{:mana, symbols}`. `step` limits it to
   one step ("Activate only during the end of combat step"). Effects are as for spells (`Doppelgang.Card`); `:source` as
   the target index means the ability's source itself ("this creature gets
   +1/+1").
@@ -91,11 +93,10 @@ defmodule Doppelgang.Activation do
   # A permanent sacrificed or tapped for a cost can't also make the mana for it (as
   # `Casting.can_pay?/6` checks while it's paid): with "{2}{B}, Sacrifice another creature",
   # some other creature must leave {2}{B} payable.
+  # With "Sacrifice five Treasures" (five costs alike), five must be there to choose.
   defp choices_leave_mana?(s, p, o, cost) do
-    case for({:mana, symbols} <- cost, symbol <- Casting.with_x(symbols, 0), do: symbol) do
-      [] -> true
-      mana -> Casting.can_pay?(s, p, Enum.filter(cost, &Casting.choice_cost?/1), o.id, o.id, mana)
-    end
+    mana = for {:mana, symbols} <- cost, symbol <- Casting.with_x(symbols, 0), do: symbol
+    Casting.can_pay?(s, p, Enum.filter(cost, &Casting.choice_cost?/1), o.id, o.id, mana)
   end
 
   defp index(s, o, ability),
@@ -122,9 +123,11 @@ defmodule Doppelgang.Activation do
     do: counters(o, kind) >= n
 
   defp payable?(s, p, o, {kind, _} = cost, _except)
-       when kind in [:sacrifice_a, :tap_a, :discard_a, :exile_a, :return_a, :choose_a] or
-              kind == :remove_counter_a,
+       when kind in [:sacrifice_a, :tap_a, :discard_a, :exile_a, :return_a, :choose_a],
        do: Casting.can_pay?(s, p, [cost], o.id, o.id)
+
+  defp payable?(s, p, o, {:remove_counter_a, _, _} = cost, _except),
+    do: Casting.can_pay?(s, p, [cost], o.id, o.id)
 
   defp payable?(s, p, o, {:tap_a, _} = cost, _except),
     do: Casting.can_sacrifice?(s, p, [cost], o.id)

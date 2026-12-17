@@ -22,6 +22,7 @@ defmodule Doppelgang.Condition do
     * `:controlled_by_you`: they control the object
     * `:enchanting_yours`: the object (an Aura) enchants a permanent they control
     * `{:counters_at_least, kind, n}`: the object has n or more of those counters
+      (`:any`: of any kinds, together)
     * `:max_speed`: the player's speed is 4 (702.179d)
     * `{:counters_between, kind, n, m}`: from n to m of them (`m` may be
       `:infinity`)
@@ -32,6 +33,12 @@ defmodule Doppelgang.Condition do
     * `{:attached_to, requirement}`: the object is attached to a permanent
       that meets the requirement;
       `{:x_at_least, n}`: its X was n or more
+    * `:was_creature`: the permanent that left the battlefield was a
+      creature as it last existed
+    * `{:subject_power_at_least, n}`: the creature the resolving triggered
+      ability is about had power n or greater, as it last existed
+    * `:nonland_left_this_turn` (a nonland permanent left the battlefield),
+      `:warped_this_turn` (a spell was cast for its warp cost): void
     * `:creature_died_this_turn` (morbid), `:you_attacked_this_turn` (raid),
       `:opponent_lost_life_this_turn`, `:another_creature_entered_this_turn`,
       `{:entered_this_turn, type}` (a permanent of that card type entered under
@@ -91,6 +98,30 @@ defmodule Doppelgang.Condition do
   def holds?(game, :no_creatures, _player, _object),
     do: not Enum.any?(game.battlefield, &Characteristics.creature?(game, &1))
 
+  # The creature the triggered ability resolving is about, as it last existed (608.2h).
+  def holds?(game, {:subject_power_at_least, n}, _player, %{ability: %{subject: id}})
+      when id != nil do
+    power =
+      case game.last_known do
+        %{^id => %{power_toughness: {power, _}}} ->
+          power
+
+        _ ->
+          case Enum.find(game.battlefield, &(&1.id == id)) do
+            nil -> 0
+            o -> Characteristics.power(game, o)
+          end
+      end
+
+    power >= n
+  end
+
+  def holds?(_game, {:subject_power_at_least, _}, _player, _object), do: false
+
+  # 603.10a: the permanent that left, as it last existed.
+  def holds?(game, :was_creature, _player, object),
+    do: object != nil and Characteristics.creature?(game, object)
+
   def holds?(_game, :had_counters, _player, object),
     do: object != nil and Enum.any?(object.counters, fn {_, n} -> n > 0 end)
 
@@ -138,6 +169,9 @@ defmodule Doppelgang.Condition do
     Enum.any?(game.battlefield, &(&1.id == aura.attached_to and &1.controller == player))
   end
 
+  def holds?(_game, {:counters_at_least, :any, n}, _player, object),
+    do: Enum.sum(Map.values(object.counters)) >= n
+
   def holds?(_game, {:counters_at_least, kind, n}, _player, object),
     do: Map.get(object.counters, kind, 0) >= n
 
@@ -178,6 +212,19 @@ defmodule Doppelgang.Condition do
 
   def holds?(game, {:opponent_life_at_most, n}, player, _object),
     do: Enum.any?(game.order, &(&1 != player and game.players[&1].life <= n))
+
+  def holds?(game, :nonland_left_this_turn, _player, _object) do
+    game
+    |> this_turn()
+    |> Enum.any?(fn
+      {:dies, _, name, _} -> not Card.land?(Card.get_any(name))
+      {:leaves, _, name, _, _} -> not Card.land?(Card.get_any(name))
+      _ -> false
+    end)
+  end
+
+  def holds?(game, :warped_this_turn, _player, _object),
+    do: Enum.any?(this_turn(game), &match?({:cast_with, _, _, :warp}, &1))
 
   def holds?(game, :creature_died_this_turn, _player, _object),
     do: Enum.any?(this_turn(game), &match?({:dies, _, _, _}, &1))

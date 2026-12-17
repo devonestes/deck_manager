@@ -137,7 +137,8 @@ defmodule Doppelgang.Card do
   Targets may also be `:creature_card_in_your_graveyard`.
 
   `enters_with` is counters a permanent enters with (614.1c), such as
-  `%{p1p1: 3}`, and `enters_tapped` whether it enters tapped (614.1c):
+  `%{p1p1: 3}` (or `{:amount, :x}`, X as cast; `{:amount, :mana_spent}`, the
+  mana spent to cast it), and `enters_tapped` whether it enters tapped (614.1c):
   `true`, or `{:unless_other, :at_least | :at_most, n, land_type}` ("unless
   you control three or more other Swamps"; `:land` for any land: "two or
   fewer other lands"), `:unless_your_turn`, `{:unless, condition}` ("unless
@@ -149,6 +150,11 @@ defmodule Doppelgang.Card do
   `enters_with_if` lists `{condition, counters}` it enters with
   only if the condition holds (`Doppelgang.Condition`: "if it was kicked").
 
+  `counter_bonuses` are replacement effects on counters being put on
+  permanents (614.1a): `%{kind: :p1p1, affects: requirement, n: 1}`, "if one
+  or more +1/+1 counters would be put on a creature you control, that many
+  plus one are put on it instead" (`Doppelgang.State.counters_put/4`).
+
   `statics` are its static abilities that affect objects (604.2), each
   `%{affects: :self | {:yours, filter}, condition: condition, power: n,
   toughness: n, keywords: [...]}`: "this creature gets +3/+3 as long as
@@ -159,7 +165,10 @@ defmodule Doppelgang.Card do
   you control", "other tapped creatures you control" and "other Wolves and
   Werewolves you control" `{:your_creatures, filters}`, filters being
   `:another`, `:tapped`, `:untapped`, `{:type, type}` and `{:subtypes,
-  subtypes}`. The condition (`Doppelgang.Condition`, nil for none) is its
+  subtypes}`; "creatures your opponents control" `{:their_creatures,
+  filters}`. `cant_have`: keywords the affected objects can't have or gain
+  ("lose trample and can't have or gain trample"). The condition
+  (`Doppelgang.Condition`, nil for none) is its
   controller's; see `Doppelgang.Characteristics`.
 
   A trigger may have a `condition`, an intervening "if" clause (603.4):
@@ -195,6 +204,9 @@ defmodule Doppelgang.Card do
     * `{:adapt, n}`: n +1/+1 counters on its source, if it has none (701.46)
     * `{:untap, target}` (701.26b)
     * `{:fight, target, target}` (701.14)
+    * `{:may_by, target, action, if_done, if_not}`: the same, but the
+      choice is the target player's: "target opponent may have you draw
+      three cards. If the player doesn't, ..."
     * `{:may, action, if_done, if_not}`: an optional action, "you may
       [action]. If you do, [if_done]. If you don't, [if_not]" (608.2c-d;
       603.5 in a triggered ability). Its controller chooses as it resolves,
@@ -229,6 +241,21 @@ defmodule Doppelgang.Card do
       kind (122.8)
     * `{:skip_untap, target}`: it doesn't untap during its controller's next
       untap step; `{:put_counters, :stun, 1, target}`: a stun counter (122.1d)
+    * `{:unpreventable}`: damage can't be prevented this turn (615.12)
+    * `{:spells_cost_more, n, who}`: spells the player casts this turn cost
+      {n} more (601.2f; `Doppelgang.Casting.reduced/4`)
+    * `{:graveyard_adventure, it}`: the card may be cast from its owner's
+      graveyard as its Adventure until the end of their next turn (715.3)
+    * `{:cast_card, :discarded, :free}`: its controller casts the card they just
+      discarded, from their graveyard, without paying its mana cost (608.2g)
+    * `{:change_target_to_source, i}`: target spell's single target becomes
+      this ability's source, if that's legal (115.7)
+    * `{:additional_combat}`: after this phase, there is an additional
+      combat phase (500.8, `Doppelgang.State` `extra_combats`)
+    * `{:shuffle_into_library, target}`: into its owner's library, which is
+      then shuffled (701.24)
+    * `{:prepare, target}`: it becomes prepared, if it has a spell face to
+      copy (`enters_prepared`)
     * `{:blink, target}`: exile it, then return it to the battlefield under
       its owner's control, as a new object (400.7)
     * `{:destroy, target}` (701.8), `{:exile, target}` (701.13),
@@ -240,6 +267,8 @@ defmodule Doppelgang.Card do
     * `{:gain_life_equal_to_power, target}`: the creature's controller gains
       life equal to its power
     * `{:create_tokens, n, token}` (111): `token` names one of `tokens/0`;
+      `{:create_tokens, n, token, who}`: under another player's control
+      ("each player creates a Lander token", `who` as for `:draw`);
     `{:create_attacking_tokens, n, token}`: tapped and attacking (506.3);
       `{:create_tapped_tokens, n, token}`: they enter the battlefield tapped
     * `{:scry, n, who}` (701.22), `{:surveil, n, who}` (701.25)
@@ -316,6 +345,8 @@ defmodule Doppelgang.Card do
     opponents_cant_cast: nil,
     impending: nil,
     impended: false,
+    retyped: false,
+    counter_bonuses: [],
     flash_for: [],
     cda: nil,
     prevents: [],
@@ -333,8 +364,9 @@ defmodule Doppelgang.Card do
     # 702.151: has reconfigure; while attached it isn't a creature (`reconfigured/2`).
     reconfigure: false,
     reconfigured: false,
-    # Alternative costs it may also be cast for from its owner's graveyard ("you may cast
-    # this card from your graveyard using its warp ability").
+    # 601.3: the costs it may also be cast for from its owner's graveyard: `:normal` ("you
+    # may cast this card from your graveyard"), or an alternative cost ("... using its warp
+    # ability").
     from_graveyard_with: [],
     # "Once during each of your turns, you may cast a permanent spell with mana value 2 or
     # less from your graveyard": `%{type: type, max: mana_value}`, a permission its
@@ -659,6 +691,30 @@ defmodule Doppelgang.Card do
   """
   def impended(%__MODULE__{} = card),
     do: %{card | types: card.types -- [:creature], impended: true}
+
+  @doc """
+  205.1b: a card returned to the battlefield as a permanent of other card
+  types ("it's an enchantment"): those types, its subtypes of them only
+  (205.3d), and no power or toughness unless it's still a creature. `retyped`
+  marks it; anywhere else it's the printed card again (`Doppelgang.State.move/6`).
+  """
+  def retyped(%__MODULE__{} = card, types) do
+    creature? = :creature in types
+
+    subtypes =
+      if creature?,
+        do: card.subtypes,
+        else: Enum.reject(card.subtypes, &Doppelgang.Oracle.Words.creature_type?/1)
+
+    %{
+      card
+      | types: types,
+        subtypes: subtypes,
+        power: if(creature?, do: card.power),
+        toughness: if(creature?, do: card.toughness),
+        retyped: true
+    }
+  end
 
   @doc "301.5, 303.4: an Aura or Equipment, which attaches to another permanent."
   def attachment?(%__MODULE__{subtypes: subtypes}),

@@ -8,6 +8,12 @@ defmodule Doppelgang.Oracle.EffectTest do
     requirement
   end
 
+  test "life equal to a quantity" do
+    assert {:ok,
+            %Effect{verb: :gain_life, subject: {:ref, :you}, amount: {:quantity, :source_power}}} =
+             Effect.read("you gain life equal to its power")
+  end
+
   test "an imperative verb and its object" do
     assert {:ok, %Effect{verb: :destroy, object: %Object{determiner: :target} = object}} =
              Effect.read("destroy target nonblack creature")

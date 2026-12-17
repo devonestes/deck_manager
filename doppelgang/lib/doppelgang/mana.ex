@@ -133,6 +133,14 @@ defmodule Doppelgang.Mana do
     end
   end
 
+  @doc "601.2f: a cost with `n` more generic mana (added to its generic part, if it has one)."
+  def add_generic(cost, n) do
+    case Enum.find_index(cost, &is_integer/1) do
+      nil -> [n | cost]
+      i -> List.update_at(cost, i, &(&1 + n))
+    end
+  end
+
   @doc "The cost with `n` of its generic mana taken off (as far as it has any)."
   def reduce_generic(cost, 0), do: cost
 

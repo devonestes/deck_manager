@@ -54,11 +54,14 @@ defmodule Doppelgang.Object do
   after that turn (a warped card, 702.185c: method `:from_exile`; a
   foretold one, `:foretold`), or play (`:may_play`: cast, or play as their
   land play) or cast (`:may_cast`) until the end of that turn ("exile the
-  top card of your library; you may play it this turn"). It ends as the
+  top card of your library; you may play it this turn"), or for as long as
+  it remains exiled (`{:may_cast, :while_exiled}`). It ends as the
   card leaves exile (400.7). `colour` is the colour chosen for a permanent
   as it entered ("As this enters, choose a color", 614.12). An Adventure
   card exiled as its Adventure resolved has `may_cast: {:on_adventure,
-  turn}`: its owner may cast it (its creature) later (715.4).
+  turn}`: its owner may cast it (its creature) later (715.4). A card in a
+  graveyard with `may_cast: {:adventure, turn}` may be cast as its
+  Adventure until the end of that turn (715.3).
 
   Multi-face cards: an Adventure or Omen spell on the stack has its spell
   face as its `card` (715.3b), and a transformed permanent its back face

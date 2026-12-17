@@ -13,6 +13,11 @@ defmodule Doppelgang.Oracle.ObjectTest do
     assert requirement("any target") == {:ok, :any}
     assert requirement("target player") == {:ok, :player}
     assert requirement("target player or planeswalker") == {:ok, :player}
+    assert requirement("a token") == {:ok, {:permanent, [:token]}}
+    assert requirement("target creature token") == {:ok, {:creature, [:token]}}
+
+    assert requirement("target instant or sorcery spell with a single target") ==
+             {:ok, {:spell, [{:types, [:instant, :sorcery]}, :single_target]}}
 
     assert requirement("target nonblack creature an opponent controls") ==
              {:ok, {:creature, [{:not_colour, :B}, {:controller, :opponent}]}}
@@ -66,6 +71,9 @@ defmodule Doppelgang.Oracle.ObjectTest do
              {:ok, {:card_in_your_graveyard, [:creature], [{:max_mana_value, 3}]}}
 
     assert requirement("target card from a graveyard") == {:ok, {:card_in_a_graveyard, :any}}
+
+    assert requirement("target card from your graveyard") ==
+             {:ok, {:card_in_your_graveyard, :any}}
 
     assert requirement("target permanent card from your graveyard") ==
              {:ok, {:card_in_your_graveyard, [:permanent]}}
@@ -181,5 +189,21 @@ defmodule Doppelgang.Oracle.ObjectTest do
 
     assert {:ok, %Object{qualifiers: [{:controller, :you}, {:counter, :p1p1}], plural: true}} =
              Object.read("creatures you control with +1/+1 counters on them")
+  end
+
+  test "with power greater than its base power (208.4)" do
+    assert requirement("target creature with power greater than its base power") ==
+             {:ok, {:creature, [:power_above_base]}}
+
+    assert {:ok,
+            %Object{
+              determiner: :one_or_more,
+              qualifiers: [{:controller, :you}, :power_above_base]
+            }} =
+             Object.read(
+               "one or more creatures you control each with power greater than its base power"
+             )
+
+    assert requirement("target creature each with flying") == :error
   end
 end

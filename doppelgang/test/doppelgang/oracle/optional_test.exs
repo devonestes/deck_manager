@@ -10,11 +10,25 @@ defmodule Doppelgang.Oracle.OptionalTest do
     assert {:ok, %Optional{action: {:pay, {:energy, 2}}}, []} =
              Optional.read(["you may pay {E}{E}"])
 
+    assert {:ok, %Optional{action: {:collect_evidence, 4}, then: "create a token"}, []} =
+             Optional.read(["you may collect evidence 4", "if you do, create a token"])
+
     assert {:ok, %Optional{action: {:pay, {:life, 2}}}, []} =
              Optional.read(["you may pay 2 life"])
 
     assert {:ok, %Optional{action: {:sacrifice, %Object{determiner: :a, other: true}}}, []} =
              Optional.read(["you may sacrifice another creature"])
+
+    assert {:ok,
+            %Optional{
+              action:
+                {:remove_counter_each, :p1p1, 2,
+                 %Object{determiner: :a, qualifiers: [controller: :you]}}
+            },
+            []} =
+             Optional.read([
+               "you may remove a +1/+1 counter from each of two creatures you control"
+             ])
 
     # Sacrificing a particular object is an ordinary effect.
     assert {:ok, %Optional{action: {:effect, "sacrifice ~"}}, []} =

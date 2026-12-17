@@ -11,6 +11,9 @@ defmodule Doppelgang.Damage do
       source's controller gain that much life.
     * 615: prevented damage isn't dealt at all; protection (702.16e)
       prevents damage from sources with its quality.
+    * 614.1b: damage redirected to a permanent with `:takes_your_damage`
+      ("all damage that would be dealt to you and other permanents you
+      control is dealt to this creature instead") is dealt to it.
 
   `source` is the object dealing the damage: a permanent in combat, or the
   spell on the stack. The event is `{kind, source_name, target, amount}`,
@@ -39,6 +42,7 @@ defmodule Doppelgang.Damage do
     {s, done, phantoms} =
       dealt
       |> Enum.filter(fn {_source, _target, amount} -> amount > 0 end)
+      |> Enum.map(fn {source, target, amount} -> {source, redirected(s, target), amount} end)
       |> Enum.reduce({s, [], []}, fn {source, target, amount}, {s, done, phantoms} ->
         source = dealer(s, source)
 
@@ -52,7 +56,8 @@ defmodule Doppelgang.Damage do
           prevented?(s, source, permanent, kind) ->
             {State.event(s, {:prevented, source.card.name, target, amount}), done, phantoms}
 
-          permanent != nil and Characteristics.has?(s, permanent, :phantom) ->
+          permanent != nil and Characteristics.has?(s, permanent, :phantom) and
+              preventable?(s) ->
             s = State.event(s, {:prevented, source.card.name, target, amount})
             {s, done, [permanent.id | phantoms]}
 
@@ -61,7 +66,7 @@ defmodule Doppelgang.Damage do
               s
               |> mark(source, target, amount, kind)
               |> State.event({kind, source.card.name, target, amount})
-              |> to_player(source, target, kind)
+              |> to_player(source, target, amount, kind)
 
             {s, [{source, amount} | done], phantoms}
         end
@@ -83,6 +88,26 @@ defmodule Doppelgang.Damage do
     end)
   end
 
+  # 614.1b: "All damage that would be dealt to you and other permanents you control is
+  # dealt to this creature instead" (`:takes_your_damage`); with several, the first.
+  defp redirected(s, target) do
+    controller =
+      case target do
+        {:player, p} -> p
+        {:permanent, id} -> State.permanent(s, id) && State.permanent(s, id).controller
+        _ -> nil
+      end
+
+    taker =
+      controller != nil &&
+        Enum.find(s.battlefield, fn o ->
+          o.controller == controller and target != {:permanent, o.id} and
+            Characteristics.has?(s, o, :takes_your_damage)
+        end)
+
+    if taker, do: {:permanent, taker.id}, else: target
+  end
+
   @doc "Removes a +1/+1 counter from a permanent, if it has one."
   def remove_p1p1(s, id) do
     State.update_permanent(s, id, fn o ->
@@ -99,7 +124,14 @@ defmodule Doppelgang.Damage do
   # creature" (`:no_combat_damage`), "that would be dealt to this creature"
   # (`:no_combat_damage_to`). "Prevent all damage that sources of the color of your
   # choice would deal this turn": an effect with no object, `%{prevent: quality}`.
-  defp prevented?(s, source, permanent, kind) do
+  defp prevented?(s, source, permanent, kind),
+    do: preventable?(s) and prevented_by_effect?(s, source, permanent, kind)
+
+  # 615.12: unless damage can't be prevented this turn.
+  defp preventable?(s),
+    do: not Enum.any?(s.effects, &(&1.object == nil and Map.get(&1, :unpreventable, false)))
+
+  defp prevented_by_effect?(s, source, permanent, kind) do
     (permanent != nil and Characteristics.protected_from?(s, permanent, source)) or
       (kind == :combat_damage and
          (Characteristics.has?(s, source, :no_combat_damage) or
@@ -125,15 +157,15 @@ defmodule Doppelgang.Damage do
 
   # Combat damage to a player: "whenever this deals combat damage to a player" sees this
   # event, and so does the monarch's (724.2, `Doppelgang.Triggers`).
-  defp to_player(s, source, {:player, p}, :combat_damage),
-    do: State.event(s, {:combat_damage_to_player, source.controller, source.id, p})
+  defp to_player(s, source, {:player, p}, amount, :combat_damage),
+    do: State.event(s, {:combat_damage_to_player, source.controller, source.id, p, amount})
 
-  # Noncombat damage a permanent deals to a player ("whenever this deals damage to an
-  # opponent").
-  defp to_player(s, %{ability: nil} = source, {:player, p}, _kind),
-    do: State.event(s, {:damage_to_player, source.controller, source.id, p})
+  # Noncombat damage a permanent or spell deals to a player ("whenever this deals damage to
+  # an opponent").
+  defp to_player(s, %{ability: nil} = source, {:player, p}, amount, _kind),
+    do: State.event(s, {:damage_to_player, source.controller, source.id, p, amount})
 
-  defp to_player(s, _source, _target, _kind), do: s
+  defp to_player(s, _source, _target, _amount, _kind), do: s
 
   # 113.7, 609.7: the source of an ability's damage is the object it came from: the
   # permanent as it is now (its lifelink, deathtouch and colours), or as it last existed

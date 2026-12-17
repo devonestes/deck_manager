@@ -24,6 +24,7 @@ defmodule Doppelgang.Oracle.Conditions do
                  | "X is" N "or more"
                  | "its" ("offspring" | "squad") "cost was paid"
                  | "~ is attached to" object
+                 | ("the" | "that") "creature had power" N "or greater"
                  | a fixed phrase ("you're the monarch", "it's your turn", ...)
 
   `read/1` gives the term `Doppelgang.Condition.holds?/4` checks (see there),
@@ -42,6 +43,9 @@ defmodule Doppelgang.Oracle.Conditions do
            {"you're the monarch", :monarch},
            {"it's your turn", :your_turn},
            {"a creature died this turn", :creature_died_this_turn},
+           # Void.
+           {"a nonland permanent left the battlefield this turn", :nonland_left_this_turn},
+           {"a spell was warped this turn", :warped_this_turn},
            {"you attacked this turn", :you_attacked_this_turn},
            {"an opponent lost life this turn", :opponent_lost_life_this_turn},
            {"you've cast a noncreature spell this turn", :cast_noncreature_this_turn},
@@ -54,6 +58,7 @@ defmodule Doppelgang.Oracle.Conditions do
            {"no creatures are on the battlefield", :no_creatures},
            # 603.10a: of a creature that died, as it last existed.
            {"it had counters on it", :had_counters},
+           {"it was a creature", :was_creature},
            {"it wasn't blocking", {:not, :blocking}},
            {"you cast it", :cast}
          ]
@@ -96,6 +101,20 @@ defmodule Doppelgang.Oracle.Conditions do
         do: {:ok, term, Enum.drop(tokens, length(prefix))}
     end) || clause_of(tokens)
   end
+
+  # 603.10a: "if the creature had power 4 or greater", the one the ability triggered on, as
+  # it last existed.
+  defp clause_of([
+         {:word, the},
+         {:type, :creature},
+         {:word, "had"},
+         {:word, "power"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "greater"} | rest
+       ])
+       when the in ["the", "that"] and is_integer(n),
+       do: {:ok, {:subject_power_at_least, n}, rest}
 
   defp clause_of([{:word, "you"}, {:word, "control"}, {:word, "no"} | rest]) do
     with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),
@@ -357,6 +376,8 @@ defmodule Doppelgang.Oracle.Conditions do
 
   defp counters(kind, n, rest), do: {:ok, {:counters_at_least, kind, n}, rest}
 
+  # "~ has two or more counters on it": of any kinds, together.
+  defp counter_kind({:word, w}) when w in ["counter", "counters"], do: {:ok, :any}
   defp counter_kind({:plural, {:counter, kind}}), do: {:ok, kind}
   defp counter_kind({:counter, kind}), do: {:ok, kind}
   defp counter_kind(_), do: :error

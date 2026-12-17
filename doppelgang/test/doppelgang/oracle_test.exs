@@ -25,6 +25,121 @@ defmodule Doppelgang.OracleTest do
     assert card.spell == %{targets: [:player], effects: [{:draw, 2, 0}, {:lose_life, 2, 0}]}
   end
 
+  test "losing abilities and base power and toughness for a while; if it's a type" do
+    {card, _} =
+      parse!("""
+      Test Binder {U}
+      Instant
+      Target creature loses all abilities until your next turn. If it's a creature, it also has base power and toughness 2/2 until end of turn.
+      """)
+
+    assert card.spell.effects == [
+             {:become, %{keywords: [], loses_abilities: true, until: :your_next_turn}, 0},
+             {:if, {:target_is, 0, :creature}, [{:become, %{base: {2, 2}}, 0}], []}
+           ]
+
+    assert error("""
+           Test Binder {U}
+           Instant
+           Target creature loses all abilities until it leaves.
+           """) =~ "loses all abilities"
+  end
+
+  test "a predefined token, tapped, created after another clause joined by and" do
+    {card, _} =
+      parse!("""
+      Test Turtle {1}
+      Creature — Turtle 1/1
+      When this creature dies, exile it and create ten tapped Treasure tokens.
+      """)
+
+    assert [%{effects: [{:exile, :source_card}, {:create_tapped_tokens, 10, "Treasure"}]}] =
+             card.triggers
+  end
+
+  test "another player's choice to have you act; damage to that player equal to a quantity" do
+    {card, _} =
+      parse!("""
+      Test Hulk {1}
+      Sorcery
+      Target opponent may have you draw three cards. If the player doesn't, you mill three cards, then ~ deals damage to that player equal to the total mana value of those cards.
+      """)
+
+    assert card.spell == %{
+             targets: [:opponent],
+             effects: [
+               {:may_by, 0, [{:draw, 3, :you}], [],
+                [{:mill, 3, :you}, {:damage, {:amount, :milled_mana_value}, 0}]}
+             ]
+           }
+  end
+
+  test "casting the discarded card without paying its mana cost, if there are enough counters" do
+    {card, _} =
+      parse!("""
+      Test Malcolm {1}
+      Creature — Siren 1/1
+      Whenever this creature deals combat damage to a player, put a chorus counter on it. Draw a card, then discard a card. If there are four or more chorus counters on this creature, you may cast the discarded card without paying its mana cost.
+      """)
+
+    assert [
+             %{
+               effects: [
+                 _,
+                 _,
+                 _,
+                 {:if, {:counters_at_least, :chorus, 4},
+                  [{:may, [{:cast_card, :discarded, :free}], [], []}], []}
+               ]
+             }
+           ] =
+             card.triggers
+  end
+
+  test "creature tokens you control; cast from the graveyard as an Adventure" do
+    {card, _} =
+      parse!("""
+      Test Hildibrand {1}
+      Creature — Human 1/1
+      Creature tokens you control get +1/+1.
+      When this creature dies, you may cast it from your graveyard as an Adventure until the end of your next turn.
+      """)
+
+    assert [%{affects: {:your_creatures, [:token]}, power: 1, toughness: 1}] = card.statics
+    assert [%{effects: [{:graveyard_adventure, :source_card}]}] = card.triggers
+  end
+
+  test "cast from the graveyard, without spending mana" do
+    {card, _} =
+      parse!("""
+      Test Hogaak {5}{B/G}{B/G}
+      Creature — Avatar 8/8
+      You can't spend mana to cast this spell.
+      Convoke, delve
+      You may cast this card from your graveyard.
+      """)
+
+    assert card.keywords == [:no_mana_to_cast, :convoke, :delve]
+    assert card.from_graveyard_with == [:normal]
+  end
+
+  test "a fixed amount of damage divided among any number of targets" do
+    {card, _} =
+      parse!("""
+      Test Fury {1}
+      Creature — Elemental 1/1
+      When this creature enters, it deals 4 damage divided as you choose among any number of target creatures and/or planeswalkers.
+      """)
+
+    assert [
+             %{
+               targets: [{:divided, :creature, 4}],
+               effects: [{:damage, :divided, {:each_from, 0}}]
+             }
+           ] =
+             card.triggers
+  end
+
   test "keywords, triggered abilities, reminder text and ability words" do
     {card, _} =
       parse!("""

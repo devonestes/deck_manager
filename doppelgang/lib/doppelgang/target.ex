@@ -54,14 +54,15 @@ defmodule Doppelgang.Target do
     * `{:or, filters}`: any of the filters ("creature or Vehicle")
     * `{:counter, kind}`: with a counter of that kind on it (`:any`: any counter)
     * `{:max_power, n}`, `{:max_mana_value, n}`: "with power n or less";
-      `{:min_power, n}`: "with power n or greater"
+      `{:min_power, n}`: "with power n or greater"; `:power_above_base`:
+      "with power greater than its base power" (208.4)
       `{:mana_value, n}`: "with mana value X", `n` being `:x` until X is chosen
     * `{:power_than_source, :less | :greater}`: "with lesser power", "with
       greater power" than the source's (which must be on the battlefield)
     * `{:without, keyword}`: "without flying"; `{:with, keyword}`: "with flying"
     * `{:subtype, subtype}`: "target Forest" is `{:subtype, :forest}`;
       `{:not_subtype, subtype}`: "non-Giant"
-    * `:nontoken`: a card, not a token (111.1)
+    * `:nontoken`: a card, not a token (111.1); `:token`, a token
     * `:modified`: with counters on it, equipped or enchanted by an Aura its
       controller controls (700.9)
 
@@ -146,7 +147,7 @@ defmodule Doppelgang.Target do
   end
 
   # "Creature from the battlefield or creature card from a graveyard".
-  def candidates(game, {:either, requirements}, caster, casting, card),
+  def candidates(game, {:any_of, requirements}, caster, casting, card),
     do: Enum.flat_map(requirements, &candidates(game, &1, caster, casting, card))
 
   def candidates(game, {:up_to, requirement}, caster, casting, card),
@@ -178,6 +179,8 @@ defmodule Doppelgang.Target do
       # "Target spell an opponent controls" (109.5).
       {:controller, :opponent} -> spell.controller != caster
       {:controller, :you} -> spell.controller == caster
+      # "With a single target".
+      :single_target -> length(Enum.uniq(Enum.reject(spell.targets, &is_nil/1))) == 1
     end)
   end
 
@@ -204,10 +207,11 @@ defmodule Doppelgang.Target do
       when kind in [:x_times, :divided, :up_to],
       do: matches?(game, object, requirement, controller, source)
 
-  def matches?(game, object, {:any_number, requirement, _n}, controller, source),
-    do: matches?(game, object, requirement, controller, source)
+  def matches?(game, object, {kind, requirement, _n}, controller, source)
+      when kind in [:any_number, :divided],
+      do: matches?(game, object, requirement, controller, source)
 
-  def matches?(game, object, {:either, requirements}, controller, source),
+  def matches?(game, object, {:any_of, requirements}, controller, source),
     do: Enum.any?(requirements, &matches?(game, object, &1, controller, source))
 
   def matches?(game, object, requirement, controller, source) do
@@ -301,6 +305,7 @@ defmodule Doppelgang.Target do
   The requirement for a stack object's `index`th target: from the spell's
   card, or for an ability, the requirements it was put on the stack with.
   """
+  def requirement(%{ability: %{targets: [{:divided, r, _}]}}, _index), do: r
   def requirement(%{ability: %{targets: targets}}, index), do: Enum.at(targets, index)
 
   # "X target creature cards", damage divided among any number of targets: every target
@@ -308,6 +313,7 @@ defmodule Doppelgang.Target do
   def requirement(%{ability: nil, card: card} = spell, index) do
     case Card.targets(card) do
       [{kind, r}] when kind in [:x_times, :divided] -> r
+      [{:divided, r, _amount}] -> r
       targets -> targets |> Enum.at(index) |> with_x(spell.x || 0)
     end
   end
@@ -342,6 +348,7 @@ defmodule Doppelgang.Target do
     do: Enum.any?(Characteristics.subtypes(game, o), &(&1 in subtypes))
 
   defp holds?(_game, o, :nontoken, _caster, _source), do: not o.token
+  defp holds?(_game, o, :token, _caster, _source), do: o.token
 
   defp holds?(game, o, {:max_power, n}, _caster, _source),
     do: Characteristics.creature?(game, o) and Characteristics.power(game, o) <= n
@@ -361,6 +368,11 @@ defmodule Doppelgang.Target do
         Characteristics.creature?(game, o) and
           if(than == :less, do: power < own, else: power > own)
     end
+  end
+
+  defp holds?(game, o, :power_above_base, _caster, _source) do
+    Characteristics.creature?(game, o) and
+      Characteristics.power(game, o) > elem(Characteristics.base_power_toughness(game, o), 0)
   end
 
   defp holds?(game, o, {:max_mana_value, n}, _caster, _source),
