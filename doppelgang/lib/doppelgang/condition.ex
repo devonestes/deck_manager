@@ -147,6 +147,17 @@ defmodule Doppelgang.Condition do
   def holds?(game, {:opponent_life_at_most, n}, player, _object),
     do: Enum.any?(game.order, &(&1 != player and game.players[&1].life <= n))
 
+  # "You have the most life or are tied for most life"; with two players, an opponent (the
+  # one attacked) has.
+  def holds?(game, {:most_life, who}, player, _object) do
+    most = game.order |> Enum.map(&game.players[&1].life) |> Enum.max()
+
+    case who do
+      :you -> game.players[player].life == most
+      :opponent -> Enum.any?(game.order, &(&1 != player and game.players[&1].life == most))
+    end
+  end
+
   def holds?(game, :discarded_this_turn, player, _object),
     do: Enum.any?(this_turn(game), &match?({:discard, ^player, _}, &1))
 

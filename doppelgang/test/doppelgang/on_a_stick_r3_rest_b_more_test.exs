@@ -252,4 +252,25 @@ defmodule Doppelgang.OnAStickR3RestBMoreTest do
       assert :vampire in Doppelgang.Characteristics.subtypes(s, State.permanent(s, b.id))
     end
   end
+
+  describe "attacking the player with the most life" do
+    defp attack_with_preacher(life_first, life_second) do
+      {s, first, second} = start()
+      {preacher, s} = put(s, first, "Preacher of the Schism")
+      s = State.update_player(s, first, &%{&1 | life: life_first})
+      s = State.update_player(s, second, &%{&1 | life: life_second})
+      s |> to_attacks() |> act!({:attack, preacher}) |> act!(:done)
+    end
+
+    test "tied: both of Preacher's abilities trigger" do
+      assert %{kind: :order_triggers} = decision(attack_with_preacher(20, 20))
+    end
+
+    test "only the one whose player has the most life" do
+      s = attack_with_preacher(20, 10)
+      assert [%{ability: %{effects: [{:draw, 1, :you}, _]}}] = s.stack
+      s = attack_with_preacher(10, 20)
+      assert [%{ability: %{effects: [{:create_tokens, 1, "Vampire"}]}}] = s.stack
+    end
+  end
 end

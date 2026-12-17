@@ -410,6 +410,7 @@ defmodule Doppelgang.Triggers do
       (not Map.get(opts, :untapped, false) or Map.get(info, :untapped, false)) and
       Map.get(opts, :counter) in [nil, Map.get(info, :counter)] and
       by?(Map.get(opts, :by), Map.get(info, :by), l) and
+      (not Map.has_key?(opts, :while) or Condition.holds?(s, opts.while, l.controller, nil)) and
       (Map.get(opts, :turn) != :opponents or s.active != l.controller)
   end
 

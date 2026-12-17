@@ -15,7 +15,8 @@ defmodule Doppelgang.Oracle.Trigger do
                | ("enchanted" | "equipped") "creature"
                | object                (`Doppelgang.Oracle.Object`)
       verb    := ("enters" | "enter") ["the battlefield"] ["tapped" | "untapped"]
-               | "dies" | "attacks" | "blocks" | "becomes blocked" | "becomes tapped"
+               | "dies" | "attacks" ["the player with the most life or tied for most life"
+                 | "while you have the most life or are tied for most life"] | "blocks" | "becomes blocked" | "becomes tapped"
                | "leaves the battlefield"
                | "is put into a graveyard from the battlefield"
                | "is exiled from the battlefield"
@@ -49,12 +50,22 @@ defmodule Doppelgang.Oracle.Trigger do
       once), `damage: :combat | :noncombat`, `to: :player | :opponent` (the
       damage's recipient), `untapped: true`, `counter: kind`,
       `turn: :opponents`, `targets: :self` ("a spell that targets ~"), `by:
-      :you` (who put the counters, 122.6a)
+      :you` (who put the counters, 122.6a), `while: condition` (holding as
+      it happens)
 
   "~ enters or attacks" is `[{:enters, :self, %{}}, {:attacks, :self, %{}}]`.
   """
 
   alias Doppelgang.Oracle.{Lexer, Object}
+
+  # "Whenever ~ attacks the player with the most life ...": a condition on the game as it
+  # attacks (`while:`, `Doppelgang.Condition`), not checked again as it resolves.
+  @attacks_while [
+                   {"the player with the most life or tied for most life",
+                    {:most_life, :opponent}},
+                   {"while you have the most life or are tied for most life", {:most_life, :you}}
+                 ]
+                 |> Enum.map(fn {text, condition} -> {Lexer.lex(text), condition} end)
 
   @object_verbs [:dies, :attacks, :blocks, :becomes_blocked, :becomes_tapped, :leaves] ++
                   [:put_into_graveyard, :exiled]
@@ -209,7 +220,14 @@ defmodule Doppelgang.Oracle.Trigger do
   end
 
   defp verb([{:word, w} | rest]) when w in ["dies", "die"], do: {:ok, :dies, rest}
-  defp verb([{:word, w} | rest]) when w in ["attacks", "attack"], do: {:ok, :attacks, rest}
+
+  defp verb([{:word, w} | rest]) when w in ["attacks", "attack"] do
+    case Enum.find(@attacks_while, fn {tokens, _} -> List.starts_with?(rest, tokens) end) do
+      {tokens, condition} -> {:ok, {:attacks, condition}, Enum.drop(rest, length(tokens))}
+      nil -> {:ok, :attacks, rest}
+    end
+  end
+
   defp verb([{:word, w} | rest]) when w in ["blocks", "block"], do: {:ok, :blocks, rest}
 
   defp verb([{:word, w}, {:word, state} | rest])
@@ -359,6 +377,7 @@ defmodule Doppelgang.Oracle.Trigger do
       {:enters, :untapped} -> {:ok, :enters, %{untapped: true}}
       {:enters, :tapped} -> :error
       {:counters_put, kind} -> {:ok, :counters_put, %{counter: kind}}
+      {:attacks, condition} -> {:ok, :attacks, %{while: condition}}
       {:dealt_damage, kind} -> {:ok, :dealt_damage, damage(kind, %{})}
       {:deals_damage, kind, nil} -> {:ok, :deals_damage, damage(kind, %{})}
       {:deals_damage, kind, to} -> {:ok, :deals_damage, damage(kind, %{to: to})}
