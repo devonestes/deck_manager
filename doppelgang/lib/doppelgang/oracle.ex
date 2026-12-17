@@ -27,7 +27,7 @@ defmodule Doppelgang.Oracle do
   new card shows what grammar it needs.
   """
 
-  alias Doppelgang.Oracle.{Object, Words}
+  alias Doppelgang.Oracle.{Object, Quantity, Words}
 
   @numbers Words.numbers()
   @number_word "(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|\\d+|X)"
@@ -2226,54 +2226,22 @@ defmodule Doppelgang.Oracle do
   defp replace_x(list, amount) when is_list(list), do: Enum.map(list, &replace_x(&1, amount))
   defp replace_x(term, _amount), do: term
 
-  # What X is (see `Doppelgang.Card`): "2 plus the number of creatures you control", "the
-  # number of Gates you control", "your devotion to black", "~'s power".
+  # What X is (see `Doppelgang.Card`), read by `Doppelgang.Oracle.Quantity`: "2 plus the
+  # number of creatures you control", "the number of Gates you control", "your devotion to
+  # black", "~'s power". Only amounts `Doppelgang.Resolution` works out.
   defp amount(text) do
-    cond do
-      match = Regex.run(~r/^(\d+) plus (.+)$/, text) ->
-        {:plus, String.to_integer(Enum.at(match, 1)), amount(Enum.at(match, 2))}
-
-      match = Regex.run(~r/^twice (.+)$/, text) ->
-        {:times, 2, amount(Enum.at(match, 1))}
-
-      # 700.5: devotion, the coloured symbols in the mana costs of permanents you control.
-      match = Regex.run(~r/^your devotion to (\w+)$/, text) ->
-        {:devotion, colour(Enum.at(match, 1))}
-
-      text in ["~'s power", "its power"] ->
-        :source_power
-
-      # The power of the creature sacrificed for "you may sacrifice ... If you do, ..."
-      # (checked in `effect/2`).
-      text == "that creature's power" ->
-        :sacrificed_power
-
-      match = Regex.run(~r/^the number of (\S+) counters on ~$/, text) ->
-        {:source_counters, counter_kind(Enum.at(match, 1))}
-
-      # With two players, the opponent if you attacked this turn.
-      text == "the number of opponents you attacked this turn" ->
-        {:if, :you_attacked_this_turn, 1}
-
-      match = Regex.run(~r/^the number of (?:(\w+) )?cards in your graveyard$/, text) ->
-        case match do
-          [_, type] -> {:graveyard_cards, [known(@types, type, "card type")]}
-          [_] -> {:graveyard_cards, :any}
-        end
-
-      match = Regex.run(~r/^the number of creatures you control with power (\d+) or less$/, text) ->
-        n = String.to_integer(Enum.at(match, 1))
-        {:count, {:creature, [{:controller, :you}, {:max_power, n}]}}
-
-      match = Regex.run(~r/^the number of (.+?) (you control|on the battlefield)$/, text) ->
-        [_, nouns, whose] = match
-        filters = if whose == "you control", do: [{:controller, :you}], else: []
-        {:count, counted(nouns, filters)}
-
-      true ->
-        throw({:unsupported, "X is " <> text})
+    with {:ok, amount} <- Quantity.read(text),
+         true <- resolves?(amount) do
+      amount
+    else
+      _ -> throw({:unsupported, "X is " <> text})
     end
   end
+
+  defp resolves?({kind, _, amount}) when kind in [:plus, :times], do: resolves?(amount)
+  defp resolves?({:hand_cards, _}), do: false
+  defp resolves?(:attacked_with), do: false
+  defp resolves?(_amount), do: true
 
   # How much a cost reduction counts (601.2f), see `Doppelgang.Card`.
   defp reduction(text) do
