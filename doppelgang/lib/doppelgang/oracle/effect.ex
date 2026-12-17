@@ -46,6 +46,7 @@ defmodule Doppelgang.Oracle.Effect do
                   | "be blocked except by creatures with" keyword "this turn"
       damage     := (amount | "damage equal to" `Doppelgang.Oracle.Quantity`)
                     "damage to" recipient
+                  | "damage to" recipient "equal to" `Doppelgang.Oracle.Quantity`
       keywords   := keyword (("," | "and" | ", and") keyword)*
       amount     := N | "that much" | "that amount of" (a quantity is `{:quantity, q}`)
       object     := reference | `Doppelgang.Oracle.Object`
@@ -679,8 +680,20 @@ defmodule Doppelgang.Oracle.Effect do
          do: {:ok, {{:quantity, q}, recipient}, rest}
   end
 
+  # "damage to that player equal to the total mana value of those cards".
+  defp damage([{:word, "damage"}, {:word, "to"} | rest] = tokens) do
+    with {:ok, recipient, [{:word, "equal"}, {:word, "to"} | rest]} <- recipient(rest),
+         {:ok, q, rest} <- Quantity.parse(rest) do
+      {:ok, {{:quantity, q}, recipient}, rest}
+    else
+      _ -> damage_amount(tokens)
+    end
+  end
+
+  defp damage(tokens), do: damage_amount(tokens)
+
   # "3 damage to any target".
-  defp damage(tokens) do
+  defp damage_amount(tokens) do
     with {:ok, amount, [{:word, "damage"}, {:word, "to"} | rest]} <- amount(tokens),
          {:ok, recipient, rest} <- recipient(rest),
          do: {:ok, {amount, recipient}, rest}
@@ -697,6 +710,9 @@ defmodule Doppelgang.Oracle.Effect do
   defp amount(_), do: :error
 
   defp recipient([{:word, "you"} | rest]), do: {:ok, {:ref, :you}, rest}
+
+  defp recipient([{:word, "that"}, {:noun, :player} | rest]),
+    do: {:ok, {:ref, :that_player}, rest}
 
   # The player whose spell the event was about ("whenever ~ becomes the target of a spell").
   defp recipient([{:word, "that"}, {:word, "spell's"}, {:word, "controller"} | rest]),

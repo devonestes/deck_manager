@@ -194,6 +194,9 @@ defmodule Doppelgang.Card do
     * `{:adapt, n}`: n +1/+1 counters on its source, if it has none (701.46)
     * `{:untap, target}` (701.26b)
     * `{:fight, target, target}` (701.14)
+    * `{:may_by, target, action, if_done, if_not}`: the same, but the
+      choice is the target player's: "target opponent may have you draw
+      three cards. If the player doesn't, ..."
     * `{:may, action, if_done, if_not}`: an optional action, "you may
       [action]. If you do, [if_done]. If you don't, [if_not]" (608.2c-d;
       603.5 in a triggered ability). Its controller chooses as it resolves,

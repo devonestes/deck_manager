@@ -9,6 +9,7 @@ defmodule Doppelgang.Oracle.Quantity do
       quantity := N "plus" quantity | "twice" quantity
                 | "your devotion to" colour
                 | ("~'s" | "its") "power" | "that creature's power"
+                | "the total mana value of those cards" (just milled)
                 | "the number of" count
       each     := "for each" count
       count    := [counter] counter(s) "on ~"
@@ -31,6 +32,7 @@ defmodule Doppelgang.Oracle.Quantity do
     * `{:count, requirement}`: permanents on the battlefield that meet a
       `Doppelgang.Target` requirement
     * `:attacked_with`: creatures you attacked with this turn
+    * `:milled_mana_value`: the total mana value of the cards just milled
 
   Which of them a rule can use is the reader's to say: a cost reduction,
   a static ability's "for each" and a resolving effect count different
@@ -53,6 +55,18 @@ defmodule Doppelgang.Oracle.Quantity do
   def parse([{:word, "twice"} | rest]) do
     with {:ok, q, rest} <- parse(rest), do: {:ok, {:times, 2, q}, rest}
   end
+
+  # "The total mana value of those cards": the cards just milled.
+  def parse([
+        {:word, "the"},
+        {:word, "total"},
+        {:word, "mana"},
+        {:word, "value"},
+        {:word, "of"},
+        {:word, "those"},
+        {:plural, {:noun, :card}} | rest
+      ]),
+      do: {:ok, :milled_mana_value, rest}
 
   # 700.5: devotion, the coloured symbols in the mana costs of permanents you control.
   def parse([{:word, "your"}, {:word, "devotion"}, {:word, "to"}, {:colour, c} | rest]),

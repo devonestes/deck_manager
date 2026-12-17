@@ -2525,6 +2525,28 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # "Target opponent may have you draw three cards. If the player doesn't, you mill three
+  # cards ...": the target's choice (`{:may_by, target, action, then, otherwise}`).
+  defp sentences(["target opponent may have you " <> action | rest], ctx) do
+    ctx = %{ctx | targets: ctx.targets ++ [:opponent]}
+    who = length(ctx.targets) - 1
+    done = sentences_plain(["you " <> action], %{ctx | effects: [], player: who})
+
+    {otherwise, rest} =
+      case rest do
+        ["if the player doesn't, " <> text | rest] ->
+          {sentences([text], %{done | effects: []}).effects, rest}
+
+        rest ->
+          {[], rest}
+      end
+
+    sentences(rest, %{
+      done
+      | effects: ctx.effects ++ [{:may_by, who, done.effects, [], otherwise}]
+    })
+  end
+
   defp sentences(["if you didn't put a card into your hand this way, " <> then | rest], ctx) do
     inner = sentences([then], %{ctx | effects: []})
     sentences(rest, %{inner | effects: ctx.effects ++ [{:if_none_taken, inner.effects}]})
@@ -3810,6 +3832,10 @@ defmodule Doppelgang.Oracle do
         # The player the triggering event was by.
         {:ref, :event_player} ->
           {:ok, :event_player, ctx}
+
+        # The target player named before ("target opponent may ... that player").
+        {:ref, :that_player} when is_integer(ctx.player) ->
+          {:ok, ctx.player, ctx}
 
         _ ->
           case acted_on(recipient, ctx, text) do

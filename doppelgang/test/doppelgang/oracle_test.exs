@@ -57,6 +57,23 @@ defmodule Doppelgang.OracleTest do
              card.triggers
   end
 
+  test "another player's choice to have you act; damage to that player equal to a quantity" do
+    {card, _} =
+      parse!("""
+      Test Hulk {1}
+      Sorcery
+      Target opponent may have you draw three cards. If the player doesn't, you mill three cards, then ~ deals damage to that player equal to the total mana value of those cards.
+      """)
+
+    assert card.spell == %{
+             targets: [:opponent],
+             effects: [
+               {:may_by, 0, [{:draw, 3, :you}], [],
+                [{:mill, 3, :you}, {:damage, {:amount, :milled_mana_value}, 0}]}
+             ]
+           }
+  end
+
   test "keywords, triggered abilities, reminder text and ability words" do
     {card, _} =
       parse!("""

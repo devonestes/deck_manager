@@ -1010,6 +1010,21 @@ defmodule Doppelgang.Resolution do
     may(s, spell, choice, rest)
   end
 
+  # "Target opponent may have you draw three cards. If the player doesn't, ...": the
+  # choice is that player's (the `who`th target), the action still the controller's.
+  defp run(s, spell, [{:may_by, who, action, then, otherwise} | rest]) do
+    s = %{s | moment: s.moment + 1}
+
+    case Enum.at(spell.targets, who) do
+      {:player, p} ->
+        choice = {:may, p, action, then, otherwise}
+        %{s | pending: {:resolving, spell.id, choice, rest}, priority: nil}
+
+      _ ->
+        run(s, spell, rest)
+    end
+  end
+
   defp run(s, spell, [{:if_none_taken, effects} | rest]) do
     case Enum.find(s.events, &match?({:took, _, _}, &1)) do
       {:took, _, 0} -> run(s, spell, effects ++ rest)
@@ -1178,6 +1193,14 @@ defmodule Doppelgang.Resolution do
   end
 
   # 608.2h: the source's power, or as it last existed on the battlefield.
+  # The cards the instruction before milled (the latest `{:mill, ...}` events).
+  defp amount(s, _spell, :milled_mana_value) do
+    s.events
+    |> Enum.take_while(&match?({:mill, _, _}, &1))
+    |> Enum.map(fn {:mill, _, name} -> Card.mana_value(Card.get_any(name)) end)
+    |> Enum.sum()
+  end
+
   defp amount(s, spell, :source_power) do
     source = spell.ability && spell.ability.source
 

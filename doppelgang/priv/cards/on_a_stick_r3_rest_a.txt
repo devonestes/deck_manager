@@ -133,3 +133,8 @@ Vigilance, ward {3}
 Damage isn't removed from this creature during cleanup steps.
 All damage that would be dealt to you and other permanents you control is dealt to this creature instead.
 When this creature dies, exile it and create ten tapped Treasure tokens.
+
+Combustible Gearhulk {4}{R}{R}
+Artifact Creature — Construct 6/6
+First strike
+When this creature enters, target opponent may have you draw three cards. If the player doesn't, you mill three cards, then this creature deals damage to that player equal to the total mana value of those cards.

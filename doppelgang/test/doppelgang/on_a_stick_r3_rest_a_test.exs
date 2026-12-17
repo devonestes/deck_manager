@@ -675,4 +675,50 @@ defmodule Doppelgang.OnAStickR3RestATest do
       assert Enum.all?(treasures, & &1.tapped)
     end
   end
+
+  describe "Combustible Gearhulk" do
+    # Enters with Lightning Bolt, Grizzly Bears and Serra Angel on top of its controller's
+    # library (mana values 1, 2 and 5); the opponent's choice waiting.
+    defp gearhulk_enters do
+      {s, first, second} = start()
+      s = lands(s, first, "Mountain", 6)
+      {hulk, s} = give(s, first, "Combustible Gearhulk")
+      s = main(s, first)
+
+      top =
+        for {name, i} <- Enum.with_index(["Lightning Bolt", "Grizzly Bears", "Serra Angel"]) do
+          %Doppelgang.Object{
+            id: 1000 + i,
+            card: Doppelgang.Card.get(name),
+            owner: first,
+            controller: first
+          }
+        end
+
+      s = State.update_player(s, first, &%{&1 | library: top ++ &1.library})
+      s = s |> cast(hulk) |> resolve()
+      s = if decision(s).kind == :target, do: act!(s, {:target, {:player, second}}), else: s
+      s = resolve(s)
+      assert %{kind: :may, player: ^second} = decision(s)
+      {s, first, second}
+    end
+
+    test "the opponent may have you draw three cards" do
+      {s, first, second} = gearhulk_enters()
+      before = hand_size(s, first)
+      s = s |> act!(:yes) |> resolve()
+      assert hand_size(s, first) == before + 3
+      assert graveyard(s, first) == []
+      assert life(s, second) == 20
+    end
+
+    test "if they don't, you mill three and it deals damage equal to their total mana value" do
+      {s, first, second} = gearhulk_enters()
+      before = hand_size(s, first)
+      s = s |> act!(:no) |> resolve()
+      assert hand_size(s, first) == before
+      assert length(graveyard(s, first)) == 3
+      assert life(s, second) == 20 - 8
+    end
+  end
 end
