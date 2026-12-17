@@ -83,4 +83,40 @@ defmodule Doppelgang.OnAStickRestBTest do
           do: assert(Characteristics.has?(s, State.permanent(s, bears), k))
     end
   end
+
+  describe "countering abilities (701.6b)" do
+    # The first player activates Champion of Dusan's renew; the second answers.
+    defp renew_on_stack(card) do
+      {s, first, second} = start()
+      s = lands(s, first, "Forest", 2)
+      s = lands(s, second, "Island", 5)
+      {champion, s} = bury(s, first, "Champion of Dusan")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {answer, s} = give(s, second, card)
+      s = pass_until(s, at(1, :main1))
+      s = s |> act!({:activate_in_graveyard, champion, 0}) |> act!({:target, {:permanent, bears}})
+      s = s |> pay() |> act!(:pass)
+      [renew] = s.stack
+      {s, second, bears, answer, renew.id}
+    end
+
+    test "Subcommander T'Pol: counters target activated or triggered ability" do
+      {s, _second, bears, tpol, renew} = renew_on_stack("Subcommander T'Pol")
+      s = s |> cast(tpol) |> act!(:pass) |> act!(:pass)
+      s = act!(s, {:modes, [0]})
+      assert {:target, {:spell, renew}} in options(s)
+      s = s |> act!({:target, {:spell, renew}}) |> resolve()
+      assert State.permanent(s, bears).counters == %{}
+      assert "Champion of Dusan" not in graveyard(s, 1) and s.stack == []
+    end
+
+    test "Nimble Obstructionist: cycled, counters an ability it doesn't control" do
+      {s, second, bears, nimble, renew} = renew_on_stack("Nimble Obstructionist")
+      s = s |> act!({:activate_in_hand, nimble, 0}) |> pay()
+      assert {:target, {:spell, renew}} in options(s)
+      s = s |> act!({:target, {:spell, renew}}) |> resolve()
+      assert State.permanent(s, bears).counters == %{}
+      assert length(State.player(s, second).hand) == 8
+    end
+  end
 end

@@ -22,3 +22,24 @@ Qarsi Revenant {1}{B}{B}
 Creature — Vampire 3/3
 Flying, deathtouch, lifelink
 Renew — {2}{B}, Exile this card from your graveyard: Put a flying counter, a deathtouch counter, and a lifelink counter on target creature. Activate only as a sorcery.
+
+Nimble Obstructionist {2}{U}
+Creature — Bird Wizard 3/1
+Flash
+Flying
+Cycling {2}{U} ({2}{U}, Discard this card: Draw a card.)
+When you cycle this card, counter target activated or triggered ability you don't control.
+
+Subcommander T'Pol {2}{U}
+Legendary Creature — Vulcan Scientist 3/1
+Flash
+When Subcommander T'Pol enters, choose one —
+• Counter target activated or triggered ability.
+• Tap up to one target artifact or creature. Put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+
+Overcharged Amalgam {2}{U}{U}
+Creature — Zombie Horror 3/3
+Flash
+Flying
+Exploit (When this creature enters, you may sacrifice a creature.)
+When this creature exploits a creature, counter target spell, activated ability, or triggered ability.

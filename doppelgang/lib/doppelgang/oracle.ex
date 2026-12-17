@@ -108,7 +108,7 @@ defmodule Doppelgang.Oracle do
   @target_suffix "(?: from your graveyard| from a graveyard| from graveyards| an opponent controls| you control| you don't control| defending player controls" <>
                    "| with (?:total power and toughness|power|mana value) \\d+ or less| with power \\d+ or greater| with mana value X| without flying)"
   @target "(?:any target|(?:another )?target (?:non-[A-Z]\\w+ )?[a-z, ]*?" <>
-            "(?:creature|artifact|enchantment|land|permanent|player|opponent|spell or ability|spell|card|planeswalker|Plains|Island|Swamp|Mountain|Forest)" <>
+            "(?:creature|artifact|enchantment|land|permanent|player|opponent|spell or ability|spell|ability|card|planeswalker|Plains|Island|Swamp|Mountain|Forest)" <>
             "#{@target_suffix}*)"
   # "Up to two target creatures", "each of up to two other target creatures": several
   # targets with one requirement, any of which may be left out (601.2c).
@@ -3874,6 +3874,9 @@ defmodule Doppelgang.Oracle do
   defp kind(["opponent"], []), do: :opponent
   defp kind(["spell"], []), do: :spell
   defp kind(["spell", "ability"], []), do: :spell_or_ability
+  defp kind(["spell", "activated ability", "triggered ability"], []), do: :spell_or_ability
+  # 113.7: abilities on the stack, not spells ("target activated or triggered ability").
+  defp kind(["activated", "triggered ability"], filters), do: {:ability, filters}
   defp kind(["spell"], filters), do: {:spell, filters}
   defp kind(["creature"], []), do: :creature
   defp kind(["creature"], filters), do: {:creature, filters}
