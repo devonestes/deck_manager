@@ -322,7 +322,10 @@ defmodule Doppelgang.Oracle do
   # 700.2, 603.3c: a modal triggered ability, "When ..., choose one —" with its modes on the
   # lines after it: one line, the modes after newlines, for `line/3`.
   defp modal_abilities([line | rest]) do
-    if String.ends_with?(line, ", choose one —") do
+    if String.ends_with?(line, [
+         ", choose one —",
+         ", choose one that hasn't been chosen this turn."
+       ]) do
       {modes, rest} = Enum.split_while(rest, &String.starts_with?(&1, "• "))
       [Enum.join([line | modes], "\n") | modal_abilities(rest)]
     else
@@ -1057,18 +1060,29 @@ defmodule Doppelgang.Oracle do
 
       # 700.2, 603.3c: a modal triggered ability; its modes are chosen as it's put on the
       # stack.
-      match = Regex.run(~r/^(?:When|Whenever|At) (.+?), choose one —\n(.+)$/s, line) ->
-        [_, event, modes] = match
+      # "Choose one that hasn't been chosen this turn": each mode once a turn (for this
+      # permanent's ability).
+      match =
+          Regex.run(
+            ~r/^(?:When|Whenever|At) (.+?), choose one(?: —|( that hasn't been chosen this turn)\.)\n(.+)$/s,
+            line
+          ) ->
+        [_, event, once, modes] = match
         events = events(event)
 
         {modes, targets, mode_tokens} =
           modes(String.split(modes, "\n"), trigger_overrides(events))
 
         effects = Enum.flat_map(modes, & &1.effects)
+        once = if once == "", do: %{}, else: %{modes_once_each_turn: true}
 
         triggers =
           for e <- events,
-              do: e |> trigger(targets, effects) |> Map.merge(%{modes: modes, choose: 1})
+              do:
+                e
+                |> trigger(targets, effects)
+                |> Map.merge(%{modes: modes, choose: 1})
+                |> Map.merge(once)
 
         {add(card, :triggers, triggers), spell_text, Map.merge(tokens, mode_tokens)}
 

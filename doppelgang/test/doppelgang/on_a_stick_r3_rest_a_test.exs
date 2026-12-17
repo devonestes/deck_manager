@@ -334,4 +334,42 @@ defmodule Doppelgang.OnAStickR3RestATest do
       refute on_battlefield?(s, phantom)
     end
   end
+
+  test "Lita: each mode only once a turn, then the ability is removed" do
+    {s, first, _second} = start()
+    s = lands(s, first, "Forest", 8)
+    {lita, s} = put(s, first, "Lita, Little Orphan Amphibian")
+    bears = for _ <- 1..4, do: nil
+
+    {ids, s} =
+      Enum.map_reduce(bears, s, fn _, s ->
+        {id, s} = give(s, first, "Grizzly Bears")
+        {id, s}
+      end)
+
+    s = main(s, first)
+    [a, b, c, d] = ids
+
+    s = s |> cast(a) |> resolve()
+
+    assert %{kind: :choose_modes, options: [{:modes, [0]}, {:modes, [1]}, {:modes, [2]}]} =
+             decision(s)
+
+    s = s |> act!({:modes, [0]}) |> resolve()
+    assert State.permanent(s, lita).counters[:p1p1] == 1
+
+    s = s |> cast(b) |> resolve()
+    assert options(s) == [{:modes, [1]}, {:modes, [2]}]
+    s = s |> act!({:modes, [1]}) |> resolve()
+    assert [_] = named(s, "Food")
+
+    s = s |> cast(c) |> resolve()
+    assert options(s) == [{:modes, [2]}]
+    s = s |> act!({:modes, [2]}) |> resolve()
+    s = if decision(s).kind == :scry, do: act!(s, hd(options(s))), else: s
+
+    s = s |> cast(d) |> resolve()
+    refute decision(s).kind == :choose_modes
+    assert State.permanent(s, lita).counters[:p1p1] == 1
+  end
 end

@@ -843,7 +843,8 @@ defmodule Doppelgang.Triggers do
         subject: Map.get(t, :subject),
         amount: Map.get(t, :amount),
         player: Map.get(t, :player),
-        modes: Map.get(t.trigger, :modes)
+        modes: Map.get(t.trigger, :modes),
+        modes_once_each_turn: Map.get(t.trigger, :modes_once_each_turn, false)
       }
     }
 
@@ -860,8 +861,21 @@ defmodule Doppelgang.Triggers do
   # 700.2, 603.3c: a modal triggered ability's controller chooses its mode as it's put on
   # the stack, among those whose targets can be chosen (700.2a); with none, it's removed.
   defp choose_modes(s, object, modes, {rest, p} = then) do
+    # "Choose one that hasn't been chosen this turn".
+    chosen =
+      if Map.get(object.ability, :modes_once_each_turn, false),
+        do:
+          for(
+            {:modes_chosen, source, modes} <- State.this_turn(s),
+            source == object.ability.source,
+            i <- modes,
+            do: i
+          ),
+        else: []
+
     options =
       for {mode, i} <- Enum.with_index(modes),
+          i not in chosen,
           Enum.all?(mode.targets, fn t ->
             requirement = Enum.at(object.ability.targets, t)
             Casting.target_options(s, object.controller, object.id, requirement) != []
@@ -953,6 +967,11 @@ defmodule Doppelgang.Triggers do
       s
       |> State.update_spell(id, &%{&1 | modes: chosen, ability: %{&1.ability | effects: effects}})
       |> State.event({:modes, p, id, chosen})
+
+    s =
+      if Map.get(object.ability, :modes_once_each_turn, false),
+        do: State.event(s, {:modes_chosen, object.ability.source, chosen}),
+        else: s
 
     next_target(s, Enum.find(s.stack, &(&1.id == id)), requirements, then)
   end
