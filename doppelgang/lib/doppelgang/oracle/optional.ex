@@ -8,6 +8,8 @@ defmodule Doppelgang.Oracle.Optional do
       action    := "pay" cost | "sacrifice" object | effect
       cost      := mana-symbol+ | {E}+ | N "life"
       follow-up := "." ("if you do" | "when you do") "," text ["." "if you don't" "," text]
+                   ("when you do": with the sentences after it that start "it" or
+                   "that creature")
                  | "." "if you don't" "," text
 
   `read/1` takes the sentences of an ability (lower-cased at the start, as
@@ -47,8 +49,13 @@ defmodule Doppelgang.Oracle.Optional do
   defp follow_up(optional, ["if you do, " <> then | rest]),
     do: otherwise(%{optional | then: then}, rest)
 
-  defp follow_up(optional, ["when you do, " <> then | rest]),
-    do: otherwise(%{optional | then: then, reflexive: true}, rest)
+  # The reflexive ability goes on while its sentences are about what it targets: "When you
+  # do, put a +1/+1 counter on target attacking creature. It gains trample until end of
+  # turn."
+  defp follow_up(optional, ["when you do, " <> then | rest]) do
+    {more, rest} = Enum.split_while(rest, &String.starts_with?(&1, ["it ", "that creature "]))
+    otherwise(%{optional | then: Enum.join([then | more], ". "), reflexive: true}, rest)
+  end
 
   defp follow_up(optional, rest), do: otherwise(optional, rest)
 

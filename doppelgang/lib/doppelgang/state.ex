@@ -535,6 +535,20 @@ defmodule Doppelgang.State do
   """
   def next_turn_of(s, p), do: if(s.active == p, do: s.turn + 2, else: s.turn + 1)
 
+  @doc "The turn of `p`'s next end step (513.1): this one, if it's theirs and still to come."
+  def next_end_step_turn(s, p) do
+    if s.active == p and s.step not in [:end, :cleanup], do: s.turn, else: next_turn_of(s, p)
+  end
+
+  @doc """
+  Whether a permission lasting until the end of turn `until`, or until the
+  end step of turn `{:end_step, turn}` begins, is still open.
+  """
+  def open?(s, {:end_step, turn}),
+    do: s.turn < turn or (s.turn == turn and s.step not in [:end, :cleanup])
+
+  def open?(s, turn), do: s.turn <= turn
+
   def shuffle_library(s, p) do
     {keyed, rng} =
       Enum.map_reduce(player(s, p).library, s.rng, fn object, rng ->

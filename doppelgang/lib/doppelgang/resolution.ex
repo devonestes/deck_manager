@@ -1173,6 +1173,10 @@ defmodule Doppelgang.Resolution do
   defp possible?(s, _spell, p, {:put_chosen, requirement, _count, _to}),
     do: chosen_cards(s, p, requirement) != []
 
+  # "You may discard a card. When you do, ...": only with a card to discard.
+  defp possible?(s, _spell, p, {:discard, n, :you}) when is_integer(n),
+    do: length(State.hand(s, p)) >= n
+
   defp possible?(_s, _spell, _p, _effect), do: true
 
   defp chosen_cards(s, p, requirement),
@@ -1472,8 +1476,12 @@ defmodule Doppelgang.Resolution do
               do: apply_effect(s, effect, spell, {:card, owner, card}),
               else: s
 
+          # A card that went to the graveyard from elsewhere (discarded), if it's still there.
           _ ->
-            s
+            case graveyard_owner(s, id) do
+              nil -> s
+              owner -> apply_effect(s, effect, spell, {:card, owner, id})
+            end
         end
 
       # "Each player who controls a permanent named [this card]" (Bonder's Ornament).
@@ -1654,9 +1662,10 @@ defmodule Doppelgang.Resolution do
   defp target_index({:sacrifice, i}), do: i
   defp target_index({:sacrifice_at, _when}), do: :source
   defp target_index({:exploit}), do: :you
-  defp target_index({:impulse, _n, _until, _what}), do: :you
+  defp target_index({:exile_top, _n}), do: :you
+  defp target_index({:exile_random}), do: :you
+  defp target_index({:may_play_exiled, _n, _until, _what}), do: :you
   defp target_index({:put_on_library, i}), do: i
-  defp target_index({:exile_may_play, i, _until, _what}), do: i
   defp target_index({:copy_spell, _id, _n}), do: nil
   defp target_index({:return_to_battlefield, i}), do: i
   defp target_index({:rebound}), do: nil
@@ -2005,34 +2014,53 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:sacrifice_at, at}, _spell, {:permanent, id}),
     do: State.update_permanent(s, id, &%{&1 | sacrifice_at: at})
 
-  # "Exile the top two cards of your library. Until the end of your next turn, you may play
-  # those cards." Exiled face up, so everyone sees them.
-  defp apply_effect(s, {:impulse, n, until, what}, _spell, {:player, p}) do
-    top = s |> State.player(p) |> Map.fetch!(:library) |> Enum.take(n)
-    until = if until == :this_turn, do: s.turn, else: State.next_turn_of(s, p)
-
-    top
+  # "Exile the top two cards of your library": face up, so everyone sees them.
+  defp apply_effect(s, {:exile_top, n}, _spell, {:player, p}) do
+    s
+    |> State.player(p)
+    |> Map.fetch!(:library)
+    |> Enum.take(n)
     |> Enum.reduce(s, fn card, s ->
       {exiled, s} = State.move(s, p, :library, card.id, :exile)
 
       s
       |> State.update_player(p, &%{&1 | known_top: max(&1.known_top - 1, 0)})
-      |> State.may_play(p, exiled.id, until, what)
       |> State.event({:exile_top, p, exiled.card.name})
+      |> State.event({:exiled_card, p, exiled.id})
     end)
   end
 
-  # "Exile up to one target instant or sorcery card from your graveyard. You may cast that
-  # card until the end of your next turn."
-  defp apply_effect(s, {:exile_may_play, _, until, what}, spell, {:card, id}) do
-    p = spell.controller
-    owner = graveyard_owner(s, id)
-    {exiled, s} = State.move(s, owner, :graveyard, id, :exile)
-    until = if until == :this_turn, do: s.turn, else: State.next_turn_of(s, p)
+  # "Exile a card at random from your graveyard".
+  defp apply_effect(s, {:exile_random}, _spell, {:player, p}) do
+    case State.player(s, p).graveyard do
+      [] ->
+        s
 
-    s
-    |> State.event({:exile_from_graveyard, owner, exiled.card.name})
-    |> State.may_play(owner, exiled.id, until, what)
+      cards ->
+        {k, rng} = :rand.uniform_s(length(cards), s.rng)
+        apply_effect(%{s | rng: rng}, {:exile, nil}, nil, {:card, Enum.at(cards, k - 1).id})
+    end
+  end
+
+  # 601.3e, 305.2: "You may play that card this turn", "until the end of your next turn",
+  # "until your next end step": the last `n` cards exiled (`{:exiled_card, owner, id}`),
+  # if they're still in exile, by their owner.
+  defp apply_effect(s, {:may_play_exiled, n, until, what}, spell, {:player, p}) do
+    until =
+      case until do
+        :this_turn -> s.turn
+        :next_turn -> State.next_turn_of(s, p)
+        :next_end_step -> {:end_step, State.next_end_step_turn(s, p)}
+      end
+
+    s.events
+    |> Enum.filter(&match?({:exiled_card, _, _}, &1))
+    |> Enum.take(n)
+    |> Enum.reduce(s, fn {:exiled_card, owner, id}, s ->
+      if owner == spell.controller and Enum.any?(State.player(s, owner).exile, &(&1.id == id)),
+        do: State.may_play(s, owner, id, until, what),
+        else: s
+    end)
   end
 
   # 702.176a: impending's "remove a time counter from it", if it still has one.
@@ -2300,8 +2328,14 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:exile, _}, _spell, {:card, id}) do
     p = graveyard_owner(s, id)
     {card, s} = State.move(s, p, :graveyard, id, :exile)
-    State.event(s, {:exile_from_graveyard, p, card.card.name})
+
+    s
+    |> State.event({:exile_from_graveyard, p, card.card.name})
+    |> State.event({:exiled_card, p, card.id})
   end
+
+  defp apply_effect(s, {:exile, i}, spell, {:card, _owner, id}),
+    do: apply_effect(s, {:exile, i}, spell, {:card, id})
 
   # 702.91a (battle cry): each other attacking creature gets +power/+toughness.
   defp apply_effect(s, {:pump_attackers, power, toughness, :others}, spell, nil) do
@@ -3058,7 +3092,7 @@ defmodule Doppelgang.Resolution do
 
   defp discard(s, p, id) do
     {object, s} = State.move(s, p, :hand, id, :graveyard)
-    State.event(s, {:discard, p, object.card.name})
+    State.event(s, {:discard, p, object.card.name, object.id})
   end
 
   # 608.2b, see `Doppelgang.Target.legal?/4`.

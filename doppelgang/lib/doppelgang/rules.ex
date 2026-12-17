@@ -160,7 +160,7 @@ defmodule Doppelgang.Rules do
 
   def apply(%State{pending: {:discard, p}} = s, {:discard, id}) do
     {object, s} = State.move(s, p, :hand, id, :graveyard)
-    s = State.event(s, {:discard, p, object.card.name})
+    s = State.event(s, {:discard, p, object.card.name, object.id})
 
     if length(State.hand(s, p)) > 7, do: s, else: Turn.finish_cleanup(s)
   end

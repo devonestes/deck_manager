@@ -295,4 +295,52 @@ defmodule Doppelgang.OnAStickZonesTest do
       assert Enum.any?(State.hand(s, first), &(&1.card.name == "Grizzly Bears"))
     end
   end
+
+  describe "exiled cards that may be played" do
+    # Discards a Forest for Soul of Windgrace's "{G}, Discard a land card: You gain 3 life."
+    defp discard_forest(s, first) do
+      {soul, s} = put(s, first, "Soul of Windgrace")
+      {forest, s} = give(s, first, "Forest")
+      s = s |> lands(first, "Forest", 1) |> main(first)
+      s = s |> act!({:activate, soul, 0}) |> act!({:discard, forest}) |> pay()
+      {forest, s}
+    end
+
+    defp exiled(s, p, name), do: Enum.find(State.player(s, p).exile, &(&1.card.name == name))
+
+    test "Containment Construct: may exile the discarded card, then play it this turn" do
+      {s, first, _} = start()
+      {_construct, s} = put(s, first, "Containment Construct")
+      {_forest, s} = discard_forest(s, first)
+      s = resolve(s)
+      assert %{kind: :may} = decision(s)
+      s = act!(s, :yes)
+      card = exiled(s, first, "Forest")
+      assert card.may_cast == {:may_play, s.turn}
+      s = s |> resolve() |> State.update_player(first, &%{&1 | lands_played: 0})
+      assert {:play_exiled_land, card.id} in options(s)
+      refute {:cast_with, card.id, :may_play} in options(s)
+    end
+
+    test "Inti: discarding exiles the top card, playable until your next end step" do
+      {s, first, _} = start()
+      {_inti, s} = put(s, first, "Inti, Seneschal of the Sun")
+      {_bears, s} = on_top(s, first, "Grizzly Bears")
+      {_forest, s} = discard_forest(s, first)
+      s = resolve(s)
+      card = exiled(s, first, "Grizzly Bears")
+      assert card.may_cast == {:may_play, {:end_step, s.turn}}
+      refute State.open?(%{s | step: :end}, elem(card.may_cast, 1))
+    end
+
+    test "Tersa Lightshatter: attacking with seven cards in the graveyard exiles one at random" do
+      {s, first, _} = start()
+      {tersa, s} = put(s, first, "Tersa Lightshatter")
+      s = empty_graveyards(to_attacks(s))
+      s = Enum.reduce(1..7, s, fn _, s -> s |> bury(first, "Grizzly Bears") |> elem(1) end)
+      s = s |> act!({:attack, tersa}) |> act!(:done) |> resolve()
+      assert length(graveyard(s, first)) == 6
+      assert exiled(s, first, "Grizzly Bears").may_cast == {:may_play, s.turn}
+    end
+  end
 end

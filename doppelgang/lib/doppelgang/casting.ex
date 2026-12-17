@@ -115,6 +115,8 @@ defmodule Doppelgang.Casting do
       for object <- State.player(s, p).exile,
           {method, turn} <- [object.may_cast],
           method != :rebound,
+          # 305.9: a land is played, never cast.
+          not Card.land?(object.card),
           may_cast_now?(s, method, turn),
           timely?(s, p, object.card),
           castable?(s, p, object, method),
@@ -147,7 +149,10 @@ defmodule Doppelgang.Casting do
 
   # 715.4: a card on an adventure may be cast from exile whenever it could be otherwise.
   defp may_cast_now?(_s, :on_adventure, _turn), do: true
-  defp may_cast_now?(s, method, turn) when method in [:may_play, :may_cast], do: s.turn <= turn
+
+  defp may_cast_now?(s, method, until) when method in [:may_play, :may_cast],
+    do: State.open?(s, until)
+
   defp may_cast_now?(s, _method, turn), do: s.turn > turn
 
   @doc """
@@ -157,8 +162,8 @@ defmodule Doppelgang.Casting do
   {:may_play, turn}`).
   """
   def exiled_lands(%State{} = s, p) do
-    for %{may_cast: {:may_play, turn}} = object <- State.player(s, p).exile,
-        s.turn <= turn,
+    for %{may_cast: {:may_play, until}} = object <- State.player(s, p).exile,
+        State.open?(s, until),
         Card.land?(object.card),
         do: {:play_exiled_land, object.id}
   end
@@ -1202,7 +1207,7 @@ defmodule Doppelgang.Casting do
     {card, s} = State.move(s, p, :hand, o, :graveyard)
 
     s
-    |> State.event({:discard, p, card.card.name})
+    |> State.event({:discard, p, card.card.name, card.id})
     |> continue(p, id, rest, cost)
   end
 

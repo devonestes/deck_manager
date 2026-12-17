@@ -51,3 +51,18 @@ Whenever Soul of Windgrace enters or attacks, you may put a land card from a gra
 Wickerfolk Thresher {3}{G}
 Artifact Creature — Scarecrow 5/4
 Delirium — Whenever this creature attacks, if there are four or more card types among cards in your graveyard, look at the top card of your library. If it's a land card, you may put it onto the battlefield. If you don't put the card onto the battlefield, put it into your hand.
+
+Inti, Seneschal of the Sun {1}{R}
+Legendary Creature — Human Knight 2/2
+Whenever you attack, you may discard a card. When you do, put a +1/+1 counter on target attacking creature. It gains trample until end of turn.
+Whenever you discard one or more cards, exile the top card of your library. You may play that card until your next end step.
+
+Tersa Lightshatter {2}{R}
+Legendary Creature — Orc Wizard 3/3
+Haste
+When Tersa Lightshatter enters, discard up to two cards, then draw that many cards.
+Whenever Tersa Lightshatter attacks, if there are seven or more cards in your graveyard, exile a card at random from your graveyard. You may play that card this turn.
+
+Containment Construct {2}
+Artifact Creature — Construct 2/1
+Whenever you discard a card, you may exile that card from your graveyard. If you do, you may play that card this turn.

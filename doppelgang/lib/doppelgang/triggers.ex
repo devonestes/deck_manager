@@ -579,8 +579,11 @@ defmodule Doppelgang.Triggers do
   defp occurrences(_s, {:draw, p}), do: [%{occurrence([:draw], nil, %{}) | player: p}]
 
   # "Whenever you discard a card"; "one or more cards", "that many" their number.
-  defp occurrences(_s, {:discard, p, _name}),
-    do: [%{occurrence([:discard], nil, %{amount: 1}) | player: p}]
+  # The card discarded, as it is in the graveyard ("you may exile that card").
+  defp occurrences(s, {:discard, p, _name, id}) do
+    card = Enum.find(State.player(s, p).graveyard, &(&1.id == id))
+    [%{occurrence([:discard], card, %{amount: 1}) | player: p, id: id}]
+  end
 
   defp occurrences(s, {:counters, id, kind, n}) when n > 0 do
     case State.permanent(s, id) do

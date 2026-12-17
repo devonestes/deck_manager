@@ -121,7 +121,7 @@ defmodule Doppelgang.DuressTest do
 
     counter = card(s, second, "Counterspell")
     s = act!(s, {:choose, counter})
-    assert {:discard, second, "Counterspell"} in Doppelgang.events(s)
+    assert Enum.any?(Doppelgang.events(s), &match?({:discard, ^second, "Counterspell", _}, &1))
     assert length(State.hand(s, second)) == 6
     assert s.stack == []
     assert Enum.any?(State.player(s, first).graveyard, &(&1.card.name == "Duress"))

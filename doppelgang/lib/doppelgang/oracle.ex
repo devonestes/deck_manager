@@ -1378,6 +1378,27 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  @permission ~r/^(?:until (the end of your next turn|your next end step), )?you may (play|cast) (?:that card|those cards|them|it)(?: (this turn|until the end of your next turn|until your next end step))?$/
+
+  defp permission(text) do
+    case Regex.run(@permission, text) do
+      [_, before, what | after_it] when before == "" != (after_it == []) ->
+        until =
+          case Enum.join([before | after_it]) do
+            "this turn" -> :this_turn
+            "until the end of your next turn" -> :next_turn
+            "the end of your next turn" -> :next_turn
+            "until your next end step" -> :next_end_step
+            "your next end step" -> :next_end_step
+          end
+
+        {if(what == "play", do: :play, else: :cast), until}
+
+      _ ->
+        nil
+    end
+  end
+
   defp germ do
     {:ok, germ, %{}} = parse("Phyrexian Germ\nCreature — Phyrexian Germ 0/0")
     germ |> Map.drop([:name, :mana_cost]) |> Map.put(:colours, [:B])
@@ -1817,6 +1838,7 @@ defmodule Doppelgang.Oracle do
       case {event, subject, opts} do
         {e, :self, _} when e in [:dies, :put_into_graveyard] -> %{it: :source_card}
         {_, :self, _} -> %{}
+        {:discard, _, opts} when not is_map_key(opts, :batch) -> %{it: :subject_card}
         {_, s, _} when s in [:you, :opponent, :player] -> %{}
         {_, {:spell, _}, _} -> %{}
         {_, _, %{batch: true}} -> %{}
@@ -2263,6 +2285,31 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # A permission to play or cast the cards just exiled (601.3e, 305.2): "Exile the top two
+  # cards of your library. Until the end of your next turn, you may play those cards." "You
+  # may play that card this turn", "you may cast it until your next end step". Not an
+  # optional action: `{:may_play_exiled, n, until, what}`, for the last `n` cards exiled.
+  defp sentences([permission | rest], ctx)
+       when binary_part(permission, 0, 6) in ["you ma", "until "] do
+    case permission(permission) do
+      {what, until} ->
+        n =
+          case List.last(ctx.effects) do
+            {:exile_top, n} -> n
+            _ -> 1
+          end
+
+        sentences(rest, emit(ctx, {:may_play_exiled, n, until, what}))
+
+      nil when binary_part(permission, 0, 6) == "you ma" ->
+        {:ok, optional, after_it} = Optional.read([permission | rest])
+        sentences(after_it, optional(optional, ctx))
+
+      nil ->
+        sentences_plain([permission | rest], ctx)
+    end
+  end
+
   # "You may [action]. If you do, ... If you don't, ...", read by
   # `Doppelgang.Oracle.Optional`: one optional action, its controller's choice as it
   # resolves (608.2c-d).
@@ -2331,40 +2378,6 @@ defmodule Doppelgang.Oracle do
 
       _ ->
         sentences_plain([rest_of_them | rest], ctx)
-    end
-  end
-
-  # "Exile the top two cards of your library. Until the end of your next turn, you may play
-  # those cards." The permission lasts "this turn" or "until the end of your next turn".
-  defp sentences(["exile " <> exiled = sentence, permission | rest], ctx)
-       when binary_part(permission, 0, 6) in ["you ma", "until "] do
-    {what, until} =
-      case permission do
-        "until the end of your next turn, you may play those cards" -> {:play, :next_turn}
-        "you may play that card this turn" -> {:play, :this_turn}
-        "you may play it until the end of your next turn" -> {:play, :next_turn}
-        "you may play them this turn" -> {:play, :this_turn}
-        "you may cast that card until the end of your next turn" -> {:cast, :next_turn}
-        _ -> {nil, nil}
-      end
-
-    top = Regex.run(~r/^the top (?:card|#{@number} cards) of your library$/, exiled)
-    target = match?({:ok, %Effect{verb: :exile, duration: nil}}, Effect.read(sentence))
-
-    cond do
-      what == nil ->
-        sentences_plain([sentence, permission | rest], ctx)
-
-      top ->
-        n = if length(top) == 2, do: number(Enum.at(top, 1)), else: 1
-        sentences(rest, emit(ctx, {:impulse, n, until, what}))
-
-      target ->
-        {i, ctx} = object(exiled, ctx)
-        sentences(rest, emit(ctx, {:exile_may_play, i, until, what}))
-
-      true ->
-        throw({:unsupported, sentence})
     end
   end
 
@@ -3038,6 +3051,20 @@ defmodule Doppelgang.Oracle do
         [_, what, becomes] = match
         {what, ctx} = object(what, ctx)
         emit(ctx, {:become, becomes(becomes), what})
+
+      # "Exile the top two cards of your library".
+      match = Regex.run(~r/^exile the top (?:card|#{@number} cards) of your library$/, text) ->
+        n = if length(match) == 2, do: number(Enum.at(match, 1)), else: 1
+        emit(ctx, {:exile_top, n})
+
+      # "Exile a card at random from your graveyard".
+      text == "exile a card at random from your graveyard" ->
+        emit(ctx, {:exile_random})
+
+      # The card discarded or put into a graveyard, exiled from there.
+      ctx.it in [:source_card, :subject_card] and
+          text in ["exile that card from your graveyard", "exile it from your graveyard"] ->
+        emit(ctx, {:exile, ctx.it})
 
       # A card put into a graveyard, returned to the battlefield ("when this dies, return it
       # to the battlefield tapped under its owner's control with a +1/+1 counter on it").

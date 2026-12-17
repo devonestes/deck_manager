@@ -170,7 +170,7 @@ defmodule Doppelgang.Knowledge do
     }
   end
 
-  defp track({:discard, p, name}, t, p, land_names, _, _) do
+  defp track({:discard, p, name, _id}, t, p, land_names, _, _) do
     t = %{t | hand: t.hand - 1, cards_seen: t.cards_seen + 1}
 
     if name in land_names do
