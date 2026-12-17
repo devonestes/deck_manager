@@ -9,7 +9,10 @@ defmodule Doppelgang.Oracle.Effect do
 
       effect     := imperative | [subject] predicate
                   | "until end of turn" "," subject predicate
+                  | "the owner of" object "puts it on their choice of the top or
+                    bottom of their library"
       imperative := ("destroy" | "exile" | "tap" | "untap" | "counter" | "sacrifice") object
+                  | "counter" object "unless" ("its controller pays" | "they pay") mana+
                   | "return" object "to" destination
                   | "put" counters "on" object
                   | "put" object ("onto the battlefield under your control"
@@ -22,10 +25,20 @@ defmodule Doppelgang.Oracle.Effect do
       predicate  := ["each"] ("get" | "gets") ±N/±N ["and" ("gain" | "gains") keywords]
                     "until end of turn"
                   | ["each"] ("gain" | "gains") keywords "until end of turn"
-                  | ("deal" | "deals") amount "damage to" recipient
-                    ["and" (recipient | amount "damage to" recipient)]
+                  | ("deal" | "deals") damage ["and" (recipient | damage)]
+                  | ("sacrifice" | "sacrifices") object ["of their choice"]
+                  | ("gain" | "gains") "protection from" ["artifacts or from"]
+                    "the color of your choice until end of turn"
+                  | "can't" restriction
+                  | "can't be the target of spells or abilities your opponents
+                    control this turn"
+      restriction:= ("block" | "attack" | "attack or block") "this turn"
+                  | "be blocked this turn" ["except by creatures with" keyword]
+                  | "be blocked except by creatures with" keyword "this turn"
+      damage     := (amount | "damage equal to" `Doppelgang.Oracle.Quantity`)
+                    "damage to" recipient
       keywords   := keyword (("," | "and" | ", and") keyword)*
-      amount     := N | "that much"
+      amount     := N | "that much" (a quantity is `{:quantity, q}`)
       object     := reference | `Doppelgang.Oracle.Object`
       reference  := "~" | "it" | "that creature" | "that permanent" | "that card"
                   | "those creatures" | "those permanents"
@@ -38,7 +51,7 @@ defmodule Doppelgang.Oracle.Effect do
   :defending | :those}`.
   """
 
-  alias Doppelgang.Oracle.{Lexer, Object}
+  alias Doppelgang.Oracle.{Lexer, Object, Quantity}
 
   @typedoc """
   * `verb`: `:destroy`, `:exile`, `:tap`, `:untap`, `:counter`, `:sacrifice`,
@@ -52,6 +65,10 @@ defmodule Doppelgang.Oracle.Effect do
   * `damage`: `[{amount, recipient}]`, `amount` an integer, `:x` or
     `:that_much`
   * `duration`: `:end_of_turn` or nil
+  * `cost`: the mana for `:counter_unless_pays`, as in a mana cost (`:X` for X)
+  * `choices`: what a quality for `:protection_choice` may be chosen from
+    besides colours (`[:artifacts]` for "artifacts or from the color of your
+    choice")
   """
   @type t :: %__MODULE__{}
 
@@ -64,7 +81,9 @@ defmodule Doppelgang.Oracle.Effect do
             keywords: [],
             damage: [],
             amount: nil,
-            duration: nil
+            duration: nil,
+            cost: nil,
+            choices: nil
 
   @imperatives %{
     "destroy" => :destroy,
@@ -128,12 +147,22 @@ defmodule Doppelgang.Oracle.Effect do
          do: {:ok, %__MODULE__{verb: :tap_or_untap, object: object}, rest}
   end
 
-  # 610.3: "exile target creature until ~ leaves the battlefield".
+  # 610.3: "exile target creature until ~ leaves the battlefield". 118.12: "counter target
+  # spell unless its controller pays {3}".
   defp effect([{:word, verb} | rest]) when is_map_key(@imperatives, verb) do
     with {:ok, object, rest} <- object(rest) do
       effect = %__MODULE__{verb: @imperatives[verb], object: object}
 
       case rest do
+        [{:word, "unless"} | unless] when verb == "counter" ->
+          with {:ok, rest} <- payer(unless),
+               {[_ | _] = mana, rest} <- Enum.split_while(rest, &match?({:mana, _}, &1)) do
+            cost = for {:mana, m} <- mana, do: if(m == :x, do: :X, else: m)
+            {:ok, %{effect | verb: :counter_unless_pays, cost: cost}, rest}
+          else
+            _ -> :error
+          end
+
         [
           {:word, "until"},
           :self,
@@ -146,6 +175,29 @@ defmodule Doppelgang.Oracle.Effect do
         _ ->
           {:ok, effect, rest}
       end
+    end
+  end
+
+  defp effect([{:word, "the"}, {:word, "owner"}, {:word, "of"} | rest]) do
+    with {:ok, object, rest} <- object(rest),
+         [
+           {:word, "puts"},
+           {:word, "it"},
+           {:word, "on"},
+           {:word, "their"},
+           {:word, "choice"},
+           {:word, "of"},
+           {:word, "the"},
+           {:word, "top"},
+           {:word, "or"},
+           {:word, "bottom"},
+           {:word, "of"},
+           {:word, "their"},
+           {:word, "library"} | rest
+         ] <- rest do
+      {:ok, %__MODULE__{verb: :top_or_bottom, object: object}, rest}
+    else
+      _ -> :error
     end
   end
 
@@ -221,6 +273,10 @@ defmodule Doppelgang.Oracle.Effect do
          else: (_ -> :error)
   end
 
+  defp payer([{:word, "its"}, {:word, "controller"}, {:word, "pays"} | rest]), do: {:ok, rest}
+  defp payer([{:word, "they"}, {:word, "pay"} | rest]), do: {:ok, rest}
+  defp payer(_), do: :error
+
   defp put_where([
          {:word, "onto"},
          {:word, "the"},
@@ -263,6 +319,83 @@ defmodule Doppelgang.Oracle.Effect do
        ])
        when subject != nil,
        do: {:ok, %__MODULE__{verb: :skip_untap, subject: subject}, rest}
+
+  # 701.21a: "each player sacrifices a creature", "target player sacrifices two creatures
+  # of their choice".
+  defp predicate(subject, [{:word, sacrifice} | rest])
+       when subject != nil and sacrifice in ["sacrifice", "sacrifices"] do
+    with {:ok, object, rest} <- object(rest) do
+      rest =
+        case rest do
+          [{:word, "of"}, {:word, "their"}, {:word, "choice"} | rest] -> rest
+          rest -> rest
+        end
+
+      {:ok, %__MODULE__{verb: :sacrifice, subject: subject, object: object}, rest}
+    end
+  end
+
+  # 702.16: protection from a quality chosen as it resolves.
+  defp predicate(subject, [{:word, gain}, {:word, "protection"}, {:word, "from"} | rest])
+       when gain in ["gain", "gains"] do
+    {choices, rest} =
+      case rest do
+        [{:plural, {:type, :artifact}}, {:word, "or"}, {:word, "from"} | rest] ->
+          {[:artifacts], rest}
+
+        rest ->
+          {[], rest}
+      end
+
+    case rest do
+      [
+        {:word, "the"},
+        {:word, "color"},
+        {:word, "of"},
+        {:word, "your"},
+        {:word, "choice"} | rest
+      ] ->
+        until_end_of_turn(
+          %__MODULE__{verb: :protection_choice, subject: subject, choices: choices},
+          rest
+        )
+
+      _ ->
+        :error
+    end
+  end
+
+  # "Can't be the target of spells or abilities your opponents control this turn."
+  defp predicate(subject, [
+         {:word, "can't"},
+         {:word, "be"},
+         {:word, "the"},
+         {:word, "target"},
+         {:word, "of"},
+         {:plural, {:noun, :spell}},
+         {:word, "or"},
+         {:plural, {:noun, :ability}},
+         {:word, "your"},
+         {:plural, {:noun, :opponent}},
+         {:word, "control"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ])
+       when subject != nil,
+       do: {:ok, %__MODULE__{verb: :shield, subject: subject, duration: :end_of_turn}, rest}
+
+  # Restrictions this turn, kept with its keywords (`Doppelgang.Combat`).
+  defp predicate(subject, [{:word, "can't"} | rest]) when subject != nil do
+    with {:ok, restrictions, rest} <- restrictions(rest),
+         do:
+           {:ok,
+            %__MODULE__{
+              verb: :gain,
+              subject: subject,
+              keywords: restrictions,
+              duration: :end_of_turn
+            }, rest}
+  end
 
   # "Up to two target creatures each get +1/+1 until end of turn."
   defp predicate(subject, [{:word, "each"} | rest]) when subject != nil,
@@ -370,7 +503,53 @@ defmodule Doppelgang.Oracle.Effect do
 
   defp until_end_of_turn(effect, rest), do: {:ok, effect, rest}
 
+  defp restrictions([{:word, "attack"}, {:word, "or"}, {:word, "block"} | rest]),
+    do: this_turn([:cant_attack, :cant_block], rest)
+
+  defp restrictions([{:word, "attack"} | rest]), do: this_turn([:cant_attack], rest)
+  defp restrictions([{:word, "block"} | rest]), do: this_turn([:cant_block], rest)
+
+  defp restrictions([{:word, "be"}, {:word, "blocked"} | rest]) do
+    case rest do
+      [{:word, "this"}, {:word, "turn"} | rest] ->
+        case except_by(rest) do
+          {:ok, keyword, rest} -> {:ok, [{:only_blocked_by, keyword}], rest}
+          :error -> {:ok, [:unblockable], rest}
+        end
+
+      rest ->
+        with {:ok, keyword, rest} <- except_by(rest),
+             do: this_turn([{:only_blocked_by, keyword}], rest)
+    end
+  end
+
+  defp restrictions(_), do: :error
+
+  defp except_by([
+         {:word, "except"},
+         {:word, "by"},
+         {:plural, {:type, :creature}},
+         {:word, "with"},
+         {:keyword, keyword} | rest
+       ]),
+       do: {:ok, keyword, rest}
+
+  defp except_by(_), do: :error
+
+  defp this_turn(restrictions, [{:word, "this"}, {:word, "turn"} | rest]),
+    do: {:ok, restrictions, rest}
+
+  defp this_turn(_, _), do: :error
+
   ## Damage
+
+  # "3 damage to any target", "damage equal to the number of cards in your hand to any
+  # target".
+  defp damage([{:word, "damage"}, {:word, "equal"}, {:word, "to"} | rest]) do
+    with {:ok, q, [{:word, "to"} | rest]} <- Quantity.parse(rest),
+         {:ok, recipient, rest} <- recipient(rest),
+         do: {:ok, {{:quantity, q}, recipient}, rest}
+  end
 
   # "3 damage to any target".
   defp damage(tokens) do

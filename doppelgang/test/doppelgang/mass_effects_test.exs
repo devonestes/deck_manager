@@ -105,6 +105,43 @@ defmodule Doppelgang.MassEffectsTest do
     end
   end
 
+  describe "leftover effects read by the Effect grammar" do
+    test "restrictions, shields and protection, on one or on each" do
+      assert effects("Creatures your opponents control can't block this turn.") ==
+               [
+                 {:each, {:creature, [{:controller, :opponent}]},
+                  [{:grant, [:cant_block], :each}]}
+               ]
+
+      assert effects("Target creature can't be blocked this turn.") ==
+               [{:grant, [:unblockable], 0}]
+
+      assert effects(
+               "Creatures you control can't be the target of spells or abilities your opponents control this turn."
+             ) ==
+               [{:each, {:creature, [{:controller, :you}]}, [{:shield_from_opponents, :each}]}]
+
+      colours = for c <- ~w(W U B R G)a, do: {:colour, c}
+
+      assert effects(
+               "Target creature gains protection from the color of your choice until end of turn."
+             ) == [{:choose_quality, colours, {:grant, [{:protection, :chosen}], 0}}]
+    end
+
+    test "sacrifices, counter unless pays, damage equal to a quantity" do
+      assert effects("Each player sacrifices a creature.") == [{:sacrifice_each, 1, :creature}]
+
+      assert effects("Target player sacrifices two nontoken creatures of their choice.") ==
+               [{:sacrifice_n, 2, :nontoken_creature, 0}]
+
+      assert effects("Counter target spell unless its controller pays {2}.") ==
+               [{:counter_unless_pays, [2], 0}]
+
+      assert effects("~ deals damage equal to the number of creatures you control to any target.") ==
+               [{:damage, {:amount, {:count, {:creature, [{:controller, :you}]}}}, 0}]
+    end
+  end
+
   describe "resolving the generic effect" do
     test "untap all creatures you control: only yours" do
       {s, first, second} = start()

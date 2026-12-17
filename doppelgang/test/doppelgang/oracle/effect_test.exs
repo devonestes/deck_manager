@@ -136,7 +136,8 @@ defmodule Doppelgang.Oracle.EffectTest do
     assert {:ok, %Effect{damage: [{2, %Object{determiner: :each}}]}} =
              Effect.read("it deals 2 damage to each opponent")
 
-    assert Effect.read("~ deals damage equal to its power to target creature") == :error
+    assert {:ok, %Effect{damage: [{{:quantity, :source_power}, %Object{}}]}} =
+             Effect.read("~ deals damage equal to its power to target creature")
   end
 
   test "a player draws, discards, mills, gains or loses life" do
@@ -194,5 +195,80 @@ defmodule Doppelgang.Oracle.EffectTest do
              Effect.read("it doesn't untap during its controller's next untap step")
 
     assert {:ok, %Effect{verb: :regenerate}} = Effect.read("regenerate target creature")
+  end
+
+  test "restrictions this turn, as keywords gained" do
+    assert {:ok, %Effect{verb: :gain, keywords: [:cant_block], duration: :end_of_turn}} =
+             Effect.read("target creature can't block this turn")
+
+    assert {:ok, %Effect{keywords: [:cant_attack, :cant_block]}} =
+             Effect.read("target creature can't attack or block this turn")
+
+    assert {:ok, %Effect{keywords: [:unblockable], subject: {:ref, :self}}} =
+             Effect.read("~ can't be blocked this turn")
+
+    assert {:ok, %Effect{keywords: [{:only_blocked_by, :flying}]}} =
+             Effect.read(
+               "target creature can't be blocked this turn except by creatures with flying"
+             )
+
+    assert {:ok, %Effect{keywords: [{:only_blocked_by, :flying}]}} =
+             Effect.read(
+               "target creature can't be blocked except by creatures with flying this turn"
+             )
+
+    assert {:ok, %Effect{verb: :gain, subject: %Object{determiner: nil} = theirs}} =
+             Effect.read("creatures your opponents control can't block this turn")
+
+    assert requirement(theirs) == {:creature, [{:controller, :opponent}]}
+    assert Effect.read("target creature can't block") == :error
+  end
+
+  test "protection of your choice, and shielding from opponents" do
+    assert {:ok, %Effect{verb: :protection_choice, choices: [], duration: :end_of_turn}} =
+             Effect.read(
+               "target creature you control gains protection from the color of your choice until end of turn"
+             )
+
+    assert {:ok, %Effect{verb: :protection_choice, choices: [:artifacts]}} =
+             Effect.read(
+               "~ gains protection from artifacts or from the color of your choice until end of turn"
+             )
+
+    assert {:ok, %Effect{verb: :shield, subject: %Object{determiner: :target}}} =
+             Effect.read(
+               "target creature can't be the target of spells or abilities your opponents control this turn"
+             )
+  end
+
+  test "counter unless its controller pays" do
+    assert {:ok, %Effect{verb: :counter_unless_pays, cost: [3], object: %Object{}}} =
+             Effect.read("counter target spell unless its controller pays {3}")
+
+    assert {:ok, %Effect{verb: :counter_unless_pays, cost: [:X]}} =
+             Effect.read("counter target noncreature spell unless they pay {X}")
+
+    assert Effect.read("counter target spell unless its controller pays 3 life") == :error
+  end
+
+  test "damage equal to a quantity" do
+    assert {:ok, %Effect{verb: :damage, subject: {:ref, :self}, damage: [{{:quantity, q}, _}]}} =
+             Effect.read(
+               "~ deals damage equal to the number of creatures you control to any target"
+             )
+
+    assert q == {:count, {:creature, [{:controller, :you}]}}
+  end
+
+  test "a player sacrifices, the owner puts it on top or bottom" do
+    assert {:ok, %Effect{verb: :sacrifice, subject: %Object{}, object: %Object{} = object}} =
+             Effect.read("each player sacrifices two nontoken creatures of their choice")
+
+    assert {object.determiner, object.adjectives} == {{:count, 2}, [:nontoken]}
+
+    assert {:ok, %Effect{verb: :top_or_bottom, object: %Object{determiner: :target}}} =
+             Effect.read(
+               "the owner of target attacking creature puts it on their choice of the top or bottom of their library"
+             )
   end
 end

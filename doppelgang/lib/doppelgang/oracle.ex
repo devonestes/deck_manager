@@ -2861,12 +2861,6 @@ defmodule Doppelgang.Oracle do
         n = if n == [nil] or n == [], do: 0, else: number(hd(n))
         emit(ctx, {:return_source_to_battlefield, tapped not in ["", nil], %{p1p1: n}})
 
-      # Thraben Charm: "deals damage equal to twice the number of creatures you control".
-      match = Regex.run(~r/^~ deals damage equal to (.+) to (.+)$/, text) ->
-        [_, amount, what] = match
-        {what, ctx} = object(what, ctx)
-        emit(ctx, {:damage, {:amount, amount(amount)}, what})
-
       # "Exile any number of target players' graveyards": with two players, up to two
       # target players (a simplification of "any number").
       text == "exile any number of target players' graveyards" ->
@@ -2918,22 +2912,6 @@ defmodule Doppelgang.Oracle do
         {who, ctx} = player(Enum.at(match, 1), ctx)
         emit(ctx, {:graveyard_to_bottom, who})
 
-      # 701.17a: a player sacrifices permanents of their choice.
-      (match =
-         Regex.run(
-           ~r/^(.+?) sacrifices? #{@number} (nontoken )?(creature|permanent)s?(?: of their choice)?$/,
-           text
-         )) && (Enum.at(match, 1) == "each player" or Effect.player(Enum.at(match, 1)) != :error) ->
-        [_, who, n, nontoken, kind] = match
-        kind = if nontoken == "", do: String.to_existing_atom(kind), else: :"nontoken_#{kind}"
-
-        if who == "each player" do
-          emit(ctx, {:sacrifice_each, number(n), kind})
-        else
-          {who, ctx} = player(who, ctx)
-          emit(ctx, {:sacrifice_n, number(n), kind, who})
-        end
-
       match = Regex.run(~r/^(scry|surveil) (\d+)$/, text) ->
         [_, verb, n] = match
 
@@ -2942,15 +2920,6 @@ defmodule Doppelgang.Oracle do
           {known(%{"scry" => :scry, "surveil" => :surveil}, verb, "verb"), String.to_integer(n),
            :you}
         )
-
-      match =
-          Regex.run(
-            ~r/^counter (.+) unless (?:its controller pays|they pay) ((?:\{(?:\d+|X)\})+)$/,
-            text
-          ) ->
-        [_, what, cost] = match
-        {what, ctx} = object(what, ctx)
-        emit(ctx, {:counter_unless_pays, mana_cost(cost), what})
 
       # "Exile target creature you control, then return it to the battlefield": a new
       # object (400.7), which enters again.
@@ -3009,16 +2978,6 @@ defmodule Doppelgang.Oracle do
         tapped = match?([" tapped" | _], rest)
         emit(ctx, {:return_card, ctx.it, %{tapped: tapped, counters: counters}})
 
-      # "The owner of target attacking creature puts it on their choice of the top or bottom
-      # of their library."
-      match =
-          Regex.run(
-            ~r/^the owner of (.+) puts it on their choice of the top or bottom of their library$/,
-            text
-          ) ->
-        {what, ctx} = object(Enum.at(match, 1), ctx)
-        emit(ctx, {:top_or_bottom, what})
-
       # The card put into a graveyard, to the bottom of its owner's library ("when this dies,
       # put it on the bottom of its owner's library").
       ctx.it in [:source_card, :enchanted_card] and
@@ -3045,48 +3004,6 @@ defmodule Doppelgang.Oracle do
           %{triggers: [trigger]} -> emit(ctx, {:grant_trigger, trigger, what})
           _ -> throw({:unsupported, quoted})
         end
-
-      # Protection from a quality chosen as it resolves (702.16).
-      match =
-          Regex.run(
-            ~r/^(.+?) gains? protection from (artifacts or from )?the color of your choice until end of turn$/,
-            text
-          ) ->
-        [_, what | artifacts] = match
-        {what, ctx} = object(what, ctx)
-        colours = for c <- ~w(W U B R G)a, do: {:colour, c}
-        qualities = if artifacts in [[], [""]], do: colours, else: [:artifacts | colours]
-        emit(ctx, {:choose_quality, qualities, {:grant, [{:protection, :chosen}], what}})
-
-      match =
-          Regex.run(
-            ~r/^(.+) can't be the target of spells or abilities your opponents control this turn$/,
-            text
-          ) ->
-        {what, ctx} = object(Enum.at(match, 1), ctx)
-        emit(ctx, {:shield_from_opponents, what})
-
-      # Restrictions until end of turn, kept with its keywords (`Doppelgang.Combat`).
-      match =
-          Regex.run(
-            ~r/^(.+?) (can't block|can't be blocked|can't be blocked except by creatures with (#{@keyword})) this turn$/,
-            text
-          ) ||
-            Regex.run(
-              ~r/^(.+?) can't be blocked this turn except by creatures with (#{@keyword})$/,
-              text
-            ) ->
-        {what, ctx} = object(Enum.at(match, 1), ctx)
-
-        restriction =
-          case match do
-            [_, _, "can't block"] -> :cant_block
-            [_, _, "can't be blocked"] -> :unblockable
-            [_, _, _, keyword] -> {:only_blocked_by, @keyword_atoms[keyword]}
-            [_, _, keyword] -> {:only_blocked_by, @keyword_atoms[keyword]}
-          end
-
-        emit(ctx, {:grant, [restriction], what})
 
       # "(You may) return a creature or land card from your graveyard to your hand" (not
       # targeted: chosen as it resolves, or none).
@@ -3439,6 +3356,60 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # 701.21a: "each player sacrifices a creature" (in turn order, each knowing what was
+  # chosen before, 101.4), "target player sacrifices two nontoken creatures".
+  defp verb_effect(%Effect{verb: :sacrifice, subject: subject, object: object}, text, ctx)
+       when subject != nil do
+    with {:ok, n, kind} <- sacrificed(object),
+         {:ok, who, ctx} <- who(subject, ctx, text) do
+      if who == :each_player,
+        do: emit(ctx, {:sacrifice_each, n, kind}),
+        else: emit(ctx, {:sacrifice_n, n, kind, who})
+    else
+      _ -> nil
+    end
+  end
+
+  # 118.12: "counter target spell unless its controller pays {3}".
+  defp verb_effect(%Effect{verb: :counter_unless_pays, object: object, cost: cost}, text, ctx) do
+    case acted_on(object, ctx, text) do
+      {:ok, what, ctx} -> emit(ctx, {:counter_unless_pays, cost, what})
+      _ -> nil
+    end
+  end
+
+  defp verb_effect(%Effect{verb: :top_or_bottom, object: object}, text, ctx) do
+    case acted_on(object, ctx, text) do
+      {:ok, what, ctx} -> emit(ctx, {:top_or_bottom, what})
+      _ -> nil
+    end
+  end
+
+  # "Can't be the target of spells or abilities your opponents control this turn."
+  defp verb_effect(%Effect{verb: :shield, subject: subject}, text, ctx) do
+    case acted_on(subject, ctx, text) do
+      {:ok, what, ctx} -> emit(ctx, {:shield_from_opponents, what})
+      {:all, requirement, ctx} -> each(ctx, requirement, [{:shield_from_opponents, :each}])
+      _ -> nil
+    end
+  end
+
+  # 702.16: protection from a quality chosen as it resolves.
+  defp verb_effect(%Effect{verb: :protection_choice, subject: subject} = effect, text, ctx) do
+    colours = for c <- ~w(W U B R G)a, do: {:colour, c}
+
+    case acted_on(subject, ctx, text) do
+      {:ok, what, ctx} ->
+        emit(
+          ctx,
+          {:choose_quality, effect.choices ++ colours, {:grant, [{:protection, :chosen}], what}}
+        )
+
+      _ ->
+        nil
+    end
+  end
+
   # 701.19 regenerate, 701.35a detain, 701.21a/701.26a "tap or untap target permanent".
   # 701.8a, 701.26a: "destroy all non-Giant creatures", "untap all lands you control":
   # each such permanent (608.2c). (Tapping or untapping each is a choice for each.)
@@ -3534,15 +3505,12 @@ defmodule Doppelgang.Oracle do
   end
 
   # "~ deals 2 damage to each creature and each player": to all of them at once (120.3).
+  # "~ deals damage equal to <quantity>": counted as it resolves, "its power" being ~'s.
   defp verb_effect(%Effect{verb: :damage, subject: subject, damage: damage}, text, ctx)
        when subject == nil or elem(subject, 0) == :ref do
-    with [{n, first}, {n, second}] when n != :that_much <- damage,
-         {:all, a, ctx} <- acted_on(first, ctx, text),
-         {:all, b, ctx} <- acted_on(second, ctx, text) do
-      each(ctx, {:any_of, [a, b]}, [{:damage, effect_amount(n), :each}])
-    else
-      _ -> damage_each_of(damage, text, ctx)
-    end
+    if subject != {:ref, :self} and Enum.any?(damage, &match?({{:quantity, _}, _}, &1)),
+      do: nil,
+      else: damage_effect(damage, text, ctx)
   end
 
   # 122.8: "remove a -1/-1 counter from ~" (as many as there are, up to that many).
@@ -3603,6 +3571,16 @@ defmodule Doppelgang.Oracle do
   end
 
   defp verb_effect(_effect, _text, _ctx), do: nil
+
+  defp damage_effect(damage, text, ctx) do
+    with [{n, first}, {n, second}] when n != :that_much <- damage,
+         {:all, a, ctx} <- acted_on(first, ctx, text),
+         {:all, b, ctx} <- acted_on(second, ctx, text) do
+      each(ctx, {:any_of, [a, b]}, [{:damage, effect_amount(n), :each}])
+    else
+      _ -> damage_each_of(damage, text, ctx)
+    end
+  end
 
   # The player an effect acts on, as `who` in an effect: :you, :each_opponent or the index
   # of a target (also the sentence's subject from here on). With no subject, the
@@ -3674,8 +3652,8 @@ defmodule Doppelgang.Oracle do
       {:that_much, _} ->
         throw({:unsupported, text})
 
-      {n, {:ok, to, ctx}} ->
-        emit(ctx, {:damage, effect_amount(n), to})
+      {n, {:ok, to, ctx}} when n == :x or is_integer(n) or is_tuple(n) ->
+        if amount = effect_amount(n), do: emit(ctx, {:damage, amount, to})
 
       {n, {:all, requirement, ctx}} ->
         each(ctx, requirement, [{:damage, effect_amount(n), :each}])
@@ -3747,6 +3725,30 @@ defmodule Doppelgang.Oracle do
     end)
   end
 
+  # How many permanents of what kind a player sacrifices: "a creature", "two nontoken
+  # creatures", "a permanent".
+  defp sacrificed(%Object{other: false, qualifiers: []} = object) do
+    n =
+      case object.determiner do
+        :a -> 1
+        {:count, n} when is_integer(n) -> n
+        _ -> nil
+      end
+
+    kind =
+      case {object.adjectives, object.nouns} do
+        {[], [[{:type, :creature}]]} -> :creature
+        {[], [[{:noun, :permanent}]]} -> :permanent
+        {[:nontoken], [[{:type, :creature}]]} -> :nontoken_creature
+        {[:nontoken], [[{:noun, :permanent}]]} -> :nontoken_permanent
+        _ -> nil
+      end
+
+    if n && kind, do: {:ok, n, kind}, else: :error
+  end
+
+  defp sacrificed(_object), do: :error
+
   # `actions`, on one object (their target `:each`), on every object that fits the
   # requirement (see `Doppelgang.Card`).
   defp each(ctx, requirement, actions), do: emit(ctx, {:each, requirement, actions})
@@ -3754,6 +3756,11 @@ defmodule Doppelgang.Oracle do
   # 107.3: X, the value chosen as it was cast, unless "where X is ..." says otherwise.
   defp effect_amount(n) when is_integer(n), do: n
   defp effect_amount(:x), do: {:amount, :x}
+
+  defp effect_amount({:quantity, q}) do
+    if resolves?(q), do: {:amount, q}
+  end
+
   defp effect_amount(_), do: nil
 
   # A targeted object's target: `{:ok, index, ctx}`, or :error for an object that isn't
