@@ -93,6 +93,19 @@ defmodule Doppelgang.Oracle.ObjectTest do
              Object.read("Wolves and Werewolves you control")
   end
 
+  test "plural kinds counted or affected" do
+    assert {:ok, %Object{determiner: nil, plural: true, other: true} = object} =
+             Object.read("other tapped artifact creatures you control")
+
+    assert object.adjectives == [:tapped]
+    assert object.nouns == [[{:type, :artifact}, {:type, :creature}]]
+
+    assert {:ok, goblins} = Object.read("Goblins you control")
+
+    assert Object.requirement(goblins) ==
+             {:ok, {:permanent, [{:subtype, :goblin}, {:controller, :you}]}}
+  end
+
   test "several targets" do
     assert {:ok, %Object{determiner: {:up_to, 1}} = up_to} =
              Object.read("up to one target creature or Vehicle")

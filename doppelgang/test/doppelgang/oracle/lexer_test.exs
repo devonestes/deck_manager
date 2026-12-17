@@ -43,6 +43,9 @@ defmodule Doppelgang.Oracle.LexerTest do
     assert lex("Treasure treasure") == [{:subtype, :treasure}, {:word, "treasure"}]
     assert lex("Flying. Creature") == [{:keyword, :flying}, :period, {:type, :creature}]
     assert lex("a Creature") == [{:word, "a"}, {:word, "creature"}]
+
+    assert lex("goblins and goblins") ==
+             [{:plural, {:subtype, :goblin}}, {:word, "and"}, {:word, "goblins"}]
   end
 
   test "non-" do

@@ -131,12 +131,13 @@ defmodule Doppelgang.Oracle.Lexer do
     lower = String.downcase(piece)
     capital? = piece != lower
     # A capitalised word is a subtype; any other word may be capitalised only as the
-    # first of a sentence.
+    # first of a sentence. The first word may be a subtype written in lower case, as
+    # `Doppelgang.Oracle` lowers a sentence's first letter.
     as_word = if capital? and not first?, do: nil, else: lower
 
     cond do
       non = non_subtype(piece) -> non
-      capital? and subtype(lower) -> subtype(lower)
+      (capital? or first?) and subtype(lower) -> subtype(lower)
       as_word == nil -> {:word, lower}
       n = @numbers[as_word] -> {:number, n}
       match?({_, ""}, Integer.parse(as_word)) -> {:number, String.to_integer(as_word)}

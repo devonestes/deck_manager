@@ -43,6 +43,7 @@ defmodule Doppelgang.Oracle do
   @supertypes Words.supertypes()
   # Kinds of card a target or search can ask for: card types, or a permanent card (110.4).
   @types Words.types()
+  @type_atoms Map.values(@types)
   @card_types Map.put(@types, "permanent", :permanent)
   @subtypes Words.subtypes()
 
@@ -1700,32 +1701,36 @@ defmodule Doppelgang.Oracle do
   @your_creatures "(?:other )?(?:[a-z]+ )*?creatures you control|other [A-Z][a-z]+(?:(?:,? and\\/or|,? and|,? or|,) [A-Z][a-z]+)* you control"
 
   defp your_creatures(subject) do
-    {other, rest} =
-      case subject do
-        "other " <> rest -> {[:another], rest}
-        rest -> {[], rest}
-      end
+    with {:ok, %{determiner: nil, plural: true, qualifiers: [{:controller, :you}]} = object} <-
+           Object.read(subject),
+         true <- Enum.all?(object.adjectives, &(&1 in [:tapped, :untapped])),
+         {:ok, kinds} <- your_kinds(object.nouns) do
+      {:your_creatures, if(object.other, do: [:another], else: []) ++ object.adjectives ++ kinds}
+    else
+      _ -> throw({:unsupported, subject})
+    end
+  end
 
-    rest = String.replace_suffix(rest, " you control", "")
+  # "Artifact creatures": `{:type, _}` for each type besides creature. "Wolves and
+  # Werewolves": one of those creature types.
+  defp your_kinds([group]) do
+    case Enum.split(group, -1) do
+      {types, [{:type, :creature}]} ->
+        if Enum.all?(types, &match?({:type, t} when t in @type_atoms, &1)),
+          do: {:ok, types},
+          else: :error
 
-    filters =
-      if rest =~ ~r/^[A-Z]/ do
-        subtypes =
-          for plural <- String.split(rest, ~r/,? (?:and\/)?(?:and|or) |, /),
-              do: known(@subtypes, singular(String.downcase(plural)), "subtype")
+      {[], [{:subtype, subtype}]} ->
+        {:ok, [{:subtypes, [subtype]}]}
 
-        [{:subtypes, subtypes}]
-      else
-        for word <- rest |> String.split(" ") |> List.delete("creatures") do
-          case word do
-            "tapped" -> :tapped
-            "untapped" -> :untapped
-            type -> {:type, known(@types, type, "card type")}
-          end
-        end
-      end
+      _ ->
+        :error
+    end
+  end
 
-    {:your_creatures, other ++ filters}
+  defp your_kinds(groups) do
+    subtypes = for [{:subtype, subtype}] <- groups, do: subtype
+    if length(subtypes) == length(groups), do: {:ok, [{:subtypes, subtypes}]}, else: :error
   end
 
   defp static_ability(line) do
@@ -2309,22 +2314,20 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  # Permanents counted: "creatures", "creatures and/or Spacecraft" (there are no
-  # Spacecraft yet), "Goblins", "Gates".
+  # Permanents counted: "creatures", "artifact creatures", "Goblins", "Gates", "creatures
+  # and/or Spacecraft" (there are no Spacecraft yet), with `filters` added.
   defp counted(nouns, filters) do
-    case nouns do
-      "creatures and/or Spacecraft" ->
-        {:creature, filters}
-
-      "creatures" ->
-        {:creature, filters}
-
-      plural when plural in ["artifacts", "enchantments", "lands"] ->
-        {:permanent, [{:types, [known(@types, singular(plural), "card type")]} | filters]}
-
-      plural ->
-        subtype = plural |> String.replace_suffix("s", "") |> String.downcase()
-        {:permanent, [{:subtype, known(@subtypes, subtype, "subtype")} | filters]}
+    with {:ok, %{determiner: nil, plural: true} = object} <- Object.read(nouns),
+         [first | rest] = object.nouns,
+         object = %{
+           object
+           | nouns: [first | Enum.reject(rest, &(&1 == [{:subtype, :spacecraft}]))],
+             qualifiers: object.qualifiers ++ filters
+         },
+         {:ok, requirement} <- Object.requirement(object) do
+      if requirement == :creature, do: {:creature, []}, else: requirement
+    else
+      _ -> throw({:unsupported, nouns})
     end
   end
 
