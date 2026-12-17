@@ -221,6 +221,7 @@ defmodule Doppelgang.State do
         echo: to == :battlefield and object.card.echo != nil,
         entered: if(to == :battlefield, do: s.turn),
         kicked: resolves? and object.kicked,
+        cast: resolves? and not object.copy,
         unearthed: false,
         x: if(resolves?, do: object.x),
         cast_with: if(resolves?, do: object.cast_with),

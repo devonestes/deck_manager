@@ -1351,6 +1351,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:pump_each, _p, _t, who}), do: who
   defp target_index({:pump_every, _p, _t, _requirement}), do: nil
   defp target_index({:return_all, _type, _tapped}), do: :you
+  defp target_index({:destroy_every, _requirement}), do: nil
   defp target_index({:remove_counters, _kind, _n, i}), do: i
   defp target_index({:may_remove_counters, _kind, _n, _then, i}), do: i
   defp target_index({:counters_every, _kind, _n, _requirement}), do: nil
@@ -2260,6 +2261,13 @@ defmodule Doppelgang.Resolution do
     if Map.get(State.permanent(s, id).counters, kind, 0) >= n,
       do: {:choice, {:may, spell.controller, [{:remove_counters, kind, n, i} | then]}},
       else: s
+  end
+
+  # 701.8: "destroy all nonartifact creatures": those there as it resolves.
+  defp apply_effect(s, {:destroy_every, requirement}, spell, nil) do
+    for o <- every(s, requirement, spell), reduce: s do
+      s -> if State.permanent(s, o.id), do: State.destroy(s, State.permanent(s, o.id)), else: s
+    end
   end
 
   # "Put a +1/+1 counter on each other creature you control."

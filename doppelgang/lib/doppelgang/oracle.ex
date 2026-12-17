@@ -1519,7 +1519,8 @@ defmodule Doppelgang.Oracle do
             "no creatures are on the battlefield" => :no_creatures,
             # 603.10a: of a creature that died, as it last existed.
             "it had counters on it" => :had_counters,
-            "it wasn't blocking" => {:not, :blocking}
+            "it wasn't blocking" => {:not, :blocking},
+            "you cast it" => :cast
           },
           text
         ) || throw({:unsupported, text})
@@ -3125,6 +3126,11 @@ defmodule Doppelgang.Oracle do
         [_, which, power, toughness] = match
         power = String.to_integer(power)
         emit(ctx, {:pump_every, power, String.to_integer(toughness), each_creature(which)})
+
+      # 701.8: "destroy all nonartifact creatures", all at once.
+      match = Regex.run(~r/^destroy all ((?:non[a-z]+ )*)creatures$/, text) ->
+        filters = for word <- String.split(Enum.at(match, 1), " ", trim: true), do: prefix(word)
+        emit(ctx, {:destroy_every, {:creature, filters}})
 
       # "Put a +1/+1 counter on each other creature you control", "put a -1/-1 counter on
       # each creature your opponents control".

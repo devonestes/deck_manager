@@ -274,4 +274,31 @@ defmodule Doppelgang.OnAStickTriggersTest do
       assert "Aftermath Analyst" in graveyard(s, first)
     end
   end
+
+  describe "if you cast it" do
+    test "Crystalline Entity cast: destroy all nonartifact creatures" do
+      {s, first, second} = start()
+      s = lands(s, first, "Plains", 8)
+      {entity, s} = give(s, first, "Crystalline Entity")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {elves, s} = put(s, second, "Llanowar Elves")
+      {myr, s} = put(s, second, "Perilous Myr")
+      s = s |> main(first) |> cast(entity) |> resolve()
+      refute on_battlefield?(s, bears)
+      refute on_battlefield?(s, elves)
+      assert on_battlefield?(s, myr)
+      assert Enum.any?(s.battlefield, &(&1.card.name == "Crystalline Entity"))
+    end
+
+    test "Crystalline Entity returned from the graveyard wasn't cast: nothing" do
+      {s, first, second} = start()
+      s = lands(s, first, "Swamp", 4)
+      {entity, s} = bury(s, first, "Crystalline Entity")
+      {dread, s} = give(s, first, "Dread Return")
+      {elves, s} = put(s, second, "Llanowar Elves")
+      s = s |> main(first) |> cast(dread, [{:card, entity}]) |> resolve()
+      assert Enum.any?(s.battlefield, &(&1.card.name == "Crystalline Entity"))
+      assert on_battlefield?(s, elves)
+    end
+  end
 end

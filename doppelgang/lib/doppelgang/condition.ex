@@ -19,6 +19,7 @@ defmodule Doppelgang.Condition do
     * `:controlled_by_you`: they control the object
     * `:enchanting_yours`: the object (an Aura) enchants a permanent they control
     * `{:counters_at_least, kind, n}`: the object has n or more of those counters
+    * `:cast`: the object (a permanent) was cast ("if you cast it");
     * `:kicked`: the object (a permanent spell) was kicked (702.33d);
       `{:x_at_least, n}`: its X was n or more
     * `:creature_died_this_turn` (morbid), `:you_attacked_this_turn` (raid),
@@ -107,6 +108,7 @@ defmodule Doppelgang.Condition do
     do: Map.get(object.counters, kind, 0) >= n
 
   def holds?(_game, :kicked, _player, object), do: object.kicked
+  def holds?(_game, :cast, _player, object), do: object != nil and object.cast
 
   # The X its spell was cast with (107.3), "if X is 5 or more" (ravenous).
   def holds?(_game, {:x_at_least, n}, _player, object), do: object != nil and (object.x || 0) >= n

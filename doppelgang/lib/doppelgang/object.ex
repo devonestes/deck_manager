@@ -13,7 +13,8 @@ defmodule Doppelgang.Object do
   it leaves the battlefield (704.5d). `unearthed` says it was returned by unearth
   (702.84a): it has haste, and is exiled if it would leave the battlefield.
   `kicked` says it was cast with its kicker (702.33d; a
-  permanent spell keeps it on the battlefield). `skip_untap` says it doesn't untap during its
+  permanent spell keeps it on the battlefield); `cast` that a permanent was a spell
+  that resolved ("if you cast it"; a copy of a spell wasn't cast, 707.10). `skip_untap` says it doesn't untap during its
   controller's next untap step. `modes` are the modes chosen for a
   modal spell (700.2a); a target of a mode not chosen is nil, as is an "up to"
   target left out (601.2c). `sacrifice_at` is `:end` or `:end_of_combat` when a delayed
@@ -80,6 +81,7 @@ defmodule Doppelgang.Object do
     modes: nil,
     skip_untap: false,
     kicked: false,
+    cast: false,
     unearthed: false,
     x: nil,
     cast_from: nil,
