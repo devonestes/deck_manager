@@ -43,12 +43,16 @@ defmodule Doppelgang.Decision do
     * `:discard` (514.1, hand size): `{:discard, card_id}`, one card at a time
     * `:search` (a search for a land resolving): `{:search, card_id}` or `:fail_to_find`;
       context `%{found: [objects]}`, one of each matching card in the library
-    * `:pay_unless` ("counter target spell unless its controller pays") and
-      `:may_pay` ("you may pay {W/B}. If you do, ..."): `:decline`, or
-      `{:pay, colour}` and `{:activate, permanent_id, index}` as for `:pay`;
-      context `%{cost: cost_left}`
-    * `:may` ("you may ..." as a spell or ability resolves): `:yes` or `:no`;
-      context `%{effects: effects, source: stack_id}`
+    * `:pay_unless` ("counter target spell unless its controller pays"):
+      `:decline`, or `{:pay, colour}` and `{:activate, permanent_id, index}`
+      as for `:pay`; context `%{cost: cost_left}`. `:pay` likewise, without
+      `:decline`, for a payment chosen as a spell or ability resolves
+    * `:may` (an optional action as a spell or ability resolves, "you may
+      ...", see `Doppelgang.Card`'s `{:may, action, if_done, if_not}`):
+      `:yes` or `:no`, offered only if the action can be done; context
+      `%{action: action, effects: action ++ if_done, source: stack_id}`.
+      Having said yes to sacrificing, the player chooses which (`:sacrifice`,
+      context `%{requirement: r}`); to paying mana, pays it (`:pay`)
     * `:kicker` (a spell with kicker being cast, 702.33): `:kick` or
       `:no_kick`; offered only if it could pay both
     * `:buyback` (702.27): `:buyback` or `:no_buyback`; `:bargain`

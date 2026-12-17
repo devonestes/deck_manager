@@ -153,18 +153,7 @@ defmodule Doppelgang.Agents.Rules do
 
   defp decide(view, %Decision{kind: :bottom}, _config), do: {:bottom, excess(view).id}
 
-  # Energy: pays for an attack bonus unless it holds energy burn (Galvanic Discharge) to
-  # save it for. For energy burn, pays what kills the target, or all of it.
-  defp decide(view, %Decision{kind: :pay_energy}, _config) do
-    saving? =
-      Enum.any?(view.hand, fn o ->
-        o.card.spell != nil and
-          Enum.any?(o.card.spell.effects, &match?({:pay_any_energy, _}, &1))
-      end)
-
-    if saving?, do: :decline, else: :pay_energy
-  end
-
+  # For energy burn, pays what kills the target, or all of it.
   defp decide(
          view,
          %Decision{kind: :pay_energy_amount, options: options, context: context},
@@ -262,15 +251,11 @@ defmodule Doppelgang.Agents.Rules do
     end)
   end
 
-  # Paying for a spell an opponent would counter unless it pays: always, if it can. An
-  # optional payment (extort): with mana left over once the hand's cheapest spell is paid
-  # for, or with nothing left in hand to cast. (Paying a step leaves that unchanged, so it
-  # finishes what it starts.)
-  defp decide(view, %Decision{kind: kind, options: options} = decision, config)
-       when kind in [:pay_unless, :may_pay] do
+  # Paying for a spell an opponent would counter unless it pays: always, if it can.
+  defp decide(view, %Decision{kind: :pay_unless, options: options} = decision, config) do
     steps = List.delete(options, :decline)
 
-    if steps != [] and (kind == :pay_unless or spare_mana?(view, decision.context.cost)),
+    if steps != [],
       do: decide(view, %{decision | kind: :pay, options: steps}, config),
       else: :decline
   end
@@ -297,6 +282,27 @@ defmodule Doppelgang.Agents.Rules do
 
     if wanted? and view.players[view.player].life > n + 4, do: {:pay_life, n}, else: :decline
   end
+
+  # An optional mana payment (extort): with mana left over once the hand's cheapest spell
+  # is paid for, or with nothing left in hand to cast.
+  defp decide(view, %Decision{kind: :may, context: %{action: [{:pay_mana, cost}]}}, _config),
+    do: if(spare_mana?(view, cost), do: :yes, else: :no)
+
+  # Energy: pays for an attack bonus unless it holds energy burn (Galvanic Discharge) to
+  # save it for.
+  defp decide(view, %Decision{kind: :may, context: %{action: [{:pay_energy, _}]}}, _config) do
+    saving? =
+      Enum.any?(view.hand, fn o ->
+        o.card.spell != nil and
+          Enum.any?(o.card.spell.effects, &match?({:pay_any_energy, _}, &1))
+      end)
+
+    if saving?, do: :no, else: :yes
+  end
+
+  # An optional sacrifice: never.
+  defp decide(_view, %Decision{kind: :may, context: %{action: [{:sacrifice_one, _}]}}, _config),
+    do: :no
 
   # "You may ...": yes, unless it would destroy, exile, damage, bounce or tap one of its own
   # permanents, or draw with two cards or fewer left in its library.

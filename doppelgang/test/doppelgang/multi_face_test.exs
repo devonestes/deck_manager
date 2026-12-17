@@ -164,12 +164,21 @@ defmodule Doppelgang.MultiFaceTest do
       {centaur, s} = put(s, first, "Silver Drake")
       hand = length(State.player(s, first).hand)
       s = s |> act!({:cast, disciple}) |> pay() |> resolve() |> resolve()
-      assert %{kind: :may_sacrifice} = decision(s)
-      s = act!(s, {:sacrifice, centaur})
+      assert %{kind: :may, context: %{action: [{:sacrifice_one, _}]}} = decision(s)
+      s = s |> act!(:yes) |> act!({:sacrifice, centaur})
       assert life(s, first) == 23
       assert length(State.player(s, first).hand) == hand - 1 + 3
       assert "Silver Drake" in graveyard(s, first)
       assert Card.get("Disciple of Freyalise").modal_face == "Garden of Freyalise"
+    end
+
+    test "Disciple of Freyalise: with nothing else to sacrifice, no choice and no \"if you do\"" do
+      {s, first, _, disciple} = ready("Disciple of Freyalise", [{"Forest", 6}])
+      hand = length(State.player(s, first).hand)
+      s = s |> act!({:cast, disciple}) |> pay() |> resolve() |> resolve()
+      refute decision(s).kind == :may
+      assert life(s, first) == 20
+      assert length(State.player(s, first).hand) == hand - 1
     end
 
     test "no land face once the land play is used" do

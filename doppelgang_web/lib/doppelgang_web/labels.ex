@@ -61,7 +61,7 @@ defmodule DoppelgangWeb.Labels do
         "Order your triggered abilities (the first goes on the stack first)"
 
       :may ->
-        "Do you want to?"
+        may(ctx.action) <> for_spell(%{spell: ctx.source}, state)
 
       :choose_x ->
         "Choose X"
@@ -85,6 +85,16 @@ defmodule DoppelgangWeb.Labels do
         other |> to_string() |> String.replace("_", " ") |> String.capitalize()
     end
   end
+
+  defp may([{:pay_mana, cost}]), do: "Pay " <> Enum.map_join(cost, "", &mana_symbol/1) <> "?"
+  defp may([{:pay_energy, n}]), do: "Pay #{n} energy?"
+  defp may([{:pay_life, n}]), do: "Pay #{n} life?"
+  defp may([{:sacrifice_one, _}]), do: "Sacrifice a permanent?"
+  defp may(_action), do: "Do you want to?"
+
+  defp mana_symbol({:hybrid, a, b}), do: "{#{a}/#{b}}"
+  defp mana_symbol({:phyrexian, c}), do: "{#{c}/P}"
+  defp mana_symbol(c), do: "{#{c}}"
 
   defp for_spell(%{spell: id}, state) do
     case Map.get(objects(state), id) do

@@ -140,8 +140,11 @@ defmodule Doppelgang.CubeCardsTest do
     {grubs, s} = put(s, first, "Thriving Grubs")
     s = State.update_player(s, first, &%{&1 | energy: 2})
     s = to_attacks(s) |> act!({:attack, grubs}) |> act!(:done) |> act!(:pass) |> act!(:pass)
-    assert decision(s).kind == :pay_energy and options(s) == [:pay_energy, :decline]
-    s = act!(s, :pay_energy)
+
+    assert %{kind: :may, options: [:yes, :no], context: %{action: [{:pay_energy, 2}]}} =
+             decision(s)
+
+    s = act!(s, :yes)
     assert State.permanent(s, grubs).counters == %{p1p1: 1}
     assert State.player(s, first).energy == 0
   end
@@ -151,7 +154,7 @@ defmodule Doppelgang.CubeCardsTest do
     {chaser, s} = put(s, first, "Aether Chaser")
     s = State.update_player(s, first, &%{&1 | energy: 1})
     s = to_attacks(s) |> act!({:attack, chaser}) |> act!(:done) |> act!(:pass) |> act!(:pass)
-    assert decision(s).kind != :pay_energy
+    assert decision(s).kind != :may
     refute Enum.any?(s.battlefield, &(&1.card.name == "Servo"))
   end
 
@@ -168,7 +171,7 @@ defmodule Doppelgang.CubeCardsTest do
       |> act!(:done)
       |> act!(:pass)
       |> act!(:pass)
-      |> act!(:pay_energy)
+      |> act!(:yes)
 
     [servo] = for o <- s.battlefield, o.card.name == "Servo", do: o
     assert servo.token and Doppelgang.Card.colours(servo.card) == []

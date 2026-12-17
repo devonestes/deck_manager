@@ -185,13 +185,19 @@ defmodule Doppelgang.Card do
     * `{:grant, keywords, target}`: it gains those keywords until end of turn
     * `{:put_counters, :p1p1, n, target}`: +1/+1 counters on it (122)
     * `{:adapt, n}`: n +1/+1 counters on its source, if it has none (701.46)
-    * `{:may_pay, cost, effects}`: its controller may pay the cost; if they
-      do, the effects happen (extort, 702.101)
     * `{:untap, target}` (701.26b)
     * `{:fight, target, target}` (701.14)
-    * `{:may, effects}`: "you may ...", its controller chooses as it resolves;
-      `{:may, effects, otherwise}` with "if you don't, ..."
-    * `{:may_pay, cost, effects}`: "you may pay {R}. If you do, ..."
+    * `{:may, action, if_done, if_not}`: an optional action, "you may
+      [action]. If you do, [if_done]. If you don't, [if_not]" (608.2c-d;
+      603.5 in a triggered ability). Its controller chooses as it resolves,
+      and may choose to only if the action can be done; `if_done` happens
+      only if it was, `if_not` otherwise. The action is a list of effects,
+      or one cost: `{:pay_mana, cost}` (paid a step at a time, as when
+      casting; extort, 702.101), `{:pay_energy, n}` (107.14), `{:pay_life,
+      n}` (119.4: only with that much life; "tap ~ unless you pay 1 life" is
+      paying it or not), `{:sacrifice_one, requirement}` (one they control
+      that fits, of their choice), or `{:remove_counters, kind, n, target}`
+      (only with n of them)
     * `{:become_monarch}` (724)
     * `{:exile_until, target}`: exiled until its source leaves the
       battlefield (610.3); `{:return_exiled}`: what its source exiled comes back
@@ -212,8 +218,7 @@ defmodule Doppelgang.Card do
     * `{:return_all, type, tapped}`: every card of that type in its
       controller's graveyard to the battlefield (tapped if `tapped`)
     * `{:remove_counters, kind, n, target}`: removes up to n counters of a
-      kind (122.8); `{:may_remove_counters, kind, n, effects, target}`: "you
-      may remove ... If you do, ...", offered only if it has n of them
+      kind (122.8)
     * `{:skip_untap, target}`: it doesn't untap during its controller's next
       untap step; `{:put_counters, :stun, 1, target}`: a stun counter (122.1d)
     * `{:blink, target}`: exile it, then return it to the battlefield under
@@ -231,8 +236,6 @@ defmodule Doppelgang.Card do
       `{:create_tapped_tokens, n, token}`: they enter the battlefield tapped
     * `{:scry, n, who}` (701.22), `{:surveil, n, who}` (701.25)
     * `{:get_energy, n, who}`: that player gets n energy counters (122.1f)
-    * `{:may_pay_energy, n, effects}`: "you may pay n {E}. If you do,
-      [effects]": its controller chooses, if they have that much energy
     * `{:pay_any_energy, effect}`: "you may pay any amount of {E}": its
       controller chooses how much, and `effect` happens with `:paid` in it
       standing for that amount, as in `{:damage, :paid, 0}`

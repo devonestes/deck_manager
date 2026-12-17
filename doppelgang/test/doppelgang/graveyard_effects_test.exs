@@ -330,8 +330,8 @@ defmodule Doppelgang.GraveyardEffectsTest do
       s = lands(s, second, "Mountain", 2)
       s = s |> cast(chain, [{:player, second}]) |> act!(:pass) |> act!(:pass)
       assert life(s, second) == 17
-      assert %{player: ^second, kind: :may_pay} = decision(s)
-      s = pay_by_tapping(s)
+      assert %{player: ^second, kind: :may, context: %{action: [{:pay_mana, _}]}} = decision(s)
+      s = s |> act!(:yes) |> pay_by_tapping()
       # Having paid, they may copy it.
       assert %{player: ^second, kind: :may} = decision(s)
       s = s |> act!(:yes) |> act!({:target, {:player, first}})
@@ -347,7 +347,7 @@ defmodule Doppelgang.GraveyardEffectsTest do
       {s, first, second, chain} = ready("Chain Lightning", [{"Mountain", 1}])
       s = lands(s, second, "Mountain", 2)
       s = s |> cast(chain, [{:player, second}]) |> act!(:pass) |> act!(:pass)
-      s = s |> pay_by_tapping() |> act!(:no)
+      s = s |> act!(:yes) |> pay_by_tapping() |> act!(:no)
       assert s.stack == []
       assert life(s, first) == 20
     end
@@ -360,8 +360,8 @@ defmodule Doppelgang.GraveyardEffectsTest do
       s = lands(s, second, "Mountain", 2)
       s = s |> cast(chain, [{:permanent, bears}]) |> act!(:pass) |> act!(:pass)
       # (It dies after the spell has resolved: no state-based actions until then, 608.2.)
-      assert %{player: ^second, kind: :may_pay} = decision(s)
-      s = act!(s, :decline)
+      assert %{player: ^second, kind: :may} = decision(s)
+      s = act!(s, :no)
       refute on_battlefield?(s, bears)
     end
 

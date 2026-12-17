@@ -207,6 +207,28 @@ defmodule Doppelgang.OracleTest do
            }
   end
 
+  test "how many targets: the first min chosen, the rest may be left out (601.2c, 115.1d)" do
+    spell = fn text ->
+      {card, _} = parse!("Test {R}\nSorcery\n" <> text)
+      card.spell
+    end
+
+    assert spell.("Tap two target creatures.") ==
+             %{targets: [:creature, :creature], effects: [{:tap, 0}, {:tap, 1}]}
+
+    assert spell.("Tap up to two target creatures.") ==
+             %{
+               targets: [{:up_to, :creature}, {:up_to, :creature}],
+               effects: [{:tap, 0}, {:tap, 1}]
+             }
+
+    assert spell.("Tap one or two target creatures.") ==
+             %{targets: [:creature, {:up_to, :creature}], effects: [{:tap, 0}, {:tap, 1}]}
+
+    assert spell.("Return up to one other target creature to its owner's hand.") ==
+             %{targets: [{:up_to, {:creature, [:another]}}], effects: [{:return_to_hand, 0}]}
+  end
+
   test "paying energy: \"if you do\" and \"that much\"" do
     {grubs, _} =
       parse!("""
@@ -215,7 +237,7 @@ defmodule Doppelgang.OracleTest do
       Whenever this creature attacks, you may pay {E}{E}. If you do, put a +1/+1 counter on it.
       """)
 
-    assert [%{effects: [{:may_pay_energy, 2, [{:put_counters, :p1p1, 1, :source}]}]}] =
+    assert [%{effects: [{:may, [{:pay_energy, 2}], [{:put_counters, :p1p1, 1, :source}], []}]}] =
              grubs.triggers
 
     {discharge, _} =
@@ -242,8 +264,8 @@ defmodule Doppelgang.OracleTest do
       """)
 
     assert [
-             %{when: :enters, effects: [{:may, [{:draw, 1, :you}]}]},
-             %{when: :attacks, effects: [{:may, [{:discard, 1, :you}, {:draw, 1, :you}]}]},
+             %{when: :enters, effects: [{:may, [{:draw, 1, :you}], [], []}]},
+             %{when: :attacks, effects: [{:may, [{:discard, 1, :you}], [{:draw, 1, :you}], []}]},
              %{when: :combat_damage_to_player, effects: [{:discard, 1, :each_opponent}]}
            ] = card.triggers
   end

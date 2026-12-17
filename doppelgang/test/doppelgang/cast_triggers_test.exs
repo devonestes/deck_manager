@@ -67,8 +67,9 @@ defmodule Doppelgang.CastTriggersTest do
     s = lands(s, first, "Plains", 3)
     {bears, s} = give(s, first, "Savannah Lions")
     s = s |> main(first) |> cast(bears) |> act!(:pass) |> act!(:pass)
-    assert %{kind: :may_pay, options: [:decline | _]} = decision(s)
-    s = s |> act!(hd(tl(options(s)))) |> act!({:pay, :W}) |> resolve()
+    assert %{kind: :may, context: %{action: [{:pay_mana, [{:hybrid, :W, :B}]}]}} = decision(s)
+    s = act!(s, :yes)
+    s = s |> act!(hd(options(s))) |> act!({:pay, :W}) |> resolve()
     assert {life(s, first), life(s, second)} == {21, 19}
 
     {s, first, second} = start()
@@ -77,7 +78,7 @@ defmodule Doppelgang.CastTriggersTest do
     {bears, s} = give(s, first, "Savannah Lions")
 
     s =
-      s |> main(first) |> cast(bears) |> act!(:pass) |> act!(:pass) |> act!(:decline) |> resolve()
+      s |> main(first) |> cast(bears) |> act!(:pass) |> act!(:pass) |> act!(:no) |> resolve()
 
     assert {life(s, first), life(s, second)} == {20, 20}
   end

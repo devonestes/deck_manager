@@ -7,10 +7,11 @@ defmodule Doppelgang.Oracle.Object do
 
       object     := determiner ["other"] adjective* noun-list qualifier*
                   | "any target"
-      determiner := "target" | "another target" | "up to" N ["other"] "target"
-                  | "each of up to" N ["other"] "target" | N "target"
+      determiner := ["each of"] count ["other"] "target" | "another target"
+                  | "one other target"
                   | "each" | "all" | "a" | "an" | "another" | "one or more" | N
                   | (nothing: "creatures you control")
+      count      := (nothing: one) | N | "up to" N | "any number of" | "one or two"
       adjective  := colour ["or" colour] | non-X | "tapped" | "untapped"
                   | "attacking" | "blocking" | "attacking or blocking" | "modified"
                     (optionally followed by a comma)
@@ -44,9 +45,11 @@ defmodule Doppelgang.Oracle.Object do
   @states Map.new(~w(tapped untapped attacking blocking modified)a, &{Atom.to_string(&1), &1})
 
   @typedoc """
-  * `determiner`: `:target`, `:any_target`, `{:targets, n}` (n targets with
-    one requirement), `{:up_to, n}`, `:each`, `:all`, `:a`, `:one_or_more`,
-    `{:count, n}`, or nil (a bare plural)
+  * `determiner`: `:target` (how many in `count`), `:any_target`, `:each`,
+    `:all`, `:a`, `:one_or_more`, `{:count, n}`, or nil (a bare plural)
+  * `count`: how many may be targeted, `{min, max}` (601.2c, 115.1d):
+    "target" is `{1, 1}`, "two target" `{2, 2}`, "up to two target" `{0, 2}`,
+    "one or two target" `{1, 2}`, "any number of target" `{0, :any}`
   * `each`: "each of up to two target creatures"
   * `other`: "another", "other", "other than ~" (filter `:another`)
   * `adjectives`, `qualifiers`: filters, in printed order
@@ -58,6 +61,7 @@ defmodule Doppelgang.Oracle.Object do
   @type t :: %__MODULE__{}
 
   defstruct determiner: nil,
+            count: nil,
             each: false,
             other: false,
             adjectives: [],
@@ -68,7 +72,7 @@ defmodule Doppelgang.Oracle.Object do
   @doc "The object at the start of `tokens`, and the tokens after it."
   @spec parse([Lexer.token()]) :: {:ok, t(), [Lexer.token()]} | :error
   def parse([{:word, "any"}, {:word, "target"} | rest]),
-    do: {:ok, %__MODULE__{determiner: :any_target}, rest}
+    do: {:ok, %__MODULE__{determiner: :any_target, count: {1, 1}}, rest}
 
   def parse(tokens) do
     with {object, rest} <- determiner(tokens),
@@ -149,51 +153,70 @@ defmodule Doppelgang.Oracle.Object do
 
   ## Determiners
 
-  defp determiner([
-         {:word, "each"},
-         {:word, "of"},
-         {:word, "up"},
-         {:word, "to"},
-         {:number, n} | rest
-       ])
-       when is_integer(n),
-       do: targeted(%__MODULE__{determiner: {:up_to, n}, each: true}, rest)
+  # "Each of up to two target creatures": each one chosen is acted on.
+  defp determiner([{:word, "each"}, {:word, "of"} | rest] = tokens) do
+    case count(rest) do
+      {count, rest} ->
+        with {object, rest} <- targeted(count, rest), do: {%{object | each: true}, rest}
 
-  defp determiner([{:word, "up"}, {:word, "to"}, {:number, n} | rest]) when is_integer(n),
-    do: targeted(%__MODULE__{determiner: {:up_to, n}}, rest)
-
-  defp determiner([{:number, n}, {:word, "target"} | rest]) when is_integer(n) and n > 1,
-    do: {%__MODULE__{determiner: {:targets, n}}, rest}
+      nil ->
+        {%__MODULE__{}, tokens}
+    end
+  end
 
   defp determiner([{:word, "another"}, {:word, "target"} | rest]),
-    do: {%__MODULE__{determiner: :target, other: true}, rest}
+    do: {%__MODULE__{determiner: :target, count: {1, 1}, other: true}, rest}
 
-  defp determiner([{:word, "target"} | rest]), do: {%__MODULE__{determiner: :target}, rest}
+  defp determiner([{:number, 1}, {:word, "other"}, {:word, "target"} | rest]),
+    do: {%__MODULE__{determiner: :target, count: {1, 1}, other: true}, rest}
 
-  defp determiner([{:word, "each"}, {:word, "of"} | _] = tokens),
-    do: {%__MODULE__{}, tokens}
+  defp determiner([{:word, "target"} | rest]),
+    do: {%__MODULE__{determiner: :target, count: {1, 1}}, rest}
 
-  defp determiner([{:word, "each"} | rest]), do: {%__MODULE__{determiner: :each}, rest}
-  defp determiner([{:word, "all"} | rest]), do: {%__MODULE__{determiner: :all}, rest}
+  defp determiner(tokens) do
+    case count(tokens) do
+      {count, rest} -> targeted(count, rest) || other_determiner(tokens)
+      nil -> other_determiner(tokens)
+    end
+  end
 
-  defp determiner([{:word, "another"} | rest]),
+  defp other_determiner([{:word, "each"} | rest]), do: {%__MODULE__{determiner: :each}, rest}
+  defp other_determiner([{:word, "all"} | rest]), do: {%__MODULE__{determiner: :all}, rest}
+
+  defp other_determiner([{:word, "another"} | rest]),
     do: {%__MODULE__{determiner: :a, other: true}, rest}
 
-  defp determiner([{:word, a} | rest]) when a in ["a", "an"],
+  defp other_determiner([{:word, a} | rest]) when a in ["a", "an"],
     do: {%__MODULE__{determiner: :a}, rest}
 
-  defp determiner([{:number, 1}, {:word, "or"}, {:word, "more"} | rest]),
+  defp other_determiner([{:number, 1}, {:word, "or"}, {:word, "more"} | rest]),
     do: {%__MODULE__{determiner: :one_or_more}, rest}
 
-  defp determiner([{:number, n} | rest]), do: {%__MODULE__{determiner: {:count, n}}, rest}
-  defp determiner(tokens), do: {%__MODULE__{}, tokens}
+  defp other_determiner([{:number, n} | rest]), do: {%__MODULE__{determiner: {:count, n}}, rest}
+  defp other_determiner(tokens), do: {%__MODULE__{}, tokens}
+
+  # How many may be targeted, before "target": "two", "up to two", "any number of",
+  # "one or two".
+  defp count([{:word, "up"}, {:word, "to"}, {:number, n} | rest]) when is_integer(n),
+    do: {{0, n}, rest}
+
+  defp count([{:word, "any"}, {:word, "number"}, {:word, "of"} | rest]), do: {{0, :any}, rest}
+
+  defp count([{:number, a}, {:word, "or"}, {:number, b} | rest])
+       when is_integer(a) and is_integer(b) and a < b,
+       do: {{a, b}, rest}
+
+  defp count([{:number, n} | rest]) when is_integer(n), do: {{n, n}, rest}
+  defp count(_tokens), do: nil
 
   # "up to two [other] target".
-  defp targeted(object, [{:word, "other"}, {:word, "target"} | rest]),
-    do: {%{object | other: true}, rest}
+  defp targeted(count, [{:word, "other"}, {:word, "target"} | rest]),
+    do: {%__MODULE__{determiner: :target, count: count, other: true}, rest}
 
-  defp targeted(object, [{:word, "target"} | rest]), do: {object, rest}
-  defp targeted(_object, _rest), do: :error
+  defp targeted(count, [{:word, "target"} | rest]),
+    do: {%__MODULE__{determiner: :target, count: count}, rest}
+
+  defp targeted(_count, _rest), do: nil
 
   defp other(object, [{:word, "other"} | rest]), do: {%{object | other: true}, rest}
   defp other(object, rest), do: {object, rest}

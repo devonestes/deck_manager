@@ -116,17 +116,43 @@ defmodule Doppelgang.Oracle.ObjectTest do
              {:ok, {:permanent, [{:subtype, :goblin}, {:controller, :you}]}}
   end
 
-  test "several targets" do
-    assert {:ok, %Object{determiner: {:up_to, 1}} = up_to} =
+  test "several targets: how many, as a cardinality {min, max} (601.2c, 115.1d)" do
+    assert {:ok, %Object{determiner: :target, count: {1, 1}}} = Object.read("target creature")
+    assert {:ok, %Object{determiner: :any_target, count: {1, 1}}} = Object.read("any target")
+
+    assert {:ok, %Object{determiner: :target, count: {0, 1}} = up_to} =
              Object.read("up to one target creature or Vehicle")
 
     assert Object.requirement(up_to) == :error
 
-    assert {:ok, %Object{determiner: {:up_to, 2}, each: true, other: true, plural: true}} =
+    assert {:ok, %Object{determiner: :target, count: {0, 1}, other: true}} =
+             Object.read("up to one other target creature")
+
+    assert {:ok, %Object{determiner: :target, count: {1, 1}, other: true}} =
+             Object.read("one other target creature")
+
+    assert {:ok, %Object{determiner: :target, count: {1, 1}, other: true}} =
+             Object.read("another target creature")
+
+    assert {:ok,
+            %Object{determiner: :target, count: {0, 2}, each: true, other: true, plural: true}} =
              Object.read("each of up to two other target creatures")
 
-    assert {:ok, %Object{determiner: {:targets, 2}, plural: true}} =
+    assert {:ok, %Object{determiner: :target, count: {2, 2}, plural: true}} =
              Object.read("two target artifacts, creatures, and/or lands you control")
+
+    assert {:ok, %Object{determiner: :target, count: {1, 2}, plural: true}} =
+             Object.read("one or two target creatures")
+
+    assert {:ok, %Object{determiner: :target, count: {0, :any}, plural: true}} =
+             Object.read("any number of target creatures")
+
+    # Not targeted: no cardinality here.
+    assert {:ok, %Object{determiner: :one_or_more, count: nil}} =
+             Object.read("one or more creatures")
+
+    assert {:ok, %Object{determiner: {:count, 2}}} = Object.read("two creatures")
+    assert Object.read("up to two creatures") == :error
   end
 
   test "parse leaves what follows the object" do
