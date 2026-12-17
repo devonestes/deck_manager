@@ -23,7 +23,7 @@ defmodule Doppelgang.Condition do
     * `{:opponent_life_at_most, n}`: an opponent has n or less life
     * `:cast_in_your_main_phase`: the spell was cast during its controller's
       main phase (the object is the spell)
-    * `{:not, condition}`
+    * `{:not, condition}`, `{:any_of, conditions}` (one of them holds)
 
   What happened "this turn" is read from the game's events since the turn
   began.
@@ -36,6 +36,9 @@ defmodule Doppelgang.Condition do
 
   def holds?(_game, nil, _player, _object), do: true
   def holds?(game, {:not, c}, player, object), do: not holds?(game, c, player, object)
+
+  def holds?(game, {:any_of, cs}, player, object),
+    do: Enum.any?(cs, &holds?(game, &1, player, object))
 
   def holds?(game, {:lands_at_least, n}, player, _object),
     do: Enum.count(game.battlefield, &(&1.controller == player and Card.land?(&1.card))) >= n

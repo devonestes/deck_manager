@@ -149,3 +149,8 @@ Watery Grave
 Land — Island Swamp
 ({T}: Add {U} or {B}.)
 As this land enters, you may pay 2 life. If you don't, it enters tapped.
+
+Sunbillow Verge
+Land
+{T}: Add {W}.
+{T}: Add {R}. Activate only if you control a Mountain or a Plains.

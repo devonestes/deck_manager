@@ -12,7 +12,7 @@ defmodule Doppelgang.Mana do
   of each step either way. Revisit if such a card is added.
   """
 
-  alias Doppelgang.{Activation, Card, Characteristics, State}
+  alias Doppelgang.{Activation, Card, Characteristics, Condition, State}
 
   @colours ~w(W U B R G)a
 
@@ -292,6 +292,7 @@ defmodule Doppelgang.Mana do
         {i, ability} <- abilities(s, object, extras, changed),
         payable_costs?(s, p, object, ability.cost, pool),
         not (is_map_key(ability, :once_each_turn) and {object.id, i} in s.activated),
+        Condition.holds?(s, Map.get(ability, :condition), p, object),
         do: {object.id, i, ability}
   end
 

@@ -16,8 +16,9 @@ defmodule Doppelgang.Card do
   `{:plus, n, expression}`; `{:times, n, expression}`; `:source_power`), worked out as it resolves.
 
   `abilities` are activated abilities (602): mana abilities (`kind: :mana`,
-  605, `add` saying how much of each colour, `%{W: 1, U: 1}` for {W}{U})
-  and others (`kind: :activated`, see `Doppelgang.Activation`).
+  605, `add` saying how much of each colour, `%{W: 1, U: 1}` for {W}{U};
+  `condition`, a `Doppelgang.Condition` it can be activated only while it
+  holds, 602.5b) and others (`kind: :activated`, see `Doppelgang.Activation`).
   `hand_abilities` are activated abilities that work only while the card is
   in its owner's hand, as cycling (702.29) does: their cost includes
   `:discard` (discarding the card), and cycling ones have `cycling: true`.

@@ -1434,6 +1434,11 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^you control (an? \w+)$/, text) ->
         {:control, sacrifice_requirement(Enum.at(match, 1))}
 
+      # "you control a Mountain or a Plains"
+      match = Regex.run(~r/^you control (an? \w+) or (an? \w+)$/, text) ->
+        [_ | either] = match
+        {:any_of, for(what <- either, do: {:control, sacrifice_requirement(what)})}
+
       match = Regex.run(~r/^you control #{@number} or more lands$/, text) ->
         {:lands_at_least, number(Enum.at(match, 1))}
 
@@ -1664,6 +1669,13 @@ defmodule Doppelgang.Oracle do
         [mana] -> {mana, false}
       end
 
+    # 602.5b: "Activate only if you control a Mountain or a Plains."
+    {mana, condition} =
+      case Regex.run(~r/^(.+?) Activate only if (.+)\.$/, mana) do
+        [_, mana, condition] -> {mana, condition(condition)}
+        nil -> {mana, nil}
+      end
+
     {mana, also} =
       case String.split(mana, ". ", parts: 2) do
         [mana, also] -> {mana <> ".", mana_also(also)}
@@ -1673,6 +1685,7 @@ defmodule Doppelgang.Oracle do
     abilities =
       for ability <- mana_abilities(cost, mana) do
         ability = Map.merge(ability, also)
+        ability = if condition, do: Map.put(ability, :condition, condition), else: ability
         if once?, do: Map.put(ability, :once_each_turn, true), else: ability
       end
 

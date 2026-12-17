@@ -3,7 +3,7 @@ defmodule Doppelgang.ConditionalLandsTest do
 
   import Doppelgang.Scenario
 
-  alias Doppelgang.{Card, State}
+  alias Doppelgang.{Card, Mana, State}
   alias Doppelgang.Agents.Rules
 
   defp main(s), do: pass_until(s, at(1, :main1))
@@ -120,6 +120,21 @@ defmodule Doppelgang.ConditionalLandsTest do
       s = State.update_player(s, first, &%{&1 | hand: []})
       {_knight, s} = give(s, first, "Youthful Knight")
       assert rules_choice(play(s, first, "Hallowed Fountain")) == :decline
+    end
+  end
+
+  describe "a mana ability with \"activate only if\" (602.5b)" do
+    test "Sunbillow Verge makes {R} only while its controller controls a Mountain or a Plains" do
+      {s, first, second} = start()
+      {verge, s} = put(s, first, "Sunbillow Verge")
+      s = lands(s, second, "Mountain", 1)
+      refute Mana.affordable?(s, first, [:R])
+      assert Mana.affordable?(s, first, [:W])
+
+      s = lands(s, first, "Plains", 1)
+      assert Mana.affordable?(s, first, [:R, :W])
+      s = main(s)
+      assert {:activate, verge, 1} in options(s)
     end
   end
 end
