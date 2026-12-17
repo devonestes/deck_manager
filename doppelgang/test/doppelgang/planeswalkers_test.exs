@@ -248,4 +248,14 @@ defmodule Doppelgang.PlaneswalkersTest do
       assert jace(s, first).counters == %{loyalty: 2}
     end
   end
+
+  test "the rules agent keeps an untapped legendary creature over a tapped one" do
+    {s, first, _second} = start()
+    {_a, s} = put(s, first, "Marvin, Murderous Mimic", tapped: true)
+    {b, s} = put(s, first, "Marvin, Murderous Mimic")
+    s = act!(s, :pass)
+    view = Doppelgang.View.for_player(s, first)
+    config = Doppelgang.Agents.Rules.init(first, consider: false)
+    assert {{:keep, ^b}, _} = Doppelgang.Agents.Rules.choose(view, decision(s), config)
+  end
 end

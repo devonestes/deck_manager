@@ -55,6 +55,8 @@ defmodule Doppelgang.Agents.Rules do
       just enough attackers to take all of a planeswalker's loyalty go at
       it, the cheapest first; one it can't finish off isn't attacked.
     * Loyalty abilities: see `Doppelgang.Agents.Spells`.
+    * The legend rule (704.5j): keeps the one with most counters, then an
+      untapped one, then the one worth most.
     * Attacking: predicts the opponent's best block for each attacker (one
       or two blockers, judged from their side) and attacks with those they
       can't block profitably, or that would trade when it's ahead in the
@@ -536,10 +538,15 @@ defmodule Doppelgang.Agents.Rules do
 
   # A decision it hasn't been taught (rules are being added before play is improved): the
   # first option.
-  # 704.5j: keeps the one with the most counters (a planeswalker's loyalty), else the first.
+  # 704.5j: keeps the one with the most counters (a planeswalker's loyalty, +1/+1
+  # counters), then an untapped one, then the one worth most (`Fight.value/2`: bigger,
+  # better keywords, less damage marked).
   defp decide(view, %Decision{kind: :legend_rule, options: options}, _config) do
     Enum.max_by(options, fn {:keep, id} ->
-      object(view.battlefield, id).counters |> Map.values() |> Enum.sum()
+      o = object(view.battlefield, id)
+
+      {o.counters |> Map.values() |> Enum.sum(), if(o.tapped, do: 0, else: 1),
+       Fight.value(view, o) - o.damage}
     end)
   end
 
