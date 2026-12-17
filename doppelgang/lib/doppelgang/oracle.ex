@@ -1204,7 +1204,7 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^Ward—(.+?)\.?$/, line) ->
         action =
           case cost(Enum.at(match, 1)) do
-            [{:discard_a, :any}] -> [{:discard_one}]
+            [{:discard_a, kind}] -> [{:discard_one, kind}]
             [{:sacrifice_a, requirement}] -> [{:sacrifice_one, requirement}]
             _ -> throw({:unsupported, line})
           end
@@ -3226,6 +3226,8 @@ defmodule Doppelgang.Oracle do
   defp optional_action({:pay, {:mana, cost}}, ctx), do: {[{:pay_mana, cost}], ctx}
   defp optional_action({:pay, {:energy, n}}, ctx), do: {[{:pay_energy, n}], ctx}
   defp optional_action({:pay, {:life, n}}, ctx), do: {[{:pay_life, n}], ctx}
+
+  defp optional_action({:discard, kind}, ctx), do: {[{:discard_one, kind}], ctx}
 
   defp optional_action({:sacrifice, object}, ctx),
     do: {[{:sacrifice_one, object_requirement(object, "sacrifice")}], ctx}

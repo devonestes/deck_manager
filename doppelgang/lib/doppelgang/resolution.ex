@@ -13,8 +13,9 @@ defmodule Doppelgang.Resolution do
 
     * `{:choose_discard, chooser, player, kind}`, answered with `{:choose, card_id}`;
       the decision's context holds the revealed hand
-    * `{:discard, player, n}`: the player discards a card of their choice,
-      `{:discard, card_id}`, `n` times in all (decision kind `:discard`)
+    * `{:discard, player, n, kind}`: the player discards a card of their
+      choice (of type `kind`, or `:any`), `{:discard, card_id}`, `n` times in
+      all (decision kind `:discard`)
     * `{:scry, player, n}` (701.22) and `{:surveil, player, n}` (701.25):
       the player looks at the top `n` cards of their library and answers
       `{:scry, top, bottom}` (card ids, top and bottom each in the order
@@ -334,11 +335,11 @@ defmodule Doppelgang.Resolution do
     }
   end
 
-  def decision(%State{pending: {:resolving, _id, {:discard, p, n}, _}} = s) do
+  def decision(%State{pending: {:resolving, _id, {:discard, p, n, kind}, _}} = s) do
     %Decision{
       player: p,
       kind: :discard,
-      options: for(o <- State.hand(s, p), do: {:discard, o.id}),
+      options: for(o <- discardable(s, p, kind), do: {:discard, o.id}),
       context: %{left: n}
     }
   end
@@ -838,12 +839,15 @@ defmodule Doppelgang.Resolution do
     run(s, spell, rest)
   end
 
-  def apply(%State{pending: {:resolving, id, {:discard, p, n}, rest}} = s, {:discard, card}) do
+  def apply(
+        %State{pending: {:resolving, id, {:discard, p, n, kind}, rest}} = s,
+        {:discard, card}
+      ) do
     spell = Enum.find(s.stack, &(&1.id == id))
     s = discard(%{s | pending: nil}, p, card)
 
-    if n > 1 and State.hand(s, p) != [],
-      do: %{s | pending: {:resolving, id, {:discard, p, n - 1}, rest}},
+    if n > 1 and discardable(s, p, kind) != [],
+      do: %{s | pending: {:resolving, id, {:discard, p, n - 1, kind}, rest}},
       else: run(s, spell, rest)
   end
 
@@ -1011,6 +1015,11 @@ defmodule Doppelgang.Resolution do
   end
 
   # A permanent, or as it last existed on the battlefield if it has left (608.2h).
+  # The cards in `p`'s hand they may discard: any, or a card of that type ("discard a
+  # creature card").
+  defp discardable(s, p, :any), do: State.hand(s, p)
+  defp discardable(s, p, kind), do: Enum.filter(State.hand(s, p), &card_kind?(&1.card, kind))
+
   # A card of that type (and mana value at most `max`) to put from the hand.
   defp puttable?(card, {type, max}),
     do: card_kind?(card, type) and (max == nil or Card.mana_value(card) <= max)
@@ -1098,7 +1107,7 @@ defmodule Doppelgang.Resolution do
   defp possible?(s, _spell, p, {:pay_energy, n}), do: State.player(s, p).energy >= n
   defp possible?(s, _spell, p, {:pay_life, n}), do: State.player(s, p).life >= n
   defp possible?(s, spell, p, {:sacrifice_one, r}), do: sacrificeable_one(s, spell, p, r) != []
-  defp possible?(s, _spell, p, {:discard_one}), do: State.hand(s, p) != []
+  defp possible?(s, _spell, p, {:discard_one, kind}), do: discardable(s, p, kind) != []
 
   defp possible?(s, spell, _p, {:remove_counters, kind, n, i}) when is_integer(n) do
     permanent =
@@ -1124,8 +1133,8 @@ defmodule Doppelgang.Resolution do
   defp perform(s, spell, p, [{:pay_life, n}], next),
     do: s |> apply_effect({:pay_life, n}, spell, {:player, p}) |> run(spell, next)
 
-  defp perform(s, spell, p, [{:discard_one}], next),
-    do: %{s | pending: {:resolving, spell.id, {:discard, p, 1}, next}}
+  defp perform(s, spell, p, [{:discard_one, kind}], next),
+    do: %{s | pending: {:resolving, spell.id, {:discard, p, 1, kind}, next}}
 
   defp perform(s, spell, p, [{:sacrifice_one, requirement}], next),
     do: %{s | pending: {:resolving, spell.id, {:sacrifice_one, p, requirement}, next}}
@@ -1784,7 +1793,7 @@ defmodule Doppelgang.Resolution do
 
   # 701.9b: a player told to discard chooses the cards; with an empty hand nothing happens.
   defp apply_effect(s, {:discard, n, _}, _spell, {:player, p}) do
-    if State.hand(s, p) == [], do: s, else: {:choice, {:discard, p, n}}
+    if State.hand(s, p) == [], do: s, else: {:choice, {:discard, p, n, :any}}
   end
 
   defp apply_effect(s, {:draw, n, _}, _spell, {:player, p}), do: draws(s, p, n)
@@ -2098,7 +2107,7 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:return_then_discard, i}, spell, {:permanent, id}) do
     owner = State.permanent(s, id).owner
     s = apply_effect(s, {:return_to_hand, i}, spell, {:permanent, id})
-    if State.hand(s, owner) == [], do: s, else: {:choice, {:discard, owner, 1}, s}
+    if State.hand(s, owner) == [], do: s, else: {:choice, {:discard, owner, 1, :any}, s}
   end
 
   # Haunted Fengraf: one of the cards, at random.

@@ -5,7 +5,8 @@ defmodule Doppelgang.Oracle.Optional do
   tokens of `Doppelgang.Oracle.Lexer`:
 
       optional  := "you may" action [follow-up]
-      action    := "pay" cost ["if" condition] | "sacrifice" object | effect
+      action    := "pay" cost ["if" condition] | "sacrifice" object
+                 | "discard a" type "card" | effect
       cost      := mana-symbol+ | {E}+ | N "life"
       follow-up := "." ("if you do" | "when you do") "," text ["." otherwise "," text]
                  | "." otherwise "," text
@@ -24,7 +25,7 @@ defmodule Doppelgang.Oracle.Optional do
   alias Doppelgang.Oracle.{Lexer, Object}
 
   @typedoc """
-  * `action`: `{:pay, {:mana, cost}}` (cost as in a mana cost),
+  * `action`: `{:pay, {:mana, cost}}` (cost as in a mana cost), `{:discard, type}`,
     `{:pay, {:energy, n}}`, `{:pay, {:life, n}}`, `{:sacrifice, object}`
     (an `Doppelgang.Oracle.Object` with no target), or `{:effect, text}`
   * `then`: the text after "if you do" (or "when you do", with `reflexive`:
@@ -93,6 +94,10 @@ defmodule Doppelgang.Oracle.Optional do
         {:ok, {:effect, text}}
     end
   end
+
+  # "Discard a creature card": one of that type, of their choice.
+  defp action(_text, [{:word, "discard"}, {:word, "a"}, {:type, type}, {:noun, :card}]),
+    do: {:ok, {:discard, type}}
 
   defp action(text, _tokens), do: {:ok, {:effect, text}}
 

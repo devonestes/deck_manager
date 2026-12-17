@@ -29,7 +29,7 @@ defmodule Doppelgang.Card do
   with `once: true` only once each turn (602.5b).
   `ward` is the cost of its ward ability (702.21), if it has one: mana, or
   `{:action, action}` for another cost, a `{:may, ...}` action of the
-  player whose spell or ability targets it (`[{:discard_one}]`,
+  player whose spell or ability targets it (`[{:discard_one, :any}]`,
   `[{:sacrifice_one, requirement}]`).
   `plot` is its plot cost (702.170), mana; `madness` its madness cost
   (702.35), mana (discarded, it's exiled instead and may be cast for it).

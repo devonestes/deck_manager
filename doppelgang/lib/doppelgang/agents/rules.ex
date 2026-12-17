@@ -194,7 +194,14 @@ defmodule Doppelgang.Agents.Rules do
     {kind, Enum.map(keep, & &1.id), Enum.map(away, & &1.id)}
   end
 
-  defp decide(view, %Decision{kind: :discard}, _config), do: {:discard, excess(view).id}
+  defp decide(view, %Decision{kind: :discard, options: options}, _config) do
+    choice = {:discard, excess(view).id}
+
+    if choice in options,
+      do: choice,
+      else:
+        Enum.min_by(options, fn {:discard, id} -> Card.mana_value(object(view.hand, id).card) end)
+  end
 
   defp decide(view, %Decision{kind: :target, options: options, context: context}, config) do
     spell = Enum.find(view.stack, &(&1.id == context.spell))

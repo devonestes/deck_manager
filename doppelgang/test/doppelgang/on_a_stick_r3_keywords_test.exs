@@ -610,4 +610,26 @@ defmodule Doppelgang.OnAStickR3KeywordsTest do
     assert State.player(s, first).life == life - 2
     assert Enum.any?(s.battlefield, &(&1.card.name == "Timeline Culler"))
   end
+
+  test "Dokuchi Silencer: may discard a creature card; when you do, destroy that player's creature" do
+    {s, first, second} = start()
+    {ninja, s} = put(s, first, "Dokuchi Silencer")
+    {foe, s} = put(s, second, "Grizzly Bears")
+    s = to_attacks(s)
+    {card, s} = give(s, first, "Grizzly Bears")
+    s = attack(s, [ninja])
+    s = pass_until(s, &match?(%{kind: :may}, decision(&1)))
+    s = act!(s, :yes)
+    assert %{kind: :discard, options: options} = decision(s)
+
+    assert {:discard, card} in options and
+             Enum.all?(options, fn {:discard, id} ->
+               Card.creature?(Enum.find(State.hand(s, first), &(&1.id == id)).card)
+             end)
+
+    s = act!(s, {:discard, card})
+    s = pass_until(s, &match?(%{kind: :target}, decision(&1)))
+    s = s |> act!({:target, {:permanent, foe}}) |> resolve()
+    assert State.permanent(s, foe) == nil
+  end
 end
