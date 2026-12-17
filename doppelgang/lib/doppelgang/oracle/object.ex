@@ -30,6 +30,7 @@ defmodule Doppelgang.Oracle.Object do
                   | ["each"] "with power greater than" ("its" | "their") "base power"
                   | "with" keyword | "without" keyword | "other than ~"
                   | "with a" counter "on it" | "with" counters "on them"
+                  | "with a single target"
 
   `parse/1` reads the longest object at the start of a token list and
   returns it with the tokens after it; `requirement/1` turns it into the
@@ -365,6 +366,10 @@ defmodule Doppelgang.Oracle.Object do
 
   defp qualifier([{:word, "from"}, {:word, "graveyards"} | rest]), do: {:from_a_graveyard, rest}
 
+  # A spell that targets one thing ("with a single target").
+  defp qualifier([{:word, "with"}, {:word, "a"}, {:word, "single"}, {:word, "target"} | rest]),
+    do: {:single_target, rest}
+
   defp qualifier([
          {:word, "with"},
          {:word, "power"},
@@ -481,20 +486,17 @@ defmodule Doppelgang.Oracle.Object do
   defp kind([[{:noun, :source}]], [{:controller, _}] = filters), do: {:ok, {:source, filters}}
 
   # "Target instant or sorcery spell", "target creature spell or planeswalker spell".
-  defp kind(nouns, []) when length(nouns) > 0 do
+  # (... "with a single target", 115.10.)
+  defp kind(nouns, filters) do
     {init, [last]} = Enum.split(nouns, -1)
 
     with [{:type, type}, {:noun, :spell}] <- last,
+         true <- Enum.all?(filters, &(&1 == :single_target)),
          {:ok, types} <- spell_types(init) do
-      {:ok, {:spell, [{:types, types ++ [type]}]}}
+      {:ok, {:spell, [{:types, types ++ [type]} | filters]}}
     else
-      _ -> kind_of(init, last, [])
+      _ -> kind_of(init, last, filters)
     end
-  end
-
-  defp kind(nouns, filters) do
-    {init, [last]} = Enum.split(nouns, -1)
-    kind_of(init, last, filters)
   end
 
   # "Each artifact creature and/or Vehicle you control": what fits any one of the kinds

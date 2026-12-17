@@ -1630,6 +1630,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:prevent_from, _quality}), do: nil
   defp target_index({:unpreventable}), do: nil
   defp target_index({:additional_combat}), do: nil
+  defp target_index({:change_target_to_source, i}), do: i
   defp target_index({:spells_cost_more, _n, who}), do: who
   defp target_index({:return_card, which, _opts}), do: which
   defp target_index({:card_to_bottom, which}), do: which
@@ -1748,6 +1749,27 @@ defmodule Doppelgang.Resolution do
   # 601.2f: until the end of the turn (514.2).
   defp apply_effect(s, {:spells_cost_more, n, _}, _spell, {:player, p}),
     do: %{s | effects: s.effects ++ [%{object: nil, player: p, spells_cost_more: n}]}
+
+  # 115.7: changing a target spell's one target to this ability's source, if that's a legal
+  # target for it (otherwise it stays). It becomes the target of that spell.
+  defp apply_effect(s, {:change_target_to_source, _}, spell, {:spell, id}) do
+    target = Enum.find(s.stack, &(&1.id == id))
+    new = {:permanent, spell.ability.source}
+
+    case Enum.find_index(target.targets, &(&1 != nil)) do
+      k when is_integer(k) ->
+        if Enum.at(target.targets, k) != new and State.permanent(s, spell.ability.source) != nil and
+             Target.legal?(s, target, Target.requirement(target, k), new),
+           do:
+             s
+             |> State.update_spell(id, &%{&1 | targets: List.replace_at(&1.targets, k, new)})
+             |> State.event({:target, target.controller, id, new}),
+           else: s
+
+      nil ->
+        s
+    end
+  end
 
   defp apply_effect(s, {:additional_combat}, _spell, nil),
     do: %{s | extra_combats: s.extra_combats + 1}

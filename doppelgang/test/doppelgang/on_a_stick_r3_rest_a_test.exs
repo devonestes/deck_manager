@@ -1073,4 +1073,42 @@ defmodule Doppelgang.OnAStickR3RestATest do
       assert {:cast_with, hogaak, :from_graveyard} in options(s)
     end
   end
+
+  describe "Hydroelectric Specimen" do
+    test "flashed in, it may change the target of a spell with a single target to itself" do
+      {s, first, second} = start()
+      s = s |> lands(first, "Mountain", 1) |> lands(second, "Island", 3)
+      {bolt, s} = give(s, first, "Lightning Bolt")
+      {specimen, s} = give(s, second, "Hydroelectric Specimen")
+      s = main(s, first)
+      s = s |> cast(bolt, [{:player, second}]) |> act!(:pass)
+      assert decision(s).player == second
+      s = s |> cast(specimen) |> act!(:pass) |> act!(:pass)
+      assert %{kind: :target, options: [{:target, {:spell, _}}]} = decision(s)
+      s = s |> act!(hd(options(s))) |> resolve()
+      assert %{kind: :may} = decision(s)
+      s = s |> act!(:yes) |> resolve()
+      assert life(s, second) == 20
+      assert [%{damage: 3}] = named(s, "Hydroelectric Specimen")
+    end
+
+    test "a target it couldn't be stays" do
+      {s, first, second} = start()
+      s = s |> lands(first, "Mountain", 1) |> lands(second, "Island", 3)
+      {_, s} = put(s, second, "Serra Angel")
+      {bolt, s} = give(s, first, "Lightning Bolt")
+      {specimen, s} = give(s, second, "Hydroelectric Specimen")
+      s = main(s, first)
+      s = s |> cast(bolt, [{:player, second}]) |> act!(:pass)
+      s = s |> cast(specimen) |> act!(:pass) |> act!(:pass)
+      [spell] = for o <- s.stack, o.card.name == "Lightning Bolt", do: o.id
+      # Hexproof for the test: Bolt can't target it.
+      [id] = for o <- s.battlefield, o.card.name == "Hydroelectric Specimen", do: o.id
+      s = State.update_permanent(s, id, &%{&1 | card: %{&1.card | keywords: [:hexproof]}})
+      s = s |> act!({:target, {:spell, spell}}) |> resolve()
+      s = if decision(s).kind == :may, do: act!(s, :yes), else: s
+      s = resolve(s)
+      assert life(s, second) == 17
+    end
+  end
 end

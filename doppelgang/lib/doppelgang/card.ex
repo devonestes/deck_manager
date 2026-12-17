@@ -235,6 +235,8 @@ defmodule Doppelgang.Card do
     * `{:unpreventable}`: damage can't be prevented this turn (615.12)
     * `{:spells_cost_more, n, who}`: spells the player casts this turn cost
       {n} more (601.2f; `Doppelgang.Casting.reduced/4`)
+    * `{:change_target_to_source, i}`: target spell's single target becomes
+      this ability's source, if that's legal (115.7)
     * `{:additional_combat}`: after this phase, there is an additional
       combat phase (500.8, `Doppelgang.State` `extra_combats`)
     * `{:shuffle_into_library, target}`: into its owner's library, which is

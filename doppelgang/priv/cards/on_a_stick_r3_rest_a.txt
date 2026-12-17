@@ -177,3 +177,13 @@ You can't spend mana to cast this spell.
 Convoke, delve (Each creature you tap while casting this spell pays for {1} or one mana of that creature's color. Each card you exile from your graveyard pays for {1}.)
 You may cast this card from your graveyard.
 Trample
+
+Hydroelectric Specimen {2}{U}
+Creature — Weird 1/4
+Flash
+When this creature enters, you may change the target of target instant or sorcery spell with a single target to this creature.
+//
+Hydroelectric Laboratory
+Land
+As this land enters, you may pay 3 life. If you don't, it enters tapped.
+{T}: Add {U}.

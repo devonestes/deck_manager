@@ -3422,6 +3422,14 @@ defmodule Doppelgang.Oracle do
         who = if whose == "you", do: :you, else: ctx.player || throw({:unsupported, text})
         emit(ctx, {:spells_cost_more, String.to_integer(n), who})
 
+      # 115.7: "change the target of target spell with a single target to ~".
+      match = Regex.run(~r/^change the target of (target .+) to ~$/, text) ->
+        [_, what] = match
+        i = length(ctx.targets)
+
+        %{ctx | targets: ctx.targets ++ [requirement(what)]}
+        |> emit({:change_target_to_source, i})
+
       # 500.8: "after this phase, there is an additional combat phase".
       text == "after this phase, there is an additional combat phase" ->
         emit(ctx, {:additional_combat})

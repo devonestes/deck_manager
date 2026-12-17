@@ -170,6 +170,8 @@ defmodule Doppelgang.Target do
       # "Target spell an opponent controls" (109.5).
       {:controller, :opponent} -> spell.controller != caster
       {:controller, :you} -> spell.controller == caster
+      # "With a single target".
+      :single_target -> length(Enum.uniq(Enum.reject(spell.targets, &is_nil/1))) == 1
     end)
   end
 
