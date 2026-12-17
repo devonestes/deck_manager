@@ -113,6 +113,18 @@ defmodule Doppelgang.Resolution do
 
         s = State.update_permanent(s, object.id, &%{&1 | counters: counters})
 
+        # 702.176a: cast for its impending cost, it enters with time counters and isn't a
+        # creature while it has one.
+        s =
+          if spell.cast_with == :impending do
+            State.update_permanent(s, object.id, fn o ->
+              counters = Map.update(o.counters, :time, o.card.impending, &(&1 + o.card.impending))
+              %{o | counters: counters, card: Card.impended(o.card)}
+            end)
+          else
+            s
+          end
+
         # Sneak: it enters tapped and attacking (506.3: it wasn't declared as an attacker).
         s =
           if spell.cast_with == :sneak,
@@ -258,6 +270,14 @@ defmodule Doppelgang.Resolution do
       context: %{source: id, n: n}
     }
   end
+
+  def decision(%State{pending: {:resolving, _id, {:top_or_bottom, p, permanent}, _}}),
+    do: %Decision{
+      player: p,
+      kind: :top_or_bottom,
+      options: [:top, :bottom],
+      context: %{permanent: permanent}
+    }
 
   def decision(%State{pending: {:resolving, _id, {:graveyard_take, p, ids, _}, _}} = s) do
     cards = for o <- State.player(s, p).graveyard, o.id in ids, do: o
@@ -713,6 +733,18 @@ defmodule Doppelgang.Resolution do
     %{s | pending: nil}
     |> State.event({:choose_kind, p, kind})
     |> run(spell, [then | rest])
+  end
+
+  def apply(%State{pending: {:resolving, id, {:top_or_bottom, p, permanent}, rest}} = s, where)
+      when where in [:top, :bottom] do
+    spell = Enum.find(s.stack, &(&1.id == id))
+
+    {_, s} =
+      State.leave_battlefield(%{s | pending: nil}, State.permanent(s, permanent), :library, where)
+
+    s
+    |> State.event({:top_or_bottom, p, where})
+    |> run(spell, rest)
   end
 
   def apply(%State{pending: {:resolving, id, {:put_from_hand, p, _, _}, rest}} = s, {:put, card}) do
@@ -1336,6 +1368,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:grant, _keywords, i}), do: i
   defp target_index({:put_counters, _kind, _n, i}), do: i
   defp target_index({:destroy, i}), do: i
+  defp target_index({:destroy_all, _requirement}), do: :you
   defp target_index({:exile, i}), do: i
   defp target_index({:return_to_hand, i}), do: i
   defp target_index({:return_chosen, _requirement}), do: :you
@@ -1357,6 +1390,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:attach, i}), do: i
   defp target_index({:blink, i}), do: i
   defp target_index({:flicker, i}), do: i
+  defp target_index({:blink_at_end, i}), do: i
+  defp target_index({:return_from_exile, _id}), do: nil
   defp target_index({:skip_untap, i}), do: i
   defp target_index({:exile_until, i}), do: i
   defp target_index({:return_exiled}), do: nil
@@ -1378,6 +1413,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:graveyard_take, _types}), do: :you
   defp target_index({:return_then_discard, i}), do: i
   defp target_index({:transform}), do: :source
+  defp target_index({:remove_time_counter}), do: :source
   defp target_index({:exile_return_transformed}), do: nil
   defp target_index({:return_transformed}), do: nil
   defp target_index({:return_random, _type}), do: :you
@@ -1408,6 +1444,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:station}), do: :source
   defp target_index({:prevent_from, _quality}), do: nil
   defp target_index({:return_card, which, _opts}), do: which
+  defp target_index({:card_to_bottom, which}), do: which
+  defp target_index({:top_or_bottom, i}), do: i
   defp target_index({:lose_life_toughness, i}), do: i
   defp target_index({:grant_trigger, _trigger, i}), do: i
   defp target_index({:choose_quality, _qualities, _effect}), do: :you
@@ -1534,6 +1572,15 @@ defmodule Doppelgang.Resolution do
     s
     |> State.update_permanent(o.id, &%{&1 | counters: counters, tapped: opts.tapped})
     |> State.event({:put_onto_battlefield, owner, o.card.name, o.id})
+  end
+
+  # Its owner chooses.
+  defp apply_effect(s, {:top_or_bottom, _}, _spell, {:permanent, id}),
+    do: {:choice, {:top_or_bottom, State.permanent(s, id).owner, id}}
+
+  defp apply_effect(s, {:card_to_bottom, _}, _spell, {:card, owner, id}) do
+    {card, s} = State.move(s, owner, :graveyard, id, :library, :bottom)
+    State.event(s, {:put_on_bottom, owner, card.card.name})
   end
 
   defp apply_effect(s, {:return_to_hand, _}, _spell, {:card, owner, id}) do
@@ -1819,6 +1866,14 @@ defmodule Doppelgang.Resolution do
 
   # "Return a creature or land card from your graveyard to your hand", chosen as it
   # resolves.
+  # 702.176a: impending's "remove a time counter from it", if it still has one.
+  defp apply_effect(s, {:remove_time_counter}, _spell, {:permanent, id}) do
+    case State.permanent(s, id) do
+      %{counters: %{time: n}} when n > 0 -> Doppelgang.Activation.remove_counters(s, id, :time, 1)
+      _ -> s
+    end
+  end
+
   # 701.28a, 712.8: to transform a permanent, turn it over to its other face; it's the same
   # object.
   defp apply_effect(s, {:transform}, _spell, {:permanent, id}) do
@@ -2029,6 +2084,18 @@ defmodule Doppelgang.Resolution do
       else: {:choice, {:exploit, p, spell.ability.source, spell.card.name}}
   end
 
+  # 701.8a: "destroy all ...": every permanent that fits, at once (one moment: they see
+  # each other die, 603.10a).
+  defp apply_effect(s, {:destroy_all, requirement}, spell, {:player, p}) do
+    for(o <- s.battlefield, Target.matches?(s, o, requirement, p, spell.id), do: o.id)
+    |> Enum.reduce(s, fn id, s ->
+      case State.permanent(s, id) do
+        nil -> s
+        o -> State.destroy(s, o)
+      end
+    end)
+  end
+
   # 701.8b: an indestructible permanent can't be destroyed (`State.destroy/2`).
   defp apply_effect(s, {:destroy, _}, _spell, {:permanent, id}),
     do: State.destroy(s, State.permanent(s, id))
@@ -2156,6 +2223,36 @@ defmodule Doppelgang.Resolution do
     if Map.get(State.permanent(s, id).counters, :p1p1, 0) > 0,
       do: s,
       else: apply_effect(s, {:put_counters, :p1p1, n, :source}, spell, {:permanent, id})
+  end
+
+  # Exiled now, and back at the beginning of the next end step (603.7) under its owner's
+  # control, as a new object (400.7); a token ceases to exist in exile (704.5d).
+  defp apply_effect(s, {:blink_at_end, _}, spell, {:permanent, id}) do
+    object = State.permanent(s, id)
+    {exiled, s} = State.leave_battlefield(s, object, :exile)
+
+    State.update_player(s, exiled.owner, fn player ->
+      exile =
+        for o <- player.exile,
+            do: if(o.id == exiled.id, do: %{o | return_at: {:end, spell.controller}}, else: o)
+
+      %{player | exile: exile}
+    end)
+  end
+
+  # The delayed ability's card, if it's still in exile (400.7).
+  defp apply_effect(s, {:return_from_exile, id}, _spell, nil) do
+    case Enum.find(s.order, fn p -> Enum.any?(State.player(s, p).exile, &(&1.id == id)) end) do
+      nil ->
+        s
+
+      owner ->
+        {back, s} = State.move(s, owner, :exile, id, :battlefield)
+
+        s
+        |> State.update_permanent(back.id, &%{&1 | counters: State.entering_counters(s, back)})
+        |> State.event({:put_onto_battlefield, owner, back.card.name, back.id})
+    end
   end
 
   # Exiled, then back as a new object (400.7) under its owner's control (or, flickered,
@@ -2335,12 +2432,22 @@ defmodule Doppelgang.Resolution do
   # A card returned from its owner's graveyard to the battlefield, under the control of the
   # effect's controller (it's their graveyard). It enters with its counters (614.1c; X is
   # 0, 107.3).
+  # From whichever graveyard it's in, under the control of the spell's or ability's
+  # controller.
   defp apply_effect(s, {:return_to_battlefield, _}, spell, {:card, id}) do
     p = spell.controller
-    {o, s} = State.move(s, p, :graveyard, id, :battlefield)
+
+    owner =
+      Enum.find(s.order, fn q -> Enum.any?(State.player(s, q).graveyard, &(&1.id == id)) end)
+
+    {o, s} = State.move(s, owner, :graveyard, id, :battlefield)
+    o = %{o | controller: p}
 
     s
-    |> State.update_permanent(o.id, &%{&1 | counters: State.entering_counters(s, o)})
+    |> State.update_permanent(
+      o.id,
+      &%{&1 | controller: p, counters: State.entering_counters(s, o)}
+    )
     |> State.event({:put_onto_battlefield, p, o.card.name, o.id})
   end
 
@@ -2465,6 +2572,10 @@ defmodule Doppelgang.Resolution do
       )
 
   defp card_kind?(card, :nonland), do: not Card.land?(card)
+  # "a non-Avatar creature card".
+  defp card_kind?(card, {type, {:not_subtype, subtype}}),
+    do: type in card.types and subtype not in card.subtypes
+
   defp card_kind?(card, type), do: type in card.types
 
   defp other_face(%Card{back: back}) when back != nil, do: Card.get(back)

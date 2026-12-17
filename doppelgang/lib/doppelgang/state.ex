@@ -14,7 +14,8 @@ defmodule Doppelgang.State do
     * `{:resolving, spell_id, choice, effects_left}`: a spell waiting on a
       choice while it resolves (see `Doppelgang.Resolution`)
     * `{:trigger_targets, player, ability_id, targets_left, then}`: targets
-      for a triggered ability being put on the stack, and `{:order_triggers,
+      for a triggered ability being put on the stack, `{:trigger_modes, player,
+      ability_id, options, then}`: a modal one's mode (700.2), `{:order_triggers,
       player, waiting, then}`: which goes on next (see `Doppelgang.Triggers`)
     * `{:declare_attackers, player, declared}`, `{:declare_blockers, player, blocks}`
       and `{:assign_combat_damage, player, attackers_left, assignments}`
@@ -195,8 +196,9 @@ defmodule Doppelgang.State do
 
     # 702.103b, 702.103f: a bestowed card is the printed card again anywhere but on the
     # battlefield.
+    # 702.176a: so is an impended one.
     card =
-      if Map.get(object.card, :bestowed) and not resolves?,
+      if (Map.get(object.card, :bestowed) and not resolves?) or Map.get(object.card, :impended),
         do: Card.get_any(object.card.name),
         else: object.card
 
@@ -229,6 +231,7 @@ defmodule Doppelgang.State do
         modes: nil,
         chosen: nil,
         sacrifice_at: nil,
+        return_at: nil,
         division: nil,
         may_cast: nil,
         colour: nil,
@@ -256,6 +259,7 @@ defmodule Doppelgang.State do
 
   # A shockland enters untapped; its controller then chooses to pay the life or tap it.
   def enters_tapped?(_s, _p, %{enters_tapped: {:unless_pay_life, _}}), do: false
+  def enters_tapped?(s, p, %{enters_tapped: :unless_your_turn}), do: p != s.active
   def enters_tapped?(_s, _p, card), do: card.enters_tapped
 
   defp pay_life_or_tap(%{enters_tapped: {:unless_pay_life, n}}), do: n
@@ -319,13 +323,13 @@ defmodule Doppelgang.State do
   creature going to the graveyard (700.4), `{:leaves, owner, name, id, to}`
   otherwise. Returns `{new_object, state}`.
   """
-  def leave_battlefield(s, %Object{} = object, to) do
+  def leave_battlefield(s, %Object{} = object, to, position \\ :top) do
     # 702.84a: an unearthed permanent is exiled instead of going anywhere else.
     to = if object.unearthed, do: :exile, else: to
     attached = for a <- s.battlefield, a.attached_to == object.id, do: a
     triggers = Characteristics.triggers(s, object)
     creature? = Characteristics.creature?(s, object)
-    {moved, s} = move(s, object.owner, :battlefield, object.id, to)
+    {moved, s} = move(s, object.owner, :battlefield, object.id, to, position)
 
     known = %{
       object: object,

@@ -72,8 +72,12 @@ defmodule Doppelgang.Decision do
     * `:order_bottom` ("the rest on the bottom of your library in any
       order"): `{:bottom_order, card_ids}`, top to bottom, one option for
       each order that differs by name; context `%{cards: card_ids}`
-    * `:choose_modes` (a modal spell being cast, 700.2): `{:modes, [index]}`,
+    * `:choose_modes` (a modal spell being cast, or a modal triggered ability
+      put on the stack with context `%{ability: id}`, 700.2): `{:modes, [index]}`,
       the modes in printed order; context `%{spell: spell_id}`
+    * `:top_or_bottom` ("the owner of target attacking creature puts it on
+      their choice of the top or bottom of their library"): `:top` or
+      `:bottom`, for the owner; context `%{permanent: id}`
     * `:choose_quality` ("the color of your choice", as a spell or ability
       resolves): `{:choose, quality}`, `{:colour, colour}` or `:artifacts`;
       context `%{effect: effect}`, with `:chosen` standing for the choice

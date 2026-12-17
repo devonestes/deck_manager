@@ -1,1 +1,117 @@
 # On a Stick cards (on_a_stick_modal), laid out like priv/cards.txt.
+
+Overlord of the Boilerbilges {4}{R}{R}
+Enchantment Creature — Avatar Horror 5/5
+Impending 4—{2}{R}{R} (If you cast this spell for its impending cost, it enters with four time counters and isn't a creature until the last is removed. At the beginning of your end step, remove a time counter from it.)
+Whenever this permanent enters or attacks, it deals 4 damage to any target.
+
+Overlord of the Floodpits {3}{U}{U}
+Enchantment Creature — Avatar Horror 5/3
+Impending 4—{1}{U}{U} (If you cast this spell for its impending cost, it enters with four time counters and isn't a creature until the last is removed. At the beginning of your end step, remove a time counter from it.)
+Flying
+Whenever this permanent enters or attacks, draw two cards, then discard a card.
+
+Overlord of the Mistmoors {5}{W}{W}
+Enchantment Creature — Avatar Horror 6/6
+Impending 4—{2}{W}{W} (If you cast this spell for its impending cost, it enters with four time counters and isn't a creature until the last is removed. At the beginning of your end step, remove a time counter from it.)
+Whenever this permanent enters or attacks, create two 2/1 white Insect creature tokens with flying.
+
+Aether Channeler {2}{U}
+Creature — Human Wizard 2/1
+When this creature enters, choose one —
+• Create a 1/1 white Bird creature token with flying.
+• Return another target nonland permanent to its owner's hand.
+• Draw a card.
+
+Giant Killer {W}
+Creature — Human Peasant 1/2
+{1}{W}, {T}: Tap target creature.
+//
+Chop Down {2}{W}
+Instant — Adventure
+Destroy target creature with power 4 or greater. (Then exile this card. You may cast the creature later from exile.)
+
+Realm-Cloaked Giant {5}{W}{W}
+Creature — Giant 7/7
+Vigilance
+//
+Cast Off {3}{W}{W}
+Sorcery — Adventure
+Destroy all non-Giant creatures. (Then exile this card. You may cast the creature later from exile.)
+
+Disruptive Stormbrood {4}{G}
+Creature — Dragon 3/3
+Flying
+When this creature enters, destroy up to one target artifact or enchantment.
+//
+Petty Revenge {1}{B}
+Sorcery — Omen
+Destroy target creature with power 3 or less. (Then shuffle this card into its owner's library.)
+
+Murderous Rider {1}{B}{B}
+Creature — Zombie Knight 2/3
+Lifelink
+When this creature dies, put it on the bottom of its owner's library.
+//
+Swift End {1}{B}{B}
+Instant — Adventure
+Destroy target creature or planeswalker. You lose 2 life. (Then exile this card. You may cast the creature later from exile.)
+
+Brazen Borrower {1}{U}{U}
+Creature — Faerie Rogue 3/1
+Flash
+Flying
+This creature can block only creatures with flying.
+//
+Petty Theft {1}{U}
+Instant — Adventure
+Return target nonland permanent an opponent controls to its owner's hand.
+
+Bloomvine Regent {3}{G}{G}
+Creature — Dragon 4/5
+Flying
+Whenever this creature or another Dragon you control enters, you gain 3 life.
+//
+Claim Territory {2}{G}
+Sorcery — Omen
+Search your library for up to two basic Forest cards, reveal them, put one onto the battlefield tapped and the other into your hand, then shuffle. (Also shuffle this card.)
+
+Junji, the Midnight Sky {3}{B}{B}
+Legendary Creature — Dragon Spirit 5/5
+Flying, menace
+When Junji dies, choose one —
+• Each opponent discards two cards and loses 2 life.
+• Put target non-Dragon creature card from a graveyard onto the battlefield under your control. You lose 2 life.
+
+Whirlwing Stormbrood {4}{U}
+Creature — Dragon 4/3
+Flash
+Flying
+You may cast sorcery spells and Dragon spells as though they had flash.
+//
+Dynamic Soar {2}{G}
+Sorcery — Omen
+Put three +1/+1 counters on target creature you control. (Then shuffle this card into its owner's library.)
+
+Horned Loch-Whale {4}{U}{U}
+Creature — Whale 6/6
+Flash
+Ward {2}
+This creature enters tapped unless it's your turn.
+//
+Lagoon Breach {1}{U}
+Instant — Adventure
+The owner of target attacking creature you don't control puts it on their choice of the top or bottom of their library.
+
+Overlord of the Balemurk {3}{B}{B}
+Enchantment Creature — Avatar Horror 5/5
+Impending 5—{1}{B} (If you cast this spell for its impending cost, it enters with five time counters and isn't a creature until the last is removed. At the beginning of your end step, remove a time counter from it.)
+Whenever this permanent enters or attacks, mill four cards, then you may return a non-Avatar creature card or a planeswalker card from your graveyard to your hand.
+
+Twining Twins {2}{U}{U}
+Creature — Faerie Wizard 4/4
+Flying, vigilance, ward {1}
+//
+Swift Spiral {1}{W}
+Instant — Adventure
+Exile target nontoken creature. Return it to the battlefield under its owner's control at the beginning of the next end step.

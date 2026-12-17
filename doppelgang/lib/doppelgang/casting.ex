@@ -389,14 +389,17 @@ defmodule Doppelgang.Casting do
       Card.instant?(card) or :flash in card.keywords or sorcery_speed?(s, p) or
         flash_granted?(s, p, card)
 
-  # 702.8d: "you may cast green creature spells as though they had flash".
+  # 702.8d, 601.3e: "you may cast green creature spells as though they had flash" (a
+  # colour and a type), "you may cast sorcery spells and Dragon spells as though they had
+  # flash" (types or subtypes).
   defp flash_granted?(s, p, card) do
-    Enum.any?(s.battlefield, fn
-      %{controller: ^p, card: %{flash_spells: %{colours: colours, types: types}}} ->
-        Enum.any?(Card.colours(card), &(&1 in colours)) and Enum.any?(card.types, &(&1 in types))
-
-      _ ->
-        false
+    Enum.any?(s.battlefield, fn o ->
+      o.controller == p and
+        Enum.any?(o.card.flash_for, fn
+          {:type, type} -> type in card.types
+          {:subtype, subtype} -> subtype in card.subtypes
+          {:coloured, colour, type} -> colour in Card.colours(card) and type in card.types
+        end)
     end)
   end
 

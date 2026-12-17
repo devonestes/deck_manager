@@ -379,7 +379,26 @@ defmodule Doppelgang.Triggers do
         do: [monarch(s.active, %{when: :end_step, targets: [], effects: [{:draw, 1, :you}]})],
         else: []
 
-    delayed ++ sacrifice_now(s, :end) ++ your_end ++ monarch
+    # 702.176a: "at the beginning of your end step, if this permanent's impending cost was
+    # paid and it has a time counter on it, remove a time counter from it".
+    impending =
+      for o <- s.battlefield,
+          o.card.impended,
+          o.controller == s.active,
+          Map.get(o.counters, :time, 0) > 0 do
+        trigger = %{when: :your_end_step, targets: [], effects: [{:remove_time_counter}]}
+        ability(o.controller, o.id, o.card, trigger)
+      end
+
+    # 603.7: "return it to the battlefield at the beginning of the next end step".
+    returning =
+      for p <- s.order,
+          %{return_at: {:end, controller}} = o <- State.player(s, p).exile do
+        trigger = %{when: :delayed, targets: [], effects: [{:return_from_exile, o.id}]}
+        ability(controller, o.id, o.card, trigger)
+      end
+
+    delayed ++ sacrifice_now(s, :end) ++ your_end ++ monarch ++ impending ++ returning
   end
 
   # 702.152a: a blitzed creature has "when this creature dies, draw a card".
@@ -667,6 +686,9 @@ defmodule Doppelgang.Triggers do
   defp another_enters?(s, {:another_creature_enters, {:max_power, n}}, entered),
     do: Characteristics.power(s, entered) <= n
 
+  defp another_enters?(s, {:another_creature_enters, {:subtype, subtype}}, entered),
+    do: subtype in Characteristics.subtypes(s, entered)
+
   defp another_enters?(_s, _when, _entered), do: false
 
   # "Whenever a creature you control with power 2 or less attacks".
@@ -834,7 +856,8 @@ defmodule Doppelgang.Triggers do
         targets: t.trigger.targets,
         condition: Map.get(t.trigger, :condition),
         subject: Map.get(t, :subject),
-        amount: Map.get(t, :amount)
+        amount: Map.get(t, :amount),
+        modes: Map.get(t.trigger, :modes)
       }
     }
 
@@ -842,10 +865,38 @@ defmodule Doppelgang.Triggers do
       %{s | stack: [object | s.stack], next_id: s.next_id + 1}
       |> State.event({:trigger, t.controller, t.card.name, object.id})
 
-    next_target(s, object, t.trigger.targets, {rest, p})
+    case Map.get(t.trigger, :modes) do
+      nil -> next_target(s, object, t.trigger.targets, {rest, p})
+      modes -> choose_modes(s, object, modes, {rest, p})
+    end
+  end
+
+  # 700.2, 603.3c: a modal triggered ability's controller chooses its mode as it's put on
+  # the stack, among those whose targets can be chosen (700.2a); with none, it's removed.
+  defp choose_modes(s, object, modes, {rest, p} = then) do
+    options =
+      for {mode, i} <- Enum.with_index(modes),
+          Enum.all?(mode.targets, fn t ->
+            requirement = Enum.at(object.ability.targets, t)
+            Casting.target_options(s, object.controller, object.id, requirement) != []
+          end),
+          do: {:modes, [i]}
+
+    if options == [] do
+      s = %{s | stack: Enum.reject(s.stack, &(&1.id == object.id)), pending: nil}
+      s |> State.event({:removed, object.card.name, object.id}) |> put_on_stack(rest, p)
+    else
+      %{s | pending: {:trigger_modes, object.controller, object.id, options, then}, priority: nil}
+    end
   end
 
   defp next_target(s, _object, [], {rest, p}), do: put_on_stack(%{s | pending: nil}, rest, p)
+
+  # A target of a mode not chosen.
+  defp next_target(s, object, [:unchosen | more], then) do
+    s = State.update_spell(s, object.id, &%{&1 | targets: &1.targets ++ [nil]})
+    next_target(s, object, more, then)
+  end
 
   defp next_target(s, object, [requirement | more] = left, {rest, p} = then) do
     options = Casting.target_options(s, object.controller, object.id, requirement)
@@ -881,6 +932,9 @@ defmodule Doppelgang.Triggers do
     }
   end
 
+  def decision(%State{pending: {:trigger_modes, p, id, options, _}}),
+    do: %Decision{player: p, kind: :choose_modes, options: options, context: %{ability: id}}
+
   def decision(%State{pending: {:trigger_targets, p, id, [requirement | _], _}} = s) do
     %Decision{
       player: p,
@@ -896,6 +950,25 @@ defmodule Doppelgang.Triggers do
   def apply(%State{pending: {:order_triggers, _player, triggered, p}} = s, {:trigger_first, i}) do
     {t, rest} = List.pop_at(triggered, i)
     put_one(%{s | pending: nil}, t, rest, p)
+  end
+
+  # Only the chosen modes' effects happen, and only their targets are chosen.
+  def apply(%State{pending: {:trigger_modes, p, id, _, then}} = s, {:modes, chosen}) do
+    object = Enum.find(s.stack, &(&1.id == id))
+    modes = Enum.map(chosen, &Enum.at(object.ability.modes, &1))
+    effects = Enum.flat_map(modes, & &1.effects)
+    targets = Enum.flat_map(modes, & &1.targets)
+
+    requirements =
+      for {requirement, i} <- Enum.with_index(object.ability.targets),
+          do: if(i in targets, do: requirement, else: :unchosen)
+
+    s =
+      s
+      |> State.update_spell(id, &%{&1 | modes: chosen, ability: %{&1.ability | effects: effects}})
+      |> State.event({:modes, p, id, chosen})
+
+    next_target(s, Enum.find(s.stack, &(&1.id == id)), requirements, then)
   end
 
   def apply(%State{pending: {:trigger_targets, _p, id, [_ | left], then}} = s, :no_target) do

@@ -18,7 +18,9 @@ defmodule Doppelgang.Object do
   modal spell (700.2a); a target of a mode not chosen is nil, as is an "up to"
   target left out (601.2c). `sacrifice_at` is `:end` or `:end_of_combat` when a delayed
   triggered ability will sacrifice it at the beginning of the next end step (mobilize) or at
-  end of combat (decayed, 603.7). `attached_to` is the id of the
+  end of combat (decayed, 603.7). In exile, `return_at` is `{:end, player}` when a delayed
+  triggered ability `player` controls returns it to the battlefield at the beginning of the
+  next end step. `attached_to` is the id of the
   permanent an Aura or Equipment is attached to (301.5, 303.4).
 
   On the stack, `ability` marks a triggered ability rather than a spell
@@ -90,6 +92,7 @@ defmodule Doppelgang.Object do
     copy: false,
     chosen: nil,
     sacrifice_at: nil,
+    return_at: nil,
     division: nil,
     may_cast: nil,
     colour: nil,

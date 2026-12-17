@@ -28,10 +28,7 @@ defmodule Doppelgang.Card do
   with `once: true` only once each turn (602.5b).
   `ward` is the cost of its ward ability (702.21), if it has one.
 
-  `flash_spells`, `%{colours: colours, types: types}`: while it's on the
-  battlefield, its controller may cast spells of one of those colours and
-  one of those types as though they had flash ("you may cast green creature
-  spells as though they had flash", 702.8d). `opponents_cant_cast:
+  `opponents_cant_cast:
   :your_turn`: its controller's opponents can't cast spells during its
   controller's turn.
   `kicker` is its kicker cost (702.33), mana; `entwine` a modal spell's
@@ -72,9 +69,14 @@ defmodule Doppelgang.Card do
   `alternative_costs` (118.9) are other costs it may be cast for from
   the hand, each `%{kind: kind, cost: [part], condition: condition}`:
   kinds `:evoke` (702.74), `:spectacle` (702.137, condition
-  `:opponent_lost_life`), `:blitz` (702.152), `:warp` (702.185) and
+  `:opponent_lost_life`), `:blitz` (702.152), `:warp` (702.185),
+  `:impending` (702.176, see `impended/1`) and
   `:alternative` ("you may sacrifice two Mountains rather than pay this
   spell's mana cost"; condition nil or `{:control, requirement}`).
+
+  `flash_for` lists the spells its controller may cast as though they had
+  flash (601.3e, 702.8d), each `{:type, type}`, `{:subtype, subtype}` or
+  `{:coloured, colour, type}` ("green creature spells").
 
   Multi-face cards: a card's other face is a card of its own, got by its
   name, whose `whole` is the card's name (`whole/1`). `spell_face` is
@@ -268,8 +270,10 @@ defmodule Doppelgang.Card do
     enters_prepared: false,
     bestow: nil,
     bestowed: false,
-    flash_spells: nil,
-    opponents_cant_cast: nil
+    opponents_cant_cast: nil,
+    impending: nil,
+    impended: false,
+    flash_for: []
   ]
 
   defstruct @fields
@@ -546,6 +550,16 @@ defmodule Doppelgang.Card do
   """
   def bestowed(%__MODULE__{} = card),
     do: %{card | types: [:enchantment], subtypes: [:aura], enchant: :creature, bestowed: true}
+
+  @doc """
+  702.176a: a permanent cast for its impending cost (`impending` is its
+  number of time counters) isn't a creature as long as it has a time
+  counter on it. `impended` marks it; with its last time counter removed,
+  or anywhere else, it's the printed card again (`Doppelgang.State.move/6`,
+  `Doppelgang.Activation.remove_counters/4`).
+  """
+  def impended(%__MODULE__{} = card),
+    do: %{card | types: card.types -- [:creature], impended: true}
 
   @doc "301.5, 303.4: an Aura or Equipment, which attaches to another permanent."
   def attachment?(%__MODULE__{subtypes: subtypes}),

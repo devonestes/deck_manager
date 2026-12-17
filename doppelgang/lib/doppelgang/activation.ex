@@ -278,7 +278,10 @@ defmodule Doppelgang.Activation do
     |> State.update_permanent(source, fn o ->
       left = Map.fetch!(o.counters, kind) - n
       counters = if left > 0, do: %{o.counters | kind => left}, else: Map.delete(o.counters, kind)
-      %{o | counters: counters}
+      # 702.176a: with its last time counter gone, an impended permanent is a creature again.
+      if o.card.impended and not Map.has_key?(counters, :time),
+        do: %{o | counters: counters, card: Doppelgang.Card.get(o.card.name)},
+        else: %{o | counters: counters}
     end)
     |> State.event({:remove_counters, source, kind, n})
   end
