@@ -69,6 +69,9 @@ defmodule Doppelgang.Card do
   `:alternative` ("you may sacrifice two Mountains rather than pay this
   spell's mana cost"; condition nil or `{:control, requirement}`).
 
+  `flash_for` lists the spells its controller may cast as though they had
+  flash (601.3e), each `{:type, type}` or `{:subtype, subtype}`.
+
   Multi-face cards: a card's other face is a card of its own, got by its
   name, whose `whole` is the card's name (`whole/1`). `spell_face` is
   `{kind, name}` for a spell face: an Adventure (715, `:adventure`) or an
@@ -255,7 +258,8 @@ defmodule Doppelgang.Card do
     bestow: nil,
     bestowed: false,
     impending: nil,
-    impended: false
+    impended: false,
+    flash_for: []
   ]
 
   defstruct @fields

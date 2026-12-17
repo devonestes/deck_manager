@@ -102,4 +102,18 @@ defmodule Doppelgang.OnAStickAdventuresTest do
       assert Enum.any?(State.hand(s, first), &(&1.card.name == "Forest"))
     end
   end
+
+  test "Whirlwing Stormbrood: sorcery and Dragon spells may be cast as though they had flash" do
+    {s, first, second} = start()
+    {_, s} = put(s, first, "Whirlwing Stormbrood")
+    s = s |> lands(first, "Island", 3) |> lands(first, "Forest", 3)
+    # In the opponent's turn.
+    s = pass_until(s, &(&1.active == second and &1.step == :upkeep and &1.priority == first))
+    {divination, s} = give(s, first, "Divination")
+    {dragon, s} = give(s, first, "Bloomvine Regent")
+    {bears, s} = give(s, first, "Grizzly Bears")
+    assert {:cast, divination} in options(s)
+    assert {:cast, dragon} in options(s)
+    refute {:cast, bears} in options(s)
+  end
 end

@@ -708,6 +708,18 @@ defmodule Doppelgang.Oracle do
 
         {Map.update(card, :keywords, restrictions, &(&1 ++ restrictions)), spell_text, tokens}
 
+      # 601.3e: "You may cast sorcery spells and Dragon spells as though they had flash."
+      match = Regex.run(~r/^You may cast (.+) spells as though they had flash\.$/, line) ->
+        kinds =
+          for kind <- String.split(Enum.at(match, 1), ~r/ spells,(?: and)? | spells and /) do
+            case @types[String.downcase(kind)] do
+              nil -> {:subtype, known(@subtypes, String.downcase(kind), "subtype")}
+              type -> {:type, type}
+            end
+          end
+
+        {add(card, :flash_for, kinds), spell_text, tokens}
+
       # 509.1b: "This creature can block only creatures with flying."
       match = Regex.run(~r/^~ can block only creatures with (\w+)\.$/, line) ->
         keyword = known(@keyword_atoms, Enum.at(match, 1), "keyword")

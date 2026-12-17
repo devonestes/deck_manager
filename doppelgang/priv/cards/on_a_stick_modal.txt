@@ -82,3 +82,13 @@ Flying, menace
 When Junji dies, choose one —
 • Each opponent discards two cards and loses 2 life.
 • Put target non-Dragon creature card from a graveyard onto the battlefield under your control. You lose 2 life.
+
+Whirlwing Stormbrood {4}{U}
+Creature — Dragon 4/3
+Flash
+Flying
+You may cast sorcery spells and Dragon spells as though they had flash.
+//
+Dynamic Soar {2}{G}
+Sorcery — Omen
+Put three +1/+1 counters on target creature you control. (Then shuffle this card into its owner's library.)
