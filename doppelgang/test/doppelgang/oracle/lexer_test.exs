@@ -68,6 +68,8 @@ defmodule Doppelgang.Oracle.LexerTest do
              {:mod, :x, 0},
              {:pt, :star, :star}
            ]
+
+    assert lex("-X/-X") == [{:mod, {:minus, :x}, {:minus, :x}}]
   end
 
   test "mana symbols" do

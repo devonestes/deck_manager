@@ -10,7 +10,8 @@ defmodule Doppelgang.Oracle.Lexer do
     * `{:mana, m}`: a mana symbol, `m` as in a mana cost (`:W`, `2`, `:x`,
       `{:hybrid, :W, :U}`, `{:phyrexian, :B}`); `:tap` ({T}), `:untap` ({Q}),
       `:energy` ({E})
-    * `{:pt, p, t}`: "3/3"; `{:mod, p, t}`: a signed change, "+1/-1" (X is `:x`)
+    * `{:pt, p, t}`: "3/3"; `{:mod, p, t}`: a signed change, "+1/-1" (+X is `:x`,
+      -X `{:minus, :x}`)
     * `{:counter, kind}`: a counter of a known kind, written before
       "counter" ("+1/+1 counter", "stun counters"); the word "counter" itself
       is taken into the token
@@ -121,6 +122,7 @@ defmodule Doppelgang.Oracle.Lexer do
   defp value("*"), do: :star
   defp value(n), do: String.to_integer(n)
 
+  defp signed("-", "X"), do: {:minus, :x}
   defp signed(_, "X"), do: :x
   defp signed("-", n), do: -String.to_integer(n)
   defp signed("+", n), do: String.to_integer(n)
