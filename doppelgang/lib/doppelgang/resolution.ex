@@ -1121,6 +1121,7 @@ defmodule Doppelgang.Resolution do
   # Amounts worked out as it resolves (see `Doppelgang.Card`): X, counts, devotion; X in a
   # cost ("unless its controller pays {X}").
   defp amounts(s, spell, {:amount, amount}), do: amount(s, spell, amount)
+  defp amounts(s, spell, {:minus, amount}), do: -amounts(s, spell, amount)
 
   defp amounts(s, spell, tuple) when is_tuple(tuple),
     do: tuple |> Tuple.to_list() |> Enum.map(&amounts(s, spell, &1)) |> List.to_tuple()

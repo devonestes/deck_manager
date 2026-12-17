@@ -51,3 +51,9 @@ When this creature enters, you may destroy another target creature. If a creatur
 Mikey & Leo, Chaos & Order {G/W}{G/W}
 Legendary Creature — Mutant Ninja Turtle 2/2
 Whenever you put a counter on a creature you control, draw a card. This ability triggers only once each turn.
+
+Stalactite Stalker {B}
+Creature — Goblin Rogue 1/1
+Menace
+At the beginning of your end step, if you descended this turn, put a +1/+1 counter on this creature. (You descended if a permanent card was put into your graveyard from anywhere.)
+{2}{B}, Sacrifice this creature: Target creature gets -X/-X until end of turn, where X is this creature's power.

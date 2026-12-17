@@ -131,4 +131,36 @@ defmodule Doppelgang.OnAStickR3RestBMoreTest do
       assert hand_size(s, first) == before
     end
   end
+
+  describe "descend (701.58b) and -X/-X" do
+    test "Stalactite Stalker doesn't grow if you didn't descend" do
+      {s, first, _} = start()
+      {stalker, s} = put(s, first, "Stalactite Stalker")
+      s = s |> State.update_player(first, &%{&1 | lands_played: 1}) |> pass_until(at(1, :end))
+      assert counters(s, stalker) == %{}
+      assert decision(s).kind == :priority
+    end
+
+    test "its sacrifice gives -X/-X, X its power as it last existed" do
+      {s, first, second} = start()
+      s = lands(s, first, "Swamp", 3)
+      {stalker, s} = put(s, first, "Stalactite Stalker", counters: %{p1p1: 1})
+      {bears, s} = put(s, second, "Grizzly Bears")
+      s = main(s, first)
+      s = s |> act!({:activate, stalker, 0}) |> act!({:target, {:permanent, bears}}) |> pay()
+      s = resolve(s)
+      refute on_battlefield?(s, bears)
+    end
+
+    test "a permanent card put into your graveyard means you descended" do
+      {s, first, _} = start()
+      s = lands(s, first, "Swamp", 2)
+      {stalker, s} = put(s, first, "Stalactite Stalker")
+      {elves, s} = put(s, first, "Llanowar Elves")
+      {_, s} = State.leave_battlefield(s, State.permanent(s, elves), :graveyard)
+      s = s |> State.update_player(first, &%{&1 | lands_played: 1}) |> pass_until(at(1, :end))
+      s = resolve(s)
+      assert counters(s, stalker) == %{p1p1: 1}
+    end
+  end
 end

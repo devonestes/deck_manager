@@ -3884,6 +3884,11 @@ defmodule Doppelgang.Oracle do
   defp effect_amount(n) when is_integer(n), do: n
   defp effect_amount(:x), do: {:amount, :x}
 
+  # "-X/-X": the amount negated as it resolves.
+  defp effect_amount({:minus, n}) do
+    if amount = effect_amount(n), do: {:minus, amount}
+  end
+
   defp effect_amount({:quantity, q}) do
     if resolves?(q), do: {:amount, q}
   end

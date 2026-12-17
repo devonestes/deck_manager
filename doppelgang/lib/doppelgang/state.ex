@@ -256,7 +256,15 @@ defmodule Doppelgang.State do
         prepared: to == :battlefield and card.enters_prepared
     }
 
-    {object, put(%{s | next_id: s.next_id + 1}, p, to, object, position)}
+    s = put(%{s | next_id: s.next_id + 1}, p, to, object, position)
+
+    # 701.58b: a permanent card put into a player's graveyard from anywhere (descend).
+    s =
+      if to == :graveyard and not object.token and Card.permanent?(object.card),
+        do: event(s, {:descended, object.owner}),
+        else: s
+
+    {object, s}
   end
 
   @doc """

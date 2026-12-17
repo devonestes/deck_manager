@@ -25,7 +25,7 @@ defmodule Doppelgang.Condition do
     * `:cast`: the object (a permanent) was cast ("if you cast it");
     * `:kicked`: the object (a permanent spell) was kicked (702.33d);
       `{:x_at_least, n}`: its X was n or more
-    * `:creature_died_this_turn` (morbid), `:you_attacked_this_turn` (raid),
+    * `:descended_this_turn` (701.58b), `:creature_died_this_turn` (morbid), `:you_attacked_this_turn` (raid),
       `:opponent_lost_life_this_turn`, `:another_creature_entered_this_turn`,
       `{:entered_this_turn, type}` (a permanent of that card type entered under
       their control),
@@ -146,6 +146,10 @@ defmodule Doppelgang.Condition do
 
   def holds?(game, {:opponent_life_at_most, n}, player, _object),
     do: Enum.any?(game.order, &(&1 != player and game.players[&1].life <= n))
+
+  # 701.58b: a permanent card was put into the player's graveyard from anywhere.
+  def holds?(game, :descended_this_turn, player, _object),
+    do: Enum.any?(this_turn(game), &(&1 == {:descended, player}))
 
   def holds?(game, :creature_died_this_turn, _player, _object),
     do: Enum.any?(this_turn(game), &match?({:dies, _, _, _}, &1))
