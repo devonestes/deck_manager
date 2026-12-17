@@ -875,12 +875,26 @@ defmodule Doppelgang.Triggers do
   defp triggers(s, object, event),
     do: for(t <- Characteristics.triggers(s, object), t.when == event, do: t)
 
+  # The lore counters it entered with: those put on it since (`{:lore, id, from, to}`)
+  # trigger their own chapters.
   defp chapters_entering(s, id) do
+    since =
+      for {:lore, ^id, from, to} <-
+            Enum.take_while(s.events, &(not entering?(&1, id))),
+          reduce: 0,
+          do: (n -> n + to - from)
+
     case State.permanent(s, id) do
-      %{counters: %{lore: n}} = o when n > 0 -> chapters(o, 0, n)
+      %{counters: %{lore: n}} = o when n - since > 0 -> chapters(o, 0, n - since)
       _ -> []
     end
   end
+
+  defp entering?({kind, _p, _name, id}, id)
+       when kind in [:enters, :play_land, :create_token, :put_onto_battlefield],
+       do: true
+
+  defp entering?(_event, _id), do: false
 
   defp chapters(o, from, to) do
     for %{when: {:chapter, n}} = t <- o.card.triggers,

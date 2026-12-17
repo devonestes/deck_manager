@@ -3532,13 +3532,18 @@ defmodule Doppelgang.Oracle do
         {@how_cast[condition], then}
 
       nil ->
-        case is_integer(ctx.it) && Regex.run(~r/^it( was|'s) an? (\w+)(?: card)?, (.+)$/, text) do
-          [_, " was", type, then] ->
+        case (is_integer(ctx.it) or ctx.it == :token) &&
+               Regex.run(~r/^it( was|'s) an? (\w+)(?: card)?, (.+)$/, text) do
+          [_, " was", type, then] when is_integer(ctx.it) ->
             types = Map.put(@types, "permanent", :permanent)
             {{:target_was, ctx.it, known(types, type, "card type")}, then}
 
+          # "If it's a Saga": a subtype too.
           [_, "'s", type, then] ->
-            {{:target_is, ctx.it, known(@types, type, "card type")}, then}
+            case Lexer.lex(type) do
+              [{:subtype, subtype}] -> {{:target_is, ctx.it, {:subtype, subtype}}, then}
+              _ -> {{:target_is, ctx.it, known(@types, type, "card type")}, then}
+            end
 
           _ ->
             nil
@@ -4580,8 +4585,13 @@ defmodule Doppelgang.Oracle do
       ] ->
         emit(ctx, {:return_exiled})
 
-      # 106.4: mana added by a triggered ability that isn't a mana ability.
-      match = Regex.run(~r/^add ((?:\{[WUBRGC]\})+)$/, text) ->
+      # 106.4: mana added by a triggered ability that isn't a mana ability; "add {W}{W},
+      # {U}{U}, ..., and {G}{G}", all of it.
+      match =
+          Regex.run(
+            ~r/^add ((?:\{[WUBRGC]\})+)$/,
+            String.replace(text, ~r/(\}),(?: and)? (\{)/, "\\1\\2")
+          ) ->
         emit(ctx, {:add_mana, mana_cost(Enum.at(match, 1)) |> Enum.frequencies()})
 
       # 724.1: the monarch.
@@ -5162,6 +5172,29 @@ defmodule Doppelgang.Oracle do
   # "Put a +1/+1 counter on target creature"; keyword counters (122.1b), "a flying counter,
   # a deathtouch counter, and a lifelink counter"; "on each other creature you control",
   # not targeted.
+  # "Put up to three lore counters on it": one at a time, each if the player chooses to
+  # (`{:may, ...}` within the one before).
+  defp verb_effect(
+         %Effect{verb: :put_counters, object: object, counters: [{kind, {0, n}}]},
+         text,
+         ctx
+       ) do
+    case acted_on(object, ctx, text) do
+      {:ok, what, ctx} ->
+        one = [{:put_counters, kind, 1, what}]
+
+        may =
+          Enum.reduce(2..n//1, {:may, :you, one, [], []}, fn _, more ->
+            {:may, :you, one, [more], []}
+          end)
+
+        emit(ctx, may)
+
+      _ ->
+        nil
+    end
+  end
+
   defp verb_effect(%Effect{verb: :put_counters, object: object, counters: counters}, text, ctx) do
     counters = for {kind, n} <- counters, do: {kind, chosen_amount(n, ctx)}
 

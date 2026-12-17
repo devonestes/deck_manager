@@ -1126,6 +1126,14 @@ defmodule Doppelgang.Oracle.Effect do
     end
   end
 
+  # "Up to three lore counters": as many of them as the player chooses, `{0, n}`.
+  defp count([{:word, "up"}, {:word, "to"} | tokens]) do
+    case count(tokens) do
+      {:ok, {kind, n}, rest} when is_integer(n) -> {:ok, {kind, {0, n}}, rest}
+      _ -> :error
+    end
+  end
+
   defp count(tokens) do
     with {:ok, n, rest} when is_integer(n) or n in [:x, :that_many] <- amount(tokens) do
       case rest do

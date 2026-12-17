@@ -1260,12 +1260,34 @@ defmodule Doppelgang.Resolution do
 
   defp holds?(_s, spell, :not_cast_from_hand), do: spell.cast_from != :hand
 
-  # "If it's a creature": the target, as it is now.
-  defp holds?(s, spell, {:target_is, i, type}) do
-    with {:permanent, id} <- Enum.at(spell.targets, i),
-         %Object{} = o <- State.permanent(s, id),
-         do: type in Characteristics.types(s, o),
-         else: (_ -> false)
+  # "If it's a creature": the target, as it is now; "if it's a Saga", the token just
+  # created.
+  defp holds?(s, spell, {:target_is, which, type}) do
+    target =
+      case which do
+        :token ->
+          Enum.find_value(s.events, fn
+            {:create_token, _, _, id} -> id
+            _ -> nil
+          end)
+
+        i ->
+          case Enum.at(spell.targets, i) do
+            {:permanent, id} -> id
+            _ -> nil
+          end
+      end
+
+    case target && State.permanent(s, target) do
+      %Object{} = o ->
+        case type do
+          {:subtype, subtype} -> subtype in Characteristics.subtypes(s, o)
+          type -> type in Characteristics.types(s, o)
+        end
+
+      _ ->
+        false
+    end
   end
 
   # "If it was attacking": the object the ability triggered on, as it last existed (608.2h).
@@ -4278,9 +4300,11 @@ defmodule Doppelgang.Resolution do
   end
 
   # The time a counter was put on (613.7, for a keyword counter's ability).
+  # 714.2b: lore counters put on a Saga trigger its chapters (`{:lore, id, from, to}`).
   defp add_counters(s, id, kind, n) do
     now = State.timestamp(s)
     n = State.counters_put(s, State.permanent(s, id), kind, n)
+    from = Map.get(State.permanent(s, id).counters, kind, 0)
 
     s
     |> State.update_permanent(id, fn o ->
@@ -4291,6 +4315,9 @@ defmodule Doppelgang.Resolution do
       }
     end)
     |> State.event({:counters, id, kind, n, putter(s, id)})
+    |> then(
+      &if(kind == :lore and n > 0, do: State.event(&1, {:lore, id, from, from + n}), else: &1)
+    )
   end
 
   # 122.6a: who puts counters: the controller of the spell or ability resolving (608.2:

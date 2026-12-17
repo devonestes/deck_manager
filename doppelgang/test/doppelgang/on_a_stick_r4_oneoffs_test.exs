@@ -125,4 +125,82 @@ defmodule Doppelgang.OnAStickR4OneoffsTest do
       assert length(State.hand(s, first)) == hand + 2
     end
   end
+
+  describe "Terra, Magical Adept" do
+    # Resolves the stack, answering: targets `target`, says yes to each "may", orders
+    # triggers as offered.
+    defp settle(s, target) do
+      cond do
+        s.stack == [] and s.pending == nil ->
+          s
+
+        decision(s).kind == :target ->
+          settle(act!(s, {:target, {:permanent, target}}), target)
+
+        decision(s).kind == :may ->
+          settle(act!(s, :yes), target)
+
+        decision(s).kind == :order_triggers ->
+          settle(act!(s, hd(options(s))), target)
+
+        true ->
+          settle(act!(s, :pass), target)
+      end
+    end
+
+    defp tokens_named(s, name),
+      do: Enum.filter(s.battlefield, &(&1.token and &1.card.name == name))
+
+    test "Trance transforms it; chapter I copies an enchantment, with haste, until the end step" do
+      {s, first, _} = start()
+      {terra, s} = put(s, first, "Terra, Magical Adept")
+      {arena, s} = put(s, first, "Phyrexian Arena")
+      s = s |> lands(first, "Mountain", 3) |> lands(first, "Forest", 3) |> main(first)
+      s = s |> act!({:activate, terra, 0}) |> pay()
+      s = settle(s, arena)
+      esper = Enum.find(s.battlefield, &(&1.card.name == "Esper Terra"))
+      assert esper.counters == %{lore: 1}
+      assert [copy] = tokens_named(s, "Phyrexian Arena")
+      assert :haste in Doppelgang.Characteristics.keywords(s, copy)
+      s = pass_until(s, &(&1.step == :end and &1.stack == [] and &1.pending == nil))
+      s = s |> settle(arena)
+      assert tokens_named(s, "Phyrexian Arena") == []
+    end
+
+    test "a copied Saga gets up to three more lore counters, triggering its chapters" do
+      {s, first, second} = start()
+      {esper, s} = put(s, first, "Esper Terra")
+      {raid, s} = put(s, first, "Okiba Reckoner Raid", counters: %{lore: 1})
+      s = s |> pass_until(at(1, :main1)) |> settle(raid)
+      assert State.permanent(s, esper).counters == %{lore: 1}
+      # The copy's chapters I and II (and the Raid's own II) drain; its chapter III exiles
+      # it, and a token in exile ceases to exist (111.7).
+      IO.inspect(
+        s.events
+        |> Enum.reverse()
+        |> Enum.filter(
+          &(elem(&1, 0) in [
+              :lore,
+              :create_token,
+              :resolve_ability,
+              :lose_life,
+              :trigger,
+              :counters
+            ])
+        ),
+        limit: :infinity
+      )
+
+      assert life(s, second) == 17
+      assert tokens_named(s, "Okiba Reckoner Raid") == []
+    end
+
+    test "chapter IV adds ten mana and returns it front face up" do
+      {s, first, _} = start()
+      {_esper, s} = put(s, first, "Esper Terra", counters: %{lore: 3})
+      s = s |> pass_until(at(1, :main1)) |> settle(nil)
+      assert Enum.any?(s.battlefield, &(&1.card.name == "Terra, Magical Adept"))
+      assert State.player(s, first).mana == %{W: 2, U: 2, B: 2, R: 2, G: 2}
+    end
+  end
 end

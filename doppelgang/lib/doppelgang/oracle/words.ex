@@ -100,7 +100,8 @@ defmodule Doppelgang.Oracle.Words do
     "stun" => :stun,
     "nest" => :nest,
     "level" => :level,
-    "chorus" => :chorus
+    "chorus" => :chorus,
+    "lore" => :lore
   }
 
   # Nouns for objects that aren't a card type or subtype: "target card", "a spell".

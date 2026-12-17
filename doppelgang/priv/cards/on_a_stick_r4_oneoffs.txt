@@ -15,3 +15,15 @@ Legendary Creature — Serpent 5/5
 Flash
 Ward—Waterbend {4}. (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {4}. They can tap their artifacts and creatures to help. Each one pays for {1}.)
 Whenever an opponent draws their second card each turn, you draw two cards.
+
+Terra, Magical Adept {1}{R}{G}
+Legendary Creature — Human Wizard Warrior 4/2
+When Terra enters, mill five cards. Put up to one enchantment card milled this way into your hand.
+Trance — {4}{R}{G}, {T}: Exile Terra, then return it to the battlefield transformed under its owner's control. Activate only as a sorcery.
+//
+Esper Terra
+Legendary Enchantment Creature — Saga Wizard 6/6
+(As this Saga enters and after your draw step, add a lore counter.)
+I, II, III — Create a token that's a copy of target nonlegendary enchantment you control. It gains haste. If it's a Saga, put up to three lore counters on it. Sacrifice it at the beginning of your next end step.
+IV — Add {W}{W}, {U}{U}, {B}{B}, {R}{R}, and {G}{G}. Exile Esper Terra, then return it to the battlefield (front face up).
+Flying
