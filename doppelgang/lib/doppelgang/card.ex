@@ -417,7 +417,12 @@ defmodule Doppelgang.Card do
     graveyard_casting: nil,
     # 202.3c: a melded permanent's mana value, the total of its front faces' (it has no
     # mana cost); nil for any other card, whose mana value is its mana cost's.
-    mana_value: nil
+    mana_value: nil,
+    # 702.140a: its mutate cost (mana), an alternative cost (`:mutate`) that makes it a
+    # mutating creature spell (`mutating`, `cast_as/2`) targeting a non-Human creature with
+    # the same owner.
+    mutate: nil,
+    mutating: false
   ]
 
   defstruct @fields
@@ -481,6 +486,39 @@ defmodule Doppelgang.Card do
   @doc "A token's characteristics."
   def token(name), do: struct!(__MODULE__, Map.put(Map.fetch!(@tokens, name), :name, name))
 
+  # 702.140a: "target non-Human creature with the same owner as this spell".
+  @mutate_target {:creature, [{:not_subtype, :human}, {:owner, :you}]}
+
+  # What a merged permanent's top card doesn't take from the cards under it: its
+  # characteristics (721.2a) and what only a card on its own has.
+  @not_merged [:name, :text, :supertypes, :types, :subtypes, :mana_cost, :power, :toughness] ++
+                [:colours, :spell, :whole, :back, :modal_face, :spell_face, :original] ++
+                [:mana_value, :cda, :enchant, :static, :enters_with, :enters_tapped] ++
+                [:mutating, :bestowed, :prototyped, :impended, :reconfigured, :retyped]
+
+  @doc """
+  721.2a: a merged permanent's card, the top card's characteristics with every ability of
+  the cards under it (keywords, abilities, triggered and static abilities; a lasting
+  quality any of them has).
+  """
+  def merged(%__MODULE__{} = top, under) do
+    Enum.reduce(under, top, fn card, merged ->
+      card
+      |> Map.from_struct()
+      |> Map.drop(@not_merged)
+      |> Enum.reduce(merged, fn {field, value}, merged ->
+        Map.update!(merged, field, &merge_field(&1, value))
+      end)
+    end)
+  end
+
+  # Two of the same ability are two abilities (two draws for two "whenever ... draw a card").
+  defp merge_field(a, b) when is_list(a) and is_list(b), do: a ++ b
+  defp merge_field(a, b) when is_boolean(a) and is_boolean(b), do: a or b
+  defp merge_field(a, b) when is_integer(a) and is_integer(b), do: a + b
+  defp merge_field(nil, b), do: b
+  defp merge_field(a, _b), do: a
+
   @doc "The rules for the card with this name."
   @spec get(String.t()) :: t
   def get(name) do
@@ -527,6 +565,7 @@ defmodule Doppelgang.Card do
   @doc "The target requirements of a spell, if it has any."
   # 303.4a: an Aura spell targets what it will enchant.
   def targets(%__MODULE__{enchant: enchant}) when enchant != nil, do: [enchant]
+  def targets(%__MODULE__{mutating: true}), do: [@mutate_target]
   def targets(%__MODULE__{spell: nil}), do: []
   def targets(%__MODULE__{spell: spell}), do: spell.targets
 
@@ -697,10 +736,11 @@ defmodule Doppelgang.Card do
 
   @doc """
   The card as a spell cast this way: bestowed (`bestowed/1`), prototyped
-  (`prototyped/1`), or as it is.
+  (`prototyped/1`), mutating (702.140a), or as it is.
   """
   def cast_as(card, :bestow), do: bestowed(card)
   def cast_as(card, :prototype), do: prototyped(card)
+  def cast_as(card, :mutate), do: %{card | mutating: true}
   def cast_as(card, _method), do: card
 
   @doc """

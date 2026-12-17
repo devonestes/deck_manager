@@ -1276,6 +1276,12 @@ defmodule Doppelgang.Oracle do
         ability = Map.merge(ability, %{boast: true, once_each_turn: true})
         {add(card, :abilities, [ability]), spell_text, Map.merge(tokens, ability_tokens)}
 
+      # 702.140a: mutate, an alternative cost that casts it as a mutating creature spell.
+      match = Regex.run(~r/^Mutate ((?:\{[^}]+\})+)$/, line) ->
+        cost = mana_cost(Enum.at(match, 1))
+        alternative = %{kind: :mutate, cost: [{:mana, cost}], condition: nil}
+        {add(Map.put(card, :mutate, cost), :alternative_costs, [alternative]), spell_text, tokens}
+
       # 702.103a: bestow, an alternative cost that casts it as an Aura (`Card.bestowed/1`).
       match = Regex.run(~r/^Bestow ((?:\{[^}]+\})+)$/, line) ->
         cost = mana_cost(Enum.at(match, 1))

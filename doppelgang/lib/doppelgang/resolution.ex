@@ -117,6 +117,24 @@ defmodule Doppelgang.Resolution do
         |> State.update_spell(spell.id, &%{&1 | card: Card.get_any(spell.card.name), targets: []})
         |> resolve_top()
 
+      # 702.140b: a mutating creature spell whose target is illegal stops being one, and
+      # resolves as a creature spell.
+      spell.card.mutating and not any_legal_target?(s, spell) ->
+        s
+        |> State.update_spell(spell.id, &%{&1 | card: Card.get_any(spell.card.name), targets: []})
+        |> resolve_top()
+
+      # 702.140c: one whose target is legal merges with it, its controller choosing over or
+      # under (`apply/2`).
+      spell.card.mutating ->
+        [{:permanent, target}] = spell.targets
+
+        %{
+          s
+          | pending: {:resolving, spell.id, {:mutate, spell.controller, target}, []},
+            priority: nil
+        }
+
       # 608.3b: an Aura spell whose target is illegal doesn't resolve.
       spell.card.enchant != nil and not any_legal_target?(s, spell) ->
         s |> State.event({:fizzle, spell.card.name, spell.id}) |> finish(spell)
@@ -330,6 +348,14 @@ defmodule Doppelgang.Resolution do
       context: %{source: id, n: n}
     }
   end
+
+  def decision(%State{pending: {:resolving, id, {:mutate, p, permanent}, _}}),
+    do: %Decision{
+      player: p,
+      kind: :mutate,
+      options: [:over, :under],
+      context: %{spell: id, permanent: permanent}
+    }
 
   def decision(%State{pending: {:resolving, _id, {:top_or_bottom, p, permanent}, _}}),
     do: %Decision{
@@ -913,6 +939,17 @@ defmodule Doppelgang.Resolution do
     %{s | pending: nil}
     |> State.event({:choose_kind, p, kind})
     |> run(spell, [then | rest])
+  end
+
+  # 702.140c-d: the mutating spell's card goes over or under the permanent, which mutates.
+  def apply(%State{pending: {:resolving, id, {:mutate, _p, permanent}, _}} = s, where)
+      when where in [:over, :under] do
+    spell = Enum.find(s.stack, &(&1.id == id))
+
+    %{s | pending: nil, stack: Enum.reject(s.stack, &(&1.id == id))}
+    |> State.event({:resolve, spell.card.name, id})
+    |> State.merge(permanent, Card.get_any(spell.card.name), spell.copy, where)
+    |> State.event({:mutates, permanent})
   end
 
   def apply(%State{pending: {:resolving, id, {:top_or_bottom, p, permanent}, rest}} = s, where)

@@ -216,11 +216,26 @@ defmodule Doppelgang.Agents.Rules do
   defp decide(view, %Decision{kind: :target, options: options, context: context}, config) do
     spell = Enum.find(view.stack, &(&1.id == context.spell))
 
-    if spell.ability,
-      do: Spells.ability_target(view, spell, context.requirement, options),
-      else:
+    cond do
+      spell.ability ->
+        Spells.ability_target(view, spell, context.requirement, options)
+
+      spell.card.mutating ->
+        mutate_target(view, options)
+
+      true ->
         Spells.target(view, spell, context.requirement, options) ||
           burn_or_counter_target(view, options, context, config)
+    end
+  end
+
+  # 721.2a: a merged creature has the top card's power, toughness and other
+  # characteristics, so the bigger of the two goes on top (on a tie the creature stays as
+  # it is, under).
+  defp decide(view, %Decision{kind: :mutate, context: %{spell: id, permanent: target}}, _config) do
+    size = fn card -> (card.power || 0) + (card.toughness || 0) end
+    on_top? = size.(object(view.stack, id).card) > size.(object(view.battlefield, target).card)
+    if on_top?, do: :over, else: :under
   end
 
   defp decide(view, %Decision{kind: :pay, options: options, context: %{cost: cost}}, _config) do
@@ -605,7 +620,8 @@ defmodule Doppelgang.Agents.Rules do
       search_to_activate(view, options, config) || cycling_to_activate(view, options) ||
       counter_to_cast(view, options, config) ||
       burn_to_cast(view, options, config) || discard_to_cast(view, options, config) ||
-      creature_to_cast(view, options) || (config.spells && Spells.to_cast(view, options)) ||
+      mutate_to_cast(view, options) || creature_to_cast(view, options) ||
+      (config.spells && Spells.to_cast(view, options)) ||
       (config.spells && Spells.to_activate(view, options)) ||
       graveyard_to_activate(view, options) || Consider.play(view, options, config) || :pass
   end
@@ -1123,6 +1139,44 @@ defmodule Doppelgang.Agents.Rules do
       |> Enum.max_by(fn {_, card} -> Card.mana_value(card) end, fn -> nil end)
 
     if choice, do: {:cast, elem(choice, 0)}
+  end
+
+  # 702.140a: mutating puts the creature's abilities on one already there, which is the
+  # same object (721.2): worth it before attacking with one that can attack now; any other
+  # time the creature is cast on its own.
+  defp mutate_to_cast(view, options) do
+    if view.active == view.player and view.step == :main1 and view.stack == [] do
+      Enum.find(options, fn
+        {:cast_with, _id, :mutate} -> mutate_targets(view) |> Enum.any?(&(not &1.summoning_sick))
+        _ -> false
+      end)
+    end
+  end
+
+  # The creatures it could mutate onto: non-Human creatures it owns and controls.
+  defp mutate_targets(view) do
+    for o <- view.battlefield,
+        o.controller == view.player and o.owner == view.player,
+        Characteristics.creature?(view, o),
+        :human not in o.card.subtypes,
+        do: o
+  end
+
+  # The creature that makes the best one now: one that can attack this turn, then the
+  # biggest, its power counting double if none of the opponent's creatures could block it.
+  defp mutate_target(view, options) do
+    blockers = State.creatures(view, opponent(view))
+
+    Enum.max_by(options, fn
+      {:target, {:permanent, id}} ->
+        o = object(view.battlefield, id)
+        power = Characteristics.power(view, o)
+        evasive = if Enum.any?(blockers, &Combat.can_block?(view, &1, o)), do: 0, else: power
+        {not o.summoning_sick, power + evasive + Characteristics.toughness(view, o)}
+
+      _ ->
+        {false, -1}
+    end)
   end
 
   defp castable(view, options, role, ok? \\ fn _ -> true end) do

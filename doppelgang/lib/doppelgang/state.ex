@@ -280,10 +280,12 @@ defmodule Doppelgang.State do
     # 702.103b, 702.103f: a bestowed card is the printed card again anywhere but on the
     # battlefield.
     # 702.176a: so is an impended one, and one returned as another type (`Card.retyped/2`);
-    # 718.4: a prototyped one is anywhere but the stack and the battlefield.
+    # 718.4: a prototyped one is anywhere but the stack and the battlefield; 702.140b: a
+    # mutating creature spell, off the stack.
     card =
       if ((object.card.bestowed or object.card.prototyped) and not resolves?) or
-           object.card.impended or object.card.reconfigured or object.card.retyped,
+           object.card.impended or object.card.reconfigured or object.card.retyped or
+           object.card.mutating,
          do: Card.get_any(object.card.name),
          else: object.card
 
@@ -375,12 +377,30 @@ defmodule Doppelgang.State do
     {permanent(s, o.id), s}
   end
 
+  @doc """
+  702.140c, 721.2: `card` (a token if `token`) becomes part of the permanent `id`, `:over`
+  or `:under` its cards. It's the same object (summoning sickness, counters, Auras stay);
+  its card is the top one's characteristics with every ability of the others
+  (`Card.merged/2`).
+  """
+  def merge(s, id, %Card{} = card, token, where) when where in [:over, :under] do
+    update_permanent(s, id, fn o ->
+      own = o.merged || [%{card: o.card, token: o.token}]
+      new = %{card: card, token: token}
+
+      case where do
+        :over -> %{o | merged: [new | own], token: token, card: Card.merged(card, [o.card])}
+        :under -> %{o | merged: own ++ [new], card: Card.merged(o.card, [card])}
+      end
+    end)
+  end
+
   # 712.4c, 721.3: a melded or merged permanent's cards each go to the zone it moves to,
   # the top one as the object moving (a token ceases to exist, 704.5d, 111.7).
   defp unmerge(%Object{merged: [top | rest]} = object),
     do:
       {%{object | card: top.card, token: top.token, merged: nil},
-       for(%{token: false, card: card} <- rest, do: card)}
+       for(%{token: false, card: card} <- rest, do: Card.whole(Copy.original(card)))}
 
   defp unmerge(object), do: {object, []}
 
