@@ -1346,7 +1346,7 @@ defmodule Doppelgang.Resolution do
 
       # The card a leaves-the-battlefield ability's source (or the creature its source
       # enchanted) became in its owner's graveyard, if it's still there (400.7).
-      which when which in [:source_card, :enchanted_card] ->
+      which when which in [:source_card, :subject_card] ->
         id = if which == :source_card, do: spell.ability.source, else: spell.ability.subject
 
         case s.last_known do

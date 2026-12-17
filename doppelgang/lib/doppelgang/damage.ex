@@ -59,7 +59,7 @@ defmodule Doppelgang.Damage do
           true ->
             s =
               s
-              |> mark(source, target, amount)
+              |> mark(source, target, amount, kind)
               |> State.event({kind, source.card.name, target, amount})
               |> to_player(source, target, kind)
 
@@ -79,7 +79,7 @@ defmodule Doppelgang.Damage do
       s
       |> lifelink(source, total)
       # "Whenever enchanted creature deals damage" sees `{:deals_damage, ...}`.
-      |> State.event({:deals_damage, id, total})
+      |> State.event({:deals_damage, id, total, kind})
     end)
   end
 
@@ -144,12 +144,12 @@ defmodule Doppelgang.Damage do
   defp source_id(%{ability: %{source: id}}), do: id
   defp source_id(source), do: source.id
 
-  defp mark(s, _source, {:player, p}, amount),
+  defp mark(s, _source, {:player, p}, amount, _kind),
     do: State.update_player(s, p, &%{&1 | life: &1.life - amount})
 
   # "Whenever this creature is dealt damage" sees `{:dealt_damage, ...}`, even if the
   # damage destroys it.
-  defp mark(s, source, {:permanent, id}, amount) do
+  defp mark(s, source, {:permanent, id}, amount, kind) do
     deathtouch = Characteristics.has?(s, source, :deathtouch)
     target = State.permanent(s, id)
 
@@ -157,7 +157,7 @@ defmodule Doppelgang.Damage do
     |> State.update_permanent(id, fn o ->
       %{o | damage: o.damage + amount, deathtouched: o.deathtouched or deathtouch}
     end)
-    |> State.event({:dealt_damage, target.controller, target.card.name, id, amount})
+    |> State.event({:dealt_damage, target.controller, target.card.name, id, amount, kind})
   end
 
   defp lifelink(s, source, amount) do
