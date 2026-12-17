@@ -1864,7 +1864,7 @@ defmodule Doppelgang.Oracle do
     amount =
       case {event, opts} do
         {:dealt_damage, _} -> %{event_amount: true}
-        {:deals_damage, opts} when not is_map_key(opts, :to) -> %{event_amount: true}
+        {:deals_damage, _} -> %{event_amount: true}
         {:discard, %{batch: true}} -> %{event_amount: true}
         _ -> %{}
       end

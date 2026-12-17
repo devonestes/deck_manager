@@ -168,7 +168,7 @@ defmodule Doppelgang.Triggers do
 
   # 724.2: "Whenever a creature deals combat damage to the monarch, its controller becomes
   # the monarch."
-  defp triggered(s, {:combat_damage_to_player, p, _id, player}) do
+  defp triggered(s, {:combat_damage_to_player, p, _id, player, _amount}) do
     if s.monarch == player and p != player,
       do: [monarch(p, %{when: :monarch, targets: [], effects: [{:become_monarch}]})],
       else: []
@@ -382,6 +382,10 @@ defmodule Doppelgang.Triggers do
 
   defp subject?(_s, {:spell, _}, _event, _occurrence, _l), do: false
 
+  # A source of damage, a permanent or a spell, by its controller.
+  defp subject?(_s, {:source, [{:controller, who}]}, _event, %{info: %{source_controller: p}}, l),
+    do: if(who == :you, do: p == l.controller, else: p != l.controller)
+
   # 700.4: what dies was a creature.
   defp subject?(s, requirement, :dies, %{object: %Object{} = o}, l),
     do: Target.matches?(s, o, permanent(requirement), l.controller, l.id)
@@ -526,16 +530,18 @@ defmodule Doppelgang.Triggers do
     [%{events: [:cycle], id: id, object: nil, player: p, info: %{}, extra: [self]}]
   end
 
-  defp occurrences(s, {kind, _p, id, player})
+  # A spell that dealt the damage has left the stack by now: only who controlled it is
+  # known ("a source you control", `source_controller`).
+  defp occurrences(s, {kind, p, id, player, amount})
        when kind in [:combat_damage_to_player, :damage_to_player] do
-    case permanent_or_known(s, id) do
-      nil ->
-        []
+    info = %{
+      combat: kind == :combat_damage_to_player,
+      to: {:player, player},
+      amount: amount,
+      source_controller: p
+    }
 
-      o ->
-        info = %{combat: kind == :combat_damage_to_player, to: {:player, player}}
-        [occurrence([:deals_damage], o, info)]
-    end
+    [occurrence([:deals_damage], permanent_or_known(s, id), info)]
   end
 
   # "Whenever this deals damage": once for all the damage it deals at once.

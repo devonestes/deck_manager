@@ -62,7 +62,7 @@ defmodule Doppelgang.Damage do
               s
               |> mark(source, target, amount, kind)
               |> State.event({kind, source.card.name, target, amount})
-              |> to_player(source, target, kind)
+              |> to_player(source, target, amount, kind)
 
             {s, [{source, amount} | done], phantoms}
         end
@@ -121,15 +121,15 @@ defmodule Doppelgang.Damage do
 
   # Combat damage to a player: "whenever this deals combat damage to a player" sees this
   # event, and so does the monarch's (724.2, `Doppelgang.Triggers`).
-  defp to_player(s, source, {:player, p}, :combat_damage),
-    do: State.event(s, {:combat_damage_to_player, source.controller, source.id, p})
+  defp to_player(s, source, {:player, p}, amount, :combat_damage),
+    do: State.event(s, {:combat_damage_to_player, source.controller, source.id, p, amount})
 
-  # Noncombat damage a permanent deals to a player ("whenever this deals damage to an
-  # opponent").
-  defp to_player(s, %{ability: nil} = source, {:player, p}, _kind),
-    do: State.event(s, {:damage_to_player, source.controller, source.id, p})
+  # Noncombat damage a permanent or spell deals to a player ("whenever this deals damage to
+  # an opponent").
+  defp to_player(s, %{ability: nil} = source, {:player, p}, amount, _kind),
+    do: State.event(s, {:damage_to_player, source.controller, source.id, p, amount})
 
-  defp to_player(s, _source, _target, _kind), do: s
+  defp to_player(s, _source, _target, _amount, _kind), do: s
 
   # 113.7, 609.7: the source of an ability's damage is the object it came from: the
   # permanent as it is now (its lifelink, deathtouch and colours), or as it last existed

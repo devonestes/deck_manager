@@ -44,6 +44,15 @@ defmodule Doppelgang.Oracle.TriggerTest do
 
     assert Trigger.read("~ exploits a creature") == {:ok, [{:exploits, :self, %{}}]}
 
+    assert Trigger.read("a source you control deals noncombat damage to an opponent") ==
+             {:ok,
+              [
+                {:deals_damage, {:source, [{:controller, :you}]},
+                 %{damage: :noncombat, to: :opponent}}
+              ]}
+
+    assert Trigger.read("a source you control dies") == :error
+
     assert Trigger.read("~ becomes the target of a spell") ==
              {:ok, [{:becomes_target, :self, %{by: :spell}}]}
 

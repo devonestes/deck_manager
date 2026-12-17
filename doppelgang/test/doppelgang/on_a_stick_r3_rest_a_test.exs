@@ -372,4 +372,51 @@ defmodule Doppelgang.OnAStickR3RestATest do
     refute decision(s).kind == :choose_modes
     assert State.permanent(s, lita).counters[:p1p1] == 1
   end
+
+  describe "Fear of Burning Alive" do
+    defp bury(s, p, name) do
+      object = %Doppelgang.Object{
+        id: s.next_id,
+        card: Doppelgang.Card.get(name),
+        owner: p,
+        controller: p
+      }
+
+      s = State.update_player(s, p, &%{&1 | graveyard: [object | &1.graveyard]})
+      %{s | next_id: s.next_id + 1}
+    end
+
+    test "with delirium, a spell's noncombat damage to an opponent is dealt again to their creature" do
+      {s, first, second} = start()
+      s = lands(s, first, "Mountain", 1)
+      {_fear, s} = put(s, first, "Fear of Burning Alive")
+      {hulk, s} = put(s, second, "Grizzly Bears")
+
+      s =
+        Enum.reduce(
+          ["Grizzly Bears", "Lightning Bolt", "Mountain", "Mind Stone"],
+          s,
+          &bury(&2, first, &1)
+        )
+
+      {bolt, s} = give(s, first, "Lightning Bolt")
+      s = main(s, first)
+      s = s |> cast(bolt, [{:player, second}]) |> resolve()
+      s = if decision(s).kind == :target, do: act!(s, {:target, {:permanent, hulk}}), else: s
+      s = resolve(s)
+      assert life(s, second) == 17
+      refute on_battlefield?(s, hulk)
+    end
+
+    test "not without delirium" do
+      {s, first, second} = start()
+      s = lands(s, first, "Mountain", 1)
+      {_fear, s} = put(s, first, "Fear of Burning Alive")
+      {bears, s} = put(s, second, "Grizzly Bears")
+      {bolt, s} = give(s, first, "Lightning Bolt")
+      s = main(s, first)
+      s = s |> cast(bolt, [{:player, second}]) |> resolve() |> resolve()
+      assert on_battlefield?(s, bears)
+    end
+  end
 end

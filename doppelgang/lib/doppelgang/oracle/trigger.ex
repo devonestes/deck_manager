@@ -440,6 +440,19 @@ defmodule Doppelgang.Oracle.Trigger do
     end
   end
 
+  # "Whenever a source you control deals noncombat damage to an opponent" (609.7).
+  defp events(
+         {:object, %Object{determiner: :a, nouns: [[{:noun, :source}]]} = object},
+         {:deals_damage, _, _} = verb
+       ) do
+    with {:ok, {:source, _} = requirement} <- Object.requirement(object),
+         {:ok, event, opts} <- object_event(verb) do
+      {:ok, [{event, requirement, opts}]}
+    else
+      _ -> :error
+    end
+  end
+
   # "Whenever a creature you control attacks": each one that does. "Whenever one or more
   # creatures you control deal combat damage to a player": once for all those that deal it
   # at once (603.2c).

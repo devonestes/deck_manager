@@ -102,7 +102,7 @@ defmodule Doppelgang.Oracle.Words do
 
   # Nouns for objects that aren't a card type or subtype: "target card", "a spell".
   @nouns Map.new(
-           ~w(card permanent spell player opponent token ability activated triggered)a,
+           ~w(card permanent spell player opponent token ability activated triggered source)a,
            &{Atom.to_string(&1), &1}
          )
 

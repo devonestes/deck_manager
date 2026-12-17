@@ -17,7 +17,7 @@ defmodule Doppelgang.Oracle.Object do
                     (optionally followed by a comma)
       noun-list  := noun+ (("," | "or" | ", or" | "and/or" | ", and/or") noun+)*
                     ("and" joins too when nothing is targeted)
-      noun       := card type | subtype | card | permanent | spell | player
+      noun       := card type | subtype | card | permanent | spell | player | source
                   | opponent | ability | activated | triggered
       qualifier  := "you control" | "an opponent controls" | "you don't control"
                   | "your opponents control" | "defending player controls"
@@ -473,6 +473,9 @@ defmodule Doppelgang.Oracle.Object do
   defp kind([[{:type, :creature}]], []), do: {:ok, :creature}
   defp kind([[{:type, :creature}]], filters), do: {:ok, {:creature, filters}}
   defp kind([[{:noun, :permanent}]], filters), do: {:ok, {:permanent, filters}}
+
+  # 609.7: a source of damage, a permanent or a spell.
+  defp kind([[{:noun, :source}]], [{:controller, _}] = filters), do: {:ok, {:source, filters}}
 
   # "Target instant or sorcery spell", "target creature spell or planeswalker spell".
   defp kind(nouns, []) when length(nouns) > 0 do
