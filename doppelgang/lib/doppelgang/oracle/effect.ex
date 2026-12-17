@@ -68,6 +68,9 @@ defmodule Doppelgang.Oracle.Effect do
   * `keywords`: keywords gained
   * `damage`: `[{amount, recipient}]`, `amount` an integer, `:x` or
     `:that_much`
+  * `amount`: how many (cards drawn, discarded, milled; life): an integer,
+    `:x`, `:that_many` (as many as the instruction before did), or `{min,
+    max}` for a choice of how many ("discard up to two cards")
   * `duration`: `:end_of_turn` or nil
   * `cost`: the mana for `:counter_unless_pays`, as in a mana cost (`:X` for X)
   * `token`: for `:create`, the tokens' `%{power:, toughness:, colours:,
@@ -499,12 +502,9 @@ defmodule Doppelgang.Oracle.Effect do
         {:ok, %{effect | verb: :discard_hand}, rest}
 
       {_, rest} ->
-        with {:ok, n, [card | rest]} when card in [{:noun, :card}, {:plural, {:noun, :card}}] <-
-               amount(rest),
-             true <- n != :that_much do
-          {:ok, %{effect | amount: n}, rest}
-        else
-          _ -> :error
+        case cards(rest) do
+          {:ok, n, rest} -> {:ok, %{effect | amount: n}, rest}
+          :error -> :error
         end
     end
   end
@@ -529,6 +529,31 @@ defmodule Doppelgang.Oracle.Effect do
     do: {:ok, %__MODULE__{verb: :reveal_hand, subject: subject}, rest}
 
   defp player_predicate(_subject, _verb, _rest), do: :error
+
+  # How many cards: "a card", "two cards", "up to two cards" (`{min, max}`, read by
+  # `Doppelgang.Oracle.Object`), "X cards", "that many cards".
+  defp cards(tokens) do
+    case Object.parse(tokens) do
+      {:ok, %Object{nouns: [[{:noun, :card}]], adjectives: [], qualifiers: [], other: false} = o,
+       rest} ->
+        case o do
+          %{determiner: :a} -> {:ok, 1, rest}
+          %{determiner: :count, count: {n, n}} -> {:ok, n, rest}
+          %{determiner: :count, count: {min, max}} when is_integer(max) -> {:ok, {min, max}, rest}
+          _ -> :error
+        end
+
+      _ ->
+        case amount(tokens) do
+          {:ok, n, [card | rest]}
+          when card in [{:noun, :card}, {:plural, {:noun, :card}}] and n != :that_much ->
+            {:ok, n, rest}
+
+          _ ->
+            :error
+        end
+    end
+  end
 
   defp until_end_of_turn(effect, [
          {:word, "until"},
@@ -652,6 +677,7 @@ defmodule Doppelgang.Oracle.Effect do
   end
 
   defp amount([{:word, "that"}, {:word, "much"} | rest]), do: {:ok, :that_much, rest}
+  defp amount([{:word, "that"}, {:word, "many"} | rest]), do: {:ok, :that_many, rest}
   defp amount([{:number, n} | rest]), do: {:ok, n, rest}
   defp amount([{:word, a} | rest]) when a in ["a", "an"], do: {:ok, 1, rest}
   defp amount(_), do: :error

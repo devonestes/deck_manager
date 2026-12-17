@@ -9,7 +9,7 @@ defmodule Doppelgang.Oracle.Object do
                   | "any target"
       determiner := ["each of"] count ["other"] "target" | "another target"
                   | "one other target"
-                  | "each" | "all" | "a" | "an" | "another" | "one or more" | N
+                  | "each" | "all" | "a" | "an" | "another" | "one or more" | count
                   | (nothing: "creatures you control")
       count      := (nothing: one) | N | "up to" N | "any number of" | "one or two"
       adjective  := colour ["or" colour] | non-X | "tapped" | "untapped"
@@ -46,10 +46,12 @@ defmodule Doppelgang.Oracle.Object do
 
   @typedoc """
   * `determiner`: `:target` (how many in `count`), `:any_target`, `:each`,
-    `:all`, `:a`, `:one_or_more`, `{:count, n}`, or nil (a bare plural)
-  * `count`: how many may be targeted, `{min, max}` (601.2c, 115.1d):
-    "target" is `{1, 1}`, "two target" `{2, 2}`, "up to two target" `{0, 2}`,
-    "one or two target" `{1, 2}`, "any number of target" `{0, :any}`
+    `:all`, `:a`, `:one_or_more`, `:count` (how many in `count`, nothing
+    targeted: "two creatures", "up to two cards"), or nil (a bare plural)
+  * `count`: how many may be targeted or chosen, `{min, max}` (601.2c,
+    115.1d): "target" is `{1, 1}`, "two target" `{2, 2}`, "up to two target"
+    `{0, 2}`, "one or two target" `{1, 2}`, "any number of target" `{0, :any}`;
+    the same without "target" for `:count`
   * `each`: "each of up to two target creatures"
   * `other`: "another", "other", "other than ~" (filter `:another`)
   * `adjectives`, `qualifiers`: filters, in printed order
@@ -173,10 +175,18 @@ defmodule Doppelgang.Oracle.Object do
   defp determiner([{:word, "target"} | rest]),
     do: {%__MODULE__{determiner: :target, count: {1, 1}}, rest}
 
+  defp determiner([{:number, 1}, {:word, "or"}, {:word, "more"} | rest]),
+    do: {%__MODULE__{determiner: :one_or_more}, rest}
+
+  # "Two target creatures", or with nothing targeted "two creatures", "up to two cards":
+  # the same count.
   defp determiner(tokens) do
     case count(tokens) do
-      {count, rest} -> targeted(count, rest) || other_determiner(tokens)
-      nil -> other_determiner(tokens)
+      {count, rest} ->
+        targeted(count, rest) || {%__MODULE__{determiner: :count, count: count}, rest}
+
+      nil ->
+        other_determiner(tokens)
     end
   end
 
@@ -189,14 +199,9 @@ defmodule Doppelgang.Oracle.Object do
   defp other_determiner([{:word, a} | rest]) when a in ["a", "an"],
     do: {%__MODULE__{determiner: :a}, rest}
 
-  defp other_determiner([{:number, 1}, {:word, "or"}, {:word, "more"} | rest]),
-    do: {%__MODULE__{determiner: :one_or_more}, rest}
-
-  defp other_determiner([{:number, n} | rest]), do: {%__MODULE__{determiner: {:count, n}}, rest}
   defp other_determiner(tokens), do: {%__MODULE__{}, tokens}
 
-  # How many may be targeted, before "target": "two", "up to two", "any number of",
-  # "one or two".
+  # How many may be targeted or chosen: "two", "up to two", "any number of", "one or two".
   defp count([{:word, "up"}, {:word, "to"}, {:number, n} | rest]) when is_integer(n),
     do: {{0, n}, rest}
 

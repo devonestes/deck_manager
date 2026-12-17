@@ -3080,9 +3080,6 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^add ((?:\{[WUBRGC]\})+)$/, text) ->
         emit(ctx, {:add_mana, mana_cost(Enum.at(match, 1)) |> Enum.frequencies()})
 
-      match = Regex.run(~r/^untap up to #{@number} lands$/, text) ->
-        emit(ctx, {:untap_lands, number(Enum.at(match, 1))})
-
       # 724.1: the monarch.
       text == "you become the monarch" ->
         emit(ctx, {:become_monarch})
@@ -3398,6 +3395,10 @@ defmodule Doppelgang.Oracle do
       {:all, requirement, ctx} when verb not in [:counter, :tap_or_untap] ->
         each(ctx, requirement, [{verb, :each}])
 
+      # Peregrine Drake: "untap up to five lands", chosen as it resolves.
+      {:count, {0, n}, {:permanent, [{:types, [:land]}]}} when verb == :untap ->
+        emit(ctx, {:untap_lands, n})
+
       _ ->
         nil
     end
@@ -3522,9 +3523,13 @@ defmodule Doppelgang.Oracle do
        when verb in [:draw, :discard, :mill, :gain_life, :lose_life, :get_energy] or
               verb in [:discard_hand, :reveal_hand] do
     amount =
-      case n do
-        :that_much when ctx.event_amount -> {:amount, :event}
-        n -> effect_amount(n)
+      case {n, List.last(ctx.effects)} do
+        {:that_much, _} when ctx.event_amount -> {:amount, :event}
+        # "Discard up to two cards, then draw that many cards": as many as were chosen.
+        {:that_many, {:discard, {_, _}, _}} -> {:amount, :this_way}
+        # "Discard up to two cards": how many is chosen as it resolves.
+        {{min, max}, _} when verb == :discard -> {min, max}
+        {n, _} -> effect_amount(n)
       end
 
     case who(subject, ctx, text) do
@@ -3642,7 +3647,8 @@ defmodule Doppelgang.Oracle do
   # object already mentioned, `{:all, requirement, ctx}` for every object of a kind
   # ("each", "all", or none: "creatures you control"; "those creatures", the ones the
   # effect before acted on), `{:chosen, requirement}` for one chosen as it resolves ("a
-  # creature you control"), or :error.
+  # creature you control"), `{:count, {min, max}, requirement}` for as many as that chosen
+  # as it resolves ("up to five lands"), or :error.
   defp acted_on({:ref, :self}, ctx, _text), do: {:ok, :source, ctx}
   defp acted_on({:ref, :it}, ctx, _text), do: {:ok, ctx.it || :source, ctx}
   defp acted_on({:ref, :attached}, ctx, _text), do: {:ok, :attached, ctx}
@@ -3652,6 +3658,13 @@ defmodule Doppelgang.Oracle do
   defp acted_on(%Object{determiner: :a} = object, _ctx, _text) do
     case Object.requirement(object) do
       {:ok, requirement} -> {:chosen, requirement}
+      :error -> :error
+    end
+  end
+
+  defp acted_on(%Object{determiner: :count, count: count} = object, _ctx, _text) do
+    case Object.requirement(object) do
+      {:ok, requirement} -> {:count, count, requirement}
       :error -> :error
     end
   end
@@ -3705,9 +3718,9 @@ defmodule Doppelgang.Oracle do
   # creatures", "a permanent".
   defp sacrificed(%Object{other: false, qualifiers: []} = object) do
     n =
-      case object.determiner do
-        :a -> 1
-        {:count, n} when is_integer(n) -> n
+      case {object.determiner, object.count} do
+        {:a, _} -> 1
+        {:count, {n, n}} -> n
         _ -> nil
       end
 

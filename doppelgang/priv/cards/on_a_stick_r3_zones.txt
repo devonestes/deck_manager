@@ -1,0 +1,3 @@
+Greasewrench Goblin {R}
+Creature — Goblin Artificer 2/1
+Exhaust — {2}{R}: Discard up to two cards, then draw that many cards. Put a +1/+1 counter on this creature. (Activate each exhaust ability only once.)

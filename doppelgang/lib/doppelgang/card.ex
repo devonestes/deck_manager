@@ -175,7 +175,8 @@ defmodule Doppelgang.Card do
     * `{:choose_discard, target, kind}` (`:noncreature_nonland` or `:nonland`): the
       spell's controller chooses such a card from that player's hand, and they
       discard it
-    * `{:discard, n, who}`: that player discards `n` cards of their choice (701.9)
+    * `{:discard, n, who}`: that player discards `n` cards of their choice (701.9),
+      or as many as they choose between `min` and `max` for `n` `{min, max}`
     * `{:discard_hand, who}`: that player discards their hand (701.9a)
     * `{:draw, n, who}` (121), `{:gain_life, n, who}`, `{:lose_life, n, who}` (119);
       `who` may be `:each_player` for a draw (in APNAP order, 101.4)

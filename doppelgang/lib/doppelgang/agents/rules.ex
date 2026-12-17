@@ -194,7 +194,16 @@ defmodule Doppelgang.Agents.Rules do
     {kind, Enum.map(keep, & &1.id), Enum.map(away, & &1.id)}
   end
 
-  defp decide(view, %Decision{kind: :discard}, _config), do: {:discard, excess(view).id}
+  # "Discard up to two cards, then draw that many": only lands it has more of than it needs.
+  defp decide(view, %Decision{kind: :discard, options: options}, _config) do
+    card = excess(view)
+
+    cond do
+      :done not in options -> {:discard, card.id}
+      Card.land?(card.card) and length(view.hand) > 1 -> {:discard, card.id}
+      true -> :done
+    end
+  end
 
   defp decide(view, %Decision{kind: :target, options: options, context: context}, config) do
     spell = Enum.find(view.stack, &(&1.id == context.spell))

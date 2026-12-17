@@ -170,6 +170,13 @@ defmodule Doppelgang.Oracle.EffectTest do
              Effect.read("each player who controls a permanent named ~ draws a card")
 
     assert Effect.read("draw a creature") == :error
+
+    # "Up to two cards": how many is chosen, the object's {min, max}.
+    assert {:ok, %Effect{verb: :discard, amount: {0, 2}}} = Effect.read("discard up to two cards")
+    assert {:ok, %Effect{verb: :draw, amount: :that_many}} = Effect.read("draw that many cards")
+
+    assert {:ok, %Effect{verb: :untap, object: %Object{determiner: :count, count: {0, 5}}}} =
+             Effect.read("untap up to five lands")
   end
 
   test "other verbs on objects" do
@@ -265,7 +272,7 @@ defmodule Doppelgang.Oracle.EffectTest do
     assert {:ok, %Effect{verb: :sacrifice, subject: %Object{}, object: %Object{} = object}} =
              Effect.read("each player sacrifices two nontoken creatures of their choice")
 
-    assert {object.determiner, object.adjectives} == {{:count, 2}, [:nontoken]}
+    assert {object.determiner, object.count, object.adjectives} == {:count, {2, 2}, [:nontoken]}
 
     assert {:ok, %Effect{verb: :top_or_bottom, object: %Object{determiner: :target}}} =
              Effect.read(

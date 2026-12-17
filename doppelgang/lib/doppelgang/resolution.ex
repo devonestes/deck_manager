@@ -14,7 +14,10 @@ defmodule Doppelgang.Resolution do
     * `{:choose_discard, chooser, player, kind}`, answered with `{:choose, card_id}`;
       the decision's context holds the revealed hand
     * `{:discard, player, n}`: the player discards a card of their choice,
-      `{:discard, card_id}`, `n` times in all (decision kind `:discard`)
+      `{:discard, card_id}`, `n` times in all (decision kind `:discard`);
+      `{:discard, player, {min, max}, k}`, between `min` and `max` of them
+      (`:done` once `min` are), `k` discarded so far: how many is logged as
+      `{:this_way, player, n}` (for "then draw that many cards")
     * `{:scry, player, n}` (701.22) and `{:surveil, player, n}` (701.25):
       the player looks at the top `n` cards of their library and answers
       `{:scry, top, bottom}` (card ids, top and bottom each in the order
@@ -326,6 +329,16 @@ defmodule Doppelgang.Resolution do
       kind: :exploit,
       options: [:decline | options],
       context: %{source: source}
+    }
+  end
+
+  def decision(%State{pending: {:resolving, _id, {:discard, p, {min, max}, _}, _}} = s) do
+    %Decision{
+      player: p,
+      kind: :discard,
+      options:
+        for(o <- State.hand(s, p), do: {:discard, o.id}) ++ if(min == 0, do: [:done], else: []),
+      context: %{left: max}
     }
   end
 
@@ -819,6 +832,27 @@ defmodule Doppelgang.Resolution do
     run(s, spell, rest)
   end
 
+  def apply(
+        %State{pending: {:resolving, id, {:discard, p, {min, max}, k}, rest}} = s,
+        choice
+      ) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    s = %{s | pending: nil}
+
+    case choice do
+      {:discard, card} ->
+        s = discard(s, p, card)
+        up_to = {:discard, p, {max(min - 1, 0), max - 1}, k + 1}
+
+        if max > 1 and State.hand(s, p) != [],
+          do: %{s | pending: {:resolving, id, up_to, rest}},
+          else: s |> State.event({:this_way, p, k + 1}) |> run(spell, rest)
+
+      :done when min == 0 ->
+        s |> State.event({:this_way, p, k}) |> run(spell, rest)
+    end
+  end
+
   def apply(%State{pending: {:resolving, id, {:discard, p, n}, rest}} = s, {:discard, card}) do
     spell = Enum.find(s.stack, &(&1.id == id))
     s = discard(%{s | pending: nil}, p, card)
@@ -1127,6 +1161,14 @@ defmodule Doppelgang.Resolution do
 
   # "That much": the damage that triggered the ability.
   defp amount(_s, spell, :event), do: (spell.ability && Map.get(spell.ability, :amount)) || 0
+
+  # "That many": as many as the instruction before chose ("discard up to two cards").
+  defp amount(s, _spell, :this_way) do
+    case Enum.find(s.events, &match?({:this_way, _, _}, &1)) do
+      {:this_way, _, n} -> n
+      nil -> 0
+    end
+  end
 
   defp amount(s, spell, :chosen_power) do
     case spell.chosen do
@@ -1703,6 +1745,13 @@ defmodule Doppelgang.Resolution do
   end
 
   # 701.9b: a player told to discard chooses the cards; with an empty hand nothing happens.
+  # "Discard up to two cards": as many as they choose, up to two.
+  defp apply_effect(s, {:discard, {min, max}, _}, _spell, {:player, p}) do
+    if State.hand(s, p) == [],
+      do: State.event(s, {:this_way, p, 0}),
+      else: {:choice, {:discard, p, {min, max}, 0}}
+  end
+
   defp apply_effect(s, {:discard, n, _}, _spell, {:player, p}) do
     if State.hand(s, p) == [], do: s, else: {:choice, {:discard, p, n}}
   end
