@@ -66,3 +66,12 @@ This creature can block only creatures with flying.
 Petty Theft {1}{U}
 Instant — Adventure
 Return target nonland permanent an opponent controls to its owner's hand.
+
+Bloomvine Regent {3}{G}{G}
+Creature — Dragon 4/5
+Flying
+Whenever this creature or another Dragon you control enters, you gain 3 life.
+//
+Claim Territory {2}{G}
+Sorcery — Omen
+Search your library for up to two basic Forest cards, reveal them, put one onto the battlefield tapped and the other into your hand, then shuffle. (Also shuffle this card.)

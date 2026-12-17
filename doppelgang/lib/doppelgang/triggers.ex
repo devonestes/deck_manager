@@ -607,6 +607,9 @@ defmodule Doppelgang.Triggers do
   defp another_enters?(s, {:another_creature_enters, {:max_power, n}}, entered),
     do: Characteristics.power(s, entered) <= n
 
+  defp another_enters?(s, {:another_creature_enters, {:subtype, subtype}}, entered),
+    do: subtype in Characteristics.subtypes(s, entered)
+
   defp another_enters?(_s, _when, _entered), do: false
 
   # "Whenever a creature you control with power 2 or less attacks".

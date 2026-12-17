@@ -1577,6 +1577,18 @@ defmodule Doppelgang.Oracle do
   defp events("you sacrifice another Eldrazi"),
     do: [{:you_sacrifice_another, {:subtype, :eldrazi}}]
 
+  # "Whenever this creature or another Dragon you control enters".
+  defp events("~ or another " <> rest = event) do
+    case Regex.run(~r/^([A-Z]\w+) you control enters$/, rest) do
+      [_, subtype] ->
+        subtype = known(@subtypes, String.downcase(subtype), "subtype")
+        [:enters, {:another_creature_enters, {:subtype, subtype}}]
+
+      nil ->
+        throw({:unsupported, event})
+    end
+  end
+
   defp events("another creature you control with power 2 or less enters"),
     do: [{:another_creature_enters, {:max_power, 2}}]
 
@@ -2377,6 +2389,19 @@ defmodule Doppelgang.Oracle do
         if types == "Aura",
           do: emit(ctx, {:search_card, %{subtype: :aura}, to}),
           else: emit(ctx, {:search_land, %{types: search_types(types), basic: basic != ""}, to})
+
+      # "Search your library for up to two basic land cards, reveal them, put one onto the
+      # battlefield tapped and the other into your hand, then shuffle": one search for each,
+      # which comes to the same (the choice of two, then where each goes).
+      match =
+          Regex.run(
+            ~r/^search your library for up to two (basic )?([\w ]+?) cards, reveal them, put one (onto the battlefield tapped|onto the battlefield) and the other into your hand, then shuffle$/,
+            text
+          ) ->
+        [_, basic, types, to] = match
+        filter = %{types: search_types(types), basic: basic != ""}
+        to = if to == "onto the battlefield", do: :battlefield, else: :battlefield_tapped
+        ctx |> emit({:search_land, filter, to}) |> emit({:search_land, filter, :hand})
 
       # Morbid and the like: "~ deals 5 damage instead if a creature died this turn", "If you
       # cast ~ during your main phase, ~ deals 3 damage to each creature and each player

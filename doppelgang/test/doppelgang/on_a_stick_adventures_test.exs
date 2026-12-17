@@ -63,4 +63,43 @@ defmodule Doppelgang.OnAStickAdventuresTest do
     assert Doppelgang.Combat.can_block?(s, me, State.permanent(s, seer))
     refute Doppelgang.Combat.can_block?(s, me, State.permanent(s, bears))
   end
+
+  describe "Bloomvine Regent" do
+    test "you gain 3 life when it or another Dragon you control enters" do
+      {s, first, _} = start()
+      {regent, s} = give(s, first, "Bloomvine Regent")
+      {dragon, s} = give(s, first, "Disruptive Stormbrood")
+      {bears, s} = give(s, first, "Grizzly Bears")
+      s = s |> lands(first, "Forest", 12) |> main(first)
+      s = s |> act!({:cast, regent}) |> pay() |> resolve()
+      assert life(s, first) == 23
+      s = s |> act!({:cast, bears}) |> pay() |> resolve()
+      assert life(s, first) == 23
+      s = s |> act!({:cast, dragon}) |> pay() |> resolve()
+      # Both triggered: which goes on the stack first, then no artifact to destroy.
+      assert decision(s).kind == :order_triggers
+      s = s |> act!(hd(options(s))) |> resolve()
+      assert life(s, first) == 26
+    end
+
+    test "Claim Territory puts one basic Forest onto the battlefield tapped, one into the hand" do
+      decks = List.duplicate(List.duplicate("Forest", 60), 2)
+      {s, first, _} = start(decks)
+      {card, s} = give(s, first, "Bloomvine Regent")
+      s = s |> lands(first, "Forest", 3) |> main(first)
+      forests = Enum.count(s.battlefield, &(&1.card.name == "Forest"))
+      hand = length(State.hand(s, first))
+      s = s |> act!({:cast_with, card, :omen}) |> pay() |> resolve()
+      assert %{kind: :search, context: %{found: [found | _]}} = decision(s)
+      s = act!(s, {:search, found.id})
+      assert %{kind: :search, context: %{found: [found | _]}} = decision(s)
+      s = s |> act!({:search, found.id}) |> resolve()
+      # The three that paid for it, and the one found.
+      assert Enum.count(s.battlefield, &(&1.card.name == "Forest" and &1.tapped)) == 4
+      assert Enum.count(s.battlefield, &(&1.card.name == "Forest")) == forests + 1
+      # The Omen was shuffled into the library, a Forest came into the hand.
+      assert length(State.hand(s, first)) == hand
+      assert Enum.any?(State.hand(s, first), &(&1.card.name == "Forest"))
+    end
+  end
 end
