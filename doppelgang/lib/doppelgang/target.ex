@@ -196,8 +196,9 @@ defmodule Doppelgang.Target do
       when kind in [:x_times, :divided, :up_to],
       do: matches?(game, object, requirement, controller, source)
 
-  def matches?(game, object, {:any_number, requirement, _n}, controller, source),
-    do: matches?(game, object, requirement, controller, source)
+  def matches?(game, object, {kind, requirement, _n}, controller, source)
+      when kind in [:any_number, :divided],
+      do: matches?(game, object, requirement, controller, source)
 
   def matches?(game, object, requirement, controller, source) do
     filters =
@@ -290,6 +291,7 @@ defmodule Doppelgang.Target do
   The requirement for a stack object's `index`th target: from the spell's
   card, or for an ability, the requirements it was put on the stack with.
   """
+  def requirement(%{ability: %{targets: [{:divided, r, _}]}}, _index), do: r
   def requirement(%{ability: %{targets: targets}}, index), do: Enum.at(targets, index)
 
   # "X target creature cards", damage divided among any number of targets: every target
@@ -297,6 +299,7 @@ defmodule Doppelgang.Target do
   def requirement(%{ability: nil, card: card} = spell, index) do
     case Card.targets(card) do
       [{kind, r}] when kind in [:x_times, :divided] -> r
+      [{:divided, r, _amount}] -> r
       targets -> targets |> Enum.at(index) |> with_x(spell.x || 0)
     end
   end

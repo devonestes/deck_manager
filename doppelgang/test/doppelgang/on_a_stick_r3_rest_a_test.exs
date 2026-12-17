@@ -816,4 +816,40 @@ defmodule Doppelgang.OnAStickR3RestATest do
       refute {:activate, spider, 1} in options(s)
     end
   end
+
+  describe "Fury" do
+    test "entering, 4 damage divided as you choose among any number of target creatures" do
+      {s, first, second} = start()
+      s = lands(s, first, "Mountain", 5)
+      {angel, s} = put(s, second, "Serra Angel")
+      {bears, s} = put(s, second, "Grizzly Bears")
+      {elf, s} = put(s, second, "Llanowar Elves")
+      {fury, s} = give(s, first, "Fury")
+      s = main(s, first)
+      s = s |> cast(fury) |> resolve()
+      assert %{kind: :target, options: options} = decision(s)
+      assert {:target, {:permanent, angel}} in options
+      refute :done in options
+      s = act!(s, {:target, {:permanent, bears}})
+      assert :done in options(s)
+      refute {:target, {:permanent, bears}} in options(s)
+      s = s |> act!({:target, {:permanent, elf}}) |> act!(:done)
+      assert %{kind: :divide, options: [{:divide, 1}, {:divide, 2}, {:divide, 3}]} = decision(s)
+      s = s |> act!({:divide, 3}) |> resolve()
+      refute on_battlefield?(s, bears)
+      refute on_battlefield?(s, elf)
+      assert on_battlefield?(s, angel)
+    end
+
+    test "one target gets all 4" do
+      {s, first, second} = start()
+      s = lands(s, first, "Mountain", 5)
+      {angel, s} = put(s, second, "Serra Angel")
+      {fury, s} = give(s, first, "Fury")
+      s = main(s, first)
+      s = s |> cast(fury) |> resolve()
+      s = s |> act!({:target, {:permanent, angel}}) |> act!(:done) |> resolve()
+      refute on_battlefield?(s, angel)
+    end
+  end
 end

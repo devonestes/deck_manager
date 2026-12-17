@@ -3245,6 +3245,19 @@ defmodule Doppelgang.Oracle do
         ctx = %{ctx | targets: [{:divided, :any}]}
         emit(ctx, {:damage, :divided, {:each_from, 0}})
 
+      # "It deals 4 damage divided as you choose among any number of target creatures and/or
+      # planeswalkers" (603.3d: as a triggered ability is put on the stack, too).
+      match =
+          ctx.targets == [] &&
+            Regex.run(
+              ~r/^(?:~|it) deals (\d+) damage divided as you choose among any number of (target .+)$/,
+              text
+            ) ->
+        [_, n, what] = match
+        requirement = requirement(String.replace(what, " and/or ", " or "))
+        ctx = %{ctx | targets: [{:divided, requirement, String.to_integer(n)}]}
+        emit(ctx, {:damage, :divided, {:each_from, 0}})
+
       # Gray Merchant: "you gain life equal to the life lost this way", after "each opponent
       # loses X life". With two players that's X: a player always loses all of it (119.3;
       # no card here stops life loss).

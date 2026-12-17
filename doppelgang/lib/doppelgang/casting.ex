@@ -315,6 +315,7 @@ defmodule Doppelgang.Casting do
     Enum.flat_map(requirements, fn
       {:x_times, r} -> List.duplicate(r, n)
       {:divided, r} -> [{:any_number, r, n}]
+      {:divided, r, amount} -> [{:any_number, r, amount}]
       r -> [Target.with_x(r, n)]
     end)
   end

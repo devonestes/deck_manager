@@ -74,6 +74,23 @@ defmodule Doppelgang.OracleTest do
            }
   end
 
+  test "a fixed amount of damage divided among any number of targets" do
+    {card, _} =
+      parse!("""
+      Test Fury {1}
+      Creature — Elemental 1/1
+      When this creature enters, it deals 4 damage divided as you choose among any number of target creatures and/or planeswalkers.
+      """)
+
+    assert [
+             %{
+               targets: [{:divided, :creature, 4}],
+               effects: [{:damage, :divided, {:each_from, 0}}]
+             }
+           ] =
+             card.triggers
+  end
+
   test "keywords, triggered abilities, reminder text and ability words" do
     {card, _} =
       parse!("""
