@@ -1904,11 +1904,12 @@ defmodule Doppelgang.Oracle do
         filters = for c <- colour, c != "", do: {:colours, [colour(c)]}
         List.duplicate({:tap_a, {:creature, filters ++ [{:controller, :you}]}}, number(n))
 
-      part == "Discard a card" ->
-        {:discard_a, :any}
-
-      part == "Discard a creature card" ->
-        {:discard_a, :creature}
+      # "Discard a card", "Discard a land card".
+      match = Regex.run(~r/^Discard an? (?:(creature|land) )?card$/, part) ->
+        case match do
+          [_] -> {:discard_a, :any}
+          [_, type] -> {:discard_a, known(@types, type, "card type")}
+        end
 
       # Escape: "Exile three other cards from your graveyard"; "Exile two cards from your
       # graveyard" (never the card itself, which isn't there).
@@ -3035,9 +3036,9 @@ defmodule Doppelgang.Oracle do
           _ -> throw({:unsupported, quoted})
         end
 
-      # "(You may) return a creature or land card from your graveyard to your hand" (not
-      # targeted: chosen as it resolves, or none).
-      # "Return a non-Avatar creature card or a planeswalker card from your graveyard".
+      # "Return a non-Avatar creature card or a planeswalker card from your graveyard to your
+      # hand" (not targeted: chosen as it resolves, or none), two objects the Object grammar
+      # doesn't join; one object is `put_chosen`.
       match =
           Regex.run(
             ~r/^return (an? [\w -]+? card(?: or an? [\w -]+? card)?) from your graveyard to your hand$/,
@@ -3452,6 +3453,16 @@ defmodule Doppelgang.Oracle do
 
       {:library, {:ok, what, ctx}} ->
         emit(ctx, {:put_on_library, what})
+
+      # "Put a land card from a graveyard onto the battlefield tapped under your control":
+      # not targeted, chosen as it resolves (608.2c).
+      {to, {:chosen, {zone, _} = requirement}}
+      when zone in [:card_in_a_graveyard, :card_in_your_graveyard] ->
+        emit(ctx, {:put_chosen, requirement, {1, 1}, to})
+
+      {to, {:count, {min, max}, {zone, _} = requirement}}
+      when zone in [:card_in_a_graveyard, :card_in_your_graveyard] and is_integer(max) ->
+        emit(ctx, {:put_chosen, requirement, {min, max}, to})
 
       # "Mill seven cards. Then put a creature card from among them onto the battlefield",
       # "put up to one enchantment card milled this way into your hand".

@@ -19,7 +19,7 @@ defmodule Doppelgang.Oracle.Effect do
                   | "counter" object "unless" ("its controller pays" | "they pay") mana+
                   | "return" object "to" destination
                   | "put" counters "on" object
-                  | "put" object ("onto the battlefield" ["under your control"]
+                  | "put" object ("onto the battlefield" ["tapped"] ["under your control"]
                                   | "into your hand"
                                   | "on top of" ("its owner's" | "your") "library")
       destination:= "its owner's hand" | "your hand" | "their owners' hands"
@@ -63,7 +63,8 @@ defmodule Doppelgang.Oracle.Effect do
     `:return`, `:put` (onto the battlefield or a library), `:put_counters`, `:get`, `:gain` or `:damage`
   * `subject`: who gets, gains or deals (an object, a reference or nil)
   * `object`: what the verb acts on
-  * `to`: where it's returned or put, `:hand`, `:battlefield` or `:library` (on top)
+  * `to`: where it's returned or put, `:hand`, `:battlefield`, `:battlefield_tapped` or
+    `:library` (on top)
   * `counters`: `[{kind, n}]`, `kind` a counter kind or keyword
   * `pt`: `{power, toughness}`, each an integer, `:x` or `{:minus, :x}`
   * `keywords`: keywords gained
@@ -317,6 +318,18 @@ defmodule Doppelgang.Oracle.Effect do
   defp payer([{:word, "its"}, {:word, "controller"}, {:word, "pays"} | rest]), do: {:ok, rest}
   defp payer([{:word, "they"}, {:word, "pay"} | rest]), do: {:ok, rest}
   defp payer(_), do: :error
+
+  defp put_where([
+         {:word, "onto"},
+         {:word, "the"},
+         {:word, "battlefield"},
+         {:word, "tapped"} | rest
+       ]) do
+    case put_where([{:word, "onto"}, {:word, "the"}, {:word, "battlefield"} | rest]) do
+      {:ok, :battlefield, rest} -> {:ok, :battlefield_tapped, rest}
+      _ -> :error
+    end
+  end
 
   defp put_where([
          {:word, "onto"},

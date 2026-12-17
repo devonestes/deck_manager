@@ -208,4 +208,45 @@ defmodule Doppelgang.OnAStickZonesTest do
       refute {:cast_with, bears, :retrace} in options(s)
     end
   end
+
+  defp empty_graveyards(s),
+    do: Enum.reduce(s.order, s, &State.update_player(&2, &1, fn p -> %{p | graveyard: []} end))
+
+  describe "Soul of Windgrace" do
+    test "attacking, may put a land card from any graveyard onto the battlefield tapped" do
+      {s, first, second} = start()
+      {soul, s} = put(s, first, "Soul of Windgrace")
+      s = empty_graveyards(to_attacks(s))
+      {forest, s} = bury(s, second, "Forest")
+      {_bolt, s} = bury(s, first, "Lightning Bolt")
+      s = s |> act!({:attack, soul}) |> act!(:done) |> resolve()
+      assert %{kind: :may} = decision(s)
+      s = act!(s, :yes)
+      assert %{kind: :graveyard_take, options: [{:take, [^forest]}]} = decision(s)
+      s = act!(s, {:take, [forest]})
+      land = State.permanent(s, forest) || Enum.find(s.battlefield, &(&1.card.name == "Forest"))
+      assert land.controller == first and land.owner == second and land.tapped
+      assert graveyard(s, second) == []
+    end
+
+    test "with no land card in a graveyard, nothing to choose" do
+      {s, first, _} = start()
+      {soul, s} = put(s, first, "Soul of Windgrace")
+      s = s |> to_attacks() |> empty_graveyards()
+      s = s |> act!({:attack, soul}) |> act!(:done) |> resolve()
+      refute match?(%{kind: :may}, decision(s))
+    end
+
+    test "discarding a land card is a cost" do
+      {s, first, _} = start()
+      {soul, s} = put(s, first, "Soul of Windgrace")
+      {forest, s} = give(s, first, "Forest")
+      {bolt, s} = give(s, first, "Lightning Bolt")
+      s = s |> lands(first, "Forest", 1) |> main(first)
+      s = act!(s, {:activate, soul, 0})
+      assert %{options: options} = decision(s)
+      assert {:discard, forest} in options
+      refute {:discard, bolt} in options
+    end
+  end
 end

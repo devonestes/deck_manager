@@ -118,8 +118,8 @@ defmodule Doppelgang.GraveyardEffectsTest do
       s = cast_and_resolve(s, grapple)
       %{kind: :may} = decision(s)
       %{kind: :graveyard_take, options: options} = s |> act!(:yes) |> decision()
-      # The Bears and the two milled Plains, but not Lightning Bolt.
-      assert length(options) == 4
+      # The Bears or either milled Plains, but not Lightning Bolt.
+      assert length(options) == 3
       s = s |> act!(:yes) |> act!({:take, [bears]})
       assert "Grizzly Bears" in names(s, first, :hand)
     end

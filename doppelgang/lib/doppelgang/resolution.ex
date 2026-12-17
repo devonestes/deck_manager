@@ -280,7 +280,7 @@ defmodule Doppelgang.Resolution do
   def decision(
         %State{pending: {:resolving, _id, {:graveyard_take, p, ids, {{min, max}, to}}, _}} = s
       ) do
-    cards = for o <- State.player(s, p).graveyard, o.id in ids, do: o
+    cards = for q <- s.order, o <- State.player(s, q).graveyard, o.id in ids, do: o
     min = min(min, length(cards))
 
     options =
@@ -714,16 +714,30 @@ defmodule Doppelgang.Resolution do
 
     s =
       Enum.reduce(taken, %{s | pending: nil}, fn card, s ->
+        # From whichever graveyard it's in (its owner's), to its owner's hand or onto the
+        # battlefield under `p`'s control.
+        owner =
+          Enum.find(s.order, fn q -> Enum.any?(State.player(s, q).graveyard, &(&1.id == card)) end)
+
         case to do
           :hand ->
-            {object, s} = State.move(s, p, :graveyard, card, :hand)
-            State.event(s, {:return_from_graveyard, p, object.card.name})
+            {object, s} = State.move(s, owner, :graveyard, card, :hand)
+            State.event(s, {:return_from_graveyard, owner, object.card.name})
 
-          :battlefield ->
-            {o, s} = State.move(s, p, :graveyard, card, :battlefield)
+          to when to in [:battlefield, :battlefield_tapped] ->
+            {o, s} = State.move(s, owner, :graveyard, card, :battlefield)
+            o = %{o | controller: p}
 
             s
-            |> State.update_permanent(o.id, &%{&1 | counters: State.entering_counters(s, o)})
+            |> State.update_permanent(
+              o.id,
+              &%{
+                &1
+                | controller: p,
+                  tapped: to == :battlefield_tapped,
+                  counters: State.entering_counters(s, o)
+              }
+            )
             |> State.event({:put_onto_battlefield, p, o.card.name, o.id})
         end
       end)
@@ -1139,7 +1153,13 @@ defmodule Doppelgang.Resolution do
   defp possible?(s, _spell, p, {:put_from_among, kinds, _count, _to}),
     do: from_among(s, p, kinds) != []
 
+  defp possible?(s, _spell, p, {:put_chosen, requirement, _count, _to}),
+    do: chosen_cards(s, p, requirement) != []
+
   defp possible?(_s, _spell, _p, _effect), do: true
+
+  defp chosen_cards(s, p, requirement),
+    do: for({:card, id} <- Doppelgang.Target.candidates(s, requirement, p, nil), do: id)
 
   # The cards of `kinds` just milled (`{:milled, p, ids}`) that are still in the graveyard.
   defp from_among(s, p, kinds) do
@@ -1559,6 +1579,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:search_land, _filter, _to}), do: :you
   defp target_index({:search_card, _filter, _to}), do: :you
   defp target_index({:put_from_among, _kinds, _count, _to}), do: :you
+  defp target_index({:put_chosen, _requirement, _count, _to}), do: :you
   defp target_index({:choose_kind, _kinds, _then}), do: :you
   defp target_index({:reveal_take_all, _n, _kind}), do: :you
   defp target_index({:reveal_until, _kind}), do: :you
@@ -1995,8 +2016,6 @@ defmodule Doppelgang.Resolution do
     |> State.may_play(owner, exiled.id, until, what)
   end
 
-  # "Return a creature or land card from your graveyard to your hand", chosen as it
-  # resolves.
   # 702.176a: impending's "remove a time counter from it", if it still has one.
   defp apply_effect(s, {:remove_time_counter}, _spell, {:permanent, id}) do
     case State.permanent(s, id) do
@@ -2435,6 +2454,15 @@ defmodule Doppelgang.Resolution do
 
   # "Then put a creature card from among them onto the battlefield": from the cards just
   # milled that are still in the graveyard, as many as `count` allows.
+  # "Put a land card from a graveyard onto the battlefield tapped under your control": any
+  # that fits, chosen as it resolves (608.2c).
+  defp apply_effect(s, {:put_chosen, requirement, count, to}, _spell, {:player, p}) do
+    case chosen_cards(s, p, requirement) do
+      [] -> State.event(s, {:took, p, 0})
+      ids -> {:choice, {:graveyard_take, p, ids, {count, to}}}
+    end
+  end
+
   defp apply_effect(s, {:put_from_among, kinds, count, to}, _spell, {:player, p}) do
     case from_among(s, p, kinds) do
       [] -> State.event(s, {:took, p, 0})

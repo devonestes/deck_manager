@@ -40,3 +40,10 @@ Legendary Creature — Treefolk 2/4
 Reach
 Whenever Six attacks, mill three cards. You may put a land card from among them into your hand.
 During your turn, nonland permanent cards in your graveyard have retrace. (You may cast permanent cards from your graveyard by discarding a land card in addition to paying their other costs.)
+
+Soul of Windgrace {1}{B}{R}{G}
+Legendary Creature — Cat Avatar 5/4
+Whenever Soul of Windgrace enters or attacks, you may put a land card from a graveyard onto the battlefield tapped under your control.
+{G}, Discard a land card: You gain 3 life.
+{1}{R}, Discard a land card: Draw a card.
+{2}{B}, Discard a land card: Soul of Windgrace gains indestructible until end of turn. Tap it.
