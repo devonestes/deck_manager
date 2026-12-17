@@ -1,0 +1,101 @@
+defmodule Doppelgang.Oracle.ConditionsTest do
+  use ExUnit.Case, async: true
+
+  alias Doppelgang.Oracle.{Conditions, Lexer}
+
+  test "what you control" do
+    assert Conditions.read("you control an Eldrazi") ==
+             {:ok, {:control, {:permanent, [{:subtype, :eldrazi}]}}}
+
+    assert Conditions.read("you control a creature with power 4 or greater") ==
+             {:ok, {:control, {:creature, [{:min_power, 4}]}}}
+
+    assert Conditions.read("you control a Mountain or a Plains") ==
+             {:ok,
+              {:any_of,
+               [
+                 {:control, {:permanent, [{:subtype, :mountain}]}},
+                 {:control, {:permanent, [{:subtype, :plains}]}}
+               ]}}
+
+    assert Conditions.read("you control no Snakes") ==
+             {:ok, {:not, {:control, {:permanent, [{:subtype, :snake}]}}}}
+
+    assert Conditions.read("you control ten or more lands") == {:ok, {:lands_at_least, 10}}
+
+    assert Conditions.read("you control three or more creatures") ==
+             {:ok, {:creatures_at_least, 3}}
+
+    assert Conditions.read("you control three or more artifacts") ==
+             {:ok, {:control_at_least, 3, {:permanent, [{:types, [:artifact]}]}}}
+
+    assert Conditions.read("you control three or more attacking creatures") ==
+             {:ok, {:control_at_least, 3, {:creature, [:attacking]}}}
+
+    assert Conditions.read("an opponent controls an Island") ==
+             {:ok, {:opponent_controls, {:permanent, [{:subtype, :island}]}}}
+  end
+
+  test "graveyards and counters" do
+    assert Conditions.read("there are four or more card types among cards in your graveyard") ==
+             {:ok, {:graveyard_card_types_at_least, 4}}
+
+    assert Conditions.read("there are seven or more cards in your graveyard") ==
+             {:ok, {:graveyard_at_least, 7, :any}}
+
+    assert Conditions.read(
+             "there are three or more instant and/or sorcery cards in your graveyard"
+           ) == {:ok, {:graveyard_at_least, 3, [:instant, :sorcery]}}
+
+    assert Conditions.read("there are three or more creature cards in your graveyard") ==
+             {:ok, {:graveyard_at_least, 3, [:creature]}}
+
+    assert Conditions.read("there are no arrowhead counters on ~") ==
+             {:ok, {:not, {:counters_at_least, :arrowhead, 1}}}
+
+    assert Conditions.read("~ has no +1/+1 counters on it") ==
+             {:ok, {:not, {:counters_at_least, :p1p1, 1}}}
+
+    assert Conditions.read("~ has two or more +1/+1 counters on it") ==
+             {:ok, {:counters_at_least, :p1p1, 2}}
+  end
+
+  test "mana spent, life and this turn" do
+    assert Conditions.read("five or more mana was spent to cast that spell") ==
+             {:ok, {:mana_spent_at_least, 5}}
+
+    assert Conditions.read("{R}{R} was spent to cast it") == {:ok, {:mana_spent_of, :R, 2}}
+    assert Conditions.read("{R}{G} was spent to cast it") == :error
+
+    assert Conditions.read("an opponent has 10 or less life") ==
+             {:ok, {:opponent_life_at_most, 10}}
+
+    assert Conditions.read("an opponent lost 3 or more life this turn") ==
+             {:ok, {:opponent_lost_life_at_least, 3}}
+
+    assert Conditions.read("an artifact entered the battlefield under your control this turn") ==
+             {:ok, {:entered_this_turn, :artifact}}
+
+    assert Conditions.read("you haven't cast a spell this turn") ==
+             {:ok, {:not, :cast_spell_this_turn}}
+
+    assert Conditions.read("it's your turn") == {:ok, :your_turn}
+    assert Conditions.read("X is 5 or more") == {:ok, {:x_at_least, 5}}
+  end
+
+  test "or" do
+    assert Conditions.read("a creature died this turn or you attacked this turn") ==
+             {:ok, {:any_of, [:creature_died_this_turn, :you_attacked_this_turn]}}
+  end
+
+  test "what it can't read" do
+    assert Conditions.read("you control a creature with flying") == :error
+    assert Conditions.read("you control three or more creatures with different powers") == :error
+    assert Conditions.read("you've drawn more than one card this turn") == :error
+    assert Conditions.read("you attacked this turn and drew a card") == :error
+  end
+
+  test "parse hands back the rest" do
+    assert {:ok, :monarch, [:comma | _]} = Conditions.parse(Lexer.lex("you're the monarch, draw"))
+  end
+end

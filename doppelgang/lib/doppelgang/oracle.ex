@@ -27,7 +27,7 @@ defmodule Doppelgang.Oracle do
   new card shows what grammar it needs.
   """
 
-  alias Doppelgang.Oracle.{Object, Quantity, Words}
+  alias Doppelgang.Oracle.{Conditions, Object, Quantity, Words}
 
   @numbers Words.numbers()
   @number_word "(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|\\d+|X)"
@@ -1601,92 +1601,11 @@ defmodule Doppelgang.Oracle do
   # 122.1: a kind of counter.
   defp counter_kind(word), do: known(@counter_kinds, word, "counter kind")
 
-  # What a condition says, as `Doppelgang.Condition` reads it.
+  # What a condition says, as `Doppelgang.Condition` reads it (`Doppelgang.Oracle.Conditions`).
   defp condition(text) do
-    cond do
-      match = Regex.run(~r/^there are no (\S+) counters on ~$/, text) ->
-        {:not, {:counters_at_least, counter_kind(Enum.at(match, 1)), 1}}
-
-      # Opus: the mana spent on the spell that triggered the ability (601.2h).
-      match = Regex.run(~r/^#{@number} or more mana was spent to cast that spell$/, text) ->
-        {:mana_spent_at_least, number(Enum.at(match, 1))}
-
-      match = Regex.run(~r/^you control (an? \w+)$/, text) ->
-        {:control, sacrifice_requirement(Enum.at(match, 1))}
-
-      # "{W}{W} was spent to cast it" (601.2h): that much mana of the colour.
-      match = Regex.run(~r/^((?:\{[WUBRG]\})+) was spent to cast (?:it|~)$/, text) ->
-        mana = mana_cost(Enum.at(match, 1))
-        if length(Enum.uniq(mana)) != 1, do: throw({:unsupported, text})
-        {:mana_spent_of, hd(mana), length(mana)}
-
-      # "you control a Mountain or a Plains"
-      match = Regex.run(~r/^you control (an? \w+) or (an? \w+)$/, text) ->
-        [_ | either] = match
-        {:any_of, for(what <- either, do: {:control, sacrifice_requirement(what)})}
-
-      match = Regex.run(~r/^you control #{@number} or more lands$/, text) ->
-        {:lands_at_least, number(Enum.at(match, 1))}
-
-      # 207.2c delirium: card types (205.2a) among the cards in your graveyard.
-      match =
-          Regex.run(
-            ~r/^there are #{@number} or more card types among cards in your graveyard$/,
-            text
-          ) ->
-        {:graveyard_card_types_at_least, number(Enum.at(match, 1))}
-
-      match = Regex.run(~r/^you control #{@number} or more creatures$/, text) ->
-        {:creatures_at_least, number(Enum.at(match, 1))}
-
-      match = Regex.run(~r/^an opponent has (\d+) or less life$/, text) ->
-        {:opponent_life_at_most, String.to_integer(Enum.at(match, 1))}
-
-      match = Regex.run(~r/^there are #{@number} or more (.*?)cards in your graveyard$/, text) ->
-        [_, n, kinds] = match
-
-        types =
-          case kinds do
-            "" -> :any
-            "instant and/or sorcery " -> [:instant, :sorcery]
-            _ -> throw({:unsupported, text})
-          end
-
-        {:graveyard_at_least, number(n), types}
-
-      match = Regex.run(~r/^you control no (\w+)$/, text) ->
-        {:not, {:control, sacrifice_requirement("a " <> singular(Enum.at(match, 1)))}}
-
-      match = Regex.run(~r/^an opponent lost #{@number} or more life this turn$/, text) ->
-        {:opponent_lost_life_at_least, number(Enum.at(match, 1))}
-
-      # "If an artifact entered the battlefield under your control this turn".
-      match =
-          Regex.run(~r/^an? (\w+) entered the battlefield under your control this turn$/, text) ->
-        {:entered_this_turn, known(@types, Enum.at(match, 1), "card type")}
-
-      text in ["you haven't cast a spell this turn", "you didn't cast a spell this turn"] ->
-        {:not, :cast_spell_this_turn}
-
-      true ->
-        Map.get(
-          %{
-            "you're the monarch" => :monarch,
-            "a creature died this turn" => :creature_died_this_turn,
-            "you attacked this turn" => :you_attacked_this_turn,
-            "an opponent lost life this turn" => :opponent_lost_life_this_turn,
-            "you've cast a noncreature spell this turn" => :cast_noncreature_this_turn,
-            "you cast ~ during your main phase" => :cast_in_your_main_phase,
-            "another creature entered the battlefield under your control this turn" =>
-              :another_creature_entered_this_turn,
-            "no creatures are on the battlefield" => :no_creatures,
-            # 603.10a: of a creature that died, as it last existed.
-            "it had counters on it" => :had_counters,
-            "it wasn't blocking" => {:not, :blocking},
-            "you cast it" => :cast
-          },
-          text
-        ) || throw({:unsupported, text})
+    case Conditions.read(text) do
+      {:ok, condition} -> condition
+      :error -> throw({:unsupported, text})
     end
   end
 

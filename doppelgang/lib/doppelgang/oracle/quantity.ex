@@ -95,24 +95,31 @@ defmodule Doppelgang.Oracle.Quantity do
 
   ## Counts
 
-  # "+1/+1 counters on ~", "a counter on ~".
-  defp count([{:plural, {:counter, kind}} | rest]), do: on_self({:source_counters, kind}, rest)
-  defp count([{:counter, kind} | rest]), do: on_self({:source_counters, kind}, rest)
+  @doc """
+  What's counted at the start of `tokens` (after "the number of" or "for
+  each"), and the tokens after it.
+  """
+  @spec count([Lexer.token()]) :: {:ok, term(), [Lexer.token()]} | :error
+  def count(tokens)
 
-  defp count([{:word, counter} | rest]) when counter in ["counter", "counters"],
+  # "+1/+1 counters on ~", "a counter on ~".
+  def count([{:plural, {:counter, kind}} | rest]), do: on_self({:source_counters, kind}, rest)
+  def count([{:counter, kind} | rest]), do: on_self({:source_counters, kind}, rest)
+
+  def count([{:word, counter} | rest]) when counter in ["counter", "counters"],
     do: on_self({:source_counters, :any}, rest)
 
   # With two players, the opponent if you attacked this turn.
-  defp count([
-         {:plural, {:noun, :opponent}},
-         {:word, "you"},
-         {:word, "attacked"},
-         {:word, "this"},
-         {:word, "turn"} | rest
-       ]),
-       do: {:ok, {:if, :you_attacked_this_turn, 1}, rest}
+  def count([
+        {:plural, {:noun, :opponent}},
+        {:word, "you"},
+        {:word, "attacked"},
+        {:word, "this"},
+        {:word, "turn"} | rest
+      ]),
+      do: {:ok, {:if, :you_attacked_this_turn, 1}, rest}
 
-  defp count(tokens) do
+  def count(tokens) do
     with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(tokens) do
       object = %{object | nouns: drop_spacecraft(object.nouns)}
       counted(object, rest)
