@@ -1099,6 +1099,14 @@ defmodule Doppelgang.Resolution do
   defp amount(s, spell, {:plus, n, amount}), do: n + amount(s, spell, amount)
   defp amount(s, spell, {:times, n, amount}), do: n * amount(s, spell, amount)
 
+  # "The number of creature cards in your graveyard".
+  defp amount(s, spell, {:graveyard_cards, types}),
+    do:
+      Enum.count(
+        State.player(s, spell.controller).graveyard,
+        &(types == :any or Enum.any?(types, fn t -> t in &1.card.types end))
+      )
+
   defp amount(s, spell, {:count, requirement}),
     do: Enum.count(s.battlefield, &Target.matches?(s, &1, requirement, spell.controller))
 

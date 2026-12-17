@@ -518,11 +518,19 @@ defmodule Doppelgang.Triggers do
 
   # "Whenever you discard a card", "whenever you cycle or discard another card" (cycling
   # discards it, 702.29a, so that's one trigger).
+  # "Whenever you discard one or more cards": once for the cards discarded since the last
+  # look, "that much" their number (`merge_once/1`).
   defp triggered(s, {:discard, p, _name}) do
     for o <- s.battlefield,
         o.controller == p,
-        t <- triggers(s, o, :you_discard),
-        do: ability(p, o.id, o.card, t)
+        kind <- [:you_discard, :you_discard_one_or_more],
+        t <- triggers(s, o, kind) do
+      a = ability(p, o.id, o.card, t)
+
+      if kind == :you_discard,
+        do: a,
+        else: Map.merge(a, %{once: {:one_or_more, o.id, t}, amount: 1})
+    end
   end
 
   # "Whenever you draw a card", "whenever an opponent draws a card": each card drawn (121.2).
