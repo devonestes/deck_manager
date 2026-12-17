@@ -142,6 +142,24 @@ defmodule Doppelgang.MassEffectsTest do
     end
   end
 
+  describe "tokens read by the Effect grammar" do
+    test "the token, its name, tapped or attacking" do
+      {:ok, card, _} =
+        Oracle.parse(
+          "Spell {W}\nSorcery\nCreate two 1/1 white Soldier creature tokens that are tapped and attacking."
+        )
+
+      assert card.spell.effects == [{:create_attacking_tokens, 2, "Soldier"}]
+
+      {:ok, card, _} =
+        Oracle.parse(
+          "Spell {W}\nSorcery\nCreate X tapped 2/2 green Wolf creature tokens with trample."
+        )
+
+      assert card.spell.effects == [{:create_tapped_tokens, {:amount, :x}, "Wolf"}]
+    end
+  end
+
   describe "resolving the generic effect" do
     test "untap all creatures you control: only yours" do
       {s, first, second} = start()

@@ -271,4 +271,31 @@ defmodule Doppelgang.Oracle.EffectTest do
                "the owner of target attacking creature puts it on their choice of the top or bottom of their library"
              )
   end
+
+  test "token creation" do
+    assert {:ok, %Effect{verb: :create, amount: 2, to: nil, token: token}} =
+             Effect.read(
+               "create two 1/1 white and blue Elf Warrior artifact creature tokens with flying and haste"
+             )
+
+    assert token == %{
+             power: 1,
+             toughness: 1,
+             colours: [:W, :U],
+             subtypes: [:elf, :warrior],
+             types: [:artifact, :creature],
+             keywords: [:flying, :haste],
+             quote: nil
+           }
+
+    assert {:ok, %Effect{amount: :x, to: :tapped, token: %{colours: []}}} =
+             Effect.read("create X tapped 1/1 colorless Thopter artifact creature tokens")
+
+    assert {:ok, %Effect{amount: 1, to: :attacking, token: %{quote: 0}}} =
+             Effect.read(
+               "create a 2/2 black Zombie creature token with «0» that's tapped and attacking"
+             )
+
+    assert Effect.read("create a Treasure token") == :error
+  end
 end

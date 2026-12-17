@@ -34,7 +34,6 @@ defmodule Doppelgang.Oracle do
   @number "(#{@number_word})"
 
   @keywords Words.keywords()
-  @keyword "(?:" <> Enum.join(@keywords, "|") <> ")"
   @keyword_atoms Words.keyword_atoms()
 
   # Every word the parser turns into an atom comes from `Doppelgang.Oracle.Words`.
@@ -46,6 +45,7 @@ defmodule Doppelgang.Oracle do
   @type_atoms Map.values(@types)
   @card_types Map.put(@types, "permanent", :permanent)
   @subtypes Words.subtypes()
+  @subtype_names Map.new(@subtypes, fn {name, subtype} -> {subtype, String.capitalize(name)} end)
 
   @doc """
   Every card in a cards file: `%{cards: %{name => attributes}, tokens:
@@ -3141,33 +3141,12 @@ defmodule Doppelgang.Oracle do
         inner = clause("create X " <> tokens, %{ctx | effects: []})
         %{inner | effects: ctx.effects ++ replace_x(inner.effects, amount)}
 
-      # "create X tapped 1/1 green Squirrel creature tokens": they enter tapped.
-      match = Regex.run(~r/^create #{@number} tapped (.+)$/, text) ->
-        [_, n, rest] = match
-        ctx = clause("create #{n} #{rest}", ctx)
-        {:create_tokens, n, name} = List.last(ctx.effects)
-        %{ctx | effects: List.replace_at(ctx.effects, -1, {:create_tapped_tokens, n, name})}
-
       # "Create a number of 1/1 red Goblin creature tokens equal to ~'s power": X tokens,
       # X worked out as it resolves.
       match = Regex.run(~r/^create a number of (.+) equal to (.+)$/, text) ->
         [_, tokens, amount] = match
         made = clause("create X #{tokens}", %{ctx | effects: []})
         %{made | effects: ctx.effects ++ replace_x(made.effects, amount(amount))}
-
-      # 506.3: "create two 1/1 white Soldier creature tokens that are tapped and attacking":
-      # attacking, though never declared as attackers.
-      match = Regex.run(~r/^create (.+) (?:that are|that's) tapped and attacking$/, text) ->
-        ctx = clause("create #{Enum.at(match, 1)}", ctx)
-        {:create_tokens, n, name} = List.last(ctx.effects)
-        %{ctx | effects: List.replace_at(ctx.effects, -1, {:create_attacking_tokens, n, name})}
-
-      match =
-          Regex.run(
-            ~r/^create #{@number} (\d+)\/(\d+) ([a-z, ]+?) ([A-Z][\w ]*?) ((?:artifact |enchantment )?creature) tokens?(?: with (#{@keyword}(?: and #{@keyword})*|«\d+»))?$/,
-            text
-          ) ->
-        create_tokens(match, ctx)
 
       # "create a 3/3 ... token with deathtouch and a 3/3 ... token with lifelink": each.
       match = Regex.run(~r/^create (.+? tokens?(?: with .+?)?) and (an? \d+\/\d+ .+)$/, text) ->
@@ -3198,37 +3177,9 @@ defmodule Doppelgang.Oracle do
   end
 
   # 111.4: a token's name is its subtypes plus "Token"; here, just its subtypes.
-  defp create_tokens([_, n, power, toughness, colours, subtypes, types | keywords], ctx) do
-    colours =
-      for c <- String.split(colours, ~r/,? and |, /),
-          c != "colorless",
-          do: Map.get(@colours, c) || throw({:unsupported, c})
-
-    {quoted, keywords} = Enum.split_with(keywords, &String.starts_with?(&1, "«"))
-
-    keywords =
-      for k <- keywords, k != "", k <- String.split(k, " and "), do: @keyword_atoms[k]
-
-    abilities =
-      for "«" <> rest <- quoted, reduce: %{} do
-        acc ->
-          i = rest |> String.trim_trailing("»") |> String.to_integer()
-          Map.merge(acc, token_abilities(Enum.at(ctx.quotes, i)))
-      end
-
-    token =
-      %{
-        types: types |> String.split(" ") |> Enum.map(&known(@types, &1, "card type")),
-        subtypes: subtypes(subtypes),
-        colours: colours,
-        power: String.to_integer(power),
-        toughness: String.to_integer(toughness)
-      }
-      |> then(&if keywords == [], do: &1, else: Map.put(&1, :keywords, keywords))
-      |> Map.merge(abilities)
-
-    # Two different tokens with the same subtypes on one card (Wurmcoil Engine's) are told
-    # apart by their keywords.
+  # Two different tokens with the same subtypes on one card (Wurmcoil Engine's) are told
+  # apart by their keywords.
+  defp add_token(ctx, kind, n, subtypes, token, keywords) do
     name =
       case ctx.tokens do
         %{^subtypes => other} when other != token ->
@@ -3239,7 +3190,7 @@ defmodule Doppelgang.Oracle do
       end
 
     ctx = %{ctx | tokens: Map.put(ctx.tokens, name, token), token: name}
-    emit(ctx, {:create_tokens, number(n), name})
+    emit(ctx, {kind, n, name})
   end
 
   # A quoted ability, read as a line of the token's rules text ("this token" is `~`).
@@ -3354,6 +3305,28 @@ defmodule Doppelgang.Oracle do
       {:ok, what, ctx} -> emit(ctx, {:gain_control, what})
       _ -> nil
     end
+  end
+
+  # 111.1: tokens created under the controller's control; 506.3: "tapped and attacking".
+  defp verb_effect(%Effect{verb: :create, token: token, amount: n, to: to}, _text, ctx) do
+    abilities =
+      if token.quote, do: token_abilities(Enum.at(ctx.quotes, token.quote)), else: %{}
+
+    attrs =
+      token
+      |> Map.take([:types, :subtypes, :colours, :power, :toughness])
+      |> then(&if token.keywords == [], do: &1, else: Map.put(&1, :keywords, token.keywords))
+      |> Map.merge(abilities)
+
+    kind =
+      case to do
+        nil -> :create_tokens
+        :tapped -> :create_tapped_tokens
+        :attacking -> :create_attacking_tokens
+      end
+
+    name = Enum.map_join(token.subtypes, " ", &@subtype_names[&1])
+    add_token(ctx, kind, effect_amount(n), name, attrs, token.keywords)
   end
 
   # 701.21a: "each player sacrifices a creature" (in turn order, each knowing what was

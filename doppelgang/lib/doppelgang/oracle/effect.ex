@@ -11,6 +11,10 @@ defmodule Doppelgang.Oracle.Effect do
                   | "until end of turn" "," subject predicate
                   | "the owner of" object "puts it on their choice of the top or
                     bottom of their library"
+                  | "create" N ["tapped"] token ["that's" | "that are" "tapped and attacking"]
+      token      := P/T colour* subtype+ ["artifact" | "enchantment"] "creature"
+                    ("token" | "tokens") ["with" (keywords | quoted-ability)]
+      colour*    := "colorless" | colour (("," | "and" | ", and") colour)*
       imperative := ("destroy" | "exile" | "tap" | "untap" | "counter" | "sacrifice") object
                   | "counter" object "unless" ("its controller pays" | "they pay") mana+
                   | "return" object "to" destination
@@ -66,6 +70,10 @@ defmodule Doppelgang.Oracle.Effect do
     `:that_much`
   * `duration`: `:end_of_turn` or nil
   * `cost`: the mana for `:counter_unless_pays`, as in a mana cost (`:X` for X)
+  * `token`: for `:create`, the tokens' `%{power:, toughness:, colours:,
+    subtypes:, types:, keywords:, quote:}` (`quote` the index of a quoted
+    ability they have, or nil), `amount` how many, `to` `:tapped` or
+    `:attacking` (tapped and attacking, 506.3) or nil
   * `choices`: what a quality for `:protection_choice` may be chosen from
     besides colours (`[:artifacts]` for "artifacts or from the color of your
     choice")
@@ -83,7 +91,8 @@ defmodule Doppelgang.Oracle.Effect do
             amount: nil,
             duration: nil,
             cost: nil,
-            choices: nil
+            choices: nil,
+            token: nil
 
   @imperatives %{
     "destroy" => :destroy,
@@ -198,6 +207,34 @@ defmodule Doppelgang.Oracle.Effect do
       {:ok, %__MODULE__{verb: :top_or_bottom, object: object}, rest}
     else
       _ -> :error
+    end
+  end
+
+  # 111.1: "create two 1/1 white Soldier creature tokens with lifelink".
+  defp effect([{:word, "create"} | rest]) do
+    with {:ok, n, rest} <- token_count(rest),
+         {tapped, rest} = tapped(rest),
+         {:ok, token, rest} <- token(rest) do
+      {to, rest} =
+        case rest do
+          [{:word, w}, {:word, "tapped"}, {:word, "and"}, {:word, "attacking"} | rest]
+          when w in ["that's", "that"] ->
+            {:attacking, rest}
+
+          [
+            {:word, "that"},
+            {:word, "are"},
+            {:word, "tapped"},
+            {:word, "and"},
+            {:word, "attacking"} | rest
+          ] ->
+            {:attacking, rest}
+
+          rest ->
+            {tapped, rest}
+        end
+
+      {:ok, %__MODULE__{verb: :create, amount: n, token: token, to: to}, rest}
     end
   end
 
@@ -540,6 +577,62 @@ defmodule Doppelgang.Oracle.Effect do
     do: {:ok, restrictions, rest}
 
   defp this_turn(_, _), do: :error
+
+  ## Tokens
+
+  defp token_count([{:word, a} | rest]) when a in ["a", "an"], do: {:ok, 1, rest}
+  defp token_count([{:number, n} | rest]), do: {:ok, n, rest}
+  defp token_count(_), do: :error
+
+  defp tapped([{:word, "tapped"} | rest]), do: {:tapped, rest}
+  defp tapped(rest), do: {nil, rest}
+
+  defp token([{:pt, p, t} | rest]) when is_integer(p) and is_integer(t) do
+    {colours, rest} = token_colours(rest)
+    {subtypes, rest} = Enum.split_while(rest, &match?({:subtype, _}, &1))
+    {types, rest} = Enum.split_while(rest, &match?({:type, _}, &1))
+    types = for {:type, type} <- types, do: type
+
+    with [_ | _] <- subtypes,
+         [:creature] <- types -- [:artifact, :enchantment],
+         [token | rest] when token in [{:noun, :token}, {:plural, {:noun, :token}}] <- rest,
+         {:ok, keywords, quote, rest} <- token_with(rest) do
+      {:ok,
+       %{
+         power: p,
+         toughness: t,
+         colours: colours,
+         subtypes: for({:subtype, s} <- subtypes, do: s),
+         types: types,
+         keywords: keywords,
+         quote: quote
+       }, rest}
+    else
+      _ -> :error
+    end
+  end
+
+  defp token(_), do: :error
+
+  defp token_colours([{:word, "colorless"} | rest]), do: {[], rest}
+  defp token_colours([{:colour, _} | _] = tokens), do: token_colours(tokens, [])
+  defp token_colours(rest), do: {[], rest}
+
+  defp token_colours([{:colour, c} | rest], acc) do
+    case and_more(rest) do
+      {:ok, [{:colour, _} | _] = more} -> token_colours(more, [c | acc])
+      _ -> {Enum.reverse([c | acc]), rest}
+    end
+  end
+
+  defp token_with([{:word, "with"}, :open_ability, {:number, i}, :close_ability | rest]),
+    do: {:ok, [], i, rest}
+
+  defp token_with([{:word, "with"} | rest]) do
+    with {:ok, keywords, rest} <- keywords(rest, []), do: {:ok, keywords, nil, rest}
+  end
+
+  defp token_with(rest), do: {:ok, [], nil, rest}
 
   ## Damage
 
