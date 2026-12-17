@@ -1008,8 +1008,7 @@ defmodule Doppelgang.Oracle do
 
         # Triggered abilities work only on the battlefield (and the few events read from
         # elsewhere), so one that returns its card from the graveyard can't be read yet.
-        if Enum.any?(ctx.effects, &match?({:return_source_to_battlefield, _, _}, &1)),
-          do: throw({:unsupported, text})
+        if returns_source?(ctx.effects), do: throw({:unsupported, text})
 
         triggers =
           for e <- events(event) do
@@ -1214,6 +1213,15 @@ defmodule Doppelgang.Oracle do
   defp protection(_word), do: nil
 
   defp trigger(event, targets, effects), do: %{when: event, targets: targets, effects: effects}
+
+  # Whether effects (or those of a "you may") return the source's card to the battlefield.
+  defp returns_source?(effects) do
+    Enum.any?(effects, fn
+      {:return_source_to_battlefield, _, _} -> true
+      {:may, inner} -> returns_source?(inner)
+      _ -> false
+    end)
+  end
 
   # "a creature", "another creature", "an artifact or creature": what may be sacrificed,
   # as a target requirement (though nothing is targeted).
@@ -2570,15 +2578,31 @@ defmodule Doppelgang.Oracle do
 
   # "You may" (an optional effect): the engine always does it, which is only the same when
   # doing it is never worse. Returning a card to your hand is never worse; anything else
-  # needs a choice the engine doesn't have yet.
-  defp may("you may return " <> rest), do: "return " <> rest
+  # (returning a creature to its owner's hand) is its controller's choice (`{:may, _}`).
+  defp may("you may return " <> rest) do
+    if String.ends_with?(rest, " to your hand"),
+      do: "return " <> rest,
+      else: "you may return " <> rest
+  end
+
   # 701.19b: a search can always find nothing, so searching is never worse.
   defp may("you may search " <> rest), do: "search " <> rest
   defp may("you may pay any amount of {E}" = text), do: text
   defp may("you may " <> _ = text), do: text
   defp may(text), do: text
 
-  defp clause(text, ctx) do
+  # "Target creature that player controls", when that player is the opponent (the player
+  # dealt combat damage, with two players): one an opponent controls.
+  defp clause(text, %{player: :each_opponent} = ctx) when is_binary(text) do
+    if String.contains?(text, " that player controls"),
+      do:
+        plain_clause(String.replace(text, " that player controls", " an opponent controls"), ctx),
+      else: plain_clause(text, ctx)
+  end
+
+  defp clause(text, ctx), do: plain_clause(text, ctx)
+
+  defp plain_clause(text, ctx) do
     cond do
       text == "you may pay any amount of {E}" ->
         %{ctx | paid: true}

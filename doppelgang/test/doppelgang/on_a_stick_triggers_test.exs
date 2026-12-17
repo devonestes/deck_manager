@@ -239,4 +239,22 @@ defmodule Doppelgang.OnAStickTriggersTest do
       assert loot_abilities.(s) == []
     end
   end
+
+  describe "the player dealt combat damage" do
+    test "Mistblade Shinobi: may return target creature that player controls" do
+      {s, first, second} = start()
+      {shinobi, s} = put(s, first, "Mistblade Shinobi")
+      {_mine, s} = put(s, first, "Grizzly Bears")
+      {elves, s} = put(s, second, "Llanowar Elves")
+      s = s |> to_attacks() |> attack([shinobi]) |> block([])
+      s = pass_until(s, &(decision(&1).kind == :target))
+      # Only the opponent's creature can be chosen.
+      assert options(s) == [{:target, {:permanent, elves}}]
+      s = s |> act!({:target, {:permanent, elves}}) |> act!(:pass) |> act!(:pass)
+      assert %{kind: :may, player: ^first} = decision(s)
+      s = act!(s, :yes)
+      refute on_battlefield?(s, elves)
+      assert Enum.any?(State.hand(s, second), &(&1.card.name == "Llanowar Elves"))
+    end
+  end
 end
