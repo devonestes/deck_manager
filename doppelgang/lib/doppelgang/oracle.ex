@@ -113,7 +113,7 @@ defmodule Doppelgang.Oracle do
   # "Up to two target creatures", "each of up to two other target creatures": several
   # targets with one requirement, any of which may be left out (601.2c).
   @up_to "(?:(?:each of )?up to #{@number_word} (?:other )?target [a-z, ]*?" <>
-           "(?:creature|artifact|enchantment|land|permanent|card|player)s?#{@target_suffix}*)"
+           "(?:creature|artifact|enchantment|land|permanent|card|player|spell)s?#{@target_suffix}*)"
   # "Two target artifacts, creatures, and/or lands you control": that many targets with one
   # requirement.
   @n_targets "(?:(?:two|three) target [a-z, \/]*?" <>
@@ -125,7 +125,7 @@ defmodule Doppelgang.Oracle do
   # creatures" (see `each_creature/1`).
   @each_creature "(?:each (?!of )(?:other )?(?:[a-z]+ )*?creature|each creature other than ~|all creatures|(?:other )?creatures)(?: you control| your opponents control)?"
   # A player an effect acts on.
-  @player "(?:you|each opponent|each player who controls a permanent named ~|that player|target player(?: or planeswalker)?|target opponent|that player or that planeswalker's controller)"
+  @player "(?:you|each opponent|each player who controls a permanent named ~|that player|target player(?: or planeswalker)?|up to one target player|target opponent|that player or that planeswalker's controller)"
 
   @doc """
   Every card in a cards file: `%{cards: %{name => attributes}, tokens:
@@ -418,7 +418,7 @@ defmodule Doppelgang.Oracle do
 
     line
     |> String.replace(~r/\s*\([^)]*\)/, "")
-    |> String.replace(~r/^(• )?(?!Boast |Exhaust |[IVX]+ — )[A-Z][\w' ]* — /, "\\1")
+    |> String.replace(~r/^(• )?(?!Boast |Exhaust |Max speed |[IVX]+ — )[A-Z][\w' ]* — /, "\\1")
     # 207.2d: a flavor word after a Saga's chapter numbers ("I, II — Mesmerize — ...").
     |> String.replace(~r/^((?:[IVX]+, )*[IVX]+ — )[A-Z][\w' ]* — /, "\\1")
     |> String.replace(name, "~")
@@ -597,6 +597,20 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^Kicker ((?:\{[^}]+\})+)$/, line) ->
         {Map.put(card, :kicker, mana_cost(Enum.at(match, 1))), spell_text, tokens}
 
+      # 702.123a: fabricate N, "when this permanent enters, you may put N +1/+1 counters on
+      # it. If you don't, create N 1/1 colorless Servo artifact creature tokens."
+      match = Regex.run(~r/^Fabricate (\d+)$/, line) ->
+        n = Enum.at(match, 1)
+
+        ctx =
+          effect(
+            "you may put #{n} +1/+1 counters on ~. If you don't, create #{n} 1/1 colorless " <>
+              "Servo artifact creature tokens."
+          )
+
+        {add(card, :triggers, [trigger(:enters, ctx.targets, ctx.effects)]), spell_text,
+         Map.merge(tokens, ctx.tokens)}
+
       # 702.42a: entwine, an additional cost for choosing all the modes.
       match = Regex.run(~r/^Entwine ((?:\{[^}]+\})+)$/, line) ->
         {Map.put(card, :entwine, mana_cost(Enum.at(match, 1))), spell_text, tokens}
@@ -629,6 +643,11 @@ defmodule Doppelgang.Oracle do
         kind = known(kinds, keyword, "keyword")
         condition = if kind == :spectacle, do: :opponent_lost_life
         alternative = %{kind: kind, cost: [{:mana, mana_cost(cost)}], condition: condition}
+        {add(card, :alternative_costs, [alternative]), spell_text, tokens}
+
+      # 702.74a: evoke with a cost that isn't mana ("Evoke—Exile a white card from your hand").
+      match = Regex.run(~r/^Evoke—(.+?)\.?$/, line) ->
+        alternative = %{kind: :evoke, cost: cost(Enum.at(match, 1)), condition: nil}
         {add(card, :alternative_costs, [alternative]), spell_text, tokens}
 
       # 702.176a: impending, an alternative cost; a permanent cast for it enters with that
@@ -1247,6 +1266,12 @@ defmodule Doppelgang.Oracle do
 
         {card, spell_text, tokens}
 
+      # 702.77a: reinforce, "[cost], Discard this card: Put N +1/+1 counters on target
+      # creature."
+      match = Regex.run(~r/^Reinforce (X|\d+)—((?:\{[^}]+\})+)$/, line) ->
+        [_, n, cost] = match
+        line("#{cost}, Discard ~: Put #{n} +1/+1 counters on target creature.", spell?, acc)
+
       # 702.34a: flashback, casting the card from the graveyard for another cost.
       match = Regex.run(~r/^Flashback(?: |—)(.+?)\.?$/, line) ->
         {Map.put(card, :flashback, cost(Enum.at(match, 1))), spell_text, tokens}
@@ -1332,12 +1357,20 @@ defmodule Doppelgang.Oracle do
     case {quality, @colours[quality]} do
       {"monocolored", _} -> {:protection, :monocolored}
       {"artifacts", _} -> {:protection, :artifacts}
-      {_, nil} -> nil
+      # A creature type: "protection from Humans" (the line is read lowercased).
+      {_, nil} -> protection_subtype(quality)
       {_, colour} -> {:protection, {:colour, colour}}
     end
   end
 
   defp protection(_word), do: nil
+
+  defp protection_subtype(plural) do
+    case Map.fetch(@subtypes, singular(plural)) do
+      {:ok, subtype} -> {:protection, {:subtype, subtype}}
+      :error -> nil
+    end
+  end
 
   defp trigger(event, targets, effects), do: %{when: event, targets: targets, effects: effects}
 
@@ -1638,6 +1671,12 @@ defmodule Doppelgang.Oracle do
 
       match = Regex.run(~r/^you control (an? \w+)$/, text) ->
         {:control, sacrifice_requirement(Enum.at(match, 1))}
+
+      # "{W}{W} was spent to cast it" (601.2h): that much mana of the colour.
+      match = Regex.run(~r/^((?:\{[WUBRG]\})+) was spent to cast (?:it|~)$/, text) ->
+        mana = mana_cost(Enum.at(match, 1))
+        if length(Enum.uniq(mana)) != 1, do: throw({:unsupported, text})
+        {:mana_spent_of, hd(mana), length(mana)}
 
       # "you control a Mountain or a Plains"
       match = Regex.run(~r/^you control (an? \w+) or (an? \w+)$/, text) ->
@@ -2047,6 +2086,10 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^Exile #{@number} (?:other )?cards from your graveyard$/, part) ->
         List.duplicate({:exile_a, :other_card}, number(Enum.at(match, 1)))
 
+      # Pitch evoke: "Exile a white card from your hand" (not the card being cast).
+      match = Regex.run(~r/^Exile an? (\w+) card from your hand$/, part) ->
+        {:exile_a, {:hand, colour(Enum.at(match, 1))}}
+
       match = Regex.run(~r/^Pay (\d+) life$/, part) ->
         {:life, String.to_integer(Enum.at(match, 1))}
 
@@ -2382,6 +2425,14 @@ defmodule Doppelgang.Oracle do
     sentences(rest, %{inner | effects: ctx.effects ++ [effect]})
   end
 
+  # "You may [do something]. If you don't, [something else]": its controller chooses as it
+  # resolves.
+  defp sentences(["you may " <> may, "if you don't, " <> then | rest], ctx) do
+    first = sentences([may], %{ctx | effects: []})
+    inner = sentences([then], %{first | effects: []})
+    sentences(rest, %{inner | effects: ctx.effects ++ [{:may, first.effects, inner.effects}]})
+  end
+
   # "You may pay {E}{E}. If you do, [effects]" (107.14, 122.1f); "you may pay {R}. If you
   # do, ..."; "you may [do something]. If you do, ...".
   defp sentences([may, "if you do, " <> then | rest], ctx) do
@@ -2701,11 +2752,30 @@ defmodule Doppelgang.Oracle do
     sentences(rest, %{inner | effects: ctx.effects ++ [{:if_none_taken, inner.effects}]})
   end
 
+  # Subtlety: "Choose up to one target creature spell or planeswalker spell. Its owner puts it
+  # on their choice of the top or bottom of their library."
+  defp sentences(
+         [
+           "choose " <> target,
+           "its owner puts it on their choice of the top or bottom of their library" | rest
+         ],
+         ctx
+       ),
+       do:
+         sentences(
+           [
+             "the owner of #{target} puts it on their choice of the top or bottom of their library"
+           ] ++
+             rest,
+           ctx
+         )
+
   # Duress: "You choose a noncreature, nonland card from it. That player discards that card."
   defp sentences([choose, "that player discards that card" | rest], ctx) do
     case Regex.run(~r/^you choose an? ((?:non\w+(?:, )?)+) card from it$/, choose) do
       [_, kinds] ->
-        kind = known(%{"noncreature, nonland" => :noncreature_nonland}, kinds, "card kind")
+        known_kinds = %{"noncreature, nonland" => :noncreature_nonland, "nonland" => :nonland}
+        kind = known(known_kinds, kinds, "card kind")
         sentences(rest, emit(ctx, {:choose_discard, ctx.player, kind}))
 
       nil ->
@@ -3197,6 +3267,16 @@ defmodule Doppelgang.Oracle do
         {who, ctx} = player(who, ctx)
         emit(ctx, {:get_energy, energy(energy), who})
 
+      # Endurance: "up to one target player puts all the cards from their graveyard on the
+      # bottom of their library in a random order".
+      match =
+          Regex.run(
+            ~r/^(#{@player}) puts? all the cards from their graveyard on the bottom of their library in a random order$/,
+            text
+          ) ->
+        {who, ctx} = player(Enum.at(match, 1), ctx)
+        emit(ctx, {:graveyard_to_bottom, who})
+
       match = Regex.run(~r/^(#{@player}) reveals their hand$/, text) ->
         {who, ctx} = player(Enum.at(match, 1), ctx)
         emit(ctx, {:reveal_hand, who})
@@ -3360,7 +3440,7 @@ defmodule Doppelgang.Oracle do
       # of their library."
       match =
           Regex.run(
-            ~r/^the owner of (#{@target}) puts it on their choice of the top or bottom of their library$/,
+            ~r/^the owner of (#{@up_to}|#{@target}) puts it on their choice of the top or bottom of their library$/,
             text
           ) ->
         {what, ctx} = object(Enum.at(match, 1), ctx)
@@ -3921,6 +4001,11 @@ defmodule Doppelgang.Oracle do
   defp player("that player or that planeswalker's controller", ctx),
     do: player("that player", ctx)
 
+  defp player("up to one target player", ctx) do
+    i = length(ctx.targets)
+    {i, %{ctx | targets: ctx.targets ++ [{:up_to, :player}], subject: i, player: i, it: i}}
+  end
+
   defp player("that player", %{player: nil}), do: throw({:unsupported, "that player"})
   defp player("that player", ctx), do: {ctx.player, %{ctx | subject: ctx.player}}
 
@@ -3999,7 +4084,19 @@ defmodule Doppelgang.Oracle do
   # "[another] target [adjectives] [nouns] [suffixes]": the nouns say what kind of thing
   # (a permanent of some types, a player, a spell, a card in a graveyard), the adjectives
   # and suffixes filter it.
+  # "target creature spell or planeswalker spell".
   defp requirement(phrase) do
+    case Regex.run(~r/^target (\w+) spell or (\w+) spell$/, phrase) do
+      [_ | types] ->
+        known = Map.put(@types, "planeswalker", :planeswalker)
+        {:spell, [{:types, Enum.map(types, &known(known, &1, "card type"))}]}
+
+      nil ->
+        requirement_phrase(phrase)
+    end
+  end
+
+  defp requirement_phrase(phrase) do
     case Regex.run(
            ~r/^(another )?target ((?:(?:attacking or blocking|non-?\w+|tapped|untapped|attacking|blocking|modified|white|blue|black|red|green),? )*)(.+?)((?:#{@target_suffix})*)$/,
            phrase

@@ -116,6 +116,10 @@ defmodule Doppelgang.Condition do
     do: Map.get(object.counters, kind, 0) >= n
 
   def holds?(_game, :kicked, _player, object), do: object.kicked
+
+  def holds?(_game, {:mana_spent_of, colour, n}, _player, object),
+    do: object != nil and Map.get(object.spent, colour, 0) >= n
+
   def holds?(_game, :cast, _player, object), do: object != nil and object.cast
 
   # The X its spell was cast with (107.3), "if X is 5 or more" (ravenous).

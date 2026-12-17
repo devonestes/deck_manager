@@ -824,6 +824,10 @@ defmodule Doppelgang.Casting do
   defp choosable(s, p, {:cost, :exile, :other_card}, _source, self),
     do: for(o <- State.player(s, p).graveyard, o.id != self, do: o.id)
 
+  # "Exile a white card from your hand".
+  defp choosable(s, p, {:cost, :exile, {:hand, colour}}, _source, self),
+    do: for(o <- State.hand(s, p), o.id != self, colour in Card.colours(o.card), do: o.id)
+
   # 702.167a: craft with creature, "Exile a creature you control or a creature card from your
   # graveyard".
   defp choosable(s, p, {:cost, :exile, :creature_material}, _source, self),
@@ -1217,16 +1221,20 @@ defmodule Doppelgang.Casting do
   end
 
   def apply(
-        %State{pending: {:casting, p, id, [{:cost, :exile, _} | rest], cost}} = s,
+        %State{pending: {:casting, p, id, [{:cost, :exile, _} = choice | rest], cost}} = s,
         {:exile, o}
       ) do
     s =
-      case State.permanent(s, o) do
-        nil ->
+      case {State.permanent(s, o), choice} do
+        {nil, {:cost, :exile, {:hand, _}}} ->
+          {card, s} = State.move(s, p, :hand, o, :exile)
+          State.event(s, {:exile_from_hand, p, card.card.name})
+
+        {nil, _} ->
           {card, s} = State.move(s, p, :graveyard, o, :exile)
           State.event(s, {:exile_from_graveyard, p, card.card.name})
 
-        permanent ->
+        {permanent, _} ->
           s |> State.leave_battlefield(permanent, :exile) |> elem(1)
       end
 
@@ -1292,6 +1300,7 @@ defmodule Doppelgang.Casting do
 
     s
     |> State.update_player(p, &%{&1 | mana: pool})
+    |> State.update_spell(id, &%{&1 | spent: Map.update(&1.spent, colour, 1, fn n -> n + 1 end)})
     |> State.event({:pay, p, colour})
     |> continue(p, id, [], cost)
   end

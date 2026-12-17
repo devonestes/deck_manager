@@ -172,8 +172,8 @@ defmodule Doppelgang.Card do
     * `{:counter, target}` (701.6), `{:counter_unless_pays, cost, target}`:
       unless the spell's controller pays the cost (118.12)
     * `{:reveal_hand, target}`: that player reveals their hand
-    * `{:choose_discard, target, :noncreature_nonland}`: the spell's
-      controller chooses such a card from that player's hand, and they
+    * `{:choose_discard, target, kind}` (`:noncreature_nonland` or `:nonland`): the
+      spell's controller chooses such a card from that player's hand, and they
       discard it
     * `{:discard, n, who}`: that player discards `n` cards of their choice (701.9)
     * `{:discard_hand, who}`: that player discards their hand (701.9a)
@@ -188,7 +188,8 @@ defmodule Doppelgang.Card do
       do, the effects happen (extort, 702.101)
     * `{:untap, target}` (701.26b)
     * `{:fight, target, target}` (701.14)
-    * `{:may, effects}`: "you may ...", its controller chooses as it resolves
+    * `{:may, effects}`: "you may ...", its controller chooses as it resolves;
+      `{:may, effects, otherwise}` with "if you don't, ..."
     * `{:may_pay, cost, effects}`: "you may pay {R}. If you do, ..."
     * `{:become_monarch}` (724)
     * `{:exile_until, target}`: exiled until its source leaves the

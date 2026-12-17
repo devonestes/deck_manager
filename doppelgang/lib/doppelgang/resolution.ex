@@ -11,7 +11,7 @@ defmodule Doppelgang.Resolution do
 
   Choices:
 
-    * `{:choose_discard, chooser, player}`, answered with `{:choose, card_id}`;
+    * `{:choose_discard, chooser, player, kind}`, answered with `{:choose, card_id}`;
       the decision's context holds the revealed hand
     * `{:discard, player, n}`: the player discards a card of their choice,
       `{:discard, card_id}`, `n` times in all (decision kind `:discard`)
@@ -344,13 +344,13 @@ defmodule Doppelgang.Resolution do
     }
   end
 
-  def decision(%State{pending: {:resolving, _id, {:choose_discard, chooser, p}, _}} = s) do
+  def decision(%State{pending: {:resolving, _id, {:choose_discard, chooser, p, kind}, _}} = s) do
     hand = State.hand(s, p)
 
     %Decision{
       player: chooser,
       kind: :choose_discard,
-      options: for(o <- choosable(hand), do: {:choose, o.id}),
+      options: for(o <- choosable(hand, kind), do: {:choose, o.id}),
       context: %{player: p, revealed: hand}
     }
   end
@@ -393,6 +393,9 @@ defmodule Doppelgang.Resolution do
 
     %Decision{player: p, kind: :may_sacrifice, options: [:decline | options], context: %{}}
   end
+
+  def decision(%State{pending: {:resolving, id, {:may, p, effects, _otherwise}, _}} = s),
+    do: decision(%{s | pending: {:resolving, id, {:may, p, effects}, nil}})
 
   def decision(%State{pending: {:resolving, id, {:may, p, effects}, _}}) do
     %Decision{
@@ -738,9 +741,21 @@ defmodule Doppelgang.Resolution do
   def apply(%State{pending: {:resolving, id, {:top_or_bottom, p, permanent}, rest}} = s, where)
       when where in [:top, :bottom] do
     spell = Enum.find(s.stack, &(&1.id == id))
+    s = %{s | pending: nil}
 
-    {_, s} =
-      State.leave_battlefield(%{s | pending: nil}, State.permanent(s, permanent), :library, where)
+    s =
+      case permanent do
+        # A spell: its card goes to its owner's library (a copy ceases to exist, 707.10a).
+        {:spell, sid} ->
+          moved = Enum.find(s.stack, &(&1.id == sid))
+
+          if moved.copy,
+            do: %{s | stack: Enum.reject(s.stack, &(&1.id == sid))},
+            else: s |> State.move(moved.owner, :stack, sid, :library, where) |> elem(1)
+
+        _ ->
+          s |> State.leave_battlefield(State.permanent(s, permanent), :library, where) |> elem(1)
+      end
 
     s
     |> State.event({:top_or_bottom, p, where})
@@ -919,12 +934,20 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  def apply(%State{pending: {:resolving, id, {:may, _p, effects, otherwise}, rest}} = s, answer) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    run(%{s | pending: nil}, spell, if(answer == :yes, do: effects, else: otherwise) ++ rest)
+  end
+
   def apply(%State{pending: {:resolving, id, {:may, _p, effects}, rest}} = s, answer) do
     spell = Enum.find(s.stack, &(&1.id == id))
     run(%{s | pending: nil}, spell, if(answer == :yes, do: effects ++ rest, else: rest))
   end
 
-  def apply(%State{pending: {:resolving, id, {:choose_discard, _, p}, rest}} = s, {:choose, card}) do
+  def apply(
+        %State{pending: {:resolving, id, {:choose_discard, _, p, _}, rest}} = s,
+        {:choose, card}
+      ) do
     spell = Enum.find(s.stack, &(&1.id == id))
     s = discard(%{s | pending: nil}, p, card)
     run(s, spell, rest)
@@ -1393,6 +1416,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:countered, _spell_id}), do: nil
   defp target_index({:may_pay, _cost, _effects}), do: :you
   defp target_index({:reveal_hand, i}), do: i
+  defp target_index({:graveyard_to_bottom, who}), do: who
   defp target_index({:choose_discard, i, _filter}), do: i
   defp target_index({:discard, _n, who}), do: who
   defp target_index({:draw, _n, who}), do: who
@@ -1443,6 +1467,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:ward, _cost, _id}), do: nil
   defp target_index({:become_monarch}), do: :you
   defp target_index({:may, _effects}), do: :you
+  defp target_index({:may, _effects, _otherwise}), do: :you
   defp target_index({:attach_to_token}), do: :source
   defp target_index({:search_land, _filter, _to}), do: :you
   defp target_index({:search_card, _filter, _to}), do: :you
@@ -1621,6 +1646,9 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:top_or_bottom, _}, _spell, {:permanent, id}),
     do: {:choice, {:top_or_bottom, State.permanent(s, id).owner, id}}
 
+  defp apply_effect(s, {:top_or_bottom, _}, _spell, {:spell, id}),
+    do: {:choice, {:top_or_bottom, Enum.find(s.stack, &(&1.id == id)).owner, {:spell, id}}}
+
   defp apply_effect(s, {:card_to_bottom, _}, _spell, {:card, owner, id}) do
     {card, s} = State.move(s, owner, :graveyard, id, :library, :bottom)
     State.event(s, {:put_on_bottom, owner, card.card.name})
@@ -1663,6 +1691,22 @@ defmodule Doppelgang.Resolution do
     if Mana.affordable?(s, p, cost),
       do: {:choice, {:pay_or, :may_pay, p, cost, effects, []}},
       else: s
+  end
+
+  # Each card from the graveyard to the bottom of the library, in a random order.
+  defp apply_effect(s, {:graveyard_to_bottom, _}, _spell, {:player, p}) do
+    {keyed, rng} =
+      Enum.map_reduce(State.player(s, p).graveyard, s.rng, fn o, rng ->
+        {key, rng} = :rand.uniform_s(rng)
+        {{key, o.id}, rng}
+      end)
+
+    keyed
+    |> Enum.sort()
+    |> Enum.reduce(%{s | rng: rng}, fn {_, id}, s ->
+      s |> State.move(p, :graveyard, id, :library, :bottom) |> elem(1)
+    end)
+    |> State.event({:graveyard_to_bottom, p, length(keyed)})
   end
 
   # A revealed hand is shown to every player.
@@ -2435,6 +2479,9 @@ defmodule Doppelgang.Resolution do
   # "You may ...": its controller chooses as it resolves.
   defp apply_effect(_s, {:may, effects}, _spell, {:player, p}), do: {:choice, {:may, p, effects}}
 
+  defp apply_effect(_s, {:may, effects, otherwise}, _spell, {:player, p}),
+    do: {:choice, {:may, p, effects, otherwise}}
+
   # 701.26a: to tap a permanent, turn it sideways.
   defp apply_effect(s, {:tap, _}, _spell, {:permanent, id}),
     do: s |> State.tap(id) |> State.event({:tap, id})
@@ -2631,10 +2678,10 @@ defmodule Doppelgang.Resolution do
   end
 
   # With nothing of the kind in their hand there's nothing to choose.
-  defp apply_effect(s, {:choose_discard, _, :noncreature_nonland}, spell, {:player, p}) do
-    if choosable(State.hand(s, p)) == [],
+  defp apply_effect(s, {:choose_discard, _, kind}, spell, {:player, p}) do
+    if choosable(State.hand(s, p), kind) == [],
       do: s,
-      else: {:choice, {:choose_discard, spell.controller, p}}
+      else: {:choice, {:choose_discard, spell.controller, p, kind}}
   end
 
   defp card_kind?(card, :permanent),
@@ -2873,8 +2920,10 @@ defmodule Doppelgang.Resolution do
   # The objects with these ids, in this order.
   defp pick(objects, ids), do: Enum.map(ids, fn id -> Enum.find(objects, &(&1.id == id)) end)
 
-  defp choosable(hand),
+  defp choosable(hand, :noncreature_nonland),
     do: Enum.reject(hand, &(Card.creature?(&1.card) or Card.land?(&1.card)))
+
+  defp choosable(hand, :nonland), do: Enum.reject(hand, &Card.land?(&1.card))
 
   # Discarding moves a card from its owner's hand to their graveyard.
   defp sacrificeable(s, p, kind) do

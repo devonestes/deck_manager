@@ -1,0 +1,56 @@
+Catharsis {4}{R/W}{R/W}
+Creature — Elemental Incarnation 3/4
+When this creature enters, if {W}{W} was spent to cast it, create two 1/1 green and white Kithkin creature tokens.
+When this creature enters, if {R}{R} was spent to cast it, creatures you control get +1/+1 and gain haste until end of turn.
+Evoke {R/W}{R/W} (You may cast this spell for its evoke cost. If you do, it's sacrificed when it enters.)
+
+Solitude {3}{W}{W}
+Creature — Elemental Incarnation 3/2
+Flash
+Lifelink
+When this creature enters, exile up to one other target creature. That creature's controller gains life equal to its power.
+Evoke—Exile a white card from your hand.
+
+Vibrance {3}{R/G}{R/G}
+Creature — Elemental Incarnation 4/4
+When this creature enters, if {R}{R} was spent to cast it, this creature deals 3 damage to any target.
+When this creature enters, if {G}{G} was spent to cast it, search your library for a land card, reveal it, put it into your hand, then shuffle. You gain 2 life.
+Evoke {R/G}{R/G}
+
+Grief {2}{B}{B}
+Creature — Elemental Incarnation 3/2
+Menace
+When this creature enters, target opponent reveals their hand. You choose a nonland card from it. That player discards that card.
+Evoke—Exile a black card from your hand.
+
+Subtlety {2}{U}{U}
+Creature — Elemental Incarnation 3/3
+Flash
+Flying
+When this creature enters, choose up to one target creature spell or planeswalker spell. Its owner puts it on their choice of the top or bottom of their library.
+Evoke—Exile a blue card from your hand.
+
+Endurance {1}{G}{G}
+Creature — Elemental Incarnation 3/4
+Flash
+Reach
+When this creature enters, up to one target player puts all the cards from their graveyard on the bottom of their library in a random order.
+Evoke—Exile a green card from your hand.
+
+Yawgmoth, Thran Physician {2}{B}{B}
+Legendary Creature — Human Cleric 2/4
+Protection from Humans
+Pay 1 life, Sacrifice another creature: Put a -1/-1 counter on up to one target creature and draw a card.
+{B}{B}, Discard a card: Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)
+
+Angel of Invention {3}{W}{W}
+Creature — Angel 2/1
+Flying, vigilance, lifelink
+Fabricate 2 (When this creature enters, put two +1/+1 counters on it or create two 1/1 colorless Servo artifact creature tokens.)
+Other creatures you control get +1/+1.
+
+Wren's Run Hydra {X}{G}
+Creature — Hydra 0/0
+Reach
+This creature enters with X +1/+1 counters on it.
+Reinforce X—{X}{G}{G} ({X}{G}{G}, Discard this card: Put X +1/+1 counters on target creature.)

@@ -250,7 +250,8 @@ defmodule Doppelgang.Characteristics do
   702.16: whether `object` has protection from `source` (an object, or a
   card for a spell or ability not yet on the stack): from a colour
   (`{:protection, {:colour, :W}}`), from artifacts (`{:protection,
-  :artifacts}`) or from monocolored (`{:protection, :monocolored}`).
+  :artifacts}`), from monocolored (`{:protection, :monocolored}`) or from a
+  creature type (`{:protection, {:subtype, :human}}`).
   """
   def protected_from?(game, %Object{} = object, source) do
     case for {:protection, quality} <- keywords(game, object), do: quality do
@@ -259,7 +260,12 @@ defmodule Doppelgang.Characteristics do
 
       qualities ->
         {colours, types} = qualities(game, source)
-        Enum.any?(qualities, &quality?(&1, colours, types))
+        subtypes = subtypes_of(game, source)
+
+        Enum.any?(qualities, fn
+          {:subtype, subtype} -> subtype in subtypes
+          quality -> quality?(quality, colours, types)
+        end)
     end
   end
 
@@ -271,6 +277,16 @@ defmodule Doppelgang.Characteristics do
     {colours, types} = qualities(game, source)
     quality?(quality, colours, types)
   end
+
+  defp subtypes_of(_game, %Card{} = card), do: card.subtypes
+
+  defp subtypes_of(game, %Object{} = o) do
+    if Enum.any?(game.battlefield, &(&1.id == o.id)),
+      do: subtypes(game, o),
+      else: o.card.subtypes
+  end
+
+  defp subtypes_of(_game, _source), do: []
 
   defp qualities(_game, %Card{} = card), do: {Card.colours(card), card.types}
 
