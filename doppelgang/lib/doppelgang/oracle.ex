@@ -309,6 +309,11 @@ defmodule Doppelgang.Oracle do
           {card, tokens}
         end
 
+      {stars, card} = Map.pop(card, :stars, [])
+
+      if stars != [] and elem(Map.get(card, :cda, {[], nil}), 0) != stars,
+        do: throw({:unsupported, "*"})
+
       {:ok, Map.update(card, :abilities, intrinsic(card), &(intrinsic(card) ++ &1)), tokens}
     catch
       {:unsupported, text} -> {:error, name, text}
@@ -442,7 +447,8 @@ defmodule Doppelgang.Oracle do
   end
 
   defp type_line(line) do
-    [_, types, power, toughness | _] = Regex.run(~r/^(.+?)(?: (\d+)\/(\d+))?$/, line) ++ ["", ""]
+    [_, types, power, toughness | _] =
+      Regex.run(~r/^(.+?)(?: (\d+|\*)\/(\d+|\*))?$/, line) ++ ["", ""]
 
     {main, sub} =
       case String.split(types, " — ") do
@@ -452,10 +458,17 @@ defmodule Doppelgang.Oracle do
 
     {supertypes, types} = main |> words() |> Enum.split_with(&Map.has_key?(@supertypes, &1))
 
+    # 208.2a: a "*" is a characteristic-defining ability's number (0 until one sets it, and
+    # an error if no line of the card does, see `parse_face/1`).
+    stars = for {"*", which} <- [{power, :power}, {toughness, :toughness}], do: which
+    int = fn n -> if n == "*", do: 0, else: String.to_integer(n) end
+
     pt =
-      if power == "",
-        do: %{},
-        else: %{power: String.to_integer(power), toughness: String.to_integer(toughness)}
+      cond do
+        power == "" -> %{}
+        stars == [] -> %{power: int.(power), toughness: int.(toughness)}
+        true -> %{power: int.(power), toughness: int.(toughness), stars: stars}
+      end
 
     Map.merge(pt, %{
       supertypes: Enum.map(supertypes, &known(@supertypes, &1, "supertype")),
@@ -777,6 +790,26 @@ defmodule Doppelgang.Oracle do
       # 615: "Prevent all combat damage that would be dealt to this creature."
       line == "Prevent all combat damage that would be dealt to ~." ->
         {add(card, :keywords, [:no_combat_damage_to]), spell_text, tokens}
+
+      # 604.3, 613.4a: a characteristic-defining ability, "~'s power is equal to your
+      # devotion to red", "~'s power and toughness are each equal to the number of
+      # artifacts you control" (`Doppelgang.Characteristics`).
+      match =
+          Regex.run(
+            ~r/^~'s (power|power and toughness) (?:is|are each) equal to (.+)\.$/,
+            line
+          ) ->
+        which = if Enum.at(match, 1) == "power", do: [:power], else: [:power, :toughness]
+
+        # Only amounts `Doppelgang.Characteristics` counts without asking what statics do.
+        amount =
+          case amount(Enum.at(match, 2)) do
+            {:devotion, _} = amount -> amount
+            {:count, {:permanent, [{:types, _}, {:controller, :you}]}} = amount -> amount
+            _ -> throw({:unsupported, line})
+          end
+
+        {Map.put(card, :cda, {which, amount}), spell_text, tokens}
 
       line == "~ can't be blocked." ->
         {add(card, :keywords, [:unblockable]), spell_text, tokens}
@@ -2289,6 +2322,9 @@ defmodule Doppelgang.Oracle do
 
       "creatures" ->
         {:creature, filters}
+
+      plural when plural in ["artifacts", "enchantments", "lands"] ->
+        {:permanent, [{:types, [known(@types, singular(plural), "card type")]} | filters]}
 
       plural ->
         subtype = plural |> String.replace_suffix("s", "") |> String.downcase()

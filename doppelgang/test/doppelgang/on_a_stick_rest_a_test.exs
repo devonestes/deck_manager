@@ -149,4 +149,43 @@ defmodule Doppelgang.OnAStickRestATest do
       refute on_battlefield?(s, bears)
     end
   end
+
+  describe "characteristic-defining abilities (604.3)" do
+    test "Master of Etherium: the number of artifacts you control, then +1/+1 to the others" do
+      {s, first, second} = start()
+      {master, s} = put(s, first, "Master of Etherium")
+      assert pt(s, master) == {1, 1}
+      {myr, s} = put(s, first, "Perilous Myr")
+      {_theirs, s} = put(s, second, "Perilous Myr")
+      assert pt(s, master) == {2, 2}
+      assert pt(s, myr) == {2, 2}
+    end
+
+    test "a power equal to your devotion, with the printed toughness" do
+      {s, first, second} = start()
+
+      {demigod, s} =
+        put_text(s, first, """
+        Devotion Test {1}{R}{R}
+        Enchantment Creature — Demigod */3
+        ~'s power is equal to your devotion to red.
+        """)
+
+      assert pt(s, demigod) == {2, 3}
+      {_, s} = put(s, first, "Lightning Bolt")
+      {_, s} = put(s, second, "Grim Lavamancer")
+      assert pt(s, demigod) == {3, 3}
+    end
+
+    test "a * with no ability to define it isn't read" do
+      assert {:error, _, "*"} = Doppelgang.Oracle.parse("Star Test {1}\nCreature — Golem */*")
+
+      assert {:error, _, _} =
+               Doppelgang.Oracle.parse("""
+               Star Test {1}
+               Creature — Golem */*
+               ~'s power and toughness are each equal to the number of cards in your hand.
+               """)
+    end
+  end
 end

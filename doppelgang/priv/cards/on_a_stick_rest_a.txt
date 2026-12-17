@@ -29,3 +29,8 @@ Creature — Elemental Pirate 1/4
 Whenever you discard one or more cards, this creature deals that much damage to each opponent.
 Cycling {1}{R} ({1}{R}, Discard this card: Draw a card.)
 When you cycle this card, it deals 1 damage to each opponent.
+
+Master of Etherium {2}{U}
+Artifact Creature — Vedalken Wizard */*
+Master of Etherium's power and toughness are each equal to the number of artifacts you control.
+Other artifact creatures you control get +1/+1.
