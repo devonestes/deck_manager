@@ -10,6 +10,7 @@ defmodule Doppelgang.Oracle.Object do
       determiner := ["each of"] count ["other"] "target" | "another target"
                   | "one other target"
                   | "each" | "all" | "a" | "an" | "another" | "one or more" | N
+                  | "any number of" | "X" (as many as the player chooses)
                   | (nothing: "creatures you control")
       count      := (nothing: one) | N | "up to" N | "any number of" | "one or two"
       adjective  := colour ["or" colour] | non-X | "tapped" | "untapped"
@@ -49,7 +50,8 @@ defmodule Doppelgang.Oracle.Object do
 
   @typedoc """
   * `determiner`: `:target` (how many in `count`), `:any_target`, `:each`,
-    `:all`, `:a`, `:one_or_more`, `{:count, n}`, or nil (a bare plural)
+    `:all`, `:a`, `:one_or_more`, `{:count, n}`, `:chosen` (how many the
+    player chooses as it resolves, in `count`), or nil (a bare plural)
   * `count`: how many may be targeted, `{min, max}` (601.2c, 115.1d):
     "target" is `{1, 1}`, "two target" `{2, 2}`, "up to two target" `{0, 2}`,
     "one or two target" `{1, 2}`, "any number of target" `{0, :any}`
@@ -229,6 +231,14 @@ defmodule Doppelgang.Oracle.Object do
 
   defp other_determiner([{:number, 1}, {:word, "or"}, {:word, "more"} | rest]),
     do: {%__MODULE__{determiner: :one_or_more}, rest}
+
+  # "Tap X untapped Myr you control", "sacrifice any number of other creatures": as many as
+  # the player chooses as it resolves (X defined by nothing else is that number).
+  defp other_determiner([{:word, "any"}, {:word, "number"}, {:word, "of"} | rest]),
+    do: {%__MODULE__{determiner: :chosen, count: {0, :any}}, rest}
+
+  defp other_determiner([{:number, :x} | rest]),
+    do: {%__MODULE__{determiner: :chosen, count: {0, :any}}, rest}
 
   defp other_determiner([{:number, n} | rest]), do: {%__MODULE__{determiner: {:count, n}}, rest}
   defp other_determiner(tokens), do: {%__MODULE__{}, tokens}

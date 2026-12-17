@@ -304,6 +304,13 @@ defmodule Doppelgang.Agents.Rules do
   defp decide(_view, %Decision{kind: :may, context: %{action: [{:sacrifice_one, _}]}}, _config),
     do: :no
 
+  defp decide(
+         _view,
+         %Decision{kind: :may, context: %{action: [{:each_chosen, _, _, [{:sacrifice, :each}]}]}},
+         _config
+       ),
+       do: :no
+
   # "You may ...": yes, unless it would destroy, exile, damage, bounce or tap one of its own
   # permanents, or draw with two cards or fewer left in its library.
   defp decide(view, %Decision{kind: :may, context: %{effects: effects, source: id}}, _config) do

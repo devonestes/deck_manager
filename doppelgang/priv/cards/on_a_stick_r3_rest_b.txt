@@ -119,3 +119,8 @@ When this creature enters, choose target creature an opponent controls. Exile th
 Y'shtola Rhul {4}{U}{U}
 Legendary Creature — Cat Druid 3/5
 At the beginning of your end step, exile target creature you control, then return it to the battlefield under its owner's control. Then if it's the first end step of the turn, there is an additional end step after this step.
+
+Myr Battlesphere {7}
+Artifact Creature — Myr Construct 4/7
+When this creature enters, create four 1/1 colorless Myr artifact creature tokens.
+Whenever this creature attacks, you may tap X untapped Myr you control. If you do, this creature gets +X/+0 until end of turn and deals X damage to the player or planeswalker it's attacking.

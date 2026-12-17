@@ -7,7 +7,7 @@ defmodule Doppelgang.Oracle.Effect do
   damage to any target"), over the tokens of `Doppelgang.Oracle.Lexer`,
   with its objects read by `Doppelgang.Oracle.Object`:
 
-      effect     := imperative | [subject] predicate
+      effect     := imperative | [subject] predicate | subject predicate "and" predicate
                   | "until end of turn" "," subject predicate
                   | "the owner of" object "puts it on their choice of the top or
                     bottom of their library"
@@ -48,13 +48,14 @@ defmodule Doppelgang.Oracle.Effect do
       damage     := (amount | "damage equal to" `Doppelgang.Oracle.Quantity`)
                     "damage to" recipient
       keywords   := keyword (("," | "and" | ", and") keyword)*
-      amount     := N | "that much" (a quantity is `{:quantity, q}`)
+      amount     := N | "that much" | "that many" (a quantity is `{:quantity, q}`)
       object     := reference | `Doppelgang.Oracle.Object`
       reference  := "~" | "it" | "that creature" | "that permanent" | "that card"
                   | "the chosen creature"
                   | "those creatures" | "those permanents"
                   | "enchanted creature" | "enchanted permanent" | "equipped creature"
-      recipient  := object | "you" | "the player or planeswalker that creature is attacking"
+      recipient  := object | "you"
+                  | "the player or planeswalker" ("that creature is" | "it's") "attacking"
 
   `read/1` gives an `%Effect{}`; `Doppelgang.Oracle` turns it into the
   effect term `Doppelgang.Resolution` resolves, given what was targeted
@@ -131,6 +132,22 @@ defmodule Doppelgang.Oracle.Effect do
   def read(tokens) do
     case effect(tokens) do
       {:ok, effect, []} -> {:ok, effect}
+      _ -> :error
+    end
+  end
+
+  @doc """
+  The effects of `text` when it's one subject with two predicates joined by
+  "and" ("~ gets +X/+0 until end of turn and deals X damage to ..."), each
+  with that subject, or :error.
+  """
+  @spec read_compound(String.t()) :: {:ok, [t()]} | :error
+  def read_compound(text) do
+    with {:ok, subject, rest} <- subject(Lexer.lex(text)),
+         {:ok, first, [{:word, "and"} | rest]} <- predicate(subject, rest),
+         {:ok, second, []} <- predicate(subject, rest) do
+      {:ok, [first, second]}
+    else
       _ -> :error
     end
   end
@@ -758,6 +775,7 @@ defmodule Doppelgang.Oracle.Effect do
   end
 
   defp amount([{:word, "that"}, {:word, "much"} | rest]), do: {:ok, :that_much, rest}
+  defp amount([{:word, "that"}, {:word, "many"} | rest]), do: {:ok, :that_many, rest}
   defp amount([{:number, n} | rest]), do: {:ok, n, rest}
   defp amount([{:word, a} | rest]) when a in ["a", "an"], do: {:ok, 1, rest}
   defp amount(_), do: :error
@@ -773,6 +791,16 @@ defmodule Doppelgang.Oracle.Effect do
          {:word, "that"},
          {:type, :creature},
          {:word, "is"},
+         {:word, "attacking"} | rest
+       ]),
+       do: {:ok, {:ref, :defending}, rest}
+
+  defp recipient([
+         {:word, "the"},
+         {:noun, :player},
+         {:word, "or"},
+         {:type, :planeswalker},
+         {:word, "it's"},
          {:word, "attacking"} | rest
        ]),
        do: {:ok, {:ref, :defending}, rest}

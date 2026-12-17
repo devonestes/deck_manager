@@ -38,6 +38,11 @@ defmodule Doppelgang.Resolution do
     * `{:may, player, action, if_done, if_not}` (608.2c-d, "you may ..."):
       `:yes`, and the action is done and then `if_done`, or `:no` and
       `if_not` (decision kind `:may`). Pending only if the action can be done.
+    * `{:choose_each, player, {min, max}, requirement, chosen, actions}`:
+      the player chooses permanents that fit one at a time, `{:choose, id}`,
+      and `:done` once they've chosen at least `min` (decision kind
+      `:choose_each`); the spell's X becomes how many, and the actions are
+      done to each
     * `{:sacrifice_one, player, requirement}`: the player sacrifices one
       they control that fits, `{:sacrifice, id}` (decision kind `:sacrifice`)
     * `{:retarget, player, copy_id, indices, then}` (707.10c): the
@@ -243,6 +248,23 @@ defmodule Doppelgang.Resolution do
     top = s |> State.player(p) |> Map.fetch!(:library) |> hd()
     ^card = top.id
     %Decision{player: p, kind: :explore, options: [:keep, :graveyard], context: %{card: top}}
+  end
+
+  def decision(%State{pending: {:resolving, id, {:choose_each, p, count, r, chosen, _}, _}} = s) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    {min, max} = count
+    more? = max == :any or length(chosen) < max
+    done = if length(chosen) >= min, do: [:done], else: []
+
+    options =
+      for o <- every(s, r, spell), more?, o.id not in chosen, do: {:choose, o.id}
+
+    %Decision{
+      player: p,
+      kind: :choose_each,
+      options: options ++ done,
+      context: %{chosen: chosen, requirement: r}
+    }
   end
 
   def decision(%State{pending: {:resolving, _id, {:proliferate, p, chosen}, _}} = s) do
@@ -629,6 +651,37 @@ defmodule Doppelgang.Resolution do
       end
 
     run(s, spell, rest)
+  end
+
+  # "Tap X untapped Myr you control": X is how many were chosen; then the actions are done
+  # to each of them.
+  def apply(
+        %State{pending: {:resolving, id, {:choose_each, p, count, r, chosen, actions}, rest}} = s,
+        choice
+      ) do
+    case choice do
+      {:choose, o} ->
+        s = %{
+          s
+          | pending: {:resolving, id, {:choose_each, p, count, r, chosen ++ [o], actions}, rest}
+        }
+
+        if decision(s).options == [:done], do: __MODULE__.apply(s, :done), else: s
+
+      :done ->
+        s = State.update_spell(%{s | pending: nil}, id, &%{&1 | x: length(chosen)})
+        spell = Enum.find(s.stack, &(&1.id == id))
+
+        s =
+          for o <- chosen, action <- actions, reduce: s do
+            s ->
+              if State.permanent(s, o),
+                do: apply_effect(s, action, spell, {:permanent, o}),
+                else: s
+          end
+
+        run(s, spell, rest)
+    end
   end
 
   # 701.27a: each permanent and player chosen gets another counter of each kind it has.
@@ -1582,6 +1635,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:explore, i}), do: i
   defp target_index({:endure, _n, i, _token}), do: i
   defp target_index({:proliferate}), do: :you
+  defp target_index({:each_chosen, _count, _requirement, _actions}), do: nil
   defp target_index({:reflexive, _trigger}), do: nil
   defp target_index({:mobilize, _n, _token}), do: :you
   defp target_index({:create_attacking_tokens, _n, _token}), do: :you
@@ -2510,6 +2564,14 @@ defmodule Doppelgang.Resolution do
             end
         end
     end
+  end
+
+  # "Tap X untapped Myr you control", "sacrifice any number of other creatures": the
+  # controller chooses which as it resolves (608.2c), then they're acted on.
+  defp apply_effect(s, {:each_chosen, count, requirement, actions}, spell, nil) do
+    if every(s, requirement, spell) == [],
+      do: State.update_spell(s, spell.id, &%{&1 | x: 0}),
+      else: {:choice, {:choose_each, spell.controller, count, requirement, [], actions}}
   end
 
   # 111.1: tokens are created on the battlefield under the spell controller's control.

@@ -2173,6 +2173,7 @@ defmodule Doppelgang.Oracle do
       quotes: quotes,
       token: nil,
       event_amount: false,
+      chose: false,
       those: nil
     }
 
@@ -3508,8 +3509,19 @@ defmodule Doppelgang.Oracle do
   # or unsupported).
   defp verb_effect(text, ctx) do
     case Effect.read(text) do
-      {:ok, effect} -> verb_effect(effect, text, ctx)
-      :error -> nil
+      {:ok, effect} ->
+        verb_effect(effect, text, ctx)
+
+      :error ->
+        case Effect.read_compound(text) do
+          {:ok, effects} ->
+            Enum.reduce_while(effects, ctx, fn effect, ctx ->
+              if ctx = verb_effect(effect, text, ctx), do: {:cont, ctx}, else: {:halt, nil}
+            end)
+
+          :error ->
+            nil
+        end
     end
   end
 
@@ -3574,7 +3586,8 @@ defmodule Doppelgang.Oracle do
   # chosen before, 101.4), "target player sacrifices two nontoken creatures"; "sacrifice a
   # creature or land" (its controller).
   defp verb_effect(%Effect{verb: :sacrifice, subject: subject, object: object}, text, ctx)
-       when subject != nil or is_struct(object, Object) do
+       when (subject != nil or is_struct(object, Object)) and
+              not (is_struct(object, Object) and object.determiner == :chosen) do
     with {:ok, n, kind} <- sacrificed(object),
          {:ok, who, ctx} <- who(subject, ctx, text) do
       if who == :each_player,
@@ -3637,6 +3650,11 @@ defmodule Doppelgang.Oracle do
 
       {:all, requirement, ctx} when verb not in [:counter, :tap_or_untap] ->
         each(ctx, requirement, [{verb, :each}])
+
+      # 701.21a: a player sacrifices only permanents they control.
+      {:choose, count, requirement, ctx} when verb in [:tap, :untap, :sacrifice] ->
+        requirement = if verb == :sacrifice, do: controlled(requirement), else: requirement
+        emit(%{ctx | chose: true}, {:each_chosen, count, requirement, [{verb, :each}]})
 
       _ ->
         nil
@@ -3816,6 +3834,8 @@ defmodule Doppelgang.Oracle do
     amount =
       case n do
         :that_much when ctx.event_amount -> {:amount, :event}
+        # As many as were chosen before ("sacrifice any number of ..., then draw that many").
+        :that_many when ctx.chose -> {:amount, :x}
         {:quantity, {:toughness, :it}} -> {:amount, {:toughness, ctx.it || :source}}
         n -> effect_amount(n)
       end
@@ -3935,7 +3955,9 @@ defmodule Doppelgang.Oracle do
   # object already mentioned, `{:all, requirement, ctx}` for every object of a kind
   # ("each", "all", or none: "creatures you control"; "those creatures", the ones the
   # effect before acted on), `{:chosen, requirement}` for one chosen as it resolves ("a
-  # creature you control"), or :error.
+  # creature you control"), `{:choose, {min, max}, requirement, ctx}` for as many as the
+  # player chooses ("X untapped Myr you control", "any number of other creatures"), or
+  # :error.
   defp acted_on({:ref, :self}, ctx, _text), do: {:ok, :source, ctx}
   defp acted_on({:ref, :it}, ctx, _text), do: {:ok, ctx.it || :source, ctx}
   defp acted_on({:ref, :attached}, ctx, _text), do: {:ok, :attached, ctx}
@@ -3950,6 +3972,13 @@ defmodule Doppelgang.Oracle do
     case Object.requirement(object) do
       {:ok, requirement} -> {:chosen, requirement}
       :error -> :error
+    end
+  end
+
+  defp acted_on(%Object{determiner: :chosen, count: count} = object, ctx, _text) do
+    with {:ok, object, ctx} <- controller_targets(object, ctx),
+         {:ok, requirement} <- Object.requirement(object) do
+      {:choose, count, requirement, ctx}
     end
   end
 
@@ -4031,6 +4060,14 @@ defmodule Doppelgang.Oracle do
   end
 
   defp sacrificed(_object), do: :error
+
+  defp controlled({:any_of, requirements}), do: {:any_of, Enum.map(requirements, &controlled/1)}
+
+  defp controlled({kind, filters}) do
+    if Enum.any?(filters, &match?({:controller, _}, &1)),
+      do: {kind, filters},
+      else: {kind, filters ++ [{:controller, :you}]}
+  end
 
   # `actions`, on one object (their target `:each`), on every object that fits the
   # requirement (see `Doppelgang.Card`).
