@@ -1626,25 +1626,55 @@ defmodule Doppelgang.Oracle do
   # A static ability that affects objects (604.2): "~ gets +10/+10 as long as you control
   # ten or more lands", "During your turn, creatures you control with +1/+1 counters on
   # them have first strike". Nil for a line that isn't one.
-  @static_subjects %{
-    "~" => :self,
-    "each creature you control with a +1/+1 counter on it" => {:yours, {:counter, :p1p1}},
-    "creatures you control with +1/+1 counters on them" => {:yours, {:counter, :p1p1}},
-    "modified creatures you control" => {:yours, :modified},
-    "vehicles you control" => {:your_subtype, :vehicle}
-  }
-  @static_subject "(?:" <>
-                    (@static_subjects |> Map.keys() |> Enum.map_join("|", &Regex.escape/1)) <>
-                    ")"
+  #
+  # Who it affects, read by `Doppelgang.Oracle.Object` (see `Doppelgang.Card`): "~", "each
+  # creature you control with a +1/+1 counter on it", "modified creatures you control",
+  # "Vehicles you control", or a lord's subjects ("other Wolves and Werewolves you
+  # control"). Nil for a subject that isn't one.
+  defp static_subject("~"), do: :self
+
+  defp static_subject(subject) do
+    case Object.read(subject) do
+      {:ok, %{determiner: determiner} = object} when determiner in [nil, :each] ->
+        yours(object, subject)
+
+      _ ->
+        nil
+    end
+  end
+
+  defp yours(
+         %{
+           other: false,
+           nouns: [[{:type, :creature}]],
+           adjectives: [],
+           qualifiers: [{:controller, :you}, {:counter, kind}]
+         },
+         _subject
+       ),
+       do: {:yours, {:counter, kind}}
+
+  defp yours(%{other: false, nouns: [[{:type, :creature}]], adjectives: [:modified]} = object, _)
+       when object.qualifiers == [{:controller, :you}],
+       do: {:yours, :modified}
+
+  # "Vehicles you control have menace": by subtype, for one that isn't a creature type.
+  defp yours(%{other: false, plural: true, nouns: [[{:subtype, subtype}]]} = object, subject)
+       when object.adjectives == [] and object.qualifiers == [{:controller, :you}] do
+    if Words.creature_type?(subtype),
+      do: your_creatures(object, subject),
+      else: {:your_subtype, subtype}
+  end
+
+  defp yours(%{determiner: nil, qualifiers: [{:controller, :you}]} = object, subject),
+    do: your_creatures(object, subject)
+
+  defp yours(_object, _subject), do: nil
 
   # "Creatures you control", "other artifact creatures you control", "other tapped creatures
-  # you control", "other Wolves and Werewolves you control": a lord's subjects (see
-  # `your_creatures/1`).
-  @your_creatures "(?:other )?(?:[a-z]+ )*?creatures you control|other [A-Z][a-z]+(?:(?:,? and\\/or|,? and|,? or|,) [A-Z][a-z]+)* you control"
-
-  defp your_creatures(subject) do
-    with {:ok, %{determiner: nil, plural: true, qualifiers: [{:controller, :you}]} = object} <-
-           Object.read(subject),
+  # you control", "other Wolves and Werewolves you control": a lord's subjects.
+  defp your_creatures(object, subject) do
+    with %{plural: true} <- object,
          true <- Enum.all?(object.adjectives, &(&1 in [:tapped, :untapped])),
          {:ok, kinds} <- your_kinds(object.nouns) do
       {:your_creatures, if(object.other, do: [:another], else: []) ++ object.adjectives ++ kinds}
@@ -1710,11 +1740,16 @@ defmodule Doppelgang.Oracle do
   end
 
   defp static_ability(line, during, rest) do
-    case Regex.run(
-           ~r/^(?!.* until end of turn)(#{@static_subject}|#{@your_creatures}) ((?:gets|get|has|have|can block) .+?|can't be blocked(?: except by three or more creatures)?)(?: as long as (.+))?\.$/,
-           rest
-         ) do
-      [_, subject, what | condition] ->
+    match =
+      Regex.run(
+        ~r/^(?!.* until end of turn)(.+?) ((?:gets|get|has|have|can block) .+?|can't be blocked(?: except by three or more creatures)?)(?: as long as (.+))?\.$/,
+        rest
+      )
+
+    affects = match && static_subject(Enum.at(match, 1))
+
+    case match do
+      [_, _subject, what | condition] when affects != nil ->
         condition =
           case condition do
             [] -> during
@@ -1728,10 +1763,9 @@ defmodule Doppelgang.Oracle do
           |> String.replace_prefix("get ", "gets ")
           |> String.replace(" and have ", " and has ")
 
-        affects = @static_subjects[subject] || your_creatures(subject)
         static(what) |> Map.merge(%{affects: affects, condition: condition})
 
-      nil ->
+      _ ->
         if during, do: throw({:unsupported, line})
     end
   end

@@ -25,6 +25,7 @@ defmodule Doppelgang.Oracle.Object do
                   | "with total power and toughness N or less"
                   | "with mana value N or less" | "with mana value X"
                   | "without" keyword | "other than ~"
+                  | "with a" counter "on it" | "with" counters "on them"
 
   `parse/1` reads the longest object at the start of a token list and
   returns it with the tokens after it; `requirement/1` turns it into the
@@ -358,6 +359,25 @@ defmodule Doppelgang.Oracle.Object do
     do: {{:mana_value, :x}, rest}
 
   defp qualifier([{:word, "without"}, {:keyword, k} | rest]), do: {{:without, k}, rest}
+
+  # "With a +1/+1 counter on it", "with +1/+1 counters on them".
+  defp qualifier([
+         {:word, "with"},
+         {:word, a},
+         {:counter, kind},
+         {:word, "on"},
+         {:word, "it"} | rest
+       ])
+       when a in ["a", "an"],
+       do: {{:counter, kind}, rest}
+
+  defp qualifier([
+         {:word, "with"},
+         {:plural, {:counter, kind}},
+         {:word, "on"},
+         {:word, "them"} | rest
+       ]),
+       do: {{:counter, kind}, rest}
 
   defp qualifier([{:word, "other"}, {:word, "than"}, :self | rest]), do: {:other, rest}
 

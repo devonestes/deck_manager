@@ -84,6 +84,11 @@ defmodule Doppelgang.Oracle.Words do
               &{Atom.to_string(&1), &1}
             )
 
+  # Subtypes that aren't creature types (205.3g-i, 205.3k): land, artifact, enchantment and
+  # spell types.
+  @noncreature_subtypes ~w(plains island swamp mountain forest desert gate arcane adventure omen
+                           clue food blood treasure map equipment vehicle spacecraft aura saga)a
+
   @counter_kinds %{
     "+1/+1" => :p1p1,
     "-1/-1" => :m1m1,
@@ -117,5 +122,8 @@ defmodule Doppelgang.Oracle.Words do
   def type_words, do: @type_words
   def subtypes, do: @subtypes
   def counter_kinds, do: @counter_kinds
+
+  @doc "Whether a subtype is a creature type (205.3m)."
+  def creature_type?(subtype), do: subtype not in @noncreature_subtypes
   def nouns, do: @nouns
 end
