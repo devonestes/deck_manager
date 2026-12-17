@@ -37,7 +37,7 @@ defmodule Doppelgang.Oracle.Effect do
                     "until end of turn"
                   | ["each"] ("gain" | "gains") keywords "until end of turn"
                   | ("deal" | "deals") damage ["and" (recipient | damage)]
-                  | "connives" [N] | "explores"
+                  | "connives" [N] | "explores" | ("phase" | "phases") "out"
                   | "loses all abilities" ("for as long as ~ remains on the battlefield"
                                            | "until end of turn")
                   | "enters with" count "additional" counter-kind ("counter" | "counters") "on it"
@@ -443,6 +443,12 @@ defmodule Doppelgang.Oracle.Effect do
   defp predicate(subject, [{:word, verb} | rest])
        when subject != nil and is_map_key(@intransitive, verb),
        do: {:ok, %__MODULE__{verb: @intransitive[verb], subject: subject}, rest}
+
+  # 702.26: "target creature phases out", "up to that many other target artifacts ...
+  # phase out".
+  defp predicate(subject, [{:word, phase}, {:word, "out"} | rest])
+       when subject != nil and phase in ["phase", "phases"],
+       do: {:ok, %__MODULE__{verb: :phase_out, subject: subject}, rest}
 
   # 613.1f: "that permanent loses all abilities for as long as ~ remains on the
   # battlefield" (or until end of turn).
@@ -951,7 +957,7 @@ defmodule Doppelgang.Oracle.Effect do
   end
 
   defp count(tokens) do
-    with {:ok, n, rest} when is_integer(n) or n == :x <- amount(tokens) do
+    with {:ok, n, rest} when is_integer(n) or n in [:x, :that_many] <- amount(tokens) do
       case rest do
         [{:counter, kind} | rest] when n == 1 -> {:ok, {kind, n}, rest}
         [{:plural, {:counter, kind}} | rest] when n != 1 -> {:ok, {kind, n}, rest}

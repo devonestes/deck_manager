@@ -277,4 +277,34 @@ defmodule Doppelgang.OnAStickR3RestBFinalTest do
       assert life(s, first) == 26
     end
   end
+
+  describe "Spectral Adversary: paying any number of times, phasing" do
+    test "pays twice: two counters, and up to two other targets phase out until their controller's untap step" do
+      {s, first, second} = start()
+      s = lands(s, first, "Island", 6)
+      {bears, s} = put(s, second, "Grizzly Bears")
+      {adversary, s} = give(s, first, "Spectral Adversary")
+      s = s |> pass_until(at(1, :main1)) |> cast(adversary) |> resolve() |> resolve()
+      s = act!(s, :yes)
+      assert decision(s).kind == :pay_times
+      assert options(s) == [{:times, 2}, {:times, 1}]
+      s = s |> act!({:times, 2}) |> pay()
+      s = s |> act!({:target, {:permanent, bears}}) |> resolve()
+      [o] = Enum.filter(s.battlefield, &(&1.card.name == "Spectral Adversary"))
+      assert o.counters == %{p1p1: 2}
+      refute on_battlefield?(s, bears)
+      s = pass_until(s, &(&1.turn == 2 and &1.step == :upkeep))
+      assert on_battlefield?(s, bears)
+    end
+
+    test "declining pays nothing and nothing phases out" do
+      {s, first, second} = start()
+      s = lands(s, first, "Island", 4)
+      {bears, s} = put(s, second, "Grizzly Bears")
+      {adversary, s} = give(s, first, "Spectral Adversary")
+      s = s |> pass_until(at(1, :main1)) |> cast(adversary) |> resolve() |> resolve()
+      s = s |> act!(:no) |> resolve()
+      assert on_battlefield?(s, bears)
+    end
+  end
 end

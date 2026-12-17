@@ -6,8 +6,9 @@ defmodule Doppelgang.Oracle.Optional do
 
       optional  := ("you" | "any opponent") "may" action [follow-up]
       action    := "pay" cost | "sacrifice" object | effect
-      cost      := mana-symbol+ | {E}+ | N "life"
-      follow-up := "." ("if you do" | "if they do" | "when you do") "," text
+      cost      := mana-symbol+ ["any number of times"] | {E}+ | N "life"
+      follow-up := "." ("if you do" | "if they do" | "when you do"
+                       | "when you pay this cost one or more times") "," text
                    ["." "if you don't" "," text]
                  | "." "if you don't" "," text
 
@@ -26,6 +27,7 @@ defmodule Doppelgang.Oracle.Optional do
   * `who`: who chooses and does it, `:you` (the controller) or `:opponent`
     (with two players, the opponent)
   * `action`: `{:pay, {:mana, cost}}` (cost as in a mana cost),
+    `{:pay, {:mana_times, cost}}` (that cost any number of times),
     `{:pay, {:energy, n}}`, `{:pay, {:life, n}}`, `{:sacrifice, object}`
     (an `Doppelgang.Oracle.Object` with no target), or `{:effect, text}`
   * `then`: the text after "if you do" (or "when you do", with `reflexive`:
@@ -57,6 +59,11 @@ defmodule Doppelgang.Oracle.Optional do
 
   defp follow_up(optional, ["when you do, " <> then | rest]),
     do: otherwise(%{optional | then: then, reflexive: true}, rest)
+
+  defp follow_up(%{action: {:pay, {:mana_times, _}}} = optional, [
+         "when you pay this cost one or more times, " <> then | rest
+       ]),
+       do: otherwise(%{optional | then: then, reflexive: true}, rest)
 
   defp follow_up(optional, rest), do: otherwise(optional, rest)
 
@@ -92,11 +99,24 @@ defmodule Doppelgang.Oracle.Optional do
 
   defp cost([{:number, n}, {:word, "life"}]) when is_integer(n), do: {:ok, {:life, n}}
 
-  defp cost([{:mana, _} | _] = tokens) do
+  # "Pay {1}{U} any number of times": the cost as many times as they choose.
+  defp cost([{:mana, _} | _] = tokens) when length(tokens) > 4 do
+    case Enum.split(tokens, -4) do
+      {mana, [{:word, "any"}, {:word, "number"}, {:word, "of"}, {:word, "times"}]} ->
+        with {:ok, {:mana, cost}} <- cost(mana), do: {:ok, {:mana_times, cost}}
+
+      _ ->
+        cost_once(tokens)
+    end
+  end
+
+  defp cost(tokens), do: cost_once(tokens)
+
+  defp cost_once([{:mana, _} | _] = tokens) do
     if Enum.all?(tokens, &match?({:mana, _}, &1)),
       do: {:ok, {:mana, for({:mana, m} <- tokens, do: if(m == :x, do: :X, else: m))}},
       else: :error
   end
 
-  defp cost(_tokens), do: :error
+  defp cost_once(_tokens), do: :error
 end

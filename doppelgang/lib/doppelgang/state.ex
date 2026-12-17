@@ -97,6 +97,7 @@ defmodule Doppelgang.State do
             triggered: [],
             monarch: nil,
             exiled_by: %{},
+            phased_out: [],
             extra_end_steps: 0,
             last_known: %{},
             activated: [],
@@ -174,6 +175,40 @@ defmodule Doppelgang.State do
   """
   def put_battlefield(s, battlefield),
     do: %{s | battlefield: battlefield, layered: Characteristics.layered?(battlefield)}
+
+  @doc """
+  702.26: the permanent phases out, and whatever is attached to it with it
+  (indirectly, 702.26g). A phased-out permanent is treated as though it
+  doesn't exist (702.26b): it's kept aside in `phased_out`, as `{player,
+  objects}`, until it phases in as that player's (its controller's) next
+  untap step begins. It doesn't leave the battlefield (702.26d), and it's
+  removed from combat (506.4).
+  """
+  def phase_out(s, id) do
+    case permanent(s, id) do
+      nil ->
+        s
+
+      o ->
+        ids = [id | for(a <- s.battlefield, a.attached_to == id, do: a.id)]
+        {out, rest} = Enum.split_with(s.battlefield, &(&1.id in ids))
+
+        %{
+          put_battlefield(s, rest)
+          | phased_out: s.phased_out ++ [{o.controller, out}],
+            attackers: s.attackers -- ids,
+            blocks: Enum.reject(s.blocks, fn {b, a} -> b in ids or a in ids end)
+        }
+        |> event({:phase_out, id})
+    end
+  end
+
+  @doc "702.26a: `p`'s phased-out permanents phase in (as their untap step begins)."
+  def phase_in(s, p) do
+    {back, still} = Enum.split_with(s.phased_out, &(elem(&1, 0) == p))
+    objects = Enum.flat_map(back, &elem(&1, 1))
+    %{put_battlefield(s, s.battlefield ++ objects) | phased_out: still}
+  end
 
   @doc "Creatures `p` controls."
   def creatures(s, p) do

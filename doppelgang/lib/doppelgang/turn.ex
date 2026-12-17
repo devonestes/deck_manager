@@ -118,6 +118,9 @@ defmodule Doppelgang.Turn do
   # 122.1d: a permanent with a stun counter that would untap loses a stun counter instead.
   # "Doesn't untap during its controller's untap step" (Weakstone's Subjugation).
   defp start(s, :untap) do
+    # 502.1: phasing first, then untapping.
+    s = State.phase_in(s, s.active)
+
     battlefield =
       for object <- s.battlefield do
         if object.controller == s.active and

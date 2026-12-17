@@ -52,6 +52,7 @@ defmodule Doppelgang.Determinize do
       players: Map.new(players),
       order: view.order,
       battlefield: view.battlefield,
+      phased_out: Map.get(view, :phased_out, []),
       layered: Map.get(view, :layered, true),
       stack: view.stack,
       attackers: view.attackers,
@@ -145,7 +146,8 @@ defmodule Doppelgang.Determinize do
     seen =
       (view.players[p].graveyard ++
          view.players[p].exile ++
-         own_hand ++ Enum.filter(view.battlefield ++ view.stack, &(&1.owner == p)))
+         own_hand ++
+         Enum.filter(view.battlefield ++ view.stack ++ phased_out(view), &(&1.owner == p)))
       |> Enum.reject(&(&1.token or &1.ability != nil or &1.copy))
 
     counts =
@@ -220,4 +222,7 @@ defmodule Doppelgang.Determinize do
 
     {keyed |> Enum.sort_by(&elem(&1, 0)) |> Enum.map(&elem(&1, 1)), rng}
   end
+
+  # Phased-out permanents (702.26) are seen, though treated as though they don't exist.
+  defp phased_out(view), do: view |> Map.get(:phased_out, []) |> Enum.flat_map(&elem(&1, 1))
 end

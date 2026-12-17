@@ -53,6 +53,8 @@ defmodule Doppelgang.Decision do
       `%{action: action, effects: action ++ if_done, source: stack_id}`.
       Having said yes to sacrificing, the player chooses which (`:sacrifice`,
       context `%{requirement: r}`); to paying mana, pays it (`:pay`)
+    * `:pay_times` ("you may pay {1}{U} any number of times", having said
+      yes): `{:times, k}`, most first; context `%{cost: cost}`
     * `:choose_each` ("tap X untapped Myr you control", "sacrifice any number
       of other creatures", as it resolves): `{:choose, permanent_id}` one at a
       time, then `:done`; context `%{chosen: ids, requirement: r}`

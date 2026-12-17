@@ -43,6 +43,9 @@ defmodule Doppelgang.Resolution do
       and `:done` once they've chosen at least `min` (decision kind
       `:choose_each`); the spell's X becomes how many, and the actions are
       done to each
+    * `{:pay_times, player, cost, if_paid, if_not}`: having chosen to pay a cost
+      any number of times, how many, `{:times, k}` (decision kind `:pay_times`;
+      most first, as many as they can pay); X becomes k and they pay it
     * `{:sacrifice_one, player, requirement}`: the player sacrifices one
       they control that fits, `{:sacrifice, id}` (decision kind `:sacrifice`)
     * `{:retarget, player, copy_id, indices, then}` (707.10c): the
@@ -272,6 +275,17 @@ defmodule Doppelgang.Resolution do
       kind: :choose_each,
       options: options ++ done,
       context: %{chosen: chosen, requirement: r}
+    }
+  end
+
+  def decision(%State{pending: {:resolving, _id, {:pay_times, p, cost, _, _}, _}} = s) do
+    most = Enum.find(10..1//-1, 1, &Mana.affordable?(s, p, times(cost, &1)))
+
+    %Decision{
+      player: p,
+      kind: :pay_times,
+      options: for(k <- most..1//-1, do: {:times, k}),
+      context: %{cost: cost}
     }
   end
 
@@ -949,6 +963,24 @@ defmodule Doppelgang.Resolution do
     run(s, spell, rest)
   end
 
+  # "You may pay {1}{U} any number of times": how many.
+  def apply(
+        %State{
+          pending: {:resolving, id, {:may, p, [{:pay_mana_times, cost}], then, otherwise}, rest}
+        } =
+          s,
+        :yes
+      ),
+      do: %{s | pending: {:resolving, id, {:pay_times, p, cost, then, otherwise}, rest}}
+
+  def apply(
+        %State{pending: {:resolving, id, {:pay_times, p, cost, then, _}, rest}} = s,
+        {:times, k}
+      ) do
+    s = State.update_spell(s, id, &%{&1 | x: k})
+    %{s | pending: {:resolving, id, {:pay_or, :pay, p, times(cost, k), [], []}, then ++ rest}}
+  end
+
   def apply(
         %State{pending: {:resolving, id, {:may, p, action, then, otherwise}, rest}} = s,
         answer
@@ -1154,6 +1186,7 @@ defmodule Doppelgang.Resolution do
     do: Enum.all?(actions, &possible?(s, spell, p, &1))
 
   defp possible?(s, _spell, p, {:pay_mana, cost}), do: Mana.affordable?(s, p, cost)
+  defp possible?(s, _spell, p, {:pay_mana_times, cost}), do: Mana.affordable?(s, p, cost)
   defp possible?(s, _spell, p, {:pay_energy, n}), do: State.player(s, p).energy >= n
   defp possible?(s, _spell, p, {:pay_life, n}), do: State.player(s, p).life >= n
   defp possible?(s, spell, p, {:sacrifice_one, r}), do: sacrificeable_one(s, spell, p, r) != []
@@ -1563,7 +1596,8 @@ defmodule Doppelgang.Resolution do
               _ -> put_elem(effect, tuple_size(effect) - 1, k)
             end
 
-          if legal_target?(s, spell, k, target),
+          # An "up to" target left unchosen is nil.
+          if target != nil and legal_target?(s, spell, k, target),
             do: apply_effect(s, effect, spell, target),
             else: s
         end)
@@ -1685,6 +1719,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:enters_with_counters, _kind, _n, i}), do: i
   defp target_index({:put_source_counters, i}), do: i
   defp target_index({:emblem, _triggers}), do: :you
+  defp target_index({:phase_out, i}), do: i
   defp target_index({:countered_source, _requirement, _actions}), do: nil
   defp target_index({:lose_abilities, _duration, i}), do: i
   defp target_index({:reflexive, _trigger}), do: nil
@@ -2069,6 +2104,19 @@ defmodule Doppelgang.Resolution do
 
   defp apply_effect(s, {:reflexive, trigger}, spell, nil) do
     source = if spell.ability, do: spell.ability.source, else: spell.id
+    # Its X is the one that triggered it: "that many" counters, "up to that many" targets.
+    x = spell.x || 0
+
+    trigger = %{
+      trigger
+      | targets:
+          Enum.flat_map(trigger.targets, fn
+            {:x_times, r} -> List.duplicate(r, x)
+            r -> [r]
+          end),
+        effects: with_x(trigger.effects, x)
+    }
+
     State.event(s, {:reflexive, spell.controller, source, spell.card.name, trigger})
   end
 
@@ -2570,6 +2618,8 @@ defmodule Doppelgang.Resolution do
     source = (spell.ability && spell.ability.source) || spell.id
     emblem(s, p, %{id: source, card: spell.card}, triggers)
   end
+
+  defp apply_effect(s, {:phase_out, _}, _spell, {:permanent, id}), do: State.phase_out(s, id)
 
   # 613.1f: it loses all abilities, until end of turn or for as long as the source remains
   # on the battlefield (611.2b: not at all if it has already left).
@@ -3352,6 +3402,19 @@ defmodule Doppelgang.Resolution do
           until: :indefinite
         })
     end
+  end
+
+  defp with_x({:amount, :x}, x), do: x
+  defp with_x(t, x) when is_tuple(t), do: t |> Tuple.to_list() |> with_x(x) |> List.to_tuple()
+  defp with_x(l, x) when is_list(l), do: Enum.map(l, &with_x(&1, x))
+  defp with_x(term, _x), do: term
+
+  # A mana cost `k` times over.
+  defp times(cost, k) do
+    {generic, symbols} =
+      cost |> List.duplicate(k) |> List.flatten() |> Enum.split_with(&is_integer/1)
+
+    if Enum.sum(generic) > 0, do: [Enum.sum(generic) | symbols], else: symbols
   end
 
   # Which ability of which object resolved, for counting resolutions this turn.

@@ -189,3 +189,9 @@ Legendary Creature — Angel Nightmare Avatar 5/5
 Flying
 Super Nova — As this creature transforms into Sephiroth, One-Winged Angel, you get an emblem with "Whenever a creature dies, target opponent loses 1 life and you gain 1 life."
 Whenever Sephiroth attacks, you may sacrifice any number of other creatures. If you do, draw that many cards.
+
+Spectral Adversary {1}{U}
+Creature — Spirit 2/1
+Flash
+Flying
+When this creature enters, you may pay {1}{U} any number of times. When you pay this cost one or more times, put that many +1/+1 counters on this creature, then up to that many other target artifacts, creatures, and/or enchantments phase out.

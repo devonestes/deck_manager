@@ -13,6 +13,7 @@ defmodule Doppelgang.Oracle.Object do
                   | "any number of" | "X" (as many as the player chooses)
                   | (nothing: "creatures you control")
       count      := (nothing: one) | N | "up to" N | "any number of" | "one or two"
+                  | "up to that many"
       adjective  := colour ["or" colour] | non-X | "tapped" | "untapped"
                   | "attacking" | "blocking" | "attacking or blocking" | "modified"
                     (optionally followed by a comma)
@@ -251,6 +252,10 @@ defmodule Doppelgang.Oracle.Object do
     do: {{0, n}, rest}
 
   defp count([{:word, "any"}, {:word, "number"}, {:word, "of"} | rest]), do: {{0, :any}, rest}
+
+  # "Up to that many": as many as were paid for or chosen before.
+  defp count([{:word, "up"}, {:word, "to"}, {:word, "that"}, {:word, "many"} | rest]),
+    do: {{0, :that_many}, rest}
 
   defp count([{:number, a}, {:word, "or"}, {:number, b} | rest])
        when is_integer(a) and is_integer(b) and a < b,

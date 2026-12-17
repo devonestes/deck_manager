@@ -37,6 +37,7 @@ defmodule Doppelgang.View do
       mana: me.mana,
       lands_played: me.lands_played,
       battlefield: s.battlefield,
+      phased_out: s.phased_out,
       layered: s.layered,
       stack: s.stack,
       events: s.events,

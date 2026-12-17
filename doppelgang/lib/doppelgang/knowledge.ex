@@ -20,7 +20,7 @@ defmodule Doppelgang.Knowledge do
     seen =
       (view.players[p].graveyard ++
          view.players[p].exile ++
-         Enum.filter(view.battlefield ++ view.stack, &(&1.owner == p)))
+         Enum.filter(view.battlefield ++ view.stack ++ phased_out(view), &(&1.owner == p)))
       |> Enum.reject(&(&1.token or &1.copy or &1.ability != nil))
 
     seen
@@ -274,4 +274,7 @@ defmodule Doppelgang.Knowledge do
 
   defp binomial(n, k),
     do: Enum.reduce(1..min(k, n - k)//1, 1.0, fn i, acc -> acc * (n - min(k, n - k) + i) / i end)
+
+  # Phased-out permanents (702.26) are seen too, though treated as though they don't exist.
+  defp phased_out(view), do: view |> Map.get(:phased_out, []) |> Enum.flat_map(&elem(&1, 1))
 end

@@ -3054,7 +3054,7 @@ defmodule Doppelgang.Oracle do
 
         # 603.12: a reflexive triggered ability, with its own targets.
         optional.reflexive ->
-          inner = effect(optional.then)
+          inner = effect(optional.then, [], Map.take(ctx, [:chose]))
           trigger = %{targets: inner.targets, effects: inner.effects}
           {[{:reflexive, trigger}], %{ctx | tokens: Map.merge(ctx.tokens, inner.tokens)}}
 
@@ -3083,6 +3083,11 @@ defmodule Doppelgang.Oracle do
   end
 
   defp optional_action({:pay, {:mana, cost}}, ctx), do: {[{:pay_mana, cost}], ctx}
+
+  # How many times it was paid is X ("that many").
+  defp optional_action({:pay, {:mana_times, cost}}, ctx),
+    do: {[{:pay_mana_times, cost}], %{ctx | chose: true}}
+
   defp optional_action({:pay, {:energy, n}}, ctx), do: {[{:pay_energy, n}], ctx}
   defp optional_action({:pay, {:life, n}}, ctx), do: {[{:pay_life, n}], ctx}
 
@@ -3616,6 +3621,10 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # "That many": as many as were chosen or paid for before, X (nil if nothing was).
+  defp chosen_amount(:that_many, ctx), do: if(ctx.chose, do: {:amount, :x})
+  defp chosen_amount(n, _ctx), do: effect_amount(n)
+
   # 107.3: X, the value chosen as it was cast, unless "where X is ..." says otherwise.
   defp number("X"), do: {:amount, :x}
   defp number(text), do: Map.get_lazy(@numbers, text, fn -> String.to_integer(text) end)
@@ -3788,6 +3797,14 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # 702.26a: phasing out.
+  defp verb_effect(%Effect{verb: :phase_out, subject: subject}, text, ctx) do
+    case acted_on(subject, ctx, text) do
+      {:ok, what, ctx} -> emit(ctx, {:phase_out, what})
+      _ -> nil
+    end
+  end
+
   # 613.1f: "that permanent loses all abilities for as long as ~ remains on the
   # battlefield".
   defp verb_effect(%Effect{verb: :lose_abilities, subject: subject, duration: d}, text, ctx)
@@ -3903,18 +3920,19 @@ defmodule Doppelgang.Oracle do
   # a deathtouch counter, and a lifelink counter"; "on each other creature you control",
   # not targeted.
   defp verb_effect(%Effect{verb: :put_counters, object: object, counters: counters}, text, ctx) do
-    case acted_on(object, ctx, text) do
-      {:ok, what, ctx} ->
+    counters = for {kind, n} <- counters, do: {kind, chosen_amount(n, ctx)}
+
+    case {Enum.any?(counters, &(elem(&1, 1) == nil)), acted_on(object, ctx, text)} do
+      {true, _} ->
+        nil
+
+      {_, {:ok, what, ctx}} ->
         Enum.reduce(counters, ctx, fn {kind, n}, ctx ->
-          emit(ctx, {:put_counters, kind, effect_amount(n), what})
+          emit(ctx, {:put_counters, kind, n, what})
         end)
 
-      {:all, requirement, ctx} ->
-        each(
-          ctx,
-          requirement,
-          for({kind, n} <- counters, do: {:put_counters, kind, effect_amount(n), :each})
-        )
+      {_, {:all, requirement, ctx}} ->
+        each(ctx, requirement, for({kind, n} <- counters, do: {:put_counters, kind, n, :each}))
 
       _ ->
         nil
@@ -4045,7 +4063,7 @@ defmodule Doppelgang.Oracle do
       case n do
         :that_much when ctx.event_amount -> {:amount, :event}
         # As many as were chosen before ("sacrifice any number of ..., then draw that many").
-        :that_many when ctx.chose -> {:amount, :x}
+        :that_many -> chosen_amount(n, ctx)
         {:quantity, {:toughness, :it}} -> {:amount, {:toughness, ctx.it || :source}}
         n -> effect_amount(n)
       end
@@ -4322,6 +4340,19 @@ defmodule Doppelgang.Oracle do
           else: ctx
 
       {:ok, if(max == 1, do: i, else: {:each, indices}), ctx}
+    end
+  end
+
+  # "Up to that many other target creatures": as many targets as were chosen or paid for
+  # before (`{:x_times, {:up_to, requirement}}`, X targets once it's known), each acted on.
+  defp targeted(
+         %Object{determiner: :target, count: {0, :that_many}} = object,
+         %{chose: true} = ctx
+       ) do
+    with {:ok, requirement} <- Object.requirement(object) do
+      i = length(ctx.targets)
+      ctx = %{ctx | targets: ctx.targets ++ [{:x_times, {:up_to, requirement}}], it: nil}
+      {:ok, {:each_from, i}, ctx}
     end
   end
 
