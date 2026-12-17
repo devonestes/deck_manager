@@ -2063,6 +2063,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:draw, _n, who}), do: who
   defp target_index({:discard_hand, who}), do: who
   defp target_index({:lose_game, who}), do: who
+  defp target_index({:empower, _name, _n}), do: :you
   defp target_index({:gain_life, _n, who}), do: who
   defp target_index({:lose_life, _n, who}), do: who
   defp target_index({:pump, _power, _toughness, i}), do: i
@@ -2460,6 +2461,31 @@ defmodule Doppelgang.Resolution do
 
   defp apply_effect(s, {:discard_hand, _}, _spell, {:player, p}) do
     State.hand(s, p) |> Enum.reduce(s, &discard(&2, p, &1.id))
+  end
+
+  # Empower N: N loyalty counters on a token of the named planeswalker type the player
+  # controls, created first if they control none.
+  defp apply_effect(s, {:empower, name, n}, spell, {:player, p}) do
+    subtypes = Card.token(name).subtypes
+
+    find = fn s ->
+      Enum.find(s.battlefield, fn o ->
+        o.controller == p and o.token and :planeswalker in Characteristics.types(s, o) and
+          Enum.any?(subtypes, &(&1 in Characteristics.subtypes(s, o)))
+      end)
+    end
+
+    {s, token} =
+      case find.(s) do
+        nil ->
+          s = create_tokens(s, p, 1, name, false, spell)
+          {s, find.(s)}
+
+        token ->
+          {s, token}
+      end
+
+    if n > 0, do: add_counters(s, token.id, :loyalty, n), else: s
   end
 
   # 104.3e: an effect says the player loses the game (carried out with the state-based

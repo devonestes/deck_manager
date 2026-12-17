@@ -182,4 +182,52 @@ defmodule Doppelgang.PlaneswalkersTest do
       assert life(s, second) == 20
     end
   end
+
+  describe "empower Jace" do
+    defp jace(s, p),
+      do: Enum.find(s.battlefield, &(&1.controller == p and &1.card.name == "Jace"))
+
+    test "Sanctum Lurker: creates a Jace token with 1 loyalty" do
+      {s, first, _second} = start()
+      {lurker, s} = give(s, first, "Sanctum Lurker")
+      s = s |> lands(first, "Swamp", 3) |> main(first) |> cast(lurker) |> resolve()
+      s = resolve(s)
+      assert %{token: true, counters: %{loyalty: 1}} = jace(s, first)
+      assert :planeswalker in jace(s, first).card.types and jace(s, first).card.colours == [:U]
+    end
+
+    test "Repurposed Enforcer: X loyalty, to the Jace it already has" do
+      {s, first, _second} = start()
+      {enforcer, s} = put(s, first, "Repurposed Enforcer")
+      {_bear, s} = put(s, first, "Grizzly Bears")
+      s = s |> to_attacks() |> act!({:attack, enforcer}) |> act!(:done) |> resolve()
+      assert %{counters: %{loyalty: 2}} = jace(s, first)
+      s = s |> finish_combat() |> pass_until(&(&1.turn == 5 and &1.step == :declare_attackers))
+      s = s |> act!({:attack, enforcer}) |> act!(:done) |> resolve()
+      assert %{counters: %{loyalty: 4}} = jace(s, first)
+      assert Enum.count(s.battlefield, &(&1.card.name == "Jace")) == 1
+    end
+
+    test "Sanctum Lurker: its planeswalkers stay at 0 loyalty and have its +2" do
+      {s, first, second} = start()
+      {_lurker, s} = put(s, first, "Sanctum Lurker")
+      {enforcer, s} = put(s, first, "Repurposed Enforcer")
+      s = s |> to_attacks() |> act!({:attack, enforcer}) |> act!(:done) |> resolve()
+      s = s |> finish_combat() |> pass_until(at(3, :main2))
+      %{id: id} = jace(s, first)
+      # Surveil 1 and Draw a card are its own; the +2 is Sanctum Lurker's.
+      assert {:activate, id, 2} in options(s)
+      s = State.update_permanent(s, id, &%{&1 | counters: %{loyalty: 1}})
+      s = s |> act!({:activate, id, 0}) |> resolve()
+      s = if decision(s).kind == :surveil, do: act!(s, hd(options(s))), else: s
+      s = resolve(s)
+      s = s |> act!(:pass)
+      assert jace(s, first).counters == %{}
+      life = life(s, second)
+      s = pass_until(s, at(5, :main1))
+      s = s |> act!({:activate, id, 2}) |> resolve()
+      assert life(s, second) == life - 1
+      assert jace(s, first).counters == %{loyalty: 2}
+    end
+  end
 end

@@ -55,6 +55,10 @@ defmodule Doppelgang.Oracle do
   @type_atoms Map.values(@types)
   @card_types Map.put(@types, "permanent", :permanent)
   @subtypes Words.subtypes()
+
+  # The planeswalker tokens empower makes, by the subtype it names.
+  @empowered %{"Jace" => "Jace\nPlaneswalker — Jace\n[−1]: Surveil 1.\n[−3]: Draw a card."}
+
   @subtype_names Map.new(@subtypes, fn {name, subtype} -> {subtype, String.capitalize(name)} end)
 
   @doc """
@@ -2098,7 +2102,9 @@ defmodule Doppelgang.Oracle do
         case text do
           # A quoted ability it gains (`Doppelgang.Characteristics`).
           "has \"" <> quoted ->
-            ability = token_abilities(String.trim_trailing(quoted, "\""))
+            quoted = String.trim_trailing(quoted, "\"")
+            quoted = if String.ends_with?(quoted, "."), do: quoted, else: quoted <> "."
+            ability = token_abilities(quoted)
 
             Map.merge(
               %{power: 0, toughness: 0, keywords: []},
@@ -2250,6 +2256,10 @@ defmodule Doppelgang.Oracle do
       "doesn't untap during its controller's untap step" ->
         [:doesnt_untap]
 
+      # 704.5i doesn't put it into the graveyard (`Doppelgang.Turn`).
+      "isn't put into its owner's graveyard for having 0 loyalty" ->
+        [:zero_loyalty_stays]
+
       # 509.1a: it may block one more attacker (`Doppelgang.Combat`).
       "can block an additional creature each combat" ->
         [:extra_block]
@@ -2352,6 +2362,12 @@ defmodule Doppelgang.Oracle do
   defp yours(%{other: false, nouns: [[{:type, :creature}]], adjectives: [:modified]} = object, _)
        when object.qualifiers == [{:controller, :you}],
        do: {:yours, :modified}
+
+  # "Planeswalkers you control have ...": by a card type other than creature, as by subtype.
+  defp yours(%{other: false, plural: true, nouns: [[{:type, type}]]} = object, _subject)
+       when type != :creature and object.adjectives == [] and
+              object.qualifiers == [{:controller, :you}],
+       do: {:your_type, type}
 
   # "Vehicles you control have menace": by subtype, for one that isn't a creature type.
   defp yours(%{other: false, plural: true, nouns: [[{:subtype, subtype}]]} = object, subject)
@@ -2470,9 +2486,12 @@ defmodule Doppelgang.Oracle do
   end
 
   defp static_ability(line, during, rest) do
+    # A quoted ability's full stop ends the line too: 'have "...: Draw a card."'.
+    rest = String.replace(rest, ~r/\."$/, "\".")
+
     match =
       Regex.run(
-        ~r/^(?!.* until end of turn)(.+?) ((?:gets|get|has|have|can block|loses|lose) .+?|can't be blocked(?: except by three or more creatures)?)(?: as long as (.+))?\.$/,
+        ~r/^(?!.* until end of turn)(.+?) ((?:gets|get|has|have|can block|loses|lose|aren't put|isn't put) .+?|can't be blocked(?: except by three or more creatures)?)(?: as long as (.+))?\.$/,
         rest
       )
 
@@ -2492,6 +2511,10 @@ defmodule Doppelgang.Oracle do
           |> String.replace_prefix("have ", "has ")
           |> String.replace_prefix("get ", "gets ")
           |> String.replace_prefix("lose ", "loses ")
+          |> String.replace_prefix(
+            "aren't put into their owners' graveyards",
+            "isn't put into its owner's graveyard"
+          )
           |> String.replace(" and have ", " and has ")
 
         static(what) |> Map.merge(%{affects: affects, condition: condition})
@@ -4711,6 +4734,17 @@ defmodule Doppelgang.Oracle do
       # for each).
       text == "investigate" or String.starts_with?(text, "investigate for each ") ->
         clause("create a Clue token" <> String.replace_prefix(text, "investigate", ""), ctx)
+
+      # Empower: "put that many loyalty counters on a Jace token you control. If you don't
+      # control one, first create a blue Jace planeswalker token with ..." (its reminder
+      # text, the token below).
+      match = Regex.run(~r/^empower (\w+) (\w+)$/, text) ->
+        [_, name, n] = match
+        text = Map.get(@empowered, name) || throw({:unsupported, text})
+        {:ok, token, %{}} = parse(text)
+        token = token |> Map.drop([:name, :mana_cost]) |> Map.put(:colours, [:U])
+        ctx = %{ctx | tokens: Map.put(ctx.tokens, name, token)}
+        emit(ctx, {:empower, name, number(n)})
 
       # A quoted ability for the token just created ("It has ...").
       match = ctx.token && Regex.run(~r/^it has «(\d+)»$/, text) ->

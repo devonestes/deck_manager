@@ -3,3 +3,14 @@ Legendary Planeswalker — Vraska 4
 +2: You may sacrifice another permanent. If you do, you gain 1 life and draw a card.
 −3: Destroy target nonland permanent with mana value 3 or less.
 −9: You get an emblem with "Whenever a creature you control deals combat damage to a player, that player loses the game."
+
+Repurposed Enforcer {1}{W}
+Creature — Human Soldier 3/2
+Whenever this creature attacks, empower Jace X, where X is the number of creatures you control. (Put that many loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+
+
+Sanctum Lurker {2}{B}
+Creature — Horror 3/2
+When this creature enters, empower Jace 1.
+Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty.
+Planeswalkers you control have "[+2]: This planeswalker deals 1 damage to each opponent and you gain 1 life."

@@ -255,7 +255,18 @@ defmodule Doppelgang.Characteristics do
           Enum.any?(statics, &(&1.affects == :self and Map.has_key?(&1, :abilities))),
           do: a.id
 
-    attached ++ own
+    # Others' that give abilities to a kind of permanent ("Planeswalkers you control have
+    # ..."), by printed type or subtype.
+    given =
+      for %{card: %{statics: [_ | _] = statics}} = a <- battlefield,
+          %{affects: {kind, _} = affects} = static <- statics,
+          kind in [:your_type, :your_subtype],
+          Map.has_key?(static, :abilities),
+          o <- battlefield,
+          affects?(nil, a, affects, o),
+          do: o.id
+
+    attached ++ own ++ given
   end
 
   @doc "Its card types (205.2a), as effects in layer 4 change them."
@@ -515,6 +526,10 @@ defmodule Doppelgang.Characteristics do
 
   defp affects?(_game, a, :self, o), do: a.id == o.id
   defp affects?(_game, a, :attached, o), do: a.attached_to == o.id
+
+  # "Planeswalkers you control have ...": by printed card type.
+  defp affects?(_game, a, {:your_type, type}, o),
+    do: o.controller == a.controller and type in o.card.types
 
   # "Vehicles you control have menace": by printed subtype.
   defp affects?(_game, a, {:your_subtype, subtype}, o),
