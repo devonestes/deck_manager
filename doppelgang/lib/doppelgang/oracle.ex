@@ -1328,9 +1328,7 @@ defmodule Doppelgang.Oracle do
 
   # "a creature", "another creature", "an artifact or creature": what may be sacrificed,
   # as a target requirement (though nothing is targeted).
-  defp sacrifice_requirement("another " <> what), do: requirement("another target " <> what)
-  defp sacrifice_requirement("an " <> what), do: requirement("target " <> what)
-  defp sacrifice_requirement("a " <> what), do: requirement("target " <> what)
+  defp sacrifice_requirement(phrase), do: requirement(phrase, [:a])
 
   # What's taken from the cards looked at, and where the rest go.
   defp dig(put, rest) do
@@ -3950,19 +3948,7 @@ defmodule Doppelgang.Oracle do
 
   # Which creatures `@each_creature` means, as a requirement (`Doppelgang.Target`), read as
   # a target would be ("other" being other than the source).
-  defp each_creature(text) do
-    phrase =
-      text
-      |> String.replace("each creature other than ~", "each other creature")
-      |> String.replace(~r/^(?:each|all) /, "")
-      |> String.replace("creatures", "creature")
-      |> String.replace_suffix(" your opponents control", " an opponent controls")
-
-    case phrase do
-      "other " <> rest -> requirement("another target " <> rest)
-      _ -> requirement("target " <> phrase)
-    end
-  end
+  defp each_creature(text), do: requirement(text, [:each, :all, nil])
 
   # The object an effect acts on: the index of a target, or :source for the ability's own
   # permanent ("it" with nothing targeted yet).
@@ -3978,21 +3964,14 @@ defmodule Doppelgang.Oracle do
 
   # "Up to one target creature": a target that may be left unchosen (601.2c, 115.1d).
   # "Up to two target creatures": a target for each, each of which may be left out (601.2c),
-  # as `{:each, [index]}` (see `emit/2`).
+  # as `{:each, [index]}` (see `emit/2`). "Two target creatures": two, with one requirement.
   defp object(phrase, ctx) do
-    up_to = Regex.run(~r/^(?:each of )?up to #{@number} (other )?(target .+)$/, phrase)
-    exactly = Regex.run(~r/^(two|three) ()(target .+)$/, phrase)
-
-    case up_to || exactly do
-      [_, n, other, target] ->
-        target =
-          String.replace(target, ~r/\b(creature|artifact|land|permanent|card|player)s\b/, "\\1")
-
-        target = if other == "", do: target, else: "another " <> target
-        n = number(n)
+    case Object.read(phrase) do
+      {:ok, %{determiner: {several, n}} = object} when several in [:up_to, :targets] ->
+        requirement = object_requirement(object, phrase)
+        requirement = if several == :up_to, do: {:up_to, requirement}, else: requirement
         i = length(ctx.targets)
         indices = Enum.to_list(i..(i + n - 1))
-        requirement = if up_to, do: {:up_to, requirement(target)}, else: requirement(target)
 
         ctx = %{
           ctx
@@ -4002,7 +3981,7 @@ defmodule Doppelgang.Oracle do
 
         {if(n == 1, do: i, else: {:each, indices}), ctx}
 
-      nil ->
+      _ ->
         target(phrase, ctx)
     end
   end
@@ -4013,14 +3992,25 @@ defmodule Doppelgang.Oracle do
     {i, if(requirement(phrase) in [:player, :opponent], do: %{ctx | player: i}, else: ctx)}
   end
 
-  # "[another] target [adjectives] [nouns] [qualifiers]", read by `Doppelgang.Oracle.Object`.
-  defp requirement(phrase) do
-    with {:ok, %{determiner: determiner} = object} when determiner in [:target, :any_target] <-
-           Object.read(phrase),
-         {:ok, requirement} <- Object.requirement(object) do
-      requirement
-    else
-      _ -> throw({:unsupported, phrase})
+  # An object phrase as a requirement, read by `Doppelgang.Oracle.Object`: "[another]
+  # target [adjectives] [nouns] [qualifiers]", or with one of `determiners` ("each other
+  # creature you control" is `[:each]`, "another creature" `[:a]`).
+  defp requirement(phrase, determiners \\ [:target, :any_target]) do
+    case Object.read(phrase) do
+      {:ok, %{determiner: determiner} = object} ->
+        if determiner in determiners,
+          do: object_requirement(object, phrase),
+          else: throw({:unsupported, phrase})
+
+      :error ->
+        throw({:unsupported, phrase})
+    end
+  end
+
+  defp object_requirement(object, phrase) do
+    case Object.requirement(object) do
+      {:ok, requirement} -> requirement
+      :error -> throw({:unsupported, phrase})
     end
   end
 end
