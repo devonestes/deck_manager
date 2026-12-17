@@ -106,7 +106,7 @@ defmodule Doppelgang.Oracle do
   # finds where the phrase ends; `requirement/1` reads it, word by word.
   @target_suffix "(?: from your graveyard| from a graveyard| from graveyards| an opponent controls| you control| you don't control| defending player controls" <>
                    "| with (?:total power and toughness|power|mana value) \\d+ or less| with power \\d+ or greater| with mana value X| without flying)"
-  @target "(?:any target|(?:another )?target [a-z, ]*?" <>
+  @target "(?:any target|(?:another )?target (?:non-[A-Z][a-z]+ )?[a-z, ]*?" <>
             "(?:creature|artifact|enchantment|land|permanent|player|opponent|spell or ability|spell|card|planeswalker|Plains|Island|Swamp|Mountain|Forest)" <>
             "#{@target_suffix}*)"
   # "Up to two target creatures", "each of up to two other target creatures": several
@@ -2893,8 +2893,11 @@ defmodule Doppelgang.Oracle do
 
         emit(ctx, {:return_chosen, requirement})
 
-      # A card from a graveyard put onto the battlefield.
-      match = Regex.run(~r/^return (#{@target}) to the battlefield$/, text) ->
+      # A card from a graveyard put onto the battlefield ("put target creature card from a
+      # graveyard onto the battlefield under your control").
+      match =
+          Regex.run(~r/^return (#{@target}) to the battlefield$/, text) ||
+            Regex.run(~r/^put (#{@target}) onto the battlefield under your control$/, text) ->
         {what, ctx} = object(Enum.at(match, 1), ctx)
         emit(ctx, {:return_to_battlefield, what})
 
@@ -3374,6 +3377,15 @@ defmodule Doppelgang.Oracle do
 
       ["card"] when types == [] and filters == [:from_a_graveyard] ->
         {:card_in_a_graveyard, :any}
+
+      # "target non-Dragon creature card from a graveyard".
+      [type, "card"] when graveyard? and not yours? ->
+        limits = List.delete(filters, :from_a_graveyard)
+
+        unless Enum.all?(limits, &match?({:not_subtype, _}, &1)),
+          do: throw({:unsupported, "target " <> Enum.join(nouns, " or ")})
+
+        {:card_in_a_graveyard, card_types.(types ++ [type]), limits}
 
       # "target creature card with mana value 2 or less from your graveyard".
       [type, "card"] when graveyard? ->

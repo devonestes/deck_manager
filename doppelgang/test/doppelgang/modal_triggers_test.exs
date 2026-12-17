@@ -52,4 +52,42 @@ defmodule Doppelgang.ModalTriggersTest do
       refute Enum.any?(s.battlefield, &(&1.card.name == "Bird"))
     end
   end
+
+  describe "Junji, the Midnight Sky" do
+    defp junji_dies(s, p) do
+      {junji, s} = put(s, p, "Junji, the Midnight Sky")
+      s = State.destroy(s, State.permanent(s, junji))
+      pass_until(s, &(&1.pending != nil))
+    end
+
+    test "puts a non-Dragon creature card from any graveyard onto the battlefield under your control" do
+      {s, first, second} = start()
+      {bears, s} = put(s, second, "Grizzly Bears")
+      {_, s} = State.leave_battlefield(s, State.permanent(s, bears), :graveyard)
+      [card] = State.player(s, second).graveyard
+      s = junji_dies(s, first)
+      assert %{kind: :choose_modes} = decision(s)
+      s = act!(s, {:modes, [1]})
+      targets = options(s)
+      assert {:target, {:card, card.id}} in targets
+      # Junji itself is a Dragon.
+      assert length(targets) == 1
+      s = s |> act!({:target, {:card, card.id}}) |> resolve()
+
+      assert [%{controller: ^first, owner: ^second}] =
+               Enum.filter(s.battlefield, &(&1.card.name == "Grizzly Bears"))
+
+      assert life(s, first) == 18
+    end
+
+    test "or each opponent discards two cards and loses 2 life" do
+      {s, first, second} = start()
+      s = junji_dies(s, first)
+      hand = length(State.hand(s, second))
+      s = s |> act!({:modes, [0]}) |> resolve()
+      s = pass_until(s, &(&1.stack == [] and &1.pending == nil))
+      assert length(State.hand(s, second)) == hand - 2
+      assert life(s, second) == 18
+    end
+  end
 end

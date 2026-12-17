@@ -75,3 +75,10 @@ Whenever this creature or another Dragon you control enters, you gain 3 life.
 Claim Territory {2}{G}
 Sorcery — Omen
 Search your library for up to two basic Forest cards, reveal them, put one onto the battlefield tapped and the other into your hand, then shuffle. (Also shuffle this card.)
+
+Junji, the Midnight Sky {3}{B}{B}
+Legendary Creature — Dragon Spirit 5/5
+Flying, menace
+When Junji dies, choose one —
+• Each opponent discards two cards and loses 2 life.
+• Put target non-Dragon creature card from a graveyard onto the battlefield under your control. You lose 2 life.

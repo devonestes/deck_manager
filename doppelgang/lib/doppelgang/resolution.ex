@@ -2339,12 +2339,22 @@ defmodule Doppelgang.Resolution do
   # A card returned from its owner's graveyard to the battlefield, under the control of the
   # effect's controller (it's their graveyard). It enters with its counters (614.1c; X is
   # 0, 107.3).
+  # From whichever graveyard it's in, under the control of the spell's or ability's
+  # controller.
   defp apply_effect(s, {:return_to_battlefield, _}, spell, {:card, id}) do
     p = spell.controller
-    {o, s} = State.move(s, p, :graveyard, id, :battlefield)
+
+    owner =
+      Enum.find(s.order, fn q -> Enum.any?(State.player(s, q).graveyard, &(&1.id == id)) end)
+
+    {o, s} = State.move(s, owner, :graveyard, id, :battlefield)
+    o = %{o | controller: p}
 
     s
-    |> State.update_permanent(o.id, &%{&1 | counters: State.entering_counters(s, o)})
+    |> State.update_permanent(
+      o.id,
+      &%{&1 | controller: p, counters: State.entering_counters(s, o)}
+    )
     |> State.event({:put_onto_battlefield, p, o.card.name, o.id})
   end
 

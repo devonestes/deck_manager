@@ -21,7 +21,8 @@ defmodule Doppelgang.Target do
     * `:creature_card_in_your_graveyard`, `{:card_in_your_graveyard, types}`,
       `{:card_in_your_graveyard, types, filters}` (filters as for a permanent
       that make sense for a card, such as `{:max_mana_value, 3}`), and
-      `{:card_in_a_graveyard, types}`: a card in any player's graveyard (types
+      `{:card_in_a_graveyard, types}` (or with filters, `{:card_in_a_graveyard,
+      types, filters}`): a card in any player's graveyard (types
       `:any` for any card); `types` may include `:permanent` (a permanent card,
       110.4)
     * `{:up_to, requirement}`: "up to one target ..." (601.2c): the
@@ -113,10 +114,14 @@ defmodule Doppelgang.Target do
         do: {:card, o.id}
   end
 
-  def candidates(game, {:card_in_a_graveyard, types}, _caster, _casting, _card) do
+  def candidates(game, {:card_in_a_graveyard, types}, caster, casting, card),
+    do: candidates(game, {:card_in_a_graveyard, types, []}, caster, casting, card)
+
+  def candidates(game, {:card_in_a_graveyard, types, filters}, _caster, _casting, _card) do
     for p <- game.order,
         o <- game.players[p].graveyard,
         card_type?(o.card, types),
+        Enum.all?(filters, &card_holds?(o.card, &1)),
         do: {:card, o.id}
   end
 
@@ -203,6 +208,7 @@ defmodule Doppelgang.Target do
     do: Enum.any?(types, &(&1 in card.types or (&1 == :permanent and Card.permanent?(card))))
 
   defp card_holds?(card, {:max_mana_value, n}), do: Card.mana_value(card) <= n
+  defp card_holds?(card, {:not_subtype, subtype}), do: subtype not in card.subtypes
 
   @doc "Whether `object` is a creature `caster` could target this way (see `permanent?/5`)."
   def creature?(game, object, requirement, caster, source),
