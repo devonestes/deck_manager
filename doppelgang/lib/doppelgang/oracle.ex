@@ -649,9 +649,14 @@ defmodule Doppelgang.Oracle do
         requirement = counted(Enum.at(match, 1), [{:controller, :you}])
         {add(card, :cost_reductions, [{1, {:count, requirement}}]), spell_text, tokens}
 
-      match = Regex.run(~r/^(\w+) and (\w+) spells you cast cost \{(\d+)\} less to cast\.$/, line) ->
+      # "Instant and sorcery spells you cast cost {1} less to cast", "Creature spells ...".
+      match =
+          Regex.run(
+            ~r/^(\w+)(?: and (\w+))? spells you cast cost \{(\d+)\} less to cast\.$/,
+            line
+          ) ->
         [_, a, b, n] = match
-        types = for t <- [a, b], do: known(@types, String.downcase(t), "card type")
+        types = for t <- [a, b], t != "", do: known(@types, String.downcase(t), "card type")
 
         {Map.put(card, :spell_cost_reduction, %{types: types, n: String.to_integer(n)}),
          spell_text, tokens}
@@ -3105,6 +3110,13 @@ defmodule Doppelgang.Oracle do
         ctx = clause("create #{n} #{rest}", ctx)
         {:create_tokens, n, name} = List.last(ctx.effects)
         %{ctx | effects: List.replace_at(ctx.effects, -1, {:create_tapped_tokens, n, name})}
+
+      # "Create a number of 1/1 red Goblin creature tokens equal to ~'s power": X tokens,
+      # X worked out as it resolves.
+      match = Regex.run(~r/^create a number of (.+) equal to (.+)$/, text) ->
+        [_, tokens, amount] = match
+        made = clause("create X #{tokens}", %{ctx | effects: []})
+        %{made | effects: ctx.effects ++ replace_x(made.effects, amount(amount))}
 
       # 506.3: "create two 1/1 white Soldier creature tokens that are tapped and attacking":
       # attacking, though never declared as attackers.

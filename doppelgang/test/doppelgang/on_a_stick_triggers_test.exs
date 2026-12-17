@@ -102,4 +102,25 @@ defmodule Doppelgang.OnAStickTriggersTest do
       assert "Grizzly Bears" in graveyard(s, first)
     end
   end
+
+  describe "amounts and costs" do
+    test "Krenko: a counter first, then as many Goblins as its power then" do
+      {s, first, _second} = start()
+      {krenko, s} = put(s, first, "Krenko, Tin Street Kingpin")
+      s = s |> to_attacks() |> act!({:attack, krenko}) |> act!(:done) |> resolve()
+      goblins = for o <- s.battlefield, o.card.name =~ "Goblin", o.id != krenko, do: o
+      assert length(goblins) == 2
+    end
+
+    test "creature spells you cast cost {1} less (Honest Rutstein)" do
+      {s, first, _second} = start()
+      {_rutstein, s} = put(s, first, "Honest Rutstein")
+      s = lands(s, first, "Forest", 1)
+      {bears, s} = give(s, first, "Grizzly Bears")
+      s = main(s, first)
+      assert {:cast, bears} in options(s)
+      s = s |> cast(bears) |> resolve()
+      assert Enum.any?(s.battlefield, &(&1.card.name == "Grizzly Bears"))
+    end
+  end
 end

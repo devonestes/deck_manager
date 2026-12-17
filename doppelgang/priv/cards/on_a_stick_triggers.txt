@@ -52,3 +52,12 @@ Bloodsoaked Champion {B}
 Creature — Human Warrior 2/1
 This creature can't block.
 Raid — {1}{B}: Return this card from your graveyard to the battlefield. Activate only if you attacked this turn.
+
+Krenko, Tin Street Kingpin {2}{R}
+Legendary Creature — Goblin 1/2
+Whenever Krenko attacks, put a +1/+1 counter on it, then create a number of 1/1 red Goblin creature tokens equal to Krenko's power.
+
+Honest Rutstein {1}{B}{G}
+Legendary Creature — Human Warlock 3/2
+When Honest Rutstein enters, return target creature card from your graveyard to your hand.
+Creature spells you cast cost {1} less to cast.
