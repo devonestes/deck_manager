@@ -27,7 +27,7 @@ defmodule Doppelgang.Oracle do
   new card shows what grammar it needs.
   """
 
-  alias Doppelgang.Oracle.{Object, Words}
+  alias Doppelgang.Oracle.{Object, Trigger, Words}
 
   @numbers Words.numbers()
   @number_word "(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|\\d+|X)"
@@ -1056,11 +1056,15 @@ defmodule Doppelgang.Oracle do
       # stack.
       match = Regex.run(~r/^(?:When|Whenever|At) (.+?), choose one —\n(.+)$/s, line) ->
         [_, event, modes] = match
-        {modes, targets, mode_tokens} = modes(String.split(modes, "\n"), trigger_overrides(event))
+        events = events(event)
+
+        {modes, targets, mode_tokens} =
+          modes(String.split(modes, "\n"), trigger_overrides(events))
+
         effects = Enum.flat_map(modes, & &1.effects)
 
         triggers =
-          for e <- events(event),
+          for e <- events,
               do: e |> trigger(targets, effects) |> Map.merge(%{modes: modes, choose: 1})
 
         {add(card, :triggers, triggers), spell_text, Map.merge(tokens, mode_tokens)}
@@ -1077,14 +1081,15 @@ defmodule Doppelgang.Oracle do
             nil -> {nil, text}
           end
 
-        ctx = effect(text, [], trigger_overrides(event))
+        events = events(event)
+        ctx = effect(text, [], trigger_overrides(events))
 
         # Triggered abilities work only on the battlefield (and the few events read from
         # elsewhere), so one that returns its card from the graveyard can't be read yet.
         if returns_source?(ctx.effects), do: throw({:unsupported, text})
 
         triggers =
-          for e <- events(event) do
+          for e <- events do
             trigger = trigger(e, ctx.targets, ctx.effects)
             if condition, do: Map.put(trigger, :condition, condition), else: trigger
           end
@@ -1795,151 +1800,41 @@ defmodule Doppelgang.Oracle do
   end
 
   # "That player" after "deals combat damage to a player" is the player dealt damage:
-  # with two players, the opponent.
+  # with two players, the opponent; so after "an opponent draws a card", and "whenever a
+  # creature an opponent controls dies, that player loses 2 life".
   # "It" in "when this dies, return it to ..." is the card in the graveyard (400.7);
   # "that card" when an enchanted creature dies is that creature's.
-  defp trigger_overrides(event) do
-    cond do
-      event in ["~ deals combat damage to a player", "an opponent draws a card"] ->
+  defp trigger_overrides(events) do
+    case events do
+      [e] when e in [:combat_damage_to_player, :opponent_draws, :opponent_creature_dies] ->
         %{player: :each_opponent}
 
-      # "Whenever a creature an opponent controls dies, that player loses 2 life": the
-      # opponent.
-      String.contains?(event, " an opponent controls ") ->
-        %{player: :each_opponent}
-
-      event in ["~ dies", "~ is put into a graveyard from the battlefield"] ->
+      [e] when e in [:dies, :put_into_graveyard] ->
         %{it: :source_card}
 
-      event == "enchanted creature dies" ->
+      [:enchanted_dies] ->
         %{it: :enchanted_card}
 
-      event == "equipped creature attacks" ->
+      [:equipped_attacks] ->
         %{it: :attached}
 
       # "It" is the creature the Aura's ability is about; "that much" is the damage.
-      event == "enchanted creature becomes tapped or is dealt damage" ->
+      [:enchanted_becomes_tapped, :enchanted_dealt_damage] ->
         %{it: :subject}
 
-      event in [
-        "~ is dealt damage",
-        "enchanted creature deals damage",
-        "you discard one or more cards"
-      ] ->
+      [e] when e in [:dealt_damage, :enchanted_deals_damage, :you_discard_one_or_more] ->
         %{event_amount: true}
 
-      true ->
+      _ ->
         %{}
     end
   end
 
-  # 603.4: "When/Whenever/At [event], if [condition], [effect]": the ability triggers only
-  # if the condition holds then, and does nothing if it doesn't as it resolves.
-  defp events("~ enters"), do: [:enters]
-  defp events("~ enters untapped"), do: [:enters_untapped]
-  defp events("~ dies"), do: [:dies]
-  defp events("~ is put into a graveyard from the battlefield"), do: [:put_into_graveyard]
-  defp events("enchanted creature dies"), do: [:enchanted_dies]
-  defp events("equipped creature attacks"), do: [:equipped_attacks]
-  defp events("~ or another creature dies"), do: [:creature_dies]
-  defp events("~ leaves the battlefield"), do: [:leaves]
-  defp events("you sacrifice a permanent"), do: [:you_sacrifice]
-  defp events("another creature you control enters"), do: [:another_creature_enters]
-  defp events("you sacrifice another permanent"), do: [:you_sacrifice_another]
-  defp events("~ enters or dies"), do: [:enters, :dies]
-  defp events("~ attacks"), do: [:attacks]
-  defp events("~ enters or attacks"), do: [:enters, :attacks]
-  defp events("~ deals damage to an opponent"), do: [:damage_to_opponent]
-  defp events("the beginning of your upkeep"), do: [:your_upkeep]
-  defp events("the beginning of combat on your turn"), do: [:your_beginning_of_combat]
-  defp events("you cast an instant or sorcery spell"), do: [:you_cast_instant_or_sorcery]
-  defp events("you cast a noncreature spell"), do: [:you_cast_noncreature]
-  defp events("you cast a spell"), do: [:you_cast_spell]
-  defp events("you cast a spell during an opponent's turn"), do: [:you_cast_spell_opponents_turn]
-  defp events("you draw a card"), do: [:you_draw]
-  defp events("you discard a card"), do: [:you_discard]
-  defp events("you cycle or discard another card"), do: [:you_discard]
-  # Once for all the cards discarded at once, "that much" their number.
-  defp events("you discard one or more cards"), do: [:you_discard_one_or_more]
-  # Landfall (an ability word, 207.2c).
-  defp events("a land you control enters"), do: [{:yours_enters, [:land]}]
-  defp events("you cycle ~"), do: [:cycle]
-  defp events("~ deals combat damage to a player"), do: [:combat_damage_to_player]
-  defp events("you cast a spell that targets ~"), do: [:targeted_by_your_spell]
-  defp events("one or more +1/+1 counters are put on ~"), do: [:p1p1_counters_put]
-  defp events("~ is dealt damage"), do: [:dealt_damage]
-  defp events("you cast ~"), do: [:cast_self]
-  defp events("you cast ~ and when ~ dies"), do: [:cast_self, :dies]
-  defp events("~ enters or leaves the battlefield"), do: [:enters, :leaves]
-  defp events("~ exploits a creature"), do: [:exploits]
-
-  defp events("you sacrifice a Treasure"), do: [{:you_sacrifice, {:subtype, :treasure}}]
-
-  defp events("you sacrifice another Eldrazi"),
-    do: [{:you_sacrifice_another, {:subtype, :eldrazi}}]
-
-  # "Whenever this creature or another Dragon you control enters". "Whenever this creature
-  # or another creature or planeswalker you control dies": planeswalkers aren't in the
-  # engine.
-  defp events("~ or another " <> rest = event) do
-    case Regex.run(~r/^([A-Z]\w+) you control enters$/, rest) do
-      [_, subtype] ->
-        subtype = known(@subtypes, String.downcase(subtype), "subtype")
-        [:enters, {:another_creature_enters, {:subtype, subtype}}]
-
-      nil
-      when rest in ["creature you control dies", "creature or planeswalker you control dies"] ->
-        [:dies, :another_creature_you_control_dies]
-
-      nil ->
-        throw({:unsupported, event})
-    end
-  end
-
-  defp events("another artifact you control enters"), do: [{:another_enters, [:artifact]}]
-
-  defp events("another creature you control with power 2 or less enters"),
-    do: [{:another_creature_enters, {:max_power, 2}}]
-
-  defp events("the beginning of your end step"), do: [:your_end_step]
-  defp events("enchanted creature deals damage"), do: [:enchanted_deals_damage]
-  # Each end step, whoever's turn it is (513.1).
-  defp events("the beginning of the end step"), do: [:end_step]
-  defp events("the beginning of each end step"), do: [:end_step]
-  # Each upkeep, whoever's turn it is (503.1).
-  defp events("the beginning of each upkeep"), do: [:upkeep]
-
-  defp events("enchanted creature becomes tapped or is dealt damage"),
-    do: [:enchanted_becomes_tapped, :enchanted_dealt_damage]
-
-  defp events("an opponent is dealt noncombat damage"), do: [:opponent_dealt_noncombat_damage]
-  defp events("another creature dies"), do: [:another_creature_dies]
-  # Once for each card drawn (121.2).
-  defp events("an opponent draws a card"), do: [:opponent_draws]
-  defp events("another creature you control dies"), do: [:another_creature_you_control_dies]
-  defp events("a creature an opponent controls dies"), do: [:opponent_creature_dies]
-
-  defp events("a creature you control with power " <> rest) do
-    case Regex.run(~r/^(\d+) or less attacks$/, rest) do
-      [_, n] -> [{:your_creature_attacks, {:max_power, String.to_integer(n)}}]
-      nil -> throw({:unsupported, "a creature you control with power " <> rest})
-    end
-  end
-
-  # "Whenever an artifact creature you control deals combat damage to a player": each one
-  # that does. "Whenever one or more Ninja or Rogue creatures you control deal combat
-  # damage to a player": once for all those that deal it at once (510.2).
+  # 603.1: the events a triggered ability triggers on (`Doppelgang.Oracle.Trigger`).
   defp events(event) do
-    with [_, subject] <-
-           Regex.run(~r/^(.+) you control deals? combat damage to a player$/, event),
-         {:ok, %{determiner: determiner} = object} when determiner in [:a, :one_or_more] <-
-           Object.read(subject),
-         {:ok, requirement} <- Object.requirement(object) do
-      if determiner == :a,
-        do: [{:yours_deal_combat_damage_to_player, requirement}],
-        else: [{:one_or_more_yours_deal_combat_damage_to_player, requirement}]
-    else
-      _ -> throw({:unsupported, event})
+    case Trigger.read(event) do
+      {:ok, events} -> events
+      :error -> throw({:unsupported, event})
     end
   end
 
