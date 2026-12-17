@@ -179,7 +179,8 @@ defmodule Doppelgang.Rules do
              :convoke,
              :return,
              :choose,
-             :remove_counters
+             :remove_counters,
+             :remove_counter
            ],
       do: Casting.apply(s, action)
 

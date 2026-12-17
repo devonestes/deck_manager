@@ -769,4 +769,51 @@ defmodule Doppelgang.OnAStickR3RestATest do
       assert named(s, "Robot") == []
     end
   end
+
+  describe "Iron Spider, Stark Upgrade" do
+    test "{T}: a +1/+1 counter on each artifact creature you control" do
+      {s, first, second} = start()
+      {spider, s} = put(s, first, "Iron Spider, Stark Upgrade")
+      {apprentice, s} = put(s, first, "Iron Apprentice", counters: %{p1p1: 1})
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {theirs, s} = put(s, second, "Iron Apprentice", counters: %{p1p1: 1})
+      s = main(s, first)
+      s = s |> act!({:activate, spider, 0}) |> resolve()
+      assert State.permanent(s, spider).counters[:p1p1] == 1
+      assert State.permanent(s, apprentice).counters[:p1p1] == 2
+      assert State.permanent(s, bears).counters == %{}
+      assert State.permanent(s, theirs).counters[:p1p1] == 1
+    end
+
+    test "removing two +1/+1 counters from among your artifacts draws a card" do
+      {s, first, _second} = start()
+      s = lands(s, first, "Plains", 2)
+      {spider, s} = put(s, first, "Iron Spider, Stark Upgrade", counters: %{p1p1: 1})
+      {apprentice, s} = put(s, first, "Iron Apprentice", counters: %{p1p1: 2})
+      s = main(s, first)
+      before = hand_size(s, first)
+      assert {:activate, spider, 1} in options(s)
+      s = act!(s, {:activate, spider, 1})
+      assert %{kind: :remove_counter_cost, options: options} = decision(s)
+
+      assert Enum.sort(options) ==
+               Enum.sort([{:remove_counter, spider}, {:remove_counter, apprentice}])
+
+      s = act!(s, {:remove_counter, apprentice})
+      s = s |> act!({:remove_counter, apprentice}) |> pay() |> resolve()
+      assert hand_size(s, first) == before + 1
+      # A 0/0 with no counters left.
+      refute on_battlefield?(s, apprentice)
+      assert State.permanent(s, spider).counters[:p1p1] == 1
+    end
+
+    test "not with only one counter among them" do
+      {s, first, _second} = start()
+      s = lands(s, first, "Plains", 2)
+      {spider, s} = put(s, first, "Iron Spider, Stark Upgrade", counters: %{p1p1: 1})
+      {_bears, s} = put(s, first, "Grizzly Bears", counters: %{p1p1: 2})
+      s = main(s, first)
+      refute {:activate, spider, 1} in options(s)
+    end
+  end
 end

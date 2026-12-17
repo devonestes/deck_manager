@@ -469,8 +469,8 @@ defmodule Doppelgang.Casting do
   # Tapping, discarding, exiling or returning as a cost; tapping, exiling or returning a
   # permanent only if what's left pays the mana.
   def decision(%State{pending: {:casting, p, id, [{:cost, kind, _} = choice | _], cost}} = s)
-      when kind in [:tap, :discard, :exile, :return, :choose] do
-    ids = choosable(s, p, choice, source_of(s, id), nil)
+      when kind in [:tap, :discard, :exile, :return, :choose, :remove_counter] do
+    ids = s |> choosable(p, choice, source_of(s, id), nil) |> Enum.uniq()
 
     ids =
       if kind in [:tap, :exile, :return],
@@ -758,6 +758,7 @@ defmodule Doppelgang.Casting do
   defp choice({:return_a, r}), do: {:cost, :return, r}
   defp choice({:choose_a, r}), do: {:cost, :choose, r}
   defp choice({:remove_counters, :any, n}), do: {:cost, :remove_counters, n}
+  defp choice({:remove_counter_a, kind, r}), do: {:cost, :remove_counter, {kind, r}}
   defp choice(_cost), do: nil
 
   # A spell's costs paid as it's cast (601.2h): those that need a choice, then life.
@@ -803,6 +804,16 @@ defmodule Doppelgang.Casting do
         o.controller == p,
         not o.tapped,
         Target.matches?(s, o, r, p, source),
+        do: o.id
+  end
+
+  # "Remove two +1/+1 counters from among artifacts you control": each that fits, once for
+  # each such counter on it (so two from one artifact is two choices).
+  defp choosable(s, p, {:cost, :remove_counter, {kind, r}}, source, _self) do
+    for o <- s.battlefield,
+        o.controller == p,
+        Target.matches?(s, o, r, p, source),
+        _ <- 1..Map.get(o.counters, kind, 0)//1,
         do: o.id
   end
 
@@ -1171,6 +1182,16 @@ defmodule Doppelgang.Casting do
     s
     |> State.tap(target)
     |> State.event({:crew, p, target})
+    |> continue(p, id, rest, cost)
+  end
+
+  def apply(
+        %State{pending: {:casting, p, id, [{:cost, :remove_counter, {kind, _}} | rest], cost}} =
+          s,
+        {:remove_counter, o}
+      ) do
+    s
+    |> Doppelgang.Activation.remove_counters(o, kind, 1)
     |> continue(p, id, rest, cost)
   end
 

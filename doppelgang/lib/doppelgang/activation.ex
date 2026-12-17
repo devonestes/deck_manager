@@ -6,7 +6,9 @@ defmodule Doppelgang.Activation do
   [requirement], effects: [effect]}` in a card's `abilities`. Cost parts:
   `:tap` ({T}), `:sacrifice` (sacrifice this permanent), `{:life, n}` (pay
   n life, 119.4), `{:remove_counters, kind, n}` (from the permanent itself;
-  kind `:any` for "a counter") and `{:mana, symbols}`. `step` limits it to
+  kind `:any` for "a counter"), `{:remove_counter_a, kind, requirement}` (one
+  counter from one of theirs that fits, a choice: "remove two +1/+1 counters
+  from among artifacts you control" is two) and `{:mana, symbols}`. `step` limits it to
   one step ("Activate only during the end of combat step"). Effects are as for spells (`Doppelgang.Card`); `:source` as
   the target index means the ability's source itself ("this creature gets
   +1/+1").
@@ -123,6 +125,9 @@ defmodule Doppelgang.Activation do
   defp payable?(s, p, o, {kind, _} = cost, _except)
        when kind in [:sacrifice_a, :tap_a, :discard_a, :exile_a, :return_a, :choose_a],
        do: Casting.can_pay?(s, p, [cost], o.id, o.id)
+
+  defp payable?(s, p, o, {:remove_counter_a, _, _} = cost, _except),
+    do: Casting.can_pay?(s, p, [cost], o.id, o.id)
 
   defp payable?(s, p, o, {:tap_a, _} = cost, _except),
     do: Casting.can_sacrifice?(s, p, [cost], o.id)

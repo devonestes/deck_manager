@@ -1964,6 +1964,14 @@ defmodule Doppelgang.Oracle do
         kind = if kind in [[], [""]], do: :any, else: counter_kind(hd(kind))
         {:remove_counters, kind, number(n)}
 
+      # "Remove two +1/+1 counters from among artifacts you control": one cost part for each
+      # counter, each from any of them.
+      match =
+          Regex.run(~r/^Remove #{@number} (\S+) counters? from among (.+)$/, part) ->
+        [_, n, kind, what] = match
+        requirement = requirement(what, [nil])
+        List.duplicate({:remove_counter_a, counter_kind(kind), requirement}, number(n))
+
       # "Sacrifice two Mountains", "Sacrifice three creatures": one cost part for each.
       match = Regex.run(~r/^Sacrifice #{@number} (\w+)s$/, part) ->
         [_, n, what] = match
