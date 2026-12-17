@@ -12,7 +12,7 @@ defmodule Doppelgang.Mana do
   of each step either way. Revisit if such a card is added.
   """
 
-  alias Doppelgang.{Activation, Card, Characteristics, Condition, State}
+  alias Doppelgang.{Activation, Card, Characteristics, Condition, State, Target}
 
   @colours ~w(W U B R G)a
 
@@ -218,13 +218,13 @@ defmodule Doppelgang.Mana do
   defp effective(s, object, ability, extras) do
     extras = if Card.land?(object.card), do: extras, else: []
 
-    case produced(s, ability, extras) do
+    case produced(s, object, ability, extras) do
       add when add == %{} -> nil
       add -> %{ability | add: add}
     end
   end
 
-  defp produced(s, ability, extras) do
+  defp produced(s, object, ability, extras) do
     add =
       case Map.get(ability, :per) do
         nil ->
@@ -232,6 +232,11 @@ defmodule Doppelgang.Mana do
 
         {:subtype, type} ->
           n = Enum.count(s.battlefield, &(type in &1.card.subtypes))
+          for {colour, k} <- ability.add, n > 0, into: %{}, do: {colour, k * n}
+
+        # "Add {G} for each creature you control".
+        {:count, requirement} ->
+          n = Enum.count(s.battlefield, &Target.matches?(s, &1, requirement, object.controller))
           for {colour, k} <- ability.add, n > 0, into: %{}, do: {colour, k * n}
       end
 
