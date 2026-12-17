@@ -170,15 +170,39 @@ defmodule Mix.Tasks.Doppelgang.Generalise do
       %{decks: decks} ->
         lists = decks |> Enum.map(& &1.cards) |> List.to_tuple()
 
+        # One stream for all of them, the slow table-bot games first, so no worker idles
+        # waiting on the last long game.
+        jobs =
+          Enum.map(matches(seed, config.table_games, 900_000), &{:table, &1}) ++
+            Enum.map(matches(seed, config.net_games, 800_000), &{:net, &1}) ++
+            Enum.map(deck_games(seed, config), &{:games, &1})
+
+        played =
+          jobs
+          |> run_all(config, fn
+            {:table, play} ->
+              match_game(lists, play, @table_bot)
+
+            {:net, play} ->
+              match_game(lists, play, @net_bot)
+
+            {:games, {first, second, game_seed}} ->
+              recorded(lists, first, second, game_seed, config.every)
+          end)
+          |> Enum.zip_with(jobs, fn result, {kind, play} ->
+            {kind, Map.merge(described(play), result)}
+          end)
+          |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+
         %{
           seed: seed,
           error: nil,
           distinct: cards |> Enum.uniq_by(& &1.name) |> length(),
           pool: length(cards),
           decks: decks,
-          games: deck_games(seed, lists, config),
-          table: matches(seed, lists, config.table_games, 900_000, @table_bot, config),
-          net: matches(seed, lists, config.net_games, 800_000, @net_bot, config)
+          games: Map.get(played, :games, []),
+          table: Map.get(played, :table, []),
+          net: Map.get(played, :net, [])
         }
     end
   end
@@ -203,24 +227,21 @@ defmodule Mix.Tasks.Doppelgang.Generalise do
     %{decks: decks}
   end
 
-  # The round robin, with positions recorded.
-  defp deck_games(seed, lists, config) do
+  # The round robin, played with positions recorded: `{first, second, seed}`.
+  defp deck_games(seed, config) do
     pairs = for a <- 0..7, b <- (a + 1)..7//1, do: {a, b}
 
-    plays =
-      for {a, b} <- Enum.take(pairs, config.pairs), g <- 1..config.games//1 do
-        game_seed = seed * 1_000_000 + a * 10_000 + b * 100 + g
-        if rem(g, 2) == 1, do: {a, b, game_seed}, else: {b, a, game_seed}
-      end
-
-    plays
-    |> run_all(config, fn {first, second, game_seed} ->
-      recorded(lists, first, second, game_seed, config.every)
-    end)
-    |> Enum.zip_with(plays, fn result, {first, second, game_seed} ->
-      Map.merge(%{first: first, second: second, seed: game_seed}, result)
-    end)
+    for {a, b} <- Enum.take(pairs, config.pairs), g <- 1..config.games//1 do
+      game_seed = seed * 1_000_000 + a * 10_000 + b * 100 + g
+      if rem(g, 2) == 1, do: {a, b, game_seed}, else: {b, a, game_seed}
+    end
   end
+
+  defp described({first, second, game_seed}),
+    do: %{first: first, second: second, seed: game_seed}
+
+  defp described({mine, theirs, seat, game_seed}),
+    do: %{bot_deck: mine, other_deck: theirs, bot_seat: seat, seed: game_seed}
 
   defp recorded(lists, first, second, game_seed, every) do
     decks = [elem(lists, first), elem(lists, second)]
@@ -293,11 +314,11 @@ defmodule Mix.Tasks.Doppelgang.Generalise do
   defp packed(state, player),
     do: for(f <- Value.features(state, player), into: <<>>, do: <<f * 1.0::float-32-native>>)
 
-  # `n` games of a bot against the plain agent: pairs of decks, each played four times (the bot
-  # with each deck, going first and second).
-  defp matches(_seed, _lists, 0, _offset, _bot, _config), do: []
+  # `n` games of a bot against the plain agent, `{bot's deck, other deck, bot's seat, seed}`:
+  # pairs of decks, each played four times (the bot with each deck, as player 0 and 1).
+  defp matches(_seed, 0, _offset), do: []
 
-  defp matches(seed, lists, n, offset, bot, config) do
+  defp matches(seed, n, offset) do
     rng = :rand.seed_s(:exsss, {seed, offset, 5})
     pairs = for a <- 0..7, b <- (a + 1)..7//1, do: {a, b}
 
@@ -309,18 +330,11 @@ defmodule Mix.Tasks.Doppelgang.Generalise do
 
     order = keyed |> Enum.sort() |> Enum.map(&elem(&1, 1))
 
-    plays =
-      for i <- 0..(n - 1) do
-        {a, b} = Enum.at(order, rem(div(i, 4), length(order)))
-        {mine, theirs} = if rem(i, 4) < 2, do: {a, b}, else: {b, a}
-        {mine, theirs, rem(i, 2), seed * 1_000_000 + offset + i}
-      end
-
-    plays
-    |> run_all(config, fn play -> match_game(lists, play, bot) end)
-    |> Enum.zip_with(plays, fn result, {mine, theirs, seat, game_seed} ->
-      Map.merge(%{bot_deck: mine, other_deck: theirs, bot_seat: seat, seed: game_seed}, result)
-    end)
+    for i <- 0..(n - 1) do
+      {a, b} = Enum.at(order, rem(div(i, 4), length(order)))
+      {mine, theirs} = if rem(i, 4) < 2, do: {a, b}, else: {b, a}
+      {mine, theirs, rem(i, 2), seed * 1_000_000 + offset + i}
+    end
   end
 
   defp match_game(lists, {mine, theirs, seat, game_seed}, bot) do
@@ -675,14 +689,14 @@ defmodule Mix.Tasks.Doppelgang.Generalise do
     width = 34
 
     header =
-      String.pad_trailing("", 44) <>
+      String.pad_trailing("", 48) <>
         Enum.map_join(summaries, "", fn {cube, _} ->
           String.pad_trailing(Cube.title(cube), width)
         end)
 
     lines =
       for {section, label} = key <- keys do
-        String.pad_trailing("#{section}: #{label}", 44) <>
+        String.pad_trailing("#{section}: #{label}", 48) <>
           Enum.map_join(summaries, "", fn {cube, _} ->
             String.pad_trailing(Map.get(values[cube], key, "-"), width)
           end)
