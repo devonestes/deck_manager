@@ -1578,6 +1578,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:sacrifice, i}), do: i
   defp target_index({:sacrifice_at, _when}), do: :source
   defp target_index({:at_end, _effects, i}), do: i
+  defp target_index({:become_copy, _what, _except, _until, i}), do: i
   defp target_index({:end_delayed}), do: :source
   defp target_index({:exploit}), do: :you
   defp target_index({:impulse, _n, _until, _what}), do: :you
@@ -1948,6 +1949,20 @@ defmodule Doppelgang.Resolution do
   end
 
   # 603.7: a delayed triggered ability, "sacrifice it at end of combat" (decayed).
+  # 707.2, 611.2: it becomes a copy of an object (as it last existed, if it's gone), for as
+  # long as the effect lasts (`Object.copy_until`).
+  defp apply_effect(s, {:become_copy, what, except, until, _}, spell, {:permanent, id}) do
+    case copied(s, spell, what) do
+      nil ->
+        s
+
+      card ->
+        State.update_permanent(s, id, fn o ->
+          %{o | card: Copy.become(o, card, except), copy_until: until}
+        end)
+    end
+  end
+
   # 603.7: a delayed triggered ability for this permanent, at the beginning of the next end
   # step (`Object.at_end`); `{:end_delayed}` begins its effects, so it triggers once.
   defp apply_effect(s, {:at_end, effects, _}, _spell, {:permanent, id}),
@@ -2849,10 +2864,19 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  # A target still on the battlefield must still be legal; one this ability moved ("exile
+  # target creature ... copies of it") is copied as it last existed.
   defp copied_target(s, spell, i) do
     case Enum.at(spell.targets, i) do
-      {:permanent, id} = target -> if legal_target?(s, spell, i, target), do: id
-      _ -> nil
+      {:permanent, id} = target ->
+        cond do
+          State.permanent(s, id) -> if legal_target?(s, spell, i, target), do: id
+          Map.has_key?(s.last_known, id) -> id
+          true -> nil
+        end
+
+      _ ->
+        nil
     end
   end
 

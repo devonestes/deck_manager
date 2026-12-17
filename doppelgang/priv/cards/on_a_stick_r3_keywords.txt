@@ -137,3 +137,8 @@ Enchantment Creature — Insect Monk 1/1
 Bestow {1}{G}
 Enchanted creature gets +1/+1.
 Landfall — Whenever a land you control enters, you may pay {1}{G} if this permanent is attached to a creature you control. If you do, create a token that's a copy of that creature. If you didn't create a token this way, create a 1/1 green Insect creature token.
+
+Niko, Light of Hope {2}{W}{U}
+Legendary Creature — Human Wizard 3/4
+When Niko enters, create two Shard tokens. (They're enchantments with "{2}, Sacrifice this token: Scry 1, then draw a card.")
+{2}, {T}: Exile target nonlegendary creature you control. Shards you control become copies of it until the next end step. Return it to the battlefield under its owner's control at the beginning of the next end step.

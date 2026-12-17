@@ -6,7 +6,7 @@ defmodule Doppelgang.Turn do
   to make or the game is over.
   """
 
-  alias Doppelgang.{Card, Characteristics, Combat, State, Target, Triggers}
+  alias Doppelgang.{Card, Characteristics, Combat, Copy, State, Target, Triggers}
 
   @steps [
     :untap,
@@ -78,7 +78,23 @@ defmodule Doppelgang.Turn do
       # 514.3a: players had priority in the cleanup step, so another one follows.
       _ when s.step == :cleanup -> enter(s, :cleanup)
       nil -> begin_turn(s, State.next_player(s, s.active))
+      :end -> s |> end_copies(:end_step) |> enter(:end)
       step -> enter(s, step)
+    end
+  end
+
+  # 707.2: copy effects that last until now end; each copy is its own card again.
+  defp end_copies(s, until) do
+    if Enum.any?(s.battlefield, &(&1.copy_until == until)) do
+      State.put_battlefield(
+        s,
+        Enum.map(s.battlefield, fn
+          %{copy_until: ^until} = o -> %{o | card: Copy.original(o.card), copy_until: nil}
+          o -> o
+        end)
+      )
+    else
+      s
     end
   end
 
@@ -185,6 +201,8 @@ defmodule Doppelgang.Turn do
   # gained until end of turn goes back (layer 2): the permanent's controller changes, so
   # it's summoning sick until its controller's next turn (302.6).
   def finish_cleanup(%State{} = s) do
+    s = end_copies(s, :end_of_turn)
+
     battlefield =
       for o <- s.battlefield, do: %{o | damage: 0, deathtouched: false, saddled: false}
 

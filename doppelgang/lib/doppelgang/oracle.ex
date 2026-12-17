@@ -3182,6 +3182,32 @@ defmodule Doppelgang.Oracle do
         i = length(ctx.targets)
         %{ctx | targets: ctx.targets ++ [:player]} |> emit({:exile_graveyard, i})
 
+      # 707.2, 611.2: "~ becomes a copy of target creature", "Shards you control become
+      # copies of it until the next end step" (`Doppelgang.Copy`).
+      match = Regex.run(~r/^(.+?) becomes? (a copy of .+|copies of .+)$/, text) ->
+        [_, who, copy] = match
+
+        {of, except, until} =
+          case Copy.read(Lexer.lex(copy)) do
+            {:ok, of, except, []} -> {of, except, nil}
+            {:ok, of, except, rest} -> {of, except, copy_until(rest, text)}
+            :error -> throw({:unsupported, text})
+          end
+
+        {what, ctx} =
+          case acted_on(of, ctx, text) do
+            {:ok, what, ctx} -> {what, ctx}
+            _ -> throw({:unsupported, text})
+          end
+
+        action = {:become_copy, what, except, until, :each}
+
+        case acted_on(subject(who), ctx, text) do
+          {:ok, i, ctx} -> emit(ctx, put_elem(action, 4, i))
+          {:all, requirement, ctx} -> each(ctx, requirement, [action])
+          _ -> throw({:unsupported, text})
+        end
+
       # 603.7: "sacrifice it at the beginning of the next end step", "at the beginning of
       # the next end step, sacrifice that token unless ...": a delayed triggered ability for
       # what "it" is (`{:at_end, effects, what}`, its effects acting on it as `:source`).
@@ -3279,7 +3305,7 @@ defmodule Doppelgang.Oracle do
          Regex.run(
            ~r/^return (it|that card|those cards) to the battlefield under (its owner's|their owners'|your) control( at the beginning of the next end step)?$/,
            text
-         )) && match?([{:exile, _} | _], Enum.reverse(ctx.effects)) ->
+         )) && Enum.any?(ctx.effects, &match?({:exile, i} when is_integer(i), &1)) ->
         [_, those, whose | later] = match
 
         kind =
@@ -3291,12 +3317,23 @@ defmodule Doppelgang.Oracle do
           end
 
         n = if those == "those cards", do: length(ctx.targets), else: 1
-        {kept, exiled} = Enum.split(ctx.effects, -n)
 
-        unless Enum.all?(exiled, &match?({:exile, i} when is_integer(i), &1)),
-          do: throw({:unsupported, text})
+        # The last n cards exiled ("Exile target creature. Shards you control become copies
+        # of it ... Return it ...": what was said between them stays where it was).
+        exiled =
+          ctx.effects
+          |> Enum.with_index()
+          |> Enum.filter(&match?({{:exile, i}, _} when is_integer(i), &1))
+          |> Enum.take(-n)
 
-        %{ctx | effects: kept ++ for({:exile, i} <- exiled, do: {kind, i})}
+        if length(exiled) != n, do: throw({:unsupported, text})
+
+        effects =
+          Enum.reduce(exiled, ctx.effects, fn {{:exile, i}, k}, effects ->
+            List.replace_at(effects, k, {kind, i})
+          end)
+
+        %{ctx | effects: effects}
 
       # 613.1d: "~ becomes a 2/2 Golem artifact creature until end of turn", "until end of
       # turn, ~ becomes a Dragon with base power and toughness 4/4, flying, and haste".
@@ -3555,6 +3592,8 @@ defmodule Doppelgang.Oracle do
     "Food" => "Food\nArtifact — Food\n{2}, {T}, Sacrifice this artifact: You gain 3 life.",
     "Blood" =>
       "Blood\nArtifact — Blood\n{1}, {T}, Discard a card, Sacrifice this artifact: Draw a card.",
+    "Shard" =>
+      "Shard\nEnchantment — Shard\n{2}, Sacrifice this enchantment: Scry 1, then draw a card.",
     "Map" =>
       "Map\nArtifact — Map\n{1}, {T}, Sacrifice this artifact: Target creature you control explores. Activate only as a sorcery."
   }
@@ -4099,6 +4138,30 @@ defmodule Doppelgang.Oracle do
   # `actions`, on one object (their target `:each`), on every object that fits the
   # requirement (see `Doppelgang.Card`).
   defp each(ctx, requirement, actions), do: emit(ctx, {:each, requirement, actions})
+
+  # What becomes a copy: "~", "it", or an object phrase.
+  defp subject(text) do
+    case Lexer.lex(text) do
+      [:self] -> {:ref, :self}
+      [{:word, "it"}] -> {:ref, :it}
+      tokens -> with({:ok, object} <- Object.read(tokens), do: object, else: (_ -> nil))
+    end
+  end
+
+  # How long a copy effect lasts: "until the next end step" (its beginning), or "until end
+  # of turn".
+  defp copy_until(tokens, text) do
+    case tokens do
+      [{:word, "until"}, {:word, "the"}, {:word, "next"}, {:word, "end"}, {:word, "step"}] ->
+        :end_step
+
+      [{:word, "until"}, {:word, "end"}, {:word, "of"}, {:word, "turn"}] ->
+        :end_of_turn
+
+      _ ->
+        throw({:unsupported, text})
+    end
+  end
 
   # 107.3: X, the value chosen as it was cast, unless "where X is ..." says otherwise.
   defp effect_amount(n) when is_integer(n), do: n

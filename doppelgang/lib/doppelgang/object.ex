@@ -112,7 +112,8 @@ defmodule Doppelgang.Object do
     saddled: false,
     copy_choice: nil,
     paid: %{},
-    at_end: []
+    at_end: [],
+    copy_until: nil
   ]
 
   @type t :: %__MODULE__{}

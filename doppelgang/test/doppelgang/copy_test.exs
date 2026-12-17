@@ -192,4 +192,24 @@ defmodule Doppelgang.CopyTest do
       assert [_] = named(s, "Insect")
     end
   end
+
+  describe "Niko, Light of Hope" do
+    test "Shards are copies of the exiled creature until the next end step, when it returns" do
+      {s, first, _} = start()
+      {niko, s} = put(s, first, "Niko, Light of Hope")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {shard, s} = put(s, first, "Plains")
+      s = State.update_permanent(s, shard, &%{&1 | card: Card.token("Shard"), token: true})
+      s = lands(s, first, "Plains", 2)
+      s = s |> main(first) |> act!({:activate, niko, 0}) |> act!({:target, {:permanent, bears}})
+      s = s |> pay() |> resolve()
+      refute on_battlefield?(s, bears)
+      copy = State.permanent(s, shard)
+      assert copy.card.name == "Grizzly Bears" and Card.creature?(copy.card)
+      s = pass_until(s, &(&1.step == :end))
+      assert State.permanent(s, shard).card.name == "Shard"
+      s = resolve(s)
+      assert [_] = named(s, "Grizzly Bears")
+    end
+  end
 end
