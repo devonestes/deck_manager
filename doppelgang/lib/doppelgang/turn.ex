@@ -213,6 +213,7 @@ defmodule Doppelgang.Turn do
   # source remains on the battlefield (611.2b).
   defp lasting?(%{until: {:next_turn, _}}), do: true
   defp lasting?(%{until: {:leaves, _}}), do: true
+  defp lasting?(%{until: :indefinite}), do: true
   defp lasting?(_effect), do: false
 
   defp end_turn(s) do

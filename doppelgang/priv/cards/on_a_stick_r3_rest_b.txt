@@ -76,3 +76,8 @@ Skyclave Apparition {1}{W}{W}
 Creature — Kor Spirit 2/2
 When this creature enters, exile up to one target nonland, nontoken permanent you don't control with mana value 4 or less.
 When this creature leaves the battlefield, the exiled card's owner creates an X/X blue Illusion creature token, where X is the mana value of the exiled card.
+
+Olivia, Mobilized for War {1}{B}{R}
+Legendary Creature — Vampire Knight 3/3
+Flying
+Whenever another creature you control enters, you may discard a card. If you do, put a +1/+1 counter on that creature, it gains haste until end of turn, and it becomes a Vampire in addition to its other types.

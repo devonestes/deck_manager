@@ -1562,7 +1562,7 @@ defmodule Doppelgang.Oracle do
     text = String.replace(text, ~r/ named [A-Z][\w ]*$/, "")
 
     case Regex.run(
-           ~r/^an? (?:(\d+)\/(\d+) )?((?:(?:white|blue|black|red|green|and) )*)([A-Z]\w*) ((?:artifact )?creature)?\s*(?:with base power and toughness (\d+)\/(\d+))?(?:, (.+))?$/,
+           ~r/^an? (?:(\d+)\/(\d+) )?((?:(?:white|blue|black|red|green|and) )*)([A-Z]\w*)(?: ((?:artifact )?creature))?\s*(?:with base power and toughness (\d+)\/(\d+))?(?:, (.+))?$/,
            text
          ) do
       [_, p, t, colours, subtype | rest] ->
@@ -1589,6 +1589,7 @@ defmodule Doppelgang.Oracle do
         |> then(&if colours != [], do: Map.put(&1, :colours, colours), else: &1)
         |> then(fn m ->
           cond do
+            types == nil and keep? -> Map.put(m, :add_subtypes, [subtype])
             types == nil -> Map.put(m, :set_subtypes, [subtype])
             keep? -> Map.merge(m, %{add_types: types, add_subtypes: [subtype]})
             true -> Map.merge(m, %{set_types: types, set_subtypes: [subtype]})
@@ -2664,7 +2665,7 @@ defmodule Doppelgang.Oracle do
         :clauses ->
           sentence
           |> String.split(
-            ~r/,? then |,? and (?=you |draws? |loses? |gains? \d|discards? |tap |put an? stun counter )/
+            ~r/,? then |,? and (?=you |draws? |loses? |gains? \d|discards? |tap |put an? stun counter )|,(?: and)? (?=it (?:gains|becomes) )/
           )
           |> Enum.reduce(ctx, &clause(may(&1), &2))
 
@@ -3087,6 +3088,12 @@ defmodule Doppelgang.Oracle do
           do: throw({:unsupported, text})
 
         %{ctx | effects: kept ++ for({:exile, i} <- exiled, do: {kind, i})}
+
+      # 611.2a, 613.1d: "it becomes a Vampire in addition to its other types", for good.
+      match = Regex.run(~r/^(.+?) becomes (.+ in addition to its other types)$/, text) ->
+        [_, what, becomes] = match
+        {what, ctx} = object(what, ctx)
+        emit(ctx, {:become, Map.put(becomes(becomes), :until, :indefinite), what})
 
       # 613.1d: "~ becomes a 2/2 Golem artifact creature until end of turn", "until end of
       # turn, ~ becomes a Dragon with base power and toughness 4/4, flying, and haste".

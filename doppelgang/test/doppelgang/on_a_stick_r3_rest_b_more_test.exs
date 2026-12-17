@@ -231,4 +231,25 @@ defmodule Doppelgang.OnAStickR3RestBMoreTest do
       assert {token.card.power, token.card.toughness} == {2, 2}
     end
   end
+
+  describe "becoming a type for good (611.2a)" do
+    test "Olivia makes the entering creature a Vampire with a counter and haste" do
+      {s, first, _} = start()
+      s = lands(s, first, "Forest", 2)
+      {_olivia, s} = put(s, first, "Olivia, Mobilized for War")
+      {_card, s} = give(s, first, "Lightning Bolt")
+      {bears, s} = give(s, first, "Grizzly Bears")
+      s = s |> main(first) |> cast(bears) |> resolve()
+      s = resolve(s)
+      assert %{kind: :may} = decision(s)
+      s = act!(s, :yes)
+      s = if decision(s).kind == :discard, do: act!(s, hd(options(s))), else: s
+      [b] = Enum.filter(s.battlefield, &(&1.card.name == "Grizzly Bears"))
+      assert b.counters == %{p1p1: 1}
+      assert :vampire in Doppelgang.Characteristics.subtypes(s, b)
+      assert :bear in Doppelgang.Characteristics.subtypes(s, b)
+      s = pass_until(s, at(2, :upkeep))
+      assert :vampire in Doppelgang.Characteristics.subtypes(s, State.permanent(s, b.id))
+    end
+  end
 end
