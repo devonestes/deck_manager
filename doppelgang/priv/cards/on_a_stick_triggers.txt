@@ -40,3 +40,15 @@ Brineborn Cutthroat {1}{U}
 Creature — Merfolk Pirate 2/1
 Flash (You may cast this spell any time you could cast an instant.)
 Whenever you cast a spell during an opponent's turn, put a +1/+1 counter on this creature.
+
+Hope-Ender Coatl {2}{U}
+Creature — Eldrazi Snake 2/2
+Devoid (This card has no color.)
+Flash
+When you cast this spell, counter target spell an opponent controls unless they pay {1}.
+Flying
+
+Bloodsoaked Champion {B}
+Creature — Human Warrior 2/1
+This creature can't block.
+Raid — {1}{B}: Return this card from your graveyard to the battlefield. Activate only if you attacked this turn.

@@ -1702,6 +1702,13 @@ defmodule Doppelgang.Oracle do
         nil -> {text, nil}
       end
 
+    # 602.5b: "Activate only if you attacked this turn": only while the condition holds.
+    {text, condition} =
+      case Regex.run(~r/^(.+?)\s*Activate only if ([^.]+)\.$/, text) do
+        [_, text, condition] -> {text, condition(condition)}
+        nil -> {text, nil}
+      end
+
     # 107.3: "Spend only black mana on X."
     {text, x_colour} =
       case Regex.run(~r/^(.+?)\s*Spend only (\w+) mana on X\.$/, text) do
@@ -1714,6 +1721,7 @@ defmodule Doppelgang.Oracle do
     ability = if sorcery?, do: Map.put(ability, :sorcery, true), else: ability
     ability = if step, do: Map.put(ability, :step, step), else: ability
     ability = if x_colour, do: Map.put(ability, :x_colour, x_colour), else: ability
+    ability = if condition, do: Map.put(ability, :condition, condition), else: ability
     ability = if once?, do: Map.put(ability, :once_each_turn, true), else: ability
     {[ability], ctx.tokens}
   end
@@ -2514,7 +2522,7 @@ defmodule Doppelgang.Oracle do
           ) ->
         [_, tapped | n] = match ++ [nil]
         n = if n == [nil] or n == [], do: 0, else: number(hd(n))
-        emit(ctx, {:return_source_to_battlefield, tapped != "", %{p1p1: n}})
+        emit(ctx, {:return_source_to_battlefield, tapped not in ["", nil], %{p1p1: n}})
 
       # 701.21a, 701.26a: "tap or untap target permanent", its controller's choice.
       match = Regex.run(~r/^tap or untap (#{@object})$/, text) ->
@@ -2663,7 +2671,7 @@ defmodule Doppelgang.Oracle do
 
       match =
           Regex.run(
-            ~r/^counter (#{@object}) unless its controller pays ((?:\{(?:\d+|X)\})+)$/,
+            ~r/^counter (#{@object}) unless (?:its controller pays|they pay) ((?:\{(?:\d+|X)\})+)$/,
             text
           ) ->
         [_, what, cost] = match

@@ -24,7 +24,7 @@ defmodule Doppelgang.Activation do
   (`Doppelgang.Mana`).
   """
 
-  alias Doppelgang.{Casting, Characteristics, Mana, Object, State, Target}
+  alias Doppelgang.{Casting, Characteristics, Condition, Mana, Object, State, Target}
 
   @doc """
   Activated abilities `p` may activate now: `{:activate, permanent_id,
@@ -78,6 +78,7 @@ defmodule Doppelgang.Activation do
       not (Map.get(ability, :once_each_turn, false) and
              {o.id, index(s, o, ability)} in s.activated) and
       (not Map.get(ability, :boast, false) or attacked_this_turn?(s, o.id)) and
+      Condition.holds?(s, Map.get(ability, :condition), p, o) and
       Enum.all?(ability.cost, &payable?(s, p, o, &1, except)) and
       choices_leave_mana?(s, p, o, ability.cost) and
       Enum.all?(

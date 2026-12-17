@@ -86,13 +86,16 @@ defmodule Doppelgang.Target do
   def candidates(game, :spell, caster, casting, card),
     do: candidates(game, {:spell, []}, caster, casting, card)
 
-  def candidates(game, {:spell, filters}, _caster, casting, _card) do
+  def candidates(game, {:spell, filters}, caster, casting, _card) do
     for spell <- game.stack,
         spell.id != casting,
         spell.ability == nil,
         Enum.all?(filters, fn
           {:types, types} -> Enum.any?(types, &(&1 in spell.card.types))
           {:not_type, type} -> type not in spell.card.types
+          # "Target spell an opponent controls" (109.5).
+          {:controller, :opponent} -> spell.controller != caster
+          {:controller, :you} -> spell.controller == caster
         end),
         do: {:spell, spell.id}
   end

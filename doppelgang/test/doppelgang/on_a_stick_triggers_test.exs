@@ -3,12 +3,18 @@ defmodule Doppelgang.OnAStickTriggersTest do
 
   import Doppelgang.Scenario
 
-  alias Doppelgang.State
+  alias Doppelgang.{Card, Object, State}
 
   defp main(s, p),
     do: s |> pass_until(at(1, :main1)) |> State.update_player(p, &%{&1 | lands_played: 1})
 
   defp counters(s, id), do: State.permanent(s, id).counters
+
+  defp bury(s, p, name) do
+    object = %Object{id: s.next_id, card: Card.get(name), owner: p, controller: p}
+    s = State.update_player(s, p, &%{&1 | graveyard: [object | &1.graveyard]})
+    {object.id, %{s | next_id: s.next_id + 1}}
+  end
 
   describe "removing counters (122.8)" do
     test "Guiding Hydra: may remove a +1/+1 counter; if it does, counters on the others" do
@@ -62,6 +68,38 @@ defmodule Doppelgang.OnAStickTriggersTest do
       s = s |> act!(:pass)
       s = s |> cast(bolt, [{:player, first}]) |> resolve()
       assert counters(s, cutthroat) == %{p1p1: 1}
+    end
+  end
+
+  describe "activation and target restrictions" do
+    test "activate only if you attacked this turn (Bloodsoaked Champion, 602.5b)" do
+      {s, first, _second} = start()
+      {champion, s} = bury(s, first, "Bloodsoaked Champion")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      s = s |> lands(first, "Swamp", 2) |> pass_until(&(&1.turn == 3 and &1.step == :main1))
+      assert {:activate_in_graveyard, champion, 0} not in options(s)
+      s = s |> pass_until(&(&1.turn == 3 and &1.step == :declare_attackers))
+      s = s |> act!({:attack, bears}) |> act!(:done)
+      s = s |> pass_until(&(&1.turn == 3 and &1.step == :main2 and &1.priority == first))
+      s = s |> act!({:activate_in_graveyard, champion, 0}) |> pay() |> resolve()
+      [returned] = for o <- s.battlefield, o.card.name == "Bloodsoaked Champion", do: o
+      # "Return this card to the battlefield": untapped.
+      refute returned.tapped
+    end
+
+    test "counter target spell an opponent controls unless they pay (Hope-Ender Coatl)" do
+      {s, first, second} = start()
+      s = s |> lands(first, "Forest", 2) |> lands(second, "Island", 3)
+      {bears, s} = give(s, first, "Grizzly Bears")
+      {coatl, s} = give(s, second, "Hope-Ender Coatl")
+      s = s |> pass_until(at(1, :main1)) |> State.update_player(first, &%{&1 | lands_played: 1})
+      s = s |> cast(bears) |> act!(:pass) |> act!({:cast, coatl}) |> pay()
+      # The trigger's target: only the opponent's spell, not the Coatl itself.
+      [spell] = for o <- s.stack, o.card.name == "Grizzly Bears", do: o.id
+      assert options(s) == [{:target, {:spell, spell}}]
+      s = s |> act!({:target, {:spell, spell}}) |> act!(:pass) |> act!(:pass)
+      # The first player has no mana left: countered (118.12).
+      assert "Grizzly Bears" in graveyard(s, first)
     end
   end
 end
