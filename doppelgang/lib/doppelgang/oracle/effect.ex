@@ -21,6 +21,8 @@ defmodule Doppelgang.Oracle.Effect do
                   | "counter" object "unless" ("its controller pays" | "they pay") mana+
                   | "return" object "to" destination
                   | "put" counters "on" object
+                  | "distribute" count "among" object
+                  | "double the number of" counter-kind "counters on" object
                   | "put" object ("onto the battlefield under your control"
                                   | "on top of" ("its owner's" | "your") "library")
       destination:= "its owner's hand" | "your hand" | "their owners' hands"
@@ -253,6 +255,29 @@ defmodule Doppelgang.Oracle.Effect do
         :error -> until_end_of_turn(effect, rest)
       end
     end
+  end
+
+  # 601.2d: "distribute four +1/+1 counters among any number of target creatures you
+  # control".
+  defp effect([{:word, "distribute"} | rest]) do
+    with {:ok, counter, [{:word, "among"} | rest]} <- count(rest),
+         {:ok, object, rest} <- object(rest),
+         do: {:ok, %__MODULE__{verb: :distribute, counters: [counter], object: object}, rest}
+  end
+
+  # 701.10e: "double the number of +1/+1 counters on those creatures".
+  defp effect([
+         {:word, "double"},
+         {:word, "the"},
+         {:word, "number"},
+         {:word, "of"},
+         {:plural, {:counter, kind}},
+         {:word, "on"} | rest
+       ]) do
+    with {:ok, object, rest} <- object(rest),
+         do:
+           {:ok, %__MODULE__{verb: :double_counters, counters: [{kind, nil}], object: object},
+            rest}
   end
 
   # 122.8: "remove a -1/-1 counter from ~".

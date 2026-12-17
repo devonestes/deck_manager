@@ -2715,6 +2715,13 @@ defmodule Doppelgang.Oracle do
 
         instead(ctx, condition(condition), then)
 
+      # "[Then] if there are six or more card types among cards in your graveyard, double
+      # ...": the effects only if the condition holds as it resolves.
+      (match = Regex.run(~r/^(?:then )?if ([^,]+), (.+)$/, text)) &&
+          match?({:ok, _}, Conditions.read(Enum.at(match, 1))) ->
+        [_, condition, then] = match
+        conditional(ctx, condition(condition), then)
+
       # "You lose 1 life unless an opponent has 10 or less life."
       match = Regex.run(~r/^(.+) unless (an opponent has \d+ or less life)$/, text) ->
         [_, then, unless] = match
@@ -3295,6 +3302,9 @@ defmodule Doppelgang.Oracle do
         %{ctx | effects: ctx.effects ++ [effect]}
 
       {:each, indices} = each ->
+        # "Those creatures": the targets just acted on.
+        ctx = %{ctx | those: {:targets, indices}}
+
         effects =
           for i <- indices do
             effect
@@ -3518,6 +3528,51 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # 701.10e: "double the number of +1/+1 counters on those creatures".
+  defp verb_effect(
+         %Effect{verb: :double_counters, object: object, counters: [{kind, _}]},
+         text,
+         ctx
+       ) do
+    case acted_on(object, ctx, text) do
+      {:ok, what, ctx} -> emit(ctx, {:double_counters, kind, what})
+      {:all, requirement, ctx} -> each(ctx, requirement, [{:double_counters, kind, :each}])
+      _ -> nil
+    end
+  end
+
+  # 601.2d, 603.3d: "distribute N counters among one or two target creatures": divided as
+  # the targets are chosen, at least one to each, so there are at most N targets ("any
+  # number of" is up to N). Each target's share is `{:divided, n, index}`.
+  defp verb_effect(
+         %Effect{
+           verb: :distribute,
+           object: %Object{determiner: :target, count: {min, max}} = object,
+           counters: [{kind, n}]
+         },
+         text,
+         ctx
+       )
+       when is_integer(n) do
+    object = %{object | count: {min, if(max == :any, do: n, else: min(max, n))}}
+
+    case targeted(object, ctx) do
+      {:ok, what, ctx} ->
+        indices =
+          case what do
+            {:each, indices} -> indices
+            i -> [i]
+          end
+
+        Enum.reduce(indices, %{ctx | those: {:targets, indices}}, fn i, ctx ->
+          emit(ctx, {:put_counters, kind, {:amount, {:divided, n, i}}, i})
+        end)
+
+      :error ->
+        throw({:unsupported, text})
+    end
+  end
+
   # 611.2c: "creatures you control get +1/+1 until end of turn", "each other creature gets
   # -1/-1 until end of turn": only the creatures on the battlefield as it resolves.
   defp verb_effect(%Effect{verb: verb, duration: :end_of_turn} = effect, text, ctx)
@@ -3719,6 +3774,10 @@ defmodule Doppelgang.Oracle do
   defp acted_on({:ref, :it}, ctx, _text), do: {:ok, ctx.it || :source, ctx}
   defp acted_on({:ref, :attached}, ctx, _text), do: {:ok, :attached, ctx}
   defp acted_on({:ref, :those}, %{those: nil}, _text), do: :error
+
+  defp acted_on({:ref, :those}, %{those: {:targets, indices}} = ctx, _text),
+    do: {:ok, {:each, indices}, ctx}
+
   defp acted_on({:ref, :those}, ctx, _text), do: {:all, ctx.those, ctx}
 
   defp acted_on(%Object{determiner: :a} = object, _ctx, _text) do

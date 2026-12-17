@@ -1126,6 +1126,9 @@ defmodule Doppelgang.Resolution do
 
   defp amount(_s, spell, :x), do: spell.x || 0
 
+  # 601.2d: a target's share of what was divided among the targets.
+  defp amount(_s, spell, {:divided, _n, i}), do: Enum.at(spell.division || [], i) || 0
+
   # "That much": the damage that triggered the ability.
   defp amount(_s, spell, :event), do: (spell.ability && Map.get(spell.ability, :amount)) || 0
 
@@ -1545,6 +1548,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:ninjutsu}), do: nil
   defp target_index({:cast_rebound, _id}), do: :you
   defp target_index({:warp_exile, i}), do: i
+  defp target_index({:double_counters, _kind, i}), do: i
 
   defp apply_effect(s, {:damage, amount, _}, spell, target),
     do: Damage.deal(s, spell, target, amount, :damage)
@@ -1798,6 +1802,14 @@ defmodule Doppelgang.Resolution do
 
   defp apply_effect(s, {:put_counters, kind, n, _}, _spell, {:permanent, id}),
     do: add_counters(s, id, kind, n)
+
+  # 701.10e: doubling the counters of a kind on a permanent puts that many more on it.
+  defp apply_effect(s, {:double_counters, kind, _}, _spell, {:permanent, id}) do
+    case Map.get(State.permanent(s, id).counters, kind, 0) do
+      0 -> s
+      n -> add_counters(s, id, kind, n)
+    end
+  end
 
   # 701.47a: amass, onto an Army its controller controls, else a new 0/0 Army token; the
   # Army becomes the amassing subtype too. (With more than one Army, the first.)

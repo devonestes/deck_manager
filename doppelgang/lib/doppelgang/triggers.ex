@@ -874,7 +874,7 @@ defmodule Doppelgang.Triggers do
     end
   end
 
-  defp next_target(s, _object, [], {rest, p}), do: put_on_stack(%{s | pending: nil}, rest, p)
+  defp next_target(s, object, [], then), do: divide(s, object.id, then)
 
   # A target of a mode not chosen.
   defp next_target(s, object, [:unchosen | more], then) do
@@ -903,6 +903,60 @@ defmodule Doppelgang.Triggers do
             priority: nil
         }
     end
+  end
+
+  # 601.2d, 603.3d: what an ability divides among its targets ("distribute two +1/+1
+  # counters among one or two target creatures") is divided as it's put on the stack, at
+  # least one to each target chosen: `division` is each target's share, by target index.
+  defp divide(s, id, {rest, p} = then) do
+    object = Enum.find(s.stack, &(&1.id == id))
+
+    case divided(object.ability.effects) do
+      [] ->
+        put_on_stack(%{s | pending: nil}, rest, p)
+
+      [{n, _} | _] = shares ->
+        chosen = for {_, i} <- shares, Enum.at(object.targets, i) != nil, do: i
+        s = State.update_spell(s, id, &%{&1 | division: List.duplicate(nil, length(&1.targets))})
+
+        case chosen do
+          [] ->
+            put_on_stack(%{s | pending: nil}, rest, p)
+
+          [i] ->
+            s |> share(id, i, n) |> put_on_stack(rest, p)
+
+          _ ->
+            %{
+              s
+              | pending: {:trigger_divide, object.controller, id, n, chosen, then},
+                priority: nil
+            }
+        end
+    end
+  end
+
+  defp share(s, id, i, n) do
+    %{
+      State.update_spell(s, id, &%{&1 | division: List.replace_at(&1.division, i, n)})
+      | pending: nil
+    }
+  end
+
+  defp divided({:divided, n, i}), do: [{n, i}]
+  defp divided(term) when is_tuple(term), do: term |> Tuple.to_list() |> divided()
+  defp divided(list) when is_list(list), do: list |> Enum.flat_map(&divided/1) |> Enum.uniq()
+  defp divided(_term), do: []
+
+  def decision(%State{pending: {:trigger_divide, p, id, left, [i | more], _}} = s) do
+    object = Enum.find(s.stack, &(&1.id == id))
+
+    %Decision{
+      player: p,
+      kind: :divide,
+      options: for(n <- 1..(left - length(more))//1, do: {:divide, n}),
+      context: %{spell: id, target: Enum.at(object.targets, i)}
+    }
   end
 
   def decision(%State{pending: {:order_triggers, player, triggered, _p}}) do
@@ -953,6 +1007,18 @@ defmodule Doppelgang.Triggers do
       |> State.event({:modes, p, id, chosen})
 
     next_target(s, Enum.find(s.stack, &(&1.id == id)), requirements, then)
+  end
+
+  def apply(
+        %State{pending: {:trigger_divide, p, id, left, [i | more], {rest, q} = then}} = s,
+        {:divide, n}
+      ) do
+    s = share(s, id, i, n)
+
+    case more do
+      [last] -> s |> share(id, last, left - n) |> put_on_stack(rest, q)
+      _ -> %{s | pending: {:trigger_divide, p, id, left - n, more, then}, priority: nil}
+    end
   end
 
   def apply(%State{pending: {:trigger_targets, _p, id, [_ | left], then}} = s, :no_target) do

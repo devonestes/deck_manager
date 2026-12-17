@@ -15,7 +15,9 @@ defmodule Doppelgang.State do
       choice while it resolves (see `Doppelgang.Resolution`)
     * `{:trigger_targets, player, ability_id, targets_left, then}`: targets
       for a triggered ability being put on the stack, `{:trigger_modes, player,
-      ability_id, options, then}`: a modal one's mode (700.2), `{:order_triggers,
+      ability_id, options, then}`: a modal one's mode (700.2), `{:trigger_divide,
+      player, ability_id, amount_left, target_indices_left, then}`: how it divides
+      among its targets (601.2d), `{:order_triggers,
       player, waiting, then}`: which goes on next (see `Doppelgang.Triggers`)
     * `{:declare_attackers, player, declared}`, `{:declare_blockers, player, blocks}`
       and `{:assign_combat_damage, player, attackers_left, assignments}`
