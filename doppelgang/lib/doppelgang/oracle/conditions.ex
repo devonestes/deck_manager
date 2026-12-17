@@ -53,6 +53,7 @@ defmodule Doppelgang.Oracle.Conditions do
            {"no creatures are on the battlefield", :no_creatures},
            # 603.10a: of a creature that died, as it last existed.
            {"it had counters on it", :had_counters},
+           {"it was a creature", :was_creature},
            {"it wasn't blocking", {:not, :blocking}},
            {"you cast it", :cast}
          ]

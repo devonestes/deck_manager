@@ -3272,6 +3272,14 @@ defmodule Doppelgang.Oracle do
       text == "damage can't be prevented this turn" ->
         emit(ctx, {:unpreventable})
 
+      # 205.1b: a card returned to the battlefield "is an enchantment" (not a creature),
+      # for as long as it's there.
+      text in ["it's an enchantment", "it's an artifact"] and
+          match?({:return_card, _, _}, List.last(ctx.effects)) ->
+        type = if text == "it's an enchantment", do: :enchantment, else: :artifact
+        {before, [{:return_card, which, opts}]} = Enum.split(ctx.effects, -1)
+        %{ctx | effects: before ++ [{:return_card, which, Map.put(opts, :set_types, [type])}]}
+
       # "Create two of those tokens instead": the token just read.
       (match = Regex.run(~r/^create #{@number} of those tokens$/, text)) && ctx.token ->
         emit(ctx, {:create_tokens, number(Enum.at(match, 1)), ctx.token})

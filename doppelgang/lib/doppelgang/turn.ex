@@ -197,6 +197,7 @@ defmodule Doppelgang.Turn do
       end
 
     effects = Enum.filter(s.effects, &match?(%{until: {:next_turn, _}}, &1))
+
     s = %{s | battlefield: battlefield, effects: effects, pending: nil}
     before = s.event_count
     s = s |> Triggers.detect() |> check_state_based_actions()

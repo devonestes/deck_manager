@@ -87,7 +87,8 @@ defmodule Doppelgang.Oracle.Words do
   # Subtypes that aren't creature types (205.3g-i, 205.3k): land, artifact, enchantment and
   # spell types.
   @noncreature_subtypes ~w(plains island swamp mountain forest desert gate arcane adventure omen
-                           clue food blood treasure map lander equipment vehicle spacecraft aura saga)a
+                           clue food blood treasure map lander equipment vehicle spacecraft aura saga
+                           glimmer)a
 
   @counter_kinds %{
     "+1/+1" => :p1p1,

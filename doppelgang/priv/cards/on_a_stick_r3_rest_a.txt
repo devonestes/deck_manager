@@ -93,3 +93,14 @@ Fear of Burning Alive {4}{R}{R}
 Enchantment Creature — Nightmare 4/4
 When this creature enters, it deals 4 damage to each opponent.
 Delirium — Whenever a source you control deals noncombat damage to an opponent, if there are four or more card types among cards in your graveyard, this creature deals that amount of damage to target creature that player controls.
+
+Flitterwing Nuisance {U}
+Creature — Faerie Rogue 2/2
+Flying
+This creature enters with a -1/-1 counter on it.
+{2}{U}, Remove a counter from this creature: Whenever a creature you control deals combat damage to a player or planeswalker this turn, draw a card.
+
+Enduring Courage {2}{R}{R}
+Enchantment Creature — Dog Glimmer 3/3
+Whenever another creature you control enters, it gets +2/+0 and gains haste until end of turn.
+When Enduring Courage dies, if it was a creature, return it to the battlefield under its owner's control. It's an enchantment. (It's not a creature.)

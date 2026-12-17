@@ -26,6 +26,8 @@ defmodule Doppelgang.Condition do
     * `:cast`: the object (a permanent) was cast ("if you cast it");
     * `:kicked`: the object (a permanent spell) was kicked (702.33d);
       `{:x_at_least, n}`: its X was n or more
+    * `:was_creature`: the permanent that left the battlefield was a
+      creature as it last existed
     * `{:subject_power_at_least, n}`: the creature the resolving triggered
       ability is about had power n or greater, as it last existed
     * `:nonland_left_this_turn` (a nonland permanent left the battlefield),
@@ -108,6 +110,10 @@ defmodule Doppelgang.Condition do
   end
 
   def holds?(_game, {:subject_power_at_least, _}, _player, _object), do: false
+
+  # 603.10a: the permanent that left, as it last existed.
+  def holds?(game, :was_creature, _player, object),
+    do: object != nil and Characteristics.creature?(game, object)
 
   def holds?(_game, :had_counters, _player, object),
     do: object != nil and Enum.any?(object.counters, fn {_, n} -> n > 0 end)

@@ -22,7 +22,8 @@ defmodule Doppelgang.Oracle.Trigger do
                | "leaves the battlefield"
                | "is put into a graveyard from the battlefield"
                | "is dealt" ["combat" | "noncombat"] "damage"
-               | ("deals" | "deal") ["combat"] "damage" ["to a player" | "to an opponent"]
+               | ("deals" | "deal") ["combat"] "damage" ["to a player" ["or planeswalker"]
+                                                      | "to an opponent"]
                | ("draws" | "draw") "a card"
                | ("draws" | "draw") ("their" | "your") ordinal "card each turn"
                | ("discards" | "discard" | "cycle or discard") ("a card" | "another card" | "one or more cards")
@@ -270,6 +271,16 @@ defmodule Doppelgang.Oracle.Trigger do
     case damage(rest) do
       {kind, [{:word, "damage"} | rest]} ->
         case rest do
+          # No planeswalkers in the engine: "to a player or planeswalker" is to a player.
+          [
+            {:word, "to"},
+            {:word, "a"},
+            {:noun, :player},
+            {:word, "or"},
+            {:type, :planeswalker} | rest
+          ] ->
+            {:ok, {:deals_damage, kind, :player}, rest}
+
           [{:word, "to"}, {:word, "a"}, {:noun, :player} | rest] ->
             {:ok, {:deals_damage, kind, :player}, rest}
 

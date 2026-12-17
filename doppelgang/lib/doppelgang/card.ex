@@ -317,6 +317,7 @@ defmodule Doppelgang.Card do
     opponents_cant_cast: nil,
     impending: nil,
     impended: false,
+    retyped: false,
     flash_for: [],
     cda: nil
   ]
@@ -605,6 +606,30 @@ defmodule Doppelgang.Card do
   """
   def impended(%__MODULE__{} = card),
     do: %{card | types: card.types -- [:creature], impended: true}
+
+  @doc """
+  205.1b: a card returned to the battlefield as a permanent of other card
+  types ("it's an enchantment"): those types, its subtypes of them only
+  (205.3d), and no power or toughness unless it's still a creature. `retyped`
+  marks it; anywhere else it's the printed card again (`Doppelgang.State.move/6`).
+  """
+  def retyped(%__MODULE__{} = card, types) do
+    creature? = :creature in types
+
+    subtypes =
+      if creature?,
+        do: card.subtypes,
+        else: Enum.reject(card.subtypes, &Doppelgang.Oracle.Words.creature_type?/1)
+
+    %{
+      card
+      | types: types,
+        subtypes: subtypes,
+        power: if(creature?, do: card.power),
+        toughness: if(creature?, do: card.toughness),
+        retyped: true
+    }
+  end
 
   @doc "301.5, 303.4: an Aura or Equipment, which attaches to another permanent."
   def attachment?(%__MODULE__{subtypes: subtypes}),

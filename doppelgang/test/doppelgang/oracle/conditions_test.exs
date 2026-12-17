@@ -3,6 +3,10 @@ defmodule Doppelgang.Oracle.ConditionsTest do
 
   alias Doppelgang.Oracle.{Conditions, Lexer}
 
+  test "what the permanent that left was" do
+    assert Conditions.read("it was a creature") == {:ok, :was_creature}
+  end
+
   test "what you control" do
     assert Conditions.read("you control an Eldrazi") ==
              {:ok, {:control, {:permanent, [{:subtype, :eldrazi}]}}}

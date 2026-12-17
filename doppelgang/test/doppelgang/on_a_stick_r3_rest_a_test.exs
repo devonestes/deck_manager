@@ -419,4 +419,50 @@ defmodule Doppelgang.OnAStickR3RestATest do
       assert on_battlefield?(s, bears)
     end
   end
+
+  test "Flitterwing Nuisance: this turn, a card whenever a creature you control deals combat damage to a player" do
+    {s, first, _second} = start()
+    s = lands(s, first, "Island", 3)
+    {nuisance, s} = put(s, first, "Flitterwing Nuisance", counters: %{m1m1: 1})
+    {bears, s} = put(s, first, "Grizzly Bears")
+    s = pass_until(s, at(3, :main1))
+    s = act!(s, {:activate, nuisance, 0})
+    s = if decision(s).kind == :remove_counters, do: act!(s, hd(options(s))), else: s
+    s = s |> pay() |> resolve()
+    assert State.permanent(s, nuisance).counters[:m1m1] in [nil, 0]
+    s = pass_until(s, &(&1.step == :declare_attackers))
+    before = hand_size(s, first)
+    s = s |> attack([bears, nuisance]) |> finish_combat() |> resolve()
+    assert hand_size(s, first) == before + 2
+  end
+
+  describe "Enduring Courage" do
+    test "another creature entering gets +2/+0 and haste until end of turn" do
+      {s, first, _second} = start()
+      s = lands(s, first, "Forest", 2)
+      {_courage, s} = put(s, first, "Enduring Courage")
+      {bears, s} = give(s, first, "Grizzly Bears")
+      s = main(s, first)
+      s = s |> cast(bears) |> resolve() |> resolve()
+      [o] = named(s, "Grizzly Bears")
+      assert Doppelgang.Characteristics.power(s, o) == 4
+      assert Doppelgang.Characteristics.has?(s, o, :haste)
+    end
+
+    test "dies, and comes back as an enchantment that isn't a creature, for good" do
+      {s, first, _second} = start()
+      s = lands(s, first, "Mountain", 1)
+      {courage, s} = put(s, first, "Enduring Courage")
+      {bolt, s} = give(s, first, "Lightning Bolt")
+      s = main(s, first)
+      s = s |> cast(bolt, [{:permanent, courage}]) |> resolve() |> resolve()
+      assert [o] = named(s, "Enduring Courage")
+      refute Doppelgang.Characteristics.creature?(s, o)
+      assert Doppelgang.Characteristics.types(s, o) == [:enchantment]
+      assert Doppelgang.Characteristics.subtypes(s, o) == [:glimmer]
+      s = pass_until(s, &(&1.turn == 2))
+      [o] = named(s, "Enduring Courage")
+      refute Doppelgang.Characteristics.creature?(s, o)
+    end
+  end
 end

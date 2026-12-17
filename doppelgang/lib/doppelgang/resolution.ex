@@ -1637,6 +1637,7 @@ defmodule Doppelgang.Resolution do
 
     s
     |> State.update_permanent(o.id, &%{&1 | counters: counters, tapped: opts.tapped})
+    |> returned_as(o.id, Map.get(opts, :set_types))
     |> State.event({:put_onto_battlefield, owner, o.card.name, o.id})
   end
 
@@ -2630,6 +2631,12 @@ defmodule Doppelgang.Resolution do
     do: type in card.types and subtype not in card.subtypes
 
   defp card_kind?(card, type), do: type in card.types
+
+  # "It's an enchantment": its card types while it's on the battlefield.
+  defp returned_as(s, _id, nil), do: s
+
+  defp returned_as(s, id, types),
+    do: State.update_permanent(s, id, &%{&1 | card: Card.retyped(&1.card, types)})
 
   defp other_face(%Card{back: back}) when back != nil, do: Card.get(back)
   defp other_face(card), do: Card.whole(card)
