@@ -378,4 +378,39 @@ defmodule Doppelgang.OnAStickR3RestBMoreTest do
       assert Enum.any?(State.player(s, first).hand, &(&1.card.name == "Llanowar Elves"))
     end
   end
+
+  describe "if the sneak cost was paid, instead" do
+    defp kunoichi(sneak?) do
+      {s, first, second} = start()
+      s = lands(s, first, "Plains", 3)
+      {bears, s} = put(s, second, "Grizzly Bears")
+      {kunoichi, s} = give(s, first, "Turncoat Kunoichi")
+      s = s |> main(first) |> cast(kunoichi)
+
+      s =
+        if sneak?,
+          do: State.update_spell(s, hd(s.stack).id, &%{&1 | cast_with: :sneak}),
+          else: s
+
+      s = s |> resolve() |> act!({:target, {:permanent, bears}}) |> resolve()
+      [k] = Enum.filter(s.battlefield, &(&1.card.name == "Turncoat Kunoichi"))
+      {_, s} = State.leave_battlefield(s, k, :graveyard)
+      {s, second}
+    end
+
+    test "cast normally, the creature comes back when Kunoichi leaves" do
+      {s, second} = kunoichi(false)
+
+      assert Enum.any?(
+               s.battlefield,
+               &(&1.card.name == "Grizzly Bears" and &1.controller == second)
+             )
+    end
+
+    test "sneaked, it stays exiled" do
+      {s, second} = kunoichi(true)
+      refute Enum.any?(s.battlefield, &(&1.card.name == "Grizzly Bears"))
+      assert Enum.any?(State.player(s, second).exile, &(&1.card.name == "Grizzly Bears"))
+    end
+  end
 end

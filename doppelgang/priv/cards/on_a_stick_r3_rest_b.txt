@@ -110,3 +110,8 @@ Creature — Dinosaur 7/6
 Trample
 When this creature enters, discover 5.
 {2}{R}, Discard this card: It deals 3 damage to target creature or planeswalker.
+
+Turncoat Kunoichi {2}{W}
+Creature — Mutant Ninja Fox 3/2
+Sneak {2}{W}{B} (You may cast this spell for {2}{W}{B} if you also return an unblocked attacker you control to hand during the declare blockers step. It enters tapped and attacking.)
+When this creature enters, choose target creature an opponent controls. Exile that creature until this creature leaves the battlefield. If this creature's sneak cost was paid, instead exile the chosen creature.

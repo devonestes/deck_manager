@@ -975,6 +975,14 @@ defmodule Doppelgang.Resolution do
          else: (_ -> false)
   end
 
+  # "If this creature's sneak cost was paid": how the source was cast, as it last existed.
+  defp holds?(s, spell, {:source_cast_with, how}) do
+    case known(s, spell.ability && spell.ability.source) do
+      %Object{cast_with: cast_with} -> cast_with == how
+      nil -> false
+    end
+  end
+
   # "If a creature is destroyed this way": the target was (701.8).
   defp holds?(s, spell, {:destroyed, i}) do
     case Enum.at(spell.targets, i) do

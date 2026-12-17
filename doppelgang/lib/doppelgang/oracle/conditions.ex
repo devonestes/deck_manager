@@ -22,7 +22,7 @@ defmodule Doppelgang.Oracle.Conditions do
                  | "an opponent lost" N "or more life this turn"
                  | "a" type "entered the battlefield under your control this turn"
                  | "X is" N "or more"
-                 | "~ doesn't have" keyword | "~ is" colour
+                 | "~ doesn't have" keyword | "~ is" colour | "~'s sneak cost was paid"
                  | a fixed phrase ("you're the monarch", "it's your turn", ...)
 
   `read/1` gives the term `Doppelgang.Condition.holds?/4` checks (see there),
@@ -95,6 +95,17 @@ defmodule Doppelgang.Oracle.Conditions do
         do: {:ok, term, Enum.drop(tokens, length(prefix))}
     end) || clause_of(tokens)
   end
+
+  # 702.190a: "~'s sneak cost was paid": how its permanent was cast.
+  defp clause_of([
+         :self,
+         {:word, "'s"},
+         {:word, "sneak"},
+         {:word, "cost"},
+         {:word, "was"},
+         {:word, "paid"} | rest
+       ]),
+       do: {:ok, {:source_cast_with, :sneak}, rest}
 
   # "~ doesn't have defender", "~ is blue": the source as it is.
   defp clause_of([:self, {:word, "doesn't"}, {:word, "have"}, {:keyword, k} | rest]),

@@ -2796,10 +2796,16 @@ defmodule Doppelgang.Oracle do
 
       # "[Then] if there are six or more card types among cards in your graveyard, double
       # ...": the effects only if the condition holds as it resolves.
-      (match = Regex.run(~r/^(?:then )?if ([^,]+), (.+)$/, text)) &&
+      (match = Regex.run(~r/^(?:then )?if ([^,]+), (?!instead )(.+)$/, text)) &&
           match?({:ok, _}, Conditions.read(Enum.at(match, 1))) ->
         [_, condition, then] = match
         conditional(ctx, condition(condition), then)
+
+      # "If this creature's sneak cost was paid, instead exile the chosen creature": in place
+      # of the effect before, if the condition holds as it resolves.
+      match = Regex.run(~r/^if ([^,]+), instead (.+)$/, text) ->
+        [_, condition, then] = match
+        conditional(ctx, condition(condition), then <> " instead")
 
       # "If a creature is destroyed this way, you gain life equal to its toughness": only if
       # the target last destroyed was (701.8b: not if indestructible or regenerated).
