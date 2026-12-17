@@ -119,6 +119,9 @@ defmodule Doppelgang.Oracle do
                "(?:creature|artifact|land|permanent|card|player)s#{@target_suffix}*)"
   # An object an effect acts on: a target, or one already mentioned.
   @object "(?:#{@up_to}|#{@n_targets}|#{@target}|it|~|that permanent|that creature|that card|enchanted creature|enchanted permanent|equipped creature)"
+  # Every creature of a kind, not targeted: "each other creature you control", "creatures
+  # your opponents control", "other creatures" (see `each_creature/1`).
+  @each_creature "(?:each (?:other )?creature|(?:other )?creatures)(?: you control| your opponents control)?"
   # A player an effect acts on.
   @player "(?:you|each opponent|each player who controls a permanent named ~|that player|target player(?: or planeswalker)?|target opponent|that player or that planeswalker's controller)"
 
@@ -196,6 +199,9 @@ defmodule Doppelgang.Oracle do
   defp rename_token({:amass, t, n, name}, name, renamed), do: {:amass, t, n, renamed}
   defp rename_token({:endure, n, i, name}, name, renamed), do: {:endure, n, i, renamed}
   defp rename_token({:mobilize, n, name}, name, renamed), do: {:mobilize, n, renamed}
+
+  defp rename_token({:create_attacking_tokens, n, name}, name, renamed),
+    do: {:create_attacking_tokens, n, renamed}
 
   defp rename_token(term, name, renamed) when is_tuple(term),
     do: term |> Tuple.to_list() |> rename_token(name, renamed) |> List.to_tuple()
@@ -952,6 +958,11 @@ defmodule Doppelgang.Oracle do
             event == "~ deals combat damage to a player" ->
               effect(text, [], %{player: :each_opponent})
 
+            # "Whenever a creature an opponent controls dies, that player loses 2 life": the
+            # opponent.
+            String.contains?(event, " an opponent controls ") ->
+              effect(text, [], %{player: :each_opponent})
+
             event in ["~ dies", "~ is put into a graveyard from the battlefield"] ->
               effect(text, [], %{it: :source_card})
 
@@ -1548,6 +1559,7 @@ defmodule Doppelgang.Oracle do
   defp events("an opponent is dealt noncombat damage"), do: [:opponent_dealt_noncombat_damage]
   defp events("another creature dies"), do: [:another_creature_dies]
   defp events("another creature you control dies"), do: [:another_creature_you_control_dies]
+  defp events("a creature an opponent controls dies"), do: [:opponent_creature_dies]
 
   defp events("a creature you control with power " <> rest) do
     case Regex.run(~r/^(\d+) or less attacks$/, rest) do
@@ -2924,6 +2936,26 @@ defmodule Doppelgang.Oracle do
         {who, ctx} = player(who, ctx)
         emit(ctx, {:pump_each, String.to_integer(power), String.to_integer(toughness), who})
 
+      # 611.2c: "other creatures get -2/-2 until end of turn", "each other creature gets
+      # -1/-1 until end of turn", "creatures your opponents control get -2/-2 until end of
+      # turn": the creatures there as it resolves.
+      # (Not "creatures you control get ...", read below.)
+      match =
+          Regex.run(
+            ~r/^(?!creatures you control )(#{@each_creature}) gets? ([+-]\d+)\/([+-]\d+) until end of turn$/,
+            text
+          ) ->
+        [_, which, power, toughness] = match
+        power = String.to_integer(power)
+        emit(ctx, {:pump_every, power, String.to_integer(toughness), each_creature(which)})
+
+      # "Put a +1/+1 counter on each other creature you control", "put a -1/-1 counter on
+      # each creature your opponents control".
+      match =
+          Regex.run(~r/^put #{@number} ([+-]1\/[+-]1) counters? on (#{@each_creature})$/, text) ->
+        [_, n, kind, which] = match
+        emit(ctx, {:counters_every, counter_kind(kind), number(n), each_creature(which)})
+
       # Two targets with the same requirement ("exile two target nonartifact creatures").
       match = Regex.run(~r/^(destroy|exile) two (target [a-z, ]+?)s$/, text) ->
         [_, verb, what] = match
@@ -3046,6 +3078,13 @@ defmodule Doppelgang.Oracle do
         ctx = clause("create #{n} #{rest}", ctx)
         {:create_tokens, n, name} = List.last(ctx.effects)
         %{ctx | effects: List.replace_at(ctx.effects, -1, {:create_tapped_tokens, n, name})}
+
+      # 506.3: "create two 1/1 white Soldier creature tokens that are tapped and attacking":
+      # attacking, though never declared as attackers.
+      match = Regex.run(~r/^create (.+) (?:that are|that's) tapped and attacking$/, text) ->
+        ctx = clause("create #{Enum.at(match, 1)}", ctx)
+        {:create_tokens, n, name} = List.last(ctx.effects)
+        %{ctx | effects: List.replace_at(ctx.effects, -1, {:create_attacking_tokens, n, name})}
 
       match =
           Regex.run(
@@ -3185,6 +3224,23 @@ defmodule Doppelgang.Oracle do
   defp player(phrase, ctx) do
     {i, ctx} = target(phrase, ctx)
     {i, %{ctx | subject: i, player: i}}
+  end
+
+  # Which creatures `@each_creature` means, as a requirement (`Doppelgang.Target`).
+  defp each_creature(text) do
+    [_, other | whose] =
+      Regex.run(~r/^(?:each )?(other )?creatures?( you control| your opponents control)?$/, text)
+
+    filters = if other == "", do: [], else: [:another]
+
+    filters =
+      case whose do
+        [] -> filters
+        [" you control"] -> [{:controller, :you} | filters]
+        [" your opponents control"] -> [{:controller, :opponent} | filters]
+      end
+
+    {:creature, filters}
   end
 
   # The object an effect acts on: the index of a target, or :source for the ability's own

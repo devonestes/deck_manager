@@ -1339,6 +1339,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:add_mana, _mana}), do: :you
   defp target_index({:untap_lands, _n}), do: :you
   defp target_index({:pump_each, _p, _t, who}), do: who
+  defp target_index({:pump_every, _p, _t, _requirement}), do: nil
+  defp target_index({:counters_every, _kind, _n, _requirement}), do: nil
   defp target_index({:ward, _cost, _id}), do: nil
   defp target_index({:become_monarch}), do: :you
   defp target_index({:may, _effects}), do: :you
@@ -1394,6 +1396,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:proliferate}), do: :you
   defp target_index({:reflexive, _trigger}), do: nil
   defp target_index({:mobilize, _n, _token}), do: :you
+  defp target_index({:create_attacking_tokens, _n, _token}), do: :you
   defp target_index({:sacrifice, i}), do: i
   defp target_index({:sacrifice_at, _when}), do: :source
   defp target_index({:exploit}), do: :you
@@ -1705,19 +1708,12 @@ defmodule Doppelgang.Resolution do
   # Mobilize: tokens put onto the battlefield attacking (506.3: they were never declared
   # as attackers, so "whenever this attacks" doesn't see them), sacrificed at the
   # beginning of the next end step.
-  defp apply_effect(s, {:mobilize, n, token}, spell, {:player, p}) do
-    s = apply_effect(s, {:create_tokens, n, token}, spell, {:player, p})
-    made = s.battlefield |> Enum.take(-n) |> Enum.map(& &1.id)
+  defp apply_effect(s, {:mobilize, n, token}, spell, {:player, p}),
+    do: attacking_tokens(s, n, token, spell, p, :end)
 
-    s =
-      Enum.reduce(made, s, fn id, s ->
-        State.update_permanent(s, id, &%{&1 | tapped: true, sacrifice_at: :end})
-      end)
-
-    if s.step in [:declare_attackers, :declare_blockers, :first_strike_damage, :combat_damage],
-      do: %{s | attackers: s.attackers ++ made},
-      else: s
-  end
+  # 506.3: tokens that enter tapped and attacking (only during combat; otherwise just tapped).
+  defp apply_effect(s, {:create_attacking_tokens, n, token}, spell, {:player, p}),
+    do: attacking_tokens(s, n, token, spell, p, nil)
 
   # 701.17a: sacrificing it (a delayed triggered ability's "sacrifice it"; evoke, blitz):
   # only its controller can.
@@ -2232,6 +2228,21 @@ defmodule Doppelgang.Resolution do
     |> State.event({:pump_all, spell.card.name, p, power, toughness})
   end
 
+  # 611.2c: "other creatures get -2/-2 until end of turn" affects those there as it resolves.
+  defp apply_effect(s, {:pump_every, power, toughness, requirement}, spell, nil) do
+    for o <- every(s, requirement, spell), reduce: s do
+      s -> State.add_effect(s, o.id, %{power: power, toughness: toughness})
+    end
+    |> State.event({:pump_all, spell.card.name, spell.controller, power, toughness})
+  end
+
+  # "Put a +1/+1 counter on each other creature you control."
+  defp apply_effect(s, {:counters_every, kind, n, requirement}, spell, nil) do
+    for o <- every(s, requirement, spell), reduce: s do
+      s -> add_counters(s, o.id, kind, n)
+    end
+  end
+
   # 702.21a: ward counters the spell or ability unless its controller pays.
   defp apply_effect(s, {:ward, cost, id}, spell, nil) do
     case Enum.find(s.stack, &(&1.id == id)) do
@@ -2536,7 +2547,28 @@ defmodule Doppelgang.Resolution do
   defp graveyard_owner(s, id),
     do: Enum.find(s.order, fn p -> Enum.any?(State.player(s, p).graveyard, &(&1.id == id)) end)
 
+  defp attacking_tokens(s, n, token, spell, p, sacrifice_at) do
+    s = apply_effect(s, {:create_tokens, n, token}, spell, {:player, p})
+    made = s.battlefield |> Enum.take(-n) |> Enum.map(& &1.id)
+
+    s =
+      Enum.reduce(made, s, fn id, s ->
+        State.update_permanent(s, id, &%{&1 | tapped: true, sacrifice_at: sacrifice_at})
+      end)
+
+    if s.step in [:declare_attackers, :declare_blockers, :first_strike_damage, :combat_damage],
+      do: %{s | attackers: s.attackers ++ made},
+      else: s
+  end
+
   # The time a counter was put on (613.7, for a keyword counter's ability).
+  # The permanents on the battlefield that fit a requirement, "other" meaning other than the
+  # ability's source.
+  defp every(s, requirement, spell) do
+    source = spell.ability && spell.ability.source
+    for o <- s.battlefield, Target.matches?(s, o, requirement, spell.controller, source), do: o
+  end
+
   defp add_counters(s, id, kind, n) do
     now = State.timestamp(s)
 

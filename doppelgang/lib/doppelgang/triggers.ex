@@ -565,6 +565,8 @@ defmodule Doppelgang.Triggers do
   defp another_dies?(:another_creature_you_control_dies, o, controller),
     do: o.controller == controller
 
+  defp another_dies?(:opponent_creature_dies, o, controller), do: o.controller != controller
+
   defp another_dies?(_when, _o, _controller), do: false
 
   defp dead_controller(s, id, owner) do

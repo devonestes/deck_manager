@@ -1,1 +1,23 @@
 # On a Stick cards (on_a_stick_triggers), laid out like priv/cards.txt.
+
+Mikaeus, the Lunarch {X}{W}
+Legendary Creature — Human Cleric 0/0
+Mikaeus enters with X +1/+1 counters on it.
+{T}: Put a +1/+1 counter on Mikaeus.
+{T}, Remove a +1/+1 counter from Mikaeus: Put a +1/+1 counter on each other creature you control.
+
+Harvester of Misery {3}{B}{B}
+Creature — Spirit 5/4
+Menace
+When this creature enters, other creatures get -2/-2 until end of turn.
+{1}{B}, Discard this card: Target creature gets -2/-2 until end of turn.
+
+Hero of Bladehold {2}{W}{W}
+Creature — Human Knight 3/4
+Battle cry (Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.)
+Whenever this creature attacks, create two 1/1 white Soldier creature tokens that are tapped and attacking.
+
+Massacre Wurm {3}{B}{B}{B}
+Creature — Phyrexian Wurm 6/5
+When this creature enters, creatures your opponents control get -2/-2 until end of turn.
+Whenever a creature an opponent controls dies, that player loses 2 life.

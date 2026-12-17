@@ -167,6 +167,11 @@ defmodule Doppelgang.Card do
     * `{:mill, n, who}` (701.13), `{:add_mana, mana}`, `{:untap_lands, n}`
     * `{:pump_each, power, toughness, who}`: "creatures target player
       controls get -2/-2 until end of turn"
+    * `{:pump_every, power, toughness, requirement}`: every creature that fits
+      the requirement (`Doppelgang.Target`, "other" being other than the
+      source) gets +power/+toughness until end of turn ("other creatures get
+      -2/-2 until end of turn"); `{:counters_every, kind, n, requirement}`
+      puts n counters of that kind on each
     * `{:skip_untap, target}`: it doesn't untap during its controller's next
       untap step; `{:put_counters, :stun, 1, target}`: a stun counter (122.1d)
     * `{:blink, target}`: exile it, then return it to the battlefield under
@@ -182,6 +187,7 @@ defmodule Doppelgang.Card do
     * `{:gain_life_equal_to_power, target}`: the creature's controller gains
       life equal to its power
     * `{:create_tokens, n, token}` (111): `token` names one of `tokens/0`;
+    `{:create_attacking_tokens, n, token}`: tapped and attacking (506.3);
       `{:create_tapped_tokens, n, token}`: they enter the battlefield tapped
     * `{:scry, n, who}` (701.22), `{:surveil, n, who}` (701.25)
     * `{:get_energy, n, who}`: that player gets n energy counters (122.1f)
