@@ -588,7 +588,18 @@ defmodule Doppelgang.Agents.Rules do
   # costs exactly one more than it can make now), an untapped one on a turn it is; then the
   # land whose colours the hand needs most. A bounceland only with another land to return.
   # A modal double-faced card's land face only with no other land to play.
+  # A land from outside the hand (the top of the library, exile, the graveyard) first: it
+  # leaves the cards in hand for later.
   defp land_to_play(view, options) do
+    elsewhere =
+      for {kind, id} <- options,
+          kind in [:play_library_land, :play_exiled_land, :play_graveyard_land],
+          do: {kind, id}
+
+    if elsewhere != [], do: hd(elsewhere), else: land_from_hand(view, options)
+  end
+
+  defp land_from_hand(view, options) do
     lands =
       for {:play_land, id} <- options,
           land = object(view.hand, id),

@@ -79,3 +79,9 @@ Salt Vampire {1}{B}
 Creature — Vampire Shapeshifter 2/2
 Lifelink
 When this creature enters, look at target opponent's hand. You may choose a nonland card from it. If you do, that player exiles that card, then draws a card.
+
+Courser of Kruphix {1}{G}{G}
+Enchantment Creature — Centaur 2/4
+Play with the top card of your library revealed.
+You may play lands from the top of your library.
+Landfall — Whenever a land you control enters, you gain 1 life.

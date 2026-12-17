@@ -410,4 +410,27 @@ defmodule Doppelgang.OnAStickZonesTest do
       assert State.player(s, second).exile == []
     end
   end
+
+  describe "Courser of Kruphix" do
+    test "a land on top of the library may be played, revealed; landfall gains 1 life" do
+      {s, first, _} = start()
+      {_courser, s} = put(s, first, "Courser of Kruphix")
+      {forest, s} = on_top(s, first, "Forest")
+      s = s |> pass_until(at(1, :main1))
+      assert [%{id: ^forest}] = Doppelgang.view(s, first).library_top
+      assert {:play_library_land, forest} in options(s)
+      life = life(s, first)
+      s = s |> act!({:play_library_land, forest}) |> resolve()
+      assert on_battlefield?(s, forest) or Enum.any?(s.battlefield, &(&1.card.name == "Forest"))
+      assert life(s, first) == life + 1
+    end
+
+    test "a nonland card on top can't be played" do
+      {s, first, _} = start()
+      {_courser, s} = put(s, first, "Courser of Kruphix")
+      {bears, s} = on_top(s, first, "Grizzly Bears")
+      s = s |> pass_until(at(1, :main1))
+      refute {:play_library_land, bears} in options(s)
+    end
+  end
 end

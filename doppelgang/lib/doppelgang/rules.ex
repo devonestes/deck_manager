@@ -103,7 +103,9 @@ defmodule Doppelgang.Rules do
        do:
          for(o <- State.hand(s, p), Card.land?(o.card), do: {:play_land, o.id}) ++
            for(o <- State.hand(s, p), o.card.modal_face, do: {:play_land_back, o.id}) ++
-           Casting.exiled_lands(s, p) ++ graveyard_lands(s, p, yours),
+           Casting.exiled_lands(s, p) ++
+           graveyard_lands(s, p, yours) ++
+           library_top_land(s, p, yours),
        else: []
   end
 
@@ -116,6 +118,17 @@ defmodule Doppelgang.Rules do
           do: {:play_graveyard_land, o.id}
         ),
       else: []
+  end
+
+  # "You may play lands from the top of your library".
+  defp library_top_land(s, p, yours) do
+    with true <- Enum.any?(yours, & &1.lands_from_library_top),
+         [top | _] <- State.player(s, p).library,
+         true <- Card.land?(top.card) do
+      [{:play_library_land, top.id}]
+    else
+      _ -> []
+    end
   end
 
   # 605.3a: a player may activate a mana ability whenever they have priority.
@@ -265,9 +278,25 @@ defmodule Doppelgang.Rules do
 
   # 117.3c: after taking a special action, the player receives priority again.
   def apply(%State{priority: p} = s, {kind, id})
-      when kind in [:play_land, :play_land_back, :play_exiled_land, :play_graveyard_land] do
+      when kind in [
+             :play_land,
+             :play_land_back,
+             :play_exiled_land,
+             :play_graveyard_land,
+             :play_library_land
+           ] do
     from =
-      %{play_land: :hand, play_land_back: :hand, play_exiled_land: :exile}[kind] || :graveyard
+      %{
+        play_land: :hand,
+        play_land_back: :hand,
+        play_exiled_land: :exile,
+        play_library_land: :library
+      }[kind] || :graveyard
+
+    s =
+      if from == :library,
+        do: State.update_player(s, p, &%{&1 | known_top: max(&1.known_top - 1, 0)}),
+        else: s
 
     # 712.2: a modal double-faced card's land face up.
     face =

@@ -16,6 +16,7 @@ defmodule DoppelgangWeb.Labels do
       view.battlefield ++
         view.stack ++
         view.hand ++
+        view.library_top ++
         Enum.flat_map(view.players, fn {_, p} -> p.graveyard ++ p.exile end)
 
     Map.new(zones, &{&1.id, &1})
@@ -128,6 +129,9 @@ defmodule DoppelgangWeb.Labels do
 
       {:play_graveyard_land, id} ->
         {"Play #{n.(id)} from your graveyard", id}
+
+      {:play_library_land, id} ->
+        {"Play #{n.(id)} from the top of your library", id}
 
       {:pay_life, life} ->
         {"Pay #{life} life (it enters untapped)", nil}

@@ -695,6 +695,13 @@ defmodule Doppelgang.Oracle do
       line == "You may play lands from your graveyard." ->
         {Map.put(card, :lands_from_graveyard, true), spell_text, tokens}
 
+      line == "You may play lands from the top of your library." ->
+        {Map.put(card, :lands_from_library_top, true), spell_text, tokens}
+
+      # 401.5: "Play with the top card of your library revealed."
+      line == "Play with the top card of your library revealed." ->
+        {Map.put(card, :top_revealed, true), spell_text, tokens}
+
       # 702.166a: bargain.
       line == "Bargain" ->
         {Map.put(card, :bargain, true), spell_text, tokens}
