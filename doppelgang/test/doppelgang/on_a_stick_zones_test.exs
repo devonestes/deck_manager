@@ -249,4 +249,50 @@ defmodule Doppelgang.OnAStickZonesTest do
       refute {:discard, bolt} in options
     end
   end
+
+  defp on_top(s, p, name) do
+    object = %Object{id: s.next_id, card: Card.get(name), owner: p, controller: p}
+    s = State.update_player(s, p, &%{&1 | library: [object | &1.library]})
+    {object.id, %{s | next_id: s.next_id + 1}}
+  end
+
+  describe "Wickerfolk Thresher" do
+    defp thresher_attacks(top) do
+      {s, first, _} = start()
+      {thresher, s} = put(s, first, "Wickerfolk Thresher")
+      s = empty_graveyards(to_attacks(s))
+
+      s =
+        Enum.reduce(["Lightning Bolt", "Grizzly Bears", "Forest", "Mind Stone"], s, fn name, s ->
+          s |> bury(first, name) |> elem(1)
+        end)
+
+      {card, s} = on_top(s, first, top)
+      {s |> act!({:attack, thresher}) |> act!(:done) |> resolve(), first, card}
+    end
+
+    test "a land on top may go onto the battlefield" do
+      {s, _first, forest} = thresher_attacks("Forest")
+      assert %{kind: :may} = decision(s)
+      s = s |> act!(:yes) |> act!({:take, [forest]})
+
+      assert on_battlefield?(s, forest) or
+               Enum.count(s.battlefield, &(&1.card.name == "Forest")) == 1
+    end
+
+    test "a land not put onto the battlefield goes into the hand" do
+      {s, first, forest} = thresher_attacks("Forest")
+      size = hand_size(s, first)
+      s = act!(s, :no)
+      assert hand_size(s, first) == size + 1
+      assert Enum.any?(State.hand(s, first), &(&1.card.name == "Forest"))
+      refute Enum.any?(State.player(s, first).library, &(&1.id == forest))
+    end
+
+    test "a nonland card goes into the hand" do
+      {s, first, _} = thresher_attacks("Grizzly Bears")
+      refute match?(%{kind: :may}, decision(s))
+      assert Enum.any?(State.hand(s, first), &(&1.card.name == "Grizzly Bears"))
+    end
+  end
 end

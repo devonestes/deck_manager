@@ -1374,7 +1374,7 @@ defmodule Doppelgang.Oracle do
         end
 
       _ ->
-        throw({:unsupported, put})
+        :error
     end
   end
 
@@ -2274,15 +2274,64 @@ defmodule Doppelgang.Oracle do
   # "Look at the top four cards of your library. Put one of them into your hand and the
   # rest ...", or "You may reveal a land card from among them and put it into your hand.
   # Put the rest on the bottom of your library in a random order."
+  #
+  # Otherwise looking at the top cards is its own instruction, `{:look_top, n}`, and what's
+  # done with them follows: "You may put a creature card ... from among them onto the
+  # battlefield. Put the rest on the bottom of your library in a random order." "If it's a
+  # land card, you may put it onto the battlefield. If you don't put the card onto the
+  # battlefield, put it into your hand."
   defp sentences(["look at the top " <> _ = look, put | rest], ctx) do
     n =
-      case Regex.run(~r/^look at the top #{@number} cards of your library$/, look) do
+      case Regex.run(~r/^look at the top (?:card|#{@number} cards) of your library$/, look) do
+        [_] -> 1
         [_, n] -> number(n)
         nil -> throw({:unsupported, look})
       end
 
-    {take, filter, to, rest} = dig(put, rest)
-    sentences(rest, emit(ctx, {:dig, n, filter, take, to}))
+    case dig(put, rest) do
+      {take, filter, to, rest} when n > 1 ->
+        sentences(rest, emit(ctx, {:dig, n, filter, take, to}))
+
+      _ ->
+        sentences([put | rest], emit(ctx, {:look_top, n}))
+    end
+  end
+
+  # "If it's a land card, you may put it onto the battlefield": the one card looked at.
+  defp sentences(["if it's " <> kind | rest], %{effects: effects} = ctx)
+       when effects != [] do
+    with {:look_top, 1} <- List.last(effects),
+         [_, type, put] <- Regex.run(~r/^an? (\w+) card, you may put it (.+)$/, kind) do
+      sentences(["you may put a #{type} card from among them #{put}" | rest], ctx)
+    else
+      _ -> sentences_plain(["if it's " <> kind | rest], ctx)
+    end
+  end
+
+  # "Put the rest on the bottom of your library in a random order"; "if you don't put the
+  # card onto the battlefield, put it into your hand": the cards looked at that are still
+  # there.
+  defp sentences([rest_of_them | rest], %{effects: [_ | _]} = ctx)
+       when binary_part(rest_of_them, 0, 12) in ["put the rest", "if you don't"] do
+    looked? = Enum.any?(ctx.effects, &match?({:look_top, _}, &1))
+
+    case Regex.run(
+           ~r/^(?:put the rest|if you don't put the card (?:onto the battlefield|into your hand), put it) (on the bottom of your library in a random order|into your hand|into your graveyard)$/,
+           rest_of_them
+         ) do
+      [_, to] when looked? ->
+        to =
+          %{
+            "on the bottom of your library in a random order" => :bottom_random,
+            "into your hand" => :hand,
+            "into your graveyard" => :graveyard
+          }[to]
+
+        sentences(rest, emit(ctx, {:put_rest, to}))
+
+      _ ->
+        sentences_plain([rest_of_them | rest], ctx)
+    end
   end
 
   # "Exile the top two cards of your library. Until the end of your next turn, you may play

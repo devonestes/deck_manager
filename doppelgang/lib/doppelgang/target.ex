@@ -243,10 +243,11 @@ defmodule Doppelgang.Target do
     end)
   end
 
-  defp card_holds?(card, {:max_mana_value, n}), do: Card.mana_value(card) <= n
-  defp card_holds?(card, {:not_subtype, subtype}), do: subtype not in card.subtypes
-  defp card_holds?(card, {:not_type, type}), do: type not in card.types
-  defp card_holds?(card, {:subtypes, subtypes}), do: Enum.any?(card.subtypes, &(&1 in subtypes))
+  @doc "Whether a card (not on the battlefield) has a quality: `{:max_mana_value, n}` and the like."
+  def card_holds?(card, {:max_mana_value, n}), do: Card.mana_value(card) <= n
+  def card_holds?(card, {:not_subtype, subtype}), do: subtype not in card.subtypes
+  def card_holds?(card, {:not_type, type}), do: type not in card.types
+  def card_holds?(card, {:subtypes, subtypes}), do: Enum.any?(card.subtypes, &(&1 in subtypes))
 
   @doc "Whether `object` is a creature `caster` could target this way (see `permanent?/5`)."
   def creature?(game, object, requirement, caster, source),

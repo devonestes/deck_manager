@@ -502,11 +502,23 @@ defmodule Doppelgang.Oracle.Object do
   defp kind_of(init, last, filters) do
     graveyard? = :from_your_graveyard in filters or :from_a_graveyard in filters
     yours? = :from_your_graveyard in filters
+    among? = :from_among in filters
 
     case last do
       # "A creature, enchantment, or land card from among the milled cards".
       [card_type, {:noun, :card}] when filters == [:from_among] ->
         with {:ok, types} <- types(init ++ [[card_type]], true), do: {:ok, {:from_among, types}}
+
+      # "A creature card with mana value 4 or less from among them".
+      [card_type, {:noun, :card}] when among? ->
+        limits = List.delete(filters, :from_among)
+
+        with true <- Enum.all?(limits, &match?({:max_mana_value, n} when is_integer(n), &1)),
+             {:ok, types} <- types(init ++ [[card_type]], true) do
+          {:ok, {:from_among, for(t <- types, do: {t, limits})}}
+        else
+          _ -> :error
+        end
 
       [{:type, type}, {:noun, :spell}] when type in @type_atoms and filters == [] ->
         with {:ok, types} <- types(init, false), do: {:ok, {:spell, [{:types, types ++ [type]}]}}

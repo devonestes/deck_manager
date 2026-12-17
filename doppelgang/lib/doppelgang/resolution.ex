@@ -280,7 +280,13 @@ defmodule Doppelgang.Resolution do
   def decision(
         %State{pending: {:resolving, _id, {:graveyard_take, p, ids, {{min, max}, to}}, _}} = s
       ) do
-    cards = for q <- s.order, o <- State.player(s, q).graveyard, o.id in ids, do: o
+    cards =
+      for q <- s.order,
+          zone <- [:graveyard, :library],
+          o <- Map.fetch!(State.player(s, q), zone),
+          o.id in ids,
+          do: o
+
     min = min(min, length(cards))
 
     options =
@@ -714,18 +720,29 @@ defmodule Doppelgang.Resolution do
 
     s =
       Enum.reduce(taken, %{s | pending: nil}, fn card, s ->
-        # From whichever graveyard it's in (its owner's), to its owner's hand or onto the
-        # battlefield under `p`'s control.
-        owner =
-          Enum.find(s.order, fn q -> Enum.any?(State.player(s, q).graveyard, &(&1.id == card)) end)
+        # From whichever graveyard (or library, looked at) it's in, its owner's, to its
+        # owner's hand or onto the battlefield under `p`'s control.
+        [{owner, zone} | _] =
+          for q <- s.order,
+              zone <- [:graveyard, :library],
+              Enum.any?(Map.fetch!(State.player(s, q), zone), &(&1.id == card)),
+              do: {q, zone}
+
+        s =
+          if zone == :library,
+            do: State.update_player(s, owner, &%{&1 | known_top: max(&1.known_top - 1, 0)}),
+            else: s
 
         case to do
           :hand ->
-            {object, s} = State.move(s, owner, :graveyard, card, :hand)
-            State.event(s, {:return_from_graveyard, owner, object.card.name})
+            {object, s} = State.move(s, owner, zone, card, :hand)
+
+            if zone == :graveyard,
+              do: State.event(s, {:return_from_graveyard, owner, object.card.name}),
+              else: s
 
           to when to in [:battlefield, :battlefield_tapped] ->
-            {o, s} = State.move(s, owner, :graveyard, card, :battlefield)
+            {o, s} = State.move(s, owner, zone, card, :battlefield)
             o = %{o | controller: p}
 
             s
@@ -1161,18 +1178,18 @@ defmodule Doppelgang.Resolution do
   defp chosen_cards(s, p, requirement),
     do: for({:card, id} <- Doppelgang.Target.candidates(s, requirement, p, nil), do: id)
 
-  # The cards of `kinds` just milled (`{:milled, p, ids}`) that are still in the graveyard.
+  # The cards of `kinds` among "them": those just milled (`{:milled, p, ids}`) still in the
+  # graveyard, or looked at (`{:looked_at, p, ids}`) still on top of the library.
   defp from_among(s, p, kinds) do
-    milled =
-      case Enum.find(s.events, &match?({:milled, ^p, _}, &1)) do
-        {:milled, _, ids} -> ids
-        nil -> []
-      end
+    for o <- them(s, p), Enum.any?(kinds, &card_kind?(o.card, &1)), do: o.id
+  end
 
-    for o <- State.player(s, p).graveyard,
-        o.id in milled,
-        Enum.any?(kinds, &card_kind?(o.card, &1)),
-        do: o.id
+  defp them(s, p) do
+    case Enum.find(s.events, &match?({kind, ^p, _} when kind in [:milled, :looked_at], &1)) do
+      {:milled, _, ids} -> for o <- State.player(s, p).graveyard, o.id in ids, do: o
+      {:looked_at, _, ids} -> for o <- State.player(s, p).library, o.id in ids, do: o
+      nil -> []
+    end
   end
 
   # Doing the optional action `p` chose to, then `next`: paying (a step at a time, as when
@@ -1580,6 +1597,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:search_card, _filter, _to}), do: :you
   defp target_index({:put_from_among, _kinds, _count, _to}), do: :you
   defp target_index({:put_chosen, _requirement, _count, _to}), do: :you
+  defp target_index({:look_top, _n}), do: :you
+  defp target_index({:put_rest, _to}), do: :you
   defp target_index({:choose_kind, _kinds, _then}), do: :you
   defp target_index({:reveal_take_all, _n, _kind}), do: :you
   defp target_index({:reveal_until, _kind}), do: :you
@@ -2454,6 +2473,30 @@ defmodule Doppelgang.Resolution do
 
   # "Then put a creature card from among them onto the battlefield": from the cards just
   # milled that are still in the graveyard, as many as `count` allows.
+  # "Look at the top five cards of your library": what's done with them follows.
+  defp apply_effect(s, {:look_top, n}, _spell, {:player, p}) do
+    ids = s |> State.player(p) |> Map.fetch!(:library) |> Enum.take(n) |> Enum.map(& &1.id)
+    State.event(s, {:looked_at, p, ids})
+  end
+
+  # "Put the rest on the bottom of your library in a random order": the cards looked at
+  # still there.
+  defp apply_effect(s, {:put_rest, to}, _spell, {:player, p}) do
+    ids = for o <- them(s, p), do: o.id
+
+    case to do
+      :bottom_random ->
+        {ids, rng} = shuffled(ids, s.rng)
+        to_bottom(%{s | rng: rng}, p, ids)
+
+      to ->
+        Enum.reduce(ids, s, fn id, s ->
+          {_o, s} = State.move(s, p, :library, id, to)
+          State.update_player(s, p, &%{&1 | known_top: max(&1.known_top - 1, 0)})
+        end)
+    end
+  end
+
   # "Put a land card from a graveyard onto the battlefield tapped under your control": any
   # that fits, chosen as it resolves (608.2c).
   defp apply_effect(s, {:put_chosen, requirement, count, to}, _spell, {:player, p}) do
@@ -2725,6 +2768,10 @@ defmodule Doppelgang.Resolution do
   # "a non-Avatar creature card".
   defp card_kind?(card, {type, {:not_subtype, subtype}}),
     do: type in card.types and subtype not in card.subtypes
+
+  # "A creature card with mana value 4 or less".
+  defp card_kind?(card, {type, limits}) when is_list(limits),
+    do: card_kind?(card, type) and Enum.all?(limits, &Doppelgang.Target.card_holds?(card, &1))
 
   defp card_kind?(card, type), do: type in card.types
 
