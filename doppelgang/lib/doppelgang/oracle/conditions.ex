@@ -25,6 +25,7 @@ defmodule Doppelgang.Oracle.Conditions do
                  | ("its" | "~'s") ("offspring" | "squad" | "sneak") "cost was paid"
                  | "~ is attached to" object
                  | ("the" | "that") "creature had power" N "or greater"
+                 | "the exiled card is" ("a" | "an") type "card"
                  | "~ doesn't have" keyword | "~ is" colour | "~ is" ("tapped" | "untapped" | "saddled") | "saddled"
                  | a fixed phrase ("you're the monarch", "it's your turn", ...)
 
@@ -126,6 +127,19 @@ defmodule Doppelgang.Oracle.Conditions do
        ])
        when the in ["the", "that"] and is_integer(n),
        do: {:ok, {:subject_power_at_least, n}, rest}
+
+  # "If the exiled card is a land card": the card this spell or ability exiled, in exile.
+  defp clause_of([
+         {:word, "the"},
+         {:word, "exiled"},
+         {:noun, :card},
+         {:word, "is"},
+         {:word, a},
+         {:type, type},
+         {:noun, :card} | rest
+       ])
+       when a in ["a", "an"],
+       do: {:ok, {:exiled_is, type}, rest}
 
   # "~ doesn't have defender", "~ is blue": the source as it is.
   defp clause_of([:self, {:word, "doesn't"}, {:word, "have"}, {:keyword, k} | rest]),

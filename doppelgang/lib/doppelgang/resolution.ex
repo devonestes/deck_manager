@@ -1276,6 +1276,17 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  # "If the exiled card is a land card": the card this spell or ability exiled.
+  defp holds?(s, spell, {:exiled_is, type}) do
+    case exiled_now(s, spell) do
+      {owner, id} ->
+        Enum.any?(State.player(s, owner).exile, &(&1.id == id and type in &1.card.types))
+
+      nil ->
+        false
+    end
+  end
+
   # Morbid and other conditions on the game (`Doppelgang.Condition`).
   # "If there are four or more chorus counters on ~", "if this creature's sneak cost was
   # paid": an ability's source, as it last existed if it has left (608.2h).
@@ -1314,6 +1325,20 @@ defmodule Doppelgang.Resolution do
   end
 
   defp run(s, spell, []), do: finish(s, spell)
+
+  # "..., then .... If the exiled card is a land card, repeat this process" (`{:repeat,
+  # condition, effects}`): the effects, then again if the condition holds of that pass. A
+  # pass begins with `{:repeat, id}`: "the exiled card" is one exiled since.
+  defp run(s, spell, [{:repeat, condition, effects} | rest]) do
+    s = State.event(s, {:repeat, spell.id})
+    run(s, spell, effects ++ [{:repeat_check, condition, effects} | rest])
+  end
+
+  defp run(s, spell, [{:repeat_check, condition, effects} | rest]) do
+    if holds?(s, spell, condition),
+      do: run(s, spell, [{:repeat, condition, effects} | rest]),
+      else: run(s, spell, rest)
+  end
 
   defp run(s, spell, [{:if, condition, then, otherwise} | rest]) do
     effects =
@@ -2093,7 +2118,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:exile_return_transformed}), do: nil
   defp target_index({:exile_return_transformed, :owner}), do: nil
   defp target_index({:return_transformed}), do: nil
-  defp target_index({:return_random, _type}), do: :you
+  defp target_index({:at_random, _requirement, _actions}), do: :you
   defp target_index({:return_source_to_battlefield, _tapped, _counters}), do: nil
   defp target_index({:return_source_to_hand}), do: nil
   defp target_index({:tap_or_untap, i}), do: i
@@ -2155,7 +2180,6 @@ defmodule Doppelgang.Resolution do
   defp target_index({:exile_top, _n}), do: :you
   defp target_index({:until_your_next_turn, effect}), do: target_index(effect)
   defp target_index({:may_cast_from_graveyard, _type}), do: :you
-  defp target_index({:exile_random}), do: :you
   defp target_index({:may_play_exiled, _n, _until, _what, _pay, _who}), do: :you
   defp target_index({:put_on_library, i}), do: i
   defp target_index({:copy_spell, _id, _n}), do: nil
@@ -2717,15 +2741,17 @@ defmodule Doppelgang.Resolution do
     end)
   end
 
-  # "Exile a card at random from your graveyard".
-  defp apply_effect(s, {:exile_random}, _spell, {:player, p}) do
-    case State.player(s, p).graveyard do
+  # "Exile a permanent card from your graveyard at random", "return a creature card at
+  # random from your graveyard to your hand": one of the cards that fit, at random.
+  defp apply_effect(s, {:at_random, requirement, actions}, spell, {:player, p}) do
+    case Target.candidates(s, requirement, p, nil) do
       [] ->
         s
 
       cards ->
         {k, rng} = :rand.uniform_s(length(cards), s.rng)
-        apply_effect(%{s | rng: rng}, {:exile, nil}, nil, {:card, Enum.at(cards, k - 1).id})
+        card = Enum.at(cards, k - 1)
+        Enum.reduce(actions, %{s | rng: rng}, &apply_effect(&2, &1, spell, card))
     end
   end
 
@@ -2825,19 +2851,6 @@ defmodule Doppelgang.Resolution do
     owner = State.permanent(s, id).owner
     s = apply_effect(s, {:return_to_hand, i}, spell, {:permanent, id})
     if State.hand(s, owner) == [], do: s, else: {:choice, {:discard, owner, {1, 1}, :any, 0}, s}
-  end
-
-  # Haunted Fengraf: one of the cards, at random.
-  defp apply_effect(s, {:return_random, type}, _spell, {:player, p}) do
-    case for(o <- State.player(s, p).graveyard, card_kind?(o.card, type), do: o) do
-      [] ->
-        s
-
-      cards ->
-        {k, rng} = :rand.uniform_s(length(cards), s.rng)
-        {object, s} = State.move(%{s | rng: rng}, p, :graveyard, Enum.at(cards, k - 1).id, :hand)
-        State.event(s, {:return_from_graveyard, p, object.card.name})
-    end
   end
 
   # Retrofitted Transmogrant: the card itself, from its owner's graveyard (if it's still
@@ -3899,6 +3912,15 @@ defmodule Doppelgang.Resolution do
     |> State.event({:put_onto_battlefield, p, back.name, o.id})
   end
 
+  # The card this spell or ability exiled ("exile a permanent card from your graveyard at
+  # random, then create a token that's a copy of that card"), as it is in exile.
+  defp copied(s, spell, :exiled) do
+    case exiled_now(s, spell) do
+      {owner, id} -> Enum.find_value(State.player(s, owner).exile, &(&1.id == id && &1.card))
+      nil -> nil
+    end
+  end
+
   defp copied(s, spell, what) do
     id =
       case what do
@@ -3912,6 +3934,21 @@ defmodule Doppelgang.Resolution do
       %Object{card: card} -> card
       nil -> nil
     end
+  end
+
+  # The last card exiled since this spell or ability began to resolve (or its latest pass
+  # of "repeat this process"): `{owner, id}`.
+  defp exiled_now(s, spell) do
+    s.events
+    |> Enum.take_while(fn
+      {kind, _, id} when kind in [:resolve_ability, :resolve] -> id != spell.id
+      {:repeat, id} -> id != spell.id
+      _ -> true
+    end)
+    |> Enum.find_value(fn
+      {:exiled_card, owner, id} -> {owner, id}
+      _ -> nil
+    end)
   end
 
   defp attached_to(s, id) do

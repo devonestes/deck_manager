@@ -39,4 +39,47 @@ defmodule Doppelgang.OnAStickR4OneoffsTest do
       assert returned.controller == first
     end
   end
+
+  describe "Sin, Spira's Punishment" do
+    defp bury(s, p, name) do
+      object = %Doppelgang.Object{
+        id: s.next_id,
+        card: Doppelgang.Card.get(name),
+        owner: p,
+        controller: p
+      }
+
+      s = State.update_player(s, p, &%{&1 | graveyard: [object | &1.graveyard]})
+      %{s | next_id: s.next_id + 1}
+    end
+
+    defp sin_enters(graveyard) do
+      {s, first, _} = start()
+      s = Enum.reduce(graveyard, s, &bury(&2, first, &1))
+      {sin, s} = give(s, first, "Sin, Spira's Punishment")
+      s = s |> lands(first, "Swamp", 5) |> lands(first, "Forest", 1) |> lands(first, "Island", 1)
+      s = s |> main(first) |> act!({:cast, sin}) |> pay() |> resolve() |> resolve()
+      {s, first}
+    end
+
+    defp tokens(s), do: for(o <- s.battlefield, o.token, do: {o.card.name, o.tapped})
+
+    test "copies a permanent card exiled at random, tapped" do
+      {s, first} = sin_enters(["Lightning Bolt", "Grizzly Bears"])
+      assert tokens(s) == [{"Grizzly Bears", true}]
+      assert graveyard(s, first) == ["Lightning Bolt"]
+    end
+
+    test "repeats while the card exiled is a land, and stops when there's none left" do
+      {s, first} = sin_enters(["Forest", "Forest"])
+      assert tokens(s) == [{"Forest", true}, {"Forest", true}]
+      assert graveyard(s, first) == []
+    end
+
+    test "with no permanent card, does nothing" do
+      {s, first} = sin_enters(["Lightning Bolt"])
+      assert tokens(s) == []
+      assert graveyard(s, first) == ["Lightning Bolt"]
+    end
+  end
 end

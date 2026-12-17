@@ -5,3 +5,8 @@ When Dr. McCoy enters, choose one —
 • Return target non-Doctor permanent card from your graveyard to your hand.
 • Choose up to one other target creature. When it dies this turn, return that card to the battlefield under its owner's control with a +1/+1 counter on it at the beginning of the next end step.
 
+Sin, Spira's Punishment {4}{B}{G}{U}
+Legendary Creature — Leviathan Avatar 7/7
+Flying
+Whenever Sin enters or attacks, exile a permanent card from your graveyard at random, then create a tapped token that's a copy of that card. If the exiled card is a land card, repeat this process.
+

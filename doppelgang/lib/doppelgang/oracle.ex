@@ -3329,6 +3329,18 @@ defmodule Doppelgang.Oracle do
     sentences(rest, %{inner | effects: ctx.effects ++ [{:if_none_taken, inner.effects}]})
   end
 
+  # "If the exiled card is a land card, repeat this process": what the spell or ability
+  # did so far, again for as long as the condition holds after it.
+  defp sentences(["if " <> text | rest], %{effects: [_ | _]} = ctx)
+       when binary_part(text, byte_size(text) - 21, 21) == ", repeat this process" do
+    condition = binary_part(text, 0, byte_size(text) - 21)
+
+    case Conditions.read(condition) do
+      {:ok, condition} -> sentences(rest, %{ctx | effects: [{:repeat, condition, ctx.effects}]})
+      :error -> throw({:unsupported, "if " <> text})
+    end
+  end
+
   # Subtlety: "Choose up to one target creature spell or planeswalker spell. Its owner puts it
   # on their choice of the top or bottom of their library."
   defp sentences(
@@ -4069,8 +4081,36 @@ defmodule Doppelgang.Oracle do
         {:return_to_hand, i} = List.last(ctx.effects)
         %{ctx | effects: List.replace_at(ctx.effects, -1, {:return_then_discard, i})}
 
-      text == "return a creature card at random from your graveyard to your hand" ->
-        emit(ctx, {:return_random, :creature})
+      # "Return a creature card at random from your graveyard to your hand", "exile a
+      # permanent card from your graveyard at random": one of the cards that fit, chosen at
+      # random as it resolves, acted on (`{:at_random, requirement, actions}`); "that card"
+      # after an exile is the card exiled.
+      match =
+          String.contains?(text, " at random") &&
+            Regex.run(
+              ~r/^(exile|return) (an? .+? from your graveyard)( to your hand)?$/,
+              String.replace(text, " at random", "")
+            ) ->
+        [_, verb, object | to] = match
+
+        requirement =
+          with {:ok, %Object{determiner: :a} = o, []} <- Object.parse(Lexer.lex(object)),
+               {:ok, requirement} <- Object.requirement(o) do
+            requirement
+          else
+            _ -> throw({:unsupported, text})
+          end
+
+        case {verb, to} do
+          {"exile", []} ->
+            emit(%{ctx | it: :exiled}, {:at_random, requirement, [{:exile, :each}]})
+
+          {"return", [_]} ->
+            emit(ctx, {:at_random, requirement, [{:return_to_hand, :each}]})
+
+          _ ->
+            throw({:unsupported, text})
+        end
 
       # "Return all land cards from your graveyard to the battlefield tapped".
       match =
@@ -4367,10 +4407,6 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^exile the top (?:card|#{@number} cards) of your library$/, text) ->
         n = if length(match) == 2, do: number(Enum.at(match, 1)), else: 1
         emit(ctx, {:exile_top, n})
-
-      # "Exile a card at random from your graveyard".
-      text == "exile a card at random from your graveyard" ->
-        emit(ctx, {:exile_random})
 
       # The card discarded or put into a graveyard, exiled from there.
       ctx.it in [:source_card, :subject_card] and
