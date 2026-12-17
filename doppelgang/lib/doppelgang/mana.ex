@@ -292,6 +292,7 @@ defmodule Doppelgang.Mana do
         {i, ability} <- abilities(s, object, extras, changed),
         payable_costs?(s, p, object, ability.cost, pool),
         not (is_map_key(ability, :once_each_turn) and {object.id, i} in s.activated),
+        {object.id, Map.get(ability, :exhaust)} not in s.exhausted,
         do: {object.id, i, ability}
   end
 
@@ -322,6 +323,7 @@ defmodule Doppelgang.Mana do
     object = State.permanent(s, id)
     {^index, ability} = List.keyfind(abilities(s, object), index, 0)
     s = %{s | activated: [{id, index} | s.activated]}
+    s = exhaust(s, id, ability)
 
     ability.cost
     |> Enum.reduce(s, &pay_cost(&2, p, id, &1))
@@ -329,6 +331,10 @@ defmodule Doppelgang.Mana do
     |> State.event({:add_mana, p, object.card.name, ability.add})
     |> also(p, id, ability)
   end
+
+  @doc "702.177a: records that an exhaust ability of permanent `id` has been activated."
+  def exhaust(s, id, %{exhaust: line}), do: %{s | exhausted: [{id, line} | s.exhausted]}
+  def exhaust(s, _id, _ability), do: s
 
   defp pay_cost(s, _p, id, :tap), do: State.tap(s, id)
 

@@ -213,4 +213,30 @@ defmodule Doppelgang.OnAStickTriggersTest do
       assert ravenous(5) == {%{p1p1: 5}, 1}
     end
   end
+
+  describe "exhaust (702.177)" do
+    test "Loot: each exhaust ability once; three mana of one colour, any colour once" do
+      {s, first, _second} = start()
+      {forest, s} = put(s, first, "Forest")
+      {island, s} = put(s, first, "Island")
+      {loot, s} = put(s, first, "Loot, the Pathfinder")
+      s = main(s, first)
+      loot_abilities = fn s -> for {:activate, ^loot, i} <- options(s), do: i end
+      # The draw ({U} can come from the Island).
+      assert loot_abilities.(s) == [5]
+      # With {G} in the pool: the five colours of the mana ability.
+      s = act!(s, {:activate, forest, 0})
+      assert loot_abilities.(s) == [0, 1, 2, 3, 4, 5]
+      s = act!(s, {:activate, loot, 4})
+      assert State.player(s, first).mana == %{G: 3}
+      # One colour exhausts the ability: no colour of it is offered again.
+      s = State.update_permanent(s, loot, &%{&1 | tapped: false})
+      s = s |> State.update_player(first, &%{&1 | mana: %{G: 1}})
+      assert loot_abilities.(s) == [5]
+      s = s |> act!({:activate, loot, 5}) |> pay() |> resolve()
+      s = State.update_permanent(s, loot, &%{&1 | tapped: false})
+      s = State.update_permanent(s, island, &%{&1 | tapped: false})
+      assert loot_abilities.(s) == []
+    end
+  end
 end

@@ -382,7 +382,7 @@ defmodule Doppelgang.Oracle do
 
     line
     |> String.replace(~r/\s*\([^)]*\)/, "")
-    |> String.replace(~r/^(• )?(?!Boast |[IVX]+ — )[A-Z][\w' ]* — /, "\\1")
+    |> String.replace(~r/^(• )?(?!Boast |Exhaust |[IVX]+ — )[A-Z][\w' ]* — /, "\\1")
     |> String.replace(name, "~")
     |> String.replace(short, "~")
     |> String.replace(
@@ -887,6 +887,16 @@ defmodule Doppelgang.Oracle do
 
         {add(card, :triggers, [trigger(:attacks, [], [mobilize])]), spell_text,
          Map.merge(tokens, made.tokens)}
+
+      # 702.177a: exhaust, an activated ability that can be activated only once (until the
+      # permanent becomes a new object).
+      match = Regex.run(~r/^Exhaust — ([^:]+): (.+)$/, line) ->
+        [_, cost, text] = match
+        {abilities, ability_tokens} = activated(cost(cost), text)
+        # One ability, though a choice of colours is read as an ability for each: they're
+        # known by the line, and activating one exhausts them all.
+        abilities = for a <- abilities, do: Map.put(a, :exhaust, line)
+        {add(card, :abilities, abilities), spell_text, Map.merge(tokens, ability_tokens)}
 
       # 702.142a: boast, an activated ability that can be activated only if the creature
       # attacked this turn, and only once each turn.
@@ -1828,6 +1838,10 @@ defmodule Doppelgang.Oracle do
   # of any color") is an ability for each, as with a dual land's two land types (305.6).
   defp mana_abilities(cost, "one mana of any color."),
     do: for(colour <- ~w(W U B R G)a, do: mana_ability(cost, colour))
+
+  # "Add three mana of any one color": an ability for each colour, adding that many.
+  defp mana_abilities(cost, "three mana of any one color."),
+    do: for(colour <- ~w(W U B R G)a, do: %{kind: :mana, cost: cost, add: %{colour => 3}})
 
   # "Add one mana of the chosen color": an ability for each, usable only for the colour
   # chosen as it entered (`Object.colour`).

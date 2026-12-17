@@ -48,6 +48,7 @@ defmodule Doppelgang.View do
       moment: s.moment,
       last_known: s.last_known,
       activated: s.activated,
+      exhausted: s.exhausted,
       players:
         Map.new(s.players, fn {q, player} ->
           {q,

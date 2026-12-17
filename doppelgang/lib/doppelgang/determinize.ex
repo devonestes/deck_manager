@@ -74,7 +74,8 @@ defmodule Doppelgang.Determinize do
       exiled_by: Map.get(view, :exiled_by, %{}),
       moment: view.moment,
       last_known: view.last_known,
-      activated: view.activated
+      activated: view.activated,
+      exhausted: Map.get(view, :exhausted, [])
     }
 
     {state, rng}

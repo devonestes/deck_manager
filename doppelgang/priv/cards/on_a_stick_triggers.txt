@@ -98,3 +98,10 @@ Jacked Rabbit {X}{1}{W}
 Creature — Rabbit Warrior 1/2
 Ravenous (This creature enters with X +1/+1 counters on it. If X is 5 or more, draw a card when it enters.)
 Whenever this creature attacks, create a number of 1/1 white Rabbit creature tokens equal to this creature's power.
+
+Loot, the Pathfinder {2}{G}{U}{R}
+Legendary Creature — Beast Noble 2/4
+Double strike, vigilance, haste
+Exhaust — {G}, {T}: Add three mana of any one color. (Activate each exhaust ability only once.)
+Exhaust — {U}, {T}: Draw three cards.
+Exhaust — {R}, {T}: Loot deals 3 damage to any target.

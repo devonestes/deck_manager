@@ -32,7 +32,9 @@ defmodule Doppelgang.State do
   battlefield" come back when it does (610.3).
 
   `activated` lists the `{permanent_id, ability_index}` of activated
-  abilities activated this turn, for "activate only once each turn".
+  abilities activated this turn, for "activate only once each turn";
+  `exhausted` lists `{permanent_id, line}` of exhaust abilities ever activated
+  (702.177a: each only once, until the permanent becomes a new object, 400.7).
 
   `effects` are continuous effects from resolved spells and abilities
   (611.2), each `%{object: id, power: n, toughness: n, keywords: [...],
@@ -89,7 +91,8 @@ defmodule Doppelgang.State do
             monarch: nil,
             exiled_by: %{},
             last_known: %{},
-            activated: []
+            activated: [],
+            exhausted: []
 
   @type t :: %__MODULE__{}
 
