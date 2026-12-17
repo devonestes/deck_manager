@@ -3254,6 +3254,10 @@ defmodule Doppelgang.Oracle do
           _ -> throw({:unsupported, text})
         end
 
+      # 615.12: "damage can't be prevented this turn".
+      text == "damage can't be prevented this turn" ->
+        emit(ctx, {:unpreventable})
+
       # "Create two of those tokens instead": the token just read.
       (match = Regex.run(~r/^create #{@number} of those tokens$/, text)) && ctx.token ->
         emit(ctx, {:create_tokens, number(Enum.at(match, 1)), ctx.token})
@@ -3722,6 +3726,10 @@ defmodule Doppelgang.Oracle do
         # 506.2: with two players and no planeswalkers, the defending player.
         {:ref, :defending} ->
           {:ok, :each_opponent, ctx}
+
+        # The player the triggering event was by.
+        {:ref, :event_player} ->
+          {:ok, :event_player, ctx}
 
         _ ->
           case acted_on(recipient, ctx, text) do

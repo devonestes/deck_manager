@@ -51,6 +51,7 @@ defmodule Doppelgang.Oracle.Effect do
                   | "those creatures" | "those permanents"
                   | "enchanted creature" | "enchanted permanent" | "equipped creature"
       recipient  := object | "you" | "the player or planeswalker that creature is attacking"
+                  | "that spell's controller"
 
   `read/1` gives an `%Effect{}`; `Doppelgang.Oracle` turns it into the
   effect term `Doppelgang.Resolution` resolves, given what was targeted
@@ -672,6 +673,10 @@ defmodule Doppelgang.Oracle.Effect do
   defp amount(_), do: :error
 
   defp recipient([{:word, "you"} | rest]), do: {:ok, {:ref, :you}, rest}
+
+  # The player whose spell the event was about ("whenever ~ becomes the target of a spell").
+  defp recipient([{:word, "that"}, {:word, "spell's"}, {:word, "controller"} | rest]),
+    do: {:ok, {:ref, :event_player}, rest}
 
   # 506.2: with two players and no planeswalkers, the defending player.
   defp recipient([

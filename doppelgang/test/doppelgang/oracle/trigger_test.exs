@@ -44,6 +44,11 @@ defmodule Doppelgang.Oracle.TriggerTest do
 
     assert Trigger.read("~ exploits a creature") == {:ok, [{:exploits, :self, %{}}]}
 
+    assert Trigger.read("~ becomes the target of a spell") ==
+             {:ok, [{:becomes_target, :self, %{by: :spell}}]}
+
+    assert Trigger.read("~ becomes the target of an ability") == :error
+
     assert Trigger.read("one or more +1/+1 counters are put on ~") ==
              {:ok, [{:counters_put, :self, %{counter: :p1p1}}]}
 

@@ -1331,6 +1331,13 @@ defmodule Doppelgang.Resolution do
       nil ->
         apply_effect(s, effect, spell, nil)
 
+      # The player the triggering event was by ("that spell's controller").
+      :event_player ->
+        case spell.ability do
+          %{player: p} when p != nil -> apply_effect(s, effect, spell, {:player, p})
+          _ -> s
+        end
+
       # The card a leaves-the-battlefield ability's source (or the creature its source
       # enchanted) became in its owner's graveyard, if it's still there (400.7).
       which when which in [:source_card, :subject_card] ->
@@ -1505,6 +1512,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:detain, i}), do: i
   defp target_index({:station}), do: :source
   defp target_index({:prevent_from, _quality}), do: nil
+  defp target_index({:unpreventable}), do: nil
   defp target_index({:return_card, which, _opts}), do: which
   defp target_index({:card_to_bottom, which}), do: which
   defp target_index({:top_or_bottom, i}), do: i
@@ -1609,6 +1617,12 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:regenerate, _}, spell, {:permanent, id}) do
     %{s | effects: s.effects ++ [%{object: id, shield: :regenerate}]}
     |> State.event({:regeneration_shield, spell.card.name, id})
+  end
+
+  # 615.12: no damage can be prevented this turn.
+  defp apply_effect(s, {:unpreventable}, spell, nil) do
+    %{s | effects: s.effects ++ [%{object: nil, unpreventable: true}]}
+    |> State.event({:unpreventable, spell.controller})
   end
 
   # 615: a prevention effect until end of turn on damage from sources with the quality.

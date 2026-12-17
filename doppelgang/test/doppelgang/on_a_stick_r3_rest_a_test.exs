@@ -8,6 +8,19 @@ defmodule Doppelgang.OnAStickR3RestATest do
   defp hand_size(s, p), do: length(State.hand(s, p))
   defp named(s, name), do: for(o <- s.battlefield, o.card.name == name, do: o)
 
+  defp put_text(s, p, text) do
+    {:ok, attrs, _} = Doppelgang.Oracle.parse(text)
+
+    object = %Doppelgang.Object{
+      id: s.next_id,
+      card: struct!(Doppelgang.Card, attrs),
+      owner: p,
+      controller: p
+    }
+
+    {object.id, %{State.put_battlefield(s, s.battlefield ++ [object]) | next_id: s.next_id + 1}}
+  end
+
   defp main(s, p),
     do: s |> pass_until(at(1, :main1)) |> State.update_player(p, &%{&1 | lands_played: 1})
 
@@ -276,6 +289,49 @@ defmodule Doppelgang.OnAStickR3RestATest do
       {_acolyte, s} = put(s, first, "Elegy Acolyte")
       s = pass_until(s, &(&1.turn == 2))
       assert named(s, "Robot") == []
+    end
+  end
+
+  describe "Bonecrusher Giant" do
+    test "deals 2 damage to the controller of a spell that targets it" do
+      {s, first, second} = start()
+      s = lands(s, second, "Mountain", 1)
+      {giant, s} = put(s, first, "Bonecrusher Giant")
+      {bolt, s} = give(s, second, "Lightning Bolt")
+      s = pass_until(s, &(&1.turn == 1 and &1.step == :main1 and &1.priority == second))
+      s = s |> cast(bolt, [{:permanent, giant}])
+      s = resolve(s)
+      assert life(s, second) == 18
+      assert life(s, first) == 20
+    end
+
+    test "its own controller, if it's theirs" do
+      {s, first, _second} = start()
+      s = lands(s, first, "Mountain", 1)
+      {giant, s} = put(s, first, "Bonecrusher Giant")
+      {bolt, s} = give(s, first, "Lightning Bolt")
+      s = main(s, first)
+      s = s |> cast(bolt, [{:permanent, giant}]) |> resolve()
+      assert life(s, first) == 18
+    end
+
+    test "Stomp: damage can't be prevented this turn" do
+      {s, first, second} = start()
+      s = lands(s, first, "Mountain", 2)
+      {giant, s} = give(s, first, "Bonecrusher Giant")
+
+      {phantom, s} =
+        put_text(s, second, """
+        Phantom Test {2}{G}
+        Creature — Spirit 0/0
+        If damage would be dealt to this creature, prevent that damage. Remove a +1/+1 counter from this creature.
+        """)
+
+      s = State.update_permanent(s, phantom, &%{&1 | counters: %{p1p1: 2}})
+      s = main(s, first)
+      s = s |> act!({:cast_with, giant, :adventure}) |> act!({:target, {:permanent, phantom}})
+      s = s |> pay() |> resolve()
+      refute on_battlefield?(s, phantom)
     end
   end
 end

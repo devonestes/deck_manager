@@ -73,3 +73,11 @@ Creature — Human Cleric 4/4
 Lifelink
 Whenever one or more creatures you control deal combat damage to a player, you draw a card and lose 1 life.
 Void — At the beginning of your end step, if a nonland permanent left the battlefield this turn or a spell was warped this turn, create a 2/2 colorless Robot artifact creature token.
+
+Bonecrusher Giant {2}{R}
+Creature — Giant 4/3
+Whenever this creature becomes the target of a spell, this creature deals 2 damage to that spell's controller.
+//
+Stomp {1}{R}
+Instant — Adventure
+Damage can't be prevented this turn. Stomp deals 2 damage to any target.

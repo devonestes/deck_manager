@@ -343,6 +343,13 @@ defmodule Doppelgang.Triggers do
         n -> Map.put(a, :amount, n)
       end
 
+    # The player the event was by ("that spell's controller").
+    a =
+      case Map.get(occurrence.info, :player) do
+        nil -> a
+        p -> Map.put(a, :player, p)
+      end
+
     cond do
       # 603.2c: "one or more": once for all of them at once, "that much" their total.
       Map.get(opts, :batch) ->
@@ -395,6 +402,7 @@ defmodule Doppelgang.Triggers do
       (not Map.get(opts, :untapped, false) or Map.get(info, :untapped, false)) and
       Map.get(opts, :counter) in [nil, Map.get(info, :counter)] and
       Map.get(opts, :nth) in [nil, Map.get(info, :nth)] and
+      Map.get(opts, :by) in [nil, Map.get(info, :by)] and
       (Map.get(opts, :turn) != :opponents or s.active != l.controller)
   end
 
@@ -491,11 +499,20 @@ defmodule Doppelgang.Triggers do
     [%{occurrence([:cast], spell, info) | player: p, extra: own}]
   end
 
+  # 115.1, 601.2c: each permanent becomes the target of the spell as it's cast, "that
+  # spell's controller" being its caster.
   defp occurrences(s, {:cast_complete, p, id}) do
     case Enum.find(s.stack, &(&1.id == id)) do
       %{ability: nil, targets: targets} = spell ->
         info = %{complete: true, targets: Enum.uniq(targets)}
-        [%{occurrence([:cast], spell, info) | player: p}]
+
+        targeted =
+          for {:permanent, target} <- Enum.uniq(targets),
+              o = State.permanent(s, target),
+              o != nil,
+              do: occurrence([:becomes_target], o, %{by: :spell, player: p})
+
+        [%{occurrence([:cast], spell, info) | player: p} | targeted]
 
       _ ->
         []
@@ -825,6 +842,7 @@ defmodule Doppelgang.Triggers do
         condition: Map.get(t.trigger, :condition),
         subject: Map.get(t, :subject),
         amount: Map.get(t, :amount),
+        player: Map.get(t, :player),
         modes: Map.get(t.trigger, :modes)
       }
     }

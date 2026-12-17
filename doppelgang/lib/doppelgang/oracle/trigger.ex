@@ -18,6 +18,7 @@ defmodule Doppelgang.Oracle.Trigger do
       verb    := ("enters" | "enter") ["the battlefield"] ["tapped" | "untapped"]
                | "dies" | "attacks" | "blocks" | "becomes blocked" | "becomes tapped"
                | "attack with" object    (after "you": "one or more ... creatures")
+               | "becomes the target of a spell"
                | "leaves the battlefield"
                | "is put into a graveyard from the battlefield"
                | "is dealt" ["combat" | "noncombat"] "damage"
@@ -36,7 +37,7 @@ defmodule Doppelgang.Oracle.Trigger do
   `{event, subject, opts}`:
 
     * `event`: `:enters`, `:dies`, `:attacks`, `:blocks`, `:becomes_blocked`,
-      `:becomes_tapped`, `:leaves`, `:put_into_graveyard`, `:dealt_damage`,
+      `:becomes_tapped`, `:becomes_target`, `:leaves`, `:put_into_graveyard`, `:dealt_damage`,
       `:deals_damage`, `:counters_put`, `:exploits`, `:sacrifice`, `:cast`,
       `:cycle`, `:draw` or `:discard`
     * `subject`, what it happens to: `:self` (the ability's source),
@@ -49,7 +50,8 @@ defmodule Doppelgang.Oracle.Trigger do
       once), `damage: :combat | :noncombat`, `to: :player | :opponent` (the
       damage's recipient), `untapped: true`, `counter: kind`,
       `turn: :opponents`, `targets: :self` ("a spell that targets ~"), `nth: n`
-      (the player's nth card drawn this turn)
+      (the player's nth card drawn this turn), `by: :spell` (what it became the
+      target of)
 
   "~ enters or attacks" is `[{:enters, :self, %{}}, {:attacks, :self, %{}}]`.
   """
@@ -228,6 +230,14 @@ defmodule Doppelgang.Oracle.Trigger do
   defp verb([{:word, w} | rest]) when w in ["attacks", "attack"], do: {:ok, :attacks, rest}
   defp verb([{:word, w} | rest]) when w in ["blocks", "block"], do: {:ok, :blocks, rest}
 
+  # 115.1: "becomes the target of a spell".
+  defp verb([{:word, "becomes"}, {:word, "the"}, {:word, "target"}, {:word, "of"} | rest]) do
+    case rest do
+      [{:word, "a"}, {:noun, :spell} | rest] -> {:ok, {:becomes_target, :spell}, rest}
+      _ -> :error
+    end
+  end
+
   defp verb([{:word, w}, {:word, state} | rest])
        when w in ["becomes", "become"] and state in ["blocked", "tapped"],
        do: {:ok, if(state == "blocked", do: :becomes_blocked, else: :becomes_tapped), rest}
@@ -352,6 +362,7 @@ defmodule Doppelgang.Oracle.Trigger do
       {:enters, :untapped} -> {:ok, :enters, %{untapped: true}}
       {:enters, :tapped} -> :error
       {:counters_put, kind} -> {:ok, :counters_put, %{counter: kind}}
+      {:becomes_target, by} -> {:ok, :becomes_target, %{by: by}}
       {:dealt_damage, kind} -> {:ok, :dealt_damage, damage(kind, %{})}
       {:deals_damage, kind, nil} -> {:ok, :deals_damage, damage(kind, %{})}
       {:deals_damage, kind, to} -> {:ok, :deals_damage, damage(kind, %{to: to})}

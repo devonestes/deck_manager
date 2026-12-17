@@ -52,7 +52,8 @@ defmodule Doppelgang.Damage do
           prevented?(s, source, permanent, kind) ->
             {State.event(s, {:prevented, source.card.name, target, amount}), done, phantoms}
 
-          permanent != nil and Characteristics.has?(s, permanent, :phantom) ->
+          permanent != nil and Characteristics.has?(s, permanent, :phantom) and
+              preventable?(s) ->
             s = State.event(s, {:prevented, source.card.name, target, amount})
             {s, done, [permanent.id | phantoms]}
 
@@ -99,7 +100,14 @@ defmodule Doppelgang.Damage do
   # creature" (`:no_combat_damage`), "that would be dealt to this creature"
   # (`:no_combat_damage_to`). "Prevent all damage that sources of the color of your
   # choice would deal this turn": an effect with no object, `%{prevent: quality}`.
-  defp prevented?(s, source, permanent, kind) do
+  defp prevented?(s, source, permanent, kind),
+    do: preventable?(s) and prevented_by_effect?(s, source, permanent, kind)
+
+  # 615.12: unless damage can't be prevented this turn.
+  defp preventable?(s),
+    do: not Enum.any?(s.effects, &(&1.object == nil and Map.get(&1, :unpreventable, false)))
+
+  defp prevented_by_effect?(s, source, permanent, kind) do
     (permanent != nil and Characteristics.protected_from?(s, permanent, source)) or
       (kind == :combat_damage and
          (Characteristics.has?(s, source, :no_combat_damage) or
