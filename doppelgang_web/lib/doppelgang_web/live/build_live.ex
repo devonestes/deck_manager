@@ -136,9 +136,16 @@ defmodule DoppelgangWeb.BuildLive do
     seat = String.to_integer(seat)
     {^seat, bot} = List.keyfind(socket.assigns.bots, seat, 0)
     mine = decklist(socket.assigns.picks, socket.assigns.deck)
-    # The bot's deck, improved by the deck-strength network (a few seconds).
+    # The bot's deck, improved by the deck-strength network (a few seconds); it has only
+    # learned the pauper cube, so other cubes' decks are played as built.
     pool = Enum.map(socket.assigns.draft.pools[seat], & &1.name)
-    theirs = bot |> Deckbuilder.decklist() |> Deckbuilder.improve(pool, deck_model())
+    built = Deckbuilder.decklist(bot)
+
+    theirs =
+      if Map.get(socket.assigns.draft, :cube, :pauper) == :pauper,
+        do: Deckbuilder.improve(built, pool, deck_model()),
+        else: built
+
     name = "the #{Enum.join(bot.colours)} bot (seat #{seat})"
     Store.put(:game, GameSession.new(mine, theirs, name, :erlang.unique_integer([:positive])))
     Store.put(:rematch, {mine, theirs, name})

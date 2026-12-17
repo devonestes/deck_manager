@@ -11,13 +11,17 @@ defmodule DoppelgangWeb.DraftSession do
   @pack_size 15
   @noise 0.25
 
-  defstruct [:values, :shares, :rng, :packs, :pools, :reads, :round, :rest, :seed]
+  defstruct [:values, :shares, :rng, :packs, :pools, :reads, :round, :rest, :seed, cube: :pauper]
 
-  def new(seed) do
-    cards = Cube.cards()
+  @doc """
+  A new draft of `cube` (`Doppelgang.Cube.cubes/0`). A cube whose cards are still being
+  added to the engine is drafted from the cards it can play, repeated to fill the packs.
+  """
+  def new(seed, cube \\ :pauper) do
+    cards = Cube.cards(cube)
     values = Rating.values(cards)
     rng = :rand.seed_s(:exsss, {seed, 81, 1993})
-    {shuffled, rng} = shuffle(cards, rng)
+    {shuffled, rng} = shuffle(fill(cards), rng)
 
     [first | rest] =
       shuffled
@@ -34,8 +38,17 @@ defmodule DoppelgangWeb.DraftSession do
       rest: rest,
       pools: Map.new(0..(@seats - 1), &{&1, []}),
       reads: Map.new(0..(@seats - 1), &{&1, %{}}),
-      round: 0
+      round: 0,
+      cube: cube
     }
+  end
+
+  @doc "How many of the cube's cards the engine can play, and how many it has."
+  def ready(cube), do: {length(Cube.cards(cube)), length(Cube.names(cube))}
+
+  defp fill(cards) do
+    needed = @seats * @rounds * @pack_size
+    if length(cards) >= needed, do: cards, else: cards |> Stream.cycle() |> Enum.take(needed)
   end
 
   def done?(%__MODULE__{packs: packs, rest: rest}),

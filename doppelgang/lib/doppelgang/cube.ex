@@ -8,20 +8,49 @@ defmodule Doppelgang.Cube do
 
   alias Doppelgang.Card
 
-  @external_resource cube_file = Path.expand("../../priv/cube.txt", __DIR__)
-  @names cube_file
-         |> File.read!()
-         |> String.split("\n", trim: true)
-         |> Enum.reject(&String.starts_with?(&1, "#"))
+  # The cubes to draft: the pauper cube, and others in `priv/cubes/` whose cards are still
+  # being added to the engine (`cards/1` leaves out those it can't play yet).
+  @cube_files %{
+    pauper: Path.expand("../../priv/cube.txt", __DIR__),
+    on_a_stick: Path.expand("../../priv/cubes/on_a_stick.txt", __DIR__)
+  }
+  @cube_names %{pauper: "the pauper cube", on_a_stick: "On a Stick"}
+
+  @lists Map.new(@cube_files, fn {cube, file} ->
+           @external_resource file
+
+           {cube,
+            file
+            |> File.read!()
+            |> String.split("\n", trim: true)
+            |> Enum.reject(&String.starts_with?(&1, "#"))}
+         end)
+
+  @names @lists.pauper
 
   @colours [:W, :U, :B, :R, :G]
   @basic_types %{"Plains" => :W, "Island" => :U, "Swamp" => :B, "Mountain" => :R, "Forest" => :G}
 
-  @doc "The cube's card names, one per copy."
+  @doc "The cubes there are, as atoms for `names/1` and `cards/1`."
+  def cubes, do: Map.keys(@lists)
+
+  @doc "A cube's name to show a player."
+  def title(cube), do: Map.fetch!(@cube_names, cube)
+
+  @doc "The pauper cube's card names, one per copy."
   def names, do: @names
 
-  @doc "The cube's cards, one `Doppelgang.Card` per copy."
+  @doc "A cube's card names, one per copy, whether or not the engine plays them yet."
+  def names(cube), do: Map.fetch!(@lists, cube)
+
+  @doc "The pauper cube's cards, one `Doppelgang.Card` per copy."
   def cards, do: Enum.map(@names, &Card.get/1)
+
+  @doc "A cube's cards the engine can play, one `Doppelgang.Card` per copy."
+  def cards(cube) do
+    known = MapSet.new(Card.known())
+    for name <- names(cube), MapSet.member?(known, name), do: Card.get(name)
+  end
 
   @doc "Whether the card is played as a land."
   def land?(%Card{} = card), do: Card.land?(card)

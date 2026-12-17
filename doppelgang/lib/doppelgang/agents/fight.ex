@@ -118,11 +118,15 @@ defmodule Doppelgang.Agents.Fight do
     token = Doppelgang.Card.token(name)
 
     n *
-      (0.5 + token.power + 0.5 * token.toughness +
+      (0.5 + fixed(token.power) + 0.5 * fixed(token.toughness) +
          Enum.sum(for k <- token.keywords, do: Map.get(@keyword_value, k, 0)))
   end
 
   defp effect_value(_effect), do: 0.0
+
+  # A token's power or toughness that's counted as the game goes (*/*) counts as nothing.
+  defp fixed(n) when is_integer(n), do: n
+  defp fixed(_), do: 0
 
   @doc """
   The outcome of `attacker` being blocked by `blockers` (none: unblocked):

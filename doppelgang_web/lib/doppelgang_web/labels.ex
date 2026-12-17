@@ -69,6 +69,12 @@ defmodule DoppelgangWeb.Labels do
       :choose_modes ->
         "Choose modes"
 
+      :pay_life_or_tap ->
+        "#{name(objects(state), ctx.permanent)} is entering: pay life, or it enters tapped"
+
+      :top_or_bottom ->
+        "Put #{name(objects(state), ctx.permanent)} on the top or the bottom of your library?"
+
       :search ->
         "Search your library"
 
@@ -106,6 +112,21 @@ defmodule DoppelgangWeb.Labels do
 
       {:play_exiled_land, id} ->
         {"Play #{n.(id)} from exile", id}
+
+      {:play_graveyard_land, id} ->
+        {"Play #{n.(id)} from your graveyard", id}
+
+      {:pay_life, life} ->
+        {"Pay #{life} life (it enters untapped)", nil}
+
+      :decline when d.kind == :pay_life_or_tap ->
+        {"Don't pay (it enters tapped)", nil}
+
+      :top when d.kind == :top_or_bottom ->
+        {"On top", nil}
+
+      :bottom when d.kind == :top_or_bottom ->
+        {"On the bottom", nil}
 
       {:cast, id} ->
         {"Cast #{n.(id)}", id}

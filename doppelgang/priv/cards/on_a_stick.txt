@@ -323,3 +323,8 @@ Yoshimaru, Scrappy Stray {1}{G}
 Legendary Creature — Dog 1/1
 When Yoshimaru enters, another target creature you control fights up to one target creature an opponent controls. (Each deals damage equal to its power to the other.)
 {6}: Put a +1/+1 counter on target nonlegendary creature.
+
+Flickerwisp {1}{W}{W}
+Creature — Elemental 3/1
+Flying
+When this creature enters, exile another target permanent. Return that card to the battlefield under its owner's control at the beginning of the next end step.

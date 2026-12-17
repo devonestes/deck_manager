@@ -1,0 +1,361 @@
+# On a Stick (creatures and lands), one card name per line, front face for two-faced cards.
+Aang, at the Crossroads
+Abzan Falconer
+Academy Loremaster
+Accursed Marauder
+Aerial Extortionist
+Aether Channeler
+Aftermath Analyst
+Agate Instigator
+Agonasaur Rex
+Anax, Hardened in the Forge
+Ancient Adamantoise
+Angel of Invention
+Anim Pakal, Thousandth Moon
+Anje's Ravager
+Anticausal Vestige
+Arabella, Abandoned Doll
+Archetype of Aggression
+Archfiend of Ifnir
+Arid Mesa
+Armus, Skin of Evil
+Aven Interrupter
+Azure Beastbinder
+Baleful Strix
+Bannerhide Krushok
+Big Game Hunter
+Biting-Palm Ninja
+Blackcleave Cliffs
+Blade of the Oni
+Blood Artist
+Blood Crypt
+Bloodbraid Challenger
+Bloodghast
+Bloodsoaked Champion
+Bloodstained Mire
+Blooming Marsh
+Bloomvine Regent
+Boggart Trawler
+Bonecrusher Giant
+Botanical Sanctum
+Bounding Krasis
+Bramble Familiar
+Brazen Borrower
+Breeding Pool
+Brineborn Cutthroat
+Bruna, the Fading Light
+Bulwark Ox
+Canyon Slough
+Captain Lannery Storm
+Carnage, Crimson Chaos
+Cataclysmic Gearhulk
+Catharsis
+Chainer, Nightmare Adept
+Chrome Dome
+Cloudblazer
+Coastal Peak
+Combustible Gearhulk
+Commercial District
+Concealed Courtyard
+Conclave Mentor
+Containment Construct
+Copperline Gorge
+Courser of Kruphix
+Cruel Celebrant
+Crystalline Entity
+Cuboid Colony
+Darkslick Shores
+Data, New Life
+Deathcap Glade
+Deserted Beach
+Diamond Weapon
+Disciple of Freyalise
+Disruptive Stormbrood
+Disruptor of Currents
+Dokuchi Silencer
+Doomed Traveler
+Dr. Leonard "Bones" McCoy
+Dragon's Rage Channeler
+Dreamroot Cascade
+Dryad Arbor
+Dyadrine, Synthesis Amalgam
+Eagles of the North
+Edge Rover
+Elas il-Kor, Sadistic Pilgrim
+Elegy Acolyte
+Elenda, the Dusk Rose
+Elesh Norn
+Emeritus of Abundance
+Endurance
+Enduring Courage
+Evolution Witness
+Ezio, Brash Novice
+Faerie Mastermind
+Fallen Shinobi
+Fear of Being Hunted
+Fear of Burning Alive
+Fear of Missing Out
+Festering Thicket
+Fetid Pools
+Flamecache Gecko
+Flametongue Kavu
+Flickerwisp
+Flitterwing Nuisance
+Flooded Strand
+Floodpits Drowner
+Frilled Mystic
+Fury
+Generous Ent
+Ghor-Clan Rampager
+Giant Killer
+Gisela, the Broken Blade
+Glittering Massif
+Godless Shrine
+Gogo, Master of Mimicry
+Goldhound
+Golgari Grave-Troll
+Grave Researcher
+Greasewrench Goblin
+Greater Tanuki
+Grief
+Grim Lavamancer
+Guiding Hydra
+Guul Draz Assassin
+Halana, Kessig Ranger
+Hallowed Fountain
+Harvester of Misery
+Haunted Ridge
+Hedge Maze
+Hero of Bladehold
+Hildibrand Manderville
+Hogaak, Arisen Necropolis
+Honest Rutstein
+Hope-Ender Coatl
+Hopeful Initiate
+Horned Loch-Whale
+Hydroelectric Specimen
+Icetill Explorer
+Imodane's Recruiter
+Indebted Spirit
+Inspiring Vantage
+Inti, Seneschal of the Sun
+Iron Man, Master of Machines
+Iron Spider, Stark Upgrade
+Ironhoof Boar
+Irrigated Farmland
+Ivora, Insatiable Heir
+Izoni, Center of the Web
+Jacked Rabbit
+Jetmir, Nexus of Revels
+Jill, Shiva's Dominant
+Junji, the Midnight Sky
+Kessig Cagebreakers
+Krenko, Tin Street Kingpin
+Kurn, Son of Mogh
+Kutzil, Malamet Exemplar
+Lion Sash
+Lita, Little Orphan Amphibian
+Lizard Blades
+Locke Cole
+Loot, the Pathfinder
+Luminarch Aspirant
+Lurrus of the Dream-Den
+Lush Portico
+Machinesmith Automaton
+Magda, Brazen Outlaw
+Magmakin Artillerist
+Malcolm, Alluring Scoundrel
+Marsh Flats
+Marvin, Murderous Mimic
+Massacre Girl
+Massacre Wurm
+Master of Etherium
+Mentor of the Meek
+Meteor Golem
+Meticulous Archive
+Mighty Mutanimals
+Mikaeus, the Lunarch
+Mikey & Leo, Chaos & Order
+Millikin
+Mirrorshell Crab
+Mistblade Shinobi
+Misty Rainforest
+Moon-Circuit Hacker
+Moonshadow
+Murderous Rider
+Myr Battlesphere
+Mystic Snake
+Nashi, Moon Sage's Scion
+Nesting Bot
+Network Disruptor
+Night Incarnate
+Nighthowler
+Nightpack Ambusher
+Niko, Light of Hope
+Nimble Obstructionist
+Ninja of the Deep Hours
+Noxious Gearhulk
+Ogre-Head Helm
+Oliphaunt
+Olivia, Mobilized for War
+Omnivorous Flytrap
+Ophiomancer
+Ornery Tumblewagg
+Ornithopter of Paradise
+Overcharged Amalgam
+Overgrown Farmland
+Overgrown Tomb
+Overlord of the Balemurk
+Overlord of the Boilerbilges
+Overlord of the Floodpits
+Overlord of the Hauntwoods
+Overlord of the Mistmoors
+Ox of Agonas
+Patchwork Beastie
+Pia, Aether Ascetic
+Piggy Bank
+Pinnacle Emissary
+Polluted Delta
+Preacher of the Schism
+Professional Face-Breaker
+Prosperous Thief
+Qarsi Revenant
+Raffine, Scheming Seer
+Rain-Slicked Copse
+Raucous Theater
+Razorverge Thicket
+Realm-Cloaked Giant
+Reinforced Ronin
+Renata, Called to the Hunt
+Repurposed Enforcer
+Rescue, Pepper Potts
+Research Thief
+Reservoir Kraken
+Restoration Angel
+Rockfall Vale
+Royal Assassin
+Sacred Foundry
+Sakashima's Student
+Salt Vampire
+Sanctum Lurker
+Satya, Aetherflux Genius
+Satyr Wayfinder
+Sauron, the Dark Lord
+Savior of Ollenbock
+Scalding Tarn
+Scattered Groves
+Scavenger Regent
+Scrapwork Mutt
+Scrawling Crawler
+Sea-Dasher Octopus
+Seachrome Coast
+Searslicer Goblin
+Seedship Broodtender
+Sentinel of the Nameless City
+Sephiroth, Fabled SOLDIER
+Serum Visionary
+Shadowy Backstreet
+Shattered Sanctum
+Sheltered Thicket
+Shipwreck Marsh
+Shriekmaw
+Sicarian Infiltrator
+Silent Hallcreeper
+Sin, Spira's Punishment
+Siren Stormtamer
+Six
+Skitterbeam Battalion
+Skyclave Apparition
+Solemn Simulacrum
+Solitude
+Soul of Windgrace
+Soulherder
+Sovereign Okinec Ahau
+Sower of Temptation
+Spectral Adversary
+Spirebluff Canal
+Spirited Companion
+Springheart Nantuko
+Squee, Goblin Nabob
+Stalactite Stalker
+Starfield Shepherd
+Steam Vents
+Steel Overseer
+Stingerback Terror
+Stitcher's Supplier
+Stoic Sphinx
+Stomping Ground
+Stormcarved Coast
+Subcommander T'Pol
+Subtlety
+Summon: Brynhildr
+Summon: Fenrir
+Summon: Kujata
+Summon: Leviathan
+Summon: Titan
+Sunbillow Verge
+Sundown Pass
+Surge Engine
+Sygg, River Cutthroat
+Syr Konrad, the Grim
+Tajic, Legion's Edge
+Tatyova, Benthic Druid
+Temple Garden
+Terra, Magical Adept
+Tersa Lightshatter
+Teysa, Opulent Oligarch
+Thalia and The Gitrog Monster
+The Unagi of Kyoshi Island
+The Wandering Rescuer
+Thief of Sanity
+Thraben Inspector
+Thundering Falls
+Timeline Culler
+Tinybones, the Pickpocket
+Tishana's Tidebinder
+Transcendent Dragon
+Trickster's Elk
+Troll of Khazad-dûm
+Trumpeting Carnosaur
+Turncoat Kunoichi
+Twining Twins
+Twinmaw Stormbrood
+Twinshot Sniper
+Twitching Doll
+Typhoid Mary, Fractured
+Umbral Collar Zealot
+Umbral Expanse
+Undercity Sewers
+Underground Mortuary
+Vastlands Scavenger
+Verdant Catacombs
+Verdurous Gearhulk
+Vibrance
+Voice of Victory
+Voracious Greatshark
+Wall of Omens
+Wasteland Viper
+Watery Grave
+Welcoming Vampire
+Whirlwing Stormbrood
+Wickerfolk Thresher
+Wight of the Reliquary
+Wildborn Preserver
+Wildfire Wickerfolk
+Wildgrowth Archaic
+Wildsear, Scouring Maw
+Windswept Heath
+Witch Enchanter
+Woe Strider
+Wooded Foothills
+Wrecking Ogre
+Wren's Run Hydra
+Wurmcoil Engine
+Y'shtola Rhul
+Yawgmoth, Thran Physician
+Yeva, Nature's Herald
+Yorion, Sky Nomad
+Yoshimaru, Scrappy Stray
+Zack Fair
+Zahur, Glory's Past
+Zurgo Stormrender
