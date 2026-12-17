@@ -20,7 +20,8 @@ defmodule Doppelgang.Oracle.Effect do
       imperative := ("destroy" | "exile" | "tap" | "untap" | "counter" | "sacrifice") object
                   | "counter" object "unless" ("its controller pays" | "they pay") mana+
                   | "return" object "to" destination
-                  | "put" counters "on" object
+                  | "put" counters "on" object | "put ~'s counters on" object
+                  | "attach" object "to" object
                   | "put a number of" counter-kind "counters on" object "equal to" quantity
                   | "distribute" count "among" object
                   | "double the number of" counter-kind "counters on" object
@@ -323,6 +324,19 @@ defmodule Doppelgang.Oracle.Effect do
     with {:ok, object, [{:word, "to"} | rest]} <- object(rest),
          {:ok, to, rest} <- destination(rest),
          do: {:ok, %__MODULE__{verb: :return, object: object, to: to}, rest}
+  end
+
+  # "Put ~'s counters on that creature": each counter it has (or had as it last existed).
+  defp effect([{:word, "put"}, :self, {:word, "'s"}, {:word, "counters"}, {:word, "on"} | rest]) do
+    with {:ok, object, rest} <- object(rest),
+         do: {:ok, %__MODULE__{verb: :put_source_counters, object: object}, rest}
+  end
+
+  # 701.3a: "attach an Equipment that was attached to ~ to that creature".
+  defp effect([{:word, "attach"} | rest]) do
+    with {:ok, attached, [{:word, "to"} | rest]} <- object(rest),
+         {:ok, object, rest} <- object(rest),
+         do: {:ok, %__MODULE__{verb: :attach, subject: attached, object: object}, rest}
   end
 
   defp effect([{:word, "put"} | rest]) do

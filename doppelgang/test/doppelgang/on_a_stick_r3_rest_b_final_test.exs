@@ -173,4 +173,22 @@ defmodule Doppelgang.OnAStickR3RestBFinalTest do
       assert length(State.player(s, first).hand) == hand + 1
     end
   end
+
+  describe "Zack Fair" do
+    test "moves its counters and its Equipment to the target" do
+      {s, first, _second} = start()
+      {zack, s} = put(s, first, "Zack Fair", counters: %{p1p1: 1})
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {sword, s} = put(s, first, "Bonesplitter", attached_to: zack)
+      s = lands(s, first, "Plains", 1)
+      s = s |> pass_until(at(1, :main1))
+      s = s |> act!({:activate, zack, 0}) |> act!({:target, {:permanent, bears}}) |> pay()
+      s = s |> resolve() |> act!({:choose, sword})
+      refute on_battlefield?(s, zack)
+      bear = State.permanent(s, bears)
+      assert bear.counters == %{p1p1: 1}
+      assert State.permanent(s, sword).attached_to == bears
+      assert Doppelgang.Characteristics.has?(s, bear, :indestructible)
+    end
+  end
 end

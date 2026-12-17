@@ -23,6 +23,7 @@ defmodule Doppelgang.Oracle.Object do
                   | token (last: "creature token", filter `:token`)
       qualifier  := "you control" | "they control" | "an opponent controls" | "you don't control"
                   | "that isn't" ("a" | "an") subtype (("," | "or" | ", or") subtype)*
+                  | "that was attached to ~"
                   | "your opponents control" | "defending player controls"
                   | "target player controls" | "target opponent controls"
                   | "that player controls"
@@ -399,6 +400,16 @@ defmodule Doppelgang.Oracle.Object do
   end
 
   defp qualifier([{:word, "you"}, {:word, "control"} | rest]), do: {{:controller, :you}, rest}
+
+  # 701.3: "an Equipment that was attached to ~" (as ~ last existed, if it has left).
+  defp qualifier([
+         {:word, "that"},
+         {:word, "was"},
+         {:word, "attached"},
+         {:word, "to"},
+         :self | rest
+       ]),
+       do: {:was_attached_to_source, rest}
 
   # "That isn't a Kraken, Leviathan, Merfolk, Octopus, or Serpent": none of them.
   defp qualifier([{:word, "that"}, {:word, "isn't"}, {:word, a} | rest]) when a in ["a", "an"] do

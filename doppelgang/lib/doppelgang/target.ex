@@ -46,6 +46,8 @@ defmodule Doppelgang.Target do
     * `{:not_supertype, supertype}`: "nonlegendary"
     * `{:not_subtype, subtype}`: "non-Angel"
     * `{:subtypes, subtypes}`: one of these creature types ("Ninja or Rogue")
+    * `:was_attached_to_source`: attached to the source, or to it as it last
+      existed ("an Equipment that was attached to ~")
     * `{:max_total_power_toughness, n}`: total power and toughness n or less
     * `{:controller, :you}` or `{:controller, :opponent}`: "you control" or
       "an opponent controls", from the point of view of the spell's or
@@ -417,6 +419,14 @@ defmodule Doppelgang.Target do
   defp holds?(_game, o, {:controller, {:player, p}}, _caster, _source), do: o.controller == p
   defp holds?(_game, _o, {:controller, nil}, _caster, _source), do: false
   defp holds?(_game, o, :another, _caster, source), do: o.id != source
+
+  # "An Equipment that was attached to ~": to the source, or as it last existed.
+  defp holds?(game, o, :was_attached_to_source, _caster, source) do
+    o.attached_to == source or
+      (match?(%{attached: attached} when is_list(attached), game.last_known[source]) and
+         Enum.any?(game.last_known[source].attached, &(&1.id == o.id)))
+  end
+
   defp holds?(_game, o, :tapped, _caster, _source), do: o.tapped
   defp holds?(_game, o, {:counter, kind}, _caster, _source), do: Map.get(o.counters, kind, 0) > 0
 

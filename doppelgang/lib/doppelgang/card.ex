@@ -216,6 +216,10 @@ defmodule Doppelgang.Card do
       enters with an additional +1/+1 counter on it", of a spell (the one a
       cast trigger is about); other effects on a permanent spell apply to the
       permanent it becomes too
+    * `{:put_source_counters, target}`: "put ~'s counters on that creature",
+      each counter on the source, or on it as it last existed (608.2h)
+    * `{:attach_to, target}`: an action of `{:each_chosen, ...}`, attaching
+      the Equipment chosen to the target (701.3a, 301.5c)
     * `{:become_monarch}` (724)
     * `{:exile_until, target}`: exiled until its source leaves the
       battlefield (610.3); `{:return_exiled}`: what its source exiled comes back

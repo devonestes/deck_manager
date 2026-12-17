@@ -2761,7 +2761,7 @@ defmodule Doppelgang.Oracle do
         :clauses ->
           sentence
           |> String.split(
-            ~r/,? then |,? and (?=you |draws? |loses? |gains? \d|discards? |tap |create |put an? stun counter )|,(?: and)? (?=it (?:gains|becomes) )/
+            ~r/,? then |,? and (?=you |draws? |loses? |gains? \d|discards? |tap |create |attach |put an? stun counter )|,(?: and)? (?=it (?:gains|becomes) )/
           )
           |> Enum.reduce(ctx, &clause(may(&1), &2))
 
@@ -3710,6 +3710,25 @@ defmodule Doppelgang.Oracle do
   defp verb_effect(%Effect{verb: :counter_unless_pays, object: object, cost: cost}, text, ctx) do
     case acted_on(object, ctx, text) do
       {:ok, what, ctx} -> emit(ctx, {:counter_unless_pays, cost, what})
+      _ -> nil
+    end
+  end
+
+  # "Put ~'s counters on that creature": each counter on the source as it last existed.
+  defp verb_effect(%Effect{verb: :put_source_counters, object: object}, text, ctx) do
+    case acted_on(object, ctx, text) do
+      {:ok, what, ctx} -> emit(ctx, {:put_source_counters, what})
+      _ -> nil
+    end
+  end
+
+  # 701.3a: "attach an Equipment that was attached to ~ to that creature": one chosen as
+  # it resolves, attached to the object.
+  defp verb_effect(%Effect{verb: :attach, subject: attached, object: object}, text, ctx) do
+    with {:chosen, requirement} <- acted_on(attached, ctx, text),
+         {:ok, what, ctx} <- acted_on(object, ctx, text) do
+      emit(ctx, {:each_chosen, {1, 1}, requirement, [{:attach_to, what}]})
+    else
       _ -> nil
     end
   end

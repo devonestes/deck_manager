@@ -1677,6 +1677,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:proliferate}), do: :you
   defp target_index({:each_chosen, _count, _requirement, _actions}), do: nil
   defp target_index({:enters_with_counters, _kind, _n, i}), do: i
+  defp target_index({:put_source_counters, i}), do: i
   defp target_index({:reflexive, _trigger}), do: nil
   defp target_index({:mobilize, _n, _token}), do: :you
   defp target_index({:create_attacking_tokens, _n, _token}), do: :you
@@ -2522,6 +2523,43 @@ defmodule Doppelgang.Resolution do
         s
         |> State.update_permanent(source.id, &%{&1 | attached_to: id})
         |> State.event({:attach, source.id, id})
+  end
+
+  # "Put ~'s counters on that creature": those on the source, or on it as it last existed
+  # (608.2h).
+  defp apply_effect(s, {:put_source_counters, _}, spell, {:permanent, id}) do
+    source = spell.ability.source
+
+    counters =
+      case {State.permanent(s, source), s.last_known} do
+        {%{} = o, _} -> o.counters
+        {nil, %{^source => %{object: o}}} -> o.counters
+        {nil, _} -> %{}
+      end
+
+    for {kind, n} <- counters, n > 0, reduce: s do
+      s -> add_counters(s, id, kind, n)
+    end
+  end
+
+  # 701.3a: attaching the chosen Equipment to the target (`{:each_chosen, ...}`), if it's
+  # still a legal one; 301.5c: only to a creature.
+  defp apply_effect(s, {:attach_to, i}, spell, {:permanent, equipment}) do
+    case Enum.at(spell.targets, i) do
+      {:permanent, id} = target ->
+        o = State.permanent(s, id)
+
+        if o != nil and legal_target?(s, spell, i, target) and Characteristics.creature?(s, o) and
+             State.permanent(s, equipment).attached_to != id,
+           do:
+             s
+             |> State.update_permanent(equipment, &%{&1 | attached_to: id})
+             |> State.event({:attach, equipment, id}),
+           else: s
+
+      _ ->
+        s
+    end
   end
 
   # "Create a token, then attach this Equipment to it": the token this ability just made.
