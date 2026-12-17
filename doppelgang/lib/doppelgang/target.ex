@@ -45,6 +45,7 @@ defmodule Doppelgang.Target do
     * `{:controller, :you}` or `{:controller, :opponent}`: "you control" or
       "an opponent controls", from the point of view of the spell's or
       ability's controller (109.5)
+    * `{:owner, :you}`: "you own" (108.3)
     * `{:controller, {:player, p}}`: controlled by that player (a target
       player, worked out as the spell resolves)
     * `:another`: not the ability's own source ("another target creature")
@@ -409,6 +410,7 @@ defmodule Doppelgang.Target do
     do: Characteristics.power(game, o) + Characteristics.toughness(game, o) <= n
 
   defp holds?(_game, o, {:controller, :you}, caster, _source), do: o.controller == caster
+  defp holds?(_game, o, {:owner, :you}, caster, _source), do: o.owner == caster
   defp holds?(_game, o, {:controller, :opponent}, caster, _source), do: o.controller != caster
 
   # A player chosen as a target as the spell resolves ("creatures target player controls").

@@ -679,4 +679,22 @@ defmodule Doppelgang.OnAStickR3KeywordsTest do
     assert Enum.count(s.battlefield, &(&1.card.name == "Grizzly Bears")) == 1
     refute {:cast_with, other, :permitted} in options(s)
   end
+
+  test "Yorion exiles any number of your other nonland permanents and returns them at the next end step" do
+    {s, first, _} = start()
+    {yorion, s} = give(s, first, "Yorion, Sky Nomad")
+    {bears, s} = put(s, first, "Grizzly Bears")
+    {other, s} = put(s, first, "Grizzly Bears")
+    s = lands(s, first, "Plains", 3)
+    s = lands(s, first, "Island", 2)
+    s = s |> main(first) |> cast(yorion) |> resolve()
+    s = pass_until(s, &match?(%{kind: :choose_any}, decision(&1)))
+    assert %{options: options} = decision(s)
+    assert {:choose, bears} in options and {:choose, other} in options and :done in options
+    refute Enum.any?(options, &match?({:choose, id} when id not in [bears, other], &1))
+    s = s |> act!({:choose, bears}) |> act!(:done)
+    assert State.permanent(s, bears) == nil and State.permanent(s, other) != nil
+    s = pass_until(s, &(&1.step == :cleanup or &1.turn > 1))
+    assert Enum.count(s.battlefield, &(&1.card.name == "Grizzly Bears")) == 2
+  end
 end

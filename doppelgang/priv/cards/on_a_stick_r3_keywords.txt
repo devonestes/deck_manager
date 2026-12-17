@@ -216,3 +216,9 @@ Legendary Creature — Cat Nightmare 3/2
 Companion — Each permanent card in your starting deck has mana value 2 or less. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)
 Lifelink
 Once during each of your turns, you may cast a permanent spell with mana value 2 or less from your graveyard.
+
+Yorion, Sky Nomad {3}{W/U}{W/U}
+Legendary Creature — Bird Serpent 4/5
+Companion — Your starting deck contains at least twenty cards more than the minimum deck size. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)
+Flying
+When Yorion enters, exile any number of other nonland permanents you own and control. Return those cards to the battlefield at the beginning of the next end step.

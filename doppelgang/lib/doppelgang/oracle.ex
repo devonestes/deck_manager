@@ -3504,6 +3504,17 @@ defmodule Doppelgang.Oracle do
 
         %{ctx | effects: effects}
 
+      # "Exile any number of ... Return those cards to the battlefield at the beginning of the
+      # next end step": each chosen, returned then under its owner's control.
+      text == "return those cards to the battlefield at the beginning of the next end step" and
+          match?([{:choose_any, _, [{:exile, :each}]} | _], Enum.reverse(ctx.effects)) ->
+        {:choose_any, requirement, _} = List.last(ctx.effects)
+
+        effects =
+          List.replace_at(ctx.effects, -1, {:choose_any, requirement, [{:blink_at_end, :each}]})
+
+        %{ctx | effects: effects}
+
       # 613.1d: "~ becomes a 2/2 Golem artifact creature until end of turn", "until end of
       # turn, ~ becomes a Dragon with base power and toughness 4/4, flying, and haste".
       match =
@@ -4002,6 +4013,10 @@ defmodule Doppelgang.Oracle do
       {:all, requirement, ctx} when verb not in [:counter, :tap_or_untap] ->
         each(ctx, requirement, [{verb, :each}])
 
+      # Not targeted: any number of them, chosen as it resolves (608.2c).
+      {:any_number, requirement} when verb == :exile ->
+        emit(ctx, {:choose_any, requirement, [{verb, :each}]})
+
       _ ->
         nil
     end
@@ -4270,6 +4285,14 @@ defmodule Doppelgang.Oracle do
   defp acted_on(%Object{determiner: :a} = object, _ctx, _text) do
     case Object.requirement(object) do
       {:ok, requirement} -> {:chosen, requirement}
+      :error -> :error
+    end
+  end
+
+  # "Any number of other nonland permanents you own and control": chosen as it resolves.
+  defp acted_on(%Object{determiner: :any_number} = object, _ctx, _text) do
+    case Object.requirement(object) do
+      {:ok, requirement} -> {:any_number, requirement}
       :error -> :error
     end
   end

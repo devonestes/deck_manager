@@ -12,6 +12,8 @@ defmodule Doppelgang.Resolution do
   Choices:
 
     * `{:choose_from_hand, chooser, player, kind, to}`, answered with `{:choose, card_id}`;
+    * `{:choose_any, player, requirement, chosen, effects}`: any number of
+      permanents, one `{:choose, id}` at a time, then `:done`;
       the decision's context holds the revealed hand
     * `{:discard, player, n, kind}`: the player discards a card of their
       choice (of type `kind`, or `:any`), `{:discard, card_id}`, `n` times in
@@ -354,6 +356,21 @@ defmodule Doppelgang.Resolution do
       kind: :choose_from_hand,
       options: for(o <- choosable(hand, kind), do: {:choose, o.id}),
       context: %{player: p, revealed: hand, to: to}
+    }
+  end
+
+  def decision(
+        %State{pending: {:resolving, id, {:choose_any, p, requirement, chosen, effects}, _}} = s
+      ) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+
+    %Decision{
+      player: p,
+      kind: :choose_any,
+      options:
+        for(o <- any_number_of(s, spell, p, requirement, chosen), do: {:choose, o.id}) ++
+          [:done],
+      context: %{chosen: chosen, effects: effects}
     }
   end
 
@@ -854,6 +871,28 @@ defmodule Doppelgang.Resolution do
   end
 
   def apply(
+        %State{pending: {:resolving, id, {:choose_any, p, requirement, chosen, effects}, rest}} =
+          s,
+        answer
+      ) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    chosen = if answer == :done, do: chosen, else: [elem(answer, 1) | chosen]
+
+    if answer != :done and any_number_of(s, spell, p, requirement, chosen) != [] do
+      %{s | pending: {:resolving, id, {:choose_any, p, requirement, chosen, effects}, rest}}
+    else
+      s = %{s | pending: nil}
+
+      chosen
+      |> Enum.reverse()
+      |> Enum.reduce(s, fn permanent, s ->
+        Enum.reduce(effects, s, &apply_effect(&2, &1, spell, {:permanent, permanent}))
+      end)
+      |> run(spell, rest)
+    end
+  end
+
+  def apply(
         %State{pending: {:resolving, id, {:return_chosen, _, _}, rest}} = s,
         {:choose, permanent}
       ) do
@@ -1155,6 +1194,16 @@ defmodule Doppelgang.Resolution do
   defp perform(s, spell, _p, action, next), do: run(s, spell, action ++ next)
 
   # "Another creature": other than the ability's source.
+  # Permanents not yet chosen that may be.
+  defp any_number_of(s, spell, p, requirement, chosen) do
+    source = spell.ability && spell.ability.source
+
+    for o <- s.battlefield,
+        o.id not in chosen,
+        Target.matches?(s, o, requirement, p, source),
+        do: o
+  end
+
   defp sacrificeable_one(s, spell, p, requirement) do
     source = spell.ability && spell.ability.source
 
@@ -1541,6 +1590,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:exile, i}), do: i
   defp target_index({:return_to_hand, i}), do: i
   defp target_index({:return_chosen, _requirement}), do: :you
+  defp target_index({:choose_any, _requirement, _effects}), do: :you
   defp target_index({:tap, i}), do: i
   defp target_index({:gain_life_equal_to_power, i}), do: i
   defp target_index({:create_tokens, _n, _token}), do: :you
@@ -2841,6 +2891,14 @@ defmodule Doppelgang.Resolution do
       0 -> s
       n -> {:choice, {kind, p, n}}
     end
+  end
+
+  # "Exile any number of other nonland permanents you own and control": chosen one at a time
+  # as it resolves, then each acted on.
+  defp apply_effect(s, {:choose_any, requirement, effects}, spell, {:player, p}) do
+    if any_number_of(s, spell, p, requirement, []) == [],
+      do: s,
+      else: {:choice, {:choose_any, p, requirement, [], effects}}
   end
 
   defp apply_effect(s, {:return_chosen, requirement}, _spell, {:player, p}) do

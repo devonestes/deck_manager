@@ -11,6 +11,7 @@ defmodule Doppelgang.Oracle.Object do
       determiner := ["each of"] count ["other"] "target" | "another target"
                   | "one other target"
                   | "each" | "all" | "a" | "an" | "any" | "another" | "one or more" | N
+                  | "any number of"
                   | (nothing: "creatures you control")
       count      := (nothing: one) | N | "up to" N | "any number of" | "one or two"
       adjective  := colour ["or" colour] | non-X | "tapped" | "untapped"
@@ -32,6 +33,7 @@ defmodule Doppelgang.Oracle.Object do
                   | "with" keyword | "without" keyword | "other than ~"
                   | "with a" counter "on it" | "with" counters "on them"
                   | "with counters on them" | ("on" | "from") "the battlefield"
+                  | "you own and control"
 
   `parse/1` reads the longest object at the start of a token list and
   returns it with the tokens after it; `requirement/1` turns it into the
@@ -225,6 +227,10 @@ defmodule Doppelgang.Oracle.Object do
   defp other_determiner([{:word, "another"} | rest]),
     do: {%__MODULE__{determiner: :a, other: true}, rest}
 
+  # "Exile any number of other nonland permanents you own and control": chosen, not targeted.
+  defp other_determiner([{:word, "any"}, {:word, "number"}, {:word, "of"} | rest]),
+    do: {%__MODULE__{determiner: :any_number}, rest}
+
   defp other_determiner([{:word, a} | rest]) when a in ["a", "an", "any"],
     do: {%__MODULE__{determiner: :a}, rest}
 
@@ -369,11 +375,23 @@ defmodule Doppelgang.Oracle.Object do
 
   defp qualifiers(tokens, acc, other) do
     case qualifier(tokens) do
-      {:other, rest} -> qualifiers(rest, acc, true)
-      {filter, rest} -> qualifiers(rest, [filter | acc], other)
-      nil -> {Enum.reverse(acc), other, tokens}
+      {:other, rest} ->
+        qualifiers(rest, acc, true)
+
+      {filters, rest} when is_list(filters) ->
+        qualifiers(rest, Enum.reverse(filters) ++ acc, other)
+
+      {filter, rest} ->
+        qualifiers(rest, [filter | acc], other)
+
+      nil ->
+        {Enum.reverse(acc), other, tokens}
     end
   end
+
+  # "Permanents you own and control".
+  defp qualifier([{:word, "you"}, {:word, "own"}, {:word, "and"}, {:word, "control"} | rest]),
+    do: {[{:owner, :you}, {:controller, :you}], rest}
 
   defp qualifier([{:word, "you"}, {:word, "control"} | rest]), do: {{:controller, :you}, rest}
 

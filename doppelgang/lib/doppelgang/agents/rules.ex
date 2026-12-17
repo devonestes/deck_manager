@@ -479,6 +479,19 @@ defmodule Doppelgang.Agents.Rules do
 
   # A decision it hasn't been taught (rules are being added before play is improved): the
   # first option.
+  # Any number of its own permanents to exile and return: those that do something as they
+  # enter, never a token (which would cease to exist, 111.7).
+  defp decide(view, %Decision{kind: :choose_any, options: options}, _config) do
+    Enum.find(options, :done, fn
+      {:choose, id} ->
+        o = object(view.battlefield, id)
+        not o.token and Enum.any?(o.card.triggers, &match?(%{when: {:enters, :self, _}}, &1))
+
+      :done ->
+        false
+    end)
+  end
+
   defp decide(_view, %Decision{options: [first | _]}, _config), do: first
 
   defp burn_or_counter_target(view, options, context, _config) do

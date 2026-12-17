@@ -38,6 +38,9 @@ defmodule Doppelgang.Decision do
       `:done`; context `%{blocks: [{blocker_id, attacker_id}]}`
     * `:assign_damage` (510.1c): `{:assign, [{blocker_id, amount}]}`, dividing an
       attacker's damage among its blockers; context `%{attacker: id}`
+    * `:choose_any` ("exile any number of other nonland permanents you own
+      and control"): `{:choose, permanent_id}` one at a time, then `:done`;
+      context `%{chosen: ids, effects: effects}`
     * `:choose_from_hand` (Duress, while it resolves): `{:choose, card_id}`;
       context `%{player: whose_hand, revealed: [objects], to: :discard | :exile}`
     * `:discard` (514.1, hand size): `{:discard, card_id}`, one card at a time
