@@ -1,0 +1,7 @@
+Dr. Leonard "Bones" McCoy {1}{G}{G}
+Legendary Creature — Human Doctor 3/2
+Flash
+When Dr. McCoy enters, choose one —
+• Return target non-Doctor permanent card from your graveyard to your hand.
+• Choose up to one other target creature. When it dies this turn, return that card to the battlefield under its owner's control with a +1/+1 counter on it at the beginning of the next end step.
+

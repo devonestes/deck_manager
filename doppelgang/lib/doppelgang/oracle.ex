@@ -362,9 +362,6 @@ defmodule Doppelgang.Oracle do
   end
 
   defp normalise(line, name) do
-    # 201.4b: a legendary card may use the first part of its name ("Oroku Saki").
-    short = name |> String.split(", ") |> hd()
-
     line
     |> String.replace(~r/\s*\([^)]*\)/, "")
     |> String.replace(
@@ -374,12 +371,29 @@ defmodule Doppelgang.Oracle do
     # 207.2d: a flavor word after a Saga's chapter numbers ("I, II — Mesmerize — ...").
     |> String.replace(~r/^((?:[IVX]+, )*[IVX]+ — )[A-Z][\w' ]* — /, "\\1")
     |> String.replace(name, "~")
-    |> String.replace(short, "~")
+    |> String.replace(shortened_name(name), "~")
     |> String.replace(
       ~r/\b[Tt]his (creature|artifact|enchantment|land|spell|card|token|permanent|Aura|Equipment|Vehicle|Spacecraft|Saga)\b/,
       "~"
     )
     |> String.trim()
+  end
+
+  # 201.4b: a legendary card may use a shortened version of its name: the part before a
+  # comma ("Oroku Saki"), or that part's first and last words with any of the words between
+  # them ("Dr. McCoy" for Dr. Leonard "Bones" McCoy).
+  defp shortened_name(name) do
+    short = name |> String.split(", ") |> hd()
+
+    case String.split(short, " ") do
+      [first | [_, _ | _] = rest] ->
+        {middle, [last]} = Enum.split(rest, -1)
+        middle = Enum.map_join(middle, &"(?: #{Regex.escape(&1)})?")
+        Regex.compile!("(?<!\\w)#{Regex.escape(first)}#{middle} #{Regex.escape(last)}(?!\\w)")
+
+      _ ->
+        short
+    end
   end
 
   ## Mana costs and type lines
@@ -3615,21 +3629,28 @@ defmodule Doppelgang.Oracle do
         %{inner | effects: ctx.effects ++ [{:if, condition, inner.effects, []}]}
 
       # 603.7c: "When you next cast a creature spell this turn, ...": a delayed triggered
-      # ability that triggers only the next time.
-      match = Regex.run(~r/^when (\w+) next (.+? this turn), (.+)$/, text) ->
-        [_, who, event, then] = match
+      # ability that triggers only the next time. "When it dies this turn, ...": one about
+      # the object "it" is, which is its source (`{:delayed, trigger, what}`).
+      match = Regex.run(~r/^when (?:(\w+) next|(it|that creature)) (.+? this turn), (.+)$/, text) ->
+        {event, what} =
+          case match do
+            [_, who, "", event, _] -> {who <> " " <> event, :you}
+            [_, "", _, event, _] when is_integer(ctx.it) -> {"~ " <> event, ctx.it}
+            _ -> throw({:unsupported, text})
+          end
 
         event =
-          case Trigger.delayed(who <> " " <> event) do
+          case Trigger.delayed(event) do
             {:ok, event} -> event
             :error -> throw({:unsupported, event})
           end
 
+        then = List.last(match)
         overrides = Map.take(trigger_override(event), [:it])
         inner = sentences([then], Map.merge(%{ctx | effects: [], targets: []}, overrides))
         trigger = %{when: event, targets: inner.targets, effects: inner.effects, once: true}
         inner = Map.merge(inner, Map.take(ctx, [:it]))
-        emit(%{inner | effects: ctx.effects, targets: ctx.targets}, {:delayed, trigger, :you})
+        emit(%{inner | effects: ctx.effects, targets: ctx.targets}, {:delayed, trigger, what})
 
       # 701.28: a Saga's last chapter, "Exile this Saga, then return it to the battlefield
       # transformed under your control."; "Exile Jill, then return it to the battlefield
@@ -4119,9 +4140,11 @@ defmodule Doppelgang.Oracle do
       # the source is the spell's or ability's (`what` `:you`), with its own targets. An
       # effect that makes one happens on its controller's turn, so "your next end step" is
       # the next one too.
+      # A card the source became in a graveyard stays that card ("when it dies this turn,
+      # return that card to the battlefield ... at the beginning of the next end step").
       # (Returning an exiled card then is read with its exile, below.)
       match =
-          not String.starts_with?(text, "return ") &&
+          (ctx.it == :source_card or not String.starts_with?(text, "return ")) &&
             (Regex.run(~r/^at the beginning of (?:the|your) next (upkeep|end step), (.+)$/, text) ||
                Regex.run(~r/^(.+) at the beginning of (?:the|your) next (upkeep|end step)$/, text)) ->
         {then, step} =
@@ -4136,7 +4159,7 @@ defmodule Doppelgang.Oracle do
           until: :triggered
         }
 
-        if ctx.it != nil and not String.contains?(then, "~") do
+        if ctx.it not in [nil, :source_card] and not String.contains?(then, "~") do
           inner = clause(then, %{ctx | effects: [], it: :source})
           if length(inner.targets) != length(ctx.targets), do: throw({:unsupported, text})
           trigger = Map.merge(trigger, %{targets: [], effects: inner.effects})
