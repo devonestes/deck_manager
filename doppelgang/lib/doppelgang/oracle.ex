@@ -1075,6 +1075,16 @@ defmodule Doppelgang.Oracle do
         {Map.put(card, :enters_tapped, {:unless_other, compare, number(n), type}), spell_text,
          tokens}
 
+      # 614.12, 614.1c: "As this land enters, you may pay 2 life. If you don't, it enters
+      # tapped." (shocklands; `Doppelgang.Turn.give_priority/2`).
+      match =
+          Regex.run(
+            ~r/^As ~ enters, you may pay (\d+) life\. If you don't, it enters tapped\.$/,
+            line
+          ) ->
+        n = String.to_integer(Enum.at(match, 1))
+        {Map.put(card, :enters_tapped, {:unless_pay_life, n}), spell_text, tokens}
+
       # 614.12: "As this enters, choose a color" (`Object.colour`).
       line in ["As ~ enters, choose a color.", "~ enters tapped. As it enters, choose a color."] ->
         card = Map.put(card, :choose_colour, true)

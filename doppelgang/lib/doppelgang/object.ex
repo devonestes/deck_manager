@@ -93,6 +93,7 @@ defmodule Doppelgang.Object do
     division: nil,
     may_cast: nil,
     colour: nil,
+    pay_life_or_tap: nil,
     prepared: false,
     echo: false,
     entered: nil

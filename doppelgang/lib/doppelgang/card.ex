@@ -112,7 +112,8 @@ defmodule Doppelgang.Card do
   `%{p1p1: 3}`, and `enters_tapped` whether it enters tapped (614.1c):
   `true`, or `{:unless_other, :at_least | :at_most, n, land_type}` ("unless
   you control three or more other Swamps"; `:land` for any land: "two or
-  fewer other lands"). `choose_colour` says a colour is chosen as it enters
+  fewer other lands"), or `{:unless_pay_life, n}` ("as this land enters, you
+  may pay 2 life. If you don't, it enters tapped": `Object.pay_life_or_tap`). `choose_colour` says a colour is chosen as it enters
   (614.12, `Object.colour`). `mana_extra` is what an Aura's "whenever
   enchanted land is tapped for mana, its controller adds an additional ..."
   adds (605.1b): `:G`, `:any` or `:chosen` (`Doppelgang.Mana`).

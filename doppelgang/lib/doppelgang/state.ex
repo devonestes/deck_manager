@@ -232,6 +232,7 @@ defmodule Doppelgang.State do
         division: nil,
         may_cast: nil,
         colour: nil,
+        pay_life_or_tap: if(to == :battlefield, do: pay_life_or_tap(card)),
         prepared: to == :battlefield and card.enters_prepared
     }
 
@@ -253,7 +254,12 @@ defmodule Doppelgang.State do
     if compare == :at_least, do: count < n, else: count > n
   end
 
+  # A shockland enters untapped; its controller then chooses to pay the life or tap it.
+  def enters_tapped?(_s, _p, %{enters_tapped: {:unless_pay_life, _}}), do: false
   def enters_tapped?(_s, _p, card), do: card.enters_tapped
+
+  defp pay_life_or_tap(%{enters_tapped: {:unless_pay_life, n}}), do: n
+  defp pay_life_or_tap(_card), do: nil
 
   defp take(s, _p, :stack, id) do
     {object, rest} = pop(s.stack, id)

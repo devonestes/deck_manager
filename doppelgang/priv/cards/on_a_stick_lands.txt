@@ -99,3 +99,53 @@ Sundown Pass
 Land
 This land enters tapped unless you control two or more other lands.
 {T}: Add {R} or {W}.
+
+Blood Crypt
+Land — Swamp Mountain
+({T}: Add {B} or {R}.)
+As this land enters, you may pay 2 life. If you don't, it enters tapped.
+
+Breeding Pool
+Land — Forest Island
+({T}: Add {G} or {U}.)
+As this land enters, you may pay 2 life. If you don't, it enters tapped.
+
+Godless Shrine
+Land — Plains Swamp
+({T}: Add {W} or {B}.)
+As this land enters, you may pay 2 life. If you don't, it enters tapped.
+
+Hallowed Fountain
+Land — Plains Island
+({T}: Add {W} or {U}.)
+As this land enters, you may pay 2 life. If you don't, it enters tapped.
+
+Overgrown Tomb
+Land — Swamp Forest
+({T}: Add {B} or {G}.)
+As this land enters, you may pay 2 life. If you don't, it enters tapped.
+
+Sacred Foundry
+Land — Mountain Plains
+({T}: Add {R} or {W}.)
+As this land enters, you may pay 2 life. If you don't, it enters tapped.
+
+Steam Vents
+Land — Island Mountain
+({T}: Add {U} or {R}.)
+As this land enters, you may pay 2 life. If you don't, it enters tapped.
+
+Stomping Ground
+Land — Mountain Forest
+({T}: Add {R} or {G}.)
+As this land enters, you may pay 2 life. If you don't, it enters tapped.
+
+Temple Garden
+Land — Forest Plains
+({T}: Add {G} or {W}.)
+As this land enters, you may pay 2 life. If you don't, it enters tapped.
+
+Watery Grave
+Land — Island Swamp
+({T}: Add {U} or {B}.)
+As this land enters, you may pay 2 life. If you don't, it enters tapped.

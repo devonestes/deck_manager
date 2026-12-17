@@ -65,4 +65,61 @@ defmodule Doppelgang.ConditionalLandsTest do
       assert rules_choice(main(s)) == {:play_land, glade}
     end
   end
+
+  describe "shocklands: you may pay 2 life, if you don't it enters tapped (614.12)" do
+    test "playing one asks its controller; paying keeps it untapped" do
+      {s, first, _} = start()
+      s = play(s, first, "Hallowed Fountain")
+      fountain = named(s, "Hallowed Fountain")
+
+      assert %{kind: :pay_life_or_tap, player: ^first, options: [{:pay_life, 2}, :decline]} =
+               decision(s)
+
+      s = act!(s, {:pay_life, 2})
+      assert life(s, first) == 18
+      refute State.permanent(s, fountain.id).tapped
+      assert s.priority == first
+    end
+
+    test "declining taps it and costs no life" do
+      {s, first, _} = start()
+      s = s |> play(first, "Hallowed Fountain") |> act!(:decline)
+      assert life(s, first) == 20
+      assert named(s, "Hallowed Fountain").tapped
+      assert named(s, "Hallowed Fountain").pay_life_or_tap == nil
+    end
+
+    test "with less life than the payment it enters tapped without asking (119.4)" do
+      {s, first, _} = start()
+      s = State.update_player(s, first, &%{&1 | life: 1})
+      s = play(s, first, "Hallowed Fountain")
+      assert named(s, "Hallowed Fountain").tapped
+      assert s.priority == first
+    end
+
+    test "one a fetch land finds asks too" do
+      deck = List.duplicate("Plains", 7) ++ ["Hallowed Fountain"] ++ List.duplicate("Plains", 52)
+      {s, first, _} = start([deck, deck])
+      {strand, s} = put(s, first, "Flooded Strand")
+      s = s |> main() |> act!({:activate, strand, 0}) |> resolve()
+      fountain = Enum.find(decision(s).context.found, &(&1.card.name == "Hallowed Fountain"))
+      s = act!(s, {:search, fountain.id})
+      assert %{kind: :pay_life_or_tap} = decision(s)
+      s = act!(s, :decline)
+      assert named(s, "Hallowed Fountain").tapped
+    end
+
+    test "the rule-based agent pays when the mana casts a spell this turn, else declines" do
+      {s, first, _} = start()
+      s = State.update_player(s, first, &%{&1 | hand: []})
+      s = lands(s, first, "Plains", 1)
+      {_knight, s} = give(s, first, "Youthful Knight")
+      assert rules_choice(play(s, first, "Hallowed Fountain")) == {:pay_life, 2}
+
+      {s, first, _} = start()
+      s = State.update_player(s, first, &%{&1 | hand: []})
+      {_knight, s} = give(s, first, "Youthful Knight")
+      assert rules_choice(play(s, first, "Hallowed Fountain")) == :decline
+    end
+  end
 end

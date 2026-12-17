@@ -275,6 +275,29 @@ defmodule Doppelgang.Agents.Rules do
       else: :decline
   end
 
+  # A shockland: pays the life when the untapped land lets it cast a spell in hand it
+  # couldn't without it, with more life left than the payment; else it enters tapped.
+  defp decide(
+         view,
+         %Decision{kind: :pay_life_or_tap, options: options, context: %{permanent: id}},
+         _config
+       ) do
+    [{:pay_life, n}] = List.delete(options, :decline)
+
+    mana =
+      view |> my_lands() |> Enum.reject(&(&1.tapped or &1.id == id)) |> Enum.map(&mana_made/1)
+
+    mana = Enum.sum(mana)
+    with_it = mana + mana_made(object(view.battlefield, id))
+
+    wanted? =
+      Enum.any?(view.hand, fn o ->
+        not Card.land?(o.card) and Card.mana_value(o.card) in (mana + 1)..with_it//1
+      end)
+
+    if wanted? and view.players[view.player].life > n + 4, do: {:pay_life, n}, else: :decline
+  end
+
   # "You may ...": yes, unless it would destroy, exile, damage, bounce or tap one of its own
   # permanents, or draw with two cards or fewer left in its library.
   defp decide(view, %Decision{kind: :may, context: %{effects: effects, source: id}}, _config) do

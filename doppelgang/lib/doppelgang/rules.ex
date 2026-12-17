@@ -72,6 +72,14 @@ defmodule Doppelgang.Rules do
       context: %{permanent: id}
     }
 
+  def decision(%State{pending: {:pay_life_or_tap, p, id, _}} = s),
+    do: %Decision{
+      player: p,
+      kind: :pay_life_or_tap,
+      options: [{:pay_life, State.permanent(s, id).pay_life_or_tap}, :decline],
+      context: %{permanent: id}
+    }
+
   def decision(%State{priority: p} = s) when p != nil do
     options =
       [:pass | land_plays(s, p) ++ Casting.options(s, p) ++ mana_abilities(s, p)] ++
@@ -190,6 +198,25 @@ defmodule Doppelgang.Rules do
     %{s | pending: nil}
     |> State.update_permanent(id, &%{&1 | colour: colour})
     |> State.event({:choose_colour, p, id, colour})
+    |> Turn.give_priority(next)
+  end
+
+  def apply(%State{pending: {:pay_life_or_tap, p, id, next}} = s, action) do
+    s = %{s | pending: nil}
+
+    s =
+      case action do
+        {:pay_life, n} ->
+          s
+          |> State.update_player(p, &%{&1 | life: &1.life - n})
+          |> State.event({:pay_life, p, n})
+
+        :decline ->
+          State.update_permanent(s, id, &%{&1 | tapped: true})
+      end
+
+    s
+    |> State.update_permanent(id, &%{&1 | pay_life_or_tap: nil})
     |> Turn.give_priority(next)
   end
 

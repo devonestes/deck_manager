@@ -224,9 +224,26 @@ defmodule Doppelgang.Turn do
     # triggered abilities go on the stack and before anyone can make mana. The colour is
     # only ever the colour of mana it makes (Night Market, Utopia Sprawl), so choosing it
     # here is the same as choosing it as it enters.
-    case Enum.find(s.battlefield, &(&1.colour == nil and &1.card.choose_colour)) do
-      nil -> after_choices(s, p)
-      o -> %{s | pending: {:choose_colour, o.controller, o.id, p}, priority: nil}
+    # 614.12, 614.1c: a shockland's "you may pay 2 life. If you don't, it enters tapped" is
+    # chosen at the same moment, for the same reason: nothing has seen it untapped yet. One
+    # that entered tapped anyway, or whose controller can't pay (119.4), stays or is tapped.
+    colour = Enum.find(s.battlefield, &(&1.colour == nil and &1.card.choose_colour))
+    shock = Enum.find(s.battlefield, &(&1.pay_life_or_tap != nil))
+
+    cond do
+      colour ->
+        %{s | pending: {:choose_colour, colour.controller, colour.id, p}, priority: nil}
+
+      shock == nil ->
+        after_choices(s, p)
+
+      shock.tapped or State.player(s, shock.controller).life < shock.pay_life_or_tap ->
+        s
+        |> State.update_permanent(shock.id, &%{&1 | tapped: true, pay_life_or_tap: nil})
+        |> give_priority(p)
+
+      true ->
+        %{s | pending: {:pay_life_or_tap, shock.controller, shock.id, p}, priority: nil}
     end
   end
 

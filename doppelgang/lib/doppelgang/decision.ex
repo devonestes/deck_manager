@@ -81,6 +81,9 @@ defmodule Doppelgang.Decision do
       land_id}`, a land of theirs to return to hand; context `%{source: id}`
     * `:colour` ("as this enters, choose a color", 614.12): `{:colour,
       colour}`; context `%{permanent: id}`
+    * `:pay_life_or_tap` ("as this land enters, you may pay 2 life. If you
+      don't, it enters tapped", 614.12): `{:pay_life, n}` or `:decline`;
+      context `%{permanent: id}`
     * `:graveyard_take` (a card from the graveyard, from among those milled
       or any that fits): `{:take, []}` or `{:take, [card_id]}`; context
       `%{cards: cards}`
