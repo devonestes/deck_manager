@@ -86,7 +86,7 @@ defmodule Doppelgang.Oracle do
   # engine has those rules.
   @subtypes Map.new(
               ~w(plains island swamp mountain forest desert gate
-                 arcane clue food blood treasure spawn scion aura equipment vehicle spacecraft
+                 arcane clue food blood treasure map spawn scion aura equipment vehicle spacecraft
                  germ glimmer rebel adventure omen saga
                  angel ape army artificer assassin bear beast berserker bird boar brushwagg cat
                  citizen cleric construct crab dauthi demon detective devil dinosaur dog drake drone
@@ -3573,18 +3573,21 @@ defmodule Doppelgang.Oracle do
       text == "proliferate" ->
         emit(ctx, {:proliferate})
 
-      # Keyword counters (122.1b): "a +1/+1 counter and a trample counter".
+      # Keyword counters (122.1b): "a +1/+1 counter and a trample counter", "a flying
+      # counter, a deathtouch counter, and a lifelink counter".
       match =
           Regex.run(
-            ~r/^put an? \+1\/\+1 counter and an? (#{@keyword}) counter on (#{@object})$/,
+            ~r/^put (an? \S+ counter(?:(?:,| and|, and) an? \S+ counter)+) on (#{@object})$/,
             text
           ) ->
-        [_, keyword, what] = match
+        [_, kinds, what] = match
         {what, ctx} = object(what, ctx)
 
-        ctx
-        |> emit({:put_counters, :p1p1, 1, what})
-        |> emit({:put_counters, @keyword_atoms[keyword], 1, what})
+        for [_, kind] <- Regex.scan(~r/an? (\S+) counter/, kinds), reduce: ctx do
+          ctx ->
+            kind = @keyword_atoms[kind] || counter_kind(kind)
+            emit(ctx, {:put_counters, kind, 1, what})
+        end
 
       match = Regex.run(~r/^choose (#{@target})$/, text) ->
         {_, ctx} = object(Enum.at(match, 1), ctx)
@@ -3623,6 +3626,11 @@ defmodule Doppelgang.Oracle do
             text
           ) ->
         create_tokens(match, ctx)
+
+      # "create a 3/3 ... token with deathtouch and a 3/3 ... token with lifelink": each.
+      match = Regex.run(~r/^create (.+? tokens?(?: with .+?)?) and (an? \d+\/\d+ .+)$/, text) ->
+        [_, first, second] = match
+        clause("create " <> second, clause("create " <> first, ctx))
 
       # 111.10: predefined tokens; 701.16a: investigating creates a Clue.
       match = Regex.run(~r/^create #{@number} (\w+) tokens?$/, text) ->
@@ -3677,8 +3685,19 @@ defmodule Doppelgang.Oracle do
       |> then(&if keywords == [], do: &1, else: Map.put(&1, :keywords, keywords))
       |> Map.merge(abilities)
 
-    ctx = %{ctx | tokens: Map.put(ctx.tokens, subtypes, token), token: subtypes}
-    emit(ctx, {:create_tokens, number(n), subtypes})
+    # Two different tokens with the same subtypes on one card (Wurmcoil Engine's) are told
+    # apart by their keywords.
+    name =
+      case ctx.tokens do
+        %{^subtypes => other} when other != token ->
+          Enum.join([subtypes, "with" | Enum.map(keywords, &Atom.to_string/1)], " ")
+
+        _ ->
+          subtypes
+      end
+
+    ctx = %{ctx | tokens: Map.put(ctx.tokens, name, token), token: name}
+    emit(ctx, {:create_tokens, number(n), name})
   end
 
   # A quoted ability, read as a line of the token's rules text ("this token" is `~`).
@@ -3694,7 +3713,9 @@ defmodule Doppelgang.Oracle do
     "Clue" => "Clue\nArtifact — Clue\n{2}, Sacrifice this artifact: Draw a card.",
     "Food" => "Food\nArtifact — Food\n{2}, {T}, Sacrifice this artifact: You gain 3 life.",
     "Blood" =>
-      "Blood\nArtifact — Blood\n{1}, {T}, Discard a card, Sacrifice this artifact: Draw a card."
+      "Blood\nArtifact — Blood\n{1}, {T}, Discard a card, Sacrifice this artifact: Draw a card.",
+    "Map" =>
+      "Map\nArtifact — Map\n{1}, {T}, Sacrifice this artifact: Target creature you control explores. Activate only as a sorcery."
   }
 
   defp predefined(name, n, ctx) do

@@ -7,3 +7,18 @@ Creature — Angel 3/2
 Flying
 When this creature enters, search your library for a basic Plains card or a creature card with mana value 1 or less, reveal it, put it into your hand, then shuffle.
 Warp {1}{W} (You may cast this card from your hand for its warp cost. Exile this creature at the beginning of the next end step, then you may cast it from exile on a later turn.)
+
+Wurmcoil Engine {6}
+Artifact Creature — Phyrexian Wurm 6/6
+Deathtouch, lifelink
+When this creature dies, create a 3/3 colorless Phyrexian Wurm artifact creature token with deathtouch and a 3/3 colorless Phyrexian Wurm artifact creature token with lifelink.
+
+Sentinel of the Nameless City {2}{G}
+Creature — Merfolk Warrior Scout 3/4
+Vigilance
+Whenever this creature enters or attacks, create a Map token. (It's an artifact with "{1}, {T}, Sacrifice this token: Target creature you control explores. Activate only as a sorcery.")
+
+Qarsi Revenant {1}{B}{B}
+Creature — Vampire 3/3
+Flying, deathtouch, lifelink
+Renew — {2}{B}, Exile this card from your graveyard: Put a flying counter, a deathtouch counter, and a lifelink counter on target creature. Activate only as a sorcery.
