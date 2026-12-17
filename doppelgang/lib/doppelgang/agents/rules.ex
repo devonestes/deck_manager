@@ -252,7 +252,7 @@ defmodule Doppelgang.Agents.Rules do
 
       rank =
         cond do
-          not land? and Enum.any?(o.card.triggers, &(&1.when == :enters)) -> 0
+          not land? and Enum.any?(o.card.triggers, &match?({:enters, :self, _}, &1.when)) -> 0
           land? and o.tapped -> 1
           true -> 2
         end

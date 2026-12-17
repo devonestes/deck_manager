@@ -110,13 +110,7 @@ defmodule Doppelgang.Target do
     for spell <- game.stack,
         spell.id != casting,
         spell.ability == nil,
-        Enum.all?(filters, fn
-          {:types, types} -> Enum.any?(types, &(&1 in spell.card.types))
-          {:not_type, type} -> type not in spell.card.types
-          # "Target spell an opponent controls" (109.5).
-          {:controller, :opponent} -> spell.controller != caster
-          {:controller, :you} -> spell.controller == caster
-        end),
+        spell?(spell, filters, caster),
         do: {:spell, spell.id}
   end
 
@@ -160,6 +154,20 @@ defmodule Doppelgang.Target do
         permanent?(game, o, requirement, caster, source),
         not protected?(game, o, card),
         do: {:permanent, o.id}
+  end
+
+  @doc """
+  Whether a spell (an object on the stack that isn't an ability) has every
+  filter of a `{:spell, filters}` requirement, from `caster`'s point of view.
+  """
+  def spell?(spell, filters, caster) do
+    Enum.all?(filters, fn
+      {:types, types} -> Enum.any?(types, &(&1 in spell.card.types))
+      {:not_type, type} -> type not in spell.card.types
+      # "Target spell an opponent controls" (109.5).
+      {:controller, :opponent} -> spell.controller != caster
+      {:controller, :you} -> spell.controller == caster
+    end)
   end
 
   @doc """

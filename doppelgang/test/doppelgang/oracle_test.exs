@@ -36,7 +36,10 @@ defmodule Doppelgang.OracleTest do
 
     assert {card.power, card.toughness, card.subtypes} == {4, 4, [:bird, :bear]}
     assert card.keywords == [:trample]
-    assert card.triggers == [%{when: :enters, targets: [], effects: [{:draw, 1, :you}]}]
+
+    assert card.triggers == [
+             %{when: {:enters, :self, %{}}, targets: [], effects: [{:draw, 1, :you}]}
+           ]
   end
 
   test "activated abilities: costs, mana abilities and the source as `it`" do
@@ -80,7 +83,10 @@ defmodule Doppelgang.OracleTest do
     assert chancery.abilities == [%{kind: :mana, cost: [:tap], add: %{W: 1, U: 1}}]
 
     land = {:permanent, [{:types, [:land]}, {:controller, :you}]}
-    assert chancery.triggers == [%{when: :enters, targets: [], effects: [{:return_chosen, land}]}]
+
+    assert chancery.triggers == [
+             %{when: {:enters, :self, %{}}, targets: [], effects: [{:return_chosen, land}]}
+           ]
 
     {cove, _} = parse!("Tranquil Cove\nLand\n{T}: Add {W} or {U}.")
     assert Enum.map(cove.abilities, & &1.add) == [%{W: 1}, %{U: 1}]
@@ -125,7 +131,7 @@ defmodule Doppelgang.OracleTest do
 
     assert tusker.triggers == [
              %{
-               when: :cycle,
+               when: {:cycle, :self, %{}},
                targets: [],
                effects: [{:search_land, %{types: :any, basic: true}, :hand}]
              }
@@ -242,9 +248,15 @@ defmodule Doppelgang.OracleTest do
       """)
 
     assert [
-             %{when: :enters, effects: [{:may, [{:draw, 1, :you}]}]},
-             %{when: :attacks, effects: [{:may, [{:discard, 1, :you}, {:draw, 1, :you}]}]},
-             %{when: :combat_damage_to_player, effects: [{:discard, 1, :each_opponent}]}
+             %{when: {:enters, :self, %{}}, effects: [{:may, [{:draw, 1, :you}]}]},
+             %{
+               when: {:attacks, :self, %{}},
+               effects: [{:may, [{:discard, 1, :you}, {:draw, 1, :you}]}]
+             },
+             %{
+               when: {:deals_damage, :self, %{damage: :combat, to: :player}},
+               effects: [{:discard, 1, :each_opponent}]
+             }
            ] = card.triggers
   end
 

@@ -161,7 +161,7 @@ defmodule Doppelgang.Agents.Spells do
       harmful =
         Enum.any?(t.effects, fn e -> elem(e, 0) in [:damage, :destroy, :exile, :tap] end)
 
-      t.when == :enters and harmful and :creature in t.targets and
+      match?({:enters, :self, _}, t.when) and harmful and :creature in t.targets and
         not Enum.any?(creatures(view, opponent(view)), &targetable?(view, &1))
     end)
   end
@@ -412,7 +412,7 @@ defmodule Doppelgang.Agents.Spells do
 
   defp enters_removal?(card) do
     Enum.any?(card.triggers, fn t ->
-      t.when == :enters and
+      match?({:enters, :self, _}, t.when) and
         Enum.any?(t.effects, &(elem(&1, 0) in [:exile, :exile_until, :destroy]))
     end)
   end

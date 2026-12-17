@@ -448,20 +448,21 @@ defmodule Doppelgang.Oracle do
         card = if devoid == [], do: card, else: Map.put(card, :colours, [])
         # 702.91a: "whenever this creature attacks, each other attacking creature gets +1/+0".
         battle_cry =
-          for _ <- battle_cry, do: trigger(:attacks, [], [{:pump_attackers, 1, 0, :others}])
+          for _ <- battle_cry,
+              do: trigger(on("~ attacks"), [], [{:pump_attackers, 1, 0, :others}])
 
         # 702.108a: "whenever you cast a noncreature spell, this creature gets +1/+1 until
         # end of turn". It keeps the keyword, so agents can see it.
         prowess =
           for :prowess <- keywords,
-              do: trigger(:you_cast_noncreature, [], [{:pump, 1, 1, :source}])
+              do: trigger(on("you cast a noncreature spell"), [], [{:pump, 1, 1, :source}])
 
         # 702.101a: "whenever you cast a spell, you may pay {W/B}. If you do, each opponent
         # loses 1 life and you gain that much life."
         extort =
           for :extort <- keywords,
               do:
-                trigger(:you_cast_spell, [], [
+                trigger(on("you cast a spell"), [], [
                   {:may_pay, [{:hybrid, :W, :B}],
                    [{:lose_life, 1, :each_opponent}, {:gain_life, 1, :you}]}
                 ])
@@ -475,7 +476,10 @@ defmodule Doppelgang.Oracle do
 
             {_, keywords} ->
               {[
-                 trigger(:enters, [], [{:create_tokens, 1, "Phyrexian Germ"}, {:attach_to_token}])
+                 trigger(on("~ enters"), [], [
+                   {:create_tokens, 1, "Phyrexian Germ"},
+                   {:attach_to_token}
+                 ])
                ], %{card | keywords: keywords}}
           end
 
@@ -497,14 +501,17 @@ defmodule Doppelgang.Oracle do
         {for_mirrodin, tokens} =
           case for_mirrodin do
             nil -> {[], tokens}
-            ctx -> {[trigger(:enters, [], ctx.effects)], Map.merge(tokens, ctx.tokens)}
+            ctx -> {[trigger(on("~ enters"), [], ctx.effects)], Map.merge(tokens, ctx.tokens)}
           end
 
         # 702.110a: exploit, "when this creature enters, you may sacrifice a creature".
         {exploit, card} =
           case Enum.split_with(card.keywords, &(&1 == :exploit)) do
-            {[], _} -> {[], card}
-            {_, keywords} -> {[trigger(:enters, [], [{:exploit}])], %{card | keywords: keywords}}
+            {[], _} ->
+              {[], card}
+
+            {_, keywords} ->
+              {[trigger(on("~ enters"), [], [{:exploit}])], %{card | keywords: keywords}}
           end
 
         {add(
@@ -528,7 +535,7 @@ defmodule Doppelgang.Oracle do
               "Servo artifact creature tokens."
           )
 
-        {add(card, :triggers, [trigger(:enters, ctx.targets, ctx.effects)]), spell_text,
+        {add(card, :triggers, [trigger(on("~ enters"), ctx.targets, ctx.effects)]), spell_text,
          Map.merge(tokens, ctx.tokens)}
 
       # 702.42a: entwine, an additional cost for choosing all the modes.
@@ -776,7 +783,7 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^Annihilator (\d+)$/, line) ->
         n = String.to_integer(Enum.at(match, 1))
         sacrifice = {:sacrifice_n, n, :permanent, :each_opponent}
-        {add(card, :triggers, [trigger(:attacks, [], [sacrifice])]), spell_text, tokens}
+        {add(card, :triggers, [trigger(on("~ attacks"), [], [sacrifice])]), spell_text, tokens}
 
       # 702.122a: crew N, "tap any number of untapped creatures you control with total power
       # N or more: this Vehicle becomes an artifact creature until end of turn".
@@ -865,7 +872,7 @@ defmodule Doppelgang.Oracle do
       # return it to the battlefield under its owner's control with a -1/-1 counter on it".
       line == "Persist" ->
         persist =
-          :dies
+          on("~ dies")
           |> trigger([], [{:return_card, :source_card, %{tapped: false, counters: %{m1m1: 1}}}])
           |> Map.put(:condition, {:not, {:counters_at_least, :m1m1, 1}})
 
@@ -877,14 +884,18 @@ defmodule Doppelgang.Oracle do
         n = String.to_integer(Enum.at(match, 1))
         pump = [{:pump, n, n, :source}]
 
-        {add(card, :triggers, [trigger(:blocks, [], pump), trigger(:becomes_blocked, [], pump)]),
-         spell_text, tokens}
+        {add(card, :triggers, [
+           trigger(on("~ blocks"), [], pump),
+           trigger(on("~ becomes blocked"), [], pump)
+         ]), spell_text, tokens}
 
       # 702.39a: provoke, "whenever this creature attacks, you may have target creature
       # defending player controls untap and block it if able".
       line == "Provoke" ->
         provoke =
-          trigger(:attacks, [{:creature, [{:controller, :opponent}]}], [{:may, [{:provoke, 0}]}])
+          trigger(on("~ attacks"), [{:creature, [{:controller, :opponent}]}], [
+            {:may, [{:provoke, 0}]}
+          ])
 
         {add(card, :triggers, [provoke]), spell_text, tokens}
 
@@ -893,7 +904,7 @@ defmodule Doppelgang.Oracle do
       # creature" (the condition, `:evolve`, compares the two: `Doppelgang.Triggers`).
       line == "Evolve" ->
         evolve =
-          :another_creature_enters
+          on("another creature you control enters")
           |> trigger([], [{:put_counters, :p1p1, 1, :source}])
           |> Map.put(:condition, :evolve)
 
@@ -938,7 +949,8 @@ defmodule Doppelgang.Oracle do
       # 702.156a: ravenous, "this permanent enters with X +1/+1 counters on it" and "when
       # this permanent enters, if X is 5 or more, draw a card".
       line == "Ravenous" ->
-        draw = trigger(:enters, [], [{:draw, 1, :you}]) |> Map.put(:condition, {:x_at_least, 5})
+        draw =
+          trigger(on("~ enters"), [], [{:draw, 1, :you}]) |> Map.put(:condition, {:x_at_least, 5})
 
         {card |> Map.put(:enters_with, %{p1p1: {:amount, :x}}) |> add(:triggers, [draw]),
          spell_text, tokens}
@@ -949,7 +961,7 @@ defmodule Doppelgang.Oracle do
         made = effect("create a 1/1 red Warrior creature token")
         mobilize = {:mobilize, String.to_integer(Enum.at(match, 1)), made.token}
 
-        {add(card, :triggers, [trigger(:attacks, [], [mobilize])]), spell_text,
+        {add(card, :triggers, [trigger(on("~ attacks"), [], [mobilize])]), spell_text,
          Map.merge(tokens, made.tokens)}
 
       # 702.177a: exhaust, an activated ability that can be activated only once (until the
@@ -1752,49 +1764,64 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  # "That player" after "deals combat damage to a player" is the player dealt damage:
-  # with two players, the opponent; so after "an opponent draws a card", and "whenever a
-  # creature an opponent controls dies, that player loses 2 life".
-  # "It" in "when this dies, return it to ..." is the card in the graveyard (400.7);
-  # "that card" when an enchanted creature dies is that creature's.
+  # What the words of a triggered ability's effect refer to, from its event (or the
+  # events, where they agree): "that player" after "deals combat damage to a player" is
+  # the player dealt damage, with two players the opponent; so after "an opponent draws a
+  # card", and "whenever a creature an opponent controls dies, that player loses 2 life".
+  # "It" is the object the event happened to: in "when this dies, return it to ..." the
+  # card in the graveyard (400.7); "that much" is the damage dealt or the cards discarded.
   defp trigger_overrides(events) do
-    case events do
-      [e]
-      when e in [
-             :combat_damage_to_player,
-             :damage_to_opponent,
-             :opponent_draws,
-             :opponent_creature_dies,
-             :opponent_dealt_noncombat_damage
-           ] ->
-        %{player: :each_opponent}
+    [first | rest] = Enum.map(events, &trigger_override/1)
 
-      [{e, _}]
-      when e in [
-             :yours_deal_combat_damage_to_player,
-             :one_or_more_yours_deal_combat_damage_to_player
-           ] ->
-        %{player: :each_opponent}
+    Enum.reduce(rest, first, fn o, acc ->
+      for {k, v} <- acc, Map.get(o, k) == v, into: %{}, do: {k, v}
+    end)
+  end
 
-      [e] when e in [:dies, :put_into_graveyard] ->
-        %{it: :source_card}
+  defp trigger_override({event, subject, opts}) do
+    player =
+      case {event, subject, opts} do
+        {:deals_damage, _, %{to: _}} ->
+          %{player: :each_opponent}
 
-      [:enchanted_dies] ->
-        %{it: :enchanted_card}
+        {_, :opponent, _} ->
+          %{player: :each_opponent}
 
-      [:equipped_attacks] ->
-        %{it: :attached}
+        {_, {_, filters}, _} when is_list(filters) ->
+          if {:controller, :opponent} in filters, do: %{player: :each_opponent}, else: %{}
 
-      # "It" is the creature the Aura's ability is about; "that much" is the damage.
-      [:enchanted_becomes_tapped, :enchanted_dealt_damage] ->
-        %{it: :subject}
+        _ ->
+          %{}
+      end
 
-      [e] when e in [:dealt_damage, :enchanted_deals_damage, :you_discard_one_or_more] ->
-        %{event_amount: true}
+    it =
+      case {event, subject, opts} do
+        {e, :self, _} when e in [:dies, :put_into_graveyard] -> %{it: :source_card}
+        {_, :self, _} -> %{}
+        {_, s, _} when s in [:you, :opponent, :player] -> %{}
+        {_, {:spell, _}, _} -> %{}
+        {_, _, %{batch: true}} -> %{}
+        {e, _, _} when e in [:dies, :put_into_graveyard] -> %{it: :subject_card}
+        _ -> %{it: :subject}
+      end
 
-      _ ->
-        %{}
-    end
+    amount =
+      case {event, opts} do
+        {:dealt_damage, _} -> %{event_amount: true}
+        {:deals_damage, opts} when not is_map_key(opts, :to) -> %{event_amount: true}
+        {:discard, %{batch: true}} -> %{event_amount: true}
+        _ -> %{}
+      end
+
+    player |> Map.merge(it) |> Map.merge(amount)
+  end
+
+  defp trigger_override(_time), do: %{}
+
+  # The one event of a keyword's triggered ability, as its reminder text says.
+  defp on(text) do
+    {:ok, [event]} = Trigger.read(text)
+    event
   end
 
   # 603.1: the events a triggered ability triggers on (`Doppelgang.Oracle.Trigger`).
@@ -2993,7 +3020,7 @@ defmodule Doppelgang.Oracle do
       # A card put into a graveyard, returned to the battlefield ("when this dies, return it
       # to the battlefield tapped under its owner's control with a +1/+1 counter on it").
       match =
-          ctx.it in [:source_card, :enchanted_card] &&
+          ctx.it in [:source_card, :subject_card] &&
             Regex.run(
               ~r/^return (?:it|that card) to the battlefield( tapped)? under its owner's control(?: with an? (\S+) counter on it)?$/,
               text
@@ -3021,7 +3048,7 @@ defmodule Doppelgang.Oracle do
 
       # The card put into a graveyard, to the bottom of its owner's library ("when this dies,
       # put it on the bottom of its owner's library").
-      ctx.it in [:source_card, :enchanted_card] and
+      ctx.it in [:source_card, :subject_card] and
           text == "put it on the bottom of its owner's library" ->
         emit(ctx, {:card_to_bottom, ctx.it})
 

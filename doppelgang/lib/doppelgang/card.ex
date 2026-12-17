@@ -121,13 +121,12 @@ defmodule Doppelgang.Card do
   `triggers` are its triggered abilities (603), each
   `%{when: event, targets: [requirement], effects: [effect]}` with effects
   as for spells below, plus `{:pump_attackers, power, toughness, :others}`
-  (battle cry, 702.91). `when` is `:enters` ("when this enters", 603.6a),
-  `:dies` ("when this dies", 603.6c, 603.10a), `:attacks` ("whenever this
-  attacks", 508.3a), `:your_upkeep` ("at the beginning of your upkeep",
-  503.1), `:upkeep` (each upkeep), `:you_cast_spell`, `:you_cast_noncreature` (as prowess, 702.108),
-  `:you_cast_instant_or_sorcery` ("whenever you cast an instant or sorcery
-  spell") or `:cycle` ("when you cycle this card", 702.29d,
-  from the card in the graveyard). Targets may also be `:creature_card_in_your_graveyard`.
+  (battle cry, 702.91). `when` is a time (`:your_upkeep`, "at the beginning
+  of your upkeep", 503.1; `:upkeep`, `:end_step`, `{:chapter, n}`, ...) or
+  an event `{event, subject, opts}`, such as `{:enters, :self, %{}}` ("when
+  this enters", 603.6a) or `{:dies, {:creature, [{:controller, :you}]}, %{}}`
+  ("whenever a creature you control dies"): see `Doppelgang.Oracle.Trigger`.
+  Targets may also be `:creature_card_in_your_graveyard`.
 
   `enters_with` is counters a permanent enters with (614.1c), such as
   `%{p1p1: 3}`, and `enters_tapped` whether it enters tapped (614.1c):

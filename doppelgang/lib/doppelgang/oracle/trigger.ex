@@ -10,6 +10,7 @@ defmodule Doppelgang.Oracle.Trigger do
       clause  := subject verb ("or" verb)*
                | "one or more" counter "are put on ~"
       subject := "~" ["or" object]   (object being "another ...")
+               | "~ or" ("enchanted" | "equipped") "creature"
                | "you" | "an opponent" | "a player"
                | ("enchanted" | "equipped") "creature"
                | object                (`Doppelgang.Oracle.Object`)
@@ -27,12 +28,32 @@ defmodule Doppelgang.Oracle.Trigger do
                | "exploits a creature"
 
   `read/1` turns the event into the `when:` terms `Doppelgang.Triggers`
-  checks, one for each event the ability triggers on ("~ enters or attacks"
-  is `[:enters, :attacks]`), or :error for a subject and verb the engine
-  can't check together.
+  checks, one for each event the ability triggers on, or :error. A time is
+  an atom (`:your_upkeep`, `:end_step`, ...); anything else happening is
+  `{event, subject, opts}`:
+
+    * `event`: `:enters`, `:dies`, `:attacks`, `:blocks`, `:becomes_blocked`,
+      `:becomes_tapped`, `:leaves`, `:put_into_graveyard`, `:dealt_damage`,
+      `:deals_damage`, `:counters_put`, `:exploits`, `:sacrifice`, `:cast`,
+      `:cycle`, `:draw` or `:discard`
+    * `subject`, what it happens to: `:self` (the ability's source),
+      `:attached` (the creature it enchants or equips), a player (`:you`,
+      `:opponent`, `:player`), or a `Doppelgang.Target` requirement checked
+      from the ability's controller's point of view (`:another` being not
+      its source): `{:creature, [{:controller, :you}]}` for "a creature you
+      control", `{:spell, filters}` for a spell cast
+    * `opts`: `batch: true` for "one or more" (603.2c: once for all at
+      once), `damage: :combat | :noncombat`, `to: :player | :opponent` (the
+      damage's recipient), `untapped: true`, `counter: kind`,
+      `turn: :opponents`, `targets: :self` ("a spell that targets ~")
+
+  "~ enters or attacks" is `[{:enters, :self, %{}}, {:attacks, :self, %{}}]`.
   """
 
   alias Doppelgang.Oracle.{Lexer, Object}
+
+  @object_verbs [:dies, :attacks, :blocks, :becomes_blocked, :becomes_tapped, :leaves] ++
+                  [:put_into_graveyard]
 
   @doc "The trigger events `text` (or tokens) names, all of it, or :error."
   @spec read(String.t() | [Lexer.token()]) :: {:ok, [term()]} | :error
@@ -55,19 +76,8 @@ defmodule Doppelgang.Oracle.Trigger do
 
   def delayed(tokens) do
     with [{:word, "turn"}, {:word, "this"} | reversed] <- Enum.reverse(tokens),
-         {:ok, {:object, %Object{determiner: :a} = object}, rest} <-
-           subject(Enum.reverse(reversed)),
-         {:ok, [:dies], []} <- verbs(rest, []) do
-      case Object.requirement(object) do
-        {:ok, :creature} ->
-          {:ok, :creature_dies}
-
-        {:ok, {:creature, [:nontoken, {:controller, :you}]}} ->
-          {:ok, {:creature_you_control_dies, :nontoken}}
-
-        _ ->
-          :error
-      end
+         {:ok, [event]} <- clauses(Enum.reverse(reversed), []) do
+      {:ok, event}
     else
       _ -> :error
     end
@@ -137,6 +147,11 @@ defmodule Doppelgang.Oracle.Trigger do
       :error -> :error
     end
   end
+
+  # "Whenever this Equipment or equipped creature deals combat damage".
+  defp subject([:self, {:word, "or"}, {:word, attached}, {:type, :creature} | rest])
+       when attached in ["enchanted", "equipped"],
+       do: {:ok, :self_or_attached, rest}
 
   defp subject([:self | rest]), do: {:ok, :self, rest}
   defp subject([{:word, "you"} | rest]), do: {:ok, :you, rest}
@@ -297,192 +312,133 @@ defmodule Doppelgang.Oracle.Trigger do
 
   ## Events: the terms `Doppelgang.Triggers` checks
 
-  defp events(:self, verb) do
+  # What happens to the object, and how.
+  defp object_event(verb) do
     case verb do
-      {:enters, nil} -> {:ok, [:enters]}
-      {:enters, :untapped} -> {:ok, [:enters_untapped]}
-      :dies -> {:ok, [:dies]}
-      :attacks -> {:ok, [:attacks]}
-      :blocks -> {:ok, [:blocks]}
-      :becomes_blocked -> {:ok, [:becomes_blocked]}
-      :leaves -> {:ok, [:leaves]}
-      :put_into_graveyard -> {:ok, [:put_into_graveyard]}
-      {:dealt_damage, :any} -> {:ok, [:dealt_damage]}
-      {:deals_damage, :any, :opponent} -> {:ok, [:damage_to_opponent]}
-      {:deals_damage, :combat, :player} -> {:ok, [:combat_damage_to_player]}
-      {:counters_put, :p1p1} -> {:ok, [:p1p1_counters_put]}
-      :exploits -> {:ok, [:exploits]}
+      {:enters, nil} -> {:ok, :enters, %{}}
+      {:enters, :untapped} -> {:ok, :enters, %{untapped: true}}
+      {:enters, :tapped} -> :error
+      {:counters_put, kind} -> {:ok, :counters_put, %{counter: kind}}
+      {:dealt_damage, kind} -> {:ok, :dealt_damage, damage(kind, %{})}
+      {:deals_damage, kind, nil} -> {:ok, :deals_damage, damage(kind, %{})}
+      {:deals_damage, kind, to} -> {:ok, :deals_damage, damage(kind, %{to: to})}
+      verb when is_atom(verb) and verb in @object_verbs -> {:ok, verb, %{}}
       _ -> :error
     end
   end
 
-  # "Whenever this creature or another creature you control dies": this one's own event
-  # and the other's. 603.10a: "this or another creature dies" looks back at both.
+  defp damage(:any, opts), do: opts
+  defp damage(kind, opts), do: Map.put(opts, :damage, kind)
+
+  defp events(:self, :exploits), do: {:ok, [{:exploits, :self, %{}}]}
+
+  defp events(:self, verb) do
+    with {:ok, event, opts} <- object_event(verb), do: {:ok, [{event, :self, opts}]}
+  end
+
+  # "Whenever this creature or another creature you control dies": this one's own event and
+  # the other's (603.10a: both look back in time).
   defp events({:self_or, object}, verb) do
     with {:ok, own} <- events(:self, verb),
-         {:ok, others} <- events({:object, object}, verb) do
-      case own ++ others do
-        [:dies, :another_creature_dies] -> {:ok, [:creature_dies]}
-        events -> {:ok, events}
-      end
-    end
+         {:ok, others} <- events({:object, %{object | determiner: :a, other: true}}, verb),
+         do: {:ok, own ++ others}
+  end
+
+  defp events(:self_or_attached, verb) do
+    with {:ok, own} <- events(:self, verb),
+         {:ok, attached} <- events(:attached, verb),
+         do: {:ok, own ++ attached}
   end
 
   # An Aura's or Equipment's: the creature it's attached to (or was, 603.10a).
   defp events(:attached, verb) do
-    case verb do
-      :dies -> {:ok, [:enchanted_dies]}
-      :attacks -> {:ok, [:equipped_attacks]}
-      :becomes_tapped -> {:ok, [:enchanted_becomes_tapped]}
-      {:dealt_damage, :any} -> {:ok, [:enchanted_dealt_damage]}
-      {:deals_damage, :any, nil} -> {:ok, [:enchanted_deals_damage]}
-      _ -> :error
-    end
+    with {:ok, event, opts} <- object_event(verb), do: {:ok, [{event, :attached, opts}]}
   end
 
-  defp events(:you, verb) do
-    case verb do
-      :draws -> {:ok, [:you_draw]}
-      {:discards, :each} -> {:ok, [:you_discard]}
-      # Once for all the cards discarded at once.
-      {:discards, :one_or_more} -> {:ok, [:you_discard_one_or_more]}
-      :cycles_self -> {:ok, [:cycle]}
-      {:casts, :self, nil} -> {:ok, [:cast_self]}
-      {:casts, object, timing} -> cast(object, timing)
-      {:sacrifices, object} -> sacrifice(object)
-      _ -> :error
-    end
-  end
+  # 506.4, "whenever you attack": whenever one or more creatures you control attack.
+  defp events(:you, :attacks),
+    do: {:ok, [{:attacks, {:creature, [{:controller, :you}]}, %{batch: true}}]}
 
-  defp events(:opponent, verb) do
-    case verb do
-      # Once for each card drawn (121.2).
-      :draws -> {:ok, [:opponent_draws]}
-      {:dealt_damage, :noncombat} -> {:ok, [:opponent_dealt_noncombat_damage]}
-      _ -> :error
-    end
-  end
+  defp events(:you, :cycles_self), do: {:ok, [{:cycle, :self, %{}}]}
+  defp events(:you, {:casts, :self, nil}), do: {:ok, [{:cast, :self, %{}}]}
 
-  defp events(:player, _verb), do: :error
-
-  defp events({:object, %Object{determiner: determiner} = object}, verb)
-       when determiner in [:a, :one_or_more] do
-    case verb do
-      {:deals_damage, :combat, :player} -> combat_damage(object)
-      _ when determiner == :a -> one(Object.requirement(object), verb)
-      _ -> :error
-    end
-  end
-
-  defp events({:object, _}, _verb), do: :error
-
-  # A permanent matching a requirement: each one that enters, dies or attacks.
-  defp one({:ok, requirement}, verb) do
-    case {verb, requirement} do
-      {{:enters, nil}, {:creature, [:another, {:controller, :you}]}} ->
-        {:ok, [:another_creature_enters]}
-
-      {{:enters, nil}, {:creature, [:another, {:controller, :you}, {:max_power, n}]}} ->
-        {:ok, [{:another_creature_enters, {:max_power, n}}]}
-
-      {{:enters, nil}, {:permanent, [{:subtype, s}, :another, {:controller, :you}]}} ->
-        {:ok, [{:another_creature_enters, {:subtype, s}}]}
-
-      {{:enters, nil}, {:permanent, [{:types, types}, :another, {:controller, :you}]}} ->
-        {:ok, [{:another_enters, types}]}
-
-      # Landfall (207.2c): the land's own entering too.
-      {{:enters, nil}, {:permanent, [{:types, types}, {:controller, :you}]}} ->
-        {:ok, [{:yours_enters, types}]}
-
-      {{:enters, nil}, {:creature, [{:controller, :you}]}} ->
-        {:ok, [{:yours_enters, [:creature]}]}
-
-      # A creature dying is the event `:dies` of its own abilities, and of the others'.
-      {:dies, :creature} ->
-        {:ok, [:creature_dies]}
-
-      {:dies, {:creature, [:another]}} ->
-        {:ok, [:another_creature_dies]}
-
-      {:dies, {:creature, [:another, {:controller, :you}]}} ->
-        {:ok, [:another_creature_you_control_dies]}
-
-      {:dies, {:creature, [{:controller, :you}]}} ->
-        {:ok, [:dies, :another_creature_you_control_dies]}
-
-      {:dies, {:creature, filters}}
-      when filters in [[{:controller, :opponent}], [:another, {:controller, :opponent}]] ->
-        {:ok, [:opponent_creature_dies]}
-
-      {:attacks, {:creature, [{:controller, :you}, {:max_power, n}]}} ->
-        {:ok, [{:your_creature_attacks, {:max_power, n}}]}
-
-      _ ->
-        :error
-    end
-  end
-
-  defp one(:error, _verb), do: :error
-
-  # "Whenever an artifact creature you control deals combat damage to a player": each one
-  # that does. "Whenever one or more Ninja or Rogue creatures you control deal combat damage
-  # to a player": once for all those that deal it at once (510.2).
-  defp combat_damage(%Object{qualifiers: qualifiers} = object) do
-    with true <- {:controller, :you} in qualifiers,
-         {:ok, requirement} <-
-           Object.requirement(%{object | qualifiers: qualifiers -- [{:controller, :you}]}) do
-      if object.determiner == :a,
-        do: {:ok, [{:yours_deal_combat_damage_to_player, requirement}]},
-        else: {:ok, [{:one_or_more_yours_deal_combat_damage_to_player, requirement}]}
+  # 701.21a: a player sacrifices only permanents they control.
+  defp events(:you, {:sacrifices, %Object{determiner: :a} = object}) do
+    with {:ok, requirement} <- Object.requirement(object),
+         true <- permanent?(requirement) do
+      controlled(:sacrifice, requirement, :you, %{})
     else
       _ -> :error
     end
   end
 
-  # 603.2: as the spell is cast.
-  defp cast(%Object{determiner: :a} = object, timing) do
-    case {Object.requirement(object), timing} do
-      {{:ok, :spell}, nil} ->
-        {:ok, [:you_cast_spell]}
-
-      {{:ok, :spell}, :opponents_turn} ->
-        {:ok, [:you_cast_spell_opponents_turn]}
-
-      {{:ok, :spell}, :targets_self} ->
-        {:ok, [:targeted_by_your_spell]}
-
-      {{:ok, {:spell, [{:not_type, :creature}]}}, nil} ->
-        {:ok, [:you_cast_noncreature]}
-
-      {{:ok, {:spell, [{:types, [:instant, :sorcery]}]}}, nil} ->
-        {:ok, [:you_cast_instant_or_sorcery]}
-
-      _ ->
-        :error
+  defp events(player, verb) when player in [:you, :opponent, :player] do
+    case verb do
+      # Once for each card drawn (121.2) or discarded.
+      :draws -> {:ok, [{:draw, player, %{}}]}
+      {:discards, :each} -> {:ok, [{:discard, player, %{}}]}
+      # 603.2c: once for all the cards discarded at once.
+      {:discards, :one_or_more} -> {:ok, [{:discard, player, %{batch: true}}]}
+      {:dealt_damage, kind} -> {:ok, [{:dealt_damage, player, damage(kind, %{})}]}
+      {:casts, %Object{determiner: :a} = object, timing} -> cast(player, object, timing)
+      _ -> :error
     end
   end
 
-  defp cast(_object, _timing), do: :error
+  # "Whenever a creature you control attacks": each one that does. "Whenever one or more
+  # creatures you control deal combat damage to a player": once for all those that deal it
+  # at once (603.2c).
+  defp events({:object, %Object{determiner: determiner} = object}, verb)
+       when determiner in [:a, :one_or_more] do
+    batch = if determiner == :one_or_more, do: %{batch: true}, else: %{}
 
-  defp sacrifice(%Object{determiner: :a} = object) do
+    with {:ok, event, opts} <- object_event(verb),
+         {:ok, requirement} <- Object.requirement(object),
+         true <- permanent?(requirement) do
+      {:ok, [{event, requirement, Map.merge(opts, batch)}]}
+    else
+      _ -> :error
+    end
+  end
+
+  defp events(_subject, _verb), do: :error
+
+  defp permanent?(:creature), do: true
+  defp permanent?({kind, filters}) when kind in [:creature, :permanent], do: is_list(filters)
+  defp permanent?(_), do: false
+
+  # 603.2: as the spell is cast, by `player`.
+  defp cast(player, object, timing) do
+    opts =
+      case timing do
+        nil -> %{}
+        :opponents_turn -> %{turn: :opponents}
+        :targets_self -> %{targets: :self}
+      end
+
     case Object.requirement(object) do
-      {:ok, {:permanent, []}} ->
-        {:ok, [:you_sacrifice]}
+      {:ok, :spell} ->
+        controlled(:cast, {:spell, []}, player, opts)
 
-      {:ok, {:permanent, [:another]}} ->
-        {:ok, [:you_sacrifice_another]}
-
-      {:ok, {:permanent, [{:subtype, s}]}} ->
-        {:ok, [{:you_sacrifice, {:subtype, s}}]}
-
-      {:ok, {:permanent, [{:subtype, s}, :another]}} ->
-        {:ok, [{:you_sacrifice_another, {:subtype, s}}]}
+      # The filters `Doppelgang.Target.spell?/3` checks.
+      {:ok, {:spell, filters}} ->
+        if Enum.all?(filters, &match?({kind, _} when kind in [:types, :not_type], &1)),
+          do: controlled(:cast, {:spell, filters}, player, opts),
+          else: :error
 
       _ ->
         :error
     end
   end
 
-  defp sacrifice(_object), do: :error
+  # What `player` sacrifices or casts: what they control (109.5).
+  defp controlled(event, {kind, filters}, player, opts) do
+    case player do
+      :player -> {:ok, [{event, {kind, filters}, opts}]}
+      p -> {:ok, [{event, {kind, filters ++ [{:controller, p}]}, opts}]}
+    end
+  end
+
+  defp controlled(event, :creature, player, opts),
+    do: controlled(event, {:creature, []}, player, opts)
 end
