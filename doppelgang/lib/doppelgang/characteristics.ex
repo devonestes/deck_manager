@@ -184,10 +184,32 @@ defmodule Doppelgang.Characteristics do
   '{T}, Unattach this: ...'", each with `from`, the permanent giving it).
   """
   def abilities(game, %Object{card: card} = o) do
-    case effects_on(game, o) do
-      [] -> Card.abilities(card)
-      effects -> layer6(granted_abilities(effects), Card.abilities(card), :abilities)
-    end
+    own =
+      case effects_on(game, o) do
+        [] -> Card.abilities(card)
+        effects -> layer6(granted_abilities(effects), Card.abilities(card), :abilities)
+      end
+
+    if :others_activated_abilities in card.keywords and
+         has?(game, o, :others_activated_abilities),
+       do: own ++ others_activated(game, o),
+       else: own
+  end
+
+  # "Has all activated abilities of creatures you control that don't have the same name as
+  # this creature" (layer 6): theirs as they have them now (one with this ability too, only
+  # its own, so this doesn't go round).
+  defp others_activated(game, o) do
+    for c <- game.battlefield,
+        c.controller == o.controller,
+        c.card.name != o.card.name,
+        type_creature?(game, c),
+        a <-
+          if(:others_activated_abilities in c.card.keywords,
+            do: Card.abilities(c.card),
+            else: abilities(game, c)
+          ),
+        do: a
   end
 
   defp granted_abilities(effects) do
@@ -209,9 +231,14 @@ defmodule Doppelgang.Characteristics do
           Map.has_key?(e, :loses_abilities) or Map.has_key?(e, :abilities),
           do: e.object
 
+    others =
+      for %{card: %{keywords: keywords}} = o <- battlefield,
+          :others_activated_abilities in keywords,
+          do: o.id
+
     if Map.get(game, :layered, true) and layered?(battlefield),
-      do: changed_by_attached(battlefield) ++ from_effects,
-      else: from_effects
+      do: changed_by_attached(battlefield) ++ from_effects ++ others,
+      else: from_effects ++ others
   end
 
   defp changed_by_attached(battlefield) do

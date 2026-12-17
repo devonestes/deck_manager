@@ -931,6 +931,12 @@ defmodule Doppelgang.Oracle do
 
         {add(card, :triggers, [evolve]), spell_text, tokens}
 
+      # 613.1f: "~ has all activated abilities of creatures you control that don't have the
+      # same name as ~" (`Doppelgang.Characteristics.abilities/2`).
+      line ==
+          "~ has all activated abilities of creatures you control that don't have the same name as ~." ->
+        {add(card, :keywords, [:others_activated_abilities]), spell_text, tokens}
+
       # 514.2: its damage stays (`Doppelgang.Turn.finish_cleanup/1`).
       line == "Damage isn't removed from ~ during cleanup steps." ->
         {add(card, :keywords, [:keeps_damage]), spell_text, tokens}

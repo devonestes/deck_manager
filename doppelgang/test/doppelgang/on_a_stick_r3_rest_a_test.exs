@@ -895,4 +895,32 @@ defmodule Doppelgang.OnAStickR3RestATest do
       assert decision(s).player == first
     end
   end
+
+  describe "Marvin, Murderous Mimic" do
+    test "has the activated abilities of your other creatures, and activates them itself" do
+      {s, first, second} = start()
+      {marvin, s} = put(s, first, "Marvin, Murderous Mimic")
+      {spider, s} = put(s, first, "Iron Spider, Stark Upgrade")
+      {_elves, s} = put(s, first, "Llanowar Elves")
+      {_theirs, s} = put(s, second, "Llanowar Elves")
+      s = main(s, first)
+      abilities = Doppelgang.Characteristics.abilities(s, State.permanent(s, marvin))
+      # Iron Spider's two and Llanowar Elves' mana ability; not the opponent's.
+      assert length(abilities) == 3
+      assert {:activate, marvin, 0} in options(s)
+      s = s |> act!({:activate, marvin, 0}) |> resolve()
+      assert State.permanent(s, marvin).tapped
+      refute State.permanent(s, spider).tapped
+      assert State.permanent(s, marvin).counters[:p1p1] == 1
+      assert State.permanent(s, spider).counters[:p1p1] == 1
+    end
+
+    test "not those of a creature with its name" do
+      {s, first, _second} = start()
+      {marvin, s} = put(s, first, "Marvin, Murderous Mimic")
+      {_other, s} = put(s, first, "Marvin, Murderous Mimic")
+      s = main(s, first)
+      assert Doppelgang.Characteristics.abilities(s, State.permanent(s, marvin)) == []
+    end
+  end
 end

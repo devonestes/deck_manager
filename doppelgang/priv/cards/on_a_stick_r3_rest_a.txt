@@ -160,3 +160,7 @@ Evoke—Exile a red card from your hand.
 Academy Loremaster {U}{U}
 Creature — Human Wizard 2/3
 At the beginning of each player's draw step, that player may draw an additional card. If they do, spells they cast this turn cost {2} more to cast.
+
+Marvin, Murderous Mimic {2}
+Legendary Artifact Creature — Toy 2/2
+Marvin has all activated abilities of creatures you control that don't have the same name as this creature.
