@@ -133,6 +133,17 @@ defmodule Doppelgang.Mana do
     end
   end
 
+  @doc """
+  609.4b: a cost paid spending mana as though it were mana of any type:
+  each symbol is paid with one mana of any type, as generic mana is (X
+  stays X).
+  """
+  def any_type(cost) do
+    {xs, symbols} = Enum.split_with(cost, &(&1 == :X))
+    n = symbols |> Enum.map(&if(is_integer(&1), do: &1, else: 1)) |> Enum.sum()
+    if n == 0, do: xs, else: xs ++ [n]
+  end
+
   @doc "The cost with `n` of its generic mana taken off (as far as it has any)."
   def reduce_generic(cost, 0), do: cost
 

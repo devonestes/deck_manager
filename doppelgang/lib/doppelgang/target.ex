@@ -134,8 +134,9 @@ defmodule Doppelgang.Target do
   def candidates(game, {:card_in_a_graveyard, types}, caster, casting, card),
     do: candidates(game, {:card_in_a_graveyard, types, []}, caster, casting, card)
 
-  def candidates(game, {:card_in_a_graveyard, types, filters}, _caster, _casting, _card) do
+  def candidates(game, {:card_in_a_graveyard, types, filters}, caster, _casting, _card) do
     for p <- game.order,
+        {:owner, :opponent} not in filters or p != caster,
         o <- game.players[p].graveyard,
         card_type?(o.card, types),
         Enum.all?(filters, &card_holds?(o.card, &1)),
@@ -247,6 +248,8 @@ defmodule Doppelgang.Target do
   def card_holds?(card, {:max_mana_value, n}), do: Card.mana_value(card) <= n
   def card_holds?(card, {:not_subtype, subtype}), do: subtype not in card.subtypes
   def card_holds?(card, {:not_type, type}), do: type not in card.types
+  # Whose graveyard it's in: `candidates/5` looks only there.
+  def card_holds?(_card, {:owner, _whose}), do: true
   def card_holds?(card, {:subtypes, subtypes}), do: Enum.any?(card.subtypes, &(&1 in subtypes))
 
   @doc "Whether `object` is a creature `caster` could target this way (see `permanent?/5`)."

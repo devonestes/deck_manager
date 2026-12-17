@@ -111,8 +111,11 @@ defmodule Doppelgang.Casting do
     # foretold card, for its foretell cost; a card exiled by an effect that lets its owner
     # play or cast it until the end of a turn ("exile the top card of your library; you may
     # play it this turn"). (A rebound card is cast by its trigger.)
+    # The card may be another player's (108.3), with a permission for `p` (`cast_by`).
     from_exile =
-      for object <- State.player(s, p).exile,
+      for q <- s.order,
+          object <- State.player(s, q).exile,
+          (object.cast_by || object.owner) == p,
           {method, turn} <- [object.may_cast],
           method != :rebound,
           # 305.9: a land is played, never cast.
@@ -162,7 +165,7 @@ defmodule Doppelgang.Casting do
   {:may_play, turn}`).
   """
   def exiled_lands(%State{} = s, p) do
-    for %{may_cast: {:may_play, until}} = object <- State.player(s, p).exile,
+    for %{may_cast: {:may_play, until}, cast_by: nil} = object <- State.player(s, p).exile,
         State.open?(s, until),
         Card.land?(object.card),
         do: {:play_exiled_land, object.id}
@@ -240,7 +243,7 @@ defmodule Doppelgang.Casting do
   @doc "Whether `p` could choose every target and pay every cost to cast this card this way."
   def castable?(s, p, %{card: card} = object, method) do
     card = if method == :bestow, do: Card.bestowed(card), else: card
-    {mana, costs} = reduced(s, p, card, costs(card, method))
+    {mana, costs} = total_cost(s, p, %{object | card: card}, method)
 
     can_pay?(s, p, costs, nil, object.id, delved(s, p, card, with_x(mana, 0))) and
       case Card.mode_choices(card) do
@@ -257,6 +260,13 @@ defmodule Doppelgang.Casting do
             &Mana.affordable?(s, p, delved(s, p, card, mana ++ mode_cost(card, &1)))
           )
       end
+  end
+
+  # 601.2f: what casting `object` this way costs `p`, after reductions; 609.4b: with mana of
+  # any type spendable on it, every mana symbol is one mana of any type (X stays X).
+  defp total_cost(s, p, object, method) do
+    {mana, costs} = reduced(s, p, object.card, costs(object.card, method))
+    if Map.get(object, :any_type), do: {Mana.any_type(mana), costs}, else: {mana, costs}
   end
 
   @doc """
@@ -359,8 +369,9 @@ defmodule Doppelgang.Casting do
   # A warped card cast from exile, for its mana cost.
   def costs(card, :from_exile), do: costs(card, :normal)
   # "You may play/cast that card": for its mana cost.
-  def costs(card, method) when method in [:may_play, :may_cast, :graveyard_permission],
-    do: costs(card, :normal)
+  def costs(card, method)
+      when method in [:may_play, :may_cast, :graveyard_permission, :by_effect],
+      do: costs(card, :normal)
 
   # An Adventure, an Omen or a prepared spell (the card being its spell face), and a card
   # cast from exile after its Adventure: for its mana cost.
@@ -372,8 +383,9 @@ defmodule Doppelgang.Casting do
   # 702.81a: retrace, its mana cost and discarding a land card.
   def costs(card, :retrace), do: {card.mana_cost, card.additional_costs ++ [{:discard_a, :land}]}
   def costs(card, :foretold), do: {card.foretell, card.additional_costs}
-  # 702.88a: rebound, "without paying its mana cost".
-  def costs(card, :rebound), do: {[], card.additional_costs}
+  # "Without paying its mana cost" (601.2f: its mana cost is no cost), as rebound casts it
+  # (702.88a).
+  def costs(card, :free), do: {[], card.additional_costs}
 
   def costs(card, kind) do
     %{cost: cost} = Enum.find(card.alternative_costs, &(&1.kind == kind))
@@ -907,20 +919,12 @@ defmodule Doppelgang.Casting do
   def start_with(%State{priority: p} = s, id, method), do: start(s, p, id, method)
 
   @doc """
-  Casting a card as part of an effect (rebound, 702.88a: from exile
-  without paying its mana cost), ignoring timing (608.2g); the caster
-  receives priority once it's cast.
+  Casting a card as part of an effect, wherever it is and whoever owns it
+  (108.3), ignoring timing (608.2g): `:free` without paying its mana cost
+  (rebound, 702.88a), `:by_effect` paying it. The caster receives priority
+  once it's cast.
   """
   def cast_by_effect(s, p, id, method), do: start(s, p, id, method)
-
-  defp zone(method) when method in [:flashback, :escape, :retrace, :graveyard_permission],
-    do: :graveyard
-
-  defp zone(method)
-       when method in [:from_exile, :foretold, :rebound, :may_play, :may_cast, :on_adventure],
-       do: :exile
-
-  defp zone(_method), do: :hand
 
   defp use_permission(s, p, card) do
     i = Enum.find_index(s.effects, &permits?(&1, p, card))
@@ -949,9 +953,13 @@ defmodule Doppelgang.Casting do
     |> State.event({:cast, p, copy.card.name, copy.id})
   end
 
+  # The card leaves its owner's zone (a hand, graveyard or exile) and its caster controls
+  # the spell.
   defp start(s, p, id, method) do
-    zone = zone(method)
-    {spell, s} = State.move(s, p, zone, id, :stack)
+    {owner, zone} = State.locate(s, id)
+    object = Enum.find(Map.fetch!(State.player(s, owner), zone), &(&1.id == id))
+    {spell, s} = State.move(s, owner, zone, id, :stack)
+    spell = %{spell | controller: p}
     s = if method == :graveyard_permission, do: use_permission(s, p, spell.card), else: s
 
     # 715.3b: an Adventure (or an Omen) on the stack has only its spell face's
@@ -988,7 +996,7 @@ defmodule Doppelgang.Casting do
     |> announce(
       p,
       spell.id,
-      reduced(s, p, spell.card, costs(spell.card, method)),
+      total_cost(s, p, %{spell | any_type: object.any_type}, method),
       steps(spell.card)
     )
     |> State.event({:cast, p, spell.card.name, spell.id})

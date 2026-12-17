@@ -1364,11 +1364,15 @@ defmodule Doppelgang.Oracle do
     case {put, rest} do
       {"put one of them into your hand and the rest on the bottom of your library in any order",
        rest} ->
-        {{1, 1}, nil, :bottom, rest}
+        {{1, 1}, :hand, nil, :bottom, rest}
 
       {"put one of them into your hand and the " <> other, rest}
       when other in ["rest into your graveyard", "other into your graveyard"] ->
-        {{1, 1}, nil, :graveyard, rest}
+        {{1, 1}, :hand, nil, :graveyard, rest}
+
+      # 406.3: exiled face down. (Nothing hides an exiled card in the engine.)
+      {"exile one of them face down, then put the rest into their graveyard", rest} ->
+        {{1, 1}, :exile, nil, :graveyard, rest}
 
       {"you may reveal " <> reveal,
        ["put the rest on the bottom of your library in " <> order | rest]}
@@ -1389,7 +1393,7 @@ defmodule Doppelgang.Oracle do
 
             power = Enum.map(power, &String.to_integer/1) |> List.first()
             to = if order == "any order", do: :bottom, else: :bottom_random
-            {take, %{type: type, max_power: power}, to, rest}
+            {take, :hand, %{type: type, max_power: power}, to, rest}
 
           nil ->
             throw({:unsupported, reveal})
@@ -1400,21 +1404,26 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  @permission ~r/^(?:until (the end of your next turn|your next end step), )?you may (play|cast) (?:that card|those cards|them|it)(?: (this turn|until the end of your next turn|until your next end step))?$/
+  @permission ~r/^(?:until (the end of your next turn|your next end step), )?you may (play|cast) (?:that card|those cards|them|it)(?: (this turn|until the end of your next turn|until your next end step|for as long as (?:it remains|they remain) exiled))?(, and mana of any type can be spent to cast (?:that spell|those spells|it|them))?$/
 
   defp permission(text) do
     case Regex.run(@permission, text) do
-      [_, before, what | after_it] when before == "" != (after_it == []) ->
+      [_, before, what | after_it] ->
+        [until, any_type] = after_it ++ List.duplicate("", 2 - length(after_it))
+
         until =
-          case Enum.join([before | after_it]) do
+          case before <> until do
             "this turn" -> :this_turn
             "until the end of your next turn" -> :next_turn
             "the end of your next turn" -> :next_turn
             "until your next end step" -> :next_end_step
             "your next end step" -> :next_end_step
+            "for as long as " <> _ -> :exiled
+            _ -> nil
           end
 
-        {if(what == "play", do: :play, else: :cast), until}
+        pay = if any_type == "", do: :mana_cost, else: :any_type
+        if until, do: {if(what == "play", do: :play, else: :cast), until, pay}
 
       _ ->
         nil
@@ -2351,19 +2360,21 @@ defmodule Doppelgang.Oracle do
 
   # A permission to play or cast the cards just exiled (601.3e, 305.2): "Exile the top two
   # cards of your library. Until the end of your next turn, you may play those cards." "You
-  # may play that card this turn", "you may cast it until your next end step". Not an
-  # optional action: `{:may_play_exiled, n, until, what}`, for the last `n` cards exiled.
+  # may play that card this turn", "you may cast it until your next end step", "you may cast
+  # that card for as long as it remains exiled, and mana of any type can be spent to cast
+  # that spell" (609.4b). Not an optional action: `{:may_play_exiled, n, until, what, pay}`,
+  # for the last `n` cards exiled, `pay` `:any_type` or `:mana_cost`.
   defp sentences([permission | rest], ctx)
        when binary_part(permission, 0, 6) in ["you ma", "until "] do
     case permission(permission) do
-      {what, until} ->
+      {what, until, pay} ->
         n =
           case List.last(ctx.effects) do
             {:exile_top, n} -> n
             _ -> 1
           end
 
-        sentences(rest, emit(ctx, {:may_play_exiled, n, until, what}))
+        sentences(rest, emit(ctx, {:may_play_exiled, n, until, what, pay}))
 
       nil when binary_part(permission, 0, 6) == "you ma" ->
         case Regex.run(
@@ -2392,6 +2403,28 @@ defmodule Doppelgang.Oracle do
     sentences(after_it, optional(optional, ctx))
   end
 
+  # 701.6a, 614.1a: "Counter target spell. If that spell is countered this way, exile it
+  # instead of putting it into its owner's graveyard, then ...": countered into exile
+  # (`{:counter, i, :exile}`); "it" after that is the card exiled.
+  defp sentences(
+         [
+           "if that spell is countered this way, exile it instead of putting it into its owner's graveyard" <>
+             then
+           | rest
+         ],
+         %{effects: effects} = ctx
+       )
+       when effects != [] do
+    {:counter, i} = List.last(effects)
+    ctx = %{ctx | effects: List.replace_at(effects, -1, {:counter, i, :exile}), it: :exiled}
+
+    case then do
+      "" -> sentences(rest, ctx)
+      ", then " <> then -> sentences([then | rest], ctx)
+      _ -> throw({:unsupported, then})
+    end
+  end
+
   # "Look at the top four cards of your library. Put one of them into your hand and the
   # rest ...", or "You may reveal a land card from among them and put it into your hand.
   # Put the rest on the bottom of your library in a random order."
@@ -2401,20 +2434,45 @@ defmodule Doppelgang.Oracle do
   # battlefield. Put the rest on the bottom of your library in a random order." "If it's a
   # land card, you may put it onto the battlefield. If you don't put the card onto the
   # battlefield, put it into your hand."
-  defp sentences(["look at the top " <> _ = look, put | rest], ctx) do
-    n =
-      case Regex.run(~r/^look at the top (?:card|#{@number} cards) of your library$/, look) do
-        [_] -> 1
-        [_, n] -> number(n)
-        nil -> throw({:unsupported, look})
+  #
+  # "Look at the top three cards of that player's library, exile one of them face down, then
+  # put the rest into their graveyard": another player's library, its cards chosen by the
+  # effect's controller. `{:dig, n, filter, take, into, to, who}`: whose library (`who`, as
+  # for other effects), the cards taken going `into` the hand or exile, the rest `to`.
+  defp sentences(["look at the top " <> _ = look | rest], ctx) when rest != [] do
+    {look, rest} =
+      case String.split(look, ~r/ library, /, parts: 2) do
+        [look, put] -> {look <> " library", [put | rest]}
+        [_] -> {look, rest}
+      end
+
+    [put | rest] = rest
+
+    {n, who} =
+      case Regex.run(
+             ~r/^look at the top (?:card|#{@number} cards) of (your|that player's) library$/,
+             look
+           ) do
+        [_, "", whose] -> {1, whose}
+        [_, n, whose] -> {number(n), whose}
+        _ -> throw({:unsupported, look})
+      end
+
+    who =
+      case who(if(who == "your", do: {:ref, :you}, else: {:ref, :that_player}), ctx, look) do
+        {:ok, who, _} -> who
+        :error -> throw({:unsupported, look})
       end
 
     case dig(put, rest) do
-      {take, filter, to, rest} when n > 1 ->
-        sentences(rest, emit(ctx, {:dig, n, filter, take, to}))
+      {take, into, filter, to, rest} when n > 1 ->
+        sentences(rest, emit(ctx, {:dig, n, filter, take, into, to, who}))
+
+      _ when who == :you ->
+        sentences([put | rest], emit(ctx, {:look_top, n}))
 
       _ ->
-        sentences([put | rest], emit(ctx, {:look_top, n}))
+        throw({:unsupported, look})
     end
   end
 
@@ -2476,7 +2534,10 @@ defmodule Doppelgang.Oracle do
 
       sentences(
         rest,
-        emit(ctx, {:dig, number(n), %{type: type, max_power: nil}, {0, 1}, :graveyard})
+        emit(
+          ctx,
+          {:dig, number(n), %{type: type, max_power: nil}, {0, 1}, :hand, :graveyard, :you}
+        )
       )
     else
       _ -> throw({:unsupported, top})
@@ -2998,19 +3059,41 @@ defmodule Doppelgang.Oracle do
     optional(optional, ctx)
   end
 
-  # "Target creature that player controls", when that player is the opponent (the player
-  # dealt combat damage, with two players): one an opponent controls.
+  # "Target creature that player controls", "target card from that player's graveyard",
+  # when that player is the opponent (the player dealt combat damage, with two players):
+  # one an opponent controls, or from an opponent's graveyard.
   defp clause(text, %{player: :each_opponent} = ctx) when is_binary(text) do
-    if String.contains?(text, " that player controls"),
-      do:
-        plain_clause(String.replace(text, " that player controls", " an opponent controls"), ctx),
-      else: plain_clause(text, ctx)
+    text
+    |> String.replace(" that player controls", " an opponent controls")
+    |> String.replace(" that player's graveyard", " an opponent's graveyard")
+    |> plain_clause(ctx)
   end
 
   defp clause(text, ctx), do: plain_clause(text, ctx)
 
   defp plain_clause(text, ctx) do
     cond do
+      # Casting a card as the effect resolves (608.2g): "cast it without paying its mana
+      # cost", "cast target nonland permanent card from that player's graveyard, and mana of
+      # any type can be spent to cast that spell" (609.4b). `{:cast_card, which, pay}`.
+      match =
+          Regex.run(
+            ~r/^cast (it|target .+?)(?: (without paying its mana cost)|, and (mana of any type) can be spent to cast that spell)?$/,
+            text
+          ) ->
+        [_, what | how] = match
+
+        pay =
+          case how do
+            [] -> :mana_cost
+            ["without paying its mana cost"] -> :free
+            ["", "mana of any type"] -> :any_type
+          end
+
+        {which, ctx} = object(what, ctx)
+        unless is_integer(which) or which == :exiled, do: throw({:unsupported, text})
+        emit(ctx, {:cast_card, which, pay})
+
       text == "you may pay any amount of {E}" ->
         %{ctx | paid: true}
 

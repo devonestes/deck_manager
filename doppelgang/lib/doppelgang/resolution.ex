@@ -234,8 +234,8 @@ defmodule Doppelgang.Resolution do
     }
   end
 
-  def decision(%State{pending: {:resolving, _id, {:dig, p, ids, filter, take, _}, _}} = s) do
-    cards = for o <- State.player(s, p).library, o.id in ids, do: o
+  def decision(%State{pending: {:resolving, _id, {:dig, p, owner, ids, filter, take, _}, _}} = s) do
+    cards = for o <- State.player(s, owner).library, o.id in ids, do: o
     matching = for o <- cards, dig_match?(o.card, filter), do: o.id
 
     # How many may be taken, `{min, max}`: "one of them", "a creature card from among
@@ -606,11 +606,12 @@ defmodule Doppelgang.Resolution do
     run(s, spell, rest)
   end
 
-  # Cards taken go to the hand (revealed if they had to be a kind of card); the rest go to
-  # the graveyard, or to the bottom of the library in a random order or in any order the
-  # player chooses.
+  # Cards taken go to the hand (revealed if they had to be a kind of card), or to exile;
+  # the rest go to the graveyard, or to the bottom of the library in a random order or in
+  # any order the player chooses. From the library of `p` (whoever chose).
   def apply(
-        %State{pending: {:resolving, id, {:dig, p, ids, filter, _, to}, rest}} = s,
+        %State{pending: {:resolving, id, {:dig, _chooser, p, ids, filter, _, {into, to}}, rest}} =
+          s,
         {:take, taken}
       ) do
     spell = Enum.find(s.stack, &(&1.id == id))
@@ -624,7 +625,12 @@ defmodule Doppelgang.Resolution do
       end)
 
     names = for o <- State.player(s, p).library, o.id in taken, do: o.card.name
-    s = Enum.reduce(taken, s, fn c, s -> s |> State.move(p, :library, c, :hand) |> elem(1) end)
+
+    s =
+      Enum.reduce(taken, s, fn c, s ->
+        {moved, s} = State.move(s, p, :library, c, into)
+        if into == :exile, do: State.event(s, {:exiled_card, p, moved.id}), else: s
+      end)
 
     s =
       case to do
@@ -1218,7 +1224,48 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  defp possible?(s, spell, _p, {:cast_card, which, pay}) do
+    target =
+      if is_integer(which), do: Enum.at(spell.targets, which)
+
+    castable_card(s, spell, which, pay, target) != nil
+  end
+
   defp possible?(_s, _spell, _p, _effect), do: true
+
+  defp cast_method(:free), do: :free
+  defp cast_method(_pay), do: :by_effect
+
+  # The card `{:cast_card, which, pay}` casts, if its controller could cast it so now.
+  defp castable_card(s, spell, which, pay, target) do
+    id =
+      case {which, target} do
+        {{:card, id}, _} ->
+          id
+
+        {i, {:card, id}} when is_integer(i) ->
+          id
+
+        {i, {:card, _owner, id}} when is_integer(i) ->
+          id
+
+        {:exiled, _} ->
+          Enum.find_value(s.events, &(match?({:exiled_card, _, _}, &1) && elem(&1, 2)))
+
+        _ ->
+          nil
+      end
+
+    with {owner, zone} <- id && State.locate(s, id),
+         card = Enum.find(Map.fetch!(State.player(s, owner), zone), &(&1.id == id)),
+         false <- Card.land?(card.card),
+         card = %{card | any_type: pay == :any_type},
+         true <- Casting.castable?(s, spell.controller, card, cast_method(pay)) do
+      card
+    else
+      _ -> nil
+    end
+  end
 
   defp chosen_cards(s, p, requirement),
     do: for({:card, id} <- Doppelgang.Target.candidates(s, requirement, p, nil), do: id)
@@ -1598,6 +1645,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:damage, _amount, i}), do: i
   defp target_index({:each, _requirement, _actions}), do: nil
   defp target_index({:counter, i}), do: i
+  defp target_index({:counter, i, _to}), do: i
   defp target_index({:counter_unless_pays, _cost, i}), do: i
   defp target_index({:countered, _spell_id}), do: nil
   defp target_index({:reveal_hand, i}), do: i
@@ -1678,7 +1726,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:sacrifice_each, _n, _kind}), do: nil
   defp target_index({:keep_one_of_each, _types}), do: nil
   defp target_index({:connive, i}), do: i
-  defp target_index({:dig, _n, _filter, _take, _to}), do: :you
+  defp target_index({:dig, _n, _filter, _take, _into, _to, who}), do: who
   defp target_index({:surveil, _n, who}), do: who
   defp target_index({:regenerate, i}), do: i
   defp target_index({:become, _changes, i}), do: i
@@ -1709,14 +1757,15 @@ defmodule Doppelgang.Resolution do
   defp target_index({:until_your_next_turn, effect}), do: target_index(effect)
   defp target_index({:may_cast_from_graveyard, _type}), do: :you
   defp target_index({:exile_random}), do: :you
-  defp target_index({:may_play_exiled, _n, _until, _what}), do: :you
+  defp target_index({:may_play_exiled, _n, _until, _what, _pay}), do: :you
   defp target_index({:put_on_library, i}), do: i
   defp target_index({:copy_spell, _id, _n}), do: nil
   defp target_index({:return_to_battlefield, i}), do: i
   defp target_index({:rebound}), do: nil
   defp target_index({:echo, _cost}), do: :source
   defp target_index({:ninjutsu}), do: nil
-  defp target_index({:cast_rebound, _id}), do: :you
+  defp target_index({:cast_card, i, _pay}) when is_integer(i), do: i
+  defp target_index({:cast_card, _which, _pay}), do: nil
   defp target_index({:warp_exile, i}), do: i
 
   defp apply_effect(s, {:damage, amount, _}, spell, target),
@@ -1867,6 +1916,11 @@ defmodule Doppelgang.Resolution do
 
   defp apply_effect(s, {:counter, _}, spell, {:spell, id}), do: counter(s, spell, id)
 
+  # 614.1a: "If that spell is countered this way, exile it instead of putting it into its
+  # owner's graveyard".
+  defp apply_effect(s, {:counter, _, :exile}, spell, {:spell, id}),
+    do: counter(s, spell, id, :exile)
+
   # 118.12: "unless [a player] pays": that player chooses whether to pay, if they can.
   defp apply_effect(s, {:counter_unless_pays, cost, _}, spell, {:spell, id}) do
     p = Enum.find(s.stack, &(&1.id == id)).controller
@@ -1995,10 +2049,14 @@ defmodule Doppelgang.Resolution do
   end
 
   # Looking at the top cards of a library: the player chooses what to take.
-  defp apply_effect(s, {:dig, n, filter, take, to}, _spell, {:player, p}) do
-    case Enum.take(State.player(s, p).library, n) do
-      [] -> s
-      looked -> {:choice, {:dig, p, Enum.map(looked, & &1.id), filter, take, to}}
+  defp apply_effect(s, {:dig, n, filter, take, into, to, _}, spell, {:player, owner}) do
+    case Enum.take(State.player(s, owner).library, n) do
+      [] ->
+        s
+
+      looked ->
+        ids = Enum.map(looked, & &1.id)
+        {:choice, {:dig, spell.controller, owner, ids, filter, take, {into, to}}}
     end
   end
 
@@ -2127,22 +2185,25 @@ defmodule Doppelgang.Resolution do
   end
 
   # 601.3e, 305.2: "You may play that card this turn", "until the end of your next turn",
-  # "until your next end step": the last `n` cards exiled (`{:exiled_card, owner, id}`),
-  # if they're still in exile, by their owner.
-  defp apply_effect(s, {:may_play_exiled, n, until, what}, spell, {:player, p}) do
+  # "until your next end step", "for as long as it remains exiled": the last `n` cards
+  # exiled (`{:exiled_card, owner, id}`), if they're still in exile, by the controller of
+  # the effect (whoever owns them, 108.3); with `:any_type`, spending mana of any type
+  # (609.4b).
+  defp apply_effect(s, {:may_play_exiled, n, until, what, pay}, _spell, {:player, p}) do
     until =
       case until do
         :this_turn -> s.turn
         :next_turn -> State.next_turn_of(s, p)
         :next_end_step -> {:end_step, State.next_end_step_turn(s, p)}
+        :exiled -> :exiled
       end
 
     s.events
     |> Enum.filter(&match?({:exiled_card, _, _}, &1))
     |> Enum.take(n)
     |> Enum.reduce(s, fn {:exiled_card, owner, id}, s ->
-      if owner == spell.controller and Enum.any?(State.player(s, owner).exile, &(&1.id == id)),
-        do: State.may_play(s, owner, id, until, what),
+      if Enum.any?(State.player(s, owner).exile, &(&1.id == id)),
+        do: State.may_play(s, p, id, until, what, pay == :any_type),
         else: s
     end)
   end
@@ -2789,28 +2850,46 @@ defmodule Doppelgang.Resolution do
   end
 
   # 702.88a: "you may cast this card from exile without paying its mana cost", if it's
-  # still there; whether or not they do, it isn't rebound again. The ability leaves the
-  # stack first, then the card is cast (608.2g); the caster then gets priority.
+  # still there; whether or not they do, it isn't rebound again.
   defp apply_effect(s, {:rebound}, spell, nil) do
     p = spell.controller
     id = spell.ability.source
 
     case Enum.find(State.player(s, p).exile, &(&1.id == id)) do
-      %{may_cast: {:rebound, _}} = card ->
+      %{may_cast: {:rebound, _}} ->
         s = State.may_cast(s, p, id, nil)
-
-        if Casting.castable?(s, p, card, :rebound),
-          do: {:choice, {:may, p, [{:cast_rebound, id}], [], []}, s},
-          else: s
+        {:choice, {:may, p, [{:cast_card, {:card, id}, :free}], [], []}, s}
 
       _ ->
         s
     end
   end
 
-  defp apply_effect(s, {:cast_rebound, id}, spell, {:player, p}) do
-    s = %{s | stack: Enum.reject(s.stack, &(&1.id == spell.id)), pending: nil}
-    Casting.cast_by_effect(s, p, id, :rebound)
+  # Casting a card while an effect resolves (608.2g), if it can be cast: a target card, the
+  # card just exiled, or a given one; `:free` without paying its mana cost, `:any_type`
+  # spending mana as though it were mana of any type (609.4b), else `:mana_cost`. The
+  # effect leaves the stack first (casting it is its last instruction), then the card is
+  # cast, whoever owns it (108.3); the caster then gets priority.
+  defp apply_effect(s, {:cast_card, which, pay}, spell, target) do
+    case castable_card(s, spell, which, pay, target) do
+      nil ->
+        s
+
+      card ->
+        # Its caster activates mana abilities as they pay (601.2g), as a player with priority
+        # would.
+        s = %{
+          s
+          | stack: Enum.reject(s.stack, &(&1.id == spell.id)),
+            pending: nil,
+            priority: spell.controller
+        }
+
+        s =
+          if pay == :any_type, do: State.update_card(s, card.id, &%{&1 | any_type: true}), else: s
+
+        Casting.cast_by_effect(s, spell.controller, card.id, cast_method(pay))
+    end
   end
 
   # 702.185a: a warped permanent is exiled at the beginning of the next end step; 702.185c:
@@ -3104,13 +3183,21 @@ defmodule Doppelgang.Resolution do
 
   # 701.6a: a countered spell is removed from the stack and put into its owner's graveyard.
   # 701.6b: a countered ability is removed from the stack.
-  defp counter(s, spell, id) do
+  defp counter(s, spell, id, to \\ nil) do
     countered = Enum.find(s.stack, &(&1.id == id))
 
     s =
-      if countered.ability != nil or countered.copy,
-        do: %{s | stack: Enum.reject(s.stack, &(&1.id == id))},
-        else: s |> State.move(countered.owner, :stack, id, off_stack(countered)) |> elem(1)
+      cond do
+        countered.ability != nil or countered.copy ->
+          %{s | stack: Enum.reject(s.stack, &(&1.id == id))}
+
+        to == :exile ->
+          {exiled, s} = State.move(s, countered.owner, :stack, id, :exile)
+          State.event(s, {:exiled_card, countered.owner, exiled.id})
+
+        true ->
+          s |> State.move(countered.owner, :stack, id, off_stack(countered)) |> elem(1)
+      end
 
     State.event(s, {:counter, spell.card.name, countered.card.name, id})
   end

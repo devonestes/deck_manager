@@ -53,7 +53,9 @@ defmodule Doppelgang.Object do
   foretold one, `:foretold`), or play (`:may_play`: cast, or play as their
   land play) or cast (`:may_cast`) until the end of that turn ("exile the
   top card of your library; you may play it this turn"). It ends as the
-  card leaves exile (400.7). `colour` is the colour chosen for a permanent
+  card leaves exile (400.7). `cast_by` is the player the permission is
+  for, when it isn't the card's owner (108.3: the card stays its owner's);
+  `any_type` that mana of any type can be spent to cast it (609.4b). `colour` is the colour chosen for a permanent
   as it entered ("As this enters, choose a color", 614.12). An Adventure
   card exiled as its Adventure resolved has `may_cast: {:on_adventure,
   turn}`: its owner may cast it (its creature) later (715.4).
@@ -99,6 +101,8 @@ defmodule Doppelgang.Object do
     return_at: nil,
     division: nil,
     may_cast: nil,
+    cast_by: nil,
+    any_type: false,
     colour: nil,
     pay_life_or_tap: nil,
     prepared: false,

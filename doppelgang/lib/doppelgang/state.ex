@@ -246,6 +246,8 @@ defmodule Doppelgang.State do
         return_at: nil,
         division: nil,
         may_cast: nil,
+        cast_by: nil,
+        any_type: false,
         colour: nil,
         pay_life_or_tap: if(to == :battlefield, do: pay_life_or_tap(card)),
         prepared: to == :battlefield and card.enters_prepared
@@ -520,14 +522,19 @@ defmodule Doppelgang.State do
   def timestamp(s), do: s.next_id - 0.5
 
   @doc """
-  The owner `p` of the exiled card `id` may play it (`what: :play`) or only
-  cast it (`:cast`) until the end of the turn `until` (`Object.may_cast`).
-  As the card leaves exile it becomes a new object (400.7), and the
-  permission ends.
+  `p` may play the exiled card `id` (`what: :play`) or only cast it
+  (`:cast`) until the end of the turn `until` (`Object.may_cast`), or for
+  as long as it remains exiled (`:exiled`); with `any_type`, spending mana
+  of any type (609.4b). The card may be another player's: it stays theirs
+  (108.3). As the card leaves exile it becomes a new object (400.7), and
+  the permission ends.
   """
-  def may_play(s, p, id, until, what) do
+  def may_play(s, p, id, until, what, any_type \\ false) do
     method = if what == :play, do: :may_play, else: :may_cast
-    may_cast(s, p, id, {method, until})
+
+    update_card(s, id, fn o ->
+      %{o | may_cast: {method, until}, cast_by: if(p != o.owner, do: p), any_type: any_type}
+    end)
   end
 
   @doc """
@@ -540,6 +547,36 @@ defmodule Doppelgang.State do
       exile = for o <- player.exile, do: if(o.id == id, do: %{o | may_cast: may_cast}, else: o)
       %{player | exile: exile}
     end)
+  end
+
+  @doc """
+  Where the card `id` is outside the battlefield and the stack: `{owner,
+  zone}` (a card in a hand, library, graveyard or exile is always in its
+  owner's, 400.3), or nil.
+  """
+  def locate(s, id) do
+    Enum.find_value(s.order, fn p ->
+      player = player(s, p)
+
+      Enum.find_value([:hand, :graveyard, :exile, :library], fn zone ->
+        if Enum.any?(Map.fetch!(player, zone), &(&1.id == id)), do: {p, zone}
+      end)
+    end)
+  end
+
+  @doc "Updates the card `id` in its owner's hand, library, graveyard or exile."
+  def update_card(s, id, fun) do
+    case locate(s, id) do
+      nil ->
+        s
+
+      {p, zone} ->
+        update_player(s, p, fn player ->
+          Map.update!(player, zone, fn cards ->
+            for o <- cards, do: if(o.id == id, do: fun.(o), else: o)
+          end)
+        end)
+    end
   end
 
   @doc """
@@ -561,6 +598,7 @@ defmodule Doppelgang.State do
   def open?(s, {:end_step, turn}),
     do: s.turn < turn or (s.turn == turn and s.step not in [:end, :cleanup])
 
+  def open?(_s, :exiled), do: true
   def open?(s, turn), do: s.turn <= turn
 
   def shuffle_library(s, p) do

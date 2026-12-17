@@ -24,6 +24,7 @@ defmodule Doppelgang.Oracle.Object do
                   | "target player controls" | "target opponent controls"
                   | "that player controls"
                   | "from your graveyard" | "from a graveyard" | "from graveyards"
+                  | "from an opponent's graveyard"
                   | "from among them" | "from among the milled cards" | "milled this way"
                   | "with power N or less" | "with power N or greater"
                   | "with total power and toughness N or less"
@@ -369,6 +370,14 @@ defmodule Doppelgang.Oracle.Object do
 
   defp qualifier([{:word, "from"}, {:word, "graveyards"} | rest]), do: {:from_a_graveyard, rest}
 
+  defp qualifier([
+         {:word, "from"},
+         {:word, "an"},
+         {:word, "opponent's"},
+         {:word, "graveyard"} | rest
+       ]),
+       do: {:from_an_opponents_graveyard, rest}
+
   # The cards an instruction just before put into a graveyard (milled), as they are now.
   defp qualifier([{:word, "from"}, {:word, "among"}, {:word, "them"} | rest]),
     do: {:from_among, rest}
@@ -500,6 +509,13 @@ defmodule Doppelgang.Oracle.Object do
   end
 
   defp kind_of(init, last, filters) do
+    # "From an opponent's graveyard": a graveyard, of a card an opponent owns (404.2).
+    filters =
+      Enum.flat_map(filters, fn
+        :from_an_opponents_graveyard -> [:from_a_graveyard, {:owner, :opponent}]
+        filter -> [filter]
+      end)
+
     graveyard? = :from_your_graveyard in filters or :from_a_graveyard in filters
     yours? = :from_your_graveyard in filters
     among? = :from_among in filters
@@ -542,9 +558,12 @@ defmodule Doppelgang.Oracle.Object do
             true ->
               limits = List.delete(filters, :from_a_graveyard)
 
-              if Enum.all?(limits, &match?({:not_subtype, _}, &1)),
-                do: {:ok, {:card_in_a_graveyard, types, limits}},
-                else: :error
+              if Enum.all?(
+                   limits,
+                   &match?({kind, _} when kind in [:not_subtype, :not_type, :owner], &1)
+                 ),
+                 do: {:ok, {:card_in_a_graveyard, types, limits}},
+                 else: :error
           end
         end
 

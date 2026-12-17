@@ -106,3 +106,19 @@ Cataclysmic Gearhulk {3}{W}{W}
 Artifact Creature — Construct 4/5
 Vigilance
 When this creature enters, each player chooses an artifact, a creature, an enchantment, and a planeswalker from among the nonland permanents they control, then sacrifices the rest.
+
+Thief of Sanity {1}{U}{B}
+Creature — Specter 2/2
+Flying
+Whenever this creature deals combat damage to a player, look at the top three cards of that player's library, exile one of them face down, then put the rest into their graveyard. You may cast that card for as long as it remains exiled, and mana of any type can be spent to cast that spell.
+
+Tinybones, the Pickpocket {B}
+Legendary Creature — Skeleton Rogue 1/1
+Deathtouch
+Whenever Tinybones deals combat damage to a player, you may cast target nonland permanent card from that player's graveyard, and mana of any type can be spent to cast that spell.
+
+Transcendent Dragon {4}{U}{U}
+Creature — Dragon 4/3
+Flash
+Flying
+When this creature enters, if you cast it, counter target spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard, then you may cast it without paying its mana cost.
