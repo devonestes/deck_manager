@@ -94,7 +94,8 @@ defmodule Doppelgang.Agents.Exchange do
 
     # Cracking a fetch land too: it costs a life and gains nothing the value function sees.
     searchable? =
-      known_decks? and decision.kind == :priority and not match?({:play_land, _}, rules_choice) and
+      known_decks? and decision.kind == :priority and
+        not match?({kind, _} when kind in [:play_land, :play_land_back], rules_choice) and
         not fetch?(view, rules_choice)
 
     cond do
@@ -482,7 +483,7 @@ defmodule Doppelgang.Agents.Exchange do
   defp candidates(view, options) do
     options
     |> Enum.filter(fn
-      {:play_land, _} -> false
+      {kind, _} when kind in [:play_land, :play_land_back] -> false
       {:activate, id, i} = option -> activated?(view, id, i) and not fetch?(view, option)
       _ -> true
     end)

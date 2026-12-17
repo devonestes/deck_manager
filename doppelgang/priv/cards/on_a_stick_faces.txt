@@ -1,0 +1,8 @@
+Boggart Trawler {2}{B}
+Creature — Goblin 3/1
+When this creature enters, exile target player's graveyard.
+//
+Boggart Bog
+Land
+As this land enters, you may pay 3 life. If you don't, it enters tapped.
+{T}: Add {B}.

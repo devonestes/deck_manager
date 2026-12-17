@@ -102,6 +102,7 @@ defmodule Doppelgang.Rules do
          State.player(s, p).lands_played < allowed,
        do:
          for(o <- State.hand(s, p), Card.land?(o.card), do: {:play_land, o.id}) ++
+           for(o <- State.hand(s, p), o.card.modal_face, do: {:play_land_back, o.id}) ++
            Casting.exiled_lands(s, p) ++ graveyard_lands(s, p, yours),
        else: []
   end
@@ -264,9 +265,16 @@ defmodule Doppelgang.Rules do
 
   # 117.3c: after taking a special action, the player receives priority again.
   def apply(%State{priority: p} = s, {kind, id})
-      when kind in [:play_land, :play_exiled_land, :play_graveyard_land] do
-    from = %{play_land: :hand, play_exiled_land: :exile, play_graveyard_land: :graveyard}[kind]
-    {object, s} = State.move(s, p, from, id, :battlefield)
+      when kind in [:play_land, :play_land_back, :play_exiled_land, :play_graveyard_land] do
+    from =
+      %{play_land: :hand, play_land_back: :hand, play_exiled_land: :exile}[kind] || :graveyard
+
+    # 712.2: a modal double-faced card's land face up.
+    face =
+      if kind == :play_land_back,
+        do: Card.get(Enum.find(State.hand(s, p), &(&1.id == id)).card.modal_face)
+
+    {object, s} = State.move(s, p, from, id, :battlefield, :top, face)
 
     s
     |> State.update_player(p, &%{&1 | lands_played: &1.lands_played + 1})

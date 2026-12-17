@@ -561,12 +561,23 @@ defmodule Doppelgang.Agents.Rules do
   # A land that enters tapped goes down on a turn its mana isn't wanted (no spell in hand
   # costs exactly one more than it can make now), an untapped one on a turn it is; then the
   # land whose colours the hand needs most. A bounceland only with another land to return.
+  # A modal double-faced card's land face only with no other land to play.
   defp land_to_play(view, options) do
     lands =
       for {:play_land, id} <- options,
           land = object(view.hand, id),
           not bounceland?(land.card) or my_lands(view) != [],
-          do: land
+          do: {:play_land, land}
+
+    lands =
+      if lands == [],
+        do:
+          for(
+            {:play_land_back, id} <- options,
+            o = object(view.hand, id),
+            do: {:play_land_back, %{o | card: Card.get(o.card.modal_face)}}
+          ),
+        else: lands
 
     if lands != [] do
       deficit = colour_deficit(view)
@@ -577,8 +588,8 @@ defmodule Doppelgang.Agents.Rules do
       wanted? =
         Enum.any?(view.hand, &(not Card.land?(&1.card) and Card.mana_value(&1.card) == mana + 1))
 
-      land =
-        Enum.max_by(lands, fn land ->
+      {kind, land} =
+        Enum.max_by(lands, fn {_, land} ->
           tempo =
             cond do
               not State.enters_tapped?(view, view.player, land.card) -> 1
@@ -590,7 +601,7 @@ defmodule Doppelgang.Agents.Rules do
           {tempo, need}
         end)
 
-      {:play_land, land.id}
+      {kind, land.id}
     end
   end
 

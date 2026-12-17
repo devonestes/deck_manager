@@ -117,6 +117,64 @@ defmodule Doppelgang.MultiFaceTest do
     end
   end
 
+  describe "modal double-faced cards (712.2)" do
+    test "a land back face is a modal face unless the front says how it transforms" do
+      assert Card.get("Boggart Trawler").modal_face == "Boggart Bog"
+      assert Card.get("Boggart Trawler").back == nil
+      assert Card.get("Boggart Bog").whole == "Boggart Trawler"
+      assert Card.colours(Card.get("Boggart Bog")) == []
+
+      transforming = """
+      Awakener {B}
+      Creature — Human Wizard 1/1
+      {2}{B}, Sacrifice another creature: Draw a card, then transform this creature.
+      //
+      Ruin
+      Land
+      {T}: Add {B}.
+      """
+
+      assert {:ok, %{back: "Ruin"} = card, _} = Doppelgang.Oracle.parse(transforming)
+      refute Map.has_key?(card, :modal_face)
+    end
+
+    test "Boggart Trawler is played as Boggart Bog, its owner's land play" do
+      {s, first, _, trawler} = ready("Boggart Trawler", [])
+      s = State.update_player(s, first, &%{&1 | lands_played: 0})
+      assert {:play_land_back, trawler} in options(s)
+      refute {:play_land, trawler} in options(s)
+
+      s = act!(s, {:play_land_back, trawler})
+      assert %{kind: :pay_life_or_tap, options: [{:pay_life, 3}, :decline]} = decision(s)
+      s = act!(s, {:pay_life, 3})
+      bog = named(s, "Boggart Bog")
+      assert bog && not bog.tapped
+      assert life(s, first) == 17
+      assert State.player(s, first).lands_played == 1
+      assert Card.land?(bog.card) and not Card.creature?(bog.card)
+
+      # 712.8a: anywhere but the battlefield it's its front face.
+      {_, s} = State.leave_battlefield(s, bog, :graveyard)
+      assert graveyard(s, first) == ["Boggart Trawler"]
+    end
+
+    test "no land face once the land play is used" do
+      {s, _first, _, trawler} = ready("Boggart Trawler", [])
+      refute {:play_land_back, trawler} in options(s)
+    end
+
+    test "Boggart Trawler cast as a creature exiles target player's graveyard" do
+      {s, first, second, trawler} = ready("Boggart Trawler", [{"Swamp", 3}])
+      {_, s} = bury(s, second, "Grizzly Bears")
+      s = s |> act!({:cast, trawler}) |> pay() |> resolve()
+      assert named(s, "Boggart Trawler")
+      s = s |> act!({:target, {:player, second}}) |> resolve()
+      assert graveyard(s, second) == []
+      assert names(s, second, :exile) == ["Grizzly Bears"]
+      assert graveyard(s, first) == []
+    end
+  end
+
   describe "transforming double-faced cards (712)" do
     test "Ecstatic Awakener draws, then transforms into a 4/4, and is its front face again in the graveyard" do
       {s, first, _, _} = ready("Plains", [{"Swamp", 3}])

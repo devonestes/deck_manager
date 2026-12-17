@@ -249,7 +249,7 @@ defmodule Mix.Tasks.Doppelgang.Value do
 
   defp explorable(_decision, _action), do: []
 
-  defp land_action?(_state, {:play_land, _}), do: true
+  defp land_action?(_state, {kind, _}) when kind in [:play_land, :play_land_back], do: true
 
   defp land_action?(state, {:activate, id, _}) do
     case Doppelgang.State.permanent(state, id) do

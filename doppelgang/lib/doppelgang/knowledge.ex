@@ -44,7 +44,7 @@ defmodule Doppelgang.Knowledge do
       {:reveal, ^p, names}, _ -> names
       {:mulligan, ^p}, _ -> []
       {:cast, ^p, name, _}, known -> List.delete(known, name)
-      {:play_land, ^p, name, _}, known -> List.delete(known, name)
+      {:play_land, ^p, name, _}, known -> List.delete(known, Card.whole(Card.get(name)).name)
       {:discard, ^p, name}, known -> List.delete(known, name)
       {:leaves, ^p, name, _, :hand}, known -> if Card.card?(name), do: [name | known], else: known
       {:return_from_graveyard, ^p, name}, known -> [name | known]

@@ -188,14 +188,21 @@ defmodule Doppelgang.State do
   tapped and with counters if it enters so (614.1c). `p` is whose zone it leaves
   or enters: for a card going to a graveyard, its owner. Returns `{object, state}`.
   """
-  def move(%__MODULE__{} = s, p, from, id, to, position \\ :top) do
+  def move(%__MODULE__{} = s, p, from, id, to, position \\ :top),
+    do: move(s, p, from, id, to, position, nil)
+
+  @doc """
+  `move/6`, with the card entering its new zone with `face` up (712.2: a modal
+  double-faced card's land face, played as a land), or its front face up if `face` is nil.
+  """
+  def move(%__MODULE__{} = s, p, from, id, to, position, face) do
     {object, s} = take(s, p, from, id)
     # A permanent spell keeps how it was cast, and X, on the battlefield.
     resolves? = from == :stack and to == :battlefield
     # 715.4, 712.8a: an Adventure spell's or a transformed permanent's card is its whole card
     # again (front face up) in its new zone.
     card = if object.card.whole, do: Card.whole(object.card), else: object.card
-    object = %{object | card: card}
+    object = %{object | card: face || card}
 
     # 702.103b, 702.103f: a bestowed card is the printed card again anywhere but on the
     # battlefield.

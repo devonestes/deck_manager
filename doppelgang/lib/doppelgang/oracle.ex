@@ -232,6 +232,9 @@ defmodule Doppelgang.Oracle do
   # the other is `faces`, named in it:
   #   * an Adventure (715) or Omen spell, cast instead of the card from the hand, or a spell
   #     cast as a copy while the permanent is prepared: `spell_face: {kind, name}`
+  #   * the land back face of a modal double-faced card (712.2), played instead of the card
+  #     as its owner's land play: `modal_face: name`. (Modal faces with a mana cost aren't
+  #     read yet.)
   #   * the back face of a transforming double-faced card (712), with no mana cost:
   #     `back: name`. 712.8d-e: it has no mana cost; its colour indicator gives it its colour,
   #     which for these cards is the front face's (taken as that).
@@ -257,6 +260,11 @@ defmodule Doppelgang.Oracle do
 
       {card, face} =
         cond do
+          # 712.2: a modal double-faced card's land face, which nothing on the front turns it
+          # into (a transforming card says how it transforms).
+          :land in face.types and not Regex.match?(~r/transform/i, front) ->
+            {Map.put(card, :modal_face, face.name), face}
+
           not spell? and face.mana_cost == [] ->
             colours = Map.get(card, :colours) || colours_of(card.mana_cost)
             {Map.put(card, :back, face.name), Map.put(face, :colours, colours)}
@@ -2955,6 +2963,11 @@ defmodule Doppelgang.Oracle do
         i = length(ctx.targets)
         ctx = %{ctx | targets: ctx.targets ++ [{:up_to, :player}, {:up_to, :player}]}
         ctx |> emit({:exile_graveyard, i}) |> emit({:exile_graveyard, i + 1})
+
+      # "Exile target player's graveyard."
+      text == "exile target player's graveyard" ->
+        i = length(ctx.targets)
+        %{ctx | targets: ctx.targets ++ [:player]} |> emit({:exile_graveyard, i})
 
       # 611.2c: "other creatures get -2/-2 until end of turn", "each other creature gets
       # -1/-1 until end of turn", "all creatures get -3/-3 until end of turn", "creatures your

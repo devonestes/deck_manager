@@ -20,6 +20,7 @@ defmodule Doppelgang.Decision do
       a copy of its spell), `{:activate, permanent_id,
       ability_index}`, `{:activate_in_hand, card_id, ability_index}`
       (cycling) or `{:activate_in_graveyard, card_id, ability_index}`;
+      `{:play_land_back, card_id}` for a modal double-faced card's land face,
       `{:play_exiled_land, card_id}` for a land in exile its player may play,
       `{:play_graveyard_land, card_id}` for one in their graveyard
     * `:target` (601.2c), while casting: `{:target, {:player, player}}`,

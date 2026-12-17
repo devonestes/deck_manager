@@ -110,6 +110,9 @@ defmodule DoppelgangWeb.Labels do
       {:play_land, id} ->
         {"Play #{n.(id)}", id}
 
+      {:play_land_back, id} ->
+        {"Play #{Doppelgang.Card.get(n.(id)).modal_face}", id}
+
       {:play_exiled_land, id} ->
         {"Play #{n.(id)} from exile", id}
 

@@ -88,7 +88,11 @@ defmodule Doppelgang.Card do
   Omen (`:omen`), which may be cast from the hand instead of the card, or
   the spell of a card that `enters_prepared` (`:prepare`), of which a copy
   may be cast while the permanent is prepared. `back` names the back face
-  of a transforming double-faced card (712).
+  of a transforming double-faced card (712). `modal_face` names the land
+  face of a modal double-faced card (712.2), which its owner may play from
+  their hand instead as their land play (`{:play_land_back, id}`); anywhere
+  but the battlefield the card has only its front face's characteristics
+  (712.8a).
 
   A modal spell (700.2) has `spell.modes`, each `%{targets: [index],
   effects: [...]}`, and `spell.choose`, how many modes may be chosen (1, or
@@ -287,6 +291,7 @@ defmodule Doppelgang.Card do
     echo: nil,
     spell_face: nil,
     back: nil,
+    modal_face: nil,
     whole: nil,
     enters_prepared: false,
     bestow: nil,
