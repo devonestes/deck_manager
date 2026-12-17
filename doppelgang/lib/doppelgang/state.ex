@@ -229,7 +229,7 @@ defmodule Doppelgang.State do
         deathtouched: false,
         counters:
           if(to == :battlefield,
-            do: x_counters(card.enters_with, resolves? && object.x),
+            do: x_counters(card.enters_with, resolves? && object),
             else: %{}
           ),
         targets: [],
@@ -475,19 +475,50 @@ defmodule Doppelgang.State do
           Doppelgang.Target.matches?(s, object, requirement, o.controller, o.id),
           do: counters
 
-    Enum.reduce(conditional ++ others, x_counters(card.enters_with, object.x), fn counters, acc ->
+    Enum.reduce(conditional ++ others, x_counters(card.enters_with, object), fn counters, acc ->
       Map.merge(acc, counters, fn _, a, b -> a + b end)
     end)
   end
 
-  # "Enters with X +1/+1 counters": X as it was cast, else 0 (107.3).
-  defp x_counters(counters, x) do
+  # "Enters with X +1/+1 counters": X as it was cast, else 0 (107.3); converge, "a counter
+  # for each color of mana spent to cast it" (none if it wasn't cast).
+  defp x_counters(counters, object) do
     for {kind, n} <- counters,
-        n = if(n == {:amount, :x}, do: x || 0, else: n),
+        n = entering_amount(n, object),
         n > 0,
         into: %{},
         do: {kind, n}
   end
+
+  defp entering_amount({:amount, :x}, object), do: (object && object.x) || 0
+
+  defp entering_amount({:amount, {:colours_spent, :it}}, object),
+    do: if(object, do: colours_spent(object), else: 0)
+
+  defp entering_amount(n, _object), do: n
+
+  @doc """
+  The effects on a resolving permanent spell (`spell_id`) apply to the permanent it
+  became (`id`) instead; returns the state and the counters they say it enters with.
+  """
+  def spell_effects_to_permanent(s, spell_id, id) do
+    {effects, extra} =
+      Enum.map_reduce(s.effects, %{}, fn
+        %{object: ^spell_id} = e, extra ->
+          {%{e | object: id},
+           Map.merge(extra, Map.get(e, :enters_with, %{}), fn _, a, b -> a + b end)}
+
+        e, extra ->
+          {e, extra}
+      end)
+
+    effects = Enum.map(effects, &Map.delete(&1, :enters_with))
+    {%{s | effects: effects}, extra}
+  end
+
+  @doc "How many colours of mana were spent to cast a spell, or the permanent it became."
+  def colours_spent(%Object{spent: spent}),
+    do: Enum.count(spent, fn {c, n} -> c in [:W, :U, :B, :R, :G] and n > 0 end)
 
   @doc "Records that `source` exiled `card` (owned by `owner`), see `exiled_by`."
   def link_exile(s, source, owner, card, until?) do

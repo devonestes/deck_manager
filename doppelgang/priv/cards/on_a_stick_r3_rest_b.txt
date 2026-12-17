@@ -129,3 +129,9 @@ Reservoir Kraken {2}{U}{U}
 Creature — Kraken 6/6
 Trample, ward {2}
 At the beginning of each combat, if this creature is untapped, any opponent may tap an untapped creature they control. If they do, tap this creature and create a 1/1 blue Fish creature token with "This token can't be blocked."
+
+Wildgrowth Archaic {2/G}{2/G}
+Creature — Avatar 0/0
+Reach, trample
+Converge — This creature enters with a +1/+1 counter on it for each color of mana spent to cast it.
+Whenever you cast a creature spell, that creature enters with X additional +1/+1 counters on it, where X is the number of colors of mana spent to cast it.

@@ -7,7 +7,8 @@ defmodule Doppelgang.Card do
 
   Mana costs are lists of symbols: a colour (`:W`, `:U`, `:B`, `:R`, `:G`),
   `:C` for colourless mana ({C}, 107.4c) or an integer for generic mana,
-  so {2}{R} is `[2, :R]`; `{:hybrid, a, b}` is a hybrid symbol (107.4e)
+  so {2}{R} is `[2, :R]`; `{:hybrid, a, b}` is a hybrid symbol (107.4e;
+  `{:hybrid, 2, :G}` is {2/G}, paid with {G} or {2})
   and `{:phyrexian, colour}` a Phyrexian one, paid with that colour or 2
   life (107.4f); `:X` is {X} (107.3), chosen as it's cast and then
   paid as generic mana (`x_colour` on an ability: "spend only black mana on
@@ -211,6 +212,10 @@ defmodule Doppelgang.Card do
       you control", "sacrifice any number of other creatures": the player
       chooses between min and max permanents that fit as it resolves, X
       becomes how many, and `actions` (their target `:each`) are done to each
+    * `{:enters_with_counters, kind, n, target}` (614.1c): "that creature
+      enters with an additional +1/+1 counter on it", of a spell (the one a
+      cast trigger is about); other effects on a permanent spell apply to the
+      permanent it becomes too
     * `{:become_monarch}` (724)
     * `{:exile_until, target}`: exiled until its source leaves the
       battlefield (610.3); `{:return_exiled}`: what its source exiled comes back
@@ -552,7 +557,7 @@ defmodule Doppelgang.Card do
   def coloured_symbols(%__MODULE__{mana_cost: cost}) do
     for symbol <- cost, not is_integer(symbol), symbol != :X do
       case symbol do
-        {:hybrid, a, _} -> a
+        {:hybrid, a, b} -> if is_integer(a), do: b, else: a
         {:phyrexian, c} -> c
         colour -> colour
       end
@@ -629,6 +634,8 @@ defmodule Doppelgang.Card do
 
   defp symbol_value(n) when is_integer(n), do: n
   defp symbol_value(:X), do: 0
+  # 202.3f: a monocolored hybrid symbol, its largest component.
+  defp symbol_value({:hybrid, n, _c}) when is_integer(n), do: n
   defp symbol_value(_symbol), do: 1
 
   @doc """

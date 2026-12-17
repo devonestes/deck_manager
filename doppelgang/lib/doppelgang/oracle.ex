@@ -374,6 +374,10 @@ defmodule Doppelgang.Oracle do
         {_, [a, b]} when is_map_key(@mana, a) and is_map_key(@mana, b) ->
           {:hybrid, @mana[a], @mana[b]}
 
+        # 107.4e: a monocolored hybrid symbol, {2/G}: paid with {G} or with {2}.
+        {_, [n, c]} when n in ["2"] and is_map_key(@mana, c) ->
+          {:hybrid, String.to_integer(n), @mana[c]}
+
         _ ->
           known(@mana, symbol, "mana symbol")
       end
@@ -1179,6 +1183,20 @@ defmodule Doppelgang.Oracle do
           do: {add(card, :enters_with_if, [{condition, counters}]), spell_text, tokens},
           else: {Map.put(card, :enters_with, counters), spell_text, tokens}
 
+      # Converge (207.2c): "~ enters with a +1/+1 counter on it for each color of mana spent
+      # to cast it", counted as it enters.
+      match = Regex.run(~r/^~ enters with an? (\S+) counter on it (for each .+)\.$/, line) ->
+        [_, kind, each] = match
+
+        case Quantity.each(each) do
+          {:ok, {:colours_spent, :it} = q} ->
+            {Map.put(card, :enters_with, %{counter_kind(kind) => {:amount, q}}), spell_text,
+             tokens}
+
+          _ ->
+            throw({:unsupported, each})
+        end
+
       # 702.107a: outlast, "[cost], {T}: Put a +1/+1 counter on this creature. Activate only
       # as a sorcery."
       match = Regex.run(~r/^Outlast ((?:\{[^}]+\})+)$/, line) ->
@@ -1880,7 +1898,7 @@ defmodule Doppelgang.Oracle do
         {e, :self, _} when e in [:dies, :put_into_graveyard] -> %{it: :source_card}
         {_, :self, _} -> %{}
         {_, s, _} when s in [:you, :opponent, :player] -> %{}
-        {_, {:spell, _}, _} -> %{}
+        {_, {:spell, _}, _} -> %{it: :subject}
         {_, _, %{batch: true}} -> %{}
         {e, _, _} when e in [:dies, :put_into_graveyard] -> %{it: :subject_card}
         _ -> %{it: :subject}
@@ -3613,6 +3631,20 @@ defmodule Doppelgang.Oracle do
   defp verb_effect(%Effect{verb: :counter_unless_pays, object: object, cost: cost}, text, ctx) do
     case acted_on(object, ctx, text) do
       {:ok, what, ctx} -> emit(ctx, {:counter_unless_pays, cost, what})
+      _ -> nil
+    end
+  end
+
+  # 614.1c: "that creature enters with an additional +1/+1 counter on it", a spell.
+  defp verb_effect(
+         %Effect{verb: :enters_with, subject: subject, counters: [{kind, n}]},
+         text,
+         ctx
+       ) do
+    with {:ok, what, ctx} <- acted_on(subject, ctx, text),
+         amount when amount != nil <- effect_amount(n) do
+      emit(ctx, {:enters_with_counters, kind, amount, what})
+    else
       _ -> nil
     end
   end

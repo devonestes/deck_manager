@@ -24,6 +24,8 @@ defmodule Doppelgang.Mana do
   end
 
   defp pays?(_colour, n) when is_integer(n), do: true
+  # 107.4e: {2/G} is paid with {G}, or any mana pays part of {2}.
+  defp pays?(_colour, {:hybrid, n, _}) when is_integer(n), do: true
   defp pays?(:any, {:hybrid, _, _}), do: true
   defp pays?(:any, symbol), do: symbol in @colours
   defp pays?(colour, {:hybrid, a, b}), do: colour in [a, b]
@@ -47,17 +49,25 @@ defmodule Doppelgang.Mana do
         colour in cost ->
           List.delete(cost, colour)
 
-        hybrid = Enum.find(cost, &(is_tuple(&1) and pays?(colour, &1))) ->
+        hybrid = Enum.find(cost, &(is_tuple(&1) and of_colour?(colour, &1))) ->
           List.delete(cost, hybrid)
 
-        true ->
+        Enum.any?(cost, &is_integer/1) ->
           i = Enum.find_index(cost, &is_integer/1)
           n = Enum.at(cost, i)
           if n == 1, do: List.delete_at(cost, i), else: List.replace_at(cost, i, n - 1)
+
+        # {2/G} paid with other mana is {2}: one of it paid.
+        true ->
+          i = Enum.find_index(cost, &match?({:hybrid, n, _} when is_integer(n), &1))
+          List.replace_at(cost, i, elem(Enum.at(cost, i), 1) - 1)
       end
 
     {pool, cost}
   end
+
+  defp of_colour?(colour, {:hybrid, a, b}), do: colour in [a, b]
+  defp of_colour?(colour, {:phyrexian, c}), do: colour == c
 
   # Mana of any colour pays a coloured symbol nothing else in the pool can, else a hybrid
   # one, else generic, else any coloured symbol.
@@ -83,6 +93,13 @@ defmodule Doppelgang.Mana do
   if it can't.
   """
   def spend(pool, cost, needed \\ []) do
+    # {2/G}: {G} if there's green, else {2}.
+    cost =
+      Enum.map(cost, fn
+        {:hybrid, n, c} when is_integer(n) -> if Map.get(pool, c, 0) > 0, do: c, else: n
+        symbol -> symbol
+      end)
+
     {generic, symbols} = Enum.split_with(cost, &is_integer/1)
 
     symbols

@@ -107,8 +107,13 @@ defmodule Doppelgang.Resolution do
       Card.permanent?(spell.card) ->
         s = State.event(s, {:resolve, spell.card.name, spell.id})
         {object, s} = State.move(s, spell.controller, :stack, spell.id, :battlefield)
-        # 614.1c: "enters with counters" puts them on as it enters, before anything sees it.
-        counters = State.entering_counters(s, object)
+        # 614.1c: "enters with counters" puts them on as it enters, before anything sees it;
+        # so do effects on the spell ("that creature enters with an additional +1/+1
+        # counter"), and other effects on the spell apply to the permanent it becomes.
+        {s, extra} = State.spell_effects_to_permanent(s, spell.id, object.id)
+
+        counters =
+          Map.merge(State.entering_counters(s, object), extra, fn _, a, b -> a + b end)
 
         # 702.138c: "escapes with" counters, if it was cast with escape.
         counters =
@@ -1252,6 +1257,17 @@ defmodule Doppelgang.Resolution do
     if kind == :any, do: counters |> Map.values() |> Enum.sum(), else: Map.get(counters, kind, 0)
   end
 
+  # Converge: the colours of mana spent to cast the spell the ability is about, or its
+  # source.
+  defp amount(s, spell, {:colours_spent, :it}) do
+    id = Map.get(spell.ability || %{}, :subject) || (spell.ability && spell.ability.source)
+
+    case Enum.find(s.stack, &(&1.id == id)) || State.permanent(s, id) do
+      nil -> 0
+      o -> State.colours_spent(o)
+    end
+  end
+
   defp amount(s, spell, {:if, condition, n}),
     do: if(Condition.holds?(s, condition, spell.controller), do: n, else: 0)
 
@@ -1451,11 +1467,16 @@ defmodule Doppelgang.Resolution do
           else: s
 
       # The permanent a triggered ability is about ("when enchanted creature is dealt
-      # damage, destroy it"), if it's still on the battlefield.
+      # damage, destroy it"), if it's still on the battlefield; or the spell ("whenever you
+      # cast a creature spell, that creature ..."), if it's still on the stack.
       :subject ->
-        if State.permanent(s, spell.ability.subject),
-          do: apply_effect(s, effect, spell, {:permanent, spell.ability.subject}),
-          else: s
+        id = spell.ability.subject
+
+        cond do
+          State.permanent(s, id) -> apply_effect(s, effect, spell, {:permanent, id})
+          Enum.any?(s.stack, &(&1.id == id)) -> apply_effect(s, effect, spell, {:spell, id})
+          true -> s
+        end
 
       # What the ability's source (an Aura or Equipment) is attached to.
       :attached ->
@@ -1655,6 +1676,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:endure, _n, i, _token}), do: i
   defp target_index({:proliferate}), do: :you
   defp target_index({:each_chosen, _count, _requirement, _actions}), do: nil
+  defp target_index({:enters_with_counters, _kind, _n, i}), do: i
   defp target_index({:reflexive, _trigger}), do: nil
   defp target_index({:mobilize, _n, _token}), do: :you
   defp target_index({:create_attacking_tokens, _n, _token}), do: :you
@@ -1802,6 +1824,11 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:grant, _, _}, _spell, {:player, _}), do: s
 
   defp apply_effect(s, {:counter, _}, spell, {:spell, id}), do: counter(s, spell, id)
+
+  # 614.1c: "that creature enters with an additional +1/+1 counter on it": as the spell
+  # resolves and it enters (see `resolve_top/1`).
+  defp apply_effect(s, {:enters_with_counters, kind, n, _}, _spell, {:spell, id}),
+    do: if(n > 0, do: State.add_effect(s, id, %{enters_with: %{kind => n}}), else: s)
 
   # 118.12: "unless [a player] pays": that player chooses whether to pay, if they can.
   defp apply_effect(s, {:counter_unless_pays, cost, _}, spell, {:spell, id}) do

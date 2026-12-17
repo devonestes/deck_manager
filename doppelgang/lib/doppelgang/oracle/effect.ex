@@ -36,6 +36,7 @@ defmodule Doppelgang.Oracle.Effect do
                   | ["each"] ("gain" | "gains") keywords "until end of turn"
                   | ("deal" | "deals") damage ["and" (recipient | damage)]
                   | "connives" [N] | "explores"
+                  | "enters with" count "additional" counter-kind ("counter" | "counters") "on it"
                   | ("sacrifice" | "sacrifices") object ["of their choice"]
                   | ("gain" | "gains") "protection from" ["artifacts or from"]
                     "the color of your choice until end of turn"
@@ -425,6 +426,19 @@ defmodule Doppelgang.Oracle.Effect do
   defp predicate(subject, [{:word, verb} | rest])
        when subject != nil and is_map_key(@intransitive, verb),
        do: {:ok, %__MODULE__{verb: @intransitive[verb], subject: subject}, rest}
+
+  # 614.1c: "that creature enters with an additional +1/+1 counter on it", of a spell as
+  # it resolves.
+  defp predicate(subject, [{:word, "enters"}, {:word, "with"}, n, {:word, "additional"} | rest])
+       when subject != nil do
+    case counters([n | rest], []) do
+      {:ok, [counter], [{:word, "on"}, {:word, "it"} | rest]} ->
+        {:ok, %__MODULE__{verb: :enters_with, subject: subject, counters: [counter]}, rest}
+
+      _ ->
+        :error
+    end
+  end
 
   # 701.14a: fight.
   defp predicate(subject, [{:word, "fights"} | rest]) when subject != nil do

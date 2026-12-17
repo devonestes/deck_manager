@@ -14,6 +14,7 @@ defmodule Doppelgang.Oracle.Quantity do
       each     := "for each" count
       count    := [counter] counter(s) "on ~"
                 | "opponents you attacked this turn" | "opponent(s) who lost life this turn"
+                | ("color" | "colors") "of mana spent to cast" ("it" | "~")
                 | object "you attacked with this turn"
                 | object ("in your graveyard" | "in your hand" | "on the battlefield")
                 | object                    (permanents: "artifacts you control")
@@ -33,6 +34,8 @@ defmodule Doppelgang.Oracle.Quantity do
     * `{:count, requirement}`: permanents on the battlefield that meet a
       `Doppelgang.Target` requirement
     * `:attacked_with`: creatures you attacked with this turn
+    * `{:colours_spent, :it}`: the colours of mana spent to cast the object
+      "it" is (the permanent itself, or the spell an ability is about)
 
   Which of them a rule can use is the reader's to say: a cost reduction,
   a static ability's "for each" and a resolving effect count different
@@ -124,6 +127,19 @@ defmodule Doppelgang.Oracle.Quantity do
   """
   @spec count([Lexer.token()]) :: {:ok, term(), [Lexer.token()]} | :error
   def count(tokens)
+
+  # Converge (207.2c): "colors of mana spent to cast it", of the spell or permanent "it" is.
+  def count([
+        {:word, color},
+        {:word, "of"},
+        {:word, "mana"},
+        {:word, "spent"},
+        {:word, "to"},
+        {:word, "cast"},
+        it | rest
+      ])
+      when color in ["color", "colors"] and it in [{:word, "it"}, :self],
+      do: {:ok, {:colours_spent, :it}, rest}
 
   # "+1/+1 counters on ~", "a counter on ~".
   def count([{:plural, {:counter, kind}} | rest]), do: on_self({:source_counters, kind}, rest)

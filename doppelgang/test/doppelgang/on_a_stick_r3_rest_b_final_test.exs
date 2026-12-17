@@ -54,4 +54,29 @@ defmodule Doppelgang.OnAStickR3RestBFinalTest do
       refute tapped?(s, kraken)
     end
   end
+
+  describe "{2/G} and converge (Wildgrowth Archaic)" do
+    defp main(s, p),
+      do: s |> pass_until(at(1, :main1)) |> State.update_player(p, &%{&1 | lands_played: 1})
+
+    test "{2/G} is paid with {G} or {2}; it enters with a counter for each colour spent" do
+      {s, first, _} = start()
+      s = s |> lands(first, "Forest", 1) |> lands(first, "Mountain", 2)
+      {archaic, s} = give(s, first, "Wildgrowth Archaic")
+      assert Doppelgang.Card.mana_value(Doppelgang.Card.get("Wildgrowth Archaic")) == 4
+      s = s |> main(first) |> cast(archaic) |> resolve()
+      [o] = Enum.filter(s.battlefield, &(&1.card.name == "Wildgrowth Archaic"))
+      assert o.counters == %{p1p1: 2}
+    end
+
+    test "a creature spell cast enters with a counter for each colour spent on it" do
+      {s, first, _} = start()
+      {_archaic, s} = put(s, first, "Wildgrowth Archaic", counters: %{p1p1: 1})
+      s = s |> lands(first, "Forest", 1) |> lands(first, "Mountain", 1)
+      {bears, s} = give(s, first, "Grizzly Bears")
+      s = s |> main(first) |> cast(bears) |> resolve()
+      [o] = Enum.filter(s.battlefield, &(&1.card.name == "Grizzly Bears"))
+      assert o.counters == %{p1p1: 2}
+    end
+  end
 end
