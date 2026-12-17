@@ -1508,6 +1508,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:station}), do: :source
   defp target_index({:prevent_from, _quality}), do: nil
   defp target_index({:unpreventable}), do: nil
+  defp target_index({:additional_combat}), do: nil
   defp target_index({:return_card, which, _opts}), do: which
   defp target_index({:card_to_bottom, which}), do: which
   defp target_index({:top_or_bottom, i}), do: i
@@ -1615,6 +1616,9 @@ defmodule Doppelgang.Resolution do
   end
 
   # 615.12: no damage can be prevented this turn.
+  defp apply_effect(s, {:additional_combat}, _spell, nil),
+    do: %{s | extra_combats: s.extra_combats + 1}
+
   defp apply_effect(s, {:unpreventable}, spell, nil) do
     %{s | effects: s.effects ++ [%{object: nil, unpreventable: true}]}
     |> State.event({:unpreventable, spell.controller})

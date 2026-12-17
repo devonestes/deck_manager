@@ -39,6 +39,9 @@ defmodule Doppelgang.Oracle.TriggerTest do
     assert Trigger.read("~ deals combat damage to a player") ==
              {:ok, [{:deals_damage, :self, %{damage: :combat, to: :player}}]}
 
+    assert Trigger.read("~ attacks for the first time each turn") ==
+             {:ok, [{:attacks, :self, %{nth: 1}}]}
+
     assert Trigger.read("~ deals combat damage to a player or planeswalker") ==
              {:ok, [{:deals_damage, :self, %{damage: :combat, to: :player}}]}
 

@@ -3281,6 +3281,10 @@ defmodule Doppelgang.Oracle do
           _ -> throw({:unsupported, text})
         end
 
+      # 500.8: "after this phase, there is an additional combat phase".
+      text == "after this phase, there is an additional combat phase" ->
+        emit(ctx, {:additional_combat})
+
       # 615.12: "damage can't be prevented this turn".
       text == "damage can't be prevented this turn" ->
         emit(ctx, {:unpreventable})

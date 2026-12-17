@@ -503,4 +503,54 @@ defmodule Doppelgang.OnAStickR3RestATest do
       assert life(s, first) == before + 3
     end
   end
+
+  describe "Fear of Missing Out" do
+    defp bury_four(s, p) do
+      Enum.reduce(["Grizzly Bears", "Lightning Bolt", "Mountain", "Mind Stone"], s, fn name, s ->
+        object = %Doppelgang.Object{
+          id: s.next_id,
+          card: Doppelgang.Card.get(name),
+          owner: p,
+          controller: p
+        }
+
+        s = State.update_player(s, p, &%{&1 | graveyard: [object | &1.graveyard]})
+        %{s | next_id: s.next_id + 1}
+      end)
+    end
+
+    test "with delirium, its first attack each turn untaps a creature and adds a combat" do
+      {s, first, second} = start()
+      {fomo, s} = put(s, first, "Fear of Missing Out")
+      s = bury_four(s, first)
+      s = pass_until(s, &(&1.turn == 3 and &1.step == :declare_attackers and &1.pending != nil))
+      before = life(s, second)
+      s = s |> attack([fomo])
+      assert decision(s).kind == :target
+      s = s |> act!({:target, {:permanent, fomo}}) |> resolve()
+      refute State.permanent(s, fomo).tapped
+      s = finish_combat(s)
+      assert life(s, second) == before - 2
+
+      # The additional combat phase, then the second main phase.
+      s = pass_until(s, &(&1.step == :declare_attackers and &1.pending != nil))
+      assert s.step == :declare_attackers and s.turn == 3
+      s = s |> attack([fomo])
+      refute decision(s).kind == :target
+      s = finish_combat(s)
+      assert life(s, second) == before - 4
+      s = pass_until(s, &(&1.step != :end_of_combat))
+      assert s.step == :main2
+    end
+
+    test "without delirium, nothing" do
+      {s, first, _second} = start()
+      {fomo, s} = put(s, first, "Fear of Missing Out")
+      s = pass_until(s, &(&1.turn == 3 and &1.step == :declare_attackers and &1.pending != nil))
+      s = s |> attack([fomo])
+      refute decision(s).kind == :target
+      s = s |> finish_combat() |> pass_until(&(&1.step != :end_of_combat))
+      assert s.step == :main2
+    end
+  end
 end

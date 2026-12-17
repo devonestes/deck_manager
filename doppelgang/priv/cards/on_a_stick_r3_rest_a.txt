@@ -109,3 +109,8 @@ Conclave Mentor {G}{W}
 Creature — Centaur Cleric 2/2
 If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on that creature instead.
 When this creature dies, you gain life equal to its power.
+
+Fear of Missing Out {1}{R}
+Enchantment Creature — Nightmare 2/3
+When this creature enters, discard a card, then draw a card.
+Delirium — Whenever this creature attacks for the first time each turn, if there are four or more card types among cards in your graveyard, untap target creature. After this phase, there is an additional combat phase.

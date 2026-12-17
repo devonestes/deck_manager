@@ -462,11 +462,14 @@ defmodule Doppelgang.Triggers do
   defp occurrences(s, {:sacrifice, p, name, id}), do: [left(s, id, name, p, [:sacrifice], p)]
 
   # 508.3a: each attacking creature attacks.
+  # `nth`: how many times this turn it has attacked, this one included.
   defp occurrences(s, {:attack, _p, attackers}) do
+    attacks = for {:attack, _, declared} <- State.this_turn(s), {id, _} <- declared, do: id
+
     for {id, _name} <- attackers,
         o = State.permanent(s, id),
         o != nil,
-        do: occurrence([:attacks], o, %{})
+        do: occurrence([:attacks], o, %{nth: Enum.count(attacks, &(&1 == id))})
   end
 
   # 509.3c-d: "whenever this blocks" and "whenever this becomes blocked" trigger once each

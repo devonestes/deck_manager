@@ -17,6 +17,7 @@ defmodule Doppelgang.Oracle.Trigger do
                | object                (`Doppelgang.Oracle.Object`)
       verb    := ("enters" | "enter") ["the battlefield"] ["tapped" | "untapped"]
                | "dies" | "attacks" | "blocks" | "becomes blocked" | "becomes tapped"
+               | "attacks for the" ordinal "time each turn"
                | "attack with" object    (after "you": "one or more ... creatures")
                | "becomes the target of a spell"
                | "leaves the battlefield"
@@ -228,6 +229,20 @@ defmodule Doppelgang.Oracle.Trigger do
     with {:ok, object, rest} <- Object.parse(rest), do: {:ok, {:attacks_with, object}, rest}
   end
 
+  # "Whenever this creature attacks for the first time each turn" (with additional combat
+  # phases, it may attack again).
+  defp verb([
+         {:word, "attacks"},
+         {:word, "for"},
+         {:word, "the"},
+         {:word, ordinal},
+         {:word, "time"},
+         {:word, "each"},
+         {:word, "turn"} | rest
+       ])
+       when is_map_key(@ordinals, ordinal),
+       do: {:ok, {:attacks, @ordinals[ordinal]}, rest}
+
   defp verb([{:word, w} | rest]) when w in ["attacks", "attack"], do: {:ok, :attacks, rest}
   defp verb([{:word, w} | rest]) when w in ["blocks", "block"], do: {:ok, :blocks, rest}
 
@@ -374,6 +389,7 @@ defmodule Doppelgang.Oracle.Trigger do
       {:enters, :tapped} -> :error
       {:counters_put, kind} -> {:ok, :counters_put, %{counter: kind}}
       {:becomes_target, by} -> {:ok, :becomes_target, %{by: by}}
+      {:attacks, nth} -> {:ok, :attacks, %{nth: nth}}
       {:dealt_damage, kind} -> {:ok, :dealt_damage, damage(kind, %{})}
       {:deals_damage, kind, nil} -> {:ok, :deals_damage, damage(kind, %{})}
       {:deals_damage, kind, to} -> {:ok, :deals_damage, damage(kind, %{to: to})}

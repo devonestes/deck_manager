@@ -53,6 +53,7 @@ defmodule Doppelgang.Turn do
         attackers: [],
         blocks: [],
         first_strikers: [],
+        extra_combats: 0,
         last_known: %{}
     }
     |> State.event({:turn, turn, player})
@@ -76,9 +77,18 @@ defmodule Doppelgang.Turn do
 
     case next_step(s) do
       # 514.3a: players had priority in the cleanup step, so another one follows.
-      _ when s.step == :cleanup -> enter(s, :cleanup)
-      nil -> begin_turn(s, State.next_player(s, s.active))
-      step -> enter(s, step)
+      _ when s.step == :cleanup ->
+        enter(s, :cleanup)
+
+      # 500.8: an additional combat phase directly after this one.
+      _ when s.step == :end_of_combat and s.extra_combats > 0 ->
+        enter(%{s | extra_combats: s.extra_combats - 1}, :beginning_of_combat)
+
+      nil ->
+        begin_turn(s, State.next_player(s, s.active))
+
+      step ->
+        enter(s, step)
     end
   end
 
