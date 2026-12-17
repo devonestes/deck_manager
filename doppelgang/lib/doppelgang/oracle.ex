@@ -2336,11 +2336,13 @@ defmodule Doppelgang.Oracle do
     sentences(rest, conditional(ctx, condition, then))
   end
 
-  # "If you control an Eldrazi, you gain 3 life": a condition on the game as it resolves.
+  # "If you control an Eldrazi, you gain 3 life": a condition on the game as it resolves;
+  # "if there are four or more chorus counters on ~, ...".
   defp sentences([<<"if ", text::binary>> = sentence | rest], ctx)
-       when binary_part(text, 0, 12) in ["you control ", "five or more"] do
+       when binary_part(text, 0, 12) in ["you control ", "five or more"] or
+              binary_part(text, 0, 10) == "there are " do
     case Regex.run(
-           ~r/^if (you control an? \w+|#{@number_word} or more mana was spent to cast that spell), (.+)$/,
+           ~r/^if (you control an? \w+|#{@number_word} or more mana was spent to cast that spell|there are [^,]+ counters on ~), (.+)$/,
            sentence
          ) do
       [_, condition, then] -> sentences(rest, conditional(ctx, condition(condition), then))
@@ -3421,6 +3423,11 @@ defmodule Doppelgang.Oracle do
         [_, whose, n] = match
         who = if whose == "you", do: :you, else: ctx.player || throw({:unsupported, text})
         emit(ctx, {:spells_cost_more, String.to_integer(n), who})
+
+      # 608.2g: "(you may) cast the discarded card without paying its mana cost", the card
+      # discarded just before, from the graveyard.
+      text == "cast the discarded card without paying its mana cost" ->
+        emit(ctx, {:cast_discarded_free})
 
       # 115.7: "change the target of target spell with a single target to ~".
       match = Regex.run(~r/^change the target of (target .+) to ~$/, text) ->

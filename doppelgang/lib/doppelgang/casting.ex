@@ -349,6 +349,8 @@ defmodule Doppelgang.Casting do
   def costs(card, :from_exile), do: costs(card, :normal)
   # "You may cast this card from your graveyard."
   def costs(card, :from_graveyard), do: costs(card, :normal)
+  # 118.9: "cast the discarded card without paying its mana cost" (X is 0).
+  def costs(card, :free_from_graveyard), do: {[], card.additional_costs}
   # "You may play/cast that card": for its mana cost.
   def costs(card, method) when method in [:may_play, :may_cast], do: costs(card, :normal)
   # An Adventure, an Omen or a prepared spell (the card being its spell face), and a card
@@ -929,8 +931,9 @@ defmodule Doppelgang.Casting do
   """
   def cast_by_effect(s, p, id, method), do: start(s, p, id, method)
 
-  defp zone(method) when method in [:flashback, :escape, :retrace, :from_graveyard],
-    do: :graveyard
+  defp zone(method)
+       when method in [:flashback, :escape, :retrace, :from_graveyard, :free_from_graveyard],
+       do: :graveyard
 
   defp zone(method)
        when method in [:from_exile, :foretold, :rebound, :may_play, :may_cast, :on_adventure],

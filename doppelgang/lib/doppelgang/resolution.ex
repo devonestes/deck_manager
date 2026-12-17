@@ -1040,6 +1040,16 @@ defmodule Doppelgang.Resolution do
   end
 
   # Morbid and other conditions on the game (`Doppelgang.Condition`).
+  # "If there are four or more chorus counters on ~": an ability's source, as it last
+  # existed if it has left (608.2h).
+  defp holds?(s, %{ability: %{source: source}} = spell, {:counters_at_least, _, _} = condition)
+       when is_integer(source) do
+    case known(s, source) do
+      nil -> false
+      object -> Condition.holds?(s, condition, spell.controller, object)
+    end
+  end
+
   defp holds?(s, spell, condition),
     do: Condition.holds?(s, condition, spell.controller, spell)
 
@@ -1160,7 +1170,28 @@ defmodule Doppelgang.Resolution do
     permanent != nil and Map.get(permanent.counters, kind, 0) >= n
   end
 
+  defp possible?(s, _spell, p, {:cast_discarded_free}), do: discarded(s, p) != nil
+
   defp possible?(_s, _spell, _p, _effect), do: true
+
+  # The card `p` discarded last this turn, if it's still on top of their graveyard and
+  # could be cast without paying its mana cost (not a land).
+  defp discarded(s, p) do
+    name =
+      Enum.find_value(State.this_turn(s), fn
+        {:discard, ^p, name} -> name
+        _ -> nil
+      end)
+
+    case State.player(s, p).graveyard do
+      [%{card: %{name: ^name} = card} = top | _] when name != nil ->
+        if not Card.land?(card) and Casting.castable?(s, p, top, :free_from_graveyard),
+          do: top
+
+      _ ->
+        nil
+    end
+  end
 
   # Doing the optional action `p` chose to, then `next`: paying (a step at a time, as when
   # casting), sacrificing one of their choice, or the effects.
@@ -1631,6 +1662,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:unpreventable}), do: nil
   defp target_index({:additional_combat}), do: nil
   defp target_index({:change_target_to_source, i}), do: i
+  defp target_index({:cast_discarded_free}), do: nil
   defp target_index({:spells_cost_more, _n, who}), do: who
   defp target_index({:return_card, which, _opts}), do: which
   defp target_index({:card_to_bottom, which}), do: which
@@ -2721,6 +2753,22 @@ defmodule Doppelgang.Resolution do
 
       _ ->
         s
+    end
+  end
+
+  # 608.2g: casting the card its controller just discarded (on top of their graveyard
+  # still, 400.7), without paying its mana cost, as the ability's last effect: it leaves
+  # the stack, the card is cast, and its caster gets priority.
+  defp apply_effect(s, {:cast_discarded_free}, spell, nil) do
+    p = spell.controller
+
+    case discarded(s, p) do
+      nil ->
+        s
+
+      card ->
+        s = %{s | stack: Enum.reject(s.stack, &(&1.id == spell.id)), pending: nil}
+        Casting.cast_by_effect(s, p, card.id, :free_from_graveyard)
     end
   end
 

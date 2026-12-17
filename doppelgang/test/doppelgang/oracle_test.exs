@@ -74,6 +74,28 @@ defmodule Doppelgang.OracleTest do
            }
   end
 
+  test "casting the discarded card without paying its mana cost, if there are enough counters" do
+    {card, _} =
+      parse!("""
+      Test Malcolm {1}
+      Creature — Siren 1/1
+      Whenever this creature deals combat damage to a player, put a chorus counter on it. Draw a card, then discard a card. If there are four or more chorus counters on this creature, you may cast the discarded card without paying its mana cost.
+      """)
+
+    assert [
+             %{
+               effects: [
+                 _,
+                 _,
+                 _,
+                 {:if, {:counters_at_least, :chorus, 4},
+                  [{:may, [{:cast_discarded_free}], [], []}], []}
+               ]
+             }
+           ] =
+             card.triggers
+  end
+
   test "cast from the graveyard, without spending mana" do
     {card, _} =
       parse!("""

@@ -98,7 +98,8 @@ defmodule Doppelgang.Oracle.Words do
     "charge" => :charge,
     "fade" => :fade,
     "stun" => :stun,
-    "nest" => :nest
+    "nest" => :nest,
+    "chorus" => :chorus
   }
 
   # Nouns for objects that aren't a card type or subtype: "target card", "a spell".

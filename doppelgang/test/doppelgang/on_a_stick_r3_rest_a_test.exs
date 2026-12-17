@@ -1111,4 +1111,35 @@ defmodule Doppelgang.OnAStickR3RestATest do
       assert life(s, second) == 17
     end
   end
+
+  describe "Malcolm, Alluring Scoundrel" do
+    defp malcolm_hits(chorus) do
+      {s, first, second} = start()
+      {malcolm, s} = put(s, first, "Malcolm, Alluring Scoundrel")
+      s = State.update_permanent(s, malcolm, &%{&1 | counters: %{chorus: chorus}})
+      s = to_attacks(s)
+      {bolt, s} = give(s, first, "Lightning Bolt")
+      s = s |> attack([malcolm]) |> pass_until(&(decision(&1).kind == :discard))
+      s = act!(s, {:discard, bolt})
+      {s, first, second, malcolm}
+    end
+
+    test "with four chorus counters, it may cast the discarded card without paying its mana cost" do
+      {s, _first, second, malcolm} = malcolm_hits(3)
+      assert State.permanent(s, malcolm).counters.chorus == 4
+      assert %{kind: :may} = decision(s)
+      s = act!(s, :yes)
+      assert %{kind: :target} = decision(s)
+      s = s |> act!({:target, {:player, second}}) |> pay() |> resolve()
+      assert life(s, second) == 20 - 2 - 3
+    end
+
+    test "with fewer, the discarded card stays" do
+      {s, first, second, malcolm} = malcolm_hits(1)
+      assert State.permanent(s, malcolm).counters.chorus == 2
+      refute decision(s).kind == :may
+      assert "Lightning Bolt" in graveyard(s, first)
+      assert life(s, second) == 18
+    end
+  end
 end

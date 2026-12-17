@@ -187,3 +187,9 @@ Hydroelectric Laboratory
 Land
 As this land enters, you may pay 3 life. If you don't, it enters tapped.
 {T}: Add {U}.
+
+Malcolm, Alluring Scoundrel {1}{U}
+Legendary Creature — Siren Pirate 2/1
+Flash
+Flying
+Whenever Malcolm deals combat damage to a player, put a chorus counter on it. Draw a card, then discard a card. If there are four or more chorus counters on Malcolm, you may cast the discarded card without paying its mana cost.
