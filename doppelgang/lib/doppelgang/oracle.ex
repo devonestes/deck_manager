@@ -98,7 +98,7 @@ defmodule Doppelgang.Oracle do
                  shaman shark snake soldier soltari sorcerer specter spider spirit squirrel thrull tiefling
                  toy turtle vampire varmint vedalken wall warrior whale wizard wolf wolverine
                  wurm zombie
-                 advisor android archer avatar bard centaur demigod doctor drix elk goat hero incarnation klingon kraken leviathan minion moonfolk mount octopus ogre orc ox praetor rabbit raccoon scorpion shapeshifter siren skeleton sphinx symbiote thopter treefolk troll villain vulcan warlock weird ally officer scientist)a,
+                 advisor android archer avatar bard centaur demigod doctor drix elk goat hero incarnation klingon kraken leviathan minion moonfolk mount octopus ogre orc ox praetor rabbit raccoon scorpion shapeshifter siren skeleton sphinx symbiote thopter treefolk troll villain vulcan warlock weird ally officer scientist gnome)a,
               &{Atom.to_string(&1), &1}
             )
 
@@ -1296,12 +1296,17 @@ defmodule Doppelgang.Oracle do
             Map.merge(%{power: 0, toughness: 0, keywords: [], loses_abilities: true}, becomes(is))
 
           "gets " <> _ ->
-            case Regex.run(~r/^gets ([+-]\d+)\/([+-]\d+) and (can't .+)$/, text) do
-              [_, power, toughness, restriction] ->
+            case Regex.run(~r/^gets ([+-]\d+)\/([+-]\d+)(?: and|,) (.+)$/, text) do
+              # "Gets +2/+0 and can't block", "gets +2/+2, has flying, and attacks each
+              # combat if able".
+              [_, power, toughness, rest] ->
+                keywords =
+                  for part <- String.split(rest, ~r/, and |, /), k <- static_part(part), do: k
+
                 %{
                   power: String.to_integer(power),
                   toughness: String.to_integer(toughness),
-                  keywords: restrictions(restriction)
+                  keywords: keywords
                 }
 
               nil ->
@@ -1378,6 +1383,10 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  defp static_part("has " <> keywords), do: has_keywords([keywords])
+  defp static_part("attacks each combat if able"), do: [:attacks_each_combat]
+  defp static_part(restriction), do: restrictions(restriction)
+
   defp restrictions(text) do
     case text do
       "can't attack or block" ->
@@ -1443,6 +1452,14 @@ defmodule Doppelgang.Oracle do
 
       match = Regex.run(~r/^you control #{@number} or more lands$/, text) ->
         {:lands_at_least, number(Enum.at(match, 1))}
+
+      # 207.2c delirium: card types (205.2a) among the cards in your graveyard.
+      match =
+          Regex.run(
+            ~r/^there are #{@number} or more card types among cards in your graveyard$/,
+            text
+          ) ->
+        {:graveyard_card_types_at_least, number(Enum.at(match, 1))}
 
       match = Regex.run(~r/^you control #{@number} or more creatures$/, text) ->
         {:creatures_at_least, number(Enum.at(match, 1))}
@@ -1536,6 +1553,13 @@ defmodule Doppelgang.Oracle do
   end
 
   defp static_ability(line) do
+    # "As long as [condition], ~ gets ..." reads like "~ gets ... as long as [condition]".
+    line =
+      case Regex.run(~r/^As long as ([^,]+), (.+)\.$/, line) do
+        [_, condition, rest] -> "#{rest} as long as #{condition}."
+        nil -> line
+      end
+
     {during, rest} =
       case line do
         "During your turn, " <> rest -> {:your_turn, lower_first(rest)}

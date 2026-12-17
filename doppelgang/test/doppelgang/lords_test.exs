@@ -3,7 +3,13 @@ defmodule Doppelgang.LordsTest do
 
   import Doppelgang.Scenario
 
-  alias Doppelgang.{Characteristics, Oracle, State}
+  alias Doppelgang.{Card, Characteristics, Object, Oracle, State}
+
+  defp bury(s, p, name) do
+    object = %Object{id: s.next_id, card: Card.get(name), owner: p, controller: p}
+    s = State.update_player(s, p, &%{&1 | graveyard: [object | &1.graveyard]})
+    %{s | next_id: s.next_id + 1}
+  end
 
   defp pt(s, id) do
     o = State.permanent(s, id)
@@ -53,5 +59,24 @@ defmodule Doppelgang.LordsTest do
     s = Enum.reduce(1..3, s, fn _, s -> s |> put(first, "Llanowar Elves") |> elem(1) end)
     assert pt(s, bears) == {4, 2}
     assert Characteristics.has?(s, State.permanent(s, bears), :trample)
+  end
+
+  test "delirium (Dragon's Rage Channeler): four card types in the graveyard" do
+    {s, first, _second} = start()
+    {channeler, s} = put(s, first, "Dragon's Rage Channeler")
+
+    s =
+      s |> bury(first, "Forest") |> bury(first, "Grizzly Bears") |> bury(first, "Lightning Bolt")
+
+    # Two creatures are still one card type.
+    s = bury(s, first, "Llanowar Elves")
+    assert pt(s, channeler) == {1, 1}
+    refute Characteristics.has?(s, State.permanent(s, channeler), :flying)
+
+    s = bury(s, first, "Duress")
+    assert pt(s, channeler) == {3, 3}
+    o = State.permanent(s, channeler)
+    assert Characteristics.has?(s, o, :flying)
+    assert Characteristics.has?(s, o, :attacks_each_combat)
   end
 end
