@@ -570,4 +570,8 @@ defmodule Doppelgang.OnAStickR3KeywordsTest do
       assert counters(s, sash) == 1
     end
   end
+
+  test "Pinnacle Emissary's Drone has flying and can block only creatures with flying" do
+    assert %{keywords: [:flying, {:blocks_only, :flying}]} = Card.token("Drone")
+  end
 end

@@ -15,7 +15,8 @@ defmodule Doppelgang.Oracle.Effect do
                   | "create" N ["tapped" | "tapped and attacking"] ("token that's" | "tokens
                     that are") copy ["for each" count]
       token      := P/T colour* subtype+ ["artifact" | "enchantment"] "creature"
-                    ("token" | "tokens") ["with" (keywords | quoted-ability)]
+                    ("token" | "tokens") ["with" (keywords ["and" quoted-ability]
+                    | quoted-ability)]
       colour*    := "colorless" | colour (("," | "and" | ", and") colour)*
       imperative := ("destroy" | "exile" | "tap" | "untap" | "counter" | "sacrifice") object
                   | "counter" object "unless" ("its controller pays" | "they pay") mana+
@@ -661,7 +662,16 @@ defmodule Doppelgang.Oracle.Effect do
     do: {:ok, [], i, rest}
 
   defp token_with([{:word, "with"} | rest]) do
-    with {:ok, keywords, rest} <- keywords(rest, []), do: {:ok, keywords, nil, rest}
+    with {:ok, keywords, rest} <- keywords(rest, []) do
+      case rest do
+        # "with flying and "This token can block only creatures with flying.""
+        [{:word, "and"}, :open_ability, {:number, i}, :close_ability | rest] ->
+          {:ok, keywords, i, rest}
+
+        _ ->
+          {:ok, keywords, nil, rest}
+      end
+    end
   end
 
   defp token_with(rest), do: {:ok, [], nil, rest}

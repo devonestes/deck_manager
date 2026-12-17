@@ -3841,7 +3841,10 @@ defmodule Doppelgang.Oracle do
       token
       |> Map.take([:types, :subtypes, :colours, :power, :toughness])
       |> then(&if token.keywords == [], do: &1, else: Map.put(&1, :keywords, token.keywords))
-      |> Map.merge(abilities)
+      |> Map.merge(abilities, fn
+        :keywords, a, b -> a ++ b
+        _, _, b -> b
+      end)
 
     kind =
       case to do
