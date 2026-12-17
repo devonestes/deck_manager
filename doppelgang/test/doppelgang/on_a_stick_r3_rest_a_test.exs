@@ -553,4 +553,55 @@ defmodule Doppelgang.OnAStickR3RestATest do
       assert s.step == :main2
     end
   end
+
+  describe "Azure Beastbinder" do
+    alias Doppelgang.Characteristics
+
+    test "attacking, a creature of theirs loses all abilities and is 2/2 until your next turn" do
+      {s, first, second} = start()
+      {binder, s} = put(s, first, "Azure Beastbinder")
+      {angel, s} = put(s, second, "Serra Angel")
+      s = pass_until(s, &(&1.turn == 3 and &1.step == :declare_attackers and &1.pending != nil))
+      s = s |> attack([binder])
+      assert {:target, {:permanent, angel}} in options(s)
+      s = s |> act!({:target, {:permanent, angel}}) |> resolve()
+      o = State.permanent(s, angel)
+      refute Characteristics.has?(s, o, :flying)
+      assert Characteristics.power_toughness(s, o) == {2, 2}
+
+      s = pass_until(s, &(&1.turn == 4 and &1.step == :main1))
+      o = State.permanent(s, angel)
+      refute Characteristics.has?(s, o, :flying)
+      assert Characteristics.power_toughness(s, o) == {2, 2}
+
+      s = pass_until(s, &(&1.turn == 5 and &1.step == :upkeep))
+      o = State.permanent(s, angel)
+      assert Characteristics.has?(s, o, :flying)
+      assert Characteristics.power_toughness(s, o) == {4, 4}
+    end
+
+    test "an artifact loses its abilities but keeps no power" do
+      {s, first, second} = start()
+      {binder, s} = put(s, first, "Azure Beastbinder")
+      {stone, s} = put(s, second, "Mind Stone")
+      s = pass_until(s, &(&1.turn == 3 and &1.step == :declare_attackers and &1.pending != nil))
+      s = s |> attack([binder]) |> act!({:target, {:permanent, stone}}) |> resolve()
+      o = State.permanent(s, stone)
+      refute Characteristics.creature?(s, o)
+      assert Characteristics.abilities(s, o) == []
+    end
+
+    test "can't be blocked by creatures with power 2 or greater" do
+      {s, first, second} = start()
+      {binder, s} = put(s, first, "Azure Beastbinder")
+      {bears, s} = put(s, second, "Grizzly Bears")
+      {elf, s} = put(s, second, "Llanowar Elves")
+      s = pass_until(s, &(&1.turn == 3 and &1.step == :declare_attackers and &1.pending != nil))
+      s = s |> attack([binder])
+      s = if decision(s).kind == :target, do: act!(s, :no_target) |> resolve(), else: s
+      s = pass_until(s, &(&1.step == :main2 or decision(&1).kind == :block))
+      assert {:block, elf, binder} in options(s)
+      refute {:block, bears, binder} in options(s)
+    end
+  end
 end

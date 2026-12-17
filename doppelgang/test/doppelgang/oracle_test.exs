@@ -25,6 +25,26 @@ defmodule Doppelgang.OracleTest do
     assert card.spell == %{targets: [:player], effects: [{:draw, 2, 0}, {:lose_life, 2, 0}]}
   end
 
+  test "losing abilities and base power and toughness for a while; if it's a type" do
+    {card, _} =
+      parse!("""
+      Test Binder {U}
+      Instant
+      Target creature loses all abilities until your next turn. If it's a creature, it also has base power and toughness 2/2 until end of turn.
+      """)
+
+    assert card.spell.effects == [
+             {:become, %{keywords: [], loses_abilities: true, until: :your_next_turn}, 0},
+             {:if, {:target_is, 0, :creature}, [{:become, %{base: {2, 2}}, 0}], []}
+           ]
+
+    assert error("""
+           Test Binder {U}
+           Instant
+           Target creature loses all abilities until it leaves.
+           """) =~ "loses all abilities"
+  end
+
   test "keywords, triggered abilities, reminder text and ability words" do
     {card, _} =
       parse!("""

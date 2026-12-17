@@ -961,6 +961,14 @@ defmodule Doppelgang.Resolution do
 
   defp holds?(_s, spell, :not_cast_from_hand), do: spell.cast_from != :hand
 
+  # "If it's a creature": the target, as it is now.
+  defp holds?(s, spell, {:target_is, i, type}) do
+    with {:permanent, id} <- Enum.at(spell.targets, i),
+         %Object{} = o <- State.permanent(s, id),
+         do: type in Characteristics.types(s, o),
+         else: (_ -> false)
+  end
+
   # "If it was an artifact": the target, as it last existed on the battlefield (608.2h).
   defp holds?(s, spell, {:target_was, i, type}) do
     with {:permanent, id} <- Enum.at(spell.targets, i),
@@ -1570,7 +1578,14 @@ defmodule Doppelgang.Resolution do
   end
 
   # 205.1b, 613.1d: "becomes a 2/2 Golem artifact creature until end of turn".
+  # "Until your next turn" (611.2b): until its controller's.
   defp apply_effect(s, {:become, changes, _}, spell, {:permanent, id}) do
+    changes =
+      case changes do
+        %{until: :your_next_turn} -> %{changes | until: {:next_turn, spell.controller}}
+        _ -> changes
+      end
+
     s
     |> State.add_effect(id, changes)
     |> State.event({:become, spell.card.name, id})

@@ -2257,7 +2257,7 @@ defmodule Doppelgang.Oracle do
   # 702.33d: "If this spell was kicked, ..."; "..., it deals 4 damage instead" replaces the
   # effect before it. Other conditions on how the spell was cast likewise.
   defp sentences([<<"if ", text::binary>> = sentence | rest], ctx)
-       when binary_part(text, 0, 4) in ["~ wa", "it w"] do
+       when binary_part(text, 0, 4) in ["~ wa", "it w", "it's"] do
     {condition, then} =
       case Regex.run(
              ~r/^if (?:~|it) (was kicked|was bargained|was cast from a graveyard|wasn't cast from your hand), (.+)$/,
@@ -2275,10 +2275,16 @@ defmodule Doppelgang.Oracle do
 
         nil ->
           # "If it was an artifact, ...": the target just acted on, as it last existed
-          # (608.2h).
-          case is_integer(ctx.it) && Regex.run(~r/^if it was an? (\w+), (.+)$/, sentence) do
-            [_, type, then] -> {{:target_was, ctx.it, known(@types, type, "card type")}, then}
-            _ -> throw({:unsupported, sentence})
+          # (608.2h); "if it's a creature, ...", as it is now.
+          case is_integer(ctx.it) && Regex.run(~r/^if it( was|'s) an? (\w+), (.+)$/, sentence) do
+            [_, " was", type, then] ->
+              {{:target_was, ctx.it, known(@types, type, "card type")}, then}
+
+            [_, "'s", type, then] ->
+              {{:target_is, ctx.it, known(@types, type, "card type")}, then}
+
+            _ ->
+              throw({:unsupported, sentence})
           end
       end
 
@@ -3063,6 +3069,28 @@ defmodule Doppelgang.Oracle do
         [_, what, becomes] = match
         {what, ctx} = object(what, ctx)
         emit(ctx, {:become, becomes(becomes), what})
+
+      # 613.1f, 613.4b: "target creature loses all abilities until your next turn", "it also
+      # has base power and toughness 2/2 until your next turn".
+      match =
+          Regex.run(
+            ~r/^(.+?) (?:also )?(loses all abilities|has base power and toughness (\d+)\/(\d+)) until (end of turn|your next turn)$/,
+            text
+          ) ->
+        [_, what, _, p, t, until] = match
+        {what, ctx} = object(what, ctx)
+
+        changes =
+          if p == "",
+            do: %{keywords: [], loses_abilities: true},
+            else: %{base: {String.to_integer(p), String.to_integer(t)}}
+
+        changes =
+          if until == "your next turn",
+            do: Map.put(changes, :until, :your_next_turn),
+            else: changes
+
+        emit(ctx, {:become, changes, what})
 
       # A card put into a graveyard, returned to the battlefield ("when this dies, return it
       # to the battlefield tapped under its owner's control with a +1/+1 counter on it").
