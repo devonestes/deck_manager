@@ -286,4 +286,17 @@ defmodule Doppelgang.OnAStickStaticsTest do
       assert :done in options(s)
     end
   end
+
+  test "Yeva: green creature spells as though they had flash (702.8d)" do
+    {s, first, second} = start()
+    s = lands(s, second, "Forest", 2) |> lands(second, "Swamp", 3)
+    {bears, s} = give(s, second, "Grizzly Bears")
+    {nighthawk, s} = give(s, second, "Vampire Nighthawk")
+    s = pass_until(s, &(&1.step == :main1 and &1.priority == second))
+    assert s.active == first
+    refute {:cast, bears} in options(s)
+    {_yeva, s} = put(s, second, "Yeva, Nature's Herald")
+    assert {:cast, bears} in options(s)
+    refute {:cast, nighthawk} in options(s)
+  end
 end

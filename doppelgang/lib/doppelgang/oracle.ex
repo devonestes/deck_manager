@@ -884,6 +884,14 @@ defmodule Doppelgang.Oracle do
         alternative = %{kind: :bestow, cost: [{:mana, cost}], condition: nil}
         {add(Map.put(card, :bestow, cost), :alternative_costs, [alternative]), spell_text, tokens}
 
+      # 702.8d: "You may cast green creature spells as though they had flash."
+      match =
+          Regex.run(~r/^You may cast (?:(\w+) )?(\w+) spells as though they had flash\.$/, line) ->
+        [_, colour, type] = match
+        colours = if colour == "", do: Map.values(@colours), else: [colour(colour)]
+        spells = %{colours: colours, types: [known(@types, type, "card type")]}
+        {Map.put(card, :flash_spells, spells), spell_text, tokens}
+
       # 702.21a: ward, alone or last in a line of keywords ("Flying, ward {1}").
       match = Regex.run(~r/^(?:(.+), )?[Ww]ard ((?:\{[^}]+\})+)$/, line) ->
         {card, spell_text, tokens} =

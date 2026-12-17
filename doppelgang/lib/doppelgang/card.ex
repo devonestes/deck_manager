@@ -26,6 +26,11 @@ defmodule Doppelgang.Card do
   activated only when its controller could cast a sorcery (602.5d); one
   with `once: true` only once each turn (602.5b).
   `ward` is the cost of its ward ability (702.21), if it has one.
+
+  `flash_spells`, `%{colours: colours, types: types}`: while it's on the
+  battlefield, its controller may cast spells of one of those colours and
+  one of those types as though they had flash ("you may cast green creature
+  spells as though they had flash", 702.8d).
   `kicker` is its kicker cost (702.33), mana; `entwine` a modal spell's
   entwine cost (702.42), for which all its modes are chosen; `additional_costs` are costs
   to cast it besides its mana cost (601.2b), such as `{:sacrifice_a,
@@ -257,7 +262,8 @@ defmodule Doppelgang.Card do
     whole: nil,
     enters_prepared: false,
     bestow: nil,
-    bestowed: false
+    bestowed: false,
+    flash_spells: nil
   ]
 
   defstruct @fields

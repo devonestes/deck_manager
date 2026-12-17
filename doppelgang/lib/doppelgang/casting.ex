@@ -373,7 +373,20 @@ defmodule Doppelgang.Casting do
 
   @doc "Whether `p` could cast this card now: an instant or flash any time, else at sorcery speed."
   def timely?(s, p, card),
-    do: Card.instant?(card) or :flash in card.keywords or sorcery_speed?(s, p)
+    do:
+      Card.instant?(card) or :flash in card.keywords or sorcery_speed?(s, p) or
+        flash_granted?(s, p, card)
+
+  # 702.8d: "you may cast green creature spells as though they had flash".
+  defp flash_granted?(s, p, card) do
+    Enum.any?(s.battlefield, fn
+      %{controller: ^p, card: %{flash_spells: %{colours: colours, types: types}}} ->
+        Enum.any?(Card.colours(card), &(&1 in colours)) and Enum.any?(card.types, &(&1 in types))
+
+      _ ->
+        false
+    end)
+  end
 
   @doc "307.1: in a main phase of their own turn with an empty stack."
   def sorcery_speed?(s, p), do: p == s.active and s.step in [:main1, :main2] and s.stack == []

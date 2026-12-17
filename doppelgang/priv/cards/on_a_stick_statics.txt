@@ -91,3 +91,8 @@ Creature — Troll 6/5
 This creature can't be blocked except by three or more creatures.
 Swampcycling {1} ({1}, Discard this card: Search your library for a Swamp card, reveal it, put it into your hand, then shuffle.)
 
+Yeva, Nature's Herald {2}{G}{G}
+Legendary Creature — Elf Shaman 4/4
+Flash (You may cast this spell any time you could cast an instant.)
+You may cast green creature spells as though they had flash.
+
