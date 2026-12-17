@@ -2613,20 +2613,29 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  # "Mill four cards. You may put a permanent card from among them into your hand."
-  defp sentences(["mill " <> mill, "you may put " <> put | rest], ctx) do
+  # "Mill four cards. You may put a permanent card from among them into your hand.", "Mill
+  # five cards. Put up to one enchantment card milled this way into your hand."
+  defp sentences(["mill " <> mill, put | rest] = all, ctx)
+       when binary_part(put, 0, min(byte_size(put), 4)) in ["you ", "put "] do
     with [_, n] <- Regex.run(~r/^#{@number} cards$/, mill),
-         [_, type] <- Regex.run(~r/^an? (\w+) card from among them into your hand$/, put) do
+         [_, type] <-
+           Regex.run(~r/^you may put an? (\w+) card from among them into your hand$/, put) ||
+             Regex.run(~r/^put up to one (\w+) card milled this way into your hand$/, put) do
       type =
         known(
-          %{"permanent" => :permanent, "land" => :land, "creature" => :creature},
+          %{
+            "permanent" => :permanent,
+            "land" => :land,
+            "creature" => :creature,
+            "enchantment" => :enchantment
+          },
           type,
           "card type"
         )
 
       sentences(rest, emit(ctx, {:mill_take, number(n), type}))
     else
-      _ -> throw({:unsupported, mill})
+      _ -> sentences_general(all, ctx)
     end
   end
 
@@ -2773,7 +2782,9 @@ defmodule Doppelgang.Oracle do
   end
 
   # "Discard a card unless this creature entered this turn."
-  defp sentences([sentence | rest] = all, ctx) do
+  defp sentences(all, ctx), do: sentences_general(all, ctx)
+
+  defp sentences_general([sentence | rest] = all, ctx) do
     case Regex.run(~r/^(.+) unless ~ entered this turn$/, sentence) do
       [_, then] ->
         inner = sentences([then], %{ctx | effects: []})
