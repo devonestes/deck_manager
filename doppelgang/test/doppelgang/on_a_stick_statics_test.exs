@@ -239,4 +239,25 @@ defmodule Doppelgang.OnAStickStaticsTest do
       assert life(s, second) == 20 and s.stack == []
     end
   end
+
+  describe "restrictions and combat damage" do
+    test "Patchwork Beastie can't attack or block without delirium" do
+      {s, first, _second} = start()
+      {beastie, s} = put(s, first, "Patchwork Beastie")
+      assert has?(s, beastie, :cant_attack) and has?(s, beastie, :cant_block)
+      s = graveyard_cards(s, first, ["Plains", "Grizzly Bears", "Lightning Bolt", "Duress"])
+      refute has?(s, beastie, :cant_attack) or has?(s, beastie, :cant_block)
+    end
+
+    test "Research Thief draws for each artifact creature that deals combat damage to a player" do
+      {s, first, second} = start()
+      {thief, s} = put(s, first, "Research Thief")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      s = s |> to_attacks() |> attack([thief, bears])
+      hand = hand_size(s, first)
+      s = s |> finish_combat() |> resolve()
+      assert life(s, second) == 15
+      assert hand_size(s, first) == hand + 1
+    end
+  end
 end

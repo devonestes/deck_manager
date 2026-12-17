@@ -62,7 +62,17 @@ defmodule Doppelgang.Triggers do
   resolves like a spell (608.2) and then ceases to exist.
   """
 
-  alias Doppelgang.{Card, Casting, Characteristics, Condition, Decision, Object, State, Turn}
+  alias Doppelgang.{
+    Card,
+    Casting,
+    Characteristics,
+    Condition,
+    Decision,
+    Object,
+    State,
+    Target,
+    Turn
+  }
 
   @doc """
   Abilities that have triggered and wait to go on the stack, in the order
@@ -330,7 +340,12 @@ defmodule Doppelgang.Triggers do
           []
 
         o ->
-          for t <- Characteristics.triggers(s, o), t.when in events, do: ability(p, id, o.card, t)
+          for(
+            t <- Characteristics.triggers(s, o),
+            t.when in events,
+            do: ability(p, id, o.card, t)
+          ) ++
+            if kind == :combat_damage_to_player, do: yours_dealt_combat_damage(s, p, o), else: []
       end
 
     # 724.2: "Whenever a creature deals combat damage to the monarch, its controller becomes
@@ -540,6 +555,17 @@ defmodule Doppelgang.Triggers do
     }
 
     [ability(p, spell.id, spell.card, trigger)]
+  end
+
+  # "Whenever an artifact creature you control deals combat damage to a player", for a
+  # creature still on the battlefield.
+  defp yours_dealt_combat_damage(s, p, dealer) do
+    for o <- s.battlefield,
+        o.controller == p,
+        %{when: {:yours_deal_combat_damage_to_player, requirement}} = t <-
+          Characteristics.triggers(s, o),
+        Target.matches?(s, dealer, requirement, p),
+        do: p |> ability(o.id, o.card, t) |> Map.put(:subject, dealer.id)
   end
 
   # Landfall: "whenever a land you control enters", the land itself included.

@@ -75,3 +75,14 @@ Tatyova, Benthic Druid {3}{G}{U}
 Legendary Creature — Merfolk Druid 3/3
 Landfall — Whenever a land you control enters, you gain 1 life and draw a card.
 
+Patchwork Beastie {G}
+Artifact Creature — Beast 3/3
+Delirium — This creature can't attack or block unless there are four or more card types among cards in your graveyard.
+At the beginning of your upkeep, you may mill a card. (You may put the top card of your library into your graveyard.)
+
+Research Thief {4}{U}
+Artifact Creature — Moonfolk Wizard 3/3
+Flash
+Flying
+Whenever an artifact creature you control deals combat damage to a player, draw a card.
+

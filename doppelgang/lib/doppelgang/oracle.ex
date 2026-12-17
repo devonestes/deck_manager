@@ -1525,6 +1525,33 @@ defmodule Doppelgang.Oracle do
 
     {affects, rest} = other_yours(rest)
 
+    # "~ can't attack or block unless there are four or more card types among cards in your
+    # graveyard": the restriction applies while the condition doesn't hold.
+    rest =
+      case Regex.run(~r/^~ (can't (?:attack or block|attack|block)) unless (.+)\.$/, rest) do
+        [_, restriction, condition] when during == nil ->
+          {:restriction, restriction, condition}
+
+        _ ->
+          rest
+      end
+
+    case rest do
+      {:restriction, restriction, condition} ->
+        %{
+          power: 0,
+          toughness: 0,
+          keywords: restrictions(restriction),
+          affects: :self,
+          condition: {:not, condition(condition)}
+        }
+
+      _ ->
+        static_ability(line, during, affects, rest)
+    end
+  end
+
+  defp static_ability(line, during, affects, rest) do
     case Regex.run(
            ~r/^(#{@static_subject}) ((?:gets|has|have|can block) .+?|can't be blocked)(?: as long as (.+))?\.$/,
            rest
@@ -1637,6 +1664,18 @@ defmodule Doppelgang.Oracle do
     case Regex.run(~r/^(\d+) or less attacks$/, rest) do
       [_, n] -> [{:your_creature_attacks, {:max_power, String.to_integer(n)}}]
       nil -> throw({:unsupported, "a creature you control with power " <> rest})
+    end
+  end
+
+  # "Whenever an artifact creature you control deals combat damage to a player": each one
+  # that does.
+  defp events("an " <> what = event) do
+    case Regex.run(~r/^(.+) you control deals combat damage to a player$/, what) do
+      [_, kind] ->
+        [{:yours_deal_combat_damage_to_player, sacrifice_requirement("an " <> kind)}]
+
+      nil ->
+        throw({:unsupported, event})
     end
   end
 
@@ -2555,7 +2594,10 @@ defmodule Doppelgang.Oracle do
 
       # 608.2h: the life is its power as it last existed, so it's gained just before the
       # creature is exiled (which the engine reads from the creature while it's there).
-      text == "its controller gains life equal to its power" ->
+      text in [
+        "its controller gains life equal to its power",
+        "that creature's controller gains life equal to its power"
+      ] ->
         {effects, [last]} = Enum.split(ctx.effects, -1)
         effect = {:gain_life_equal_to_power, ctx.it}
 
