@@ -112,7 +112,7 @@ defmodule Doppelgang.Oracle do
   # "Up to two target creatures", "each of up to two other target creatures": several
   # targets with one requirement, any of which may be left out (601.2c).
   @up_to "(?:(?:each of )?up to #{@number_word} (?:other )?target [a-z, ]*?" <>
-           "(?:creature|permanent|card|player)s?#{@target_suffix}*)"
+           "(?:creature|artifact|enchantment|land|permanent|card|player)s?#{@target_suffix}*)"
   # "Two target artifacts, creatures, and/or lands you control": that many targets with one
   # requirement.
   @n_targets "(?:(?:two|three) target [a-z, \/]*?" <>
@@ -482,8 +482,13 @@ defmodule Doppelgang.Oracle do
 
   ## Lines
 
-  defp line(line, spell?, {card, spell_text, tokens}) do
+  defp line(line, spell?, {card, spell_text, tokens} = acc) do
     cond do
+      # Keywords ending with ward ("Flying, vigilance, ward {1}"): the keywords, then ward.
+      (match = Regex.run(~r/^(.+), ward ((?:\{[^}]+\})+)$/, line)) && keywords(Enum.at(match, 1)) ->
+        [_, keywords, cost] = match
+        line("Ward " <> cost, spell?, line(keywords, spell?, acc))
+
       keywords = keywords(line) ->
         {battle_cry, keywords} = Enum.split_with(keywords, &(&1 == :battle_cry))
         {devoid, keywords} = Enum.split_with(keywords, &(&1 == :devoid))
@@ -2747,6 +2752,12 @@ defmodule Doppelgang.Oracle do
         tapped = match?([" tapped" | _], rest)
         emit(ctx, {:return_card, ctx.it, %{tapped: tapped, counters: counters}})
 
+      # The card put into a graveyard, to the bottom of its owner's library ("when this dies,
+      # put it on the bottom of its owner's library").
+      ctx.it in [:source_card, :enchanted_card] and
+          text == "put it on the bottom of its owner's library" ->
+        emit(ctx, {:card_to_bottom, ctx.it})
+
       # Prevention (615): "Prevent all combat damage that would be dealt to and dealt by ~
       # this turn."
       text == "prevent all damage that sources of the color of your choice would deal this turn" ->
@@ -3409,6 +3420,8 @@ defmodule Doppelgang.Oracle do
   defp prefix("blocking"), do: :blocking
   defp prefix("modified"), do: :modified
   defp prefix(colour) when is_map_key(@colours, colour), do: {:colours, [@colours[colour]]}
+
+  defp prefix("nontoken"), do: :nontoken
 
   # "non-Giant" (205.3).
   defp prefix("non-" <> subtype),

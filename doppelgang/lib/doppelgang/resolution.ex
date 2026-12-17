@@ -1397,6 +1397,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:station}), do: :source
   defp target_index({:prevent_from, _quality}), do: nil
   defp target_index({:return_card, which, _opts}), do: which
+  defp target_index({:card_to_bottom, which}), do: which
   defp target_index({:lose_life_toughness, i}), do: i
   defp target_index({:grant_trigger, _trigger, i}), do: i
   defp target_index({:choose_quality, _qualities, _effect}), do: :you
@@ -1523,6 +1524,11 @@ defmodule Doppelgang.Resolution do
     s
     |> State.update_permanent(o.id, &%{&1 | counters: counters, tapped: opts.tapped})
     |> State.event({:put_onto_battlefield, owner, o.card.name, o.id})
+  end
+
+  defp apply_effect(s, {:card_to_bottom, _}, _spell, {:card, owner, id}) do
+    {card, s} = State.move(s, owner, :graveyard, id, :library, :bottom)
+    State.event(s, {:put_on_bottom, owner, card.card.name})
   end
 
   defp apply_effect(s, {:return_to_hand, _}, _spell, {:card, owner, id}) do

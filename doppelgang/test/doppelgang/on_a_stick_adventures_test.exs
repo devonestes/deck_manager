@@ -33,4 +33,24 @@ defmodule Doppelgang.OnAStickAdventuresTest do
     refute on_battlefield?(s, mine)
     assert on_battlefield?(s, giant)
   end
+
+  test "Murderous Rider: when it dies it's put on the bottom of its owner's library" do
+    {s, first, _} = start()
+    {rider, s} = put(s, first, "Murderous Rider")
+    s = State.destroy(s, State.permanent(s, rider))
+    s = s |> pass_until(&(&1.stack != [] or &1.pending != nil)) |> resolve()
+    refute "Murderous Rider" in graveyard(s, first)
+    assert List.last(State.player(s, first).library).card.name == "Murderous Rider"
+  end
+
+  test "Disruptive Stormbrood destroys up to one target artifact or enchantment" do
+    {s, first, second} = start()
+    {stone, s} = put(s, second, "Mind Stone")
+    {card, s} = give(s, first, "Disruptive Stormbrood")
+    s = s |> lands(first, "Forest", 5) |> main(first)
+    s = s |> act!({:cast, card}) |> pay() |> resolve()
+    assert {:target, {:permanent, stone}} in options(s)
+    s = s |> act!({:target, {:permanent, stone}}) |> resolve()
+    refute on_battlefield?(s, stone)
+  end
 end

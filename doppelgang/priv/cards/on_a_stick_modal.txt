@@ -38,3 +38,21 @@ Vigilance
 Cast Off {3}{W}{W}
 Sorcery — Adventure
 Destroy all non-Giant creatures. (Then exile this card. You may cast the creature later from exile.)
+
+Disruptive Stormbrood {4}{G}
+Creature — Dragon 3/3
+Flying
+When this creature enters, destroy up to one target artifact or enchantment.
+//
+Petty Revenge {1}{B}
+Sorcery — Omen
+Destroy target creature with power 3 or less. (Then shuffle this card into its owner's library.)
+
+Murderous Rider {1}{B}{B}
+Creature — Zombie Knight 2/3
+Lifelink
+When this creature dies, put it on the bottom of its owner's library.
+//
+Swift End {1}{B}{B}
+Instant — Adventure
+Destroy target creature or planeswalker. You lose 2 life. (Then exile this card. You may cast the creature later from exile.)
