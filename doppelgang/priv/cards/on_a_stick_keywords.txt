@@ -48,3 +48,9 @@ Creature — Angel 2/1
 Flying, vigilance, lifelink
 Fabricate 2 (When this creature enters, put two +1/+1 counters on it or create two 1/1 colorless Servo artifact creature tokens.)
 Other creatures you control get +1/+1.
+
+Wren's Run Hydra {X}{G}
+Creature — Hydra 0/0
+Reach
+This creature enters with X +1/+1 counters on it.
+Reinforce X—{X}{G}{G} ({X}{G}{G}, Discard this card: Put X +1/+1 counters on target creature.)

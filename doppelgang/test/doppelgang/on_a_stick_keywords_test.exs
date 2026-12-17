@@ -144,6 +144,39 @@ defmodule Doppelgang.OnAStickKeywordsTest do
     end
   end
 
+  describe "reinforce (702.77a)" do
+    test "Wren's Run Hydra: discarded for {X}{G}{G}, X +1/+1 counters on target creature" do
+      {s, first, _} = start()
+      s = lands(s, first, "Forest", 4)
+      {hydra, s} = give(s, first, "Wren's Run Hydra")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      s = main(s, first)
+      assert {:activate_in_hand, hydra, 0} in options(s)
+      s = act!(s, {:activate_in_hand, hydra, 0})
+
+      s =
+        Enum.reduce_while(1..10, s, fn _, s ->
+          case decision(s) do
+            %{kind: :choose_x, options: options} ->
+              {:cont, act!(s, Enum.max_by(options, &elem(&1, 1)))}
+
+            %{kind: :target} ->
+              {:cont, act!(s, {:target, {:permanent, bears}})}
+
+            %{kind: :pay} ->
+              {:cont, pay(s)}
+
+            _ ->
+              {:halt, s}
+          end
+        end)
+
+      s = resolve(s)
+      assert State.permanent(s, bears).counters == %{p1p1: 2}
+      assert "Wren's Run Hydra" in graveyard(s, first)
+    end
+  end
+
   # Orders triggers, chooses `target` for any target asked and resolves, until the stack
   # is empty.
   defp settle(s, target) do

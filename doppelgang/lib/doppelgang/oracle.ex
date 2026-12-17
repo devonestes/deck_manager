@@ -1215,6 +1215,12 @@ defmodule Doppelgang.Oracle do
 
         {card, spell_text, tokens}
 
+      # 702.77a: reinforce, "[cost], Discard this card: Put N +1/+1 counters on target
+      # creature."
+      match = Regex.run(~r/^Reinforce (X|\d+)—((?:\{[^}]+\})+)$/, line) ->
+        [_, n, cost] = match
+        line("#{cost}, Discard ~: Put #{n} +1/+1 counters on target creature.", spell?, acc)
+
       # 702.34a: flashback, casting the card from the graveyard for another cost.
       match = Regex.run(~r/^Flashback(?: |—)(.+?)\.?$/, line) ->
         {Map.put(card, :flashback, cost(Enum.at(match, 1))), spell_text, tokens}
