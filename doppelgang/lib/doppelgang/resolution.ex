@@ -2123,12 +2123,13 @@ defmodule Doppelgang.Resolution do
 
   # 603.7c: a delayed triggered ability a resolving spell creates, for the rest of the turn
   # ("whenever a nontoken creature you control dies this turn", `Doppelgang.Triggers`).
+  # Its source is the resolving spell, or the permanent whose ability created it.
   defp apply_effect(s, {:delayed, trigger}, spell, {:player, p}),
     do:
       State.add_effect(s, nil, %{
         delayed: trigger,
         player: p,
-        source: spell.id,
+        source: (spell.ability && spell.ability.source) || spell.id,
         card: spell.card.name
       })
 

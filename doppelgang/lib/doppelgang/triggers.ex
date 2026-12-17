@@ -603,11 +603,16 @@ defmodule Doppelgang.Triggers do
         _ -> false
       end
 
-    for %{delayed: %{when: {:creature_you_control_dies, :nontoken}} = t, player: ^controller} = e <-
-          s.effects,
-        not token?,
-        do: ability(controller, e.source, Card.get_any(e.card), t)
+    for %{delayed: %{when: event} = t, player: player} = e <- s.effects,
+        delayed_dies?(event, player == controller, token?),
+        do: ability(player, e.source, Card.get_any(e.card), t)
   end
+
+  defp delayed_dies?({:creature_you_control_dies, :nontoken}, yours?, token?),
+    do: yours? and not token?
+
+  defp delayed_dies?(:creature_dies, _yours?, _token?), do: true
+  defp delayed_dies?(_event, _yours?, _token?), do: false
 
   defp another_enters?(_s, :another_creature_enters, _entered, creature?), do: creature?
 

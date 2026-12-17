@@ -121,7 +121,7 @@ defmodule Doppelgang.Oracle do
   @object "(?:#{@up_to}|#{@n_targets}|#{@target}|it|~|that permanent|that creature|that card|enchanted creature|enchanted permanent|equipped creature)"
   # Every creature of a kind, not targeted: "each other creature you control", "creatures
   # your opponents control", "other creatures" (see `each_creature/1`).
-  @each_creature "(?:each (?:other )?creature|(?:other )?creatures)(?: you control| your opponents control)?"
+  @each_creature "(?:each (?:other )?creature|each creature other than ~|(?:other )?creatures)(?: you control| your opponents control)?"
   # A player an effect acts on.
   @player "(?:you|each opponent|each player who controls a permanent named ~|that player|target player(?: or planeswalker)?|target opponent|that player or that planeswalker's controller)"
 
@@ -2466,7 +2466,10 @@ defmodule Doppelgang.Oracle do
 
         event =
           known(
-            %{"a nontoken creature you control dies" => {:creature_you_control_dies, :nontoken}},
+            %{
+              "a nontoken creature you control dies" => {:creature_you_control_dies, :nontoken},
+              "a creature dies" => :creature_dies
+            },
             event,
             "delayed trigger"
           )
@@ -3424,6 +3427,8 @@ defmodule Doppelgang.Oracle do
 
   # Which creatures `@each_creature` means, as a requirement (`Doppelgang.Target`).
   defp each_creature(text) do
+    text = String.replace(text, "each creature other than ~", "each other creature")
+
     [_, other | whose] =
       Regex.run(~r/^(?:each )?(other )?creatures?( you control| your opponents control)?$/, text)
 

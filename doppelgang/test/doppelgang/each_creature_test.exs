@@ -61,6 +61,27 @@ defmodule Doppelgang.EachCreatureTest do
     end
   end
 
+  describe "a delayed trigger whenever a creature dies this turn (603.7)" do
+    test "Massacre Girl: each death shrinks the others again, not her" do
+      {s, first, second} = start()
+      s = lands(s, first, "Swamp", 5)
+      {girl, s} = give(s, first, "Massacre Girl")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {elves, s} = put(s, second, "Llanowar Elves")
+      {angel, s} = put(s, second, "Serra Angel")
+      s = s |> main(first) |> cast(girl) |> resolve()
+      [source] = for o <- s.battlefield, o.card.name == "Massacre Girl", do: o.id
+      # -1/-1: the Elves die; -1/-1 more: the Bears die; -1/-1 more.
+      refute on_battlefield?(s, elves)
+      refute on_battlefield?(s, bears)
+      assert pt(s, angel) == {1, 1}
+      assert pt(s, source) == {4, 4}
+      # It lasts this turn only.
+      s = pass_until(s, &(&1.turn == 2 and &1.step == :main1))
+      assert pt(s, angel) == {4, 4}
+    end
+  end
+
   describe "tokens that enter tapped and attacking (506.3)" do
     test "Hero of Bladehold: two attacking Soldiers, kept after combat" do
       {s, first, second} = start()

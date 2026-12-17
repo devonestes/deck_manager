@@ -120,3 +120,8 @@ Crystalline Entity {8}
 Artifact Creature — Elemental 7/7
 Flying
 When this creature enters, if you cast it, destroy all nonartifact creatures.
+
+Massacre Girl {3}{B}{B}
+Legendary Creature — Human Assassin 4/4
+Menace
+When Massacre Girl enters, each other creature gets -1/-1 until end of turn. Whenever a creature dies this turn, each creature other than Massacre Girl gets -1/-1 until end of turn.
