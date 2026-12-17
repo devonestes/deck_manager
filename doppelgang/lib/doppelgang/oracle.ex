@@ -1177,22 +1177,10 @@ defmodule Doppelgang.Oracle do
         {Map.merge(card, %{enters_tapped: true, enters_with: %{kind => number(n)}}), spell_text,
          tokens}
 
-      line == "~ enters tapped unless it's your turn." ->
-        {Map.put(card, :enters_tapped, :unless_your_turn), spell_text, tokens}
-
       # "This land enters tapped unless you control three or more other Swamps", "... two or
-      # fewer other lands" (fastlands), "... two or more other lands" (slowlands).
-      match =
-          Regex.run(
-            ~r/^~ enters tapped unless you control #{@number} or (more|fewer) other (\w+)s\.$/,
-            line
-          ) ->
-        [_, n, more, type] = match
-        type = if type == "land", do: :land, else: land_type(type)
-        compare = if more == "more", do: :at_least, else: :at_most
-
-        {Map.put(card, :enters_tapped, {:unless_other, compare, number(n), type}), spell_text,
-         tokens}
+      # fewer other lands" (fastlands), "... unless it's your turn".
+      match = Regex.run(~r/^~ enters tapped unless (.+)\.$/, line) ->
+        {Map.put(card, :enters_tapped, enters_unless(Enum.at(match, 1))), spell_text, tokens}
 
       # 614.12, 614.1c: "As this land enters, you may pay 2 life. If you don't, it enters
       # tapped." (shocklands; `Doppelgang.Turn.give_priority/2`).
@@ -1608,6 +1596,32 @@ defmodule Doppelgang.Oracle do
       :error -> throw({:unsupported, text})
     end
   end
+
+  # 614.1c: when a land enters untapped (see `Doppelgang.Card`). The entering land isn't on
+  # the battlefield, so every land counted is "other".
+  defp enters_unless(text) do
+    case condition(text) do
+      :your_turn ->
+        :unless_your_turn
+
+      {:control_at_least, n, requirement} ->
+        unless_other(:at_least, n, requirement, text)
+
+      {:not, {:control_at_least, n, requirement}} ->
+        unless_other(:at_most, n - 1, requirement, text)
+
+      condition ->
+        {:unless, condition}
+    end
+  end
+
+  defp unless_other(compare, n, {:permanent, [{:types, [:land]}, :another]}, _text),
+    do: {:unless_other, compare, n, :land}
+
+  defp unless_other(compare, n, {:permanent, [{:subtype, subtype}, :another]}, _text),
+    do: {:unless_other, compare, n, subtype}
+
+  defp unless_other(_compare, _n, _requirement, text), do: throw({:unsupported, text})
 
   # A static ability that affects objects (604.2): "~ gets +10/+10 as long as you control
   # ten or more lands", "During your turn, creatures you control with +1/+1 counters on

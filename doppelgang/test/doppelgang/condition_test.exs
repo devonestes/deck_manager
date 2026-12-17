@@ -25,4 +25,12 @@ defmodule Doppelgang.ConditionTest do
     {_, s} = put(s, second, "Island")
     assert Condition.holds?(s, {:opponent_controls, island}, first)
   end
+
+  test "a land that enters tapped unless a condition holds (614.1c)" do
+    {s, first, _second} = start()
+    card = %{enters_tapped: {:unless, {:control, {:permanent, [{:subtype, :swamp}]}}}}
+    assert Doppelgang.State.enters_tapped?(s, first, card)
+    {_, s} = put(s, first, "Swamp")
+    refute Doppelgang.State.enters_tapped?(s, first, card)
+  end
 end

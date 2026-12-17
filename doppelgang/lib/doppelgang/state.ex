@@ -272,6 +272,10 @@ defmodule Doppelgang.State do
   # A shockland enters untapped; its controller then chooses to pay the life or tap it.
   def enters_tapped?(_s, _p, %{enters_tapped: {:unless_pay_life, _}}), do: false
   def enters_tapped?(s, p, %{enters_tapped: :unless_your_turn}), do: p != s.active
+
+  def enters_tapped?(s, p, %{enters_tapped: {:unless, condition}}),
+    do: not Doppelgang.Condition.holds?(s, condition, p)
+
   def enters_tapped?(_s, _p, card), do: card.enters_tapped
 
   defp pay_life_or_tap(%{enters_tapped: {:unless_pay_life, n}}), do: n

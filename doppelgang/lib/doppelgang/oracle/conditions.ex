@@ -10,7 +10,7 @@ defmodule Doppelgang.Oracle.Conditions do
       condition := clause ("or" clause)*
       clause    := "you control" object ("or" object)*     (a/an/another)
                  | "you control no" object
-                 | "you control" N "or more" object
+                 | "you control" N ("or more" | "or fewer") object
                  | "an opponent controls" object
                  | "there are" N "or more" count        (cards in your graveyard)
                  | "there are" N "or more card types among cards in your graveyard"
@@ -119,6 +119,23 @@ defmodule Doppelgang.Oracle.Conditions do
         end
 
       {:ok, condition, rest}
+    else
+      _ -> :error
+    end
+  end
+
+  # "Unless you control two or fewer other lands": not n + 1 or more.
+  defp clause_of([
+         {:word, "you"},
+         {:word, "control"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "fewer"} | rest
+       ])
+       when is_integer(n) do
+    with {:ok, %Object{determiner: nil, plural: true} = object, rest} <- Object.parse(rest),
+         {:ok, requirement} <- Object.requirement(object) do
+      {:ok, {:not, {:control_at_least, n + 1, requirement}}, rest}
     else
       _ -> :error
     end
