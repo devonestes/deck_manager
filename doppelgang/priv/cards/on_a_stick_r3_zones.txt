@@ -122,3 +122,15 @@ Creature — Dragon 4/3
 Flash
 Flying
 When this creature enters, if you cast it, counter target spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard, then you may cast it without paying its mana cost.
+
+Aang, at the Crossroads {2}{G}{W}{U}
+Legendary Creature — Human Avatar Ally 3/3
+Flying
+When Aang enters, look at the top five cards of your library. You may put a creature card with mana value 4 or less from among them onto the battlefield. Put the rest on the bottom of your library in a random order.
+When another creature you control leaves the battlefield, transform Aang at the beginning of the next upkeep.
+//
+Aang, Destined Savior
+Legendary Creature — Avatar Ally 4/4
+Flying
+Land creatures you control have vigilance.
+At the beginning of combat on your turn, earthbend 2. (Target land you control becomes a 0/0 creature with haste that's still a land. Put two +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)

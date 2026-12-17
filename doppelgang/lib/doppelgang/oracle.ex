@@ -3073,6 +3073,12 @@ defmodule Doppelgang.Oracle do
 
   defp plain_clause(text, ctx) do
     cond do
+      # Earthbend N, a keyword action: "target land you control becomes a 0/0 creature with
+      # haste that's still a land", with N +1/+1 counters and a delayed triggered ability.
+      match = Regex.run(~r/^earthbend (\d+)$/, text) ->
+        {i, ctx} = object("target land you control", ctx)
+        emit(ctx, {:earthbend, String.to_integer(Enum.at(match, 1)), i})
+
       # Casting a card as the effect resolves (608.2g): "cast it without paying its mana
       # cost", "cast target nonland permanent card from that player's graveyard, and mana of
       # any type can be spent to cast that spell" (609.4b). `{:cast_card, which, pay}`.
@@ -3242,6 +3248,22 @@ defmodule Doppelgang.Oracle do
           do: throw({:unsupported, text})
 
         %{ctx | effects: kept ++ for({:exile, i} <- exiled, do: {kind, i})}
+
+      # 603.7: "Transform ~ at the beginning of the next upkeep", a delayed triggered
+      # ability; with no stated duration, it triggers only once (603.7b).
+      match = Regex.run(~r/^(.+) at the beginning of the next (upkeep|end step)$/, text) ->
+        [_, then, step] = match
+        inner = sentences([then], %{ctx | effects: [], targets: []})
+        step = if step == "upkeep", do: :upkeep, else: :end
+
+        trigger = %{
+          when: {:beginning, step, %{}},
+          targets: inner.targets,
+          effects: inner.effects,
+          once: true
+        }
+
+        emit(%{inner | effects: ctx.effects, targets: ctx.targets}, {:delayed, trigger})
 
       # 613.1d: "~ becomes a 2/2 Golem artifact creature until end of turn", "until end of
       # turn, ~ becomes a Dragon with base power and toughness 4/4, flying, and haste".

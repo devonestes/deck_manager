@@ -1559,6 +1559,14 @@ defmodule Doppelgang.Resolution do
         id = if which == :source_card, do: spell.ability.source, else: spell.ability.subject
 
         case s.last_known do
+          # "When it dies or is exiled, return it to the battlefield" (earthbend): from exile
+          # too.
+          %{^id => %{zone: :exile, id: card, object: %{owner: owner}}}
+          when elem(effect, 0) == :return_card ->
+            if Enum.any?(State.player(s, owner).exile, &(&1.id == card)),
+              do: apply_effect(s, effect, spell, {:card, owner, card}),
+              else: s
+
           %{^id => %{zone: :graveyard, id: card, object: %{owner: owner}}} ->
             if Enum.any?(State.player(s, owner).graveyard, &(&1.id == card)),
               do: apply_effect(s, effect, spell, {:card, owner, card}),
@@ -1672,6 +1680,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:pay_life, _n}), do: :you
   defp target_index({:move_counters, i}), do: i
   defp target_index({:provoke, i}), do: i
+  defp target_index({:earthbend, _n, i}), do: i
   defp target_index({:adapt, _n}), do: :source
   defp target_index({:untap, i}), do: i
   defp target_index({:attach, i}), do: i
@@ -1867,7 +1876,8 @@ defmodule Doppelgang.Resolution do
   end
 
   defp apply_effect(s, {:return_card, _, opts}, _spell, {:card, owner, id}) do
-    {o, s} = State.move(s, owner, :graveyard, id, :battlefield)
+    {^owner, zone} = State.locate(s, id)
+    {o, s} = State.move(s, owner, zone, id, :battlefield)
     counters = Map.merge(State.entering_counters(s, o), opts.counters, fn _, a, b -> a + b end)
 
     s
@@ -2218,10 +2228,19 @@ defmodule Doppelgang.Resolution do
 
   # 701.28a, 712.8: to transform a permanent, turn it over to its other face; it's the same
   # object.
-  defp apply_effect(s, {:transform}, _spell, {:permanent, id}) do
-    s
-    |> State.update_permanent(id, &%{&1 | card: other_face(&1.card)})
-    |> State.event({:transform, id})
+  #
+  # 701.28f: an ability of a permanent transforms it only if it hasn't transformed since the
+  # ability was put on the stack (a delayed one: since it was created).
+  defp apply_effect(s, {:transform}, spell, {:permanent, id}) do
+    since = spell.ability && Map.get(spell.ability, :since)
+
+    if since && Enum.member?(Enum.take(s.events, s.event_count - since), {:transform, id}) do
+      s
+    else
+      s
+      |> State.update_permanent(id, &%{&1 | card: other_face(&1.card)})
+      |> State.event({:transform, id})
+    end
   end
 
   # "Exile this Saga, then return it to the battlefield transformed under your control"
@@ -2522,14 +2541,42 @@ defmodule Doppelgang.Resolution do
   # 603.7c: a delayed triggered ability a resolving spell creates, for the rest of the turn
   # ("whenever a nontoken creature you control dies this turn", `Doppelgang.Triggers`).
   # Its source is the resolving spell, or the permanent whose ability created it.
+  #
+  # 603.7b: one with no stated duration (`once: true`, "at the beginning of the next
+  # upkeep") triggers only the next time its event happens, then is gone, whenever that is.
   defp apply_effect(s, {:delayed, trigger}, spell, {:player, p}),
     do:
-      State.add_effect(s, nil, %{
-        delayed: trigger,
-        player: p,
-        source: (spell.ability && spell.ability.source) || spell.id,
-        card: spell.card.name
-      })
+      delayed(
+        s,
+        [trigger],
+        p,
+        (spell.ability && spell.ability.source) || spell.id,
+        spell.card.name
+      )
+
+  # Earthbend N (a keyword action), "target land you control becomes a 0/0 creature with haste that's
+  # still a land. Put N +1/+1 counters on it. When it dies or is exiled, return it to the
+  # battlefield tapped." For as long as it's on the battlefield (611.2: no duration), and
+  # the delayed triggered ability once (603.7b), for the first of the two events.
+  defp apply_effect(s, {:earthbend, n, _}, spell, {:permanent, id}) do
+    land = State.permanent(s, id)
+    return = [{:return_card, :subject_card, %{tapped: true, counters: %{}}}]
+
+    whens =
+      for event <- [:dies, :exiled],
+          do: %{when: {event, :self, %{}}, targets: [], effects: return, once: true}
+
+    s
+    |> State.add_effect(id, %{
+      add_types: [:creature],
+      base: {0, 0},
+      keywords: [:haste],
+      until: :indefinite
+    })
+    |> add_counters(id, :p1p1, n)
+    |> delayed(whens, spell.controller, id, land.card.name)
+    |> State.event({:become, spell.card.name, id})
+  end
 
   # 701.46a: adapt N, if it has no +1/+1 counters.
   defp apply_effect(s, {:adapt, n}, spell, {:permanent, id}) do
@@ -3106,6 +3153,23 @@ defmodule Doppelgang.Resolution do
       {nil, %{^id => %{object: o}}} -> o.controller
       {nil, _} -> nil
     end
+  end
+
+  # Delayed triggered abilities (603.7) waiting in the state's effects, created now: `since`
+  # (for 701.28f), and a `group` shared by those that are one ability with several events,
+  # all gone once one of them triggers.
+  defp delayed(s, triggers, p, source, name) do
+    group = s.next_id
+
+    Enum.reduce(triggers, %{s | next_id: s.next_id + 1}, fn trigger, s ->
+      State.add_effect(s, nil, %{
+        delayed: Map.put(trigger, :since, s.event_count),
+        player: p,
+        source: source,
+        card: name,
+        group: group
+      })
+    end)
   end
 
   defp graveyard_owner(s, id),

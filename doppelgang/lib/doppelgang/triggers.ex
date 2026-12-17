@@ -97,6 +97,8 @@ defmodule Doppelgang.Triggers do
         })
       )
 
+    s = drop_fired(s, triggered)
+    triggered = Enum.map(triggered, &Map.delete(&1, :delayed_group))
     if triggered == [], do: s, else: %{s | triggered: s.triggered ++ triggered}
   end
 
@@ -337,6 +339,7 @@ defmodule Doppelgang.Triggers do
 
   # 603.7c: "whenever a nontoken creature you control dies this turn", from a resolved
   # spell (`%{delayed: trigger}` in the state's effects).
+  # A once-only one (603.7b) is gone once it triggers (see `detect/1`).
   defp delayed(s) do
     for %{delayed: t, player: player} = e <- s.effects do
       %{
@@ -345,15 +348,26 @@ defmodule Doppelgang.Triggers do
         card: e.card,
         triggers: [t],
         attached_to: nil,
-        only_self: false
+        only_self: false,
+        group: Map.get(e, :group)
       }
     end
+  end
+
+  # The groups of once-only delayed triggered abilities that triggered.
+  defp drop_fired(s, triggered) do
+    fired = for %{delayed_group: g} <- triggered, g != nil, into: MapSet.new(), do: g
+
+    if MapSet.size(fired) == 0,
+      do: s,
+      else: %{s | effects: Enum.reject(s.effects, &(Map.get(&1, :group) in fired))}
   end
 
   defp fire(l, t, occurrence) do
     {_, _, opts} = t.when
     card = if is_binary(l.card), do: Card.get_any(l.card), else: l.card
     a = ability(l.controller, l.id, card, t)
+    a = if Map.get(t, :once), do: Map.put(a, :delayed_group, Map.get(l, :group)), else: a
 
     a =
       case Map.get(occurrence.info, :amount) do
@@ -382,6 +396,7 @@ defmodule Doppelgang.Triggers do
       opts?(s, opts, occurrence.info, l)
   end
 
+  defp subject?(_s, step, :beginning, %{info: %{step: now}}, _l), do: step == now
   defp subject?(_s, :self, _event, %{id: id}, l), do: id != nil and id == l.id
   defp subject?(_s, :attached, _event, %{id: id}, l), do: id != nil and id == l.attached_to
   defp subject?(_s, :you, _event, %{player: p}, l), do: p == l.controller
@@ -472,7 +487,13 @@ defmodule Doppelgang.Triggers do
     do: [left(s, id, name, owner, [:dies, :leaves, :put_into_graveyard], nil)]
 
   defp occurrences(s, {:leaves, owner, name, id, to}) do
-    events = if to == :graveyard, do: [:leaves, :put_into_graveyard], else: [:leaves]
+    events =
+      case to do
+        :graveyard -> [:leaves, :put_into_graveyard]
+        :exile -> [:leaves, :exiled]
+        _ -> [:leaves]
+      end
+
     [left(s, id, name, owner, events, nil)]
   end
 
@@ -623,6 +644,9 @@ defmodule Doppelgang.Triggers do
         [%{occurrence([:exploits], nil, %{}) | id: source, extra: [self]}]
     end
   end
+
+  # "At the beginning of the next upkeep" (a delayed triggered ability, 603.7).
+  defp occurrences(_s, {:step, step}), do: [occurrence([:beginning], nil, %{step: step})]
 
   defp occurrences(_s, _event), do: []
 
@@ -867,6 +891,8 @@ defmodule Doppelgang.Triggers do
         effects: t.trigger.effects,
         targets: t.trigger.targets,
         condition: Map.get(t.trigger, :condition),
+        # 701.28f: when it was put on the stack, or when it was created if it's delayed.
+        since: Map.get(t.trigger, :since, s.event_count),
         subject: Map.get(t, :subject),
         amount: Map.get(t, :amount),
         modes: Map.get(t.trigger, :modes)
