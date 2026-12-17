@@ -29,6 +29,9 @@ defmodule Doppelgang.Card do
   with `once: true` only once each turn (602.5b).
   `ward` is the cost of its ward ability (702.21), if it has one.
 
+  `cda: {[:power] or [:power, :toughness], amount}`: a characteristic-defining
+  ability (604.3) setting a "*" power (and toughness) to an amount, as for an
+  effect's X (`Doppelgang.Characteristics`).
   `opponents_cant_cast:
   :your_turn`: its controller's opponents can't cast spells during its
   controller's turn.
@@ -299,7 +302,8 @@ defmodule Doppelgang.Card do
     opponents_cant_cast: nil,
     impending: nil,
     impended: false,
-    flash_for: []
+    flash_for: [],
+    cda: nil
   ]
 
   defstruct @fields

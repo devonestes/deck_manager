@@ -77,7 +77,7 @@ defmodule Doppelgang.Characteristics do
   """
   def power_toughness(game, %Object{card: card} = o) do
     effects = effects_on(game, o)
-    {power, toughness} = base(effects, {card.power || 0, card.toughness || 0})
+    {power, toughness} = base(effects, cda(game, o, {card.power || 0, card.toughness || 0}))
     counters = Map.get(o.counters, :p1p1, 0) - Map.get(o.counters, :m1m1, 0)
     # A -0/-1 counter (122.1a).
     toughness = toughness - Map.get(o.counters, :m0m1, 0)
@@ -86,6 +86,35 @@ defmodule Doppelgang.Characteristics do
       {p + Map.get(e, :power, 0), t + Map.get(e, :toughness, 0)}
     end)
   end
+
+  # 613.4a: a characteristic-defining ability sets power (and toughness) first, in layer
+  # 7a. It counts permanents by printed type, so that this doesn't ask what statics make
+  # something (as `affects?/4`).
+  defp cda(_game, %Object{card: %{cda: nil}}, printed), do: printed
+
+  defp cda(game, %Object{card: %{cda: {which, amount}}} = o, {power, toughness}) do
+    n = cda_amount(game, o, amount)
+
+    {if(:power in which, do: n, else: power), if(:toughness in which, do: n, else: toughness)}
+  end
+
+  # 700.5: devotion, each coloured symbol (hybrid ones too) in the mana costs of permanents
+  # its controller controls.
+  defp cda_amount(game, o, {:devotion, colour}) do
+    for p <- game.battlefield,
+        p.controller == o.controller,
+        symbol <- p.card.mana_cost,
+        symbol == colour or (is_tuple(symbol) and colour in Tuple.to_list(symbol)),
+        reduce: 0,
+        do: (n -> n + 1)
+  end
+
+  defp cda_amount(game, o, {:count, {:permanent, [{:types, types}, {:controller, :you}]}}),
+    do:
+      Enum.count(
+        game.battlefield,
+        &(&1.controller == o.controller and Enum.any?(types, fn t -> t in &1.card.types end))
+      )
 
   defp base(effects, printed) do
     Enum.reduce(effects, printed, fn
@@ -334,7 +363,9 @@ defmodule Doppelgang.Characteristics do
 
   # "Gets +1/+1 for each creature card in your graveyard", "gets -1/-1 for each card in your
   # hand": times the cards in that zone of the source's controller. A player's view has
-  # only the size of an opponent's hand.
+  # only the size of an opponent's hand. "For each other artifact you control": times its
+  # controller's permanents of that printed type, so that this doesn't ask what statics
+  # make something.
   defp per_card(%{per_card: {zone, types}} = static, game, a) do
     n =
       case Map.fetch!(game.players[a.controller], zone) do
@@ -344,6 +375,17 @@ defmodule Doppelgang.Characteristics do
         cards ->
           Enum.count(cards, &(types == :any or Enum.any?(types, fn t -> t in &1.card.types end)))
       end
+
+    %{static | power: static.power * n, toughness: static.toughness * n}
+  end
+
+  defp per_card(%{per_permanent: {type, whose}} = static, game, a) do
+    n =
+      Enum.count(
+        game.battlefield,
+        &(&1.controller == a.controller and type in &1.card.types and
+            (whose == :all or &1.id != a.id))
+      )
 
     %{static | power: static.power * n, toughness: static.toughness * n}
   end

@@ -96,13 +96,16 @@ defmodule Doppelgang.Damage do
 
   # 615: prevented damage isn't dealt. 702.16e: protection prevents damage from sources
   # with its quality. "Prevent all combat damage that would be dealt to and dealt by this
-  # creature" (`:no_combat_damage`). "Prevent all damage that sources of the color of your
+  # creature" (`:no_combat_damage`), "that would be dealt to this creature"
+  # (`:no_combat_damage_to`). "Prevent all damage that sources of the color of your
   # choice would deal this turn": an effect with no object, `%{prevent: quality}`.
   defp prevented?(s, source, permanent, kind) do
     (permanent != nil and Characteristics.protected_from?(s, permanent, source)) or
       (kind == :combat_damage and
          (Characteristics.has?(s, source, :no_combat_damage) or
-            (permanent != nil and Characteristics.has?(s, permanent, :no_combat_damage)))) or
+            (permanent != nil and
+               (Characteristics.has?(s, permanent, :no_combat_damage) or
+                  Characteristics.has?(s, permanent, :no_combat_damage_to))))) or
       Enum.any?(s.effects, fn e ->
         e.object == nil and Characteristics.has_quality?(s, source, Map.get(e, :prevent))
       end)

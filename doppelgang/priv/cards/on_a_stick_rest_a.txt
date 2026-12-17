@@ -1,0 +1,36 @@
+# On a Stick cards (on_a_stick_rest_a), laid out like priv/cards.txt.
+
+Cruel Celebrant {W}{B}
+Creature — Vampire 1/2
+Whenever this creature or another creature or planeswalker you control dies, each opponent loses 1 life and you gain 1 life.
+
+Diamond Weapon {7}{G}{G}
+Legendary Artifact Creature — Elemental 8/8
+This spell costs {1} less to cast for each permanent card in your graveyard.
+Reach
+Immune — Prevent all combat damage that would be dealt to Diamond Weapon.
+
+Grim Lavamancer {R}
+Creature — Human Wizard 1/1
+{R}, {T}, Exile two cards from your graveyard: This creature deals 2 damage to any target.
+
+Iron Man, Master of Machines {2}{U}{R}
+Legendary Artifact Creature — Human Hero 1/4
+Flying, vigilance
+Iron Man gets +1/+0 for each other artifact you control.
+Whenever Iron Man attacks, if an artifact entered the battlefield under your control this turn, draw a card.
+
+Kessig Cagebreakers {4}{G}
+Creature — Human Rogue 3/4
+Whenever this creature attacks, create a 2/2 green Wolf creature token that's tapped and attacking for each creature card in your graveyard.
+
+Magmakin Artillerist {2}{R}
+Creature — Elemental Pirate 1/4
+Whenever you discard one or more cards, this creature deals that much damage to each opponent.
+Cycling {1}{R} ({1}{R}, Discard this card: Draw a card.)
+When you cycle this card, it deals 1 damage to each opponent.
+
+Master of Etherium {2}{U}
+Artifact Creature — Vedalken Wizard */*
+Master of Etherium's power and toughness are each equal to the number of artifacts you control.
+Other artifact creatures you control get +1/+1.

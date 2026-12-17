@@ -24,6 +24,8 @@ defmodule Doppelgang.Condition do
       `{:x_at_least, n}`: its X was n or more
     * `:creature_died_this_turn` (morbid), `:you_attacked_this_turn` (raid),
       `:opponent_lost_life_this_turn`, `:another_creature_entered_this_turn`,
+      `{:entered_this_turn, type}` (a permanent of that card type entered under
+      their control),
       `:cast_noncreature_this_turn` ("you've cast a noncreature spell this turn")
     * `{:opponent_life_at_most, n}`: an opponent has n or less life
     * `:cast_in_your_main_phase`: the spell was cast during its controller's
@@ -132,6 +134,16 @@ defmodule Doppelgang.Condition do
     Enum.any?(this_turn(game), fn
       {kind, ^player, name, id} when kind in [:enters, :create_token, :put_onto_battlefield] ->
         id != source and Card.creature?(Card.get_any(name))
+
+      _ ->
+        false
+    end)
+  end
+
+  def holds?(game, {:entered_this_turn, type}, player, _object) do
+    Enum.any?(this_turn(game), fn
+      {kind, ^player, name, _id} when kind in [:enters, :create_token, :put_onto_battlefield] ->
+        type in Card.get_any(name).types
 
       _ ->
         false

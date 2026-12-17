@@ -216,6 +216,10 @@ defmodule Doppelgang.Combat do
       :artifact in Characteristics.types(game, blocker) or
         :B in Characteristics.colours(game, blocker)
 
+  # "Can't be blocked by creatures with power 2 or greater".
+  defp evaded?(game, {:cant_be_blocked_by_power, n}, blocker, _blocking),
+    do: Characteristics.power(game, blocker) < n
+
   defp evaded?(_game, _keyword, _blocker, _blocking), do: true
 
   # 509.1a: each creature blocks one attacker, or one more with "can block an additional

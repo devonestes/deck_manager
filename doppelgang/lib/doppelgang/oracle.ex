@@ -317,6 +317,11 @@ defmodule Doppelgang.Oracle do
           {card, tokens}
         end
 
+      {stars, card} = Map.pop(card, :stars, [])
+
+      if stars != [] and elem(Map.get(card, :cda, {[], nil}), 0) != stars,
+        do: throw({:unsupported, "*"})
+
       {:ok, Map.update(card, :abilities, intrinsic(card), &(intrinsic(card) ++ &1)), tokens}
     catch
       {:unsupported, text} -> {:error, name, text}
@@ -452,7 +457,8 @@ defmodule Doppelgang.Oracle do
   end
 
   defp type_line(line) do
-    [_, types, power, toughness | _] = Regex.run(~r/^(.+?)(?: (\d+)\/(\d+))?$/, line) ++ ["", ""]
+    [_, types, power, toughness | _] =
+      Regex.run(~r/^(.+?)(?: (\d+|\*)\/(\d+|\*))?$/, line) ++ ["", ""]
 
     {main, sub} =
       case String.split(types, " — ") do
@@ -462,10 +468,17 @@ defmodule Doppelgang.Oracle do
 
     {supertypes, types} = main |> words() |> Enum.split_with(&Map.has_key?(@supertypes, &1))
 
+    # 208.2a: a "*" is a characteristic-defining ability's number (0 until one sets it, and
+    # an error if no line of the card does, see `parse_face/1`).
+    stars = for {"*", which} <- [{power, :power}, {toughness, :toughness}], do: which
+    int = fn n -> if n == "*", do: 0, else: String.to_integer(n) end
+
     pt =
-      if power == "",
-        do: %{},
-        else: %{power: String.to_integer(power), toughness: String.to_integer(toughness)}
+      cond do
+        power == "" -> %{}
+        stars == [] -> %{power: int.(power), toughness: int.(toughness)}
+        true -> %{power: int.(power), toughness: int.(toughness), stars: stars}
+      end
 
     Map.merge(pt, %{
       supertypes: Enum.map(supertypes, &known(@supertypes, &1, "supertype")),
@@ -779,6 +792,34 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^~ can't be blocked by (\w+) creatures\.$/, line) ->
         colour = known(@colours, Enum.at(match, 1), "colour")
         {add(card, :keywords, [{:cant_be_blocked_by, colour}]), spell_text, tokens}
+
+      match = Regex.run(~r/^~ can't be blocked by creatures with power (\d+) or greater\.$/, line) ->
+        n = String.to_integer(Enum.at(match, 1))
+        {add(card, :keywords, [{:cant_be_blocked_by_power, n}]), spell_text, tokens}
+
+      # 615: "Prevent all combat damage that would be dealt to this creature."
+      line == "Prevent all combat damage that would be dealt to ~." ->
+        {add(card, :keywords, [:no_combat_damage_to]), spell_text, tokens}
+
+      # 604.3, 613.4a: a characteristic-defining ability, "~'s power is equal to your
+      # devotion to red", "~'s power and toughness are each equal to the number of
+      # artifacts you control" (`Doppelgang.Characteristics`).
+      match =
+          Regex.run(
+            ~r/^~'s (power|power and toughness) (?:is|are each) equal to (.+)\.$/,
+            line
+          ) ->
+        which = if Enum.at(match, 1) == "power", do: [:power], else: [:power, :toughness]
+
+        # Only amounts `Doppelgang.Characteristics` counts without asking what statics do.
+        amount =
+          case amount(Enum.at(match, 2)) do
+            {:devotion, _} = amount -> amount
+            {:count, {:permanent, [{:types, _}, {:controller, :you}]}} = amount -> amount
+            _ -> throw({:unsupported, line})
+          end
+
+        {Map.put(card, :cda, {which, amount}), spell_text, tokens}
 
       line == "~ can't be blocked." ->
         {add(card, :keywords, [:unblockable]), spell_text, tokens}
@@ -1404,8 +1445,17 @@ defmodule Doppelgang.Oracle do
               [_] ->
                 Map.put(static, :per_card, {:graveyard, :any})
 
+              # "For each other artifact you control": times those permanents, by printed
+              # type (`Doppelgang.Characteristics`).
               nil ->
-                throw({:unsupported, "for each " <> per_each})
+                case Regex.run(~r/^(other )?(\w+) you control$/, per_each) do
+                  [_, other, type] ->
+                    whose = if other == "", do: :all, else: :other
+                    Map.put(static, :per_permanent, {known(@types, type, "card type"), whose})
+
+                  nil ->
+                    throw({:unsupported, "for each " <> per_each})
+                end
             end
         end
 
@@ -1629,6 +1679,11 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^an opponent lost #{@number} or more life this turn$/, text) ->
         {:opponent_lost_life_at_least, number(Enum.at(match, 1))}
 
+      # "If an artifact entered the battlefield under your control this turn".
+      match =
+          Regex.run(~r/^an? (\w+) entered the battlefield under your control this turn$/, text) ->
+        {:entered_this_turn, known(@types, Enum.at(match, 1), "card type")}
+
       text in ["you haven't cast a spell this turn", "you didn't cast a spell this turn"] ->
         {:not, :cast_spell_this_turn}
 
@@ -1790,7 +1845,11 @@ defmodule Doppelgang.Oracle do
       event == "enchanted creature becomes tapped or is dealt damage" ->
         %{it: :subject}
 
-      event in ["~ is dealt damage", "enchanted creature deals damage"] ->
+      event in [
+        "~ is dealt damage",
+        "enchanted creature deals damage",
+        "you discard one or more cards"
+      ] ->
         %{event_amount: true}
 
       true ->
@@ -1824,6 +1883,8 @@ defmodule Doppelgang.Oracle do
   defp events("you draw a card"), do: [:you_draw]
   defp events("you discard a card"), do: [:you_discard]
   defp events("you cycle or discard another card"), do: [:you_discard]
+  # Once for all the cards discarded at once, "that much" their number.
+  defp events("you discard one or more cards"), do: [:you_discard_one_or_more]
   # Landfall (an ability word, 207.2c).
   defp events("a land you control enters"), do: [{:yours_enters, [:land]}]
   defp events("you cycle ~"), do: [:cycle]
@@ -1841,12 +1902,18 @@ defmodule Doppelgang.Oracle do
   defp events("you sacrifice another Eldrazi"),
     do: [{:you_sacrifice_another, {:subtype, :eldrazi}}]
 
-  # "Whenever this creature or another Dragon you control enters".
+  # "Whenever this creature or another Dragon you control enters". "Whenever this creature
+  # or another creature or planeswalker you control dies": planeswalkers aren't in the
+  # engine.
   defp events("~ or another " <> rest = event) do
     case Regex.run(~r/^([A-Z]\w+) you control enters$/, rest) do
       [_, subtype] ->
         subtype = known(@subtypes, String.downcase(subtype), "subtype")
         [:enters, {:another_creature_enters, {:subtype, subtype}}]
+
+      nil
+      when rest in ["creature you control dies", "creature or planeswalker you control dies"] ->
+        [:dies, :another_creature_you_control_dies]
 
       nil ->
         throw({:unsupported, event})
@@ -1975,8 +2042,9 @@ defmodule Doppelgang.Oracle do
       part == "Discard a creature card" ->
         {:discard_a, :creature}
 
-      # Escape: "Exile three other cards from your graveyard".
-      match = Regex.run(~r/^Exile #{@number} other cards from your graveyard$/, part) ->
+      # Escape: "Exile three other cards from your graveyard"; "Exile two cards from your
+      # graveyard" (never the card itself, which isn't there).
+      match = Regex.run(~r/^Exile #{@number} (?:other )?cards from your graveyard$/, part) ->
         List.duplicate({:exile_a, :other_card}, number(Enum.at(match, 1)))
 
       match = Regex.run(~r/^Pay (\d+) life$/, part) ->
@@ -2223,6 +2291,12 @@ defmodule Doppelgang.Oracle do
       text == "the number of opponents you attacked this turn" ->
         {:if, :you_attacked_this_turn, 1}
 
+      match = Regex.run(~r/^the number of (?:(\w+) )?cards in your graveyard$/, text) ->
+        case match do
+          [_, type] -> {:graveyard_cards, [known(@types, type, "card type")]}
+          [_] -> {:graveyard_cards, :any}
+        end
+
       match = Regex.run(~r/^the number of creatures you control with power (\d+) or less$/, text) ->
         n = String.to_integer(Enum.at(match, 1))
         {:count, {:creature, [{:controller, :you}, {:max_power, n}]}}
@@ -2244,6 +2318,11 @@ defmodule Doppelgang.Oracle do
         [_, a, b] = match
         {:graveyard_cards, for(t <- [a, b], do: known(@types, t, "card type"))}
 
+      # 110.4b: a permanent card is an artifact, creature, enchantment or land card
+      # (planeswalkers and battles aren't in the engine).
+      text == "for each permanent card in your graveyard" ->
+        {:graveyard_cards, [:artifact, :creature, :enchantment, :land]}
+
       text == "for each creature you attacked with this turn" ->
         :attacked_with
 
@@ -2264,6 +2343,9 @@ defmodule Doppelgang.Oracle do
 
       "creatures" ->
         {:creature, filters}
+
+      plural when plural in ["artifacts", "enchantments", "lands"] ->
+        {:permanent, [{:types, [known(@types, singular(plural), "card type")]} | filters]}
 
       plural ->
         subtype = plural |> String.replace_suffix("s", "") |> String.downcase()
@@ -3620,10 +3702,22 @@ defmodule Doppelgang.Oracle do
         ctx
 
       # "Create a 2/2 green Spider creature token with reach for each counter on ~": that
-      # many, counted as it resolves (or as ~ last existed, 608.2h).
-      match = Regex.run(~r/^create an? (.+? token(?: with .+?)?) for each counter on ~$/, text) ->
-        inner = clause("create X " <> Enum.at(match, 1), %{ctx | effects: []})
-        %{inner | effects: ctx.effects ++ replace_x(inner.effects, {:source_counters, :any})}
+      # many, counted as it resolves (or as ~ last existed, 608.2h). "Create a 2/2 green Wolf
+      # creature token that's tapped and attacking for each creature card in your graveyard".
+      match =
+          Regex.run(
+            ~r/^create an? (.+? token(?: with .+?| that's tapped and attacking)?) for each (counter on ~|\w+ card in your graveyard)$/,
+            text
+          ) ->
+        [_, tokens, per_each] = match
+
+        amount =
+          if per_each == "counter on ~",
+            do: {:source_counters, :any},
+            else: amount("the number of #{String.replace(per_each, "card", "cards")}")
+
+        inner = clause("create X " <> tokens, %{ctx | effects: []})
+        %{inner | effects: ctx.effects ++ replace_x(inner.effects, amount)}
 
       # "create X tapped 1/1 green Squirrel creature tokens": they enter tapped.
       match = Regex.run(~r/^create #{@number} tapped (.+)$/, text) ->
