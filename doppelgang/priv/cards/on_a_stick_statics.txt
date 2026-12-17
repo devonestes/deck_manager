@@ -96,3 +96,14 @@ Legendary Creature — Elf Shaman 4/4
 Flash (You may cast this spell any time you could cast an instant.)
 You may cast green creature spells as though they had flash.
 
+Professional Face-Breaker {2}{R}
+Creature — Human Warrior 2/3
+Menace
+Whenever one or more creatures you control deal combat damage to a player, create a Treasure token.
+Sacrifice a Treasure: Exile the top card of your library. You may play that card this turn.
+
+Prosperous Thief {2}{U}
+Creature — Human Ninja 3/2
+Ninjutsu {1}{U} ({1}{U}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)
+Whenever one or more Ninja or Rogue creatures you control deal combat damage to a player, create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+

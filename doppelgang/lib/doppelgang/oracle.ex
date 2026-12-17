@@ -1679,6 +1679,25 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # "Whenever one or more Ninja or Rogue creatures you control deal combat damage to a
+  # player": once for all those that deal it at once (510.2).
+  defp events("one or more " <> what = event) do
+    case Regex.run(~r/^(?:(.+) )?creatures you control deal combat damage to a player$/, what) do
+      [_, subtypes] ->
+        subtypes =
+          for t <- String.split(subtypes, ~r/,? or |, /),
+              do: known(@subtypes, String.downcase(t), "subtype")
+
+        [{:one_or_more_yours_deal_combat_damage_to_player, {:creature, [{:subtypes, subtypes}]}}]
+
+      [_] ->
+        [{:one_or_more_yours_deal_combat_damage_to_player, :creature}]
+
+      nil ->
+        throw({:unsupported, event})
+    end
+  end
+
   # "Whenever an artifact creature you control deals combat damage to a player": each one
   # that does.
   defp events("an " <> what = event) do

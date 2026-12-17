@@ -299,4 +299,30 @@ defmodule Doppelgang.OnAStickStaticsTest do
     assert {:cast, bears} in options(s)
     refute {:cast, nighthawk} in options(s)
   end
+
+  describe "one or more creatures dealing combat damage" do
+    defp treasures(s, p), do: Enum.count(names(s, p), &(&1 =~ "Treasure"))
+
+    test "Professional Face-Breaker makes one Treasure for all the creatures that connect" do
+      {s, first, second} = start()
+      {breaker, s} = put(s, first, "Professional Face-Breaker")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      s = s |> to_attacks() |> attack([breaker, bears]) |> finish_combat() |> resolve()
+      assert life(s, second) == 16
+      assert treasures(s, first) == 1
+    end
+
+    test "Prosperous Thief counts only Ninjas and Rogues" do
+      {s, first, _second} = start()
+      {_thief, s} = put(s, first, "Prosperous Thief")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      s = s |> to_attacks() |> attack([bears]) |> finish_combat() |> resolve()
+      assert treasures(s, first) == 0
+
+      {s, first, _second} = start()
+      {thief, s} = put(s, first, "Prosperous Thief")
+      s = s |> to_attacks() |> attack([thief]) |> finish_combat() |> resolve()
+      assert treasures(s, first) == 1
+    end
+  end
 end

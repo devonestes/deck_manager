@@ -559,13 +559,23 @@ defmodule Doppelgang.Triggers do
 
   # "Whenever an artifact creature you control deals combat damage to a player", for a
   # creature still on the battlefield.
+  # "Whenever one or more creatures you control deal combat damage to a player": once for
+  # all the combat damage dealt at once (`merge_once/1`).
   defp yours_dealt_combat_damage(s, p, dealer) do
     for o <- s.battlefield,
         o.controller == p,
-        %{when: {:yours_deal_combat_damage_to_player, requirement}} = t <-
-          Characteristics.triggers(s, o),
-        Target.matches?(s, dealer, requirement, p),
-        do: p |> ability(o.id, o.card, t) |> Map.put(:subject, dealer.id)
+        %{when: {kind, requirement}} = t <- Characteristics.triggers(s, o),
+        kind in [
+          :yours_deal_combat_damage_to_player,
+          :one_or_more_yours_deal_combat_damage_to_player
+        ],
+        Target.matches?(s, dealer, requirement, p) do
+      a = ability(p, o.id, o.card, t)
+
+      if kind == :yours_deal_combat_damage_to_player,
+        do: Map.put(a, :subject, dealer.id),
+        else: Map.put(a, :once, {:one_or_more, o.id, t})
+    end
   end
 
   # Landfall: "whenever a land you control enters", the land itself included.
