@@ -1512,6 +1512,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:regenerate, i}), do: i
   defp target_index({:become, _changes, i}), do: i
   defp target_index({:gain_control, i}), do: i
+  defp target_index({:gain_control_while, i}), do: i
   defp target_index({:detain, i}), do: i
   defp target_index({:station}), do: :source
   defp target_index({:prevent_from, _quality}), do: nil
@@ -1584,16 +1585,17 @@ defmodule Doppelgang.Resolution do
 
   # 613.1b: control until end of turn (`Doppelgang.Turn.finish_cleanup/1` gives it back).
   # 302.6: its new controller hasn't controlled it since their turn began.
-  defp apply_effect(s, {:gain_control, _}, spell, {:permanent, id}) do
-    o = State.permanent(s, id)
+  defp apply_effect(s, {:gain_control, _}, spell, {:permanent, id}),
+    do: gain_control(s, spell, id, %{})
 
-    if o.controller == spell.controller do
-      s
-    else
-      %{s | effects: s.effects ++ [%{object: id, control: o.controller}]}
-      |> State.update_permanent(id, &%{&1 | controller: spell.controller, summoning_sick: true})
-      |> State.event({:gain_control, spell.controller, id})
-    end
+  # 611.2b: for as long as the source remains on the battlefield (`State.leave_battlefield/4`
+  # gives it back); if it has already left, the effect does nothing.
+  defp apply_effect(s, {:gain_control_while, _}, spell, {:permanent, id}) do
+    source = spell.ability && spell.ability.source
+
+    if State.permanent(s, source),
+      do: gain_control(s, spell, id, %{until: {:leaves, source}}),
+      else: s
   end
 
   # 701.35a: detain, until its controller's next turn.
@@ -2772,6 +2774,18 @@ defmodule Doppelgang.Resolution do
   defp every(s, requirement, spell) do
     source = spell.ability && spell.ability.source
     for o <- s.battlefield, Target.matches?(s, o, requirement, spell.controller, source), do: o
+  end
+
+  defp gain_control(s, spell, id, duration) do
+    o = State.permanent(s, id)
+
+    if o.controller == spell.controller do
+      s
+    else
+      %{s | effects: s.effects ++ [Map.merge(%{object: id, control: o.controller}, duration)]}
+      |> State.update_permanent(id, &%{&1 | controller: spell.controller, summoning_sick: true})
+      |> State.event({:gain_control, spell.controller, id})
+    end
   end
 
   # The time a counter was put on (613.7, for a keyword counter's ability).

@@ -11,6 +11,8 @@ defmodule Doppelgang.Oracle.Effect do
                   | "until end of turn" "," subject predicate
                   | "the owner of" object "puts it on their choice of the top or
                     bottom of their library"
+                  | "gain control of" object ["until end of turn"
+                    | "for as long as ~ remains on the battlefield"]
                   | "create" N ["tapped"] token ["that's" | "that are" "tapped and attacking"]
       token      := P/T colour* subtype+ ["artifact" | "enchantment"] "creature"
                     ("token" | "tokens") ["with" (keywords | quoted-ability)]
@@ -68,7 +70,8 @@ defmodule Doppelgang.Oracle.Effect do
   * `keywords`: keywords gained
   * `damage`: `[{amount, recipient}]`, `amount` an integer, `:x` or
     `:that_much`
-  * `duration`: `:end_of_turn` or nil
+  * `duration`: `:end_of_turn`, `:source_leaves` ("until ~ leaves the
+    battlefield", "for as long as ~ remains on the battlefield") or nil
   * `cost`: the mana for `:counter_unless_pays`, as in a mana cost (`:X` for X)
   * `token`: for `:create`, the tokens' `%{power:, toughness:, colours:,
     subtypes:, types:, keywords:, quote:}` (`quote` the index of a quoted
@@ -238,10 +241,17 @@ defmodule Doppelgang.Oracle.Effect do
     end
   end
 
-  # 613.1b: "gain control of target creature until end of turn".
+  # 613.1b: "gain control of target creature until end of turn", "... for as long as ~
+  # remains on the battlefield" (611.2b).
   defp effect([{:word, "gain"}, {:word, "control"}, {:word, "of"} | rest]) do
-    with {:ok, object, rest} <- object(rest),
-         do: until_end_of_turn(%__MODULE__{verb: :gain_control, object: object}, rest)
+    with {:ok, object, rest} <- object(rest) do
+      effect = %__MODULE__{verb: :gain_control, object: object}
+
+      case while_on_battlefield(rest) do
+        {:ok, rest} -> {:ok, %{effect | duration: :source_leaves}, rest}
+        :error -> until_end_of_turn(effect, rest)
+      end
+    end
   end
 
   # 122.8: "remove a -1/-1 counter from ~".
@@ -529,6 +539,22 @@ defmodule Doppelgang.Oracle.Effect do
     do: {:ok, %__MODULE__{verb: :reveal_hand, subject: subject}, rest}
 
   defp player_predicate(_subject, _verb, _rest), do: :error
+
+  # 611.2b: "for as long as ~ remains on the battlefield".
+  defp while_on_battlefield([
+         {:word, "for"},
+         {:word, "as"},
+         {:word, "long"},
+         {:word, "as"},
+         :self,
+         {:word, "remains"},
+         {:word, "on"},
+         {:word, "the"},
+         {:word, "battlefield"} | rest
+       ]),
+       do: {:ok, rest}
+
+  defp while_on_battlefield(_), do: :error
 
   defp until_end_of_turn(effect, [
          {:word, "until"},

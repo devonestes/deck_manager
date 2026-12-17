@@ -3325,10 +3325,13 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  # 613.1b: "gain control of target creature until end of turn".
-  defp verb_effect(%Effect{verb: :gain_control, duration: :end_of_turn} = effect, text, ctx) do
+  # 613.1b: "gain control of target creature until end of turn", or for as long as the
+  # source remains on the battlefield (611.2b).
+  defp verb_effect(%Effect{verb: :gain_control, duration: duration} = effect, text, ctx)
+       when duration in [:end_of_turn, :source_leaves] do
     case acted_on(effect.object, ctx, text) do
-      {:ok, what, ctx} -> emit(ctx, {:gain_control, what})
+      {:ok, what, ctx} when duration == :end_of_turn -> emit(ctx, {:gain_control, what})
+      {:ok, what, ctx} -> emit(ctx, {:gain_control_while, what})
       _ -> nil
     end
   end

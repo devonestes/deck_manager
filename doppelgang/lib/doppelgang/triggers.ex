@@ -456,7 +456,13 @@ defmodule Doppelgang.Triggers do
     do: [left(s, id, name, owner, [:dies, :leaves, :put_into_graveyard], nil)]
 
   defp occurrences(s, {:leaves, owner, name, id, to}) do
-    events = if to == :graveyard, do: [:leaves, :put_into_graveyard], else: [:leaves]
+    events =
+      case to do
+        :graveyard -> [:leaves, :put_into_graveyard]
+        :exile -> [:leaves, :exiled]
+        _ -> [:leaves]
+      end
+
     [left(s, id, name, owner, events, nil)]
   end
 

@@ -8,3 +8,13 @@ Legendary Creature — Human Advisor 2/3
 Deathtouch
 At the beginning of your end step, investigate for each opponent who lost life this turn.
 Whenever a Clue you control is put into a graveyard from the battlefield, create a 1/1 white and black Spirit creature token with flying. This ability triggers only once each turn.
+
+Sower of Temptation {2}{U}{U}
+Creature — Faerie Wizard 2/2
+Flying
+When this creature enters, gain control of target creature for as long as this creature remains on the battlefield.
+
+Soulherder {1}{W}{U}
+Creature — Spirit 1/1
+Whenever a creature is exiled from the battlefield, put a +1/+1 counter on this creature.
+At the beginning of your end step, you may exile another target creature you control, then return that card to the battlefield under its owner's control.

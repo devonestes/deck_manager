@@ -181,12 +181,13 @@ defmodule Doppelgang.Turn do
   everyone passes, there's another cleanup step.
   """
   #
-  # Effects that last "until your next turn" (detain) stay until that turn begins. Control
+  # Effects that last "until your next turn" (detain) stay until that turn begins, those
+  # that last while their source remains on the battlefield until it leaves. Control
   # gained until end of turn goes back (layer 2): the permanent's controller changes, so
   # it's summoning sick until its controller's next turn (302.6).
   def finish_cleanup(%State{} = s) do
     battlefield = for o <- s.battlefield, do: %{o | damage: 0, deathtouched: false}
-    returned = for %{control: p, object: id} <- s.effects, do: {id, p}
+    returned = for %{control: p, object: id} = e <- s.effects, not lasting?(e), do: {id, p}
 
     battlefield =
       for o <- battlefield do
@@ -196,7 +197,7 @@ defmodule Doppelgang.Turn do
         end
       end
 
-    effects = Enum.filter(s.effects, &match?(%{until: {:next_turn, _}}, &1))
+    effects = Enum.filter(s.effects, &lasting?/1)
     s = %{s | battlefield: battlefield, effects: effects, pending: nil}
     before = s.event_count
     s = s |> Triggers.detect() |> check_state_based_actions()
@@ -207,6 +208,12 @@ defmodule Doppelgang.Turn do
       true -> give_priority(s, s.active)
     end
   end
+
+  # Effects that outlast the turn: "until your next turn", and those that last while their
+  # source remains on the battlefield (611.2b).
+  defp lasting?(%{until: {:next_turn, _}}), do: true
+  defp lasting?(%{until: {:leaves, _}}), do: true
+  defp lasting?(_effect), do: false
 
   defp end_turn(s) do
     s = Enum.reduce(s.order, s, fn p, s -> State.update_player(s, p, &%{&1 | mana: %{}}) end)

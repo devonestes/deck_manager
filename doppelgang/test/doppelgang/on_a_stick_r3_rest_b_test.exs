@@ -4,7 +4,7 @@ defmodule Doppelgang.OnAStickR3RestBTest do
   import Doppelgang.Scenario
 
   alias Doppelgang.{Card, Oracle, State}
-  alias Doppelgang.Oracle.Quantity
+  alias Doppelgang.Oracle.{Effect, Quantity, Trigger}
 
   defp parse!(text) do
     {:ok, card, tokens} = Oracle.parse(text)
@@ -101,6 +101,62 @@ defmodule Doppelgang.OnAStickR3RestBTest do
       s = s |> act!({:activate, clue, 0}) |> pay() |> resolve() |> resolve()
       s = s |> act!({:activate, clue2, 0}) |> pay() |> resolve() |> resolve()
       assert [_spirit] = Enum.filter(s.battlefield, &(:spirit in &1.card.subtypes))
+    end
+  end
+
+  describe "for as long as ~ remains on the battlefield (611.2b)" do
+    test "the effect grammar reads the duration" do
+      assert {:ok, %Effect{verb: :gain_control, duration: :source_leaves}} =
+               Effect.read(
+                 "gain control of target creature for as long as ~ remains on the battlefield"
+               )
+    end
+
+    test "Sower of Temptation keeps control across turns, until it leaves" do
+      {s, first, second} = start()
+      s = lands(s, first, "Island", 4)
+      {sower, s} = give(s, first, "Sower of Temptation")
+      {bears, s} = put(s, second, "Grizzly Bears")
+      s = main(s, first)
+      s = s |> cast(sower) |> resolve()
+      s = s |> act!({:target, {:permanent, bears}}) |> resolve()
+      assert State.permanent(s, bears).controller == first
+      s = pass_until(s, at(2, :main1))
+      assert State.permanent(s, bears).controller == first
+      [on_battlefield] = Enum.filter(s.battlefield, &(&1.card.name == "Sower of Temptation"))
+      s = State.destroy(s, on_battlefield)
+      assert State.permanent(s, bears).controller == second
+      assert s.effects == []
+    end
+  end
+
+  describe "Soulherder" do
+    test "\"is exiled from the battlefield\" is its own trigger event" do
+      assert Trigger.read("a creature is exiled from the battlefield") ==
+               {:ok, [{:exiled, :creature, %{}}]}
+    end
+
+    test "blinks another creature at end step and grows from the exile" do
+      {s, first, _second} = start()
+      {herder, s} = put(s, first, "Soulherder")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      s = pass_until(s, &(&1.step == :end and &1.stack != []))
+      s = s |> act!({:target, {:permanent, bears}}) |> resolve()
+      s = if decision(s).kind == :may, do: act!(s, :yes), else: s
+      s = resolve(s)
+      refute on_battlefield?(s, bears)
+      assert [_] = Enum.filter(s.battlefield, &(&1.card.name == "Grizzly Bears"))
+      assert State.permanent(s, herder).counters == %{p1p1: 1}
+    end
+
+    test "a land exiled from the battlefield isn't a creature" do
+      {s, first, second} = start()
+      {herder, s} = put(s, first, "Soulherder")
+      {plains, s} = put(s, second, "Plains")
+      s = pass_until(s, at(1, :main1))
+      {_, s} = State.leave_battlefield(s, State.permanent(s, plains), :exile)
+      s = resolve(pass_until(s, &(&1.stack != [] or &1.step == :main2)))
+      assert State.permanent(s, herder).counters == %{}
     end
   end
 end

@@ -375,7 +375,30 @@ defmodule Doppelgang.State do
         do: event(s, {:blitz_dies, object.controller, object.card.name, object.id}),
         else: s
 
-    {moved, return_exiled(s, object.id, true)}
+    {moved, s |> return_exiled(object.id, true) |> end_while_on_battlefield(object.id)}
+  end
+
+  # 611.2b: effects that last for as long as `id` remains on the battlefield end as it
+  # leaves (control goes back, 613.1b, and the permanent is summoning sick, 302.6); so do
+  # such effects on it, which is a new object now (400.7).
+  defp end_while_on_battlefield(s, id) do
+    {ended, effects} =
+      Enum.split_with(s.effects, fn
+        %{until: {:leaves, source}} = e -> source == id or e.object == id
+        _ -> false
+      end)
+
+    ended
+    |> Enum.filter(&match?(%{control: _}, &1))
+    |> Enum.reduce(%{s | effects: effects}, fn %{object: object, control: p}, s ->
+      case permanent(s, object) do
+        %{controller: c} when c != p ->
+          update_permanent(s, object, &%{&1 | controller: p, summoning_sick: true})
+
+        _ ->
+          s
+      end
+    end)
   end
 
   @doc """

@@ -18,6 +18,7 @@ defmodule Doppelgang.Oracle.Trigger do
                | "dies" | "attacks" | "blocks" | "becomes blocked" | "becomes tapped"
                | "leaves the battlefield"
                | "is put into a graveyard from the battlefield"
+               | "is exiled from the battlefield"
                | "is dealt" ["combat" | "noncombat"] "damage"
                | ("deals" | "deal") ["combat"] "damage" ["to a player" | "to an opponent"]
                | ("draws" | "draw") "a card"
@@ -33,7 +34,7 @@ defmodule Doppelgang.Oracle.Trigger do
   `{event, subject, opts}`:
 
     * `event`: `:enters`, `:dies`, `:attacks`, `:blocks`, `:becomes_blocked`,
-      `:becomes_tapped`, `:leaves`, `:put_into_graveyard`, `:dealt_damage`,
+      `:becomes_tapped`, `:leaves`, `:put_into_graveyard`, `:exiled`, `:dealt_damage`,
       `:deals_damage`, `:counters_put`, `:exploits`, `:sacrifice`, `:cast`,
       `:cycle`, `:draw` or `:discard`
     * `subject`, what it happens to: `:self` (the ability's source),
@@ -53,7 +54,7 @@ defmodule Doppelgang.Oracle.Trigger do
   alias Doppelgang.Oracle.{Lexer, Object}
 
   @object_verbs [:dies, :attacks, :blocks, :becomes_blocked, :becomes_tapped, :leaves] ++
-                  [:put_into_graveyard]
+                  [:put_into_graveyard, :exiled]
 
   @doc "The trigger events `text` (or tokens) names, all of it, or :error."
   @spec read(String.t() | [Lexer.token()]) :: {:ok, [term()]} | :error
@@ -228,6 +229,16 @@ defmodule Doppelgang.Oracle.Trigger do
        ])
        when w in ["is", "are"],
        do: {:ok, :put_into_graveyard, rest}
+
+  defp verb([
+         {:word, w},
+         {:word, "exiled"},
+         {:word, "from"},
+         {:word, "the"},
+         {:word, "battlefield"} | rest
+       ])
+       when w in ["is", "are"],
+       do: {:ok, :exiled, rest}
 
   defp verb([{:word, w}, {:word, "dealt"} | rest]) when w in ["is", "are"] do
     case damage(rest) do
