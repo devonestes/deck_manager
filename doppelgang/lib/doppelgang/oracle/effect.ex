@@ -48,7 +48,8 @@ defmodule Doppelgang.Oracle.Effect do
                     "damage to" recipient
                   | "damage to" recipient "equal to" `Doppelgang.Oracle.Quantity`
       keywords   := keyword (("," | "and" | ", and") keyword)*
-      amount     := N | "that much" | "that amount of" (a quantity is `{:quantity, q}`)
+      amount     := N | "a" | "an" ["additional"] | "that much" | "that amount of"
+                    (a quantity is `{:quantity, q}`)
       object     := reference | `Doppelgang.Oracle.Object`
       reference  := "~" | "it" | "that creature" | "that permanent" | "that card"
                   | "those creatures" | "those permanents"
@@ -706,6 +707,8 @@ defmodule Doppelgang.Oracle.Effect do
     do: {:ok, :that_much, [{:word, "damage"} | rest]}
 
   defp amount([{:number, n} | rest]), do: {:ok, n, rest}
+  # "Draw an additional card": one more than they would.
+  defp amount([{:word, "an"}, {:word, "additional"} | rest]), do: {:ok, 1, rest}
   defp amount([{:word, a} | rest]) when a in ["a", "an"], do: {:ok, 1, rest}
   defp amount(_), do: :error
 

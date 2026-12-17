@@ -7,6 +7,7 @@ defmodule Doppelgang.Oracle.Trigger do
       event   := time | clause (("and when" | "and whenever") clause)*
       time    := "the beginning of" ["your" | "each" | "the"] ("upkeep" | "end step")
                | "the beginning of combat on your turn"
+               | "the beginning of each player's draw step"
       clause  := subject verb ("or" verb)*
                | "one or more" counter "are put on ~"
       subject := "~" ["or" object]   (object being "another ...")
@@ -101,6 +102,10 @@ defmodule Doppelgang.Oracle.Trigger do
 
   defp step([{:word, "combat"}, {:word, "on"}, {:word, "your"}, {:word, "turn"}]),
     do: {:ok, :your_beginning_of_combat}
+
+  # "At the beginning of each player's draw step": that player is the active player.
+  defp step([{:word, "each"}, {:word, "player's"}, {:word, "draw"}, {:word, "step"}]),
+    do: {:ok, :draw_step}
 
   defp step([{:word, whose} | rest]) when whose in ["your", "each", "the"] do
     case {whose, rest} do

@@ -233,6 +233,8 @@ defmodule Doppelgang.Card do
     * `{:skip_untap, target}`: it doesn't untap during its controller's next
       untap step; `{:put_counters, :stun, 1, target}`: a stun counter (122.1d)
     * `{:unpreventable}`: damage can't be prevented this turn (615.12)
+    * `{:spells_cost_more, n, who}`: spells the player casts this turn cost
+      {n} more (601.2f; `Doppelgang.Casting.reduced/4`)
     * `{:additional_combat}`: after this phase, there is an additional
       combat phase (500.8, `Doppelgang.State` `extra_combats`)
     * `{:shuffle_into_library, target}`: into its owner's library, which is

@@ -5,6 +5,7 @@ defmodule Doppelgang.Oracle.TriggerTest do
 
   test "times" do
     assert Trigger.read("the beginning of your upkeep") == {:ok, [:your_upkeep]}
+    assert Trigger.read("the beginning of each player's draw step") == {:ok, [:draw_step]}
     assert Trigger.read("the beginning of each upkeep") == {:ok, [:upkeep]}
     assert Trigger.read("the beginning of your end step") == {:ok, [:your_end_step]}
     assert Trigger.read("the beginning of each end step") == {:ok, [:end_step]}

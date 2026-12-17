@@ -232,12 +232,17 @@ defmodule Doppelgang.Casting do
   end
 
   @doc """
-  601.2f: the cost after reductions, which take off generic mana only:
-  the card's own (`cost_reductions`) and those of permanents its caster
-  controls (`spell_cost_reduction`). See `Doppelgang.Card`.
+  601.2f: the cost after increases (`spells_cost_more` effects on its
+  caster this turn) and reductions, which take off generic mana only: the
+  card's own (`cost_reductions`) and those of permanents its caster controls
+  (`spell_cost_reduction`). See `Doppelgang.Card`.
   """
   def reduced(s, p, card, {mana, costs}) do
     own = for {n, amount} <- card.cost_reductions, do: n * reduction(s, p, amount)
+
+    # Increases come first ("spells they cast this turn cost {2} more to cast").
+    more = Enum.sum(for %{player: ^p, spells_cost_more: n} <- s.effects, do: n)
+    mana = if more > 0, do: Mana.add_generic(mana, more), else: mana
 
     others =
       for o <- s.battlefield,

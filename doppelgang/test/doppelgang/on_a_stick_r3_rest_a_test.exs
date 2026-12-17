@@ -852,4 +852,47 @@ defmodule Doppelgang.OnAStickR3RestATest do
       refute on_battlefield?(s, angel)
     end
   end
+
+  describe "Academy Loremaster" do
+    # The Loremaster's choice in that turn's draw step (declining it in earlier ones).
+    defp to_draw_step(s, turn) do
+      s = pass_until(s, &(decision(&1).kind == :may))
+
+      if s.turn == turn and s.step == :draw,
+        do: s,
+        else: s |> act!(:no) |> to_draw_step(turn)
+    end
+
+    test "each player may draw an additional card in their draw step; their spells then cost {2} more" do
+      {s, first, second} = start()
+      s = lands(s, second, "Forest", 3)
+      {_loremaster, s} = put(s, first, "Academy Loremaster")
+      {bears, s} = give(s, second, "Grizzly Bears")
+      s = to_draw_step(s, 2)
+      assert decision(s).player == second
+      before = hand_size(s, second)
+      s = s |> act!(:yes) |> resolve()
+      assert hand_size(s, second) == before + 1
+      s = pass_until(s, at(2, :main1))
+      # {1}{G} plus {2}: three lands aren't enough... with four they would be.
+      refute {:cast, bears} in options(s)
+      s = lands(s, second, "Forest", 1)
+      assert {:cast, bears} in options(s)
+    end
+
+    test "declining costs nothing more, and the Loremaster's controller is asked in their own draw step" do
+      {s, first, second} = start()
+      s = lands(s, second, "Forest", 2)
+      {_loremaster, s} = put(s, first, "Academy Loremaster")
+      {bears, s} = give(s, second, "Grizzly Bears")
+      s = to_draw_step(s, 2)
+      before = hand_size(s, second)
+      s = s |> act!(:no) |> resolve()
+      assert hand_size(s, second) == before
+      s = pass_until(s, at(2, :main1))
+      assert {:cast, bears} in options(s)
+      s = to_draw_step(s, 3)
+      assert decision(s).player == first
+    end
+  end
 end

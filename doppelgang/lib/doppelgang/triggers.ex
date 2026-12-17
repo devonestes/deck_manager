@@ -271,6 +271,13 @@ defmodule Doppelgang.Triggers do
 
   defp triggered(s, {:step, :end_of_combat}), do: sacrifice_now(s, :end_of_combat)
 
+  # "At the beginning of each player's draw step", that player being the active player.
+  defp triggered(s, {:step, :draw}) do
+    for o <- s.battlefield,
+        t <- triggers(s, o, :draw_step),
+        do: o.controller |> ability(o.id, o.card, t) |> Map.put(:player, s.active)
+  end
+
   defp triggered(_s, _event), do: []
 
   ## Events happening to objects and players: `{event, subject, opts}`

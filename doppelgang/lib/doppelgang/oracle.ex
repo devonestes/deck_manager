@@ -1906,6 +1906,8 @@ defmodule Doppelgang.Oracle do
     player |> Map.merge(it) |> Map.merge(amount)
   end
 
+  # "That player": the active player, whose step it is.
+  defp trigger_override(:draw_step), do: %{player: :event_player}
   defp trigger_override(_time), do: %{}
 
   # The one event of a keyword's triggered ability, as its reminder text says.
@@ -2565,6 +2567,24 @@ defmodule Doppelgang.Oracle do
       done
       | effects: ctx.effects ++ [{:may_by, who, done.effects, [], otherwise}]
     })
+  end
+
+  # "That player may draw an additional card. If they do, ...": the player the ability is
+  # about chooses, and acts.
+  defp sentences(["that player may " <> action | rest], %{player: who} = ctx)
+       when who != nil do
+    done = sentences_plain(["that player " <> action], %{ctx | effects: []})
+
+    {then, rest} =
+      case rest do
+        ["if they do, " <> text | rest] ->
+          {sentences([text], %{done | effects: []}).effects, rest}
+
+        rest ->
+          {[], rest}
+      end
+
+    sentences(rest, %{done | effects: ctx.effects ++ [{:may_by, who, done.effects, then, []}]})
   end
 
   defp sentences(["if you didn't put a card into your hand this way, " <> then | rest], ctx) do
@@ -3377,6 +3397,14 @@ defmodule Doppelgang.Oracle do
           {:ok, :you, ctx} -> clause("create " <> Enum.at(match, 2), ctx)
           _ -> throw({:unsupported, text})
         end
+
+      # 601.2f: "spells they cast this turn cost {2} more to cast" (the player the ability is
+      # about), "spells you cast ...".
+      match =
+          Regex.run(~r/^spells (they|you) cast this turn cost \{(\d+)\} more to cast$/, text) ->
+        [_, whose, n] = match
+        who = if whose == "you", do: :you, else: ctx.player || throw({:unsupported, text})
+        emit(ctx, {:spells_cost_more, String.to_integer(n), who})
 
       # 500.8: "after this phase, there is an additional combat phase".
       text == "after this phase, there is an additional combat phase" ->

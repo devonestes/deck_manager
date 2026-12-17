@@ -1049,8 +1049,13 @@ defmodule Doppelgang.Resolution do
   defp run(s, spell, [{:may_by, who, action, then, otherwise} | rest]) do
     s = %{s | moment: s.moment + 1}
 
-    case Enum.at(spell.targets, who) do
-      {:player, p} ->
+    target =
+      if who == :event_player,
+        do: {:player, spell.ability.player},
+        else: Enum.at(spell.targets, who)
+
+    case target do
+      {:player, p} when p != nil ->
         choice = {:may, p, action, then, otherwise}
         %{s | pending: {:resolving, spell.id, choice, rest}, priority: nil}
 
@@ -1590,6 +1595,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:prevent_from, _quality}), do: nil
   defp target_index({:unpreventable}), do: nil
   defp target_index({:additional_combat}), do: nil
+  defp target_index({:spells_cost_more, _n, who}), do: who
   defp target_index({:return_card, which, _opts}), do: which
   defp target_index({:card_to_bottom, which}), do: which
   defp target_index({:top_or_bottom, i}), do: i
@@ -1704,6 +1710,10 @@ defmodule Doppelgang.Resolution do
   end
 
   # 615.12: no damage can be prevented this turn.
+  # 601.2f: until the end of the turn (514.2).
+  defp apply_effect(s, {:spells_cost_more, n, _}, _spell, {:player, p}),
+    do: %{s | effects: s.effects ++ [%{object: nil, player: p, spells_cost_more: n}]}
+
   defp apply_effect(s, {:additional_combat}, _spell, nil),
     do: %{s | extra_combats: s.extra_combats + 1}
 
