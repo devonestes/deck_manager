@@ -3540,10 +3540,17 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  # 701.50a connive, 701.44a explore, and "doesn't untap during its controller's next untap
-  # step".
+  # 701.50a: "connives", "connives N" (`{:connive, n, target}`).
+  defp verb_effect(%Effect{verb: :connive, subject: subject, amount: n}, text, ctx) do
+    case acted_on(subject, ctx, text) do
+      {:ok, what, ctx} -> emit(ctx, {:connive, effect_amount(n || 1), what})
+      _ -> nil
+    end
+  end
+
+  # 701.44a explore, and "doesn't untap during its controller's next untap step".
   defp verb_effect(%Effect{verb: verb, subject: subject}, text, ctx)
-       when verb in [:connive, :explore, :skip_untap] do
+       when verb in [:explore, :skip_untap] do
     case acted_on(subject, ctx, text) do
       {:ok, what, ctx} -> emit(ctx, {verb, what})
       _ -> nil

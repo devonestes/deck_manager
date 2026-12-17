@@ -194,12 +194,12 @@ defmodule Doppelgang.Resolution do
     }
   end
 
-  def decision(%State{pending: {:resolving, _id, {:connive, p, id}, _}} = s) do
+  def decision(%State{pending: {:resolving, _id, {:connive, p, id, left, _nonland}, _}} = s) do
     %Decision{
       player: p,
       kind: :discard,
       options: for(o <- State.hand(s, p), do: {:discard, o.id}),
-      context: %{left: 1, connive: id}
+      context: %{left: left, connive: id}
     }
   end
 
@@ -532,26 +532,17 @@ defmodule Doppelgang.Resolution do
   end
 
   def apply(
-        %State{pending: {:resolving, id, {:connive, p, creature}, rest}} = s,
+        %State{pending: {:resolving, id, {:connive, p, creature, left, nonland}, rest}} = s,
         {:discard, card}
       ) do
     spell = Enum.find(s.stack, &(&1.id == id))
     land? = Card.land?(Enum.find(State.hand(s, p), &(&1.id == card)).card)
     s = discard(%{s | pending: nil}, p, card)
+    nonland = if land?, do: nonland, else: nonland + 1
 
-    s =
-      if not land? and State.permanent(s, creature) do
-        s
-        |> State.update_permanent(
-          creature,
-          &%{&1 | counters: Map.update(&1.counters, :p1p1, 1, fn n -> n + 1 end)}
-        )
-        |> State.event({:counters, creature, :p1p1, 1})
-      else
-        s
-      end
-
-    run(s, spell, rest)
+    if left > 1 and State.hand(s, p) != [],
+      do: %{s | pending: {:resolving, id, {:connive, p, creature, left - 1, nonland}, rest}},
+      else: s |> connived(creature, nonland) |> run(spell, rest)
   end
 
   # Cards taken go to the hand (revealed if they had to be a kind of card); the rest go to
@@ -1516,7 +1507,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:unearth}), do: nil
   defp target_index({:sacrifice_n, _n, _kind, who}), do: who
   defp target_index({:sacrifice_each, _n, _kind}), do: nil
-  defp target_index({:connive, i}), do: i
+  defp target_index({:connive, _n, i}), do: i
   defp target_index({:dig, _n, _filter, _take, _to}), do: :you
   defp target_index({:surveil, _n, who}), do: who
   defp target_index({:regenerate, i}), do: i
@@ -1782,12 +1773,15 @@ defmodule Doppelgang.Resolution do
     end
   end
 
-  # 701.50a: to connive, its controller draws a card, then discards a card; a nonland card
-  # discarded puts a +1/+1 counter on it.
-  defp apply_effect(s, {:connive, _}, _spell, {:permanent, id}) do
+  # 701.50a: to connive N, its controller draws N cards, then discards N cards; a +1/+1
+  # counter on it for each nonland card discarded.
+  defp apply_effect(s, {:connive, n, _}, _spell, {:permanent, id}) do
     p = State.permanent(s, id).controller
-    s = s |> State.draw(p) |> State.event({:connive, p, id})
-    if State.hand(s, p) == [], do: s, else: {:choice, {:connive, p, id}, s}
+    s = s |> State.draw_n(p, n) |> State.event({:connive, p, id})
+
+    if n == 0 or State.hand(s, p) == [],
+      do: s,
+      else: {:choice, {:connive, p, id, n, 0}, s}
   end
 
   # Looking at the top cards of a library: the player chooses what to take.
@@ -2796,6 +2790,13 @@ defmodule Doppelgang.Resolution do
       |> State.update_permanent(id, &%{&1 | controller: spell.controller, summoning_sick: true})
       |> State.event({:gain_control, spell.controller, id})
     end
+  end
+
+  # 701.50a: the +1/+1 counters for the nonland cards discarded conniving.
+  defp connived(s, creature, nonland) do
+    if nonland > 0 and State.permanent(s, creature),
+      do: add_counters(s, creature, :p1p1, nonland),
+      else: s
   end
 
   # The time a counter was put on (613.7, for a keyword counter's ability).

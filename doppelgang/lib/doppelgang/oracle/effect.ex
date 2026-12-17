@@ -32,6 +32,7 @@ defmodule Doppelgang.Oracle.Effect do
                     "until end of turn"
                   | ["each"] ("gain" | "gains") keywords "until end of turn"
                   | ("deal" | "deals") damage ["and" (recipient | damage)]
+                  | "connives" [N] | "explores"
                   | ("sacrifice" | "sacrifices") object ["of their choice"]
                   | ("gain" | "gains") "protection from" ["artifacts or from"]
                     "the color of your choice until end of turn"
@@ -343,6 +344,10 @@ defmodule Doppelgang.Oracle.Effect do
   end
 
   defp put_where(_), do: :error
+
+  # 701.50a: "connives N" (once without N).
+  defp predicate(subject, [{:word, "connives"}, {:number, n} | rest]) when subject != nil,
+    do: {:ok, %__MODULE__{verb: :connive, subject: subject, amount: n}, rest}
 
   defp predicate(subject, [{:word, verb} | rest])
        when subject != nil and is_map_key(@intransitive, verb),

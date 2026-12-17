@@ -23,3 +23,8 @@ Zurgo Stormrender {R}{W}{B}
 Legendary Creature — Orc Warrior 3/3
 Mobilize 1 (Whenever this creature attacks, create a tapped and attacking 1/1 red Warrior creature token. Sacrifice it at the beginning of the next end step.)
 Whenever a creature token you control leaves the battlefield, draw a card if it was attacking. Otherwise, each opponent loses 1 life.
+
+Raffine, Scheming Seer {W}{U}{B}
+Legendary Creature — Sphinx Demon 1/4
+Flying, ward {1}
+Whenever you attack, target attacking creature connives X, where X is the number of attacking creatures. (Draw X cards, then discard X cards. Put a +1/+1 counter on that creature for each nonland card discarded this way.)

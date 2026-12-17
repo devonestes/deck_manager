@@ -214,4 +214,30 @@ defmodule Doppelgang.OnAStickR3RestBTest do
       assert life(s, second) == 15
     end
   end
+
+  describe "connive N (701.50a)" do
+    test "the effect grammar reads an amount" do
+      assert {:ok, %Effect{verb: :connive, amount: 2}} = Effect.read("target creature connives 2")
+      assert {:ok, %Effect{verb: :connive, amount: nil}} = Effect.read("~ connives")
+    end
+
+    test "Raffine: the attacker draws and discards one for each attacking creature" do
+      {s, first, _second} = start()
+      {raffine, s} = put(s, first, "Raffine, Scheming Seer")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      s = to_attacks(s)
+      {_, s} = give(s, first, "Grizzly Bears")
+      s = s |> act!({:attack, raffine}) |> act!({:attack, bears}) |> act!(:done)
+      s = act!(s, {:target, {:permanent, bears}})
+      s = pass_until(s, &(decision(&1).kind == :discard))
+      hand = State.player(s, first).hand
+      assert %{context: %{left: 2}} = decision(s)
+      [plains | _] = Enum.filter(hand, &(&1.card.name == "Plains"))
+      [in_hand] = Enum.filter(hand, &(&1.card.name == "Grizzly Bears"))
+      s = act!(s, {:discard, in_hand.id})
+      assert %{context: %{left: 1}} = decision(s)
+      s = act!(s, {:discard, plains.id})
+      assert State.permanent(s, bears).counters == %{p1p1: 1}
+    end
+  end
 end
