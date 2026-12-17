@@ -52,6 +52,7 @@ defmodule Doppelgang.Oracle.Effect do
                     "the color of your choice until end of turn"
                   | "can't" restriction
                   | "becomes prepared"
+                  | ("lose" | "loses") "the game"
                   | ("gain" | "gains" | "lose" | "loses") (amount "life"
                     | "life equal to" `Doppelgang.Oracle.Quantity`) (a player)
                   | "can't be the target of spells or abilities your opponents
@@ -702,6 +703,10 @@ defmodule Doppelgang.Oracle.Effect do
         :error
     end
   end
+
+  # 104.3e: "that player loses the game".
+  defp player_predicate(subject, "lose", [{:word, "the"}, {:word, "game"} | rest]),
+    do: {:ok, %__MODULE__{verb: :lose_game, subject: subject}, rest}
 
   defp player_predicate(subject, verb, rest) when is_map_key(@life_verbs, verb) do
     case amount(rest) do

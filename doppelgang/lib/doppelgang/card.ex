@@ -378,6 +378,9 @@ defmodule Doppelgang.Card do
     top_revealed: false,
     graveyard_retrace: nil,
     echo: nil,
+    # 209.1: a planeswalker's printed loyalty (it enters with that many loyalty counters,
+    # `enters_with`, 306.5b).
+    loyalty: nil,
     spell_face: nil,
     back: nil,
     modal_face: nil,
@@ -516,7 +519,7 @@ defmodule Doppelgang.Card do
 
   @doc "110.4: lands, creatures, artifacts, enchantments, planeswalkers and battles are permanents."
   def permanent?(%__MODULE__{types: types}),
-    do: Enum.any?(types, &(&1 in [:land, :creature, :artifact, :enchantment]))
+    do: Enum.any?(types, &(&1 in [:land, :creature, :artifact, :enchantment, :planeswalker]))
 
   @doc "A name's card, or token if it's a token's (for objects known only by name)."
   def get_any(name), do: if(Map.has_key?(@tokens, name), do: token(name), else: get(name))

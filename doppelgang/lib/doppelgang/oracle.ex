@@ -253,6 +253,16 @@ defmodule Doppelgang.Oracle do
       if stars != [] and elem(Map.get(card, :cda, {[], nil}), 0) != stars,
         do: throw({:unsupported, "*"})
 
+      # 306.5b: a planeswalker enters with its printed loyalty in loyalty counters.
+      card =
+        case card do
+          %{loyalty: n} ->
+            Map.update(card, :enters_with, %{loyalty: n}, &Map.put(&1, :loyalty, n))
+
+          _ ->
+            card
+        end
+
       {:ok, Map.update(card, :abilities, intrinsic(card), &(intrinsic(card) ++ &1)), tokens}
     catch
       {:unsupported, text} -> {:error, name, text}
@@ -376,7 +386,7 @@ defmodule Doppelgang.Oracle do
     |> String.replace(name, "~")
     |> String.replace(short, "~")
     |> String.replace(
-      ~r/\b[Tt]his (creature|artifact|enchantment|land|spell|card|token|permanent|Aura|Equipment|Vehicle|Spacecraft|Saga)\b/,
+      ~r/\b[Tt]his (creature|artifact|enchantment|land|spell|card|token|permanent|Aura|Equipment|Vehicle|Spacecraft|Saga|planeswalker)\b/,
       "~"
     )
     |> String.trim()
@@ -422,6 +432,14 @@ defmodule Doppelgang.Oracle do
         [main] -> {main, ""}
       end
 
+    # 209.1: a planeswalker's printed loyalty, after its subtypes as a creature's power and
+    # toughness are ("Legendary Planeswalker — Vraska 4"); a token's may have none.
+    {sub, loyalty} =
+      case String.contains?(main, "Planeswalker") && Regex.run(~r/^(.*?) ?(\d+)$/, sub) do
+        [_, sub, n] -> {sub, %{loyalty: String.to_integer(n)}}
+        _ -> {sub, %{}}
+      end
+
     {supertypes, types} = main |> words() |> Enum.split_with(&Map.has_key?(@supertypes, &1))
 
     # 208.2a: a "*" is a characteristic-defining ability's number (0 until one sets it, and
@@ -436,7 +454,9 @@ defmodule Doppelgang.Oracle do
         true -> %{power: int.(power), toughness: int.(toughness), stars: stars}
       end
 
-    Map.merge(pt, %{
+    pt
+    |> Map.merge(loyalty)
+    |> Map.merge(%{
       supertypes: Enum.map(supertypes, &known(@supertypes, &1, "supertype")),
       types: Enum.map(types, &known(@types, &1, "card type")),
       subtypes: subtypes(sub)
@@ -1247,6 +1267,26 @@ defmodule Doppelgang.Oracle do
 
         {add(card, :triggers, [trigger(on("~ attacks"), [], [mobilize])]), spell_text,
          Map.merge(tokens, made.tokens)}
+
+      # 606: a loyalty ability, "+2: ...", "−3: ...", "0: ..." ("[−1]: ..." in a quoted
+      # ability, as Scryfall writes it there). 606.4: its cost is putting on or removing that
+      # many loyalty counters; 606.3: it's activated only as a sorcery, and only if none of
+      # its permanent's loyalty abilities has been this turn (`Doppelgang.Activation`).
+      match = Regex.run(~r/^\[?([+−-]?)(\d+)\]?: (.+)$/u, line) ->
+        [_, sign, n, text] = match
+        n = String.to_integer(n)
+
+        cost =
+          case sign do
+            "+" when n > 0 -> [{:put_counters, :loyalty, n}]
+            "" when n == 0 -> []
+            minus when minus in ["−", "-"] and n > 0 -> [{:remove_counters, :loyalty, n}]
+            _ -> throw({:unsupported, line})
+          end
+
+        {[ability], ability_tokens} = activated(cost, text)
+        ability = Map.merge(ability, %{loyalty: true, sorcery: true})
+        {add(card, :abilities, [ability]), spell_text, Map.merge(tokens, ability_tokens)}
 
       # 702.177a: exhaust, an activated ability that can be activated only once (until the
       # permanent becomes a new object).
@@ -5269,7 +5309,7 @@ defmodule Doppelgang.Oracle do
   # starting with the active player, 101.4).
   defp verb_effect(%Effect{verb: verb, subject: subject, amount: n}, text, ctx)
        when verb in [:draw, :discard, :mill, :gain_life, :lose_life, :get_energy] or
-              verb in [:discard_hand, :reveal_hand] do
+              verb in [:discard_hand, :reveal_hand, :lose_game] do
     amount =
       case n do
         :that_much when ctx.event_amount -> {:amount, :event}
@@ -5289,7 +5329,7 @@ defmodule Doppelgang.Oracle do
       {:ok, :each_player, _ctx} ->
         nil
 
-      {:ok, who, ctx} when verb in [:discard_hand, :reveal_hand] ->
+      {:ok, who, ctx} when verb in [:discard_hand, :reveal_hand, :lose_game] ->
         emit(ctx, {verb, who})
 
       # The spell's X becomes how many were discarded ("then draw that many").

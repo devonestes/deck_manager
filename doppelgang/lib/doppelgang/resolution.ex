@@ -2032,6 +2032,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:discard, _n, who}), do: who
   defp target_index({:draw, _n, who}), do: who
   defp target_index({:discard_hand, who}), do: who
+  defp target_index({:lose_game, who}), do: who
   defp target_index({:gain_life, _n, who}), do: who
   defp target_index({:lose_life, _n, who}), do: who
   defp target_index({:pump, _power, _toughness, i}), do: i
@@ -2430,6 +2431,11 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:discard_hand, _}, _spell, {:player, p}) do
     State.hand(s, p) |> Enum.reduce(s, &discard(&2, p, &1.id))
   end
+
+  # 104.3e: an effect says the player loses the game (carried out with the state-based
+  # actions, `Doppelgang.Turn`).
+  defp apply_effect(s, {:lose_game, _}, _spell, {:player, p}),
+    do: State.update_player(s, p, &%{&1 | lost: true})
 
   # 119.3: life gained or lost changes the life total.
   defp apply_effect(s, {:gain_life, n, _}, _spell, {:player, p}) do

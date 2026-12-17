@@ -335,6 +335,7 @@ defmodule Doppelgang.Turn do
     s = %{s | moment: s.moment + 1}
 
     with {[], s} <- destroy_creatures(s),
+         {[], s} <- zero_loyalty(s),
          {[], s} <- detach(s),
          {[], s} <- finish_sagas(s) do
       s |> remove_tokens() |> annihilate_counters() |> speed() |> check_players()
@@ -342,6 +343,20 @@ defmodule Doppelgang.Turn do
       # 603.2: what these actions did triggers abilities from the game as it is now.
       {_changed, s} -> s |> Triggers.detect() |> check_state_based_actions()
     end
+  end
+
+  # 704.5i: a planeswalker with 0 loyalty goes to its owner's graveyard (not destroyed), unless
+  # something lets it stay (`:zero_loyalty_stays`).
+  defp zero_loyalty(s) do
+    gone =
+      for o <- s.battlefield,
+          :planeswalker in o.card.types,
+          Map.get(o.counters, :loyalty, 0) == 0,
+          :planeswalker in Characteristics.types(s, o),
+          not Characteristics.has?(s, o, :zero_loyalty_stays),
+          do: o
+
+    {gone, Enum.reduce(gone, s, &(&2 |> State.leave_battlefield(&1, :graveyard) |> elem(1)))}
   end
 
   # 714.4: a Saga with as many lore counters as its final chapter number, that isn't the
@@ -514,8 +529,8 @@ defmodule Doppelgang.Turn do
     losers =
       for p <- s.order,
           player = State.player(s, p),
-          player.life <= 0 or player.drew_from_empty,
-          do: {p, if(player.life <= 0, do: :life, else: :drew_from_empty_library)}
+          player.life <= 0 or player.drew_from_empty or player.lost,
+          do: {p, loss(player)}
 
     case losers do
       [] ->
@@ -535,6 +550,10 @@ defmodule Doppelgang.Turn do
         %{s | priority: nil, result: result}
     end
   end
+
+  defp loss(%{life: life}) when life <= 0, do: :life
+  defp loss(%{drew_from_empty: true}), do: :drew_from_empty_library
+  defp loss(_player), do: :effect
 
   defp lasting?(_s, %{until: {:next_turn, _}}), do: true
   # Until a permanent leaves the battlefield (it ends as it does, `State`).

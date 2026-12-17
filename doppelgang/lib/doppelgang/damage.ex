@@ -3,6 +3,8 @@ defmodule Doppelgang.Damage do
   Dealing damage (120), from combat or from a spell or ability.
 
     * 120.3a: damage dealt to a player makes them lose that much life.
+    * 120.3c: damage dealt to a planeswalker removes that many loyalty
+      counters from it.
     * 120.3e: damage dealt to a creature is marked on it; state-based
       actions destroy it once the damage reaches its toughness (704.5g).
     * 702.2b: damage from a source with deathtouch to a creature marks it,
@@ -193,15 +195,41 @@ defmodule Doppelgang.Damage do
 
   # "Whenever this creature is dealt damage" sees `{:dealt_damage, ...}`, even if the
   # damage destroys it.
+  # 120.3c: damage dealt to a planeswalker removes that many loyalty counters from it;
+  # 120.3e: damage dealt to a creature is marked on it (to a planeswalker creature, both).
   defp mark(s, source, {:permanent, id}, amount, kind) do
     deathtouch = Characteristics.has?(s, source, :deathtouch)
     target = State.permanent(s, id)
+    planeswalker? = :planeswalker in Characteristics.types(s, target)
 
-    s
-    |> State.update_permanent(id, fn o ->
-      %{o | damage: o.damage + amount, deathtouched: o.deathtouched or deathtouch}
-    end)
-    |> State.event({:dealt_damage, target.controller, target.card.name, id, amount, kind})
+    s =
+      if planeswalker?,
+        do: lose_loyalty(s, target, amount),
+        else: s
+
+    s =
+      if planeswalker? and not Characteristics.creature?(s, target),
+        do: s,
+        else:
+          State.update_permanent(s, id, fn o ->
+            %{o | damage: o.damage + amount, deathtouched: o.deathtouched or deathtouch}
+          end)
+
+    State.event(s, {:dealt_damage, target.controller, target.card.name, id, amount, kind})
+  end
+
+  defp lose_loyalty(s, target, amount) do
+    case min(Map.get(target.counters, :loyalty, 0), amount) do
+      0 ->
+        s
+
+      n ->
+        s
+        |> State.update_permanent(target.id, fn o ->
+          %{o | counters: Map.update!(o.counters, :loyalty, &(&1 - n))}
+        end)
+        |> State.event({:remove_counters, target.id, :loyalty, n})
+    end
   end
 
   defp lifelink(s, source, amount) do

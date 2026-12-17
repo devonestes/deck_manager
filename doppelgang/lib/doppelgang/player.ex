@@ -7,7 +7,8 @@ defmodule Doppelgang.Player do
   takes it off, shuffling forgets them all. `energy` counts the player's
   energy counters (122.1f). `speed` is the player's speed (702.179: nil
   until a "Start your engines!" permanent gives them one), `speed_turn` the
-  turn it last increased.
+  turn it last increased. `lost` says an effect made them lose the game
+  (104.3e), which the next state-based action check carries out.
   """
 
   defstruct [
@@ -21,6 +22,7 @@ defmodule Doppelgang.Player do
     lands_played: 0,
     mulligans: 0,
     drew_from_empty: false,
+    lost: false,
     known_top: 0,
     energy: 0,
     speed: nil,

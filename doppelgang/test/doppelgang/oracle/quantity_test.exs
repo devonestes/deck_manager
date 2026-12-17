@@ -61,7 +61,7 @@ defmodule Doppelgang.Oracle.QuantityTest do
              {:ok, {:graveyard_cards, [:artifact, :creature]}}
 
     assert Quantity.each("for each permanent card in your graveyard") ==
-             {:ok, {:graveyard_cards, [:artifact, :creature, :enchantment, :land]}}
+             {:ok, {:graveyard_cards, [:artifact, :creature, :enchantment, :land, :planeswalker]}}
 
     assert Quantity.each("for each card in your hand") == {:ok, {:hand_cards, :any}}
     assert Quantity.each("for each counter on ~") == {:ok, {:source_counters, :any}}

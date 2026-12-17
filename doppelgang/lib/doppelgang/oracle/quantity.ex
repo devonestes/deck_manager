@@ -56,8 +56,8 @@ defmodule Doppelgang.Oracle.Quantity do
 
   @type_atoms Map.values(Words.types())
 
-  # 110.4b: a permanent card (the engine has no planeswalkers or battles).
-  @permanent_types [:artifact, :creature, :enchantment, :land]
+  # 110.4b: a permanent card (the engine has no battles).
+  @permanent_types [:artifact, :creature, :enchantment, :land, :planeswalker]
 
   @doc "The amount at the start of `tokens`, and the tokens after it."
   @spec parse([Lexer.token()]) :: {:ok, term(), [Lexer.token()]} | :error
