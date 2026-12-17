@@ -227,6 +227,7 @@ defmodule Doppelgang.Oracle do
         |> Enum.map(&normalise(&1, name))
         |> Enum.reject(&(&1 == ""))
         |> modal_abilities()
+        |> level_striations()
         |> Enum.reduce({card, [], %{}}, fn line, acc -> line(line, spell?, acc) end)
 
       {card, tokens} =
@@ -331,6 +332,20 @@ defmodule Doppelgang.Oracle do
   end
 
   defp modal_abilities([]), do: []
+
+  # 711.2: a leveler's striations, "LEVEL N1-N2" or "LEVEL N3+" with a power/toughness box
+  # and abilities on the lines after it: one line each, its lines after newlines, for
+  # `line/3`.
+  defp level_striations(lines) do
+    case Enum.split_while(lines, &(not String.starts_with?(&1, "LEVEL "))) do
+      {lines, []} ->
+        lines
+
+      {lines, [striation | rest]} ->
+        {own, rest} = Enum.split_while(rest, &(not String.starts_with?(&1, "LEVEL ")))
+        lines ++ [Enum.join([striation | own], "\n") | level_striations(rest)]
+    end
+  end
 
   defp normalise(line, name) do
     # 201.4b: a legendary card may use the first part of its name ("Oroku Saki").
@@ -545,6 +560,53 @@ defmodule Doppelgang.Oracle do
       line == "Partner" or String.starts_with?(line, "Companion — ") ->
         {card, spell_text, tokens}
 
+      # 702.85a: cascade, "when you cast this spell, exile cards from the top of your library
+      # until you exile a nonland card whose mana value is less than this spell's ..."
+      line == "Cascade" ->
+        {add(card, :triggers, [trigger(on("you cast ~"), [], [{:cascade}])]), spell_text, tokens}
+
+      # 702.87a: level up, "[cost]: put a level counter on this permanent. Activate only as
+      # a sorcery."
+      match = Regex.run(~r/^Level up ((?:\{[^}]+\})+)$/, line) ->
+        level_up = %{
+          kind: :activated,
+          cost: [{:mana, mana_cost(Enum.at(match, 1))}],
+          targets: [],
+          effects: [{:put_counters, :level, 1, :source}],
+          sorcery: true
+        }
+
+        {add(card, :abilities, [level_up]), spell_text, tokens}
+
+      # 711.2a, 711.6: a striation: with N1 to N2 level counters (or N3 or more), it has that
+      # base power and toughness and those abilities (as well as its others).
+      match = Regex.run(~r/^LEVEL (\d+)(?:-(\d+)|\+)\n(\d+)\/(\d+)((?:\n.+)*)$/, line) ->
+        [_, from, to, power, toughness, abilities] = match
+        to = if to == "", do: :infinity, else: String.to_integer(to)
+
+        {gained, [], gained_tokens} =
+          abilities
+          |> String.split("\n", trim: true)
+          |> Enum.reduce({%{}, [], %{}}, &line(&1, false, &2))
+
+        if Map.drop(gained, [:keywords, :abilities, :triggers]) != %{},
+          do: throw({:unsupported, line})
+
+        static =
+          Map.merge(
+            %{
+              affects: :self,
+              condition: {:counters_between, :level, String.to_integer(from), to},
+              power: 0,
+              toughness: 0,
+              base: {String.to_integer(power), String.to_integer(toughness)},
+              keywords: Map.get(gained, :keywords, [])
+            },
+            Map.take(gained, [:abilities, :triggers])
+          )
+
+        {add(card, :statics, [static]), spell_text, Map.merge(tokens, gained_tokens)}
+
       # 702.33a: kicker, an optional additional cost.
       match = Regex.run(~r/^Kicker ((?:\{[^}]+\})+)$/, line) ->
         {Map.put(card, :kicker, mana_cost(Enum.at(match, 1))), spell_text, tokens}
@@ -663,6 +725,10 @@ defmodule Doppelgang.Oracle do
       # 702.30a: echo.
       match = Regex.run(~r/^Echo ((?:\{[^}]+\})+)$/, line) ->
         {Map.put(card, :echo, mana_cost(Enum.at(match, 1))), spell_text, tokens}
+
+      # 702.170a: plot, a special action from the hand (`Doppelgang.Casting`).
+      match = Regex.run(~r/^Plot ((?:\{[^}]+\})+)$/, line) ->
+        {Map.put(card, :plot, mana_cost(Enum.at(match, 1))), spell_text, tokens}
 
       # 702.143a: foretell.
       match = Regex.run(~r/^Foretell ((?:\{[^}]+\})+)$/, line) ->

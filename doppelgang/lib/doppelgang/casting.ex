@@ -114,6 +114,7 @@ defmodule Doppelgang.Casting do
           {method, turn} <- [object.may_cast],
           method != :rebound,
           may_cast_now?(s, method, turn),
+          method != :plotted or sorcery_speed?(s, p),
           timely?(s, p, object.card),
           castable?(s, p, object, method),
           do: {:cast_with, object.id, method}
@@ -166,20 +167,33 @@ defmodule Doppelgang.Casting do
   end
 
   @doc """
-  702.143a: foretelling is a special action (116.2h): during their turn, a
+  Special actions that exile a card from the hand for a cost, to be cast
+  on a later turn. 702.143a: foretelling (116.2h): during their turn, a
   player with priority may pay {2} and exile a card with foretell from
-  their hand face down, `{:foretell, card_id}`.
+  their hand face down, `{:foretell, card_id}`. 702.170a: plotting
+  (116.2k): as a sorcery, pay its plot cost and exile it face up, `{:plot,
+  card_id}`; 702.170d: it may be cast as a sorcery on a later turn without
+  paying its mana cost.
   """
   def foretell_options(%State{} = s, p) do
-    if s.active == p,
-      do:
-        for(
-          o <- State.hand(s, p),
-          o.card.foretell,
-          Mana.affordable?(s, p, [2]),
-          do: {:foretell, o.id}
-        ),
-      else: []
+    if s.active == p do
+      foretell =
+        for o <- State.hand(s, p),
+            o.card.foretell,
+            Mana.affordable?(s, p, [2]),
+            do: {:foretell, o.id}
+
+      plot =
+        for o <- State.hand(s, p),
+            o.card.plot,
+            sorcery_speed?(s, p),
+            Mana.affordable?(s, p, o.card.plot),
+            do: {:plot, o.id}
+
+      foretell ++ plot
+    else
+      []
+    end
   end
 
   defp condition?(_s, _p, nil), do: true
@@ -341,8 +355,9 @@ defmodule Doppelgang.Casting do
   # 702.81a: retrace, its mana cost and discarding a land card.
   def costs(card, :retrace), do: {card.mana_cost, card.additional_costs ++ [{:discard_a, :land}]}
   def costs(card, :foretold), do: {card.foretell, card.additional_costs}
-  # 702.88a: rebound, "without paying its mana cost".
-  def costs(card, :rebound), do: {[], card.additional_costs}
+  # 702.88a rebound, 702.85a cascade: "without paying its mana cost".
+  def costs(card, method) when method in [:rebound, :free, :plotted],
+    do: {[], card.additional_costs}
 
   def costs(card, kind) do
     %{cost: cost} = Enum.find(card.alternative_costs, &(&1.kind == kind))
@@ -409,12 +424,21 @@ defmodule Doppelgang.Casting do
   @doc "307.1: in a main phase of their own turn with an empty stack."
   def sorcery_speed?(s, p), do: p == s.active and s.step in [:main1, :main2] and s.stack == []
 
-  @doc "Starts foretelling a card: {2} is paid a step at a time (kind `:pay`), then it's exiled."
-  def start_foretell(%State{priority: p} = s, id), do: %{s | pending: {:foretelling, p, id, [2]}}
+  @doc """
+  Starts foretelling (`:foretell`) or plotting (`:plot`) a card: its cost is
+  paid a step at a time (kind `:pay`), then it's exiled.
+  """
+  def start_foretell(%State{priority: p} = s, id, :foretell),
+    do: %{s | pending: {:foretelling, p, id, [2], :foretell}}
+
+  def start_foretell(%State{priority: p} = s, id, :plot) do
+    card = Enum.find(State.hand(s, p), &(&1.id == id)).card
+    %{s | pending: {:foretelling, p, id, card.plot, :plot}}
+  end
 
   ## Decisions
 
-  def decision(%State{pending: {:foretelling, p, id, cost}} = s) do
+  def decision(%State{pending: {:foretelling, p, id, cost, _}} = s) do
     %Decision{
       player: p,
       kind: :pay,
@@ -898,7 +922,16 @@ defmodule Doppelgang.Casting do
   defp zone(method) when method in [:flashback, :escape, :retrace], do: :graveyard
 
   defp zone(method)
-       when method in [:from_exile, :foretold, :rebound, :may_play, :may_cast, :on_adventure],
+       when method in [
+              :from_exile,
+              :foretold,
+              :rebound,
+              :plotted,
+              :free,
+              :may_play,
+              :may_cast,
+              :on_adventure
+            ],
        do: :exile
 
   defp zone(_method), do: :hand
@@ -1061,26 +1094,27 @@ defmodule Doppelgang.Casting do
 
   ## Choices
 
-  def apply(%State{pending: {:foretelling, p, _, _}} = s, {:activate, source, i}),
+  def apply(%State{pending: {:foretelling, p, _, _, _}} = s, {:activate, source, i}),
     do: Mana.activate(s, p, source, i)
 
   # 702.143a: the card is exiled face down, and may be cast on a later turn for its
   # foretell cost. (Face down, only its owner should know what it is; the engine shows it
   # to everyone.)
-  def apply(%State{pending: {:foretelling, p, id, cost}} = s, {:pay, colour}) do
+  def apply(%State{pending: {:foretelling, p, id, cost, action}} = s, {:pay, colour}) do
     {pool, cost} = Mana.pay(State.player(s, p).mana, cost, colour)
     s = s |> State.update_player(p, &%{&1 | mana: pool}) |> State.event({:pay, p, colour})
 
     if cost == [] do
       {card, s} = State.move(%{s | pending: nil}, p, :hand, id, :exile)
+      method = if action == :foretell, do: :foretold, else: :plotted
 
       s
-      |> State.may_cast(p, card.id, {:foretold, s.turn})
-      |> State.event({:foretell, p, card.id})
+      |> State.may_cast(p, card.id, {method, s.turn})
+      |> State.event({action, p, card.id})
       |> Map.put(:passed, MapSet.new())
       |> Turn.give_priority(p)
     else
-      %{s | pending: {:foretelling, p, id, cost}}
+      %{s | pending: {:foretelling, p, id, cost, action}}
     end
   end
 

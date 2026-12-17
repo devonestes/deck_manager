@@ -140,6 +140,91 @@ defmodule Doppelgang.OnAStickR3KeywordsTest do
     end
   end
 
+  defp on_top(s, p, names) do
+    {cards, s} =
+      Enum.map_reduce(names, s, fn name, s ->
+        {%Doppelgang.Object{id: s.next_id, card: Card.get(name), owner: p, controller: p},
+         %{s | next_id: s.next_id + 1}}
+      end)
+
+    State.update_player(s, p, &%{&1 | library: cards ++ &1.library})
+  end
+
+  describe "cascade (702.85a)" do
+    test "casts the first nonland card with lesser mana value free; the rest go to the bottom" do
+      {s, first, _} = start()
+      s = lands(s, first, "Taiga", 5)
+      {challenger, s} = give(s, first, "Bloodbraid Challenger")
+      s = s |> main(first) |> on_top(first, ["Forest", "Bloodbraid Challenger", "Grizzly Bears"])
+      s = s |> cast(challenger)
+      s = s |> act!(:pass) |> act!(:pass)
+      assert %{kind: :may} = decision(s)
+      s = s |> act!(:yes) |> resolve()
+      names = for o <- s.battlefield, do: o.card.name
+      assert "Grizzly Bears" in names and "Bloodbraid Challenger" in names
+      library = State.player(s, first).library
+
+      assert Enum.take(library, -2) |> Enum.map(& &1.card.name) |> Enum.sort() ==
+               ["Bloodbraid Challenger", "Forest"]
+
+      refute hd(library).card.name in ["Forest", "Grizzly Bears"]
+    end
+
+    test "a card not cast goes to the bottom too" do
+      {s, first, _} = start()
+      s = lands(s, first, "Taiga", 5)
+      {challenger, s} = give(s, first, "Bloodbraid Challenger")
+      s = s |> main(first) |> on_top(first, ["Grizzly Bears"])
+      s = s |> cast(challenger) |> act!(:pass) |> act!(:pass) |> act!(:no) |> resolve()
+      assert List.last(State.player(s, first).library).card.name == "Grizzly Bears"
+      assert State.player(s, first).exile == []
+    end
+  end
+
+  describe "plot (702.170a)" do
+    test "exiled for its plot cost as a sorcery, cast free on a later turn as a sorcery" do
+      {s, first, _} = start()
+      s = lands(s, first, "Mountain", 3)
+      {terror, s} = give(s, first, "Stingerback Terror")
+      s = main(s, first)
+      assert {:plot, terror} in options(s)
+      s = s |> act!({:plot, terror}) |> pay()
+
+      assert [%{card: %{name: "Stingerback Terror"}, may_cast: {:plotted, 1}, id: terror}] =
+               State.player(s, first).exile
+
+      refute {:cast_with, terror, :plotted} in options(s)
+      s = pass_until(s, at(3, :main1))
+      # It gets -1/-1 for each card in its controller's hand.
+      s = s |> State.update_player(first, &%{&1 | lands_played: 1, hand: []})
+      assert {:cast_with, terror, :plotted} in options(s)
+      s = s |> act!({:cast_with, terror, :plotted}) |> pay() |> resolve()
+      assert Enum.any?(s.battlefield, &(&1.card.name == "Stingerback Terror"))
+      assert Enum.count(s.battlefield, & &1.tapped) == 0
+    end
+  end
+
+  describe "level up (702.87a) and striations (711.2a)" do
+    test "a level counter as a sorcery; with two it's 2/2 with the striation's ability" do
+      {s, first, second} = start()
+      {assassin, s} = put(s, first, "Guul Draz Assassin")
+      {bears, s} = put(s, second, "Grizzly Bears")
+      s = lands(s, first, "Swamp", 5)
+      s = main(s, first)
+      s = s |> act!({:activate, assassin, 0}) |> pay() |> resolve()
+      assert Doppelgang.Characteristics.power(s, State.permanent(s, assassin)) == 1
+      refute {:activate, assassin, 1} in options(s)
+      s = s |> act!({:activate, assassin, 0}) |> pay() |> resolve()
+      me = State.permanent(s, assassin)
+      assert me.counters == %{level: 2}
+      assert Doppelgang.Characteristics.power(s, me) == 2
+      assert {:activate, assassin, 1} in options(s)
+      s = s |> act!({:activate, assassin, 1}) |> act!({:target, {:permanent, bears}}) |> pay()
+      s = resolve(s)
+      refute on_battlefield?(s, bears)
+    end
+  end
+
   test "partner and companion do nothing in a game (702.124a, 702.139a)" do
     assert %{keywords: [:reach]} = Card.get("Halana, Kessig Ranger")
   end

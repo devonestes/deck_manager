@@ -1542,7 +1542,9 @@ defmodule Doppelgang.Resolution do
   defp target_index({:rebound}), do: nil
   defp target_index({:echo, _cost}), do: :source
   defp target_index({:ninjutsu}), do: nil
-  defp target_index({:cast_rebound, _id}), do: :you
+  defp target_index({:cast_free, _id, _method}), do: :you
+  defp target_index({:cascade}), do: :you
+  defp target_index({:exiled_to_bottom, _id}), do: :you
   defp target_index({:warp_exile, i}), do: i
 
   defp apply_effect(s, {:damage, amount, _}, spell, target),
@@ -2528,7 +2530,7 @@ defmodule Doppelgang.Resolution do
         s = State.may_cast(s, p, id, nil)
 
         if Casting.castable?(s, p, card, :rebound),
-          do: {:choice, {:may, p, [{:cast_rebound, id}], [], []}, s},
+          do: {:choice, {:may, p, [{:cast_free, id, :rebound}], [], []}, s},
           else: s
 
       _ ->
@@ -2536,9 +2538,56 @@ defmodule Doppelgang.Resolution do
     end
   end
 
-  defp apply_effect(s, {:cast_rebound, id}, spell, {:player, p}) do
+  # Casting a card in exile without paying its mana cost (rebound, cascade).
+  defp apply_effect(s, {:cast_free, id, method}, spell, {:player, p}) do
     s = %{s | stack: Enum.reject(s.stack, &(&1.id == spell.id)), pending: nil}
-    Casting.cast_by_effect(s, p, id, :rebound)
+    Casting.cast_by_effect(s, p, id, method)
+  end
+
+  # 702.85a: cascade, "exile cards from the top of your library until you exile a nonland
+  # card whose mana value is less than this spell's mana value. You may cast that card
+  # without paying its mana cost [...]. Then put all cards exiled this way that weren't cast
+  # on the bottom of your library in a random order." The cards passed over go to the
+  # bottom at once (nothing sees them in exile); the one found goes under them if it isn't
+  # cast.
+  defp apply_effect(s, {:cascade}, spell, {:player, p}) do
+    n = Card.mana_value(spell.card)
+    library = State.player(s, p).library
+
+    {passed, found} =
+      Enum.split_while(library, &(Card.land?(&1.card) or Card.mana_value(&1.card) >= n))
+
+    {passed, rng} = shuffled(Enum.map(passed, & &1.id), s.rng)
+    seen = length(passed) + min(length(found), 1)
+
+    s =
+      %{s | rng: rng}
+      |> to_bottom(p, passed)
+      |> State.update_player(p, &%{&1 | known_top: max(&1.known_top - seen, 0)})
+      |> State.event({:cascade, p, length(passed)})
+
+    case found do
+      [] ->
+        s
+
+      [card | _] ->
+        {exiled, s} = State.move(s, p, :library, card.id, :exile)
+        s = State.event(s, {:exile_top, p, exiled.card.name})
+
+        if Casting.castable?(s, p, exiled, :free),
+          do:
+            {:choice,
+             {:may, p, [{:cast_free, exiled.id, :free}], [], [{:exiled_to_bottom, exiled.id}]},
+             s},
+          else: apply_effect(s, {:exiled_to_bottom, exiled.id}, spell, {:player, p})
+    end
+  end
+
+  defp apply_effect(s, {:exiled_to_bottom, id}, _spell, {:player, p}) do
+    case Enum.find(State.player(s, p).exile, &(&1.id == id)) do
+      nil -> s
+      _ -> s |> State.move(p, :exile, id, :library, :bottom) |> elem(1)
+    end
   end
 
   # 702.185a: a warped permanent is exiled at the beginning of the next end step; 702.185c:

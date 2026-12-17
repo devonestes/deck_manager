@@ -201,11 +201,20 @@ defmodule Doppelgang.Characteristics do
   end
 
   defp changed_by_attached(battlefield) do
-    for %{card: %{static: static}} = a <- battlefield,
-        static != nil,
-        a.attached_to != nil,
-        Map.has_key?(static, :loses_abilities) or Map.has_key?(static, :abilities),
-        do: a.attached_to
+    attached =
+      for %{card: %{static: static}} = a <- battlefield,
+          static != nil,
+          a.attached_to != nil,
+          Map.has_key?(static, :loses_abilities) or Map.has_key?(static, :abilities),
+          do: a.attached_to
+
+    # Its own static abilities that give it abilities (a leveler's striations, 711.2a).
+    own =
+      for %{card: %{statics: [_ | _] = statics}} = a <- battlefield,
+          Enum.any?(statics, &(&1.affects == :self and Map.has_key?(&1, :abilities))),
+          do: a.id
+
+    attached ++ own
   end
 
   @doc "Its card types (205.2a), as effects in layer 4 change them."
