@@ -24,7 +24,9 @@ defmodule Doppelgang.Card do
   in its owner's hand, as cycling (702.29) does: their cost includes
   `:discard` (discarding the card), and cycling ones have `cycling: true`.
   `graveyard_abilities` work only from its owner's graveyard; their cost
-  includes `:exile_from_graveyard`. An ability with `sorcery: true` can be
+  includes `:exile_from_graveyard`. `graveyard_triggers` are triggered
+  abilities that work only there, because they return the card from it
+  (113.6k: Bloodghast, Squee). An ability with `sorcery: true` can be
   activated only when its controller could cast a sorcery (602.5d); one
   with `once: true` only once each turn (602.5b).
   `ward` is the cost of its ward ability (702.21), if it has one.
@@ -272,6 +274,7 @@ defmodule Doppelgang.Card do
     enters_tapped: false,
     hand_abilities: [],
     graveyard_abilities: [],
+    graveyard_triggers: [],
     flashback: nil,
     enchant: nil,
     static: nil,

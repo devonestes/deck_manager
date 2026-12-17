@@ -24,6 +24,10 @@ defmodule Doppelgang.Triggers do
   Delayed triggered abilities from resolved spells ("whenever a creature
   dies this turn", 603.7c) look the same way.
 
+  113.6k: a card's `graveyard_triggers` (abilities that return it from the
+  graveyard) trigger only while it's in its owner's graveyard, its owner
+  controlling them.
+
   Times trigger from `{:step, ...}`: "at the beginning of your upkeep"
   (503.1), "of combat on your turn" (507.1), "of your end step" (513.1);
   with them the engine's own delayed abilities (unearth, blitz, warp,
@@ -263,6 +267,12 @@ defmodule Doppelgang.Triggers do
         t <- triggers(s, o, :upkeep),
         do: ability(o.controller, o.id, o.card, t)
       ) ++
+      for(
+        o <- State.player(s, s.active).graveyard,
+        t <- o.card.graveyard_triggers,
+        t.when == :your_upkeep,
+        do: ability(s.active, o.id, o.card, t)
+      ) ++
       echo ++ rebound
   end
 
@@ -278,10 +288,18 @@ defmodule Doppelgang.Triggers do
   # Each permanent with a triggered ability on an event (`{event, subject, opts}`), as it
   # is now, looking for events.
   defp listeners(s) do
-    for o <- s.battlefield,
-        triggers = Characteristics.triggers(s, o),
-        Enum.any?(triggers, &generic?/1),
-        do: listener(o, triggers)
+    for(
+      o <- s.battlefield,
+      triggers = Characteristics.triggers(s, o),
+      Enum.any?(triggers, &generic?/1),
+      do: listener(o, triggers)
+    ) ++
+      for(
+        p <- s.order,
+        o <- State.player(s, p).graveyard,
+        Enum.any?(o.card.graveyard_triggers, &generic?/1),
+        do: listener(%{o | controller: p}, o.card.graveyard_triggers)
+      )
   end
 
   defp listener(%{id: id, controller: c, card: card} = o, triggers, only_self \\ false) do

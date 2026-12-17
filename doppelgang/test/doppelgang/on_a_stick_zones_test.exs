@@ -3,12 +3,18 @@ defmodule Doppelgang.OnAStickZonesTest do
 
   import Doppelgang.Scenario
 
-  alias Doppelgang.State
+  alias Doppelgang.{Card, Object, State}
 
   defp hand_size(s, p), do: length(State.hand(s, p))
 
   defp main(s, p),
     do: s |> pass_until(at(1, :main1)) |> State.update_player(p, &%{&1 | lands_played: 1})
+
+  defp bury(s, p, name) do
+    object = %Object{id: s.next_id, card: Card.get(name), owner: p, controller: p}
+    s = State.update_player(s, p, &%{&1 | graveyard: [object | &1.graveyard]})
+    {object.id, %{s | next_id: s.next_id + 1}}
+  end
 
   describe "Greasewrench Goblin: discard up to two cards, then draw that many" do
     defp exhaust(s, first) do
@@ -101,6 +107,53 @@ defmodule Doppelgang.OnAStickZonesTest do
                {:mill, 5, :you},
                {:put_from_among, [:enchantment], {0, 1}, :hand}
              ]
+    end
+  end
+
+  describe "triggered abilities that work from the graveyard (113.6k)" do
+    test "Squee may return to its owner's hand at the beginning of their upkeep" do
+      {s, first, _} = start()
+      {_squee, s} = bury(s, first, "Squee, Goblin Nabob")
+      s = pass_until(s, &(&1.turn == 3 and &1.pending != nil))
+      assert %{kind: :may, player: ^first} = decision(s)
+      s = act!(s, :yes)
+      assert "Squee, Goblin Nabob" in Enum.map(State.hand(s, first), & &1.card.name)
+      refute "Squee, Goblin Nabob" in graveyard(s, first)
+    end
+
+    test "Squee may stay" do
+      {s, first, _} = start()
+      {_squee, s} = bury(s, first, "Squee, Goblin Nabob")
+      s = s |> pass_until(&(&1.turn == 3 and &1.pending != nil)) |> act!(:no)
+      assert "Squee, Goblin Nabob" in graveyard(s, first)
+    end
+
+    test "Bloodghast returns to the battlefield when a land enters under its owner's control" do
+      {s, first, _} = start()
+      {_ghast, s} = bury(s, first, "Bloodghast")
+      {forest, s} = give(s, first, "Forest")
+      s = s |> pass_until(at(1, :main1)) |> act!({:play_land, forest})
+      s = pass_until(s, &(&1.pending != nil))
+      assert %{kind: :may, player: ^first} = decision(s)
+      s = act!(s, :yes)
+      assert Enum.any?(s.battlefield, &(&1.card.name == "Bloodghast"))
+      assert graveyard(s, first) == []
+    end
+
+    test "on the battlefield, Bloodghast's landfall ability doesn't trigger" do
+      {s, first, _} = start()
+      {_ghast, s} = put(s, first, "Bloodghast")
+      {forest, s} = give(s, first, "Forest")
+      s = s |> pass_until(at(1, :main1)) |> act!({:play_land, forest})
+      assert s.stack == [] and s.pending == nil
+    end
+
+    test "an opponent's land doesn't return it" do
+      {s, first, second} = start()
+      {_ghast, s} = bury(s, second, "Bloodghast")
+      {forest, s} = give(s, first, "Forest")
+      s = s |> pass_until(at(1, :main1)) |> act!({:play_land, forest})
+      assert s.stack == [] and s.pending == nil
     end
   end
 end

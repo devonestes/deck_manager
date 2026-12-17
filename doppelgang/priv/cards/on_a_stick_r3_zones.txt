@@ -19,3 +19,13 @@ This creature enters prepared. (While it's prepared, you may cast a copy of its 
 Bind to Life {4}{G}
 Instant
 Mill seven cards. Then put a creature card from among them onto the battlefield.
+
+Bloodghast {B}{B}
+Creature — Vampire Spirit 2/1
+This creature can't block.
+This creature has haste as long as an opponent has 10 or less life.
+Landfall — Whenever a land you control enters, you may return this card from your graveyard to the battlefield.
+
+Squee, Goblin Nabob {2}{R}
+Legendary Creature — Goblin 1/1
+At the beginning of your upkeep, you may return this card from your graveyard to your hand.

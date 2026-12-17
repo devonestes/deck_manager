@@ -1082,17 +1082,15 @@ defmodule Doppelgang.Oracle do
         events = events(event)
         ctx = effect(text, [], trigger_overrides(events))
 
-        # Triggered abilities work only on the battlefield (and the few events read from
-        # elsewhere), so one that returns its card from the graveyard can't be read yet.
-        if returns_source?(ctx.effects), do: throw({:unsupported, text})
-
         triggers =
           for e <- events do
             trigger = trigger(e, ctx.targets, ctx.effects)
             if condition, do: Map.put(trigger, :condition, condition), else: trigger
           end
 
-        {add(card, :triggers, triggers), spell_text, Map.merge(tokens, ctx.tokens)}
+        # 113.6k: one that returns its card from the graveyard works only there.
+        key = if returns_source?(ctx.effects), do: :graveyard_triggers, else: :triggers
+        {add(card, key, triggers), spell_text, Map.merge(tokens, ctx.tokens)}
 
       # "This creature enters prepared": while it's prepared, its controller may cast a copy
       # of its spell face, which unprepares it.
@@ -1310,10 +1308,11 @@ defmodule Doppelgang.Oracle do
 
   defp trigger(event, targets, effects), do: %{when: event, targets: targets, effects: effects}
 
-  # Whether effects (or those of a "you may") return the source's card to the battlefield.
+  # Whether effects (or those of a "you may") return the source's card from the graveyard.
   defp returns_source?(effects) do
     Enum.any?(effects, fn
       {:return_source_to_battlefield, _, _} -> true
+      {:return_source_to_hand} -> true
       {:may, action, then, _} -> returns_source?(action ++ then)
       _ -> false
     end)
@@ -2867,6 +2866,10 @@ defmodule Doppelgang.Oracle do
         [_, tapped | n] = match ++ [nil]
         n = if n == [nil] or n == [], do: 0, else: number(hd(n))
         emit(ctx, {:return_source_to_battlefield, tapped not in ["", nil], %{p1p1: n}})
+
+      # Squee, Goblin Nabob, from the graveyard.
+      text == "return ~ from your graveyard to your hand" ->
+        emit(ctx, {:return_source_to_hand})
 
       # "Exile any number of target players' graveyards": with two players, up to two
       # target players (a simplification of "any number").

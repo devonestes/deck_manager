@@ -1555,6 +1555,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:return_transformed}), do: nil
   defp target_index({:return_random, _type}), do: :you
   defp target_index({:return_source_to_battlefield, _tapped, _counters}), do: nil
+  defp target_index({:return_source_to_hand}), do: nil
   defp target_index({:tap_or_untap, i}), do: i
   defp target_index({:exile_graveyard, i}), do: i
   defp target_index({:vote_return, _types}), do: :you
@@ -2073,6 +2074,19 @@ defmodule Doppelgang.Resolution do
       s
       |> State.update_permanent(o.id, &%{&1 | tapped: tapped or &1.tapped, counters: counters})
       |> State.event({:put_onto_battlefield, p, o.card.name, o.id})
+    else
+      s
+    end
+  end
+
+  # Squee: the card itself, from its owner's graveyard to their hand (if it's still there).
+  defp apply_effect(s, {:return_source_to_hand}, spell, nil) do
+    p = spell.controller
+    id = spell.ability.source
+
+    if Enum.any?(State.player(s, p).graveyard, &(&1.id == id)) do
+      {o, s} = State.move(s, p, :graveyard, id, :hand)
+      State.event(s, {:return_from_graveyard, p, o.card.name})
     else
       s
     end
