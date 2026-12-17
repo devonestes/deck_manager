@@ -30,6 +30,7 @@ defmodule Doppelgang.Oracle.Object do
                   | "with total power and toughness N or less"
                   | "with mana value N or less" | "with mana value X"
                   | "with" keyword | "without" keyword | "other than ~"
+                  | "that targets" ("you" | object) ("or" ("you" | object))*
                   | "with a" counter "on it" | "with" counters "on them"
 
   `parse/1` reads the longest object at the start of a token list and
@@ -484,7 +485,36 @@ defmodule Doppelgang.Oracle.Object do
 
   defp qualifier([{:word, "other"}, {:word, "than"}, :self | rest]), do: {:other, rest}
 
+  # "that targets you or a creature you control": a spell or ability with one of those
+  # among its targets (`{:targets, [:you | requirements]}`).
+  defp qualifier([{:word, "that"}, {:word, "targets"} | rest]) do
+    case targets_list(rest, []) do
+      {[], _} -> nil
+      {targeted, rest} -> {{:targets, targeted}, rest}
+    end
+  end
+
   defp qualifier(_), do: nil
+
+  defp targets_list([{:word, "you"} | rest], acc), do: targets_more(rest, acc ++ [:you])
+
+  defp targets_list(tokens, acc) do
+    with {:ok, object, rest} <- parse(tokens),
+         {:ok, requirement} <- requirement(object) do
+      targets_more(rest, acc ++ [requirement])
+    else
+      _ -> {acc, tokens}
+    end
+  end
+
+  defp targets_more([{:word, "or"} | rest] = tokens, acc) do
+    case targets_list(rest, acc) do
+      {^acc, _} -> {acc, tokens}
+      more -> more
+    end
+  end
+
+  defp targets_more(rest, acc), do: {acc, rest}
 
   ## Requirements
 
@@ -492,6 +522,9 @@ defmodule Doppelgang.Oracle.Object do
   defp kind([[{:noun, :opponent}]], []), do: {:ok, :opponent}
   defp kind([[{:noun, :spell}]], []), do: {:ok, :spell}
   defp kind([[{:noun, :spell}], [{:noun, :ability}]], []), do: {:ok, :spell_or_ability}
+
+  defp kind([[{:noun, :spell}], [{:noun, :ability}]], [{:targets, _}] = filters),
+    do: {:ok, {:spell_or_ability, filters}}
 
   defp kind(
          [

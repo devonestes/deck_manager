@@ -17,7 +17,9 @@ defmodule Doppelgang.Target do
     * `:spell`: a spell on the stack (113.7, 701.6: not an ability);
       `{:spell, filters}`, with `{:types, types}` (one of those card types)
       or `{:not_type, type}` ("noncreature spell")
-    * `:spell_or_ability`: a spell or an ability on the stack, `{:spell, id}` too
+    * `:spell_or_ability`: a spell or an ability on the stack, `{:spell, id}` too;
+      `{:spell_or_ability, [{:targets, targeted}]}` one with a target among
+      `targeted` (`:you` or permanent requirements)
     * `{:ability, filters}`: an activated or triggered ability on the stack (not a
       spell), `{:spell, id}` too; filters `{:controller, _}`
     * `:creature_card_in_your_graveyard`, `{:card_in_your_graveyard, types}`,
@@ -95,6 +97,14 @@ defmodule Doppelgang.Target do
   # "Target spell or ability": anything on the stack but itself (mana abilities never are).
   def candidates(game, :spell_or_ability, _caster, casting, _card),
     do: for(o <- game.stack, o.id != casting, do: {:spell, o.id})
+
+  # "Target spell or ability that targets you or a creature you control".
+  def candidates(game, {:spell_or_ability, filters}, caster, casting, _card) do
+    for o <- game.stack,
+        o.id != casting,
+        stack_filters?(game, o, filters, caster),
+        do: {:spell, o.id}
+  end
 
   def candidates(game, {:ability, filters}, caster, casting, _card) do
     for o <- game.stack,
@@ -259,6 +269,14 @@ defmodule Doppelgang.Target do
   def legal?(game, object, requirement, target)
 
   def legal?(game, _object, _requirement, {:player, p}), do: p in game.order
+
+  def legal?(game, object, {:spell_or_ability, filters}, {:spell, id}) do
+    case Enum.find(game.stack, &(&1.id == id)) do
+      nil -> false
+      o -> stack_filters?(game, o, filters, object.controller)
+    end
+  end
+
   def legal?(game, _object, _requirement, {:spell, id}), do: Enum.any?(game.stack, &(&1.id == id))
 
   def legal?(game, _object, _requirement, {:card, id}),
@@ -420,4 +438,24 @@ defmodule Doppelgang.Target do
   end
 
   defp mana_value(_game, o), do: Card.mana_value(o.card)
+
+  # A spell or ability that targets one of `targeted` (`:you`, or a permanent requirement
+  # from `caster`'s point of view).
+  defp stack_filters?(game, o, filters, caster) do
+    Enum.all?(filters, fn {:targets, targeted} ->
+      Enum.any?(o.targets || [], fn
+        {:player, p} ->
+          :you in targeted and p == caster
+
+        {:permanent, id} ->
+          case Enum.find(game.battlefield, &(&1.id == id)) do
+            nil -> false
+            permanent -> Enum.any?(targeted -- [:you], &matches?(game, permanent, &1, caster))
+          end
+
+        _ ->
+          false
+      end)
+    end)
+  end
 end

@@ -312,4 +312,29 @@ defmodule Doppelgang.OnAStickR3RestBMoreTest do
       refute C.has?(s, e, :defender)
     end
   end
+
+  describe "a spell or ability that targets you or a creature you control" do
+    test "Siren Stormtamer counters a spell targeting your creature" do
+      {s, first, _} = start()
+      s = s |> lands(first, "Island", 1) |> lands(first, "Mountain", 1)
+      {siren, s} = put(s, first, "Siren Stormtamer")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {bolt, s} = give(s, first, "Lightning Bolt")
+      s = s |> main(first) |> cast(bolt, [{:permanent, bears}])
+      [%{id: spell}] = s.stack
+      s = s |> act!({:activate, siren, 0}) |> act!({:target, {:spell, spell}}) |> pay()
+      s = s |> resolve()
+      assert s.stack == []
+      assert on_battlefield?(s, bears)
+    end
+
+    test "not one targeting another player" do
+      {s, first, second} = start()
+      s = s |> lands(first, "Island", 1) |> lands(first, "Mountain", 1)
+      {siren, s} = put(s, first, "Siren Stormtamer")
+      {bolt, s} = give(s, first, "Lightning Bolt")
+      s = s |> main(first) |> cast(bolt, [{:player, second}])
+      refute {:activate, siren, 0} in options(s)
+    end
+  end
 end

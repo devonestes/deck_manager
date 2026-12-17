@@ -99,3 +99,8 @@ Defender
 {U}: This creature loses defender and gains "This creature can't be blocked."
 {2}{U}: This creature becomes blue and has base power and toughness 5/4. Activate only if this creature doesn't have defender.
 {4}{U}{U}: Draw three cards. Activate only if this creature is blue and only once.
+
+Siren Stormtamer {U}
+Creature — Siren Pirate Wizard 1/1
+Flying
+{U}, Sacrifice this creature: Counter target spell or ability that targets you or a creature you control.
