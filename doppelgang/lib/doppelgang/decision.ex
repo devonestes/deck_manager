@@ -66,6 +66,9 @@ defmodule Doppelgang.Decision do
       `%{spell: id, target: target}`
     * `:remove_counters_cost` ("remove a counter from this creature"):
       `{:remove_counters, kind}`; context `%{spell: id, n: n}`
+    * `:remove_counter_cost` (a counter from among permanents, "Remove two
+      +1/+1 counters from among creatures you control", one at a time):
+      `{:remove_counter, permanent_id}`
     * `:sacrifice` (paying a cost of sacrificing a permanent, 601.2h):
       `{:sacrifice, permanent_id}`; context `%{spell: stack_id, requirement: r}`
     * `:tap_cost` (paying a cost of tapping an untapped creature you

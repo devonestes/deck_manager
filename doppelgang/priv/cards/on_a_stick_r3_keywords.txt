@@ -1,0 +1,17 @@
+Halana, Kessig Ranger {3}{G}
+Legendary Creature — Human Archer Ranger 3/4
+Reach
+Whenever another creature you control enters, you may pay {2}. When you do, that creature deals damage equal to its power to target creature.
+Partner (You can have two commanders if both have partner.)
+
+Hopeful Initiate {W}
+Creature — Human Warlock 1/2
+Training (Whenever this creature attacks with another creature with greater power, put a +1/+1 counter on this creature.)
+{2}{W}, Remove two +1/+1 counters from among creatures you control: Destroy target artifact or enchantment.
+
+Tajic, Legion's Edge {1}{R}{W}
+Legendary Creature — Human Soldier 3/2
+Haste
+Mentor (Whenever this creature attacks, put a +1/+1 counter on target attacking creature with lesser power.)
+Prevent all noncombat damage that would be dealt to other creatures you control.
+{R}{W}: Tajic gains first strike until end of turn.

@@ -28,6 +28,9 @@ defmodule Doppelgang.Card do
   activated only when its controller could cast a sorcery (602.5d); one
   with `once: true` only once each turn (602.5b).
   `ward` is the cost of its ward ability (702.21), if it has one.
+  `prevents`: its static prevention effects (615.1a), each `%{damage: :any |
+  :combat | :noncombat, to: requirement}` ("Prevent all noncombat damage that
+  would be dealt to other creatures you control", `Doppelgang.Damage`).
 
   `cda: {[:power] or [:power, :toughness], amount}`: a characteristic-defining
   ability (604.3) setting a "*" power (and toughness) to an amount, as for an
@@ -308,7 +311,8 @@ defmodule Doppelgang.Card do
     impending: nil,
     impended: false,
     flash_for: [],
-    cda: nil
+    cda: nil,
+    prevents: []
   ]
 
   defstruct @fields

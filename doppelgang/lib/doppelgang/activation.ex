@@ -122,7 +122,8 @@ defmodule Doppelgang.Activation do
     do: counters(o, kind) >= n
 
   defp payable?(s, p, o, {kind, _} = cost, _except)
-       when kind in [:sacrifice_a, :tap_a, :discard_a, :exile_a, :return_a, :choose_a],
+       when kind in [:sacrifice_a, :tap_a, :discard_a, :exile_a, :return_a, :choose_a] or
+              kind == :remove_counter_a,
        do: Casting.can_pay?(s, p, [cost], o.id, o.id)
 
   defp payable?(s, p, o, {:tap_a, _} = cost, _except),

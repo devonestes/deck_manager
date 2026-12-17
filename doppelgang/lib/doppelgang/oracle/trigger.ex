@@ -15,7 +15,8 @@ defmodule Doppelgang.Oracle.Trigger do
                | ("enchanted" | "equipped") "creature"
                | object                (`Doppelgang.Oracle.Object`)
       verb    := ("enters" | "enter") ["the battlefield"] ["tapped" | "untapped"]
-               | "dies" | "attacks" | "blocks" | "becomes blocked" | "becomes tapped"
+               | "dies" | "attacks" ["with" object] | "trains"
+               | "blocks" | "becomes blocked" | "becomes tapped"
                | "leaves the battlefield"
                | "is put into a graveyard from the battlefield"
                | "is dealt" ["combat" | "noncombat"] "damage"
@@ -32,7 +33,7 @@ defmodule Doppelgang.Oracle.Trigger do
   an atom (`:your_upkeep`, `:end_step`, ...); anything else happening is
   `{event, subject, opts}`:
 
-    * `event`: `:enters`, `:dies`, `:attacks`, `:blocks`, `:becomes_blocked`,
+    * `event`: `:enters`, `:dies`, `:attacks`, `:trains`, `:blocks`, `:becomes_blocked`,
       `:becomes_tapped`, `:leaves`, `:put_into_graveyard`, `:dealt_damage`,
       `:deals_damage`, `:counters_put`, `:exploits`, `:sacrifice`, `:cast`,
       `:cycle`, `:draw` or `:discard`
@@ -45,7 +46,9 @@ defmodule Doppelgang.Oracle.Trigger do
     * `opts`: `batch: true` for "one or more" (603.2c: once for all at
       once), `damage: :combat | :noncombat`, `to: :player | :opponent` (the
       damage's recipient), `untapped: true`, `counter: kind`,
-      `turn: :opponents`, `targets: :self` ("a spell that targets ~")
+      `turn: :opponents`, `targets: :self` ("a spell that targets ~"),
+      `with: requirement` ("attacks with another creature with greater
+      power": 702.149a, another attacker meeting it)
 
   "~ enters or attacks" is `[{:enters, :self, %{}}, {:attacks, :self, %{}}]`.
   """
@@ -53,7 +56,7 @@ defmodule Doppelgang.Oracle.Trigger do
   alias Doppelgang.Oracle.{Lexer, Object}
 
   @object_verbs [:dies, :attacks, :blocks, :becomes_blocked, :becomes_tapped, :leaves] ++
-                  [:put_into_graveyard]
+                  [:put_into_graveyard, :trains]
 
   @doc "The trigger events `text` (or tokens) names, all of it, or :error."
   @spec read(String.t() | [Lexer.token()]) :: {:ok, [term()]} | :error
@@ -205,7 +208,15 @@ defmodule Doppelgang.Oracle.Trigger do
   end
 
   defp verb([{:word, w} | rest]) when w in ["dies", "die"], do: {:ok, :dies, rest}
+
+  defp verb([{:word, w}, {:word, "with"} | rest]) when w in ["attacks", "attack"] do
+    with {:ok, object, rest} <- Object.parse(rest), do: {:ok, {:attacks_with, object}, rest}
+  end
+
   defp verb([{:word, w} | rest]) when w in ["attacks", "attack"], do: {:ok, :attacks, rest}
+
+  # 702.149d: "whenever this creature trains", as its training ability puts a counter on it.
+  defp verb([{:word, "trains"} | rest]), do: {:ok, :trains, rest}
   defp verb([{:word, w} | rest]) when w in ["blocks", "block"], do: {:ok, :blocks, rest}
 
   defp verb([{:word, w}, {:word, state} | rest])
@@ -319,11 +330,21 @@ defmodule Doppelgang.Oracle.Trigger do
       {:enters, :untapped} -> {:ok, :enters, %{untapped: true}}
       {:enters, :tapped} -> :error
       {:counters_put, kind} -> {:ok, :counters_put, %{counter: kind}}
+      {:attacks_with, object} -> attacks_with(object)
       {:dealt_damage, kind} -> {:ok, :dealt_damage, damage(kind, %{})}
       {:deals_damage, kind, nil} -> {:ok, :deals_damage, damage(kind, %{})}
       {:deals_damage, kind, to} -> {:ok, :deals_damage, damage(kind, %{to: to})}
       verb when is_atom(verb) and verb in @object_verbs -> {:ok, verb, %{}}
       _ -> :error
+    end
+  end
+
+  # 508.1: "attacks with another creature with greater power": another creature that
+  # attacks at the same time.
+  defp attacks_with(object) do
+    case Object.requirement(object) do
+      {:ok, requirement} -> {:ok, :attacks, %{with: requirement}}
+      :error -> :error
     end
   end
 

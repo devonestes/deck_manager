@@ -338,7 +338,10 @@ defmodule Doppelgang.Oracle do
 
     line
     |> String.replace(~r/\s*\([^)]*\)/, "")
-    |> String.replace(~r/^(• )?(?!Boast |Exhaust |Max speed |[IVX]+ — )[A-Z][\w' ]* — /, "\\1")
+    |> String.replace(
+      ~r/^(• )?(?!Boast |Exhaust |Max speed |Companion |[IVX]+ — )[A-Z][\w' ]* — /,
+      "\\1"
+    )
     # 207.2d: a flavor word after a Saga's chapter numbers ("I, II — Mesmerize — ...").
     |> String.replace(~r/^((?:[IVX]+, )*[IVX]+ — )[A-Z][\w' ]* — /, "\\1")
     |> String.replace(name, "~")
@@ -519,6 +522,28 @@ defmodule Doppelgang.Oracle do
            :triggers,
            battle_cry ++ prowess ++ extort ++ living_weapon ++ for_mirrodin ++ exploit
          ), spell_text, tokens}
+
+      # 702.149a: training, "whenever this creature attacks with another creature with
+      # greater power, put a +1/+1 counter on this creature" (`{:train}`, which 702.149d's
+      # "whenever this creature trains" triggers on).
+      line == "Training" ->
+        training =
+          trigger(on("~ attacks with another creature with greater power"), [], [{:train}])
+
+        {add(card, :triggers, [training]), spell_text, tokens}
+
+      # 702.134a: mentor, "whenever this creature attacks, put a +1/+1 counter on target
+      # attacking creature with lesser power".
+      line == "Mentor" ->
+        ctx = effect("put a +1/+1 counter on target attacking creature with lesser power")
+
+        {add(card, :triggers, [trigger(on("~ attacks"), ctx.targets, ctx.effects)]), spell_text,
+         tokens}
+
+      # 702.124a partner and 702.139a companion work only in choosing commanders or outside
+      # the game, before it starts: there's neither here, so in a game they do nothing.
+      line == "Partner" or String.starts_with?(line, "Companion — ") ->
+        {card, spell_text, tokens}
 
       # 702.33a: kicker, an optional additional cost.
       match = Regex.run(~r/^Kicker ((?:\{[^}]+\})+)$/, line) ->
@@ -751,6 +776,21 @@ defmodule Doppelgang.Oracle do
       # 615: "Prevent all combat damage that would be dealt to this creature."
       line == "Prevent all combat damage that would be dealt to ~." ->
         {add(card, :keywords, [:no_combat_damage_to]), spell_text, tokens}
+
+      # 615.1a: a static prevention effect on other permanents, "Prevent all noncombat
+      # damage that would be dealt to other creatures you control" (`Doppelgang.Damage`).
+      match =
+          Regex.run(
+            ~r/^Prevent all (?:(combat|noncombat) )?damage that would be dealt to (.+)\.$/,
+            line
+          ) ->
+        [_, damage, object] = match
+
+        damage =
+          known(%{"" => :any, "combat" => :combat, "noncombat" => :noncombat}, damage, "damage")
+
+        prevents = %{damage: damage, to: requirement(object, [nil, :each])}
+        {add(card, :prevents, [prevents]), spell_text, tokens}
 
       # 604.3, 613.4a: a characteristic-defining ability, "~'s power is equal to your
       # devotion to red", "~'s power and toughness are each equal to the number of
@@ -1879,6 +1919,13 @@ defmodule Doppelgang.Oracle do
         kind = if kind in [[], [""]], do: :any, else: counter_kind(hd(kind))
         {:remove_counters, kind, number(n)}
 
+      # "Remove two +1/+1 counters from among creatures you control": a counter at a time,
+      # each from any of them.
+      match = Regex.run(~r/^Remove #{@number} (\S+) counters? from among (.+)$/, part) ->
+        [_, n, kind, among] = match
+        removal = {:remove_counter_a, {counter_kind(kind), requirement(among, [nil])}}
+        List.duplicate(removal, number(n))
+
       # "Sacrifice two Mountains", "Sacrifice three creatures": one cost part for each.
       match = Regex.run(~r/^Sacrifice #{@number} (\w+)s$/, part) ->
         [_, n, what] = match
@@ -2759,9 +2806,11 @@ defmodule Doppelgang.Oracle do
         optional.then == nil ->
           {[], ctx}
 
-        # 603.12: a reflexive triggered ability, with its own targets.
+        # 603.12: a reflexive triggered ability, with its own targets; "that creature" is
+        # still what the ability that made it was about (its subject, or its source).
         optional.reflexive ->
-          inner = effect(optional.then)
+          about = for {k, v} <- Map.take(ctx, [:it, :player]), is_atom(v), into: %{}, do: {k, v}
+          inner = effect(optional.then, [], about)
           trigger = %{targets: inner.targets, effects: inner.effects}
           {[{:reflexive, trigger}], %{ctx | tokens: Map.merge(ctx.tokens, inner.tokens)}}
 

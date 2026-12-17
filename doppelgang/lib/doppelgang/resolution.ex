@@ -1445,6 +1445,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:pump, _power, _toughness, i}), do: i
   defp target_index({:grant, _keywords, i}), do: i
   defp target_index({:put_counters, _kind, _n, i}), do: i
+  defp target_index({:train}), do: :source
   defp target_index({:destroy, i}), do: i
   defp target_index({:exile, i}), do: i
   defp target_index({:return_to_hand, i}), do: i
@@ -1793,6 +1794,10 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:put_counters, kind, n, _}, _spell, {:permanent, id}),
     do: add_counters(s, id, kind, n)
 
+  # 702.149a, 702.149d: training puts a +1/+1 counter on it, and so it trains.
+  defp apply_effect(s, {:train}, _spell, {:permanent, id}),
+    do: s |> add_counters(id, :p1p1, 1) |> State.event({:trains, id})
+
   # 701.47a: amass, onto an Army its controller controls, else a new 0/0 Army token; the
   # Army becomes the amassing subtype too. (With more than one Army, the first.)
   defp apply_effect(s, {:amass, type, n, token}, spell, {:player, p}) do
@@ -1849,6 +1854,8 @@ defmodule Doppelgang.Resolution do
   # player would receive priority.
   defp apply_effect(s, {:reflexive, trigger}, spell, nil) do
     source = if spell.ability, do: spell.ability.source, else: spell.id
+    subject = spell.ability && Map.get(spell.ability, :subject)
+    trigger = if subject, do: Map.put(trigger, :subject, subject), else: trigger
     State.event(s, {:reflexive, spell.controller, source, spell.card.name, trigger})
   end
 
@@ -2898,6 +2905,11 @@ defmodule Doppelgang.Resolution do
   # 608.2b, see `Doppelgang.Target.legal?/4`.
   defp legal_target?(s, spell, index, target),
     do: Target.legal?(s, spell, Target.requirement(spell, index), target)
+
+  # Not a target: the ability's source, or what it's about ("that creature deals damage
+  # equal to its power to target creature").
+  defp fight_target(s, spell, :source), do: State.permanent(s, spell.ability.source)
+  defp fight_target(s, spell, :subject), do: State.permanent(s, spell.ability.subject)
 
   defp fight_target(s, spell, k) do
     target = Enum.at(spell.targets, k)

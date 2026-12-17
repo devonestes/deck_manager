@@ -54,6 +54,8 @@ defmodule Doppelgang.Target do
     * `{:max_power, n}`, `{:max_mana_value, n}`: "with power n or less";
       `{:min_power, n}`: "with power n or greater"
       `{:mana_value, n}`: "with mana value X", `n` being `:x` until X is chosen
+    * `{:power_than_source, :less | :greater}`: "with lesser power", "with
+      greater power" than the source's (which must be on the battlefield)
     * `{:without, keyword}`: "without flying"; `{:with, keyword}`: "with flying"
     * `{:subtype, subtype}`: "target Forest" is `{:subtype, :forest}`;
       `{:not_subtype, subtype}`: "non-Giant"
@@ -65,7 +67,7 @@ defmodule Doppelgang.Target do
   abilities its controller's opponents control.
   """
 
-  alias Doppelgang.{Card, Characteristics}
+  alias Doppelgang.{Card, Characteristics, State}
 
   @doc """
   What `caster` could choose for `requirement`. `casting` is the id of the
@@ -333,6 +335,20 @@ defmodule Doppelgang.Target do
 
   defp holds?(game, o, {:min_power, n}, _caster, _source),
     do: Characteristics.creature?(game, o) and Characteristics.power(game, o) >= n
+
+  defp holds?(game, o, {:power_than_source, than}, _caster, source) do
+    case source && State.permanent(game, source) do
+      nil ->
+        false
+
+      source ->
+        power = Characteristics.power(game, o)
+        own = Characteristics.power(game, source)
+
+        Characteristics.creature?(game, o) and
+          if(than == :less, do: power < own, else: power > own)
+    end
+  end
 
   defp holds?(game, o, {:max_mana_value, n}, _caster, _source),
     do: mana_value(game, o) <= n
