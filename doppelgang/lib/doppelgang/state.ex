@@ -49,7 +49,8 @@ defmodule Doppelgang.State do
   `last_known` keeps each permanent that left the battlefield this turn as
   it last existed there, by its id (608.2h, 603.10a: "if it had counters on
   it"): `%{object: object, triggers: its triggered abilities, attached:
-  [objects attached to it], zone: zone, id: new_id, moment: n,
+  [objects attached to it], zone: zone, id: new_id, moment: n, attacking: whether it was
+  attacking,
   power_toughness: {p, t} (nil if it wasn't a creature)}`, with where it
   went and its id there; it's emptied as each turn begins.
 
@@ -347,10 +348,12 @@ defmodule Doppelgang.State do
     attached = for a <- s.battlefield, a.attached_to == object.id, do: a
     triggers = Characteristics.triggers(s, object)
     creature? = Characteristics.creature?(s, object)
+    attacking? = object.id in s.attackers
     {moved, s} = move(s, object.owner, :battlefield, object.id, to, position)
 
     known = %{
       object: object,
+      attacking: attacking?,
       # 608.2h: its power and toughness as it last existed, with every effect applied.
       power_toughness: if(creature?, do: Characteristics.power_toughness(s, object)),
       triggers: triggers,

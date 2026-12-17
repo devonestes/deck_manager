@@ -19,6 +19,7 @@ defmodule Doppelgang.Oracle.Object do
                     ("and" joins too when nothing is targeted)
       noun       := card type | subtype | card | permanent | spell | player
                   | opponent | ability | activated | triggered
+                  | token (last: "creature token", filter `:token`)
       qualifier  := "you control" | "an opponent controls" | "you don't control"
                   | "your opponents control" | "defending player controls"
                   | "target player controls" | "target opponent controls"
@@ -126,14 +127,28 @@ defmodule Doppelgang.Oracle.Object do
         [first | rest] -> [first | Enum.reject(rest, &(&1 == [{:type, :planeswalker}]))]
       end
 
+    {token, nouns} = token_noun(nouns)
     {subtypes, nouns} = subtype_modifiers(nouns)
 
     filters =
       if(object.other, do: [:another], else: []) ++
         object.adjectives ++
-        if(subtypes == [], do: [], else: [{:subtypes, subtypes}]) ++ object.qualifiers
+        if(subtypes == [], do: [], else: [{:subtypes, subtypes}]) ++
+        token ++ object.qualifiers
 
     kind(nouns, filters)
+  end
+
+  # 111.1: "a creature token", "a token": a permanent that's a token, of that kind.
+  defp token_noun([[{:noun, :token}]]), do: {[:token], [[{:noun, :permanent}]]}
+
+  defp token_noun(nouns) do
+    {init, [last]} = Enum.split(nouns, -1)
+
+    case Enum.split(last, -1) do
+      {[_ | _] = kind, [{:noun, :token}]} -> {[:token], init ++ [kind]}
+      _ -> {[], nouns}
+    end
   end
 
   # "Elf creature", "Angel or Human creature card": subtypes before a card type say which

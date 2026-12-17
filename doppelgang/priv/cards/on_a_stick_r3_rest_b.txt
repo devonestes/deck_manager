@@ -18,3 +18,8 @@ Soulherder {1}{W}{U}
 Creature — Spirit 1/1
 Whenever a creature is exiled from the battlefield, put a +1/+1 counter on this creature.
 At the beginning of your end step, you may exile another target creature you control, then return that card to the battlefield under its owner's control.
+
+Zurgo Stormrender {R}{W}{B}
+Legendary Creature — Orc Warrior 3/3
+Mobilize 1 (Whenever this creature attacks, create a tapped and attacking 1/1 red Warrior creature token. Sacrifice it at the beginning of the next end step.)
+Whenever a creature token you control leaves the battlefield, draw a card if it was attacking. Otherwise, each opponent loses 1 life.

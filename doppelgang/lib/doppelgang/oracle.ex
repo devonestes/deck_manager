@@ -2505,6 +2505,23 @@ defmodule Doppelgang.Oracle do
     })
   end
 
+  # "Draw a card if it was attacking. Otherwise, each opponent loses 1 life": one effect or
+  # the other, by a condition as it resolves.
+  defp sentences([sentence, "otherwise, " <> otherwise | rest] = all, ctx) do
+    with [_, then, condition] <- Regex.run(~r/^(.+) if ([^,]+)$/, sentence),
+         {:ok, condition} <- Conditions.read(condition) do
+      inner = sentences([then], %{ctx | effects: []})
+      other = sentences([otherwise], %{inner | effects: []})
+
+      sentences(rest, %{
+        other
+        | effects: ctx.effects ++ [{:if, condition, inner.effects, other.effects}]
+      })
+    else
+      _ -> sentences_plain(all, ctx)
+    end
+  end
+
   # "Discard a card unless this creature entered this turn."
   defp sentences([sentence | rest] = all, ctx) do
     case Regex.run(~r/^(.+) unless ~ entered this turn$/, sentence) do

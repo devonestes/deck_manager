@@ -159,4 +159,59 @@ defmodule Doppelgang.OnAStickR3RestBTest do
       assert State.permanent(s, herder).counters == %{}
     end
   end
+
+  describe "Zurgo Stormrender" do
+    test "\"a creature token\" is a creature that's a token" do
+      {:ok, object} = Doppelgang.Oracle.Object.read("a creature token you control")
+
+      assert Doppelgang.Oracle.Object.requirement(object) ==
+               {:ok, {:creature, [:token, {:controller, :you}]}}
+
+      {:ok, object} = Doppelgang.Oracle.Object.read("a token")
+      assert Doppelgang.Oracle.Object.requirement(object) == {:ok, {:permanent, [:token]}}
+    end
+
+    test "if ... Otherwise, ...: one effect or the other as it resolves" do
+      {card, _} =
+        parse!("""
+        Test Orc {R}{W}{B}
+        Creature — Orc 3/3
+        Whenever a creature token you control leaves the battlefield, draw a card if it was attacking. Otherwise, each opponent loses 1 life.
+        """)
+
+      assert [
+               %{
+                 effects: [
+                   {:if, :was_attacking, [{:draw, 1, :you}], [{:lose_life, 1, :each_opponent}]}
+                 ]
+               }
+             ] =
+               card.triggers
+    end
+
+    defp zurgo_attacks do
+      {s, first, second} = start()
+      {zurgo, s} = put(s, first, "Zurgo Stormrender")
+      s = to_attacks(s)
+      s = s |> act!({:attack, zurgo}) |> act!(:done)
+      s = pass_until(s, &(&1.stack == [] and &1.step != :declare_attackers))
+      [warrior] = Enum.filter(s.battlefield, &(&1.token and :warrior in &1.card.subtypes))
+      {s, first, second, warrior}
+    end
+
+    test "an attacking token leaving draws a card" do
+      {s, first, _second, warrior} = zurgo_attacks()
+      before = length(State.player(s, first).hand)
+      s = State.destroy(s, warrior) |> pass_until(&(&1.stack != [])) |> resolve()
+      assert length(State.player(s, first).hand) == before + 1
+    end
+
+    test "the token sacrificed at the end step, no longer attacking: the opponent loses 1" do
+      {s, _first, second, _warrior} = zurgo_attacks()
+      s = pass_until(s, &(&1.step == :end and &1.stack != []))
+      s = s |> resolve() |> pass_until(&(&1.stack != [] or &1.step == :cleanup)) |> resolve()
+      # 3 and 1 combat damage, then 1 for the token.
+      assert life(s, second) == 15
+    end
+  end
 end

@@ -50,6 +50,7 @@ defmodule Doppelgang.Oracle.Conditions do
            # 603.10a: of a creature that died, as it last existed.
            {"it had counters on it", :had_counters},
            {"it wasn't blocking", {:not, :blocking}},
+           {"it was attacking", :was_attacking},
            {"you cast it", :cast}
          ]
          |> Enum.map(fn {text, term} -> {Lexer.lex(text), term} end)

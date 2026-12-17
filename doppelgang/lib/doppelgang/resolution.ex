@@ -966,6 +966,16 @@ defmodule Doppelgang.Resolution do
 
   defp holds?(_s, spell, :not_cast_from_hand), do: spell.cast_from != :hand
 
+  # "If it was attacking": the object the ability triggered on, as it last existed (608.2h).
+  defp holds?(s, spell, :was_attacking) do
+    id = spell.ability && Map.get(spell.ability, :subject)
+
+    case {State.permanent(s, id), s.last_known} do
+      {nil, %{^id => %{attacking: attacking}}} -> attacking
+      _ -> id in s.attackers
+    end
+  end
+
   # "If it was an artifact": the target, as it last existed on the battlefield (608.2h).
   defp holds?(s, spell, {:target_was, i, type}) do
     with {:permanent, id} <- Enum.at(spell.targets, i),
