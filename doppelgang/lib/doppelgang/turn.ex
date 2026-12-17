@@ -199,7 +199,7 @@ defmodule Doppelgang.Turn do
     # 514.2: "until end of turn" and "this turn" effects end; others last longer: "until your
     # next turn", those with no duration (611.2), and once-only delayed triggered abilities
     # still waiting (603.7b).
-    effects = Enum.filter(s.effects, &lasting?/1)
+    effects = Enum.filter(s.effects, &lasting?(s, &1))
     s = %{s | battlefield: battlefield, effects: effects, pending: nil}
     before = s.event_count
     s = s |> Triggers.detect() |> check_state_based_actions()
@@ -454,8 +454,13 @@ defmodule Doppelgang.Turn do
     end
   end
 
-  defp lasting?(%{until: {:next_turn, _}}), do: true
-  defp lasting?(%{until: :indefinite}), do: true
-  defp lasting?(%{delayed: %{once: true}}), do: true
-  defp lasting?(_effect), do: false
+  defp lasting?(_s, %{until: {:next_turn, _}}), do: true
+  # 400.7: one on a permanent that has left the battlefield is over.
+  defp lasting?(s, %{until: :indefinite, object: id}), do: State.permanent(s, id) != nil
+  # One waiting for something to happen to a permanent that's gone never will.
+  defp lasting?(s, %{delayed: %{once: true, when: {_, :self, _}}, source: id}),
+    do: State.permanent(s, id) != nil
+
+  defp lasting?(_s, %{delayed: %{once: true}}), do: true
+  defp lasting?(_s, _effect), do: false
 end
