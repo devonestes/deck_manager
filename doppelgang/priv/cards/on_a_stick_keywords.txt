@@ -1,0 +1,18 @@
+Catharsis {4}{R/W}{R/W}
+Creature — Elemental Incarnation 3/4
+When this creature enters, if {W}{W} was spent to cast it, create two 1/1 green and white Kithkin creature tokens.
+When this creature enters, if {R}{R} was spent to cast it, creatures you control get +1/+1 and gain haste until end of turn.
+Evoke {R/W}{R/W} (You may cast this spell for its evoke cost. If you do, it's sacrificed when it enters.)
+
+Solitude {3}{W}{W}
+Creature — Elemental Incarnation 3/2
+Flash
+Lifelink
+When this creature enters, exile up to one other target creature. That creature's controller gains life equal to its power.
+Evoke—Exile a white card from your hand.
+
+Vibrance {3}{R/G}{R/G}
+Creature — Elemental Incarnation 4/4
+When this creature enters, if {R}{R} was spent to cast it, this creature deals 3 damage to any target.
+When this creature enters, if {G}{G} was spent to cast it, search your library for a land card, reveal it, put it into your hand, then shuffle. You gain 2 life.
+Evoke {R/G}{R/G}

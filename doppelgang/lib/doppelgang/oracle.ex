@@ -608,6 +608,11 @@ defmodule Doppelgang.Oracle do
         alternative = %{kind: kind, cost: [{:mana, mana_cost(cost)}], condition: condition}
         {add(card, :alternative_costs, [alternative]), spell_text, tokens}
 
+      # 702.74a: evoke with a cost that isn't mana ("Evoke—Exile a white card from your hand").
+      match = Regex.run(~r/^Evoke—(.+?)\.?$/, line) ->
+        alternative = %{kind: :evoke, cost: cost(Enum.at(match, 1)), condition: nil}
+        {add(card, :alternative_costs, [alternative]), spell_text, tokens}
+
       # 702.176a: impending, an alternative cost; a permanent cast for it enters with that
       # many time counters and isn't a creature while it has one (`Card.impended/1`).
       match = Regex.run(~r/^Impending (\d+)—((?:\{[^}]+\})+)$/, line) ->
@@ -1579,6 +1584,12 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^you control (an? \w+)$/, text) ->
         {:control, sacrifice_requirement(Enum.at(match, 1))}
 
+      # "{W}{W} was spent to cast it" (601.2h): that much mana of the colour.
+      match = Regex.run(~r/^((?:\{[WUBRG]\})+) was spent to cast (?:it|~)$/, text) ->
+        mana = mana_cost(Enum.at(match, 1))
+        if length(Enum.uniq(mana)) != 1, do: throw({:unsupported, text})
+        {:mana_spent_of, hd(mana), length(mana)}
+
       # "you control a Mountain or a Plains"
       match = Regex.run(~r/^you control (an? \w+) or (an? \w+)$/, text) ->
         [_ | either] = match
@@ -1968,6 +1979,10 @@ defmodule Doppelgang.Oracle do
       # Escape: "Exile three other cards from your graveyard".
       match = Regex.run(~r/^Exile #{@number} other cards from your graveyard$/, part) ->
         List.duplicate({:exile_a, :other_card}, number(Enum.at(match, 1)))
+
+      # Pitch evoke: "Exile a white card from your hand" (not the card being cast).
+      match = Regex.run(~r/^Exile an? (\w+) card from your hand$/, part) ->
+        {:exile_a, {:hand, colour(Enum.at(match, 1))}}
 
       match = Regex.run(~r/^Pay (\d+) life$/, part) ->
         {:life, String.to_integer(Enum.at(match, 1))}

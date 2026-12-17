@@ -34,7 +34,8 @@ defmodule Doppelgang.Object do
   (`:hand`, `:graveyard`, `:exile`), `cast_with` the alternative way or
   cost it was cast with, if any (`:flashback`, `:evoke`, `:escape`, ...;
   see `Doppelgang.Casting`), which a permanent spell keeps on the
-  battlefield. `x` is the value chosen for X (107.3), for a spell or an
+  battlefield. `spent` counts the mana of each colour spent to cast it (601.2h; "if {W}{W}
+  was spent to cast it"), which a permanent spell keeps too. `x` is the value chosen for X (107.3), for a spell or an
   activated ability; a permanent keeps it. `buyback` and `bargained` say
   those optional costs were paid (702.27, 702.166), `replicated` how many
   times replicate was (702.56). `copy` marks a copy of a
@@ -83,6 +84,7 @@ defmodule Doppelgang.Object do
     modes: nil,
     skip_untap: false,
     kicked: false,
+    spent: %{},
     cast: false,
     unearthed: false,
     x: nil,
