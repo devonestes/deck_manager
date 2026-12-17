@@ -1496,7 +1496,7 @@ defmodule Doppelgang.Resolution do
     with {owner, zone} <- id && State.locate(s, id),
          card = Enum.find(Map.fetch!(State.player(s, owner), zone), &(&1.id == id)),
          false <- Card.land?(card.card),
-         card = %{card | any_type: pay == :any_type},
+         card = %{card | pay: if(pay == :any_type, do: :any_type, else: :mana_cost)},
          true <- Casting.castable?(s, spell.controller, card, cast_method(pay)) do
       card
     else
@@ -1915,6 +1915,20 @@ defmodule Doppelgang.Resolution do
             s
         end
 
+      # The permanent this effect just put onto the battlefield from a graveyard ("return
+      # target creature card from your graveyard to the battlefield. It gains ..."), if it's
+      # still there (400.7).
+      :entered ->
+        case Enum.find(s.events, &match?({:put_onto_battlefield, _, _, _}, &1)) do
+          {:put_onto_battlefield, _, _, id} ->
+            if State.permanent(s, id),
+              do: apply_effect(s, effect, spell, {:permanent, id}),
+              else: s
+
+          nil ->
+            s
+        end
+
       # The player the triggering event was by ("that spell's controller").
       :event_player ->
         case spell.ability do
@@ -2152,11 +2166,12 @@ defmodule Doppelgang.Resolution do
   defp target_index({:sacrifice_at, _when}), do: :source
   defp target_index({:become_copy, _what, _except, _until, i}), do: i
   defp target_index({:exploit}), do: :you
-  defp target_index({:exile_top, _n}), do: :you
+  defp target_index({:exile_top, _n, who}), do: who
   defp target_index({:until_your_next_turn, effect}), do: target_index(effect)
   defp target_index({:may_cast_from_graveyard, _type}), do: :you
   defp target_index({:exile_random}), do: :you
   defp target_index({:may_play_exiled, _n, _until, _what, _pay, _who}), do: :you
+  defp target_index({:becomes_plotted}), do: :you
   defp target_index({:put_on_library, i}), do: i
   defp target_index({:copy_spell, _id, _n}), do: nil
   defp target_index({:return_to_battlefield, i}), do: i
@@ -2369,6 +2384,19 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:grant, _, _}, _spell, {:player, _}), do: s
 
   defp apply_effect(s, {:counter, _}, spell, {:spell, id}), do: counter(s, spell, id)
+
+  # 406.1: "exile target spell": not countered (a spell that can't be countered is exiled
+  # all the same); a copy or an ability ceases to exist (707.10a).
+  defp apply_effect(s, {:exile, _}, _spell, {:spell, id}) do
+    exiled = Enum.find(s.stack, &(&1.id == id))
+
+    if exiled.ability != nil or exiled.copy do
+      %{s | stack: Enum.reject(s.stack, &(&1.id == id))}
+    else
+      {card, s} = State.move(s, exiled.owner, :stack, id, :exile)
+      State.event(s, {:exiled_card, exiled.owner, card.id})
+    end
+  end
 
   # 614.1a: "If that spell is countered this way, exile it instead of putting it into its
   # owner's graveyard".
@@ -2702,7 +2730,7 @@ defmodule Doppelgang.Resolution do
     do: State.add_effect(s, nil, %{graveyard_cast: type, player: p})
 
   # "Exile the top two cards of your library": face up, so everyone sees them.
-  defp apply_effect(s, {:exile_top, n}, _spell, {:player, p}) do
+  defp apply_effect(s, {:exile_top, n, _who}, _spell, {:player, p}) do
     s
     |> State.player(p)
     |> Map.fetch!(:library)
@@ -2758,11 +2786,25 @@ defmodule Doppelgang.Resolution do
             if(who == :owner, do: owner, else: p),
             id,
             until,
-            what,
-            pay == :any_type
+            with({:one_of, what} <- what, do: {:one_of, what, spell.id}),
+            pay
           ),
         else: s
     end)
+  end
+
+  # 702.170d: "it becomes plotted": the card just exiled, if it's still in exile, may be
+  # cast by its owner as a sorcery on a later turn without paying its mana cost.
+  defp apply_effect(s, {:becomes_plotted}, _spell, {:player, _p}) do
+    case Enum.find(s.events, &match?({:exiled_card, _, _}, &1)) do
+      {:exiled_card, owner, id} ->
+        if Enum.any?(State.player(s, owner).exile, &(&1.id == id)),
+          do: State.may_cast(s, owner, id, {:plotted, s.turn}),
+          else: s
+
+      nil ->
+        s
+    end
   end
 
   # 702.176a: impending's "remove a time counter from it", if it still has one.
@@ -3746,7 +3788,7 @@ defmodule Doppelgang.Resolution do
         }
 
         s =
-          if pay == :any_type, do: State.update_card(s, card.id, &%{&1 | any_type: true}), else: s
+          if pay == :any_type, do: State.update_card(s, card.id, &%{&1 | pay: :any_type}), else: s
 
         Casting.cast_by_effect(s, spell.controller, card.id, cast_method(pay))
     end

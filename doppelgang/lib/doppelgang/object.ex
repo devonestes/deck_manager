@@ -57,7 +57,10 @@ defmodule Doppelgang.Object do
   for during any turn a lore counter was put on that Saga. It ends as the
   card leaves exile (400.7). `cast_by` is the player the permission is
   for, when it isn't the card's owner (108.3: the card stays its owner's);
-  `any_type` that mana of any type can be spent to cast it (609.4b). `colour` is the colour chosen for a permanent
+  `pay` how it's paid for when cast with that permission: `:mana_cost`,
+  `:any_type` (mana of any type can be spent to cast it, 609.4b), `:free`
+  (without paying its mana cost) or `:life` (life equal to its mana value
+  rather than its mana cost). `colour` is the colour chosen for a permanent
   as it entered ("As this enters, choose a color", 614.12). An Adventure
   card exiled as its Adventure resolved has `may_cast: {:on_adventure,
   turn}`: its owner may cast it (its creature) later (715.4). A card in a
@@ -109,7 +112,10 @@ defmodule Doppelgang.Object do
     division: nil,
     may_cast: nil,
     cast_by: nil,
-    any_type: false,
+    pay: :mana_cost,
+    # "You may play one of those cards": the cards of one such permission share this; once
+    # one is played with it, the others' end (`State.permission_used/2`).
+    one_of: nil,
     colour: nil,
     pay_life_or_tap: nil,
     prepared: false,

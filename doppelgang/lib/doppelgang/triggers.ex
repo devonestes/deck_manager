@@ -341,6 +341,18 @@ defmodule Doppelgang.Triggers do
       )
   end
 
+  # 113.6: triggered abilities the spell has from its caster's permanents ("enchantment
+  # spells you cast from your hand have cascade").
+  defp granted(s, p, spell) do
+    for o <- s.battlefield,
+        o.controller == p,
+        %{types: types, from: from, triggers: triggers} <- [o.card.spells_have],
+        from == nil or from == spell.cast_from,
+        Enum.any?(types, &(&1 in spell.card.types)),
+        trigger <- triggers,
+        do: trigger
+  end
+
   defp listener(%{id: id, controller: c, card: card} = o, triggers, only_self \\ false) do
     %{
       id: id,
@@ -627,8 +639,11 @@ defmodule Doppelgang.Triggers do
   defp occurrences(s, {:cast, p, name, id}) do
     {spell, own} =
       case Enum.find(s.stack, &(&1.id == id)) do
-        %{ability: nil} = spell -> {spell, [listener(spell, spell.card.triggers, true)]}
-        _ -> {%Object{id: id, owner: p, controller: p, card: Card.get_any(name)}, []}
+        %{ability: nil} = spell ->
+          {spell, [listener(spell, spell.card.triggers ++ granted(s, p, spell), true)]}
+
+        _ ->
+          {%Object{id: id, owner: p, controller: p, card: Card.get_any(name)}, []}
       end
 
     info = %{amount: mana_spent(s, p, id), complete: false, cast_from: spell.cast_from}
@@ -1018,7 +1033,7 @@ defmodule Doppelgang.Triggers do
         amount: Map.get(t, :amount),
         player: Map.get(t, :player),
         modes: Map.get(t.trigger, :modes),
-        modes_once_each_turn: Map.get(t.trigger, :modes_once_each_turn, false),
+        modes_once: Map.get(t.trigger, :modes_once),
         random: Map.get(t.trigger, :random)
       }
     }
@@ -1036,17 +1051,21 @@ defmodule Doppelgang.Triggers do
   # 700.2, 603.3c: a modal triggered ability's controller chooses its mode as it's put on
   # the stack, among those whose targets can be chosen (700.2a); with none, it's removed.
   defp choose_modes(s, object, modes, {rest, p} = then) do
-    # "Choose one that hasn't been chosen this turn".
+    # "Choose one that hasn't been chosen [this turn]": by this permanent's ability (a new
+    # object if it left and came back, 400.7).
     chosen =
-      if Map.get(object.ability, :modes_once_each_turn, false),
-        do:
-          for(
-            {:modes_chosen, source, modes} <- State.this_turn(s),
-            source == object.ability.source,
-            i <- modes,
-            do: i
-          ),
-        else: []
+      case Map.get(object.ability, :modes_once) do
+        nil ->
+          []
+
+        once ->
+          events = if once == :turn, do: State.this_turn(s), else: s.events
+
+          for {:modes_chosen, source, modes} <- events,
+              source == object.ability.source,
+              i <- modes,
+              do: i
+      end
 
     options =
       for {mode, i} <- Enum.with_index(modes),
@@ -1294,7 +1313,7 @@ defmodule Doppelgang.Triggers do
       |> State.event({:modes, p, id, chosen})
 
     s =
-      if Map.get(object.ability, :modes_once_each_turn, false),
+      if Map.get(object.ability, :modes_once),
         do: State.event(s, {:modes_chosen, object.ability.source, chosen}),
         else: s
 

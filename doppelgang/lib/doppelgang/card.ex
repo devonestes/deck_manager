@@ -278,6 +278,7 @@ defmodule Doppelgang.Card do
     * `{:unpreventable}`: damage can't be prevented this turn (615.12)
     * `{:spells_cost_more, n, who}`: spells the player casts this turn cost
       {n} more (601.2f; `Doppelgang.Casting.reduced/4`)
+    * `{:becomes_plotted}`: the card just exiled becomes plotted (702.170d)
     * `{:graveyard_adventure, it}`: the card may be cast from its owner's
       graveyard as its Adventure until the end of their next turn (715.3)
     * `{:cast_card, :discarded, :free}`: its controller casts the card they just
@@ -357,6 +358,8 @@ defmodule Doppelgang.Card do
     escalate: nil,
     alternative_costs: [],
     escape: nil,
+    # Mayhem: an alternative cost to cast it from the graveyard the turn it was discarded.
+    mayhem: nil,
     escapes_with: %{},
     retrace: false,
     rebound: false,
@@ -372,6 +375,12 @@ defmodule Doppelgang.Card do
     as_transforms: [],
     cost_reductions: [],
     spell_cost_reduction: nil,
+    # 601.2f: "spells your opponents cast from graveyards or from exile cost {2} more to
+    # cast": `%{n: 2, who: :opponents | :you, from: [zone] | nil}`.
+    spells_cost_more: nil,
+    # 113.6: "enchantment spells you cast from your hand have cascade": `%{types: [type],
+    # from: :hand | nil, triggers: [trigger]}`, the triggers of a keyword the spells have.
+    spells_have: nil,
     extra_land_plays: 0,
     lands_from_graveyard: false,
     lands_from_library_top: false,

@@ -108,7 +108,7 @@ defmodule Doppelgang.Casting do
 
     from_graveyard =
       for object <- State.player(s, p).graveyard,
-          method <- graveyard_methods(object, retrace),
+          method <- graveyard_methods(s, p, object, retrace),
           timely?(s, p, object.card),
           castable?(s, p, object, method),
           do: {:cast_with, object.id, method}
@@ -190,7 +190,9 @@ defmodule Doppelgang.Casting do
   {:may_play, turn}`).
   """
   def exiled_lands(%State{} = s, p) do
-    for %{may_cast: {:may_play, until}, cast_by: nil} = object <- State.player(s, p).exile,
+    for q <- s.order,
+        %{may_cast: {:may_play, until}} = object <- State.player(s, q).exile,
+        (object.cast_by || object.owner) == p,
         State.open?(s, until),
         Card.land?(object.card),
         do: {:play_exiled_land, object.id}
@@ -231,10 +233,16 @@ defmodule Doppelgang.Casting do
       ((type == :permanent and Card.permanent?(card)) or type in card.types) and
         Card.mana_value(card) <= max
 
-  defp graveyard_methods(%{card: card} = object, retrace) do
+  defp graveyard_methods(s, p, %{card: card} = object, retrace) do
     retrace? = card.retrace or {:card, object.id} in retrace
 
+    # Mayhem: if its owner discarded it this turn (the card in the graveyard is the one
+    # discarded, 400.7).
+    mayhem? =
+      card.mayhem != nil and Enum.member?(State.this_turn(s), {:discard, p, card.name, object.id})
+
     if(card.escape, do: [:escape], else: []) ++
+      if(mayhem?, do: [:mayhem], else: []) ++
       if(retrace?, do: [:retrace], else: []) ++
       for(
         kind <- card.from_graveyard_with,
@@ -304,6 +312,12 @@ defmodule Doppelgang.Casting do
   def castable?(s, p, %{card: card} = object, method) do
     card = Card.cast_as(card, method)
 
+    from =
+      case State.locate(s, object.id) do
+        {_, zone} -> zone
+        nil -> nil
+      end
+
     # 601.2a: a card cast from the graveyard is on the stack as its costs are paid (not
     # there to delve).
     graveyard = State.player(s, object.owner).graveyard
@@ -318,7 +332,7 @@ defmodule Doppelgang.Casting do
           ),
         else: s
 
-    {mana, costs} = total_cost(s, p, %{object | card: card}, method)
+    {mana, costs} = total_cost(s, p, %{object | card: card}, method, from)
 
     can_pay?(s, p, costs, nil, object.id, delved(s, p, card, with_x(mana, 0))) and
       case Card.mode_choices(card) do
@@ -339,22 +353,45 @@ defmodule Doppelgang.Casting do
 
   # 601.2f: what casting `object` this way costs `p`, after reductions; 609.4b: with mana of
   # any type spendable on it, every mana symbol is one mana of any type (X stays X).
-  defp total_cost(s, p, object, method) do
-    {mana, costs} = reduced(s, p, object.card, costs(object.card, method))
-    if Map.get(object, :any_type), do: {Mana.any_type(mana), costs}, else: {mana, costs}
+  # A permission to play it may say how it's paid for (`Object.pay`): without paying its
+  # mana cost, or life equal to its mana value rather than its mana cost (118.9).
+  defp total_cost(s, p, object, method, from) do
+    card = object.card
+    pay = Map.get(object, :pay, :mana_cost)
+
+    costs =
+      case pay do
+        :free when method in [:may_play, :may_cast] -> costs(card, :free)
+        :life when method in [:may_play, :may_cast] -> life_instead(card)
+        _ -> costs(card, method)
+      end
+
+    {mana, costs} = reduced(s, p, card, costs, from)
+    if pay == :any_type, do: {Mana.any_type(mana), costs}, else: {mana, costs}
   end
 
   @doc """
-  601.2f: the cost after increases (`spells_cost_more` effects on its
-  caster this turn) and reductions, which take off generic mana only: the
+  601.2f: the cost of a spell cast from the zone `from` after increases
+  (`spells_cost_more`: effects on its caster this turn, and permanents'
+  static abilities) and reductions, which take off generic mana only: the
   card's own (`cost_reductions`) and those of permanents its caster controls
   (`spell_cost_reduction`). See `Doppelgang.Card`.
   """
-  def reduced(s, p, card, {mana, costs}) do
+  def reduced(s, p, card, {mana, costs}, from \\ nil) do
     own = for {n, amount} <- card.cost_reductions, do: n * reduction(s, p, amount)
 
-    # Increases come first ("spells they cast this turn cost {2} more to cast").
-    more = Enum.sum(for %{player: ^p, spells_cost_more: n} <- s.effects, do: n)
+    # Increases come first ("spells they cast this turn cost {2} more to cast", "spells
+    # your opponents cast from graveyards or from exile cost {2} more to cast").
+    more =
+      Enum.sum(for %{player: ^p, spells_cost_more: n} <- s.effects, do: n) +
+        Enum.sum(
+          for o <- s.battlefield,
+              %{n: n, who: who, from: zones} <- [o.card.spells_cost_more],
+              who == :you == (o.controller == p),
+              zones == nil or from in zones,
+              do: n
+        )
+
     mana = if more > 0, do: Mana.add_generic(mana, more), else: mana
 
     others =
@@ -366,6 +403,9 @@ defmodule Doppelgang.Casting do
 
     {Mana.reduce_generic(mana, Enum.sum(own) + Enum.sum(others)), costs}
   end
+
+  defp life_instead(card),
+    do: {[], card.additional_costs ++ [{:life, Card.mana_value(card)}]}
 
   defp reduction(s, p, {:graveyard_cards, types}),
     do:
@@ -461,6 +501,7 @@ defmodule Doppelgang.Casting do
 
   # 702.138a: escape, an alternative cost from the graveyard.
   def costs(card, :escape), do: alternative(card, card.escape)
+  def costs(card, :mayhem), do: alternative(card, card.mayhem)
   # 702.81a: retrace, its mana cost and discarding a land card.
   def costs(card, :retrace), do: {card.mana_cost, card.additional_costs ++ [{:discard_a, :land}]}
   def costs(card, :foretold), do: {card.foretell, card.additional_costs}
@@ -1104,6 +1145,9 @@ defmodule Doppelgang.Casting do
     {spell, s} = State.move(s, owner, zone, id, :stack)
     spell = %{spell | controller: p}
 
+    s =
+      if method in [:may_play, :may_cast], do: State.permission_used(s, object), else: s
+
     # 715.3b: an Adventure (or an Omen) on the stack has only its spell face's
     # characteristics.
     spell =
@@ -1138,7 +1182,7 @@ defmodule Doppelgang.Casting do
     |> announce(
       p,
       spell.id,
-      total_cost(s, p, %{spell | any_type: object.any_type}, method),
+      total_cost(s, p, %{spell | pay: object.pay}, method, zone),
       steps(spell.card)
     )
     |> State.event({:cast, p, spell.card.name, spell.id})

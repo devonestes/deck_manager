@@ -1,0 +1,43 @@
+Summon: Titan {3}{G}{G}
+Enchantment Creature — Saga Giant 7/7
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Mill five cards.
+II — Return all land cards from your graveyard to the battlefield tapped.
+III — Until end of turn, another target creature you control gains trample and gets +X/+X, where X is the number of lands you control.
+Reach, trample
+
+Aven Interrupter {1}{W}{W}
+Creature — Bird Rogue 2/2
+Flash
+Flying
+When this creature enters, exile target spell. It becomes plotted. (Its owner may cast it as a sorcery on a later turn without paying its mana cost.)
+Spells your opponents cast from graveyards or from exile cost {2} more to cast.
+
+Wildsear, Scouring Maw {3}{R}{G}
+Legendary Creature — Elemental Wolf 6/6
+Trample
+Enchantment spells you cast from your hand have cascade. (Whenever you cast an enchantment spell from your hand, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)
+
+Carnage, Crimson Chaos {2}{B}{R}
+Legendary Creature — Symbiote Villain 4/3
+Trample
+When Carnage enters, return target creature card with mana value 3 or less from your graveyard to the battlefield. It gains "This creature attacks each combat if able" and "When this creature deals combat damage to a player, sacrifice it."
+Mayhem {B}{R}
+
+Fallen Shinobi {3}{U}{B}
+Creature — Zombie Ninja 5/4
+Ninjutsu {2}{U}{B} ({2}{U}{B}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)
+Whenever this creature deals combat damage to a player, that player exiles the top two cards of their library. Until end of turn, you may play those cards without paying their mana costs.
+
+Nashi, Moon Sage's Scion {1}{B}{B}
+Legendary Creature — Rat Ninja 3/2
+Ninjutsu {3}{B} ({3}{B}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)
+Whenever Nashi deals combat damage to a player, exile the top card of each player's library. Until end of turn, you may play one of those cards. If you cast a spell this way, pay life equal to its mana value rather than paying its mana cost.
+
+Silent Hallcreeper {1}{U}
+Enchantment Creature — Horror 1/1
+This creature can't be blocked.
+Whenever this creature deals combat damage to a player, choose one that hasn't been chosen —
+• Put two +1/+1 counters on this creature.
+• Draw a card.
+• This creature becomes a copy of another target creature you control.

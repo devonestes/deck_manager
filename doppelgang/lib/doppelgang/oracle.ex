@@ -335,7 +335,7 @@ defmodule Doppelgang.Oracle do
   # 700.2, 603.3c: a modal triggered ability, "When ..., choose one —" with its modes on the
   # lines after it: one line, the modes after newlines, for `line/3`. 706.2: "choose one at
   # random[. If <condition>, you choose one instead.]".
-  @modal_header ~r/, choose one(?: —| that hasn't been chosen this turn\.| at random\.(?: If [^,]+, you choose one instead\.)?)$/
+  @modal_header ~r/, choose one(?: —| that hasn't been chosen(?: this turn\.| —)| at random\.(?: If [^,]+, you choose one instead\.)?)$/
   defp modal_abilities([line | rest]) do
     if Regex.match?(@modal_header, line) do
       {modes, rest} = Enum.split_while(rest, &String.starts_with?(&1, "• "))
@@ -790,6 +790,11 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^Escape—(.+?)\.?$/, line) ->
         {Map.put(card, :escape, cost(Enum.at(match, 1))), spell_text, tokens}
 
+      # Mayhem, "you may cast this card from your graveyard for [cost] if you discarded it
+      # this turn": an alternative cost from the graveyard, as escape is.
+      match = Regex.run(~r/^Mayhem ((?:\{[^}]+\})+)$/, line) ->
+        {Map.put(card, :mayhem, cost(Enum.at(match, 1))), spell_text, tokens}
+
       # 702.138c: "This creature escapes with two +1/+1 counters on it."
       match = Regex.run(~r/^~ escapes with #{@number} \+1\/\+1 counters? on it\.$/, line) ->
         {Map.put(card, :escapes_with, %{p1p1: number(Enum.at(match, 1))}), spell_text, tokens}
@@ -882,6 +887,44 @@ defmodule Doppelgang.Oracle do
 
         {Map.put(card, :spell_cost_reduction, %{types: types, n: String.to_integer(n)}),
          spell_text, tokens}
+
+      # 702.85a, 113.6: "Enchantment spells you cast from your hand have cascade": a
+      # keyword whose ability triggers as its spell is cast, which the spells have.
+      match =
+          Regex.run(~r/^(\w+) spells you cast( from your hand)? have (\w+)\.$/, line) ->
+        [_, type, from, keyword] = match
+
+        triggers =
+          case line(String.capitalize(keyword), false, {%{}, nil, []}) do
+            {%{triggers: triggers} = granted, _, _} when map_size(granted) == 1 -> triggers
+            _ -> throw({:unsupported, line})
+          end
+
+        spells_have = %{
+          types: [known(@types, String.downcase(type), "card type")],
+          from: if(from == "", do: nil, else: :hand),
+          triggers: triggers
+        }
+
+        {Map.put(card, :spells_have, spells_have), spell_text, tokens}
+
+      # 601.2f: "Spells your opponents cast from graveyards or from exile cost {2} more to
+      # cast."
+      match =
+          Regex.run(
+            ~r/^Spells (you|your opponents) cast(?: from (graveyards|exile)(?: or from (graveyards|exile))?)? cost \{(\d+)\} more to cast\.$/,
+            line
+          ) ->
+        [_, whose, a, b, n] = match
+        zones = for z <- [a, b], z != "", do: if(z == "exile", do: :exile, else: :graveyard)
+
+        increase = %{
+          n: String.to_integer(n),
+          who: if(whose == "you", do: :you, else: :opponents),
+          from: if(zones == [], do: nil, else: zones)
+        }
+
+        {Map.put(card, :spells_cost_more, increase), spell_text, tokens}
 
       # 305.2: "You may play an additional land on each of your turns."
       line == "You may play an additional land on each of your turns." ->
@@ -1393,10 +1436,10 @@ defmodule Doppelgang.Oracle do
       # 700.2, 603.3c: a modal triggered ability; its modes are chosen as it's put on the
       # stack.
       # "Choose one that hasn't been chosen this turn": each mode once a turn (for this
-      # permanent's ability).
+      # permanent's ability); "choose one that hasn't been chosen —": once ever.
       match =
           Regex.run(
-            ~r/^(?:When|Whenever|At) (.+?), choose one( —| that hasn't been chosen this turn\.| at random\.(?: If ([^,]+), you choose one instead\.)?)\n(.+)$/s,
+            ~r/^(?:When|Whenever|At) (.+?), choose one( —| that hasn't been chosen(?: this turn\.| —)| at random\.(?: If ([^,]+), you choose one instead\.)?)\n(.+)$/s,
             line
           ) ->
         [_, event, how, unless, modes] =
@@ -1410,9 +1453,14 @@ defmodule Doppelgang.Oracle do
         # 706.2: modes chosen at random, unless the condition holds as it's put on the stack.
         random =
           cond do
-            how in [" —", " that hasn't been chosen this turn."] -> %{}
-            unless in [nil, ""] -> %{random: :always}
-            true -> %{random: {:unless, condition(unless)}}
+            how in [" —", " that hasn't been chosen this turn.", " that hasn't been chosen —"] ->
+              %{}
+
+            unless in [nil, ""] ->
+              %{random: :always}
+
+            true ->
+              %{random: {:unless, condition(unless)}}
           end
 
         {modes, targets, mode_tokens} =
@@ -1421,9 +1469,11 @@ defmodule Doppelgang.Oracle do
         effects = Enum.flat_map(modes, & &1.effects)
 
         once =
-          if how == " that hasn't been chosen this turn.",
-            do: %{modes_once_each_turn: true},
-            else: %{}
+          case how do
+            " that hasn't been chosen this turn." -> %{modes_once: :turn}
+            " that hasn't been chosen —" -> %{modes_once: :ever}
+            _ -> %{}
+          end
 
         triggers =
           for e <- events,
@@ -1892,16 +1942,17 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  @permission ~r/^(?:until (the end of your next turn|your next end step), |(during any turn you put a lore counter on ~), |(for as long as that card remains exiled), )?(you|its owner) may (play|cast) (?:that card|those cards|them|it)(?: (this turn|until the end of your next turn|until your next end step|for as long as (?:it remains|they remain) exiled))?(, and mana of any type can be spent to cast (?:that spell|those spells|it|them))?$/
+  @permission ~r/^(?:until (?<before>end of turn|the end of your next turn|your next end step), |(?<during>during any turn you put a lore counter on ~), |(?<exiled>for as long as that card remains exiled), )?(?<who>you|its owner) may (?<what>play|cast) (?<one>one of )?(?:that card|those cards|them|it)(?: (?<until>this turn|until the end of your next turn|until your next end step|for as long as (?:it remains|they remain) exiled))?(?<pay>, and mana of any type can be spent to cast (?:that spell|those spells|it|them)| without paying (?:its|their) mana costs?)?$/
 
+  # `{what, until, pay, who}`: what `:play` or `:cast`, or `{:one_of, what}` for only one of
+  # the cards ("you may play one of those cards").
   defp permission(text) do
-    case Regex.run(@permission, text) do
-      [_, before, during, exiled, who, what | after_it] ->
-        [until, any_type] = after_it ++ List.duplicate("", 2 - length(after_it))
-
+    case Regex.named_captures(@permission, text) do
+      %{"who" => who, "what" => what, "one" => one, "pay" => pay} = c ->
         until =
-          case before <> during <> exiled <> until do
+          case c["before"] <> c["during"] <> c["exiled"] <> c["until"] do
             "this turn" -> :this_turn
+            "end of turn" -> :this_turn
             "until the end of your next turn" -> :next_turn
             "the end of your next turn" -> :next_turn
             "until your next end step" -> :next_end_step
@@ -1912,11 +1963,19 @@ defmodule Doppelgang.Oracle do
             _ -> nil
           end
 
-        pay = if any_type == "", do: :mana_cost, else: :any_type
-        who = if who == "you", do: :you, else: :owner
-        if until, do: {if(what == "play", do: :play, else: :cast), until, pay, who}
+        pay =
+          case pay do
+            "" -> :mana_cost
+            " without paying " <> _ -> :free
+            _ -> :any_type
+          end
 
-      _ ->
+        who = if who == "you", do: :you, else: :owner
+        what = if what == "play", do: :play, else: :cast
+        what = if one == "", do: what, else: {:one_of, what}
+        if until, do: {what, until, pay, who}
+
+      nil ->
         nil
     end
   end
@@ -3011,8 +3070,25 @@ defmodule Doppelgang.Oracle do
       {what, until, pay, who} ->
         n =
           case List.last(ctx.effects) do
-            {:exile_top, n} -> n
+            # The engine's games have two players.
+            {:exile_top, n, :each_player} -> n * 2
+            {:exile_top, n, _who} -> n
             _ -> 1
+          end
+
+        # "If you cast a spell this way, pay life equal to its mana value rather than paying
+        # its mana cost."
+        {pay, rest} =
+          case rest do
+            [
+              "if you cast a spell this way, pay life equal to its mana value rather than paying its mana cost"
+              | rest
+            ]
+            when pay == :mana_cost ->
+              {:life, rest}
+
+            rest ->
+              {pay, rest}
           end
 
         sentences(rest, emit(ctx, {:may_play_exiled, n, until, what, pay, who}))
@@ -4303,6 +4379,10 @@ defmodule Doppelgang.Oracle do
         changes = %{keywords: [], colours: colours, base: pt({p, t}), until: :indefinite}
         emit(ctx, {:become, changes, what})
 
+      # 702.170d: "Exile target spell. It becomes plotted."
+      text == "it becomes plotted" and match?([{:exile, _} | _], Enum.reverse(ctx.effects)) ->
+        emit(ctx, {:becomes_plotted})
+
       # 611.2a, 613.1d: "it becomes a Vampire in addition to its other types", for good.
       match = Regex.run(~r/^(.+?) becomes (.+ in addition to its other types)$/, text) ->
         [_, what, becomes] = match
@@ -4340,10 +4420,32 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^look at (target opponent|target player)'s hand$/, text) ->
         clause(Enum.at(match, 1) <> " reveals their hand", ctx)
 
-      # "Exile the top two cards of your library".
-      match = Regex.run(~r/^exile the top (?:card|#{@number} cards) of your library$/, text) ->
-        n = if length(match) == 2, do: number(Enum.at(match, 1)), else: 1
-        emit(ctx, {:exile_top, n})
+      # "Exile the top two cards of your library", "that player exiles the top two cards of
+      # their library", "exile the top card of each player's library".
+      match =
+          Regex.run(
+            ~r/^(?:(that player) exiles|exile) the top (card|#{@number} cards) of (your|their|each player's) library$/,
+            text
+          ) ->
+        [_, subject, count, n, whose] = match
+        n = if count == "card", do: 1, else: number(n)
+
+        who =
+          case {subject, whose} do
+            {"", "your"} -> :you
+            {"", "each player's"} -> :each_player
+            {"that player", "their"} -> who({:ref, :that_player}, ctx, text)
+            _ -> throw({:unsupported, text})
+          end
+
+        who =
+          case who do
+            {:ok, who, _} -> who
+            :error -> throw({:unsupported, text})
+            who -> who
+          end
+
+        emit(ctx, {:exile_top, n, who})
 
       # "Exile a card at random from your graveyard".
       text == "exile a card at random from your graveyard" ->
@@ -4399,6 +4501,37 @@ defmodule Doppelgang.Oracle do
           %{triggers: [trigger]} -> emit(ctx, {:grant_trigger, trigger, what})
           _ -> throw({:unsupported, quoted})
         end
+
+      # 611.2a: abilities gained for good ("it gains 'This creature attacks each combat if
+      # able' and 'When this creature deals combat damage to a player, sacrifice it'"): its
+      # keywords (restrictions among them) and triggers.
+      match = Regex.run(~r/^(.+?) gains («\d+»(?: and «\d+»)*)$/, text) ->
+        [_, what, quotes] = match
+        {what, ctx} = object(what, ctx)
+
+        gained =
+          for [_, i] <- Regex.scan(~r/«(\d+)»/, quotes),
+              # A quoted ability is a sentence whether or not the period is inside the quotes.
+              quoted =
+                String.trim_trailing(Enum.at(ctx.quotes, String.to_integer(i)), ".") <> ".",
+              reduce: %{keywords: [], triggers: []} do
+            acc ->
+              case token_abilities(quoted) do
+                abilities when map_size(abilities) > 0 ->
+                  if Map.keys(abilities) -- [:keywords, :triggers] != [],
+                    do: throw({:unsupported, quoted})
+
+                  %{
+                    keywords: acc.keywords ++ Map.get(abilities, :keywords, []),
+                    triggers: acc.triggers ++ Map.get(abilities, :triggers, [])
+                  }
+
+                _ ->
+                  throw({:unsupported, quoted})
+              end
+          end
+
+        emit(ctx, {:become, Map.put(gained, :until, :indefinite), what})
 
       # "Return a non-Avatar creature card or a planeswalker card from your graveyard to your
       # hand" (not targeted: chosen as it resolves, or none), two objects the Object grammar
@@ -5066,8 +5199,9 @@ defmodule Doppelgang.Oracle do
       # A card from a graveyard put onto the battlefield ("return target creature card from
       # your graveyard to the battlefield", "put target creature card from a graveyard onto
       # the battlefield under your control").
+      # 400.7: "it" after that is the new permanent (`:entered`).
       {:battlefield, {:ok, what, ctx}} when is_integer(what) ->
-        emit(ctx, {:return_to_battlefield, what})
+        emit(%{ctx | it: :entered}, {:return_to_battlefield, what})
 
       {:library, {:ok, what, ctx}} ->
         emit(ctx, {:put_on_library, what})
