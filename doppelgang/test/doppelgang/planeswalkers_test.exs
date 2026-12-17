@@ -67,4 +67,80 @@ defmodule Doppelgang.PlaneswalkersTest do
     assert s.result.winner == first
     assert s.result.losers == %{second => :effect}
   end
+
+  describe "attacking planeswalkers (506.3)" do
+    defp walker_to_attack do
+      {s, first, second} = start()
+      {walker, s} = put(s, second, @vraska, counters: %{loyalty: 4})
+      {bear, s} = put(s, first, "Grizzly Bears")
+      {to_attacks(s), first, second, walker, bear}
+    end
+
+    test "a creature may attack the player or a planeswalker they control" do
+      {s, _first, _second, walker, bear} = walker_to_attack()
+      assert {:attack, bear} in options(s)
+      assert {:attack, bear, walker} in options(s)
+    end
+
+    test "unblocked, it deals its combat damage to the planeswalker, not the player" do
+      {s, _first, second, walker, bear} = walker_to_attack()
+      s = s |> act!({:attack, bear, walker}) |> act!(:done)
+      s = finish_combat(s)
+      assert loyalty(s, walker) == 2
+      assert life(s, second) == 20
+    end
+
+    test "if the planeswalker leaves, an unblocked attacker deals no damage (506.4)" do
+      {s, _first, second, walker, bear} = walker_to_attack()
+      s = s |> act!({:attack, bear, walker}) |> act!(:done)
+      s = State.update_permanent(s, walker, &%{&1 | counters: %{loyalty: 0}})
+      s = finish_combat(s)
+      refute on_battlefield?(s, walker)
+      assert life(s, second) == 20
+    end
+  end
+
+  test "the legend rule: its controller keeps one, the rest go to the graveyard (704.5j)" do
+    {s, first, _second} = start()
+    {a, s} = put(s, first, @vraska, counters: %{loyalty: 2})
+    {b, s} = put(s, first, @vraska, counters: %{loyalty: 5})
+    s = act!(s, :pass)
+    assert %{kind: :legend_rule, player: ^first} = decision(s)
+    s = act!(s, {:keep, b})
+    refute on_battlefield?(s, a)
+    assert on_battlefield?(s, b)
+    assert @vraska in graveyard(s, first)
+  end
+
+  test "the rules agent keeps the legend with the most loyalty" do
+    {s, first, _second} = start()
+    {_a, s} = put(s, first, @vraska, counters: %{loyalty: 2})
+    {b, s} = put(s, first, @vraska, counters: %{loyalty: 5})
+    s = act!(s, :pass)
+    view = Doppelgang.View.for_player(s, first)
+    config = Doppelgang.Agents.Rules.init(first, consider: false)
+    assert {{:keep, ^b}, _} = Doppelgang.Agents.Rules.choose(view, decision(s), config)
+  end
+
+  describe "the rules agent" do
+    defp agent_choice(s, p) do
+      view = Doppelgang.View.for_player(s, p)
+      config = Doppelgang.Agents.Rules.init(p, consider: false)
+      {choice, _} = Doppelgang.Agents.Rules.choose(view, decision(s), config)
+      choice
+    end
+
+    test "attacks a planeswalker it can finish off" do
+      {s, first, second} = start()
+      {walker, s} = put(s, second, @vraska, counters: %{loyalty: 2})
+      {bear, s} = put(s, first, "Grizzly Bears")
+      s = to_attacks(s)
+      assert agent_choice(s, first) == {:attack, bear, walker}
+    end
+
+    test "uses its planeswalker's plus ability in its main phase" do
+      {s, first, _second, walker} = vraska()
+      assert agent_choice(s, first) == {:activate, walker, 0}
+    end
+  end
 end

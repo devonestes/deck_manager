@@ -319,6 +319,10 @@ defmodule Doppelgang.Turn do
       s.result != nil ->
         s
 
+      legends = s.result == nil && legend_rule(s) ->
+        {owner, ids} = legends
+        %{s | pending: {:legend_rule, owner, ids, p}, priority: nil}
+
       s.event_count == s.trigger_mark and s.triggered == [] ->
         %{s | priority: p}
 
@@ -342,6 +346,22 @@ defmodule Doppelgang.Turn do
     else
       # 603.2: what these actions did triggers abilities from the game as it is now.
       {_changed, s} -> s |> Triggers.detect() |> check_state_based_actions()
+    end
+  end
+
+  # 704.5j: a player who controls two or more legendary permanents with the same name
+  # chooses one, and the rest go to their owners' graveyards (`Doppelgang.Rules`): the first
+  # such player and their permanents' ids, or nil.
+  defp legend_rule(s) do
+    legends = for o <- s.battlefield, :legendary in o.card.supertypes, do: o
+
+    if length(legends) > 1 do
+      legends
+      |> Enum.group_by(&{&1.controller, &1.card.name}, & &1.id)
+      |> Enum.find_value(fn
+        {{p, _}, [_, _ | _] = ids} -> {p, ids}
+        _ -> nil
+      end)
     end
   end
 

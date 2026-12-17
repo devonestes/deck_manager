@@ -24,7 +24,8 @@ defmodule Doppelgang.State do
       (see `Doppelgang.Combat`)
 
   `stack` lists the top object first. `attackers` are the attacking
-  creatures' ids; `blocks` lists `{blocker_id, attacker_id}` as declared, so
+  creatures' ids, and `attack_targets` the planeswalker each that attacks
+  one attacks (506.3; the others attack the defending player); `blocks` lists `{blocker_id, attacker_id}` as declared, so
   an attacker stays blocked even if its blockers leave (509.1h).
   `first_strikers` are the creatures in combat that had first strike or
   double strike as the first-strike combat damage step began (510.4).
@@ -82,6 +83,7 @@ defmodule Doppelgang.State do
             moment: 0,
             stack: [],
             attackers: [],
+            attack_targets: %{},
             blocks: [],
             first_strikers: [],
             effects: [],

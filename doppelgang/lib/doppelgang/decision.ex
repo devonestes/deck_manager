@@ -33,8 +33,9 @@ defmodule Doppelgang.Decision do
       the ones put on later); context `%{triggers: card_names}`
     * `:pay` (601.2g–h), while casting: `{:pay, colour}` from the pool, or
       `{:activate, permanent_id, ability_index}` to make mana
-    * `:attack` (508.1): `{:attack, creature_id}` one at a time, then `:done`;
-      context `%{declared: ids}`
+    * `:attack` (508.1): `{:attack, creature_id}` (attacking the defending
+      player) or `{:attack, creature_id, planeswalker_id}` (506.3) one at a
+      time, then `:done`; context `%{declared: ids}`
     * `:block` (509.1): `{:block, blocker_id, attacker_id}` one at a time, then
       `:done`; context `%{blocks: [{blocker_id, attacker_id}]}`
     * `:assign_damage` (510.1c): `{:assign, [{blocker_id, amount}]}`, dividing an
@@ -123,6 +124,9 @@ defmodule Doppelgang.Decision do
     * `:tap_or_untap` (701.26): `:tap` or `:untap`; context `%{target: id}`
     * `:vote` (701.38, each player in turn): `{:vote, card_id}`; context
       `%{votes: %{card_id => n}}`
+    * `:legend_rule` (704.5j, two or more legendary permanents of theirs
+      with the same name): `{:keep, id}`, the one that stays; context
+      `%{permanents: ids}`
   """
 
   defstruct [:player, :kind, options: [], context: %{}]

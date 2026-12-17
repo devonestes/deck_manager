@@ -41,10 +41,17 @@ defmodule Doppelgang.Agents.Fight do
 
   @doc """
   What a creature is worth in a trade. Another permanent (an artifact, an
-  enchantment, a land) is worth about half its mana value, a land 1.
+  enchantment, a land) is worth about half its mana value, a land 1; a
+  planeswalker its mana value plus half its loyalty.
   """
-  def value(_game, %{card: card}) when card.power == nil,
-    do: if(Card.land?(card), do: 1.0, else: max(0.5 * Card.mana_value(card), 0.5))
+  def value(_game, %{card: card} = o) when card.power == nil do
+    cond do
+      Card.land?(card) -> 1.0
+      # A planeswalker: about its mana value, and more the more loyalty it has.
+      :planeswalker in card.types -> max(Card.mana_value(card), 1) + 0.5 * loyalty(o)
+      true -> max(0.5 * Card.mana_value(card), 0.5)
+    end
+  end
 
   def value(game, creature) do
     power = Characteristics.power(game, creature)
@@ -212,4 +219,7 @@ defmodule Doppelgang.Agents.Fight do
   end
 
   defp lethal(a, b), do: if(a.deathtouch, do: 1, else: max(b.left, 1))
+
+  defp loyalty(%{counters: counters}), do: Map.get(counters, :loyalty, 0)
+  defp loyalty(_), do: 0
 end
