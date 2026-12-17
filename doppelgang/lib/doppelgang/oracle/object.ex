@@ -12,7 +12,7 @@ defmodule Doppelgang.Oracle.Object do
                   | "each" | "all" | "a" | "an" | "another" | "one or more" | count
                   | (nothing: "creatures you control")
       count      := (nothing: one) | N | "up to" N | "any number of" | "one or two"
-      adjective  := colour ["or" colour] | non-X | "tapped" | "untapped"
+      adjective  := colour ["or" colour] | non-X | supertype | "tapped" | "untapped"
                   | "attacking" | "blocking" | "attacking or blocking" | "modified"
                     (optionally followed by a comma)
       noun-list  := noun+ (("," | "or" | ", or" | "and/or" | ", and/or") noun+)*
@@ -256,6 +256,7 @@ defmodule Doppelgang.Oracle.Object do
   defp adjective([{:non, {:colour, c}} | rest]), do: {{:not_colour, c}, rest}
   defp adjective([{:non, {:type, t}} | rest]) when t in @type_atoms, do: {{:not_type, t}, rest}
   defp adjective([{:non, {:supertype, s}} | rest]), do: {{:not_supertype, s}, rest}
+  defp adjective([{:supertype, s} | rest]), do: {{:supertype, s}, rest}
   defp adjective([{:non, {:subtype, s}} | rest]), do: {{:not_subtype, s}, rest}
   defp adjective([{:non, {:noun, :token}} | rest]), do: {:nontoken, rest}
 

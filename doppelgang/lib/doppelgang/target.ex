@@ -40,6 +40,7 @@ defmodule Doppelgang.Target do
     * `{:not_colour, colour}`: "non[colour]" (105.2), such as `{:not_colour, :B}`
     * `{:not_type, type}`: "nonartifact"
     * `{:not_supertype, supertype}`: "nonlegendary"
+    * `{:supertype, supertype}`: "legendary", "basic"
     * `{:not_subtype, subtype}`: "non-Angel"
     * `{:subtypes, subtypes}`: one of these creature types ("Ninja or Rogue")
     * `{:max_total_power_toughness, n}`: total power and toughness n or less
@@ -383,6 +384,9 @@ defmodule Doppelgang.Target do
 
   defp holds?(_game, o, {:not_supertype, supertype}, _caster, _source),
     do: supertype not in o.card.supertypes
+
+  defp holds?(_game, o, {:supertype, supertype}, _caster, _source),
+    do: supertype in o.card.supertypes
 
   defp holds?(game, o, {:max_total_power_toughness, n}, _caster, _source),
     do: Characteristics.power(game, o) + Characteristics.toughness(game, o) <= n

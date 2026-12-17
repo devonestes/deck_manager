@@ -171,8 +171,12 @@ defmodule Doppelgang.Oracle.ObjectTest do
     assert Object.read("up to one") == :error
     assert Object.read("target creature with a funny hat") == :error
     assert requirement("target creature or player") == :error
-    assert requirement("target basic land") == :error
     assert requirement("target creature card") == :error
+  end
+
+  test "a supertype" do
+    assert requirement("target basic land") ==
+             {:ok, {:permanent, [types: [:land], supertype: :basic]}}
   end
 
   test "with counters on it" do

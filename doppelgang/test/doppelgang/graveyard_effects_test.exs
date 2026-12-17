@@ -82,9 +82,11 @@ defmodule Doppelgang.GraveyardEffectsTest do
       top = ["Lightning Bolt", "Grizzly Bears", "Plains", "Plains"]
       {s, first, _, saving} = ready("Something Worth Saving", [{"Forest", 2}], top)
       s = cast_and_resolve(s, saving)
+      %{kind: :may} = decision(s)
+      s = act!(s, :yes)
       %{kind: :graveyard_take, options: options} = decision(s)
-      # Nothing, the Bears or either Plains.
-      assert length(options) == 4
+      # The Bears or either Plains.
+      assert length(options) == 3
 
       [bears] =
         for o <- State.player(s, first).graveyard, o.card.name == "Grizzly Bears", do: o.id
@@ -98,13 +100,13 @@ defmodule Doppelgang.GraveyardEffectsTest do
       top = ["Plains", "Lightning Bolt", "Grizzly Bears"]
       {s, _first, _, ainok} = ready("Ainok Wayfarer", [{"Forest", 2}], top)
       s = cast_and_resolve(s, ainok) |> act!(:pass) |> act!(:pass)
-      %{kind: :graveyard_take} = decision(s)
-      s = act!(s, {:take, []})
+      %{kind: :may} = decision(s)
+      s = act!(s, :no)
       assert named(s, "Ainok Wayfarer").counters == %{p1p1: 1}
 
       {s, first, _, ainok} = ready("Ainok Wayfarer", [{"Forest", 2}], top)
-      s = cast_and_resolve(s, ainok) |> act!(:pass) |> act!(:pass)
-      %{options: [_, {:take, [plains]}]} = decision(s)
+      s = cast_and_resolve(s, ainok) |> act!(:pass) |> act!(:pass) |> act!(:yes)
+      %{options: [{:take, [plains]}]} = decision(s)
       s = act!(s, {:take, [plains]})
       assert named(s, "Ainok Wayfarer").counters == %{}
       assert List.first(names(s, first, :hand)) == "Plains"

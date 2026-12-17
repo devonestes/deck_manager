@@ -2346,23 +2346,6 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  # "Mill four cards. You may put a permanent card from among them into your hand."
-  defp sentences(["mill " <> mill, "you may put " <> put | rest], ctx) do
-    with [_, n] <- Regex.run(~r/^#{@number} cards$/, mill),
-         [_, type] <- Regex.run(~r/^an? (\w+) card from among them into your hand$/, put) do
-      type =
-        known(
-          %{"permanent" => :permanent, "land" => :land, "creature" => :creature},
-          type,
-          "card type"
-        )
-
-      sentences(rest, emit(ctx, {:mill_take, number(n), type}))
-    else
-      _ -> throw({:unsupported, mill})
-    end
-  end
-
   # "Choose creature or land. Reveal the top four cards of your library. Put all cards of
   # the chosen type revealed this way into your hand and the rest into your graveyard."
   # "Choose land or nonland. Reveal cards from the top of your library until you reveal a
@@ -2442,20 +2425,6 @@ defmodule Doppelgang.Oracle do
          ctx
        ),
        do: sentences(rest, emit(ctx, {:reveal_top_land}))
-
-  # Ainok Wayfarer: "You may put a land card from among them into your hand. If you
-  # don't, ..."
-  defp sentences(["if you don't, " <> then | rest], %{effects: effects} = ctx)
-       when effects != [] do
-    case List.last(effects) do
-      {:mill_take, _, _} ->
-        inner = sentences([then], %{ctx | effects: []})
-        sentences(rest, %{inner | effects: ctx.effects ++ [{:if_none_taken, inner.effects}]})
-
-      _ ->
-        throw({:unsupported, "if you don't, " <> then})
-    end
-  end
 
   defp sentences(["if you didn't put a card into your hand this way, " <> then | rest], ctx) do
     inner = sentences([then], %{ctx | effects: []})
@@ -2630,39 +2599,16 @@ defmodule Doppelgang.Oracle do
 
       # 701.19: searching for a land (fetch lands, landscapes, landcycling), or for a card
       # of a kind ("an Aura card", "a basic Plains card or a creature card with mana value 1
-      # or less").
+      # or less"); "up to two basic Forest cards, reveal them, put one onto the battlefield
+      # tapped and the other into your hand": one search for each, which comes to the same
+      # (the choice of two, then where each goes).
       match =
           Regex.run(
-            ~r/^search your library for (an? .+? card(?: with mana value \d+ or less)?), (?:reveal (?:it|that card), )?put (?:it|that card) (onto the battlefield tapped|onto the battlefield|into your hand), then shuffle$/,
+            ~r/^search your library for (.+?), (?:reveal (?:it|that card|them), )?put (.+), then shuffle$/,
             text
           ) ->
-        [_, kinds, to] = match
-
-        to =
-          %{
-            "onto the battlefield" => :battlefield,
-            "onto the battlefield tapped" => :battlefield_tapped,
-            "into your hand" => :hand
-          }[to]
-
-        case kinds |> String.split(~r/ or (?=an? )/) |> Enum.map(&search_filter/1) do
-          [%{types: _} = land] -> emit(ctx, {:search_land, land, to})
-          [filter] -> emit(ctx, {:search_card, filter, to})
-          filters -> emit(ctx, {:search_card, %{any: filters}, to})
-        end
-
-      # "Search your library for up to two basic land cards, reveal them, put one onto the
-      # battlefield tapped and the other into your hand, then shuffle": one search for each,
-      # which comes to the same (the choice of two, then where each goes).
-      match =
-          Regex.run(
-            ~r/^search your library for up to two (basic )?([\w ]+?) cards, reveal them, put one (onto the battlefield tapped|onto the battlefield) and the other into your hand, then shuffle$/,
-            text
-          ) ->
-        [_, basic, types, to] = match
-        filter = %{types: search_types(types), basic: basic != ""}
-        to = if to == "onto the battlefield", do: :battlefield, else: :battlefield_tapped
-        ctx |> emit({:search_land, filter, to}) |> emit({:search_land, filter, :hand})
+        [_, object, put] = match
+        search(ctx, Lexer.lex(object), put, text)
 
       # Morbid and the like: "~ deals 5 damage instead if a creature died this turn", "If you
       # cast ~ during your main phase, ~ deals 3 damage to each creature and each player
@@ -2733,31 +2679,89 @@ defmodule Doppelgang.Oracle do
     %{inner | effects: effects ++ [{:if, condition, inner.effects, [last]}]}
   end
 
-  # One kind of card searched for: lands (`%{types: _, basic: _}`), an Aura, or a card
-  # type with at most a mana value.
-  defp search_filter(text) do
-    case Regex.run(~r/^an? (basic )?([\w, ]+?) card(?: with mana value (\d+) or less)?$/, text) do
-      [_, "", "Aura"] ->
-        %{subtype: :aura}
+  @search_to %{
+    "onto the battlefield" => :battlefield,
+    "onto the battlefield tapped" => :battlefield_tapped,
+    "into your hand" => :hand
+  }
 
-      [_, basic, types] ->
-        if Map.has_key?(@types, types) and types != "land",
-          do: %{type: @types[types]},
-          else: %{types: search_types(types), basic: basic != ""}
+  # What's searched for, an object (`Doppelgang.Oracle.Object`) with its count, and where
+  # each card found is put.
+  defp search(ctx, tokens, put, text) do
+    {object, filter} = search_object(tokens, text)
 
-      [_, "", type, n] ->
-        %{type: known(@types, type, "card type"), max_mana_value: String.to_integer(n)}
+    case {object.count, Regex.run(~r/^(?:it|that card) (.+)$/, put),
+          Regex.run(~r/^one (.+) and the other (.+)$/, put)} do
+      {count, [_, to], nil} when count in [nil, {1, 1}] ->
+        emit(ctx, search_effect(filter, search_to(to, text)))
+
+      {{0, 2}, nil, [_, to, other]} ->
+        ctx
+        |> emit(search_effect(filter, search_to(to, text)))
+        |> emit(search_effect(filter, search_to(other, text)))
 
       _ ->
-        throw({:unsupported, "search your library for " <> text})
+        throw({:unsupported, text})
     end
   end
 
-  # "land", or land types: "Plains", "Plains or Island", "Forest, Island, or Mountain".
-  defp search_types("land"), do: :any
+  defp search_to(to, text), do: Map.get(@search_to, to) || throw({:unsupported, text})
 
-  defp search_types(text),
-    do: text |> String.split(~r/,? or |, /) |> Enum.map(&land_type/1)
+  defp search_effect(%{types: _} = land, to), do: {:search_land, land, to}
+  defp search_effect(filter, to), do: {:search_card, filter, to}
+
+  # "a basic Plains card or a creature card with mana value 1 or less": either.
+  defp search_object(tokens, text) do
+    case Object.parse(tokens) do
+      {:ok, object, []} ->
+        {object, search_filter(object, text)}
+
+      {:ok, object, [{:word, "or"} | more]} ->
+        {_, other} = search_object(more, text)
+        {object, %{any: [search_filter(object, text) | List.wrap(Map.get(other, :any, other))]}}
+
+      _ ->
+        throw({:unsupported, text})
+    end
+  end
+
+  # One kind of card searched for: lands (`%{types: _, basic: _}`), an Aura, or a card
+  # type with at most a mana value.
+  defp search_filter(%Object{adjectives: adjectives, nouns: nouns, qualifiers: qualifiers}, text) do
+    basic = adjectives == [{:supertype, :basic}]
+    nouns = for group <- nouns, do: List.delete(group, {:noun, :card})
+
+    cond do
+      adjectives not in [[], [{:supertype, :basic}]] ->
+        throw({:unsupported, text})
+
+      nouns == [[{:type, :land}]] and qualifiers == [] ->
+        %{types: :any, basic: basic}
+
+      Enum.all?(nouns, &match?([{:subtype, t}] when is_map_key(@land_mana, t), &1)) and
+          qualifiers == [] ->
+        %{types: Enum.map(nouns, fn [{:subtype, t}] -> t end), basic: basic}
+
+      basic ->
+        throw({:unsupported, text})
+
+      nouns == [[{:subtype, :aura}]] and qualifiers == [] ->
+        %{subtype: :aura}
+
+      match?([[{:type, _}]], nouns) and qualifiers == [] ->
+        [[{:type, type}]] = nouns
+        %{type: type}
+
+      match?([[{:type, _}]], nouns) and
+          match?([{:max_mana_value, n}] when is_integer(n), qualifiers) ->
+        [[{:type, type}]] = nouns
+        [{:max_mana_value, n}] = qualifiers
+        %{type: type, max_mana_value: n}
+
+      true ->
+        throw({:unsupported, text})
+    end
+  end
 
   defp land_type(name), do: known(@land_mana_names, String.downcase(name), "land type")
 
