@@ -883,6 +883,24 @@ defmodule Doppelgang.Oracle do
         {Map.put(card, :spell_cost_reduction, %{types: types, n: String.to_integer(n)}),
          spell_text, tokens}
 
+      # 601.2f: "Spells your opponents cast from graveyards or from exile cost {2} more to
+      # cast."
+      match =
+          Regex.run(
+            ~r/^Spells (you|your opponents) cast(?: from (graveyards|exile)(?: or from (graveyards|exile))?)? cost \{(\d+)\} more to cast\.$/,
+            line
+          ) ->
+        [_, whose, a, b, n] = match
+        zones = for z <- [a, b], z != "", do: if(z == "exile", do: :exile, else: :graveyard)
+
+        increase = %{
+          n: String.to_integer(n),
+          who: if(whose == "you", do: :you, else: :opponents),
+          from: if(zones == [], do: nil, else: zones)
+        }
+
+        {Map.put(card, :spells_cost_more, increase), spell_text, tokens}
+
       # 305.2: "You may play an additional land on each of your turns."
       line == "You may play an additional land on each of your turns." ->
         {Map.update(card, :extra_land_plays, 1, &(&1 + 1)), spell_text, tokens}
@@ -4302,6 +4320,10 @@ defmodule Doppelgang.Oracle do
         colours = for c <- String.split(colours, " and "), do: colour(c)
         changes = %{keywords: [], colours: colours, base: pt({p, t}), until: :indefinite}
         emit(ctx, {:become, changes, what})
+
+      # 702.170d: "Exile target spell. It becomes plotted."
+      text == "it becomes plotted" and match?([{:exile, _} | _], Enum.reverse(ctx.effects)) ->
+        emit(ctx, {:becomes_plotted})
 
       # 611.2a, 613.1d: "it becomes a Vampire in addition to its other types", for good.
       match = Regex.run(~r/^(.+?) becomes (.+ in addition to its other types)$/, text) ->

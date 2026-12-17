@@ -2157,6 +2157,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:may_cast_from_graveyard, _type}), do: :you
   defp target_index({:exile_random}), do: :you
   defp target_index({:may_play_exiled, _n, _until, _what, _pay, _who}), do: :you
+  defp target_index({:becomes_plotted}), do: :you
   defp target_index({:put_on_library, i}), do: i
   defp target_index({:copy_spell, _id, _n}), do: nil
   defp target_index({:return_to_battlefield, i}), do: i
@@ -2369,6 +2370,19 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:grant, _, _}, _spell, {:player, _}), do: s
 
   defp apply_effect(s, {:counter, _}, spell, {:spell, id}), do: counter(s, spell, id)
+
+  # 406.1: "exile target spell": not countered (a spell that can't be countered is exiled
+  # all the same); a copy or an ability ceases to exist (707.10a).
+  defp apply_effect(s, {:exile, _}, _spell, {:spell, id}) do
+    exiled = Enum.find(s.stack, &(&1.id == id))
+
+    if exiled.ability != nil or exiled.copy do
+      %{s | stack: Enum.reject(s.stack, &(&1.id == id))}
+    else
+      {card, s} = State.move(s, exiled.owner, :stack, id, :exile)
+      State.event(s, {:exiled_card, exiled.owner, card.id})
+    end
+  end
 
   # 614.1a: "If that spell is countered this way, exile it instead of putting it into its
   # owner's graveyard".
@@ -2763,6 +2777,20 @@ defmodule Doppelgang.Resolution do
           ),
         else: s
     end)
+  end
+
+  # 702.170d: "it becomes plotted": the card just exiled, if it's still in exile, may be
+  # cast by its owner as a sorcery on a later turn without paying its mana cost.
+  defp apply_effect(s, {:becomes_plotted}, _spell, {:player, _p}) do
+    case Enum.find(s.events, &match?({:exiled_card, _, _}, &1)) do
+      {:exiled_card, owner, id} ->
+        if Enum.any?(State.player(s, owner).exile, &(&1.id == id)),
+          do: State.may_cast(s, owner, id, {:plotted, s.turn}),
+          else: s
+
+      nil ->
+        s
+    end
   end
 
   # 702.176a: impending's "remove a time counter from it", if it still has one.

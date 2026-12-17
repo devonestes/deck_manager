@@ -304,6 +304,12 @@ defmodule Doppelgang.Casting do
   def castable?(s, p, %{card: card} = object, method) do
     card = Card.cast_as(card, method)
 
+    from =
+      case State.locate(s, object.id) do
+        {_, zone} -> zone
+        nil -> nil
+      end
+
     # 601.2a: a card cast from the graveyard is on the stack as its costs are paid (not
     # there to delve).
     graveyard = State.player(s, object.owner).graveyard
@@ -318,7 +324,7 @@ defmodule Doppelgang.Casting do
           ),
         else: s
 
-    {mana, costs} = total_cost(s, p, %{object | card: card}, method)
+    {mana, costs} = total_cost(s, p, %{object | card: card}, method, from)
 
     can_pay?(s, p, costs, nil, object.id, delved(s, p, card, with_x(mana, 0))) and
       case Card.mode_choices(card) do
@@ -339,22 +345,33 @@ defmodule Doppelgang.Casting do
 
   # 601.2f: what casting `object` this way costs `p`, after reductions; 609.4b: with mana of
   # any type spendable on it, every mana symbol is one mana of any type (X stays X).
-  defp total_cost(s, p, object, method) do
-    {mana, costs} = reduced(s, p, object.card, costs(object.card, method))
+  defp total_cost(s, p, object, method, from) do
+    {mana, costs} = reduced(s, p, object.card, costs(object.card, method), from)
     if Map.get(object, :any_type), do: {Mana.any_type(mana), costs}, else: {mana, costs}
   end
 
   @doc """
-  601.2f: the cost after increases (`spells_cost_more` effects on its
-  caster this turn) and reductions, which take off generic mana only: the
+  601.2f: the cost of a spell cast from the zone `from` after increases
+  (`spells_cost_more`: effects on its caster this turn, and permanents'
+  static abilities) and reductions, which take off generic mana only: the
   card's own (`cost_reductions`) and those of permanents its caster controls
   (`spell_cost_reduction`). See `Doppelgang.Card`.
   """
-  def reduced(s, p, card, {mana, costs}) do
+  def reduced(s, p, card, {mana, costs}, from \\ nil) do
     own = for {n, amount} <- card.cost_reductions, do: n * reduction(s, p, amount)
 
-    # Increases come first ("spells they cast this turn cost {2} more to cast").
-    more = Enum.sum(for %{player: ^p, spells_cost_more: n} <- s.effects, do: n)
+    # Increases come first ("spells they cast this turn cost {2} more to cast", "spells
+    # your opponents cast from graveyards or from exile cost {2} more to cast").
+    more =
+      Enum.sum(for %{player: ^p, spells_cost_more: n} <- s.effects, do: n) +
+        Enum.sum(
+          for o <- s.battlefield,
+              %{n: n, who: who, from: zones} <- [o.card.spells_cost_more],
+              who == :you == (o.controller == p),
+              zones == nil or from in zones,
+              do: n
+        )
+
     mana = if more > 0, do: Mana.add_generic(mana, more), else: mana
 
     others =
@@ -1138,7 +1155,7 @@ defmodule Doppelgang.Casting do
     |> announce(
       p,
       spell.id,
-      total_cost(s, p, %{spell | any_type: object.any_type}, method),
+      total_cost(s, p, %{spell | any_type: object.any_type}, method, zone),
       steps(spell.card)
     )
     |> State.event({:cast, p, spell.card.name, spell.id})

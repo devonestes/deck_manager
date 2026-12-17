@@ -1,0 +1,14 @@
+Summon: Titan {3}{G}{G}
+Enchantment Creature — Saga Giant 7/7
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Mill five cards.
+II — Return all land cards from your graveyard to the battlefield tapped.
+III — Until end of turn, another target creature you control gains trample and gets +X/+X, where X is the number of lands you control.
+Reach, trample
+
+Aven Interrupter {1}{W}{W}
+Creature — Bird Rogue 2/2
+Flash
+Flying
+When this creature enters, exile target spell. It becomes plotted. (Its owner may cast it as a sorcery on a later turn without paying its mana cost.)
+Spells your opponents cast from graveyards or from exile cost {2} more to cast.

@@ -41,7 +41,8 @@ defmodule Doppelgang.Oracle.Effect do
       subject    := object
       predicate  := ["each"] ("get" | "gets") ±N/±N ["and" ("gain" | "gains") keywords]
                     "until end of turn"
-                  | ["each"] ("gain" | "gains") keywords "until end of turn"
+                  | ["each"] ("gain" | "gains") keywords ["and" ("get" | "gets") ±N/±N]
+                    "until end of turn"
                   | ("deal" | "deals") damage ["and" (recipient | damage)]
                   | "connives" [N] | "explores" | ("phase" | "phases") "out"
                   | "loses all abilities" ("for as long as ~ remains on the battlefield"
@@ -639,12 +640,22 @@ defmodule Doppelgang.Oracle.Effect do
        when gain in ["gain", "gains"] do
     rest = tl(tokens)
 
-    with {:ok, keywords, rest} <- keywords(rest, []),
-         do:
-           until_end_of_turn(
-             %__MODULE__{verb: :gain, subject: subject, keywords: keywords},
-             rest
-           )
+    with {:ok, keywords, rest} <- keywords(rest, []) do
+      case rest do
+        # "gains trample and gets +X/+X": the same effect as "gets ... and gains ...".
+        [{:word, "and"}, {:word, get}, {:mod, p, t} | rest] when get in ["get", "gets"] ->
+          until_end_of_turn(
+            %__MODULE__{verb: :get, subject: subject, pt: {p, t}, keywords: keywords},
+            rest
+          )
+
+        rest ->
+          until_end_of_turn(
+            %__MODULE__{verb: :gain, subject: subject, keywords: keywords},
+            rest
+          )
+      end
+    end
   end
 
   defp predicate(subject, [{:word, deal} | rest]) when deal in ["deal", "deals"] do
