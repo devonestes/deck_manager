@@ -335,7 +335,11 @@ defmodule Doppelgang.Card do
     reconfigured: false,
     # Alternative costs it may also be cast for from its owner's graveyard ("you may cast
     # this card from your graveyard using its warp ability").
-    from_graveyard_with: []
+    from_graveyard_with: [],
+    # "Once during each of your turns, you may cast a permanent spell with mana value 2 or
+    # less from your graveyard": `%{type: type, max: mana_value}`, a permission its
+    # controller uses once a turn (`Object.permission_used`).
+    graveyard_casting: nil
   ]
 
   defstruct @fields

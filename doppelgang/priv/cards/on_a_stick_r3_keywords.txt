@@ -210,3 +210,9 @@ Creature — Human Ninja 3/3
 Ninjutsu {2}{B}
 This creature enters with a menace counter on it.
 Whenever this creature deals combat damage to a player, you may remove a menace counter from it. When you do, that player reveals their hand and you choose a nonland card from it. Exile that card.
+
+Lurrus of the Dream-Den {1}{W/B}{W/B}
+Legendary Creature — Cat Nightmare 3/2
+Companion — Each permanent card in your starting deck has mana value 2 or less. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)
+Lifelink
+Once during each of your turns, you may cast a permanent spell with mana value 2 or less from your graveyard.

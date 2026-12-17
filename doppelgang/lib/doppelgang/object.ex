@@ -107,6 +107,9 @@ defmodule Doppelgang.Object do
     colour: nil,
     pay_life_or_tap: nil,
     prepared: false,
+    # The turn its permission to cast a spell from the graveyard (`Card.graveyard_casting`)
+    # was last used.
+    permission_used: nil,
     echo: false,
     entered: nil,
     saddled: false,

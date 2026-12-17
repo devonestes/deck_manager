@@ -651,4 +651,32 @@ defmodule Doppelgang.OnAStickR3KeywordsTest do
     assert Enum.any?(State.player(s, second).exile, &(&1.card.name == "Grizzly Bears"))
     assert Map.get(State.permanent(s, ninja).counters, :menace, 0) == 0
   end
+
+  test "Lurrus: once each of your turns, cast a permanent spell with mana value 2 or less from your graveyard" do
+    {s, first, _} = start()
+    {_lurrus, s} = put(s, first, "Lurrus of the Dream-Den")
+    s = lands(s, first, "Forest", 6)
+
+    grave = fn s, name ->
+      object = %Doppelgang.Object{
+        id: s.next_id,
+        card: Card.get(name),
+        owner: first,
+        controller: first
+      }
+
+      s = State.update_player(s, first, &%{&1 | graveyard: [object | &1.graveyard]})
+      {object.id, %{s | next_id: s.next_id + 1}}
+    end
+
+    {bears, s} = grave.(s, "Grizzly Bears")
+    {other, s} = grave.(s, "Grizzly Bears")
+    {big, s} = grave.(s, "Anticausal Vestige")
+    s = main(s, first)
+    assert {:cast_with, bears, :permitted} in options(s)
+    refute {:cast_with, big, :permitted} in options(s)
+    s = s |> act!({:cast_with, bears, :permitted}) |> pay() |> resolve()
+    assert Enum.count(s.battlefield, &(&1.card.name == "Grizzly Bears")) == 1
+    refute {:cast_with, other, :permitted} in options(s)
+  end
 end

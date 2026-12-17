@@ -8,7 +8,9 @@ defmodule Doppelgang.Casting do
   method `:evoke`, `:spectacle`, `:blitz`, `:warp` or `:alternative`, see
   `Doppelgang.Card`), a warped card from exile (`:from_exile`, 702.185c),
   or a card an effect lets its owner play or cast from exile (`:may_play`,
-  `:may_cast`, see `Doppelgang.Object`'s `may_cast`).
+  `:may_cast`, see `Doppelgang.Object`'s `may_cast`), or from the
+  graveyard by a permanent's permission (`:permitted`, see
+  `Doppelgang.Card`'s `graveyard_casting`).
 
   Then, as 601.2b–h has it:
 
@@ -109,6 +111,19 @@ defmodule Doppelgang.Casting do
           castable?(s, p, object, method),
           do: {:cast_with, object.id, method}
 
+    # "Once during each of your turns, you may cast a permanent spell with mana value 2 or
+    # less from your graveyard": while a permanent of theirs that allows it hasn't this turn.
+    permitted =
+      if s.active == p and permissions(s, p) != [] do
+        for object <- State.player(s, p).graveyard,
+            permission(s, p, object.card) != nil,
+            timely?(s, p, object.card),
+            castable?(s, p, object, :permitted),
+            do: {:cast_with, object.id, :permitted}
+      else
+        []
+      end
+
     # 702.185c: a warped card its owner may cast from exile on a later turn; 702.143a: a
     # foretold card, for its foretell cost; a card exiled by an effect that lets its owner
     # play or cast it until the end of a turn ("exile the top card of your library; you may
@@ -145,7 +160,9 @@ defmodule Doppelgang.Casting do
           castable?(s, p, %{object | card: face}, :normal),
           do: {:cast_with, object.id, :prepared}
 
-    from_hand ++ flashback ++ alternative ++ from_graveyard ++ from_exile ++ faces ++ prepared
+    from_hand ++
+      flashback ++
+      alternative ++ from_graveyard ++ permitted ++ from_exile ++ faces ++ prepared
   end
 
   # 715.4: a card on an adventure may be cast from exile whenever it could be otherwise.
@@ -164,6 +181,25 @@ defmodule Doppelgang.Casting do
         s.turn <= turn,
         Card.land?(object.card),
         do: {:play_exiled_land, object.id}
+  end
+
+  # `p`'s permanents whose permission to cast a spell from the graveyard is unused this turn.
+  defp permissions(s, p) do
+    for o <- s.battlefield,
+        o.controller == p,
+        o.card.graveyard_casting != nil,
+        o.permission_used != s.turn,
+        do: o
+  end
+
+  # The first of them that allows casting `card`.
+  defp permission(s, p, card) do
+    Enum.find(permissions(s, p), fn o ->
+      %{type: type, max: max} = o.card.graveyard_casting
+
+      ((type == :permanent and Card.permanent?(card)) or type in card.types) and
+        Card.mana_value(card) <= max
+    end)
   end
 
   defp graveyard_methods(card) do
@@ -348,6 +384,8 @@ defmodule Doppelgang.Casting do
   def costs(card, method) when method in [:adventure, :omen, :prepared, :on_adventure],
     do: costs(card, :normal)
 
+  # Cast from the graveyard by a permanent's permission: for its mana cost.
+  def costs(card, :permitted), do: costs(card, :normal)
   # 702.138a: escape, an alternative cost from the graveyard.
   def costs(card, :escape), do: alternative(card, card.escape)
   # 702.81a: retrace, its mana cost and discarding a land card.
@@ -929,7 +967,7 @@ defmodule Doppelgang.Casting do
   """
   def cast_by_effect(s, p, id, method), do: start(s, p, id, method)
 
-  defp zone(method) when method in [:flashback, :escape, :retrace], do: :graveyard
+  defp zone(method) when method in [:flashback, :escape, :retrace, :permitted], do: :graveyard
 
   defp zone(method)
        when method in [
@@ -968,7 +1006,18 @@ defmodule Doppelgang.Casting do
     |> State.event({:cast, p, copy.card.name, copy.id})
   end
 
-  defp start(s, p, id, method) do
+  defp start(s, p, id, :permitted) do
+    object = Enum.find(State.player(s, p).graveyard, &(&1.id == id))
+    used = permission(s, p, object.card)
+
+    s
+    |> State.update_permanent(used.id, &%{&1 | permission_used: s.turn})
+    |> start_cast(p, id, :permitted)
+  end
+
+  defp start(s, p, id, method), do: start_cast(s, p, id, method)
+
+  defp start_cast(s, p, id, method) do
     zone = zone(method)
 
     # 702.185a: "you may cast this card from your graveyard using its warp ability".

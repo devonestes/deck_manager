@@ -716,6 +716,18 @@ defmodule Doppelgang.Oracle do
         kind = known(%{"warp" => :warp}, Enum.at(match, 1), "keyword")
         {Map.update(card, :from_graveyard_with, [kind], &[kind | &1]), spell_text, tokens}
 
+      # "Once during each of your turns, you may cast a permanent spell with mana value 2 or
+      # less from your graveyard."
+      match =
+          Regex.run(
+            ~r/^Once during each of your turns, you may cast an? (permanent|creature) spell with mana value (\d+) or less from your graveyard\.$/,
+            line
+          ) ->
+        [_, type, max] = match
+        type = known(%{"permanent" => :permanent, "creature" => :creature}, type, "card type")
+        permission = %{type: type, max: String.to_integer(max)}
+        {Map.put(card, :graveyard_casting, permission), spell_text, tokens}
+
       # 702.160a: prototype, casting it with another mana cost, power and toughness
       # (`Card.prototyped/1`).
       match = Regex.run(~r/^Prototype ((?:\{[^}]+\})+) — (\d+)\/(\d+)$/, line) ->
