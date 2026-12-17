@@ -77,7 +77,8 @@ defmodule Doppelgang.Combat do
     attackers = Enum.map(attacking(s), &State.permanent(s, &1))
 
     options =
-      case {half_blocked_menace(s, attackers, blocks), provoked(s, free, attackers, blocks)} do
+      case {half_blocked_menace(s, attackers, blocks),
+            provoked(s, free, attackers, blocks) ++ must_block(s, free, attackers, blocks)} do
         # 509.1b: a menace attacker with one blocker needs another before blocks are done.
         {%{} = attacker, _} ->
           for b <- free,
@@ -241,6 +242,18 @@ defmodule Doppelgang.Combat do
         can_block?(s, blocker, attacker),
         menace_satisfiable?(s, attacker, blocks, free),
         do: {:block, b, a}
+  end
+
+  # 509.1c: "must be blocked if able": while no creature blocks it, a block of it, if any
+  # creature can make one.
+  defp must_block(s, free, attackers, blocks) do
+    for a <- attackers,
+        has?(s, a, :must_be_blocked),
+        not Enum.any?(blocks, &(elem(&1, 1) == a.id)),
+        menace_satisfiable?(s, a, blocks, free),
+        b <- free,
+        can_block?(s, b, a),
+        do: {:block, b.id, a.id}
   end
 
   defp half_blocked_menace(s, attackers, blocks) do

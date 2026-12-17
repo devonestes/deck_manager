@@ -78,4 +78,96 @@ defmodule Doppelgang.OnAStickR3RestATest do
       assert hand_size(s, first) == before
     end
   end
+
+  describe "Magda, Brazen Outlaw" do
+    test "a Treasure whenever a Dwarf you control becomes tapped" do
+      {s, first, _second} = start()
+      {magda, s} = put(s, first, "Magda, Brazen Outlaw")
+      s = s |> to_attacks() |> attack([magda]) |> resolve()
+      assert [%{controller: ^first}] = named(s, "Treasure")
+    end
+
+    test "sacrifices five Treasures to search for an artifact or Dragon card" do
+      deck = List.duplicate("Mountain", 59) ++ ["Riling Dawnbreaker"]
+      {s, first, _second} = start([deck, deck])
+      {magda, s} = put(s, first, "Magda, Brazen Outlaw")
+
+      s =
+        Enum.reduce(1..5, s, fn _, s ->
+          object = %Doppelgang.Object{
+            id: s.next_id,
+            card: Doppelgang.Card.token("Treasure"),
+            owner: first,
+            controller: first,
+            token: true
+          }
+
+          %{State.put_battlefield(s, s.battlefield ++ [object]) | next_id: s.next_id + 1}
+        end)
+
+      s = main(s, first)
+      [treasure | _] = named(s, "Treasure")
+      four = State.put_battlefield(s, Enum.reject(s.battlefield, &(&1.id == treasure.id)))
+      refute {:activate, magda, 0} in options(four)
+      s = act!(s, {:activate, magda, 0})
+      s = Enum.reduce(1..5, s, fn _, s -> act!(s, hd(options(s))) end)
+      s = s |> pay() |> resolve()
+      s = if decision(s).kind == :search, do: act!(s, hd(options(s))), else: s
+      assert named(s, "Treasure") == []
+      assert [_] = named(s, "Riling Dawnbreaker")
+    end
+  end
+
+  test "Anim Pakal: a counter, then that many tapped and attacking Gnomes" do
+    {s, first, second} = start()
+    {pakal, s} = put(s, first, "Anim Pakal, Thousandth Moon")
+    {bears, s} = put(s, first, "Grizzly Bears")
+    s = s |> to_attacks() |> attack([bears]) |> resolve()
+    assert State.permanent(s, pakal).counters[:p1p1] == 1
+    gnomes = named(s, "Gnome")
+    assert [%{tapped: true, id: gnome}] = gnomes
+    assert gnome in s.attackers
+    s = s |> finish_combat()
+    assert life(s, second) == 20 - 2 - 1
+  end
+
+  test "Anim Pakal: not when only Gnomes attack" do
+    {s, first, _second} = start()
+    {pakal, s} = put(s, first, "Anim Pakal, Thousandth Moon")
+    {gnome, s} = put(s, first, "Anim Pakal, Thousandth Moon")
+
+    s =
+      State.update_permanent(
+        s,
+        gnome,
+        &%{&1 | card: %{&1.card | subtypes: [:gnome], supertypes: []}}
+      )
+
+    s = s |> to_attacks() |> attack([gnome]) |> resolve()
+    assert State.permanent(s, pakal).counters[:p1p1] in [nil, 0]
+  end
+
+  test "Ezio: first strike and an Assassin with two or more counters of any kinds" do
+    {s, first, _second} = start()
+    {ezio, s} = put(s, first, "Ezio, Brash Novice")
+    o = State.permanent(s, ezio)
+    refute Doppelgang.Characteristics.has?(s, o, :first_strike)
+    s = State.update_permanent(s, ezio, &%{&1 | counters: %{p1p1: 1, stun: 1}})
+    o = State.permanent(s, ezio)
+    assert Doppelgang.Characteristics.has?(s, o, :first_strike)
+    assert :assassin in Doppelgang.Characteristics.subtypes(s, o)
+    assert :human in Doppelgang.Characteristics.subtypes(s, o)
+  end
+
+  test "Fear of Being Hunted must be blocked if able" do
+    {s, first, second} = start()
+    {fear, s} = put(s, first, "Fear of Being Hunted")
+    {bears, s} = put(s, first, "Grizzly Bears")
+    {elves, s} = put(s, second, "Llanowar Elves")
+    s = s |> to_attacks() |> attack([fear, bears])
+    assert %{player: ^second, kind: :block} = decision(s)
+    assert options(s) == [{:block, elves, fear}]
+    s = act!(s, {:block, elves, fear})
+    assert :done in options(s)
+  end
 end

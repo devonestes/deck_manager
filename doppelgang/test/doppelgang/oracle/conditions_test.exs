@@ -58,6 +58,9 @@ defmodule Doppelgang.Oracle.ConditionsTest do
 
     assert Conditions.read("~ has two or more +1/+1 counters on it") ==
              {:ok, {:counters_at_least, :p1p1, 2}}
+
+    assert Conditions.read("~ has two or more counters on it") ==
+             {:ok, {:counters_at_least, :any, 2}}
   end
 
   test "mana spent, life and this turn" do

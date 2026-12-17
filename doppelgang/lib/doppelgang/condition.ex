@@ -22,6 +22,7 @@ defmodule Doppelgang.Condition do
     * `:controlled_by_you`: they control the object
     * `:enchanting_yours`: the object (an Aura) enchants a permanent they control
     * `{:counters_at_least, kind, n}`: the object has n or more of those counters
+      (`:any`: of any kinds, together)
     * `:cast`: the object (a permanent) was cast ("if you cast it");
     * `:kicked`: the object (a permanent spell) was kicked (702.33d);
       `{:x_at_least, n}`: its X was n or more
@@ -130,6 +131,9 @@ defmodule Doppelgang.Condition do
   def holds?(game, :enchanting_yours, player, aura) do
     Enum.any?(game.battlefield, &(&1.id == aura.attached_to and &1.controller == player))
   end
+
+  def holds?(_game, {:counters_at_least, :any, n}, _player, object),
+    do: Enum.sum(Map.values(object.counters)) >= n
 
   def holds?(_game, {:counters_at_least, kind, n}, _player, object),
     do: Map.get(object.counters, kind, 0) >= n

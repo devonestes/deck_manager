@@ -68,6 +68,15 @@ defmodule Doppelgang.Oracle.TriggerTest do
 
     assert Trigger.read("a creature enters and whenever it attacks") == :error
 
+    assert Trigger.read("you attack with one or more non-Gnome creatures") ==
+             {:ok,
+              [
+                {:attacks, {:creature, [{:not_subtype, :gnome}, {:controller, :you}]},
+                 %{batch: true}}
+              ]}
+
+    assert Trigger.read("you attack with a creature") == :error
+
     assert Trigger.read("enchanted creature becomes tapped or is dealt damage") ==
              {:ok, [{:becomes_tapped, :attached, %{}}, {:dealt_damage, :attached, %{}}]}
 

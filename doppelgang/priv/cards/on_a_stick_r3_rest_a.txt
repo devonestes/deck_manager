@@ -23,3 +23,23 @@ Kutzil, Malamet Exemplar {1}{G}{W}
 Legendary Creature — Cat Warrior 3/3
 Your opponents can't cast spells during your turn.
 Whenever one or more creatures you control each with power greater than its base power deals combat damage to a player, draw a card.
+
+Magda, Brazen Outlaw {1}{R}
+Legendary Creature — Dwarf Berserker 2/1
+Other Dwarves you control get +1/+0.
+Whenever a Dwarf you control becomes tapped, create a Treasure token.
+Sacrifice five Treasures: Search your library for an artifact or Dragon card, put that card onto the battlefield, then shuffle.
+
+Anim Pakal, Thousandth Moon {1}{R}{W}
+Legendary Creature — Human Soldier 1/2
+Whenever you attack with one or more non-Gnome creatures, put a +1/+1 counter on Anim Pakal, then create X 1/1 colorless Gnome artifact creature tokens that are tapped and attacking, where X is the number of +1/+1 counters on Anim Pakal.
+
+Ezio, Brash Novice {1}{R/W}
+Legendary Creature — Human 1/1
+Whenever Ezio attacks, put a +1/+1 counter on it.
+As long as Ezio has two or more counters on it, it has first strike and is an Assassin in addition to its other types.
+
+Fear of Being Hunted {1}{R}{R}
+Enchantment Creature — Nightmare 4/2
+Haste
+This creature must be blocked if able.

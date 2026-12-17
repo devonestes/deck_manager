@@ -91,11 +91,10 @@ defmodule Doppelgang.Activation do
   # A permanent sacrificed or tapped for a cost can't also make the mana for it (as
   # `Casting.can_pay?/6` checks while it's paid): with "{2}{B}, Sacrifice another creature",
   # some other creature must leave {2}{B} payable.
+  # With "Sacrifice five Treasures" (five costs alike), five must be there to choose.
   defp choices_leave_mana?(s, p, o, cost) do
-    case for({:mana, symbols} <- cost, symbol <- Casting.with_x(symbols, 0), do: symbol) do
-      [] -> true
-      mana -> Casting.can_pay?(s, p, Enum.filter(cost, &Casting.choice_cost?/1), o.id, o.id, mana)
-    end
+    mana = for {:mana, symbols} <- cost, symbol <- Casting.with_x(symbols, 0), do: symbol
+    Casting.can_pay?(s, p, Enum.filter(cost, &Casting.choice_cost?/1), o.id, o.id, mana)
   end
 
   defp index(s, o, ability),

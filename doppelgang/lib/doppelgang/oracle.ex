@@ -697,7 +697,12 @@ defmodule Doppelgang.Oracle do
          spell_text, tokens}
 
       # A restriction on the creature itself, kept with its keywords (`Doppelgang.Combat`).
-      line in ["~ can't block.", "~ can't attack.", "~ can't attack or block."] ->
+      line in [
+        "~ can't block.",
+        "~ can't attack.",
+        "~ can't attack or block.",
+        "~ must be blocked if able."
+      ] ->
         restrictions =
           restrictions(line |> String.replace_prefix("~ ", "") |> String.trim_trailing("."))
 
@@ -1442,7 +1447,15 @@ defmodule Doppelgang.Oracle do
             )
 
           "has " <> has ->
-            %{power: 0, toughness: 0, keywords: has_keywords([has])}
+            # 205.1b: "has first strike and is an Assassin in addition to its other types".
+            case Regex.run(~r/^(.+) and is an? (\w+) in addition to its other types$/, has) do
+              [_, has, subtype] ->
+                subtype = known(@subtypes, String.downcase(subtype), "subtype")
+                %{power: 0, toughness: 0, keywords: has_keywords([has]), add_subtypes: [subtype]}
+
+              nil ->
+                %{power: 0, toughness: 0, keywords: has_keywords([has])}
+            end
 
           "can't be blocked" ->
             %{power: 0, toughness: 0, keywords: [:unblockable]}
@@ -1556,6 +1569,10 @@ defmodule Doppelgang.Oracle do
 
       "can't attack" ->
         [:cant_attack]
+
+      # 509.1c: a requirement on the defending player's blocks.
+      "must be blocked if able" ->
+        [:must_be_blocked]
 
       "doesn't untap during its controller's untap step" ->
         [:doesnt_untap]
@@ -1708,6 +1725,8 @@ defmodule Doppelgang.Oracle do
     # "As long as [condition], ~ gets ..." reads like "~ gets ... as long as [condition]".
     line =
       case Regex.run(~r/^As long as ([^,]+), (.+)\.$/, line) do
+        # "As long as ~ has two or more counters on it, it has ...": ~.
+        [_, "~ " <> _ = condition, "it " <> rest] -> "~ #{rest} as long as #{condition}."
         [_, condition, rest] -> "#{rest} as long as #{condition}."
         nil -> line
       end
@@ -2725,6 +2744,10 @@ defmodule Doppelgang.Oracle do
       [_, "", "Aura"] ->
         %{subtype: :aura}
 
+      # "An artifact or Dragon card": a card of any of those types or subtypes.
+      [_, "", kinds] ->
+        search_kinds(kinds, text)
+
       [_, basic, types] ->
         if Map.has_key?(@types, types) and types != "land",
           do: %{type: @types[types]},
@@ -2735,6 +2758,30 @@ defmodule Doppelgang.Oracle do
 
       _ ->
         throw({:unsupported, "search your library for " <> text})
+    end
+  end
+
+  # A card type or subtype, or several ("artifact or Dragon"); otherwise lands.
+  defp search_kinds(kinds, text) do
+    words = String.split(kinds, ~r/,? or |, /)
+
+    filters =
+      for word <- words do
+        lower = String.downcase(word)
+
+        cond do
+          lower == "land" or Map.has_key?(@land_mana_names, lower) -> nil
+          Map.has_key?(@types, lower) -> %{type: @types[lower]}
+          Map.has_key?(@subtypes, lower) -> %{subtype: @subtypes[lower]}
+          true -> throw({:unsupported, "search your library for " <> text})
+        end
+      end
+
+    cond do
+      Enum.all?(filters, &is_nil/1) -> %{types: search_types(kinds), basic: false}
+      Enum.any?(filters, &is_nil/1) -> throw({:unsupported, "search your library for " <> text})
+      match?([_], filters) -> hd(filters)
+      true -> %{any: filters}
     end
   end
 

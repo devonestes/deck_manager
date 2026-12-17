@@ -17,6 +17,7 @@ defmodule Doppelgang.Oracle.Trigger do
                | object                (`Doppelgang.Oracle.Object`)
       verb    := ("enters" | "enter") ["the battlefield"] ["tapped" | "untapped"]
                | "dies" | "attacks" | "blocks" | "becomes blocked" | "becomes tapped"
+               | "attack with" object    (after "you": "one or more ... creatures")
                | "leaves the battlefield"
                | "is put into a graveyard from the battlefield"
                | "is dealt" ["combat" | "noncombat"] "damage"
@@ -215,6 +216,11 @@ defmodule Doppelgang.Oracle.Trigger do
   end
 
   defp verb([{:word, w} | rest]) when w in ["dies", "die"], do: {:ok, :dies, rest}
+  # 508.1: "you attack with one or more non-Gnome creatures".
+  defp verb([{:word, "attack"}, {:word, "with"} | rest]) do
+    with {:ok, object, rest} <- Object.parse(rest), do: {:ok, {:attacks_with, object}, rest}
+  end
+
   defp verb([{:word, w} | rest]) when w in ["attacks", "attack"], do: {:ok, :attacks, rest}
   defp verb([{:word, w} | rest]) when w in ["blocks", "block"], do: {:ok, :blocks, rest}
 
@@ -368,6 +374,16 @@ defmodule Doppelgang.Oracle.Trigger do
   # 506.4, "whenever you attack": whenever one or more creatures you control attack.
   defp events(:you, :attacks),
     do: {:ok, [{:attacks, {:creature, [{:controller, :you}]}, %{batch: true}}]}
+
+  defp events(:you, {:attacks_with, %Object{determiner: :one_or_more} = object}) do
+    with {:ok, requirement} <- Object.requirement(object),
+         true <- permanent?(requirement),
+         {:ok, [event]} <- controlled(:attacks, requirement, :you, %{batch: true}) do
+      {:ok, [event]}
+    else
+      _ -> :error
+    end
+  end
 
   defp events(:you, :cycles_self), do: {:ok, [{:cycle, :self, %{}}]}
   defp events(:you, {:casts, :self, nil}), do: {:ok, [{:cast, :self, %{}}]}

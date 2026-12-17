@@ -334,6 +334,8 @@ defmodule Doppelgang.Oracle.Conditions do
 
   defp counters(kind, n, rest), do: {:ok, {:counters_at_least, kind, n}, rest}
 
+  # "~ has two or more counters on it": of any kinds, together.
+  defp counter_kind({:word, w}) when w in ["counter", "counters"], do: {:ok, :any}
   defp counter_kind({:plural, {:counter, kind}}), do: {:ok, kind}
   defp counter_kind({:counter, kind}), do: {:ok, kind}
   defp counter_kind(_), do: :error
