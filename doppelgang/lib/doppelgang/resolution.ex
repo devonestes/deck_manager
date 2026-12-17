@@ -1017,7 +1017,8 @@ defmodule Doppelgang.Resolution do
   # action can be done (608.2c-d); if it can't, it isn't done.
   defp run(s, spell, [{:may, action, then, otherwise} | rest]) do
     s = %{s | moment: s.moment + 1}
-    choice = {:may, spell.controller, action, then, otherwise}
+    # What it costs is worked out now ("pay an amount of {E} equal to its mana value").
+    choice = {:may, spell.controller, amounts(s, spell, action), then, otherwise}
     may(s, spell, choice, rest)
   end
 
@@ -1117,6 +1118,8 @@ defmodule Doppelgang.Resolution do
   # Amounts worked out as it resolves (see `Doppelgang.Card`): X, counts, devotion; X in a
   # cost ("unless its controller pays {X}").
   defp amounts(s, spell, {:amount, amount}), do: amount(s, spell, amount)
+  # A delayed triggered ability's amounts are worked out when it resolves.
+  defp amounts(_s, _spell, {:at_end, _effects, _what} = effect), do: effect
 
   defp amounts(s, spell, tuple) when is_tuple(tuple),
     do: tuple |> Tuple.to_list() |> Enum.map(&amounts(s, spell, &1)) |> List.to_tuple()
@@ -1203,6 +1206,15 @@ defmodule Doppelgang.Resolution do
   end
 
   # 608.2h: the source's power, or as it last existed on the battlefield.
+  defp amount(s, spell, :source_mana_value) do
+    source = spell.ability && spell.ability.source
+
+    case State.permanent(s, source) || get_in(s.last_known, [source, :object]) do
+      %Object{card: card} -> Card.mana_value(card)
+      nil -> Card.mana_value(spell.card)
+    end
+  end
+
   defp amount(s, spell, :source_power) do
     source = spell.ability && spell.ability.source
 
@@ -1472,6 +1484,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:lose_life, _n, who}), do: who
   defp target_index({:pump, _power, _toughness, i}), do: i
   defp target_index({:grant, _keywords, i}), do: i
+  defp target_index({:grant_indefinitely, _keywords, i}), do: i
   defp target_index({:put_counters, _kind, _n, i}), do: i
   defp target_index({:train}), do: :source
   defp target_index({:saddle}), do: :source
@@ -1564,6 +1577,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:create_copies, _n, _what, _except, _to}), do: :you
   defp target_index({:sacrifice, i}), do: i
   defp target_index({:sacrifice_at, _when}), do: :source
+  defp target_index({:at_end, _effects, i}), do: i
+  defp target_index({:end_delayed}), do: :source
   defp target_index({:exploit}), do: :you
   defp target_index({:impulse, _n, _until, _what}), do: :you
   defp target_index({:put_on_library, i}), do: i
@@ -1764,6 +1779,12 @@ defmodule Doppelgang.Resolution do
     |> State.event({:pump, spell.card.name, id, power, toughness})
   end
 
+  defp apply_effect(s, {:grant_indefinitely, keywords, _}, spell, {:permanent, id}) do
+    s
+    |> State.add_effect(id, %{keywords: keywords, until: :indefinitely})
+    |> State.event({:grant, spell.card.name, id, keywords})
+  end
+
   defp apply_effect(s, {:grant, keywords, _}, spell, {:permanent, id}) do
     s
     |> State.add_effect(id, %{keywords: keywords})
@@ -1927,6 +1948,14 @@ defmodule Doppelgang.Resolution do
   end
 
   # 603.7: a delayed triggered ability, "sacrifice it at end of combat" (decayed).
+  # 603.7: a delayed triggered ability for this permanent, at the beginning of the next end
+  # step (`Object.at_end`); `{:end_delayed}` begins its effects, so it triggers once.
+  defp apply_effect(s, {:at_end, effects, _}, _spell, {:permanent, id}),
+    do: State.update_permanent(s, id, &%{&1 | at_end: &1.at_end ++ [effects]})
+
+  defp apply_effect(s, {:end_delayed}, _spell, {:permanent, id}),
+    do: State.update_permanent(s, id, &%{&1 | at_end: []})
+
   defp apply_effect(s, {:sacrifice_at, at}, _spell, {:permanent, id}),
     do: State.update_permanent(s, id, &%{&1 | sacrifice_at: at})
 

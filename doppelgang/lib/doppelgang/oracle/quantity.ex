@@ -8,7 +8,7 @@ defmodule Doppelgang.Oracle.Quantity do
 
       quantity := N "plus" quantity | "twice" quantity
                 | "your devotion to" colour
-                | ("~'s" | "its") "power" | "that creature's power"
+                | ("~'s" | "its") "power" | "that creature's power" | "its mana value"
                 | "the number of" count
       each     := "for each" count
       count    := [counter] counter(s) "on ~"
@@ -22,7 +22,7 @@ defmodule Doppelgang.Oracle.Quantity do
   `Doppelgang.Resolution` works out as an effect resolves:
 
     * `{:plus, n, q}`, `{:times, n, q}`, `{:devotion, colour}`,
-      `:source_power`, `:sacrificed_power` (the creature sacrificed for "you
+      `:source_power`, `:source_mana_value`, `:sacrificed_power` (the creature sacrificed for "you
       may sacrifice ... If you do")
     * `{:source_counters, kind | :any}`: counters on the ability's source
     * `{:if, :you_attacked_this_turn, 1}`: opponents you attacked (with two
@@ -66,6 +66,9 @@ defmodule Doppelgang.Oracle.Quantity do
 
   def parse([:self, {:word, "'s"}, {:word, "power"} | rest]), do: {:ok, :source_power, rest}
   def parse([{:word, "its"}, {:word, "power"} | rest]), do: {:ok, :source_power, rest}
+
+  def parse([{:word, "its"}, {:word, "mana"}, {:word, "value"} | rest]),
+    do: {:ok, :source_mana_value, rest}
 
   def parse([{:word, "that"}, {:word, "creature's"}, {:word, "power"} | rest]),
     do: {:ok, :sacrificed_power, rest}

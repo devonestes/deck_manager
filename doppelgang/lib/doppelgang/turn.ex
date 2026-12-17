@@ -198,7 +198,10 @@ defmodule Doppelgang.Turn do
         end
       end
 
-    effects = Enum.filter(s.effects, &match?(%{until: {:next_turn, _}}, &1))
+    # 514.2: "until end of turn" effects end; 611.2a: those with no duration don't.
+    effects =
+      Enum.filter(s.effects, &match?(%{until: until} when until != :end_of_turn, &1))
+
     s = %{s | battlefield: battlefield, effects: effects, pending: nil}
     before = s.event_count
     s = s |> Triggers.detect() |> check_state_based_actions()

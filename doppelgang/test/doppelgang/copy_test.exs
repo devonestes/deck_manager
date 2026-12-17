@@ -116,4 +116,40 @@ defmodule Doppelgang.CopyTest do
       assert "Sakashima's Student" in graveyard(s, first)
     end
   end
+
+  describe "a token copy that gains haste and is sacrificed at the next end step" do
+    test "Chrome Dome" do
+      {s, first, _} = start()
+      {dome, s} = put(s, first, "Chrome Dome")
+      {relic, s} = put(s, first, "Gingerbrute")
+      s = lands(s, first, "Plains", 5)
+      s = s |> main(first) |> act!({:activate, dome, 0}) |> act!({:target, {:permanent, relic}})
+      s = s |> pay() |> resolve()
+      assert [_, token] = named(s, "Gingerbrute")
+      assert token.token and Characteristics.has?(s, token, :haste)
+      # The copy has Chrome Dome's +1/+0, as an artifact creature it controls.
+      assert Characteristics.power_toughness(s, token) == {2, 1}
+      s = pass_until(s, &(&1.step == :cleanup or &1.turn > 1))
+      assert [_] = named(s, "Gingerbrute")
+    end
+  end
+
+  describe "Satya, Aetherflux Genius" do
+    test "an attacking copy, kept at the end step by paying energy equal to its mana value" do
+      {s, first, _} = start()
+      {satya, s} = put(s, first, "Satya, Aetherflux Genius")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      s = s |> to_attacks() |> attack([satya]) |> act!({:target, {:permanent, bears}})
+      s = settle(s)
+      assert [_, token] = named(s, "Grizzly Bears")
+      assert token.tapped and token.id in s.attackers
+      assert State.player(s, first).energy == 2
+      s = pass_until(s, &match?(%{kind: :may}, &1.pending && decision(&1)))
+      assert %{options: options} = decision(s)
+      s = act!(s, hd(options))
+      s = resolve(s)
+      assert [_, _] = named(s, "Grizzly Bears")
+      assert State.player(s, first).energy == 0
+    end
+  end
 end

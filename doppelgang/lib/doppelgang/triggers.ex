@@ -218,7 +218,16 @@ defmodule Doppelgang.Triggers do
         ability(controller, o.id, o.card, trigger)
       end
 
-    delayed ++ sacrifice_now(s, :end) ++ your_end ++ monarch ++ impending ++ returning
+    # 603.7: delayed triggered abilities for a permanent ("sacrifice it at the beginning of
+    # the next end step"), which trigger once.
+    for_it =
+      for o <- s.battlefield, effects <- o.at_end do
+        trigger = %{when: :delayed, targets: [], effects: [{:end_delayed} | effects]}
+        ability(o.controller, o.id, o.card, trigger)
+      end
+
+    delayed ++
+      sacrifice_now(s, :end) ++ for_it ++ your_end ++ monarch ++ impending ++ returning
   end
 
   # 702.152a: a blitzed creature has "when this creature dies, draw a card".

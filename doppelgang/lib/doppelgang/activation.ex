@@ -84,7 +84,7 @@ defmodule Doppelgang.Activation do
       choices_leave_mana?(s, p, o, ability.cost) and
       Enum.all?(
         ability.targets,
-        &(Target.optional?(&1) or Casting.candidates(s, &1, p, nil, o.card) != [])
+        &(Target.optional?(&1) or Casting.candidates(s, &1, p, {:source, o.id}, o.card) != [])
       )
   end
 

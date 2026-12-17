@@ -73,7 +73,8 @@ defmodule Doppelgang.Target do
   @doc """
   What `caster` could choose for `requirement`. `casting` is the id of the
   spell or ability on the stack the target is for, if it's there yet: 115.5,
-  a spell can't target itself, and `:another` means not the ability's source.
+  a spell can't target itself, and `:another` means not the ability's source;
+  or `{:source, id}` for an ability of permanent `id` not yet activated.
   """
   def candidates(game, requirement, caster, casting, card \\ nil)
 
@@ -419,6 +420,7 @@ defmodule Doppelgang.Target do
   defp source(_object), do: nil
 
   defp source(_game, nil), do: nil
+  defp source(_game, {:source, id}), do: id
   defp source(game, id), do: game.stack |> Enum.find(&(&1.id == id)) |> source()
 
   # 202.3e: X counts as its chosen value for a spell on the stack, and as 0 elsewhere.

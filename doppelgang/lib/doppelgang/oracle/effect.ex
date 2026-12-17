@@ -46,7 +46,7 @@ defmodule Doppelgang.Oracle.Effect do
       keywords   := keyword (("," | "and" | ", and") keyword)*
       amount     := N | "that much" (a quantity is `{:quantity, q}`)
       object     := reference | `Doppelgang.Oracle.Object`
-      reference  := "~" | "it" | "that creature" | "that permanent" | "that card"
+      reference  := "~" | "it" | "that creature" | "that permanent" | "that card" | "that token"
                   | "those creatures" | "those permanents"
                   | "enchanted creature" | "enchanted permanent" | "equipped creature"
       recipient  := object | "you" | "the player or planeswalker that creature is attacking"
@@ -711,7 +711,7 @@ defmodule Doppelgang.Oracle.Effect do
   defp object([{:word, "it"} | rest]), do: {:ok, {:ref, :it}, rest}
 
   defp object([{:word, "that"}, noun | rest])
-       when noun in [{:type, :creature}, {:noun, :permanent}, {:noun, :card}],
+       when noun in [{:type, :creature}, {:noun, :permanent}, {:noun, :card}, {:noun, :token}],
        do: {:ok, {:ref, :it}, rest}
 
   defp object([{:word, "those"}, {:plural, noun} | rest])

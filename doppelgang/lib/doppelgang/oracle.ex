@@ -3167,12 +3167,43 @@ defmodule Doppelgang.Oracle do
         i = length(ctx.targets)
         %{ctx | targets: ctx.targets ++ [:player]} |> emit({:exile_graveyard, i})
 
-      # "Tap ~ unless you pay 1 life" (119.4).
-      match = Regex.run(~r/^(.+) unless you pay (\d+) life$/, text) ->
-        [_, then, n] = match
+      # 603.7: "sacrifice it at the beginning of the next end step", "at the beginning of
+      # the next end step, sacrifice that token unless ...": a delayed triggered ability for
+      # what "it" is (`{:at_end, effects, what}`, its effects acting on it as `:source`).
+      # An effect that makes one happens on its controller's turn, so "your next end step"
+      # is the next one too.
+      # (Returning an exiled card then is read with its exile, below.)
+      match =
+          not String.starts_with?(text, "return ") &&
+            (Regex.run(~r/^at the beginning of (?:the|your) next end step, (.+)$/, text) ||
+               Regex.run(~r/^(.+) at the beginning of (?:the|your) next end step$/, text)) ->
+        it = ctx.it || throw({:unsupported, text})
+        inner = clause(Enum.at(match, 1), %{ctx | effects: [], it: :source})
+
+        if length(inner.targets) != length(ctx.targets), do: throw({:unsupported, text})
+
+        emit(%{inner | effects: ctx.effects, it: it}, {:at_end, inner.effects, it})
+
+      # "Tap ~ unless you pay 1 life" (119.4), "sacrifice that token unless you pay an
+      # amount of {E} equal to its mana value" (107.14): its controller may pay; if they
+      # don't, it happens.
+      match = Regex.run(~r/^(.+) unless you pay (\d+ life|an amount of \{E\} equal to .+)$/, text) ->
+        [_, then, cost] = match
         inner = clause(then, %{ctx | effects: []})
-        effect = {:may, [{:pay_life, String.to_integer(n)}], [], inner.effects}
-        emit(%{inner | effects: ctx.effects}, effect)
+
+        pay =
+          case Regex.run(~r/^(\d+) life$/, cost) do
+            [_, n] ->
+              {:pay_life, String.to_integer(n)}
+
+            nil ->
+              case Quantity.read(String.replace_prefix(cost, "an amount of {E} equal to ", "")) do
+                {:ok, q} -> {:pay_energy, {:amount, q}}
+                :error -> throw({:unsupported, text})
+              end
+          end
+
+        emit(%{inner | effects: ctx.effects}, {:may, [pay], [], inner.effects})
 
       # 701.10e: doubling the number of a kind of counters on a permanent puts that many more
       # on it.
@@ -3562,8 +3593,9 @@ defmodule Doppelgang.Oracle do
 
   # The object an effect acts on: the index of a target, or :source for the ability's own
   # permanent ("it" with nothing targeted yet).
-  defp object(phrase, ctx) when phrase in ["it", "that permanent", "that creature", "that card"],
-    do: {ctx.it || :source, ctx}
+  defp object(phrase, ctx)
+       when phrase in ["it", "that permanent", "that creature", "that card", "that token"],
+       do: {ctx.it || :source, ctx}
 
   defp object("~", ctx), do: {:source, ctx}
 
@@ -3760,6 +3792,20 @@ defmodule Doppelgang.Oracle do
 
       _ ->
         nil
+    end
+  end
+
+  # 611.2a: an effect with no duration lasts as long as the object ("that token gains
+  # haste").
+  defp verb_effect(
+         %Effect{verb: :gain, duration: nil, pt: nil, subject: {:ref, _}} = e,
+         text,
+         ctx
+       )
+       when e.keywords != [] do
+    case acted_on(e.subject, ctx, text) do
+      {:ok, what, ctx} -> emit(ctx, {:grant_indefinitely, e.keywords, what})
+      _ -> nil
     end
   end
 

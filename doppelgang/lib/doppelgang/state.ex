@@ -41,8 +41,9 @@ defmodule Doppelgang.State do
   (611.2), each `%{object: id, power: n, toughness: n, keywords: [...],
   timestamp: n}`. They end in the cleanup step (514.2), except those with
   `until: {:next_turn, player}` ("until your next turn"), which end as that
-  player's turn begins, and provoke's `must_block`, which ends with the
-  combat.
+  player's turn begins, those with `until: :indefinitely` (no duration,
+  611.2a: "that token gains haste"), which last as long as the object, and
+  provoke's `must_block`, which ends with the combat.
 
   `last_known` keeps each permanent that left the battlefield this turn as
   it last existed there, by its id (608.2h, 603.10a: "if it had counters on

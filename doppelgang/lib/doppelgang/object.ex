@@ -21,7 +21,9 @@ defmodule Doppelgang.Object do
   triggered ability will sacrifice it at the beginning of the next end step (mobilize) or at
   end of combat (decayed, 603.7). In exile, `return_at` is `{:end, player}` when a delayed
   triggered ability `player` controls returns it to the battlefield at the beginning of the
-  next end step. `attached_to` is the id of the
+  next end step. `at_end` lists the effects of delayed triggered abilities for it at the
+  beginning of the next end step ("sacrifice that token unless you pay ...", 603.7), each
+  with `:source` meaning it. `attached_to` is the id of the
   permanent an Aura or Equipment is attached to (301.5, 303.4).
 
   On the stack, `ability` marks a triggered ability rather than a spell
@@ -109,7 +111,8 @@ defmodule Doppelgang.Object do
     entered: nil,
     saddled: false,
     copy_choice: nil,
-    paid: %{}
+    paid: %{},
+    at_end: []
   ]
 
   @type t :: %__MODULE__{}
