@@ -5,7 +5,8 @@ defmodule Doppelgang.Oracle.Object do
   creature or Vehicle", "a creature card with mana value 3 or less from your
   graveyard"), over the tokens of `Doppelgang.Oracle.Lexer`:
 
-      object     := determiner ["other"] adjective* noun-list qualifier*
+      object     := one ["or" adjective* noun-list qualifier+]   (one with a qualifier)
+      one        := determiner ["other"] adjective* noun-list qualifier*
                   | "any target"
       determiner := ["each of"] count ["other"] "target" | "another target"
                   | "one other target"
@@ -30,7 +31,7 @@ defmodule Doppelgang.Oracle.Object do
                   | "with mana value N or less" | "with mana value X"
                   | "with" keyword | "without" keyword | "other than ~"
                   | "with a" counter "on it" | "with" counters "on them"
-                  | "with counters on them" | "on the battlefield"
+                  | "with counters on them" | ("on" | "from") "the battlefield"
 
   `parse/1` reads the longest object at the start of a token list and
   returns it with the tokens after it; `requirement/1` turns it into the
@@ -59,6 +60,9 @@ defmodule Doppelgang.Oracle.Object do
     or `{:noun, _}` tokens ("artifact creature or Vehicle" is
     `[[{:type, :artifact}, {:type, :creature}], [{:subtype, :vehicle}]]`)
   * `plural`: whether a noun was plural
+  * `alternatives`: other objects it may be instead ("creature from the
+    battlefield or creature card from a graveyard"), each with its own
+    qualifiers; its requirement is `{:either, requirements}`
   """
   @type t :: %__MODULE__{}
 
@@ -69,7 +73,8 @@ defmodule Doppelgang.Oracle.Object do
             adjectives: [],
             nouns: [],
             qualifiers: [],
-            plural: false
+            plural: false,
+            alternatives: []
 
   @doc "The object at the start of `tokens`, and the tokens after it."
   @spec parse([Lexer.token()]) :: {:ok, t(), [Lexer.token()]} | :error
@@ -77,6 +82,26 @@ defmodule Doppelgang.Oracle.Object do
     do: {:ok, %__MODULE__{determiner: :any_target, count: {1, 1}}, rest}
 
   def parse(tokens) do
+    with {:ok, object, rest} <- parse_one(tokens) do
+      alternative(object, rest)
+    end
+  end
+
+  # "Target creature from the battlefield or creature card from a graveyard": one object of
+  # either kind, each with its own qualifiers.
+  defp alternative(%{qualifiers: [_ | _]} = object, [{:word, "or"} | more] = rest) do
+    case parse_one(more) do
+      {:ok, %{determiner: nil, qualifiers: [_ | _]} = other, rest} ->
+        {:ok, %{object | alternatives: [other]}, rest}
+
+      _ ->
+        {:ok, object, rest}
+    end
+  end
+
+  defp alternative(object, rest), do: {:ok, object, rest}
+
+  defp parse_one(tokens) do
     with {object, rest} <- determiner(tokens),
          {object, rest} = other(object, rest),
          {adjectives, rest} = adjectives(rest, []),
@@ -115,6 +140,17 @@ defmodule Doppelgang.Oracle.Object do
   @spec requirement(t()) :: {:ok, term()} | :error
   def requirement(%__MODULE__{determiner: :any_target}), do: {:ok, :any}
 
+  def requirement(%__MODULE__{alternatives: [_ | _] = others} = object) do
+    requirements =
+      for o <- [%{object | alternatives: []} | others] do
+        requirement(%{o | determiner: object.determiner, count: object.count})
+      end
+
+    if Enum.all?(requirements, &match?({:ok, _}, &1)),
+      do: {:ok, {:either, for({:ok, r} <- requirements, do: r)}},
+      else: :error
+  end
+
   # "Creatures target player controls": the effect reading it says which target.
   def requirement(%__MODULE__{qualifiers: qualifiers} = object) do
     if Enum.any?(qualifiers, &match?({:controller, w} when w in @players_named, &1)),
@@ -133,7 +169,8 @@ defmodule Doppelgang.Oracle.Object do
     filters =
       if(object.other, do: [:another], else: []) ++
         object.adjectives ++
-        if(subtypes == [], do: [], else: [{:subtypes, subtypes}]) ++ object.qualifiers
+        if(subtypes == [], do: [], else: [{:subtypes, subtypes}]) ++
+        List.delete(object.qualifiers, :on_battlefield)
 
     kind(nouns, filters)
   end
@@ -326,8 +363,9 @@ defmodule Doppelgang.Oracle.Object do
 
   # "Any creature on the battlefield": a permanent, as every requirement here is unless it
   # says what zone.
-  defp qualifiers([{:word, "on"}, {:word, "the"}, {:word, "battlefield"} | rest], acc, other),
-    do: qualifiers(rest, acc, other)
+  defp qualifiers([{:word, on}, {:word, "the"}, {:word, "battlefield"} | rest], acc, other)
+       when on in ["on", "from"],
+       do: qualifiers(rest, [:on_battlefield | acc], other)
 
   defp qualifiers(tokens, acc, other) do
     case qualifier(tokens) do

@@ -2293,10 +2293,16 @@ defmodule Doppelgang.Resolution do
     |> State.event({:put_on_library, p, card.card.name})
   end
 
-  defp apply_effect(s, {:exile, _}, _spell, {:card, id}) do
+  defp apply_effect(s, {:exile, _}, spell, {:card, id}) do
     p = graveyard_owner(s, id)
     {card, s} = State.move(s, p, :graveyard, id, :exile)
-    State.event(s, {:exile_from_graveyard, p, card.card.name})
+    s = State.event(s, {:exile_from_graveyard, p, card.card.name})
+
+    # Linked to the permanent whose ability exiled it (607.2a), as from the battlefield.
+    case spell.ability do
+      %{source: source} -> State.link_exile(s, source, p, card.id, false)
+      nil -> s
+    end
   end
 
   # 702.91a (battle cry): each other attacking creature gets +power/+toughness.

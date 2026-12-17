@@ -144,6 +144,10 @@ defmodule Doppelgang.Target do
         do: {:card, o.id}
   end
 
+  # "Creature from the battlefield or creature card from a graveyard".
+  def candidates(game, {:either, requirements}, caster, casting, card),
+    do: Enum.flat_map(requirements, &candidates(game, &1, caster, casting, card))
+
   def candidates(game, {:up_to, requirement}, caster, casting, card),
     do: candidates(game, requirement, caster, casting, card)
 
@@ -201,6 +205,9 @@ defmodule Doppelgang.Target do
 
   def matches?(game, object, {:any_number, requirement, _n}, controller, source),
     do: matches?(game, object, requirement, controller, source)
+
+  def matches?(game, object, {:either, requirements}, controller, source),
+    do: Enum.any?(requirements, &matches?(game, object, &1, controller, source))
 
   def matches?(game, object, requirement, controller, source) do
     filters =

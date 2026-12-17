@@ -3506,7 +3506,10 @@ defmodule Doppelgang.Oracle do
       ctx.token && text == "attach ~ to it" ->
         emit(ctx, {:attach_to_token})
 
-      text == "return the exiled card to the battlefield under its owner's control" ->
+      text in [
+        "return the exiled card to the battlefield under its owner's control",
+        "put the exiled cards onto the battlefield under their owners' control"
+      ] ->
         emit(ctx, {:return_exiled})
 
       # 106.4: mana added by a triggered ability that isn't a mana ability.

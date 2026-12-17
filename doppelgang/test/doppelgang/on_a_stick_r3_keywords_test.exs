@@ -497,4 +497,25 @@ defmodule Doppelgang.OnAStickR3KeywordsTest do
       assert Doppelgang.Characteristics.power_toughness(s, State.permanent(s, bears)) == {4, 4}
     end
   end
+
+  describe "Savior of Ollenbock" do
+    test "exiles a creature or a creature card as it trains; puts them onto the battlefield as it leaves" do
+      {s, first, second} = start()
+      {savior, s} = put(s, first, "Savior of Ollenbock")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {foe, s} = put(s, second, "Grizzly Bears")
+      {card, s} = in_graveyard(s, second, "Grizzly Bears")
+      s = s |> to_attacks() |> attack([savior, bears])
+      s = resolve(s)
+      assert %{kind: :target, options: options} = decision(s)
+      assert {:target, {:permanent, foe}} in options and {:target, {:card, card}} in options
+      s = s |> act!({:target, {:card, card}}) |> resolve()
+      assert Enum.any?(State.player(s, second).exile, &(&1.card.name == "Grizzly Bears"))
+      s = State.sacrifice(s, first, State.permanent(s, savior))
+      s = s |> Doppelgang.Turn.give_priority(s.active) |> resolve()
+
+      assert Enum.count(s.battlefield, &(&1.card.name == "Grizzly Bears" and &1.owner == second)) ==
+               2
+    end
+  end
 end

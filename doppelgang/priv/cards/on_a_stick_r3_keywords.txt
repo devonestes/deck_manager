@@ -153,3 +153,9 @@ Nighthowler {1}{B}{B}
 Enchantment Creature — Horror 0/0
 Bestow {2}{B}{B} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)
 This creature and enchanted creature each get +X/+X, where X is the number of creature cards in all graveyards.
+
+Savior of Ollenbock {1}{W}{W}
+Creature — Human Soldier 1/2
+Training (Whenever this creature attacks with another creature with greater power, put a +1/+1 counter on this creature.)
+Whenever this creature trains, exile up to one other target creature from the battlefield or creature card from a graveyard.
+When this creature leaves the battlefield, put the exiled cards onto the battlefield under their owners' control.
