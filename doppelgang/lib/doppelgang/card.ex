@@ -151,7 +151,9 @@ defmodule Doppelgang.Card do
       controller chooses such a card from that player's hand, and they
       discard it
     * `{:discard, n, who}`: that player discards `n` cards of their choice (701.9)
-    * `{:draw, n, who}` (121), `{:gain_life, n, who}`, `{:lose_life, n, who}` (119)
+    * `{:discard_hand, who}`: that player discards their hand (701.9a)
+    * `{:draw, n, who}` (121), `{:gain_life, n, who}`, `{:lose_life, n, who}` (119);
+      `who` may be `:each_player` for a draw (in APNAP order, 101.4)
     * `{:pump, power, toughness, target}`: the creature gets +power/+toughness
       until end of turn (611.2, layer 7c)
     * `{:grant, keywords, target}`: it gains those keywords until end of turn
@@ -168,7 +170,8 @@ defmodule Doppelgang.Card do
       battlefield (610.3); `{:return_exiled}`: what its source exiled comes back
     * `{:mill, n, who}` (701.13), `{:add_mana, mana}`, `{:untap_lands, n}`
     * `{:pump_each, power, toughness, who}`: "creatures target player
-      controls get -2/-2 until end of turn"
+      controls get -2/-2 until end of turn"; with `:each_player`, "all
+      creatures get -3/-3 until end of turn"
     * `{:skip_untap, target}`: it doesn't untap during its controller's next
       untap step; `{:put_counters, :stun, 1, target}`: a stun counter (122.1d)
     * `{:blink, target}`: exile it, then return it to the battlefield under

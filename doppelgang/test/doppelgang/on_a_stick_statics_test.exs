@@ -9,6 +9,9 @@ defmodule Doppelgang.OnAStickStaticsTest do
   defp has?(s, id, keyword), do: Characteristics.has?(s, State.permanent(s, id), keyword)
   defp hand_size(s, p), do: length(State.hand(s, p))
 
+  defp main(s, p),
+    do: s |> pass_until(at(1, :main1)) |> State.update_player(p, &%{&1 | lands_played: 1})
+
   defp names(s, p),
     do: for(o <- s.battlefield, o.controller == p, do: o.card.name)
 
@@ -94,6 +97,62 @@ defmodule Doppelgang.OnAStickStaticsTest do
       three = %{two | events: [{:lose_life, second, 1} | two.events]} |> until_end.()
       assert offered?.(three)
       assert three |> act!(:yes) |> resolve() |> hand_size(first) == before + 1
+    end
+  end
+
+  describe "\"for each\" static abilities" do
+    test "Wight of the Reliquary gets +1/+1 for each creature card in its controller's graveyard" do
+      {s, first, second} = start()
+      {wight, s} = put(s, first, "Wight of the Reliquary")
+      s = graveyard_cards(s, first, ["Plains", "Lightning Bolt"])
+      s = graveyard_cards(s, second, ["Grizzly Bears"])
+      assert pt(s, wight) == {2, 2}
+      s = graveyard_cards(s, first, ["Grizzly Bears", "Nightpack Ambusher"])
+      assert pt(s, wight) == {4, 4}
+      view = Doppelgang.View.for_player(s, second)
+      assert Characteristics.power_toughness(view, State.permanent(s, wight)) == {4, 4}
+    end
+  end
+
+  describe "effects on every player or creature" do
+    test "Night Incarnate: all creatures get -3/-3 when it leaves the battlefield" do
+      {s, first, second} = start()
+      s = lands(s, first, "Swamp", 4)
+      {incarnate, s} = give(s, first, "Night Incarnate")
+      {bears, s} = put(s, second, "Grizzly Bears")
+      {wurm, s} = put(s, second, "Grizzly Bears", counters: %{p1p1: 3})
+      {mine, s} = put(s, first, "Grizzly Bears")
+      s = s |> main(first) |> act!({:cast_with, incarnate, :evoke}) |> pay() |> resolve()
+      s = pass_until(s, &(&1.stack == [] and &1.pending == nil))
+      refute on_battlefield?(s, bears) or on_battlefield?(s, mine)
+      assert pt(s, wurm) == {2, 2}
+      assert "Night Incarnate" in graveyard(s, first)
+    end
+
+    test "Ox of Agonas discards its controller's hand, then draws three" do
+      {s, first, _} = start()
+      s = lands(s, first, "Mountain", 5)
+      {ox, s} = give(s, first, "Ox of Agonas")
+      {_bolt, s} = give(s, first, "Lightning Bolt")
+      s = main(s, first)
+      others = hand_size(s, first) - 1
+      s = s |> act!({:cast, ox}) |> pay() |> resolve() |> resolve()
+      assert hand_size(s, first) == 3
+      assert "Lightning Bolt" in graveyard(s, first)
+      assert length(graveyard(s, first)) == others
+    end
+
+    test "Scrawling Crawler: each player draws; an opponent loses 1 life for each card they draw" do
+      {s, first, second} = start()
+      {_crawler, s} = put(s, first, "Scrawling Crawler")
+      s = pass_until(s, at(2, :main1))
+      # Their own draw step's draw.
+      assert life(s, second) == 19 and life(s, first) == 20
+      s = pass_until(s, &(&1.turn == 3 and &1.step == :draw))
+      # Seven each after turn 2's cleanup; then both draw at its upkeep, and it draws for
+      # the turn.
+      assert hand_size(s, first) == 9 and hand_size(s, second) == 8
+      assert life(s, second) == 18 and life(s, first) == 20
     end
   end
 end

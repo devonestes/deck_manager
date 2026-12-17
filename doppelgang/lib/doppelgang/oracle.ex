@@ -949,7 +949,7 @@ defmodule Doppelgang.Oracle do
         # "that card" when an enchanted creature dies is that creature's.
         ctx =
           cond do
-            event == "~ deals combat damage to a player" ->
+            event in ["~ deals combat damage to a player", "an opponent draws a card"] ->
               effect(text, [], %{player: :each_opponent})
 
             event in ["~ dies", "~ is put into a graveyard from the battlefield"] ->
@@ -1235,14 +1235,14 @@ defmodule Doppelgang.Oracle do
     text = String.trim_trailing(text, ".")
 
     case Regex.run(
-           ~r/^gets ([+-]\d+)\/([+-]\d+)( for each \+1\/\+1 counter on ~)?(?: and has (.+))?$/,
+           ~r/^gets ([+-]\d+)\/([+-]\d+)(?: for each (.+?))?(?: and has (.+))?$/,
            text
          ) do
       [_, power, toughness | rest] ->
-        {per_counter, has} =
+        {per_each, has} =
           case rest do
             [] -> {"", []}
-            [per_counter | has] -> {per_counter, has}
+            [per_each | has] -> {per_each, has}
           end
 
         static = %{
@@ -1251,8 +1251,30 @@ defmodule Doppelgang.Oracle do
           keywords: has_keywords(has)
         }
 
-        # "For each +1/+1 counter on this Aura": times the counters on the source.
-        if per_counter == "", do: static, else: Map.put(static, :per_counter, :p1p1)
+        case per_each do
+          "" ->
+            static
+
+          # "For each +1/+1 counter on this Aura": times the counters on the source.
+          "+1/+1 counter on ~" ->
+            Map.put(static, :per_counter, :p1p1)
+
+          # Times the cards in a zone of the source's controller (`Doppelgang.Characteristics`).
+          "card in your hand" ->
+            Map.put(static, :per_card, {:hand, :any})
+
+          _ ->
+            case Regex.run(~r/^(?:(\w+) )?card in your graveyard$/, per_each) do
+              [_, type] ->
+                Map.put(static, :per_card, {:graveyard, [known(@types, type, "card type")]})
+
+              [_] ->
+                Map.put(static, :per_card, {:graveyard, :any})
+
+              nil ->
+                throw({:unsupported, "for each " <> per_each})
+            end
+        end
 
       nil ->
         case text do
@@ -1598,6 +1620,8 @@ defmodule Doppelgang.Oracle do
 
   defp events("an opponent is dealt noncombat damage"), do: [:opponent_dealt_noncombat_damage]
   defp events("another creature dies"), do: [:another_creature_dies]
+  # Once for each card drawn (121.2).
+  defp events("an opponent draws a card"), do: [:opponent_draws]
   defp events("another creature you control dies"), do: [:another_creature_you_control_dies]
 
   defp events("a creature you control with power " <> rest) do
@@ -2567,6 +2591,24 @@ defmodule Doppelgang.Oracle do
         i = length(ctx.targets)
         ctx = %{ctx | targets: ctx.targets ++ [{:up_to, :player}, {:up_to, :player}]}
         ctx |> emit({:exile_graveyard, i}) |> emit({:exile_graveyard, i + 1})
+
+      # Each player in turn order, starting with the active player (101.4).
+      # 611.2c: the creatures on the battlefield as it resolves, whoever controls them.
+      match = Regex.run(~r/^all creatures get ([+-]\d+)\/([+-]\d+) until end of turn$/, text) ->
+        [_, power, toughness] = match
+
+        emit(
+          ctx,
+          {:pump_each, String.to_integer(power), String.to_integer(toughness), :each_player}
+        )
+
+      match = Regex.run(~r/^each player draws #{@number} cards?$/, text) ->
+        emit(ctx, {:draw, number(Enum.at(match, 1)), :each_player})
+
+      # 701.9a: "discard your hand", every card in it.
+      match = Regex.run(~r/^(?:(#{@player}) )?discards? (?:your|their) hand$/, text) ->
+        {who, ctx} = player(Enum.at(match, 1) || "", ctx)
+        emit(ctx, {:discard_hand, who})
 
       match = Regex.run(~r/^(?:(#{@player}) )?(draw|discard)s? #{@number} cards?$/, text) ->
         [_, who, verb, n] = match

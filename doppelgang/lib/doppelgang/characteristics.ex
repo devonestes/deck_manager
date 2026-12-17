@@ -332,6 +332,24 @@ defmodule Doppelgang.Characteristics do
 
   defp per_counter(static, _a), do: static
 
+  # "Gets +1/+1 for each creature card in your graveyard", "gets -1/-1 for each card in your
+  # hand": times the cards in that zone of the source's controller. A player's view has
+  # only the size of an opponent's hand.
+  defp per_card(%{per_card: {zone, types}} = static, game, a) do
+    n =
+      case Map.fetch!(game.players[a.controller], zone) do
+        n when is_integer(n) ->
+          n
+
+        cards ->
+          Enum.count(cards, &(types == :any or Enum.any?(types, fn t -> t in &1.card.types end)))
+      end
+
+    %{static | power: static.power * n, toughness: static.toughness * n}
+  end
+
+  defp per_card(static, _game, _a), do: static
+
   # The static abilities of `a` that apply to `o`: an Aura's or Equipment's on what it's
   # attached to (while its condition, if any, holds), and those of its own.
   defp statics(game, %Object{card: card} = a, o) do
@@ -361,7 +379,7 @@ defmodule Doppelgang.Characteristics do
                 if(static.affects == :attached, do: o, else: a)
               ),
               not source_lost?(game, a),
-              do: Map.put(static, :timestamp, a.id)
+              do: static |> per_card(game, a) |> Map.put(:timestamp, a.id)
 
         attached ++ own
     end

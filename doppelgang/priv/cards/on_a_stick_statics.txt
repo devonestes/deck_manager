@@ -32,3 +32,26 @@ Artifact Creature — Scarecrow 3/2
 Haste
 Delirium — This creature gets +1/+1 and has trample as long as there are four or more card types among cards in your graveyard.
 
+Night Incarnate {4}{B}
+Creature — Elemental 3/4
+Deathtouch
+When this creature leaves the battlefield, all creatures get -3/-3 until end of turn.
+Evoke {3}{B} (You may cast this spell for its evoke cost. If you do, it's sacrificed when it enters.)
+
+Ox of Agonas {3}{R}{R}
+Creature — Ox 4/2
+When this creature enters, discard your hand, then draw three cards.
+Escape—{R}{R}, Exile eight other cards from your graveyard. (You may cast this card from your graveyard for its escape cost.)
+This creature escapes with a +1/+1 counter on it.
+
+Scrawling Crawler {3}
+Artifact Creature — Phyrexian Construct 3/2
+At the beginning of your upkeep, each player draws a card.
+Whenever an opponent draws a card, that player loses 1 life.
+
+Wight of the Reliquary {B}{G}
+Creature — Zombie Knight 2/2
+Vigilance
+This creature gets +1/+1 for each creature card in your graveyard.
+{T}, Sacrifice another creature: Search your library for a land card, put it onto the battlefield tapped, then shuffle.
+

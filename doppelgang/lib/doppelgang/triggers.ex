@@ -477,6 +477,14 @@ defmodule Doppelgang.Triggers do
         do: o.controller |> ability(o.id, o.card, t) |> Map.put(:amount, amount)
   end
 
+  # "Whenever an opponent draws a card".
+  defp triggered(s, {:draw, p}) do
+    for o <- s.battlefield,
+        o.controller != p,
+        t <- triggers(s, o, :opponent_draws),
+        do: ability(o.controller, o.id, o.card, t)
+  end
+
   defp triggered(s, {:step, :end_of_combat}), do: sacrifice_now(s, :end_of_combat)
 
   defp triggered(_s, {:exploit, p, source, name}) do

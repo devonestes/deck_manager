@@ -1243,6 +1243,15 @@ defmodule Doppelgang.Resolution do
         end)
         |> Enum.reduce(s, &apply_effect(&2, effect, spell, {:player, &1}))
 
+      # "Each player" draws: in APNAP order (101.4). Only effects that need no choice read
+      # "each player" this way.
+      :each_player ->
+        {before, from_active} = Enum.split_while(s.order, &(&1 != s.active))
+
+        Enum.reduce(from_active ++ before, s, fn p, s ->
+          %State{} = apply_effect(s, effect, spell, {:player, p})
+        end)
+
       # "Each opponent", not targeted. The engine has two players, so a choice (a discard)
       # only ever comes from the one opponent.
       :each_opponent ->
@@ -1305,6 +1314,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:choose_discard, i, _filter}), do: i
   defp target_index({:discard, _n, who}), do: who
   defp target_index({:draw, _n, who}), do: who
+  defp target_index({:discard_hand, who}), do: who
   defp target_index({:gain_life, _n, who}), do: who
   defp target_index({:lose_life, _n, who}), do: who
   defp target_index({:pump, _power, _toughness, i}), do: i
@@ -1562,6 +1572,10 @@ defmodule Doppelgang.Resolution do
   end
 
   defp apply_effect(s, {:draw, n, _}, _spell, {:player, p}), do: State.draw_n(s, p, n)
+
+  defp apply_effect(s, {:discard_hand, _}, _spell, {:player, p}) do
+    State.hand(s, p) |> Enum.reduce(s, &discard(&2, p, &1.id))
+  end
 
   # 119.3: life gained or lost changes the life total.
   defp apply_effect(s, {:gain_life, n, _}, _spell, {:player, p}) do
