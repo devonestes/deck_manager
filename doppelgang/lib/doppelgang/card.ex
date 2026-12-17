@@ -64,7 +64,8 @@ defmodule Doppelgang.Card do
   `alternative_costs` (118.9) are other costs it may be cast for from
   the hand, each `%{kind: kind, cost: [part], condition: condition}`:
   kinds `:evoke` (702.74), `:spectacle` (702.137, condition
-  `:opponent_lost_life`), `:blitz` (702.152), `:warp` (702.185) and
+  `:opponent_lost_life`), `:blitz` (702.152), `:warp` (702.185),
+  `:impending` (702.176, see `impended/1`) and
   `:alternative` ("you may sacrifice two Mountains rather than pay this
   spell's mana cost"; condition nil or `{:control, requirement}`).
 
@@ -252,7 +253,9 @@ defmodule Doppelgang.Card do
     whole: nil,
     enters_prepared: false,
     bestow: nil,
-    bestowed: false
+    bestowed: false,
+    impending: nil,
+    impended: false
   ]
 
   defstruct @fields
@@ -529,6 +532,16 @@ defmodule Doppelgang.Card do
   """
   def bestowed(%__MODULE__{} = card),
     do: %{card | types: [:enchantment], subtypes: [:aura], enchant: :creature, bestowed: true}
+
+  @doc """
+  702.176a: a permanent cast for its impending cost (`impending` is its
+  number of time counters) isn't a creature as long as it has a time
+  counter on it. `impended` marks it; with its last time counter removed,
+  or anywhere else, it's the printed card again (`Doppelgang.State.move/6`,
+  `Doppelgang.Activation.remove_counters/4`).
+  """
+  def impended(%__MODULE__{} = card),
+    do: %{card | types: card.types -- [:creature], impended: true}
 
   @doc "301.5, 303.4: an Aura or Equipment, which attaches to another permanent."
   def attachment?(%__MODULE__{subtypes: subtypes}),

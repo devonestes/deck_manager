@@ -113,6 +113,18 @@ defmodule Doppelgang.Resolution do
 
         s = State.update_permanent(s, object.id, &%{&1 | counters: counters})
 
+        # 702.176a: cast for its impending cost, it enters with time counters and isn't a
+        # creature while it has one.
+        s =
+          if spell.cast_with == :impending do
+            State.update_permanent(s, object.id, fn o ->
+              counters = Map.update(o.counters, :time, o.card.impending, &(&1 + o.card.impending))
+              %{o | counters: counters, card: Card.impended(o.card)}
+            end)
+          else
+            s
+          end
+
         # Sneak: it enters tapped and attacking (506.3: it wasn't declared as an attacker).
         s =
           if spell.cast_with == :sneak,
@@ -1353,6 +1365,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:graveyard_take, _types}), do: :you
   defp target_index({:return_then_discard, i}), do: i
   defp target_index({:transform}), do: :source
+  defp target_index({:remove_time_counter}), do: :source
   defp target_index({:exile_return_transformed}), do: nil
   defp target_index({:return_transformed}), do: nil
   defp target_index({:return_random, _type}), do: :you
@@ -1790,6 +1803,14 @@ defmodule Doppelgang.Resolution do
 
   # "Return a creature or land card from your graveyard to your hand", chosen as it
   # resolves.
+  # 702.176a: impending's "remove a time counter from it", if it still has one.
+  defp apply_effect(s, {:remove_time_counter}, _spell, {:permanent, id}) do
+    case State.permanent(s, id) do
+      %{counters: %{time: n}} when n > 0 -> Doppelgang.Activation.remove_counters(s, id, :time, 1)
+      _ -> s
+    end
+  end
+
   # 701.28a, 712.8: to transform a permanent, turn it over to its other face; it's the same
   # object.
   defp apply_effect(s, {:transform}, _spell, {:permanent, id}) do

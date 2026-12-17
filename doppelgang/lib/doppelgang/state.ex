@@ -195,8 +195,9 @@ defmodule Doppelgang.State do
 
     # 702.103b, 702.103f: a bestowed card is the printed card again anywhere but on the
     # battlefield.
+    # 702.176a: so is an impended one.
     card =
-      if Map.get(object.card, :bestowed) and not resolves?,
+      if (Map.get(object.card, :bestowed) and not resolves?) or Map.get(object.card, :impended),
         do: Card.get_any(object.card.name),
         else: object.card
 

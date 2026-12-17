@@ -361,7 +361,18 @@ defmodule Doppelgang.Triggers do
         do: [monarch(s.active, %{when: :end_step, targets: [], effects: [{:draw, 1, :you}]})],
         else: []
 
-    delayed ++ sacrifice_now(s, :end) ++ your_end ++ monarch
+    # 702.176a: "at the beginning of your end step, if this permanent's impending cost was
+    # paid and it has a time counter on it, remove a time counter from it".
+    impending =
+      for o <- s.battlefield,
+          o.card.impended,
+          o.controller == s.active,
+          Map.get(o.counters, :time, 0) > 0 do
+        trigger = %{when: :your_end_step, targets: [], effects: [{:remove_time_counter}]}
+        ability(o.controller, o.id, o.card, trigger)
+      end
+
+    delayed ++ sacrifice_now(s, :end) ++ your_end ++ monarch ++ impending
   end
 
   # 702.152a: a blitzed creature has "when this creature dies, draw a card".

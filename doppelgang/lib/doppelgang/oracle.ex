@@ -574,6 +574,15 @@ defmodule Doppelgang.Oracle do
         alternative = %{kind: kind, cost: [{:mana, mana_cost(cost)}], condition: condition}
         {add(card, :alternative_costs, [alternative]), spell_text, tokens}
 
+      # 702.176a: impending, an alternative cost; a permanent cast for it enters with that
+      # many time counters and isn't a creature while it has one (`Card.impended/1`).
+      match = Regex.run(~r/^Impending (\d+)—((?:\{[^}]+\})+)$/, line) ->
+        [_, n, cost] = match
+        alternative = %{kind: :impending, cost: [{:mana, mana_cost(cost)}], condition: nil}
+
+        {card |> add(:alternative_costs, [alternative]) |> Map.put(:impending, number(n)),
+         spell_text, tokens}
+
       # "[If you control a Swamp, ]you may pay 4 life rather than pay this spell's mana cost."
       match =
           Regex.run(

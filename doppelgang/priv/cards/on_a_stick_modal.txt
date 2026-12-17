@@ -1,1 +1,17 @@
 # On a Stick cards (on_a_stick_modal), laid out like priv/cards.txt.
+
+Overlord of the Boilerbilges {4}{R}{R}
+Enchantment Creature — Avatar Horror 5/5
+Impending 4—{2}{R}{R} (If you cast this spell for its impending cost, it enters with four time counters and isn't a creature until the last is removed. At the beginning of your end step, remove a time counter from it.)
+Whenever this permanent enters or attacks, it deals 4 damage to any target.
+
+Overlord of the Floodpits {3}{U}{U}
+Enchantment Creature — Avatar Horror 5/3
+Impending 4—{1}{U}{U} (If you cast this spell for its impending cost, it enters with four time counters and isn't a creature until the last is removed. At the beginning of your end step, remove a time counter from it.)
+Flying
+Whenever this permanent enters or attacks, draw two cards, then discard a card.
+
+Overlord of the Mistmoors {5}{W}{W}
+Enchantment Creature — Avatar Horror 6/6
+Impending 4—{2}{W}{W} (If you cast this spell for its impending cost, it enters with four time counters and isn't a creature until the last is removed. At the beginning of your end step, remove a time counter from it.)
+Whenever this permanent enters or attacks, create two 2/1 white Insect creature tokens with flying.
