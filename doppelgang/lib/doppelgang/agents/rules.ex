@@ -108,6 +108,7 @@ defmodule Doppelgang.Agents.Rules do
       attack_worlds: Keyword.get(opts, :attack_worlds, 3),
       replay_attacks: Keyword.get(opts, :replay_attacks, false),
       replay_blocks: Keyword.get(opts, :replay_blocks, false),
+      replay_plays: Keyword.get(opts, :replay_plays, false),
       replays: Keyword.get(opts, :replays, 10),
       replay_margin: Keyword.get(opts, :replay_margin, 0.05),
       # The attack chosen at the first declaration of a combat: {turn, ids}.

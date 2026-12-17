@@ -27,8 +27,9 @@ defmodule Doppelgang.Agents.Consider do
   cards decides too much, so attacks are judged on `attack_worlds:` guesses
   (default 3).
 
-  Replays (`replay_attacks:`, `replay_blocks:`, off by default): attacks, and
-  blocks (`block/4`), judged instead by playing each choice out to the end of
+  Replays (`replay_attacks:`, `replay_blocks:`, `replay_plays:`, off by
+  default): attacks, blocks (`block/4`), and plays in the windows above
+  (instant-speed ones included) against passing, judged instead by playing each choice out to the end of
   the game `replays:` times (default 10), each on its own guess of the hidden
   cards and the same guesses for every choice, both sides played by the
   rule-based agent without this lookahead; the rules' choice is replaced if
@@ -236,7 +237,12 @@ defmodule Doppelgang.Agents.Consider do
   end
 
   defp best(view, plays, config) do
-    value = valuer(view, config, &rest_of_step/3, config.consider_worlds)
+    {value, margin} =
+      if config.replay_plays,
+        do: {replayer(view, config), config.replay_margin},
+        else:
+          {valuer(view, config, &rest_of_step/3, config.consider_worlds), config.consider_margin}
+
     passing = value.([:pass])
 
     case for(p <- plays, v = value.([p]), v != nil, do: {p, v}) do
@@ -245,7 +251,7 @@ defmodule Doppelgang.Agents.Consider do
 
       scored ->
         {play, v} = Enum.max_by(scored, &elem(&1, 1))
-        if passing != nil and v > passing + config.consider_margin, do: play
+        if passing != nil and v > passing + margin, do: play
     end
   end
 

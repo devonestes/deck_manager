@@ -13,9 +13,9 @@ defmodule DoppelgangWeb.GameSession do
 
   @me 0
   @bot 1
-  # The bot judges its attacks and blocks by playing each choice out 30 times (slow for
+  # The bot judges its attacks, blocks and plays by playing each choice out 30 times (slow for
   # self-play, fine against a person).
-  @bot_opts [replay_attacks: true, replay_blocks: true, replays: 30]
+  @bot_opts [replay_attacks: true, replay_blocks: true, replay_plays: true, replays: 30]
 
   defstruct [
     :state,
