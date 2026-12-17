@@ -15,6 +15,21 @@ defmodule Doppelgang.DraftTest do
       assert Enum.all?(Cube.names(), &match?(%Card{}, Card.get(&1)))
     end
 
+    test "cubes are named by strings, never made into new atoms" do
+      assert Cube.parse("on_a_stick") == {:ok, :on_a_stick}
+      assert Cube.parse("pauper") == {:ok, :pauper}
+      assert Cube.parse("no_such_cube") == :error
+      assert_raise ArgumentError, fn -> Cube.parse!("no_such_cube") end
+    end
+
+    test "a cube's pool repeats its cards when the engine plays too few to fill the packs" do
+      assert Cube.pool(:pauper) == Cube.cards()
+      pool = Cube.pool(:on_a_stick, 1000)
+      ready = Cube.cards(:on_a_stick)
+      assert length(pool) == max(1000, length(ready))
+      assert MapSet.new(pool, & &1.name) == MapSet.new(ready, & &1.name)
+    end
+
     test "a land's colours are what it makes or fetches" do
       assert Cube.colours(Card.get("Boros Garrison")) == [:W, :R]
       # "Search your library for a basic Swamp, Forest, or Island card".

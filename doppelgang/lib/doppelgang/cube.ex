@@ -52,6 +52,41 @@ defmodule Doppelgang.Cube do
     for name <- names(cube), MapSet.member?(known, name), do: Card.get(name)
   end
 
+  @doc """
+  The cube named `name` (a string such as `"on_a_stick"`), or `:error` if there's no
+  such cube.
+  """
+  def parse(name) when is_binary(name) do
+    case Enum.find(cubes(), &(Atom.to_string(&1) == name)) do
+      nil -> :error
+      cube -> {:ok, cube}
+    end
+  end
+
+  @doc "As `parse/1`, raising for a name that isn't a cube."
+  def parse!(name) do
+    case parse(name) do
+      {:ok, cube} ->
+        cube
+
+      :error ->
+        raise ArgumentError,
+              "no cube #{inspect(name)}; the cubes are #{Enum.map_join(cubes(), ", ", &Atom.to_string/1)}"
+    end
+  end
+
+  @doc """
+  A cube's cards to draft (`cards/1`), repeated in order until there are at least
+  `needed` when the engine plays fewer of them, as the web table's drafts do.
+  """
+  def pool(cube, needed \\ 8 * 3 * 15) do
+    cards = cards(cube)
+
+    if cards == [] or length(cards) >= needed,
+      do: cards,
+      else: cards |> Stream.cycle() |> Enum.take(needed)
+  end
+
   @doc "Whether the card is played as a land."
   def land?(%Card{} = card), do: Card.land?(card)
 

@@ -12,6 +12,18 @@ defmodule Doppelgang.DeckModelTest do
     assert named["copies of Savannah Lions"] == 4.0
   end
 
+  test "a card outside the pauper cube is rated like one in it" do
+    [stick | _] = Doppelgang.Cube.cards(:on_a_stick) -- Doppelgang.Cube.cards()
+    rating = Enum.find_index(DeckModel.card_names(), &(&1 == "rating"))
+    expected = Doppelgang.Rating.values([stick])[stick.name]
+    assert Enum.at(DeckModel.card_vector(stick), rating) == expected
+    assert expected > 0
+
+    bolt = Doppelgang.Card.get("Lightning Bolt")
+    by_cube = Doppelgang.Rating.values(Doppelgang.Cube.cards())
+    assert Enum.at(DeckModel.card_vector(bolt), rating) == by_cube["Lightning Bolt"]
+  end
+
   test "learns which decks win, and its plain strength matches Nx's" do
     rng = :rand.seed_s(:exsss, {1, 2, 3})
 

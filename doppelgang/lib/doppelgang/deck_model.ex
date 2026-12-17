@@ -68,7 +68,7 @@ defmodule Doppelgang.DeckModel do
          flag(colours >= 2),
          flag(Enum.any?(card.abilities, &(&1.kind == :activated))),
          flag(card.triggers != []),
-         Map.get(ratings(), card.name, 0.0)
+         rating(card)
        ])
     |> Enum.map(&(&1 * 1.0))
   end
@@ -129,7 +129,8 @@ defmodule Doppelgang.DeckModel do
   # Cards, their vectors, the cube's card names and the ratings, worked out once.
   defp card(name), do: cached({:card, name}, fn -> Card.get(name) end)
   defp vector(name), do: cached({:vector, name}, fn -> card_vector(card(name)) end)
-  defp ratings, do: cached(:ratings, fn -> Rating.values(Cube.cards()) end)
+  # Any card's rating, in or out of the pauper cube: `Rating.values/1` rates card by card.
+  defp rating(card), do: cached({:rating, card.name}, fn -> Rating.values([card])[card.name] end)
 
   defp cube_names,
     do:
