@@ -40,6 +40,9 @@ defmodule Doppelgang.Oracle do
   }
 
   @numbers Words.numbers()
+  # 603.4: an intervening "if" clause, up to its comma (a comma in a card's name after
+  # "named" isn't one).
+  @intervening_if Regex.compile!("^if ((?:named " <> Lexer.name_source() <> "|[^,])+), (.+)$")
   @number_word "(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|\\d+|X)"
   @number "(#{@number_word})"
 
@@ -165,6 +168,7 @@ defmodule Doppelgang.Oracle do
   #   * the land back face of a modal double-faced card (712.2), played instead of the card
   #     as its owner's land play: `modal_face: name`. (Modal faces with a mana cost aren't
   #     read yet.)
+  #   * the melded face (712.4) the card's meld ability names (701.42a)
   #   * the back face of a transforming double-faced card (712), with no mana cost:
   #     `back: name`. 712.8d-e: it has no mana cost; its colour indicator gives it its colour,
   #     which for these cards is the front face's (taken as that).
@@ -194,6 +198,12 @@ defmodule Doppelgang.Oracle do
           # into (a transforming card says how it transforms).
           :land in face.types and not Regex.match?(~r/transform/i, front) ->
             {Map.put(card, :modal_face, face.name), face}
+
+          # 712.4: the melded face its meld ability names (701.42a), the face of no card on
+          # its own; its colour indicator is its fronts' colour (taken as this front's).
+          {:meld, face.name} in Enum.flat_map(Map.get(card, :triggers, []), & &1.effects) ->
+            colours = Map.get(card, :colours) || colours_of(card.mana_cost)
+            {card, Map.put(face, :colours, colours)}
 
           not spell? and face.mana_cost == [] ->
             colours = Map.get(card, :colours) || colours_of(card.mana_cost)
@@ -1272,8 +1282,19 @@ defmodule Doppelgang.Oracle do
         alternative = %{kind: :bestow, cost: [{:mana, cost}], condition: nil}
         {add(Map.put(card, :bestow, cost), :alternative_costs, [alternative]), spell_text, tokens}
 
-      line == "Your opponents can't cast spells during your turn." ->
-        {Map.put(card, :opponents_cant_cast, :your_turn), spell_text, tokens}
+      # 101.2: "Your opponents can't cast spells during your turn", "Your opponents can't
+      # cast spells with mana value 3 or less": `{during, requirement}`.
+      match = Regex.run(~r/^Your opponents can't cast (.+?)( during your turn)?\.$/, line) ->
+        [_, spells | during] = match
+
+        with {:ok, %Object{plural: true} = object, []} <- Object.parse(Lexer.lex(spells)),
+             {:ok, requirement} when requirement == :spell or elem(requirement, 0) == :spell <-
+               Object.requirement(object) do
+          during = if during == [], do: :always, else: :your_turn
+          {Map.put(card, :opponents_cant_cast, {during, requirement}), spell_text, tokens}
+        else
+          _ -> throw({:unsupported, line})
+        end
 
       # 702.21a: ward, alone or last in a line of keywords ("Flying, ward {1}").
       match = Regex.run(~r/^(?:(.+), )?[Ww]ard ((?:\{[^}]+\})+)$/, line) ->
@@ -1453,7 +1474,7 @@ defmodule Doppelgang.Oracle do
 
         # 603.4: an intervening "if" clause.
         {condition, text} =
-          case Regex.run(~r/^if ([^,]+), (.+)$/, text) do
+          case Regex.run(@intervening_if, text) do
             # Kicked effects are read with the rest (`{:if_kicked, effects}`).
             [_, kicked, _] when kicked in ["it was kicked", "~ was kicked"] -> {nil, text}
             [_, condition, rest] -> {condition(condition), rest}
@@ -3642,6 +3663,11 @@ defmodule Doppelgang.Oracle do
         if Enum.at(match, 1) == "your",
           do: emit(ctx, {:exile_return_transformed}),
           else: emit(ctx, {:exile_return_transformed, :owner})
+
+      # 701.42a: "exile them, then meld them into Brisela, Voice of Nightmares": "them" are
+      # the permanents the ability's intervening "if" clause names (`{:own_and_control, _}`).
+      match = Regex.run(~r/^exile them, then meld them into (.+)$/, text) ->
+        emit(ctx, {:meld, Enum.at(match, 1)})
 
       # A transformed Saga's last chapter, "Exile Shiva, then return it to the battlefield
       # (front face up)": a new object under its owner's control (712.8a: front face up).

@@ -72,6 +72,12 @@ defmodule Doppelgang.Object do
   `saddled`: a Mount saddled this turn (702.171b). `copy_choice` is set on a
   permanent that just entered and may enter as a copy (707.9, `Card.enters_as_copy`)
   until its controller has chosen what it copies.
+
+  A permanent represented by more than one card or token (a melded permanent, 712.4c; a
+  merged one, 721.2) has them in `merged`, top first, each `%{card: card, token:
+  boolean}` (its whole card); its `card` is its characteristics: the melded face, or the top
+  component's card with every other component's abilities (721.2a). When it leaves the
+  battlefield each card goes to the new zone as an object of its own (712.4c, 721.3).
   """
 
   defstruct [
@@ -121,10 +127,21 @@ defmodule Doppelgang.Object do
     saddled: false,
     copy_choice: nil,
     paid: %{},
-    copy_until: nil
+    copy_until: nil,
+    merged: nil
   ]
 
   @type t :: %__MODULE__{}
+
+  @doc """
+  The names of the cards an object is (not a token's, 111.1): a melded or merged
+  permanent's cards, or a face's whole card.
+  """
+  def card_names(%__MODULE__{merged: [_ | _] = merged}),
+    do: for(%{token: false, card: card} <- merged, do: card.name)
+
+  def card_names(%__MODULE__{token: true}), do: []
+  def card_names(%__MODULE__{card: card}), do: [card.whole || card.name]
 
   @doc """
   What a stack object does when it resolves: an ability's or a spell's

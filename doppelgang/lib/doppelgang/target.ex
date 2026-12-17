@@ -282,6 +282,7 @@ defmodule Doppelgang.Target do
   # Whose graveyard it's in: `candidates/5` looks only there.
   def card_holds?(_card, {:owner, _whose}), do: true
   def card_holds?(card, {:subtypes, subtypes}), do: Enum.any?(card.subtypes, &(&1 in subtypes))
+  def card_holds?(card, {:named, name}), do: card.name == name
 
   @doc "Whether `object` is a creature `caster` could target this way (see `permanent?/5`)."
   def creature?(game, object, requirement, caster, source),
@@ -466,6 +467,8 @@ defmodule Doppelgang.Target do
 
   defp holds?(_game, o, {:controller, :you}, caster, _source), do: o.controller == caster
   defp holds?(_game, o, {:owner, :you}, caster, _source), do: o.owner == caster
+  # 201.2: "named Bruna, the Fading Light".
+  defp holds?(_game, o, {:named, name}, _caster, _source), do: o.card.name == name
   defp holds?(_game, o, {:controller, :opponent}, caster, _source), do: o.controller != caster
 
   # A player chosen as a target as the spell resolves ("creatures target player controls").

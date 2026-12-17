@@ -13,7 +13,9 @@ defmodule Doppelgang.Condition do
       cards in their graveyard (delirium)
     * `{:control, requirement}`: they control a permanent that meets the
       requirement (`Doppelgang.Target`); `{:control_at_least, n, requirement}`:
-      n or more; `{:opponent_controls, requirement}`: an opponent controls one
+      n or more; `{:opponent_controls, requirement}`: an opponent controls one;
+      `{:own_and_control, requirements}`: they own and control a different permanent
+      for each requirement, `:self` being the object itself (`owned_and_controlled/4`)
     * `{:graveyard_at_least, n, types}`: n or more cards in their graveyard,
       of those card types (`:any` for any card)
     * `:your_turn`: it's their turn ("during your turn")
@@ -157,6 +159,9 @@ defmodule Doppelgang.Condition do
         game.battlefield,
         &(&1.controller == player and Target.matches?(game, &1, requirement, player))
       )
+
+  def holds?(game, {:own_and_control, requirements}, player, object),
+    do: owned_and_controlled(game, requirements, player, object) != nil
 
   # "If you control three or more artifacts".
   def holds?(game, {:control_at_least, n, requirement}, player, _object),
@@ -366,4 +371,31 @@ defmodule Doppelgang.Condition do
 
   # The events since the current turn began, newest first.
   defp this_turn(game), do: Enum.take_while(game.events, &(not match?({:turn, _, _}, &1)))
+
+  @doc """
+  For `{:own_and_control, requirements}`: a different permanent `player` both owns and
+  controls for each requirement, in order (`:self`: `source`, if it's still on the
+  battlefield), or nil if there's no such set. 701.42a: "them" of a meld ability.
+  """
+  def owned_and_controlled(game, requirements, player, source) do
+    yours = Enum.filter(game.battlefield, &(&1.owner == player and &1.controller == player))
+    assign(game, requirements, yours, player, source)
+  end
+
+  defp assign(_game, [], _yours, _player, _source), do: []
+
+  defp assign(game, [requirement | rest], yours, player, source) do
+    yours
+    |> Enum.filter(fn o ->
+      if requirement == :self,
+        do: source != nil and o.id == source.id,
+        else: Target.matches?(game, o, requirement, player)
+    end)
+    |> Enum.find_value(fn o ->
+      case assign(game, rest, List.delete(yours, o), player, source) do
+        nil -> nil
+        others -> [o | others]
+      end
+    end)
+  end
 end

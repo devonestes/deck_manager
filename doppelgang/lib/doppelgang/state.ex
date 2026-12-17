@@ -267,6 +267,7 @@ defmodule Doppelgang.State do
   """
   def move(%__MODULE__{} = s, p, from, id, to, position, face) do
     {object, s} = take(s, p, from, id)
+    {object, others} = unmerge(object)
     # A permanent spell keeps how it was cast, and X, on the battlefield.
     resolves? = from == :stack and to == :battlefield
     # 715.4, 712.8a: an Adventure spell's or a transformed permanent's card is its whole card
@@ -335,8 +336,53 @@ defmodule Doppelgang.State do
         else: object
 
     s = put(%{s | next_id: s.next_id + 1}, p, to, object, position)
-    {object, graveyard_event(s, p, from, to, object)}
+    s = graveyard_event(s, p, from, to, object)
+
+    s =
+      Enum.reduce(others, s, fn card, s ->
+        other = %Object{id: s.next_id, card: card, owner: object.owner, controller: p}
+        s = put(%{s | next_id: s.next_id + 1}, p, to, other, position)
+        graveyard_event(s, p, from, to, other)
+      end)
+
+    {object, s}
   end
+
+  @doc """
+  701.42a, 712.4c: the cards `ids` in `owner`'s exile are put onto the battlefield under
+  `p`'s control as one melded permanent, `face` up (the melded face, whose `whole` is the
+  first card), with the total of their mana values (202.3c). Returns `{object, state}`.
+  """
+  def meld(s, owner, [first | others], %Card{} = face, p) do
+    {cards, s} =
+      Enum.map_reduce(others, s, fn id, s ->
+        {o, s} = take(s, owner, :exile, id)
+        {o.card, s}
+      end)
+
+    {o, s} = move(s, owner, :exile, first, :battlefield, :top, face)
+    front = Card.get(face.whole)
+    merged = for card <- [front | cards], do: %{card: card, token: false}
+    value = merged |> Enum.map(&Card.mana_value(&1.card)) |> Enum.sum()
+
+    s =
+      update_permanent(
+        s,
+        o.id,
+        &%{&1 | controller: p, merged: merged, card: %{face | mana_value: value}}
+      )
+
+    {permanent(s, o.id), s}
+  end
+
+  # 712.4c, 721.3: a melded or merged permanent's cards each go to the zone it moves to,
+  # the top one as the object moving (a token ceases to exist, 704.5d, 111.7).
+  defp unmerge(%Object{merged: [top | rest]} = object),
+    do:
+      {%{object | card: top.card, token: top.token, merged: nil},
+       for(%{token: false, card: card} <- rest, do: card)}
+
+  defp unmerge(object), do: {object, []}
 
   # 614.1c: "Creatures your opponents control enter tapped", from another permanent.
   defp others_enter_tapped?(s, object) do

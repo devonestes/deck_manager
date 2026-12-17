@@ -2091,6 +2091,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:transform}), do: :source
   defp target_index({:remove_time_counter}), do: :source
   defp target_index({:exile_return_transformed}), do: nil
+  defp target_index({:meld, _name}), do: nil
   defp target_index({:exile_return_transformed, :owner}), do: nil
   defp target_index({:return_transformed}), do: nil
   defp target_index({:return_random, _type}), do: :you
@@ -2808,6 +2809,36 @@ defmodule Doppelgang.Resolution do
 
   defp apply_effect(s, {:exile_return_transformed, :owner}, spell, nil),
     do: exile_return_transformed(s, spell, & &1.owner)
+
+  # 701.42a: "exile them, then meld them into Brisela, Voice of Nightmares", "them" being the
+  # permanents the ability's intervening "if" clause names. 701.42c: only two cards, one of
+  # them the melded face's front, meld; anything else stays in exile.
+  defp apply_effect(s, {:meld, name}, spell, nil) do
+    p = spell.controller
+    {:own_and_control, requirements} = spell.ability.condition
+    source = State.permanent(s, spell.ability.source)
+
+    case Condition.owned_and_controlled(s, requirements, p, source) do
+      nil ->
+        s
+
+      them ->
+        {exiled, s} = Enum.map_reduce(them, s, &State.leave_battlefield(&2, &1, :exile))
+        face = Card.get(name)
+        {fronts, others} = Enum.split_with(exiled, &(&1.card.name == face.whole))
+
+        exiled? = fn o -> Enum.any?(State.player(s, o.owner).exile, &(&1.id == o.id)) end
+
+        if length(exiled) == 2 and length(fronts) == 1 and
+             Enum.all?(exiled, &(exiled?.(&1) and not &1.token)) do
+          ids = Enum.map(fronts ++ others, & &1.id)
+          {o, s} = State.meld(s, hd(exiled).owner, ids, face, p)
+          State.event(s, {:put_onto_battlefield, p, name, o.id})
+        else
+          s
+        end
+    end
+  end
 
   # 702.167a: craft, returning the card exiled as a cost (the ability's source now) to the
   # battlefield transformed under its owner's control.

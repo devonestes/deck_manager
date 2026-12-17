@@ -43,9 +43,9 @@ defmodule Doppelgang.Card do
   `cda: {[:power] or [:power, :toughness], amount}`: a characteristic-defining
   ability (604.3) setting a "*" power (and toughness) to an amount, as for an
   effect's X (`Doppelgang.Characteristics`).
-  `opponents_cant_cast:
-  :your_turn`: its controller's opponents can't cast spells during its
-  controller's turn.
+  `opponents_cant_cast: {during, requirement}`: its controller's opponents can't cast
+  spells that meet the requirement (`:spell`, or `{:spell, [{:max_mana_value, n}]}`), during
+  its controller's turn (`:your_turn`) or at all (`:always`).
   `kicker` is its kicker cost (702.33), mana; `entwine` a modal spell's
   entwine cost (702.42), for which all its modes are chosen; `additional_costs` are costs
   to cast it besides its mana cost (601.2b), such as `{:sacrifice_a,
@@ -414,7 +414,10 @@ defmodule Doppelgang.Card do
     # "Once during each of your turns, you may cast a permanent spell with mana value 2 or
     # less from your graveyard": `%{type: type, max: mana_value}`, a permission its
     # controller uses once a turn (`Object.permission_used`).
-    graveyard_casting: nil
+    graveyard_casting: nil,
+    # 202.3c: a melded permanent's mana value, the total of its front faces' (it has no
+    # mana cost); nil for any other card, whose mana value is its mana cost's.
+    mana_value: nil
   ]
 
   defstruct @fields
@@ -767,6 +770,8 @@ defmodule Doppelgang.Card do
   Mana value (202.3): the total amount of mana in the cost, X counting 0
   (202.3e: everywhere but on the stack; see `mana_value/2`).
   """
+  def mana_value(%__MODULE__{mana_value: n}) when is_integer(n), do: n
+
   def mana_value(%__MODULE__{mana_cost: cost}),
     do: cost |> Enum.map(&symbol_value/1) |> Enum.sum()
 

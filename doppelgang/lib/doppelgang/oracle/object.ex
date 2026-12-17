@@ -43,6 +43,7 @@ defmodule Doppelgang.Oracle.Object do
                   | "with a" counter "on it" | "with" counters "on them"
                   | "with counters on them" | ("on" | "from") "the battlefield"
                   | "you own and control"
+                  | "named" name
                   | "with a single target"
 
   `parse/1` reads the longest object at the start of a token list and
@@ -463,6 +464,9 @@ defmodule Doppelgang.Oracle.Object do
     do: {{:all, [{:owner, :you}, {:controller, :you}]}, rest}
 
   defp qualifier([{:word, "you"}, {:word, "control"} | rest]), do: {{:controller, :you}, rest}
+
+  # 201.2: "a creature named Bruna, the Fading Light".
+  defp qualifier([{:word, "named"}, {:name, name} | rest]), do: {{:named, name}, rest}
 
   # 701.3: "an Equipment that was attached to ~" (as ~ last existed, if it has left).
   defp qualifier([
