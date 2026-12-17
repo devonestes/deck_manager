@@ -187,9 +187,13 @@ defmodule Doppelgang.Condition do
   def holds?(game, :discarded_this_turn, player, _object),
     do: Enum.any?(this_turn(game), &match?({:discard, ^player, _, _}, &1))
 
-  # 701.58b: a permanent card was put into the player's graveyard from anywhere.
-  def holds?(game, :descended_this_turn, player, _object),
-    do: Enum.any?(this_turn(game), &(&1 == {:descended, player}))
+  # 701.58b: a permanent card was put into the player's graveyard from anywhere (descend).
+  def holds?(game, :descended_this_turn, player, _object) do
+    Enum.any?(this_turn(game), fn
+      {:graveyard_card, :enter, ^player, _from, name} -> Card.permanent?(Card.get_any(name))
+      _ -> false
+    end)
+  end
 
   def holds?(game, :creature_died_this_turn, _player, _object),
     do: Enum.any?(this_turn(game), &match?({:dies, _, _, _}, &1))

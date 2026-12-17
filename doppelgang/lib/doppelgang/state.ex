@@ -301,13 +301,6 @@ defmodule Doppelgang.State do
         else: object
 
     s = put(%{s | next_id: s.next_id + 1}, p, to, object, position)
-
-    # 701.58b: a permanent card put into a player's graveyard from anywhere (descend).
-    s =
-      if to == :graveyard and not object.token and Card.permanent?(object.card),
-        do: event(s, {:descended, object.owner}),
-        else: s
-
     {object, graveyard_event(s, p, from, to, object)}
   end
 
