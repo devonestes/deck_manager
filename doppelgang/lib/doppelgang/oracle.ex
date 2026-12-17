@@ -884,6 +884,9 @@ defmodule Doppelgang.Oracle do
         alternative = %{kind: :bestow, cost: [{:mana, cost}], condition: nil}
         {add(Map.put(card, :bestow, cost), :alternative_costs, [alternative]), spell_text, tokens}
 
+      line == "Your opponents can't cast spells during your turn." ->
+        {Map.put(card, :opponents_cant_cast, :your_turn), spell_text, tokens}
+
       # 702.8d: "You may cast green creature spells as though they had flash."
       match =
           Regex.run(~r/^You may cast (?:(\w+) )?(\w+) spells as though they had flash\.$/, line) ->

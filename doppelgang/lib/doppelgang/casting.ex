@@ -61,6 +61,18 @@ defmodule Doppelgang.Casting do
   601.2c and 601.2h: only if they can choose every target and pay.
   """
   def options(%State{} = s, p) do
+    if prohibited?(s, p), do: [], else: cast_options(s, p)
+  end
+
+  # "Your opponents can't cast spells during your turn" (101.2: a "can't" beats a "may").
+  # Spells an effect casts (rebound, cascade) aren't checked against it.
+  defp prohibited?(s, p) do
+    Enum.any?(s.battlefield, fn o ->
+      o.card.opponents_cant_cast == :your_turn and o.controller != p and o.controller == s.active
+    end)
+  end
+
+  defp cast_options(s, p) do
     from_hand =
       for object <- State.hand(s, p),
           not Card.land?(object.card),

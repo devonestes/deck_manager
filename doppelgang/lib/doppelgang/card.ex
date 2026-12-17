@@ -30,7 +30,9 @@ defmodule Doppelgang.Card do
   `flash_spells`, `%{colours: colours, types: types}`: while it's on the
   battlefield, its controller may cast spells of one of those colours and
   one of those types as though they had flash ("you may cast green creature
-  spells as though they had flash", 702.8d).
+  spells as though they had flash", 702.8d). `opponents_cant_cast:
+  :your_turn`: its controller's opponents can't cast spells during its
+  controller's turn.
   `kicker` is its kicker cost (702.33), mana; `entwine` a modal spell's
   entwine cost (702.42), for which all its modes are chosen; `additional_costs` are costs
   to cast it besides its mana cost (601.2b), such as `{:sacrifice_a,
@@ -263,7 +265,8 @@ defmodule Doppelgang.Card do
     enters_prepared: false,
     bestow: nil,
     bestowed: false,
-    flash_spells: nil
+    flash_spells: nil,
+    opponents_cant_cast: nil
   ]
 
   defstruct @fields

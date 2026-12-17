@@ -343,4 +343,16 @@ defmodule Doppelgang.OnAStickStaticsTest do
       assert Enum.count(names(s, first), &(&1 =~ "Spider")) == 3
     end
   end
+
+  test "Voice of Victory: opponents can't cast spells during its controller's turn" do
+    {s, first, second} = start()
+    {_voice, s} = put(s, first, "Voice of Victory")
+    s = lands(s, second, "Mountain", 1)
+    {bolt, s} = give(s, second, "Lightning Bolt")
+    s = pass_until(s, &(&1.step == :main1 and &1.priority == second))
+    assert s.active == first
+    refute {:cast, bolt} in options(s)
+    s = pass_until(s, &(&1.turn == 2 and &1.priority == second))
+    assert {:cast, bolt} in options(s)
+  end
 end
