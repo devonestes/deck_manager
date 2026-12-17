@@ -7,7 +7,8 @@ defmodule Doppelgang.Condition do
   (the controller of the ability) and, when it's about an object, that
   object; the game may be the state or a player's view.
 
-    * `{:lands_at_least, n}`: they control n or more lands
+    * `{:lands_at_least, n}`: they control n or more lands;
+      `{:creatures_at_least, n}`: n or more creatures
     * `{:graveyard_at_least, n, types}`: n or more cards in their graveyard,
       of those card types (`:any` for any card)
     * `:your_turn`: it's their turn ("during your turn")
@@ -39,6 +40,14 @@ defmodule Doppelgang.Condition do
 
   def holds?(game, {:lands_at_least, n}, player, _object),
     do: Enum.count(game.battlefield, &(&1.controller == player and Card.land?(&1.card))) >= n
+
+  # 613.8: counted by what makes things creatures, as for "creatures you control" statics.
+  def holds?(game, {:creatures_at_least, n}, player, _object),
+    do:
+      Enum.count(
+        game.battlefield,
+        &(&1.controller == player and Characteristics.type_creature?(game, &1))
+      ) >= n
 
   def holds?(game, {:graveyard_at_least, n, types}, player, _object) do
     Enum.count(

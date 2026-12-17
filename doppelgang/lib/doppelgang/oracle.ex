@@ -1439,6 +1439,12 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^you control #{@number} or more lands$/, text) ->
         {:lands_at_least, number(Enum.at(match, 1))}
 
+      match = Regex.run(~r/^you control #{@number} or more creatures$/, text) ->
+        {:creatures_at_least, number(Enum.at(match, 1))}
+
+      match = Regex.run(~r/^an opponent has (\d+) or less life$/, text) ->
+        {:opponent_life_at_most, String.to_integer(Enum.at(match, 1))}
+
       match = Regex.run(~r/^there are #{@number} or more (.*?)cards in your graveyard$/, text) ->
         [_, n, kinds] = match
 
@@ -1486,6 +1492,44 @@ defmodule Doppelgang.Oracle do
                     (@static_subjects |> Map.keys() |> Enum.map_join("|", &Regex.escape/1)) <>
                     ")"
 
+  # "Creatures you control", "other artifact creatures you control", "other tapped creatures
+  # you control", "other Dwarves you control": a lord's subjects (see `your_creatures/1`).
+  @your_creatures "(?:other )?(?:[a-z]+ )*?creatures you control|other [A-Z][a-z]+ you control"
+
+  defp your_creatures(subject) do
+    {other, rest} =
+      case subject do
+        "other " <> rest -> {[:another], rest}
+        rest -> {[], rest}
+      end
+
+    words = rest |> String.replace_suffix(" you control", "") |> String.split(" ")
+
+    filters =
+      case words do
+        [<<first, _::binary>> = plural] when first in ?A..?Z ->
+          [{:subtype, known(@subtypes, singular(String.downcase(plural)), "subtype")}]
+
+        words ->
+          for word <- List.delete(words, "creatures") do
+            case word do
+              "tapped" -> :tapped
+              type -> {:type, known(@types, type, "card type")}
+            end
+          end
+      end
+
+    {:your_creatures, other ++ filters}
+  end
+
+  # "Dwarves", "Wolves", "Elves", "Goblins".
+  defp singular(plural) do
+    cond do
+      String.ends_with?(plural, "ves") -> String.replace_suffix(plural, "ves", "f")
+      true -> String.replace_suffix(plural, "s", "")
+    end
+  end
+
   defp static_ability(line) do
     {during, rest} =
       case line do
@@ -1493,8 +1537,11 @@ defmodule Doppelgang.Oracle do
         _ -> {nil, lower_first(line)}
       end
 
+    # "Creatures you control also get +1/+0 ...": a second ability like the first.
+    rest = String.replace(rest, ~r/^(\S.*? you control) also /, "\\1 ")
+
     case Regex.run(
-           ~r/^(#{@static_subject}) ((?:gets|has|have|can block) .+?|can't be blocked)(?: as long as (.+))?\.$/,
+           ~r/^(?!.* until end of turn)(#{@static_subject}|#{@your_creatures}) ((?:gets|get|has|have|can block) .+?|can't be blocked)(?: as long as (.+))?\.$/,
            rest
          ) do
       [_, subject, what | condition] ->
@@ -1505,10 +1552,14 @@ defmodule Doppelgang.Oracle do
             _ -> throw({:unsupported, line})
           end
 
-        what = String.replace_prefix(what, "have ", "has ")
+        what =
+          what
+          |> String.replace_prefix("have ", "has ")
+          |> String.replace_prefix("get ", "gets ")
+          |> String.replace(" and have ", " and has ")
 
-        static(what)
-        |> Map.merge(%{affects: @static_subjects[subject], condition: condition})
+        affects = @static_subjects[subject] || your_creatures(subject)
+        static(what) |> Map.merge(%{affects: affects, condition: condition})
 
       nil ->
         if during, do: throw({:unsupported, line})
