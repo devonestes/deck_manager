@@ -1926,38 +1926,22 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  # "Whenever one or more Ninja or Rogue creatures you control deal combat damage to a
-  # player": once for all those that deal it at once (510.2).
-  defp events("one or more " <> what = event) do
-    case Regex.run(~r/^(?:(.+) )?creatures you control deal combat damage to a player$/, what) do
-      [_, subtypes] ->
-        subtypes =
-          for t <- String.split(subtypes, ~r/,? or |, /),
-              do: known(@subtypes, String.downcase(t), "subtype")
-
-        [{:one_or_more_yours_deal_combat_damage_to_player, {:creature, [{:subtypes, subtypes}]}}]
-
-      [_] ->
-        [{:one_or_more_yours_deal_combat_damage_to_player, :creature}]
-
-      nil ->
-        throw({:unsupported, event})
-    end
-  end
-
   # "Whenever an artifact creature you control deals combat damage to a player": each one
-  # that does.
-  defp events("an " <> what = event) do
-    case Regex.run(~r/^(.+) you control deals combat damage to a player$/, what) do
-      [_, kind] ->
-        [{:yours_deal_combat_damage_to_player, sacrifice_requirement("an " <> kind)}]
-
-      nil ->
-        throw({:unsupported, event})
+  # that does. "Whenever one or more Ninja or Rogue creatures you control deal combat
+  # damage to a player": once for all those that deal it at once (510.2).
+  defp events(event) do
+    with [_, subject] <-
+           Regex.run(~r/^(.+) you control deals? combat damage to a player$/, event),
+         {:ok, %{determiner: determiner} = object} when determiner in [:a, :one_or_more] <-
+           Object.read(subject),
+         {:ok, requirement} <- Object.requirement(object) do
+      if determiner == :a,
+        do: [{:yours_deal_combat_damage_to_player, requirement}],
+        else: [{:one_or_more_yours_deal_combat_damage_to_player, requirement}]
+    else
+      _ -> throw({:unsupported, event})
     end
   end
-
-  defp events(event), do: throw({:unsupported, event})
 
   defp cost(text), do: Enum.flat_map(String.split(text, ", "), &List.wrap(cost_part(text, &1)))
 
