@@ -67,3 +67,9 @@ Legendary Creature — Cat Demon 5/4
 Creatures you control get +1/+0 and have vigilance as long as you control three or more creatures.
 Creatures you control also get +1/+0 and have trample as long as you control six or more creatures.
 Creatures you control also get +1/+0 and have double strike as long as you control nine or more creatures.
+
+Archfiend of Ifnir {3}{B}{B}
+Creature — Demon 5/4
+Flying
+Whenever you cycle or discard another card, put a -1/-1 counter on each creature your opponents control.
+Cycling {2} ({2}, Discard this card: Draw a card.)

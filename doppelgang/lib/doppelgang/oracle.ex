@@ -988,6 +988,11 @@ defmodule Doppelgang.Oracle do
               effect(text)
           end
 
+        # Triggered abilities work only on the battlefield (and the few events read from
+        # elsewhere), so one that returns its card from the graveyard can't be read yet.
+        if Enum.any?(ctx.effects, &match?({:return_source_to_battlefield, _, _}, &1)),
+          do: throw({:unsupported, text})
+
         triggers =
           for e <- events(event) do
             trigger = trigger(e, ctx.targets, ctx.effects)
@@ -1590,6 +1595,9 @@ defmodule Doppelgang.Oracle do
   defp events("you cast a spell"), do: [:you_cast_spell]
   defp events("you cast a spell during an opponent's turn"), do: [:you_cast_spell_opponents_turn]
   defp events("you draw a card"), do: [:you_draw]
+  defp events("you discard a card"), do: [:you_discard]
+  defp events("you cycle or discard another card"), do: [:you_discard]
+  defp events("a land you control enters"), do: [{:yours_enters, [:land]}]
   defp events("you cycle ~"), do: [:cycle]
   defp events("~ deals combat damage to a player"), do: [:combat_damage_to_player]
   defp events("you cast a spell that targets ~"), do: [:targeted_by_your_spell]

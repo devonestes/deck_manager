@@ -474,6 +474,15 @@ defmodule Doppelgang.Triggers do
 
   defp triggered(s, {:step, :end_of_combat}), do: sacrifice_now(s, :end_of_combat)
 
+  # "Whenever you discard a card", "whenever you cycle or discard another card" (cycling
+  # discards it, 702.29a, so that's one trigger).
+  defp triggered(s, {:discard, p, _name}) do
+    for o <- s.battlefield,
+        o.controller == p,
+        t <- triggers(s, o, :you_discard),
+        do: ability(p, o.id, o.card, t)
+  end
+
   # "Whenever you draw a card": each card drawn (121.2).
   defp triggered(s, {:draw, p}) do
     for o <- s.battlefield,
@@ -542,8 +551,8 @@ defmodule Doppelgang.Triggers do
 
         for o <- s.battlefield,
             o.controller == p,
-            o.id != id,
             t <- Characteristics.triggers(s, o),
+            o.id != id or match?({:yours_enters, _}, t.when),
             another_enters?(s, t.when, entered, creature?),
             do: p |> ability(o.id, o.card, t) |> Map.put(:subject, id)
 
@@ -607,6 +616,10 @@ defmodule Doppelgang.Triggers do
 
   defp another_enters?(s, {:another_enters, types}, entered, _creature?),
     do: Enum.any?(types, &(&1 in Characteristics.types(s, entered)))
+
+  # Landfall, "whenever a land you control enters": a land creature's own entering too.
+  defp another_enters?(s, {:yours_enters, types}, entered, creature?),
+    do: another_enters?(s, {:another_enters, types}, entered, creature?)
 
   defp another_enters?(_s, _when, _entered, _creature?), do: false
 

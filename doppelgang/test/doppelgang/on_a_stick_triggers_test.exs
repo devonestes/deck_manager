@@ -58,6 +58,42 @@ defmodule Doppelgang.OnAStickTriggersTest do
       _ = first
     end
 
+    test "you cycle or discard another card (Archfiend of Ifnir): once for a cycled card" do
+      {s, first, second} = start()
+      s = lands(s, first, "Island", 2)
+      {_archfiend, s} = put(s, first, "Archfiend of Ifnir")
+      {elves, s} = put(s, second, "Llanowar Elves")
+      {bears, s} = put(s, second, "Grizzly Bears")
+      {mine, s} = put(s, first, "Grizzly Bears")
+      {miscalculation, s} = give(s, first, "Miscalculation")
+      s = main(s, first)
+      s = s |> act!({:activate_in_hand, miscalculation, 0}) |> pay() |> resolve()
+      refute on_battlefield?(s, elves)
+      assert counters(s, bears) == %{m1m1: 1}
+      assert counters(s, mine) == %{}
+    end
+
+    test "landfall: whenever a land you control enters, not the opponent's" do
+      {:ok, attrs, _} =
+        Doppelgang.Oracle.parse("""
+        Landfall Test {G}
+        Creature — Elf 1/1
+        Landfall — Whenever a land you control enters, you gain 1 life.
+        """)
+
+      {s, first, second} = start()
+      card = struct!(Card, attrs)
+      object = %Object{id: s.next_id, card: card, owner: first, controller: first}
+      s = %{State.put_battlefield(s, s.battlefield ++ [object]) | next_id: s.next_id + 1}
+      {forest, s} = give(s, first, "Forest")
+      s = s |> pass_until(at(1, :main1)) |> act!({:play_land, forest}) |> resolve()
+      assert life(s, first) == 21
+      {theirs, s} = give(s, second, "Forest")
+      s = s |> pass_until(&(&1.turn == 2 and &1.step == :main1 and &1.stack == []))
+      s = s |> act!({:play_land, theirs}) |> resolve()
+      assert life(s, first) == 21
+    end
+
     test "you cast a spell during an opponent's turn (Brineborn Cutthroat)" do
       {s, first, second} = start()
       s = lands(s, second, "Mountain", 1)
