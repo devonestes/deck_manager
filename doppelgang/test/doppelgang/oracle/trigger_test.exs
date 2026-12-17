@@ -62,6 +62,12 @@ defmodule Doppelgang.Oracle.TriggerTest do
     assert Trigger.read("you cast ~ and when ~ dies") ==
              {:ok, [{:cast, :self, %{}}, {:dies, :self, %{}}]}
 
+    assert Trigger.read("~ enters and whenever it deals combat damage to a player") ==
+             {:ok,
+              [{:enters, :self, %{}}, {:deals_damage, :self, %{damage: :combat, to: :player}}]}
+
+    assert Trigger.read("a creature enters and whenever it attacks") == :error
+
     assert Trigger.read("enchanted creature becomes tapped or is dealt damage") ==
              {:ok, [{:becomes_tapped, :attached, %{}}, {:dealt_damage, :attached, %{}}]}
 

@@ -3168,6 +3168,29 @@ defmodule Doppelgang.Oracle do
         [_, first, second] = match
         clause("create " <> second, clause("create " <> first, ctx))
 
+      # 111.2: "each player creates a Lander token": under each one's control.
+      (match = Regex.run(~r/^(.+?) creates? (.+)$/, text)) &&
+          match?({:ok, _}, Effect.player(Enum.at(match, 1))) ->
+        [_, player, tokens] = match
+        {:ok, subject} = Effect.player(player)
+
+        with {:ok, who, ctx} when who != :you <- who(subject, ctx, text) do
+          made = clause("create " <> tokens, %{ctx | effects: []})
+
+          effects =
+            for effect <- made.effects do
+              case effect do
+                {:create_tokens, n, name} -> {:create_tokens, n, name, who}
+                _ -> throw({:unsupported, text})
+              end
+            end
+
+          %{made | effects: ctx.effects ++ effects}
+        else
+          {:ok, :you, ctx} -> clause("create " <> Enum.at(match, 2), ctx)
+          _ -> throw({:unsupported, text})
+        end
+
       # 111.10: predefined tokens; 701.16a: investigating creates a Clue.
       match = Regex.run(~r/^create #{@number} (\w+) tokens?$/, text) ->
         [_, n, name] = match
@@ -3222,6 +3245,8 @@ defmodule Doppelgang.Oracle do
     "Food" => "Food\nArtifact — Food\n{2}, {T}, Sacrifice this artifact: You gain 3 life.",
     "Blood" =>
       "Blood\nArtifact — Blood\n{1}, {T}, Discard a card, Sacrifice this artifact: Draw a card.",
+    "Lander" =>
+      "Lander\nArtifact — Lander\n{2}, {T}, Sacrifice this artifact: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.",
     "Map" =>
       "Map\nArtifact — Map\n{1}, {T}, Sacrifice this artifact: Target creature you control explores. Activate only as a sorcery."
   }
@@ -3507,10 +3532,10 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  # 701.50a connive, 701.44a explore, and "doesn't untap during its controller's next untap
-  # step".
+  # 701.50a connive, 701.44a explore, "doesn't untap during its controller's next untap
+  # step", and "becomes prepared".
   defp verb_effect(%Effect{verb: verb, subject: subject}, text, ctx)
-       when verb in [:connive, :explore, :skip_untap] do
+       when verb in [:connive, :explore, :skip_untap, :prepare] do
     case acted_on(subject, ctx, text) do
       {:ok, what, ctx} -> emit(ctx, {verb, what})
       _ -> nil

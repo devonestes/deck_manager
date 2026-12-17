@@ -220,6 +220,8 @@ defmodule Doppelgang.Card do
       kind (122.8)
     * `{:skip_untap, target}`: it doesn't untap during its controller's next
       untap step; `{:put_counters, :stun, 1, target}`: a stun counter (122.1d)
+    * `{:prepare, target}`: it becomes prepared, if it has a spell face to
+      copy (`enters_prepared`)
     * `{:blink, target}`: exile it, then return it to the battlefield under
       its owner's control, as a new object (400.7)
     * `{:destroy, target}` (701.8), `{:exile, target}` (701.13),
@@ -231,6 +233,8 @@ defmodule Doppelgang.Card do
     * `{:gain_life_equal_to_power, target}`: the creature's controller gains
       life equal to its power
     * `{:create_tokens, n, token}` (111): `token` names one of `tokens/0`;
+      `{:create_tokens, n, token, who}`: under another player's control
+      ("each player creates a Lander token", `who` as for `:draw`);
     `{:create_attacking_tokens, n, token}`: tapped and attacking (506.3);
       `{:create_tapped_tokens, n, token}`: they enter the battlefield tapped
     * `{:scry, n, who}` (701.22), `{:surveil, n, who}` (701.25)

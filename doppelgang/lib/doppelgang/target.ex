@@ -52,7 +52,8 @@ defmodule Doppelgang.Target do
     * `:tapped`, `:untapped`
     * `{:counter, kind}`: with a counter of that kind on it
     * `{:max_power, n}`, `{:max_mana_value, n}`: "with power n or less";
-      `{:min_power, n}`: "with power n or greater"
+      `{:min_power, n}`: "with power n or greater"; `:power_above_base`:
+      "with power greater than its base power" (208.4)
       `{:mana_value, n}`: "with mana value X", `n` being `:x` until X is chosen
     * `{:without, keyword}`: "without flying"; `{:with, keyword}`: "with flying"
     * `{:subtype, subtype}`: "target Forest" is `{:subtype, :forest}`;
@@ -333,6 +334,11 @@ defmodule Doppelgang.Target do
 
   defp holds?(game, o, {:min_power, n}, _caster, _source),
     do: Characteristics.creature?(game, o) and Characteristics.power(game, o) >= n
+
+  defp holds?(game, o, :power_above_base, _caster, _source) do
+    Characteristics.creature?(game, o) and
+      Characteristics.power(game, o) > elem(Characteristics.base_power_toughness(game, o), 0)
+  end
 
   defp holds?(game, o, {:max_mana_value, n}, _caster, _source),
     do: mana_value(game, o) <= n

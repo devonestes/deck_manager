@@ -34,6 +34,7 @@ defmodule Doppelgang.Oracle.Effect do
                   | ("gain" | "gains") "protection from" ["artifacts or from"]
                     "the color of your choice until end of turn"
                   | "can't" restriction
+                  | "becomes prepared"
                   | "can't be the target of spells or abilities your opponents
                     control this turn"
       restriction:= ("block" | "attack" | "attack or block") "this turn"
@@ -337,6 +338,10 @@ defmodule Doppelgang.Oracle.Effect do
   defp predicate(subject, [{:word, verb} | rest])
        when subject != nil and is_map_key(@intransitive, verb),
        do: {:ok, %__MODULE__{verb: @intransitive[verb], subject: subject}, rest}
+
+  # A permanent "becomes prepared": its controller may cast a copy of its spell face.
+  defp predicate(subject, [{:word, "becomes"}, {:word, "prepared"} | rest]) when subject != nil,
+    do: {:ok, %__MODULE__{verb: :prepare, subject: subject}, rest}
 
   # 701.14a: fight.
   defp predicate(subject, [{:word, "fights"} | rest]) when subject != nil do

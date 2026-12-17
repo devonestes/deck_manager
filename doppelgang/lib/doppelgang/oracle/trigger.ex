@@ -4,12 +4,13 @@ defmodule Doppelgang.Oracle.Trigger do
   "Whenever" or "At" and the comma, over the tokens of
   `Doppelgang.Oracle.Lexer`:
 
-      event   := time | clause ("and when" clause)*
+      event   := time | clause (("and when" | "and whenever") clause)*
       time    := "the beginning of" ["your" | "each" | "the"] ("upkeep" | "end step")
                | "the beginning of combat on your turn"
       clause  := subject verb ("or" verb)*
                | "one or more" counter "are put on ~"
       subject := "~" ["or" object]   (object being "another ...")
+               | "it"                  (after "and when": ~ again)
                | "~ or" ("enchanted" | "equipped") "creature"
                | "you" | "an opponent" | "a player"
                | ("enchanted" | "equipped") "creature"
@@ -105,14 +106,19 @@ defmodule Doppelgang.Oracle.Trigger do
 
   ## Clauses
 
-  defp clauses(tokens, acc) do
-    with {:ok, subject, rest} <- subject(tokens),
+  defp clauses(tokens, acc, previous \\ nil) do
+    with {:ok, subject, rest} <- subject(tokens, previous),
          {:ok, verbs, rest} <- verbs(rest, []),
          {:ok, events} <- all_events(subject, verbs) do
       case rest do
-        [] -> {:ok, Enum.uniq(acc ++ events)}
-        [{:word, "and"}, {:word, "when"} | more] -> clauses(more, acc ++ events)
-        _ -> :error
+        [] ->
+          {:ok, Enum.uniq(acc ++ events)}
+
+        [{:word, "and"}, {:word, w} | more] when w in ["when", "whenever"] ->
+          clauses(more, acc ++ events, subject)
+
+        _ ->
+          :error
       end
     end
   end
@@ -127,6 +133,10 @@ defmodule Doppelgang.Oracle.Trigger do
   end
 
   ## Subjects
+
+  # "When ~ enters and whenever it deals combat damage": "it" is the clause before's subject.
+  defp subject([{:word, "it"} | rest], :self), do: {:ok, :self, rest}
+  defp subject(tokens, _previous), do: subject(tokens)
 
   # 122.1: "one or more +1/+1 counters are put on ~".
   defp subject([

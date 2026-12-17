@@ -1452,6 +1452,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:tap, i}), do: i
   defp target_index({:gain_life_equal_to_power, i}), do: i
   defp target_index({:create_tokens, _n, _token}), do: :you
+  defp target_index({:create_tokens, _n, _token, who}), do: who
   defp target_index({:create_tapped_tokens, _n, _token}), do: :you
   defp target_index({:pump_attackers, _power, _toughness, _which}), do: nil
   defp target_index({:delayed, _trigger}), do: :you
@@ -1466,6 +1467,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:blink_at_end, i}), do: i
   defp target_index({:return_from_exile, _id}), do: nil
   defp target_index({:skip_untap, i}), do: i
+  defp target_index({:prepare, i}), do: i
   defp target_index({:exile_until, i}), do: i
   defp target_index({:return_exiled}), do: nil
   defp target_index({:mill, _n, who}), do: who
@@ -2386,6 +2388,14 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:skip_untap, _}, _spell, {:permanent, id}),
     do: State.update_permanent(s, id, &%{&1 | skip_untap: true})
 
+  # Only a permanent with a spell face to copy can be prepared.
+  defp apply_effect(s, {:prepare, _}, _spell, {:permanent, id}) do
+    case State.permanent(s, id) do
+      %{card: %{enters_prepared: true}} -> State.update_permanent(s, id, &%{&1 | prepared: true})
+      _ -> s
+    end
+  end
+
   # 724.1, 724.3: a player who becomes the monarch takes it from whoever was.
   defp apply_effect(s, {:become_monarch}, _spell, {:player, p}),
     do: %{s | monarch: p} |> State.event({:monarch, p})
@@ -2432,6 +2442,9 @@ defmodule Doppelgang.Resolution do
   end
 
   # 111.1: tokens are created on the battlefield under the spell controller's control.
+  defp apply_effect(s, {:create_tokens, n, name, _who}, spell, {:player, p}),
+    do: apply_effect(s, {:create_tokens, n, name}, spell, {:player, p})
+
   defp apply_effect(s, {:create_tokens, n, name}, _spell, {:player, p}),
     do: create_tokens(s, p, n, name, false)
 
@@ -2743,7 +2756,7 @@ defmodule Doppelgang.Resolution do
   # ability's source.
   # The objects `{:each, requirement, actions}` acts on: permanents that fit, or players.
   defp each_object(s, {:any_of, requirements}, spell),
-    do: Enum.flat_map(requirements, &each_object(s, &1, spell))
+    do: requirements |> Enum.flat_map(&each_object(s, &1, spell)) |> Enum.uniq()
 
   defp each_object(s, :player, _spell), do: for(p <- s.order, do: {:player, p})
 

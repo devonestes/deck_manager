@@ -67,6 +67,9 @@ defmodule Doppelgang.Oracle.ObjectTest do
 
     assert requirement("target card from a graveyard") == {:ok, {:card_in_a_graveyard, :any}}
 
+    assert requirement("target card from your graveyard") ==
+             {:ok, {:card_in_your_graveyard, :any}}
+
     assert requirement("target permanent card from your graveyard") ==
              {:ok, {:card_in_your_graveyard, [:permanent]}}
   end
@@ -180,5 +183,21 @@ defmodule Doppelgang.Oracle.ObjectTest do
 
     assert {:ok, %Object{qualifiers: [{:controller, :you}, {:counter, :p1p1}], plural: true}} =
              Object.read("creatures you control with +1/+1 counters on them")
+  end
+
+  test "with power greater than its base power (208.4)" do
+    assert requirement("target creature with power greater than its base power") ==
+             {:ok, {:creature, [:power_above_base]}}
+
+    assert {:ok,
+            %Object{
+              determiner: :one_or_more,
+              qualifiers: [{:controller, :you}, :power_above_base]
+            }} =
+             Object.read(
+               "one or more creatures you control each with power greater than its base power"
+             )
+
+    assert requirement("target creature each with flying") == :error
   end
 end

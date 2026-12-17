@@ -71,6 +71,14 @@ defmodule Doppelgang.Characteristics do
   ]
 
   @doc """
+  Base power and toughness (208.4): the printed values, or what a
+  characteristic-defining ability or an effect setting them made them (7a,
+  7b), before counters and modifying effects.
+  """
+  def base_power_toughness(game, %Object{card: card} = o),
+    do: base(effects_on(game, o), cda(game, o, {card.power || 0, card.toughness || 0}))
+
+  @doc """
   Power and toughness (613.4): the printed values, or the last base values
   an effect set (7b), then +1/+1 and -1/-1 counters and the effects that
   modify them (7c).

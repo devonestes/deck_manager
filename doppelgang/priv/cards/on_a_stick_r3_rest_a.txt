@@ -1,0 +1,25 @@
+Ivora, Insatiable Heir {1}{R}
+Legendary Creature — Vampire Warrior 1/1
+Trample
+When Ivora enters and whenever it deals combat damage to a player, create a Blood token. (It's an artifact with "{1}, {T}, Discard a card, Sacrifice this token: Draw a card.")
+Whenever you discard a card, put a +1/+1 counter on Ivora.
+
+Emeritus of Abundance {2}{G}
+Creature — Elf Druid 3/4
+Vigilance
+This creature enters prepared.
+Whenever this creature attacks, if you control eight or more lands, this creature becomes prepared.
+//
+Regrowth {1}{G}
+Sorcery
+Return target card from your graveyard to your hand.
+
+Edge Rover {G}
+Artifact Creature — Robot Scout 2/2
+Reach
+When this creature dies, each player creates a Lander token. (It's an artifact with "{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.")
+
+Kutzil, Malamet Exemplar {1}{G}{W}
+Legendary Creature — Cat Warrior 3/3
+Your opponents can't cast spells during your turn.
+Whenever one or more creatures you control each with power greater than its base power deals combat damage to a player, draw a card.
