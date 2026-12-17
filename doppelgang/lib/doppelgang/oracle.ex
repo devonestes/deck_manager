@@ -3028,6 +3028,21 @@ defmodule Doppelgang.Oracle do
   # doing it is never worse. Returning a card to your hand is never worse; anything else
   # (returning a creature to its owner's hand) is its controller's choice (`{:may, _}`).
   # The term `Doppelgang.Resolution` resolves: `{:may, action, if_done, if_not}`.
+  # A condition on the action ("you may pay {1}{G} if this permanent is attached to a
+  # creature you control"): unless it holds, only what happens if it isn't done. "That
+  # creature" after it is the one it's attached to.
+  defp optional(%Optional{condition: text} = optional, ctx) when text != nil do
+    condition = condition(text)
+    it = if match?({:attached_to, _}, condition), do: :attached, else: ctx.it
+    outer = ctx.effects
+
+    inner =
+      optional(%{optional | condition: nil}, %{ctx | effects: [], it: it})
+
+    [{:may, _, _, otherwise} = may] = inner.effects
+    %{inner | effects: outer ++ [{:if, condition, [may], otherwise}], it: ctx.it}
+  end
+
   defp optional(%Optional{} = optional, ctx) do
     outer = ctx.effects
     {action, ctx} = optional_action(optional.action, %{ctx | effects: []})

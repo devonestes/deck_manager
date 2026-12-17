@@ -152,4 +152,44 @@ defmodule Doppelgang.CopyTest do
       assert State.player(s, first).energy == 0
     end
   end
+
+  describe "Springheart Nantuko" do
+    defp landfall(attached?) do
+      {s, first, _} = start()
+      {bears, s} = put(s, first, "Grizzly Bears")
+
+      {_nantuko, s} =
+        put(s, first, "Springheart Nantuko",
+          card: Card.bestowed(Card.get("Springheart Nantuko")),
+          attached_to: if(attached?, do: bears)
+        )
+
+      s = lands(s, first, "Forest", 2)
+      {forest, s} = give(s, first, "Forest")
+      s = s |> pass_until(at(1, :main1)) |> act!({:play_land, forest})
+      {s, first}
+    end
+
+    test "attached, paying makes a copy of the enchanted creature" do
+      {s, _} = landfall(true)
+      s = resolve(s)
+      assert %{kind: :may} = decision(s)
+      s = s |> act!(:yes) |> pay() |> resolve()
+      assert [_, %{token: true}] = named(s, "Grizzly Bears")
+      assert named(s, "Insect") == []
+    end
+
+    test "attached, not paying makes an Insect" do
+      {s, _} = landfall(true)
+      s = s |> resolve() |> act!(:no) |> resolve()
+      assert [_] = named(s, "Grizzly Bears")
+      assert [_] = named(s, "Insect")
+    end
+
+    test "not attached, an Insect without asking" do
+      {s, _} = landfall(false)
+      s = resolve(s)
+      assert [_] = named(s, "Insect")
+    end
+  end
 end

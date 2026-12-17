@@ -29,6 +29,8 @@ defmodule Doppelgang.Condition do
     * `:kicked`: the object (a permanent spell) was kicked (702.33d);
     * `{:paid, kind}`: its optional additional cost `kind` was paid as it
       was cast ("if its offspring cost was paid", 702.175a);
+    * `{:attached_to, requirement}`: the object is attached to a permanent
+      that meets the requirement;
       `{:x_at_least, n}`: its X was n or more
     * `:creature_died_this_turn` (morbid), `:you_attacked_this_turn` (raid),
       `:opponent_lost_life_this_turn`, `:another_creature_entered_this_turn`,
@@ -150,6 +152,21 @@ defmodule Doppelgang.Condition do
 
   def holds?(_game, :kicked, _player, object), do: object.kicked
   def holds?(_game, {:paid, kind}, _player, object), do: Map.get(object.paid, kind, 0) > 0
+
+  # Of an ability: its source's.
+  def holds?(game, {:attached_to, _} = condition, player, %{ability: %{source: id}}) do
+    case Enum.find(game.battlefield, &(&1.id == id)) do
+      nil -> false
+      source -> holds?(game, condition, player, source)
+    end
+  end
+
+  def holds?(game, {:attached_to, requirement}, player, object) do
+    case object.attached_to && Enum.find(game.battlefield, &(&1.id == object.attached_to)) do
+      nil -> false
+      attached -> Target.matches?(game, attached, requirement, player, object.id)
+    end
+  end
 
   def holds?(_game, {:mana_spent_of, colour, n}, _player, object),
     do: object != nil and Map.get(object.spent, colour, 0) >= n

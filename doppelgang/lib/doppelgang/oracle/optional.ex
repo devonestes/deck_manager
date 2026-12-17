@@ -5,10 +5,12 @@ defmodule Doppelgang.Oracle.Optional do
   tokens of `Doppelgang.Oracle.Lexer`:
 
       optional  := "you may" action [follow-up]
-      action    := "pay" cost | "sacrifice" object | effect
+      action    := "pay" cost ["if" condition] | "sacrifice" object | effect
       cost      := mana-symbol+ | {E}+ | N "life"
-      follow-up := "." ("if you do" | "when you do") "," text ["." "if you don't" "," text]
-                 | "." "if you don't" "," text
+      follow-up := "." ("if you do" | "when you do") "," text ["." otherwise "," text]
+                 | "." otherwise "," text
+      otherwise := "if you don't" | "if you didn't create a token this way" (after
+                   "if you do, create ...")
 
   `read/1` takes the sentences of an ability (lower-cased at the start, as
   `Doppelgang.Oracle` splits them) and gives an `%Optional{}` and the
@@ -28,16 +30,25 @@ defmodule Doppelgang.Oracle.Optional do
   * `then`: the text after "if you do" (or "when you do", with `reflexive`:
     a reflexive triggered ability, 603.12), or nil
   * `otherwise`: the text after "if you don't", or nil
+  * `condition`: the text of a condition on paying ("you may pay {1}{G} if
+    this permanent is attached to a creature you control"), or nil: if it
+    doesn't hold, the player can't choose to pay
   """
   @type t :: %__MODULE__{}
 
-  defstruct action: nil, then: nil, reflexive: false, otherwise: nil
+  defstruct action: nil, then: nil, reflexive: false, otherwise: nil, condition: nil
 
   @doc "The optional action at the start of `sentences`, and the sentences after it, or :error."
   @spec read([String.t()]) :: {:ok, t(), [String.t()]} | :error
   def read(["you may " <> text | rest]) do
+    {text, condition} =
+      case Regex.run(~r/^(pay \S+) if (.+)$/, text) do
+        [_, pay, condition] -> {pay, condition}
+        nil -> {text, nil}
+      end
+
     with {:ok, action} <- action(text, Lexer.lex(text)) do
-      {optional, rest} = follow_up(%__MODULE__{action: action}, rest)
+      {optional, rest} = follow_up(%__MODULE__{action: action, condition: condition}, rest)
       {:ok, optional, rest}
     end
   end
@@ -54,6 +65,13 @@ defmodule Doppelgang.Oracle.Optional do
 
   defp otherwise(optional, ["if you don't, " <> otherwise | rest]),
     do: {%{optional | otherwise: otherwise}, rest}
+
+  # When what "if you do" does is create a token, "if you didn't create a token this way"
+  # says the same.
+  defp otherwise(%{then: "create " <> _} = optional, [
+         "if you didn't create a token this way, " <> otherwise | rest
+       ]),
+       do: {%{optional | otherwise: otherwise}, rest}
 
   defp otherwise(optional, rest), do: {optional, rest}
 

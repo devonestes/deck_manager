@@ -131,3 +131,9 @@ Satya, Aetherflux Genius {1}{U}{R}{W}
 Legendary Creature — Human Artificer 3/5
 Menace, haste
 Whenever Satya attacks, create a tapped and attacking token that's a copy of up to one other target nontoken creature you control. You get {E}{E} (two energy counters). At the beginning of the next end step, sacrifice that token unless you pay an amount of {E} equal to its mana value.
+
+Springheart Nantuko {1}{G}
+Enchantment Creature — Insect Monk 1/1
+Bestow {1}{G}
+Enchanted creature gets +1/+1.
+Landfall — Whenever a land you control enters, you may pay {1}{G} if this permanent is attached to a creature you control. If you do, create a token that's a copy of that creature. If you didn't create a token this way, create a 1/1 green Insect creature token.
