@@ -343,4 +343,43 @@ defmodule Doppelgang.OnAStickZonesTest do
       assert exiled(s, first, "Grizzly Bears").may_cast == {:may_play, s.turn}
     end
   end
+
+  describe "Grave Researcher" do
+    test "becomes prepared in the upkeep with three creature cards in the graveyard" do
+      {s, first, _} = start()
+      {researcher, s} = put(s, first, "Grave Researcher")
+      s = pass_until(s, &(&1.turn == 2 and &1.step == :main1)) |> empty_graveyards()
+
+      s =
+        Enum.reduce(1..3, s, fn _, s -> s |> bury(first, "Grizzly Bears") |> elem(1) end)
+
+      s = pass_until(s, &(&1.turn == 3 and &1.pending != nil))
+      assert %{kind: :surveil} = decision(s)
+      s = act!(s, hd(options(s)))
+      s = pass_until(s, &(&1.turn == 3 and &1.step == :main1))
+      assert State.permanent(s, researcher).prepared
+    end
+
+    test "not prepared with fewer" do
+      {s, first, _} = start()
+      {researcher, s} = put(s, first, "Grave Researcher")
+      s = pass_until(s, &(&1.turn == 2 and &1.step == :main1)) |> empty_graveyards()
+      s = pass_until(s, &(&1.turn == 3 and &1.pending != nil))
+      s = act!(s, hd(options(s)))
+      s = pass_until(s, &(&1.turn == 3 and &1.step == :main1))
+      refute State.permanent(s, researcher).prepared
+    end
+
+    test "Reanimate: put a creature card from a graveyard onto the battlefield, lose life" do
+      {s, first, second} = start()
+      {researcher, s} = put(s, first, "Grave Researcher", prepared: true)
+      {bears, s} = bury(s, second, "Grizzly Bears")
+      s = s |> lands(first, "Swamp", 1) |> main(first)
+      s = s |> act!({:cast_with, researcher, :prepared}) |> act!({:target, {:card, bears}})
+      s = s |> pay() |> resolve()
+      bears = Enum.find(s.battlefield, &(&1.card.name == "Grizzly Bears"))
+      assert bears.controller == first
+      assert life(s, first) == 18
+    end
+  end
 end

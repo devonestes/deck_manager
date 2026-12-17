@@ -66,3 +66,11 @@ Whenever Tersa Lightshatter attacks, if there are seven or more cards in your gr
 Containment Construct {2}
 Artifact Creature — Construct 2/1
 Whenever you discard a card, you may exile that card from your graveyard. If you do, you may play that card this turn.
+
+Grave Researcher {2}{B}
+Creature — Troll Warlock 3/3
+At the beginning of your upkeep, surveil 1. Then if there are three or more creature cards in your graveyard, this creature becomes prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.)
+//
+Reanimate {B}
+Sorcery
+Put target creature card from a graveyard onto the battlefield under your control. You lose life equal to that card's mana value.

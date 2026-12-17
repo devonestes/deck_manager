@@ -1640,6 +1640,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:surveil, _n, who}), do: who
   defp target_index({:regenerate, i}), do: i
   defp target_index({:become, _changes, i}), do: i
+  defp target_index({:become_prepared, i}), do: i
   defp target_index({:gain_control, i}), do: i
   defp target_index({:detain, i}), do: i
   defp target_index({:station}), do: :source
@@ -1647,7 +1648,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:return_card, which, _opts}), do: which
   defp target_index({:card_to_bottom, which}), do: which
   defp target_index({:top_or_bottom, i}), do: i
-  defp target_index({:lose_life_toughness, i}), do: i
+  defp target_index({:lose_life_equal, _quality, i}), do: i
   defp target_index({:grant_trigger, _trigger, i}), do: i
   defp target_index({:choose_quality, _qualities, _effect}), do: :you
   defp target_index({:shield_from_opponents, i}), do: i
@@ -1706,6 +1707,9 @@ defmodule Doppelgang.Resolution do
   end
 
   # 205.1b, 613.1d: "becomes a 2/2 Golem artifact creature until end of turn".
+  defp apply_effect(s, {:become_prepared, _}, _spell, {:permanent, id}),
+    do: State.update_permanent(s, id, &%{&1 | prepared: true})
+
   defp apply_effect(s, {:become, changes, _}, spell, {:permanent, id}) do
     s
     |> State.add_effect(id, changes)
@@ -1783,8 +1787,16 @@ defmodule Doppelgang.Resolution do
     State.event(s, {:return_from_graveyard, owner, card.card.name})
   end
 
-  defp apply_effect(s, {:lose_life_toughness, _}, spell, {:permanent, id}) do
+  # "You lose life equal to that creature's toughness", "that card's mana value".
+  defp apply_effect(s, {:lose_life_equal, :toughness, _}, spell, {:permanent, id}) do
     n = max(Characteristics.toughness(s, State.permanent(s, id)), 0)
+    apply_effect(s, {:lose_life, n, :you}, spell, {:player, spell.controller})
+  end
+
+  defp apply_effect(s, {:lose_life_equal, :mana_value, _}, spell, {:card, id}) do
+    owner = graveyard_owner(s, id)
+    card = Enum.find(State.player(s, owner).graveyard, &(&1.id == id))
+    n = Card.mana_value(card.card)
     apply_effect(s, {:lose_life, n, :you}, spell, {:player, spell.controller})
   end
 

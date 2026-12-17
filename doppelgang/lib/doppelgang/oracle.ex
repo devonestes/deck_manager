@@ -195,7 +195,7 @@ defmodule Doppelgang.Oracle do
           :omen in face.subtypes ->
             {Map.put(card, :spell_face, {:omen, face.name}), face}
 
-          Map.get(card, :enters_prepared) ->
+          Map.get(card, :enters_prepared, false) or prepares?(card) ->
             {Map.put(card, :spell_face, {:prepare, face.name}), face}
 
           true ->
@@ -1399,6 +1399,18 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # Whether an ability of the card makes it prepared ("~ becomes prepared", perhaps within
+  # a condition).
+  defp prepares?(card) do
+    abilities = Map.get(card, :triggers, []) ++ Map.get(card, :abilities, [])
+    Enum.any?(abilities, &prepares_in?(Map.get(&1, :effects, [])))
+  end
+
+  defp prepares_in?({:become_prepared, :source}), do: true
+  defp prepares_in?(list) when is_list(list), do: Enum.any?(list, &prepares_in?/1)
+  defp prepares_in?(tuple) when is_tuple(tuple), do: prepares_in?(Tuple.to_list(tuple))
+  defp prepares_in?(_), do: false
+
   defp germ do
     {:ok, germ, %{}} = parse("Phyrexian Germ\nCreature — Phyrexian Germ 0/0")
     germ |> Map.drop([:name, :mana_cost]) |> Map.put(:colours, [:B])
@@ -2253,18 +2265,6 @@ defmodule Doppelgang.Oracle do
     sentences(rest, conditional(ctx, condition, then))
   end
 
-  # "If you control an Eldrazi, you gain 3 life": a condition on the game as it resolves.
-  defp sentences([<<"if ", text::binary>> = sentence | rest], ctx)
-       when binary_part(text, 0, 12) in ["you control ", "five or more"] do
-    case Regex.run(
-           ~r/^if (you control an? \w+|#{@number_word} or more mana was spent to cast that spell), (.+)$/,
-           sentence
-         ) do
-      [_, condition, then] -> sentences(rest, conditional(ctx, condition(condition), then))
-      nil -> sentences_plain([sentence | rest], ctx)
-    end
-  end
-
   # "~ deals 3 damage instead if [condition]" (void, an ability word, 207.2c), as for kicked
   # effects above.
   defp sentences([sentence | rest], ctx)
@@ -2538,7 +2538,31 @@ defmodule Doppelgang.Oracle do
   end
 
   # "Discard a card unless this creature entered this turn."
-  defp sentences([sentence | rest] = all, ctx) do
+  # "If you control an Eldrazi, you gain 3 life", "if there are three or more creature
+  # cards in your graveyard, ~ becomes prepared": a condition on the game as it resolves,
+  # any that `Doppelgang.Oracle.Conditions` reads (the first comma after which it reads).
+  defp sentences(["then if " <> text | rest], ctx), do: sentences(["if " <> text | rest], ctx)
+
+  defp sentences(["if " <> text = sentence | rest], ctx) do
+    split =
+      text
+      |> String.split(", ")
+      |> then(fn parts ->
+        for i <- 1..(length(parts) - 1)//1,
+            {condition, then} = {Enum.take(parts, i), Enum.drop(parts, i)},
+            {:ok, condition} <- [Conditions.read(Enum.join(condition, ", "))],
+            do: {condition, Enum.join(then, ", ")}
+      end)
+
+    case split do
+      [{condition, then} | _] -> sentences(rest, conditional(ctx, condition, then))
+      [] -> unless_entered(sentence, rest, ctx)
+    end
+  end
+
+  defp sentences([sentence | rest], ctx), do: unless_entered(sentence, rest, ctx)
+
+  defp unless_entered(sentence, rest, ctx) do
     case Regex.run(~r/^(.+) unless ~ entered this turn$/, sentence) do
       [_, then] ->
         inner = sentences([then], %{ctx | effects: []})
@@ -2549,7 +2573,7 @@ defmodule Doppelgang.Oracle do
         })
 
       nil ->
-        sentences_plain(all, ctx)
+        sentences_plain([sentence | rest], ctx)
     end
   end
 
@@ -2712,9 +2736,17 @@ defmodule Doppelgang.Oracle do
         effect =
           if text == "it can't be regenerated",
             do: {:grant, [:cant_be_regenerated], i},
-            else: {:lose_life_toughness, i}
+            else: {:lose_life_equal, :toughness, i}
 
         %{ctx | effects: effects ++ [effect, destroy]}
+
+      # "Put target creature card from a graveyard onto the battlefield under your control.
+      # You lose life equal to that card's mana value": read from the card before it moves
+      # (it's the same card either way).
+      text == "you lose life equal to that card's mana value" and
+          match?({:return_to_battlefield, i} when is_integer(i), List.last(ctx.effects)) ->
+        {effects, [{:return_to_battlefield, i} = put]} = Enum.split(ctx.effects, -1)
+        %{ctx | effects: effects ++ [{:lose_life_equal, :mana_value, i}, put]}
 
       true ->
         :clauses
@@ -3051,6 +3083,11 @@ defmodule Doppelgang.Oracle do
         [_, what, becomes] = match
         {what, ctx} = object(what, ctx)
         emit(ctx, {:become, becomes(becomes), what})
+
+      # "~ becomes prepared": while it's prepared, its controller may cast a copy of its
+      # spell face.
+      text == "~ becomes prepared" ->
+        emit(ctx, {:become_prepared, :source})
 
       # "Exile the top two cards of your library".
       match = Regex.run(~r/^exile the top (?:card|#{@number} cards) of your library$/, text) ->
