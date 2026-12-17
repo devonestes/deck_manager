@@ -251,8 +251,22 @@ defmodule Doppelgang.State do
         prepared: to == :battlefield and card.enters_prepared
     }
 
-    {object, put(%{s | next_id: s.next_id + 1}, p, to, object, position)}
+    s = put(%{s | next_id: s.next_id + 1}, p, to, object, position)
+    {object, graveyard_event(s, p, from, to, object)}
   end
+
+  # A card put into or leaving a graveyard (a token isn't a card, 111.8), for the abilities
+  # that trigger on it ("whenever a creature card leaves your graveyard").
+  defp graveyard_event(s, _p, from, to, _object) when :graveyard not in [from, to] or from == to,
+    do: s
+
+  defp graveyard_event(s, _p, _from, _to, %{token: true}), do: s
+
+  defp graveyard_event(s, p, from, :graveyard, object),
+    do: event(s, {:graveyard_card, :enter, p, from, object.card.name})
+
+  defp graveyard_event(s, p, :graveyard, to, object),
+    do: event(s, {:graveyard_card, :leave, p, to, object.card.name})
 
   @doc """
   Whether `card` would enter the battlefield tapped under `p`'s control now (614.1c). Takes

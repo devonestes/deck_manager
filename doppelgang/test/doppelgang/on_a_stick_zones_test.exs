@@ -463,4 +463,49 @@ defmodule Doppelgang.OnAStickZonesTest do
       refute :haste in Doppelgang.Characteristics.keywords(s, entered)
     end
   end
+
+  describe "cards put into and leaving graveyards" do
+    # Orders the triggered abilities waiting and resolves them.
+    defp settle(s) do
+      case decision(s) do
+        %{kind: :order_triggers, options: [order | _]} ->
+          s |> act!(order) |> resolve() |> settle()
+
+        _ ->
+          if s.stack == [], do: s, else: s |> resolve() |> settle()
+      end
+    end
+
+    defp konrad_mills(top) do
+      {s, first, second} = start()
+      {konrad, s} = put(s, first, "Syr Konrad, the Grim")
+      {moonshadow, s} = put(s, first, "Moonshadow", counters: %{m1m1: 6})
+      {_, s} = on_top(s, first, top)
+      {_, s} = on_top(s, second, "Grizzly Bears")
+      s = s |> lands(first, "Swamp", 2) |> main(first)
+      s = s |> act!({:activate, konrad, 0}) |> pay() |> resolve() |> settle()
+      {s, first, second, moonshadow}
+    end
+
+    test "Syr Konrad: each creature card milled deals 1 damage to each opponent" do
+      {s, _first, second, _} = konrad_mills("Grizzly Bears")
+      assert life(s, second) == 18
+    end
+
+    test "Moonshadow: a permanent card put into your graveyard removes a -1/-1 counter" do
+      {s, _first, second, moonshadow} = konrad_mills("Plains")
+      assert State.permanent(s, moonshadow).counters == %{m1m1: 5}
+      # The opponent's Bears: Syr Konrad, not Moonshadow.
+      assert life(s, second) == 19
+    end
+
+    test "Syr Konrad: a creature card leaving your graveyard" do
+      {s, first, second} = start()
+      {_konrad, s} = put(s, first, "Syr Konrad, the Grim")
+      {bears, s} = bury(s, first, "Grizzly Bears")
+      {_, s} = State.move(s, first, :graveyard, bears, :exile)
+      s = s |> main(first) |> settle()
+      assert life(s, second) == 19
+    end
+  end
 end

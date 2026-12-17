@@ -1091,6 +1091,14 @@ defmodule Doppelgang.Oracle do
 
       match = Regex.run(~r/^(?:When|Whenever|At) (.+?), (.+)$/, line) ->
         [_, event, text] = match
+        {event, text} = or_events(event, text)
+
+        # "Whenever ... while ~ has a -1/-1 counter on it": only while that's so.
+        {event, during} =
+          case String.split(event, " while ", parts: 2) do
+            [event, during] -> {event, condition(during)}
+            [event] -> {event, nil}
+          end
 
         # 603.4: an intervening "if" clause.
         {condition, text} =
@@ -1099,6 +1107,13 @@ defmodule Doppelgang.Oracle do
             [_, kicked, _] when kicked in ["it was kicked", "~ was kicked"] -> {nil, text}
             [_, condition, rest] -> {condition(condition), rest}
             nil -> {nil, text}
+          end
+
+        condition =
+          case {during, condition} do
+            {nil, condition} -> condition
+            {during, nil} -> during
+            _ -> throw({:unsupported, line})
           end
 
         events = events(event)
@@ -1405,6 +1420,17 @@ defmodule Doppelgang.Oracle do
         nil
     end
   end
+
+  # "Whenever another creature dies, or a creature card leaves your graveyard, ...": the
+  # events go on while what follows a comma starts with "or".
+  defp or_events(event, "or " <> _ = text) do
+    case String.split(text, ", ", parts: 2) do
+      [more, rest] -> or_events(event <> ", " <> more, rest)
+      [_] -> {event, text}
+    end
+  end
+
+  defp or_events(event, text), do: {event, text}
 
   # Whether an ability of the card makes it prepared ("~ becomes prepared", perhaps within
   # a condition).
@@ -3738,8 +3764,8 @@ defmodule Doppelgang.Oracle do
       end
 
     case who(subject, ctx, text) do
-      {:ok, :each_player, ctx} when verb == :draw and amount != nil ->
-        emit(ctx, {:draw, amount, :each_player})
+      {:ok, :each_player, ctx} when verb in [:draw, :mill] and amount != nil ->
+        emit(ctx, {verb, amount, :each_player})
 
       {:ok, :each_player, _ctx} ->
         nil

@@ -208,11 +208,13 @@ defmodule Doppelgang.Oracle.Conditions do
     end
   end
 
-  # "~ has two or more +1/+1 counters on it", "~ has no +1/+1 counters on it".
+  # "~ has two or more +1/+1 counters on it", "~ has no +1/+1 counters on it", "~ has a
+  # -1/-1 counter on it".
   defp clause_of([:self, {:word, "has"} | rest]) do
     {n, rest} =
       case rest do
         [{:word, "no"} | rest] -> {0, rest}
+        [{:word, "a"} | rest] -> {1, rest}
         [{:number, n}, {:word, "or"}, {:word, "more"} | rest] when is_integer(n) -> {n, rest}
         _ -> {nil, rest}
       end

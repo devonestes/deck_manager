@@ -393,6 +393,11 @@ defmodule Doppelgang.Triggers do
 
   defp subject?(_s, {:spell, _}, _event, _occurrence, _l), do: false
 
+  defp subject?(_s, {:cards, types}, _event, %{info: %{card: name}}, _l) do
+    card = Card.get_any(name)
+    Enum.any?(types, &(&1 in card.types or (&1 == :permanent and Card.permanent?(card))))
+  end
+
   # 700.4: what dies was a creature.
   defp subject?(s, requirement, :dies, %{object: %Object{} = o}, l),
     do: Target.matches?(s, o, permanent(requirement), l.controller, l.id)
@@ -407,12 +412,20 @@ defmodule Doppelgang.Triggers do
   defp permanent(requirement), do: requirement
 
   defp opts?(s, opts, info, l) do
-    recipient?(Map.get(info, :to), Map.get(opts, :to), l) and
+    graveyard?(opts, info, l) and
+      recipient?(Map.get(info, :to), Map.get(opts, :to), l) and
       targets?(info, Map.get(opts, :targets), l) and
       damage?(Map.get(opts, :damage), Map.get(info, :combat)) and
       (not Map.get(opts, :untapped, false) or Map.get(info, :untapped, false)) and
       Map.get(opts, :counter) in [nil, Map.get(info, :counter)] and
       (Map.get(opts, :turn) != :opponents or s.active != l.controller)
+  end
+
+  # A card put into "your graveyard" or "a graveyard", "from anywhere other than the
+  # battlefield".
+  defp graveyard?(opts, info, l) do
+    (Map.get(opts, :whose) != :you or Map.get(info, :graveyard_of) == l.controller) and
+      (Map.get(opts, :not_from) == nil or Map.get(info, :zone) != opts.not_from)
   end
 
   # "Whenever this deals damage" sees all the damage it deals at once; "to a player" or "to
@@ -579,6 +592,12 @@ defmodule Doppelgang.Triggers do
   defp occurrences(_s, {:draw, p}), do: [%{occurrence([:draw], nil, %{}) | player: p}]
 
   # "Whenever you discard a card"; "one or more cards", "that many" their number.
+  defp occurrences(_s, {:graveyard_card, direction, p, zone, name}) do
+    event = if direction == :enter, do: :to_graveyard, else: :leaves_graveyard
+    info = %{card: name, zone: zone, graveyard_of: p}
+    [%{occurrence([event], nil, info) | player: p}]
+  end
+
   # The card discarded, as it is in the graveyard ("you may exile that card").
   defp occurrences(s, {:discard, p, _name, id}) do
     card = Enum.find(State.player(s, p).graveyard, &(&1.id == id))

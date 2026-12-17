@@ -112,6 +112,7 @@ defmodule Doppelgang.Oracle.Trigger do
       case rest do
         [] -> {:ok, Enum.uniq(acc ++ events)}
         [{:word, "and"}, {:word, "when"} | more] -> clauses(more, acc ++ events)
+        [:comma, {:word, "or"} | more] -> clauses(more, acc ++ events)
         _ -> :error
       end
     end
@@ -189,6 +190,33 @@ defmodule Doppelgang.Oracle.Trigger do
 
   # Set aside by `subject/1`.
   defp verb([{:counters_put, _} = verb | rest]), do: {:ok, verb, rest}
+
+  # A card (not a permanent) put into a graveyard, "from anywhere" (400.3, 700.4: from the
+  # battlefield it also dies), or "from anywhere other than the battlefield".
+  defp verb([
+         {:word, w},
+         {:word, "put"},
+         {:word, "into"},
+         {:word, whose},
+         {:word, "graveyard"},
+         {:word, "from"},
+         {:word, "anywhere"} | rest
+       ])
+       when w in ["is", "are"] and whose in ["a", "your"] do
+    whose = if whose == "your", do: :you, else: :any
+
+    case rest do
+      [{:word, "other"}, {:word, "than"}, {:word, "the"}, {:word, "battlefield"} | rest] ->
+        {:ok, {:to_graveyard, %{whose: whose, not_from: :battlefield}}, rest}
+
+      rest ->
+        {:ok, {:to_graveyard, %{whose: whose}}, rest}
+    end
+  end
+
+  defp verb([{:word, w}, {:word, "your"}, {:word, "graveyard"} | rest])
+       when w in ["leaves", "leave"],
+       do: {:ok, {:leaves_graveyard, %{whose: :you}}, rest}
 
   defp verb([{:word, w} | rest]) when w in ["enters", "enter"] do
     rest =
@@ -331,6 +359,35 @@ defmodule Doppelgang.Oracle.Trigger do
   defp damage(kind, opts), do: Map.put(opts, :damage, kind)
 
   defp events(:self, :exploits), do: {:ok, [{:exploits, :self, %{}}]}
+
+  # "One or more permanent cards are put into your graveyard from anywhere", "a creature
+  # card leaves your graveyard": cards of those types (`{:cards, types}`).
+  defp events({:object, %Object{nouns: nouns} = object}, {kind, opts})
+       when kind in [:to_graveyard, :leaves_graveyard] do
+    types =
+      for group <- nouns do
+        case group do
+          [{:type, t}, {:noun, :card}] -> t
+          [{:noun, :permanent}, {:noun, :card}] -> :permanent
+          [{:type, t}] -> t
+          _ -> :error
+        end
+      end
+
+    cond do
+      :error in types or object.adjectives != [] or object.qualifiers != [] ->
+        :error
+
+      object.determiner == :one_or_more ->
+        {:ok, [{kind, {:cards, types}, Map.put(opts, :batch, true)}]}
+
+      object.determiner == :a ->
+        {:ok, [{kind, {:cards, types}, opts}]}
+
+      true ->
+        :error
+    end
+  end
 
   defp events(:self, verb) do
     with {:ok, event, opts} <- object_event(verb), do: {:ok, [{event, :self, opts}]}

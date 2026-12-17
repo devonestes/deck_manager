@@ -90,3 +90,14 @@ Chainer, Nightmare Adept {2}{B}{R}
 Legendary Creature — Human Minion 3/2
 Discard a card: You may cast a creature spell from your graveyard this turn. Activate only once each turn.
 Whenever a nontoken creature you control enters, if you didn't cast it from your hand, it gains haste until your next turn.
+
+Moonshadow {B}
+Creature — Elemental 7/7
+Menace
+This creature enters with six -1/-1 counters on it.
+Whenever one or more permanent cards are put into your graveyard from anywhere while this creature has a -1/-1 counter on it, remove a -1/-1 counter from this creature.
+
+Syr Konrad, the Grim {3}{B}{B}
+Legendary Creature — Human Knight 5/4
+Whenever another creature dies, or a creature card is put into a graveyard from anywhere other than the battlefield, or a creature card leaves your graveyard, Syr Konrad deals 1 damage to each opponent.
+{1}{B}: Each player mills a card. (They each put the top card of their library into their graveyard.)
