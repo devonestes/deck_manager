@@ -871,6 +871,14 @@ defmodule Doppelgang.Oracle do
 
         {add(card, :hand_abilities, [ability]), spell_text, tokens}
 
+      # 702.156a: ravenous, "this permanent enters with X +1/+1 counters on it" and "when
+      # this permanent enters, if X is 5 or more, draw a card".
+      line == "Ravenous" ->
+        draw = trigger(:enters, [], [{:draw, 1, :you}]) |> Map.put(:condition, {:x_at_least, 5})
+
+        {card |> Map.put(:enters_with, %{p1p1: {:amount, :x}}) |> add(:triggers, [draw]),
+         spell_text, tokens}
+
       # Mobilize N: "whenever this creature attacks, create N tapped and attacking 1/1 red
       # Warrior creature tokens. Sacrifice them at the beginning of the next end step."
       match = Regex.run(~r/^Mobilize (\d+)$/, line) ->

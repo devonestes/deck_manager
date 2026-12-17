@@ -195,4 +195,22 @@ defmodule Doppelgang.OnAStickTriggersTest do
       assert Doppelgang.Characteristics.power(s, o) == 3
     end
   end
+
+  describe "ravenous (702.156)" do
+    defp ravenous(x) do
+      {s, first, _second} = start()
+      s = lands(s, first, "Plains", x + 2)
+      {rabbit, s} = give(s, first, "Jacked Rabbit")
+      s = main(s, first)
+      hand = length(State.hand(s, first))
+      s = s |> act!({:cast, rabbit}) |> act!({:x, x}) |> pay() |> resolve()
+      [o] = for o <- s.battlefield, o.card.name == "Jacked Rabbit", do: o
+      {o.counters, length(State.hand(s, first)) - (hand - 1)}
+    end
+
+    test "X +1/+1 counters, and a card if X is 5 or more" do
+      assert ravenous(4) == {%{p1p1: 4}, 0}
+      assert ravenous(5) == {%{p1p1: 5}, 1}
+    end
+  end
 end
