@@ -158,6 +158,20 @@ defmodule Doppelgang.MultiFaceTest do
       assert graveyard(s, first) == ["Boggart Trawler"]
     end
 
+    test "Disciple of Freyalise sacrifices a creature for life and cards equal to its power" do
+      {s, first, _, disciple} = ready("Disciple of Freyalise", [{"Forest", 6}])
+      {_bears, s} = put(s, first, "Grizzly Bears")
+      {centaur, s} = put(s, first, "Silver Drake")
+      hand = length(State.player(s, first).hand)
+      s = s |> act!({:cast, disciple}) |> pay() |> resolve() |> resolve()
+      assert %{kind: :may_sacrifice} = decision(s)
+      s = act!(s, {:sacrifice, centaur})
+      assert life(s, first) == 23
+      assert length(State.player(s, first).hand) == hand - 1 + 3
+      assert "Silver Drake" in graveyard(s, first)
+      assert Card.get("Disciple of Freyalise").modal_face == "Garden of Freyalise"
+    end
+
     test "no land face once the land play is used" do
       {s, _first, _, trawler} = ready("Boggart Trawler", [])
       refute {:play_land_back, trawler} in options(s)

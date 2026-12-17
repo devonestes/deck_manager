@@ -17,3 +17,12 @@ Legendary Enchantment Creature — Saga Elemental 4/5
 (As this Saga enters and after your draw step, add a lore counter.)
 I, II — Mesmerize — Target creature can't be blocked this turn.
 III — Cold Snap — Tap all lands your opponents control. Exile Shiva, then return it to the battlefield (front face up).
+
+Disciple of Freyalise {3}{G}{G}{G}
+Creature — Elf Druid 3/3
+When this creature enters, you may sacrifice another creature. If you do, you gain X life and draw X cards, where X is that creature's power.
+//
+Garden of Freyalise
+Land
+As this land enters, you may pay 3 life. If you don't, it enters tapped.
+{T}: Add {G}.

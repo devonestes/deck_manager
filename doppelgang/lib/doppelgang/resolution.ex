@@ -913,7 +913,9 @@ defmodule Doppelgang.Resolution do
         run(s, spell, rest)
 
       {:sacrifice, o} ->
-        s |> State.sacrifice(p, State.permanent(s, o)) |> run(spell, then ++ rest)
+        object = State.permanent(s, o)
+        then = sacrificed_power(then, Characteristics.power(s, object))
+        s |> State.sacrifice(p, object) |> run(spell, then ++ rest)
     end
   end
 
@@ -927,6 +929,17 @@ defmodule Doppelgang.Resolution do
     s = discard(%{s | pending: nil}, p, card)
     run(s, spell, rest)
   end
+
+  # "X is that creature's power": the sacrificed creature's as it last existed.
+  defp sacrificed_power({:amount, :sacrificed_power}, power), do: max(power, 0)
+
+  defp sacrificed_power(t, power) when is_tuple(t),
+    do: t |> Tuple.to_list() |> sacrificed_power(power) |> List.to_tuple()
+
+  defp sacrificed_power(list, power) when is_list(list),
+    do: Enum.map(list, &sacrificed_power(&1, power))
+
+  defp sacrificed_power(term, _power), do: term
 
   defp chosen(:chosen, quality), do: quality
 
@@ -1046,6 +1059,9 @@ defmodule Doppelgang.Resolution do
   # Amounts worked out as it resolves (see `Doppelgang.Card`): X, counts, devotion; X in a
   # cost ("unless its controller pays {X}").
   defp amounts(s, spell, {:amount, amount}), do: amount(s, spell, amount)
+
+  # Worked out once the creature is sacrificed.
+  defp amounts(_s, _spell, {:may_sacrifice, _, _} = effect), do: effect
 
   defp amounts(s, spell, tuple) when is_tuple(tuple),
     do: tuple |> Tuple.to_list() |> Enum.map(&amounts(s, spell, &1)) |> List.to_tuple()

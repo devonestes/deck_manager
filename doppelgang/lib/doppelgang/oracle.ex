@@ -2177,7 +2177,13 @@ defmodule Doppelgang.Oracle do
       end)
 
     ctx = sentences(sentences, ctx)
-    if where, do: %{ctx | effects: replace_x(ctx.effects, where)}, else: ctx
+    ctx = if where, do: %{ctx | effects: replace_x(ctx.effects, where)}, else: ctx
+
+    outside = for effect <- ctx.effects, not match?({:may_sacrifice, _, _}, effect), do: effect
+
+    if inspect(outside) =~ ":sacrificed_power",
+      do: throw({:unsupported, "that creature's power"}),
+      else: ctx
   end
 
   defp replace_x({:amount, :x}, amount), do: {:amount, amount}
@@ -2204,6 +2210,11 @@ defmodule Doppelgang.Oracle do
 
       text in ["~'s power", "its power"] ->
         :source_power
+
+      # The power of the creature sacrificed for "you may sacrifice ... If you do, ..."
+      # (checked in `effect/2`).
+      text == "that creature's power" ->
+        :sacrificed_power
 
       match = Regex.run(~r/^the number of (\S+) counters on ~$/, text) ->
         {:source_counters, counter_kind(Enum.at(match, 1))}
@@ -2279,6 +2290,14 @@ defmodule Doppelgang.Oracle do
     trigger = %{targets: inner.targets, effects: inner.effects}
     effect = {:may_sacrifice, sacrifice_requirement(what), [{:reflexive, trigger}]}
     sentences(rest, %{emit(ctx, effect) | tokens: Map.merge(ctx.tokens, inner.tokens)})
+  end
+
+  # "You may sacrifice another creature. If you do, you gain X life and draw X cards, where
+  # X is that creature's power": the effects only if it's sacrificed (X its power then).
+  defp sentences(["you may sacrifice " <> what, "if you do, " <> then | rest], ctx) do
+    inner = sentences([then], %{ctx | effects: []})
+    effect = {:may_sacrifice, sacrifice_requirement(what), inner.effects}
+    sentences(rest, %{inner | effects: ctx.effects ++ [effect]})
   end
 
   # "You may pay {E}{E}. If you do, [effects]" (107.14, 122.1f); "you may pay {R}. If you
