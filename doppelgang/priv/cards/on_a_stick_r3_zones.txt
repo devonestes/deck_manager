@@ -29,3 +29,8 @@ Landfall — Whenever a land you control enters, you may return this card from y
 Squee, Goblin Nabob {2}{R}
 Legendary Creature — Goblin 1/1
 At the beginning of your upkeep, you may return this card from your graveyard to your hand.
+
+Seedship Broodtender {B}{G}
+Creature — Insect Citizen 2/3
+When this creature enters, mill three cards. (Put the top three cards of your library into your graveyard.)
+{3}{B}{G}, Sacrifice this creature: Return target creature or Spacecraft card from your graveyard to the battlefield. Activate only as a sorcery.

@@ -77,8 +77,9 @@ defmodule Doppelgang.Oracle.ObjectTest do
     assert requirement("target Angel or Human creature card from your graveyard") ==
              {:ok, {:card_in_your_graveyard, [:creature], [{:subtypes, [:angel, :human]}]}}
 
-    # A creature card or a Spacecraft card: not one card type with subtypes.
-    assert requirement("target creature or Spacecraft card from your graveyard") == :error
+    # A creature card or a Spacecraft card: not one card type with subtypes, but either kind.
+    assert requirement("target creature or Spacecraft card from your graveyard") ==
+             {:ok, {:card_in_your_graveyard, [:creature, {:subtype, :spacecraft}]}}
   end
 
   test "objects that aren't targeted" do

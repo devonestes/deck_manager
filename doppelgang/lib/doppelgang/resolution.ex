@@ -2711,6 +2711,7 @@ defmodule Doppelgang.Resolution do
       )
 
   defp card_kind?(card, :nonland), do: not Card.land?(card)
+  defp card_kind?(card, {:subtype, subtype}), do: subtype in card.subtypes
   # "a non-Avatar creature card".
   defp card_kind?(card, {type, {:not_subtype, subtype}}),
     do: type in card.types and subtype not in card.subtypes

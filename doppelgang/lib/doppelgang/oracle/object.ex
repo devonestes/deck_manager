@@ -556,12 +556,14 @@ defmodule Doppelgang.Oracle.Object do
     end
   end
 
-  # One-word groups naming card types ("artifact or enchantment"), or a permanent card
-  # (110.4) when `permanent?`.
-  defp types(groups, permanent?) do
+  # One-word groups naming card types ("artifact or enchantment"), or for a card
+  # (`card?`) a permanent card (110.4) or a subtype ("creature or Spacecraft card":
+  # `{:subtype, :spacecraft}`).
+  defp types(groups, card?) do
     Enum.reduce_while(groups, {:ok, []}, fn
       [{:type, t}], {:ok, ts} when t in @type_atoms -> {:cont, {:ok, ts ++ [t]}}
-      [{:noun, :permanent}], {:ok, ts} when permanent? -> {:cont, {:ok, ts ++ [:permanent]}}
+      [{:noun, :permanent}], {:ok, ts} when card? -> {:cont, {:ok, ts ++ [:permanent]}}
+      [{:subtype, s}], {:ok, ts} when card? -> {:cont, {:ok, ts ++ [{:subtype, s}]}}
       _, _ -> {:halt, :error}
     end)
   end

@@ -156,4 +156,23 @@ defmodule Doppelgang.OnAStickZonesTest do
       assert s.stack == [] and s.pending == nil
     end
   end
+
+  test "Seedship Broodtender returns a creature or Spacecraft card (a subtype) to the battlefield" do
+    {s, first, _} = start()
+    {tender, s} = put(s, first, "Seedship Broodtender")
+    {bears, s} = bury(s, first, "Grizzly Bears")
+    {_plains, s} = bury(s, first, "Plains")
+    s = s |> lands(first, "Swamp", 3) |> lands(first, "Forest", 2) |> main(first)
+    s = act!(s, {:activate, tender, 0})
+    assert options(s) == [{:target, {:card, bears}}]
+    s = s |> act!({:target, {:card, bears}}) |> pay() |> resolve()
+    assert Enum.any?(s.battlefield, &(&1.card.name == "Grizzly Bears"))
+    assert "Seedship Broodtender" in graveyard(s, first)
+
+    {:ok, object} =
+      Doppelgang.Oracle.Object.read("target creature or Spacecraft card from your graveyard")
+
+    assert Doppelgang.Oracle.Object.requirement(object) ==
+             {:ok, {:card_in_your_graveyard, [:creature, {:subtype, :spacecraft}]}}
+  end
 end

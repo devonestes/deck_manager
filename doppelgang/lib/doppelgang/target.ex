@@ -20,7 +20,8 @@ defmodule Doppelgang.Target do
     * `:spell_or_ability`: a spell or an ability on the stack, `{:spell, id}` too
     * `{:ability, filters}`: an activated or triggered ability on the stack (not a
       spell), `{:spell, id}` too; filters `{:controller, _}`
-    * `:creature_card_in_your_graveyard`, `{:card_in_your_graveyard, types}`,
+    * `:creature_card_in_your_graveyard`, `{:card_in_your_graveyard, types}`
+      (a type, `:permanent` or `{:subtype, s}` each),
       `{:card_in_your_graveyard, types, filters}` (filters as for a permanent
       that make sense for a card, such as `{:max_mana_value, 3}`), and
       `{:card_in_a_graveyard, types}` (or with filters, `{:card_in_a_graveyard,
@@ -233,8 +234,13 @@ defmodule Doppelgang.Target do
   # battle) card.
   defp card_type?(_card, :any), do: true
 
-  defp card_type?(card, types),
-    do: Enum.any?(types, &(&1 in card.types or (&1 == :permanent and Card.permanent?(card))))
+  defp card_type?(card, types) do
+    Enum.any?(types, fn
+      {:subtype, s} -> s in card.subtypes
+      :permanent -> Card.permanent?(card)
+      type -> type in card.types
+    end)
+  end
 
   defp card_holds?(card, {:max_mana_value, n}), do: Card.mana_value(card) <= n
   defp card_holds?(card, {:not_subtype, subtype}), do: subtype not in card.subtypes
