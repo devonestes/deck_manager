@@ -26,7 +26,13 @@ defmodule Doppelgang.Copy do
   def copiable(%Object{card: card}), do: copiable(card)
 
   def copiable(%Card{} = card),
-    do: %{Card.reconfigured(card, false) | bestowed: false, impended: false, original: nil}
+    do: %{
+      Card.reconfigured(card, false)
+      | bestowed: false,
+        impended: false,
+        original: nil,
+        mana_value: nil
+    }
 
   @doc "The card `object` has while it's a copy of `card` with `exceptions`."
   def become(%Object{card: own}, %Card{} = card, exceptions) do

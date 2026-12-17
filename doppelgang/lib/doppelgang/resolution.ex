@@ -117,6 +117,24 @@ defmodule Doppelgang.Resolution do
         |> State.update_spell(spell.id, &%{&1 | card: Card.get_any(spell.card.name), targets: []})
         |> resolve_top()
 
+      # 702.140b: a mutating creature spell whose target is illegal stops being one, and
+      # resolves as a creature spell.
+      spell.card.mutating and not any_legal_target?(s, spell) ->
+        s
+        |> State.update_spell(spell.id, &%{&1 | card: Card.get_any(spell.card.name), targets: []})
+        |> resolve_top()
+
+      # 702.140c: one whose target is legal merges with it, its controller choosing over or
+      # under (`apply/2`).
+      spell.card.mutating ->
+        [{:permanent, target}] = spell.targets
+
+        %{
+          s
+          | pending: {:resolving, spell.id, {:mutate, spell.controller, target}, []},
+            priority: nil
+        }
+
       # 608.3b: an Aura spell whose target is illegal doesn't resolve.
       spell.card.enchant != nil and not any_legal_target?(s, spell) ->
         s |> State.event({:fizzle, spell.card.name, spell.id}) |> finish(spell)
@@ -330,6 +348,14 @@ defmodule Doppelgang.Resolution do
       context: %{source: id, n: n}
     }
   end
+
+  def decision(%State{pending: {:resolving, id, {:mutate, p, permanent}, _}}),
+    do: %Decision{
+      player: p,
+      kind: :mutate,
+      options: [:over, :under],
+      context: %{spell: id, permanent: permanent}
+    }
 
   def decision(%State{pending: {:resolving, _id, {:top_or_bottom, p, permanent}, _}}),
     do: %Decision{
@@ -913,6 +939,17 @@ defmodule Doppelgang.Resolution do
     %{s | pending: nil}
     |> State.event({:choose_kind, p, kind})
     |> run(spell, [then | rest])
+  end
+
+  # 702.140c-d: the mutating spell's card goes over or under the permanent, which mutates.
+  def apply(%State{pending: {:resolving, id, {:mutate, _p, permanent}, _}} = s, where)
+      when where in [:over, :under] do
+    spell = Enum.find(s.stack, &(&1.id == id))
+
+    %{s | pending: nil, stack: Enum.reject(s.stack, &(&1.id == id))}
+    |> State.event({:resolve, spell.card.name, id})
+    |> State.merge(permanent, Card.get_any(spell.card.name), spell.copy, where)
+    |> State.event({:mutates, permanent})
   end
 
   def apply(%State{pending: {:resolving, id, {:top_or_bottom, p, permanent}, rest}} = s, where)
@@ -2105,6 +2142,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:transform}), do: :source
   defp target_index({:remove_time_counter}), do: :source
   defp target_index({:exile_return_transformed}), do: nil
+  defp target_index({:meld, _name}), do: nil
   defp target_index({:exile_return_transformed, :owner}), do: nil
   defp target_index({:return_transformed}), do: nil
   defp target_index({:return_random, _type}), do: :you
@@ -2850,6 +2888,36 @@ defmodule Doppelgang.Resolution do
 
   defp apply_effect(s, {:exile_return_transformed, :owner}, spell, nil),
     do: exile_return_transformed(s, spell, & &1.owner)
+
+  # 701.42a: "exile them, then meld them into Brisela, Voice of Nightmares", "them" being the
+  # permanents the ability's intervening "if" clause names. 701.42c: only two cards, one of
+  # them the melded face's front, meld; anything else stays in exile.
+  defp apply_effect(s, {:meld, name}, spell, nil) do
+    p = spell.controller
+    {:own_and_control, requirements} = spell.ability.condition
+    source = State.permanent(s, spell.ability.source)
+
+    case Condition.owned_and_controlled(s, requirements, p, source) do
+      nil ->
+        s
+
+      them ->
+        {exiled, s} = Enum.map_reduce(them, s, &State.leave_battlefield(&2, &1, :exile))
+        face = Card.get(name)
+        {fronts, others} = Enum.split_with(exiled, &(&1.card.name == face.whole))
+
+        exiled? = fn o -> Enum.any?(State.player(s, o.owner).exile, &(&1.id == o.id)) end
+
+        if length(exiled) == 2 and length(fronts) == 1 and
+             Enum.all?(exiled, &(exiled?.(&1) and not &1.token)) do
+          ids = Enum.map(fronts ++ others, & &1.id)
+          {o, s} = State.meld(s, hd(exiled).owner, ids, face, p)
+          State.event(s, {:put_onto_battlefield, p, name, o.id})
+        else
+          s
+        end
+    end
+  end
 
   # 702.167a: craft, returning the card exiled as a cost (the ability's source now) to the
   # battlefield transformed under its owner's control.

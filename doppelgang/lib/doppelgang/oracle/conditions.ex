@@ -11,6 +11,7 @@ defmodule Doppelgang.Oracle.Conditions do
       clause    := "you control" object ("or" object)*     (a/an/another)
                  | "you control no" object
                  | "you control" N ("or more" | "or fewer") object
+                 | "you both own and control" (~ | object) ("and" (~ | object))*
                  | "an opponent controls" object
                  | "there are" N "or more" count        (cards in your graveyard)
                  | "there are" N "or more card types among cards in your graveyard"
@@ -187,6 +188,19 @@ defmodule Doppelgang.Oracle.Conditions do
     else
       _ -> :error
     end
+  end
+
+  # "If you both own and control ~ and a creature named Bruna, the Fading Light": a different
+  # permanent for each, `:self` being the source.
+  defp clause_of([
+         {:word, "you"},
+         {:word, "both"},
+         {:word, "own"},
+         {:word, "and"},
+         {:word, "control"} | rest
+       ]) do
+    with {:ok, [_, _ | _] = requirements, rest} <- owned(rest),
+         do: {:ok, {:own_and_control, requirements}, rest}
   end
 
   # "You control a Mountain or a Plains": one of them.
@@ -398,6 +412,28 @@ defmodule Doppelgang.Oracle.Conditions do
     else
       _ -> :error
     end
+  end
+
+  # "~ and a creature named Bruna, the Fading Light".
+  defp owned(tokens) do
+    with {:ok, requirement, rest} <- owned_one(tokens) do
+      case rest do
+        [{:word, "and"} | more] ->
+          with {:ok, others, rest} <- owned(more), do: {:ok, [requirement | others], rest}
+
+        rest ->
+          {:ok, [requirement], rest}
+      end
+    end
+  end
+
+  defp owned_one([:self | rest]), do: {:ok, :self, rest}
+
+  defp owned_one(tokens) do
+    with {:ok, %Object{determiner: :a} = object, rest} <- Object.parse(tokens),
+         {:ok, requirement} <- Object.requirement(object),
+         do: {:ok, requirement, rest},
+         else: (_ -> :error)
   end
 
   defp counters(kind, n, rest), do: {:ok, {:counters_at_least, kind, n}, rest}

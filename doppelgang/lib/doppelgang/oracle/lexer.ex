@@ -28,6 +28,9 @@ defmodule Doppelgang.Oracle.Lexer do
       inside is the singular
     * punctuation: `:comma`, `:period`, `:colon`, `:semicolon`, `:dash` (—),
       `:quote` ("), `:open_ability`/`:close_ability` (« »)
+    * `{:name, n}`: another card's name, as printed, after "named" or "into" ("a creature
+      named Bruna, the Fading Light", "meld them into Brisela, Voice of Nightmares"):
+      capitalised words, joined by spaces, "of", "the" and commas before them
     * `{:word, w}`: anything else, lower case ("'s" after `~` is its own word)
 
   Unknown words are never errors here: the grammar decides what it reads.
@@ -65,9 +68,28 @@ defmodule Doppelgang.Oracle.Lexer do
 
   @type token :: term()
 
+  @name_source "[A-Z][\\w'-]*(?:,? (?:(?:of|the) )*[A-Z][\\w'-]*)*"
+  @name Regex.compile!("(?<=\\bnamed |\\binto )" <> @name_source, "u")
+
+  @doc """
+  The pattern of a card's name after "named" or "into" (see `{:name, n}`), as regex source,
+  for splitting text on commas outside names.
+  """
+  def name_source, do: @name_source
+
   @doc "The tokens of `text`."
   @spec lex(String.t()) :: [token]
   def lex(text) do
+    @name
+    |> Regex.split(text, include_captures: true)
+    |> Enum.chunk_every(2)
+    |> Enum.flat_map(fn
+      [before, name] -> lex_words(before) ++ [{:name, name}]
+      [last] -> lex_words(last)
+    end)
+  end
+
+  defp lex_words(text) do
     ~r/\{[^}]+\}|[«»—"~,;:]|\.(?=\s|$|["»])|[^\s{}«»—"~,;:.]+(?:\.[^\s{}«»—"~,;:.]+)*/u
     |> Regex.scan(text)
     |> List.flatten()

@@ -1,0 +1,21 @@
+Gisela, the Broken Blade {2}{W}{W}
+Legendary Creature — Angel Horror 4/3
+Flying, first strike, lifelink
+At the beginning of your end step, if you both own and control Gisela and a creature named Bruna, the Fading Light, exile them, then meld them into Brisela, Voice of Nightmares.
+//
+Brisela, Voice of Nightmares
+Legendary Creature — Eldrazi Angel 9/10
+Flying, first strike, vigilance, lifelink
+Your opponents can't cast spells with mana value 3 or less.
+
+Bruna, the Fading Light {5}{W}{W}
+Legendary Creature — Angel Horror 5/7
+When you cast this spell, you may return target Angel or Human creature card from your graveyard to the battlefield.
+Flying, vigilance
+(Melds with Gisela, the Broken Blade.)
+
+Sea-Dasher Octopus {1}{U}{U}
+Creature — Octopus 2/2
+Mutate {1}{U} (If you cast this spell for its mutate cost, put it over or under target non-Human creature you own. They mutate into the creature on top plus all abilities from under it.)
+Flash
+Whenever this creature deals combat damage to a player, draw a card.

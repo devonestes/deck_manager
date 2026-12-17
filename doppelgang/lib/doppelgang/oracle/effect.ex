@@ -913,9 +913,7 @@ defmodule Doppelgang.Oracle.Effect do
     {types, rest} = Enum.split_while(rest, &match?({:type, _}, &1))
 
     with [_ | _] <- types,
-         [{:noun, :token}, {:word, "named"} | rest] <- rest,
-         {[_ | _] = name, rest} <-
-           Enum.split_while(rest, &match?({:word, w} when w != "that", &1)) do
+         [{:noun, :token}, {:word, "named"}, {:name, name} | rest] <- rest do
       {subtypes, rest} =
         case rest do
           [
@@ -934,7 +932,7 @@ defmodule Doppelgang.Oracle.Effect do
 
       {:ok,
        %{
-         name: Enum.map_join(name, " ", fn {:word, w} -> String.capitalize(w) end),
+         name: name,
          power: nil,
          toughness: nil,
          colours: colours,

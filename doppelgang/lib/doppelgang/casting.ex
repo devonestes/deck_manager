@@ -69,12 +69,25 @@ defmodule Doppelgang.Casting do
   end
 
   # "Your opponents can't cast spells during your turn" (101.2: a "can't" beats a "may").
-  # Spells an effect casts (rebound, cascade) aren't checked against it.
-  defp prohibited?(s, p) do
-    Enum.any?(s.battlefield, fn o ->
-      o.card.opponents_cant_cast == :your_turn and o.controller != p and o.controller == s.active
+  defp prohibited?(s, p), do: prohibited?(s, p, nil, 0)
+
+  # "... spells with mana value 3 or less": `card` with X as `x` (nil: any spell at all).
+  defp prohibited?(s, p, card, x) do
+    Enum.any?(s.battlefield, fn
+      %{card: %{opponents_cant_cast: {during, requirement}}} = o ->
+        o.controller != p and (during == :always or o.controller == s.active) and
+          prohibited_spell?(card, x, requirement)
+
+      _ ->
+        false
     end)
   end
+
+  defp prohibited_spell?(_card, _x, :spell), do: true
+  defp prohibited_spell?(nil, _x, _requirement), do: false
+
+  defp prohibited_spell?(card, x, {:spell, filters}),
+    do: Enum.all?(filters, fn {:max_mana_value, n} -> Card.mana_value(card, x) <= n end)
 
   defp cast_options(s, p) do
     from_hand =
@@ -334,7 +347,8 @@ defmodule Doppelgang.Casting do
 
     {mana, costs} = total_cost(s, p, %{object | card: card}, method, from)
 
-    can_pay?(s, p, costs, nil, object.id, delved(s, p, card, with_x(mana, 0))) and
+    (:X in mana or not prohibited?(s, p, card, 0)) and
+      can_pay?(s, p, costs, nil, object.id, delved(s, p, card, with_x(mana, 0))) and
       case Card.mode_choices(card) do
         nil ->
           if :X in mana,
@@ -446,7 +460,7 @@ defmodule Doppelgang.Casting do
     most = min(pool + length(Mana.units(s, p)) + length(State.player(s, p).graveyard), 20)
 
     possible? =
-      &(affordable?(s, p, card, with_x(mana, &1)) and
+      &(not prohibited?(s, p, card, &1) and affordable?(s, p, card, with_x(mana, &1)) and
           enough_targets?(s, p, x_targets(Card.targets(card), &1), id, card))
 
     # With `:any`, only whether there's one (the smallest).

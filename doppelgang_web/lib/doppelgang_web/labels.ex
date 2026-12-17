@@ -79,6 +79,10 @@ defmodule DoppelgangWeb.Labels do
       :top_or_bottom ->
         "Put #{name(objects(state), ctx.permanent)} on the top or the bottom of your library?"
 
+      :mutate ->
+        o = objects(state)
+        "Mutate #{name(o, ctx.spell)} over or under #{name(o, ctx.permanent)}?"
+
       :search ->
         "Search your library"
 
@@ -141,6 +145,12 @@ defmodule DoppelgangWeb.Labels do
 
       :decline when d.kind == :pay_life_or_tap ->
         {"Don't pay (it enters tapped)", nil}
+
+      :over when d.kind == :mutate ->
+        {"Over it (#{n.(d.context.spell)} on top)", nil}
+
+      :under when d.kind == :mutate ->
+        {"Under it (#{n.(d.context.permanent)} stays on top)", nil}
 
       :top when d.kind == :top_or_bottom ->
         {"On top", nil}
@@ -475,6 +485,9 @@ defmodule DoppelgangWeb.Labels do
 
         {:fizzle, name, _} ->
           {"#{name} fizzled", nil}
+
+        {:mutates, id} ->
+          {"#{name(o, id)} mutated", nil}
 
         {:sacrifice, p, name, _} ->
           {"#{you.(p)} sacrificed #{name}", p == @me}
