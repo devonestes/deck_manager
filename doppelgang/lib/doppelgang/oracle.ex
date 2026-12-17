@@ -1061,15 +1061,19 @@ defmodule Doppelgang.Oracle do
         {Map.merge(card, %{enters_tapped: true, enters_with: %{kind => number(n)}}), spell_text,
          tokens}
 
-      # "This land enters tapped unless you control three or more other Swamps."
+      # "This land enters tapped unless you control three or more other Swamps", "... two or
+      # fewer other lands" (fastlands), "... two or more other lands" (slowlands).
       match =
           Regex.run(
-            ~r/^~ enters tapped unless you control #{@number} or more other (\w+)s\.$/,
+            ~r/^~ enters tapped unless you control #{@number} or (more|fewer) other (\w+)s\.$/,
             line
           ) ->
-        [_, n, type] = match
-        type = land_type(type)
-        {Map.put(card, :enters_tapped, {:unless_other, number(n), type}), spell_text, tokens}
+        [_, n, more, type] = match
+        type = if type == "land", do: :land, else: land_type(type)
+        compare = if more == "more", do: :at_least, else: :at_most
+
+        {Map.put(card, :enters_tapped, {:unless_other, compare, number(n), type}), spell_text,
+         tokens}
 
       # 614.12: "As this enters, choose a color" (`Object.colour`).
       line in ["As ~ enters, choose a color.", "~ enters tapped. As it enters, choose a color."] ->

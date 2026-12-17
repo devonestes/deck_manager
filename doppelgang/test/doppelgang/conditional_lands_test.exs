@@ -1,0 +1,68 @@
+defmodule Doppelgang.ConditionalLandsTest do
+  use ExUnit.Case, async: true
+
+  import Doppelgang.Scenario
+
+  alias Doppelgang.{Card, State}
+  alias Doppelgang.Agents.Rules
+
+  defp main(s), do: pass_until(s, at(1, :main1))
+
+  defp named(s, name), do: Enum.find(s.battlefield, &(&1.card.name == name))
+
+  defp play(s, p, name) do
+    {land, s} = give(s, p, name)
+    s |> main() |> act!({:play_land, land})
+  end
+
+  defp rules_choice(s) do
+    decision = decision(s)
+    view = Doppelgang.view(s, decision.player)
+    {action, _} = Rules.choose(view, decision, Rules.init(decision.player, []))
+    assert action in decision.options
+    action
+  end
+
+  describe "enters tapped unless you control a number of other lands (614.1c)" do
+    test "a fastland reads as entering tapped with three or more other lands" do
+      assert Card.get("Blackcleave Cliffs").enters_tapped == {:unless_other, :at_most, 2, :land}
+      assert Card.get("Deathcap Glade").enters_tapped == {:unless_other, :at_least, 2, :land}
+    end
+
+    test "a fastland enters untapped with two other lands, tapped with three" do
+      {s, first, _} = start()
+      s = s |> lands(first, "Swamp", 2) |> play(first, "Blackcleave Cliffs")
+      refute named(s, "Blackcleave Cliffs").tapped
+
+      {s, first, _} = start()
+      s = s |> lands(first, "Swamp", 3) |> play(first, "Blackcleave Cliffs")
+      assert named(s, "Blackcleave Cliffs").tapped
+    end
+
+    test "a slowland enters tapped with one other land, untapped with two" do
+      {s, first, _} = start()
+      s = s |> lands(first, "Swamp", 1) |> play(first, "Deathcap Glade")
+      assert named(s, "Deathcap Glade").tapped
+
+      {s, first, _} = start()
+      s = s |> lands(first, "Swamp", 2) |> play(first, "Deathcap Glade")
+      refute named(s, "Deathcap Glade").tapped
+    end
+
+    test "only its controller's lands count" do
+      {s, first, second} = start()
+      s = s |> lands(second, "Swamp", 3) |> play(first, "Deathcap Glade")
+      assert named(s, "Deathcap Glade").tapped
+    end
+
+    test "the rule-based agent counts a slowland that would enter untapped as untapped" do
+      {s, first, _} = start()
+      s = State.update_player(s, first, &%{&1 | hand: []})
+      s = lands(s, first, "Swamp", 2)
+      {glade, s} = give(s, first, "Deathcap Glade")
+      assert State.enters_tapped?(s, first, Card.get("Deathcap Glade")) == false
+      {_knight, s} = give(s, first, "Youthful Knight")
+      assert rules_choice(main(s)) == {:play_land, glade}
+    end
+  end
+end

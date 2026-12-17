@@ -238,10 +238,22 @@ defmodule Doppelgang.State do
     {object, put(%{s | next_id: s.next_id + 1}, p, to, object, position)}
   end
 
-  defp enters_tapped?(s, p, %{enters_tapped: {:unless_other, n, type}}),
-    do: Enum.count(s.battlefield, &(&1.controller == p and type in &1.card.subtypes)) < n
+  @doc """
+  Whether `card` would enter the battlefield tapped under `p`'s control now (614.1c). Takes
+  the state or a player's view. The entering object isn't on the battlefield yet, so every
+  land counted is "other".
+  """
+  def enters_tapped?(s, p, %{enters_tapped: {:unless_other, compare, n, type}}) do
+    count =
+      Enum.count(s.battlefield, fn o ->
+        o.controller == p and
+          if(type == :land, do: Card.land?(o.card), else: type in o.card.subtypes)
+      end)
 
-  defp enters_tapped?(_s, _p, card), do: card.enters_tapped
+    if compare == :at_least, do: count < n, else: count > n
+  end
+
+  def enters_tapped?(_s, _p, card), do: card.enters_tapped
 
   defp take(s, _p, :stack, id) do
     {object, rest} = pop(s.stack, id)

@@ -1,1 +1,101 @@
 # On a Stick cards (on_a_stick_lands), laid out like priv/cards.txt.
+
+Blackcleave Cliffs
+Land
+This land enters tapped unless you control two or fewer other lands.
+{T}: Add {B} or {R}.
+
+Blooming Marsh
+Land
+This land enters tapped unless you control two or fewer other lands.
+{T}: Add {B} or {G}.
+
+Botanical Sanctum
+Land
+This land enters tapped unless you control two or fewer other lands.
+{T}: Add {G} or {U}.
+
+Concealed Courtyard
+Land
+This land enters tapped unless you control two or fewer other lands.
+{T}: Add {W} or {B}.
+
+Copperline Gorge
+Land
+This land enters tapped unless you control two or fewer other lands.
+{T}: Add {R} or {G}.
+
+Darkslick Shores
+Land
+This land enters tapped unless you control two or fewer other lands.
+{T}: Add {U} or {B}.
+
+Deathcap Glade
+Land
+This land enters tapped unless you control two or more other lands.
+{T}: Add {B} or {G}.
+
+Deserted Beach
+Land
+This land enters tapped unless you control two or more other lands.
+{T}: Add {W} or {U}.
+
+Dreamroot Cascade
+Land
+This land enters tapped unless you control two or more other lands.
+{T}: Add {G} or {U}.
+
+Haunted Ridge
+Land
+This land enters tapped unless you control two or more other lands.
+{T}: Add {B} or {R}.
+
+Inspiring Vantage
+Land
+This land enters tapped unless you control two or fewer other lands.
+{T}: Add {R} or {W}.
+
+Overgrown Farmland
+Land
+This land enters tapped unless you control two or more other lands.
+{T}: Add {G} or {W}.
+
+Razorverge Thicket
+Land
+This land enters tapped unless you control two or fewer other lands.
+{T}: Add {G} or {W}.
+
+Rockfall Vale
+Land
+This land enters tapped unless you control two or more other lands.
+{T}: Add {R} or {G}.
+
+Seachrome Coast
+Land
+This land enters tapped unless you control two or fewer other lands.
+{T}: Add {W} or {U}.
+
+Shattered Sanctum
+Land
+This land enters tapped unless you control two or more other lands.
+{T}: Add {W} or {B}.
+
+Shipwreck Marsh
+Land
+This land enters tapped unless you control two or more other lands.
+{T}: Add {U} or {B}.
+
+Spirebluff Canal
+Land
+This land enters tapped unless you control two or fewer other lands.
+{T}: Add {U} or {R}.
+
+Stormcarved Coast
+Land
+This land enters tapped unless you control two or more other lands.
+{T}: Add {U} or {R}.
+
+Sundown Pass
+Land
+This land enters tapped unless you control two or more other lands.
+{T}: Add {R} or {W}.

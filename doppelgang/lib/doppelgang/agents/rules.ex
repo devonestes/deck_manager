@@ -82,7 +82,7 @@ defmodule Doppelgang.Agents.Rules do
 
   @behaviour Doppelgang.Agent
 
-  alias Doppelgang.{Card, Characteristics, Combat, Decision, Knowledge, Object, Target}
+  alias Doppelgang.{Card, Characteristics, Combat, Decision, Knowledge, Object, State, Target}
   alias Doppelgang.Agents.{Consider, Fight, Spells}
 
   @impl true
@@ -558,7 +558,7 @@ defmodule Doppelgang.Agents.Rules do
         Enum.max_by(lands, fn land ->
           tempo =
             cond do
-              land.card.enters_tapped == false -> 1
+              not State.enters_tapped?(view, view.player, land.card) -> 1
               wanted? -> 0
               true -> 2
             end
