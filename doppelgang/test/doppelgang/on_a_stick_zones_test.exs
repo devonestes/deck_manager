@@ -382,4 +382,32 @@ defmodule Doppelgang.OnAStickZonesTest do
       assert life(s, first) == 18
     end
   end
+
+  describe "Salt Vampire" do
+    defp vampire_enters(opponent_card) do
+      {s, first, second} = start()
+      {bears, s} = give(s, second, opponent_card)
+      {vampire, s} = give(s, first, "Salt Vampire")
+      s = s |> lands(first, "Swamp", 2) |> main(first) |> cast(vampire) |> resolve()
+      %{kind: :target, options: [target]} = decision(s)
+      {s |> act!(target) |> resolve(), second, bears}
+    end
+
+    test "may exile a nonland card from the opponent's hand; they draw a card" do
+      {s, second, bears} = vampire_enters("Grizzly Bears")
+      assert %{kind: :may} = decision(s)
+      s = act!(s, :yes)
+      assert %{kind: :choose_discard, options: [{:choose, ^bears}]} = decision(s)
+      size = length(State.hand(s, second))
+      s = act!(s, {:choose, bears})
+      assert Enum.any?(State.player(s, second).exile, &(&1.card.name == "Grizzly Bears"))
+      assert length(State.hand(s, second)) == size
+    end
+
+    test "with no nonland card, nothing to choose and no draw" do
+      {s, second, _} = vampire_enters("Plains")
+      refute match?(%{kind: :may}, decision(s))
+      assert State.player(s, second).exile == []
+    end
+  end
 end

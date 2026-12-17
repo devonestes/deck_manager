@@ -2285,6 +2285,37 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # Duress: "You choose a noncreature, nonland card from it. That player discards that card."
+  # Salt Vampire: "You may choose a nonland card from it. If you do, that player exiles that
+  # card, then draws a card." The card chosen from the hand just revealed or looked at, and
+  # what that player does with it: `{:choose_from_hand, player, kind, :discard | :exile}`.
+  defp sentences(["you " <> choose = sentence, follow | rest], ctx)
+       when binary_part(choose, 0, 6) in ["choose", "may ch"] do
+    with [_, may, kinds] <-
+           Regex.run(~r/^(may )?choose an? ((?:non\w+(?:, )?)+) card from it$/, choose),
+         [_, verb | then] <-
+           Regex.run(
+             ~r/^(?:if you do, )?that player (discards|exiles) that card(?:, then (.+))?$/,
+             follow
+           ),
+         true <- may == "" == not String.starts_with?(follow, "if you do, ") do
+      known_kinds = %{"noncreature, nonland" => :noncreature_nonland, "nonland" => :nonland}
+      kind = known(known_kinds, kinds, "card kind")
+      action = if verb == "discards", do: :discard, else: :exile
+      choice = {:choose_from_hand, ctx.player, kind, action}
+      inner = sentences(Enum.map(then, &("that player " <> &1)), %{ctx | effects: []})
+
+      ctx =
+        if may == "",
+          do: %{inner | effects: ctx.effects ++ [choice | inner.effects]},
+          else: %{inner | effects: ctx.effects ++ [{:may, [choice], inner.effects, []}]}
+
+      sentences(rest, ctx)
+    else
+      _ -> sentences_plain([sentence, follow | rest], ctx)
+    end
+  end
+
   # A permission to play or cast the cards just exiled (601.3e, 305.2): "Exile the top two
   # cards of your library. Until the end of your next turn, you may play those cards." "You
   # may play that card this turn", "you may cast it until your next end step". Not an
@@ -2511,19 +2542,6 @@ defmodule Doppelgang.Oracle do
              rest,
            ctx
          )
-
-  # Duress: "You choose a noncreature, nonland card from it. That player discards that card."
-  defp sentences([choose, "that player discards that card" | rest], ctx) do
-    case Regex.run(~r/^you choose an? ((?:non\w+(?:, )?)+) card from it$/, choose) do
-      [_, kinds] ->
-        known_kinds = %{"noncreature, nonland" => :noncreature_nonland, "nonland" => :nonland}
-        kind = known(known_kinds, kinds, "card kind")
-        sentences(rest, emit(ctx, {:choose_discard, ctx.player, kind}))
-
-      nil ->
-        throw({:unsupported, choose})
-    end
-  end
 
   # 603.12: "When you do, ...", a reflexive triggered ability, which triggers as what came
   # before is done and chooses its own targets as it goes on the stack.
@@ -3088,6 +3106,11 @@ defmodule Doppelgang.Oracle do
       # spell face.
       text == "~ becomes prepared" ->
         emit(ctx, {:become_prepared, :source})
+
+      # "Look at target opponent's hand": with two players, they're the only other player
+      # who sees it, as when they reveal it.
+      match = Regex.run(~r/^look at (target opponent|target player)'s hand$/, text) ->
+        clause(Enum.at(match, 1) <> " reveals their hand", ctx)
 
       # "Exile the top two cards of your library".
       match = Regex.run(~r/^exile the top (?:card|#{@number} cards) of your library$/, text) ->

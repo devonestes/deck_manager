@@ -74,3 +74,8 @@ At the beginning of your upkeep, surveil 1. Then if there are three or more crea
 Reanimate {B}
 Sorcery
 Put target creature card from a graveyard onto the battlefield under your control. You lose life equal to that card's mana value.
+
+Salt Vampire {1}{B}
+Creature — Vampire Shapeshifter 2/2
+Lifelink
+When this creature enters, look at target opponent's hand. You may choose a nonland card from it. If you do, that player exiles that card, then draws a card.
