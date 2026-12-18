@@ -113,6 +113,92 @@ defmodule Doppelgang.Oracle.Trigger do
     end
   end
 
+  # Past tense to present, for events said to have happened.
+  @past %{
+    "died" => "dies",
+    "entered" => "enters",
+    "left" => "leaves",
+    "attacked" => "attacks",
+    "blocked" => "blocks",
+    "gained" => "gains",
+    "lost" => "loses",
+    "discarded" => "discards",
+    "drew" => "draws",
+    "sacrificed" => "sacrifices",
+    "cycled" => "cycles",
+    "scried" => "scries",
+    "surveilled" => "surveils",
+    "cast" => "casts"
+  }
+
+  # "Didn't attack": the bare verb after "didn't" or "haven't".
+  @presents %{"attack" => "attacks", "die" => "dies", "enter" => "enters"}
+
+  @doc """
+  An event said to have happened ("a creature died", "you've cast two or more spells",
+  "you haven't attacked", "an artifact entered the battlefield under your control"; the
+  words before "this turn"): `{:ok, events, negated, at_least}`, the events as `read/1`
+  gives them, whether it's said not to have happened, and how many times it must have.
+  """
+  @spec happened(String.t() | [Lexer.token()]) ::
+          {:ok, [term()], boolean(), pos_integer()} | :error
+  def happened(text) when is_binary(text), do: happened(Lexer.lex(text))
+
+  def happened(tokens) do
+    negated =
+      Enum.any?(tokens, &(&1 in [{:word, "haven't"}, {:word, "hasn't"}, {:word, "didn't"}]))
+
+    {at_least, tokens} = at_least(tokens, [])
+
+    tokens =
+      tokens
+      |> Enum.reject(&(&1 in [{:word, "haven't"}, {:word, "hasn't"}, {:word, "didn't"}]))
+      |> Enum.flat_map(fn
+        {:word, "you've"} ->
+          [{:word, "you"}]
+
+        {:word, w} when w in ["have", "has"] ->
+          []
+
+        {:word, w} when is_map_key(@past, w) ->
+          [{:word, @past[w]}]
+
+        {:word, w} = token ->
+          if Map.has_key?(@presents, w), do: [{:word, @presents[w]}], else: [token]
+
+        token ->
+          [token]
+      end)
+      |> under_your_control()
+
+    with {:ok, events} <- read(tokens), do: {:ok, events, negated, at_least}
+  end
+
+  # "Two or more spells": at least two of them; "one or more", one.
+  defp at_least([{:number, n}, {:word, "or"}, {:word, "more"} | rest], acc) when is_integer(n),
+    do: {n, Enum.reverse(acc, [{:word, "a"} | rest])}
+
+  defp at_least([token | rest], acc), do: at_least(rest, [token | acc])
+  defp at_least([], acc), do: {1, Enum.reverse(acc)}
+
+  # "A creature died under your control": one you controlled.
+  defp under_your_control(tokens) do
+    case Enum.split_while(tokens, &(&1 != {:word, "under"})) do
+      {before, [{:word, "under"}, {:word, "your"}, {:word, "control"} | after_]} ->
+        case Object.parse(before) do
+          {:ok, _object, verb} ->
+            subject = Enum.take(before, length(before) - length(verb))
+            subject ++ [{:word, "you"}, {:word, "control"}] ++ verb ++ after_
+
+          _ ->
+            tokens
+        end
+
+      _ ->
+        tokens
+    end
+  end
+
   @doc """
   The event of a delayed triggered ability that a resolving spell creates
   for the rest of the turn (603.7c), "whenever [event] this turn": the

@@ -193,6 +193,35 @@ defmodule Doppelgang.TriggersTest do
     assert life(s, first) == 25
   end
 
+  test "an event that happened this turn, so many times (603.4)" do
+    {:ok, card, _} =
+      Doppelgang.Oracle.parse("""
+      Tally Stone {2}
+      Artifact
+      At the beginning of your end step, if you've cast two or more spells this turn, you gain 3 life.
+      """)
+
+    tally = struct!(Doppelgang.Card, card)
+
+    play = fn spells ->
+      {s, first, _} = start()
+      {_tally, s} = put(s, first, "Phyrexian Arena", card: tally)
+      s = lands(s, first, "Forest", 4)
+
+      s =
+        Enum.reduce(1..spells//1, pass_until(s, at(1, :main1)), fn _, s ->
+          {bears, s} = give(s, first, "Grizzly Bears")
+          s |> cast(bears) |> resolve()
+        end)
+
+      s = pass_until(s, &(&1.turn == 1 and &1.step == :end and &1.priority != nil)) |> resolve()
+      life(s, first)
+    end
+
+    assert play.(1) == 20
+    assert play.(2) == 23
+  end
+
   describe "targets" do
     test "Gravedigger returns a creature card from its controller's graveyard" do
       {s, first, _, digger} = ready("Gravedigger", [{"Swamp", 4}])

@@ -40,18 +40,16 @@ defmodule Doppelgang.Condition do
       creature as it last existed
     * `{:subject_power_at_least, n}`: the creature the resolving triggered
       ability is about had power n or greater, as it last existed
-    * `:nonland_left_this_turn` (a nonland permanent left the battlefield),
-      `:warped_this_turn` (a spell was cast for its warp cost): void
-    * `:descended_this_turn` (701.58b), `:creature_died_this_turn` (morbid), `:you_attacked_this_turn` (raid),
-      `:opponent_lost_life_this_turn`, `:another_creature_entered_this_turn`,
-      `{:entered_this_turn, type}` (a permanent of that card type entered under
-      their control),
-      `:cast_noncreature_this_turn` ("you've cast a noncreature spell this turn")
+    * `{:happened, events, n}`: one of these events (`when:` terms of
+      `Doppelgang.Oracle.Trigger`) happened n times or more this turn ("a
+      creature died this turn", morbid; "you attacked this turn", raid; "a
+      nonland permanent left the battlefield this turn", void)
+    * `:warped_this_turn` (a spell was cast for its warp cost),
+      `:descended_this_turn` (701.58b)
     * `{:opponent_life_at_most, n}`: an opponent has n or less life
     * `:cast_in_your_main_phase`: the spell was cast during its controller's
       main phase (the object is the spell)
     * `{:opponent_lost_life_at_least, n}`: an opponent lost n or more life this turn
-    * `:cast_spell_this_turn`: they cast a spell this turn
     * `{:not, condition}`, `{:any_of, conditions}` (one of them holds)
 
   What happened "this turn" is read from the game's events since the turn
@@ -228,21 +226,16 @@ defmodule Doppelgang.Condition do
 
   def holds?(_game, :cast, _player, object), do: object != nil and object.cast
 
+  # Events of `Doppelgang.Oracle.Trigger` that happened this turn, n times or more ("a
+  # creature died this turn", "you've cast two or more spells this turn").
+  def holds?(game, {:happened, whens, n}, player, object),
+    do: Doppelgang.Triggers.happened(game, whens, player, object) >= n
+
   # The X its spell was cast with (107.3), "if X is 5 or more" (ravenous).
   def holds?(_game, {:x_at_least, n}, _player, object), do: object != nil and (object.x || 0) >= n
 
   def holds?(game, {:opponent_life_at_most, n}, player, _object),
     do: Enum.any?(game.order, &(&1 != player and game.players[&1].life <= n))
-
-  def holds?(game, :nonland_left_this_turn, _player, _object) do
-    game
-    |> this_turn()
-    |> Enum.any?(fn
-      {:dies, _, name, _} -> not Card.land?(Card.get_any(name))
-      {:leaves, _, name, _, _} -> not Card.land?(Card.get_any(name))
-      _ -> false
-    end)
-  end
 
   def holds?(game, :warped_this_turn, _player, _object),
     do: Enum.any?(this_turn(game), &match?({:cast_with, _, _, :warp}, &1))
@@ -278,52 +271,10 @@ defmodule Doppelgang.Condition do
   def holds?(game, :first_end_step, _player, _object),
     do: Enum.count(this_turn(game), &(&1 == {:step, :end})) == 1
 
-  def holds?(game, :discarded_this_turn, player, _object),
-    do: Enum.any?(this_turn(game), &match?({:discard, ^player, _, _}, &1))
-
   # 701.58b: a permanent card was put into the player's graveyard from anywhere (descend).
   def holds?(game, :descended_this_turn, player, _object) do
     Enum.any?(this_turn(game), fn
       {:graveyard_card, :enter, ^player, _from, name} -> Card.permanent?(Card.get_any(name))
-      _ -> false
-    end)
-  end
-
-  def holds?(game, :creature_died_this_turn, _player, _object),
-    do: Enum.any?(this_turn(game), &match?({:dies, _, _, _}, &1))
-
-  # The object is the ability's source, which doesn't count.
-  def holds?(game, :another_creature_entered_this_turn, player, object) do
-    source = object && object.id
-
-    Enum.any?(this_turn(game), fn
-      {kind, ^player, name, id} when kind in [:enters, :create_token, :put_onto_battlefield] ->
-        id != source and Card.creature?(Card.get_any(name))
-
-      _ ->
-        false
-    end)
-  end
-
-  def holds?(game, {:entered_this_turn, type}, player, _object) do
-    Enum.any?(this_turn(game), fn
-      {kind, ^player, name, _id} when kind in [:enters, :create_token, :put_onto_battlefield] ->
-        type in Card.get_any(name).types
-
-      _ ->
-        false
-    end)
-  end
-
-  def holds?(game, :you_attacked_this_turn, player, _object),
-    do: Enum.any?(this_turn(game), &match?({:attack, ^player, [_ | _]}, &1))
-
-  def holds?(game, :opponent_lost_life_this_turn, player, _object),
-    do: Enum.any?(this_turn(game), &lost_life?(&1, player))
-
-  def holds?(game, :cast_noncreature_this_turn, player, _object) do
-    Enum.any?(this_turn(game), fn
-      {:cast, ^player, name, _} -> not Card.creature?(Card.get_any(name))
       _ -> false
     end)
   end
@@ -335,9 +286,6 @@ defmodule Doppelgang.Condition do
     |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
     |> Enum.any?(fn {_, amounts} -> Enum.sum(amounts) >= n end)
   end
-
-  def holds?(game, :cast_spell_this_turn, player, _object),
-    do: Enum.any?(this_turn(game), &match?({:cast, ^player, _, _}, &1))
 
   # 505.1: a main phase; "your" main phase is during your turn.
   def holds?(game, :cast_in_your_main_phase, player, spell) do
@@ -351,15 +299,6 @@ defmodule Doppelgang.Condition do
 
     game.active == player and step in [:main1, :main2]
   end
-
-  defp lost_life?({:lose_life, p, n}, player), do: p != player and n > 0
-  defp lost_life?({:pay_life, p, n}, player), do: p != player and n > 0
-
-  defp lost_life?({kind, _source, {:player, p}, n}, player)
-       when kind in [:damage, :combat_damage],
-       do: p != player and n > 0
-
-  defp lost_life?(_event, _player), do: false
 
   # The life an opponent of `player` lost in an event, as `[{opponent, amount}]`.
   defp life_lost(event, player) do

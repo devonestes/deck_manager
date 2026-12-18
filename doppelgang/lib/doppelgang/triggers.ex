@@ -296,6 +296,38 @@ defmodule Doppelgang.Triggers do
 
   ## Events happening to objects and players: `{event, subject, opts}`
 
+  @doc """
+  How many times this turn one of the events `whens` (`when:` terms, `{event, subject,
+  opts}`) happened, as `player` sees it (and `source`, an object or nil: "another
+  creature"): "if a creature died this turn", "you've cast two or more spells this turn".
+  A permanent that has left since is as it last existed.
+  """
+  def happened(%State{} = s, whens, player, source) do
+    l = %{
+      id: source && source.id,
+      controller: player,
+      card: nil,
+      triggers: [],
+      attached_to: nil,
+      only_self: false
+    }
+
+    s
+    |> State.this_turn()
+    |> Enum.flat_map(&occurrences(s, &1))
+    |> Enum.map(&as_it_was(s, &1))
+    |> Enum.count(fn o -> Enum.any?(whens, &fires?(s, &1, o, l)) end)
+  end
+
+  defp as_it_was(s, %{object: nil, id: id} = occurrence) when id != nil do
+    case s.last_known do
+      %{^id => %{object: known}} -> %{occurrence | object: known}
+      _ -> occurrence
+    end
+  end
+
+  defp as_it_was(_s, occurrence), do: occurrence
+
   # Each permanent with a triggered ability on an event (`{event, subject, opts}`), as it
   # is now, looking for events.
   defp listeners(s) do

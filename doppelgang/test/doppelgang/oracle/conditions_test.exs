@@ -81,10 +81,12 @@ defmodule Doppelgang.Oracle.ConditionsTest do
              {:ok, {:opponent_lost_life_at_least, 3}}
 
     assert Conditions.read("an artifact entered the battlefield under your control this turn") ==
-             {:ok, {:entered_this_turn, :artifact}}
+             {:ok,
+              {:happened, [{:enters, {:permanent, [types: [:artifact], controller: :you]}, %{}}],
+               1}}
 
     assert Conditions.read("you haven't cast a spell this turn") ==
-             {:ok, {:not, :cast_spell_this_turn}}
+             {:ok, {:not, {:happened, [{:cast, {:spell, [controller: :you]}, %{}}], 1}}}
 
     assert Conditions.read("it's your turn") == {:ok, :your_turn}
     assert Conditions.read("X is 5 or more") == {:ok, {:x_at_least, 5}}
@@ -92,7 +94,32 @@ defmodule Doppelgang.Oracle.ConditionsTest do
 
   test "or" do
     assert Conditions.read("a creature died this turn or you attacked this turn") ==
-             {:ok, {:any_of, [:creature_died_this_turn, :you_attacked_this_turn]}}
+             {:ok,
+              {:any_of,
+               [
+                 {:happened, [{:dies, :creature, %{}}], 1},
+                 {:happened, [{:attacks, {:creature, [controller: :you]}, %{batch: true}}], 1}
+               ]}}
+  end
+
+  test "events that happened this turn, as many times, or not" do
+    happened = fn events, n -> {:ok, {:happened, events, n}} end
+    you = {:controller, :you}
+
+    assert Conditions.read("you gained life this turn") ==
+             happened.([{:gain_life, :you, %{}}], 1)
+
+    assert Conditions.read("you've cast two or more spells this turn") ==
+             happened.([{:cast, {:spell, [you]}, %{}}], 2)
+
+    assert Conditions.read("a creature died under your control this turn") ==
+             happened.([{:dies, {:creature, [you]}, %{}}], 1)
+
+    assert Conditions.read("you gained or lost life this turn") ==
+             happened.([{:gain_life, :you, %{}}, {:lose_life, :you, %{}}], 1)
+
+    assert Conditions.read("you didn't attack this turn") ==
+             {:ok, {:not, {:happened, [{:attacks, {:creature, [you]}, %{batch: true}}], 1}}}
   end
 
   test "a permanent with a keyword" do

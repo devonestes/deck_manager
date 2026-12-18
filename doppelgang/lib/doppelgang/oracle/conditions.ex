@@ -21,7 +21,7 @@ defmodule Doppelgang.Oracle.Conditions do
                  | mana-symbols "was spent to cast" ("it" | "~")
                  | "an opponent has" N "or less life"
                  | "an opponent lost" N "or more life this turn"
-                 | "a" type "entered the battlefield under your control this turn"
+                 | event "this turn"     (`Doppelgang.Oracle.Trigger.happened/1`)
                  | "X is" N "or more"
                  | ("its" | "~'s") ("offspring" | "squad" | "sneak") "cost was paid"
                  | "~ is attached to" object
@@ -34,9 +34,7 @@ defmodule Doppelgang.Oracle.Conditions do
   or :error.
   """
 
-  alias Doppelgang.Oracle.{Lexer, Object, Quantity, Words}
-
-  @type_atoms Map.values(Words.types())
+  alias Doppelgang.Oracle.{Lexer, Object, Quantity, Trigger}
 
   # Optional additional costs whose payment a permanent remembers (`Object.paid`).
   @states %{"tapped" => :tapped, "untapped" => :untapped, "saddled" => :saddled}
@@ -48,22 +46,10 @@ defmodule Doppelgang.Oracle.Conditions do
            {"you're the monarch", :monarch},
            {"it's your turn", :your_turn},
            {"you didn't cast it from your hand", :subject_not_cast_from_hand},
-           {"a creature died this turn", :creature_died_this_turn},
-           # Void.
-           {"a nonland permanent left the battlefield this turn", :nonland_left_this_turn},
            {"a spell was warped this turn", :warped_this_turn},
-           {"you attacked this turn", :you_attacked_this_turn},
            {"you descended this turn", :descended_this_turn},
-           {"you discarded a card this turn", :discarded_this_turn},
            {"it's the first end step of the turn", :first_end_step},
-           {"an opponent lost life this turn", :opponent_lost_life_this_turn},
-           {"you've cast a noncreature spell this turn", :cast_noncreature_this_turn},
-           {"you've cast a spell this turn", :cast_spell_this_turn},
-           {"you haven't cast a spell this turn", {:not, :cast_spell_this_turn}},
-           {"you didn't cast a spell this turn", {:not, :cast_spell_this_turn}},
            {"you cast ~ during your main phase", :cast_in_your_main_phase},
-           {"another creature entered the battlefield under your control this turn",
-            :another_creature_entered_this_turn},
            {"no creatures are on the battlefield", :no_creatures},
            {"you have the most life or are tied for most life", {:most_life, :you}},
            {"you control the creature with the greatest power or tied for the greatest power",
@@ -112,8 +98,26 @@ defmodule Doppelgang.Oracle.Conditions do
     Enum.find_value(@fixed, fn {prefix, term} ->
       if List.starts_with?(tokens, prefix),
         do: {:ok, term, Enum.drop(tokens, length(prefix))}
-    end) || clause_of(tokens)
+    end) || this_turn(tokens) || clause_of(tokens)
   end
+
+  # "A creature died this turn", "you've cast two or more spells this turn", "you haven't
+  # attacked this turn", "a nonland permanent left the battlefield this turn": events
+  # (`Doppelgang.Oracle.Trigger`) that happened this turn, `{:happened, events, n}` (one of
+  # them, n times or more).
+  defp this_turn(tokens) do
+    with i when i != nil <- this_turn_at(tokens, 0),
+         {:ok, events, negated, n} <- Trigger.happened(Enum.take(tokens, i)) do
+      term = {:happened, events, n}
+      {:ok, if(negated, do: {:not, term}, else: term), Enum.drop(tokens, i + 2)}
+    else
+      _ -> nil
+    end
+  end
+
+  defp this_turn_at([{:word, "this"}, {:word, "turn"} | _], i), do: i
+  defp this_turn_at([_ | rest], i), do: this_turn_at(rest, i + 1)
+  defp this_turn_at([], _i), do: nil
 
   # 603.10a: "if the creature had power 4 or greater", the one the ability triggered on, as
   # it last existed.
@@ -372,27 +376,6 @@ defmodule Doppelgang.Oracle.Conditions do
        ])
        when is_integer(n),
        do: {:ok, {:opponent_lost_life_at_least, n}, rest}
-
-  # "If an artifact entered the battlefield under your control this turn".
-  defp clause_of([{:word, a}, {:type, type} | rest])
-       when a in ["a", "an"] and type in @type_atoms do
-    case rest do
-      [
-        {:word, "entered"},
-        {:word, "the"},
-        {:word, "battlefield"},
-        {:word, "under"},
-        {:word, "your"},
-        {:word, "control"},
-        {:word, "this"},
-        {:word, "turn"} | rest
-      ] ->
-        {:ok, {:entered_this_turn, type}, rest}
-
-      _ ->
-        :error
-    end
-  end
 
   # 107.3: the X its spell was cast with ("if X is 5 or more").
   defp clause_of([

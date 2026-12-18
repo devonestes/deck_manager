@@ -47,7 +47,9 @@ defmodule Doppelgang.Oracle.QuantityTest do
              {:ok, {:graveyard_cards, [:creature]}}
 
     assert Quantity.read("the number of opponents you attacked this turn") ==
-             {:ok, {:if, :you_attacked_this_turn, 1}}
+             {:ok,
+              {:if, {:happened, [{:attacks, {:creature, [controller: :you]}, %{batch: true}}], 1},
+               1}}
   end
 
   test "for each" do

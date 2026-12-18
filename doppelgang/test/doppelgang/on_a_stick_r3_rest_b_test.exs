@@ -54,7 +54,7 @@ defmodule Doppelgang.OnAStickR3RestBTest do
   describe "Teysa, Opulent Oligarch" do
     test "investigating for each opponent who lost life this turn creates that many Clues" do
       assert Quantity.each("for each opponent who lost life this turn") ==
-               {:ok, {:if, :opponent_lost_life_this_turn, 1}}
+               {:ok, {:if, {:happened, [{:lose_life, :opponent, %{}}], 1}, 1}}
 
       {card, _} =
         parse!("""
@@ -66,7 +66,8 @@ defmodule Doppelgang.OnAStickR3RestBTest do
       assert [
                %{
                  effects: [
-                   {:create_tokens, {:amount, {:if, :opponent_lost_life_this_turn, 1}}, "Clue"}
+                   {:create_tokens,
+                    {:amount, {:if, {:happened, [{:lose_life, :opponent, %{}}], 1}, 1}}, "Clue"}
                  ]
                }
              ] =

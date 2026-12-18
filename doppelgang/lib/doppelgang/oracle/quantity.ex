@@ -29,9 +29,8 @@ defmodule Doppelgang.Oracle.Quantity do
       `:source_power`, `:source_mana_value`, `:sacrificed_power` (the creature sacrificed for "you
       may sacrifice ... If you do")
     * `{:source_counters, kind | :any}`: counters on the ability's source
-    * `{:if, :you_attacked_this_turn, 1}`: opponents you attacked (with two
-      players, one if you attacked); `{:if, :opponent_lost_life_this_turn, 1}`
-      opponents who lost life this turn
+    * `{:if, {:happened, ...}, 1}`: opponents you attacked (with two
+      players, one if you attacked), or opponents who lost life this turn
     * `{:graveyard_cards, types | :any}`, `{:hand_cards, :any}`: cards of
       those types in that zone of yours; `{:all_graveyard_cards, types}` in
       every player's graveyard
@@ -49,7 +48,7 @@ defmodule Doppelgang.Oracle.Quantity do
   things.
   """
 
-  alias Doppelgang.Oracle.{Lexer, Object, Words}
+  alias Doppelgang.Oracle.{Lexer, Object, Trigger, Words}
 
   # Optional additional costs that may be paid any number of times (`Object.paid`).
   @paid_costs %{"squad" => :squad}
@@ -196,7 +195,7 @@ defmodule Doppelgang.Oracle.Quantity do
         {:word, "this"},
         {:word, "turn"} | rest
       ]),
-      do: {:ok, {:if, :you_attacked_this_turn, 1}, rest}
+      do: {:ok, {:if, happened("you attacked"), 1}, rest}
 
   # With two players, the opponent if they lost life this turn.
   def count([
@@ -208,7 +207,7 @@ defmodule Doppelgang.Oracle.Quantity do
         {:word, "turn"} | rest
       ])
       when opponent in [{:noun, :opponent}, {:plural, {:noun, :opponent}}],
-      do: {:ok, {:if, :opponent_lost_life_this_turn, 1}, rest}
+      do: {:ok, {:if, happened("an opponent lost life"), 1}, rest}
 
   def count(tokens) do
     with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(tokens) do
@@ -320,5 +319,11 @@ defmodule Doppelgang.Oracle.Quantity do
       {_, :error} ->
         :error
     end
+  end
+
+  # An event that happened this turn (`Doppelgang.Oracle.Conditions`).
+  defp happened(text) do
+    {:ok, events, false, n} = Trigger.happened(text)
+    {:happened, events, n}
   end
 end
