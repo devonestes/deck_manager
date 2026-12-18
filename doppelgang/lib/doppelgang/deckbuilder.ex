@@ -20,7 +20,7 @@ defmodule Doppelgang.Deckbuilder do
   that fetches basics, Treasure makers) count half a source.
   """
 
-  alias Doppelgang.{Card, Cube}
+  alias Doppelgang.{Card, Cube, SynergyModel}
 
   @colours [:W, :U, :B, :R, :G]
   @basics %{W: "Plains", U: "Island", B: "Swamp", R: "Mountain", G: "Forest"}
@@ -38,13 +38,19 @@ defmodule Doppelgang.Deckbuilder do
   Builds a deck from `pool` (`Doppelgang.Card`s). Returns `%{colours: [..],
   spells: [card], lands: [card], basics: %{"Island" => n}}`; `decklist/1`
   gives its card names.
+
+  With `synergy:` (`%{vectors: %{name => vector}, scale: float}`, as
+  `Doppelgang.Draft.run/2` takes it) spells are chosen one at a time, each the
+  best by its value plus its synergy with those already chosen, and a deck's
+  synergy (over each pair of its spells) counts towards its colours' score.
   """
-  def build(pool, values) do
+  def build(pool, values, opts \\ []) do
+    synergy = opts[:synergy]
     {spells_pool, lands_pool} = Enum.split_with(pool, &(not Cube.land?(&1)))
 
     1..5
     |> Enum.flat_map(&combinations(@colours, &1))
-    |> Enum.map(&candidate(&1, spells_pool, lands_pool, values))
+    |> Enum.map(&candidate(&1, spells_pool, lands_pool, values, synergy))
     |> Enum.max_by(& &1.score)
     |> Map.drop([:score, :sources])
   end
@@ -66,17 +72,29 @@ defmodule Doppelgang.Deckbuilder do
 
   # Choose spells by raw value, build the mana, then re-choose by castable value a couple
   # of times so spells and mana settle on each other.
-  defp candidate(colours, spells_pool, lands_pool, values) do
+  defp candidate(colours, spells_pool, lands_pool, values, synergy) do
     playable = Enum.filter(spells_pool, fn c -> Enum.all?(Card.colours(c), &(&1 in colours)) end)
-    first = mana(choose_spells(playable, values), colours, lands_pool, values)
+    first = mana(choose_spells(playable, values, synergy), colours, lands_pool, values, synergy)
 
     Enum.reduce(1..2, first, fn _, build ->
       castable = Map.new(playable, &{&1.name, castable_value(&1, build.sources, values)})
-      mana(choose_spells(playable, castable), colours, lands_pool, values)
+      mana(choose_spells(playable, castable, synergy), colours, lands_pool, values, synergy)
     end)
   end
 
-  defp mana(spells, colours, lands_pool, values) do
+  # The synergy over each pair of `spells`, ½(|Σv|² − Σ|v|²), scaled.
+  defp synergy_of(_spells, nil), do: 0.0
+
+  defp synergy_of(spells, %{vectors: vectors, scale: scale}) do
+    sum = SynergyModel.sum(vectors, spells)
+
+    squares =
+      spells |> Enum.map(&SynergyModel.dot(vectors[&1.name], vectors[&1.name])) |> Enum.sum()
+
+    scale * 0.5 * (SynergyModel.dot(sum, sum) - squares)
+  end
+
+  defp mana(spells, colours, lands_pool, values, synergy) do
     # Judge (and label) the colours the spells actually use, so {U,B,R} that only plays
     # blue and black cards is a two-colour deck.
     used = Enum.filter(colours, fn c -> Enum.any?(spells, &(c in Card.colours(&1))) end)
@@ -97,7 +115,7 @@ defmodule Doppelgang.Deckbuilder do
         basics
         |> Enum.reject(fn {_, n} -> n == 0 end)
         |> Map.new(fn {c, n} -> {@basics[c], n} end),
-      score: value - @colour_cost[length(used)]
+      score: value + synergy_of(spells, synergy) - @colour_cost[length(used)]
     }
   end
 
@@ -178,11 +196,28 @@ defmodule Doppelgang.Deckbuilder do
   defp payable_with({:phyrexian, colour}), do: payable_with(colour)
   defp payable_with(_symbol), do: []
 
-  # Best 23 by value, then swap the weakest noncreatures for the best unused creatures
+  defp best_spells(playable, values, nil) do
+    playable |> Enum.sort_by(&Map.get(values, &1.name, 0.0), :desc) |> Enum.split(@spells)
+  end
+
+  # One at a time, the best by value plus synergy with those chosen so far.
+  defp best_spells(playable, values, %{vectors: vectors, scale: scale}) do
+    Enum.reduce(1..min(@spells, length(playable))//1, {[], playable}, fn _, {chosen, left} ->
+      sum = SynergyModel.sum(vectors, chosen)
+
+      best =
+        Enum.max_by(left, fn card ->
+          Map.get(values, card.name, 0.0) + scale * SynergyModel.dot(vectors[card.name], sum)
+        end)
+
+      {chosen ++ [best], List.delete(left, best)}
+    end)
+  end
+
+  # Best 23 by value (and synergy), then swap the weakest noncreatures for the best unused creatures
   # until the deck has enough bodies to block and attack with.
-  defp choose_spells(playable, values) do
-    sorted = Enum.sort_by(playable, &Map.get(values, &1.name, 0.0), :desc)
-    {chosen, rest} = Enum.split(sorted, @spells)
+  defp choose_spells(playable, values, synergy) do
+    {chosen, rest} = best_spells(playable, values, synergy)
     spare_creatures = Enum.filter(rest, &Cube.creature?/1)
     short = @min_creatures - Enum.count(chosen, &Cube.creature?/1)
     swaps = min(max(short, 0), length(spare_creatures))

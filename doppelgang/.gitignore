@@ -25,3 +25,4 @@ doppelgang-*.tar
 # Temporary files, for example, from tests.
 /tmp/
 /priv/deck_data/
+/priv/deck_data_on_a_stick/

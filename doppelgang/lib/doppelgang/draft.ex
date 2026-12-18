@@ -18,7 +18,7 @@ defmodule Doppelgang.Draft do
   process's), so a draft can be replayed exactly.
   """
 
-  alias Doppelgang.{Card, Cube}
+  alias Doppelgang.{Card, Cube, SynergyModel}
 
   # With the learned ratings (Rating.values/1), whole pods drafting with 2.0 built decks that
   # beat pods with 1.0 54.1% ± 1.0 (2,560 games), and twice as many of them two colours.
@@ -47,6 +47,10 @@ defmodule Doppelgang.Draft do
   fit bonus and penalties of `pick/6`; default 2.0),
   `:signals` (how much bots lean towards cards in colours their packs show
   open while choosing their colours; default 0.0, none),
+  `:synergy` (`%{vectors: %{name => vector}, scale: float}`, cards'
+  vectors from `Doppelgang.SynergyModel.vectors/2`: each pick also weighs a
+  card's synergy with the cards already drafted, `pick/6`; default none) and
+  `:seat_synergy` (`%{seat => synergy}`, as `:seat_values`),
   `:seats` (8), `:rounds` (3), `:pack_size` (15), `:noise` (0.25).
   """
   def run(cards, opts) do
@@ -63,6 +67,8 @@ defmodule Doppelgang.Draft do
 
     values = Map.new(0..(seats - 1), &{&1, Map.get(seat_values, &1, default)})
     shares = Map.new(values, fn {seat, v} -> {seat, shares(cards, v)} end)
+    seat_synergy = Keyword.get(opts, :seat_synergy, %{})
+    synergy = Map.new(0..(seats - 1), &{&1, Map.get(seat_synergy, &1, opts[:synergy])})
 
     noise = Keyword.get(opts, :noise, 0.25)
     rng = :rand.seed_s(:exsss, {Keyword.fetch!(opts, :seed), 81, 1993})
@@ -90,7 +96,8 @@ defmodule Doppelgang.Draft do
       |> Enum.with_index()
       |> Enum.reduce({{pools, reads}, rng}, fn {round_packs, round}, {seen, rng} ->
         direction = if rem(round, 2) == 0, do: 1, else: -1
-        draft_round(round_packs, seen, direction, {values, shares, style, pack_size}, noise, rng)
+        setup = {values, shares, style, pack_size, synergy}
+        draft_round(round_packs, seen, direction, setup, noise, rng)
       end)
 
     Enum.map(0..(seats - 1), fn seat ->
@@ -101,7 +108,7 @@ defmodule Doppelgang.Draft do
   # `packs` is indexed by the seat holding it, `values` by seat. Pools are kept newest pick
   # first while drafting; `reads` are each seat's signals so far (`read/5`).
   defp draft_round(packs, {pools, reads}, direction, setup, noise, rng) do
-    {values, shares, style, pack_size} = setup
+    {values, shares, style, pack_size, synergy} = setup
 
     if Enum.all?(packs, &(&1 == [])) do
       {{pools, reads}, rng}
@@ -111,7 +118,7 @@ defmodule Doppelgang.Draft do
         |> Enum.with_index()
         |> Enum.reduce({{[], pools, reads}, rng}, fn {pack, seat}, {{held, pools, reads}, rng} ->
           read = read(reads[seat], pack, values[seat], shares[seat], pack_size)
-          opts = [{:openness, openness(read)} | style]
+          opts = [openness: openness(read), synergy: synergy[seat]] ++ style
           {card, rng} = pick(pack, pools[seat], values[seat], noise, rng, opts)
 
           {{[List.delete(pack, card) | held], Map.update!(pools, seat, &[card | &1]),
@@ -189,6 +196,12 @@ defmodule Doppelgang.Draft do
   pool) a small penalty, and other off-colour cards a big one. Lands are
   never penalized; they're worth more the more of the bot's colours they
   make.
+
+  With `:synergy` (see `run/2`), each card also gets its synergy with the
+  cards already drafted that fit the bot's colours (`scale` times the dot
+  product of its vector with theirs summed): what it would add to a deck of
+  them, as a card that cares about counters is worth more to a pool of cards
+  that put them.
   """
   def pick(pack, pool, values, noise, rng, opts \\ []) do
     commitment = Keyword.get(opts, :commitment, @commitment)
@@ -207,15 +220,27 @@ defmodule Doppelgang.Draft do
       |> min(1.0)
       |> Kernel.*(commitment)
 
+    together = together(opts[:synergy], pool, main, splash)
+
     {scored, rng} =
       Enum.map_reduce(pack, rng, fn card, rng ->
         {r, rng} = :rand.normal_s(rng)
 
         {{Map.get(values, card.name, 0.0) + fit(card, main, splash, commit) +
-            signals * signal(card, open) + noise * r, card}, rng}
+            signals * signal(card, open) + together.(card) + noise * r, card}, rng}
       end)
 
     {scored |> Enum.max_by(&elem(&1, 0)) |> elem(1), rng}
+  end
+
+  # A card's synergy with the pool's cards in the bot's colours (all of them, before it
+  # has any): `fn card -> bonus end`.
+  defp together(nil, _pool, _main, _splash), do: fn _ -> 0.0 end
+
+  defp together(%{vectors: vectors, scale: scale}, pool, main, splash) do
+    fits = fn card -> Enum.all?(Cube.colours(card), &(&1 in main or &1 in splash)) end
+    sum = SynergyModel.sum(vectors, if(main == [], do: pool, else: Enum.filter(pool, fits)))
+    fn card -> scale * SynergyModel.dot(vectors[card.name], sum) end
   end
 
   # How open a card's colours have looked, on average (0 for colourless cards and lands).
