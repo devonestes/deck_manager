@@ -9,9 +9,14 @@ defmodule Doppelgang.Value do
   untapped lands, creatures on the battlefield (how many, their power and
   toughness as they are now, how many are untapped, what they're worth by
   their keywords, power the other side can't block, lifelink), permanents
-  with abilities, what's left in the library, what they could cast right
-  now, and whether their burn and creatures add up to lethal; plus whose
-  turn it is and the turn number.
+  with abilities, their planeswalkers' loyalty, what's left in the library,
+  what they could cast right now, and whether their burn and creatures add up
+  to lethal; plus whose turn it is and the turn number.
+
+  Removal that comes on creatures and other permanents (`Doppelgang.Card.does/1`:
+  a creature that destroys a creature as it enters) is counted in hand and in
+  the library too, apart from removal spells, so cubes whose removal comes on
+  creatures don't look like cubes without any.
 
   Features describe what cards do, never which cards they are, so a model
   trained on some decks judges positions with any card the engine knows.
@@ -55,6 +60,9 @@ defmodule Doppelgang.Value do
     "evasive power",
     "lifelink power",
     "permanents with abilities",
+    "planeswalker loyalty",
+    "removal on permanents in hand",
+    "removal on permanents left in library",
     "removal left in library",
     "creatures left in library",
     "cards left in library",
@@ -127,6 +135,13 @@ defmodule Doppelgang.Value do
         |> Enum.map(&max(Characteristics.power(state, &1), 0))
         |> Enum.sum(),
       with_abilities: Enum.count(others, &abilities?(&1.card)),
+      loyalty:
+        others
+        |> Enum.filter(&(:planeswalker in &1.card.types))
+        |> Enum.map(&Map.get(&1.counters, :loyalty, 0))
+        |> Enum.sum(),
+      removal_on_permanents: removal_on_permanents(player.hand),
+      removal_on_permanents_left: removal_on_permanents(player.library),
       library: library,
       library_size: length(player.library),
       hidden: roles(player.hand ++ player.library),
@@ -143,6 +158,30 @@ defmodule Doppelgang.Value do
     do: card.triggers != [] or Enum.any?(card.abilities, &(&1.kind == :activated))
 
   defp removal(hand), do: for(o <- hand, Card.role(o.card) in [:burn, :removal], do: o.card)
+
+  # Creatures and other permanents that remove or burn something (as they enter, when they
+  # attack, for a cost).
+  defp removal_on_permanents(objects) do
+    Enum.count(objects, fn o ->
+      Card.role(o.card) not in [:burn, :removal] and
+        Enum.any?(does(o.card), &(&1 in [:burn, :removal]))
+    end)
+  end
+
+  # `Card.does/1` by name, worked out once: positions are measured very often.
+  defp does(card) do
+    key = {__MODULE__, :does, card.name}
+
+    case :persistent_term.get(key, nil) do
+      nil ->
+        roles = Card.does(card)
+        :persistent_term.put(key, roles)
+        roles
+
+      roles ->
+        roles
+    end
+  end
 
   # How many of these spells the untapped lands could pay for, cheapest first, one colour
   # symbol at a time.
@@ -219,6 +258,9 @@ defmodule Doppelgang.Value do
       side.evasive,
       side.lifelink,
       side.with_abilities,
+      side.loyalty,
+      side.removal_on_permanents,
+      side.removal_on_permanents_left,
       side.library.burn + side.library.removal,
       side.library.creature,
       side.library_size,
@@ -392,6 +434,12 @@ defmodule Doppelgang.Value do
   chosen set of features (`:columns` of `all_names/0`), or one fitted on
   `features/2` alone.
   """
+  # A model fitted on some of `features/2` (an older one): its features, picked by name.
+  def chance(%{picks: picks} = model, %State{} = state, me) do
+    all = List.to_tuple(features(state, me))
+    predict(model, Enum.map(picks, &elem(all, &1)))
+  end
+
   def chance(%{columns: columns} = model, %State{} = state, me) do
     all = List.to_tuple(all_features(state, me))
     predict(model, Enum.map(columns, &elem(all, &1)))
@@ -490,6 +538,7 @@ defmodule Doppelgang.Value do
   """
   def evaluate(model, %{x: _} = packed) do
     {x, y} = tensors(packed)
+    x = for_model(model, x)
 
     p =
       case model do
@@ -503,6 +552,20 @@ defmodule Doppelgang.Value do
   def evaluate(model, rows) do
     score(for {x, won?} <- rows, do: {predict(model, x), if(won?, do: 1.0, else: 0.0)})
   end
+
+  @doc """
+  Rows of `features/2` (a tensor, one row a position) as `model` takes them:
+  for a model fitted on some of them (an older one), its columns, found by name.
+  """
+  def for_model(%{names: @names}, x), do: x
+  def for_model(%{names: @all_names}, x), do: x
+
+  def for_model(%{names: names}, x) do
+    index = @names |> Enum.with_index() |> Map.new()
+    Nx.take(x, Nx.tensor(Enum.map(names, &Map.fetch!(index, &1))), axis: 1)
+  end
+
+  def for_model(_model, x), do: x
 
   defp score(scored) do
     n = length(scored)
@@ -549,10 +612,31 @@ defmodule Doppelgang.Value do
     File.write!(path, :erlang.term_to_binary(model))
   end
 
-  @doc "Loads the saved model (or the one at `path`)."
+  @doc """
+  Loads the saved model (or the one at `path`). A model fitted on other
+  features than today's `features/2` (an older one) gets those it was fitted
+  on, found by name: `:picks` of `names/0`, or if it needs others, `:columns`
+  of `all_names/0`.
+  """
   def load(path \\ nil) do
     ((path && to_string(path)) || Path.join(:code.priv_dir(:doppelgang), "value_model.etf"))
     |> File.read!()
     |> :erlang.binary_to_term()
+    |> columns()
   end
+
+  defp columns(%{columns: _} = model), do: model
+  defp columns(%{names: @names} = model), do: model
+
+  defp columns(%{names: names} = model) do
+    if Enum.all?(names, &(&1 in @names)) do
+      index = @names |> Enum.with_index() |> Map.new()
+      Map.put(model, :picks, Enum.map(names, &Map.fetch!(index, &1)))
+    else
+      index = @all_names |> Enum.with_index() |> Map.new()
+      Map.put(model, :columns, Enum.map(names, &Map.fetch!(index, &1)))
+    end
+  end
+
+  defp columns(model), do: model
 end

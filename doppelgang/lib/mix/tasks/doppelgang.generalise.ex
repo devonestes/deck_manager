@@ -467,7 +467,7 @@ defmodule Mix.Tasks.Doppelgang.Generalise do
   end
 
   defp value_net(drafts, quarter, model) do
-    if Map.get(model, :names) != Value.names() or Map.has_key?(model, :columns) do
+    if Map.has_key?(model, :columns) do
       [{"value net", "skipped", "the saved model wasn't fitted on Value.features/2"}]
     else
       # One pass: the saved model on every draft's positions, keeping the quarter to refit on.
@@ -547,6 +547,7 @@ defmodule Mix.Tasks.Doppelgang.Generalise do
 
   defp predictions(model, %{x: x, y: y, n: n}) do
     t = x |> Nx.from_binary(:f32) |> Nx.reshape({n, div(byte_size(x), 4 * n)})
+    t = Value.for_model(model, t)
 
     p =
       case model do

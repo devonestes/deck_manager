@@ -33,6 +33,17 @@ defmodule Mix.Tasks.Doppelgang.Value do
   logistic model on the same positions too, to compare them on the held-out
   games.
 
+  `--decks-from DIR,DIR` plays instead between drafted decks saved by
+  `mix doppelgang.deck_data` (one cube a folder, e.g.
+  `priv/deck_data,priv/deck_data_on_a_stick`): game `i` takes two decks of
+  one draft from folder `i` mod the number of folders. Whole drafts are held
+  out (seeds ending in 0 test, in 1 choose the network's epoch), and the
+  held-out games are also judged folder by folder.
+
+  `--compare PATH` judges that model (the saved one, say) on the same
+  held-out games, to compare: an older model is given the features it was
+  fitted on, by name.
+
   `--random` (default 0.5) is the share of games played instead between
   random decks from the whole card pool (`Doppelgang.Decks.random/2`), so
   the model sees every card the engine knows, not just the ten decks'.
@@ -67,7 +78,9 @@ defmodule Mix.Tasks.Doppelgang.Value do
     table_games: :string,
     table_weight: :integer,
     features: :string,
-    agent_model: :string
+    agent_model: :string,
+    decks_from: :string,
+    compare: :string
   ]
 
   @impl Mix.Task
@@ -87,21 +100,23 @@ defmodule Mix.Tasks.Doppelgang.Value do
     measure = if all?, do: &Value.all_features/2, else: &Value.features/2
     agent_opts = if m = opts[:agent_model], do: [consider_model: m], else: []
 
+    source = source(opts[:decks_from], pairings, random)
+
     {micros, by_game} =
       :timer.tc(fn ->
         1..games
         |> Task.async_stream(
-          &{&1, positions(pairings, seed + &1, every, explore, random, measure, agent_opts)},
+          fn i ->
+            {decks, fold} = source.(seed + i)
+            {fold, positions(decks, seed + i, every, explore, measure, agent_opts)}
+          end,
           max_concurrency: Keyword.get(opts, :workers, 4),
           timeout: :infinity
         )
         |> Enum.map(fn {:ok, result} -> result end)
       end)
 
-    # Games cycle through the pairings, so hold out whole rounds of them: every
-    # pairing appears in both sets.
-    rounds = length(pairings)
-    {test, train} = Enum.split_with(by_game, fn {i, _} -> rem(div(i, rounds), 5) == 0 end)
+    {test, train} = Enum.split_with(by_game, fn {{_, fold}, _} -> fold == :test end)
     table = table_rows(opts[:table_games], Keyword.get(opts, :table_weight, 1), measure)
     train_rows = Value.join(Enum.map(train, &elem(&1, 1)) ++ [table])
     test_rows = Value.join(Enum.map(test, &elem(&1, 1)))
@@ -115,8 +130,8 @@ defmodule Mix.Tasks.Doppelgang.Value do
     {micros, model} =
       case Keyword.get(opts, :model, "logistic") do
         "mlp" ->
-          # A tenth of the training games (whole games) chooses the network's epoch.
-          {held, fit} = Enum.split_with(train, fn {i, _} -> rem(div(i, rounds), 10) == 1 end)
+          # Some of the training games (whole games) choose the network's epoch.
+          {held, fit} = Enum.split_with(train, fn {{_, fold}, _} -> fold == :held end)
           held_rows = Value.join(Enum.map(held, &elem(&1, 1)))
           fit_rows = Value.join(Enum.map(fit, &elem(&1, 1)) ++ [table])
 
@@ -149,6 +164,26 @@ defmodule Mix.Tasks.Doppelgang.Value do
       """)
     end
 
+    compare = if path = opts[:compare], do: [{"compared: #{path}", read(path)}], else: []
+
+    for {label, m} <- [{"this model", model} | compare] do
+      if compare != [] do
+        e = Value.evaluate(m, test_rows)
+
+        info(
+          "  #{label}: held-out log loss #{r(e.log_loss)}, picks the winner #{round(100 * e.accuracy)}%"
+        )
+      end
+
+      for {name, games} <- Enum.group_by(test, fn {{name, _}, _} -> name end), name != nil do
+        e = Value.evaluate(m, Value.join(Enum.map(games, &elem(&1, 1))))
+
+        info(
+          "    #{name}: log loss #{r(e.log_loss)}, picks the winner #{round(100 * e.accuracy)}% (#{length(games)} games)"
+        )
+      end
+    end
+
     info("\nCalibration on held-out games (predicted → actual, positions):")
 
     for {p, y, n} <- Value.evaluate(model, test_rows).calibration do
@@ -174,16 +209,73 @@ defmodule Mix.Tasks.Doppelgang.Value do
     info("\nsaved #{out}")
   end
 
-  # Features and outcome for both players at every `every`th finished exchange.
-  defp positions(pairings, seed, every, explore, random, measure, agent_opts) do
-    decks =
-      if :erlang.phash2({seed, :random}, 1_000_000) < random * 1_000_000 do
-        [elem(Decks.random(seed), 1), elem(Decks.random(seed + 1_000_000), 1)]
-      else
-        {a, b} = Enum.at(pairings, rem(seed, length(pairings)))
-        [Decks.get(a), Decks.get(b)]
-      end
+  # Game `seed`'s decks and which set it's in: `{{source, fold}, ...}`, the fold
+  # `:test`, `:held` (chooses the network's epoch) or `:train`.
+  defp source(nil, pairings, random) do
+    # Games cycle through the pairings, so hold out whole rounds of them: every pairing
+    # appears in each set.
+    rounds = length(pairings)
 
+    fn seed ->
+      decks =
+        if :erlang.phash2({seed, :random}, 1_000_000) < random * 1_000_000 do
+          [elem(Decks.random(seed), 1), elem(Decks.random(seed + 1_000_000), 1)]
+        else
+          {a, b} = Enum.at(pairings, rem(seed, length(pairings)))
+          [Decks.get(a), Decks.get(b)]
+        end
+
+      fold =
+        cond do
+          rem(div(seed, rounds), 5) == 0 -> :test
+          rem(div(seed, rounds), 10) == 1 -> :held
+          true -> :train
+        end
+
+      {decks, {nil, fold}}
+    end
+  end
+
+  defp source(dirs, _pairings, _random) do
+    dirs =
+      for dir <- String.split(dirs, ",") do
+        files = dir |> File.ls!() |> Enum.filter(&String.ends_with?(&1, ".etf")) |> Enum.sort()
+        {dir, List.to_tuple(files)}
+      end
+      |> List.to_tuple()
+
+    fn seed ->
+      {dir, files} = elem(dirs, rem(seed, tuple_size(dirs)))
+      file = elem(files, :erlang.phash2({seed, :draft}, tuple_size(files)))
+      draft = dir |> Path.join(file) |> File.read!() |> :erlang.binary_to_term()
+      n = length(draft.decks)
+      a = :erlang.phash2({seed, :a}, n)
+      b = rem(a + 1 + :erlang.phash2({seed, :b}, n - 1), n)
+      decks = [Enum.at(draft.decks, a).cards, Enum.at(draft.decks, b).cards]
+
+      fold =
+        case rem(draft.seed, 10) do
+          0 -> :test
+          1 -> :held
+          _ -> :train
+        end
+
+      {decks, {Path.basename(dir), fold}}
+    end
+  end
+
+  # Features and outcome for both players at every `every`th finished exchange; none from
+  # a game the engine can't finish (it raises), which says why, so one bug doesn't stop a
+  # long run.
+  defp positions(decks, seed, every, explore, measure, agent_opts) do
+    played(decks, seed, every, explore, measure, agent_opts)
+  rescue
+    e ->
+      info("game #{seed} raised: #{e |> Exception.message() |> String.slice(0, 300)}")
+      Value.pack([])
+  end
+
+  defp played(decks, seed, every, explore, measure, agent_opts) do
     state = Doppelgang.new(decks, seed: seed)
 
     agents =
