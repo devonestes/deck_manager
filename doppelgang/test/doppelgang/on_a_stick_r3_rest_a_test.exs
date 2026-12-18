@@ -1178,6 +1178,23 @@ defmodule Doppelgang.OnAStickR3RestATest do
       refute {:cast_with, card, :adventure} in options(s)
     end
 
+    test "exiled from the graveyard, it's a new object without the permission (400.7)" do
+      {s, first, second} = start()
+      s = s |> lands(first, "Swamp", 6) |> lands(second, "Mountain", 1)
+      {hildibrand, s} = put(s, first, "Hildibrand Manderville")
+      {bolt, s} = give(s, second, "Lightning Bolt")
+      {trawler, s} = give(s, first, "Boggart Trawler")
+      s = main(s, first)
+      s = s |> act!(:pass) |> cast(bolt, [{:permanent, hildibrand}]) |> resolve() |> resolve()
+      [card] = for o <- State.player(s, first).graveyard, do: o.id
+      s = s |> cast(trawler) |> resolve()
+      s = s |> act!({:target, {:player, first}}) |> resolve()
+      assert graveyard(s, first) == []
+      assert [%{id: exiled, may_cast: nil}] = State.player(s, first).exile
+      refute exiled == card
+      refute Enum.any?(options(s), &match?({:cast_with, _, :adventure}, &1))
+    end
+
     test "creature tokens get +1/+1" do
       {s, first, _second} = start()
       {_hildibrand, s} = put(s, first, "Hildibrand Manderville")

@@ -3131,12 +3131,14 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(_s, {:tap_or_untap, _}, spell, {:permanent, id}),
     do: {:choice, {:tap_or_untap, spell.controller, id, nil}}
 
-  # 406.2: a player's graveyard exiled, card by card.
+  # 406.2: a player's graveyard exiled, card by card, each a new object in exile (400.7:
+  # without a permission to cast it from the graveyard).
   defp apply_effect(s, {:exile_graveyard, _}, _spell, {:player, p}) do
     graveyard = State.player(s, p).graveyard
 
-    s
-    |> State.update_player(p, &%{&1 | graveyard: [], exile: graveyard ++ &1.exile})
+    graveyard
+    |> Enum.reverse()
+    |> Enum.reduce(s, fn o, s -> elem(State.move(s, p, :graveyard, o.id, :exile), 1) end)
     |> State.event({:exile_graveyard, p, length(graveyard)})
   end
 
