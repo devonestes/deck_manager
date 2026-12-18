@@ -50,6 +50,7 @@ defmodule Doppelgang.Oracle.Lexer do
   @supertypes Words.supertypes()
   @types Words.type_words()
   @subtypes Words.subtypes()
+  @subtype_plurals Words.subtype_plurals()
   @counter_kinds Words.counter_kinds()
   @nouns Words.nouns()
   @punctuation %{
@@ -191,7 +192,12 @@ defmodule Doppelgang.Oracle.Lexer do
     end)
   end
 
-  defp subtype(word), do: singular(word, &if(s = @subtypes[&1], do: {:subtype, s}))
+  defp subtype(word) do
+    case @subtype_plurals[word] do
+      nil -> singular(word, &if(s = @subtypes[&1], do: {:subtype, s}))
+      s -> {:plural, {:subtype, s}}
+    end
+  end
 
   # "non-Dragon".
   defp non_subtype("non-" <> rest) do
@@ -252,5 +258,9 @@ defmodule Doppelgang.Oracle.Lexer do
   defp counter_kind({:mod, 1, 1}), do: @counter_kinds["+1/+1"]
   defp counter_kind({:mod, -1, -1}), do: @counter_kinds["-1/-1"]
   defp counter_kind({:word, word}), do: @counter_kinds[word]
+
+  defp counter_kind({:subtype, s}),
+    do: Enum.find_value(@counter_kinds, fn {_, k} -> k == s && k end)
+
   defp counter_kind(_), do: nil
 end

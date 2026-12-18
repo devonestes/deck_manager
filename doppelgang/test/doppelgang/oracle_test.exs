@@ -412,6 +412,37 @@ defmodule Doppelgang.OracleTest do
            ] = card.triggers
   end
 
+  test "any creature type or kind of counter printed on a card, with its own plural" do
+    {card, _} =
+      parse!("""
+      Penguin Chief {1}{W}
+      Creature — Penguin Badger 2/2
+      Other Mice you control get +1/+1.
+      {T}: Put a quest counter on this creature.
+      """)
+
+    assert card.subtypes == [:penguin, :badger]
+    assert [%{affects: {:your_creatures, [:another, {:subtypes, [:mouse]}]}}] = card.statics
+    assert [%{effects: [{:put_counters, :quest, 1, :source}]}] = card.abilities
+  end
+
+  test "a lord of subtypes before \"creatures\": each one the creature must have" do
+    {card, _} =
+      parse!("""
+      Warband Lord {1}{G}
+      Creature — Elf Warrior 2/2
+      Other Elf Warrior creatures you control get +1/+1.
+      """)
+
+    assert [
+             %{
+               affects:
+                 {:your_creatures, [:another, {:subtypes, [:elf]}, {:subtypes, [:warrior]}]}
+             }
+           ] =
+             card.statics
+  end
+
   describe "what it can't read is an error naming the text" do
     test "an unknown sentence" do
       assert error("Fog {G}\nInstant\nPrevent all combat damage that would be dealt this turn.") ==
@@ -426,7 +457,9 @@ defmodule Doppelgang.OracleTest do
     test "an unknown card type, subtype or mana symbol" do
       assert error("Liliana {1}{B}{B}\nLegendary Battle — Siege") == "card type battle"
 
-      assert error("Rat Colony {1}{B}\nCreature — Rat Badger 2/1") == "subtype badger"
+      assert error("Rat Colony {1}{B}\nCreature — Rat Snorkwump 2/1") == "subtype snorkwump"
+      # A subtype with rules the engine doesn't have yet (716: Class levels).
+      assert error("Wizard Class {U}\nEnchantment — Class") == "subtype class"
       assert error("Icehide Troll {2}{S}{G}\nSnow Creature — Troll 2/3") == "mana symbol S"
     end
 

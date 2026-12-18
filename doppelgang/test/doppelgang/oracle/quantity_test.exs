@@ -81,7 +81,7 @@ defmodule Doppelgang.Oracle.QuantityTest do
   end
 
   test "what it can't read" do
-    assert Quantity.read("the number of rev counters on ~") == :error
+    assert Quantity.read("the number of snorkwump counters on ~") == :error
     assert Quantity.read("the number of creature cards in all exiles") == :error
     assert Quantity.read("the number of cards you've drawn this turn minus one") == :error
     assert Quantity.each("for each nonland card discarded this way") == :error

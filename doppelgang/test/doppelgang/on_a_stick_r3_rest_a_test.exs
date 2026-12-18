@@ -459,7 +459,8 @@ defmodule Doppelgang.OnAStickR3RestATest do
       assert [o] = named(s, "Enduring Courage")
       refute Doppelgang.Characteristics.creature?(s, o)
       assert Doppelgang.Characteristics.types(s, o) == [:enchantment]
-      assert Doppelgang.Characteristics.subtypes(s, o) == [:glimmer]
+      # Not a creature, it has no creature types: not a Dog, not a Glimmer (205.1a, 205.3m).
+      assert Doppelgang.Characteristics.subtypes(s, o) == []
       s = pass_until(s, &(&1.turn == 2))
       [o] = named(s, "Enduring Courage")
       refute Doppelgang.Characteristics.creature?(s, o)

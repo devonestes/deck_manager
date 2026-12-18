@@ -5,8 +5,9 @@ defmodule Doppelgang.Oracle.Words do
   Every word the parser turns into an atom comes from one of these lists, so
   a card with a type, supertype, subtype, keyword or colour the engine
   doesn't know is an error rather than a card the engine half understands.
-  Subtypes don't change the rules (except basic land types, 305.6); add a new
-  card's here.
+  Subtypes and kinds of counter are every one printed on a card
+  (`Doppelgang.Oracle.Vocabulary`, generated), less those with rules the
+  engine doesn't have yet.
   """
 
   @numbers %{
@@ -63,48 +64,45 @@ defmodule Doppelgang.Oracle.Words do
   # only to leave out (there are no battles yet).
   @type_words Map.merge(@types, %{"battle" => :battle})
 
-  # Subtypes with rules of their own (Aura, Equipment, Vehicle) aren't here until the
-  # engine has those rules.
-  @subtypes Map.new(
-              ~w(plains island swamp mountain forest desert gate
-                 arcane clue food blood treasure map lander spawn scion aura equipment vehicle spacecraft
-                 shard germ glimmer rebel adventure omen saga incubator
-                 angel ape army artificer assassin bear beast berserker bird boar brushwagg cat
-                 citizen cleric construct crab dauthi demon detective devil dinosaur dog drake drone
-                 dragon druid dryad dwarf eldrazi elemental elephant elf faerie fish flagbearer fox
-                 frog giant goblin golem gorgon gremlin harpy hippogriff horror horse human hydra
-                 illusion imp insect
-                 jackal jellyfish kavu kithkin knight kor leech lizard merfolk monk monkey mutant
-                 myr nightmare ninja noble nomad ooze otter peasant pegasus phyrexian pirate plant
-                 ranger rat rhino robot rogue samurai saproling satyr scarecrow scout serpent servo shade
-                 shaman shark snake soldier soltari sorcerer specter spider spirit squirrel thrull tiefling
-                 toy turtle vampire varmint vedalken wall warrior whale wizard wolf wolverine
-                 wurm zombie werewolf
-                 advisor android archer avatar bard centaur demigod doctor drix elk goat hero incarnation klingon kraken leviathan minion moonfolk mount octopus ogre orc ox praetor rabbit raccoon scorpion shapeshifter siren skeleton sphinx symbiote thopter treefolk troll villain vulcan warlock weird ally officer scientist gnome
-                 jace vraska daretti)a,
-              &{Atom.to_string(&1), &1}
-            )
+  # Subtypes are every one printed on a card (`Doppelgang.Oracle.Vocabulary`), as most
+  # don't change the rules (205.3m: creature types, land types other than the basic ones,
+  # planeswalker types): a card with a new one reads without adding it here. Those that do
+  # have rules of their own are read only once the engine has them: these it hasn't.
+  @unsupported_subtypes ~w(attraction contraption fortification class case room role
+                           background siege)a
 
-  # Subtypes that aren't creature types (205.3g-i, 205.3k): land, artifact, enchantment and
-  # spell types.
-  @noncreature_subtypes ~w(plains island swamp mountain forest desert gate arcane adventure omen
-                           clue food blood treasure map lander equipment vehicle spacecraft aura saga
-                           shard glimmer incubator jace vraska daretti)a
+  @vocabulary for {word, atom, plural, kind} <- Doppelgang.Oracle.Vocabulary.subtypes(),
+                  atom not in @unsupported_subtypes,
+                  do: {word, atom, plural, kind}
 
-  @counter_kinds %{
-    "+1/+1" => :p1p1,
-    "-1/-1" => :m1m1,
-    "oil" => :oil,
-    "arrowhead" => :arrowhead,
-    "charge" => :charge,
-    "fade" => :fade,
-    "stun" => :stun,
-    "nest" => :nest,
-    "level" => :level,
-    "chorus" => :chorus,
-    "lore" => :lore,
-    "loyalty" => :loyalty
-  }
+  @subtypes Map.new(@vocabulary, fn {word, atom, _, _} -> {word, atom} end)
+
+  # Each subtype's plural as printed ("Elves", "Mice", "Fungi"), where it isn't the singular.
+  @subtype_plurals for {word, atom, plural, _} <- @vocabulary,
+                       plural != word,
+                       into: %{},
+                       do: {plural, atom}
+
+  # Subtypes that aren't creature types (205.3g-i, 205.3k): land, artifact, enchantment,
+  # spell, planeswalker and battle types.
+  @noncreature_subtypes for {_, atom, _, kind} <- @vocabulary, kind != :creature, do: atom
+
+  # Kinds of counter: every one printed on a card (`Doppelgang.Oracle.Vocabulary`), as a
+  # counter's kind is only a name (122.1) unless a rule says what it does. Those with rules
+  # (122.1b-h: keyword counters, shield, stun, finality; player counters; defense, time)
+  # are read only once the engine has them: these it hasn't.
+  @unsupported_counters ~w(defense shield finality time poison rad energy experience ticket
+                           flying first_strike double_strike deathtouch decayed exalted haste
+                           hexproof indestructible lifelink menace reach shadow trample
+                           vigilance)a
+
+  @counter_kinds for(
+                   {word, atom} <- Doppelgang.Oracle.Vocabulary.counters(),
+                   atom not in @unsupported_counters,
+                   into: %{},
+                   do: {word, atom}
+                 )
+                 |> Map.merge(%{"+1/+1" => :p1p1, "-1/-1" => :m1m1})
 
   # Nouns for objects that aren't a card type or subtype: "target card", "a spell".
   @nouns Map.new(
@@ -127,6 +125,9 @@ defmodule Doppelgang.Oracle.Words do
   def types, do: @types
   def type_words, do: @type_words
   def subtypes, do: @subtypes
+
+  @doc "Subtypes by their plural, where it isn't the singular: \"elves\" is `:elf`."
+  def subtype_plurals, do: @subtype_plurals
   def counter_kinds, do: @counter_kinds
 
   @doc "Whether a subtype is a creature type (205.3m)."

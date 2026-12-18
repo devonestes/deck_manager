@@ -2528,8 +2528,9 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  # "Artifact creatures": `{:type, _}` for each type besides creature. "Wolves and
-  # Werewolves": one of those creature types. "Creature tokens": `:token` (111.1).
+  # "Artifact creatures": `{:type, _}` for each type besides creature, `{:subtypes, [s]}`
+  # for each subtype ("Elf Warrior creatures"). "Wolves and Werewolves": one of those
+  # creature types. "Creature tokens": `:token` (111.1).
   defp your_kinds([group]) do
     if List.last(group) == {:noun, :token},
       do:
@@ -2542,12 +2543,22 @@ defmodule Doppelgang.Oracle do
     if length(subtypes) == length(groups), do: {:ok, [{:subtypes, subtypes}]}, else: :error
   end
 
+  # "Artifact creatures", "Elf creatures", "Elf Warrior creatures": each card type or
+  # subtype before "creatures" is one the creature must have.
   defp creature_kinds(group) do
     case Enum.split(group, -1) do
-      {types, [{:type, :creature}]} ->
-        if Enum.all?(types, &match?({:type, t} when t in @type_atoms, &1)),
-          do: {:ok, types},
-          else: :error
+      {kinds, [{:type, :creature}]} ->
+        if Enum.all?(
+             kinds,
+             &(match?({:type, t} when t in @type_atoms, &1) or match?({:subtype, _}, &1))
+           ),
+           do:
+             {:ok,
+              Enum.map(kinds, fn
+                {:subtype, s} -> {:subtypes, [s]}
+                type -> type
+              end)},
+           else: :error
 
       {[], [{:subtype, subtype}]} ->
         {:ok, [{:subtypes, [subtype]}]}
