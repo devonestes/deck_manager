@@ -199,7 +199,8 @@ defmodule DoppelgangWeb.Labels do
         {"Cast #{n.(id)} (#{method_name(method)})", id}
 
       {:activate, id, i} ->
-        {"#{n.(id)}: #{ability(o, id, i)}", id}
+        # "~" in an ability another permanent gives it: this one.
+        {"#{n.(id)}: #{o |> ability(id, i, state) |> String.replace("~", n.(id))}", id}
 
       {:activate_in_hand, id, i} ->
         {"#{n.(id)} from hand: #{ability(o, id, i, :hand)}", id}
@@ -428,13 +429,27 @@ defmodule DoppelgangWeb.Labels do
     |> Enum.join(" · ")
   end
 
-  # The ability by its text on the card ("{1}, {T}, Sacrifice Mind Stone: Draw a card."),
-  # or for one without (a granted ability), its number and cost.
-  defp ability(objects, id, i, zone \\ :battlefield) do
+  # The ability by its text ("{1}, {T}, Sacrifice Mind Stone: Draw a card.", or one another
+  # permanent gives it: Sanctum Lurker's "[+2]: ..." on a planeswalker), or for one
+  # without, its number and cost. A permanent's are all it has now, as the engine numbers
+  # them (`Doppelgang.Characteristics.abilities/2`).
+  defp ability(objects, id, i, :hand) do
     card = Map.get(objects, id) |> then(&(&1 && &1.card))
-    list = if zone == :hand, do: card && card.hand_abilities, else: card && card.abilities
+    ability_words(card && Enum.at(card.hand_abilities, i), i)
+  end
 
-    case list && Enum.at(list, i) do
+  defp ability(objects, id, i, state) do
+    list =
+      case Enum.find(state.battlefield, &(&1.id == id)) do
+        nil -> objects |> Map.get(id) |> then(&(&1 && &1.card.abilities))
+        permanent -> Doppelgang.Characteristics.abilities(state, permanent)
+      end
+
+    ability_words(list && Enum.at(list, i), i)
+  end
+
+  defp ability_words(ability, i) do
+    case ability do
       %{kind: :mana, add: add} ->
         "add " <> Enum.map_join(add, "", fn {c, k} -> String.duplicate("{#{c}}", k) end)
 

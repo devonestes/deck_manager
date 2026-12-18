@@ -5140,9 +5140,10 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # A quoted ability (one a token or a permanent is given), each with its words as `:text`.
   defp token_abilities(text) do
     {card, [], %{}} = line(normalise(text, "\u0000"), false, {%{}, [], %{}})
-    card
+    with_text(card, %{}, text, "~")
   end
 
   # 111.10: predefined tokens, as if they were cards.

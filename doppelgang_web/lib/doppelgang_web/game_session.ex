@@ -175,7 +175,7 @@ defmodule DoppelgangWeb.GameSession do
   @doc "Whether an option is making mana with a permanent's mana ability."
   def mana_ability?(s, {:activate, id, i}) do
     case Enum.find(s.battlefield, &(&1.id == id)) do
-      %{card: card} -> match?(%{kind: :mana}, Enum.at(card.abilities, i))
+      %{} = o -> match?(%{kind: :mana}, Enum.at(Doppelgang.Characteristics.abilities(s, o), i))
       nil -> false
     end
   end

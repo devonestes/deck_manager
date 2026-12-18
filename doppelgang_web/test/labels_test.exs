@@ -64,6 +64,18 @@ defmodule DoppelgangWeb.LabelsTest do
              Labels.option({:activate, stone, 1}, d, s)
   end
 
+  test "an ability another permanent gives reads as its text, naming its new owner" do
+    s = Doppelgang.new([List.duplicate("Plains", 60), List.duplicate("Plains", 60)], seed: 1)
+    [first, _] = Enum.sort(s.order)
+    {_lurker, s} = put(s, first, "Sanctum Lurker")
+    {vraska, s} = put(s, first, "Vraska, Golgari Queen", counters: %{loyalty: 4})
+    d = %Doppelgang.Decision{player: first, kind: :priority, options: []}
+
+    # Vraska's own three, then Sanctum Lurker's +2.
+    assert {"Vraska, Golgari Queen: [+2]: Vraska, Golgari Queen deals 1 damage to each opponent and you gain 1 life.",
+            ^vraska} = Labels.option({:activate, vraska, 3}, d, s)
+  end
+
   test "the cards of a revealed hand are named, and shown with the choice" do
     s = Doppelgang.new([List.duplicate("Plains", 60), List.duplicate("Plains", 60)], seed: 1)
     [first, second] = Enum.sort(s.order)
