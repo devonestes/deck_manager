@@ -15,6 +15,10 @@ defmodule Mix.Tasks.Doppelgang.DeckData do
   `--games` times a pair (default 2, seats alternating) with the rule-based
   agent.
 
+  `--card-model PATH` drafts and builds with that card-value network's
+  ratings (`Doppelgang.CardModel.values/3`, at `--scale`, default 2.5) in
+  place of `Doppelgang.Rating.values/1`: the data for its next round.
+
   Each draft is saved as it finishes, `<out>/draft-<seed>.etf`
   (`--out`, default `priv/deck_data`), holding `%{seed, pools, decks,
   games}`: every seat's picks in order (names), each deck (`%{seat, built?,
@@ -27,7 +31,7 @@ defmodule Mix.Tasks.Doppelgang.DeckData do
 
   use Mix.Task
 
-  alias Doppelgang.{Cube, Deckbuilder, Draft, Game, Rating}
+  alias Doppelgang.{CardModel, Cube, Deckbuilder, Draft, Game, Rating}
   alias Doppelgang.Agents.Rules
 
   @switches [
@@ -37,7 +41,9 @@ defmodule Mix.Tasks.Doppelgang.DeckData do
     noise: :float,
     out: :string,
     workers: :integer,
-    cube: :string
+    cube: :string,
+    card_model: :string,
+    scale: :float
   ]
 
   @impl true
@@ -50,7 +56,12 @@ defmodule Mix.Tasks.Doppelgang.DeckData do
     start = Keyword.get(opts, :start, 1)
     drafts = Keyword.get(opts, :drafts, 100)
     cards = opts |> Keyword.get(:cube, "pauper") |> Cube.parse!() |> Cube.pool()
-    values = Rating.values(cards)
+
+    values =
+      case opts[:card_model] do
+        nil -> Rating.values(cards)
+        path -> CardModel.values(CardModel.load(path), cards, scale: opts[:scale] || 2.5)
+      end
 
     config = %{
       games: Keyword.get(opts, :games, 2),
