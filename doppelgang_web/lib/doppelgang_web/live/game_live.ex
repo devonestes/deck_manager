@@ -50,6 +50,12 @@ defmodule DoppelgangWeb.GameLive do
       view: view,
       decision: decision,
       options: options,
+      # Cards the decision shows that aren't on the table already (a revealed hand).
+      revealed:
+        if(decision && decision.player == @me,
+          do: Enum.reject(Labels.revealed(decision), &Map.has_key?(objects, &1.id)),
+          else: []
+        ),
       clickable: MapSet.new(for o <- options, o.id, do: o.id),
       result: GameSession.result(game),
       moves:
@@ -124,6 +130,15 @@ defmodule DoppelgangWeb.GameLive do
             </div>
             <div :if={!@result && @decision && @decision.player == @me}>
               <div class="prompt">{Labels.prompt(@decision, @state)}</div>
+              <div :if={@revealed != []} class="stack">
+                <.card
+                  :for={o <- @revealed}
+                  card={o.card}
+                  class={classes(o, assigns)}
+                  click="card"
+                  value={o.id}
+                />
+              </div>
               <div :if={@focus} class="mute" style="margin-bottom:6px">
                 Options for this card · <a href="#" phx-click="unfocus">show all</a>
               </div>
@@ -201,7 +216,7 @@ defmodule DoppelgangWeb.GameLive do
     <div class={"row #{@class}"} style={@fit}>
       <div
         :for={g <- @groups}
-        class={"slot #{if hd(g).tapped, do: "tapped"}"}
+        class={"slot #{if List.last(g).tapped, do: "tapped"}"}
         style={"--k:#{length(g) - 1}"}
       >
         <.card
@@ -218,25 +233,37 @@ defmodule DoppelgangWeb.GameLive do
           <span :if={counters(o) != ""} class="badge ctr">{counters(o)}</span>
           <span :if={o.damage > 0} class="badge dmg">{o.damage}</span>
         </.card>
-        <span :if={length(g) > 1} class="badge n">×{length(g)}</span>
+        <span :if={length(g) > 1 and not attached?(g)} class="badge n">×{length(g)}</span>
       </div>
     </div>
     """
   end
 
   # Lands that look and act the same (same card, both tapped or both untapped, nothing on
-  # them, the same to click) share a slot; everything else stands alone.
+  # them, the same to click) share a slot; everything else stands alone, under the Auras and
+  # Equipment attached to it, which peek out above it.
   defp stacks(objects, assigns) do
+    attached = Enum.group_by(assigns.view.battlefield, & &1.attached_to)
+
     key = fn o ->
       if :land in o.card.types and :creature not in o.card.types and o.damage == 0 and
-           counters(o) == "" and assigns.focus != o.id,
+           counters(o) == "" and assigns.focus != o.id and not Map.has_key?(attached, o.id),
          do: {o.card.name, o.token, o.tapped, o.id in assigns.clickable},
          else: {:alone, o.id}
     end
 
     groups = Enum.group_by(objects, key)
-    objects |> Enum.map(key) |> Enum.uniq() |> Enum.map(&Map.fetch!(groups, &1))
+
+    objects
+    |> Enum.map(key)
+    |> Enum.uniq()
+    |> Enum.map(fn
+      {:alone, id} = k -> Map.get(attached, id, []) ++ Map.fetch!(groups, k)
+      k -> Map.fetch!(groups, k)
+    end)
   end
+
+  defp attached?(group), do: Enum.any?(group, &(&1.attached_to != nil))
 
   # The row's width in card widths and gaps, so CSS can shrink its cards to fit the table.
   defp fit(groups) do
@@ -244,7 +271,7 @@ defmodule DoppelgangWeb.GameLive do
       groups
       |> Enum.map(fn g ->
         # Tapped stacks grow sideways by min(.15 per card, .4) card widths (see the CSS).
-        if hd(g).tapped, do: 1.4 + min(0.15 * (length(g) - 1), 0.4), else: 1.0
+        if List.last(g).tapped, do: 1.4 + min(0.15 * (length(g) - 1), 0.4), else: 1.0
       end)
       |> Enum.sum()
 
@@ -297,9 +324,14 @@ defmodule DoppelgangWeb.GameLive do
   defp them(view, kind), do: split(view, @bot, kind)
   defp mine(view, kind), do: split(view, @me, kind)
 
+  # Attached Auras and Equipment are left out: they're shown with what they're attached to,
+  # on its side of the table (`stacks/2`).
   defp split(view, p, kind) do
+    hosts = MapSet.new(view.battlefield, & &1.id)
+
     view.battlefield
     |> Enum.filter(&(&1.controller == p))
+    |> Enum.reject(&(&1.attached_to in hosts))
     |> Enum.filter(fn o ->
       land? = :land in o.card.types and :creature not in o.card.types
       if kind == :lands, do: land?, else: not land?

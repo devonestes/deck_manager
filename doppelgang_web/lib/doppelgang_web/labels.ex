@@ -22,6 +22,21 @@ defmodule DoppelgangWeb.Labels do
     Map.new(zones, &{&1.id, &1})
   end
 
+  @doc """
+  The cards a decision shows the one making it, kept with it (a hand revealed by Grief, the
+  cards looked at by a scry or a surveil, a card revealed from a library): whatever cards
+  its context holds.
+  """
+  def revealed(%Decision{context: context}) when is_map(context) do
+    Enum.flat_map(context, fn
+      {_, %Doppelgang.Object{} = o} -> [o]
+      {_, list} when is_list(list) -> for %Doppelgang.Object{} = o <- list, do: o
+      _ -> []
+    end)
+  end
+
+  def revealed(_), do: []
+
   @doc "The prompt for a decision."
   def prompt(%Decision{kind: kind, context: ctx}, state) do
     case kind do
@@ -95,6 +110,12 @@ defmodule DoppelgangWeb.Labels do
       :ring_bearer ->
         "The Ring tempts you: choose your Ring-bearer"
 
+      kind when kind in [:scry, :surveil] ->
+        away = if kind == :scry, do: "the bottom", else: "your graveyard"
+
+        "#{word(kind)} #{length(ctx.cards)}: which cards stay on top, in what order (the first " <>
+          "on top), and which go to #{away}"
+
       other ->
         other |> to_string() |> String.replace("_", " ") |> String.capitalize()
     end
@@ -121,7 +142,11 @@ defmodule DoppelgangWeb.Labels do
 
   @doc "An option's words and the id of the card it's about (or nil)."
   def option(option, %Decision{} = d, state, objects \\ nil) do
-    o = Map.merge(searched(option, d, state), objects || objects(state))
+    o =
+      searched(option, d, state)
+      |> Map.merge(Map.new(revealed(d), &{&1.id, Map.put_new(&1, :ability, nil)}))
+      |> Map.merge(objects || objects(state))
+
     n = &name(o, &1)
 
     case option do
@@ -174,7 +199,8 @@ defmodule DoppelgangWeb.Labels do
         {"Cast #{n.(id)} (#{method_name(method)})", id}
 
       {:activate, id, i} ->
-        {"#{n.(id)}: #{ability(o, id, i)}", id}
+        # "~" in an ability another permanent gives it: this one.
+        {"#{n.(id)}: #{o |> ability(id, i, state) |> String.replace("~", n.(id))}", id}
 
       {:activate_in_hand, id, i} ->
         {"#{n.(id)} from hand: #{ability(o, id, i, :hand)}", id}
@@ -281,6 +307,9 @@ defmodule DoppelgangWeb.Labels do
       {:take_card, id} ->
         {"Take #{n.(id)}", id}
 
+      {kind, top, away} when kind in [:scry, :surveil] ->
+        {arrangement(kind, top, away, n), nil}
+
       atom when is_atom(atom) ->
         {word(atom), nil}
 
@@ -326,12 +355,18 @@ defmodule DoppelgangWeb.Labels do
       {:target, {:player, @me}} -> "targeting you"
       {:target, {:player, _}} -> "targeting itself"
       {:target, {_, id}} -> "targeting #{any_name(s, id)}"
+      {:scry, top, bottom} -> "Scried: #{length(top)} on top, #{length(bottom)} on the bottom"
+      {:surveil, top, []} -> "Surveilled: #{length(top)} on top"
+      {:surveil, top, gone} -> "Surveilled: #{length(top)} on top, " <> gone_names(s, gone)
       _ when d.kind in @hidden -> "chose a card"
       _ -> d |> then(&option(action, %{&1 | player: nil}, s, everything(s))) |> elem(0)
     end
   end
 
   defp any_name(s, id), do: name(everything(s), id)
+
+  defp gone_names(s, gone),
+    do: Enum.map_join(gone, ", ", &any_name(s, &1)) <> " into the graveyard"
 
   # Every object in the game, hidden or not, by id.
   defp everything(s) do
@@ -380,13 +415,46 @@ defmodule DoppelgangWeb.Labels do
     end
   end
 
-  defp ability(objects, id, i, zone \\ :battlefield) do
-    card = Map.get(objects, id) |> then(&(&1 && &1.card))
-    list = if zone == :hand, do: card && card.hand_abilities, else: card && card.abilities
+  # "Top: Mulldrifter, then Lightning Bolt · Bottom: Grizzly Bears" (scry), "Graveyard: ..."
+  # (surveil): the first of each list lies uppermost.
+  defp arrangement(kind, top, away, n) do
+    names = &Enum.map_join(&1, ", then ", n)
 
-    case list && Enum.at(list, i) do
+    [
+      top != [] && "Top: " <> names.(top),
+      away != [] && kind == :scry && "Bottom: " <> names.(away),
+      away != [] && kind == :surveil && "Graveyard: " <> Enum.map_join(away, ", ", n)
+    ]
+    |> Enum.filter(& &1)
+    |> Enum.join(" · ")
+  end
+
+  # The ability by its text ("{1}, {T}, Sacrifice Mind Stone: Draw a card.", or one another
+  # permanent gives it: Sanctum Lurker's "[+2]: ..." on a planeswalker), or for one
+  # without, its number and cost. A permanent's are all it has now, as the engine numbers
+  # them (`Doppelgang.Characteristics.abilities/2`).
+  defp ability(objects, id, i, :hand) do
+    card = Map.get(objects, id) |> then(&(&1 && &1.card))
+    ability_words(card && Enum.at(card.hand_abilities, i), i)
+  end
+
+  defp ability(objects, id, i, state) do
+    list =
+      case Enum.find(state.battlefield, &(&1.id == id)) do
+        nil -> objects |> Map.get(id) |> then(&(&1 && &1.card.abilities))
+        permanent -> Doppelgang.Characteristics.abilities(state, permanent)
+      end
+
+    ability_words(list && Enum.at(list, i), i)
+  end
+
+  defp ability_words(ability, i) do
+    case ability do
       %{kind: :mana, add: add} ->
         "add " <> Enum.map_join(add, "", fn {c, k} -> String.duplicate("{#{c}}", k) end)
+
+      %{text: text} ->
+        text
 
       %{cost: cost} ->
         "ability #{i + 1} (" <> Enum.map_join(List.wrap(cost), " ", &cost_word/1) <> ")"

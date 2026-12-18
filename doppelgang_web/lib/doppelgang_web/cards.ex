@@ -15,20 +15,27 @@ defmodule DoppelgangWeb.Cards do
 
   @doc "The image's URL, or nil if it wasn't downloaded."
   def url(name, token? \\ false) do
-    files =
-      case :persistent_term.get({__MODULE__, :files}, nil) do
-        nil ->
-          dir = Application.app_dir(:doppelgang_web, "priv/static/images")
-          files = MapSet.new(File.ls!(dir))
-          :persistent_term.put({__MODULE__, :files}, files)
-          files
-
-        files ->
-          files
-      end
+    files = files()
 
     file = if token?, do: token_image(name), else: image(name)
     if file in files, do: "/images/" <> file
+  end
+
+  # The downloaded images, listed again when the folder changes (`mix doppelgang_web.images`
+  # while the table runs).
+  defp files do
+    dir = Application.app_dir(:doppelgang_web, "priv/static/images")
+    changed = File.stat!(dir).mtime
+
+    case :persistent_term.get({__MODULE__, :files}, nil) do
+      {^changed, files} ->
+        files
+
+      _ ->
+        files = MapSet.new(File.ls!(dir))
+        :persistent_term.put({__MODULE__, :files}, {changed, files})
+        files
+    end
   end
 
   attr :card, Card, required: true

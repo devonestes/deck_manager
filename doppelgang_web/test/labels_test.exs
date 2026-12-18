@@ -24,4 +24,72 @@ defmodule DoppelgangWeb.LabelsTest do
     legend = %Doppelgang.Decision{player: second, kind: :legend_rule, context: %{permanents: []}}
     assert Labels.prompt(legend, s) =~ "legend rule"
   end
+
+  test "scry and surveil choices name the looked-at cards, top first" do
+    s =
+      Doppelgang.new(
+        [
+          ["Mulldrifter", "Lightning Bolt", "Grizzly Bears"] ++ List.duplicate("Island", 57),
+          List.duplicate("Plains", 60)
+        ],
+        seed: 1,
+        shuffle: false
+      )
+
+    me = 0
+    [a, b, c | _] = Enum.map(s.players[me].library, & &1.id)
+    names = for id <- [a, b, c], do: Enum.find(s.players[me].library, &(&1.id == id)).card.name
+    [na, nb, nc] = names
+    cards = Enum.take(s.players[me].library, 3)
+    scry = %Doppelgang.Decision{player: me, kind: :scry, context: %{cards: cards}}
+
+    assert {"Top: #{na}, then #{nb} · Bottom: #{nc}", nil} ==
+             Labels.option({:scry, [a, b], [c]}, scry, s)
+
+    assert Labels.prompt(scry, s) =~ "Scry 3"
+
+    surveil = %{scry | kind: :surveil}
+
+    assert {"Top: #{nc} · Graveyard: #{na}, #{nb}", nil} ==
+             Labels.option({:surveil, [c], [a, b]}, surveil, s)
+  end
+
+  test "an activated ability reads as its text on the card" do
+    s = Doppelgang.new([List.duplicate("Plains", 60), List.duplicate("Plains", 60)], seed: 1)
+    [first, _] = Enum.sort(s.order)
+    {stone, s} = put(s, first, "Mind Stone")
+    d = %Doppelgang.Decision{player: first, kind: :priority, options: []}
+
+    assert {"Mind Stone: {1}, {T}, Sacrifice Mind Stone: Draw a card.", ^stone} =
+             Labels.option({:activate, stone, 1}, d, s)
+  end
+
+  test "an ability another permanent gives reads as its text, naming its new owner" do
+    s = Doppelgang.new([List.duplicate("Plains", 60), List.duplicate("Plains", 60)], seed: 1)
+    [first, _] = Enum.sort(s.order)
+    {_lurker, s} = put(s, first, "Sanctum Lurker")
+    {vraska, s} = put(s, first, "Vraska, Golgari Queen", counters: %{loyalty: 4})
+    d = %Doppelgang.Decision{player: first, kind: :priority, options: []}
+
+    # Vraska's own three, then Sanctum Lurker's +2.
+    assert {"Vraska, Golgari Queen: [+2]: Vraska, Golgari Queen deals 1 damage to each opponent and you gain 1 life.",
+            ^vraska} = Labels.option({:activate, vraska, 3}, d, s)
+  end
+
+  test "the cards of a revealed hand are named, and shown with the choice" do
+    s = Doppelgang.new([List.duplicate("Plains", 60), List.duplicate("Plains", 60)], seed: 1)
+    [first, second] = Enum.sort(s.order)
+    card = %Object{id: 999, card: Card.get("Lightning Bolt"), owner: second, controller: second}
+
+    d = %Doppelgang.Decision{
+      player: first,
+      kind: :choose_from_hand,
+      options: [{:choose, 999}],
+      context: %{player: second, revealed: [card], to: :graveyard}
+    }
+
+    assert {text, 999} = Labels.option({:choose, 999}, d, s)
+    assert text =~ "Lightning Bolt"
+    assert [%Object{id: 999}] = Labels.revealed(d)
+  end
 end
