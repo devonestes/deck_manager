@@ -196,17 +196,38 @@ defmodule Doppelgang.Target do
   Whether a spell (an object on the stack that isn't an ability) has every
   filter of a `{:spell, filters}` requirement, from `caster`'s point of view.
   """
-  def spell?(spell, filters, caster) do
-    Enum.all?(filters, fn
-      {:types, types} -> Enum.any?(types, &(&1 in spell.card.types))
-      {:not_type, type} -> type not in spell.card.types
-      # "Target spell an opponent controls" (109.5).
-      {:controller, :opponent} -> spell.controller != caster
-      {:controller, :you} -> spell.controller == caster
-      # "With a single target".
-      :single_target -> length(Enum.uniq(Enum.reject(spell.targets, &is_nil/1))) == 1
-    end)
+  def spell?(spell, filters, caster), do: Enum.all?(filters, &spell_holds?(spell, &1, caster))
+
+  defp spell_holds?(spell, {:any_of, groups}, caster),
+    do: Enum.any?(groups, &spell?(spell, &1, caster))
+
+  # "Target spell an opponent controls" (109.5).
+  defp spell_holds?(spell, {:controller, :opponent}, caster), do: spell.controller != caster
+  defp spell_holds?(spell, {:controller, :you}, caster), do: spell.controller == caster
+
+  # "With a single target".
+  defp spell_holds?(spell, :single_target, _caster),
+    do: length(Enum.uniq(Enum.reject(spell.targets, &is_nil/1))) == 1
+
+  # 702.33d: "a kicked spell"; 601.2a: "a spell from your graveyard", the zone it was cast
+  # from.
+  defp spell_holds?(spell, :kicked, _caster), do: spell.kicked
+  defp spell_holds?(spell, {:cast_from, zone}, _caster), do: spell.cast_from == zone
+
+  # 202.3e: on the stack, X is the value chosen for it.
+  defp spell_holds?(spell, {kind, n}, _caster)
+       when kind in [:mana_value, :max_mana_value, :min_mana_value] do
+    value =
+      if spell.x, do: Card.mana_value(spell.card, spell.x), else: Card.mana_value(spell.card)
+
+    case kind do
+      :mana_value -> value == n
+      :max_mana_value -> value <= n
+      :min_mana_value -> value >= n
+    end
   end
+
+  defp spell_holds?(spell, filter, _caster), do: card_holds?(spell.card, filter)
 
   @doc """
   Whether `object` is a permanent `caster` could target with this
@@ -284,12 +305,36 @@ defmodule Doppelgang.Target do
 
   @doc "Whether a card (not on the battlefield) has a quality: `{:max_mana_value, n}` and the like."
   def card_holds?(card, {:max_mana_value, n}), do: Card.mana_value(card) <= n
+  def card_holds?(card, {:min_mana_value, n}), do: Card.mana_value(card) >= n
+  def card_holds?(card, {:mana_value, n}) when is_integer(n), do: Card.mana_value(card) == n
+  def card_holds?(card, {:types, types}), do: Enum.any?(types, &(&1 in card.types))
+  def card_holds?(card, :permanent), do: Card.permanent?(card)
+  def card_holds?(card, {:colours, colours}), do: Enum.any?(Card.colours(card), &(&1 in colours))
+  def card_holds?(card, {:not_colour, colour}), do: colour not in Card.colours(card)
+  def card_holds?(card, :colourless), do: Card.colours(card) == []
+  def card_holds?(card, :multicoloured), do: length(Card.colours(card)) > 1
+  def card_holds?(card, :monocoloured), do: length(Card.colours(card)) == 1
+  def card_holds?(card, {:supertype, supertype}), do: supertype in card.supertypes
+  def card_holds?(card, {:not_supertype, supertype}), do: supertype not in card.supertypes
+  def card_holds?(card, :historic), do: historic?(card.types, card.supertypes, card.subtypes)
+  def card_holds?(card, {:with, keyword}), do: keyword in card.keywords
+
+  def card_holds?(card, {:min_power, n}),
+    do: :creature in card.types and is_integer(card.power) and card.power >= n
+
+  def card_holds?(card, {:max_power, n}),
+    do: :creature in card.types and is_integer(card.power) and card.power <= n
+
   def card_holds?(card, {:not_subtype, subtype}), do: subtype not in card.subtypes
   def card_holds?(card, {:not_type, type}), do: type not in card.types
   # Whose graveyard it's in: `candidates/5` looks only there.
   def card_holds?(_card, {:owner, _whose}), do: true
   def card_holds?(card, {:subtypes, subtypes}), do: Enum.any?(card.subtypes, &(&1 in subtypes))
   def card_holds?(card, {:named, name}), do: card.name == name
+
+  # 700.6: artifacts, legendaries and Sagas are historic.
+  defp historic?(types, supertypes, subtypes),
+    do: :artifact in types or :legendary in supertypes or :saga in subtypes
 
   @doc "Whether `object` is a creature `caster` could target this way (see `permanent?/5`)."
   def creature?(game, object, requirement, caster, source),
@@ -425,6 +470,29 @@ defmodule Doppelgang.Target do
 
   defp holds?(game, o, {:max_mana_value, n}, _caster, _source),
     do: mana_value(game, o) <= n
+
+  defp holds?(game, o, {:min_mana_value, n}, _caster, _source),
+    do: mana_value(game, o) >= n
+
+  defp holds?(game, o, :colourless, _caster, _source),
+    do: Characteristics.colours(game, o) == []
+
+  defp holds?(game, o, :multicoloured, _caster, _source),
+    do: length(Characteristics.colours(game, o)) > 1
+
+  defp holds?(game, o, :monocoloured, _caster, _source),
+    do: length(Characteristics.colours(game, o)) == 1
+
+  defp holds?(game, o, :historic, _caster, _source) do
+    historic?(
+      Characteristics.types(game, o),
+      Characteristics.supertypes(game, o),
+      Characteristics.subtypes(game, o)
+    )
+  end
+
+  defp holds?(_game, o, :kicked, _caster, _source), do: o.kicked
+  defp holds?(_game, _o, :permanent, _caster, _source), do: true
 
   # Before X is chosen, any mana value might do.
   defp holds?(_game, _o, {:mana_value, :x}, _caster, _source), do: true

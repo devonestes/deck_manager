@@ -83,6 +83,116 @@ defmodule Doppelgang.TriggersTest do
     assert life(s, second) == 20
   end
 
+  test "times are a step and whose turn: each opponent's upkeep, your first main phase (503.1, 505.1)" do
+    {:ok, card, _} =
+      Doppelgang.Oracle.parse("""
+      Tolling Bell {2}
+      Artifact
+      At the beginning of each opponent's upkeep, that player loses 1 life.
+      At the beginning of your precombat main phase, you gain 2 life.
+      """)
+
+    {s, first, second} = start()
+    {_bell, s} = put(s, first, "Phyrexian Arena", card: struct!(Doppelgang.Card, card))
+    s = pass_until(s, &(&1.turn == 1 and &1.step == :main1 and &1.priority != nil))
+    assert [%{ability: %{}}] = s.stack
+    s = resolve(s)
+    assert {life(s, first), life(s, second)} == {22, 20}
+
+    s = pass_until(s, &(&1.turn == 2 and &1.step == :upkeep and &1.priority != nil))
+    assert [%{ability: %{}}] = s.stack
+    s = resolve(s)
+    assert {life(s, first), life(s, second)} == {22, 19}
+
+    # Not in the opponent's main phase, nor in its controller's upkeep.
+    s = pass_until(s, &(&1.turn == 3 and &1.step == :draw))
+    assert {life(s, first), life(s, second)} == {22, 19}
+  end
+
+  test "casting the nth spell this turn, and a spell of a kind (603.2, 202.3)" do
+    {:ok, card, _} =
+      Doppelgang.Oracle.parse("""
+      Spell Counter {2}
+      Artifact
+      Whenever you cast your second spell each turn, you gain 3 life.
+      Whenever you cast a green creature spell with mana value 2 or greater, you gain 1 life.
+      """)
+
+    {s, first, _second} = start()
+    {_counter, s} = put(s, first, "Phyrexian Arena", card: struct!(Doppelgang.Card, card))
+    s = lands(s, first, "Forest", 4)
+    {bears, s} = give(s, first, "Grizzly Bears")
+    {more_bears, s} = give(s, first, "Grizzly Bears")
+    s = pass_until(s, at(1, :main1))
+
+    s = s |> cast(bears)
+    assert [%{ability: %{}}, _bears] = s.stack
+    s = resolve(s)
+    assert life(s, first) == 21
+
+    s = s |> cast(more_bears)
+    assert %{kind: :order_triggers, options: [order | _]} = decision(s)
+    s = act!(s, order)
+    assert [%{ability: %{}}, %{ability: %{}}, _bears] = s.stack
+    s = s |> resolve() |> resolve()
+    assert life(s, first) == 25
+  end
+
+  test "gaining life, the first time each turn; an opponent losing life, damage too (119.9, 120.3a)" do
+    {:ok, card, _} =
+      Doppelgang.Oracle.parse("""
+      Life Counter {2}
+      Artifact
+      Whenever you gain life for the first time each turn, draw a card.
+      Whenever an opponent loses life, you gain 1 life.
+      """)
+
+    {s, first, second} = start()
+    {_counter, s} = put(s, first, "Phyrexian Arena", card: struct!(Doppelgang.Card, card))
+    s = lands(s, first, "Mountain", 2)
+    {bolt, s} = give(s, first, "Lightning Bolt")
+    {another, s} = give(s, first, "Lightning Bolt")
+    s = pass_until(s, at(1, :main1))
+    before = hand_size(s, first)
+
+    # 3 damage: the opponent loses 3 life; the 1 life gained is the first this turn, and
+    # draws a card (the Bolt cast, a card drawn).
+    s = s |> cast(bolt, [{:player, second}]) |> resolve()
+    assert {life(s, first), life(s, second)} == {21, 17}
+    assert hand_size(s, first) == before
+
+    # The second life gained this turn draws nothing.
+    s = s |> cast(another, [{:player, second}]) |> resolve()
+    assert {life(s, first), life(s, second)} == {22, 14}
+    assert hand_size(s, first) == before - 1
+  end
+
+  test "a creature attacking alone, and attacking with two or more (506.5)" do
+    {:ok, card, _} =
+      Doppelgang.Oracle.parse("""
+      War Drum {2}
+      Artifact
+      Whenever a creature you control attacks alone, you gain 2 life.
+      Whenever you attack with two or more creatures, you gain 5 life.
+      """)
+
+    drum = struct!(Doppelgang.Card, card)
+
+    {s, first, _} = start()
+    {_drum, s} = put(s, first, "Phyrexian Arena", card: drum)
+    {bears, s} = put(s, first, "Grizzly Bears")
+    s = to_attacks(s) |> act!({:attack, bears}) |> act!(:done) |> resolve()
+    assert life(s, first) == 22
+
+    {s, first, _} = start()
+    {_drum, s} = put(s, first, "Phyrexian Arena", card: drum)
+    {bears, s} = put(s, first, "Grizzly Bears")
+    {more_bears, s} = put(s, first, "Grizzly Bears")
+    s = to_attacks(s) |> act!({:attack, bears}) |> act!({:attack, more_bears}) |> act!(:done)
+    s = resolve(s)
+    assert life(s, first) == 25
+  end
+
   describe "targets" do
     test "Gravedigger returns a creature card from its controller's graveyard" do
       {s, first, _, digger} = ready("Gravedigger", [{"Swamp", 4}])

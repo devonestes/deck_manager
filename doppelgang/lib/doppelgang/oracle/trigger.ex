@@ -5,9 +5,10 @@ defmodule Doppelgang.Oracle.Trigger do
   `Doppelgang.Oracle.Lexer`:
 
       event   := time | clause (("and when" | "and whenever") clause)*
-      time    := "the beginning of" ["your" | "each" | "the"] ("upkeep" | "end step")
-               | "the beginning of combat on your turn" | "the beginning of each combat"
-               | "the beginning of each player's draw step"
+      time    := "the beginning of" whose step | "the beginning of combat on your turn"
+      whose   := "your" | "each opponent's" | "each player's" | "each" | "the"
+      step    := "upkeep" | "draw step" | ("first" | "precombat") "main phase"
+               | ("second" | "postcombat") "main phase" | "combat" | "end step"
       clause  := subject verb ("or" verb)*
                | "one or more" counter "are put on ~"
       subject := "~" ["or" object]   (object being "another ...")
@@ -43,7 +44,9 @@ defmodule Doppelgang.Oracle.Trigger do
 
   `read/1` turns the event into the `when:` terms `Doppelgang.Triggers`
   checks, one for each event the ability triggers on, or :error. A time is
-  an atom (`:your_upkeep`, `:end_step`, ...); anything else happening is
+  `{:beginning, step, opts}` (a step of `Doppelgang.Turn`; `turn: :you` or
+  `turn: :opponents` for whose turn, none for every turn's); anything else
+  happening is
   `{event, subject, opts}`:
 
     * `event`: `:enters`, `:dies`, `:attacks`, `:trains`, `:blocks`, `:becomes_blocked`,
@@ -74,6 +77,19 @@ defmodule Doppelgang.Oracle.Trigger do
   alias Doppelgang.Oracle.{Lexer, Object}
 
   @ordinals %{"first" => 1, "second" => 2, "third" => 3}
+
+  # A player's own actions (119.3, 701.22, 701.25): the event each word is, or
+  # `{:life, event}` for one with "life" after it.
+  @actions %{
+    "gain" => {:life, :gain_life},
+    "gains" => {:life, :gain_life},
+    "lose" => {:life, :lose_life},
+    "loses" => {:life, :lose_life},
+    "scry" => :scry,
+    "scries" => :scry,
+    "surveil" => :surveil,
+    "surveils" => :surveil
+  }
 
   # "Whenever ~ attacks the player with the most life ...": a condition on the game as it
   # attacks (`while:`, `Doppelgang.Condition`), not checked again as it resolves.
@@ -114,30 +130,50 @@ defmodule Doppelgang.Oracle.Trigger do
     end
   end
 
-  ## Times (503.1, 507.1, 513.1)
+  ## Times (503.1, 505.1, 507.1, 513.1)
 
-  defp time([{:word, "the"}, {:word, "beginning"}, {:word, "of"} | rest]), do: step(rest)
-  defp time(_), do: :error
+  # "At the beginning of [whose] [step]": `{:beginning, step, opts}`, `turn:` in the opts
+  # being whose turn it is, `:you` ("your") or `:opponents` ("each opponent's"); none for
+  # every turn's ("each", "the", "each player's").
+  defp time([{:word, "the"}, {:word, "beginning"}, {:word, "of"} | rest]) do
+    # "Of combat on your turn" says whose after the step.
+    {whose, rest} =
+      case whose(rest) do
+        {:ok, whose, rest} -> {whose, rest}
+        :error -> {nil, rest}
+      end
 
-  defp step([{:word, "combat"}, {:word, "on"}, {:word, "your"}, {:word, "turn"}]),
-    do: {:ok, :your_beginning_of_combat}
-
-  # "At the beginning of each player's draw step": that player is the active player.
-  defp step([{:word, "each"}, {:word, "player's"}, {:word, "draw"}, {:word, "step"}]),
-    do: {:ok, :draw_step}
-
-  defp step([{:word, whose} | rest]) when whose in ["your", "each", "the"] do
-    case {whose, rest} do
-      {"your", [{:word, "upkeep"}]} -> {:ok, :your_upkeep}
-      {"your", [{:word, "end"}, {:word, "step"}]} -> {:ok, :your_end_step}
-      {"each", [{:word, "upkeep"}]} -> {:ok, :upkeep}
-      {"each", [{:word, "combat"}]} -> {:ok, :beginning_of_combat}
-      {_, [{:word, "end"}, {:word, "step"}]} -> {:ok, :end_step}
-      _ -> :error
-    end
+    with {:ok, step, whose} <- step(rest, whose),
+         do: {:ok, {:beginning, step, if(whose, do: %{turn: whose}, else: %{})}}
   end
 
-  defp step(_), do: :error
+  defp time(_), do: :error
+
+  defp whose([{:word, "your"} | rest]), do: {:ok, :you, rest}
+  defp whose([{:word, "each"}, {:word, "opponent's"} | rest]), do: {:ok, :opponents, rest}
+  defp whose([{:word, "each"}, {:word, "player's"} | rest]), do: {:ok, nil, rest}
+  defp whose([{:word, w} | rest]) when w in ["each", "the"], do: {:ok, nil, rest}
+  defp whose(_), do: :error
+
+  defp step([{:word, "upkeep"}], whose), do: {:ok, :upkeep, whose}
+  defp step([{:word, "draw"}, {:word, "step"}], whose), do: {:ok, :draw, whose}
+  defp step([{:word, "end"}, {:word, "step"}], whose), do: {:ok, :end, whose}
+  defp step([{:word, "combat"}], whose), do: {:ok, :beginning_of_combat, whose}
+
+  # "The beginning of combat on your turn" (507.1).
+  defp step([{:word, "combat"}, {:word, "on"}, {:word, "your"}, {:word, "turn"}], nil),
+    do: {:ok, :beginning_of_combat, :you}
+
+  # 505.1: the first main phase is the precombat one, the second the postcombat one.
+  defp step([{:word, first}, {:word, "main"}, {:word, "phase"}], whose)
+       when first in ["first", "precombat"],
+       do: {:ok, :main1, whose}
+
+  defp step([{:word, second}, {:word, "main"}, {:word, "phase"}], whose)
+       when second in ["second", "postcombat"],
+       do: {:ok, :main2, whose}
+
+  defp step(_, _), do: :error
 
   ## Clauses
 
@@ -308,6 +344,10 @@ defmodule Doppelgang.Oracle.Trigger do
        when is_map_key(@ordinals, ordinal),
        do: {:ok, {:attacks, %{nth: @ordinals[ordinal]}}, rest}
 
+  # 506.5: "attacks alone", the only creature declared as an attacker.
+  defp verb([{:word, w}, {:word, "alone"} | rest]) when w in ["attacks", "attack"],
+    do: {:ok, {:attacks, %{alone: true}}, rest}
+
   defp verb([{:word, w} | rest]) when w in ["attacks", "attack"] do
     case Enum.find(@attacks_while, fn {tokens, _} -> List.starts_with?(rest, tokens) end) do
       {tokens, condition} ->
@@ -429,6 +469,14 @@ defmodule Doppelgang.Oracle.Trigger do
               is_map_key(@ordinals, ordinal),
        do: {:ok, {:draws, @ordinals[ordinal]}, rest}
 
+  # A player's own action: "you gain life", "an opponent loses life", "you scry or
+  # surveil", "you gain or lose life during your turn", "for the first time each turn".
+  defp verb([{:word, w} | _] = tokens) when is_map_key(@actions, w) do
+    with {:ok, events, rest} <- actions(tokens, []),
+         {:ok, opts, rest} <- action_times(rest, %{}),
+         do: {:ok, {:acts, events, opts}, rest}
+  end
+
   # 702.29a: cycling a card discards it.
   defp verb([{:word, "cycle"}, {:word, "or"}, {:word, "discard"} | rest]),
     do: discarded(rest)
@@ -439,33 +487,26 @@ defmodule Doppelgang.Oracle.Trigger do
     do: {:ok, :cycles_self, rest}
 
   defp verb([{:word, w}, :self | rest]) when w in ["casts", "cast"],
-    do: {:ok, {:casts, :self, nil}, rest}
+    do: {:ok, {:casts, :self, %{}}, rest}
+
+  # "You cast your second spell each turn", "their first multicolored spell each turn":
+  # the nth spell of that kind they cast this turn.
+  defp verb([{:word, w}, {:word, whose}, {:word, ordinal} | rest])
+       when w in ["casts", "cast"] and whose in ["your", "their"] and
+              is_map_key(@ordinals, ordinal) do
+    with {:ok, object, [{:word, "each"}, {:word, "turn"} | rest]} <-
+           Object.parse([{:word, "a"} | rest]),
+         {:ok, more, rest} <- cast_qualifiers(rest, %{}) do
+      {:ok, {:casts, object, Map.put(more, :nth, @ordinals[ordinal])}, rest}
+    else
+      _ -> :error
+    end
+  end
 
   defp verb([{:word, w} | rest]) when w in ["casts", "cast"] do
-    with {:ok, object, rest} <- Object.parse(rest) do
-      case rest do
-        [{:word, "that"}, {:word, "targets"}, :self | rest] ->
-          {:ok, {:casts, object, :targets_self}, rest}
-
-        [{:word, "during"}, {:word, "an"}, {:word, "opponent's"}, {:word, "turn"} | rest] ->
-          {:ok, {:casts, object, :opponents_turn}, rest}
-
-        # 601.2a: from the zone it was in.
-        [
-          {:word, "from"},
-          {:word, "anywhere"},
-          {:word, "other"},
-          {:word, "than"},
-          {:word, w},
-          {:word, "hand"} | rest
-        ]
-        when w in ["their", "your"] ->
-          {:ok, {:casts, object, :not_from_hand}, rest}
-
-        rest ->
-          {:ok, {:casts, object, nil}, rest}
-      end
-    end
+    with {:ok, object, rest} <- Object.parse(rest),
+         {:ok, more, rest} <- cast_qualifiers(rest, %{}),
+         do: {:ok, {:casts, object, more}, rest}
   end
 
   defp verb([{:word, w} | rest]) when w in ["sacrifices", "sacrifice"] do
@@ -636,10 +677,17 @@ defmodule Doppelgang.Oracle.Trigger do
   defp events(:you, :attacks),
     do: {:ok, [{:attacks, {:creature, [{:controller, :you}]}, %{batch: true}}]}
 
+  # "You attack with three or more creatures": at least that many of them attack.
   defp events(:you, {:attacks_with, %Object{determiner: :one_or_more} = object}) do
+    opts =
+      case object.count do
+        {n, :any} -> %{batch: true, at_least: n}
+        nil -> %{batch: true}
+      end
+
     with {:ok, requirement} <- Object.requirement(object),
          true <- permanent?(requirement),
-         {:ok, [event]} <- controlled(:attacks, requirement, :you, %{batch: true}) do
+         {:ok, [event]} <- controlled(:attacks, requirement, :you, opts) do
       {:ok, [event]}
     else
       _ -> :error
@@ -648,7 +696,7 @@ defmodule Doppelgang.Oracle.Trigger do
 
   defp events(:you, :tempted), do: {:ok, [{:tempted, :you, %{}}]}
   defp events(:you, :cycles_self), do: {:ok, [{:cycle, :self, %{}}]}
-  defp events(:you, {:casts, :self, nil}), do: {:ok, [{:cast, :self, %{}}]}
+  defp events(:you, {:casts, :self, more}) when more == %{}, do: {:ok, [{:cast, :self, %{}}]}
 
   # 701.21a: a player sacrifices only permanents they control.
   defp events(:you, {:sacrifices, %Object{determiner: :a} = object}) do
@@ -669,8 +717,9 @@ defmodule Doppelgang.Oracle.Trigger do
       # 603.2c: once for all the cards discarded at once.
       {:discards, :one_or_more} -> {:ok, [{:discard, player, %{batch: true}}]}
       {:dealt_damage, kind} -> {:ok, [{:dealt_damage, player, damage(kind, %{})}]}
-      {:casts, %Object{determiner: :a} = object, timing} -> cast(player, object, timing)
+      {:casts, %Object{determiner: :a} = object, more} -> cast(player, object, more)
       {:puts_counters, kind, object, batch} -> counters_put(player, kind, object, batch)
+      {:acts, events, opts} -> {:ok, for(e <- events, do: {e, player, opts})}
       _ -> :error
     end
   end
@@ -722,32 +771,117 @@ defmodule Doppelgang.Oracle.Trigger do
   defp permanent?({kind, filters}) when kind in [:creature, :permanent], do: is_list(filters)
   defp permanent?(_), do: false
 
-  # 603.2: as the spell is cast, by `player`.
-  defp cast(player, object, timing) do
-    opts =
-      case timing do
-        nil -> %{}
-        :opponents_turn -> %{turn: :opponents}
-        :targets_self -> %{targets: :self}
-        :not_from_hand -> %{not_from: :hand}
-      end
+  # "Gain or lose life", "scry or surveil": the action words, then "life" if it's life.
+  defp actions([{:word, w} | rest], acc) when is_map_key(@actions, w) do
+    case rest do
+      [{:word, "or"}, {:word, next} | _] when is_map_key(@actions, next) ->
+        actions(tl(rest), [w | acc])
 
-    case Object.requirement(object) do
-      {:ok, :spell} ->
-        controlled(:cast, {:spell, []}, player, opts)
+      _ ->
+        words = Enum.reverse([w | acc])
+        events = Enum.map(words, &@actions[&1])
 
-      # The filters `Doppelgang.Target.spell?/3` checks.
-      {:ok, {:spell, filters}} ->
-        if Enum.all?(filters, &match?({kind, _} when kind in [:types, :not_type], &1)),
-          do: controlled(:cast, {:spell, filters}, player, opts),
-          else: :error
+        case {Enum.all?(events, &is_tuple/1), rest} do
+          {true, [{:word, "life"} | rest]} -> {:ok, Enum.map(events, &elem(&1, 1)), rest}
+          {false, rest} when not is_tuple(hd(events)) -> {:ok, events, rest}
+          _ -> :error
+        end
+    end
+  end
+
+  # "For the first time each turn", "for the first time during each of your turns",
+  # "during your turn".
+  defp action_times(
+         [{:word, "for"}, {:word, "the"}, {:word, ordinal}, {:word, "time"} | rest],
+         acc
+       )
+       when is_map_key(@ordinals, ordinal) do
+    acc = Map.put(acc, :nth, @ordinals[ordinal])
+
+    case rest do
+      [{:word, "each"}, {:word, "turn"} | rest] ->
+        action_times(rest, acc)
+
+      [
+        {:word, "during"},
+        {:word, "each"},
+        {:word, "of"},
+        {:word, "your"},
+        {:word, "turns"} | rest
+      ] ->
+        action_times(rest, Map.put(acc, :turn, :you))
 
       _ ->
         :error
     end
   end
 
-  # What `player` sacrifices or casts: what they control (109.5).
+  defp action_times([{:word, "during"}, {:word, "your"}, {:word, "turn"} | rest], acc),
+    do: action_times(rest, Map.put(acc, :turn, :you))
+
+  defp action_times(rest, acc), do: {:ok, acc, rest}
+
+  # What's said of a spell after it ("that targets ~", "during your turn", "from exile"):
+  # the trigger's opts, and `{:cast_from, zone}` (601.2a), a quality of the spell.
+  defp cast_qualifiers([{:word, "that"}, {:word, "targets"}, :self | rest], acc),
+    do: cast_qualifiers(rest, Map.put(acc, :targets, :self))
+
+  defp cast_qualifiers([{:word, "during"} | rest] = tokens, acc) do
+    case rest do
+      [{:word, "an"}, {:word, "opponent's"}, {:word, "turn"} | rest] ->
+        cast_qualifiers(rest, Map.put(acc, :turn, :opponents))
+
+      [{:word, "your"}, {:word, "turn"} | rest] ->
+        cast_qualifiers(rest, Map.put(acc, :turn, :you))
+
+      _ ->
+        {:ok, acc, tokens}
+    end
+  end
+
+  defp cast_qualifiers([{:word, "from"} | rest] = tokens, acc) do
+    case rest do
+      [{:word, "anywhere"}, {:word, "other"}, {:word, "than"}, {:word, w}, {:word, "hand"} | rest]
+      when w in ["their", "your"] ->
+        cast_qualifiers(rest, Map.put(acc, :not_from, :hand))
+
+      [{:word, "exile"} | rest] ->
+        cast_qualifiers(rest, Map.update(acc, :from, [:exile], &[:exile | &1]))
+
+      [{:word, w}, {:word, "hand"} | rest] when w in ["their", "your"] ->
+        cast_qualifiers(rest, Map.update(acc, :from, [:hand], &[:hand | &1]))
+
+      _ ->
+        {:ok, acc, tokens}
+    end
+  end
+
+  defp cast_qualifiers(rest, acc), do: {:ok, acc, rest}
+
+  # 603.2: as the spell is cast, by `player`. After "cast", what's named is a spell: "you
+  # cast an instant", "an opponent casts an artifact".
+  defp cast(player, object, more) do
+    {from, opts} = Map.pop(more, :from)
+    from = for zone <- List.wrap(from), do: {:cast_from, zone}
+
+    requirement =
+      case Object.requirement(object) do
+        {:ok, :spell} -> {:ok, {:spell, []}}
+        {:ok, :creature} -> {:ok, {:spell, [{:types, [:creature]}]}}
+        {:ok, {:creature, filters}} -> {:ok, {:spell, [{:types, [:creature]} | filters]}}
+        {:ok, {:permanent, filters}} -> {:ok, {:spell, filters}}
+        other -> other
+      end
+
+    with {:ok, {:spell, filters}} <- requirement,
+         filters = filters ++ from,
+         true <- Enum.all?(filters, &Object.spell_filter?/1) do
+      controlled(:cast, {:spell, filters}, player, opts)
+    else
+      _ -> :error
+    end
+  end
+
   defp controlled(event, {kind, filters}, player, opts) do
     case player do
       :player -> {:ok, [{event, {kind, filters}, opts}]}

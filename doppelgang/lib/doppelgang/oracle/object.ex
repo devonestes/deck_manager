@@ -61,6 +61,23 @@ defmodule Doppelgang.Oracle.Object do
   @players_named [:target_player, :target_opponent, :that_player]
   @states Map.new(~w(tapped untapped attacking blocking modified)a, &{Atom.to_string(&1), &1})
 
+  # 105.2: "colorless", "multicolored", "monocolored"; 700.6: "historic" (artifacts,
+  # legendaries and Sagas); 702.33d: "kicked".
+  @qualities %{
+    "colorless" => :colourless,
+    "multicolored" => :multicoloured,
+    "monocolored" => :monocoloured,
+    "historic" => :historic,
+    "kicked" => :kicked
+  }
+
+  # The filters a spell is checked by (`Doppelgang.Target.spell?/3`).
+  @spell_filters ~w(types not_type subtypes not_subtype colours not_colour supertype
+                    not_supertype max_mana_value min_mana_value mana_value max_power min_power
+                    with cast_from)a
+  @spell_qualities ~w(colourless multicoloured monocoloured historic kicked single_target
+                      permanent)a
+
   @typedoc """
   * `determiner`: `:target` (how many in `count`), `:any_target`, `:each`,
     `:all`, `:a`, `:one_or_more`, `:count` (how many in `count`, nothing
@@ -282,6 +299,10 @@ defmodule Doppelgang.Oracle.Object do
   defp determiner([{:number, 1}, {:word, "or"}, {:word, "more"} | rest]),
     do: {%__MODULE__{determiner: :one_or_more}, rest}
 
+  # "Three or more creatures": at least that many of them.
+  defp determiner([{:number, n}, {:word, "or"}, {:word, "more"} | rest]) when is_integer(n),
+    do: {%__MODULE__{determiner: :one_or_more, count: {n, :any}}, rest}
+
   # "Two target creatures", or with nothing targeted "two creatures", "up to two cards":
   # the same count.
   defp determiner(tokens) do
@@ -373,6 +394,7 @@ defmodule Doppelgang.Oracle.Object do
   defp adjective([{:non, {:noun, :token}} | rest]), do: {:nontoken, rest}
 
   defp adjective([{:word, w} | rest]) when is_map_key(@states, w), do: {@states[w], rest}
+  defp adjective([{:word, w} | rest]) when is_map_key(@qualities, w), do: {@qualities[w], rest}
 
   defp adjective(_), do: nil
 
@@ -612,16 +634,15 @@ defmodule Doppelgang.Oracle.Object do
        when is_integer(n),
        do: {{:max_total_power_toughness, n}, rest}
 
-  defp qualifier([
-         {:word, "with"},
-         {:word, "mana"},
-         {:word, "value"},
-         {:number, n},
-         {:word, "or"},
-         {:word, "less"} | rest
-       ])
-       when is_integer(n),
-       do: {{:max_mana_value, n}, rest}
+  # "With mana value 3 or less", "4 or greater", "2".
+  defp qualifier([{:word, "with"}, {:word, "mana"}, {:word, "value"}, {:number, n} | rest])
+       when is_integer(n) do
+    case rest do
+      [{:word, "or"}, {:word, "less"} | rest] -> {{:max_mana_value, n}, rest}
+      [{:word, "or"}, {:word, "greater"} | rest] -> {{:min_mana_value, n}, rest}
+      rest -> {{:mana_value, n}, rest}
+    end
+  end
 
   defp qualifier([{:word, "with"}, {:word, "mana"}, {:word, "value"}, {:number, :x} | rest]),
     do: {{:mana_value, :x}, rest}
@@ -736,7 +757,10 @@ defmodule Doppelgang.Oracle.Object do
   defp kind([[{:noun, :activated}], [{:noun, :triggered}, {:noun, :ability}]], filters),
     do: {:ok, {:ability, filters}}
 
-  defp kind([[{:noun, :spell}]], filters), do: {:ok, {:spell, filters}}
+  defp kind([[{:noun, :spell}]] = nouns, filters) do
+    with :error <- spell_kind(nouns, filters), do: {:ok, {:spell, filters}}
+  end
+
   defp kind([[{:type, :creature}]], []), do: {:ok, :creature}
   defp kind([[{:type, :creature}]], filters), do: {:ok, {:creature, filters}}
   defp kind([[{:noun, :permanent}]], filters), do: {:ok, {:permanent, filters}}
@@ -744,9 +768,16 @@ defmodule Doppelgang.Oracle.Object do
   # 609.7: a source of damage, a permanent or a spell.
   defp kind([[{:noun, :source}]], [{:controller, _}] = filters), do: {:ok, {:source, filters}}
 
+  defp kind(nouns, filters) when nouns != [] do
+    case spell_kind(nouns, filters) do
+      {:ok, requirement} -> {:ok, requirement}
+      :error -> other_kind(nouns, filters)
+    end
+  end
+
   # "Target instant or sorcery spell", "target creature spell or planeswalker spell"
   # (... "with a single target", 115.10.)
-  defp kind(nouns, filters) when nouns != [] do
+  defp other_kind(nouns, filters) do
     {init, [last]} = Enum.split(nouns, -1)
 
     with [{:type, type}, {:noun, :spell}] <- last,
@@ -778,6 +809,67 @@ defmodule Doppelgang.Oracle.Object do
   end
 
   defp any_of(_object), do: :error
+
+  # "A kicked spell", "an Elf spell", "a red permanent spell", "a creature spell with mana
+  # value 4 or greater", "an instant or sorcery spell", "a spell from your graveyard"
+  # (601.2a: cast from there): each noun group a kind of spell it may be, and the
+  # qualities it has.
+  defp spell_kind(nouns, filters) do
+    filters =
+      Enum.map(filters, fn
+        :from_your_graveyard -> {:cast_from, :graveyard}
+        filter -> filter
+      end)
+
+    with {:noun, :spell} <- nouns |> List.last() |> List.last(),
+         true <- Enum.all?(filters, &spell_filter?/1),
+         {:ok, kinds} <- spell_kinds(nouns) do
+      case kinds do
+        [kind] -> {:ok, {:spell, kind ++ filters}}
+        _ -> {:ok, {:spell, [spell_kinds_filter(kinds) | filters]}}
+      end
+    else
+      _ -> :error
+    end
+  end
+
+  defp spell_kinds(nouns) do
+    Enum.reduce_while(nouns, {:ok, []}, fn group, {:ok, acc} ->
+      group = if List.last(group) == {:noun, :spell}, do: Enum.drop(group, -1), else: group
+
+      case spell_kind_filters(group) do
+        {:ok, [_ | _] = filters} -> {:cont, {:ok, acc ++ [filters]}}
+        {:ok, []} when length(nouns) == 1 -> {:cont, {:ok, [[]]}}
+        _ -> {:halt, :error}
+      end
+    end)
+  end
+
+  defp spell_kind_filters(group) do
+    Enum.reduce_while(group, {:ok, []}, fn
+      {:type, t}, {:ok, acc} when t in @type_atoms -> {:cont, {:ok, acc ++ [{:types, [t]}]}}
+      {:subtype, s}, {:ok, acc} -> {:cont, {:ok, acc ++ [{:subtypes, [s]}]}}
+      {:noun, :permanent}, {:ok, acc} -> {:cont, {:ok, acc ++ [:permanent]}}
+      _, _ -> {:halt, :error}
+    end)
+  end
+
+  # "An instant or sorcery spell": one of the card types; otherwise any of the kinds.
+  defp spell_kinds_filter(kinds) do
+    if Enum.all?(kinds, &match?([{:types, [_]}], &1)),
+      do: {:types, Enum.flat_map(kinds, fn [{:types, ts}] -> ts end)},
+      else: {:any_of, kinds}
+  end
+
+  @doc "Whether a spell can be checked by this filter (`Doppelgang.Target.spell?/3`)."
+  def spell_filter?({:controller, who}), do: who in [:you, :opponent]
+  def spell_filter?({:mana_value, n}), do: is_integer(n)
+
+  def spell_filter?({:any_of, groups}),
+    do: Enum.all?(groups, &Enum.all?(&1, fn f -> spell_filter?(f) end))
+
+  def spell_filter?({kind, _}) when kind in @spell_filters, do: true
+  def spell_filter?(quality), do: quality in @spell_qualities
 
   defp spell_types(groups) do
     Enum.reduce_while(groups, {:ok, []}, fn

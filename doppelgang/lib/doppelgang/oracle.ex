@@ -1246,7 +1246,12 @@ defmodule Doppelgang.Oracle do
       # of your upkeep, remove a fade counter from it. If you can't, sacrifice it."
       match = Regex.run(~r/^Fading (\d+)$/, line) ->
         n = String.to_integer(Enum.at(match, 1))
-        fade = trigger(:your_upkeep, [], [{:remove_counter_or_sacrifice, :fade}])
+
+        fade =
+          trigger({:beginning, :upkeep, %{turn: :you}}, [], [
+            {:remove_counter_or_sacrifice, :fade}
+          ])
+
         card = Map.update(card, :enters_with, %{fade: n}, &Map.put(&1, :fade, n))
         {add(card, :triggers, [fade]), spell_text, tokens}
 
@@ -2702,6 +2707,11 @@ defmodule Doppelgang.Oracle do
     end)
   end
 
+  # "That player": the player whose step it is, for a step of each player's or each
+  # opponent's.
+  defp trigger_override({:beginning, _step, opts}),
+    do: if(opts[:turn] == :you, do: %{}, else: %{player: :event_player})
+
   defp trigger_override({event, subject, opts}) do
     player =
       case {event, subject, opts} do
@@ -2741,8 +2751,6 @@ defmodule Doppelgang.Oracle do
     player |> Map.merge(it) |> Map.merge(amount)
   end
 
-  # "That player": the active player, whose step it is.
-  defp trigger_override(:draw_step), do: %{player: :event_player}
   defp trigger_override(_time), do: %{}
 
   # The one event of a keyword's triggered ability, as its reminder text says.

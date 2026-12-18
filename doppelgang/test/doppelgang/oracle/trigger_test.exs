@@ -3,19 +3,34 @@ defmodule Doppelgang.Oracle.TriggerTest do
 
   alias Doppelgang.Oracle.Trigger
 
-  test "times" do
-    assert Trigger.read("the beginning of your upkeep") == {:ok, [:your_upkeep]}
-    assert Trigger.read("the beginning of each player's draw step") == {:ok, [:draw_step]}
-    assert Trigger.read("the beginning of each upkeep") == {:ok, [:upkeep]}
-    assert Trigger.read("the beginning of your end step") == {:ok, [:your_end_step]}
-    assert Trigger.read("the beginning of each end step") == {:ok, [:end_step]}
-    assert Trigger.read("the beginning of the end step") == {:ok, [:end_step]}
+  test "times: a step, and whose turn it is" do
+    you = %{turn: :you}
+    assert Trigger.read("the beginning of your upkeep") == {:ok, [{:beginning, :upkeep, you}]}
+    assert Trigger.read("the beginning of each upkeep") == {:ok, [{:beginning, :upkeep, %{}}]}
+    assert Trigger.read("the beginning of your end step") == {:ok, [{:beginning, :end, you}]}
+    assert Trigger.read("the beginning of each end step") == {:ok, [{:beginning, :end, %{}}]}
+    assert Trigger.read("the beginning of the end step") == {:ok, [{:beginning, :end, %{}}]}
+    assert Trigger.read("the beginning of your draw step") == {:ok, [{:beginning, :draw, you}]}
+
+    assert Trigger.read("the beginning of each player's draw step") ==
+             {:ok, [{:beginning, :draw, %{}}]}
+
+    assert Trigger.read("the beginning of each opponent's upkeep") ==
+             {:ok, [{:beginning, :upkeep, %{turn: :opponents}}]}
 
     assert Trigger.read("the beginning of combat on your turn") ==
-             {:ok, [:your_beginning_of_combat]}
+             {:ok, [{:beginning, :beginning_of_combat, you}]}
 
-    assert Trigger.read("the beginning of each opponent's upkeep") == :error
-    assert Trigger.read("the beginning of your draw step") == :error
+    assert Trigger.read("the beginning of each combat") ==
+             {:ok, [{:beginning, :beginning_of_combat, %{}}]}
+
+    assert Trigger.read("the beginning of your first main phase") ==
+             {:ok, [{:beginning, :main1, you}]}
+
+    assert Trigger.read("the beginning of your postcombat main phase") ==
+             {:ok, [{:beginning, :main2, you}]}
+
+    assert Trigger.read("the beginning of your second upkeep") == :error
   end
 
   test "this permanent" do
@@ -273,8 +288,75 @@ defmodule Doppelgang.Oracle.TriggerTest do
     assert Trigger.read("an opponent is dealt noncombat damage") ==
              {:ok, [{:dealt_damage, :opponent, %{damage: :noncombat}}]}
 
-    assert Trigger.read("you cast a blue spell") == :error
+    assert Trigger.read("you cast a spell of the chosen type") == :error
     assert Trigger.read("an opponent draws their fourth card each turn") == :error
+  end
+
+  test "spells cast: any kind of spell, where from, and the nth each turn" do
+    you = {:controller, :you}
+    cast = fn filters, opts -> {:ok, [{:cast, {:spell, filters ++ [you]}, opts}]} end
+
+    assert Trigger.read("you cast a blue spell") == cast.([colours: [:U]], %{})
+    assert Trigger.read("you cast an instant") == cast.([types: [:instant]], %{})
+    assert Trigger.read("you cast a kicked spell") == cast.([:kicked], %{})
+    assert Trigger.read("you cast a colorless spell") == cast.([:colourless], %{})
+    assert Trigger.read("you cast a historic spell") == cast.([:historic], %{})
+    assert Trigger.read("you cast an Elf spell") == cast.([subtypes: [:elf]], %{})
+
+    assert Trigger.read("you cast a red permanent spell") ==
+             cast.([:permanent, {:colours, [:R]}], %{})
+
+    assert Trigger.read("you cast a spell with mana value 4 or greater") ==
+             cast.([min_mana_value: 4], %{})
+
+    assert Trigger.read("you cast a creature spell with power 4 or greater") ==
+             cast.([types: [:creature], min_power: 4], %{})
+
+    assert Trigger.read("you cast a spell from exile") == cast.([cast_from: :exile], %{})
+
+    assert Trigger.read("you cast a spell from your graveyard") ==
+             cast.([cast_from: :graveyard], %{})
+
+    assert Trigger.read("you cast your second spell each turn") == cast.([], %{nth: 2})
+
+    assert Trigger.read("you cast your first instant or sorcery spell each turn") ==
+             cast.([types: [:instant, :sorcery]], %{nth: 1})
+
+    assert Trigger.read("a player casts their second spell each turn") ==
+             {:ok, [{:cast, {:spell, []}, %{nth: 2}}]}
+
+    assert Trigger.read("you cast an instant or sorcery spell during your turn") ==
+             cast.([types: [:instant, :sorcery]], %{turn: :you})
+  end
+
+  test "a player's own actions: life, scry, surveil, and how often this turn" do
+    assert Trigger.read("you gain life") == {:ok, [{:gain_life, :you, %{}}]}
+    assert Trigger.read("an opponent loses life") == {:ok, [{:lose_life, :opponent, %{}}]}
+    assert Trigger.read("you scry") == {:ok, [{:scry, :you, %{}}]}
+
+    assert Trigger.read("you scry or surveil") ==
+             {:ok, [{:scry, :you, %{}}, {:surveil, :you, %{}}]}
+
+    assert Trigger.read("you gain life for the first time each turn") ==
+             {:ok, [{:gain_life, :you, %{nth: 1}}]}
+
+    assert Trigger.read("you gain life for the first time during each of your turns") ==
+             {:ok, [{:gain_life, :you, %{nth: 1, turn: :you}}]}
+
+    assert Trigger.read("you gain or lose life during your turn") ==
+             {:ok, [{:gain_life, :you, %{turn: :you}}, {:lose_life, :you, %{turn: :you}}]}
+
+    assert Trigger.read("you gain control of a creature") == :error
+  end
+
+  test "attacking alone, and with at least so many" do
+    yours = {:creature, [{:controller, :you}]}
+
+    assert Trigger.read("a creature you control attacks alone") ==
+             {:ok, [{:attacks, yours, %{alone: true}}]}
+
+    assert Trigger.read("you attack with three or more creatures") ==
+             {:ok, [{:attacks, yours, %{batch: true, at_least: 3}}]}
   end
 
   test "delayed events this turn" do

@@ -84,9 +84,16 @@ defmodule Doppelgang.Triggers do
     # 603.4: one with an intervening "if" clause triggers only if the condition holds.
     listeners = listeners(s)
 
+    # Each new event with the events up to it, newest first (`nth/2`).
+    count = length(new)
+
     triggered =
       new
-      |> Enum.flat_map(&(triggered(s, &1) ++ generic(s, &1, listeners)))
+      |> Enum.with_index()
+      |> Enum.flat_map(fn {event, i} ->
+        past = Enum.drop(s.events, count - 1 - i)
+        triggered(s, event) ++ generic(s, event, listeners, past)
+      end)
       |> merge_once()
       |> Enum.filter(
         &condition_holds?(s, %{
@@ -157,15 +164,6 @@ defmodule Doppelgang.Triggers do
     end
   end
 
-  # 507.1: "at the beginning of combat on your turn", "at the beginning of each combat".
-  defp triggered(s, {:step, :beginning_of_combat}) do
-    for o <- s.battlefield,
-        t <-
-          triggers(s, o, :beginning_of_combat) ++
-            if(o.controller == s.active, do: triggers(s, o, :your_beginning_of_combat), else: []),
-        do: ability(o.controller, o.id, o.card, t)
-  end
-
   # 702.21a: ward, "whenever this becomes the target of a spell or ability an opponent
   # controls, counter it unless that player pays [cost]".
   defp triggered(s, {:target, p, stack_id, {:permanent, id}}) do
@@ -200,20 +198,14 @@ defmodule Doppelgang.Triggers do
   # 702.84a: "exile it at the beginning of the next end step", for each unearthed permanent;
   # 702.152a: "sacrifice it at the beginning of the next end step" for a blitzed one;
   # 702.185a: warp, "exile it at the beginning of the next end step"; other delayed
-  # triggered abilities (603.7); "at the beginning of your end step"; "at the beginning of
-  # the end step", every end step, whoever's turn it is (513.1).
+  # triggered abilities (603.7). (A permanent's own "at the beginning of your end step" is
+  # a `{:beginning, :end, _}` event, `generic/3`.)
   defp triggered(s, {:step, :end}) do
     delayed =
       for o <- s.battlefield, effect = end_step_effect(o), effect != nil do
         trigger = %{when: :end_step, targets: [], effects: [effect]}
         ability(o.controller, o.id, o.card, trigger)
       end
-
-    your_end =
-      for o <- s.battlefield,
-          t <- Characteristics.triggers(s, o),
-          t.when == :end_step or (t.when == :your_end_step and o.controller == s.active),
-          do: ability(o.controller, o.id, o.card, t)
 
     # 724.2: "At the beginning of the monarch's end step, that player draws a card."
     monarch =
@@ -228,7 +220,12 @@ defmodule Doppelgang.Triggers do
           o.card.impended,
           o.controller == s.active,
           Map.get(o.counters, :time, 0) > 0 do
-        trigger = %{when: :your_end_step, targets: [], effects: [{:remove_time_counter}]}
+        trigger = %{
+          when: {:beginning, :end, %{turn: :you}},
+          targets: [],
+          effects: [{:remove_time_counter}]
+        }
+
         ability(o.controller, o.id, o.card, trigger)
       end
 
@@ -240,8 +237,7 @@ defmodule Doppelgang.Triggers do
         ability(controller, o.id, o.card, trigger)
       end
 
-    delayed ++
-      sacrifice_now(s, :end) ++ your_end ++ monarch ++ impending ++ returning
+    delayed ++ sacrifice_now(s, :end) ++ monarch ++ impending ++ returning
   end
 
   # 702.152a: a blitzed creature has "when this creature dies, draw a card".
@@ -276,24 +272,7 @@ defmodule Doppelgang.Triggers do
         })
       end
 
-    for(
-      o <- s.battlefield,
-      o.controller == s.active,
-      t <- triggers(s, o, :your_upkeep),
-      do: ability(o.controller, o.id, o.card, t)
-    ) ++
-      for(
-        o <- s.battlefield,
-        t <- triggers(s, o, :upkeep),
-        do: ability(o.controller, o.id, o.card, t)
-      ) ++
-      for(
-        o <- State.player(s, s.active).graveyard,
-        t <- o.card.graveyard_triggers,
-        t.when == :your_upkeep,
-        do: ability(s.active, o.id, o.card, t)
-      ) ++
-      echo ++ rebound
+    echo ++ rebound
   end
 
   # A reflexive ability is about what the ability that made it was about; "when you discard
@@ -311,13 +290,6 @@ defmodule Doppelgang.Triggers do
   defp triggered(_s, {:madness, p, name, id}) do
     trigger = %{when: :madness, targets: [], effects: [{:madness, id}]}
     [ability(p, id, Card.get_any(name), trigger)]
-  end
-
-  # "At the beginning of each player's draw step", that player being the active player.
-  defp triggered(s, {:step, :draw}) do
-    for o <- s.battlefield,
-        t <- triggers(s, o, :draw_step),
-        do: o.controller |> ability(o.id, o.card, t) |> Map.put(:player, s.active)
   end
 
   defp triggered(_s, _event), do: []
@@ -371,8 +343,8 @@ defmodule Doppelgang.Triggers do
   # the battlefield, of those that look back in time (603.10a), of the object itself where
   # it says so ("when you cast this spell", "when you cycle this card"), and the delayed
   # triggered abilities waiting (603.7c).
-  defp generic(s, event, listeners) do
-    for occurrence <- occurrences(s, event),
+  defp generic(s, event, listeners, past) do
+    for occurrence <- event |> then(&occurrences(s, &1)) |> nth(event, past),
         l <- listeners ++ extra(occurrence.extra, listeners) ++ delayed(s),
         t <- l.triggers,
         generic?(t),
@@ -453,8 +425,34 @@ defmodule Doppelgang.Triggers do
 
   defp fires?(s, {event, subject, opts}, occurrence, l) do
     event in occurrence.events and subject?(s, subject, event, occurrence, l) and
-      opts?(s, opts, occurrence.info, l)
+      opts?(s, opts, occurrence.info, l) and
+      nth?(s, Map.get(opts, :nth), subject, occurrence, l) and
+      at_least?(s, Map.get(opts, :at_least), subject, occurrence.info, l)
   end
+
+  # The nth this turn: "your second spell each turn" counts the spells of that kind cast
+  # this turn; "your second card each turn", "attacks for the second time", the info's count.
+  # "You attack with three or more creatures": as many of those attacking as there are.
+  defp at_least?(_s, nil, _subject, _info, _l), do: true
+
+  defp at_least?(s, n, requirement, info, l) do
+    attacking =
+      for id <- Map.get(info, :attackers, []),
+          o = State.permanent(s, id),
+          o != nil and Target.matches?(s, o, requirement, l.controller, l.id),
+          do: id
+
+    length(attacking) >= n
+  end
+
+  defp nth?(_s, nil, _subject, _occurrence, _l), do: true
+
+  defp nth?(s, n, {:spell, filters}, %{events: [:cast], info: %{complete: false}} = o, l) do
+    casts = casts_this_turn(s, o.player, o.id)
+    Enum.count(casts, &Target.spell?(&1, filters, l.controller)) == n
+  end
+
+  defp nth?(_s, n, _subject, occurrence, _l), do: Map.get(occurrence.info, :nth) == n
 
   defp subject?(_s, step, :beginning, %{info: %{step: now}}, _l), do: step == now
   defp subject?(_s, :self, _event, %{id: id}, l), do: id != nil and id == l.id
@@ -498,13 +496,19 @@ defmodule Doppelgang.Triggers do
       (not Map.get(opts, :untapped, false) or Map.get(info, :untapped, false)) and
       Map.get(opts, :counter) in [nil, Map.get(info, :counter)] and
       attacks_with?(s, Map.get(opts, :with), info, l) and
+      (not Map.get(opts, :alone, false) or length(Map.get(info, :attackers, [])) == 1) and
       blocker?(s, Map.get(opts, :blocker), info, l) and
-      Map.get(opts, :nth) in [nil, Map.get(info, :nth)] and
       by?(Map.get(opts, :by), Map.get(info, :by), l) and
       (not Map.has_key?(opts, :while) or
          Condition.holds?(s, opts.while, l.controller, State.permanent(s, l.id))) and
-      (Map.get(opts, :turn) != :opponents or s.active != l.controller)
+      turn?(Map.get(opts, :turn), s.active, l.controller)
   end
+
+  # Whose turn it is: "at the beginning of your upkeep" (`:you`), "during an opponent's
+  # turn", "of each opponent's upkeep" (`:opponents`); every turn (nil).
+  defp turn?(nil, _active, _controller), do: true
+  defp turn?(:you, active, controller), do: active == controller
+  defp turn?(:opponents, active, controller), do: active != controller
 
   # 702.149a: "attacks with another creature with greater power": another of the creatures
   # attacking with it meets the requirement.
@@ -780,19 +784,24 @@ defmodule Doppelgang.Triggers do
     end
   end
 
-  # "Whenever an opponent is dealt noncombat damage".
+  # "Whenever an opponent is dealt noncombat damage"; 120.3a: they lose that much life.
   defp occurrences(_s, {kind, _name, {:player, p}, amount})
        when kind in [:damage, :combat_damage] do
     info = %{combat: kind == :combat_damage, amount: amount}
-    [%{occurrence([:dealt_damage], nil, info) | player: p}]
+    [%{occurrence([:dealt_damage, :lose_life], nil, info) | player: p}]
   end
 
   # "Whenever you draw a card", "whenever an opponent draws a card": each card drawn (121.2).
-  # "Draws their second card each turn": how many they've drawn this turn, this one too.
-  defp occurrences(s, {:draw, p}) do
-    nth = s |> State.this_turn() |> Enum.count(&(&1 == {:draw, p}))
-    [%{occurrence([:draw], nil, %{nth: nth}) | player: p}]
-  end
+  defp occurrences(_s, {:draw, p}), do: [%{occurrence([:draw], nil, %{}) | player: p}]
+
+  # 119.9, 119.10: "whenever you gain life", "whenever an opponent loses life" (paying it,
+  # 119.4, too), once for each time; "that much", how much.
+  defp occurrences(_s, {kind, p, n}) when kind in [:gain_life, :lose_life, :pay_life],
+    do: [%{occurrence([life_event(kind)], nil, %{amount: n}) | player: p}]
+
+  # 701.22, 701.25: "whenever you scry", "whenever you surveil".
+  defp occurrences(_s, {kind, p, _, _}) when kind in [:scry, :surveil],
+    do: [%{occurrence([kind], nil, %{}) | player: p}]
 
   # "Whenever you discard a card"; "one or more cards", "that many" their number.
   defp occurrences(_s, {:graveyard_card, direction, p, zone, name}) do
@@ -827,13 +836,67 @@ defmodule Doppelgang.Triggers do
     end
   end
 
-  # "At the beginning of the next upkeep" (a delayed triggered ability, 603.7).
-  defp occurrences(_s, {:step, step}), do: [occurrence([:beginning], nil, %{step: step})]
+  # 503.1, 505.1, 507.1, 513.1: "at the beginning of your upkeep", "of each opponent's end
+  # step", "of the next upkeep" (a delayed triggered ability, 603.7): the step, and the
+  # player whose step it is ("that player").
+  defp occurrences(s, {:step, step}),
+    do: [%{occurrence([:beginning], nil, %{step: step, player: s.active}) | player: s.active}]
 
   # 701.54: "whenever the Ring tempts you".
   defp occurrences(_s, {:tempted, p}), do: [%{occurrence([:tempted], nil, %{}) | player: p}]
 
   defp occurrences(_s, _event), do: []
+
+  # The spells `p` has cast this turn up to `id`, this one included, as they were cast
+  # (their cards), for "your second spell each turn".
+  defp casts_this_turn(s, p, id) do
+    s
+    |> State.this_turn()
+    |> Enum.drop_while(&(not match?({:cast, _, _, ^id}, &1)))
+    |> Enum.flat_map(fn
+      {:cast, ^p, name, cast} ->
+        [%Object{id: cast, owner: p, controller: p, card: Card.get_any(name)}]
+
+      _ ->
+        []
+    end)
+  end
+
+  defp life_event(:gain_life), do: :gain_life
+  defp life_event(_lose_or_pay), do: :lose_life
+
+  # "Draws their second card each turn", "gains life for the first time each turn": how
+  # many times it has happened this turn, this time too, from the events up to it (`past`;
+  # others may have happened since).
+  defp nth(occurrences, event, past) do
+    case counted(event) do
+      nil ->
+        occurrences
+
+      same? ->
+        n = %{events: past} |> State.this_turn() |> Enum.count(same?)
+        for o <- occurrences, do: %{o | info: Map.put_new(o.info, :nth, n)}
+    end
+  end
+
+  defp counted({:draw, p}), do: &(&1 == {:draw, p})
+  defp counted({:gain_life, p, _}), do: &match?({:gain_life, ^p, _}, &1)
+
+  defp counted({kind, p, _}) when kind in [:lose_life, :pay_life],
+    do: &(life_lost(&1) == p)
+
+  defp counted({kind, _name, {:player, p}, _}) when kind in [:damage, :combat_damage],
+    do: &(life_lost(&1) == p)
+
+  defp counted(_event), do: nil
+
+  # Who lost life in an event, if anyone did.
+  defp life_lost({kind, p, n}) when kind in [:lose_life, :pay_life] and n > 0, do: p
+
+  defp life_lost({kind, _name, {:player, p}, n}) when kind in [:damage, :combat_damage] and n > 0,
+    do: p
+
+  defp life_lost(_event), do: nil
 
   defp occurrence(events, object, info) do
     %{
@@ -948,9 +1011,6 @@ defmodule Doppelgang.Triggers do
         []
     end
   end
-
-  defp triggers(s, object, event),
-    do: for(t <- Characteristics.triggers(s, object), t.when == event, do: t)
 
   # The lore counters it entered with: those put on it since (`{:lore, id, from, to}`)
   # trigger their own chapters.
