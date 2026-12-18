@@ -137,6 +137,7 @@ defmodule DoppelgangWeb.Layouts do
     .stack{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
     .divider{border-top:1px solid #ffffff14}
     .prompt{font-weight:600;margin-bottom:8px}
+    .bot-move{margin-bottom:8px;padding:6px 8px;border-left:3px solid #c77;background:rgba(200,120,120,.08)}
     .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
     .count{font-variant-numeric:tabular-nums}
     .pool{display:flex;flex-wrap:wrap;gap:4px}

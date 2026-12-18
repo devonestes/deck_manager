@@ -7,6 +7,8 @@ defmodule DoppelgangWeb.GameLive do
 
   @me 0
   @bot 1
+  # How long the table shows each of the bot's moves before going on, in ms.
+  @pace 1200
 
   def mount(_params, _session, socket) do
     case Store.get(:game) do
@@ -18,7 +20,7 @@ defmodule DoppelgangWeb.GameLive do
 
         {:ok,
          socket
-         |> assign(focus: nil, zone: nil, flagging: false, note: "", flagged: nil)
+         |> assign(focus: nil, zone: nil, flagging: false, note: "", flagged: nil, timer: nil)
          |> show(game)}
     end
   end
@@ -60,8 +62,32 @@ defmodule DoppelgangWeb.GameLive do
       result: GameSession.result(game),
       moves:
         if(socket.assigns[:flagging], do: Enum.take(GameSession.bot_moves(game), 10), else: []),
-      log: Labels.events(state)
+      log: Labels.events(state),
+      last_move: last_move(game)
     )
+    |> go_on(game)
+  end
+
+  # After a pause for one of the bot's moves, goes on once the player has seen it.
+  defp go_on(socket, %{paused: true}) do
+    if connected?(socket) and socket.assigns[:timer] == nil,
+      do: assign(socket, timer: Process.send_after(self(), :continue, @pace)),
+      else: socket
+  end
+
+  defp go_on(socket, _game), do: socket
+
+  # The bot's latest move this turn or last, in words.
+  defp last_move(game) do
+    case GameSession.bot_moves(game) do
+      [%{turn: turn} = move | _] when turn >= game.state.turn - 1 -> Labels.bot_move(move)
+      _ -> nil
+    end
+  end
+
+  def handle_info(:continue, socket) do
+    game = GameSession.continue(socket.assigns.game)
+    {:noreply, socket |> assign(timer: nil) |> show(game)}
   end
 
   def render(assigns) do
@@ -128,7 +154,13 @@ defmodule DoppelgangWeb.GameLive do
               <button class="primary" phx-click="rematch">Rematch</button>
               <a href="/build">Back to your deck</a>
             </div>
-            <div :if={!@result && @decision && @decision.player == @me}>
+            <div :if={@last_move && !@result} class="bot-move">
+              <span class="mute">{@game.bot_name}:</span> {@last_move}
+            </div>
+            <div :if={!@result && @game.paused} class="mute">
+              {@game.bot_name} is playing… <a href="#" phx-click="skip">skip ahead</a>
+            </div>
+            <div :if={!@result && @decision && @decision.player == @me && !@game.paused}>
               <div class="prompt">{Labels.prompt(@decision, @state)}</div>
               <div :if={@revealed != []} class="stack">
                 <.card
@@ -441,6 +473,12 @@ defmodule DoppelgangWeb.GameLive do
   def handle_event("auto_pay", _, socket) do
     game = %{socket.assigns.game | auto_pay: !socket.assigns.game.auto_pay}
     {:noreply, show(socket, game)}
+  end
+
+  def handle_event("skip", _, socket) do
+    if t = socket.assigns.timer, do: Process.cancel_timer(t)
+    game = GameSession.finish_moves(socket.assigns.game)
+    {:noreply, socket |> assign(timer: nil) |> show(game)}
   end
 
   def handle_event("rematch", _, socket) do

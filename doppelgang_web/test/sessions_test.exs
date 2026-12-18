@@ -5,6 +5,14 @@ defmodule DoppelgangWeb.SessionsTest do
   alias Doppelgang.Deckbuilder
   alias DoppelgangWeb.{DraftSession, GameSession, Labels}
 
+  # Games go on through the table's pauses after the bot's moves.
+  defp new_game(mine, theirs, name, seed),
+    do: mine |> GameSession.new(theirs, name, seed) |> ready()
+
+  defp act(g, i), do: g |> GameSession.act(i) |> ready()
+  defp ready(%{paused: true} = g), do: g |> GameSession.continue() |> ready()
+  defp ready(g), do: g
+
   defp draft(seed) do
     Enum.reduce(1..45, DraftSession.new(seed), fn _, d ->
       refute DraftSession.done?(d)
@@ -25,7 +33,7 @@ defmodule DoppelgangWeb.SessionsTest do
       d = draft(seed)
       mine = d |> DraftSession.picks() |> Deckbuilder.build(d.values) |> Deckbuilder.decklist()
       [{_, bot} | _] = DraftSession.bot_decks(d)
-      game = GameSession.new(mine, Deckbuilder.decklist(bot), "bot", seed)
+      game = new_game(mine, Deckbuilder.decklist(bot), "bot", seed)
       rng = :rand.seed_s(:exsss, seed)
 
       game =
@@ -43,7 +51,7 @@ defmodule DoppelgangWeb.SessionsTest do
 
               assert is_binary(Labels.prompt(decision, g.state))
               {i, rng} = :rand.uniform_s(length(decision.options), rng)
-              {:cont, {GameSession.act(g, i - 1), rng}}
+              {:cont, {act(g, i - 1), rng}}
           end
         end)
         |> elem(0)
@@ -51,6 +59,42 @@ defmodule DoppelgangWeb.SessionsTest do
       assert GameSession.result(game), "game #{seed} didn't finish"
       assert Labels.events(game.state) != []
     end
+  end
+
+  test "the bot's moves pause the game for the player to see, and skipping plays them all" do
+    g = GameSession.new(Doppelgang.Decks.get("WG"), Doppelgang.Decks.get("UR"), "bot", 3)
+
+    {g, pauses} =
+      Enum.reduce_while(1..2000, {g, 0}, fn _, {g, pauses} ->
+        cond do
+          GameSession.result(g) ->
+            {:halt, {g, pauses}}
+
+          g.paused ->
+            # Paused only while it's the bot's to play on: never with a choice of the player's.
+            refute match?(%{player: 0}, GameSession.decision(g)) and
+                     length(GameSession.decision(g).options) > 1
+
+            {:cont, {GameSession.continue(g), pauses + 1}}
+
+          true ->
+            {:cont, {GameSession.act(g, 0), pauses}}
+        end
+      end)
+
+    assert GameSession.result(g)
+    assert pauses > 5
+
+    # Skipping ahead plays on to the player's next decision without stopping.
+    g = GameSession.new(Doppelgang.Decks.get("WG"), Doppelgang.Decks.get("UR"), "bot", 3)
+
+    g =
+      Enum.reduce_while(1..200, g, fn _, g ->
+        if g.paused, do: {:halt, g}, else: {:cont, GameSession.act(g, 0)}
+      end)
+
+    assert g.paused
+    refute GameSession.finish_moves(g).paused
   end
 
   @tag :tmp_dir
@@ -64,7 +108,7 @@ defmodule DoppelgangWeb.SessionsTest do
 
     moves =
       Enum.flat_map(1..3, fn seed ->
-        g = GameSession.new(Doppelgang.Decks.get("WG"), Doppelgang.Decks.get("UR"), "bot", seed)
+        g = new_game(Doppelgang.Decks.get("WG"), Doppelgang.Decks.get("UR"), "bot", seed)
 
         g =
           Enum.reduce_while(1..400, g, fn _, g ->
@@ -74,7 +118,7 @@ defmodule DoppelgangWeb.SessionsTest do
 
               d ->
                 {:cont,
-                 GameSession.act(
+                 act(
                    g,
                    rem(:erlang.phash2({seed, g.state.moment}), length(d.options))
                  )}
@@ -104,7 +148,7 @@ defmodule DoppelgangWeb.SessionsTest do
   end
 
   test "damage assigned to a player is worded" do
-    g = GameSession.new(Doppelgang.Decks.get("WG"), Doppelgang.Decks.get("UR"), "bot", 1)
+    g = new_game(Doppelgang.Decks.get("WG"), Doppelgang.Decks.get("UR"), "bot", 1)
     [creature | _] = g.state.players[0].library
     option = {:assign, [{creature.id, 2}, {{:player, 1}, 3}]}
     d = %Doppelgang.Decision{player: 0, kind: :assign_damage, options: [option], context: %{}}
@@ -118,13 +162,13 @@ defmodule DoppelgangWeb.SessionsTest do
     System.put_env("RECORD_DIR", dir)
     on_exit(fn -> System.put_env("RECORD_DIR", before) end)
 
-    g = GameSession.new(Doppelgang.Decks.get("WG"), Doppelgang.Decks.get("UR"), "bot", 5)
+    g = new_game(Doppelgang.Decks.get("WG"), Doppelgang.Decks.get("UR"), "bot", 5)
 
     g =
       Enum.reduce_while(1..3000, g, fn _, g ->
         case GameSession.decision(g) do
           nil -> {:halt, g}
-          d -> {:cont, GameSession.act(g, rem(:erlang.phash2(g.state.moment), length(d.options)))}
+          d -> {:cont, act(g, rem(:erlang.phash2(g.state.moment), length(d.options)))}
         end
       end)
 

@@ -1,7 +1,9 @@
 defmodule DoppelgangWeb.GameSession do
   @moduledoc """
   A game between the player (player 0) and the rule-based bot (player 1). The bot plays
-  every decision of its own as soon as it comes up. The player's own decisions that have
+  every decision of its own as it comes up, pausing (`paused`) after each move the player
+  would want to see (`continue/1` goes on): a spell cast or an ability activated, its
+  attackers or blockers declared, a choice made, something on the stack resolving. The player's own decisions that have
   only one sensible answer are taken for them (`auto/2`): passing priority where they
   can only pass or make mana and nothing waits on the stack, outside the steps they stop
   in, and paying mana costs (the bot's rules pick the sources).
@@ -30,7 +32,9 @@ defmodule DoppelgangWeb.GameSession do
     bot_log: [],
     # Recording the game as training data (`DoppelgangWeb.Recorder`): its id, settled points.
     record_id: nil,
-    settled: 0
+    settled: 0,
+    # Stopped after a move of the bot's for the player to see; `continue/1` goes on.
+    paused: false
   ]
 
   # How many turns back the bot's decisions are kept.
@@ -83,14 +87,22 @@ defmodule DoppelgangWeb.GameSession do
   def act(%__MODULE__{} = g, index) do
     %Decision{player: @me, options: options} = decision(g)
     {:ok, state} = Doppelgang.act(g.state, Enum.at(options, index))
-    advance(%{g | state: state})
+    advance(%{g | state: state, paused: false})
   end
 
-  # Plays on until the player has a decision worth asking them, or the game is over.
-  defp advance(g, n \\ 0)
-  defp advance(g, n) when n > 20_000, do: g
+  @doc "Goes on after a pause, to the next one or the player's next decision."
+  def continue(%__MODULE__{paused: true} = g), do: advance(%{g | paused: false})
+  def continue(%__MODULE__{} = g), do: g
 
-  defp advance(g, n) do
+  @doc "Plays the game on without pausing, up to the player's next decision."
+  def finish_moves(%__MODULE__{} = g), do: advance(%{g | paused: false}, 0, false)
+
+  # Plays on until the player has a decision worth asking them, or the game is over, or
+  # (with `pace`) the bot has made a move worth seeing.
+  defp advance(g, n \\ 0, pace \\ true)
+  defp advance(g, n, _pace) when n > 20_000, do: g
+
+  defp advance(g, n, pace) do
     g = %{g | settled: Recorder.settled(g.record_id, g.state, g.settled)}
 
     case decision(g) do
@@ -107,7 +119,8 @@ defmodule DoppelgangWeb.GameSession do
       %Decision{player: @bot} = d ->
         {action, bot} = Rules.choose(Doppelgang.view(g.state, @bot), d, g.bot)
         {:ok, state} = Doppelgang.act(g.state, action)
-        advance(%{g | state: state, bot: bot, bot_log: log(g, d, action)}, n + 1)
+        next = %{g | state: state, bot: bot, bot_log: log(g, d, action)}
+        pause(next, pace and (shown?(g.state, d, action) or resolved?(g.state, state)), n, pace)
 
       %Decision{} = d ->
         case auto(g, d) do
@@ -116,10 +129,46 @@ defmodule DoppelgangWeb.GameSession do
 
           {action, helper} ->
             {:ok, state} = Doppelgang.act(g.state, action)
-            advance(%{g | state: state, helper: helper}, n + 1)
+
+            pause(
+              %{g | state: state, helper: helper},
+              pace and resolved?(g.state, state),
+              n,
+              pace
+            )
         end
     end
   end
+
+  # Stops for the player to see the move, unless what comes next is theirs to decide anyway.
+  defp pause(g, true, _n, _pace) do
+    if waits_for_me?(g), do: g, else: %{g | paused: true}
+  end
+
+  defp pause(g, false, n, pace), do: advance(g, n + 1, pace)
+
+  defp waits_for_me?(g) do
+    case decision(g) do
+      %Decision{player: @me} = d -> auto(g, d) == nil
+      _ -> false
+    end
+  end
+
+  # A move of the bot's worth pausing after: one with a choice (not paying mana or passing
+  # priority), and for attackers and blockers once they're all declared.
+  defp shown?(_s, %Decision{options: [_]}, _action), do: false
+  defp shown?(_s, %Decision{kind: :pay}, _action), do: false
+
+  defp shown?(_s, %Decision{kind: kind}, action) when kind in [:attack, :block],
+    do: not (is_tuple(action) and elem(action, 0) in [:attack, :block])
+
+  defp shown?(s, %Decision{kind: :priority}, action),
+    do: action != :pass and not mana_ability?(s, action)
+
+  defp shown?(_s, _d, _action), do: true
+
+  # Whether something left the stack (resolved, or was countered).
+  defp resolved?(before, now), do: length(now.stack) < length(before.stack)
 
   # A decision of the bot's with a real choice, with everything needed to ask the bot again:
   # the game before it and the bot's own state then.
