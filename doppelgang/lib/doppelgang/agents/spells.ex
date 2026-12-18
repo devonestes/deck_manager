@@ -149,7 +149,15 @@ defmodule Doppelgang.Agents.Spells do
 
   defp mine?(_view, _target), do: false
 
-  defp target_value(view, {:permanent, id}), do: Fight.value(view, object(view.battlefield, id))
+  # A copy keeps its original targets unless new ones are chosen (707.10c), so one may no
+  # longer be on the battlefield: it's worth nothing.
+  defp target_value(view, {:permanent, id}) do
+    case object(view.battlefield, id) do
+      nil -> 0.0
+      o -> Fight.value(view, o)
+    end
+  end
+
   defp target_value(_view, _target), do: 0.0
 
   @doc """
