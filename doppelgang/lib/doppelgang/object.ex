@@ -145,16 +145,16 @@ defmodule Doppelgang.Object do
   something else (707.2), the card it really is.
   """
   def card_names(%__MODULE__{merged: [_ | _] = merged}),
-    do: for(%{token: false, card: card} <- merged, do: printed(card).name)
+    do: for(%{token: false, card: card} <- merged, do: card_name(card))
 
   def card_names(%__MODULE__{token: true}), do: []
+  def card_names(%__MODULE__{card: card}), do: [card_name(card)]
 
-  def card_names(%__MODULE__{card: card}) do
-    card = printed(card)
-    [card.whole || card.name]
+  # The card it really is: under any copy effect, and the whole card of a face.
+  defp card_name(card) do
+    card = card.original || card
+    card.whole || card.name
   end
-
-  defp printed(card), do: card.original || card
 
   @doc """
   What a stack object does when it resolves: an ability's or a spell's

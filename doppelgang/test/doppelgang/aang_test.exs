@@ -39,6 +39,26 @@ defmodule Doppelgang.AangTest do
     assert name(s, aang) == "Aang, Destined Savior"
   end
 
+  test "a copy of Aang transforms to Aang's back face and is still the card it really is (707.8a)" do
+    {s, first, _} = start()
+    {giant, s} = put(s, first, "Silent Hallcreeper")
+
+    s =
+      State.update_permanent(
+        s,
+        giant,
+        &%{&1 | card: Doppelgang.Copy.become(&1, Card.get("Aang, at the Crossroads"), [])}
+      )
+
+    {bears, s} = put(s, first, "Grizzly Bears")
+    s = s |> pass_until(at(1, :main1)) |> bolt(first, bears)
+    s = s |> upkeep(2) |> settle()
+
+    o = State.permanent(s, giant)
+    assert o.card.name == "Aang, Destined Savior"
+    assert Doppelgang.Object.card_names(o) == ["Silent Hallcreeper"]
+  end
+
   test "earthbend: a land becomes a 0/0 creature with haste and counters, and comes back" do
     {s, first, _} = start()
     {aang, s} = put(s, first, "Aang, Destined Savior")

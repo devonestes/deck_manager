@@ -142,6 +142,21 @@ defmodule Doppelgang.DeterminizeTest do
     assert Enum.count(player.library ++ player.hand, &(&1.card.name == "Grizzly Bears")) == 19
   end
 
+  test "a merged permanent counts as each of its whole cards" do
+    esper = Card.get("Esper Terra")
+    octopus = Card.get("Sea-Dasher Octopus")
+
+    o = %Doppelgang.Object{
+      id: 1,
+      card: octopus,
+      owner: 1,
+      controller: 1,
+      merged: [%{card: octopus, token: false}, %{card: esper, token: false}]
+    }
+
+    assert Doppelgang.Object.card_names(o) == ["Sea-Dasher Octopus", "Terra, Magical Adept"]
+  end
+
   test "hidden cards are dealt differently with different seeds, and ids don't clash" do
     [{real, decision} | _] = positions(1) |> Stream.drop(20) |> Enum.take(1)
     view = Doppelgang.view(real, decision.player)

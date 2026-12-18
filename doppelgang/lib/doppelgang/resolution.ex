@@ -4180,8 +4180,12 @@ defmodule Doppelgang.Resolution do
     do: State.update_permanent(s, id, &%{&1 | card: Card.retyped(&1.card, types)})
 
   # The turn a permission lasts until the end of, for `p`.
-  defp other_face(%Card{back: back}) when back != nil, do: Card.get_any(back)
-  defp other_face(card), do: Card.whole(card)
+  # The other face of a double-faced card. A permanent that's a copy of one turns over to
+  # the copied card's other face (707.8a) and is still the card it really is.
+  defp other_face(card), do: %{turned(card) | original: card.original}
+
+  defp turned(%Card{back: back}) when back != nil, do: Card.get_any(back)
+  defp turned(card), do: Card.whole(card)
 
   defp exile_return_transformed(s, spell, whose) do
     case State.permanent(s, spell.ability.source) do
