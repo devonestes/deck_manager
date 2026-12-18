@@ -19,7 +19,8 @@ defmodule Mix.Tasks.Doppelgang.DeckData do
   (`--out`, default `priv/deck_data`), holding `%{seed, pools, decks,
   games}`: every seat's picks in order (names), each deck (`%{seat, built?,
   colours, cards}` with its 40 names), and each game as `{first, second,
-  winner}` (deck indexes; `winner` the deck that won, or nil for a draw).
+  winner}` (deck indexes; `winner` the deck that won, or nil for a draw or a
+  game the engine couldn't finish, whose error is printed).
   Drafts already saved are skipped, so a stopped run can be started again
   with the same options. `--workers` games at once (default all cores).
   """
@@ -110,20 +111,8 @@ defmodule Mix.Tasks.Doppelgang.DeckData do
       plays
       |> Task.async_stream(
         fn {first, second, game_seed} ->
-          %{result: result} =
-            Game.play([elem(lists, first), elem(lists, second)], [{Rules, []}, {Rules, []}],
-              seed: game_seed,
-              max_decisions: 20_000
-            )
-
-          winner =
-            case result && result[:winner] do
-              0 -> first
-              1 -> second
-              _ -> nil
-            end
-
-          {first, second, winner}
+          {first, second,
+           winner([elem(lists, first), elem(lists, second)], game_seed, first, second)}
         end,
         max_concurrency: config.workers,
         timeout: :infinity,
@@ -137,6 +126,26 @@ defmodule Mix.Tasks.Doppelgang.DeckData do
       decks: decks,
       games: games
     }
+  end
+
+  # The deck that won, or nil for a draw. A game the engine can't finish (it raises) counts
+  # as neither's win, and says why, so one bug doesn't stop a long run.
+  defp winner(decks, game_seed, first, second) do
+    %{result: result} =
+      Game.play(decks, [{Rules, []}, {Rules, []}], seed: game_seed, max_decisions: 20_000)
+
+    case result && result[:winner] do
+      0 -> first
+      1 -> second
+      _ -> nil
+    end
+  rescue
+    e ->
+      Mix.shell().error(
+        "game #{game_seed} raised: #{Exception.message(e) |> String.slice(0, 300)}"
+      )
+
+      nil
   end
 
   # Each card's rating times a log-normal factor.
