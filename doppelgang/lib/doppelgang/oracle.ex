@@ -252,7 +252,10 @@ defmodule Doppelgang.Oracle do
         |> Enum.reject(&(&1 == ""))
         |> modal_abilities()
         |> level_striations()
-        |> Enum.reduce({card, [], %{}}, fn line, acc -> line(line, spell?, acc) end)
+        |> Enum.reduce({card, [], %{}}, fn line, {before, _, _} = acc ->
+          {card, spell_text, tokens} = line(line, spell?, acc)
+          {with_text(card, before, line, name), spell_text, tokens}
+        end)
 
       {card, tokens} =
         if spell? do
@@ -514,6 +517,25 @@ defmodule Doppelgang.Oracle do
   end
 
   defp mana_ability(cost, colour), do: %{kind: :mana, cost: cost, add: %{colour => 1}}
+
+  # The abilities a line gave the card, each with that line as its `:text` (the card's name
+  # for "~"), so a player choosing one can read which it is.
+  defp with_text(card, before, line, name) do
+    text = line |> String.replace("~", name) |> String.replace("\n", " ")
+
+    Enum.reduce([:abilities, :hand_abilities], card, fn key, card ->
+      known = length(Map.get(before, key, []))
+
+      case Map.get(card, key) do
+        nil ->
+          card
+
+        list ->
+          {old, new} = Enum.split(list, known)
+          Map.put(card, key, old ++ Enum.map(new, &Map.put_new(&1, :text, text)))
+      end
+    end)
+  end
 
   ## Lines
 

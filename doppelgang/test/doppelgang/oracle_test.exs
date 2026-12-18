@@ -170,12 +170,14 @@ defmodule Doppelgang.OracleTest do
                kind: :activated,
                cost: [{:mana, [2, :B]}, :tap, :sacrifice],
                targets: [],
-               effects: [{:surveil, 2, :you}]
+               effects: [{:surveil, 2, :you}],
+               # The line it was read from, for a player choosing it.
+               text: "{2}{B}, {T}, Sacrifice Grim Bauble: Surveil 2."
              }
            ]
 
     {elf, _} = parse!("Llanowar Elves {G}\nCreature — Elf Druid 1/1\n{T}: Add {G}.")
-    assert elf.abilities == [%{kind: :mana, cost: [:tap], add: %{G: 1}}]
+    assert elf.abilities == [%{kind: :mana, cost: [:tap], add: %{G: 1}, text: "{T}: Add {G}."}]
   end
 
   test "basic land types give their mana abilities (305.6)" do
@@ -195,7 +197,10 @@ defmodule Doppelgang.OracleTest do
       """)
 
     assert chancery.enters_tapped
-    assert chancery.abilities == [%{kind: :mana, cost: [:tap], add: %{W: 1, U: 1}}]
+
+    assert chancery.abilities == [
+             %{kind: :mana, cost: [:tap], add: %{W: 1, U: 1}, text: "{T}: Add {W}{U}."}
+           ]
 
     land = {:permanent, [{:types, [:land]}, {:controller, :you}]}
 
@@ -206,7 +211,7 @@ defmodule Doppelgang.OracleTest do
     {cove, _} = parse!("Tranquil Cove\nLand\n{T}: Add {W} or {U}.")
     assert Enum.map(cove.abilities, & &1.add) == [%{W: 1}, %{U: 1}]
     {stone, _} = parse!("Mind Stone {2}\nArtifact\n{T}: Add {C}.")
-    assert stone.abilities == [%{kind: :mana, cost: [:tap], add: %{C: 1}}]
+    assert stone.abilities == [%{kind: :mana, cost: [:tap], add: %{C: 1}, text: "{T}: Add {C}."}]
     {ornament, _} = parse!("Bonder's Ornament {3}\nArtifact\n{T}: Add one mana of any color.")
     assert length(ornament.abilities) == 5
   end
@@ -232,7 +237,8 @@ defmodule Doppelgang.OracleTest do
                cycling: true,
                cost: [{:mana, [:G, :U, :R]}, :discard],
                targets: [],
-               effects: [{:draw, 1, :you}]
+               effects: [{:draw, 1, :you}],
+               text: "Cycling {G}{U}{R}"
              }
            ]
 

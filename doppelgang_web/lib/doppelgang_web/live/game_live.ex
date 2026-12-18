@@ -50,6 +50,12 @@ defmodule DoppelgangWeb.GameLive do
       view: view,
       decision: decision,
       options: options,
+      # Cards the decision shows that aren't on the table already (a revealed hand).
+      revealed:
+        if(decision && decision.player == @me,
+          do: Enum.reject(Labels.revealed(decision), &Map.has_key?(objects, &1.id)),
+          else: []
+        ),
       clickable: MapSet.new(for o <- options, o.id, do: o.id),
       result: GameSession.result(game),
       moves:
@@ -124,6 +130,15 @@ defmodule DoppelgangWeb.GameLive do
             </div>
             <div :if={!@result && @decision && @decision.player == @me}>
               <div class="prompt">{Labels.prompt(@decision, @state)}</div>
+              <div :if={@revealed != []} class="stack">
+                <.card
+                  :for={o <- @revealed}
+                  card={o.card}
+                  class={classes(o, assigns)}
+                  click="card"
+                  value={o.id}
+                />
+              </div>
               <div :if={@focus} class="mute" style="margin-bottom:6px">
                 Options for this card · <a href="#" phx-click="unfocus">show all</a>
               </div>
