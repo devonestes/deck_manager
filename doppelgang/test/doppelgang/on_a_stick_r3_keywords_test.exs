@@ -478,6 +478,21 @@ defmodule Doppelgang.OnAStickR3KeywordsTest do
     end
   end
 
+  describe "a dredge choice partway through an instruction for each player" do
+    test "leaves the other players' draws still to come (101.4, 702.52a)" do
+      {s, first, second} = start()
+      {troll, s} = in_graveyard(s, first, "Golgari Grave-Troll")
+      {_, s} = put(s, first, "Scrawling Crawler")
+      s = pass_until(s, &(&1.pending != nil and match?(%{kind: :dredge}, decision(&1))))
+      assert s.step == :upkeep
+      hand = length(State.hand(s, second))
+      s = act!(s, {:dredge, troll})
+      s = pass_until(s, &(&1.step == :draw or &1.pending != nil))
+      assert length(State.hand(s, second)) == hand + 1
+      assert Enum.any?(State.hand(s, first), &(&1.card.name == "Golgari Grave-Troll"))
+    end
+  end
+
   describe "Nighthowler" do
     test "it and the creature it enchants get +1/+1 for each creature card in all graveyards" do
       {s, first, second} = start()

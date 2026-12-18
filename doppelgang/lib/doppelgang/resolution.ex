@@ -1506,6 +1506,8 @@ defmodule Doppelgang.Resolution do
       {:choice, choice} -> %{s | pending: {:resolving, spell.id, choice, rest}, priority: nil}
       # A choice partway through an effect, after what it has done so far.
       {:choice, choice, s} -> %{s | pending: {:resolving, spell.id, choice, rest}, priority: nil}
+      # Instructions to follow in its place, one at a time.
+      {:then, effects} -> run(s, spell, effects ++ rest)
       s -> run(s, spell, rest)
     end
   end
@@ -1987,6 +1989,9 @@ defmodule Doppelgang.Resolution do
       else: apply_effect(s, {:create_tokens, 1, token}, spell, {:player, p})
   end
 
+  # One player's part of an instruction for each player.
+  defp effect(s, {:as_player, p, effect}, spell), do: apply_effect(s, effect, spell, {:player, p})
+
   defp effect(s, effect, spell) do
     case target_index(effect) do
       :you ->
@@ -2115,14 +2120,12 @@ defmodule Doppelgang.Resolution do
         end)
         |> Enum.reduce(s, &apply_effect(&2, effect, spell, {:player, &1}))
 
-      # "Each player" draws: in APNAP order (101.4). Only effects that need no choice read
-      # "each player" this way.
+      # "Each player" draws: in APNAP order (101.4), one player's instruction after
+      # another, so a choice one of them makes partway (a dredge replacing a draw, 702.52a)
+      # leaves the others' still to come.
       :each_player ->
         {before, from_active} = Enum.split_while(s.order, &(&1 != s.active))
-
-        Enum.reduce(from_active ++ before, s, fn p, s ->
-          %State{} = apply_effect(s, effect, spell, {:player, p})
-        end)
+        {:then, for(p <- from_active ++ before, do: {:as_player, p, effect})}
 
       # "Each opponent", not targeted. The engine has two players, so a choice (a discard)
       # only ever comes from the one opponent.
