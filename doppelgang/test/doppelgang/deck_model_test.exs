@@ -9,7 +9,13 @@ defmodule Doppelgang.DeckModelTest do
     assert Enum.all?(x, &is_float/1)
     named = Map.new(Enum.zip(DeckModel.names(), x))
     assert named["total land"] == 24.0
-    assert named["copies of Savannah Lions"] == 4.0
+    refute Enum.any?(DeckModel.names(), &String.starts_with?(&1, "copies of"))
+  end
+
+  test "a creature counts for what its abilities do" do
+    removal = Enum.find_index(DeckModel.card_names(), &(&1 == "removal"))
+    assert Enum.at(DeckModel.card_vector(Doppelgang.Card.get("Man-o'-War")), removal) == 1.0
+    assert Enum.at(DeckModel.card_vector(Doppelgang.Card.get("Grizzly Bears")), removal) == 0.0
   end
 
   test "a card outside the pauper cube is rated like one in it" do

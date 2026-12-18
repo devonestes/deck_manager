@@ -626,6 +626,58 @@ defmodule Doppelgang.Card do
     end
   end
 
+  @doc """
+  Everything a card does, in `role/1`'s terms but all of them: what its spell
+  does (every mode), what an Aura does, and what its triggered and activated
+  abilities do (not its mana abilities), instructions inside others ("you
+  may ...", "if ...", "for each ...") included. A creature that destroys a
+  creature as it enters is `:removal`; one with "{1}: +1/+0" is `:pump`. Never
+  `:land`, `:creature` or `:other`; a vanilla creature does `[]`.
+  """
+  def does(%__MODULE__{} = card) do
+    spell =
+      case card.spell do
+        nil -> []
+        spell -> [spell.effects | Enum.map(Map.get(spell, :modes) || [], & &1.effects)]
+      end
+
+    abilities =
+      for(t <- card.triggers, do: Map.get(t, :effects, [])) ++
+        for(%{kind: :activated} = a <- card.abilities, do: Map.get(a, :effects, []))
+
+    aura = if card.enchant != nil, do: [aura_role(card.static)], else: []
+
+    (spell ++ abilities)
+    |> Enum.flat_map(&instructions/1)
+    |> Enum.map(&spell_role([&1]))
+    |> Kernel.++(aura)
+    |> Enum.reject(&(&1 == :other))
+    |> Enum.uniq()
+  end
+
+  # Destroying, exiling or bouncing something other than itself ("return this card to its
+  # owner's hand" isn't removal), shrinking a creature or putting -1/-1 counters on it.
+  defp removal?({kind, what}) when kind in [:destroy, :exile, :return_to_hand],
+    do: what not in [:source, :source_card, :self]
+
+  defp removal?({:pump, _, t, _}) when is_integer(t) and t < 0, do: true
+  defp removal?({:put_counters, :m1m1, _, _}), do: true
+  defp removal?(_), do: false
+
+  # Every instruction in a list, and those inside them.
+  defp instructions(effects) when is_list(effects) do
+    Enum.flat_map(effects, fn
+      effect when is_tuple(effect) and tuple_size(effect) > 0 and is_atom(elem(effect, 0)) ->
+        inside =
+          effect |> Tuple.to_list() |> Enum.filter(&is_list/1) |> Enum.flat_map(&instructions/1)
+
+        [effect | inside]
+
+      _ ->
+        []
+    end)
+  end
+
   defp spell_role(effects) do
     kinds = Enum.map(effects, &elem(&1, 0))
 
@@ -633,8 +685,7 @@ defmodule Doppelgang.Card do
       :counter in kinds or :counter_unless_pays in kinds -> :counter
       :damage in kinds -> :burn
       Enum.any?(effects, &match?({:pay_any_energy, {:damage, _, _}}, &1)) -> :burn
-      Enum.any?(kinds, &(&1 in [:destroy, :exile, :return_to_hand])) -> :removal
-      Enum.any?(effects, &match?({:pump, _, t, _} when t < 0, &1)) -> :removal
+      Enum.any?(effects, &removal?/1) -> :removal
       Enum.any?(kinds, &(&1 in [:choose_from_hand, :discard])) -> :discard
       Enum.any?(kinds, &(&1 in [:pump, :grant, :put_counters])) -> :pump
       :tap in kinds -> :tap

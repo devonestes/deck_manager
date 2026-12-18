@@ -7,11 +7,13 @@ defmodule Doppelgang.DeckModel do
   playing each other (`mix doppelgang.deck_data`, `mix doppelgang.deck_model`).
 
   A deck is described (`features/1`) by the sum of its cards' attributes
-  (`card_vector/1`: mana value, type, power and toughness, keywords, what the
-  card does, colours, abilities, its rating), its creature curve, its mana
-  (sources of each colour, how castable its spells are), and how many of
-  each cube card it holds, so the network can learn a value for a card that
-  its attributes miss. The strength is a one-hidden-layer network (ReLU)
+  (`card_vector/1`: mana value, type, power and toughness and how big they
+  are for the cost, keywords, everything the card does (`Card.does/1`: a
+  creature that destroys a creature as it enters is removal too), colours,
+  abilities, its rating), its creature curve and its mana (sources of each
+  colour, how castable its spells are). Never which cards they are: a model
+  that judged decks by what it learned of each card would know nothing of
+  another cube's. The strength is a one-hidden-layer network (ReLU)
   plus a linear part, fitted with Adam on cross-entropy with an L2 penalty;
   the epoch kept is the one that best predicts games of drafts held back.
   `strength/2` runs in plain Elixir.
@@ -26,7 +28,15 @@ defmodule Doppelgang.DeckModel do
   @roles ~w(counter burn removal discard pump draw tokens lifegain tap)a
   @colours [:W, :U, :B, :R, :G]
 
-  @card_names ["land", "basic land", "fixing land", "creature", "power", "toughness"] ++
+  @card_names [
+                "land",
+                "basic land",
+                "fixing land",
+                "creature",
+                "power",
+                "toughness",
+                "stats over cost"
+              ] ++
                 Enum.map(0..6, &"mana value #{&1}#{if &1 == 6, do: "+", else: ""}") ++
                 Enum.map(@keywords, &to_string/1) ++
                 Enum.map(@roles, &to_string/1) ++
@@ -48,20 +58,26 @@ defmodule Doppelgang.DeckModel do
     creature? = Card.creature?(card)
     mv = if land?, do: nil, else: min(Card.mana_value(card), 6)
     role = Card.role(card)
+    does = Card.does(card)
     colours = length(Card.colours(card))
     int = fn v -> if is_integer(v), do: v, else: 0 end
 
+    # Power and toughness beyond two for each mana it costs.
     ([
        flag(land?),
        flag(land? and :basic in card.supertypes),
        flag(land? and length(Cube.fixing(card)) >= 2),
        flag(creature?),
        if(creature?, do: int.(card.power), else: 0),
-       if(creature?, do: int.(card.toughness), else: 0)
+       if(creature?, do: int.(card.toughness), else: 0),
+       if(creature?,
+         do: int.(card.power) + int.(card.toughness) - 2 * Card.mana_value(card),
+         else: 0
+       )
      ] ++
        Enum.map(0..6, &flag(mv == &1)) ++
        Enum.map(@keywords, &flag(&1 in card.keywords)) ++
-       Enum.map(@roles, &flag(role == &1)) ++
+       Enum.map(@roles, &flag(role == &1 or &1 in does)) ++
        [
          flag(not land? and not creature? and role not in @roles),
          colours,
@@ -82,8 +98,7 @@ defmodule Doppelgang.DeckModel do
       Enum.map(~w(2- 3 4 5+), &"creatures at #{&1}") ++
       Enum.map(@colours, &"#{&1} cards") ++
       Enum.map(@colours, &"#{&1} sources") ++
-      ["deck colours", "castability"] ++
-      Enum.map(cube_names(), &"copies of #{&1}")
+      ["deck colours", "castability"]
   end
 
   @doc "A deck's features (`names/0`) from its card names."
@@ -110,8 +125,6 @@ defmodule Doppelgang.DeckModel do
         _ -> Enum.sum(Enum.map(spells, &Deckbuilder.castability(&1, sources))) / length(spells)
       end
 
-    counts = Enum.frequencies(names)
-
     (totals ++
        [
          Enum.count(creature_mvs, &(&1 <= 2)),
@@ -121,22 +134,15 @@ defmodule Doppelgang.DeckModel do
        ] ++
        Enum.map(@colours, fn c -> Enum.count(spells, &(c in Card.colours(&1))) end) ++
        Enum.map(@colours, &sources[&1]) ++
-       [length(used), castability] ++
-       Enum.map(cube_names(), &Map.get(counts, &1, 0)))
+       [length(used), castability])
     |> Enum.map(&(&1 * 1.0))
   end
 
-  # Cards, their vectors, the cube's card names and the ratings, worked out once.
+  # Cards, their vectors and the ratings, worked out once.
   defp card(name), do: cached({:card, name}, fn -> Card.get(name) end)
   defp vector(name), do: cached({:vector, name}, fn -> card_vector(card(name)) end)
   # Any card's rating, in or out of the pauper cube: `Rating.values/1` rates card by card.
   defp rating(card), do: cached({:rating, card.name}, fn -> Rating.values([card])[card.name] end)
-
-  defp cube_names,
-    do:
-      cached(:cube_names, fn ->
-        Cube.cards() |> Enum.map(& &1.name) |> Enum.uniq() |> Enum.sort()
-      end)
 
   defp cached(key, make) do
     case :persistent_term.get({__MODULE__, key}, nil) do
