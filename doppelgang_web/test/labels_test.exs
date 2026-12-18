@@ -64,6 +64,36 @@ defmodule DoppelgangWeb.LabelsTest do
              Labels.option({:activate, stone, 1}, d, s)
   end
 
+  test "removing counters names the counter and the permanent" do
+    s = Doppelgang.new([List.duplicate("Plains", 60), List.duplicate("Plains", 60)], seed: 1)
+    [first, _] = Enum.sort(s.order)
+    {initiate, s} = put(s, first, "Hopeful Initiate", counters: %{p1p1: 2})
+
+    # Hopeful Initiate's "Remove two +1/+1 counters from among creatures you control".
+    cost = %Doppelgang.Decision{
+      player: first,
+      kind: :remove_counter_cost,
+      options: [{:remove_counter, initiate}],
+      context: %{spell: initiate, cost: {:cost, :remove_counter, {:p1p1, :creature}}}
+    }
+
+    assert {"Remove a +1/+1 counter from Hopeful Initiate", ^initiate} =
+             Labels.option({:remove_counter, initiate}, cost, s)
+
+    assert Labels.prompt(cost, s) =~ "Remove a +1/+1 counter from which permanent"
+
+    # "Remove a counter from this creature", choosing which kind.
+    kind = %Doppelgang.Decision{
+      player: first,
+      kind: :remove_counters_cost,
+      options: [{:remove_counters, :p1p1}, {:remove_counters, :stun}],
+      context: %{spell: initiate, n: 1}
+    }
+
+    assert {"Remove a +1/+1 counter", nil} = Labels.option({:remove_counters, :p1p1}, kind, s)
+    assert {"Remove a stun counter", nil} = Labels.option({:remove_counters, :stun}, kind, s)
+  end
+
   test "an ability another permanent gives reads as its text, naming its new owner" do
     s = Doppelgang.new([List.duplicate("Plains", 60), List.duplicate("Plains", 60)], seed: 1)
     [first, _] = Enum.sort(s.order)
