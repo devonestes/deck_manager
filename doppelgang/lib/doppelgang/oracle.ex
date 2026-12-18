@@ -3951,7 +3951,7 @@ defmodule Doppelgang.Oracle do
       # (the choice of two, then where each goes).
       match =
           Regex.run(
-            ~r/^search your library for (.+?), (?:reveal (?:it|that card|them), )?put (.+), then shuffle$/,
+            ~r/^search your library for (.+?),(?: reveal (?:it|that card|them|those cards),)?(?: and)? put (.+), then shuffle$/,
             text
           ) ->
         [_, object, put] = match
@@ -4083,23 +4083,29 @@ defmodule Doppelgang.Oracle do
   @search_to %{
     "onto the battlefield" => :battlefield,
     "onto the battlefield tapped" => :battlefield_tapped,
-    "into your hand" => :hand
+    "into your hand" => :hand,
+    "into your graveyard" => :graveyard
   }
 
-  # What's searched for, an object (`Doppelgang.Oracle.Object`) with its count, and where
-  # each card found is put.
+  # What's searched for (a count of cards of a kind, `search_cards/2`) and where each card
+  # found is put: one search for each card the count allows.
   defp search(ctx, tokens, put, text) do
-    {object, filter} = search_object(tokens, text)
+    {count, kinds} = search_cards(tokens, text)
+    number = search_count(count, kinds, text)
+    them = if number == 1, do: "(?:it|that card)", else: "(?:them|those cards)"
+    kinds = if length(kinds) == number, do: kinds, else: List.duplicate(hd(kinds), number)
 
-    case {object.count, Regex.run(~r/^(?:it|that card) (.+)$/, put),
-          Regex.run(~r/^one (.+) and the other (.+)$/, put)} do
-      {count, [_, to], nil} when count in [nil, {1, 1}] ->
-        emit(ctx, search_effect(filter, search_to(to, text)))
+    case {Regex.run(~r/^#{them} (.+)$/, put), Regex.run(~r/^one (.+) and the other (.+)$/, put)} do
+      {[_, to], nil} ->
+        to = search_to(to, text)
+        Enum.reduce(kinds, ctx, &emit(&2, search_effect(&1, to)))
 
-      {{0, 2}, nil, [_, to, other]} ->
+      {nil, [_, to, other]} when number == 2 ->
+        [first, second] = kinds
+
         ctx
-        |> emit(search_effect(filter, search_to(to, text)))
-        |> emit(search_effect(filter, search_to(other, text)))
+        |> emit(search_effect(first, search_to(to, text)))
+        |> emit(search_effect(second, search_to(other, text)))
 
       _ ->
         throw({:unsupported, text})
@@ -4108,64 +4114,144 @@ defmodule Doppelgang.Oracle do
 
   defp search_to(to, text), do: Map.get(@search_to, to) || throw({:unsupported, text})
 
-  defp search_effect(%{types: _} = land, to), do: {:search_land, land, to}
-  defp search_effect(filter, to), do: {:search_card, filter, to}
+  # "A card" is one search, "two cards" or "up to two cards" two (the player may find
+  # fewer: 701.19b), "a Forest card and a Plains card" one for each.
+  defp search_count(nil, [_, _ | _] = kinds, _text), do: length(kinds)
+  defp search_count(count, [_], _text) when count in [nil, {1, 1}], do: 1
+  defp search_count({_, n}, [_], _text) when is_integer(n) and n > 1, do: n
+  defp search_count(_count, _kinds, text), do: throw({:unsupported, text})
 
-  # "a basic Plains card or a creature card with mana value 1 or less": either.
-  defp search_object(tokens, text) do
-    case Object.parse(tokens) do
-      {:ok, object, []} ->
-        {object, search_filter(object, text)}
+  defp search_effect({:land, land}, to), do: {:search_land, land, to}
+  defp search_effect({:cards, groups}, to), do: {:search_card, groups, to}
 
-      {:ok, object, [{:word, "or"} | more]} ->
-        {_, other} = search_object(more, text)
-        {object, %{any: [search_filter(object, text) | List.wrap(Map.get(other, :any, other))]}}
+  # "A Bird or basic land card", "a snow permanent card, a legendary card, or a Saga card":
+  # alternatives for one card (the count is the first's); "an Aura card and/or an Equipment
+  # card", "a Forest card and a Plains card": a card of each. Each kind is a group of
+  # requirements a card must all meet (`Doppelgang.Target.card_holds?/2`); a search is for
+  # a card meeting any one group.
+  defp search_cards(tokens, text) do
+    {object, groups, rest} = search_object(tokens, text)
+    more = search_more(rest, text)
 
-      _ ->
+    links =
+      more
+      |> Enum.map(&elem(&1, 0))
+      |> Enum.reject(&(&1 == :comma))
+      |> Enum.uniq()
+
+    cond do
+      more == [] ->
+        {object.count, [search_kind(groups)]}
+
+      links == [:or] ->
+        {object.count, [search_kind(groups ++ Enum.flat_map(more, &elem(&1, 1)))]}
+
+      links == [:and] ->
+        {object.count, Enum.map([groups | Enum.map(more, &elem(&1, 1))], &search_kind/1)}
+
+      true ->
         throw({:unsupported, text})
     end
   end
 
-  # One kind of card searched for: lands (`%{types: _, basic: _}`), an Aura, or a card
-  # type with at most a mana value.
-  defp search_filter(%Object{adjectives: adjectives, nouns: nouns, qualifiers: qualifiers}, text) do
-    basic = adjectives == [{:supertype, :basic}]
-    nouns = for group <- nouns, do: List.delete(group, {:noun, :card})
+  defp search_more([], _text), do: []
 
-    cond do
-      adjectives not in [[], [{:supertype, :basic}]] ->
+  defp search_more([connective | more], text) do
+    {link, more} =
+      case {connective, more} do
+        {{:word, "or"}, _} -> {:or, more}
+        {{:word, c}, _} when c in ["and", "and/or"] -> {:and, more}
+        {:comma, [{:word, "or"} | rest]} -> {:or, rest}
+        {:comma, [{:word, c} | rest]} when c in ["and", "and/or"] -> {:and, rest}
+        {:comma, _} -> {:comma, more}
+        _ -> throw({:unsupported, text})
+      end
+
+    {object, groups, rest} = search_object(more, text)
+    if object.count != nil, do: throw({:unsupported, text})
+    [{link, groups} | search_more(rest, text)]
+  end
+
+  defp search_object(tokens, text) do
+    case Object.parse(tokens) do
+      {:ok, object, rest} ->
+        {object, rest} = search_named(object, rest)
+        {object, search_groups(object, text), rest}
+
+      :error ->
         throw({:unsupported, text})
+    end
+  end
 
-      nouns == [[{:type, :land}]] and qualifiers == [] ->
-        %{types: :any, basic: basic}
+  # "A card named ~".
+  defp search_named(object, [{:word, "named"}, :self | rest]),
+    do: {%{object | qualifiers: object.qualifiers ++ [{:named, :self}]}, rest}
 
-      Enum.all?(nouns, &match?([{:subtype, t}] when is_map_key(@land_mana, t), &1)) and
-          qualifiers == [] ->
-        %{types: Enum.map(nouns, fn [{:subtype, t}] -> t end), basic: basic}
+  defp search_named(object, rest), do: {object, rest}
 
-      basic ->
-        throw({:unsupported, text})
+  # One group for each noun the object may be ("an artifact or Dragon card"), each with
+  # the object's adjectives and qualifiers; "basic" is a land's only.
+  defp search_groups(%Object{alternatives: others} = object, text) do
+    groups = for noun <- object.nouns, do: search_group(object, noun, text)
+    groups ++ Enum.flat_map(others, &search_groups(&1, text))
+  end
 
-      nouns == [[{:subtype, :aura}]] and qualifiers == [] ->
-        %{subtype: :aura}
+  defp search_group(object, noun, text) do
+    kinds =
+      for token <- noun, token != {:noun, :card} do
+        case token do
+          {:type, t} -> {:types, [t]}
+          {:subtype, s} -> {:subtypes, [s]}
+          {:noun, :permanent} -> :permanent
+          _ -> throw({:unsupported, text})
+        end
+      end
 
-      match?([[{:type, _}]], nouns) and qualifiers == [] ->
-        [[{:type, type}]] = nouns
-        %{type: type}
+    lands? =
+      {:types, [:land]} in kinds or
+        match?([{:subtypes, [t]}] when is_map_key(@land_mana, t), kinds)
 
-      match?([[{:type, _}]], nouns) and
-          match?([{:max_mana_value, n}] when is_integer(n), qualifiers) ->
-        [[{:type, type}]] = nouns
-        [{:max_mana_value, n}] = qualifiers
-        %{type: type, max_mana_value: n}
+    adjectives =
+      if lands?, do: object.adjectives, else: object.adjectives -- [{:supertype, :basic}]
 
-      # "An artifact or Dragon card": a card of any of those types or subtypes.
-      match?([_, _ | _], nouns) and qualifiers == [] and
-          Enum.all?(nouns, &match?([{kind, _}] when kind in [:type, :subtype], &1)) ->
-        %{any: for([{kind, t}] <- nouns, do: %{kind => t})}
+    if length(object.nouns) > 1 and Enum.any?(adjectives, &(&1 != {:supertype, :basic})),
+      do: throw({:unsupported, text})
 
-      true ->
-        throw({:unsupported, text})
+    filters = kinds ++ adjectives ++ object.qualifiers
+    if Enum.all?(filters, &search_filter?/1), do: filters, else: throw({:unsupported, text})
+  end
+
+  # The requirements `Doppelgang.Target.card_holds?/2` checks.
+  @search_filters ~w(types subtypes not_type not_subtype colours not_colour supertype
+                     not_supertype with named)a
+  @search_qualities ~w(permanent colourless multicoloured monocoloured historic)a
+
+  defp search_filter?({kind, n}) when kind in [:mana_value, :max_mana_value, :min_mana_value],
+    do: is_integer(n)
+
+  defp search_filter?({kind, _}), do: kind in @search_filters
+  defp search_filter?(quality), do: quality in @search_qualities
+
+  # Plain lands keep their own term (`{:search_land, ...}`, what fetch lands and landcycling
+  # are and agents look for); everything else is a search for cards meeting a requirement.
+  defp search_kind(groups) do
+    basic = Enum.all?(groups, &({:supertype, :basic} in &1))
+    plain = Enum.map(groups, &(&1 -- [{:supertype, :basic}]))
+
+    with true <- basic or not Enum.any?(groups, &({:supertype, :basic} in &1)),
+         {:ok, types} <- search_land_types(plain) do
+      {:land, %{types: types, basic: basic}}
+    else
+      _ -> {:cards, groups}
+    end
+  end
+
+  defp search_land_types([[{:types, [:land]}]]), do: {:ok, :any}
+
+  defp search_land_types(groups) do
+    case for [{:subtypes, [t]}] <- groups, is_map_key(@land_mana, t), do: t do
+      types when length(types) == length(groups) -> {:ok, types}
+      _ -> :error
     end
   end
 

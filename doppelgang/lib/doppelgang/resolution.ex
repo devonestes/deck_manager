@@ -62,8 +62,10 @@ defmodule Doppelgang.Resolution do
       controller of a copy of a spell chooses its targets again, one index
       at a time, keeping the old one or picking another (kind `:target`),
       then the effects `then` happen
-    * `{:search, player, filter, to}` (`{:search_land, filter, to}`): the
-      player picks a land card the filter allows from their library,
+    * `{:search, player, filter, to}` (`{:search_land, filter, to}` for lands,
+      `{:search_card, groups, to}` for cards meeting every requirement of one of
+      the `groups`; `to` is `:hand`, `:graveyard`, `:battlefield` or
+      `:battlefield_tapped`): the player picks a card the filter allows from their library,
       `{:search, card_id}`,
       or `:fail_to_find` (701.19b: they needn't find it even if it's there).
       Decision kind `:search`; its context's `found` lists one card of each
@@ -603,6 +605,10 @@ defmodule Doppelgang.Resolution do
         :hand ->
           {land, s} = State.move(s, p, :library, card, :hand)
           State.event(s, {:search_to_hand, p, land.card.name})
+
+        :graveyard ->
+          {card, s} = State.move(s, p, :library, card, :graveyard)
+          State.event(s, {:search_to_graveyard, p, card.card.name})
 
         _ ->
           {land, s} = State.move(s, p, :library, card, :battlefield)
@@ -4142,8 +4148,10 @@ defmodule Doppelgang.Resolution do
   end
 
   # With no such land in the library there's nothing to find, but it's still shuffled.
-  defp apply_effect(s, {kind, filter, to}, _spell, {:player, p})
+  defp apply_effect(s, {kind, filter, to}, spell, {:player, p})
        when kind in [:search_land, :search_card] do
+    filter = named_self(filter, spell.card.name)
+
     if searchable(s, p, filter) == [],
       do: State.shuffle_library(s, p),
       else: {:choice, {:search, p, filter, to}}
@@ -4611,15 +4619,24 @@ defmodule Doppelgang.Resolution do
         do: o
       )
 
+  # "A card named ~": named as the source is.
+  defp named_self(groups, name) when is_list(groups),
+    do:
+      for(
+        group <- groups,
+        do: for(f <- group, do: if(f == {:named, :self}, do: {:named, name}, else: f))
+      )
+
+  defp named_self(filter, _name), do: filter
+
   # Cards in `p`'s library the search allows.
   defp searchable(s, p, filter),
     do: for(o <- State.player(s, p).library, search_match?(o.card, filter), do: o)
 
-  defp search_match?(card, %{any: filters}), do: Enum.any?(filters, &search_match?(card, &1))
-  defp search_match?(card, %{subtype: type}), do: type in card.subtypes
-
-  defp search_match?(card, %{type: type} = filter),
-    do: type in card.types and Card.mana_value(card) <= Map.get(filter, :max_mana_value, 99)
+  # A card meeting every requirement of any one of the groups (`Doppelgang.Target.card_holds?/2`).
+  defp search_match?(card, groups) when is_list(groups),
+    do:
+      Enum.any?(groups, fn group -> Enum.all?(group, &Doppelgang.Target.card_holds?(card, &1)) end)
 
   defp search_match?(card, %{types: types, basic: basic?}) do
     Card.land?(card) and (types == :any or Enum.any?(card.subtypes, &(&1 in types))) and
