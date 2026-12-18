@@ -23,7 +23,7 @@
     ur_dragon
     wanderer_keruga
     x_spells
-19 Copy (copy)
+18 Copy (copy)
     5c_eldrazi
     aesi
     bant_tokens
@@ -39,7 +39,6 @@
     on_a_stick
     slivers
     terra
-    toph_lands
     ur_dragon
     wanderer_keruga
     x_spells
@@ -77,12 +76,6 @@
     korvold
     on_a_stick
     toph_lands
-5 Insect (1/1 green Creature — Insect)
-    aesi
-    jumpstart_battle_box
-    omo
-    on_a_stick
-    toph_lands
 5 Soldier (1/1 white Creature — Soldier)
     jumpstart_battle_box
     moogles
@@ -99,6 +92,11 @@
     korvold
     on_a_stick
     pauper_cube
+4 Insect (1/1 green Creature — Insect)
+    aesi
+    jumpstart_battle_box
+    omo
+    on_a_stick
 4 Orc Army (0/0 black Creature — Orc Army)
     korvold
     nazgul

@@ -15,11 +15,11 @@
 1 Cleansing Wildfire (ZNR) 137
 1 Command Tower (MOC) 396
 1 Commercial District (MKM) 324
-1 Constant Mists (STH) 104
 1 Cultivate (J22) 644
 1 Cycle of Renewal (TLA) 170
 1 Darksteel Citadel (MB2) 107
 1 Disciple of Freyalise / Garden of Freyalise (MH3) 250
+1 Eldritch Evolution (EMN) 155
 1 Elvish Reclaimer (M20) 169
 1 Eternal Witness (M3C) 227
 1 Evendo Brushrazer (EOC) 10
@@ -39,7 +39,6 @@
 1 Lotus Field (M20) 249
 1 Manamorphose (MMA) 191
 1 Misty Rainforest (MH2) 438
-1 Moraug, Fury of Akoum (ZNR) 300
 1 Mossborn Hydra (FDN) 107
 1 Mosswort Bridge (LCC) 342
 6 Mountain (NEO) 299
@@ -55,7 +54,6 @@
 1 Roiling Regrowth (EOC) 105
 1 Rootbound Crag (SLD) 459
 1 Sabotender (FIN) 153
-1 Scute Swarm (OTC) 205
 1 Secret Tunnel (TLA) 278
 1 Seismic Sense (TLA) 195
 1 Skittering Precursor (MH3) 137
@@ -64,6 +62,7 @@
 1 Sol Ring (MOC) 381
 1 Spawning Pit (PLST) TD2-69
 1 Spire Garden (ZNE) 19
+1 Spiteful Prankster (PLST) JMP-26
 1 Stomping Ground (RVR) 413
 1 Sylvan Safekeeper (MH3) 287
 1 Talon Gates of Madara (M3C) 134
@@ -78,6 +77,7 @@
 1 Toski, Bearer of Secrets (KHM) 197
 1 Tributary Instructor (LCC) 96
 1 Tunneling Geopede (BFZ) 158
+1 Untimely Malfunction (DSK) 161
 1 Urza's Saga (MB2) 114
 1 Valakut Exploration (ZNR) 303
 1 Verdant Catacombs (MH2) 440

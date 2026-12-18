@@ -110,6 +110,21 @@ defmodule DoppelgangWeb.Labels do
       :ring_bearer ->
         "The Ring tempts you: choose your Ring-bearer"
 
+      :remove_counters_cost ->
+        "Which counters to remove" <> for_spell(ctx, state)
+
+      kind when kind in [:remove_counter_cost, :remove_counter] ->
+        "Remove #{counters(counter_kind(ctx), 1)} from which permanent" <> for_spell(ctx, state)
+
+      :exile_cost ->
+        "Exile which card" <> for_spell(ctx, state)
+
+      :return_cost ->
+        "Return which permanent to its owner's hand" <> for_spell(ctx, state)
+
+      :collect_evidence ->
+        "Collect evidence: exile cards from your graveyard, #{ctx.left} more mana value to go"
+
       kind when kind in [:scry, :surveil] ->
         away = if kind == :scry, do: "the bottom", else: "your graveyard"
 
@@ -269,7 +284,16 @@ defmodule DoppelgangWeb.Labels do
         {"First: #{Enum.at(Map.get(d.context, :triggers, []), i, "trigger #{i + 1}")}", nil}
 
       {:remove_counters, kind} ->
-        {"Remove a #{word(kind)} counter", nil}
+        {"Remove #{counters(kind, Map.get(d.context, :n, 1))}", nil}
+
+      {:remove_counter, id} ->
+        {"Remove #{counters(counter_kind(d.context), 1)} from #{n.(id)}", id}
+
+      {:exile, id} ->
+        {"Exile #{n.(id)}", id}
+
+      {:return, id} ->
+        {"Return #{n.(id)} to its owner's hand", id}
 
       {:sacrifice, id} ->
         {"Sacrifice #{n.(id)}", id}
@@ -483,6 +507,21 @@ defmodule DoppelgangWeb.Labels do
     do: %{W: "White", U: "Blue", B: "Black", R: "Red", G: "Green"}[c] || word(c)
 
   def word(a), do: a |> to_string() |> String.replace("_", " ") |> String.capitalize()
+
+  # "a +1/+1 counter", "2 stun counters", "a counter" (any kind).
+  defp counters(kind, 1), do: "a #{counter_name(kind)}counter"
+  defp counters(kind, n), do: "#{n} #{counter_name(kind)}counters"
+
+  defp counter_name(kind) when kind in [nil, :any], do: ""
+  defp counter_name(:p1p1), do: "+1/+1 "
+  defp counter_name(:m1m1), do: "-1/-1 "
+  defp counter_name(kind), do: (kind |> to_string() |> String.replace("_", " ")) <> " "
+
+  # The kind of counter a decision removes: from its cost ("remove a +1/+1 counter from a
+  # creature you control") or the effect resolving.
+  defp counter_kind(%{counter: kind}), do: kind
+  defp counter_kind(%{cost: {:cost, :remove_counter, {kind, _}}}), do: kind
+  defp counter_kind(_), do: nil
 
   def step(step), do: word(step)
 
