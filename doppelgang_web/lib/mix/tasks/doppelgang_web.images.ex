@@ -56,8 +56,8 @@ defmodule Mix.Tasks.DoppelgangWeb.Images do
       {name, nil} ->
         Mix.shell().info("no token card for #{name}")
 
-      {name, id} ->
-        url = "https://api.scryfall.com/cards/#{id}?format=image&version=normal"
+      {name, {id, face}} ->
+        url = "https://api.scryfall.com/cards/#{id}?format=image&version=normal&face=#{face}"
         fetch(url, Path.join(dir, DoppelgangWeb.Cards.token_image(name)), name)
     end)
 
@@ -70,19 +70,54 @@ defmodule Mix.Tasks.DoppelgangWeb.Images do
 
     for name <- Doppelgang.Card.tokens() do
       t = Doppelgang.Card.token(name)
-      base = String.replace(name, ~r/ \d+\/\d+$/, "")
+      base = base_name(name)
       colours = Enum.sort(Enum.map(List.wrap(t.colours), &to_string/1))
-      named = Enum.filter(scryfall, fn {_, c} -> c["name"] == base end)
+
+      named =
+        for {id, c} <- scryfall,
+            face <- face_of(c["name"], base),
+            do: {{id, face}, c}
+
       same_colours? = fn {_, c} -> Enum.sort(c["colors"] || []) == colours end
 
       looks_like? = fn {_, c} = card ->
         same_colours?.(card) and
-          (t.power == nil or
+          (not is_integer(t.power) or
              (c["power"] == to_string(t.power) and c["toughness"] == to_string(t.toughness)))
       end
 
-      best = Enum.find(named, looks_like?) || Enum.find(named, same_colours?) || List.first(named)
+      # Its keywords written on the token card ("Lifelink"), when the size and colours don't
+      # pick one out.
+      same_keywords? = fn {_, c} ->
+        text = String.downcase(c["oracle_text"] || "")
+        Enum.all?(List.wrap(t.keywords), &String.contains?(text, to_string(&1)))
+      end
+
+      best =
+        Enum.find(named, looks_like?) ||
+          Enum.find(named, &(same_colours?.(&1) and same_keywords?.(&1))) ||
+          Enum.find(named, same_colours?) || Enum.find(named, same_keywords?) ||
+          List.first(named)
+
       {name, best && elem(best, 0)}
+    end
+  end
+
+  # A token's name without what Doppelgang adds to it: its size ("X/X Illusion",
+  # "Spirit 1/1"), its keywords ("Phyrexian Wurm with lifelink") and "Token".
+  defp base_name(name) do
+    name
+    |> String.replace(~r/^[\dX*]+\/[\dX*]+ | [\dX*]+\/[\dX*]+$/, "")
+    |> String.replace(~r/ with .*$/, "")
+    |> String.replace(~r/ Token$/, "")
+  end
+
+  # Which face of a Scryfall token card ("Incubator // Phyrexian") is named `base`.
+  defp face_of(scryfall_name, base) do
+    case String.split(scryfall_name || "", " // ") do
+      [^base | _] -> ["front"]
+      [_, ^base] -> ["back"]
+      _ -> []
     end
   end
 
