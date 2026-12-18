@@ -269,6 +269,12 @@ defmodule Doppelgang.Condition do
   def holds?(_game, {:source_is, :untapped}, _player, %Doppelgang.Object{} = o), do: not o.tapped
   def holds?(_game, {:source_is, :saddled}, _player, %Doppelgang.Object{} = o), do: o.saddled
 
+  # A source that has left the battlefield, with nothing known of it any more, is none of
+  # these (603.4: the condition is checked again as the ability resolves).
+  def holds?(_game, {kind, _}, _player, nil)
+      when kind in [:source_has, :source_colour, :source_is],
+      do: false
+
   def holds?(game, :first_end_step, _player, _object),
     do: Enum.count(this_turn(game), &(&1 == {:step, :end})) == 1
 
