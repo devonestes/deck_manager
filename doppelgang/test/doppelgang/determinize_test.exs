@@ -114,6 +114,34 @@ defmodule Doppelgang.DeterminizeTest do
     assert length(player.library) + length(player.hand) == 58
   end
 
+  test "a permanent that has become a copy counts as the card it really is (707.2)" do
+    deck = List.duplicate("Mountain", 20) ++ List.duplicate("Grizzly Bears", 20)
+    s = Doppelgang.new([deck, deck], seed: 1)
+
+    s =
+      State.update_player(s, 1, fn pl ->
+        bears = Enum.find(pl.library, &(&1.card.name == "Grizzly Bears"))
+        %{pl | library: pl.library -- [bears]}
+      end)
+
+    bears = %Doppelgang.Object{
+      id: s.next_id,
+      card: Card.get("Grizzly Bears"),
+      owner: 1,
+      controller: 1
+    }
+
+    copied = %{bears | card: Doppelgang.Copy.become(bears, Card.get("Mulldrifter"), [])}
+    s = %{s | battlefield: [copied], next_id: s.next_id + 1}
+
+    {sampled, _} =
+      Determinize.sample(Doppelgang.view(s, 0), %{0 => deck, 1 => deck}, :rand.seed_s(:exsss, 1))
+
+    player = State.player(sampled, 1)
+    assert length(player.library) + length(player.hand) == 39
+    assert Enum.count(player.library ++ player.hand, &(&1.card.name == "Grizzly Bears")) == 19
+  end
+
   test "hidden cards are dealt differently with different seeds, and ids don't clash" do
     [{real, decision} | _] = positions(1) |> Stream.drop(20) |> Enum.take(1)
     view = Doppelgang.view(real, decision.player)

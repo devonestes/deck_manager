@@ -141,13 +141,20 @@ defmodule Doppelgang.Object do
 
   @doc """
   The names of the cards an object is (not a token's, 111.1): a melded or merged
-  permanent's cards, or a face's whole card.
+  permanent's cards, or a face's whole card; for a permanent that has become a copy of
+  something else (707.2), the card it really is.
   """
   def card_names(%__MODULE__{merged: [_ | _] = merged}),
-    do: for(%{token: false, card: card} <- merged, do: card.name)
+    do: for(%{token: false, card: card} <- merged, do: printed(card).name)
 
   def card_names(%__MODULE__{token: true}), do: []
-  def card_names(%__MODULE__{card: card}), do: [card.whole || card.name]
+
+  def card_names(%__MODULE__{card: card}) do
+    card = printed(card)
+    [card.whole || card.name]
+  end
+
+  defp printed(card), do: card.original || card
 
   @doc """
   What a stack object does when it resolves: an ability's or a spell's
