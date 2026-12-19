@@ -87,7 +87,7 @@ defmodule Doppelgang.SearchTest do
     test "what the engine can't check is unreadable, not misread" do
       assert {:error, _, _} =
                Oracle.parse(
-                 "Seeker {2}\nSorcery\nSearch your library for a creature card with mana value X or less, put it onto the battlefield, then shuffle."
+                 "Seeker {2}\nSorcery\nSearch your library for a creature card with mana value less than X, put it onto the battlefield, then shuffle."
                )
     end
   end

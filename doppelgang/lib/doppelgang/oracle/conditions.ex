@@ -28,7 +28,7 @@ defmodule Doppelgang.Oracle.Conditions do
                  | "~ is attached to" object
                  | ("the" | "that") "creature had power" N "or greater"
                  | "the exiled card is" ("a" | "an") type "card"
-                 | "~ doesn't have" keyword | "~ is" colour | "~ is" ("a" | "an") subtype | "~ is" ("tapped" | "untapped" | "saddled") | "saddled"
+                 | "~ doesn't have" keyword | "~ is" colour | "~ is" ("a" | "an") subtype | ("~ is" | "it's") ("tapped" | "untapped" | "saddled") | "saddled"
                  | a fixed phrase ("you're the monarch", "it's your turn", ...)
 
   `read/1` gives the term `Doppelgang.Condition.holds?/4` checks (see there),
@@ -94,6 +94,10 @@ defmodule Doppelgang.Oracle.Conditions do
   end
 
   ## Clauses
+
+  defp shared_attribute([{:word, "color"} | rest]), do: {:ok, :colour, rest}
+  defp shared_attribute([{:word, "card"}, {:word, "type"} | rest]), do: {:ok, :card_type, rest}
+  defp shared_attribute(_), do: :error
 
   defp clause(tokens) do
     Enum.find_value(@fixed, fn {prefix, term} ->
@@ -175,6 +179,10 @@ defmodule Doppelgang.Oracle.Conditions do
        do: {:ok, {:source_subtype, s}, rest}
 
   defp clause_of([:self, {:word, "is"}, {:word, state} | rest]) when is_map_key(@states, state),
+    do: {:ok, {:source_is, @states[state]}, rest}
+
+  # "as long as it's untapped": "it" is the permanent with the ability.
+  defp clause_of([{:word, "it's"}, {:word, state} | rest]) when is_map_key(@states, state),
     do: {:ok, {:source_is, @states[state]}, rest}
 
   # 702.171b: "whenever this creature attacks while saddled": the source is.
@@ -425,6 +433,34 @@ defmodule Doppelgang.Oracle.Conditions do
        ])
        when is_integer(n),
        do: {:ok, {:x_at_least, n}, rest}
+
+  # "If two nonland cards that share a color were milled this way", "if three cards that
+  # share a card type were milled this way": `{:milled_share, n, filter, attribute}`, n or
+  # more of the cards this spell or ability milled (since its latest pass of "repeat this
+  # process") that have `filter` (`nil`, a card type, or `{:not, type}`) sharing a
+  # `:colour` or `:card_type`.
+  defp clause_of([{:number, n} | rest]) when is_integer(n) and n >= 2 do
+    {filter, rest} =
+      case rest do
+        [{:non, {:type, type}} | more] -> {{:not, type}, more}
+        [{:type, type} | more] -> {type, more}
+        _ -> {nil, rest}
+      end
+
+    with [
+           {:plural, {:noun, :card}},
+           {:word, "that"},
+           {:word, "share"},
+           {:word, "a"} | attribute
+         ] <- rest,
+         {:ok, attribute,
+          [{:word, "were"}, {:word, "milled"}, {:word, "this"}, {:word, "way"} | rest]} <-
+           shared_attribute(attribute) do
+      {:ok, {:milled_share, n, filter, attribute}, rest}
+    else
+      _ -> :error
+    end
+  end
 
   defp clause_of(_tokens), do: :error
 

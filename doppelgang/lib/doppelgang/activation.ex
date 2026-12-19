@@ -84,7 +84,7 @@ defmodule Doppelgang.Activation do
       {o.id, Map.get(ability, :exhaust)} not in s.exhausted and
       (not Map.get(ability, :boast, false) or attacked_this_turn?(s, o.id)) and
       Condition.holds?(s, Map.get(ability, :condition), p, o) and
-      Enum.all?(ability.cost, &payable?(s, p, o, least_x(&1, ability), except)) and
+      Enum.all?(ability.cost, &payable?(s, p, o, least_x(&1, ability), except, ability)) and
       choices_leave_mana?(s, p, o, ability.cost) and
       Enum.all?(
         ability.targets,
@@ -115,7 +115,19 @@ defmodule Doppelgang.Activation do
     end)
   end
 
+  # A cost of the permanent that granted the ability ("{T}, Tap Fishing Pole"): payable if it
+  # is by that permanent, still on the battlefield.
+  defp payable?(s, p, _o, {:granter, cost}, except, ability) do
+    case ability |> Map.get(:from) |> then(&(&1 && State.permanent(s, &1))) do
+      nil -> false
+      granter -> payable?(s, p, granter, cost, except)
+    end
+  end
+
+  defp payable?(s, p, o, cost, except, _ability), do: payable?(s, p, o, cost, except)
+
   defp payable?(s, _p, o, :tap, _except), do: not o.tapped and not sick?(s, o)
+  defp payable?(_s, _p, o, :tap_self, _except), do: not o.tapped
   defp payable?(_s, _p, _o, :sacrifice, _except), do: true
   defp payable?(_s, _p, _o, :discard, _except), do: true
   defp payable?(_s, _p, _o, :exile_from_graveyard, _except), do: true
@@ -245,14 +257,14 @@ defmodule Doppelgang.Activation do
   end
 
   defp pay(s, :tap, source, _ability), do: State.tap(s, source)
+  defp pay(s, :tap_self, source, _ability), do: State.tap(s, source)
 
-  # Leonin Bola's "{T}, Unattach this: ...", an ability it gives the creature.
-  defp pay(s, :unattach, _source, ability) do
-    case ability.ability.from && State.permanent(s, ability.ability.from) do
-      %{} = from -> State.update_permanent(s, from.id, &%{&1 | attached_to: nil})
-      _ -> s
-    end
-  end
+  # 702.151: "Unattach this".
+  defp pay(s, :unattach, source, _ability),
+    do: State.update_permanent(s, source, &%{&1 | attached_to: nil})
+
+  # A cost of the permanent that granted the ability: paid by that permanent.
+  defp pay(s, {:granter, cost}, _source, ability), do: pay(s, cost, ability.ability.from, ability)
 
   # 119.4: paying life is losing that much.
   defp pay(s, {:life, n}, _source, ability) do

@@ -470,7 +470,16 @@ card|Vivien Reid|8
 card|Zimone, Paradox Sculptor|8
 card|Zul Ashur, Lich Lord|16
 sheet|specialGuest|plain|false
-card|null|10
+card|Akroma's Memorial|1
+card|Bloom Tender|1
+card|Condemn|1
+card|Embercleave|1
+card|Fiend Artisan|1
+card|Goblin Bushwhacker|1
+card|Grim Tutor|1
+card|Paradise Druid|1
+card|Sphinx's Tutelage|1
+card|Temporal Manipulation|1
 sheet|uncommon|plain|false
 card|Abrade|1
 card|Adventuring Gear|1

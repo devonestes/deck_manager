@@ -747,8 +747,13 @@ defmodule Doppelgang.Oracle.Object do
        ]),
        do: {{:max_mana_value, :source_power}, rest}
 
-  defp qualifier([{:word, "with"}, {:word, "mana"}, {:word, "value"}, {:number, :x} | rest]),
-    do: {{:mana_value, :x}, rest}
+  # "With mana value X", "X or less": the X of the spell or ability (202.3e).
+  defp qualifier([{:word, "with"}, {:word, "mana"}, {:word, "value"}, {:number, :x} | rest]) do
+    case rest do
+      [{:word, "or"}, {:word, "less"} | rest] -> {{:max_mana_value, :x}, rest}
+      rest -> {{:mana_value, :x}, rest}
+    end
+  end
 
   # 208.4: "creatures you control each with power greater than its base power".
   defp qualifier([{:word, "each"}, {:word, "with"} | rest]) do

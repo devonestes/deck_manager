@@ -19,7 +19,8 @@ defmodule Doppelgang.CardSet do
   balancing isn't applied (`balanceColors` is false in every set so far). Cards the engine
   can't play yet are left out of the sheets when the set is loaded (`load/3`); a slot whose
   sheet then has no card left is drawn from the set's other sheets' cards instead, and
-  `skipped` counts the cards left out.
+  `skipped` counts the cards left out. A booster that names a card by one of its faces
+  (MTGJSON lists a prepare card by its spell face) holds the whole card.
   """
 
   alias Doppelgang.Card
@@ -68,8 +69,8 @@ defmodule Doppelgang.CardSet do
     known = MapSet.new(known)
     names = parsed.sheets |> Enum.flat_map(fn {_, cards} -> Enum.map(cards, &elem(&1, 0)) end)
     all = names |> Enum.uniq()
-    ready = Enum.filter(all, &MapSet.member?(known, &1))
-    cards = Map.new(ready, &{&1, Card.get(&1)})
+    ready = Enum.filter(all, &(MapSet.member?(known, &1) or Card.face?(&1)))
+    cards = Map.new(ready, &{&1, &1 |> Card.get() |> Card.whole()})
 
     sheets =
       Map.new(parsed.sheets, fn {sheet, entries} ->

@@ -59,8 +59,11 @@ defmodule Doppelgang.Oracle.EffectTest do
                "put target creature card from a graveyard onto the battlefield under your control"
              )
 
-    assert {:ok, %Effect{verb: :put, to: :library, object: {:ref, :it}}} =
+    assert {:ok, %Effect{verb: :put, to: {:library, :top}, object: {:ref, :it}}} =
              Effect.read("put that card on top of its owner's library")
+
+    assert {:ok, %Effect{verb: :put, to: {:library, :bottom}, object: %Object{}}} =
+             Effect.read("put target attacking creature on the bottom of its owner's library")
 
     assert Effect.read("return target creature to its owner's library") == :error
   end

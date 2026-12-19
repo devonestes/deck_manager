@@ -614,6 +614,12 @@ Artifact
 As this artifact enters, choose a creature type. This artifact enters with a fellowship counter on it for each creature you control of the chosen type.
 Creatures you control of the chosen type get +1/+1 for each fellowship counter on this artifact.
 
+Fishing Pole {1}
+Artifact — Equipment
+Equipped creature has "{1}, {T}, Tap Fishing Pole: Put a bait counter on Fishing Pole."
+Whenever equipped creature becomes untapped, remove a bait counter from this Equipment. If you do, create a 1/1 blue Fish creature token.
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
 Leyline Axe {4}
 Artifact — Equipment
 If this card is in your opening hand, you may begin the game with it on the battlefield.
@@ -1173,3 +1179,46 @@ Land
 This land enters tapped.
 When this land enters, you gain 1 life.
 {T}: Add {R} or {W}.
+
+Akroma's Memorial {7}
+Legendary Artifact
+Creatures you control have flying, first strike, vigilance, trample, haste, and protection from black and from red.
+
+Bloom Tender {1}{G}
+Creature — Elf Druid 1/1
+Vivid — {T}: For each color among permanents you control, add one mana of that color.
+
+Condemn {W}
+Instant
+Put target attacking creature on the bottom of its owner's library. Its controller gains life equal to its toughness.
+
+Embercleave {4}{R}{R}
+Legendary Artifact — Equipment
+Flash
+This spell costs {1} less to cast for each attacking creature you control.
+When Embercleave enters, attach it to target creature you control.
+Equipped creature gets +1/+1 and has double strike and trample.
+Equip {3}
+
+Fiend Artisan {B/G}{B/G}
+Creature — Nightmare 1/1
+This creature gets +1/+1 for each creature card in your graveyard.
+{X}{B/G}, {T}, Sacrifice another creature: Search your library for a creature card with mana value X or less, put it onto the battlefield, then shuffle. Activate only as a sorcery.
+
+Grim Tutor {1}{B}{B}
+Sorcery
+Search your library for a card, put that card into your hand, then shuffle. You lose 3 life.
+
+Paradise Druid {1}{G}
+Creature — Elf Druid 2/1
+This creature has hexproof as long as it's untapped. (It can't be the target of spells or abilities your opponents control.)
+{T}: Add one mana of any color.
+
+Sphinx's Tutelage {2}{U}
+Enchantment
+Whenever you draw a card, target opponent mills two cards. If two nonland cards that share a color were milled this way, repeat this process.
+{5}{U}: Draw a card, then discard a card.
+
+Temporal Manipulation {3}{U}{U}
+Sorcery
+Take an extra turn after this one.

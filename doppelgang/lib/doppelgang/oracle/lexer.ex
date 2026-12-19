@@ -4,7 +4,7 @@ defmodule Doppelgang.Oracle.Lexer do
   normalised it, with `~` for the card's name) into tokens, so the grammar
   works on words that already say what they are:
 
-    * `:self`: `~`
+    * `:self`: `~`; `:granter`: `¤`, the permanent that granted the ability being read
     * `{:number, n}`: digits and number words ("one" to "ten"), `{:number, :x}`
       for X. "a" and "an" stay words: they're articles as often as numbers.
     * `{:mana, m}`: a mana symbol, `m` as in a mana cost (`:W`, `2`, `:x`,
@@ -91,7 +91,7 @@ defmodule Doppelgang.Oracle.Lexer do
   end
 
   defp lex_words(text) do
-    ~r/\{[^}]+\}|[«»—"~,;:]|\.(?=\s|$|["»])|[^\s{}«»—"~,;:.]+(?:\.[^\s{}«»—"~,;:.]+)*/u
+    ~r/\{[^}]+\}|[«»—"~¤,;:]|\.(?=\s|$|["»])|[^\s{}«»—"~¤,;:.]+(?:\.[^\s{}«»—"~¤,;:.]+)*/u
     |> Regex.scan(text)
     |> List.flatten()
     |> then(&Enum.zip(&1, [nil | &1]))
@@ -103,6 +103,7 @@ defmodule Doppelgang.Oracle.Lexer do
     cond do
       punctuation = @punctuation[piece] -> punctuation
       piece == "~" -> :self
+      piece == "¤" -> :granter
       String.starts_with?(piece, "{") -> symbol(String.slice(piece, 1..-2//1))
       pt = power_toughness(piece) -> pt
       true -> named(piece, first?)

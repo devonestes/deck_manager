@@ -444,6 +444,7 @@ defmodule Doppelgang.Oracle do
     )
     # 207.2d: a flavor word after a Saga's chapter numbers ("I, II — Mesmerize — ...").
     |> String.replace(~r/^((?:[IVX]+, )*[IVX]+ — )[A-Z][\w' ]* — /, "\\1")
+    |> name_in_quotes(name)
     |> String.replace(name, "~")
     |> String.replace(shortened_name(name), "~")
     |> String.replace(
@@ -451,6 +452,22 @@ defmodule Doppelgang.Oracle do
       "~"
     )
     |> String.trim()
+  end
+
+  # A static ability that gives others an ability ("Equipped creature has "{1}, {T}, Tap
+  # Fishing Pole: ..."", 604.2): the card's name inside the quotes is the permanent that
+  # grants it, `¤` (the ability's own permanent is "this creature", `~`). A quoted ability
+  # an effect gives ("gains "Whenever Kellan deals damage ..."") keeps `~`.
+  defp name_in_quotes(line, name) do
+    if line =~ ~r/\b(?:has|have) "/ do
+      Regex.replace(~r/"[^"]*"/, line, fn quoted ->
+        quoted
+        |> String.replace(name, "¤")
+        |> String.replace(shortened_name(name), "¤")
+      end)
+    else
+      line
+    end
   end
 
   # 201.4b: a legendary card may use a shortened version of its name: the part before a
@@ -2789,10 +2806,25 @@ defmodule Doppelgang.Oracle do
   defp has_keywords([]), do: []
 
   defp has_keywords([text]) do
-    for k <- String.split(text, ~r/, and |, | and /) do
-      Map.get(@keyword_atoms, k) || throw({:unsupported, "has " <> text})
-    end
+    text
+    |> String.split(~r/, and |, | and /)
+    |> Enum.map_reduce(nil, fn
+      # "protection from black and from red": each quality its own ability (702.16a).
+      "from " <> quality, previous when previous != nil ->
+        {granted_keyword(previous <> " from " <> quality, text), previous}
+
+      k, _previous ->
+        {granted_keyword(k, text), granted_family(k)}
+    end)
+    |> elem(0)
   end
+
+  defp granted_keyword(k, text),
+    do: Map.get(@keyword_atoms, k) || protection(k) || throw({:unsupported, "has " <> text})
+
+  defp granted_family("protection from " <> _), do: "protection"
+  defp granted_family("hexproof from " <> _), do: "hexproof"
+  defp granted_family(_), do: nil
 
   defp static_part("has " <> keywords), do: has_keywords([keywords])
   defp static_part("attacks each combat if able"), do: [:attacks_each_combat]
@@ -3233,8 +3265,17 @@ defmodule Doppelgang.Oracle do
 
   defp cost_part(text, part) do
     cond do
+      # "Tap ¤", "Sacrifice ¤": the cost is the permanent that granted the ability's.
+      String.contains?(part, "¤") ->
+        for cost <- List.wrap(cost_part(text, String.replace(part, "¤", "~"))),
+            do: {:granter, cost}
+
       part == "{T}" ->
         :tap
+
+      # Tapping it as a cost without {T}: a summoning-sick creature can, 302.6 asks only for {T}.
+      part == "Tap ~" ->
+        :tap_self
 
       part == "Sacrifice ~" ->
         :sacrifice
@@ -3331,6 +3372,20 @@ defmodule Doppelgang.Oracle do
     if Enum.any?(cost, &match?({_, :loyalty, _}, &1)),
       do: activated_effect(cost, text),
       else: mana_activated(cost, mana)
+  end
+
+  # 106.1b, 605.1a: "For each color among permanents you control, add one mana of that
+  # color" is a mana ability adding a mana of each colour among those objects.
+  defp activated(cost, "For each color among " <> rest = text) do
+    with [_, objects] <- Regex.run(~r/^(.+), add one mana of that color\.$/, rest),
+         {:ok, object} <- Object.read(objects),
+         {:ok, requirement} <- Object.requirement(object) do
+      {abilities, tokens} = mana_activated(cost, "{W}{U}{B}{R}{G}.")
+
+      {for(a <- abilities, do: Map.put(a, :per, {:colours_among, requirement})), tokens}
+    else
+      _ -> throw({:unsupported, text})
+    end
   end
 
   defp activated(cost, text), do: activated_effect(cost, text)
@@ -4992,7 +5047,7 @@ defmodule Doppelgang.Oracle do
   @search_qualities ~w(permanent colourless multicoloured monocoloured historic)a
 
   defp search_filter?({kind, n}) when kind in [:mana_value, :max_mana_value, :min_mana_value],
-    do: is_integer(n)
+    do: is_integer(n) or n == :x
 
   defp search_filter?({kind, _}), do: kind in @search_filters
   defp search_filter?(quality), do: quality in @search_qualities
@@ -5201,18 +5256,27 @@ defmodule Doppelgang.Oracle do
       read = verb_effect(text, ctx) ->
         read
 
-      # 608.2h: the life is its power as it last existed, so it's gained just before the
-      # creature is exiled (which the engine reads from the creature while it's there).
-      text in [
-        "its controller gains life equal to its power",
-        "that creature's controller gains life equal to its power"
-      ] ->
+      # 608.2h: the life is its power or toughness as it last existed, so it's gained just
+      # before the creature leaves (which the engine reads from the creature while it's
+      # there).
+      match =
+          Regex.run(
+            ~r/^(?:its|that creature's) controller gains life equal to its (power|toughness)$/,
+            text
+          ) ->
         {effects, [last]} = Enum.split(ctx.effects, -1)
-        effect = {:gain_life_equal_to_power, ctx.it}
 
-        if last == {:exile, ctx.it},
-          do: %{ctx | effects: effects ++ [effect, last]},
-          else: emit(ctx, effect)
+        effect =
+          {:gain_life_equal_to, if(hd(tl(match)) == "power", do: :power, else: :toughness),
+           ctx.it}
+
+        if last in [
+             {:exile, ctx.it},
+             {:put_on_library, ctx.it, :top},
+             {:put_on_library, ctx.it, :bottom}
+           ],
+           do: %{ctx | effects: effects ++ [effect, last]},
+           else: emit(ctx, effect)
 
       # Dinrova Horror: "return target permanent to its owner's hand, then that player
       # discards a card": the permanent's owner.
@@ -5459,6 +5523,11 @@ defmodule Doppelgang.Oracle do
         {who, ctx} = player(Enum.at(match, 1), ctx)
         emit(ctx, {:graveyard_to_bottom, who})
 
+      # 500.7: "take an extra turn after this one" / "take two extra turns after this one".
+      match = Regex.run(~r/^take (an?|\w+) extra turns? after this one$/, text) ->
+        {who, ctx} = player("", ctx)
+        emit(ctx, {:extra_turns, number(Enum.at(match, 1)), who})
+
       # 500.8: "there is an additional end step after this step".
       text == "there is an additional end step after this step" ->
         emit(ctx, {:extra_end_step})
@@ -5687,12 +5756,6 @@ defmodule Doppelgang.Oracle do
 
         tapped = match?([" tapped" | _], rest)
         emit(ctx, {:return_card, ctx.it, %{tapped: tapped, counters: counters}})
-
-      # The card put into a graveyard, to the bottom of its owner's library ("when this dies,
-      # put it on the bottom of its owner's library").
-      ctx.it in [:source_card, :subject_card] and
-          text == "put it on the bottom of its owner's library" ->
-        emit(ctx, {:card_to_bottom, ctx.it})
 
       # Prevention (615): "Prevent all combat damage that would be dealt to and dealt by ~
       # this turn."
@@ -6630,8 +6693,8 @@ defmodule Doppelgang.Oracle do
       when zone in [:card_in_a_graveyard, :card_in_your_graveyard] ->
         each(ctx, requirement, [{:return_to_battlefield, :each}])
 
-      {:library, {:ok, what, ctx}} ->
-        emit(ctx, {:put_on_library, what})
+      {{:library, position}, {:ok, what, ctx}} ->
+        emit(ctx, {:put_on_library, what, position})
 
       # "Put a land card from a graveyard onto the battlefield tapped under your control":
       # not targeted, chosen as it resolves (608.2c).
@@ -7053,6 +7116,7 @@ defmodule Doppelgang.Oracle do
   defp acting_on(action, what), do: put_elem(action, tuple_size(action) - 1, what)
 
   defp acted_on({:ref, :self}, ctx, _text), do: {:ok, :source, ctx}
+  defp acted_on({:ref, :granter}, ctx, _text), do: {:ok, :granter, ctx}
   defp acted_on({:ref, :it}, ctx, _text), do: {:ok, ctx.it || :source, ctx}
   defp acted_on({:ref, :attached}, ctx, _text), do: {:ok, :attached, ctx}
   defp acted_on({:ref, :those}, %{those: nil}, _text), do: :error

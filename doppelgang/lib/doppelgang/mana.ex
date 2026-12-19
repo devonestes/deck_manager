@@ -270,6 +270,17 @@ defmodule Doppelgang.Mana do
           n = Enum.count(s.battlefield, &(type in &1.card.subtypes))
           for {colour, k} <- ability.add, n > 0, into: %{}, do: {colour, k * n}
 
+        # 106.1b: one mana of each colour among the permanents that meet the requirement.
+        {:colours_among, requirement} ->
+          among =
+            for o <- s.battlefield,
+                Target.matches?(s, o, requirement, object.controller),
+                c <- Characteristics.colours(s, o),
+                uniq: true,
+                do: c
+
+          for c <- among, into: %{}, do: {c, 1}
+
         # "Add {G} for each creature you control".
         {:count, requirement} ->
           n = Enum.count(s.battlefield, &Target.matches?(s, &1, requirement, object.controller))

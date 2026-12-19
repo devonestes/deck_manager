@@ -26,8 +26,12 @@ defmodule Doppelgang.Turn do
 
   def steps, do: @steps
 
-  def begin_turn(%State{} = s, player) do
+  def begin_turn(%State{} = s, player), do: begin_turn(s, player, false)
+
+  # 500.7: an extra turn doesn't change whose turn comes next in the regular order.
+  defp begin_turn(%State{} = s, player, extra?) do
     turn = s.turn + 1
+    s = if extra?, do: s, else: %{s | normal_turn: player}
 
     s =
       Enum.reduce(s.order, s, fn p, s -> State.update_player(s, p, &%{&1 | lands_played: 0}) end)
@@ -89,7 +93,7 @@ defmodule Doppelgang.Turn do
         enter(%{s | extra_end_steps: s.extra_end_steps - 1}, :end)
 
       nil ->
-        begin_turn(s, State.next_player(s, s.active))
+        next_turn(s)
 
       :end ->
         s |> end_copies(:end_step) |> enter(:end)
@@ -289,8 +293,14 @@ defmodule Doppelgang.Turn do
   # source remains on the battlefield (611.2b).
   defp end_turn(s) do
     s = Enum.reduce(s.order, s, fn p, s -> State.update_player(s, p, &%{&1 | mana: %{}}) end)
-    begin_turn(s, State.next_player(s, s.active))
+    next_turn(s)
   end
+
+  # 500.7: extra turns come first, the most recently created before the others.
+  defp next_turn(%State{extra_turns: [p | rest]} = s),
+    do: begin_turn(%{s | extra_turns: rest}, p, true)
+
+  defp next_turn(s), do: begin_turn(s, State.next_player(s, s.normal_turn || s.active), false)
 
   @doc """
   117.5: state-based actions are checked whenever a player would receive

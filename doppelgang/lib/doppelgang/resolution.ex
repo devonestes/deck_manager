@@ -1527,6 +1527,24 @@ defmodule Doppelgang.Resolution do
     end)
   end
 
+  # "If two nonland cards that share a color were milled this way": some colour (or card
+  # type) is shared by `n` or more of the cards milled since the latest pass.
+  defp holds?(s, spell, {:milled_share, n, filter, attribute}) do
+    cards =
+      s
+      |> milled_since(spell)
+      |> Enum.map(& &1.card)
+      |> Enum.filter(&milled_filter?(&1, filter))
+
+    attributes =
+      case attribute do
+        :colour -> Enum.flat_map(cards, &Enum.uniq(Card.colours(&1)))
+        :card_type -> Enum.flat_map(cards, &Enum.uniq(&1.types))
+      end
+
+    attributes |> Enum.frequencies() |> Enum.any?(fn {_, count} -> count >= n end)
+  end
+
   # Morbid and other conditions on the game (`Doppelgang.Condition`).
   # "If there are four or more chorus counters on ~", "if this creature's sneak cost was
   # paid": an ability's source, as it last existed if it has left (608.2h).
@@ -2283,6 +2301,15 @@ defmodule Doppelgang.Resolution do
           true -> s
         end
 
+      # The permanent that granted the ability ("Put a bait counter on Fishing Pole"), if it's
+      # still on the battlefield.
+      :granter ->
+        from = spell.ability && spell.ability.from
+
+        if from && State.permanent(s, from),
+          do: apply_effect(s, effect, spell, {:permanent, from}),
+          else: s
+
       # What the ability's source (an Aura or Equipment) is attached to.
       :attached ->
         with %{attached_to: id} when id != nil <- State.permanent(s, spell.ability.source),
@@ -2467,6 +2494,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:choose_from_hand, i, _filter, _action}), do: i
   defp target_index({:discard, _n, who}), do: who
   defp target_index({:draw, _n, who}), do: who
+  defp target_index({:extra_turns, _n, who}), do: who
   defp target_index({:discard_hand, who}), do: who
   defp target_index({:lose_game, who}), do: who
   defp target_index({:empower, _name, _n}), do: :you
@@ -2482,7 +2510,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:return_to_hand, i}), do: i
   defp target_index({:return_chosen, _requirement}), do: :you
   defp target_index({:tap, i}), do: i
-  defp target_index({:gain_life_equal_to_power, i}), do: i
+  defp target_index({:gain_life_equal_to, _stat, i}), do: i
   defp target_index({:create_tokens, _n, _token}), do: :you
   defp target_index({:create_tokens, _n, _token, who}), do: who
   defp target_index({:create_tapped_tokens, _n, _token}), do: :you
@@ -2570,7 +2598,6 @@ defmodule Doppelgang.Resolution do
   defp target_index({:graveyard_adventure, it}), do: it
   defp target_index({:spells_cost_more, _n, who}), do: who
   defp target_index({:return_card, which, _opts}), do: which
-  defp target_index({:card_to_bottom, which}), do: which
   defp target_index({:top_or_bottom, i}), do: i
   defp target_index({:lose_life_equal, _quality, i}), do: i
   defp target_index({:grant_trigger, _trigger, i}), do: i
@@ -2600,7 +2627,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:may_cast_from_graveyard, _type}), do: :you
   defp target_index({:may_play_exiled, _n, _until, _what, _pay, _who}), do: :you
   defp target_index({:becomes_plotted}), do: :you
-  defp target_index({:put_on_library, i}), do: i
+  defp target_index({:put_on_library, i, _position}), do: i
   defp target_index({:copy_spell, {:target, i}, _n}), do: i
   defp target_index({:copy_spell, _id, _n}), do: nil
   defp target_index({:return_to_battlefield, i}), do: i
@@ -2785,9 +2812,11 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:top_or_bottom, _}, _spell, {:spell, id}),
     do: {:choice, {:top_or_bottom, Enum.find(s.stack, &(&1.id == id)).owner, {:spell, id}}}
 
-  defp apply_effect(s, {:card_to_bottom, _}, _spell, {:card, owner, id}) do
-    {card, s} = State.move(s, owner, :graveyard, id, :library, :bottom)
-    State.event(s, {:put_on_bottom, owner, card.card.name})
+  # The card that was just put into a graveyard ("when this dies, put it on the bottom of its
+  # owner's library").
+  defp apply_effect(s, {:put_on_library, _, position}, _spell, {:card, owner, id}) do
+    {card, s} = State.move(s, owner, :graveyard, id, :library, position)
+    State.event(s, {:put_on_library, owner, card.card.name})
   end
 
   defp apply_effect(s, {:return_to_hand, _}, _spell, {:card, owner, id}) do
@@ -2888,6 +2917,11 @@ defmodule Doppelgang.Resolution do
   end
 
   defp apply_effect(s, {:draw, n, _}, _spell, {:player, p}), do: draws(s, p, n)
+
+  # 500.7: each extra turn is taken immediately after this one; the most recently
+  # created is taken first, so the new turns go on the front of the list.
+  defp apply_effect(s, {:extra_turns, n, _}, _spell, {:player, p}),
+    do: %{s | extra_turns: List.duplicate(p, n) ++ s.extra_turns}
 
   defp apply_effect(s, {:discard_hand, _}, _spell, {:player, p}) do
     State.hand(s, p) |> Enum.reduce(s, &discard(&2, p, &1.id))
@@ -3662,14 +3696,24 @@ defmodule Doppelgang.Resolution do
   end
 
   # Its owner knows the card on top now.
-  defp apply_effect(s, {:put_on_library, _}, _spell, {:card, id}) do
+  defp apply_effect(s, {:put_on_library, _, position}, _spell, {:card, id}) do
     p = graveyard_owner(s, id)
-    {card, s} = State.move(s, p, :graveyard, id, :library)
+    {card, s} = State.move(s, p, :graveyard, id, :library, position)
 
     s
-    |> State.update_player(p, &%{&1 | known_top: &1.known_top + 1})
+    |> then(
+      &if(position == :top,
+        do: State.update_player(&1, p, fn pl -> %{pl | known_top: pl.known_top + 1} end),
+        else: &1
+      )
+    )
     |> State.event({:put_on_library, p, card.card.name})
   end
+
+  # 401.4: a permanent put into its owner's library goes where the effect says; a token
+  # ceases to exist (111.8).
+  defp apply_effect(s, {:put_on_library, _, position}, _spell, {:permanent, id}),
+    do: s |> State.leave_battlefield(State.permanent(s, id), :library, position) |> elem(1)
 
   defp apply_effect(s, {:exile, _}, spell, {:card, id}) do
     p = graveyard_owner(s, id)
@@ -4130,9 +4174,9 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:tap, _}, _spell, {:permanent, id}),
     do: s |> State.tap(id) |> State.event({:tap, id})
 
-  defp apply_effect(s, {:gain_life_equal_to_power, _}, _spell, {:permanent, id}) do
+  defp apply_effect(s, {:gain_life_equal_to, stat, _}, _spell, {:permanent, id}) do
     object = State.permanent(s, id)
-    n = max(Characteristics.power(s, object), 0)
+    n = max(apply(Characteristics, stat, [s, object]), 0)
 
     Doppelgang.Events.apply(s, {:gain_life, object.controller, n})
   end
@@ -4513,7 +4557,7 @@ defmodule Doppelgang.Resolution do
   # With no such land in the library there's nothing to find, but it's still shuffled.
   defp apply_effect(s, {kind, filter, to}, spell, {:player, p})
        when kind in [:search_land, :search_card] do
-    filter = named_self(filter, spell.card.name)
+    filter = filter |> named_self(spell.card.name) |> search_x(spell.x)
 
     if searchable(s, p, filter) == [],
       do: State.shuffle_library(s, p),
@@ -4608,6 +4652,7 @@ defmodule Doppelgang.Resolution do
     id =
       case what do
         :source -> spell.ability && spell.ability.source
+        :granter -> spell.ability && spell.ability.from
         :subject -> spell.ability && spell.ability.subject
         :attached -> spell.ability && attached_to(s, spell.ability.source)
         i when is_integer(i) -> copied_target(s, spell, i)
@@ -4636,6 +4681,24 @@ defmodule Doppelgang.Resolution do
       _ -> []
     end)
   end
+
+  # The cards milled since then, still in their owners' graveyards.
+  defp milled_since(s, spell) do
+    s.events
+    |> Enum.take_while(fn
+      {kind, _, id} when kind in [:resolve_ability, :resolve] -> id != spell.id
+      {:repeat, id} -> id != spell.id
+      _ -> true
+    end)
+    |> Enum.flat_map(fn
+      {:milled, owner, ids} -> for o <- State.player(s, owner).graveyard, o.id in ids, do: o
+      _ -> []
+    end)
+  end
+
+  defp milled_filter?(_card, nil), do: true
+  defp milled_filter?(card, {:not, type}), do: type not in card.types
+  defp milled_filter?(card, type), do: type in card.types
 
   defp attached_to(s, id) do
     case State.permanent(s, id) || get_in(s.last_known, [id, :object]) do
@@ -5054,6 +5117,20 @@ defmodule Doppelgang.Resolution do
       )
 
   defp named_self(filter, _name), do: filter
+
+  # "With mana value X or less": the X of the spell or ability that searches.
+  defp search_x(groups, x) when is_list(groups),
+    do:
+      for(
+        group <- groups,
+        do:
+          for(
+            f <- group,
+            do: if(f == {:max_mana_value, :x}, do: {:max_mana_value, x || 0}, else: f)
+          )
+      )
+
+  defp search_x(filter, _x), do: filter
 
   # Cards in `p`'s library the search allows.
   defp searchable(s, p, filter),

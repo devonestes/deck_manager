@@ -336,8 +336,9 @@ defmodule Doppelgang.Card do
       they control that fits the requirement (as for targets) as it
       resolves and returns it to its owner's hand (bouncelands, Kor Skyfisher)
     * `{:tap, target}` (701.26)
-    * `{:gain_life_equal_to_power, target}`: the creature's controller gains
-      life equal to its power
+    * `{:gain_life_equal_to, :power | :toughness, target}`: the creature's controller gains
+      life equal to its power or toughness
+    * `{:put_on_library, target, :top | :bottom}` (401.4)
     * `{:create_tokens, n, token}` (111): `token` names one of `tokens/0`;
       `{:create_tokens, n, token, who}`: under another player's control
       ("each player creates a Lander token", `who` as for `:draw`);
@@ -609,6 +610,9 @@ defmodule Doppelgang.Card do
 
   @doc "Names of every card the engine can play."
   def known, do: Map.keys(@built)
+
+  @doc "Whether a name is one face of a card with several (its spell face, back face)."
+  def face?(name), do: Map.has_key?(@faces, name)
 
   @doc "Whether a name is a card's (tokens aren't cards, 111.1)."
   def card?(name), do: Map.has_key?(@built, name)

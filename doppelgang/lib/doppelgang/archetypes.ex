@@ -403,7 +403,7 @@ defmodule Doppelgang.Archetypes do
        do: put(acc, :payoff, :graveyard, 0.8)
 
   defp effect_term(acc, {:gain_life, _, _}, _), do: put(acc, :enabler, :lifegain, 1.0)
-  defp effect_term(acc, {:gain_life_equal_to_power, _}, _), do: put(acc, :enabler, :lifegain, 1.0)
+  defp effect_term(acc, {:gain_life_equal_to, _, _}, _), do: put(acc, :enabler, :lifegain, 1.0)
   defp effect_term(acc, {:search_land, _, _}, _), do: put(acc, :enabler, :landfall, 0.8)
   defp effect_term(acc, {:get_energy, _}, _), do: put(acc, :enabler, :energy, 1.0)
   defp effect_term(acc, {:pay_any_energy, _}, _), do: put(acc, :payoff, :energy, 1.0)

@@ -52,6 +52,8 @@ defmodule Doppelgang.View do
       trigger_mark: s.trigger_mark,
       triggered: s.triggered,
       monarch: s.monarch,
+      extra_turns: s.extra_turns,
+      normal_turn: s.normal_turn,
       exiled_by: s.exiled_by,
       moment: s.moment,
       last_known: s.last_known,

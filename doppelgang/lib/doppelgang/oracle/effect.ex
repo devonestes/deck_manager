@@ -70,7 +70,7 @@ defmodule Doppelgang.Oracle.Effect do
       amount     := N | "a" | "an" ["additional"] | "that much" | "that amount of" | "that many"
                     (a quantity is `{:quantity, q}`)
       object     := reference | `Doppelgang.Oracle.Object`
-      reference  := "~" | "it" | "that creature" | "that permanent" | "that card" | "that token"
+      reference  := "~" | "the permanent that granted the ability" | "it" | "that creature" | "that permanent" | "that card" | "that token"
                   | "the chosen creature"
                   | "those creatures" | "those permanents"
                   | "enchanted creature" | "enchanted permanent" | "equipped creature"
@@ -80,7 +80,7 @@ defmodule Doppelgang.Oracle.Effect do
 
   `read/1` gives an `%Effect{}`; `Doppelgang.Oracle` turns it into the
   effect term `Doppelgang.Resolution` resolves, given what was targeted
-  before it. A reference is `{:ref, :self | :it | :attached | :you |
+  before it. A reference is `{:ref, :self | :granter | :it | :attached | :you |
   {:attacked, :subject | :source} | :those}`.
   """
 
@@ -515,15 +515,27 @@ defmodule Doppelgang.Oracle.Effect do
   defp put_where([{:word, "onto"}, {:word, "the"}, {:word, "battlefield"} | rest]),
     do: {:ok, :battlefield, rest}
 
-  defp put_where([{:word, "on"}, {:word, "top"}, {:word, "of"} | rest]) do
-    case rest do
-      [{:word, "its"}, {:word, "owner's"}, {:word, "library"} | rest] -> {:ok, :library, rest}
-      [{:word, "your"}, {:word, "library"} | rest] -> {:ok, :library, rest}
-      _ -> :error
-    end
-  end
+  # 401.4: "on top of" / "on the bottom of" its owner's (or your) library.
+  defp put_where([{:word, "on"}, {:word, "top"}, {:word, "of"} | rest]),
+    do: library_position(:top, rest)
+
+  defp put_where([{:word, "on"}, {:word, "the"}, {:word, "bottom"}, {:word, "of"} | rest]),
+    do: library_position(:bottom, rest)
 
   defp put_where(_), do: :error
+
+  defp library_position(position, rest) do
+    case rest do
+      [{:word, "its"}, {:word, "owner's"}, {:word, "library"} | rest] ->
+        {:ok, {:library, position}, rest}
+
+      [{:word, "your"}, {:word, "library"} | rest] ->
+        {:ok, {:library, position}, rest}
+
+      _ ->
+        :error
+    end
+  end
 
   # 701.50a: "connives N" (once without N).
   defp predicate(subject, [{:word, "connives"}, {:number, n} | rest]) when subject != nil,
@@ -1178,6 +1190,7 @@ defmodule Doppelgang.Oracle.Effect do
   ## Objects
 
   defp object([:self | rest]), do: {:ok, {:ref, :self}, rest}
+  defp object([:granter | rest]), do: {:ok, {:ref, :granter}, rest}
   defp object([{:word, "it"} | rest]), do: {:ok, {:ref, :it}, rest}
 
   defp object([{:word, "that"}, noun | rest])

@@ -32,6 +32,8 @@ defmodule Doppelgang.State do
   `monarch` is the player who is the monarch (724), if anyone is.
   `extra_combats` is how many additional combat phases follow this one
   (500.8: "after this phase, there is an additional combat phase");
+  `extra_turns` lists the players who will take an extra turn, the next one first (500.7);
+  `normal_turn` is the player whose turn was last taken in the regular turn order.
   `extra_end_steps` how many more end steps follow this one (500.8).
   `exiled_by` links a permanent to the cards its abilities exiled (607.2a),
   `%{source_id => %{cards: [id], until: until_it_leaves?}}`, so "return the
@@ -106,6 +108,8 @@ defmodule Doppelgang.State do
             exiled_by: %{},
             phased_out: [],
             extra_end_steps: 0,
+            extra_turns: [],
+            normal_turn: nil,
             last_known: %{},
             activated: [],
             exhausted: [],
