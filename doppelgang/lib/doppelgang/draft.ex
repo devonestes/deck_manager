@@ -18,7 +18,7 @@ defmodule Doppelgang.Draft do
   process's), so a draft can be replayed exactly.
   """
 
-  alias Doppelgang.{Card, CardModel, CardSet, Cube, SynergyModel}
+  alias Doppelgang.{Card, CardModel, CardSet, Cube, PickModel, SynergyModel}
 
   # With the learned ratings (Rating.values/1), whole pods drafting with 2.0 built decks that
   # beat pods with 1.0 54.1% ± 1.0 (2,560 games), and twice as many of them two colours.
@@ -57,6 +57,10 @@ defmodule Doppelgang.Draft do
   in each kind of deck; each pick adds them weighted by how committed the
   pool is to each kind, `deck_weights/2`; default none) and `:seat_deck_values`
   (`%{seat => deck_values}`, as `:seat_values`),
+  `:network` (a `Doppelgang.PickModel`: the seats pick the card the network ranks first,
+  with `:noise` added to its scores; `:values` still rate cards for deck building and signals) and
+  `:seat_networks` (`%{seat => model}`, as `:seat_values`, for seats that pick with a network
+  while the others use the ratings),
   `:seats` (8), `:rounds` (3), `:pack_size` (15, or the set's), `:noise` (0.25).
   """
   def run(source, opts) do
@@ -82,6 +86,7 @@ defmodule Doppelgang.Draft do
     deck_values =
       Map.new(0..(seats - 1), &{&1, Map.get(seat_deck_values, &1, opts[:deck_values])})
 
+    networks = networks(opts, seats, cards)
     noise = Keyword.get(opts, :noise, 0.25)
     rng = :rand.seed_s(:exsss, {Keyword.fetch!(opts, :seed), 81, 1993})
 
@@ -95,13 +100,28 @@ defmodule Doppelgang.Draft do
       |> Enum.with_index()
       |> Enum.reduce({{pools, reads}, rng}, fn {round_packs, round}, {seen, rng} ->
         direction = if rem(round, 2) == 0, do: 1, else: -1
-        setup = {values, shares, style, pack_size, synergy, deck_values}
+        setup = {values, shares, style, pack_size, synergy, deck_values, networks}
         draft_round(round_packs, seen, direction, setup, noise, rng)
       end)
 
     Enum.map(0..(seats - 1), fn seat ->
       %{seat: seat, picks: Enum.reverse(pools[seat]), openness: openness(reads[seat])}
     end)
+  end
+
+  # Each seat's network, prepared once per model with rows for every card drafted.
+  defp networks(opts, seats, cards) do
+    per_seat = Keyword.get(opts, :seat_networks, %{})
+    chosen = Map.new(0..(seats - 1), &{&1, Map.get(per_seat, &1, opts[:network])})
+
+    ready =
+      chosen
+      |> Map.values()
+      |> Enum.reject(&is_nil/1)
+      |> Enum.uniq()
+      |> Map.new(&{&1, &1 |> PickModel.with_cards(cards) |> PickModel.ready()})
+
+    Map.new(chosen, fn {seat, model} -> {seat, model && ready[model]} end)
   end
 
   defp default_pack_size(%CardSet{} = set), do: CardSet.pack_size(set)
@@ -135,7 +155,7 @@ defmodule Doppelgang.Draft do
   # `packs` is indexed by the seat holding it, `values` by seat. Pools are kept newest pick
   # first while drafting; `reads` are each seat's signals so far (`read/5`).
   defp draft_round(packs, {pools, reads}, direction, setup, noise, rng) do
-    {values, shares, style, pack_size, synergy, deck_values} = setup
+    {values, shares, style, pack_size, synergy, deck_values, networks} = setup
 
     if Enum.all?(packs, &(&1 == [])) do
       {{pools, reads}, rng}
@@ -150,7 +170,11 @@ defmodule Doppelgang.Draft do
             [openness: openness(read), synergy: synergy[seat], deck_values: deck_values[seat]] ++
               style
 
-          {card, rng} = pick(pack, pools[seat], values[seat], noise, rng, opts)
+          {card, rng} =
+            case networks[seat] do
+              nil -> pick(pack, pools[seat], values[seat], noise, rng, opts)
+              net -> PickModel.pick(net, pack, pools[seat], pack_size, noise, rng)
+            end
 
           {{[List.delete(pack, card) | held], Map.update!(pools, seat, &[card | &1]),
             Map.put(reads, seat, read)}, rng}
