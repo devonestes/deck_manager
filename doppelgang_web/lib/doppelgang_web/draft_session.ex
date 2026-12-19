@@ -1,7 +1,8 @@
 defmodule DoppelgangWeb.DraftSession do
   @moduledoc """
   A booster draft with the player in seat 0 and seven bots, one pick at a time. Bots pick
-  exactly as in `Doppelgang.Draft.run/2` (rating, colour fit, signals off by default).
+  exactly as in `Doppelgang.Draft.run/2` (rating, colour fit, signals off by default), or,
+  where the environment has one, with the archetype drafter (`DoppelgangWeb.Bots.selector/1`).
 
   The environment is a cube or a retail set (`Doppelgang.Environment`): a set's packs are
   boosters as collated (`Doppelgang.CardSet`), so its packs are 14 cards. The bots' ratings
@@ -9,6 +10,8 @@ defmodule DoppelgangWeb.DraftSession do
   """
 
   alias Doppelgang.{CardSet, Deckbuilder, Draft, Environment}
+  alias Doppelgang.ArchetypePick.Selector
+  alias DoppelgangWeb.Bots
 
   @seats 8
   @rounds 3
@@ -24,6 +27,7 @@ defmodule DoppelgangWeb.DraftSession do
     :round,
     :rest,
     :seed,
+    selectors: %{},
     cube: :pauper,
     pack_size: 15
   ]
@@ -99,17 +103,7 @@ defmodule DoppelgangWeb.DraftSession do
           {List.delete_at(pack, index), %{s | pools: Map.update!(s.pools, 0, &[card | &1])}}
 
         {pack, seat}, s ->
-          read = Draft.read(s.reads[seat], pack, s.values, s.shares, s.pack_size)
-          opts = [openness: Draft.openness(read)]
-          {card, rng} = Draft.pick(pack, s.pools[seat], s.values, @noise, s.rng, opts)
-
-          {List.delete(pack, card),
-           %{
-             s
-             | rng: rng,
-               pools: Map.update!(s.pools, seat, &[card | &1]),
-               reads: Map.put(s.reads, seat, read)
-           }}
+          bot_pick(s, seat, pack, Bots.selector(s.cube))
       end)
 
     direction = if rem(s.round, 2) == 0, do: 1, else: -1
@@ -124,10 +118,43 @@ defmodule DoppelgangWeb.DraftSession do
     end
   end
 
+  # A bot's pick with the archetype drafter: its state is kept without the pool's sum (a
+  # tensor), which the next pick adds again from the pool.
+  defp bot_pick(s, seat, pack, %{} = system) do
+    state = Map.get(s, :selectors, %{})[seat] || Selector.new_state(system)
+
+    {card, state, rng, _} =
+      Selector.pick(system, state, pack, s.pools[seat], s.pack_size, @noise, s.rng)
+
+    state = %{state | sum: nil, n: 0, seen: 0}
+
+    {List.delete(pack, card),
+     %{
+       s
+       | rng: rng,
+         pools: Map.update!(s.pools, seat, &[card | &1]),
+         selectors: Map.put(Map.get(s, :selectors, %{}), seat, state)
+     }}
+  end
+
+  defp bot_pick(s, seat, pack, nil) do
+    read = Draft.read(s.reads[seat], pack, s.values, s.shares, s.pack_size)
+    opts = [openness: Draft.openness(read)]
+    {card, rng} = Draft.pick(pack, s.pools[seat], s.values, @noise, s.rng, opts)
+
+    {List.delete(pack, card),
+     %{
+       s
+       | rng: rng,
+         pools: Map.update!(s.pools, seat, &[card | &1]),
+         reads: Map.put(s.reads, seat, read)
+     }}
+  end
+
   @doc "Each bot's built deck, with its seat."
   def bot_decks(%__MODULE__{} = s) do
     for seat <- 1..(@seats - 1) do
-      {seat, Deckbuilder.build(Enum.reverse(s.pools[seat]), s.values)}
+      {seat, Deckbuilder.build(Enum.reverse(s.pools[seat]), s.values, Bots.build_opts(s.cube))}
     end
   end
 

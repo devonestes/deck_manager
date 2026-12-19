@@ -147,8 +147,14 @@ defmodule DoppelgangWeb.BuildLive do
         else: built
 
     name = "the #{Enum.join(bot.colours)} bot (seat #{seat})"
-    Store.put(:game, GameSession.new(mine, theirs, name, :erlang.unique_integer([:positive])))
-    Store.put(:rematch, {mine, theirs, name})
+    opts = DoppelgangWeb.Bots.play_opts(Map.get(socket.assigns.draft, :cube, :pauper))
+
+    Store.put(
+      :game,
+      GameSession.new(mine, theirs, name, :erlang.unique_integer([:positive]), opts)
+    )
+
+    Store.put(:rematch, {mine, theirs, name, opts})
     {:noreply, push_navigate(socket, to: "/game")}
   end
 

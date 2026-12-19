@@ -482,8 +482,13 @@ defmodule DoppelgangWeb.GameLive do
   end
 
   def handle_event("rematch", _, socket) do
-    {mine, theirs, name} = Store.get(:rematch)
-    game = GameSession.new(mine, theirs, name, :erlang.unique_integer([:positive]))
+    {mine, theirs, name, opts} =
+      case Store.get(:rematch) do
+        {mine, theirs, name} -> {mine, theirs, name, []}
+        rematch -> rematch
+      end
+
+    game = GameSession.new(mine, theirs, name, :erlang.unique_integer([:positive]), opts)
     {:noreply, socket |> assign(focus: nil) |> show(game)}
   end
 

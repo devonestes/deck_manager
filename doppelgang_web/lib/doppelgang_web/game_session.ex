@@ -49,7 +49,11 @@ defmodule DoppelgangWeb.GameSession do
   def me, do: @me
   def bot, do: @bot
 
-  def new(my_deck, bot_deck, bot_name, seed) do
+  @doc """
+  A game of `my_deck` against the bot's `bot_deck`. `bot_opts` are more options for the bot's
+  agent, such as its play model (`DoppelgangWeb.Bots.play_opts/1`).
+  """
+  def new(my_deck, bot_deck, bot_name, seed, bot_opts \\ []) do
     state = Doppelgang.new([my_deck, bot_deck], seed: seed)
 
     %__MODULE__{
@@ -57,7 +61,7 @@ defmodule DoppelgangWeb.GameSession do
       my_deck: my_deck,
       bot_deck: bot_deck,
       bot_name: bot_name,
-      bot: Rules.init(@bot, [deck: bot_deck, opponent_deck: my_deck] ++ @bot_opts),
+      bot: Rules.init(@bot, [deck: bot_deck, opponent_deck: my_deck] ++ bot_opts ++ @bot_opts),
       record_id: Recorder.id(seed),
       # Plays the player's mana payments, as the bot would.
       helper: Rules.init(@me, deck: my_deck, opponent_deck: bot_deck),
