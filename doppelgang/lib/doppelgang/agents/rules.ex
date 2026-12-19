@@ -98,7 +98,7 @@ defmodule Doppelgang.Agents.Rules do
   @behaviour Doppelgang.Agent
 
   alias Doppelgang.{Card, Characteristics, Combat, Decision, Knowledge, Object, State, Target}
-  alias Doppelgang.Agents.{Consider, Fight, Imitate, Spells}
+  alias Doppelgang.Agents.{Consider, Fight, Imitate, Plan, Spells}
 
   @impl true
   def init(_player, opts) do
@@ -126,6 +126,14 @@ defmodule Doppelgang.Agents.Rules do
       consider_steps:
         Keyword.get(opts, :consider_steps, [:main1, :declare_blockers, :main2, :end]),
       consider_model: Keyword.get(opts, :consider_model),
+      plan: Keyword.get(opts, :plan, true),
+      plan_casts: Keyword.get(opts, :plan_casts, false),
+      plan_use: Keyword.get(opts, :plan_use, 0.6),
+      plan_decay: Keyword.get(opts, :plan_decay, 0.7),
+      plan_hold: Keyword.get(opts, :plan_hold, true),
+      plan_mulligan: Keyword.get(opts, :plan_mulligan, false),
+      plan_keep_use: Keyword.get(opts, :plan_keep_use, 0.15),
+      plan_keep_cast: Keyword.get(opts, :plan_keep_cast, 1),
       perturb: Keyword.get(opts, :perturb, 0.0),
       perturb_seed: Keyword.get(opts, :perturb_seed, 0),
       imitate: Imitate.init(opts),
@@ -172,9 +180,14 @@ defmodule Doppelgang.Agents.Rules do
 
   defp decide(_view, %Decision{kind: :play_or_draw}, config), do: config.play_or_draw
 
-  defp decide(view, %Decision{kind: :mulligan, options: options}, _config) do
+  defp decide(view, %Decision{kind: :mulligan, options: options}, config) do
     lands = Enum.count(view.hand, &Card.land?(&1.card))
-    keep? = view.players[view.player].mulligans >= 2 or lands in 2..5
+
+    keep? =
+      if config.plan_mulligan,
+        do: Plan.keep?(view, config),
+        else: view.players[view.player].mulligans >= 2 or lands in 2..5
+
     if keep? or :mulligan not in options, do: :keep, else: :mulligan
   end
 
@@ -804,6 +817,8 @@ defmodule Doppelgang.Agents.Rules do
   defp trim_attack(_view, plan, _config), do: plan
 
   defp priority(view, options, config) do
+    options = Plan.filter(view, options, config)
+
     land_to_play(view, options) || fetch_to_crack(view, options, config) ||
       search_to_activate(view, options, config) || cycling_to_activate(view, options) ||
       counter_to_cast(view, options, config) ||

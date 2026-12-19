@@ -106,6 +106,8 @@ defmodule Doppelgang.Agents.RulesTest do
   end
 
   describe "lands" do
+    # The rules' own land choice (the hand planner, on by default, may instead play the
+    # Mountain to hold up Bolt on turn 1).
     test "plays an Island when it holds Counterspells and lacks UU" do
       s =
         game(
@@ -121,7 +123,7 @@ defmodule Doppelgang.Agents.RulesTest do
           @deck
         )
 
-      {:play_land, id} = choose(s)
+      {:play_land, id} = choose(s, plan: false)
       assert name(s, hd(s.order), id) == "Island"
     end
 

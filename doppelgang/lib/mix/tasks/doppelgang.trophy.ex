@@ -59,7 +59,14 @@ defmodule Mix.Tasks.Doppelgang.Trophy do
     resume: :integer,
     best: :string,
     replay: :string,
-    epochs: :integer
+    epochs: :integer,
+    plan: :boolean,
+    plan_casts: :boolean,
+    plan_decay: :float,
+    plan_hold: :boolean,
+    plan_mulligan: :boolean,
+    keep_use: :float,
+    keep_cast: :integer
   ]
 
   @default "priv/value_model.etf"
@@ -89,14 +96,28 @@ defmodule Mix.Tasks.Doppelgang.Trophy do
   end
 
   defp eval(decks, opts, common) do
-    cand = Value.load(opts[:candidate] || raise("--candidate PATH"))
     ref = Value.load(opts[:reference] || @default)
+    cand = if opts[:candidate], do: Value.load(opts[:candidate]), else: ref
     pairs = Keyword.get(opts, :pairs, 1000)
+    candidate = [consider_model: cand] ++ plan_opts(opts)
 
-    info(
-      Trophy.describe(
-        Trophy.mirror(decks, [consider_model: cand], [consider_model: ref], pairs, common)
-      )
+    info(Trophy.describe(Trophy.mirror(decks, candidate, [consider_model: ref], pairs, common)))
+  end
+
+  # The hand planner's agent options from the command line (agent options `plan:` ...).
+  defp plan_opts(opts) do
+    for(
+      {flag, key} <- [
+        plan: :plan,
+        plan_casts: :plan_casts,
+        plan_decay: :plan_decay,
+        plan_hold: :plan_hold,
+        plan_mulligan: :plan_mulligan,
+        keep_use: :plan_keep_use,
+        keep_cast: :plan_keep_cast
+      ],
+      Keyword.has_key?(opts, flag),
+      do: {key, opts[flag]}
     )
   end
 
@@ -115,7 +136,12 @@ defmodule Mix.Tasks.Doppelgang.Trophy do
     human = "data/replay/fdn/human_stats.etf" |> File.read!() |> :erlang.binary_to_term()
 
     engine =
-      Trophy.trace_stats(decks, [consider_model: model], Keyword.get(opts, :games, 600), common)
+      Trophy.trace_stats(
+        decks,
+        [consider_model: model] ++ plan_opts(opts),
+        Keyword.get(opts, :games, 600),
+        common
+      )
 
     info(stats_text([{"human", human}, {"engine", engine}]))
   end
