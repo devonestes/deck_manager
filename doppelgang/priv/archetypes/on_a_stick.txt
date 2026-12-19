@@ -1,0 +1,50 @@
+# The owner's description of On a Stick's archetypes; `mix doppelgang.archetypes on_a_stick --check` reads it.
+# One block per colour pair, blocks separated by a blank line:
+#   pair:   two colour letters (WUBRG)
+#   themes: theme names, best first (blink = etb; flash = instant_speed; see Doppelgang.Archetypes)
+#   plan:   plan names the pair should be, best first, each optionally followed by a share (aggro 0.8)
+#   cards:  cards that belong to the pair, separated by ";"
+# Any line may be left out.
+
+pair: WU
+themes: etb instant_speed
+plan: tempo
+cards: Twining Twins
+
+pair: WB
+themes: dies sacrifice lifegain
+cards: Woe Strider
+
+pair: WR
+themes: go_wide
+plan: aggro 0.8
+cards: Angel of Invention; Lita, Little Orphan Amphibian
+
+pair: WG
+themes: counters
+plan: midrange
+
+pair: UB
+themes: saboteur
+plan: tempo
+cards: Thief of Sanity; Fallen Shinobi; Ninja of the Deep Hours
+
+pair: UR
+themes: artifacts
+cards: Steel Overseer; Iron Spider, Stark Upgrade
+
+pair: UG
+themes: instant_speed
+plan: tempo
+cards: Faerie Mastermind
+
+pair: BR
+themes: discard
+plan: aggro
+
+pair: BG
+themes: graveyard
+plan: midrange ramp control
+
+pair: RG
+themes: delirium
