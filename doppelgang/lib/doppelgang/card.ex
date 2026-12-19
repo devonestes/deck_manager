@@ -169,6 +169,11 @@ defmodule Doppelgang.Card do
   or more +1/+1 counters would be put on a creature you control, that many
   plus one are put on it instead" (`Doppelgang.State.counters_put/4`).
 
+  `replacements` are replacement effects on events other than counters
+  (`Doppelgang.Events`): `%{event: :gain_life, whose: :you, change: {:plus, 1}}`,
+  "If you would gain life, you gain that much life plus 1 instead";
+  `{:times, 2}` for "twice that much".
+
   `statics` are its static abilities that affect objects (604.2), each
   `%{affects: :self | {:yours, filter}, condition: condition, power: n,
   toughness: n, keywords: [...]}`: "this creature gets +3/+3 as long as
@@ -402,6 +407,7 @@ defmodule Doppelgang.Card do
     impended: false,
     retyped: false,
     counter_bonuses: [],
+    replacements: [],
     flash_for: [],
     cda: nil,
     prevents: [],

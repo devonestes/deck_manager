@@ -1586,8 +1586,7 @@ defmodule Doppelgang.Casting do
   # 107.4f, 119.4: paying 2 life for a Phyrexian symbol.
   def apply(%State{pending: {:casting, p, id, [], cost}} = s, {:phyrexian, c}) do
     s
-    |> State.update_player(p, &%{&1 | life: &1.life - 2})
-    |> State.event({:pay_life, p, 2})
+    |> Doppelgang.Events.apply({:pay_life, p, 2})
     |> continue(p, id, [], List.delete(cost, {:phyrexian, c}))
   end
 
@@ -1630,8 +1629,7 @@ defmodule Doppelgang.Casting do
   # 119.4: paying life is losing that much.
   def continue(s, p, id, [{:cost, :life, n} | rest], cost) do
     s
-    |> State.update_player(p, &%{&1 | life: &1.life - n})
-    |> State.event({:pay_life, p, n})
+    |> Doppelgang.Events.apply({:pay_life, p, n})
     |> continue(p, id, rest, cost)
   end
 

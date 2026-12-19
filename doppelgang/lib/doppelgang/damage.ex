@@ -211,7 +211,7 @@ defmodule Doppelgang.Damage do
   defp source_id(source), do: source.id
 
   defp mark(s, _source, {:player, p}, amount, _kind),
-    do: State.update_player(s, p, &%{&1 | life: &1.life - amount})
+    do: Doppelgang.Events.apply(s, {:damage_life, p, amount})
 
   # "Whenever this creature is dealt damage" sees `{:dealt_damage, ...}`, even if the
   # damage destroys it; "whenever a source an opponent controls deals damage to a
@@ -259,9 +259,7 @@ defmodule Doppelgang.Damage do
 
   defp lifelink(s, source, amount) do
     if Characteristics.has?(s, source, :lifelink) do
-      s
-      |> State.update_player(source.controller, &%{&1 | life: &1.life + amount})
-      |> State.event({:gain_life, source.controller, amount})
+      Doppelgang.Events.apply(s, {:gain_life, source.controller, amount})
     else
       s
     end

@@ -257,7 +257,7 @@ defmodule Doppelgang.Activation do
   # 119.4: paying life is losing that much.
   defp pay(s, {:life, n}, _source, ability) do
     p = ability.controller
-    s |> State.update_player(p, &%{&1 | life: &1.life - n}) |> State.event({:pay_life, p, n})
+    Doppelgang.Events.apply(s, {:pay_life, p, n})
   end
 
   # 701.17a: to sacrifice a permanent, its controller moves it to its owner's graveyard.

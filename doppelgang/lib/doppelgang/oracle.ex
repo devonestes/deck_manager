@@ -1013,6 +1013,30 @@ defmodule Doppelgang.Oracle do
         bonus = %{kind: counter_kind(kind), affects: requirement, n: number(n)}
         {Map.update(card, :counter_bonuses, [bonus], &(&1 ++ [bonus])), spell_text, tokens}
 
+      # 614.1a: "If you would gain life, you gain that much life plus 1 instead", "..., you
+      # gain twice that much life instead", "..., you gain 1 life plus that much life instead".
+      match =
+          Regex.run(
+            ~r/^If (you|an opponent) would gain life, (?:you|that player) gains? (?:that much life plus (\w+)|(\w+) life plus that much life|(twice) that much life) instead\.$/,
+            line
+          ) ->
+        [_, whose | change] = match
+
+        change =
+          case Enum.reject(change, &(&1 == "")) do
+            ["twice"] -> {:times, 2}
+            [n] -> {:plus, number(n)}
+          end
+
+        replacement = %{
+          event: :gain_life,
+          whose: if(whose == "you", do: :you, else: :opponent),
+          change: change
+        }
+
+        {Map.update(card, :replacements, [replacement], &(&1 ++ [replacement])), spell_text,
+         tokens}
+
       # 601.2g-h: "You can't spend mana to cast this spell" (convoke and delve can pay).
       line == "You can't spend mana to cast ~." ->
         {add(card, :keywords, [:no_mana_to_cast]), spell_text, tokens}

@@ -419,9 +419,7 @@ defmodule Doppelgang.Mana do
           s
 
         n ->
-          s
-          |> State.update_player(p, &%{&1 | life: &1.life + n})
-          |> State.event({:gain_life, p, n})
+          Doppelgang.Events.apply(s, {:gain_life, p, n})
       end
 
     # "Put a nest counter on this creature."

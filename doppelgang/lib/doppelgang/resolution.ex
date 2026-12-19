@@ -2662,11 +2662,11 @@ defmodule Doppelgang.Resolution do
 
   # 119.3: life gained or lost changes the life total.
   defp apply_effect(s, {:gain_life, n, _}, _spell, {:player, p}) do
-    s |> State.update_player(p, &%{&1 | life: &1.life + n}) |> State.event({:gain_life, p, n})
+    Doppelgang.Events.apply(s, {:gain_life, p, n})
   end
 
   defp apply_effect(s, {:lose_life, n, _}, _spell, {:player, p}) do
-    s |> State.update_player(p, &%{&1 | life: &1.life - n}) |> State.event({:lose_life, p, n})
+    Doppelgang.Events.apply(s, {:lose_life, p, n})
   end
 
   defp apply_effect(s, {:pump, power, toughness, _}, spell, {:permanent, id}) do
@@ -3383,7 +3383,7 @@ defmodule Doppelgang.Resolution do
 
   # 119.4: paying life is losing that much.
   defp apply_effect(s, {:pay_life, n}, _spell, {:player, p}) do
-    s |> State.update_player(p, &%{&1 | life: &1.life - n}) |> State.event({:pay_life, p, n})
+    Doppelgang.Events.apply(s, {:pay_life, p, n})
   end
 
   # "Put those counters on target creature": the counters the source had as it last
@@ -3782,9 +3782,7 @@ defmodule Doppelgang.Resolution do
     object = State.permanent(s, id)
     n = max(Characteristics.power(s, object), 0)
 
-    s
-    |> State.update_player(object.controller, &%{&1 | life: &1.life + n})
-    |> State.event({:gain_life, object.controller, n})
+    Doppelgang.Events.apply(s, {:gain_life, object.controller, n})
   end
 
   # "Destroy all creatures", "untap all lands you control", "put a +1/+1 counter on each

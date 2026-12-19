@@ -311,9 +311,7 @@ defmodule Doppelgang.Rules do
     s =
       case action do
         {:pay_life, n} ->
-          s
-          |> State.update_player(p, &%{&1 | life: &1.life - n})
-          |> State.event({:pay_life, p, n})
+          Doppelgang.Events.apply(s, {:pay_life, p, n})
 
         :decline ->
           State.update_permanent(s, id, &%{&1 | tapped: true})
