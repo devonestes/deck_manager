@@ -27,7 +27,9 @@ defmodule Doppelgang.SynergyModelTest do
         k: 4,
         steps: 300,
         min_cards: 1,
-        rate: 0.05
+        rate: 0.05,
+        decay: 1.0e-3,
+        centre: false
       )
 
     v = SynergyModel.vectors(model, cards)
@@ -45,5 +47,28 @@ defmodule Doppelgang.SynergyModelTest do
     assert_in_delta SynergyModel.bonus(v, Card.get("Pestermite"), [Card.get("Carrion Feeder")]),
                     pair,
                     1.0e-6
+  end
+
+  test "a card that is simply strong gets a main weight, not synergy with everything" do
+    cards = Enum.map(["Carrion Feeder", "Pestermite", "Bloodghast", "Wall of Omens"], &Card.get/1)
+    decks = [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]]
+    base = List.duplicate(0.0, 6)
+    # Decks with card 0 (the first three) win, whatever the other card.
+    games = for w <- 0..2, l <- 3..5, _ <- 1..20, g <- [{w, l, true}, {l, w, false}], do: g
+
+    model =
+      SynergyModel.fit(cards, decks, base, games, games,
+        k: 4,
+        steps: 300,
+        min_cards: 1,
+        rate: 0.05
+      )
+
+    main = model |> SynergyModel.main(cards) |> Nx.to_list()
+    assert hd(main) > Enum.max(tl(main))
+
+    # Centred, so the vectors average to zero.
+    v = SynergyModel.embeddings(model, cards)
+    assert Nx.to_number(Nx.reduce_max(Nx.abs(Nx.mean(v, axes: [0])))) < 1.0e-4
   end
 end

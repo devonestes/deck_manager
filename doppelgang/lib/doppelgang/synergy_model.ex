@@ -13,6 +13,12 @@ defmodule Doppelgang.SynergyModel do
   are shared between cards, so a card can be learned from others that do or
   care about the same things, in any environment.
 
+  A deck's strength also has a main part: each card adds a learned weight
+  (`main/2`) from the same terms and attributes. It soaks up a card simply being
+  better or worse than its value says, so the vectors hold only interactions. The
+  main part is NOT used in drafting or building (the card model already values
+  cards); only `vectors/2`, the interaction part, is.
+
   A card's synergy with a pool, `bonus/3`, is what the card would add to a deck
   of those cards: its dot product with their sum.
   """
@@ -72,10 +78,17 @@ defmodule Doppelgang.SynergyModel do
 
   ## Embeddings
 
-  @doc "The cards' vectors by `model`: an `{n, k}` tensor."
+  @doc "The cards' interaction vectors by `model`: an `{n, k}` tensor."
   def embeddings(model, cards) do
     {m, z} = inputs(model, cards)
-    embed(model.params, m, z)
+    c = embed(model.params, m, z)
+    if model.centre, do: Nx.subtract(c, model.centre), else: c
+  end
+
+  @doc "The cards' main corrections by `model` (log-odds a card adds alone): `{n}`."
+  def main(model, cards) do
+    {m, z} = inputs(model, cards)
+    main_part(model.params, m, z)
   end
 
   @doc "`%{name => [float]}`, each card's vector, for drafting and building without Nx."
@@ -129,7 +142,8 @@ defmodule Doppelgang.SynergyModel do
     {m, Nx.divide(Nx.subtract(x, model.mean), model.sd)}
   end
 
-  defn(embed({e, p, _play}, m, z), do: Nx.dot(m, e) + Nx.dot(z, p))
+  defn(embed(params, m, z), do: Nx.dot(m, params.e) + Nx.dot(z, params.p))
+  defn(main_part(params, m, z), do: Nx.dot(m, params.we) + Nx.dot(z, params.wp))
 
   ## Fitting
 
@@ -139,15 +153,18 @@ defmodule Doppelgang.SynergyModel do
   synergy (the sum of its cards' values, a list), `games` `{deck, deck, first
   won?}` with the first deck going first, `held` games choosing the step.
 
-  Options: `k` (8), `steps` (400), `rate` (0.01), `decay` (1.0e-3, on the
-  vectors), `min_cards` (a term is used if at least this many cards have it,
+  Options: `k` (8), `steps` (400), `rate` (0.01), `decay` (3.0e-2, on the
+  vectors and main weights), `main_decay` (1.0e-3, on the main weights),
+  `centre` (true: pairs are of vectors minus the mean vector over all `cards`,
+  so a card's vector measures how it differs from the typical card), `min_cards` (a term is used if at least this many cards have it,
   3), `seed`, `log`.
   """
   def fit(cards, decks, base, games, held, opts \\ []) do
     k = Keyword.get(opts, :k, 8)
     steps = Keyword.get(opts, :steps, 400)
     rate = Keyword.get(opts, :rate, 0.01)
-    decay = Keyword.get(opts, :decay, 1.0e-3)
+    decay = Keyword.get(opts, :decay, 3.0e-2)
+    main_decay = Keyword.get(opts, :main_decay, 1.0e-3)
     min_cards = Keyword.get(opts, :min_cards, 3)
     log = Keyword.get(opts, :log, fn _ -> :ok end)
     rng = :rand.seed_s(:exsss, Keyword.get(opts, :seed, 1))
@@ -163,25 +180,41 @@ defmodule Doppelgang.SynergyModel do
     x = cards |> Enum.map(&CardModel.features/1) |> Nx.tensor(type: :f32)
     mean = Nx.mean(x, axes: [0])
     sd = x |> Nx.standard_deviation(axes: [0]) |> Nx.max(1.0e-3)
-    model = %{vocabulary: vocabulary, mean: mean, sd: sd, k: k}
+    model = %{vocabulary: vocabulary, mean: mean, sd: sd, k: k, centre: nil}
     {m, z} = inputs(model, cards)
 
     {e, rng} = normals({length(vocabulary), k}, 0.01, rng)
     {p, _} = normals({elem(Nx.shape(z), 1), k}, 0.01, rng)
-    params = {e, p, Nx.tensor(0.0, type: :f32)}
+    nv = length(vocabulary)
+    nz = elem(Nx.shape(z), 1)
+
+    params = %{
+      e: e,
+      p: p,
+      we: Nx.broadcast(0.0, {nv}),
+      wp: Nx.broadcast(0.0, {nz}),
+      play: Nx.tensor(0.0, type: :f32)
+    }
+
     zeros = map(params, &Nx.multiply(&1, 0.0))
 
-    data = {m, z, entries(decks), Nx.tensor(base, type: :f32)}
+    centre = if Keyword.get(opts, :centre, true), do: 1.0, else: 0.0
+    data = {m, z, entries(decks), Nx.tensor(base, type: :f32), Nx.tensor(centre, type: :f32)}
     {a, b, y} = game_tensors(games)
     {ha, hb, hy} = game_tensors(held)
 
     {_, _, _, {params, _}} =
       Enum.reduce(1..steps, {params, zeros, zeros, {params, :infinity}}, fn t,
                                                                             {params, mo, v, best} ->
-        {params, mo, v, l} = step(params, mo, v, data, a, b, y, t, rate: rate, decay: decay)
+        {params, mo, v, l} =
+          step(params, mo, v, data, a, b, y, t,
+            rate: rate,
+            decay: decay,
+            main_decay: main_decay
+          )
 
         if rem(t, 20) == 0 do
-          held_loss = Nx.to_number(loss(params, data, ha, hb, hy, 0.0))
+          held_loss = Nx.to_number(loss(params, data, ha, hb, hy, 0.0, 0.0))
           log.({t, Nx.to_number(l), held_loss})
           best = if held_loss < elem(best, 1), do: {params, held_loss}, else: best
           {params, mo, v, best}
@@ -190,13 +223,21 @@ defmodule Doppelgang.SynergyModel do
         end
       end)
 
-    Map.put(model, :params, params)
+    model = Map.put(model, :params, params)
+
+    if centre == 1.0 do
+      mu = model |> embeddings(cards) |> Nx.mean(axes: [0])
+      %{model | centre: binary(mu)}
+    else
+      model
+    end
   end
 
   @doc "Log loss and accuracy on `games`, with and without the synergy."
   def evaluate(model, cards, decks, base, games) do
     {m, z} = inputs(model, cards)
-    data = {m, z, entries(decks), Nx.tensor(base, type: :f32)}
+    centre = if model.centre, do: 1.0, else: 0.0
+    data = {m, z, entries(decks), Nx.tensor(base, type: :f32), Nx.tensor(centre, type: :f32)}
     {a, b, y} = game_tensors(games)
     {l, acc} = scores(model.params, data, a, b, y, 1.0)
     {l0, acc0} = scores(model.params, data, a, b, y, 0.0)
@@ -210,8 +251,7 @@ defmodule Doppelgang.SynergyModel do
 
   defnp scores(params, data, a, b, y, on) do
     s = strengths(params, data, on)
-    {_, _, play} = params
-    d = Nx.take(s, a) - Nx.take(s, b) + play
+    d = Nx.take(s, a) - Nx.take(s, b) + params.play
     l = Nx.mean(softplus(-d) * y + softplus(d) * (1 - y))
     acc = Nx.mean(Nx.select(d > 0, y, 1 - y))
     {l, acc}
@@ -220,34 +260,40 @@ defmodule Doppelgang.SynergyModel do
   # log(1 + e^x), without overflowing.
   defnp(softplus(x), do: Nx.max(x, 0) + Nx.log1p(Nx.exp(-Nx.abs(x))))
 
-  # Each deck's strength: its base plus the sum over pairs of its cards of their dot
-  # products, ½(|Σc|² − Σ|c|²).
-  defn strengths(params, {m, z, {zeros, deck, card}, base}, on) do
+  # Each deck's strength: its base plus the sum of its cards' main weights, plus the
+  # sum over pairs of its cards of their dot products, ½(|Σc|² − Σ|c|²).
+  defn strengths(params, {m, z, {zeros, deck, card}, base, centre}, on) do
     c = embed(params, m, z)
+    c = c - centre * Nx.mean(c, axes: [0])
+    mains = Nx.indexed_add(zeros, deck, Nx.take(main_part(params, m, z), card))
     taken = Nx.take(c, card)
     k = Nx.axis_size(c, 1)
     sums = Nx.indexed_add(Nx.broadcast(0.0, {Nx.axis_size(zeros, 0), k}), deck, taken)
     squares = Nx.indexed_add(zeros, deck, Nx.sum(taken * taken, axes: [1]))
-    base + on * 0.5 * (Nx.sum(sums * sums, axes: [1]) - squares)
+    base + on * (mains + 0.5 * (Nx.sum(sums * sums, axes: [1]) - squares))
   end
 
-  defn loss(params, data, a, b, y, decay) do
-    {e, p, _} = params
+  defn loss(params, data, a, b, y, decay, main_decay) do
     {l, _} = scores(params, data, a, b, y, 1.0)
-    l + decay * (Nx.sum(e * e) + Nx.sum(p * p))
+
+    l + decay * (Nx.sum(params.e * params.e) + Nx.sum(params.p * params.p)) +
+      main_decay * (Nx.sum(params.we * params.we) + Nx.sum(params.wp * params.wp))
   end
 
   defn step(params, m, v, data, a, b, y, t, opts \\ []) do
-    opts = keyword!(opts, rate: 0.01, decay: 1.0e-3)
-    {l, grads} = value_and_grad(params, &loss(&1, data, a, b, y, opts[:decay]))
-    {p1, p2, p3} = params
-    {g1, g2, g3} = grads
-    {m1, m2, m3} = m
-    {v1, v2, v3} = v
-    {p1, m1, v1} = adam(p1, g1, m1, v1, t, opts[:rate])
-    {p2, m2, v2} = adam(p2, g2, m2, v2, t, opts[:rate])
-    {p3, m3, v3} = adam(p3, g3, m3, v3, t, opts[:rate])
-    {{p1, p2, p3}, {m1, m2, m3}, {v1, v2, v3}, l}
+    opts = keyword!(opts, rate: 0.01, decay: 1.0e-3, main_decay: 1.0e-3)
+
+    {l, g} =
+      value_and_grad(params, &loss(&1, data, a, b, y, opts[:decay], opts[:main_decay]))
+
+    {e, me, ve} = adam(params.e, g.e, m.e, v.e, t, opts[:rate])
+    {p, mp, vp} = adam(params.p, g.p, m.p, v.p, t, opts[:rate])
+    {we, mwe, vwe} = adam(params.we, g.we, m.we, v.we, t, opts[:rate])
+    {wp, mwp, vwp} = adam(params.wp, g.wp, m.wp, v.wp, t, opts[:rate])
+    {play, mpl, vpl} = adam(params.play, g.play, m.play, v.play, t, opts[:rate])
+
+    {%{e: e, p: p, we: we, wp: wp, play: play}, %{e: me, p: mp, we: mwe, wp: mwp, play: mpl},
+     %{e: ve, p: vp, we: vwe, wp: vwp, play: vpl}, l}
   end
 
   defnp adam(p, g, m, v, t, rate) do
@@ -258,7 +304,7 @@ defmodule Doppelgang.SynergyModel do
     {p - rate * mh / (Nx.sqrt(vh) + 1.0e-8), m, v}
   end
 
-  defp map({a, b, c}, f), do: {f.(a), f.(b), f.(c)}
+  defp map(params, f), do: Map.new(params, fn {k, v} -> {k, f.(v)} end)
 
   defp entries(decks) do
     pairs = for {deck, row} <- Enum.with_index(decks), card <- deck, do: {row, card}
@@ -290,7 +336,8 @@ defmodule Doppelgang.SynergyModel do
 
   def save(model, path) do
     model
-    |> Map.update!(:params, fn {e, p, play} -> {binary(e), binary(p), binary(play)} end)
+    |> Map.update!(:params, &map(&1, fn t -> binary(t) end))
+    |> Map.update!(:centre, &(&1 && binary(&1)))
     |> Map.update!(:mean, &binary/1)
     |> Map.update!(:sd, &binary/1)
     |> :erlang.term_to_binary()

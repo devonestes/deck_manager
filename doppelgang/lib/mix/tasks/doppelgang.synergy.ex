@@ -11,7 +11,8 @@ defmodule Mix.Tasks.Doppelgang.Synergy do
   test games' log loss and accuracy folder by folder, with and without the
   synergy, and the pairs of cards in the test decks with the most and least.
 
-  Options: `--k`, `--steps`, `--rate`, `--decay`, `--min-cards`.
+  Options: `--k`, `--steps`, `--rate`, `--decay`, `--main-decay` (a huge value
+  turns the main part off), `--centre`, `--min-cards`.
   """
 
   use Mix.Task
@@ -26,7 +27,9 @@ defmodule Mix.Tasks.Doppelgang.Synergy do
     steps: :integer,
     rate: :float,
     decay: :float,
-    min_cards: :integer
+    min_cards: :integer,
+    main_decay: :float,
+    centre: :boolean
   ]
 
   @impl true
@@ -91,7 +94,10 @@ defmodule Mix.Tasks.Doppelgang.Synergy do
         "#{length(train)} training games, #{length(held)} choosing the step"
     )
 
-    fit_opts = [log: &step/1] ++ Keyword.take(opts, [:k, :steps, :rate, :decay, :min_cards])
+    fit_opts =
+      [log: &step/1] ++
+        Keyword.take(opts, [:k, :steps, :rate, :decay, :main_decay, :centre, :min_cards])
+
     model = SynergyModel.fit(cards, decks, base, train, held, fit_opts)
     File.mkdir_p!(Path.dirname(out))
     SynergyModel.save(model, out)
