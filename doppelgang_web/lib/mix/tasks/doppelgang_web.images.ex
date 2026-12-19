@@ -78,6 +78,10 @@ defmodule Mix.Tasks.DoppelgangWeb.Images do
             face <- face_of(c["name"], base),
             do: {{id, face}, c}
 
+      # Not among the cached tokens (they come from the deck manager's decklists): ask
+      # Scryfall for token cards of that name.
+      named = if named == [], do: search_tokens(base), else: named
+
       same_colours? = fn {_, c} -> Enum.sort(c["colors"] || []) == colours end
 
       looks_like? = fn {_, c} = card ->
@@ -108,7 +112,7 @@ defmodule Mix.Tasks.DoppelgangWeb.Images do
   defp base_name(name) do
     name
     |> String.replace(~r/^[\dX*]+\/[\dX*]+ | [\dX*]+\/[\dX*]+$/, "")
-    |> String.replace(~r/ with .*$/, "")
+    |> String.replace(~r/ with\b.*$/, "")
     |> String.replace(~r/ Token$/, "")
   end
 
@@ -120,6 +124,39 @@ defmodule Mix.Tasks.DoppelgangWeb.Images do
       _ -> []
     end
   end
+
+  # By name, else by creature type: a named token ("Koma's Coil") is a Serpent to Doppelgang.
+  defp search_tokens(base) do
+    case search_tokens(base, ~s(t:token !"#{base}")) do
+      [] ->
+        for {{id, _}, c} <- search_tokens(base, ~s(t:token t:"#{base}")), do: {{id, "front"}, c}
+
+      found ->
+        found
+    end
+  end
+
+  defp search_tokens(base, q) do
+    Process.sleep(100)
+    query = URI.encode_query(q: q, unique: "prints")
+
+    case Req.get("https://api.scryfall.com/cards/search?" <> query,
+           headers: [{"user-agent", "doppelgang-table/0.1"}, {"accept", "application/json"}],
+           retry: :transient
+         ) do
+      {:ok, %{status: 200, body: %{"data" => cards}}} ->
+        for c <- cards,
+            face <- face_of(c["name"], base) |> default_face(q),
+            do: {{c["id"], face}, c}
+
+      _ ->
+        []
+    end
+  end
+
+  # A search by type keeps every token it finds, whatever its name.
+  defp default_face([], "t:token t:" <> _), do: ["front"]
+  defp default_face(faces, _q), do: faces
 
   defp named(name),
     do:
