@@ -1,10 +1,7 @@
 Cavern of Souls (PROXY)
 Morphic Pool (PROXY)
-Rockfall Vale (PROXY)
-Shattered Sanctum (PROXY)
 Shipwreck Marsh (PROXY)
 Teferi's Protection (PROXY)
-Wooded Foothills (PROXY)
 The First Sliver
 Adarkar Wastes
 Arcane Signet
@@ -64,10 +61,12 @@ Raffine's Tower
 Rampant Growth
 Reflections of Littjara
 Rhystic Study
+Rockfall Vale
 Rootbound Crag
 Secluded Courtyard
 Sentinel Sliver
 Shamanic Revelation
+Shattered Sanctum
 Shifting Sliver
 Sinew Sliver
 Sliver Gravemother
@@ -96,5 +95,6 @@ Venom Sliver
 Virulent Sliver
 Ward Sliver
 Winged Sliver
+Wooded Foothills
 Xander's Lounge
 Yavimaya Coast

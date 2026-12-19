@@ -1,4 +1,4 @@
-Archetype of Aggression (PROXY)
+Agonasaur Rex (PROXY)
 Boggart Trawler // Boggart Bog (PROXY)
 Crystalline Entity (PROXY)
 Dreamroot Cascade (PROXY)
@@ -6,16 +6,24 @@ Emeritus of Abundance // Regrowth (PROXY)
 Grave Researcher // Reanimate (PROXY)
 Hydroelectric Specimen // Hydroelectric Laboratory (PROXY)
 Icetill Explorer (PROXY)
-Mentor of the Meek (PROXY)
+Misty Rainforest (PROXY)
 Moonshadow (PROXY)
 Overgrown Farmland (PROXY)
 Overgrown Tomb (PROXY)
+Polluted Delta (PROXY)
+Professional Face-Breaker (PROXY)
+Rockfall Vale (PROXY)
 Salt Vampire (PROXY)
+Shattered Sanctum (PROXY)
+Shipwreck Marsh (PROXY)
 Solitude (PROXY)
 Squee, Goblin Nabob (PROXY)
 Stormcarved Coast (PROXY)
+Verdant Catacombs (PROXY)
 Vibrance (PROXY)
-Yeva, Nature's Herald (PROXY)
+Watery Grave (PROXY)
+Windswept Heath (PROXY)
+Wooded Foothills (PROXY)
 Aang, at the Crossroads // Aang, Destined Savior
 Abzan Falconer
 Academy Loremaster
@@ -24,7 +32,6 @@ Aerial Extortionist
 Aether Channeler
 Aftermath Analyst
 Agate Instigator
-Agonasaur Rex
 Anax, Hardened in the Forge
 Ancient Adamantoise
 Angel of Invention
@@ -32,6 +39,7 @@ Anim Pakal, Thousandth Moon
 Anje's Ravager
 Anticausal Vestige
 Arabella, Abandoned Doll
+Archetype of Aggression
 Archfiend of Ifnir
 Arid Mesa
 Armus, Skin of Evil
@@ -179,6 +187,7 @@ Marvin, Murderous Mimic
 Massacre Girl
 Massacre Wurm
 Master of Etherium
+Mentor of the Meek
 Meteor Golem
 Meticulous Archive
 Mighty Mutanimals
@@ -187,7 +196,6 @@ Mikey & Leo, Chaos & Order
 Millikin
 Mirrorshell Crab
 Mistblade Shinobi
-Misty Rainforest
 Moon-Circuit Hacker
 Murderous Rider // Swift End
 Myr Battlesphere
@@ -220,9 +228,7 @@ Patchwork Beastie
 Pia, Aether Ascetic
 Piggy Bank
 Pinnacle Emissary
-Polluted Delta
 Preacher of the Schism
-Professional Face-Breaker
 Prosperous Thief
 Qarsi Revenant
 Raffine, Scheming Seer
@@ -237,7 +243,6 @@ Rescue, Pepper Potts
 Research Thief
 Reservoir Kraken
 Restoration Angel
-Rockfall Vale
 Royal Assassin
 Sacred Foundry
 Sakashima's Student
@@ -259,9 +264,7 @@ Sentinel of the Nameless City
 Sephiroth, Fabled SOLDIER // Sephiroth, One-Winged Angel
 Serum Visionary
 Shadowy Backstreet
-Shattered Sanctum
 Sheltered Thicket
-Shipwreck Marsh
 Shriekmaw
 Sicarian Infiltrator
 Silent Hallcreeper
@@ -329,13 +332,11 @@ Umbral Expanse
 Undercity Sewers
 Underground Mortuary
 Vastlands Scavenger // Bind to Life
-Verdant Catacombs
 Verdurous Gearhulk
 Voice of Victory
 Voracious Greatshark
 Wall of Omens
 Wasteland Viper
-Watery Grave
 Welcoming Vampire
 Whirlwing Stormbrood // Dynamic Soar
 Wickerfolk Thresher
@@ -344,15 +345,14 @@ Wildborn Preserver
 Wildfire Wickerfolk
 Wildgrowth Archaic
 Wildsear, Scouring Maw
-Windswept Heath
 Witch Enchanter // Witch-Blessed Meadow
 Woe Strider
-Wooded Foothills
 Wrecking Ogre
 Wren's Run Hydra
 Wurmcoil Engine
 Y'shtola Rhul
 Yawgmoth, Thran Physician
+Yeva, Nature's Herald
 Yorion, Sky Nomad
 Yoshimaru, Scrappy Stray
 Zack Fair

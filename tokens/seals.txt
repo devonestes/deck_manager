@@ -1,0 +1,12 @@
+Bird (2/2 blue Creature — Bird) [Flying]
+Clue (Artifact — Clue)
+Copy (copy)
+Dragon (5/5 red Creature — Dragon) [Flying]
+Eldrazi (10/10 colorless Creature — Eldrazi)
+Food (Artifact — Food)
+Myr (1/1 colorless Artifact Creature — Myr)
+Scorpion Dragon (4/4 red Creature — Scorpion Dragon) [Flying, haste]
+Soldier (1/1 white Creature — Soldier)
+Thopter (1/1 colorless Artifact Creature — Thopter) [Flying]
+Treasure (Artifact — Treasure)
+Tribble (1/1 white Creature — Tribble) [This token can't block.]

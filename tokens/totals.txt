@@ -1,4 +1,4 @@
-24 Treasure (Artifact — Treasure)
+25 Treasure (Artifact — Treasure)
     bant_tokens
     dinos
     doric
@@ -18,12 +18,13 @@
     omo
     on_a_stick
     pauper_cube
+    seals
     terra
     toph_lands
     ur_dragon
     wanderer_keruga
     x_spells
-18 Copy (copy)
+19 Copy (copy)
     5c_eldrazi
     aesi
     bant_tokens
@@ -37,6 +38,7 @@
     moogles
     omo
     on_a_stick
+    seals
     slivers
     terra
     ur_dragon
@@ -50,6 +52,13 @@
     morphs
     terra
     toph_lands
+6 Bird (2/2 blue Creature — Bird) [Flying]
+    bant_tokens
+    kotis
+    monarch
+    nazgul
+    omo
+    seals
 6 Eldrazi Spawn (0/1 colorless Creature — Eldrazi Spawn)
     5c_eldrazi
     bant_tokens
@@ -57,6 +66,20 @@
     pauper_cube
     toph_lands
     wanderer_keruga
+6 Food (Artifact — Food)
+    doric
+    gitrog_ride
+    korvold
+    on_a_stick
+    seals
+    toph_lands
+6 Soldier (1/1 white Creature — Soldier)
+    jumpstart_battle_box
+    moogles
+    mw_control
+    on_a_stick
+    pauper_cube
+    seals
 6 Zombie (2/2 black Creature — Zombie)
     jumpstart_battle_box
     korvold
@@ -64,34 +87,17 @@
     on_a_stick
     pauper_cube
     terra
-5 Bird (2/2 blue Creature — Bird) [Flying]
-    bant_tokens
-    kotis
-    monarch
-    nazgul
-    omo
-5 Food (Artifact — Food)
-    doric
-    gitrog_ride
+5 Clue (Artifact — Clue)
+    jumpstart_battle_box
     korvold
     on_a_stick
-    toph_lands
-5 Soldier (1/1 white Creature — Soldier)
-    jumpstart_battle_box
-    moogles
-    mw_control
-    on_a_stick
     pauper_cube
+    seals
 4 Beast (4/4 green Creature — Beast)
     aesi
     bant_tokens
     gitrog_ride
     toph_lands
-4 Clue (Artifact — Clue)
-    jumpstart_battle_box
-    korvold
-    on_a_stick
-    pauper_cube
 4 Insect (1/1 green Creature — Insect)
     aesi
     jumpstart_battle_box
@@ -125,6 +131,10 @@
     knights
     on_a_stick
     pauper_cube
+3 Eldrazi (10/10 colorless Creature — Eldrazi)
+    mishra
+    moogles
+    seals
 3 Gnome (1/1 colorless Artifact Creature — Gnome)
     bant_tokens
     on_a_stick
@@ -182,9 +192,6 @@
 2 Dinosaur (3/3 green Creature — Dinosaur) [Trample]
     dinos
     jumpstart_battle_box
-2 Eldrazi (10/10 colorless Creature — Eldrazi)
-    mishra
-    moogles
 2 Eldrazi Scion (1/1 colorless Creature — Eldrazi Scion)
     5c_eldrazi
     pauper_cube
@@ -224,6 +231,9 @@
 2 Knight (2/2 white Creature — Knight)
     knights
     terra
+2 Myr (1/1 colorless Artifact Creature — Myr)
+    on_a_stick
+    seals
 2 Pest (1/1 black/green Creature — Pest) [When this creature dies, you gain 1 life.]
     korvold
     ur_dragon
@@ -242,6 +252,9 @@
 2 Squirrel (1/1 green Creature — Squirrel)
     korvold
     pauper_cube
+2 Thopter (1/1 colorless Artifact Creature — Thopter) [Flying]
+    jumpstart_battle_box
+    seals
 2 Vampire (1/1 white Creature — Vampire) [Lifelink]
     dinos
     on_a_stick
@@ -286,7 +299,6 @@ jumpstart_battle_box
     Elemental (1/1 red Creature — Elemental)
     Goblin Wizard (1/1 red Creature — Goblin Wizard) [Prowess]
     Ragavan (2/1 red Legendary Creature — Monkey)
-    Thopter (1/1 colorless Artifact Creature — Thopter) [Flying]
     Warrior (1/1 white Creature — Warrior) [Vigilance]
 
 knights
@@ -338,7 +350,6 @@ on_a_stick
     Lander (Artifact — Lander) [{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.]
     Map (Artifact — Map)
     Mutant (2/2 red Creature — Mutant)
-    Myr (1/1 colorless Artifact Creature — Myr)
     Rabbit (1/1 white Creature — Rabbit)
     Robot (2/2 colorless Artifact Creature — Robot)
     Satyr (1/1 red Creature — Satyr) [This creature can't block.]
@@ -363,6 +374,11 @@ pauper_cube
     Spirit (2/2 white Creature — Spirit) [Flying]
     Zombie (2/2 black Creature — Zombie) [Decayed]
     Zombie Army (0/0 black Creature — Zombie Army)
+
+seals
+    Dragon (5/5 red Creature — Dragon) [Flying]
+    Scorpion Dragon (4/4 red Creature — Scorpion Dragon) [Flying, haste]
+    Tribble (1/1 white Creature — Tribble) [This token can't block.]
 
 shrines
     Monk (1/1 red Creature — Monk) [Prowess]

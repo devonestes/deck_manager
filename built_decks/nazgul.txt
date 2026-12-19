@@ -7,11 +7,8 @@ Kindred Discovery (PROXY)
 Lightning Greaves (PROXY)
 Lórien Revealed (PROXY)
 Otawara, Soaring City (PROXY)
-Polluted Delta (PROXY)
 Reanimate (PROXY)
 Sea Gate Restoration // Sea Gate, Reborn (PROXY)
-Shipwreck Marsh (PROXY)
-Watery Grave (PROXY)
 Lord of the Nazgûl
 An Offer You Can't Refuse
 Arcane Denial
@@ -63,6 +60,7 @@ Ojer Pakpatiq, Deepest Epoch // Temple of Cyclical Time
 Opt
 Orcish Bowmasters
 Pact of Negation
+Polluted Delta
 Ponder
 Preordain
 Rapid Hybridization
@@ -71,6 +69,7 @@ Rhystic Study
 Roaming Throne
 Sakashima of a Thousand Faces
 Shadow Rift
+Shipwreck Marsh
 Snap
 Snuff Out
 Sol Ring
@@ -95,6 +94,7 @@ Toxic Deluge
 Underground River
 Underground Sea
 Urborg, Tomb of Yawgmoth
+Watery Grave
 Wavebreak Hippocamp
 Witch-king of Angmar
 Withering Torment

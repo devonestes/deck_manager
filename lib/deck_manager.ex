@@ -44,6 +44,7 @@ defmodule DeckManager do
     {"toph_lands", "qdK3zk6PLUOsQFggu0J4XQ", "a7e487ba-ae40-4b70-af6a-ed39d8072241"},
     {"monarch", "aHQmX2i_i0-hUQpdq0ta5w", "d5af5f3f-60ef-442e-a378-ac21792a1471"},
     {"izzet_spells", "HDyCBqmROkW0McecXAyHlQ", "87941965-d7b5-4e8b-996c-438ad40c6933"},
+    {"seals", "B_KY94TBHE2BfyrpnReqWQ", "5a3bd126-b8f2-462b-a55b-8dd7a7a20231"},
     # {"doran", "ApmbqKuzXkyR9r0VeX9r4Q", "7af6f4a7-ba2f-4a88-adfc-2e45be4d8626"},
     # {"vincent_voltron", "36wJSLbar0qFUjR3SAsazw", "c7ee1c30-2e40-4663-8fa5-8d4e2a0bc4cc"},
     # {"sephiroth_sac", "aZNHRA_KiU6R56T9Z7XdAA", "ea90e3a1-d286-47d0-aff9-85b8d2730a12"},
@@ -82,13 +83,13 @@ defmodule DeckManager do
     # {"temur_cube", "9aAuKWFZv0iOIzb_dHaQRQ", "e084d46c-ccdf-4bd9-a461-12711b6cb375"},
     {"pauper_cube", "xTLumPuQs0e-4oWb2izZyw", "a615477e-c305-484a-b10b-eca8200aa213"},
     {"jumpstart_battle_box", "g8TS4SSjREahG1MqjIUdmA", "08e45dea-9455-4c46-ac46-0a134e90e11e&"},
-    {"on_a_stick", "3eM_REBGcEWHhsn3lHyTkA", "3412c47a-8d2b-4966-85ec-91b727e931fc"},
     # {"peasant_cube", "xaM0NeOpV02u1g3LaG7nXQ", "ee59e00e-f986-468a-b751-44b878eaa5b1"},
     # {"vintage_cube", "mU2WbFAfmk6iB0MJxIt-fg", "c602d42e-df1b-4565-9d9f-0b763aac6e6d"},
     {"korvold", "z3o8vEq1lEm0sk7cGP9_9g", "74060e7a-59a6-4e84-877f-9ff761c4237b"},
     {"nazgul", "qp4inpYaK0Sm0gpwS0XXqQ", "80b455f0-e71b-4cb2-8186-1d594c8504ea"},
     {"dinos", "3Ekcem0mLk6xskQ8U5FJBg", "b80cc791-fcd2-4abc-af12-e7d8b18240f0"},
-    {"slivers", "G69IYzuFrkKvwQMumlgJog", "0c02b3ee-7672-4446-8178-b1fe4005a0ae"}
+    {"slivers", "G69IYzuFrkKvwQMumlgJog", "0c02b3ee-7672-4446-8178-b1fe4005a0ae"},
+    {"on_a_stick", "3eM_REBGcEWHhsn3lHyTkA", "3412c47a-8d2b-4966-85ec-91b727e931fc"}
   ]
 
   def run() do

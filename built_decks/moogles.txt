@@ -89,7 +89,6 @@ Sun Titan
 Sunscorched Divide
 Swords to Plowshares
 Talisman of Conviction
-Tataru Taru
 Taurean Mauler
 Temple of Triumph
 The Wind Crystal
@@ -98,3 +97,4 @@ Toby, Beastie Befriender
 Universal Automaton
 Valor
 Vandalblast
+War-Spike Changeling
