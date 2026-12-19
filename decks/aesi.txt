@@ -13,7 +13,7 @@
 1 Brokers Hideout (SNC) 248
 1 Bucklebury Ferry (LTC) 371
 1 Burgeoning (STH) 102
-1 Carnivorous Cultivator / Enroot (FRA) 437
+1 Carnivorous Cultivator / Enroot (FRA) 100
 1 Case of the Locked Hothouse (MKM) 155
 1 Conduit of Worlds (ONE) 163
 1 Constant Mists (STH) 104
@@ -37,7 +37,6 @@
 1 Guildless Commons (PLST) CMR-351
 1 Halimar Depths (C18) 253
 1 Hedge Maze (MKM) 326
-1 Hydroid Krasis (RNA) 183
 1 Icetill Explorer (EOE) 343
 4 Island (MOM) 278
 1 Jungle Basin (VIS) 164
@@ -69,6 +68,7 @@
 1 Scalding Tarn (MM3) 244
 1 Scapeshift (M19) 201
 1 Scute Swarm (OTC) 205
+1 Shared Roots (SOA) 58
 1 Simic Growth Chamber (CM2) 267
 1 Sink into Stupor / Soporific Springs (MH3) 241
 1 Skyserpent Seeker (DFT) 224

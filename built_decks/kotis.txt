@@ -11,7 +11,6 @@ Bloom Tender
 Bojuka Bog
 Breeding Pool
 Brotherhood Regalia
-Combat Research
 Command Tower
 Crystalline Armor
 Cultivate
@@ -26,7 +25,6 @@ Elvish Mystic
 Exotic Orchard
 Favor of the Overbeing
 Felix Five-Boots
-Fellwar Stone
 Fierce Guardianship
 Final Act
 Fireshrieker
@@ -38,11 +36,13 @@ Forest
 Forest
 Forest
 Forgotten Ancient
+Game Over
 Glissa Sunslayer
 Gonti, Night Minister
 Guardian Augmenter
 Hinterland Harbor
 Hollowmurk Siege
+Hunter's Axe
 Indomitable Might
 Invigorate
 Island
@@ -58,17 +58,16 @@ Llanowar Elves
 Misty Rainforest
 Shadowspear
 Morphic Pool
+My Precious // Allure of Power
 Negate
 Opulent Palace
 Overgrown Tomb
 Polluted Delta
-Rampant Growth
 Rancor
 Rejuvenating Springs
 Rhystic Study
 Roaming Throne
 Rogue's Passage
-Sakura-Tribe Elder
 Security Bypass
 Silver Shroud Costume
 Slip Out the Back
@@ -86,6 +85,7 @@ Swan Song
 Swiftfoot Boots
 Sword of Truth and Justice
 Talisman of Curiosity
+Tam, Mindful First-Year
 The Soul Stone
 Three Visits
 Toski, Bearer of Secrets

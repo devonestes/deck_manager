@@ -1,7 +1,6 @@
 1 Gishath, Sun's Avatar (LCI) 229
 1 Agonasaur Rex (DFT) 151
 1 Akroma's Will (LCC) 125
-1 Ancient Tomb (TMP) 315
 1 Apex Altisaur (LCC) 232
 1 Arcane Signet (MOC) 348
 1 Arid Mesa (MM3) 229
@@ -61,6 +60,7 @@
 1 Scalding Tarn (MM3) 244
 1 Scion of Calamity (LCC) 93
 1 Secluded Courtyard (LTC) 330
+1 Shared Roots (SOA) 58
 1 Smothering Tithe (RNA) 22
 1 Sol Ring (MOC) 381
 1 Spectator Seating (CMR) 711

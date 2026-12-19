@@ -23,6 +23,7 @@
 1 Delighted Halfling (LTR) 158
 1 Dracogenesis (TDM) 300
 1 Dragon Tempest (DTK) 136
+1 Dragonhawk, Fate's Tempest (BLB) 291
 1 Dragonlord Atarka (DTK) 216
 1 Dragonlord Dromoka (DTK) 217
 1 Dragonlord's Servant (PL24) 1
@@ -47,7 +48,6 @@
 1 Lightning Greaves (LTC) 281
 1 Lozhan, Dragons' Legacy (CLB) 281
 1 Mana Confluence (JOU) 163
-1 Mana Vault (2ED) 260
 1 Marsh Flats (MM3) 239
 1 Miirym, Sentinel Wyrm (CLB) 284
 1 Morophon, the Boundless (CMM) 669

@@ -23,6 +23,7 @@ Deathcap Glade
 Delighted Halfling
 Dracogenesis
 Dragon Tempest
+Dragonhawk, Fate's Tempest
 Dragonlord Atarka
 Dragonlord Dromoka
 Dragonlord's Servant
@@ -48,7 +49,6 @@ Kindred Discovery
 Lightning Greaves
 Lozhan, Dragons' Legacy
 Mana Confluence
-Mana Vault
 Marsh Flats
 Miirym, Sentinel Wyrm
 Morophon, the Boundless

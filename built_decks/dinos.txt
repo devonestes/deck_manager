@@ -6,7 +6,6 @@ Tithe (PROXY)
 Gishath, Sun's Avatar
 Agonasaur Rex
 Akroma's Will
-Ancient Tomb
 Apex Altisaur
 Arcane Signet
 Arid Mesa
@@ -71,6 +70,7 @@ Savage Order
 Scalding Tarn
 Scion of Calamity
 Secluded Courtyard
+Shared Roots
 Sol Ring
 Spectator Seating
 Spire Garden

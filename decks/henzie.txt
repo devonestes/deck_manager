@@ -1,7 +1,6 @@
 1 Henzie "Toolbox" Torre (NCC) 2
 1 Ancient Brass Dragon (CLB) 367
 1 Ancient Copper Dragon (CLB) 161
-1 Ancient Tomb (TMP) 315
 1 Animate Dead (3ED) 93
 1 Arcane Signet (MOC) 348
 1 Archon of Cruelty (MH2) 75
@@ -26,6 +25,7 @@
 1 Deadly Rollick (C20) 42
 1 Deflecting Swat (CMM) 698
 1 Delighted Halfling (LTR) 158
+1 Doors of Durin (LTR) 199
 1 Etali, Primal Conqueror / Etali, Primal Sickness (MOM) 137
 1 Etali, Primal Storm (AFC) 126
 1 Evercoat Ursine (BLC) 30

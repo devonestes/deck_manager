@@ -40,7 +40,6 @@ Growth Spiral
 Guildless Commons
 Halimar Depths
 Hedge Maze
-Hydroid Krasis
 Icetill Explorer
 Island
 Island
@@ -75,6 +74,7 @@ Rootpath Purifier
 Scalding Tarn
 Scapeshift
 Scute Swarm
+Shared Roots
 Simic Growth Chamber
 Sink into Stupor // Soporific Springs
 Skyserpent Seeker

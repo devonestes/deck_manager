@@ -1,7 +1,6 @@
 Henzie "Toolbox" Torre
 Ancient Brass Dragon
 Ancient Copper Dragon
-Ancient Tomb
 Animate Dead
 Arcane Signet
 Archon of Cruelty
@@ -26,6 +25,7 @@ Culling Ritual
 Deadly Rollick
 Deflecting Swat
 Delighted Halfling
+Doors of Durin
 Etali, Primal Conqueror // Etali, Primal Sickness
 Etali, Primal Storm
 Evercoat Ursine
