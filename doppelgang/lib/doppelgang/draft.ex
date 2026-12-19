@@ -18,7 +18,7 @@ defmodule Doppelgang.Draft do
   process's), so a draft can be replayed exactly.
   """
 
-  alias Doppelgang.{Card, Cube, SynergyModel}
+  alias Doppelgang.{Card, CardSet, Cube, SynergyModel}
 
   # With the learned ratings (Rating.values/1), whole pods drafting with 2.0 built decks that
   # beat pods with 1.0 54.1% ± 1.0 (2,560 games), and twice as many of them two colours.
@@ -35,8 +35,9 @@ defmodule Doppelgang.Draft do
   @settled 15
 
   @doc """
-  Runs one draft of `cards` (`Doppelgang.Card`s, one per copy, such as
-  `Doppelgang.Cube.cards/0`). Returns a list of seats, each `%{seat: i,
+  Runs one draft of `source`: `Doppelgang.Card`s, one per copy (such as
+  `Doppelgang.Cube.cards/0`), or a `Doppelgang.CardSet`, whose boosters are drawn as collated
+  (its pack size is the set's, 14 for FDN). Returns a list of seats, each `%{seat: i,
   picks: [card], openness: %{colour => float}}`, with picks in pick order
   and how open each colour looked to it (`openness/1`).
 
@@ -51,12 +52,13 @@ defmodule Doppelgang.Draft do
   vectors from `Doppelgang.SynergyModel.vectors/2`: each pick also weighs a
   card's synergy with the cards already drafted, `pick/6`; default none) and
   `:seat_synergy` (`%{seat => synergy}`, as `:seat_values`),
-  `:seats` (8), `:rounds` (3), `:pack_size` (15), `:noise` (0.25).
+  `:seats` (8), `:rounds` (3), `:pack_size` (15, or the set's), `:noise` (0.25).
   """
-  def run(cards, opts) do
+  def run(source, opts) do
     seats = Keyword.get(opts, :seats, 8)
     rounds = Keyword.get(opts, :rounds, 3)
-    pack_size = Keyword.get(opts, :pack_size, 15)
+    pack_size = Keyword.get(opts, :pack_size, default_pack_size(source))
+    cards = Doppelgang.Environment.cards(source)
     default = Keyword.fetch!(opts, :values)
     seat_values = Keyword.get(opts, :seat_values, %{})
 
@@ -73,20 +75,7 @@ defmodule Doppelgang.Draft do
     noise = Keyword.get(opts, :noise, 0.25)
     rng = :rand.seed_s(:exsss, {Keyword.fetch!(opts, :seed), 81, 1993})
 
-    needed = seats * rounds * pack_size
-
-    if length(cards) < needed do
-      raise ArgumentError,
-            "the cube has #{length(cards)} cards; a #{seats}-seat draft needs #{needed}"
-    end
-
-    {shuffled, rng} = shuffle(cards, rng)
-
-    packs =
-      shuffled
-      |> Enum.take(needed)
-      |> Enum.chunk_every(pack_size)
-      |> Enum.chunk_every(seats)
+    {packs, rng} = packs(source, seats, rounds, pack_size, rng)
 
     pools = Map.new(0..(seats - 1), &{&1, []})
     reads = Map.new(0..(seats - 1), &{&1, %{}})
@@ -103,6 +92,34 @@ defmodule Doppelgang.Draft do
     Enum.map(0..(seats - 1), fn seat ->
       %{seat: seat, picks: Enum.reverse(pools[seat]), openness: openness(reads[seat])}
     end)
+  end
+
+  defp default_pack_size(%CardSet{} = set), do: CardSet.pack_size(set)
+  defp default_pack_size(_cards), do: 15
+
+  # A set's boosters as collated; a cube's cards shuffled and dealt into packs.
+  defp packs(%CardSet{} = set, seats, rounds, _pack_size, rng) do
+    {packs, rng} = CardSet.packs(set, seats * rounds, rng)
+    {Enum.chunk_every(packs, seats), rng}
+  end
+
+  defp packs(cards, seats, rounds, pack_size, rng) do
+    needed = seats * rounds * pack_size
+
+    if length(cards) < needed do
+      raise ArgumentError,
+            "the cube has #{length(cards)} cards; a #{seats}-seat draft needs #{needed}"
+    end
+
+    {shuffled, rng} = shuffle(cards, rng)
+
+    packs =
+      shuffled
+      |> Enum.take(needed)
+      |> Enum.chunk_every(pack_size)
+      |> Enum.chunk_every(seats)
+
+    {packs, rng}
   end
 
   # `packs` is indexed by the seat holding it, `values` by seat. Pools are kept newest pick
