@@ -1,0 +1,2406 @@
+# Trophy decks from 17lands.com Premier Draft, CC BY 4.0
+
+deck|1. WR creature enters go wide (7–2)
+8 Plains
+4 Mountain
+2 Bloodfell Caves
+2 Burst Lightning
+2 Cathar Commando
+2 Dazzling Angel
+2 Luminous Rebuke
+2 Sower of Chaos
+1 Alesha, Who Laughs at Fate
+1 Banishing Light
+1 Battlesong Berserker
+1 Celestial Armor
+1 Dragon Trainer
+1 Evolving Wilds
+1 Felidar Savior
+1 Fleeting Flight
+1 Goblin Surprise
+1 Gorehorn Raider
+1 Healer's Hawk
+1 Helpful Hunter
+1 Sun-Blessed Healer
+1 Swamp
+1 Thrill of Possibility
+1 Wind-Scarred Crag
+
+deck|2. WG counters creature enters (7–2)
+9 Forest
+8 Plains
+3 Helpful Hunter
+2 Llanowar Elves
+2 Treetop Snarespinner
+2 Vanguard Seraph
+1 Bite Down
+1 Cathar Commando
+1 Eager Trufflesnout
+1 Healer's Hawk
+1 Luminous Rebuke
+1 Make Your Move
+1 Meteor Golem
+1 Mossborn Hydra
+1 Nessian Hornbeetle
+1 Overrun
+1 Serra Angel
+1 Snakeskin Veil
+1 Sun-Blessed Healer
+1 Vivien Reid
+
+deck|3. WR burn face attack (7–2)
+9 Mountain
+8 Plains
+2 Battlesong Berserker
+2 Gorehorn Raider
+2 Healer's Hawk
+2 Heartfire Immolator
+2 Helpful Hunter
+1 Abrade
+1 Ajani's Pridemate
+1 Burst Lightning
+1 Cat Collector
+1 Chandra, Flameshaper
+1 Courageous Goblin
+1 Felidar Savior
+1 Fleeting Flight
+1 Goblin Surprise
+1 Goldvein Pick
+1 Luminous Rebuke
+1 Make Your Move
+1 Squad Rallier
+
+deck|4. UR spells cast spells (7–0)
+8 Island
+8 Mountain
+3 Abrade
+2 Elementalist Adept
+2 Firebrand Archer
+2 Fleeting Distraction
+2 Refute
+1 Archmage of Runes
+1 Balmor, Battlemage Captain
+1 Bigfin Bouncer
+1 Dragon Trainer
+1 Homunculus Horde
+1 Kellan, Planar Trailblazer
+1 Krenko, Mob Boss
+1 Micromancer
+1 Niv-Mizzet, Visionary
+1 Searslicer Goblin
+1 Strix Lookout
+1 Swiftwater Cliffs
+1 Thrill of Possibility
+
+deck|5. UB draw discard (7–2)
+8 Island
+8 Swamp
+3 Refute
+3 Stab
+2 Arcane Epiphany
+2 Brineborn Cutthroat
+2 Faebloom Trick
+2 Tolarian Terror
+2 Uncharted Voyage
+1 Bake into a Pie
+1 Bigfin Bouncer
+1 Dismal Backwater
+1 High Fae Trickster
+1 Mischievous Mystic
+1 Pilfer
+1 Rune-Sealed Wall
+1 Vampire Nighthawk
+
+deck|6. BG morbid dies (7–1)
+6 Swamp
+5 Forest
+2 Elvish Regrower
+2 Fake Your Own Death
+2 Island
+2 Wary Thespian
+1 Bite Down
+1 Blasphemous Edict
+1 Dismal Backwater
+1 Dreadwing Scavenger
+1 Evolving Wilds
+1 Felling Blow
+1 Jungle Hollow
+1 Micromancer
+1 Mild-Mannered Librarian
+1 Mischievous Mystic
+1 Revenge of the Rats
+1 Rise of the Dark Realms
+1 Sanguine Syphoner
+1 Snakeskin Veil
+1 Stab
+1 Sylvan Scavenging
+1 Thornwood Falls
+1 Tragic Banshee
+1 Vampire Nighthawk
+1 Vampire Soulcaller
+1 Wardens of the Cycle
+
+deck|7. BR removal attack matters (7–1)
+8 Mountain
+8 Swamp
+2 Arbiter of Woe
+2 Fake Your Own Death
+2 Involuntary Employment
+2 Perforating Artist
+1 Bake into a Pie
+1 Burst Lightning
+1 Diregraf Ghoul
+1 Evolving Wilds
+1 Gorehorn Raider
+1 Hungry Ghoul
+1 Infernal Vessel
+1 Infestation Sage
+1 Krenko, Mob Boss
+1 Nine-Lives Familiar
+1 Pilfer
+1 Ravenous Amulet
+1 Rite of the Dragoncaller
+1 Stromkirk Bloodthief
+1 Tragic Banshee
+1 Vampire Gourmand
+
+deck|8. UG landfall ramp (7–1)
+8 Forest
+8 Island
+3 Llanowar Elves
+2 Spectral Sailor
+2 Tatyova, Benthic Druid
+1 Ambush Wolf
+1 Bigfin Bouncer
+1 Bite Down
+1 Bushwhack
+1 Dwynen's Elite
+1 Elfsworn Giant
+1 Elvish Archdruid
+1 Grow from the Ashes
+1 Icewind Elemental
+1 Self-Reflection
+1 Snakeskin Veil
+1 Solemn Simulacrum
+1 Sphinx of Forgotten Lore
+1 Strix Lookout
+1 Thornwood Falls
+1 Uncharted Voyage
+1 Zimone, Paradox Sculptor
+
+deck|9. RG big body power4 (7–1)
+8 Forest
+8 Mountain
+2 Battlesong Berserker
+2 Incinerating Blast
+2 Sower of Chaos
+1 Ashroot Animist
+1 Bite Down
+1 Courageous Goblin
+1 Fanatical Firebrand
+1 Felling Blow
+1 Gnarlid Colony
+1 Goblin Surprise
+1 Goldvein Pick
+1 Heartfire Immolator
+1 Llanowar Elves
+1 Meteor Golem
+1 Mild-Mannered Librarian
+1 Ruby, Daring Tracker
+1 Rugged Highlands
+1 Sylvan Scavenging
+1 Treetop Snarespinner
+1 Twinflame Tyrant
+1 Wary Thespian
+
+deck|10. UB discard threshold (7–2)
+9 Swamp
+8 Island
+3 Eaten Alive
+2 Infestation Sage
+2 Marauding Blight-Priest
+1 Bigfin Bouncer
+1 Curator of Destinies
+1 Dreadwing Scavenger
+1 Elementalist Adept
+1 Erudite Wizard
+1 Extravagant Replication
+1 Faebloom Trick
+1 Fake Your Own Death
+1 Fleeting Distraction
+1 Gutless Plunderer
+1 Hungry Ghoul
+1 Liliana, Dreadhorde General
+1 Rune-Scarred Demon
+1 Stab
+1 Think Twice
+1 Vampire Gourmand
+
+deck|11. WU evasive saboteur (7–1, WUR)
+6 Plains
+5 Mountain
+4 Island
+2 Elementalist Adept
+2 Heroic Reinforcements
+2 Make Your Move
+2 Think Twice
+1 Ajani's Pridemate
+1 Balmor, Battlemage Captain
+1 Battlesong Berserker
+1 Burst Lightning
+1 Campus Guide
+1 Cathar Commando
+1 Essence Scatter
+1 Healer's Hawk
+1 Joust Through
+1 Kellan, Planar Trailblazer
+1 Kykar, Zephyr Awakener
+1 Mocking Sprite
+1 Stroke of Midnight
+1 Sun-Blessed Healer
+1 Swiftwater Cliffs
+1 Tranquil Cove
+1 Vanguard Seraph
+
+deck|12. WU draw evasive (7–1)
+8 Island
+8 Plains
+2 Fleeting Distraction
+2 Luminous Rebuke
+2 Micromancer
+2 Strix Lookout
+1 Brineborn Cutthroat
+1 Day of Judgment
+1 Empyrean Eagle
+1 Fleeting Flight
+1 Guarded Heir
+1 Homunculus Horde
+1 Icewind Elemental
+1 Imprisoned in the Moon
+1 Make Your Move
+1 Mischievous Mystic
+1 Prideful Parent
+1 Self-Reflection
+1 Think Twice
+1 Tolarian Terror
+1 Tranquil Cove
+1 Valkyrie's Call
+
+deck|13. UB discard draw (7–1)
+8 Swamp
+7 Island
+2 Elementalist Adept
+2 Stab
+2 Uncharted Voyage
+1 Bake into a Pie
+1 Consuming Aberration
+1 Diregraf Ghoul
+1 Dismal Backwater
+1 Dreadwing Scavenger
+1 Eaten Alive
+1 Evolving Wilds
+1 Faebloom Trick
+1 Fleeting Distraction
+1 Hero's Downfall
+1 Hungry Ghoul
+1 Infernal Vessel
+1 Infestation Sage
+1 Inspiration from Beyond
+1 Micromancer
+1 Seeker's Folly
+1 Self-Reflection
+1 Spectral Sailor
+1 Tinybones, Bauble Burglar
+
+deck|14. UR spells spells cast (7–2)
+8 Island
+8 Mountain
+3 Arcane Epiphany
+3 Fleeting Distraction
+2 Crackling Cyclops
+2 Elementalist Adept
+2 Firebrand Archer
+1 Abrade
+1 Balmor, Battlemage Captain
+1 Burst Lightning
+1 Curator of Destinies
+1 Erudite Wizard
+1 Essence Scatter
+1 Fiery Annihilation
+1 Flamewake Phoenix
+1 Heartfire Immolator
+1 Mocking Sprite
+1 Refute
+1 Swiftwater Cliffs
+
+deck|15. WB lifegain etb (7–2, WBR)
+5 Swamp
+4 Mountain
+4 Plains
+3 Dazzling Angel
+2 Dragon Trainer
+2 Eaten Alive
+2 Wind-Scarred Crag
+1 Ajani's Pridemate
+1 Alesha, Who Laughs at Fate
+1 Axgard Cavalry
+1 Bake into a Pie
+1 Bloodfell Caves
+1 Burst Lightning
+1 Campus Guide
+1 Elenda, Saint of Dusk
+1 Felidar Savior
+1 Fiendish Panda
+1 Heartfire Immolator
+1 Infestation Sage
+1 Liliana, Dreadhorde General
+1 Pilfer
+1 Scoured Barrens
+1 Slumbering Cerberus
+1 Vampire Soulcaller
+1 Youthful Valkyrie
+
+deck|16. BG ramp big body (7–1, G)
+16 Forest
+2 Beast-Kin Ranger
+2 Giant Growth
+2 Mild-Mannered Librarian
+2 Wary Thespian
+1 Apothecary Stomper
+1 Bite Down
+1 Blanchwood Armor
+1 Broken Wings
+1 Bushwhack
+1 Cackling Prowler
+1 Eager Trufflesnout
+1 Elfsworn Giant
+1 Elvish Archdruid
+1 Gnarlid Colony
+1 Inspiring Call
+1 Llanowar Elves
+1 Scavenging Ooze
+1 Soulstone Sanctuary
+1 Treetop Snarespinner
+1 Wildwood Scourge
+
+deck|17. WB lifegain etb (7–0)
+8 Plains
+8 Swamp
+2 Burglar Rat
+2 Helpful Hunter
+2 Hungry Ghoul
+2 Luminous Rebuke
+2 Squad Rallier
+1 Angel of Finality
+1 Bake into a Pie
+1 Diregraf Ghoul
+1 Fake Your Own Death
+1 Guarded Heir
+1 Healer's Hawk
+1 Hero's Downfall
+1 Make Your Move
+1 Scoured Barrens
+1 Serra Angel
+1 Stab
+1 Sun-Blessed Healer
+1 Valkyrie's Call
+1 Vampire Soulcaller
+
+deck|18. WB lifegain dies (7–2)
+9 Swamp
+7 Plains
+2 Bake into a Pie
+2 Burglar Rat
+1 Banishing Light
+1 Blasphemous Edict
+1 Cathar Commando
+1 Dazzling Angel
+1 Elenda, Saint of Dusk
+1 Fake Your Own Death
+1 Fiendish Panda
+1 Gutless Plunderer
+1 Helpful Hunter
+1 Hero's Downfall
+1 Infestation Sage
+1 Meteor Golem
+1 Scoured Barrens
+1 Seeker's Folly
+1 Sire of Seven Deaths
+1 Skyknight Squire
+1 Soul-Shackled Zombie
+1 Stab
+1 Sun-Blessed Healer
+1 Vampire Soulcaller
+
+deck|19. RG big body ramp (7–0)
+9 Forest
+6 Mountain
+3 Bushwhack
+2 Beast-Kin Ranger
+2 Elvish Regrower
+2 Giant Growth
+1 Affectionate Indrik
+1 Bite Down
+1 Burst Lightning
+1 Cackling Prowler
+1 Etali, Primal Storm
+1 Gnarlid Colony
+1 Goblin Boarders
+1 Heartfire Immolator
+1 Llanowar Elves
+1 Mild-Mannered Librarian
+1 Needletooth Pack
+1 Nessian Hornbeetle
+1 Snakeskin Veil
+1 Spinner of Souls
+1 Sylvan Scavenging
+1 Wary Thespian
+
+deck|20. BR removal attack matters (7–2)
+8 Mountain
+7 Swamp
+2 Bake into a Pie
+2 Reassembling Skeleton
+2 Scrawling Crawler
+1 Abrade
+1 Bloodfell Caves
+1 Brazen Scourge
+1 Burglar Rat
+1 Burst Lightning
+1 Goblin Boarders
+1 Goblin Surprise
+1 Goldvein Pick
+1 High-Society Hunter
+1 Hungry Ghoul
+1 Nine-Lives Familiar
+1 Phyrexian Arena
+1 Sanguine Syphoner
+1 Searslicer Goblin
+1 Slagstorm
+1 Soul-Shackled Zombie
+1 Strongbox Raider
+1 Sure Strike
+1 Vampire Soulcaller
+
+deck|21. WR creature enters go wide (7–2, WUR)
+6 Plains
+5 Island
+4 Mountain
+2 Burst Lightning
+2 Dazzling Angel
+2 Empyrean Eagle
+2 Gorehorn Raider
+2 Helpful Hunter
+2 Kaito, Cunning Infiltrator
+1 Abrade
+1 Battlesong Berserker
+1 Bigfin Bouncer
+1 Campus Guide
+1 Fleeting Flight
+1 Goldvein Pick
+1 Healer's Hawk
+1 Heraldic Banner
+1 Heroic Reinforcements
+1 Luminous Rebuke
+1 Tranquil Cove
+1 Wind-Scarred Crag
+1 Youthful Valkyrie
+
+deck|22. WG counters creature enters (7–1)
+9 Forest
+8 Plains
+2 Affectionate Indrik
+2 Elfsworn Giant
+2 Helpful Hunter
+2 Luminous Rebuke
+1 Arahbo, the First Fang
+1 Cackling Prowler
+1 Campus Guide
+1 Cathar Commando
+1 Giada, Font of Hope
+1 Giant Growth
+1 Good-Fortune Unicorn
+1 Inspiring Paladin
+1 Llanowar Elves
+1 Needletooth Pack
+1 Snakeskin Veil
+1 Squad Rallier
+1 Treetop Snarespinner
+1 Vanguard Seraph
+1 Vivien Reid
+
+deck|23. WR burn face attack (7–2)
+10 Mountain
+6 Plains
+2 Burst Lightning
+2 Courageous Goblin
+2 Goblin Boarders
+1 Arahbo, the First Fang
+1 Battlesong Berserker
+1 Brazen Scourge
+1 Chandra, Flameshaper
+1 Drakuseth, Maw of Flames
+1 Evolving Wilds
+1 Fanatical Firebrand
+1 Fleeting Flight
+1 Goblin Negotiation
+1 Goblin Surprise
+1 Heartfire Immolator
+1 Prideful Parent
+1 Searslicer Goblin
+1 Slumbering Cerberus
+1 Sower of Chaos
+1 Stroke of Midnight
+1 Sure Strike
+1 Twinflame Tyrant
+
+deck|24. UR spells cast spells (7–1)
+6 Mountain
+4 Island
+3 Burst Lightning
+2 Empyrean Eagle
+2 Fanatical Firebrand
+2 Heartfire Immolator
+2 Plains
+1 Arcane Epiphany
+1 Balmor, Battlemage Captain
+1 Crackling Cyclops
+1 Evolving Wilds
+1 Fiery Annihilation
+1 Fleeting Distraction
+1 Giada, Font of Hope
+1 Goldvein Pick
+1 Hidetsugu's Second Rite
+1 Seismic Rupture
+1 Slumbering Cerberus
+1 Spectral Sailor
+1 Spitfire Lagac
+1 Squad Rallier
+1 Sure Strike
+1 Swiftwater Cliffs
+1 Think Twice
+1 Tranquil Cove
+1 Wind-Scarred Crag
+
+deck|25. UB draw discard (7–2)
+8 Island
+6 Swamp
+2 Lightshell Duo
+2 Rune-Sealed Wall
+1 Arcane Epiphany
+1 Bigfin Bouncer
+1 Blasphemous Edict
+1 Burglar Rat
+1 Curator of Destinies
+1 Drake Hatcher
+1 Erudite Wizard
+1 Evolving Wilds
+1 Faebloom Trick
+1 Forest
+1 Grappling Kraken
+1 Leyline Axe
+1 Meteor Golem
+1 Pilfer
+1 Refute
+1 Sanguine Syphoner
+1 Strix Lookout
+1 Tatyova, Benthic Druid
+1 Think Twice
+1 Thornwood Falls
+1 Witness Protection
+1 Zombify
+
+deck|26. BG morbid dies (7–2)
+8 Forest
+7 Swamp
+2 Affectionate Indrik
+2 Bake into a Pie
+2 Garruk's Uprising
+2 Gnarlid Colony
+2 Jungle Hollow
+1 Blasphemous Edict
+1 Cackling Prowler
+1 Felling Blow
+1 Hero's Downfall
+1 Infernal Vessel
+1 Llanowar Elves
+1 Macabre Waltz
+1 Meteor Golem
+1 Nessian Hornbeetle
+1 Quakestrider Ceratops
+1 Soul-Shackled Zombie
+1 Tragic Banshee
+1 Vivien Reid
+1 Wardens of the Cycle
+1 Wary Thespian
+
+deck|27. BR removal attack matters (7–2)
+8 Swamp
+7 Mountain
+3 Hungry Ghoul
+3 Infestation Sage
+1 Arbiter of Woe
+1 Bloodfell Caves
+1 Burst Lightning
+1 Eaten Alive
+1 Fanatical Firebrand
+1 Fiery Annihilation
+1 Heartfire Immolator
+1 Hero's Downfall
+1 Involuntary Employment
+1 Marauding Blight-Priest
+1 Pilfer
+1 Scrawling Crawler
+1 Slumbering Cerberus
+1 Soul-Shackled Zombie
+1 Soulstone Sanctuary
+1 Stab
+1 Vampire Gourmand
+1 Vengeful Bloodwitch
+1 Zombify
+
+deck|28. UG landfall ramp (7–2)
+8 Forest
+7 Island
+2 Bushwhack
+1 Aetherize
+1 Beast-Kin Ranger
+1 Bite Down
+1 Blanchwood Armor
+1 Campus Guide
+1 Eager Trufflesnout
+1 Essence Scatter
+1 Evolving Wilds
+1 Extravagant Replication
+1 Felling Blow
+1 Gnarlid Colony
+1 Homunculus Horde
+1 Koma, World-Eater
+1 Llanowar Elves
+1 Lunar Insight
+1 Mocking Sprite
+1 Needletooth Pack
+1 Spinner of Souls
+1 Strix Lookout
+1 Tatyova, Benthic Druid
+1 Think Twice
+1 Thornwood Falls
+1 Wildwood Scourge
+
+deck|29. RG big body power4 (7–1)
+8 Forest
+7 Mountain
+2 Burst Lightning
+2 Heartfire Immolator
+2 Sower of Chaos
+1 Abrade
+1 Affectionate Indrik
+1 Ambush Wolf
+1 Bite Down
+1 Cackling Prowler
+1 Dwynen's Elite
+1 Eager Trufflesnout
+1 Fanatical Firebrand
+1 Giant Growth
+1 Gorehorn Raider
+1 Kellan, Planar Trailblazer
+1 Llanowar Elves
+1 Mild-Mannered Librarian
+1 Quick-Draw Katana
+1 Ruby, Daring Tracker
+1 Rugged Highlands
+1 Soulstone Sanctuary
+1 Sylvan Scavenging
+1 Wary Thespian
+
+deck|30. UB discard threshold (7–2)
+9 Swamp
+7 Island
+2 Bigfin Bouncer
+2 Eaten Alive
+2 Reassembling Skeleton
+2 Vampire Gourmand
+1 Bake into a Pie
+1 Curator of Destinies
+1 Diregraf Ghoul
+1 Dismal Backwater
+1 Dreadwing Scavenger
+1 Fake Your Own Death
+1 Gutless Plunderer
+1 Hero's Downfall
+1 Infernal Vessel
+1 Infestation Sage
+1 Lightshell Duo
+1 Macabre Waltz
+1 Pilfer
+1 Refute
+1 Seeker's Folly
+1 Soul-Shackled Zombie
+
+deck|31. WU evasive saboteur (7–1)
+8 Island
+8 Plains
+3 Healer's Hawk
+2 Angel of Finality
+2 Dazzling Angel
+1 Arcane Epiphany
+1 Banishing Light
+1 Brineborn Cutthroat
+1 Cathar Commando
+1 Faebloom Trick
+1 Goldvein Pick
+1 Icewind Elemental
+1 Mischievous Mystic
+1 Quick-Draw Katana
+1 Refute
+1 Resolute Reinforcements
+1 Scrawling Crawler
+1 Skyship Buccaneer
+1 Squad Rallier
+1 Think Twice
+1 Tranquil Cove
+1 Uncharted Voyage
+
+deck|32. WU draw evasive (7–0)
+8 Island
+8 Plains
+4 Refute
+3 Cephalid Inkmage
+2 Felidar Savior
+2 Helpful Hunter
+2 Squad Rallier
+2 Sun-Blessed Healer
+1 Brineborn Cutthroat
+1 Elementalist Adept
+1 Evolving Wilds
+1 Healer's Hawk
+1 Luminous Rebuke
+1 Make Your Move
+1 Resolute Reinforcements
+1 Spectral Sailor
+1 Uncharted Voyage
+
+deck|33. UB discard draw (7–0)
+8 Island
+8 Swamp
+3 Stab
+2 Burglar Rat
+2 Dreadwing Scavenger
+2 Essence Scatter
+2 Infestation Sage
+1 Bake into a Pie
+1 Curator of Destinies
+1 Dismal Backwater
+1 Eaten Alive
+1 Erudite Wizard
+1 Fleeting Distraction
+1 Pilfer
+1 Rune-Scarred Demon
+1 Strix Lookout
+1 Think Twice
+1 Tragic Banshee
+1 Vampire Nighthawk
+1 Vampire Soulcaller
+
+deck|34. UR spells spells cast (7–2, U)
+16 Island
+2 Clinquant Skymage
+2 Elementalist Adept
+2 Mocking Sprite
+2 Uncharted Voyage
+1 Aegis Turtle
+1 Arcane Epiphany
+1 Archmage of Runes
+1 Bigfin Bouncer
+1 Brineborn Cutthroat
+1 Erudite Wizard
+1 Essence Scatter
+1 High Fae Trickster
+1 Homunculus Horde
+1 Icewind Elemental
+1 Kaito, Cunning Infiltrator
+1 Lightshell Duo
+1 Mischievous Mystic
+1 Refute
+1 Think Twice
+1 Witness Protection
+
+deck|35. WB lifegain etb (7–2)
+8 Plains
+8 Swamp
+2 Dazzling Angel
+2 Soul-Shackled Zombie
+1 Arbiter of Woe
+1 Armasaur Guide
+1 Bake into a Pie
+1 Blasphemous Edict
+1 Bloodthirsty Conqueror
+1 Burnished Hart
+1 Celestial Armor
+1 Fake Your Own Death
+1 Felidar Savior
+1 Fleeting Flight
+1 Gutless Plunderer
+1 Helpful Hunter
+1 Luminous Rebuke
+1 Marauding Blight-Priest
+1 Rune-Scarred Demon
+1 Sanguine Syphoner
+1 Scoured Barrens
+1 Squad Rallier
+1 Stab
+1 Sun-Blessed Healer
+
+deck|36. BG ramp big body (7–1, G)
+9 Forest
+5 Swamp
+3 Dwynen's Elite
+2 Beast-Kin Ranger
+2 Bushwhack
+2 Dwynen, Gilt-Leaf Daen
+2 Mountain
+2 Spinner of Souls
+1 Abrade
+1 Ashroot Animist
+1 Burnished Hart
+1 Elvish Archdruid
+1 Gnarlid Colony
+1 Liliana, Dreadhorde General
+1 Mild-Mannered Librarian
+1 Overrun
+1 Reclamation Sage
+1 Rugged Highlands
+1 Snakeskin Veil
+1 Treetop Snarespinner
+1 Wardens of the Cycle
+
+deck|37. WB lifegain etb (7–2)
+8 Plains
+8 Swamp
+2 Cat Collector
+2 Fake Your Own Death
+2 Prideful Parent
+1 Arahbo, the First Fang
+1 Armasaur Guide
+1 Bake into a Pie
+1 Cathar Commando
+1 Claws Out
+1 Elenda, Saint of Dusk
+1 Felidar Savior
+1 Helpful Hunter
+1 Hungry Ghoul
+1 Infernal Vessel
+1 Inspiring Paladin
+1 Make Your Move
+1 Rune-Scarred Demon
+1 Savannah Lions
+1 Scoured Barrens
+1 Sun-Blessed Healer
+1 Tragic Banshee
+1 Vengeful Bloodwitch
+
+deck|38. WB lifegain dies (7–1)
+8 Swamp
+6 Plains
+2 Hero's Downfall
+2 Prideful Parent
+2 Stromkirk Bloodthief
+2 Vampire Soulcaller
+1 Angel of Finality
+1 Bake into a Pie
+1 Burglar Rat
+1 Cathar Commando
+1 Eaten Alive
+1 Elenda, Saint of Dusk
+1 Fake Your Own Death
+1 Felidar Savior
+1 Hungry Ghoul
+1 Infestation Sage
+1 Inspiring Paladin
+1 Luminous Rebuke
+1 Scoured Barrens
+1 Seeker's Folly
+1 Soul-Shackled Zombie
+1 Soulstone Sanctuary
+1 Sun-Blessed Healer
+1 Tinybones, Bauble Burglar
+
+deck|39. RG big body ramp (7–2)
+8 Forest
+7 Mountain
+2 Abrade
+2 Giant Growth
+2 Nessian Hornbeetle
+2 Wildwood Scourge
+1 Ashroot Animist
+1 Beast-Kin Ranger
+1 Bite Down
+1 Cackling Prowler
+1 Goblin Boarders
+1 Gorehorn Raider
+1 Llanowar Elves
+1 Mossborn Hydra
+1 Overrun
+1 Reclamation Sage
+1 Ruby, Daring Tracker
+1 Rugged Highlands
+1 Strongbox Raider
+1 Sylvan Scavenging
+1 Treetop Snarespinner
+1 Vivien Reid
+1 Wary Thespian
+
+deck|40. BR removal attack matters (7–2)
+9 Mountain
+8 Swamp
+3 Burst Lightning
+2 Sower of Chaos
+1 Arbiter of Woe
+1 Burglar Rat
+1 Courageous Goblin
+1 Crackling Cyclops
+1 Dragon Trainer
+1 Fake Your Own Death
+1 Firebrand Archer
+1 Firespitter Whelp
+1 Flamewake Phoenix
+1 Goblin Negotiation
+1 High-Society Hunter
+1 Hungry Ghoul
+1 Infernal Vessel
+1 Slumbering Cerberus
+1 Stab
+1 Twinflame Tyrant
+1 Vampire Soulcaller
+1 Vengeful Bloodwitch
+
+deck|41. WR creature enters go wide (7–2)
+8 Plains
+7 Mountain
+3 Felidar Savior
+3 Healer's Hawk
+2 Vanguard Seraph
+2 Wind-Scarred Crag
+1 Axgard Cavalry
+1 Banishing Light
+1 Battlesong Berserker
+1 Cat Collector
+1 Courageous Goblin
+1 Dazzling Angel
+1 Drakuseth, Maw of Flames
+1 Goldvein Pick
+1 Gorehorn Raider
+1 Heroic Reinforcements
+1 Incinerating Blast
+1 Kellan, Planar Trailblazer
+1 Prideful Parent
+1 Searslicer Goblin
+1 Youthful Valkyrie
+
+deck|42. WG counters creature enters (7–1)
+8 Forest
+8 Plains
+3 Giant Growth
+2 Affectionate Indrik
+2 Helpful Hunter
+1 Bite Down
+1 Blossoming Sands
+1 Cathar Commando
+1 Eager Trufflesnout
+1 Felidar Savior
+1 Fleeting Flight
+1 Luminous Rebuke
+1 Make Your Move
+1 Mild-Mannered Librarian
+1 Prideful Parent
+1 Reclamation Sage
+1 Savannah Lions
+1 Scavenging Ooze
+1 Spinner of Souls
+1 Squad Rallier
+1 Sun-Blessed Healer
+1 Wary Thespian
+
+deck|43. WR burn face attack (7–1)
+7 Mountain
+6 Plains
+2 Battlesong Berserker
+2 Blossoming Sands
+2 Helpful Hunter
+1 Ajani's Pridemate
+1 Axgard Cavalry
+1 Bite Down
+1 Cat Collector
+1 Claws Out
+1 Dauntless Veteran
+1 Etali, Primal Storm
+1 Fanatical Firebrand
+1 Forest
+1 Frenzied Goblin
+1 Goblin Surprise
+1 Good-Fortune Unicorn
+1 Gorehorn Raider
+1 Healer's Hawk
+1 Heroic Reinforcements
+1 Inspiring Paladin
+1 Kellan, Planar Trailblazer
+1 Luminous Rebuke
+1 Rugged Highlands
+1 Sower of Chaos
+1 Strongbox Raider
+
+deck|44. UR spells cast spells (7–2)
+7 Island
+7 Mountain
+4 Refute
+3 Burst Lightning
+3 Courageous Goblin
+2 Firespitter Whelp
+2 Gorehorn Raider
+1 Abrade
+1 Elementalist Adept
+1 Essence Scatter
+1 Evolving Wilds
+1 Faebloom Trick
+1 Goblin Negotiation
+1 Krenko, Mob Boss
+1 Rogue's Passage
+1 Scrawling Crawler
+1 Slumbering Cerberus
+1 Think Twice
+1 Uncharted Voyage
+
+deck|45. UB draw discard (7–2)
+8 Island
+8 Swamp
+2 Arcane Epiphany
+2 Bake into a Pie
+2 Diregraf Ghoul
+2 Sphinx of Forgotten Lore
+1 Abyssal Harvester
+1 Bigfin Bouncer
+1 Blasphemous Edict
+1 Clinquant Skymage
+1 Curator of Destinies
+1 Dismal Backwater
+1 Drake Hatcher
+1 Evolving Wilds
+1 Fleeting Distraction
+1 Hero's Downfall
+1 Infernal Vessel
+1 Refute
+1 Rune-Scarred Demon
+1 Spectral Sailor
+1 Think Twice
+1 Zombify
+
+deck|46. BG morbid dies (7–2)
+7 Forest
+6 Swamp
+2 Ambush Wolf
+2 Bloodfell Caves
+2 Eaten Alive
+2 Gnarlid Colony
+2 Infestation Sage
+1 Alesha, Who Laughs at Fate
+1 Apothecary Stomper
+1 Campus Guide
+1 Fake Your Own Death
+1 Felling Blow
+1 Garruk's Uprising
+1 High-Society Hunter
+1 Jungle Hollow
+1 Leyline Axe
+1 Llanowar Elves
+1 Rugged Highlands
+1 Soul-Shackled Zombie
+1 Stab
+1 Vampire Gourmand
+1 Vivien Reid
+1 Wary Thespian
+1 Wildwood Scourge
+
+deck|47. BR removal attack matters (7–2)
+6 Mountain
+6 Swamp
+3 Evolving Wilds
+3 Heartfire Immolator
+3 Perforating Artist
+2 Strongbox Raider
+1 Axgard Cavalry
+1 Battlesong Berserker
+1 Billowing Shriekmass
+1 Blasphemous Edict
+1 Chandra, Flameshaper
+1 Elenda, Saint of Dusk
+1 Etali, Primal Storm
+1 Gleaming Barrier
+1 Gutless Plunderer
+1 Heraldic Banner
+1 Hero's Downfall
+1 Macabre Waltz
+1 Pilfer
+1 Plains
+1 Thrill of Possibility
+1 Vampire Nighthawk
+1 Wind-Scarred Crag
+
+deck|48. UG landfall ramp (7–2)
+8 Forest
+7 Island
+3 Felling Blow
+3 Wary Thespian
+2 Bite Down
+2 Koma, World-Eater
+1 Ambush Wolf
+1 Archmage of Runes
+1 Eager Trufflesnout
+1 Faebloom Trick
+1 Fleeting Distraction
+1 Giant Growth
+1 Llanowar Elves
+1 Micromancer
+1 Mild-Mannered Librarian
+1 Mischievous Mystic
+1 Nessian Hornbeetle
+1 Skyship Buccaneer
+1 Snakeskin Veil
+1 Spectral Sailor
+1 Thornwood Falls
+
+deck|49. RG big body power4 (7–2)
+8 Forest
+8 Mountain
+3 Gorehorn Raider
+2 Felling Blow
+1 Ambush Wolf
+1 Axgard Cavalry
+1 Battlesong Berserker
+1 Beast-Kin Ranger
+1 Cackling Prowler
+1 Courageous Goblin
+1 Elfsworn Giant
+1 Embercleave
+1 Evolving Wilds
+1 Firebrand Archer
+1 Flamewake Phoenix
+1 Goblin Negotiation
+1 Goldvein Pick
+1 Llanowar Elves
+1 Mild-Mannered Librarian
+1 Scavenging Ooze
+1 Shivan Dragon
+1 Sylvan Scavenging
+1 Wary Thespian
+
+deck|50. UB discard threshold (7–1)
+8 Island
+8 Swamp
+2 Dreadwing Scavenger
+2 Stab
+2 Uncharted Voyage
+1 Arbiter of Woe
+1 Bake into a Pie
+1 Billowing Shriekmass
+1 Burglar Rat
+1 Curator of Destinies
+1 Essence Scatter
+1 Evolving Wilds
+1 Fake Your Own Death
+1 Gutless Plunderer
+1 Macabre Waltz
+1 Mischievous Mystic
+1 Nine-Lives Familiar
+1 Seeker's Folly
+1 Skyship Buccaneer
+1 Spectral Sailor
+1 Tolarian Terror
+1 Tragic Banshee
+1 Vampire Gourmand
+
+deck|51. WU evasive saboteur (7–1, W)
+9 Plains
+6 Island
+3 Cathar Commando
+3 Dazzling Angel
+3 Felidar Savior
+3 Healer's Hawk
+1 Banishing Light
+1 Curator of Destinies
+1 Day of Judgment
+1 Evolving Wilds
+1 Exemplar of Light
+1 Faebloom Trick
+1 Fleeting Flight
+1 Goldvein Pick
+1 Guarded Heir
+1 Luminous Rebuke
+1 Tranquil Cove
+1 Uncharted Voyage
+1 Youthful Valkyrie
+
+deck|52. WU draw evasive (7–2)
+11 Island
+6 Plains
+2 Refute
+2 Think Twice
+2 Uncharted Voyage
+1 Arcane Epiphany
+1 Drake Hatcher
+1 Elementalist Adept
+1 Empyrean Eagle
+1 Erudite Wizard
+1 Faebloom Trick
+1 Giada, Font of Hope
+1 Icewind Elemental
+1 Joust Through
+1 Kiora, the Rising Tide
+1 Mischievous Mystic
+1 Serra Angel
+1 Strix Lookout
+1 Tolarian Terror
+1 Vanguard Seraph
+1 Witness Protection
+1 Youthful Valkyrie
+
+deck|53. UB discard draw (7–1)
+8 Island
+7 Swamp
+3 Refute
+3 Stab
+2 Eaten Alive
+2 Lightshell Duo
+2 Micromancer
+1 Arcane Epiphany
+1 Brineborn Cutthroat
+1 Burglar Rat
+1 Dismal Backwater
+1 Dreadwing Scavenger
+1 Faebloom Trick
+1 Fleeting Distraction
+1 Hungry Ghoul
+1 Imprisoned in the Moon
+1 Mischievous Mystic
+1 Reassembling Skeleton
+1 Soulstone Sanctuary
+1 Tolarian Terror
+
+deck|54. UR spells spells cast (7–1)
+9 Island
+8 Mountain
+2 Balmor, Battlemage Captain
+2 Burst Lightning
+2 Elementalist Adept
+2 Refute
+2 Think Twice
+1 Arcane Epiphany
+1 Battlesong Berserker
+1 Bigfin Bouncer
+1 Curator of Destinies
+1 Essence Scatter
+1 Faebloom Trick
+1 Fleeting Distraction
+1 Heartfire Immolator
+1 Kiora, the Rising Tide
+1 Lightshell Duo
+1 Micromancer
+1 Searslicer Goblin
+1 Spectral Sailor
+
+deck|55. WB lifegain etb (7–1)
+8 Plains
+6 Swamp
+2 Cat Collector
+2 Dazzling Angel
+2 Sanguine Syphoner
+1 Ajani's Pridemate
+1 Bake into a Pie
+1 Banishing Light
+1 Burglar Rat
+1 Elenda, Saint of Dusk
+1 Evolving Wilds
+1 Exemplar of Light
+1 Felidar Savior
+1 Giada, Font of Hope
+1 Guarded Heir
+1 Hero's Downfall
+1 Inspiring Paladin
+1 Jungle Hollow
+1 Macabre Waltz
+1 Marauding Blight-Priest
+1 Mischievous Pup
+1 Scoured Barrens
+1 Stab
+1 Stromkirk Bloodthief
+1 Vengeful Bloodwitch
+
+deck|56. BG ramp big body (7–2, G)
+12 Forest
+4 Island
+3 Grow from the Ashes
+2 Bite Down
+2 Dwynen's Elite
+2 Gnarlid Colony
+2 Meteor Golem
+2 Reclamation Sage
+1 Apothecary Stomper
+1 Beast-Kin Ranger
+1 Blanchwood Armor
+1 Bushwhack
+1 Evolving Wilds
+1 Imprisoned in the Moon
+1 Quilled Greatwurm
+1 Scrawling Crawler
+1 Sphinx of Forgotten Lore
+1 Tatyova, Benthic Druid
+1 Vivien Reid
+
+deck|57. WB lifegain etb (7–1)
+9 Plains
+8 Swamp
+2 Felidar Savior
+2 Healer's Hawk
+1 Arbiter of Woe
+1 Banishing Light
+1 Burglar Rat
+1 Dazzling Angel
+1 Diregraf Ghoul
+1 Eaten Alive
+1 Exemplar of Light
+1 Helpful Hunter
+1 Infestation Sage
+1 Inspiring Paladin
+1 Joust Through
+1 Nine-Lives Familiar
+1 Ravenous Amulet
+1 Skyknight Squire
+1 Soul-Shackled Zombie
+1 Squad Rallier
+1 Stab
+1 Vampire Gourmand
+1 Zul Ashur, Lich Lord
+
+deck|58. WB lifegain dies (7–2)
+7 Plains
+7 Swamp
+3 Healer's Hawk
+2 Bloodfell Caves
+2 Burglar Rat
+2 Hungry Ghoul
+1 Bake into a Pie
+1 Banishing Light
+1 Claws Out
+1 Dazzling Angel
+1 Fake Your Own Death
+1 Heraldic Banner
+1 Infernal Vessel
+1 Involuntary Employment
+1 Joust Through
+1 Macabre Waltz
+1 Quick-Draw Katana
+1 Seeker's Folly
+1 Soul-Shackled Zombie
+1 Squad Rallier
+1 Tragic Banshee
+1 Vampire Gourmand
+1 Wind-Scarred Crag
+
+deck|59. RG big body ramp (7–1)
+6 Forest
+4 Mountain
+3 Ruby, Daring Tracker
+2 Bite Down
+2 Bushwhack
+2 Cackling Prowler
+2 Island
+2 Llanowar Elves
+2 Rugged Highlands
+1 Abrade
+1 Affectionate Indrik
+1 Ambush Wolf
+1 Burst Lightning
+1 Dragon Trainer
+1 Eager Trufflesnout
+1 Evolving Wilds
+1 Fiery Annihilation
+1 Giant Growth
+1 Gnarlid Colony
+1 Koma, World-Eater
+1 Snakeskin Veil
+1 Swiftwater Cliffs
+1 Treetop Snarespinner
+1 Wary Thespian
+
+deck|60. BR removal attack matters (7–2)
+10 Swamp
+7 Mountain
+2 Arbiter of Woe
+2 Burglar Rat
+2 Gutless Plunderer
+2 Incinerating Blast
+1 Abrade
+1 Battlesong Berserker
+1 Bloodthirsty Conqueror
+1 Burnished Hart
+1 Chandra, Flameshaper
+1 Crypt Feaster
+1 Fake Your Own Death
+1 Heraldic Banner
+1 Kellan, Planar Trailblazer
+1 Marauding Blight-Priest
+1 Reassembling Skeleton
+1 Sanguine Syphoner
+1 Vampire Gourmand
+1 Vampire Nighthawk
+1 Zombify
+
+deck|61. WR creature enters go wide (7–1)
+8 Mountain
+8 Plains
+2 Healer's Hawk
+2 Sun-Blessed Healer
+1 Authority of the Consuls
+1 Axgard Cavalry
+1 Banishing Light
+1 Cathar Commando
+1 Courageous Goblin
+1 Exemplar of Light
+1 Fleeting Flight
+1 Frenzied Goblin
+1 Goblin Boarders
+1 Goblin Surprise
+1 Helpful Hunter
+1 Heroic Reinforcements
+1 Kellan, Planar Trailblazer
+1 Make Your Move
+1 Quick-Draw Katana
+1 Resolute Reinforcements
+1 Squad Rallier
+1 Swiftblade Vindicator
+1 Vanguard Seraph
+1 Wind-Scarred Crag
+
+deck|62. WG counters creature enters (7–0)
+6 Plains
+5 Forest
+3 Inspiring Paladin
+2 Blossoming Sands
+2 Bushwhack
+2 Youthful Valkyrie
+1 Angel of Finality
+1 Ashroot Animist
+1 Banishing Light
+1 Bite Down
+1 Celestial Armor
+1 Condemn
+1 Elvish Regrower
+1 Exemplar of Light
+1 Goldvein Pick
+1 Helpful Hunter
+1 Luminous Rebuke
+1 Mild-Mannered Librarian
+1 Mountain
+1 Needletooth Pack
+1 Quilled Greatwurm
+1 Rugged Highlands
+1 Secluded Courtyard
+1 Snakeskin Veil
+1 Sun-Blessed Healer
+1 Wind-Scarred Crag
+
+deck|63. WR burn face attack (7–2)
+8 Mountain
+8 Plains
+2 Abrade
+2 Battlesong Berserker
+2 Burst Lightning
+1 Arahbo, the First Fang
+1 Banishing Light
+1 Cathar Commando
+1 Courageous Goblin
+1 Dragon Trainer
+1 Drakuseth, Maw of Flames
+1 Goblin Boarders
+1 Goldvein Pick
+1 Gorehorn Raider
+1 Healer's Hawk
+1 Helpful Hunter
+1 Heroic Reinforcements
+1 Krenko, Mob Boss
+1 Make Your Move
+1 Searslicer Goblin
+1 Skyknight Squire
+1 Squad Rallier
+1 Wind-Scarred Crag
+
+deck|64. UR spells cast spells (7–2)
+9 Mountain
+8 Island
+2 Balmor, Battlemage Captain
+2 Burst Lightning
+2 Fiery Annihilation
+2 Goblin Surprise
+2 Kellan, Planar Trailblazer
+1 Battlesong Berserker
+1 Bigfin Bouncer
+1 Brazen Scourge
+1 Courageous Goblin
+1 Faebloom Trick
+1 Flamewake Phoenix
+1 Gorehorn Raider
+1 Krenko, Mob Boss
+1 Micromancer
+1 Skyship Buccaneer
+1 Slumbering Cerberus
+1 Thrill of Possibility
+1 Twinflame Tyrant
+
+deck|65. UB draw discard (7–2)
+7 Island
+7 Swamp
+2 Lightshell Duo
+2 Pilfer
+1 Abyssal Harvester
+1 Dismal Backwater
+1 Dreadwing Scavenger
+1 Eaten Alive
+1 Elementalist Adept
+1 Erudite Wizard
+1 Hero's Downfall
+1 Hungry Ghoul
+1 Icewind Elemental
+1 Infestation Sage
+1 Inspiration from Beyond
+1 Kykar, Zephyr Awakener
+1 Macabre Waltz
+1 Micromancer
+1 Plains
+1 Soul-Shackled Zombie
+1 Spectral Sailor
+1 Strix Lookout
+1 Think Twice
+1 Tragic Banshee
+1 Tranquil Cove
+1 Witness Protection
+
+deck|66. BG morbid dies (7–2)
+8 Forest
+8 Swamp
+2 Stab
+2 Treetop Snarespinner
+1 Affectionate Indrik
+1 Arbiter of Woe
+1 Beast-Kin Ranger
+1 Billowing Shriekmass
+1 Bite Down
+1 Burglar Rat
+1 Bushwhack
+1 Dwynen's Elite
+1 Eaten Alive
+1 Elfsworn Giant
+1 Elvish Archdruid
+1 Elvish Regrower
+1 Evolving Wilds
+1 Garruk's Uprising
+1 Lathril, Blade of the Elves
+1 Macabre Waltz
+1 Painful Quandary
+1 Stromkirk Bloodthief
+1 Wary Thespian
+1 Wildwood Scourge
+
+deck|67. BR removal attack matters (7–2)
+6 Mountain
+6 Swamp
+3 Infestation Sage
+2 Burst Lightning
+2 Micromancer
+1 Arbiter of Woe
+1 Battlesong Berserker
+1 Bloodfell Caves
+1 Burglar Rat
+1 Campus Guide
+1 Dismal Backwater
+1 Essence Scatter
+1 Evolving Wilds
+1 Fiery Annihilation
+1 Firespitter Whelp
+1 Goblin Surprise
+1 Goldvein Pick
+1 Gorehorn Raider
+1 Heartfire Immolator
+1 Infernal Vessel
+1 Island
+1 Perforating Artist
+1 Searslicer Goblin
+1 Stab
+1 Swiftwater Cliffs
+1 Vampire Soulcaller
+
+deck|68. UG landfall ramp (7–0)
+8 Island
+7 Forest
+2 Essence Scatter
+2 Lightshell Duo
+2 Think Twice
+2 Thornwood Falls
+2 Tolarian Terror
+2 Wary Thespian
+1 Arcane Epiphany
+1 Archmage of Runes
+1 Bushwhack
+1 Curator of Destinies
+1 Drake Hatcher
+1 Faebloom Trick
+1 Genesis Wave
+1 Llanowar Elves
+1 Run Away Together
+1 Spectral Sailor
+1 Sphinx of Forgotten Lore
+1 Strix Lookout
+1 Zimone, Paradox Sculptor
+
+deck|69. RG big body power4 (7–2)
+7 Mountain
+6 Forest
+2 Bushwhack
+2 Dragon Trainer
+1 Apothecary Stomper
+1 Banishing Light
+1 Beast-Kin Ranger
+1 Blossoming Sands
+1 Burst Lightning
+1 Cackling Prowler
+1 Courageous Goblin
+1 Etali, Primal Storm
+1 Evolving Wilds
+1 Felidar Savior
+1 Fiery Annihilation
+1 Goblin Boarders
+1 Goldvein Pick
+1 Heartfire Immolator
+1 Plains
+1 Reclamation Sage
+1 Ruby, Daring Tracker
+1 Searslicer Goblin
+1 Slumbering Cerberus
+1 Snakeskin Veil
+1 Thrill of Possibility
+1 Vivien Reid
+1 Wind-Scarred Crag
+
+deck|70. UB discard threshold (7–1)
+8 Island
+8 Swamp
+4 Dreadwing Scavenger
+2 Bake into a Pie
+2 Burglar Rat
+2 Stab
+1 Bigfin Bouncer
+1 Clinquant Skymage
+1 Consuming Aberration
+1 Curator of Destinies
+1 Dismal Backwater
+1 Eaten Alive
+1 Goldvein Pick
+1 Grappling Kraken
+1 Hero's Downfall
+1 Infernal Vessel
+1 Marauding Blight-Priest
+1 Refute
+1 Rune-Sealed Wall
+1 Sanguine Syphoner
+
+deck|71. WU evasive saboteur (7–2)
+8 Island
+7 Plains
+2 Essence Scatter
+2 Evolving Wilds
+2 Strix Lookout
+2 Think Twice
+1 Curator of Destinies
+1 Dazzling Angel
+1 Empyrean Eagle
+1 Fleeting Distraction
+1 Fleeting Flight
+1 Guarded Heir
+1 Healer's Hawk
+1 Helpful Hunter
+1 Kykar, Zephyr Awakener
+1 Luminous Rebuke
+1 Make Your Move
+1 Mischievous Mystic
+1 Prideful Parent
+1 Skyknight Squire
+1 Squad Rallier
+1 Uncharted Voyage
+1 Youthful Valkyrie
+
+deck|72. WU draw evasive (7–2)
+8 Island
+8 Plains
+2 Banishing Light
+2 Bigfin Bouncer
+2 Helpful Hunter
+2 Strix Lookout
+2 Uncharted Voyage
+1 Cathar Commando
+1 Crystal Barricade
+1 Dazzling Angel
+1 Empyrean Eagle
+1 Exemplar of Light
+1 Faebloom Trick
+1 Fleeting Distraction
+1 Icewind Elemental
+1 Mocking Sprite
+1 Run Away Together
+1 Skyship Buccaneer
+1 Tranquil Cove
+1 Vanguard Seraph
+1 Youthful Valkyrie
+
+deck|73. UB discard draw (7–1)
+8 Island
+7 Swamp
+3 Lightshell Duo
+3 Refute
+2 Burglar Rat
+2 Dismal Backwater
+2 Faebloom Trick
+2 Pilfer
+1 Bake into a Pie
+1 Curator of Destinies
+1 Fake Your Own Death
+1 Infernal Vessel
+1 Infestation Sage
+1 Mischievous Mystic
+1 Seeker's Folly
+1 Self-Reflection
+1 Spectral Sailor
+1 Think Twice
+1 Tolarian Terror
+
+deck|74. UR spells spells cast (7–2, U)
+10 Island
+5 Mountain
+2 Faebloom Trick
+2 Icewind Elemental
+2 Strix Lookout
+2 Think Twice
+2 Tolarian Terror
+1 Arcane Epiphany
+1 Bigfin Bouncer
+1 Burst Lightning
+1 Curator of Destinies
+1 Drake Hatcher
+1 Essence Scatter
+1 Heartfire Immolator
+1 Mischievous Mystic
+1 Mocking Sprite
+1 Refute
+1 Spectral Sailor
+1 Sphinx of Forgotten Lore
+1 Swiftwater Cliffs
+1 Uncharted Voyage
+1 Witness Protection
+
+deck|75. WB lifegain etb (7–2)
+8 Plains
+8 Swamp
+2 Gutless Plunderer
+2 Stab
+2 Vanguard Seraph
+1 Angel of Finality
+1 Burglar Rat
+1 Cat Collector
+1 Celestial Armor
+1 Dauntless Veteran
+1 Dazzling Angel
+1 Exemplar of Light
+1 Fake Your Own Death
+1 Fleeting Flight
+1 Giada, Font of Hope
+1 Inspiring Paladin
+1 Make Your Move
+1 Marauding Blight-Priest
+1 Prideful Parent
+1 Sanguine Syphoner
+1 Savannah Lions
+1 Soul-Shackled Zombie
+1 Youthful Valkyrie
+
+deck|76. BG ramp big body (7–2, G)
+10 Forest
+6 Island
+3 Bite Down
+3 Gnarlid Colony
+2 Ambush Wolf
+1 Affectionate Indrik
+1 Apothecary Stomper
+1 Cackling Prowler
+1 Elvish Regrower
+1 Felling Blow
+1 Garruk's Uprising
+1 Grappling Kraken
+1 Juggernaut
+1 Koma, World-Eater
+1 Llanowar Elves
+1 Nessian Hornbeetle
+1 Sylvan Scavenging
+1 Thornwood Falls
+1 Treetop Snarespinner
+1 Wary Thespian
+1 Wildwood Scourge
+
+deck|77. WB lifegain etb (7–2)
+6 Plains
+6 Swamp
+3 Cat Collector
+3 Hare Apparent
+2 Fiendish Panda
+2 Marauding Blight-Priest
+2 Prideful Parent
+2 Stab
+1 Ajani's Pridemate
+1 Alesha, Who Laughs at Fate
+1 Arahbo, the First Fang
+1 Banishing Light
+1 Bloodfell Caves
+1 Bloodthirsty Conqueror
+1 Evolving Wilds
+1 Helpful Hunter
+1 Hero's Downfall
+1 Luminous Rebuke
+1 Make Your Move
+1 Mountain
+1 Scoured Barrens
+1 Wind-Scarred Crag
+
+deck|78. WB lifegain dies (7–2)
+8 Plains
+8 Swamp
+2 Eaten Alive
+2 Hungry Ghoul
+2 Infestation Sage
+2 Vanguard Seraph
+1 Dazzling Angel
+1 Fake Your Own Death
+1 Felidar Savior
+1 Giada, Font of Hope
+1 Healer's Hawk
+1 Helpful Hunter
+1 Joust Through
+1 Leyline Axe
+1 Marauding Blight-Priest
+1 Pilfer
+1 Solemn Simulacrum
+1 Soulstone Sanctuary
+1 Squad Rallier
+1 Sun-Blessed Healer
+1 Vampire Nighthawk
+1 Zul Ashur, Lich Lord
+
+deck|79. RG big body ramp (7–2)
+8 Forest
+7 Mountain
+3 Ambush Wolf
+2 Courageous Goblin
+2 Heraldic Banner
+1 Affectionate Indrik
+1 Bite Down
+1 Bulk Up
+1 Burst Lightning
+1 Bushwhack
+1 Eager Trufflesnout
+1 Felling Blow
+1 Frenzied Goblin
+1 Goldvein Pick
+1 Llanowar Elves
+1 Mild-Mannered Librarian
+1 Nessian Hornbeetle
+1 Quakestrider Ceratops
+1 Rogue's Passage
+1 Slumbering Cerberus
+1 Sylvan Scavenging
+1 Treetop Snarespinner
+1 Twinflame Tyrant
+
+deck|80. BR removal attack matters (7–2)
+8 Mountain
+8 Swamp
+4 Courageous Goblin
+2 Abrade
+2 Burglar Rat
+2 Infestation Sage
+2 Pilfer
+2 Stab
+2 Vampire Gourmand
+1 Bloodthirsty Conqueror
+1 Fake Your Own Death
+1 Goblin Surprise
+1 Gorehorn Raider
+1 Hero's Downfall
+1 Involuntary Employment
+1 Kellan, Planar Trailblazer
+1 Marauding Blight-Priest
+
+deck|81. WR creature enters go wide (7–0)
+9 Plains
+7 Mountain
+4 Luminous Rebuke
+2 Cathar Commando
+2 Dazzling Angel
+2 Felidar Savior
+2 Fiery Annihilation
+1 Axgard Cavalry
+1 Battlesong Berserker
+1 Burst Lightning
+1 Cat Collector
+1 Courageous Goblin
+1 Healer's Hawk
+1 Helpful Hunter
+1 Inspiring Paladin
+1 Quick-Draw Katana
+1 Sower of Chaos
+1 Sun-Blessed Healer
+1 Wind-Scarred Crag
+
+deck|82. WG counters creature enters (7–2)
+8 Forest
+7 Plains
+3 Gnarlid Colony
+2 Apothecary Stomper
+2 Armasaur Guide
+2 Bite Down
+2 Blossoming Sands
+2 Llanowar Elves
+2 Make Your Move
+2 Treetop Snarespinner
+1 Anthem of Champions
+1 Banishing Light
+1 Cathar Commando
+1 Felidar Savior
+1 Good-Fortune Unicorn
+1 Scavenging Ooze
+1 Sylvan Scavenging
+1 Wildwood Scourge
+
+deck|83. WR burn face attack (7–2)
+8 Mountain
+8 Plains
+3 Dazzling Angel
+2 Burst Lightning
+2 Felidar Savior
+2 Gorehorn Raider
+1 Axgard Cavalry
+1 Battlesong Berserker
+1 Cathar Commando
+1 Celestial Armor
+1 Evolving Wilds
+1 Fleeting Flight
+1 Giada, Font of Hope
+1 Goblin Boarders
+1 Goldvein Pick
+1 Healer's Hawk
+1 Incinerating Blast
+1 Involuntary Employment
+1 Luminous Rebuke
+1 Searslicer Goblin
+1 Slumbering Cerberus
+
+deck|84. UR spells cast spells (7–1)
+9 Island
+8 Mountain
+3 Abrade
+3 Think Twice
+2 Burst Lightning
+1 Balmor, Battlemage Captain
+1 Bigfin Bouncer
+1 Crackling Cyclops
+1 Essence Scatter
+1 Faebloom Trick
+1 Heartfire Immolator
+1 Micromancer
+1 Mocking Sprite
+1 Niv-Mizzet, Visionary
+1 Refute
+1 Seismic Rupture
+1 Skyship Buccaneer
+1 Slagstorm
+1 Sphinx of Forgotten Lore
+1 Uncharted Voyage
+
+deck|85. UB draw discard (7–1)
+8 Swamp
+6 Island
+3 Bigfin Bouncer
+3 Strix Lookout
+2 Bake into a Pie
+2 Tranquil Cove
+2 Vampire Soulcaller
+1 Banishing Light
+1 Clinquant Skymage
+1 Curator of Destinies
+1 Dismal Backwater
+1 Eaten Alive
+1 Faebloom Trick
+1 Hungry Ghoul
+1 Kykar, Zephyr Awakener
+1 Plains
+1 Refute
+1 Scrawling Crawler
+1 Spectral Sailor
+1 Stab
+1 Stromkirk Bloodthief
+
+deck|86. BG morbid dies (7–0)
+8 Forest
+7 Swamp
+2 Bake into a Pie
+2 Beast-Kin Ranger
+2 Gnarlid Colony
+2 Wary Thespian
+1 Apothecary Stomper
+1 Bite Down
+1 Burglar Rat
+1 Eager Trufflesnout
+1 Eaten Alive
+1 Elvish Regrower
+1 Gutless Plunderer
+1 Hero's Downfall
+1 Juggernaut
+1 Jungle Hollow
+1 Llanowar Elves
+1 Macabre Waltz
+1 Nessian Hornbeetle
+1 Spinner of Souls
+1 Stab
+1 Vivien Reid
+1 Wardens of the Cycle
+
+deck|87. BR removal attack matters (7–2)
+8 Swamp
+7 Mountain
+2 Arbiter of Woe
+2 Goblin Boarders
+2 Hungry Ghoul
+2 Stab
+1 Abyssal Harvester
+1 Battlesong Berserker
+1 Bloodfell Caves
+1 Burglar Rat
+1 Burst Lightning
+1 Eaten Alive
+1 Evolving Wilds
+1 Gorehorn Raider
+1 Heraldic Banner
+1 Infestation Sage
+1 Involuntary Employment
+1 Krenko, Mob Boss
+1 Liliana, Dreadhorde General
+1 Phyrexian Arena
+1 Quick-Draw Katana
+1 Searslicer Goblin
+1 Vampire Nighthawk
+
+deck|88. UG landfall ramp (7–2)
+6 Forest
+6 Island
+2 Bushwhack
+2 Kykar, Zephyr Awakener
+2 Plains
+2 Witness Protection
+1 Bigfin Bouncer
+1 Blossoming Sands
+1 Campus Guide
+1 Essence Scatter
+1 Evolving Wilds
+1 Faebloom Trick
+1 High Fae Trickster
+1 Kaito, Cunning Infiltrator
+1 Koma, World-Eater
+1 Llanowar Elves
+1 Luminous Rebuke
+1 Mild-Mannered Librarian
+1 Rune-Sealed Wall
+1 Snakeskin Veil
+1 Spectral Sailor
+1 Spinner of Souls
+1 Strix Lookout
+1 Sylvan Scavenging
+1 Think Twice
+1 Tranquil Cove
+
+deck|89. RG big body power4 (7–2)
+8 Forest
+8 Mountain
+2 Cackling Prowler
+1 Bite Down
+1 Brazen Scourge
+1 Burst Lightning
+1 Dragon Trainer
+1 Eager Trufflesnout
+1 Etali, Primal Storm
+1 Fanatical Firebrand
+1 Felling Blow
+1 Fiery Annihilation
+1 Flamewake Phoenix
+1 Garruk's Uprising
+1 Giant Growth
+1 Gnarlid Colony
+1 Heartfire Immolator
+1 Incinerating Blast
+1 Leyline Axe
+1 Ruby, Daring Tracker
+1 Rugged Highlands
+1 Slumbering Cerberus
+1 Sower of Chaos
+1 Strongbox Raider
+1 Wary Thespian
+
+deck|90. UB discard threshold (7–2)
+8 Island
+8 Swamp
+4 Bigfin Bouncer
+2 Dreadwing Scavenger
+2 Fake Your Own Death
+2 Skyship Buccaneer
+2 Stab
+1 Arbiter of Woe
+1 Blasphemous Edict
+1 Burglar Rat
+1 Dismal Backwater
+1 Eaten Alive
+1 Gutless Plunderer
+1 Hungry Ghoul
+1 Liliana, Dreadhorde General
+1 Micromancer
+1 Pilfer
+1 Soul-Shackled Zombie
+1 Vampire Gourmand
+
+deck|91. WU evasive saboteur (7–1)
+8 Plains
+7 Island
+2 Banishing Light
+2 Bigfin Bouncer
+2 Hare Apparent
+2 Healer's Hawk
+2 Inspiring Paladin
+2 Tranquil Cove
+2 Vanguard Seraph
+1 Curator of Destinies
+1 Dazzling Angel
+1 Felidar Savior
+1 Fleeting Flight
+1 Helpful Hunter
+1 Icewind Elemental
+1 Luminous Rebuke
+1 Make Your Move
+1 Skyship Buccaneer
+1 Squad Rallier
+1 Sun-Blessed Healer
+
+deck|92. WU draw evasive (7–1)
+9 Island
+7 Plains
+3 Bigfin Bouncer
+3 Essence Scatter
+2 Arcane Epiphany
+2 Felidar Savior
+2 Helpful Hunter
+2 Spectral Sailor
+1 Angel of Finality
+1 Cathar Commando
+1 Extravagant Replication
+1 Guarded Heir
+1 Joust Through
+1 Kykar, Zephyr Awakener
+1 Refute
+1 Run Away Together
+1 Think Twice
+1 Tolarian Terror
+
+deck|93. UB discard draw (7–0)
+8 Swamp
+7 Island
+3 Stab
+3 Vampire Gourmand
+2 Bake into a Pie
+2 Dismal Backwater
+2 Icewind Elemental
+2 Mischievous Mystic
+1 Arcane Epiphany
+1 Bigfin Bouncer
+1 Burglar Rat
+1 Eaten Alive
+1 Fleeting Distraction
+1 Gutless Plunderer
+1 High Fae Trickster
+1 Refute
+1 Rune-Scarred Demon
+1 Spectral Sailor
+1 Vampire Nighthawk
+
+deck|94. UR spells spells cast (7–1, U)
+9 Island
+6 Mountain
+2 Cephalid Inkmage
+2 Fleeting Distraction
+2 Lightshell Duo
+2 Skyship Buccaneer
+2 Strix Lookout
+2 Witness Protection
+1 Arcane Epiphany
+1 Archmage of Runes
+1 Balmor, Battlemage Captain
+1 Drake Hatcher
+1 Elementalist Adept
+1 Heartfire Immolator
+1 Heraldic Banner
+1 Kaito, Cunning Infiltrator
+1 Rogue's Passage
+1 Sure Strike
+1 Swiftwater Cliffs
+1 Think Twice
+1 Uncharted Voyage
+
+deck|95. WB lifegain etb (7–2)
+8 Swamp
+7 Plains
+2 Diregraf Ghoul
+2 Gutless Plunderer
+2 Scoured Barrens
+1 Burglar Rat
+1 Divine Resilience
+1 Elenda, Saint of Dusk
+1 Giada, Font of Hope
+1 Healer's Hawk
+1 Helpful Hunter
+1 Hero's Downfall
+1 Leyline Axe
+1 Luminous Rebuke
+1 Macabre Waltz
+1 Marauding Blight-Priest
+1 Prideful Parent
+1 Ravenous Amulet
+1 Serra Angel
+1 Stab
+1 Stroke of Midnight
+1 Stromkirk Bloodthief
+1 Vanguard Seraph
+1 Zul Ashur, Lich Lord
+
+deck|96. BG ramp big body (7–2, G)
+16 Forest
+4 Beast-Kin Ranger
+2 Bushwhack
+2 Dwynen's Elite
+2 Elvish Regrower
+1 Banner of Kinship
+1 Bite Down
+1 Blanchwood Armor
+1 Cackling Prowler
+1 Elfsworn Giant
+1 Elvish Archdruid
+1 Felling Blow
+1 Giant Growth
+1 Heraldic Banner
+1 Loot, Exuberant Explorer
+1 Snakeskin Veil
+1 Solemn Simulacrum
+1 Spinner of Souls
+1 Wary Thespian
+
+deck|97. WB lifegain etb (7–1)
+9 Plains
+8 Swamp
+3 Dazzling Angel
+2 Banishing Light
+2 Burglar Rat
+2 Vanguard Seraph
+1 Armasaur Guide
+1 Bloodthirsty Conqueror
+1 Cathar Commando
+1 Goldvein Pick
+1 Helpful Hunter
+1 Macabre Waltz
+1 Mischievous Pup
+1 Serra Angel
+1 Solemn Simulacrum
+1 Squad Rallier
+1 Stab
+1 Tinybones, Bauble Burglar
+1 Tragic Banshee
+1 Youthful Valkyrie
+
+deck|98. WB lifegain dies (7–0)
+9 Swamp
+7 Plains
+3 Bake into a Pie
+2 Cat Collector
+2 Healer's Hawk
+2 Tragic Banshee
+1 Ajani, Caller of the Pride
+1 Angel of Finality
+1 Banishing Light
+1 Bloodthirsty Conqueror
+1 Burglar Rat
+1 Fiendish Panda
+1 Guarded Heir
+1 Hungry Ghoul
+1 Infestation Sage
+1 Marauding Blight-Priest
+1 Sanguine Syphoner
+1 Scoured Barrens
+1 Stab
+1 Vampire Gourmand
+1 Zul Ashur, Lich Lord
+
+deck|99. RG big body ramp (7–2)
+9 Forest
+8 Mountain
+2 Beast-Kin Ranger
+2 Gnarlid Colony
+2 Treetop Snarespinner
+2 Wary Thespian
+1 Ambush Wolf
+1 Apothecary Stomper
+1 Ashroot Animist
+1 Cackling Prowler
+1 Courageous Goblin
+1 Elvish Regrower
+1 Felling Blow
+1 Goblin Boarders
+1 Gorehorn Raider
+1 Llanowar Elves
+1 Mild-Mannered Librarian
+1 Needletooth Pack
+1 Ruby, Daring Tracker
+1 Slumbering Cerberus
+1 Snakeskin Veil
+
+deck|100. BR removal attack matters (7–2)
+9 Swamp
+8 Mountain
+2 Hungry Ghoul
+2 Involuntary Employment
+1 Bake into a Pie
+1 Battlesong Berserker
+1 Burst Lightning
+1 Courageous Goblin
+1 Goblin Boarders
+1 Gorehorn Raider
+1 Heartfire Immolator
+1 Hero's Downfall
+1 Incinerating Blast
+1 Infestation Sage
+1 Marauding Blight-Priest
+1 Perforating Artist
+1 Rune-Scarred Demon
+1 Sanguine Syphoner
+1 Searslicer Goblin
+1 Stab
+1 Thrill of Possibility
+1 Vampire Gourmand
+1 Zul Ashur, Lich Lord

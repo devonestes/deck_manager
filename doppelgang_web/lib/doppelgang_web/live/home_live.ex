@@ -13,7 +13,10 @@ defmodule DoppelgangWeb.HomeLive do
        cubes: for(c <- Doppelgang.Environment.all(), do: {c, DraftSession.ready(c)}),
        decks: names,
        mine: "WG",
-       theirs: "UR"
+       theirs: "UR",
+       trophies: Enum.map(Doppelgang.TrophyDecks.list("fdn"), &elem(&1, 0)),
+       my_trophy: "random",
+       bot_trophy: "random"
      )}
   end
 
@@ -50,6 +53,31 @@ defmodule DoppelgangWeb.HomeLive do
           <button phx-click="go" phx-value-to="/game">
             {if GameSession.result(@game), do: "See your last game", else: "Continue your game"} against {@game.bot_name}
           </button>
+        </div>
+        <div :if={@trophies != []} class="panel col">
+          <h2>Trophy deck game</h2>
+          <span class="mute">
+            Foundations decks top 17lands players drafted to 7 wins (data from 17lands.com, CC BY 4.0)
+          </span>
+          <form phx-change="pick_trophy" phx-submit="trophy" class="col">
+            <label>
+              You play
+              <select name="mine">
+                <option value="random" selected={@my_trophy == "random"}>A random trophy deck</option>
+                <option :for={n <- @trophies} selected={n == @my_trophy}>{n}</option>
+              </select>
+            </label>
+            <label>
+              The bot plays
+              <select name="theirs">
+                <option value="random" selected={@bot_trophy == "random"}>
+                  A random trophy deck
+                </option>
+                <option :for={n <- @trophies} selected={n == @bot_trophy}>{n}</option>
+              </select>
+            </label>
+            <button>Play</button>
+          </form>
         </div>
         <div class="panel col">
           <h2>Quick game with constructed decks</h2>
@@ -88,6 +116,20 @@ defmodule DoppelgangWeb.HomeLive do
     {:noreply, push_navigate(socket, to: "/draft")}
   end
 
+  def handle_event("pick_trophy", %{"mine" => m, "theirs" => t}, socket),
+    do: {:noreply, assign(socket, my_trophy: m, bot_trophy: t)}
+
+  def handle_event("trophy", %{"mine" => m, "theirs" => t}, socket) do
+    {my_name, mine} = trophy(m)
+    {bot_name, theirs} = trophy(t)
+    name = "the bot with trophy deck #{bot_name}"
+    opts = DoppelgangWeb.Bots.play_opts(:fdn)
+    game = GameSession.new(mine, theirs, name, :erlang.unique_integer([:positive]), opts)
+    Store.put(:game, game)
+    Store.put(:rematch, {mine, theirs, name, opts})
+    {:noreply, socket |> put_flash(:info, "You play #{my_name}") |> push_navigate(to: "/game")}
+  end
+
   def handle_event("pick", %{"mine" => m, "theirs" => t}, socket),
     do: {:noreply, assign(socket, mine: m, theirs: t)}
 
@@ -104,4 +146,8 @@ defmodule DoppelgangWeb.HomeLive do
     Store.put(:rematch, {Doppelgang.Decks.get(m), Doppelgang.Decks.get(t), "the #{t} bot"})
     {:noreply, push_navigate(socket, to: "/game")}
   end
+
+  # A trophy deck by name, or a random one: `{name, cards}`.
+  defp trophy("random"), do: Enum.random(Doppelgang.TrophyDecks.list("fdn"))
+  defp trophy(name), do: {name, Doppelgang.TrophyDecks.get("fdn", name)}
 end
