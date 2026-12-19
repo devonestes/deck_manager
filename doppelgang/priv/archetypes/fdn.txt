@@ -1,0 +1,36 @@
+# The owner's description of Foundations' archetypes; `mix doppelgang.archetypes fdn --check` reads it.
+# Same format as on_a_stick.txt. WU, WB, WR and WG are not described (earlier data suggested
+# WU fliers, WB life gain, WR go-wide attack, WG counters: unconfirmed, so left out).
+#
+# The key mechanics the owner named are not themes the finder reads; they are checked on the
+# 17Lands decks by `mix doppelgang.archetype_model train FDN` (Doppelgang.Mechanics):
+#   UB graveyard and threshold, BR raid, RG power 4 or greater, UR spells cast,
+#   BG morbid, UG landfall and ramp.
+
+# Control that cares about the graveyard and threshold.
+pair: UB
+themes: graveyard delirium
+plan: control
+
+# Aggressive, attacking; raid is the key mechanic.
+pair: BR
+themes: attack
+plan: aggro
+
+# Creatures with power 4 or greater: midrange stompy.
+pair: RG
+plan: midrange
+
+# Spells.
+pair: UR
+themes: spells
+
+# Midrange that cares about creatures dying; morbid is the key mechanic.
+pair: BG
+themes: dies sacrifice
+plan: midrange
+
+# Ramp, sometimes landfall.
+pair: UG
+themes: landfall
+plan: ramp
