@@ -99,6 +99,17 @@ defmodule Doppelgang.Turn do
     end
   end
 
+  @doc """
+  723.1: the turn ends: the current phase or step ends at once, creatures leave combat,
+  and the game goes to the cleanup step; abilities that triggered earlier don't go on the
+  stack.
+  """
+  def end_the_turn(%State{} = s) do
+    s = Combat.remove_from_combat(s)
+    s = Enum.reduce(s.order, s, fn p, s -> State.update_player(s, p, &%{&1 | mana: %{}}) end)
+    enter(%{s | triggered: [], trigger_mark: s.event_count}, :cleanup)
+  end
+
   # 707.2: copy effects that last until now end; each copy is its own card again.
   defp end_copies(s, until) do
     if Enum.any?(s.battlefield, &(&1.copy_until == until)) do
@@ -152,7 +163,15 @@ defmodule Doppelgang.Turn do
            else: object
       end
 
-    end_step(%{s | battlefield: battlefield})
+    # 603.2: "whenever equipped creature becomes untapped".
+    untapped =
+      for {before, after_} <- Enum.zip(s.battlefield, battlefield),
+          before.tapped and not after_.tapped,
+          do: before.id
+
+    untapped
+    |> Enum.reduce(%{s | battlefield: battlefield}, &State.event(&2, {:becomes_untapped, &1}))
+    |> end_step()
   end
 
   # 504.1: the active player draws. 103.8a: in a two-player game the starting
@@ -179,9 +198,10 @@ defmodule Doppelgang.Turn do
 
   # 514.1: the active player discards down to their maximum hand size (402.2: seven).
   defp start(s, :cleanup) do
-    if length(State.hand(s, s.active)) > 7,
-      do: %{s | pending: {:discard, s.active}},
-      else: finish_cleanup(s)
+    if length(State.hand(s, s.active)) > 7 and
+         not State.player_has?(s, s.active, :no_max_hand_size),
+       do: %{s | pending: {:discard, s.active}},
+       else: finish_cleanup(s)
   end
 
   # 714.3b: as the active player's precombat main phase begins, they put a lore counter on
@@ -290,6 +310,7 @@ defmodule Doppelgang.Turn do
     # same moment, for the same reason: nothing has seen it as itself yet.
     copy = Enum.find(s.battlefield, &(&1.copy_choice != nil))
     colour = Enum.find(s.battlefield, &(&1.colour == nil and &1.card.choose_colour))
+    type = Enum.find(s.battlefield, &(&1.chosen_type == nil and &1.card.choose_type))
     shock = Enum.find(s.battlefield, &(&1.pay_life_or_tap != nil))
 
     cond do
@@ -298,6 +319,9 @@ defmodule Doppelgang.Turn do
 
       colour ->
         %{s | pending: {:choose_colour, colour.controller, colour.id, p}, priority: nil}
+
+      type ->
+        %{s | pending: {:choose_type, type.controller, type.id, p}, priority: nil}
 
       shock == nil ->
         after_choices(s, p)
@@ -550,22 +574,27 @@ defmodule Doppelgang.Turn do
       for p <- s.order,
           player = State.player(s, p),
           player.life <= 0 or player.drew_from_empty or player.lost,
+          not State.player_has?(s, p, :cant_lose),
           do: {p, loss(player)}
 
-    case losers do
-      [] ->
+    lost = Enum.map(losers, &elem(&1, 0))
+
+    winner =
+      case s.order -- lost do
+        [winner] when lost != [] -> winner
+        _ -> nil
+      end
+
+    cond do
+      losers == [] ->
         s
 
-      _ ->
+      # 104.2a: a player who can't win doesn't, so the game goes on until the effect ends.
+      winner != nil and State.cant_win?(s, winner) ->
+        s
+
+      true ->
         s = Enum.reduce(losers, s, fn {p, reason}, s -> State.event(s, {:loses, p, reason}) end)
-        lost = Enum.map(losers, &elem(&1, 0))
-
-        winner =
-          case s.order -- lost do
-            [winner] -> winner
-            [] -> nil
-          end
-
         result = %{winner: winner, losers: Map.new(losers), turn: s.turn}
         %{s | priority: nil, result: result}
     end

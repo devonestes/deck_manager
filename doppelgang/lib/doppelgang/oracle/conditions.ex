@@ -21,13 +21,14 @@ defmodule Doppelgang.Oracle.Conditions do
                  | mana-symbols "was spent to cast" ("it" | "~")
                  | "an opponent has" N "or less life"
                  | "an opponent lost" N "or more life this turn"
+                 | "your life total is" ("greater than" | "at least" N "greater than") "your starting life total"
                  | event "this turn"     (`Doppelgang.Oracle.Trigger.happened/1`)
                  | "X is" N "or more"
                  | ("its" | "~'s") ("offspring" | "squad" | "sneak") "cost was paid"
                  | "~ is attached to" object
                  | ("the" | "that") "creature had power" N "or greater"
                  | "the exiled card is" ("a" | "an") type "card"
-                 | "~ doesn't have" keyword | "~ is" colour | "~ is" ("tapped" | "untapped" | "saddled") | "saddled"
+                 | "~ doesn't have" keyword | "~ is" colour | "~ is" ("a" | "an") subtype | "~ is" ("tapped" | "untapped" | "saddled") | "saddled"
                  | a fixed phrase ("you're the monarch", "it's your turn", ...)
 
   `read/1` gives the term `Doppelgang.Condition.holds?/4` checks (see there),
@@ -146,12 +147,32 @@ defmodule Doppelgang.Oracle.Conditions do
        when a in ["a", "an"],
        do: {:ok, {:exiled_is, type}, rest}
 
+  # "If at least one creature card was exiled this way": any card this spell or ability
+  # exiled, in exile.
+  defp clause_of([
+         {:word, "at"},
+         {:word, "least"},
+         {:number, 1},
+         {:type, type},
+         {:noun, :card},
+         {:word, "was"},
+         {:word, "exiled"},
+         {:word, "this"},
+         {:word, "way"} | rest
+       ]),
+       do: {:ok, {:exiled_any, type}, rest}
+
   # "~ doesn't have defender", "~ is blue": the source as it is.
   defp clause_of([:self, {:word, "doesn't"}, {:word, "have"}, {:keyword, k} | rest]),
     do: {:ok, {:not, {:source_has, k}}, rest}
 
   defp clause_of([:self, {:word, "is"}, {:colour, c} | rest]),
     do: {:ok, {:source_colour, c}, rest}
+
+  # "If Kellan is a Scout": the source has that subtype now.
+  defp clause_of([:self, {:word, "is"}, {:word, a}, {:subtype, s} | rest])
+       when a in ["a", "an"],
+       do: {:ok, {:source_subtype, s}, rest}
 
   defp clause_of([:self, {:word, "is"}, {:word, state} | rest]) when is_map_key(@states, state),
     do: {:ok, {:source_is, @states[state]}, rest}
@@ -273,7 +294,7 @@ defmodule Doppelgang.Oracle.Conditions do
     case Quantity.count(rest) do
       {:ok, {:graveyard_cards, types}, rest} -> {:ok, {:graveyard_at_least, n, types}, rest}
       {:ok, {:source_counters, kind}, rest} when kind != :any -> counters(kind, n, rest)
-      _ -> :error
+      _ -> on_battlefield(n, rest)
     end
   end
 
@@ -288,25 +309,17 @@ defmodule Doppelgang.Oracle.Conditions do
   end
 
   # "~ has two or more +1/+1 counters on it", "~ has no +1/+1 counters on it", "~ has a
-  # -1/-1 counter on it".
-  defp clause_of([:self, {:word, "has"} | rest]) do
-    {n, rest} =
-      case rest do
-        [{:word, "no"} | rest] -> {0, rest}
-        [{:word, "a"} | rest] -> {1, rest}
-        [{:number, n}, {:word, "or"}, {:word, "more"} | rest] when is_integer(n) -> {n, rest}
-        _ -> {nil, rest}
-      end
+  # -1/-1 counter on it"; "it had a revival counter on it", the permanent that left, as it
+  # last existed (603.10a).
+  defp clause_of([:self, {:word, "has"} | rest]), do: has_counters(rest)
+  defp clause_of([{:word, "it"}, {:word, "had"} | rest]), do: has_counters(rest)
 
-    with true <- n != nil,
-         [counter, {:word, "on"}, {:word, "it"} | rest] <- rest,
-         {:ok, kind} <- counter_kind(counter) do
-      if n == 0,
-        do: {:ok, {:not, {:counters_at_least, kind, 1}}, rest},
-        else: counters(kind, n, rest)
-    else
-      _ -> :error
-    end
+  # 205.3: "it wasn't a Demon", "it was a Zombie": a creature type of the permanent that
+  # left, as it last existed (603.10a).
+  defp clause_of([{:word, "it"}, {:word, w}, {:word, a}, {:subtype, s} | rest])
+       when w in ["was", "wasn't"] and a in ["a", "an"] do
+    term = {:is_subtype, s}
+    {:ok, if(w == "was", do: term, else: {:not, term}), rest}
   end
 
   # Opus: the mana spent on the spell that triggered the ability (601.2h).
@@ -377,6 +390,31 @@ defmodule Doppelgang.Oracle.Conditions do
        when is_integer(n),
        do: {:ok, {:opponent_lost_life_at_least, n}, rest}
 
+  # 103.4: "your life total is greater than your starting life total", "... is at least 10
+  # greater than your starting life total".
+  defp clause_of([{:word, "your"}, {:word, "life"}, {:word, "total"}, {:word, "is"} | rest]) do
+    {n, rest} =
+      case rest do
+        [{:word, "at"}, {:word, "least"}, {:number, n} | rest] when is_integer(n) -> {n, rest}
+        rest -> {1, rest}
+      end
+
+    case rest do
+      [
+        {:word, "greater"},
+        {:word, "than"},
+        {:word, "your"},
+        {:word, "starting"},
+        {:word, "life"},
+        {:word, "total"} | rest
+      ] ->
+        {:ok, {:life_above_starting, n}, rest}
+
+      _ ->
+        :error
+    end
+  end
+
   # 107.3: the X its spell was cast with ("if X is 5 or more").
   defp clause_of([
          {:number, :x},
@@ -389,6 +427,17 @@ defmodule Doppelgang.Oracle.Conditions do
        do: {:ok, {:x_at_least, n}, rest}
 
   defp clause_of(_tokens), do: :error
+
+  # "There are thirteen or more creatures on the battlefield": among every player's.
+  defp on_battlefield(n, tokens) do
+    with {:ok, %Object{determiner: nil, plural: true, qualifiers: [:on_battlefield]} = object,
+          rest} <- Object.parse(tokens),
+         {:ok, requirement} <- Object.requirement(object) do
+      {:ok, {:on_battlefield_at_least, n, requirement}, rest}
+    else
+      _ -> :error
+    end
+  end
 
   defp paid([{:word, keyword}, {:word, "cost"}, {:word, "was"}, {:word, "paid"} | rest])
        when is_map_key(@paid_costs, keyword),
@@ -431,6 +480,26 @@ defmodule Doppelgang.Oracle.Conditions do
          {:ok, requirement} <- Object.requirement(object),
          do: {:ok, requirement, rest},
          else: (_ -> :error)
+  end
+
+  defp has_counters(rest) do
+    {n, rest} =
+      case rest do
+        [{:word, "no"} | rest] -> {0, rest}
+        [{:word, "a"} | rest] -> {1, rest}
+        [{:number, n}, {:word, "or"}, {:word, "more"} | rest] when is_integer(n) -> {n, rest}
+        _ -> {nil, rest}
+      end
+
+    with true <- n != nil,
+         [counter, {:word, "on"}, {:word, "it"} | rest] <- rest,
+         {:ok, kind} <- counter_kind(counter) do
+      if n == 0,
+        do: {:ok, {:not, {:counters_at_least, kind, 1}}, rest},
+        else: counters(kind, n, rest)
+    else
+      _ -> :error
+    end
   end
 
   defp counters(kind, n, rest), do: {:ok, {:counters_at_least, kind, n}, rest}

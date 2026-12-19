@@ -7,6 +7,9 @@ defmodule Doppelgang.Oracle.Quantity do
   `Doppelgang.Oracle.Object`:
 
       quantity := N "plus" quantity | "twice" quantity
+                | "the amount of excess damage dealt to that creature this way"
+                | "your life total" | "the amount of life you gained this turn"
+                | "the total power of" object
                 | "your devotion to" colour
                 | ("~'s" | "its") "power" | "that creature's power" | "its toughness"
                 | "its mana value" | "the total mana value of those cards" (just milled)
@@ -17,8 +20,11 @@ defmodule Doppelgang.Oracle.Quantity do
                 | "opponents you attacked this turn" | "opponent(s) who lost life this turn"
                 | ("color" | "colors") "of mana spent to cast" ("it" | "~")
                 | "time its squad cost was paid"
+                | "different mana value among" object
+                | other object-types "spell you've cast before it this turn"
                 | object "you attacked with this turn"
                 | object ("in your graveyard" | "in your hand" | "in all graveyards"
+                         | "in your opponents' graveyards"
                          | "on the battlefield")
                 | object                    (permanents: "artifacts you control")
 
@@ -36,6 +42,17 @@ defmodule Doppelgang.Oracle.Quantity do
       every player's graveyard
     * `{:count, requirement}`: permanents on the battlefield that meet a
       `Doppelgang.Target` requirement
+    * `:excess_damage`: the damage in excess of lethal the spell or ability just dealt
+      to a creature
+    * `:life_total`: your life total; `:life_gained`: the life you gained this turn
+    * `{:opponents_graveyard_cards, types}`: cards of those types in your
+      opponents' graveyards
+    * `{:different_mana_values, requirement}`: how many different mana values
+      (202.3) the permanents you control that meet the requirement have
+    * `{:spells_cast_before, types}`: the spells of those types its controller cast
+      earlier this turn than the spell that triggered the ability
+    * `{:total_power, requirement}`: the total power of the permanents you
+      control that meet a `Doppelgang.Target` requirement
     * `:attacked_with`: creatures you attacked with this turn
     * `{:times_paid, kind}`: times the source's optional additional cost
       `kind` was paid as it was cast (`Doppelgang.Object`'s `paid`)
@@ -99,6 +116,48 @@ defmodule Doppelgang.Oracle.Quantity do
 
   def parse([{:word, "the"}, {:word, "number"}, {:word, "of"} | rest]), do: count(rest)
 
+  # 119.1: a player's life total.
+  def parse([{:word, "your"}, {:word, "life"}, {:word, "total"} | rest]),
+    do: {:ok, :life_total, rest}
+
+  # 119.3: the life you gained this turn, as the game's events recorded it.
+  def parse([
+        {:word, "the"},
+        {:word, "amount"},
+        {:word, "of"},
+        {:word, "life"},
+        {:word, "you"},
+        {:word, "gained"},
+        {:word, "this"},
+        {:word, "turn"} | rest
+      ]),
+      do: {:ok, :life_gained, rest}
+
+  # 120.4a: "the amount of excess damage dealt to that creature this way".
+  def parse([
+        {:word, "the"},
+        {:word, "amount"},
+        {:word, "of"},
+        {:word, "excess"},
+        {:word, "damage"},
+        {:word, "dealt"},
+        {:word, "to"},
+        {:word, "that"},
+        {:type, :creature},
+        {:word, "this"},
+        {:word, "way"} | rest
+      ]),
+      do: {:ok, :excess_damage, rest}
+
+  # "The total power of creatures you control" (cost reductions).
+  def parse([{:word, "the"}, {:word, "total"}, {:word, "power"}, {:word, "of"} | rest]) do
+    with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),
+         {:ok, {kind, _} = requirement} when kind in [:creature, :permanent] <-
+           Object.requirement(object),
+         do: {:ok, {:total_power, requirement}, rest},
+         else: (_ -> :error)
+  end
+
   # "Equal to the difference": the one an object phrase compared ("with power greater than
   # that creature's base power"), for each object.
   def parse([{:word, "the"}, {:word, "difference"} | rest]), do: {:ok, :difference, rest}
@@ -140,7 +199,8 @@ defmodule Doppelgang.Oracle.Quantity do
   def each([{:word, "for"}, {:word, "each"} | rest]), do: each(rest)
 
   def each(tokens) do
-    case count(tokens) do
+    # "Angels you already control": the same count, said of what's there before it enters.
+    case count(Enum.reject(tokens, &(&1 == {:word, "already"}))) do
       {:ok, q, []} -> {:ok, q}
       _ -> :error
     end
@@ -179,6 +239,20 @@ defmodule Doppelgang.Oracle.Quantity do
       ])
       when color in ["color", "colors"] and it in [{:word, "it"}, :self],
       do: {:ok, {:colours_spent, :it}, rest}
+
+  # 202.3: "different mana value among nonland permanents you control", each value once.
+  def count([
+        {:word, "different"},
+        {:word, "mana"},
+        {:word, "value"},
+        {:word, "among"} | rest
+      ]) do
+    with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),
+         {:ok, {kind, _} = requirement} when kind in [:creature, :permanent] <-
+           Object.requirement(object),
+         do: {:ok, {:different_mana_values, requirement}, rest},
+         else: (_ -> :error)
+  end
 
   # "+1/+1 counters on ~", "a counter on ~".
   def count([{:plural, {:counter, kind}} | rest]), do: on_self({:source_counters, kind}, rest)
@@ -236,6 +310,19 @@ defmodule Doppelgang.Oracle.Quantity do
   defp counted(object, [{:word, "in"}, {:word, "all"}, {:word, "graveyards"} | rest]),
     do: all_graveyards(object, rest)
 
+  # "Cards in your opponents' graveyards".
+  defp counted(object, [
+         {:word, "in"},
+         {:word, "your"},
+         {:word, "opponents'"},
+         {:word, "graveyards"} | rest
+       ]) do
+    with true <- object.adjectives == [] and object.qualifiers == [] and not object.other,
+         {:ok, types} <- card_types(object.nouns),
+         do: {:ok, {:opponents_graveyard_cards, types}, rest},
+         else: (_ -> :error)
+  end
+
   defp counted(object, [{:word, "in"}, {:word, "your"}, {:word, zone} | rest])
        when zone in ["graveyard", "hand"] do
     with true <- object.adjectives == [] and object.qualifiers == [] and not object.other,
@@ -265,6 +352,27 @@ defmodule Doppelgang.Oracle.Quantity do
          object.qualifiers == [] and not object.other,
        do: {:ok, :attacked_with, rest},
        else: :error
+  end
+
+  # "Other instant and sorcery spells you've cast before it this turn": the spells cast
+  # earlier than the one that triggered the ability.
+  defp counted(
+         object,
+         [
+           {:word, "you've"},
+           {:word, "cast"},
+           {:word, "before"},
+           {:word, "it"},
+           {:word, "this"},
+           {:word, "turn"} | rest
+         ]
+       ) do
+    spells? = Enum.all?(object.nouns, &match?([{:type, _} | _], &1))
+    types = for [{:type, t} | _] <- object.nouns, do: t
+
+    if spells? and object.other and object.adjectives == [] and object.qualifiers == [],
+      do: {:ok, {:spells_cast_before, types}, rest},
+      else: :error
   end
 
   defp counted(object, [{:word, "on"}, {:word, "the"}, {:word, "battlefield"} | rest]),

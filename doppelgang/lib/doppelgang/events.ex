@@ -15,7 +15,14 @@ defmodule Doppelgang.Events do
   Replacement effects are a permanent's `Doppelgang.Card` `replacements`:
   `%{event: :gain_life, whose: :you | :opponent, change: {:plus, n} | {:times, n}}`,
   "If you would gain life, you gain that much life plus 1 instead", "... twice that
-  much ...". `whose` is the player the event happens to, from the controller's side.
+  much ...". `whose` is the player the event happens to, from the controller's side;
+  `:any` for no matter who. `%{event: :damage, whose: :opponent, by: :you, change: {:times,
+  2}}` is "If a source you control would deal damage to an opponent or a permanent an
+  opponent controls, it deals double that damage instead": `whose` is the controller of
+  what it's dealt to, `by` that of the source. `%{event: :put_counters, kind: :p1p1 | :any,
+  affects: requirement, change: ...}` changes the counters put on permanents that fit
+  `affects` ("that many plus one", `{:plus, 1}`), `%{event: :create_tokens, whose: :you,
+  change: {:times, 2}}` the tokens created under a player's control.
   When several apply, 616.1 has the affected player order them; here the order is
   fixed in the player's favour: every addition first, then every multiplication.
   Nothing happens (and no replacement applies) for an amount of 0 or less.
@@ -39,11 +46,20 @@ defmodule Doppelgang.Events do
   def apply(s, {:damage_life, p, n}),
     do: State.update_player(s, p, &%{&1 | life: &1.life - n})
 
-  @doc "`n` after the permanents' replacement effects for `event` happening to player `p`."
-  def replace(_s, _event, _p, n) when n <= 0, do: n
+  @doc """
+  `n` after the permanents' replacement effects for `event` happening to player `p`.
 
-  def replace(s, event, p, n) do
-    case changes(s.battlefield, event, p, []) do
+  `opts` say more about the event: for damage, `:by`, the controller of its source (`p` is
+  the controller of what it's dealt to); for counters, `:object`, the permanent they're put
+  on, `:kind`, their kind, and `cost: true` if they're put as a cost (which an effect's
+  replacements, `effect: true`, don't change).
+  """
+  def replace(s, event, p, n, opts \\ [])
+
+  def replace(_s, _event, _p, n, _opts) when n <= 0, do: n
+
+  def replace(s, event, p, n, opts) do
+    case changes(s, s.battlefield, event, p, opts, []) do
       [] ->
         n
 
@@ -53,22 +69,40 @@ defmodule Doppelgang.Events do
     end
   end
 
-  defp changes([], _event, _p, acc), do: acc
+  defp changes(_s, [], _event, _p, _opts, acc), do: acc
 
   defp changes(
-         [%{card: %{replacements: [_ | _] = replacements}, controller: c} | rest],
+         s,
+         [%{card: %{replacements: [_ | _] = replacements}, controller: c} = source | rest],
          event,
          p,
+         opts,
          acc
        ) do
     acc =
-      for %{event: ^event, whose: whose, change: change} <- replacements,
-          whose == :you == (c == p),
+      for %{event: ^event, change: change} = replacement <- replacements,
+          relation?(Map.get(replacement, :whose, :any), c, p),
+          relation?(Map.get(replacement, :by, :any), c, opts[:by]),
+          Map.get(replacement, :kind, :any) in [:any, opts[:kind]],
+          not (opts[:cost] == true and Map.get(replacement, :effect, false)),
+          affects?(s, replacement, source, opts[:object]),
           reduce: acc,
           do: (acc -> [change | acc])
 
-    changes(rest, event, p, acc)
+    changes(s, rest, event, p, opts, acc)
   end
 
-  defp changes([_ | rest], event, p, acc), do: changes(rest, event, p, acc)
+  defp changes(s, [_ | rest], event, p, opts, acc), do: changes(s, rest, event, p, opts, acc)
+
+  # Whether player `p` is who a replacement effect of a permanent controlled by `c` names:
+  # "you", "an opponent", or anyone.
+  defp relation?(:any, _c, _p), do: true
+  defp relation?(_whose, _c, nil), do: false
+  defp relation?(whose, c, p), do: whose == :you == (c == p)
+
+  # "... on a creature you control": the permanent counters are put on fits the requirement.
+  defp affects?(s, %{affects: requirement}, source, object),
+    do: Doppelgang.Target.matches?(s, object, requirement, source.controller, source.id)
+
+  defp affects?(_s, _replacement, _source, _object), do: true
 end

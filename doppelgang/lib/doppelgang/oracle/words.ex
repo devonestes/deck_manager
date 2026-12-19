@@ -22,7 +22,17 @@ defmodule Doppelgang.Oracle.Words do
     "seven" => 7,
     "eight" => 8,
     "nine" => 9,
-    "ten" => 10
+    "ten" => 10,
+    "eleven" => 11,
+    "twelve" => 12,
+    "thirteen" => 13,
+    "fourteen" => 14,
+    "fifteen" => 15,
+    "sixteen" => 16,
+    "seventeen" => 17,
+    "eighteen" => 18,
+    "nineteen" => 19,
+    "twenty" => 20
   }
 
   @keywords [
@@ -87,6 +97,10 @@ defmodule Doppelgang.Oracle.Words do
   # spell, planeswalker and battle types.
   @noncreature_subtypes for {_, atom, _, kind} <- @vocabulary, kind != :creature, do: atom
 
+  @creature_types for {_, atom, _, :creature} <- @vocabulary,
+                      atom in Map.values(@subtypes),
+                      do: atom
+
   # Kinds of counter: every one printed on a card (`Doppelgang.Oracle.Vocabulary`), as a
   # counter's kind is only a name (122.1) unless a rule says what it does. Those with rules
   # (122.1b-h: keyword counters, shield, stun, finality; player counters; defense, time)
@@ -132,5 +146,8 @@ defmodule Doppelgang.Oracle.Words do
 
   @doc "Whether a subtype is a creature type (205.3m)."
   def creature_type?(subtype), do: subtype not in @noncreature_subtypes
+
+  @doc "Every creature type (205.3m), for \"all creature types\" (702.73a)."
+  def creature_types, do: @creature_types
   def nouns, do: @nouns
 end

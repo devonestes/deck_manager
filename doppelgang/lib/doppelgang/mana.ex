@@ -335,7 +335,30 @@ defmodule Doppelgang.Mana do
         not (is_map_key(ability, :once_each_turn) and {object.id, i} in s.activated),
         Condition.holds?(s, Map.get(ability, :condition), p, object),
         {object.id, Map.get(ability, :exhaust)} not in s.exhausted,
+        spendable?(s, object, ability),
         do: {object.id, i, ability}
+  end
+
+  # 106.6: "Spend this mana only to cast an Angel spell": offered only while paying for a
+  # spell that fits (`State.spending_on`), its mana then spent as any other. (Mana that may
+  # be spent on an ability, `{:ability_of, _}`, isn't tracked: only spells are paid for here.)
+  defp spendable?(%{spending_on: nil}, _object, %{spend_only: _}), do: false
+
+  defp spendable?(%{spending_on: spell}, object, %{spend_only: restrictions}) do
+    Enum.any?(restrictions, fn
+      {:spell, filters} -> Target.spell?(spell, chosen_type(filters, object), spell.controller)
+      _ -> false
+    end)
+  end
+
+  defp spendable?(_s, _object, _ability), do: true
+
+  # "Of the chosen type": what the source chose as it entered (`Object.chosen_type`).
+  defp chosen_type(filters, object) do
+    Enum.map(filters, fn
+      :chosen_type -> {:subtypes, List.wrap(object.chosen_type)}
+      filter -> filter
+    end)
   end
 
   defp payable_costs?(_s, _p, _object, [], _pool), do: true

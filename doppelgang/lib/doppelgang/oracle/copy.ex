@@ -9,13 +9,14 @@ defmodule Doppelgang.Oracle.Copy do
                   | ("it's" | "they're") ["a" | "an"] subtype+ "in addition to"
                     ("its" | "their") "other" type "types"
                   | ("it" "isn't" | "they aren't") supertype
-                  | ("it" | "they") ("has" | "have") keywords
+                  | ("it" | "they") ("has" | "have") (keywords ["and" quoted-ability] | quoted-ability)
 
   However it's worded ("create a token that's a copy of", "enter as a copy
   of", "become copies of"), a copy is one rule: the copy's copiable values
   are the object's, then the exceptions (`Doppelgang.Copy`). An exception
   is `{:pt, power, toughness}`, `{:add_subtypes, subtypes}`,
-  `{:not_supertype, supertype}` or `{:keywords, keywords}`.
+  `{:not_supertype, supertype}`, `{:keywords, keywords}` or `{:quoted, i}` (the
+  quoted ability with that index).
   """
 
   alias Doppelgang.Oracle.Object
@@ -51,11 +52,13 @@ defmodule Doppelgang.Oracle.Copy do
   defp exception(tokens, acc) do
     case one(tokens) do
       {:ok, e, rest} ->
+        acc = Enum.reverse(List.wrap(e), acc)
+
         case rest do
-          [:comma, {:word, "and"} | more] -> exception(more, [e | acc])
-          [{:word, "and"} | more] -> exception(more, [e | acc])
-          [:comma | more] -> exception(more, [e | acc])
-          _ -> {:ok, Enum.reverse([e | acc]), rest}
+          [:comma, {:word, "and"} | more] -> exception(more, acc)
+          [{:word, "and"} | more] -> exception(more, acc)
+          [:comma | more] -> exception(more, acc)
+          _ -> {:ok, Enum.reverse(acc), rest}
         end
 
       :error ->
@@ -72,6 +75,16 @@ defmodule Doppelgang.Oracle.Copy do
     rest = with [{:word, a} | more] when a in ["a", "an"] <- rest, do: more
     {subtypes, rest} = Enum.split_while(rest, &match?({:subtype, _}, &1))
 
+    # "In addition to its other types", "... other creature types".
+    rest =
+      case rest do
+        [{:word, "in"}, {:word, "addition"}, {:word, "to"}, whose, other, {:type, _} | more] ->
+          [{:word, "in"}, {:word, "addition"}, {:word, "to"}, whose, other | more]
+
+        _ ->
+          rest
+      end
+
     case rest do
       [
         {:word, "in"},
@@ -79,7 +92,6 @@ defmodule Doppelgang.Oracle.Copy do
         {:word, "to"},
         {:word, whose},
         {:word, "other"},
-        {:type, _},
         {:word, "types"} | rest
       ]
       when subtypes != [] and whose in ["its", "their"] ->
@@ -99,8 +111,17 @@ defmodule Doppelgang.Oracle.Copy do
   defp one([{:word, who}, {:word, has} | rest])
        when who in ["it", "they"] and has in ["has", "have"] do
     case keywords(rest, []) do
-      {[_ | _] = keywords, rest} -> {:ok, {:keywords, keywords}, rest}
-      _ -> :error
+      {[_ | _] = keywords, [{:word, "and"}, :open_ability, {:number, i}, :close_ability | rest]} ->
+        {:ok, [{:keywords, keywords}, {:quoted, i}], rest}
+
+      {[_ | _] = keywords, rest} ->
+        {:ok, {:keywords, keywords}, rest}
+
+      {[], [:open_ability, {:number, i}, :close_ability | rest]} ->
+        {:ok, {:quoted, i}, rest}
+
+      _ ->
+        :error
     end
   end
 

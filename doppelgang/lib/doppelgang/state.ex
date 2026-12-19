@@ -67,6 +67,8 @@ defmodule Doppelgang.State do
   battlefield at the same moment left simultaneously, and look back in time
   to see each other leave (603.10a).
 
+  `spending_on` is the spell whose cost is being worked out or paid, if any: mana that may
+  be spent only on certain spells (`Doppelgang.Mana`) is only offered for one that fits.
   `events` is newest first; `Doppelgang.events/1` gives them in order.
   `event_count` counts them, and `trigger_mark` is how many had been
   checked for triggered abilities; `triggered` holds the abilities that
@@ -107,7 +109,8 @@ defmodule Doppelgang.State do
             last_known: %{},
             activated: [],
             exhausted: [],
-            extra_combats: 0
+            extra_combats: 0,
+            spending_on: nil
 
   @type t :: %__MODULE__{}
 
@@ -147,6 +150,19 @@ defmodule Doppelgang.State do
   def event(%__MODULE__{} = s, event),
     do: %{s | events: [event | s.events], event_count: s.event_count + 1}
 
+  @doc "How many cards of those types (or `:any`) are in `players`' graveyards."
+  def graveyard_count(s, players, types) do
+    for p <- players,
+        o <- player(s, p).graveyard,
+        types == :any or Enum.any?(types, &(&1 in o.card.types)),
+        reduce: 0,
+        do: (n -> n + 1)
+  end
+
+  @doc "119.3: the life `player` gained this turn."
+  def life_gained(s, player),
+    do: for({:gain_life, ^player, n} <- this_turn(s), reduce: 0, do: (total -> total + n))
+
   @doc "The events of the current turn, newest first (for \"this turn\" conditions)."
   def this_turn(%{events: events}), do: Enum.take_while(events, &(not match?({:turn, _, _}, &1)))
 
@@ -162,6 +178,18 @@ defmodule Doppelgang.State do
     s = if madness?, do: event(s, {:madness, p, object.card.name, object.id}), else: s
     {object, s}
   end
+
+  @doc "Whether player `p` has `flag` (`Doppelgang.Card` `player_has`) from a permanent they control (113.6)."
+  def player_has?(s, p, flag),
+    do: Enum.any?(s.battlefield, &(&1.controller == p and flag in &1.card.player_has))
+
+  @doc "104.2a: whether `p` can't win, as a permanent an opponent controls says their opponents can't."
+  def cant_win?(s, p),
+    do:
+      Enum.any?(
+        s.battlefield,
+        &(&1.controller != p and :opponents_cant_win in &1.card.player_has)
+      )
 
   @doc "Whether an opponent of `p` lost life this turn (from damage, paying it or losing it)."
   def opponent_lost_life?(s, p) do
@@ -270,6 +298,10 @@ defmodule Doppelgang.State do
   def move(%__MODULE__{} = s, p, from, id, to, position, face) do
     {object, s} = take(s, p, from, id)
     {object, others} = unmerge(object)
+    # 614.1a: "if ~ would be put into a graveyard from anywhere, reveal it and shuffle it
+    # into its owner's library instead".
+    shuffled? = redirected_zone(object.card, to) != to
+    to = redirected_zone(object.card, to)
     # A permanent spell keeps how it was cast, and X, on the battlefield.
     resolves? = from == :stack and to == :battlefield
     # 715.4, 712.8a: an Adventure spell's or a transformed permanent's card is its whole card
@@ -308,6 +340,7 @@ defmodule Doppelgang.State do
         summoning_sick: to == :battlefield,
         echo: to == :battlefield and object.card.echo != nil,
         entered: if(to == :battlefield, do: s.turn),
+        moved: s.turn,
         kicked: resolves? and object.kicked,
         paid: if(resolves?, do: object.paid, else: %{}),
         spent: if(resolves?, do: object.spent, else: %{}),
@@ -330,6 +363,7 @@ defmodule Doppelgang.State do
         pay: :mana_cost,
         one_of: nil,
         colour: nil,
+        chosen_type: nil,
         pay_life_or_tap: if(to == :battlefield, do: pay_life_or_tap(card)),
         prepared: to == :battlefield and card.enters_prepared,
         copy_choice: if(to == :battlefield, do: card.enters_as_copy)
@@ -342,6 +376,7 @@ defmodule Doppelgang.State do
 
     s = put(%{s | next_id: s.next_id + 1}, p, to, object, position)
     s = graveyard_event(s, p, from, to, object)
+    s = if shuffled?, do: shuffle_library(s, p), else: s
 
     s =
       Enum.reduce(others, s, fn card, s ->
@@ -352,6 +387,13 @@ defmodule Doppelgang.State do
 
     {object, s}
   end
+
+  @doc """
+  614.1a: where `card` goes instead of `to`: a card that would be put into a graveyard from
+  anywhere and says it's shuffled into its owner's library instead (`Card.graveyard_to_library`).
+  """
+  def redirected_zone(%Card{graveyard_to_library: true}, :graveyard), do: :library
+  def redirected_zone(_card, to), do: to
 
   @doc """
   701.42a, 712.4c: the cards `ids` in `owner`'s exile are put onto the battlefield under
@@ -543,10 +585,16 @@ defmodule Doppelgang.State do
   """
   def leave_battlefield(s, %Object{} = object, to, position \\ :top) do
     # 702.84a: an unearthed permanent is exiled instead of going anywhere else.
-    to = if object.unearthed, do: :exile, else: to
-    attached = for a <- s.battlefield, a.attached_to == object.id, do: a
     triggers = Characteristics.triggers(s, object)
     creature? = Characteristics.creature?(s, object)
+    # 614.1a: "if it would die this turn, exile it instead" (`:exile_if_dies`).
+    to =
+      if to == :graveyard and creature? and Characteristics.has?(s, object, :exile_if_dies),
+        do: :exile,
+        else: to
+
+    to = if object.unearthed, do: :exile, else: redirected_zone(object.card, to)
+    attached = for a <- s.battlefield, a.attached_to == object.id, do: a
     attacking? = object.id in s.attackers
     # 608.2h: its power and toughness as it last existed, with every effect applied (and
     # itself still on the battlefield, for devotion).
@@ -648,7 +696,7 @@ defmodule Doppelgang.State do
           o.id != object.id,
           {requirement, counters} <- o.card.others_enter_with,
           Doppelgang.Target.matches?(s, object, requirement, o.controller, o.id),
-          do: counters
+          do: x_counters(counters, object, s, o.controller)
 
     counters =
       Enum.reduce(
@@ -661,20 +709,17 @@ defmodule Doppelgang.State do
   end
 
   @doc """
-  614.1a: how many `kind` counters are put on the permanent `o` when `n` would
-  be: "that many plus one" for each permanent's `counter_bonuses` that affects it
-  (in the order its controller would choose, these only add).
+  614.1a: how many `kind` counters are put on the permanent `o` when `n` would be, after the
+  replacement effects on counters (`Doppelgang.Events`): "that many plus one" or twice
+  that many. `cost: true` for counters put as a cost (an effect's replacements don't apply).
   """
-  def counters_put(_s, _o, _kind, n) when n <= 0, do: n
-
-  def counters_put(s, o, kind, n) do
-    for %{card: %{counter_bonuses: [_ | _] = bonuses}} = source <- s.battlefield,
-        %{kind: ^kind} = bonus <- bonuses,
-        Doppelgang.Target.matches?(s, o, bonus.affects, source.controller, source.id),
-        reduce: n do
-      n -> n + bonus.n
-    end
-  end
+  def counters_put(s, o, kind, n, cost \\ false),
+    do:
+      Doppelgang.Events.replace(s, :put_counters, o.controller, n,
+        object: o,
+        kind: kind,
+        cost: cost
+      )
 
   # "Enters with X +1/+1 counters": X as it was cast, or the mana spent to cast it (601.2h),
   # else 0 (107.3); converge, "a counter for each color of mana spent to cast it" (none if it
@@ -696,6 +741,14 @@ defmodule Doppelgang.State do
       %{o | attached_to: host, card: Card.reconfigured(o.card, host != nil)}
     end)
   end
+
+  # "For each Angel you already control": those on the battlefield as it enters.
+  defp entering_amount({:amount, {:count, requirement}}, object, s, p),
+    do:
+      Enum.count(
+        s.battlefield,
+        &(&1.id != object.id and Doppelgang.Target.matches?(s, &1, requirement, p))
+      )
 
   defp entering_amount({:amount, :x}, object, _s, _p), do: (object && object.x) || 0
 

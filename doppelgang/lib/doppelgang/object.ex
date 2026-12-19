@@ -48,6 +48,9 @@ defmodule Doppelgang.Object do
   (702.30a).
   `division` is how a spell divides its damage among its targets, in
   order (601.2d).
+  `target_reduced` is set once the reductions that depend on a spell's
+  targets (`{:if_targets, requirement}`, `Doppelgang.Card`) are taken off
+  its cost (601.2f, after the targets are chosen, 601.2c).
   `may_cast` is `{method, turn}` on a card in exile its owner may cast
   after that turn (a warped card, 702.185c: method `:from_exile`; a
   foretold one, `:foretold`), or play (`:may_play`: cast, or play as their
@@ -116,6 +119,7 @@ defmodule Doppelgang.Object do
     sacrifice_at: nil,
     return_at: nil,
     division: nil,
+    target_reduced: false,
     may_cast: nil,
     cast_by: nil,
     pay: :mana_cost,
@@ -123,13 +127,15 @@ defmodule Doppelgang.Object do
     # one is played with it, the others' end (`State.permission_used/2`).
     one_of: nil,
     colour: nil,
+    chosen_type: nil,
     pay_life_or_tap: nil,
     prepared: false,
-    # The turn its permission to cast a spell from the graveyard (`Card.graveyard_casting`)
-    # was last used.
+    # `{turn, used}`: what its permission to cast a spell from the graveyard
+    # (`Card.graveyard_casting`) was used for on that turn.
     permission_used: nil,
     echo: false,
     entered: nil,
+    moved: nil,
     saddled: false,
     copy_choice: nil,
     paid: %{},

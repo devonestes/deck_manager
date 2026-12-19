@@ -70,7 +70,7 @@ defmodule Doppelgang.Oracle.Lexer do
   @type token :: term()
 
   @name_source "[A-Z][\\w'-]*(?:,? (?:(?:of|the) )*[A-Z][\\w'-]*)*"
-  @name Regex.compile!("(?<=\\bnamed |\\binto )" <> @name_source, "u")
+  @name Regex.compile!("(?<=\\bnamed |\\binto |\\bcreate )(?!X\\b)" <> @name_source, "u")
 
   @doc """
   The pattern of a card's name after "named" or "into" (see `{:name, n}`), as regex source,

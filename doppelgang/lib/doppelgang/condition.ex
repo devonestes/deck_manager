@@ -11,6 +11,8 @@ defmodule Doppelgang.Condition do
       `{:creatures_at_least, n}`: n or more creatures;
       `{:graveyard_card_types_at_least, n}`: n or more card types among the
       cards in their graveyard (delirium)
+    * `{:on_battlefield_at_least, n, requirement}`: n or more permanents that meet the
+      requirement are on the battlefield, whoever controls them
     * `{:control, requirement}`: they control a permanent that meets the
       requirement (`Doppelgang.Target`); `{:control_at_least, n, requirement}`:
       n or more; `{:opponent_controls, requirement}`: an opponent controls one;
@@ -21,6 +23,7 @@ defmodule Doppelgang.Condition do
     * `:your_turn`: it's their turn ("during your turn")
     * `:monarch`: they're the monarch (724)
     * `:creature`: the object is a creature
+    * `{:source_subtype, subtype}`: the object (the source) has that subtype now
     * `:controlled_by_you`: they control the object
     * `:enchanting_yours`: the object (an Aura) enchants a permanent they control
     * `{:counters_at_least, kind, n}`: the object has n or more of those counters
@@ -36,6 +39,8 @@ defmodule Doppelgang.Condition do
     * `{:attached_to, requirement}`: the object is attached to a permanent
       that meets the requirement;
       `{:x_at_least, n}`: its X was n or more
+    * `{:is_subtype, subtype}`: the permanent that left the battlefield had
+      that creature type
     * `:was_creature`: the permanent that left the battlefield was a
       creature as it last existed
     * `{:subject_power_at_least, n}`: the creature the resolving triggered
@@ -47,6 +52,8 @@ defmodule Doppelgang.Condition do
     * `:warped_this_turn` (a spell was cast for its warp cost),
       `:descended_this_turn` (701.58b)
     * `{:opponent_life_at_most, n}`: an opponent has n or less life
+    * `{:life_above_starting, n}`: their life total is n or more greater than their
+      starting life total (103.4; "greater than" is 1 or more)
     * `:cast_in_your_main_phase`: the spell was cast during its controller's
       main phase (the object is the spell)
     * `{:opponent_lost_life_at_least, n}`: an opponent lost n or more life this turn
@@ -123,6 +130,10 @@ defmodule Doppelgang.Condition do
   def holds?(game, :was_creature, _player, object),
     do: object != nil and Characteristics.creature?(game, object)
 
+  # 205.3: a creature type, of the permanent that left as it last existed.
+  def holds?(game, {:is_subtype, subtype}, _player, object),
+    do: object != nil and subtype in Characteristics.subtypes(game, object)
+
   # "You control the creature with the greatest power or tied for the greatest power."
   def holds?(game, :greatest_power, player, _object) do
     powers =
@@ -160,6 +171,10 @@ defmodule Doppelgang.Condition do
 
   def holds?(game, {:own_and_control, requirements}, player, object),
     do: owned_and_controlled(game, requirements, player, object) != nil
+
+  # "If there are thirteen or more creatures on the battlefield": whoever controls them.
+  def holds?(game, {:on_battlefield_at_least, n, requirement}, player, _object),
+    do: Enum.count(game.battlefield, &Target.matches?(game, &1, requirement, player)) >= n
 
   # "If you control three or more artifacts".
   def holds?(game, {:control_at_least, n, requirement}, player, _object),
@@ -237,6 +252,9 @@ defmodule Doppelgang.Condition do
   def holds?(game, {:opponent_life_at_most, n}, player, _object),
     do: Enum.any?(game.order, &(&1 != player and game.players[&1].life <= n))
 
+  def holds?(game, {:life_above_starting, n}, player, _object),
+    do: game.players[player].life >= Doppelgang.Player.starting_life() + n
+
   def holds?(game, :warped_this_turn, _player, _object),
     do: Enum.any?(this_turn(game), &match?({:cast_with, _, _, :warp}, &1))
 
@@ -258,6 +276,9 @@ defmodule Doppelgang.Condition do
   def holds?(game, {:source_colour, c}, _player, %Doppelgang.Object{} = o),
     do: c in Characteristics.colours(game, o)
 
+  def holds?(game, {:source_subtype, s}, _player, %Doppelgang.Object{} = o),
+    do: s in Characteristics.subtypes(game, o)
+
   def holds?(_game, {:source_is, :tapped}, _player, %Doppelgang.Object{} = o), do: o.tapped
   def holds?(_game, {:source_is, :untapped}, _player, %Doppelgang.Object{} = o), do: not o.tapped
   def holds?(_game, {:source_is, :saddled}, _player, %Doppelgang.Object{} = o), do: o.saddled
@@ -265,7 +286,7 @@ defmodule Doppelgang.Condition do
   # A source that has left the battlefield, with nothing known of it any more, is none of
   # these (603.4: the condition is checked again as the ability resolves).
   def holds?(_game, {kind, _}, _player, nil)
-      when kind in [:source_has, :source_colour, :source_is],
+      when kind in [:source_has, :source_colour, :source_is, :source_subtype],
       do: false
 
   def holds?(game, :first_end_step, _player, _object),

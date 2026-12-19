@@ -8,7 +8,7 @@ defmodule Doppelgang.Oracle.Optional do
       action    := "pay" cost ["if" condition] | "sacrifice" object
                  | "discard a" type "card"
                  | "remove a" counter "from each of" N objects
-                 | effect
+                 | effect [". Put that card ..." (after "reveal cards ... until")]
       cost      := mana-symbol+ ["any number of times"] | {E}+ | N "life"
       follow-up := "." ("if you do" | "if they do" | "when you do"
                        | "when you pay this cost one or more times") "," text
@@ -87,6 +87,16 @@ defmodule Doppelgang.Oracle.Optional do
          "when you pay this cost one or more times, " <> then | rest
        ]),
        do: otherwise(%{optional | then: then, reflexive: true}, rest)
+
+  # "You may reveal cards from the top of your library until you reveal a creature card. Put
+  # that card into your hand and the rest on the bottom ...": the sentence that finishes the
+  # process is part of the action, all or nothing.
+  defp follow_up(
+         %{action: {:effect, "reveal cards from the top of your library until " <> _ = text}} =
+           optional,
+         ["put that card " <> _ = put | rest]
+       ),
+       do: otherwise(%{optional | action: {:effect, text <> ". " <> put}}, rest)
 
   defp follow_up(optional, rest), do: otherwise(optional, rest)
 

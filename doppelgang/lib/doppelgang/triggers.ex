@@ -701,6 +701,13 @@ defmodule Doppelgang.Triggers do
     end
   end
 
+  defp occurrences(s, {:becomes_untapped, id}) do
+    case State.permanent(s, id) do
+      nil -> []
+      o -> [occurrence([:becomes_untapped], o, %{})]
+    end
+  end
+
   # 603.2: a spell triggers abilities as it's cast, as it is on the stack (cast with bestow
   # it's an Aura spell, not a creature spell, 702.103b); "when you cast this spell" is the
   # spell's own. Opus: how much mana was spent to cast it (601.2h).
@@ -837,6 +844,9 @@ defmodule Doppelgang.Triggers do
   # 701.22, 701.25: "whenever you scry", "whenever you surveil".
   defp occurrences(_s, {kind, p, _, _}) when kind in [:scry, :surveil],
     do: [%{occurrence([kind], nil, %{}) | player: p}]
+
+  # 603.2c: "whenever you conjure one or more cards", once for the cards conjured together.
+  defp occurrences(_s, {:conjure, p, _n}), do: [%{occurrence([:conjure], nil, %{}) | player: p}]
 
   # "Whenever you discard a card"; "one or more cards", "that many" their number.
   defp occurrences(_s, {:graveyard_card, direction, p, zone, name}) do

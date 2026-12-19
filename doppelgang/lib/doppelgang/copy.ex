@@ -15,7 +15,8 @@ defmodule Doppelgang.Copy do
   A copy effect makes an object's card the copiable values of what it
   copies, then the exceptions: `{:pt, power, toughness}` (base power and
   toughness), `{:add_subtypes, subtypes}`, `{:not_supertype, supertype}` and
-  `{:keywords, keywords}` (707.9a, 707.9b). A card that's a copy keeps its
+  `{:keywords, keywords}` and `{:abilities, added}`, the abilities (lists under
+  `abilities`, `triggers`, `statics`) a quoted ability adds (707.9a, 707.9b). A card that's a copy keeps its
   own card as `original`, which it is again when it leaves the battlefield
   (400.7) or when a copy effect with a duration ends.
   """
@@ -49,10 +50,20 @@ defmodule Doppelgang.Copy do
 
   defp except(card, exceptions) do
     Enum.reduce(exceptions, card, fn
-      {:pt, p, t}, card -> %{card | power: p, toughness: t, cda: nil}
-      {:add_subtypes, subtypes}, card -> %{card | subtypes: Enum.uniq(card.subtypes ++ subtypes)}
-      {:not_supertype, s}, card -> %{card | supertypes: card.supertypes -- [s]}
-      {:keywords, keywords}, card -> %{card | keywords: Enum.uniq(card.keywords ++ keywords)}
+      {:pt, p, t}, card ->
+        %{card | power: p, toughness: t, cda: nil}
+
+      {:add_subtypes, subtypes}, card ->
+        %{card | subtypes: Enum.uniq(card.subtypes ++ subtypes)}
+
+      {:not_supertype, s}, card ->
+        %{card | supertypes: card.supertypes -- [s]}
+
+      {:keywords, keywords}, card ->
+        %{card | keywords: Enum.uniq(card.keywords ++ keywords)}
+
+      {:abilities, added}, card ->
+        Enum.reduce(added, card, fn {k, v}, c -> Map.update!(c, k, &(&1 ++ v)) end)
     end)
   end
 end

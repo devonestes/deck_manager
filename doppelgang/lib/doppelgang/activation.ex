@@ -276,7 +276,7 @@ defmodule Doppelgang.Activation do
         s
 
       o ->
-        n = State.counters_put(s, o, kind, n)
+        n = State.counters_put(s, o, kind, n, true)
 
         s
         |> State.update_permanent(source, fn o ->

@@ -31,7 +31,7 @@ defmodule Doppelgang.Oracle.Object do
                   | "target player controls" | "target opponent controls"
                   | "that player controls"
                   | "from your graveyard" | "from a graveyard" | "from graveyards"
-                  | "from an opponent's graveyard"
+                  | "from an opponent's graveyard" | "that was put there this turn"
                   | "from among them" | "from among the milled cards" | "milled this way"
                   | "with power N or less" | "with power N or greater"
                   | "with lesser power" | "with greater power"   (than ~'s)
@@ -44,7 +44,7 @@ defmodule Doppelgang.Oracle.Object do
                   | "with a" counter "on it" | "with" counters "on them"
                   | "with counters on them" | ("on" | "from") "the battlefield"
                   | "you own and control"
-                  | "named" name
+                  | "named" (name | "~")
                   | "with a single target"
 
   `parse/1` reads the longest object at the start of a token list and
@@ -127,8 +127,44 @@ defmodule Doppelgang.Oracle.Object do
   end
 
   def parse(tokens) do
-    with {:ok, object, rest} <- parse_one(tokens) do
-      alternative(object, rest)
+    case parse_one(tokens) do
+      {:ok, object, rest} -> alternative(object, rest)
+      :error -> with :error <- adjective_alternative(tokens), do: untyped_targets(tokens)
+    end
+  end
+
+  # "A noncreature or Dragon spell": the adjectives of one kind and the whole of another,
+  # both of the noun said last (a noncreature spell or a Dragon spell).
+  defp adjective_alternative(tokens) do
+    with {object, rest} <- determiner(tokens),
+         {object, rest} = other(object, rest),
+         {[_ | _] = adjectives, [{:word, "or"} | rest]} <- adjectives(rest, []),
+         {:ok, %{determiner: nil, nouns: [[_, _ | _] = group], qualifiers: []} = second, rest} <-
+           parse_one(rest),
+         {kind, _} = head when kind in [:noun, :type] <- List.last(group) do
+      first = %{object | adjectives: adjectives, nouns: [[head]], alternatives: [second]}
+      {:ok, first, rest}
+    else
+      _ -> :error
+    end
+  end
+
+  # "Another target", "each of up to two other targets": any target (115.4) besides the
+  # ones chosen before it (115.3).
+  defp untyped_targets([{:word, "another"}, {:word, "target"} | rest]),
+    do: {:ok, %__MODULE__{determiner: :any_target, count: {1, 1}, other: true}, rest}
+
+  defp untyped_targets(tokens) do
+    {each, tokens} =
+      case tokens do
+        [{:word, "each"}, {:word, "of"} | rest] -> {true, rest}
+        _ -> {false, tokens}
+      end
+
+    with {count, [{:word, "other"}, {:word, "targets"} | rest]} <- count(tokens) do
+      {:ok, %__MODULE__{determiner: :any_target, count: count, other: true, each: each}, rest}
+    else
+      _ -> :error
     end
   end
 
@@ -157,7 +193,7 @@ defmodule Doppelgang.Oracle.Object do
          {object, rest} = other(object, rest),
          {adjectives, rest} = adjectives(rest, []),
          {[_ | _] = nouns, plural, rest} <- nouns(rest, object.determiner) do
-      {qualifiers, other, rest} = qualifiers(rest, [], false)
+      {qualifiers, other, rest} = qualifiers(in_graveyard(object, rest), [], false)
 
       {:ok,
        %{
@@ -172,6 +208,14 @@ defmodule Doppelgang.Oracle.Object do
       _ -> :error
     end
   end
+
+  # "Target card in your graveyard" is one from it.
+  defp in_graveyard(%{determiner: :target}, [
+         {:word, "in"} | [{:word, "your"}, {:word, "graveyard"} | _] = rest
+       ]),
+       do: [{:word, "from"} | rest]
+
+  defp in_graveyard(_object, rest), do: rest
 
   @doc "The object `text` (or tokens) is, all of it, or :error."
   @spec read(String.t() | [Lexer.token()]) :: {:ok, t()} | :error
@@ -189,6 +233,7 @@ defmodule Doppelgang.Oracle.Object do
   `{:ok, requirement}`, or :error for one the engine can't check.
   """
   @spec requirement(t()) :: {:ok, term()} | :error
+  def requirement(%__MODULE__{determiner: :any_target, other: true}), do: {:ok, {:other, :any}}
   def requirement(%__MODULE__{determiner: :any_target}), do: {:ok, :any}
 
   def requirement(%__MODULE__{alternatives: [_ | _] = others} = object) do
@@ -518,6 +563,9 @@ defmodule Doppelgang.Oracle.Object do
   # 201.2: "a creature named Bruna, the Fading Light".
   defp qualifier([{:word, "named"}, {:name, name} | rest]), do: {{:named, name}, rest}
 
+  # "Creatures you control named ~": the source's own name (`Target` reads it from the source).
+  defp qualifier([{:word, "named"}, :self | rest]), do: {{:named, :self}, rest}
+
   # 701.3: "an Equipment that was attached to ~" (as ~ last existed, if it has left).
   defp qualifier([
          {:word, "that"},
@@ -559,6 +607,27 @@ defmodule Doppelgang.Oracle.Object do
   defp qualifier([{:word, "your"}, {:plural, {:noun, :opponent}}, {:word, "control"} | rest]),
     do: {{:controller, :opponent}, rest}
 
+  # "Two target creatures controlled by different players": see `Doppelgang.Target`.
+  defp qualifier([
+         {:word, "controlled"},
+         {:word, "by"},
+         {:word, "different"},
+         {:plural, {:noun, :player}} | rest
+       ]),
+       do: {:different_controllers, rest}
+
+  # 614.12: "creatures you control of the chosen type", "of the chosen color": what the
+  # source chose as it entered (`Object.chosen_type`, `Object.colour`).
+  defp qualifier([{:word, "of"}, {:word, "the"}, {:word, "chosen"}, {:word, "type"} | rest]),
+    do: {:chosen_type, rest}
+
+  defp qualifier([{:word, "of"}, {:word, "the"}, {:word, "chosen"}, {:word, "color"} | rest]),
+    do: {:chosen_colour, rest}
+
+  # "Target Equipment attached to that creature": the target before it (`Doppelgang.Target`).
+  defp qualifier([{:word, "attached"}, {:word, "to"}, {:word, "that"}, {:type, :creature} | rest]),
+    do: {:attached_to_it, rest}
+
   defp qualifier([{:word, "defending"}, {:noun, :player}, {:word, "controls"} | rest]),
     do: {{:controller, :opponent}, rest}
 
@@ -578,6 +647,13 @@ defmodule Doppelgang.Oracle.Object do
 
   defp qualifier([{:word, "from"}, {:word, "graveyards"} | rest]), do: {:from_a_graveyard, rest}
 
+  # "Up to two target cards from a single graveyard": all in the one (`Doppelgang.Target`).
+  defp qualifier([{:word, "from"}, {:word, "a"}, {:word, "single"}, {:word, "graveyard"} | rest]),
+    do: {{:all, [:from_a_graveyard, :single_graveyard]}, rest}
+
+  defp qualifier([{:word, "from"}, {:word, "all"}, {:word, "graveyards"} | rest]),
+    do: {:from_a_graveyard, rest}
+
   # A spell that targets one thing ("with a single target").
   defp qualifier([{:word, "with"}, {:word, "a"}, {:word, "single"}, {:word, "target"} | rest]),
     do: {:single_target, rest}
@@ -589,6 +665,17 @@ defmodule Doppelgang.Oracle.Object do
          {:word, "graveyard"} | rest
        ]),
        do: {:from_an_opponents_graveyard, rest}
+
+  # "A creature card from a graveyard that was put there this turn".
+  defp qualifier([
+         {:word, "that"},
+         {:word, "was"},
+         {:word, "put"},
+         {:word, "there"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ]),
+       do: {:put_there_this_turn, rest}
 
   # The cards an instruction just before put into a graveyard (milled), as they are now.
   defp qualifier([{:word, "from"}, {:word, "among"}, {:word, "them"} | rest]),
@@ -643,6 +730,22 @@ defmodule Doppelgang.Oracle.Object do
       rest -> {{:mana_value, n}, rest}
     end
   end
+
+  # "With mana value less than or equal to ~'s power" (the source's, as it's chosen).
+  defp qualifier([
+         {:word, "with"},
+         {:word, "mana"},
+         {:word, "value"},
+         {:word, "less"},
+         {:word, "than"},
+         {:word, "or"},
+         {:word, "equal"},
+         {:word, "to"},
+         :self,
+         {:word, "'s"},
+         {:word, "power"} | rest
+       ]),
+       do: {{:max_mana_value, :source_power}, rest}
 
   defp qualifier([{:word, "with"}, {:word, "mana"}, {:word, "value"}, {:number, :x} | rest]),
     do: {{:mana_value, :x}, rest}
@@ -887,6 +990,29 @@ defmodule Doppelgang.Oracle.Object do
         filter -> [filter]
       end)
 
+    # "From a single graveyard": a relation between the targets, which `Doppelgang.Oracle`
+    # reads off the requirement's filters.
+    single? = :single_graveyard in filters
+    filters = List.delete(filters, :single_graveyard)
+
+    with {:ok, requirement} <- kind_of_zone(init, last, filters) do
+      case {single?, requirement} do
+        {false, requirement} ->
+          {:ok, requirement}
+
+        {true, {:card_in_a_graveyard, types}} ->
+          {:ok, {:card_in_a_graveyard, types, [:single_graveyard]}}
+
+        {true, {:card_in_a_graveyard, types, limits}} ->
+          {:ok, {:card_in_a_graveyard, types, limits ++ [:single_graveyard]}}
+
+        {true, _} ->
+          :error
+      end
+    end
+  end
+
+  defp kind_of_zone(init, last, filters) do
     graveyard? = :from_your_graveyard in filters or :from_a_graveyard in filters
     yours? = :from_your_graveyard in filters
     among? = :from_among in filters
@@ -931,7 +1057,8 @@ defmodule Doppelgang.Oracle.Object do
 
               if Enum.all?(
                    limits,
-                   &match?({kind, _} when kind in [:not_subtype, :not_type, :owner], &1)
+                   &(&1 == :put_there_this_turn or
+                       match?({kind, _} when kind in [:not_subtype, :not_type, :owner], &1))
                  ),
                  do: {:ok, {:card_in_a_graveyard, types, limits}},
                  else: :error

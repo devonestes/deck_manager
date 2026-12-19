@@ -39,6 +39,13 @@ defmodule Doppelgang.Rules do
     %Decision{player: p, kind: :mulligan, options: options}
   end
 
+  def decision(%State{pending: {:opening_hand, [p | _]}} = s),
+    do: %Decision{
+      player: p,
+      kind: :opening_hand,
+      options: [:decline | for(id <- beginners(s, p), do: {:begin, id})]
+    }
+
   def decision(%State{pending: {:bottom, p, _left, _continuation}} = s),
     do: %Decision{
       player: p,
@@ -95,6 +102,15 @@ defmodule Doppelgang.Rules do
       player: p,
       kind: :colour,
       options: for(c <- ~w(W U B R G)a, do: {:colour, c}),
+      context: %{permanent: id}
+    }
+
+  # 614.12: any creature type (205.3m) that a creature card in the game has.
+  def decision(%State{pending: {:choose_type, p, id, _}} = s),
+    do: %Decision{
+      player: p,
+      kind: :creature_type,
+      options: for(t <- creature_types(s, p), do: {:creature_type, t}),
       context: %{permanent: id}
     }
 
@@ -195,6 +211,15 @@ defmodule Doppelgang.Rules do
     |> next_mulligan(rest, mulliganed ++ [p])
   end
 
+  def apply(%State{pending: {:opening_hand, [_ | rest]}} = s, :decline),
+    do: opening_hands(%{s | pending: nil}, rest)
+
+  def apply(%State{pending: {:opening_hand, [p | rest]}} = s, {:begin, id}) do
+    {object, s} = State.move(s, p, :hand, id, :battlefield)
+    s = State.event(s, {:put_onto_battlefield, p, object.card.name, object.id})
+    opening_hands(%{s | pending: nil}, [p | rest])
+  end
+
   def apply(%State{pending: {:bottom, p, left, {rest, mulliganed}}} = s, {:bottom, id}) do
     {_, s} = State.move(s, p, :hand, id, :library, :bottom)
     s = State.event(s, {:bottom, p})
@@ -290,6 +315,35 @@ defmodule Doppelgang.Rules do
     %{s | pending: nil}
     |> State.update_permanent(id, &%{&1 | colour: colour})
     |> State.event({:choose_colour, p, id, colour})
+    |> Turn.give_priority(next)
+  end
+
+  # 614.12: the type is chosen as it enters, so it enters with the counters it counts: one for
+  # each creature its controller controls of that type (614.1c).
+  def apply(%State{pending: {:choose_type, p, id, next}} = s, {:creature_type, type}) do
+    o = State.permanent(s, id)
+
+    counters =
+      case o.card.chosen_type_counters do
+        nil ->
+          %{}
+
+        kind ->
+          n =
+            Enum.count(
+              s.battlefield,
+              &(&1.controller == o.controller and Characteristics.creature?(s, &1) and
+                  type in &1.card.subtypes)
+            )
+
+          if n == 0, do: %{}, else: %{kind => n}
+      end
+
+    %{s | pending: nil}
+    |> State.update_permanent(id, fn o ->
+      %{o | chosen_type: type, counters: Map.merge(o.counters, counters)}
+    end)
+    |> State.event({:choose_type, p, id, type})
     |> Turn.give_priority(next)
   end
 
@@ -409,6 +463,16 @@ defmodule Doppelgang.Rules do
     end
   end
 
+  # What `p` can see: the battlefield, graveyards, and their own hand and library.
+  defp creature_types(s, p) do
+    visible =
+      s.battlefield ++
+        Enum.flat_map(s.order, &State.player(s, &1).graveyard) ++
+        State.hand(s, p) ++ State.player(s, p).library
+
+    for o <- visible, Card.creature?(o.card), t <- o.card.subtypes, uniq: true, do: t
+  end
+
   # 117.3b: once a spell has resolved, the active player receives priority. A spell
   # that's waiting on a choice hasn't finished resolving yet.
   defp after_resolution(%State{pending: nil} = s),
@@ -416,7 +480,7 @@ defmodule Doppelgang.Rules do
 
   defp after_resolution(s), do: s
 
-  defp next_mulligan(s, [], []), do: Turn.begin_turn(%{s | pending: nil}, hd(s.order))
+  defp next_mulligan(s, [], []), do: opening_hands(s, s.order)
 
   # 103.5: everyone who mulliganed shuffles their hand into their library and draws
   # seven, then they declare again in turn order.
@@ -430,6 +494,18 @@ defmodule Doppelgang.Rules do
   end
 
   defp next_mulligan(s, rest, mulliganed), do: %{s | pending: {:mulligan, rest, mulliganed}}
+
+  # 103.6: in turn order, each player may put cards that begin the game on the battlefield
+  # from their opening hand onto it; then the first turn begins.
+  defp opening_hands(s, [p | rest]) do
+    if beginners(s, p) == [],
+      do: opening_hands(s, rest),
+      else: %{s | pending: {:opening_hand, [p | rest]}}
+  end
+
+  defp opening_hands(s, []), do: Turn.begin_turn(%{s | pending: nil}, hd(s.order))
+
+  defp beginners(s, p), do: for(o <- State.hand(s, p), o.card.begins_on_battlefield, do: o.id)
 
   # 500.2: "in succession" means with no other action in between.
   defp reset_passes(s), do: %{s | passed: MapSet.new()}

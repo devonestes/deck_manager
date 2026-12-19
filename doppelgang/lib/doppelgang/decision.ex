@@ -11,6 +11,8 @@ defmodule Doppelgang.Decision do
 
     * `:play_or_draw` (103.1): `:play` or `:draw`
     * `:mulligan` (103.5): `:keep` or `:mulligan`
+    * `:opening_hand` (103.6): `{:begin, card_id}` to begin the game with that card
+      on the battlefield, or `:decline`
     * `:bottom` (103.5c, London mulligan): `{:bottom, card_id}`, one card at a time
     * `:priority` (117): `:pass`, `{:play_land, card_id}`, `{:cast, card_id}`,
       `{:flashback, card_id}` (from the graveyard), `{:cast_with, card_id,
@@ -91,6 +93,9 @@ defmodule Doppelgang.Decision do
     * `:order_bottom` ("the rest on the bottom of your library in any
       order"): `{:bottom_order, card_ids}`, top to bottom, one option for
       each order that differs by name; context `%{cards: card_ids}`
+    * `:additional_cost` (a spell with "sacrifice a creature or pay {3}{B}" as an additional
+      cost being cast, 601.2b): `{:additional, i}`, the `i`th alternative of its
+      `additional_either`
     * `:choose_modes` (a modal spell being cast, or a modal triggered ability
       put on the stack with context `%{ability: id}`, 700.2): `{:modes, [index]}`,
       the modes in printed order; context `%{spell: spell_id}`
@@ -106,6 +111,8 @@ defmodule Doppelgang.Decision do
       land_id}`, a land of theirs to return to hand; context `%{source: id}`
     * `:colour` ("as this enters, choose a color", 614.12): `{:colour,
       colour}`; context `%{permanent: id}`
+    * `:creature_type` ("as this enters, choose a creature type", 614.12): `{:creature_type,
+      type}`; context `%{permanent: id}`
     * `:dredge` (a draw a card with dredge in its owner's graveyard may
       replace, 702.52a): `:draw`, or `{:dredge, id}` to mill and return that
       card instead
@@ -115,6 +122,10 @@ defmodule Doppelgang.Decision do
     * `:pay_life_or_tap` ("as this land enters, you may pay 2 life. If you
       don't, it enters tapped", 614.12): `{:pay_life, n}` or `:decline`;
       context `%{permanent: id}`
+    * `:separate_piles` ("separate them into a face-down pile and a face-up pile"): `{:pile,
+      card_ids}`, the cards of the face-up pile; context `%{cards: cards}`. Then `:choose_pile`,
+      for an opponent: `:face_up` or `:face_down`, the pile that goes to the hand (the other to
+      the graveyard); context `%{face_up: cards, face_down_count: n}`
     * `:graveyard_take` (a card from the graveyard, from among those milled
       or any that fits): `{:take, []}` or `{:take, [card_id]}`; context
       `%{cards: cards}`

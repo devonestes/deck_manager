@@ -30,6 +30,11 @@ defmodule Doppelgang.Target do
       types, filters}`): a card in any player's graveyard (types
       `:any` for any card); `types` may include `:permanent` (a permanent card,
       110.4)
+    * `{:other, requirement}`: "another target", "up to two other targets": a
+      target other than those already chosen (115.3)
+    * `{:related, relation, index, requirement}`: a target related to the `index`th target:
+      `:other_controller` ("controlled by different players"), `:attached` ("attached
+      to that creature") or `:same_graveyard` ("from a single graveyard"), at casting
     * `{:up_to, requirement}`: "up to one target ..." (601.2c): the
       caster may choose no target for it; it's then nil
 
@@ -58,6 +63,9 @@ defmodule Doppelgang.Target do
     * `{:controller, {:player, p}}`: controlled by that player (a target
       player, worked out as the spell resolves)
     * `:another`: not the ability's own source ("another target creature")
+    * `:other_than_token`: not the token created just before ("exile all other
+      Nightmare tokens"); `:put_there_this_turn`: a card put into that zone
+      this turn
     * `:attacking_or_blocking`, `:attacking`, `:blocking`
     * `:tapped`, `:untapped`
     * `{:or, filters}`: any of the filters ("creature or Vehicle")
@@ -93,9 +101,13 @@ defmodule Doppelgang.Target do
   def candidates(game, {:any_number, requirement, _n}, caster, casting, card),
     do: candidates(game, requirement, caster, casting, card)
 
+  # "Any number of target creatures" (601.2c): each is chosen as for the requirement.
+  def candidates(game, {:any_number_of, requirement}, caster, casting, card),
+    do: candidates(game, requirement, caster, casting, card)
+
   def candidates(game, :any, caster, casting, card),
     do:
-      for(p <- game.order, do: {:player, p}) ++
+      for(p <- game.order, player_targetable?(game, p, caster), do: {:player, p}) ++
         candidates(
           game,
           {:permanent, [{:types, [:creature, :planeswalker]}]},
@@ -104,11 +116,11 @@ defmodule Doppelgang.Target do
           card
         )
 
-  def candidates(game, :player, _caster, _casting, _card),
-    do: for(p <- game.order, do: {:player, p})
+  def candidates(game, :player, caster, _casting, _card),
+    do: for(p <- game.order, player_targetable?(game, p, caster), do: {:player, p})
 
   def candidates(game, :opponent, caster, _casting, _card),
-    do: for(p <- game.order, p != caster, do: {:player, p})
+    do: for(p <- game.order, p != caster, player_targetable?(game, p, caster), do: {:player, p})
 
   # "Target spell or ability": anything on the stack but itself (mana abilities never are).
   def candidates(game, :spell_or_ability, _caster, casting, _card),
@@ -151,22 +163,26 @@ defmodule Doppelgang.Target do
   def candidates(game, {:card_in_your_graveyard, types}, caster, casting, card),
     do: candidates(game, {:card_in_your_graveyard, types, []}, caster, casting, card)
 
-  def candidates(game, {:card_in_your_graveyard, types, filters}, caster, _casting, _card) do
+  def candidates(game, {:card_in_your_graveyard, types, filters}, caster, casting, _card) do
+    filters = resolved_filters(game, filters, source(game, casting))
+
     for o <- game.players[caster].graveyard,
         card_type?(o.card, types),
-        Enum.all?(filters, &card_holds?(o.card, &1)),
+        Enum.all?(filters, &card_holds?(game, o, &1)),
         do: {:card, o.id}
   end
 
   def candidates(game, {:card_in_a_graveyard, types}, caster, casting, card),
     do: candidates(game, {:card_in_a_graveyard, types, []}, caster, casting, card)
 
-  def candidates(game, {:card_in_a_graveyard, types, filters}, caster, _casting, _card) do
+  def candidates(game, {:card_in_a_graveyard, types, filters}, caster, casting, _card) do
+    filters = resolved_filters(game, filters, source(game, casting))
+
     for p <- game.order,
         {:owner, :opponent} not in filters or p != caster,
         o <- game.players[p].graveyard,
         card_type?(o.card, types),
-        Enum.all?(filters, &card_holds?(o.card, &1)),
+        Enum.all?(filters, &card_holds?(game, o, &1)),
         do: {:card, o.id}
   end
 
@@ -174,8 +190,34 @@ defmodule Doppelgang.Target do
   def candidates(game, {:any_of, requirements}, caster, casting, card),
     do: Enum.flat_map(requirements, &candidates(game, &1, caster, casting, card))
 
+  # 601.2c: a target related to an earlier one: "two target creatures controlled by different
+  # players" (the second isn't controlled by the first's controller), "target Equipment
+  # attached to that creature". Any candidate, until the earlier target is chosen.
+  def candidates(game, {:related, relation, i, requirement}, caster, casting, card) do
+    candidates = candidates(game, requirement, caster, casting, card)
+
+    with %{targets: targets} <- Enum.find(game.stack, &(&1.id == casting)),
+         first when first != nil <- Enum.at(targets, i) do
+      Enum.filter(candidates, &related?(game, relation, first, &1))
+    else
+      _ -> candidates
+    end
+  end
+
   def candidates(game, {:up_to, requirement}, caster, casting, card),
     do: candidates(game, requirement, caster, casting, card)
+
+  # 115.3: "another target", "up to two other targets": not one already chosen for the
+  # spell or ability.
+  def candidates(game, {:other, requirement}, caster, casting, card) do
+    chosen =
+      case Enum.find(game.stack, &(&1.id == casting)) do
+        nil -> []
+        spell -> spell.targets
+      end
+
+    candidates(game, requirement, caster, casting, card) -- chosen
+  end
 
   def candidates(game, requirement, caster, casting, card) do
     source = source(game, casting)
@@ -188,7 +230,7 @@ defmodule Doppelgang.Target do
     for o <- game.battlefield,
         not creature? or Card.creature?(o.card) or o.id in made,
         permanent?(game, o, requirement, caster, source),
-        not protected?(game, o, card),
+        not protected?(game, o, card, caster),
         do: {:permanent, o.id}
   end
 
@@ -249,8 +291,14 @@ defmodule Doppelgang.Target do
   # Each of several targets ("X target ...", "any number of targets", "up to N target
   # ...") has the one requirement.
   def matches?(game, object, {kind, requirement}, controller, source)
-      when kind in [:x_times, :divided, :up_to],
+      when kind in [:x_times, :divided, :up_to, :other],
       do: matches?(game, object, requirement, controller, source)
+
+  def matches?(game, object, {:any_number_of, requirement}, controller, source),
+    do: matches?(game, object, requirement, controller, source)
+
+  def matches?(game, object, {:related, _relation, _i, requirement}, controller, source),
+    do: matches?(game, object, requirement, controller, source)
 
   def matches?(game, object, {kind, requirement, _n}, controller, source)
       when kind in [:any_number, :divided],
@@ -275,8 +323,13 @@ defmodule Doppelgang.Target do
 
   # 702.16b: a permanent with protection can't be the target of spells with that quality or
   # abilities from sources with it.
-  defp protected?(_game, _o, nil), do: false
-  defp protected?(game, o, card), do: Characteristics.protected_from?(game, o, card)
+  # 702.11d: hexproof from a quality stops an opponent's sources with it.
+  defp protected?(_game, _o, nil, _caster), do: false
+
+  defp protected?(game, o, card, caster),
+    do:
+      Characteristics.protected_from?(game, o, card) or
+        (o.controller != caster and Characteristics.hexproof_from?(game, o, card))
 
   defp card_of(_game, nil), do: nil
 
@@ -303,6 +356,39 @@ defmodule Doppelgang.Target do
     end)
   end
 
+  # "With mana value less than or equal to ~'s power": the source's power now, or as it last
+  # existed on the battlefield (608.2h).
+  defp resolved_filters(game, filters, source) do
+    Enum.map(filters, fn
+      {:max_mana_value, :source_power} ->
+        case {source && State.permanent(game, source), game.last_known} do
+          {%{} = o, _} -> {:max_mana_value, Characteristics.power(game, o)}
+          {_, %{^source => %{power_toughness: {power, _}}}} -> {:max_mana_value, power}
+          _ -> {:max_mana_value, 0}
+        end
+
+      filter ->
+        filter
+    end)
+  end
+
+  defp related?(game, :other_controller, {:permanent, a}, {:permanent, b}),
+    do: permanent_of(game, a).controller != permanent_of(game, b).controller
+
+  defp related?(game, :attached, {:permanent, a}, {:permanent, b}),
+    do: permanent_of(game, b).attached_to == permanent_of(game, a).id
+
+  # "Cards from a single graveyard": the same player's.
+  defp related?(game, :same_graveyard, {:card, a}, {:card, b}),
+    do: graveyard_of(game, a) == graveyard_of(game, b)
+
+  defp related?(_game, _relation, _first, _other), do: false
+
+  defp permanent_of(game, id), do: Enum.find(game.battlefield, &(&1.id == id))
+
+  defp graveyard_of(game, id),
+    do: Enum.find(game.order, fn p -> Enum.any?(game.players[p].graveyard, &(&1.id == id)) end)
+
   @doc "Whether a card (not on the battlefield) has a quality: `{:max_mana_value, n}` and the like."
   def card_holds?(card, {:max_mana_value, n}), do: Card.mana_value(card) <= n
   def card_holds?(card, {:min_mana_value, n}), do: Card.mana_value(card) >= n
@@ -325,12 +411,22 @@ defmodule Doppelgang.Target do
   def card_holds?(card, {:max_power, n}),
     do: :creature in card.types and is_integer(card.power) and card.power <= n
 
+  # "That was put there this turn": it's a new object in the zone (400.7), made this turn.
+  def card_holds?(_card, :put_there_this_turn), do: true
+
   def card_holds?(card, {:not_subtype, subtype}), do: subtype not in card.subtypes
   def card_holds?(card, {:not_type, type}), do: type not in card.types
+  # "From a single graveyard": checked between the targets (`{:related, :same_graveyard, ...}`).
+  def card_holds?(_card, :single_graveyard), do: true
   # Whose graveyard it's in: `candidates/5` looks only there.
   def card_holds?(_card, {:owner, _whose}), do: true
   def card_holds?(card, {:subtypes, subtypes}), do: Enum.any?(card.subtypes, &(&1 in subtypes))
   def card_holds?(card, {:named, name}), do: card.name == name
+  # "Another": the source is on the battlefield, so never the card in a graveyard.
+  def card_holds?(_card, :another), do: true
+
+  defp card_holds?(game, object, :put_there_this_turn), do: object.moved == game.turn
+  defp card_holds?(_game, object, filter), do: card_holds?(object.card, filter)
 
   # 700.6: artifacts, legendaries and Sagas are historic.
   defp historic?(types, supertypes, subtypes),
@@ -351,7 +447,8 @@ defmodule Doppelgang.Target do
   """
   def legal?(game, object, requirement, target)
 
-  def legal?(game, _object, _requirement, {:player, p}), do: p in game.order
+  def legal?(game, object, _requirement, {:player, p}),
+    do: p in game.order and player_targetable?(game, p, object.controller)
 
   def legal?(game, object, {:spell_or_ability, filters}, {:spell, id}) do
     case Enum.find(game.stack, &(&1.id == id)) do
@@ -372,9 +469,13 @@ defmodule Doppelgang.Target do
 
       permanent ->
         permanent?(game, permanent, requirement, object.controller, source(object)) and
-          not protected?(game, permanent, object.card)
+          not protected?(game, permanent, object.card, object.controller)
     end
   end
+
+  @doc "702.11b: a player with hexproof can't be targeted by their opponents' spells or abilities."
+  def player_targetable?(game, p, by),
+    do: p == by or not Doppelgang.State.player_has?(game, p, :hexproof)
 
   @doc """
   702.11b: hexproof stops opponents' spells and abilities from targeting
@@ -395,6 +496,13 @@ defmodule Doppelgang.Target do
   """
   def requirement(%{ability: %{targets: [{:divided, r, _}]}}, _index), do: r
   def requirement(%{ability: %{targets: targets}}, index), do: Enum.at(targets, index)
+
+  # 702.33d: the targets of a kicked spell, if they're not the printed ones.
+  def requirement(
+        %{ability: nil, kicked: true, card: %{spell: %{kicked_targets: [{:any_number_of, r}]}}},
+        _index
+      ),
+      do: r
 
   # "X target creature cards", damage divided among any number of targets: every target
   # has the one requirement.
@@ -547,13 +655,31 @@ defmodule Doppelgang.Target do
   defp holds?(_game, o, {:controller, :you}, caster, _source), do: o.controller == caster
   defp holds?(_game, o, {:owner, :you}, caster, _source), do: o.owner == caster
   # 201.2: "named Bruna, the Fading Light".
-  defp holds?(_game, o, {:named, name}, _caster, _source), do: o.card.name == name
+  defp holds?(_game, o, {:named, name}, _caster, _source) when is_binary(name),
+    do: o.card.name == name
+
+  # "named ~": the name of the source, as it last existed if it has left.
+  defp holds?(game, o, {:named, :self}, _caster, source) do
+    case State.permanent(game, source) || get_in(game.last_known, [source, :object]) do
+      %{card: card} -> o.card.name == card.name
+      nil -> false
+    end
+  end
+
   defp holds?(_game, o, {:controller, :opponent}, caster, _source), do: o.controller != caster
 
   # A player chosen as a target as the spell resolves ("creatures target player controls").
   defp holds?(_game, o, {:controller, {:player, p}}, _caster, _source), do: o.controller == p
   defp holds?(_game, _o, {:controller, nil}, _caster, _source), do: false
   defp holds?(_game, o, :another, _caster, source), do: o.id != source
+
+  # "Exile all other Nightmare tokens": other than the token just created.
+  defp holds?(game, o, :other_than_token, _caster, _source) do
+    case Enum.find(game.events, &match?({:create_token, _, _, _}, &1)) do
+      {:create_token, _, _, id} -> o.id != id
+      nil -> true
+    end
+  end
 
   # "An Equipment that was attached to ~": to the source, or as it last existed.
   defp holds?(game, o, :was_attached_to_source, _caster, source) do

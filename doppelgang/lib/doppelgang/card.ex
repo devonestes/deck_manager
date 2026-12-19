@@ -49,7 +49,9 @@ defmodule Doppelgang.Card do
   `kicker` is its kicker cost (702.33), mana; `entwine` a modal spell's
   entwine cost (702.42), for which all its modes are chosen; `additional_costs` are costs
   to cast it besides its mana cost (601.2b), such as `{:sacrifice_a,
-  requirement}`. An ability's cost may also include `{:sacrifice_a,
+  requirement}`; `additional_either` is a list of alternatives, one of which (its costs,
+  mana among them) its caster chooses to pay too ("sacrifice a creature or pay {3}{B}").
+  An ability's cost may also include `{:sacrifice_a,
   requirement}` ("Sacrifice a creature", "Sacrifice another creature").
   Other optional additional costs (601.2b): `buyback` (702.27, mana: if
   paid, the spell returns to its owner's hand as it resolves), `bargain`
@@ -66,7 +68,10 @@ defmodule Doppelgang.Card do
   601.2f: `cost_reductions` make it cost less, `{n, amount}` being {n}
   less for each of `amount` (`{:graveyard_cards, types}`, `:attacked_with`
   creatures this turn, `{:count, requirement}` for affinity 702.41,
-  `{:if, :creature_died}` once); `spell_cost_reduction` on a permanent,
+  `{:total_power, requirement}`, `{:if, condition}` once, a
+  `Doppelgang.Condition` ("if a creature died this turn", "if you control a Wizard"),
+  `{:if_targets, requirement}` once if one of its targets meets the requirement ("if it
+  targets a tapped creature": known only once targets are chosen, 601.2c); `spell_cost_reduction` on a permanent,
   `%{types: types, n: n}`, makes its controller's spells of those types
   cost {n} less ("Instant and sorcery spells you cast cost {1} less").
   305.2: `extra_land_plays` on a permanent lets its controller play that many
@@ -97,7 +102,23 @@ defmodule Doppelgang.Card do
 
   `flash_for` lists the spells its controller may cast as though they had
   flash (601.3e, 702.8d), each `{:type, type}`, `{:subtype, subtype}` or
-  `{:coloured, colour, type}` ("green creature spells").
+  `{:coloured, colour, type}` ("green creature spells") or `:any` ("spells").
+
+  `free_casts` lists the zones its controller may cast spells from without paying
+  their mana costs (118.9, 601.2f), `[:hand]` for "you may cast spells from your hand
+  without paying their mana costs" (`{:cast_with, card_id, :free}`).
+
+  `graveyard_to_library` is "if ~ would be put into a graveyard from anywhere, reveal it
+  and shuffle it into its owner's library instead" (614.1a, `Doppelgang.State.move/7`).
+
+  `begins_on_battlefield` is "if this card is in your opening hand, you may begin
+  the game with it on the battlefield" (103.6a, `Doppelgang.Rules`).
+
+  `player_has` lists what its controller has while it's on the battlefield
+  (113.6): `:hexproof` (702.11, "you have hexproof"), `:no_max_hand_size`
+  (402.2), `:cant_lose` ("you can't lose the game", 104.3b) and
+  `:opponents_cant_win` ("your opponents can't win the game", 104.2a)
+  (`Doppelgang.State.player_has?/3`).
 
   Multi-face cards: a card's other face is a card of its own, got by its
   name, whose `whole` is the card's name (`whole/1`). `spell_face` is
@@ -150,7 +171,9 @@ defmodule Doppelgang.Card do
   fewer other lands"), `:unless_your_turn`, `{:unless, condition}` ("unless
   you control a Swamp", `Doppelgang.Condition`), or `{:unless_pay_life, n}` ("as this land enters, you
   may pay 2 life. If you don't, it enters tapped": `Object.pay_life_or_tap`). `choose_colour` says a colour is chosen as it enters
-  (614.12, `Object.colour`). `mana_extra` is what an Aura's "whenever
+  (614.12, `Object.colour`); `choose_type` a creature type (`Object.chosen_type`), and
+  `chosen_type_counters` the kind of counter it enters with for each creature its controller
+  controls of that type. `mana_extra` is what an Aura's "whenever
   enchanted land is tapped for mana, its controller adds an additional ..."
   adds (605.1b): `:G`, `:any` or `:chosen` (`Doppelgang.Mana`).
   `enters_with_if` lists `{condition, counters}` it enters with
@@ -164,13 +187,7 @@ defmodule Doppelgang.Card do
   counters too (614.1c: "each other creature you control enters with an
   additional +1/+1 counter on it").
 
-  `counter_bonuses` are replacement effects on counters being put on
-  permanents (614.1a): `%{kind: :p1p1, affects: requirement, n: 1}`, "if one
-  or more +1/+1 counters would be put on a creature you control, that many
-  plus one are put on it instead" (`Doppelgang.State.counters_put/4`).
-
-  `replacements` are replacement effects on events other than counters
-  (`Doppelgang.Events`): `%{event: :gain_life, whose: :you, change: {:plus, 1}}`,
+  `replacements` are replacement effects on events (`Doppelgang.Events`, 614): `%{event: :gain_life, whose: :you, change: {:plus, 1}}`,
   "If you would gain life, you gain that much life plus 1 instead";
   `{:times, 2}` for "twice that much".
 
@@ -183,8 +200,8 @@ defmodule Doppelgang.Card do
   `{:yours, :modified}`; "creatures you control", "other artifact creatures
   you control", "other tapped creatures you control" and "other Wolves and
   Werewolves you control" `{:your_creatures, filters}`, filters being
-  `:another`, `:tapped`, `:untapped`, `{:type, type}` and `{:subtypes,
-  subtypes}`; "creatures your opponents control" `{:their_creatures,
+  `:another`, `:tapped`, `:untapped`, `{:type, type}`, `{:with, keyword}`
+  (printed keywords) and `{:subtypes, subtypes}`; "creatures your opponents control" `{:their_creatures,
   filters}`. `cant_have`: keywords the affected objects can't have or gain
   ("lose trample and can't have or gain trample"). The condition
   (`Doppelgang.Condition`, nil for none) is its
@@ -255,8 +272,8 @@ defmodule Doppelgang.Card do
       artifact or creature is countered this way, that permanent ...": the
       actions (their target `:each`) on the source of the ability this one
       countered, if it fits
-    * `{:emblem, triggers}` (114): the player gets an emblem with these
-      triggered abilities, in the command zone for the rest of the game
+    * `{:emblem, triggers, statics}` (114): the player gets an emblem with these
+      triggered and static abilities, in the command zone for the rest of the game
     * `{:become_monarch}` (724)
     * `{:exile_until, target}`: exiled until its source leaves the
       battlefield (610.3); `{:return_exiled}`: what its source exiled comes back
@@ -274,6 +291,21 @@ defmodule Doppelgang.Card do
       [{:controller, :you}]}, [{:pump, 1, 0, :each}, {:grant, [:first_strike],
       :each}]}`, "~ deals 2 damage to each creature and each player"
       `{:each, {:any_of, [:creature, :player]}, [{:damage, 2, :each}]}`
+    * `{:each, {:card_in_a_graveyard | :card_in_your_graveyard, types, filters},
+      actions}`: the same for the cards of those graveyards ("return all creature
+      cards with mana value 2 or less from your graveyard to the battlefield" is
+      `[{:return_to_battlefield, :each}]`)
+    * `{:end_turn}` (723.1): the stack is exiled, and the turn goes to cleanup
+    * `{:keep_one_of_each, types, who, lands?}`: each player (`:each_player`) or
+      opponent (`:each_opponent`) chooses one permanent of each type and sacrifices
+      the rest (nonland permanents, unless `lands?`)
+    * `{:pump, {:amount, {:power, i}}, 0, i}`: doubling a target's power
+    * `{:double_counters, :each, i}`: doubling every kind of counter on it
+    * `{:grant, [:exile_if_dies], i}`: exiled instead of dying this turn (614.1a)
+    * `{:may_play_exiled, n, until, {:chosen, what}, pay, who}`: only the one card
+      its controller chooses of the last `n` exiled
+    * `{:create_tokens, n, token, {:controller_of, i}}`: under the control of the
+      controller of the `i`th target, as it last existed (400.7)
     * `{:return_all, type, tapped}`: every card of that type in its
       controller's graveyard to the battlefield (tapped if `tapped`)
     * `{:remove_counters, kind, n, target}`: removes up to n counters of a
@@ -357,6 +389,7 @@ defmodule Doppelgang.Card do
     kicker: nil,
     entwine: nil,
     additional_costs: [],
+    additional_either: nil,
     buyback: nil,
     bargain: false,
     replicate: nil,
@@ -370,6 +403,8 @@ defmodule Doppelgang.Card do
     rebound: false,
     foretell: nil,
     choose_colour: false,
+    choose_type: false,
+    chosen_type_counters: nil,
     mana_extra: nil,
     statics: [],
     enters_with_if: [],
@@ -406,9 +441,12 @@ defmodule Doppelgang.Card do
     impending: nil,
     impended: false,
     retyped: false,
-    counter_bonuses: [],
     replacements: [],
     flash_for: [],
+    player_has: [],
+    graveyard_to_library: false,
+    free_casts: [],
+    begins_on_battlefield: false,
     cda: nil,
     prevents: [],
     plot: nil,
@@ -429,10 +467,18 @@ defmodule Doppelgang.Card do
     # may cast this card from your graveyard"), or an alternative cost ("... using its warp
     # ability").
     from_graveyard_with: [],
+    # The additional costs of casting it from its owner's graveyard that way ("by removing six
+    # counters from among creatures you control").
+    from_graveyard_costs: [],
     # "Once during each of your turns, you may cast a permanent spell with mana value 2 or
-    # less from your graveyard": `%{type: type, max: mana_value}`, a permission its
-    # controller uses once a turn (`Object.permission_used`).
+    # less from your graveyard": `%{type: type, max: mana_value, once: :turn}`, a permission
+    # its controller uses once a turn (`Object.permission_used`); "a permanent spell of each
+    # permanent type" has `max: nil, once: :each_type`, used once for each type.
     graveyard_casting: nil,
+    # "During your turn, you may play cards you don't own with stash counters on them from
+    # exile, and mana of any type can be spent to cast those spells": its controller may play
+    # such cards, `%{counter: kind, not_owned: true, pay: :any_type | :mana_cost}`.
+    exile_casting: nil,
     # 202.3c: a melded permanent's mana value, the total of its front faces' (it has no
     # mana cost); nil for any other card, whose mana value is its mana cost's.
     mana_value: nil,
@@ -463,13 +509,11 @@ defmodule Doppelgang.Card do
 
   %{cards: cards, tokens: tokens, faces: faces} =
     card_files
-    |> Enum.map(&Doppelgang.Oracle.read!/1)
-    |> Enum.reduce(fn %{cards: c, tokens: t, faces: f}, acc ->
-      %{
-        cards: Map.merge(acc.cards, c, fn name, _, _ -> raise "#{name} is in two card files" end),
-        tokens: Map.merge(acc.tokens, t),
-        faces: Map.merge(acc.faces, f)
-      }
+    |> Enum.map(&{Doppelgang.Oracle.read!(&1), String.starts_with?(Path.basename(&1), "set_")})
+    |> then(fn [{first, _} | rest] ->
+      Enum.reduce(rest, first, fn {read, set?}, acc ->
+        Doppelgang.Oracle.merge(acc, read, set?)
+      end)
     end)
 
   @tokens tokens

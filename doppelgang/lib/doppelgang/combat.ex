@@ -232,8 +232,8 @@ defmodule Doppelgang.Combat do
       :shadow in attacking == :shadow in blocking and
       (:flying not in attacking or :flying in blocking or :reach in blocking) and
       not Enum.any?(
-        Characteristics.colours(game, blocker),
-        &({:cant_be_blocked_by, &1} in attacking)
+        for({:cant_be_blocked_by, quality} <- attacking, do: quality),
+        &Characteristics.has_quality?(game, blocker, &1)
       ) and
       Enum.all?(attacking, &evaded?(game, &1, blocker, blocking)) and
       not ring_evades?(game, attacker, blocker) and

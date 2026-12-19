@@ -13,7 +13,7 @@ defmodule Doppelgang.Oracle.Effect do
                     bottom of their library"
                   | "gain control of" object ["until end of turn"
                     | "for as long as ~ remains on the battlefield"]
-                  | ["the exiled card's owner creates" | "create"] N ["tapped"] token ["that's" | "that are" "tapped and attacking"]
+                  | ["the exiled card's owner creates" | "its controller creates" | "create"] N ["tapped"] token ["that's" | "that are" "tapped and attacking"]
                   | "create" N ["tapped" | "tapped and attacking"] ("token that's" | "tokens
                     that are") copy ["for each" count]
       token      := P/T colour* subtype+ ["artifact" | "enchantment"] "creature"
@@ -30,11 +30,13 @@ defmodule Doppelgang.Oracle.Effect do
                   | "attach" object "to" object
                   | "put a number of" counter-kind "counters on" object "equal to" quantity
                   | "distribute" count "among" object
-                  | "double the number of" counter-kind "counters on" object
+                  | "double the number of" (counter-kind "counters" | "each kind of counter")
+                    "on" object
+                  | "double target creature's power until end of turn"
                   | "put" object ("onto the battlefield" ["tapped"] ["under your control"]
                                   | "into your hand"
                                   | "on top of" ("its owner's" | "your") "library")
-      destination:= "its owner's hand" | "your hand" | "their owners' hands"
+      destination:= ("its" | "their") "owner's hand" | "your hand" | "their owners' hands"
                   | "the battlefield"
       counters   := count (("," | "and" | ", and") count)*
       count      := N counter-kind ("+1/+1 counter", "two stun counters", "a flying counter")
@@ -108,6 +110,8 @@ defmodule Doppelgang.Oracle.Effect do
     subtypes:, types:, keywords:, quote:}` (`quote` the index of a quoted
     ability they have, or nil), `amount` how many, `to` `:tapped` or
     `:attacking` (tapped and attacking, 506.3) or nil
+  * `quote`: the index of a quoted ability gained ("gets +2/+0 and gains "When ...""),
+    or nil
   * `choices`: what a quality for `:protection_choice` may be chosen from
     besides colours (`[:artifacts]` for "artifacts or from the color of your
     choice")
@@ -126,7 +130,8 @@ defmodule Doppelgang.Oracle.Effect do
             duration: nil,
             cost: nil,
             choices: nil,
-            token: nil
+            token: nil,
+            quote: nil
 
   @imperatives %{
     "destroy" => :destroy,
@@ -240,25 +245,13 @@ defmodule Doppelgang.Oracle.Effect do
 
   defp effect([{:word, "the"}, {:word, "owner"}, {:word, "of"} | rest]) do
     with {:ok, object, rest} <- object(rest),
-         [
-           {:word, "puts"},
-           {:word, "it"},
-           {:word, "on"},
-           {:word, "their"},
-           {:word, "choice"},
-           {:word, "of"},
-           {:word, "the"},
-           {:word, "top"},
-           {:word, "or"},
-           {:word, "bottom"},
-           {:word, "of"},
-           {:word, "their"},
-           {:word, "library"} | rest
-         ] <- rest do
-      {:ok, %__MODULE__{verb: :top_or_bottom, object: object}, rest}
-    else
-      _ -> :error
-    end
+         do: top_or_bottom(object, rest)
+  end
+
+  # "Target creature's owner puts it on their choice of the top or bottom of their library."
+  defp effect([{:word, "target"}, {:word, "creature's"}, {:word, "owner"} | rest]) do
+    with {:ok, object, []} <- Object.parse([{:word, "target"}, {:type, :creature}]),
+         do: top_or_bottom(object, rest)
   end
 
   # 111.1: "create two 1/1 white Soldier creature tokens with lifelink"; "the exiled card's
@@ -274,6 +267,13 @@ defmodule Doppelgang.Oracle.Effect do
        ]) do
     with {:ok, effect, rest} <- effect([{:word, "create"} | rest]),
          do: {:ok, %{effect | subject: {:ref, :exiled_owner}}, rest}
+  end
+
+  # "Its controller creates a 1/1 white Human creature token": the controller of the object
+  # an effect before acted on (the destroyed permanent, the countered spell).
+  defp effect([{:word, "its"}, {:word, "controller"}, {:word, "creates"} | rest]) do
+    with {:ok, effect, rest} <- effect([{:word, "create"} | rest]),
+         do: {:ok, %{effect | subject: {:ref, :its_controller}}, rest}
   end
 
   defp effect([{:word, "create"} | rest]) do
@@ -321,6 +321,37 @@ defmodule Doppelgang.Oracle.Effect do
          do: {:ok, %__MODULE__{verb: :distribute, counters: [counter], object: object}, rest}
   end
 
+  # 701.10e: "double the number of each kind of counter on up to two target creatures".
+  defp effect([
+         {:word, "double"},
+         {:word, "the"},
+         {:word, "number"},
+         {:word, "of"},
+         {:word, "each"},
+         {:word, "kind"},
+         {:word, "of"},
+         {:word, "counter"},
+         {:word, "on"} | rest
+       ]) do
+    with {:ok, object, rest} <- object(rest),
+         do:
+           {:ok, %__MODULE__{verb: :double_counters, counters: [{:each, nil}], object: object},
+            rest}
+  end
+
+  # 701.10a: "double target creature's power until end of turn": it gets +X/+0, X its power.
+  defp effect([
+         {:word, "double"},
+         {:word, "target"},
+         {:word, "creature's"},
+         {:word, "power"} | rest
+       ]) do
+    with {:ok, object, []} <- Object.parse([{:word, "target"}, {:type, :creature}]),
+         {:ok, effect, rest} <-
+           until_end_of_turn(%__MODULE__{verb: :double_power, object: object}, rest),
+         do: {:ok, effect, rest}
+  end
+
   # 701.10e: "double the number of +1/+1 counters on those creatures".
   defp effect([
          {:word, "double"},
@@ -363,7 +394,15 @@ defmodule Doppelgang.Oracle.Effect do
          do: {:ok, %__MODULE__{verb: :put_source_counters, object: object}, rest}
   end
 
-  # 701.3a: "attach an Equipment that was attached to ~ to that creature".
+  # 701.14a: "have it fight target creature": the same fight as "it fights target creature".
+  defp effect([{:word, "have"} | rest]) do
+    with {:ok, subject, [{:word, "fight"} | rest]} <- object(rest),
+         {:ok, object, rest} <- object(rest),
+         do: {:ok, %__MODULE__{verb: :fight, subject: subject, object: object}, rest}
+  end
+
+  # 701.3a: "attach an Equipment that was attached to ~ to that creature", "attach it to
+  # target creature you control".
   defp effect([{:word, "attach"} | rest]) do
     with {:ok, attached, [{:word, "to"} | rest]} <- object(rest),
          {:ok, object, rest} <- object(rest),
@@ -633,6 +672,17 @@ defmodule Doppelgang.Oracle.Effect do
     effect = %__MODULE__{verb: :get, subject: subject, pt: {p, t}}
 
     case rest do
+      # "gets +2/+0 and gains "When this creature dies, ..."": a quoted ability.
+      [
+        {:word, "and"},
+        {:word, gain},
+        :open_ability,
+        {:number, i},
+        :close_ability | rest
+      ]
+      when gain in ["gain", "gains"] ->
+        until_end_of_turn(%{effect | quote: i}, rest)
+
       [{:word, "and"}, {:word, gain} | rest] when gain in ["gain", "gains"] ->
         with {:ok, keywords, rest} <- keywords(rest, []),
              do: until_end_of_turn(%{effect | keywords: keywords}, rest)
@@ -686,10 +736,25 @@ defmodule Doppelgang.Oracle.Effect do
   end
 
   # "Draw two cards", "each player draws a card", "target player mills three cards".
-  defp predicate(subject, [{:word, verb} | rest]) when is_map_key(@player_verbs, verb),
-    do: player_predicate(subject, @player_verbs[verb], rest)
+  defp predicate(subject, [{:word, verb} | rest]) when is_map_key(@player_verbs, verb) do
+    with {:ok, effect, rest} <- player_predicate(subject, @player_verbs[verb], rest),
+         do: for_each(effect, rest)
+  end
 
   defp predicate(_subject, _tokens), do: :error
+
+  # "Draw a card for each creature you control", "you gain 1 life for each ...": the amount
+  # times what's counted.
+  defp for_each(%__MODULE__{amount: n} = effect, [{:word, "for"}, {:word, "each"} | rest])
+       when is_integer(n) do
+    case Quantity.count(rest) do
+      {:ok, q, rest} when n == 1 -> {:ok, %{effect | amount: {:quantity, q}}, rest}
+      {:ok, q, rest} -> {:ok, %{effect | amount: {:quantity, {:times, n, q}}}, rest}
+      :error -> :error
+    end
+  end
+
+  defp for_each(effect, rest), do: {:ok, effect, rest}
 
   defp player_predicate(subject, verb, rest) when is_map_key(@card_verbs, verb) do
     effect = %__MODULE__{verb: @card_verbs[verb], subject: subject}
@@ -790,6 +855,30 @@ defmodule Doppelgang.Oracle.Effect do
 
   defp while_on_battlefield(_), do: :error
 
+  defp top_or_bottom(object, rest) do
+    case rest do
+      [
+        {:word, "puts"},
+        {:word, "it"},
+        {:word, "on"},
+        {:word, "their"},
+        {:word, "choice"},
+        {:word, "of"},
+        {:word, "the"},
+        {:word, "top"},
+        {:word, "or"},
+        {:word, "bottom"},
+        {:word, "of"},
+        {:word, "their"},
+        {:word, "library"} | rest
+      ] ->
+        {:ok, %__MODULE__{verb: :top_or_bottom, object: object}, rest}
+
+      _ ->
+        :error
+    end
+  end
+
   defp until_end_of_turn(effect, [
          {:word, "until"},
          {:word, "end"},
@@ -851,7 +940,7 @@ defmodule Doppelgang.Oracle.Effect do
   defp create_token(rest) do
     with {:ok, n, rest} <- token_count(rest),
          {tapped, rest} = tapped(rest),
-         {:ok, token, rest} <- token(rest) do
+         {:ok, token, rest} <- named_token(rest) do
       {to, rest} =
         case rest do
           [{:word, w}, {:word, "tapped"}, {:word, "and"}, {:word, "attacking"} | rest]
@@ -875,6 +964,21 @@ defmodule Doppelgang.Oracle.Effect do
     end
   end
 
+  # 111.4, 205.4: "create Scion of the Deep, a legendary 8/8 blue Octopus creature token": a token
+  # with its own name (and supertypes), then read as any other.
+  defp named_token([{:name, name}, :comma, {:word, a} | rest]) when a in ["a", "an"] do
+    {supertypes, rest} = Enum.split_while(rest, &match?({:supertype, _}, &1))
+
+    with {:ok, token, rest} <- token(rest) do
+      {:ok,
+       Map.merge(token, %{name: name, supertypes: for({:supertype, s} <- supertypes, do: s)}),
+       rest}
+    end
+  end
+
+  defp named_token(rest), do: token(rest)
+
+  defp token_count([{:name, _} | _] = rest), do: {:ok, 1, rest}
   defp token_count([{:word, a} | rest]) when a in ["a", "an"], do: {:ok, 1, rest}
   defp token_count([{:number, n} | rest]), do: {:ok, n, rest}
   defp token_count(_), do: :error
@@ -900,6 +1004,7 @@ defmodule Doppelgang.Oracle.Effect do
     with [_ | _] <- subtypes,
          [:creature] <- types -- [:artifact, :enchantment],
          [token | rest] when token in [{:noun, :token}, {:plural, {:noun, :token}}] <- rest,
+         rest = token_name(rest),
          {:ok, keywords, quote, rest} <- token_with(rest) do
       {:ok,
        %{
@@ -955,6 +1060,12 @@ defmodule Doppelgang.Oracle.Effect do
       _ -> :error
     end
   end
+
+  # 201.4: "named Koma's Coil": a token's own name isn't modelled (no rule here reads one),
+  # the token is known by its subtypes.
+  defp token_name([{:word, "named"}, {:name, _} | rest]), do: rest
+  defp token_name([{:word, "named"}, :self, {:word, "'s"}, {:word, _} | rest]), do: rest
+  defp token_name(rest), do: rest
 
   defp token_colours([{:word, "colorless"} | rest]), do: {[], rest}
   defp token_colours([{:colour, _} | _] = tokens), do: token_colours(tokens, [])
@@ -1114,8 +1225,9 @@ defmodule Doppelgang.Oracle.Effect do
 
   defp into_libraries(_, _), do: :error
 
-  defp destination([{:word, "its"}, {:word, "owner's"}, {:word, "hand"} | rest]),
-    do: {:ok, :hand, rest}
+  defp destination([{:word, who}, {:word, "owner's"}, {:word, "hand"} | rest])
+       when who in ["its", "their"],
+       do: {:ok, :hand, rest}
 
   defp destination([{:word, "your"}, {:word, "hand"} | rest]), do: {:ok, :hand, rest}
 

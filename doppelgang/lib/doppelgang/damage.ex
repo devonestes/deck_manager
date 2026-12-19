@@ -64,10 +64,15 @@ defmodule Doppelgang.Damage do
             {s, done, [permanent.id | phantoms]}
 
           true ->
+            # 614.1a: damage not prevented may be changed ("deals double that damage").
+            amount = replaced(s, source, target, amount)
+            excess = excess(s, source, permanent, amount)
+
             s =
               s
               |> mark(source, target, amount, kind)
               |> State.event({kind, source.card.name, target, amount})
+              |> excess_event(source, target, excess)
               |> to_player(source, target, amount, kind)
 
             {s, [{source, amount} | done], phantoms}
@@ -88,6 +93,18 @@ defmodule Doppelgang.Damage do
       # "Whenever enchanted creature deals damage" sees `{:deals_damage, ...}`.
       |> State.event({:deals_damage, id, total, kind})
     end)
+  end
+
+  # The controller of what damage is dealt to is who replacement effects on it ask about.
+  defp replaced(s, source, target, amount) do
+    to =
+      case target do
+        {:player, p} -> p
+        {:permanent, id} -> State.permanent(s, id) && State.permanent(s, id).controller
+        _ -> nil
+      end
+
+    Doppelgang.Events.replace(s, :damage, to, amount, by: source.controller)
   end
 
   # 614.1b: "All damage that would be dealt to you and other permanents you control is
@@ -206,6 +223,29 @@ defmodule Doppelgang.Damage do
   end
 
   defp dealer(_s, source), do: source
+
+  # 120.4a: damage dealt to a creature beyond what's lethal for it, or that its source's
+  # deathtouch makes lethal (702.2c). The event `{:excess_damage, source id, target, n}`
+  # follows the damage event.
+  defp excess(s, source, %{} = target, amount) do
+    if Characteristics.creature?(s, target) do
+      lethal =
+        if Characteristics.has?(s, source, :deathtouch),
+          do: 1,
+          else: max(Characteristics.toughness(s, target) - target.damage, 0)
+
+      max(amount - lethal, 0)
+    else
+      0
+    end
+  end
+
+  defp excess(_s, _source, nil, _amount), do: 0
+
+  defp excess_event(s, _source, _target, 0), do: s
+
+  defp excess_event(s, source, target, n),
+    do: State.event(s, {:excess_damage, source_id(source), target, n})
 
   defp source_id(%{ability: %{source: id}}), do: id
   defp source_id(source), do: source.id

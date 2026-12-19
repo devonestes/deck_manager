@@ -15,9 +15,13 @@ defmodule Doppelgang.Player do
   (104.3e), which the next state-based action check carries out.
   """
 
+  # 103.4: each player's starting life total.
+  @starting_life 20
+  def starting_life, do: @starting_life
+
   defstruct [
     :id,
-    life: 20,
+    life: @starting_life,
     library: [],
     hand: [],
     graveyard: [],
