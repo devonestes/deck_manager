@@ -434,18 +434,23 @@ defmodule Doppelgang.Value do
   chosen set of features (`:columns` of `all_names/0`), or one fitted on
   `features/2` alone.
   """
-  # A model fitted on some of `features/2` (an older one): its features, picked by name.
-  def chance(%{picks: picks} = model, %State{} = state, me) do
+  def chance(model, %State{} = state, me), do: predict(model, inputs(model, state, me))
+
+  @doc """
+  The features of the position from `me`'s side that `model` takes, in its order (a model
+  fitted on some of `features/2`, an older one, gets those by name).
+  """
+  def inputs(%{picks: picks}, %State{} = state, me) do
     all = List.to_tuple(features(state, me))
-    predict(model, Enum.map(picks, &elem(all, &1)))
+    Enum.map(picks, &elem(all, &1))
   end
 
-  def chance(%{columns: columns} = model, %State{} = state, me) do
+  def inputs(%{columns: columns}, %State{} = state, me) do
     all = List.to_tuple(all_features(state, me))
-    predict(model, Enum.map(columns, &elem(all, &1)))
+    Enum.map(columns, &elem(all, &1))
   end
 
-  def chance(model, %State{} = state, me), do: predict(model, features(state, me))
+  def inputs(_model, %State{} = state, me), do: features(state, me)
 
   @doc """
   The chance of winning, given a model and a position's features. A linear

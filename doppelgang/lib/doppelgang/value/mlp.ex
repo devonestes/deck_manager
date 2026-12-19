@@ -25,7 +25,8 @@ defmodule Doppelgang.Value.MLP do
   `validation:` `{x, y}` to choose the epoch by (default a random tenth of `x`),
   `decay:` the L2 penalty (default 1.0e-3; 1.0e-4 overfits within a few
   epochs), `seed:` for the starting weights
-  and the shuffles (default 1), `log:` a function given `{epoch, train_loss,
+  and the shuffles (default 1), `start:` a fitted model to carry on from (its standardising
+  and weights; `hidden:` is ignored), `log:` a function given `{epoch, train_loss,
   held_out_loss}` after each epoch.
 
   Returns `%{kind: :mlp, mean, sd, w1, b1, w2, b2}` as lists: `w1` one list
@@ -42,9 +43,16 @@ defmodule Doppelgang.Value.MLP do
 
     x = Nx.as_type(x, :f32)
     y = Nx.as_type(y, :f32)
-    mean = Nx.mean(x, axes: [0])
-    sd = Nx.standard_deviation(x, axes: [0])
-    sd = Nx.select(Nx.greater(sd, 0), sd, 1.0)
+    start = Keyword.get(opts, :start)
+
+    {mean, sd} =
+      if start do
+        {Nx.tensor(start.mean, type: :f32), Nx.tensor(start.sd, type: :f32)}
+      else
+        sd = Nx.standard_deviation(x, axes: [0])
+        {Nx.mean(x, axes: [0]), Nx.select(Nx.greater(sd, 0), sd, 1.0)}
+      end
+
     z = Nx.divide(Nx.subtract(x, mean), sd)
 
     # Rows to choose the epoch by: those given, or a tenth held back.
@@ -64,7 +72,11 @@ defmodule Doppelgang.Value.MLP do
            length(train_idx), rng}
       end
 
-    {params, rng} = initial(Nx.axis_size(z, 1), hidden, rng)
+    {params, rng} =
+      if start,
+        do: {resume(start), rng},
+        else: initial(Nx.axis_size(z, 1), hidden, rng)
+
     zeros = map(params, &Nx.multiply(&1, 0.0))
     first = {params, zeros, zeros, 0, rng, {params, held_loss(params, zh, yh)}}
 
@@ -149,6 +161,11 @@ defmodule Doppelgang.Value.MLP do
        Nx.broadcast(Nx.tensor(0.0), {hidden}), Nx.tensor(w2, type: :f32), Nx.tensor(0.0)}
 
     {params, rng}
+  end
+
+  defp resume(model) do
+    {Nx.tensor(model.w1, type: :f32) |> Nx.transpose(), Nx.tensor(model.b1, type: :f32),
+     Nx.tensor(model.w2, type: :f32), Nx.tensor(model.b2, type: :f32)}
   end
 
   defp normals(n, sd, rng) do

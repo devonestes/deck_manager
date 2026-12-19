@@ -81,6 +81,15 @@ defmodule Doppelgang.Agents.Rules do
       `spells: false` never casts or activates them.
       `counting: false` turns it off: it then assumes the opponent always
       holds a counter spell.
+    * With `play_model: "fdn"` (`Doppelgang.PlayModel`) it plays its deck's archetype's
+      way: that archetype's value network and parameters (`block_at:`, `consider_margin:`,
+      `race_margin:` and others below), under any options given.
+    * Play-style parameters, all neutral by default: `race_margin:` (it counts as ahead in the
+      race this many turns sooner), `trade_slack:` (it attacks into a trade when its creature
+      is worth at most this much more than what it kills), `home_margin:` (how much more
+      damage than its life it risks taking back after attacking), `block_slack:` (it blocks
+      when the block costs it up to this much), `chump_reserve:` (it chump blocks while the
+      attack would leave it this much life or less).
     * Anything else it could do, with `consider: true`: it imagines each
       play and judges where it leaves the position, against passing
       (`Doppelgang.Agents.Consider`).
@@ -93,10 +102,17 @@ defmodule Doppelgang.Agents.Rules do
 
   @impl true
   def init(_player, opts) do
+    opts = Doppelgang.PlayModel.apply_to(opts)
+
     %{
       play_or_draw: Keyword.get(opts, :play_or_draw, :draw),
       counter_at: Keyword.get(opts, :counter_at, 6),
       block_at: Keyword.get(opts, :block_at, 12),
+      race_margin: Keyword.get(opts, :race_margin, 0),
+      trade_slack: Keyword.get(opts, :trade_slack, -100.0),
+      home_margin: Keyword.get(opts, :home_margin, 0),
+      block_slack: Keyword.get(opts, :block_slack, 0.0),
+      chump_reserve: Keyword.get(opts, :chump_reserve, 0),
       deck: Keyword.get(opts, :deck),
       opponent_deck: Keyword.get(opts, :opponent_deck),
       counting: Keyword.get(opts, :counting, true),
@@ -106,6 +122,7 @@ defmodule Doppelgang.Agents.Rules do
       consider: Keyword.get(opts, :consider, true),
       consider_worlds: Keyword.get(opts, :consider_worlds, 1),
       consider_margin: Keyword.get(opts, :consider_margin, 0.04),
+      attack_margin: Keyword.get(opts, :attack_margin, Keyword.get(opts, :consider_margin, 0.04)),
       consider_steps:
         Keyword.get(opts, :consider_steps, [:main1, :declare_blockers, :main2, :end]),
       consider_model: Keyword.get(opts, :consider_model),
@@ -1262,14 +1279,14 @@ defmodule Doppelgang.Agents.Rules do
         Enum.map(attackers, & &1.id)
 
       true ->
-        racing? = race(view, me) < race(view, opponent)
+        racing? = race(view, me) < race(view, opponent) + config.race_margin
         punished? = punishes_tapped?(view, opponent) and not racing?
 
         attackers
         |> Enum.reject(&taps_for_more?(&1))
         |> Enum.reject(&(punished? and not Characteristics.has?(view, &1, :vigilance)))
         |> Enum.filter(&good_attack?(view, &1, blockers, racing?, config))
-        |> keep_defenders(view)
+        |> keep_defenders(view, config.home_margin)
         |> Enum.map(& &1.id)
     end
   end
@@ -1380,22 +1397,24 @@ defmodule Doppelgang.Agents.Rules do
     |> Enum.max_by(&elem(&1, 0), fn -> nil end)
   end
 
-  defp good_attack?(view, attacker, blockers, racing?, _config) do
+  defp good_attack?(view, attacker, blockers, racing?, config) do
     case best_block(view, attacker, blockers) do
       nil ->
         true
 
       {_gain, outcome} ->
-        # They block well. Attack anyway only if it's a trade and the race favours us.
-        racing? and outcome.attacker_dies and outcome.dead != []
+        # They block well. Attack anyway only if it's a trade and the race favours us (or
+        # the trade costs at most `trade_slack:` more than it takes).
+        (racing? or trade_value(view, attacker, outcome) <= config.trade_slack) and
+          outcome.attacker_dies and outcome.dead != []
     end
   end
 
   # Drops attackers (the best blockers first) until what the opponent could swing back with
   # next turn, against our remaining untapped creatures, isn't lethal.
-  defp keep_defenders(attackers, view) do
+  defp keep_defenders(attackers, view, home_margin) do
     me = view.player
-    life = view.players[me].life
+    life = view.players[me].life + home_margin
 
     theirs =
       for c <- creatures(view, opponent(view)),
@@ -1420,6 +1439,14 @@ defmodule Doppelgang.Agents.Rules do
       home = for c <- mine, c not in attacking or Characteristics.has?(view, c, :vigilance), do: c
       if crack_back(view, theirs, home) < life, do: attacking, else: []
     end)
+  end
+
+  # What an attacker is worth less what its trade takes with it (their creatures it kills).
+  defp trade_value(view, attacker, outcome) do
+    dead =
+      for c <- creatures(view, opponent(view)), c.id in outcome.dead, do: Fight.value(view, c)
+
+    Fight.value(view, attacker) - Enum.sum(dead)
   end
 
   # Damage their creatures would get through if each of ours blocks one, biggest first.
@@ -1463,18 +1490,18 @@ defmodule Doppelgang.Agents.Rules do
 
     {blocks, free} =
       Enum.reduce(attackers, {[], free}, fn attacker, {blocks, free} ->
-        case my_block(view, attacker, free, weight) do
+        case my_block(view, attacker, free, weight, config.block_slack) do
           nil -> {blocks, free}
           bs -> {blocks ++ Enum.map(bs, &{&1.id, attacker.id}), free -- bs}
         end
       end)
 
-    blocks ++ chumps(view, attackers, blocks, free, life)
+    blocks ++ chumps(view, attackers, blocks, free, life - config.chump_reserve)
   end
 
   defp life_weight(life, config), do: 0.15 * config.block_at / max(life, 1)
 
-  defp my_block(view, attacker, free, weight) do
+  defp my_block(view, attacker, free, weight, slack) do
     singles = for b <- free, Combat.can_block?(view, b, attacker), do: [b]
     pairs = for [b1] <- singles, [b2] <- singles, b1.id < b2.id, do: [b1, b2]
     options = if Characteristics.has?(view, attacker, :menace), do: pairs, else: singles ++ pairs
@@ -1491,7 +1518,7 @@ defmodule Doppelgang.Agents.Rules do
       stopped = (unblocked - outcome.to_player) * weight
       {gained - lost + stopped - 0.1 * length(bs), bs}
     end)
-    |> Enum.filter(fn {gain, _} -> gain > 0 end)
+    |> Enum.filter(fn {gain, _} -> gain > -slack end)
     |> Enum.max_by(&elem(&1, 0), fn -> nil end)
     |> case do
       nil -> nil

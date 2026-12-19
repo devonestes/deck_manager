@@ -19,7 +19,8 @@ defmodule Doppelgang.Agents.Consider do
   Attacks the same way (`consider_attacks:`, on by default): at the first
   declaration of a combat it weighs the rules' attack against attacking with
   everything, with nothing, and with one creature fewer or one more, and
-  attacks with the best if it beats the rules' attack by the margin. Each is
+  attacks with the best if it beats the rules' attack by `attack_margin:` (default
+  `consider_margin:`). Each is
   played out through the opponent's next combat (`attack_horizon:
   :their_combat`, the default), so an attack that leaves it open to the swing
   back is judged after the swing back, or only to the end of its own combat
@@ -135,7 +136,7 @@ defmodule Doppelgang.Agents.Consider do
               do: &rest_of_combat/3,
               else: &through_their_combat/3
 
-          {valuer(view, config, rest, config.attack_worlds), config.consider_margin}
+          {valuer(view, config, rest, config.attack_worlds), config.attack_margin}
         end
 
       pick(attacks, plan, margin, &value.(Enum.map(&1, fn id -> {:attack, id} end) ++ [:done]))
