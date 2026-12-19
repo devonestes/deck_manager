@@ -132,11 +132,36 @@ defmodule Doppelgang.ArchetypeModel do
     if row, do: Nx.add(e, model.params.re[row]), else: e
   end
 
+  @doc """
+  A card's encoder embedding (a tensor), the vector `pool_mixture/2` pools, or nil for a basic
+  land or a card the model cannot read.
+  """
+  def embedding(%__MODULE__{} = model, name) do
+    if SL.basic?(name) do
+      nil
+    else
+      case card_row(model, name) do
+        :none -> nil
+        {row, vector} -> encoder_vector(model, row, vector)
+      end
+    end
+  end
+
+  @doc """
+  The mixture of a pool whose `n` cards' `embedding/2`s sum to `sum`: what `pool_mixture/2`
+  returns, so a drafter can keep the sum as it picks. The prior for `n` = 0.
+  """
+  def mixture_from_sum(%__MODULE__{prior: prior}, _sum, 0), do: prior
+
+  def mixture_from_sum(%__MODULE__{} = model, sum, n),
+    do: model |> encode_sum(sum, n) |> Nx.to_flat_list()
+
   # The encoder on the cards' embeddings `{n, d}`: mean pool, then the MLP.
-  defp encode(model, e) do
+  defp encode(model, e), do: encode_sum(model, Nx.sum(e, axes: [0]), Nx.axis_size(e, 0))
+
+  defp encode_sum(model, sum, n) do
     p = model.params
-    n = Nx.axis_size(e, 0)
-    mean = Nx.divide(Nx.sum(e, axes: [0]), n)
+    mean = Nx.divide(sum, n)
     h = mean |> Nx.dot(p.w1) |> Nx.add(Nx.multiply(n / 23.0, p.w1n)) |> Nx.add(p.b1) |> Nx.tanh()
     logits = h |> Nx.dot(p.w2) |> Nx.add(p.b2)
     ez = logits |> Nx.subtract(Nx.reduce_max(logits)) |> Nx.exp()

@@ -18,6 +18,7 @@ defmodule Doppelgang.Draft do
   process's), so a draft can be replayed exactly.
   """
 
+  alias Doppelgang.ArchetypePick.Selector
   alias Doppelgang.{Card, CardModel, CardSet, Cube, PickModel, SynergyModel}
 
   # With the learned ratings (Rating.values/1), whole pods drafting with 2.0 built decks that
@@ -61,6 +62,10 @@ defmodule Doppelgang.Draft do
   with `:noise` added to its scores; `:values` still rate cards for deck building and signals) and
   `:seat_networks` (`%{seat => model}`, as `:seat_values`, for seats that pick with a network
   while the others use the ratings),
+  `:archetype_network` (a `Doppelgang.ArchetypePick.Selector` system: the seats choose an
+  archetype as they draft and pick with the archetype-conditioned network; takes the place of
+  `:network` for a seat that has both) and `:seat_archetype_networks` (`%{seat => system}`, as
+  `:seat_values`); each result's `:archetype` is the system's final posterior over archetypes and `:packs` the packs it saw, in order, before each pick,
   `:seats` (8), `:rounds` (3), `:pack_size` (15, or the set's), `:noise` (0.25).
   """
   def run(source, opts) do
@@ -87,6 +92,7 @@ defmodule Doppelgang.Draft do
       Map.new(0..(seats - 1), &{&1, Map.get(seat_deck_values, &1, opts[:deck_values])})
 
     networks = networks(opts, seats, cards)
+    systems = systems(opts, seats, cards)
     noise = Keyword.get(opts, :noise, 0.25)
     rng = :rand.seed_s(:exsss, {Keyword.fetch!(opts, :seed), 81, 1993})
 
@@ -95,18 +101,54 @@ defmodule Doppelgang.Draft do
     pools = Map.new(0..(seats - 1), &{&1, []})
     reads = Map.new(0..(seats - 1), &{&1, %{}})
 
-    {{pools, reads}, _rng} =
+    states =
+      Map.new(0..(seats - 1), fn seat ->
+        {seat, systems[seat] && Selector.new_state(systems[seat])}
+      end)
+
+    seen_packs = Map.new(0..(seats - 1), &{&1, []})
+
+    {{pools, reads, states, seen_packs}, _rng} =
       packs
       |> Enum.with_index()
-      |> Enum.reduce({{pools, reads}, rng}, fn {round_packs, round}, {seen, rng} ->
+      |> Enum.reduce({{pools, reads, states, seen_packs}, rng}, fn {round_packs, round},
+                                                                   {seen, rng} ->
         direction = if rem(round, 2) == 0, do: 1, else: -1
-        setup = {values, shares, style, pack_size, synergy, deck_values, networks}
+        setup = {values, shares, style, pack_size, synergy, deck_values, {networks, systems}}
         draft_round(round_packs, seen, direction, setup, noise, rng)
       end)
 
     Enum.map(0..(seats - 1), fn seat ->
-      %{seat: seat, picks: Enum.reverse(pools[seat]), openness: openness(reads[seat])}
+      %{
+        seat: seat,
+        picks: Enum.reverse(pools[seat]),
+        openness: openness(reads[seat]),
+        archetype: final_posterior(systems[seat], states[seat], pools[seat]),
+        packs: Enum.reverse(seen_packs[seat])
+      }
     end)
+  end
+
+  defp final_posterior(nil, _state, _pool), do: nil
+
+  defp final_posterior(system, state, pool) do
+    state = Selector.observe(system, state, [], pool, 1)
+    Selector.posterior(system, Selector.evidence(system, state), length(pool))
+  end
+
+  # Each seat's archetype system, prepared once per system for the cards drafted.
+  defp systems(opts, seats, cards) do
+    per_seat = Keyword.get(opts, :seat_archetype_networks, %{})
+    chosen = Map.new(0..(seats - 1), &{&1, Map.get(per_seat, &1, opts[:archetype_network])})
+
+    ready =
+      chosen
+      |> Map.values()
+      |> Enum.reject(&is_nil/1)
+      |> Enum.uniq()
+      |> Map.new(&{&1, Selector.prepare(&1, cards)})
+
+    Map.new(chosen, fn {seat, system} -> {seat, system && ready[system]} end)
   end
 
   # Each seat's network, prepared once per model with rows for every card drafted.
@@ -154,35 +196,49 @@ defmodule Doppelgang.Draft do
 
   # `packs` is indexed by the seat holding it, `values` by seat. Pools are kept newest pick
   # first while drafting; `reads` are each seat's signals so far (`read/5`).
-  defp draft_round(packs, {pools, reads}, direction, setup, noise, rng) do
-    {values, shares, style, pack_size, synergy, deck_values, networks} = setup
+  defp draft_round(packs, {pools, reads, states, seen}, direction, setup, noise, rng) do
+    {values, shares, style, pack_size, synergy, deck_values, {networks, systems}} = setup
 
     if Enum.all?(packs, &(&1 == [])) do
-      {{pools, reads}, rng}
+      {{pools, reads, states, seen}, rng}
     else
-      {{packs, pools, reads}, rng} =
+      {{packs, pools, reads, states, seen}, rng} =
         packs
         |> Enum.with_index()
-        |> Enum.reduce({{[], pools, reads}, rng}, fn {pack, seat}, {{held, pools, reads}, rng} ->
+        |> Enum.reduce({{[], pools, reads, states, seen}, rng}, fn {pack, seat},
+                                                                   {{held, pools, reads, states,
+                                                                     seen}, rng} ->
           read = read(reads[seat], pack, values[seat], shares[seat], pack_size)
 
           opts =
             [openness: openness(read), synergy: synergy[seat], deck_values: deck_values[seat]] ++
               style
 
-          {card, rng} =
-            case networks[seat] do
-              nil -> pick(pack, pools[seat], values[seat], noise, rng, opts)
-              net -> PickModel.pick(net, pack, pools[seat], pack_size, noise, rng)
+          {card, state, rng} =
+            case {systems[seat], networks[seat]} do
+              {nil, nil} ->
+                {card, rng} = pick(pack, pools[seat], values[seat], noise, rng, opts)
+                {card, nil, rng}
+
+              {nil, net} ->
+                {card, rng} = PickModel.pick(net, pack, pools[seat], pack_size, noise, rng)
+                {card, nil, rng}
+
+              {system, _} ->
+                {card, state, rng, _} =
+                  Selector.pick(system, states[seat], pack, pools[seat], pack_size, noise, rng)
+
+                {card, state, rng}
             end
 
           {{[List.delete(pack, card) | held], Map.update!(pools, seat, &[card | &1]),
-            Map.put(reads, seat, read)}, rng}
+            Map.put(reads, seat, read), Map.put(states, seat, state),
+            Map.update!(seen, seat, &[pack | &1])}, rng}
         end)
 
       draft_round(
         pass(Enum.reverse(packs), direction),
-        {pools, reads},
+        {pools, reads, states, seen},
         direction,
         setup,
         noise,

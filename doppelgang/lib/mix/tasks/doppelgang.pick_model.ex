@@ -6,6 +6,7 @@ defmodule Mix.Tasks.Doppelgang.PickModel do
       mix doppelgang.pick_model train [--epochs 6] [--dim 48] [--hidden 64] [--seed 1]
           [--features-only] [--out priv/pick_models/fdn.etf] [--dir data/17lands]
       mix doppelgang.pick_model pods [--drafts 50] [--workers 6] [--model path] [--dir data/17lands]
+          [--archetypes priv/pick_models/fdn_archetypes.etf]
       mix doppelgang.pick_model report --model a.etf [--model b.etf ...] [--dir data/17lands]
 
   `pods` drafts FDN with the network in the even seats and today's bots in the odd ones
@@ -13,6 +14,12 @@ defmodule Mix.Tasks.Doppelgang.PickModel do
   plays each network deck against each of the other side's once, who goes first alternating, and
   prints the network side's score with a 95% interval, crashes, and the colours and deck types
   (`<dir>/fdn_deck_types.etf`) of each side's decks.
+
+  With `--archetypes` the even seats draft with the archetype system
+  (`Doppelgang.ArchetypePick.Selector`, `:seat_archetype_networks`) and the odd seats with the pick
+  network (`--model`), and the archetype (`Doppelgang.ArchetypeModel`) of each new seat's final
+  deck is counted. `--direction path` (or `default`) adds the where-am-I-going model
+  (`Doppelgang.Direction`) to the archetype system, `--mu` weighting its table model and `--sharpen` the temperature.
 
   `train` fits the network (`Doppelgang.PickModel`) on 90% of the drafts in
   `<dir>/fdn_picks.etf` (a fixed split by draft id, `Doppelgang.PickModel.Data.split/3`), prints
@@ -45,7 +52,11 @@ defmodule Mix.Tasks.Doppelgang.PickModel do
           dir: :string,
           drafts: :integer,
           workers: :integer,
-          model: [:string, :keep]
+          model: [:string, :keep],
+          archetypes: :string,
+          direction: :string,
+          mu: :float,
+          sharpen: :float
         ]
       )
 
@@ -184,7 +195,7 @@ defmodule Mix.Tasks.Doppelgang.PickModel do
 
     source = Environment.source(:fdn)
     values = Environment.values(:fdn, Environment.cards(source))
-    networks = Map.new([0, 2, 4, 6], &{&1, model})
+    {draft_opts, arch} = pod_seats(model, opts[:archetypes], opts)
     started = System.monotonic_time(:second)
 
     pods =
@@ -195,10 +206,11 @@ defmodule Mix.Tasks.Doppelgang.PickModel do
 
           built =
             source
-            |> Draft.run(seed: seed, values: values, seat_networks: networks)
-            |> Map.new(fn s -> {s.seat, Deckbuilder.build(s.picks, values)} end)
+            |> Draft.run([seed: seed, values: values] ++ draft_opts)
+            |> Map.new(fn s -> {s.seat, {Deckbuilder.build(s.picks, values), s.archetype}} end)
 
-          {seed, built}
+          {seed, Map.new(built, fn {seat, {deck, _}} -> {seat, deck} end),
+           Map.new(built, fn {seat, {_, post}} -> {seat, post} end)}
         end,
         max_concurrency: workers,
         timeout: :infinity
@@ -206,7 +218,7 @@ defmodule Mix.Tasks.Doppelgang.PickModel do
       |> Enum.map(fn {:ok, r} -> r end)
 
     games =
-      for {seed, built} <- pods, a <- [0, 2, 4, 6], b <- [1, 3, 5, 7] do
+      for {seed, built, _} <- pods, a <- [0, 2, 4, 6], b <- [1, 3, 5, 7] do
         g = seed * 100 + a * 10 + b
         {first, second} = {Deckbuilder.decklist(built[a]), Deckbuilder.decklist(built[b])}
         if rem(a + div(b, 2), 2) == 0, do: {g, first, second, 0}, else: {g, second, first, 1}
@@ -249,8 +261,13 @@ defmodule Mix.Tasks.Doppelgang.PickModel do
 
     crashes |> Enum.frequencies() |> Enum.each(fn {m, c} -> info("  #{c}x #{m}") end)
 
-    for {label, seats} <- [{"network", [0, 2, 4, 6]}, {"today's", [1, 3, 5, 7]}] do
-      kinds = for {_, built} <- pods, s <- seats, do: kind(built[s], types)
+    names = if arch, do: "archetype system", else: "network"
+
+    other = if arch, do: "pick network", else: "today's"
+    if arch, do: archetype_report(pods, arch)
+
+    for {label, seats} <- [{names, [0, 2, 4, 6]}, {other, [1, 3, 5, 7]}] do
+      kinds = for {_, built, _} <- pods, s <- seats, do: kind(built[s], types)
       total = length(kinds)
       two = Enum.count(kinds, &(elem(&1, 0) == 2))
 
@@ -267,6 +284,74 @@ defmodule Mix.Tasks.Doppelgang.PickModel do
           inspect(kinds |> Enum.frequencies_by(&elem(&1, 1)) |> Enum.sort_by(&elem(&1, 1), :desc))
       )
     end
+  end
+
+  defp pod_seats(model, nil, _opts) do
+    {[seat_networks: Map.new([0, 2, 4, 6], &{&1, model})], nil}
+  end
+
+  defp pod_seats(model, path, opts) do
+    arch = Doppelgang.ArchetypeModel.load("fdn")
+    conditioned = Doppelgang.ArchetypePick.load(path)
+
+    system =
+      Doppelgang.ArchetypePick.Selector.system(
+        conditioned,
+        arch,
+        Map.merge(conditioned.info[:selector] || %{}, direction_opts(opts))
+      )
+
+    {[
+       seat_archetype_networks: Map.new([0, 2, 4, 6], &{&1, system}),
+       seat_networks: Map.new([1, 3, 5, 7], &{&1, model})
+     ], arch}
+  end
+
+  # Selector options for `--direction path` (a `Doppelgang.Direction` model; `--mu` weights its
+  # table model).
+  defp direction_opts(opts) do
+    case opts[:direction] do
+      nil ->
+        %{}
+
+      path ->
+        %{
+          direction: Doppelgang.Direction.load(if(path == "default", do: nil, else: path)),
+          mu: Keyword.get(opts, :mu, 0.0),
+          t_start: Keyword.get(opts, :sharpen, 1.0),
+          t_end: Keyword.get(opts, :sharpen, 1.0),
+          floor: 0.0
+        }
+    end
+  end
+
+  # The archetype of each new seat's final deck, and how often the system's final posterior
+  # named it.
+  defp archetype_report(pods, arch) do
+    named = arch |> Doppelgang.ArchetypeModel.archetypes() |> Map.new(&{&1.id, &1.name})
+
+    rows =
+      for {_, built, posts} <- pods, s <- [0, 2, 4, 6] do
+        deck = built[s]
+        names = Enum.map(deck.spells ++ deck.lands, & &1.name)
+
+        id =
+          arch
+          |> Doppelgang.ArchetypeModel.pool_mixture(names)
+          |> Doppelgang.ArchetypePick.Data.dominant()
+
+        final = Doppelgang.ArchetypePick.Data.dominant(posts[s])
+        {id, final == id}
+      end
+
+    same = Enum.count(rows, &elem(&1, 1))
+    info("new seats' final posterior named the deck's archetype in #{same} of #{length(rows)}")
+    info("new seats' deck archetypes:")
+
+    rows
+    |> Enum.frequencies_by(&elem(&1, 0))
+    |> Enum.sort_by(&elem(&1, 1), :desc)
+    |> Enum.each(fn {id, c} -> info("  #{String.pad_leading("#{c}", 3)}  #{id} #{named[id]}") end)
   end
 
   # `{main colour count, type id}` of a built deck: main colours are those of at least five

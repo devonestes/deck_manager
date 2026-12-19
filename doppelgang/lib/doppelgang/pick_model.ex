@@ -201,7 +201,8 @@ defmodule Doppelgang.PickModel do
     {params, m, v, loss}
   end
 
-  deftransformp adam(params, grads, m, v, t, rate) do
+  @doc false
+  deftransform adam(params, grads, m, v, t, rate) do
     keys = Map.keys(params)
 
     updated =
