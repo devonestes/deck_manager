@@ -21,6 +21,33 @@ defmodule Doppelgang.SeventeenLands do
   in pick order; the pool before a pick is the earlier picks' cards. Cards are indexes into
   `names` (a list), so files stay small; `decode_deck/2` gives a deck's cards by name.
   A column's card name is mapped to Doppelgang's by `card_name/1`.
+
+  ## Replay data
+
+  `replay_data_public.<SET>.PremierDraft.csv.gz` has one row per game and about 2,500 columns
+  (checked on FDN): the game (`draft_id`, `build_index`, `match_number`, `game_number`, `rank`,
+  `main_colors`, `splash_colors`, `on_play`, `num_mulligans`, `opp_num_mulligans`, `opp_colors`,
+  `num_turns`, `won`, `opening_hand`, `deck_<card>` counts, `user_game_win_rate_bucket`,
+  `user_n_games_bucket`), game totals (`user_total_*`, `oppo_total_*`), and for each of
+  the first 30 turns of each player (`user_turn_<k>` is the user's k-th turn, `oppo_turn_<k>`
+  the opponent's k-th) these fields:
+
+    * of the active player: `cards_drawn`, `cards_discarded`, `lands_played`, `creatures_cast`,
+      `non_creatures_cast` (card lists), `creatures_attacked`, `creatures_blocked`,
+      `creatures_unblocked`, `creatures_blocking`, `oppo_combat_damage_taken`,
+      `user_combat_damage_taken`, `*_creatures_killed_combat`, `*_creatures_killed_non_combat`;
+    * of either player, whoever's turn it is: `user_instants_sorceries_cast` and
+      `oppo_instants_sorceries_cast` (so the user's instants on the opponent's turn),
+      `user_abilities`, `oppo_abilities`, `user_mana_spent`, `oppo_mana_spent`;
+    * at the end of the turn: `eot_{user,oppo}_cards_in_hand` (the user's hand as card ids, the
+      opponent's as a count), `eot_*_lands_in_play`, `eot_*_creatures_in_play`,
+      `eot_*_non_creatures_in_play` (card ids), `eot_user_life`, `eot_oppo_life`.
+
+  Cards are Arena ids; `cards.csv` (17Lands' `analysis_data/cards/cards.csv`) maps them to a name, mana
+  value and type line. Not recorded: which creature attacked or blocked which (only which cards),
+  which targets, what the opponent held, and what the user could have done instead (a
+  declined attack, a spell not cast). Those are inferred from the board and hand at the turn's
+  start. `Doppelgang.SeventeenLands.Replays` keeps, per game and per turn segment, what the decisions depend on and result in as small integers.
   """
 
   # A deck's games-in-hand and wins-in-hand for a card are counted in one integer: games + wins * @win.

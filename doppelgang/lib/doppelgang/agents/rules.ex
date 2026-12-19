@@ -98,7 +98,7 @@ defmodule Doppelgang.Agents.Rules do
   @behaviour Doppelgang.Agent
 
   alias Doppelgang.{Card, Characteristics, Combat, Decision, Knowledge, Object, State, Target}
-  alias Doppelgang.Agents.{Consider, Fight, Spells}
+  alias Doppelgang.Agents.{Consider, Fight, Imitate, Spells}
 
   @impl true
   def init(_player, opts) do
@@ -126,6 +126,7 @@ defmodule Doppelgang.Agents.Rules do
       consider_steps:
         Keyword.get(opts, :consider_steps, [:main1, :declare_blockers, :main2, :end]),
       consider_model: Keyword.get(opts, :consider_model),
+      imitate: Imitate.init(opts),
       consider_attacks: Keyword.get(opts, :consider_attacks, true),
       attack_horizon: Keyword.get(opts, :attack_horizon, :their_combat),
       attack_worlds: Keyword.get(opts, :attack_worlds, 3),
@@ -147,6 +148,7 @@ defmodule Doppelgang.Agents.Rules do
   def choose(view, %Decision{kind: :attack, context: %{declared: []}} = decision, config) do
     plan = attack_plan(view, config)
     plan = Consider.attack(view, decision, plan, config) || plan
+    plan = trim_attack(view, plan, config)
     config = %{config | attack: {view.turn, aim(view, plan)}}
     {decide(view, decision, config), config}
   end
@@ -478,6 +480,7 @@ defmodule Doppelgang.Agents.Rules do
   # give up.
   defp decide(view, %Decision{kind: :priority, options: options}, config) do
     options = Enum.filter(options, &(not needs_sacrifice?(view, &1) or fodder?(view)))
+    options = held_back(view, options, config)
     flashback = for {:flashback, id} <- options, do: id
 
     if flashback == [] do
@@ -670,6 +673,80 @@ defmodule Doppelgang.Agents.Rules do
     Spells.fodder(view, mine) != nil
   end
 
+  # What top players do (`Doppelgang.Agents.Imitate`): in its own main phase the agent keeps
+  # an instant back for the opponent's turn at the rate they do.
+  defp held_back(view, options, %{imitate: imitate}) when imitate != nil do
+    if Imitate.on?(imitate, :hold) and my_main_phase?(view) and not lethal?(view) do
+      instants =
+        for {:cast, id} <- options,
+            object = object(view.hand, id),
+            Card.instant?(object.card),
+            not (:flash in object.card.keywords and Card.creature?(object.card)),
+            do: id
+
+      Enum.reject(options, fn
+        {:cast, id} -> id in instants and Imitate.hold?(imitate, view, id, length(instants))
+        _ -> false
+      end)
+    else
+      options
+    end
+  end
+
+  defp held_back(_view, options, _config), do: options
+
+  # The margin a play must beat passing by, moved by how much of its mana the agent has spent
+  # against what top players have by now.
+  defp paced(view, options, %{imitate: imitate} = config) when imitate != nil do
+    if Imitate.on?(imitate, :spend) and my_main_phase?(view) do
+      lands = length(my_lands(view))
+
+      castable =
+        for {:cast, id} <- options,
+            object = object(view.hand, id),
+            not Card.land?(object.card),
+            Card.mana_value(object.card) <= lands,
+            do: id
+
+      %{
+        config
+        | consider_margin: Imitate.margin(imitate, view, config.consider_margin, length(castable))
+      }
+    else
+      config
+    end
+  end
+
+  defp paced(_view, _options, config), do: config
+
+  # The attackers top players would send: those the opponent can't block well and, up to their
+  # share, the biggest of the others, unless the attack is lethal.
+  defp trim_attack(view, plan, %{imitate: imitate}) when imitate != nil and plan != [] do
+    all = for id <- can_attack(view), do: object(view.battlefield, id)
+    blockers = for c <- creatures(view, opponent(view)), not c.tapped, do: c
+
+    if Imitate.on?(imitate, :attack) and not lethal_attack?(view, all, blockers) do
+      keep = Imitate.attackers(imitate, view, length(all))
+
+      if keep >= length(plan) do
+        plan
+      else
+        # Attackers they can't stop well always go; the rest, the biggest first, make up the share.
+        {safe, risky} =
+          plan
+          |> Enum.map(&object(view.battlefield, &1))
+          |> Enum.split_with(&(best_block(view, &1, blockers) == nil))
+
+        risky = Enum.sort_by(risky, &(-Characteristics.power(view, &1)))
+        Enum.map(safe ++ Enum.take(risky, max(keep - length(safe), 0)), & &1.id)
+      end
+    else
+      plan
+    end
+  end
+
+  defp trim_attack(_view, plan, _config), do: plan
+
   defp priority(view, options, config) do
     land_to_play(view, options) || fetch_to_crack(view, options, config) ||
       search_to_activate(view, options, config) || cycling_to_activate(view, options) ||
@@ -679,7 +756,8 @@ defmodule Doppelgang.Agents.Rules do
       Spells.loyalty_to_activate(view, options) ||
       (config.spells && Spells.to_cast(view, options)) ||
       (config.spells && Spells.to_activate(view, options)) ||
-      graveyard_to_activate(view, options) || Consider.play(view, options, config) || :pass
+      graveyard_to_activate(view, options) ||
+      Consider.play(view, options, paced(view, options, config)) || :pass
   end
 
   # An ability that works from the graveyard: one usable only as a sorcery in its second
