@@ -238,10 +238,22 @@ defmodule Doppelgang.Agents.Rules do
     end
   end
 
+  # Damage divided as it's cast: the biggest it can kill, each given what kills it.
+  defp decide(
+         view,
+         %Decision{kind: :divide, options: options, context: %{target: target}},
+         _config
+       ),
+       do: Spells.divided_amount(view, target, options)
+
   defp decide(view, %Decision{kind: :target, options: options, context: context}, config) do
     spell = Enum.find(view.stack, &(&1.id == context.spell))
 
     cond do
+      match?({:any_number, _, _}, context.requirement) ->
+        {:any_number, _, total} = context.requirement
+        Spells.divided_target(view, spell, total, options)
+
       spell.ability ->
         Spells.ability_target(view, spell, context.requirement, options)
 
@@ -440,8 +452,21 @@ defmodule Doppelgang.Agents.Rules do
     end
   end
 
-  # Kicked whenever it can pay for it.
-  defp decide(_view, %Decision{kind: :kicker}, _config), do: :kick
+  # Kicked whenever it can pay for it, except burn whose plain damage does the job.
+  defp decide(view, %Decision{kind: :kicker, context: %{spell: id}}, _config) do
+    case Enum.find(view.stack, &(&1.id == id)) do
+      %{card: %{spell: %{}} = card} ->
+        cond do
+          Card.role(card) == :burn and plain_burn_enough?(view, card) -> :no_kick
+          # "Kicked, any number of targets": the plain spell is the one it aims.
+          Map.has_key?(card.spell, :kicked_targets) and Card.role(card) != :burn -> :no_kick
+          true -> :kick
+        end
+
+      _ ->
+        :kick
+    end
+  end
 
   # Sacrificing for a cost: what it would give up (`Spells.fodder/2`), else the least
   # valuable.
@@ -479,7 +504,14 @@ defmodule Doppelgang.Agents.Rules do
   # Spells and abilities that cost sacrificing a permanent only with something it would
   # give up.
   defp decide(view, %Decision{kind: :priority, options: options}, config) do
-    options = Enum.filter(options, &(not needs_sacrifice?(view, &1) or fodder?(view)))
+    options = Enum.reject(options, &helps_nobody?(view, &1))
+
+    options =
+      Enum.filter(
+        options,
+        &(not needs_sacrifice?(view, &1) or fodder?(view) or worth_a_creature?(view, &1))
+      )
+
     options = held_back(view, options, config)
     flashback = for {:flashback, id} <- options, do: id
 
@@ -655,6 +687,11 @@ defmodule Doppelgang.Agents.Rules do
 
   ## Priority
 
+  defp helps_nobody?(view, {:cast, id}),
+    do: Spells.helps_nobody?(view, object(view.hand, id).card)
+
+  defp helps_nobody?(_view, _option), do: false
+
   defp needs_sacrifice?(view, {:cast, id}) do
     card = object(view.hand, id).card
     Enum.any?(card.additional_costs, &match?({:sacrifice_a, _}, &1))
@@ -667,6 +704,23 @@ defmodule Doppelgang.Agents.Rules do
   end
 
   defp needs_sacrifice?(_view, _option), do: false
+
+  # A creature that costs a creature to cast is worth it when it's worth much more than the
+  # least valuable creature it has to give up.
+  defp worth_a_creature?(view, {:cast, id}) do
+    object = object(view.hand, id)
+
+    cheapest =
+      view
+      |> creatures(view.player)
+      |> Enum.map(&Fight.value(view, &1))
+      |> Enum.min(fn -> nil end)
+
+    Card.creature?(object.card) and cheapest != nil and
+      Fight.value(view, object) >= cheapest + 2.5
+  end
+
+  defp worth_a_creature?(_view, _option), do: false
 
   defp fodder?(view) do
     mine = for o <- view.battlefield, o.controller == view.player, do: o.id
@@ -1153,7 +1207,9 @@ defmodule Doppelgang.Agents.Rules do
     view.hand
     |> Enum.filter(&(Card.role(&1.card) == :burn))
     |> Enum.map(fn o ->
-      {damage(o.card), Card.mana_value(o.card), Card.coloured_symbols(o.card)}
+      kicked? = can_kick?(view, o.card) and damage(o.card, true) > damage(o.card)
+      cost = Card.mana_value(o.card) + if(kicked?, do: kicker_cost(o.card), else: 0)
+      {damage(o.card, kicked?), cost, Card.coloured_symbols(o.card)}
     end)
     |> Enum.sort_by(fn {d, cost, _} -> -d / max(cost, 1) end)
     |> Enum.reduce({0, mana, available(view, view.player, :R)}, fn {d, cost, colours},
@@ -1167,9 +1223,10 @@ defmodule Doppelgang.Agents.Rules do
     |> elem(0)
   end
 
-  # Damage it deals; energy-paid damage (Galvanic Discharge) counts the energy it gives.
-  defp damage(card) do
-    effects = card.spell.effects
+  # Damage it deals, kicked or not; energy-paid damage (Galvanic Discharge) counts the energy
+  # it gives. A kicker's "if it was kicked, it deals 4 instead" is told by `kicked?`.
+  defp damage(card, kicked? \\ false) do
+    effects = branches(card.spell.effects, kicked?)
 
     fixed =
       for {:damage, n, to} <- effects, is_integer(n), to != :you, reduce: 0, do: (s -> s + n)
@@ -1179,12 +1236,87 @@ defmodule Doppelgang.Agents.Rules do
       else: fixed
   end
 
+  # The effects that apply: the branch of "if it was kicked" that holds.
+  defp branches(effects, kicked?) do
+    Enum.flat_map(effects, fn
+      {:if, :kicked, yes, no} -> branches(if(kicked?, do: yes, else: no), kicked?)
+      effect -> [effect]
+    end)
+  end
+
+  defp kicker_cost(card),
+    do: Enum.sum(for c <- card.kicker, do: if(is_integer(c), do: c, else: 1))
+
+  # Whether the mana it has now pays for the card and its kicker.
+  defp can_kick?(view, card) do
+    card.kicker != nil and
+      mana_available(view) >= Card.mana_value(card) + kicker_cost(card)
+  end
+
+  defp mana_available(view),
+    do: Enum.count(my_lands(view), &(not &1.tapped)) + Enum.sum(Map.values(view.mana))
+
   defp casting_damage(view, spell_id) do
     case Enum.find(view.stack, &(&1.id == spell_id)) do
-      %{card: %{spell: %{}} = card} -> damage(card)
+      %{card: %{spell: %{}} = card} = spell -> damage(card, Map.get(spell, :kicked, false))
       _ -> 0
     end
   end
+
+  # How to cast a burn spell now: kicked or not, at what, for how much. The cheaper way
+  # when it does what's wanted (kills the best creature in reach, or is lethal); kicked when
+  # that gets a creature the plain burn can't, or one worth much more.
+  defp burn_mode(view, card, kickable?) do
+    requirement = List.first(Card.targets(card))
+    plain = damage(card)
+
+    aim = fn damage ->
+      cond do
+        requirement != nil -> burn_target(view, damage, 0, requirement)
+        damage > 0 and hits_players?(card) -> {:player, opponent(view)}
+        true -> nil
+      end
+    end
+
+    target = aim.(plain)
+
+    kicked =
+      if kickable? and damage(card, true) > plain,
+        do: {aim.(damage(card, true)), damage(card, true)}
+
+    case {target, kicked} do
+      {_, {{:permanent, k} = t, d}} ->
+        better =
+          case target do
+            {:permanent, p} -> worth(view, k) > worth(view, p) + 2.0
+            _ -> true
+          end
+
+        if better, do: {:kick, t, d}, else: {:no_kick, target, plain}
+
+      _ ->
+        {:no_kick, target, plain}
+    end
+  end
+
+  # Whether the unkicked burn does what's wanted: kills a creature (not one much worse than
+  # what the kicked burn would) or is lethal.
+  defp plain_burn_enough?(view, card) do
+    case burn_mode(view, card, true) do
+      {:no_kick, {:permanent, _}, _} -> true
+      {:no_kick, {:player, _}, damage} -> lethal?(view, damage)
+      _ -> false
+    end
+  end
+
+  defp worth(view, id), do: Fight.value(view, object(view.battlefield, id))
+
+  defp hits_players?(card),
+    do:
+      Enum.any?(
+        card.spell.effects,
+        &match?({:damage, _, to} when to in [:each_opponent, :each_player], &1)
+      )
 
   # Of the burn it could cast, the cheapest that kills a creature worth burning now, else
   # the biggest at the face if that's worth it now.
@@ -1195,7 +1327,7 @@ defmodule Doppelgang.Agents.Rules do
       for {:cast, id} <- options,
           card = object(view.hand, id).card,
           Card.role(card) == :burn,
-          do: {id, card, damage(card)}
+          do: {id, card}
 
     if burns != [] and not on_top_of_mine? do
       opponent = opponent(view)
@@ -1206,14 +1338,15 @@ defmodule Doppelgang.Agents.Rules do
       their_end_step? = view.active == opponent and view.step == :end
 
       choices =
-        for {id, card, damage} <- burns do
-          target = burn_target(view, damage, 0, hd(Card.targets(card)))
+        for {id, card} <- burns do
+          {_, target, damage} = burn_mode(view, card, can_kick?(view, card))
 
           cast? =
             case target do
               {:permanent, creature} ->
                 attacking? = view.active == opponent and creature in view.attackers
-                attacking? or their_end_step? or risk == 0.0
+
+                worth(view, creature) >= 2.5 and (attacking? or their_end_step? or risk == 0.0)
 
               nil ->
                 false

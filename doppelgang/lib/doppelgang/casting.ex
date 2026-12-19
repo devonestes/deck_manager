@@ -577,6 +577,17 @@ defmodule Doppelgang.Casting do
     end
   end
 
+  @doc """
+  601.2d: an ability's "divided as you choose among any number of targets" is chosen as a
+  spell's is: up to that many targets (`{:any_number, requirement, n}`), then the division.
+  """
+  def divided_targets(requirements) do
+    Enum.map(requirements, fn
+      {:divided, r, amount} -> {:any_number, r, amount}
+      r -> r
+    end)
+  end
+
   @doc "A cost with X as `n`: generic mana (or `n` of `colour`, \"spend only black mana on X\")."
   def with_x(cost, n, colour \\ nil) do
     Enum.flat_map(cost, fn

@@ -48,6 +48,16 @@ defmodule Doppelgang.Agents.Spells do
       other_permanent(view, options)
   end
 
+  @doc """
+  Whether a spell that helps what it targets has nothing of ours to help: casting it could
+  only put it on one of theirs.
+  """
+  def helps_nobody?(view, card) do
+    card.spell != nil and card.enchant == nil and Card.role(card) == :pump and
+      Card.targets(card) != [] and
+      not Enum.any?(creatures(view, view.player), &allowed?(view, card, &1))
+  end
+
   @doc "The target for one of these spells, or nil to leave it to the caller."
   def target(view, spell, requirement, options) do
     card = spell.card
@@ -56,14 +66,35 @@ defmodule Doppelgang.Agents.Spells do
       case {Card.role(card), requirement} do
         _ when card.enchant != nil -> aura_target(view, card, options)
         {:removal, _} -> with {id, _} <- removal_target(view, card), do: {:permanent, id}
-        {:pump, _} -> with {id, _} <- trick_target(view, card), do: {:permanent, id}
+        {:pump, _} -> pump_target(view, spell, card)
         {:tap, _} -> with %{} = c <- tap_target(view), do: {:permanent, c.id}
         {:draw, :player} -> draw_target(view, card)
         {:discard, :player} -> {:player, opponent(view)}
         _ -> nil
       end
 
-    if choice && {:target, choice} in options, do: {:target, choice}
+    cond do
+      choice && {:target, choice} in options ->
+        {:target, choice}
+
+      # Whatever else is true, what helps goes on what's ours.
+      Card.role(card) == :pump and card.enchant == nil ->
+        mine =
+          for {:target, {:permanent, id}} = t <- options,
+              mine?(view, {:permanent, id}),
+              do: {t, id}
+
+        case mine do
+          [] ->
+            nil
+
+          _ ->
+            mine |> Enum.max_by(fn {_, id} -> target_value(view, {:permanent, id}) end) |> elem(0)
+        end
+
+      true ->
+        nil
+    end
   end
 
   ## Triggered abilities
@@ -75,6 +106,8 @@ defmodule Doppelgang.Agents.Spells do
   nothing to kill), helpful ones at its own things, and the most valuable
   creature card to get back from its graveyard.
   """
+  def ability_target(_view, _ability, _requirement, [:done]), do: :done
+
   def ability_target(view, ability, requirement, options) do
     targets = for {:target, t} <- options, do: t
     effects = Object.effects(ability)
@@ -115,6 +148,58 @@ defmodule Doppelgang.Agents.Spells do
 
     {:target, choice}
   end
+
+  @doc """
+  601.2d: the next target for damage divided among any number of targets, or `:done`. Their
+  best creatures (or planeswalkers) it can finish off with what's left to divide, one after
+  another; the first target even if it can't be killed.
+  """
+  def divided_target(view, spell, total, options) do
+    them = opponent(view)
+    chosen = spell.targets
+    left = total - Enum.sum(Enum.map(chosen, &lethal(view, &1)))
+
+    fresh =
+      for {:target, {:permanent, id} = t} <- options,
+          t not in chosen,
+          o = object(view.battlefield, id),
+          o.controller == them,
+          do: {t, o}
+
+    killable = Enum.filter(fresh, fn {t, _} -> lethal(view, t) <= left end)
+
+    cond do
+      killable != [] ->
+        {:target, killable |> Enum.max_by(&Fight.value(view, elem(&1, 1))) |> elem(0)}
+
+      chosen != [] ->
+        :done
+
+      fresh != [] ->
+        {:target, fresh |> Enum.max_by(&Fight.value(view, elem(&1, 1))) |> elem(0)}
+
+      true ->
+        Enum.find(options, &(&1 != :done))
+    end
+  end
+
+  @doc "601.2d: how much of the damage the next target gets: what kills it, or what's left."
+  def divided_amount(view, target, options) do
+    amounts = for {:divide, n} <- options, do: n
+    wanted = lethal(view, target)
+    {:divide, Enum.find(Enum.reverse(amounts), List.last(amounts), &(&1 <= wanted))}
+  end
+
+  # What it takes to kill a creature or planeswalker.
+  defp lethal(view, {:permanent, id}) do
+    case object(view.battlefield, id) do
+      nil -> 1
+      o when o.card.power == nil -> max(Map.get(o.counters, :loyalty, 1), 1)
+      o -> max(Characteristics.toughness(view, o) - o.damage, 1)
+    end
+  end
+
+  defp lethal(_view, _target), do: 1
 
   defp damage_target(view, targets, damage, them) do
     creatures =
@@ -244,10 +329,35 @@ defmodule Doppelgang.Agents.Spells do
     choice =
       Enum.find(minus, fn {_, _, a} -> loyalty_change(a) == costliest and costliest <= -6 end) ||
         Enum.find(minus, fn {_, _, a} -> survives?.(a) and worth_targeting?(view, source, a) end) ||
-        List.last(plus) || Enum.find(Enum.reverse(minus), fn {_, _, a} -> survives?.(a) end) ||
+        best_plus(plus) || Enum.find(Enum.reverse(minus), fn {_, _, a} -> survives?.(a) end) ||
         List.first(minus)
 
     with {option, _, _} <- choice, do: option
+  end
+
+  # The plus (or zero) ability that does the most: by what its effects are worth, then the
+  # loyalty it adds. One that only makes mana or exiles cards to play needs follow-up that
+  # often doesn't come, so it's worth little.
+  defp best_plus([]), do: nil
+
+  defp best_plus(plus) do
+    Enum.max_by(plus, fn {_, _, a} -> {ability_worth(a), loyalty_change(a)} end)
+  end
+
+  defp ability_worth(ability) do
+    Enum.sum(
+      for effect <- ability.effects do
+        case elem(effect, 0) do
+          kind when kind in [:emblem] -> 4.0
+          kind when kind in [:create_tokens, :create_tapped_tokens, :create_copies] -> 3.0
+          kind when kind in [:draw, :destroy, :exile, :exile_until] -> 3.0
+          kind when kind in [:damage, :dig, :scry, :surveil, :return_to_hand] -> 2.0
+          kind when kind in [:pump, :grant, :put_counters, :gain_life] -> 1.5
+          kind when kind in [:add_mana, :exile_top, :may_play_exiled] -> 0.3
+          _ -> 1.0
+        end
+      end
+    )
   end
 
   defp loyalty_change(ability) do
@@ -483,13 +593,16 @@ defmodule Doppelgang.Agents.Spells do
     end)
   end
 
-  # Any other artifact or enchantment (Mind Stone): in its second main phase.
+  # Any other artifact or enchantment (Mind Stone): in its second main phase. A planeswalker,
+  # or a permanent that strengthens its creatures (an anthem), in its first, so that it works
+  # before the attack; only it has a creature for that to matter.
   defp other_permanent(view, options) do
     Enum.find_value(options, fn
       {:cast, id} ->
         card = object(view.hand, id).card
 
-        if plain_permanent?(card) and not enters_removal?(card) and view.step == :main2 and
+        if plain_permanent?(card) and not enters_removal?(card) and
+             view.step == permanent_step(view, card) and
              my_main_phase?(view) and not legend_held?(view, card),
            do: {:cast, id}
 
@@ -497,6 +610,22 @@ defmodule Doppelgang.Agents.Spells do
         nil
     end)
   end
+
+  defp permanent_step(view, card) do
+    early? =
+      :planeswalker in card.types or
+        (creatures(view, view.player) != [] and strengthens_creatures?(card))
+
+    if early?, do: :main1, else: :main2
+  end
+
+  defp strengthens_creatures?(card),
+    do:
+      Enum.any?(card.statics, fn st ->
+        is_map(st) and match?({:your_creatures, _}, st[:affects]) and
+          (Map.get(st, :power, 0) > 0 or Map.get(st, :toughness, 0) > 0 or
+             Map.get(st, :keywords, []) != [])
+      end)
 
   # 704.5j: another legendary permanent with its name would only send one to the graveyard.
   defp legend_held?(view, card),
@@ -591,12 +720,35 @@ defmodule Doppelgang.Agents.Spells do
   ## Combat tricks
 
   defp trick(view, options) do
-    with {id, card} <- castable(view, options, :pump),
-         {_target, gain} <- trick_target(view, card),
-         true <- gain >= 1.5 do
-      {:cast, id}
-    else
-      _ -> counters_after_combat(view, options)
+    Enum.find_value(castables(view, options, :pump), fn {id, card} ->
+      if trick_worth(view, card) >= 1.5, do: {:cast, id}
+    end) || counters_after_combat(view, options)
+  end
+
+  # What the trick is worth now: for one that targets, on the creature of ours it helps
+  # most; for one that boosts every creature of ours, in all the fights they are in.
+  defp trick_worth(view, card) do
+    case Card.targets(card) do
+      [] ->
+        {power, toughness, keywords} = boost(card)
+        mine = creatures(view, view.player)
+
+        boosted =
+          Enum.reduce(mine, view, fn c, v -> with_effect(v, c.id, power, toughness, keywords) end)
+
+        if power == 0 and toughness == 0 and keywords == [],
+          do: 0.0,
+          else:
+            Enum.sum(
+              for c <- mine,
+                  do: max(combat_gain(view, boosted, c), saved_from_stack(view, boosted, c))
+            )
+
+      _ ->
+        case trick_target(view, card) do
+          {_, gain} -> gain
+          nil -> 0.0
+        end
     end
   end
 
@@ -609,6 +761,23 @@ defmodule Doppelgang.Agents.Spells do
       {:cast, id}
     else
       _ -> nil
+    end
+  end
+
+  # A spell that helps what it targets goes on a creature of ours: the one it helps most,
+  # judged as if the spell weren't on the stack yet, else our best.
+  defp pump_target(view, spell, card) do
+    bare = %{view | stack: Enum.reject(view.stack, &(&1.id == spell.id))}
+
+    case trick_target(bare, card) do
+      {id, _} ->
+        {:permanent, id}
+
+      nil ->
+        mine = for c <- creatures(view, view.player), allowed?(view, card, c), do: c
+
+        with [_ | _] <- mine,
+             do: {:permanent, Enum.max_by(mine, &Fight.value(view, &1)).id}
     end
   end
 
@@ -625,11 +794,23 @@ defmodule Doppelgang.Agents.Spells do
   end
 
   defp boost(card) do
-    Enum.reduce(card.spell.effects, {0, 0, []}, fn
+    card.spell.effects
+    |> boosting()
+    |> Enum.reduce({0, 0, []}, fn
       {:pump, p, t, _}, {pp, tt, k} when is_integer(p) and is_integer(t) -> {pp + p, tt + t, k}
       {:grant, keywords, _}, {p, t, k} -> {p, t, k ++ keywords}
       {:put_counters, :p1p1, n, _}, {p, t, k} -> {p + n, t + n, k}
       _, acc -> acc
+    end)
+  end
+
+  # The effects that boost creatures: those done to each creature of ours, and the plain
+  # branch of a kicker's "if it was kicked".
+  defp boosting(effects) do
+    Enum.flat_map(effects, fn
+      {:each, {_kind, [{:controller, :you} | _]}, inner} when is_list(inner) -> boosting(inner)
+      {:if, :kicked, _yes, no} -> boosting(no)
+      effect -> [effect]
     end)
   end
 
@@ -843,6 +1024,14 @@ defmodule Doppelgang.Agents.Spells do
     end)
   end
 
+  # Every spell of a role that's castable, with its card.
+  defp castables(view, options, role) do
+    for {:cast, id} <- options,
+        card = object(view.hand, id).card,
+        card.spell != nil and Card.role(card) == role,
+        do: {id, card}
+  end
+
   defp their_end_step?(view),
     do: view.active != view.player and view.step == :end and view.stack == []
 
@@ -850,8 +1039,12 @@ defmodule Doppelgang.Agents.Spells do
     do: view.active == view.player and view.step == :beginning_of_combat and view.stack == []
 
   # Whether the spell's first target requirement lets it target this creature.
-  defp allowed?(view, card, c),
-    do: Target.creature?(view, c, hd(Card.targets(card)), view.player, nil)
+  defp allowed?(view, card, c) do
+    case Card.targets(card) do
+      [requirement | _] -> Target.creature?(view, c, requirement, view.player, nil)
+      [] -> false
+    end
+  end
 
   defp targetable?(view, c),
     do: c.controller == view.player or not Characteristics.has?(view, c, :hexproof)

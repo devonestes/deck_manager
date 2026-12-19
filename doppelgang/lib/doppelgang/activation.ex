@@ -236,7 +236,7 @@ defmodule Doppelgang.Activation do
           s,
           p,
           object.id,
-          ability.targets ++ Casting.cost_choices_of(ability.cost),
+          Casting.divided_targets(ability.targets) ++ Casting.cost_choices_of(ability.cost),
           mana
         )
   end

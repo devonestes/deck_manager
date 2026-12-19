@@ -828,22 +828,39 @@ defmodule Doppelgang.Card do
   defp unconditional([{:if, _condition, then, otherwise} | rest]),
     do: then ++ otherwise ++ unconditional(rest)
 
+  # "Creatures you control get +2/+2": what is done to each.
   defp unconditional([effect | rest] = effects) do
-    case unconditional(rest) do
-      ^rest -> effects
-      rest -> [effect | rest]
+    case {team_boost(effect), unconditional(rest)} do
+      {nil, ^rest} -> effects
+      {nil, rest} -> [effect | rest]
+      {inner, rest} -> inner ++ rest
     end
   end
 
-  # An Aura that stops a creature attacking or shrinks it is removal; one that helps, a pump.
+  defp team_boost({:each, {_kind, [{:controller, :you} | _]}, inner}) when is_list(inner),
+    do: if(Enum.any?(inner, &(elem(&1, 0) in [:pump, :grant, :put_counters])), do: inner)
+
+  defp team_boost(_), do: nil
+
+  # An Aura that makes what it enchants worse is removal: it shrinks it, sets it to a small
+  # base size, strips its abilities or card types, or stops it attacking, blocking, untapping
+  # or using abilities. One that helps is a pump.
   defp aura_role(nil), do: :other
 
   defp aura_role(static) do
-    if static.power < 0 or static.toughness < 0 or
-         Enum.any?(static.keywords, &(&1 in [:cant_attack, :cant_block])),
-       do: :removal,
-       else: :pump
+    stops = [:cant_attack, :cant_block, :cant_activate, :cant_activate_nonmana, :doesnt_untap]
+
+    harmful? =
+      Map.get(static, :power, 0) < 0 or Map.get(static, :toughness, 0) < 0 or
+        Map.get(static, :loses_abilities, false) or small_base?(Map.get(static, :base)) or
+        (Map.has_key?(static, :set_types) and :creature not in static.set_types) or
+        Enum.any?(Map.get(static, :keywords, []), &(&1 in stops))
+
+    if harmful?, do: :removal, else: :pump
   end
+
+  defp small_base?({power, toughness}), do: power + toughness <= 4
+  defp small_base?(_), do: false
 
   @doc """
   702.103b: a card cast for its bestow cost is an Aura enchantment spell
