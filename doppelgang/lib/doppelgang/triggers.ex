@@ -302,7 +302,10 @@ defmodule Doppelgang.Triggers do
   creature"): "if a creature died this turn", "you've cast two or more spells this turn".
   A permanent that has left since is as it last existed.
   """
-  def happened(%State{} = s, whens, player, source) do
+  def happened(s, whens, player, source) do
+    # A player's view of the game (`Doppelgang.View`) as well as the game itself.
+    s = if is_struct(s, State), do: s, else: struct(State, s)
+
     l = %{
       id: source && source.id,
       controller: player,
