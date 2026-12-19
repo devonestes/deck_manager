@@ -1,3 +1,10 @@
+Cavern of Souls (PROXY)
+Morphic Pool (PROXY)
+Rockfall Vale (PROXY)
+Shattered Sanctum (PROXY)
+Shipwreck Marsh (PROXY)
+Teferi's Protection (PROXY)
+Wooded Foothills (PROXY)
 The First Sliver
 Adarkar Wastes
 Arcane Signet
@@ -8,7 +15,6 @@ Blade Sliver
 Bonescythe Sliver
 Brood Sliver
 Capricious Sliver
-Cavern of Souls
 Chromatic Lantern
 City of Brass
 Cleaving Sliver
@@ -45,7 +51,6 @@ Mana Echoes
 Manaweft Sliver
 Marsh Flats
 Might Sliver
-Morphic Pool
 Mountain
 Mountain
 Muscle Sliver
@@ -59,14 +64,11 @@ Raffine's Tower
 Rampant Growth
 Reflections of Littjara
 Rhystic Study
-Rockfall Vale
 Rootbound Crag
 Secluded Courtyard
 Sentinel Sliver
 Shamanic Revelation
-Shattered Sanctum
 Shifting Sliver
-Shipwreck Marsh
 Sinew Sliver
 Sliver Gravemother
 Sliver Hive
@@ -84,7 +86,6 @@ Swords to Plowshares
 Synapse Sliver
 Syphon Sliver
 Talon Sliver
-Teferi's Protection
 Thundering Falls
 Timeless Lotus
 Two-Headed Sliver
@@ -95,6 +96,5 @@ Venom Sliver
 Virulent Sliver
 Ward Sliver
 Winged Sliver
-Wooded Foothills
 Xander's Lounge
 Yavimaya Coast

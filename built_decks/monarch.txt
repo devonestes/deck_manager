@@ -1,9 +1,3 @@
-Cavern of Souls (PROXY)
-Flawless Maneuver (PROXY)
-Ghostly Prison (PROXY)
-Smothering Tithe (PROXY)
-Teferi's Protection (PROXY)
-Tithe (PROXY)
 Aragorn, King of Gondor
 Adarkar Wastes
 Adeline, Resplendent Cathar
@@ -18,6 +12,7 @@ Beregond of the Guard
 Blade Historian
 Cascade Bluffs
 Cathars' Crusade
+Cavern of Souls
 Clifftop Retreat
 Combat Celebrant
 Command Tower
@@ -32,9 +27,11 @@ Esper Sentinel
 Faramir, Prince of Ithilien
 Faramir, Steward of Gondor
 Fierce Guardianship
+Flawless Maneuver
 Flooded Strand
 Floodfarm Verge
 Galadriel's Dismissal
+Ghostly Prison
 Glacial Fortress
 Goldbug, Humanity's Ally // Goldbug, Scrappy Scout
 Guardian Sunmare
@@ -79,6 +76,7 @@ Sea of Clouds
 Secluded Courtyard
 Serra Ascendant
 Shared Animosity
+Smothering Tithe
 Sol Ring
 Spectator Seating
 Steam Vents
@@ -90,9 +88,11 @@ Take the Bait
 Talisman of Conviction
 Talisman of Progress
 Taunt from the Rampart
+Teferi's Protection
 Thalia, Heretic Cathar
 Thalia's Lieutenant
 Throne of the High City
+Tithe
 Training Center
 Tundra
 Voice of Victory

@@ -1,5 +1,13 @@
+Agonasaur Rex (PROXY)
+Cavern of Souls (PROXY)
+Flawless Maneuver (PROXY)
+Heroic Intervention (PROXY)
+Misty Rainforest (PROXY)
+Smothering Tithe (PROXY)
+Tithe (PROXY)
+Verdant Catacombs (PROXY)
+Windswept Heath (PROXY)
 Gishath, Sun's Avatar
-Agonasaur Rex
 Akroma's Will
 Ancient Tomb
 Apex Altisaur
@@ -9,7 +17,6 @@ Bloodstained Mire
 Bonehoard Dracosaur
 Bountiful Promenade
 Carnage Tyrant
-Cavern of Souls
 Chandra's Ignition
 Command Tower
 Cultivate
@@ -22,7 +29,6 @@ Etali, Primal Conqueror // Etali, Primal Sickness
 Fanatic of Rhonas
 Farseek
 Fire-Lit Thicket
-Flawless Maneuver
 Flooded Strand
 Forest
 Forest
@@ -31,7 +37,6 @@ Forest
 Forest
 Ghalta and Mavren
 Herald's Horn
-Heroic Intervention
 Hulking Raptor
 Hunting Velociraptor
 Jetmir's Garden
@@ -41,7 +46,6 @@ Mana Confluence
 Marauding Raptor
 Marsh Flats
 Mirari's Wake
-Misty Rainforest
 Mountain
 Mountain
 Mountain
@@ -69,7 +73,6 @@ Savage Order
 Scalding Tarn
 Scion of Calamity
 Secluded Courtyard
-Smothering Tithe
 Sol Ring
 Spectator Seating
 Spire Garden
@@ -85,14 +88,11 @@ Temple Garden
 Thrashing Brontodon
 Three Visits
 Thunderherd Migration
-Tithe
 Topiary Stomper
 Trapjaw Tyrant
 Unclaimed Territory
 Urza's Saga
-Verdant Catacombs
 Welcome to . . . // Jurassic Park
-Windswept Heath
 Wooded Foothills
 Wrathful Raptors
 Xenagos, God of Revels

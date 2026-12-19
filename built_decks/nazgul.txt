@@ -1,17 +1,17 @@
 Black Market Connections (PROXY)
 Capture of Jingzhou (PROXY)
-Cavern of Souls (PROXY)
 Cyclonic Rift (PROXY)
 Deadly Rollick (PROXY)
 Drowned Catacomb (PROXY)
 Kindred Discovery (PROXY)
 Lightning Greaves (PROXY)
 Lórien Revealed (PROXY)
-Morphic Pool (PROXY)
 Otawara, Soaring City (PROXY)
+Polluted Delta (PROXY)
 Reanimate (PROXY)
 Sea Gate Restoration // Sea Gate, Reborn (PROXY)
 Shipwreck Marsh (PROXY)
+Watery Grave (PROXY)
 Lord of the Nazgûl
 An Offer You Can't Refuse
 Arcane Denial
@@ -20,6 +20,7 @@ Archmage Emeritus
 Archmage of Runes
 Bloodline Pretender
 Brainstorm
+Cavern of Souls
 Clearwater Pathway // Murkwater Pathway
 Command Tower
 Counterspell
@@ -46,6 +47,7 @@ Isochron Scepter
 Lim-Dûl's Vault
 Mana Drain
 Misty Rainforest
+Morphic Pool
 Mystic Remora
 Nazgûl
 Nazgûl
@@ -61,7 +63,6 @@ Ojer Pakpatiq, Deepest Epoch // Temple of Cyclical Time
 Opt
 Orcish Bowmasters
 Pact of Negation
-Polluted Delta
 Ponder
 Preordain
 Rapid Hybridization
@@ -94,7 +95,6 @@ Toxic Deluge
 Underground River
 Underground Sea
 Urborg, Tomb of Yawgmoth
-Watery Grave
 Wavebreak Hippocamp
 Witch-king of Angmar
 Withering Torment

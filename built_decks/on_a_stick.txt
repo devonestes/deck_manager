@@ -1,4 +1,3 @@
-Agonasaur Rex (PROXY)
 Archetype of Aggression (PROXY)
 Boggart Trawler // Boggart Bog (PROXY)
 Crystalline Entity (PROXY)
@@ -8,23 +7,14 @@ Grave Researcher // Reanimate (PROXY)
 Hydroelectric Specimen // Hydroelectric Laboratory (PROXY)
 Icetill Explorer (PROXY)
 Mentor of the Meek (PROXY)
-Misty Rainforest (PROXY)
 Moonshadow (PROXY)
 Overgrown Farmland (PROXY)
 Overgrown Tomb (PROXY)
-Polluted Delta (PROXY)
-Rockfall Vale (PROXY)
 Salt Vampire (PROXY)
-Shattered Sanctum (PROXY)
-Shipwreck Marsh (PROXY)
 Solitude (PROXY)
 Squee, Goblin Nabob (PROXY)
 Stormcarved Coast (PROXY)
-Verdant Catacombs (PROXY)
 Vibrance (PROXY)
-Watery Grave (PROXY)
-Windswept Heath (PROXY)
-Wooded Foothills (PROXY)
 Yeva, Nature's Herald (PROXY)
 Aang, at the Crossroads // Aang, Destined Savior
 Abzan Falconer
@@ -34,6 +24,7 @@ Aerial Extortionist
 Aether Channeler
 Aftermath Analyst
 Agate Instigator
+Agonasaur Rex
 Anax, Hardened in the Forge
 Ancient Adamantoise
 Angel of Invention
@@ -196,6 +187,7 @@ Mikey & Leo, Chaos & Order
 Millikin
 Mirrorshell Crab
 Mistblade Shinobi
+Misty Rainforest
 Moon-Circuit Hacker
 Murderous Rider // Swift End
 Myr Battlesphere
@@ -228,6 +220,7 @@ Patchwork Beastie
 Pia, Aether Ascetic
 Piggy Bank
 Pinnacle Emissary
+Polluted Delta
 Preacher of the Schism
 Professional Face-Breaker
 Prosperous Thief
@@ -244,6 +237,7 @@ Rescue, Pepper Potts
 Research Thief
 Reservoir Kraken
 Restoration Angel
+Rockfall Vale
 Royal Assassin
 Sacred Foundry
 Sakashima's Student
@@ -265,7 +259,9 @@ Sentinel of the Nameless City
 Sephiroth, Fabled SOLDIER // Sephiroth, One-Winged Angel
 Serum Visionary
 Shadowy Backstreet
+Shattered Sanctum
 Sheltered Thicket
+Shipwreck Marsh
 Shriekmaw
 Sicarian Infiltrator
 Silent Hallcreeper
@@ -333,11 +329,13 @@ Umbral Expanse
 Undercity Sewers
 Underground Mortuary
 Vastlands Scavenger // Bind to Life
+Verdant Catacombs
 Verdurous Gearhulk
 Voice of Victory
 Voracious Greatshark
 Wall of Omens
 Wasteland Viper
+Watery Grave
 Welcoming Vampire
 Whirlwing Stormbrood // Dynamic Soar
 Wickerfolk Thresher
@@ -346,8 +344,10 @@ Wildborn Preserver
 Wildfire Wickerfolk
 Wildgrowth Archaic
 Wildsear, Scouring Maw
+Windswept Heath
 Witch Enchanter // Witch-Blessed Meadow
 Woe Strider
+Wooded Foothills
 Wrecking Ogre
 Wren's Run Hydra
 Wurmcoil Engine

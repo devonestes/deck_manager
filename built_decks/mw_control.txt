@@ -20,7 +20,6 @@ Esper Sentinel
 Farewell
 Final Showdown
 Fumigate
-Ghostly Prison
 Giada, Font of Hope
 Gift of Estates
 Gilded Lotus
@@ -93,6 +92,7 @@ Trouble in Pairs
 Ultima
 Vanquish the Horde
 War Room
+Wayfarer's Bauble
 Weathered Wayfarer
 Windborn Muse
 Winter Moon

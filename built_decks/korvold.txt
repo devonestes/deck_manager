@@ -2,7 +2,6 @@ Assassin's Trophy (PROXY)
 Boseiju, Who Endures (PROXY)
 Crucible of Worlds (PROXY)
 Damnation (PROXY)
-Heroic Intervention (PROXY)
 Icetill Explorer (PROXY)
 Lightning Greaves (PROXY)
 Overgrown Tomb (PROXY)
@@ -48,6 +47,7 @@ Forest
 Forest
 Forest
 Goldspan Dragon
+Heroic Intervention
 Ignoble Hierarch
 Juri, Master of the Revue
 Lich-Knights' Conquest
