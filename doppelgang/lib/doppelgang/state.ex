@@ -140,7 +140,9 @@ defmodule Doppelgang.State do
     }
   end
 
-  def player(%__MODULE__{players: players}, p), do: Map.fetch!(players, p)
+  # A player's view of the game (`Doppelgang.View`) has the same `players`, so the bots'
+  # look-ahead can read it too.
+  def player(%{players: players}, p), do: Map.fetch!(players, p)
 
   def update_player(%__MODULE__{} = s, p, fun),
     do: %{s | players: Map.update!(s.players, p, fun)}
