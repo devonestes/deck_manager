@@ -3,6 +3,7 @@ defmodule Mix.Tasks.Doppelgang.Archetypes do
   @moduledoc """
       mix doppelgang.archetypes on_a_stick
       mix doppelgang.archetypes pauper --cards 12
+      mix doppelgang.archetypes fdn
       mix doppelgang.archetypes on_a_stick --check
 
   Per colour pair: its top themes (`Doppelgang.Archetypes`), its game plan, and the cards
@@ -25,17 +26,29 @@ defmodule Mix.Tasks.Doppelgang.Archetypes do
 
   use Mix.Task
 
-  alias Doppelgang.{Archetypes, Cube}
+  alias Doppelgang.{Archetypes, Cube, Environment}
 
   @impl true
   def run(args) do
     {opts, [name | _], _} = OptionParser.parse(args, strict: [cards: :integer, check: :boolean])
     Mix.Task.run("app.config")
     Application.ensure_all_started(:doppelgang)
-    cube = Cube.parse!(name)
-    result = cube |> Cube.cards() |> Archetypes.analyse()
+    result = name |> cards() |> Archetypes.analyse()
 
     if opts[:check], do: check(name, result), else: print(result, Keyword.get(opts, :cards, 12))
+  end
+
+  # A cube's playable cards, or a retail set's (`mix doppelgang.archetypes fdn`).
+  defp cards(name) do
+    case Environment.parse(name) do
+      {:ok, env} ->
+        if Environment.kind(env) == :set,
+          do: env |> Environment.set() |> Environment.cards(),
+          else: Cube.cards(env)
+
+      :error ->
+        name |> Cube.parse!() |> Cube.cards()
+    end
   end
 
   defp print(result, count) do
