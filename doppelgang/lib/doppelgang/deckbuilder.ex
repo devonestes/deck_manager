@@ -51,6 +51,13 @@ defmodule Doppelgang.Deckbuilder do
   colours being known only once they are built.
   """
   def build(pool, values, opts \\ []) do
+    case opts[:archetype_model] do
+      nil -> build_plain(pool, values, opts)
+      model -> Doppelgang.BuildModel.build(model, pool, values, opts)
+    end
+  end
+
+  defp build_plain(pool, values, opts) do
     synergy = opts[:synergy]
     deck_values = opts[:deck_values]
     {spells_pool, lands_pool} = Enum.split_with(pool, &(not Cube.land?(&1)))
