@@ -1,0 +1,412 @@
+defmodule Doppelgang.Trophy do
+  @moduledoc """
+  A test bed for how well the agent plays: human-built decks whose quality is known.
+
+  `decks/1` gives a set's trophy decks (an event that reached 7 wins, built by a top player as
+  `Doppelgang.SeventeenLands.top?/3` defines them, 40 cards the engine can play) and 0-2-win
+  decks, each split into train and eval by the draft's id, from `data/17lands/<set>_decks.etf` (`dir:` another folder).
+
+  Two measures, both on eval decks only, every pair of decks played twice (decks and seats
+  swapped), so a pair's two games share the decks and cancel the advantage of going first:
+
+    * `mirror/5`: a candidate agent against a reference on pairs of trophy decks. The result
+      is the candidate's mean points per pair (win 1, draw 0.5) with a 95% interval across
+      pairs; games that crash or time out count as draws and are tallied.
+    * `gap/4`: the same agent on both sides, a trophy deck against a 0-2-win deck. A better
+      player gets more from a better deck, so the trophy decks' score should rise as play
+      improves.
+
+  `selfplay/4` plays train decks against each other and records positions for training a
+  value network, with the agent's choices perturbed (`Doppelgang.Agents.Perturb`) or, as the
+  control, random casts, passes and attacks.
+  """
+
+  alias Doppelgang.{Card, Game, SeventeenLands, Value}
+  alias Doppelgang.Agents.Rules
+
+  @timeout 60_000
+  @game_timeout 300_000
+
+  ## Decks
+
+  @doc """
+  `%{trophy: %{train: [deck], eval: [deck]}, low: %{...}}`, a deck `%{id: draft id, cards:
+  [names], wins:, games:}`. Cached in `data/17lands/<set>_trophy.etf`.
+  """
+  def decks(set \\ "fdn", opts \\ []) do
+    dir = Keyword.get(opts, :dir, "data/17lands")
+    path = Path.join(dir, "#{set}_trophy.etf")
+
+    if File.exists?(path) and not Keyword.get(opts, :rebuild, false) do
+      path |> File.read!() |> :erlang.binary_to_term()
+    else
+      decks = build_decks(Path.join(dir, "#{set}_decks.etf"), opts)
+      File.write!(path, :erlang.term_to_binary(decks))
+      decks
+    end
+  end
+
+  defp build_decks(source, opts) do
+    blob = source |> File.read!() |> :erlang.binary_to_term()
+    names = List.to_tuple(blob.names)
+    min_rate = Keyword.get(opts, :min_rate, 0.6)
+    min_games = Keyword.get(opts, :min_games, 50.0)
+
+    playable =
+      blob.decks
+      |> Enum.filter(&(&1.build == 0))
+      |> Enum.flat_map(fn d ->
+        cards =
+          d
+          |> SeventeenLands.decode_deck(names)
+          |> Enum.flat_map(fn {n, k} -> List.duplicate(n, k) end)
+
+        if length(cards) == 40 and Enum.all?(cards, &Card.card?/1),
+          do: [
+            %{
+              id: d.draft_id,
+              cards: cards,
+              wins: d.wins,
+              games: d.games,
+              top: top?(d, min_rate, min_games)
+            }
+          ],
+          else: []
+      end)
+
+    trophy = Enum.filter(playable, &(&1.top and &1.wins >= 7))
+    low = playable |> Enum.filter(&(&1.wins <= 2 and &1.games >= 3)) |> sample(length(trophy))
+
+    %{trophy: split(trophy), low: split(low)}
+  end
+
+  defp top?(d, min_rate, min_games), do: SeventeenLands.top?(d, min_rate, min_games)
+
+  # A fixed sample, by draft id.
+  defp sample(decks, n), do: decks |> Enum.sort_by(&:erlang.phash2({&1.id, :low})) |> Enum.take(n)
+
+  defp split(decks) do
+    {eval, train} = Enum.split_with(decks, &(rem(:erlang.phash2({&1.id, :split}), 5) == 0))
+    %{train: train, eval: eval}
+  end
+
+  ## Playing
+
+  @doc """
+  The result of `a` (a deck, with agent options) against `b`: `:win`, `:loss`, `:draw`,
+  `:crash` or `:timeout`; `a` plays first when `first` is 0.
+  """
+  def play(deck_a, opts_a, deck_b, opts_b, seed, first) do
+    {decks, agents, me} =
+      if first == 0,
+        do: {[deck_a, deck_b], [{Rules, [play_or_draw: :play] ++ opts_a}, {Rules, opts_b}], 0},
+        else: {[deck_b, deck_a], [{Rules, [play_or_draw: :play] ++ opts_b}, {Rules, opts_a}], 1}
+
+    task =
+      Task.async(fn ->
+        try do
+          Game.play(decks, agents, seed: seed, max_decisions: 20_000).result
+        rescue
+          _ -> :crash
+        end
+      end)
+
+    case Task.yield(task, @timeout) || Task.shutdown(task, :brutal_kill) do
+      {:ok, %{winner: ^me}} -> :win
+      {:ok, %{winner: nil}} -> :draw
+      {:ok, %{winner: _}} -> :loss
+      {:ok, :crash} -> :crash
+      _ -> :timeout
+    end
+  end
+
+  def points(:win), do: 1.0
+  def points(:draw), do: 0.5
+  def points(:loss), do: 0.0
+  def points(_), do: 0.5
+
+  @doc """
+  `candidate` against `reference` (agent options) on `pairs` pairs of eval trophy decks:
+  `%{mean:, low:, high:, pairs:, tally:}` (the interval is 95%, across pairs).
+  """
+  def mirror(decks, candidate, reference, pairs, opts \\ []) do
+    eval = decks.trophy.eval
+    seed = Keyword.get(opts, :seed, 1)
+
+    jobs =
+      for i <- 1..pairs do
+        rng = :rand.seed_s(:exsss, {seed, i, 31})
+        {a, b} = two(eval, rng)
+        {i, a.cards, b.cards, seed * 10_000_000 + i}
+      end
+
+    results =
+      run(jobs, opts, fn {_i, a, b, s} ->
+        [
+          play(a, with_seed(candidate, s, 0), b, with_seed(reference, s, 1), s, 0),
+          play(b, with_seed(candidate, s, 2), a, with_seed(reference, s, 3), s, 1)
+        ]
+      end)
+
+    summary(results)
+  end
+
+  @doc """
+  The same agent (`agent` options) on both sides, an eval trophy deck against an eval 0-2-win
+  deck, `pairs` pairs: the trophy decks' result as for `mirror/5`.
+  """
+  def gap(decks, agent, pairs, opts \\ []) do
+    seed = Keyword.get(opts, :seed, 1)
+
+    jobs =
+      for i <- 1..pairs do
+        rng = :rand.seed_s(:exsss, {seed, i, 37})
+        {t, rng} = pick(decks.trophy.eval, rng)
+        {l, _} = pick(decks.low.eval, rng)
+        {i, t.cards, l.cards, seed * 10_000_000 + i}
+      end
+
+    results =
+      run(jobs, opts, fn {_i, t, l, s} ->
+        [
+          play(t, with_seed(agent, s, 0), l, with_seed(agent, s, 1), s, 0),
+          play(l, with_seed(agent, s, 2), t, with_seed(agent, s, 3), s, 0) |> flip()
+        ]
+      end)
+
+    summary(results)
+  end
+
+  defp flip(:win), do: :loss
+  defp flip(:loss), do: :win
+  defp flip(other), do: other
+
+  defp with_seed(opts, seed, k), do: Keyword.put(opts, :perturb_seed, seed * 4 + k)
+
+  defp run(jobs, opts, fun) do
+    jobs
+    |> Task.async_stream(fun,
+      max_concurrency: Keyword.get(opts, :workers, 6),
+      timeout: :infinity
+    )
+    |> Enum.map(fn {:ok, r} -> r end)
+  end
+
+  @doc "Mean, 95% interval and result tally of pairs of results."
+  def summary(results) do
+    scores = for pair <- results, do: Enum.sum(Enum.map(pair, &points/1)) / length(pair)
+    {mean, half} = interval(scores)
+    tally = results |> List.flatten() |> Enum.frequencies()
+    %{mean: mean, low: mean - half, high: mean + half, pairs: length(scores), tally: tally}
+  end
+
+  @doc "The mean of `scores` and the half-width of its 95% interval."
+  def interval(scores) do
+    n = length(scores)
+    mean = Enum.sum(scores) / n
+    var = Enum.sum(for s <- scores, do: (s - mean) * (s - mean)) / max(n - 1, 1)
+    {mean, 1.96 * :math.sqrt(var / n)}
+  end
+
+  @doc "A one-line description of a result from `mirror/5` or `gap/4`."
+  def describe(r) do
+    "#{pct(r.mean)} [#{pct(r.low)}, #{pct(r.high)}] over #{r.pairs} pairs (#{2 * r.pairs} games), " <>
+      "crashes #{Map.get(r.tally, :crash, 0)}, timeouts #{Map.get(r.tally, :timeout, 0)}"
+  end
+
+  defp pct(x), do: "#{Float.round(100 * x, 1)}%"
+
+  defp two(list, rng) do
+    {a, rng} = pick(list, rng)
+    {b, _} = pick(List.delete(list, a), rng)
+    {a, b}
+  end
+
+  defp pick(list, rng) do
+    {i, rng} = :rand.uniform_s(length(list), rng)
+    {Enum.at(list, i - 1), rng}
+  end
+
+  ## Statistics of play
+
+  @doc """
+  `Doppelgang.Replay.Stats` tables (`%{0 => ..., :all => ...}`) of `games` games between random
+  eval trophy decks, both seats the agent `agent`, recorded from one seat's side (alternating),
+  to set beside top players' (`mix doppelgang.replay human fdn`).
+  """
+  def trace_stats(decks, agent, games, opts \\ []) do
+    seed = Keyword.get(opts, :seed, 1)
+    pool = decks.trophy.eval
+
+    1..games
+    |> Task.async_stream(
+      fn i ->
+        rng = :rand.seed_s(:exsss, {seed, i, 43})
+        {a, b} = two(pool, rng)
+        user = rem(i, 2)
+        agents = [{Rules, [play_or_draw: :play] ++ agent}, {Rules, agent}]
+        decks = [a.cards, b.cards]
+
+        task =
+          Task.async(fn ->
+            try do
+              Doppelgang.Replay.Trace.play(decks, agents,
+                seed: seed * 10_000_000 + i,
+                max_decisions: 20_000,
+                user: user
+              )
+            rescue
+              _ -> nil
+            end
+          end)
+
+        case Task.yield(task, @timeout) || Task.shutdown(task, :brutal_kill) do
+          {:ok, %{result: %{winner: w}, segments: segments}} ->
+            %{archetype: 0, won: w == user, on_play: user == 0, segments: segments}
+
+          _ ->
+            nil
+        end
+      end,
+      max_concurrency: Keyword.get(opts, :workers, 6),
+      timeout: :infinity
+    )
+    |> Enum.flat_map(fn
+      {:ok, nil} -> []
+      {:ok, game} -> [game]
+    end)
+    |> Doppelgang.Replay.Stats.collect()
+  end
+
+  ## Self-play positions
+
+  @doc """
+  Plays `games` games between random trophy train decks, both seats with the agent options
+  `agent`, and returns `%{train: pack, held: pack, test: pack}`, the packed positions (features
+  at every 4th finished exchange, both sides, with who won; see `Doppelgang.Value.pack/1`) by
+  fold of whole games.
+
+  `random:` (default 0) is the share of casting/passing and attack decisions replaced by a
+  random option, the `mix doppelgang.value` way of exploring; perturbation is the agent option
+  `perturb:`.
+  """
+  def selfplay(decks, agent, games, opts \\ []) do
+    seed0 = Keyword.get(opts, :seed, 1)
+    random = Keyword.get(opts, :random, 0.0)
+    pool = decks.trophy.train
+
+    by_fold =
+      1..games
+      |> Task.async_stream(
+        fn i ->
+          rng = :rand.seed_s(:exsss, {seed0, i, 41})
+          {a, rng} = pick(pool, rng)
+          {b, _} = pick(pool, rng)
+          seed = seed0 * 10_000_000 + i
+          {fold(i), timed(fn -> positions([a.cards, b.cards], seed, agent, random) end)}
+        end,
+        max_concurrency: Keyword.get(opts, :workers, 6),
+        timeout: :infinity
+      )
+      |> Enum.map(fn {:ok, r} -> r end)
+      |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+
+    Map.new([:train, :held, :test], fn k -> {k, Value.join(Map.get(by_fold, k, []))} end)
+  end
+
+  # A game that never ends is given up (no positions) after `@game_timeout`.
+  defp timed(fun) do
+    task = Task.async(fun)
+
+    case Task.yield(task, @game_timeout) || Task.shutdown(task, :brutal_kill) do
+      {:ok, pack} -> pack
+      _ -> Value.pack([])
+    end
+  end
+
+  defp fold(i) do
+    case rem(i, 10) do
+      0 -> :test
+      1 -> :held
+      _ -> :train
+    end
+  end
+
+  defp positions(decks, seed, agent, random) do
+    state = Doppelgang.new(decks, seed: seed)
+
+    agents =
+      Map.new([0, 1], fn p ->
+        opts =
+          [
+            deck: Enum.at(decks, p),
+            opponent_deck: Enum.at(decks, 1 - p),
+            perturb_seed: seed * 2 + p
+          ] ++
+            agent
+
+        {p, Rules.init(p, opts)}
+      end)
+
+    rng = :rand.seed_s(:exsss, {seed, 7, 11})
+    {final, snapshots} = walk(state, agents, random, 0, rng, [])
+
+    case Doppelgang.result(final).winner do
+      nil -> Value.pack([])
+      winner -> Value.pack(for {s, p} <- snapshots, do: {Value.features(s, p), p == winner})
+    end
+  rescue
+    _ -> Value.pack([])
+  end
+
+  defp walk(state, agents, random, n, rng, acc) do
+    case Doppelgang.decision(state) do
+      nil ->
+        {state, acc}
+
+      decision ->
+        settled? = state.stack == [] and state.pending == nil and state.priority != nil
+        n = if settled?, do: n + 1, else: n
+        acc = if settled? and rem(n, 4) == 0, do: [{state, 0}, {state, 1} | acc], else: acc
+        view = Doppelgang.view(state, decision.player)
+        {action, agent} = Rules.choose(view, decision, agents[decision.player])
+        agents = Map.put(agents, decision.player, agent)
+        {roll, rng} = :rand.uniform_s(rng)
+
+        {action, rng} =
+          case explorable(state, decision, action) do
+            [_, _ | _] = options when roll < random ->
+              {i, rng} = :rand.uniform_s(length(options), rng)
+              {Enum.at(options, i - 1), rng}
+
+            _ ->
+              {action, rng}
+          end
+
+        {:ok, state} = Doppelgang.act(state, action)
+        walk(state, agents, random, n, rng, acc)
+    end
+  end
+
+  # Casting and passing at priority, unless the agent's choice is a land play or a fetch
+  # land; attacking or not with each creature.
+  defp explorable(state, %{kind: :priority, options: options}, action) do
+    if land_action?(state, action),
+      do: [],
+      else: Enum.filter(options, &(&1 == :pass or match?({:cast, _}, &1)))
+  end
+
+  defp explorable(_state, %{kind: :attack, options: options}, _action), do: options
+  defp explorable(_state, _decision, _action), do: []
+
+  defp land_action?(_state, {kind, _}) when kind in [:play_land, :play_land_back], do: true
+
+  defp land_action?(state, {:activate, id, _}) do
+    case Doppelgang.State.permanent(state, id) do
+      nil -> false
+      o -> Card.land?(o.card)
+    end
+  end
+
+  defp land_action?(_state, _action), do: false
+end

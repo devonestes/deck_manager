@@ -126,6 +126,8 @@ defmodule Doppelgang.Agents.Rules do
       consider_steps:
         Keyword.get(opts, :consider_steps, [:main1, :declare_blockers, :main2, :end]),
       consider_model: Keyword.get(opts, :consider_model),
+      perturb: Keyword.get(opts, :perturb, 0.0),
+      perturb_seed: Keyword.get(opts, :perturb_seed, 0),
       imitate: Imitate.init(opts),
       consider_attacks: Keyword.get(opts, :consider_attacks, true),
       attack_horizon: Keyword.get(opts, :attack_horizon, :their_combat),

@@ -37,13 +37,16 @@ defmodule Doppelgang.Agents.Consider do
   another wins `replay_margin:` (default 0.05) more often. Slow (a replay is
   tens of milliseconds, run in parallel), so for playing against a person.
 
+  `perturb:` (default 0.0) perturbs the values these comparisons use by up to that
+  share, see `Doppelgang.Agents.Perturb`.
+
   The opponent's hidden cards are guessed from what has been seen
   (`Doppelgang.Determinize`), `consider_worlds:` times (default 1), and
   every play is judged on the same guesses. It needs both decklists.
   """
 
   alias Doppelgang.{Characteristics, Determinize, Game, Value}
-  alias Doppelgang.Agents.Rules
+  alias Doppelgang.Agents.{Perturb, Rules}
 
   @max_plays 4
 
@@ -139,7 +142,13 @@ defmodule Doppelgang.Agents.Consider do
           {valuer(view, config, rest, config.attack_worlds), config.attack_margin}
         end
 
-      pick(attacks, plan, margin, &value.(Enum.map(&1, fn id -> {:attack, id} end) ++ [:done]))
+      pick(
+        attacks,
+        plan,
+        margin,
+        &value.(Enum.map(&1, fn id -> {:attack, id} end) ++ [:done]),
+        {config, view, 1}
+      )
     else
       _ -> nil
     end
@@ -159,7 +168,8 @@ defmodule Doppelgang.Agents.Consider do
         blocks,
         plan,
         config.replay_margin,
-        &value.(Enum.map(&1, fn {b, a} -> {:block, b, a} end) ++ [:done])
+        &value.(Enum.map(&1, fn {b, a} -> {:block, b, a} end) ++ [:done]),
+        {config, view, 2}
       )
     else
       _ -> nil
@@ -167,8 +177,9 @@ defmodule Doppelgang.Agents.Consider do
   end
 
   # The best of the choices by `value`, if it beats `plan` by the margin.
-  defp pick(choices, plan, margin, value) do
+  defp pick(choices, plan, margin, value, {config, view, salt}) do
     scored = for c <- choices, v = value.(c), v != nil, do: {c, v}
+    scored = Perturb.scale(scored, config, view, salt)
     planned = Enum.find_value(scored, fn {c, v} -> if c == plan, do: v end)
     {best, v} = Enum.max_by(scored, &elem(&1, 1), fn -> {plan, nil} end)
     if planned != nil and v > planned + margin, do: best
@@ -251,6 +262,15 @@ defmodule Doppelgang.Agents.Consider do
         nil
 
       scored ->
+        # The plays and passing are perturbed together (passing last).
+        {scored, passing} =
+          if passing == nil do
+            {scored, nil}
+          else
+            perturbed = Perturb.scale(scored ++ [{:pass, passing}], config, view, 3)
+            {Enum.drop(perturbed, -1), perturbed |> List.last() |> elem(1)}
+          end
+
         {play, v} = Enum.max_by(scored, &elem(&1, 1))
         if passing != nil and v > passing + margin, do: play
     end
