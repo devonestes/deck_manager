@@ -69,7 +69,7 @@ defmodule Doppelgang.CardSet do
     known = MapSet.new(known)
     names = parsed.sheets |> Enum.flat_map(fn {_, cards} -> Enum.map(cards, &elem(&1, 0)) end)
     all = names |> Enum.uniq()
-    ready = Enum.filter(all, &(MapSet.member?(known, &1) or Card.face?(&1)))
+    ready = Enum.filter(all, &MapSet.member?(known, &1))
     cards = Map.new(ready, &{&1, &1 |> Card.get() |> Card.whole()})
 
     sheets =

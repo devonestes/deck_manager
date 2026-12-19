@@ -114,7 +114,7 @@ defmodule Doppelgang.SetImport do
     |> Enum.map_join("\n", fn card -> block(card, by_uuid) <> "\n" end)
   end
 
-  defp known?(name), do: Card.card?(name) or Card.face?(name)
+  defp known?(name), do: Card.card?(name)
 
   defp block(card, by_uuid) do
     faces = [card | for(id <- card["otherFaceIds"] || [], do: Map.fetch!(by_uuid, id))]

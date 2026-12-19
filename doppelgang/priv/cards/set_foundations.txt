@@ -379,11 +379,6 @@ Battlesong Berserker {3}{R}
 Creature — Human Berserker 3/4
 Whenever you attack, target creature you control gets +1/+0 and gains menace until end of turn. (It can't be blocked except by two or more creatures.)
 
-Crescendo Conductor {1}{R}
-Creature — Orc Sorcerer 2/2
-Reach
-Whenever you conjure one or more cards, this creature becomes prepared.
-//
 Boltwave {R}
 Sorcery
 Boltwave deals 3 damage to each opponent.
@@ -786,10 +781,6 @@ Sorcery
 As an additional cost to cast this spell, sacrifice a creature or pay {3}{B}.
 Exile target creature or planeswalker.
 
-Stensian Sanguinist {1}{B}
-Creature — Vampire Cleric 2/2
-Whenever you attack, target creature gains deathtouch until end of turn. Whenever that creature deals combat damage to a player this combat, this creature becomes prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.)
-//
 Exsanguinate {X}{B}{B}
 Sorcery
 Each opponent loses X life. You gain life equal to the life lost this way.
