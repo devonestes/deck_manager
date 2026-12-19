@@ -3,39 +3,43 @@ defmodule DoppelgangWeb.DraftSession do
   A booster draft with the player in seat 0 and seven bots, one pick at a time. Bots pick
   exactly as in `Doppelgang.Draft.run/2` (rating, colour fit, signals off by default).
 
-  In the cubes of `@network_cubes` the bots rate cards with the card-value network
-  (`Doppelgang.CardModel`, the project's saved one) rather than `Doppelgang.Rating`: in
-  mixed On a Stick pods its seats beat seats with the ratings 67.8% of 3,200 games (scale
-  5.0), while in pauper the ratings, tuned card by card over 24 rounds, still win.
+  The environment is a cube or a retail set (`Doppelgang.Environment`): a set's packs are
+  boosters as collated (`Doppelgang.CardSet`), so its packs are 14 cards. The bots' ratings
+  are `Doppelgang.Environment.values/2`.
   """
 
-  alias Doppelgang.{CardModel, Cube, Deckbuilder, Draft, Rating}
-
-  @network_cubes [:on_a_stick]
-  @network_scale 5.0
+  alias Doppelgang.{CardSet, Deckbuilder, Draft, Environment}
 
   @seats 8
   @rounds 3
-  @pack_size 15
   @noise 0.25
 
-  defstruct [:values, :shares, :rng, :packs, :pools, :reads, :round, :rest, :seed, cube: :pauper]
+  defstruct [
+    :values,
+    :shares,
+    :rng,
+    :packs,
+    :pools,
+    :reads,
+    :round,
+    :rest,
+    :seed,
+    cube: :pauper,
+    pack_size: 15
+  ]
 
   @doc """
-  A new draft of `cube` (`Doppelgang.Cube.cubes/0`). A cube whose cards are still being
-  added to the engine is drafted from the cards it can play, repeated to fill the packs.
+  A new draft of `cube` (an environment, `Doppelgang.Environment.all/0`). A cube whose cards
+  are still being added to the engine is drafted from the cards it can play, repeated to
+  fill the packs; a set from boosters of the cards it can play.
   """
   def new(seed, cube \\ :pauper) do
-    cards = Cube.cards(cube)
-    values = values(cards, cube)
+    source = Environment.source(cube)
+    cards = Environment.cards(source)
+    values = Environment.values(cube, cards)
     rng = :rand.seed_s(:exsss, {seed, 81, 1993})
-    {shuffled, rng} = shuffle(fill(cards), rng)
-
-    [first | rest] =
-      shuffled
-      |> Enum.take(@seats * @rounds * @pack_size)
-      |> Enum.chunk_every(@pack_size)
-      |> Enum.chunk_every(@seats)
+    {packs, pack_size, rng} = deal(source, rng)
+    [first | rest] = packs
 
     %__MODULE__{
       seed: seed,
@@ -47,26 +51,30 @@ defmodule DoppelgangWeb.DraftSession do
       pools: Map.new(0..(@seats - 1), &{&1, []}),
       reads: Map.new(0..(@seats - 1), &{&1, %{}}),
       round: 0,
-      cube: cube
+      cube: cube,
+      pack_size: pack_size
     }
   end
 
-  # The bots' ratings: in its cubes, the card-value network's, fine-tuned for the cube if
-  # there's a model for it (`CardModel.saved/1`), if one is saved.
-  defp values(cards, cube) do
-    case cube in @network_cubes and CardModel.saved(Atom.to_string(cube)) do
-      model when is_map(model) -> CardModel.values(model, cards, scale: @network_scale)
-      _ -> Rating.values(cards)
-    end
+  defp deal(%CardSet{} = set, rng) do
+    {packs, rng} = CardSet.packs(set, @seats * @rounds, rng)
+    {Enum.chunk_every(packs, @seats), CardSet.pack_size(set), rng}
   end
 
-  @doc "How many of the cube's cards the engine can play, and how many it has."
-  def ready(cube), do: {length(Cube.cards(cube)), length(Cube.names(cube))}
+  defp deal(cards, rng) do
+    {shuffled, rng} = shuffle(cards, rng)
 
-  defp fill(cards) do
-    needed = @seats * @rounds * @pack_size
-    if length(cards) >= needed, do: cards, else: cards |> Stream.cycle() |> Enum.take(needed)
+    packs =
+      shuffled
+      |> Enum.take(@seats * @rounds * 15)
+      |> Enum.chunk_every(15)
+      |> Enum.chunk_every(@seats)
+
+    {packs, 15, rng}
   end
+
+  @doc "How many of the environment's cards the engine can play, and how many it has."
+  def ready(cube), do: Environment.ready(cube)
 
   def done?(%__MODULE__{packs: packs, rest: rest}),
     do: rest == [] and Enum.all?(packs, &(&1 == []))
@@ -77,7 +85,7 @@ defmodule DoppelgangWeb.DraftSession do
   @doc "The player's picks, in pick order."
   def picks(%__MODULE__{pools: pools}), do: Enum.reverse(pools[0])
 
-  def pick_number(s), do: @pack_size - length(pack(s)) + 1
+  def pick_number(s), do: s.pack_size - length(pack(s)) + 1
   def round(s), do: s.round + 1
 
   @doc "The player takes the card at `index` of their pack; every bot picks; packs pass."
@@ -91,7 +99,7 @@ defmodule DoppelgangWeb.DraftSession do
           {List.delete_at(pack, index), %{s | pools: Map.update!(s.pools, 0, &[card | &1])}}
 
         {pack, seat}, s ->
-          read = Draft.read(s.reads[seat], pack, s.values, s.shares, @pack_size)
+          read = Draft.read(s.reads[seat], pack, s.values, s.shares, s.pack_size)
           opts = [openness: Draft.openness(read)]
           {card, rng} = Draft.pick(pack, s.pools[seat], s.values, @noise, s.rng, opts)
 

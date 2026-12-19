@@ -10,9 +10,7 @@ defmodule DoppelgangWeb.HomeLive do
      assign(socket,
        draft: Store.get(:draft),
        game: Store.get(:game),
-       cubes:
-         for(c <- Doppelgang.Cube.cubes(), do: {c, DraftSession.ready(c)})
-         |> Enum.sort_by(&(elem(&1, 0) != :pauper)),
+       cubes: for(c <- Doppelgang.Environment.all(), do: {c, DraftSession.ready(c)}),
        decks: names,
        mine: "WG",
        theirs: "UR"
@@ -34,8 +32,9 @@ defmodule DoppelgangWeb.HomeLive do
             phx-click="new_draft"
             phx-value-cube={cube}
           >
-            Start a new draft of {Doppelgang.Cube.title(cube)}{if ready < total,
-              do: " (#{ready} of its #{total} cards so far, repeated to fill the packs)"}
+            Start a new draft of {Doppelgang.Environment.title(cube)}{if ready < total,
+              do:
+                " (#{ready} of its #{total} cards so far#{if Doppelgang.Environment.kind(cube) == :cube, do: ", repeated to fill the packs"})"}
           </button>
           <button :if={@draft && !DraftSession.done?(@draft)} phx-click="go" phx-value-to="/draft">
             Continue your draft (pack {DraftSession.round(@draft)}, pick {DraftSession.pick_number(
@@ -78,7 +77,12 @@ defmodule DoppelgangWeb.HomeLive do
   def handle_event("go", %{"to" => to}, socket), do: {:noreply, push_navigate(socket, to: to)}
 
   def handle_event("new_draft", %{"cube" => name}, socket) do
-    cube = Enum.find(Doppelgang.Cube.cubes(), :pauper, &(Atom.to_string(&1) == name))
+    cube =
+      case Doppelgang.Environment.parse(name) do
+        {:ok, cube} -> cube
+        :error -> :pauper
+      end
+
     Store.put(:draft, DraftSession.new(:erlang.unique_integer([:positive]), cube))
     Store.delete(:deck)
     {:noreply, push_navigate(socket, to: "/draft")}
