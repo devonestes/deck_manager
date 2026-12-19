@@ -18,6 +18,12 @@ defmodule Mix.Tasks.Doppelgang.CardModel do
   games), `--decay` (default 0.01) pulling it towards the base, and saves it to
   `priv/card_models/<--environment>.etf`, where `Doppelgang.CardModel.saved/1`
   finds it. The base is tested on the same games, for comparison.
+
+  With `--deck-decay X` (try 0.01 to 1.0) it also fits a correction for each
+  card per deck kind (`Doppelgang.CardModel.deck_kind/1`), pulled towards
+  zero by X (the stronger, the more a kind falls back on the cube's values),
+  and prints, for each kind, the spells it likes and dislikes most. Choose X
+  by the test log loss, against a fit without it.
   """
 
   use Mix.Task
@@ -32,6 +38,7 @@ defmodule Mix.Tasks.Doppelgang.CardModel do
     decay: :float,
     rate: :float,
     card_decay: :float,
+    deck_decay: :float,
     offsets: :boolean,
     base: :string,
     environment: :string
@@ -105,7 +112,7 @@ defmodule Mix.Tasks.Doppelgang.CardModel do
     fit_opts =
       [log: &step/1, base: base, environment: environment] ++
         if(base, do: [decay: 0.01, rate: 0.003], else: []) ++
-        Keyword.take(opts, [:hidden, :steps, :decay, :rate, :card_decay, :offsets])
+        Keyword.take(opts, [:hidden, :steps, :decay, :rate, :card_decay, :deck_decay, :offsets])
 
     model = CardModel.fit(cards, decks, train, held, fit_opts)
     File.mkdir_p!(Path.dirname(out))
@@ -141,13 +148,28 @@ defmodule Mix.Tasks.Doppelgang.CardModel do
 
       info("  valued most: " <> Enum.map_join(Enum.take(held_cards, 15), ", ", &show/1))
       info("  valued least: " <> Enum.map_join(Enum.take(held_cards, -10), ", ", &show/1))
+      if model.deck_offsets != %{}, do: deck_report(model)
     end
 
     info("saved #{out}")
   end
 
+  defp deck_report(model) do
+    for kind <- CardModel.kinds() do
+      by_kind =
+        for {name, kinds} <- model.deck_offsets, v = kinds[kind], do: {name, v}
+
+      sorted = Enum.sort_by(by_kind, &(-elem(&1, 1)))
+
+      if sorted != [] do
+        info("  #{kind} up: " <> Enum.map_join(Enum.take(sorted, 5), ", ", &show/1))
+        info("  #{kind} down: " <> Enum.map_join(Enum.take(sorted, -3), ", ", &show/1))
+      end
+    end
+  end
+
   defp step({t, l, h}), do: info("  step #{t}: training loss #{f(l)}, held-back drafts #{f(h)}")
   defp show({name, v}), do: "#{name} #{f(v)}"
-  defp f(x), do: :erlang.float_to_binary(x * 1.0, decimals: 3)
+  defp f(x), do: :erlang.float_to_binary(x * 1.0, decimals: 4)
   defp info(s), do: Mix.shell().info(s)
 end

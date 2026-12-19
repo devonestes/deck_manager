@@ -10,6 +10,12 @@ defmodule Doppelgang.CardModel do
   each other (`mix doppelgang.deck_data`, `mix doppelgang.card_model`), the
   values are what each card added to its decks' results.
 
+  One level further, a card's worth depends on the deck it is in: each card
+  also gets a correction per deck kind (`kinds/0`: a deck's colour pair, see
+  `deck_kind/1`), fitted jointly with the rest and pulled hard towards zero
+  (`deck_decay:` of `fit/5`), so a kind with little data falls back on the
+  cube's value. A model without them (no `deck_offsets`) values cards as before.
+
   `values/3` turns them into ratings for `Doppelgang.Draft` and
   `Doppelgang.Deckbuilder` (`%{name => rating}`, on `Doppelgang.Rating`'s
   scale), in place of `Doppelgang.Rating.values/1`.
@@ -66,16 +72,92 @@ defmodule Doppelgang.CardModel do
   The cards' values by `model`, in log-odds a deck gains with each: a
   tensor, every card in one batch.
   """
-  def predict(model, cards) do
+  def predict(model, cards, kind \\ nil) do
     x = cards |> Enum.map(&features/1) |> Nx.tensor(type: :f32)
     values = card_values(model.params, Nx.divide(Nx.subtract(x, model.mean), model.sd))
 
-    case Map.get(model, :offsets, %{}) do
-      offsets when offsets == %{} ->
+    values =
+      case Map.get(model, :offsets, %{}) do
+        offsets when offsets == %{} ->
+          values
+
+        offsets ->
+          Nx.add(values, Nx.tensor(Enum.map(cards, &Map.get(offsets, &1.name, 0.0)), type: :f32))
+      end
+
+    case {kind, Map.get(model, :deck_offsets, %{})} do
+      {nil, _} ->
         values
 
-      offsets ->
-        Nx.add(values, Nx.tensor(Enum.map(cards, &Map.get(offsets, &1.name, 0.0)), type: :f32))
+      {_, deck_offsets} when deck_offsets == %{} ->
+        values
+
+      {kind, deck_offsets} ->
+        Nx.add(
+          values,
+          Nx.tensor(Enum.map(cards, &correction(deck_offsets, &1.name, kind)), type: :f32)
+        )
+    end
+  end
+
+  defp correction(deck_offsets, name, kind),
+    do: deck_offsets |> Map.get(name, %{}) |> Map.get(kind, 0.0)
+
+  @kinds for(a <- 0..4, b <- (a + 1)..4//1, do: "#{Enum.at(@colours, a)}#{Enum.at(@colours, b)}") ++
+           Enum.map(@colours, &to_string/1) ++ ["C"]
+
+  @doc """
+  The deck kinds: each colour pair ("WU", "WB", ... in WUBRG order), each
+  single colour ("W"), and "C" for a deck with no coloured spell.
+  """
+  def kinds, do: @kinds
+
+  @doc "The colour-pair kinds of `kinds/0`."
+  def pairs, do: Enum.filter(@kinds, &(String.length(&1) == 2))
+
+  @doc """
+  A deck's kind (`kinds/0`) from its cards: its two main colours, those
+  with the most spells (a gold spell counts in each of its colours; ties go
+  to WUBRG order). A deck of one colour is that colour's kind, so are decks
+  splashing a third colour or more of the same two mains, and a deck with no
+  coloured spell is "C".
+  """
+  def deck_kind(cards) do
+    counts =
+      for card <- cards, not Card.land?(card), colour <- Card.colours(card), reduce: %{} do
+        acc -> Map.update(acc, colour, 1, &(&1 + 1))
+      end
+
+    counts
+    |> Enum.sort_by(fn {colour, n} -> {-n, Enum.find_index(@colours, &(&1 == colour))} end)
+    |> Enum.take(2)
+    |> Enum.map(&elem(&1, 0))
+    |> Enum.sort_by(fn colour -> Enum.find_index(@colours, &(&1 == colour)) end)
+    |> case do
+      [] -> "C"
+      colours -> Enum.map_join(colours, &to_string/1)
+    end
+  end
+
+  @doc """
+  Each kind's corrections as rating points (`%{kind => %{name => points}}`,
+  `scale` points per unit of log-odds as for `values/3`), for the spells of
+  `cards` the model has corrections for; empty for a model without any.
+  """
+  def deck_values(model, cards, opts \\ []) do
+    scale = Keyword.get(opts, :scale, 2.5)
+    deck_offsets = Map.get(model, :deck_offsets, %{})
+    names = cards |> Enum.reject(&Card.land?/1) |> Enum.map(& &1.name) |> Enum.uniq()
+
+    if deck_offsets == %{} do
+      %{}
+    else
+      Map.new(@kinds, fn kind ->
+        {kind,
+         for(name <- names, c = correction(deck_offsets, name, kind), c != 0.0, into: %{}) do
+           {name, scale * c}
+         end}
+      end)
     end
   end
 
@@ -194,6 +276,12 @@ defmodule Doppelgang.CardModel do
   true with a base), pulled towards zero by `card_decay:` (default 1.0e-3): what
   the environment's games say of a card beyond what its attributes do, for
   that environment alone (the model keeps them by name, `offsets`).
+
+  With `deck_decay:` (default nil, none) it also learns a correction for each
+  card in each deck kind (`deck_kind/1` of the deck holding it), what the
+  games say of a card in that kind of deck beyond its value in the
+  environment, pulled towards zero by `deck_decay` (the model keeps them by
+  name and kind, `deck_offsets`).
   """
   def fit(cards, decks, games, held, opts \\ []) do
     hidden = Keyword.get(opts, :hidden, 16)
@@ -204,6 +292,9 @@ defmodule Doppelgang.CardModel do
     base = Keyword.get(opts, :base)
     card_decay = Keyword.get(opts, :card_decay, 1.0e-3)
     mask = if Keyword.get(opts, :offsets, base != nil), do: 1.0, else: 0.0
+    deck_decay = Keyword.get(opts, :deck_decay)
+    dmask = if deck_decay, do: 1.0, else: 0.0
+    deck_decay = deck_decay || 0.0
     rng = :rand.seed_s(:exsss, {Keyword.get(opts, :seed, 1), 7, 11})
 
     x = cards |> Enum.map(&features/1) |> Nx.tensor(type: :f32)
@@ -219,15 +310,17 @@ defmodule Doppelgang.CardModel do
 
     z = Nx.divide(Nx.subtract(x, mean), sd)
     k = Nx.axis_size(z, 1)
-    counts = entries(decks)
+    counts = entries(decks, kinds_of(cards, decks))
+    nk = length(@kinds)
 
     params = if base, do: base.params, else: k |> initial(hidden, rng) |> elem(0)
     zeros = map(params, &Nx.broadcast(0.0, Nx.shape(&1)))
     # What the weights are pulled towards: zero, or the base's.
     anchor = base_weights(base && base.params, zeros)
     r = Nx.broadcast(Nx.tensor(0.0, type: :f32), {length(cards)})
-    state = {params, r}
-    zero_state = {zeros, Nx.broadcast(Nx.tensor(0.0, type: :f32), {length(cards)})}
+    d = Nx.broadcast(Nx.tensor(0.0, type: :f32), {length(cards), nk})
+    state = {params, r, d}
+    zero_state = {zeros, Nx.broadcast(Nx.tensor(0.0, type: :f32), {length(cards)}), d}
     {a, b, y} = game_tensors(games)
     {ha, hb, hy} = game_tensors(held)
 
@@ -236,15 +329,18 @@ defmodule Doppelgang.CardModel do
                                                                                     {state, m, v,
                                                                                      best} ->
         {state, m, v, l} =
-          step(state, m, v, z, counts, a, b, y, anchor, mask, t,
+          step(state, m, v, z, counts, a, b, y, anchor, {mask, dmask}, t,
             rate: rate,
             decay: decay,
-            card_decay: card_decay
+            card_decay: card_decay,
+            deck_decay: deck_decay
           )
 
         if rem(t, 20) == 0 do
           held_loss =
-            Nx.to_number(loss(state, z, counts, ha, hb, hy, anchor, 0.0, 0.0, mask))
+            Nx.to_number(
+              loss(state, z, counts, ha, hb, hy, anchor, {0.0, 0.0, 0.0}, {mask, dmask})
+            )
 
           log.({t, Nx.to_number(l), held_loss})
           best = if held_loss < elem(best, 1), do: {state, held_loss}, else: best
@@ -254,7 +350,7 @@ defmodule Doppelgang.CardModel do
         end
       end)
 
-    {{params, r}, _} = best
+    {{params, r, d}, _} = best
 
     offsets =
       if mask == 1.0,
@@ -269,8 +365,27 @@ defmodule Doppelgang.CardModel do
       mean: mean,
       sd: sd,
       params: params,
-      offsets: offsets
+      offsets: offsets,
+      deck_offsets: if(dmask == 1.0, do: deck_offsets(cards, d), else: %{})
     }
+  end
+
+  defp deck_offsets(cards, d) do
+    rows = Nx.to_list(d)
+
+    for {card, row} <- Enum.zip(cards, rows), into: %{} do
+      {card.name, @kinds |> Enum.zip(row) |> Enum.reject(&(elem(&1, 1) == 0.0)) |> Map.new()}
+    end
+  end
+
+  # Each deck's kind index (`deck_kind/1`).
+  defp kinds_of(cards, decks) do
+    by_index = List.to_tuple(cards)
+
+    Enum.map(decks, fn deck ->
+      kind = deck |> Enum.map(&elem(by_index, &1)) |> deck_kind()
+      Enum.find_index(@kinds, &(&1 == kind))
+    end)
   end
 
   defp base_weights(nil, {w1, _, w2, u, _}), do: {w1, w2, u}
@@ -281,24 +396,41 @@ defmodule Doppelgang.CardModel do
 
   def evaluate(model, cards, decks, games) do
     {a, b, y} = game_tensors(games)
-    {log_loss, accuracy} = scores(predict(model, cards), entries(decks), a, b, y, model.params)
+    entries = entries(decks, kinds_of(cards, decks))
+
+    {log_loss, accuracy} =
+      scores(predict(model, cards), deck_tensor(model, cards), entries, a, b, y, model.params)
+
     %{log_loss: Nx.to_number(log_loss), accuracy: Nx.to_number(accuracy)}
   end
 
-  defnp scores(values, {zeros, deck, card}, a, b, y, {_, _, _, _, play}) do
-    s = Nx.indexed_add(zeros, deck, Nx.take(values, card))
+  defp deck_tensor(model, cards) do
+    deck_offsets = Map.get(model, :deck_offsets, %{})
+
+    cards
+    |> Enum.map(fn card -> Enum.map(@kinds, &correction(deck_offsets, card.name, &1)) end)
+    |> Nx.tensor(type: :f32)
+  end
+
+  defnp scores(values, d, {zeros, deck, card, kidx}, a, b, y, {_, _, _, _, play}) do
+    s = Nx.indexed_add(zeros, deck, Nx.take(values, card) + Nx.take(Nx.flatten(d), kidx))
     logit = Nx.take(s, a) - Nx.take(s, b) + play
     ce = Nx.max(logit, 0.0) - logit * y + Nx.log(1.0 + Nx.exp(-Nx.abs(logit)))
     {Nx.mean(ce), Nx.mean(Nx.equal(Nx.greater(logit, 0.0), y))}
   end
 
-  # Every card of every deck: `{zeros, deck, card}`, a zero strength per deck and, entry by
-  # entry, the deck's row and the card's index, to sum each deck's card values.
-  defp entries(decks) do
-    pairs = for {d, row} <- Enum.with_index(decks), c <- d, do: {row, c}
+  # Every card of every deck: `{zeros, deck, card, kidx}`, a zero strength per deck and, entry by
+  # entry, the deck's row, the card's index and its place in the cards-by-kinds corrections
+  # (`card * kinds + deck's kind`), to sum each deck's card values.
+  defp entries(decks, kinds) do
+    nk = length(@kinds)
+
+    pairs =
+      for {{d, kind}, row} <- Enum.with_index(Enum.zip(decks, kinds)), c <- d, do: {row, c, kind}
 
     {Nx.broadcast(Nx.tensor(0.0, type: :f32), {length(decks)}),
-     Nx.tensor(Enum.map(pairs, &[elem(&1, 0)])), Nx.tensor(Enum.map(pairs, &elem(&1, 1)))}
+     Nx.tensor(Enum.map(pairs, &[elem(&1, 0)])), Nx.tensor(Enum.map(pairs, &elem(&1, 1))),
+     Nx.tensor(Enum.map(pairs, fn {_, c, kind} -> c * nk + kind end))}
   end
 
   defp game_tensors(games) do
@@ -329,51 +461,62 @@ defmodule Doppelgang.CardModel do
   end
 
   defn loss(
-         {{_, _, _, _, play} = params, r},
+         {{_, _, _, _, play} = params, r, d},
          z,
-         {zeros, deck, card},
+         {zeros, deck, card, kidx},
          a,
          b,
          y,
          {a1, a2, a3},
-         decay,
-         card_decay,
-         mask
+         {decay, card_decay, deck_decay},
+         {mask, dmask}
        ) do
     values = card_values(params, z) + mask * r
-    s = Nx.indexed_add(zeros, deck, Nx.take(values, card))
+    dvalues = dmask * Nx.take(Nx.flatten(d), kidx)
+    s = Nx.indexed_add(zeros, deck, Nx.take(values, card) + dvalues)
     logit = Nx.take(s, a) - Nx.take(s, b) + play
     ce = Nx.max(logit, 0.0) - logit * y + Nx.log(1.0 + Nx.exp(-Nx.abs(logit)))
     {w1, _, w2, u, _} = params
 
     Nx.mean(ce) +
       decay * (Nx.sum((w1 - a1) ** 2) + Nx.sum((w2 - a2) ** 2) + Nx.sum((u - a3) ** 2)) +
-      card_decay * Nx.sum(r * r)
+      card_decay * Nx.sum(r * r) + deck_decay * Nx.sum(d * d)
   end
 
   defn step(
-         {params, r} = state,
-         {m, mr},
-         {v, vr},
+         {params, r, d} = state,
+         {m, mr, md},
+         {v, vr, vd},
          z,
          counts,
          a,
          b,
          y,
          anchor,
-         mask,
+         masks,
          t,
          opts \\ []
        ) do
-    opts = keyword!(opts, rate: 0.01, decay: 1.0e-3, card_decay: 1.0e-3)
+    opts = keyword!(opts, rate: 0.01, decay: 1.0e-3, card_decay: 1.0e-3, deck_decay: 1.0e-2)
 
-    {l, {grads, gr}} =
+    {l, {grads, gr, gd}} =
       value_and_grad(
         state,
-        &loss(&1, z, counts, a, b, y, anchor, opts[:decay], opts[:card_decay], mask)
+        &loss(
+          &1,
+          z,
+          counts,
+          a,
+          b,
+          y,
+          anchor,
+          {opts[:decay], opts[:card_decay], opts[:deck_decay]},
+          masks
+        )
       )
 
     {r, mr, vr} = adam(r, gr, mr, vr, t, opts[:rate])
+    {d, md, vd} = adam(d, gd, md, vd, t, opts[:rate])
     {p1, p2, p3, p4, p5} = params
     {g1, g2, g3, g4, g5} = grads
     {m1, m2, m3, m4, m5} = m
@@ -383,7 +526,9 @@ defmodule Doppelgang.CardModel do
     {p3, m3, v3} = adam(p3, g3, m3, v3, t, opts[:rate])
     {p4, m4, v4} = adam(p4, g4, m4, v4, t, opts[:rate])
     {p5, m5, v5} = adam(p5, g5, m5, v5, t, opts[:rate])
-    {{{p1, p2, p3, p4, p5}, r}, {{m1, m2, m3, m4, m5}, mr}, {{v1, v2, v3, v4, v5}, vr}, l}
+
+    {{{p1, p2, p3, p4, p5}, r, d}, {{m1, m2, m3, m4, m5}, mr, md}, {{v1, v2, v3, v4, v5}, vr, vd},
+     l}
   end
 
   defnp adam(p, g, m, v, t, rate) do

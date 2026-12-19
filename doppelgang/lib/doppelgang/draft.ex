@@ -18,7 +18,7 @@ defmodule Doppelgang.Draft do
   process's), so a draft can be replayed exactly.
   """
 
-  alias Doppelgang.{Card, CardSet, Cube, SynergyModel}
+  alias Doppelgang.{Card, CardModel, CardSet, Cube, SynergyModel}
 
   # With the learned ratings (Rating.values/1), whole pods drafting with 2.0 built decks that
   # beat pods with 1.0 54.1% ± 1.0 (2,560 games), and twice as many of them two colours.
@@ -52,6 +52,11 @@ defmodule Doppelgang.Draft do
   vectors from `Doppelgang.SynergyModel.vectors/2`: each pick also weighs a
   card's synergy with the cards already drafted, `pick/6`; default none) and
   `:seat_synergy` (`%{seat => synergy}`, as `:seat_values`),
+  `:deck_values` (`%{kind => %{name => points}}`, from
+  `Doppelgang.CardModel.deck_values/3`: what each card is worth more or less
+  in each kind of deck; each pick adds them weighted by how committed the
+  pool is to each kind, `deck_weights/2`; default none) and `:seat_deck_values`
+  (`%{seat => deck_values}`, as `:seat_values`),
   `:seats` (8), `:rounds` (3), `:pack_size` (15, or the set's), `:noise` (0.25).
   """
   def run(source, opts) do
@@ -72,6 +77,11 @@ defmodule Doppelgang.Draft do
     seat_synergy = Keyword.get(opts, :seat_synergy, %{})
     synergy = Map.new(0..(seats - 1), &{&1, Map.get(seat_synergy, &1, opts[:synergy])})
 
+    seat_deck_values = Keyword.get(opts, :seat_deck_values, %{})
+
+    deck_values =
+      Map.new(0..(seats - 1), &{&1, Map.get(seat_deck_values, &1, opts[:deck_values])})
+
     noise = Keyword.get(opts, :noise, 0.25)
     rng = :rand.seed_s(:exsss, {Keyword.fetch!(opts, :seed), 81, 1993})
 
@@ -85,7 +95,7 @@ defmodule Doppelgang.Draft do
       |> Enum.with_index()
       |> Enum.reduce({{pools, reads}, rng}, fn {round_packs, round}, {seen, rng} ->
         direction = if rem(round, 2) == 0, do: 1, else: -1
-        setup = {values, shares, style, pack_size, synergy}
+        setup = {values, shares, style, pack_size, synergy, deck_values}
         draft_round(round_packs, seen, direction, setup, noise, rng)
       end)
 
@@ -125,7 +135,7 @@ defmodule Doppelgang.Draft do
   # `packs` is indexed by the seat holding it, `values` by seat. Pools are kept newest pick
   # first while drafting; `reads` are each seat's signals so far (`read/5`).
   defp draft_round(packs, {pools, reads}, direction, setup, noise, rng) do
-    {values, shares, style, pack_size, synergy} = setup
+    {values, shares, style, pack_size, synergy, deck_values} = setup
 
     if Enum.all?(packs, &(&1 == [])) do
       {{pools, reads}, rng}
@@ -135,7 +145,11 @@ defmodule Doppelgang.Draft do
         |> Enum.with_index()
         |> Enum.reduce({{[], pools, reads}, rng}, fn {pack, seat}, {{held, pools, reads}, rng} ->
           read = read(reads[seat], pack, values[seat], shares[seat], pack_size)
-          opts = [openness: openness(read), synergy: synergy[seat]] ++ style
+
+          opts =
+            [openness: openness(read), synergy: synergy[seat], deck_values: deck_values[seat]] ++
+              style
+
           {card, rng} = pick(pack, pools[seat], values[seat], noise, rng, opts)
 
           {{[List.delete(pack, card) | held], Map.update!(pools, seat, &[card | &1]),
@@ -238,17 +252,55 @@ defmodule Doppelgang.Draft do
       |> Kernel.*(commitment)
 
     together = together(opts[:synergy], pool, main, splash)
+    in_deck = in_deck(opts[:deck_values], pool, values)
 
     {scored, rng} =
       Enum.map_reduce(pack, rng, fn card, rng ->
         {r, rng} = :rand.normal_s(rng)
 
         {{Map.get(values, card.name, 0.0) + fit(card, main, splash, commit) +
-            signals * signal(card, open) + together.(card) + noise * r, card}, rng}
+            signals * signal(card, open) + together.(card) + in_deck.(card) + noise * r, card},
+         rng}
       end)
 
     {scored |> Enum.max_by(&elem(&1, 0)) |> elem(1), rng}
   end
+
+  # What a card is worth more or less in the kinds of deck the pool is heading for:
+  # `fn card -> points end`, the corrections of `deck_values` weighted by `deck_weights/2`.
+  defp in_deck(nil, _pool, _values), do: fn _ -> 0.0 end
+
+  defp in_deck(deck_values, pool, values) do
+    weights = deck_weights(pool, values)
+
+    fn card ->
+      Enum.sum(
+        for {kind, w} <- weights,
+            do: w * (deck_values |> Map.get(kind, %{}) |> Map.get(card.name, 0.0))
+      )
+    end
+  end
+
+  @doc """
+  How committed a pool is to each colour-pair kind (`Doppelgang.CardModel.pairs/0`):
+  the softmax of each pair's share of the pool's value (its two colours'
+  `shares/2`) at temperature 10, less an even split. A pool with no lean
+  towards any pair, such as an empty one, weighs them all 0, so deck
+  corrections only come into play as the pool picks its colours; the weights
+  sum to 0, each pair above or below the average one.
+  """
+  def deck_weights(pool, values) do
+    spells = Enum.reject(pool, &Cube.land?/1)
+    shares = shares(spells, values)
+    pairs = CardModel.pairs()
+    scores = Enum.map(pairs, fn <<a, b>> -> shares[colour(a)] + shares[colour(b)] end)
+    exps = Enum.map(scores, &:math.exp(10 * (&1 - Enum.max(scores))))
+    total = Enum.sum(exps)
+
+    pairs |> Enum.zip(exps) |> Map.new(fn {kind, e} -> {kind, e / total - 1 / length(pairs)} end)
+  end
+
+  defp colour(char), do: Enum.find(@colours, &(to_string(&1) == <<char>>))
 
   # A card's synergy with the pool's cards in the bot's colours (all of them, before it
   # has any): `fn card -> bonus end`.

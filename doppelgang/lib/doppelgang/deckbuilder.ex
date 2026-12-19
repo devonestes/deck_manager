@@ -43,14 +43,23 @@ defmodule Doppelgang.Deckbuilder do
   `Doppelgang.Draft.run/2` takes it) spells are chosen one at a time, each the
   best by its value plus its synergy with those already chosen, and a deck's
   synergy (over each pair of its spells) counts towards its colours' score.
+
+  With `deck_values:` (`%{kind => %{name => points}}`, from
+  `Doppelgang.CardModel.deck_values/3`) a build of one colour or two is
+  chosen and scored with the values corrected for its kind (the colour or the
+  pair); builds of three colours or more use the plain `values`, their two main
+  colours being known only once they are built.
   """
   def build(pool, values, opts \\ []) do
     synergy = opts[:synergy]
+    deck_values = opts[:deck_values]
     {spells_pool, lands_pool} = Enum.split_with(pool, &(not Cube.land?(&1)))
 
     1..5
     |> Enum.flat_map(&combinations(@colours, &1))
-    |> Enum.map(&candidate(&1, spells_pool, lands_pool, values, synergy))
+    |> Enum.map(
+      &candidate(&1, spells_pool, lands_pool, corrected(values, deck_values, &1), synergy)
+    )
     |> Enum.max_by(& &1.score)
     |> Map.drop([:score, :sources])
   end
@@ -69,6 +78,19 @@ defmodule Doppelgang.Deckbuilder do
 
   defp combinations([h | t], k),
     do: Enum.map(combinations(t, k - 1), &[h | &1]) ++ combinations(t, k)
+
+  # The values for a deck of `colours`: corrected for its kind when that's a colour or a pair.
+  defp corrected(values, nil, _colours), do: values
+
+  defp corrected(values, deck_values, colours) when length(colours) <= 2 do
+    kind = Enum.map_join(colours, &to_string/1)
+
+    Enum.reduce(Map.get(deck_values, kind, %{}), values, fn {name, points}, acc ->
+      Map.update(acc, name, points, &(&1 + points))
+    end)
+  end
+
+  defp corrected(values, _deck_values, _colours), do: values
 
   # Choose spells by raw value, build the mana, then re-choose by castable value a couple
   # of times so spells and mana settle on each other.

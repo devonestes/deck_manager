@@ -119,6 +119,38 @@ defmodule Doppelgang.DraftTest do
           do: assert(hd(Enum.at(seats, seat).picks) == hd(Enum.at(plain, seat).picks))
     end
 
+    test "deck corrections count in the colours a pool has committed to", %{cards: cards} do
+      spells = Enum.reject(cards, &Cube.land?/1)
+      whites = Enum.filter(spells, &(Cube.colours(&1) == [:W]))
+      blues = Enum.filter(spells, &(Cube.colours(&1) == [:U]))
+      values = Map.new(cards, &{&1.name, 5.0})
+      [plain, wanted | rest] = whites
+      deck_values = %{"WU" => %{wanted.name => 3.0}, "UG" => %{plain.name => 3.0}}
+      pool = Enum.take(rest, 4) ++ Enum.take(blues, 4)
+      rng = :rand.seed_s(:exsss, 1)
+
+      pick = fn pool, dv ->
+        Draft.pick([plain, wanted], pool, values, 0.0, rng, deck_values: dv) |> elem(0)
+      end
+
+      assert pick.(pool, nil) == plain
+      assert pick.(pool, deck_values) == wanted
+      # An empty pool has no lean towards any kind.
+      assert pick.([], deck_values) == plain
+      assert Draft.deck_weights([], values) |> Map.values() |> Enum.all?(&(&1 == 0.0))
+
+      weights = Draft.deck_weights(pool, values)
+      assert weights["WU"] == weights |> Map.values() |> Enum.max()
+      assert_in_delta Enum.sum(Map.values(weights)), 0.0, 1.0e-9
+    end
+
+    test "seats can have their own deck corrections", %{cards: cards, values: values} do
+      deck_values = %{"WU" => Map.new(cards, &{&1.name, 50.0})}
+      seats = Draft.run(cards, seed: 1, values: values, seat_deck_values: %{0 => deck_values})
+      assert length(seats) == 8
+      assert Enum.all?(seats, &(length(&1.picks) == 45))
+    end
+
     test "commitment keeps bots in their colours", %{cards: cards, values: values} do
       # Late picks outside each bot's two main colours, across the pod.
       off = fn opts ->
@@ -191,6 +223,22 @@ defmodule Doppelgang.DraftTest do
 
       assert deck.colours == [:R]
       assert deck.basics == %{"Mountain" => 17}
+    end
+
+    test "a deck kind's corrections change which spells a build of that kind plays", %{
+      cards: cards,
+      values: values
+    } do
+      red = Enum.filter(cards, &(Card.colours(&1) == [:R] and not Cube.land?(&1)))
+      worst = Enum.min_by(red, &values[&1.name])
+      plain = Deckbuilder.build(red, values)
+      boosted = Deckbuilder.build(red, values, deck_values: %{"R" => %{worst.name => 100.0}})
+
+      refute worst in plain.spells
+      assert worst in boosted.spells
+      # A kind that isn't the build's changes nothing.
+      assert Deckbuilder.build(red, values, deck_values: %{"UG" => %{worst.name => 100.0}}) ==
+               plain
     end
 
     test "castability follows Karsten's sources (40 cards)" do
