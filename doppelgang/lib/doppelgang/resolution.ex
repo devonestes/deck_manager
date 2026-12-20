@@ -5277,6 +5277,7 @@ defmodule Doppelgang.Resolution do
         :land -> Card.land?(card)
         :creature -> Card.creature?(card)
         :permanent -> not Card.instant?(card) and not Card.sorcery?(card)
+        other -> other in card.types
       end)
 
     limit = Map.get(filter, :max_mana_value)

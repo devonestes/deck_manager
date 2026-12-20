@@ -2415,11 +2415,7 @@ defmodule Doppelgang.Oracle do
 
             types =
               for type <- String.split(types, " or ") do
-                known(
-                  %{"land" => :land, "creature" => :creature, "permanent" => :permanent},
-                  type,
-                  "card type"
-                )
+                known(Map.put(@types, "permanent", :permanent), type, "card type")
               end
 
             power = if power == "", do: nil, else: String.to_integer(power)

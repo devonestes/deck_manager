@@ -143,4 +143,20 @@ defmodule Doppelgang.OrnithoptersW1bTest do
     assert State.permanent(s, gear).attached_to == elf
     assert Characteristics.power(s, State.permanent(s, elf)) == 4
   end
+
+  test "Adaptive Omnitool pumps by artifacts and takes an artifact from the top six on attack" do
+    deck = List.duplicate("Plains", 9) ++ ["Colossus Hammer"] ++ List.duplicate("Plains", 50)
+    {s, first, _} = start([deck, deck])
+    {bears, s} = put(s, first, "Grizzly Bears")
+    {_tool, s} = put(s, first, "Adaptive Omnitool", attached_to: bears)
+    {_hammer, s} = put(s, first, "Colossus Hammer")
+    assert Characteristics.power(s, State.permanent(s, bears)) == 4
+    s = to_attacks(s)
+    s = s |> act!({:attack, bears}) |> act!(:done) |> resolve()
+    assert %{kind: :dig, options: [take: [], take: [_]]} = decision(s)
+    s = act!(s, List.last(options(s)))
+    s = if decision(s).kind == :order_bottom, do: act!(s, hd(options(s))), else: s
+    hand = for o <- State.player(s, first).hand, do: o.card.name
+    assert "Colossus Hammer" in hand
+  end
 end
