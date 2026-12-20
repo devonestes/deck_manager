@@ -2312,7 +2312,7 @@ defmodule Doppelgang.Oracle do
   # "This ability triggers only once each turn": after it has triggered this turn, its
   # event does nothing more (`Doppelgang.Triggers`).
   defp once_each_turn(text) do
-    case String.split(text, ~r/ This ability triggers only once each turn\.$/) do
+    case String.split(text, ~r/ (?:This ability triggers|Do this) only once each turn\.$/) do
       [text, ""] -> {text, true}
       _ -> {text, false}
     end
@@ -3249,6 +3249,7 @@ defmodule Doppelgang.Oracle do
         {:dealt_damage, _} -> %{event_amount: true}
         {:deals_damage, _} -> %{event_amount: true}
         {:discard, %{batch: true}} -> %{event_amount: true}
+        {:counters_put, %{batch: true}} -> %{event_amount: true}
         {life, _} when life in [:gain_life, :lose_life] -> %{event_amount: true}
         _ -> %{}
       end

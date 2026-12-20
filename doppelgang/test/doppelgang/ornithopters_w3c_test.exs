@@ -49,4 +49,30 @@ defmodule Doppelgang.OrnithoptersW3cTest do
       assert pt(s, bears) == {3, 3}
     end
   end
+
+  describe "drawing as many cards as counters were put, once each turn" do
+    test "Terrasymbiosis draws for the counters put on a creature, the first time each turn only" do
+      {s, first, _} = start()
+      s = s |> lands(first, "Plains", 2) |> lands(first, "Swamp", 2)
+      {_, s} = put(s, first, "Terrasymbiosis")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {one, s} = give(s, first, "Humiliate")
+      {two, s} = give(s, first, "Humiliate")
+      s = main(s, first)
+      hand = length(State.player(s, first).hand)
+      s = s |> cast(one, [{:player, first - 1}]) |> settle() |> choose_creature()
+      assert pt(s, bears) == {3, 3}
+      assert length(State.player(s, first).hand) == hand - 1 + 1
+      hand = length(State.player(s, first).hand)
+      s = s |> cast(two, [{:player, first - 1}]) |> settle() |> choose_creature()
+      assert pt(s, bears) == {4, 4}
+      assert length(State.player(s, first).hand) == hand - 1
+    end
+  end
+
+  defp choose_creature(s) do
+    if s.pending != nil and decision(s).kind == :choose_each,
+      do: s |> act!(hd(options(s))) |> settle(),
+      else: s
+  end
 end

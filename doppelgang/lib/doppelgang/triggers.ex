@@ -879,7 +879,7 @@ defmodule Doppelgang.Triggers do
   defp occurrences(s, {:counters, id, kind, n, by}) when n > 0 do
     case State.permanent(s, id) do
       nil -> []
-      o -> [occurrence([:counters_put], o, %{counter: kind, by: by})]
+      o -> [occurrence([:counters_put], o, %{counter: kind, by: by, amount: n})]
     end
   end
 

@@ -7,3 +7,7 @@ Enchantment
 Whenever you cast a noncreature spell, creatures you control get +1/+1 until end of turn. Untap those creatures.
 Whenever you cast a noncreature spell, you may draw a card. If you do, discard a card.
 
+Terrasymbiosis {2}{G}
+Enchantment
+Whenever you put one or more +1/+1 counters on a creature you control, you may draw that many cards. Do this only once each turn.
+
