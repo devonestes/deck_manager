@@ -644,10 +644,10 @@ defmodule Doppelgang.Characteristics do
   # a creature.
   defp unmade_creatures(%{effects: [], layered: false}), do: []
 
-  defp unmade_creatures(%{effects: effects, battlefield: battlefield}) do
+  defp unmade_creatures(%{effects: effects} = game) do
     for(e <- effects, replaces_creature?(e), do: e.object) ++
       for(
-        %{card: %{static: %{} = static}, attached_to: id} <- battlefield,
+        %{card: %{static: %{} = static}, attached_to: id} <- static_sources(game),
         id != nil,
         replaces_creature?(static),
         do: id
@@ -727,7 +727,7 @@ defmodule Doppelgang.Characteristics do
   # A permanent that lost its abilities has no static abilities either. Only Auras and
   # effects from resolution take abilities away, so this doesn't look at statics.
   defp source_lost?(game, a) do
-    Enum.any?(game.battlefield, fn b ->
+    Enum.any?(static_sources(game), fn b ->
       b.attached_to == a.id and match?(%{loses_abilities: true}, b.card.static)
     end) or Enum.any?(game.effects, &(&1.object == a.id and Map.get(&1, :loses_abilities, false)))
   end

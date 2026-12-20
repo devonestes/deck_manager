@@ -330,7 +330,8 @@ defmodule Doppelgang.Mana do
   Eldrazi Spawn) is fine. One with a mana cost (a filter: "{1}, {T}: Add one
   mana of any color") only with that mana in the pool.
   """
-  def sources(%State{} = s, p), do: sources(s, p, State.player(s, p).mana)
+  def sources(%State{} = s, p),
+    do: memo(:sources, s, p, fn -> sources(s, p, State.player(s, p).mana) end)
 
   # With a nil pool, mana costs are left out of account (for planning, `units/2`).
   defp sources(s, p, pool) do
@@ -553,7 +554,24 @@ defmodule Doppelgang.Mana do
   unit. A source with one ability that makes more than one mana, such as a
   bounceland's {W}{U}, is a unit for each mana, all with its id.
   """
-  def units(%State{} = s, p) do
+  def units(%State{} = s, p), do: memo(:units, s, p, fn -> compute_units(s, p) end)
+
+  # Both are pure in the state, and a decision asks them again and again of the same state
+  # (every card in hand, every cost): the last answer is kept in the process, found again by
+  # comparing states, which is quick when they share their parts.
+  defp memo(name, s, p, fun) do
+    case Process.get(name) do
+      {^p, ^s, value} ->
+        value
+
+      _ ->
+        value = fun.()
+        Process.put(name, {p, s, value})
+        value
+    end
+  end
+
+  defp compute_units(s, p) do
     s
     |> sources(p, nil)
     |> Enum.group_by(&elem(&1, 0), &elem(&1, 2))
