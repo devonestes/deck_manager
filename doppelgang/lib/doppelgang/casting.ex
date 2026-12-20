@@ -613,7 +613,12 @@ defmodule Doppelgang.Casting do
 
   # 107.3b: "sacrifice X creatures" is a cost whose number is X (`{:sacrifice_x, requirement}`),
   # a sacrifice for each once X is chosen.
-  defp x_costs?(costs), do: Enum.any?(costs, &match?({:sacrifice_x, _}, &1))
+  defp x_costs?(costs) when is_list(costs),
+    do: Enum.any?(costs, &match?({:sacrifice_x, _}, &1))
+
+  defp x_costs?(_costs), do: false
+
+  defp with_x_costs(costs, _n) when not is_list(costs), do: costs
 
   defp with_x_costs(costs, n) do
     Enum.flat_map(costs, fn
