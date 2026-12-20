@@ -330,12 +330,12 @@ defmodule Doppelgang.Oracle do
 
   defp gift_first(_card, spell), do: spell
 
-  # 700.2: a modal spell, "Choose one —" then a line for each mode ("• ...").
-  defp spell(["Choose one " <> _ = choose | modes]) do
+  defp modal_spell(choose, modes) do
     max =
       case choose do
         "Choose one —" -> 1
         "Choose one or both —" -> 2
+        "Choose two —" -> {:exactly, 2}
         _ -> throw({:unsupported, choose})
       end
 
@@ -344,6 +344,10 @@ defmodule Doppelgang.Oracle do
     {%{targets: targets, effects: Enum.flat_map(modes, & &1.effects), modes: modes, choose: max},
      tokens}
   end
+
+  # 700.2: a modal spell, "Choose one —" then a line for each mode ("• ...").
+  defp spell(["Choose one " <> _ = choose | modes]), do: modal_spell(choose, modes)
+  defp spell(["Choose two —" = choose | modes]), do: modal_spell(choose, modes)
 
   # 702.172a: spree, a modal spell whose modes ("+ {3} — ...") each have an additional cost.
   defp spell(["Spree" | modes]) do
@@ -6768,6 +6772,10 @@ defmodule Doppelgang.Oracle do
       when zone in [:card_in_a_graveyard, :card_in_your_graveyard] and is_integer(max) ->
         emit(ctx, {:put_chosen, requirement, {min, max}, to})
 
+      {to, {:count, {min, max}, :creature_card_in_your_graveyard = requirement, ctx}}
+      when is_integer(max) ->
+        emit(ctx, {:put_chosen, requirement, {min, max}, to})
+
       # "Mill seven cards. Then put a creature card from among them onto the battlefield",
       # "put up to one enchantment card milled this way into your hand".
       {to, {:chosen, {:from_among, kinds}}} ->
@@ -6821,6 +6829,12 @@ defmodule Doppelgang.Oracle do
 
       {_, {:all, requirement, ctx}} ->
         each(ctx, requirement, for({kind, n} <- counters, do: {:put_counters, kind, n, :each}))
+
+      # "Put two +1/+1 counters on up to one creature": chosen as it resolves; "it" after
+      # that is each one chosen.
+      {_, {:count, count, requirement, ctx}} ->
+        actions = for {kind, n} <- counters, do: {:put_counters, kind, n, :each}
+        emit(%{ctx | it: :chosen}, {:each_chosen, count, requirement, actions})
 
       _ ->
         nil
@@ -6939,6 +6953,23 @@ defmodule Doppelgang.Oracle do
         ctx -> {:cont, ctx}
       end
     end)
+  end
+
+  # "It gains lifelink until end of turn", of what the effect before chose as it resolved.
+  defp verb_effect(
+         %Effect{verb: :gain, subject: {:ref, :it}, keywords: keywords, duration: :end_of_turn},
+         _text,
+         %{it: :chosen} = ctx
+       )
+       when keywords != [] do
+    case List.last(ctx.effects) do
+      {:each_chosen, count, requirement, actions} ->
+        last = {:each_chosen, count, requirement, actions ++ [{:grant, keywords, :each}]}
+        %{ctx | effects: List.replace_at(ctx.effects, -1, last)}
+
+      _ ->
+        nil
+    end
   end
 
   # 702.11b: a player has hexproof for the rest of the turn.
@@ -7336,6 +7367,15 @@ defmodule Doppelgang.Oracle do
       end
 
     if n && kind, do: {:ok, n, kind}, else: :error
+  end
+
+  defp sacrificed(
+         %Object{other: false, qualifiers: [:greatest_power], adjectives: [], nouns: nouns} =
+           object
+       )
+       when nouns == [[{:type, :creature}]] do
+    with {:ok, n, :creature} <- sacrificed(%{object | qualifiers: []}),
+         do: {:ok, n, {:greatest_power, :creature}}
   end
 
   defp sacrificed(_object), do: :error

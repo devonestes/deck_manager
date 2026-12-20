@@ -32,3 +32,11 @@ Legendary Enchantment
 When Proft's Eidetic Memory enters, draw a card.
 You have no maximum hand size.
 At the beginning of combat on your turn, if you've drawn more than one card this turn, put X +1/+1 counters on target creature you control, where X is the number of cards you've drawn this turn minus one.
+
+Gix's Command {3}{B}{B}
+Sorcery
+Choose two —
+• Put two +1/+1 counters on up to one creature. It gains lifelink until end of turn.
+• Destroy each creature with power 2 or less.
+• Return up to two creature cards from your graveyard to your hand.
+• Each opponent sacrifices a creature with the greatest power among creatures they control.

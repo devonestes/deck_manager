@@ -168,4 +168,46 @@ defmodule Doppelgang.OrnithoptersW3bTest do
       assert State.permanent(s, bears).counters == %{}
     end
   end
+
+  describe "choose two" do
+    defp gix do
+      {s, first, second} = start()
+      s = lands(s, first, "Swamp", 5)
+      {mine, s} = put(s, first, "Grizzly Bears")
+      {small, s} = put(s, second, "Grizzly Bears")
+      {big, s} = put(s, second, "Serra Angel")
+      {gix, s} = give(s, first, "Gix's Command")
+      s = s |> main(first) |> act!({:cast, gix})
+      {s, first, mine, small, big}
+    end
+
+    test "Gix's Command offers each pair of its four modes" do
+      {s, _, _, _, _} = gix()
+
+      assert for({:modes, m} <- options(s), do: m) ==
+               [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]]
+    end
+
+    test "counters with lifelink on a chosen creature, and the opponent sacrifices their greatest" do
+      {s, first, mine, small, big} = gix()
+      s = s |> act!({:modes, [0, 3]}) |> pay()
+      s = resolve(s)
+      s = act!(s, {:choose, mine})
+      s = resolve(s)
+      s = if decision(s).kind == :sacrifice, do: act!(s, hd(options(s))), else: s
+      assert State.permanent(s, mine).counters == %{p1p1: 2}
+      assert :lifelink in Doppelgang.Characteristics.keywords(s, State.permanent(s, mine))
+      assert on_battlefield?(s, small)
+      refute on_battlefield?(s, big)
+      assert State.player(s, first).life == 20
+    end
+
+    test "destroying each creature with power 2 or less leaves the bigger ones" do
+      {s, _, mine, small, big} = gix()
+      s = s |> act!({:modes, [1, 2]}) |> pay() |> resolve()
+      refute on_battlefield?(s, mine)
+      refute on_battlefield?(s, small)
+      assert on_battlefield?(s, big)
+    end
+  end
 end

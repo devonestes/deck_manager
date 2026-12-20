@@ -134,7 +134,7 @@ defmodule Doppelgang.Card do
 
   A modal spell (700.2) has `spell.modes`, each `%{targets: [index],
   effects: [...]}`, and `spell.choose`, how many modes may be chosen (1, or
-  2 for "choose one or both"), or `:spree` (702.172: one or more, each
+  2 for "choose one or both"; `{:exactly, k}` for "choose two"), or `:spree` (702.172: one or more, each
   with an additional cost, the mode's `cost`). Target indices count across all the modes;
   `spell.targets` and `spell.effects` are all of them, in printed order.
 
@@ -649,6 +649,14 @@ defmodule Doppelgang.Card do
   def mode_choices(%__MODULE__{spell: %{modes: modes, choose: :spree}}) do
     for chosen <- subsets(Enum.to_list(0..(length(modes) - 1))), chosen != [], do: chosen
   end
+
+  def mode_choices(%__MODULE__{spell: %{modes: modes, choose: {:exactly, k}}}),
+    do:
+      for(
+        chosen <- subsets(Enum.to_list(0..(length(modes) - 1))),
+        length(chosen) == k,
+        do: chosen
+      )
 
   def mode_choices(%__MODULE__{spell: %{modes: modes, choose: max}}) do
     n = length(modes)

@@ -5319,6 +5319,15 @@ defmodule Doppelgang.Resolution do
 
   defp sacrificeable?(_s, o, :nontoken_permanent), do: not o.token
 
+  # "A creature with the greatest power among creatures they control": ties all qualify.
+  defp sacrificeable?(s, o, {:greatest_power, :creature}) do
+    mine =
+      for c <- s.battlefield, c.controller == o.controller, Characteristics.creature?(s, c), do: c
+
+    Characteristics.creature?(s, o) and
+      Enum.all?(mine, &(Characteristics.power(s, &1) <= Characteristics.power(s, o)))
+  end
+
   # "A creature or land": a requirement (`Doppelgang.Target`).
   defp sacrificeable?(s, o, requirement), do: Target.matches?(s, o, requirement, o.controller)
 
