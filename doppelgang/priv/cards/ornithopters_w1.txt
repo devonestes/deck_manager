@@ -69,3 +69,15 @@ Artifact — Equipment
 Equipped creature gets +2/+0.
 Whenever equipped creature dies, draw a card.
 Equip {2} or {B}
+
+Door of Destinies {4}
+Artifact
+As this artifact enters, choose a creature type.
+Whenever you cast a spell of the chosen type, put a charge counter on this artifact.
+Creatures you control of the chosen type get +1/+1 for each charge counter on this artifact.
+
+Chronicle of Victory {6}
+Legendary Artifact
+As Chronicle of Victory enters, choose a creature type.
+Creatures you control of the chosen type get +2/+2 and have first strike and trample.
+Whenever you cast a spell of the chosen type, draw a card.

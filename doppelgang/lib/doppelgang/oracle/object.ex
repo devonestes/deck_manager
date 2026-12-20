@@ -76,7 +76,7 @@ defmodule Doppelgang.Oracle.Object do
                     not_supertype max_mana_value min_mana_value mana_value max_power min_power
                     with cast_from)a
   @spell_qualities ~w(colourless multicoloured monocoloured historic kicked single_target
-                      permanent)a
+                      permanent chosen_type)a
 
   @typedoc """
   * `determiner`: `:target` (how many in `count`), `:any_target`, `:each`,

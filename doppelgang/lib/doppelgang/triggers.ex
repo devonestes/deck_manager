@@ -367,6 +367,7 @@ defmodule Doppelgang.Triggers do
       card: card,
       triggers: triggers,
       attached_to: Map.get(o, :attached_to),
+      chosen_type: Map.get(o, :chosen_type),
       only_self: only_self
     }
   end
@@ -496,8 +497,16 @@ defmodule Doppelgang.Triggers do
   defp subject?(_s, :opponent, _event, %{player: p}, l), do: p != nil and p != l.controller
   defp subject?(_s, :player, _event, %{player: p}, _l), do: p != nil
 
-  defp subject?(_s, {:spell, filters}, :cast, %{object: %Object{} = spell}, l),
-    do: Target.spell?(spell, filters, l.controller)
+  # "Whenever you cast a spell of the chosen type": the type its source chose as it entered.
+  defp subject?(_s, {:spell, filters}, :cast, %{object: %Object{} = spell}, l) do
+    filters =
+      Enum.map(filters, fn
+        :chosen_type -> {:subtypes, List.wrap(l.chosen_type)}
+        filter -> filter
+      end)
+
+    Target.spell?(spell, filters, l.controller)
+  end
 
   defp subject?(_s, {:spell, _}, _event, _occurrence, _l), do: false
 
