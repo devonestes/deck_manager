@@ -5,7 +5,7 @@ defmodule Doppelgang.Activation do
   An activated ability is `%{kind: :activated, cost: [part], targets:
   [requirement], effects: [effect]}` in a card's `abilities`. Cost parts:
   `:tap` ({T}), `:sacrifice` (sacrifice this permanent), `{:life, n}` (pay
-  n life, 119.4), `{:remove_counters, kind, n}` (from the permanent itself;
+  n life, 119.4), `:discard_hand` (discard the whole hand), `{:remove_counters, kind, n}` (from the permanent itself;
   kind `:any` for "a counter"), `{:put_counters, kind, n}` (on it: a loyalty
   ability's +N, 606.4), `{:remove_counter_a, kind, requirement}` (one
   counter from one of theirs that fits, a choice: "remove two +1/+1 counters
@@ -130,6 +130,7 @@ defmodule Doppelgang.Activation do
   defp payable?(_s, _p, o, :tap_self, _except), do: not o.tapped
   defp payable?(_s, _p, _o, :sacrifice, _except), do: true
   defp payable?(_s, _p, _o, :discard, _except), do: true
+  defp payable?(_s, _p, _o, :discard_hand, _except), do: true
   defp payable?(_s, _p, _o, :exile_from_graveyard, _except), do: true
   defp payable?(_s, _p, _o, :exile_self, _except), do: true
 
@@ -317,6 +318,15 @@ defmodule Doppelgang.Activation do
     p = ability.controller
     {card, s} = State.discard(s, p, source)
     if ability.ability.cycling, do: State.event(s, {:cycle, p, card.card.name, card.id}), else: s
+  end
+
+  # Discarding the whole hand as a cost.
+  defp pay(s, :discard_hand, _source, ability) do
+    p = ability.controller
+
+    Enum.reduce(State.player(s, p).hand, s, fn card, s ->
+      s |> State.discard(p, card.id) |> elem(1)
+    end)
   end
 
   @doc "Removes `n` counters of `kind` from permanent `source`, as a cost."

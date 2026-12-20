@@ -1026,6 +1026,7 @@ defmodule Doppelgang.Casting do
 
   defp announcement(_s, _p, _spell, _costs, :buyback), do: {:buyback, [:buyback, :no_buyback]}
   defp announcement(_s, _p, _spell, _costs, :bargain), do: {:bargain, [:bargain, :no_bargain]}
+  defp announcement(_s, _p, _spell, _costs, :gift), do: {:gift, [:gift, :no_gift]}
   defp announcement(_s, _p, _spell, _costs, :entwine), do: {:entwine, [:entwine, :no_entwine]}
 
   # Most first.
@@ -1371,6 +1372,10 @@ defmodule Doppelgang.Casting do
       else: []
   end
 
+  # "Return a creature you control to its owner's hand".
+  defp choosable(s, p, {:cost, :return, r}, source, _self),
+    do: for(o <- s.battlefield, o.controller == p, Target.matches?(s, o, r, p, source), do: o.id)
+
   ## Starting to cast
 
   def start(%State{priority: p} = s, id), do: start(s, p, id, :normal)
@@ -1502,6 +1507,7 @@ defmodule Doppelgang.Casting do
       card.kicker && :kicker,
       card.buyback && :buyback,
       card.bargain && :bargain,
+      card.gift && :gift,
       card.replicate && :replicate,
       card.sacrifice_copies && :sacrifice_copies,
       card.offspring && :offspring,
@@ -1562,6 +1568,9 @@ defmodule Doppelgang.Casting do
           afford.(card.buyback)
 
         :additional_either ->
+          true
+
+        :gift ->
           true
 
         :bargain ->
@@ -1653,6 +1662,10 @@ defmodule Doppelgang.Casting do
           {extra_mana, other} = split(Enum.at(card.additional_either, i))
           {s, mana ++ extra_mana, other ++ costs}
 
+        # 702.174a: promising the gift costs nothing; the opponent gets it as the spell resolves.
+        {:gift, :gift} ->
+          {State.update_spell(s, id, &%{&1 | gifted: true}), mana, costs}
+
         {:bargain, :bargain} ->
           s = State.update_spell(s, id, &%{&1 | bargained: true})
           {s, mana, [{:sacrifice_a, @bargain} | costs]}
@@ -1717,8 +1730,12 @@ defmodule Doppelgang.Casting do
         %State{pending: {:casting, p, id, [{:cost, :sacrifice, _} | rest], cost}} = s,
         {:sacrifice, target}
       ) do
+    object = State.permanent(s, target)
+    power = Characteristics.power(s, object)
+
     s
-    |> State.sacrifice(p, State.permanent(s, target))
+    |> State.sacrifice(p, object)
+    |> State.update_spell(id, &%{&1 | sacrificed_power: power})
     |> continue(p, id, rest, cost)
   end
 

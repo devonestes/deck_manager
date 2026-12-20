@@ -859,6 +859,20 @@ defmodule Doppelgang.Oracle.Object do
 
   defp qualifier([{:word, "other"}, {:word, "than"}, :self | rest]), do: {:other, rest}
 
+  # "A creature with the greatest power among creatures they control": one of their
+  # creatures that has the most power (the sacrificing player's).
+  defp qualifier([
+         {:word, "with"},
+         {:word, "the"},
+         {:word, "greatest"},
+         {:word, "power"},
+         {:word, "among"},
+         {:plural, {:type, :creature}},
+         {:word, "they"},
+         {:word, "control"} | rest
+       ]),
+       do: {:greatest_power, rest}
+
   # "that targets you or a creature you control": a spell or ability with one of those
   # among its targets (`{:targets, [:you | requirements]}`).
   defp qualifier([{:word, "that"}, {:word, "targets"} | rest]) do

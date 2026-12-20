@@ -168,9 +168,15 @@ defmodule Doppelgang.Triggers do
   # controls, counter it unless that player pays [cost]".
   defp triggered(s, {:target, p, stack_id, {:permanent, id}}) do
     case State.permanent(s, id) do
-      %{controller: q, card: %{ward: cost}} = o when cost != nil and q != p ->
-        trigger = %{when: :ward, targets: [], effects: [{:ward, cost, stack_id}]}
-        [ability(q, id, o.card, trigger)]
+      %{controller: q} = o when q != p ->
+        case ward_cost(s, o) do
+          nil ->
+            []
+
+          cost ->
+            trigger = %{when: :ward, targets: [], effects: [{:ward, cost, stack_id}]}
+            [ability(q, id, o.card, trigger)]
+        end
 
       _ ->
         []
@@ -294,20 +300,30 @@ defmodule Doppelgang.Triggers do
 
   defp triggered(_s, _event), do: []
 
+  # 702.21a: printed, or granted ("has ward {2}").
+  defp ward_cost(s, o) do
+    o.card.ward ||
+      Enum.find_value(Characteristics.keywords(s, o), fn
+        {:ward, cost} -> cost
+        _ -> nil
+      end)
+  end
+
   ## Events happening to objects and players: `{event, subject, opts}`
 
   @doc """
   How many times this turn one of the events `whens` (`when:` terms, `{event, subject,
-  opts}`) happened, as `player` sees it (and `source`, an object or nil: "another
+  opts}`) happened, as `player` sees it (and `source`, an object, its id or nil: "another
   creature"): "if a creature died this turn", "you've cast two or more spells this turn".
-  A permanent that has left since is as it last existed.
+  A permanent that has left since is as it last existed. `events` are the ones to count
+  (newest first), the turn's by default.
   """
-  def happened(s, whens, player, source) do
+  def happened(s, whens, player, source, events \\ nil) do
     # A player's view of the game (`Doppelgang.View`) as well as the game itself.
     s = if is_struct(s, State), do: s, else: struct(State, s)
 
     l = %{
-      id: source && source.id,
+      id: if(is_integer(source), do: source, else: source && source.id),
       controller: player,
       card: nil,
       triggers: [],
@@ -315,8 +331,7 @@ defmodule Doppelgang.Triggers do
       only_self: false
     }
 
-    s
-    |> State.this_turn()
+    (events || State.this_turn(s))
     |> Enum.flat_map(&occurrences(s, &1))
     |> Enum.map(&as_it_was(s, &1))
     |> Enum.count(fn o -> Enum.any?(whens, &fires?(s, &1, o, l)) end)
@@ -424,6 +439,7 @@ defmodule Doppelgang.Triggers do
     card = if is_binary(l.card), do: Card.get_any(l.card), else: l.card
     a = ability(l.controller, l.id, card, t)
     a = if Map.get(t, :once), do: Map.put(a, :delayed_group, Map.get(l, :group)), else: a
+    a = if subject = Map.get(t, :subject), do: Map.put(a, :subject, subject), else: a
 
     a =
       case Map.get(occurrence.info, :amount) do

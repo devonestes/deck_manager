@@ -10,7 +10,10 @@ defmodule Doppelgang.LoopTest do
   end
 
   defp repeat(s, p, entries, times) do
-    for _ <- 1..times, entry <- entries, reduce: s, do: (acc -> Loop.record(acc, p, entry))
+    for _ <- 1..times,
+        entry <- entries,
+        reduce: s,
+        do: (acc -> Loop.record(acc, p, {:priority, entry, 7}))
   end
 
   test "three repeats of a sequence with an action are offered as a shortcut" do
@@ -18,10 +21,34 @@ defmodule Doppelgang.LoopTest do
     s = repeat(s, p, [:play, :draw], 2)
     assert s.loop_offer == nil
     s = repeat(s, p, [:play, :draw], 1)
-    assert %{player: ^p, block: [{^p, :play}, {^p, :draw}]} = s.loop_offer
+
+    assert %{player: ^p, block: [{^p, {:priority, :play, 7}}, {^p, {:priority, :draw, 7}}]} =
+             s.loop_offer
 
     assert %Doppelgang.Decision{kind: :loop, player: ^p, options: [{:loop, 0} | _]} =
              Doppelgang.decision(s)
+  end
+
+  test "paying mana over and over is not a loop: it does not start at priority" do
+    {s, p} = state()
+
+    s =
+      for _ <- 1..6, reduce: s do
+        acc -> Loop.record(acc, p, {:pay, {:pay, :U}, 6})
+      end
+
+    assert s.loop_offer == nil
+  end
+
+  test "casting from hand over and over is not a loop: the hand shrinks" do
+    {s, p} = state()
+
+    s =
+      for hand <- 7..1//-1, reduce: s do
+        acc -> Loop.record(acc, p, {:priority, :play, hand})
+      end
+
+    assert s.loop_offer == nil
   end
 
   test "passing alone is not a loop that can be shortcut" do
@@ -32,7 +59,7 @@ defmodule Doppelgang.LoopTest do
   test "a different action in the run breaks the repeat" do
     {s, p} = state()
     s = repeat(s, p, [:play, :draw], 2)
-    s = Loop.record(s, p, :mulligan)
+    s = Loop.record(s, p, {:priority, :mulligan, 7})
     assert repeat(s, p, [:play, :draw], 1).loop_offer == nil
   end
 

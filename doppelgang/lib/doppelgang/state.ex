@@ -392,6 +392,7 @@ defmodule Doppelgang.State do
         cast_from: if(resolves?, do: object.cast_from),
         buyback: false,
         bargained: false,
+        gifted: false,
         replicated: 0,
         flashback: false,
         modes: nil,
@@ -795,7 +796,8 @@ defmodule Doppelgang.State do
     do:
       Enum.count(
         s.battlefield,
-        &(&1.id != object.id and Doppelgang.Target.matches?(s, &1, requirement, p))
+        &(&1.id != (object && object.id) and
+            Doppelgang.Target.matches?(s, &1, requirement, p))
       )
 
   defp entering_amount({:amount, :x}, object, _s, _p), do: (object && object.x) || 0

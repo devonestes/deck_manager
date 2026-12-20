@@ -82,10 +82,14 @@ defmodule Doppelgang.Oracle.QuantityTest do
              {:ok, {:all_graveyard_cards, [:creature]}}
   end
 
+  test "an amount less a number" do
+    assert {:ok, {:plus, -1, {:occurrences, _}}} =
+             Quantity.read("the number of cards you've drawn this turn minus one")
+  end
+
   test "what it can't read" do
     assert Quantity.read("the number of snorkwump counters on ~") == :error
     assert Quantity.read("the number of creature cards in all exiles") == :error
-    assert Quantity.read("the number of cards you've drawn this turn minus one") == :error
     assert Quantity.each("for each nonland card discarded this way") == :error
     assert Quantity.each("for each spell cast before it this turn") == :error
   end

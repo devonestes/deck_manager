@@ -62,7 +62,7 @@ defmodule Doppelgang.Card do
   Conditional effects are `{:if, condition, effects, otherwise}` (below):
   "If this spell was kicked, it deals 4 damage instead" has the damage it
   would deal otherwise as `otherwise`. Conditions: `:kicked` (702.33d),
-  `:bargained`.
+  `:bargained`, `:gifted` (702.174).
   `flashback` is the cost (as for abilities: mana and life) for which the
   card can be cast from its owner's graveyard (702.34).
   601.2f: `cost_reductions` make it cost less, `{n, amount}` being {n}
@@ -135,7 +135,7 @@ defmodule Doppelgang.Card do
 
   A modal spell (700.2) has `spell.modes`, each `%{targets: [index],
   effects: [...]}`, and `spell.choose`, how many modes may be chosen (1, or
-  2 for "choose one or both"), or `:spree` (702.172: one or more, each
+  2 for "choose one or both"; `{:exactly, k}` for "choose two"), or `:spree` (702.172: one or more, each
   with an additional cost, the mode's `cost`). Target indices count across all the modes;
   `spell.targets` and `spell.effects` are all of them, in printed order.
 
@@ -203,7 +203,7 @@ defmodule Doppelgang.Card do
   Werewolves you control" `{:your_creatures, filters}`, filters being
   `:another`, `:tapped`, `:untapped`, `{:type, type}`, `{:with, keyword}`
   (printed keywords) and `{:subtypes, subtypes}`; "creatures your opponents control" `{:their_creatures,
-  filters}`. `cant_have`: keywords the affected objects can't have or gain
+  filters}`; "creatures", whoever controls them, `{:all_creatures, filters}`. `cant_have`: keywords the affected objects can't have or gain
   ("lose trample and can't have or gain trample"). The condition
   (`Doppelgang.Condition`, nil for none) is its
   controller's; see `Doppelgang.Characteristics`.
@@ -278,6 +278,7 @@ defmodule Doppelgang.Card do
     * `{:become_monarch}` (724)
     * `{:exile_until, target}`: exiled until its source leaves the
       battlefield (610.3); `{:return_exiled}`: what its source exiled comes back
+    * `{:exile_top, n, who, :linked}`: exiled and linked to its source (607.2a);
     * `{:mill, n, who}` (701.13), `{:add_mana, mana}` (`{:add_mana, mana, :x}`: that many times, X), `{:untap_lands, n}`
     * `{:each, requirement, actions}`: `actions`, effects on one object with
       `:each` as their target, done to every permanent that fits the
@@ -323,8 +324,8 @@ defmodule Doppelgang.Card do
       discarded, from their graveyard, without paying its mana cost (608.2g)
     * `{:change_target_to_source, i}`: target spell's single target becomes
       this ability's source, if that's legal (115.7)
-    * `{:exiled_to_hand}`: the card this spell exiled goes into its controller's hand if it's
-      still in exile
+    * `{:exiled_to_hand}`: the cards its source exiled (`{:exile_top, n, who, :linked}`) and
+      the card this spell exiled go to their owners' hands if still in exile
     * `{:may_play_from_graveyard}`: this turn they may play lands and cast spells from their
       graveyard; `{:exile_instead_of_graveyard}`: this turn a card that would be put into
       their graveyard is exiled instead
@@ -411,6 +412,7 @@ defmodule Doppelgang.Card do
     additional_either: nil,
     buyback: nil,
     bargain: false,
+    gift: false,
     replicate: nil,
     sacrifice_copies: nil,
     escalate: nil,
@@ -668,6 +670,14 @@ defmodule Doppelgang.Card do
   def mode_choices(%__MODULE__{spell: %{modes: modes, choose: :spree}}) do
     for chosen <- subsets(Enum.to_list(0..(length(modes) - 1))), chosen != [], do: chosen
   end
+
+  def mode_choices(%__MODULE__{spell: %{modes: modes, choose: {:exactly, k}}}),
+    do:
+      for(
+        chosen <- subsets(Enum.to_list(0..(length(modes) - 1))),
+        length(chosen) == k,
+        do: chosen
+      )
 
   def mode_choices(%__MODULE__{spell: %{modes: modes, choose: max}}) do
     n = length(modes)

@@ -91,8 +91,8 @@ defmodule Doppelgang do
             {:ok, Loop.shortcut(state, n, &step/2)}
 
           true ->
-            signature = Loop.signature(state, action)
-            {:ok, state |> step(action) |> Loop.record(decision.player, signature)}
+            entry = Loop.entry(state, decision, action)
+            {:ok, state |> step(action) |> Loop.record(decision.player, entry)}
         end
     end
   end

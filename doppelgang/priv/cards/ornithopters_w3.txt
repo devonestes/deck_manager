@@ -1,0 +1,90 @@
+Fists of Flame {1}{R}
+Instant
+Draw a card. Until end of turn, target creature gains trample and gets +1/+0 for each card you've drawn this turn. (A creature with trample can deal excess combat damage to the player or planeswalker it's attacking.)
+
+
+Pyretic Charge {4}{R}
+Sorcery
+Discard your hand, then draw four cards. For each card discarded this way, creatures you control get +1/+0 until end of turn.
+Plot {3}{R} (You may pay {3}{R} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+
+All That Glitters {1}{W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +1/+1 for each artifact and/or enchantment you control.
+
+Strength of the Harvest {2}{G/W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +1/+1 for each creature and/or enchantment you control.
+//
+Haven of the Harvest
+Land
+This land enters tapped.
+{T}: Add {G} or {W}.
+
+
+Blacksmith's Skill {W}
+Instant
+Target permanent gains hexproof and indestructible until end of turn. If it's an artifact creature, it gets +2/+2 until end of turn.
+
+
+Dreadmaw's Ire {R}
+Instant
+Until end of turn, target attacking creature gets +2/+2 and gains trample and "Whenever this creature deals combat damage to a player, destroy target artifact that player controls."
+
+
+Legion Leadership {1}{R/W}
+Instant
+Until end of turn, double target creature's power and it gains first strike.
+//
+Legion Stronghold
+Land
+This land enters tapped.
+{T}: Add {R} or {W}.
+
+
+Biomass Mutation {X}{G/U}{G/U}
+Instant
+Creatures you control have base power and toughness X/X until end of turn.
+
+
+Twisted Image {U}
+Instant
+Switch target creature's power and toughness until end of turn.
+Draw a card.
+
+
+Sheltered by Ghosts {1}{W}
+Enchantment — Aura
+Enchant creature you control
+When this Aura enters, exile target nonland permanent an opponent controls until this Aura leaves the battlefield.
+Enchanted creature gets +1/+0 and has lifelink and ward {2}.
+
+
+Jaws of Defeat {3}{B}
+Enchantment
+Whenever a creature you control enters, target opponent loses life equal to the difference between that creature's power and its toughness.
+
+
+Fecundity {2}{G}
+Enchantment
+Whenever a creature dies, that creature's controller may draw a card.
+
+
+Familiar's Ruse {U}{U}
+Instant
+As an additional cost to cast this spell, return a creature you control to its owner's hand.
+Counter target spell.
+
+
+Kazuul's Fury {2}{R}
+Instant
+As an additional cost to cast this spell, sacrifice a creature.
+Kazuul's Fury deals damage equal to the sacrificed creature's power to any target.
+//
+Kazuul's Cliffs
+Land
+This land enters tapped.
+{T}: Add {R}.

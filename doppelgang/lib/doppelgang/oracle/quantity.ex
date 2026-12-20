@@ -35,6 +35,12 @@ defmodule Doppelgang.Oracle.Quantity do
       `:source_power`, `:source_mana_value`, `:sacrificed_power` (the creature sacrificed for "you
       may sacrifice ... If you do")
     * `{:source_counters, kind | :any}`: counters on the ability's source
+    * `{:difference, a, b}`: how far apart two amounts are; `{:power | :toughness, :subject}`:
+      of the object that triggered the ability
+    * `{:occurrences, events}`: how many times one of these events happened this turn
+      ("for each card you've drawn this turn")
+    * `{:this_way, events}`: how many times one of these events happened since the spell or
+      ability began to resolve ("for each card discarded this way")
     * `{:if, {:happened, ...}, 1}`: opponents you attacked (with two
       players, one if you attacked), or opponents who lost life this turn
     * `{:graveyard_cards, types | :any}`, `{:hand_cards, :any}`: cards of
@@ -55,6 +61,7 @@ defmodule Doppelgang.Oracle.Quantity do
       control that meet a `Doppelgang.Target` requirement
     * `{:greatest_power, requirement}`: the greatest power among the permanents you
       control that meet a `Doppelgang.Target` requirement
+    * `:cost_sacrificed_power`: the power the creature sacrificed to cast the spell had
     * `:attacked_with`: creatures you attacked with this turn
     * `{:times_paid, kind}`: times the source's optional additional cost
       `kind` was paid as it was cast (`Doppelgang.Object`'s `paid`)
@@ -117,6 +124,15 @@ defmodule Doppelgang.Oracle.Quantity do
   def parse([{:word, "that"}, {:word, "creature's"}, {:word, "power"} | rest]),
     do: {:ok, :sacrificed_power, rest}
 
+  # The creature sacrificed as an additional cost to cast the spell.
+  def parse([
+        {:word, "the"},
+        {:word, "sacrificed"},
+        {:word, "creature's"},
+        {:word, "power"} | rest
+      ]),
+      do: {:ok, :cost_sacrificed_power, rest}
+
   def parse([{:word, "the"}, {:word, "number"}, {:word, "of"} | rest]), do: count(rest)
 
   # 119.1: a player's life total.
@@ -170,6 +186,21 @@ defmodule Doppelgang.Oracle.Quantity do
          else: (_ -> :error)
   end
 
+  # "The difference between that creature's power and its toughness": of the creature that
+  # triggered the ability.
+  def parse([
+        {:word, "the"},
+        {:word, "difference"},
+        {:word, "between"},
+        {:word, "that"},
+        {:word, "creature's"},
+        {:word, "power"},
+        {:word, "and"},
+        {:word, "its"},
+        {:word, "toughness"} | rest
+      ]),
+      do: {:ok, {:difference, {:power, :subject}, {:toughness, :subject}}, rest}
+
   # "Equal to the difference": the one an object phrase compared ("with power greater than
   # that creature's base power"), for each object.
   def parse([{:word, "the"}, {:word, "difference"} | rest]), do: {:ok, :difference, rest}
@@ -195,7 +226,20 @@ defmodule Doppelgang.Oracle.Quantity do
   @spec read(String.t() | [Lexer.token()]) :: {:ok, term()} | :error
   def read(text) when is_binary(text), do: read(Lexer.lex(text))
 
-  def read(tokens) do
+  # "The number of cards you've drawn this turn minus one" (107.1b: never below zero).
+  def read(tokens) when length(tokens) > 2 do
+    case Enum.split(tokens, -2) do
+      {head, [{:word, "minus"}, {:number, n}]} when is_integer(n) ->
+        with {:ok, q} <- read(head), do: {:ok, {:plus, -n, q}}
+
+      _ ->
+        read_whole(tokens)
+    end
+  end
+
+  def read(tokens), do: read_whole(tokens)
+
+  defp read_whole(tokens) do
     case parse(tokens) do
       {:ok, q, []} -> {:ok, q}
       _ -> :error
@@ -284,6 +328,26 @@ defmodule Doppelgang.Oracle.Quantity do
 
   def count([{:word, counter} | rest]) when counter in ["counter", "counters"],
     do: on_self({:source_counters, :any}, rest)
+
+  # "Card you've drawn this turn", "creature you've cast this turn": how many times the
+  # event happened (`Doppelgang.Oracle.Trigger.happened/1`).
+  def count([card, {:word, "you've"}, {:word, verb}, {:word, "this"}, {:word, "turn"} | rest])
+      when card in [{:noun, :card}, {:plural, {:noun, :card}}] do
+    with {:ok, events, false, 1} <-
+           Trigger.happened([{:word, "you've"}, {:word, verb}, {:word, "a"}, {:noun, :card}]),
+         do: {:ok, {:occurrences, events}, rest},
+         else: (_ -> :error)
+  end
+
+  # "Card discarded this way": the events of that kind since the spell or ability began to
+  # resolve.
+  def count([card, {:word, verb}, {:word, "this"}, {:word, "way"} | rest])
+      when card in [{:noun, :card}, {:plural, {:noun, :card}}] do
+    with {:ok, events, false, 1} <-
+           Trigger.happened([{:word, "you"}, {:word, verb}, {:word, "a"}, {:noun, :card}]),
+         do: {:ok, {:this_way, events}, rest},
+         else: (_ -> :error)
+  end
 
   # With two players, the opponent if you attacked this turn.
   def count([

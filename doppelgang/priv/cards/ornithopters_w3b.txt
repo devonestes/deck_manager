@@ -1,0 +1,65 @@
+Grave Pact {1}{B}{B}{B}
+Enchantment
+Whenever a creature you control dies, each other player sacrifices a creature of their choice.
+
+Practiced Offense {2}{W}
+Sorcery
+Put a +1/+1 counter on each creature target player controls. Target creature gains your choice of double strike or lifelink until end of turn.
+Flashback {1}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Dawn's Truce {1}{W}
+Instant
+Gift a card (You may promise an opponent a gift as you cast this spell. If you do, they draw a card before its other effects.)
+You and permanents you control gain hexproof until end of turn. If the gift was promised, permanents you control also gain indestructible until end of turn.
+
+Sevinne's Reclamation {2}{W}
+Sorcery
+Return target permanent card with mana value 3 or less from your graveyard to the battlefield. If this spell was cast from a graveyard, you may copy this spell and may choose a new target for the copy.
+Flashback {4}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Dawn of a New Age {1}{W}
+Enchantment
+This enchantment enters with a hope counter on it for each creature you control.
+At the beginning of your end step, remove a hope counter from this enchantment. If you do, draw a card. Then if this enchantment has no hope counters on it, sacrifice it and you gain 4 life.
+
+Intruder Alarm {2}{U}
+Enchantment
+Creatures don't untap during their controllers' untap steps.
+Whenever a creature enters, untap all creatures.
+
+Proft's Eidetic Memory {1}{U}
+Legendary Enchantment
+When Proft's Eidetic Memory enters, draw a card.
+You have no maximum hand size.
+At the beginning of combat on your turn, if you've drawn more than one card this turn, put X +1/+1 counters on target creature you control, where X is the number of cards you've drawn this turn minus one.
+
+Gix's Command {3}{B}{B}
+Sorcery
+Choose two —
+• Put two +1/+1 counters on up to one creature. It gains lifelink until end of turn.
+• Destroy each creature with power 2 or less.
+• Return up to two creature cards from your graveyard to your hand.
+• Each opponent sacrifices a creature with the greatest power among creatures they control.
+
+Decaying Soil {1}{B}{B}
+Enchantment
+At the beginning of your upkeep, exile a card from your graveyard.
+Threshold — As long as there are seven or more cards in your graveyard, this enchantment has "Whenever a nontoken creature is put into your graveyard from the battlefield, you may pay {1}. If you do, return that card to your hand."
+
+Footfall Crater {R}
+Enchantment — Aura
+Enchant land
+Enchanted land has "{T}: Target creature gains trample and haste until end of turn."
+Cycling {1} ({1}, Discard this card: Draw a card.)
+
+Connecting the Dots {1}{R}
+Enchantment
+Whenever a creature you control attacks, exile the top card of your library face down. (You can't look at it.)
+{1}{R}, Discard your hand, Sacrifice this enchantment: Put all cards exiled with this enchantment into their owners' hands.
+
+Daretti, Scrap Savant {3}{R}
+Legendary Planeswalker — Daretti 3
++2: Discard up to two cards, then draw that many cards.
+−2: Sacrifice an artifact. If you do, return target artifact card from your graveyard to the battlefield.
+−10: You get an emblem with "Whenever an artifact is put into your graveyard from the battlefield, return that card to the battlefield at the beginning of the next end step."
+Daretti, Scrap Savant can be your commander.

@@ -66,7 +66,8 @@ defmodule Doppelgang.Decision do
     * `:kicker` (a spell with kicker being cast, 702.33): `:kick` or
       `:no_kick`; offered only if it could pay both
     * `:buyback` (702.27): `:buyback` or `:no_buyback`; `:bargain`
-      (702.166): `:bargain` or `:no_bargain`; `:replicate` (702.56):
+      (702.166): `:bargain` or `:no_bargain`; `:gift` (702.174): `:gift` or
+      `:no_gift`; `:replicate` (702.56):
       `{:replicate, times}`, most first; `:offspring` (702.175): `{:offspring,
       1}` (pay) or `{:offspring, 0}`; `:squad` (702.157): `{:squad, times}`,
       most first; `:sacrifice_copies` (601.2b): `{:sacrifice_copies, n}`, most first,

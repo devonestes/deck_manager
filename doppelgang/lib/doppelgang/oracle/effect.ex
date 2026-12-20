@@ -115,7 +115,7 @@ defmodule Doppelgang.Oracle.Effect do
     or nil
   * `choices`: what a quality for `:protection_choice` may be chosen from
     besides colours (`[:artifacts]` for "artifacts or from the color of your
-    choice")
+    choice"); the keywords a `:keyword_choice` may grant
   """
   @type t :: %__MODULE__{}
 
@@ -199,12 +199,22 @@ defmodule Doppelgang.Oracle.Effect do
   ## Effects
 
   defp effect([{:word, "until"}, {:word, "end"}, {:word, "of"}, {:word, "turn"}, :comma | rest]) do
-    with {:ok, %{duration: nil} = effect, rest} <- subject_effect(rest),
-         true <- effect.verb in [:get, :gain] do
+    with {:ok, %{duration: nil} = effect, rest} <- prefixed_effect(rest),
+         true <- effect.verb in [:get, :gain, :double_power] do
       {:ok, %{effect | duration: :end_of_turn}, rest}
     else
       _ -> :error
     end
+  end
+
+  # "For each card discarded this way, creatures you control get +1/+0 until end of turn."
+  defp effect([{:word, "for"}, {:word, "each"} | rest]) do
+    with {:ok, q, [:comma | rest]} <- Quantity.count(rest),
+         {:ok, %__MODULE__{verb: :get, pt: {p, t}} = effect, rest}
+         when is_integer(p) and is_integer(t) <-
+           subject_effect(rest),
+         do: {:ok, scaled(effect, q), rest},
+         else: (_ -> :error)
   end
 
   # 701.21a, 701.26a: its controller's choice.
@@ -355,8 +365,30 @@ defmodule Doppelgang.Oracle.Effect do
        ]) do
     with {:ok, object, []} <- Object.parse([{:word, "target"}, {:type, :creature}]),
          {:ok, effect, rest} <-
-           until_end_of_turn(%__MODULE__{verb: :double_power, object: object}, rest),
-         do: {:ok, effect, rest}
+           until_end_of_turn(%__MODULE__{verb: :double_power, object: object}, rest) do
+      case rest do
+        # "... and it gains first strike": the same creature.
+        [{:word, "and"}, {:word, "it"}, {:word, gain} | more] when gain in ["gain", "gains"] ->
+          with {:ok, keywords, more} <- keywords(more, []),
+               do: {:ok, %{effect | keywords: keywords}, more}
+
+        _ ->
+          {:ok, effect, rest}
+      end
+    end
+  end
+
+  # 613.4d: "switch target creature's power and toughness until end of turn".
+  defp effect([
+         {:word, "switch"},
+         {:word, "target"},
+         {:word, "creature's"},
+         {:word, "power"},
+         {:word, "and"},
+         {:word, "toughness"} | rest
+       ]) do
+    with {:ok, object, []} <- Object.parse([{:word, "target"}, {:type, :creature}]),
+         do: until_end_of_turn(%__MODULE__{verb: :switch_pt, object: object}, rest)
   end
 
   # 701.10e: "double the number of +1/+1 counters on those creatures".
@@ -447,11 +479,19 @@ defmodule Doppelgang.Oracle.Effect do
 
   defp effect(tokens), do: subject_effect(tokens)
 
+  defp prefixed_effect([{:word, "double"} | _] = tokens), do: effect(tokens)
+  defp prefixed_effect(tokens), do: subject_effect(tokens)
+
   defp subject_effect(tokens) do
     with {:ok, subject, rest} <- subject(tokens), do: predicate(subject, rest)
   end
 
   # A player ("you", "that player", "each opponent") or an object.
+  # "You and permanents you control gain hexproof": each of them, in turn.
+  defp subject([{:word, "you"}, {:word, "and"} | rest]) do
+    with {:ok, object, rest} <- object(rest), do: {:ok, {:and, {:ref, :you}, object}, rest}
+  end
+
   defp subject([{:word, "you"} | rest]), do: {:ok, {:ref, :you}, rest}
 
   defp subject([
@@ -742,12 +782,49 @@ defmodule Doppelgang.Oracle.Effect do
         until_end_of_turn(%{effect | quote: i}, rest)
 
       [{:word, "and"}, {:word, gain} | rest] when gain in ["gain", "gains"] ->
-        with {:ok, keywords, rest} <- keywords(rest, []),
-             do: until_end_of_turn(%{effect | keywords: keywords}, rest)
+        with {:ok, keywords, rest} <- keywords(rest, []) do
+          {effect, rest} = quoted_after_keywords(%{effect | keywords: keywords}, rest)
+          until_end_of_turn(effect, rest)
+        end
 
       _ ->
         until_end_of_turn(effect, rest)
     end
+  end
+
+  # "Creatures you control have base power and toughness X/X until end of turn."
+  defp predicate(subject, [
+         {:word, have},
+         {:word, "base"},
+         {:word, "power"},
+         {:word, "and"},
+         {:word, "toughness"},
+         {:pt, p, t} | rest
+       ])
+       when have in ["have", "has"] and subject != nil and
+              (is_integer(p) or p == :x) and (is_integer(t) or t == :x) do
+    until_end_of_turn(%__MODULE__{verb: :set_base, subject: subject, pt: {p, t}}, rest)
+  end
+
+  defp predicate(subject, [{:word, "also"} | rest]) when subject != nil,
+    do: predicate(subject, rest)
+
+  # "gains your choice of double strike or lifelink until end of turn": one keyword chosen
+  # as it resolves.
+  defp predicate(subject, [
+         {:word, gain},
+         {:word, "your"},
+         {:word, "choice"},
+         {:word, "of"},
+         {:keyword, first},
+         {:word, "or"},
+         {:keyword, second} | rest
+       ])
+       when gain in ["gain", "gains"] and subject != nil do
+    until_end_of_turn(
+      %__MODULE__{verb: :keyword_choice, subject: subject, choices: [first, second]},
+      rest
+    )
   end
 
   defp predicate(subject, [{:word, gain}, {:keyword, _} | _] = tokens)
@@ -944,7 +1021,33 @@ defmodule Doppelgang.Oracle.Effect do
     end
   end
 
-  defp until_end_of_turn(effect, [
+  # "gets +1/+0 for each ...", before or after the duration.
+  defp until_end_of_turn(effect, rest) do
+    {effect, rest} = per_each(effect, rest)
+
+    with {:ok, effect, rest} <- duration(effect, rest) do
+      {effect, rest} = per_each(effect, rest)
+      {:ok, effect, rest}
+    end
+  end
+
+  defp per_each(
+         %__MODULE__{verb: :get, pt: {p, t}} = effect,
+         [{:word, "for"}, {:word, "each"} | rest] = tokens
+       )
+       when is_integer(p) and is_integer(t) do
+    case Quantity.count(rest) do
+      {:ok, q, rest} -> {scaled(effect, q), rest}
+      :error -> {effect, tokens}
+    end
+  end
+
+  defp per_each(effect, rest), do: {effect, rest}
+
+  defp scaled(%__MODULE__{pt: {p, t}} = effect, q),
+    do: %{effect | pt: {{:quantity, {:times, p, q}}, {:quantity, {:times, t, q}}}}
+
+  defp duration(effect, [
          {:word, "until"},
          {:word, "end"},
          {:word, "of"},
@@ -952,7 +1055,7 @@ defmodule Doppelgang.Oracle.Effect do
        ]),
        do: {:ok, %{effect | duration: :end_of_turn}, rest}
 
-  defp until_end_of_turn(effect, [
+  defp duration(effect, [
          {:word, "until"},
          {:word, "your"},
          {:word, "next"},
@@ -960,7 +1063,7 @@ defmodule Doppelgang.Oracle.Effect do
        ]),
        do: {:ok, %{effect | duration: :your_next_turn}, rest}
 
-  defp until_end_of_turn(effect, rest), do: {:ok, effect, rest}
+  defp duration(effect, rest), do: {:ok, effect, rest}
 
   defp restrictions([{:word, "attack"}, {:word, "or"}, {:word, "block"} | rest]),
     do: this_turn([:cant_attack, :cant_block], rest)
@@ -1390,6 +1493,18 @@ defmodule Doppelgang.Oracle.Effect do
   end
 
   defp keywords(_, _), do: :error
+
+  # "gains trample and "Whenever this creature deals combat damage ..."": the quoted
+  # ability besides the keywords.
+  defp quoted_after_keywords(effect, [
+         {:word, "and"},
+         :open_ability,
+         {:number, i},
+         :close_ability | rest
+       ]),
+       do: {%{effect | quote: i}, rest}
+
+  defp quoted_after_keywords(effect, rest), do: {effect, rest}
 
   defp and_more([:comma, {:word, "and"} | rest]), do: {:ok, rest}
   defp and_more([{:word, "and"} | rest]), do: {:ok, rest}

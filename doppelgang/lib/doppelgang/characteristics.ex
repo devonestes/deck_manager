@@ -90,9 +90,15 @@ defmodule Doppelgang.Characteristics do
     # A -0/-1 counter (122.1a).
     toughness = toughness - Map.get(o.counters, :m0m1, 0)
 
-    Enum.reduce(effects, {power + counters, toughness + counters}, fn e, {p, t} ->
-      {p + Map.get(e, :power, 0), t + Map.get(e, :toughness, 0)}
-    end)
+    {power, toughness} =
+      Enum.reduce(effects, {power + counters, toughness + counters}, fn e, {p, t} ->
+        {p + Map.get(e, :power, 0), t + Map.get(e, :toughness, 0)}
+      end)
+
+    # 613.4d: layer 7d, once for each effect that switches them.
+    if Enum.count(effects, &Map.get(&1, :switch_pt, false)) |> rem(2) == 1,
+      do: {toughness, power},
+      else: {power, toughness}
   end
 
   # 613.4a: a characteristic-defining ability sets power (and toughness) first, in layer
@@ -540,6 +546,7 @@ defmodule Doppelgang.Characteristics do
 
   # "For each Forest you control" is a subtype, "for each artifact" a card type.
   defp per_kind?(card, {:subtype, subtype}), do: subtype in card.subtypes
+  defp per_kind?(card, types) when is_list(types), do: Enum.any?(types, &(&1 in card.types))
   defp per_kind?(card, type), do: type in card.types
 
   # The static abilities of `a` that apply to `o`: an Aura's or Equipment's on what it's
@@ -607,6 +614,11 @@ defmodule Doppelgang.Characteristics do
     do:
       o.controller == a.controller and
         (List.keymember?(filters, :subtypes, 0) or type_creature?(game, o)) and
+        Enum.all?(filters, &creature_filter?(a, &1, o))
+
+  defp affects?(game, a, {:all_creatures, filters}, o),
+    do:
+      (List.keymember?(filters, :subtypes, 0) or type_creature?(game, o)) and
         Enum.all?(filters, &creature_filter?(a, &1, o))
 
   defp affects?(game, a, {:their_creatures, filters}, o),

@@ -85,12 +85,20 @@ defmodule Doppelgang.Loop do
   end
 
   @doc """
-  Notes that `player` took `action` (`signature` computed against the state before it) in
-  `state`, the state after it, and offers a shortcut if the step's actions now repeat.
+  What `record/3` notes of a choice made in `state` (before it): the decision's kind, what
+  the action does (`signature/2`) and the size of the chooser's hand. A choice that spends a
+  card, as casting from hand does, is never the same one twice.
   """
-  def record(%State{result: result} = state, _player, _signature) when result != nil, do: state
+  def entry(%State{} = state, %{kind: kind, player: player}, action),
+    do: {kind, signature(state, action), length(State.hand(state, player))}
 
-  def record(%State{} = state, player, signature) do
+  @doc """
+  Notes that `player` took the choice `entry` (`entry/3`) in `state`, the state after it,
+  and offers a shortcut if the step's choices now repeat, starting from a priority decision.
+  """
+  def record(%State{result: result} = state, _player, _entry) when result != nil, do: state
+
+  def record(%State{} = state, player, entry) do
     key = {state.turn, state.step}
 
     {trail, offers} =
@@ -99,7 +107,7 @@ defmodule Doppelgang.Loop do
         _ -> {[], 0}
       end
 
-    trail = Enum.take([{player, signature} | trail], @max_block * @repeats)
+    trail = Enum.take([{player, entry} | trail], @max_block * @repeats)
     state = %{state | loop_log: %{key: key, trail: trail, offers: offers}}
 
     case block(trail) do
@@ -133,7 +141,8 @@ defmodule Doppelgang.Loop do
            chunk = Enum.take(trail, k),
            true <- repeated?(trail, chunk, k, @repeats),
            block = Enum.reverse(chunk),
-           true <- Enum.any?(block, fn {_, sig} -> sig != :pass end) do
+           true <- match?({_, {:priority, _, _}}, hd(block)),
+           true <- Enum.any?(block, fn {_, {_, sig, _}} -> sig != :pass end) do
         block
       else
         _ -> nil
@@ -176,7 +185,7 @@ defmodule Doppelgang.Loop do
        when length(battlefield) > @max_permanents,
        do: {:halt, state}
 
-  defp replay(state, [{player, sig} | rest], step) do
+  defp replay(state, [{player, {_kind, sig, _hand}} | rest], step) do
     with %{player: ^player, options: options} <- Rules.decision(state),
          option when option != nil <-
            Enum.find(options, &(signature(state, &1) == sig)) do
