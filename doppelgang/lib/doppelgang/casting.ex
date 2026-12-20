@@ -1276,6 +1276,10 @@ defmodule Doppelgang.Casting do
       else: []
   end
 
+  # "Return a creature you control to its owner's hand".
+  defp choosable(s, p, {:cost, :return, r}, source, _self),
+    do: for(o <- s.battlefield, o.controller == p, Target.matches?(s, o, r, p, source), do: o.id)
+
   ## Starting to cast
 
   def start(%State{priority: p} = s, id), do: start(s, p, id, :normal)

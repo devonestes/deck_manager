@@ -71,3 +71,9 @@ Whenever a creature you control enters, target opponent loses life equal to the 
 Fecundity {2}{G}
 Enchantment
 Whenever a creature dies, that creature's controller may draw a card.
+
+
+Familiar's Ruse {U}{U}
+Instant
+As an additional cost to cast this spell, return a creature you control to its owner's hand.
+Counter target spell.

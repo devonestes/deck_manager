@@ -180,4 +180,24 @@ defmodule Doppelgang.OrnithoptersW3Test do
                {elem(held, 0), elem(held, 1) + 1}
     end
   end
+
+  describe "returning a creature as an additional cost" do
+    test "Familiar's Ruse returns a creature as it's cast and counters the spell" do
+      {s, first, _} = start()
+      s = lands(s, first, "Island", 2)
+      {skill, s} = give(s, first, "Blacksmith's Skill")
+      {ruse, s} = give(s, first, "Familiar's Ruse")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      s = lands(s, first, "Plains", 1)
+      s = s |> main(first) |> cast(skill, [{:permanent, bears}])
+      [%{id: skill_spell}] = s.stack
+      s = s |> act!({:cast, ruse}) |> act!({:target, {:spell, skill_spell}})
+      assert %{options: [{:return, ^bears}]} = decision(s)
+      s = s |> act!({:return, bears}) |> pay() |> resolve()
+      refute on_battlefield?(s, bears)
+      assert s.stack == []
+      assert "Blacksmith's Skill" in graveyard(s, first)
+      assert Enum.any?(State.hand(s, first), &(&1.card.name == "Grizzly Bears"))
+    end
+  end
 end

@@ -1275,7 +1275,7 @@ defmodule Doppelgang.Oracle do
       # 601.2b: "As an additional cost to cast this spell, sacrifice a creature." (or discard
       # a card, pay life ...): any cost the cost grammar reads.
       match =
-          Regex.run(~r/^As an additional cost to cast ~, ((?:sacrifice|discard|pay) .+)\.$/, line) ->
+          Regex.run(~r/^As an additional cost to cast ~, ((?:sacrifice|discard|pay|return) .+)\.$/, line) ->
         text = Enum.at(match, 1)
         costs = cost(String.capitalize(String.first(text)) <> String.slice(text, 1..-1//1))
         {add(card, :additional_costs, costs), spell_text, tokens}
@@ -3316,6 +3316,10 @@ defmodule Doppelgang.Oracle do
 
       match = Regex.run(~r/^Sacrifice (an? .+|another .+)$/, part) ->
         {:sacrifice_a, sacrifice_requirement(Enum.at(match, 1))}
+
+      # Returning a permanent you control to its owner's hand as a cost.
+      match = Regex.run(~r/^Return (an? .+|another .+) to its owner's hand$/, part) ->
+        {:return_a, sacrifice_requirement(Enum.at(match, 1))}
 
       # Removing counters from the permanent itself (122.8 aside, a cost like any other).
       match = Regex.run(~r/^Remove #{@number} (?:(\S+) )?counters? from ~$/, part) ->
