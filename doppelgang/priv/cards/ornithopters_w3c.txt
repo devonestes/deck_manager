@@ -20,3 +20,9 @@ Ruinous Intrusion {3}{G}
 Instant
 Exile target artifact or enchantment. Put X +1/+1 counters on target creature you control, where X is the mana value of the permanent exiled this way.
 
+Return of the Wildspeaker {4}{G}
+Instant
+Choose one —
+• Draw cards equal to the greatest power among non-Human creatures you control.
+• Non-Human creatures you control get +3/+3 until end of turn.
+

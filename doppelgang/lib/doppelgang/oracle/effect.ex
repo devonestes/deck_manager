@@ -822,6 +822,18 @@ defmodule Doppelgang.Oracle.Effect do
 
   defp for_each(effect, rest), do: {:ok, effect, rest}
 
+  # "Draw cards equal to the greatest power among creatures you control": the amount a quantity.
+  defp player_predicate(
+         subject,
+         verb,
+         [{:plural, {:noun, :card}}, {:word, "equal"}, {:word, "to"} | rest]
+       )
+       when is_map_key(@card_verbs, verb) do
+    with {:ok, q, rest} <- Quantity.parse(rest) do
+      {:ok, %__MODULE__{verb: @card_verbs[verb], subject: subject, amount: {:quantity, q}}, rest}
+    end
+  end
+
   defp player_predicate(subject, verb, rest) when is_map_key(@card_verbs, verb) do
     effect = %__MODULE__{verb: @card_verbs[verb], subject: subject}
 

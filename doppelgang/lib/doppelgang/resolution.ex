@@ -2059,6 +2059,15 @@ defmodule Doppelgang.Resolution do
         do: (n -> n + max(Characteristics.power(s, o), 0))
   end
 
+  defp amount(s, spell, {:greatest_power, requirement}) do
+    source = spell.ability && spell.ability.source
+
+    for o <- s.battlefield,
+        Target.matches?(s, o, requirement, spell.controller, source),
+        reduce: 0,
+        do: (n -> max(n, Characteristics.power(s, o)))
+  end
+
   defp amount(s, spell, {:occurrences, events}),
     do:
       Doppelgang.Triggers.happened(

@@ -110,4 +110,27 @@ defmodule Doppelgang.OrnithoptersW3cTest do
       assert pt(s, bears) == {4, 4}
     end
   end
+
+  describe "an amount from the greatest power among a group" do
+    setup do
+      {s, first, _} = start()
+      s = lands(s, first, "Forest", 5)
+      {human, s} = put(s, first, "Accorder Paladin")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {spell, s} = give(s, first, "Return of the Wildspeaker")
+      {:ok, s: main(s, first), first: first, human: human, bears: bears, spell: spell}
+    end
+
+    test "Return of the Wildspeaker draws cards equal to the greatest power among non-Humans", c do
+      hand = length(State.player(c.s, c.first).hand)
+      s = c.s |> act!({:cast, c.spell}) |> act!({:modes, [0]}) |> pay() |> settle()
+      assert length(State.player(s, c.first).hand) == hand - 1 + 2
+    end
+
+    test "Return of the Wildspeaker gives only the non-Humans +3/+3", c do
+      s = c.s |> act!({:cast, c.spell}) |> act!({:modes, [1]}) |> pay() |> settle()
+      assert pt(s, c.bears) == {5, 5}
+      assert pt(s, c.human) == {3, 1}
+    end
+  end
 end
