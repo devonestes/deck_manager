@@ -168,9 +168,15 @@ defmodule Doppelgang.Triggers do
   # controls, counter it unless that player pays [cost]".
   defp triggered(s, {:target, p, stack_id, {:permanent, id}}) do
     case State.permanent(s, id) do
-      %{controller: q, card: %{ward: cost}} = o when cost != nil and q != p ->
-        trigger = %{when: :ward, targets: [], effects: [{:ward, cost, stack_id}]}
-        [ability(q, id, o.card, trigger)]
+      %{controller: q} = o when q != p ->
+        case ward_cost(s, o) do
+          nil ->
+            []
+
+          cost ->
+            trigger = %{when: :ward, targets: [], effects: [{:ward, cost, stack_id}]}
+            [ability(q, id, o.card, trigger)]
+        end
 
       _ ->
         []
@@ -293,6 +299,15 @@ defmodule Doppelgang.Triggers do
   end
 
   defp triggered(_s, _event), do: []
+
+  # 702.21a: printed, or granted ("has ward {2}").
+  defp ward_cost(s, o) do
+    o.card.ward ||
+      Enum.find_value(Characteristics.keywords(s, o), fn
+        {:ward, cost} -> cost
+        _ -> nil
+      end)
+  end
 
   ## Events happening to objects and players: `{event, subject, opts}`
 

@@ -2823,7 +2823,15 @@ defmodule Doppelgang.Oracle do
   end
 
   defp granted_keyword(k, text),
-    do: Map.get(@keyword_atoms, k) || protection(k) || throw({:unsupported, "has " <> text})
+    do:
+      Map.get(@keyword_atoms, k) || protection(k) || granted_ward(k) ||
+        throw({:unsupported, "has " <> text})
+
+  # 702.21a: "has ward {2}".
+  defp granted_ward("ward " <> cost),
+    do: if(cost =~ ~r/^(\{[^}]+\})+$/, do: {:ward, mana_cost(cost)})
+
+  defp granted_ward(_), do: nil
 
   defp granted_family("protection from " <> _), do: "protection"
   defp granted_family("hexproof from " <> _), do: "hexproof"

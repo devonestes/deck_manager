@@ -54,3 +54,10 @@ Twisted Image {U}
 Instant
 Switch target creature's power and toughness until end of turn.
 Draw a card.
+
+
+Sheltered by Ghosts {1}{W}
+Enchantment — Aura
+Enchant creature you control
+When this Aura enters, exile target nonland permanent an opponent controls until this Aura leaves the battlefield.
+Enchanted creature gets +1/+0 and has lifelink and ward {2}.

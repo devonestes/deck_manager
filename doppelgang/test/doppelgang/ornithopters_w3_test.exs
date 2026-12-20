@@ -135,4 +135,19 @@ defmodule Doppelgang.OrnithoptersW3Test do
       assert length(State.player(s, first).hand) == held
     end
   end
+
+  describe "ward granted to a creature" do
+    test "Sheltered by Ghosts gives +1/+0, lifelink and ward {2} to the creature it enchants" do
+      {s, first, second} = start()
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {_, s} = put(s, first, "Sheltered by Ghosts", attached_to: bears)
+      assert pt(s, bears) == {3, 2}
+      assert :lifelink in Characteristics.keywords(s, State.permanent(s, bears))
+
+      s = lands(s, second, "Plains", 1)
+      {skill, s} = give(s, second, "Blacksmith's Skill")
+      s = s |> main(first) |> act!(:pass) |> cast(skill, [{:permanent, bears}])
+      assert [%{ability: %{effects: [{:ward, [2], _}]}}, _spell] = s.stack
+    end
+  end
 end
