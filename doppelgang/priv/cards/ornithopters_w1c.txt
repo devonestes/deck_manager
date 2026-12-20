@@ -19,3 +19,9 @@ Land
 This land enters tapped unless you control a Swamp.
 {T}: Add {B}.
 {B}, {T}: Target creature you control connives X, where X is the number of creatures that died this turn. (Draw X cards, then discard X cards. Put a +1/+1 counter on that creature for each nonland card discarded this way.)
+
+Sunforger {3}
+Artifact — Equipment
+Equipped creature gets +4/+0.
+{R}{W}, Unattach this Equipment: Search your library for a red or white instant card with mana value 4 or less and cast that card without paying its mana cost. Then shuffle.
+Equip {3}

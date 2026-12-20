@@ -669,6 +669,10 @@ defmodule Doppelgang.Resolution do
         :library_top ->
           s
 
+        # It's cast from the library, once shuffled (so a card that can't be cast stays in it).
+        :cast_free ->
+          s
+
         _ ->
           {land, s} = State.move(s, p, :library, card, :battlefield)
 
@@ -686,6 +690,7 @@ defmodule Doppelgang.Resolution do
         do: s |> State.shuffle_library(p) |> put_on_top(p, card),
         else: State.shuffle_library(s, p)
 
+    rest = if to == :cast_free, do: [{:cast_card, {:card, card}, :free} | rest], else: rest
     run(s, spell, rest)
   end
 

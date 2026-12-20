@@ -4555,6 +4555,14 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # "... and cast that card without paying its mana cost. Then shuffle.": said again after
+  # the search, which already shuffles.
+  defp sentences(["then shuffle" | rest], %{effects: effects} = ctx) when effects != [] do
+    if match?({:search_card, _, :cast_free}, List.last(effects)),
+      do: sentences(rest, ctx),
+      else: sentences_plain(["then shuffle" | rest], ctx)
+  end
+
   defp sentences([sentence | rest], ctx), do: unless_entered(sentence, rest, ctx)
 
   defp unless_entered(sentence, rest, ctx) do
@@ -4890,6 +4898,16 @@ defmodule Doppelgang.Oracle do
         [_, object, put] = match
         search(ctx, Lexer.lex(object), put, text)
 
+      # "Search your library for a red or white instant card with mana value 4 or less and
+      # cast that card without paying its mana cost. Then shuffle.": the search shuffles.
+      match =
+          Regex.run(
+            ~r/^search your library for (.+?) and cast (it|that card) (without paying its mana cost)$/,
+            text
+          ) ->
+        [_, object, them, how] = match
+        search(ctx, Lexer.lex(object), "#{them} #{how}", text)
+
       # "Its controller may search their library for a basic land card, put it onto the
       # battlefield, then shuffle" (after a target): the search is theirs, not the ability's
       # controller's.
@@ -5040,6 +5058,7 @@ defmodule Doppelgang.Oracle do
   end
 
   @search_to %{
+    "without paying its mana cost" => :cast_free,
     "onto the battlefield" => :battlefield,
     "onto the battlefield tapped" => :battlefield_tapped,
     "into your hand" => :hand,

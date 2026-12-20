@@ -78,4 +78,22 @@ defmodule Doppelgang.OrnithoptersW1cTest do
     s = act!(s, {:discard, junk})
     assert State.permanent(s, mine).counters == %{p1p1: 1}
   end
+
+  test "Sunforger unattaches to cast a red or white instant from the library for free" do
+    {s, first, second} = ready()
+    {bears, s} = put(s, first, "Grizzly Bears")
+    {forger, s} = put(s, first, "Sunforger", attached_to: bears)
+    s = lands(s, first, "Mountain", 1) |> lands(first, "Plains", 1)
+    {bolt, s} = give(s, first, "Lightning Bolt")
+    s = State.update_player(s, first, fn p ->
+      {card, hand} = Enum.split_with(p.hand, &(&1.id == bolt))
+      %{p | hand: hand, library: card ++ p.library}
+    end)
+    s = act!(s, {:activate, forger, 0}) |> pay() |> resolve()
+    assert State.permanent(s, forger).attached_to == nil
+    s = act!(s, {:search, bolt})
+    s = s |> act!({:target, {:player, second}}) |> resolve()
+    assert life(s, second) == 17
+    assert "Lightning Bolt" in graveyard(s, first)
+  end
 end
