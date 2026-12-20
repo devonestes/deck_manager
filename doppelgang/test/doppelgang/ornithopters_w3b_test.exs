@@ -136,4 +136,36 @@ defmodule Doppelgang.OrnithoptersW3bTest do
       refute State.permanent(s, bears).tapped
     end
   end
+
+  describe "counters for the cards drawn this turn" do
+    defp proft_turn(draws?) do
+      {s, first, _} = start()
+      s = lands(s, first, "Island", 3)
+      {_, s} = put(s, first, "Proft's Eidetic Memory")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      s = pass_until(s, at(3, :main1))
+      {divination, s} = give(s, first, "Divination")
+      s = if draws?, do: s |> cast(divination) |> resolve(), else: s
+
+      s =
+        pass_until(
+          s,
+          &(&1.turn == 3 and
+              (&1.step == :main2 or (&1.step == :beginning_of_combat and &1.stack != [])))
+        )
+
+      s = if decision(s).kind == :target, do: act!(s, {:target, {:permanent, bears}}), else: s
+      {resolve(s), bears}
+    end
+
+    test "Proft's Eidetic Memory puts a counter for each card drawn beyond the first" do
+      {s, bears} = proft_turn(true)
+      assert State.permanent(s, bears).counters == %{p1p1: 2}
+    end
+
+    test "Proft's Eidetic Memory does nothing after a single draw" do
+      {s, bears} = proft_turn(false)
+      assert State.permanent(s, bears).counters == %{}
+    end
+  end
 end

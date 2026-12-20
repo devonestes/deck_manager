@@ -182,6 +182,10 @@ defmodule Doppelgang.Oracle.Trigger do
   defp at_least([{:number, n}, {:word, "or"}, {:word, "more"} | rest], acc) when is_integer(n),
     do: {n, Enum.reverse(acc, [{:word, "a"} | rest])}
 
+  # "More than one card": at least two.
+  defp at_least([{:word, "more"}, {:word, "than"}, {:number, n} | rest], acc) when is_integer(n),
+    do: {n + 1, Enum.reverse(acc, [{:word, "a"} | rest])}
+
   defp at_least([token | rest], acc), do: at_least(rest, [token | acc])
   defp at_least([], acc), do: {1, Enum.reverse(acc)}
 

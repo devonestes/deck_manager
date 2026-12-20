@@ -313,7 +313,7 @@ defmodule Doppelgang.Triggers do
 
   @doc """
   How many times this turn one of the events `whens` (`when:` terms, `{event, subject,
-  opts}`) happened, as `player` sees it (and `source`, an object or nil: "another
+  opts}`) happened, as `player` sees it (and `source`, an object, its id or nil: "another
   creature"): "if a creature died this turn", "you've cast two or more spells this turn".
   A permanent that has left since is as it last existed. `events` are the ones to count
   (newest first), the turn's by default.
@@ -323,7 +323,7 @@ defmodule Doppelgang.Triggers do
     s = if is_struct(s, State), do: s, else: struct(State, s)
 
     l = %{
-      id: source && source.id,
+      id: if(is_integer(source), do: source, else: source && source.id),
       controller: player,
       card: nil,
       triggers: [],

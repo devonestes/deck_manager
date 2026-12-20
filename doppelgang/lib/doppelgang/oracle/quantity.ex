@@ -214,7 +214,20 @@ defmodule Doppelgang.Oracle.Quantity do
   @spec read(String.t() | [Lexer.token()]) :: {:ok, term()} | :error
   def read(text) when is_binary(text), do: read(Lexer.lex(text))
 
-  def read(tokens) do
+  # "The number of cards you've drawn this turn minus one" (107.1b: never below zero).
+  def read(tokens) when length(tokens) > 2 do
+    case Enum.split(tokens, -2) do
+      {head, [{:word, "minus"}, {:number, n}]} when is_integer(n) ->
+        with {:ok, q} <- read(head), do: {:ok, {:plus, -n, q}}
+
+      _ ->
+        read_whole(tokens)
+    end
+  end
+
+  def read(tokens), do: read_whole(tokens)
+
+  defp read_whole(tokens) do
     case parse(tokens) do
       {:ok, q, []} -> {:ok, q}
       _ -> :error

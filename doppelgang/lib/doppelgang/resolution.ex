@@ -2007,7 +2007,7 @@ defmodule Doppelgang.Resolution do
   defp amount(s, spell, {:if, condition, n}),
     do: if(Condition.holds?(s, condition, spell.controller), do: n, else: 0)
 
-  defp amount(s, spell, {:plus, n, amount}), do: n + amount(s, spell, amount)
+  defp amount(s, spell, {:plus, n, amount}), do: max(n + amount(s, spell, amount), 0)
   defp amount(s, spell, {:times, n, amount}), do: n * amount(s, spell, amount)
 
   # "The number of creature cards in your graveyard".
