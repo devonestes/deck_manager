@@ -388,21 +388,17 @@ defmodule Doppelgang.BuildModel do
 
   ## Mana
 
-  defp mana(chosen, main, splash, land_pool, t, n_lands, p_by_name) do
+  defp mana(chosen, main, splash, land_pool, _t, n_lands, p_by_name) do
     spells = Enum.map(chosen, &elem(&1, 0).card)
     used = Enum.filter(@colours, fn c -> c in main or c == splash end)
     used = Enum.filter(used, fn c -> Enum.any?(spells, &(c in Card.colours(&1))) end)
     used = if used == [], do: main, else: used
 
-    duals =
-      land_pool
-      |> Enum.map(fn l -> {l, Enum.count(Cube.fixing(l), &(&1 in used))} end)
-      |> Enum.filter(fn {l, o} -> o >= 2 and length(Cube.fixing(l)) < 5 end)
-      |> Enum.sort_by(fn {_, o} -> -o end)
-      |> Enum.take(t.duals |> round() |> max(0) |> min(4))
-      |> Enum.map(&elem(&1, 0))
+    duals = Deckbuilder.choose_lands(land_pool, used, n_lands)
 
-    land_sources = Enum.flat_map(duals, fn l -> Enum.filter(Cube.fixing(l), &(&1 in used)) end)
+    land_sources =
+      Enum.flat_map(duals, &Deckbuilder.land_colours(&1, used, List.delete(duals, &1)))
+
     fixed = Map.new(used, fn c -> {c, Enum.count(land_sources, &(&1 == c)) * 1.0} end)
     basics_n = n_lands - length(duals)
 
