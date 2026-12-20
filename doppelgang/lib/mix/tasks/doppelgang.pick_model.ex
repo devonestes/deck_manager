@@ -62,6 +62,7 @@ defmodule Mix.Tasks.Doppelgang.PickModel do
 
     Mix.Task.run("app.config")
     {:ok, _} = Application.ensure_all_started(:doppelgang)
+    Doppelgang.MemoryWatchdog.ensure_started()
     dir = Keyword.get(opts, :dir, "data/17lands")
 
     case command do

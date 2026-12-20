@@ -4,6 +4,7 @@ defmodule DoppelgangWeb.Application do
 
   @impl true
   def start(_type, _args) do
+    Doppelgang.MemoryWatchdog.ensure_started()
     children = [
       {Phoenix.PubSub, name: DoppelgangWeb.PubSub},
       DoppelgangWeb.Store,

@@ -530,7 +530,7 @@ defmodule Doppelgang.Mana do
     units =
       if except == nil,
         do: units(s, p),
-        else: units(%{s | battlefield: Enum.reject(s.battlefield, &(&1.id == except))}, p)
+        else: units(State.put_battlefield(s, Enum.reject(s.battlefield, &(&1.id == except))), p)
 
     payable?(pool, units, cost) or phyrexian_with_life?(s, p, pool, units, cost)
   end

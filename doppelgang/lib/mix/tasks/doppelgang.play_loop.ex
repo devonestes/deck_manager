@@ -50,6 +50,7 @@ defmodule Mix.Tasks.Doppelgang.PlayLoop do
     {opts, _, _} = OptionParser.parse(args, strict: @switches)
     Mix.Task.run("app.config")
     {:ok, _} = Application.ensure_all_started(:doppelgang)
+    Doppelgang.MemoryWatchdog.ensure_started()
     {:ok, _} = Application.ensure_all_started(:exla)
 
     # Only names of environments are accepted.

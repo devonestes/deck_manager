@@ -48,6 +48,7 @@ defmodule Mix.Tasks.Doppelgang.DirectionSim do
 
     Mix.Task.run("app.config")
     {:ok, _} = Application.ensure_all_started(:doppelgang)
+    Doppelgang.MemoryWatchdog.ensure_started()
 
     case command do
       "lane" -> lane(opts)

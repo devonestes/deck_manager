@@ -47,6 +47,8 @@ defmodule Doppelgang.Game do
   end
 
   defp loop(state, seats, n, max, until) do
+    if rem(n, 25) == 0, do: Doppelgang.GameGuard.check_self()
+
     case Doppelgang.decision(state) do
       nil ->
         %{result: Doppelgang.result(state), state: state, decisions: n}

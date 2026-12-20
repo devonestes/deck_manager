@@ -9,7 +9,13 @@ defmodule Doppelgang.GameGuard do
   `:game_timeout_ms` (default 120_000), or the `heap_mb:` and `timeout:` options.
   """
 
+  alias Doppelgang.MemoryWatchdog
+
   @poll 1_000
+
+  defmodule MemoryLimit do
+    defexception message: "game over the memory limit"
+  end
 
   @doc "The heap limit in megabytes."
   def heap_mb, do: Application.get_env(:doppelgang, :game_heap_mb, 1024)
@@ -23,8 +29,23 @@ defmodule Doppelgang.GameGuard do
   end
 
   @doc """
+  Raises `MemoryLimit` when the calling process holds more refc binaries than the limit (the
+  heap limit doesn't count them). Games call it every few decisions.
+  """
+  def check_self do
+    case Process.info(self(), :binary) do
+      {:binary, list} ->
+        if Enum.reduce(list, 0, fn {_, size, _}, acc -> acc + size end) > heap_mb() * 1_048_576,
+          do: raise(MemoryLimit)
+
+      _ ->
+        :ok
+    end
+  end
+
+  @doc """
   Runs `fun` in a fresh process: `{:ok, value}`, `:timeout`, `:memory` (the heap or binaries
-  went over the limit) or `{:exit, reason}` (it raised or was killed some other way).
+  went over the limit, or the watchdog killed it) or `{:exit, reason}` (it raised or was killed some other way).
   """
   def run(fun, opts \\ []) do
     mb = Keyword.get(opts, :heap_mb, heap_mb())
@@ -38,7 +59,13 @@ defmodule Doppelgang.GameGuard do
         send(parent, {ref, fun.()})
       end)
 
-    wait(pid, mref, ref, mb * 1_048_576, System.monotonic_time(:millisecond) + timeout)
+    MemoryWatchdog.register(pid, Keyword.get(opts, :context, %{}))
+
+    try do
+      wait(pid, mref, ref, mb * 1_048_576, System.monotonic_time(:millisecond) + timeout)
+    after
+      MemoryWatchdog.unregister(pid)
+    end
   end
 
   defp wait(pid, mref, ref, bytes, deadline) do
@@ -54,6 +81,9 @@ defmodule Doppelgang.GameGuard do
           {:ok, value}
 
         {:DOWN, ^mref, _, _, :killed} ->
+          :memory
+
+        {:DOWN, ^mref, _, _, {%MemoryLimit{}, _}} ->
           :memory
 
         {:DOWN, ^mref, _, _, reason} ->

@@ -145,6 +145,10 @@ defmodule Doppelgang.Trophy do
           try do
             Game.play(decks, agents, seed: seed, max_decisions: 20_000).result
           rescue
+            e in Doppelgang.GameGuard.MemoryLimit ->
+              CrashLog.record(:memory, e, __STACKTRACE__, context)
+              :crash
+
             e ->
               CrashLog.record(:crash, e, __STACKTRACE__, context)
               :crash
@@ -154,7 +158,8 @@ defmodule Doppelgang.Trophy do
               :crash
           end
         end,
-        @timeout
+        @timeout,
+        context
       )
 
     case run do
@@ -410,7 +415,8 @@ defmodule Doppelgang.Trophy do
   # Runs `fun` in its own process under `Doppelgang.GameGuard`'s memory limit and `timeout` ms:
   # `{:ok, value}`, `:timeout`, `:memory`, or `{:exit, reason}`.
   @doc false
-  def guard(fun, timeout), do: Doppelgang.GameGuard.run(fun, timeout: timeout)
+  def guard(fun, timeout, context \\ %{}),
+    do: Doppelgang.GameGuard.run(fun, timeout: timeout, context: context)
 
   defp fold(i) do
     case rem(i, 10) do

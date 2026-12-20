@@ -46,6 +46,8 @@ defmodule Mix.Tasks.Doppelgang.Entity do
       do: System.put_env("XLA_FLAGS", "--xla_cpu_multi_thread_eigen=false")
 
     {:ok, _} = Application.ensure_all_started(:doppelgang)
+
+    Doppelgang.MemoryWatchdog.ensure_started()
     {:ok, _} = Application.ensure_all_started(:exla)
     env = Doppelgang.Environment.parse!(List.first(rest) || "fdn")
     Doppelgang.Entity.Trainer.run([env: env] ++ opts)

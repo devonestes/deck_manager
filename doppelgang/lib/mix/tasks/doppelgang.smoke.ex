@@ -24,6 +24,7 @@ defmodule Mix.Tasks.Doppelgang.Smoke do
 
     Mix.Task.run("app.config")
     {:ok, _} = Application.ensure_all_started(:doppelgang)
+    Doppelgang.MemoryWatchdog.ensure_started()
 
     env = Environment.parse!(name)
     drafts = Keyword.get(opts, :drafts, 1)

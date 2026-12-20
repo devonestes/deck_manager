@@ -1,7 +1,7 @@
 defmodule Doppelgang.GameGuardTest do
   use ExUnit.Case, async: false
 
-  alias Doppelgang.{CrashLog, Game, GameGuard, Match}
+  alias Doppelgang.{CrashLog, Game, GameGuard, Match, MemoryWatchdog}
   alias Doppelgang.Agents.Random
 
   defmodule Runaway do
@@ -69,5 +69,77 @@ defmodule Doppelgang.GameGuardTest do
     before = run.(11, 30)
     after_ = run.(31, 70)
     assert after_ < before * 1.25 + 20_000_000
+  end
+
+  describe "the VM watchdog" do
+    setup do
+      dir = Path.join(System.tmp_dir!(), "watchdog_test_#{System.unique_integer([:positive])}")
+      Application.put_env(:doppelgang, :crash_dir, dir)
+      Application.put_env(:doppelgang, :memory_limit_mb, MemoryWatchdog.used_mb() + 300)
+      Application.put_env(:doppelgang, :watchdog_ms, 50)
+      MemoryWatchdog.ensure_started()
+
+      on_exit(fn ->
+        Application.delete_env(:doppelgang, :crash_dir)
+        Application.delete_env(:doppelgang, :memory_limit_mb)
+        Application.delete_env(:doppelgang, :watchdog_ms)
+        File.rm_rf!(dir)
+      end)
+
+      %{dir: dir}
+    end
+
+    defp run_stub(fun),
+      do:
+        GameGuard.run(fun,
+          heap_mb: 100_000,
+          timeout: 60_000,
+          context: %{seed: 7, deck_a: ["Forest"], deck_b: ["Forest"], agents: []}
+        )
+
+    test "kills a game that grows refc binaries and logs it", %{dir: dir} do
+      assert :memory =
+               run_stub(fn ->
+                 Enum.reduce(1..100_000, [], fn _, acc ->
+                   [:binary.copy(<<0>>, 10_000_000) | acc]
+                 end)
+               end)
+
+      assert CrashLog.counts().crash >= 1
+      assert Enum.any?(File.ls!(dir), &String.starts_with?(&1, "memory"))
+    end
+
+    test "kills a game whose helper process grows" do
+      assert :memory =
+               run_stub(fn ->
+                 spawn_link(fn ->
+                   Enum.reduce(1..100_000, [], fn _, acc ->
+                     [:binary.copy(<<0>>, 10_000_000) | acc]
+                   end)
+                 end)
+
+                 Process.sleep(:infinity)
+               end)
+    end
+
+    test "kills a game that fills an ETS table" do
+      assert :memory =
+               run_stub(fn ->
+                 t = :ets.new(:fill, [:public])
+
+                 for i <- 1..100_000_000 do
+                   :ets.insert(t, {i, :binary.copy(<<1>>, 5_000_000)})
+                 end
+               end)
+    end
+
+    test "the batch carries on after a kill" do
+      assert :memory =
+               run_stub(fn ->
+                 Enum.reduce(1..100_000, [], fn _, a -> [:binary.copy(<<0>>, 10_000_000) | a] end)
+               end)
+
+      assert {:ok, _} = GameGuard.run(fn -> game(Random, 1) end)
+    end
   end
 end
