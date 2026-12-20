@@ -1,0 +1,262 @@
+# 100 Ornithopters, one card name per line.
+Blacksmith's Skill
+Enlightened Tutor
+Dawn's Truce
+Disenchant
+Leave
+Second Sunrise
+Faith's Reward
+Requisition Raid
+Open the Armory
+Practiced Offense
+Sevinne's Reclamation
+Deconstruction Hammer
+Collector's Cage
+Stormbeacon Blade
+Conclave Tribunal
+Sigarda's Aid
+All That Glitters
+Dawn of a New Age
+Sheltered by Ghosts
+Forge Anew
+Tempered Steel
+Tempest Technique
+Mantle of the Ancients
+Invasion of Gobakhan
+Abandoned Air Temple
+Windbrisk Heights
+Annul
+Banishing Knack
+Meeting of Minds
+Metallic Rebuke
+Mystical Tutor
+Repeal
+Retraction Helix
+Stubborn Denial
+Twisted Image
+Echoing Truth
+Familiar's Ruse
+Harmonized Crescendo
+Hurkyl's Recall
+Lofty Denial
+Negate
+Override
+Rebuild
+Winged Portent
+Paradoxical Outcome
+Sudden Substitution
+Thoughtcast
+Reverse Engineer
+Spirit Water Revival
+Tinker
+Mind's Desire
+Military Intelligence
+Proft's Eidetic Memory
+Intruder Alarm
+Culling the Weak
+Vampiric Tutor
+Village Rites
+Deadly Dispute
+Plumb the Forbidden
+Ad Nauseam
+Duress
+Echoing Return
+Inquisition of Kozilek
+Organ Harvest
+Thoughtseize
+Bankrupt in Blood
+Diabolic Intent
+Forever Young
+Pitiless Carnage
+Yawgmoth's Will
+Beseech the Mirror
+Minions' Murmurs
+Gix's Command
+Transmogrant's Crown
+Requiem Monolith
+Gate to Phyrexia
+No Rest for the Wicked
+The Meathook Massacre
+Decaying Soil
+Into the Pit
+Grave Pact
+Grave Venerations
+Jaws of Defeat
+Spymaster's Vault
+Volrath's Stronghold
+Daretti, Scrap Savant
+Dreadmaw's Ire
+Fists of Flame
+Untimely Malfunction
+Kazuul's Fury
+Valakut Awakening
+Impolite Entrance
+Meltdown
+Shattering Spree
+Echoing Ruin
+Haze of Rage
+Pyretic Charge
+Chainsaw
+Dowsing Device
+Embercleave
+Curse of Opulence
+Footfall Crater
+Weaponize the Monsters
+Bitter Reunion
+Connecting the Dots
+Goblin Bombardment
+Impact Tremors
+Pia's Revolution
+Shared Animosity
+Kyren Negotiations
+Berserk
+Silkguard
+Tamiyo's Safekeeping
+Trash the Town
+Vines of Vastwood
+Sundering Vitae
+Ruinous Intrusion
+Return of the Wildspeaker
+Glimpse of Nature
+Cathartic Parting
+Bala Ged Recovery
+Ozolith, the Shattered Spire
+Bone Sabres
+Bow of Nylea
+Rancor
+Assault Formation
+Earthcraft
+Innkeeper's Talent
+Song of Freyalise
+Court of Garenbrig
+Curse of Predation
+Fecundity
+Terrasymbiosis
+The Aesir Escape Valhalla
+Yavimaya Hollow
+Flooded Strand
+Polluted Delta
+Waterlogged Teachings
+Bloodstained Mire
+Wooded Foothills
+Horizon Canopy
+Strength of the Harvest
+Windswept Heath
+Marsh Flats
+Silent Clearing
+Fiery Islet
+Scalding Tarn
+Nurturing Peatland
+Revitalizing Repast
+Verdant Catacombs
+Arid Mesa
+Legion Leadership
+Sunbaked Canyon
+Misty Rainforest
+Waterlogged Grove
+Biomass Mutation
+Spara's Headquarters
+Raffine's Tower
+Xander's Lounge
+Ziatora's Proving Ground
+Jetmir's Garden
+Savai Triome
+Ketria Triome
+Indatha Triome
+Raugrin Triome
+Zagoth Triome
+Hindering Light
+Time Sieve
+Kessig Wolf Run
+Invigorating Hot Spring
+Gavony Township
+Rite of Harmony
+Aura Shards
+Humiliate
+Rite of Oblivion
+Quicksilver Dagger
+Immoral Bargain
+Bloodbond March
+Vraska, Golgari Queen
+Angelfire Ignition
+Sunforger
+Warleader's Call
+Showdown of the Skalds
+Repulsive Mutation
+Tamiyo, Collector of Tales
+Thunder of Unity
+Jeskai Ascendancy
+Ornithopter
+The Aetherspark
+Apostle's Blessing
+Tezzeret's Gambit
+Engineered Explosives
+Lotus Bloom
+Mox Opal
+Paradise Mantle
+Bloodforged Battle-Axe
+Colossus Hammer
+Heirloom Epic
+Skullclamp
+Springleaf Drum
+Strength-Testing Hammer
+Adaptive Omnitool
+Andúril, Narsil Reforged
+Cranial Plating
+Wrecking Ball Arm
+Ashnod's Altar
+Blasting Station
+Bontu's Monument
+Grafted Wargear
+Heirloom Blade
+Loxodon Warhammer
+Orcrist, Goblin-cleaver
+Phyrexian Altar
+Door of Destinies
+Hammer of Nazahn
+Krark-Clan Ironworks
+Mystic Forge
+Banner of Kinship
+Paradox Engine
+Thrumming Stone
+Chronicle of Victory
+Coveted Jewel
+Obelisk of Urd
+Meteor Sword
+Azorius Chancery
+Hallowed Fountain
+Meticulous Archive
+Dimir Aqueduct
+Undercity Sewers
+Watery Grave
+Blood Crypt
+Rakdos Carnarium
+Raucous Theater
+Commercial District
+Gruul Turf
+Stomping Ground
+Lush Portico
+Temple Garden
+Godless Shrine
+Orzhov Basilica
+Shadowy Backstreet
+Steam Vents
+Thundering Falls
+Overgrown Tomb
+Underground Mortuary
+Axgard Armory
+Boros Garrison
+Elegant Parlor
+Sacred Foundry
+Breeding Pool
+Hedge Maze
+Ancient Tomb
+Drannith Ruins
+Escape Tunnel
+Fomori Vault
+Gaea's Cradle
+Ghost Quarter
+Inventors' Fair
+Phyrexian Tower
+Three Tree City
+Tolarian Academy
