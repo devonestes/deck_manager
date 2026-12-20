@@ -1934,6 +1934,9 @@ defmodule Doppelgang.Resolution do
 
   defp amount(_s, spell, :x), do: spell.x || 0
 
+  defp amount(s, spell, {:happened_count, events}),
+    do: Doppelgang.Triggers.happened(s, events, spell.controller, nil)
+
   # 601.2d: a target's share of what was divided among the targets.
   defp amount(_s, spell, {:divided, _n, i}), do: Enum.at(spell.division || [], i) || 0
 

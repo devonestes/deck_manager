@@ -60,4 +60,22 @@ defmodule Doppelgang.OrnithoptersW1cTest do
     assert length(State.player(s, first).library) == library - 1
     assert List.last(State.player(s, first).library).id != card
   end
+
+  test "Spymaster's Vault connives for the creatures that died this turn" do
+    {s, first, second} = ready()
+    {mine, s} = put(s, first, "Grizzly Bears")
+    {theirs, s} = put(s, second, "Grizzly Bears")
+    s = lands(s, first, "Mountain", 1)
+    {bolt, s} = give(s, first, "Lightning Bolt")
+    {junk, s} = give(s, first, "Grizzly Bears")
+    s = s |> cast(bolt, [{:permanent, theirs}]) |> resolve()
+    refute on_battlefield?(s, theirs)
+    {vault, s} = put(s, first, "Spymaster's Vault")
+    s = lands(s, first, "Swamp", 1)
+    s = act!(s, {:activate, vault, 1})
+    s = s |> act!({:target, {:permanent, mine}}) |> pay() |> resolve()
+    assert %{kind: :discard, context: %{connive: ^mine}} = decision(s)
+    s = act!(s, {:discard, junk})
+    assert State.permanent(s, mine).counters == %{p1p1: 1}
+  end
 end
