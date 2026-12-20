@@ -48,3 +48,15 @@ Until end of turn, target creature gains "{T}: Return target nonland permanent t
 Hurkyl's Recall {1}{U}
 Instant
 Return all artifacts target player owns to their hand.
+
+Echoing Truth {1}{U}
+Instant
+Return target nonland permanent and all other permanents with the same name as that permanent to their owners' hands.
+
+Echoing Ruin {1}{R}
+Sorcery
+Destroy target artifact and all other artifacts with the same name as that artifact.
+
+Echoing Return {B}
+Sorcery
+Return target creature card and all other cards with the same name as that card from your graveyard to your hand.

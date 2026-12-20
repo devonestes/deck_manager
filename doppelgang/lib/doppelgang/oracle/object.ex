@@ -683,6 +683,19 @@ defmodule Doppelgang.Oracle.Object do
        ]),
        do: {:put_there_this_turn, rest}
 
+  # "All other permanents with the same name as that permanent": the object last targeted
+  # (`Doppelgang.Oracle` works out which).
+  defp qualifier([
+         {:word, "with"},
+         {:word, "the"},
+         {:word, "same"},
+         {:word, "name"},
+         {:word, "as"},
+         {:word, "that"},
+         _noun | rest
+       ]),
+       do: {{:same_name, :it}, rest}
+
   # The cards an instruction just before put into a graveyard (milled), as they are now.
   defp qualifier([{:word, "from"}, {:word, "among"}, {:word, "them"} | rest]),
     do: {:from_among, rest}
@@ -1081,6 +1094,9 @@ defmodule Doppelgang.Oracle.Object do
 
       [{:noun, :card}] when init == [] and filters == [:from_your_graveyard] ->
         {:ok, {:card_in_your_graveyard, :any}}
+
+      [{:noun, :card}] when init == [] and yours? ->
+        {:ok, {:card_in_your_graveyard, :any, filters -- [:from_your_graveyard]}}
 
       # "Target artifact creature": a creature that's also of that type.
       [{:type, type}, {:type, :creature}]

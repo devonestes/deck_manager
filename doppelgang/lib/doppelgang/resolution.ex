@@ -4228,7 +4228,7 @@ defmodule Doppelgang.Resolution do
   # later); damage is dealt to all of them at once (120.3), the rest done to each in turn
   # within the one instruction (608.2c; 101.4 for choices, which these don't need).
   defp apply_effect(s, {:each, requirement, actions}, spell, nil) do
-    objects = each_object(s, with_targets(requirement, spell), spell)
+    objects = each_object(s, with_targets(requirement, spell, s), spell)
 
     case actions do
       [{:damage, n, :each}] ->
@@ -5026,20 +5026,35 @@ defmodule Doppelgang.Resolution do
     do: for(o <- every(s, requirement, spell), do: {:permanent, o.id})
 
   # "Creatures target player controls": the player chosen for that target.
-  defp with_targets({:any_of, requirements}, spell),
-    do: {:any_of, Enum.map(requirements, &with_targets(&1, spell))}
+  defp with_targets({:any_of, requirements}, spell, s),
+    do: {:any_of, Enum.map(requirements, &with_targets(&1, spell, s))}
 
-  defp with_targets({kind, filters}, spell) when kind in [:creature, :permanent] do
-    filters =
-      Enum.map(filters, fn
-        {who, {:target, i}} when who in [:controller, :owner] -> {who, Enum.at(spell.targets, i)}
-        filter -> filter
-      end)
+  defp with_targets({kind, filters}, spell, s) when is_list(filters),
+    do: {kind, target_filters(filters, spell, s)}
 
-    {kind, filters}
+  defp with_targets({zone, types, filters}, spell, s) when is_list(filters),
+    do: {zone, types, target_filters(filters, spell, s)}
+
+  defp with_targets(requirement, _spell, _s), do: requirement
+
+  defp target_filters(filters, spell, s) do
+    Enum.map(filters, fn
+      {who, {:target, i}} when who in [:controller, :owner] -> {who, Enum.at(spell.targets, i)}
+      {:named, {:target, i}} -> {:named, target_name(s, Enum.at(spell.targets, i))}
+      filter -> filter
+    end)
   end
 
-  defp with_targets(requirement, _spell), do: requirement
+  # The name of a targeted permanent (as it last existed, if it has left) or card.
+  defp target_name(s, {:permanent, id}),
+    do: (State.permanent(s, id) || Map.get(s.last_known, id) || %{card: %{name: nil}}).card.name
+
+  defp target_name(s, {:card, id}) do
+    found = for p <- s.order, o <- State.player(s, p).graveyard, o.id == id, do: o.card.name
+    List.first(found)
+  end
+
+  defp target_name(_s, _target), do: nil
 
   defp every(s, requirement, spell) do
     source = spell.ability && spell.ability.source

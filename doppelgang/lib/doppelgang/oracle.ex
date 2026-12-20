@@ -7125,6 +7125,18 @@ defmodule Doppelgang.Oracle do
 
   defp acted_on({:ref, :those}, ctx, _text), do: {:all, ctx.those, ctx}
 
+  # The target and every other object with its name, as the one set of the verb.
+  defp acted_on({:namesakes, target, %Object{qualifiers: qualifiers} = others}, ctx, text) do
+    with {:ok, i, ctx} when is_integer(i) <- acted_on(target, ctx, text) do
+      qualifiers =
+        for q <- qualifiers, do: if(q == {:same_name, :it}, do: {:named, {:target, i}}, else: q)
+
+      acted_on(%{others | qualifiers: qualifiers}, ctx, text)
+    else
+      _ -> :error
+    end
+  end
+
   defp acted_on(%Object{determiner: :a} = object, _ctx, _text) do
     case Object.requirement(object) do
       {:ok, requirement} -> {:chosen, requirement}

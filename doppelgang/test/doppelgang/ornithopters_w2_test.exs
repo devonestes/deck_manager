@@ -158,4 +158,65 @@ defmodule Doppelgang.OrnithoptersW2Test do
       assert length(State.hand(s, second)) >= 2
     end
   end
+
+  describe "an object and all others with its name" do
+    test "Echoing Truth returns the target and its namesakes, nothing else" do
+      {s, first, second} = start()
+      s = lands(s, first, "Island", 2)
+      {a, s} = put(s, second, "Grizzly Bears")
+      {b, s} = put(s, second, "Grizzly Bears")
+      {c, s} = put(s, first, "Grizzly Bears")
+      {other, s} = put(s, second, "Grim Bauble")
+      {truth, s} = give(s, first, "Echoing Truth")
+      s = s |> main(first) |> act!({:cast, truth}) |> act!({:target, {:permanent, a}}) |> pay()
+      s = resolve(s)
+      for id <- [a, b, c], do: refute(on_battlefield?(s, id))
+      assert on_battlefield?(s, other)
+      assert length(State.hand(s, second)) >= 2
+    end
+
+    test "Echoing Ruin destroys the artifact and its namesakes" do
+      {s, first, second} = start()
+      s = lands(s, first, "Mountain", 2)
+      {a, s} = put(s, second, "Grim Bauble")
+      {b, s} = put(s, first, "Grim Bauble")
+      {other, s} = put(s, second, "Mind Stone")
+      {ruin, s} = give(s, first, "Echoing Ruin")
+      s = s |> main(first) |> act!({:cast, ruin}) |> act!({:target, {:permanent, a}}) |> pay()
+      s = resolve(s)
+      refute on_battlefield?(s, a)
+      refute on_battlefield?(s, b)
+      assert on_battlefield?(s, other)
+    end
+
+    test "Echoing Return takes the creature card and its namesakes from the graveyard" do
+      {s, first, _} = start()
+      s = lands(s, first, "Swamp", 1)
+      {_, s} = bury(s, first, "Grizzly Bears")
+      {_, s} = bury(s, first, "Grizzly Bears")
+      {_, s} = bury(s, first, "Savannah Lions")
+      {ret, s} = give(s, first, "Echoing Return")
+
+      [bear | _] =
+        for o <- State.player(s, first).graveyard, o.card.name == "Grizzly Bears", do: o
+
+      s = s |> main(first) |> act!({:cast, ret}) |> act!({:target, {:card, bear.id}}) |> pay()
+      s = resolve(s)
+      hand = for o <- State.hand(s, first), do: o.card.name
+      assert Enum.count(hand, &(&1 == "Grizzly Bears")) == 2
+      assert Enum.sort(graveyard(s, first)) == ["Echoing Return", "Savannah Lions"]
+    end
+  end
+
+  defp bury(s, p, name) do
+    object = %Doppelgang.Object{
+      id: s.next_id,
+      card: Doppelgang.Card.get(name),
+      owner: p,
+      controller: p
+    }
+
+    s = State.update_player(s, p, &%{&1 | graveyard: [object | &1.graveyard]})
+    {object.id, %{s | next_id: s.next_id + 1}}
+  end
 end

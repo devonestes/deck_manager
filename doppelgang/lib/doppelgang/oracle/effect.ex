@@ -215,7 +215,7 @@ defmodule Doppelgang.Oracle.Effect do
   # 610.3: "exile target creature until ~ leaves the battlefield". 118.12: "counter target
   # spell unless its controller pays {3}".
   defp effect([{:word, verb} | rest]) when is_map_key(@imperatives, verb) do
-    with {:ok, object, rest} <- object(rest) do
+    with {:ok, object, rest} <- object_and_namesakes(rest) do
       effect = %__MODULE__{verb: @imperatives[verb], object: object}
 
       case rest do
@@ -382,7 +382,7 @@ defmodule Doppelgang.Oracle.Effect do
   end
 
   defp effect([{:word, "return"} | rest]) do
-    with {:ok, object, [{:word, "to"} | rest]} <- object(rest),
+    with {:ok, object, [{:word, "to"} | rest]} <- object_and_namesakes(rest),
          {:ok, to, rest} <- destination(rest),
          do: {:ok, %__MODULE__{verb: :return, object: object, to: to}, rest}
   end
@@ -1208,6 +1208,33 @@ defmodule Doppelgang.Oracle.Effect do
   defp recipient(tokens), do: object(tokens)
 
   ## Objects
+
+  # "Target artifact and all other artifacts with the same name as that artifact": the
+  # target, then every other object with its name (`{:namesakes, target, others}`).
+  # The zone said after both ("target creature card and all other cards with the same name
+  # from your graveyard") is the target's too.
+  defp same_zone(%Object{qualifiers: qualifiers} = object, others) do
+    zones = Enum.filter(others, &(&1 in [:from_your_graveyard, :from_a_graveyard]))
+    %{object | qualifiers: qualifiers ++ (zones -- qualifiers)}
+  end
+
+  defp object_and_namesakes(tokens) do
+    with {:ok, object, rest} <- object(tokens) do
+      case rest do
+        [{:word, "and"}, {:word, "all"}, {:word, "other"} | more] ->
+          with {:ok, %Object{qualifiers: qualifiers} = others, rest} <-
+                 Object.parse([{:word, "all"} | more]),
+               true <- {:same_name, :it} in qualifiers,
+               do:
+                 {:ok, {:namesakes, same_zone(object, qualifiers), %{others | other: false}},
+                  rest},
+               else: (_ -> :error)
+
+        _ ->
+          {:ok, object, rest}
+      end
+    end
+  end
 
   defp object([:self | rest]), do: {:ok, {:ref, :self}, rest}
   defp object([:granter | rest]), do: {:ok, {:ref, :granter}, rest}
