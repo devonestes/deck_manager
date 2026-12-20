@@ -210,4 +210,31 @@ defmodule Doppelgang.OrnithoptersW3bTest do
       assert on_battlefield?(s, big)
     end
   end
+
+  describe "Decaying Soil" do
+    test "exiles a card from your graveyard at your upkeep" do
+      {s, first, _} = start()
+      {_, s} = put(s, first, "Decaying Soil")
+      {card, s} = in_graveyard(s, first, "Grizzly Bears")
+      s = pass_until(s, &(&1.turn == 3 and &1.step == :upkeep and &1.stack != []))
+      s = resolve(s)
+      s = if decision(s).kind == :graveyard_take, do: act!(s, {:take, [card]}), else: s
+      graveyard_ids = for o <- State.player(s, first).graveyard, do: o.id
+      refute card in graveyard_ids
+      assert Enum.any?(State.player(s, first).exile, &(&1.card.name == "Grizzly Bears"))
+    end
+
+    test "with threshold, a creature of yours that dies comes back to hand for {1}" do
+      {s, first, _} = start()
+      s = lands(s, first, "Swamp", 4)
+      {_, s} = put(s, first, "Decaying Soil")
+      s = Enum.reduce(1..6, s, fn _, s -> elem(in_graveyard(s, first, "Plains"), 1) end)
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {murder, s} = give(s, first, "Murder")
+      s = s |> main(first) |> cast(murder, [{:permanent, bears}]) |> resolve()
+      s = act!(s, :yes)
+      s = pay(s) |> resolve()
+      assert Enum.any?(State.player(s, first).hand, &(&1.card.name == "Grizzly Bears"))
+    end
+  end
 end

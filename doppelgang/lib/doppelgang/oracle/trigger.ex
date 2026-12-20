@@ -509,14 +509,14 @@ defmodule Doppelgang.Oracle.Trigger do
          {:word, w},
          {:word, "put"},
          {:word, "into"},
-         {:word, "a"},
+         {:word, whose},
          {:word, "graveyard"},
          {:word, "from"},
          {:word, "the"},
          {:word, "battlefield"} | rest
        ])
-       when w in ["is", "are"],
-       do: {:ok, :put_into_graveyard, rest}
+       when w in ["is", "are"] and whose in ["a", "your"],
+       do: {:ok, if(whose == "a", do: :put_into_graveyard, else: :put_into_your_graveyard), rest}
 
   defp verb([
          {:word, w},
@@ -774,6 +774,15 @@ defmodule Doppelgang.Oracle.Trigger do
   defp events(:self, verb) do
     with {:ok, event, opts} <- object_event(verb), do: {:ok, [{event, :self, opts}]}
   end
+
+  # "Whenever a nontoken creature is put into your graveyard from the battlefield": one you
+  # own (400.3).
+  defp events({:object, %Object{} = object}, :put_into_your_graveyard),
+    do:
+      events(
+        {:object, %{object | qualifiers: object.qualifiers ++ [{:owner, :you}]}},
+        :put_into_graveyard
+      )
 
   # "Whenever this creature or another creature you control dies": this one's own event and
   # the other's (603.10a: both look back in time).

@@ -3091,7 +3091,7 @@ defmodule Doppelgang.Oracle do
   # A line of several static abilities, "As long as ..., ~ gets +1/+1. ~ gets an additional
   # +5/+5 as long as ...": each sentence one.
   defp static_ability(line) do
-    case String.split(line, ~r/(?<=\.) (?=[A-Z~])/) do
+    case outside_quotes(String.split(line, ~r/(?<=\.) (?=[A-Z~])/)) do
       [_] ->
         static_sentence(line)
 
@@ -3101,14 +3101,39 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # Sentences cut apart inside a quoted ability are one again.
+  defp outside_quotes(sentences) do
+    sentences
+    |> Enum.reduce([], fn sentence, acc ->
+      case acc do
+        [open | done] ->
+          if odd_quotes?(open),
+            do: [open <> " " <> sentence | done],
+            else: [sentence, open | done]
+
+        [] ->
+          [sentence]
+      end
+    end)
+    |> Enum.reverse()
+  end
+
+  defp odd_quotes?(text),
+    do: text |> String.graphemes() |> Enum.count(&(&1 == "\"")) |> rem(2) == 1
+
   defp static_sentence(line) do
     # "As long as [condition], ~ gets ..." reads like "~ gets ... as long as [condition]".
     line =
-      case Regex.run(~r/^As long as ([^,]+), (.+)\.$/, line) do
+      case Regex.run(~r/^As long as ([^,]+), (.+?)\.("?)$/, line) do
         # "As long as ~ has two or more counters on it, it has ...": ~.
-        [_, "~ " <> _ = condition, "it " <> rest] -> "~ #{rest} as long as #{condition}."
-        [_, condition, rest] -> "#{rest} as long as #{condition}."
-        nil -> line
+        [_, "~ " <> _ = condition, "it " <> rest, quote] ->
+          "~ #{rest}#{closing(quote)} as long as #{condition}."
+
+        [_, condition, rest, quote] ->
+          "#{rest}#{closing(quote)} as long as #{condition}."
+
+        nil ->
+          line
       end
 
     {during, rest} =
@@ -3137,6 +3162,10 @@ defmodule Doppelgang.Oracle do
         static_ability_of(line, during, rest)
     end
   end
+
+  # A quoted ability's end, which the "as long as" clause after it comes after.
+  defp closing(""), do: ""
+  defp closing(quote), do: "." <> quote
 
   defp static_ability_of(line, during, rest) do
     # "~ can't attack or block unless there are four or more card types among cards in your
@@ -6707,6 +6736,11 @@ defmodule Doppelgang.Oracle do
 
       {:all, requirement, ctx} when verb not in [:counter, :tap_or_untap] ->
         each(ctx, requirement, [{verb, :each}])
+
+      # "Exile a card from your graveyard": chosen as it resolves.
+      {:chosen, {zone, _} = requirement}
+      when verb == :exile and zone in [:card_in_a_graveyard, :card_in_your_graveyard] ->
+        emit(ctx, {:put_chosen, requirement, {1, 1}, :exile})
 
       # Peregrine Drake: "untap up to five lands", chosen as it resolves.
       {:count, {0, n}, {:permanent, [{:types, [:land]}]}, ctx} when verb == :untap ->

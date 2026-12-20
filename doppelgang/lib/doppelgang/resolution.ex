@@ -1054,6 +1054,10 @@ defmodule Doppelgang.Resolution do
               do: State.event(s, {:return_from_graveyard, owner, object.card.name}),
               else: s
 
+          :exile ->
+            {object, s} = State.move(s, owner, zone, card, :exile)
+            State.event(s, {:exile_from_graveyard, owner, object.card.name})
+
           to when to in [:battlefield, :battlefield_tapped] ->
             {o, s} = State.move(s, owner, zone, card, :battlefield)
             o = %{o | controller: p}

@@ -40,3 +40,8 @@ Choose two —
 • Destroy each creature with power 2 or less.
 • Return up to two creature cards from your graveyard to your hand.
 • Each opponent sacrifices a creature with the greatest power among creatures they control.
+
+Decaying Soil {1}{B}{B}
+Enchantment
+At the beginning of your upkeep, exile a card from your graveyard.
+Threshold — As long as there are seven or more cards in your graveyard, this enchantment has "Whenever a nontoken creature is put into your graveyard from the battlefield, you may pay {1}. If you do, return that card to your hand."
