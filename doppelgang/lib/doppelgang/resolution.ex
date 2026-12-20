@@ -2250,6 +2250,7 @@ defmodule Doppelgang.Resolution do
   end
 
   defp off_stack(%Object{flashback: true}), do: :exile
+  defp off_stack(%Object{cast_with: :aftermath}), do: :exile
   defp off_stack(_spell), do: :graveyard
 
   # 701.14a-b: each deals damage equal to its power to the other; if either is no longer a
@@ -2967,6 +2968,8 @@ defmodule Doppelgang.Resolution do
   # 701.9b: a player told to discard chooses the cards; with an empty hand nothing happens.
   # "Discard up to two cards": as many as they choose, up to two.
   defp apply_effect(s, {:discard, {min, max}, _}, spell, {:player, p}) do
+    max = if max == :any, do: length(State.hand(s, p)), else: max
+
     if State.hand(s, p) == [],
       do: State.update_spell(s, spell.id, &%{&1 | x: 0}),
       else: {:choice, {:discard, p, {min, max}, :any, 0}}

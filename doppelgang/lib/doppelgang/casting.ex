@@ -174,6 +174,15 @@ defmodule Doppelgang.Casting do
           s.turn <= turn,
           do: {object, kind}
 
+    # 702.127a: an aftermath face is cast only from a graveyard (the card's owner's).
+    aftermath =
+      for object <- State.player(s, p).graveyard,
+          {:aftermath, name} <- [object.card.spell_face],
+          face = Card.get(name),
+          timely?(s, p, face),
+          castable?(s, p, %{object | card: face}, :normal),
+          do: {:cast_with, object.id, :aftermath}
+
     faces =
       for {object, as} <- Enum.map(State.hand(s, p), &{&1, nil}) ++ from_graveyard_as,
           {kind, name} <- [object.card.spell_face],
@@ -212,7 +221,7 @@ defmodule Doppelgang.Casting do
       flashback ++
       free ++
       alternative ++
-      from_graveyard ++ permitted ++ from_exile ++ from_exile_permitted ++ faces ++ prepared
+      from_graveyard ++ permitted ++ from_exile ++ from_exile_permitted ++ faces ++ aftermath ++ prepared
   end
 
   # 715.4: a card on an adventure may be cast from exile whenever it could be otherwise.
@@ -640,7 +649,7 @@ defmodule Doppelgang.Casting do
 
   # An Adventure, an Omen or a prepared spell (the card being its spell face), and a card
   # cast from exile after its Adventure: for its mana cost.
-  def costs(card, method) when method in [:adventure, :omen, :prepared, :on_adventure],
+  def costs(card, method) when method in [:adventure, :omen, :aftermath, :prepared, :on_adventure],
     do: costs(card, :normal)
 
   # 702.138a: escape, an alternative cost from the graveyard.

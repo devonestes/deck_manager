@@ -251,6 +251,9 @@ defmodule Doppelgang.Oracle do
             colours = Map.get(card, :colours) || colours_of(card.mana_cost)
             {Map.put(card, :back, face.name), Map.put(face, :colours, colours)}
 
+          Map.get(face, :aftermath, false) ->
+            {Map.put(card, :spell_face, {:aftermath, face.name}), face}
+
           :adventure in face.subtypes ->
             {Map.put(card, :spell_face, {:adventure, face.name}), face}
 
@@ -2091,6 +2094,10 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^Reinforce (X|\d+)—((?:\{[^}]+\})+)$/, line) ->
         [_, n, cost] = match
         line("#{cost}, Discard ~: Put #{n} +1/+1 counters on target creature.", spell?, acc)
+
+      # 702.127a: aftermath, the face may be cast only from a graveyard, and is exiled then.
+      Regex.match?(~r/^Aftermath(?: \(|$)/, line) ->
+        {Map.put(card, :aftermath, true), spell_text, tokens}
 
       # 702.34a: flashback, casting the card from the graveyard for another cost.
       match = Regex.run(~r/^Flashback(?: |—)(.+?)\.?$/, line) ->

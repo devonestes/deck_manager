@@ -385,6 +385,7 @@ defmodule Doppelgang.Card do
     graveyard_abilities: [],
     graveyard_triggers: [],
     flashback: nil,
+    aftermath: false,
     enchant: nil,
     static: nil,
     ward: nil,

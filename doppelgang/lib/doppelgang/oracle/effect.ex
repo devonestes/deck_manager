@@ -860,9 +860,11 @@ defmodule Doppelgang.Oracle.Effect do
 
   defp player_predicate(_subject, _verb, _rest), do: :error
 
-  # How many cards: "a card", "two cards", "up to two cards" (`{min, max}`, read by
+  # How many cards: "a card", "two cards", "up to two cards", "any number of cards" (`{min, max}`, max :any; read by
   # `Doppelgang.Oracle.Object`), "X cards", "that many cards".
   defp cards(tokens) do
+    any_number? = match?([{:word, "any"}, {:word, "number"} | _], tokens)
+
     case Object.parse(tokens) do
       {:ok, %Object{nouns: [[{:noun, :card}]], adjectives: [], qualifiers: [], other: false} = o,
        rest} ->
@@ -870,6 +872,7 @@ defmodule Doppelgang.Oracle.Effect do
           %{determiner: :a} -> {:ok, 1, rest}
           %{determiner: :count, count: {n, n}} -> {:ok, n, rest}
           %{determiner: :count, count: {min, max}} when is_integer(max) -> {:ok, {min, max}, rest}
+          %{determiner: :count, count: {0, :any}} when any_number? -> {:ok, {0, :any}, rest}
           _ -> card_amount(tokens)
         end
 

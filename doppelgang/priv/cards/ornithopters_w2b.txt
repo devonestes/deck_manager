@@ -1,0 +1,8 @@
+Leave {1}{W}
+Instant
+Return any number of target permanents you own to your hand.
+//
+Chance {3}{R}
+Sorcery
+Aftermath (Cast this spell only from your graveyard. Then exile it.)
+Discard any number of cards, then draw that many cards.
