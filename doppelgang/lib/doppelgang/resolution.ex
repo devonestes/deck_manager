@@ -1647,6 +1647,9 @@ defmodule Doppelgang.Resolution do
         :event_player ->
           spell.ability.player
 
+        :subject_controller ->
+          controller_of(s, spell.ability.subject)
+
         i when is_integer(i) ->
           with {:player, q} <- Enum.at(spell.targets, i), do: q, else: (_ -> nil)
       end
@@ -2412,6 +2415,13 @@ defmodule Doppelgang.Resolution do
           _ ->
             opponent = Enum.find(s.order, &(&1 != spell.controller))
             apply_effect(s, effect, spell, {:player, opponent})
+        end
+
+      # The controller of the object that triggered the ability, as it last existed.
+      :subject_controller ->
+        case controller_of(s, spell.ability.subject) do
+          nil -> s
+          p -> apply_effect(s, effect, spell, {:player, p})
         end
 
       # The player the triggering event was by ("that spell's controller").

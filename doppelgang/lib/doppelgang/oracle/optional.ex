@@ -4,7 +4,8 @@ defmodule Doppelgang.Oracle.Optional do
   triggered ability), with what follows it in the next sentences, over the
   tokens of `Doppelgang.Oracle.Lexer`:
 
-      optional  := ("you" | "any opponent") "may" action [follow-up]
+      optional  := ("you" | "any opponent" | "that creature's controller" | "its controller")
+                   "may" action [follow-up]
       action    := "pay" cost ["if" condition] | "sacrifice" object
                  | "discard a" type "card"
                  | "remove a" counter "from each of" N objects
@@ -54,6 +55,12 @@ defmodule Doppelgang.Oracle.Optional do
   @spec read([String.t()]) :: {:ok, t(), [String.t()]} | :error
   def read(["you may " <> text | rest]), do: read(:you, text, rest)
   def read(["any opponent may " <> text | rest]), do: read(:opponent, text, rest)
+
+  # "That creature's controller may draw a card": the controller of what triggered it.
+  def read(["that creature's controller may " <> text | rest]),
+    do: read(:subject_controller, text, rest)
+
+  def read(["its controller may " <> text | rest]), do: read(:subject_controller, text, rest)
   def read(_sentences), do: :error
 
   defp read(who, text, rest) do

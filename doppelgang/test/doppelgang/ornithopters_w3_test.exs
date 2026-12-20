@@ -162,4 +162,22 @@ defmodule Doppelgang.OrnithoptersW3Test do
       assert life(s, second) == 19
     end
   end
+
+  describe "the controller of the creature that died" do
+    test "Fecundity lets that creature's controller draw, whoever controls Fecundity" do
+      {s, first, second} = start()
+      s = lands(s, first, "Swamp", 3)
+      {_, s} = put(s, first, "Fecundity")
+      {theirs, s} = put(s, second, "Grizzly Bears")
+      {murder, s} = give(s, first, "Murder")
+      s = main(s, first)
+      held = {length(State.player(s, first).hand) - 1, length(State.player(s, second).hand)}
+      s = s |> cast(murder, [{:permanent, theirs}]) |> resolve()
+      assert %{kind: :may, player: ^second} = decision(s)
+      s = s |> act!(:yes) |> resolve()
+
+      assert {length(State.player(s, first).hand), length(State.player(s, second).hand)} ==
+               {elem(held, 0), elem(held, 1) + 1}
+    end
+  end
 end

@@ -3649,6 +3649,7 @@ defmodule Doppelgang.Oracle do
       effects: [],
       tokens: %{},
       subject: :you,
+      actor: :you,
       player: nil,
       it: nil,
       paid: false,
@@ -3972,10 +3973,14 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  defp sentences(["any opponent may " <> _ | _] = all, ctx) do
-    {:ok, optional, after_it} = Optional.read(all)
-    sentences(after_it, optional(optional, ctx))
-  end
+  defp sentences([<<"any opponent may ", _::binary>> | _] = all, ctx),
+    do: sentences_optional(all, ctx)
+
+  defp sentences([<<"that creature's controller may ", _::binary>> | _] = all, ctx),
+    do: sentences_optional(all, ctx)
+
+  defp sentences([<<"its controller may ", _::binary>> | _] = all, ctx),
+    do: sentences_optional(all, ctx)
 
   # "Look at the top four cards of your library. Put one of them into your hand and the
   # rest ...", or "You may reveal a land card from among them and put it into your hand.
@@ -4647,7 +4652,7 @@ defmodule Doppelgang.Oracle do
     do: sentences_plain([sentence | rest], ctx)
 
   defp sentences_plain([sentence | rest], ctx) do
-    ctx = %{ctx | subject: :you}
+    ctx = %{ctx | subject: ctx.actor}
 
     ctx =
       case sentence(sentence, ctx) do
@@ -5115,7 +5120,10 @@ defmodule Doppelgang.Oracle do
 
   defp optional(%Optional{} = optional, ctx) do
     outer = ctx.effects
-    {action, ctx} = optional_action(optional.action, %{ctx | effects: []})
+    # What they choose to do is done by them: "its controller may draw a card".
+    actor_before = ctx.actor
+    actor = if optional.who == :subject_controller, do: :subject_controller, else: ctx.actor
+    {action, ctx} = optional_action(optional.action, %{ctx | effects: [], actor: actor})
 
     {then, ctx} =
       cond do
@@ -5145,7 +5153,16 @@ defmodule Doppelgang.Oracle do
           {inner.effects, inner}
       end
 
-    %{ctx | effects: outer ++ [{:may, optional.who, action, then, otherwise}]}
+    %{
+      ctx
+      | effects: outer ++ [{:may, optional.who, action, then, otherwise}],
+        actor: actor_before
+    }
+  end
+
+  defp sentences_optional(all, ctx) do
+    {:ok, optional, after_it} = Optional.read(all)
+    sentences(after_it, optional(optional, ctx))
   end
 
   # 107.3: "you may pay {X}" with nothing saying what X is: {1} as many times as they choose,
@@ -7040,6 +7057,14 @@ defmodule Doppelgang.Oracle do
 
   defp who({:ref, :that_player}, ctx, _text),
     do: {:ok, ctx.player, %{ctx | subject: ctx.player}}
+
+  # The controller of what an effect before acted on, or of the object that triggered the
+  # ability.
+  defp who({:ref, :its_controller}, %{it: it} = ctx, _text) when is_integer(it),
+    do: {:ok, {:controller_of, it}, %{ctx | subject: {:controller_of, it}}}
+
+  defp who({:ref, :its_controller}, ctx, _text),
+    do: {:ok, :subject_controller, %{ctx | subject: :subject_controller}}
 
   # The player the triggering event was by ("that source's controller").
   defp who({:ref, :event_player}, ctx, _text),
