@@ -30,3 +30,9 @@ When this Equipment enters, it deals 3 damage to up to one target creature.
 Whenever one or more creatures die, put a rev counter on this Equipment.
 Equipped creature gets +X/+0, where X is the number of rev counters on this Equipment.
 Equip {3}
+
+Grafted Wargear {3}
+Artifact — Equipment
+Equipped creature gets +3/+2.
+Whenever this Equipment becomes unattached from a permanent, sacrifice that permanent.
+Equip {0} ({0}: Attach to target creature you control. Equip only as a sorcery.)

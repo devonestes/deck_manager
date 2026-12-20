@@ -1905,6 +1905,8 @@ defmodule Doppelgang.Casting do
   """
   def continue(s, p, id, [], cost) do
     {s, cost} = reduce_for_targets(s, p, id, cost)
+    # {0} is a cost of nothing to pay (118.5), though it's still a cost to meet.
+    cost = Enum.reject(cost, &(&1 == 0))
     s = Activation.pay_other_costs(s, id)
 
     if cost == [] do

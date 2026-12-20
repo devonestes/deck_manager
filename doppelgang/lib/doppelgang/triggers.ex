@@ -451,6 +451,10 @@ defmodule Doppelgang.Triggers do
       blocker = Map.get(occurrence.info, :blocker) ->
         Map.put(a, :subject, blocker)
 
+      # "Whenever this Equipment becomes unattached from a permanent, ... that permanent".
+      host = Map.get(occurrence.info, :host) ->
+        Map.put(a, :subject, host)
+
       occurrence.id != nil ->
         Map.put(a, :subject, occurrence.id)
 
@@ -707,6 +711,13 @@ defmodule Doppelgang.Triggers do
     case State.permanent(s, id) do
       nil -> []
       o -> [occurrence([:becomes_tapped], o, %{})]
+    end
+  end
+
+  defp occurrences(s, {:becomes_unattached, id, host}) do
+    case State.permanent(s, id) do
+      nil -> []
+      o -> [occurrence([:becomes_unattached], o, %{host: host})]
     end
   end
 

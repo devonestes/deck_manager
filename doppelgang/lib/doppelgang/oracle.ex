@@ -3301,6 +3301,7 @@ defmodule Doppelgang.Oracle do
     it =
       case {event, subject, opts} do
         {e, :self, _} when e in [:dies, :put_into_graveyard] -> %{it: :source_card}
+        {:becomes_unattached, :self, _} -> %{it: :subject}
         {_, :self, _} -> %{}
         {:discard, _, opts} when not is_map_key(opts, :batch) -> %{it: :subject_card}
         {_, s, _} when s in [:you, :opponent, :player] -> %{}

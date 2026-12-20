@@ -51,7 +51,8 @@ defmodule Doppelgang.Oracle.Trigger do
 
     * `event`: `:enters`, `:dies`, `:attacks`, `:trains`, `:blocks`, `:becomes_blocked`,
       `:blocked_by` (opts `blocker:`, its blocker's requirement), `:tempted`,
-      `:becomes_tapped`, `:becomes_untapped`, `:becomes_target`, `:leaves`, `:put_into_graveyard`, `:exiled`,
+      `:becomes_tapped`, `:becomes_untapped`, `:becomes_unattached` (from a permanent, which
+      the ability's subject then is), `:becomes_target`, `:leaves`, `:put_into_graveyard`, `:exiled`,
       `:dealt_damage`,
       `:deals_damage`, `:counters_put`, `:exploits`, `:sacrifice`, `:cast`,
       `:cycle`, `:draw`, `:conjure` or `:discard`
@@ -102,7 +103,7 @@ defmodule Doppelgang.Oracle.Trigger do
                  |> Enum.map(fn {text, condition} -> {Lexer.lex(text), condition} end)
 
   @object_verbs [:dies, :attacks, :blocks, :becomes_blocked, :becomes_tapped, :leaves] ++
-                  [:becomes_untapped] ++
+                  [:becomes_untapped, :becomes_unattached] ++
                   [:put_into_graveyard, :trains, :exiled]
 
   @doc "The trigger events `text` (or tokens) names, all of it, or :error."
@@ -495,6 +496,16 @@ defmodule Doppelgang.Oracle.Trigger do
          {:ok,
           %{"blocked" => :becomes_blocked, "tapped" => :becomes_tapped}[state] ||
             :becomes_untapped, rest}
+
+  defp verb([
+         {:word, w},
+         {:word, "unattached"},
+         {:word, "from"},
+         {:word, "a"},
+         {:noun, :permanent} | rest
+       ])
+       when w in ["becomes", "become"],
+       do: {:ok, :becomes_unattached, rest}
 
   defp verb([{:word, w}, {:word, "the"}, {:word, "battlefield"} | rest])
        when w in ["leaves", "leave"],

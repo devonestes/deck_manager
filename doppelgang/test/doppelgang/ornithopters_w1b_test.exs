@@ -130,4 +130,17 @@ defmodule Doppelgang.OrnithoptersW1bTest do
     |> pay()
     |> resolve()
   end
+
+  test "Grafted Wargear sacrifices the creature it's moved off of" do
+    {s, first, _} = ready()
+    {gear, s} = put(s, first, "Grafted Wargear")
+    {bears, s} = put(s, first, "Grizzly Bears")
+    {elf, s} = put(s, first, "Llanowar Elves")
+    s = equip!(s, gear, bears)
+    assert on_battlefield?(s, bears)
+    s = equip!(s, gear, elf)
+    refute on_battlefield?(s, bears)
+    assert State.permanent(s, gear).attached_to == elf
+    assert Characteristics.power(s, State.permanent(s, elf)) == 4
+  end
 end

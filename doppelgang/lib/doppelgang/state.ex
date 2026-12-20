@@ -775,9 +775,15 @@ defmodule Doppelgang.State do
   nil). 702.151b: an Equipment with reconfigure isn't a creature while attached.
   """
   def set_attached(s, id, host) do
-    update_permanent(s, id, fn o ->
-      %{o | attached_to: host, card: Card.reconfigured(o.card, host != nil)}
-    end)
+    was = match?(%{attached_to: was} when was != nil and was != host, permanent(s, id))
+    old = was && permanent(s, id).attached_to
+
+    s =
+      update_permanent(s, id, fn o ->
+        %{o | attached_to: host, card: Card.reconfigured(o.card, host != nil)}
+      end)
+
+    if was, do: event(s, {:becomes_unattached, id, old}), else: s
   end
 
   # "For each Angel you already control": those on the battlefield as it enters.
