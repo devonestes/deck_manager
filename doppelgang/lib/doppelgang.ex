@@ -46,7 +46,7 @@ defmodule Doppelgang do
   drawing from an empty library.
   """
 
-  alias Doppelgang.{Decision, Rules, State, View}
+  alias Doppelgang.{Decision, Resolution, Rules, State, View}
 
   @type player :: non_neg_integer
 
@@ -81,12 +81,22 @@ defmodule Doppelgang do
       nil ->
         {:error, :game_over}
 
-      %Decision{options: options} ->
-        if action in options,
-          do: {:ok, Rules.apply(%{state | moment: state.moment + 1}, action)},
+      %Decision{options: options} = decision ->
+        if legal?(decision, action, options),
+          do: {:ok, Rules.apply(acted(state, action), action)},
           else: {:error, {:illegal, action}}
     end
   end
+
+  # A scry or surveil can arrange its cards more ways than are worth listing.
+  defp legal?(%Decision{kind: kind, context: %{cards: cards}}, {kind, top, bottom}, _options)
+       when kind in [:scry, :surveil],
+       do: is_list(top) and is_list(bottom) and Resolution.arranged?(cards, top, bottom)
+
+  defp legal?(_decision, action, options), do: action in options
+
+  defp acted(state, :pass), do: %{state | moment: state.moment + 1}
+  defp acted(state, _action), do: %{state | moment: state.moment + 1, loop_resolutions: 0}
 
   @doc "What `player` can see; see `Doppelgang.View`."
   defdelegate view(state, player), to: View, as: :for_player

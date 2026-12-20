@@ -64,8 +64,10 @@ defmodule Doppelgang.DeterminizeTest do
           :rand.seed_s(:exsss, i)
         )
 
-      # Every field of the game state but the players' hidden cards, the random state and ids.
-      for {field, value} <- Map.from_struct(real), field not in [:players, :rng, :next_id] do
+      # Every field of the game state but the players' hidden cards, the random state, ids and
+      # the count of resolutions with nobody acting.
+      for {field, value} <- Map.from_struct(real),
+          field not in [:players, :rng, :next_id, :loop_resolutions] do
         assert Map.fetch!(sampled, field) == value, "#{field} differs"
       end
     end

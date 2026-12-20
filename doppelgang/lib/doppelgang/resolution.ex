@@ -98,6 +98,11 @@ defmodule Doppelgang.Resolution do
     Turn
   }
 
+  # How many orders of the cards put on the bottom are offered, and up to how many cards looked
+  # at by a scry or surveil are arranged in every way (more are checked by `arranged?/3`).
+  @max_orders 120
+  @max_arranged 6
+
   def resolve_top(%State{stack: [spell | _]} = s) do
     cond do
       # 608.2b: an ability whose targets are all illegal doesn't resolve either.
@@ -4867,8 +4872,20 @@ defmodule Doppelgang.Resolution do
     names = Map.new(for o <- State.player(s, p).library, o.id in ids, do: {o.id, o.card.name})
 
     ids
-    |> permutations()
-    |> Enum.uniq_by(fn order -> Enum.map(order, &names[&1]) end)
+    |> distinct_orders(names)
+    |> Enum.take(@max_orders)
+  end
+
+  # The orders of `ids` that differ by `names`, lazily (n cards have n! orders, which a deck
+  # looking at ten cards at once can't enumerate).
+  defp distinct_orders([], _names), do: [[]]
+
+  defp distinct_orders(ids, names) do
+    ids
+    |> Enum.uniq_by(&names[&1])
+    |> Stream.flat_map(fn id ->
+      ids |> List.delete(id) |> distinct_orders(names) |> Stream.map(&[id | &1])
+    end)
   end
 
   defp shuffled(list, rng) do
@@ -5157,11 +5174,28 @@ defmodule Doppelgang.Resolution do
   defp arrangements(kind, cards) do
     ids = Enum.map(cards, & &1.id)
 
-    for away <- subsets(ids),
-        top <- permutations(ids -- away),
-        bottom <- if(kind == :scry, do: permutations(away), else: [away]),
-        do: {kind, top, bottom}
+    if length(ids) <= @max_arranged do
+      for away <- subsets(ids),
+          top <- permutations(ids -- away),
+          bottom <- if(kind == :scry, do: permutations(away), else: [away]),
+          do: {kind, top, bottom}
+    else
+      # Too many to list (`Doppelgang.act/2` checks these by `arranged?/3` instead): the ones
+      # that keep every card on top, and those that send one away.
+      for away <- [[] | Enum.map(ids, &[&1])],
+          top <- Enum.take(permutations_of(ids -- away), @max_orders),
+          do: {kind, top, away}
+    end
   end
+
+  defp permutations_of(ids), do: distinct_orders(ids, Map.new(ids, &{&1, &1}))
+
+  @doc """
+  Whether `action` arranges the `cards` looked at by a scry or surveil: each card in exactly one
+  of the two lists.
+  """
+  def arranged?(cards, top, bottom),
+    do: Enum.sort(Enum.map(cards, & &1.id)) == Enum.sort(top ++ bottom)
 
   defp subsets([]), do: [[]]
   defp subsets([x | rest]), do: for(s <- subsets(rest), t <- [s, [x | s]], do: t)

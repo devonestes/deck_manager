@@ -114,9 +114,40 @@ defmodule Doppelgang.State do
             activated: [],
             exhausted: [],
             extra_combats: 0,
-            spending_on: nil
+            spending_on: nil,
+            loop_resolutions: 0
 
   @type t :: %__MODULE__{}
+
+  @doc """
+  A state saved by an older engine, made current: every engine struct inside it (the state,
+  its objects, cards, players) gets the fields added since, at their defaults.
+  """
+  def upgrade(%{__struct__: __MODULE__} = state), do: do_upgrade(state)
+  def upgrade(%{} = state), do: do_upgrade(Map.put(state, :__struct__, __MODULE__))
+
+  defp do_upgrade(%{__struct__: module} = struct) do
+    if engine_module?(module) do
+      fields = for {k, v} <- Map.delete(struct, :__struct__), into: %{}, do: {k, do_upgrade(v)}
+      struct(module, fields)
+    else
+      struct
+    end
+  end
+
+  defp do_upgrade(%{} = map), do: Map.new(map, fn {k, v} -> {k, do_upgrade(v)} end)
+  # Not `Enum.map/2`: the random number generator's state is an improper list.
+  defp do_upgrade([head | tail]), do: [do_upgrade(head) | do_upgrade(tail)]
+
+  defp do_upgrade(tuple) when is_tuple(tuple),
+    do: tuple |> Tuple.to_list() |> Enum.map(&do_upgrade/1) |> List.to_tuple()
+
+  defp do_upgrade(other), do: other
+
+  defp engine_module?(module) do
+    Code.ensure_loaded?(module) and function_exported?(module, :__struct__, 0) and
+      String.starts_with?(Atom.to_string(module), "Elixir.Doppelgang.")
+  end
 
   @doc "Players with their decks as libraries in the given order, not yet shuffled."
   def new(decks, rng) do
@@ -367,6 +398,7 @@ defmodule Doppelgang.State do
         may_cast: nil,
         cast_by: nil,
         pay: :mana_cost,
+        target_reduced: false,
         one_of: nil,
         colour: nil,
         chosen_type: nil,

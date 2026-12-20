@@ -25,6 +25,7 @@ defmodule Doppelgang.Rules do
   # they do, so mulliganing again changes nothing; stopping here keeps a
   # player who always mulligans from looping forever.
   @max_mulligans 7
+  @loop_limit 2000
 
   @spec decision(State.t()) :: Decision.t() | nil
   def decision(%State{result: result}) when result != nil, do: nil
@@ -383,9 +384,19 @@ defmodule Doppelgang.Rules do
     s = %{s | passed: MapSet.put(s.passed, p)}
 
     cond do
-      MapSet.size(s.passed) < length(s.order) -> Turn.give_priority(s, State.next_player(s, p))
-      s.stack == [] -> Turn.end_step(s)
-      true -> s |> Resolution.resolve_top() |> after_resolution()
+      MapSet.size(s.passed) < length(s.order) ->
+        Turn.give_priority(s, State.next_player(s, p))
+
+      s.stack == [] ->
+        Turn.end_step(s)
+
+      s.loop_resolutions >= @loop_limit ->
+        draw_by_loop(s)
+
+      true ->
+        %{s | loop_resolutions: s.loop_resolutions + 1}
+        |> Resolution.resolve_top()
+        |> after_resolution()
     end
   end
 
@@ -506,6 +517,12 @@ defmodule Doppelgang.Rules do
   defp opening_hands(s, []), do: Turn.begin_turn(%{s | pending: nil}, hd(s.order))
 
   defp beginners(s, p), do: for(o <- State.hand(s, p), o.card.begins_on_battlefield, do: o.id)
+
+  # 104.4b: a game that would last forever (mandatory triggers feeding each other while
+  # everyone only passes) is a draw. More than `@loop_limit` resolutions with no player doing
+  # anything but passing is taken as such a loop (`Doppelgang.act/2` resets the count).
+  defp draw_by_loop(s),
+    do: %{s | priority: nil, result: %{winner: nil, losers: %{}, turn: s.turn, loop: true}}
 
   # 500.2: "in succession" means with no other action in between.
   defp reset_passes(s), do: %{s | passed: MapSet.new()}
