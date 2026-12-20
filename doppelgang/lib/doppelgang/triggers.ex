@@ -248,7 +248,7 @@ defmodule Doppelgang.Triggers do
 
   defp triggered(s, {:cast_complete, p, id}) do
     case Enum.find(s.stack, &(&1.id == id)) do
-      %{ability: nil} = spell -> replicate(p, spell)
+      %{ability: nil} = spell -> replicate(p, spell) ++ storm(s, p, spell)
       _ -> []
     end
   end
@@ -1043,6 +1043,24 @@ defmodule Doppelgang.Triggers do
     }
 
     [ability(p, spell.id, spell.card, trigger)]
+  end
+
+  # 702.40a: storm, "when you cast this spell, copy it for each spell cast before it this
+  # turn".
+  defp storm(s, p, %{card: %{keywords: keywords}} = spell) do
+    before =
+      s
+      |> State.this_turn()
+      |> Enum.drop_while(&(not match?({:cast, _, _, id} when id == spell.id, &1)))
+      |> Enum.drop(1)
+      |> Enum.count(&match?({:cast, _, _, _}, &1))
+
+    if :storm in keywords and before > 0 do
+      trigger = %{when: :storm, targets: [], effects: [{:copy_spell, spell.id, before}]}
+      [ability(p, spell.id, spell.card, trigger)]
+    else
+      []
+    end
   end
 
   # 603.10a: the other permanents that left the battlefield at the same moment as `id`, as

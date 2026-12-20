@@ -7,3 +7,15 @@ Metallic Rebuke {2}{U}
 Instant
 Improvise (Your artifacts can help cast this spell. Each artifact you tap after you're done activating mana abilities pays for {1}.)
 Counter target spell unless its controller pays {3}.
+
+Haze of Rage {1}{R}
+Sorcery
+Buyback {2} (You may pay an additional {2} as you cast this spell. If you do, put this card into your hand as it resolves.)
+Creatures you control get +1/+0 until end of turn.
+Storm (When you cast this spell, copy it for each spell cast before it this turn.)
+
+Tempest Technique {3}{W}
+Enchantment — Aura
+Storm (When you cast this spell, copy it for each spell cast before it this turn. You may choose new targets for the copies. Copies become tokens.)
+Enchant creature you control
+Enchanted creature gets +1/+1 for each enchantment you control.
