@@ -200,4 +200,17 @@ defmodule Doppelgang.OrnithoptersW3Test do
       assert Enum.any?(State.hand(s, first), &(&1.card.name == "Grizzly Bears"))
     end
   end
+
+  describe "the power of the creature sacrificed to cast a spell" do
+    test "Kazuul's Fury deals damage equal to it" do
+      {s, first, second} = start()
+      s = lands(s, first, "Mountain", 3)
+      {_, s} = put(s, first, "Grizzly Bears")
+      {fury, s} = give(s, first, "Kazuul's Fury")
+      s = s |> main(first) |> act!({:cast, fury}) |> act!({:target, {:player, second}})
+      s = s |> act!({:sacrifice, hd(for {:sacrifice, id} <- options(s), do: id)})
+      s = s |> pay() |> resolve()
+      assert life(s, second) == 18
+    end
+  end
 end

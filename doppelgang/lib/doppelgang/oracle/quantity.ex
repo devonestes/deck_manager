@@ -59,6 +59,7 @@ defmodule Doppelgang.Oracle.Quantity do
       earlier this turn than the spell that triggered the ability
     * `{:total_power, requirement}`: the total power of the permanents you
       control that meet a `Doppelgang.Target` requirement
+    * `:cost_sacrificed_power`: the power the creature sacrificed to cast the spell had
     * `:attacked_with`: creatures you attacked with this turn
     * `{:times_paid, kind}`: times the source's optional additional cost
       `kind` was paid as it was cast (`Doppelgang.Object`'s `paid`)
@@ -119,6 +120,15 @@ defmodule Doppelgang.Oracle.Quantity do
 
   def parse([{:word, "that"}, {:word, "creature's"}, {:word, "power"} | rest]),
     do: {:ok, :sacrificed_power, rest}
+
+  # The creature sacrificed as an additional cost to cast the spell.
+  def parse([
+        {:word, "the"},
+        {:word, "sacrificed"},
+        {:word, "creature's"},
+        {:word, "power"} | rest
+      ]),
+      do: {:ok, :cost_sacrificed_power, rest}
 
   def parse([{:word, "the"}, {:word, "number"}, {:word, "of"} | rest]), do: count(rest)
 

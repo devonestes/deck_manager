@@ -2111,6 +2111,8 @@ defmodule Doppelgang.Resolution do
         do: (n -> n + 1)
   end
 
+  defp amount(_s, spell, :cost_sacrificed_power), do: max(spell.sacrificed_power || 0, 0)
+
   defp amount(s, spell, {:difference, a, b}), do: abs(amount(s, spell, a) - amount(s, spell, b))
 
   # A target's power, as it is now (0 if it has left the battlefield); the triggering

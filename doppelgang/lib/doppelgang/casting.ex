@@ -1612,8 +1612,12 @@ defmodule Doppelgang.Casting do
         %State{pending: {:casting, p, id, [{:cost, :sacrifice, _} | rest], cost}} = s,
         {:sacrifice, target}
       ) do
+    object = State.permanent(s, target)
+    power = Characteristics.power(s, object)
+
     s
-    |> State.sacrifice(p, State.permanent(s, target))
+    |> State.sacrifice(p, object)
+    |> State.update_spell(id, &%{&1 | sacrificed_power: power})
     |> continue(p, id, rest, cost)
   end
 

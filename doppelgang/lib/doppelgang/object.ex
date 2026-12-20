@@ -116,6 +116,7 @@ defmodule Doppelgang.Object do
     replicated: 0,
     copy: false,
     chosen: nil,
+    sacrificed_power: nil,
     sacrifice_at: nil,
     return_at: nil,
     division: nil,

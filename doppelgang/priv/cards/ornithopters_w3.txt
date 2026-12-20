@@ -77,3 +77,14 @@ Familiar's Ruse {U}{U}
 Instant
 As an additional cost to cast this spell, return a creature you control to its owner's hand.
 Counter target spell.
+
+
+Kazuul's Fury {2}{R}
+Instant
+As an additional cost to cast this spell, sacrifice a creature.
+Kazuul's Fury deals damage equal to the sacrificed creature's power to any target.
+//
+Kazuul's Cliffs
+Land
+This land enters tapped.
+{T}: Add {R}.
