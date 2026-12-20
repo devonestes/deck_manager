@@ -253,4 +253,27 @@ defmodule Doppelgang.OrnithoptersW3bTest do
       assert :trample in keywords and :haste in keywords
     end
   end
+
+  describe "cards exiled with a permanent" do
+    test "Connecting the Dots exiles a card per attacker, then gives them all back for a hand and itself" do
+      {s, first, _} = start()
+      s = lands(s, first, "Mountain", 2)
+      {dots, s} = put(s, first, "Connecting the Dots")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      s = to_attacks(s)
+      library = length(State.player(s, first).library)
+      s = s |> act!({:attack, bears}) |> act!(:done)
+      s = pass_until(s, &(&1.step == :declare_blockers or &1.stack != []))
+      s = resolve(s)
+      assert length(State.player(s, first).library) == library - 1
+      assert length(State.player(s, first).exile) == 1
+      s = pass_until(s, &(&1.step == :main2 and &1.priority != nil))
+      hand = length(State.player(s, first).hand)
+      assert hand > 0
+      s = s |> act!({:activate, dots, 0}) |> pay() |> resolve()
+      refute on_battlefield?(s, dots)
+      assert State.player(s, first).exile == []
+      assert length(State.player(s, first).hand) == 1
+    end
+  end
 end

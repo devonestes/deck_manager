@@ -3355,6 +3355,9 @@ defmodule Doppelgang.Oracle do
       part == "Discard ~" ->
         :discard
 
+      part == "Discard your hand" ->
+        :discard_hand
+
       part == "Unattach ~" ->
         :unattach
 
@@ -5782,14 +5785,18 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^look at (target opponent|target player)'s hand$/, text) ->
         clause(Enum.at(match, 1) <> " reveals their hand", ctx)
 
+      # "Put all cards exiled with this enchantment into their owners' hands."
+      text == "put all cards exiled with ~ into their owners' hands" ->
+        emit(ctx, {:exiled_to_hand})
+
       # "Exile the top two cards of your library", "that player exiles the top two cards of
       # their library", "exile the top card of each player's library".
       match =
           Regex.run(
-            ~r/^(?:(that player) exiles|exile) the top (card|#{@number} cards) of (your|their|each player's) library$/,
+            ~r/^(?:(that player) exiles|exile) the top (card|#{@number} cards) of (your|their|each player's) library( face down)?$/,
             text
           ) ->
-        [_, subject, count, n, whose] = match
+        [_, subject, count, n, whose | face_down] = match
         n = if count == "card", do: 1, else: number(n)
 
         who =
@@ -5807,7 +5814,11 @@ defmodule Doppelgang.Oracle do
             who -> who
           end
 
-        emit(ctx, {:exile_top, n, who})
+        # Face down, "the cards exiled with ~" are the ones to put into hands later (607.2a).
+        # (The engine hides no exiled card, 406.3.)
+        if face_down == [" face down"],
+          do: emit(ctx, {:exile_top, n, who, :linked}),
+          else: emit(ctx, {:exile_top, n, who})
 
       # The card discarded or put into a graveyard, exiled from there.
       ctx.it in [:source_card, :subject_card] and

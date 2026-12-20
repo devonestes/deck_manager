@@ -2698,6 +2698,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:become_copy, _what, _except, _until, i}), do: i
   defp target_index({:exploit}), do: :you
   defp target_index({:exile_top, _n, who}), do: who
+  defp target_index({:exile_top, _n, who, :linked}), do: who
+  defp target_index({:exiled_to_hand}), do: nil
   defp target_index({:until_your_next_turn, effect}), do: target_index(effect)
   defp target_index({:may_cast_from_graveyard, _type}), do: :you
   defp target_index({:may_play_exiled, _n, _until, _what, _pay, _who}), do: :you
@@ -3342,6 +3344,16 @@ defmodule Doppelgang.Resolution do
   # turn (the effect ends at cleanup with the others, 514.2).
   defp apply_effect(s, {:may_cast_from_graveyard, type}, _spell, {:player, p}),
     do: State.add_effect(s, nil, %{graveyard_cast: type, player: p})
+
+  # 607.2a: the cards exiled are linked to the permanent whose ability exiled them.
+  defp apply_effect(s, {:exile_top, n, who, :linked}, spell, {:player, p}) do
+    before = Enum.map(State.player(s, p).exile, & &1.id)
+    s = apply_effect(s, {:exile_top, n, who}, spell, {:player, p})
+
+    for o <- State.player(s, p).exile, o.id not in before, reduce: s do
+      s -> State.link_exile(s, spell.ability.source, p, o.id, false)
+    end
+  end
 
   # "Exile the top two cards of your library": face up, so everyone sees them.
   defp apply_effect(s, {:exile_top, n, _who}, _spell, {:player, p}) do
@@ -4095,6 +4107,26 @@ defmodule Doppelgang.Resolution do
       State.link_exile(s, source, object.owner, exiled.id, true)
     else
       s
+    end
+  end
+
+  # "Put all cards exiled with this enchantment into their owners' hands": the cards still
+  # in exile.
+  defp apply_effect(s, {:exiled_to_hand}, spell, nil) do
+    source = spell.ability.source
+
+    case s.exiled_by do
+      %{^source => %{cards: cards}} ->
+        s = %{s | exiled_by: Map.delete(s.exiled_by, source)}
+
+        Enum.reduce(cards, s, fn {owner, id}, s ->
+          if Enum.any?(State.player(s, owner).exile, &(&1.id == id)),
+            do: s |> State.move(owner, :exile, id, :hand) |> elem(1),
+            else: s
+        end)
+
+      _ ->
+        s
     end
   end
 

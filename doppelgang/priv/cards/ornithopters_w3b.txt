@@ -51,3 +51,8 @@ Enchantment — Aura
 Enchant land
 Enchanted land has "{T}: Target creature gains trample and haste until end of turn."
 Cycling {1} ({1}, Discard this card: Draw a card.)
+
+Connecting the Dots {1}{R}
+Enchantment
+Whenever a creature you control attacks, exile the top card of your library face down. (You can't look at it.)
+{1}{R}, Discard your hand, Sacrifice this enchantment: Put all cards exiled with this enchantment into their owners' hands.

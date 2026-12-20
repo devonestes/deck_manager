@@ -277,6 +277,8 @@ defmodule Doppelgang.Card do
     * `{:become_monarch}` (724)
     * `{:exile_until, target}`: exiled until its source leaves the
       battlefield (610.3); `{:return_exiled}`: what its source exiled comes back
+    * `{:exile_top, n, who, :linked}`: exiled and linked to its source (607.2a);
+      `{:exiled_to_hand}`: the cards in exile its source exiled go to their owners' hands
     * `{:mill, n, who}` (701.13), `{:add_mana, mana}`, `{:untap_lands, n}`
     * `{:each, requirement, actions}`: `actions`, effects on one object with
       `:each` as their target, done to every permanent that fits the
