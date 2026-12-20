@@ -21,7 +21,7 @@ defmodule Doppelgang.Trophy do
   control, random casts, passes and attacks.
   """
 
-  alias Doppelgang.{Card, Game, SeventeenLands, Value}
+  alias Doppelgang.{Card, CrashLog, Game, SeventeenLands, Value}
   alias Doppelgang.Agents.Rules
 
   @timeout 60_000
@@ -102,21 +102,49 @@ defmodule Doppelgang.Trophy do
         do: {[deck_a, deck_b], [{Rules, [play_or_draw: :play] ++ opts_a}, {Rules, opts_b}], 0},
         else: {[deck_b, deck_a], [{Rules, [play_or_draw: :play] ++ opts_b}, {Rules, opts_a}], 1}
 
-    task =
-      Task.async(fn ->
-        try do
-          Game.play(decks, agents, seed: seed, max_decisions: 20_000).result
-        rescue
-          _ -> :crash
-        end
-      end)
+    context = %{
+      deck_a: deck_a,
+      opts_a: opts_a,
+      deck_b: deck_b,
+      opts_b: opts_b,
+      seed: seed,
+      first: first
+    }
 
-    case Task.yield(task, @timeout) || Task.shutdown(task, :brutal_kill) do
-      {:ok, %{winner: ^me}} -> :win
-      {:ok, %{winner: nil}} -> :draw
-      {:ok, %{winner: _}} -> :loss
-      {:ok, :crash} -> :crash
-      _ -> :timeout
+    run =
+      guard(
+        fn ->
+          try do
+            Game.play(decks, agents, seed: seed, max_decisions: 20_000).result
+          rescue
+            e ->
+              CrashLog.record(:crash, e, __STACKTRACE__, context)
+              :crash
+          catch
+            kind, reason ->
+              CrashLog.record(:crash, {kind, reason}, __STACKTRACE__, context)
+              :crash
+          end
+        end,
+        @timeout
+      )
+
+    case run do
+      {:ok, %{winner: ^me}} ->
+        :win
+
+      {:ok, %{winner: nil}} ->
+        :draw
+
+      {:ok, %{winner: _}} ->
+        :loss
+
+      {:ok, :crash} ->
+        :crash
+
+      _ ->
+        CrashLog.record(:timeout, nil, [], context)
+        :timeout
     end
   end
 
@@ -294,6 +322,9 @@ defmodule Doppelgang.Trophy do
     seed0 = Keyword.get(opts, :seed, 1)
     random = Keyword.get(opts, :random, 0.0)
     pool = decks.trophy.train
+    league = Keyword.get(opts, :league, [])
+    share = Keyword.get(opts, :league_share, 0.25)
+    archetype = Keyword.get(opts, :archetype)
 
     by_fold =
       1..games
@@ -303,7 +334,20 @@ defmodule Doppelgang.Trophy do
           {a, rng} = pick(pool, rng)
           {b, _} = pick(pool, rng)
           seed = seed0 * 10_000_000 + i
-          {fold(i), timed(fn -> positions([a.cards, b.cards], seed, agent, random) end)}
+          rival = rival(league, share, seed)
+
+          {fold(i),
+           timed(
+             fn -> positions([a.cards, b.cards], seed, agent, random, rival, archetype) end,
+             %{
+               deck_a: a.cards,
+               deck_b: b.cards,
+               opts_a: agent,
+               opts_b: rival || agent,
+               seed: seed,
+               first: 0
+             }
+           )}
         end,
         max_concurrency: Keyword.get(opts, :workers, 6),
         timeout: :infinity
@@ -315,12 +359,44 @@ defmodule Doppelgang.Trophy do
   end
 
   # A game that never ends is given up (no positions) after `@game_timeout`.
-  defp timed(fun) do
-    task = Task.async(fun)
+  defp timed(fun, context) do
+    case guard(fun, @game_timeout) do
+      {:ok, pack} ->
+        pack
 
-    case Task.yield(task, @game_timeout) || Task.shutdown(task, :brutal_kill) do
-      {:ok, pack} -> pack
-      _ -> Value.pack([])
+      other ->
+        reason = if other == :timeout, do: :timeout, else: :crash
+        CrashLog.record(reason, nil, [], Map.put(context, :where, {:selfplay, other}))
+        Value.pack([])
+    end
+  end
+
+  # Runs `fun` in its own process, given up after `timeout` ms or when its heap passes
+  # about 2 GB (a game stuck in a loop that allocates would otherwise take the machine's
+  # memory): `{:ok, value}`, `:timeout`, or `{:exit, reason}`.
+  @doc false
+  def guard(fun, timeout) do
+    parent = self()
+    ref = make_ref()
+
+    {pid, mref} =
+      spawn_monitor(fn ->
+        Process.flag(:max_heap_size, %{size: 250_000_000, kill: true, error_logger: false})
+        send(parent, {ref, fun.()})
+      end)
+
+    receive do
+      {^ref, value} ->
+        Process.demonitor(mref, [:flush])
+        {:ok, value}
+
+      {:DOWN, ^mref, _, _, reason} ->
+        {:exit, reason}
+    after
+      timeout ->
+        Process.exit(pid, :kill)
+        Process.demonitor(mref, [:flush])
+        :timeout
     end
   end
 
@@ -332,7 +408,18 @@ defmodule Doppelgang.Trophy do
     end
   end
 
-  defp positions(decks, seed, agent, random) do
+  # The agent options of seat 1 in a league game (a past champion, `share` of the games), else
+  # nil: it plays like seat 0.
+  defp rival([], _share, _seed), do: nil
+
+  defp rival(league, share, seed) do
+    rng = :rand.seed_s(:exsss, {seed, 5, 43})
+    {u, rng} = :rand.uniform_s(rng)
+    {i, _} = :rand.uniform_s(length(league), rng)
+    if u < share, do: Enum.at(league, i - 1)
+  end
+
+  defp positions(decks, seed, agent, random, rival, archetype) do
     state = Doppelgang.new(decks, seed: seed)
 
     agents =
@@ -343,7 +430,7 @@ defmodule Doppelgang.Trophy do
             opponent_deck: Enum.at(decks, 1 - p),
             perturb_seed: seed * 2 + p
           ] ++
-            agent
+            if(p == 1 and rival != nil, do: rival, else: agent)
 
         {p, Rules.init(p, opts)}
       end)
@@ -353,11 +440,26 @@ defmodule Doppelgang.Trophy do
 
     case Doppelgang.result(final).winner do
       nil -> Value.pack([])
-      winner -> Value.pack(for {s, p} <- snapshots, do: {Value.features(s, p), p == winner})
+      winner -> Value.pack(for {s, p} <- snapshots, do: {inputs(archetype, s, p), p == winner})
     end
   rescue
-    _ -> Value.pack([])
+    e ->
+      Doppelgang.CrashLog.record(:crash, e, __STACKTRACE__, %{
+        deck_a: Enum.at(decks, 0),
+        deck_b: Enum.at(decks, 1),
+        opts_a: agent,
+        opts_b: rival || agent,
+        seed: seed,
+        first: 0,
+        where: :selfplay
+      })
+
+      Value.pack([])
   end
+
+  # Features, with the player's archetype mixture after them when `archetype` (a set) is given.
+  defp inputs(nil, s, p), do: Value.features(s, p)
+  defp inputs(set, s, p), do: Value.inputs(%{archetype: set}, s, p)
 
   defp walk(state, agents, random, n, rng, acc) do
     case Doppelgang.decision(state) do

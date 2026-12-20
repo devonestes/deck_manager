@@ -1,0 +1,166 @@
+defmodule Doppelgang.Agents.Learn do
+  @moduledoc """
+  The rule-based agent's main choices as scored options (`learn: true`, off by default).
+
+  The rules still make their choice first; here it is the prior. Each alternative is imagined
+  from the current position, as `Doppelgang.Agents.Consider` does (the rest of the step, or of
+  combat for blocks, played out by the rules, judged by the value network), and an alternative
+  replaces the rules' choice when its value beats the rules' by `learn_margin:` (default 0.02,
+  in chance of winning; casting and passing use `consider_margin:`). So the value network
+  decides every close call, `Doppelgang.Agents.Perturb` explores them, and training changes
+  them.
+
+  Scored here: what to cast or activate, or to hold up (the plays and passing, in the windows
+  `consider_steps:` names), targets, and discards. Attacks and blocks are scored in `Consider`.
+  Needs both decklists.
+  """
+
+  alias Doppelgang.Agents.{Consider, Perturb, Student}
+
+  @max_choices 5
+
+  @doc "Whether `piece` (`:priority`, `:target`, `:discard`, `:block`) is scored: `learn:` is true or a list of pieces."
+  def on?(%{learn: true}, _piece), do: true
+  def on?(%{learn: pieces}, piece) when is_list(pieces), do: piece in pieces
+  def on?(_config, _piece), do: false
+
+  @doc """
+  The rules' priority `choice` or a better play or `:pass`. With `:priority` every play and
+  passing are weighed (which of them the rules chose is only the prior); `:spell` weighs only
+  the plays against the rules' play, and `:hold` only passing against it.
+  """
+  def priority(view, options, choice, config) do
+    spell? = on?(config, :priority) or on?(config, :spell)
+    hold? = on?(config, :priority) or on?(config, :hold)
+    all? = on?(config, :priority)
+
+    with true <- (spell? or hold?) and config.deck != nil and config.opponent_deck != nil,
+         true <- Consider.window?(view, config.consider_steps),
+         true <- choice == :pass or playable?(view, choice),
+         true <- all? or choice != :pass do
+      plays = if spell?, do: Consider.plays(view, options), else: []
+      plays = if(choice == :pass or choice in plays, do: plays, else: [choice | plays])
+      candidates = Enum.take(plays, @max_choices) ++ if(hold?, do: [:pass], else: [])
+
+      case Enum.uniq(candidates) do
+        [_, _ | _] = c ->
+          pick(view, c, choice, config.consider_margin, config, 3, :step, :priority)
+
+        _ ->
+          choice
+      end
+    else
+      _ -> choice
+    end
+  end
+
+  @doc """
+  The rules' `choice` among `options` of a target or discard decision, or a better one.
+  """
+  def choice(view, options, choice, config, piece, salt) do
+    with true <- on?(config, piece) and config.deck != nil and config.opponent_deck != nil,
+         [_, _ | _] <- options,
+         true <- choice in options do
+      candidates = Enum.take([choice | List.delete(options, choice)], @max_choices)
+
+      pick(
+        view,
+        candidates,
+        choice,
+        config.learn_margin,
+        config,
+        salt,
+        :step,
+        piece,
+        trade_up(view, piece, config)
+      )
+    else
+      _ -> choice
+    end
+  end
+
+  defp pick(
+         view,
+         candidates,
+         prior,
+         margin,
+         config,
+         salt,
+         horizon,
+         piece,
+         bonus \\ fn _ -> 0.0 end
+       ) do
+    lists = Enum.map(candidates, &[&1])
+
+    scored =
+      for {[c], v} <- Consider.score(view, config, lists, horizon),
+          v != nil,
+          do: {c, v + bonus.(c)}
+
+    # The teacher: the same options searched on more guesses of the hidden cards, for a share
+    # of the decisions; its values are what the student learns.
+    if Student.teach?(view, config, salt) do
+      deep = %{config | consider_worlds: Map.get(config, :teach_worlds, 6), teach_rate: 0.0}
+
+      taught =
+        for {[c], v} <- Consider.score(view, deep, lists, horizon), v != nil, do: {c, v}
+
+      if length(taught) > 1, do: Student.record(piece, view, taught, prior)
+    end
+
+    scored = student_adjusted(scored, view, prior, config, piece)
+    scored = Perturb.scale(scored, config, view, salt)
+
+    with {_, pv} <- List.keyfind(scored, prior, 0),
+         {best, v} <- Enum.max_by(scored, &elem(&1, 1)),
+         true <- best != prior and v > pv + margin do
+      best
+    else
+      _ -> prior
+    end
+  end
+
+  # The student's view of the options, centred, added to the search's values; unchanged when
+  # the model has no student for the piece (its predictions are nil).
+  @doc false
+  def student_adjusted(scored, view, prior, config, piece) do
+    weight = Map.get(config, :student_weight, 0.0)
+    model = config.consider_model
+
+    with true <- weight > 0 and is_map(model) and scored != [],
+         preds = for({c, _} <- scored, do: Student.predict(model, piece, view, c, c == prior)),
+         true <- Enum.all?(preds, &is_number/1) do
+      mean = Enum.sum(preds) / length(preds)
+
+      for({{c, v}, p} <- Enum.zip(scored, preds), do: {c, v + weight * (p - mean)})
+    else
+      _ -> scored
+    end
+  end
+
+  # Trading up on mana (`trade_up:`, default 0 = off): a target worth more mana than the one
+  # next to it gains `trade_up` per point of mana value (at most 6) when it's an opponent's
+  # permanent, loses it when it's its own.
+  defp trade_up(view, :target, %{trade_up: w}) when w > 0 do
+    fn
+      {:target, {:permanent, id}} ->
+        case Enum.find(view.battlefield, &(&1.id == id)) do
+          nil ->
+            0.0
+
+          o ->
+            sign = if o.controller == view.player, do: -1, else: 1
+            sign * w * min(Doppelgang.Card.mana_value(o.card), 6)
+        end
+
+      _ ->
+        0.0
+    end
+  end
+
+  defp trade_up(_view, _piece, _config), do: fn _ -> 0.0 end
+
+  defp playable?(view, choice) do
+    choice in Consider.plays(view, [choice])
+  end
+end

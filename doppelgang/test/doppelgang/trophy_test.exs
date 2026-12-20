@@ -53,4 +53,12 @@ defmodule Doppelgang.TrophyTest do
     assert r.low < r.mean and r.high > r.mean
     assert r.tally == %{win: 3, loss: 1, draw: 1, crash: 1}
   end
+
+  test "a game that runs away is given up, by time or by memory" do
+    assert Doppelgang.Trophy.guard(fn -> 7 end, 1000) == {:ok, 7}
+    assert Doppelgang.Trophy.guard(fn -> Process.sleep(5000) end, 50) == :timeout
+
+    grow = fn f, acc -> f.(f, [acc | acc]) end
+    assert {:exit, :killed} = Doppelgang.Trophy.guard(fn -> grow.(grow, [0]) end, 20_000)
+  end
 end

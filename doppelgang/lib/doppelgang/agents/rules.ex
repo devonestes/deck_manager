@@ -98,7 +98,7 @@ defmodule Doppelgang.Agents.Rules do
   @behaviour Doppelgang.Agent
 
   alias Doppelgang.{Card, Characteristics, Combat, Decision, Knowledge, Object, State, Target}
-  alias Doppelgang.Agents.{Consider, Fight, Imitate, Plan, Spells}
+  alias Doppelgang.Agents.{Consider, Fight, Imitate, Learn, Plan, Spells}
 
   @impl true
   def init(_player, opts) do
@@ -121,6 +121,7 @@ defmodule Doppelgang.Agents.Rules do
       spells: Keyword.get(opts, :spells, true),
       consider: Keyword.get(opts, :consider, true),
       consider_worlds: Keyword.get(opts, :consider_worlds, 1),
+      consider_max_permanents: Keyword.get(opts, :consider_max_permanents, 30),
       consider_margin: Keyword.get(opts, :consider_margin, 0.04),
       attack_margin: Keyword.get(opts, :attack_margin, Keyword.get(opts, :consider_margin, 0.04)),
       consider_steps:
@@ -136,6 +137,19 @@ defmodule Doppelgang.Agents.Rules do
       plan_keep_cast: Keyword.get(opts, :plan_keep_cast, 1),
       perturb: Keyword.get(opts, :perturb, 0.0),
       perturb_seed: Keyword.get(opts, :perturb_seed, 0),
+      perturb_mode: Keyword.get(opts, :perturb_mode, :one),
+      learn: Keyword.get(opts, :learn, false),
+      hand_value: Keyword.get(opts, :hand_value, false),
+      engine_worth: Keyword.get(opts, :engine_worth, false),
+      spell_density: spell_density(Keyword.get(opts, :deck)),
+      plan_blocks:
+        Keyword.get(opts, :replay_blocks, false) or
+          Learn.on?(%{learn: Keyword.get(opts, :learn, false)}, :block),
+      learn_margin: Keyword.get(opts, :learn_margin, 0.02),
+      trade_up: Keyword.get(opts, :trade_up, 0.0),
+      teach_rate: Keyword.get(opts, :teach_rate, 0.0),
+      teach_worlds: Keyword.get(opts, :teach_worlds, 6),
+      student_weight: Keyword.get(opts, :student_weight, 0.0),
       imitate: Imitate.init(opts),
       consider_attacks: Keyword.get(opts, :consider_attacks, true),
       attack_horizon: Keyword.get(opts, :attack_horizon, :their_combat),
@@ -153,9 +167,27 @@ defmodule Doppelgang.Agents.Rules do
   end
 
   @impl true
+  def choose(view, %Decision{} = decision, config),
+    do: choose_with(engine(view, config), decision, config)
+
+  # Creatures are worth more for what the rest of its deck lets them do (`engine_worth: true`,
+  # see `Fight.value/2`): the view carries the share of instants and sorceries in the deck
+  # and the mana it has open.
+  defp engine(view, %{engine_worth: true, deck: deck, spell_density: d}) when deck != nil,
+    do: Map.put(view, :engine, %{density: d, mana: mana_open(view, view.player)})
+
+  defp engine(view, _config), do: view
+
+  defp spell_density(nil), do: 0.0
+
+  defp spell_density(deck) do
+    spells = Enum.count(deck, &(Card.instant?(Card.get(&1)) or Card.sorcery?(Card.get(&1))))
+    spells / max(length(deck), 1)
+  end
+
   # The first declaration of a combat: the whole attack is chosen now (its rules' plan, or
   # a better one the lookahead finds) and kept for the declarations after.
-  def choose(view, %Decision{kind: :attack, context: %{declared: []}} = decision, config) do
+  defp choose_with(view, %Decision{kind: :attack, context: %{declared: []}} = decision, config) do
     plan = attack_plan(view, config)
     plan = Consider.attack(view, decision, plan, config) || plan
     plan = trim_attack(view, plan, config)
@@ -165,18 +197,20 @@ defmodule Doppelgang.Agents.Rules do
 
   # Replaying blocks: the whole block is chosen at the first declaration of a combat (the
   # rules' plan, or a better one the replays find) and kept for the declarations after.
-  def choose(
-        view,
-        %Decision{kind: :block, context: %{blocks: []}} = decision,
-        %{replay_blocks: true} = config
-      ) do
+  defp choose_with(
+         view,
+         %Decision{kind: :block, context: %{blocks: []}} = decision,
+         %{deck: deck} = config
+       )
+       when deck != nil and config.plan_blocks do
     plan = block_plan(view, config)
     plan = Consider.block(view, decision, plan, config) || plan
     config = %{config | block: {view.turn, plan}}
     {decide(view, decision, config), config}
   end
 
-  def choose(view, %Decision{} = decision, config), do: {decide(view, decision, config), config}
+  defp choose_with(view, %Decision{} = decision, config),
+    do: {decide(view, decision, config), config}
 
   defp decide(_view, %Decision{kind: :play_or_draw}, config), do: config.play_or_draw
 
@@ -191,7 +225,7 @@ defmodule Doppelgang.Agents.Rules do
     if keep? or :mulligan not in options, do: :keep, else: :mulligan
   end
 
-  defp decide(view, %Decision{kind: :bottom}, _config), do: {:bottom, excess(view).id}
+  defp decide(view, %Decision{kind: :bottom}, config), do: {:bottom, excess(view, config).id}
 
   # For energy burn, pays what kills the target, or all of it.
   defp decide(
@@ -235,22 +269,8 @@ defmodule Doppelgang.Agents.Rules do
   end
 
   # "Discard up to two cards, then draw that many": only lands it has more of than it needs.
-  defp decide(view, %Decision{kind: :discard, options: options}, _config) do
-    card = excess(view)
-    choice = {:discard, card.id}
-
-    cond do
-      :done in options ->
-        if choice in options and Card.land?(card.card) and length(view.hand) > 1,
-          do: choice,
-          else: :done
-
-      choice in options ->
-        choice
-
-      true ->
-        Enum.min_by(options, fn {:discard, id} -> Card.mana_value(object(view.hand, id).card) end)
-    end
+  defp decide(view, %Decision{kind: :discard, options: options}, config) do
+    Learn.choice(view, options, rules_discard(view, options, config), config, :discard, 5)
   end
 
   # Damage divided as it's cast: the biggest it can kill, each given what kills it.
@@ -264,21 +284,11 @@ defmodule Doppelgang.Agents.Rules do
   defp decide(view, %Decision{kind: :target, options: options, context: context}, config) do
     spell = Enum.find(view.stack, &(&1.id == context.spell))
 
-    cond do
-      match?({:any_number, _, _}, context.requirement) ->
-        {:any_number, _, total} = context.requirement
-        Spells.divided_target(view, spell, total, options)
+    choice = rules_target(view, spell, options, context, config)
 
-      spell.ability ->
-        Spells.ability_target(view, spell, context.requirement, options)
-
-      spell.card.mutating ->
-        mutate_target(view, options)
-
-      true ->
-        Spells.target(view, spell, context.requirement, options) ||
-          burn_or_counter_target(view, options, context, config)
-    end
+    if match?({:any_number, _, _}, context.requirement) or (spell && spell.card.mutating),
+      do: choice,
+      else: Learn.choice(view, options, choice, config, :target, 4)
   end
 
   # 721.2a: a merged creature has the top card's power, toughness and other
@@ -528,25 +538,8 @@ defmodule Doppelgang.Agents.Rules do
       )
 
     options = held_back(view, options, config)
-    flashback = for {:flashback, id} <- options, do: id
-
-    if flashback == [] do
-      priority(view, options, config)
-    else
-      graveyard = view.players[view.player].graveyard
-      cards = for id <- flashback, do: object(graveyard, id)
-
-      options =
-        Enum.map(options, fn
-          {:flashback, id} -> {:cast, id}
-          o -> o
-        end)
-
-      case priority(%{view | hand: view.hand ++ cards}, options, config) do
-        {:cast, id} -> if id in flashback, do: {:flashback, id}, else: {:cast, id}
-        choice -> choice
-      end
-    end
+    rules = if Learn.on?(config, :priority), do: %{config | consider: false}, else: config
+    Learn.priority(view, options, rules_priority(view, options, rules), config)
   end
 
   defp decide(
@@ -574,7 +567,7 @@ defmodule Doppelgang.Agents.Rules do
   defp decide(view, %Decision{kind: :block, options: options, context: %{blocks: blocks}}, config) do
     plan =
       case config do
-        %{replay_blocks: true, block: {turn, plan}} when turn == view.turn -> plan
+        %{block: {turn, plan}} when turn == view.turn -> plan
         _ -> block_plan(view, config)
       end
 
@@ -648,6 +641,64 @@ defmodule Doppelgang.Agents.Rules do
   end
 
   defp decide(_view, %Decision{options: [first | _]}, _config), do: first
+
+  defp rules_priority(view, options, config) do
+    flashback = for {:flashback, id} <- options, do: id
+
+    if flashback == [] do
+      priority(view, options, config)
+    else
+      graveyard = view.players[view.player].graveyard
+      cards = for id <- flashback, do: object(graveyard, id)
+
+      options =
+        Enum.map(options, fn
+          {:flashback, id} -> {:cast, id}
+          o -> o
+        end)
+
+      case priority(%{view | hand: view.hand ++ cards}, options, config) do
+        {:cast, id} -> if id in flashback, do: {:flashback, id}, else: {:cast, id}
+        choice -> choice
+      end
+    end
+  end
+
+  defp rules_target(view, spell, options, context, config) do
+    cond do
+      match?({:any_number, _, _}, context.requirement) ->
+        {:any_number, _, total} = context.requirement
+        Spells.divided_target(view, spell, total, options)
+
+      spell.ability ->
+        Spells.ability_target(view, spell, context.requirement, options)
+
+      spell.card.mutating ->
+        mutate_target(view, options)
+
+      true ->
+        Spells.target(view, spell, context.requirement, options) ||
+          burn_or_counter_target(view, options, context, config)
+    end
+  end
+
+  defp rules_discard(view, options, config) do
+    card = excess(view, config)
+    choice = {:discard, card.id}
+
+    cond do
+      :done in options ->
+        if choice in options and Card.land?(card.card) and length(view.hand) > 1,
+          do: choice,
+          else: :done
+
+      choice in options ->
+        choice
+
+      true ->
+        Enum.min_by(options, fn {:discard, id} -> Card.mana_value(object(view.hand, id).card) end)
+    end
+  end
 
   defp burn_or_counter_target(view, options, context, _config) do
     target =
@@ -1828,6 +1879,22 @@ defmodule Doppelgang.Agents.Rules do
   ## Cards
 
   # Whatever the hand has most of: lands if there are too many, else the most common spell.
+  defp excess(view, %{hand_value: true}) do
+    {lands, spells} = Enum.split_with(view.hand, &Card.land?(&1.card))
+    lands_total = length(lands) + length(my_lands(view))
+
+    if lands != [] and
+         (lands_total >= 6 or length(lands) * 7 > 3 * length(view.hand) or spells == []),
+       do: most_common(lands),
+       else: Enum.min_by(spells, &hand_worth(view, &1, lands_total))
+  end
+
+  defp excess(view, _config), do: excess(view)
+
+  # What a spell in hand is worth: its worth on the table, less the more turns away it is.
+  defp hand_worth(view, o, lands_total),
+    do: Fight.value(view, o) / (1 + max(Card.mana_value(o.card) - lands_total, 0))
+
   defp excess(view) do
     {lands, spells} = Enum.split_with(view.hand, &Card.land?(&1.card))
     lands_total = length(lands) + length(my_lands(view))

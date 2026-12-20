@@ -440,6 +440,9 @@ defmodule Doppelgang.Value do
   The features of the position from `me`'s side that `model` takes, in its order (a model
   fitted on some of `features/2`, an older one, gets those by name).
   """
+  def inputs(%{archetype: set}, %State{} = state, me),
+    do: features(state, me) ++ Doppelgang.Value.Archetype.mixture(set, state, me)
+
   def inputs(%{picks: picks}, %State{} = state, me) do
     all = List.to_tuple(features(state, me))
     Enum.map(picks, &elem(all, &1))
@@ -508,6 +511,24 @@ defmodule Doppelgang.Value do
       n: length(rows)
     }
   end
+
+  @doc "The first `width` columns of every row of a pack (a pack with more inputs than a model takes)."
+  def slice(%{n: 0} = pack, _width), do: pack
+
+  def slice(%{x: x, n: n} = pack, width) do
+    {t, _} = tensors(pack)
+    _ = x
+
+    %{
+      pack
+      | x: t |> Nx.slice_along_axis(0, width, axis: 1) |> Nx.as_type(:f32) |> Nx.to_binary(),
+        n: n
+    }
+  end
+
+  @doc "How many columns a row of the pack has."
+  def width(%{n: 0}), do: 0
+  def width(%{x: x, n: n}), do: div(byte_size(x), 4 * n)
 
   def join(packs) do
     %{

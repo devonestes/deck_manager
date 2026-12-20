@@ -64,8 +64,33 @@ defmodule Doppelgang.Agents.Fight do
       0.5 + power + double - defender + 0.5 * toughness +
         Enum.sum(for k <- keywords, do: Map.get(@keyword_value, k, 0))
 
-    max(base + abilities_value(creature.card), 0.25)
+    max(base + abilities_value(creature.card) + engine_value(game, creature.card), 0.25)
   end
+
+  # With `view.engine` (`engine_worth: true` of `Doppelgang.Agents.Rules`): a creature that
+  # triggers on its controller's spells is worth more the more of its deck is instants and
+  # sorceries, and one with an ability that makes it bigger is worth more while mana is open.
+  defp engine_value(%{engine: %{density: density, mana: mana}}, card) do
+    spells =
+      for %{when: {:cast, {:spell, filters}, _}, effects: effects} <- card.triggers,
+          {:controller, :you} in filters,
+          do: max(Enum.sum(for(e <- effects, do: effect_value(e))), 1.5) * 8 * density
+
+    growth =
+      for %{kind: :activated, cost: cost, effects: effects} <- card.abilities,
+          :sacrifice not in cost,
+          mana >= 2,
+          Enum.any?(effects, &growth?/1),
+          do: 1.5
+
+    Enum.sum(spells) + Enum.sum(growth)
+  end
+
+  defp engine_value(_game, _card), do: 0.0
+
+  defp growth?({:pump, _, _, :source}), do: true
+  defp growth?({:put_counters, :p1p1, _, _}), do: true
+  defp growth?(_), do: false
 
   # What its other abilities add: an ability it can use again and again is worth about
   # two uses, a sacrifice ability half of one (it's a trade it can make by itself). A

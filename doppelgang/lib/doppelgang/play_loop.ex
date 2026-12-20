@@ -1,0 +1,535 @@
+defmodule Doppelgang.PlayLoop do
+  @moduledoc """
+  The champion/challenger loop on the trophy-deck test bed, resumable and unattended.
+
+  The champion is the agent options (`params`) plus a value network. Each generation:
+
+    1. self-play on the train trophy decks with the champion, exploring by perturbing one
+       scored option at a time (`Doppelgang.Agents.Perturb`);
+    2. a challenger value network trained on the positions of the last `pool` generations,
+       the epoch chosen on held-out whole games;
+    3. every `tune_every` generations also a population round (`population_round/5`): six
+       parameter variants play the champion; the bottom third copies a top-third variant
+       with one option changed by 15%; the best variant challenges the champion;
+    4. each challenger plays the champion on the held-out trophy decks, mirror matched, in
+       batches of `batch` pairs until its 95% interval excludes 50% (interim looks use 99%)
+       or `cap` pairs; it is promoted only if significantly better.
+
+  Everything lives in `dir` (default `data/play_loop`): `summary.txt` (appended after every
+  step), `state.etf`, `champion/{value,params}.etf`, `champions/<n>/` (each promoted one),
+  `pool/gen_<g>.etf`. `run/1` with the same `dir` resumes after the last finished generation.
+  """
+
+  alias Doppelgang.{Trophy, Value}
+  alias Doppelgang.Agents.Perturb
+
+  # Options that change play with plan_casts and plan_mulligan off: the plan's weights
+  # (plan_use, plan_decay, plan_keep_*) do not, so they are not varied.
+  @numeric [
+    :trade_up,
+    :consider_margin,
+    :attack_margin,
+    :learn_margin,
+    :student_weight,
+    :block_at,
+    :block_slack,
+    :race_margin,
+    :home_margin,
+    :chump_reserve
+  ]
+  @flags [:engine_worth, :hand_value, :plan_casts]
+  # What a numeric option that is 0 by default starts from when it is first varied.
+  @start %{
+    trade_up: 0.02,
+    student_weight: 0.3,
+    block_slack: 0.5,
+    race_margin: 1,
+    home_margin: 2,
+    chump_reserve: 2
+  }
+  @population 6
+
+  @doc "The agent options the population varies."
+  def knobs, do: @numeric ++ @flags
+
+  @doc """
+  `params` with one option (not one of `exclude`) changed: a number by 15% up or down (a whole
+  number by at least 1), a flag flipped. `seed` makes the change repeatable.
+  """
+  def mutate(params, seed, exclude \\ []) do
+    rng = :rand.seed_s(:exsss, {seed, 11, 13})
+    live = knobs() -- exclude
+    {k, rng} = :rand.uniform_s(length(live), rng)
+    key = Enum.at(live, k - 1)
+    defaults = Doppelgang.Agents.Rules.init(0, [])
+
+    if key in @flags do
+      Keyword.put(params, key, not Keyword.get(params, key, Map.fetch!(defaults, key)))
+    else
+      {u, _} = :rand.uniform_s(rng)
+      now = Keyword.get(params, key, Map.fetch!(defaults, key))
+      now = if now == 0, do: Map.get(@start, key, 0.02), else: now
+      up? = u < 0.5
+
+      new =
+        if is_integer(now) do
+          step = max(round(abs(now) * 0.15), 1)
+          max(now + if(up?, do: step, else: -step), 0)
+        else
+          Float.round(now * if(up?, do: 1.15, else: 0.85), 4)
+        end
+
+      Keyword.put(params, key, new)
+    end
+  end
+
+  @doc "Runs generations until `hours` have passed (no new generation after that) or `gens` are done."
+  def run(opts) do
+    cfg = config(opts)
+    echo = cfg.say
+    file = path(cfg, ["summary.txt"])
+
+    cfg = %{
+      cfg
+      | say: fn text ->
+          echo.(text)
+          File.write!(file, text <> "\n", [:append])
+        end
+    }
+
+    File.mkdir_p!(Path.join(cfg.dir, "champion"))
+    File.mkdir_p!(Path.join(cfg.dir, "pool"))
+    decks = Trophy.decks(cfg.set)
+    Perturb.reset_stats()
+    Doppelgang.Agents.Student.init_table()
+    Application.put_env(:doppelgang, :crash_dir, path(cfg, ["crashes"]))
+    state = load_state(cfg)
+    deadline = System.monotonic_time(:second) + round(cfg.hours * 3600)
+    loop(cfg, decks, state, deadline)
+  end
+
+  defp config(opts) do
+    %{
+      dir: Keyword.get(opts, :dir, "data/play_loop"),
+      set: Keyword.get(opts, :set, "fdn"),
+      hours: Keyword.get(opts, :hours, 8.0),
+      gens: Keyword.get(opts, :gens, 1000),
+      games: Keyword.get(opts, :games, 3000),
+      batch: Keyword.get(opts, :batch, 500),
+      cap: Keyword.get(opts, :cap, 3000),
+      pool: Keyword.get(opts, :pool, 3),
+      epochs: Keyword.get(opts, :epochs, 40),
+      workers: Keyword.get(opts, :workers, 8),
+      report_every: Keyword.get(opts, :report_every, 3),
+      tune_every: Keyword.get(opts, :tune_every, 2),
+      initial:
+        Keyword.get(opts, :initial, learn: [:target, :discard, :block, :spell], perturb: 0.15),
+      confirm_pairs: Keyword.get(opts, :confirm_pairs, 1000),
+      test_promote: Keyword.get(opts, :test_promote, false),
+      teach_rate: Keyword.get(opts, :teach_rate, 0.03),
+      pop_pairs: Keyword.get(opts, :pop_pairs, 300),
+      league_pairs: Keyword.get(opts, :league_pairs, 500),
+      report_pairs: Keyword.get(opts, :report_pairs, 500),
+      initial_model: Keyword.get(opts, :initial_model, "priv/value_model.etf"),
+      say: Keyword.get(opts, :say, &IO.puts/1)
+    }
+  end
+
+  defp path(cfg, parts), do: Path.join([cfg.dir | parts])
+
+  defp say(cfg, text), do: cfg.say.(text)
+
+  defp load_state(cfg) do
+    file = path(cfg, ["state.etf"])
+
+    if File.exists?(file) do
+      state = file |> File.read!() |> :erlang.binary_to_term()
+      say(cfg, "\n== resumed after generation #{state.gen}")
+      state
+    else
+      model = Value.load(cfg.initial_model)
+      state = %{gen: 0, champion: 0, tune: 0, params: cfg.initial, history: [], reports: 0}
+      save_champion(cfg, model, state)
+      File.mkdir_p!(path(cfg, ["champions", "0"]))
+      File.cp!(path(cfg, ["champion", "value.etf"]), path(cfg, ["champions", "0", "value.etf"]))
+      File.cp!(path(cfg, ["champion", "params.etf"]), path(cfg, ["champions", "0", "params.etf"]))
+
+      say(
+        cfg,
+        "play loop: #{cfg.games} self-play games a generation on train trophy decks; challengers " <>
+          "on held-out decks, #{cfg.batch}-pair batches up to #{cfg.cap}; initial champion " <>
+          "params #{inspect(cfg.initial)}, net #{cfg.initial_model}"
+      )
+
+      report(cfg, Trophy.decks(cfg.set), state, model, 0)
+      save_state(cfg, state)
+      state
+    end
+  end
+
+  defp save_state(cfg, state),
+    do: File.write!(path(cfg, ["state.etf"]), :erlang.term_to_binary(state))
+
+  defp save_champion(cfg, model, state) do
+    Value.save(model, path(cfg, ["champion", "value.etf"]))
+    File.write!(path(cfg, ["champion", "params.etf"]), :erlang.term_to_binary(state.params))
+  end
+
+  defp champion_model(cfg), do: Value.load(path(cfg, ["champion", "value.etf"]))
+
+  defp loop(cfg, decks, state, deadline) do
+    if state.gen >= cfg.gens or System.monotonic_time(:second) > deadline do
+      say(cfg, "\nstopped after generation #{state.gen}; champion #{state.champion}")
+      state
+    else
+      state = generation(cfg, decks, state)
+      save_state(cfg, state)
+      loop(cfg, decks, state, deadline)
+    end
+  end
+
+  defp agent(params, model), do: params ++ [consider_model: model]
+  # Evaluation plays without exploration.
+  defp played(params, model), do: agent(Keyword.delete(params, :perturb), model)
+
+  defp generation(cfg, decks, state) do
+    g = state.gen + 1
+    crashes_before = Doppelgang.CrashLog.counts()
+    say(cfg, "\n== generation #{g} (champion #{state.champion}, params #{inspect(state.params)})")
+    champ = champion_model(cfg)
+    common = [workers: cfg.workers, seed: 100 + g]
+    Perturb.reset_stats()
+
+    {micros, data} =
+      :timer.tc(fn ->
+        rivals = for {_, opp} <- league(cfg, state), do: opp
+
+        Trophy.selfplay(
+          decks,
+          agent(state.params, champ) ++ [teach_rate: cfg.teach_rate],
+          cfg.games,
+          [league: rivals, league_share: 0.25, archetype: cfg.set] ++ common
+        )
+      end)
+
+    p = Perturb.stats()
+
+    say(
+      cfg,
+      "#{cfg.games} self-play games in #{round(micros / 1.0e6)} s: #{data.train.n} train, " <>
+        "#{data.held.n} epoch-choice, #{data.test.n} test positions; perturbation changed the choice " <>
+        "in #{pct(p.changed / max(p.decisions, 1))} of #{p.decisions} scored decisions (perturbed #{pct(p.perturbed / max(p.decisions, 1))})"
+    )
+
+    File.write!(path(cfg, ["pool", "gen_#{g}.etf"]), :erlang.term_to_binary(data, [:compressed]))
+    old = path(cfg, ["pool", "gen_#{g - cfg.pool}.etf"])
+    if File.exists?(old), do: File.rm!(old)
+
+    # Expert iteration: the deeper search's labels from the last generations train the
+    # students (`Doppelgang.Agents.Student`) that the challenger carries.
+    rows = Doppelgang.Agents.Student.drain()
+
+    File.write!(
+      path(cfg, ["pool", "teacher_#{g}.etf"]),
+      :erlang.term_to_binary(rows, [:compressed])
+    )
+
+    old_rows = path(cfg, ["pool", "teacher_#{g - cfg.pool}.etf"])
+    if File.exists?(old_rows), do: File.rm!(old_rows)
+
+    teacher =
+      for k <- max(1, g - cfg.pool + 1)..g,
+          File.exists?(path(cfg, ["pool", "teacher_#{k}.etf"])),
+          row <-
+            path(cfg, ["pool", "teacher_#{k}.etf"]) |> File.read!() |> :erlang.binary_to_term(),
+          do: row
+
+    student = Doppelgang.Agents.Student.train(teacher)
+
+    say(
+      cfg,
+      "expert iteration: #{length(rows)} teacher labels this generation (#{length(teacher)} pooled), students for #{inspect(Map.keys(student))}"
+    )
+
+    # Positions carry the deck's archetype mixture after the features; packs from before
+    # that are left out.
+    f = length(Value.names())
+    full = f + Doppelgang.Value.Archetype.size(cfg.set)
+
+    pool =
+      for k <- max(1, g - cfg.pool + 1)..g,
+          File.exists?(path(cfg, ["pool", "gen_#{k}.etf"])),
+          d = path(cfg, ["pool", "gen_#{k}.etf"]) |> File.read!() |> :erlang.binary_to_term(),
+          Value.width(d.train) == full,
+          do: d
+
+    join = fn key -> Value.join(for d <- pool, do: d[key]) end
+    plain = fn key -> Value.slice(join.(key), f) end
+
+    # The hidden layer's size cycles with the generation (16, 32, 24): a wider net can hold
+    # what the 16-unit one cannot.
+    hidden = Enum.at([16, 32, 24], rem(g, 3))
+
+    fit = fn train, held ->
+      Value.train(train,
+        model: :mlp,
+        validation: held,
+        hidden: hidden,
+        epochs: cfg.epochs,
+        decay: 0.001,
+        seed: g
+      )
+    end
+
+    plain_net = fit.(plain.(:train), plain.(:held))
+    cond_net = Map.put(fit.(join.(:train), join.(:held)), :archetype, cfg.set)
+    # A model is judged on the inputs it takes.
+    loss = fn m ->
+      Value.evaluate(m, if(Map.has_key?(m, :archetype), do: join.(:test), else: plain.(:test))).log_loss
+    end
+
+    {lp, lc, lchamp} = {loss.(plain_net), loss.(cond_net), loss.(champ)}
+    conditioned? = lc < lp
+    cand = if conditioned?, do: cond_net, else: plain_net
+    cand = if student == %{}, do: cand, else: Map.put(cand, :student, student)
+
+    params =
+      if student == %{},
+        do: state.params,
+        else: Keyword.put_new(state.params, :student_weight, 0.3)
+
+    say(
+      cfg,
+      "held-out games (pooled #{length(pool)} generations, #{hidden} hidden units): log loss plain net #{r(lp)}, " <>
+        "archetype-conditioned net #{r(lc)}, champion #{r(lchamp)}; challenger is the " <>
+        if(conditioned?, do: "conditioned net", else: "plain net")
+    )
+
+    Value.save(cand, path(cfg, ["pool", "last_challenger.etf"]))
+
+    challengers = [
+      {if(conditioned?, do: "retrained archetype-conditioned net", else: "retrained net") <>
+         if(student == %{}, do: "", else: " + students"), params, cand}
+    ]
+
+    {state, challengers} =
+      if rem(g, cfg.tune_every) == 0 do
+        {pop, best, dead} = population_round(cfg, decks, state, champ, g)
+        state = state |> Map.put(:pop, pop) |> Map.put(:dead, dead)
+
+        if best,
+          do:
+            {state,
+             [
+               {"population variant #{inspect(best.params -- state.params)}", best.params, champ}
+               | challengers
+             ]},
+          else: {state, challengers}
+      else
+        {state, challengers}
+      end
+
+    state =
+      Enum.reduce(Enum.reverse(challengers), %{state | gen: g}, fn {what, params, model}, st ->
+        challenge(cfg, decks, st, what, params, model, g)
+      end)
+
+    now = Doppelgang.CrashLog.counts()
+
+    say(
+      cfg,
+      "crashes saved in data/play_loop/crashes this generation: #{now.crash - crashes_before.crash} crashes, #{now.timeout - crashes_before.timeout} timeouts (total #{now.crash} / #{now.timeout})"
+    )
+
+    if rem(g, cfg.report_every) == 0 do
+      report(cfg, decks, state, champion_model(cfg), g)
+    end
+
+    state
+  end
+
+  # Every variant plays the champion (`pop_pairs` pairs); the bottom third is replaced by
+  # changed copies of the top third. Returns the population and the best variant if it is
+  # ahead of the champion.
+  defp population_round(cfg, decks, state, champ, g) do
+    dead = Map.get(state, :dead, [])
+
+    pop =
+      case Map.get(state, :pop) do
+        nil ->
+          [%{params: state.params, score: nil}] ++
+            for i <- 1..(@population - 1),
+                do: %{params: mutate(state.params, 1000 * g + i, dead), score: nil}
+
+        pop ->
+          pop
+      end
+
+    ref = played(state.params, champ)
+
+    scored =
+      for {v, k} <- Enum.with_index(pop) do
+        r =
+          Trophy.mirror(decks, played(v.params, champ), ref, cfg.pop_pairs,
+            workers: cfg.workers,
+            seed: 5000 + 10 * g + k
+          )
+
+        say(cfg, "  population #{k} #{inspect(v.params -- state.params)}: #{Trophy.describe(r)}")
+
+        # Identical games (a zero-width interval): the option changes nothing; it is no longer varied.
+        dead? = v.params != state.params and r.high - r.low < 1.0e-9
+        Map.merge(v, %{score: r.mean, dead: dead?})
+      end
+
+    dead =
+      Enum.uniq(
+        dead ++
+          for(v <- scored, v.dead, {key, _} <- v.params -- state.params, do: key)
+      )
+
+    if dead != Map.get(state, :dead, []),
+      do: say(cfg, "  dead options (no effect on play), no longer varied: #{inspect(dead)}")
+
+    ranked = Enum.sort_by(scored, &{&1.dead, -&1.score})
+    live = Enum.reject(ranked, & &1.dead)
+    n = max(div(length(ranked), 3), length(ranked) - length(live))
+    n = min(n, length(ranked) - 1)
+
+    newcomers =
+      for i <- 0..(n - 1)//1,
+          t = Enum.at(live, rem(i, max(length(live), 1))) || hd(ranked),
+          do: %{params: mutate(t.params, 2000 * g + i, dead), score: nil, dead: false}
+
+    best = List.first(live)
+    survivors = Enum.take(ranked, length(ranked) - n)
+    {survivors ++ newcomers, if(best && best.score > 0.5, do: best), dead}
+  end
+
+  # A challenger against the current champion; promoted if significantly better.
+  defp challenge(cfg, decks, state, what, params, model, g) do
+    champ = champion_model(cfg)
+    cand = played(params, model)
+    ref = played(state.params, champ)
+    result = sequential(cfg, decks, cand, ref, 1000 * g + 17 * state.champion)
+    say(cfg, "challenger (#{what}) vs champion: #{Trophy.describe(result)}")
+
+    keep? =
+      (result.low > 0.5 or cfg.test_promote) and confirmed?(cfg, decks, cand, ref, g, state) and
+        league_ok?(cfg, decks, state, cand, g)
+
+    if keep? do
+      n = state.champion + 1
+      st = %{state | champion: n, params: params}
+      save_champion(cfg, model, st)
+      File.mkdir_p!(path(cfg, ["champions", "#{n}"]))
+
+      File.cp!(
+        path(cfg, ["champion", "value.etf"]),
+        path(cfg, ["champions", "#{n}", "value.etf"])
+      )
+
+      File.cp!(
+        path(cfg, ["champion", "params.etf"]),
+        path(cfg, ["champions", "#{n}", "params.etf"])
+      )
+
+      say(cfg, "generation #{g}: PROMOTED #{what} -> champion #{n}")
+      %{st | history: [{g, what, result.mean, true} | st.history]}
+    else
+      say(cfg, "generation #{g}: not promoted (#{what})")
+      %{state | history: [{g, what, result.mean, false} | state.history]}
+    end
+  end
+
+  # The league: today's agent and every earlier champion. A challenger that beat the
+  # champion must not be significantly below 50% against any of them.
+  defp league(cfg, state) do
+    today = {"today's agent", [consider_model: Value.load("priv/value_model.etf")]}
+
+    past =
+      for n <- 0..(state.champion - 1)//1,
+          File.exists?(path(cfg, ["champions", "#{n}", "value.etf"])) do
+        dir = path(cfg, ["champions", "#{n}"])
+        params = dir |> Path.join("params.etf") |> File.read!() |> :erlang.binary_to_term()
+        {"champion #{n}", agent(params, Value.load(Path.join(dir, "value.etf")))}
+      end
+
+    [today | past]
+  end
+
+  # A fresh sample of held-out deck pairs and fresh seeds, not the games that decided it: the
+  # challenger must come out ahead again before it is promoted.
+  defp confirmed?(cfg, decks, cand, ref, g, state) do
+    r =
+      Trophy.mirror(decks, cand, ref, cfg.confirm_pairs,
+        workers: cfg.workers,
+        seed: 90_000 + 10 * g + state.champion
+      )
+
+    say(cfg, "  confirmation on fresh held-out deck pairs: #{Trophy.describe(r)}")
+    r.mean > 0.5
+  end
+
+  defp league_ok?(cfg, decks, state, cand, g) do
+    for {{name, opp}, k} <- Enum.with_index(league(cfg, state), 1), reduce: true do
+      ok ->
+        opp = Keyword.delete(opp, :perturb)
+
+        r =
+          Trophy.mirror(decks, cand, opp, cfg.league_pairs,
+            workers: cfg.workers,
+            seed: 7000 + 10 * g + k
+          )
+
+        say(cfg, "  league: vs #{name}: #{Trophy.describe(r)}")
+        ok and r.high >= 0.5
+    end
+  end
+
+  @doc false
+  # Batches of `batch` pairs until the interval excludes 50% (99% at interim looks, 95% at
+  # `cap` pairs).
+  def sequential(cfg, decks, cand, ref, seed) do
+    batches = max(div(cfg.cap, cfg.batch), 1)
+
+    Enum.reduce_while(1..batches, [], fn k, acc ->
+      b = Trophy.mirror(decks, cand, ref, cfg.batch, workers: cfg.workers, seed: seed + k)
+      acc = acc ++ [b]
+      pooled = pool_batches(acc)
+      wide = (pooled.high - pooled.low) / 2 * 2.576 / 1.96
+      decided = pooled.mean - wide > 0.5 or pooled.mean + wide < 0.5
+      if decided or k == batches, do: {:halt, pooled}, else: {:cont, acc}
+    end)
+  end
+
+  @doc "Equal-size batch results as one: mean of means, interval from all."
+  def pool_batches(batches) do
+    k = length(batches)
+    mean = Enum.sum(Enum.map(batches, & &1.mean)) / k
+    half = :math.sqrt(Enum.sum(for b <- batches, do: :math.pow((b.high - b.low) / 2, 2))) / k
+
+    %{
+      mean: mean,
+      low: mean - half,
+      high: mean + half,
+      pairs: Enum.sum(Enum.map(batches, & &1.pairs)),
+      tally: Enum.reduce(batches, %{}, &Map.merge(&2, &1.tally, fn _, x, y -> x + y end))
+    }
+  end
+
+  # Gap, champion against today's agent, flagged positions.
+  defp report(cfg, decks, state, model, g) do
+    say(cfg, "\n-- report at generation #{g} (champion #{state.champion})")
+    agent = played(state.params, model)
+    gap = Trophy.gap(decks, agent, cfg.report_pairs, workers: cfg.workers, seed: 900 + g)
+    say(cfg, "skill gap (trophy vs 0-2-win decks, champion both sides): #{Trophy.describe(gap)}")
+    today = [consider_model: Value.load("priv/value_model.etf")]
+    vs = Trophy.mirror(decks, agent, today, cfg.report_pairs, workers: cfg.workers, seed: 950 + g)
+    say(cfg, "champion vs today's agent: #{Trophy.describe(vs)}")
+    Doppelgang.PlayLoop.Flags.report(cfg, agent)
+  end
+
+  defp pct(x), do: "#{Float.round(100 * x, 1)}%"
+  defp r(x), do: Float.round(x, 4)
+end

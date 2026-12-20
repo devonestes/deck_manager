@@ -75,7 +75,8 @@ defmodule Doppelgang.Agents.Consider do
   # The moments a player looks for something useful to do, those of them in `steps`, with the
   # stack empty: its own main phases, the end of the opponent's turn, and any other step of
   # either turn.
-  defp window?(view, steps) do
+  @doc false
+  def window?(view, steps) do
     mine? = view.active == view.player
 
     view.stack == [] and view.step in steps and
@@ -87,7 +88,8 @@ defmodule Doppelgang.Agents.Consider do
   end
 
   # Plays worth imagining: one per card or ability, no land plays and no mana abilities.
-  defp plays(view, options) do
+  @doc false
+  def plays(view, options) do
     options
     |> Enum.filter(fn
       {:cast, _} -> true
@@ -109,7 +111,8 @@ defmodule Doppelgang.Agents.Consider do
     end
   end
 
-  defp label(view, option) do
+  @doc false
+  def label(view, option) do
     id = elem(option, 1)
     zones = view.hand ++ view.battlefield ++ view.players[view.player].graveyard
 
@@ -162,17 +165,39 @@ defmodule Doppelgang.Agents.Consider do
     with true <- config.deck != nil and config.opponent_deck != nil,
          [_ | _] = able <- for({:block, b, a} <- decision.options, do: {b, a}),
          [_, _ | _] = blocks <- blocks(plan, able) do
-      value = replayer(view, config)
+      {value, margin} =
+        if config.replay_blocks,
+          do: {replayer(view, config), config.replay_margin},
+          else:
+            {valuer(view, config, &rest_of_combat/3, config.consider_worlds),
+             config.attack_margin}
 
       pick(
         blocks,
         plan,
-        config.replay_margin,
+        margin,
         &value.(Enum.map(&1, fn {b, a} -> {:block, b, a} end) ++ [:done]),
         {config, view, 2}
       )
     else
       _ -> nil
+    end
+  end
+
+  @doc """
+  `[{actions, value}]`: the chance of winning after each list of actions (the choices that
+  follow, in order) from `view`, played on to the end of the step (`:step`) or of combat
+  (`:combat`) by the rules, judged by the value model; the value is nil if the actions
+  can't be made. Raises nothing: `[]` if the hidden cards can't be guessed.
+  """
+  def score(view, config, action_lists, horizon \\ :step) do
+    rest = if horizon == :combat, do: &rest_of_combat/3, else: &rest_of_step/3
+
+    try do
+      value = valuer(view, config, rest, config.consider_worlds)
+      for l <- action_lists, do: {l, value.(l)}
+    rescue
+      _ -> []
     end
   end
 
@@ -201,6 +226,10 @@ defmodule Doppelgang.Agents.Consider do
   # How often each course of action (its choices in order) wins, played out to the end on
   # `replays` guesses of the hidden cards (the same for every course), in parallel.
   defp replayer(view, config) do
+    if too_big?(view, config), do: fn _ -> nil end, else: replayer_of(view, config)
+  end
+
+  defp replayer_of(view, config) do
     me = view.player
     them = Enum.find(view.order, &(&1 != me))
     decks = %{me => config.deck, them => config.opponent_deck}
@@ -218,7 +247,10 @@ defmodule Doppelgang.Agents.Consider do
           fn s ->
             case act_all(s, actions) do
               {:ok, s} ->
-                case Doppelgang.result(play_until(s, decks, &(&1.result != nil))) do
+                case imagined(fn ->
+                       Doppelgang.result(play_until(s, decks, &(&1.result != nil)))
+                     end) do
+                  :failed -> nil
                   %{winner: ^me} -> 1.0
                   %{winner: nil} -> 0.5
                   %{} -> 0.0
@@ -279,6 +311,15 @@ defmodule Doppelgang.Agents.Consider do
   # How good each course of action (its choices in order) is, by the value model, after
   # `rest` plays on, on the same guesses of the hidden cards.
   defp valuer(view, config, rest, worlds) do
+    if too_big?(view, config), do: fn _ -> nil end, else: valuer_of(view, config, rest, worlds)
+  end
+
+  # What it costs to imagine a game grows with the permanents in play (every rule looks at each
+  # of them): past `consider_max_permanents:` a position isn't imagined, so none of its options
+  # can be judged and the rules choose. A board stall is the position that gets that big.
+  defp too_big?(view, config), do: length(view.battlefield) > config.consider_max_permanents
+
+  defp valuer_of(view, config, rest, worlds) do
     me = view.player
     them = Enum.find(view.order, &(&1 != me))
     decks = %{me => config.deck, them => config.opponent_deck}
@@ -294,13 +335,27 @@ defmodule Doppelgang.Agents.Consider do
       scores =
         for s <- guesses do
           case act_all(s, actions) do
-            {:ok, s} -> Value.chance(model, rest.(s, view, decks), me)
-            :error -> nil
+            {:ok, s} ->
+              case imagined(fn -> Value.chance(model, rest.(s, view, decks), me) end) do
+                :failed -> nil
+                v -> v
+              end
+
+            :error ->
+              nil
           end
         end
 
       if nil in scores, do: nil, else: Enum.sum(scores) / length(scores)
     end
+  end
+
+  # An imagined game that goes wrong (a position the rules agent can't play on) is an
+  # option that can't be judged, never a crash of the real game.
+  defp imagined(fun) do
+    fun.()
+  rescue
+    _ -> :failed
   end
 
   defp act_all(s, []), do: {:ok, s}
