@@ -1,0 +1,9 @@
+Humiliate {W}{B}
+Sorcery
+Target opponent reveals their hand. You choose a nonland card from it. That player discards that card. Put a +1/+1 counter on a creature you control.
+
+Jeskai Ascendancy {U}{R}{W}
+Enchantment
+Whenever you cast a noncreature spell, creatures you control get +1/+1 until end of turn. Untap those creatures.
+Whenever you cast a noncreature spell, you may draw a card. If you do, discard a card.
+

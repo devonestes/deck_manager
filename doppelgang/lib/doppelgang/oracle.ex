@@ -3009,7 +3009,7 @@ defmodule Doppelgang.Oracle do
   # you control", "other Wolves and Werewolves you control": a lord's subjects.
   defp your_creatures(object, subject) do
     with %{plural: true} <- object,
-         true <- Enum.all?(object.adjectives, &(&1 in [:tapped, :untapped])),
+         true <- Enum.all?(object.adjectives, &(&1 in [:tapped, :untapped, :attacking])),
          [{:controller, :you} | with_keywords] <- object.qualifiers,
          true <-
            Enum.all?(
@@ -6783,6 +6783,13 @@ defmodule Doppelgang.Oracle do
       {_, {:all, requirement, ctx}} ->
         each(ctx, requirement, for({kind, n} <- counters, do: {:put_counters, kind, n, :each}))
 
+      {_, {:chosen, requirement}} ->
+        emit(
+          ctx,
+          {:each_chosen, {1, 1}, requirement,
+           for({kind, n} <- counters, do: {:put_counters, kind, n, :each})}
+        )
+
       _ ->
         nil
     end
@@ -7285,7 +7292,7 @@ defmodule Doppelgang.Oracle do
   # `actions`, on one object (their target `:each`), on every object that fits the
   # requirement (see `Doppelgang.Card`).
   defp each(ctx, requirement, actions),
-    do: emit(ctx, {:each, other_token(ctx, requirement), actions})
+    do: emit(%{ctx | those: requirement}, {:each, other_token(ctx, requirement), actions})
 
   # "Create a token that's a copy of it ... exile all other Nightmare tokens you control":
   # other than the token just created.

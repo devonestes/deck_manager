@@ -1,0 +1,52 @@
+defmodule Doppelgang.OrnithoptersW3cTest do
+  use ExUnit.Case, async: true
+
+  import Doppelgang.Scenario
+
+  alias Doppelgang.{Characteristics, State}
+
+  defp main(s, p),
+    do: s |> pass_until(at(1, :main1)) |> State.update_player(p, &%{&1 | lands_played: 1})
+
+  # Orders simultaneous triggers and declines optional choices until the stack is empty.
+  defp settle(s) do
+    cond do
+      s.stack == [] and s.pending == nil -> s
+      decision(s).kind == :order_triggers -> s |> act!(hd(options(s))) |> settle()
+      decision(s).kind == :pay -> s |> pay() |> settle()
+      s.pending != nil -> s |> act!(hd(options(s))) |> settle()
+      true -> s |> act!(:pass) |> settle()
+    end
+  end
+
+  defp pt(s, id), do: Characteristics.power_toughness(s, State.permanent(s, id))
+
+  describe "a counter on a creature chosen as the spell resolves" do
+    test "Humiliate discards the chosen card and puts a counter on a creature of its caster" do
+      {s, first, second} = start()
+      s = lands(s, first, "Plains", 1) |> lands(first, "Swamp", 1)
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {_, s} = give(s, second, "Lightning Bolt")
+      {humiliate, s} = give(s, first, "Humiliate")
+      s = s |> main(first) |> cast(humiliate, [{:player, second}]) |> resolve()
+      s = if decision(s).kind == :choose_from_hand, do: act!(s, hd(options(s))), else: s
+      s = if decision(s).kind == :choose_each, do: act!(s, hd(options(s))), else: s
+      assert "Lightning Bolt" in graveyard(s, second)
+      assert pt(s, bears) == {3, 3}
+    end
+  end
+
+  describe "untapping the creatures a group effect just affected" do
+    test "Jeskai Ascendancy pumps and untaps the creatures of its controller when a noncreature spell is cast" do
+      {s, first, _} = start()
+      s = lands(s, first, "Mountain", 1)
+      {_, s} = put(s, first, "Jeskai Ascendancy")
+      {bears, s} = put(s, first, "Grizzly Bears", tapped: true)
+      {bolt, s} = give(s, first, "Lightning Bolt")
+      s = s |> main(first) |> cast(bolt, [{:player, first + 1 - 2 * first}])
+      s = settle(s)
+      refute State.permanent(s, bears).tapped
+      assert pt(s, bears) == {3, 3}
+    end
+  end
+end

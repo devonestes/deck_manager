@@ -200,7 +200,7 @@ defmodule Doppelgang.Card do
   `{:yours, :modified}`; "creatures you control", "other artifact creatures
   you control", "other tapped creatures you control" and "other Wolves and
   Werewolves you control" `{:your_creatures, filters}`, filters being
-  `:another`, `:tapped`, `:untapped`, `{:type, type}`, `{:with, keyword}`
+  `:another`, `:tapped`, `:untapped`, `:attacking`, `{:type, type}`, `{:with, keyword}`
   (printed keywords) and `{:subtypes, subtypes}`; "creatures your opponents control" `{:their_creatures,
   filters}`. `cant_have`: keywords the affected objects can't have or gain
   ("lose trample and can't have or gain trample"). The condition

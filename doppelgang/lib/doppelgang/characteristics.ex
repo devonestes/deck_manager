@@ -614,13 +614,13 @@ defmodule Doppelgang.Characteristics do
     do:
       o.controller == a.controller and
         (List.keymember?(filters, :subtypes, 0) or type_creature?(game, o)) and
-        Enum.all?(filters, &creature_filter?(a, &1, o))
+        Enum.all?(filters, &creature_filter?(game, a, &1, o))
 
   defp affects?(game, a, {:their_creatures, filters}, o),
     do:
       o.controller != a.controller and
         (List.keymember?(filters, :subtypes, 0) or type_creature?(game, o)) and
-        Enum.all?(filters, &creature_filter?(a, &1, o))
+        Enum.all?(filters, &creature_filter?(game, a, &1, o))
 
   defp affects?(game, a, {:yours, filter}, o),
     do: o.controller == a.controller and type_creature?(game, o) and filter?(game, filter, o)
@@ -701,19 +701,20 @@ defmodule Doppelgang.Characteristics do
       :creature in Map.get(effect, :add_types, []) or
         :creature in Map.get(effect, :set_types, [])
 
-  defp creature_filter?(a, :another, o), do: a.id != o.id
+  defp creature_filter?(_game, a, :another, o), do: a.id != o.id
   # 614.12: the type or colour the source chose as it entered.
-  defp creature_filter?(a, :chosen_type, o), do: a.chosen_type in o.card.subtypes
-  defp creature_filter?(a, :chosen_colour, o), do: a.colour in Card.colours(o.card)
-  defp creature_filter?(_a, :tapped, o), do: o.tapped
-  defp creature_filter?(_a, :untapped, o), do: not o.tapped
-  defp creature_filter?(_a, :token, o), do: o.token
-  defp creature_filter?(_a, {:type, type}, o), do: type in o.card.types
+  defp creature_filter?(_game, a, :chosen_type, o), do: a.chosen_type in o.card.subtypes
+  defp creature_filter?(_game, a, :chosen_colour, o), do: a.colour in Card.colours(o.card)
+  defp creature_filter?(_game, _a, :tapped, o), do: o.tapped
+  defp creature_filter?(_game, _a, :untapped, o), do: not o.tapped
+  defp creature_filter?(game, _a, :attacking, o), do: o.id in game.attackers
+  defp creature_filter?(_game, _a, :token, o), do: o.token
+  defp creature_filter?(_game, _a, {:type, type}, o), do: type in o.card.types
   # "Creatures you control with flying": its printed keywords, as what statics grant would
   # ask which creatures this one affects.
-  defp creature_filter?(_a, {:with, keyword}, o), do: keyword in o.card.keywords
+  defp creature_filter?(_game, _a, {:with, keyword}, o), do: keyword in o.card.keywords
 
-  defp creature_filter?(_a, {:subtypes, subtypes}, o),
+  defp creature_filter?(_game, _a, {:subtypes, subtypes}, o),
     do: Enum.any?(subtypes, &(&1 in o.card.subtypes))
 
   defp filter?(_game, nil, _o), do: true
