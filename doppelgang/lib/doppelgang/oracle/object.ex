@@ -209,11 +209,20 @@ defmodule Doppelgang.Oracle.Object do
     end
   end
 
-  # "Target card in your graveyard" is one from it.
-  defp in_graveyard(%{determiner: :target}, [
+  # "Target card in your graveyard", "all creature cards in your graveyard" are those from it.
+  defp in_graveyard(%{determiner: determiner}, [
          {:word, "in"} | [{:word, "your"}, {:word, "graveyard"} | _] = rest
-       ]),
+       ])
+       when determiner in [:target, :all],
        do: [{:word, "from"} | rest]
+
+  # "Cards in their graveyard" (each player's own), as those from every graveyard.
+  defp in_graveyard(%{determiner: :all}, [
+         {:word, "in"},
+         {:word, "their"},
+         {:word, "graveyard"} | rest
+       ]),
+       do: [{:word, "from"}, {:word, "graveyards"} | rest]
 
   defp in_graveyard(_object, rest), do: rest
 
@@ -507,6 +516,10 @@ defmodule Doppelgang.Oracle.Object do
 
   defp separator([:comma, {:word, w} | rest], _) when w in ["or", "and/or"], do: {:ok, rest}
   defp separator([{:word, w} | rest], _) when w in ["or", "and/or"], do: {:ok, rest}
+  defp separator([:comma, {:word, "and"} | rest], determiner)
+       when determiner != :target and not is_tuple(determiner),
+       do: {:ok, rest}
+
   defp separator([:comma | rest], _), do: {:ok, rest}
 
   # "Wolves and Werewolves you control": with nothing targeted, "and" joins kinds too.
@@ -675,13 +688,30 @@ defmodule Doppelgang.Oracle.Object do
   # "A creature card from a graveyard that was put there this turn".
   defp qualifier([
          {:word, "that"},
-         {:word, "was"},
+         {:word, was},
          {:word, "put"},
          {:word, "there"},
          {:word, "this"},
          {:word, "turn"} | rest
-       ]),
+       ])
+       when was in ["was", "were"],
        do: {:put_there_this_turn, rest}
+
+  # "... that were put there from the battlefield this turn": a card that died, or was
+  # otherwise put into the graveyard from the battlefield.
+  defp qualifier([
+         {:word, "that"},
+         {:word, was},
+         {:word, "put"},
+         {:word, "there"},
+         {:word, "from"},
+         {:word, "the"},
+         {:word, "battlefield"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ])
+       when was in ["was", "were"],
+       do: {{:put_there_this_turn, :battlefield}, rest}
 
   # "All other permanents with the same name as that permanent": the object last targeted
   # (`Doppelgang.Oracle` works out which).
@@ -1082,6 +1112,7 @@ defmodule Doppelgang.Oracle.Object do
               if Enum.all?(
                    limits,
                    &(&1 == :put_there_this_turn or
+                       match?({:put_there_this_turn, _}, &1) or
                        match?({kind, _} when kind in [:not_subtype, :not_type, :owner], &1))
                  ),
                  do: {:ok, {:card_in_a_graveyard, types, limits}},

@@ -378,6 +378,7 @@ defmodule Doppelgang.State do
         echo: to == :battlefield and object.card.echo != nil,
         entered: if(to == :battlefield, do: s.turn),
         moved: s.turn,
+        moved_from: from,
         kicked: resolves? and object.kicked,
         paid: if(resolves?, do: object.paid, else: %{}),
         spent: if(resolves?, do: object.spent, else: %{}),

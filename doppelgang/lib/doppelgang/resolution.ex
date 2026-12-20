@@ -1929,6 +1929,22 @@ defmodule Doppelgang.Resolution do
     run(s, Enum.find(s.stack, &(&1.id == id)), rest)
   end
 
+  defp return_to_battlefield(s, controller, id) do
+    owner =
+      Enum.find(s.order, fn q -> Enum.any?(State.player(s, q).graveyard, &(&1.id == id)) end)
+
+    p = controller || owner
+    {o, s} = State.move(s, owner, :graveyard, id, :battlefield)
+    o = %{o | controller: p}
+
+    s
+    |> State.update_permanent(
+      o.id,
+      &%{&1 | controller: p, counters: State.entering_counters(s, o)}
+    )
+    |> State.event({:put_onto_battlefield, p, o.card.name, o.id})
+  end
+
   # What an "unless pays" effect asks for, as a mana cost: the symbols once, for each of
   # something, or that much generic mana.
   defp unless_cost(s, spell, {:for_each, mana, count}),
@@ -2662,6 +2678,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:copy_spell, {:target, i}, _n}), do: i
   defp target_index({:copy_spell, _id, _n}), do: nil
   defp target_index({:return_to_battlefield, i}), do: i
+  defp target_index({:return_to_battlefield, i, :owner}), do: i
   defp target_index({:rebound}), do: nil
   defp target_index({:echo, _cost}), do: :source
   defp target_index({:ninjutsu}), do: nil
@@ -4312,22 +4329,12 @@ defmodule Doppelgang.Resolution do
   # 0, 107.3).
   # From whichever graveyard it's in, under the control of the spell's or ability's
   # controller.
-  defp apply_effect(s, {:return_to_battlefield, _}, spell, {:card, id}) do
-    p = spell.controller
+  defp apply_effect(s, {:return_to_battlefield, _}, spell, {:card, id}),
+    do: return_to_battlefield(s, spell.controller, id)
 
-    owner =
-      Enum.find(s.order, fn q -> Enum.any?(State.player(s, q).graveyard, &(&1.id == id)) end)
-
-    {o, s} = State.move(s, owner, :graveyard, id, :battlefield)
-    o = %{o | controller: p}
-
-    s
-    |> State.update_permanent(
-      o.id,
-      &%{&1 | controller: p, counters: State.entering_counters(s, o)}
-    )
-    |> State.event({:put_onto_battlefield, p, o.card.name, o.id})
-  end
+  # 400.3: each card comes back under its owner's control.
+  defp apply_effect(s, {:return_to_battlefield, _, :owner}, _spell, {:card, id}),
+    do: return_to_battlefield(s, nil, id)
 
   # "Return all land cards from your graveyard to the battlefield tapped": at once.
   defp apply_effect(s, {:return_all, type, tapped}, _spell, {:player, p}) do

@@ -219,4 +219,58 @@ defmodule Doppelgang.OrnithoptersW2Test do
     s = State.update_player(s, p, &%{&1 | graveyard: [object | &1.graveyard]})
     {object.id, %{s | next_id: s.next_id + 1}}
   end
+
+  describe "cards put into a graveyard from the battlefield this turn" do
+    defp dies(s, id),
+      do: elem(State.move(s, State.permanent(s, id).controller, :battlefield, id, :graveyard), 1)
+
+    test "Faith's Reward returns only those, to the battlefield" do
+      {s, first, _} = start()
+      s = lands(s, first, "Plains", 4)
+      {dead, s} = put(s, first, "Grizzly Bears")
+      {_, s} = bury(s, first, "Savannah Lions")
+      s = dies(s, dead)
+      {reward, s} = give(s, first, "Faith's Reward")
+      s = s |> main(first) |> cast_plain(reward) |> resolve()
+
+      assert Enum.count(
+               s.battlefield,
+               &(&1.card.name == "Grizzly Bears" and &1.controller == first)
+             ) == 1
+
+      refute Enum.any?(s.battlefield, &(&1.card.name == "Savannah Lions"))
+    end
+
+    test "No Rest for the Wicked returns those creature cards to hand" do
+      {s, first, _} = start()
+      s = lands(s, first, "Swamp", 2)
+      {dead, s} = put(s, first, "Grizzly Bears")
+      s = dies(s, dead)
+      {rest, s} = give(s, first, "No Rest for the Wicked")
+      s = s |> main(first) |> cast_plain(rest) |> resolve()
+      [ability] = for {:activate, id, _} = a <- options(s), id != nil, do: a
+      s = s |> act!(ability) |> resolve()
+      assert "Grizzly Bears" in for(o <- State.hand(s, first), do: o.card.name)
+    end
+
+    test "Second Sunrise returns each player's, under its owner's control" do
+      {s, first, second} = start()
+      s = lands(s, first, "Plains", 3)
+      {mine, s} = put(s, first, "Grizzly Bears")
+      {theirs, s} = put(s, second, "Grizzly Bears")
+      s = s |> dies(mine) |> dies(theirs)
+      {sunrise, s} = give(s, first, "Second Sunrise")
+      s = s |> main(first) |> cast_plain(sunrise) |> resolve()
+
+      assert Enum.count(
+               s.battlefield,
+               &(&1.card.name == "Grizzly Bears" and &1.controller == first)
+             ) == 1
+
+      assert Enum.count(
+               s.battlefield,
+               &(&1.card.name == "Grizzly Bears" and &1.controller == second)
+             ) == 1
+    end
+  end
 end

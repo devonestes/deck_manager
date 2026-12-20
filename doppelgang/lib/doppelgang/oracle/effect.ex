@@ -381,6 +381,20 @@ defmodule Doppelgang.Oracle.Effect do
     end
   end
 
+  # 400.3: "each player returns to the battlefield all ... cards in their graveyard":
+  # every graveyard's cards, each under its owner's control.
+  defp effect([{:word, "each"}, {:noun, :player}, {:word, "returns"} | rest]) do
+    with {:ok, %__MODULE__{} = effect, rest} <- effect([{:word, "return"} | rest]),
+         do: {:ok, %{effect | subject: {:ref, :each_player}}, rest}
+  end
+
+  # "Return to the battlefield all permanent cards ...": the same, the destination first.
+  defp effect([{:word, "return"}, {:word, "to"} | rest]) do
+    with {:ok, to, rest} <- destination(rest),
+         {:ok, object, rest} <- object(rest),
+         do: {:ok, %__MODULE__{verb: :return, object: object, to: to}, rest}
+  end
+
   defp effect([{:word, "return"} | rest]) do
     with {:ok, object, [{:word, "to"} | rest]} <- object_and_namesakes(rest),
          {:ok, to, rest} <- destination(rest),

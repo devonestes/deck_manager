@@ -60,3 +60,15 @@ Destroy target artifact and all other artifacts with the same name as that artif
 Echoing Return {B}
 Sorcery
 Return target creature card and all other cards with the same name as that card from your graveyard to your hand.
+
+Faith's Reward {3}{W}
+Instant
+Return to the battlefield all permanent cards in your graveyard that were put there from the battlefield this turn.
+
+No Rest for the Wicked {1}{B}
+Enchantment
+Sacrifice this enchantment: Return to your hand all creature cards in your graveyard that were put there from the battlefield this turn.
+
+Second Sunrise {1}{W}{W}
+Instant
+Each player returns to the battlefield all artifact, creature, enchantment, and land cards in their graveyard that were put there from the battlefield this turn.

@@ -6660,8 +6660,13 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  defp verb_effect(%Effect{verb: verb, object: object, to: to}, text, ctx)
+  defp verb_effect(%Effect{verb: verb, object: object, to: to, subject: subject}, text, ctx)
        when verb in [:return, :put] do
+    onto =
+      if subject == {:ref, :each_player},
+        do: {:return_to_battlefield, :each, :owner},
+        else: {:return_to_battlefield, :each}
+
     case {to, acted_on(object, ctx, text)} do
       {:hand, {:ok, what, ctx}} ->
         emit(ctx, {:return_to_hand, what})
@@ -6686,11 +6691,11 @@ defmodule Doppelgang.Oracle do
       # under your control": every card of the zone, at once.
       {:battlefield, {:all, {zone, _} = requirement, ctx}}
       when zone in [:card_in_a_graveyard, :card_in_your_graveyard] ->
-        each(ctx, requirement, [{:return_to_battlefield, :each}])
+        each(ctx, requirement, [onto])
 
       {:battlefield, {:all, {zone, _, _} = requirement, ctx}}
       when zone in [:card_in_a_graveyard, :card_in_your_graveyard] ->
-        each(ctx, requirement, [{:return_to_battlefield, :each}])
+        each(ctx, requirement, [onto])
 
       {{:library, position}, {:ok, what, ctx}} ->
         emit(ctx, {:put_on_library, what, position})

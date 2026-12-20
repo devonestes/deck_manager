@@ -136,6 +136,7 @@ defmodule Doppelgang.Object do
     echo: false,
     entered: nil,
     moved: nil,
+    moved_from: nil,
     saddled: false,
     copy_choice: nil,
     paid: %{},

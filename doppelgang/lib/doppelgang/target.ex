@@ -65,7 +65,7 @@ defmodule Doppelgang.Target do
     * `:another`: not the ability's own source ("another target creature")
     * `:other_than_token`: not the token created just before ("exile all other
       Nightmare tokens"); `:put_there_this_turn`: a card put into that zone
-      this turn
+      this turn (`{:put_there_this_turn, :battlefield}`, from the battlefield)
     * `:attacking_or_blocking`, `:attacking`, `:blocking`
     * `:tapped`, `:untapped`
     * `{:or, filters}`: any of the filters ("creature or Vehicle")
@@ -413,6 +413,7 @@ defmodule Doppelgang.Target do
 
   # "That was put there this turn": it's a new object in the zone (400.7), made this turn.
   def card_holds?(_card, :put_there_this_turn), do: true
+  def card_holds?(_card, {:put_there_this_turn, _from}), do: true
 
   def card_holds?(card, {:not_subtype, subtype}), do: subtype not in card.subtypes
   def card_holds?(card, {:not_type, type}), do: type not in card.types
@@ -426,6 +427,10 @@ defmodule Doppelgang.Target do
   def card_holds?(_card, :another), do: true
 
   defp card_holds?(game, object, :put_there_this_turn), do: object.moved == game.turn
+
+  defp card_holds?(game, object, {:put_there_this_turn, from}),
+    do: object.moved == game.turn and object.moved_from == from
+
   defp card_holds?(_game, object, filter), do: card_holds?(object.card, filter)
 
   # 700.6: artifacts, legendaries and Sagas are historic.
