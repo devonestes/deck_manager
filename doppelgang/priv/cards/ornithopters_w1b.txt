@@ -17,3 +17,9 @@ Legendary Land
 As Three Tree City enters, choose a creature type.
 {T}: Add {C}.
 {2}, {T}: Choose a color. Add an amount of mana of that color equal to the number of creatures you control of the chosen type.
+
+Andúril, Narsil Reforged {2}
+Legendary Artifact — Equipment
+Ascend (If you control ten or more permanents, you get the city's blessing for the rest of the game.)
+Whenever equipped creature attacks, put a +1/+1 counter on each creature you control. If you have the city's blessing, put two +1/+1 counters on each creature you control instead.
+Equip {3}

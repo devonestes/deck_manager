@@ -45,6 +45,7 @@ defmodule Doppelgang.Oracle.Conditions do
   # Conditions said in one way only, as tokens.
   @fixed [
            {"you're the monarch", :monarch},
+           {"you have the city's blessing", :blessing},
            {"it's your turn", :your_turn},
            {"you didn't cast it from your hand", :subject_not_cast_from_hand},
            {"a spell was warped this turn", :warped_this_turn},

@@ -22,6 +22,7 @@ defmodule Doppelgang.Condition do
       of those card types (`:any` for any card)
     * `:your_turn`: it's their turn ("during your turn")
     * `:monarch`: they're the monarch (724)
+    * `:blessing`: they have the city's blessing (702.131)
     * `:creature`: the object is a creature
     * `{:source_subtype, subtype}`: the object (the source) has that subtype now
     * `:controlled_by_you`: they control the object
@@ -102,6 +103,9 @@ defmodule Doppelgang.Condition do
 
   def holds?(game, :your_turn, player, _object), do: game.active == player
   def holds?(game, :monarch, player, _object), do: game.monarch == player
+
+  def holds?(game, :blessing, player, _object),
+    do: Doppelgang.State.player(game, player).blessing
 
   def holds?(game, :no_creatures, _player, _object),
     do: not Enum.any?(game.battlefield, &Characteristics.creature?(game, &1))

@@ -2286,7 +2286,8 @@ defmodule Doppelgang.Oracle do
       "forestwalk" => {:landwalk, :forest},
       "mountainwalk" => {:landwalk, :mountain},
       "plainswalk" => {:landwalk, :plains},
-      "exploit" => :exploit
+      "exploit" => :exploit,
+      "ascend" => :ascend
     }
 
     if Enum.all?(words, &(&1 in @keywords or Map.has_key?(special, &1) or protection(&1))),
@@ -3455,7 +3456,10 @@ defmodule Doppelgang.Oracle do
   # 106.1, 605.1a: "Choose a color. Add an amount of mana of that color equal to the number
   # of creatures you control of the chosen type." is a mana ability for each colour, adding
   # that amount of it.
-  defp activated(cost, "Choose a color. Add an amount of mana of that color equal to " <> rest = text) do
+  defp activated(
+         cost,
+         "Choose a color. Add an amount of mana of that color equal to " <> rest = text
+       ) do
     with {:ok, {:count, _} = count} <- Quantity.read(String.trim_trailing(rest, ".")) do
       {abilities, tokens} = mana_activated(cost, "one mana of any color.")
       {for(a <- abilities, do: Map.put(a, :per, count)), tokens}

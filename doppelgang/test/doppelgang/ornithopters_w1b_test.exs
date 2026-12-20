@@ -83,4 +83,28 @@ defmodule Doppelgang.OrnithoptersW1bTest do
     s = act!(s, {:activate, city, i})
     assert State.player(s, first).mana == %{G: 2}
   end
+
+  defp anduril_attack(lands) do
+    {s, first, _} = start()
+    {bears, s} = put(s, first, "Grizzly Bears")
+    {_anduril, s} = put(s, first, "Andúril, Narsil Reforged", attached_to: bears)
+    {elf, s} = put(s, first, "Llanowar Elves")
+    s = lands(s, first, "Plains", lands)
+    s = to_attacks(s)
+    s = s |> act!({:attack, bears}) |> act!(:done) |> resolve()
+    {s, first, bears, elf}
+  end
+
+  test "Andúril puts a +1/+1 counter on each creature you control when equipped creature attacks" do
+    {s, _first, bears, elf} = anduril_attack(2)
+    assert State.permanent(s, bears).counters[:p1p1] == 1
+    assert State.permanent(s, elf).counters[:p1p1] == 1
+  end
+
+  test "Andúril puts two counters on each creature once you have the city's blessing" do
+    {s, first, bears, elf} = anduril_attack(10)
+    assert State.player(s, first).blessing
+    assert State.permanent(s, bears).counters[:p1p1] == 2
+    assert State.permanent(s, elf).counters[:p1p1] == 2
+  end
 end

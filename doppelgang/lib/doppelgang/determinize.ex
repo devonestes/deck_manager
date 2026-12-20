@@ -139,6 +139,7 @@ defmodule Doppelgang.Determinize do
       speed_turn: Map.get(public, :speed_turn),
       ring: Map.get(public, :ring, 0),
       ring_bearer: Map.get(public, :ring_bearer),
+      blessing: Map.get(public, :blessing, false),
       known_top: if(p == view.player, do: length(Map.get(view, :library_top, [])), else: 0)
     }
 
