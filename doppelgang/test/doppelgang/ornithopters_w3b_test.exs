@@ -99,4 +99,27 @@ defmodule Doppelgang.OrnithoptersW3bTest do
       assert Enum.any?(s.battlefield, &(&1.card.name == "Mind Stone"))
     end
   end
+
+  describe "counters for each creature" do
+    test "Dawn of a New Age draws for each counter at your end step, then is sacrificed with a gain of 4" do
+      {s, first, _} = start()
+      s = lands(s, first, "Plains", 2)
+      {_, s} = put(s, first, "Grizzly Bears")
+      {_, s} = put(s, first, "Grizzly Bears")
+      {dawn, s} = give(s, first, "Dawn of a New Age")
+      s = s |> main(first) |> cast(dawn) |> resolve()
+      id = Enum.find(s.battlefield, &(&1.card.name == "Dawn of a New Age")).id
+      assert State.permanent(s, id).counters == %{hope: 2}
+      hand = length(State.player(s, first).hand)
+      s = pass_until(s, &(&1.step == :end and &1.turn == 1 and &1.stack != []))
+      s = resolve(s)
+      assert State.permanent(s, id).counters == %{hope: 1}
+      assert length(State.player(s, first).hand) == hand + 1
+      assert on_battlefield?(s, id)
+      s = pass_until(s, &(&1.step == :end and &1.turn == 3 and &1.stack != []))
+      s = resolve(s)
+      refute on_battlefield?(s, id)
+      assert life(s, first) == 24
+    end
+  end
 end

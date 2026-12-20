@@ -1996,7 +1996,7 @@ defmodule Doppelgang.Oracle do
               number(n)
 
             {_, {:ok, {kind, _} = q}}
-            when n in ["a", "an"] and kind in [:graveyard_cards, :colours_spent] ->
+            when n in ["a", "an"] and kind in [:graveyard_cards, :colours_spent, :count] ->
               {:amount, q}
 
             _ ->

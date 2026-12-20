@@ -1556,16 +1556,26 @@ defmodule Doppelgang.Resolution do
   # "If there are four or more chorus counters on ~", "if this creature's sneak cost was
   # paid": an ability's source, as it last existed if it has left (608.2h).
   defp holds?(s, %{ability: %{source: source}} = spell, condition)
-       when is_integer(source) and
-              elem(condition, 0) in [:counters_at_least, :paid, :source_subtype] do
+       when is_integer(source) and is_tuple(condition) do
+    if source_condition?(condition),
+      do: source_holds?(s, spell, source, condition),
+      else: Condition.holds?(s, condition, spell.controller, spell)
+  end
+
+  defp holds?(s, spell, condition),
+    do: Condition.holds?(s, condition, spell.controller, spell)
+
+  defp source_condition?({:not, condition}), do: source_condition?(condition)
+
+  defp source_condition?(condition),
+    do: elem(condition, 0) in [:counters_at_least, :paid, :source_subtype]
+
+  defp source_holds?(s, spell, source, condition) do
     case known(s, source) do
       nil -> false
       object -> Condition.holds?(s, condition, spell.controller, object)
     end
   end
-
-  defp holds?(s, spell, condition),
-    do: Condition.holds?(s, condition, spell.controller, spell)
 
   # A permanent, or as it last existed on the battlefield if it has left (608.2h).
   # The cards in `p`'s hand they may discard: any, or a card of that type ("discard a

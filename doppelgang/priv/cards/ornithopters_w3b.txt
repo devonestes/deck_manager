@@ -16,3 +16,8 @@ Sevinne's Reclamation {2}{W}
 Sorcery
 Return target permanent card with mana value 3 or less from your graveyard to the battlefield. If this spell was cast from a graveyard, you may copy this spell and may choose a new target for the copy.
 Flashback {4}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Dawn of a New Age {1}{W}
+Enchantment
+This enchantment enters with a hope counter on it for each creature you control.
+At the beginning of your end step, remove a hope counter from this enchantment. If you do, draw a card. Then if this enchantment has no hope counters on it, sacrifice it and you gain 4 life.
