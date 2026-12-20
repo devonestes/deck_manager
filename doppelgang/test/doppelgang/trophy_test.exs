@@ -59,6 +59,6 @@ defmodule Doppelgang.TrophyTest do
     assert Doppelgang.Trophy.guard(fn -> Process.sleep(5000) end, 50) == :timeout
 
     grow = fn f, acc -> f.(f, [acc | acc]) end
-    assert {:exit, :killed} = Doppelgang.Trophy.guard(fn -> grow.(grow, [0]) end, 20_000)
+    assert :memory = Doppelgang.Trophy.guard(fn -> grow.(grow, [0]) end, 20_000)
   end
 end
