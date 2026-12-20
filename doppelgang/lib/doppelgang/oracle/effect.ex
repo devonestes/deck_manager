@@ -114,7 +114,7 @@ defmodule Doppelgang.Oracle.Effect do
     or nil
   * `choices`: what a quality for `:protection_choice` may be chosen from
     besides colours (`[:artifacts]` for "artifacts or from the color of your
-    choice")
+    choice"); the keywords a `:keyword_choice` may grant
   """
   @type t :: %__MODULE__{}
 
@@ -757,6 +757,24 @@ defmodule Doppelgang.Oracle.Effect do
 
   defp predicate(subject, [{:word, "also"} | rest]) when subject != nil,
     do: predicate(subject, rest)
+
+  # "gains your choice of double strike or lifelink until end of turn": one keyword chosen
+  # as it resolves.
+  defp predicate(subject, [
+         {:word, gain},
+         {:word, "your"},
+         {:word, "choice"},
+         {:word, "of"},
+         {:keyword, first},
+         {:word, "or"},
+         {:keyword, second} | rest
+       ])
+       when gain in ["gain", "gains"] and subject != nil do
+    until_end_of_turn(
+      %__MODULE__{verb: :keyword_choice, subject: subject, choices: [first, second]},
+      rest
+    )
+  end
 
   defp predicate(subject, [{:word, gain}, {:keyword, _} | _] = tokens)
        when gain in ["gain", "gains"] do

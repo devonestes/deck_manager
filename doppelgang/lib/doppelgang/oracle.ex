@@ -6642,6 +6642,14 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # 702.2: one of several keywords, chosen as it resolves.
+  defp verb_effect(%Effect{verb: :keyword_choice, subject: subject} = effect, text, ctx) do
+    case acted_on(subject, ctx, text) do
+      {:ok, what, ctx} -> emit(ctx, {:choose_quality, effect.choices, {:grant, [:chosen], what}})
+      _ -> nil
+    end
+  end
+
   # 701.28a: "transform ~" (`{:transform}`, its source), "transform all Incubator tokens
   # you control" (each of them).
   defp verb_effect(%Effect{verb: :transform, object: object, duration: nil}, text, ctx) do
@@ -7068,6 +7076,10 @@ defmodule Doppelgang.Oracle do
 
   defp who({:ref, :same_name}, ctx, _text),
     do: {:ok, :each_controlling_same_name, %{ctx | subject: :each_controlling_same_name}}
+
+  # With two players, "each other player" is each opponent.
+  defp who(%Object{determiner: :each, other: true, nouns: [[{:noun, :player}]]}, ctx, _text),
+    do: {:ok, :each_opponent, %{ctx | subject: :each_opponent}}
 
   defp who(%Object{} = object, ctx, text) do
     case acted_on(object, ctx, text) do

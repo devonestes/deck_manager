@@ -1,0 +1,8 @@
+Grave Pact {1}{B}{B}{B}
+Enchantment
+Whenever a creature you control dies, each other player sacrifices a creature of their choice.
+
+Practiced Offense {2}{W}
+Sorcery
+Put a +1/+1 counter on each creature target player controls. Target creature gains your choice of double strike or lifelink until end of turn.
+Flashback {1}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
