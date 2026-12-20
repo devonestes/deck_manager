@@ -476,13 +476,6 @@ defmodule Doppelgang.Oracle.Effect do
 
   defp subject([{:word, "that"}, {:noun, :player} | rest]), do: {:ok, {:ref, :that_player}, rest}
 
-  # The controller of the object that was acted on or triggered the ability.
-  defp subject([{:word, "its"}, {:word, "controller"} | rest]),
-    do: {:ok, {:ref, :its_controller}, rest}
-
-  defp subject([{:word, "that"}, {:word, "creature's"}, {:word, "controller"} | rest]),
-    do: {:ok, {:ref, :its_controller}, rest}
-
   defp subject([{:word, "that"}, {:word, whose}, {:word, "controller"} | rest])
        when whose in ["spell's", "source's"],
        do: {:ok, {:ref, :event_player}, rest}

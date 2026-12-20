@@ -7058,14 +7058,6 @@ defmodule Doppelgang.Oracle do
   defp who({:ref, :that_player}, ctx, _text),
     do: {:ok, ctx.player, %{ctx | subject: ctx.player}}
 
-  # The controller of what an effect before acted on, or of the object that triggered the
-  # ability.
-  defp who({:ref, :its_controller}, %{it: it} = ctx, _text) when is_integer(it),
-    do: {:ok, {:controller_of, it}, %{ctx | subject: {:controller_of, it}}}
-
-  defp who({:ref, :its_controller}, ctx, _text),
-    do: {:ok, :subject_controller, %{ctx | subject: :subject_controller}}
-
   # The player the triggering event was by ("that source's controller").
   defp who({:ref, :event_player}, ctx, _text),
     do: {:ok, :event_player, %{ctx | subject: :event_player}}
