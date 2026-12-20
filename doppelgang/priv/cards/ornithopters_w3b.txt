@@ -45,3 +45,9 @@ Decaying Soil {1}{B}{B}
 Enchantment
 At the beginning of your upkeep, exile a card from your graveyard.
 Threshold — As long as there are seven or more cards in your graveyard, this enchantment has "Whenever a nontoken creature is put into your graveyard from the battlefield, you may pay {1}. If you do, return that card to your hand."
+
+Footfall Crater {R}
+Enchantment — Aura
+Enchant land
+Enchanted land has "{T}: Target creature gains trample and haste until end of turn."
+Cycling {1} ({1}, Discard this card: Draw a card.)

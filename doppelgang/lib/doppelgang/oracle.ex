@@ -1761,7 +1761,7 @@ defmodule Doppelgang.Oracle do
       # 604.2: a static ability of an Aura or Equipment, on what it's attached to.
       match =
           Regex.run(
-            ~r/^(During your turn, )?(?:enchanted|equipped) (?:creature|permanent) (.+)$/i,
+            ~r/^(During your turn, )?(?:enchanted|equipped) (?:creature|permanent|land) (.+)$/i,
             line
           ) ->
         [_, during, what] = match
@@ -2968,8 +2968,9 @@ defmodule Doppelgang.Oracle do
   # control"). Nil for a subject that isn't one.
   defp static_subject("~"), do: :self
 
-  defp static_subject(attached) when attached in ["enchanted creature", "enchanted permanent"],
-    do: :attached
+  defp static_subject(attached)
+       when attached in ["enchanted creature", "enchanted permanent", "enchanted land"],
+       do: :attached
 
   defp static_subject(subject) do
     case Object.read(subject) do

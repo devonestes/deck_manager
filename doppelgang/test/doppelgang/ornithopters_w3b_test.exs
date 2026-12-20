@@ -237,4 +237,20 @@ defmodule Doppelgang.OrnithoptersW3bTest do
       assert Enum.any?(State.player(s, first).hand, &(&1.card.name == "Grizzly Bears"))
     end
   end
+
+  describe "an Aura that gives a land an ability" do
+    test "Footfall Crater's land taps to give a creature trample and haste" do
+      {s, first, _} = start()
+      s = lands(s, first, "Mountain", 1)
+      {land, s} = put(s, first, "Forest")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {crater, s} = give(s, first, "Footfall Crater")
+      s = s |> main(first) |> cast(crater, [{:permanent, land}]) |> resolve()
+      assert State.permanent(s, land).tapped == false
+      ability = Enum.find(options(s), &match?({:activate, ^land, _}, &1))
+      s = s |> act!(ability) |> resolve()
+      keywords = Doppelgang.Characteristics.keywords(s, State.permanent(s, bears))
+      assert :trample in keywords and :haste in keywords
+    end
+  end
 end
