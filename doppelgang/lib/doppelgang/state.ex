@@ -341,6 +341,7 @@ defmodule Doppelgang.State do
     # into its owner's library instead".
     shuffled? = redirected_zone(object.card, to) != to
     to = redirected_zone(object.card, to)
+    to = if to == :graveyard and graveyard_exiled?(s, p), do: :exile, else: to
     # A permanent spell keeps how it was cast, and X, on the battlefield.
     resolves? = from == :stack and to == :battlefield
     # 715.4, 712.8a: an Adventure spell's or a transformed permanent's card is its whole card
@@ -380,6 +381,7 @@ defmodule Doppelgang.State do
         echo: to == :battlefield and object.card.echo != nil,
         entered: if(to == :battlefield, do: s.turn),
         moved: s.turn,
+        moved_from: from,
         kicked: resolves? and object.kicked,
         paid: if(resolves?, do: object.paid, else: %{}),
         spent: if(resolves?, do: object.spent, else: %{}),
@@ -427,6 +429,11 @@ defmodule Doppelgang.State do
 
     {object, s}
   end
+
+  # 614.1a: until end of turn, cards that would be put into this player's graveyard are
+  # exiled instead (`%{exile_instead_of_graveyard: p}` among the effects).
+  defp graveyard_exiled?(s, p),
+    do: Enum.any?(s.effects, &(Map.get(&1, :exile_instead_of_graveyard) == p))
 
   @doc """
   614.1a: where `card` goes instead of `to`: a card that would be put into a graveyard from
@@ -634,6 +641,7 @@ defmodule Doppelgang.State do
         else: to
 
     to = if object.unearthed, do: :exile, else: redirected_zone(object.card, to)
+    to = if to == :graveyard and graveyard_exiled?(s, object.owner), do: :exile, else: to
     attached = for a <- s.battlefield, a.attached_to == object.id, do: a
     attacking? = object.id in s.attackers
     # 608.2h: its power and toughness as it last existed, with every effect applied (and

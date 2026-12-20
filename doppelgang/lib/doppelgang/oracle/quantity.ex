@@ -9,7 +9,7 @@ defmodule Doppelgang.Oracle.Quantity do
       quantity := N "plus" quantity | "twice" quantity
                 | "the amount of excess damage dealt to that creature this way"
                 | "your life total" | "the amount of life you gained this turn"
-                | "the total power of" object
+                | "the total power of" object | "the greatest power among" object
                 | "your devotion to" colour
                 | ("~'s" | "its") "power" | "that creature's power" | "its toughness"
                 | "its mana value" | "the total mana value of those cards" (just milled)
@@ -53,10 +53,13 @@ defmodule Doppelgang.Oracle.Quantity do
       earlier this turn than the spell that triggered the ability
     * `{:total_power, requirement}`: the total power of the permanents you
       control that meet a `Doppelgang.Target` requirement
+    * `{:greatest_power, requirement}`: the greatest power among the permanents you
+      control that meet a `Doppelgang.Target` requirement
     * `:attacked_with`: creatures you attacked with this turn
     * `{:times_paid, kind}`: times the source's optional additional cost
       `kind` was paid as it was cast (`Doppelgang.Object`'s `paid`)
     * `:milled_mana_value`: the total mana value of the cards just milled
+    * `:returned_this_way`: the cards the spell or ability returned to their owners' hands
     * `{:colours_spent, :it}`: the colours of mana spent to cast the object
       "it" is (the permanent itself, or the spell an ability is about)
 
@@ -158,6 +161,15 @@ defmodule Doppelgang.Oracle.Quantity do
          else: (_ -> :error)
   end
 
+  # "The greatest power among creatures you control".
+  def parse([{:word, "the"}, {:word, "greatest"}, {:word, "power"}, {:word, "among"} | rest]) do
+    with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),
+         {:ok, {kind, _} = requirement} when kind in [:creature, :permanent] <-
+           Object.requirement(object),
+         do: {:ok, {:greatest_power, requirement}, rest},
+         else: (_ -> :error)
+  end
+
   # "Equal to the difference": the one an object phrase compared ("with power greater than
   # that creature's base power"), for each object.
   def parse([{:word, "the"}, {:word, "difference"} | rest]), do: {:ok, :difference, rest}
@@ -214,6 +226,18 @@ defmodule Doppelgang.Oracle.Quantity do
   """
   @spec count([Lexer.token()]) :: {:ok, term(), [Lexer.token()]} | :error
   def count(tokens)
+
+  # "For each card returned to your hand this way": by the spell or ability itself.
+  def count([
+        {:noun, :card},
+        {:word, "returned"},
+        {:word, "to"},
+        {:word, "your"},
+        {:word, "hand"},
+        {:word, "this"},
+        {:word, "way"} | rest
+      ]),
+      do: {:ok, :returned_this_way, rest}
 
   # 702.157a: "for each time its squad cost was paid".
   def count([

@@ -138,13 +138,21 @@ defmodule Doppelgang.Rules do
       context: %{permanent: id}
     }
 
+  # 702.61a: while a spell with split second is on the stack, players can't cast spells or
+  # activate abilities that aren't mana abilities.
   def decision(%State{priority: p} = s) when p != nil do
     options =
-      [:pass | land_plays(s, p) ++ Casting.options(s, p) ++ mana_abilities(s, p)] ++
-        Activation.options(s, p) ++ Casting.foretell_options(s, p)
+      if split_second?(s),
+        do: [:pass | mana_abilities(s, p)] ++ Casting.foretell_options(s, p),
+        else:
+          [:pass | land_plays(s, p) ++ Casting.options(s, p) ++ mana_abilities(s, p)] ++
+            Activation.options(s, p) ++ Casting.foretell_options(s, p)
 
     %Decision{player: p, kind: :priority, options: options}
   end
+
+  defp split_second?(s),
+    do: Enum.any?(s.stack, &(&1.ability == nil and :split_second in &1.card.keywords))
 
   # 305.2, 505.6b, 116.2a: playing a land is a special action the active player may take
   # when they have priority in a main phase with an empty stack, once per turn.
@@ -167,7 +175,8 @@ defmodule Doppelgang.Rules do
   end
 
   defp graveyard_lands(s, p, yours) do
-    if Enum.any?(yours, & &1.lands_from_graveyard),
+    if Enum.any?(yours, & &1.lands_from_graveyard) or
+         Enum.any?(s.effects, &match?(%{graveyard_cast: :any, player: ^p}, &1)),
       do:
         for(
           o <- State.player(s, p).graveyard,

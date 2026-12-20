@@ -55,6 +55,9 @@ defmodule Doppelgang.Oracle.Words do
     "shroud",
     "decayed",
     "convoke",
+    "improvise",
+    "storm",
+    "split second",
     "fear"
   ]
 

@@ -11,6 +11,7 @@ defmodule Doppelgang.Oracle.Effect do
                   | "until end of turn" "," subject predicate
                   | "the owner of" object "puts it on their choice of the top or
                     bottom of their library"
+                  | "exchange control of" object "and" object
                   | "gain control of" object ["until end of turn"
                     | "for as long as ~ remains on the battlefield"]
                   | ["the exiled card's owner creates" | "its controller creates" | "create"] N ["tapped"] token ["that's" | "that are" "tapped and attacking"]
@@ -215,14 +216,13 @@ defmodule Doppelgang.Oracle.Effect do
   # 610.3: "exile target creature until ~ leaves the battlefield". 118.12: "counter target
   # spell unless its controller pays {3}".
   defp effect([{:word, verb} | rest]) when is_map_key(@imperatives, verb) do
-    with {:ok, object, rest} <- object(rest) do
+    with {:ok, object, rest} <- object_and_namesakes(rest) do
       effect = %__MODULE__{verb: @imperatives[verb], object: object}
 
       case rest do
         [{:word, "unless"} | unless] when verb == "counter" ->
           with {:ok, rest} <- payer(unless),
-               {[_ | _] = mana, rest} <- Enum.split_while(rest, &match?({:mana, _}, &1)) do
-            cost = for {:mana, m} <- mana, do: if(m == :x, do: :X, else: m)
+               {:ok, cost, rest} <- unless_cost(rest) do
             {:ok, %{effect | verb: :counter_unless_pays, cost: cost}, rest}
           else
             _ -> :error
@@ -313,6 +313,13 @@ defmodule Doppelgang.Oracle.Effect do
     end
   end
 
+  # 701.12: "exchange control of target noncreature spell and target creature".
+  defp effect([{:word, "exchange"}, {:word, "control"}, {:word, "of"} | rest]) do
+    with {:ok, a, [{:word, "and"} | rest]} <- object(rest),
+         {:ok, b, rest} <- object(rest),
+         do: {:ok, %__MODULE__{verb: :exchange_control, subject: a, object: b}, rest}
+  end
+
   # 601.2d: "distribute four +1/+1 counters among any number of target creatures you
   # control".
   defp effect([{:word, "distribute"} | rest]) do
@@ -374,6 +381,10 @@ defmodule Doppelgang.Oracle.Effect do
          do: {:ok, %__MODULE__{verb: :remove_counters, counters: [counter], object: object}, rest}
   end
 
+  # 701.24: "shuffle your library".
+  defp effect([{:word, "shuffle"}, {:word, "your"}, {:word, "library"} | rest]),
+    do: {:ok, %__MODULE__{verb: :shuffle_library, subject: {:ref, :you}}, rest}
+
   # 701.24: "shuffle ~ and target creature ... into their owners' libraries", each one.
   defp effect([{:word, "shuffle"} | rest]) do
     with {:ok, objects, rest} <- objects(rest, []),
@@ -382,8 +393,22 @@ defmodule Doppelgang.Oracle.Effect do
     end
   end
 
+  # 400.3: "each player returns to the battlefield all ... cards in their graveyard":
+  # every graveyard's cards, each under its owner's control.
+  defp effect([{:word, "each"}, {:noun, :player}, {:word, "returns"} | rest]) do
+    with {:ok, %__MODULE__{} = effect, rest} <- effect([{:word, "return"} | rest]),
+         do: {:ok, %{effect | subject: {:ref, :each_player}}, rest}
+  end
+
+  # "Return to the battlefield all permanent cards ...": the same, the destination first.
+  defp effect([{:word, "return"}, {:word, "to"} | rest]) do
+    with {:ok, to, rest} <- destination(rest),
+         {:ok, object, rest} <- object(rest),
+         do: {:ok, %__MODULE__{verb: :return, object: object, to: to}, rest}
+  end
+
   defp effect([{:word, "return"} | rest]) do
-    with {:ok, object, [{:word, "to"} | rest]} <- object(rest),
+    with {:ok, object, [{:word, "to"} | rest]} <- object_and_namesakes(rest),
          {:ok, to, rest} <- destination(rest),
          do: {:ok, %__MODULE__{verb: :return, object: object, to: to}, rest}
   end
@@ -482,6 +507,27 @@ defmodule Doppelgang.Oracle.Effect do
          do: {:ok, %__MODULE__{verb: :put_counters, counters: counters, object: object}, rest},
          else: (_ -> :error)
   end
+
+  # What a payer pays: mana (once, or for each of something), or "mana equal to" an amount.
+  defp unless_cost([{:word, "mana"}, {:word, "equal"}, {:word, "to"} | rest]) do
+    with {:ok, q, rest} <- Quantity.parse(rest), do: {:ok, {:amount, q}, rest}
+  end
+
+  defp unless_cost(tokens) do
+    case Enum.split_while(tokens, &match?({:mana, _}, &1)) do
+      {[_ | _] = mana, [{:word, "for"}, {:word, "each"} | rest]} ->
+        with {:ok, count, rest} <- Quantity.count(rest),
+             do: {:ok, {:for_each, mana_cost(mana), count}, rest}
+
+      {[_ | _] = mana, rest} ->
+        {:ok, mana_cost(mana), rest}
+
+      _ ->
+        :error
+    end
+  end
+
+  defp mana_cost(mana), do: for({:mana, m} <- mana, do: if(m == :x, do: :X, else: m))
 
   defp payer([{:word, "its"}, {:word, "controller"}, {:word, "pays"} | rest]), do: {:ok, rest}
   defp payer([{:word, "they"}, {:word, "pay"} | rest]), do: {:ok, rest}
@@ -822,9 +868,11 @@ defmodule Doppelgang.Oracle.Effect do
 
   defp player_predicate(_subject, _verb, _rest), do: :error
 
-  # How many cards: "a card", "two cards", "up to two cards" (`{min, max}`, read by
+  # How many cards: "a card", "two cards", "up to two cards", "any number of cards" (`{min, max}`, max :any; read by
   # `Doppelgang.Oracle.Object`), "X cards", "that many cards".
   defp cards(tokens) do
+    any_number? = match?([{:word, "any"}, {:word, "number"} | _], tokens)
+
     case Object.parse(tokens) do
       {:ok, %Object{nouns: [[{:noun, :card}]], adjectives: [], qualifiers: [], other: false} = o,
        rest} ->
@@ -832,6 +880,7 @@ defmodule Doppelgang.Oracle.Effect do
           %{determiner: :a} -> {:ok, 1, rest}
           %{determiner: :count, count: {n, n}} -> {:ok, n, rest}
           %{determiner: :count, count: {min, max}} when is_integer(max) -> {:ok, {min, max}, rest}
+          %{determiner: :count, count: {0, :any}} when any_number? -> {:ok, {0, :any}, rest}
           _ -> card_amount(tokens)
         end
 
@@ -842,6 +891,10 @@ defmodule Doppelgang.Oracle.Effect do
 
   defp card_amount(tokens) do
     case amount(tokens) do
+      {:ok, :that_many, [card, {:word, "plus"}, {:number, n} | rest]}
+      when card in [{:noun, :card}, {:plural, {:noun, :card}}] and is_integer(n) ->
+        {:ok, {:that_many, :plus, n}, rest}
+
       {:ok, n, [card | rest]}
       when card in [{:noun, :card}, {:plural, {:noun, :card}}] and n != :that_much ->
         {:ok, n, rest}
@@ -1189,12 +1242,45 @@ defmodule Doppelgang.Oracle.Effect do
 
   ## Objects
 
+  # "Target artifact and all other artifacts with the same name as that artifact": the
+  # target, then every other object with its name (`{:namesakes, target, others}`).
+  # The zone said after both ("target creature card and all other cards with the same name
+  # from your graveyard") is the target's too.
+  defp same_zone(%Object{qualifiers: qualifiers} = object, others) do
+    zones = Enum.filter(others, &(&1 in [:from_your_graveyard, :from_a_graveyard]))
+    %{object | qualifiers: qualifiers ++ (zones -- qualifiers)}
+  end
+
+  defp object_and_namesakes(tokens) do
+    with {:ok, object, rest} <- object(tokens) do
+      case rest do
+        [{:word, "and"}, {:word, "all"}, {:word, "other"} | more] ->
+          with {:ok, %Object{qualifiers: qualifiers} = others, rest} <-
+                 Object.parse([{:word, "all"} | more]),
+               true <- {:same_name, :it} in qualifiers,
+               do:
+                 {:ok, {:namesakes, same_zone(object, qualifiers), %{others | other: false}},
+                  rest},
+               else: (_ -> :error)
+
+        _ ->
+          {:ok, object, rest}
+      end
+    end
+  end
+
   defp object([:self | rest]), do: {:ok, {:ref, :self}, rest}
   defp object([:granter | rest]), do: {:ok, {:ref, :granter}, rest}
   defp object([{:word, "it"} | rest]), do: {:ok, {:ref, :it}, rest}
 
   defp object([{:word, "that"}, noun | rest])
-       when noun in [{:type, :creature}, {:noun, :permanent}, {:noun, :card}, {:noun, :token}],
+       when noun in [
+              {:type, :creature},
+              {:noun, :permanent},
+              {:noun, :card},
+              {:noun, :token},
+              {:noun, :spell}
+            ],
        do: {:ok, {:ref, :it}, rest}
 
   defp object([{:word, "the"}, {:word, "chosen"}, noun | rest])
@@ -1242,7 +1328,8 @@ defmodule Doppelgang.Oracle.Effect do
        when who in ["its", "their"],
        do: {:ok, :hand, rest}
 
-  defp destination([{:word, "your"}, {:word, "hand"} | rest]), do: {:ok, :hand, rest}
+  defp destination([{:word, who}, {:word, "hand"} | rest]) when who in ["your", "their"],
+    do: {:ok, :hand, rest}
 
   defp destination([{:word, "their"}, {:word, "owners'"}, {:word, "hands"} | rest]),
     do: {:ok, :hand, rest}

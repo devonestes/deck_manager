@@ -130,6 +130,7 @@ defmodule Doppelgang.Casting do
     # A permission to cast it from the graveyard other than its own (`permission/3`).
     permitted =
       for object <- State.player(s, p).graveyard,
+          not Card.land?(object.card),
           permission(s, p, object) != nil,
           timely?(s, p, object.card),
           castable?(s, p, object, :permitted),
@@ -174,6 +175,15 @@ defmodule Doppelgang.Casting do
           s.turn <= turn,
           do: {object, kind}
 
+    # 702.127a: an aftermath face is cast only from a graveyard (the card's owner's).
+    aftermath =
+      for object <- State.player(s, p).graveyard,
+          {:aftermath, name} <- [object.card.spell_face],
+          face = Card.get(name),
+          timely?(s, p, face),
+          castable?(s, p, %{object | card: face}, :normal),
+          do: {:cast_with, object.id, :aftermath}
+
     faces =
       for {object, as} <- Enum.map(State.hand(s, p), &{&1, nil}) ++ from_graveyard_as,
           {kind, name} <- [object.card.spell_face],
@@ -212,7 +222,8 @@ defmodule Doppelgang.Casting do
       flashback ++
       free ++
       alternative ++
-      from_graveyard ++ permitted ++ from_exile ++ from_exile_permitted ++ faces ++ prepared
+      from_graveyard ++
+      permitted ++ from_exile ++ from_exile_permitted ++ faces ++ aftermath ++ prepared
   end
 
   # 715.4: a card on an adventure may be cast from exile whenever it could be otherwise.
@@ -318,6 +329,7 @@ defmodule Doppelgang.Casting do
       )
 
   # "You may cast target Zombie creature card from your graveyard this turn": that card.
+  defp permits?(%{graveyard_cast: :any, player: p}, p, _object), do: true
   defp permits?(%{graveyard_cast: {:card, id}, player: p}, p, object), do: object.id == id
   defp permits?(%{graveyard_cast: type, player: p}, p, %{card: card}), do: type in card.types
   defp permits?(_effect, _p, _object), do: false
@@ -449,11 +461,13 @@ defmodule Doppelgang.Casting do
     # 601.2f: as cheaply as it can be, with a target that makes it cost less.
     mana = Mana.reduce_generic(mana, cheapest_by_target(s, p, card))
 
-    (:X in mana or not prohibited?(s, p, card, 0)) and
-      can_pay?(s, p, costs, nil, object.id, delved(s, p, card, with_x(mana, 0))) and
+    x? = :X in mana or x_costs?(costs)
+
+    (x? or not prohibited?(s, p, card, 0)) and
+      can_pay?(s, p, with_x_costs(costs, 0), nil, object.id, delved(s, p, card, with_x(mana, 0))) and
       case Card.mode_choices(card) do
         nil ->
-          if :X in mana,
+          if x?,
             do: x_values(s, p, card, nil, mana, :any) != [],
             else:
               enough_targets?(s, p, Card.targets(card), nil, card) and
@@ -565,9 +579,11 @@ defmodule Doppelgang.Casting do
   def x_values(s, p, card, id, mana, how \\ :all) do
     pool = s |> State.player(p) |> Map.fetch!(:mana) |> Map.values() |> Enum.sum()
     most = min(pool + length(Mana.units(s, p)) + length(State.player(s, p).graveyard), 20)
+    most = if x_costs?(card.additional_costs), do: 20, else: most
 
     possible? =
       &(not prohibited?(s, p, card, &1) and affordable?(s, p, card, with_x(mana, &1)) and
+          sacrificeable_x?(s, p, card, &1) and
           enough_targets?(s, p, x_targets(Card.targets(card), &1), id, card))
 
     # With `:any`, only whether there's one (the smallest).
@@ -595,6 +611,33 @@ defmodule Doppelgang.Casting do
       :X when n == 0 -> []
       :X -> [n]
       symbol -> [symbol]
+    end)
+  end
+
+  # 107.3b: "sacrifice X creatures" is a cost whose number is X (`{:sacrifice_x, requirement}`),
+  # a sacrifice for each once X is chosen.
+  defp x_costs?(costs) when is_list(costs),
+    do: Enum.any?(costs, &match?({:sacrifice_x, _}, &1))
+
+  defp x_costs?(_costs), do: false
+
+  defp with_x_costs(costs, _n) when not is_list(costs), do: costs
+
+  defp with_x_costs(costs, n) do
+    Enum.flat_map(costs, fn
+      {:sacrifice_x, r} -> List.duplicate({:sacrifice_a, r}, n)
+      cost -> [cost]
+    end)
+  end
+
+  defp sacrificeable_x?(s, p, card, n) do
+    Enum.all?(card.additional_costs, fn
+      {:sacrifice_x, r} ->
+        Enum.count(s.battlefield, &(&1.controller == p and Target.matches?(s, &1, r, p, nil))) >=
+          n
+
+      _ ->
+        true
     end)
   end
 
@@ -640,8 +683,9 @@ defmodule Doppelgang.Casting do
 
   # An Adventure, an Omen or a prepared spell (the card being its spell face), and a card
   # cast from exile after its Adventure: for its mana cost.
-  def costs(card, method) when method in [:adventure, :omen, :prepared, :on_adventure],
-    do: costs(card, :normal)
+  def costs(card, method)
+      when method in [:adventure, :omen, :aftermath, :prepared, :on_adventure],
+      do: costs(card, :normal)
 
   # 702.138a: escape, an alternative cost from the graveyard.
   def costs(card, :escape), do: alternative(card, card.escape)
@@ -891,10 +935,10 @@ defmodule Doppelgang.Casting do
     # 702.51a: convoke, tapping a creature that can pay something; which symbol it pays,
     # when there's a choice.
     convoke =
-      if :convoke in card.keywords and spell(s, id).ability == nil,
+      if tap_helps?(card) and spell(s, id).ability == nil,
         do:
-          (for o <- convokers(s, p) do
-             case convoke_ways(s, cost, o) do
+          (for o <- convokers(s, p, card) do
+             case convoke_ways(s, cost, o, card) do
                [] -> []
                [_] -> [{:convoke, o.id}]
                ways -> for {symbol, _} <- ways, do: {:convoke, o.id, symbol}
@@ -990,6 +1034,35 @@ defmodule Doppelgang.Casting do
     {:replicate, for(k <- n..0//-1, do: {:replicate, k})}
   end
 
+  # Most first.
+  defp announcement(s, p, spell, {mana, costs}, :sacrifice_copies) do
+    requirement = spell.card.sacrifice_copies
+
+    most =
+      Enum.count(
+        s.battlefield,
+        &(&1.controller == p and Target.matches?(s, &1, requirement, p, nil))
+      )
+
+    n =
+      Enum.find(
+        most..0//-1,
+        0,
+        fn k ->
+          can_pay?(
+            s,
+            p,
+            List.duplicate({:sacrifice_a, requirement}, k) ++ costs,
+            nil,
+            spell.id,
+            delved(s, p, spell.card, with_x(mana, 0))
+          )
+        end
+      )
+
+    {:sacrifice_copies, for(k <- n..0//-1, do: {:sacrifice_copies, k})}
+  end
+
   # 107.3a, 601.2b: the value of X, most first ("X can't be 0": down to 1).
   defp announcement(s, p, %{ability: %{}} = ability, {mana, _}, :x) do
     colour = ability.ability.x_colour
@@ -1051,17 +1124,17 @@ defmodule Doppelgang.Casting do
         do: Mana.reduce_generic(cost, length(State.player(s, p).graveyard)),
         else: cost
 
-    if :convoke in card.keywords do
+    if tap_helps?(card) do
       sources =
         if :no_mana_to_cast in card.keywords,
           do: [],
           else: for({id, _, _} <- Mana.sources(s, p), do: id)
 
       s
-      |> convokers(p)
+      |> convokers(p, card)
       |> Enum.reject(&(&1.id in sources))
       |> Enum.reduce(cost, fn o, cost ->
-        case convoke_ways(s, cost, o) do
+        case convoke_ways(s, cost, o, card) do
           [{_, left} | _] -> left
           [] -> cost
         end
@@ -1074,7 +1147,7 @@ defmodule Doppelgang.Casting do
   # 702.51a: tapping the creature pays `symbol`.
   defp convoke(%State{pending: {:casting, p, id, [], cost}} = s, creature, symbol) do
     o = State.permanent(s, creature)
-    {^symbol, left} = List.keyfind(convoke_ways(s, cost, o), symbol, 0)
+    {^symbol, left} = List.keyfind(convoke_ways(s, cost, o, spell(s, id).card), symbol, 0)
 
     s
     |> State.update_permanent(creature, &%{&1 | tapped: true})
@@ -1083,16 +1156,38 @@ defmodule Doppelgang.Casting do
     |> continue(p, id, [], left)
   end
 
-  # 702.51a: untapped creatures `p` controls, which convoke may tap (summoning sick or not).
-  defp convokers(s, p),
-    do: for(o <- State.creatures(s, p), not o.tapped, do: o)
+  defp tap_helps?(card), do: :convoke in card.keywords or :improvise in card.keywords
+
+  # 702.51a, 702.126a: untapped creatures `p` controls, which convoke may tap (summoning sick
+  # or not), and untapped artifacts, which improvise may.
+  defp convokers(s, p, card) do
+    for o <- s.battlefield,
+        o.controller == p,
+        not o.tapped,
+        convoke_kind(s, o, card) != nil,
+        do: o
+  end
+
+  defp convoke_kind(s, o, card) do
+    types = Characteristics.types(s, o)
+
+    cond do
+      :convoke in card.keywords and :creature in types -> :convoke
+      :improvise in card.keywords and :artifact in types -> :improvise
+      true -> nil
+    end
+  end
 
   # 702.51a: tapping a creature pays for {1} or one mana of one of its colours (a symbol of
-  # that colour, or a hybrid symbol with it, 107.4e). Each way, as `{symbol, cost_left}`.
-  # Paying a coloured symbol is never worse than paying {1} (whatever pays the coloured
-  # one pays generic), so {1} is offered only when it can pay nothing coloured.
-  defp convoke_ways(s, cost, creature) do
-    colours = Characteristics.colours(s, creature)
+  # that colour, or a hybrid symbol with it, 107.4e); 702.126a: tapping an artifact pays for
+  # {1}. Each way, as `{symbol, cost_left}`. Paying a coloured symbol is never worse than
+  # paying {1} (whatever pays the coloured one pays generic), so {1} is offered only when it
+  # can pay nothing coloured.
+  defp convoke_ways(s, cost, o, card) do
+    colours =
+      if :convoke in card.keywords and Characteristics.creature?(s, o),
+        do: Characteristics.colours(s, o),
+        else: []
 
     coloured =
       for symbol <- Enum.uniq(cost),
@@ -1325,7 +1420,9 @@ defmodule Doppelgang.Casting do
     s =
       case permission(s, p, object) do
         {:effect, i} ->
-          %{s | effects: List.delete_at(s.effects, i)}
+          if Enum.at(s.effects, i).graveyard_cast == :any,
+            do: s,
+            else: %{s | effects: List.delete_at(s.effects, i)}
 
         {:permanent, used, key} ->
           State.update_permanent(s, used, &%{&1 | permission_used: {s.turn, [key | used(s, &1)]}})
@@ -1406,6 +1503,7 @@ defmodule Doppelgang.Casting do
       card.buyback && :buyback,
       card.bargain && :bargain,
       card.replicate && :replicate,
+      card.sacrifice_copies && :sacrifice_copies,
       card.offspring && :offspring,
       card.squad && :squad,
       card.entwine && :entwine,
@@ -1479,6 +1577,12 @@ defmodule Doppelgang.Casting do
         :replicate ->
           afford.(card.replicate)
 
+        :sacrifice_copies ->
+          Enum.any?(
+            s.battlefield,
+            &(&1.controller == p and Target.matches?(s, &1, card.sacrifice_copies, p, nil))
+          )
+
         kind when kind in [:offspring, :squad] ->
           afford.(Map.fetch!(card, kind))
 
@@ -1490,7 +1594,7 @@ defmodule Doppelgang.Casting do
           true
 
         :x ->
-          :X in mana
+          :X in mana or x_costs?(costs)
       end
 
     if offer?,
@@ -1559,6 +1663,11 @@ defmodule Doppelgang.Casting do
           s = State.update_spell(s, id, &%{&1 | paid: Map.put(&1.paid, kind, n)})
           {s, mana ++ List.flatten(List.duplicate(Map.fetch!(card, kind), n)), costs}
 
+        # Sacrificed as a cost, and a copy for each.
+        {:sacrifice_copies, {:sacrifice_copies, n}} ->
+          s = State.update_spell(s, id, &%{&1 | replicated: n})
+          {s, mana, List.duplicate({:sacrifice_a, card.sacrifice_copies}, n) ++ costs}
+
         {:replicate, {:replicate, n}} ->
           s = State.update_spell(s, id, &%{&1 | replicated: n})
           {s, mana ++ List.flatten(List.duplicate(card.replicate, n)), costs}
@@ -1592,7 +1701,7 @@ defmodule Doppelgang.Casting do
             end
 
           s = s |> State.update_spell(id, &%{&1 | x: n}) |> State.event({:x, p, id, n})
-          {s, with_x(mana, n, colour), costs}
+          {s, with_x(mana, n, colour), with_x_costs(costs, n)}
 
         {_, _declined} ->
           {s, mana, costs}
@@ -1799,8 +1908,8 @@ defmodule Doppelgang.Casting do
     |> continue(p, id, [], cost)
   end
 
-  def apply(%State{pending: {:casting, _, _, [], cost}} = s, {:convoke, creature}) do
-    [{symbol, _}] = convoke_ways(s, cost, State.permanent(s, creature))
+  def apply(%State{pending: {:casting, _, id, [], cost}} = s, {:convoke, creature}) do
+    [{symbol, _}] = convoke_ways(s, cost, State.permanent(s, creature), spell(s, id).card)
     convoke(s, creature, symbol)
   end
 

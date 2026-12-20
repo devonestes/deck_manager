@@ -1,0 +1,87 @@
+Reverse Engineer {3}{U}{U}
+Sorcery
+Improvise (Your artifacts can help cast this spell. Each artifact you tap after you're done activating mana abilities pays for {1}.)
+Draw three cards.
+
+Metallic Rebuke {2}{U}
+Instant
+Improvise (Your artifacts can help cast this spell. Each artifact you tap after you're done activating mana abilities pays for {1}.)
+Counter target spell unless its controller pays {3}.
+
+Haze of Rage {1}{R}
+Sorcery
+Buyback {2} (You may pay an additional {2} as you cast this spell. If you do, put this card into your hand as it resolves.)
+Creatures you control get +1/+0 until end of turn.
+Storm (When you cast this spell, copy it for each spell cast before it this turn.)
+
+Tempest Technique {3}{W}
+Enchantment — Aura
+Storm (When you cast this spell, copy it for each spell cast before it this turn. You may choose new targets for the copies. Copies become tokens.)
+Enchant creature you control
+Enchanted creature gets +1/+1 for each enchantment you control.
+
+Override {2}{U}
+Instant
+Counter target spell unless its controller pays {1} for each artifact you control.
+
+Repulsive Mutation {X}{G}{U}
+Instant
+Put X +1/+1 counters on target creature you control. Then counter up to one target spell unless its controller pays mana equal to the greatest power among creatures you control.
+
+Lofty Denial {1}{U}
+Instant
+Counter target spell unless its controller pays {1}. If you control a creature with flying, counter that spell unless its controller pays {4} instead.
+
+Stubborn Denial {U}
+Instant
+Counter target noncreature spell unless its controller pays {1}.
+Ferocious — If you control a creature with power 4 or greater, counter that spell instead.
+
+Banishing Knack {U}
+Instant
+Until end of turn, target creature gains "{T}: Return target nonland permanent to its owner's hand."
+
+Retraction Helix {U}
+Instant
+Until end of turn, target creature gains "{T}: Return target nonland permanent to its owner's hand."
+
+Hurkyl's Recall {1}{U}
+Instant
+Return all artifacts target player owns to their hand.
+
+Echoing Truth {1}{U}
+Instant
+Return target nonland permanent and all other permanents with the same name as that permanent to their owners' hands.
+
+Echoing Ruin {1}{R}
+Sorcery
+Destroy target artifact and all other artifacts with the same name as that artifact.
+
+Echoing Return {B}
+Sorcery
+Return target creature card and all other cards with the same name as that card from your graveyard to your hand.
+
+Faith's Reward {3}{W}
+Instant
+Return to the battlefield all permanent cards in your graveyard that were put there from the battlefield this turn.
+
+No Rest for the Wicked {1}{B}
+Enchantment
+Sacrifice this enchantment: Return to your hand all creature cards in your graveyard that were put there from the battlefield this turn.
+
+Second Sunrise {1}{W}{W}
+Instant
+Each player returns to the battlefield all artifact, creature, enchantment, and land cards in their graveyard that were put there from the battlefield this turn.
+
+Paradoxical Outcome {3}{U}
+Instant
+Return any number of target nonland, nontoken permanents you control to their owners' hands. Draw a card for each card returned to your hand this way.
+
+Inquisition of Kozilek {B}
+Sorcery
+Target player reveals their hand. You choose a nonland card from it with mana value 3 or less. That player discards that card.
+
+Mind's Desire {4}{U}{U}
+Sorcery
+Shuffle your library. Then exile the top card of your library. Until end of turn, you may play that card without paying its mana cost.
+Storm (When you cast this spell, copy it for each spell cast before it this turn.)

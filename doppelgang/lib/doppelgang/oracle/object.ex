@@ -209,11 +209,20 @@ defmodule Doppelgang.Oracle.Object do
     end
   end
 
-  # "Target card in your graveyard" is one from it.
-  defp in_graveyard(%{determiner: :target}, [
+  # "Target card in your graveyard", "all creature cards in your graveyard" are those from it.
+  defp in_graveyard(%{determiner: determiner}, [
          {:word, "in"} | [{:word, "your"}, {:word, "graveyard"} | _] = rest
-       ]),
+       ])
+       when determiner in [:target, :all],
        do: [{:word, "from"} | rest]
+
+  # "Cards in their graveyard" (each player's own), as those from every graveyard.
+  defp in_graveyard(%{determiner: :all}, [
+         {:word, "in"},
+         {:word, "their"},
+         {:word, "graveyard"} | rest
+       ]),
+       do: [{:word, "from"}, {:word, "graveyards"} | rest]
 
   defp in_graveyard(_object, rest), do: rest
 
@@ -391,6 +400,9 @@ defmodule Doppelgang.Oracle.Object do
        do: {{a, b}, rest}
 
   defp count([{:number, n} | rest]) when is_integer(n), do: {{n, n}, rest}
+
+  # "X target creatures": as many targets as X is once it's known.
+  defp count([{:number, :x}, {:word, "target"} | _] = tokens), do: {{:x, :x}, tl(tokens)}
   defp count(_tokens), do: nil
 
   # "up to two [other] target".
@@ -507,6 +519,11 @@ defmodule Doppelgang.Oracle.Object do
 
   defp separator([:comma, {:word, w} | rest], _) when w in ["or", "and/or"], do: {:ok, rest}
   defp separator([{:word, w} | rest], _) when w in ["or", "and/or"], do: {:ok, rest}
+
+  defp separator([:comma, {:word, "and"} | rest], determiner)
+       when determiner != :target and not is_tuple(determiner),
+       do: {:ok, rest}
+
   defp separator([:comma | rest], _), do: {:ok, rest}
 
   # "Wolves and Werewolves you control": with nothing targeted, "and" joins kinds too.
@@ -557,6 +574,8 @@ defmodule Doppelgang.Oracle.Object do
   # "Permanents you own and control".
   defp qualifier([{:word, "you"}, {:word, "own"}, {:word, "and"}, {:word, "control"} | rest]),
     do: {{:all, [{:owner, :you}, {:controller, :you}]}, rest}
+
+  defp qualifier([{:word, "you"}, {:word, "own"} | rest]), do: {{:owner, :you}, rest}
 
   defp qualifier([{:word, "you"}, {:word, "control"} | rest]), do: {{:controller, :you}, rest}
 
@@ -639,6 +658,10 @@ defmodule Doppelgang.Oracle.Object do
   defp qualifier([{:word, "that"}, {:noun, :player}, {:word, "controls"} | rest]),
     do: {{:controller, :that_player}, rest}
 
+  defp qualifier([{:word, "target"}, {:noun, noun}, {:word, "owns"} | rest])
+       when noun in [:player, :opponent],
+       do: {{:owner, if(noun == :player, do: :target_player, else: :target_opponent)}, rest}
+
   defp qualifier([{:word, "from"}, {:word, "your"}, {:word, "graveyard"} | rest]),
     do: {:from_your_graveyard, rest}
 
@@ -646,6 +669,11 @@ defmodule Doppelgang.Oracle.Object do
     do: {:from_a_graveyard, rest}
 
   defp qualifier([{:word, "from"}, {:word, "graveyards"} | rest]), do: {:from_a_graveyard, rest}
+
+  # "Each player returns all cards ... from their graveyard": each player's own, as those
+  # from every graveyard (see `in_graveyard/2`).
+  defp qualifier([{:word, "from"}, {:word, "their"}, {:word, "graveyard"} | rest]),
+    do: {:from_a_graveyard, rest}
 
   # "Up to two target cards from a single graveyard": all in the one (`Doppelgang.Target`).
   defp qualifier([{:word, "from"}, {:word, "a"}, {:word, "single"}, {:word, "graveyard"} | rest]),
@@ -669,13 +697,43 @@ defmodule Doppelgang.Oracle.Object do
   # "A creature card from a graveyard that was put there this turn".
   defp qualifier([
          {:word, "that"},
-         {:word, "was"},
+         {:word, was},
          {:word, "put"},
          {:word, "there"},
          {:word, "this"},
          {:word, "turn"} | rest
-       ]),
+       ])
+       when was in ["was", "were"],
        do: {:put_there_this_turn, rest}
+
+  # "... that were put there from the battlefield this turn": a card that died, or was
+  # otherwise put into the graveyard from the battlefield.
+  defp qualifier([
+         {:word, "that"},
+         {:word, was},
+         {:word, "put"},
+         {:word, "there"},
+         {:word, "from"},
+         {:word, "the"},
+         {:word, "battlefield"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ])
+       when was in ["was", "were"],
+       do: {{:put_there_this_turn, :battlefield}, rest}
+
+  # "All other permanents with the same name as that permanent": the object last targeted
+  # (`Doppelgang.Oracle` works out which).
+  defp qualifier([
+         {:word, "with"},
+         {:word, "the"},
+         {:word, "same"},
+         {:word, "name"},
+         {:word, "as"},
+         {:word, "that"},
+         _noun | rest
+       ]),
+       do: {{:same_name, :it}, rest}
 
   # The cards an instruction just before put into a graveyard (milled), as they are now.
   defp qualifier([{:word, "from"}, {:word, "among"}, {:word, "them"} | rest]),
@@ -848,8 +906,9 @@ defmodule Doppelgang.Oracle.Object do
   defp kind([[{:noun, :spell}]], []), do: {:ok, :spell}
   defp kind([[{:noun, :spell}], [{:noun, :ability}]], []), do: {:ok, :spell_or_ability}
 
-  defp kind([[{:noun, :spell}], [{:noun, :ability}]], [{:targets, _}] = filters),
-    do: {:ok, {:spell_or_ability, filters}}
+  defp kind([[{:noun, :spell}], [{:noun, :ability}]], [filter] = filters)
+       when filter == :single_target or (is_tuple(filter) and elem(filter, 0) == :targets),
+       do: {:ok, {:spell_or_ability, filters}}
 
   defp kind(
          [
@@ -1063,6 +1122,7 @@ defmodule Doppelgang.Oracle.Object do
               if Enum.all?(
                    limits,
                    &(&1 == :put_there_this_turn or
+                       match?({:put_there_this_turn, _}, &1) or
                        match?({kind, _} when kind in [:not_subtype, :not_type, :owner], &1))
                  ),
                  do: {:ok, {:card_in_a_graveyard, types, limits}},
@@ -1073,8 +1133,18 @@ defmodule Doppelgang.Oracle.Object do
       [{:noun, :card}] when init == [] and filters == [:from_a_graveyard] ->
         {:ok, {:card_in_a_graveyard, :any}}
 
+      # "All cards with the same name as that spell from their graveyard".
+      [{:noun, :card}] when init == [] and graveyard? and not yours? ->
+        case List.delete(filters, :from_a_graveyard) do
+          [{:named, _}] = limits -> {:ok, {:card_in_a_graveyard, :any, limits}}
+          _ -> :error
+        end
+
       [{:noun, :card}] when init == [] and filters == [:from_your_graveyard] ->
         {:ok, {:card_in_your_graveyard, :any}}
+
+      [{:noun, :card}] when init == [] and yours? ->
+        {:ok, {:card_in_your_graveyard, :any, filters -- [:from_your_graveyard]}}
 
       # "Target artifact creature": a creature that's also of that type.
       [{:type, type}, {:type, :creature}]

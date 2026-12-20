@@ -28,6 +28,7 @@ defmodule Doppelgang.Oracle.Conditions do
                  | "~ is attached to" object
                  | ("the" | "that") "creature had power" N "or greater"
                  | "the exiled card is" ("a" | "an") type "card"
+                 | "that spell's mana value is" N "or less"
                  | "~ doesn't have" keyword | "~ is" colour | "~ is" ("a" | "an") subtype | ("~ is" | "it's") ("tapped" | "untapped" | "saddled") | "saddled"
                  | a fixed phrase ("you're the monarch", "it's your turn", ...)
 
@@ -150,6 +151,20 @@ defmodule Doppelgang.Oracle.Conditions do
        ])
        when a in ["a", "an"],
        do: {:ok, {:exiled_is, type}, rest}
+
+  # "If that spell's mana value is 4 or less": the card this spell or ability exiled.
+  defp clause_of([
+         {:word, "that"},
+         {:word, "spell's"},
+         {:word, "mana"},
+         {:word, "value"},
+         {:word, "is"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "less"} | rest
+       ])
+       when is_integer(n),
+       do: {:ok, {:exiled_mana_value_at_most, n}, rest}
 
   # "If at least one creature card was exiled this way": any card this spell or ability
   # exiled, in exile.

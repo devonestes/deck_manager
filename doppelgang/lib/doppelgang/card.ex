@@ -96,6 +96,7 @@ defmodule Doppelgang.Card do
   the hand, each `%{kind: kind, cost: [part], condition: condition}`:
   kinds `:evoke` (702.74), `:spectacle` (702.137, condition
   `:opponent_lost_life`), `:blitz` (702.152), `:warp` (702.185),
+  `:cleave` (702.148, its spell without the bracketed words in `cleave_spell`),
   `:impending` (702.176, see `impended/1`) and
   `:alternative` ("you may sacrifice two Mountains rather than pay this
   spell's mana cost"; condition nil or `{:control, requirement}`).
@@ -226,7 +227,7 @@ defmodule Doppelgang.Card do
       unless the spell's controller pays the cost (118.12)
     * `{:reveal_hand, target}`: that player reveals their hand
     * `{:choose_from_hand, target, kind, action}` (`:noncreature_nonland` or
-      `:nonland`; `:discard` or `:exile`): the spell's controller chooses such a
+      `:nonland`, or either with `{kind, {:max_mana_value, n}}`; `:discard` or `:exile`): the spell's controller chooses such a
       card from that player's hand, and they discard or exile it
     * `{:discard, n, who}`: that player discards `n` cards of their choice (701.9),
       or as many as they choose between `min` and `max` for `n` `{min, max}`
@@ -277,7 +278,7 @@ defmodule Doppelgang.Card do
     * `{:become_monarch}` (724)
     * `{:exile_until, target}`: exiled until its source leaves the
       battlefield (610.3); `{:return_exiled}`: what its source exiled comes back
-    * `{:mill, n, who}` (701.13), `{:add_mana, mana}`, `{:untap_lands, n}`
+    * `{:mill, n, who}` (701.13), `{:add_mana, mana}` (`{:add_mana, mana, :x}`: that many times, X), `{:untap_lands, n}`
     * `{:each, requirement, actions}`: `actions`, effects on one object with
       `:each` as their target, done to every permanent that fits the
       requirement (`Doppelgang.Target`, "other" being other than the source;
@@ -322,8 +323,24 @@ defmodule Doppelgang.Card do
       discarded, from their graveyard, without paying its mana cost (608.2g)
     * `{:change_target_to_source, i}`: target spell's single target becomes
       this ability's source, if that's legal (115.7)
+    * `{:exiled_to_hand}`: the card this spell exiled goes into its controller's hand if it's
+      still in exile
+    * `{:may_play_from_graveyard}`: this turn they may play lands and cast spells from their
+      graveyard; `{:exile_instead_of_graveyard}`: this turn a card that would be put into
+      their graveyard is exiled instead
+    * `{:reveal_top_to_hand}`: they reveal the top card of their library and put it into
+      their hand; `{:repeat_may, effects, n}`: the effects, then again as often as their
+      controller chooses, at most `n` passes
+    * `{:exchange_control, i, j}`: the objects targeted (spells or permanents) swap
+      controllers (701.12); `{:choose_new_targets, i}`: the controller of the spell
+      targeted may choose its targets again (115.7c)
+    * `{:change_target, i}`: target spell or ability's single target becomes
+      another legal one, chosen by this one's controller (115.7a)
     * `{:additional_combat}`: after this phase, there is an additional
       combat phase (500.8, `Doppelgang.State` `extra_combats`)
+    * `{:shuffle_library, :you}`: shuffles their library (701.24)
+    * `{:bottom_from_hand, {min, max}, :you}`: they put that many cards of their choice
+      from their hand on the bottom of their library; X is how many
     * `{:shuffle_into_library, target}`: into its owner's library, which is
       then shuffled (701.24)
     * `{:prepare, target}`: it becomes prepared, if it has a spell face to
@@ -384,6 +401,7 @@ defmodule Doppelgang.Card do
     graveyard_abilities: [],
     graveyard_triggers: [],
     flashback: nil,
+    aftermath: false,
     enchant: nil,
     static: nil,
     ward: nil,
@@ -394,8 +412,10 @@ defmodule Doppelgang.Card do
     buyback: nil,
     bargain: false,
     replicate: nil,
+    sacrifice_copies: nil,
     escalate: nil,
     alternative_costs: [],
+    cleave_spell: nil,
     escape: nil,
     # Mayhem: an alternative cost to cast it from the graveyard the turn it was discarded.
     mayhem: nil,

@@ -65,7 +65,7 @@ defmodule Doppelgang.Target do
     * `:another`: not the ability's own source ("another target creature")
     * `:other_than_token`: not the token created just before ("exile all other
       Nightmare tokens"); `:put_there_this_turn`: a card put into that zone
-      this turn
+      this turn (`{:put_there_this_turn, :battlefield}`, from the battlefield)
     * `:attacking_or_blocking`, `:attacking`, `:blocking`
     * `:tapped`, `:untapped`
     * `{:or, filters}`: any of the filters ("creature or Vehicle")
@@ -413,6 +413,7 @@ defmodule Doppelgang.Target do
 
   # "That was put there this turn": it's a new object in the zone (400.7), made this turn.
   def card_holds?(_card, :put_there_this_turn), do: true
+  def card_holds?(_card, {:put_there_this_turn, _from}), do: true
 
   def card_holds?(card, {:not_subtype, subtype}), do: subtype not in card.subtypes
   def card_holds?(card, {:not_type, type}), do: type not in card.types
@@ -426,6 +427,10 @@ defmodule Doppelgang.Target do
   def card_holds?(_card, :another), do: true
 
   defp card_holds?(game, object, :put_there_this_turn), do: object.moved == game.turn
+
+  defp card_holds?(game, object, {:put_there_this_turn, from}),
+    do: object.moved == game.turn and object.moved_from == from
+
   defp card_holds?(_game, object, filter), do: card_holds?(object.card, filter)
 
   # 700.6: artifacts, legendaries and Sagas are historic.
@@ -504,11 +509,11 @@ defmodule Doppelgang.Target do
       ),
       do: r
 
-  # "X target creature cards", damage divided among any number of targets: every target
-  # has the one requirement.
+  # "X target creature cards", "any number of target permanents", damage divided among any
+  # number of targets: every target has the one requirement.
   def requirement(%{ability: nil, card: card} = spell, index) do
     case Card.targets(card) do
-      [{kind, r}] when kind in [:x_times, :divided] -> r
+      [{kind, r}] when kind in [:x_times, :divided, :any_number_of] -> r
       [{:divided, r, _amount}] -> r
       targets -> targets |> Enum.at(index) |> with_x(spell.x || 0)
     end
@@ -654,6 +659,7 @@ defmodule Doppelgang.Target do
 
   defp holds?(_game, o, {:controller, :you}, caster, _source), do: o.controller == caster
   defp holds?(_game, o, {:owner, :you}, caster, _source), do: o.owner == caster
+  defp holds?(_game, o, {:owner, {:player, p}}, _caster, _source), do: o.owner == p
   # 201.2: "named Bruna, the Fading Light".
   defp holds?(_game, o, {:named, name}, _caster, _source) when is_binary(name),
     do: o.card.name == name
@@ -715,20 +721,24 @@ defmodule Doppelgang.Target do
   # A spell or ability that targets one of `targeted` (`:you`, or a permanent requirement
   # from `caster`'s point of view).
   defp stack_filters?(game, o, filters, caster) do
-    Enum.all?(filters, fn {:targets, targeted} ->
-      Enum.any?(o.targets || [], fn
-        {:player, p} ->
-          :you in targeted and p == caster
+    Enum.all?(filters, fn
+      :single_target ->
+        length(Enum.uniq(Enum.reject(o.targets || [], &is_nil/1))) == 1
 
-        {:permanent, id} ->
-          case Enum.find(game.battlefield, &(&1.id == id)) do
-            nil -> false
-            permanent -> Enum.any?(targeted -- [:you], &matches?(game, permanent, &1, caster))
-          end
+      {:targets, targeted} ->
+        Enum.any?(o.targets || [], fn
+          {:player, p} ->
+            :you in targeted and p == caster
 
-        _ ->
-          false
-      end)
+          {:permanent, id} ->
+            case Enum.find(game.battlefield, &(&1.id == id)) do
+              nil -> false
+              permanent -> Enum.any?(targeted -- [:you], &matches?(game, permanent, &1, caster))
+            end
+
+          _ ->
+            false
+        end)
     end)
   end
 end
