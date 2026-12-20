@@ -6,3 +6,8 @@ Drannith Ruins
 Land
 {T}: Add {C}.
 {2}, {T}: Put two +1/+1 counters on target non-Human creature that entered this turn.
+
+Ghost Quarter
+Land
+{T}: Add {C}.
+{T}, Sacrifice this land: Destroy target land. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle.

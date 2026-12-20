@@ -47,4 +47,19 @@ defmodule Doppelgang.OrnithoptersW1bTest do
     s = s |> act!({:target, {:permanent, fresh}}) |> pay() |> resolve()
     assert State.permanent(s, fresh).counters[:p1p1] == 2
   end
+
+  test "Ghost Quarter destroys a land and its controller may fetch a basic land" do
+    {s, first, second} = ready()
+    {quarter, s} = put(s, first, "Ghost Quarter")
+    {plains, s} = put(s, second, "Plains")
+    before = length(State.player(s, second).library)
+    s = act!(s, {:activate, quarter, 1})
+    s = s |> act!({:target, {:permanent, plains}}) |> resolve()
+    refute on_battlefield?(s, plains)
+    refute on_battlefield?(s, quarter)
+    assert %{player: ^second, kind: :search} = decision(s)
+    s = act!(s, hd(options(s)))
+    assert length(State.player(s, second).library) == before - 1
+    assert Enum.count(s.battlefield, &(&1.controller == second and &1.card.name == "Plains")) == 1
+  end
 end

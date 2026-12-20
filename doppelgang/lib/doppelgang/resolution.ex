@@ -2268,6 +2268,14 @@ defmodule Doppelgang.Resolution do
   # One player's part of an instruction for each player.
   defp effect(s, {:as_player, p, effect}, spell), do: apply_effect(s, effect, spell, {:player, p})
 
+  # An instruction the controller of a target (as it last existed, 400.7) carries out.
+  defp effect(s, {:as_controller_of, i, effect}, spell) do
+    case with({_, id} <- Enum.at(spell.targets, i), do: controller_of(s, id)) do
+      nil -> s
+      p -> apply_effect(s, effect, spell, {:player, p})
+    end
+  end
+
   defp effect(s, effect, spell) do
     case target_index(effect) do
       :you ->

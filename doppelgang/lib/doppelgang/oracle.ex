@@ -4851,6 +4851,22 @@ defmodule Doppelgang.Oracle do
         [_, object, put] = match
         search(ctx, Lexer.lex(object), put, text)
 
+      # "Its controller may search their library for a basic land card, put it onto the
+      # battlefield, then shuffle" (after a target): the search is theirs, not the ability's
+      # controller's.
+      is_integer(ctx.it) and String.starts_with?(text, "its controller may search their library ") ->
+        inner =
+          String.replace_prefix(
+            text,
+            "its controller may search their library ",
+            "search your library "
+          )
+          |> sentence(%{ctx | effects: []})
+          |> Map.fetch!(:effects)
+
+        [effect] = inner
+        %{ctx | effects: ctx.effects ++ [{:as_controller_of, ctx.it, effect}]}
+
       # "Search your library for a basic land card, reveal it, then shuffle and put that card
       # on top": the shuffle comes first, so the card is on top afterwards (701.19a).
       match =
