@@ -339,7 +339,8 @@ defmodule Doppelgang.StageLoop do
   defp precheck(stage, ctx, cfg, champ, knobs, v, k, g) do
     Code.ensure_loaded(stage)
 
-    if k == 0 or not function_exported?(stage, :same_share, 6) do
+    # The base and the 15% one-option variant (the locked-in rule) are always kept.
+    if k == 0 or v[:scale] == 0.15 or not function_exported?(stage, :same_share, 6) do
       {v, false}
     else
       check = fn v ->

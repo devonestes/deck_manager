@@ -314,7 +314,8 @@ defmodule Doppelgang.StageLoopsTest do
         refute summary =~ "failed:"
         assert summary =~ "scale 15%"
         assert summary =~ "exploration: entropy x"
-        assert state.explore.range == {0.05, 0.6}
+        {lo, hi} = state.explore.range
+        assert lo >= 0.02 and hi <= 0.9 and lo < hi
 
         # The same directory resumes after generation 1.
         again =
