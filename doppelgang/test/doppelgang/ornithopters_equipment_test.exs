@@ -109,4 +109,33 @@ defmodule Doppelgang.OrnithoptersEquipmentTest do
     assert {:cast, crown} in options(s)
     _ = first
   end
+
+  test "Deconstruction Hammer gives +1/+1 and an ability that sacrifices it to destroy an artifact" do
+    {s, first, second} = ready()
+    s = lands(s, first, "Plains", 4)
+    {hammer, s} = put(s, first, "Deconstruction Hammer")
+    {bears, s} = put(s, first, "Grizzly Bears")
+    {target, s} = put(s, second, "Transmogrant's Crown")
+    s = equip!(s, hammer, bears)
+    assert size(s, bears) == {3, 3}
+    s = lands(s, first, "Plains", 3)
+    [{:activate, ^bears, i}] = for {:activate, ^bears, _} = a <- options(s), do: a
+
+    s =
+      s
+      |> act!({:activate, bears, i})
+      |> act!({:target, {:permanent, target}})
+      |> pay()
+      |> resolve()
+
+    refute on_battlefield?(s, target)
+    refute on_battlefield?(s, hammer)
+    assert on_battlefield?(s, bears)
+    assert size(s, bears) == {2, 2}
+  end
+
+  defp size(s, id) do
+    o = State.permanent(s, id)
+    {Characteristics.power(s, o), Characteristics.toughness(s, o)}
+  end
 end

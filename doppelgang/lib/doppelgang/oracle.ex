@@ -1299,7 +1299,11 @@ defmodule Doppelgang.Oracle do
 
       match = Regex.run(~r/^You may cast (.+) spells as though they had flash\.$/, line) ->
         kinds =
-          for kind <- String.split(Enum.at(match, 1), ~r/ spells,(?: and)? | spells and |,(?: and)? | and /) do
+          for kind <-
+                String.split(
+                  Enum.at(match, 1),
+                  ~r/ spells,(?: and)? | spells and |,(?: and)? | and /
+                ) do
             case String.split(kind, " ") do
               [colour, type] when is_map_key(@colours, colour) ->
                 {:coloured, colour(colour), known(@types, type, "card type")}
@@ -2636,7 +2640,21 @@ defmodule Doppelgang.Oracle do
     end)
   end
 
+  # "Gets +1/+1 and has "{3}, {T}: ..."": what it gets, and the ability it gains.
   defp static_gets(text) do
+    case Regex.run(~r/^(gets [^"]+?) and has ("[^"]+")$/, text) do
+      [_, gets, quoted] ->
+        Map.merge(
+          static_gets(gets),
+          Map.take(static_gets("has " <> quoted), [:abilities, :triggers])
+        )
+
+      nil ->
+        static_gets_plain(text)
+    end
+  end
+
+  defp static_gets_plain(text) do
     case Regex.run(
            ~r/^gets (?:an additional )?([+-]\d+)\/([+-]\d+)(?: for each (.+?))?(?: and has (.+))?$/,
            text

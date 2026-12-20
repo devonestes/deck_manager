@@ -92,3 +92,8 @@ Legendary Artifact — Equipment
 Whenever Hammer of Nazahn or another Equipment you control enters, you may attach that Equipment to target creature you control.
 Equipped creature gets +2/+0 and has indestructible.
 Equip {4}
+
+Deconstruction Hammer {W}
+Artifact — Equipment
+Equipped creature gets +1/+1 and has "{3}, {T}, Sacrifice Deconstruction Hammer: Destroy target artifact or enchantment."
+Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
