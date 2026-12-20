@@ -234,6 +234,21 @@ defmodule Doppelgang.Characteristics do
   ones: an effect takes them away or grants more. Others' are `Card.abilities/1`.
   """
   def abilities_changed(%{effects: effects, battlefield: battlefield} = game) do
+    # The last answer is kept in the process: states a step apart mostly share both.
+    key = {effects, battlefield, Map.get(game, :layered, true)}
+
+    case Process.get(:abilities_changed) do
+      {^key, value} ->
+        value
+
+      _ ->
+        value = compute_abilities_changed(game)
+        Process.put(:abilities_changed, {key, value})
+        value
+    end
+  end
+
+  defp compute_abilities_changed(%{effects: effects, battlefield: battlefield} = game) do
     from_effects =
       for e <- effects,
           Map.has_key?(e, :loses_abilities) or Map.has_key?(e, :abilities),

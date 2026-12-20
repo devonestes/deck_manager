@@ -292,8 +292,20 @@ defmodule Doppelgang.Mana do
 
   # From what's attached to permanents, in one pass: those whose abilities can't be
   # activated (`restricted/2`), and what Auras add to the lands they're on, by land.
-  defp attached(s) do
-    for a <- s.battlefield, a.attached_to != nil, reduce: {[], %{}} do
+  defp attached(%{battlefield: battlefield}) do
+    case Process.get(:mana_attached) do
+      {^battlefield, value} ->
+        value
+
+      _ ->
+        value = compute_attached(battlefield)
+        Process.put(:mana_attached, {battlefield, value})
+        value
+    end
+  end
+
+  defp compute_attached(battlefield) do
+    for a <- battlefield, a.attached_to != nil, reduce: {[], %{}} do
       {restricted, extras} ->
         restricted =
           if a.card.static != nil and :cant_activate in a.card.static.keywords,
