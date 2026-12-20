@@ -513,8 +513,9 @@ defmodule Doppelgang.Casting do
     others =
       for o <- s.battlefield,
           o.controller == p,
-          %{types: types, n: n} <- [o.card.spell_cost_reduction],
+          %{types: types, n: n} = reduction <- [o.card.spell_cost_reduction],
           Enum.any?(types, &(&1 in card.types)),
+          Map.get(reduction, :colour) in [nil | Card.colours(card)],
           do: n
 
     {Mana.reduce_generic(mana, Enum.sum(own) + Enum.sum(others)), costs}

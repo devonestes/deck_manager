@@ -97,3 +97,8 @@ Deconstruction Hammer {W}
 Artifact — Equipment
 Equipped creature gets +1/+1 and has "{3}, {T}, Sacrifice Deconstruction Hammer: Destroy target artifact or enchantment."
 Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Bontu's Monument {3}
+Legendary Artifact
+Black creature spells you cast cost {1} less to cast.
+Whenever you cast a creature spell, each opponent loses 1 life and you gain 1 life.

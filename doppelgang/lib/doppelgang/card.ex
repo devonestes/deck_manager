@@ -72,8 +72,8 @@ defmodule Doppelgang.Card do
   `Doppelgang.Condition` ("if a creature died this turn", "if you control a Wizard"),
   `{:if_targets, requirement}` once if one of its targets meets the requirement ("if it
   targets a tapped creature": known only once targets are chosen, 601.2c); `spell_cost_reduction` on a permanent,
-  `%{types: types, n: n}`, makes its controller's spells of those types
-  cost {n} less ("Instant and sorcery spells you cast cost {1} less").
+  `%{types: types, n: n}` (and `colour`), makes its controller's spells of those types
+  cost {n} less ("Instant and sorcery spells you cast cost {1} less", "Black creature spells ...").
   305.2: `extra_land_plays` on a permanent lets its controller play that many
   more lands each of their turns, `lands_from_graveyard` lets them play
   lands from their graveyard and `lands_from_library_top` from the top of

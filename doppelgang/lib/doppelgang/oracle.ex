@@ -1078,14 +1078,19 @@ defmodule Doppelgang.Oracle do
       # "Instant and sorcery spells you cast cost {1} less to cast", "Creature spells ...".
       match =
           Regex.run(
-            ~r/^(\w+)(?: and (\w+))? spells you cast cost \{(\d+)\} less to cast\.$/,
+            ~r/^(?:(white|blue|black|red|green) )?(\w+)(?: and (\w+))? spells you cast cost \{(\d+)\} less to cast\.$/i,
             line
           ) ->
-        [_, a, b, n] = match
+        [_, colour, a, b, n] = match
         types = for t <- [a, b], t != "", do: known(@types, String.downcase(t), "card type")
+        reduction = %{types: types, n: String.to_integer(n)}
 
-        {Map.put(card, :spell_cost_reduction, %{types: types, n: String.to_integer(n)}),
-         spell_text, tokens}
+        reduction =
+          if colour == "",
+            do: reduction,
+            else: Map.put(reduction, :colour, colour(String.downcase(colour)))
+
+        {Map.put(card, :spell_cost_reduction, reduction), spell_text, tokens}
 
       # 702.85a, 113.6: "Enchantment spells you cast from your hand have cascade": a
       # keyword whose ability triggers as its spell is cast, which the spells have.
