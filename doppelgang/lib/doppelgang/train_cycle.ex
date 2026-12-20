@@ -42,12 +42,12 @@ defmodule Doppelgang.TrainCycle do
   ## The play stage adapter
 
   `play_stage/2` is the only place that knows `Doppelgang.PlayLoop`. Today it calls
-  `PlayLoop.run/1` with `set:` (the environment id as the trophy decks' name), `dir:`, `hours:`,
+  `PlayLoop.run/1` with `env:`, `dir:`, `hours:`,
   `gens:` (absolute: the generations already done plus this turn's), `workers:`, `say:` and the
   size options, and then copies the champion to `priv/play_models/<env>_champion/` when
   publishing. It expects `PlayLoop.run/1` to return the loop state (`%{gen:, champion:}`) and
-  the test bed in `data/17lands/<env>_trophy.etf` (`Doppelgang.Trophy.decks/2`'s cache), which
-  `refresh_testbed/3` writes for an environment with no `data/17lands/<env>_decks.etf`.
+  the test bed in the loop's own `decks.etf`, which `refresh_testbed/3` writes before each play
+  turn for an environment with no `data/17lands/<env>_decks.etf`.
 
   Stage functions can be replaced with `stages: %{draft: f, build: f, play: f}`, each
   `f.(env, opts)` returning `%{gen:, champion:, report: result | nil}`; `clock:` replaces the
@@ -349,7 +349,8 @@ defmodule Doppelgang.TrainCycle do
   Writes the play stage's test bed for `env`: the decks drafted by the draft champion and built
   by the build champion (the loops' current champions in `dir`, else today's bots) in a few pods,
   the strongest third by the deck value network as trophy decks and the weakest third as the
-  low decks, in `data/17lands/<env>_trophy.etf`. Nothing is written for an environment that has
+  low decks, in the play stage's own test bed (`<dir>/play/decks.etf`, which
+  `Doppelgang.PlayLoop` reads at the start of each turn). Nothing is written for an environment that has
   human decks (`data/17lands/<env>_decks.etf`). Returns `:human`, or the number of decks.
   """
   def refresh_testbed(env, dir, cfg_or_opts \\ []) do
@@ -416,8 +417,9 @@ defmodule Doppelgang.TrainCycle do
         low: split(mark.(Enum.take(decks, -third), 2, false))
       }
 
-      File.mkdir_p!(base)
-      File.write!(Path.join(base, "#{name}_trophy.etf"), :erlang.term_to_binary(bed))
+      play = Path.join(dir, "play")
+      File.mkdir_p!(play)
+      File.write!(Path.join(play, "decks.etf"), :erlang.term_to_binary(bed))
       length(decks)
     end
   end
@@ -467,7 +469,7 @@ defmodule Doppelgang.TrainCycle do
     done = loop_gen(dir)
     opts = if gens, do: [{:gens, done + gens} | opts], else: opts
 
-    state = PlayLoop.run([{:set, Atom.to_string(env)} | opts])
+    state = PlayLoop.run([{:env, env} | opts])
 
     if publish and File.exists?(Path.join([dir, "champion", "params.etf"])) do
       target = Doppelgang.Champion.dir(env)
