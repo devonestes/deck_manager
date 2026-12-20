@@ -75,4 +75,26 @@ defmodule Doppelgang.OrnithoptersW3cTest do
       do: s |> act!(hd(options(s))) |> settle(),
       else: s
   end
+
+  describe "up to X targets and a group of mixed kinds" do
+    test "Silkguard puts a counter on each of X chosen creatures and hexproof on Auras and modified creatures" do
+      {s, first, _} = start()
+      s = lands(s, first, "Forest", 3)
+      {one, s} = put(s, first, "Grizzly Bears")
+      {two, s} = put(s, first, "Grizzly Bears")
+      {three, s} = put(s, first, "Grizzly Bears")
+      {aura, s} = put(s, first, "All That Glitters", attached_to: three)
+      {plain, s} = put(s, first, "Grizzly Bears")
+      {guard, s} = give(s, first, "Silkguard")
+      s = main(s, first) |> act!({:cast, guard}) |> act!({:x, 2})
+      s = s |> act!({:target, {:permanent, one}}) |> act!({:target, {:permanent, two}})
+      s = s |> then(&if(decision(&1).kind == :pay, do: pay(&1), else: &1)) |> settle()
+      assert pt(s, one) == {3, 3}
+      assert pt(s, two) == {3, 3}
+      assert :hexproof in Characteristics.keywords(s, State.permanent(s, one))
+      assert :hexproof in Characteristics.keywords(s, State.permanent(s, aura))
+      assert :hexproof in Characteristics.keywords(s, State.permanent(s, three))
+      refute :hexproof in Characteristics.keywords(s, State.permanent(s, plain))
+    end
+  end
 end

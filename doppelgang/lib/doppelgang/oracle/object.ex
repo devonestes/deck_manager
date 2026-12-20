@@ -14,7 +14,7 @@ defmodule Doppelgang.Oracle.Object do
                   | "each" | "all" | "a" | "an" | "any" | "another" | "one or more" | count
                   | "X" (as many as the player chooses)
                   | (nothing: "creatures you control")
-      count      := (nothing: one) | N | "up to" N | "any number of" | "one or two"
+      count      := (nothing: one) | N | "up to" N | "up to X" | "any number of" | "one or two"
                   | "up to that many"
       adjective  := colour ["or" colour] | non-X | supertype | "tapped" | "untapped"
                   | "attacking" | "blocking" | "attacking or blocking" | "modified"
@@ -284,6 +284,9 @@ defmodule Doppelgang.Oracle.Object do
           [{:type, type}] when type in @type_atoms ->
             [{:types, [type]} | for({:filter, f} <- adjectives, do: f)]
 
+          [{:subtype, subtype}] ->
+            [{:subtypes, [subtype]} | for({:filter, f} <- adjectives, do: f)]
+
           _ ->
             nil
         end
@@ -382,6 +385,9 @@ defmodule Doppelgang.Oracle.Object do
 
   defp count([{:word, "any"}, {:word, "number"}, {:word, "of"} | rest]), do: {{0, :any}, rest}
 
+  # "Up to X target creatures": as many targets as X is, once it's known.
+  defp count([{:word, "up"}, {:word, "to"}, {:number, :x} | rest]), do: {{0, :x}, rest}
+
   # "Up to that many": as many as were paid for or chosen before.
   defp count([{:word, "up"}, {:word, "to"}, {:word, "that"}, {:word, "many"} | rest]),
     do: {{0, :that_many}, rest}
@@ -477,14 +483,14 @@ defmodule Doppelgang.Oracle.Object do
   end
 
   # "creatures and nonbasic lands": an adjective of one noun of the list (`{:filter, f}`).
-  defp group([{:non, _} = adjective, next | rest] = tokens, [], plural) do
-    with {filter, []} <- adjective([adjective]),
-         {noun, plural?} <- noun(next) do
-      group(rest, [noun, {:filter, filter}], plural or plural?)
-    else
-      _ -> {[], plural, tokens}
-    end
-  end
+  defp group([{:non, _} = adjective, next | rest] = tokens, [], plural),
+    do: group_adjective(adjective, next, rest, tokens, plural)
+
+  # "Auras, Equipment, and modified creatures you control".
+  defp group([{:word, w} = adjective, next | rest] = tokens, [], plural)
+       when is_map_key(@states, w),
+       do: group_adjective(adjective, next, rest, tokens, plural)
+
 
   defp group([token | rest] = tokens, acc, plural) do
     case noun(token) do
@@ -494,6 +500,15 @@ defmodule Doppelgang.Oracle.Object do
   end
 
   defp group([], acc, plural), do: {Enum.reverse(acc), plural, []}
+
+  defp group_adjective(adjective, next, rest, tokens, plural) do
+    with {filter, []} <- adjective([adjective]),
+         {noun, plural?} <- noun(next) do
+      group(rest, [noun, {:filter, filter}], plural or plural?)
+    else
+      _ -> {[], plural, tokens}
+    end
+  end
 
   defp noun({:plural, token}) do
     case noun(token) do
@@ -507,6 +522,10 @@ defmodule Doppelgang.Oracle.Object do
 
   defp separator([:comma, {:word, w} | rest], _) when w in ["or", "and/or"], do: {:ok, rest}
   defp separator([{:word, w} | rest], _) when w in ["or", "and/or"], do: {:ok, rest}
+  defp separator([:comma, {:word, "and"} | rest], determiner)
+       when determiner != :target and not is_tuple(determiner),
+       do: {:ok, rest}
+
   defp separator([:comma | rest], _), do: {:ok, rest}
 
   # "Wolves and Werewolves you control": with nothing targeted, "and" joins kinds too.

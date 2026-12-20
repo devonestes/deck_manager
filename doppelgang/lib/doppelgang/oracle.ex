@@ -7414,6 +7414,15 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # "Up to X target creatures you control": as many targets as the spell's X, each acted on.
+  defp targeted(%Object{determiner: :target, count: {0, :x}} = object, ctx) do
+    with {:ok, requirement} <- Object.requirement(object) do
+      i = length(ctx.targets)
+      ctx = %{ctx | targets: ctx.targets ++ [{:x_times, {:up_to, requirement}}], it: nil}
+      {:ok, {:each_from, i}, ctx}
+    end
+  end
+
   # "Up to that many other target creatures": as many targets as were chosen or paid for
   # before (`{:x_times, {:up_to, requirement}}`, X targets once it's known), each acted on.
   defp targeted(
