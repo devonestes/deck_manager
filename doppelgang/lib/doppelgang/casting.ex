@@ -130,6 +130,7 @@ defmodule Doppelgang.Casting do
     # A permission to cast it from the graveyard other than its own (`permission/3`).
     permitted =
       for object <- State.player(s, p).graveyard,
+          not Card.land?(object.card),
           permission(s, p, object) != nil,
           timely?(s, p, object.card),
           castable?(s, p, object, :permitted),
@@ -328,6 +329,7 @@ defmodule Doppelgang.Casting do
       )
 
   # "You may cast target Zombie creature card from your graveyard this turn": that card.
+  defp permits?(%{graveyard_cast: :any, player: p}, p, _object), do: true
   defp permits?(%{graveyard_cast: {:card, id}, player: p}, p, object), do: object.id == id
   defp permits?(%{graveyard_cast: type, player: p}, p, %{card: card}), do: type in card.types
   defp permits?(_effect, _p, _object), do: false
@@ -1418,7 +1420,9 @@ defmodule Doppelgang.Casting do
     s =
       case permission(s, p, object) do
         {:effect, i} ->
-          %{s | effects: List.delete_at(s.effects, i)}
+          if Enum.at(s.effects, i).graveyard_cast == :any,
+            do: s,
+            else: %{s | effects: List.delete_at(s.effects, i)}
 
         {:permanent, used, key} ->
           State.update_permanent(s, used, &%{&1 | permission_used: {s.turn, [key | used(s, &1)]}})

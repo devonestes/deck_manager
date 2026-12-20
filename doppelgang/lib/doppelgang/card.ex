@@ -323,6 +323,12 @@ defmodule Doppelgang.Card do
       discarded, from their graveyard, without paying its mana cost (608.2g)
     * `{:change_target_to_source, i}`: target spell's single target becomes
       this ability's source, if that's legal (115.7)
+    * `{:may_play_from_graveyard}`: this turn they may play lands and cast spells from their
+      graveyard; `{:exile_instead_of_graveyard}`: this turn a card that would be put into
+      their graveyard is exiled instead
+    * `{:reveal_top_to_hand}`: they reveal the top card of their library and put it into
+      their hand; `{:repeat_may, effects, n}`: the effects, then again as often as their
+      controller chooses, at most `n` passes
     * `{:exchange_control, i, j}`: the objects targeted (spells or permanents) swap
       controllers (701.12); `{:choose_new_targets, i}`: the controller of the spell
       targeted may choose its targets again (115.7c)

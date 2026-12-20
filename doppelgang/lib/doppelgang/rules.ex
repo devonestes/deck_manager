@@ -168,7 +168,8 @@ defmodule Doppelgang.Rules do
   end
 
   defp graveyard_lands(s, p, yours) do
-    if Enum.any?(yours, & &1.lands_from_graveyard),
+    if Enum.any?(yours, & &1.lands_from_graveyard) or
+         Enum.any?(s.effects, &match?(%{graveyard_cast: :any, player: ^p}, &1)),
       do:
         for(
           o <- State.player(s, p).graveyard,

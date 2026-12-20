@@ -1607,6 +1607,17 @@ defmodule Doppelgang.Resolution do
     run(s, spell, effects ++ [{:repeat_check, condition, effects} | rest])
   end
 
+  # "You may repeat this process any number of times" (`{:repeat_may, effects, n}`): the
+  # effects, then their controller's choice to go again, at most `n` passes more.
+  defp run(s, spell, [{:repeat_may, effects, n} | rest]) do
+    again =
+      if n > 1,
+        do: [{:may, :you, [], [{:repeat_may, effects, n - 1}], []}],
+        else: []
+
+    run(s, spell, effects ++ again ++ rest)
+  end
+
   defp run(s, spell, [{:repeat_check, condition, effects} | rest]) do
     if holds?(s, spell, condition),
       do: run(s, spell, [{:repeat, condition, effects} | rest]),
@@ -1932,11 +1943,11 @@ defmodule Doppelgang.Resolution do
 
   defp amounts(_s, _spell, term), do: term
 
-  # How many were chosen is the spell's X ("then draw that many cards").
   # `{:change, i}`: the target must become another one.
   defp retarget_index({:change, i}), do: {true, i}
   defp retarget_index(i), do: {false, i}
 
+  # How many were chosen is the spell's X ("then draw that many cards").
   defp run_chosen(s, id, n, rest) do
     s = State.update_spell(s, id, &%{&1 | x: n})
     run(s, Enum.find(s.stack, &(&1.id == id)), rest)
@@ -2162,6 +2173,13 @@ defmodule Doppelgang.Resolution do
       _ -> 0
     end
   end
+
+  defp amount(s, _spell, :revealed_mana_value),
+    do:
+      Enum.find_value(s.events, 0, fn
+        {:revealed_top, _p, n} -> n
+        _ -> nil
+      end)
 
   # 607.2a: the mana value of the card the source's ability exiled.
   defp amount(s, spell, :exiled_mana_value) do
@@ -2648,6 +2666,10 @@ defmodule Doppelgang.Resolution do
   defp target_index({:reveal_until, _kind}), do: :you
   defp target_index({:reveal_until, _kind, _to, who}), do: who
   defp target_index({:reveal_top_land}), do: :you
+  defp target_index({:may_play_from_graveyard}), do: :you
+  defp target_index({:exile_instead_of_graveyard}), do: :you
+  defp target_index({:reveal_top_to_hand}), do: :you
+  defp target_index({:repeat_may, _, _}), do: nil
   defp target_index({:graveyard_take, _types}), do: :you
   defp target_index({:return_then_discard, i}), do: i
   defp target_index({:transform}), do: :source
@@ -3386,6 +3408,16 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:may_cast_from_graveyard_card, _}, spell, {:card, id}),
     do: State.add_effect(s, nil, %{graveyard_cast: {:card, id}, player: spell.controller})
 
+  # 601.3e, 305.2: any card in their graveyard may be played or cast, as often as they like,
+  # this turn (`%{graveyard_cast: :any}`, see `Doppelgang.Casting` and `Doppelgang.Rules`).
+  defp apply_effect(s, {:may_play_from_graveyard}, _spell, {:player, p}),
+    do: State.add_effect(s, nil, %{graveyard_cast: :any, player: p})
+
+  # 614.1a: until end of turn, a card that would be put into their graveyard is exiled
+  # instead (`State.move/7`).
+  defp apply_effect(s, {:exile_instead_of_graveyard}, _spell, {:player, p}),
+    do: State.add_effect(s, nil, %{exile_instead_of_graveyard: p})
+
   # 702.34a: it may be cast from the graveyard for its flashback cost this turn.
   defp apply_effect(s, {:grant_flashback, _}, _spell, {:card, id}),
     do: State.add_effect(s, nil, %{flashback_granted: id})
@@ -3758,6 +3790,23 @@ defmodule Doppelgang.Resolution do
       {moved, s} = State.move(s, p, :library, card.id, :graveyard)
       State.event(s, {:reveal, p, moved.card.name, :graveyard})
     end)
+  end
+
+  # The top card revealed and put into the hand; its mana value is what "its mana value"
+  # means after it (`:revealed_mana_value`, 0 with no card).
+  defp apply_effect(s, {:reveal_top_to_hand}, _spell, {:player, p}) do
+    case State.player(s, p).library do
+      [] ->
+        State.event(s, {:revealed_top, p, 0})
+
+      [top | _] ->
+        {moved, s} = State.move(s, p, :library, top.id, :hand)
+        s = State.update_player(s, p, &%{&1 | known_top: max(&1.known_top - 1, 0)})
+
+        s
+        |> State.event({:reveal, p, moved.card.name, :hand})
+        |> State.event({:revealed_top, p, Card.mana_value(moved.card)})
+    end
   end
 
   # Coiling Oracle: the top card, revealed; a land onto the battlefield, else into the hand.
@@ -5164,7 +5213,8 @@ defmodule Doppelgang.Resolution do
     for o <- s.battlefield, Target.matches?(s, o, requirement, spell.controller, source), do: o
   end
 
-  defp give_control(s, {{:spell, id}, _}, p), do: State.update_spell(s, id, &%{&1 | controller: p})
+  defp give_control(s, {{:spell, id}, _}, p),
+    do: State.update_spell(s, id, &%{&1 | controller: p})
 
   defp give_control(s, {{:permanent, id}, _}, p) do
     if State.permanent(s, id).controller == p do

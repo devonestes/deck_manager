@@ -49,6 +49,9 @@ defmodule Doppelgang.Oracle do
   @keywords Words.keywords()
   @keyword_atoms Words.keyword_atoms()
 
+  # How many passes of "you may repeat this process any number of times" one resolution may make.
+  @repeat_limit 100
+
   # Every word the parser turns into an atom comes from `Doppelgang.Oracle.Words`.
   @colours Words.colours()
   @mana Words.mana()
@@ -3920,6 +3923,30 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # "You may repeat this process any number of times": what the spell did so far, again as
+  # often as its controller chooses (up to a bound the game ends the loop at).
+  defp sentences(
+         ["you may repeat this process any number of times" | rest],
+         %{effects: [_ | _]} = ctx
+       ),
+       do: sentences(rest, %{ctx | effects: [{:repeat_may, ctx.effects, @repeat_limit}]})
+
+  # "Reveal the top card of your library and put that card into your hand": "its mana value"
+  # after it is that card's.
+  defp sentences(
+         ["reveal the top card of your library and put that card into your hand" | rest],
+         ctx
+       ),
+       do: sentences(rest, emit(%{ctx | it: :revealed}, {:reveal_top_to_hand}))
+
+  # 601.3e, 305.2: "Until end of turn, you may play lands and cast spells from your
+  # graveyard": any card there, as often as they like, this turn.
+  defp sentences(
+         ["until end of turn, you may play lands and cast spells from your graveyard" | rest],
+         ctx
+       ),
+       do: sentences(rest, emit(ctx, {:may_play_from_graveyard}))
+
   # A permission to play or cast the cards just exiled (601.3e, 305.2): "Exile the top two
   # cards of your library. Until the end of your next turn, you may play those cards." "You
   # may play that card this turn", "you may cast it until your next end step", "you may cast
@@ -4468,6 +4495,17 @@ defmodule Doppelgang.Oracle do
   end
 
   defp sentences(["then if " <> text | rest], ctx), do: sentences(["if " <> text | rest], ctx)
+
+  # 614.1a: "If a card would be put into your graveyard from anywhere this turn, exile that
+  # card instead" (`State.move/7`).
+  defp sentences(
+         [
+           "if a card would be put into your graveyard from anywhere this turn, exile that card instead"
+           | rest
+         ],
+         ctx
+       ),
+       do: sentences(rest, emit(ctx, {:exile_instead_of_graveyard}))
 
   # 614.1a: "If that creature would die this turn, exile it instead": until end of turn, it's
   # exiled instead of going to the graveyard (`:exile_if_dies`, see
@@ -7062,6 +7100,9 @@ defmodule Doppelgang.Oracle do
 
         {:quantity, {:toughness, :it}} ->
           {:amount, {:toughness, ctx.it || :source}}
+
+        {:quantity, :source_mana_value} when ctx.it == :revealed ->
+          {:amount, :revealed_mana_value}
 
         n ->
           effect_amount(n)

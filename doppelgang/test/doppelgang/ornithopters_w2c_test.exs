@@ -3,7 +3,7 @@ defmodule Doppelgang.OrnithoptersW2cTest do
 
   import Doppelgang.Scenario
 
-  alias Doppelgang.State
+  alias Doppelgang.{Card, Object, State}
 
   defp main(s, p),
     do: s |> pass_until(at(1, :main1)) |> State.update_player(p, &%{&1 | lands_played: 1})
@@ -185,4 +185,102 @@ defmodule Doppelgang.OrnithoptersW2cTest do
   end
 
   defp bolt_id(s), do: Enum.find(s.stack, &(&1.card.name == "Lightning Bolt")).id
+
+  describe "repeating a reveal any number of times" do
+    defp stack_library(s, p, names) do
+      cards = for n <- names, do: %Object{id: 0, card: Card.get(n), owner: p, controller: p}
+
+      {cards, s} =
+        Enum.map_reduce(cards, s, fn o, s ->
+          {%{o | id: s.next_id}, %{s | next_id: s.next_id + 1}}
+        end)
+
+      State.update_player(s, p, &%{&1 | library: cards ++ &1.library})
+    end
+
+    test "Ad Nauseam loses life equal to each card revealed, for as long as it's repeated" do
+      {s, first, _} = start()
+      s = stack_library(s, first, ["Lightning Bolt", "Grizzly Bears", "Plains"])
+      {card, s} = give(s, first, "Ad Nauseam")
+      s = s |> lands(first, "Swamp", 5) |> main(first)
+      hand = length(State.hand(s, first))
+      life = life(s, first)
+      s = s |> act!({:cast, card}) |> pay() |> resolve()
+      assert decision(s).kind == :may
+      s = act!(s, :yes)
+      assert decision(s).kind == :may
+      s = act!(s, :yes)
+      assert decision(s).kind == :may
+      s = act!(s, :no)
+      assert length(State.hand(s, first)) == hand - 1 + 3
+      assert life(s, first) == life - 1 - 2 - 0
+    end
+
+    test "it can be stopped after the first card" do
+      {s, first, _} = start()
+      s = stack_library(s, first, ["Grizzly Bears", "Lightning Bolt"])
+      {card, s} = give(s, first, "Ad Nauseam")
+      s = s |> lands(first, "Swamp", 5) |> main(first)
+      life = life(s, first)
+      s = s |> act!({:cast, card}) |> pay() |> resolve() |> act!(:no)
+      assert life(s, first) == life - 2
+    end
+
+    test "agreeing again and again ends with the bound or the library" do
+      {s, first, _} = start()
+      {card, s} = give(s, first, "Ad Nauseam")
+      s = s |> lands(first, "Swamp", 5) |> main(first)
+      s = s |> act!({:cast, card}) |> pay() |> resolve()
+
+      s =
+        Enum.reduce_while(1..200, s, fn _, s ->
+          if s.pending != nil and decision(s).kind == :may,
+            do: {:cont, act!(s, :yes)},
+            else: {:halt, s}
+        end)
+
+      assert s.pending == nil or decision(s).kind != :may
+    end
+  end
+
+  describe "Yawgmoth's Will" do
+    test "lets spells and lands be played from the graveyard, exiling what would go there" do
+      {s, first, _} = start()
+      {will, s} = give(s, first, "Yawgmoth's Will")
+      {bolt, s} = to_graveyard(s, first, "Lightning Bolt")
+      {plains, s} = to_graveyard(s, first, "Plains")
+      s = s |> lands(first, "Swamp", 2) |> lands(first, "Mountain", 2) |> main(first)
+      s = s |> State.update_player(first, &%{&1 | lands_played: 0})
+      refute {:cast_with, bolt, :permitted} in options(s)
+      s = s |> act!({:cast, will}) |> pay() |> resolve()
+      assert {:cast_with, bolt, :permitted} in options(s)
+      assert {:play_graveyard_land, plains} in options(s)
+      s = act!(s, {:play_graveyard_land, plains})
+
+      s =
+        s
+        |> act!({:cast_with, bolt, :permitted})
+        |> act!({:target, {:player, first}})
+        |> pay()
+        |> resolve()
+
+      assert Enum.any?(State.player(s, first).exile, &(&1.card.name == "Lightning Bolt"))
+      assert Enum.any?(State.player(s, first).exile, &(&1.card.name == "Yawgmoth's Will"))
+      refute "Lightning Bolt" in graveyard(s, first)
+    end
+
+    test "a discarded card is exiled instead of going to the graveyard that turn" do
+      {s, first, _} = start()
+      {will, s} = give(s, first, "Yawgmoth's Will")
+      s = s |> lands(first, "Swamp", 3) |> main(first)
+      s = s |> act!({:cast, will}) |> pay() |> resolve()
+      refute "Yawgmoth's Will" in graveyard(s, first)
+    end
+  end
+
+  defp to_graveyard(s, p, name) do
+    object = %Object{id: s.next_id, card: Card.get(name), owner: p, controller: p}
+    s = State.update_player(s, p, &%{&1 | graveyard: [object | &1.graveyard]})
+    {object.id, %{s | next_id: s.next_id + 1}}
+  end
 end

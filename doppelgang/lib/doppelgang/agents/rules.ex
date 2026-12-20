@@ -466,6 +466,15 @@ defmodule Doppelgang.Agents.Rules do
        ),
        do: :no
 
+  # Going through the process again ("You may repeat this process any number of times"):
+  # while it can afford the life it costs and has cards left to go through.
+  defp decide(view, %Decision{kind: :may, context: %{effects: [{:repeat_may, effects, _}]}}, _) do
+    me = view.players[view.player]
+    pays_life? = Enum.any?(effects, &match?({:lose_life, _, :you}, &1))
+
+    if me.library > 10 and (not pays_life? or me.life > 12), do: :yes, else: :no
+  end
+
   # "You may ...": yes, unless it would destroy, exile, damage, bounce or tap one of its own
   # permanents, or draw with two cards or fewer left in its library.
   defp decide(view, %Decision{kind: :may, context: %{effects: effects, source: id}}, _config) do
