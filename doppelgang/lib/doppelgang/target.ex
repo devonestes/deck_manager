@@ -509,11 +509,11 @@ defmodule Doppelgang.Target do
       ),
       do: r
 
-  # "X target creature cards", damage divided among any number of targets: every target
-  # has the one requirement.
+  # "X target creature cards", "any number of target permanents", damage divided among any
+  # number of targets: every target has the one requirement.
   def requirement(%{ability: nil, card: card} = spell, index) do
     case Card.targets(card) do
-      [{kind, r}] when kind in [:x_times, :divided] -> r
+      [{kind, r}] when kind in [:x_times, :divided, :any_number_of] -> r
       [{:divided, r, _amount}] -> r
       targets -> targets |> Enum.at(index) |> with_x(spell.x || 0)
     end

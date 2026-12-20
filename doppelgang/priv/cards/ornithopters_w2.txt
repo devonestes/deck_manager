@@ -72,3 +72,7 @@ Sacrifice this enchantment: Return to your hand all creature cards in your grave
 Second Sunrise {1}{W}{W}
 Instant
 Each player returns to the battlefield all artifact, creature, enchantment, and land cards in their graveyard that were put there from the battlefield this turn.
+
+Paradoxical Outcome {3}{U}
+Instant
+Return any number of target nonland, nontoken permanents you control to their owners' hands. Draw a card for each card returned to your hand this way.

@@ -59,6 +59,7 @@ defmodule Doppelgang.Oracle.Quantity do
     * `{:times_paid, kind}`: times the source's optional additional cost
       `kind` was paid as it was cast (`Doppelgang.Object`'s `paid`)
     * `:milled_mana_value`: the total mana value of the cards just milled
+    * `:returned_this_way`: the cards the spell or ability returned to their owners' hands
     * `{:colours_spent, :it}`: the colours of mana spent to cast the object
       "it" is (the permanent itself, or the spell an ability is about)
 
@@ -225,6 +226,18 @@ defmodule Doppelgang.Oracle.Quantity do
   """
   @spec count([Lexer.token()]) :: {:ok, term(), [Lexer.token()]} | :error
   def count(tokens)
+
+  # "For each card returned to your hand this way": by the spell or ability itself.
+  def count([
+        {:noun, :card},
+        {:word, "returned"},
+        {:word, "to"},
+        {:word, "your"},
+        {:word, "hand"},
+        {:word, "this"},
+        {:word, "way"} | rest
+      ]),
+      do: {:ok, :returned_this_way, rest}
 
   # 702.157a: "for each time its squad cost was paid".
   def count([

@@ -273,4 +273,28 @@ defmodule Doppelgang.OrnithoptersW2Test do
              ) == 1
     end
   end
+
+  describe "counting what a spell returned" do
+    test "Paradoxical Outcome draws a card for each permanent returned" do
+      {s, first, _} = start()
+      s = lands(s, first, "Island", 4)
+      {a, s} = put(s, first, "Grim Bauble")
+      {b, s} = put(s, first, "Grim Bauble")
+      {_, s} = put(s, first, "Grim Bauble")
+      {outcome, s} = give(s, first, "Paradoxical Outcome")
+      hand = length(State.hand(s, first))
+      s = s |> main(first) |> act!({:cast, outcome})
+
+      s =
+        s
+        |> act!({:target, {:permanent, a}})
+        |> act!({:target, {:permanent, b}})
+        |> act!(:done)
+        |> pay()
+
+      s = resolve(s)
+      refute on_battlefield?(s, a)
+      assert length(State.hand(s, first)) == hand - 1 + 2 + 2
+    end
+  end
 end

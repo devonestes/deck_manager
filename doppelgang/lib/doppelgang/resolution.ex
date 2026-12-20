@@ -2050,6 +2050,9 @@ defmodule Doppelgang.Resolution do
   end
 
   # 120.4a: the excess of the latest damage this spell or ability dealt to a creature.
+  defp amount(s, spell, :returned_this_way),
+    do: Enum.count(s.events, &(&1 == {:returned_to_hand, spell.id}))
+
   defp amount(s, spell, :excess_damage) do
     id = (spell.ability && spell.ability.source) || spell.id
 
@@ -3742,13 +3745,18 @@ defmodule Doppelgang.Resolution do
     end
   end
 
-  defp apply_effect(s, {:return_to_hand, _}, _spell, {:permanent, id}),
-    do: s |> State.leave_battlefield(State.permanent(s, id), :hand) |> elem(1)
+  defp apply_effect(s, {:return_to_hand, _}, spell, {:permanent, id}) do
+    s = s |> State.leave_battlefield(State.permanent(s, id), :hand) |> elem(1)
+    State.event(s, {:returned_to_hand, spell.id})
+  end
 
-  defp apply_effect(s, {:return_to_hand, _}, _spell, {:card, id}) do
+  defp apply_effect(s, {:return_to_hand, _}, spell, {:card, id}) do
     p = graveyard_owner(s, id)
     {card, s} = State.move(s, p, :graveyard, id, :hand)
-    State.event(s, {:return_from_graveyard, p, card.card.name})
+
+    s
+    |> State.event({:return_from_graveyard, p, card.card.name})
+    |> State.event({:returned_to_hand, spell.id})
   end
 
   # Its owner knows the card on top now.
