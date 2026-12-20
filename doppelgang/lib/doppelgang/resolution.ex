@@ -2718,6 +2718,9 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:become, changes, _}, spell, {:permanent, id}) do
     source = spell.ability && spell.ability.source
 
+    changes =
+      if base = changes[:base], do: %{changes | base: amounts(s, spell, base)}, else: changes
+
     case changes do
       # 611.2b: for as long as the source remains on the battlefield; if it has already
       # left, the effect does nothing.

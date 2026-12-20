@@ -43,3 +43,8 @@ Legion Stronghold
 Land
 This land enters tapped.
 {T}: Add {R} or {W}.
+
+
+Biomass Mutation {X}{G/U}{G/U}
+Instant
+Creatures you control have base power and toughness X/X until end of turn.

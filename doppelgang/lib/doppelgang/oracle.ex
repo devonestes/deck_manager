@@ -3709,6 +3709,9 @@ defmodule Doppelgang.Oracle do
 
   defp replace_x(term, _amount), do: term
 
+  defp base_amount(:x), do: {:amount, :x}
+  defp base_amount(n) when is_integer(n), do: n
+
   # What X is (see `Doppelgang.Card`), read by `Doppelgang.Oracle.Quantity`: "2 plus the
   # number of creatures you control", "the number of Gates you control", "your devotion to
   # black", "~'s power". Only amounts `Doppelgang.Resolution` works out.
@@ -5680,23 +5683,6 @@ defmodule Doppelgang.Oracle do
         changes = becomes |> becomes() |> Map.put(:until, :indefinite)
         emit(ctx, {:become, gained(changes, gains, ctx, text), what})
 
-      # 613.4b: "it also has base power and toughness 2/2 until your next turn".
-      match =
-          Regex.run(
-            ~r/^(.+?) (?:also )?has base power and toughness (\d+)\/(\d+) until (end of turn|your next turn)$/,
-            text
-          ) ->
-        [_, what, p, t, until] = match
-        {what, ctx} = object(what, ctx)
-        changes = %{base: {String.to_integer(p), String.to_integer(t)}}
-
-        changes =
-          if until == "your next turn",
-            do: Map.put(changes, :until, :your_next_turn),
-            else: changes
-
-        emit(ctx, {:become, changes, what})
-
       # "Look at target opponent's hand": with two players, they're the only other player
       # who sees it, as when they reveal it.
       match = Regex.run(~r/^look at (target opponent|target player)'s hand$/, text) ->
@@ -6846,6 +6832,26 @@ defmodule Doppelgang.Oracle do
 
       :error ->
         throw({:unsupported, text})
+    end
+  end
+
+  # 613.4b: "it also has base power and toughness 2/2 until your next turn", "creatures you
+  # control have base power and toughness X/X until end of turn".
+  defp verb_effect(
+         %Effect{verb: :set_base, pt: {p, t}, duration: duration} = effect,
+         text,
+         ctx
+       )
+       when duration in [:end_of_turn, :your_next_turn] do
+    changes = %{base: {base_amount(p), base_amount(t)}}
+
+    changes =
+      if duration == :your_next_turn, do: Map.put(changes, :until, :your_next_turn), else: changes
+
+    case acted_on(effect.subject, ctx, text) do
+      {:ok, what, ctx} -> emit(ctx, {:become, changes, what})
+      {:all, requirement, ctx} -> each(ctx, requirement, [{:become, changes, :each}])
+      _ -> nil
     end
   end
 

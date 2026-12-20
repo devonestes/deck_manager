@@ -728,6 +728,23 @@ defmodule Doppelgang.Oracle.Effect do
     end
   end
 
+  # "Creatures you control have base power and toughness X/X until end of turn."
+  defp predicate(subject, [
+         {:word, have},
+         {:word, "base"},
+         {:word, "power"},
+         {:word, "and"},
+         {:word, "toughness"},
+         {:pt, p, t} | rest
+       ])
+       when have in ["have", "has"] and subject != nil and
+              (is_integer(p) or p == :x) and (is_integer(t) or t == :x) do
+    until_end_of_turn(%__MODULE__{verb: :set_base, subject: subject, pt: {p, t}}, rest)
+  end
+
+  defp predicate(subject, [{:word, "also"} | rest]) when subject != nil,
+    do: predicate(subject, rest)
+
   defp predicate(subject, [{:word, gain}, {:keyword, _} | _] = tokens)
        when gain in ["gain", "gains"] do
     rest = tl(tokens)

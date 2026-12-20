@@ -105,4 +105,19 @@ defmodule Doppelgang.OrnithoptersW3Test do
       assert :first_strike in Characteristics.keywords(s, State.permanent(s, myr))
     end
   end
+
+  describe "base power and toughness for the turn" do
+    test "Biomass Mutation sets every creature you control to X/X, not the opponent's" do
+      {s, first, second} = start()
+      s = lands(s, first, "Forest", 5)
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {strix, s} = put(s, first, "Baleful Strix")
+      {theirs, s} = put(s, second, "Grizzly Bears")
+      {mutation, s} = give(s, first, "Biomass Mutation")
+      s = s |> main(first) |> act!({:cast, mutation}) |> act!({:x, 3}) |> pay() |> resolve()
+      assert pt(s, bears) == {3, 3}
+      assert pt(s, strix) == {3, 3}
+      assert pt(s, theirs) == {2, 2}
+    end
+  end
 end
