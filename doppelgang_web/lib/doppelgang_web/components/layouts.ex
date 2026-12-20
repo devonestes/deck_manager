@@ -57,6 +57,8 @@ defmodule DoppelgangWeb.Layouts do
     [data-phx-main]{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
     [data-phx-main]>header{flex:none}
     [data-phx-main]>main{flex:1;min-height:0;min-width:0;overflow:hidden}
+    /* A page of panels (no fitted table) scrolls instead of cutting off what doesn't fit. */
+    [data-phx-main]>main.scroll{overflow:auto}
     a{color:var(--chosen)}
     button{font:inherit;color:var(--ink);background:#1b2732;border:1px solid var(--line);border-radius:8px;min-height:38px;padding:0 12px;cursor:pointer}
     button:hover{border-color:var(--chosen)}

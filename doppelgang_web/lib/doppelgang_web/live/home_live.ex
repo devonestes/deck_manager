@@ -25,7 +25,7 @@ defmodule DoppelgangWeb.HomeLive do
     <header>
       <h1>Doppelgang</h1><span class="mute">draft a cube against seven bots, then play one</span>
     </header>
-    <main>
+    <main class="scroll">
       <div class="col" style="max-width:560px;gap:14px">
         <div class="panel col">
           <h2>Draft</h2>
