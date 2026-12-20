@@ -1,0 +1,161 @@
+defmodule Mix.Tasks.Doppelgang.Train do
+  @shortdoc "Self-improving identify, draft, build and play loops for an environment, in cycles (resumable)"
+
+  @moduledoc """
+  Trains an environment (a cube or a retail set, no environment-specific code): the identify,
+  draft, build and play stages as champion/challenger loops (`Doppelgang.StageLoop`, the play loop),
+  in turns (`Doppelgang.TrainCycle`).
+
+      mix doppelgang.train on_a_stick --cycle --hours 10
+      mix doppelgang.train fdn --stage build --hours 2 --workers 4
+      mix doppelgang.train on_a_stick --stage identify --hours 0.5 --workers 2 --pods 8
+
+  `--cycle` runs identify (the environment's decks and their strengths), then draft, build, play, then identify again and so on until `--hours` (all
+  stages together, default 8) or `--cycles`. `--stage identify|draft|build|play` runs one stage for
+  `--hours`. Rerunning resumes: the cycle in `data/train/<env>/cycle.etf`, each stage in its
+  folder; `data/train/<env>/summary.txt` has a block a turn.
+
+  Budgets: `--identify-hours` (0.5), `--draft-hours` (1.0), `--build-hours` (0.5), `--play-hours` (2.0) a turn;
+  `--identify-gens`, `--draft-gens`, `--build-gens`, `--play-gens` generations a turn instead of (or as well as) time.
+  Other options: `--dir` (root, default `data/train/<env>`), `--workers`, `--no-publish`
+  (champions go to `priv/` for the table by default), `--testbed-pods` (pods making the play
+  stage's decks), `--play-games` (self-play games a play generation), `--play-pairs` (pairs per
+  play evaluation batch, cap, confirmation, league and report). For the draft and build loops:
+  `--pods`, `--labels`, `--pool`, `--batch`, `--cap`, `--confirm-pairs`, `--league-pairs`,
+  `--pop-pairs`, `--report-pairs`, `--tune-every`, `--report-every`, `--epochs`, `--test-promote`.
+  """
+
+  use Mix.Task
+
+  @switches [
+    cycle: :boolean,
+    stage: :string,
+    dir: :string,
+    hours: :float,
+    cycles: :integer,
+    identify_hours: :float,
+    draft_hours: :float,
+    build_hours: :float,
+    play_hours: :float,
+    identify_gens: :integer,
+    draft_gens: :integer,
+    build_gens: :integer,
+    play_gens: :integer,
+    workers: :integer,
+    testbed_pods: :integer,
+    publish: :boolean,
+    play_games: :integer,
+    play_pairs: :integer,
+    pods: :integer,
+    labels: :integer,
+    pool: :integer,
+    batch: :integer,
+    cap: :integer,
+    confirm_pairs: :integer,
+    league_pairs: :integer,
+    pop_pairs: :integer,
+    report_pairs: :integer,
+    tune_every: :integer,
+    report_every: :integer,
+    epochs: :integer,
+    test_promote: :boolean
+  ]
+
+  @stages %{"identify" => :identify, "draft" => :draft, "build" => :build, "play" => :play}
+  @hours_keys %{
+    identify: :identify_hours,
+    draft: :draft_hours,
+    build: :build_hours,
+    play: :play_hours
+  }
+
+  @loop_keys [
+    :pods,
+    :labels,
+    :pool,
+    :batch,
+    :cap,
+    :confirm_pairs,
+    :league_pairs,
+    :pop_pairs,
+    :report_pairs,
+    :tune_every,
+    :report_every,
+    :epochs,
+    :test_promote
+  ]
+
+  @impl Mix.Task
+  def run(args) do
+    {opts, rest, _} = OptionParser.parse(args, strict: @switches)
+    Mix.Task.run("app.config")
+    {:ok, _} = Application.ensure_all_started(:doppelgang)
+    {:ok, _} = Application.ensure_all_started(:exla)
+
+    env =
+      case rest do
+        [name] ->
+          Doppelgang.Environment.parse!(name)
+
+        _ ->
+          Mix.raise(
+            "usage: mix doppelgang.train <environment> --cycle | --stage identify|draft|build|play"
+          )
+      end
+
+    Doppelgang.TrainCycle.run(env, cycle_opts(opts))
+  end
+
+  @doc false
+  def cycle_opts(opts) do
+    {loop, opts} = Keyword.split(opts, @loop_keys)
+    {play, opts} = Keyword.split(opts, [:play_games, :play_pairs])
+    {stage, opts} = Keyword.pop(opts, :stage)
+    {cycle?, opts} = Keyword.pop(opts, :cycle, false)
+
+    base =
+      opts
+      |> Keyword.put(:loop, loop)
+      |> Keyword.put(:play, play_loop_opts(play))
+
+    case {stage, cycle?} do
+      {nil, true} ->
+        base
+
+      {nil, false} ->
+        Mix.raise("give --cycle, or --stage identify|draft|build|play")
+
+      {s, false} when is_map_key(@stages, s) ->
+        hours = Keyword.get(opts, :hours, 8.0)
+        atom = Map.fetch!(@stages, s)
+        key = Map.fetch!(@hours_keys, atom)
+
+        base
+        |> Keyword.put(:stages_to_run, [atom])
+        |> Keyword.put(:cycles, 1)
+        |> Keyword.put(key, hours)
+
+      _ ->
+        Mix.raise("--stage must be identify, draft, build or play, and not together with --cycle")
+    end
+  end
+
+  defp play_loop_opts(play) do
+    pairs = play[:play_pairs]
+
+    List.flatten([
+      if(play[:play_games], do: [games: play[:play_games]], else: []),
+      if(pairs,
+        do: [
+          batch: pairs,
+          cap: pairs,
+          confirm_pairs: pairs,
+          league_pairs: pairs,
+          pop_pairs: pairs,
+          report_pairs: pairs
+        ],
+        else: []
+      )
+    ])
+  end
+end

@@ -55,8 +55,14 @@ defmodule Doppelgang.ArchetypeModel.Report do
       if mode == :top, do: Enum.filter(train_rows, &(elem(top_t, &1) == 1)), else: train_rows
 
     weight =
-      for {w, t} <- Enum.zip(wins, top),
-          do: if(mode == :weighted, do: 0.5 + w / 7 + t, else: 1.0)
+      cond do
+        d.weights != nil ->
+          d.weights
+
+        true ->
+          for {w, t} <- Enum.zip(wins, top),
+              do: if(mode == :weighted, do: 0.5 + w / 7 + t, else: 1.0)
+      end
 
     params =
       Net.train(

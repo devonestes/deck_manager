@@ -1060,6 +1060,52 @@ defmodule Doppelgang.Archetypes do
     {total, why}
   end
 
+  @doc """
+  A card's theme and role strengths, `%{themes: %{theme => 0..1}, roles: %{role => 0..1}}`
+  (best face), as `analyse/1` reads it.
+  """
+  def card_vector(%Card{} = card), do: vectors(features(card))
+
+  @doc "The role weights of a game plan, `%{role => weight}`."
+  def plan_roles(plan), do: Map.fetch!(@plans, plan)
+
+  @doc """
+  The themes and game plan of a deck list (`Doppelgang.Card` structs, lands left out):
+  `%{themes: [{theme, mean strength}], plan: [{plan, share}]}`, both sorted high to low.
+  """
+  def profile(cards) do
+    vecs = cards |> Enum.reject(&Card.land?/1) |> Enum.map(&card_vector/1)
+    n = max(length(vecs), 1)
+
+    mean = fn kind ->
+      vecs
+      |> Enum.flat_map(&Map.to_list(&1[kind]))
+      |> Enum.reduce(%{}, fn {k, x}, acc -> Map.update(acc, k, x, &(&1 + x)) end)
+      |> Map.new(fn {k, x} -> {k, x / n} end)
+    end
+
+    themes = mean.(:themes)
+    roles = mean.(:roles)
+
+    raw =
+      for {plan, table} <- @plans, into: %{} do
+        norm = table |> Map.values() |> Enum.map(&abs/1) |> Enum.sum()
+        {plan, Enum.sum(for {r, w} <- table, do: w * Map.get(roles, r, 0.0)) / norm}
+      end
+
+    top = raw |> Map.values() |> Enum.max()
+    exps = Map.new(raw, fn {p, s} -> {p, :math.exp((s - top) / 0.05)} end)
+    total = exps |> Map.values() |> Enum.sum()
+
+    %{
+      themes: themes |> Enum.sort_by(fn {t, x} -> {-x, t} end),
+      plan:
+        exps
+        |> Enum.map(fn {p, e} -> {p, e / total} end)
+        |> Enum.sort_by(fn {p, e} -> {-e, p} end)
+    }
+  end
+
   @plan_names_list @plan_names
   @doc "The themes a card can have."
   def themes,

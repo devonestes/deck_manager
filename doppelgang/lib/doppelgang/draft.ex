@@ -66,7 +66,13 @@ defmodule Doppelgang.Draft do
   archetype as they draft and pick with the archetype-conditioned network; takes the place of
   `:network` for a seat that has both) and `:seat_archetype_networks` (`%{seat => system}`, as
   `:seat_values`); each result's `:archetype` is the system's final posterior over archetypes and `:packs` the packs it saw, in order, before each pick,
-  `:seats` (8), `:rounds` (3), `:pack_size` (15, or the set's), `:noise` (0.25).
+  `:seats` (8), `:rounds` (3), `:pack_size` (15, or the set's), `:noise` (0.25),
+  `:seat_style` (`%{seat => %{commitment, signals, noise, net_weight}}`, any of them: a seat's
+  own style, and its `lean` spec (`Doppelgang.ArchetypeLean`); with `net_weight` and a network for the seat it picks by the ratings and fit plus
+  `net_weight` times the network's score, instead of by the network alone) and `:forced`
+  (`%{seat => %{picks made so far => card name}}`: the seat takes that card at that pick if the
+  pack has it; everything else, the random draws included, goes on as it would have, so a
+  draft replayed with a forced pick differs only by what that pick leads to).
   """
   def run(source, opts) do
     seats = Keyword.get(opts, :seats, 8)
@@ -81,6 +87,25 @@ defmodule Doppelgang.Draft do
       signals: Keyword.get(opts, :signals, @signals)
     ]
 
+    seat_style = Keyword.get(opts, :seat_style, %{})
+    forced = Keyword.get(opts, :forced, %{})
+
+    styles =
+      Map.new(0..(seats - 1), fn seat ->
+        own = Map.get(seat_style, seat, %{})
+
+        {seat,
+         %{
+           style: [
+             commitment: Map.get(own, :commitment, style[:commitment]),
+             signals: Map.get(own, :signals, style[:signals])
+           ],
+           noise: Map.get(own, :noise, Keyword.get(opts, :noise, 0.25)),
+           net_weight: Map.get(own, :net_weight),
+           lean: Map.get(own, :lean)
+         }}
+      end)
+
     values = Map.new(0..(seats - 1), &{&1, Map.get(seat_values, &1, default)})
     shares = Map.new(values, fn {seat, v} -> {seat, shares(cards, v)} end)
     seat_synergy = Keyword.get(opts, :seat_synergy, %{})
@@ -93,7 +118,6 @@ defmodule Doppelgang.Draft do
 
     networks = networks(opts, seats, cards)
     systems = systems(opts, seats, cards)
-    noise = Keyword.get(opts, :noise, 0.25)
     rng = :rand.seed_s(:exsss, {Keyword.fetch!(opts, :seed), 81, 1993})
 
     {packs, rng} = packs(source, seats, rounds, pack_size, rng)
@@ -114,8 +138,11 @@ defmodule Doppelgang.Draft do
       |> Enum.reduce({{pools, reads, states, seen_packs}, rng}, fn {round_packs, round},
                                                                    {seen, rng} ->
         direction = if rem(round, 2) == 0, do: 1, else: -1
-        setup = {values, shares, style, pack_size, synergy, deck_values, {networks, systems}}
-        draft_round(round_packs, seen, direction, setup, noise, rng)
+
+        setup =
+          {values, shares, styles, pack_size, synergy, deck_values, {networks, systems}, forced}
+
+        draft_round(round_packs, seen, direction, setup, rng)
       end)
 
     Enum.map(0..(seats - 1), fn seat ->
@@ -196,8 +223,8 @@ defmodule Doppelgang.Draft do
 
   # `packs` is indexed by the seat holding it, `values` by seat. Pools are kept newest pick
   # first while drafting; `reads` are each seat's signals so far (`read/5`).
-  defp draft_round(packs, {pools, reads, states, seen}, direction, setup, noise, rng) do
-    {values, shares, style, pack_size, synergy, deck_values, {networks, systems}} = setup
+  defp draft_round(packs, {pools, reads, states, seen}, direction, setup, rng) do
+    {values, shares, styles, pack_size, synergy, deck_values, {networks, systems}, forced} = setup
 
     if Enum.all?(packs, &(&1 == [])) do
       {{pools, reads, states, seen}, rng}
@@ -210,26 +237,40 @@ defmodule Doppelgang.Draft do
                                                                      seen}, rng} ->
           read = read(reads[seat], pack, values[seat], shares[seat], pack_size)
 
+          %{style: style, noise: noise, net_weight: weight, lean: lean} = styles[seat]
+
           opts =
-            [openness: openness(read), synergy: synergy[seat], deck_values: deck_values[seat]] ++
+            [
+              openness: openness(read),
+              synergy: synergy[seat],
+              deck_values: deck_values[seat],
+              lean: lean
+            ] ++
               style
 
           {card, state, rng} =
-            case {systems[seat], networks[seat]} do
-              {nil, nil} ->
+            case {systems[seat], networks[seat], weight} do
+              {nil, nil, _} ->
                 {card, rng} = pick(pack, pools[seat], values[seat], noise, rng, opts)
                 {card, nil, rng}
 
-              {nil, net} ->
+              {nil, net, nil} ->
                 {card, rng} = PickModel.pick(net, pack, pools[seat], pack_size, noise, rng)
                 {card, nil, rng}
 
-              {system, _} ->
+              {nil, net, w} ->
+                blend = net_scores(net, pack, pools[seat], pack_size, w)
+                {card, rng} = pick(pack, pools[seat], values[seat], noise, rng, opts ++ blend)
+                {card, nil, rng}
+
+              {system, _, _} ->
                 {card, state, rng, _} =
                   Selector.pick(system, states[seat], pack, pools[seat], pack_size, noise, rng)
 
                 {card, state, rng}
             end
+
+          card = forced_card(forced, seat, pools[seat], pack) || card
 
           {{[List.delete(pack, card) | held], Map.update!(pools, seat, &[card | &1]),
             Map.put(reads, seat, read), Map.put(states, seat, state),
@@ -241,9 +282,28 @@ defmodule Doppelgang.Draft do
         {pools, reads, states, seen},
         direction,
         setup,
-        noise,
         rng
       )
+    end
+  end
+
+  # The network's scores of a pack, as the `:net_scores` option of `pick/6`.
+  defp net_scores(net, pack, pool, pack_size, weight) do
+    taken = length(pool)
+
+    scores =
+      PickModel.scores(net, pack, pool, min(div(taken, pack_size), 2), rem(taken, pack_size))
+
+    [
+      net_scores: pack |> Enum.zip(scores) |> Map.new(fn {c, s} -> {c.name, s} end),
+      net_weight: weight
+    ]
+  end
+
+  defp forced_card(forced, seat, pool, pack) do
+    case forced |> Map.get(seat, %{}) |> Map.get(length(pool)) do
+      nil -> nil
+      name -> Enum.find(pack, &(&1.name == name))
     end
   end
 
@@ -300,7 +360,7 @@ defmodule Doppelgang.Draft do
   @doc """
   The card a bot with `pool` picks from `pack`, and the random state after.
   Options: `:commitment` and `:signals` (as for `run/2`), and `:openness`
-  (`openness/1` of what the bot has read).
+  (`openness/1` of what the bot has read), `:net_scores` (`%{name => score}`) and `:net_weight`.
 
   Fit to the bot's colours grows as its pool does: on-colour cards get a
   bonus, cards in a colour it has fixing for (two or more sources in the
@@ -333,14 +393,17 @@ defmodule Doppelgang.Draft do
 
     together = together(opts[:synergy], pool, main, splash)
     in_deck = in_deck(opts[:deck_values], pool, values)
+    net = Keyword.get(opts, :net_scores, %{})
+    net_weight = Keyword.get(opts, :net_weight, 0.0)
+    lean = Doppelgang.ArchetypeLean.bonus_fn(opts[:lean], Enum.reject(pool, &Cube.land?/1))
 
     {scored, rng} =
       Enum.map_reduce(pack, rng, fn card, rng ->
         {r, rng} = :rand.normal_s(rng)
 
         {{Map.get(values, card.name, 0.0) + fit(card, main, splash, commit) +
-            signals * signal(card, open) + together.(card) + in_deck.(card) + noise * r, card},
-         rng}
+            signals * signal(card, open) + together.(card) + in_deck.(card) +
+            net_weight * Map.get(net, card.name, 0.0) + lean.(card.name) + noise * r, card}, rng}
       end)
 
     {scored |> Enum.max_by(&elem(&1, 0)) |> elem(1), rng}

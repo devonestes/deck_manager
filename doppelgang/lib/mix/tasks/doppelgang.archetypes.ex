@@ -9,6 +9,11 @@ defmodule Mix.Tasks.Doppelgang.Archetypes do
   Per colour pair: its top themes (`Doppelgang.Archetypes`), its game plan, and the cards
   that fit best, as `name fit (theme+plan) reason`.
 
+  `--found DIR` compares the archetype set the identification stage found (`DIR/model.etf`,
+  usually `data/train/<cube>/identify/champion`) with the same file: an owner's deck is found
+  when an archetype has exactly its colours and at least half of its listed cards have their
+  best-fitting archetype among those with its colours; it prints where each listed card landed.
+
   `--check` compares the result with `priv/archetypes/<cube>.txt`, a description of what the
   archetypes should be. Blocks are separated by a blank line, `#` starts a comment, and each
   block has these lines (all optional but `pair`):
@@ -30,12 +35,18 @@ defmodule Mix.Tasks.Doppelgang.Archetypes do
 
   @impl true
   def run(args) do
-    {opts, [name | _], _} = OptionParser.parse(args, strict: [cards: :integer, check: :boolean])
+    {opts, [name | _], _} =
+      OptionParser.parse(args, strict: [cards: :integer, check: :boolean, found: :string])
+
     Mix.Task.run("app.config")
     Application.ensure_all_started(:doppelgang)
-    result = name |> cards() |> Archetypes.analyse()
 
-    if opts[:check], do: check(name, result), else: print(result, Keyword.get(opts, :cards, 12))
+    if opts[:found] do
+      found(name, opts[:found])
+    else
+      result = name |> cards() |> Archetypes.analyse()
+      if opts[:check], do: check(name, result), else: print(result, Keyword.get(opts, :cards, 12))
+    end
   end
 
   # A cube's playable cards, or a retail set's (`mix doppelgang.archetypes fdn`).
@@ -103,6 +114,60 @@ defmodule Mix.Tasks.Doppelgang.Archetypes do
       end
 
     IO.puts("top theme matches #{fmt(theme_hits)}, plans #{fmt(plan_hits)}")
+  end
+
+  defp found(name, dir) do
+    model = Doppelgang.ArchetypeModel.load(Path.join(dir, "model.etf"))
+    blocks = name |> owner_blocks()
+    names = Enum.flat_map(blocks, &Map.get(&1, :cards, []))
+    fits = Doppelgang.ArchetypeModel.fits(model, names)
+    arch = List.to_tuple(model.archetypes)
+    letters = fn a -> a.pair |> String.graphemes() |> Enum.sort() end
+
+    results =
+      for block <- blocks do
+        {a, b} = block.pair
+        want = Enum.sort([Atom.to_string(a), Atom.to_string(b)])
+        same = for x <- model.archetypes, letters.(x) == want, do: x.id
+        cards = Map.get(block, :cards, [])
+
+        landed =
+          for c <- cards do
+            case fits[c] do
+              nil ->
+                {c, nil}
+
+              f ->
+                {_, j} = f |> Enum.with_index() |> Enum.max()
+                {c, elem(arch, j)}
+            end
+          end
+
+        hits = Enum.count(landed, fn {_, x} -> x != nil and x.id in same end)
+        ok? = same != [] and (cards == [] or hits * 2 >= length(cards))
+
+        IO.puts(
+          "#{label(block.pair)}: #{if ok?, do: "FOUND", else: "missing"} (#{length(same)} archetypes with these colours, #{hits}/#{length(cards)} cards land in them)"
+        )
+
+        for {c, x} <- landed do
+          where = if x, do: "##{Map.get(x, :uid, x.id)} #{x.name} [#{x.pair}]", else: "unreadable"
+          IO.puts("    #{c}: #{where}")
+        end
+
+        ok?
+      end
+
+    IO.puts("found #{Enum.count(results, & &1)} of #{length(results)} of the owner's decks")
+  end
+
+  defp owner_blocks(name) do
+    ["priv", "archetypes", "#{name}.txt"]
+    |> Path.join()
+    |> File.read!()
+    |> String.split(~r/\n\s*\n/)
+    |> Enum.map(&parse_block/1)
+    |> Enum.reject(&(&1 == %{}))
   end
 
   defp tally(acc, :skip), do: acc

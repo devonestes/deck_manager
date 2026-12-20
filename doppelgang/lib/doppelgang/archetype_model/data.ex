@@ -52,7 +52,7 @@ defmodule Doppelgang.ArchetypeModel.Data do
   Decks as tensors; a draft is held out (10%) when `:erlang.phash2(draft_id, 10) == 0`.
   Returns `%{ids, wins, games, skill,
   top, trophy, held, colours}`: `ids` `{n, 40}` s32; the others per deck (tensors, except
-  `colours`, a list of strings).
+  `colours`, a list of strings). A deck map with a `:weight` gives `weights` (else nil).
   """
   def decks(%{names: names, decks: decks}, vocab) do
     index = vocab.cards |> Enum.with_index() |> Map.new()
@@ -70,7 +70,11 @@ defmodule Doppelgang.ArchetypeModel.Data do
       trophy: Nx.tensor(Enum.map(decks, &if(&1.wins >= 7, do: 1, else: 0)), type: :u8),
       held: Nx.tensor(Enum.map(decks, &held/1), type: :u8),
       colours: Enum.map(decks, & &1.colours),
-      draft_ids: Enum.map(decks, & &1.draft_id)
+      draft_ids: Enum.map(decks, & &1.draft_id),
+      weights:
+        if(Enum.any?(decks, &Map.has_key?(&1, :weight)),
+          do: Enum.map(decks, &Map.get(&1, :weight, 1.0))
+        )
     }
   end
 

@@ -103,6 +103,21 @@ defmodule Doppelgang.ArchetypeModel do
   end
 
   @doc """
+  `fit/2` of many cards at once, `%{name => [P(archetype | card)]}` (the model's normaliser is
+  computed once). Cards the model cannot read are left out.
+  """
+  def fits(%__MODULE__{} = model, names) do
+    prior = Nx.tensor(model.prior, type: :f32)
+    lse = normaliser(model)
+
+    for name <- Enum.uniq(names), card_row(model, name) != :none, into: %{} do
+      {row, vector} = card_row(model, name)
+      post = model |> card_dist(row, vector, lse) |> Nx.multiply(prior)
+      {name, post |> Nx.divide(Nx.sum(post)) |> Nx.to_flat_list()}
+    end
+  end
+
+  @doc """
   The archetype mixture of a pool or deck: a list of `k` numbers summing to 1. `cards` is a
   list of names (repeat a name for copies) or a `%{name => count}` map; basic lands and
   unknown cards are ignored.
@@ -186,16 +201,20 @@ defmodule Doppelgang.ArchetypeModel do
     end
   end
 
-  defp card_dist(model, row, vector) do
+  defp card_dist(model, row, vector, lse \\ nil) do
     p = model.params
     c = Nx.dot(vector, p.fw)
     c = if row, do: Nx.add(c, p.rd[row]), else: c
     logits = p.a |> Nx.dot(c) |> Nx.add(bias(p, row))
+    Nx.exp(Nx.subtract(logits, lse || normaliser(model)))
+  end
+
+  # Log of the sum over the whole vocabulary, per archetype, as at training time.
+  defp normaliser(model) do
     all = full_logits(model)
-    # Normalise over the whole vocabulary as at training time.
     mx = Nx.reduce_max(all, axes: [1])
     lse = all |> Nx.subtract(Nx.new_axis(mx, 1)) |> Nx.exp() |> Nx.sum(axes: [1]) |> Nx.log()
-    Nx.exp(Nx.subtract(logits, Nx.add(mx, lse)))
+    Nx.add(mx, lse)
   end
 
   defp bias(p, nil), do: Nx.tensor(Nx.to_number(Nx.mean(p.bias)))

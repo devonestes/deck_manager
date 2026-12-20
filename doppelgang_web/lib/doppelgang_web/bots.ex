@@ -9,17 +9,24 @@ defmodule DoppelgangWeb.Bots do
       per-archetype play model (`Doppelgang.PlayModel`). `CHAMPION_DIR` names another champion's
       folder to play instead.
 
-  An environment without them keeps the rules bots. Each model is loaded once.
+  Any environment's draft and build loops (`mix doppelgang.train <env> --stage draft|build`)
+  save the champions they promote in `priv/draft_models/` and `priv/build_models/`
+  (`Doppelgang.TrainEnv.dir/2`); they take the place of the drafter and builder above.
+  An environment without any keeps the rules bots. Each model is loaded once.
   """
 
   alias Doppelgang.{
     ArchetypeModel,
     ArchetypePick,
     BuildModel,
+    Builder,
     Champion,
     Direction,
+    Drafter,
+    PickModel,
     Environment,
-    PlayModel
+    PlayModel,
+    TrainEnv
   }
   alias Doppelgang.ArchetypePick.Selector
 
@@ -36,6 +43,37 @@ defmodule DoppelgangWeb.Bots do
         |> Selector.system(ArchetypeModel.load(name), opts)
         |> Selector.prepare(env |> Environment.source() |> Environment.cards())
       end
+    end)
+  end
+
+  @doc """
+  The draft loop's champion drafter for `env` (`Doppelgang.Drafter`), its pick network ready
+  for the environment's cards, or nil.
+  """
+  def drafter(env) do
+    cached({:drafter, env}, fn ->
+      dir = TrainEnv.dir(env, :draft)
+
+      if File.exists?(Path.join(dir, "params.etf")) do
+        drafter = Drafter.load(dir)
+
+        case drafter.net do
+          nil ->
+            drafter
+
+          net ->
+            cards = env |> Environment.source() |> Environment.cards()
+            %{drafter | net: net |> PickModel.with_cards(cards) |> PickModel.ready()}
+        end
+      end
+    end)
+  end
+
+  @doc "The build loop's champion builder for `env` (`Doppelgang.Builder`), or nil."
+  def builder(env) do
+    cached({:builder, env}, fn ->
+      dir = TrainEnv.dir(env, :build)
+      if File.exists?(Path.join(dir, "params.etf")), do: Builder.load(dir)
     end)
   end
 

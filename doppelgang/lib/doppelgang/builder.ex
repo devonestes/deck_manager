@@ -1,0 +1,126 @@
+defmodule Doppelgang.Builder do
+  @moduledoc """
+  A deck builder as the build loop (`Doppelgang.BuildLoop`) and the table see it: the settings
+  of `Doppelgang.Deckbuilder` (`params`: `:spells`, `:min_creatures`, `:colour_cost`), a student
+  network (`Doppelgang.BuildStudent`) whose card scores, times `:net_weight`, are added to the
+  card ratings, and `:polish` swaps by a deck value network (`Doppelgang.DeckModel`) at the end.
+  `lean` is an archetype-set spec (`Doppelgang.ArchetypeLean`, set when a loop conditions the builder on the identified archetypes; not saved). `base` is other options for the deckbuilder (the archetype builder of a set with 17Lands data).
+  """
+
+  alias Doppelgang.{BuildStudent, Card, DeckModel, Deckbuilder}
+
+  @defaults [spells: 23, min_creatures: 13, colour_cost: 1.0, net_weight: 0.0, polish: 0]
+
+  @doc "A builder, by default today's: the plain deckbuilder."
+  def new(params \\ [], opts \\ []) do
+    %{
+      params: Keyword.merge(@defaults, params),
+      student: opts[:student],
+      value: opts[:value],
+      base: Keyword.get(opts, :base, []),
+      lean: Keyword.get(opts, :lean)
+    }
+  end
+
+  @doc "The 40 card names of the deck `builder` makes of `pool` (cards), rated by `values`."
+  def build(builder, pool, values) do
+    params = builder.params
+
+    bonus =
+      if builder.student && params[:net_weight] > 0,
+        do: BuildStudent.bonus(builder.student, pool, values, params[:net_weight]),
+        else: %{}
+
+    bonus = lean_bonus(bonus, builder.lean, pool)
+
+    opts =
+      builder.base ++
+        [
+          spells: params[:spells],
+          min_creatures: params[:min_creatures],
+          colour_cost: params[:colour_cost],
+          card_bonus: bonus
+        ]
+
+    names = pool |> Deckbuilder.build(values, opts) |> Deckbuilder.decklist()
+    polish(builder, names, pool)
+  end
+
+  # The pool's pull towards the archetype it is mostly in (`Doppelgang.ArchetypeLean`).
+  defp lean_bonus(bonus, nil, _pool), do: bonus
+
+  defp lean_bonus(bonus, spec, pool) do
+    if Doppelgang.ArchetypeLean.active?(spec) do
+      lean = Doppelgang.ArchetypeLean.bonus_fn(Map.put(spec, :strength, 0.0), pool)
+
+      Enum.reduce(pool, bonus, fn card, acc ->
+        Map.update(acc, card.name, lean.(card.name), &(&1 + lean.(card.name)))
+      end)
+    else
+      bonus
+    end
+  end
+
+  defp polish(%{value: value, params: params}, names, pool) do
+    swaps = params[:polish]
+
+    if value != nil and swaps > 0,
+      do: Deckbuilder.improve(names, Enum.map(pool, & &1.name), value, max_swaps: swaps),
+      else: names
+  end
+
+  @doc """
+  The deck `builder` makes of `pool`, in the form of `Doppelgang.Deckbuilder.build/3`:
+  `%{colours, spells, lands, basics}`.
+  """
+  def deck(builder, pool, values), do: builder |> build(pool, values) |> to_deck()
+
+  @doc "A 40-card decklist (names) as `Deckbuilder.build/3` returns a deck."
+  def to_deck(names) do
+    cards = Enum.map(names, &Card.get/1)
+    {lands, spells} = Enum.split_with(cards, &Doppelgang.Cube.land?/1)
+    {basics, lands} = Enum.split_with(lands, &(:basic in &1.supertypes))
+
+    %{
+      colours: spells |> Enum.flat_map(&Card.colours/1) |> Enum.uniq(),
+      spells: spells,
+      lands: lands,
+      basics: basics |> Enum.map(& &1.name) |> Enum.frequencies()
+    }
+  end
+
+  @doc "A built deck's cards."
+  def cards(names), do: Enum.map(names, &Card.get/1)
+
+  @doc "A deck's strength by the builder's value network (0.0 without one)."
+  def strength(%{value: nil}, _names), do: 0.0
+  def strength(%{value: value}, names), do: DeckModel.strength(value, names)
+
+  @doc "Saves the builder's files in `dir`."
+  def save(builder, dir) do
+    File.mkdir_p!(dir)
+    File.write!(Path.join(dir, "params.etf"), :erlang.term_to_binary(builder.params))
+    student = Path.join(dir, "student.etf")
+    value = Path.join(dir, "value.etf")
+
+    if builder.student,
+      do: File.write!(student, :erlang.term_to_binary(builder.student)),
+      else: File.rm(student)
+
+    if builder.value, do: DeckModel.save(builder.value, value), else: File.rm(value)
+    :ok
+  end
+
+  @doc "The builder saved in `dir`, with `base` options."
+  def load(dir, base \\ []) do
+    params = dir |> Path.join("params.etf") |> File.read!() |> :erlang.binary_to_term()
+    student = Path.join(dir, "student.etf")
+    value = Path.join(dir, "value.etf")
+
+    new(params,
+      student: if(File.exists?(student), do: student |> File.read!() |> :erlang.binary_to_term()),
+      value: if(File.exists?(value), do: DeckModel.load(value)),
+      base: base
+    )
+  end
+end
