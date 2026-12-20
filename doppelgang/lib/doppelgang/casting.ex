@@ -891,10 +891,10 @@ defmodule Doppelgang.Casting do
     # 702.51a: convoke, tapping a creature that can pay something; which symbol it pays,
     # when there's a choice.
     convoke =
-      if :convoke in card.keywords and spell(s, id).ability == nil,
+      if tap_helps?(card) and spell(s, id).ability == nil,
         do:
-          (for o <- convokers(s, p) do
-             case convoke_ways(s, cost, o) do
+          (for o <- convokers(s, p, card) do
+             case convoke_ways(s, cost, o, card) do
                [] -> []
                [_] -> [{:convoke, o.id}]
                ways -> for {symbol, _} <- ways, do: {:convoke, o.id, symbol}
@@ -1051,17 +1051,17 @@ defmodule Doppelgang.Casting do
         do: Mana.reduce_generic(cost, length(State.player(s, p).graveyard)),
         else: cost
 
-    if :convoke in card.keywords do
+    if tap_helps?(card) do
       sources =
         if :no_mana_to_cast in card.keywords,
           do: [],
           else: for({id, _, _} <- Mana.sources(s, p), do: id)
 
       s
-      |> convokers(p)
+      |> convokers(p, card)
       |> Enum.reject(&(&1.id in sources))
       |> Enum.reduce(cost, fn o, cost ->
-        case convoke_ways(s, cost, o) do
+        case convoke_ways(s, cost, o, card) do
           [{_, left} | _] -> left
           [] -> cost
         end
@@ -1074,7 +1074,7 @@ defmodule Doppelgang.Casting do
   # 702.51a: tapping the creature pays `symbol`.
   defp convoke(%State{pending: {:casting, p, id, [], cost}} = s, creature, symbol) do
     o = State.permanent(s, creature)
-    {^symbol, left} = List.keyfind(convoke_ways(s, cost, o), symbol, 0)
+    {^symbol, left} = List.keyfind(convoke_ways(s, cost, o, spell(s, id).card), symbol, 0)
 
     s
     |> State.update_permanent(creature, &%{&1 | tapped: true})
@@ -1083,16 +1083,38 @@ defmodule Doppelgang.Casting do
     |> continue(p, id, [], left)
   end
 
-  # 702.51a: untapped creatures `p` controls, which convoke may tap (summoning sick or not).
-  defp convokers(s, p),
-    do: for(o <- State.creatures(s, p), not o.tapped, do: o)
+  defp tap_helps?(card), do: :convoke in card.keywords or :improvise in card.keywords
+
+  # 702.51a, 702.126a: untapped creatures `p` controls, which convoke may tap (summoning sick
+  # or not), and untapped artifacts, which improvise may.
+  defp convokers(s, p, card) do
+    for o <- s.battlefield,
+        o.controller == p,
+        not o.tapped,
+        convoke_kind(s, o, card) != nil,
+        do: o
+  end
+
+  defp convoke_kind(s, o, card) do
+    types = Characteristics.types(s, o)
+
+    cond do
+      :convoke in card.keywords and :creature in types -> :convoke
+      :improvise in card.keywords and :artifact in types -> :improvise
+      true -> nil
+    end
+  end
 
   # 702.51a: tapping a creature pays for {1} or one mana of one of its colours (a symbol of
-  # that colour, or a hybrid symbol with it, 107.4e). Each way, as `{symbol, cost_left}`.
-  # Paying a coloured symbol is never worse than paying {1} (whatever pays the coloured
-  # one pays generic), so {1} is offered only when it can pay nothing coloured.
-  defp convoke_ways(s, cost, creature) do
-    colours = Characteristics.colours(s, creature)
+  # that colour, or a hybrid symbol with it, 107.4e); 702.126a: tapping an artifact pays for
+  # {1}. Each way, as `{symbol, cost_left}`. Paying a coloured symbol is never worse than
+  # paying {1} (whatever pays the coloured one pays generic), so {1} is offered only when it
+  # can pay nothing coloured.
+  defp convoke_ways(s, cost, o, card) do
+    colours =
+      if :convoke in card.keywords and Characteristics.creature?(s, o),
+        do: Characteristics.colours(s, o),
+        else: []
 
     coloured =
       for symbol <- Enum.uniq(cost),
@@ -1799,8 +1821,8 @@ defmodule Doppelgang.Casting do
     |> continue(p, id, [], cost)
   end
 
-  def apply(%State{pending: {:casting, _, _, [], cost}} = s, {:convoke, creature}) do
-    [{symbol, _}] = convoke_ways(s, cost, State.permanent(s, creature))
+  def apply(%State{pending: {:casting, _, id, [], cost}} = s, {:convoke, creature}) do
+    [{symbol, _}] = convoke_ways(s, cost, State.permanent(s, creature), spell(s, id).card)
     convoke(s, creature, symbol)
   end
 
