@@ -698,6 +698,29 @@ defmodule Doppelgang.Oracle.Effect do
        when subject != nil,
        do: {:ok, %__MODULE__{verb: :shield, subject: subject, duration: :end_of_turn}, rest}
 
+  # 702.3b: "can attack this turn as though it didn't have defender".
+  defp predicate(subject, [
+         {:word, "can"},
+         {:word, "attack"},
+         {:word, "this"},
+         {:word, "turn"},
+         {:word, "as"},
+         {:word, "though"},
+         {:word, "it"},
+         {:word, "didn't"},
+         {:word, "have"},
+         {:keyword, :defender} | rest
+       ])
+       when subject != nil,
+       do:
+         {:ok,
+          %__MODULE__{
+            verb: :gain,
+            subject: subject,
+            keywords: [:attacks_despite_defender],
+            duration: :end_of_turn
+          }, rest}
+
   # Restrictions this turn, kept with its keywords (`Doppelgang.Combat`).
   defp predicate(subject, [{:word, "can't"} | rest]) when subject != nil do
     with {:ok, restrictions, rest} <- restrictions(rest),

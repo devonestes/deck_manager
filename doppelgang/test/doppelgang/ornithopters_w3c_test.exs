@@ -148,4 +148,61 @@ defmodule Doppelgang.OrnithoptersW3cTest do
       assert pt(s, cat) == {2, 1}
     end
   end
+
+  describe "a spell cast only before the combat damage step" do
+    test "Berserk can't be cast after combat damage" do
+      {s, first, _} = start()
+      s = lands(s, first, "Forest", 1)
+      {berserk, s} = give(s, first, "Berserk")
+      {_, s} = put(s, first, "Grizzly Bears")
+      s = pass_until(s, at(1, :main1))
+      assert {:cast, berserk} in options(s)
+      s = pass_until(s, at(1, :main2))
+      refute {:cast, berserk} in options(s)
+    end
+
+    test "Berserk doubles the power, and destroys the creature at the end of turn if it attacked" do
+      {s, first, _} = start()
+      s = lands(s, first, "Forest", 1)
+      {bears, s} = put(s, first, "Grizzly Bears")
+      s = pass_until(s, at(3, :main1))
+      {berserk, s} = give(s, first, "Berserk")
+      s = s |> cast(berserk, [{:permanent, bears}]) |> settle()
+      assert pt(s, bears) == {4, 2}
+      assert :trample in Characteristics.keywords(s, State.permanent(s, bears))
+      s = s |> pass_until(&(&1.step == :declare_attackers)) |> attack([bears]) |> settle()
+      s = s |> pass_until(&(&1.step == :end and &1.turn == 3))
+      s = settle(s)
+      refute on_battlefield?(s, bears)
+    end
+
+    test "Berserk leaves a creature that didn't attack" do
+      {s, first, _} = start()
+      s = lands(s, first, "Forest", 1)
+      {bears, s} = put(s, first, "Grizzly Bears")
+      s = pass_until(s, at(3, :main1))
+      {berserk, s} = give(s, first, "Berserk")
+      s = s |> cast(berserk, [{:permanent, bears}]) |> settle()
+      s = s |> pass_until(&(&1.turn == 4)) |> settle()
+      assert on_battlefield?(s, bears)
+    end
+  end
+
+  describe "combat damage by toughness, and attacking despite defender" do
+    test "Assault Formation lets a defender attack, and it deals damage equal to its toughness" do
+      {s, first, second} = start()
+      s = lands(s, first, "Forest", 1)
+      {formation, s} = put(s, first, "Assault Formation")
+      {wall, s} = put(s, first, "Wall of Wood")
+      s = pass_until(s, at(3, :main1))
+      s = act!(s, {:activate, formation, 0})
+      s = if decision(s).kind == :target, do: act!(s, {:target, {:permanent, wall}}), else: s
+      s = s |> pay() |> settle()
+      s = pass_until(s, &(&1.step == :declare_attackers))
+      assert {:attack, wall} in options(s)
+      life = life(s, second)
+      s = s |> attack([wall]) |> finish_combat()
+      assert life(s, second) == life - 3
+    end
+  end
 end

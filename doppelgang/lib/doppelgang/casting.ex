@@ -710,8 +710,19 @@ defmodule Doppelgang.Casting do
   @doc "Whether `p` could cast this card now: an instant or flash any time, else at sorcery speed."
   def timely?(s, p, card),
     do:
-      Card.instant?(card) or :flash in card.keywords or sorcery_speed?(s, p) or
-        flash_granted?(s, p, card)
+      (Card.instant?(card) or :flash in card.keywords or sorcery_speed?(s, p) or
+         flash_granted?(s, p, card)) and cast_step?(s, card.cast_only)
+
+  # 601.3: "Cast this spell only before the combat damage step": any step of the turn
+  # before the first combat damage step (510.4).
+  defp cast_step?(_s, nil), do: true
+  defp cast_step?(s, {:during, step}), do: s.step == step
+
+  defp cast_step?(s, {:before, step}) do
+    steps = Doppelgang.Turn.steps()
+    limit = if step == :combat_damage, do: :first_strike_damage, else: step
+    Enum.find_index(steps, &(&1 == s.step)) < Enum.find_index(steps, &(&1 == limit))
+  end
 
   # 702.8d, 601.3e: "you may cast green creature spells as though they had flash" (a
   # colour and a type), "you may cast sorcery spells and Dragon spells as though they had

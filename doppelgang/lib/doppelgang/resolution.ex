@@ -1556,7 +1556,7 @@ defmodule Doppelgang.Resolution do
   # paid": an ability's source, as it last existed if it has left (608.2h).
   defp holds?(s, %{ability: %{source: source}} = spell, condition)
        when is_integer(source) and
-              elem(condition, 0) in [:counters_at_least, :paid, :source_subtype] do
+              elem(condition, 0) in [:counters_at_least, :paid, :source_subtype, :source_is] do
     case known(s, source) do
       nil -> false
       object -> Condition.holds?(s, condition, spell.controller, object)

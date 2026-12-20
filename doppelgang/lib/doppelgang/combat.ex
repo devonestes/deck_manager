@@ -85,7 +85,7 @@ defmodule Doppelgang.Combat do
   defp can_attack(s, p) do
     for o <- State.creatures(s, p),
         not o.tapped,
-        not has?(s, o, :defender),
+        not has?(s, o, :defender) or has?(s, o, :attacks_despite_defender),
         not has?(s, o, :cant_attack),
         not o.summoning_sick or has?(s, o, :haste),
         do: o.id
@@ -441,11 +441,18 @@ defmodule Doppelgang.Combat do
     end
   end
 
+  # 510.1: the power it assigns, or its toughness if an effect says so.
+  defp damage_amount(game, o) do
+    if has?(game, o, :assigns_toughness),
+      do: Characteristics.toughness(game, o),
+      else: power(game, o)
+  end
+
   defp blocker_assignments(game, blocker) do
     attackers =
       for {b, a} <- game.blocks, b == blocker.id, a in game.attackers, live?(game, a), do: a
 
-    amount = max(power(game, blocker), 0)
+    amount = max(damage_amount(game, blocker), 0)
     for split <- divisions(amount, max(length(attackers), 1)), do: Enum.zip(attackers, split)
   end
 
@@ -460,7 +467,7 @@ defmodule Doppelgang.Combat do
           {:player, Enum.find(game.order, &(&1 != attacker.controller))}
       end
 
-    amount = max(power(game, attacker), 0)
+    amount = max(damage_amount(game, attacker), 0)
     blocked? = Enum.any?(game.blocks, fn {_, a} -> a == attacker.id end)
     blockers = for {b, a} <- game.blocks, a == attacker.id, live?(game, b), do: b
     trample? = has?(game, attacker, :trample)

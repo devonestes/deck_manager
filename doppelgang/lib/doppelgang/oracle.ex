@@ -51,6 +51,16 @@ defmodule Doppelgang.Oracle do
 
   # Every word the parser turns into an atom comes from `Doppelgang.Oracle.Words`.
   @colours Words.colours()
+  @cast_steps %{
+    "upkeep" => :upkeep,
+    "draw" => :draw,
+    "beginning of combat" => :beginning_of_combat,
+    "declare attackers" => :declare_attackers,
+    "declare blockers" => :declare_blockers,
+    "combat damage" => :combat_damage,
+    "end of combat" => :end_of_combat,
+    "end" => :end
+  }
   @mana Words.mana()
   @supertypes Words.supertypes()
   # Kinds of card a target or search can ask for: card types, or a permanent card (110.4).
@@ -1291,6 +1301,14 @@ defmodule Doppelgang.Oracle do
           restrictions(line |> String.replace_prefix("~ ", "") |> String.trim_trailing("."))
 
         {Map.update(card, :keywords, restrictions, &(&1 ++ restrictions)), spell_text, tokens}
+
+      # 601.3: "Cast this spell only before the combat damage step", "... during the declare
+      # blockers step".
+      match = Regex.run(~r/^Cast ~ only (before|during) the (.+) step\.$/, line) ->
+        [_, when_, step] = match
+        step = known(@cast_steps, step, "step")
+        when_ = if when_ == "before", do: :before, else: :during
+        {Map.put(card, :cast_only, {when_, step}), spell_text, tokens}
 
       # 601.3e, 702.8d: "You may cast sorcery spells and Dragon spells as though they had
       # flash", "... green creature spells ...".
@@ -2555,9 +2573,18 @@ defmodule Doppelgang.Oracle do
   defp static(text) do
     text = String.trim_trailing(text, ".")
 
-    if String.starts_with?(text, "has base power and toughness "),
-      do: static_layers(text),
-      else: static_gets(text)
+    cond do
+      String.starts_with?(text, "has base power and toughness ") ->
+        static_layers(text)
+
+      # 510.1: "Each creature you control assigns combat damage equal to its toughness rather
+      # than its power."
+      text == "assigns combat damage equal to its toughness rather than its power" ->
+        %{power: 0, toughness: 0, keywords: [:assigns_toughness]}
+
+      true ->
+        static_gets(text)
+    end
   end
 
   # "Has base power and toughness 5/5, has menace, and is a black Demon in addition to its
@@ -2993,8 +3020,9 @@ defmodule Doppelgang.Oracle do
       else: {:your_subtype, subtype}
   end
 
-  defp yours(%{determiner: nil, qualifiers: [{:controller, :you} | _]} = object, subject),
-    do: your_creatures(object, subject)
+  defp yours(%{determiner: d, qualifiers: [{:controller, :you} | _]} = object, subject)
+       when d in [nil, :each],
+       do: your_creatures(object, subject)
 
   # "Creatures your opponents control".
   defp yours(%{determiner: nil, qualifiers: [{:controller, :opponent}]} = object, subject) do
@@ -3008,7 +3036,7 @@ defmodule Doppelgang.Oracle do
   # "Creatures you control", "other artifact creatures you control", "other tapped creatures
   # you control", "other Wolves and Werewolves you control": a lord's subjects.
   defp your_creatures(object, subject) do
-    with %{plural: true} <- object,
+    with true <- object.plural or object.determiner == :each,
          true <- Enum.all?(object.adjectives, &(&1 in [:tapped, :untapped, :attacking])),
          [{:controller, :you} | with_keywords] <- object.qualifiers,
          true <-
@@ -3138,7 +3166,7 @@ defmodule Doppelgang.Oracle do
 
     match =
       Regex.run(
-        ~r/^(?!.* until end of turn)(.+?) ((?:gets|get|has|have|can block|loses|lose|aren't put|isn't put|doesn't untap) .+?|is an? .+? and loses all other card types(?: and abilities)?|can't be blocked(?: except by three or more creatures)?)(?: as long as (.+))?\.$/,
+        ~r/^(?!.* until end of turn)(.+?) ((?:gets|get|has|have|can block|loses|lose|aren't put|isn't put|doesn't untap|assigns) .+?|is an? .+? and loses all other card types(?: and abilities)?|can't be blocked(?: except by three or more creatures)?)(?: as long as (.+))?\.$/,
         rest
       )
 
@@ -3689,7 +3717,7 @@ defmodule Doppelgang.Oracle do
       |> Enum.map(&lower_first/1)
       |> Enum.map_reduce(nil, fn sentence, where ->
         case Regex.run(~r/^(.+), where X is (.+)$/, sentence) do
-          [_, sentence, amount] -> {sentence, amount(amount)}
+          [_, sentence, amount] -> {sentence, {amount(amount), amount}}
           nil -> {sentence, where}
         end
       end)
@@ -3697,9 +3725,20 @@ defmodule Doppelgang.Oracle do
     ctx = sentences(sentences, ctx)
 
     ctx =
-      if where,
-        do: %{ctx | effects: replace_x(ctx.effects, where), tokens: replace_x(ctx.tokens, where)},
-        else: ctx
+      case where do
+        nil ->
+          ctx
+
+        {where, text} ->
+          # "Target creature gets +X/+0, where X is its power": the creature last mentioned.
+          where = if text == "its power" and is_integer(ctx.it), do: {:power, ctx.it}, else: where
+
+          %{
+            ctx
+            | effects: replace_x(ctx.effects, where),
+              tokens: replace_x(ctx.tokens, where)
+          }
+      end
 
     outside =
       for effect <- ctx.effects,
@@ -5217,6 +5256,19 @@ defmodule Doppelgang.Oracle do
 
   defp clause(text, ctx), do: plain_clause(text, ctx)
 
+  # "Destroy that creature if it attacked this turn": the effect only if the condition
+  # holds as it resolves.
+  defp trailing_if(text, ctx) do
+    with [_, then, condition] <- Regex.run(~r/^(.+?) if ([^,]+)$/, text),
+         false <- String.ends_with?(then, " instead"),
+         {:ok, condition} <- Conditions.read(condition) do
+      inner = clause(then, %{ctx | effects: []})
+      %{inner | effects: ctx.effects ++ [{:if, condition, inner.effects, []}]}
+    else
+      _ -> nil
+    end
+  end
+
   defp plain_clause(text, ctx) do
     cond do
       # Earthbend N, a keyword action: "target land you control becomes a 0/0 creature with
@@ -6186,6 +6238,9 @@ defmodule Doppelgang.Oracle do
         quoted = Enum.at(ctx.quotes, String.to_integer(Enum.at(match, 1)))
         tokens = Map.update!(ctx.tokens, ctx.token, &Map.merge(&1, token_abilities(quoted)))
         %{ctx | tokens: tokens}
+
+      inner = trailing_if(text, ctx) ->
+        inner
 
       true ->
         throw({:unsupported, text})
