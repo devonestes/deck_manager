@@ -2059,6 +2059,24 @@ defmodule Doppelgang.Resolution do
         do: (n -> n + max(Characteristics.power(s, o), 0))
   end
 
+  defp amount(s, spell, {:sharing_type, requirement}) do
+    source = spell.ability && spell.ability.source
+    subject = spell.ability && spell.ability.subject
+
+    case State.permanent(s, subject) do
+      nil ->
+        0
+
+      it ->
+        types = creature_types(s, it)
+
+        Enum.count(s.battlefield, fn o ->
+          o.id != it.id and Target.matches?(s, o, requirement, spell.controller, source) and
+            Enum.any?(creature_types(s, o), &(&1 in types))
+        end)
+    end
+  end
+
   defp amount(s, spell, {:greatest_power, requirement}) do
     source = spell.ability && spell.ability.source
 
@@ -5416,4 +5434,7 @@ defmodule Doppelgang.Resolution do
 
   @doc "702.11b: see `Doppelgang.Target.targetable?/3`."
   defdelegate targetable?(game, object, by), to: Target
+
+  defp creature_types(s, o),
+    do: Enum.filter(Characteristics.subtypes(s, o), &Doppelgang.Oracle.Words.creature_type?/1)
 end

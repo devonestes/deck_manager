@@ -60,6 +60,9 @@ defmodule Doppelgang.Oracle.Quantity do
       earlier this turn than the spell that triggered the ability
     * `{:total_power, requirement}`: the total power of the permanents you
       control that meet a `Doppelgang.Target` requirement
+    * `{:sharing_type, requirement}`: the permanents that meet a `Doppelgang.Target`
+      requirement, other than the object that triggered the ability, sharing a creature
+      type with it
     * `{:greatest_power, requirement}`: the greatest power among the permanents you control
       that meet a `Doppelgang.Target` requirement (0 for none)
     * `:cost_sacrificed_power`: the power the creature sacrificed to cast the spell had
@@ -450,6 +453,27 @@ defmodule Doppelgang.Oracle.Quantity do
     if spells? and object.other and object.adjectives == [] and object.qualifiers == [],
       do: {:ok, {:spells_cast_before, types}, rest},
       else: :error
+  end
+
+  # "Other attacking creature that shares a creature type with it": those, other than the
+  # creature that triggered the ability, with a creature type in common with it.
+  defp counted(
+         object,
+         [
+           {:word, "that"},
+           {:word, "shares"},
+           {:word, "a"},
+           {:type, :creature},
+           {:word, "type"},
+           {:word, "with"},
+           {:word, "it"} | rest
+         ]
+       ) do
+    with true <- object.other,
+         {:ok, {kind, filters}} when kind in [:creature, :permanent] <-
+           Object.requirement(%{object | other: false}),
+         do: {:ok, {:sharing_type, {kind, filters}}, rest},
+         else: (_ -> :error)
   end
 
   defp counted(object, [{:word, "on"}, {:word, "the"}, {:word, "battlefield"} | rest]),

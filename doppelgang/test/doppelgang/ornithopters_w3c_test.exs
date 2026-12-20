@@ -133,4 +133,19 @@ defmodule Doppelgang.OrnithoptersW3cTest do
       assert pt(s, c.human) == {3, 1}
     end
   end
+
+  describe "an amount from the attackers sharing a creature type" do
+    test "Shared Animosity gives each attacker +1/+0 per other attacker it shares a type with" do
+      {s, first, _} = start()
+      {_, s} = put(s, first, "Shared Animosity")
+      {one, s} = put(s, first, "Grizzly Bears")
+      {two, s} = put(s, first, "Grizzly Bears")
+      {cat, s} = put(s, first, "Savannah Lions")
+      s = s |> to_attacks() |> attack([one, two, cat])
+      s = settle(s)
+      assert pt(s, one) == {3, 2}
+      assert pt(s, two) == {3, 2}
+      assert pt(s, cat) == {2, 1}
+    end
+  end
 end
