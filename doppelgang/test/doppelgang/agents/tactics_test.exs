@@ -24,7 +24,7 @@ defmodule Doppelgang.Agents.TacticsTest do
   test "every tactic is named" do
     assert Enum.sort(Tactics.all()) ==
              Enum.sort(
-               ~w(timing wipe threaten alpha ramp modes unblockable walker sacrifice sink targets)a
+               ~w(timing wipe threaten alpha ramp modes unblockable walker sacrifice sink targets flash hold bluff patient free life worth)a
              )
   end
 

@@ -32,6 +32,22 @@ defmodule Doppelgang.Agents.Tactics do
     * `:sink`: with nothing left to cast, spare mana goes into an untargeted ability that draws,
       makes tokens or counters, or makes the opponent discard (when they hold cards), in the
       second main phase or the end of their turn.
+    * `:flash`: a creature with flash is not cast in our own turn: it waits for the end of
+      their turn, or ambushes an attacker it would kill and survive.
+    * `:hold`: an instant that removes a creature (destroy, exile, -X/-X) is held back outside
+      combat unless its best target is worth `hold:` (default 3.0); in combat, a -X/-X goes on
+      the creature in a block whose shrinking changes the fight most (`fight_gain:`).
+    * `:bluff`: a cheap attacker (worth 3 or less) that would die to the best block for
+      nothing stays home when our hand is empty, so it is no bluff.
+    * `:patient`: an attacker that would trade down by more than 3 (die taking that much less
+      than it is worth) stays home unless the attack is lethal.
+    * `:free`: an attacker they have no good block for, that can't block any attacker of
+      theirs that matters, attacks even if the lookahead kept it home.
+    * `:life`: with life to spare (`safe_life:`, default 10, after what would get through), a
+      block that loses more than 2 worth over what it takes is not made; against an attack
+      that looks like a bluff (cards and mana open), no gang blocks.
+    * `:worth`: a creature that can grow (an ability that makes it bigger with mana) or lifts
+      the rest of ours (an anthem) is worth more in trades and blocks.
     * `:targets`: what helps (a boost, an evasion grant) targets ours and what takes control
       targets theirs, whatever the lookahead prefers.
 
@@ -53,15 +69,40 @@ defmodule Doppelgang.Agents.Tactics do
     :walker,
     :sacrifice,
     :sink,
-    :targets
+    :targets,
+    :flash,
+    :hold,
+    :bluff,
+    :patient,
+    :free,
+    :life,
+    :worth
   ]
 
   # The tactics that only correct plain mistakes (a steal aimed at our own creature, an
   # optional sacrifice never taken, a mode never chosen, unblockability given to theirs).
-  @default [:targets, :sacrifice, :modes, :unblockable]
+  @default [
+    :targets,
+    :sacrifice,
+    :modes,
+    :unblockable,
+    :flash,
+    :hold,
+    :bluff,
+    :free,
+    :worth
+  ]
 
   @doc "Every tactic's name."
   def all, do: @all
+
+  # The plain-mistake fixes: on whatever `tactics:` a saved agent carries.
+  @fixes [:targets, :sacrifice, :modes]
+
+  @doc "`tactics` with the plain-mistake fixes always on."
+  def with_fixes(:all), do: :all
+  def with_fixes(tactics) when is_list(tactics), do: Enum.uniq(tactics ++ @fixes)
+  def with_fixes(_), do: @fixes
 
   @doc "The tactics on unless `tactics:` says otherwise."
   def default, do: @default
@@ -76,11 +117,264 @@ defmodule Doppelgang.Agents.Tactics do
     if config.tactics in [[], nil] or Enum.any?(options, &match?({:play_land, _}, &1)) do
       nil
     else
-      wipe(view, options, config) || threaten(view, options, config) ||
+      ambush(view, options, config) || fight(view, options, config) ||
+        wipe(view, options, config) || threaten(view, options, config) ||
         alpha(view, options, config) || ramp(view, options, config) ||
         tokens(view, options, config) || unblockable(view, options, config) ||
         sink(view, options, config)
     end
+  end
+
+  ## Options held back
+
+  @doc "`options` without the plays these rules hold for a better moment."
+  def filter_options(view, options, config) do
+    hold_flash? = on?(config, :flash) and view.active == view.player
+    hold_removal? = on?(config, :hold) and view.stack == [] and not combat_step?(view)
+
+    Enum.reject(options, fn
+      {:cast, id} ->
+        case Enum.find(view.hand, &(&1.id == id)) do
+          nil ->
+            false
+
+          %{card: card} ->
+            (hold_flash? and Card.creature?(card) and :flash in card.keywords) or
+              (hold_removal? and poor_removal?(view, card, config))
+        end
+
+      _ ->
+        false
+    end)
+  end
+
+  defp combat_step?(view), do: view.step in [:declare_attackers, :declare_blockers]
+
+  # An instant that gets rid of a creature, when none of theirs is worth `hold:` to us.
+  defp poor_removal?(view, card, config) do
+    card.spell != nil and card.enchant == nil and Card.instant?(card) and
+      Card.role(card) == :removal and
+      case Spells.removal_best(view, card) do
+        {_id, worth} -> worth < Map.get(config, :hold, 3.0)
+        nil -> false
+      end
+  end
+
+  ## Flash creatures
+
+  # Their attack: the flash creature that would kill an attacker and live blocks it.
+  defp ambush(view, options, config) do
+    with true <- on?(config, :flash) and view.active != view.player,
+         true <- view.step == :declare_attackers and view.stack == [] and view.attackers != [],
+         attackers = Enum.map(view.attackers, &find(view, &1)),
+         {id, _} <-
+           Enum.find_value(options, fn
+             {:cast, id} ->
+               card = (Enum.find(view.hand, &(&1.id == id)) || %{card: nil}).card
+
+               if card != nil and Card.creature?(card) and :flash in card.keywords and
+                    ambushes?(view, card, attackers),
+                  do: {id, card}
+
+             _ ->
+               nil
+           end) do
+      {:cast, id}
+    else
+      _ -> nil
+    end
+  end
+
+  defp ambushes?(view, card, attackers) do
+    Enum.any?(attackers, fn a ->
+      a != nil and a.controller != view.player and card.power != nil and
+        card.power >= Characteristics.toughness(view, a) - a.damage and
+        card.toughness > Characteristics.power(view, a) and
+        not Characteristics.has?(view, a, :flying) and
+        not Characteristics.has?(view, a, :deathtouch) and
+        not Characteristics.has?(view, a, :first_strike)
+    end)
+  end
+
+  ## -X/-X in a fight
+
+  defp fight(view, options, config) do
+    with true <- on?(config, :hold) and view.step == :declare_blockers and view.blocks != [],
+         {id, card} <- find_shrink(view, options),
+         {_target, gain} <- fight_target(view, card),
+         true <- gain >= Map.get(config, :fight_gain, 2.0) do
+      {:cast, id}
+    else
+      _ -> nil
+    end
+  end
+
+  defp find_shrink(view, options) do
+    Enum.find_value(options, fn
+      {:cast, id} ->
+        card = (Enum.find(view.hand, &(&1.id == id)) || %{card: nil}).card
+
+        if card != nil and card.spell != nil and card.enchant == nil and Card.instant?(card) and
+             shrink_of(card) != nil,
+           do: {id, card}
+
+      _ ->
+        nil
+    end)
+  end
+
+  defp shrink_of(card) do
+    Enum.find_value(card.spell.effects, fn
+      {:pump, p, t, _} when is_integer(p) and is_integer(t) and (p < 0 or t < 0) -> {p, t}
+      _ -> nil
+    end)
+  end
+
+  # The creature of theirs in a block whose shrinking changes the fight most, and by how much.
+  defp fight_target(view, card) do
+    with {p, t} <- shrink_of(card) do
+      base = fight_net(view, view)
+
+      for id <- Enum.uniq(Enum.flat_map(view.blocks, &Tuple.to_list/1)),
+          o = find(view, id),
+          o != nil and o.controller != view.player,
+          not Characteristics.has?(view, o, :hexproof),
+          reduce: nil do
+        best ->
+          gain = fight_net(with_effect(view, o.id, p, t, []), view) - base
+          if best == nil or gain > elem(best, 1), do: {o.id, gain}, else: best
+      end
+    end
+  end
+
+  # What our side comes out ahead by in the blocks declared: their creatures that die less ours.
+  defp fight_net(view, worth_in) do
+    me = view.player
+
+    view.blocks
+    |> Enum.group_by(&elem(&1, 1), &elem(&1, 0))
+    |> Enum.map(fn {attacker_id, blocker_ids} ->
+      attacker = find(view, attacker_id)
+      blockers = Enum.map(blocker_ids, &find(view, &1))
+
+      if attacker == nil or Enum.any?(blockers, &is_nil/1) do
+        0.0
+      else
+        outcome = Fight.resolve(view, attacker, blockers)
+        dead = Enum.filter(blockers, &(&1.id in outcome.dead))
+        dead = if outcome.attacker_dies, do: [attacker | dead], else: dead
+
+        Enum.sum(
+          for c <- dead, do: if(c.controller == me, do: -1, else: 1) * Fight.value(worth_in, c)
+        )
+      end
+    end)
+    |> Enum.sum()
+  end
+
+  ## Attack filters
+
+  @doc """
+  `plan` (attacker objects' ids) after the attack rules: without attackers that would only
+  be thrown away (`:bluff`), with attackers that gain nothing by staying home (`:free`).
+  """
+  def filter_attack(view, plan, config, best_block, eligible \\ fn _ -> true end) do
+    me = view.player
+    mine = for c <- creatures(view, me), do: c
+    blockers = untapped(view, opponent(view))
+    lethal? = can_win_now?(view)
+
+    keep =
+      if (on?(config, :bluff) or on?(config, :patient)) and not lethal? do
+        trick? = trick_possible?(view)
+
+        Enum.reject(plan, fn id ->
+          a = find(view, id)
+
+          case a && best_block.(a, blockers) do
+            {_gain, outcome} ->
+              loses = outcome.attacker_dies
+              traded = Enum.sum(for b <- blockers, b.id in outcome.dead, do: Fight.value(view, b))
+
+              (on?(config, :bluff) and loses and outcome.dead == [] and not trick? and
+                 view.hand == [] and Fight.value(view, a) <= 3.0) or
+                (on?(config, :patient) and loses and Fight.value(view, a) > traded + 3.0)
+
+            _ ->
+              false
+          end
+        end)
+      else
+        plan
+      end
+
+    if on?(config, :free) do
+      extra =
+        for c <- mine,
+            c.id not in keep,
+            c.id in attackable_ids(view),
+            eligible.(c),
+            best_block.(c, blockers) == nil,
+            not defends?(view, c),
+            do: c.id
+
+      keep ++ extra
+    else
+      keep
+    end
+  end
+
+  defp attackable_ids(view), do: Enum.map(attackers(view), & &1.id)
+
+  # Whether we hold a card that could be a trick and have mana for it.
+  defp trick_possible?(view) do
+    open =
+      Enum.count(
+        view.battlefield,
+        &(&1.controller == view.player and Card.land?(&1.card) and not &1.tapped)
+      )
+
+    open > 0 and Enum.any?(view.hand, &(Card.instant?(&1.card) or :flash in &1.card.keywords))
+  end
+
+  # Whether the creature could block an attacker of theirs that hits for 2 or more.
+  defp defends?(view, c) do
+    Enum.any?(creatures(view, opponent(view)), fn d ->
+      not Characteristics.has?(view, d, :defender) and Characteristics.power(view, d) >= 2 and
+        Combat.can_block?(view, c, d)
+    end)
+  end
+
+  ## Blocks
+
+  @doc "Whether our life leaves room to take a hit rather than risk a creature (`:life`)."
+  def life_to_spare?(view, config) do
+    on?(config, :life) and
+      begin_spare(view, Map.get(config, :safe_life, 10))
+  end
+
+  defp begin_spare(view, safe) do
+    incoming =
+      view.attackers
+      |> Enum.map(&find(view, &1))
+      |> Enum.reject(&is_nil/1)
+      |> Enum.map(&max(Characteristics.power(view, &1), 0))
+      |> Enum.sum()
+
+    view.players[view.player].life - incoming >= safe
+  end
+
+  @doc "Whether an attack into our untapped creatures looks like a bluff (a card and mana open)."
+  def suspicious?(view, config) do
+    them = opponent(view)
+
+    open =
+      Enum.count(
+        view.battlefield,
+        &(&1.controller == them and Card.land?(&1.card) and not &1.tapped)
+      )
+
+    on?(config, :life) and view.players[them].hand > 0 and open > 0
   end
 
   ## Danger
@@ -206,6 +500,12 @@ defmodule Doppelgang.Agents.Tactics do
     targets = for {:target, {:permanent, id}} <- options, do: id
 
     cond do
+      on?(config, :hold) and view.step == :declare_blockers and view.blocks != [] and
+        spell.card != nil and spell.card.spell != nil and shrink_of(spell.card) != nil and
+          match?({_, gain} when gain > 0, fight_target(view, spell.card)) ->
+        {id, _} = fight_target(view, spell.card)
+        if id in targets, do: {:target, {:permanent, id}}
+
       not on?(config, :targets) and not on?(config, :threaten) and not on?(config, :unblockable) ->
         nil
 
