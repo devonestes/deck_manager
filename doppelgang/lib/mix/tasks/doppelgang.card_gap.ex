@@ -205,6 +205,13 @@ defmodule Mix.Tasks.Doppelgang.CardGap do
   defp chunks(_, acc), do: Enum.reverse(acc)
 
   @doc false
+  # `champion+key=value,key=value` adds options to the champion's (`tactics=wipe|alpha` is a
+  # list; `tactics=all` every tactic of `Doppelgang.Agents.Tactics`).
+  def agent("champion+" <> extra) do
+    {module, opts} = agent("champion")
+    {module, Keyword.merge(opts, extra_options(extra))}
+  end
+
   def agent("champion"), do: {Doppelgang.Agents.Rules, Doppelgang.Champion.opts(:fdn)}
 
   def agent("champion:" <> dir),
@@ -231,6 +238,23 @@ defmodule Mix.Tasks.Doppelgang.CardGap do
 
     {module, opts}
   end
+
+  @doc false
+  def extra_options(extra) do
+    Code.ensure_loaded!(Doppelgang.Agents.Rules)
+
+    for pair <- String.split(extra, ",", trim: true) do
+      [key, value] = String.split(pair, "=")
+      {String.to_existing_atom(key), parse_extra(key, value)}
+    end
+  end
+
+  defp parse_extra("tactics", "all"), do: :all
+
+  defp parse_extra("tactics", value),
+    do: value |> String.split("|", trim: true) |> Enum.map(&String.to_existing_atom/1)
+
+  defp parse_extra(_key, value), do: parse_value(value)
 
   defp parse_value(v) do
     case {Integer.parse(v), Float.parse(v)} do
@@ -308,15 +332,16 @@ defmodule Mix.Tasks.Doppelgang.CardGap do
         if last == state.turn do
           last
         else
-          info("   #{where} pass holding #{card}, #{lands} untapped lands, hand #{hand(me)}")
+          info(
+            "   #{where} pass holding #{card}, #{lands} untapped lands, hand #{hand(me)}; #{board(state)}"
+          )
+
           state.turn
         end
 
       kind == :priority and match?({tag, _} when tag in [:cast, :activate, :play_land], action) and
           named.(elem(action, 1)) == card ->
-        info(
-          "   #{where} #{inspect(action)} #{card}, #{lands} untapped lands, opp life #{state.players[1].life}"
-        )
+        info("   #{where} #{inspect(action)} #{card}, #{lands} untapped lands, #{board(state)}")
 
         last
 
@@ -338,6 +363,19 @@ defmodule Mix.Tasks.Doppelgang.CardGap do
   end
 
   defp note(_, _, _, _, last), do: last
+
+  # Life totals and the creatures on each side, as name power/toughness (t = tapped).
+  defp board(state) do
+    side = fn p ->
+      state.battlefield
+      |> Enum.filter(&(&1.controller == p and Card.creature?(&1.card)))
+      |> Enum.map_join(" ", fn o ->
+        "#{o.card.name} #{Doppelgang.Characteristics.power(state, o)}/#{Doppelgang.Characteristics.toughness(state, o)}#{if o.tapped, do: "t"}"
+      end)
+    end
+
+    "life #{state.players[0].life}-#{state.players[1].life}; mine [#{side.(0)}] theirs [#{side.(1)}]"
+  end
 
   defp tuple_size_at_least(t, n), do: is_tuple(t) and tuple_size(t) >= n
 

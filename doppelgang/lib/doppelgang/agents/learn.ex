@@ -38,7 +38,7 @@ defmodule Doppelgang.Agents.Learn do
          true <- Consider.window?(view, config.consider_steps),
          true <- choice == :pass or playable?(view, choice),
          true <- all? or choice != :pass do
-      plays = if spell?, do: Consider.plays(view, options), else: []
+      plays = if spell?, do: Consider.plays(view, options, config), else: []
       plays = if(choice == :pass or choice in plays, do: plays, else: [choice | plays])
       candidates = Enum.take(plays, @max_choices) ++ if(hold?, do: [:pass], else: [])
 

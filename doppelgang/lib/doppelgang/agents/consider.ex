@@ -46,7 +46,7 @@ defmodule Doppelgang.Agents.Consider do
   """
 
   alias Doppelgang.{Characteristics, Determinize, Game, Value}
-  alias Doppelgang.Agents.{Perturb, Rules}
+  alias Doppelgang.Agents.{Perturb, Rules, Tactics}
 
   @max_plays 4
 
@@ -65,7 +65,7 @@ defmodule Doppelgang.Agents.Consider do
 
     with true <- config.consider and config.deck != nil and config.opponent_deck != nil,
          true <- window?(view, config.consider_steps),
-         [_ | _] = plays <- plays(view, options) do
+         [_ | _] = plays <- plays(view, options, config) do
       best(view, plays, config)
     else
       _ -> nil
@@ -89,8 +89,9 @@ defmodule Doppelgang.Agents.Consider do
 
   # Plays worth imagining: one per card or ability, no land plays and no mana abilities.
   @doc false
-  def plays(view, options) do
+  def plays(view, options, config \\ nil) do
     options
+    |> Enum.filter(&(config == nil or Tactics.imaginable?(view, &1, config)))
     |> Enum.filter(fn
       {:cast, _} -> true
       {:cast_with, _, _} -> true

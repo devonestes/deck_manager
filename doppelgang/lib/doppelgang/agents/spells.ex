@@ -727,7 +727,8 @@ defmodule Doppelgang.Agents.Spells do
 
   # What the trick is worth now: for one that targets, on the creature of ours it helps
   # most; for one that boosts every creature of ours, in all the fights they are in.
-  defp trick_worth(view, card) do
+  @doc false
+  def trick_worth(view, card) do
     case Card.targets(card) do
       [] ->
         {power, toughness, keywords} = boost(card)

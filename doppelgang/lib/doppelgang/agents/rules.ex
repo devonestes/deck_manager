@@ -98,7 +98,7 @@ defmodule Doppelgang.Agents.Rules do
   @behaviour Doppelgang.Agent
 
   alias Doppelgang.{Card, Characteristics, Combat, Decision, Knowledge, Object, State, Target}
-  alias Doppelgang.Agents.{Consider, Fight, Imitate, Learn, Plan, Spells}
+  alias Doppelgang.Agents.{Consider, Fight, Imitate, Learn, Plan, Spells, Tactics}
 
   @impl true
   def init(_player, opts) do
@@ -127,6 +127,12 @@ defmodule Doppelgang.Agents.Rules do
       consider_steps:
         Keyword.get(opts, :consider_steps, [:main1, :declare_blockers, :main2, :end]),
       consider_model: Keyword.get(opts, :consider_model),
+      tactics: Keyword.get(opts, :tactics, Doppelgang.Agents.Tactics.default()),
+      wipe_margin: Keyword.get(opts, :wipe_margin, 4.0),
+      swing: Keyword.get(opts, :swing, 0.4),
+      fodder: Keyword.get(opts, :fodder, 2.0),
+      danger: Keyword.get(opts, :danger, 4),
+      ramp_lands: Keyword.get(opts, :ramp_lands, 5),
       plan: Keyword.get(opts, :plan, true),
       plan_casts: Keyword.get(opts, :plan_casts, false),
       plan_use: Keyword.get(opts, :plan_use, 0.6),
@@ -283,8 +289,11 @@ defmodule Doppelgang.Agents.Rules do
 
   defp decide(view, %Decision{kind: :target, options: options, context: context}, config) do
     spell = Enum.find(view.stack, &(&1.id == context.spell))
+    options = Tactics.target_options(view, spell, options, config)
 
-    choice = rules_target(view, spell, options, context, config)
+    choice =
+      (spell && Tactics.target_choice(view, spell, options, config)) ||
+        rules_target(view, spell, options, context, config)
 
     if match?({:any_number, _, _}, context.requirement) or (spell && spell.card.mutating),
       do: choice,
@@ -394,9 +403,13 @@ defmodule Doppelgang.Agents.Rules do
     if saving?, do: :no, else: :yes
   end
 
-  # An optional sacrifice: never.
-  defp decide(_view, %Decision{kind: :may, context: %{action: [{:sacrifice_one, _}]}}, _config),
-    do: :no
+  # An optional sacrifice: never, unless `Tactics` finds the payoff worth a cheap creature.
+  defp decide(
+         view,
+         %Decision{kind: :may, context: %{action: [{:sacrifice_one, _}]} = context},
+         config
+       ),
+       do: if(Tactics.sacrifice?(view, context, config), do: :yes, else: :no)
 
   defp decide(
          _view,
@@ -441,15 +454,17 @@ defmodule Doppelgang.Agents.Rules do
   defp decide(
          view,
          %Decision{kind: :choose_modes, options: options, context: %{spell: id}},
-         _config
+         config
        ) do
-    card = Enum.find(view.stack, &(&1.id == id)).card
+    spell = Enum.find(view.stack, &(&1.id == id))
+    card = spell.card
     role = Card.role(card)
 
-    Enum.max_by(options, fn {:modes, chosen} ->
-      effects = Enum.flat_map(chosen, &Enum.at(card.spell.modes, &1).effects)
-      {Card.role(%{card | spell: %{card.spell | effects: effects}}) == role, length(chosen)}
-    end)
+    Tactics.modes(view, spell, options, config) ||
+      Enum.max_by(options, fn {:modes, chosen} ->
+        effects = Enum.flat_map(chosen, &Enum.at(card.spell.modes, &1).effects)
+        {Card.role(%{card | spell: %{card.spell | effects: effects}}) == role, length(chosen)}
+      end)
   end
 
   # A dual land first (both colours), otherwise the land whose colours the hand needs most.
@@ -538,8 +553,15 @@ defmodule Doppelgang.Agents.Rules do
       )
 
     options = held_back(view, options, config)
-    rules = if Learn.on?(config, :priority), do: %{config | consider: false}, else: config
-    Learn.priority(view, options, rules_priority(view, options, rules), config)
+
+    case Tactics.priority(view, options, config) do
+      nil ->
+        rules = if Learn.on?(config, :priority), do: %{config | consider: false}, else: config
+        Learn.priority(view, options, rules_priority(view, options, rules), config)
+
+      choice ->
+        choice
+    end
   end
 
   defp decide(
@@ -1566,6 +1588,7 @@ defmodule Doppelgang.Agents.Rules do
         |> Enum.reject(&(punished? and not Characteristics.has?(view, &1, :vigilance)))
         |> Enum.filter(&good_attack?(view, &1, blockers, racing?, config))
         |> keep_defenders(view, config.home_margin)
+        |> Tactics.guard_walker(view, config)
         |> Enum.map(& &1.id)
     end
   end
