@@ -112,6 +112,10 @@ defmodule Doppelgang.Trophy do
 
   ## Playing
 
+  @doc "The agent module for agent options: the entity agent when they have `entity:`, else the rules."
+  def module(opts),
+    do: if(Keyword.has_key?(opts, :entity), do: Doppelgang.Entity.Agent, else: Rules)
+
   @doc """
   The result of `a` (a deck, with agent options) against `b`: `:win`, `:loss`, `:draw`,
   `:crash` or `:timeout`; `a` plays first when `first` is 0.
@@ -119,8 +123,12 @@ defmodule Doppelgang.Trophy do
   def play(deck_a, opts_a, deck_b, opts_b, seed, first) do
     {decks, agents, me} =
       if first == 0,
-        do: {[deck_a, deck_b], [{Rules, [play_or_draw: :play] ++ opts_a}, {Rules, opts_b}], 0},
-        else: {[deck_b, deck_a], [{Rules, [play_or_draw: :play] ++ opts_b}, {Rules, opts_a}], 1}
+        do:
+          {[deck_a, deck_b],
+           [{module(opts_a), [play_or_draw: :play] ++ opts_a}, {module(opts_b), opts_b}], 0},
+        else:
+          {[deck_b, deck_a],
+           [{module(opts_b), [play_or_draw: :play] ++ opts_b}, {module(opts_a), opts_a}], 1}
 
     context = %{
       deck_a: deck_a,
@@ -452,7 +460,7 @@ defmodule Doppelgang.Trophy do
           ] ++
             if(p == 1 and rival != nil, do: rival, else: agent)
 
-        {p, Rules.init(p, opts)}
+        {p, {module(opts), module(opts).init(p, opts)}}
       end)
 
     rng = :rand.seed_s(:exsss, {seed, 7, 11})
@@ -491,8 +499,9 @@ defmodule Doppelgang.Trophy do
         n = if settled?, do: n + 1, else: n
         acc = if settled? and rem(n, 4) == 0, do: [{state, 0}, {state, 1} | acc], else: acc
         view = Doppelgang.view(state, decision.player)
-        {action, agent} = Rules.choose(view, decision, agents[decision.player])
-        agents = Map.put(agents, decision.player, agent)
+        {mod, st} = agents[decision.player]
+        {action, st} = mod.choose(view, decision, st)
+        agents = Map.put(agents, decision.player, {mod, st})
         {roll, rng} = :rand.uniform_s(rng)
 
         {action, rng} =

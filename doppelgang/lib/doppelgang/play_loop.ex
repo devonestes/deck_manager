@@ -214,6 +214,8 @@ defmodule Doppelgang.PlayLoop do
       league_pairs: Keyword.get(opts, :league_pairs, 500),
       report_pairs: Keyword.get(opts, :report_pairs, 500),
       initial_model: Keyword.get(opts, :initial_model, "priv/value_model.etf"),
+      entity: Keyword.get(opts, :entity, false),
+      entity_dir: Keyword.get(opts, :entity_dir),
       discovery: Keyword.take(opts, [:pods, :rounds]),
       say: Keyword.get(opts, :say, &IO.puts/1)
     }
@@ -430,10 +432,19 @@ defmodule Doppelgang.PlayLoop do
         {Map.put(state, :transferred, true), challengers ++ also}
       end
 
+    # With `entity: true`, the entity network `mix doppelgang.entity` last saved (see
+    # `Doppelgang.Entity.Trainer`) challenges too, as the champion's rules agent with the
+    # network deciding; it is promoted only by beating the champion like any other.
+    {state, challengers, served} = entity_challenger(cfg, state, challengers, champ)
+
     state =
-      Enum.reduce(Enum.reverse(challengers), %{state | gen: g}, fn {what, params, model}, st ->
-        challenge(cfg, decks, st, what, params, model, g)
-      end)
+      try do
+        Enum.reduce(Enum.reverse(challengers), %{state | gen: g}, fn {what, params, model}, st ->
+          challenge(cfg, decks, st, what, params, model, g)
+        end)
+      after
+        if served, do: Doppelgang.Entity.Server.stop(served)
+      end
 
     now = Doppelgang.CrashLog.counts()
 
@@ -447,6 +458,32 @@ defmodule Doppelgang.PlayLoop do
     end
 
     state
+  end
+
+  # The saved entity network as one more challenger (a new one only; each is tried once).
+  defp entity_challenger(%{entity: true} = cfg, state, challengers, champ) do
+    file = Path.join(cfg.entity_dir || Path.join("data/entity", cfg.set), "latest.etf")
+
+    with true <- File.exists?(file),
+         net = Doppelgang.Entity.Trainer.load(file),
+         true <- Map.get(state, :entity_seen) != net.id do
+      served = Doppelgang.Entity.Server.start(net, batch: cfg.workers)
+      params = Keyword.put(state.params, :entity, served)
+      state = Map.put(state, :entity_seen, net.id)
+      {state, challengers ++ [{"entity network", params, champ}], served}
+    else
+      _ -> {state, challengers, nil}
+    end
+  end
+
+  defp entity_challenger(_cfg, state, challengers, _champ), do: {state, challengers, nil}
+
+  # A saved agent carries its entity network without the process serving it.
+  defp unserved(params) do
+    case Keyword.get(params, :entity) do
+      nil -> params
+      net -> Keyword.put(params, :entity, Doppelgang.Entity.Net.strip(net))
+    end
   end
 
   # Every variant plays the champion (`pop_pairs` pairs); the bottom third is replaced by
@@ -521,7 +558,7 @@ defmodule Doppelgang.PlayLoop do
 
     if keep? do
       n = state.champion + 1
-      st = %{state | champion: n, params: params}
+      st = %{state | champion: n, params: unserved(params)}
       save_champion(cfg, model, st)
       File.mkdir_p!(path(cfg, ["champions", "#{n}"]))
 

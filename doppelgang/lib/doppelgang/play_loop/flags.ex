@@ -5,8 +5,6 @@ defmodule Doppelgang.PlayLoop.Flags do
   and writes what it does now, in words, next to what the bot did then.
   """
 
-  alias Doppelgang.Agents.Rules
-
   @default "/Users/devoncestes/sandbox/deck_manager/doppelgang_web/flags"
 
   @doc "The flags directory: `FLAGS_DIR` or the web table's own."
@@ -51,11 +49,12 @@ defmodule Doppelgang.PlayLoop.Flags do
   def replay(%{entries: [first | _]}, agent) do
     p = first.decision.player
     opts = [deck: first.bot.deck, opponent_deck: first.bot.opponent_deck] ++ agent
-    config = Rules.init(p, opts)
+    module = Doppelgang.Trophy.module(opts)
+    config = module.init(p, opts)
 
     first.state
     |> fill()
-    |> walk(p, config, first.turn, first.step, [])
+    |> walk(p, {module, config}, first.turn, first.step, [])
     |> Enum.reverse()
     |> Enum.join("; ")
   end
@@ -63,21 +62,29 @@ defmodule Doppelgang.PlayLoop.Flags do
   # A flag saved by an older engine lacks the fields added since.
   defp fill(state), do: Doppelgang.State.upgrade(state)
 
-  defp walk(state, p, config, turn, step, acc) do
+  defp walk(state, p, {module, config}, turn, step, acc) do
     d = Doppelgang.decision(state)
 
     if d == nil or d.player != p or state.turn != turn or state.step != step or length(acc) > 30 do
       acc
     else
       view = Doppelgang.view(state, p)
-      {action, config} = Rules.choose(view, d, config)
+      {action, config} = module.choose(view, d, config)
 
       if d.kind == :priority and action == :pass do
         acc
       else
         {:ok, next} = Doppelgang.act(state, action)
         text = "#{d.kind}: #{describe(view, action)}"
-        walk(next, p, config, turn, step, if(d.kind == :pay, do: acc, else: [text | acc]))
+
+        walk(
+          next,
+          p,
+          {module, config},
+          turn,
+          step,
+          if(d.kind == :pay, do: acc, else: [text | acc])
+        )
       end
     end
   end
