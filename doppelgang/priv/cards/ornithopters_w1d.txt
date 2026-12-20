@@ -1,0 +1,10 @@
+Strength-Testing Hammer {1}
+Artifact — Equipment
+Whenever equipped creature attacks, roll a six-sided die. That creature gets +X/+0 until end of turn, where X is the result. Then if it has the greatest power or is tied for greatest power among creatures on the battlefield, draw a card.
+Equip {3}
+
+Coveted Jewel {6}
+Artifact
+When this artifact enters, draw three cards.
+{T}: Add three mana of any one color.
+Whenever one or more creatures an opponent controls attack you and aren't blocked, that player draws three cards and gains control of this artifact. Untap it.

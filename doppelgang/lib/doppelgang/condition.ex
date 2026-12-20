@@ -46,6 +46,8 @@ defmodule Doppelgang.Condition do
       creature as it last existed
     * `{:subject_power_at_least, n}`: the creature the resolving triggered
       ability is about had power n or greater, as it last existed
+    * `:subject_greatest_power`: the creature the resolving triggered ability is about has
+      the greatest power among creatures on the battlefield, or is tied for it
     * `{:happened, events, n}`: one of these events (`when:` terms of
       `Doppelgang.Oracle.Trigger`) happened n times or more this turn ("a
       creature died this turn", morbid; "you attacked this turn", raid; "a
@@ -150,6 +152,25 @@ defmodule Doppelgang.Condition do
       _ -> Enum.member?(powers, {player, powers |> Enum.map(&elem(&1, 1)) |> Enum.max()})
     end
   end
+
+  # "It has the greatest power or is tied for greatest power among creatures on the
+  # battlefield": the creature the triggered ability is about.
+  def holds?(game, :subject_greatest_power, _player, %{ability: %{subject: id}})
+      when id != nil do
+    case Enum.find(game.battlefield, &(&1.id == id)) do
+      nil ->
+        false
+
+      subject ->
+        power = Characteristics.power(game, subject)
+
+        game.battlefield
+        |> Enum.filter(&Characteristics.creature?(game, &1))
+        |> Enum.all?(&(Characteristics.power(game, &1) <= power))
+    end
+  end
+
+  def holds?(_game, :subject_greatest_power, _player, _object), do: false
 
   def holds?(_game, :had_counters, _player, object),
     do: object != nil and Enum.any?(object.counters, fn {_, n} -> n > 0 end)

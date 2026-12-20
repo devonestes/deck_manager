@@ -1624,6 +1624,13 @@ defmodule Doppelgang.Resolution do
     Turn.end_the_turn(s)
   end
 
+  # 706.2: roll a die; the result is the instruction's X ("where X is the result").
+  defp run(s, spell, [{:roll, sides} | rest]) do
+    {result, rng} = :rand.uniform_s(sides, s.rng)
+    s = State.event(%{s | rng: rng}, {:roll, spell.controller, sides, result})
+    run_chosen(s, spell.id, result, rest)
+  end
+
   defp run(s, spell, [{:if, condition, then, otherwise} | rest]) do
     effects =
       if holds?(s, spell, condition), do: then, else: otherwise
@@ -2287,6 +2294,15 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  # 701.12: the player the instruction is about (`:you` or the one the triggering event was
+  # by) takes control of what it names.
+  defp effect(s, {:take_control, who, what}, spell) do
+    case who do
+      :you -> effect(s, {:take_control, what}, spell)
+      :event_player -> effect(s, {:take_control, what}, %{spell | controller: spell.ability.player})
+    end
+  end
+
   defp effect(s, effect, spell) do
     case target_index(effect) do
       :you ->
@@ -2563,6 +2579,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:untap_lands, _n}), do: :you
   defp target_index({:return_all, _type, _tapped}), do: :you
   defp target_index({:remove_counters, _kind, _n, i}), do: i
+  defp target_index({:take_control, i}), do: i
   defp target_index({:ward, _cost, _id}), do: nil
   defp target_index({:become_monarch}), do: :you
   defp target_index({:attach_to_token}), do: :source
@@ -2729,6 +2746,16 @@ defmodule Doppelgang.Resolution do
   # 302.6: its new controller hasn't controlled it since their turn began.
   defp apply_effect(s, {:gain_control, _}, spell, {:permanent, id}),
     do: gain_control(s, spell, id, %{})
+
+  # 701.12: control with no end, to the spell's controller.
+  defp apply_effect(s, {:take_control, _}, spell, {:permanent, id}) do
+    if State.permanent(s, id).controller == spell.controller,
+      do: s,
+      else:
+        s
+        |> State.update_permanent(id, &%{&1 | controller: spell.controller, summoning_sick: true})
+        |> State.event({:gain_control, spell.controller, id})
+  end
 
   # 611.2b: for as long as the source remains on the battlefield (`State.leave_battlefield/4`
   # gives it back); if it has already left, the effect does nothing.

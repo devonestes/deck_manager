@@ -56,6 +56,8 @@ defmodule Doppelgang.Oracle.Conditions do
            {"you have the most life or are tied for most life", {:most_life, :you}},
            {"you control the creature with the greatest power or tied for the greatest power",
             :greatest_power},
+           {"it has the greatest power or is tied for greatest power among creatures on the battlefield",
+            :subject_greatest_power},
            # 603.10a: of a creature that died, as it last existed.
            {"it had counters on it", :had_counters},
            {"it was a creature", :was_creature},

@@ -22,6 +22,7 @@ defmodule Doppelgang.Oracle.Trigger do
                | "dies" | "attacks" ["with" object
                              | "the player with the most life or tied for most life"]
                | "trains" | "attacks for the" ordinal "time each turn"
+               | "attack you and aren't blocked"
                | "attack with" object    (after "you": "one or more ... creatures")
                | "blocks" | "becomes blocked" ["by" object] | "becomes tapped" | "becomes untapped"
                | "becomes the target of a spell"
@@ -49,7 +50,8 @@ defmodule Doppelgang.Oracle.Trigger do
   happening is
   `{event, subject, opts}`:
 
-    * `event`: `:enters`, `:dies`, `:attacks`, `:trains`, `:blocks`, `:becomes_blocked`,
+    * `event`: `:enters`, `:dies`, `:attacks`, `:unblocked` (an attacker no creature blocked),
+      `:trains`, `:blocks`, `:becomes_blocked`,
       `:blocked_by` (opts `blocker:`, its blocker's requirement), `:tempted`,
       `:becomes_tapped`, `:becomes_untapped`, `:becomes_unattached` (from a permanent, which
       the ability's subject then is), `:becomes_target`, `:leaves`, `:put_into_graveyard`, `:exiled`,
@@ -458,6 +460,17 @@ defmodule Doppelgang.Oracle.Trigger do
   defp verb([{:word, w}, {:word, "alone"} | rest]) when w in ["attacks", "attack"],
     do: {:ok, {:attacks, %{alone: true}}, rest}
 
+  # 509.1: "attack you and aren't blocked", each attacker nobody blocked.
+  defp verb([
+         {:word, w},
+         {:word, "you"},
+         {:word, "and"},
+         {:word, negative},
+         {:word, "blocked"} | rest
+       ])
+       when w in ["attacks", "attack"] and negative in ["isn't", "aren't"],
+       do: {:ok, :unblocked, rest}
+
   defp verb([{:word, w} | rest]) when w in ["attacks", "attack"] do
     case Enum.find(@attacks_while, fn {tokens, _} -> List.starts_with?(rest, tokens) end) do
       {tokens, condition} ->
@@ -718,6 +731,7 @@ defmodule Doppelgang.Oracle.Trigger do
       {:blocked_by, object} -> blocked_by(object)
       {:becomes_target, by} -> {:ok, :becomes_target, %{by: by}}
       {:attacks, how} -> {:ok, :attacks, how}
+      :unblocked -> {:ok, :unblocked, %{}}
       {:dealt_damage, kind} -> {:ok, :dealt_damage, damage(kind, %{})}
       {:deals_damage, kind, nil} -> {:ok, :deals_damage, damage(kind, %{})}
       {:deals_damage, kind, to} -> {:ok, :deals_damage, damage(kind, %{to: to})}

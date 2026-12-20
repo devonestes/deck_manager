@@ -3305,6 +3305,9 @@ defmodule Doppelgang.Oracle do
   defp trigger_override({:beginning, _step, opts}),
     do: if(opts[:turn] == :you, do: %{}, else: %{player: :event_player})
 
+  # The player whose creatures weren't blocked is "that player".
+  defp trigger_override({:unblocked, _subject, _opts}), do: %{player: :event_player}
+
   defp trigger_override({event, subject, opts}) do
     player =
       case {event, subject, opts} do
@@ -3809,6 +3812,7 @@ defmodule Doppelgang.Oracle do
       |> Enum.map(&lower_first/1)
       |> Enum.map_reduce(nil, fn sentence, where ->
         case Regex.run(~r/^(.+), where X is (.+)$/, sentence) do
+          [_, sentence, "the result"] -> {sentence, where}
           [_, sentence, amount] -> {sentence, amount(amount)}
           nil -> {sentence, where}
         end
@@ -4796,7 +4800,7 @@ defmodule Doppelgang.Oracle do
         :clauses ->
           sentence
           |> String.split(
-            ~r/,? then |,? and (?=you |draws? |loses? |gains? \d|discards? |tap |create |attach |put |~ (?:can't|gets|gains|has|loses) )|,(?: and)? (?=it (?:gains|becomes) )/
+            ~r/,? then |,? and (?=you |draws? |loses? |gains? \d|gains? control |discards? |tap |create |attach |put |~ (?:can't|gets|gains|has|loses) )|,(?: and)? (?=it (?:gains|becomes) )/
           )
           |> Enum.reduce(ctx, &clause/2)
 
@@ -5724,6 +5728,10 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^discover (\d+)$/, text) ->
         emit(ctx, {:discover, String.to_integer(Enum.at(match, 1))})
 
+      # 706.2: "roll a six-sided die"; its result is X ("where X is the result").
+      match = Regex.run(~r/^roll an? (\w+)-sided die$/, text) ->
+        emit(ctx, {:roll, number(Enum.at(match, 1))})
+
       match = Regex.run(~r/^(scry|surveil) (\d+)$/, text) ->
         [_, verb, n] = match
 
@@ -6604,6 +6612,15 @@ defmodule Doppelgang.Oracle do
     case acted_on(effect.object, ctx, text) do
       {:ok, what, ctx} when duration == :end_of_turn -> emit(ctx, {:gain_control, what})
       {:ok, what, ctx} -> emit(ctx, {:gain_control_while, what})
+      _ -> nil
+    end
+  end
+
+  # 701.12: control for good, of the player the sentence is about ("that player gains
+  # control of this artifact").
+  defp verb_effect(%Effect{verb: :gain_control, duration: nil} = effect, text, ctx) do
+    case acted_on(effect.object, ctx, text) do
+      {:ok, what, ctx} -> emit(ctx, {:take_control, ctx.subject, what})
       _ -> nil
     end
   end
