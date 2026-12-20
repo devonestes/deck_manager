@@ -323,7 +323,10 @@ defmodule Doppelgang.Activation do
   # Discarding the whole hand as a cost.
   defp pay(s, :discard_hand, _source, ability) do
     p = ability.controller
-    Enum.reduce(State.player(s, p).hand, s, fn card, s -> s |> State.discard(p, card.id) |> elem(1) end)
+
+    Enum.reduce(State.player(s, p).hand, s, fn card, s ->
+      s |> State.discard(p, card.id) |> elem(1)
+    end)
   end
 
   @doc "Removes `n` counters of `kind` from permanent `source`, as a cost."

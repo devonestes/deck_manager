@@ -726,6 +726,10 @@ defmodule Doppelgang.Oracle do
       line == "Partner" or String.starts_with?(line, "Companion — ") ->
         {card, spell_text, tokens}
 
+      # 903.3: "~ can be your commander" matters only when choosing a commander.
+      line == "~ can be your commander." ->
+        {card, spell_text, tokens}
+
       # 702.85a: cascade, "when you cast this spell, exile cards from the top of your library
       # until you exile a nonland card whose mana value is less than this spell's ..."
       line == "Cascade" ->
@@ -3863,6 +3867,20 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # "Sacrifice an artifact. If you do, return target artifact card from your graveyard to
+  # the battlefield.": what follows only if something was sacrificed.
+  defp sentences(["sacrifice " <> _ = sacrifice, "if you do, " <> then | rest], ctx) do
+    case Optional.read(["you may " <> sacrifice]) do
+      {:ok, %Optional{action: {:sacrifice, _} = action}, []} ->
+        {action, _} = optional_action(action, ctx)
+        inner = sentences([then], %{ctx | effects: []})
+        sentences(rest, %{inner | effects: ctx.effects ++ [{:must, action, inner.effects}]})
+
+      _ ->
+        throw({:unsupported, sacrifice})
+    end
+  end
+
   # "Remove a bait counter from this Equipment. If you do, create a 1/1 blue Fish creature
   # token.": what follows only if the counter could be removed.
   defp sentences(["remove " <> _ = remove, "if you do, " <> then | rest], ctx) do
@@ -5512,7 +5530,7 @@ defmodule Doppelgang.Oracle do
       # return that card to the battlefield ... at the beginning of the next end step").
       # (Returning an exiled card then is read with its exile, below.)
       match =
-          (ctx.it == :source_card or not String.starts_with?(text, "return ")) &&
+          (ctx.it in [:source_card, :subject_card] or not String.starts_with?(text, "return ")) &&
             (Regex.run(~r/^at the beginning of (?:the|your) next (upkeep|end step), (.+)$/, text) ||
                Regex.run(~r/^(.+) at the beginning of (?:the|your) next (upkeep|end step)$/, text)) ->
         {then, step} =
@@ -5527,7 +5545,7 @@ defmodule Doppelgang.Oracle do
           until: :triggered
         }
 
-        if ctx.it not in [nil, :source_card] and not String.contains?(then, "~") do
+        if ctx.it not in [nil, :source_card, :subject_card] and not String.contains?(then, "~") do
           inner = clause(then, %{ctx | effects: [], it: :source})
           if length(inner.targets) != length(ctx.targets), do: throw({:unsupported, text})
           trigger = Map.merge(trigger, %{targets: [], effects: inner.effects})

@@ -56,3 +56,10 @@ Connecting the Dots {1}{R}
 Enchantment
 Whenever a creature you control attacks, exile the top card of your library face down. (You can't look at it.)
 {1}{R}, Discard your hand, Sacrifice this enchantment: Put all cards exiled with this enchantment into their owners' hands.
+
+Daretti, Scrap Savant {3}{R}
+Legendary Planeswalker — Daretti 3
++2: Discard up to two cards, then draw that many cards.
+−2: Sacrifice an artifact. If you do, return target artifact card from your graveyard to the battlefield.
+−10: You get an emblem with "Whenever an artifact is put into your graveyard from the battlefield, return that card to the battlefield at the beginning of the next end step."
+Daretti, Scrap Savant can be your commander.

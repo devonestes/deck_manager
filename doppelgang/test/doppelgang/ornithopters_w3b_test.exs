@@ -276,4 +276,35 @@ defmodule Doppelgang.OrnithoptersW3bTest do
       assert length(State.player(s, first).hand) == 1
     end
   end
+
+  describe "a planeswalker that sacrifices to return" do
+    test "Daretti's minus two sacrifices an artifact to return one from the graveyard" do
+      {s, first, _} = start()
+      {daretti, s} = put(s, first, "Daretti, Scrap Savant", counters: %{loyalty: 3})
+      {stone, s} = put(s, first, "Mind Stone")
+      {_, s} = in_graveyard(s, first, "Darksteel Myr")
+      s = main(s, first)
+      s = act!(s, {:activate, daretti, 1})
+      s = if decision(s).kind == :target, do: act!(s, hd(options(s))), else: s
+      s = resolve(s)
+      s = if decision(s).kind == :sacrifice, do: act!(s, {:sacrifice, stone}), else: s
+      refute on_battlefield?(s, stone)
+      assert Enum.any?(s.battlefield, &(&1.card.name == "Darksteel Myr"))
+      assert State.permanent(s, daretti).counters.loyalty == 1
+    end
+
+    test "Daretti's emblem returns an artifact that is put into your graveyard at the next end step" do
+      {s, first, _} = start()
+      {daretti, s} = put(s, first, "Daretti, Scrap Savant", counters: %{loyalty: 10})
+      {stone, s} = put(s, first, "Mind Stone")
+      s = lands(s, first, "Plains", 1)
+      s = main(s, first)
+      s = s |> act!({:activate, daretti, 2}) |> resolve()
+      s = s |> act!({:activate, stone, 1}) |> pay() |> resolve()
+      refute on_battlefield?(s, stone)
+      s = pass_until(s, &(&1.step == :end and &1.stack != []))
+      s = resolve(s)
+      assert Enum.any?(s.battlefield, &(&1.card.name == "Mind Stone"))
+    end
+  end
 end

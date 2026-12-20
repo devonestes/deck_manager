@@ -3884,11 +3884,12 @@ defmodule Doppelgang.Resolution do
   # until: :triggered`); "when you next ... this turn" only once, this turn (603.7c).
   # One for what "it" is ("sacrifice it at the beginning of the next end step") has it as
   # its source.
+  # What the ability that made it was about stays the subject ("return that card").
   defp apply_effect(s, {:delayed, trigger, _}, spell, {:player, p}),
     do:
       delayed(
         s,
-        [trigger],
+        [Map.put(trigger, :subject, spell.ability && Map.get(spell.ability, :subject))],
         p,
         (spell.ability && spell.ability.source) || spell.id,
         spell.card.name

@@ -439,6 +439,7 @@ defmodule Doppelgang.Triggers do
     card = if is_binary(l.card), do: Card.get_any(l.card), else: l.card
     a = ability(l.controller, l.id, card, t)
     a = if Map.get(t, :once), do: Map.put(a, :delayed_group, Map.get(l, :group)), else: a
+    a = if subject = Map.get(t, :subject), do: Map.put(a, :subject, subject), else: a
 
     a =
       case Map.get(occurrence.info, :amount) do
