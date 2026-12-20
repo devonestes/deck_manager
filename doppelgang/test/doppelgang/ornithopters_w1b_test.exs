@@ -34,4 +34,17 @@ defmodule Doppelgang.OrnithoptersW1bTest do
     {_r, s} = put(s, first, "Colossus Hammer")
     assert Enum.all?(options(s), &(not match?({:activate, _, _}, &1)))
   end
+
+  test "Drannith Ruins puts counters only on a non-Human creature that entered this turn" do
+    {s, first, _} = ready()
+    {ruins, s} = put(s, first, "Drannith Ruins")
+    s = lands(s, first, "Plains", 2)
+    {fresh, s} = put(s, first, "Grizzly Bears", entered: s.turn)
+    {_old, s} = put(s, first, "Grizzly Bears")
+    {_human, s} = put(s, first, "Accorder Paladin", entered: s.turn)
+    s = act!(s, {:activate, ruins, 1})
+    assert [{:target, {:permanent, ^fresh}}] = options(s)
+    s = s |> act!({:target, {:permanent, fresh}}) |> pay() |> resolve()
+    assert State.permanent(s, fresh).counters[:p1p1] == 2
+  end
 end

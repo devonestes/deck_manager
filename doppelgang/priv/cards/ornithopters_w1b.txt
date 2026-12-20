@@ -1,3 +1,8 @@
 Gate to Phyrexia {B}{B}
 Enchantment
 Sacrifice a creature: Destroy target artifact. Activate only during your upkeep and only once each turn.
+
+Drannith Ruins
+Land
+{T}: Add {C}.
+{2}, {T}: Put two +1/+1 counters on target non-Human creature that entered this turn.

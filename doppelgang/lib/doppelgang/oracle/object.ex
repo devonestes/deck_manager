@@ -32,6 +32,7 @@ defmodule Doppelgang.Oracle.Object do
                   | "that player controls"
                   | "from your graveyard" | "from a graveyard" | "from graveyards"
                   | "from an opponent's graveyard" | "that was put there this turn"
+                  | "that entered this turn"
                   | "from among them" | "from among the milled cards" | "milled this way"
                   | "with power N or less" | "with power N or greater"
                   | "with lesser power" | "with greater power"   (than ~'s)
@@ -676,6 +677,15 @@ defmodule Doppelgang.Oracle.Object do
          {:word, "turn"} | rest
        ]),
        do: {:put_there_this_turn, rest}
+
+  # "A creature that entered this turn": a permanent that came to the battlefield this turn.
+  defp qualifier([
+         {:word, "that"},
+         {:word, "entered"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ]),
+       do: {:entered_this_turn, rest}
 
   # The cards an instruction just before put into a graveyard (milled), as they are now.
   defp qualifier([{:word, "from"}, {:word, "among"}, {:word, "them"} | rest]),

@@ -67,6 +67,7 @@ defmodule Doppelgang.Target do
       Nightmare tokens"); `:put_there_this_turn`: a card put into that zone
       this turn
     * `:attacking_or_blocking`, `:attacking`, `:blocking`
+    * `:entered_this_turn`: a permanent that entered the battlefield this turn
     * `:tapped`, `:untapped`
     * `{:or, filters}`: any of the filters ("creature or Vehicle")
     * `{:counter, kind}`: with a counter of that kind on it (`:any`: any counter)
@@ -626,6 +627,8 @@ defmodule Doppelgang.Target do
   end
 
   defp holds?(game, o, :attacking, _caster, _source), do: o.id in game.attackers
+
+  defp holds?(game, o, :entered_this_turn, _caster, _source), do: o.entered == game.turn
 
   defp holds?(game, o, :blocking, _caster, _source),
     do: Enum.any?(game.blocks, fn {b, _} -> b == o.id end)
