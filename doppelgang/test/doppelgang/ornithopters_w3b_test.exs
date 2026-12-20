@@ -67,4 +67,36 @@ defmodule Doppelgang.OrnithoptersW3bTest do
       refute Doppelgang.Target.player_targetable?(s, first, second)
     end
   end
+
+  defp in_graveyard(s, p, name) do
+    object = %Doppelgang.Object{
+      id: s.next_id,
+      card: Doppelgang.Card.get(name),
+      owner: p,
+      controller: p
+    }
+
+    s = State.update_player(s, p, &%{&1 | graveyard: [object | &1.graveyard]})
+    {object.id, %{s | next_id: s.next_id + 1}}
+  end
+
+  describe "copying this spell" do
+    test "Sevinne's Reclamation cast from the graveyard may be copied with a new target" do
+      {s, first, _} = start()
+      s = lands(s, first, "Plains", 5)
+      {bears, s} = in_graveyard(s, first, "Grizzly Bears")
+      {stone, s} = in_graveyard(s, first, "Mind Stone")
+      {spell, s} = in_graveyard(s, first, "Sevinne's Reclamation")
+
+      s =
+        s |> main(first) |> act!({:flashback, spell}) |> act!({:target, {:card, bears}}) |> pay()
+
+      s = resolve(s)
+      s = act!(s, :yes)
+      s = act!(s, {:target, {:card, stone}})
+      s = resolve(s)
+      assert Enum.any?(s.battlefield, &(&1.card.name == "Grizzly Bears"))
+      assert Enum.any?(s.battlefield, &(&1.card.name == "Mind Stone"))
+    end
+  end
 end

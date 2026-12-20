@@ -4584,6 +4584,9 @@ defmodule Doppelgang.Resolution do
 
   defp apply_effect(s, {:copy_spell, _id, 0}, _spell, nil), do: s
 
+  defp apply_effect(s, {:copy_spell, :this, n}, spell, nil),
+    do: apply_effect(s, {:copy_spell, spell.id, n}, spell, nil)
+
   defp apply_effect(s, {:copy_spell, id, n}, spell, nil) do
     case Enum.find(s.stack, &(&1.id == id)) do
       nil ->

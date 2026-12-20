@@ -1285,7 +1285,10 @@ defmodule Doppelgang.Oracle do
       # 601.2b: "As an additional cost to cast this spell, sacrifice a creature." (or discard
       # a card, pay life ...): any cost the cost grammar reads.
       match =
-          Regex.run(~r/^As an additional cost to cast ~, ((?:sacrifice|discard|pay|return) .+)\.$/, line) ->
+          Regex.run(
+            ~r/^As an additional cost to cast ~, ((?:sacrifice|discard|pay|return) .+)\.$/,
+            line
+          ) ->
         text = Enum.at(match, 1)
         costs = cost(String.capitalize(String.first(text)) <> String.slice(text, 1..-1//1))
         {add(card, :additional_costs, costs), spell_text, tokens}
@@ -4304,6 +4307,12 @@ defmodule Doppelgang.Oracle do
     sentences(rest, emit(ctx, {:copy_spell, :subject, n}))
   end
 
+  # "You may copy this spell and may choose a new target for the copy": the spell that's
+  # resolving.
+  defp sentences(["copy ~ and may choose a new target for " <> copy | rest], ctx)
+       when copy in ["the copy", "that copy"],
+       do: sentences(rest, emit(ctx, {:copy_spell, :this, 1}))
+
   defp sentences(["copy " <> copy, "you may choose new targets for the " <> copies | rest], ctx)
        when copies in ["copy", "copies"] do
     case Regex.run(~r/^(target .+?)(?: (\w+) times| (twice))?$/, copy) do
@@ -6923,7 +6932,12 @@ defmodule Doppelgang.Oracle do
 
   # 702.11b: a player has hexproof for the rest of the turn.
   defp verb_effect(
-         %Effect{verb: :gain, subject: {:ref, :you}, keywords: [:hexproof], duration: :end_of_turn},
+         %Effect{
+           verb: :gain,
+           subject: {:ref, :you},
+           keywords: [:hexproof],
+           duration: :end_of_turn
+         },
          _text,
          ctx
        ),
