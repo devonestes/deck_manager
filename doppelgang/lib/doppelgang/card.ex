@@ -96,6 +96,7 @@ defmodule Doppelgang.Card do
   the hand, each `%{kind: kind, cost: [part], condition: condition}`:
   kinds `:evoke` (702.74), `:spectacle` (702.137, condition
   `:opponent_lost_life`), `:blitz` (702.152), `:warp` (702.185),
+  `:cleave` (702.148, its spell without the bracketed words in `cleave_spell`),
   `:impending` (702.176, see `impended/1`) and
   `:alternative` ("you may sacrifice two Mountains rather than pay this
   spell's mana cost"; condition nil or `{:control, requirement}`).
@@ -277,7 +278,7 @@ defmodule Doppelgang.Card do
     * `{:become_monarch}` (724)
     * `{:exile_until, target}`: exiled until its source leaves the
       battlefield (610.3); `{:return_exiled}`: what its source exiled comes back
-    * `{:mill, n, who}` (701.13), `{:add_mana, mana}`, `{:untap_lands, n}`
+    * `{:mill, n, who}` (701.13), `{:add_mana, mana}` (`{:add_mana, mana, :x}`: that many times, X), `{:untap_lands, n}`
     * `{:each, requirement, actions}`: `actions`, effects on one object with
       `:each` as their target, done to every permanent that fits the
       requirement (`Doppelgang.Target`, "other" being other than the source;
@@ -398,8 +399,10 @@ defmodule Doppelgang.Card do
     buyback: nil,
     bargain: false,
     replicate: nil,
+    sacrifice_copies: nil,
     escalate: nil,
     alternative_costs: [],
+    cleave_spell: nil,
     escape: nil,
     # Mayhem: an alternative cost to cast it from the graveyard the turn it was discarded.
     mayhem: nil,

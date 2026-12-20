@@ -2590,6 +2590,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:return_exiled}), do: nil
   defp target_index({:mill, _n, who}), do: who
   defp target_index({:add_mana, _mana}), do: :you
+  defp target_index({:add_mana, _mana, :x}), do: :you
   defp target_index({:untap_lands, _n}), do: :you
   defp target_index({:return_all, _type, _tapped}), do: :you
   defp target_index({:remove_counters, _kind, _n, i}), do: i
@@ -4168,6 +4169,17 @@ defmodule Doppelgang.Resolution do
     s
     |> State.update_player(p, &%{&1 | mana: Mana.add(&1.mana, mana)})
     |> State.event({:add_mana, p, spell.card.name, mana})
+  end
+
+  defp apply_effect(s, {:add_mana, mana, :x}, spell, {:player, p}) do
+    times = spell.x || 0
+
+    apply_effect(
+      s,
+      {:add_mana, Map.new(mana, fn {kind, n} -> {kind, n * times} end)},
+      spell,
+      {:player, p}
+    )
   end
 
   # Untapping is never worse for its controller: its own tapped lands, as many as it may.

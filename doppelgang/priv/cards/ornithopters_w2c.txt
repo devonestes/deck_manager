@@ -1,0 +1,13 @@
+Winged Portent {1}{U}{U}
+Instant
+Cleave {4}{G}{U} (You may cast this spell for its cleave cost. If you do, remove the words in square brackets.)
+Draw a card for each creature you control [with flying].
+
+Plumb the Forbidden {1}{B}
+Instant
+As an additional cost to cast this spell, you may sacrifice one or more creatures. When you do, copy this spell for each creature sacrificed this way.
+You draw a card and lose 1 life.
+
+Organ Harvest {B}
+Sorcery
+Your team may sacrifice any number of creatures. For each creature sacrificed this way, you add {B}{B}.

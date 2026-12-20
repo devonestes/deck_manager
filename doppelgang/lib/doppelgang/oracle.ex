@@ -279,7 +279,31 @@ defmodule Doppelgang.Oracle do
         do: colour
   end
 
+  # 702.148: cleave, an alternative cost that removes the words in square brackets. The card
+  # reads as its text with them, and as `cleave_spell` without them.
   defp parse_face(text) do
+    case Regex.run(~r/^Cleave ((?:\{[^}]+\})+)(?: \(.*\))?$/m, text) do
+      nil ->
+        parse_plain_face(text)
+
+      [line, cost] ->
+        text = String.replace(text, line <> "\n", "")
+        plain = String.replace(text, ["[", "]"], "")
+        cleaved = String.replace(text, ~r/ ?\[[^\]]*\]/, "")
+
+        with {:ok, card, tokens} <- parse_plain_face(plain),
+             {:ok, cleft, cleft_tokens} <- parse_plain_face(cleaved) do
+          alternative = %{kind: :cleave, cost: cost(cost), condition: nil}
+
+          card =
+            card |> add(:alternative_costs, [alternative]) |> Map.put(:cleave_spell, cleft.spell)
+
+          {:ok, card, Map.merge(tokens, cleft_tokens)}
+        end
+    end
+  end
+
+  defp parse_plain_face(text) do
     [head, type_line | lines] = text |> String.split("\n", trim: true) |> Enum.map(&String.trim/1)
     [_, name, cost] = Regex.run(~r/^(.*?)\s*((?:\{[^}]+\})*)$/, head)
 
@@ -441,6 +465,8 @@ defmodule Doppelgang.Oracle do
   defp normalise(line, name) do
     line
     |> String.replace(~r/\s*\([^)]*\)/, "")
+    # No team play: "your team" is you.
+    |> String.replace(~r/\b([Yy])our team may /, "\\1ou may ")
     |> String.replace(
       ~r/^(• )?(?!Boast |Exhaust |Max speed |Companion |[IVX]+ — )[A-Z][\w' ]* — /,
       "\\1"
@@ -1274,6 +1300,16 @@ defmodule Doppelgang.Oracle do
         second = if String.starts_with?(second, "{"), do: second, else: "Pay " <> second
         first = String.capitalize(String.first(first)) <> String.slice(first, 1..-1//1)
         {Map.put(card, :additional_either, [cost(first), cost(second)]), spell_text, tokens}
+
+      # 601.2b: "you may sacrifice one or more creatures. When you do, copy this spell for
+      # each creature sacrificed this way": an optional number of sacrifices, a copy for each.
+      match =
+          Regex.run(
+            ~r/^As an additional cost to cast ~, you may sacrifice one or more (\w+)s\. When you do, copy ~ for each \w+ sacrificed this way\.$/,
+            line
+          ) ->
+        requirement = sacrifice_requirement("a " <> Enum.at(match, 1))
+        {Map.put(card, :sacrifice_copies, requirement), spell_text, tokens}
 
       # 601.2b: "As an additional cost to cast this spell, sacrifice a creature." (or discard
       # a card, pay life ...): any cost the cost grammar reads.
@@ -5971,6 +6007,15 @@ defmodule Doppelgang.Oracle do
           ) ->
         emit(ctx, {:add_mana, mana_cost(Enum.at(match, 1)) |> Enum.frequencies()})
 
+      # "For each creature sacrificed this way, you add {B}{B}": the mana once for each
+      # chosen before (X).
+      (match =
+         Regex.run(
+           ~r/^for each \w+ (?:sacrificed|discarded|exiled) this way, (?:you )?add ((?:\{[WUBRGC]\})+)$/,
+           text
+         )) && ctx.chose ->
+        emit(ctx, {:add_mana, mana_cost(Enum.at(match, 1)) |> Enum.frequencies(), :x})
+
       # 701.53a: incubate N, creating an Incubator token with N +1/+1 counters on it.
       match = Regex.run(~r/^incubate (\d+)$/, text) ->
         ctx = predefined_token("Incubator", ctx)
@@ -7268,6 +7313,7 @@ defmodule Doppelgang.Oracle do
 
   defp sacrificed(_object), do: :error
 
+  defp controlled(kind) when is_atom(kind), do: {kind, [{:controller, :you}]}
   defp controlled({:any_of, requirements}), do: {:any_of, Enum.map(requirements, &controlled/1)}
 
   defp controlled({kind, filters}) do
