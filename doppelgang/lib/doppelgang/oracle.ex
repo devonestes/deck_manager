@@ -3509,14 +3509,21 @@ defmodule Doppelgang.Oracle do
         nil -> {text, false, false}
       end
 
-    {text, step} =
-      case Regex.run(~r/^(.+?)\s*Activate only during the end of combat step\.$/, text) do
-        [_, text] -> {text, :end_of_combat}
-        nil -> {text, nil}
+    {text, step, own_turn?, once_step?} =
+      case Regex.run(
+             ~r/^(.+?)\s*Activate only during (the end of combat step|your upkeep)( and only once each turn)?\.$/,
+             text
+           ) do
+        [_, text, "the end of combat step" | once] -> {text, :end_of_combat, false, once != []}
+        [_, text, "your upkeep" | once] -> {text, :upkeep, true, once != []}
+        nil -> {text, nil, false, false}
       end
+
+    once? = once? or once_step?
 
     # "... and only once": once for the object, as with exhaust (702.177a).
     {text, condition, once_ever?} = activate_only_if(text)
+    condition = if own_turn?, do: :your_turn, else: condition
 
     # 707.10: "This ability can't be copied"; 107.3: "X can't be 0" (X at least 1).
     {text, restrictions} =

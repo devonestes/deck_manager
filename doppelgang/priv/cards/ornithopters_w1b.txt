@@ -1,0 +1,3 @@
+Gate to Phyrexia {B}{B}
+Enchantment
+Sacrifice a creature: Destroy target artifact. Activate only during your upkeep and only once each turn.
