@@ -8,10 +8,15 @@ defmodule Doppelgang.OrnithoptersW2Test do
   defp main(s, p),
     do: s |> pass_until(at(1, :main1)) |> State.update_player(p, &%{&1 | lands_played: 1})
 
-  defp cast_plain(s, id) do
-    s = act!(s, {:cast, id})
-    s = if decision(s).kind == :buyback, do: act!(s, :no_buyback), else: s
-    pay(s)
+  defp cast_plain(s, id), do: s |> act!({:cast, id}) |> declare()
+
+  defp declare(s) do
+    case decision(s) do
+      %{kind: :target, options: [first | _]} -> s |> act!(first) |> declare()
+      %{kind: :buyback} -> s |> act!(:no_buyback) |> declare()
+      %{kind: :pay} -> pay(s)
+      _ -> s
+    end
   end
 
   describe "improvise (702.126)" do
@@ -52,6 +57,68 @@ defmodule Doppelgang.OrnithoptersW2Test do
       {haze, s} = give(s, first, "Haze of Rage")
       s = s |> main(first) |> cast_plain(haze)
       assert length(s.stack) == 1
+    end
+  end
+
+  describe "counter unless its controller pays (118.12)" do
+    defp counter_own_bears(extra_lands, counter, setup, target \\ "Grizzly Bears") do
+      {s, first, _} = start()
+
+      s =
+        s
+        |> lands(first, "Forest", 2)
+        |> lands(first, "Island", 3 + extra_lands)
+        |> lands(first, "Mountain", 2)
+        |> setup.(first)
+
+      {bears, s} = give(s, first, target)
+      {spell, s} = give(s, first, counter)
+      s = s |> main(first) |> cast_plain(bears)
+      {s, first, bears, spell}
+    end
+
+    test "for each artifact it controls" do
+      setup = fn s, first ->
+        {_, s} = put(s, first, "Grim Bauble")
+        {_, s} = put(s, first, "Grim Bauble")
+        s
+      end
+
+      {s, first, _, spell} = counter_own_bears(0, "Override", setup)
+      s = s |> cast_plain(spell) |> resolve()
+      assert %{kind: :pay_unless, context: %{cost: [2]}} = decision(s)
+      s = s |> act!(:decline) |> resolve()
+      assert "Grizzly Bears" in graveyard(s, first)
+    end
+
+    test "the greater cost if its controller has a creature with flying" do
+      setup = fn s, first ->
+        {_, s} = put(s, first, "Ornithopter of Paradise")
+        s
+      end
+
+      {s, _, _, spell} = counter_own_bears(5, "Lofty Denial", setup)
+      s = cast_plain(s, spell)
+      s = resolve(s)
+      assert %{kind: :pay_unless, context: %{cost: [4]}} = decision(s)
+    end
+
+    test "countered outright with a creature of power 4 or greater" do
+      setup = fn s, first ->
+        {_, s} = put(s, first, "Colossal Dreadmaw")
+        s
+      end
+
+      {s, first, _, spell} = counter_own_bears(6, "Stubborn Denial", setup, "Haze of Rage")
+      s = s |> cast_plain(spell) |> resolve()
+      assert "Haze of Rage" in graveyard(s, first)
+    end
+
+    test "mana equal to the greatest power among creatures it controls" do
+      assert %{spell: %{effects: effects}} = Doppelgang.Card.get("Repulsive Mutation")
+
+      assert {:counter_unless_pays, {:amount, {:greatest_power, {:creature, _}}}, _} =
+               List.last(effects)
     end
   end
 end

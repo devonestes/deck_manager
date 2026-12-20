@@ -19,3 +19,20 @@ Enchantment — Aura
 Storm (When you cast this spell, copy it for each spell cast before it this turn. You may choose new targets for the copies. Copies become tokens.)
 Enchant creature you control
 Enchanted creature gets +1/+1 for each enchantment you control.
+
+Override {2}{U}
+Instant
+Counter target spell unless its controller pays {1} for each artifact you control.
+
+Repulsive Mutation {X}{G}{U}
+Instant
+Put X +1/+1 counters on target creature you control. Then counter up to one target spell unless its controller pays mana equal to the greatest power among creatures you control.
+
+Lofty Denial {1}{U}
+Instant
+Counter target spell unless its controller pays {1}. If you control a creature with flying, counter that spell unless its controller pays {4} instead.
+
+Stubborn Denial {U}
+Instant
+Counter target noncreature spell unless its controller pays {1}.
+Ferocious — If you control a creature with power 4 or greater, counter that spell instead.

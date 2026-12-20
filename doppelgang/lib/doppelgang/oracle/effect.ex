@@ -221,8 +221,7 @@ defmodule Doppelgang.Oracle.Effect do
       case rest do
         [{:word, "unless"} | unless] when verb == "counter" ->
           with {:ok, rest} <- payer(unless),
-               {[_ | _] = mana, rest} <- Enum.split_while(rest, &match?({:mana, _}, &1)) do
-            cost = for {:mana, m} <- mana, do: if(m == :x, do: :X, else: m)
+               {:ok, cost, rest} <- unless_cost(rest) do
             {:ok, %{effect | verb: :counter_unless_pays, cost: cost}, rest}
           else
             _ -> :error
@@ -482,6 +481,27 @@ defmodule Doppelgang.Oracle.Effect do
          do: {:ok, %__MODULE__{verb: :put_counters, counters: counters, object: object}, rest},
          else: (_ -> :error)
   end
+
+  # What a payer pays: mana (once, or for each of something), or "mana equal to" an amount.
+  defp unless_cost([{:word, "mana"}, {:word, "equal"}, {:word, "to"} | rest]) do
+    with {:ok, q, rest} <- Quantity.parse(rest), do: {:ok, {:amount, q}, rest}
+  end
+
+  defp unless_cost(tokens) do
+    case Enum.split_while(tokens, &match?({:mana, _}, &1)) do
+      {[_ | _] = mana, [{:word, "for"}, {:word, "each"} | rest]} ->
+        with {:ok, count, rest} <- Quantity.count(rest),
+             do: {:ok, {:for_each, mana_cost(mana), count}, rest}
+
+      {[_ | _] = mana, rest} ->
+        {:ok, mana_cost(mana), rest}
+
+      _ ->
+        :error
+    end
+  end
+
+  defp mana_cost(mana), do: for({:mana, m} <- mana, do: if(m == :x, do: :X, else: m))
 
   defp payer([{:word, "its"}, {:word, "controller"}, {:word, "pays"} | rest]), do: {:ok, rest}
   defp payer([{:word, "they"}, {:word, "pay"} | rest]), do: {:ok, rest}
@@ -1194,7 +1214,13 @@ defmodule Doppelgang.Oracle.Effect do
   defp object([{:word, "it"} | rest]), do: {:ok, {:ref, :it}, rest}
 
   defp object([{:word, "that"}, noun | rest])
-       when noun in [{:type, :creature}, {:noun, :permanent}, {:noun, :card}, {:noun, :token}],
+       when noun in [
+              {:type, :creature},
+              {:noun, :permanent},
+              {:noun, :card},
+              {:noun, :token},
+              {:noun, :spell}
+            ],
        do: {:ok, {:ref, :it}, rest}
 
   defp object([{:word, "the"}, {:word, "chosen"}, noun | rest])

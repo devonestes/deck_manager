@@ -9,7 +9,7 @@ defmodule Doppelgang.Oracle.Quantity do
       quantity := N "plus" quantity | "twice" quantity
                 | "the amount of excess damage dealt to that creature this way"
                 | "your life total" | "the amount of life you gained this turn"
-                | "the total power of" object
+                | "the total power of" object | "the greatest power among" object
                 | "your devotion to" colour
                 | ("~'s" | "its") "power" | "that creature's power" | "its toughness"
                 | "its mana value" | "the total mana value of those cards" (just milled)
@@ -52,6 +52,8 @@ defmodule Doppelgang.Oracle.Quantity do
     * `{:spells_cast_before, types}`: the spells of those types its controller cast
       earlier this turn than the spell that triggered the ability
     * `{:total_power, requirement}`: the total power of the permanents you
+      control that meet a `Doppelgang.Target` requirement
+    * `{:greatest_power, requirement}`: the greatest power among the permanents you
       control that meet a `Doppelgang.Target` requirement
     * `:attacked_with`: creatures you attacked with this turn
     * `{:times_paid, kind}`: times the source's optional additional cost
@@ -155,6 +157,15 @@ defmodule Doppelgang.Oracle.Quantity do
          {:ok, {kind, _} = requirement} when kind in [:creature, :permanent] <-
            Object.requirement(object),
          do: {:ok, {:total_power, requirement}, rest},
+         else: (_ -> :error)
+  end
+
+  # "The greatest power among creatures you control".
+  def parse([{:word, "the"}, {:word, "greatest"}, {:word, "power"}, {:word, "among"} | rest]) do
+    with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),
+         {:ok, {kind, _} = requirement} when kind in [:creature, :permanent] <-
+           Object.requirement(object),
+         do: {:ok, {:greatest_power, requirement}, rest},
          else: (_ -> :error)
   end
 

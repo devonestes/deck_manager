@@ -1929,6 +1929,23 @@ defmodule Doppelgang.Resolution do
     run(s, Enum.find(s.stack, &(&1.id == id)), rest)
   end
 
+  # What an "unless pays" effect asks for, as a mana cost: the symbols once, for each of
+  # something, or that much generic mana.
+  defp unless_cost(s, spell, {:for_each, mana, count}),
+    do: times_cost(mana, amount(s, spell, count))
+
+  defp unless_cost(s, spell, {:amount, q}), do: times_cost([1], amount(s, spell, q))
+  defp unless_cost(_s, _spell, cost), do: cost
+
+  defp times_cost(mana, n) do
+    {generic, rest} = Enum.split_with(List.flatten(List.duplicate(mana, n)), &is_integer/1)
+
+    case Enum.sum(generic) do
+      0 -> rest
+      total -> [total | rest]
+    end
+  end
+
   defp amount(_s, spell, :x), do: spell.x || 0
 
   # 601.2d: a target's share of what was divided among the targets.
@@ -2053,6 +2070,15 @@ defmodule Doppelgang.Resolution do
         Target.matches?(s, o, requirement, spell.controller, source),
         reduce: 0,
         do: (n -> n + max(Characteristics.power(s, o), 0))
+  end
+
+  defp amount(s, spell, {:greatest_power, requirement}) do
+    source = spell.ability && spell.ability.source
+
+    for o <- s.battlefield,
+        Target.matches?(s, o, requirement, spell.controller, source),
+        reduce: 0,
+        do: (n -> max(n, Characteristics.power(s, o)))
   end
 
   defp amount(s, spell, {:count, requirement}),
@@ -2880,9 +2906,15 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:counter_unless_pays, cost, _}, spell, {:spell, id}) do
     p = Enum.find(s.stack, &(&1.id == id)).controller
 
-    if Mana.affordable?(s, p, cost),
-      do: {:choice, {:pay_or, :pay_unless, p, cost, [], [{:countered, id}]}},
-      else: counter(s, spell, id)
+    case unless_cost(s, spell, cost) do
+      [] ->
+        s
+
+      cost ->
+        if Mana.affordable?(s, p, cost),
+          do: {:choice, {:pay_or, :pay_unless, p, cost, [], [{:countered, id}]}},
+          else: counter(s, spell, id)
+    end
   end
 
   defp apply_effect(s, {:countered, id}, spell, nil), do: counter(s, spell, id)
