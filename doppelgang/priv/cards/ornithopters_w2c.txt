@@ -32,3 +32,12 @@ Yawgmoth's Will {2}{B}
 Sorcery
 Until end of turn, you may play lands and cast spells from your graveyard.
 If a card would be put into your graveyard from anywhere this turn, exile that card instead.
+
+Bloodbond March {2}{B}{G}
+Enchantment
+Whenever a player casts a creature spell, each player returns all cards with the same name as that spell from their graveyard to the battlefield.
+
+Beseech the Mirror {1}{B}{B}{B}
+Sorcery
+Bargain (You may sacrifice an artifact, enchantment, or token as you cast this spell.)
+Search your library for a card, exile it face down, then shuffle. If this spell was bargained, you may cast the exiled card without paying its mana cost if that spell's mana value is 4 or less. Put the exiled card into your hand if it wasn't cast this way.

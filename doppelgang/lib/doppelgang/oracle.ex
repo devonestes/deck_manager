@@ -3923,6 +3923,28 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # "You may cast the exiled card without paying its mana cost [if that spell's mana value
+  # is 4 or less]": the card this spell exiled, if it can be cast and the condition holds.
+  defp sentences(
+         ["you may cast the exiled card without paying its mana cost" <> rest_text | rest],
+         ctx
+       ) do
+    {condition, ctx} =
+      case rest_text do
+        "" -> {nil, ctx}
+        " if " <> text -> {condition(text), ctx}
+        _ -> throw({:unsupported, "you may cast the exiled card" <> rest_text})
+      end
+
+    may = {:may, :you, [{:cast_card, :exiled, :free}], [], []}
+    sentences(rest, emit(ctx, if(condition, do: {:if, condition, [may], []}, else: may)))
+  end
+
+  # "Put the exiled card into your hand if it wasn't cast this way": it's still in exile
+  # unless it was cast.
+  defp sentences(["put the exiled card into your hand if it wasn't cast this way" | rest], ctx),
+    do: sentences(rest, emit(ctx, {:exiled_to_hand}))
+
   # "You may repeat this process any number of times": what the spell did so far, again as
   # often as its controller chooses (up to a bound the game ends the loop at).
   defp sentences(
@@ -4855,7 +4877,7 @@ defmodule Doppelgang.Oracle do
       # (the choice of two, then where each goes).
       match =
           Regex.run(
-            ~r/^search your library for (.+?),(?: reveal (?:it|that card|them|those cards),)?(?: and)? put (.+), then shuffle$/,
+            ~r/^search your library for (.+?),(?: reveal (?:it|that card|them|those cards),)?(?: and)? (?:put|exile) (.+), then shuffle$/,
             text
           ) ->
         [_, object, put] = match
@@ -4999,7 +5021,8 @@ defmodule Doppelgang.Oracle do
     "onto the battlefield tapped" => :battlefield_tapped,
     "into your hand" => :hand,
     "into your graveyard" => :graveyard,
-    "on top of your library" => :library_top
+    "on top of your library" => :library_top,
+    "face down" => :exile
   }
 
   # What's searched for (a count of cards of a kind, `search_cards/2`) and where each card
@@ -5013,6 +5036,7 @@ defmodule Doppelgang.Oracle do
     case {Regex.run(~r/^#{them} (.+)$/, put), Regex.run(~r/^one (.+) and the other (.+)$/, put)} do
       {[_, to], nil} ->
         to = search_to(to, text)
+        ctx = if to == :exile, do: %{ctx | it: :exiled}, else: ctx
         Enum.reduce(kinds, ctx, &emit(&2, search_effect(&1, to)))
 
       {nil, [_, to, other]} when number == 2 ->
@@ -7309,6 +7333,14 @@ defmodule Doppelgang.Oracle do
 
   defp acted_on(%Object{determiner: determiner} = object, ctx, _text)
        when determiner in [:each, :all, nil] do
+    # "With the same name as that spell", with no target before it: the spell the ability
+    # triggered for.
+    qualifiers =
+      for q <- object.qualifiers,
+          do: if(q == {:same_name, :it} and ctx.targets == [], do: {:named, :subject}, else: q)
+
+    object = %{object | qualifiers: qualifiers}
+
     with {:ok, object, ctx} <- controller_targets(object, ctx),
          {:ok, requirement} <- Object.requirement(object) do
       {:all, requirement, ctx}

@@ -670,6 +670,11 @@ defmodule Doppelgang.Oracle.Object do
 
   defp qualifier([{:word, "from"}, {:word, "graveyards"} | rest]), do: {:from_a_graveyard, rest}
 
+  # "Each player returns all cards ... from their graveyard": each player's own, as those
+  # from every graveyard (see `in_graveyard/2`).
+  defp qualifier([{:word, "from"}, {:word, "their"}, {:word, "graveyard"} | rest]),
+    do: {:from_a_graveyard, rest}
+
   # "Up to two target cards from a single graveyard": all in the one (`Doppelgang.Target`).
   defp qualifier([{:word, "from"}, {:word, "a"}, {:word, "single"}, {:word, "graveyard"} | rest]),
     do: {{:all, [:from_a_graveyard, :single_graveyard]}, rest}
@@ -1127,6 +1132,13 @@ defmodule Doppelgang.Oracle.Object do
 
       [{:noun, :card}] when init == [] and filters == [:from_a_graveyard] ->
         {:ok, {:card_in_a_graveyard, :any}}
+
+      # "All cards with the same name as that spell from their graveyard".
+      [{:noun, :card}] when init == [] and graveyard? and not yours? ->
+        case List.delete(filters, :from_a_graveyard) do
+          [{:named, _}] = limits -> {:ok, {:card_in_a_graveyard, :any, limits}}
+          _ -> :error
+        end
 
       [{:noun, :card}] when init == [] and filters == [:from_your_graveyard] ->
         {:ok, {:card_in_your_graveyard, :any}}

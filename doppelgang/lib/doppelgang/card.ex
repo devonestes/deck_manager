@@ -323,6 +323,8 @@ defmodule Doppelgang.Card do
       discarded, from their graveyard, without paying its mana cost (608.2g)
     * `{:change_target_to_source, i}`: target spell's single target becomes
       this ability's source, if that's legal (115.7)
+    * `{:exiled_to_hand}`: the card this spell exiled goes into its controller's hand if it's
+      still in exile
     * `{:may_play_from_graveyard}`: this turn they may play lands and cast spells from their
       graveyard; `{:exile_instead_of_graveyard}`: this turn a card that would be put into
       their graveyard is exiled instead

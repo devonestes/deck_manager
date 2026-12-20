@@ -283,4 +283,77 @@ defmodule Doppelgang.OrnithoptersW2cTest do
     s = State.update_player(s, p, &%{&1 | graveyard: [object | &1.graveyard]})
     {object.id, %{s | next_id: s.next_id + 1}}
   end
+
+  describe "returning every card with the name of the spell cast" do
+    test "Bloodbond March returns each player's copies of the creature spell cast" do
+      {s, first, second} = start()
+      {_march, s} = put(s, first, "Bloodbond March")
+      {mine, s} = to_graveyard(s, first, "Grizzly Bears")
+      {theirs, s} = to_graveyard(s, second, "Grizzly Bears")
+      {other, s} = to_graveyard(s, second, "Faerie Seer")
+      {bears, s} = give(s, first, "Grizzly Bears")
+      s = s |> lands(first, "Forest", 2) |> main(first)
+      s = s |> act!({:cast, bears}) |> pay() |> resolve()
+      assert Enum.count(s.battlefield, &(&1.card.name == "Grizzly Bears")) == 3
+      assert "Faerie Seer" in graveyard(s, second)
+      refute "Grizzly Bears" in graveyard(s, first)
+      refute "Grizzly Bears" in graveyard(s, second)
+
+      assert Enum.all?(
+               [mine, theirs],
+               &(not Enum.any?(State.player(s, first).graveyard, fn o -> o.id == &1 end))
+             )
+
+      assert other > 0
+    end
+  end
+
+  describe "searching for a card and exiling it, casting it if bargained" do
+    defp beseech(bargain?, name) do
+      {s, first, _} = start()
+      {rock, s} = put(s, first, "Mind Stone")
+      s = stack_library(s, first, [name])
+      {card, s} = give(s, first, "Beseech the Mirror")
+      s = s |> lands(first, "Swamp", 4) |> main(first)
+      s = s |> act!({:cast, card})
+      s = act!(s, if(bargain?, do: :bargain, else: :no_bargain))
+      s = if bargain?, do: act!(s, {:sacrifice, rock}), else: s
+      s = s |> pay() |> resolve()
+      {s, first, State.player(s, first).library |> Enum.find(&(&1.card.name == name))}
+    end
+
+    test "bargained, a card with mana value 4 or less is cast for free" do
+      {s, first, _} = beseech(true, "Grizzly Bears")
+
+      {found, s} =
+        {Enum.find(State.player(s, first).library, &(&1.card.name == "Grizzly Bears")), s}
+
+      s = act!(s, {:search, found.id})
+      assert decision(s).kind == :may
+      s = s |> act!(:yes) |> resolve()
+      assert Enum.any?(s.battlefield, &(&1.card.name == "Grizzly Bears"))
+      refute Enum.any?(State.hand(s, first), &(&1.card.name == "Grizzly Bears"))
+    end
+
+    test "bargained, a card with a greater mana value goes to the hand" do
+      {s, first, _} = beseech(true, "Colossal Dreadmaw")
+      found = Enum.find(State.player(s, first).library, &(&1.card.name == "Colossal Dreadmaw"))
+      s = act!(s, {:search, found.id})
+      assert Enum.any?(State.hand(s, first), &(&1.card.name == "Colossal Dreadmaw"))
+    end
+
+    test "not bargained, the card goes to the hand" do
+      {s, first, _} = beseech(false, "Grizzly Bears")
+      found = Enum.find(State.player(s, first).library, &(&1.card.name == "Grizzly Bears"))
+      s = act!(s, {:search, found.id})
+      assert Enum.any?(State.hand(s, first), &(&1.card.name == "Grizzly Bears"))
+    end
+
+    test "bargained and declining to cast, the card goes to the hand" do
+      {s, first, _} = beseech(true, "Grizzly Bears")
+      found = Enum.find(State.player(s, first).library, &(&1.card.name == "Grizzly Bears"))
+      s = s |> act!({:search, found.id}) |> act!(:no)
+      assert Enum.any?(State.hand(s, first), &(&1.card.name == "Grizzly Bears"))
+    end
+  end
 end

@@ -665,6 +665,14 @@ defmodule Doppelgang.Resolution do
           {card, s} = State.move(s, p, :library, card, :graveyard)
           State.event(s, {:search_to_graveyard, p, card.card.name})
 
+        # Face down: only its owner knows what it is (the engine shows it to everyone).
+        :exile ->
+          {exiled, s} = State.move(s, p, :library, card, :exile)
+
+          s
+          |> State.event({:search_to_exile, p, exiled.card.name})
+          |> State.event({:exiled_card, p, exiled.id})
+
         # It stays in the library until the shuffle.
         :library_top ->
           s
@@ -1533,6 +1541,17 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  # "If that spell's mana value is 4 or less": the card this spell or ability exiled.
+  defp holds?(s, spell, {:exiled_mana_value_at_most, n}) do
+    case exiled_now(s, spell) do
+      {owner, id} ->
+        Enum.any?(State.player(s, owner).exile, &(&1.id == id and Card.mana_value(&1.card) <= n))
+
+      nil ->
+        false
+    end
+  end
+
   # "If at least one creature card was exiled this way".
   defp holds?(s, spell, {:exiled_any, type}) do
     Enum.any?(exiled_since(s, spell), fn {owner, id} ->
@@ -1597,7 +1616,10 @@ defmodule Doppelgang.Resolution do
       end
   end
 
-  defp run(s, spell, []), do: finish(s, spell)
+  # A spell that cast a card as its last act has left the stack already (`{:cast_card, ...}`).
+  defp run(s, spell, []) do
+    if Enum.any?(s.stack, &(&1.id == spell.id)), do: finish(s, spell), else: s
+  end
 
   # "..., then .... If the exiled card is a land card, repeat this process" (`{:repeat,
   # condition, effects}`): the effects, then again if the condition holds of that pass. A
@@ -1812,7 +1834,7 @@ defmodule Doppelgang.Resolution do
           id
 
         {:exiled, _} ->
-          Enum.find_value(s.events, &(match?({:exiled_card, _, _}, &1) && elem(&1, 2)))
+          with {_owner, id} <- exiled_now(s, spell), do: id
 
         # "Cast the discarded card": the card its controller discarded last this turn, if
         # it's still in their graveyard (400.7).
@@ -2666,6 +2688,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:reveal_until, _kind}), do: :you
   defp target_index({:reveal_until, _kind, _to, who}), do: who
   defp target_index({:reveal_top_land}), do: :you
+  defp target_index({:exiled_to_hand}), do: :you
   defp target_index({:may_play_from_graveyard}), do: :you
   defp target_index({:exile_instead_of_graveyard}), do: :you
   defp target_index({:reveal_top_to_hand}), do: :you
@@ -3407,6 +3430,17 @@ defmodule Doppelgang.Resolution do
   # "You may cast target Zombie creature card from your graveyard this turn": that card, once.
   defp apply_effect(s, {:may_cast_from_graveyard_card, _}, spell, {:card, id}),
     do: State.add_effect(s, nil, %{graveyard_cast: {:card, id}, player: spell.controller})
+
+  # The card this spell exiled goes into its controller's hand, unless it's no longer in
+  # exile (it was cast).
+  defp apply_effect(s, {:exiled_to_hand}, spell, {:player, _p}) do
+    with {owner, id} <- exiled_now(s, spell),
+         true <- Enum.any?(State.player(s, owner).exile, &(&1.id == id)) do
+      s |> State.move(owner, :exile, id, :hand) |> elem(1)
+    else
+      _ -> s
+    end
+  end
 
   # 601.3e, 305.2: any card in their graveyard may be played or cast, as often as they like,
   # this turn (`%{graveyard_cast: :any}`, see `Doppelgang.Casting` and `Doppelgang.Rules`).
@@ -5193,8 +5227,19 @@ defmodule Doppelgang.Resolution do
     Enum.map(filters, fn
       {who, {:target, i}} when who in [:controller, :owner] -> {who, Enum.at(spell.targets, i)}
       {:named, {:target, i}} -> {:named, target_name(s, Enum.at(spell.targets, i))}
+      {:named, :subject} -> {:named, subject_name(s, spell)}
       filter -> filter
     end)
+  end
+
+  # The name of the spell an ability triggered for, while it's on the stack.
+  defp subject_name(s, spell) do
+    id = spell.ability && Map.get(spell.ability, :subject)
+
+    case Enum.find(s.stack, &(&1.id == id)) do
+      nil -> nil
+      object -> object.card.name
+    end
   end
 
   # The name of a targeted permanent (as it last existed, if it has left) or card.
