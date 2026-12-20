@@ -16,6 +16,7 @@ defmodule Doppelgang.TrainCycleTest do
   defp stages(ctx, opts) do
     cost = Keyword.get(opts, :cost, 60)
     failing = Keyword.get(opts, :failing, [])
+    stuck = Keyword.get(opts, :stuck, [])
 
     for stage <- [:identify, :draft, :build, :play], into: %{} do
       {stage,
@@ -24,7 +25,7 @@ defmodule Doppelgang.TrainCycleTest do
          :atomics.add(ctx.clock, 1, cost)
          if stage in failing, do: raise("#{stage} broke")
          turns = :ets.select_count(ctx.log, [{{:_, stage, :_, :_}, [], [true]}])
-         %{gen: turns * 2, champion: turns, report: nil}
+         %{gen: turns * 2, champion: if(stage in stuck, do: 0, else: turns), report: nil}
        end}
     end
   end
@@ -37,8 +38,8 @@ defmodule Doppelgang.TrainCycleTest do
         say: fn _ -> :ok end,
         testbed: fn _, _, _ -> :ok end,
         clock: fn -> :atomics.get(ctx.clock, 1) end,
-        stages: stages(ctx, Keyword.take(opts, [:cost, :failing]))
-      ] ++ Keyword.drop(opts, [:cost, :failing])
+        stages: stages(ctx, Keyword.take(opts, [:cost, :failing, :stuck]))
+      ] ++ Keyword.put_new(Keyword.drop(opts, [:cost, :failing, :stuck]), :fixed_budgets, true)
     )
   end
 
@@ -151,6 +152,84 @@ defmodule Doppelgang.TrainCycleTest do
     assert File.read!(Path.join([ctx.dir, "build", "champion", "value.etf"])) == "new"
   end
 
+  defp hours(ctx, stage), do: for({^stage, o} <- calls(ctx), do: o[:hours])
+
+  defp ramp(ctx, opts),
+    do:
+      run(ctx, opts ++ [fixed_budgets: false] ++ if(opts[:hours], do: [], else: [hours: 1000.0]))
+
+  test "default ramp: bases are a quarter of the fixed budgets, growing x1.5 to a 4x cap", ctx do
+    ramp(ctx, cycles: 8, cost: 1)
+    close = fn a, b -> Enum.zip(a, b) |> Enum.all?(fn {x, y} -> abs(x - y) < 1.0e-9 end) end
+    # every stage promotes every turn, so it keeps its first budget
+    assert close.(hours(ctx, :identify), List.duplicate(0.125, 8))
+    assert close.(hours(ctx, :play), List.duplicate(0.5, 8))
+  end
+
+  test "a stage that stalls two turns gets x1.5 within the cap; a promotion keeps the budget",
+       ctx do
+    ramp(ctx, cycles: 7, cost: 1, stuck: [:draft], ramp_growth: 1.0, ramp_cap: 1.2)
+    h = hours(ctx, :draft)
+    # base 0.25; turns 1-2 ramp, then x1.5 each stalled turn, capped at 1.2 x 1.0
+    assert Enum.take(h, 2) == [0.25, 0.25]
+    assert_in_delta Enum.at(h, 2), 0.375, 1.0e-9
+    assert_in_delta Enum.at(h, 3), 0.5625, 1.0e-9
+    assert List.last(h) == 1.2
+    summary = File.read!(Path.join(ctx.dir, "summary.txt"))
+    assert summary =~ "cycle 3: draft stage"
+    assert summary =~ ": boost)"
+    assert summary =~ ": ramp)"
+  end
+
+  test "the ramp grows with the cycle for a stage that has not promoted yet but is not stalled",
+       ctx do
+    ramp(ctx, cycles: 3, cost: 1, stuck: [:build])
+    h = hours(ctx, :build)
+    # base 0.125; turn 2 has one idle turn only: ramp x1.5; turn 3 has two: boost on the ramp
+    assert_in_delta Enum.at(h, 1), 0.1875, 1.0e-9
+    assert_in_delta Enum.at(h, 2), 0.28125 * 1.5, 1.0e-9
+  end
+
+  test "the early cycles play less self-play volume, never below the floor", ctx do
+    ramp(ctx, cycles: 3, cost: 1)
+    pods = for {:draft, o} <- calls(ctx), do: o[:pods]
+    games = for {:play, o} <- calls(ctx), do: o[:games]
+    assert pods == [12, 18, 24]
+    assert games == [1500, 2250, 3000]
+  end
+
+  test "explicit pods and games are left alone, and fixed budgets keep today's volume", ctx do
+    ramp(ctx, cycles: 1, cost: 1, loop: [pods: 7], play: [games: 40])
+    [{:draft, d}] = Enum.filter(calls(ctx), &(elem(&1, 0) == :draft))
+    assert d[:pods] == 7
+    [{:play, p}] = Enum.filter(calls(ctx), &(elem(&1, 0) == :play))
+    assert p[:games] == 40
+  end
+
+  test "fixed budgets are today's: no scaling, the *_hours options verbatim", ctx do
+    run(ctx, cycles: 2, hours: 100.0, cost: 1)
+    assert hours(ctx, :identify) == [0.5, 0.5]
+    assert hours(ctx, :play) == [2.0, 2.0]
+    [{:draft, d} | _] = calls(ctx) |> Enum.filter(&(elem(&1, 0) == :draft))
+    assert d[:pods] == 24
+    assert File.read!(Path.join(ctx.dir, "summary.txt")) =~ ": fixed)"
+  end
+
+  test "resume keeps the schedule state", ctx do
+    # three turns of cycle 1 then stop at the deadline; build is stuck
+    ramp(ctx, hours: 3.5 / 3600, cost: 1, stuck: [:identify])
+    saved = File.read!(Path.join(ctx.dir, "cycle.etf")) |> :erlang.binary_to_term()
+    assert saved.sched[:identify].idle == 1
+    assert saved.sched[:draft].promoted
+
+    :atomics.put(ctx.clock, 1, 0)
+    ramp(ctx, hours: 1000.0, cycles: 3, cost: 1, stuck: [:identify])
+    h = hours(ctx, :identify)
+    # (stuck test stub counts calls across both runs: idle carried over from the first run)
+    assert length(h) == 3
+    assert_in_delta Enum.at(h, 2), 0.125 * 2.25 * 1.5, 1.0e-9
+  end
+
   test "the mix task maps its options to a cycle or a single stage" do
     o = Mix.Tasks.Doppelgang.Train.cycle_opts(cycle: true, hours: 3.0, play_pairs: 4, pods: 2)
     assert o[:loop] == [pods: 2]
@@ -158,6 +237,10 @@ defmodule Doppelgang.TrainCycleTest do
 
     o = Mix.Tasks.Doppelgang.Train.cycle_opts(stage: "build", hours: 2.0)
     assert o[:stages_to_run] == [:build] and o[:build_hours] == 2.0 and o[:cycles] == 1
+    assert o[:fixed_budgets]
+
+    o = Mix.Tasks.Doppelgang.Train.cycle_opts(cycle: true, fixed_budgets: true, ramp_growth: 2.0)
+    assert o[:fixed_budgets] and o[:ramp_growth] == 2.0
 
     o = Mix.Tasks.Doppelgang.Train.cycle_opts(stage: "identify", hours: 0.5)
     assert o[:stages_to_run] == [:identify] and o[:identify_hours] == 0.5
