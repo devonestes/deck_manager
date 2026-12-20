@@ -198,7 +198,11 @@ defmodule Doppelgang.Trophy do
   `candidate` against `reference` (agent options) on `pairs` pairs of eval trophy decks:
   `%{mean:, low:, high:, pairs:, tally:}` (the interval is 95%, across pairs).
   """
-  def mirror(decks, candidate, reference, pairs, opts \\ []) do
+  def mirror(decks, candidate, reference, pairs, opts \\ [])
+
+  def mirror(%{trophy: %{eval: []}}, _candidate, _reference, _pairs, _opts), do: no_decks(:mirror)
+
+  def mirror(decks, candidate, reference, pairs, opts) do
     eval = decks.trophy.eval
     seed = Keyword.get(opts, :seed, 1)
 
@@ -224,7 +228,12 @@ defmodule Doppelgang.Trophy do
   The same agent (`agent` options) on both sides, an eval trophy deck against an eval 0-2-win
   deck, `pairs` pairs: the trophy decks' result as for `mirror/5`.
   """
-  def gap(decks, agent, pairs, opts \\ []) do
+  def gap(decks, agent, pairs, opts \\ [])
+
+  def gap(%{trophy: %{eval: []}}, _agent, _pairs, _opts), do: no_decks(:gap)
+  def gap(%{low: %{eval: []}}, _agent, _pairs, _opts), do: no_decks(:gap)
+
+  def gap(decks, agent, pairs, opts) do
     seed = Keyword.get(opts, :seed, 1)
 
     jobs =
@@ -285,10 +294,26 @@ defmodule Doppelgang.Trophy do
 
   defp pct(x), do: "#{Float.round(100 * x, 1)}%"
 
+  # An evaluation with no decks to play can't say anything: no pairs, an interval spanning
+  # everything, so nothing is promoted and nothing is ruled out.
+  defp no_decks(what) do
+    require Logger
+    Logger.warning("Trophy.#{what}: no evaluation decks, nothing played")
+    %{mean: 0.5, low: 0.0, high: 1.0, pairs: 0, tally: %{}}
+  end
+
+  # Two different decks, or the one there is against itself.
   defp two(list, rng) do
     {a, rng} = pick(list, rng)
-    {b, _} = pick(List.delete(list, a), rng)
-    {a, b}
+
+    case List.delete(list, a) do
+      [] ->
+        {a, a}
+
+      rest ->
+        {b, _} = pick(rest, rng)
+        {a, b}
+    end
   end
 
   defp pick(list, rng) do
