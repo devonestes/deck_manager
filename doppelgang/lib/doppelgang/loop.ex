@@ -20,6 +20,7 @@ defmodule Doppelgang.Loop do
   @max_block 24
   @repeats 3
   @offer_limit 20
+  @max_permanents 300
   @iterations [0, 1, 2, 3, 5, 10, 25, 50, 100, 250]
 
   @id_first [
@@ -170,6 +171,10 @@ defmodule Doppelgang.Loop do
 
   defp replay(%State{result: result} = state, _block, _step) when result != nil,
     do: {:halt, state}
+
+  defp replay(%State{battlefield: battlefield} = state, _block, _step)
+       when length(battlefield) > @max_permanents,
+       do: {:halt, state}
 
   defp replay(state, [{player, sig} | rest], step) do
     with %{player: ^player, options: options} <- Rules.decision(state),
