@@ -5295,6 +5295,9 @@ defmodule Doppelgang.Resolution do
 
   defp choosable(hand, :nonland), do: Enum.reject(hand, &Card.land?(&1.card))
 
+  defp choosable(hand, {kind, {:max_mana_value, n}}),
+    do: Enum.filter(choosable(hand, kind), &(Card.mana_value(&1.card) <= n))
+
   # Discarding moves a card from its owner's hand to their graveyard.
   defp sacrificeable(s, p, kind) do
     for o <- s.battlefield, o.controller == p, sacrificeable?(s, o, kind), do: o

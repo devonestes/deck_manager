@@ -297,4 +297,23 @@ defmodule Doppelgang.OrnithoptersW2Test do
       assert length(State.hand(s, first)) == hand - 1 + 2 + 2
     end
   end
+
+  describe "choosing a card with a mana value limit" do
+    test "Inquisition of Kozilek offers only nonland cards of mana value 3 or less" do
+      {s, first, second} = start()
+      s = lands(s, first, "Swamp", 1)
+      {cheap, s} = give(s, second, "Grizzly Bears")
+      {dear, s} = give(s, second, "Colossal Dreadmaw")
+      {land, s} = give(s, second, "Forest")
+      {inquisition, s} = give(s, first, "Inquisition of Kozilek")
+      s = s |> main(first) |> act!({:cast, inquisition})
+      s = if decision(s).kind == :target, do: act!(s, {:target, {:player, second}}), else: s
+      s = s |> pay() |> resolve()
+      assert %{kind: :choose_from_hand, options: options} = decision(s)
+      assert options == [{:choose, cheap}]
+      refute {:choose, dear} in options or {:choose, land} in options
+      s = act!(s, {:choose, cheap})
+      assert "Grizzly Bears" in graveyard(s, second)
+    end
+  end
 end

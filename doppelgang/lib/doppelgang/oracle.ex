@@ -3825,8 +3825,11 @@ defmodule Doppelgang.Oracle do
   # what that player does with it: `{:choose_from_hand, player, kind, :discard | :exile}`.
   defp sentences(["you " <> choose = sentence, follow | rest], ctx)
        when binary_part(choose, 0, 6) in ["choose", "may ch"] do
-    with [_, may, kinds] <-
-           Regex.run(~r/^(may )?choose an? ((?:non\w+(?:, )?)+) card from it$/, choose),
+    with [_, may, kinds | limit] <-
+           Regex.run(
+             ~r/^(may )?choose an? ((?:non\w+(?:, )?)+) card from it(?: with mana value (\d+) or less)?$/,
+             choose
+           ),
          [_, verb | then] <-
            Regex.run(
              ~r/^(?:if you do, )?(?:that player )?(discards|exiles|exile) that card(?:, then (.+))?$/,
@@ -3835,6 +3838,13 @@ defmodule Doppelgang.Oracle do
          true <- may == "" == not String.starts_with?(follow, "if you do, ") do
       known_kinds = %{"noncreature, nonland" => :noncreature_nonland, "nonland" => :nonland}
       kind = known(known_kinds, kinds, "card kind")
+
+      kind =
+        case limit do
+          [n] -> {kind, {:max_mana_value, String.to_integer(n)}}
+          [] -> kind
+        end
+
       action = if verb == "discards", do: :discard, else: :exile
       choice = {:choose_from_hand, ctx.player, kind, action}
       inner = sentences(Enum.map(then, &("that player " <> &1)), %{ctx | effects: []})

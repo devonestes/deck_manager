@@ -226,7 +226,7 @@ defmodule Doppelgang.Card do
       unless the spell's controller pays the cost (118.12)
     * `{:reveal_hand, target}`: that player reveals their hand
     * `{:choose_from_hand, target, kind, action}` (`:noncreature_nonland` or
-      `:nonland`; `:discard` or `:exile`): the spell's controller chooses such a
+      `:nonland`, or either with `{kind, {:max_mana_value, n}}`; `:discard` or `:exile`): the spell's controller chooses such a
       card from that player's hand, and they discard or exile it
     * `{:discard, n, who}`: that player discards `n` cards of their choice (701.9),
       or as many as they choose between `min` and `max` for `n` `{min, max}`
