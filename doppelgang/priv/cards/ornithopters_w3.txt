@@ -33,3 +33,13 @@ Target permanent gains hexproof and indestructible until end of turn. If it's an
 Dreadmaw's Ire {R}
 Instant
 Until end of turn, target attacking creature gets +2/+2 and gains trample and "Whenever this creature deals combat damage to a player, destroy target artifact that player controls."
+
+
+Legion Leadership {1}{R/W}
+Instant
+Until end of turn, double target creature's power and it gains first strike.
+//
+Legion Stronghold
+Land
+This land enters tapped.
+{T}: Add {R} or {W}.

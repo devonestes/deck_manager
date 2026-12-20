@@ -198,8 +198,8 @@ defmodule Doppelgang.Oracle.Effect do
   ## Effects
 
   defp effect([{:word, "until"}, {:word, "end"}, {:word, "of"}, {:word, "turn"}, :comma | rest]) do
-    with {:ok, %{duration: nil} = effect, rest} <- subject_effect(rest),
-         true <- effect.verb in [:get, :gain] do
+    with {:ok, %{duration: nil} = effect, rest} <- prefixed_effect(rest),
+         true <- effect.verb in [:get, :gain, :double_power] do
       {:ok, %{effect | duration: :end_of_turn}, rest}
     else
       _ -> :error
@@ -358,8 +358,17 @@ defmodule Doppelgang.Oracle.Effect do
        ]) do
     with {:ok, object, []} <- Object.parse([{:word, "target"}, {:type, :creature}]),
          {:ok, effect, rest} <-
-           until_end_of_turn(%__MODULE__{verb: :double_power, object: object}, rest),
-         do: {:ok, effect, rest}
+           until_end_of_turn(%__MODULE__{verb: :double_power, object: object}, rest) do
+      case rest do
+        # "... and it gains first strike": the same creature.
+        [{:word, "and"}, {:word, "it"}, {:word, gain} | more] when gain in ["gain", "gains"] ->
+          with {:ok, keywords, more} <- keywords(more, []),
+               do: {:ok, %{effect | keywords: keywords}, more}
+
+        _ ->
+          {:ok, effect, rest}
+      end
+    end
   end
 
   # 701.10e: "double the number of +1/+1 counters on those creatures".
@@ -431,6 +440,9 @@ defmodule Doppelgang.Oracle.Effect do
        do: predicate(nil, tokens)
 
   defp effect(tokens), do: subject_effect(tokens)
+
+  defp prefixed_effect([{:word, "double"} | _] = tokens), do: effect(tokens)
+  defp prefixed_effect(tokens), do: subject_effect(tokens)
 
   defp subject_effect(tokens) do
     with {:ok, subject, rest} <- subject(tokens), do: predicate(subject, rest)

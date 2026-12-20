@@ -6790,13 +6790,17 @@ defmodule Doppelgang.Oracle do
   # 701.10a: doubling a creature's power until end of turn is giving it +X/+0, X its power
   # as it resolves.
   defp verb_effect(
-         %Effect{verb: :double_power, object: object, duration: :end_of_turn},
+         %Effect{verb: :double_power, object: object, duration: :end_of_turn} = effect,
          text,
          ctx
        ) do
     case acted_on(object, ctx, text) do
-      {:ok, i, ctx} when is_integer(i) -> emit(ctx, {:pump, {:amount, {:power, i}}, 0, i})
-      _ -> nil
+      {:ok, i, ctx} when is_integer(i) ->
+        ctx = emit(ctx, {:pump, {:amount, {:power, i}}, 0, i})
+        if effect.keywords == [], do: ctx, else: emit(ctx, {:grant, effect.keywords, i})
+
+      _ ->
+        nil
     end
   end
 

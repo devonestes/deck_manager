@@ -93,4 +93,16 @@ defmodule Doppelgang.OrnithoptersW3Test do
       refute on_battlefield?(s, stone)
     end
   end
+
+  describe "doubling power and granting a keyword" do
+    test "Legion Leadership doubles the target's power and gives it first strike" do
+      {first, s} = setup_state()
+      s = lands(s, first, "Plains", 1)
+      {myr, s} = put(s, first, "Baleful Strix")
+      {leadership, s} = give(s, first, "Legion Leadership")
+      s = s |> main(first) |> cast(leadership, [{:permanent, myr}]) |> resolve()
+      assert pt(s, myr) == {2, 1}
+      assert :first_strike in Characteristics.keywords(s, State.permanent(s, myr))
+    end
+  end
 end
