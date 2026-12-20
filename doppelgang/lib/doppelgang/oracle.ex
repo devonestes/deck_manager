@@ -3394,7 +3394,7 @@ defmodule Doppelgang.Oracle do
     # The costs `Doppelgang.Mana` can pay.
     known? = fn
       c when c in [:tap, :sacrifice, :mill] -> true
-      {kind, _} when kind in [:mana, :put_counter, :remove_counter] -> true
+      {kind, _} when kind in [:mana, :put_counter, :remove_counter, :life, :sacrifice_a, :tap_a] -> true
       _ -> false
     end
 
@@ -3541,6 +3541,14 @@ defmodule Doppelgang.Oracle do
 
   # What a mana ability does besides adding mana.
   defp mana_also("You gain 1 life."), do: %{gain_life: 1}
+
+  # "~ deals 2 damage to you."
+  defp mana_also("~ deals " <> _ = text) do
+    case Regex.run(~r/^~ deals #{@number} damage to you\.$/, text) do
+      [_, n] -> %{damage_self: number(n)}
+      nil -> throw({:unsupported, text})
+    end
+  end
 
   # 106.6: "Spend this mana only to cast an Angel spell", "... to cast a creature spell of the
   # chosen type or activate an ability of a creature source of the chosen type": what the

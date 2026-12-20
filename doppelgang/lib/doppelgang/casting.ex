@@ -1167,6 +1167,16 @@ defmodule Doppelgang.Casting do
   defp cost_choices(costs),
     do: cost_choices_of(costs) ++ for({:life, n} <- costs, do: {:cost, :life, n})
 
+  @doc """
+  The permanents `p` could sacrifice or tap to pay one cost part that is a choice (a mana
+  ability's "Sacrifice a creature", "Tap an untapped creature you control"), by id.
+  """
+  def cost_candidates(s, p, cost, source) do
+    {:cost, kind, _} = choice = choice(cost)
+    true = kind in [:sacrifice, :tap]
+    choosable(s, p, choice, source, nil)
+  end
+
   @doc "Whether `p` has something to sacrifice for each of these costs."
   def can_sacrifice?(s, p, costs, source), do: can_pay?(s, p, costs, source)
 

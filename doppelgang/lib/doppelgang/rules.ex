@@ -182,7 +182,10 @@ defmodule Doppelgang.Rules do
   end
 
   # 605.3a: a player may activate a mana ability whenever they have priority.
-  defp mana_abilities(s, p), do: for({id, i, _} <- Mana.sources(s, p), do: {:activate, id, i})
+  defp mana_abilities(s, p),
+    do:
+      for({id, i, _} <- Mana.sources(s, p), do: {:activate, id, i}) ++
+        Mana.choice_activations(s, p)
 
   @spec apply(State.t(), Decision.action()) :: State.t()
   def apply(%State{pending: {:play_or_draw, p}} = s, choice) do
@@ -465,6 +468,9 @@ defmodule Doppelgang.Rules do
 
   # 605.3: mana abilities resolve immediately and the player keeps priority. While
   # casting a spell, they're how the cost gets paid (601.2g).
+  def apply(%State{priority: p} = s, {:activate, id, index, chosen}),
+    do: s |> Mana.activate(p, id, index, chosen) |> reset_passes()
+
   def apply(%State{priority: p} = s, {:activate, id, index}) do
     object = State.permanent(s, id)
 
