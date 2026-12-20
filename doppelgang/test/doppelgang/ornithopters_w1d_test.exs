@@ -228,4 +228,22 @@ defmodule Doppelgang.OrnithoptersW1dTest do
     s = if s.pending == nil, do: s, else: act!(s, hd(options(s))) |> resolve()
     assert Enum.any?(s.battlefield, &(&1.card.name == "Orcrist, Goblin-cleaver"))
   end
+
+  test "Lotus Bloom is suspended for {0} and cast free when its last time counter goes" do
+    {s, first, _} = ready()
+    {bloom, s} = give(s, first, "Lotus Bloom")
+    assert {:suspend, bloom} in options(s)
+    s = act!(s, {:suspend, bloom})
+    [%{id: exiled, counters: %{time: 3}}] = State.player(s, first).exile
+    s = pass_until(s, at(3, :upkeep)) |> resolve()
+    assert [%{counters: %{time: 2}}] = State.player(s, first).exile
+    s = pass_until(s, at(5, :upkeep)) |> resolve()
+    s = pass_until(s, at(7, :upkeep))
+    s = resolve(s)
+    assert %{kind: :may} = decision(s) |> Map.take([:kind])
+    s = act!(s, hd(options(s)))
+    s = resolve(s)
+    assert Enum.any?(s.battlefield, &(&1.card.name == "Lotus Bloom" and &1.controller == first))
+    refute Enum.any?(State.player(s, first).exile, &(&1.id == exiled))
+  end
 end

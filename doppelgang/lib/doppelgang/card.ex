@@ -402,6 +402,9 @@ defmodule Doppelgang.Card do
     escapes_with: %{},
     retrace: false,
     rebound: false,
+    # 702.62: suspend, `{time_counters, cost}`: exiled from the hand for its cost with that many
+    # time counters, cast free as the last is removed at upkeeps.
+    suspend: nil,
     foretell: nil,
     choose_colour: false,
     choose_type: false,

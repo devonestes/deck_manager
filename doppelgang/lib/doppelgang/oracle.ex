@@ -785,6 +785,11 @@ defmodule Doppelgang.Oracle do
         dig = {:dig, n, nil, {1, 1}, :exile, :bottom_random, :you}
         {add(card, :triggers, [trigger(on("~ enters"), [], [dig])]), spell_text, tokens}
 
+      # 702.62a: suspend N—[cost].
+      match = Regex.run(~r/^Suspend (\d+)—((?:\{[^}]+\})+)$/, line) ->
+        [_, n, cost] = match
+        {Map.put(card, :suspend, {String.to_integer(n), mana_cost(cost)}), spell_text, tokens}
+
       # 702.33a: kicker, an optional additional cost.
       match = Regex.run(~r/^Kicker ((?:\{[^}]+\})+)$/, line) ->
         {Map.put(card, :kicker, mana_cost(Enum.at(match, 1))), spell_text, tokens}

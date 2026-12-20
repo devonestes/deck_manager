@@ -272,7 +272,15 @@ defmodule Doppelgang.Triggers do
         })
       end
 
-    echo ++ rebound
+    # 702.62a: suspend, "at the beginning of your upkeep, if this card is suspended, remove a
+    # time counter from it".
+    suspended =
+      for %{card: %{suspend: {_, _}}, counters: %{time: n}} = o when n > 0 <-
+            State.player(s, s.active).exile do
+        ability(s.active, o.id, o.card, %{when: :suspend, targets: [], effects: [{:suspend_tick}]})
+      end
+
+    echo ++ rebound ++ suspended
   end
 
   # A reflexive ability is about what the ability that made it was about; "when you discard

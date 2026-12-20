@@ -384,6 +384,18 @@ defmodule Doppelgang.Casting do
   paying its mana cost.
   """
   def foretell_options(%State{} = s, p) do
+    # 702.62a: suspend, a special action whenever the card could be cast.
+    suspend =
+      for o <- State.hand(s, p),
+          {_, cost} <- [o.card.suspend],
+          timely?(s, p, o.card),
+          Mana.affordable?(s, p, cost),
+          do: {:suspend, o.id}
+
+    suspend ++ foretell_options_on_turn(s, p)
+  end
+
+  defp foretell_options_on_turn(%State{} = s, p) do
     if s.active == p do
       foretell =
         for o <- State.hand(s, p),
@@ -675,7 +687,8 @@ defmodule Doppelgang.Casting do
   def costs(card, :madness), do: {card.madness, card.additional_costs}
   # "Without paying its mana cost" (601.2f: its mana cost is no cost), as rebound (702.88a),
   # cascade (702.85a) and discover (701.57a) cast it, and a plotted card (702.170d).
-  def costs(card, method) when method in [:free, :plotted], do: {[], card.additional_costs}
+  def costs(card, method) when method in [:free, :plotted, :suspended],
+    do: {[], card.additional_costs}
 
   def costs(card, kind) do
     %{cost: cost} = Enum.find(card.alternative_costs, &(&1.kind == kind))
@@ -760,9 +773,44 @@ defmodule Doppelgang.Casting do
   def start_foretell(%State{priority: p} = s, id, :foretell),
     do: %{s | pending: {:foretelling, p, id, [2], :foretell}}
 
+  def start_foretell(%State{priority: p} = s, id, :suspend) do
+    {_, cost} = Enum.find(State.hand(s, p), &(&1.id == id)).card.suspend
+    pay_foretell(%{s | pending: {:foretelling, p, id, cost, :suspend}})
+  end
+
   def start_foretell(%State{priority: p} = s, id, :plot) do
     card = Enum.find(State.hand(s, p), &(&1.id == id)).card
     %{s | pending: {:foretelling, p, id, card.plot, :plot}}
+  end
+
+  # Once its cost is paid ({0} is nothing to pay, 118.5), the card is exiled.
+  defp pay_foretell(%State{pending: {:foretelling, p, id, cost, action}} = s) do
+    if Enum.reject(cost, &(&1 == 0)) == [] do
+      {card, s} = State.move(%{s | pending: nil}, p, :hand, id, :exile)
+
+      # 702.62a: suspended with that many time counters, and not cast by permission.
+      s =
+        case action do
+          :suspend ->
+            {n, _} = card.card.suspend
+            State.update_card(s, card.id, &%{&1 | counters: %{time: n}})
+
+          _ ->
+            State.may_cast(
+              s,
+              p,
+              card.id,
+              {if(action == :foretell, do: :foretold, else: :plotted), s.turn}
+            )
+        end
+
+      s
+      |> State.event({action, p, card.id})
+      |> Map.put(:passed, MapSet.new())
+      |> Turn.give_priority(p)
+    else
+      s
+    end
   end
 
   ## Decisions
@@ -1548,19 +1596,7 @@ defmodule Doppelgang.Casting do
   def apply(%State{pending: {:foretelling, p, id, cost, action}} = s, {:pay, colour}) do
     {pool, cost} = Mana.pay(State.player(s, p).mana, cost, colour)
     s = s |> State.update_player(p, &%{&1 | mana: pool}) |> State.event({:pay, p, colour})
-
-    if cost == [] do
-      {card, s} = State.move(%{s | pending: nil}, p, :hand, id, :exile)
-      method = if action == :foretell, do: :foretold, else: :plotted
-
-      s
-      |> State.may_cast(p, card.id, {method, s.turn})
-      |> State.event({action, p, card.id})
-      |> Map.put(:passed, MapSet.new())
-      |> Turn.give_priority(p)
-    else
-      %{s | pending: {:foretelling, p, id, cost, action}}
-    end
+    pay_foretell(%{s | pending: {:foretelling, p, id, cost, action}})
   end
 
   def apply(%State{pending: {:announcing, p, id, {mana, costs}, [step | rest]}} = s, choice) do

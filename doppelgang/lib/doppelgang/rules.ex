@@ -409,6 +409,7 @@ defmodule Doppelgang.Rules do
   def apply(%State{} = s, {:cast_with, id, method}), do: Casting.start_with(s, id, method)
   def apply(%State{} = s, {:foretell, id}), do: Casting.start_foretell(s, id, :foretell)
   def apply(%State{} = s, {:plot, id}), do: Casting.start_foretell(s, id, :plot)
+  def apply(%State{} = s, {:suspend, id}), do: Casting.start_foretell(s, id, :suspend)
 
   def apply(%State{} = s, {:activate_in_graveyard, id, i}),
     do: Activation.start_in_graveyard(s, id, i)

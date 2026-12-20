@@ -182,6 +182,12 @@ defmodule Doppelgang.Resolution do
             s
           end
 
+        # 702.62a: a creature cast from suspend has haste: it isn't summoning sick.
+        s =
+          if spell.cast_with == :suspended and Card.creature?(object.card),
+            do: State.update_permanent(s, object.id, &%{&1 | summoning_sick: false}),
+            else: s
+
         # Sneak: it enters tapped and attacking (506.3: it wasn't declared as an attacker).
         s =
           if spell.cast_with == :sneak,
@@ -1794,7 +1800,7 @@ defmodule Doppelgang.Resolution do
 
   # How the card is cast: `:free` without paying its mana cost, `:madness` for its madness
   # cost (702.35a), otherwise for its mana cost.
-  defp cast_method(pay) when pay in [:free, :madness], do: pay
+  defp cast_method(pay) when pay in [:free, :madness, :suspended], do: pay
   defp cast_method(_pay), do: :by_effect
 
   # The card `{:cast_card, which, pay}` casts, if its controller could cast it so now.
@@ -2680,6 +2686,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:copy_spell, _id, _n}), do: nil
   defp target_index({:return_to_battlefield, i}), do: i
   defp target_index({:rebound}), do: nil
+  defp target_index({:suspend_tick}), do: nil
   defp target_index({:echo, _cost}), do: :source
   defp target_index({:ninjutsu}), do: nil
   defp target_index({:cast_card, i, _pay}) when is_integer(i), do: i
@@ -4417,6 +4424,26 @@ defmodule Doppelgang.Resolution do
       %{may_cast: {:rebound, _}} ->
         s = State.may_cast(s, p, id, nil)
         {:choice, {:may, p, [{:cast_card, {:card, id}, :free}], [], []}, s}
+
+      _ ->
+        s
+    end
+  end
+
+  # 702.62a: a time counter off the suspended card; with the last gone, its owner may cast it
+  # without paying its mana cost (it has haste if it's a creature).
+  defp apply_effect(s, {:suspend_tick}, spell, nil) do
+    p = spell.controller
+    id = spell.ability.source
+
+    case Enum.find(State.player(s, p).exile, &(&1.id == id)) do
+      %{counters: %{time: n}} when n > 0 ->
+        s = State.update_card(s, id, &%{&1 | counters: if(n > 1, do: %{time: n - 1}, else: %{})})
+        s = State.event(s, {:remove_counters, id, :time, 1})
+
+        if n > 1,
+          do: s,
+          else: {:choice, {:may, p, [{:cast_card, {:card, id}, :suspended}], [], []}, s}
 
       _ ->
         s
