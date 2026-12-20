@@ -4816,7 +4816,15 @@ defmodule Doppelgang.Resolution do
 
     case s.exiled_by do
       %{^source => %{cards: [card | _]}} -> card
-      _ -> nil
+      # A spell has no source to link what it exiled to: the card exiled last.
+      _ when spell.ability == nil ->
+        Enum.find_value(s.events, fn
+          {:exiled_card, owner, id} -> {owner, id}
+          _ -> nil
+        end)
+
+      _ ->
+        nil
     end
   end
 

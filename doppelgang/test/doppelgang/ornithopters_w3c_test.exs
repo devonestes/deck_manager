@@ -97,4 +97,17 @@ defmodule Doppelgang.OrnithoptersW3cTest do
       refute :hexproof in Characteristics.keywords(s, State.permanent(s, plain))
     end
   end
+
+  describe "an amount from the permanent a spell exiled" do
+    test "Ruinous Intrusion puts counters equal to the mana value of the artifact it exiled" do
+      {s, first, second} = start()
+      s = lands(s, first, "Forest", 4)
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {stone, s} = put(s, second, "Mind Stone")
+      {spell, s} = give(s, first, "Ruinous Intrusion")
+      s = s |> main(first) |> cast(spell, [{:permanent, stone}, {:permanent, bears}]) |> settle()
+      refute on_battlefield?(s, stone)
+      assert pt(s, bears) == {4, 4}
+    end
+  end
 end

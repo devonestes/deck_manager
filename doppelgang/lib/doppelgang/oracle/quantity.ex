@@ -13,7 +13,8 @@ defmodule Doppelgang.Oracle.Quantity do
                 | "your devotion to" colour
                 | ("~'s" | "its") "power" | "that creature's power" | "its toughness"
                 | "its mana value" | "the total mana value of those cards" (just milled)
-                | "the mana value of the exiled card" | "that card's mana value"
+                | "the mana value of the exiled card"
+                | "the mana value of the permanent exiled this way" | "that card's mana value"
                 | "the number of" count
       each     := "for each" count
       count    := [counter] counter(s) "on ~"
@@ -202,6 +203,20 @@ defmodule Doppelgang.Oracle.Quantity do
         {:word, "the"},
         {:word, "exiled"},
         {:noun, :card} | rest
+      ]),
+      do: {:ok, :exiled_mana_value, rest}
+
+  # "The mana value of the permanent exiled this way": the permanent the spell exiled.
+  def parse([
+        {:word, "the"},
+        {:word, "mana"},
+        {:word, "value"},
+        {:word, "of"},
+        {:word, "the"},
+        {:noun, :permanent},
+        {:word, "exiled"},
+        {:word, "this"},
+        {:word, "way"} | rest
       ]),
       do: {:ok, :exiled_mana_value, rest}
 
