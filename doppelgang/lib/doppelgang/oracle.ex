@@ -2532,7 +2532,10 @@ defmodule Doppelgang.Oracle do
   defp per_permanent({:creature, filters}, text),
     do: per_permanent({:permanent, [{:types, [:creature]} | filters]}, text)
 
-  defp per_permanent({:permanent, [{:types, [type]} | filters]}, text) do
+  # One type, or any of several ("for each artifact and/or enchantment you control").
+  defp per_permanent({:permanent, [{:types, types} | filters]}, text) do
+    type = if match?([_], types), do: hd(types), else: types
+
     case filters do
       [{:controller, :you}] -> {type, :all}
       [:another, {:controller, :you}] -> {type, :other}

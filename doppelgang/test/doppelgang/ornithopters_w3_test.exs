@@ -34,4 +34,22 @@ defmodule Doppelgang.OrnithoptersW3Test do
       assert pt(s, bears) == {2 + held, 2}
     end
   end
+
+  describe "an Aura that counts permanents of either of two types" do
+    test "All That Glitters counts itself and the artifacts you control, not creatures" do
+      {s, first, _} = start()
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {_, s} = put(s, first, "All That Glitters", attached_to: bears)
+      assert pt(s, bears) == {3, 3}
+      {_, s} = put(s, first, "Mind Stone")
+      assert pt(s, bears) == {4, 4}
+    end
+
+    test "Strength of the Harvest counts creatures and enchantments" do
+      {s, first, _} = start()
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {_, s} = put(s, first, "Strength of the Harvest", attached_to: bears)
+      assert pt(s, bears) == {4, 4}
+    end
+  end
 end

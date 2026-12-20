@@ -540,6 +540,7 @@ defmodule Doppelgang.Characteristics do
 
   # "For each Forest you control" is a subtype, "for each artifact" a card type.
   defp per_kind?(card, {:subtype, subtype}), do: subtype in card.subtypes
+  defp per_kind?(card, types) when is_list(types), do: Enum.any?(types, &(&1 in card.types))
   defp per_kind?(card, type), do: type in card.types
 
   # The static abilities of `a` that apply to `o`: an Aura's or Equipment's on what it's

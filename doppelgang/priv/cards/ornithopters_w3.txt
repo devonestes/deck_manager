@@ -7,3 +7,19 @@ Pyretic Charge {4}{R}
 Sorcery
 Discard your hand, then draw four cards. For each card discarded this way, creatures you control get +1/+0 until end of turn.
 Plot {3}{R} (You may pay {3}{R} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+
+All That Glitters {1}{W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +1/+1 for each artifact and/or enchantment you control.
+
+Strength of the Harvest {2}{G/W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +1/+1 for each creature and/or enchantment you control.
+//
+Haven of the Harvest
+Land
+This land enters tapped.
+{T}: Add {G} or {W}.
