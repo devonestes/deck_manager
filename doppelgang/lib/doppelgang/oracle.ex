@@ -4212,6 +4212,17 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # "Choose a creature type. Draw a card for each permanent you control of that type.": the
+  # type is chosen as it resolves, and stands for `:chosen` in the effect after it.
+  defp sentences(["choose a creature type", follow | rest], ctx) do
+    inner = sentences([follow], %{ctx | effects: []})
+
+    case inner.effects do
+      [effect] -> sentences(rest, %{inner | effects: ctx.effects ++ [{:choose_kind, :creature_type, effect}]})
+      _ -> throw({:unsupported, follow})
+    end
+  end
+
   # "Choose creature or land. Reveal the top four cards of your library. Put all cards of
   # the chosen type revealed this way into your hand and the rest into your graveyard."
   # "Choose land or nonland. Reveal cards from the top of your library until you reveal a

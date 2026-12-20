@@ -481,7 +481,7 @@ defmodule Doppelgang.Rules do
   end
 
   # What `p` can see: the battlefield, graveyards, and their own hand and library.
-  defp creature_types(s, p) do
+  def creature_types(s, p) do
     visible =
       s.battlefield ++
         Enum.flat_map(s.order, &State.player(s, &1).graveyard) ++

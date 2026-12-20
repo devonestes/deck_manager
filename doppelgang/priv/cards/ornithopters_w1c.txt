@@ -1,0 +1,10 @@
+Harmonized Crescendo {4}{U}{U}
+Instant
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Choose a creature type. Draw a card for each permanent you control of that type.
+
+Orcrist, Goblin-cleaver {3}
+Legendary Artifact — Equipment
+Equipped creature gets +2/+2 and has trample.
+Whenever equipped creature deals combat damage to a player, choose a creature type. Create a Treasure token for each creature you control of that type.
+Equip {3}

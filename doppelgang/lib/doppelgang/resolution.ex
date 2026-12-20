@@ -456,6 +456,13 @@ defmodule Doppelgang.Resolution do
     %Decision{player: p, kind: :ring_bearer, options: options}
   end
 
+  def decision(%State{pending: {:resolving, _id, {:choose_kind, p, :creature_type, _}, _}} = s),
+    do: %Decision{
+      player: p,
+      kind: :choose_kind,
+      options: for(t <- Doppelgang.Rules.creature_types(s, p), do: {:choose, t})
+    }
+
   def decision(%State{pending: {:resolving, _id, {:choose_kind, p, kinds, _}, _}}),
     do: %Decision{player: p, kind: :choose_kind, options: for(k <- kinds, do: {:choose, k})}
 
@@ -1093,15 +1100,9 @@ defmodule Doppelgang.Resolution do
       ) do
     spell = Enum.find(s.stack, &(&1.id == id))
 
-    then =
-      then
-      |> Tuple.to_list()
-      |> Enum.map(&if(&1 == :chosen, do: kind, else: &1))
-      |> List.to_tuple()
-
     %{s | pending: nil}
     |> State.event({:choose_kind, p, kind})
-    |> run(spell, [then | rest])
+    |> run(spell, [chosen(then, kind) | rest])
   end
 
   # 702.140c-d: the mutating spell's card goes over or under the permanent, which mutates.
@@ -1911,6 +1912,8 @@ defmodule Doppelgang.Resolution do
   defp amounts(s, spell, {:amount, amount}), do: amount(s, spell, amount)
   # A delayed triggered ability's amounts are worked out when it resolves.
   defp amounts(_s, _spell, {:delayed, _trigger, _what} = effect), do: effect
+  # What follows a choice is worked out once the choice is made.
+  defp amounts(_s, _spell, {:choose_kind, _kinds, _then} = effect), do: effect
   defp amounts(s, spell, {:minus, amount}), do: -amounts(s, spell, amount)
 
   defp amounts(s, spell, tuple) when is_tuple(tuple),
@@ -3576,6 +3579,12 @@ defmodule Doppelgang.Resolution do
     if Enum.any?(s.battlefield, &(&1.controller == p and Characteristics.creature?(s, &1))),
       do: {:choice, {:ring_bearer, p}, s},
       else: s
+  end
+
+  defp apply_effect(s, {:choose_kind, :creature_type, then}, _spell, {:player, p}) do
+    if Doppelgang.Rules.creature_types(s, p) == [],
+      do: s,
+      else: {:choice, {:choose_kind, p, :creature_type, then}}
   end
 
   defp apply_effect(_s, {:choose_kind, kinds, then}, _spell, {:player, p}),

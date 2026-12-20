@@ -625,6 +625,11 @@ defmodule Doppelgang.Oracle.Object do
   defp qualifier([{:word, "of"}, {:word, "the"}, {:word, "chosen"}, {:word, "color"} | rest]),
     do: {:chosen_colour, rest}
 
+  # "Draw a card for each permanent you control of that type": the type chosen as the
+  # effect resolves (`:chosen` stands for it, as for the choose-a-kind effect).
+  defp qualifier([{:word, "of"}, {:word, "that"}, {:word, "type"} | rest]),
+    do: {{:subtypes, [:chosen]}, rest}
+
   # "Target Equipment attached to that creature": the target before it (`Doppelgang.Target`).
   defp qualifier([{:word, "attached"}, {:word, "to"}, {:word, "that"}, {:type, :creature} | rest]),
     do: {:attached_to_it, rest}
