@@ -105,6 +105,9 @@ defmodule Doppelgang.Card do
   flash (601.3e, 702.8d), each `{:type, type}`, `{:subtype, subtype}` or
   `{:coloured, colour, type}` ("green creature spells") or `:any` ("spells").
 
+  `cast_only` limits when it may be cast (601.3): `{:before, step}` ("Cast this spell only
+  before the combat damage step", before the first combat damage step), `{:during, step}`.
+
   `free_casts` lists the zones its controller may cast spells from without paying
   their mana costs (118.9, 601.2f), `[:hand]` for "you may cast spells from your hand
   without paying their mana costs" (`{:cast_with, card_id, :free}`).
@@ -201,7 +204,7 @@ defmodule Doppelgang.Card do
   `{:yours, :modified}`; "creatures you control", "other artifact creatures
   you control", "other tapped creatures you control" and "other Wolves and
   Werewolves you control" `{:your_creatures, filters}`, filters being
-  `:another`, `:tapped`, `:untapped`, `{:type, type}`, `{:with, keyword}`
+  `:another`, `:tapped`, `:untapped`, `:attacking`, `{:type, type}`, `{:with, keyword}`
   (printed keywords) and `{:subtypes, subtypes}`; "creatures your opponents control" `{:their_creatures,
   filters}`; "creatures", whoever controls them, `{:all_creatures, filters}`. `cant_have`: keywords the affected objects can't have or gain
   ("lose trample and can't have or gain trample"). The condition
@@ -466,6 +469,7 @@ defmodule Doppelgang.Card do
     retyped: false,
     replacements: [],
     flash_for: [],
+    cast_only: nil,
     player_has: [],
     graveyard_to_library: false,
     free_casts: [],

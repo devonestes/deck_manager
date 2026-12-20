@@ -749,6 +749,29 @@ defmodule Doppelgang.Oracle.Effect do
        when subject != nil,
        do: {:ok, %__MODULE__{verb: :shield, subject: subject, duration: :end_of_turn}, rest}
 
+  # 702.3b: "can attack this turn as though it didn't have defender".
+  defp predicate(subject, [
+         {:word, "can"},
+         {:word, "attack"},
+         {:word, "this"},
+         {:word, "turn"},
+         {:word, "as"},
+         {:word, "though"},
+         {:word, "it"},
+         {:word, "didn't"},
+         {:word, "have"},
+         {:keyword, :defender} | rest
+       ])
+       when subject != nil,
+       do:
+         {:ok,
+          %__MODULE__{
+            verb: :gain,
+            subject: subject,
+            keywords: [:attacks_despite_defender],
+            duration: :end_of_turn
+          }, rest}
+
   # Restrictions this turn, kept with its keywords (`Doppelgang.Combat`).
   defp predicate(subject, [{:word, "can't"} | rest]) when subject != nil do
     with {:ok, restrictions, rest} <- restrictions(rest),
@@ -891,6 +914,18 @@ defmodule Doppelgang.Oracle.Effect do
 
   defp for_each(effect, rest), do: {:ok, effect, rest}
 
+  # "Draw cards equal to the greatest power among creatures you control": the amount a quantity.
+  defp player_predicate(
+         subject,
+         verb,
+         [{:plural, {:noun, :card}}, {:word, "equal"}, {:word, "to"} | rest]
+       )
+       when is_map_key(@card_verbs, verb) do
+    with {:ok, q, rest} <- Quantity.parse(rest) do
+      {:ok, %__MODULE__{verb: @card_verbs[verb], subject: subject, amount: {:quantity, q}}, rest}
+    end
+  end
+
   defp player_predicate(subject, verb, rest) when is_map_key(@card_verbs, verb) do
     effect = %__MODULE__{verb: @card_verbs[verb], subject: subject}
 
@@ -1015,6 +1050,17 @@ defmodule Doppelgang.Oracle.Effect do
         {:word, "library"} | rest
       ] ->
         {:ok, %__MODULE__{verb: :top_or_bottom, object: object}, rest}
+
+      # 701.24: "the owner of target artifact an opponent controls shuffles it into their
+      # library".
+      [
+        {:word, "shuffles"},
+        {:word, "it"},
+        {:word, "into"},
+        {:word, "their"},
+        {:word, "library"} | rest
+      ] ->
+        {:ok, %__MODULE__{verb: :shuffle_into_library, object: [object]}, rest}
 
       _ ->
         :error
@@ -1417,6 +1463,9 @@ defmodule Doppelgang.Oracle.Effect do
          1
        ),
        do: {:ok, rest}
+
+  defp into_libraries([{:word, "into"}, {:word, "your"}, {:word, "library"} | rest], _n),
+    do: {:ok, rest}
 
   defp into_libraries(
          [{:word, "into"}, {:word, "their"}, {:word, "owners'"}, {:word, "libraries"} | rest],

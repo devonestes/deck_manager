@@ -57,6 +57,8 @@ defmodule Doppelgang.Condition do
     * `:cast_in_your_main_phase`: the spell was cast during its controller's
       main phase (the object is the spell)
     * `{:opponent_lost_life_at_least, n}`: an opponent lost n or more life this turn
+    * `{:source_is, state}`: the source is `:tapped`, `:untapped`, `:saddled`, or `:attacked`
+      (it attacked this turn)
     * `{:not, condition}`, `{:any_of, conditions}` (one of them holds)
 
   What happened "this turn" is read from the game's events since the turn
@@ -282,6 +284,13 @@ defmodule Doppelgang.Condition do
   def holds?(_game, {:source_is, :tapped}, _player, %Doppelgang.Object{} = o), do: o.tapped
   def holds?(_game, {:source_is, :untapped}, _player, %Doppelgang.Object{} = o), do: not o.tapped
   def holds?(_game, {:source_is, :saddled}, _player, %Doppelgang.Object{} = o), do: o.saddled
+
+  def holds?(game, {:source_is, :attacked}, _player, %Doppelgang.Object{} = o),
+    do:
+      Enum.any?(this_turn(game), fn
+        {:attack, _, attackers} -> List.keymember?(attackers, o.id, 0)
+        _ -> false
+      end)
 
   # A source that has left the battlefield, with nothing known of it any more, is none of
   # these (603.4: the condition is checked again as the ability resolves).

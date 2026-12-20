@@ -1599,7 +1599,7 @@ defmodule Doppelgang.Resolution do
   defp source_condition?({:not, condition}), do: source_condition?(condition)
 
   defp source_condition?(condition),
-    do: elem(condition, 0) in [:counters_at_least, :paid, :source_subtype]
+    do: elem(condition, 0) in [:counters_at_least, :paid, :source_subtype, :source_is]
 
   defp source_holds?(s, spell, source, condition) do
     case known(s, source) do
@@ -2154,6 +2154,24 @@ defmodule Doppelgang.Resolution do
         Target.matches?(s, o, requirement, spell.controller, source),
         reduce: 0,
         do: (n -> n + max(Characteristics.power(s, o), 0))
+  end
+
+  defp amount(s, spell, {:sharing_type, requirement}) do
+    source = spell.ability && spell.ability.source
+    subject = spell.ability && spell.ability.subject
+
+    case State.permanent(s, subject) do
+      nil ->
+        0
+
+      it ->
+        types = creature_types(s, it)
+
+        Enum.count(s.battlefield, fn o ->
+          o.id != it.id and Target.matches?(s, o, requirement, spell.controller, source) and
+            Enum.any?(creature_types(s, o), &(&1 in types))
+        end)
+    end
   end
 
   defp amount(s, spell, {:greatest_power, requirement}) do
@@ -4486,6 +4504,14 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:shuffle_library, _}, _spell, {:player, p}),
     do: State.shuffle_library(s, p)
 
+  defp apply_effect(s, {:shuffle_into_library, _} = effect, _spell, {:card, id}),
+    do: apply_effect(s, effect, nil, {:card, graveyard_owner(s, id), id})
+
+  defp apply_effect(s, {:shuffle_into_library, _}, _spell, {:card, owner, id}) do
+    {_, s} = State.move(s, owner, :graveyard, id, :library)
+    State.shuffle_library(s, owner)
+  end
+
   defp apply_effect(s, {:shuffle_into_library, _}, _spell, {:permanent, id}) do
     o = State.permanent(s, id)
     {_, s} = State.leave_battlefield(s, o, :library)
@@ -5082,8 +5108,18 @@ defmodule Doppelgang.Resolution do
     source = spell.ability && spell.ability.source
 
     case s.exiled_by do
-      %{^source => %{cards: [card | _]}} -> card
-      _ -> nil
+      %{^source => %{cards: [card | _]}} ->
+        card
+
+      # A spell has no source to link what it exiled to: the card exiled last.
+      _ when spell.ability == nil ->
+        Enum.find_value(s.events, fn
+          {:exiled_card, owner, id} -> {owner, id}
+          _ -> nil
+        end)
+
+      _ ->
+        nil
     end
   end
 
@@ -5725,4 +5761,7 @@ defmodule Doppelgang.Resolution do
 
   @doc "702.11b: see `Doppelgang.Target.targetable?/3`."
   defdelegate targetable?(game, object, by), to: Target
+
+  defp creature_types(s, o),
+    do: Enum.filter(Characteristics.subtypes(s, o), &Doppelgang.Oracle.Words.creature_type?/1)
 end

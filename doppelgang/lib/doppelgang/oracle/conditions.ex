@@ -30,6 +30,7 @@ defmodule Doppelgang.Oracle.Conditions do
                  | "the exiled card is" ("a" | "an") type "card"
                  | "that spell's mana value is" N "or less"
                  | "~ doesn't have" keyword | "~ is" colour | "~ is" ("a" | "an") subtype | ("~ is" | "it's") ("tapped" | "untapped" | "saddled") | "saddled"
+                 | "it attacked this turn"
                  | a fixed phrase ("you're the monarch", "it's your turn", ...)
 
   `read/1` gives the term `Doppelgang.Condition.holds?/4` checks (see there),
@@ -51,6 +52,7 @@ defmodule Doppelgang.Oracle.Conditions do
            {"a spell was warped this turn", :warped_this_turn},
            {"you descended this turn", :descended_this_turn},
            {"it's the first end step of the turn", :first_end_step},
+           {"it attacked this turn", {:source_is, :attacked}},
            {"you cast ~ during your main phase", :cast_in_your_main_phase},
            {"no creatures are on the battlefield", :no_creatures},
            {"you have the most life or are tied for most life", {:most_life, :you}},
