@@ -35,6 +35,8 @@ defmodule Doppelgang.Oracle.Quantity do
       `:source_power`, `:source_mana_value`, `:sacrificed_power` (the creature sacrificed for "you
       may sacrifice ... If you do")
     * `{:source_counters, kind | :any}`: counters on the ability's source
+    * `{:difference, a, b}`: how far apart two amounts are; `{:power | :toughness, :subject}`:
+      of the object that triggered the ability
     * `{:occurrences, events}`: how many times one of these events happened this turn
       ("for each card you've drawn this turn")
     * `{:this_way, events}`: how many times one of these events happened since the spell or
@@ -161,6 +163,21 @@ defmodule Doppelgang.Oracle.Quantity do
          do: {:ok, {:total_power, requirement}, rest},
          else: (_ -> :error)
   end
+
+  # "The difference between that creature's power and its toughness": of the creature that
+  # triggered the ability.
+  def parse([
+        {:word, "the"},
+        {:word, "difference"},
+        {:word, "between"},
+        {:word, "that"},
+        {:word, "creature's"},
+        {:word, "power"},
+        {:word, "and"},
+        {:word, "its"},
+        {:word, "toughness"} | rest
+      ]),
+      do: {:ok, {:difference, {:power, :subject}, {:toughness, :subject}}, rest}
 
   # "Equal to the difference": the one an object phrase compared ("with power greater than
   # that creature's base power"), for each object.

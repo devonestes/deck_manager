@@ -2108,7 +2108,20 @@ defmodule Doppelgang.Resolution do
         do: (n -> n + 1)
   end
 
-  # A target's power, as it is now (0 if it has left the battlefield).
+  defp amount(s, spell, {:difference, a, b}), do: abs(amount(s, spell, a) - amount(s, spell, b))
+
+  # A target's power, as it is now (0 if it has left the battlefield); the triggering
+  # object's, as it last existed if it has left.
+  defp amount(s, spell, {:power, :subject}) do
+    id = spell.ability && spell.ability.subject
+
+    case {State.permanent(s, id), s.last_known} do
+      {%{} = o, _} -> Characteristics.power(s, o)
+      {nil, %{^id => %{power_toughness: {power, _}}}} -> power
+      _ -> 0
+    end
+  end
+
   defp amount(s, spell, {:power, i}) do
     case Enum.at(spell.targets, i) do
       {:permanent, id} ->
@@ -2124,6 +2137,7 @@ defmodule Doppelgang.Resolution do
     id =
       case which do
         :source -> spell.ability && spell.ability.source
+        :subject -> spell.ability && spell.ability.subject
         i -> with {:permanent, id} <- Enum.at(spell.targets, i), do: id, else: (_ -> nil)
       end
 

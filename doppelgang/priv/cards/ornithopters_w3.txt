@@ -61,3 +61,8 @@ Enchantment — Aura
 Enchant creature you control
 When this Aura enters, exile target nonland permanent an opponent controls until this Aura leaves the battlefield.
 Enchanted creature gets +1/+0 and has lifelink and ward {2}.
+
+
+Jaws of Defeat {3}{B}
+Enchantment
+Whenever a creature you control enters, target opponent loses life equal to the difference between that creature's power and its toughness.

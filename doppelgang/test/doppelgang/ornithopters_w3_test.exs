@@ -150,4 +150,16 @@ defmodule Doppelgang.OrnithoptersW3Test do
       assert [%{ability: %{effects: [{:ward, [2], _}]}}, _spell] = s.stack
     end
   end
+
+  describe "the difference between power and toughness of the creature that entered" do
+    test "Jaws of Defeat drains for how far apart they are" do
+      {s, first, second} = start()
+      s = lands(s, first, "Plains", 3)
+      {_, s} = put(s, first, "Jaws of Defeat")
+      {myr, s} = give(s, first, "Darksteel Myr")
+      s = s |> main(first) |> cast(myr) |> resolve()
+      s = s |> act!({:target, {:player, second}}) |> resolve()
+      assert life(s, second) == 19
+    end
+  end
 end
