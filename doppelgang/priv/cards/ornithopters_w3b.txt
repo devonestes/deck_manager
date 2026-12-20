@@ -6,3 +6,8 @@ Practiced Offense {2}{W}
 Sorcery
 Put a +1/+1 counter on each creature target player controls. Target creature gains your choice of double strike or lifelink until end of turn.
 Flashback {1}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Dawn's Truce {1}{W}
+Instant
+Gift a card (You may promise an opponent a gift as you cast this spell. If you do, they draw a card before its other effects.)
+You and permanents you control gain hexproof until end of turn. If the gift was promised, permanents you control also gain indestructible until end of turn.

@@ -298,7 +298,7 @@ defmodule Doppelgang.Oracle do
       {card, tokens} =
         if spell? do
           {spell, spell_tokens} = spell(spell_text)
-          {Map.put(card, :spell, spell), Map.merge(tokens, spell_tokens)}
+          {Map.put(card, :spell, gift_first(card, spell)), Map.merge(tokens, spell_tokens)}
         else
           {card, tokens}
         end
@@ -323,6 +323,12 @@ defmodule Doppelgang.Oracle do
       {:unsupported, text} -> {:error, name, text}
     end
   end
+
+  # 702.174b: the opponent draws the gifted card before the spell's other effects.
+  defp gift_first(%{gift: true}, spell),
+    do: %{spell | effects: [{:if, :gifted, [{:draw, 1, :each_opponent}], []} | spell.effects]}
+
+  defp gift_first(_card, spell), do: spell
 
   # 700.2: a modal spell, "Choose one —" then a line for each mode ("• ...").
   defp spell(["Choose one " <> _ = choose | modes]) do
@@ -1248,6 +1254,10 @@ defmodule Doppelgang.Oracle do
       # 401.5: "Play with the top card of your library revealed."
       line == "Play with the top card of your library revealed." ->
         {Map.put(card, :top_revealed, true), spell_text, tokens}
+
+      # 702.174a: "Gift a card": the opponent draws it as the spell resolves, if promised.
+      line == "Gift a card" ->
+        {Map.put(card, :gift, true), spell_text, tokens}
 
       # 702.166a: bargain.
       line == "Bargain" ->
@@ -4553,12 +4563,13 @@ defmodule Doppelgang.Oracle do
   @how_cast %{
     "was kicked" => :kicked,
     "was bargained" => :bargained,
+    "was promised" => :gifted,
     "was cast from a graveyard" => :cast_from_graveyard,
     "wasn't cast from your hand" => :not_cast_from_hand
   }
 
   defp how_cast(text, ctx) do
-    case Regex.run(~r/^(?:~|it) (#{Enum.join(Map.keys(@how_cast), "|")}), (.+)$/, text) do
+    case Regex.run(~r/^(?:~|it|the gift) (#{Enum.join(Map.keys(@how_cast), "|")}), (.+)$/, text) do
       [_, condition, then] ->
         {@how_cast[condition], then}
 
@@ -6899,6 +6910,24 @@ defmodule Doppelgang.Oracle do
       _ -> nil
     end
   end
+
+  # "You and permanents you control gain hexproof until end of turn": the effect on each.
+  defp verb_effect(%Effect{subject: {:and, first, second}} = effect, text, ctx) do
+    Enum.reduce_while([first, second], ctx, fn subject, ctx ->
+      case verb_effect(%{effect | subject: subject}, text, ctx) do
+        nil -> {:halt, nil}
+        ctx -> {:cont, ctx}
+      end
+    end)
+  end
+
+  # 702.11b: a player has hexproof for the rest of the turn.
+  defp verb_effect(
+         %Effect{verb: :gain, subject: {:ref, :you}, keywords: [:hexproof], duration: :end_of_turn},
+         _text,
+         ctx
+       ),
+       do: emit(ctx, {:grant, [:hexproof], :you})
 
   # 611.2c: "creatures you control get +1/+1 until end of turn", "each other creature gets
   # -1/-1 until end of turn": only the creatures on the battlefield as it resolves.

@@ -388,6 +388,7 @@ defmodule Doppelgang.State do
         cast_from: if(resolves?, do: object.cast_from),
         buyback: false,
         bargained: false,
+        gifted: false,
         replicated: 0,
         flashback: false,
         modes: nil,

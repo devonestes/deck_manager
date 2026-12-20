@@ -462,6 +462,11 @@ defmodule Doppelgang.Oracle.Effect do
   end
 
   # A player ("you", "that player", "each opponent") or an object.
+  # "You and permanents you control gain hexproof": each of them, in turn.
+  defp subject([{:word, "you"}, {:word, "and"} | rest]) do
+    with {:ok, object, rest} <- object(rest), do: {:ok, {:and, {:ref, :you}, object}, rest}
+  end
+
   defp subject([{:word, "you"} | rest]), do: {:ok, {:ref, :you}, rest}
 
   defp subject([

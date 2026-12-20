@@ -982,6 +982,7 @@ defmodule Doppelgang.Casting do
 
   defp announcement(_s, _p, _spell, _costs, :buyback), do: {:buyback, [:buyback, :no_buyback]}
   defp announcement(_s, _p, _spell, _costs, :bargain), do: {:bargain, [:bargain, :no_bargain]}
+  defp announcement(_s, _p, _spell, _costs, :gift), do: {:gift, [:gift, :no_gift]}
   defp announcement(_s, _p, _spell, _costs, :entwine), do: {:entwine, [:entwine, :no_entwine]}
 
   # Most first.
@@ -1409,6 +1410,7 @@ defmodule Doppelgang.Casting do
       card.kicker && :kicker,
       card.buyback && :buyback,
       card.bargain && :bargain,
+      card.gift && :gift,
       card.replicate && :replicate,
       card.offspring && :offspring,
       card.squad && :squad,
@@ -1468,6 +1470,9 @@ defmodule Doppelgang.Casting do
           afford.(card.buyback)
 
         :additional_either ->
+          true
+
+        :gift ->
           true
 
         :bargain ->
@@ -1552,6 +1557,10 @@ defmodule Doppelgang.Casting do
         {:additional_either, {:additional, i}} ->
           {extra_mana, other} = split(Enum.at(card.additional_either, i))
           {s, mana ++ extra_mana, other ++ costs}
+
+        # 702.174a: promising the gift costs nothing; the opponent gets it as the spell resolves.
+        {:gift, :gift} ->
+          {State.update_spell(s, id, &%{&1 | gifted: true}), mana, costs}
 
         {:bargain, :bargain} ->
           s = State.update_spell(s, id, &%{&1 | bargained: true})

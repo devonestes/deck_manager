@@ -113,6 +113,7 @@ defmodule Doppelgang.Object do
     cast_with: nil,
     buyback: false,
     bargained: false,
+    gifted: false,
     replicated: 0,
     copy: false,
     chosen: nil,

@@ -62,7 +62,7 @@ defmodule Doppelgang.Card do
   Conditional effects are `{:if, condition, effects, otherwise}` (below):
   "If this spell was kicked, it deals 4 damage instead" has the damage it
   would deal otherwise as `otherwise`. Conditions: `:kicked` (702.33d),
-  `:bargained`.
+  `:bargained`, `:gifted` (702.174).
   `flashback` is the cost (as for abilities: mana and life) for which the
   card can be cast from its owner's graveyard (702.34).
   601.2f: `cost_reductions` make it cost less, `{n, amount}` being {n}
@@ -393,6 +393,7 @@ defmodule Doppelgang.Card do
     additional_either: nil,
     buyback: nil,
     bargain: false,
+    gift: false,
     replicate: nil,
     escalate: nil,
     alternative_costs: [],

@@ -38,4 +38,33 @@ defmodule Doppelgang.OrnithoptersW3bTest do
       refute :double_strike in Doppelgang.Characteristics.keywords(s, bears)
     end
   end
+
+  describe "gift" do
+    defp truce(promise?) do
+      {s, first, second} = start()
+      s = lands(s, first, "Plains", 2)
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {truce, s} = give(s, first, "Dawn's Truce")
+      s = s |> main(first) |> act!({:cast, truce}) |> act!(if promise?, do: :gift, else: :no_gift)
+      s = s |> pay() |> resolve()
+      {s, first, second, bears}
+    end
+
+    test "promised, the opponent draws a card and your permanents gain hexproof and indestructible" do
+      {s, first, second, bears} = truce(true)
+      assert length(State.player(s, second).hand) == 8
+      keywords = Doppelgang.Characteristics.keywords(s, State.permanent(s, bears))
+      assert :hexproof in keywords and :indestructible in keywords
+      refute Doppelgang.Target.player_targetable?(s, first, second)
+    end
+
+    test "not promised, no card is drawn and nothing is indestructible" do
+      {s, first, second, bears} = truce(false)
+      assert length(State.player(s, second).hand) == 7
+      keywords = Doppelgang.Characteristics.keywords(s, State.permanent(s, bears))
+      assert :hexproof in keywords
+      refute :indestructible in keywords
+      refute Doppelgang.Target.player_targetable?(s, first, second)
+    end
+  end
 end

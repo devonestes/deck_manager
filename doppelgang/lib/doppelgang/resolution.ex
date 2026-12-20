@@ -1433,6 +1433,7 @@ defmodule Doppelgang.Resolution do
 
   defp holds?(_s, spell, :kicked), do: spell.kicked
   defp holds?(_s, spell, :bargained), do: spell.bargained
+  defp holds?(_s, spell, :gifted), do: spell.gifted
   defp holds?(_s, spell, :cast_from_graveyard), do: spell.cast_from == :graveyard
 
   # "Unless this creature entered this turn": the turn its source entered the battlefield
@@ -2906,8 +2907,11 @@ defmodule Doppelgang.Resolution do
     |> State.event({:grant, spell.card.name, id, [trigger.when]})
   end
 
-  # Players have no abilities to gain ("a creature dealt damage this way", a player).
-  defp apply_effect(s, {:grant, _, _}, _spell, {:player, _}), do: s
+  # 702.11b: a player with hexproof until end of turn. Other keywords: players have none
+  # to gain ("a creature dealt damage this way", a player).
+  defp apply_effect(s, {:grant, keywords, _}, _spell, {:player, p}) do
+    if :hexproof in keywords, do: State.event(s, {:player_hexproof, p}), else: s
+  end
 
   defp apply_effect(s, {:counter, _}, spell, {:spell, id}), do: counter(s, spell, id)
 

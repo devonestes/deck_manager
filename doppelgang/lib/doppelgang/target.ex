@@ -474,8 +474,11 @@ defmodule Doppelgang.Target do
   end
 
   @doc "702.11b: a player with hexproof can't be targeted by their opponents' spells or abilities."
-  def player_targetable?(game, p, by),
-    do: p == by or not Doppelgang.State.player_has?(game, p, :hexproof)
+  def player_targetable?(game, p, by) do
+    p == by or
+      not (Doppelgang.State.player_has?(game, p, :hexproof) or
+             {:player_hexproof, p} in Doppelgang.State.this_turn(game))
+  end
 
   @doc """
   702.11b: hexproof stops opponents' spells and abilities from targeting
