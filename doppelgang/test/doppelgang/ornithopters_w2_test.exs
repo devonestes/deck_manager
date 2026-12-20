@@ -316,4 +316,24 @@ defmodule Doppelgang.OrnithoptersW2Test do
       assert "Grizzly Bears" in graveyard(s, second)
     end
   end
+
+  describe "games with these cards" do
+    test "the rules agents play decks of them without crashing" do
+      names = ["Override", "Repulsive Mutation", "Lofty Denial", "Echoing Truth", "Grim Bauble"]
+      lands = List.duplicate("Island", 10) ++ List.duplicate("Forest", 4)
+      deck = Enum.flat_map(names, &List.duplicate(&1, 4)) ++ lands
+
+      for seed <- 1..4 do
+        result =
+          Doppelgang.Game.play(
+            [deck, deck],
+            [{Doppelgang.Agents.Rules, []}, {Doppelgang.Agents.Rules, []}],
+            seed: seed,
+            max_decisions: 4000
+          ).result
+
+        assert is_map(result)
+      end
+    end
+  end
 end

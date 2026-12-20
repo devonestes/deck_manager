@@ -1950,7 +1950,7 @@ defmodule Doppelgang.Resolution do
   defp unless_cost(s, spell, {:for_each, mana, count}),
     do: times_cost(mana, amount(s, spell, count))
 
-  defp unless_cost(s, spell, {:amount, q}), do: times_cost([1], amount(s, spell, q))
+  defp unless_cost(_s, _spell, n) when is_integer(n), do: times_cost([1], n)
   defp unless_cost(_s, _spell, cost), do: cost
 
   defp times_cost(mana, n) do

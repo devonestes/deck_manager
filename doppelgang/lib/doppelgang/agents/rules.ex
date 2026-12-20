@@ -1166,10 +1166,16 @@ defmodule Doppelgang.Agents.Rules do
         true
 
       [cost | _] ->
-        mana_open(view, spell.controller) <
-          Enum.sum(for x <- cost, do: if(is_integer(x), do: x, else: 1))
+        mana_open(view, spell.controller) < unless_cost_size(cost)
     end
   end
+
+  # The mana a soft counter asks for; one that depends on the board (per artifact, equal to
+  # a power) is taken as two, a typical amount.
+  defp unless_cost_size(cost) when is_list(cost),
+    do: Enum.sum(for x <- cost, do: if(is_integer(x), do: x, else: 1))
+
+  defp unless_cost_size(_cost), do: 2
 
   defp spare_mana?(view, cost) do
     cheapest =
