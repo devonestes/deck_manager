@@ -323,6 +323,11 @@ defmodule Doppelgang.Card do
       discarded, from their graveyard, without paying its mana cost (608.2g)
     * `{:change_target_to_source, i}`: target spell's single target becomes
       this ability's source, if that's legal (115.7)
+    * `{:exchange_control, i, j}`: the objects targeted (spells or permanents) swap
+      controllers (701.12); `{:choose_new_targets, i}`: the controller of the spell
+      targeted may choose its targets again (115.7c)
+    * `{:change_target, i}`: target spell or ability's single target becomes
+      another legal one, chosen by this one's controller (115.7a)
     * `{:additional_combat}`: after this phase, there is an additional
       combat phase (500.8, `Doppelgang.State` `extra_combats`)
     * `{:shuffle_library, :you}`: shuffles their library (701.24)

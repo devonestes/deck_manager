@@ -62,8 +62,9 @@ defmodule Doppelgang.Resolution do
       `:remove_counter`)
     * `{:retarget, player, copy_id, indices, then}` (707.10c): the
       controller of a copy of a spell chooses its targets again, one index
-      at a time, keeping the old one or picking another (kind `:target`),
-      then the effects `then` happen
+      at a time, keeping the old one or picking another (kind `:target`;
+      an index `{:change, i}` must become another), then the effects `then`
+      happen
     * `{:search, player, filter, to}` (`{:search_land, filter, to}` for lands,
       `{:search_card, groups, to}` for cards meeting every requirement of one of
       the `groups`; `to` is `:hand`, `:graveyard`, `:battlefield` or
@@ -618,15 +619,21 @@ defmodule Doppelgang.Resolution do
 
   # 707.10c: the controller of a copy may choose new targets for it, one at a time.
   def decision(%State{pending: {:resolving, _id, {:retarget, p, copy, [i | _], _}, _}} = s) do
+    {must?, i} = retarget_index(i)
     object = Enum.find(s.stack, &(&1.id == copy))
     requirement = Target.requirement(object, i)
     current = Enum.at(object.targets, i)
-    others = for t <- Target.candidates(s, requirement, p, copy), t != current, do: {:target, t}
+
+    others =
+      for t <- Target.candidates(s, requirement, p, copy),
+          t != current,
+          Target.legal?(s, object, requirement, t),
+          do: {:target, t}
 
     %Decision{
       player: p,
       kind: :target,
-      options: [{:target, current} | others],
+      options: if(must?, do: others, else: [{:target, current} | others]),
       context: %{spell: copy, requirement: requirement}
     }
   end
@@ -1298,6 +1305,7 @@ defmodule Doppelgang.Resolution do
         {:target, target}
       ) do
     spell = Enum.find(s.stack, &(&1.id == id))
+    {_must, i} = retarget_index(i)
 
     s =
       State.update_spell(
@@ -1925,6 +1933,10 @@ defmodule Doppelgang.Resolution do
   defp amounts(_s, _spell, term), do: term
 
   # How many were chosen is the spell's X ("then draw that many cards").
+  # `{:change, i}`: the target must become another one.
+  defp retarget_index({:change, i}), do: {true, i}
+  defp retarget_index(i), do: {false, i}
+
   defp run_chosen(s, id, n, rest) do
     s = State.update_spell(s, id, &%{&1 | x: n})
     run(s, Enum.find(s.stack, &(&1.id == id)), rest)
@@ -2253,6 +2265,32 @@ defmodule Doppelgang.Resolution do
   defp off_stack(%Object{flashback: true}), do: :exile
   defp off_stack(%Object{cast_with: :aftermath}), do: :exile
   defp off_stack(_spell), do: :graveyard
+
+  # 701.12a: two objects swap controllers (a spell's or a permanent's); if either target is
+  # no longer legal, nothing is exchanged (701.12b). A permanent's new controller hasn't
+  # controlled it since their turn began (302.6).
+  defp effect(s, {:exchange_control, i, j}, spell) do
+    targets = for k <- [i, j], do: {Enum.at(spell.targets, k), k}
+
+    if Enum.all?(targets, fn {t, k} -> t != nil and legal_target?(s, spell, k, t) end) do
+      [a, b] = for {t, _} <- targets, do: {t, controller_of(s, elem(t, 1))}
+      s |> give_control(a, elem(b, 1)) |> give_control(b, elem(a, 1))
+    else
+      s
+    end
+  end
+
+  # 115.7c: the controller of a spell chooses its targets again (keeping the old ones is
+  # allowed).
+  defp effect(s, {:choose_new_targets, i}, spell) do
+    with {:spell, id} <- Enum.at(spell.targets, i),
+         %{controller: p} = object <- Enum.find(s.stack, &(&1.id == id)),
+         [_ | _] = indices <- for({t, k} <- Enum.with_index(object.targets), t != nil, do: k) do
+      {:choice, {:retarget, p, id, indices, []}, s}
+    else
+      _ -> s
+    end
+  end
 
   # 701.14a-b: each deals damage equal to its power to the other; if either is no longer a
   # legal target, neither deals damage.
@@ -2643,6 +2681,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:regenerate, i}), do: i
   defp target_index({:become, _changes, i}), do: i
   defp target_index({:gain_control, i}), do: i
+  defp target_index({:exchange_control, _, _}), do: nil
+  defp target_index({:choose_new_targets, _}), do: nil
   defp target_index({:gain_control_while, i}), do: i
   defp target_index({:detain, i}), do: i
   defp target_index({:station}), do: :source
@@ -2650,6 +2690,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:unpreventable}), do: nil
   defp target_index({:additional_combat}), do: nil
   defp target_index({:change_target_to_source, i}), do: i
+  defp target_index({:change_target, i}), do: i
   defp target_index({:graveyard_adventure, it}), do: it
   defp target_index({:spells_cost_more, _n, who}), do: who
   defp target_index({:return_card, which, _opts}), do: which
@@ -2832,6 +2873,22 @@ defmodule Doppelgang.Resolution do
       nil ->
         s
     end
+  end
+
+  # 115.7a: its single target changes to another legal one, chosen by the controller of
+  # this spell or ability (if there is another).
+  defp apply_effect(s, {:change_target, _}, spell, {:spell, id}) do
+    target = Enum.find(s.stack, &(&1.id == id))
+    k = target && Enum.find_index(target.targets, &(&1 != nil))
+
+    if k != nil and
+         Enum.any?(
+           Target.candidates(s, Target.requirement(target, k), spell.controller, id),
+           &(&1 != Enum.at(target.targets, k) and
+               Target.legal?(s, target, Target.requirement(target, k), &1))
+         ),
+       do: {:choice, {:retarget, spell.controller, id, [{:change, k}], []}, s},
+       else: s
   end
 
   defp apply_effect(s, {:additional_combat}, _spell, nil),
@@ -5105,6 +5162,18 @@ defmodule Doppelgang.Resolution do
   defp every(s, requirement, spell) do
     source = spell.ability && spell.ability.source
     for o <- s.battlefield, Target.matches?(s, o, requirement, spell.controller, source), do: o
+  end
+
+  defp give_control(s, {{:spell, id}, _}, p), do: State.update_spell(s, id, &%{&1 | controller: p})
+
+  defp give_control(s, {{:permanent, id}, _}, p) do
+    if State.permanent(s, id).controller == p do
+      s
+    else
+      s
+      |> State.update_permanent(id, &%{&1 | controller: p, summoning_sick: true})
+      |> State.event({:gain_control, p, id})
+    end
   end
 
   defp gain_control(s, spell, id, duration) do

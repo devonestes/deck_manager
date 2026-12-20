@@ -721,20 +721,24 @@ defmodule Doppelgang.Target do
   # A spell or ability that targets one of `targeted` (`:you`, or a permanent requirement
   # from `caster`'s point of view).
   defp stack_filters?(game, o, filters, caster) do
-    Enum.all?(filters, fn {:targets, targeted} ->
-      Enum.any?(o.targets || [], fn
-        {:player, p} ->
-          :you in targeted and p == caster
+    Enum.all?(filters, fn
+      :single_target ->
+        length(Enum.uniq(Enum.reject(o.targets || [], &is_nil/1))) == 1
 
-        {:permanent, id} ->
-          case Enum.find(game.battlefield, &(&1.id == id)) do
-            nil -> false
-            permanent -> Enum.any?(targeted -- [:you], &matches?(game, permanent, &1, caster))
-          end
+      {:targets, targeted} ->
+        Enum.any?(o.targets || [], fn
+          {:player, p} ->
+            :you in targeted and p == caster
 
-        _ ->
-          false
-      end)
+          {:permanent, id} ->
+            case Enum.find(game.battlefield, &(&1.id == id)) do
+              nil -> false
+              permanent -> Enum.any?(targeted -- [:you], &matches?(game, permanent, &1, caster))
+            end
+
+          _ ->
+            false
+        end)
     end)
   end
 end

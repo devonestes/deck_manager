@@ -6155,6 +6155,18 @@ defmodule Doppelgang.Oracle do
       text == "cast the discarded card without paying its mana cost" ->
         emit(ctx, {:cast_card, :discarded, :free})
 
+      # 115.7c: "the spell's controller may choose new targets for it", after control of a
+      # spell changed.
+      text in [
+        "then the spell's controller may choose new targets for it",
+        "the spell's controller may choose new targets for it"
+      ] ->
+        i =
+          Enum.find_index(ctx.targets, &(&1 == :spell or match?({:spell, _}, &1))) ||
+            throw({:unsupported, text})
+
+        emit(ctx, {:choose_new_targets, i})
+
       # 115.7: "change the target of target spell with a single target to ~".
       match = Regex.run(~r/^change the target of (target .+) to ~$/, text) ->
         [_, what] = match
@@ -6162,6 +6174,15 @@ defmodule Doppelgang.Oracle do
 
         %{ctx | targets: ctx.targets ++ [requirement(what)]}
         |> emit({:change_target_to_source, i})
+
+      # 115.7: "change the target of target spell or ability with a single target": its
+      # controller chooses another legal target for it.
+      match = Regex.run(~r/^change the target of (target .+)$/, text) ->
+        [_, what] = match
+        i = length(ctx.targets)
+
+        %{ctx | targets: ctx.targets ++ [requirement(what)]}
+        |> emit({:change_target, i})
 
       # 500.8: "after this phase, there is an additional combat phase".
       text == "after this phase, there is an additional combat phase" ->
@@ -6997,6 +7018,16 @@ defmodule Doppelgang.Oracle do
         _ -> {:halt, nil}
       end
     end)
+  end
+
+  # 701.12: exchange control of two objects (spells or permanents).
+  defp verb_effect(%Effect{verb: :exchange_control, subject: subject, object: object}, text, ctx) do
+    with {:ok, a, ctx} <- acted_on(subject, ctx, text),
+         {:ok, b, ctx} <- acted_on(object, ctx, text) do
+      emit(ctx, {:exchange_control, a, b})
+    else
+      _ -> nil
+    end
   end
 
   # 701.14a: fight.

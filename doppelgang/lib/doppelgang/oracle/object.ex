@@ -519,6 +519,7 @@ defmodule Doppelgang.Oracle.Object do
 
   defp separator([:comma, {:word, w} | rest], _) when w in ["or", "and/or"], do: {:ok, rest}
   defp separator([{:word, w} | rest], _) when w in ["or", "and/or"], do: {:ok, rest}
+
   defp separator([:comma, {:word, "and"} | rest], determiner)
        when determiner != :target and not is_tuple(determiner),
        do: {:ok, rest}
@@ -900,8 +901,9 @@ defmodule Doppelgang.Oracle.Object do
   defp kind([[{:noun, :spell}]], []), do: {:ok, :spell}
   defp kind([[{:noun, :spell}], [{:noun, :ability}]], []), do: {:ok, :spell_or_ability}
 
-  defp kind([[{:noun, :spell}], [{:noun, :ability}]], [{:targets, _}] = filters),
-    do: {:ok, {:spell_or_ability, filters}}
+  defp kind([[{:noun, :spell}], [{:noun, :ability}]], [filter] = filters)
+       when filter == :single_target or (is_tuple(filter) and elem(filter, 0) == :targets),
+       do: {:ok, {:spell_or_ability, filters}}
 
   defp kind(
          [

@@ -11,6 +11,7 @@ defmodule Doppelgang.Oracle.Effect do
                   | "until end of turn" "," subject predicate
                   | "the owner of" object "puts it on their choice of the top or
                     bottom of their library"
+                  | "exchange control of" object "and" object
                   | "gain control of" object ["until end of turn"
                     | "for as long as ~ remains on the battlefield"]
                   | ["the exiled card's owner creates" | "its controller creates" | "create"] N ["tapped"] token ["that's" | "that are" "tapped and attacking"]
@@ -310,6 +311,13 @@ defmodule Doppelgang.Oracle.Effect do
         :error -> until_end_of_turn(effect, rest)
       end
     end
+  end
+
+  # 701.12: "exchange control of target noncreature spell and target creature".
+  defp effect([{:word, "exchange"}, {:word, "control"}, {:word, "of"} | rest]) do
+    with {:ok, a, [{:word, "and"} | rest]} <- object(rest),
+         {:ok, b, rest} <- object(rest),
+         do: {:ok, %__MODULE__{verb: :exchange_control, subject: a, object: b}, rest}
   end
 
   # 601.2d: "distribute four +1/+1 counters among any number of target creatures you

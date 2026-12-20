@@ -93,4 +93,96 @@ defmodule Doppelgang.OrnithoptersW2cTest do
       assert State.player(s, first).mana |> Map.get(:B, 0) == 0
     end
   end
+
+  describe "changing the target of a spell or ability with a single target" do
+    test "Untimely Malfunction makes the bolt hit another creature" do
+      {s, first, second} = start()
+      {mine, s} = put(s, first, "Grizzly Bears")
+      {other, s} = put(s, first, "Grizzly Bears")
+      {bolt, s} = give(s, first, "Lightning Bolt")
+      {card, s} = give(s, second, "Untimely Malfunction")
+      s = s |> lands(first, "Mountain", 1) |> lands(second, "Mountain", 2) |> main(first)
+      s = s |> act!({:cast, bolt}) |> act!({:target, {:permanent, mine}}) |> pay()
+      s = act!(s, :pass)
+      s = s |> act!({:cast, card}) |> act!({:modes, [1]})
+      s = act!(s, {:target, {:spell, bolt_id(s)}}) |> pay()
+      s = s |> act!(:pass) |> act!(:pass)
+      refute {:target, {:permanent, mine}} in options(s)
+      s = act!(s, {:target, {:permanent, other}})
+      s = resolve(s)
+      assert on_battlefield?(s, mine)
+      refute on_battlefield?(s, other)
+    end
+
+    test "Untimely Malfunction can destroy an artifact" do
+      {s, first, second} = start()
+      {rock, s} = put(s, second, "Mind Stone")
+      {card, s} = give(s, first, "Untimely Malfunction")
+      s = s |> lands(first, "Mountain", 2) |> main(first)
+      s = s |> act!({:cast, card}) |> act!({:modes, [0]}) |> act!({:target, {:permanent, rock}})
+      s = s |> pay() |> resolve()
+      refute on_battlefield?(s, rock)
+    end
+  end
+
+  describe "split second and exchanging control of a spell and a creature" do
+    test "Sudden Substitution gives the bolt to the other player, who may choose new targets" do
+      {s, first, second} = start()
+      {theirs, s} = put(s, second, "Grizzly Bears")
+      {mine, s} = put(s, first, "Grizzly Bears")
+      {bolt, s} = give(s, first, "Lightning Bolt")
+      {card, s} = give(s, first, "Sudden Substitution")
+      {_counter, s} = give(s, second, "Lightning Bolt")
+
+      s =
+        s
+        |> lands(first, "Mountain", 1)
+        |> lands(first, "Island", 4)
+        |> lands(second, "Mountain", 1)
+        |> main(first)
+
+      s = s |> act!({:cast, bolt}) |> act!({:target, {:permanent, theirs}}) |> pay()
+      s = s |> act!({:cast, card})
+      s = act!(s, {:target, {:spell, bolt_id(s)}})
+      s = act!(s, {:target, {:permanent, theirs}}) |> pay()
+      assert %{kind: :priority} = decision(s)
+      s = act!(s, :pass)
+      assert decision(s).player == second
+
+      refute Enum.any?(options(s), &match?({:cast, _}, &1))
+      s = act!(s, :pass)
+      assert Enum.find(s.stack, &(&1.card.name == "Lightning Bolt")).controller == second
+      assert State.permanent(s, theirs).controller == first
+      assert decision(s).kind == :target
+      assert decision(s).player == second
+      s = act!(s, {:target, {:permanent, mine}})
+      s = resolve(s)
+      refute on_battlefield?(s, mine)
+      assert on_battlefield?(s, theirs)
+    end
+
+    test "nobody can cast a spell while a spell with split second is on the stack" do
+      {s, first, second} = start()
+      {bolt, s} = give(s, first, "Lightning Bolt")
+      {card, s} = give(s, first, "Sudden Substitution")
+      {_, s} = give(s, second, "Lightning Bolt")
+      {theirs, s} = put(s, second, "Grizzly Bears")
+
+      s =
+        s
+        |> lands(first, "Mountain", 1)
+        |> lands(first, "Island", 4)
+        |> lands(second, "Mountain", 1)
+        |> main(first)
+
+      s = s |> act!({:cast, bolt}) |> act!({:target, {:permanent, theirs}}) |> pay()
+      s = s |> act!({:cast, card}) |> act!({:target, {:spell, bolt_id(s)}})
+      s = act!(s, {:target, {:permanent, theirs}}) |> pay()
+      refute Enum.any?(options(s), &match?({:cast, _}, &1))
+      s = act!(s, :pass)
+      refute Enum.any?(options(s), &match?({:cast, _}, &1))
+    end
+  end
+
+  defp bolt_id(s), do: Enum.find(s.stack, &(&1.card.name == "Lightning Bolt")).id
 end

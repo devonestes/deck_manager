@@ -57,6 +57,7 @@ defmodule Doppelgang.Oracle.Words do
     "convoke",
     "improvise",
     "storm",
+    "split second",
     "fear"
   ]
 
