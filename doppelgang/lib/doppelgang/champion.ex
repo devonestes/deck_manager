@@ -1,0 +1,24 @@
+defmodule Doppelgang.Champion do
+  @moduledoc """
+  The best play agent the play loop (`Doppelgang.PlayLoop`) has found for an environment, saved
+  in `priv/play_models/<env>_champion/`: its options (`params.etf`, exploration off) and its
+  value network (`value.etf`), used to judge options.
+  """
+
+  @doc "The champion's folder for `env`."
+  def dir(env), do: Path.join([:code.priv_dir(:doppelgang), "play_models", "#{env}_champion"])
+
+  @doc "Whether `env` has a champion."
+  def exists?(env), do: File.exists?(Path.join(dir(env), "params.etf"))
+
+  @doc """
+  Options for `Doppelgang.Agents.Rules` that play like the champion saved in `dir` (by default
+  `env`'s), with exploration off.
+  """
+  def opts(env, dir \\ nil) do
+    dir = dir || dir(env)
+    params = Path.join(dir, "params.etf") |> File.read!() |> :erlang.binary_to_term()
+    value = Doppelgang.Value.load(Path.join(dir, "value.etf"))
+    Keyword.put(params, :perturb, 0.0) ++ [consider_model: value]
+  end
+end

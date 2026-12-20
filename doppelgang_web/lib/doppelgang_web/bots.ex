@@ -5,12 +5,22 @@ defmodule DoppelgangWeb.Bots do
     * drafting: the archetype drafter (`Doppelgang.ArchetypePick.Selector` with the
       conditioned pick model and the direction model; its table model off),
     * building: the archetype builder (`Doppelgang.BuildModel`),
-    * playing: the per-archetype play model (`Doppelgang.PlayModel`).
+    * playing: the play loop's champion (`Doppelgang.Champion`, exploration off), or else the
+      per-archetype play model (`Doppelgang.PlayModel`). `CHAMPION_DIR` names another champion's
+      folder to play instead.
 
   An environment without them keeps the rules bots. Each model is loaded once.
   """
 
-  alias Doppelgang.{ArchetypeModel, ArchetypePick, BuildModel, Direction, Environment, PlayModel}
+  alias Doppelgang.{
+    ArchetypeModel,
+    ArchetypePick,
+    BuildModel,
+    Champion,
+    Direction,
+    Environment,
+    PlayModel
+  }
   alias Doppelgang.ArchetypePick.Selector
 
   @doc "The archetype drafter for `env`, ready for its cards, or nil."
@@ -42,7 +52,20 @@ defmodule DoppelgangWeb.Bots do
   @doc "Options for the bot's play agent (`Doppelgang.Agents.Rules`) in `env`."
   def play_opts(env) do
     name = to_string(env)
-    if File.exists?(PlayModel.path(name)), do: [play_model: name], else: []
+
+    cond do
+      dir = name == "fdn" && System.get_env("CHAMPION_DIR") ->
+        cached({:champion, dir}, fn -> Champion.opts(name, dir) end)
+
+      Champion.exists?(name) ->
+        cached({:champion, name}, fn -> Champion.opts(name) end)
+
+      File.exists?(PlayModel.path(name)) ->
+        [play_model: name]
+
+      true ->
+        []
+    end
   end
 
   defp load_if(path, load), do: if(File.exists?(path), do: load.(path))
