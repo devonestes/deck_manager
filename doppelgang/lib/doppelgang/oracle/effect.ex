@@ -706,8 +706,10 @@ defmodule Doppelgang.Oracle.Effect do
         until_end_of_turn(%{effect | quote: i}, rest)
 
       [{:word, "and"}, {:word, gain} | rest] when gain in ["gain", "gains"] ->
-        with {:ok, keywords, rest} <- keywords(rest, []),
-             do: until_end_of_turn(%{effect | keywords: keywords}, rest)
+        with {:ok, keywords, rest} <- keywords(rest, []) do
+          {effect, rest} = quoted_after_keywords(%{effect | keywords: keywords}, rest)
+          until_end_of_turn(effect, rest)
+        end
 
       _ ->
         until_end_of_turn(effect, rest)
@@ -1339,6 +1341,18 @@ defmodule Doppelgang.Oracle.Effect do
   end
 
   defp keywords(_, _), do: :error
+
+  # "gains trample and "Whenever this creature deals combat damage ..."": the quoted
+  # ability besides the keywords.
+  defp quoted_after_keywords(effect, [
+         {:word, "and"},
+         :open_ability,
+         {:number, i},
+         :close_ability | rest
+       ]),
+       do: {%{effect | quote: i}, rest}
+
+  defp quoted_after_keywords(effect, rest), do: {effect, rest}
 
   defp and_more([:comma, {:word, "and"} | rest]), do: {:ok, rest}
   defp and_more([{:word, "and"} | rest]), do: {:ok, rest}

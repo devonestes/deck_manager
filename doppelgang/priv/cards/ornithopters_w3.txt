@@ -28,3 +28,8 @@ This land enters tapped.
 Blacksmith's Skill {W}
 Instant
 Target permanent gains hexproof and indestructible until end of turn. If it's an artifact creature, it gets +2/+2 until end of turn.
+
+
+Dreadmaw's Ire {R}
+Instant
+Until end of turn, target attacking creature gets +2/+2 and gains trample and "Whenever this creature deals combat damage to a player, destroy target artifact that player controls."

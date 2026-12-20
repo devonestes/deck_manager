@@ -76,4 +76,21 @@ defmodule Doppelgang.OrnithoptersW3Test do
     {s, first, _} = start()
     {first, lands(s, first, "Plains", 1)}
   end
+
+  describe "a pump that also grants a triggered ability" do
+    test "Dreadmaw's Ire gives +2/+2, trample and a trigger that destroys an artifact" do
+      {s, first, second} = start()
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {stone, s} = put(s, second, "Mind Stone")
+      s = lands(s, first, "Mountain", 1)
+      s = s |> to_attacks() |> act!({:attack, bears}) |> act!(:done)
+      {ire, s} = give(s, first, "Dreadmaw's Ire")
+      s = s |> cast(ire, [{:permanent, bears}]) |> resolve()
+      assert pt(s, bears) == {4, 4}
+      assert :trample in Characteristics.keywords(s, State.permanent(s, bears))
+      s = s |> pass_until(&(&1.pending != nil or &1.step == :end_of_combat))
+      s = s |> act!({:target, {:permanent, stone}}) |> resolve() |> finish_combat()
+      refute on_battlefield?(s, stone)
+    end
+  end
 end
