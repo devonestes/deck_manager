@@ -40,4 +40,24 @@ defmodule Doppelgang.OrnithoptersW1cTest do
     treasures = Enum.count(s.battlefield, &(&1.card.name == "Treasure" and &1.controller == first))
     assert treasures == 2
   end
+
+  test "Fomori Vault looks at as many cards as artifacts you control and keeps one" do
+    {s, first, _} = ready()
+    {vault, s} = put(s, first, "Fomori Vault")
+    {_h1, s} = put(s, first, "Colossus Hammer")
+    {_h2, s} = put(s, first, "Colossus Hammer")
+    s = lands(s, first, "Plains", 3)
+    {junk, s} = give(s, first, "Grizzly Bears")
+    s = act!(s, {:activate, vault, 1})
+    s = act!(s, {:discard, junk}) |> pay() |> resolve()
+    assert %{kind: :dig, options: options} = decision(s)
+    assert length(decision(s).context.cards) == 2
+    {:take, [card]} = hd(options)
+    library = length(State.player(s, first).library)
+    hand = length(State.hand(s, first))
+    s = act!(s, {:take, [card]})
+    assert length(State.hand(s, first)) == hand + 1
+    assert length(State.player(s, first).library) == library - 1
+    assert List.last(State.player(s, first).library).id != card
+  end
 end

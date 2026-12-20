@@ -2382,8 +2382,11 @@ defmodule Doppelgang.Oracle do
   # What's taken from the cards looked at, and where the rest go.
   defp dig(put, rest) do
     case {put, rest} do
-      {"put one of them into your hand and the rest on the bottom of your library in any order",
-       rest} ->
+      {put, rest}
+      when put in [
+             "put one of them into your hand and the rest on the bottom of your library in any order",
+             "put one of those cards into your hand and the rest on the bottom of your library in a random order"
+           ] ->
         {{1, 1}, :hand, nil, :bottom, rest}
 
       {"put one of them into your hand and the " <> other, rest}

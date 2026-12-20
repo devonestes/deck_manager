@@ -8,3 +8,8 @@ Legendary Artifact — Equipment
 Equipped creature gets +2/+2 and has trample.
 Whenever equipped creature deals combat damage to a player, choose a creature type. Create a Treasure token for each creature you control of that type.
 Equip {3}
+
+Fomori Vault
+Land
+{T}: Add {C}.
+{3}, {T}, Discard a card: Look at the top X cards of your library, where X is the number of artifacts you control. Put one of those cards into your hand and the rest on the bottom of your library in a random order.
