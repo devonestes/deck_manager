@@ -5773,17 +5773,14 @@ defmodule Doppelgang.Oracle do
         {what, ctx} = object(Enum.at(match, 1), ctx)
         emit(ctx, {:grant, [:no_combat_damage_to], what})
 
-      # A triggered ability gained until end of turn ("target creature gains 'When this
-      # creature dies, ...'").
+      # A triggered or activated ability gained until end of turn ("target creature gains
+      # 'When this creature dies, ...'").
       match = Regex.run(~r/^until end of turn, (.+) gains «(\d+)»$/, text) ->
         [_, what, i] = match
         {what, ctx} = object(what, ctx)
         quoted = Enum.at(ctx.quotes, String.to_integer(i))
 
-        case token_abilities(quoted) do
-          %{triggers: [trigger]} -> emit(ctx, {:grant_trigger, trigger, what})
-          _ -> throw({:unsupported, quoted})
-        end
+        emit(ctx, {:grant_abilities, granted_abilities(quoted), what})
 
       # 611.2a: abilities gained for good ("it gains 'This creature attacks each combat if
       # able' and 'When this creature deals combat damage to a player, sacrifice it'"): its
@@ -6224,13 +6221,15 @@ defmodule Doppelgang.Oracle do
   # 611.2a: a triggered ability gained until end of turn, quoted.
   defp granted_trigger(nil, _ctx, _text), do: []
 
-  defp granted_trigger(i, ctx, text) do
-    case token_abilities(Enum.at(ctx.quotes, i)) do
-      %{triggers: [trigger]} = abilities when map_size(abilities) == 1 ->
-        [{:grant_trigger, trigger, :each}]
+  defp granted_trigger(i, ctx, text),
+    do: [{:grant_abilities, granted_abilities(Enum.at(ctx.quotes, i), text), :each}]
 
-      _ ->
-        throw({:unsupported, text})
+  # What a quoted ability gives until end of turn: one triggered or activated ability.
+  defp granted_abilities(quoted, text \\ nil) do
+    case token_abilities(quoted) do
+      %{triggers: [_]} = abilities when map_size(abilities) == 1 -> abilities
+      %{abilities: [_]} = abilities when map_size(abilities) == 1 -> abilities
+      _ -> throw({:unsupported, text || quoted})
     end
   end
 

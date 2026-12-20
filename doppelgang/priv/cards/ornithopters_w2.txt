@@ -36,3 +36,11 @@ Stubborn Denial {U}
 Instant
 Counter target noncreature spell unless its controller pays {1}.
 Ferocious — If you control a creature with power 4 or greater, counter that spell instead.
+
+Banishing Knack {U}
+Instant
+Until end of turn, target creature gains "{T}: Return target nonland permanent to its owner's hand."
+
+Retraction Helix {U}
+Instant
+Until end of turn, target creature gains "{T}: Return target nonland permanent to its owner's hand."

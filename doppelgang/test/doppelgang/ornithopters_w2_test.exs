@@ -121,4 +121,22 @@ defmodule Doppelgang.OrnithoptersW2Test do
                List.last(effects)
     end
   end
+
+  describe "a creature gaining an activated ability until end of turn" do
+    test "it can use it, and the effect ends with the turn" do
+      {s, first, second} = start()
+      s = lands(s, first, "Island", 1)
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {victim, s} = put(s, second, "Grizzly Bears")
+      {knack, s} = give(s, first, "Banishing Knack")
+      s = s |> main(first) |> cast_plain(knack) |> resolve()
+      assert Enum.any?(options(s), &match?({:activate, ^bears, _}, &1))
+      s = act!(s, hd(for {:activate, ^bears, _} = a <- options(s), do: a))
+      s = s |> act!({:target, {:permanent, victim}}) |> resolve()
+      refute on_battlefield?(s, victim)
+      assert "Grizzly Bears" in for(o <- State.hand(s, second), do: o.card.name)
+      s = pass_until(s, &(&1.turn == 3))
+      refute Enum.any?(options(s), &match?({:activate, ^bears, _}, &1))
+    end
+  end
 end

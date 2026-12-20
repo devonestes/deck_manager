@@ -2631,7 +2631,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:return_card, which, _opts}), do: which
   defp target_index({:top_or_bottom, i}), do: i
   defp target_index({:lose_life_equal, _quality, i}), do: i
-  defp target_index({:grant_trigger, _trigger, i}), do: i
+  defp target_index({:grant_abilities, _abilities, i}), do: i
   defp target_index({:choose_quality, _qualities, _effect}), do: :you
   defp target_index({:shield_from_opponents, i}), do: i
   defp target_index({:remove_counter_or_sacrifice, _kind}), do: :source
@@ -2868,10 +2868,12 @@ defmodule Doppelgang.Resolution do
     apply_effect(s, {:lose_life, n, :you}, spell, {:player, spell.controller})
   end
 
-  defp apply_effect(s, {:grant_trigger, trigger, _}, spell, {:permanent, id}) do
+  defp apply_effect(s, {:grant_abilities, abilities, _}, spell, {:permanent, id}) do
+    whens = for t <- Map.get(abilities, :triggers, []), do: t.when
+
     s
-    |> State.add_effect(id, %{triggers: [trigger]})
-    |> State.event({:grant, spell.card.name, id, [trigger.when]})
+    |> State.add_effect(id, abilities)
+    |> State.event({:grant, spell.card.name, id, whens})
   end
 
   # Players have no abilities to gain ("a creature dealt damage this way", a player).
