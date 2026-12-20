@@ -247,8 +247,8 @@ defmodule Doppelgang.OrnithoptersW3bTest do
       {crater, s} = give(s, first, "Footfall Crater")
       s = s |> main(first) |> cast(crater, [{:permanent, land}]) |> resolve()
       assert State.permanent(s, land).tapped == false
-      ability = Enum.find(options(s), &match?({:activate, ^land, _}, &1))
-      s = s |> act!(ability) |> resolve()
+      ability = Enum.find(options(s), &match?({:activate, ^land, i} when i > 0, &1))
+      s = s |> act!(ability) |> act!({:target, {:permanent, bears}}) |> resolve()
       keywords = Doppelgang.Characteristics.keywords(s, State.permanent(s, bears))
       assert :trample in keywords and :haste in keywords
     end
