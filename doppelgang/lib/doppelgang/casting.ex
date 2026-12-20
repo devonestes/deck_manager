@@ -949,7 +949,8 @@ defmodule Doppelgang.Casting do
     steps =
       if :no_mana_to_cast in card.keywords,
         do: [],
-        else: Mana.payment_options(s, p, cost, &delved(s, p, card, &1))
+        else:
+          Mana.payment_options(s, p, cost, &delved(s, p, card, &1, convoke?(spell(s, id), card)))
 
     # 107.4f: 2 life for a Phyrexian symbol, if the rest could still be paid.
     life =
@@ -961,7 +962,7 @@ defmodule Doppelgang.Casting do
     # 702.51a: convoke, tapping a creature that can pay something; which symbol it pays,
     # when there's a choice.
     convoke =
-      if :convoke in card.keywords and spell(s, id).ability == nil,
+      if convoke?(spell(s, id), card),
         do:
           (for o <- convokers(s, p) do
              case convoke_ways(s, cost, o) do
@@ -1115,30 +1116,42 @@ defmodule Doppelgang.Casting do
   # What's left to pay with mana once delve and convoke have paid what they could (an
   # estimate for checking a cost is payable: convoke counts only creatures that don't
   # make mana, so nothing is counted twice).
-  defp delved(s, p, card, cost) do
+  defp delved(s, p, card, cost, convoke? \\ nil) do
+    convoke? = if convoke? == nil, do: :convoke in card.keywords, else: convoke?
+
     cost =
       if :delve in card.keywords,
         do: Mana.reduce_generic(cost, length(State.player(s, p).graveyard)),
         else: cost
 
-    if :convoke in card.keywords do
-      sources =
-        if :no_mana_to_cast in card.keywords,
-          do: [],
-          else: for({id, _, _} <- Mana.sources(s, p), do: id)
+    if convoke?,
+      do: convoked(s, p, cost, :no_mana_to_cast in card.keywords),
+      else: cost
+  end
 
-      s
-      |> convokers(p)
-      |> Enum.reject(&(&1.id in sources))
-      |> Enum.reduce(cost, fn o, cost ->
-        case convoke_ways(s, cost, o) do
-          [{_, left} | _] -> left
-          [] -> cost
-        end
-      end)
-    else
-      cost
-    end
+  # Whether the spell or ability being paid for can have creatures tapped for its mana: a
+  # spell with convoke, or an ability that says so ("For each mana in this ability's
+  # activation cost, you may tap an untapped creature you control rather than pay that mana").
+  defp convoke?(%Object{ability: nil}, card), do: :convoke in card.keywords
+  defp convoke?(%Object{ability: ability}, _card), do: Map.get(ability, :convoke, false)
+
+  @doc """
+  What's left of `cost` once the untapped creatures that make no mana (so nothing is counted
+  twice) have convoked it, an estimate for checking it can be paid; with `no_mana?`, every
+  creature convokes.
+  """
+  def convoked(s, p, cost, no_mana?) do
+    sources = if no_mana?, do: [], else: for({id, _, _} <- Mana.sources(s, p), do: id)
+
+    s
+    |> convokers(p)
+    |> Enum.reject(&(&1.id in sources))
+    |> Enum.reduce(cost, fn o, cost ->
+      case convoke_ways(s, cost, o) do
+        [{_, left} | _] -> left
+        [] -> cost
+      end
+    end)
   end
 
   # 702.51a: tapping the creature pays `symbol`.

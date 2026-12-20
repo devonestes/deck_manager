@@ -3634,8 +3634,20 @@ defmodule Doppelgang.Oracle do
         nil -> {text, nil}
       end
 
+    # 702.51a: "For each mana in this ability's activation cost, you may tap an untapped
+    # creature you control rather than pay that mana": convoke for the ability's cost.
+    {text, convoke?} =
+      case Regex.run(
+             ~r/^(.+?)\s*For each mana in this ability's activation cost, you may tap an untapped creature you control rather than pay that mana\.$/,
+             text
+           ) do
+        [_, text] -> {text, true}
+        nil -> {text, false}
+      end
+
     ctx = effect(text)
     ability = %{kind: :activated, cost: cost, targets: ctx.targets, effects: ctx.effects}
+    ability = if convoke?, do: Map.put(ability, :convoke, true), else: ability
     ability = if sorcery?, do: Map.put(ability, :sorcery, true), else: ability
     ability = if step, do: Map.put(ability, :step, step), else: ability
     ability = if x_colour, do: Map.put(ability, :x_colour, x_colour), else: ability

@@ -294,4 +294,37 @@ defmodule Doppelgang.OrnithoptersW1dTest do
       true -> s |> act!(:pass) |> settle()
     end
   end
+
+  test "Heirloom Epic draws, with creatures tapped to pay for its mana" do
+    {s, first, _} = ready()
+    {epic, s} = put(s, first, "Heirloom Epic")
+
+    {s, ids} =
+      Enum.reduce(1..3, {s, []}, fn _, {s, ids} ->
+        {id, s} = put(s, first, "Grizzly Bears")
+        {s, [id | ids]}
+      end)
+
+    _ = ids
+    s = lands(s, first, "Plains", 1)
+    hand = length(State.hand(s, first))
+    s = act!(s, {:activate, epic, 0})
+
+    s =
+      Enum.reduce(1..3, s, fn _, s ->
+        act!(s, Enum.find(options(s), &match?({:convoke, _}, &1)))
+      end)
+
+    s = s |> pay() |> resolve()
+    assert length(State.hand(s, first)) == hand + 1
+    assert Enum.count(s.battlefield, &(&1.card.name == "Grizzly Bears" and &1.tapped)) == 3
+  end
+
+  test "Heirloom Epic can't be activated without enough lands and creatures" do
+    {s, first, _} = ready()
+    {epic, s} = put(s, first, "Heirloom Epic")
+    {_a, s} = put(s, first, "Grizzly Bears")
+    s = lands(s, first, "Plains", 2)
+    refute Enum.any?(options(s), &match?({:activate, ^epic, 0}, &1))
+  end
 end

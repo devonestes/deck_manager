@@ -142,6 +142,10 @@ defmodule Doppelgang.Activation do
     end
   end
 
+  # 702.51a: untapped creatures can pay a convoke ability's mana.
+  defp payable?(s, p, _o, {:mana, symbols}, except, %{convoke: true}),
+    do: Mana.affordable?(s, p, Casting.convoked(s, p, Casting.with_x(symbols, 0), false), except)
+
   defp payable?(s, p, o, cost, except, _ability), do: payable?(s, p, o, cost, except)
 
   defp payable?(s, _p, o, :tap, _except), do: not o.tapped and not sick?(s, o)
@@ -244,6 +248,7 @@ defmodule Doppelgang.Activation do
         from: Map.get(ability, :from),
         x_colour: Map.get(ability, :x_colour),
         x_min: Map.get(ability, :x_min, 0),
+        convoke: Map.get(ability, :convoke, false),
         uncopyable: Map.get(ability, :uncopyable, false)
       }
     }
