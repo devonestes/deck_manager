@@ -2688,6 +2688,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:top_or_bottom, i}), do: i
   defp target_index({:lose_life_equal, _quality, i}), do: i
   defp target_index({:grant_trigger, _trigger, i}), do: i
+  defp target_index({:grant_abilities, _abilities, i}), do: i
   defp target_index({:choose_quality, _qualities, _effect}), do: :you
   defp target_index({:shield_from_opponents, i}), do: i
   defp target_index({:remove_counter_or_sacrifice, _kind}), do: :source
@@ -2926,6 +2927,9 @@ defmodule Doppelgang.Resolution do
     n = Card.mana_value(card.card)
     apply_effect(s, {:lose_life, n, :you}, spell, {:player, spell.controller})
   end
+
+  defp apply_effect(s, {:grant_abilities, abilities, _}, _spell, {:permanent, id}),
+    do: State.add_effect(s, id, %{abilities: abilities})
 
   defp apply_effect(s, {:grant_trigger, trigger, _}, spell, {:permanent, id}) do
     s

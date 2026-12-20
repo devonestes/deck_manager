@@ -45,3 +45,9 @@ Cathartic Parting {1}{G}
 Sorcery
 The owner of target artifact or enchantment an opponent controls shuffles it into their library. You may shuffle up to four target cards from your graveyard into your library.
 
+Song of Freyalise {1}{G}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I, II — Until your next turn, creatures you control gain "{T}: Add one mana of any color."
+III — Put a +1/+1 counter on each creature you control. Those creatures gain vigilance, trample, and indestructible until end of turn.
+

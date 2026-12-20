@@ -225,4 +225,29 @@ defmodule Doppelgang.OrnithoptersW3cTest do
       assert length(State.player(s, first).library) == mine + 1
     end
   end
+
+  describe "abilities gained by a group until your next turn" do
+    test "Song of Freyalise lets creatures you control tap for mana until your next turn" do
+      {s, first, second} = start()
+      s = lands(s, first, "Forest", 2)
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {foe, s} = put(s, second, "Grizzly Bears")
+      {song, s} = give(s, first, "Song of Freyalise")
+      s = s |> main(first) |> cast(song) |> settle()
+      assert bears in for({id, _, _} <- Doppelgang.Mana.sources(s, first), do: id)
+      refute foe in for({id, _, _} <- Doppelgang.Mana.sources(s, second), do: id)
+      s = pass_until(s, &(&1.turn == 3 and &1.step == :upkeep))
+      refute bears in for({id, _, _} <- Doppelgang.Mana.sources(s, first), do: id)
+    end
+
+    test "Song of Freyalise's last chapter puts a counter on each creature you control and gives them keywords" do
+      {s, first, _} = start()
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {_, s} = put(s, first, "Song of Freyalise", counters: %{lore: 2})
+      s = s |> pass_until(at(1, :main1)) |> settle()
+      assert pt(s, bears) == {3, 3}
+      assert :trample in Characteristics.keywords(s, State.permanent(s, bears))
+      assert :indestructible in Characteristics.keywords(s, State.permanent(s, bears))
+    end
+  end
 end

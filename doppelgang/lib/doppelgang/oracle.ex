@@ -5849,16 +5849,39 @@ defmodule Doppelgang.Oracle do
         {what, ctx} = object(Enum.at(match, 1), ctx)
         emit(ctx, {:grant, [:no_combat_damage_to], what})
 
-      # A triggered ability gained until end of turn ("target creature gains 'When this
-      # creature dies, ...'").
-      match = Regex.run(~r/^until end of turn, (.+) gains «(\d+)»$/, text) ->
-        [_, what, i] = match
-        {what, ctx} = object(what, ctx)
+      # An ability gained until end of turn or until your next turn ("target creature gains
+      # 'When this creature dies, ...'", "creatures you control gain '{T}: Add one mana of
+      # any color.'"), by each object chosen or each that fits as it resolves (611.2c).
+      match = Regex.run(~r/^until (end of turn|your next turn), (.+?) gains? «(\d+)»$/, text) ->
+        [_, duration, what, i] = match
         quoted = Enum.at(ctx.quotes, String.to_integer(i))
 
-        case token_abilities(quoted) do
-          %{triggers: [trigger]} -> emit(ctx, {:grant_trigger, trigger, what})
-          _ -> throw({:unsupported, quoted})
+        grant = fn target ->
+          grant =
+            case token_abilities(quoted) do
+              %{triggers: [trigger]} = a when map_size(a) == 1 ->
+                {:grant_trigger, trigger, target}
+
+              %{abilities: [_ | _] = abilities} = a when map_size(a) == 1 ->
+                {:grant_abilities, abilities, target}
+
+              _ ->
+                throw({:unsupported, quoted})
+            end
+
+          if duration == "your next turn", do: {:until_your_next_turn, grant}, else: grant
+        end
+
+        case Object.read(what) do
+          {:ok, %Object{determiner: d} = object} when d in [nil, :each, :all] ->
+            case acted_on(object, ctx, text) do
+              {:all, requirement, ctx} -> each(ctx, requirement, [grant.(:each)])
+              _ -> throw({:unsupported, text})
+            end
+
+          _ ->
+            {i, ctx} = object(what, ctx)
+            emit(ctx, grant.(i))
         end
 
       # 611.2a: abilities gained for good ("it gains 'This creature attacks each combat if
