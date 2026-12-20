@@ -2541,6 +2541,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:countered, _spell_id}), do: nil
   defp target_index({:reveal_hand, i}), do: i
   defp target_index({:graveyard_to_bottom, who}), do: who
+  defp target_index({:shuffle_library, who}), do: who
   defp target_index({:choose_from_hand, i, _filter, _action}), do: i
   defp target_index({:discard, _n, who}), do: who
   defp target_index({:draw, _n, who}), do: who
@@ -4213,6 +4214,9 @@ defmodule Doppelgang.Resolution do
     do: State.update_permanent(s, id, &%{&1 | skip_untap: true})
 
   # 701.24: into its owner's library, then shuffled (a token ceases to exist, 111.8).
+  defp apply_effect(s, {:shuffle_library, _}, _spell, {:player, p}),
+    do: State.shuffle_library(s, p)
+
   defp apply_effect(s, {:shuffle_into_library, _}, _spell, {:permanent, id}) do
     o = State.permanent(s, id)
     {_, s} = State.leave_battlefield(s, o, :library)

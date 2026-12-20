@@ -6920,6 +6920,10 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # 701.24: "shuffle your library".
+  defp verb_effect(%Effect{verb: :shuffle_library}, _text, ctx),
+    do: emit(ctx, {:shuffle_library, :you})
+
   # 701.24: each object into its owner's library, which is then shuffled.
   defp verb_effect(%Effect{verb: :shuffle_into_library, object: objects}, text, ctx) do
     Enum.reduce_while(objects, ctx, fn object, ctx ->

@@ -324,6 +324,7 @@ defmodule Doppelgang.Card do
       this ability's source, if that's legal (115.7)
     * `{:additional_combat}`: after this phase, there is an additional
       combat phase (500.8, `Doppelgang.State` `extra_combats`)
+    * `{:shuffle_library, :you}`: shuffles their library (701.24)
     * `{:shuffle_into_library, target}`: into its owner's library, which is
       then shuffled (701.24)
     * `{:prepare, target}`: it becomes prepared, if it has a spell face to

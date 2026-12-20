@@ -336,4 +336,27 @@ defmodule Doppelgang.OrnithoptersW2Test do
       end
     end
   end
+
+  describe "shuffle your library" do
+    test "Mind's Desire shuffles, then exiles the top card" do
+      {s, first, _} = start()
+      s = lands(s, first, "Island", 6)
+      {desire, s} = give(s, first, "Mind's Desire")
+      library = length(State.player(s, first).library)
+      s = s |> main(first) |> cast_plain(desire) |> resolve()
+      assert {:shuffle, first} in s.events
+      assert length(State.player(s, first).library) == library - 1
+      assert length(State.player(s, first).exile) == 1
+    end
+
+    test "with storm it copies for each spell cast before it" do
+      {s, first, _} = start()
+      s = lands(s, first, "Island", 6) |> lands(first, "Mountain", 2)
+      {haze, s} = give(s, first, "Haze of Rage")
+      {desire, s} = give(s, first, "Mind's Desire")
+      library = length(State.player(s, first).library)
+      s = s |> main(first) |> cast_plain(haze) |> resolve() |> cast_plain(desire) |> resolve()
+      assert length(State.player(s, first).library) == library - 2
+    end
+  end
 end

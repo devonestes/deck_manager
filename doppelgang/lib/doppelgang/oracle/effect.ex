@@ -373,6 +373,10 @@ defmodule Doppelgang.Oracle.Effect do
          do: {:ok, %__MODULE__{verb: :remove_counters, counters: [counter], object: object}, rest}
   end
 
+  # 701.24: "shuffle your library".
+  defp effect([{:word, "shuffle"}, {:word, "your"}, {:word, "library"} | rest]),
+    do: {:ok, %__MODULE__{verb: :shuffle_library, subject: {:ref, :you}}, rest}
+
   # 701.24: "shuffle ~ and target creature ... into their owners' libraries", each one.
   defp effect([{:word, "shuffle"} | rest]) do
     with {:ok, objects, rest} <- objects(rest, []),
