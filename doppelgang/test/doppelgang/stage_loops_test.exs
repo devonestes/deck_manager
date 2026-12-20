@@ -164,6 +164,113 @@ defmodule Doppelgang.StageLoopsTest do
     end
   end
 
+  describe "exploration" do
+    @knobs3 [{:a, :int, 20, 2, 60}, {:b, :float, 1.0, 0.1, 5.0}, {:c, :float, 1.0, 0.1, 5.0}]
+
+    test "scales are log-spaced in the range and draws stay in it, times the multiplier" do
+      assert StageLoop.scales(0.05, 0.6, 4)
+             |> Enum.map(&Float.round(&1, 4))
+             |> then(&(hd(&1) == 0.05 and List.last(&1) == 0.6))
+
+      assert length(StageLoop.scales(0.05, 0.6, 4)) == 4
+
+      for seed <- 1..200 do
+        s = StageLoop.draw_scale({0.05, 0.6}, 1.0, seed)
+        assert s >= 0.05 and s <= 0.6
+        assert StageLoop.draw_scale({0.05, 0.6}, 4.0, seed) <= 0.9
+      end
+
+      draws = for seed <- 1..200, do: StageLoop.draw_scale({0.05, 0.6}, 1.0, seed)
+      assert Enum.min(draws) < 0.1 and Enum.max(draws) > 0.4
+    end
+
+    test "mutate takes a scale and a number of changes" do
+      params = [a: 20, b: 1.0, c: 1.0]
+
+      for seed <- 1..30 do
+        new = StageLoop.mutate(params, @knobs3, seed, scale: 0.6, changes: 3)
+        assert Enum.all?([:a, :b, :c], &(new[&1] != params[&1]))
+        assert new[:a] in [8, 32] and new[:b] in [0.4, 1.6]
+        two = StageLoop.mutate(params, @knobs3, seed, changes: 2)
+        assert length(for {k, v} <- two, params[k] != v, do: k) == 2
+        # The default is still one option by 15%.
+        assert StageLoop.mutate(params, @knobs3, seed) ==
+                 StageLoop.mutate(params, @knobs3, seed, scale: 0.15, changes: 1)
+      end
+    end
+
+    test "stagnation multiplies every two identical generations, a promotion resets towards the base" do
+      e0 = StageLoop.new_explore()
+      assert e0.mult == 1.0 and e0.stagnant == 0
+      e1 = StageLoop.stagnate(e0, [:identical], false, 2)
+      assert e1.stagnant == 1 and e1.mult == 1.0
+      e2 = StageLoop.stagnate(e1, [:identical, :unknown], false, 2)
+      assert e2.stagnant == 2 and e2.mult == 1.5
+
+      e4 =
+        e2
+        |> StageLoop.stagnate([:identical], false, 2)
+        |> StageLoop.stagnate([:identical], false, 2)
+
+      assert e4.stagnant == 4 and e4.mult == 2.25
+      assert StageLoop.explore_note(e4) =~ "entropy x2.25 after 4 identical generations"
+      # No news changes nothing; a difference resets the run, not the multiplier.
+      assert StageLoop.stagnate(e4, [:unknown], false, 2) == e4
+      assert StageLoop.stagnate(e4, [:identical, :differs], false, 2) == %{e4 | stagnant: 0}
+      promoted = StageLoop.stagnate(e4, [:differs], true, 2)
+      assert promoted.stagnant == 0 and promoted.mult == 1.625
+      # The multiplier is capped.
+      capped =
+        Enum.reduce(1..30, e0, fn _, e ->
+          StageLoop.stagnate(e, [:identical], false, 2, cap: 4.0)
+        end)
+
+      assert capped.mult == 4.0
+    end
+  end
+
+  describe "build variety" do
+    for env <- [:pauper, :on_a_stick, :fdn] do
+      test "structural options build legal decks in #{env}" do
+        ctx = TrainEnv.new(unquote(env))
+        drafts = Pod.draft(ctx, 21, Map.new(0..7, &{&1, Drafter.heuristic()}))
+
+        for max <- [1, 2, 3],
+            curve <- [0.0, 2.0],
+            noise <- [0.0, 2.0],
+            d <- Enum.take(drafts, 3) do
+          builder = Builder.new(max_colours: max, curve: curve, card_noise: noise, spells: 22)
+          names = Builder.build(builder, d.picks, ctx.values)
+          assert length(names) == 40
+          deck = Builder.to_deck(names)
+          assert length(deck.colours) <= max
+          # The same pool builds the same deck.
+          assert names == Builder.build(builder, d.picks, ctx.values)
+        end
+      end
+    end
+
+    test "a variant that builds the champion's decks is found by same_share, and a bold one is not" do
+      ctx = TrainEnv.new(:on_a_stick)
+      champ = Doppelgang.BuildLoop.initial(ctx, %{})
+      cfg = %{workers: 2}
+      assert Doppelgang.BuildLoop.same_share(ctx, cfg, champ, champ, 2, 5) == 1.0
+
+      bold =
+        Doppelgang.BuildLoop.with_params(
+          champ,
+          Keyword.merge(champ.builder.params,
+            max_colours: 1,
+            card_noise: 3.0,
+            curve: 3.0,
+            spells: 21
+          )
+        )
+
+      assert Doppelgang.BuildLoop.same_share(ctx, cfg, bold, champ, 2, 5) < 0.7
+    end
+  end
+
   describe "the loops, end to end on a few pods" do
     @opts [
       gens: 1,
@@ -205,6 +312,9 @@ defmodule Doppelgang.StageLoopsTest do
         assert summary =~ "champion vs today's bot"
         assert File.exists?(Path.join([dir, "champions", "0", "params.etf"]))
         refute summary =~ "failed:"
+        assert summary =~ "scale 15%"
+        assert summary =~ "exploration: entropy x"
+        assert state.explore.range == {0.05, 0.6}
 
         # The same directory resumes after generation 1.
         again =
@@ -214,6 +324,8 @@ defmodule Doppelgang.StageLoopsTest do
           )
 
         assert again.gen == 1
+        assert again.explore.mult == state.explore.mult
+        assert File.read!(Path.join(dir, "summary.txt")) =~ "resumed after generation 1 entropy x"
         File.rm_rf!(dir)
       end
     end

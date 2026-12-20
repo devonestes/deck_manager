@@ -30,6 +30,8 @@ defmodule Doppelgang.StageLoop do
   alias Doppelgang.{CrashLog, Trophy}
 
   @population 6
+  @scale_range {0.05, 0.6}
+  @max_scale 0.9
 
   @doc "Runs generations until `hours` have passed or `gens` are done."
   def run(stage, opts) do
@@ -72,6 +74,12 @@ defmodule Doppelgang.StageLoop do
       pop_pairs: Keyword.get(opts, :pop_pairs, 20),
       report_pairs: Keyword.get(opts, :report_pairs, 25),
       tune_every: Keyword.get(opts, :tune_every, 2),
+      stagnant_after: Keyword.get(opts, :stagnant_after, 2),
+      entropy_cap: Keyword.get(opts, :entropy_cap, 4.0),
+      identical_share: Keyword.get(opts, :identical_share, 0.7),
+      proxy_eps: Keyword.get(opts, :proxy_eps, 0.005),
+      precheck_pools: Keyword.get(opts, :precheck_pools, 6),
+      entropy: 1.0,
       report_every: Keyword.get(opts, :report_every, 3),
       epochs: Keyword.get(opts, :epochs, 8),
       workers: Keyword.get(opts, :workers, 4),
@@ -92,11 +100,21 @@ defmodule Doppelgang.StageLoop do
 
     if File.exists?(file) do
       state = file |> File.read!() |> :erlang.binary_to_term()
-      say(cfg, "\n== resumed after generation #{state.gen}")
+      state = Map.put_new(state, :explore, new_explore())
+      say(cfg, "\n== resumed after generation #{state.gen}#{explore_note(state.explore)}")
       state
     else
       champion = stage.initial(ctx, cfg)
-      state = %{gen: 0, champion: 0, history: [], pop: nil, report: nil}
+
+      state = %{
+        gen: 0,
+        champion: 0,
+        history: [],
+        pop: nil,
+        report: nil,
+        explore: new_explore()
+      }
+
       stage.save(champion, path(cfg, ["champion"]))
       stage.save(champion, path(cfg, ["champions", "0"]))
 
@@ -155,7 +173,11 @@ defmodule Doppelgang.StageLoop do
     say(cfg, "\n== generation #{g} (champion #{state.champion}: #{stage.describe(champ)})")
     rivals = league(stage, ctx, cfg, state)
 
-    {micros, data} = :timer.tc(fn -> stage.generate(ctx, cfg, champ, rivals, g) end)
+    explore = Map.get(state, :explore) || new_explore()
+    state = Map.put(state, :explore, explore)
+    gcfg = %{cfg | entropy: explore.mult}
+
+    {micros, data} = :timer.tc(fn -> stage.generate(ctx, gcfg, champ, rivals, g) end)
     say(cfg, "self-play in #{round(micros / 1.0e6)} s: #{data.summary}")
     File.write!(path(cfg, ["pool", "gen_#{g}.etf"]), :erlang.term_to_binary(data, [:compressed]))
     old = path(cfg, ["pool", "gen_#{g - cfg.pool}.etf"])
@@ -171,27 +193,39 @@ defmodule Doppelgang.StageLoop do
 
     say(cfg, "training in #{round(micros / 1.0e6)} s: #{note}")
 
-    {state, challengers} =
+    {state, challengers, signals} =
       if rem(g, cfg.tune_every) == 0 do
-        {pop, best} = population_round(stage, ctx, cfg, state, champ, g)
-        state = %{state | pop: pop}
+        {pop, best, signal} = population_round(stage, ctx, cfg, state, champ, g)
+        state = %{state | pop: pop, explore: shift_range(state.explore, best)}
 
         if best,
           do:
             {state,
              [
-               {"population variant #{inspect(stage.params(best) -- stage.params(champ))}", best}
+               {"population variant #{inspect(stage.params(best.cand) -- stage.params(champ))}",
+                best.cand}
                | challengers
-             ]},
-          else: {state, challengers}
+             ], [signal]},
+          else: {state, challengers, [signal]}
       else
-        {state, challengers}
+        {state, challengers, []}
       end
 
-    state =
-      Enum.reduce(challengers, %{state | gen: g}, fn {what, cand}, st ->
-        challenge(stage, ctx, cfg, st, what, cand, g)
+    before_champion = state.champion
+
+    {state, signals} =
+      Enum.reduce(challengers, {%{state | gen: g}, signals}, fn {what, cand}, {st, sig} ->
+        {st, outcome} = challenge(stage, ctx, cfg, st, what, cand, g)
+        {st, [outcome | sig]}
       end)
+
+    explore =
+      stagnate(state.explore, signals, state.champion != before_champion, cfg.stagnant_after,
+        cap: cfg.entropy_cap
+      )
+
+    state = %{state | explore: explore}
+    say(cfg, "exploration:#{explore_note(explore)}")
 
     now = CrashLog.counts()
 
@@ -207,18 +241,31 @@ defmodule Doppelgang.StageLoop do
 
   # Every variant is judged against the champion by `proxy/6` (no games: the value network
   # on the decks); the bottom third is replaced by changed copies of the top third. Returns the
-  # population and the best variant if it is ahead of the champion.
+  # population, the best variant if it is ahead of the champion (`%{cand:, scale:}`) and
+  # whether the round found anything different (`:identical` when every variant scored the same
+  # as the champion, else `:differs`).
+  #
+  # The first variant of a new population and the first newcomer of every round change one
+  # option by 15% (the locked-in rule); the others draw their own scale from the exploration
+  # range (times the stagnation multiplier) and change one to three options. A stage that
+  # exports `same_share/6` has each variant checked first: one that builds the champion's thing
+  # in too large a share of a small sample is re-mutated at a larger scale, and discarded if it
+  # still is not different.
   defp population_round(stage, ctx, cfg, state, champ, g) do
     base = stage.params(champ)
     knobs = stage.knobs(champ)
+    explore = state.explore
+    {lo, hi} = explore.range
 
     pop =
       case state.pop do
         nil ->
-          [%{params: base, score: nil}] ++
+          scales = scales(lo, hi, @population - 2)
+
+          [%{params: base, score: nil, scale: 0.0}, variant(base, knobs, 1000 * g + 1, 0.15, 1)] ++
             for(
-              i <- 1..(@population - 1),
-              do: %{params: mutate(base, knobs, 1000 * g + i), score: nil}
+              {s, i} <- Enum.with_index(scales, 2),
+              do: variant(base, knobs, 1000 * g + i, min(s * explore.mult, @max_scale))
             )
 
         pop ->
@@ -227,50 +274,214 @@ defmodule Doppelgang.StageLoop do
 
     scored =
       for {v, k} <- Enum.with_index(pop) do
+        {v, discarded?} = precheck(stage, ctx, cfg, champ, knobs, v, k, g)
         cand = stage.with_params(champ, v.params)
-        score = stage.proxy(ctx, cfg, cand, champ, cfg.pop_pairs, 5000 + 10 * g + k)
-        say(cfg, "  population #{k} #{inspect(v.params -- base)}: #{r(score)}")
-        %{v | score: score}
+
+        score =
+          if discarded?,
+            do: 0.5,
+            else: stage.proxy(ctx, cfg, cand, champ, cfg.pop_pairs, 5000 + 10 * g + k)
+
+        say(
+          cfg,
+          "  population #{k} #{inspect(v.params -- base)} (scale #{pct(v[:scale] || 0.15)}): #{r(score)}" <>
+            if(discarded?, do: " (same as the champion's, not played)", else: "")
+        )
+
+        Map.merge(v, %{score: score, discarded: discarded?})
       end
+
+    base_score = hd(scored).score
+
+    signal =
+      if Enum.all?(scored, &(abs(&1.score - base_score) <= cfg.proxy_eps)),
+        do: :identical,
+        else: :differs
 
     ranked = Enum.sort_by(scored, &(-&1.score))
     n = max(div(length(ranked), 3), 1)
 
     newcomers =
-      for i <- 0..(n - 1), t = Enum.at(ranked, rem(i, 3)) || hd(ranked) do
-        %{params: mutate(t.params, knobs, 2000 * g + i), score: nil}
+      for i <- 0..(n - 1) do
+        t = Enum.at(ranked, rem(i, 3)) || hd(ranked)
+
+        if i == 0 do
+          variant(t.params, knobs, 2000 * g, 0.15, 1)
+        else
+          variant(
+            t.params,
+            knobs,
+            2000 * g + i,
+            draw_scale(explore.range, explore.mult, g * 7 + i)
+          )
+        end
       end
 
     best = hd(ranked)
 
-    {Enum.take(ranked, length(ranked) - n) ++ newcomers,
-     if(best.score > 0.5 and best.params != base, do: stage.with_params(champ, best.params))}
+    ahead =
+      if best.score > 0.5 and best.params != base and not best.discarded,
+        do: %{cand: stage.with_params(champ, best.params), scale: best[:scale]}
+
+    {Enum.take(ranked, length(ranked) - n) ++ newcomers, ahead, signal}
+  end
+
+  defp variant(params, knobs, seed, scale, changes \\ nil) do
+    changes = changes || 1 + rem(:erlang.phash2({seed, :changes}), 3)
+
+    %{
+      params: mutate(params, knobs, seed, scale: scale, changes: changes),
+      score: nil,
+      scale: scale
+    }
+  end
+
+  defp precheck(stage, ctx, cfg, champ, knobs, v, k, g) do
+    Code.ensure_loaded(stage)
+
+    if k == 0 or not function_exported?(stage, :same_share, 6) do
+      {v, false}
+    else
+      check = fn v ->
+        stage.same_share(
+          ctx,
+          cfg,
+          stage.with_params(champ, v.params),
+          champ,
+          cfg.precheck_pools,
+          7000 + g
+        )
+      end
+
+      Enum.reduce_while(0..2, {v, check.(v)}, fn i, {cur, share} ->
+        cond do
+          share <= cfg.identical_share ->
+            {:halt, {cur, false}}
+
+          i == 2 ->
+            say(cfg, "  population #{k}: same deck as the champion's in #{pct(share)}, discarded")
+            {:halt, {cur, true}}
+
+          true ->
+            bigger = min((cur[:scale] || 0.15) * 1.5, @max_scale)
+
+            say(
+              cfg,
+              "  population #{k}: same deck as the champion's in #{pct(share)}; re-mutating at #{pct(bigger)}"
+            )
+
+            next = variant(cur.params, knobs, 9000 * g + 31 * k + i, bigger)
+            {:cont, {next, check.(next)}}
+        end
+      end)
+    end
+  end
+
+  ## Exploration
+
+  @doc "The starting exploration state: scale range, stagnation multiplier and the run of identical generations."
+  def new_explore, do: %{range: @scale_range, mult: 1.0, stagnant: 0}
+
+  @doc "`n` perturbation scales log-spaced from `lo` to `hi` (one scale at the geometric mean for `n` of 1)."
+  def scales(lo, hi, 1), do: [:math.sqrt(lo * hi)]
+
+  def scales(lo, hi, n) when n > 1,
+    do: for(i <- 0..(n - 1), do: lo * :math.pow(hi / lo, i / (n - 1)))
+
+  def scales(_lo, _hi, _n), do: []
+
+  @doc "A scale drawn log-uniformly from `{lo, hi}`, times the stagnation multiplier, at most 90%."
+  def draw_scale({lo, hi}, mult, seed) do
+    {u, _} = :rand.uniform_s(:rand.seed_s(:exsss, {seed, 5, 17}))
+    min(lo * :math.pow(hi / lo, u) * mult, @max_scale)
   end
 
   @doc """
-  `params` with one live option changed: a number by 15% up or down (a whole number by at least
-  1), within the knob's limits. `knobs` as `stage.knobs/1` gives them; `seed` makes it repeatable.
+  The next exploration state after a generation. `signals` are `:identical` (nothing found that
+  differs from the champion: variants that score or build as it does), `:differs` or `:unknown`.
+  A promotion resets the run and halves the multiplier's excess over 1; any difference found
+  resets the run; otherwise each generation that is identical extends the run, and every
+  `after_n` of them multiply the multiplier by 1.5 (up to `cap:`).
   """
-  def mutate(params, [], _seed), do: params
+  def stagnate(explore, signals, promoted?, after_n, opts \\ []) do
+    cap = Keyword.get(opts, :cap, 4.0)
 
-  def mutate(params, knobs, seed) do
+    cond do
+      promoted? ->
+        %{explore | stagnant: 0, mult: 1.0 + (explore.mult - 1.0) / 2}
+
+      :differs in signals ->
+        %{explore | stagnant: 0}
+
+      :identical in signals ->
+        run = explore.stagnant + 1
+        mult = if rem(run, after_n) == 0, do: min(explore.mult * 1.5, cap), else: explore.mult
+        %{explore | stagnant: run, mult: mult}
+
+      true ->
+        explore
+    end
+  end
+
+  # A population variant that was ahead moves the scale range 30% (in log terms) towards its scale.
+  defp shift_range(explore, nil), do: explore
+
+  defp shift_range(%{range: {lo, hi}} = explore, %{scale: s}) when is_float(s) and s > 0 do
+    mid = :math.sqrt(lo * hi)
+    ratio = :math.pow(s / mid, 0.3)
+    %{explore | range: {max(lo * ratio, 0.02), min(hi * ratio, @max_scale)}}
+  end
+
+  defp shift_range(explore, _), do: explore
+
+  @doc false
+  def explore_note(%{mult: mult, stagnant: n, range: {lo, hi}}) do
+    " entropy x#{Float.round(mult * 1.0, 2)} after #{n} identical generation#{if n == 1, do: "", else: "s"} in a row" <>
+      " (scale range #{pct(lo)} to #{pct(hi)})"
+  end
+
+  @doc """
+  `params` with live options changed. By default one option by 15% (a whole number by at least
+  1), within the knob's limits; `scale:` is the share instead (at most 90%) and `changes:` how
+  many different options (one to three in a population). `knobs` as `stage.knobs/1` gives them;
+  `seed` makes it repeatable.
+  """
+  def mutate(params, knobs, seed, opts \\ [])
+  def mutate(params, [], _seed, _opts), do: params
+
+  def mutate(params, knobs, seed, opts) do
+    scale = min(Keyword.get(opts, :scale, 0.15), @max_scale)
+    changes = min(Keyword.get(opts, :changes, 1), length(knobs))
     rng = :rand.seed_s(:exsss, {seed, 11, 13})
-    {k, rng} = :rand.uniform_s(length(knobs), rng)
-    {key, kind, start, lo, hi} = Enum.at(knobs, k - 1)
-    {u, _} = :rand.uniform_s(rng)
-    now = Keyword.fetch!(params, key)
-    now = if now == 0, do: start, else: now
-    up? = u < 0.5
 
-    new =
-      if kind == :int do
-        step = max(round(abs(now) * 0.15), 1)
-        now + if(up?, do: step, else: -step)
-      else
-        Float.round(now * if(up?, do: 1.15, else: 0.85), 4)
-      end
+    {chosen, rng} =
+      Enum.reduce(1..changes//1, {[], rng}, fn _, {acc, rng} ->
+        left = knobs -- acc
+        {k, rng} = :rand.uniform_s(length(left), rng)
+        {[Enum.at(left, k - 1) | acc], rng}
+      end)
 
-    Keyword.put(params, key, new |> max(lo) |> min(hi))
+    {params, _} =
+      chosen
+      |> Enum.reverse()
+      |> Enum.reduce({params, rng}, fn {key, kind, start, lo, hi}, {params, rng} ->
+        {u, rng} = :rand.uniform_s(rng)
+        now = Keyword.get(params, key, start)
+        now = if now == 0, do: start, else: now
+        up? = u < 0.5
+
+        new =
+          if kind == :int do
+            step = max(round(abs(now) * scale), 1)
+            now + if(up?, do: step, else: -step)
+          else
+            Float.round(now * if(up?, do: 1 + scale, else: 1 - scale), 4)
+          end
+
+        {Keyword.put(params, key, new |> max(lo) |> min(hi)), rng}
+      end)
+
+    params
   end
 
   ## Challenge
@@ -291,10 +502,26 @@ defmodule Doppelgang.StageLoop do
       stage.save(cand, path(cfg, ["champions", "#{n}"]))
       publish(stage, cfg, cand)
       say(cfg, "generation #{g}: PROMOTED #{what} -> champion #{n}")
-      %{state | champion: n, history: [{g, what, result.mean, true} | state.history]}
+      {%{state | champion: n, history: [{g, what, result.mean, true} | state.history]}, :differs}
     else
       say(cfg, "generation #{g}: not promoted (#{what})")
-      %{state | history: [{g, what, result.mean, false} | state.history]}
+
+      {%{state | history: [{g, what, result.mean, false} | state.history]}, outcome(cfg, result)}
+    end
+  end
+
+  # Whether a challenger's result tells the champion apart: decisively (an interval off 50%),
+  # not at all (mostly the same decks, or a mean within a point of 50%), or neither.
+  defp outcome(cfg, r) do
+    same = Map.get(r.tally, :same, 0)
+    games = r.tally |> Map.drop([:same]) |> Map.values() |> Enum.sum()
+    share = if same + games > 0, do: same / (same + games), else: 0.0
+
+    cond do
+      share >= cfg.identical_share -> :identical
+      r.low > 0.5 or r.high < 0.5 -> :differs
+      abs(r.mean - 0.5) <= 0.01 -> :identical
+      true -> :unknown
     end
   end
 
@@ -458,4 +685,5 @@ defmodule Doppelgang.StageLoop do
   end
 
   defp r(x), do: Float.round(x * 1.0, 4)
+  defp pct(x), do: "#{round(x * 100)}%"
 end
