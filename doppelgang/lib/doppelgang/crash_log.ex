@@ -1,6 +1,6 @@
 defmodule Doppelgang.CrashLog do
   @moduledoc """
-  Crashes and timeouts of games run by the trophy test bed and the play loop, each saved with
+  Crashes, memory overruns (`:memory`, counted as crashes) and timeouts of games run by the trophy test bed and the play loop, each saved with
   what reproduces it: the kind, the exception and stacktrace, both decklists, the seed, the
   agent options of both seats (value networks and students included), and the time.
 
@@ -47,7 +47,11 @@ defmodule Doppelgang.CrashLog do
         files = if File.dir?(dir), do: File.ls!(dir), else: []
 
         %{
-          crash: Enum.count(files, &String.starts_with?(&1, "crash")),
+          crash:
+            Enum.count(
+              files,
+              &(String.starts_with?(&1, "crash") or String.starts_with?(&1, "memory"))
+            ),
           timeout: Enum.count(files, &String.starts_with?(&1, "timeout"))
         }
     end

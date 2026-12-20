@@ -170,6 +170,14 @@ defmodule Doppelgang.Trophy do
       {:ok, :crash} ->
         :crash
 
+      :memory ->
+        CrashLog.record(:memory, nil, [], context)
+        :crash
+
+      {:exit, reason} ->
+        CrashLog.record(:crash, {:exit, reason}, [], context)
+        :crash
+
       _ ->
         CrashLog.record(:timeout, nil, [], context)
         :timeout
@@ -399,34 +407,10 @@ defmodule Doppelgang.Trophy do
     end
   end
 
-  # Runs `fun` in its own process, given up after `timeout` ms or when its heap passes
-  # about 2 GB (a game stuck in a loop that allocates would otherwise take the machine's
-  # memory): `{:ok, value}`, `:timeout`, or `{:exit, reason}`.
+  # Runs `fun` in its own process under `Doppelgang.GameGuard`'s memory limit and `timeout` ms:
+  # `{:ok, value}`, `:timeout`, `:memory`, or `{:exit, reason}`.
   @doc false
-  def guard(fun, timeout) do
-    parent = self()
-    ref = make_ref()
-
-    {pid, mref} =
-      spawn_monitor(fn ->
-        Process.flag(:max_heap_size, %{size: 250_000_000, kill: true, error_logger: false})
-        send(parent, {ref, fun.()})
-      end)
-
-    receive do
-      {^ref, value} ->
-        Process.demonitor(mref, [:flush])
-        {:ok, value}
-
-      {:DOWN, ^mref, _, _, reason} ->
-        {:exit, reason}
-    after
-      timeout ->
-        Process.exit(pid, :kill)
-        Process.demonitor(mref, [:flush])
-        :timeout
-    end
-  end
+  def guard(fun, timeout), do: Doppelgang.GameGuard.run(fun, timeout: timeout)
 
   defp fold(i) do
     case rem(i, 10) do

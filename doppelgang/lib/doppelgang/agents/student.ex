@@ -18,6 +18,8 @@ defmodule Doppelgang.Agents.Student do
   alias Doppelgang.Value.MLP
 
   @table :doppelgang_teacher
+  # Rows kept between drains: more than a generation uses, so a run that never drains stays bounded.
+  @max_rows 3_000_000
 
   @doc "The ETS table teacher rows are written to."
   def table, do: @table
@@ -40,8 +42,10 @@ defmodule Doppelgang.Agents.Student do
 
   @doc "Writes a teacher row per scored `{choice, value}`."
   def record(piece, view, scored, prior) do
-    for {c, v} <- scored do
-      :ets.insert(@table, {piece, features(view, c, c == prior), v})
+    if :ets.info(@table, :size) < @max_rows do
+      for {c, v} <- scored do
+        :ets.insert(@table, {piece, features(view, c, c == prior), v})
+      end
     end
 
     :ok

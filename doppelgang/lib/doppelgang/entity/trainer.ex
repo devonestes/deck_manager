@@ -48,8 +48,26 @@ defmodule Doppelgang.Entity.Trainer do
 
           rows =
             case Trophy.guard(fn -> safe_game(a, b, seed * 10_000_000 + i, cfg) end, timeout) do
-              {:ok, rows} -> rows
-              _ -> []
+              {:ok, rows} ->
+                rows
+
+              failure ->
+                Doppelgang.CrashLog.record(
+                  if(failure == :timeout, do: :timeout, else: :crash),
+                  nil,
+                  [],
+                  %{
+                    deck_a: a,
+                    deck_b: b,
+                    opts_a: [],
+                    opts_b: [],
+                    seed: seed * 10_000_000 + i,
+                    first: 0,
+                    where: {:entity_selfplay, failure}
+                  }
+                )
+
+                []
             end
 
           {rem(i, 5) == 0, rows}
