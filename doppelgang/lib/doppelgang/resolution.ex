@@ -2547,6 +2547,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:ward, _cost, _id}), do: nil
   defp target_index({:become_monarch}), do: :you
   defp target_index({:attach_to_token}), do: :source
+  defp target_index({:attach_subject, i}), do: i
   defp target_index({:search_land, _filter, _to}), do: :you
   defp target_index({:search_card, _filter, _to}), do: :you
   defp target_index({:put_from_among, _kinds, _count, _to}), do: :you
@@ -3908,6 +3909,19 @@ defmodule Doppelgang.Resolution do
         s
         |> State.set_attached(source.id, id)
         |> State.event({:attach, source.id, id})
+  end
+
+  # 701.3a: attaching the permanent a trigger is about (an Equipment that entered) to the
+  # target, if it's still on the battlefield.
+  defp apply_effect(s, {:attach_subject, _}, spell, {:permanent, id}) do
+    subject = State.permanent(s, spell.ability.subject)
+
+    if subject == nil or subject.attached_to == id,
+      do: s,
+      else:
+        s
+        |> State.set_attached(subject.id, id)
+        |> State.event({:attach, subject.id, id})
   end
 
   # 702.151a: reconfigure's "unattach this permanent".

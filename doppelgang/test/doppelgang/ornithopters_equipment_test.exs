@@ -71,4 +71,42 @@ defmodule Doppelgang.OrnithoptersEquipmentTest do
     assert Combat.can_block?(s, State.permanent(s, big), State.permanent(s, bears))
     refute Combat.can_block?(s, State.permanent(s, small), State.permanent(s, bears))
   end
+
+  defp attached_to(s, name),
+    do: State.permanent(s, Enum.find(s.battlefield, &(&1.card.name == name)).id).attached_to
+
+  test "Hammer of Nazahn attaches itself as it enters, if its controller chooses" do
+    {s, first, _} = ready()
+    {hammer, s} = give(s, first, "Hammer of Nazahn")
+    {bears, s} = put(s, first, "Grizzly Bears")
+    s = lands(s, first, "Plains", 4)
+    s = s |> cast(hammer) |> resolve()
+    s = act!(s, {:target, {:permanent, bears}}) |> resolve()
+    s = act!(s, :yes)
+    assert attached_to(s, "Hammer of Nazahn") == bears
+  end
+
+  test "Hammer of Nazahn attaches another Equipment that enters" do
+    {s, first, _} = ready()
+    {_hammer, s} = put(s, first, "Hammer of Nazahn")
+    {bears, s} = put(s, first, "Grizzly Bears")
+    {crown, s} = give(s, first, "Transmogrant's Crown")
+    s = lands(s, first, "Plains", 2)
+    s = s |> cast(crown) |> resolve()
+    s = act!(s, {:target, {:permanent, bears}}) |> resolve()
+    s = act!(s, :yes)
+    assert attached_to(s, "Transmogrant's Crown") == bears
+    assert attached_to(s, "Hammer of Nazahn") == nil
+  end
+
+  test "Sigarda's Aid lets Equipment be cast at instant speed" do
+    {s, first, second} = ready()
+    {crown, s} = give(s, second, "Transmogrant's Crown")
+    s = lands(s, second, "Plains", 2)
+    s = act!(s, :pass)
+    refute {:cast, crown} in options(s)
+    {_aid, s} = put(s, second, "Sigarda's Aid")
+    assert {:cast, crown} in options(s)
+    _ = first
+  end
 end

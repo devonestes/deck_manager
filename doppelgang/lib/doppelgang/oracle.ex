@@ -1299,7 +1299,7 @@ defmodule Doppelgang.Oracle do
 
       match = Regex.run(~r/^You may cast (.+) spells as though they had flash\.$/, line) ->
         kinds =
-          for kind <- String.split(Enum.at(match, 1), ~r/ spells,(?: and)? | spells and /) do
+          for kind <- String.split(Enum.at(match, 1), ~r/ spells,(?: and)? | spells and |,(?: and)? | and /) do
             case String.split(kind, " ") do
               [colour, type] when is_map_key(@colours, colour) ->
                 {:coloured, colour(colour), known(@types, type, "card type")}
@@ -3229,12 +3229,17 @@ defmodule Doppelgang.Oracle do
   # "It" is the object the event happened to: in "when this dies, return it to ..." the
   # card in the graveyard (400.7); "that much" is the damage dealt or the cards discarded.
   defp trigger_overrides(events) do
-    [first | rest] = Enum.map(events, &trigger_override/1)
+    [first | rest] = Enum.map(events, &trigger_override_in(&1, length(events) > 1))
 
     Enum.reduce(rest, first, fn o, acc ->
       for {k, v} <- acc, Map.get(o, k) == v, into: %{}, do: {k, v}
     end)
   end
+
+  # With other events ("this or another Equipment enters"), "it" is the entering object
+  # whichever it is: for ~ itself that is the source.
+  defp trigger_override_in({:enters, :self, _opts}, true), do: %{it: :subject}
+  defp trigger_override_in(event, _several), do: trigger_override(event)
 
   # "That player": the player whose step it is, for a step of each player's or each
   # opponent's.
@@ -6591,6 +6596,10 @@ defmodule Doppelgang.Oracle do
         :source when is_integer(what) ->
           emit(ctx, {:attach, what})
 
+        # The permanent the trigger is about ("that Equipment") attaches to the target.
+        :subject when is_integer(what) ->
+          emit(ctx, {:attach_subject, what})
+
         {:chosen, requirement} ->
           emit(ctx, {:each_chosen, {1, 1}, requirement, [{:attach_to, what}]})
 
@@ -7148,6 +7157,7 @@ defmodule Doppelgang.Oracle do
   defp attached_subject(attached, ctx, text) do
     case acted_on(attached, ctx, text) do
       {:ok, :source, ctx} -> {:ok, :source, ctx}
+      {:ok, :subject, ctx} -> {:ok, :subject, ctx}
       {:chosen, requirement} -> {:ok, {:chosen, requirement}, ctx}
       _ -> :error
     end

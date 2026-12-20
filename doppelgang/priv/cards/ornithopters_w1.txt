@@ -81,3 +81,14 @@ Legendary Artifact
 As Chronicle of Victory enters, choose a creature type.
 Creatures you control of the chosen type get +2/+2 and have first strike and trample.
 Whenever you cast a spell of the chosen type, draw a card.
+
+Sigarda's Aid {W}
+Enchantment
+You may cast Aura and Equipment spells as though they had flash.
+Whenever an Equipment you control enters, you may attach it to target creature you control.
+
+Hammer of Nazahn {4}
+Legendary Artifact — Equipment
+Whenever Hammer of Nazahn or another Equipment you control enters, you may attach that Equipment to target creature you control.
+Equipped creature gets +2/+0 and has indestructible.
+Equip {4}

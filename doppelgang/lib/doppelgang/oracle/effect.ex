@@ -1194,7 +1194,13 @@ defmodule Doppelgang.Oracle.Effect do
   defp object([{:word, "it"} | rest]), do: {:ok, {:ref, :it}, rest}
 
   defp object([{:word, "that"}, noun | rest])
-       when noun in [{:type, :creature}, {:noun, :permanent}, {:noun, :card}, {:noun, :token}],
+       when noun in [
+              {:type, :creature},
+              {:noun, :permanent},
+              {:noun, :card},
+              {:noun, :token},
+              {:subtype, :equipment}
+            ],
        do: {:ok, {:ref, :it}, rest}
 
   defp object([{:word, "the"}, {:word, "chosen"}, noun | rest])
