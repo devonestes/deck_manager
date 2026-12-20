@@ -96,4 +96,31 @@ defmodule Doppelgang.OrnithoptersW1cTest do
     assert life(s, second) == 17
     assert "Lightning Bolt" in graveyard(s, first)
   end
+
+  test "Heirloom Blade fetches a creature sharing a type with the equipped creature that died" do
+    {s, first, _} = ready()
+    {bears, s} = put(s, first, "Grizzly Bears")
+    {_blade, s} = put(s, first, "Heirloom Blade", attached_to: bears)
+    s = lands(s, first, "Mountain", 1)
+    {bolt, s} = give(s, first, "Lightning Bolt")
+    {elf, s} = give(s, first, "Llanowar Elves")
+    {bear2, s} = give(s, first, "Grizzly Bears")
+
+    s =
+      State.update_player(s, first, fn p ->
+        {cards, hand} = Enum.split_with(p.hand, &(&1.id in [elf, bear2]))
+        elf_card = Enum.find(cards, &(&1.id == elf))
+        bear_card = Enum.find(cards, &(&1.id == bear2))
+        %{p | hand: hand, library: [elf_card, bear_card | p.library]}
+      end)
+
+    s = s |> cast(bolt, [{:permanent, bears}]) |> resolve()
+    refute on_battlefield?(s, bears)
+    assert decision(s).kind == :may
+    s = act!(s, :yes) |> resolve()
+    names = for o <- State.hand(s, first), do: o.card.name
+    assert "Grizzly Bears" in names
+    refute "Llanowar Elves" in names
+    assert Enum.any?(State.player(s, first).library, &(&1.id == elf))
+  end
 end

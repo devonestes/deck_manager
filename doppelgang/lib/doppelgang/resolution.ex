@@ -3615,7 +3615,8 @@ defmodule Doppelgang.Resolution do
 
   # Revealed until one of the kind: it goes into the hand, the rest to the bottom in a
   # random order. With none, every card is revealed and they all go to the bottom.
-  defp apply_effect(s, {:reveal_until, kind}, _spell, {:player, p}) do
+  defp apply_effect(s, {:reveal_until, kind}, spell, {:player, p}) do
+    kind = sharing_type(s, spell, kind)
     library = State.player(s, p).library
     {misses, found} = Enum.split_while(library, &(not card_kind?(&1.card, kind)))
 
@@ -4614,6 +4615,22 @@ defmodule Doppelgang.Resolution do
       do: s,
       else: {:choice, {:choose_from_hand, spell.controller, p, kind, action}}
   end
+
+  # "A creature card that shares a creature type with it": the types the trigger's subject
+  # had as it last existed.
+  defp sharing_type(s, spell, {type, [{:shares_type_with, :subject}]}) do
+    id = spell.ability && Map.get(spell.ability, :subject)
+
+    subtypes =
+      case id && (State.permanent(s, id) || get_in(s.last_known, [id, :object])) do
+        %{card: card} -> card.subtypes
+        _ -> []
+      end
+
+    {type, [{:subtypes, subtypes}]}
+  end
+
+  defp sharing_type(_s, _spell, kind), do: kind
 
   defp card_kind?(card, :permanent),
     do:

@@ -4263,8 +4263,13 @@ defmodule Doppelgang.Oracle do
          ],
          ctx
        ) do
-    kind = String.replace_suffix(reveal, " card", "")
-    sentences(rest, emit(ctx, {:reveal_until, known(@types, kind, "card type")}))
+    kind =
+      case String.split(reveal, " card that shares a creature type with it") do
+        [type, ""] -> {known(@types, type, "card type"), [{:shares_type_with, :subject}]}
+        _ -> known(@types, String.replace_suffix(reveal, " card", ""), "card type")
+      end
+
+    sentences(rest, emit(ctx, {:reveal_until, kind}))
   end
 
   # "Each opponent reveals cards from the top of their library until they reveal a land card,
