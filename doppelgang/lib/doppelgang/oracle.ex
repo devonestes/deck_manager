@@ -3452,6 +3452,18 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # 106.1, 605.1a: "Choose a color. Add an amount of mana of that color equal to the number
+  # of creatures you control of the chosen type." is a mana ability for each colour, adding
+  # that amount of it.
+  defp activated(cost, "Choose a color. Add an amount of mana of that color equal to " <> rest = text) do
+    with {:ok, {:count, _} = count} <- Quantity.read(String.trim_trailing(rest, ".")) do
+      {abilities, tokens} = mana_activated(cost, "one mana of any color.")
+      {for(a <- abilities, do: Map.put(a, :per, count)), tokens}
+    else
+      _ -> throw({:unsupported, text})
+    end
+  end
+
   defp activated(cost, text), do: activated_effect(cost, text)
 
   defp mana_activated(cost, mana) do

@@ -62,4 +62,25 @@ defmodule Doppelgang.OrnithoptersW1bTest do
     assert length(State.player(s, second).library) == before - 1
     assert Enum.count(s.battlefield, &(&1.controller == second and &1.card.name == "Plains")) == 1
   end
+
+  test "Three Tree City adds mana of a colour equal to the creatures of the chosen type" do
+    {s, first, _} = ready()
+    {city, s} = put(s, first, "Three Tree City", chosen_type: :bear)
+    {l1, s} = put(s, first, "Plains")
+    {l2, s} = put(s, first, "Plains")
+    {_, s} = put(s, first, "Grizzly Bears")
+    {_, s} = put(s, first, "Grizzly Bears")
+    {_, s} = put(s, first, "Llanowar Elves")
+    s = s |> act!({:activate, l1, 0}) |> act!({:activate, l2, 0})
+    abilities = State.permanent(s, city).card.abilities
+
+    [i] =
+      for {a, i} <- Enum.with_index(abilities),
+          Map.get(a, :add) == %{G: 1},
+          a.cost != [:tap],
+          do: i
+
+    s = act!(s, {:activate, city, i})
+    assert State.player(s, first).mana == %{G: 2}
+  end
 end

@@ -283,12 +283,19 @@ defmodule Doppelgang.Mana do
 
         # "Add {G} for each creature you control".
         {:count, requirement} ->
+          requirement = of_chosen_type(requirement, object)
           n = Enum.count(s.battlefield, &Target.matches?(s, &1, requirement, object.controller))
           for {colour, k} <- ability.add, n > 0, into: %{}, do: {colour, k * n}
       end
 
     if :tap in ability.cost, do: Enum.reduce(extras, add, &add(&2, &1)), else: add
   end
+
+  # "Of the chosen type": the type the source chose as it entered.
+  defp of_chosen_type({kind, filters}, object) when is_list(filters),
+    do: {kind, chosen_type(filters, object)}
+
+  defp of_chosen_type(requirement, _object), do: requirement
 
   # From what's attached to permanents, in one pass: those whose abilities can't be
   # activated (`restricted/2`), and what Auras add to the lands they're on, by land.

@@ -11,3 +11,9 @@ Ghost Quarter
 Land
 {T}: Add {C}.
 {T}, Sacrifice this land: Destroy target land. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle.
+
+Three Tree City
+Legendary Land
+As Three Tree City enters, choose a creature type.
+{T}: Add {C}.
+{2}, {T}: Choose a color. Add an amount of mana of that color equal to the number of creatures you control of the chosen type.
