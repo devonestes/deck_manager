@@ -558,6 +558,8 @@ defmodule Doppelgang.Oracle.Object do
   defp qualifier([{:word, "you"}, {:word, "own"}, {:word, "and"}, {:word, "control"} | rest]),
     do: {{:all, [{:owner, :you}, {:controller, :you}]}, rest}
 
+  defp qualifier([{:word, "you"}, {:word, "own"} | rest]), do: {{:owner, :you}, rest}
+
   defp qualifier([{:word, "you"}, {:word, "control"} | rest]), do: {{:controller, :you}, rest}
 
   # 201.2: "a creature named Bruna, the Fading Light".
@@ -638,6 +640,10 @@ defmodule Doppelgang.Oracle.Object do
 
   defp qualifier([{:word, "that"}, {:noun, :player}, {:word, "controls"} | rest]),
     do: {{:controller, :that_player}, rest}
+
+  defp qualifier([{:word, "target"}, {:noun, noun}, {:word, "owns"} | rest])
+       when noun in [:player, :opponent],
+       do: {{:owner, if(noun == :player, do: :target_player, else: :target_opponent)}, rest}
 
   defp qualifier([{:word, "from"}, {:word, "your"}, {:word, "graveyard"} | rest]),
     do: {:from_your_graveyard, rest}

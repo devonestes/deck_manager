@@ -1268,7 +1268,8 @@ defmodule Doppelgang.Oracle.Effect do
        when who in ["its", "their"],
        do: {:ok, :hand, rest}
 
-  defp destination([{:word, "your"}, {:word, "hand"} | rest]), do: {:ok, :hand, rest}
+  defp destination([{:word, who}, {:word, "hand"} | rest]) when who in ["your", "their"],
+    do: {:ok, :hand, rest}
 
   defp destination([{:word, "their"}, {:word, "owners'"}, {:word, "hands"} | rest]),
     do: {:ok, :hand, rest}

@@ -7160,7 +7160,8 @@ defmodule Doppelgang.Oracle do
   # player last mentioned, if a target).
   defp controller_targets(%Object{qualifiers: qualifiers} = object, ctx) do
     Enum.reduce_while(qualifiers, {:ok, %{object | qualifiers: []}, ctx}, fn
-      {:controller, whose}, {:ok, object, ctx} when whose in [:target_player, :target_opponent] ->
+      {who, whose}, {:ok, object, ctx}
+      when who in [:controller, :owner] and whose in [:target_player, :target_opponent] ->
         player = %Object{
           determiner: :target,
           count: {1, 1},
@@ -7168,9 +7169,7 @@ defmodule Doppelgang.Oracle do
         }
 
         {:ok, i, ctx} = targeted(player, ctx)
-
-        {:cont,
-         {:ok, %{object | qualifiers: object.qualifiers ++ [{:controller, {:target, i}}]}, ctx}}
+        {:cont, {:ok, %{object | qualifiers: object.qualifiers ++ [{who, {:target, i}}]}, ctx}}
 
       {:controller, :that_player}, {:ok, object, %{player: i} = ctx} when is_integer(i) ->
         {:cont,

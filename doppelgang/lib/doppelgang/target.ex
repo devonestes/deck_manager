@@ -654,6 +654,7 @@ defmodule Doppelgang.Target do
 
   defp holds?(_game, o, {:controller, :you}, caster, _source), do: o.controller == caster
   defp holds?(_game, o, {:owner, :you}, caster, _source), do: o.owner == caster
+  defp holds?(_game, o, {:owner, {:player, p}}, _caster, _source), do: o.owner == p
   # 201.2: "named Bruna, the Fading Light".
   defp holds?(_game, o, {:named, name}, _caster, _source) when is_binary(name),
     do: o.card.name == name

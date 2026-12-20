@@ -44,3 +44,7 @@ Until end of turn, target creature gains "{T}: Return target nonland permanent t
 Retraction Helix {U}
 Instant
 Until end of turn, target creature gains "{T}: Return target nonland permanent to its owner's hand."
+
+Hurkyl's Recall {1}{U}
+Instant
+Return all artifacts target player owns to their hand.

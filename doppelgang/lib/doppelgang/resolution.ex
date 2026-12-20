@@ -5032,7 +5032,7 @@ defmodule Doppelgang.Resolution do
   defp with_targets({kind, filters}, spell) when kind in [:creature, :permanent] do
     filters =
       Enum.map(filters, fn
-        {:controller, {:target, i}} -> {:controller, Enum.at(spell.targets, i)}
+        {who, {:target, i}} when who in [:controller, :owner] -> {who, Enum.at(spell.targets, i)}
         filter -> filter
       end)
 

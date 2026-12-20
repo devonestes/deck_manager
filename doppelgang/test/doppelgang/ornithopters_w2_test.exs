@@ -139,4 +139,23 @@ defmodule Doppelgang.OrnithoptersW2Test do
       refute Enum.any?(options(s), &match?({:activate, ^bears, _}, &1))
     end
   end
+
+  describe "returning permanents by who owns them" do
+    test "all artifacts target player owns, whoever controls them" do
+      {s, first, second} = start()
+      s = lands(s, first, "Island", 2)
+      {mine, s} = put(s, first, "Grim Bauble")
+      {theirs, s} = put(s, second, "Grim Bauble")
+      {stolen, s} = put(s, first, "Grim Bauble", owner: second)
+      {bears, s} = put(s, second, "Grizzly Bears")
+      {recall, s} = give(s, first, "Hurkyl's Recall")
+      s = s |> main(first) |> act!({:cast, recall}) |> act!({:target, {:player, second}}) |> pay()
+      s = resolve(s)
+      refute on_battlefield?(s, theirs)
+      refute on_battlefield?(s, stolen)
+      assert on_battlefield?(s, mine)
+      assert on_battlefield?(s, bears)
+      assert length(State.hand(s, second)) >= 2
+    end
+  end
 end
