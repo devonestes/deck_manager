@@ -4239,6 +4239,14 @@ defmodule Doppelgang.Resolution do
     do: State.update_permanent(s, id, &%{&1 | skip_untap: true})
 
   # 701.24: into its owner's library, then shuffled (a token ceases to exist, 111.8).
+  defp apply_effect(s, {:shuffle_into_library, _} = effect, _spell, {:card, id}),
+    do: apply_effect(s, effect, nil, {:card, graveyard_owner(s, id), id})
+
+  defp apply_effect(s, {:shuffle_into_library, _}, _spell, {:card, owner, id}) do
+    {_, s} = State.move(s, owner, :graveyard, id, :library)
+    State.shuffle_library(s, owner)
+  end
+
   defp apply_effect(s, {:shuffle_into_library, _}, _spell, {:permanent, id}) do
     o = State.permanent(s, id)
     {_, s} = State.leave_battlefield(s, o, :library)

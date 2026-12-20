@@ -205,4 +205,24 @@ defmodule Doppelgang.OrnithoptersW3cTest do
       assert life(s, second) == life - 3
     end
   end
+
+  describe "shuffling permanents and graveyard cards into libraries" do
+    test "Cathartic Parting shuffles an opponent's artifact into its owner's library and a graveyard card into mine" do
+      {s, first, second} = start()
+      s = lands(s, first, "Forest", 2)
+      {stone, s} = put(s, second, "Mind Stone")
+      {parting, s} = give(s, first, "Cathartic Parting")
+      {bolt, s} = give(s, first, "Lightning Bolt")
+      {_, s} = State.discard(s, first, bolt)
+      library = length(State.player(s, second).library)
+      mine = length(State.player(s, first).library)
+      s = s |> main(first) |> act!({:cast, parting}) |> act!({:target, {:permanent, stone}})
+      s = act!(s, hd(options(s)))
+      s = if decision(s).kind == :target, do: act!(s, :no_target), else: s
+      s = s |> pay() |> settle()
+      refute on_battlefield?(s, stone)
+      assert length(State.player(s, second).library) == library + 1
+      assert length(State.player(s, first).library) == mine + 1
+    end
+  end
 end

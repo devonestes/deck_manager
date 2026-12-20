@@ -975,6 +975,17 @@ defmodule Doppelgang.Oracle.Effect do
       ] ->
         {:ok, %__MODULE__{verb: :top_or_bottom, object: object}, rest}
 
+      # 701.24: "the owner of target artifact an opponent controls shuffles it into their
+      # library".
+      [
+        {:word, "shuffles"},
+        {:word, "it"},
+        {:word, "into"},
+        {:word, "their"},
+        {:word, "library"} | rest
+      ] ->
+        {:ok, %__MODULE__{verb: :shuffle_into_library, object: [object]}, rest}
+
       _ ->
         :error
     end
@@ -1343,6 +1354,9 @@ defmodule Doppelgang.Oracle.Effect do
          1
        ),
        do: {:ok, rest}
+
+  defp into_libraries([{:word, "into"}, {:word, "your"}, {:word, "library"} | rest], _n),
+    do: {:ok, rest}
 
   defp into_libraries(
          [{:word, "into"}, {:word, "their"}, {:word, "owners'"}, {:word, "libraries"} | rest],

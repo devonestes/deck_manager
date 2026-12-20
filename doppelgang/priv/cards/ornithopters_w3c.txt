@@ -41,3 +41,7 @@ Each creature you control assigns combat damage equal to its toughness rather th
 {G}: Target creature with defender can attack this turn as though it didn't have defender.
 {2}{G}: Creatures you control get +0/+1 until end of turn.
 
+Cathartic Parting {1}{G}
+Sorcery
+The owner of target artifact or enchantment an opponent controls shuffles it into their library. You may shuffle up to four target cards from your graveyard into your library.
+
