@@ -762,6 +762,26 @@ defmodule Doppelgang.Oracle.Object do
        ]),
        do: {{:max_mana_value, :source_power}, rest}
 
+  # "With mana value equal to the number of charge counters on ~": the source's, as it
+  # last existed if it has left (Engineered Explosives is sacrificed to pay for this).
+  defp qualifier(
+         [
+           {:word, "with"},
+           {:word, "mana"},
+           {:word, "value"},
+           {:word, "equal"},
+           {:word, "to"},
+           {:word, "the"},
+           {:word, "number"},
+           {:word, "of"} | counted
+         ]
+       ) do
+    case Doppelgang.Oracle.Quantity.count(counted) do
+      {:ok, {:source_counters, _} = quantity, rest} -> {{:mana_value, quantity}, rest}
+      _ -> nil
+    end
+  end
+
   # "With mana value X", "X or less": the X of the spell or ability (202.3e).
   defp qualifier([{:word, "with"}, {:word, "mana"}, {:word, "value"}, {:number, :x} | rest]) do
     case rest do

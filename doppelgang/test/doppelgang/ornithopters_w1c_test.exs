@@ -123,4 +123,23 @@ defmodule Doppelgang.OrnithoptersW1cTest do
     refute "Llanowar Elves" in names
     assert Enum.any?(State.player(s, first).library, &(&1.id == elf))
   end
+
+  test "Engineered Explosives gets a charge counter per colour spent and destroys that mana value" do
+    {s, first, second} = ready()
+    {_a, s} = put(s, first, "Grizzly Bears")
+    {_b, s} = put(s, second, "Grizzly Bears")
+    {_c, s} = put(s, second, "Llanowar Elves")
+    s = lands(s, first, "Mountain", 1) |> lands(first, "Plains", 1)
+    {ee, s} = give(s, first, "Engineered Explosives")
+    s = act!(s, {:cast, ee})
+    assert %{kind: :choose_x} = decision(s)
+    s = act!(s, {:x, 2}) |> pay() |> resolve()
+    explosives = Enum.find(s.battlefield, &(&1.card.name == "Engineered Explosives"))
+    assert explosives.counters[:charge] == 2
+    s = lands(s, first, "Mountain", 2)
+    s = act!(s, {:activate, explosives.id, 0}) |> pay() |> resolve()
+    refute Enum.any?(s.battlefield, &(&1.card.name == "Grizzly Bears"))
+    assert Enum.any?(s.battlefield, &(&1.card.name == "Llanowar Elves"))
+    refute Enum.any?(s.battlefield, &(&1.card.name == "Engineered Explosives"))
+  end
 end

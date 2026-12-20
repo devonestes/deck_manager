@@ -1605,6 +1605,12 @@ defmodule Doppelgang.Oracle do
         {card |> Map.put(:enters_with, %{p1p1: {:amount, :x}}) |> add(:triggers, [draw]),
          spell_text, tokens}
 
+      # 702.44a: sunburst, "this enters with a +1/+1 counter on it (a charge counter if it
+      # isn't a creature) for each color of mana spent to cast it".
+      line == "Sunburst" ->
+        kind = if :creature in card.types, do: :p1p1, else: :charge
+        {Map.put(card, :enters_with, %{kind => {:amount, {:colours_spent, :it}}}), spell_text, tokens}
+
       # Mobilize N: "whenever this creature attacks, create N tapped and attacking 1/1 red
       # Warrior creature tokens. Sacrifice them at the beginning of the next end step."
       match = Regex.run(~r/^Mobilize (\d+)$/, line) ->
