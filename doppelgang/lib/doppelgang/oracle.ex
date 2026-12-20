@@ -4544,7 +4544,7 @@ defmodule Doppelgang.Oracle do
 
       nil ->
         case (is_integer(ctx.it) or ctx.it == :token) &&
-               Regex.run(~r/^it( was|'s) an? (\w+)(?: card)?, (.+)$/, text) do
+               Regex.run(~r/^it( was|'s) an? (\w+(?: \w+)*?)(?: card)?, (.+)$/, text) do
           [_, " was", type, then] when is_integer(ctx.it) ->
             types = Map.put(@types, "permanent", :permanent)
             {{:target_was, ctx.it, known(types, type, "card type")}, then}
@@ -4552,8 +4552,13 @@ defmodule Doppelgang.Oracle do
           # "If it's a Saga": a subtype too.
           [_, "'s", type, then] ->
             case Lexer.lex(type) do
-              [{:subtype, subtype}] -> {{:target_is, ctx.it, {:subtype, subtype}}, then}
-              _ -> {{:target_is, ctx.it, known(@types, type, "card type")}, then}
+              [{:subtype, subtype}] ->
+                {{:target_is, ctx.it, {:subtype, subtype}}, then}
+
+              # "If it's an artifact creature": every type.
+              _ ->
+                types = for word <- String.split(type), do: known(@types, word, "card type")
+                {{:target_is, ctx.it, if(match?([_], types), do: hd(types), else: types)}, then}
             end
 
           _ ->

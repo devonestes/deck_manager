@@ -1469,6 +1469,7 @@ defmodule Doppelgang.Resolution do
       %Object{} = o ->
         case type do
           {:subtype, subtype} -> subtype in Characteristics.subtypes(s, o)
+          types when is_list(types) -> types -- Characteristics.types(s, o) == []
           type -> type in Characteristics.types(s, o)
         end
 

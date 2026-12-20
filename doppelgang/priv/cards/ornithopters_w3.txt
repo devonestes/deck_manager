@@ -23,3 +23,8 @@ Haven of the Harvest
 Land
 This land enters tapped.
 {T}: Add {G} or {W}.
+
+
+Blacksmith's Skill {W}
+Instant
+Target permanent gains hexproof and indestructible until end of turn. If it's an artifact creature, it gets +2/+2 until end of turn.

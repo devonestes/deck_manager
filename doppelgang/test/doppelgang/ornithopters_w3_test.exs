@@ -52,4 +52,28 @@ defmodule Doppelgang.OrnithoptersW3Test do
       assert pt(s, bears) == {4, 4}
     end
   end
+
+  describe "a pump that depends on what its target is" do
+    test "Blacksmith's Skill also gives +2/+2 to an artifact creature" do
+      {first, s} = setup_state()
+      {myr, s} = put(s, first, "Darksteel Myr")
+      {skill, s} = give(s, first, "Blacksmith's Skill")
+      s = s |> main(first) |> cast(skill, [{:permanent, myr}]) |> resolve()
+      assert pt(s, myr) == {2, 3}
+      assert :hexproof in Characteristics.keywords(s, State.permanent(s, myr))
+    end
+
+    test "Blacksmith's Skill gives a creature that isn't an artifact no more than hexproof" do
+      {first, s} = setup_state()
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {skill, s} = give(s, first, "Blacksmith's Skill")
+      s = s |> main(first) |> cast(skill, [{:permanent, bears}]) |> resolve()
+      assert pt(s, bears) == {2, 2}
+    end
+  end
+
+  defp setup_state do
+    {s, first, _} = start()
+    {first, lands(s, first, "Plains", 1)}
+  end
 end
