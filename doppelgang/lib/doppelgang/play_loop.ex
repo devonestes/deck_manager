@@ -619,19 +619,35 @@ defmodule Doppelgang.PlayLoop do
     r.mean > 0.5
   end
 
+  # Exploration noise makes agents differ, unless it is off.
+  defp same_agent?(a, b), do: quiet(a) == quiet(b)
+
+  defp quiet(opts),
+    do:
+      if(Keyword.get(opts, :perturb, 0.0) in [0, 0.0],
+        do: Keyword.delete(opts, :perturb),
+        else: opts
+      )
+
   defp league_ok?(cfg, decks, state, cand, g) do
     for {{name, opp}, k} <- Enum.with_index(league(cfg, state), 1), reduce: true do
       ok ->
         opp = Keyword.delete(opp, :perturb)
 
-        r =
-          Trophy.mirror(decks, cand, opp, cfg.league_pairs,
-            workers: cfg.workers,
-            seed: 7000 + 10 * g + k
-          )
+        if same_agent?(cand, opp) do
+          # The same agent on both sides scores exactly 50%, whoever plays first: no games needed.
+          say(cfg, "  league: vs #{name}: the same agent, skipped")
+          ok
+        else
+          r =
+            Trophy.mirror(decks, cand, opp, cfg.league_pairs,
+              workers: cfg.workers,
+              seed: 7000 + 10 * g + k
+            )
 
-        say(cfg, "  league: vs #{name}: #{Trophy.describe(r)}")
-        ok and r.high >= 0.5
+          say(cfg, "  league: vs #{name}: #{Trophy.describe(r)}")
+          ok and r.high >= 0.5
+        end
     end
   end
 
@@ -676,7 +692,7 @@ defmodule Doppelgang.PlayLoop do
     vs = Trophy.mirror(decks, agent, today, cfg.report_pairs, workers: cfg.workers, seed: 950 + g)
     say(cfg, "champion vs today's agent: #{Trophy.describe(vs)}")
 
-    for {name, opts} <- transferred(cfg) do
+    for {name, opts} <- transferred(cfg), not same_agent?(agent, opts) do
       vs =
         Trophy.mirror(decks, agent, Keyword.delete(opts, :perturb), cfg.report_pairs,
           workers: cfg.workers,
