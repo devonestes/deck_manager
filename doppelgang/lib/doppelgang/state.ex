@@ -115,7 +115,9 @@ defmodule Doppelgang.State do
             exhausted: [],
             extra_combats: 0,
             spending_on: nil,
-            loop_resolutions: 0
+            loop_resolutions: 0,
+            loop_log: nil,
+            loop_offer: nil
 
   @type t :: %__MODULE__{}
 

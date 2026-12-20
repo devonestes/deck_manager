@@ -30,6 +30,13 @@ defmodule Doppelgang.Rules do
   @spec decision(State.t()) :: Decision.t() | nil
   def decision(%State{result: result}) when result != nil, do: nil
 
+  def decision(%State{loop_offer: %{player: p}}),
+    do: %Decision{
+      player: p,
+      kind: :loop,
+      options: for(n <- Doppelgang.Loop.iterations(), do: {:loop, n})
+    }
+
   def decision(%State{pending: {:play_or_draw, p}}),
     do: %Decision{player: p, kind: :play_or_draw, options: [:play, :draw]}
 
@@ -521,7 +528,7 @@ defmodule Doppelgang.Rules do
   # 104.4b: a game that would last forever (mandatory triggers feeding each other while
   # everyone only passes) is a draw. More than `@loop_limit` resolutions with no player doing
   # anything but passing is taken as such a loop (`Doppelgang.act/2` resets the count).
-  defp draw_by_loop(s),
+  def draw_by_loop(s),
     do: %{s | priority: nil, result: %{winner: nil, losers: %{}, turn: s.turn, loop: true}}
 
   # 500.2: "in succession" means with no other action in between.

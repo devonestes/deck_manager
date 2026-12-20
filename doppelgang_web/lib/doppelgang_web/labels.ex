@@ -88,6 +88,9 @@ defmodule DoppelgangWeb.Labels do
       :choose_x ->
         "Choose X"
 
+      :loop ->
+        "Your actions repeat: how many more times?"
+
       :choose_modes ->
         "Choose modes"
 
@@ -167,6 +170,12 @@ defmodule DoppelgangWeb.Labels do
     case option do
       :pass ->
         {"Pass", nil}
+
+      {:loop, 0} ->
+        {"Don't shortcut", nil}
+
+      {:loop, times} ->
+        {"Repeat #{times} more #{if times == 1, do: "time", else: "times"}", nil}
 
       :done ->
         {"Done", nil}

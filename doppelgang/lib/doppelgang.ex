@@ -46,7 +46,7 @@ defmodule Doppelgang do
   drawing from an empty library.
   """
 
-  alias Doppelgang.{Decision, Resolution, Rules, State, View}
+  alias Doppelgang.{Decision, Loop, Resolution, Rules, State, View}
 
   @type player :: non_neg_integer
 
@@ -82,11 +82,22 @@ defmodule Doppelgang do
         {:error, :game_over}
 
       %Decision{options: options} = decision ->
-        if legal?(decision, action, options),
-          do: {:ok, Rules.apply(acted(state, action), action)},
-          else: {:error, {:illegal, action}}
+        cond do
+          not legal?(decision, action, options) ->
+            {:error, {:illegal, action}}
+
+          match?({:loop, _}, action) and decision.kind == :loop ->
+            {:loop, n} = action
+            {:ok, Loop.shortcut(state, n, &step/2)}
+
+          true ->
+            signature = Loop.signature(state, action)
+            {:ok, state |> step(action) |> Loop.record(decision.player, signature)}
+        end
     end
   end
+
+  defp step(state, action), do: Rules.apply(acted(state, action), action)
 
   # A scry or surveil can arrange its cards more ways than are worth listing.
   defp legal?(%Decision{kind: kind, context: %{cards: cards}}, {kind, top, bottom}, _options)
