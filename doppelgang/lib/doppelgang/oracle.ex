@@ -777,6 +777,14 @@ defmodule Doppelgang.Oracle do
         {trigger, afterlife_tokens} = afterlife(String.to_integer(Enum.at(match, 1)))
         {add(card, :triggers, [trigger]), spell_text, Map.merge(tokens, afterlife_tokens)}
 
+      # 702.75a: hideaway N, "when this permanent enters, look at the top N cards of your
+      # library. Exile one of them face down and put the rest on the bottom of your library
+      # in a random order" (what's exiled is linked to it, 607.2a).
+      match = Regex.run(~r/^Hideaway (\d+)$/, line) ->
+        n = String.to_integer(Enum.at(match, 1))
+        dig = {:dig, n, nil, {1, 1}, :exile, :bottom_random, :you}
+        {add(card, :triggers, [trigger(on("~ enters"), [], [dig])]), spell_text, tokens}
+
       # 702.33a: kicker, an optional additional cost.
       match = Regex.run(~r/^Kicker ((?:\{[^}]+\})+)$/, line) ->
         {Map.put(card, :kicker, mana_cost(Enum.at(match, 1))), spell_text, tokens}
@@ -2477,7 +2485,7 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  @permission ~r/^(?:until (?<before>end of turn|the end of your next turn|your next end step), |(?<during>during any turn you put a lore counter on ~), |(?<exiled>for as long as that card remains exiled), )?(?<who>you|its owner) may (?<what>play|cast) (?<one>one of )?(?:(?<many>any number of (?:spells|cards) from among) )?(?:that card|those cards|them|it)(?: (?<until>this turn|until the end of your next turn|until your next end step|for as long as (?:it remains|they remain) exiled))?(?<pay>, and mana of any type can be spent to cast (?:that spell|those spells|it|them)| without paying (?:its|their) mana costs?)?$/
+  @permission ~r/^(?:until (?<before>end of turn|the end of your next turn|your next end step), |(?<during>during any turn you put a lore counter on ~), |(?<exiled>for as long as that card remains exiled), )?(?<who>you|its owner) may (?<what>play|cast) (?<one>one of )?(?:(?<many>any number of (?:spells|cards) from among) )?(?:that card|those cards|the exiled card|them|it)(?: (?<until>this turn|until the end of your next turn|until your next end step|for as long as (?:it remains|they remain) exiled))?(?<pay>, and mana of any type can be spent to cast (?:that spell|those spells|it|them)| without paying (?:its|their) mana costs?)?$/
 
   # `{what, until, pay, who}`: what `:play` or `:cast`, or `{:one_of, what}` for only one of
   # the cards ("you may play one of those cards").
@@ -2499,6 +2507,8 @@ defmodule Doppelgang.Oracle do
             "during any turn " <> _ -> :lore_turns
             # Cast "any number of" them as it resolves: any time this turn instead.
             "" when many? -> :this_turn
+            # "You may play the exiled card": by the end of the turn.
+            "" -> if(text =~ "the exiled card", do: :this_turn)
             _ -> nil
           end
 
@@ -4013,13 +4023,20 @@ defmodule Doppelgang.Oracle do
   # cards exiled, `pay` `:any_type` or `:mana_cost`, `who` `:you` or `:owner`.
   defp sentences([permission | rest], ctx)
        when binary_part(permission, 0, 6) in ["you ma", "until ", "during", "for as"] do
+    trailing_permission =
+      with {then, _condition} = trailing <- trailing_condition(permission),
+           {_, _, _, _} <- permission(then),
+           do: trailing,
+           else: (_ -> nil)
+
     case permission(permission) do
       {what, until, pay, who} ->
         n =
-          case List.last(ctx.effects) do
+          case {permission =~ "the exiled card", List.last(ctx.effects)} do
+            {true, _} -> :linked
             # The engine's games have two players.
-            {:exile_top, n, :each_player} -> n * 2
-            {:exile_top, n, _who} -> n
+            {_, {:exile_top, n, :each_player}} -> n * 2
+            {_, {:exile_top, n, _who}} -> n
             _ -> 1
           end
 
@@ -4039,6 +4056,13 @@ defmodule Doppelgang.Oracle do
           end
 
         sentences(rest, emit(ctx, {:may_play_exiled, n, until, what, pay, who}))
+
+      # "You may play the exiled card without paying its mana cost if you attacked with three
+      # or more creatures this turn": the permission only if the condition holds.
+      nil when binary_part(permission, 0, 6) == "you ma" and not is_nil(trailing_permission) ->
+        {then, condition} = trailing_permission
+        inner = sentences([then], %{ctx | effects: []})
+        sentences(rest, %{inner | effects: ctx.effects ++ [{:if, condition, inner.effects, []}]})
 
       nil when binary_part(permission, 0, 6) == "you ma" ->
         case Regex.run(

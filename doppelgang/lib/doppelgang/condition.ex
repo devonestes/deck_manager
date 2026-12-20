@@ -9,6 +9,8 @@ defmodule Doppelgang.Condition do
 
     * `{:lands_at_least, n}`: they control n or more lands;
       `{:creatures_at_least, n}`: n or more creatures;
+      `{:different_powers_at_least, n}`: creatures with n different powers;
+      `{:attacked_with_at_least, n}`: n or more creatures were declared as attackers this turn;
       `{:graveyard_card_types_at_least, n}`: n or more card types among the
       cards in their graveyard (delirium)
     * `{:on_battlefield_at_least, n, requirement}`: n or more permanents that meet the
@@ -87,6 +89,24 @@ defmodule Doppelgang.Condition do
       |> Enum.flat_map(& &1.card.types)
       |> Enum.uniq()
       |> length() >= n
+
+  def holds?(game, {:different_powers_at_least, n}, player, _object) do
+    game.battlefield
+    |> Enum.filter(&(&1.controller == player and Characteristics.creature?(game, &1)))
+    |> Enum.map(&Characteristics.power(game, &1))
+    |> Enum.uniq()
+    |> length() >= n
+  end
+
+  def holds?(game, {:attacked_with_at_least, n}, player, _object) do
+    game
+    |> Doppelgang.State.this_turn()
+    |> Enum.map(fn
+      {:attack, ^player, attackers} -> length(attackers)
+      _ -> 0
+    end)
+    |> Enum.sum() >= n
+  end
 
   # 613.8: counted by what makes things creatures, as for "creatures you control" statics.
   def holds?(game, {:creatures_at_least, n}, player, _object),

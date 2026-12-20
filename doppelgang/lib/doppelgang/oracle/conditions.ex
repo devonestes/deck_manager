@@ -25,6 +25,8 @@ defmodule Doppelgang.Oracle.Conditions do
                  | event "this turn"     (`Doppelgang.Oracle.Trigger.happened/1`)
                  | "X is" N "or more"
                  | ("its" | "~'s") ("offspring" | "squad" | "sneak") "cost was paid"
+                 | "you control" N "or more creatures with different powers"
+                 | "you attacked with" N "or more creatures this turn"
                  | "~ is attached to" object
                  | ("the" | "that") "creature had power" N "or greater"
                  | "the exiled card is" ("a" | "an") type "card"
@@ -199,6 +201,37 @@ defmodule Doppelgang.Oracle.Conditions do
       _ -> :error
     end
   end
+
+  # "You control three or more creatures with different powers": that many different
+  # powers among them.
+  defp clause_of([
+         {:word, "you"},
+         {:word, "control"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "more"},
+         {:plural, {:type, :creature}},
+         {:word, "with"},
+         {:word, "different"},
+         {:word, "powers"} | rest
+       ])
+       when is_integer(n),
+       do: {:ok, {:different_powers_at_least, n}, rest}
+
+  # "You attacked with three or more creatures this turn": that many attackers declared.
+  defp clause_of([
+         {:word, "you"},
+         {:word, "attacked"},
+         {:word, "with"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "more"},
+         {:plural, {:type, :creature}},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ])
+       when is_integer(n),
+       do: {:ok, {:attacked_with_at_least, n}, rest}
 
   defp clause_of([
          {:word, "you"},

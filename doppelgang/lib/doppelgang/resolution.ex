@@ -832,8 +832,14 @@ defmodule Doppelgang.Resolution do
         {moved, s} = if into == :library, do: {nil, s}, else: State.move(s, p, :library, c, into)
 
         case into do
+          # 607.2a: linked to the permanent whose ability exiled it ("the exiled card").
           :exile ->
-            State.event(s, {:exiled_card, p, moved.id})
+            s = State.event(s, {:exiled_card, p, moved.id})
+
+            case spell && spell.ability do
+              %{source: source} -> State.link_exile(s, source, p, moved.id, false)
+              _ -> s
+            end
 
           # Put back on top: it stays where it is, before the rest of the library.
           :library ->
@@ -3382,9 +3388,7 @@ defmodule Doppelgang.Resolution do
         :lore_turns -> {:lore, spell.ability.source}
       end
 
-    s.events
-    |> Enum.filter(&match?({:exiled_card, _, _}, &1))
-    |> Enum.take(n)
+    exiled_cards(s, spell, n)
     |> Enum.reduce(s, fn {:exiled_card, owner, id}, s ->
       if Enum.any?(State.player(s, owner).exile, &(&1.id == id)),
         do:
@@ -4834,6 +4838,20 @@ defmodule Doppelgang.Resolution do
           else: discover_exile(s, p, n, [o.id | exiled])
     end
   end
+
+  # The last `n` cards exiled (`{:exiled_card, owner, id}`), or with `:linked` those the
+  # ability's source exiled (607.2a), still in exile.
+  defp exiled_cards(s, spell, :linked) do
+    source = spell.ability && spell.ability.source
+
+    case s.exiled_by do
+      %{^source => %{cards: cards}} -> for {owner, id} <- cards, do: {:exiled_card, owner, id}
+      _ -> []
+    end
+  end
+
+  defp exiled_cards(s, _spell, n),
+    do: s.events |> Enum.filter(&match?({:exiled_card, _, _}, &1)) |> Enum.take(n)
 
   # The card (`{owner, id}`) the ability's source exiled (607.2a), if any.
   defp exiled(s, spell) do
