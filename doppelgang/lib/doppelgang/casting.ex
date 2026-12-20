@@ -458,11 +458,13 @@ defmodule Doppelgang.Casting do
     # 601.2f: as cheaply as it can be, with a target that makes it cost less.
     mana = Mana.reduce_generic(mana, cheapest_by_target(s, p, card))
 
-    (:X in mana or not prohibited?(s, p, card, 0)) and
-      can_pay?(s, p, costs, nil, object.id, delved(s, p, card, with_x(mana, 0))) and
+    x? = :X in mana or x_costs?(costs)
+
+    (x? or not prohibited?(s, p, card, 0)) and
+      can_pay?(s, p, with_x_costs(costs, 0), nil, object.id, delved(s, p, card, with_x(mana, 0))) and
       case Card.mode_choices(card) do
         nil ->
-          if :X in mana,
+          if x?,
             do: x_values(s, p, card, nil, mana, :any) != [],
             else:
               enough_targets?(s, p, Card.targets(card), nil, card) and
@@ -574,9 +576,11 @@ defmodule Doppelgang.Casting do
   def x_values(s, p, card, id, mana, how \\ :all) do
     pool = s |> State.player(p) |> Map.fetch!(:mana) |> Map.values() |> Enum.sum()
     most = min(pool + length(Mana.units(s, p)) + length(State.player(s, p).graveyard), 20)
+    most = if x_costs?(card.additional_costs), do: 20, else: most
 
     possible? =
       &(not prohibited?(s, p, card, &1) and affordable?(s, p, card, with_x(mana, &1)) and
+          sacrificeable_x?(s, p, card, &1) and
           enough_targets?(s, p, x_targets(Card.targets(card), &1), id, card))
 
     # With `:any`, only whether there's one (the smallest).
@@ -604,6 +608,28 @@ defmodule Doppelgang.Casting do
       :X when n == 0 -> []
       :X -> [n]
       symbol -> [symbol]
+    end)
+  end
+
+  # 107.3b: "sacrifice X creatures" is a cost whose number is X (`{:sacrifice_x, requirement}`),
+  # a sacrifice for each once X is chosen.
+  defp x_costs?(costs), do: Enum.any?(costs, &match?({:sacrifice_x, _}, &1))
+
+  defp with_x_costs(costs, n) do
+    Enum.flat_map(costs, fn
+      {:sacrifice_x, r} -> List.duplicate({:sacrifice_a, r}, n)
+      cost -> [cost]
+    end)
+  end
+
+  defp sacrificeable_x?(s, p, card, n) do
+    Enum.all?(card.additional_costs, fn
+      {:sacrifice_x, r} ->
+        Enum.count(s.battlefield, &(&1.controller == p and Target.matches?(s, &1, r, p, nil))) >=
+          n
+
+      _ ->
+        true
     end)
   end
 
@@ -1521,7 +1547,7 @@ defmodule Doppelgang.Casting do
           true
 
         :x ->
-          :X in mana
+          :X in mana or x_costs?(costs)
       end
 
     if offer?,
@@ -1623,7 +1649,7 @@ defmodule Doppelgang.Casting do
             end
 
           s = s |> State.update_spell(id, &%{&1 | x: n}) |> State.event({:x, p, id, n})
-          {s, with_x(mana, n, colour), costs}
+          {s, with_x(mana, n, colour), with_x_costs(costs, n)}
 
         {_, _declined} ->
           {s, mana, costs}

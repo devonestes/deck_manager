@@ -3332,7 +3332,11 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^Sacrifice #{@number} (other )?(\w+)s$/, part) ->
         [_, n, other, what] = match
         a = if other == "", do: "a ", else: "another "
-        List.duplicate({:sacrifice_a, sacrifice_requirement(a <> what)}, number(n))
+        requirement = sacrifice_requirement(a <> what)
+
+        if n == "X",
+          do: {:sacrifice_x, requirement},
+          else: List.duplicate({:sacrifice_a, requirement}, number(n))
 
       # "Tap three untapped white creatures you control", "Tap ten untapped Elves you
       # control" (not a {T} cost: 302.6 doesn't apply).
@@ -7405,6 +7409,15 @@ defmodule Doppelgang.Oracle do
     with {:ok, requirement} <- Object.requirement(object) do
       i = length(ctx.targets)
       ctx = %{ctx | targets: ctx.targets ++ [{:x_times, {:up_to, requirement}}], it: nil}
+      {:ok, {:each_from, i}, ctx}
+    end
+  end
+
+  # "X target nonland permanents": X targets once it's known, each acted on.
+  defp targeted(%Object{determiner: :target, count: {:x, :x}} = object, ctx) do
+    with {:ok, requirement} <- Object.requirement(object) do
+      i = length(ctx.targets)
+      ctx = %{ctx | targets: ctx.targets ++ [{:x_times, requirement}], it: nil}
       {:ok, {:each_from, i}, ctx}
     end
   end

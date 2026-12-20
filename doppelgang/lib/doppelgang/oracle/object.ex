@@ -400,6 +400,9 @@ defmodule Doppelgang.Oracle.Object do
        do: {{a, b}, rest}
 
   defp count([{:number, n} | rest]) when is_integer(n), do: {{n, n}, rest}
+
+  # "X target creatures": as many targets as X is once it's known.
+  defp count([{:number, :x}, {:word, "target"} | _] = tokens), do: {{:x, :x}, tl(tokens)}
   defp count(_tokens), do: nil
 
   # "up to two [other] target".

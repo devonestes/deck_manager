@@ -15,3 +15,8 @@ Valakut Stoneforge
 Land
 This land enters tapped.
 {T}: Add {R}.
+
+Immoral Bargain {1}{B}{G}
+Sorcery
+As an additional cost to cast this spell, sacrifice X creatures.
+Destroy X target nonland permanents.

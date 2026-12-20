@@ -65,4 +65,38 @@ defmodule Doppelgang.OrnithoptersW2bTest do
                Enum.any?(options(s), &(is_tuple(&1) and awakening in Tuple.to_list(&1)))
     end
   end
+
+  describe "sacrificing X creatures and X targets" do
+    test "Immoral Bargain destroys as many permanents as creatures sacrificed" do
+      {s, first, second} = start()
+      {a, s} = put(s, first, "Grizzly Bears")
+      {b, s} = put(s, first, "Grizzly Bears")
+      {e1, s} = put(s, second, "Mind Stone")
+      {e2, s} = put(s, second, "Mind Stone")
+      {card, s} = give(s, first, "Immoral Bargain")
+      s = s |> lands(first, "Swamp", 2) |> lands(first, "Forest", 1) |> main(first)
+      s = act!(s, {:cast, card})
+      s = act!(s, {:x, 2})
+      s = act!(s, {:target, {:permanent, e1}})
+      s = act!(s, {:target, {:permanent, e2}})
+      s = act!(s, {:sacrifice, a})
+      s = act!(s, {:sacrifice, b})
+      s = s |> pay() |> resolve()
+      refute on_battlefield?(s, a)
+      refute on_battlefield?(s, e1)
+      refute on_battlefield?(s, e2)
+    end
+
+    test "X can't be more than the creatures that could be sacrificed" do
+      {s, first, second} = start()
+      {_a, s} = put(s, first, "Grizzly Bears")
+      {_, s} = put(s, second, "Mind Stone")
+      {_, s} = put(s, second, "Mind Stone")
+      {card, s} = give(s, first, "Immoral Bargain")
+      s = s |> lands(first, "Swamp", 2) |> lands(first, "Forest", 1) |> main(first)
+      s = act!(s, {:cast, card})
+      assert {:x, 1} in options(s)
+      refute {:x, 2} in options(s)
+    end
+  end
 end
