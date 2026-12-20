@@ -127,10 +127,7 @@ defmodule Doppelgang.Agents.Rules do
       consider_steps:
         Keyword.get(opts, :consider_steps, [:main1, :declare_blockers, :main2, :end]),
       consider_model: Keyword.get(opts, :consider_model),
-      tactics:
-        Doppelgang.Agents.Tactics.with_fixes(
-          Keyword.get(opts, :tactics, Doppelgang.Agents.Tactics.default())
-        ),
+      tactics: Doppelgang.Agents.Tactics.with_fixes(tactics(opts)),
       wipe_margin: Keyword.get(opts, :wipe_margin, 4.0),
       swing: Keyword.get(opts, :swing, 0.4),
       fodder: Keyword.get(opts, :fodder, 2.0),
@@ -173,6 +170,15 @@ defmodule Doppelgang.Agents.Rules do
       # The blocks chosen at the first block declaration of a combat: {turn, [{blocker, attacker}]}.
       block: nil
     }
+  end
+
+  # `tactics:` as given (default `Tactics.default/0`), plus `extra_tactics:`, which only adds:
+  # the loop's variants switch tactics on through it and so never lose a default.
+  defp tactics(opts) do
+    case Keyword.get(opts, :tactics, Doppelgang.Agents.Tactics.default()) do
+      :all -> :all
+      list -> Enum.uniq(list ++ Keyword.get(opts, :extra_tactics, []))
+    end
   end
 
   @impl true
