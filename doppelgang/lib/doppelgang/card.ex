@@ -202,7 +202,7 @@ defmodule Doppelgang.Card do
   Werewolves you control" `{:your_creatures, filters}`, filters being
   `:another`, `:tapped`, `:untapped`, `{:type, type}`, `{:with, keyword}`
   (printed keywords) and `{:subtypes, subtypes}`; "creatures your opponents control" `{:their_creatures,
-  filters}`. `cant_have`: keywords the affected objects can't have or gain
+  filters}`; "creatures", whoever controls them, `{:all_creatures, filters}`. `cant_have`: keywords the affected objects can't have or gain
   ("lose trample and can't have or gain trample"). The condition
   (`Doppelgang.Condition`, nil for none) is its
   controller's; see `Doppelgang.Characteristics`.

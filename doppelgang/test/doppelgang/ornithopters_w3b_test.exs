@@ -122,4 +122,18 @@ defmodule Doppelgang.OrnithoptersW3bTest do
       assert life(s, first) == 24
     end
   end
+
+  describe "creatures don't untap" do
+    test "Intruder Alarm keeps tapped creatures tapped through untap steps, and a creature entering untaps all" do
+      {s, first, _} = start()
+      s = lands(s, first, "Forest", 2)
+      {_, s} = put(s, first, "Intruder Alarm")
+      {bears, s} = put(s, first, "Grizzly Bears", tapped: true)
+      s = pass_until(s, at(3, :main1))
+      assert State.permanent(s, bears).tapped
+      {more, s} = give(s, first, "Grizzly Bears")
+      s = s |> cast(more) |> resolve()
+      refute State.permanent(s, bears).tapped
+    end
+  end
 end

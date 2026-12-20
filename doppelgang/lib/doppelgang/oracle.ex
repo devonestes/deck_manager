@@ -3016,6 +3016,13 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # "Creatures", "other creatures": whoever controls them.
+  defp yours(%{determiner: nil, qualifiers: []} = object, subject) do
+    case your_creatures(%{object | qualifiers: [{:controller, :you}]}, subject) do
+      {:your_creatures, filters} -> {:all_creatures, filters}
+    end
+  end
+
   defp yours(_object, _subject), do: nil
 
   # "Creatures you control", "other artifact creatures you control", "other tapped creatures
@@ -3151,7 +3158,7 @@ defmodule Doppelgang.Oracle do
 
     match =
       Regex.run(
-        ~r/^(?!.* until end of turn)(.+?) ((?:gets|get|has|have|can block|loses|lose|aren't put|isn't put|doesn't untap) .+?|is an? .+? and loses all other card types(?: and abilities)?|can't be blocked(?: except by three or more creatures)?)(?: as long as (.+))?\.$/,
+        ~r/^(?!.* until end of turn)(.+?) ((?:gets|get|has|have|can block|loses|lose|aren't put|isn't put|doesn't untap|don't untap) .+?|is an? .+? and loses all other card types(?: and abilities)?|can't be blocked(?: except by three or more creatures)?)(?: as long as (.+))?\.$/,
         rest
       )
 
@@ -3176,6 +3183,10 @@ defmodule Doppelgang.Oracle do
             "isn't put into its owner's graveyard"
           )
           |> String.replace(" and have ", " and has ")
+          |> String.replace_prefix(
+            "don't untap during their controllers' untap steps",
+            "doesn't untap during its controller's untap step"
+          )
 
         static(what) |> Map.merge(%{affects: affects, condition: condition})
 
