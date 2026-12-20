@@ -5,9 +5,11 @@ defmodule Mix.Tasks.Doppelgang.PlayLoop do
   See `Doppelgang.PlayLoop`.
 
       mix doppelgang.play_loop --hours 8
+      mix doppelgang.play_loop --env on_a_stick --hours 3
       mix doppelgang.play_loop --dir data/play_loop --gens 3 --games 500 --cap 1000
 
-  Options: `--dir`, `--set`, `--hours`, `--gens`, `--games` (self-play per generation),
+  Options: `--env` (an environment, such as `on_a_stick`; `--set` is the old name; Foundations by
+  default; its folder is `data/play_loop/<env>`, Foundations' `data/play_loop`), `--dir`, `--hours`, `--gens`, `--games` (self-play per generation),
   `--batch`, `--cap` (pairs), `--pool` (generations of positions), `--epochs`, `--workers`,
   `--report-every`, `--tune-every`, `--initial` (agent options as `learn=true,perturb=0.15`).
   Rerun with the same `--dir` to resume.
@@ -18,6 +20,9 @@ defmodule Mix.Tasks.Doppelgang.PlayLoop do
   @switches [
     dir: :string,
     set: :string,
+    env: :string,
+    pods: :integer,
+    rounds: :integer,
     hours: :float,
     gens: :integer,
     games: :integer,
@@ -43,6 +48,13 @@ defmodule Mix.Tasks.Doppelgang.PlayLoop do
     Mix.Task.run("app.config")
     {:ok, _} = Application.ensure_all_started(:doppelgang)
     {:ok, _} = Application.ensure_all_started(:exla)
+
+    # Only names of environments are accepted.
+    opts =
+      case Keyword.pop(opts, :env) do
+        {nil, opts} -> opts
+        {name, opts} -> Keyword.put(opts, :set, to_string(Doppelgang.Environment.parse!(name)))
+      end
 
     opts =
       Keyword.update(opts, :initial, nil, &parse_initial/1) |> Enum.reject(&match?({_, nil}, &1))

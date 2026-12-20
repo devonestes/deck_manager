@@ -138,8 +138,10 @@ defmodule Doppelgang.Agents.Spells do
           &(elem(&1, 0) in [:destroy, :exile, :exile_until, :tap, :return_to_hand])
         ) ->
           theirs = Enum.reject(targets, &mine?(view, &1))
-          pool = if theirs != [], do: theirs, else: targets
-          Enum.max_by(pool, &target_value(view, &1))
+
+          if theirs != [],
+            do: Enum.max_by(theirs, &target_value(view, &1)),
+            else: Enum.max_by(targets, &own_payoff(view, &1))
 
         true ->
           mine = Enum.filter(targets, &mine?(view, &1))
@@ -244,6 +246,16 @@ defmodule Doppelgang.Agents.Spells do
   end
 
   defp target_value(_view, _target), do: 0.0
+
+  # Of our own permanents to destroy: the one whose death leaves the most behind for its worth.
+  defp own_payoff(view, {:permanent, id}) do
+    case object(view.battlefield, id) do
+      nil -> 0.0
+      o -> Fight.leaves_behind(o) - Fight.value(view, o)
+    end
+  end
+
+  defp own_payoff(_view, _target), do: 0.0
 
   @doc """
   Whether casting this permanent would turn its own enters ability against
@@ -411,7 +423,7 @@ defmodule Doppelgang.Agents.Spells do
         fighting? or their_end_step?(view)
 
       Enum.any?(ability.effects, &match?({:destroy, _}, &1)) ->
-        Enum.any?(creatures(view, them), &(&1.tapped and Fight.value(view, &1) >= 2))
+        destroy_worth?(view, source, ability)
 
       # Copying an ability (707.10): more of what its own ability on top of the stack does,
       # unless that's a copy itself or can't be copied.
@@ -444,6 +456,75 @@ defmodule Doppelgang.Agents.Spells do
       true ->
         false
     end
+  end
+
+  # A destroy ability is worth using on a permanent of theirs it can target: a tapped creature
+  # worth 2 or more, or another permanent worth more than a sacrificed source.
+  defp destroy_worth?(view, source, ability) do
+    them = opponent(view)
+
+    targets =
+      for o <- view.battlefield,
+          o.controller == them,
+          targetable?(view, o),
+          requirement = List.first(ability.targets),
+          requirement != nil and Target.permanent?(view, o, requirement, view.player, source),
+          do: o
+
+    Enum.any?(targets, fn o ->
+      if Card.creature?(o.card) do
+        o.tapped and Fight.value(view, o) >= 2
+      else
+        Fight.value(view, o) >= 1.0 and
+          (:sacrifice not in ability.cost or Fight.value(view, o) > Fight.value(view, source))
+      end
+    end)
+  end
+
+  @doc """
+  Whether an activated ability that destroys, exiles, taps or bounces what it targets has
+  nothing of theirs it could target and nothing of ours worth hitting: a permanent of ours
+  is only worth it when what its death leaves behind beats its worth, the source it
+  sacrifices and the mana spent by `@own_margin`.
+  """
+  @own_margin 2.0
+
+  def hits_only_ours?(view, {:activate, id, i}) do
+    source = object(view.battlefield, id)
+    ability = source && Enum.at(Characteristics.abilities(view, source), i)
+
+    with %{kind: :activated, effects: [_ | _], targets: [requirement | _]} <- ability,
+         true <-
+           Enum.all?(ability.effects, &(elem(&1, 0) in [:destroy, :exile, :tap, :return_to_hand])) do
+      them = opponent(view)
+
+      matching =
+        Enum.filter(view.battlefield, fn o ->
+          Target.permanent?(view, o, requirement, view.player, source)
+        end)
+
+      destroys? = Enum.any?(ability.effects, &(elem(&1, 0) in [:destroy, :exile]))
+      sacrifices = if :sacrifice in ability.cost, do: Fight.value(view, source), else: 0.0
+      spent = 0.5 * mana_in(ability.cost)
+
+      not Enum.any?(matching, fn o ->
+        o.controller == them or
+          (destroys? and
+             Fight.leaves_behind(o) - Fight.value(view, o) - sacrifices - spent >= @own_margin)
+      end)
+    else
+      _ -> false
+    end
+  end
+
+  def hits_only_ours?(_view, _option), do: false
+
+  defp mana_in(cost) do
+    Enum.sum(
+      for {:mana, symbols} <- cost,
+          s <- symbols,
+          do: if(is_integer(s), do: s, else: 1)
+    )
   end
 
   defp best_kill(view, damage) do
@@ -679,6 +760,9 @@ defmodule Doppelgang.Agents.Spells do
       true -> false
     end
   end
+
+  @doc "The best creature of theirs a removal card gets rid of, as `{id, worth}`, or nil."
+  def removal_best(view, card), do: removal_target(view, card)
 
   # The best creature of theirs the card gets rid of, with what that's worth to us.
   defp removal_target(view, card) do

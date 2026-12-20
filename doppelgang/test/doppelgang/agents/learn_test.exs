@@ -54,7 +54,7 @@ defmodule Doppelgang.Agents.LearnTest do
     assert Rules.init(0, trade_up: 0.02).trade_up == 0.02
     config = Rules.init(0, [])
 
-    for key <- Doppelgang.PlayLoop.knobs(), do: assert(Map.has_key?(config, key))
+    for key <- Doppelgang.PlayLoop.knobs(), is_atom(key), do: assert(Map.has_key?(config, key))
 
     params = [perturb: 0.15, learn: true]
     changed = Doppelgang.PlayLoop.mutate(params, 3)

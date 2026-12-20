@@ -2,9 +2,11 @@ defmodule Doppelgang.Trophy do
   @moduledoc """
   A test bed for how well the agent plays: human-built decks whose quality is known.
 
-  `decks/1` gives a set's trophy decks (an event that reached 7 wins, built by a top player as
+  `decks/2` gives a set's trophy decks (an event that reached 7 wins, built by a top player as
   `Doppelgang.SeventeenLands.top?/3` defines them, 40 cards the engine can play) and 0-2-win
   decks, each split into train and eval by the draft's id, from `data/17lands/<set>_decks.etf` (`dir:` another folder).
+  An environment without such data finds its decks by self-play instead (`Doppelgang.Discovery`),
+  cached in `data/discovered/<env>_trophy.etf`.
 
   Two measures, both on eval decks only, every pair of decks played twice (decks and seats
   swapped), so a pair's two games share the decks and cancel the advantage of going first:
@@ -36,13 +38,28 @@ defmodule Doppelgang.Trophy do
   def decks(set \\ "fdn", opts \\ []) do
     dir = Keyword.get(opts, :dir, "data/17lands")
     path = Path.join(dir, "#{set}_trophy.etf")
+    found = Path.join(Keyword.get(opts, :discovered_dir, "data/discovered"), "#{set}_trophy.etf")
+    rebuild? = Keyword.get(opts, :rebuild, false)
 
-    if File.exists?(path) and not Keyword.get(opts, :rebuild, false) do
-      path |> File.read!() |> :erlang.binary_to_term()
-    else
-      decks = build_decks(Path.join(dir, "#{set}_decks.etf"), opts)
-      File.write!(path, :erlang.term_to_binary(decks))
-      decks
+    human = Path.join(dir, "#{set}_decks.etf")
+
+    cond do
+      File.exists?(human) and File.exists?(path) and not rebuild? ->
+        path |> File.read!() |> :erlang.binary_to_term()
+
+      File.exists?(human) ->
+        decks = build_decks(human, opts)
+        File.write!(path, :erlang.term_to_binary(decks))
+        decks
+
+      File.exists?(found) and not rebuild? ->
+        found |> File.read!() |> :erlang.binary_to_term()
+
+      true ->
+        decks = Doppelgang.Discovery.decks(set, opts)
+        File.mkdir_p!(Path.dirname(found))
+        File.write!(found, :erlang.term_to_binary(decks))
+        decks
     end
   end
 
@@ -85,9 +102,12 @@ defmodule Doppelgang.Trophy do
   # A fixed sample, by draft id.
   defp sample(decks, n), do: decks |> Enum.sort_by(&:erlang.phash2({&1.id, :low})) |> Enum.take(n)
 
-  defp split(decks) do
+  @doc "Decks as `%{train: [deck], eval: [deck]}`, split by deck id (at least two eval decks when there are that many)."
+  def split(decks) do
     {eval, train} = Enum.split_with(decks, &(rem(:erlang.phash2({&1.id, :split}), 5) == 0))
-    %{train: train, eval: eval}
+    # A small collection still needs two eval decks to pair.
+    {more, train} = Enum.split(train, max(2 - length(eval), 0))
+    %{train: train, eval: eval ++ more}
   end
 
   ## Playing

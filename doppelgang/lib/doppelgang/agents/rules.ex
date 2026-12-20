@@ -127,7 +127,7 @@ defmodule Doppelgang.Agents.Rules do
       consider_steps:
         Keyword.get(opts, :consider_steps, [:main1, :declare_blockers, :main2, :end]),
       consider_model: Keyword.get(opts, :consider_model),
-      tactics: Keyword.get(opts, :tactics, Doppelgang.Agents.Tactics.default()),
+      tactics: Doppelgang.Agents.Tactics.with_fixes(tactics(opts)),
       wipe_margin: Keyword.get(opts, :wipe_margin, 4.0),
       swing: Keyword.get(opts, :swing, 0.4),
       fodder: Keyword.get(opts, :fodder, 2.0),
@@ -172,9 +172,23 @@ defmodule Doppelgang.Agents.Rules do
     }
   end
 
+  # `tactics:` as given (default `Tactics.default/0`), plus `extra_tactics:`, which only adds:
+  # the loop's variants switch tactics on through it and so never lose a default.
+  defp tactics(opts) do
+    case Keyword.get(opts, :tactics, Doppelgang.Agents.Tactics.default()) do
+      :all -> :all
+      list -> Enum.uniq(list ++ Keyword.get(opts, :extra_tactics, []))
+    end
+  end
+
   @impl true
   def choose(view, %Decision{} = decision, config),
-    do: choose_with(engine(view, config), decision, config)
+    do: choose_with(view |> engine(config) |> grown(config), decision, config)
+
+  # `tactics: [:worth]`: creatures that can grow or lift the rest are worth more
+  # (`Fight.value/2`).
+  defp grown(view, config),
+    do: if(Tactics.on?(config, :worth), do: Map.put(view, :worth, true), else: view)
 
   # Creatures are worth more for what the rest of its deck lets them do (`engine_worth: true`,
   # see `Fight.value/2`): the view carries the share of instants and sorceries in the deck
@@ -197,6 +211,20 @@ defmodule Doppelgang.Agents.Rules do
     plan = attack_plan(view, config)
     plan = Consider.attack(view, decision, plan, config) || plan
     plan = trim_attack(view, plan, config)
+
+    filtered =
+      Tactics.filter_attack(view, plan, config, &best_block(view, &1, &2), &may_attack?(view, &1))
+
+    plan =
+      if Enum.sort(filtered) == Enum.sort(plan) do
+        plan
+      else
+        filtered
+        |> Enum.map(&object(view.battlefield, &1))
+        |> keep_defenders(view, config.home_margin)
+        |> Enum.map(& &1.id)
+      end
+
     config = %{config | attack: {view.turn, aim(view, plan)}}
     {decide(view, decision, config), config}
   end
@@ -544,7 +572,8 @@ defmodule Doppelgang.Agents.Rules do
   # Spells and abilities that cost sacrificing a permanent only with something it would
   # give up.
   defp decide(view, %Decision{kind: :priority, options: options}, config) do
-    options = Enum.reject(options, &helps_nobody?(view, &1))
+    options = Enum.reject(options, &(helps_nobody?(view, &1) or Spells.hits_only_ours?(view, &1)))
+    options = Tactics.filter_options(view, options, config)
 
     options =
       Enum.filter(
@@ -1593,6 +1622,13 @@ defmodule Doppelgang.Agents.Rules do
     end
   end
 
+  # An attacker the usual rules would not hold home for its own ability or a punisher of tapped creatures.
+  defp may_attack?(view, creature) do
+    not taps_for_more?(creature) and
+      not (punishes_tapped?(view, opponent(view)) and
+             not Characteristics.has?(view, creature, :vigilance))
+  end
+
   # 506.3: what each attacker attacks. Unless the attack could be lethal to the player, the
   # opponent's planeswalkers are attacked by just enough of them to take all their loyalty,
   # the cheapest first (a planeswalker it can't finish off isn't worth the damage). An
@@ -1788,11 +1824,14 @@ defmodule Doppelgang.Agents.Rules do
       |> Enum.sort_by(&Fight.value(view, &1), :desc)
 
     free = for c <- creatures(view, me), not c.tapped, do: c
+    spare? = Tactics.life_to_spare?(view, config)
     weight = life_weight(life, config)
+    slack = config.block_slack
+    wary? = Tactics.suspicious?(view, config)
 
     {blocks, free} =
       Enum.reduce(attackers, {[], free}, fn attacker, {blocks, free} ->
-        case my_block(view, attacker, free, weight, config.block_slack) do
+        case my_block(view, attacker, free, weight, slack, wary?, spare?) do
           nil -> {blocks, free}
           bs -> {blocks ++ Enum.map(bs, &{&1.id, attacker.id}), free -- bs}
         end
@@ -1803,9 +1842,14 @@ defmodule Doppelgang.Agents.Rules do
 
   defp life_weight(life, config), do: 0.15 * config.block_at / max(life, 1)
 
-  defp my_block(view, attacker, free, weight, slack) do
+  defp my_block(view, attacker, free, weight, slack, wary?, spare?) do
     singles = for b <- free, Combat.can_block?(view, b, attacker), do: [b]
-    pairs = for [b1] <- singles, [b2] <- singles, b1.id < b2.id, do: [b1, b2]
+
+    pairs =
+      if wary?,
+        do: [],
+        else: for([b1] <- singles, [b2] <- singles, b1.id < b2.id, do: [b1, b2])
+
     options = if Characteristics.has?(view, attacker, :menace), do: pairs, else: singles ++ pairs
     unblocked = Fight.resolve(view, attacker, []).to_player
 
@@ -1816,9 +1860,14 @@ defmodule Doppelgang.Agents.Rules do
       lost =
         for b <- bs, b.id in outcome.dead, reduce: 0.0, do: (sum -> sum + Fight.value(view, b))
 
+      lost = max(lost, focused_loss(view, attacker, bs))
       gained = if outcome.attacker_dies, do: Fight.value(view, attacker), else: 0.0
       stopped = (unblocked - outcome.to_player) * weight
-      {gained - lost + stopped - 0.1 * length(bs), bs}
+      # Of blocks as good, the one that risks the least valuable creatures.
+      risked = 0.01 * Enum.sum(Enum.map(bs, &Fight.value(view, &1)))
+      # With life to spare, a block that clearly loses more than it takes isn't made.
+      bad? = spare? and lost - gained > 2.0
+      {if(bad?, do: -1.0e9, else: gained - lost + stopped - 0.1 * length(bs) - risked), bs}
     end)
     |> Enum.filter(fn {gain, _} -> gain > -slack end)
     |> Enum.max_by(&elem(&1, 0), fn -> nil end)
@@ -1826,6 +1875,20 @@ defmodule Doppelgang.Agents.Rules do
       nil -> nil
       {_, bs} -> bs
     end
+  end
+
+  # An attacker blocked by several puts all its damage on the best blocker it can kill, not
+  # on as many as it can: what that costs the blockers, when it kills it.
+  defp focused_loss(_view, _attacker, [_]), do: 0.0
+
+  defp focused_loss(view, attacker, blockers) do
+    power = Characteristics.power(view, attacker)
+    deathtouch? = Characteristics.has?(view, attacker, :deathtouch)
+
+    for b <- blockers,
+        deathtouch? or power >= Characteristics.toughness(view, b) - b.damage,
+        reduce: 0.0,
+        do: (best -> max(best, Fight.value(view, b)))
   end
 
   defp chumps(view, attackers, blocks, free, life) do

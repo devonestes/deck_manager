@@ -64,7 +64,11 @@ defmodule Doppelgang.Agents.Fight do
       0.5 + power + double - defender + 0.5 * toughness +
         Enum.sum(for k <- keywords, do: Map.get(@keyword_value, k, 0))
 
-    max(base + abilities_value(creature.card) + engine_value(game, creature.card), 0.25)
+    max(
+      base + abilities_value(creature.card, Map.get(game, :worth, false)) +
+        engine_value(game, creature.card),
+      0.25
+    )
   end
 
   # With `view.engine` (`engine_worth: true` of `Doppelgang.Agents.Rules`): a creature that
@@ -97,7 +101,7 @@ defmodule Doppelgang.Agents.Fight do
   # dies trigger is what it leaves behind, so it's taken off: a creature that becomes
   # something as good when it dies costs little to lose. Enters triggers have done their
   # work by the time it's on the battlefield.
-  defp abilities_value(card) do
+  defp abilities_value(card, worth?) do
     activated =
       for ability <- card.abilities do
         case ability do
@@ -105,7 +109,7 @@ defmodule Doppelgang.Agents.Fight do
             0.5
 
           %{kind: :activated, cost: cost, effects: effects} ->
-            use = Enum.sum(for e <- effects, do: effect_value(e))
+            use = Enum.sum(for e <- effects, do: effect_value(e, worth?))
             if :sacrifice in cost, do: 0.5 * use, else: 2.0 * use
         end
       end
@@ -129,8 +133,37 @@ defmodule Doppelgang.Agents.Fight do
         end
       end
 
-    Enum.sum(activated) + Enum.sum(triggered)
+    Enum.sum(activated) + Enum.sum(triggered) + if(worth?, do: anthem_value(card), else: 0.0)
   end
+
+  # A static boost to the controller's other creatures (a lord) is worth keeping alive.
+  defp anthem_value(card) do
+    if Enum.any?(card.statics, fn st ->
+         is_map(st) and match?({:your_creatures, _}, st[:affects]) and
+           (Map.get(st, :power, 0) > 0 or Map.get(st, :toughness, 0) > 0 or
+              Map.get(st, :keywords, []) != [])
+       end),
+       do: 1.5,
+       else: 0.0
+  end
+
+  @doc "What a creature's dies triggers leave behind (cards drawn count 1.5 each)."
+  def leaves_behind(%{card: card}) do
+    for %{when: {:dies, :self, _}, effects: effects} <- card.triggers,
+        e <- effects,
+        reduce: 0.0 do
+      sum ->
+        sum +
+          case e do
+            {:draw, n, :you} when is_integer(n) -> 1.5 * n
+            _ -> effect_value(e)
+          end
+    end
+  end
+
+  # A change of what it is only counts with `tactics: [:worth]`.
+  defp effect_value(effect, false) when elem(effect, 0) in [:if, :become], do: 0.0
+  defp effect_value(effect, _worth?), do: effect_value(effect)
 
   # Amounts worked out as it resolves (X, counts) count as nothing here.
   defp effect_value({:damage, n, _}) when is_integer(n), do: 1.0 * n
@@ -139,6 +172,18 @@ defmodule Doppelgang.Agents.Fight do
   defp effect_value({:pump, power, toughness, :source})
        when is_integer(power) and is_integer(toughness),
        do: 0.25 * (power + toughness)
+
+  # "If it is a ..., it becomes ...": the branch taken.
+  defp effect_value({:if, _condition, effects, _otherwise}) when is_list(effects),
+    do: Enum.sum(for e <- effects, do: effect_value(e))
+
+  # What it turns into: its new size and keywords, or a new ability.
+  defp effect_value({:become, %{base: {p, t}} = change, :source})
+       when is_integer(p) and is_integer(t),
+       do: 0.25 * (p + t) + keywords_value(Map.get(change, :keywords, []))
+
+  defp effect_value({:become, change, :source}) when is_map(change),
+    do: 1.0 + keywords_value(Map.get(change, :keywords, []))
 
   defp effect_value({:pump_attackers, power, _toughness, _}) when is_integer(power),
     do: 1.0 * power
@@ -154,6 +199,9 @@ defmodule Doppelgang.Agents.Fight do
   end
 
   defp effect_value(_effect), do: 0.0
+
+  defp keywords_value(keywords),
+    do: Enum.sum(for k <- keywords, do: Map.get(@keyword_value, k, 0))
 
   # A token's power or toughness that's counted as the game goes (*/*) counts as nothing.
   defp fixed(n) when is_integer(n), do: n

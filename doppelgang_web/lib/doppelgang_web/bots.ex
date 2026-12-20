@@ -6,8 +6,8 @@ defmodule DoppelgangWeb.Bots do
       conditioned pick model and the direction model; its table model off),
     * building: the archetype builder (`Doppelgang.BuildModel`),
     * playing: the play loop's champion (`Doppelgang.Champion`, exploration off), or else the
-      per-archetype play model (`Doppelgang.PlayModel`). `CHAMPION_DIR` names another champion's
-      folder to play instead.
+      per-archetype play model (`Doppelgang.PlayModel`). `CHAMPION_DIR_<ENV>` (`CHAMPION_DIR` for
+      Foundations) names another champion's folder to play instead.
 
   Any environment's draft and build loops (`mix doppelgang.train <env> --stage draft|build`)
   save the champions they promote in `priv/draft_models/` and `priv/build_models/`
@@ -92,7 +92,7 @@ defmodule DoppelgangWeb.Bots do
     name = to_string(env)
 
     cond do
-      dir = name == "fdn" && System.get_env("CHAMPION_DIR") ->
+      dir = champion_dir(name) ->
         cached({:champion, dir}, fn -> Champion.opts(name, dir) end)
 
       Champion.exists?(name) ->
@@ -104,6 +104,12 @@ defmodule DoppelgangWeb.Bots do
       true ->
         []
     end
+  end
+
+  # `CHAMPION_DIR_<ENV>` (`CHAMPION_DIR` for Foundations) names another champion's folder.
+  defp champion_dir(name) do
+    System.get_env("CHAMPION_DIR_#{String.upcase(name)}") ||
+      (name == "fdn" && System.get_env("CHAMPION_DIR")) || nil
   end
 
   defp load_if(path, load), do: if(File.exists?(path), do: load.(path))

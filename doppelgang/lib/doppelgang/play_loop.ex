@@ -21,7 +21,7 @@ defmodule Doppelgang.PlayLoop do
   """
 
   alias Doppelgang.{Trophy, Value}
-  alias Doppelgang.Agents.Perturb
+  alias Doppelgang.Agents.{Perturb, Tactics}
 
   # Options that change play with plan_casts and plan_mulligan off: the plan's weights
   # (plan_use, plan_decay, plan_keep_*) do not, so they are not varied.
@@ -49,43 +49,106 @@ defmodule Doppelgang.PlayLoop do
   }
   @population 6
 
-  @doc "The agent options the population varies."
-  def knobs, do: @numeric ++ @flags
+  # The tactics that are off unless the population turns them on, and the numeric options
+  # that only matter while one of the tactics listed for them is on.
+  @tactic_flags Tactics.all() -- Tactics.default()
+  @needs %{
+    wipe_margin: [:wipe],
+    swing: [:threaten, :alpha],
+    danger: [:wipe],
+    ramp_lands: [:ramp],
+    fodder: [:sacrifice]
+  }
+
+  @doc "The agent options the population varies: `{:tactic, name}` switches a tactic."
+  def knobs, do: @numeric ++ @flags ++ Enum.map(@tactic_flags, &{:tactic, &1}) ++ Map.keys(@needs)
+
+  # The knobs that change play for `params`: a tactic's thresholds only while it is on.
+  defp live_knobs(params) do
+    on = tactics(params)
+
+    Enum.filter(knobs(), fn
+      k when is_map_key(@needs, k) -> Enum.any?(Map.fetch!(@needs, k), &(&1 in on))
+      _ -> true
+    end)
+  end
+
+  # The tactics a variant plays: always the defaults, plus its `extra_tactics`.
+  defp tactics(params) do
+    Enum.uniq(
+      Keyword.get(params, :tactics, Tactics.default()) ++
+        Tactics.default() ++ Keyword.get(params, :extra_tactics, [])
+    )
+  end
+
+  # What differs between `params` and `base`, as knobs.
+  defp changed(params, base) do
+    for {key, value} <- params,
+        Keyword.get(base, key) != value,
+        k <- knob_of(key, params, base) do
+      k
+    end
+  end
+
+  defp knob_of(key, params, base) when key in [:tactics, :extra_tactics] do
+    {a, b} = {tactics(params), tactics(base)}
+    for t <- (a -- b) ++ (b -- a), do: {:tactic, t}
+  end
+
+  defp knob_of(key, _params, _base), do: [key]
 
   @doc """
   `params` with one option (not one of `exclude`) changed: a number by 15% up or down (a whole
-  number by at least 1), a flag flipped. `seed` makes the change repeatable.
+  number by at least 1), a flag flipped, a tactic switched on or off. `seed` makes the change
+  repeatable. A tactic's thresholds are only changed while the tactic is on.
   """
   def mutate(params, seed, exclude \\ []) do
     rng = :rand.seed_s(:exsss, {seed, 11, 13})
-    live = knobs() -- exclude
+    live = live_knobs(params) -- exclude
     {k, rng} = :rand.uniform_s(length(live), rng)
     key = Enum.at(live, k - 1)
     defaults = Doppelgang.Agents.Rules.init(0, [])
 
-    if key in @flags do
-      Keyword.put(params, key, not Keyword.get(params, key, Map.fetch!(defaults, key)))
-    else
-      {u, _} = :rand.uniform_s(rng)
-      now = Keyword.get(params, key, Map.fetch!(defaults, key))
-      now = if now == 0, do: Map.get(@start, key, 0.02), else: now
-      up? = u < 0.5
+    cond do
+      match?({:tactic, _}, key) ->
+        {:tactic, t} = key
+        on = tactics(params)
+        extra = Keyword.get(params, :extra_tactics, [])
+        extra = if t in on, do: extra -- [t], else: extra ++ [t]
 
-      new =
-        if is_integer(now) do
-          step = max(round(abs(now) * 0.15), 1)
-          max(now + if(up?, do: step, else: -step), 0)
-        else
-          Float.round(now * if(up?, do: 1.15, else: 0.85), 4)
-        end
+        params
+        |> then(fn ps ->
+          if Keyword.has_key?(ps, :tactics),
+            do: Keyword.update!(ps, :tactics, &(&1 -- [t])),
+            else: ps
+        end)
+        |> Keyword.put(:extra_tactics, extra)
 
-      Keyword.put(params, key, new)
+      key in @flags ->
+        Keyword.put(params, key, not Keyword.get(params, key, Map.fetch!(defaults, key)))
+
+      true ->
+        {u, _} = :rand.uniform_s(rng)
+        now = Keyword.get(params, key, Map.fetch!(defaults, key))
+        now = if now == 0, do: Map.get(@start, key, 0.02), else: now
+        up? = u < 0.5
+
+        new =
+          if is_integer(now) do
+            step = max(round(abs(now) * 0.15), 1)
+            max(now + if(up?, do: step, else: -step), 0)
+          else
+            Float.round(now * if(up?, do: 1.15, else: 0.85), 4)
+          end
+
+        Keyword.put(params, key, new)
     end
   end
 
   @doc "Runs generations until `hours` have passed (no new generation after that) or `gens` are done."
   def run(opts) do
     cfg = config(opts)
+    File.mkdir_p!(cfg.dir)
     echo = cfg.say
     file = path(cfg, ["summary.txt"])
 
@@ -99,7 +162,7 @@ defmodule Doppelgang.PlayLoop do
 
     File.mkdir_p!(Path.join(cfg.dir, "champion"))
     File.mkdir_p!(Path.join(cfg.dir, "pool"))
-    decks = Trophy.decks(cfg.set)
+    decks = own_decks(cfg)
     Perturb.reset_stats()
     Doppelgang.Agents.Student.init_table()
     Application.put_env(:doppelgang, :crash_dir, path(cfg, ["crashes"]))
@@ -108,10 +171,30 @@ defmodule Doppelgang.PlayLoop do
     loop(cfg, decks, state, deadline)
   end
 
+  # Foundations keeps its original folder; every other environment gets its own inside it.
+  defp default_dir("fdn"), do: "data/play_loop"
+  defp default_dir(set), do: Path.join("data/play_loop", set)
+
+  # The loop's test bed is kept in its own folder, so nothing outside can change it mid-run
+  # or on a resume.
+  defp own_decks(cfg) do
+    file = path(cfg, ["decks.etf"])
+
+    if File.exists?(file) do
+      file |> File.read!() |> :erlang.binary_to_term()
+    else
+      decks = Trophy.decks(cfg.set, [workers: cfg.workers, say: cfg.say] ++ cfg.discovery)
+      File.write!(file, :erlang.term_to_binary(decks))
+      decks
+    end
+  end
+
   defp config(opts) do
+    set = to_string(Keyword.get(opts, :env) || Keyword.get(opts, :set, "fdn"))
+
     %{
-      dir: Keyword.get(opts, :dir, "data/play_loop"),
-      set: Keyword.get(opts, :set, "fdn"),
+      dir: Keyword.get(opts, :dir, default_dir(set)),
+      set: set,
       hours: Keyword.get(opts, :hours, 8.0),
       gens: Keyword.get(opts, :gens, 1000),
       games: Keyword.get(opts, :games, 3000),
@@ -131,6 +214,7 @@ defmodule Doppelgang.PlayLoop do
       league_pairs: Keyword.get(opts, :league_pairs, 500),
       report_pairs: Keyword.get(opts, :report_pairs, 500),
       initial_model: Keyword.get(opts, :initial_model, "priv/value_model.etf"),
+      discovery: Keyword.take(opts, [:pods, :rounds]),
       say: Keyword.get(opts, :say, &IO.puts/1)
     }
   end
@@ -161,7 +245,7 @@ defmodule Doppelgang.PlayLoop do
           "params #{inspect(cfg.initial)}, net #{cfg.initial_model}"
       )
 
-      report(cfg, Trophy.decks(cfg.set), state, model, 0)
+      report(cfg, own_decks(cfg), state, model, 0)
       save_state(cfg, state)
       state
     end
@@ -329,6 +413,23 @@ defmodule Doppelgang.PlayLoop do
         {state, challengers}
       end
 
+    # Once, in the first generation, each transferred champion challenges as well.
+    {state, challengers} =
+      if Map.get(state, :transferred, false) do
+        {state, challengers}
+      else
+        also =
+          for {name, opts} <- transferred(cfg) do
+            {name,
+             opts
+             |> Keyword.delete(:consider_model)
+             |> Keyword.put(:perturb, Keyword.get(cfg.initial, :perturb, 0.15)),
+             Keyword.fetch!(opts, :consider_model)}
+          end
+
+        {Map.put(state, :transferred, true), challengers ++ also}
+      end
+
     state =
       Enum.reduce(Enum.reverse(challengers), %{state | gen: g}, fn {what, params, model}, st ->
         challenge(cfg, decks, st, what, params, model, g)
@@ -338,7 +439,7 @@ defmodule Doppelgang.PlayLoop do
 
     say(
       cfg,
-      "crashes saved in data/play_loop/crashes this generation: #{now.crash - crashes_before.crash} crashes, #{now.timeout - crashes_before.timeout} timeouts (total #{now.crash} / #{now.timeout})"
+      "crashes saved in #{path(cfg, ["crashes"])} this generation: #{now.crash - crashes_before.crash} crashes, #{now.timeout - crashes_before.timeout} timeouts (total #{now.crash} / #{now.timeout})"
     )
 
     if rem(g, cfg.report_every) == 0 do
@@ -385,7 +486,7 @@ defmodule Doppelgang.PlayLoop do
     dead =
       Enum.uniq(
         dead ++
-          for(v <- scored, v.dead, {key, _} <- v.params -- state.params, do: key)
+          for(v <- scored, v.dead, key <- changed(v.params, state.params), do: key)
       )
 
     if dead != Map.get(state, :dead, []),
@@ -455,7 +556,17 @@ defmodule Doppelgang.PlayLoop do
         {"champion #{n}", agent(params, Value.load(Path.join(dir, "value.etf")))}
       end
 
-    [today | past]
+    [today | past] ++ transferred(cfg)
+  end
+
+  # The best agents other environments' loops found (`Doppelgang.Champion`), general
+  # players that the loop's own champions have to hold their own against.
+  defp transferred(cfg) do
+    for other <- Doppelgang.Environment.all(),
+        Atom.to_string(other) != cfg.set,
+        Doppelgang.Champion.exists?(other) do
+      {"transferred #{other} champion", Doppelgang.Champion.opts(other)}
+    end
   end
 
   # A fresh sample of held-out deck pairs and fresh seeds, not the games that decided it: the
@@ -527,6 +638,17 @@ defmodule Doppelgang.PlayLoop do
     today = [consider_model: Value.load("priv/value_model.etf")]
     vs = Trophy.mirror(decks, agent, today, cfg.report_pairs, workers: cfg.workers, seed: 950 + g)
     say(cfg, "champion vs today's agent: #{Trophy.describe(vs)}")
+
+    for {name, opts} <- transferred(cfg) do
+      vs =
+        Trophy.mirror(decks, agent, Keyword.delete(opts, :perturb), cfg.report_pairs,
+          workers: cfg.workers,
+          seed: 970 + g
+        )
+
+      say(cfg, "champion vs #{name}: #{Trophy.describe(vs)}")
+    end
+
     Doppelgang.PlayLoop.Flags.report(cfg, agent)
   end
 
