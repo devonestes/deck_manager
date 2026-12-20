@@ -883,6 +883,10 @@ defmodule Doppelgang.Oracle.Effect do
 
   defp card_amount(tokens) do
     case amount(tokens) do
+      {:ok, :that_many, [card, {:word, "plus"}, {:number, n} | rest]}
+      when card in [{:noun, :card}, {:plural, {:noun, :card}}] and is_integer(n) ->
+        {:ok, {:that_many, :plus, n}, rest}
+
       {:ok, n, [card | rest]}
       when card in [{:noun, :card}, {:plural, {:noun, :card}}] and n != :that_much ->
         {:ok, n, rest}

@@ -6,3 +6,12 @@ Chance {3}{R}
 Sorcery
 Aftermath (Cast this spell only from your graveyard. Then exile it.)
 Discard any number of cards, then draw that many cards.
+
+Valakut Awakening {2}{R}
+Instant
+Put any number of cards from your hand on the bottom of your library, then draw that many cards plus one.
+//
+Valakut Stoneforge
+Land
+This land enters tapped.
+{T}: Add {R}.

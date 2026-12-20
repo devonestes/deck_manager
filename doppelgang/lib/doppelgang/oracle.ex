@@ -5356,6 +5356,14 @@ defmodule Doppelgang.Oracle do
       text == "return ~ from your graveyard to your hand" ->
         emit(ctx, {:return_source_to_hand})
 
+      # "Put any number of cards from your hand on the bottom of your library": X is how many.
+      text in [
+        "put any number of cards from your hand on the bottom of your library",
+        "put up to two cards from your hand on the bottom of your library"
+      ] ->
+        range = if String.contains?(text, "any number"), do: {0, :any}, else: {0, 2}
+        emit(%{ctx | chose: true}, {:bottom_from_hand, range, :you})
+
       # "Exile any number of target players' graveyards": with two players, up to two
       # target players (a simplification of "any number").
       text == "exile any number of target players' graveyards" ->
@@ -6353,6 +6361,7 @@ defmodule Doppelgang.Oracle do
   # "That many": as many as were chosen or paid for before, X (nil if nothing was).
   # "That many": as many as were chosen before, or as the event that triggered it says.
   defp chosen_amount(:that_many, %{chose: true}), do: {:amount, :x}
+  defp chosen_amount({:that_many, :plus, n}, %{chose: true}), do: {:amount, {:plus, n, :x}}
   defp chosen_amount(:that_many, %{event_amount: true}), do: {:amount, :event}
   defp chosen_amount(:that_many, _ctx), do: nil
   defp chosen_amount(n, _ctx), do: effect_amount(n)
@@ -6968,7 +6977,7 @@ defmodule Doppelgang.Oracle do
 
         # As many as were chosen before ("discard up to two cards, then draw that many
         # cards", "sacrifice any number of ..., then draw that many").
-        :that_many ->
+        n when n == :that_many or (is_tuple(n) and elem(n, 0) == :that_many) ->
           chosen_amount(n, ctx)
 
         {:quantity, {:toughness, :it}} ->

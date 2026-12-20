@@ -40,4 +40,29 @@ defmodule Doppelgang.OrnithoptersW2bTest do
       assert {:cast, leave} in options(s)
     end
   end
+
+  describe "putting any number of cards from the hand on the bottom of the library" do
+    test "draws that many plus one" do
+      {s, first, _} = start()
+      {c1, s} = give(s, first, "Plains")
+      {_c2, s} = give(s, first, "Plains")
+      {awakening, s} = give(s, first, "Valakut Awakening")
+      s = s |> lands(first, "Mountain", 3) |> main(first)
+      hand = length(State.hand(s, first))
+      s = s |> act!({:cast, awakening}) |> pay() |> resolve()
+      s = act!(s, {:discard, c1})
+      s = s |> act!(:done) |> resolve()
+      assert List.last(State.player(s, first).library).card.name == "Plains"
+      refute c1 in Enum.map(State.hand(s, first), & &1.id)
+      assert length(State.hand(s, first)) == hand - 1 - 1 + 2
+    end
+
+    test "the land face is played as a land" do
+      {s, first, _} = start()
+      {awakening, s} = give(s, first, "Valakut Awakening")
+      s = pass_until(s, at(1, :main1))
+      assert {:play_modal, awakening} in options(s) or
+               Enum.any?(options(s), &(is_tuple(&1) and awakening in Tuple.to_list(&1)))
+    end
+  end
 end

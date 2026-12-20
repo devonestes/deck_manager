@@ -325,6 +325,8 @@ defmodule Doppelgang.Card do
     * `{:additional_combat}`: after this phase, there is an additional
       combat phase (500.8, `Doppelgang.State` `extra_combats`)
     * `{:shuffle_library, :you}`: shuffles their library (701.24)
+    * `{:bottom_from_hand, {min, max}, :you}`: they put that many cards of their choice
+      from their hand on the bottom of their library; X is how many
     * `{:shuffle_into_library, target}`: into its owner's library, which is
       then shuffled (701.24)
     * `{:prepare, target}`: it becomes prepared, if it has a spell face to

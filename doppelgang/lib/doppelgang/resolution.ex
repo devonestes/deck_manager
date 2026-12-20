@@ -1231,7 +1231,7 @@ defmodule Doppelgang.Resolution do
 
     case choice do
       {:discard, card} ->
-        s = discard(s, p, card)
+        s = put_away(s, p, card, kind)
         left = {:discard, p, {max(min - 1, 0), max - 1}, kind, k + 1}
 
         if max > 1 and discardable(s, p, kind) != [],
@@ -1568,6 +1568,7 @@ defmodule Doppelgang.Resolution do
   # A permanent, or as it last existed on the battlefield if it has left (608.2h).
   # The cards in `p`'s hand they may discard: any, or a card of that type ("discard a
   # creature card").
+  defp discardable(s, p, {:library_bottom, kind}), do: discardable(s, p, kind)
   defp discardable(s, p, :any), do: State.hand(s, p)
   defp discardable(s, p, kind), do: Enum.filter(State.hand(s, p), &card_kind?(&1.card, kind))
 
@@ -2543,6 +2544,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:reveal_hand, i}), do: i
   defp target_index({:graveyard_to_bottom, who}), do: who
   defp target_index({:shuffle_library, who}), do: who
+  defp target_index({:bottom_from_hand, _n, who}), do: who
   defp target_index({:choose_from_hand, i, _filter, _action}), do: i
   defp target_index({:discard, _n, who}), do: who
   defp target_index({:draw, _n, who}), do: who
@@ -2973,6 +2975,16 @@ defmodule Doppelgang.Resolution do
     if State.hand(s, p) == [],
       do: State.update_spell(s, spell.id, &%{&1 | x: 0}),
       else: {:choice, {:discard, p, {min, max}, :any, 0}}
+  end
+
+  # "Put any number of cards from your hand on the bottom of your library": the player
+  # chooses which, as for a discard, and how many is X for what follows.
+  defp apply_effect(s, {:bottom_from_hand, {min, max}, _}, spell, {:player, p}) do
+    max = if max == :any, do: length(State.hand(s, p)), else: max
+
+    if State.hand(s, p) == [],
+      do: State.update_spell(s, spell.id, &%{&1 | x: 0}),
+      else: {:choice, {:discard, p, {min, max}, {:library_bottom, :any}, 0}}
   end
 
   defp apply_effect(s, {:discard, n, _}, _spell, {:player, p}) do
@@ -5344,6 +5356,14 @@ defmodule Doppelgang.Resolution do
   defp done_discarding(s, id, false, k, rest), do: run_chosen(s, id, k, rest)
 
   defp discard(s, p, id), do: s |> State.discard(p, id) |> elem(1)
+
+  # A card chosen from the hand goes to the graveyard, or to the bottom of the library.
+  defp put_away(s, p, id, {:library_bottom, _}) do
+    {moved, s} = State.move(s, p, :hand, id, :library)
+    to_bottom(s, p, [moved.id])
+  end
+
+  defp put_away(s, p, id, _kind), do: discard(s, p, id)
 
   defp as_transforming(s, {:emblem, triggers, statics}, _spell, o),
     do: emblem(s, o.controller, o, triggers, statics)
