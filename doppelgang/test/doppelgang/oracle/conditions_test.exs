@@ -127,9 +127,13 @@ defmodule Doppelgang.Oracle.ConditionsTest do
              {:ok, {:control, {:creature, [{:with, :flying}]}}}
   end
 
+  test "more than a number of events this turn" do
+    assert Conditions.read("you've drawn more than one card this turn") ==
+             {:ok, {:happened, [{:draw, :you, %{}}], 2}}
+  end
+
   test "what it can't read" do
     assert Conditions.read("you control three or more creatures with different powers") == :error
-    assert Conditions.read("you've drawn more than one card this turn") == :error
     assert Conditions.read("you attacked this turn and drew a card") == :error
   end
 
