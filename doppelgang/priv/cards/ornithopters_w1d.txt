@@ -31,3 +31,7 @@ Lotus Bloom
 Artifact
 Suspend 3—{0} (Rather than cast this card from your hand, pay {0} and exile it with three time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)
 {T}, Sacrifice this artifact: Add three mana of any one color.
+
+Thrumming Stone {5}
+Legendary Artifact
+Spells you cast have ripple 4. (Whenever you cast a spell, you may reveal the top four cards of your library. You may cast spells with the same name as that spell from among the revealed cards without paying their mana costs. Put the rest on the bottom of your library.)

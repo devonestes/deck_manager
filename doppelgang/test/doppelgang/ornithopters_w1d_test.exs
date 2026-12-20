@@ -246,4 +246,52 @@ defmodule Doppelgang.OrnithoptersW1dTest do
     assert Enum.any?(s.battlefield, &(&1.card.name == "Lotus Bloom" and &1.controller == first))
     refute Enum.any?(State.player(s, first).exile, &(&1.id == exiled))
   end
+
+  test "Thrumming Stone gives spells ripple: a same-named card among the top four is cast free" do
+    deck =
+      List.duplicate("Plains", 7) ++ ["Plains", "Lightning Bolt"] ++ List.duplicate("Plains", 51)
+
+    {s, first, second} = start([deck, deck])
+    s = s |> pass_until(at(1, :main1)) |> State.update_player(first, &%{&1 | lands_played: 1})
+    {_stone, s} = put(s, first, "Thrumming Stone")
+    s = lands(s, first, "Mountain", 1)
+    {bolt, s} = give(s, first, "Lightning Bolt")
+    life = life(s, second)
+    s = act!(s, {:cast, bolt})
+    s = act!(s, {:target, {:player, second}}) |> pay()
+    s = pass_until(s, &(&1.pending != nil))
+    assert %{kind: :may} = Map.take(decision(s), [:kind])
+    s = act!(s, :yes)
+    assert %{kind: :may} = Map.take(decision(s), [:kind])
+    s = act!(s, :yes)
+
+    s =
+      if match?(%{kind: :target}, decision(s)), do: act!(s, {:target, {:player, second}}), else: s
+
+    s = pay(s)
+    s = settle(s)
+    assert life(s, second) == life - 6
+  end
+
+  test "Thrumming Stone's ripple may be declined, leaving the library alone" do
+    {s, first, second} = ready()
+    {_stone, s} = put(s, first, "Thrumming Stone")
+    s = lands(s, first, "Mountain", 1)
+    {bolt, s} = give(s, first, "Lightning Bolt")
+    library = State.player(s, first).library
+    s = act!(s, {:cast, bolt}) |> act!({:target, {:player, second}}) |> pay()
+    s = pass_until(s, &(&1.pending != nil))
+    assert %{kind: :may} = Map.take(decision(s), [:kind])
+    s = act!(s, List.last(options(s)))
+    assert State.player(s, first).library == library
+  end
+
+  defp settle(s) do
+    cond do
+      s.stack == [] and s.pending == nil -> s
+      s.pending != nil and decision(s).kind == :may -> s |> act!(:no) |> settle()
+      s.pending != nil -> s
+      true -> s |> act!(:pass) |> settle()
+    end
+  end
 end

@@ -363,7 +363,7 @@ defmodule Doppelgang.Triggers do
         o.controller == p,
         %{types: types, from: from, triggers: triggers} <- [o.card.spells_have],
         from == nil or from == spell.cast_from,
-        Enum.any?(types, &(&1 in spell.card.types)),
+        types == :any or Enum.any?(types, &(&1 in spell.card.types)),
         trigger <- triggers,
         do: trigger
   end

@@ -2310,8 +2310,11 @@ defmodule Doppelgang.Resolution do
   # by) takes control of what it names.
   defp effect(s, {:take_control, who, what}, spell) do
     case who do
-      :you -> effect(s, {:take_control, what}, spell)
-      :event_player -> effect(s, {:take_control, what}, %{spell | controller: spell.ability.player})
+      :you ->
+        effect(s, {:take_control, what}, spell)
+
+      :event_player ->
+        effect(s, {:take_control, what}, %{spell | controller: spell.ability.player})
     end
   end
 
@@ -2692,6 +2695,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:cast_card, i, _pay}) when is_integer(i), do: i
   defp target_index({:cast_card, _which, _pay}), do: nil
   defp target_index({:cascade}), do: :you
+  defp target_index({:ripple, _n}), do: :you
   defp target_index({:madness, _id}), do: :you
   defp target_index({:exiled_to_graveyard, _id}), do: :you
   defp target_index({:exiled_to_bottom, _id}), do: :you
@@ -4524,6 +4528,32 @@ defmodule Doppelgang.Resolution do
              {:may, p, [{:cast_card, {:card, exiled.id}, :free}], [],
               [{:exiled_to_bottom, exiled.id}]}, s},
           else: apply_effect(s, {:exiled_to_bottom, exiled.id}, spell, {:player, p})
+    end
+  end
+
+  # 702.60a: reveal the top N cards; a spell with the same name as the one that has ripple may
+  # be cast free from among them (at most one is cast), and the rest go on the bottom in a
+  # random order.
+  defp apply_effect(s, {:ripple, n}, spell, {:player, p}) do
+    top = Enum.take(State.player(s, p).library, n)
+
+    match =
+      Enum.find(top, fn o ->
+        o.card.name == spell.card.name and not Card.land?(o.card) and
+          Casting.castable?(s, p, o, :free)
+      end)
+
+    {rest, rng} = shuffled(for(o <- top, o != match, do: o.id), s.rng)
+
+    s =
+      %{s | rng: rng}
+      |> to_bottom(p, rest)
+      |> State.update_player(p, &%{&1 | known_top: max(&1.known_top - length(top), 0)})
+      |> State.event({:ripple, p, length(top)})
+
+    case match do
+      nil -> s
+      card -> {:choice, {:may, p, [{:cast_card, {:card, card.id}, :free}], [], []}, s}
     end
   end
 

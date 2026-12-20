@@ -721,6 +721,13 @@ defmodule Doppelgang.Oracle do
       line == "Cascade" ->
         {add(card, :triggers, [trigger(on("you cast ~"), [], [{:cascade}])]), spell_text, tokens}
 
+      # 702.60a: ripple N, "when you cast this spell, you may reveal the top N cards of your
+      # library. You may cast spells with the same name as this spell from among them without
+      # paying their mana costs. Put the rest on the bottom in a random order."
+      match = Regex.run(~r/^Ripple (\d+)$/, line) ->
+        ripple = {:may, :you, [{:ripple, String.to_integer(Enum.at(match, 1))}], [], []}
+        {add(card, :triggers, [trigger(on("you cast ~"), [], [ripple])]), spell_text, tokens}
+
       # 702.87a: level up, "[cost]: put a level counter on this permanent. Activate only as
       # a sorcery."
       match = Regex.run(~r/^Level up ((?:\{[^}]+\})+)$/, line) ->
@@ -1108,7 +1115,10 @@ defmodule Doppelgang.Oracle do
       # 702.85a, 113.6: "Enchantment spells you cast from your hand have cascade": a
       # keyword whose ability triggers as its spell is cast, which the spells have.
       match =
-          Regex.run(~r/^(\w+) spells you cast( from your hand)? have (\w+)\.$/, line) ->
+          Regex.run(
+            ~r/^(?:(\w+) spells|Spells) you cast( from your hand)? have (\w+(?: \d+)?)\.$/,
+            line
+          ) ->
         [_, type, from, keyword] = match
 
         triggers =
@@ -1118,7 +1128,8 @@ defmodule Doppelgang.Oracle do
           end
 
         spells_have = %{
-          types: [known(@types, String.downcase(type), "card type")],
+          types:
+            if(type == "", do: :any, else: [known(@types, String.downcase(type), "card type")]),
           from: if(from == "", do: nil, else: :hand),
           triggers: triggers
         }
@@ -1648,7 +1659,9 @@ defmodule Doppelgang.Oracle do
       # isn't a creature) for each color of mana spent to cast it".
       line == "Sunburst" ->
         kind = if :creature in card.types, do: :p1p1, else: :charge
-        {Map.put(card, :enters_with, %{kind => {:amount, {:colours_spent, :it}}}), spell_text, tokens}
+
+        {Map.put(card, :enters_with, %{kind => {:amount, {:colours_spent, :it}}}), spell_text,
+         tokens}
 
       # Mobilize N: "whenever this creature attacks, create N tapped and attacking 1/1 red
       # Warrior creature tokens. Sacrifice them at the beginning of the next end step."
@@ -4287,8 +4300,14 @@ defmodule Doppelgang.Oracle do
     inner = sentences([follow], %{ctx | effects: []})
 
     case inner.effects do
-      [effect] -> sentences(rest, %{inner | effects: ctx.effects ++ [{:choose_kind, :creature_type, effect}]})
-      _ -> throw({:unsupported, follow})
+      [effect] ->
+        sentences(rest, %{
+          inner
+          | effects: ctx.effects ++ [{:choose_kind, :creature_type, effect}]
+        })
+
+      _ ->
+        throw({:unsupported, follow})
     end
   end
 
