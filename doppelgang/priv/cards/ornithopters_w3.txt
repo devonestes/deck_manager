@@ -48,3 +48,9 @@ This land enters tapped.
 Biomass Mutation {X}{G/U}{G/U}
 Instant
 Creatures you control have base power and toughness X/X until end of turn.
+
+
+Twisted Image {U}
+Instant
+Switch target creature's power and toughness until end of turn.
+Draw a card.

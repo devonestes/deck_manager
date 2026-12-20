@@ -90,9 +90,15 @@ defmodule Doppelgang.Characteristics do
     # A -0/-1 counter (122.1a).
     toughness = toughness - Map.get(o.counters, :m0m1, 0)
 
-    Enum.reduce(effects, {power + counters, toughness + counters}, fn e, {p, t} ->
-      {p + Map.get(e, :power, 0), t + Map.get(e, :toughness, 0)}
-    end)
+    {power, toughness} =
+      Enum.reduce(effects, {power + counters, toughness + counters}, fn e, {p, t} ->
+        {p + Map.get(e, :power, 0), t + Map.get(e, :toughness, 0)}
+      end)
+
+    # 613.4d: layer 7d, once for each effect that switches them.
+    if Enum.count(effects, &Map.get(&1, :switch_pt, false)) |> rem(2) == 1,
+      do: {toughness, power},
+      else: {power, toughness}
   end
 
   # 613.4a: a characteristic-defining ability sets power (and toughness) first, in layer

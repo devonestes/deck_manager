@@ -371,6 +371,19 @@ defmodule Doppelgang.Oracle.Effect do
     end
   end
 
+  # 613.4d: "switch target creature's power and toughness until end of turn".
+  defp effect([
+         {:word, "switch"},
+         {:word, "target"},
+         {:word, "creature's"},
+         {:word, "power"},
+         {:word, "and"},
+         {:word, "toughness"} | rest
+       ]) do
+    with {:ok, object, []} <- Object.parse([{:word, "target"}, {:type, :creature}]),
+         do: until_end_of_turn(%__MODULE__{verb: :switch_pt, object: object}, rest)
+  end
+
   # 701.10e: "double the number of +1/+1 counters on those creatures".
   defp effect([
          {:word, "double"},

@@ -6790,6 +6790,14 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # 613.4d: switching power and toughness, after everything that changes them.
+  defp verb_effect(%Effect{verb: :switch_pt, object: object, duration: :end_of_turn}, text, ctx) do
+    case acted_on(object, ctx, text) do
+      {:ok, i, ctx} when is_integer(i) -> emit(ctx, {:become, %{switch_pt: true}, i})
+      _ -> nil
+    end
+  end
+
   # 701.10e: "double the number of +1/+1 counters on those creatures".
   defp verb_effect(
          %Effect{verb: :double_counters, object: object, counters: [{kind, _}]},

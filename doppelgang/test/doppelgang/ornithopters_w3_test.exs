@@ -120,4 +120,19 @@ defmodule Doppelgang.OrnithoptersW3Test do
       assert pt(s, theirs) == {2, 2}
     end
   end
+
+  describe "switching power and toughness" do
+    test "Twisted Image switches them after pumps and draws a card" do
+      {s, first, _} = start()
+      s = lands(s, first, "Island", 1)
+      {bears, s} = put(s, first, "Grizzly Bears")
+      s = State.add_effect(s, bears, %{power: 3, toughness: 0})
+      {image, s} = give(s, first, "Twisted Image")
+      s = main(s, first)
+      held = length(State.player(s, first).hand)
+      s = s |> cast(image, [{:permanent, bears}]) |> resolve()
+      assert pt(s, bears) == {2, 5}
+      assert length(State.player(s, first).hand) == held
+    end
+  end
 end
