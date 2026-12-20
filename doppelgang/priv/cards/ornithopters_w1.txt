@@ -52,3 +52,20 @@ Legendary Land
 Ancient Tomb
 Land
 {T}: Add {C}{C}. This land deals 2 damage to you.
+
+Colossus Hammer {1}
+Artifact — Equipment
+Equipped creature gets +10/+10 and loses flying.
+Equip {8} ({8}: Attach to target creature you control. Equip only as a sorcery.)
+
+Wrecking Ball Arm {2}
+Legendary Artifact — Equipment
+Equipped creature has base power and toughness 7/7 and can't be blocked by creatures with power 2 or less.
+Equip legendary creature {3}
+Equip {7}
+
+Transmogrant's Crown {2}
+Artifact — Equipment
+Equipped creature gets +2/+0.
+Whenever equipped creature dies, draw a card.
+Equip {2} or {B}

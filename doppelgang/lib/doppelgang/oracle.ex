@@ -1336,9 +1336,8 @@ defmodule Doppelgang.Oracle do
         quality = quality(String.downcase(Enum.at(match, 1))) || throw({:unsupported, line})
         {add(card, :keywords, [{:cant_be_blocked_by, quality}]), spell_text, tokens}
 
-      match = Regex.run(~r/^~ can't be blocked by creatures with power (\d+) or greater\.$/, line) ->
-        n = String.to_integer(Enum.at(match, 1))
-        {add(card, :keywords, [{:cant_be_blocked_by_power, n}]), spell_text, tokens}
+      match = Regex.run(~r/^~ (can't be blocked by creatures with power .+)\.$/, line) ->
+        {add(card, :keywords, restrictions(Enum.at(match, 1))), spell_text, tokens}
 
       # 615: "Prevent all combat damage that would be dealt to this creature."
       line == "Prevent all combat damage that would be dealt to ~." ->
@@ -1704,16 +1703,30 @@ defmodule Doppelgang.Oracle do
 
       # 702.6a: "[Cost]: Attach this Equipment to target creature you control. Equip only as
       # a sorcery."
-      match = Regex.run(~r/^Equip ((?:\{[^}]+\})+)$/, line) ->
-        equip = %{
-          kind: :activated,
-          cost: [{:mana, mana_cost(Enum.at(match, 1))}],
-          targets: [{:creature, [{:controller, :you}]}],
-          effects: [{:attach, 0}],
-          sorcery: true
-        }
+      # "Equip legendary creature {3}" attaches only to such a creature; "Equip {2} or {B}"
+      # is an equip ability for each cost.
+      match =
+          Regex.run(
+            ~r/^Equip (?:([a-z][^{]*?) )?((?:\{[^}]+\})+(?: or (?:\{[^}]+\})+)*)$/,
+            line
+          ) ->
+        [_, what, costs] = match
 
-        {add(card, :abilities, [equip]), spell_text, tokens}
+        target =
+          requirement("target " <> if(what == "", do: "creature", else: what) <> " you control")
+
+        equips =
+          for cost <- String.split(costs, " or ") do
+            %{
+              kind: :activated,
+              cost: [{:mana, mana_cost(cost)}],
+              targets: [target],
+              effects: [{:attach, 0}],
+              sorcery: true
+            }
+          end
+
+        {add(card, :abilities, equips), spell_text, tokens}
 
       # 702.151a: reconfigure, "[Cost]: Attach this permanent to another target creature you
       # control. Activate only as a sorcery." and "[Cost]: Unattach this permanent. Activate
@@ -2593,7 +2606,7 @@ defmodule Doppelgang.Oracle do
 
   defp static_layers(text) do
     text
-    |> String.split(~r/, and |, /)
+    |> String.split(~r/, and |, | and (?=can't be blocked by)/)
     |> Enum.reduce(%{power: 0, toughness: 0, keywords: []}, fn part, static ->
       cond do
         match = Regex.run(~r/^has base power and toughness (\d+)\/(\d+)$/, part) ->
@@ -2694,14 +2707,30 @@ defmodule Doppelgang.Oracle do
               # "Gets +2/+0 and can't block", "gets +2/+2, has flying, and attacks each
               # combat if able".
               [_, power, toughness, rest] ->
-                keywords =
-                  for part <- String.split(rest, ~r/, and |, /), k <- static_part(part), do: k
+                {lost, kept} =
+                  rest
+                  |> String.split(~r/, and |, | and (?=loses )/)
+                  |> Enum.split_with(&String.starts_with?(&1, "loses "))
+
+                keywords = for part <- kept, k <- static_part(part), do: k
 
                 %{
                   power: String.to_integer(power),
                   toughness: String.to_integer(toughness),
                   keywords: keywords
                 }
+                |> then(fn static ->
+                  if lost == [],
+                    do: static,
+                    else:
+                      Map.put(
+                        static,
+                        :loses_keywords,
+                        lost
+                        |> Enum.map(&String.replace_prefix(&1, "loses ", ""))
+                        |> then(&has_keywords([Enum.join(&1, ", ")]))
+                      )
+                end)
 
               nil ->
                 throw({:unsupported, text})
@@ -2874,7 +2903,14 @@ defmodule Doppelgang.Oracle do
         [:cant_attack, :cant_block, :cant_activate_nonmana]
 
       _ ->
-        throw({:unsupported, text})
+        case Regex.run(
+               ~r/^can't be blocked by creatures with power (\d+) or (greater|less)$/,
+               text
+             ) do
+          [_, n, "greater"] -> [{:cant_be_blocked_by_power, :at_least, String.to_integer(n)}]
+          [_, n, "less"] -> [{:cant_be_blocked_by_power, :at_most, String.to_integer(n)}]
+          nil -> throw({:unsupported, text})
+        end
     end
   end
 
@@ -3393,9 +3429,15 @@ defmodule Doppelgang.Oracle do
   defp mana_activated(cost, mana) do
     # The costs `Doppelgang.Mana` can pay.
     known? = fn
-      c when c in [:tap, :sacrifice, :mill] -> true
-      {kind, _} when kind in [:mana, :put_counter, :remove_counter, :life, :sacrifice_a, :tap_a] -> true
-      _ -> false
+      c when c in [:tap, :sacrifice, :mill] ->
+        true
+
+      {kind, _}
+      when kind in [:mana, :put_counter, :remove_counter, :life, :sacrifice_a, :tap_a] ->
+        true
+
+      _ ->
+        false
     end
 
     if not Enum.all?(cost, known?), do: throw({:unsupported, "mana ability cost"})
