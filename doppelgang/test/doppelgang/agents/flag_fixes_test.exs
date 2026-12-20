@@ -15,7 +15,7 @@ defmodule Doppelgang.Agents.FlagFixesTest do
   end
 
   test "the default tactics include the judgement rules from the flags" do
-    for t <- [:flash, :hold, :bluff, :free, :worth], do: assert(t in Tactics.default())
+    for t <- [:flash, :hold, :bluff, :thrown, :free, :worth], do: assert(t in Tactics.default())
   end
 
   test "Cathar Commando's destroy ability is not used with only our own artifact to hit" do
@@ -70,5 +70,68 @@ defmodule Doppelgang.Agents.FlagFixesTest do
 
   test "flash creatures are recognised by keyword" do
     assert :flash in Card.get("Cathar Commando").keywords
+  end
+
+  defp on_a_stick(prefix) do
+    file = @dir |> File.ls!() |> Enum.find(&String.starts_with?(&1, prefix))
+    flag = @dir |> Path.join(file) |> File.read!() |> :erlang.binary_to_term()
+    {flag, Keyword.put(Champion.opts(:on_a_stick), :replay_attacks, true)}
+  end
+
+  test "a 2/2 doesn't attack into an untapped 4/4 it can't get past, whatever its rating" do
+    {flag, agent} = on_a_stick("20261220T130415")
+    now = Flags.replay(flag, agent)
+    refute now =~ "Salt Vampire"
+    assert now =~ "attack Stalactite Stalker"
+  end
+
+  test "when the attack is lethal the blocks keep us alive before they trade" do
+    {flag, agent} = on_a_stick("20261220T130735")
+    now = Flags.replay(flag, agent)
+    assert now =~ "block Krenko, Tin Street Kingpin Fury"
+    assert now =~ "Anje's Ravager"
+    refute now =~ "Fear of Being Hunted Fury"
+  end
+
+  test "a lethal attack is blocked down to survivable whatever the rules would rather trade" do
+    {flag, agent} = on_a_stick("20261220T130735")
+    view = flag |> Map.fetch!(:entries) |> hd() |> Map.fetch!(:state)
+    state = Doppelgang.State.upgrade(view)
+    decision = Doppelgang.decision(state)
+    p = decision.player
+
+    config =
+      Doppelgang.Agents.Rules.init(
+        p,
+        [deck: hd(flag.entries).bot.deck, opponent_deck: hd(flag.entries).bot.opponent_deck] ++
+          agent
+      )
+
+    blocks =
+      Stream.unfold({state, config}, fn {st, cfg} ->
+        d = Doppelgang.decision(st)
+
+        if d && d.player == p && d.kind == :block do
+          {action, cfg} = Doppelgang.Agents.Rules.choose(Doppelgang.view(st, p), d, cfg)
+          {:ok, next} = Doppelgang.act(st, action)
+          {action, {next, cfg}}
+        end
+      end)
+      |> Enum.to_list()
+
+    view = Doppelgang.view(state, p)
+
+    taken =
+      for a <- view.attackers, reduce: 0 do
+        sum ->
+          attacker = Enum.find(view.battlefield, &(&1.id == a))
+
+          blockers =
+            for {:block, b, ^a} <- blocks, do: Enum.find(view.battlefield, &(&1.id == b))
+
+          sum + Doppelgang.Agents.Fight.resolve(view, attacker, blockers).to_player
+      end
+
+    assert taken < view.players[p].life
   end
 end

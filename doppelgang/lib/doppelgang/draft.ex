@@ -401,12 +401,23 @@ defmodule Doppelgang.Draft do
       Enum.map_reduce(pack, rng, fn card, rng ->
         {r, rng} = :rand.normal_s(rng)
 
-        {{Map.get(values, card.name, 0.0) + fit(card, main, splash, commit) +
+        {{Map.get(values, card.name, 0.0) * usable(card, main ++ splash, pool) +
+            fit(card, main, splash, commit) +
             signals * signal(card, open) + together.(card) + in_deck.(card) +
             net_weight * Map.get(net, card.name, 0.0) + lean.(card.name) + noise * r, card}, rng}
       end)
 
     {scored |> Enum.max_by(&elem(&1, 0)) |> elem(1), rng}
+  end
+
+  # The part of a card's rating the bot's colours can use (`Doppelgang.Fit`), as far as it has
+  # settled on them: nothing before it has two or more picks.
+  defp usable(card, colours, pool) do
+    settled = min(max(length(pool) - 2, 0) / 10, 1.0)
+
+    if colours == [],
+      do: 1.0,
+      else: 1.0 - settled * (1.0 - Doppelgang.Fit.factor(card, colours))
   end
 
   # What a card is worth more or less in the kinds of deck the pool is heading for:

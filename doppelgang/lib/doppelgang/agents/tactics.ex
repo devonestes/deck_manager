@@ -39,6 +39,9 @@ defmodule Doppelgang.Agents.Tactics do
       the creature in a block whose shrinking changes the fight most (`fight_gain:`).
     * `:bluff`: a cheap attacker (worth 3 or less) that would die to the best block for
       nothing stays home when our hand is empty, so it is no bluff.
+    * `:thrown`: an attacker the lookahead adds to the rules' attack that they block and kill
+      for nothing, with no trick of ours to punish the block, costs it `thrown_cost:`
+      (default 0.08) of win chance, so the value network has to be sure it's worth it.
     * `:patient`: an attacker that would trade down by more than 3 (die taking that much less
       than it is worth) stays home unless the attack is lethal.
     * `:free`: an attacker they have no good block for, that can't block any attacker of
@@ -73,6 +76,7 @@ defmodule Doppelgang.Agents.Tactics do
     :flash,
     :hold,
     :bluff,
+    :thrown,
     :patient,
     :free,
     :life,
@@ -89,6 +93,7 @@ defmodule Doppelgang.Agents.Tactics do
     :flash,
     :hold,
     :bluff,
+    :thrown,
     :free,
     :worth
   ]
@@ -321,6 +326,27 @@ defmodule Doppelgang.Agents.Tactics do
       keep ++ extra
     else
       keep
+    end
+  end
+
+  @doc """
+  What the lookahead pays (in chances of winning) to send `attackers` (ids) over `rules` (the
+  rules' own attackers): `:thrown` charges `thrown_cost:` (default 0.08) for each one they
+  block and kill for nothing, when we hold no trick, as there are creatures to block them.
+  """
+  def thrown_cost(view, config, attackers, rules, best_block) do
+    blockers = untapped(view, opponent(view))
+
+    if on?(config, :thrown) and not trick_possible?(view) do
+      thrown =
+        for id <- attackers -- rules,
+            a = find(view, id),
+            match?({_, %{attacker_dies: true, dead: []}}, best_block.(a, blockers)),
+            do: id
+
+      min(length(thrown), length(blockers)) * Map.get(config, :thrown_cost, 0.08)
+    else
+      0.0
     end
   end
 

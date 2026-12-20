@@ -208,12 +208,19 @@ defmodule Doppelgang.Agents.Rules do
   # The first declaration of a combat: the whole attack is chosen now (its rules' plan, or
   # a better one the lookahead finds) and kept for the declarations after.
   defp choose_with(view, %Decision{kind: :attack, context: %{declared: []}} = decision, config) do
-    plan = attack_plan(view, config)
-    plan = Consider.attack(view, decision, plan, config) || plan
+    rules = attack_plan(view, config)
+    cost = &Tactics.thrown_cost(view, config, &1, rules, fn a, b -> best_block(view, a, b) end)
+    plan = Consider.attack(view, decision, rules, config, cost) || rules
     plan = trim_attack(view, plan, config)
 
     filtered =
-      Tactics.filter_attack(view, plan, config, &best_block(view, &1, &2), &may_attack?(view, &1))
+      Tactics.filter_attack(
+        view,
+        plan,
+        config,
+        &best_block(view, &1, &2),
+        &may_attack?(view, &1)
+      )
 
     plan =
       if Enum.sort(filtered) == Enum.sort(plan) do
@@ -238,13 +245,26 @@ defmodule Doppelgang.Agents.Rules do
        )
        when deck != nil and config.plan_blocks do
     plan = block_plan(view, config)
-    plan = Consider.block(view, decision, plan, config) || plan
+    plan = survivable(view, plan, Consider.block(view, decision, plan, config))
     config = %{config | block: {view.turn, plan}}
     {decide(view, decision, config), config}
   end
 
   defp choose_with(view, %Decision{} = decision, config),
     do: {decide(view, decision, config), config}
+
+  # The replays' blocks, unless they leave us dead where the rules' blocks don't.
+  defp survivable(_view, plan, nil), do: plan
+
+  defp survivable(view, plan, found) do
+    attackers = Enum.map(view.attackers, &object(view.battlefield, &1)) |> Enum.reject(&is_nil/1)
+    life = view.players[view.player].life
+
+    if damage_taken(view, attackers, found) >= life and
+         damage_taken(view, attackers, plan) < life,
+       do: plan,
+       else: found
+  end
 
   defp decide(_view, %Decision{kind: :play_or_draw}, config), do: config.play_or_draw
 
@@ -1837,7 +1857,68 @@ defmodule Doppelgang.Agents.Rules do
         end
       end)
 
-    blocks ++ chumps(view, attackers, blocks, free, life - config.chump_reserve)
+    plan = blocks ++ chumps(view, attackers, blocks, free, life - config.chump_reserve)
+
+    if damage_taken(view, attackers, plan) >= life,
+      do: surviving_blocks(view, attackers, life) || plan,
+      else: plan
+  end
+
+  # What gets through if our creatures block as `blocks` says.
+  defp damage_taken(view, attackers, blocks) do
+    for a <- attackers, reduce: 0 do
+      sum ->
+        blockers = for {b, id} <- blocks, id == a.id, do: object(view.battlefield, b)
+        sum + Fight.resolve(view, a, Enum.reject(blockers, &is_nil/1)).to_player
+    end
+  end
+
+  # When the planned blocks leave us dead, blocks that keep us alive come first: repeatedly the
+  # block (two creatures for a menace attacker) that stops the most damage per blocker, until
+  # what's left isn't lethal. Nil if nothing saves us.
+  defp surviving_blocks(view, attackers, life) do
+    free = for c <- creatures(view, view.player), not c.tapped, do: c
+    saved = save_by_blocking(view, attackers, free, [], life)
+    if damage_taken(view, attackers, saved) < life, do: saved
+  end
+
+  defp save_by_blocking(view, attackers, free, blocks, life) do
+    blocked = MapSet.new(blocks, &elem(&1, 1))
+
+    candidates =
+      for a <- attackers,
+          a.id not in blocked,
+          bs <- block_sets(view, a, free),
+          stopped = Fight.resolve(view, a, []).to_player - Fight.resolve(view, a, bs).to_player,
+          stopped > 0,
+          do: {a, bs, stopped / length(bs), -Enum.sum(Enum.map(bs, &Fight.value(view, &1)))}
+
+    cond do
+      damage_taken(view, attackers, blocks) < life ->
+        blocks
+
+      candidates == [] ->
+        blocks
+
+      true ->
+        {a, bs, _, _} = Enum.max_by(candidates, fn {_, _, per, cost} -> {per, cost} end)
+
+        save_by_blocking(
+          view,
+          attackers,
+          free -- bs,
+          blocks ++ Enum.map(bs, &{&1.id, a.id}),
+          life
+        )
+    end
+  end
+
+  defp block_sets(view, attacker, free) do
+    singles = for b <- free, Combat.can_block?(view, b, attacker), do: [b]
+
+    if Characteristics.has?(view, attacker, :menace),
+      do: for([b1] <- singles, [b2] <- singles, b1.id < b2.id, do: [b1, b2]),
+      else: singles
   end
 
   defp life_weight(life, config), do: 0.15 * config.block_at / max(life, 1)

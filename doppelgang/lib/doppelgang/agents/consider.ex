@@ -129,7 +129,7 @@ defmodule Doppelgang.Agents.Consider do
   A better attack than `plan` (the attackers' ids), or nil: at the first
   declaration of a combat (`decision`), when `consider_attacks:` is on.
   """
-  def attack(view, decision, plan, config) do
+  def attack(view, decision, plan, config, cost \\ fn _ -> 0.0 end) do
     with true <- config.consider and config.consider_attacks,
          true <- config.deck != nil and config.opponent_deck != nil,
          [_ | _] = able <- for({:attack, id} <- decision.options, do: id),
@@ -151,7 +151,8 @@ defmodule Doppelgang.Agents.Consider do
         plan,
         margin,
         &value.(Enum.map(&1, fn id -> {:attack, id} end) ++ [:done]),
-        {config, view, 1}
+        {config, view, 1},
+        cost
       )
     else
       _ -> nil
@@ -202,9 +203,9 @@ defmodule Doppelgang.Agents.Consider do
     end
   end
 
-  # The best of the choices by `value`, if it beats `plan` by the margin.
-  defp pick(choices, plan, margin, value, {config, view, salt}) do
-    scored = for c <- choices, v = value.(c), v != nil, do: {c, v}
+  # The best of the choices by `value`, if it beats `plan` by the margin, each choice charged its `cost`.
+  defp pick(choices, plan, margin, value, {config, view, salt}, cost \\ fn _ -> 0.0 end) do
+    scored = for c <- choices, v = value.(c), v != nil, do: {c, v - cost.(c)}
     scored = Perturb.scale(scored, config, view, salt)
     planned = Enum.find_value(scored, fn {c, v} -> if c == plan, do: v end)
     {best, v} = Enum.max_by(scored, &elem(&1, 1), fn -> {plan, nil} end)

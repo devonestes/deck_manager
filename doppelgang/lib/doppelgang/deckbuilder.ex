@@ -20,7 +20,7 @@ defmodule Doppelgang.Deckbuilder do
   that fetches basics, Treasure makers) count half a source.
   """
 
-  alias Doppelgang.{Card, Cube, SynergyModel}
+  alias Doppelgang.{Card, Cube, Fit, SynergyModel}
 
   @colours [:W, :U, :B, :R, :G]
   @basics %{W: "Plains", U: "Island", B: "Swamp", R: "Mountain", G: "Forest"}
@@ -118,29 +118,43 @@ defmodule Doppelgang.Deckbuilder do
   # of times so spells and mana settle on each other.
   defp candidate(colours, spells_pool, lands_pool, values, synergy, cfg) do
     playable = Enum.filter(spells_pool, fn c -> Enum.all?(Card.colours(c), &(&1 in colours)) end)
+    usable = usable_values(values, playable, colours, cfg)
 
     first =
       mana(
-        choose_spells(playable, values, synergy, cfg),
+        choose_spells(playable, usable, synergy, cfg),
         colours,
         lands_pool,
-        values,
+        usable,
         synergy,
         cfg
       )
 
+    # Abilities are judged against the colours the deck turns out to use, not all it could.
     Enum.reduce(1..2, first, fn _, build ->
-      castable = Map.new(playable, &{&1.name, castable_value(&1, build.sources, values)})
+      usable = usable_values(values, playable, build.colours, cfg)
+      castable = Map.new(playable, &{&1.name, castable_value(&1, build.sources, usable)})
 
       mana(
         choose_spells(playable, castable, synergy, cfg),
         colours,
         lands_pool,
-        values,
+        usable,
         synergy,
         cfg
       )
     end)
+  end
+
+  # The values as a deck of `colours` can use them (`Doppelgang.Fit`): abilities it can't pay
+  # for are worth nothing, and a defender less, a lot less to a deck that is attacking.
+  defp usable_values(values, playable, colours, cfg) do
+    plain = Fit.adjust(values, playable, colours)
+
+    best =
+      playable |> Enum.sort_by(&Map.get(plain, &1.name, 0.0), :desc) |> Enum.take(cfg.spells)
+
+    Fit.adjust(values, playable, colours, Fit.aggro?(best))
   end
 
   # The synergy over each pair of `spells`, ½(|Σv|² − Σ|v|²), scaled.
