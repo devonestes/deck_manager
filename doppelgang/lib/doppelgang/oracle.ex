@@ -2569,11 +2569,27 @@ defmodule Doppelgang.Oracle do
 
   defp per_permanent(_requirement, text), do: throw({:unsupported, "for each " <> text})
 
+  defp where_x_counted(text) do
+    case Regex.run(~r/^(.+) ([+-])(X|0)\/([+-])(X|0), where X is the number of (.+?)\.?$/, text) do
+      [_, before, p, a, t, b, counted] ->
+        one = fn
+          "X" -> "1"
+          n -> n
+        end
+
+        "#{before} #{p}#{one.(a)}/#{t}#{one.(b)} for each #{counted}" <>
+          if(String.ends_with?(text, "."), do: ".", else: "")
+
+      nil ->
+        text
+    end
+  end
+
   # What an Aura or Equipment does to what it's attached to: "gets +2/+2 and has trample",
   # "can't attack or block". Restrictions are kept with the keywords, as `:cant_attack`,
   # `:cant_block`, `:cant_activate` and `:cant_activate_nonmana`.
   defp static(text) do
-    text = String.trim_trailing(text, ".")
+    text = text |> String.trim_trailing(".") |> where_x_counted()
 
     if String.starts_with?(text, "has base power and toughness "),
       do: static_layers(text),
@@ -3146,12 +3162,8 @@ defmodule Doppelgang.Oracle do
     rest = String.replace(rest, ~r/^(\S.*? you control) also /, "\\1 ")
 
     # 107.3: "gets +X/+X, where X is the number of ...", counted all the time, is "gets
-    # +1/+1 for each ...".
-    rest =
-      case Regex.run(~r/^(.+) ([+-])X\/([+-])X, where X is the number of (.+)\.$/, rest) do
-        [_, before, p, t, counted] -> "#{before} #{p}1/#{t}1 for each #{counted}."
-        nil -> rest
-      end
+    # +1/+1 for each ..." (as is +X/+0 and +0/+X).
+    rest = where_x_counted(rest)
 
     # "This creature and enchanted creature each get ...": an ability for each.
     case Regex.run(~r/^(~|enchanted creature) and (enchanted creature|~) each (get .+)$/, rest) do

@@ -3,7 +3,7 @@ defmodule Doppelgang.OrnithoptersW1bTest do
 
   import Doppelgang.Scenario
 
-  alias Doppelgang.State
+  alias Doppelgang.{Characteristics, State}
 
   defp ready do
     {s, first, second} = start()
@@ -106,5 +106,28 @@ defmodule Doppelgang.OrnithoptersW1bTest do
     assert State.player(s, first).blessing
     assert State.permanent(s, bears).counters[:p1p1] == 2
     assert State.permanent(s, elf).counters[:p1p1] == 2
+  end
+
+  test "Chainsaw kills a creature as it enters, counts the death, and pumps by its rev counters" do
+    {s, first, second} = ready()
+    {victim, s} = put(s, second, "Grizzly Bears")
+    {mine, s} = put(s, first, "Grizzly Bears")
+    s = lands(s, first, "Mountain", 5)
+    {saw, s} = give(s, first, "Chainsaw")
+    s = s |> cast(saw) |> resolve()
+    s = s |> act!({:target, {:permanent, victim}}) |> resolve()
+    refute on_battlefield?(s, victim)
+    saw_id = Enum.find(s.battlefield, &(&1.card.name == "Chainsaw")).id
+    assert State.permanent(s, saw_id).counters[:rev] == 1
+    s = equip!(s, saw_id, mine)
+    assert Characteristics.power(s, State.permanent(s, mine)) == 3
+  end
+
+  defp equip!(s, equipment, creature) do
+    s
+    |> act!({:activate, equipment, 0})
+    |> act!({:target, {:permanent, creature}})
+    |> pay()
+    |> resolve()
   end
 end

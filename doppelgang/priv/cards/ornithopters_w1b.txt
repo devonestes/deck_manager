@@ -23,3 +23,10 @@ Legendary Artifact — Equipment
 Ascend (If you control ten or more permanents, you get the city's blessing for the rest of the game.)
 Whenever equipped creature attacks, put a +1/+1 counter on each creature you control. If you have the city's blessing, put two +1/+1 counters on each creature you control instead.
 Equip {3}
+
+Chainsaw {1}{R}
+Artifact — Equipment
+When this Equipment enters, it deals 3 damage to up to one target creature.
+Whenever one or more creatures die, put a rev counter on this Equipment.
+Equipped creature gets +X/+0, where X is the number of rev counters on this Equipment.
+Equip {3}
