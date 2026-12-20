@@ -90,4 +90,42 @@ defmodule Doppelgang.CardGapTest do
     assert CardGap.seen(state, 0, deck) |> Enum.sort() == Enum.uniq(drawn)
     assert CardGap.seen(state, 1, deck) == []
   end
+
+  test "player tiers follow the win-rate bucket and need 50 games" do
+    d = fn rate, games -> %{win_rate: rate, n_games: games} end
+    assert CardGap.tier(d.(0.65, 100)) == :top
+    assert CardGap.tier(d.(0.6, 50)) == :top
+    assert CardGap.tier(d.(0.6, 40)) == nil
+    assert CardGap.tier(d.(0.5, 100)) == :average
+    assert CardGap.tier(d.(0.55, 100)) == :average
+    assert CardGap.tier(d.(0.56, 100)) == nil
+    assert CardGap.tier(d.(0.45, 100)) == :bad
+    assert CardGap.tier(d.(0.46, 100)) == nil
+    assert CardGap.tier(d.(nil, nil)) == nil
+  end
+
+  test "tier tallies split decks by tier and tier_compare finds the closest tier" do
+    mk = fn rate, wins, gih_w ->
+      %{
+        win_rate: rate,
+        n_games: 100,
+        games: 100,
+        wins: wins,
+        cards: [{0, 1}],
+        gih: [{0, 50, gih_w}]
+      }
+    end
+
+    decks = [mk.(0.65, 65, 40), mk.(0.52, 52, 30), mk.(0.40, 40, 20), mk.(0.58, 58, 30)]
+    {tallies, sizes} = CardGap.tier_tallies(decks, ["Shock"])
+    assert sizes.top == %{decks: 1, games: 100}
+    assert sizes.bad.decks == 1
+    assert tallies.top["Shock"] == %{gih_n: 50, gih_w: 40, nih_n: 50, nih_w: 25}
+
+    engine = %{"Shock" => %{gih_n: 200, gih_w: 100, nih_n: 200, nih_w: 100}}
+    {per_tier, [row]} = CardGap.tier_compare(tallies, engine, 100)
+    assert row.lift == 0.0
+    assert row.closest == :bad
+    assert per_tier.top.cards == 1
+  end
 end

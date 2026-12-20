@@ -15,7 +15,8 @@ defmodule Mix.Tasks.Doppelgang.CardGap do
       bucket 0.6+ with 50+ games, `SeventeenLands.top?/3`) and for all decks.
     * `play`: `--games` games (default 4000) between two trophy decks (top players' decks with
       7 wins that the engine can play) drawn at random, each played by `--agent` (default
-      `rules`; options as `rules:consider_worlds=2,play_or_draw=play`), sides alternating, `--workers`
+      `rules`; options as `rules:consider_worlds=2,play_or_draw=play`; `champion` or
+      `champion:<dir>` is the rules agent with the play loop's champion, `Doppelgang.Champion.opts/2`), sides alternating, `--workers`
       games at once (default 4), appending each game to `<dir>/games.bin` (so a stopped run
       keeps its games; `--seed` sets the first seed). Games already in the file are kept and
       counted towards `--games`.
@@ -26,6 +27,14 @@ defmodule Mix.Tasks.Doppelgang.CardGap do
       default 200, games in the bot's hands) and the card kinds that lose the most, to the
       terminal and `<dir>/report.txt`; `--human all` compares with all players instead of the
       top players.
+    * `tiers`: `tiers fdn --dir data/card_gap/champion --baseline data/card_gap/fixed` compares
+      the bots' lifts with player tiers by the deck's player win-rate bucket (50+ games: top
+      0.60+, average 0.50 to 0.56, bad under 0.46; `human` tallies them): per tier the weighted
+      mean lift, the mean absolute gap and the correlation of per-card lifts over the cards with
+      `--min-games` (default 100) in hand in both bots' games; for the `--dir` bot which tier's
+      lift is closest per card; its shortfalls and overperformances against top players with
+      95% intervals, and the cards where it is below even bad players. Writes `<dir>/tiers.txt`.
+      `--baseline` is optional (a second bot's `games.bin` directory).
 
   Data from 17lands.com, CC BY 4.0.
   """
@@ -43,7 +52,8 @@ defmodule Mix.Tasks.Doppelgang.CardGap do
     min_games: :integer,
     card: :string,
     human: :string,
-    show: :integer
+    show: :integer,
+    baseline: :string
   ]
 
   @impl Mix.Task
@@ -59,6 +69,7 @@ defmodule Mix.Tasks.Doppelgang.CardGap do
       "human" -> human(set)
       "play" -> play(set, dir, opts)
       "report" -> report(set, dir, opts)
+      "tiers" -> tiers(set, dir, opts)
       "trace" -> trace(set, opts)
       other -> Mix.raise("unknown command #{inspect(other)}; human, play or report")
     end
@@ -73,7 +84,11 @@ defmodule Mix.Tasks.Doppelgang.CardGap do
     blob = lands_file(set) |> File.read!() |> :erlang.binary_to_term()
     top = Enum.filter(blob.decks, &SeventeenLands.top?(&1, 0.6, 50.0))
 
+    {tiers, tier_sizes} = CardGap.tier_tallies(blob.decks, blob.names)
+
     tallies = %{
+      tiers: tiers,
+      tier_sizes: tier_sizes,
       top: CardGap.human_tally(top, blob.names),
       all: CardGap.human_tally(blob.decks, blob.names),
       top_games: Enum.sum(Enum.map(top, & &1.games)),
@@ -88,6 +103,8 @@ defmodule Mix.Tasks.Doppelgang.CardGap do
       "top players #{tallies.top_decks} decks, #{tallies.top_games} games; " <>
         "all #{tallies.all_decks} decks, #{tallies.all_games} games; wrote #{lift_file(set)}"
     )
+
+    for {t, s} <- tier_sizes, do: info("tier #{t}: #{s.decks} decks, #{s.games} games")
   end
 
   ## Games between trophy decks
@@ -187,7 +204,13 @@ defmodule Mix.Tasks.Doppelgang.CardGap do
 
   defp chunks(_, acc), do: Enum.reverse(acc)
 
-  defp agent(spec) do
+  @doc false
+  def agent("champion"), do: {Doppelgang.Agents.Rules, Doppelgang.Champion.opts(:fdn)}
+
+  def agent("champion:" <> dir),
+    do: {Doppelgang.Agents.Rules, Doppelgang.Champion.opts(:fdn, dir)}
+
+  def agent(spec) do
     [name | rest] = String.split(spec, ":", parts: 2)
 
     module =
@@ -376,6 +399,109 @@ defmodule Mix.Tasks.Doppelgang.CardGap do
 
     File.write!(Path.join(dir, "report.txt"), text <> "\n")
     info(text)
+  end
+
+  ## Tiers
+
+  @tiers [:top, :average, :bad]
+
+  defp tiers(set, dir, opts) do
+    human = lift_file(set) |> File.read!() |> :erlang.binary_to_term()
+
+    unless Map.has_key?(human, :tiers),
+      do: Mix.raise("run `human #{set}` first (no tier tallies)")
+
+    min = Keyword.get(opts, :min_games, 100)
+    show = Keyword.get(opts, :show, 8)
+
+    bots =
+      [{"champion (#{dir})", dir}] ++
+        if(opts[:baseline], do: [{"baseline (#{opts[:baseline]})", opts[:baseline]}], else: [])
+
+    tallies =
+      for {label, d} <- bots do
+        games = read_games(Path.join(d, "games.bin"))
+        {label, length(games), CardGap.engine_tally(games)}
+      end
+
+    common =
+      tallies
+      |> Enum.map(fn {_, _, t} -> for({c, e} <- t, e.gih_n >= min, do: c) |> MapSet.new() end)
+      |> Enum.reduce(&MapSet.intersection/2)
+
+    sizes =
+      Enum.map_join(@tiers, "; ", fn t ->
+        "#{t} #{human.tier_sizes[t].decks} decks/#{human.tier_sizes[t].games} games"
+      end)
+
+    head = [
+      "Lift = win rate in hand minus win rate not seen. Cards with #{min}+ games in hand for every bot: #{MapSet.size(common)}.",
+      "Tiers by player win-rate bucket: #{sizes}.",
+      "Data from 17lands.com, CC BY 4.0.",
+      ""
+    ]
+
+    sections =
+      for {{label, n, engine}, i} <- Enum.with_index(tallies) do
+        {per_tier, rows} = CardGap.tier_compare(human.tiers, engine, min, common)
+
+        if i == 0,
+          do: primary(label, n, per_tier, rows, human, engine, min, show),
+          else: summary(label, n, per_tier)
+      end
+
+    text = Enum.join(head ++ List.flatten(sections), "\n")
+    File.write!(Path.join(dir, "tiers.txt"), text <> "\n")
+    info(text)
+  end
+
+  defp summary(label, n, per_tier) do
+    ["#{label}: #{n} games", tier_table(per_tier), ""]
+  end
+
+  defp tier_table(per_tier) do
+    for t <- @tiers do
+      p = per_tier[t]
+
+      "  vs #{String.pad_trailing(Atom.to_string(t), 8)} bot lift #{pp(p.bot)} tier lift #{pp(p.human)} " <>
+        "mean |gap| #{pp(p.mean_abs, false)} correlation #{if p.corr, do: Float.round(p.corr, 2), else: "n/a"} (#{p.cards} cards)"
+    end
+  end
+
+  defp primary(label, n, per_tier, rows, human, engine, min, show) do
+    closest = Enum.frequencies_by(rows, & &1.closest)
+
+    gaps =
+      CardGap.gaps(human.tiers.top, engine, min)
+      |> Enum.filter(&(&1.card in Enum.map(rows, fn r -> r.card end)))
+
+    bad_gaps =
+      CardGap.gaps(human.tiers.bad, engine, min)
+      |> Enum.filter(&(&1.card in Enum.map(rows, fn r -> r.card end)))
+
+    below_bad = Enum.filter(bad_gaps, &(&1.gap < 0))
+    sure_below = Enum.filter(below_bad, &(&1.gap + &1.ci < 0))
+
+    [
+      "#{label}: #{n} games",
+      tier_table(per_tier),
+      "",
+      "Closest tier per card (#{length(rows)} cards): " <>
+        Enum.map_join(@tiers, ", ", fn t -> "#{t} #{Map.get(closest, t, 0)}" end),
+      "",
+      "Biggest shortfalls vs top players (percentage points, 95% interval):",
+      rows(Enum.take(gaps, show)),
+      "",
+      "Biggest overperformers vs top players:",
+      rows(gaps |> Enum.reverse() |> Enum.take(show)),
+      "",
+      "Cards below even bad players: #{length(below_bad)} of #{length(bad_gaps)} by point estimate, " <>
+        "#{length(sure_below)} clearly (95% interval below zero; listed):",
+      Enum.map_join(sure_below, "\n", fn g ->
+        "  #{String.pad_trailing(g.card, 28)} bot #{pp(g.engine.lift)} bad #{pp(g.human.lift)} gap #{pp(g.gap)} +-#{pp(g.ci, false)}"
+      end),
+      ""
+    ]
   end
 
   defp rows(gaps) do

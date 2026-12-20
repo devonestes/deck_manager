@@ -44,6 +44,100 @@ defmodule Doppelgang.CardGap do
   end
 
   @doc """
+  The player tier of a deck record by its player's win-rate bucket, needing 50+ games: `:top`
+  (0.60 and up), `:average` (0.50 up to 0.56), `:bad` (under 0.46), else nil.
+  """
+  def tier(%{win_rate: rate, n_games: games}) when is_number(rate) and is_number(games) do
+    cond do
+      games < 50 -> nil
+      rate >= 0.6 - 1.0e-9 -> :top
+      rate >= 0.5 - 1.0e-9 and rate < 0.56 - 1.0e-9 -> :average
+      rate < 0.46 - 1.0e-9 -> :bad
+      true -> nil
+    end
+  end
+
+  def tier(_), do: nil
+
+  @doc """
+  Tallies of the decks of each player tier (`tier/1`): `%{top: tally, average: tally, bad:
+  tally}`, with `%{tier => %{decks, games}}` as the second element.
+  """
+  def tier_tallies(decks, names) do
+    by = Enum.group_by(decks, &tier/1)
+
+    for t <- [:top, :average, :bad], reduce: {%{}, %{}} do
+      {tallies, sizes} ->
+        ds = Map.get(by, t, [])
+
+        {Map.put(tallies, t, human_tally(ds, names)),
+         Map.put(sizes, t, %{decks: length(ds), games: Enum.sum(Enum.map(ds, & &1.games))})}
+    end
+  end
+
+  @doc """
+  Compares an engine tally with each tier's. `tallies` is `%{tier => tally}`; cards need
+  `min_games` in hand in the engine's tally (and `cards`, if given, restricts the set). Per tier:
+  `%{cards, bot, human, mean_abs, corr}` (lifts weighted by the engine's games in hand; `corr`
+  the unweighted correlation of per-card lifts), and per card `%{card, n, lift, tiers:
+  %{tier => lift}, closest}`.
+  """
+  def tier_compare(tallies, engine, min_games, cards \\ nil) do
+    rows =
+      for {card, e} <- engine,
+          e.gih_n >= min_games,
+          cards == nil or card in cards,
+          es = stats(e),
+          es.lift != nil,
+          lifts =
+            for(
+              {t, tally} <- tallies,
+              h = tally[card],
+              hs = stats(h),
+              hs.lift != nil,
+              into: %{},
+              do: {t, hs.lift}
+            ),
+          map_size(lifts) == map_size(tallies) do
+        closest = lifts |> Enum.min_by(fn {_, l} -> abs(l - es.lift) end) |> elem(0)
+        %{card: card, n: e.gih_n, lift: es.lift, se: es.se, tiers: lifts, closest: closest}
+      end
+
+    per_tier =
+      Map.new(Map.keys(tallies), fn t ->
+        w = Enum.map(rows, & &1.n)
+        total = max(Enum.sum(w), 1)
+
+        wmean = fn f ->
+          Enum.zip_with(rows, w, fn r, x -> f.(r) * x end) |> Enum.sum() |> Kernel./(total)
+        end
+
+        {t,
+         %{
+           cards: length(rows),
+           bot: wmean.(& &1.lift),
+           human: wmean.(& &1.tiers[t]),
+           mean_abs: wmean.(&abs(&1.lift - &1.tiers[t])),
+           corr: correlation(Enum.map(rows, & &1.lift), Enum.map(rows, & &1.tiers[t]))
+         }}
+      end)
+
+    {per_tier, rows}
+  end
+
+  defp correlation(xs, ys) when length(xs) > 1 do
+    n = length(xs)
+    mx = Enum.sum(xs) / n
+    my = Enum.sum(ys) / n
+    cov = Enum.zip_with(xs, ys, &((&1 - mx) * (&2 - my))) |> Enum.sum()
+    vx = xs |> Enum.map(&((&1 - mx) * (&1 - mx))) |> Enum.sum()
+    vy = ys |> Enum.map(&((&1 - my) * (&1 - my))) |> Enum.sum()
+    if vx > 0 and vy > 0, do: cov / :math.sqrt(vx * vy), else: nil
+  end
+
+  defp correlation(_, _), do: nil
+
+  @doc """
   A tally of games between bots. A game is `%{decks: [deck0, deck1], seen: [names0, names1],
   winner: 0 | 1 | nil}`: a deck is a list of card names, `seen` the names of the cards each
   player had in hand at some point. Draws count as neither a win nor a loss for either (they
