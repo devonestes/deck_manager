@@ -35,6 +35,10 @@ defmodule Doppelgang.Oracle.Quantity do
       `:source_power`, `:source_mana_value`, `:sacrificed_power` (the creature sacrificed for "you
       may sacrifice ... If you do")
     * `{:source_counters, kind | :any}`: counters on the ability's source
+    * `{:occurrences, events}`: how many times one of these events happened this turn
+      ("for each card you've drawn this turn")
+    * `{:this_way, events}`: how many times one of these events happened since the spell or
+      ability began to resolve ("for each card discarded this way")
     * `{:if, {:happened, ...}, 1}`: opponents you attacked (with two
       players, one if you attacked), or opponents who lost life this turn
     * `{:graveyard_cards, types | :any}`, `{:hand_cards, :any}`: cards of
@@ -260,6 +264,26 @@ defmodule Doppelgang.Oracle.Quantity do
 
   def count([{:word, counter} | rest]) when counter in ["counter", "counters"],
     do: on_self({:source_counters, :any}, rest)
+
+  # "Card you've drawn this turn", "creature you've cast this turn": how many times the
+  # event happened (`Doppelgang.Oracle.Trigger.happened/1`).
+  def count([card, {:word, "you've"}, {:word, verb}, {:word, "this"}, {:word, "turn"} | rest])
+      when card in [{:noun, :card}, {:plural, {:noun, :card}}] do
+    with {:ok, events, false, 1} <-
+           Trigger.happened([{:word, "you've"}, {:word, verb}, {:word, "a"}, {:noun, :card}]),
+         do: {:ok, {:occurrences, events}, rest},
+         else: (_ -> :error)
+  end
+
+  # "Card discarded this way": the events of that kind since the spell or ability began to
+  # resolve.
+  def count([card, {:word, verb}, {:word, "this"}, {:word, "way"} | rest])
+      when card in [{:noun, :card}, {:plural, {:noun, :card}}] do
+    with {:ok, events, false, 1} <-
+           Trigger.happened([{:word, "you"}, {:word, verb}, {:word, "a"}, {:noun, :card}]),
+         do: {:ok, {:this_way, events}, rest},
+         else: (_ -> :error)
+  end
 
   # With two players, the opponent if you attacked this turn.
   def count([

@@ -206,6 +206,16 @@ defmodule Doppelgang.Oracle.Effect do
     end
   end
 
+  # "For each card discarded this way, creatures you control get +1/+0 until end of turn."
+  defp effect([{:word, "for"}, {:word, "each"} | rest]) do
+    with {:ok, q, [:comma | rest]} <- Quantity.count(rest),
+         {:ok, %__MODULE__{verb: :get, pt: {p, t}} = effect, rest}
+         when is_integer(p) and is_integer(t) <-
+           subject_effect(rest),
+         do: {:ok, scaled(effect, q), rest},
+         else: (_ -> :error)
+  end
+
   # 701.21a, 701.26a: its controller's choice.
   defp effect([{:word, "tap"}, {:word, "or"}, {:word, "untap"} | rest]) do
     with {:ok, object, rest} <- object(rest),
@@ -891,7 +901,33 @@ defmodule Doppelgang.Oracle.Effect do
     end
   end
 
-  defp until_end_of_turn(effect, [
+  # "gets +1/+0 for each ...", before or after the duration.
+  defp until_end_of_turn(effect, rest) do
+    {effect, rest} = per_each(effect, rest)
+
+    with {:ok, effect, rest} <- duration(effect, rest) do
+      {effect, rest} = per_each(effect, rest)
+      {:ok, effect, rest}
+    end
+  end
+
+  defp per_each(
+         %__MODULE__{verb: :get, pt: {p, t}} = effect,
+         [{:word, "for"}, {:word, "each"} | rest] = tokens
+       )
+       when is_integer(p) and is_integer(t) do
+    case Quantity.count(rest) do
+      {:ok, q, rest} -> {scaled(effect, q), rest}
+      :error -> {effect, tokens}
+    end
+  end
+
+  defp per_each(effect, rest), do: {effect, rest}
+
+  defp scaled(%__MODULE__{pt: {p, t}} = effect, q),
+    do: %{effect | pt: {{:quantity, {:times, p, q}}, {:quantity, {:times, t, q}}}}
+
+  defp duration(effect, [
          {:word, "until"},
          {:word, "end"},
          {:word, "of"},
@@ -899,7 +935,7 @@ defmodule Doppelgang.Oracle.Effect do
        ]),
        do: {:ok, %{effect | duration: :end_of_turn}, rest}
 
-  defp until_end_of_turn(effect, [
+  defp duration(effect, [
          {:word, "until"},
          {:word, "your"},
          {:word, "next"},
@@ -907,7 +943,7 @@ defmodule Doppelgang.Oracle.Effect do
        ]),
        do: {:ok, %{effect | duration: :your_next_turn}, rest}
 
-  defp until_end_of_turn(effect, rest), do: {:ok, effect, rest}
+  defp duration(effect, rest), do: {:ok, effect, rest}
 
   defp restrictions([{:word, "attack"}, {:word, "or"}, {:word, "block"} | rest]),
     do: this_turn([:cant_attack, :cant_block], rest)

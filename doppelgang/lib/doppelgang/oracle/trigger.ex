@@ -127,6 +127,7 @@ defmodule Doppelgang.Oracle.Trigger do
     "lost" => "loses",
     "discarded" => "discards",
     "drew" => "draws",
+    "drawn" => "draws",
     "sacrificed" => "sacrifices",
     "cycled" => "cycles",
     "scried" => "scries",

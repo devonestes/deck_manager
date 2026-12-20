@@ -300,9 +300,10 @@ defmodule Doppelgang.Triggers do
   How many times this turn one of the events `whens` (`when:` terms, `{event, subject,
   opts}`) happened, as `player` sees it (and `source`, an object or nil: "another
   creature"): "if a creature died this turn", "you've cast two or more spells this turn".
-  A permanent that has left since is as it last existed.
+  A permanent that has left since is as it last existed. `events` are the ones to count
+  (newest first), the turn's by default.
   """
-  def happened(s, whens, player, source) do
+  def happened(s, whens, player, source, events \\ nil) do
     # A player's view of the game (`Doppelgang.View`) as well as the game itself.
     s = if is_struct(s, State), do: s, else: struct(State, s)
 
@@ -315,8 +316,7 @@ defmodule Doppelgang.Triggers do
       only_self: false
     }
 
-    s
-    |> State.this_turn()
+    (events || State.this_turn(s))
     |> Enum.flat_map(&occurrences(s, &1))
     |> Enum.map(&as_it_was(s, &1))
     |> Enum.count(fn o -> Enum.any?(whens, &fires?(s, &1, o, l)) end)

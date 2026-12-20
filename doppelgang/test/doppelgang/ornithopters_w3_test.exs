@@ -1,0 +1,37 @@
+defmodule Doppelgang.OrnithoptersW3Test do
+  use ExUnit.Case, async: true
+
+  import Doppelgang.Scenario
+
+  alias Doppelgang.{Characteristics, State}
+
+  defp main(s, p),
+    do: s |> pass_until(at(1, :main1)) |> State.update_player(p, &%{&1 | lands_played: 1})
+
+  defp pt(s, id), do: Characteristics.power_toughness(s, State.permanent(s, id))
+
+  describe "pumps counted per event this turn" do
+    test "Fists of Flame gives +1/+0 for each card drawn this turn, the card it draws included" do
+      {s, first, _} = start()
+      s = lands(s, first, "Mountain", 2)
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {fists, s} = give(s, first, "Fists of Flame")
+      s = s |> main(first) |> cast(fists, [{:permanent, bears}]) |> resolve()
+      assert pt(s, bears) == {3, 2}
+      assert [:trample] -- Characteristics.keywords(s, State.permanent(s, bears)) == []
+    end
+
+    test "Pyretic Charge gives +1/+0 for each card it discarded, not those discarded earlier" do
+      {s, first, _} = start()
+      s = lands(s, first, "Mountain", 5)
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {charge, s} = give(s, first, "Pyretic Charge")
+      s = main(s, first)
+      {earlier, s} = give(s, first, "Plains")
+      {_, s} = State.discard(s, first, earlier)
+      held = length(State.player(s, first).hand) - 1
+      s = s |> cast(charge) |> resolve()
+      assert pt(s, bears) == {2 + held, 2}
+    end
+  end
+end

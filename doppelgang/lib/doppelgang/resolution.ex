@@ -2055,6 +2055,34 @@ defmodule Doppelgang.Resolution do
         do: (n -> n + max(Characteristics.power(s, o), 0))
   end
 
+  defp amount(s, spell, {:occurrences, events}),
+    do:
+      Doppelgang.Triggers.happened(
+        s,
+        events,
+        spell.controller,
+        spell.ability && spell.ability.source
+      )
+
+  defp amount(s, spell, {:this_way, events}) do
+    since =
+      Enum.take_while(
+        s.events,
+        &(not match?(
+            {kind, _, id} when kind in [:resolve, :resolve_ability] and id == spell.id,
+            &1
+          ))
+      )
+
+    Doppelgang.Triggers.happened(
+      s,
+      events,
+      spell.controller,
+      spell.ability && spell.ability.source,
+      since
+    )
+  end
+
   defp amount(s, spell, {:count, requirement}),
     do:
       Enum.count(

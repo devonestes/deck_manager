@@ -1,0 +1,9 @@
+Fists of Flame {1}{R}
+Instant
+Draw a card. Until end of turn, target creature gains trample and gets +1/+0 for each card you've drawn this turn. (A creature with trample can deal excess combat damage to the player or planeswalker it's attacking.)
+
+
+Pyretic Charge {4}{R}
+Sorcery
+Discard your hand, then draw four cards. For each card discarded this way, creatures you control get +1/+0 until end of turn.
+Plot {3}{R} (You may pay {3}{R} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
