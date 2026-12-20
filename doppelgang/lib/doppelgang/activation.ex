@@ -75,8 +75,10 @@ defmodule Doppelgang.Activation do
     # Its {T} or sacrifice is paid before its mana (`Casting.continue/5`), so a mana
     # ability of its own can't help pay.
     except = if Enum.any?(ability.cost, &(&1 in [:tap, :sacrifice])), do: o.id
+    cost = effective_cost(s, p, ability)
 
-    (not Map.get(ability, :sorcery, false) or Casting.sorcery_speed?(s, p)) and
+    (not Map.get(ability, :sorcery, false) or Casting.sorcery_speed?(s, p) or
+       instant_equip?(s, p, ability)) and
       Map.get(ability, :step, s.step) == s.step and
       not (Map.get(ability, :once_each_turn, false) and
              {o.id, index(s, o, ability)} in s.activated) and
@@ -84,12 +86,28 @@ defmodule Doppelgang.Activation do
       {o.id, Map.get(ability, :exhaust)} not in s.exhausted and
       (not Map.get(ability, :boast, false) or attacked_this_turn?(s, o.id)) and
       Condition.holds?(s, Map.get(ability, :condition), p, o) and
-      Enum.all?(ability.cost, &payable?(s, p, o, least_x(&1, ability), except, ability)) and
-      choices_leave_mana?(s, p, o, ability.cost) and
+      Enum.all?(cost, &payable?(s, p, o, least_x(&1, ability), except, ability)) and
+      choices_leave_mana?(s, p, o, cost) and
       Enum.all?(
         ability.targets,
         &(Target.optional?(&1) or Casting.candidates(s, &1, p, {:source, o.id}, o.card) != [])
       )
+  end
+
+  # A permanent of the player's gives a card ability to activate its equip abilities when
+  # they could cast an instant, on their turn.
+  defp instant_equip?(s, p, ability) do
+    Map.get(ability, :equip, false) and s.active == p and
+      Enum.any?(s.battlefield, &(&1.controller == p and &1.card.equip_at_instant))
+  end
+
+  # 118.9: the first equip ability a player activates each of their turns costs {0} when a
+  # permanent of theirs says so.
+  defp effective_cost(s, p, ability) do
+    if Map.get(ability, :equip, false) and s.active == p and {:equip, p} not in s.activated and
+         Enum.any?(s.battlefield, &(&1.controller == p and &1.card.first_equip_free)),
+       do: [{:mana, [0]}],
+       else: ability.cost
   end
 
   # A permanent sacrificed or tapped for a cost can't also make the mana for it (as
@@ -180,7 +198,13 @@ defmodule Doppelgang.Activation do
     ability = Enum.at(Characteristics.abilities(s, source), index)
     # 606.3: one loyalty ability of a permanent each turn, whichever it is.
     loyalty = if Map.get(ability, :loyalty, false), do: [{:loyalty, id}], else: []
-    s = %{s | activated: loyalty ++ [{id, index} | s.activated]} |> Mana.exhaust(id, ability)
+    equip = if Map.get(ability, :equip, false), do: [{:equip, p}], else: []
+    ability = %{ability | cost: effective_cost(s, p, ability)}
+
+    s =
+      %{s | activated: equip ++ loyalty ++ [{id, index} | s.activated]}
+      |> Mana.exhaust(id, ability)
+
     put_on_stack(s, p, source, ability)
   end
 

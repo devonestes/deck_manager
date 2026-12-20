@@ -20,3 +20,9 @@ Hideaway 4 (When this land enters, look at the top four cards of your library, e
 This land enters tapped.
 {T}: Add {W}.
 {W}, {T}: You may play the exiled card without paying its mana cost if you attacked with three or more creatures this turn.
+
+Forge Anew {2}{W}
+Enchantment
+When this enchantment enters, return target Equipment card from your graveyard to the battlefield.
+During your turn, you may activate equip abilities any time you could cast an instant.
+You may pay {0} rather than pay the equip cost of the first equip ability you activate during each of your turns.

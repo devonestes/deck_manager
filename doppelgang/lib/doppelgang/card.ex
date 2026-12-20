@@ -428,6 +428,11 @@ defmodule Doppelgang.Card do
     # "You may cast artifact spells and colorless spells from the top of your library": the
     # requirements (`Doppelgang.Target.spell?/3` filters), a spell meeting any one.
     cast_from_top: nil,
+    # "During your turn, you may activate equip abilities any time you could cast an instant."
+    equip_at_instant: false,
+    # "You may pay {0} rather than pay the equip cost of the first equip ability you activate
+    # during each of your turns."
+    first_equip_free: false,
     # "You may look at the top card of your library any time."
     looks_at_top: false,
     top_revealed: false,

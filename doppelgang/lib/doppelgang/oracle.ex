@@ -1258,6 +1258,14 @@ defmodule Doppelgang.Oracle do
       line == "You may play lands from the top of your library." ->
         {Map.put(card, :lands_from_library_top, true), spell_text, tokens}
 
+      line ==
+          "During your turn, you may activate equip abilities any time you could cast an instant." ->
+        {Map.put(card, :equip_at_instant, true), spell_text, tokens}
+
+      line ==
+          "You may pay {0} rather than pay the equip cost of the first equip ability you activate during each of your turns." ->
+        {Map.put(card, :first_equip_free, true), spell_text, tokens}
+
       line == "You may look at the top card of your library any time." ->
         {Map.put(card, :looks_at_top, true), spell_text, tokens}
 
@@ -1763,7 +1771,8 @@ defmodule Doppelgang.Oracle do
               cost: [{:mana, mana_cost(cost)}],
               targets: [target],
               effects: [{:attach, 0}],
-              sorcery: true
+              sorcery: true,
+              equip: true
             }
           end
 

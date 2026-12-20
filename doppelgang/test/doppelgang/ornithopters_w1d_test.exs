@@ -189,4 +189,43 @@ defmodule Doppelgang.OrnithoptersW1dTest do
     s = pass_until(s, &(&1.step == :main2 and &1.priority != nil))
     assert Enum.all?(options(s), &(not match?({:cast_with, ^hidden, _}, &1)))
   end
+
+  test "Forge Anew lets the first equip each turn cost nothing, at instant speed on your turn" do
+    {s, first, _} = start()
+    {_anew, s} = put(s, first, "Forge Anew")
+    {bears, s} = put(s, first, "Grizzly Bears")
+    {orcrist, s} = put(s, first, "Orcrist, Goblin-cleaver")
+    {second, s} = put(s, first, "Sunforger")
+    assert s.step == :upkeep
+    assert {:activate, orcrist, 0} in options(s)
+    s = act!(s, {:activate, orcrist, 0}) |> act!({:target, {:permanent, bears}})
+    s = resolve(s)
+    assert State.permanent(s, orcrist).attached_to == bears
+    refute Enum.any?(options(s), &match?({:activate, ^second, 0}, &1))
+  end
+
+  test "Equip stays sorcery speed and full price without Forge Anew" do
+    {s, first, _} = start()
+    {_bears, s} = put(s, first, "Grizzly Bears")
+    {orcrist, s} = put(s, first, "Orcrist, Goblin-cleaver")
+    s = lands(s, first, "Plains", 3)
+    refute Enum.any?(options(s), &match?({:activate, ^orcrist, 0}, &1))
+  end
+
+  test "Forge Anew returns an Equipment from the graveyard when it enters" do
+    {s, first, _} = ready()
+    s = lands(s, first, "Plains", 3)
+    {orcrist, s} = give(s, first, "Orcrist, Goblin-cleaver")
+
+    s =
+      State.update_player(s, first, fn player ->
+        {[card], hand} = Enum.split_with(player.hand, &(&1.id == orcrist))
+        %{player | hand: hand, graveyard: [card | player.graveyard]}
+      end)
+
+    {anew, s} = give(s, first, "Forge Anew")
+    s = cast(s, anew) |> resolve()
+    s = if s.pending == nil, do: s, else: act!(s, hd(options(s))) |> resolve()
+    assert Enum.any?(s.battlefield, &(&1.card.name == "Orcrist, Goblin-cleaver"))
+  end
 end
