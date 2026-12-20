@@ -307,4 +307,18 @@ defmodule Doppelgang.OrnithoptersW3bTest do
       assert Enum.any?(s.battlefield, &(&1.card.name == "Mind Stone"))
     end
   end
+
+  describe "counting as it enters from a graveyard" do
+    test "Dawn of a New Age returned from the graveyard enters with a counter for each creature" do
+      {s, first, _} = start()
+      s = lands(s, first, "Plains", 3)
+      {_, s} = put(s, first, "Grizzly Bears")
+      {_, s} = put(s, first, "Grizzly Bears")
+      {dawn, s} = in_graveyard(s, first, "Dawn of a New Age")
+      {sevinne, s} = give(s, first, "Sevinne's Reclamation")
+      s = s |> main(first) |> cast(sevinne, [{:card, dawn}]) |> resolve()
+      returned = Enum.find(s.battlefield, &(&1.card.name == "Dawn of a New Age"))
+      assert returned.counters == %{hope: 2}
+    end
+  end
 end
