@@ -192,6 +192,41 @@ defmodule Doppelgang.Agents.PlayFixesTest do
     end
   end
 
+  describe "Fury's divided damage" do
+    defp mine(s, p), do: for(o <- s.battlefield, o.controller == p, do: o.card.name)
+
+    test "goes to their creatures, never its own" do
+      {s, first, second} = start()
+      s = lands(s, first, "Mountain", 5)
+      {_angel, s} = put(s, second, "Serra Angel")
+      {_bears, s} = put(s, second, "Grizzly Bears")
+      {_own, s} = put(s, first, "Grizzly Bears")
+      {fury, s} = give(s, first, "Fury")
+      s = s |> main(first) |> act!({:cast, fury}) |> play_out(20)
+
+      assert Enum.sort(mine(s, first)) == [
+               "Fury",
+               "Grizzly Bears",
+               "Mountain",
+               "Mountain",
+               "Mountain",
+               "Mountain",
+               "Mountain"
+             ]
+
+      refute "Serra Angel" in mine(s, second)
+    end
+
+    test "with nothing of theirs to hit it picks a survivor of its own, not itself" do
+      {s, first, _second} = start()
+      s = lands(s, first, "Mountain", 5)
+      {_own, s} = put(s, first, "Serra Angel")
+      {fury, s} = give(s, first, "Fury")
+      s = s |> main(first) |> act!({:cast, fury}) |> play_out(20)
+      assert "Fury" in mine(s, first)
+    end
+  end
+
   defp play_out(s, 0), do: s
 
   defp play_out(s, n) do

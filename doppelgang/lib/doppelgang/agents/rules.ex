@@ -735,11 +735,17 @@ defmodule Doppelgang.Agents.Rules do
     end
   end
 
+  defp divided_damage?(spell),
+    do: spell && Enum.any?(Doppelgang.Object.effects(spell), &match?({:damage, :divided, _}, &1))
+
   defp rules_target(view, spell, options, context, config) do
     cond do
       match?({:any_number, _, _}, context.requirement) ->
         {:any_number, _, total} = context.requirement
         Spells.divided_target(view, spell, total, options)
+
+      is_integer(context[:divided]) and divided_damage?(spell) ->
+        Spells.divided_target(view, spell, context.divided, options)
 
       spell.ability ->
         Spells.ability_target(view, spell, context.requirement, options)
