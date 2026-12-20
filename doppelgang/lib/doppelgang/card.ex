@@ -425,6 +425,11 @@ defmodule Doppelgang.Card do
     extra_land_plays: 0,
     lands_from_graveyard: false,
     lands_from_library_top: false,
+    # "You may cast artifact spells and colorless spells from the top of your library": the
+    # requirements (`Doppelgang.Target.spell?/3` filters), a spell meeting any one.
+    cast_from_top: nil,
+    # "You may look at the top card of your library any time."
+    looks_at_top: false,
     top_revealed: false,
     graveyard_retrace: nil,
     echo: nil,

@@ -36,3 +36,9 @@ Engineered Explosives {X}
 Artifact
 Sunburst (This artifact enters with a charge counter on it for each color of mana spent to cast it.)
 {2}, Sacrifice this artifact: Destroy each nonland permanent with mana value equal to the number of charge counters on this artifact.
+
+Mystic Forge {4}
+Artifact
+You may look at the top card of your library any time.
+You may cast artifact spells and colorless spells from the top of your library.
+{T}, Pay 1 life: Exile the top card of your library.

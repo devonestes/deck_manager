@@ -90,6 +90,15 @@ defmodule Doppelgang.Casting do
   defp prohibited_spell?(card, x, {:spell, filters}),
     do: Enum.all?(filters, fn {:max_mana_value, n} -> Card.mana_value(card, x) <= n end)
 
+  defp top_castable?(s, p, object) do
+    Enum.any?(s.battlefield, fn permanent ->
+      permanent.controller == p and
+        Enum.any?(permanent.card.cast_from_top || [], fn filters ->
+          Doppelgang.Target.spell?(object, filters, p)
+        end)
+    end)
+  end
+
   defp cast_options(s, p) do
     from_hand =
       for object <- State.hand(s, p),
@@ -126,6 +135,16 @@ defmodule Doppelgang.Casting do
           timely?(s, p, object.card),
           castable?(s, p, object, method),
           do: {:cast_with, object.id, method}
+
+    # A permanent lets its controller cast some spells from the top of their library
+    # (`Card.cast_from_top`).
+    from_top =
+      for [object | _] <- [State.player(s, p).library],
+          not Card.land?(object.card),
+          top_castable?(s, p, object),
+          timely?(s, p, object.card),
+          castable?(s, p, object, :library_top),
+          do: {:cast_with, object.id, :library_top}
 
     # A permission to cast it from the graveyard other than its own (`permission/3`).
     permitted =
@@ -212,7 +231,8 @@ defmodule Doppelgang.Casting do
       flashback ++
       free ++
       alternative ++
-      from_graveyard ++ permitted ++ from_exile ++ from_exile_permitted ++ faces ++ prepared
+      from_graveyard ++
+      permitted ++ from_top ++ from_exile ++ from_exile_permitted ++ faces ++ prepared
   end
 
   # 715.4: a card on an adventure may be cast from exile whenever it could be otherwise.
@@ -631,6 +651,7 @@ defmodule Doppelgang.Casting do
   def costs(card, method)
       when method in [
              :from_exile,
+             :library_top,
              :permitted,
              :may_play,
              :may_cast,

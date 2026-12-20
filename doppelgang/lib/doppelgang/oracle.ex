@@ -1250,6 +1250,24 @@ defmodule Doppelgang.Oracle do
       line == "You may play lands from the top of your library." ->
         {Map.put(card, :lands_from_library_top, true), spell_text, tokens}
 
+      line == "You may look at the top card of your library any time." ->
+        {Map.put(card, :looks_at_top, true), spell_text, tokens}
+
+      # "You may cast artifact spells and colorless spells from the top of your library.": a
+      # spell of any of the kinds, each read as a spell requirement.
+      match = Regex.run(~r/^You may cast (.+) from the top of your library\.$/, line) ->
+        kinds =
+          for kind <- String.split(Enum.at(match, 1), " and ") do
+            with {:ok, object, []} <- Object.parse(Lexer.lex(kind)),
+                 {:ok, {:spell, filters}} <- Object.requirement(object) do
+              filters
+            else
+              _ -> throw({:unsupported, line})
+            end
+          end
+
+        {Map.put(card, :cast_from_top, kinds), spell_text, tokens}
+
       # 401.5: "Play with the top card of your library revealed."
       line == "Play with the top card of your library revealed." ->
         {Map.put(card, :top_revealed, true), spell_text, tokens}

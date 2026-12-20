@@ -142,4 +142,37 @@ defmodule Doppelgang.OrnithoptersW1cTest do
     assert Enum.any?(s.battlefield, &(&1.card.name == "Llanowar Elves"))
     refute Enum.any?(s.battlefield, &(&1.card.name == "Engineered Explosives"))
   end
+
+  defp on_top(s, p, name) do
+    {id, s} = give(s, p, name)
+
+    s =
+      State.update_player(s, p, fn player ->
+        {[card], hand} = Enum.split_with(player.hand, &(&1.id == id))
+        %{player | hand: hand, library: [card | player.library]}
+      end)
+
+    {id, s}
+  end
+
+  test "Mystic Forge casts artifact and colorless spells, not others, from the top of the library" do
+    {s, first, _} = ready()
+    {_forge, s} = put(s, first, "Mystic Forge")
+    s = lands(s, first, "Mountain", 3)
+    {_bears, s} = on_top(s, first, "Grizzly Bears")
+    refute Enum.any?(options(s), &match?({:cast_with, _, :library_top}, &1))
+    {hammer, s} = on_top(s, first, "Colossus Hammer")
+    assert {:cast_with, hammer, :library_top} in options(s)
+    s = s |> act!({:cast_with, hammer, :library_top}) |> pay() |> resolve()
+    assert Enum.any?(s.battlefield, &(&1.card.name == "Colossus Hammer"))
+  end
+
+  test "Mystic Forge exiles the top card for life" do
+    {s, first, _} = ready()
+    {forge, s} = put(s, first, "Mystic Forge")
+    {_top, s} = on_top(s, first, "Grizzly Bears")
+    s = s |> act!({:activate, forge, 0}) |> resolve()
+    assert life(s, first) == 19
+    assert Enum.any?(State.player(s, first).exile, &(&1.card.name == "Grizzly Bears"))
+  end
 end
