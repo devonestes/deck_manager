@@ -40,6 +40,17 @@ defmodule Doppelgang.CardModel do
              "words of text"
            ]
 
+  # Read by the value network only (other models take `features/1` as it was).
+  @extra_names [
+    "flash",
+    "alternative cost",
+    "free alternative cost",
+    "divided effect",
+    "double strike power",
+    "stats over cheapest cost"
+  ]
+  @model_names @names ++ @extra_names
+
   @doc "The names of a card's features, in `features/1`'s order."
   def names, do: @names
 
@@ -63,6 +74,56 @@ defmodule Doppelgang.CardModel do
     |> Enum.map(&(&1 * 1.0))
   end
 
+  @doc "The names of the value network's features: `names/0` and what only it reads."
+  def model_names, do: @model_names
+
+  @doc "A card's features as the value network reads them (`model_names/0`)."
+  def model_features(%Card{} = card) do
+    features(card) ++
+      Enum.map(
+        [
+          flag(:flash in card.keywords),
+          flag(card.alternative_costs != []),
+          flag(Enum.any?(card.alternative_costs, &free?/1)),
+          flag(divided?(card)),
+          if(:double_strike in card.keywords and is_integer(card.power), do: card.power, else: 0),
+          stats_over_cheapest_cost(card)
+        ],
+        &(&1 * 1.0)
+      )
+  end
+
+  # Power (twice it with double strike) and toughness beyond two for each mana of the cheapest
+  # way to cast it: a card with a free alternative cost counts as costing what the card it
+  # exiles or discards does, two mana.
+  defp stats_over_cheapest_cost(card) do
+    if Card.creature?(card) and is_integer(card.power) and is_integer(card.toughness) do
+      power = if :double_strike in card.keywords, do: 2 * card.power, else: card.power
+      cost = if Enum.any?(card.alternative_costs, &free?/1), do: 2, else: Card.mana_value(card)
+      power + card.toughness - 2 * min(cost, Card.mana_value(card))
+    else
+      0
+    end
+  end
+
+  # An alternative cost with no mana in it ("exile a red card from your hand").
+  defp free?(%{cost: cost}), do: not Enum.any?(cost, &match?({:mana, _}, &1))
+
+  # Damage or counters divided among targets: one effect that can reach several.
+  defp divided?(card) do
+    inspect([card.triggers, card.abilities, card.spell]) =~ ":divided"
+  end
+
+  # The `names` columns of `features/1` for each card.
+  defp matrix(cards, names) do
+    index = @model_names |> Enum.with_index() |> Map.new()
+    picks = Enum.map(names, &Map.fetch!(index, &1))
+
+    Enum.map(cards, fn card ->
+      card |> model_features() |> then(fn f -> Enum.map(picks, &Enum.at(f, &1)) end)
+    end)
+  end
+
   defp flag(true), do: 1.0
   defp flag(false), do: 0.0
 
@@ -73,7 +134,7 @@ defmodule Doppelgang.CardModel do
   tensor, every card in one batch.
   """
   def predict(model, cards, kind \\ nil) do
-    x = cards |> Enum.map(&features/1) |> Nx.tensor(type: :f32)
+    x = cards |> matrix(model.names) |> Nx.tensor(type: :f32)
     values = card_values(model.params, Nx.divide(Nx.subtract(x, model.mean), model.sd))
 
     values =
@@ -297,7 +358,8 @@ defmodule Doppelgang.CardModel do
     deck_decay = deck_decay || 0.0
     rng = :rand.seed_s(:exsss, {Keyword.get(opts, :seed, 1), 7, 11})
 
-    x = cards |> Enum.map(&features/1) |> Nx.tensor(type: :f32)
+    fnames = if base, do: base.names, else: model_names()
+    x = cards |> matrix(fnames) |> Nx.tensor(type: :f32)
 
     {mean, sd} =
       if base,
@@ -359,7 +421,7 @@ defmodule Doppelgang.CardModel do
 
     %{
       kind: :card_mlp,
-      names: names(),
+      names: fnames,
       environment: Keyword.get(opts, :environment),
       fine_tuned: base != nil,
       mean: mean,
