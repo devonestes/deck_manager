@@ -79,7 +79,10 @@ defmodule Doppelgang.DeckNets do
         File.dir?(Path.join(base, id(from))),
         not File.dir?(Path.join(base, id(label))) do
       File.cp_r!(Path.join(base, id(from)), Path.join(base, id(label)))
-      update_meta(base, id(label), &Map.put(&1, :parent, id(from)))
+
+      update_meta(base, id(label), fn meta ->
+        meta |> Map.drop([:tried, :last_cycle]) |> Map.put(:parent, id(from))
+      end)
     end
 
     table = ArchetypeLean.table(model, card_names)
@@ -156,6 +159,9 @@ defmodule Doppelgang.DeckNets do
     invalidate(base)
     :ok
   end
+
+  @doc "An entry's meta without loading its networks, `%{}` when there is none."
+  def meta(base, id), do: read(Path.join([base, id, "meta.etf"])) || %{}
 
   @doc "Changes an entry's meta with `fun`."
   def update_meta(base, id, fun) do
@@ -300,6 +306,91 @@ defmodule Doppelgang.DeckNets do
   def allocate(items, seconds) do
     total = items |> Enum.map(&elem(&1, 1)) |> Enum.sum() |> max(1.0e-9)
     for {key, w} <- items, do: {key, seconds * w / total}
+  end
+
+  @doc """
+  This turn's share of `seconds` for `items` (`[{key, weight}]`): `{[{key, seconds}], waiting}`.
+  Only as many as can have `min_slice` seconds each get a turn, those that have waited longest
+  first (`waited`: key -> cycles since its last turn; then by weight), so a rare archetype is not
+  left out for ever. Each gets `min_slice` and the rest is split by weight.
+  """
+  def turns(items, seconds, min_slice, waited) do
+    fit = if min_slice > 0, do: max(trunc(seconds / min_slice), 1), else: length(items)
+
+    {now, waiting} =
+      items |> Enum.sort_by(fn {key, w} -> {-waited.(key), -w} end) |> Enum.split(fit)
+
+    floor = min(min_slice, seconds / max(length(now), 1))
+    slices = for {key, s} <- allocate(now, seconds - floor * length(now)), do: {key, floor + s}
+
+    slices =
+      if slices == [] and seconds > 0, do: for({key, _} <- now, do: {key, floor}), else: slices
+
+    {slices, Enum.map(waiting, &elem(&1, 0))}
+  end
+
+  ## Attempts
+
+  # An archetype's meta keeps, over the cycles, `attempt` (how many it has had: the seed of the
+  # next one, so no two use the same options, pods or games), `tried` (`%{challenge => context}`
+  # against its current champion) and `last_cycle` (its last turn).
+
+  @doc "What of an entry's meta outlives a fresh copy of the shared champion."
+  def carried(nil), do: %{}
+  def carried(%{meta: meta}), do: Map.take(meta, [:attempt, :last_cycle])
+
+  @doc "`meta` with its turn in `cycle` noted."
+  def turn(meta, cycle), do: Map.put(meta, :last_cycle, cycle)
+
+  @doc "`meta` with one more attempt counted."
+  def next_attempt(meta), do: Map.update(meta, :attempt, 1, &(&1 + 1))
+
+  @doc """
+  A hash of everything around archetype `id`'s entry in `champion_dir`: the champions of all
+  stages (`champions`: `%{stage => folder}`) and every other per-deck net. While it stays the
+  same, playing the same challenger against the same champion again can teach nothing.
+  """
+  def context(champion_dir, id, champions) do
+    own = Path.join(dir(champion_dir), id)
+
+    [champion_dir | Map.values(champions)]
+    |> Enum.reject(&is_nil/1)
+    |> Enum.uniq()
+    |> Enum.sort()
+    |> Enum.flat_map(fn folder ->
+      Path.wildcard(Path.join(folder, "*.etf")) ++
+        Path.wildcard(Path.join(folder, "decks/*/{params,value}.etf"))
+    end)
+    |> Enum.reject(&(Path.dirname(&1) == own))
+    |> Enum.map(&{&1, :erlang.md5(File.read!(&1))})
+    |> :erlang.phash2()
+  end
+
+  @doc """
+  Options for a challenger to `entry`: the first that `propose` (seed -> params) gives, from
+  `seed` on, that has not been tried against this champion; else one last tried in another
+  `context`; nil when all it finds were tried in this one. `{params, meta}`, noted in the meta.
+  """
+  def challenger(entry, context, seed, propose) do
+    tried = Map.get(entry.meta, :tried, %{})
+    now = Enum.sort(entry.params)
+
+    0..199
+    |> Enum.reduce_while(nil, fn k, again ->
+      params = propose.(seed + k)
+      key = :erlang.phash2({Map.get(entry.meta, :gen, 0), now, Enum.sort(params)}, 4_294_967_296)
+
+      cond do
+        Enum.sort(params) == now -> {:cont, again}
+        not Map.has_key?(tried, key) -> {:halt, {params, key}}
+        again == nil and tried[key] != context -> {:cont, {params, key}}
+        true -> {:cont, again}
+      end
+    end)
+    |> case do
+      nil -> nil
+      {params, key} -> {params, Map.put(entry.meta, :tried, Map.put(tried, key, context))}
+    end
   end
 
   @doc "A weight for an archetype of `data` decks (or draft share) and the model's `strength`: more data and stronger decks first."

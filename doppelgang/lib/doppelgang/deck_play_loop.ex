@@ -75,7 +75,7 @@ defmodule Doppelgang.DeckPlayLoop do
       league_pairs: Keyword.get(opts, :league_pairs, 100),
       value_games: Keyword.get(opts, :value_games, 40),
       epochs: Keyword.get(opts, :epochs, 12),
-      min_slice: Keyword.get(opts, :min_slice, 30),
+      min_slice: Keyword.get(opts, :min_slice, 90),
       card_names: Keyword.get(opts, :card_names),
       test_promote: Keyword.get(opts, :test_promote, false)
     }
@@ -124,7 +124,11 @@ defmodule Doppelgang.DeckPlayLoop do
 
     weights = Enum.sort_by(weights, fn {_, w} -> -w end)
     now = cfg.clock.()
-    slices = DeckNets.allocate(weights, cfg.until - now)
+
+    {slices, waiting} =
+      DeckNets.turns(weights, max(cfg.until - now, 0), cfg.min_slice, fn {i, _} ->
+        cfg.cycle - (DeckNets.meta(base, index.ids[i])[:last_cycle] || 0)
+      end)
 
     cfg.say.(
       "per-deck play: #{length(groups)} archetypes with at least #{cfg.min_decks} test-bed decks " <>
@@ -156,8 +160,23 @@ defmodule Doppelgang.DeckPlayLoop do
         {result, stop}
       end)
 
+    waiting =
+      for {i, decks} <- waiting do
+        label = index.labels[index.ids[i]]
+        cfg.say.("  #{label}: waits for a later cycle")
+
+        %{
+          id: index.ids[i],
+          label: label,
+          decks: length(decks),
+          attempts: 0,
+          promotions: 0,
+          gen: nil
+        }
+      end
+
     DeckNets.invalidate(base)
-    %{archetypes: results, skipped: nil}
+    %{archetypes: results ++ waiting, skipped: nil}
   end
 
   defp shared(champion) do
@@ -174,7 +193,14 @@ defmodule Doppelgang.DeckPlayLoop do
   ## One archetype
 
   defp archetype(cfg, base, shared, id, label, decks, stop) do
-    entry = ensure(base, id, label, decks, shared)
+    entry =
+      base
+      |> ensure(id, label, decks, shared)
+      |> Map.update!(:meta, &DeckNets.turn(&1, cfg.cycle))
+
+    DeckNets.update_meta(base, id, fn _ -> entry.meta end)
+    context = DeckNets.context(Path.dirname(base), id, cfg.champions)
+    cfg = Map.put(cfg, :context, context)
 
     cfg.say.(
       "  #{label}: #{length(decks)} decks, generation #{entry.meta.gen}, until +#{round(stop - cfg.clock.())} s"
@@ -208,7 +234,10 @@ defmodule Doppelgang.DeckPlayLoop do
     existing = DeckNets.entry(base, id)
 
     fresh = fn parent_meta ->
-      meta = Map.merge(%{gen: 0, promotions: [], parent: nil}, parent_meta)
+      meta =
+        %{gen: 0, promotions: [], parent: nil}
+        |> Map.merge(DeckNets.carried(existing))
+        |> Map.merge(parent_meta)
 
       entry = %{
         params: shared.params,
@@ -238,9 +267,14 @@ defmodule Doppelgang.DeckPlayLoop do
   end
 
   defp attempt(cfg, base, shared, id, decks, stop, state) do
-    entry = state.entry
-    gen = entry.meta.gen
-    seed = 70_000_000 + :erlang.phash2({id, gen, state.attempts}, 1_000_000) * 100
+    entry = Map.update!(state.entry, :meta, &DeckNets.next_attempt/1)
+    state = %{state | entry: entry}
+    DeckNets.update_meta(base, id, fn _ -> entry.meta end)
+
+    seed =
+      70_000_000 +
+        :erlang.phash2({:attempt, id, entry.meta.gen, entry.meta.attempt}, 1_000_000) * 100
+
     bed = %{decks: decks, field: cfg.field, opp: played(shared.params, shared.value)}
     ref = played(entry.params, entry.value)
     open? = fn -> cfg.clock.() < stop end
@@ -248,8 +282,11 @@ defmodule Doppelgang.DeckPlayLoop do
     value_challenger =
       if open?.(), do: tune_value(cfg, bed, entry, seed, id) |> List.wrap(), else: []
 
-    param_challenger =
-      if open?.(), do: tune_params(cfg, bed, entry, ref, seed) |> List.wrap(), else: []
+    {param_challenger, meta} =
+      if open?.(), do: tune_params(cfg, bed, entry, ref, seed), else: {[], entry.meta}
+
+    state = %{state | entry: %{entry | meta: meta}}
+    DeckNets.update_meta(base, id, fn _ -> meta end)
 
     Enum.reduce(value_challenger ++ param_challenger, state, fn {what, params, value}, st ->
       if open?.(),
@@ -325,20 +362,31 @@ defmodule Doppelgang.DeckPlayLoop do
 
   # The best of a few mutated parameter sets by a short match against the champion, if ahead.
   defp tune_params(cfg, bed, entry, ref, seed) do
-    scored =
-      for k <- 1..cfg.variants do
-        params = PlayLoop.mutate(entry.params, seed + k)
+    {variants, entry} =
+      Enum.flat_map_reduce(1..cfg.variants, entry, fn k, entry ->
+        propose = &PlayLoop.mutate(entry.params, &1)
 
+        case DeckNets.challenger(entry, cfg.context, seed + k, propose) do
+          nil -> {[], entry}
+          {params, meta} -> {[{k, params}], %{entry | meta: meta}}
+        end
+      end)
+
+    scored =
+      for {k, params} <- variants do
         r =
           field_match(cfg, bed, played(params, entry.value), ref, cfg.screen_pairs, seed + 10 + k)
 
         {r.mean, params}
       end
 
-    {best, params} = Enum.max_by(scored, &elem(&1, 0))
+    {best, params} = Enum.max_by(scored, &elem(&1, 0), fn -> {0.0, nil} end)
 
-    if best > 0.5 or cfg.test_promote,
-      do: {"parameter variant #{inspect(params -- entry.params)}", params, entry.value}
+    if params != nil and (best > 0.5 or cfg.test_promote),
+      do:
+        {[{"parameter variant #{inspect(params -- entry.params)}", params, entry.value}],
+         entry.meta},
+      else: {[], entry.meta}
   end
 
   # The champion's value network carried on from its own self-play on the archetype's decks;
@@ -421,7 +469,7 @@ defmodule Doppelgang.DeckPlayLoop do
               ]
       }
 
-      new = %{params: params, value: value, meta: meta}
+      new = %{params: params, value: value, meta: Map.delete(meta, :tried)}
       DeckNets.put_entry(base, id, new)
       cfg.say.("    #{id}: PROMOTED #{what} -> generation #{meta.gen}")
       %{state | entry: new, promotions: state.promotions + 1}

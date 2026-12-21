@@ -60,6 +60,14 @@ defmodule Doppelgang.DeckLoopsTest do
 
   def quiet(_), do: :ok
 
+  defp said(cycle) do
+    receive do
+      {:said, ^cycle, line} -> [line | said(cycle)]
+    after
+      0 -> []
+    end
+  end
+
   defp tiny,
     do: [
       min_decks: 4,
@@ -220,6 +228,43 @@ defmodule Doppelgang.DeckLoopsTest do
       assert [%{id: ^id, gen: gen, promotions: [%{gen: 1} | _]}] = DeckNets.summary(champion)
       assert gen >= 1
       assert %{deck_nets: %{dir: _}} = Drafter.load(champion)
+    end
+
+    test "the next cycle carries on with new attempts instead of repeating the last one's", ctx do
+      draft = Path.join(ctx.dir, "draft")
+      Drafter.save(Drafter.heuristic(), Path.join(draft, "champion"))
+      me = self()
+
+      tried =
+        for cycle <- 1..2 do
+          clock = clock()
+
+          DeckDraftLoop.run(
+            env: :fdn,
+            dir: draft,
+            clock: clock,
+            until: clock.() + 6,
+            cycle: cycle,
+            cycle_dir: ctx.dir,
+            min_share: 0.08,
+            batch: 2,
+            cap: 2,
+            min_slice: 0,
+            workers: 2,
+            say: &send(me, {:said, cycle, &1})
+          )
+
+          said(cycle) |> Enum.filter(&(&1 =~ ": not promoted (")) |> Enum.uniq()
+        end
+
+      assert [[_ | _] = one, [_ | _] = two] = tried
+      assert one -- two == one
+
+      [%{id: id}] = DeckNets.summary(Path.join(draft, "champion"))
+      meta = DeckNets.meta(DeckNets.dir(Path.join(draft, "champion")), id)
+      assert meta.last_cycle == 2
+      assert meta.attempt == length(one) + length(two)
+      assert map_size(meta.tried) == meta.attempt
     end
 
     test "without a draft champion nothing is done", ctx do
