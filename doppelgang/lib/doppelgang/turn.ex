@@ -467,6 +467,10 @@ defmodule Doppelgang.Turn do
       else: State.set_attached(s, o.id, nil)
   end
 
+  # An Aura on a player stays while that player is in the game.
+  defp attached_legally?(s, %{attached_to: {:player, p}} = o),
+    do: :aura in o.card.subtypes and State.player(s, p) != nil
+
   defp attached_legally?(s, o) do
     host = o.attached_to && State.permanent(s, o.attached_to)
 

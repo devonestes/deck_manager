@@ -53,6 +53,7 @@ defmodule Doppelgang.Triggers do
     Card,
     Casting,
     Characteristics,
+    Combat,
     Condition,
     Decision,
     Object,
@@ -546,6 +547,7 @@ defmodule Doppelgang.Triggers do
       (not Map.get(opts, :untapped, false) or Map.get(info, :untapped, false)) and
       Map.get(opts, :counter) in [nil, Map.get(info, :counter)] and
       attacks_with?(s, Map.get(opts, :with), info, l) and
+      (Map.get(opts, :at) != :attached or Map.get(info, :attacked) == l.attached_to) and
       (not Map.get(opts, :alone, false) or length(Map.get(info, :attackers, [])) == 1) and
       blocker?(s, Map.get(opts, :blocker), info, l) and
       by?(Map.get(opts, :by), Map.get(info, :by), l) and
@@ -673,6 +675,7 @@ defmodule Doppelgang.Triggers do
         do:
           occurrence([:attacks], o, %{
             attackers: ids,
+            attacked: Combat.attacked(s, id),
             saddled: o.saddled,
             nth: Enum.count(attacks, &(&1 == id))
           })

@@ -113,4 +113,29 @@ defmodule Doppelgang.OrnithoptersW3eTest do
       assert length(State.player(s, first).library) == library + 1
     end
   end
+
+  defp curse_on(s), do: Enum.find(s.battlefield, &(&1.card.name == "Curse of Predation"))
+
+  describe "an Aura that enchants a player" do
+    test "Curse of Predation is cast on a player and puts a counter on each creature that attacks them" do
+      {s, first, second} = start()
+      s = lands(s, first, "Forest", 3)
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {curse, s} = give(s, first, "Curse of Predation")
+      s = s |> main(first) |> cast(curse, [{:player, second}]) |> resolve()
+      assert curse_on(s).attached_to == {:player, second}
+      s = s |> pass_until(&(&1.turn == 3 and &1.step == :declare_attackers)) |> attack([bears])
+      s = settle(s, :no)
+      assert Doppelgang.Characteristics.power_toughness(s, State.permanent(s, bears)) == {3, 3}
+    end
+
+    test "an Aura on its own controller stays on the battlefield" do
+      {s, first, second} = start()
+      s = lands(s, first, "Forest", 3)
+      {curse, s} = give(s, first, "Curse of Predation")
+      s = s |> main(first) |> cast(curse, [{:player, first}]) |> resolve()
+      assert curse_on(s).attached_to == {:player, first}
+      assert life(s, second) == 20
+    end
+  end
 end

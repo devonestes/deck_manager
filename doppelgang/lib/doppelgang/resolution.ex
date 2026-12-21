@@ -194,6 +194,9 @@ defmodule Doppelgang.Resolution do
             [{:permanent, id}] when spell.card.enchant != nil ->
               State.update_permanent(s, object.id, &%{&1 | attached_to: id})
 
+            [{:player, _} = player] when spell.card.enchant != nil ->
+              State.update_permanent(s, object.id, &%{&1 | attached_to: player})
+
             _ ->
               s
           end

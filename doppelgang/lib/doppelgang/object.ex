@@ -22,7 +22,8 @@ defmodule Doppelgang.Object do
   end of combat (decayed, 603.7). In exile, `return_at` is `{:end, player}` when a delayed
   triggered ability `player` controls returns it to the battlefield at the beginning of the
   next end step. `attached_to` is the id of the
-  permanent an Aura or Equipment is attached to (301.5, 303.4).
+  permanent an Aura or Equipment is attached to (301.5, 303.4), or `{:player, p}` for
+  an Aura on a player.
 
   On the stack, `ability` marks a triggered ability rather than a spell
   (113.7): `%{source: id, effects: [...]}`, and `card` is its source's
