@@ -80,7 +80,8 @@ defmodule Doppelgang.Determinize do
       moment: view.moment,
       last_known: view.last_known,
       activated: view.activated,
-      exhausted: Map.get(view, :exhausted, [])
+      exhausted: Map.get(view, :exhausted, []),
+      loop_offer: Map.get(view, :loop_offer)
     }
 
     {state, rng}

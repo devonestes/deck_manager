@@ -66,6 +66,7 @@ defmodule Doppelgang.View do
       last_known: s.last_known,
       activated: s.activated,
       exhausted: s.exhausted,
+      loop_offer: s.loop_offer,
       players:
         Map.new(s.players, fn {q, player} ->
           {q,

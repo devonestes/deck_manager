@@ -65,9 +65,9 @@ defmodule Doppelgang.DeterminizeTest do
         )
 
       # Every field of the game state but the players' hidden cards, the random state, ids and
-      # the count of resolutions with nobody acting.
+      # the count of resolutions with nobody acting and the trail of recent choices (loop shortcuts).
       for {field, value} <- Map.from_struct(real),
-          field not in [:players, :rng, :next_id, :loop_resolutions] do
+          field not in [:players, :rng, :next_id, :loop_resolutions, :loop_log] do
         assert Map.fetch!(sampled, field) == value, "#{field} differs"
       end
     end

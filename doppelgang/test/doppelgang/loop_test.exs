@@ -13,7 +13,7 @@ defmodule Doppelgang.LoopTest do
     for _ <- 1..times,
         entry <- entries,
         reduce: s,
-        do: (acc -> Loop.record(acc, p, {:priority, entry, 7}))
+        do: (acc -> Loop.record(acc, p, {:priority, entry, 7, 1}))
   end
 
   test "three repeats of a sequence with an action are offered as a shortcut" do
@@ -22,7 +22,7 @@ defmodule Doppelgang.LoopTest do
     assert s.loop_offer == nil
     s = repeat(s, p, [:play, :draw], 1)
 
-    assert %{player: ^p, block: [{^p, {:priority, :play, 7}}, {^p, {:priority, :draw, 7}}]} =
+    assert %{player: ^p, block: [{^p, {:priority, :play, 7, 1}}, {^p, {:priority, :draw, 7, 1}}]} =
              s.loop_offer
 
     assert %Doppelgang.Decision{kind: :loop, player: ^p, options: [{:loop, 0} | _]} =
@@ -34,7 +34,7 @@ defmodule Doppelgang.LoopTest do
 
     s =
       for _ <- 1..6, reduce: s do
-        acc -> Loop.record(acc, p, {:pay, {:pay, :U}, 6})
+        acc -> Loop.record(acc, p, {:pay, {:pay, :U}, 6, 1})
       end
 
     assert s.loop_offer == nil
@@ -45,7 +45,18 @@ defmodule Doppelgang.LoopTest do
 
     s =
       for hand <- 7..1//-1, reduce: s do
-        acc -> Loop.record(acc, p, {:priority, :play, hand})
+        acc -> Loop.record(acc, p, {:priority, :play, hand, 1})
+      end
+
+    assert s.loop_offer == nil
+  end
+
+  test "activating over and over is not a loop: each one taps something" do
+    {s, p} = state()
+
+    s =
+      for tapped <- 1..6, reduce: s do
+        acc -> Loop.record(acc, p, {:priority, :play, 7, tapped})
       end
 
     assert s.loop_offer == nil
@@ -59,7 +70,7 @@ defmodule Doppelgang.LoopTest do
   test "a different action in the run breaks the repeat" do
     {s, p} = state()
     s = repeat(s, p, [:play, :draw], 2)
-    s = Loop.record(s, p, {:priority, :mulligan, 7})
+    s = Loop.record(s, p, {:priority, :mulligan, 7, 1})
     assert repeat(s, p, [:play, :draw], 1).loop_offer == nil
   end
 

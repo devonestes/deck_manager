@@ -86,11 +86,23 @@ defmodule Doppelgang.Loop do
 
   @doc """
   What `record/3` notes of a choice made in `state` (before it): the decision's kind, what
-  the action does (`signature/2`) and the size of the chooser's hand. A choice that spends a
-  card, as casting from hand does, is never the same one twice.
+  the action does (`signature/2`) and the size of the chooser's hand and a digest of their permanents and whether they are
+  tapped. A choice that spends a card or taps something, as casting from hand or paying
+  mana does, is never the same one twice.
   """
   def entry(%State{} = state, %{kind: kind, player: player}, action),
-    do: {kind, signature(state, action), length(State.hand(state, player))}
+    do:
+      {kind, signature(state, action), length(State.hand(state, player)), untapped(state, player)}
+
+  # What the chooser's permanents look like, tokens aside (a loop may make more of those):
+  # a loop leaves them as they were, as an activation that taps something or a cost paid does not.
+  defp untapped(state, player) do
+    state.battlefield
+    |> Enum.filter(&(&1.controller == player and not &1.token))
+    |> Enum.map(&{&1.card.name, &1.tapped})
+    |> Enum.sort()
+    |> :erlang.phash2()
+  end
 
   @doc """
   Notes that `player` took the choice `entry` (`entry/3`) in `state`, the state after it,
@@ -132,7 +144,8 @@ defmodule Doppelgang.Loop do
   end
 
   # The newest `k` entries repeated `@repeats` times over, as the oldest-first sequence, for
-  # the shortest such `k`, if it has an action other than passing.
+  # the shortest such `k`, if it has an action taken at priority other than passing (a
+  # choice the rules make a player make is not one they repeat by choice).
   defp block(trail) do
     Enum.find_value(1..@max_block, fn k ->
       with true <- length(trail) >= @repeats * k,
@@ -141,8 +154,9 @@ defmodule Doppelgang.Loop do
            chunk = Enum.take(trail, k),
            true <- repeated?(trail, chunk, k, @repeats),
            block = Enum.reverse(chunk),
-           true <- match?({_, {:priority, _, _}}, hd(block)),
-           true <- Enum.any?(block, fn {_, {_, sig, _}} -> sig != :pass end) do
+           true <- match?({_, {:priority, _, _, _}}, hd(block)),
+           true <-
+             Enum.any?(block, fn {_, {kind, sig, _, _}} -> kind == :priority and sig != :pass end) do
         block
       else
         _ -> nil
@@ -185,7 +199,7 @@ defmodule Doppelgang.Loop do
        when length(battlefield) > @max_permanents,
        do: {:halt, state}
 
-  defp replay(state, [{player, {_kind, sig, _hand}} | rest], step) do
+  defp replay(state, [{player, {_kind, sig, _hand, _tapped}} | rest], step) do
     with %{player: ^player, options: options} <- Rules.decision(state),
          option when option != nil <-
            Enum.find(options, &(signature(state, &1) == sig)) do
