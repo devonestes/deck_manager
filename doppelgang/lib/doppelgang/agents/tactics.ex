@@ -55,9 +55,6 @@ defmodule Doppelgang.Agents.Tactics do
       that looks like a bluff (cards and mana open), no gang blocks.
     * `:worth`: a creature that can grow (an ability that makes it bigger with mana) or lifts
       the rest of ours (an anthem) is worth more in trades and blocks.
-    * `:resolve`: a spell or ability that would lose the game as it resolves (its own
-      triggers and the opponent's death and enters triggers included, played out on a guess
-      of the hidden cards) is not made; the next best is.
     * `:targets`: what helps (a boost, an evasion grant) targets ours and what takes control
       targets theirs, whatever the lookahead prefers.
 
@@ -69,7 +66,6 @@ defmodule Doppelgang.Agents.Tactics do
   alias Doppelgang.Agents.{Fight, Spells}
 
   @all [
-    :resolve,
     :timing,
     :wipe,
     :threaten,
@@ -95,7 +91,6 @@ defmodule Doppelgang.Agents.Tactics do
   # The tactics that only correct plain mistakes (a steal aimed at our own creature, an
   # optional sacrifice never taken, a mode never chosen, unblockability given to theirs).
   @default [
-    :resolve,
     :targets,
     :sacrifice,
     :modes,
@@ -113,7 +108,7 @@ defmodule Doppelgang.Agents.Tactics do
   def all, do: @all
 
   # The plain-mistake fixes: on whatever `tactics:` a saved agent carries.
-  @fixes [:targets, :sacrifice, :modes, :resolve]
+  @fixes [:targets, :sacrifice, :modes]
 
   @doc "`tactics` with the plain-mistake fixes always on."
   def with_fixes(:all), do: :all
