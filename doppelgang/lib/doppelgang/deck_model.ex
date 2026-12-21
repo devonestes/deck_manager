@@ -186,8 +186,9 @@ defmodule Doppelgang.DeckModel do
   Fits a model. `x`: a tensor of decks' features (one row a deck); `games`:
   `{first, second, first_won?}` deck rows; `held`: games to choose the epoch
   by. Options: `hidden:` (default 32), `epochs:` (default 40), `batch:` (default
-  1024), `rate:` (default 0.003), `decay:` (default 1.0e-3), `seed:`, `log:` (a
-  function given `{epoch, training loss, held loss}`).
+  1024), `rate:` (default 0.003), `decay:` (default 1.0e-3), `seed:`, `start:` (a fitted model
+  to carry on from, with its standardising; the epoch kept is never worse on `held` than it),
+  `log:` (a function given `{epoch, training loss, held loss}`).
   """
   def fit(x, games, held, opts \\ []) do
     hidden = Keyword.get(opts, :hidden, 32)
@@ -199,22 +200,36 @@ defmodule Doppelgang.DeckModel do
     rng = :rand.seed_s(:exsss, {Keyword.get(opts, :seed, 1), 3, 5})
 
     x = Nx.as_type(x, :f32)
-    mean = Nx.mean(x, axes: [0])
-    sd = x |> Nx.standard_deviation(axes: [0]) |> then(&Nx.select(Nx.less(&1, 1.0e-6), 1.0, &1))
+    start = Keyword.get(opts, :start)
+
+    {mean, sd} =
+      if start do
+        {Nx.tensor(start.mean, type: :f32), Nx.tensor(start.sd, type: :f32)}
+      else
+        {Nx.mean(x, axes: [0]),
+         x
+         |> Nx.standard_deviation(axes: [0])
+         |> then(&Nx.select(Nx.less(&1, 1.0e-6), 1.0, &1))}
+      end
+
     z = Nx.divide(Nx.subtract(x, mean), sd)
     k = Nx.axis_size(z, 1)
 
-    {params, rng} = initial(k, hidden, rng)
+    {params, rng} = if start, do: {resume(start), rng}, else: initial(k, hidden, rng)
     zeros = map(params, &Nx.broadcast(0.0, Nx.shape(&1)))
     {a, b, y} = game_tensors(games)
     {ha, hb, hy} = game_tensors(held)
     n = length(games)
 
+    first_best =
+      if start,
+        do: {params, Nx.to_number(loss(params, z, ha, hb, hy, 0.0))},
+        else: {params, :infinity}
+
     {_, _, _, best, _, _} =
-      Enum.reduce(1..epochs, {params, zeros, zeros, {params, :infinity}, 0, rng}, fn epoch,
-                                                                                     {params, m,
-                                                                                      v, best, t,
-                                                                                      rng} ->
+      Enum.reduce(1..epochs, {params, zeros, zeros, first_best, 0, rng}, fn epoch,
+                                                                            {params, m, v, best,
+                                                                             t, rng} ->
         {order, rng} = shuffle(n, rng)
 
         {params, m, v, t, losses} =
@@ -286,6 +301,11 @@ defmodule Doppelgang.DeckModel do
     {{Nx.tensor(w1, type: :f32) |> Nx.reshape({k, hidden}),
       Nx.broadcast(Nx.tensor(0.0), {hidden}), Nx.tensor(w2, type: :f32),
       Nx.broadcast(Nx.tensor(0.0), {k}), Nx.tensor(0.0)}, rng}
+  end
+
+  defp resume(m) do
+    {Nx.tensor(m.w1, type: :f32) |> Nx.transpose(), Nx.tensor(m.b1, type: :f32),
+     Nx.tensor(m.w2, type: :f32), Nx.tensor(m.u, type: :f32), Nx.tensor(m.play, type: :f32)}
   end
 
   defp normals(n, sd, rng) do

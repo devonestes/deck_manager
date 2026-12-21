@@ -31,7 +31,7 @@ defmodule Doppelgang.TrainCycle do
 
   ## Per-deck networks
 
-  The draft, build and play turns split their budget (`deck_share:`, default 0.4; `decks: false`
+  The draft, build and play turns split their budget (`deck_share:`, default 0.6; `decks: false`
   turns it off): the shared drafter, builder and play champion first, then, per archetype of the
   identify champion, a drafter (`Doppelgang.DeckDraftLoop`), a builder (`Doppelgang.DeckBuildLoop`)
   and a play net (`Doppelgang.DeckPlayLoop`)
@@ -164,7 +164,7 @@ defmodule Doppelgang.TrainCycle do
       loop: Keyword.get(opts, :loop, []),
       play: Keyword.get(opts, :play, []),
       deck_share:
-        if(Keyword.get(opts, :decks, true), do: Keyword.get(opts, :deck_share, 0.4), else: 0.0),
+        if(Keyword.get(opts, :decks, true), do: Keyword.get(opts, :deck_share, 0.6), else: 0.0),
       deck: Keyword.get(opts, :deck, []),
       testbed: Keyword.get(opts, :testbed, &refresh_testbed/3),
       fns: Map.merge(default_stages(), Keyword.get(opts, :stages, %{})),
@@ -486,7 +486,9 @@ defmodule Doppelgang.TrainCycle do
   defp turn_line(state, stage, {:failed, why}),
     do: "--- cycle #{state.cycle} #{stage}: FAILED (#{why}); recorded in crashes/, moving on"
 
-  # The per-deck archetypes of a turn (`Doppelgang.DeckPlayLoop`, `Doppelgang.DeckDraftLoop`).
+  # The per-deck types of a turn (`Doppelgang.DeckPlayLoop`, `Doppelgang.DeckDraftLoop`,
+  # `Doppelgang.DeckBuildLoop`): for each, whether it uses its own networks or the shared ones, how
+  # much practice data it has and its results; the types that got no turn.
   defp deck_lines({:ok, %{decks: %{archetypes: list} = d}}) do
     head =
       case d do
@@ -494,11 +496,48 @@ defmodule Doppelgang.TrainCycle do
         _ -> []
       end
 
-    head ++
-      for a <- list do
-        "    per-deck #{a.label}: #{a.attempts} attempts, #{a.promotions} promotions" <>
-          if(a.gen, do: " (generation #{a.gen})", else: "")
+    router =
+      case d do
+        %{router: %{} = r} ->
+          [for(l <- String.split(Doppelgang.RouterWatch.describe(r), "\n"), do: "    " <> l)]
+
+        _ ->
+          []
       end
+
+    {uncovered, list} = Enum.split_with(list, &Map.get(&1, :uncovered, false))
+    {waiting, turned} = Enum.split_with(list, &Map.get(&1, :waiting, false))
+
+    lines =
+      for a <- turned do
+        own = Map.get(a, :own, [])
+
+        "    per-deck #{a.label}: #{a.attempts} attempts, #{a.promotions} promotions" <>
+          if(a.gen, do: " (generation #{a.gen})", else: "") <>
+          ", " <>
+          if(own == [],
+            do: "uses the shared networks",
+            else: "own #{Enum.join(own, ", ")}"
+          ) <>
+          if(Map.get(a, :practice), do: "; practice: #{a.practice}", else: "")
+      end
+
+    idle =
+      if waiting == [],
+        do: [],
+        else: [
+          "    per-deck types with no turn this cycle: #{Enum.map_join(waiting, ", ", & &1.label)}"
+        ]
+
+    left =
+      if uncovered == [],
+        do: [],
+        else: [
+          "    per-deck types not covered (least drafted, shared nets for now): " <>
+            Enum.map_join(uncovered, ", ", & &1.label)
+        ]
+
+    head ++ List.flatten(router) ++ lines ++ idle ++ left
   end
 
   defp deck_lines(_), do: []
@@ -736,6 +775,9 @@ defmodule Doppelgang.TrainCycle do
       File.mkdir_p!(target)
       File.rm_rf!(DeckNets.dir(target))
       File.cp_r!(from, DeckNets.dir(target))
+
+      router = Path.join(champion, "router.etf")
+      if File.exists?(router), do: File.cp!(router, Path.join(target, "router.etf"))
       DeckNets.invalidate(DeckNets.dir(target))
     end
   end

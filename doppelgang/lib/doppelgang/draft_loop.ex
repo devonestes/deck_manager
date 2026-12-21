@@ -167,7 +167,8 @@ defmodule Doppelgang.DraftLoop do
   end
 
   # The champion's picks as rows: the pack, the picks before, where in the draft, the card.
-  defp pick_rows(ctx, %{picks: picks, packs: packs}) do
+  @doc false
+  def pick_rows(ctx, %{picks: picks, packs: packs}) do
     names = Enum.map(picks, & &1.name)
 
     for {{pack, chosen}, i} <- Enum.with_index(Enum.zip(packs, picks)) do
@@ -183,14 +184,15 @@ defmodule Doppelgang.DraftLoop do
     end
   end
 
-  # Labels for a few picks of seat 0: the draft replayed with each of the best few cards of the
-  # pack forced at that pick; the card whose deck the value network likes most.
-  defp teacher(ctx, cfg, champ, builder, drafters, drafts, decks, seed) do
-    seat0 = hd(drafts)
+  # Labels for a few picks of seat 0 (or `seat`): the draft replayed with each of the best few
+  # cards of the pack forced at that pick; the card whose deck the value network likes most.
+  @doc false
+  def teacher(ctx, cfg, champ, builder, drafters, drafts, decks, seed, seat \\ 0) do
+    seat0 = Enum.find(drafts, &(&1.seat == seat))
     rng = :rand.seed_s(:exsss, {seed, 5, 7})
     total = length(seat0.picks)
     {positions, _} = positions(cfg.labels, 2, total - 1, rng)
-    base = DeckModel.strength(champ.value, decks[0])
+    base = DeckModel.strength(champ.value, decks[seat])
     rows = pick_rows(ctx, seat0)
 
     for k <- positions do
@@ -211,8 +213,8 @@ defmodule Doppelgang.DraftLoop do
           if name == row.label do
             {name, base}
           else
-            again = Pod.draft(ctx, seed, drafters, %{0 => %{k => name}})
-            deck = Builder.build(builder, hd(again).picks, ctx.values)
+            again = Pod.draft(ctx, seed, drafters, %{seat => %{k => name}})
+            deck = Builder.build(builder, Enum.find(again, &(&1.seat == seat)).picks, ctx.values)
             {name, DeckModel.strength(champ.value, deck)}
           end
         end
@@ -253,15 +255,24 @@ defmodule Doppelgang.DraftLoop do
   end
 
   @doc false
-  # The value network refitted on the pooled games; kept only if it predicts the held-out pods'
-  # games better than the one it replaces.
   def train_value(old, pooled, cfg, g) do
+    {new, note, _} = train_value_report(old, pooled, cfg, g)
+    {new, note}
+  end
+
+  @doc false
+  # The value network refitted on the pooled games; kept only if it predicts the held-out pods'
+  # games better than the one it replaces. `{model, note, {old loss, new loss} | nil}`. Options:
+  # `start: true` carries on from `old` (at a low rate) instead of fitting afresh, and
+  # `min_train`/`min_held` are the fewest games to try with.
+  def train_value_report(old, pooled, cfg, g, opts \\ []) do
     games = Enum.flat_map(pooled, & &1.games)
     held? = fn {_, _, _, seed} -> rem(:erlang.phash2(seed), 5) == 0 end
     {held, train} = Enum.split_with(games, held?)
 
-    if length(train) < 50 or held == [] do
-      {old, "kept (#{length(games)} games, too few)"}
+    if length(train) < Keyword.get(opts, :min_train, 50) or
+         length(held) < Keyword.get(opts, :min_held, 1) do
+      {old, "kept (#{length(games)} games, too few)", nil}
     else
       decks = (train ++ held) |> Enum.flat_map(fn {a, b, _, _} -> [a, b] end) |> Enum.uniq()
       index = decks |> Enum.with_index() |> Map.new()
@@ -270,10 +281,12 @@ defmodule Doppelgang.DraftLoop do
       rows = fn gs -> for {a, b, w, _} <- gs, do: {index[a], index[b], w} end
 
       new =
-        DeckModel.fit(x, rows.(train), rows.(held),
-          hidden: 16,
-          epochs: cfg.epochs * 3,
-          seed: g
+        DeckModel.fit(
+          x,
+          rows.(train),
+          rows.(held),
+          [hidden: 16, epochs: cfg.epochs * 3, seed: g] ++
+            if(Keyword.get(opts, :start, false), do: [start: old, rate: 0.0007], else: [])
         )
 
       fm = feats |> Enum.with_index() |> Map.new(fn {f, i} -> {i, f} end)
@@ -283,7 +296,9 @@ defmodule Doppelgang.DraftLoop do
       note =
         "held-out log loss old #{Float.round(lo, 4)}, refitted #{Float.round(ln, 4)} (#{length(train)} train games)"
 
-      if ln < lo, do: {new, "replaced: " <> note}, else: {old, "kept: " <> note}
+      if ln < lo,
+        do: {new, "replaced: " <> note, {lo, ln}},
+        else: {old, "kept: " <> note, {lo, ln}}
     end
   end
 
@@ -334,7 +349,8 @@ defmodule Doppelgang.DraftLoop do
 
   defp repeat(list, n), do: List.duplicate(list, n) |> List.flatten()
 
-  defp accuracy(params, tables, data) do
+  @doc false
+  def accuracy(params, tables, data) do
     guesses = PickModel.predict(params, tables, data)
     labels = Nx.to_flat_list(data.label)
     Enum.count(Enum.zip(guesses, labels), fn {a, b} -> a == b end) / max(length(labels), 1)
@@ -343,7 +359,8 @@ defmodule Doppelgang.DraftLoop do
   defp pct(x), do: "#{Float.round(100 * x, 1)}%"
 
   # Examples as `PickModel.train/4` takes them: one pool row each (its picks, padded).
-  defp tensors(rows, index) do
+  @doc false
+  def tensors(rows, index) do
     {max_pack, max_pool} = PickModel.sizes()
     n = map_size(index)
 

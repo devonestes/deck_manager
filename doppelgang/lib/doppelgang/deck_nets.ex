@@ -28,7 +28,7 @@ defmodule Doppelgang.DeckNets do
   Everything is read from the files once and cached (`load/1` is a small handle).
   """
 
-  alias Doppelgang.{ArchetypeLean, Value}
+  alias Doppelgang.{ArchetypeLean, DeckModel, PickModel, Value}
   alias Doppelgang.Progress.Identity
 
   @min_share 0.4
@@ -114,7 +114,7 @@ defmodule Doppelgang.DeckNets do
       nil ->
         index = read(Path.join(base, "index.etf"))
         entries = for id <- Map.values(index.ids), e = entry(base, id), into: %{}, do: {id, e}
-        loaded = Map.put(index, :entries, entries)
+        loaded = index |> Map.put(:entries, entries) |> Map.put(:router, router(base))
         :persistent_term.put(key, loaded)
         loaded
 
@@ -125,10 +125,81 @@ defmodule Doppelgang.DeckNets do
 
   def get(%{entries: _} = nets), do: nets
 
+  @doc "The router saved with a draft champion (`<champion>/router.etf`, `base` its `decks/` folder), or nil."
+  def router(base), do: read(Path.join(Path.dirname(base), "router.etf"))
+
+  @doc "Saves a router with the draft champion of `base` (its `decks/` folder)."
+  def put_router(base, router) do
+    Doppelgang.DraftRouter.save(router, Path.join(Path.dirname(base), "router.etf"))
+    invalidate(base)
+  end
+
+  # The colours each type leans to: those that make up at least a quarter of the colours of the
+  # cards it fits, by fit; worked out once per table.
+  @doc false
+  def type_colours(table) do
+    key = {__MODULE__, :colours, :erlang.phash2({table.k, table.prior, map_size(table.fit)})}
+
+    case :persistent_term.get(key, nil) do
+      nil ->
+        colours = [:W, :U, :B, :R, :G]
+        zero = List.duplicate(0.0, length(colours))
+
+        sums =
+          Enum.reduce(table.fit, List.duplicate(zero, table.k), fn {name, fit}, acc ->
+            if Doppelgang.Card.card?(name) do
+              card = Doppelgang.Card.get(name)
+              cs = if Doppelgang.Cube.land?(card), do: [], else: Doppelgang.Cube.colours(card)
+              flags = Enum.map(colours, &if(&1 in cs, do: 1.0 / max(length(cs), 1), else: 0.0))
+              Enum.zip_with(acc, fit, fn row, f -> Enum.zip_with(row, flags, &(&1 + f * &2)) end)
+            else
+              acc
+            end
+          end)
+
+        per_type =
+          for row <- sums do
+            total = max(Enum.sum(row), 1.0e-9)
+            for {c, v} <- Enum.zip(colours, row), v / total >= 0.25, do: c
+          end
+
+        :persistent_term.put(key, per_type)
+        per_type
+
+      per_type ->
+        per_type
+    end
+  end
+
+  @doc false
+  def prepare_router(table), do: Doppelgang.DraftRouter.prepare(table)
+
+  @doc """
+  The router state of a seat (`Doppelgang.DraftRouter.new_state/2`, made when `state` is nil)
+  after it looks at `pack` (cards): call once per pack, before the pick.
+  """
+  def router_see(nets, state, pack, cards_total) do
+    nets = get(nets)
+
+    state =
+      state ||
+        Doppelgang.DraftRouter.new_state(Doppelgang.DraftRouter.prepare(nets.table),
+          cards_total: cards_total,
+          colours: type_colours(nets.table)
+        )
+
+    Doppelgang.DraftRouter.see(state, Enum.map(pack, & &1.name))
+  end
+
   @doc "Forgets what was cached for the nets in `base` (call after writing there)."
   def invalidate(base), do: :persistent_term.erase({__MODULE__, base})
 
-  @doc "The saved entry of `id` in `base` (`decks/`): `%{params, value, meta}`, or nil."
+  @doc """
+  The saved entry of `id` in `base` (`decks/`): `%{params, value, meta, pick, student, deck_value}`
+  or nil. `pick` (a `Doppelgang.PickModel`, drafting), `student` (a `Doppelgang.BuildStudent`
+  model) and `deck_value` (a `Doppelgang.DeckModel`) are the type's own networks of the draft and
+  build stages; each is nil in an entry saved without it (the shared network is used then).
+  """
   def entry(base, id) do
     folder = Path.join(base, id)
     params = Path.join(folder, "params.etf")
@@ -139,12 +210,26 @@ defmodule Doppelgang.DeckNets do
       %{
         params: read(params),
         value: if(File.exists?(value), do: Value.load(value)),
-        meta: read(Path.join(folder, "meta.etf")) || %{}
+        meta: read(Path.join(folder, "meta.etf")) || %{},
+        pick: optional(folder, "pick.etf", &(&1 |> PickModel.load() |> PickModel.ready())),
+        student: optional(folder, "student.etf", &read/1),
+        deck_value: optional(folder, "deck_value.etf", &DeckModel.load/1)
       }
     end
   end
 
-  @doc "Saves an entry (`params`, optionally `value`, `meta`) in `base/<id>`."
+  defp optional(folder, name, load) do
+    file = Path.join(folder, name)
+    if File.exists?(file), do: load.(file)
+  end
+
+  @own_files [pick: "pick.etf", student: "student.etf", deck_value: "deck_value.etf"]
+
+  @doc """
+  Saves an entry (`params`, optionally `value`, `meta` and the own networks `pick`, `student`,
+  `deck_value`) in `base/<id>`. An own network the entry map does not have is left as it was;
+  one that is nil is removed.
+  """
   def put_entry(base, id, %{params: params} = entry) do
     folder = Path.join(base, id)
     File.mkdir_p!(folder)
@@ -155,10 +240,24 @@ defmodule Doppelgang.DeckNets do
       value -> Value.save(value, Path.join(folder, "value.etf"))
     end
 
+    for {key, file} <- @own_files, Map.has_key?(entry, key) do
+      path = Path.join(folder, file)
+
+      case {key, Map.get(entry, key)} do
+        {_, nil} -> File.rm(path)
+        {:pick, net} -> PickModel.save(net, path)
+        {:student, model} -> write(path, model)
+        {:deck_value, model} -> DeckModel.save(model, path)
+      end
+    end
+
     if Map.has_key?(entry, :meta), do: write(Path.join(folder, "meta.etf"), entry.meta)
     invalidate(base)
     :ok
   end
+
+  @doc "The files of an entry folder, the own networks' included."
+  def entry_files, do: ["params.etf", "value.etf" | Keyword.values(@own_files)]
 
   @doc "An entry's meta without loading its networks, `%{}` when there is none."
   def meta(base, id), do: read(Path.join([base, id, "meta.etf"])) || %{}
@@ -227,44 +326,107 @@ defmodule Doppelgang.DeckNets do
     end
   end
 
+  @doc """
+  The entry of the archetype `names` (a pool or deck) belong to, in the nets of `nets` (see
+  `route/2`), or nil.
+  """
+  def entry_for(nets, names) do
+    nets = get(nets)
+
+    with {id, _share} <- route(nets, names), %{} = entry <- nets.entries[id], do: entry
+  end
+
   @draft_keys [:commitment, :signals, :overlap, :signal_fade, :lane_shift]
 
   @doc """
   A drafter seat's `%{style:, noise:, lean:}` (`style` a keyword list, `lean` a spec or nil)
-  holding `pool` (card names), moved towards its archetype's: each number is
-  `(1 - w) * shared + w * archetype's` with `w = (share - min_share) / (1 - min_share)`, and a
-  lean spec's `scale`, `strength` and `fade` likewise. Unchanged when the pool leans to none.
+  holding `pool` (card names), moved towards its types' by `draft_view/4` (a fresh router state:
+  nothing seen yet).
   """
-  def draft_style(nets, %{style: style, noise: noise, lean: lean} = seat, pool) do
+  def draft_style(nets, seat, pool), do: nets |> draft_view(seat, pool) |> elem(0)
+
+  @router_top 3
+
+  @doc """
+  The weights `[{id, p}]` with which the types' nets count for a seat holding `pool` (names), from
+  the router's weights (`Doppelgang.DraftRouter.weights/3`, the mixture rule when there is
+  no router) of the (up to 3) heaviest types that have an entry, skipping those of weight 0. The rest,
+  the "unclear" chance and the types without nets, stays with the shared net. `rstate` is the
+  seat's router state (`router_see/4`).
+  """
+  def type_weights(nets, pool, rstate \\ nil) do
     nets = get(nets)
 
-    with {id, share} <- route(nets, pool),
-         %{params: params} <- nets.entries[id] do
-      w = min((share - @min_share) / (1.0 - @min_share), 1.0)
-      blend = fn a, b -> if is_number(a) and is_number(b), do: (1 - w) * a + w * b, else: a end
+    state =
+      rstate || Doppelgang.DraftRouter.new_state(nets.table, colours: type_colours(nets.table))
 
-      style =
-        Enum.map(style, fn {k, v} ->
-          {k, if(k in @draft_keys, do: blend.(v, params[k]), else: v)}
-        end)
+    %{types: ps} = Doppelgang.DraftRouter.weights(Map.get(nets, :router), state, pool)
 
-      lean =
-        case lean do
-          %{table: _, scale: s, strength: st, fade: f} = spec ->
-            %{
-              spec
-              | scale: blend.(s, params[:lean]),
-                strength: blend.(st, params[:strength]),
-                fade: blend.(f, params[:strength_fade])
-            }
+    weights =
+      for {p, i} <- Enum.with_index(ps),
+          id = nets.ids[i],
+          id != nil,
+          p > 0.0,
+          Map.has_key?(nets.entries, id),
+          do: {id, p}
 
-          other ->
-            other
+    weights |> Enum.sort_by(&(-elem(&1, 1))) |> Enum.take(@router_top)
+  end
+
+  @doc """
+  `{seat, own}` for a seat (`%{style:, noise:, lean:}`) holding `pool` (names) with the nets of
+  `nets` (a `load/1` handle or loaded nets), asked afresh at every pick (`rstate`: the seat's
+  router state, `router_see/4`). Each number of the style
+  is `(1 - sum p) * shared + sum p_i * type i's`, the weights `type_weights/3`, and a lean
+  spec's `scale`, `strength` and `fade` likewise (a lean that forces an archetype, as practice
+  does, stays as it is). `own` is `[{pick network, p}]` of the types with their own pick
+  network, blended the same way by `Doppelgang.Drafter.net_blend/6`; `[]` when no type counts
+  (the first picks, a pool leaning nowhere, a type without nets), so nothing is scored twice.
+  """
+  def draft_view(nets, %{style: style, noise: noise, lean: lean} = seat, pool, rstate \\ nil) do
+    nets = get(nets)
+
+    case type_weights(nets, pool, rstate) do
+      [] ->
+        {seat, []}
+
+      weights ->
+        entries = for {id, p} <- weights, do: {nets.entries[id], p}
+        sum = weights |> Enum.map(&elem(&1, 1)) |> Enum.sum() |> min(1.0)
+
+        mix = fn a, key ->
+          if is_number(a) do
+            (1 - sum) * a +
+              Enum.sum(
+                for {e, p} <- entries do
+                  b = e.params[key]
+                  p * if(is_number(b), do: b, else: a)
+                end
+              )
+          else
+            a
+          end
         end
 
-      %{seat | style: style, noise: blend.(noise, params[:noise]), lean: lean}
-    else
-      _ -> seat
+        style =
+          Enum.map(style, fn {k, v} -> {k, if(k in @draft_keys, do: mix.(v, k), else: v)} end)
+
+        lean =
+          case lean do
+            %{table: _, scale: s, strength: st, fade: f, force: nil} = spec ->
+              %{
+                spec
+                | scale: mix.(s, :lean),
+                  strength: mix.(st, :strength),
+                  fade: mix.(f, :strength_fade)
+              }
+
+            other ->
+              other
+          end
+
+        own = for {e, p} <- entries, e[:pick] != nil, do: {e.pick, p}
+        {%{seat | style: style, noise: mix.(noise, :noise), lean: lean}, own}
     end
   end
 
@@ -288,7 +450,9 @@ defmodule Doppelgang.DeckNets do
             label: label,
             gen: Map.get(e.meta, :gen, 0),
             promotions: Map.get(e.meta, :promotions, []),
-            parent: Map.get(e.meta, :parent)
+            parent: Map.get(e.meta, :parent),
+            own: Doppelgang.DeckLoop.own(e),
+            practice: Map.get(e.meta, :practice)
           }
         end
     end
@@ -333,14 +497,15 @@ defmodule Doppelgang.DeckNets do
 
   # An archetype's meta keeps, over the cycles, `attempt` (how many it has had: the seed of the
   # next one, so no two use the same options, pods or games), `tried` (`%{challenge => context}`
-  # against its current champion) and `last_cycle` (its last turn).
+  # against its current champion) and `last_cycle` (its last turn) and `turns` (how many it has had).
 
   @doc "What of an entry's meta outlives a fresh copy of the shared champion."
   def carried(nil), do: %{}
-  def carried(%{meta: meta}), do: Map.take(meta, [:attempt, :last_cycle])
+  def carried(%{meta: meta}), do: Map.take(meta, [:attempt, :last_cycle, :turns])
 
   @doc "`meta` with its turn in `cycle` noted."
-  def turn(meta, cycle), do: Map.put(meta, :last_cycle, cycle)
+  def turn(meta, cycle),
+    do: meta |> Map.put(:last_cycle, cycle) |> Map.update(:turns, 1, &(&1 + 1))
 
   @doc "`meta` with one more attempt counted."
   def next_attempt(meta), do: Map.update(meta, :attempt, 1, &(&1 + 1))
@@ -359,7 +524,8 @@ defmodule Doppelgang.DeckNets do
     |> Enum.sort()
     |> Enum.flat_map(fn folder ->
       Path.wildcard(Path.join(folder, "*.etf")) ++
-        Path.wildcard(Path.join(folder, "decks/*/{params,value}.etf"))
+        Path.wildcard(Path.join(folder, "decks/*/{params,value,pick,student,deck_value}.etf")) ++
+        Path.wildcard(Path.join(folder, "router.etf"))
     end)
     |> Enum.reject(&(Path.dirname(&1) == own))
     |> Enum.map(&{&1, :erlang.md5(File.read!(&1))})

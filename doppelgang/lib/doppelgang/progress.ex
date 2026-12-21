@@ -276,6 +276,7 @@ defmodule Doppelgang.Progress do
       deck_mirror: [],
       deck_field: [],
       decks: deck_summary(dirs_for(dir, cycle)),
+      router: Doppelgang.RouterWatch.history(dir),
       unchanged: [],
       notes: [],
       spent_s: 0

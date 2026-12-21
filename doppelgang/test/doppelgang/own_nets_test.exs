@@ -1,0 +1,343 @@
+defmodule Doppelgang.OwnNetsTest do
+  use ExUnit.Case, async: true
+
+  alias Doppelgang.{ArchetypeLean, ArchetypeModel, BuildStudent, Builder, Card, DeckFit}
+  alias Doppelgang.{DeckLoop, DeckModel, DeckNets, Draft, DraftRouter, Drafter, Environment}
+  alias Doppelgang.{PickModel, Practice}
+
+  @moduletag timeout: 600_000
+
+  setup_all do
+    model = ArchetypeModel.load("fdn")
+    cards = :fdn |> Environment.source() |> Environment.cards()
+    names = Enum.map(cards, & &1.name)
+    table = ArchetypeLean.table(model, names)
+    all = Doppelgang.Trophy.decks("fdn").trophy.train
+
+    mine =
+      Enum.filter(all, fn d ->
+        {i, share} = DeckNets.top(%{table: table}, d.cards)
+        i == 1 and share >= DeckNets.min_share()
+      end)
+
+    %{model: model, cards: cards, names: names, table: table, decks: mine, field: all -- mine}
+  end
+
+  setup do
+    dir = Path.join(System.tmp_dir!(), "ownnets_#{System.unique_integer([:positive])}")
+    File.mkdir_p!(dir)
+    on_exit(fn -> File.rm_rf!(dir) end)
+    %{dir: dir}
+  end
+
+  defp tiny_pick(cards, seed) do
+    cards = cards |> Enum.uniq_by(& &1.name) |> Enum.take(60)
+    keys = PickModel.feature_keys(cards)
+    table = PickModel.table(cards, keys, %{})
+
+    PickModel.model(
+      PickModel.init(length(cards), length(hd(table.rows)), dim: 8, hidden: 8, seed: seed),
+      table,
+      keys,
+      false
+    )
+  end
+
+  defp nets(ctx, entries) do
+    index = %{table: ctx.table, ids: %{1 => "mine"}, labels: %{"mine" => "Mine"}}
+    Map.merge(index, %{entries: entries, router: nil})
+  end
+
+  defp entry(extra \\ %{}),
+    do: Map.merge(%{params: Builder.new().params, value: nil, meta: %{gen: 0}}, extra)
+
+  describe "entries" do
+    test "own networks round trip, and an old entry without them still loads", ctx do
+      base = Path.join(ctx.dir, "decks")
+      pick = tiny_pick(ctx.cards, 1)
+
+      student =
+        BuildStudent.train(for(i <- 1..40, do: {List.duplicate(i / 40, 3), rem(i, 2) == 0}), [])
+
+      deck_value = DeckModel.load()
+
+      DeckNets.put_entry(
+        base,
+        "mine",
+        entry(%{pick: pick, student: student, deck_value: deck_value})
+      )
+
+      saved = DeckNets.entry(base, "mine")
+      assert saved.pick.names == pick.names
+      assert saved.student == student
+      assert saved.deck_value == deck_value
+
+      # An entry saved without them (an old one) has none, and putting it back keeps them.
+      DeckNets.put_entry(base, "old", entry())
+      old = DeckNets.entry(base, "old")
+      assert {old.pick, old.student, old.deck_value} == {nil, nil, nil}
+      DeckNets.put_entry(base, "mine", entry())
+      assert DeckNets.entry(base, "mine").pick
+
+      # Nil removes.
+      DeckNets.put_entry(base, "mine", entry(%{pick: nil}))
+      assert DeckNets.entry(base, "mine").pick == nil
+    end
+
+    test "the context of other types' nets includes the own networks", ctx do
+      champion = Path.join(ctx.dir, "champion")
+      base = DeckNets.dir(champion)
+      File.mkdir_p!(champion)
+      DeckNets.put_entry(base, "a", entry())
+      DeckNets.put_entry(base, "b", entry())
+      before = DeckNets.context(champion, "a", %{})
+      DeckNets.put_entry(base, "b", entry(%{deck_value: DeckModel.load()}))
+      assert DeckNets.context(champion, "a", %{}) != before
+    end
+  end
+
+  describe "building" do
+    test "a pool of the type is built with its student and deck value network", ctx do
+      student =
+        BuildStudent.train(for(i <- 1..40, do: {List.duplicate(i / 40, 3), rem(i, 2) == 0}), [])
+
+      value = %{DeckModel.load() | play: 0.123}
+      own = entry(%{student: student, deck_value: value})
+
+      builder =
+        Builder.new([], value: DeckModel.load())
+        |> Builder.with_deck_nets(nets(ctx, %{"mine" => own}))
+
+      pool = Enum.map(hd(ctx.decks).cards, &Card.get/1)
+      mine = Builder.specialise(builder, pool)
+      assert mine.student == student
+      assert mine.value.play == 0.123
+      assert mine.params[:net_weight] > 0
+
+      other = Builder.specialise(builder, Enum.map(hd(ctx.field).cards, &Card.get/1))
+      assert other.student == nil
+      assert other.value.play != 0.123
+    end
+  end
+
+  describe "drafting" do
+    test "the router's rule gives chances that sum to 1 and none to a first pick", ctx do
+      state = DraftRouter.new_state(ctx.table, [])
+      %{types: ps, shared: u} = DraftRouter.weights(nil, state, [])
+      assert_in_delta Enum.sum(ps) + u, 1.0, 1.0e-9
+      assert u == 1.0 or Enum.max(ps) < 0.5
+
+      %{types: ps, shared: u} = DraftRouter.weights(nil, state, hd(ctx.decks).cards)
+      assert_in_delta Enum.sum(ps) + u, 1.0, 1.0e-9
+    end
+
+    test "an empty pool is the shared drafter's, a committed pool counts its type's net", ctx do
+      own = entry(%{pick: tiny_pick(ctx.cards, 2)})
+      nets = nets(ctx, %{"mine" => own})
+      seat = %{style: [commitment: 2.0], noise: 0.25, lean: nil}
+
+      assert {^seat, []} = DeckNets.draft_view(nets, seat, [])
+
+      {_, own_list} = DeckNets.draft_view(nets, seat, hd(ctx.decks).cards)
+      assert [{pick, w}] = own_list
+      assert pick == own.pick and w > 0 and w <= 1
+
+      # A pool of no type is the shared drafter's too.
+      assert {^seat, []} = DeckNets.draft_view(nets, seat, hd(ctx.field).cards)
+    end
+
+    test "scores blend as (1 - w) shared + w own, with only the shared net when w is 0", ctx do
+      shared = tiny_pick(ctx.cards, 3)
+      own = tiny_pick(ctx.cards, 4)
+      pack = ctx.cards |> Enum.uniq_by(& &1.name) |> Enum.take(8)
+
+      only = Drafter.net_blend(shared, [], 0.5, pack, [], 15)
+      both = Drafter.net_blend(shared, [{own, 0.5}], 0.5, pack, [], 15)
+      mine = Drafter.net_blend(nil, [{own, 0.5}], nil, pack, [], 15)
+      none = Drafter.net_blend(nil, [], nil, pack, [], 15)
+
+      s = PickModel.scores(shared, pack, [], 0, 0)
+      o = PickModel.scores(own, pack, [], 0, 0)
+      name = hd(pack).name
+      assert_in_delta only[:net_scores][name], hd(s), 1.0e-5
+      assert_in_delta both[:net_scores][name], 0.5 * hd(s) + 0.5 * hd(o), 1.0e-5
+      assert both[:net_weight] == 0.5
+      # With no shared network the own one counts alone, at a weight that grows with w.
+      assert_in_delta mine[:net_scores][name], 0.5 * hd(o), 1.0e-5
+      assert mine[:net_weight] > 0
+      assert none == []
+    end
+
+    test "a draft with per-deck nets runs, and the seats without them are unchanged", ctx do
+      own = entry(%{pick: tiny_pick(ctx.cards, 5)})
+      drafter = Drafter.heuristic() |> Drafter.with_deck_nets(nets(ctx, %{"mine" => own}))
+      plain = Drafter.heuristic()
+      source = Environment.source(:fdn)
+      values = Environment.values(:fdn, ctx.cards)
+
+      run = fn d ->
+        Draft.run(
+          source,
+          [seed: 5, values: values] ++ Drafter.draft_opts(Map.new(0..7, &{&1, d}))
+        )
+      end
+
+      assert length(run.(drafter)) == 8
+      assert run.(plain) == run.(Drafter.with_deck_nets(plain, nil))
+    end
+
+    test "early picks lean to the stronger type, also while the router says unclear", ctx do
+      # A table in which type 1 is stronger than type 0, whatever the saved model says.
+      strength = for i <- 0..(ctx.table.k - 1), do: if(i == 1, do: 0.5, else: 0.0)
+      table = %{ctx.table | strength: strength}
+
+      score = fn name ->
+        table.fit[name] |> Enum.zip(strength) |> Enum.map(fn {a, b} -> a * b end) |> Enum.sum()
+      end
+
+      ranked = ctx.names |> Enum.filter(&table.fit[&1]) |> Enum.sort_by(score)
+      {weak, strong} = {hd(ranked), List.last(ranked)}
+      assert score.(strong) > score.(weak)
+
+      pack = [Card.get(weak), Card.get(strong)]
+      values = %{weak => 1.0, strong => 1.0}
+      spec = ArchetypeLean.spec(table, lean: 0.0, strength: 1.0, strength_fade: 20.0)
+      seat = %{style: [commitment: 2.0], noise: 0.0, lean: spec}
+
+      # The router's "unclear" (an empty pool, no type with a net) leaves the lean at full size.
+      nets = %{nets(ctx, %{"mine" => entry(%{pick: tiny_pick(ctx.cards, 6)})}) | table: table}
+      assert {%{lean: lean}, []} = DeckNets.draft_view(nets, seat, [])
+      assert lean.strength == 1.0
+
+      {card, _} =
+        Draft.pick(pack, [], values, 0.0, :rand.seed_s(:exsss, 1), lean: lean, openness: %{})
+
+      assert card.name == strong
+    end
+  end
+
+  describe "fitting on little data" do
+    test "too little data is skipped, never a crash", ctx do
+      assert {:skip, _} = DeckFit.pick(ctx.cards, tiny_pick(ctx.cards, 7), [], [])
+      assert {:skip, _} = DeckFit.pick(ctx.cards, nil, [], [])
+      assert {:skip, _} = DeckFit.student(nil, [], [])
+      assert {:skip, _} = DeckFit.deck_value(DeckModel.load(), [])
+    end
+
+    test "a warm start stays near its start on a few rows", _ctx do
+      rows = for i <- 1..40, do: {[i / 40, rem(i, 3) / 3, 0.5], rem(i, 2) == 0}
+      start = BuildStudent.train(rows, Enum.take(rows, 10), epochs: 3)
+
+      tuned =
+        BuildStudent.train(Enum.take(rows, 12), Enum.take(rows, 6),
+          start: start,
+          rate: 0.001,
+          epochs: 2
+        )
+
+      diff =
+        Enum.zip(List.flatten(start.w1), List.flatten(tuned.w1))
+        |> Enum.map(fn {a, b} -> abs(a - b) end)
+        |> Enum.max()
+
+      assert diff < 0.1
+      assert tuned.mean == start.mean and tuned.sd == start.sd
+
+      # The deck value network too: its standardising stays, and it is no worse on the held-out games.
+      m = DeckModel.load()
+      k = length(m.mean)
+      rng = :rand.seed_s(:exsss, 3)
+
+      {feats, _} =
+        Enum.map_reduce(0..11, rng, fn _, r ->
+          Enum.map_reduce(1..k, r, fn _, r -> :rand.uniform_s(r) end)
+        end)
+
+      x = Nx.tensor(feats, type: :f32)
+      games = for a <- 0..5, do: {a, a + 6, rem(a, 2) == 0}
+      held = for a <- 0..3, do: {a, a + 4, rem(a, 2) == 1}
+      fit = DeckModel.fit(x, games, held, start: m, epochs: 2, rate: 0.0005)
+      assert fit.mean == m.mean
+      fm = feats |> Enum.with_index() |> Map.new(fn {f, i} -> {i, f} end)
+
+      assert DeckModel.evaluate(fit, fm, held).log_loss <=
+               DeckModel.evaluate(m, fm, held).log_loss + 1.0e-6
+    end
+  end
+
+  describe "practice" do
+    test "data accumulates across cycles, bounded, split by pod", ctx do
+      pod = fn n, stage ->
+        %{
+          pod: n,
+          stage: stage,
+          focus: 3,
+          hits: 1,
+          hits_focus: 1,
+          hits_normal: 0,
+          decks: [["a"]],
+          clone: [],
+          teacher: [],
+          rows: [],
+          games: []
+        }
+      end
+
+      assert %{pods: [], stats: %{pods: 0}} = Practice.load(ctx.dir, "x")
+      Practice.add(ctx.dir, "x", Enum.map(1..5, &pod.(&1, :draft)), 4)
+
+      data =
+        Practice.add(ctx.dir, "x", Enum.map(6..9, &pod.(&1, :draft)) ++ [pod.(100, :build)], 4)
+
+      assert data.stats.pods == 10
+      assert Enum.count(data.pods, &(&1.stage == :draft)) == 4
+
+      assert Enum.map(data.pods, & &1.pod) |> Enum.sort() ==
+               Enum.sort(Enum.map(data.pods, & &1.pod))
+
+      {train, held} = Practice.split(data, :draft)
+      assert length(train) + length(held) == 4
+      assert Enum.all?(held, &Practice.held?/1)
+
+      File.write!(Practice.file(ctx.dir, "bad"), "") |> then(fn _ -> :ok end)
+    rescue
+      File.Error -> :ok
+    end
+
+    test "focused drafting reaches the type it is steered to more than normal drafting", ctx do
+      index = %{table: ctx.table, ids: %{1 => "mine"}, labels: %{"mine" => "Mine"}}
+      steered = Practice.focus_drafter(Drafter.heuristic(), index, 1)
+      assert %{lean: %{force: 1}} = steered
+      refute Map.has_key?(Drafter.heuristic(), :lean)
+      assert Practice.focus_seats(7, 3) |> length() == 3
+      {a, b} = Practice.eval_focus(11)
+      assert rem(a, 2) == 0 and rem(b, 2) == 1
+    end
+  end
+
+  describe "who takes turns" do
+    test "the most drafted types covering the share, the others kept apart" do
+      model = %{k: 4, archetypes: for(s <- [0.5, 0.3, 0.15, 0.05], do: %{share: s})}
+      index = %{ids: %{0 => "a", 1 => "b", 2 => "c", 3 => "d"}}
+
+      assert {covered, [{3, "d"}]} = DeckLoop.plan(model, index, nil, 0.95)
+      assert Enum.map(covered, &elem(elem(&1, 0), 1)) |> Enum.sort() == ["a", "b", "c"]
+      assert {all, []} = DeckLoop.plan(model, index, nil, 1.0)
+      assert length(all) == 4
+      assert {[{{1, "b"}, _}], _} = DeckLoop.plan(model, index, [1], 1.0)
+
+      # A rare type with real decks behind it and fewer than 3 turns takes turns anyway; with
+      # too few decks, or after 3 turns, the cover rule alone decides.
+      fresh = fn decks, turns ->
+        {c, u} =
+          DeckLoop.plan(model, index, nil, 0.95, decks: %{3 => decks}, turns: fn _ -> turns end)
+
+        {Enum.any?(c, &(elem(&1, 0) == {3, "d"})), u}
+      end
+
+      assert {true, []} = fresh.(4, 2)
+      assert {false, [{3, "d"}]} = fresh.(3, 0)
+      assert {false, [{3, "d"}]} = fresh.(10, 3)
+    end
+  end
+end

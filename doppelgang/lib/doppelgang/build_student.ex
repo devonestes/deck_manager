@@ -47,8 +47,10 @@ defmodule Doppelgang.BuildStudent do
   end
 
   @doc """
-  Trains on `examples`: `[{features, in_deck?}]` with `held` to choose the epoch by. Returns the
-  model (`Doppelgang.Value.MLP`).
+  Trains on `examples`: `[{features, in_deck?}]` with `held` to choose the epoch by. Options:
+  `:start` (a model to carry on from, which is also what the epoch choice starts from, so the
+  result predicts `held` at least as well as it), `:rate`, `:epochs`, `:hidden`, `:seed`. Returns
+  the model (`Doppelgang.Value.MLP`).
   """
   def train(examples, held, opts \\ []) do
     tensor = fn rows ->
@@ -62,6 +64,8 @@ defmodule Doppelgang.BuildStudent do
       hidden: Keyword.get(opts, :hidden, 16),
       epochs: Keyword.get(opts, :epochs, 30),
       decay: 0.001,
+      rate: Keyword.get(opts, :rate, 0.003),
+      start: Keyword.get(opts, :start),
       seed: Keyword.get(opts, :seed, 1),
       validation: if(held == [], do: nil, else: tensor.(held))
     )

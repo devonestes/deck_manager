@@ -158,7 +158,8 @@ defmodule Doppelgang.BuildLoop do
 
   # The teacher: every setting of the grid builds the pool; the deck the value network rates
   # highest is the label for each card of the pool (played in it, or not).
-  defp teacher(ctx, cfg, champ, drafts, decks, seed) do
+  @doc false
+  def teacher(ctx, cfg, champ, drafts, decks, seed) do
     value = champ.builder.value
 
     for %{seat: seat, picks: pool} <- Enum.take(drafts, cfg.labels) do

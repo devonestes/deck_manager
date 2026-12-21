@@ -1,40 +1,45 @@
 defmodule Doppelgang.DeckBuildLoop do
   @moduledoc """
-  The per-deck part of the build stage: for each archetype of the identify champion with a
-  share of the format's decks, builder params (`Doppelgang.DeckNets`, the `Doppelgang.Builder`
-  settings) specialised from the shared build champion's and used for the pools that lean clearly
-  into the archetype (`Doppelgang.Builder.specialise/2`).
+  The per-deck part of the build stage. For every deck type (archetype) of the identify champion:
+  its own builder params, its own student network (`Doppelgang.BuildStudent`) and its own deck
+  value network (`Doppelgang.DeckModel`), used for the pools that lean clearly into the type
+  (`Doppelgang.Builder.specialise/2`; by then the deck is known, `Doppelgang.DeckNets.route/2`).
 
-  An archetype starts (generation 0) as a copy of the shared champion's params, refreshed to
-  the shared champion's newest while it has no promotion. In the time its share of the budget
-  allows (`DeckNets.weight/2`), attempts repeat: the params with one or two options changed
-  (`StageLoop.mutate/4`) are a challenger; the archetype's current builder and the challenger
-  (every other archetype keeping its own params, the rest the shared ones) build the same
-  drafted pools, and only the pools of the archetype count (`versus/7`): as in
-  `Doppelgang.BuildLoop.versus/6` the challenger's deck from pool i plays the champion's from
-  pool j and the champion's from i the challenger's from j, each going first, but j is any pool
-  of the pod, so the decks are judged against the whole field, not mirrors. The play champion
-  plays the games. Batches of pods until the 95% interval excludes 50% (99% at interim looks)
-  or the cap; promoted only if significantly ahead, ahead again on fresh pods, and not
-  significantly behind the shared builder alone.
+  A type takes its turn (`Doppelgang.DeckLoop`: every type, longest waiting first, equal time, a
+  little more for rare and weak types) in this order: focused practice (`Doppelgang.Practice`:
+  some seats of drafted pods steered into the type, the others drafting normally) adds pools, the
+  teacher's card examples and the type's games to its data, kept across the cycles; a challenger
+  with the student and the deck value network fine-tuned on that data (`Doppelgang.DeckFit`, from
+  the type's own networks or the shared ones, held-out by pod); then challengers with one or two
+  params changed (`StageLoop.mutate_changed/4`) until the slice is spent.
 
-  Nothing here knows an environment: the archetypes come from the identify champion.
+  A challenger and the type's current builder (every other type keeping its own nets, the rest the
+  shared ones) build the same drafted pools, with two seats of each pod steered into the type and
+  the others drafting normally, and only the pools of the type count (`versus/7`): as in
+  `Doppelgang.BuildLoop.versus/6` the challenger's deck from pool i plays the champion's from pool
+  j and the champion's from i the challenger's from j, each going first, but j is any pool of the
+  pod, so the decks are judged against the whole field, not mirrors. The play champion plays the
+  games. Batches of pods until the 95% interval excludes 50% (99% at interim looks) or the cap;
+  promoted only if significantly ahead, ahead again on fresh pods, and not significantly behind
+  the shared builder alone.
+
+  Nothing here knows an environment: the types come from the identify champion.
   """
 
-  alias Doppelgang.{ArchetypeModel, BuildLoop, Builder, DeckNets, Environment}
-  alias Doppelgang.{Pod, StageLoop, TrainEnv}
+  alias Doppelgang.{BuildLoop, Builder, DeckFit, DeckLoop, DeckNets, Pod, Practice, StageLoop}
+  alias Doppelgang.TrainEnv
 
   @doc """
   Options: `env`, `dir` (the build stage's folder), `until` (seconds on `clock`), `workers`,
-  `say`, `champions` (`%{stage => folder}`), `cycle`, `cycle_dir`, `min_share` (an
-  archetype needs this share of the format's decks, default half the even share), and sizes
-  `batch` (pods, 12), `cap` (48), `confirm_pairs` (24), `league_pairs` (24), `min_slice`
-  (seconds, 90). Returns `%{archetypes: [%{id, label, attempts, promotions, gen}], skipped: why | nil}`.
+  `say`, `champions` (`%{stage => folder}`), `cycle`, `cycle_dir`, and sizes `batch` (pods, 12),
+  `cap` (48), `confirm_pairs` (24), `league_pairs` (24), `min_slice` (seconds, 240),
+  `practice_share` (of a turn, 0.3), `practice_pods` (a turn's most, 24), `focus` (practice seats
+  steered, 3). Returns `%{archetypes: [%{id, label, attempts, promotions, gen, own, practice, waiting?}], skipped: why | nil}`.
   """
   def run(opts) do
     cfg = config(opts)
     champion = Path.join(cfg.dir, "champion")
-    model = identify_model(cfg)
+    model = DeckLoop.identify_model(cfg)
 
     cond do
       not File.exists?(Path.join(champion, "params.etf")) -> skipped("no build champion yet")
@@ -46,82 +51,36 @@ defmodule Doppelgang.DeckBuildLoop do
   defp skipped(why), do: %{archetypes: [], skipped: why}
 
   defp config(opts) do
-    dir = Keyword.fetch!(opts, :dir)
-
-    %{
-      env: Keyword.fetch!(opts, :env),
-      set: to_string(Keyword.fetch!(opts, :env)),
-      dir: dir,
-      cycle_dir: Keyword.get(opts, :cycle_dir, Path.dirname(dir)),
-      cycle: Keyword.get(opts, :cycle, 1),
-      champions: Keyword.get(opts, :champions, %{}),
-      clock: Keyword.get(opts, :clock, fn -> System.monotonic_time(:second) end),
-      until: Keyword.fetch!(opts, :until),
-      workers: Keyword.get(opts, :workers, 4),
-      say: Keyword.get(opts, :say, &IO.puts/1),
-      min_share: Keyword.get(opts, :min_share),
+    Map.merge(DeckLoop.config(opts), %{
       batch: Keyword.get(opts, :batch, 12),
       cap: Keyword.get(opts, :cap, 48),
       confirm_pairs: Keyword.get(opts, :confirm_pairs, 24),
-      league_pairs: Keyword.get(opts, :league_pairs, 24),
-      min_slice: Keyword.get(opts, :min_slice, 90),
-      card_names: Keyword.get(opts, :card_names),
-      test_promote: Keyword.get(opts, :test_promote, false)
-    }
-  end
-
-  defp identify_model(cfg) do
-    files = [
-      cfg.champions[:identify] && Path.join(cfg.champions[:identify], "model.etf"),
-      ArchetypeModel.path(cfg.set)
-    ]
-
-    case Enum.find(files, &(&1 && File.exists?(&1))) do
-      nil -> nil
-      file -> ArchetypeModel.load(file)
-    end
+      league_pairs: Keyword.get(opts, :league_pairs, 24)
+    })
   end
 
   defp train(cfg, champion, model) do
     ctx = TrainEnv.new(cfg.env, champions: cfg.champions)
-
-    names =
-      cfg.card_names ||
-        cfg.env |> Environment.source() |> Environment.cards() |> Enum.map(& &1.name)
-
-    index = DeckNets.sync(cfg.cycle_dir, champion, model, names, cfg.cycle)
+    index = DeckNets.sync(cfg.cycle_dir, champion, model, DeckLoop.card_names(cfg), cfg.cycle)
     base = DeckNets.dir(champion)
     shared = Builder.load(champion, [], decks: false)
     shared_hash = :erlang.phash2(shared.params)
-    floor = cfg.min_share || 0.5 / model.k
 
-    weights =
-      for {a, i} <- Enum.with_index(model.archetypes),
-          share = Map.get(a, :share) || 1.0 / model.k,
-          share >= floor,
-          index.ids[i] != nil do
-        {{i, index.ids[i]}, DeckNets.weight(share * 100, Map.get(a, :strength))}
-      end
-      |> Enum.sort_by(fn {_, w} -> -w end)
-
-    now = cfg.clock.()
-
-    {slices, waiting} =
-      DeckNets.turns(weights, max(cfg.until - now, 0), cfg.min_slice, fn {_i, id} ->
-        cfg.cycle - (DeckNets.meta(base, id)[:last_cycle] || 0)
-      end)
-
-    cfg.say.(
-      "per-deck build: #{length(weights)} archetypes with a share of at least #{Float.round(floor * 100, 1)}% " <>
-        "(of #{model.k}), #{round(max(cfg.until - now, 0))} s"
-    )
+    {weights, uncovered} =
+      DeckLoop.plan(model, index, cfg.types, cfg.cover, DeckLoop.behind(cfg, model, index, base))
 
     entries =
-      for {{_i, id}, _} <- weights, into: %{} do
-        {id, ensure(base, id, index.labels[id], shared, shared_hash)}
+      for id <-
+            Enum.map(weights, fn {{_i, id}, _} -> id end) ++ Enum.map(uncovered, &elem(&1, 1)),
+          into: %{} do
+        {id,
+         DeckLoop.ensure(base, id, index.labels[id], shared.params, shared_hash, %{
+           student: nil,
+           deck_value: nil
+         })}
       end
 
-    others = Map.merge(existing(base, index), entries)
+    others = Map.merge(DeckLoop.existing(base, index), entries)
 
     env = %{
       ctx: ctx,
@@ -131,75 +90,29 @@ defmodule Doppelgang.DeckBuildLoop do
       drafters: BuildLoop.pods_drafters(ctx)
     }
 
-    {results, _} =
-      Enum.map_reduce(slices, now, fn {{i, id}, seconds}, start ->
-        stop = start + seconds
-        label = index.labels[id]
+    DeckLoop.run_turn(
+      cfg,
+      "build",
+      model,
+      index,
+      base,
+      weights,
+      uncovered,
+      fn {_i, id}, label ->
+        e = entries[id]
 
-        result =
-          if seconds < cfg.min_slice or cfg.clock.() >= min(stop, cfg.until) do
-            cfg.say.(
-              "  #{label}: #{round(seconds)} s is too little or already used up, shared builder"
-            )
-
-            %{id: id, label: label, attempts: 0, promotions: 0, gen: entries[id].meta.gen}
-          else
-            archetype(cfg, env, others, i, id, label, min(stop, cfg.until))
-          end
-
-        {result, stop}
-      end)
-
-    waiting =
-      for {_i, id} <- waiting do
-        cfg.say.("  #{index.labels[id]}: waits for a later cycle")
-        %{id: id, label: index.labels[id], attempts: 0, promotions: 0, gen: entries[id].meta.gen}
-      end
-
-    DeckNets.invalidate(base)
-    %{archetypes: results ++ waiting, skipped: nil}
-  end
-
-  # Every entry saved so far (other archetypes keep their params in the pods).
-  defp existing(base, index) do
-    for id <- Map.values(index.ids), e = DeckNets.entry(base, id), into: %{}, do: {id, e}
-  end
-
-  defp ensure(base, id, label, shared, shared_hash) do
-    existing = DeckNets.entry(base, id)
-
-    fresh = fn ->
-      entry = %{
-        params: shared.params,
-        value: nil,
-        meta:
-          Map.merge(DeckNets.carried(existing), %{
-            gen: 0,
-            promotions: [],
-            parent: nil,
-            base: shared_hash,
-            label: label
-          })
-      }
-
-      DeckNets.put_entry(base, id, entry)
-      entry
-    end
-
-    cond do
-      existing == nil ->
-        fresh.()
-
-      existing.meta[:gen] in [0, nil] and existing.meta[:base] != shared_hash and
-          existing.meta[:parent] == nil ->
-        fresh.()
-
-      true ->
-        meta = Map.merge(%{gen: 0, promotions: []}, Map.put(existing.meta, :label, label))
-        entry = %{existing | meta: meta}
-        DeckNets.put_entry(base, id, entry)
-        entry
-    end
+        %{
+          id: id,
+          label: label,
+          attempts: 0,
+          promotions: 0,
+          gen: e.meta.gen,
+          own: DeckLoop.own(e),
+          practice: nil
+        }
+      end,
+      fn {i, id}, label, stop -> archetype(cfg, env, others, i, id, label, stop) end
+    )
   end
 
   ## One archetype
@@ -207,26 +120,111 @@ defmodule Doppelgang.DeckBuildLoop do
   defp archetype(cfg, env, others, i, id, label, stop) do
     entry = Map.update!(others[id], :meta, &DeckNets.turn(&1, cfg.cycle))
     DeckNets.update_meta(env.base, id, fn _ -> entry.meta end)
-    others = Map.put(others, id, entry)
     champion = Path.dirname(env.base)
     env = Map.put(env, :context, DeckNets.context(champion, id, cfg.champions))
+    start = cfg.clock.()
+    cfg.say.("  #{label}: generation #{entry.meta.gen}, until +#{round(stop - start)} s")
+    state = %{entries: Map.put(others, id, entry), attempts: 0, promotions: 0}
 
-    cfg.say.("  #{label}: generation #{entry.meta.gen}, until +#{round(stop - cfg.clock.())} s")
+    pe = %{
+      index: env.index,
+      i: i,
+      drafter: env.drafters[0],
+      builder: builder(env, state.entries),
+      stage: :build,
+      value: entry.deck_value || env.shared.value
+    }
 
-    state = %{entries: others, attempts: 0, promotions: 0}
-    state = attempts(cfg, env, i, id, stop, state)
+    p =
+      DeckLoop.practice(
+        cfg,
+        env.ctx,
+        pe,
+        id,
+        entry,
+        env.base,
+        start + (stop - start) * cfg.practice_share
+      )
+
+    state = %{state | entries: Map.put(state.entries, id, p.entry)}
+    cfg.say.("    practice: +#{p.gained} pods of #{p.tried}; #{Practice.describe(p.data)}")
+
+    state =
+      if p.reachable do
+        state |> network(cfg, env, i, id, stop, p.data) |> attempts(cfg, env, i, id, stop)
+      else
+        cfg.say.("    #{id}: no focused draft reached this type, moving on")
+        state
+      end
+
     entry = state.entries[id]
+    line = Practice.describe(p.data)
+    DeckNets.update_meta(env.base, id, fn meta -> Map.put(meta, :practice, line) end)
 
     %{
       id: id,
       label: label,
       attempts: state.attempts,
       promotions: state.promotions,
-      gen: entry.meta.gen
+      gen: entry.meta.gen,
+      own: DeckLoop.own(entry),
+      practice: Practice.describe(p.data),
+      pods: length(p.data.pods)
     }
   end
 
-  defp attempts(cfg, env, i, id, stop, state) do
+  # A challenger with the student and the deck value network fine-tuned on the type's data.
+  defp network(state, cfg, env, i, id, stop, data) do
+    entry = state.entries[id]
+    start_s = entry.student || env.shared.student
+    start_v = entry.deck_value || env.shared.value
+    stamp = DeckLoop.fit_stamp(data, :build, {start_s, start_v})
+
+    cond do
+      cfg.clock.() >= stop ->
+        state
+
+      entry.meta[:net_fit] == stamp ->
+        cfg.say.(
+          "    #{id}: student and deck value network: no new data since the last fit, skipped"
+        )
+
+        state
+
+      true ->
+        seed = 90_000_000 + :erlang.phash2({:nets, id, entry.meta.attempt}, 100_000)
+        {tr, he} = Practice.student_rows(data)
+        student = DeckFit.student(start_s, tr, he, seed: seed)
+        value = DeckFit.deck_value(start_v, Practice.games(data), seed: seed)
+        entry = %{entry | meta: Map.put(entry.meta, :net_fit, stamp)}
+        DeckNets.update_meta(env.base, id, fn _ -> entry.meta end)
+        state = %{state | entries: Map.put(state.entries, id, entry)}
+
+        {cand, parts} =
+          Enum.reduce([student: student, deck_value: value], {entry, []}, fn
+            {key, {:ok, net, info}}, {e, parts} ->
+              {Map.put(e, key, net),
+               parts ++
+                 [
+                   "#{key} held-out loss #{r(info.before)} -> #{r(info.after)} (#{info.train} train)"
+                 ]}
+
+            {key, {:skip, why}}, {e, parts} ->
+              cfg.say.("    #{id}: #{key} not refitted: #{why}")
+              {e, parts}
+          end)
+
+        if parts == [] do
+          state
+        else
+          what = "own networks: " <> Enum.join(parts, "; ")
+          cfg.say.("    #{id}: #{what}")
+          challenge(cfg, env, i, id, state, entry, cand, what, seed)
+        end
+    end
+  end
+
+  defp attempts(state, cfg, env, i, id, stop) do
     if cfg.clock.() >= stop do
       state
     else
@@ -236,7 +234,7 @@ defmodule Doppelgang.DeckBuildLoop do
           state
 
         state ->
-          attempts(cfg, env, i, id, stop, state)
+          attempts(state, cfg, env, i, id, stop)
       end
     end
   end
@@ -248,23 +246,24 @@ defmodule Doppelgang.DeckBuildLoop do
       90_000 + :erlang.phash2({:attempt, id, entry.meta.gen, entry.meta.attempt}, 100_000) * 10
 
     knobs = BuildLoop.knobs(%{builder: env.shared})
-
-    propose =
-      &StageLoop.mutate_changed(entry.params, knobs, &1, changes: 2, scale: 0.25)
+    propose = &StageLoop.mutate_changed(entry.params, knobs, &1, changes: 2, scale: 0.25)
 
     case DeckNets.challenger(entry, env.context, seed, propose) do
-      nil -> nil
-      {params, meta} -> challenge(cfg, env, i, id, state, %{entry | meta: meta}, params, seed)
+      nil ->
+        nil
+
+      {params, meta} ->
+        entry = %{entry | meta: meta}
+        what = "params #{inspect(params -- entry.params)}"
+        challenge(cfg, env, i, id, state, entry, %{entry | params: params}, what, seed)
     end
   end
 
-  defp challenge(cfg, env, i, id, state, entry, params, seed) do
-    state = %{state | attempts: state.attempts + 1}
-    cand_entries = Map.put(state.entries, id, %{entry | params: params})
-    cand = builder(env, cand_entries)
+  defp challenge(cfg, env, i, id, state, entry, cand_entry, what, seed) do
+    state = %{state | attempts: state.attempts + 1, entries: Map.put(state.entries, id, entry)}
+    cand = builder(env, Map.put(state.entries, id, cand_entry))
     ref = builder(env, state.entries)
     result = sequential(cfg, env, cand, ref, i, seed)
-    what = "params #{inspect(params -- entry.params)}"
     cfg.say.("    #{id}: challenger (#{what}) vs champion: #{StageLoop.describe(result)}")
 
     keep? =
@@ -273,36 +272,19 @@ defmodule Doppelgang.DeckBuildLoop do
            league_ok?(cfg, env, cand, i, seed))
 
     if keep? do
-      meta = entry.meta
-
-      meta = %{
-        meta
-        | gen: meta.gen + 1,
-          promotions:
-            meta.promotions ++
-              [
-                %{
-                  gen: meta.gen + 1,
-                  what: what,
-                  mean: result.mean,
-                  low: result.low,
-                  pairs: result.pairs
-                }
-              ]
-      }
-
-      new = %{entry | params: params, meta: Map.delete(meta, :tried)}
+      meta = DeckLoop.promoted(entry.meta, what, result)
+      new = %{cand_entry | meta: Map.delete(meta, :tried)}
       DeckNets.put_entry(env.base, id, new)
       cfg.say.("    #{id}: PROMOTED #{what} -> generation #{meta.gen}")
       %{state | entries: Map.put(state.entries, id, new), promotions: state.promotions + 1}
     else
       cfg.say.("    #{id}: not promoted (#{what})")
       DeckNets.update_meta(env.base, id, fn _ -> entry.meta end)
-      %{state | entries: Map.put(state.entries, id, entry)}
+      state
     end
   end
 
-  # The shared builder with the per-deck params of `entries` (in memory).
+  # The shared builder with the per-deck nets of `entries` (in memory).
   defp builder(env, entries) do
     Builder.with_deck_nets(env.shared, %{
       table: env.index.table,
@@ -312,18 +294,8 @@ defmodule Doppelgang.DeckBuildLoop do
     })
   end
 
-  defp sequential(cfg, env, cand, ref, i, seed) do
-    batches = max(div(cfg.cap, cfg.batch), 1)
-
-    Enum.reduce_while(1..batches, [], fn k, acc ->
-      b = versus(cfg, env, cand, ref, i, cfg.batch, seed + 1000 * k)
-      acc = acc ++ [b]
-      pooled = StageLoop.pool_batches(acc)
-      wide = (pooled.high - pooled.low) / 2 * 2.576 / 1.96
-      decided = pooled.mean - wide > 0.5 or pooled.mean + wide < 0.5
-      if decided or k == batches, do: {:halt, pooled}, else: {:cont, acc}
-    end)
-  end
+  defp sequential(cfg, env, cand, ref, i, seed),
+    do: DeckLoop.sequential(cfg, &versus(cfg, env, cand, ref, i, &1, &2), seed)
 
   defp confirmed?(cfg, env, cand, ref, i, seed) do
     r = versus(cfg, env, cand, ref, i, cfg.confirm_pairs, seed + 500_000)
@@ -340,17 +312,26 @@ defmodule Doppelgang.DeckBuildLoop do
   end
 
   @doc """
-  `cand` against `ref` (builders) on `pairs` drafted pods; only the pools of archetype `i` count
-  (a pool belongs to the archetype when its top share is at least `DeckNets.min_share/0`). Each
-  such pool's decks, built by `cand` and by `ref`, play the decks `ref` and `cand` build from two
-  other pools of the pod (`BuildLoop.unit/6`); a pair where both builders made the same decks is
-  not played and is left out. A pod without a played pair is left out.
+  `cand` against `ref` (builders) on `pairs` drafted pods, two seats of each steered into
+  archetype `i` (`Doppelgang.Practice.focus_seats/2`) and the others drafting normally; only the
+  pools of archetype `i` count (a pool belongs to the archetype when its top share is at least
+  `DeckNets.min_share/0`). Each such pool's decks, built by `cand` and by `ref`, play the decks
+  `ref` and `cand` build from two other pools of the pod (`BuildLoop.unit/6`); a pair where both
+  builders made the same decks is not played and is left out. A pod without a played pair is left
+  out.
   """
   def versus(cfg, env, cand, ref, i, pairs, seed) do
     results =
       StageLoop.pmap(1..pairs, cfg.workers, nil, %{stage: :deck_build, seed: seed}, fn k ->
         pod_seed = seed * 1000 + k
-        drafts = Pod.draft(env.ctx, pod_seed, env.drafters)
+        steered = Practice.focus_seats(pod_seed, 2)
+
+        drafters =
+          Map.new(env.drafters, fn {seat, d} ->
+            {seat, if(seat in steered, do: Practice.focus_drafter(d, env.index, i), else: d)}
+          end)
+
+        drafts = Pod.draft(env.ctx, pod_seed, drafters)
         c = BuildLoop.builds(env.ctx, cand, drafts)
         r = BuildLoop.builds(env.ctx, ref, drafts)
 
@@ -379,20 +360,11 @@ defmodule Doppelgang.DeckBuildLoop do
       end)
       |> Enum.reject(&is_nil/1)
 
-    if results == [] do
-      %{mean: 0.5, low: 0.0, high: 1.0, pairs: 0, tally: %{}}
-    else
-      StageLoop.result(
-        Enum.map(results, &elem(&1, 0)),
-        Enum.reduce(
-          Enum.map(results, &elem(&1, 1)),
-          %{},
-          &Map.merge(&2, &1, fn _, x, y -> x + y end)
-        )
-      )
-    end
+    DeckLoop.result(results)
   end
 
   defp same?(c, r, i, j),
     do: Enum.sort(c[i]) == Enum.sort(r[i]) and Enum.sort(c[j]) == Enum.sort(r[j])
+
+  defp r(x), do: Float.round(x * 1.0, 4)
 end

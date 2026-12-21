@@ -63,12 +63,32 @@ defmodule Doppelgang.Builder do
   @doc """
   `builder` with the settings of the archetype `pool` leans into (`Doppelgang.DeckNets.route/2`;
   a top share under `DeckNets.min_share/0` is none, and the shared settings stay), without its
-  `deck_nets`. A builder without per-deck builders is returned as it is.
+  `deck_nets`, and with the archetype's own student and deck value network where it has them.
+  A builder without per-deck builders is returned as it is.
   """
   def specialise(%{deck_nets: nets} = builder, pool) do
-    own = Doppelgang.DeckNets.params_for(nets, Enum.map(pool, & &1.name))
+    own = Doppelgang.DeckNets.entry_for(nets, Enum.map(pool, & &1.name))
     builder = Map.delete(builder, :deck_nets)
-    if own, do: %{builder | params: Keyword.merge(builder.params, own)}, else: builder
+
+    if own do
+      params = Keyword.merge(builder.params, own.params)
+      student = Map.get(own, :student) || builder.student
+
+      # An own student with no weight (the shared builder had none) counts at the default.
+      params =
+        if Map.get(own, :student) && (params[:net_weight] || 0) <= 0,
+          do: Keyword.put(params, :net_weight, 0.5),
+          else: params
+
+      %{
+        builder
+        | params: params,
+          student: student,
+          value: Map.get(own, :deck_value) || builder.value
+      }
+    else
+      builder
+    end
   end
 
   def specialise(builder, _pool), do: builder

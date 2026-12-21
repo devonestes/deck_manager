@@ -108,32 +108,65 @@ defmodule Doppelgang.Drafter do
     end)
   end
 
+  @own_only_weight 0.5
+
+  @doc """
+  The `[net_scores: %{name => score}, net_weight: weight]` options of `Doppelgang.Draft.pick/6`
+  for `pack`, held with `pool` (newest first): the shared pick network's scores (`net`, scaled by
+  `weight`) blended with the pick networks of the types the seat is heading for (`own`, `[{network,
+  p}]` as `Doppelgang.DeckNets.draft_view/4` gives it) as `(1 - sum p) * shared + sum p_i * own_i`.
+  With no shared network the own ones count alone, at a weight that grows with `sum p`. `[]` when
+  there is nothing to add; `own` is empty when no type counts, so nothing is scored twice.
+  """
+  def net_blend(net, own, weight, pack, pool, pack_size) do
+    shared = if net != nil and (weight || 0.0) > 0, do: net_scores(net, pack, pool, pack_size)
+    mine = for {model, p} <- own || [], do: {net_scores(model, pack, pool, pack_size), p}
+    sum = mine |> Enum.map(&elem(&1, 1)) |> Enum.sum() |> min(1.0)
+
+    own_scores =
+      case mine do
+        [] ->
+          nil
+
+        _ ->
+          mine
+          |> Enum.map(fn {scores, p} -> Enum.map(scores, &(&1 * p)) end)
+          |> Enum.zip_with(&Enum.sum/1)
+      end
+
+    {scores, weight} =
+      case {shared, own_scores} do
+        {nil, nil} -> {nil, nil}
+        {shared, nil} -> {shared, weight}
+        {nil, own} -> {own, @own_only_weight * sum}
+        {shared, own} -> {Enum.zip_with(shared, own, &((1 - sum) * &1 + &2)), weight}
+      end
+
+    if scores == nil,
+      do: [],
+      else: [
+        net_scores: pack |> Enum.zip(scores) |> Map.new(fn {c, s} -> {c.name, s} end),
+        net_weight: weight
+      ]
+  end
+
+  defp net_scores(model, pack, pool, pack_size) do
+    taken = length(pool)
+
+    Doppelgang.PickModel.scores(
+      model,
+      pack,
+      pool,
+      min(div(taken, pack_size), 2),
+      rem(taken, pack_size)
+    )
+  end
+
   @doc "The card the heuristic `drafter` takes from `pack` for a bot holding `pool` (newest first)."
   def pick(%{kind: :heuristic, params: params, net: net} = drafter, pack, pool, ctx, read, rng) do
-    {params, lean} = deck_params(drafter, params, pool)
+    {params, lean, own} = deck_params(drafter, params, pool, pack, ctx.pack_size)
     lean_opt = if Doppelgang.ArchetypeLean.active?(lean), do: [lean: lean], else: []
-    weight = Keyword.get(params, :net_weight, 0.0)
-
-    blend =
-      if net != nil and weight > 0 do
-        taken = length(pool)
-
-        scores =
-          Doppelgang.PickModel.scores(
-            net,
-            pack,
-            pool,
-            min(div(taken, ctx.pack_size), 2),
-            rem(taken, ctx.pack_size)
-          )
-
-        [
-          net_scores: pack |> Enum.zip(scores) |> Map.new(fn {c, s} -> {c.name, s} end),
-          net_weight: weight
-        ]
-      else
-        []
-      end
+    blend = net_blend(net, own, Keyword.get(params, :net_weight, 0.0), pack, pool, ctx.pack_size)
 
     opts =
       [
@@ -148,25 +181,27 @@ defmodule Doppelgang.Drafter do
     Doppelgang.Draft.pick(pack, pool, ctx.values, params[:noise], rng, opts)
   end
 
-  # The drafter's params and lean for a pool: moved towards its archetype's by the per-deck nets.
-  defp deck_params(drafter, params, pool) do
+  # The drafter's params, lean and own pick networks for a pool: moved towards its types' by the
+  # per-deck nets. The table keeps no state between picks, so the router sees only this pack.
+  defp deck_params(drafter, params, pool, pack, pack_size) do
     lean = Map.get(drafter, :lean)
 
     case Map.get(drafter, :deck_nets) do
       nil ->
-        {params, lean}
+        {params, lean, []}
 
       nets ->
         keys = [:commitment, :signals, :overlap, :signal_fade, :lane_shift]
 
-        seat =
-          Doppelgang.DeckNets.draft_style(
+        {seat, own} =
+          Doppelgang.DeckNets.draft_view(
             nets,
             %{style: Keyword.take(params, keys), noise: params[:noise], lean: lean},
-            Enum.map(pool, & &1.name)
+            Enum.map(pool, & &1.name),
+            Doppelgang.DeckNets.router_see(nets, nil, pack, 3 * pack_size)
           )
 
-        {Keyword.merge(params, seat.style ++ [noise: seat.noise]), seat.lean}
+        {Keyword.merge(params, seat.style ++ [noise: seat.noise]), seat.lean, own}
     end
   end
 

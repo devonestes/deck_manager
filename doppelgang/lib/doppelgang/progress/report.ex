@@ -524,13 +524,25 @@ defmodule Doppelgang.Progress.Report do
             (Map.keys(play) ++ Map.keys(draft) ++ Map.keys(build)) |> Enum.uniq() |> Enum.sort()
 
           g = fn m, l ->
-            if e = m[l], do: "gen #{e.gen}, #{length(e.promotions)} promotions", else: "-"
+            if e = m[l] do
+              own = Map.get(e, :own, [])
+
+              "gen #{e.gen}, #{length(e.promotions)} promotions, " <>
+                if(own == [], do: "shared nets", else: "own #{Enum.join(own, "+")}")
+            else
+              "-"
+            end
           end
 
           rows =
             for l <- labels do
               parent = (play[l] || draft[l] || build[l])[:parent]
               "| #{l} | #{g.(play, l)} | #{g.(draft, l)} | #{g.(build, l)} | #{parent || "-"} |"
+            end
+
+          practice =
+            for l <- labels, e = draft[l] || build[l] || play[l], Map.get(e, :practice) do
+              "- #{l}: #{e.practice}"
             end
 
           promos =
@@ -544,11 +556,30 @@ defmodule Doppelgang.Progress.Report do
           "As of cycle #{c.cycle}. Generation 0 is the shared champion at the time the archetype's net was started; a net is promoted only on evidence.\n\n" <>
             "| archetype | play net | drafter | builder | started from |\n|---|---|---|---|---|\n" <>
             Enum.join(rows, "\n") <>
-            "\n\nPromotions:\n\n" <>
+            "\n\nPractice data kept per archetype (pools reached by focused drafting against normal drafting):\n\n" <>
+            if(practice == [], do: "None yet.\n", else: Enum.join(practice, "\n") <> "\n") <>
+            "\nPromotions:\n\n" <>
             if(promos == [], do: "None yet.\n", else: Enum.join(promos, "\n") <> "\n")
       end
 
-    "## Per-deck networks\n\n" <> body
+    "## Per-deck networks\n\n" <> body <> "\n" <> router_section(cycles)
+  end
+
+  defp router_section(cycles) do
+    rows =
+      for c <- cycles, m <- Map.get(c, :router, []) || [], m.cycle == c.cycle and c.cycle > 0 do
+        pk = fn p -> m.picks[p] end
+
+        cell = fn p ->
+          "#{round(pk.(p).confidence * 100)}% / #{round(pk.(p).accuracy * 100)}%"
+        end
+
+        "| c#{m.cycle} | #{if m.log_loss, do: Float.round(m.log_loss * 1.0, 3), else: "-"} | #{cell.(5)} | #{cell.(10)} | #{cell.(20)} | #{m.meaningful_types} of #{m.k} | #{round(m.none_share * 100)}% |"
+      end
+
+    "## Draft router\n\nMeasured each draft turn on normal pods (held-out pods for the loss and the picks). A collapse onto a few decks shows as few types with a meaningful share of the decks.\n\n" <>
+      "| cycle | held-out log loss | pick 5 (sure / right) | pick 10 | pick 20 | types with a meaningful share | decks of no type |\n|---|---|---|---|---|---|---|\n" <>
+      if(rows == [], do: "| - | - | - | - | - | - | - |\n", else: Enum.join(rows, "\n") <> "\n")
   end
 
   defp kind_name({:prev, stage}), do: "prev-#{stage}"

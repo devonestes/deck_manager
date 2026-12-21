@@ -71,6 +71,8 @@ defmodule Doppelgang.DeckLoopsTest do
   defp tiny,
     do: [
       min_decks: 4,
+      types: [1],
+      practice_pods: 2,
       variants: 1,
       screen_pairs: 2,
       batch: 2,
@@ -175,18 +177,28 @@ defmodule Doppelgang.DeckLoopsTest do
       assert r.pairs == 2
     end
 
-    test "too few decks, or no champion, leave the shared champion alone", ctx do
+    test "a type with no decks is topped up from focused drafts and gets a net of its own", ctx do
       play = play_dir(ctx)
+      champion = Path.join(play, "champion")
       clock = clock()
 
-      few =
+      # Archetype 2 has no deck on the test bed.
+      result =
         DeckPlayLoop.run(
-          Keyword.put(tiny(), :min_decks, 50) ++
-            [env: :fdn, dir: play, clock: clock, until: clock.() + 12]
+          Keyword.merge(tiny(), types: [2], min_decks: 3, practice_pods: 4) ++
+            [env: :fdn, dir: play, clock: clock, until: clock.() + 10, cycle_dir: ctx.dir]
         )
 
-      assert few.archetypes == []
+      assert [%{id: id, decks: decks, practice: line}] = result.archetypes
+      assert is_binary(line)
+      entry = DeckNets.entry(DeckNets.dir(champion), id)
+      assert entry.value
+      data = Doppelgang.Practice.load(ctx.dir, id)
+      assert data.stats.pods >= 1
+      assert decks == length(Doppelgang.Practice.decks(data))
+    end
 
+    test "without a champion nothing is done", ctx do
       empty = Path.join(ctx.dir, "empty")
       File.mkdir_p!(empty)
 
@@ -210,7 +222,9 @@ defmodule Doppelgang.DeckLoopsTest do
           clock: clock,
           until: clock.() + 10,
           cycle_dir: ctx.dir,
-          min_share: 0.08,
+          types: [1],
+          practice_pods: 2,
+          router_pods: 2,
           batch: 2,
           cap: 2,
           confirm_pairs: 2,
@@ -243,10 +257,12 @@ defmodule Doppelgang.DeckLoopsTest do
             env: :fdn,
             dir: draft,
             clock: clock,
-            until: clock.() + 6,
+            until: clock.() + 10,
             cycle: cycle,
             cycle_dir: ctx.dir,
-            min_share: 0.08,
+            types: [1],
+            practice_pods: 2,
+            router_pods: 2,
             batch: 2,
             cap: 2,
             min_slice: 0,
@@ -254,7 +270,7 @@ defmodule Doppelgang.DeckLoopsTest do
             say: &send(me, {:said, cycle, &1})
           )
 
-          said(cycle) |> Enum.filter(&(&1 =~ ": not promoted (")) |> Enum.uniq()
+          said(cycle) |> Enum.filter(&(&1 =~ ": not promoted (params")) |> Enum.uniq()
         end
 
       assert [[_ | _] = one, [_ | _] = two] = tried
@@ -263,8 +279,9 @@ defmodule Doppelgang.DeckLoopsTest do
       [%{id: id}] = DeckNets.summary(Path.join(draft, "champion"))
       meta = DeckNets.meta(DeckNets.dir(Path.join(draft, "champion")), id)
       assert meta.last_cycle == 2
-      assert meta.attempt == length(one) + length(two)
-      assert map_size(meta.tried) == meta.attempt
+      # One attempt a cycle went to practice (whose pods are numbered by it too).
+      assert meta.attempt >= length(one) + length(two) + 2
+      assert map_size(meta.tried) == length(one) + length(two)
     end
 
     test "an archetype whose time was used up by the others keeps its place in the queue", ctx do
@@ -273,7 +290,8 @@ defmodule Doppelgang.DeckLoopsTest do
       {:ok, ticks} = Agent.start_link(fn -> 0 end)
 
       # The clock reads 0 while the time is shared out, then far past everyone's slice.
-      clock = fn -> if Agent.get_and_update(ticks, &{&1, &1 + 1}) < 1, do: 0, else: 1000 end
+      clock = fn -> Agent.get(ticks, & &1) end
+      say = fn text -> if text =~ "per-deck draft:", do: Agent.update(ticks, fn _ -> 1000 end) end
 
       result =
         DeckDraftLoop.run(
@@ -283,10 +301,12 @@ defmodule Doppelgang.DeckLoopsTest do
           until: 100,
           cycle: 1,
           cycle_dir: ctx.dir,
-          min_share: 0.08,
+          types: [1],
+          practice_pods: 2,
+          router_pods: 2,
           min_slice: 0,
           workers: 2,
-          say: &__MODULE__.quiet/1
+          say: say
         )
 
       assert [%{id: id, attempts: 0}] = result.archetypes
@@ -358,7 +378,9 @@ defmodule Doppelgang.DeckLoopsTest do
           clock: clock,
           until: clock.() + 10,
           cycle_dir: ctx.dir,
-          min_share: 0.08,
+          types: [1],
+          practice_pods: 2,
+          router_pods: 2,
           batch: 2,
           cap: 2,
           confirm_pairs: 2,

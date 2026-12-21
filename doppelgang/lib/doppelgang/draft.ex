@@ -114,7 +114,8 @@ defmodule Doppelgang.Draft do
            noise: Map.get(own, :noise, Keyword.get(opts, :noise, 0.25)),
            net_weight: Map.get(own, :net_weight),
            lean: Map.get(own, :lean),
-           deck_nets: Map.get(own, :deck_nets)
+           deck_nets: Map.get(own, :deck_nets),
+           cards_total: rounds * pack_size
          }}
       end)
 
@@ -255,17 +256,22 @@ defmodule Doppelgang.Draft do
 
           seat_style = styles[seat]
 
-          %{style: style, noise: noise, net_weight: weight, lean: lean} =
+          {rstate, {%{style: style, noise: noise, net_weight: weight, lean: lean}, own}} =
             case seat_style.deck_nets do
               nil ->
-                seat_style
+                {nil, {seat_style, []}}
 
               nets ->
-                Doppelgang.DeckNets.draft_style(
-                  nets,
-                  seat_style,
-                  Enum.map(pools[seat], & &1.name)
-                )
+                rs =
+                  Doppelgang.DeckNets.router_see(nets, states[seat], pack, seat_style.cards_total)
+
+                {rs,
+                 Doppelgang.DeckNets.draft_view(
+                   nets,
+                   seat_style,
+                   Enum.map(pools[seat], & &1.name),
+                   rs
+                 )}
             end
 
           opts =
@@ -279,18 +285,14 @@ defmodule Doppelgang.Draft do
 
           {card, state, rng} =
             case {systems[seat], networks[seat], weight} do
-              {nil, nil, _} ->
-                {card, rng} = pick(pack, pools[seat], values[seat], noise, rng, opts)
-                {card, nil, rng}
-
-              {nil, net, nil} ->
+              {nil, net, nil} when net != nil ->
                 {card, rng} = PickModel.pick(net, pack, pools[seat], pack_size, noise, rng)
-                {card, nil, rng}
+                {card, rstate, rng}
 
               {nil, net, w} ->
-                blend = net_scores(net, pack, pools[seat], pack_size, w)
+                blend = Doppelgang.Drafter.net_blend(net, own, w, pack, pools[seat], pack_size)
                 {card, rng} = pick(pack, pools[seat], values[seat], noise, rng, opts ++ blend)
-                {card, nil, rng}
+                {card, rstate, rng}
 
               {system, _, _} ->
                 {card, state, rng, _} =
@@ -314,19 +316,6 @@ defmodule Doppelgang.Draft do
         rng
       )
     end
-  end
-
-  # The network's scores of a pack, as the `:net_scores` option of `pick/6`.
-  defp net_scores(net, pack, pool, pack_size, weight) do
-    taken = length(pool)
-
-    scores =
-      PickModel.scores(net, pack, pool, min(div(taken, pack_size), 2), rem(taken, pack_size))
-
-    [
-      net_scores: pack |> Enum.zip(scores) |> Map.new(fn {c, s} -> {c.name, s} end),
-      net_weight: weight
-    ]
   end
 
   defp forced_card(forced, seat, pool, pack) do
