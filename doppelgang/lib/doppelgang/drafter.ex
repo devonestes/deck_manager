@@ -162,9 +162,13 @@ defmodule Doppelgang.Drafter do
     )
   end
 
-  @doc "The card the heuristic `drafter` takes from `pack` for a bot holding `pool` (newest first)."
+  @doc """
+  The card the heuristic `drafter` takes from `pack` for a bot holding `pool` (newest first).
+  `ctx`: `values`, `pack_size` and `seen`, the names of the packs the seat looked at before this one,
+  oldest first (which the draft router reads lanes from; none when left out).
+  """
   def pick(%{kind: :heuristic, params: params, net: net} = drafter, pack, pool, ctx, read, rng) do
-    {params, lean, own} = deck_params(drafter, params, pool, pack, ctx.pack_size)
+    {params, lean, own} = deck_params(drafter, params, pool, pack, ctx)
     lean_opt = if Doppelgang.ArchetypeLean.active?(lean), do: [lean: lean], else: []
     blend = net_blend(net, own, Keyword.get(params, :net_weight, 0.0), pack, pool, ctx.pack_size)
 
@@ -182,8 +186,8 @@ defmodule Doppelgang.Drafter do
   end
 
   # The drafter's params, lean and own pick networks for a pool: moved towards its types' by the
-  # per-deck nets. The table keeps no state between picks, so the router sees only this pack.
-  defp deck_params(drafter, params, pool, pack, pack_size) do
+  # per-deck nets. `seen` are the packs the seat looked at before this one, for the router.
+  defp deck_params(drafter, params, pool, pack, ctx) do
     lean = Map.get(drafter, :lean)
 
     case Map.get(drafter, :deck_nets) do
@@ -193,12 +197,17 @@ defmodule Doppelgang.Drafter do
       nets ->
         keys = [:commitment, :signals, :overlap, :signal_fade, :lane_shift]
 
+        rstate =
+          Enum.reduce(Map.get(ctx, :seen, []) ++ [pack], nil, fn p, state ->
+            Doppelgang.DeckNets.router_see(nets, state, p, 3 * ctx.pack_size)
+          end)
+
         {seat, own} =
           Doppelgang.DeckNets.draft_view(
             nets,
             %{style: Keyword.take(params, keys), noise: params[:noise], lean: lean},
             Enum.map(pool, & &1.name),
-            Doppelgang.DeckNets.router_see(nets, nil, pack, 3 * pack_size)
+            rstate
           )
 
         {Keyword.merge(params, seat.style ++ [noise: seat.noise]), seat.lean, own}

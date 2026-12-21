@@ -114,7 +114,13 @@ defmodule Doppelgang.DeckNets do
       nil ->
         index = read(Path.join(base, "index.etf"))
         entries = for id <- Map.values(index.ids), e = entry(base, id), into: %{}, do: {id, e}
-        loaded = index |> Map.put(:entries, entries) |> Map.put(:router, router(base))
+
+        loaded =
+          index
+          |> Map.update!(:table, &Doppelgang.DraftRouter.prepare/1)
+          |> Map.put(:entries, entries)
+          |> Map.put(:router, router(base))
+
         :persistent_term.put(key, loaded)
         loaded
 
@@ -171,24 +177,21 @@ defmodule Doppelgang.DeckNets do
     end
   end
 
-  @doc false
-  def prepare_router(table), do: Doppelgang.DraftRouter.prepare(table)
-
   @doc """
   The router state of a seat (`Doppelgang.DraftRouter.new_state/2`, made when `state` is nil)
-  after it looks at `pack` (cards): call once per pack, before the pick.
+  after it looks at `pack` (cards or their names): call once per pack, before the pick.
   """
   def router_see(nets, state, pack, cards_total) do
     nets = get(nets)
 
     state =
       state ||
-        Doppelgang.DraftRouter.new_state(Doppelgang.DraftRouter.prepare(nets.table),
+        Doppelgang.DraftRouter.new_state(nets.table,
           cards_total: cards_total,
           colours: type_colours(nets.table)
         )
 
-    Doppelgang.DraftRouter.see(state, Enum.map(pack, & &1.name))
+    Doppelgang.DraftRouter.see(state, pack)
   end
 
   @doc "Forgets what was cached for the nets in `base` (call after writing there)."

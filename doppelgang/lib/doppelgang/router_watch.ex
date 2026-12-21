@@ -5,15 +5,18 @@ defmodule Doppelgang.RouterWatch do
   and keeps the numbers per cycle in `<cycle_dir>/decknets/router_watch.etf` (`record/3`),
   which `Doppelgang.Progress` shows in progress.md.
 
-  Measured on held-out pods (a fifth, chosen by pod): the log loss of the chance the router gave
-  the type of the deck the seat ended with (or "unclear" for none), the mean confidence (the top
-  type's chance) and the accuracy of the top type at picks 5, 10 and 20; and over all the pods,
-  how many types got a meaningful share (at least half the even share) of the decks.
+  Measured on the newest quarter of the pods, which `Doppelgang.DraftRouter.fine_tune/3` holds
+  out: the log loss, and at picks 5, 10 and 20 the top type's mean chance (`confidence`), how
+  often it is the finished deck's (`accuracy`), and how much of the pick went to the finished
+  deck's own networks and to other types' (`right`, `wrong`; the rest is the shared drafter's).
+  Over all the pods: how many types got a meaningful share (at least half the even share) of
+  the decks.
   """
 
   alias Doppelgang.{DeckNets, DraftRouter}
 
   @picks [5, 10, 20]
+  @no_pick %{n: 0, confidence: 0.0, accuracy: 0.0}
 
   @doc """
   `seats` is `[%{pod:, packs: [[names]], picks: [names], deck: names}]` from normal pods; `table` the
@@ -22,7 +25,7 @@ defmodule Doppelgang.RouterWatch do
   def measure(router, table, seats, opts \\ []) do
     k = table.k
     cards_total = Keyword.get(opts, :cards_total, 45)
-    colours = DeckNets.type_colours(table)
+    table = DraftRouter.prepare(table)
     labelled = for s <- seats, do: Map.put(s, :label, label(table, s.deck))
 
     counts = labelled |> Enum.map(& &1.label) |> Enum.frequencies()
@@ -30,25 +33,34 @@ defmodule Doppelgang.RouterWatch do
     shares = for i <- 0..(k - 1), do: Map.get(counts, i, 0) / total
     meaningful = Enum.count(shares, &(&1 >= 0.5 / max(k, 1)))
 
-    held = Enum.filter(labelled, &(rem(:erlang.phash2(&1.pod), 5) == 0))
+    pods = labelled |> Enum.map(& &1.pod) |> Enum.uniq() |> Enum.sort()
+    held_pods = Enum.take(pods, -max(div(length(pods), 4), 1))
+    held = Enum.filter(labelled, &(&1.pod in held_pods))
 
     rows =
-      for s <- held, row <- replay(router, table, s, cards_total, colours), do: row
+      Enum.flat_map(
+        held,
+        &DraftRouter.rows(table, &1.packs, &1.picks, &1.deck, cards_total: cards_total)
+      )
 
-    loss =
-      if rows == [], do: nil, else: Enum.sum(Enum.map(rows, & &1.loss)) / length(rows)
+    scored =
+      if rows == [], do: %{logloss: nil, by_pick: %{}}, else: DraftRouter.evaluate(router, rows)
+
+    control = Enum.map(held, &control(router, table, &1, cards_total))
 
     by_pick =
       Map.new(@picks, fn p ->
-        rs = Enum.filter(rows, &(&1.pool == p))
-        n = max(length(rs), 1)
+        shares = for c <- control, s = c[p], do: s
+        n = max(length(shares), 1)
 
         {p,
-         %{
-           n: length(rs),
-           confidence: Enum.sum(Enum.map(rs, & &1.top)) / n,
-           accuracy: Enum.count(rs, & &1.ok) / n
-         }}
+         scored.by_pick
+         |> Map.get(p, @no_pick)
+         |> Map.take([:n, :confidence, :accuracy])
+         |> Map.merge(%{
+           right: Enum.sum(Enum.map(shares, &elem(&1, 0))) / n,
+           wrong: Enum.sum(Enum.map(shares, &elem(&1, 1))) / n
+         })}
       end)
 
     %{
@@ -56,7 +68,7 @@ defmodule Doppelgang.RouterWatch do
       seats: length(labelled),
       held_seats: length(held),
       held_picks: length(rows),
-      log_loss: loss,
+      log_loss: scored.logloss,
       picks: by_pick,
       type_shares: shares,
       none_share: Map.get(counts, k, 0) / total,
@@ -64,27 +76,27 @@ defmodule Doppelgang.RouterWatch do
     }
   end
 
-  defp replay(router, table, s, cards_total, colours) do
-    state0 = DraftRouter.new_state(table, cards_total: cards_total, colours: colours)
-    k = table.k
-
-    {rows, _} =
+  # `%{pick => {own networks of the finished deck's type, of other types}}`, the shares of the pick.
+  defp control(router, table, s, cards_total) do
+    {shares, _} =
       s.packs
       |> Enum.zip(s.picks)
-      |> Enum.with_index()
-      |> Enum.map_reduce({state0, []}, fn {{pack, pick}, i}, {state, pool} ->
-        state = DraftRouter.see(state, pack)
-        %{types: ps, unclear: u} = DraftRouter.probabilities(router, state, pool)
-        p = if s.label == k, do: u, else: Enum.at(ps, s.label)
-        top = Enum.max(ps)
-        guess = ps |> Enum.with_index() |> Enum.max() |> elem(1)
-        guess = if u > top, do: k, else: guess
+      |> Enum.with_index(1)
+      |> Enum.map_reduce({DraftRouter.new_state(table, cards_total: cards_total), []}, fn
+        {{pack, pick}, i}, {state, pool} ->
+          state = DraftRouter.see(state, pack)
 
-        {%{pool: i, loss: -:math.log(max(p, 1.0e-6)), top: top, ok: guess == s.label},
-         {state, [pick | pool]}}
+          share =
+            if i in @picks do
+              %{types: ws} = DraftRouter.weights(router, state, pool)
+              right = if s.label == table.k, do: 0.0, else: Enum.at(ws, s.label)
+              {right, Enum.sum(ws) - right}
+            end
+
+          {{i, share}, {state, [pick | pool]}}
       end)
 
-    rows
+    Map.new(shares)
   end
 
   # The type index of a deck, or `k` for none.
@@ -119,9 +131,11 @@ defmodule Doppelgang.RouterWatch do
     pct = fn x -> "#{round(x * 100)}%" end
 
     picks =
-      Enum.map_join([5, 10, 20], ", ", fn p ->
+      Enum.map_join(@picks, ", ", fn p ->
         s = m.picks[p]
-        "pick #{p}: #{pct.(s.confidence)} sure, #{pct.(s.accuracy)} right (#{s.n})"
+
+        "pick #{p}: #{pct.(s.confidence)} sure, #{pct.(s.accuracy)} right, control " <>
+          "#{pct.(s.right)} to the right deck and #{pct.(s.wrong)} to others (#{s.n})"
       end)
 
     "router held-out log loss #{f.(m.log_loss)} over #{m.held_picks} picks; #{picks}; " <>

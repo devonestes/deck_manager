@@ -147,7 +147,6 @@ defmodule Doppelgang.DeckDraftLoop do
     next = read_counter(counter)
     drafter = drafter(env, entries)
     base_seed = 5_000_000 + next
-    colours = DeckNets.type_colours(table)
     cards_total = 3 * env.ctx.pack_size
 
     pods =
@@ -194,21 +193,17 @@ defmodule Doppelgang.DeckDraftLoop do
         cfg.say.("  router: no normal pods in the time, kept as it was")
         start
       else
+        # A list of pods, oldest first: `fine_tune/3` holds out the last quarter, the pods
+        # `RouterWatch` then measures on.
         rows_by_pod =
-          seats
-          |> Enum.group_by(& &1.pod)
-          |> Map.new(fn {pod, ss} ->
-            {pod,
-             Enum.flat_map(ss, fn s ->
-               DraftRouter.rows(table, s.packs, s.picks, s.deck,
-                 cards_total: cards_total,
-                 colours: colours,
-                 pack_size: env.ctx.pack_size
-               )
-             end)}
-          end)
+          for {_pod, ss} <- seats |> Enum.group_by(& &1.pod) |> Enum.sort(),
+              do:
+                Enum.flat_map(
+                  ss,
+                  &DraftRouter.rows(table, &1.packs, &1.picks, &1.deck, cards_total: cards_total)
+                )
 
-        {tuned, report} = DraftRouter.fine_tune(start, rows_by_pod, env: cfg.env, seed: next)
+        {tuned, report} = DraftRouter.fine_tune(start, rows_by_pod, seed: next)
         if report, do: cfg.say.("  router fine-tune: #{inspect(report, limit: 12)}")
         if tuned, do: DeckNets.put_router(env.base, tuned)
         tuned
@@ -235,7 +230,7 @@ defmodule Doppelgang.DeckDraftLoop do
 
   defp nets(env, entries),
     do: %{
-      table: env.index.table,
+      table: DraftRouter.prepare(env.index.table),
       ids: env.index.ids,
       labels: env.index.labels,
       entries: entries,

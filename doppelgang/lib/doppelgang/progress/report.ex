@@ -571,14 +571,17 @@ defmodule Doppelgang.Progress.Report do
         pk = fn p -> m.picks[p] end
 
         cell = fn p ->
-          "#{round(pk.(p).confidence * 100)}% / #{round(pk.(p).accuracy * 100)}%"
+          s = pk.(p)
+
+          "#{round(s.confidence * 100)}% / #{round(s.accuracy * 100)}% / " <>
+            "#{round(Map.get(s, :right, 0.0) * 100)}% / #{round(Map.get(s, :wrong, 0.0) * 100)}%"
         end
 
         "| c#{m.cycle} | #{if m.log_loss, do: Float.round(m.log_loss * 1.0, 3), else: "-"} | #{cell.(5)} | #{cell.(10)} | #{cell.(20)} | #{m.meaningful_types} of #{m.k} | #{round(m.none_share * 100)}% |"
       end
 
     "## Draft router\n\nMeasured each draft turn on normal pods (held-out pods for the loss and the picks). A collapse onto a few decks shows as few types with a meaningful share of the decks.\n\n" <>
-      "| cycle | held-out log loss | pick 5 (sure / right) | pick 10 | pick 20 | types with a meaningful share | decks of no type |\n|---|---|---|---|---|---|---|\n" <>
+      "| cycle | held-out log loss | pick 5 (sure / right / control to the right deck / to others) | pick 10 | pick 20 | types with a meaningful share | decks of no type |\n|---|---|---|---|---|---|---|\n" <>
       if(rows == [], do: "| - | - | - | - | - | - | - |\n", else: Enum.join(rows, "\n") <> "\n")
   end
 

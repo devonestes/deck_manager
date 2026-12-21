@@ -340,4 +340,68 @@ defmodule Doppelgang.OwnNetsTest do
       assert {false, [{3, "d"}]} = fresh.(10, 3)
     end
   end
+
+  describe "the learned router at the table" do
+    # What the draft turn does with it: normal pods, rows in pod order, fine-tuning, measuring.
+    test "drafts with it give rows it can be tuned and measured on", ctx do
+      router = DraftRouter.load(:no_such_environment)
+      assert router != nil
+
+      nets = Map.put(nets(ctx, %{"mine" => entry()}), :router, router)
+      values = Environment.values(:fdn, ctx.cards)
+
+      seats =
+        for pod <- 1..4,
+            {picks, packs} <- [draft(ctx, nets, values, pod)] do
+          %{pod: pod, packs: packs, picks: picks, deck: picks}
+        end
+
+      rows = for s <- seats, do: DraftRouter.rows(ctx.table, s.packs, s.picks, s.deck, [])
+      assert Enum.all?(rows, &(length(&1) == 42))
+
+      {tuned, report} = DraftRouter.fine_tune(router, rows, min_rows: 40, seed: 3)
+      assert tuned != nil and is_number(report.old_logloss) and is_number(report.new_logloss)
+
+      watch = Doppelgang.RouterWatch.measure(tuned, ctx.table, seats, cards_total: 42)
+      assert is_number(watch.log_loss)
+
+      for {_, p} <- watch.picks do
+        assert p.n > 0
+        assert p.right >= 0 and p.wrong >= 0 and p.right + p.wrong <= 1.0001
+      end
+
+      assert Doppelgang.RouterWatch.describe(watch) =~ "control"
+    end
+
+    test "a table that passes on the packs seen gets the same router state as a draft", ctx do
+      nets = Map.put(nets(ctx, %{"mine" => entry()}), :router, DraftRouter.load(:none))
+      deck = hd(ctx.decks).cards |> Enum.filter(&Card.card?/1)
+      packs = for p <- Enum.chunk_every(Enum.take(ctx.names, 60), 12), do: p
+      cards = Enum.map(packs, fn p -> Enum.map(p, &Card.get/1) end)
+
+      a = Enum.reduce(packs, nil, &DeckNets.router_see(nets, &2, &1, 42))
+      b = Enum.reduce(cards, nil, &DeckNets.router_see(nets, &2, &1, 42))
+      assert a == b
+      assert DeckNets.type_weights(nets, deck, a) == DeckNets.type_weights(nets, deck, b)
+    end
+  end
+
+  # One seat taking cards with the drafter as the web table does: `{picks, packs}` of names.
+  defp draft(_ctx, nets, values, seed) do
+    drafter = Drafter.with_deck_nets(Drafter.heuristic(), nets)
+    rng = :rand.seed_s(:exsss, {seed, 1, 2})
+    {set, _} = Doppelgang.CardSet.packs(Environment.source(:fdn), 42, rng)
+
+    {pool, seen, _} =
+      set
+      |> Enum.with_index()
+      |> Enum.reduce({[], [], rng}, fn {pack, i}, {pool, seen, rng} ->
+        pack = Enum.take(pack, 14 - rem(i, 14))
+        c = %{values: values, pack_size: 14, seen: seen}
+        {card, rng} = Drafter.pick(drafter, pack, pool, c, %{}, rng)
+        {[card | pool], seen ++ [Enum.map(pack, & &1.name)], rng}
+      end)
+
+    {pool |> Enum.reverse() |> Enum.map(& &1.name), seen}
+  end
 end

@@ -29,6 +29,7 @@ defmodule DoppelgangWeb.DraftSession do
     :rest,
     :seed,
     selectors: %{},
+    seen: %{},
     cube: :pauper,
     pack_size: 15
   ]
@@ -121,7 +122,10 @@ defmodule DoppelgangWeb.DraftSession do
 
   defp bot_pick(s, seat, pack, %{kind: :heuristic} = drafter) do
     read = Draft.read(s.reads[seat], pack, s.values, s.shares, s.pack_size)
-    ctx = %{values: s.values, pack_size: s.pack_size}
+    # `Map.get`: a draft saved before there was a `seen` has none.
+    all_seen = Map.get(s, :seen, %{})
+    seen = Map.get(all_seen, seat, [])
+    ctx = %{values: s.values, pack_size: s.pack_size, seen: seen}
     {card, rng} = Drafter.pick(drafter, pack, s.pools[seat], ctx, read, s.rng)
 
     {List.delete(pack, card),
@@ -130,7 +134,8 @@ defmodule DoppelgangWeb.DraftSession do
        | rng: rng,
          pools: Map.update!(s.pools, seat, &[card | &1]),
          reads: Map.put(s.reads, seat, read)
-     }}
+     }
+     |> Map.put(:seen, Map.put(all_seen, seat, seen ++ [Enum.map(pack, & &1.name)]))}
   end
 
   # A bot's pick with the archetype drafter: its state is kept without the pool's sum (a
