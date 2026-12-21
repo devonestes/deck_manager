@@ -2571,6 +2571,9 @@ defmodule Doppelgang.Oracle do
       {:ok, {:all_graveyard_cards, types}} ->
         Map.put(static, :per_card, {:all_graveyards, types})
 
+      {:ok, {:attached_to_subject, {:permanent, [subtypes: subtypes]}}} ->
+        Map.put(static, :per_attached, subtypes)
+
       {:ok, {:count, requirement}} ->
         Map.put(static, :per_permanent, per_permanent(requirement, text))
 
@@ -6855,6 +6858,11 @@ defmodule Doppelgang.Oracle do
       # 400.7: "it" after that is the new permanent (`:entered`).
       {:battlefield, {:ok, what, ctx}} when is_integer(what) ->
         emit(%{ctx | it: :entered}, {:return_to_battlefield, what})
+
+      # "Return any number of target Aura and/or Equipment cards from your graveyard to the
+      # battlefield attached to enchanted creature".
+      {:battlefield_attached, {:ok, what, ctx}} when is_integer(what) or elem(what, 0) == :each_from ->
+        emit(%{ctx | it: :entered}, {:return_to_battlefield_attached, what})
 
       # "Return all creature cards with mana value 2 or less from your graveyard to the
       # battlefield", "put all creature cards from all graveyards onto the battlefield

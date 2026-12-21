@@ -2264,6 +2264,26 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  defp return_from_graveyard(s, spell, id) do
+    p = spell.controller
+
+    owner =
+      Enum.find(s.order, fn q -> Enum.any?(State.player(s, q).graveyard, &(&1.id == id)) end)
+
+    {o, s} = State.move(s, owner, :graveyard, id, :battlefield)
+    o = %{o | controller: p}
+
+    s =
+      s
+      |> State.update_permanent(
+        o.id,
+        &%{&1 | controller: p, counters: State.entering_counters(s, o)}
+      )
+      |> State.event({:put_onto_battlefield, p, o.card.name, o.id})
+
+    {o, s}
+  end
+
   # Tapped and attacking (506.3: never declared, so "whenever this attacks" doesn't
   # trigger); unblocked, as blockers have been declared (509.1h).
   defp enter_attacking(s, id) do
@@ -2718,6 +2738,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:copy_spell, {:target, i}, _n}), do: i
   defp target_index({:copy_spell, _id, _n}), do: nil
   defp target_index({:return_to_battlefield, i}), do: i
+  defp target_index({:return_to_battlefield_attached, i}), do: i
   defp target_index({:rebound}), do: nil
   defp target_index({:echo, _cost}), do: :source
   defp target_index({:ninjutsu}), do: nil
@@ -4413,21 +4434,18 @@ defmodule Doppelgang.Resolution do
   # 0, 107.3).
   # From whichever graveyard it's in, under the control of the spell's or ability's
   # controller.
-  defp apply_effect(s, {:return_to_battlefield, _}, spell, {:card, id}) do
-    p = spell.controller
+  defp apply_effect(s, {:return_to_battlefield, _}, spell, {:card, id}),
+    do: s |> return_from_graveyard(spell, id) |> elem(1)
 
-    owner =
-      Enum.find(s.order, fn q -> Enum.any?(State.player(s, q).graveyard, &(&1.id == id)) end)
+  # The same, attached to what the ability's source (an Aura) is attached to.
+  defp apply_effect(s, {:return_to_battlefield_attached, _}, spell, {:card, id}) do
+    {o, s} = return_from_graveyard(s, spell, id)
 
-    {o, s} = State.move(s, owner, :graveyard, id, :battlefield)
-    o = %{o | controller: p}
+    host =
+      with %{attached_to: host} <- State.permanent(s, spell.ability.source),
+           do: host
 
-    s
-    |> State.update_permanent(
-      o.id,
-      &%{&1 | controller: p, counters: State.entering_counters(s, o)}
-    )
-    |> State.event({:put_onto_battlefield, p, o.card.name, o.id})
+    State.update_permanent(s, o.id, &%{&1 | attached_to: host})
   end
 
   # "Return all land cards from your graveyard to the battlefield tapped": at once.

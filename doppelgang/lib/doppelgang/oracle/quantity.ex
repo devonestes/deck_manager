@@ -439,6 +439,17 @@ defmodule Doppelgang.Oracle.Quantity do
       else: :error
   end
 
+  # "Aura and Equipment attached to it": what's attached to the permanent the ability is about.
+  defp counted(object, [{:word, "attached"}, {:word, "to"}, {:word, "it"} | rest]) do
+    case Object.requirement(object) do
+      {:ok, {:permanent, [subtypes: _]} = requirement} ->
+        {:ok, {:attached_to_subject, requirement}, rest}
+
+      _ ->
+        :error
+    end
+  end
+
   defp counted(object, [{:word, "on"}, {:word, "the"}, {:word, "battlefield"} | rest]),
     do: permanents(object, rest)
 

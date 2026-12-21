@@ -115,4 +115,48 @@ defmodule Doppelgang.OrnithoptersW3dTest do
 
     defp options_of_cast(s), do: Doppelgang.Casting.options(s, s.priority)
   end
+
+  describe "returning Auras and Equipment attached to the enchanted creature" do
+    defp in_graveyard(s, p, name) do
+      object = %Doppelgang.Object{
+        id: s.next_id,
+        card: Doppelgang.Card.get(name),
+        owner: p,
+        controller: p
+      }
+
+      s = State.update_player(s, p, &%{&1 | graveyard: [object | &1.graveyard]})
+      {object.id, %{s | next_id: s.next_id + 1}}
+    end
+
+    test "Mantle of the Ancients returns any number of them, and counts what's attached to the creature" do
+      {s, first, _} = start()
+      s = s |> lands(first, "Plains", 5)
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {gift, s} = in_graveyard(s, first, "Gift of Orzhova")
+      {pole, s} = in_graveyard(s, first, "Fishing Pole")
+      {mantle, s} = give(s, first, "Mantle of the Ancients")
+      s = s |> main(first) |> cast(mantle, [{:permanent, bears}]) |> resolve()
+      assert {:target, {:card, gift}} in options(s)
+      s = act!(s, {:target, {:card, gift}})
+      s = s |> act!({:target, {:card, pole}}) |> resolve()
+
+      attached =
+        for o <- s.battlefield, o.attached_to == bears, do: o.card.name
+
+      assert Enum.sort(attached) == ["Fishing Pole", "Gift of Orzhova", "Mantle of the Ancients"]
+      assert Doppelgang.Characteristics.power_toughness(s, State.permanent(s, bears)) == {6, 6}
+      assert graveyard(s, first) == []
+    end
+
+    test "with none chosen, only the Mantle counts" do
+      {s, first, _} = start()
+      s = s |> lands(first, "Plains", 5)
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {mantle, s} = give(s, first, "Mantle of the Ancients")
+      s = s |> main(first) |> cast(mantle, [{:permanent, bears}]) |> resolve()
+      s = if decision(s).kind == :target, do: act!(s, :done) |> resolve(), else: s
+      assert Doppelgang.Characteristics.power_toughness(s, State.permanent(s, bears)) == {3, 3}
+    end
+  end
 end

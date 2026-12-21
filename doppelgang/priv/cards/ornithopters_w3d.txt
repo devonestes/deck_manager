@@ -9,3 +9,9 @@ Enchantment
 You may look at the top card of your library any time.
 You may cast spells from the top of your library by sacrificing a nonland permanent in addition to paying their other costs.
 
+Mantle of the Ancients {3}{W}{W}
+Enchantment — Aura
+Enchant creature you control
+When this Aura enters, return any number of target Aura and/or Equipment cards from your graveyard to the battlefield attached to enchanted creature.
+Enchanted creature gets +1/+1 for each Aura and Equipment attached to it.
+
