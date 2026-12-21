@@ -124,6 +124,22 @@ defmodule Doppelgang.GraveyardEffectsTest do
       assert "Grizzly Bears" in names(s, first, :hand)
     end
 
+    test "a choice of one card from a big graveyard lists the cards, not every subset of them" do
+      {s, first, _, grapple} = ready("Grapple with the Past", [{"Forest", 2}], ["Lightning Bolt"])
+
+      {s, bears} =
+        Enum.reduce(1..30, {s, []}, fn _, {s, ids} ->
+          {id, s} = bury(s, first, "Grizzly Bears")
+          {s, [id | ids]}
+        end)
+
+      s = cast_and_resolve(s, grapple)
+      %{kind: :graveyard_take, options: options} = s |> act!(:yes) |> decision()
+      # Any one of them (the two milled Plains too): never 2^32 subsets.
+      assert length(options) == 30 + 2
+      assert {:take, [hd(bears)]} in options
+    end
+
     test "Grapple with the Past: may choose not to return a card" do
       {s, first, _, grapple} = ready("Grapple with the Past", [{"Forest", 2}], ["Lightning Bolt"])
       {_bears, s} = bury(s, first, "Grizzly Bears")

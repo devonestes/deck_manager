@@ -317,11 +317,7 @@ defmodule Doppelgang.Resolution do
     # them" (up to one), "any number of".
     {min, max} = take
 
-    options =
-      for subset <- subsets(matching),
-          length(subset) >= min,
-          max == :any or length(subset) <= max,
-          do: {:take, subset}
+    options = for subset <- selections(matching, min, max), do: {:take, subset}
 
     %Decision{player: p, kind: :dig, options: options, context: %{cards: cards}}
   end
@@ -442,11 +438,7 @@ defmodule Doppelgang.Resolution do
 
     min = min(min, length(cards))
 
-    options =
-      for subset <- subsets(Enum.map(cards, & &1.id)),
-          length(subset) >= min,
-          max == :any or length(subset) <= max,
-          do: {:take, subset}
+    options = for subset <- selections(Enum.map(cards, & &1.id), min, max), do: {:take, subset}
 
     %Decision{
       player: p,
@@ -5926,6 +5918,51 @@ defmodule Doppelgang.Resolution do
 
   defp subsets([]), do: [[]]
   defp subsets([x | rest]), do: for(s <- subsets(rest), t <- [s, [x | s]], do: t)
+
+  # Every way to take between `min` and `max` (or `:any`) of `ids`, fewest first. Listing them
+  # all grows as the binomial of the pool, so a big pool gets a bounded set instead: the
+  # smallest and the largest legal sizes, with every one of the smallest size and the first
+  # cards in order for the sizes between.
+  @max_selections 512
+  defp selections(ids, min, max) do
+    n = length(ids)
+    min = min(min, n)
+    max = if max == :any, do: n, else: min(max, n)
+
+    sizes = if min <= max, do: Enum.to_list(min..max//1), else: []
+
+    if selection_count(n, sizes, 0) <= @max_selections do
+      for size <- sizes, set <- combinations(ids, size), do: set
+    else
+      edge = Enum.uniq([min, max])
+
+      listed =
+        for size <- edge,
+            selection_count(n, [size], 0) <= @max_selections,
+            set <- combinations(ids, size),
+            do: set
+
+      prefixes = for size <- sizes, do: Enum.take(ids, size)
+      singles = if min <= 1 and max >= 1, do: Enum.map(ids, &[&1]), else: []
+      Enum.uniq(listed ++ singles ++ prefixes)
+    end
+  end
+
+  defp selection_count(_n, [], total), do: total
+
+  defp selection_count(_n, _sizes, total) when total > @max_selections, do: total
+
+  defp selection_count(n, [size | sizes], total),
+    do: selection_count(n, sizes, total + binomial(n, size))
+
+  defp binomial(n, k),
+    do: Enum.reduce(1..max(k, 1)//1, 1, fn i, acc -> div(acc * (n - k + i), i) end)
+
+  defp combinations(_ids, 0), do: [[]]
+  defp combinations([], _size), do: []
+
+  defp combinations([x | rest], size),
+    do: for(t <- combinations(rest, size - 1), do: [x | t]) ++ combinations(rest, size)
 
   defp permutations([]), do: [[]]
   defp permutations(xs), do: for(x <- xs, rest <- permutations(xs -- [x]), do: [x | rest])
