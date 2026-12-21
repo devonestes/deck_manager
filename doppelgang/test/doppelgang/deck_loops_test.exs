@@ -267,6 +267,33 @@ defmodule Doppelgang.DeckLoopsTest do
       assert map_size(meta.tried) == meta.attempt
     end
 
+    test "an archetype whose time was used up by the others keeps its place in the queue", ctx do
+      draft = Path.join(ctx.dir, "draft")
+      Drafter.save(Drafter.heuristic(), Path.join(draft, "champion"))
+      {:ok, ticks} = Agent.start_link(fn -> 0 end)
+
+      # The clock reads 0 while the time is shared out, then far past everyone's slice.
+      clock = fn -> if Agent.get_and_update(ticks, &{&1, &1 + 1}) < 1, do: 0, else: 1000 end
+
+      result =
+        DeckDraftLoop.run(
+          env: :fdn,
+          dir: draft,
+          clock: clock,
+          until: 100,
+          cycle: 1,
+          cycle_dir: ctx.dir,
+          min_share: 0.08,
+          min_slice: 0,
+          workers: 2,
+          say: &__MODULE__.quiet/1
+        )
+
+      assert [%{id: id, attempts: 0}] = result.archetypes
+      base = DeckNets.dir(Path.join(draft, "champion"))
+      refute Map.has_key?(DeckNets.meta(base, id), :last_cycle)
+    end
+
     test "without a draft champion nothing is done", ctx do
       assert %{skipped: "no draft champion yet"} =
                DeckDraftLoop.run(

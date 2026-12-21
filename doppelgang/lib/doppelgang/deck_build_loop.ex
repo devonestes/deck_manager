@@ -137,8 +137,11 @@ defmodule Doppelgang.DeckBuildLoop do
         label = index.labels[id]
 
         result =
-          if seconds < cfg.min_slice or cfg.clock.() >= cfg.until do
-            cfg.say.("  #{label}: #{round(seconds)} s is too little, shared builder")
+          if seconds < cfg.min_slice or cfg.clock.() >= min(stop, cfg.until) do
+            cfg.say.(
+              "  #{label}: #{round(seconds)} s is too little or already used up, shared builder"
+            )
+
             %{id: id, label: label, attempts: 0, promotions: 0, gen: entries[id].meta.gen}
           else
             archetype(cfg, env, others, i, id, label, min(stop, cfg.until))

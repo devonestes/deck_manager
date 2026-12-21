@@ -150,8 +150,11 @@ defmodule Doppelgang.DeckPlayLoop do
         label = index.labels[id]
 
         result =
-          if seconds < cfg.min_slice or cfg.clock.() >= cfg.until do
-            cfg.say.("  #{label}: #{round(seconds)} s is too little, shared net")
+          if seconds < cfg.min_slice or cfg.clock.() >= min(stop, cfg.until) do
+            cfg.say.(
+              "  #{label}: #{round(seconds)} s is too little or already used up, shared net"
+            )
+
             %{id: id, label: label, decks: length(decks), attempts: 0, promotions: 0, gen: nil}
           else
             archetype(cfg, base, shared, id, label, decks, min(stop, cfg.until))
