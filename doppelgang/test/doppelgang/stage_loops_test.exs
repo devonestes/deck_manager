@@ -116,6 +116,20 @@ defmodule Doppelgang.StageLoopsTest do
   end
 
   describe "StageLoop" do
+    test "mutate_changed never gives back the same options when one is at its limit" do
+      knobs = [{:max_colours, :int, 3, 1, 5}, {:polish, :int, 1, 0, 6}]
+      params = [max_colours: 5, polish: 0]
+
+      plain = for seed <- 1..40, do: StageLoop.mutate(params, knobs, seed, changes: 1)
+      assert params in plain
+
+      for seed <- 1..40 do
+        changed = StageLoop.mutate_changed(params, knobs, seed, changes: 1)
+        assert Enum.sort(changed) != Enum.sort(params)
+        assert changed == StageLoop.mutate_changed(params, knobs, seed, changes: 1)
+      end
+    end
+
     @knobs [{:a, :int, 5, 2, 9}, {:b, :float, 1.0, 0.1, 2.0}]
 
     test "mutate changes one live option by 15% inside its limits" do

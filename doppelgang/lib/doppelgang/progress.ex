@@ -451,16 +451,21 @@ defmodule Doppelgang.Progress do
     end
   end
 
-  defp dirs_for(dir, 0), do: %{play: nil, draft: nil, _dir: dir}
+  defp dirs_for(dir, 0), do: %{play: nil, draft: nil, build: nil, _dir: dir}
 
   defp dirs_for(dir, cycle),
-    do: %{play: snap_dir(dir, cycle, :play), draft: snap_dir(dir, cycle, :draft)}
+    do: %{
+      play: snap_dir(dir, cycle, :play),
+      draft: snap_dir(dir, cycle, :draft),
+      build: snap_dir(dir, cycle, :build)
+    }
 
-  # What the per-deck nets of the cycle's snapshot are: `%{play: [...], draft: [...]}`.
-  defp deck_summary(%{play: play, draft: draft}) do
+  # What the per-deck nets of the cycle's snapshot are: `%{play: [...], draft: [...], build: [...]}`.
+  defp deck_summary(%{play: play, draft: draft, build: build}) do
     %{
       play: if(play, do: Doppelgang.DeckNets.summary(play), else: []),
-      draft: if(draft, do: Doppelgang.DeckNets.summary(draft), else: [])
+      draft: if(draft, do: Doppelgang.DeckNets.summary(draft), else: []),
+      build: if(build, do: Doppelgang.DeckNets.summary(build), else: [])
     }
   end
 

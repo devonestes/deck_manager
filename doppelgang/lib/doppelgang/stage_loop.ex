@@ -442,6 +442,18 @@ defmodule Doppelgang.StageLoop do
   end
 
   @doc """
+  `mutate/4`, tried with the next seeds (up to 8) until it changes something: a step that the
+  knob's limits clamp back to the current value (an option already at its limit) changes nothing,
+  and a challenger the same as the champion only spends games. Gives `params` if none changes.
+  """
+  def mutate_changed(params, knobs, seed, opts \\ []) do
+    Enum.reduce_while(0..7, params, fn i, _ ->
+      new = mutate(params, knobs, seed + i, opts)
+      if Enum.sort(new) == Enum.sort(params), do: {:cont, params}, else: {:halt, new}
+    end)
+  end
+
+  @doc """
   `params` with live options changed. By default one option by 15% (a whole number by at least
   1), within the knob's limits; `scale:` is the share instead (at most 90%) and `changes:` how
   many different options (one to three in a population). `knobs` as `stage.knobs/1` gives them;

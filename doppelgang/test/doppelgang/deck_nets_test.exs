@@ -226,6 +226,38 @@ defmodule Doppelgang.DeckNetsTest do
   end
 
   describe "allocation" do
+    test "turns go to the archetypes that have waited longest, each with a useful slice" do
+      items = [a: 10.0, b: 5.0, c: 1.0]
+      first = fn _ -> 1 end
+      assert {[a: a, b: b], [:c]} = DeckNets.turns(items, 200, 90, first)
+      assert a > b and b >= 90
+      assert_in_delta a + b, 200, 0.001
+
+      waited = &%{a: 1, b: 1, c: 2}[&1]
+      assert {[c: c, a: _], [:b]} = DeckNets.turns(items, 200, 90, waited)
+      assert c >= 90
+
+      assert {[a: 50.0], [:b, :c]} = DeckNets.turns(items, 50, 90, first)
+      assert {[_, _, _], []} = DeckNets.turns(items, 9, 0, first)
+      assert {[], _} = DeckNets.turns(items, 0, 90, first)
+      assert {[], []} = DeckNets.turns([], 100, 90, first)
+    end
+
+    test "a challenger is not tried twice unless the nets around it changed" do
+      entry = %{params: [x: 0], meta: %{gen: 0}}
+      propose = &[x: rem(&1, 3)]
+
+      assert {[x: 1], meta} = DeckNets.challenger(entry, :before, 0, propose)
+      entry = %{entry | meta: meta}
+      assert {[x: 2], meta} = DeckNets.challenger(entry, :before, 0, propose)
+      entry = %{entry | meta: meta}
+      assert DeckNets.challenger(entry, :before, 0, propose) == nil
+
+      # The other nets changed: worth another go, but anything new still comes first.
+      assert {[x: 1], _} = DeckNets.challenger(entry, :after, 0, propose)
+      assert {[x: 3], _} = DeckNets.challenger(entry, :after, 0, &[x: rem(&1, 4)])
+    end
+
     test "seconds are split by weight, more data and stronger decks first" do
       assert [{:a, a}, {:b, b}] = DeckNets.allocate([a: 3.0, b: 1.0], 100)
       assert_in_delta a, 75.0, 1.0e-9

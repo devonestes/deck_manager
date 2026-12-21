@@ -27,7 +27,7 @@ defmodule Doppelgang.DeckDraftLoop do
   `say`, `champions` (`%{stage => folder}`), `cycle`, `cycle_dir`, `min_share` (an
   archetype needs this share of the format's decks, default half the even share), and sizes
   `batch` (pods, 12), `cap` (48), `confirm_pairs` (24), `league_pairs` (24), `min_slice`
-  (seconds, 30). Returns `%{archetypes: [%{id, label, attempts, promotions, gen}], skipped: why | nil}`.
+  (seconds, 90). Returns `%{archetypes: [%{id, label, attempts, promotions, gen}], skipped: why | nil}`.
   """
   def run(opts) do
     cfg = config(opts)
@@ -62,7 +62,7 @@ defmodule Doppelgang.DeckDraftLoop do
       cap: Keyword.get(opts, :cap, 48),
       confirm_pairs: Keyword.get(opts, :confirm_pairs, 24),
       league_pairs: Keyword.get(opts, :league_pairs, 24),
-      min_slice: Keyword.get(opts, :min_slice, 30),
+      min_slice: Keyword.get(opts, :min_slice, 90),
       card_names: Keyword.get(opts, :card_names),
       test_promote: Keyword.get(opts, :test_promote, false)
     }
@@ -103,7 +103,11 @@ defmodule Doppelgang.DeckDraftLoop do
       |> Enum.sort_by(fn {_, w} -> -w end)
 
     now = cfg.clock.()
-    slices = DeckNets.allocate(weights, cfg.until - now)
+
+    {slices, waiting} =
+      DeckNets.turns(weights, max(cfg.until - now, 0), cfg.min_slice, fn {_i, id} ->
+        cfg.cycle - (DeckNets.meta(base, id)[:last_cycle] || 0)
+      end)
 
     cfg.say.(
       "per-deck draft: #{length(weights)} archetypes with a share of at least #{Float.round(floor * 100, 1)}% " <>
@@ -136,8 +140,14 @@ defmodule Doppelgang.DeckDraftLoop do
         {result, stop}
       end)
 
+    waiting =
+      for {_i, id} <- waiting do
+        cfg.say.("  #{index.labels[id]}: waits for a later cycle")
+        %{id: id, label: index.labels[id], attempts: 0, promotions: 0, gen: entries[id].meta.gen}
+      end
+
     DeckNets.invalidate(base)
-    %{archetypes: results, skipped: nil}
+    %{archetypes: results ++ waiting, skipped: nil}
   end
 
   defp champion_value(champion) do
@@ -157,7 +167,14 @@ defmodule Doppelgang.DeckDraftLoop do
       entry = %{
         params: shared.params,
         value: nil,
-        meta: %{gen: 0, promotions: [], parent: nil, base: shared_hash, label: label}
+        meta:
+          Map.merge(DeckNets.carried(existing), %{
+            gen: 0,
+            promotions: [],
+            parent: nil,
+            base: shared_hash,
+            label: label
+          })
       }
 
       DeckNets.put_entry(base, id, entry)
@@ -183,7 +200,11 @@ defmodule Doppelgang.DeckDraftLoop do
   ## One archetype
 
   defp archetype(cfg, env, others, i, id, label, stop) do
-    entry = others[id]
+    entry = Map.update!(others[id], :meta, &DeckNets.turn(&1, cfg.cycle))
+    DeckNets.update_meta(env.base, id, fn _ -> entry.meta end)
+    others = Map.put(others, id, entry)
+    champion = Path.dirname(env.base)
+    env = Map.put(env, :context, DeckNets.context(champion, id, cfg.champions))
 
     cfg.say.("  #{label}: generation #{entry.meta.gen}, until +#{round(stop - cfg.clock.())} s")
 
@@ -204,17 +225,36 @@ defmodule Doppelgang.DeckDraftLoop do
     if cfg.clock.() >= stop do
       state
     else
-      state = attempt(cfg, env, i, id, %{state | attempts: state.attempts + 1})
-      attempts(cfg, env, i, id, stop, state)
+      case attempt(cfg, env, i, id, state) do
+        nil ->
+          cfg.say.("    #{id}: every change found was tried against these same nets, moving on")
+          state
+
+        state ->
+          attempts(cfg, env, i, id, stop, state)
+      end
     end
   end
 
   defp attempt(cfg, env, i, id, state) do
-    entry = state.entries[id]
-    gen = entry.meta.gen
-    seed = 80_000 + :erlang.phash2({id, gen, state.attempts}, 100_000) * 10
+    entry = Map.update!(state.entries[id], :meta, &DeckNets.next_attempt/1)
+
+    seed =
+      80_000 + :erlang.phash2({:attempt, id, entry.meta.gen, entry.meta.attempt}, 100_000) * 10
+
     knobs = DraftLoop.knobs(%{drafter: env.shared})
-    params = StageLoop.mutate(entry.params, knobs, seed, changes: 2, scale: 0.25)
+
+    propose =
+      &StageLoop.mutate_changed(entry.params, knobs, &1, changes: 2, scale: 0.25)
+
+    case DeckNets.challenger(entry, env.context, seed, propose) do
+      nil -> nil
+      {params, meta} -> challenge(cfg, env, i, id, state, %{entry | meta: meta}, params, seed)
+    end
+  end
+
+  defp challenge(cfg, env, i, id, state, entry, params, seed) do
+    state = %{state | attempts: state.attempts + 1}
     cand_entries = Map.put(state.entries, id, %{entry | params: params})
     cand = drafter(env, cand_entries)
     ref = drafter(env, state.entries)
@@ -246,13 +286,14 @@ defmodule Doppelgang.DeckDraftLoop do
               ]
       }
 
-      new = %{entry | params: params, meta: meta}
+      new = %{entry | params: params, meta: Map.delete(meta, :tried)}
       DeckNets.put_entry(env.base, id, new)
       cfg.say.("    #{id}: PROMOTED #{what} -> generation #{meta.gen}")
       %{state | entries: Map.put(state.entries, id, new), promotions: state.promotions + 1}
     else
       cfg.say.("    #{id}: not promoted (#{what})")
-      state
+      DeckNets.update_meta(env.base, id, fn _ -> entry.meta end)
+      %{state | entries: Map.put(state.entries, id, entry)}
     end
   end
 

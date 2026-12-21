@@ -31,9 +31,10 @@ defmodule Doppelgang.TrainCycle do
 
   ## Per-deck networks
 
-  The draft and play turns split their budget (`deck_share:`, default 0.4; `decks: false` turns it
-  off): the shared drafter and play champion first, then, per archetype of the identify
-  champion, a drafter (`Doppelgang.DeckDraftLoop`) and a play net (`Doppelgang.DeckPlayLoop`)
+  The draft, build and play turns split their budget (`deck_share:`, default 0.4; `decks: false`
+  turns it off): the shared drafter, builder and play champion first, then, per archetype of the
+  identify champion, a drafter (`Doppelgang.DeckDraftLoop`), a builder (`Doppelgang.DeckBuildLoop`)
+  and a play net (`Doppelgang.DeckPlayLoop`)
   specialised from the shared ones, saved in the stage champion's `decks/` folder
   (`Doppelgang.DeckNets`) and used by the agents whose deck or pool leans clearly into the
   archetype. `deck:` options go to both loops (sizes, `min_decks`, ...).
@@ -91,7 +92,7 @@ defmodule Doppelgang.TrainCycle do
   """
 
   alias Doppelgang.{CrashLog, DeckModel, DraftLoop, Drafter, BuildLoop, Builder, Pod}
-  alias Doppelgang.{DeckDraftLoop, DeckNets, DeckPlayLoop}
+  alias Doppelgang.{DeckBuildLoop, DeckDraftLoop, DeckNets, DeckPlayLoop}
   alias Doppelgang.{IdentifyLoop, PlayLoop, Progress, StageLoop, TrainEnv}
 
   @order [:identify, :draft, :build, :play]
@@ -176,7 +177,7 @@ defmodule Doppelgang.TrainCycle do
     %{
       identify: &stage_loop(IdentifyLoop, &1, &2),
       draft: &draft_stage/2,
-      build: &stage_loop(BuildLoop, &1, &2),
+      build: &build_stage/2,
       play: &play_stage/2
     }
   end
@@ -415,7 +416,7 @@ defmodule Doppelgang.TrainCycle do
       end
 
     deck =
-      if stage in [:draft, :play],
+      if stage in [:draft, :build, :play],
         do: [deck_share: cfg.deck_share, deck: cfg.deck, cycle: cycle, cycle_dir: cfg.dir],
         else: []
 
@@ -662,7 +663,15 @@ defmodule Doppelgang.TrainCycle do
   The draft stage: `Doppelgang.DraftLoop` for the shared drafter in `1 - deck_share` of the turn,
   then the per-deck drafters (`Doppelgang.DeckDraftLoop`) in the rest, published with it.
   """
-  def draft_stage(env, opts) do
+  def draft_stage(env, opts), do: deck_stage(DraftLoop, DeckDraftLoop, :draft, env, opts)
+
+  @doc """
+  The build stage: `Doppelgang.BuildLoop` for the shared builder in `1 - deck_share` of the turn,
+  then the per-deck builders (`Doppelgang.DeckBuildLoop`) in the rest, published with it.
+  """
+  def build_stage(env, opts), do: deck_stage(BuildLoop, DeckBuildLoop, :build, env, opts)
+
+  defp deck_stage(loop, deck_loop, stage, env, opts) do
     {share, opts} = Keyword.pop(opts, :deck_share, 0.0)
     {deck, opts} = Keyword.pop(opts, :deck, [])
     {cycle, opts} = Keyword.pop(opts, :cycle, 1)
@@ -670,13 +679,13 @@ defmodule Doppelgang.TrainCycle do
     share = if deck_ready?(env, opts, share), do: share, else: 0.0
     started = System.monotonic_time(:second)
     hours = Keyword.fetch!(opts, :hours)
-    result = stage_loop(DraftLoop, env, Keyword.put(opts, :hours, hours * (1 - share)))
+    result = stage_loop(loop, env, Keyword.put(opts, :hours, hours * (1 - share)))
 
     if share > 0 do
       dir = Keyword.fetch!(opts, :dir)
 
       decks =
-        DeckDraftLoop.run(
+        deck_loop.run(
           [
             env: env,
             dir: dir,
@@ -690,7 +699,7 @@ defmodule Doppelgang.TrainCycle do
         )
 
       if Keyword.get(opts, :publish, true),
-        do: publish_decks(Path.join(dir, "champion"), TrainEnv.dir(env, :draft))
+        do: publish_decks(Path.join(dir, "champion"), TrainEnv.dir(env, stage))
 
       Map.put(result, :decks, decks)
     else

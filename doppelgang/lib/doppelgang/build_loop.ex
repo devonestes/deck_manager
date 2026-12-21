@@ -80,7 +80,9 @@ defmodule Doppelgang.BuildLoop do
   end
 
   def save(champ, dir), do: Builder.save(champ.builder, dir)
-  def load(ctx, dir), do: with_archetypes(ctx, %{builder: Builder.load(dir)})
+
+  def load(ctx, dir),
+    do: with_archetypes(ctx, %{builder: Builder.load(dir, [], decks: false)})
 
   # Whoever drafts the pools: the draft champion if there is one.
   defp drafter(ctx) do
@@ -90,7 +92,8 @@ defmodule Doppelgang.BuildLoop do
     end
   end
 
-  defp pods_drafters(ctx), do: Map.new(0..7, &{&1, drafter(ctx)})
+  @doc false
+  def pods_drafters(ctx), do: Map.new(0..7, &{&1, drafter(ctx)})
 
   ## Self-play
 
@@ -278,10 +281,12 @@ defmodule Doppelgang.BuildLoop do
     if flags == [], do: 0.0, else: Enum.count(flags, & &1) / length(flags)
   end
 
-  defp builds(ctx, builder, drafts),
+  @doc false
+  def builds(ctx, builder, drafts),
     do: Pod.decks(ctx, drafts, Map.new(0..7, &{&1, builder}))
 
-  defp unit(ctx, c, r, i, j, seed) do
+  @doc false
+  def unit(ctx, c, r, i, j, seed) do
     same? = &(Enum.sort(&1) == Enum.sort(&2))
 
     if same?.(c[i], r[i]) and same?.(c[j], r[j]) do
