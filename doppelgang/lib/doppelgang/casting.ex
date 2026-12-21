@@ -1078,17 +1078,44 @@ defmodule Doppelgang.Casting do
   def target_options(s, p, id, requirement) do
     spell = spell(s, id)
 
-    chosen =
-      for {t, i} <- Enum.with_index(spell.targets),
-          t != nil,
-          unrelated(Target.requirement(spell, i)) == unrelated(requirement),
-          do: t
+    chosen = same_phrase_targets(spell, requirement)
 
     options =
       for target <- candidates(s, requirement, p, id), target not in chosen, do: {:target, target}
 
     if Target.optional?(requirement), do: options ++ [:no_target], else: options
   end
+
+  # The targets already chosen for the phrase being answered: the same requirement, and for a
+  # modal spell the same mode (115.3: each "target" in a different mode is its own target, so
+  # the one creature can be chosen for all of a spree spell's modes).
+  defp same_phrase_targets(spell, requirement) do
+    groups = mode_groups(spell)
+
+    # The index being answered: the first target of a chosen mode not yet chosen.
+    current =
+      groups &&
+        groups
+        |> Map.keys()
+        |> Enum.sort()
+        |> Enum.find(fn i ->
+          Map.get(groups, i) in spell.modes and Enum.at(spell.targets, i) == nil
+        end)
+
+    for {t, i} <- Enum.with_index(spell.targets),
+        t != nil,
+        unrelated(Target.requirement(spell, i)) == unrelated(requirement),
+        current == nil or Map.get(groups, i) == Map.get(groups, current),
+        do: t
+  end
+
+  # `%{target index => mode index}` of a modal spell on the stack, else nil.
+  defp mode_groups(%{ability: nil, modes: [_ | _], card: %{spell: %{modes: modes}}})
+       when is_list(modes) do
+    for {mode, m} <- Enum.with_index(modes), i <- mode.targets, into: %{}, do: {i, m}
+  end
+
+  defp mode_groups(_spell), do: nil
 
   # A requirement without its relation to an earlier target (`{:related, ...}`), so that the
   # targets of the one phrase are different objects.
