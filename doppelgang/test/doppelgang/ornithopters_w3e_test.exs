@@ -176,4 +176,63 @@ defmodule Doppelgang.OrnithoptersW3eTest do
       %{player | hand: Enum.reject(player.hand, &(&1.id == id)), graveyard: [card | player.graveyard]}
     end)
   end
+
+  describe "a Class" do
+    setup do
+      {s, first, second} = start()
+      s = lands(s, first, "Forest", 5)
+      {talent, s} = put(s, first, "Innkeeper's Talent")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {:ok, state: {s, first, second, talent, bears}}
+    end
+
+    defp level_ups(s, talent), do: for({:activate, ^talent, i} <- options(s), do: i)
+
+    defp level_up(s, talent) do
+      [i] = level_ups(s, talent)
+      s |> act!({:activate, talent, i}) |> pay() |> resolve()
+    end
+
+    test "Innkeeper's Talent offers only the next level, as a sorcery", %{state: {s, first, _, talent, _}} do
+      s = main(s, first)
+      assert length(level_ups(s, talent)) == 1
+      s = level_up(s, talent)
+      assert State.permanent(s, talent).class_level == 2
+      assert length(level_ups(s, talent)) == 1
+      s = level_up(s, talent)
+      assert State.permanent(s, talent).class_level == 3
+      assert level_ups(s, talent) == []
+    end
+
+    test "level 2 gives permanents with counters ward, and not before", %{state: {s, first, _, talent, bears}} do
+      ward? = fn s -> {:ward, [1]} in Doppelgang.Characteristics.keywords(s, State.permanent(s, bears)) end
+      s = s |> State.update_permanent(bears, &%{&1 | counters: %{p1p1: 1}}) |> main(first)
+      refute ward?.(s)
+      s = level_up(s, talent)
+      assert ward?.(s)
+      {plain, s} = put(s, first, "Grizzly Bears")
+      refute {:ward, [1]} in Doppelgang.Characteristics.keywords(s, State.permanent(s, plain))
+    end
+
+    test "level 3 doubles the counters its controller puts", %{state: {s, first, _, talent, bears}} do
+      s = s |> main(first) |> level_up(talent) |> level_up(talent)
+      s = advance_to_combat(s)
+      s = s |> settle(:no)
+      assert Doppelgang.Characteristics.power_toughness(s, State.permanent(s, bears)) == {4, 4}
+    end
+
+    test "the combat trigger puts one counter at level 1", %{state: {s, first, _, _, bears}} do
+      s = s |> main(first) |> advance_to_combat() |> settle(:no)
+      assert Doppelgang.Characteristics.power_toughness(s, State.permanent(s, bears)) == {3, 3}
+    end
+  end
+
+  defp advance_to_combat(s) do
+    cond do
+      s.step == :beginning_of_combat and s.stack != [] -> s
+      s.pending != nil and decision(s).kind == :target -> s |> act!(hd(options(s))) |> advance_to_combat()
+      s.pending != nil -> s |> act!(hd(options(s))) |> advance_to_combat()
+      true -> s |> act!(:pass) |> advance_to_combat()
+    end
+  end
 end

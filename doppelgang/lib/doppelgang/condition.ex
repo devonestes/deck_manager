@@ -31,6 +31,7 @@ defmodule Doppelgang.Condition do
     * `:max_speed`: the player's speed is 4 (702.179d)
     * `{:counters_between, kind, n, m}`: from n to m of them (`m` may be
       `:infinity`)
+    * `{:class_level_between, n, m}`: the Class is at level n to m (`m` may be `:infinity`)
     * `:cast`: the object (a permanent) was cast ("if you cast it");
     * `:kicked`: the object (a permanent spell) was kicked (702.33d);
     * `{:paid, kind}`: its optional additional cost `kind` was paid as it
@@ -216,6 +217,12 @@ defmodule Doppelgang.Condition do
   def holds?(_game, {:counters_between, kind, n, m}, _player, object) do
     count = Map.get(object.counters, kind, 0)
     count >= n and (m == :infinity or count <= m)
+  end
+
+  # 716.2a: a Class's level, "N or more" (m `:infinity`) or between them.
+  def holds?(_game, {:class_level_between, n, m}, _player, object) do
+    level = object.class_level
+    level >= n and (m == :infinity or level <= m)
   end
 
   def holds?(_game, :kicked, _player, object), do: object.kicked

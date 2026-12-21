@@ -757,12 +757,13 @@ defmodule Doppelgang.State do
   replacement effects on counters (`Doppelgang.Events`): "that many plus one" or twice
   that many. `cost: true` for counters put as a cost (an effect's replacements don't apply).
   """
-  def counters_put(s, o, kind, n, cost \\ false),
+  def counters_put(s, o, kind, n, cost \\ false, by \\ nil),
     do:
       Doppelgang.Events.replace(s, :put_counters, o.controller, n,
         object: o,
         kind: kind,
-        cost: cost
+        cost: cost,
+        by: by || o.controller
       )
 
   # "Enters with X +1/+1 counters": X as it was cast, or the mana spent to cast it (601.2h),

@@ -300,6 +300,7 @@ defmodule Doppelgang.Oracle do
         |> Enum.reject(&(&1 == ""))
         |> modal_abilities()
         |> level_striations()
+        |> class_levels()
         |> Enum.reduce({card, [], %{}}, fn line, {before, _, _} = acc ->
           {card, spell_text, tokens} = line(line, spell?, acc)
           {with_text(card, before, line, name), spell_text, tokens}
@@ -442,6 +443,20 @@ defmodule Doppelgang.Oracle do
       {lines, [striation | rest]} ->
         {own, rest} = Enum.split_while(rest, &(not String.starts_with?(&1, "LEVEL ")))
         lines ++ [Enum.join([striation | own], "\n") | level_striations(rest)]
+    end
+  end
+
+  # 716: a Class's levels, "{cost}: Level N" with the abilities of that level on the lines
+  # after it: one line each, its lines after newlines, for `line/3`.
+  @class_level ~r/^(?:\{[^}]+\})+: Level \d+$/
+  defp class_levels(lines) do
+    case Enum.split_while(lines, &(not Regex.match?(@class_level, &1))) do
+      {lines, []} ->
+        lines
+
+      {lines, [level | rest]} ->
+        {own, rest} = Enum.split_while(rest, &(not Regex.match?(@class_level, &1)))
+        lines ++ [Enum.join([level | own], "\n") | class_levels(rest)]
     end
   end
 
@@ -743,6 +758,30 @@ defmodule Doppelgang.Oracle do
         }
 
         {add(card, :abilities, [level_up]), spell_text, tokens}
+
+      # 716.2a: a Class's level N, gained as a sorcery for its cost when the Class is at level N-1,
+      # and the abilities it adds (as well as its others) while it's at level N or higher.
+      match = Regex.run(~r/^((?:\{[^}]+\})+): Level (\d+)((?:\n.+)*)$/, line) ->
+        [_, cost, level, abilities] = match
+        level = String.to_integer(level)
+
+        level_up = %{
+          kind: :activated,
+          cost: [{:mana, mana_cost(cost)}],
+          targets: [],
+          effects: [{:set_class_level, level, :source}],
+          sorcery: true,
+          condition: {:class_level_between, level - 1, level - 1}
+        }
+
+        {gained, gained_tokens} = class_abilities(abilities, {:class_level_between, level, :infinity})
+
+        card =
+          Enum.reduce(gained, add(card, :abilities, [level_up]), fn {key, items}, card ->
+            add(card, key, items)
+          end)
+
+        {card, spell_text, Map.merge(tokens, gained_tokens)}
 
       # 711.2a, 711.6: a striation: with N1 to N2 level counters (or N3 or more), it has that
       # base power and toughness and those abilities (as well as its others).
@@ -1168,6 +1207,14 @@ defmodule Doppelgang.Oracle do
               }
           end
 
+        {add(card, :replacements, [replacement]), spell_text, tokens}
+
+      # 614.1a: "If you would put one or more counters on a permanent or player, put twice
+      # that many of each of those kinds of counters on that permanent or player instead":
+      # counters you put, by an effect or as a cost.
+      line ==
+          "If you would put one or more counters on a permanent or player, put twice that many of each of those kinds of counters on that permanent or player instead." ->
+        replacement = %{event: :put_counters, kind: :any, by: :you, change: {:times, 2}}
         {add(card, :replacements, [replacement]), spell_text, tokens}
 
       # 614.1a: "If an effect would create one or more tokens under your control, it creates
@@ -2199,6 +2246,35 @@ defmodule Doppelgang.Oracle do
     {[granted | statics], tokens}
   end
 
+  # What a Class level adds, each ability read from its line and held back until the Class is
+  # at that level (`condition`): `{key => items}` of the card.
+  defp class_abilities(text, condition) do
+    {gained, [], tokens} =
+      text
+      |> String.split("\n", trim: true)
+      |> Enum.reduce({%{}, [], %{}}, &line(&1, false, &2))
+
+    held = fn item ->
+      if Map.get(item, :condition) != nil, do: throw({:unsupported, text})
+      Map.put(item, :condition, condition)
+    end
+
+    gained =
+      Enum.reduce(gained, %{}, fn
+        {key, items}, acc when key in [:abilities, :triggers, :statics, :replacements] ->
+          Map.update(acc, key, Enum.map(items, held), &(&1 ++ Enum.map(items, held)))
+
+        {:keywords, keywords}, acc ->
+          static = held.(%{affects: :self, power: 0, toughness: 0, keywords: keywords})
+          Map.update(acc, :statics, [static], &(&1 ++ [static]))
+
+        _, _acc ->
+          throw({:unsupported, text})
+      end)
+
+    {gained, tokens}
+  end
+
   # 702.135a: afterlife N.
   defp afterlife(n) do
     tokens =
@@ -3017,6 +3093,19 @@ defmodule Doppelgang.Oracle do
          _subject
        ),
        do: {:yours, {:counter, kind}}
+
+  # "Permanents you control with counters on them have ward {1}".
+  defp yours(
+         %{
+           other: false,
+           plural: true,
+           nouns: [[{:noun, :permanent}]],
+           adjectives: [],
+           qualifiers: [{:controller, :you}, {:counter, kind}]
+         },
+         _subject
+       ),
+       do: {:your_permanents, {:counter, kind}}
 
   defp yours(%{other: false, nouns: [[{:type, :creature}]], adjectives: [:modified]} = object, _)
        when object.qualifiers == [{:controller, :you}],

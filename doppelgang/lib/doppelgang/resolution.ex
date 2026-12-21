@@ -1569,7 +1569,13 @@ defmodule Doppelgang.Resolution do
   # paid": an ability's source, as it last existed if it has left (608.2h).
   defp holds?(s, %{ability: %{source: source}} = spell, condition)
        when is_integer(source) and
-              elem(condition, 0) in [:counters_at_least, :paid, :source_subtype, :source_is] do
+              elem(condition, 0) in [
+                :counters_at_least,
+                :paid,
+                :source_subtype,
+                :source_is,
+                :class_level_between
+              ] do
     case known(s, source) do
       nil -> false
       object -> Condition.holds?(s, condition, spell.controller, object)
@@ -2603,6 +2609,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:pump, _power, _toughness, i}), do: i
   defp target_index({:grant, _keywords, i}), do: i
   defp target_index({:put_counters, _kind, _n, i}), do: i
+  defp target_index({:set_class_level, _n, i}), do: i
   defp target_index({:train}), do: :source
   defp target_index({:saddle}), do: :source
   defp target_index({:destroy, i}), do: i
@@ -3194,6 +3201,11 @@ defmodule Doppelgang.Resolution do
 
   defp apply_effect(s, {:put_counters, kind, n, _}, _spell, {:permanent, id}),
     do: add_counters(s, id, kind, n)
+
+  # 716.2: a Class gains its next level.
+  defp apply_effect(s, {:set_class_level, n, _}, _spell, {:permanent, id}) do
+    s |> State.update_permanent(id, &%{&1 | class_level: n}) |> State.event({:class_level, id, n})
+  end
 
   # 701.10e: doubling the counters of a kind on a permanent puts that many more on it.
   # "Each kind of counter" on it: every kind it has.
@@ -5163,7 +5175,7 @@ defmodule Doppelgang.Resolution do
   # 714.2b: lore counters put on a Saga trigger its chapters (`{:lore, id, from, to}`).
   defp add_counters(s, id, kind, n) do
     now = State.timestamp(s)
-    n = State.counters_put(s, State.permanent(s, id), kind, n)
+    n = State.counters_put(s, State.permanent(s, id), kind, n, false, putter(s, id))
     from = Map.get(State.permanent(s, id).counters, kind, 0)
 
     s
