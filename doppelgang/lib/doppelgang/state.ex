@@ -230,6 +230,9 @@ defmodule Doppelgang.State do
         &(&1.controller != p and :opponents_cant_win in &1.card.player_has)
       )
 
+  @doc "The players `p` may attack: the other players in the game."
+  def defenders(s, p), do: Enum.reject(s.order, &(&1 == p or player(s, &1).lost))
+
   @doc "Whether an opponent of `p` lost life this turn (from damage, paying it or losing it)."
   def opponent_lost_life?(s, p) do
     s

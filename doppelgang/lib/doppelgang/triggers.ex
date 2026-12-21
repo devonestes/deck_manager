@@ -185,12 +185,25 @@ defmodule Doppelgang.Triggers do
 
   # 702.147a: decayed, "when this creature attacks, sacrifice it at end of combat".
   defp triggered(s, {:attack, p, attackers}) do
-    for {id, _name} <- attackers,
-        o = State.permanent(s, id),
-        o != nil and :decayed in Characteristics.keywords(s, o) do
-      effects = [{:sacrifice_at, :end_of_combat, :source}]
-      ability(p, id, o.card, %{when: {:attacks, :self, %{}}, targets: [], effects: effects})
-    end
+    decayed =
+      for {id, _name} <- attackers,
+          o = State.permanent(s, id),
+          o != nil and :decayed in Characteristics.keywords(s, o) do
+        effects = [{:sacrifice_at, :end_of_combat, :source}]
+        ability(p, id, o.card, %{when: {:attacks, :self, %{}}, targets: [], effects: effects})
+      end
+
+    # "Whenever enchanted player is attacked": once for each attack on that player.
+    attacked = Enum.filter(State.defenders(s, p), &attacked?(s, attackers, &1))
+
+    enchanted =
+      for o <- s.battlefield,
+          %{attached_to: {:player, host}} <- [o],
+          host in attacked,
+          %{when: {:player_attacked, :enchanted, _}} = trigger <- o.card.triggers,
+          do: ability(o.controller, o.id, o.card, trigger)
+
+    decayed ++ enchanted
   end
 
   # 724.2: "Whenever a creature deals combat damage to the monarch, its controller becomes
@@ -1611,4 +1624,8 @@ defmodule Doppelgang.Triggers do
 
     next_target(s, Enum.find(s.stack, &(&1.id == id)), left, then)
   end
+
+  # Whether any of the attackers attacks the players rather than a planeswalker.
+  defp attacked?(s, attackers, _player),
+    do: Enum.any?(attackers, fn {id, _} -> not Map.has_key?(s.attack_targets, id) end)
 end

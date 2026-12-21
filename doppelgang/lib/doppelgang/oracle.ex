@@ -4846,6 +4846,12 @@ defmodule Doppelgang.Oracle do
         trigger = %{when: event, targets: inner.targets, effects: inner.effects}
         emit(%{inner | effects: ctx.effects, targets: ctx.targets}, {:delayed, trigger, :you})
 
+      # "Each opponent attacking that player does the same": the effect before it, for each
+      # opponent of its controller who attacked the player an Aura is on.
+      text == "each opponent attacking that player does the same" and ctx.effects != [] ->
+        {effects, [last]} = Enum.split(ctx.effects, -1)
+        %{ctx | effects: effects ++ [last, {:as_each, :attackers_of_enchanted, last}]}
+
       # "Draw a card if you control the creature with the greatest power ...": the effect
       # only if the condition holds as it resolves.
       trailing = trailing_condition(text) ->
@@ -6440,6 +6446,7 @@ defmodule Doppelgang.Oracle do
   @predefined %{
     "Treasure" =>
       "Treasure\nArtifact — Treasure\n{T}, Sacrifice this artifact: Add one mana of any color.",
+    "Gold" => "Gold\nArtifact — Gold\nSacrifice this artifact: Add one mana of any color.",
     "Clue" => "Clue\nArtifact — Clue\n{2}, Sacrifice this artifact: Draw a card.",
     "Food" => "Food\nArtifact — Food\n{2}, {T}, Sacrifice this artifact: You gain 3 life.",
     "Blood" =>
@@ -6861,7 +6868,8 @@ defmodule Doppelgang.Oracle do
 
       # "Return any number of target Aura and/or Equipment cards from your graveyard to the
       # battlefield attached to enchanted creature".
-      {:battlefield_attached, {:ok, what, ctx}} when is_integer(what) or elem(what, 0) == :each_from ->
+      {:battlefield_attached, {:ok, what, ctx}}
+      when is_integer(what) or elem(what, 0) == :each_from ->
         emit(%{ctx | it: :entered}, {:return_to_battlefield_attached, what})
 
       # "Return all creature cards with mana value 2 or less from your graveyard to the

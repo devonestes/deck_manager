@@ -15,3 +15,8 @@ Enchant creature you control
 When this Aura enters, return any number of target Aura and/or Equipment cards from your graveyard to the battlefield attached to enchanted creature.
 Enchanted creature gets +1/+1 for each Aura and Equipment attached to it.
 
+Curse of Opulence {R}
+Enchantment — Aura Curse
+Enchant player
+Whenever enchanted player is attacked, create a Gold token. Each opponent attacking that player does the same. (A Gold token is an artifact with "Sacrifice this token: Add one mana of any color.")
+

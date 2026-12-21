@@ -159,4 +159,45 @@ defmodule Doppelgang.OrnithoptersW3dTest do
       assert Doppelgang.Characteristics.power_toughness(s, State.permanent(s, bears)) == {3, 3}
     end
   end
+
+  describe "an Aura on a player" do
+    defp cursed do
+      {s, first, second} = start()
+      s = lands(s, first, "Mountain", 1)
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {curse, s} = give(s, first, "Curse of Opulence")
+      s = s |> main(first) |> cast(curse, [{:player, second}]) |> resolve()
+      {s, first, second, bears}
+    end
+
+    defp gold(s, p),
+      do: Enum.count(s.battlefield, &(&1.card.name == "Gold" and &1.controller == p))
+
+    test "it stays on the battlefield attached to the player" do
+      {s, _first, second, _bears} = cursed()
+      curse = Enum.find(s.battlefield, &(&1.card.name == "Curse of Opulence"))
+      assert curse.attached_to == {:player, second}
+    end
+
+    test "attacking the enchanted player makes its controller a Gold token, once" do
+      {s, first, second, bears} = cursed()
+      s = s |> to_attacks() |> act!({:attack, bears}) |> act!(:done)
+      s = if s.stack == [], do: s, else: resolve(s)
+      assert gold(s, first) == 1
+      assert gold(s, second) == 0
+    end
+
+    test "no attack, no Gold" do
+      {s, first, _second, _bears} = cursed()
+      s = pass_until(s, &(&1.turn == 3 and &1.step == :main2))
+      assert gold(s, first) == 0
+    end
+
+    test "a Gold token is sacrificed for one mana of any colour" do
+      {s, _first, _second, bears} = cursed()
+      s = s |> to_attacks() |> act!({:attack, bears}) |> act!(:done) |> resolve()
+      gold = Enum.find(s.battlefield, &(&1.card.name == "Gold"))
+      assert Enum.any?(options(s), &match?({:activate, id, _} when id == gold.id, &1))
+    end
+  end
 end

@@ -194,6 +194,9 @@ defmodule Doppelgang.Resolution do
             [{:permanent, id}] when spell.card.enchant != nil ->
               State.update_permanent(s, object.id, &%{&1 | attached_to: id})
 
+            [{:player, p}] when spell.card.enchant != nil ->
+              State.update_permanent(s, object.id, &%{&1 | attached_to: {:player, p}})
+
             _ ->
               s
           end
@@ -2738,6 +2741,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:copy_spell, {:target, i}, _n}), do: i
   defp target_index({:copy_spell, _id, _n}), do: nil
   defp target_index({:return_to_battlefield, i}), do: i
+  defp target_index({:as_each, _who, _effect}), do: nil
   defp target_index({:return_to_battlefield_attached, i}), do: i
   defp target_index({:rebound}), do: nil
   defp target_index({:echo, _cost}), do: :source
@@ -3010,6 +3014,24 @@ defmodule Doppelgang.Resolution do
       s |> State.move(p, :graveyard, id, :library, :bottom) |> elem(1)
     end)
     |> State.event({:graveyard_to_bottom, p, length(keyed)})
+  end
+
+  # "Each opponent attacking that player does the same": the effect for each opponent of the
+  # controller who is attacking the player the source Aura is attached to.
+  defp apply_effect(s, {:as_each, :attackers_of_enchanted, effect}, spell, nil) do
+    host =
+      with %{attached_to: {:player, host}} <- State.permanent(s, spell.ability.source),
+           do: host
+
+    attacking =
+      for q <- s.order,
+          q != spell.controller,
+          q == s.active,
+          s.attackers != [],
+          host in State.defenders(s, q),
+          do: q
+
+    Enum.reduce(attacking, s, &apply_effect(&2, effect, spell, {:player, &1}))
   end
 
   # Each card from the graveyard into the library, which is then shuffled.

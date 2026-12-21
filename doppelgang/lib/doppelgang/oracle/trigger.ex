@@ -243,6 +243,11 @@ defmodule Doppelgang.Oracle.Trigger do
          do: {:ok, {:beginning, step, if(whose, do: %{turn: whose}, else: %{})}}
   end
 
+  # "Whenever enchanted player is attacked": an Aura on a player, when creatures attack them
+  # (`Doppelgang.Triggers`).
+  defp time([{:word, "enchanted"}, {:noun, :player}, {:word, "is"}, {:word, "attacked"}]),
+    do: {:ok, {:player_attacked, :enchanted, %{}}}
+
   defp time(_), do: :error
 
   defp whose([{:word, "your"} | rest]), do: {:ok, :you, rest}
