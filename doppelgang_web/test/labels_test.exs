@@ -27,7 +27,13 @@ defmodule DoppelgangWeb.LabelsTest do
 
   test "a repeating loop offers how many more times" do
     s = Doppelgang.new([List.duplicate("Plains", 60), List.duplicate("Plains", 60)], seed: 1)
-    d = %Doppelgang.Decision{player: 0, kind: :loop, options: [{:loop, 0}, {:loop, 1}, {:loop, 5}]}
+
+    d = %Doppelgang.Decision{
+      player: 0,
+      kind: :loop,
+      options: [{:loop, 0}, {:loop, 1}, {:loop, 5}]
+    }
+
     assert Labels.prompt(d, s) =~ "repeat"
     assert {"Don't shortcut", nil} = Labels.option({:loop, 0}, d, s)
     assert {"Repeat 1 more time", nil} = Labels.option({:loop, 1}, d, s)
