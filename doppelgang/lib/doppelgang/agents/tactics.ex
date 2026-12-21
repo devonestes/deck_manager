@@ -341,7 +341,7 @@ defmodule Doppelgang.Agents.Tactics do
       need =
         if Characteristics.creature?(view, o),
           do: max(Characteristics.toughness(view, o) - o.damage, 1),
-          else: Map.get(o.counters, :loyalty, 1)
+          else: max(Map.get(o.counters, :loyalty) || 0, 1)
 
       {need, Fight.value(view, o)}
     end)
