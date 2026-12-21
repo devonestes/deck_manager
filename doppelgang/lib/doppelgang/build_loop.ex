@@ -16,6 +16,9 @@ defmodule Doppelgang.BuildLoop do
   - Expert iteration: for some pools the teacher builds with a grid of settings (spell count,
     colour cost, minimum creatures) and keeps the deck the value network rates highest; the
     student, `Doppelgang.BuildStudent`, learns which cards of a pool that deck plays.
+  - Variety: besides the settings above the population varies how many colours may be played
+    (`:max_colours`), a curve bonus for cheap cards (`:curve`) and noise on the card ratings
+    (`:card_noise`, fixed per pool so a builder is repeatable), at scales from 5% to 60%.
   - Population: the options above, ranked by the value network's chance for the variant's decks
     against the champion's from the same pools.
   """
@@ -40,7 +43,10 @@ defmodule Doppelgang.BuildLoop do
       {:spells, :int, 23, 20, 25},
       {:min_creatures, :int, 13, 8, 18},
       {:colour_cost, :float, 1.0, 0.0, 6.0},
-      {:polish, :int, 1, 0, 6}
+      {:polish, :int, 1, 0, 6},
+      {:max_colours, :int, 3, 1, 5},
+      {:curve, :float, 0.5, 0.0, 3.0},
+      {:card_noise, :float, 0.5, 0.0, 3.0}
     ] ++
       if(champ.builder.student, do: [{:net_weight, :float, 0.5, 0.05, 6.0}], else: []) ++
       if(Keyword.has_key?(champ.builder.params, :lean),
@@ -96,7 +102,7 @@ defmodule Doppelgang.BuildLoop do
     pods =
       StageLoop.pmap(1..cfg.pods, cfg.workers, nil, %{stage: :build, g: g}, fn i ->
         seed = g * 1000 + i
-        builders = self_play_builders(champ, knobs, rival_builders, seed)
+        builders = self_play_builders(cfg, champ, knobs, rival_builders, seed)
         drafts = Pod.draft(ctx, seed, drafters)
         decks = Pod.decks(ctx, drafts, builders)
         rows = Pod.round_robin(ctx, decks, seed)
@@ -127,7 +133,7 @@ defmodule Doppelgang.BuildLoop do
     }
   end
 
-  defp self_play_builders(champ, knobs, rivals, seed) do
+  defp self_play_builders(cfg, champ, knobs, rivals, seed) do
     Map.new(0..7, fn seat ->
       cond do
         seat < 2 ->
@@ -137,7 +143,11 @@ defmodule Doppelgang.BuildLoop do
           {seat, Enum.at(rivals, rem(seed + seat, length(rivals)))}
 
         true ->
-          params = StageLoop.mutate(champ.builder.params, knobs, seed * 10 + seat)
+          params =
+            StageLoop.mutate(champ.builder.params, knobs, seed * 10 + seat,
+              scale: min(0.15 * Map.get(cfg, :entropy, 1.0), 0.9)
+            )
+
           {seat, %{champ.builder | params: params}}
       end
     end)
@@ -248,6 +258,24 @@ defmodule Doppelgang.BuildLoop do
       Enum.map(units, &elem(&1, 0)),
       Enum.reduce(Enum.map(units, &elem(&1, 1)), %{}, &Map.merge(&2, &1, fn _, x, y -> x + y end))
     )
+  end
+
+  @doc """
+  The share of the seats of `pools` drafted pods at which `cand` builds exactly the deck `ref`
+  builds. The population round uses it to drop variants that would only be evaluated as the champion.
+  """
+  def same_share(ctx, cfg, cand, ref, pools, seed) do
+    drafters = pods_drafters(ctx)
+
+    flags =
+      StageLoop.pmap(1..pools, cfg.workers, [], %{stage: :build, seed: seed}, fn i ->
+        drafts = Pod.draft(ctx, seed * 1000 + i, drafters)
+        {c, r} = {builds(ctx, cand.builder, drafts), builds(ctx, ref.builder, drafts)}
+        for seat <- 0..7, do: Enum.sort(c[seat]) == Enum.sort(r[seat])
+      end)
+      |> List.flatten()
+
+    if flags == [], do: 0.0, else: Enum.count(flags, & &1) / length(flags)
   end
 
   defp builds(ctx, builder, drafts),

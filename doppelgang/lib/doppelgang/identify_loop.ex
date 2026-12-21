@@ -34,7 +34,8 @@ defmodule Doppelgang.IdentifyLoop do
   of the draft and build stages' pools) weighted by their results (`result_power`) and by how
   rare their niche is (`niche_power`), elites twice. Identities carry over by card fit
   (`Doppelgang.Identify.match/3`): a refit archetype that is the old one keeps its uid and name.
-  The population round varies `k`, `sharp`, `niche_power`, `result_power` and `lean` by 15%.
+  The population round varies `k`, `sharp`, `niche_power`, `result_power`, `lean`, the UCB constant
+  `ucb` and the clustering's random start `fit_seed`, at scales from 5% to 60% (`Doppelgang.StageLoop`).
 
   A challenger set is judged like a draft challenger (`versus/6`): pods in which half the seats
   draft leaning by the challenger set and half by the champion's, the decks built by the build
@@ -74,7 +75,9 @@ defmodule Doppelgang.IdentifyLoop do
       {:sharp, :float, 0.5, 0.05, 2.0},
       {:niche_power, :float, 0.5, 0.0, 1.5},
       {:result_power, :float, 1.0, 0.0, 3.0},
-      {:lean, :float, 1.0, 0.1, 6.0}
+      {:lean, :float, 1.0, 0.1, 6.0},
+      {:ucb, :float, 0.6, 0.1, 3.0},
+      {:fit_seed, :int, 1, 0, 50}
     ]
   end
 
@@ -83,7 +86,7 @@ defmodule Doppelgang.IdentifyLoop do
   # No archetype sets outside the loop's own champions to hold it to.
   def externals(_ctx), do: []
 
-  @fit_keys [:k, :sharp, :niche_power, :result_power]
+  @fit_keys [:k, :sharp, :niche_power, :result_power, :fit_seed]
 
   # A variant with other fitting options is refitted on the data of the generation (kept in the
   # loop's process by `train/5`); one with only another `lean` shares the model.
@@ -328,7 +331,8 @@ defmodule Doppelgang.IdentifyLoop do
       "cand:" <> cid -> candidate_spec(state.cands[cid].desc, st)
     end
 
-    plan = Identify.plan_arms(state.arms, ids, cfg.pods, 6, g)
+    plan =
+      Identify.plan_arms(state.arms, ids, cfg.pods, 6, g, Keyword.get(champ.params, :ucb, 0.6))
 
     pods =
       StageLoop.pmap(1..cfg.pods, cfg.workers, nil, %{stage: :identify, g: g}, fn i ->
@@ -605,7 +609,7 @@ defmodule Doppelgang.IdentifyLoop do
         lam_sharp: params[:sharp],
         epochs: 40,
         batch: batch,
-        seed: seed + 1,
+        seed: seed + 1 + Keyword.get(params, :fit_seed, 0),
         set: ctx.name
       )
 

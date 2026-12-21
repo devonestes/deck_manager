@@ -51,7 +51,7 @@ defmodule Doppelgang.PlayLoop do
 
   # The tactics that are off unless the population turns them on, and the numeric options
   # that only matter while one of the tactics listed for them is on.
-  @tactic_flags Tactics.all() -- Tactics.default()
+  @tactic_flags Tactics.all() -- Tactics.fixes()
   @needs %{
     wipe_margin: [:wipe],
     swing: [:threaten, :alpha],
@@ -73,12 +73,24 @@ defmodule Doppelgang.PlayLoop do
     end)
   end
 
-  # The tactics a variant plays: always the defaults, plus its `extra_tactics`.
+  # The tactics a variant plays: the defaults as they are now, plus its `enable`, minus its `disable`.
   defp tactics(params) do
-    Enum.uniq(
-      Keyword.get(params, :tactics, Tactics.default()) ++
-        Tactics.default() ++ Keyword.get(params, :extra_tactics, [])
-    )
+    case params |> Tactics.migrate() |> Tactics.effective() do
+      :all -> Tactics.all()
+      list -> list
+    end
+  end
+
+  @doc "The tactics `params` play, as the summary shows them: the effective list and what differs from the defaults."
+  def describe_tactics(params) do
+    params = Tactics.migrate(params)
+    on = tactics(params)
+
+    "tactics #{Enum.join(on, ", ")}" <>
+      case {params[:enable] || [], params[:disable] || []} do
+        {[], []} -> ""
+        {e, d} -> " (enable #{inspect(e)}, disable #{inspect(d)})"
+      end
   end
 
   # What differs between `params` and `base`, as knobs.
@@ -90,7 +102,7 @@ defmodule Doppelgang.PlayLoop do
     end
   end
 
-  defp knob_of(key, params, base) when key in [:tactics, :extra_tactics] do
+  defp knob_of(key, params, base) when key in [:tactics, :extra_tactics, :enable, :disable] do
     {a, b} = {tactics(params), tactics(base)}
     for t <- (a -- b) ++ (b -- a), do: {:tactic, t}
   end
@@ -112,17 +124,20 @@ defmodule Doppelgang.PlayLoop do
     cond do
       match?({:tactic, _}, key) ->
         {:tactic, t} = key
+        params = Tactics.migrate(params)
         on = tactics(params)
-        extra = Keyword.get(params, :extra_tactics, [])
-        extra = if t in on, do: extra -- [t], else: extra ++ [t]
+        {enable, disable} = {Keyword.get(params, :enable, []), Keyword.get(params, :disable, [])}
+        default? = t in Tactics.default()
 
-        params
-        |> then(fn ps ->
-          if Keyword.has_key?(ps, :tactics),
-            do: Keyword.update!(ps, :tactics, &(&1 -- [t])),
-            else: ps
-        end)
-        |> Keyword.put(:extra_tactics, extra)
+        {enable, disable} =
+          cond do
+            t in on and default? -> {enable -- [t], Enum.uniq(disable ++ [t])}
+            t in on -> {enable -- [t], disable}
+            default? -> {enable, disable -- [t]}
+            true -> {Enum.uniq(enable ++ [t]), disable}
+          end
+
+        params |> Keyword.put(:enable, enable) |> Keyword.put(:disable, disable)
 
       key in @flags ->
         Keyword.put(params, key, not Keyword.get(params, key, Map.fetch!(defaults, key)))
@@ -225,11 +240,22 @@ defmodule Doppelgang.PlayLoop do
 
   defp say(cfg, text), do: cfg.say.(text)
 
+  # Saved options record tactics as changes to the defaults (`Doppelgang.Agents.Tactics.migrate/1`).
+  @doc false
+  def migrate_state(state) do
+    state = %{state | params: Tactics.migrate(state.params)}
+
+    case Map.get(state, :pop) do
+      nil -> state
+      pop -> Map.put(state, :pop, Enum.map(pop, &%{&1 | params: Tactics.migrate(&1.params)}))
+    end
+  end
+
   defp load_state(cfg) do
     file = path(cfg, ["state.etf"])
 
     if File.exists?(file) do
-      state = file |> File.read!() |> :erlang.binary_to_term()
+      state = file |> File.read!() |> :erlang.binary_to_term() |> migrate_state()
       say(cfg, "\n== resumed after generation #{state.gen}")
       state
     else
@@ -274,14 +300,20 @@ defmodule Doppelgang.PlayLoop do
     end
   end
 
-  defp agent(params, model), do: params ++ [consider_model: model]
+  defp agent(params, model), do: Tactics.migrate(params) ++ [consider_model: model]
   # Evaluation plays without exploration.
   defp played(params, model), do: agent(Keyword.delete(params, :perturb), model)
 
   defp generation(cfg, decks, state) do
     g = state.gen + 1
     crashes_before = Doppelgang.CrashLog.counts()
-    say(cfg, "\n== generation #{g} (champion #{state.champion}, params #{inspect(state.params)})")
+
+    say(
+      cfg,
+      "\n== generation #{g} (champion #{state.champion}, params #{inspect(state.params)}; " <>
+        "#{describe_tactics(state.params)})"
+    )
+
     champ = champion_model(cfg)
     common = [workers: cfg.workers, seed: 100 + g]
     Perturb.reset_stats()
@@ -572,7 +604,11 @@ defmodule Doppelgang.PlayLoop do
         path(cfg, ["champions", "#{n}", "params.etf"])
       )
 
-      say(cfg, "generation #{g}: PROMOTED #{what} -> champion #{n}")
+      say(
+        cfg,
+        "generation #{g}: PROMOTED #{what} -> champion #{n} (#{describe_tactics(params)})"
+      )
+
       %{st | history: [{g, what, result.mean, true} | st.history]}
     else
       say(cfg, "generation #{g}: not promoted (#{what})")

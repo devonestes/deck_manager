@@ -9,7 +9,16 @@ defmodule Doppelgang.Builder do
 
   alias Doppelgang.{BuildStudent, Card, DeckModel, Deckbuilder}
 
-  @defaults [spells: 23, min_creatures: 13, colour_cost: 1.0, net_weight: 0.0, polish: 0]
+  @defaults [
+    spells: 23,
+    min_creatures: 13,
+    colour_cost: 1.0,
+    net_weight: 0.0,
+    polish: 0,
+    max_colours: 5,
+    curve: 0.0,
+    card_noise: 0.0
+  ]
 
   @doc "A builder, by default today's: the plain deckbuilder."
   def new(params \\ [], opts \\ []) do
@@ -32,6 +41,7 @@ defmodule Doppelgang.Builder do
         else: %{}
 
     bonus = lean_bonus(bonus, builder.lean, pool)
+    bonus = shape_bonus(bonus, pool, params[:curve], params[:card_noise])
 
     opts =
       builder.base ++
@@ -39,11 +49,34 @@ defmodule Doppelgang.Builder do
           spells: params[:spells],
           min_creatures: params[:min_creatures],
           colour_cost: params[:colour_cost],
+          max_colours: params[:max_colours],
           card_bonus: bonus
         ]
 
     names = pool |> Deckbuilder.build(values, opts) |> Deckbuilder.decklist()
     polish(builder, names, pool)
+  end
+
+  # A curve bonus (cheap cards up, expensive ones down, around a mana value of 3) and noise on
+  # the card ratings, fixed by the pool and the card so the same pool always builds the same deck.
+  defp shape_bonus(bonus, _pool, curve, noise)
+       when curve in [nil, 0, 0.0] and noise in [nil, 0, 0.0],
+       do: bonus
+
+  defp shape_bonus(bonus, pool, curve, noise) do
+    key = pool |> Enum.map(& &1.name) |> Enum.sort()
+
+    Enum.reduce(pool, bonus, fn card, acc ->
+      unit = rem(:erlang.phash2({key, card.name}, 20_001), 20_001) / 10_000 - 1.0
+      cheap = -(curve || 0.0) * (min(Card.mana_value(card), 7) - 3) * 0.3
+
+      Map.update(
+        acc,
+        card.name,
+        cheap + (noise || 0.0) * unit,
+        &(&1 + cheap + (noise || 0.0) * unit)
+      )
+    end)
   end
 
   # The pool's pull towards the archetype it is mostly in (`Doppelgang.ArchetypeLean`).
