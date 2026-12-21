@@ -334,7 +334,8 @@ defmodule Doppelgang.Triggers do
   def happened(s, whens, player, source, nil) do
     # Conditions ask this again and again of the same state (once per permanent they might
     # affect): the answer for the last state is kept per question, in the process.
-    key = {:happened, whens, player, source && source.id}
+    key =
+      {:happened, whens, player, if(is_integer(source), do: source, else: source && source.id)}
 
     case Process.get(key) do
       {^s, n} ->
