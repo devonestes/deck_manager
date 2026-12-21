@@ -96,7 +96,7 @@ defmodule Doppelgang.Agents.Consider do
                %{} = result <-
                  imagined(fn ->
                    s
-                   |> play_until(decks, &resolved?/1, @resolve_decisions)
+                   |> play_until(decks, &resolved?/1, @resolve_decisions, plan: false)
                    |> Doppelgang.result()
                  end) do
             result != :failed and Map.get(result, :winner) == them
@@ -447,11 +447,14 @@ defmodule Doppelgang.Agents.Consider do
     play_until(s, decks, fn s -> s.turn != view.turn or s.step != view.step end)
   end
 
-  defp play_until(s, decks, over, max \\ 20_000) do
+  defp play_until(s, decks, over, max \\ 20_000, extra \\ []) do
     seats =
       Map.new(s.order, fn p ->
         other = Enum.find(s.order, &(&1 != p))
-        {p, {Rules, Rules.init(p, deck: decks[p], opponent_deck: decks[other], consider: false)}}
+
+        {p,
+         {Rules,
+          Rules.init(p, [deck: decks[p], opponent_deck: decks[other], consider: false] ++ extra)}}
       end)
 
     Game.run(s, seats, until: over, max_decisions: max).state
