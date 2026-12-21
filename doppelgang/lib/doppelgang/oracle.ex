@@ -2724,7 +2724,13 @@ defmodule Doppelgang.Oracle do
 
   # "Gets +1/+1 and has "{3}, {T}: ..."": what it gets, and the ability it gains.
   defp static_gets(text) do
-    case Regex.run(~r/^(gets [^"]+?) and has ("[^"]+")$/, text) do
+    case Regex.run(~r/^(gets [^"]+?|can't [^"]+?) and has ("[^"]+")$/, text) do
+      [_, "can't " <> _ = restriction, quoted] ->
+        Map.merge(
+          %{power: 0, toughness: 0, keywords: restrictions(restriction)},
+          Map.take(static_gets("has " <> quoted), [:abilities, :triggers])
+        )
+
       [_, gets, quoted] ->
         Map.merge(
           static_gets(gets),
@@ -2977,6 +2983,10 @@ defmodule Doppelgang.Oracle do
       "can't attack" ->
         [:cant_attack]
 
+      # 506.3: a planeswalker no creature may attack.
+      "can't be attacked" ->
+        [:cant_be_attacked]
+
       # 509.1c: a requirement on the defending player's blocks.
       "must be blocked if able" ->
         [:must_be_blocked]
@@ -3205,10 +3215,12 @@ defmodule Doppelgang.Oracle do
   defp static_sentence(line) do
     # "As long as [condition], ~ gets ..." reads like "~ gets ... as long as [condition]".
     line =
-      case Regex.run(~r/^As long as ([^,]+), (.+)\.$/, line) do
+      case Regex.run(~r/^As long as ([^,]+), (.+?)(\."|\.)$/, line) do
         # "As long as ~ has two or more counters on it, it has ...": ~.
-        [_, "~ " <> _ = condition, "it " <> rest] -> "~ #{rest} as long as #{condition}."
-        [_, condition, rest] -> "#{rest} as long as #{condition}."
+        [_, "~ " <> _ = condition, "it " <> rest, "."] -> "~ #{rest} as long as #{condition}."
+        # A quoted ability ends the line with its own full stop: 'has "...."'.
+        [_, condition, rest, ~s(.")] -> ~s(#{rest}." as long as #{condition}.)
+        [_, condition, rest, _] -> "#{rest} as long as #{condition}."
         nil -> line
       end
 
@@ -3259,7 +3271,7 @@ defmodule Doppelgang.Oracle do
 
     match =
       Regex.run(
-        ~r/^(?!.* until end of turn)(.+?) ((?:gets|get|has|have|can block|loses|lose|aren't put|isn't put|doesn't untap) .+?|is an? .+? and loses all other card types(?: and abilities)?|can't be blocked(?: except by three or more creatures)?)(?: as long as (.+))?\.$/,
+        ~r/^(?!.* until end of turn)(.+?) ((?:gets|get|has|have|can block|loses|lose|aren't put|isn't put|doesn't untap) .+?|can't be attacked and has .+?|is an? .+? and loses all other card types(?: and abilities)?|can't be blocked(?: except by three or more creatures)?)(?: as long as (.+))?\.$/,
         rest
       )
 
@@ -6222,6 +6234,11 @@ defmodule Doppelgang.Oracle do
             String.replace(text, ~r/(\}),(?: and)? (\{)/, "\\1\\2")
           ) ->
         emit(ctx, {:add_mana, mana_cost(Enum.at(match, 1)) |> Enum.frequencies()})
+
+      # 106.4: "Add ten mana of any one color", of the colour its controller chooses.
+      match = Regex.run(~r/^add (#{@number}|an?) mana of any one colou?r$/, text) ->
+        n = if Enum.at(match, 1) in ["a", "an"], do: 1, else: number(Enum.at(match, 1))
+        emit(ctx, {:choose_quality, ~w(W U B R G)a, {:add_mana_of, :chosen, n}})
 
       # 701.53a: incubate N, creating an Incubator token with N +1/+1 counters on it.
       match = Regex.run(~r/^incubate (\d+)$/, text) ->

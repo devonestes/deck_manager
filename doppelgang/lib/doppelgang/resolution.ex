@@ -2365,7 +2365,7 @@ defmodule Doppelgang.Resolution do
       # The permanent that granted the ability ("Put a bait counter on Fishing Pole"), if it's
       # still on the battlefield.
       :granter ->
-        from = spell.ability && spell.ability.from
+        from = spell.ability && (Map.get(spell.ability, :from) || spell.ability.source)
 
         if from && State.permanent(s, from),
           do: apply_effect(s, effect, spell, {:permanent, from}),
@@ -2597,6 +2597,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:return_exiled}), do: nil
   defp target_index({:mill, _n, who}), do: who
   defp target_index({:add_mana, _mana}), do: :you
+  defp target_index({:add_mana_of, _colour, _n}), do: :you
   defp target_index({:untap_lands, _n}), do: :you
   defp target_index({:return_all, _type, _tapped}), do: :you
   defp target_index({:remove_counters, _kind, _n, i}), do: i
@@ -4176,6 +4177,9 @@ defmodule Doppelgang.Resolution do
       ids -> {:choice, {:graveyard_take, p, ids, {count, to}}}
     end
   end
+
+  defp apply_effect(s, {:add_mana_of, colour, n}, spell, target),
+    do: apply_effect(s, {:add_mana, %{colour => n}}, spell, target)
 
   defp apply_effect(s, {:add_mana, mana}, spell, {:player, p}) do
     s

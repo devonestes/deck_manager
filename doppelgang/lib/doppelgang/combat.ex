@@ -68,6 +68,7 @@ defmodule Doppelgang.Combat do
         o.controller == p,
         :planeswalker in o.card.types,
         :planeswalker in Characteristics.types(s, o),
+        not has?(s, o, :cant_be_attacked),
         do: o.id
   end
 

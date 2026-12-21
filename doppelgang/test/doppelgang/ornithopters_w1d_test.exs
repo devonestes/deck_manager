@@ -351,4 +351,35 @@ defmodule Doppelgang.OrnithoptersW1dTest do
     s = act!(s, :no) |> settle()
     assert length(State.hand(s, first)) == hand
   end
+
+  test "The Aetherspark attaches with +1, gains loyalty from its creature's combat damage, and can't be attacked" do
+    {s, first, second} = start()
+    {bears, s} = put(s, first, "Grizzly Bears")
+    {spark, s} = put(s, first, "The Aetherspark", counters: %{loyalty: 6})
+    s = pass_until(s, at(1, :main1))
+    assert Doppelgang.Combat.planeswalkers(s, first) == [spark]
+    s = act!(s, {:activate, spark, 0}) |> act!({:target, {:permanent, bears}}) |> resolve()
+    assert State.permanent(s, spark).attached_to == bears
+    assert State.permanent(s, spark).counters.loyalty == 7
+    assert State.permanent(s, bears).counters.p1p1 == 1
+    assert Doppelgang.Combat.planeswalkers(s, first) == []
+    s = to_attacks(s)
+    life = life(s, second)
+    s = attack(s, [bears]) |> finish_combat() |> settle()
+    assert life(s, second) == life - 3
+    assert State.permanent(s, spark).counters.loyalty == 10
+  end
+
+  test "The Aetherspark draws two with -5 and adds ten mana of one colour with -10" do
+    {s, first, _} = ready()
+    {spark, s} = put(s, first, "The Aetherspark", counters: %{loyalty: 12})
+    hand = length(State.hand(s, first))
+    s = act!(s, {:activate, spark, 1}) |> resolve()
+    assert length(State.hand(s, first)) == hand + 2
+    s = State.update_permanent(s, spark, &%{&1 | counters: %{loyalty: 12}})
+    s = %{s | activated: []}
+    s = act!(s, {:activate, spark, 2}) |> resolve()
+    s = act!(s, {:choose, :R})
+    assert State.player(s, first).mana == %{R: 10}
+  end
 end

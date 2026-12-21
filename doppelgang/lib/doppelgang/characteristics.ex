@@ -431,13 +431,20 @@ defmodule Doppelgang.Characteristics do
           Map.get(e, :loses_abilities, false) -> Map.get(e, key, [])
           # "Loses defender": that keyword, then what it gains.
           key == :keywords -> (acc -- Map.get(e, :loses_keywords, [])) ++ Map.get(e, key, [])
-          true -> acc ++ Map.get(e, key, [])
+          true -> acc ++ given(e, key)
         end
       end)
     else
-      printed ++ Enum.flat_map(effects, &Map.get(&1, key, []))
+      printed ++ Enum.flat_map(effects, &given(&1, key))
     end
   end
+
+  # What an effect gives under `key`; a triggered ability remembers the permanent that gave it
+  # ("put a counter on ¤").
+  defp given(%{from: from} = e, :triggers),
+    do: for(t <- Map.get(e, :triggers, []), do: Map.put_new(t, :from, from))
+
+  defp given(e, key), do: Map.get(e, key, [])
 
   @doc """
   The continuous effects that apply to an object, in the order they apply:
@@ -576,7 +583,11 @@ defmodule Doppelgang.Characteristics do
                 if(static.affects == :attached, do: o, else: a)
               ),
               not source_lost?(game, a),
-              do: static |> per_counter(a) |> per_card(game, a) |> Map.put(:timestamp, a.id)
+              do:
+                static
+                |> per_counter(a)
+                |> per_card(game, a)
+                |> Map.merge(%{from: a.id, timestamp: a.id})
 
         attached ++ own
     end

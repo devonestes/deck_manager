@@ -1243,6 +1243,7 @@ defmodule Doppelgang.Triggers do
         effects: t.trigger.effects,
         targets: t.trigger.targets,
         condition: Map.get(t.trigger, :condition),
+        from: Map.get(t.trigger, :from),
         # 701.28f: when it was put on the stack, or when it was created if it's delayed.
         since: Map.get(t.trigger, :since, s.event_count),
         subject: Map.get(t, :subject),
