@@ -203,8 +203,13 @@ defmodule Doppelgang.Progress.Report do
       }
     ]
     |> Enum.map(fn t ->
-      %{t | rows: Enum.reject(t.rows, fn r -> Enum.all?(r.cells, fn {_, v} -> v == nil end) end)}
+      %{t | rows: Enum.reject(t.rows, &empty_row?/1)}
     end)
+  end
+
+  defp empty_row?(row) do
+    Enum.all?(row.cells, fn {_, v} -> v == nil end) and
+      Enum.all?(row.notes, fn {_, v} -> v == nil end)
   end
 
   defp pair_names(c) do
