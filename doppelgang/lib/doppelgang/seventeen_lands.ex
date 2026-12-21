@@ -234,6 +234,7 @@ defmodule Doppelgang.SeventeenLands do
     header = stream |> Enum.take(1) |> hd() |> parse_line()
     :ok = header_ok(header, ["draft_id", "pack_number", "pick_number", "pick"])
     pos = fn name -> Enum.find_index(header, &(&1 == name)) end
+    width = length(header)
     pack_cols = columns(header, "pack_card_")
     names = Enum.map(pack_cols, &elem(&1, 1))
     index = names |> Enum.with_index() |> Map.new()
@@ -255,8 +256,9 @@ defmodule Doppelgang.SeventeenLands do
       |> Enum.reduce(%{}, fn line, acc ->
         id = draft_id(line)
 
-        if keep?.(id) do
-          row = line |> parse_line() |> List.to_tuple()
+        row = if keep?.(id), do: line |> parse_line() |> List.to_tuple()
+
+        if row != nil and tuple_size(row) == width do
           pack = for {i, n} <- Enum.with_index(pack_cols), elem(row, i) != "0", do: n
 
           pick =
@@ -298,6 +300,58 @@ defmodule Doppelgang.SeventeenLands do
     if Map.has_key?(index, name),
       do: name,
       else: raise(ArgumentError, "unknown pick #{inspect(name)}")
+  end
+
+  @doc """
+  The final maindeck of each draft `keep?` accepts, from a game-data file: `%{draft_id =>
+  %{colours, games, cards: %{doppelgang_name => count}}}`, the build with the most games
+  (basic lands left out). Rows of drafts not kept are skipped after reading their id only.
+  """
+  def load_final_decks(path, keep?) do
+    stream = File.stream!(path, [:compressed, read_ahead: 1_048_576], :line)
+    header = stream |> Enum.take(1) |> hd() |> parse_line()
+    :ok = header_ok(header, ["draft_id", "main_colors", "build_index"])
+    deck_cols = columns(header, "deck_")
+    colours = Enum.find_index(header, &(&1 == "main_colors"))
+    build = Enum.find_index(header, &(&1 == "build_index"))
+
+    stream
+    |> Stream.drop(1)
+    |> Enum.reduce(%{}, fn line, acc ->
+      id = game_draft_id(line)
+
+      row = if keep?.(id), do: line |> parse_line() |> List.to_tuple()
+
+      if row != nil and tuple_size(row) == length(header) do
+        key = {id, elem(row, build)}
+        Map.update(acc, key, {1, row}, fn {n, r} -> {n + 1, r} end)
+      else
+        acc
+      end
+    end)
+    |> Enum.group_by(fn {{id, _}, _} -> id end)
+    |> Map.new(fn {id, builds} ->
+      {_, {games, row}} = Enum.max_by(builds, fn {_, {n, _}} -> n end)
+
+      cards =
+        for {i, name} <- deck_cols,
+            n = count(elem(row, i)),
+            n > 0,
+            not basic?(name),
+            reduce: %{},
+            do: (acc -> Map.update(acc, card_name(name), n, &(&1 + n)))
+
+      {id, %{colours: elem(row, colours), games: games, cards: cards}}
+    end)
+  end
+
+  defp game_draft_id(line), do: draft_id(line)
+
+  defp count(text) do
+    case Integer.parse(text) do
+      {n, _} -> n
+      :error -> 0
+    end
   end
 
   @doc "A deck's cards as `%{doppelgang_name => count}`, given the file's `names`."
