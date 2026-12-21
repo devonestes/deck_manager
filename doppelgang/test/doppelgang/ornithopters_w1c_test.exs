@@ -37,7 +37,10 @@ defmodule Doppelgang.OrnithoptersW1cTest do
     s = attack(s, [bears]) |> pass_until(&(&1.pending != nil or &1.step == :main2))
     assert life(s, second) == life - 4
     s = act!(s, {:choose, :bear}) |> resolve()
-    treasures = Enum.count(s.battlefield, &(&1.card.name == "Treasure" and &1.controller == first))
+
+    treasures =
+      Enum.count(s.battlefield, &(&1.card.name == "Treasure" and &1.controller == first))
+
     assert treasures == 2
   end
 
@@ -85,10 +88,13 @@ defmodule Doppelgang.OrnithoptersW1cTest do
     {forger, s} = put(s, first, "Sunforger", attached_to: bears)
     s = lands(s, first, "Mountain", 1) |> lands(first, "Plains", 1)
     {bolt, s} = give(s, first, "Lightning Bolt")
-    s = State.update_player(s, first, fn p ->
-      {card, hand} = Enum.split_with(p.hand, &(&1.id == bolt))
-      %{p | hand: hand, library: card ++ p.library}
-    end)
+
+    s =
+      State.update_player(s, first, fn p ->
+        {card, hand} = Enum.split_with(p.hand, &(&1.id == bolt))
+        %{p | hand: hand, library: card ++ p.library}
+      end)
+
     s = act!(s, {:activate, forger, 0}) |> pay() |> resolve()
     assert State.permanent(s, forger).attached_to == nil
     s = act!(s, {:search, bolt})

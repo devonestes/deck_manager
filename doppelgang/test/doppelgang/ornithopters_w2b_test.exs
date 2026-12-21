@@ -61,6 +61,7 @@ defmodule Doppelgang.OrnithoptersW2bTest do
       {s, first, _} = start()
       {awakening, s} = give(s, first, "Valakut Awakening")
       s = pass_until(s, at(1, :main1))
+
       assert {:play_modal, awakening} in options(s) or
                Enum.any?(options(s), &(is_tuple(&1) and awakening in Tuple.to_list(&1)))
     end

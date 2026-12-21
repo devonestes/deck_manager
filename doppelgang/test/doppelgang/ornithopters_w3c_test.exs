@@ -121,7 +121,8 @@ defmodule Doppelgang.OrnithoptersW3cTest do
       {:ok, s: main(s, first), first: first, human: human, bears: bears, spell: spell}
     end
 
-    test "Return of the Wildspeaker draws cards equal to the greatest power among non-Humans", c do
+    test "Return of the Wildspeaker draws cards equal to the greatest power among non-Humans",
+         c do
       hand = length(State.player(c.s, c.first).hand)
       s = c.s |> act!({:cast, c.spell}) |> act!({:modes, [0]}) |> pay() |> settle()
       assert length(State.player(s, c.first).hand) == hand - 1 + 2

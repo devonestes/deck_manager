@@ -101,12 +101,19 @@ defmodule Doppelgang.OrnithoptersW3eTest do
       assert "Ornithopter of Paradise" in graveyard(s, second)
     end
 
-    test "putting up to four cards from the graveyard on the bottom of the library", %{state: {s, first, _, bow, _}} do
+    test "putting up to four cards from the graveyard on the bottom of the library", %{
+      state: {s, first, _, bow, _}
+    } do
       {bolt, s} = give(s, first, "Lightning Bolt")
-      s = State.update_player(s, first, fn p ->
-        {card, hand} = {Enum.find(p.hand, &(&1.id == bolt)), Enum.reject(p.hand, &(&1.id == bolt))}
-        %{p | hand: hand, graveyard: [card | p.graveyard]}
-      end)
+
+      s =
+        State.update_player(s, first, fn p ->
+          {card, hand} =
+            {Enum.find(p.hand, &(&1.id == bolt)), Enum.reject(p.hand, &(&1.id == bolt))}
+
+          %{p | hand: hand, graveyard: [card | p.graveyard]}
+        end)
+
       library = length(State.player(s, first).library)
       s = s |> main(first) |> activate(bow, 3, [{:card, bolt}])
       assert graveyard(s, first) == []
@@ -173,7 +180,12 @@ defmodule Doppelgang.OrnithoptersW3eTest do
   defp move_to_graveyard(s, p, id) do
     State.update_player(s, p, fn player ->
       card = Enum.find(player.hand, &(&1.id == id))
-      %{player | hand: Enum.reject(player.hand, &(&1.id == id)), graveyard: [card | player.graveyard]}
+
+      %{
+        player
+        | hand: Enum.reject(player.hand, &(&1.id == id)),
+          graveyard: [card | player.graveyard]
+      }
     end)
   end
 
@@ -193,7 +205,9 @@ defmodule Doppelgang.OrnithoptersW3eTest do
       s |> act!({:activate, talent, i}) |> pay() |> resolve()
     end
 
-    test "Innkeeper's Talent offers only the next level, as a sorcery", %{state: {s, first, _, talent, _}} do
+    test "Innkeeper's Talent offers only the next level, as a sorcery", %{
+      state: {s, first, _, talent, _}
+    } do
       s = main(s, first)
       assert length(level_ups(s, talent)) == 1
       s = level_up(s, talent)
@@ -204,8 +218,13 @@ defmodule Doppelgang.OrnithoptersW3eTest do
       assert level_ups(s, talent) == []
     end
 
-    test "level 2 gives permanents with counters ward, and not before", %{state: {s, first, _, talent, bears}} do
-      ward? = fn s -> {:ward, [1]} in Doppelgang.Characteristics.keywords(s, State.permanent(s, bears)) end
+    test "level 2 gives permanents with counters ward, and not before", %{
+      state: {s, first, _, talent, bears}
+    } do
+      ward? = fn s ->
+        {:ward, [1]} in Doppelgang.Characteristics.keywords(s, State.permanent(s, bears))
+      end
+
       s = s |> State.update_permanent(bears, &%{&1 | counters: %{p1p1: 1}}) |> main(first)
       refute ward?.(s)
       s = level_up(s, talent)
@@ -214,7 +233,9 @@ defmodule Doppelgang.OrnithoptersW3eTest do
       refute {:ward, [1]} in Doppelgang.Characteristics.keywords(s, State.permanent(s, plain))
     end
 
-    test "level 3 doubles the counters its controller puts", %{state: {s, first, _, talent, bears}} do
+    test "level 3 doubles the counters its controller puts", %{
+      state: {s, first, _, talent, bears}
+    } do
       s = s |> main(first) |> level_up(talent) |> level_up(talent)
       s = advance_to_combat(s)
       s = s |> settle(:no)
@@ -229,15 +250,26 @@ defmodule Doppelgang.OrnithoptersW3eTest do
 
   defp advance_to_combat(s) do
     cond do
-      s.step == :beginning_of_combat and s.stack != [] -> s
-      s.pending != nil and decision(s).kind == :target -> s |> act!(hd(options(s))) |> advance_to_combat()
-      s.pending != nil -> s |> act!(hd(options(s))) |> advance_to_combat()
-      true -> s |> act!(:pass) |> advance_to_combat()
+      s.step == :beginning_of_combat and s.stack != [] ->
+        s
+
+      s.pending != nil and decision(s).kind == :target ->
+        s |> act!(hd(options(s))) |> advance_to_combat()
+
+      s.pending != nil ->
+        s |> act!(hd(options(s))) |> advance_to_combat()
+
+      true ->
+        s |> act!(:pass) |> advance_to_combat()
     end
   end
 
   describe "a planeswalker that shields its controller and names a card" do
-    defp tamiyo_deck, do: List.duplicate("Plains", 7) ++ ["Lightning Bolt", "Grizzly Bears", "Lightning Bolt", "Plains"] ++ List.duplicate("Plains", 49)
+    defp tamiyo_deck,
+      do:
+        List.duplicate("Plains", 7) ++
+          ["Lightning Bolt", "Grizzly Bears", "Lightning Bolt", "Plains"] ++
+          List.duplicate("Plains", 49)
 
     defp with_tamiyo(decks \\ nil) do
       {s, first, second} = start(decks)
@@ -268,13 +300,26 @@ defmodule Doppelgang.OrnithoptersW3eTest do
       {s, first, _, tamiyo} = with_tamiyo()
       {bears, s} = give(s, first, "Grizzly Bears")
       s = move_to_graveyard(s, first, bears)
-      s = s |> main(first) |> act!({:activate, tamiyo, 1}) |> act!({:target, {:card, bears}}) |> resolve() |> settle(:no)
+
+      s =
+        s
+        |> main(first)
+        |> act!({:activate, tamiyo, 1})
+        |> act!({:target, {:card, bears}})
+        |> resolve()
+        |> settle(:no)
+
       assert "Grizzly Bears" in Enum.map(State.player(s, first).hand, & &1.card.name)
     end
 
     defp mind_rot(shielded?) do
       {s, first, second} = start()
-      s = if shielded?, do: put(s, first, "Tamiyo, Collector of Tales", counters: %{loyalty: 5}) |> elem(1), else: s
+
+      s =
+        if shielded?,
+          do: put(s, first, "Tamiyo, Collector of Tales", counters: %{loyalty: 5}) |> elem(1),
+          else: s
+
       s = lands(s, second, "Swamp", 3)
       {rot, s} = give(s, second, "Mind Rot")
       hand = length(State.player(s, first).hand)
@@ -295,7 +340,12 @@ defmodule Doppelgang.OrnithoptersW3eTest do
 
     defp tithing(shielded?) do
       {s, first, second} = start()
-      s = if shielded?, do: put(s, first, "Tamiyo, Collector of Tales", counters: %{loyalty: 5}) |> elem(1), else: s
+
+      s =
+        if shielded?,
+          do: put(s, first, "Tamiyo, Collector of Tales", counters: %{loyalty: 5}) |> elem(1),
+          else: s
+
       {bears, s} = put(s, first, "Grizzly Bears")
       s = lands(s, second, "Swamp", 2)
       {blade, s} = give(s, second, "Tithing Blade")
