@@ -25,6 +25,7 @@ defmodule Doppelgang.Oracle.Conditions do
                  | event "this turn"     (`Doppelgang.Oracle.Trigger.happened/1`)
                  | "X is" N "or more"
                  | ("its" | "~'s") ("offspring" | "squad" | "sneak") "cost was paid"
+                 | "this spell's" | "~'s" "additional cost was paid"
                  | "~ is attached to" object
                  | ("the" | "that") "creature had power" N "or greater"
                  | "the exiled card is" ("a" | "an") type "card"
@@ -355,6 +356,27 @@ defmodule Doppelgang.Oracle.Conditions do
 
   # 702.175a, 702.157a: "if its offspring cost was paid", an optional additional cost;
   # 702.190a: "if ~'s sneak cost was paid", the alternative cost it was cast for.
+  defp clause_of([
+         :self,
+         {:word, "'s"},
+         {:word, "additional"},
+         {:word, "cost"},
+         {:word, "was"},
+         {:word, "paid"} | rest
+       ]),
+       do: {:ok, {:paid, :additional}, rest}
+
+  defp clause_of([
+         {:word, "this"},
+         {:word, "spell"},
+         {:word, "'s"},
+         {:word, "additional"},
+         {:word, "cost"},
+         {:word, "was"},
+         {:word, "paid"} | rest
+       ]),
+       do: {:ok, {:paid, :additional}, rest}
+
   defp clause_of([{:word, "its"} | rest]), do: paid(rest)
   defp clause_of([:self, {:word, "'s"} | rest]), do: paid(rest)
 

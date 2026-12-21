@@ -1259,6 +1259,21 @@ defmodule Doppelgang.Oracle do
       line == "You may play lands from the top of your library." ->
         {Map.put(card, :lands_from_library_top, true), spell_text, tokens}
 
+      # "You may look at the top card of your library any time." (`Card.top_looked`)
+      line == "You may look at the top card of your library any time." ->
+        {Map.put(card, :top_looked, true), spell_text, tokens}
+
+      # 601.3: "You may cast spells from the top of your library by sacrificing a nonland
+      # permanent in addition to paying their other costs.": an additional cost of casting
+      # from there (`Card.library_casting`).
+      match =
+          Regex.run(
+            ~r/^You may cast spells from the top of your library by (sacrificing .+) in addition to paying their other costs\.$/,
+            line
+          ) ->
+        extra = cost(String.replace_prefix(Enum.at(match, 1), "sacrificing", "Sacrifice"))
+        {Map.put(card, :library_casting, extra), spell_text, tokens}
+
       # 401.5: "Play with the top card of your library revealed."
       line == "Play with the top card of your library revealed." ->
         {Map.put(card, :top_revealed, true), spell_text, tokens}
@@ -1289,6 +1304,20 @@ defmodule Doppelgang.Oracle do
         second = if String.starts_with?(second, "{"), do: second, else: "Pay " <> second
         first = String.capitalize(String.first(first)) <> String.slice(first, 1..-1//1)
         {Map.put(card, :additional_either, [cost(first), cost(second)]), spell_text, tokens}
+
+      # "As an additional cost to cast this spell, you may waterbend {6}.": generic mana
+      # that artifacts and creatures you control may be tapped to pay, one for each {1}.
+      match =
+          Regex.run(
+            ~r/^As an additional cost to cast ~, you may waterbend ((?:\{\d+\})+)\.$/,
+            line
+          ) ->
+        {:ok, requirement} =
+          with {:ok, object} <- Object.read("an artifact or creature you control"),
+               do: Object.requirement(object)
+
+        waterbend = %{mana: mana_cost(Enum.at(match, 1)), tap: requirement}
+        {Map.put(card, :waterbend, waterbend), spell_text, tokens}
 
       # 601.2b: "As an additional cost to cast this spell, sacrifice a creature." (or discard
       # a card, pay life ...): any cost the cost grammar reads.
@@ -4749,7 +4778,7 @@ defmodule Doppelgang.Oracle do
         :clauses ->
           sentence
           |> String.split(
-            ~r/,? then |,? and (?=you |draws? |loses? |gains? \d|discards? |tap |create |attach |put |~ (?:can't|gets|gains|has|loses) )|,(?: and)? (?=it (?:gains|becomes) )/
+            ~r/,? then |,? and (?=you |draws? |loses? |gains? \d|discards? |tap |create |attach |put |~ (?:can't|gets|gains|has|loses) )|,(?: and)? (?=it (?:gains|becomes) )|, (?=draws? \w+ cards?(?:,|$))/
           )
           |> Enum.reduce(ctx, &clause/2)
 
@@ -5648,6 +5677,21 @@ defmodule Doppelgang.Oracle do
           ) ->
         {who, ctx} = player(Enum.at(match, 1), ctx)
         emit(ctx, {:graveyard_to_bottom, who})
+
+      # "Shuffle your graveyard into your library": every card in it, then shuffled.
+      match =
+          Regex.run(
+            ~r/^shuffle (your|target player's) graveyard into (?:your|their) library$/,
+            text
+          ) ->
+        {who, ctx} = player(if(Enum.at(match, 1) == "your", do: "", else: "target player"), ctx)
+        emit(ctx, {:graveyard_to_library, who})
+
+      # 113.6: "you have no maximum hand size for the rest of the game".
+      (match = Regex.run(~r/^(you have .+) for the rest of the game$/, text)) &&
+          is_map_key(@player_has, Enum.at(match, 1)) ->
+        {who, ctx} = player("", ctx)
+        emit(ctx, {:player_has, @player_has[Enum.at(match, 1)], who})
 
       # 500.7: "take an extra turn after this one" / "take two extra turns after this one".
       match = Regex.run(~r/^take (an?|\w+) extra turns? after this one$/, text) ->

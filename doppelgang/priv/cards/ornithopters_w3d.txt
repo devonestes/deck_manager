@@ -1,0 +1,11 @@
+Spirit Water Revival {1}{U}{U}
+Sorcery
+As an additional cost to cast this spell, you may waterbend {6}. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)
+Draw two cards. If this spell's additional cost was paid, instead shuffle your graveyard into your library, draw seven cards, and you have no maximum hand size for the rest of the game.
+Exile Spirit Water Revival.
+
+Into the Pit {2}{B}
+Enchantment
+You may look at the top card of your library any time.
+You may cast spells from the top of your library by sacrificing a nonland permanent in addition to paying their other costs.
+

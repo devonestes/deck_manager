@@ -2220,6 +2220,10 @@ defmodule Doppelgang.Resolution do
   # 608.2n: an instant or sorcery goes to its owner's graveyard as the last step of resolving
   # (702.34a: to exile, if cast with flashback; 702.27a: to its owner's hand, with buyback).
   defp finish(s, spell) do
+    if Enum.any?(s.stack, &(&1.id == spell.id)), do: finish_spell(s, spell), else: s
+  end
+
+  defp finish_spell(s, spell) do
     to = if spell.buyback and not spell.flashback, do: :hand, else: off_stack(spell)
 
     cond do
@@ -2350,6 +2354,10 @@ defmodule Doppelgang.Resolution do
           nil -> s
           p -> apply_effect(s, effect, spell, {:player, p})
         end
+
+      # "Exile ~" in a spell's own text: the spell exiles itself as it resolves.
+      :source when spell.ability == nil and elem(effect, 0) == :exile ->
+        apply_effect(s, effect, spell, {:spell, spell.id})
 
       # "This creature": the ability's source, if it's still on the battlefield.
       :source ->
@@ -2566,6 +2574,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:countered, _spell_id}), do: nil
   defp target_index({:reveal_hand, i}), do: i
   defp target_index({:graveyard_to_bottom, who}), do: who
+  defp target_index({:graveyard_to_library, who}), do: who
+  defp target_index({:player_has, _flag, who}), do: who
   defp target_index({:choose_from_hand, i, _filter, _action}), do: i
   defp target_index({:discard, _n, who}), do: who
   defp target_index({:draw, _n, who}), do: who
@@ -2980,6 +2990,22 @@ defmodule Doppelgang.Resolution do
     end)
     |> State.event({:graveyard_to_bottom, p, length(keyed)})
   end
+
+  # Each card from the graveyard into the library, which is then shuffled.
+  defp apply_effect(s, {:graveyard_to_library, _}, _spell, {:player, p}) do
+    cards = State.player(s, p).graveyard
+
+    cards
+    |> Enum.reduce(s, fn o, s ->
+      s |> State.move(p, :graveyard, o.id, :library, :top) |> elem(1)
+    end)
+    |> State.shuffle_library(p)
+    |> State.event({:graveyard_to_library, p, length(cards)})
+  end
+
+  # 113.6: for the rest of the game.
+  defp apply_effect(s, {:player_has, flag, _}, _spell, {:player, p}),
+    do: State.update_player(s, p, &%{&1 | has: Enum.uniq([flag | &1.has])})
 
   # A revealed hand is shown to every player.
   defp apply_effect(s, {:reveal_hand, _}, _spell, {:player, p}) do
