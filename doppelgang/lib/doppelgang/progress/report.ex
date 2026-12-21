@@ -179,7 +179,7 @@ defmodule Doppelgang.Progress.Report do
     deck_names =
       rows_of(cycles, fn c ->
         d = Map.get(c, :decks) || %{}
-        for kind <- [:play, :draft], e <- Map.get(d, kind, []), do: e.label
+        for kind <- [:play, :draft, :build], e <- Map.get(d, kind, []), do: e.label
       end)
 
     deck_mirror_by = fn field ->
@@ -518,7 +518,10 @@ defmodule Doppelgang.Progress.Report do
         c ->
           play = Map.new(c.decks.play, &{&1.label, &1})
           draft = Map.new(c.decks.draft, &{&1.label, &1})
-          labels = (Map.keys(play) ++ Map.keys(draft)) |> Enum.uniq() |> Enum.sort()
+          build = Map.new(Map.get(c.decks, :build, []), &{&1.label, &1})
+
+          labels =
+            (Map.keys(play) ++ Map.keys(draft) ++ Map.keys(build)) |> Enum.uniq() |> Enum.sort()
 
           g = fn m, l ->
             if e = m[l], do: "gen #{e.gen}, #{length(e.promotions)} promotions", else: "-"
@@ -526,12 +529,12 @@ defmodule Doppelgang.Progress.Report do
 
           rows =
             for l <- labels do
-              parent = (play[l] || draft[l])[:parent]
-              "| #{l} | #{g.(play, l)} | #{g.(draft, l)} | #{parent || "-"} |"
+              parent = (play[l] || draft[l] || build[l])[:parent]
+              "| #{l} | #{g.(play, l)} | #{g.(draft, l)} | #{g.(build, l)} | #{parent || "-"} |"
             end
 
           promos =
-            for {kind, m} <- [play: play, draft: draft],
+            for {kind, m} <- [play: play, draft: draft, build: build],
                 l <- labels,
                 e = m[l],
                 p <- e.promotions do
@@ -539,7 +542,7 @@ defmodule Doppelgang.Progress.Report do
             end
 
           "As of cycle #{c.cycle}. Generation 0 is the shared champion at the time the archetype's net was started; a net is promoted only on evidence.\n\n" <>
-            "| archetype | play net | drafter | started from |\n|---|---|---|---|\n" <>
+            "| archetype | play net | drafter | builder | started from |\n|---|---|---|---|---|\n" <>
             Enum.join(rows, "\n") <>
             "\n\nPromotions:\n\n" <>
             if(promos == [], do: "None yet.\n", else: Enum.join(promos, "\n") <> "\n")

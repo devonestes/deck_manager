@@ -1,8 +1,8 @@
 defmodule Doppelgang.DeckLoopsTest do
   use ExUnit.Case, async: true
 
-  alias Doppelgang.{ArchetypeLean, ArchetypeModel, DeckDraftLoop, DeckNets, DeckPlayLoop}
-  alias Doppelgang.{Drafter, Environment, Trophy, Value}
+  alias Doppelgang.{ArchetypeLean, ArchetypeModel, Builder, Card, DeckBuildLoop, DeckDraftLoop}
+  alias Doppelgang.{DeckModel, DeckNets, DeckPlayLoop, Drafter, Environment, Trophy, Value}
 
   @moduletag timeout: 1_200_000
 
@@ -225,6 +225,89 @@ defmodule Doppelgang.DeckLoopsTest do
     test "without a draft champion nothing is done", ctx do
       assert %{skipped: "no draft champion yet"} =
                DeckDraftLoop.run(
+                 env: :fdn,
+                 dir: Path.join(ctx.dir, "none"),
+                 until: 10,
+                 say: &__MODULE__.quiet/1
+               )
+    end
+  end
+
+  describe "the build stage's per-deck builders" do
+    defp build_champion(ctx) do
+      champion = Path.join([ctx.dir, "build", "champion"])
+      Builder.save(Builder.new([], value: DeckModel.load()), champion)
+      champion
+    end
+
+    defp pool(deck), do: Enum.map(deck.cards, &Card.get/1)
+
+    test "a pool of an archetype is built with its params, an unclear one with the shared", ctx do
+      champion = build_champion(ctx)
+      model = ArchetypeModel.load("fdn")
+      names = :fdn |> Environment.source() |> Environment.cards() |> Enum.map(& &1.name)
+      index = DeckNets.sync(ctx.dir, champion, model, names, 1)
+      {i, _} = DeckNets.top(index, hd(ctx.decks).cards)
+      id = index.ids[i]
+      own = Keyword.put(Builder.new().params, :spells, 21)
+      DeckNets.put_entry(DeckNets.dir(champion), id, %{params: own, meta: %{gen: 0}})
+
+      builder = Builder.load(champion)
+      assert %{deck_nets: %{dir: _}} = builder
+      assert Builder.specialise(builder, pool(hd(ctx.decks))).params[:spells] == 21
+      refute Map.has_key?(Builder.specialise(builder, pool(hd(ctx.decks))), :deck_nets)
+      assert Builder.specialise(builder, pool(hd(ctx.field))).params[:spells] == 23
+      assert Builder.specialise(builder, []).params[:spells] == 23
+
+      # The shared loops load the shared builder alone.
+      shared = Builder.load(champion, [], decks: false)
+      refute Map.has_key?(shared, :deck_nets)
+      assert Builder.specialise(shared, pool(hd(ctx.decks))).params[:spells] == 23
+
+      # Building routes the same way.
+      values = Doppelgang.Environment.values(:fdn, Environment.cards(Environment.source(:fdn)))
+      assert is_list(Builder.build(builder, pool(hd(ctx.decks)), values))
+
+      assert [%{id: ^id, gen: 0}] = DeckNets.summary(champion)
+      assert DeckNets.params_for(DeckNets.load(champion), hd(ctx.decks).cards) == own
+      assert DeckNets.params_for(DeckNets.load(champion), hd(ctx.field).cards) == nil
+    end
+
+    test "an archetype's builder params start as the shared builder's and are tried on its pools",
+         ctx do
+      build = Path.join(ctx.dir, "build")
+      champion = build_champion(ctx)
+      clock = clock()
+
+      result =
+        DeckBuildLoop.run(
+          env: :fdn,
+          dir: build,
+          clock: clock,
+          until: clock.() + 10,
+          cycle_dir: ctx.dir,
+          min_share: 0.08,
+          batch: 2,
+          cap: 2,
+          confirm_pairs: 2,
+          league_pairs: 2,
+          min_slice: 0,
+          workers: 2,
+          test_promote: true,
+          say: &__MODULE__.quiet/1
+        )
+
+      assert result.skipped == nil
+      assert [%{id: id, attempts: attempts, promotions: promotions}] = result.archetypes
+      assert attempts >= 1 and promotions >= 1
+      assert [%{id: ^id, gen: gen, promotions: [%{gen: 1} | _]}] = DeckNets.summary(champion)
+      assert gen >= 1
+      assert %{deck_nets: %{dir: _}} = Builder.load(champion)
+    end
+
+    test "without a build champion nothing is done", ctx do
+      assert %{skipped: "no build champion yet"} =
+               DeckBuildLoop.run(
                  env: :fdn,
                  dir: Path.join(ctx.dir, "none"),
                  until: 10,

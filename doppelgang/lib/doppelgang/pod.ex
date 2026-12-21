@@ -20,7 +20,12 @@ defmodule Doppelgang.Pod do
   @doc "The 40-card deck (names) each seat's `builders[seat]` makes of its picks."
   def decks(ctx, drafts, builders, _opts \\ []) do
     Map.new(drafts, fn %{seat: seat, picks: picks} ->
-      {seat, Builder.build(lean_builder(ctx, builders[seat]), picks, ctx.values)}
+      {seat,
+       Builder.build(
+         lean_builder(ctx, Builder.specialise(builders[seat], picks)),
+         picks,
+         ctx.values
+       )}
     end)
   end
 

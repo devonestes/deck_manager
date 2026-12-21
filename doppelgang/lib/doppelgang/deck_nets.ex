@@ -1,8 +1,8 @@
 defmodule Doppelgang.DeckNets do
   @moduledoc """
   Per-deck networks: for each archetype (deck type) the identify stage found, its own way of
-  playing (`params`, a value network) and of drafting (`params`), specialised from the shared
-  champion of the stage and kept next to it in `<champion dir>/decks/`:
+  playing (`params`, a value network), of drafting (`params`) and of building (`params`, the
+  `Doppelgang.Builder` settings), specialised from the shared champion of the stage and kept next to it in `<champion dir>/decks/`:
 
       decks/index.etf      the archetype set as the nets see it: `table` (`Doppelgang.ArchetypeLean`'s
                            card lifts and fits), `ids` (`%{archetype index => stable id}`),
@@ -188,6 +188,21 @@ defmodule Doppelgang.DeckNets do
   def top(%{table: _} = index, names) do
     {share, i} = index |> mixture(names) |> Enum.with_index() |> Enum.max()
     {i, share}
+  end
+
+  @doc """
+  The params saved for the archetype `names` (a pool or deck) belong to, in the nets of `nets`:
+  the builder's settings when `nets` is a build champion's; nil when no entry claims the names.
+  """
+  def params_for(nets, names) do
+    nets = get(nets)
+
+    with {id, _share} <- route(nets, names),
+         %{params: params} <- nets.entries[id] do
+      params
+    else
+      _ -> nil
+    end
   end
 
   @doc """

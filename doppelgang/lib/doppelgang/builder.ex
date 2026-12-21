@@ -4,6 +4,8 @@ defmodule Doppelgang.Builder do
   of `Doppelgang.Deckbuilder` (`params`: `:spells`, `:min_creatures`, `:colour_cost`), a student
   network (`Doppelgang.BuildStudent`) whose card scores, times `:net_weight`, are added to the
   card ratings, and `:polish` swaps by a deck value network (`Doppelgang.DeckModel`) at the end.
+  A builder loaded from a champion folder with per-deck builders (`Doppelgang.DeckNets`, `deck_nets`)
+  builds a pool with the settings of the archetype the pool leans into (`specialise/2`).
   `lean` is an archetype-set spec (`Doppelgang.ArchetypeLean`, set when a loop conditions the builder on the identified archetypes; not saved). `base` is other options for the deckbuilder (the archetype builder of a set with 17Lands data).
   """
 
@@ -33,6 +35,7 @@ defmodule Doppelgang.Builder do
 
   @doc "The 40 card names of the deck `builder` makes of `pool` (cards), rated by `values`."
   def build(builder, pool, values) do
+    builder = specialise(builder, pool)
     params = builder.params
 
     bonus =
@@ -56,6 +59,23 @@ defmodule Doppelgang.Builder do
     names = pool |> Deckbuilder.build(values, opts) |> Deckbuilder.decklist()
     polish(builder, names, pool)
   end
+
+  @doc """
+  `builder` with the settings of the archetype `pool` leans into (`Doppelgang.DeckNets.route/2`;
+  a top share under `DeckNets.min_share/0` is none, and the shared settings stay), without its
+  `deck_nets`. A builder without per-deck builders is returned as it is.
+  """
+  def specialise(%{deck_nets: nets} = builder, pool) do
+    own = Doppelgang.DeckNets.params_for(nets, Enum.map(pool, & &1.name))
+    builder = Map.delete(builder, :deck_nets)
+    if own, do: %{builder | params: Keyword.merge(builder.params, own)}, else: builder
+  end
+
+  def specialise(builder, _pool), do: builder
+
+  @doc "`builder` with `nets` (a `Doppelgang.DeckNets` handle or loaded nets) as its per-deck builders; nil takes them away."
+  def with_deck_nets(builder, nil), do: Map.delete(builder, :deck_nets)
+  def with_deck_nets(builder, nets), do: Map.put(builder, :deck_nets, nets)
 
   # A curve bonus (cheap cards up, expensive ones down, around a mana value of 3) and noise on
   # the card ratings, fixed by the pool and the card so the same pool always builds the same deck.
@@ -144,16 +164,26 @@ defmodule Doppelgang.Builder do
     :ok
   end
 
-  @doc "The builder saved in `dir`, with `base` options."
-  def load(dir, base \\ []) do
+  @doc """
+  The builder saved in `dir`, with `base` options and the per-deck builders saved in `dir/decks`
+  unless `decks: false` (the shared build loop trains the shared builder alone).
+  """
+  def load(dir, base \\ [], opts \\ []) do
     params = dir |> Path.join("params.etf") |> File.read!() |> :erlang.binary_to_term()
     student = Path.join(dir, "student.etf")
     value = Path.join(dir, "value.etf")
 
-    new(params,
-      student: if(File.exists?(student), do: student |> File.read!() |> :erlang.binary_to_term()),
-      value: if(File.exists?(value), do: DeckModel.load(value)),
-      base: base
-    )
+    builder =
+      new(params,
+        student:
+          if(File.exists?(student), do: student |> File.read!() |> :erlang.binary_to_term()),
+        value: if(File.exists?(value), do: DeckModel.load(value)),
+        base: base
+      )
+
+    case if(Keyword.get(opts, :decks, true), do: Doppelgang.DeckNets.load(dir)) do
+      nil -> builder
+      nets -> with_deck_nets(builder, nets)
+    end
   end
 end

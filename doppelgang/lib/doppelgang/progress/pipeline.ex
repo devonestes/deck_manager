@@ -49,11 +49,12 @@ defmodule Doppelgang.Progress.Pipeline do
     }
   end
 
-  @doc "The per-deck nets (`Doppelgang.DeckNets` handles) of a pipeline: `%{play:, draft:}`, each nil without."
+  @doc "The per-deck nets (`Doppelgang.DeckNets` handles) of a pipeline: `%{play:, draft:, build:}`, each nil without."
   def deck_nets(pipeline),
     do: %{
       play: Keyword.get(pipeline.play, :deck_nets),
-      draft: Map.get(pipeline.drafter, :deck_nets)
+      draft: Map.get(pipeline.drafter, :deck_nets),
+      build: Map.get(pipeline.builder, :deck_nets)
     }
 
   @doc "Whether the pipeline has any per-deck nets."
@@ -64,6 +65,7 @@ defmodule Doppelgang.Progress.Pipeline do
     %{
       pipeline
       | drafter: Drafter.with_deck_nets(pipeline.drafter, nil),
+        builder: Builder.with_deck_nets(pipeline.builder, nil),
         play: Keyword.delete(pipeline.play, :deck_nets)
     }
   end
