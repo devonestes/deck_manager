@@ -47,6 +47,15 @@ defmodule Doppelgang.TrainCycle do
   the fixed budgets (the `*_hours` options) and full volume. The summary shows each turn's budget
   and why (ramp, keep, boost, fixed), and the schedule state is in `cycle.etf`.
 
+  ## Progress
+
+  With all four stages (and no replaced stage functions unless `progress: true`), the run is
+  measured against its own starting point (`Doppelgang.Progress`): the generation-0 agents are
+  frozen in `dir/progress/baseline/` and every finished cycle is evaluated on a fixed set
+  (overall, per stage, per archetype) within `progress_fraction` (default 10%) of the cycle's
+  time and never past the deadline, into `dir/progress.md`. `progress: false` turns it off;
+  `progress_budget_s:` sets the evaluation time directly and `progress_eval:` its size.
+
   ## State
 
   `cycle.etf` in `dir`: the cycle, the stage to run next and what each stage had reached, so a
@@ -73,7 +82,7 @@ defmodule Doppelgang.TrainCycle do
   """
 
   alias Doppelgang.{CrashLog, DeckModel, DraftLoop, Drafter, BuildLoop, Builder, Pod}
-  alias Doppelgang.{IdentifyLoop, PlayLoop, StageLoop, TrainEnv}
+  alias Doppelgang.{IdentifyLoop, PlayLoop, Progress, StageLoop, TrainEnv}
 
   @order [:identify, :draft, :build, :play]
   @fixed_hours %{identify: 0.5, draft: 1.0, build: 0.5, play: 2.0}
@@ -133,6 +142,14 @@ defmodule Doppelgang.TrainCycle do
       workers: Keyword.get(opts, :workers, 4),
       publish: Keyword.get(opts, :publish, true),
       testbed_pods: Keyword.get(opts, :testbed_pods, 12),
+      progress:
+        Keyword.get_lazy(opts, :progress, fn ->
+          not Keyword.has_key?(opts, :stages) and
+            Keyword.get(opts, :stages_to_run, @order) == @order
+        end),
+      progress_fraction: Keyword.get(opts, :progress_fraction, 0.1),
+      progress_budget_s: Keyword.get(opts, :progress_budget_s),
+      progress_eval: Keyword.get(opts, :progress_eval, []),
       loop: Keyword.get(opts, :loop, []),
       play: Keyword.get(opts, :play, []),
       testbed: Keyword.get(opts, :testbed, &refresh_testbed/3),
@@ -172,7 +189,13 @@ defmodule Doppelgang.TrainCycle do
     file = state_file(cfg)
 
     if File.exists?(file) do
-      state = file |> File.read!() |> :erlang.binary_to_term() |> Map.put_new(:sched, %{})
+      state =
+        file
+        |> File.read!()
+        |> :erlang.binary_to_term()
+        |> Map.put_new(:sched, %{})
+        |> Map.put_new(:cycle_secs, 0)
+
       cfg.say.("\n== resumed: cycle #{state.cycle}, next #{state.next}")
       state
     else
@@ -184,7 +207,8 @@ defmodule Doppelgang.TrainCycle do
         failed: [],
         stalled: false,
         turns: 0,
-        sched: %{}
+        sched: %{},
+        cycle_secs: 0
       }
 
       cfg.say.(
@@ -223,10 +247,46 @@ defmodule Doppelgang.TrainCycle do
         state
 
       true ->
-        state = turn(cfg, state, remaining / 3600)
-        save_state(cfg, state)
-        loop(cfg, state, deadline)
+        started = cfg.clock.()
+        next = turn(cfg, state, remaining / 3600)
+        next = measure(cfg, state, next, cfg.clock.() - started, deadline)
+        save_state(cfg, next)
+        loop(cfg, next, deadline)
     end
+  end
+
+  # Adds the turn's seconds to the cycle's; a finished cycle is evaluated against the baseline
+  # (`Doppelgang.Progress`) within a tenth of what it took, and the next one starts at 0.
+  defp measure(cfg, before, next, seconds, deadline) do
+    secs = Map.get(before, :cycle_secs, 0) + seconds
+
+    if cfg.progress do
+      safely(fn -> Progress.freeze(cfg.dir) end)
+
+      if next.cycle > before.cycle do
+        opts =
+          [
+            workers: cfg.workers,
+            say: cfg.say,
+            clock: cfg.clock,
+            deadline: deadline,
+            cycle_secs: secs,
+            fraction: cfg.progress_fraction,
+            eval: cfg.progress_eval
+          ] ++ if(cfg.progress_budget_s, do: [budget_s: cfg.progress_budget_s], else: [])
+
+        champions = Map.new(next.seen, fn {stage, {_gen, champ}} -> {stage, champ} end)
+        Progress.after_cycle(cfg.env, cfg.dir, before.cycle, champions, opts)
+      end
+    end
+
+    Map.put(next, :cycle_secs, if(next.cycle > before.cycle, do: 0, else: secs))
+  end
+
+  defp safely(fun) do
+    fun.()
+  rescue
+    _ -> :ok
   end
 
   defp turn(cfg, state, remaining_hours) do

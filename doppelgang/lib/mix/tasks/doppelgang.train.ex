@@ -23,6 +23,10 @@ defmodule Mix.Tasks.Doppelgang.Train do
   `--draft-hours` (1.0), `--build-hours` (0.5), `--play-hours` (2.0) at full volume (and is what
   `--stage` does);
   `--identify-gens`, `--draft-gens`, `--build-gens`, `--play-gens` generations a turn instead of (or as well as) time.
+  Progress: every finished cycle is evaluated against the run's own baseline (the generation-0
+  agents, frozen at the start) in at most `--progress-fraction` (0.1) of the cycle's time, per
+  stage and per archetype, into `<dir>/progress.md` (`--no-progress` turns it off;
+  `mix doppelgang.progress <env>` prints it and can run a skipped evaluation).
   Other options: `--dir` (root, default `data/train/<env>`), `--workers`, `--no-publish`
   (champions go to `priv/` for the table by default), `--testbed-pods` (pods making the play
   stage's decks), `--play-games` (self-play games a play generation), `--play-pairs` (pairs per
@@ -53,6 +57,8 @@ defmodule Mix.Tasks.Doppelgang.Train do
     workers: :integer,
     testbed_pods: :integer,
     publish: :boolean,
+    progress: :boolean,
+    progress_fraction: :float,
     play_games: :integer,
     play_pairs: :integer,
     pods: :integer,

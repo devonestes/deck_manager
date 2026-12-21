@@ -72,6 +72,56 @@ defmodule Doppelgang.Agents.Consider do
     end
   end
 
+  @resolve_decisions 400
+
+  @doc """
+  Whether `action` (a spell cast or ability used now) loses the game by resolving: it is played
+  out, with everything it sets off on either side (enters and death triggers included), on
+  `worlds` guesses of the hidden cards, until the stack is empty again. True only when every
+  guess ends with the opponent winning; a position that can't be imagined is not lethal.
+  """
+  def self_lethal?(view, action, config, worlds \\ 2) do
+    with true <- config.deck != nil and config.opponent_deck != nil,
+         false <- too_big?(view, config) do
+      me = view.player
+      them = Enum.find(view.order, &(&1 != me))
+      decks = %{me => config.deck, them => config.opponent_deck}
+      rng = :rand.seed_s(:exsss, {view.turn, view.next_id, me + 11})
+
+      guesses = guess(view, decks, rng, worlds)
+
+      guesses != [] and
+        Enum.all?(guesses, fn s ->
+          with {:ok, s} <- act_all(s, [action]),
+               %{} = result <-
+                 imagined(fn ->
+                   s
+                   |> play_until(decks, &resolved?/1, @resolve_decisions, plan: false)
+                   |> Doppelgang.result()
+                 end) do
+            result != :failed and Map.get(result, :winner) == them
+          else
+            _ -> false
+          end
+        end)
+    else
+      _ -> false
+    end
+  end
+
+  # The stack is empty and someone has priority: nothing is half cast.
+  defp resolved?(s), do: s.stack == [] and Doppelgang.decision(s).kind == :priority
+
+  # `worlds` guesses of the hidden cards, none if the decklists can't account for what's seen.
+  defp guess(view, decks, rng, worlds) do
+    {guesses, _} =
+      Enum.map_reduce(1..worlds, rng, fn _, rng -> Determinize.sample(view, decks, rng) end)
+
+    guesses
+  rescue
+    _ -> []
+  end
+
   # The moments a player looks for something useful to do, those of them in `steps`, with the
   # stack empty: its own main phases, the end of the opponent's turn, and any other step of
   # either turn.
@@ -397,14 +447,17 @@ defmodule Doppelgang.Agents.Consider do
     play_until(s, decks, fn s -> s.turn != view.turn or s.step != view.step end)
   end
 
-  defp play_until(s, decks, over) do
+  defp play_until(s, decks, over, max \\ 20_000, extra \\ []) do
     seats =
       Map.new(s.order, fn p ->
         other = Enum.find(s.order, &(&1 != p))
-        {p, {Rules, Rules.init(p, deck: decks[p], opponent_deck: decks[other], consider: false)}}
+
+        {p,
+         {Rules,
+          Rules.init(p, [deck: decks[p], opponent_deck: decks[other], consider: false] ++ extra)}}
       end)
 
-    Game.run(s, seats, until: over, max_decisions: 20_000).state
+    Game.run(s, seats, until: over, max_decisions: max).state
   end
 
   # The value model: one given, the one saved at a path, or the project's saved model;
