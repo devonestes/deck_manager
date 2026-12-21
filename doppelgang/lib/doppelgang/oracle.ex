@@ -6075,6 +6075,11 @@ defmodule Doppelgang.Oracle do
       ] ->
         emit(ctx, {:return_exiled})
 
+      # "Return this Saga and the exiled card to their owner's hand": the card its ability
+      # exiled goes to its owner's hand, and so does the source.
+      text == "return ~ and the exiled card to their owner's hand" ->
+        ctx |> emit({:return_exiled, :hand}) |> then(&clause("return ~ to its owner's hand", &1))
+
       # 106.4: mana added by a triggered ability that isn't a mana ability; "add {W}{W},
       # {U}{U}, ..., and {G}{G}", all of it.
       match =
@@ -6788,6 +6793,12 @@ defmodule Doppelgang.Oracle do
       {:count, {0, n}, {:permanent, [{:types, [:land]}]}, ctx} when verb == :untap ->
         emit(ctx, {:untap_lands, n})
 
+      # "Exile a permanent card from your graveyard": not targeted, chosen as it resolves; "its"
+      # and "the exiled card" after it are that card.
+      {:chosen, {zone, _} = requirement}
+      when verb == :exile and zone in [:card_in_a_graveyard, :card_in_your_graveyard] ->
+        emit(%{ctx | it: :exiled}, {:put_chosen, requirement, {1, 1}, :exile})
+
       # "Tap an untapped creature you control": one, chosen as it resolves.
       {:chosen, requirement} when verb in [:tap, :untap] ->
         emit(ctx, {:each_chosen, {1, 1}, requirement, [{verb, :each}]})
@@ -7129,6 +7140,10 @@ defmodule Doppelgang.Oracle do
 
         {:quantity, {:toughness, :it}} ->
           {:amount, {:toughness, ctx.it || :source}}
+
+        # "Exile a permanent card from your graveyard. You gain life equal to its mana value."
+        {:quantity, :source_mana_value} when ctx.it == :exiled ->
+          {:amount, :exiled_mana_value}
 
         n ->
           effect_amount(n)

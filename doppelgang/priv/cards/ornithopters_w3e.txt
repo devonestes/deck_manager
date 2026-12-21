@@ -15,3 +15,11 @@ Curse of Predation {2}{G}
 Enchantment — Aura Curse
 Enchant player
 Whenever a creature attacks enchanted player, put a +1/+1 counter on it.
+
+The Aesir Escape Valhalla {2}{G}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter.)
+I — Exile a permanent card from your graveyard. You gain life equal to its mana value.
+II — Put a number of +1/+1 counters on target creature you control equal to the mana value of the exiled card.
+III — Return this Saga and the exiled card to their owner's hand.
+

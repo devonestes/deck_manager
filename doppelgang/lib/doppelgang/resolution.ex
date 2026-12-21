@@ -1057,6 +1057,16 @@ defmodule Doppelgang.Resolution do
               do: State.event(s, {:return_from_graveyard, owner, object.card.name}),
               else: s
 
+          # 607.2a: the card is linked to the ability's source, for "the exiled card".
+          :exile ->
+            {object, s} = State.move(s, owner, zone, card, :exile)
+            s = State.event(s, {:exiled_card, owner, object.id})
+
+            case spell.ability do
+              %{source: source} -> State.link_exile(s, source, owner, object.id, false)
+              _ -> s
+            end
+
           to when to in [:battlefield, :battlefield_tapped] ->
             {o, s} = State.move(s, owner, zone, card, :battlefield)
             o = %{o | controller: p}
@@ -2624,6 +2634,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:shuffle_into_library, i}), do: i
   defp target_index({:exile_until, i}), do: i
   defp target_index({:return_exiled}), do: nil
+  defp target_index({:return_exiled, :hand}), do: nil
   defp target_index({:mill, _n, who}), do: who
   defp target_index({:add_mana, _mana}), do: :you
   defp target_index({:untap_lands, _n}), do: :you
@@ -4116,6 +4127,9 @@ defmodule Doppelgang.Resolution do
 
   defp apply_effect(s, {:return_exiled}, spell, nil),
     do: State.return_exiled(s, spell.ability.source, false)
+
+  defp apply_effect(s, {:return_exiled, :hand}, spell, nil),
+    do: State.return_exiled(s, spell.ability.source, false, :hand)
 
   # 701.13a: mill, the top cards into the graveyard.
   # The cards milled are logged (`{:milled, player, ids}`) for "from among them".

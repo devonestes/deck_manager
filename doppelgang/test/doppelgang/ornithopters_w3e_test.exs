@@ -138,4 +138,42 @@ defmodule Doppelgang.OrnithoptersW3eTest do
       assert life(s, second) == 20
     end
   end
+
+  describe "a Saga that exiles a card and returns it" do
+    test "The Aesir Escape Valhalla exiles a card, gains life, grows a creature and returns both" do
+      {s, first, _} = start()
+      s = lands(s, first, "Forest", 3)
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {dead, s} = give(s, first, "Grizzly Bears")
+      s = move_to_graveyard(s, first, dead)
+      {saga, s} = give(s, first, "The Aesir Escape Valhalla")
+      s = s |> main(first) |> cast(saga, []) |> resolve() |> settle(:no)
+      assert graveyard(s, first) == []
+      assert life(s, first) == 22
+      s = advance(s, 3)
+      assert Doppelgang.Characteristics.power_toughness(s, State.permanent(s, bears)) == {4, 4}
+      s = advance(s, 5)
+      names = Enum.map(State.player(s, first).hand, & &1.card.name)
+      assert "Grizzly Bears" in names
+      assert "The Aesir Escape Valhalla" in names
+      refute Enum.any?(s.battlefield, &(&1.card.name == "The Aesir Escape Valhalla"))
+    end
+  end
+
+  defp advance(s, turn) do
+    cond do
+      s.turn == turn and s.step == :main1 and s.priority != nil and s.stack == [] -> s
+      s.pending != nil -> s |> act!(hd(options(s))) |> advance(turn)
+      decision(s).kind in [:attack, :block] -> s |> act!(:done) |> advance(turn)
+      decision(s).kind == :discard -> s |> act!(hd(options(s))) |> advance(turn)
+      true -> s |> act!(:pass) |> advance(turn)
+    end
+  end
+
+  defp move_to_graveyard(s, p, id) do
+    State.update_player(s, p, fn player ->
+      card = Enum.find(player.hand, &(&1.id == id))
+      %{player | hand: Enum.reject(player.hand, &(&1.id == id)), graveyard: [card | player.graveyard]}
+    end)
+  end
 end
