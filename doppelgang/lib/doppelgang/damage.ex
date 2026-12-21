@@ -5,6 +5,8 @@ defmodule Doppelgang.Damage do
     * 120.3a: damage dealt to a player makes them lose that much life.
     * 120.3c: damage dealt to a planeswalker removes that many loyalty
       counters from it.
+    * 120.3h: damage dealt to a battle removes that many defense counters
+      from it.
     * 120.3e: damage dealt to a creature is marked on it; state-based
       actions destroy it once the damage reaches its toughness (704.5g).
     * 702.2b: damage from a source with deathtouch to a creature marks it,
@@ -262,14 +264,17 @@ defmodule Doppelgang.Damage do
     deathtouch = Characteristics.has?(s, source, :deathtouch)
     target = State.permanent(s, id)
     planeswalker? = :planeswalker in Characteristics.types(s, target)
+    battle? = :battle in Characteristics.types(s, target)
 
     s =
-      if planeswalker?,
-        do: lose_loyalty(s, target, amount),
-        else: s
+      cond do
+        planeswalker? -> lose_counters(s, target, :loyalty, amount)
+        battle? -> lose_counters(s, target, :defense, amount)
+        true -> s
+      end
 
     s =
-      if planeswalker? and not Characteristics.creature?(s, target),
+      if (planeswalker? or battle?) and not Characteristics.creature?(s, target),
         do: s,
         else:
           State.update_permanent(s, id, fn o ->
@@ -283,17 +288,17 @@ defmodule Doppelgang.Damage do
     )
   end
 
-  defp lose_loyalty(s, target, amount) do
-    case min(Map.get(target.counters, :loyalty, 0), amount) do
+  defp lose_counters(s, target, kind, amount) do
+    case min(Map.get(target.counters, kind, 0), amount) do
       0 ->
         s
 
       n ->
         s
         |> State.update_permanent(target.id, fn o ->
-          %{o | counters: Map.update!(o.counters, :loyalty, &(&1 - n))}
+          %{o | counters: Map.update!(o.counters, kind, &(&1 - n))}
         end)
-        |> State.event({:remove_counters, target.id, :loyalty, n})
+        |> State.event({:remove_counters, target.id, kind, n})
     end
   end
 

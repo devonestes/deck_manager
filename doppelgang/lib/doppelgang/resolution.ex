@@ -1331,7 +1331,10 @@ defmodule Doppelgang.Resolution do
 
         :exile ->
           {exiled, s} = State.move(%{s | pending: nil}, p, :hand, card, :exile)
-          State.event(s, {:exile_from_hand, p, exiled.card.name})
+
+          s
+          |> State.event({:exile_from_hand, p, exiled.card.name})
+          |> State.event({:exiled_card, p, exiled.id})
       end
 
     run(s, spell, rest)
@@ -1798,6 +1801,7 @@ defmodule Doppelgang.Resolution do
   # How the card is cast: `:free` without paying its mana cost, `:madness` for its madness
   # cost (702.35a), otherwise for its mana cost.
   defp cast_method(pay) when pay in [:free, :madness], do: pay
+  defp cast_method(:free_transformed), do: :free
   defp cast_method(_pay), do: :by_effect
 
   # The card `{:cast_card, which, pay}` casts, if its controller could cast it so now.
@@ -4612,7 +4616,7 @@ defmodule Doppelgang.Resolution do
   end
 
   # Casting a card while an effect resolves (608.2g), if it can be cast: a target card, the
-  # card just exiled, or a given one; `:free` without paying its mana cost, `:any_type`
+  # card just exiled, or a given one; `:free` without paying its mana cost (`:free_transformed` as its other face), `:any_type`
   # spending mana as though it were mana of any type (609.4b), else `:mana_cost`. The
   # effect leaves the stack first (casting it is its last instruction), then the card is
   # cast, whoever owns it (108.3); the caster then gets priority.
@@ -4633,6 +4637,11 @@ defmodule Doppelgang.Resolution do
 
         s =
           if pay == :any_type, do: State.update_card(s, card.id, &%{&1 | pay: :any_type}), else: s
+
+        s =
+          if pay == :free_transformed,
+            do: State.update_card(s, card.id, &%{&1 | pay: :free_transformed}),
+            else: s
 
         Casting.cast_by_effect(s, spell.controller, card.id, cast_method(pay))
     end

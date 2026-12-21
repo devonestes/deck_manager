@@ -53,7 +53,7 @@ defmodule Doppelgang.Oracle.Trigger do
       `:blocked_by` (opts `blocker:`, its blocker's requirement), `:tempted`,
       `:becomes_tapped`, `:becomes_untapped`, `:becomes_target`, `:leaves`, `:put_into_graveyard`, `:exiled`,
       `:dealt_damage`,
-      `:deals_damage`, `:counters_put`, `:exploits`, `:sacrifice`, `:cast`,
+      `:deals_damage`, `:counters_put`, `:counters_removed`, `:exploits`, `:sacrifice`, `:cast`,
       `:cycle`, `:draw`, `:conjure` or `:discard`
     * `subject`, what it happens to: `:self` (the ability's source),
       `:attached` (the creature it enchants or equips), a player (`:you`,
@@ -344,6 +344,18 @@ defmodule Doppelgang.Oracle.Trigger do
     end
   end
 
+  # 122.1, 310.11b: "the last defense counter is removed from ~".
+  defp subject([
+         {:word, "the"},
+         {:word, "last"},
+         {:counter, kind},
+         {:word, "is"},
+         {:word, "removed"},
+         {:word, "from"},
+         :self | rest
+       ]),
+       do: {:ok, :self, [{:counters_removed, kind} | rest]}
+
   defp subject([:self, {:word, "or"}, {:word, "another"} | _] = tokens) do
     case Object.parse(tl(tl(tokens))) do
       {:ok, object, rest} -> {:ok, {:self_or, object}, rest}
@@ -398,6 +410,7 @@ defmodule Doppelgang.Oracle.Trigger do
 
   # Set aside by `subject/1`.
   defp verb([{:counters_put, _} = verb | rest]), do: {:ok, verb, rest}
+  defp verb([{:counters_removed, _} = verb | rest]), do: {:ok, verb, rest}
   defp verb([:tempted | rest]), do: {:ok, :tempted, rest}
 
   # A card (not a permanent) put into a graveyard, "from anywhere" (400.3, 700.4: from the
@@ -713,6 +726,7 @@ defmodule Doppelgang.Oracle.Trigger do
       {:enters, :untapped} -> {:ok, :enters, %{untapped: true}}
       {:enters, :tapped} -> :error
       {:counters_put, kind} -> {:ok, :counters_put, %{counter: kind}}
+      {:counters_removed, kind} -> {:ok, :counters_removed, %{counter: kind, last: true}}
       {:attacks_with, object} -> attacks_with(object)
       {:blocked_by, object} -> blocked_by(object)
       {:becomes_target, by} -> {:ok, :becomes_target, %{by: by}}

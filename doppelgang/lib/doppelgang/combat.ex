@@ -28,9 +28,9 @@ defmodule Doppelgang.Combat do
       In the first, only those creatures deal damage; in the second, the
       rest do, along with those that have double strike.
 
-  506.3, 508.1b: with one opponent and no battles, each attacker attacks
-  the defending player (`{:attack, id}`) or a planeswalker they control
-  (`{:attack, id, planeswalker_id}`, kept in the state's `attack_targets`).
+  506.3, 508.1b: with one opponent, each attacker attacks the defending player
+  (`{:attack, id}`), a planeswalker they control or a battle they protect
+  (`{:attack, id, permanent_id}`, kept in the state's `attack_targets`).
   Blocking doesn't depend on what it attacks; unblocked, it deals its
   combat damage to what it attacks (510.1b), and to nothing if that
   planeswalker has left the battlefield (506.4).
@@ -71,6 +71,14 @@ defmodule Doppelgang.Combat do
         do: o.id
   end
 
+  @doc "508.1b: the battles protected by player `p`, which creatures of their opponents may attack."
+  def battles(s, p) do
+    for o <- s.battlefield,
+        o.protector == p,
+        :battle in Characteristics.types(s, o),
+        do: o.id
+  end
+
   @doc """
   What an attacking creature attacks: `{:player, p}`, or `{:permanent, id}`
   for a planeswalker (still so after it leaves the battlefield, 506.4).
@@ -92,7 +100,8 @@ defmodule Doppelgang.Combat do
   end
 
   def decision(%State{pending: {:declare_attackers, p, declared}} = s) do
-    walkers = planeswalkers(s, State.next_player(s, p))
+    defender = State.next_player(s, p)
+    walkers = planeswalkers(s, defender) ++ battles(s, defender)
 
     options =
       for(

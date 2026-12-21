@@ -44,6 +44,9 @@ defmodule Doppelgang.Object do
   ("choose a creature you control or reveal a creature card").
   `entered` is the turn a permanent entered the battlefield (as a new
   object, 400.7; a change of control doesn't change it), nil elsewhere.
+  `protector` is the player who protects a battle (310.8): the opponent its controller
+  chose as it entered (the engine's games have two players). Only that player's opponents
+  attack it (508.1b).
   `echo` marks a permanent with echo whose echo cost is yet to be paid
   (702.30a).
   `division` is how a spell divides its damage among its targets, in
@@ -62,7 +65,7 @@ defmodule Doppelgang.Object do
   for, when it isn't the card's owner (108.3: the card stays its owner's);
   `pay` how it's paid for when cast with that permission: `:mana_cost`,
   `:any_type` (mana of any type can be spent to cast it, 609.4b), `:free`
-  (without paying its mana cost) or `:life` (life equal to its mana value
+  (without paying its mana cost), `:free_transformed` (so, as its back face, 712.14a) or `:life` (life equal to its mana value
   rather than its mana cost). `colour` is the colour chosen for a permanent
   as it entered ("As this enters, choose a color", 614.12). An Adventure
   card exiled as its Adventure resolved has `may_cast: {:on_adventure,
@@ -91,6 +94,7 @@ defmodule Doppelgang.Object do
     :card,
     :owner,
     :controller,
+    :protector,
     tapped: false,
     targets: [],
     damage: 0,
