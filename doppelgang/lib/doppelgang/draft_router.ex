@@ -16,7 +16,10 @@ defmodule Doppelgang.DraftRouter do
   its shares are, how much of the pool the table knows.
 
   Training labels are the type of the final maindeck (the `ArchetypeLean` mixture of its
-  cards), "unclear" when that deck's top share is under #{0.4}. Probabilities are tempered
+  cards) once the seat's own cards give that type a 0.25 share, "unclear" before that and when the
+  deck has no clear type. `weights/3` turns the probabilities into who decides the pick: the
+  router's best guess is no better than the pool's top type, what it adds is knowing how sure to be.
+  Probabilities are tempered
   (`temperature` fitted on held-out data) and floored, so no type is ever at 0 or 1.
 
   A router is a map `%{weights, temperature, floor, meta}` with plain-list weights, so a call
@@ -30,6 +33,8 @@ defmodule Doppelgang.DraftRouter do
 
   @min_share 0.4
   @floor 0.004
+  @hand_from 0.4
+  @hand_full 0.8
   @recent 0.75
   @settle_packs 6
   @type_features 10
@@ -213,6 +218,29 @@ defmodule Doppelgang.DraftRouter do
     {per_type, global} = features(state, pool)
     from_features(router, per_type, global)
   end
+
+  @doc """
+  How much of the pick each type's own network decides: `%{types: [w per type], shared: w}`,
+  summing to 1. Not the probabilities themselves, which would give a seat that is 30% one deck and
+  25% another half to networks that are mostly wrong: a type has no say below probability
+  #{@hand_from}, all of it from #{@hand_full}, and the shared network has the rest. Worked out afresh
+  at every pick, so control goes back when a deck stops being likely. Without a router it is the
+  old rule.
+  """
+  def weights(nil, state, pool), do: nil |> probabilities(state, pool) |> shared()
+
+  def weights(router, state, pool) do
+    %{types: types} = probabilities(router, state, pool)
+
+    types =
+      Enum.map(types, &(((&1 - @hand_from) / (@hand_full - @hand_from)) |> max(0.0) |> min(1.0)))
+
+    total = Enum.sum(types)
+    types = if total > 1.0, do: Enum.map(types, &(&1 / total)), else: types
+    shared(%{types: types, unclear: max(1.0 - total, 0.0)})
+  end
+
+  defp shared(%{types: types, unclear: u}), do: %{types: types, shared: u}
 
   @doc "`probabilities/3` from the features of `features/2` (what training rows hold); `nil` is the old rule."
   def from_features(nil, per_type, _global) do

@@ -77,6 +77,27 @@ defmodule Doppelgang.DraftRouterTest do
     assert Enum.at(later.types, 0) < Enum.at(before.types, 0)
   end
 
+  test "the shared network decides early, a clear deck's own network late, and it can lose it again" do
+    start = DraftRouter.new_state(table(), cards_total: 42)
+    seen = fn s, p, n -> Enum.reduce(1..n, s, fn _, s -> DraftRouter.see(s, p) end) end
+
+    assert DraftRouter.weights(router(), seen.(start, ["t0c1", "gold1"], 1), ["t0c1"]).shared >
+             0.95
+
+    clear = DraftRouter.weights(router(), seen.(start, pack(2, 6), 20), pack(2, 12))
+    assert Enum.at(clear.types, 2) > 0.5
+    assert_in_delta Enum.sum(clear.types) + clear.shared, 1.0, 1.0e-9
+
+    moved = DraftRouter.weights(router(), seen.(start, pack(5, 6), 20), pack(2, 6) ++ pack(5, 12))
+    assert Enum.at(moved.types, 2) < Enum.at(clear.types, 2)
+
+    assert %{types: [], shared: 1.0} =
+             DraftRouter.weights(router(), DraftRouter.new_state(nil, []), [])
+
+    rule = DraftRouter.weights(nil, start, pack(1, 12))
+    assert Enum.at(rule.types, 1) > 0.9
+  end
+
   test "the old rule: top type only, nothing below a share of 0.4" do
     state = DraftRouter.new_state(table(), cards_total: 42)
     none = DraftRouter.probabilities(nil, state, [])
