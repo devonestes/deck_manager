@@ -142,4 +142,32 @@ defmodule Doppelgang.GameGuardTest do
       assert {:ok, _} = GameGuard.run(fn -> game(Random, 1) end)
     end
   end
+
+  # Runs in its own VM: the watchdog is one per VM and other tests' games use this one's.
+  test "games that start at the same moment get one watchdog that has its table" do
+    code = """
+    alias Doppelgang.MemoryWatchdog, as: W
+    for _ <- 1..150 do
+      if p = Process.whereis(W) do
+        r = Process.monitor(p)
+        Process.exit(p, :kill)
+        receive do: ({:DOWN, ^r, _, _, _} -> :ok)
+      end
+      go = System.monotonic_time() + 200_000
+      1..24
+      |> Enum.map(fn _ -> Task.async(fn ->
+        Stream.repeatedly(fn -> System.monotonic_time() end) |> Enum.find(&(&1 >= go))
+        W.register(self(), %{})
+      end) end)
+      |> Task.await_many(3000)
+      true = :ets.info(:doppelgang_games, :owner) == Process.whereis(W)
+    end
+    IO.puts("one watchdog each time")
+    """
+
+    paths = Enum.flat_map(:code.get_path(), &["-pa", to_string(&1)])
+    {out, status} = System.cmd("elixir", paths ++ ["-e", code], stderr_to_stdout: true)
+    assert status == 0, out
+    assert out =~ "one watchdog each time"
+  end
 end

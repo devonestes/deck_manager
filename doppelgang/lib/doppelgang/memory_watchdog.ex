@@ -18,54 +18,61 @@ defmodule Doppelgang.MemoryWatchdog do
 
   def limit_mb, do: Application.get_env(:doppelgang, :memory_limit_mb, 3072)
 
-  @doc "Starts the watchdog if it isn't running; returns its pid."
+  @doc "Starts the watchdog if it isn't running; returns its pid (another caller's, if that one won)."
   def ensure_started do
     case Process.whereis(__MODULE__) do
-      nil ->
-        pid = spawn(fn -> init() end)
-
-        try do
-          Process.register(pid, __MODULE__)
-          pid
-        rescue
-          ArgumentError ->
-            Process.exit(pid, :kill)
-            Process.whereis(__MODULE__)
-        end
-
-      pid ->
-        pid
+      nil -> spawn(&init/0)
+      _ -> :ok
     end
+
+    wait_table()
+    Process.whereis(__MODULE__)
   end
 
   @doc false
   def table do
     case :ets.whereis(@table) do
-      :undefined -> ensure_started() && wait_table()
-      _ -> @table
-    end
-  end
-
-  defp wait_table do
-    case :ets.whereis(@table) do
       :undefined ->
-        Process.sleep(5)
-        wait_table()
+        ensure_started()
+        @table
 
       _ ->
         @table
     end
   end
 
-  defp init do
-    # Owned here, so the games' registrations outlive any one game.
-    try do
-      :ets.new(@table, [:named_table, :public, :set])
-    rescue
-      ArgumentError -> :ok
-    end
+  # Until the running watchdog has made its table; one that died before that is replaced.
+  defp wait_table do
+    cond do
+      :ets.whereis(@table) != :undefined ->
+        @table
 
-    loop(0)
+      Process.whereis(__MODULE__) == nil ->
+        spawn(&init/0)
+        Process.sleep(5)
+        wait_table()
+
+      true ->
+        Process.sleep(5)
+        wait_table()
+    end
+  end
+
+  # Several callers can start one at the same moment. Only the process that gets the name makes
+  # the table, and it owns it; the others end without touching it. (When the table came first, a
+  # loser could own it and take it down with it, and every game then waited for it for ever.)
+  defp init do
+    if claim_name() do
+      # Owned here, so the games' registrations outlive any one game.
+      :ets.new(@table, [:named_table, :public, :set])
+      loop(0)
+    end
+  end
+
+  defp claim_name do
+    Process.register(self(), __MODULE__)
+  rescue
+    ArgumentError -> false
   end
 
   defp loop(strikes) do
