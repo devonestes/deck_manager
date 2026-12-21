@@ -39,6 +39,46 @@ defmodule Doppelgang.IdentifyLoopTest do
     %{ctx: ctx, decks: decks, params: params, model: model}
   end
 
+  describe "telling decks apart" do
+    defp drafted(kind, type, n, from),
+      do:
+        for(
+          i <- 1..n,
+          do: %{niche: "#{kind}/spells", type: type, pod: from + i, wins: 0, games: 4}
+        )
+
+    test "two plans of one colour pair in one archetype are two decks, however badly they do" do
+      decks = drafted("UR/control", 0, 8, 0) ++ drafted("UR/aggro", 0, 5, 100)
+      assert IdentifyLoop.unseparated(decks, & &1.type) == ["UR/aggro"]
+      assert IdentifyLoop.separated(decks, & &1.type) == 1
+
+      apart = drafted("UR/control", 0, 8, 0) ++ drafted("UR/aggro", 1, 5, 100)
+      assert IdentifyLoop.unseparated(apart, & &1.type) == []
+      assert IdentifyLoop.separated(apart, & &1.type) == 2
+    end
+
+    test "a kind spread over archetypes has none; a rarely drafted one isn't a deck yet" do
+      spread =
+        for {t, i} <- Enum.with_index([0, 1, 2, 3, 4]),
+            d <- drafted("WU/tempo", t, 1, i * 10),
+            do: d
+
+      assert IdentifyLoop.unseparated(spread, & &1.type) == ["WU/tempo"]
+      assert IdentifyLoop.unseparated(drafted("WU/tempo", 0, 3, 0), & &1.type) == []
+      assert IdentifyLoop.kinds([], & &1.type) == []
+    end
+
+    test "without a fit, or significantly worse, a challenger is not adopted", %{model: m} do
+      champ = %{model: m}
+      Process.delete(:identify_fit)
+      refute IdentifyLoop.adopt?(nil, nil, champ, champ, %{high: 0.6})
+      Process.put(:identify_fit, %{decks: []})
+      refute IdentifyLoop.adopt?(nil, nil, champ, champ, %{high: 0.6})
+      refute IdentifyLoop.adopt?(nil, nil, champ, champ, %{high: 0.4})
+      Process.delete(:identify_fit)
+    end
+  end
+
   test "deck weights: winners and rare niches weigh more, boosts multiply, the mean is 1" do
     mk = fn id, niche, wins, extra ->
       Map.merge(%{id: id, niche: niche, wins: wins, games: 7}, extra)

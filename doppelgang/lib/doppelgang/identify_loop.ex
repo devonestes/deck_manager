@@ -24,9 +24,12 @@ defmodule Doppelgang.IdentifyLoop do
   - Each deck falls in a niche (colours, game plan, main theme); the archive keeps each niche's
     best deck however weak the niche is. New candidates are mutations of the best ones (a
     shifted colour, a theme added or dropped, another plan, a split or a merge).
-  - A candidate whose probe decks win (share at least 55%, four probes) but are spread over the
-    set's archetypes (none has half of them) is *uncovered*: the next fit has one archetype
-    more for each and weighs those decks three times.
+  - A deck that keeps being drafted but has no archetype of its own is *uncovered*, however it
+    does in games: a candidate whose probe decks are spread over the set's archetypes (none has
+    half of them), or a kind of deck (its colours and game plan, so an aggressive UR deck and a
+    controlling one are two) whose decks are spread, or sit in the archetype of a commoner kind
+    (`unseparated/2`). The next fit has one archetype more for each (at most three) and weighs
+    those decks three times.
 
   ## Challengers
 
@@ -42,6 +45,10 @@ defmodule Doppelgang.IdentifyLoop do
   champion and played by the play champion. It is not offered if it covers fewer of the archive's
   elite decks than the champion (an elite deck is covered when one archetype has at least half
   of its mixture).
+
+  Telling decks apart need not win games by itself (they are drafted, built and played apart only
+  afterwards), so a set that separates more kinds of deck than the champion's is taken as long as
+  it is not significantly worse (`adopt?/5`).
 
   Each refit is also saved as `latest/` (same files as `champion/`), promoted or not, for the
   per-cycle report and `mix doppelgang.archetypes <env> --found <dir>`.
@@ -65,6 +72,10 @@ defmodule Doppelgang.IdentifyLoop do
   @probe_candidate 1.5
   @elite_boost 2.0
   @uncovered_boost 3.0
+  # A kind of deck drafted in this many pods is a deck, not an accident; how many archetypes a
+  # refit may add for those without one.
+  @recurring 4
+  @max_new 3
   @default [k: 16, sharp: 0.5, niche_power: 0.5, result_power: 1.0, lean: 1.0]
 
   def name, do: :identify
@@ -437,7 +448,8 @@ defmodule Doppelgang.IdentifyLoop do
     siblings = sibling_decks(cfg)
     decks = dedupe(state.decks ++ siblings)
 
-    {uncovered, boosted} = uncovered(state, champ)
+    kinds = unseparated(decks, &top_type(champ.model, &1))
+    uncovered = Enum.take(Enum.map(kinds, &{:kind, &1}) ++ uncovered(state, champ), @max_new)
 
     elites =
       for {key, e} <- state.archive.elites,
@@ -464,7 +476,7 @@ defmodule Doppelgang.IdentifyLoop do
                    state.archive.elites[d.niche].cards == d.cards) ->
               @elite_boost
 
-            d.arm in boosted ->
+            d.arm in uncovered or {:kind, kind(d)} in uncovered ->
               @uncovered_boost
 
             true ->
@@ -497,19 +509,80 @@ defmodule Doppelgang.IdentifyLoop do
     end
   end
 
-  # Candidates whose decks win but sit in no single archetype; their arms get weight in the fit.
+  # Candidates whose decks sit in no single archetype, whatever they win; most decks first.
   defp uncovered(state, champ) do
     found =
-      for {"cand:" <> id = arm, %{n: n, sum: s}} <- state.arms,
+      for {"cand:" <> id = arm, %{n: n}} <- state.arms,
           n >= 4,
-          s / n >= 0.55,
           Map.has_key?(state.cands, id),
           decks = state.decks |> Enum.filter(&(&1.arm == arm)) |> Enum.take(8),
           length(decks) >= 3,
           purity(champ.model, decks) < 0.5,
-          do: arm
+          do: {n, arm}
 
-    {found, found}
+    found |> Enum.sort(:desc) |> Enum.map(&elem(&1, 1))
+  end
+
+  # What a deck is, coarsely: its colours and game plan ("UR/aggro").
+  defp kind(%{niche: niche}), do: niche |> String.split("/") |> Enum.take(2) |> Enum.join("/")
+
+  defp top_type(model, d) do
+    model
+    |> ArchetypeModel.pool_mixture(d.cards)
+    |> Enum.with_index()
+    |> Enum.max()
+    |> elem(1)
+  end
+
+  @doc """
+  The kinds of deck (colours and game plan) drafted in at least four pods of `decks`, each with
+  the archetype most of its decks are in: `[{kind, archetype | nil}]`, commonest first; nil when
+  no archetype has half of them. `top` gives a deck's archetype.
+  """
+  def kinds(decks, top) do
+    decks
+    |> Enum.group_by(&kind/1)
+    |> Enum.map(fn {kind, ds} -> {kind, ds, ds |> Enum.uniq_by(& &1.pod) |> length()} end)
+    |> Enum.filter(fn {_, _, pods} -> pods >= @recurring end)
+    |> Enum.sort_by(fn {kind, _, pods} -> {-pods, kind} end)
+    |> Enum.map(fn {kind, ds, _} ->
+      {type, n} = ds |> Enum.frequencies_by(top) |> Enum.max_by(&elem(&1, 1))
+      {kind, if(n * 2 >= length(ds), do: type)}
+    end)
+  end
+
+  @doc "The `kinds/2` without an archetype of their own: spread over several, or in a commoner kind's."
+  def unseparated(decks, top) do
+    {out, _} =
+      decks
+      |> kinds(top)
+      |> Enum.reduce({[], MapSet.new()}, fn {kind, type}, {out, taken} ->
+        if type == nil or type in taken,
+          do: {[kind | out], taken},
+          else: {out, MapSet.put(taken, type)}
+      end)
+
+    Enum.reverse(out)
+  end
+
+  @doc "How many archetypes are some recurring kind of deck's own."
+  def separated(decks, top),
+    do: length(kinds(decks, top)) - length(unseparated(decks, top))
+
+  @doc """
+  Whether a challenger set that did not win is taken all the same: it separates more kinds of
+  deck than the champion's and is not significantly worse.
+  """
+  def adopt?(_ctx, _cfg, cand, champ, result) do
+    case Process.get(:identify_fit) do
+      %{decks: decks} ->
+        result.high >= 0.5 and
+          separated(decks, &top_type(cand.model, &1)) >
+            separated(decks, &top_type(champ.model, &1))
+
+      _ ->
+        false
+    end
   end
 
   defp purity(model, decks) do

@@ -504,10 +504,19 @@ defmodule Doppelgang.StageLoop do
     result = sequential(stage, ctx, cfg, cand, champ, 1_000_000 + 1000 * g + 17 * state.champion)
     say(cfg, "challenger (#{what}) vs champion: #{describe(result)}")
 
-    keep? =
+    won? =
       (result.low > 0.5 or cfg.test_promote) and
-        confirmed?(stage, ctx, cfg, cand, champ, g, state) and
-        league_ok?(stage, ctx, cfg, state, cand, g)
+        confirmed?(stage, ctx, cfg, cand, champ, g, state)
+
+    # A stage may take a challenger for another reason than winning (`adopt?/5`), still held to
+    # the league.
+    adopted? =
+      not won? and Code.ensure_loaded?(stage) and function_exported?(stage, :adopt?, 5) and
+        stage.adopt?(ctx, cfg, cand, champ, result)
+
+    if adopted?, do: say(cfg, "  not ahead, but it tells more decks apart")
+
+    keep? = (won? or adopted?) and league_ok?(stage, ctx, cfg, state, cand, g)
 
     if keep? do
       n = state.champion + 1
