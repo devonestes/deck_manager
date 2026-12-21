@@ -680,9 +680,18 @@ defmodule Doppelgang.StageLoop do
     games = r.tally |> Map.drop([:same]) |> Map.values() |> Enum.sum()
     same = Map.get(r.tally, :same, 0)
 
-    "#{pct.(r.mean)} [#{pct.(r.low)}, #{pct.(r.high)}] over #{r.pairs} pairs (#{games} games" <>
-      if(same > 0, do: ", #{same} not played: both builders made the same decks", else: "") <>
-      "), crashes #{Map.get(r.tally, :crash, 0)}, timeouts #{Map.get(r.tally, :timeout, 0)}"
+    crashes = "crashes #{Map.get(r.tally, :crash, 0)}, timeouts #{Map.get(r.tally, :timeout, 0)}"
+
+    if games == 0 and same > 0 do
+      "not measured: both builders made the same decks from all #{same} pools, so there was " <>
+        "nothing to play (the champion builds like the bot it's compared with), #{crashes}"
+    else
+      "#{pct.(r.mean)} [#{pct.(r.low)}, #{pct.(r.high)}] over #{r.pairs} pairs (#{games} games" <>
+        if(same > 0,
+          do: "; #{same} pools skipped, where both builders made the same decks",
+          else: ""
+        ) <> "), #{crashes}"
+    end
   end
 
   defp r(x), do: Float.round(x * 1.0, 4)

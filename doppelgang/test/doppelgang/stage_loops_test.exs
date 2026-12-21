@@ -153,7 +153,14 @@ defmodule Doppelgang.StageLoopsTest do
     test "describes a result, with games not played" do
       r = StageLoop.result([0.5, 0.5, 0.75], %{win: 3, loss: 1, same: 8})
       text = StageLoop.describe(r)
-      assert text =~ "over 3 pairs (4 games, 8 not played"
+      assert text =~ "over 3 pairs (4 games; 8 pools skipped"
+    end
+
+    test "a result with no games says it wasn't measured, not 50%" do
+      r = StageLoop.result([0.5, 0.5], %{same: 100})
+      text = StageLoop.describe(r)
+      assert text =~ "not measured: both builders made the same decks from all 100 pools"
+      refute text =~ "50.0%"
     end
 
     test "a crash in one item is recorded and gives the default" do
