@@ -198,7 +198,10 @@ defmodule Doppelgang.Rules do
   end
 
   # 605.3a: a player may activate a mana ability whenever they have priority.
-  defp mana_abilities(s, p), do: for({id, i, _} <- Mana.sources(s, p), do: {:activate, id, i})
+  defp mana_abilities(s, p),
+    do:
+      for({id, i, _} <- Mana.sources(s, p), do: {:activate, id, i}) ++
+        Mana.choice_activations(s, p)
 
   @spec apply(State.t(), Decision.action()) :: State.t()
   def apply(%State{pending: {:play_or_draw, p}} = s, choice) do
@@ -422,6 +425,7 @@ defmodule Doppelgang.Rules do
   def apply(%State{} = s, {:cast_with, id, method}), do: Casting.start_with(s, id, method)
   def apply(%State{} = s, {:foretell, id}), do: Casting.start_foretell(s, id, :foretell)
   def apply(%State{} = s, {:plot, id}), do: Casting.start_foretell(s, id, :plot)
+  def apply(%State{} = s, {:suspend, id}), do: Casting.start_foretell(s, id, :suspend)
 
   def apply(%State{} = s, {:activate_in_graveyard, id, i}),
     do: Activation.start_in_graveyard(s, id, i)
@@ -481,6 +485,9 @@ defmodule Doppelgang.Rules do
 
   # 605.3: mana abilities resolve immediately and the player keeps priority. While
   # casting a spell, they're how the cost gets paid (601.2g).
+  def apply(%State{priority: p} = s, {:activate, id, index, chosen}),
+    do: s |> Mana.activate(p, id, index, chosen) |> reset_passes()
+
   def apply(%State{priority: p} = s, {:activate, id, index}) do
     object = State.permanent(s, id)
 
@@ -491,7 +498,7 @@ defmodule Doppelgang.Rules do
   end
 
   # What `p` can see: the battlefield, graveyards, and their own hand and library.
-  defp creature_types(s, p) do
+  def creature_types(s, p) do
     visible =
       s.battlefield ++
         Enum.flat_map(s.order, &State.player(s, &1).graveyard) ++

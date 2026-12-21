@@ -72,8 +72,8 @@ defmodule Doppelgang.Card do
   `Doppelgang.Condition` ("if a creature died this turn", "if you control a Wizard"),
   `{:if_targets, requirement}` once if one of its targets meets the requirement ("if it
   targets a tapped creature": known only once targets are chosen, 601.2c); `spell_cost_reduction` on a permanent,
-  `%{types: types, n: n}`, makes its controller's spells of those types
-  cost {n} less ("Instant and sorcery spells you cast cost {1} less").
+  `%{types: types, n: n}` (and `colour`), makes its controller's spells of those types
+  cost {n} less ("Instant and sorcery spells you cast cost {1} less", "Black creature spells ...").
   305.2: `extra_land_plays` on a permanent lets its controller play that many
   more lands each of their turns, `lands_from_graveyard` lets them play
   lands from their graveyard and `lands_from_library_top` from the top of
@@ -427,6 +427,9 @@ defmodule Doppelgang.Card do
     escapes_with: %{},
     retrace: false,
     rebound: false,
+    # 702.62: suspend, `{time_counters, cost}`: exiled from the hand for its cost with that many
+    # time counters, cast free as the last is removed at upkeeps.
+    suspend: nil,
     foretell: nil,
     choose_colour: false,
     choose_type: false,
@@ -444,12 +447,22 @@ defmodule Doppelgang.Card do
     # 601.2f: "spells your opponents cast from graveyards or from exile cost {2} more to
     # cast": `%{n: 2, who: :opponents | :you, from: [zone] | nil}`.
     spells_cost_more: nil,
-    # 113.6: "enchantment spells you cast from your hand have cascade": `%{types: [type],
+    # 113.6: "enchantment spells you cast from your hand have cascade": `%{types: [type] | :any,
     # from: :hand | nil, triggers: [trigger]}`, the triggers of a keyword the spells have.
     spells_have: nil,
     extra_land_plays: 0,
     lands_from_graveyard: false,
     lands_from_library_top: false,
+    # "You may cast artifact spells and colorless spells from the top of your library": the
+    # requirements (`Doppelgang.Target.spell?/3` filters), a spell meeting any one.
+    cast_from_top: nil,
+    # "During your turn, you may activate equip abilities any time you could cast an instant."
+    equip_at_instant: false,
+    # "You may pay {0} rather than pay the equip cost of the first equip ability you activate
+    # during each of your turns."
+    first_equip_free: false,
+    # "You may look at the top card of your library any time."
+    looks_at_top: false,
     top_revealed: false,
     graveyard_retrace: nil,
     echo: nil,

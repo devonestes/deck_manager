@@ -278,7 +278,15 @@ defmodule Doppelgang.Triggers do
         })
       end
 
-    echo ++ rebound
+    # 702.62a: suspend, "at the beginning of your upkeep, if this card is suspended, remove a
+    # time counter from it".
+    suspended =
+      for %{card: %{suspend: {_, _}}, counters: %{time: n}} = o when n > 0 <-
+            State.player(s, s.active).exile do
+        ability(s.active, o.id, o.card, %{when: :suspend, targets: [], effects: [{:suspend_tick}]})
+      end
+
+    echo ++ rebound ++ suspended
   end
 
   # A reflexive ability is about what the ability that made it was about; "when you discard
@@ -370,7 +378,7 @@ defmodule Doppelgang.Triggers do
         o.controller == p,
         %{types: types, from: from, triggers: triggers} <- [o.card.spells_have],
         from == nil or from == spell.cast_from,
-        Enum.any?(types, &(&1 in spell.card.types)),
+        types == :any or Enum.any?(types, &(&1 in spell.card.types)),
         trigger <- triggers,
         do: trigger
   end
@@ -382,6 +390,7 @@ defmodule Doppelgang.Triggers do
       card: card,
       triggers: triggers,
       attached_to: Map.get(o, :attached_to),
+      chosen_type: Map.get(o, :chosen_type),
       only_self: only_self
     }
   end
@@ -466,6 +475,10 @@ defmodule Doppelgang.Triggers do
       blocker = Map.get(occurrence.info, :blocker) ->
         Map.put(a, :subject, blocker)
 
+      # "Whenever this Equipment becomes unattached from a permanent, ... that permanent".
+      host = Map.get(occurrence.info, :host) ->
+        Map.put(a, :subject, host)
+
       occurrence.id != nil ->
         Map.put(a, :subject, occurrence.id)
 
@@ -512,8 +525,16 @@ defmodule Doppelgang.Triggers do
   defp subject?(_s, :opponent, _event, %{player: p}, l), do: p != nil and p != l.controller
   defp subject?(_s, :player, _event, %{player: p}, _l), do: p != nil
 
-  defp subject?(_s, {:spell, filters}, :cast, %{object: %Object{} = spell}, l),
-    do: Target.spell?(spell, filters, l.controller)
+  # "Whenever you cast a spell of the chosen type": the type its source chose as it entered.
+  defp subject?(_s, {:spell, filters}, :cast, %{object: %Object{} = spell}, l) do
+    filters =
+      Enum.map(filters, fn
+        :chosen_type -> {:subtypes, List.wrap(l.chosen_type)}
+        filter -> filter
+      end)
+
+    Target.spell?(spell, filters, l.controller)
+  end
 
   defp subject?(_s, {:spell, _}, _event, _occurrence, _l), do: false
 
@@ -707,13 +728,27 @@ defmodule Doppelgang.Triggers do
           o != nil,
           do: occurrence([:blocked_by], o, %{blocker: blocker})
 
-    once ++ each
+    # 509.1: each attacker nobody blocked, "that player" being the one attacking.
+    unblocked =
+      for id <- s.attackers -- blocked,
+          o = State.permanent(s, id),
+          o != nil,
+          do: occurrence([:unblocked], o, %{player: o.controller})
+
+    once ++ each ++ unblocked
   end
 
   defp occurrences(s, {:becomes_tapped, id}) do
     case State.permanent(s, id) do
       nil -> []
       o -> [occurrence([:becomes_tapped], o, %{})]
+    end
+  end
+
+  defp occurrences(s, {:becomes_unattached, id, host}) do
+    case State.permanent(s, id) do
+      nil -> []
+      o -> [occurrence([:becomes_unattached], o, %{host: host})]
     end
   end
 

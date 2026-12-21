@@ -1,0 +1,37 @@
+Strength-Testing Hammer {1}
+Artifact — Equipment
+Whenever equipped creature attacks, roll a six-sided die. That creature gets +X/+0 until end of turn, where X is the result. Then if it has the greatest power or is tied for greatest power among creatures on the battlefield, draw a card.
+Equip {3}
+
+Coveted Jewel {6}
+Artifact
+When this artifact enters, draw three cards.
+{T}: Add three mana of any one color.
+Whenever one or more creatures an opponent controls attack you and aren't blocked, that player draws three cards and gains control of this artifact. Untap it.
+
+Collector's Cage {1}{W}
+Artifact
+Hideaway 5 (When this artifact enters, look at the top five cards of your library, exile one face down, then put the rest on the bottom in a random order.)
+{1}, {T}: Put a +1/+1 counter on target creature you control. Then if you control three or more creatures with different powers, you may play the exiled card without paying its mana cost.
+
+Windbrisk Heights
+Land
+Hideaway 4 (When this land enters, look at the top four cards of your library, exile one face down, then put the rest on the bottom in a random order.)
+This land enters tapped.
+{T}: Add {W}.
+{W}, {T}: You may play the exiled card without paying its mana cost if you attacked with three or more creatures this turn.
+
+Forge Anew {2}{W}
+Enchantment
+When this enchantment enters, return target Equipment card from your graveyard to the battlefield.
+During your turn, you may activate equip abilities any time you could cast an instant.
+You may pay {0} rather than pay the equip cost of the first equip ability you activate during each of your turns.
+
+Lotus Bloom
+Artifact
+Suspend 3—{0} (Rather than cast this card from your hand, pay {0} and exile it with three time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)
+{T}, Sacrifice this artifact: Add three mana of any one color.
+
+Thrumming Stone {5}
+Legendary Artifact
+Spells you cast have ripple 4. (Whenever you cast a spell, you may reveal the top four cards of your library. You may cast spells with the same name as that spell from among the revealed cards without paying their mana costs. Put the rest on the bottom of your library.)

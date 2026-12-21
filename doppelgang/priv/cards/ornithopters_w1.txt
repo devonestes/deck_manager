@@ -1,0 +1,104 @@
+Horizon Canopy
+Land
+{T}, Pay 1 life: Add {G} or {W}.
+{1}, {T}, Sacrifice this land: Draw a card.
+
+Silent Clearing
+Land
+{T}, Pay 1 life: Add {W} or {B}.
+{1}, {T}, Sacrifice this land: Draw a card.
+
+Fiery Islet
+Land
+{T}, Pay 1 life: Add {U} or {R}.
+{1}, {T}, Sacrifice this land: Draw a card.
+
+Nurturing Peatland
+Land
+{T}, Pay 1 life: Add {B} or {G}.
+{1}, {T}, Sacrifice this land: Draw a card.
+
+Sunbaked Canyon
+Land
+{T}, Pay 1 life: Add {R} or {W}.
+{1}, {T}, Sacrifice this land: Draw a card.
+
+Waterlogged Grove
+Land
+{T}, Pay 1 life: Add {G} or {U}.
+{1}, {T}, Sacrifice this land: Draw a card.
+
+Springleaf Drum {1}
+Artifact
+{T}, Tap an untapped creature you control: Add one mana of any color.
+
+Ashnod's Altar {3}
+Artifact
+Sacrifice a creature: Add {C}{C}.
+
+Phyrexian Altar {3}
+Artifact
+Sacrifice a creature: Add one mana of any color.
+
+Krark-Clan Ironworks {4}
+Artifact
+Sacrifice an artifact: Add {C}{C}.
+
+Phyrexian Tower
+Legendary Land
+{T}: Add {C}.
+{T}, Sacrifice a creature: Add {B}{B}.
+
+Ancient Tomb
+Land
+{T}: Add {C}{C}. This land deals 2 damage to you.
+
+Colossus Hammer {1}
+Artifact — Equipment
+Equipped creature gets +10/+10 and loses flying.
+Equip {8} ({8}: Attach to target creature you control. Equip only as a sorcery.)
+
+Wrecking Ball Arm {2}
+Legendary Artifact — Equipment
+Equipped creature has base power and toughness 7/7 and can't be blocked by creatures with power 2 or less.
+Equip legendary creature {3}
+Equip {7}
+
+Transmogrant's Crown {2}
+Artifact — Equipment
+Equipped creature gets +2/+0.
+Whenever equipped creature dies, draw a card.
+Equip {2} or {B}
+
+Door of Destinies {4}
+Artifact
+As this artifact enters, choose a creature type.
+Whenever you cast a spell of the chosen type, put a charge counter on this artifact.
+Creatures you control of the chosen type get +1/+1 for each charge counter on this artifact.
+
+Chronicle of Victory {6}
+Legendary Artifact
+As Chronicle of Victory enters, choose a creature type.
+Creatures you control of the chosen type get +2/+2 and have first strike and trample.
+Whenever you cast a spell of the chosen type, draw a card.
+
+Sigarda's Aid {W}
+Enchantment
+You may cast Aura and Equipment spells as though they had flash.
+Whenever an Equipment you control enters, you may attach it to target creature you control.
+
+Hammer of Nazahn {4}
+Legendary Artifact — Equipment
+Whenever Hammer of Nazahn or another Equipment you control enters, you may attach that Equipment to target creature you control.
+Equipped creature gets +2/+0 and has indestructible.
+Equip {4}
+
+Deconstruction Hammer {W}
+Artifact — Equipment
+Equipped creature gets +1/+1 and has "{3}, {T}, Sacrifice Deconstruction Hammer: Destroy target artifact or enchantment."
+Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Bontu's Monument {3}
+Legendary Artifact
+Black creature spells you cast cost {1} less to cast.
+Whenever you cast a creature spell, each opponent loses 1 life and you gain 1 life.

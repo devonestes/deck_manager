@@ -77,7 +77,8 @@ defmodule Doppelgang.View do
              speed: player.speed,
              speed_turn: player.speed_turn,
              ring: player.ring,
-             ring_bearer: player.ring_bearer
+             ring_bearer: player.ring_bearer,
+             blessing: player.blessing
            }}
         end)
     }

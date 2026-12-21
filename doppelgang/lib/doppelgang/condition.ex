@@ -9,6 +9,8 @@ defmodule Doppelgang.Condition do
 
     * `{:lands_at_least, n}`: they control n or more lands;
       `{:creatures_at_least, n}`: n or more creatures;
+      `{:different_powers_at_least, n}`: creatures with n different powers;
+      `{:attacked_with_at_least, n}`: n or more creatures were declared as attackers this turn;
       `{:graveyard_card_types_at_least, n}`: n or more card types among the
       cards in their graveyard (delirium)
     * `{:on_battlefield_at_least, n, requirement}`: n or more permanents that meet the
@@ -22,6 +24,7 @@ defmodule Doppelgang.Condition do
       of those card types (`:any` for any card)
     * `:your_turn`: it's their turn ("during your turn")
     * `:monarch`: they're the monarch (724)
+    * `:blessing`: they have the city's blessing (702.131)
     * `:creature`: the object is a creature
     * `{:source_subtype, subtype}`: the object (the source) has that subtype now
     * `:controlled_by_you`: they control the object
@@ -45,6 +48,8 @@ defmodule Doppelgang.Condition do
       creature as it last existed
     * `{:subject_power_at_least, n}`: the creature the resolving triggered
       ability is about had power n or greater, as it last existed
+    * `:subject_greatest_power`: the creature the resolving triggered ability is about has
+      the greatest power among creatures on the battlefield, or is tied for it
     * `{:happened, events, n}`: one of these events (`when:` terms of
       `Doppelgang.Oracle.Trigger`) happened n times or more this turn ("a
       creature died this turn", morbid; "you attacked this turn", raid; "a
@@ -87,6 +92,24 @@ defmodule Doppelgang.Condition do
       |> Enum.uniq()
       |> length() >= n
 
+  def holds?(game, {:different_powers_at_least, n}, player, _object) do
+    game.battlefield
+    |> Enum.filter(&(&1.controller == player and Characteristics.creature?(game, &1)))
+    |> Enum.map(&Characteristics.power(game, &1))
+    |> Enum.uniq()
+    |> length() >= n
+  end
+
+  def holds?(game, {:attacked_with_at_least, n}, player, _object) do
+    game
+    |> Doppelgang.State.this_turn()
+    |> Enum.map(fn
+      {:attack, ^player, attackers} -> length(attackers)
+      _ -> 0
+    end)
+    |> Enum.sum() >= n
+  end
+
   # 613.8: counted by what makes things creatures, as for "creatures you control" statics.
   def holds?(game, {:creatures_at_least, n}, player, _object),
     do:
@@ -104,6 +127,9 @@ defmodule Doppelgang.Condition do
 
   def holds?(game, :your_turn, player, _object), do: game.active == player
   def holds?(game, :monarch, player, _object), do: game.monarch == player
+
+  def holds?(game, :blessing, player, _object),
+    do: Doppelgang.State.player(game, player).blessing
 
   def holds?(game, :no_creatures, _player, _object),
     do: not Enum.any?(game.battlefield, &Characteristics.creature?(game, &1))
@@ -148,6 +174,25 @@ defmodule Doppelgang.Condition do
       _ -> Enum.member?(powers, {player, powers |> Enum.map(&elem(&1, 1)) |> Enum.max()})
     end
   end
+
+  # "It has the greatest power or is tied for greatest power among creatures on the
+  # battlefield": the creature the triggered ability is about.
+  def holds?(game, :subject_greatest_power, _player, %{ability: %{subject: id}})
+      when id != nil do
+    case Enum.find(game.battlefield, &(&1.id == id)) do
+      nil ->
+        false
+
+      subject ->
+        power = Characteristics.power(game, subject)
+
+        game.battlefield
+        |> Enum.filter(&Characteristics.creature?(game, &1))
+        |> Enum.all?(&(Characteristics.power(game, &1) <= power))
+    end
+  end
+
+  def holds?(_game, :subject_greatest_power, _player, _object), do: false
 
   def holds?(_game, :had_counters, _player, object),
     do: object != nil and Enum.any?(object.counters, fn {_, n} -> n > 0 end)

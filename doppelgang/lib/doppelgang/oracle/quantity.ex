@@ -66,6 +66,8 @@ defmodule Doppelgang.Oracle.Quantity do
     * `{:greatest_power, requirement}`: the greatest power among the permanents you control
       that meet a `Doppelgang.Target` requirement (0 for none)
     * `:cost_sacrificed_power`: the power the creature sacrificed to cast the spell had
+    * `{:happened_count, events}`: how many times one of these events (`when:` terms of
+      `Doppelgang.Triggers`) happened this turn
     * `:attacked_with`: creatures you attacked with this turn
     * `{:times_paid, kind}`: times the source's optional additional cost
       `kind` was paid as it was cast (`Doppelgang.Object`'s `paid`)
@@ -338,6 +340,18 @@ defmodule Doppelgang.Oracle.Quantity do
            Object.requirement(object),
          do: {:ok, {:different_mana_values, requirement}, rest},
          else: (_ -> :error)
+  end
+
+  # "The number of creatures that died this turn": how many times the event happened.
+  def count([
+        {:plural, {:type, :creature}},
+        {:word, "that"},
+        {:word, "died"},
+        {:word, "this"},
+        {:word, "turn"} | rest
+      ]) do
+    {:ok, events, false, 1} = Trigger.happened("a creature died")
+    {:ok, {:happened_count, events}, rest}
   end
 
   # "+1/+1 counters on ~", "a counter on ~".

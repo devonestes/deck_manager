@@ -12,7 +12,7 @@ defmodule Doppelgang.Mana do
   of each step either way. Revisit if such a card is added.
   """
 
-  alias Doppelgang.{Activation, Card, Characteristics, Condition, State, Target}
+  alias Doppelgang.{Activation, Card, Casting, Characteristics, Condition, State, Target}
 
   @colours ~w(W U B R G)a
 
@@ -283,12 +283,19 @@ defmodule Doppelgang.Mana do
 
         # "Add {G} for each creature you control".
         {:count, requirement} ->
+          requirement = of_chosen_type(requirement, object)
           n = Enum.count(s.battlefield, &Target.matches?(s, &1, requirement, object.controller))
           for {colour, k} <- ability.add, n > 0, into: %{}, do: {colour, k * n}
       end
 
     if :tap in ability.cost, do: Enum.reduce(extras, add, &add(&2, &1)), else: add
   end
+
+  # "Of the chosen type": the type the source chose as it entered.
+  defp of_chosen_type({kind, filters}, object) when is_list(filters),
+    do: {kind, chosen_type(filters, object)}
+
+  defp of_chosen_type(requirement, _object), do: requirement
 
   # From what's attached to permanents, in one pass: those whose abilities can't be
   # activated (`restricted/2`), and what Auras add to the lands they're on, by land.
@@ -334,6 +341,36 @@ defmodule Doppelgang.Mana do
 
   # With a nil pool, mana costs are left out of account (for planning, `units/2`).
   defp sources(s, p, pool) do
+    for {_, _, ability} = source <- all_sources(s, p, pool),
+        not Enum.any?(ability.cost, &Casting.choice_cost?/1),
+        do: source
+  end
+
+  @doc """
+  Mana abilities of `p` whose cost needs a choice (sacrificing or tapping a permanent),
+  as `{:activate, permanent_id, index, chosen}` actions, one for each permanent that could
+  pay. They're left out of `sources/2`, so planning and paying for spells don't spend
+  permanents on mana unasked.
+  """
+  def choice_activations(%State{} = s, p) do
+    for {id, i, ability} <- all_sources(s, p, State.player(s, p).mana),
+        Enum.any?(ability.cost, &Casting.choice_cost?/1),
+        chosen <- choices(s, p, id, ability.cost),
+        do: {:activate, id, i, chosen}
+  end
+
+  defp choices(s, p, id, cost) do
+    cost
+    |> Enum.filter(&Casting.choice_cost?/1)
+    |> Enum.reduce([[]], fn part, acc ->
+      for chosen <- acc,
+          c <- Casting.cost_candidates(s, p, part, id),
+          c not in chosen,
+          do: chosen ++ [c]
+    end)
+  end
+
+  defp all_sources(s, p, pool) do
     {restricted, extras} = attached(s)
     restricted = restricted ++ restricted_by_effects(s, [:cant_activate])
     changed = Characteristics.abilities_changed(s)
@@ -386,6 +423,15 @@ defmodule Doppelgang.Mana do
   defp cost_payable?(_s, _p, object, {:remove_counter, kind}, _pool),
     do: Map.get(object.counters, kind, 0) > 0
 
+  # 119.4: a player can pay life only if their life total is at least the payment. Planning
+  # (no pool) doesn't count on paying the last of it.
+  defp cost_payable?(s, p, _object, {:life, n}, pool),
+    do: State.player(s, p).life > n or (pool != nil and State.player(s, p).life == n)
+
+  defp cost_payable?(s, p, object, cost, _pool)
+       when is_tuple(cost) and elem(cost, 0) in [:sacrifice_a, :tap_a],
+       do: Casting.cost_candidates(s, p, cost, object.id) != []
+
   defp cost_payable?(_s, _p, _object, {:mana, _cost}, nil), do: true
   defp cost_payable?(_s, _p, _object, {:mana, cost}, pool), do: spend(pool, cost) != nil
   defp cost_payable?(_s, _p, _object, _cost, _pool), do: true
@@ -395,14 +441,23 @@ defmodule Doppelgang.Mana do
   cost and adds its mana to their pool, then does whatever else it does
   ("You gain 1 life").
   """
-  def activate(%State{} = s, p, id, index) do
+  def activate(%State{} = s, p, id, index, chosen \\ []) do
     object = State.permanent(s, id)
     {^index, ability} = List.keyfind(abilities(s, object), index, 0)
     s = %{s | activated: [{id, index} | s.activated]}
     s = exhaust(s, id, ability)
 
-    ability.cost
-    |> Enum.reduce(s, &pay_cost(&2, p, id, &1))
+    {s, []} =
+      Enum.reduce(ability.cost, {s, chosen}, fn
+        cost, {s, [pick | rest]}
+        when is_tuple(cost) and elem(cost, 0) in [:sacrifice_a, :tap_a] ->
+          {pay_choice(s, p, cost, pick), rest}
+
+        cost, {s, chosen} ->
+          {pay_cost(s, p, id, cost), chosen}
+      end)
+
+    s
     |> State.update_player(p, &%{&1 | mana: add(&1.mana, ability.add)})
     |> State.event({:add_mana, p, object.card.name, ability.add})
     |> also(p, id, ability)
@@ -427,6 +482,8 @@ defmodule Doppelgang.Mana do
     |> State.event({:mill, p, moved.card.name})
   end
 
+  defp pay_cost(s, p, _id, {:life, n}), do: Doppelgang.Events.apply(s, {:pay_life, p, n})
+
   defp pay_cost(s, p, _id, {:mana, cost}),
     do: State.update_player(s, p, &%{&1 | mana: spend(&1.mana, cost, being_paid(s))})
 
@@ -446,7 +503,17 @@ defmodule Doppelgang.Mana do
         &%{&1 | counters: Map.update!(&1.counters, kind, fn n -> n - 1 end)}
       )
 
+  # 701.17a: sacrificing a permanent as a cost; tapping an untapped permanent as a cost.
+  defp pay_choice(s, p, {:sacrifice_a, _}, id), do: State.sacrifice(s, p, State.permanent(s, id))
+  defp pay_choice(s, _p, {:tap_a, _}, id), do: s |> State.tap(id) |> State.event({:tap, id})
+
   defp also(s, p, id, ability) do
+    s =
+      case Map.get(ability, :damage_self) do
+        nil -> s
+        n -> Doppelgang.Damage.deal(s, State.permanent(s, id), {:player, p}, n, :damage)
+      end
+
     s =
       case Map.get(ability, :gain_life) do
         nil ->

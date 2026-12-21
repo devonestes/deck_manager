@@ -25,6 +25,8 @@ defmodule Doppelgang.Oracle.Conditions do
                  | event "this turn"     (`Doppelgang.Oracle.Trigger.happened/1`)
                  | "X is" N "or more"
                  | ("its" | "~'s") ("offspring" | "squad" | "sneak") "cost was paid"
+                 | "you control" N "or more creatures with different powers"
+                 | "you attacked with" N "or more creatures this turn"
                  | "~ is attached to" object
                  | ("the" | "that") "creature had power" N "or greater"
                  | "the exiled card is" ("a" | "an") type "card"
@@ -47,6 +49,7 @@ defmodule Doppelgang.Oracle.Conditions do
   # Conditions said in one way only, as tokens.
   @fixed [
            {"you're the monarch", :monarch},
+           {"you have the city's blessing", :blessing},
            {"it's your turn", :your_turn},
            {"you didn't cast it from your hand", :subject_not_cast_from_hand},
            {"a spell was warped this turn", :warped_this_turn},
@@ -58,6 +61,8 @@ defmodule Doppelgang.Oracle.Conditions do
            {"you have the most life or are tied for most life", {:most_life, :you}},
            {"you control the creature with the greatest power or tied for the greatest power",
             :greatest_power},
+           {"it has the greatest power or is tied for greatest power among creatures on the battlefield",
+            :subject_greatest_power},
            # 603.10a: of a creature that died, as it last existed.
            {"it had counters on it", :had_counters},
            {"it was a creature", :was_creature},
@@ -213,6 +218,37 @@ defmodule Doppelgang.Oracle.Conditions do
       _ -> :error
     end
   end
+
+  # "You control three or more creatures with different powers": that many different
+  # powers among them.
+  defp clause_of([
+         {:word, "you"},
+         {:word, "control"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "more"},
+         {:plural, {:type, :creature}},
+         {:word, "with"},
+         {:word, "different"},
+         {:word, "powers"} | rest
+       ])
+       when is_integer(n),
+       do: {:ok, {:different_powers_at_least, n}, rest}
+
+  # "You attacked with three or more creatures this turn": that many attackers declared.
+  defp clause_of([
+         {:word, "you"},
+         {:word, "attacked"},
+         {:word, "with"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "more"},
+         {:plural, {:type, :creature}},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ])
+       when is_integer(n),
+       do: {:ok, {:attacked_with_at_least, n}, rest}
 
   defp clause_of([
          {:word, "you"},

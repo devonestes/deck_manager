@@ -376,7 +376,7 @@ defmodule Doppelgang.Turn do
          {[], s} <- zero_loyalty(s),
          {[], s} <- detach(s),
          {[], s} <- finish_sagas(s) do
-      s |> remove_tokens() |> annihilate_counters() |> speed() |> check_players()
+      s |> remove_tokens() |> annihilate_counters() |> speed() |> ascend() |> check_players()
     else
       # 603.2: what these actions did triggers abilities from the game as it is now.
       {_changed, s} -> s |> Triggers.detect() |> check_state_based_actions()
@@ -561,6 +561,17 @@ defmodule Doppelgang.Turn do
   # has speed 1. 702.179c (taken as done at once rather than as a triggered ability):
   # "whenever one or more opponents lose life during your turn, if your speed is less than
   # 4, your speed increases by 1. This ability triggers only once each turn."
+  # 702.131c: a player controlling a permanent with ascend and ten or more permanents has
+  # the city's blessing for the rest of the game.
+  defp ascend(s) do
+    Enum.reduce(s.battlefield, s, fn o, s ->
+      if :ascend in o.card.keywords and not State.player(s, o.controller).blessing and
+           Enum.count(s.battlefield, &(&1.controller == o.controller)) >= 10,
+         do: State.update_player(s, o.controller, &%{&1 | blessing: true}),
+         else: s
+    end)
+  end
+
   defp speed(s) do
     s =
       Enum.reduce(s.battlefield, s, fn o, s ->

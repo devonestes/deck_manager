@@ -32,6 +32,7 @@ defmodule Doppelgang.Oracle.Object do
                   | "that player controls"
                   | "from your graveyard" | "from a graveyard" | "from graveyards"
                   | "from an opponent's graveyard" | "that was put there this turn"
+                  | "that entered this turn"
                   | "from among them" | "from among the milled cards" | "milled this way"
                   | "with power N or less" | "with power N or greater"
                   | "with lesser power" | "with greater power"   (than ~'s)
@@ -76,7 +77,7 @@ defmodule Doppelgang.Oracle.Object do
                     not_supertype max_mana_value min_mana_value mana_value max_power min_power
                     with cast_from)a
   @spell_qualities ~w(colourless multicoloured monocoloured historic kicked single_target
-                      permanent)a
+                      permanent chosen_type)a
 
   @typedoc """
   * `determiner`: `:target` (how many in `count`), `:any_target`, `:each`,
@@ -657,6 +658,11 @@ defmodule Doppelgang.Oracle.Object do
   defp qualifier([{:word, "of"}, {:word, "the"}, {:word, "chosen"}, {:word, "color"} | rest]),
     do: {:chosen_colour, rest}
 
+  # "Draw a card for each permanent you control of that type": the type chosen as the
+  # effect resolves (`:chosen` stands for it, as for the choose-a-kind effect).
+  defp qualifier([{:word, "of"}, {:word, "that"}, {:word, "type"} | rest]),
+    do: {{:subtypes, [:chosen]}, rest}
+
   # "Target Equipment attached to that creature": the target before it (`Doppelgang.Target`).
   defp qualifier([{:word, "attached"}, {:word, "to"}, {:word, "that"}, {:type, :creature} | rest]),
     do: {:attached_to_it, rest}
@@ -749,6 +755,15 @@ defmodule Doppelgang.Oracle.Object do
        ]),
        do: {{:same_name, :it}, rest}
 
+  # "A creature that entered this turn": a permanent that came to the battlefield this turn.
+  defp qualifier([
+         {:word, "that"},
+         {:word, "entered"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ]),
+       do: {:entered_this_turn, rest}
+
   # The cards an instruction just before put into a graveyard (milled), as they are now.
   defp qualifier([{:word, "from"}, {:word, "among"}, {:word, "them"} | rest]),
     do: {:from_among, rest}
@@ -818,6 +833,24 @@ defmodule Doppelgang.Oracle.Object do
          {:word, "power"} | rest
        ]),
        do: {{:max_mana_value, :source_power}, rest}
+
+  # "With mana value equal to the number of charge counters on ~": the source's, as it
+  # last existed if it has left (Engineered Explosives is sacrificed to pay for this).
+  defp qualifier([
+         {:word, "with"},
+         {:word, "mana"},
+         {:word, "value"},
+         {:word, "equal"},
+         {:word, "to"},
+         {:word, "the"},
+         {:word, "number"},
+         {:word, "of"} | counted
+       ]) do
+    case Doppelgang.Oracle.Quantity.count(counted) do
+      {:ok, {:source_counters, _} = quantity, rest} -> {{:mana_value, quantity}, rest}
+      _ -> nil
+    end
+  end
 
   # "With mana value X", "X or less": the X of the spell or ability (202.3e).
   defp qualifier([{:word, "with"}, {:word, "mana"}, {:word, "value"}, {:number, :x} | rest]) do

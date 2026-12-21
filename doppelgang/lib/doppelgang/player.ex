@@ -36,7 +36,8 @@ defmodule Doppelgang.Player do
     speed: nil,
     speed_turn: nil,
     ring: 0,
-    ring_bearer: nil
+    ring_bearer: nil,
+    blessing: false
   ]
 
   @type t :: %__MODULE__{}

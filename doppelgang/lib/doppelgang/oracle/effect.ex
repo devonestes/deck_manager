@@ -12,7 +12,7 @@ defmodule Doppelgang.Oracle.Effect do
                   | "the owner of" object "puts it on their choice of the top or
                     bottom of their library"
                   | "exchange control of" object "and" object
-                  | "gain control of" object ["until end of turn"
+                  | ("gain" | "gains") "control of" object ["until end of turn"
                     | "for as long as ~ remains on the battlefield"]
                   | ["the exiled card's owner creates" | "its controller creates" | "create"] N ["tapped"] token ["that's" | "that are" "tapped and attacking"]
                   | "create" N ["tapped" | "tapped and attacking"] ("token that's" | "tokens
@@ -312,7 +312,8 @@ defmodule Doppelgang.Oracle.Effect do
 
   # 613.1b: "gain control of target creature until end of turn", "... for as long as ~
   # remains on the battlefield" (611.2b).
-  defp effect([{:word, "gain"}, {:word, "control"}, {:word, "of"} | rest]) do
+  defp effect([{:word, gain}, {:word, "control"}, {:word, "of"} | rest])
+       when gain in ["gain", "gains"] do
     with {:ok, object, rest} <- object(rest) do
       effect = %__MODULE__{verb: :gain_control, object: object}
 
@@ -1428,7 +1429,8 @@ defmodule Doppelgang.Oracle.Effect do
               {:noun, :permanent},
               {:noun, :card},
               {:noun, :token},
-              {:noun, :spell}
+              {:noun, :spell},
+              {:subtype, :equipment}
             ],
        do: {:ok, {:ref, :it}, rest}
 

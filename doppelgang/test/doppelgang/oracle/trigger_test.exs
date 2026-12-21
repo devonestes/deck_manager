@@ -288,7 +288,9 @@ defmodule Doppelgang.Oracle.TriggerTest do
     assert Trigger.read("an opponent is dealt noncombat damage") ==
              {:ok, [{:dealt_damage, :opponent, %{damage: :noncombat}}]}
 
-    assert Trigger.read("you cast a spell of the chosen type") == :error
+    assert Trigger.read("you cast a spell of the chosen type") ==
+             {:ok, [{:cast, {:spell, [:chosen_type, {:controller, :you}]}, %{}}]}
+
     assert Trigger.read("an opponent draws their fourth card each turn") == :error
   end
 
