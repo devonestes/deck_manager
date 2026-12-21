@@ -221,7 +221,9 @@ defmodule Doppelgang.State do
 
   @doc "Whether player `p` has `flag` (`Doppelgang.Card` `player_has`) from a permanent they control (113.6)."
   def player_has?(s, p, flag),
-    do: Enum.any?(s.battlefield, &(&1.controller == p and flag in &1.card.player_has))
+    do:
+      flag in player(s, p).has or
+        Enum.any?(s.battlefield, &(&1.controller == p and flag in &1.card.player_has))
 
   @doc "104.2a: whether `p` can't win, as a permanent an opponent controls says their opponents can't."
   def cant_win?(s, p),
@@ -230,6 +232,9 @@ defmodule Doppelgang.State do
         s.battlefield,
         &(&1.controller != p and :opponents_cant_win in &1.card.player_has)
       )
+
+  @doc "The players `p` may attack: the other players in the game."
+  def defenders(s, p), do: Enum.reject(s.order, &(&1 == p or player(s, &1).lost))
 
   @doc "Whether an opponent of `p` lost life this turn (from damage, paying it or losing it)."
   def opponent_lost_life?(s, p) do

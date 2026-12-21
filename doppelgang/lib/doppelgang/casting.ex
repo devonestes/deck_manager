@@ -90,11 +90,14 @@ defmodule Doppelgang.Casting do
   defp prohibited_spell?(card, x, {:spell, filters}),
     do: Enum.all?(filters, fn {:max_mana_value, n} -> Card.mana_value(card, x) <= n end)
 
-  defp top_castable?(s, p, object) do
-    Enum.any?(s.battlefield, fn permanent ->
+  # What it costs besides the spell's own cost to cast `object` from the top of their library,
+  # by the first permanent that lets `p` (`Card.cast_from_top`: `{spell filters, extra costs}`
+  # each); nil if none does.
+  defp top_permission(s, p, object) do
+    Enum.find_value(s.battlefield, fn permanent ->
       permanent.controller == p and
-        Enum.any?(permanent.card.cast_from_top || [], fn filters ->
-          Doppelgang.Target.spell?(object, filters, p)
+        Enum.find_value(permanent.card.cast_from_top || [], fn {filters, extra} ->
+          if Doppelgang.Target.spell?(object, filters, p), do: {extra}
         end)
     end)
   end
@@ -141,7 +144,7 @@ defmodule Doppelgang.Casting do
     from_top =
       for [object | _] <- [State.player(s, p).library],
           not Card.land?(object.card),
-          top_castable?(s, p, object),
+          top_permission(s, p, object) != nil,
           timely?(s, p, object.card),
           castable?(s, p, object, :library_top),
           do: {:cast_with, object.id, :library_top}
@@ -243,7 +246,8 @@ defmodule Doppelgang.Casting do
       alternative ++
       from_graveyard ++
       permitted ++
-      from_top ++ from_exile ++ from_exile_permitted ++ faces ++ aftermath ++ prepared
+      from_top ++
+      from_exile ++ from_exile_permitted ++ faces ++ aftermath ++ prepared
   end
 
   # 715.4: a card on an adventure may be cast from exile whenever it could be otherwise.
@@ -523,14 +527,25 @@ defmodule Doppelgang.Casting do
 
     costs =
       case pay do
-        :free when method in [:may_play, :may_cast] -> costs(card, :free)
-        :life when method in [:may_play, :may_cast] -> life_instead(card)
-        _ -> costs(card, method)
+        :free when method in [:may_play, :may_cast] ->
+          costs(card, :free)
+
+        :life when method in [:may_play, :may_cast] ->
+          life_instead(card)
+
+        _ when method == :library_top ->
+          {extra} = top_permission(s, p, object)
+          add_costs(costs(card, :normal), extra)
+
+        _ ->
+          costs(card, method)
       end
 
     {mana, costs} = reduced(s, p, card, costs, from)
     if pay == :any_type, do: {Mana.any_type(mana), costs}, else: {mana, costs}
   end
+
+  defp add_costs({mana, costs}, extra), do: {mana, costs ++ extra}
 
   @doc """
   601.2f: the cost of a spell cast from the zone `from` after increases
@@ -711,7 +726,8 @@ defmodule Doppelgang.Casting do
              :may_play,
              :may_cast,
              :by_effect,
-             :exile_permission
+             :exile_permission,
+             :library_top
            ],
       do: costs(card, :normal)
 
@@ -1108,6 +1124,27 @@ defmodule Doppelgang.Casting do
     {:squad, for(k <- n..0//-1, do: {:squad, k})}
   end
 
+  # Most tapped first, the rest of it paid with mana.
+  defp announcement(s, p, spell, {mana, costs}, :waterbend) do
+    card = spell.card
+
+    options =
+      for k <- waterbend_amount(card)..0//-1,
+          rest = mana ++ waterbend_mana(card, k),
+          affordable?(s, p, card, with_x(rest, 0)),
+          can_pay?(
+            s,
+            p,
+            waterbend_taps(card, k) ++ costs,
+            nil,
+            spell.id,
+            delved(s, p, card, with_x(rest, 0))
+          ),
+          do: {:waterbend, k}
+
+    {:waterbend, options ++ [:no_waterbend]}
+  end
+
   defp announcement(_s, _p, _spell, _costs, :buyback), do: {:buyback, [:buyback, :no_buyback]}
   defp announcement(_s, _p, _spell, _costs, :bargain), do: {:bargain, [:bargain, :no_bargain]}
   defp announcement(_s, _p, _spell, _costs, :gift), do: {:gift, [:gift, :no_gift]}
@@ -1171,6 +1208,17 @@ defmodule Doppelgang.Casting do
 
     {:choose_modes, options}
   end
+
+  defp waterbend_amount(card), do: card.waterbend.mana |> Enum.sum()
+
+  defp waterbend_mana(card, k) do
+    case waterbend_amount(card) - k do
+      0 -> []
+      n -> [n]
+    end
+  end
+
+  defp waterbend_taps(card, k), do: List.duplicate({:tap_a, card.waterbend.tap}, k)
 
   # How many times (up to 5) `p` could pay `extra` on top of `mana`.
   defp max_times(s, p, card, mana, extra) do
@@ -1626,6 +1674,7 @@ defmodule Doppelgang.Casting do
       card.sacrifice_copies && :sacrifice_copies,
       card.offspring && :offspring,
       card.squad && :squad,
+      card.waterbend && :waterbend,
       card.entwine && :entwine,
       Card.mode_choices(card) && :modes,
       :x
@@ -1709,6 +1758,9 @@ defmodule Doppelgang.Casting do
         kind when kind in [:offspring, :squad] ->
           afford.(Map.fetch!(card, kind))
 
+        :waterbend ->
+          true
+
         # Only if it could also choose targets for every mode.
         :entwine ->
           entwinable?(s, p, card, id, mana)
@@ -1771,6 +1823,11 @@ defmodule Doppelgang.Casting do
         {:bargain, :bargain} ->
           s = State.update_spell(s, id, &%{&1 | bargained: true})
           {s, mana, [{:sacrifice_a, @bargain} | costs]}
+
+        # Waterbend: the mana not paid by tapping is paid as mana.
+        {:waterbend, {:waterbend, k}} ->
+          s = State.update_spell(s, id, &%{&1 | paid: Map.put(&1.paid, :waterbend, 1)})
+          {s, mana ++ waterbend_mana(card, k), waterbend_taps(card, k) ++ costs}
 
         # 702.175a offspring (once), 702.157a squad (any number of times): optional
         # additional costs.

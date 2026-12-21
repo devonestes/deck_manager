@@ -185,12 +185,25 @@ defmodule Doppelgang.Triggers do
 
   # 702.147a: decayed, "when this creature attacks, sacrifice it at end of combat".
   defp triggered(s, {:attack, p, attackers}) do
-    for {id, _name} <- attackers,
-        o = State.permanent(s, id),
-        o != nil and :decayed in Characteristics.keywords(s, o) do
-      effects = [{:sacrifice_at, :end_of_combat, :source}]
-      ability(p, id, o.card, %{when: {:attacks, :self, %{}}, targets: [], effects: effects})
-    end
+    decayed =
+      for {id, _name} <- attackers,
+          o = State.permanent(s, id),
+          o != nil and :decayed in Characteristics.keywords(s, o) do
+        effects = [{:sacrifice_at, :end_of_combat, :source}]
+        ability(p, id, o.card, %{when: {:attacks, :self, %{}}, targets: [], effects: effects})
+      end
+
+    # "Whenever enchanted player is attacked": once for each attack on that player.
+    attacked = Enum.filter(State.defenders(s, p), &attacked?(s, attackers, &1))
+
+    enchanted =
+      for o <- s.battlefield,
+          %{attached_to: {:player, host}} <- [o],
+          host in attacked,
+          %{when: {:player_attacked, :enchanted, _}} = trigger <- o.card.triggers,
+          do: ability(o.controller, o.id, o.card, trigger)
+
+    decayed ++ enchanted
   end
 
   # 724.2: "Whenever a creature deals combat damage to the monarch, its controller becomes
@@ -1435,6 +1448,18 @@ defmodule Doppelgang.Triggers do
     end
   end
 
+  # 601.2c: "any number of target ...": each different, as many as the controller likes,
+  # none if there are no candidates.
+  defp next_target(s, object, [{:any_number_of, r} | more] = left, then) do
+    if any_number_options(s, object, r) == [],
+      do: next_target(s, object, more, then),
+      else: %{
+        s
+        | pending: {:trigger_targets, object.controller, object.id, left, then},
+          priority: nil
+      }
+  end
+
   defp next_target(s, object, [requirement | more] = left, {rest, p} = then) do
     options = Casting.target_options(s, object.controller, object.id, requirement)
 
@@ -1556,6 +1581,17 @@ defmodule Doppelgang.Triggers do
     }
   end
 
+  def decision(%State{pending: {:trigger_targets, p, id, [{:any_number_of, r} | _], _}} = s) do
+    object = Enum.find(s.stack, &(&1.id == id))
+
+    %Decision{
+      player: p,
+      kind: :target,
+      options: any_number_options(s, object, r) ++ [:done],
+      context: %{spell: id, requirement: r}
+    }
+  end
+
   def decision(%State{pending: {:trigger_targets, p, id, [requirement | _], _}} = s) do
     %Decision{
       player: p,
@@ -1563,6 +1599,12 @@ defmodule Doppelgang.Triggers do
       options: Casting.target_options(s, p, id, requirement),
       context: %{spell: id, requirement: unwrap(requirement)}
     }
+  end
+
+  defp any_number_options(s, object, r) do
+    for t <- Casting.candidates(s, r, object.controller, object.id),
+        t not in object.targets,
+        do: {:target, t}
   end
 
   # Who or what else could be one of the targets damage is divided among.
@@ -1643,6 +1685,24 @@ defmodule Doppelgang.Triggers do
     end
   end
 
+  def apply(
+        %State{pending: {:trigger_targets, _p, id, [{:any_number_of, _} | left], then}} = s,
+        :done
+      ),
+      do: next_target(s, Enum.find(s.stack, &(&1.id == id)), left, then)
+
+  def apply(
+        %State{pending: {:trigger_targets, p, id, [{:any_number_of, _} | _] = left, then}} = s,
+        {:target, target}
+      ) do
+    s =
+      s
+      |> State.update_spell(id, &%{&1 | targets: &1.targets ++ [target]})
+      |> State.event({:target, p, id, target})
+
+    next_target(s, Enum.find(s.stack, &(&1.id == id)), left, then)
+  end
+
   def apply(%State{pending: {:trigger_targets, _p, id, [_ | left], then}} = s, :no_target) do
     s = State.update_spell(s, id, &%{&1 | targets: &1.targets ++ [nil]})
     next_target(s, Enum.find(s.stack, &(&1.id == id)), left, then)
@@ -1656,4 +1716,8 @@ defmodule Doppelgang.Triggers do
 
     next_target(s, Enum.find(s.stack, &(&1.id == id)), left, then)
   end
+
+  # Whether any of the attackers attacks the players rather than a planeswalker.
+  defp attacked?(s, attackers, _player),
+    do: Enum.any?(attackers, fn {id, _} -> not Map.has_key?(s.attack_targets, id) end)
 end

@@ -15,7 +15,11 @@ defmodule Doppelgang.Cube do
     on_a_stick: Path.expand("../../priv/cubes/on_a_stick.txt", __DIR__),
     ornithopters: Path.expand("../../priv/cubes/ornithopters.txt", __DIR__)
   }
-  @cube_names %{pauper: "the pauper cube", on_a_stick: "On a Stick", ornithopters: "100 Ornithopters"}
+  @cube_names %{
+    pauper: "the pauper cube",
+    on_a_stick: "On a Stick",
+    ornithopters: "100 Ornithopters"
+  }
 
   @lists Map.new(@cube_files, fn {cube, file} ->
            @external_resource file

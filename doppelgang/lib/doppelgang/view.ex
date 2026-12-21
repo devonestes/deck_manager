@@ -15,9 +15,15 @@ defmodule Doppelgang.View do
 
   alias Doppelgang.State
 
-  # 401.5: "Play with the top card of your library revealed".
+  # 401.5: "Play with the top card of your library revealed"; "You may look at the top card of
+  # your library any time".
   defp known_top(s, p, me) do
-    revealed = Enum.any?(s.battlefield, &(&1.controller == p and &1.card.top_revealed))
+    revealed =
+      Enum.any?(
+        s.battlefield,
+        &(&1.controller == p and (&1.card.top_revealed or &1.card.looks_at_top))
+      )
+
     if revealed, do: max(me.known_top, 1), else: me.known_top
   end
 

@@ -377,7 +377,9 @@ defmodule Doppelgang.Target do
   end
 
   defp source_counters(game, source, kind) do
-    object = source && (State.permanent(game, source) || get_in(game.last_known, [source, :object]))
+    object =
+      source && (State.permanent(game, source) || get_in(game.last_known, [source, :object]))
+
     counters = (object && object.counters) || %{}
 
     case kind do
@@ -626,6 +628,7 @@ defmodule Doppelgang.Target do
 
   # Before X is chosen, any mana value might do.
   defp holds?(_game, _o, {:mana_value, :x}, _caster, _source), do: true
+
   defp holds?(game, o, {:mana_value, {:source_counters, kind}}, _caster, source),
     do: mana_value(game, o) == source_counters(game, source, kind)
 

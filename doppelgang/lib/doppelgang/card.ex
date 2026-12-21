@@ -59,6 +59,8 @@ defmodule Doppelgang.Card do
   `replicate` (702.56, mana, paid any number of times: a copy of the spell
   for each) and `escalate` (702.120, mana paid for each mode chosen beyond
   the first).
+  `waterbend` is `%{mana: cost, tap: requirement}`, an optional additional cost of generic
+  mana for which permanents that meet `tap` may be tapped instead, one for each {1}.
   Conditional effects are `{:if, condition, effects, otherwise}` (below):
   "If this spell was kicked, it deals 4 damage instead" has the damage it
   would deal otherwise as `otherwise`. Conditions: `:kicked` (702.33d),
@@ -77,7 +79,9 @@ defmodule Doppelgang.Card do
   305.2: `extra_land_plays` on a permanent lets its controller play that many
   more lands each of their turns, `lands_from_graveyard` lets them play
   lands from their graveyard and `lands_from_library_top` from the top of
-  their library, which `top_revealed` has them play with revealed (401.5); `graveyard_retrace`, a requirement, gives the
+  their library, which `top_revealed` has them play with revealed (401.5) and `looks_at_top` lets
+  them look at; `cast_from_top` lists the spells they may cast from the top of their
+  library, each as `{spell filters, costs besides its own}`; `graveyard_retrace`, a requirement, gives the
   cards in its controller's graveyard that fit it retrace during their turn
   (702.81a: Six).
 
@@ -453,8 +457,10 @@ defmodule Doppelgang.Card do
     extra_land_plays: 0,
     lands_from_graveyard: false,
     lands_from_library_top: false,
-    # "You may cast artifact spells and colorless spells from the top of your library": the
-    # requirements (`Doppelgang.Target.spell?/3` filters), a spell meeting any one.
+    # "You may cast artifact spells and colorless spells from the top of your library", "You may
+    # cast spells from the top of your library by sacrificing a nonland permanent in addition
+    # to paying their other costs": `{`Doppelgang.Target.spell?/3` filters, extra costs}`, a
+    # spell meeting any one.
     cast_from_top: nil,
     # "During your turn, you may activate equip abilities any time you could cast an instant."
     equip_at_instant: false,
@@ -496,6 +502,7 @@ defmodule Doppelgang.Card do
     enters_as_copy: nil,
     offspring: nil,
     squad: nil,
+    waterbend: nil,
     prototype: nil,
     prototyped: false,
     # 702.52: dredge N.

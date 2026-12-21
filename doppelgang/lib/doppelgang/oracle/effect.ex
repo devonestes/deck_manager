@@ -1488,6 +1488,17 @@ defmodule Doppelgang.Oracle.Effect do
   defp destination([{:word, "their"}, {:word, "owners'"}, {:word, "hands"} | rest]),
     do: {:ok, :hand, rest}
 
+  # "return ... to the battlefield attached to enchanted creature": what the source is attached to.
+  defp destination([
+         {:word, "the"},
+         {:word, "battlefield"},
+         {:word, "attached"},
+         {:word, "to"},
+         {:word, "enchanted"},
+         {:type, :creature} | rest
+       ]),
+       do: {:ok, :battlefield_attached, rest}
+
   defp destination([{:word, "the"}, {:word, "battlefield"} | rest]),
     do: {:ok, :battlefield, rest}
 

@@ -11,6 +11,7 @@ defmodule Doppelgang.Player do
   player's emblem has (701.54c: 0 until the Ring first tempts them, at most
   4), `ring_bearer` the creature they last chose as their Ring-bearer
   (701.54a), by id.
+  `has` lists what an effect gave the player for the rest of the game (`Doppelgang.State.player_has?/3`).
   `lost` says an effect made them lose the game
   (104.3e), which the next state-based action check carries out.
   """
@@ -37,7 +38,8 @@ defmodule Doppelgang.Player do
     speed_turn: nil,
     ring: 0,
     ring_bearer: nil,
-    blessing: false
+    blessing: false,
+    has: []
   ]
 
   @type t :: %__MODULE__{}

@@ -72,7 +72,8 @@ defmodule Doppelgang.Decision do
       `{:replicate, times}`, most first; `:offspring` (702.175): `{:offspring,
       1}` (pay) or `{:offspring, 0}`; `:squad` (702.157): `{:squad, times}`,
       most first; `:sacrifice_copies` (601.2b): `{:sacrifice_copies, n}`, most first,
-      sacrificing `n` creatures for `n` copies. Each offered only if it could pay.
+      sacrificing `n` creatures for `n` copies; `:waterbend`: `{:waterbend, k}`, k permanents
+      tapped (most first) or `:no_waterbend`. Each offered only if it could pay.
     * `:choose_x` (107.3a, a spell or ability with X in its cost): `{:x, n}`,
       most first, each one it could pay for (and choose targets for)
     * `:target` for "any number of targets" (601.2c) also offers `:done`

@@ -575,6 +575,20 @@ defmodule Doppelgang.Characteristics do
 
   defp per_card(static, _game, _a), do: static
 
+  # "Gets +1/+1 for each Aura and Equipment attached to it": times what's attached to the
+  # permanent it gets it.
+  defp per_attached(%{per_attached: subtypes} = static, game, o) do
+    n =
+      Enum.count(
+        game.battlefield,
+        &(&1.attached_to == o.id and Enum.any?(subtypes, fn t -> t in &1.card.subtypes end))
+      )
+
+    %{static | power: static.power * n, toughness: static.toughness * n}
+  end
+
+  defp per_attached(static, _game, _o), do: static
+
   # "For each Forest you control" is a subtype, "for each artifact" a card type.
   defp per_kind?(card, {:subtype, subtype}), do: subtype in card.subtypes
   defp per_kind?(card, types) when is_list(types), do: Enum.any?(types, &(&1 in card.types))
@@ -591,6 +605,7 @@ defmodule Doppelgang.Characteristics do
               static
               |> per_counter(a)
               |> per_card(game, a)
+              |> per_attached(game, o)
               |> Map.merge(%{from: a.id, timestamp: a.id})
             ],
             else: []
@@ -618,6 +633,7 @@ defmodule Doppelgang.Characteristics do
                 static
                 |> per_counter(a)
                 |> per_card(game, a)
+                |> per_attached(game, o)
                 |> Map.merge(%{from: a.id, timestamp: a.id})
 
         attached ++ own

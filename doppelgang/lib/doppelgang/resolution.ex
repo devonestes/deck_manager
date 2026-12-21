@@ -201,6 +201,9 @@ defmodule Doppelgang.Resolution do
             [{:permanent, id}] when spell.card.enchant != nil ->
               State.update_permanent(s, object.id, &%{&1 | attached_to: id})
 
+            [{:player, p}] when spell.card.enchant != nil ->
+              State.update_permanent(s, object.id, &%{&1 | attached_to: {:player, p}})
+
             _ ->
               s
           end
@@ -2027,7 +2030,11 @@ defmodule Doppelgang.Resolution do
     run(s, Enum.find(s.stack, &(&1.id == id)), rest)
   end
 
-  defp return_to_battlefield(s, controller, id) do
+  defp return_to_battlefield(s, controller, id),
+    do: s |> returned_to_battlefield(controller, id) |> elem(1)
+
+  # The same, with the permanent it became.
+  defp returned_to_battlefield(s, controller, id) do
     owner =
       Enum.find(s.order, fn q -> Enum.any?(State.player(s, q).graveyard, &(&1.id == id)) end)
 
@@ -2035,12 +2042,15 @@ defmodule Doppelgang.Resolution do
     {o, s} = State.move(s, owner, :graveyard, id, :battlefield)
     o = %{o | controller: p}
 
-    s
-    |> State.update_permanent(
-      o.id,
-      &%{&1 | controller: p, counters: State.entering_counters(s, o)}
-    )
-    |> State.event({:put_onto_battlefield, p, o.card.name, o.id})
+    s =
+      s
+      |> State.update_permanent(
+        o.id,
+        &%{&1 | controller: p, counters: State.entering_counters(s, o)}
+      )
+      |> State.event({:put_onto_battlefield, p, o.card.name, o.id})
+
+    {o, s}
   end
 
   # What an "unless pays" effect asks for, as a mana cost: the symbols once, for each of
@@ -2372,6 +2382,10 @@ defmodule Doppelgang.Resolution do
   # 608.2n: an instant or sorcery goes to its owner's graveyard as the last step of resolving
   # (702.34a: to exile, if cast with flashback; 702.27a: to its owner's hand, with buyback).
   defp finish(s, spell) do
+    if Enum.any?(s.stack, &(&1.id == spell.id)), do: finish_spell(s, spell), else: s
+  end
+
+  defp finish_spell(s, spell) do
     to = if spell.buyback and not spell.flashback, do: :hand, else: off_stack(spell)
 
     cond do
@@ -2549,6 +2563,10 @@ defmodule Doppelgang.Resolution do
           nil -> s
           p -> apply_effect(s, effect, spell, {:player, p})
         end
+
+      # "Exile ~" in a spell's own text: the spell exiles itself as it resolves.
+      :source when spell.ability == nil and elem(effect, 0) == :exile ->
+        apply_effect(s, effect, spell, {:spell, spell.id})
 
       # "This creature": the ability's source, if it's still on the battlefield.
       :source ->
@@ -2767,6 +2785,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:graveyard_to_bottom, who}), do: who
   defp target_index({:shuffle_library, who}), do: who
   defp target_index({:bottom_from_hand, _n, who}), do: who
+  defp target_index({:graveyard_to_library, who}), do: who
+  defp target_index({:player_has, _flag, who}), do: who
   defp target_index({:choose_from_hand, i, _filter, _action}), do: i
   defp target_index({:discard, _n, who}), do: who
   defp target_index({:draw, _n, who}), do: who
@@ -2921,6 +2941,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:copy_spell, _id, _n}), do: nil
   defp target_index({:return_to_battlefield, i}), do: i
   defp target_index({:return_to_battlefield, i, :owner}), do: i
+  defp target_index({:as_each, _who, _effect}), do: nil
+  defp target_index({:return_to_battlefield_attached, i}), do: i
   defp target_index({:rebound}), do: nil
   defp target_index({:suspend_tick}), do: nil
   defp target_index({:echo, _cost}), do: :source
@@ -3229,6 +3251,40 @@ defmodule Doppelgang.Resolution do
     end)
     |> State.event({:graveyard_to_bottom, p, length(keyed)})
   end
+
+  # "Each opponent attacking that player does the same": the effect for each opponent of the
+  # controller who is attacking the player the source Aura is attached to.
+  defp apply_effect(s, {:as_each, :attackers_of_enchanted, effect}, spell, nil) do
+    host =
+      with %{attached_to: {:player, host}} <- State.permanent(s, spell.ability.source),
+           do: host
+
+    attacking =
+      for q <- s.order,
+          q != spell.controller,
+          q == s.active,
+          s.attackers != [],
+          host in State.defenders(s, q),
+          do: q
+
+    Enum.reduce(attacking, s, &apply_effect(&2, effect, spell, {:player, &1}))
+  end
+
+  # Each card from the graveyard into the library, which is then shuffled.
+  defp apply_effect(s, {:graveyard_to_library, _}, _spell, {:player, p}) do
+    cards = State.player(s, p).graveyard
+
+    cards
+    |> Enum.reduce(s, fn o, s ->
+      s |> State.move(p, :graveyard, o.id, :library, :top) |> elem(1)
+    end)
+    |> State.shuffle_library(p)
+    |> State.event({:graveyard_to_library, p, length(cards)})
+  end
+
+  # 113.6: for the rest of the game.
+  defp apply_effect(s, {:player_has, flag, _}, _spell, {:player, p}),
+    do: State.update_player(s, p, &%{&1 | has: Enum.uniq([flag | &1.has])})
 
   # A revealed hand is shown to every player.
   defp apply_effect(s, {:reveal_hand, _}, _spell, {:player, p}) do
@@ -4734,6 +4790,17 @@ defmodule Doppelgang.Resolution do
   # 400.3: each card comes back under its owner's control.
   defp apply_effect(s, {:return_to_battlefield, _, :owner}, _spell, {:card, id}),
     do: return_to_battlefield(s, nil, id)
+
+  # The same, attached to what the ability's source (an Aura) is attached to.
+  defp apply_effect(s, {:return_to_battlefield_attached, _}, spell, {:card, id}) do
+    {o, s} = returned_to_battlefield(s, spell.controller, id)
+
+    host =
+      with %{attached_to: host} <- State.permanent(s, spell.ability.source),
+           do: host
+
+    State.update_permanent(s, o.id, &%{&1 | attached_to: host})
+  end
 
   # "Return all land cards from your graveyard to the battlefield tapped": at once.
   defp apply_effect(s, {:return_all, type, tapped}, _spell, {:player, p}) do

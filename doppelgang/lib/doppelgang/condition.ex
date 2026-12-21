@@ -265,6 +265,9 @@ defmodule Doppelgang.Condition do
 
   def holds?(_game, :kicked, _player, object), do: object.kicked
 
+  def holds?(_game, {:paid, :additional}, _player, object),
+    do: Enum.any?(Map.values(object.paid), &(&1 > 0))
+
   def holds?(_game, {:paid, kind}, _player, object),
     do: Map.get(object.paid, kind, 0) > 0 or Map.get(object, :cast_with) == kind
 

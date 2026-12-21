@@ -1354,7 +1354,18 @@ defmodule Doppelgang.Oracle do
             end
           end
 
-        {Map.put(card, :cast_from_top, kinds), spell_text, tokens}
+        {Map.put(card, :cast_from_top, Enum.map(kinds, &{&1, []})), spell_text, tokens}
+
+      # 601.3: "You may cast spells from the top of your library by sacrificing a nonland
+      # permanent in addition to paying their other costs.": an additional cost of casting
+      # from there (`Card.cast_from_top`).
+      match =
+          Regex.run(
+            ~r/^You may cast spells from the top of your library by (sacrificing .+) in addition to paying their other costs\.$/,
+            line
+          ) ->
+        extra = cost(String.replace_prefix(Enum.at(match, 1), "sacrificing", "Sacrifice"))
+        {Map.put(card, :cast_from_top, [{[], extra}]), spell_text, tokens}
 
       # 401.5: "Play with the top card of your library revealed."
       line == "Play with the top card of your library revealed." ->
@@ -1396,6 +1407,20 @@ defmodule Doppelgang.Oracle do
           ) ->
         requirement = sacrifice_requirement("a " <> Enum.at(match, 1))
         {Map.put(card, :sacrifice_copies, requirement), spell_text, tokens}
+
+      # "As an additional cost to cast this spell, you may waterbend {6}.": generic mana
+      # that artifacts and creatures you control may be tapped to pay, one for each {1}.
+      match =
+          Regex.run(
+            ~r/^As an additional cost to cast ~, you may waterbend ((?:\{\d+\})+)\.$/,
+            line
+          ) ->
+        {:ok, requirement} =
+          with {:ok, object} <- Object.read("an artifact or creature you control"),
+               do: Object.requirement(object)
+
+        waterbend = %{mana: mana_cost(Enum.at(match, 1)), tap: requirement}
+        {Map.put(card, :waterbend, waterbend), spell_text, tokens}
 
       # 601.2b: "As an additional cost to cast this spell, sacrifice a creature." (or discard
       # a card, pay life ...): any cost the cost grammar reads.
@@ -2688,6 +2713,9 @@ defmodule Doppelgang.Oracle do
 
       {:ok, {:all_graveyard_cards, types}} ->
         Map.put(static, :per_card, {:all_graveyards, types})
+
+      {:ok, {:attached_to_subject, {:permanent, [subtypes: subtypes]}}} ->
+        Map.put(static, :per_attached, subtypes)
 
       {:ok, {:count, requirement}} ->
         Map.put(static, :per_permanent, per_permanent(requirement, text))
@@ -5163,7 +5191,7 @@ defmodule Doppelgang.Oracle do
         :clauses ->
           sentence
           |> String.split(
-            ~r/,? then |,? and (?=you |draws? |loses? |gains? \d|gains? control |discards? |tap |create |attach |put |~ (?:can't|gets|gains|has|loses) )|,(?: and)? (?=it (?:gains|becomes) )/
+            ~r/,? then |,? and (?=you |draws? |loses? |gains? \d|gains? control |discards? |tap |create |attach |put |~ (?:can't|gets|gains|has|loses) )|,(?: and)? (?=it (?:gains|becomes) )|, (?=draws? \w+ cards?(?:,|$))/
           )
           |> Enum.reduce(ctx, &clause/2)
 
@@ -5227,6 +5255,12 @@ defmodule Doppelgang.Oracle do
         inner = sentences([then], %{ctx | effects: [], targets: []})
         trigger = %{when: event, targets: inner.targets, effects: inner.effects}
         emit(%{inner | effects: ctx.effects, targets: ctx.targets}, {:delayed, trigger, :you})
+
+      # "Each opponent attacking that player does the same": the effect before it, for each
+      # opponent of its controller who attacked the player an Aura is on.
+      text == "each opponent attacking that player does the same" and ctx.effects != [] ->
+        {effects, [last]} = Enum.split(ctx.effects, -1)
+        %{ctx | effects: effects ++ [last, {:as_each, :attackers_of_enchanted, last}]}
 
       # "Draw a card if you control the creature with the greatest power ...": the effect
       # only if the condition holds as it resolves.
@@ -6111,6 +6145,21 @@ defmodule Doppelgang.Oracle do
         {who, ctx} = player(Enum.at(match, 1), ctx)
         emit(ctx, {:graveyard_to_bottom, who})
 
+      # "Shuffle your graveyard into your library": every card in it, then shuffled.
+      match =
+          Regex.run(
+            ~r/^shuffle (your|target player's) graveyard into (?:your|their) library$/,
+            text
+          ) ->
+        {who, ctx} = player(if(Enum.at(match, 1) == "your", do: "", else: "target player"), ctx)
+        emit(ctx, {:graveyard_to_library, who})
+
+      # 113.6: "you have no maximum hand size for the rest of the game".
+      (match = Regex.run(~r/^(you have .+) for the rest of the game$/, text)) &&
+          is_map_key(@player_has, Enum.at(match, 1)) ->
+        {who, ctx} = player("", ctx)
+        emit(ctx, {:player_has, @player_has[Enum.at(match, 1)], who})
+
       # 500.7: "take an extra turn after this one" / "take two extra turns after this one".
       match = Regex.run(~r/^take (an?|\w+) extra turns? after this one$/, text) ->
         {who, ctx} = player("", ctx)
@@ -6912,6 +6961,7 @@ defmodule Doppelgang.Oracle do
   @predefined %{
     "Treasure" =>
       "Treasure\nArtifact — Treasure\n{T}, Sacrifice this artifact: Add one mana of any color.",
+    "Gold" => "Gold\nArtifact — Gold\nSacrifice this artifact: Add one mana of any color.",
     "Clue" => "Clue\nArtifact — Clue\n{2}, Sacrifice this artifact: Draw a card.",
     "Food" => "Food\nArtifact — Food\n{2}, {T}, Sacrifice this artifact: You gain 3 life.",
     "Blood" =>
@@ -7349,6 +7399,12 @@ defmodule Doppelgang.Oracle do
       # 400.7: "it" after that is the new permanent (`:entered`).
       {:battlefield, {:ok, what, ctx}} when is_integer(what) ->
         emit(%{ctx | it: :entered}, {:return_to_battlefield, what})
+
+      # "Return any number of target Aura and/or Equipment cards from your graveyard to the
+      # battlefield attached to enchanted creature".
+      {:battlefield_attached, {:ok, what, ctx}}
+      when is_integer(what) or elem(what, 0) == :each_from ->
+        emit(%{ctx | it: :entered}, {:return_to_battlefield_attached, what})
 
       # "Return all creature cards with mana value 2 or less from your graveyard to the
       # battlefield", "put all creature cards from all graveyards onto the battlefield
