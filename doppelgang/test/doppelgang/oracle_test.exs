@@ -455,7 +455,7 @@ defmodule Doppelgang.OracleTest do
     end
 
     test "an unknown card type, subtype or mana symbol" do
-      assert error("Liliana {1}{B}{B}\nLegendary Battle — Siege") == "card type battle"
+      assert error("Liliana {1}{B}{B}\nLegendary Conspiracy") == "card type conspiracy"
 
       assert error("Rat Colony {1}{B}\nCreature — Rat Snorkwump 2/1") == "subtype snorkwump"
       # A subtype with rules the engine doesn't have yet (716: Class levels).
