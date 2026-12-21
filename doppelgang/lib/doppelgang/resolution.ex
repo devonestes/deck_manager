@@ -2771,7 +2771,7 @@ defmodule Doppelgang.Resolution do
           effect =
             case effect do
               {:damage, :divided, _} -> {:damage, Enum.at(spell.division, k), k}
-              _ -> put_elem(effect, tuple_size(effect) - 1, k)
+              _ -> each_target(effect, i, k)
             end
 
           # An "up to" target left unchosen is nil.
@@ -2806,6 +2806,18 @@ defmodule Doppelgang.Resolution do
 
   # Which of the spell's targets an effect works on: an index, `:you` (its controller,
   # not targeted) or nil (no one in particular).
+  # The effect of one target of an "each from" effect: the `{:each_from, i}` slot, wherever
+  # the effect keeps its target, names target `k`.
+  defp each_target(effect, i, k) do
+    effect
+    |> Tuple.to_list()
+    |> Enum.map(fn
+      {:each_from, ^i} -> k
+      x -> x
+    end)
+    |> List.to_tuple()
+  end
+
   defp target_index({:damage, _amount, i}), do: i
   defp target_index({:each, _requirement, _actions}), do: nil
   defp target_index({:end_turn}), do: nil
