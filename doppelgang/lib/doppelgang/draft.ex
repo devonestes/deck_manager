@@ -32,6 +32,9 @@ defmodule Doppelgang.Draft do
 
   @colours [:W, :U, :B, :R, :G]
 
+  # Openness is clipped to this many rating units.
+  @max_open 2.0
+
   # Picks after which a bot has settled into its colours and stops reading signals.
   @settled 15
 
@@ -66,7 +69,8 @@ defmodule Doppelgang.Draft do
   archetype as they draft and pick with the archetype-conditioned network; takes the place of
   `:network` for a seat that has both) and `:seat_archetype_networks` (`%{seat => system}`, as
   `:seat_values`); each result's `:archetype` is the system's final posterior over archetypes and `:packs` the packs it saw, in order, before each pick,
-  `:seats` (8), `:rounds` (3), `:pack_size` (15, or the set's), `:noise` (0.25),
+  `:packs` (`[round -> [seat -> pack]]`, the packs each seat opens each round, in place of the
+  drawn ones: replays a draft), `:seats` (8), `:rounds` (3), `:pack_size` (15, or the set's), `:noise` (0.25),
   `:seat_style` (`%{seat => %{commitment, signals, noise, net_weight}}`, any of them: a seat's
   own style, and its `lean` spec (`Doppelgang.ArchetypeLean`); with `net_weight` and a network for the seat it picks by the ratings and fit plus
   `net_weight` times the network's score, instead of by the network alone) and `:forced`
@@ -84,7 +88,10 @@ defmodule Doppelgang.Draft do
 
     style = [
       commitment: Keyword.get(opts, :commitment, @commitment),
-      signals: Keyword.get(opts, :signals, @signals)
+      signals: Keyword.get(opts, :signals, @signals),
+      overlap: Keyword.get(opts, :overlap, 0.0),
+      signal_fade: Keyword.get(opts, :signal_fade, @settled),
+      lane_shift: Keyword.get(opts, :lane_shift, 0.0)
     ]
 
     seat_style = Keyword.get(opts, :seat_style, %{})
@@ -98,7 +105,10 @@ defmodule Doppelgang.Draft do
          %{
            style: [
              commitment: Map.get(own, :commitment, style[:commitment]),
-             signals: Map.get(own, :signals, style[:signals])
+             signals: Map.get(own, :signals, style[:signals]),
+             overlap: Map.get(own, :overlap, style[:overlap]),
+             signal_fade: Map.get(own, :signal_fade, style[:signal_fade]),
+             lane_shift: Map.get(own, :lane_shift, style[:lane_shift])
            ],
            noise: Map.get(own, :noise, Keyword.get(opts, :noise, 0.25)),
            net_weight: Map.get(own, :net_weight),
@@ -120,7 +130,11 @@ defmodule Doppelgang.Draft do
     systems = systems(opts, seats, cards)
     rng = :rand.seed_s(:exsss, {Keyword.fetch!(opts, :seed), 81, 1993})
 
-    {packs, rng} = packs(source, seats, rounds, pack_size, rng)
+    {packs, rng} =
+      case opts[:packs] do
+        nil -> packs(source, seats, rounds, pack_size, rng)
+        given -> {given, rng}
+      end
 
     pools = Map.new(0..(seats - 1), &{&1, []})
     reads = Map.new(0..(seats - 1), &{&1, %{}})
@@ -359,7 +373,9 @@ defmodule Doppelgang.Draft do
 
   @doc """
   The card a bot with `pool` picks from `pack`, and the random state after.
-  Options: `:commitment` and `:signals` (as for `run/2`), and `:openness`
+  Options: `:commitment` and `:signals` (as for `run/2`), `:overlap` (the cost per rating unit
+  of a colour the signals say upstream seats are taking; default 0), `:signal_fade` (picks over
+  which signals and overlap fade to nothing; default 15) and `:openness`
   (`openness/1` of what the bot has read), `:net_scores` (`%{name => score}`) and `:net_weight`.
 
   Fit to the bot's colours grows as its pool does: on-colour cards, and colourless ones
@@ -378,8 +394,16 @@ defmodule Doppelgang.Draft do
     commitment = Keyword.get(opts, :commitment, @commitment)
     open = Keyword.get(opts, :openness, %{})
     # Signals guide the choice of colours early on, fading as the bot settles into them.
-    signals = Keyword.get(opts, :signals, @signals) * max(0.0, 1 - length(pool) / @settled)
-    main = top_colours(pool, values)
+    fade = max(0.0, 1 - length(pool) / max(Keyword.get(opts, :signal_fade, @settled), 1.0))
+
+    lane =
+      lane_fn(
+        open,
+        Keyword.get(opts, :signals, @signals) * fade,
+        Keyword.get(opts, :overlap, 0.0) * fade
+      )
+
+    main = lane_colours(pool, values, lane, Keyword.get(opts, :lane_shift, 0.0))
     splash = splashable(pool, main)
 
     commit =
@@ -403,7 +427,7 @@ defmodule Doppelgang.Draft do
 
         {{Map.get(values, card.name, 0.0) * usable(card, main ++ splash, pool) +
             fit(card, main, splash, commit) +
-            signals * signal(card, open) + together.(card) + in_deck.(card) +
+            signal(card, lane) + together.(card) + in_deck.(card) +
             net_weight * Map.get(net, card.name, 0.0) + lean.(card.name) + noise * r, card}, rng}
       end)
 
@@ -466,11 +490,43 @@ defmodule Doppelgang.Draft do
     fn card -> scale * SynergyModel.dot(vectors[card.name], sum) end
   end
 
-  # How open a card's colours have looked, on average (0 for colourless cards and lands).
-  defp signal(card, open) do
+  # What a colour's openness is worth to a bot: an open colour (the packs passed to it keep
+  # their good cards in it) attracts by `attract` per rating unit, a contested one (what upstream
+  # seats take from its packs) costs `contest` per rating unit. Only the packs passed to the bot
+  # say so; no other seat's pool is read.
+  defp lane_fn(open, attract, contest) do
+    fn colour ->
+      o = open |> Map.get(colour, 0.0) |> max(-@max_open) |> min(@max_open)
+      attract * max(o, 0.0) - contest * max(-o, 0.0)
+    end
+  end
+
+  # How much a card's colours are worth by lane, on average (0 for colourless cards and lands).
+  defp signal(card, lane) do
     case if(Cube.land?(card), do: [], else: Cube.colours(card)) do
       [] -> 0.0
-      colours -> Enum.sum(Enum.map(colours, &Map.get(open, &1, 0.0))) / length(colours)
+      colours -> Enum.sum(Enum.map(colours, lane)) / length(colours)
+    end
+  end
+
+  # The colours a bot is heading for: `top_colours/2`, each colour's pool value moved by its lane
+  # worth times `shift` rating units per spell drafted, so open colours pull a young pool into them and
+  # contested ones push it out. With no signals (or an empty pool) it is `top_colours/2`.
+  defp lane_colours(pool, values, lane, shift) do
+    spells = Enum.reject(pool, &Cube.land?/1)
+    shifts = Map.new(@colours, &{&1, lane.(&1) * shift * max(length(spells), 1)})
+
+    if spells == [] or Enum.all?(shifts, fn {_, x} -> x == 0.0 end) do
+      top_colours(pool, values)
+    else
+      by_colour = colour_values(spells, values)
+
+      @colours
+      |> Enum.map(&{&1, by_colour[&1] + shifts[&1]})
+      |> Enum.filter(fn {_, score} -> score > 0 end)
+      |> Enum.sort_by(&elem(&1, 1), :desc)
+      |> Enum.take(2)
+      |> Enum.map(&elem(&1, 0))
     end
   end
 

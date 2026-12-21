@@ -129,7 +129,7 @@ defmodule Doppelgang.IdentifyLoopTest do
     ctx: ctx,
     model: m
   } do
-    plain = DraftLoop.initial(ctx, %{})
+    plain = DraftLoop.initial(%{ctx | archetypes: nil}, %{})
     refute Keyword.has_key?(plain.drafter.params, :lean)
     refute :lean in Enum.map(DraftLoop.knobs(plain), &elem(&1, 0))
 
@@ -137,7 +137,8 @@ defmodule Doppelgang.IdentifyLoopTest do
     d = DraftLoop.initial(ctx, %{})
     keys = Enum.map(DraftLoop.knobs(d), &elem(&1, 0))
     assert [:lean, :strength, :strength_fade] -- keys == []
-    assert d.drafter.params[:lean] == 0.0 and d.drafter.params[:strength] == 0.0
+    assert d.drafter.params[:lean] == Doppelgang.Drafter.lean_priors()[:lean]
+    assert d.drafter.params[:strength] == Doppelgang.Drafter.lean_priors()[:strength]
 
     b = BuildLoop.initial(ctx, %{})
     assert :lean in Enum.map(BuildLoop.knobs(b), &elem(&1, 0))

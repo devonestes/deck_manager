@@ -11,11 +11,60 @@ defmodule Doppelgang.Drafter do
   Works for every environment: the network reads only card attributes.
   """
 
-  @defaults [commitment: 2.0, signals: 0.0, noise: 0.25, net_weight: 0.0]
+  # Starting values (priors) of the lane options the draft loop's population tunes: how much an
+  # open colour attracts (`:signals`), how much a colour the packs passed show contested costs
+  # (`:overlap`), the picks over which both fade (`:signal_fade`), how far they move the colours a
+  # pool is heading for (`:lane_shift`), and, where the environment has
+  # an archetype set, the lean by it and by its archetypes' strengths (`:lean`, `:strength`,
+  # `:strength_fade`). `:lanes` marks params that have them (`migrate/1`).
+  @lane_priors [signals: 0.4, overlap: 0.3, signal_fade: 22.0, lane_shift: 0.5]
+  @lean_priors [lean: 0.25, strength: 0.5, strength_fade: 20.0]
+
+  @defaults [commitment: 2.0, noise: 0.25, net_weight: 0.0, lanes: 1] ++ @lane_priors
+
+  @doc "The starting values of the options that lean a drafter by an archetype set."
+  def lean_priors, do: @lean_priors
+
+  @doc """
+  Saved params from before the lane options (no `:lanes`) with them at their priors: an option
+  that is missing or 0 (a drafter that never used it) takes the prior, one the loop tuned stays.
+  Lean options are only added where the params already have them (the environment has an
+  archetype set).
+  """
+  def migrate(params) do
+    if Keyword.has_key?(params, :lanes) do
+      params
+    else
+      priors =
+        if Keyword.has_key?(params, :lean), do: @lane_priors ++ @lean_priors, else: @lane_priors
+
+      Enum.reduce(priors, Keyword.put(params, :lanes, 1), fn {key, prior}, acc ->
+        if Keyword.get(acc, key, 0.0) == 0.0, do: Keyword.put(acc, key, prior), else: acc
+      end)
+    end
+  end
 
   @doc "A heuristic drafter, by default today's bot (no network)."
   def heuristic(params \\ [], net \\ nil),
     do: %{kind: :heuristic, params: Keyword.merge(@defaults, params), net: net}
+
+  @doc "The drafter leaning by `env`'s archetype set, as the training loops do; unchanged without one."
+  def leaning_env(%{kind: :heuristic, params: params} = drafter, env) do
+    name = to_string(env)
+    path = Doppelgang.ArchetypeModel.path(name)
+
+    if File.exists?(path) do
+      ctx = %{
+        name: name,
+        cards: env |> Doppelgang.Environment.source() |> Doppelgang.Environment.cards(),
+        archetypes: Doppelgang.ArchetypeModel.load(path)
+      }
+
+      leaning(drafter, Doppelgang.TrainEnv.lean(ctx, params))
+    else
+      drafter
+    end
+  end
 
   @doc """
   The drafter leaning by an archetype set (`Doppelgang.ArchetypeLean` spec, not saved: it is
@@ -36,7 +85,7 @@ defmodule Doppelgang.Drafter do
 
         style =
           params
-          |> Keyword.take([:commitment, :signals, :noise])
+          |> Keyword.take([:commitment, :signals, :overlap, :signal_fade, :lane_shift, :noise])
           |> Map.new()
           |> then(&if(use_net?, do: Map.put(&1, :net_weight, weight), else: &1))
 
@@ -54,7 +103,9 @@ defmodule Doppelgang.Drafter do
   end
 
   @doc "The card the heuristic `drafter` takes from `pack` for a bot holding `pool` (newest first)."
-  def pick(%{kind: :heuristic, params: params, net: net}, pack, pool, ctx, read, rng) do
+  def pick(%{kind: :heuristic, params: params, net: net} = drafter, pack, pool, ctx, read, rng) do
+    lean = Map.get(drafter, :lean)
+    lean_opt = if Doppelgang.ArchetypeLean.active?(lean), do: [lean: lean], else: []
     weight = Keyword.get(params, :net_weight, 0.0)
 
     blend =
@@ -82,8 +133,11 @@ defmodule Doppelgang.Drafter do
       [
         openness: Doppelgang.Draft.openness(read),
         commitment: params[:commitment],
-        signals: params[:signals]
-      ] ++ blend
+        signals: params[:signals],
+        overlap: params[:overlap],
+        signal_fade: params[:signal_fade],
+        lane_shift: params[:lane_shift]
+      ] ++ lean_opt ++ blend
 
     Doppelgang.Draft.pick(pack, pool, ctx.values, params[:noise], rng, opts)
   end
@@ -106,6 +160,6 @@ defmodule Doppelgang.Drafter do
   def load(dir) do
     params = dir |> Path.join("params.etf") |> File.read!() |> :erlang.binary_to_term()
     pick = Path.join(dir, "pick.etf")
-    heuristic(params, if(File.exists?(pick), do: Doppelgang.PickModel.load(pick)))
+    heuristic(migrate(params), if(File.exists?(pick), do: Doppelgang.PickModel.load(pick)))
   end
 end

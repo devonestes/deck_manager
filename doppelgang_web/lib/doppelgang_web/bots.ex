@@ -55,7 +55,7 @@ defmodule DoppelgangWeb.Bots do
       dir = TrainEnv.dir(env, :draft)
 
       if File.exists?(Path.join(dir, "params.etf")) do
-        drafter = Drafter.load(dir)
+        drafter = dir |> Drafter.load() |> Drafter.leaning_env(env)
 
         case drafter.net do
           nil ->

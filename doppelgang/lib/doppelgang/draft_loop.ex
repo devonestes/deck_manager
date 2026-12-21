@@ -17,7 +17,7 @@ defmodule Doppelgang.DraftLoop do
     that results is built and judged by the value network, and the card whose draft ends in the
     best deck is the label. The student, the pick network, learns these labels and the
     champion's own picks (so it begins as the bot it will blend with).
-  - Population: the options `:commitment`, `:signals`, `:noise` and, with a network,
+  - Population: the options `:commitment`, `:signals`, `:overlap`, `:signal_fade`, `:noise` and, with a network,
     `:net_weight`; variants are ranked by the value network's chance for their decks against the
     champion's in the same pods.
   """
@@ -32,14 +32,17 @@ defmodule Doppelgang.DraftLoop do
   def knobs(champ) do
     [
       {:commitment, :float, 2.0, 0.2, 6.0},
-      {:signals, :float, 0.3, 0.0, 3.0},
+      {:signals, :float, 0.4, 0.0, 3.0},
+      {:overlap, :float, 0.3, 0.0, 3.0},
+      {:signal_fade, :float, 22.0, 6.0, 45.0},
+      {:lane_shift, :float, 0.5, 0.0, 4.0},
       {:noise, :float, 0.25, 0.02, 1.5}
     ] ++
       if(champ.drafter.net, do: [{:net_weight, :float, 0.5, 0.05, 8.0}], else: []) ++
       if(Keyword.has_key?(champ.drafter.params, :lean),
         do: [
-          {:lean, :float, 0.5, 0.0, 4.0},
-          {:strength, :float, 1.0, 0.0, 4.0},
+          {:lean, :float, 0.25, 0.0, 4.0},
+          {:strength, :float, 0.5, 0.0, 4.0},
           {:strength_fade, :float, 20.0, 5.0, 40.0}
         ],
         else: []
@@ -48,12 +51,12 @@ defmodule Doppelgang.DraftLoop do
 
   # With an archetype set (the identification stage's champion) the drafter also has the
   # options that lean it by the set (`:lean`) and by its archetypes' strengths (`:strength`,
-  # fading over `:strength_fade` picks); both start at 0 and the population finds their weight.
+  # fading over `:strength_fade` picks); both start at their priors (`Drafter.lean_priors/0`) and the population finds their weight.
   defp with_archetypes(%{archetypes: nil}, champ), do: champ
 
   defp with_archetypes(_ctx, champ) do
     params =
-      Keyword.merge([lean: 0.0, strength: 0.0, strength_fade: 20.0], champ.drafter.params)
+      Keyword.merge(Drafter.lean_priors(), champ.drafter.params)
 
     put_in(champ.drafter.params, params)
   end
