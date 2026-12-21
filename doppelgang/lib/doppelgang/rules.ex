@@ -177,13 +177,13 @@ defmodule Doppelgang.Rules do
   defp graveyard_lands(s, p, yours) do
     if Enum.any?(yours, & &1.lands_from_graveyard) or
          Enum.any?(s.effects, &match?(%{graveyard_cast: :any, player: ^p}, &1)),
-      do:
-        for(
-          o <- State.player(s, p).graveyard,
-          Card.land?(o.card),
-          do: {:play_graveyard_land, o.id}
-        ),
-      else: []
+       do:
+         for(
+           o <- State.player(s, p).graveyard,
+           Card.land?(o.card),
+           do: {:play_graveyard_land, o.id}
+         ),
+       else: []
   end
 
   # "You may play lands from the top of your library".
@@ -504,7 +504,30 @@ defmodule Doppelgang.Rules do
         Enum.flat_map(s.order, &State.player(s, &1).graveyard) ++
         State.hand(s, p) ++ State.player(s, p).library
 
-    for o <- visible, Card.creature?(o.card), t <- o.card.subtypes, uniq: true, do: t
+    case for(o <- visible, Card.creature?(o.card), t <- o.card.subtypes, uniq: true, do: t) do
+      [] -> all_creature_types()
+      types -> types
+    end
+  end
+
+  # Any creature type may be named, so a game with no creature in sight still has a choice.
+  defp all_creature_types do
+    case :persistent_term.get({__MODULE__, :creature_types}, nil) do
+      nil ->
+        types =
+          for name <- Card.known(),
+              card = Card.get(name),
+              Card.creature?(card),
+              t <- card.subtypes,
+              uniq: true,
+              do: t
+
+        :persistent_term.put({__MODULE__, :creature_types}, types)
+        types
+
+      types ->
+        types
+    end
   end
 
   # 117.3b: once a spell has resolved, the active player receives priority. A spell
