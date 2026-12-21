@@ -950,9 +950,13 @@ defmodule Doppelgang.Casting do
       when kind in [:tap, :discard, :exile, :return, :choose, :remove_counter] do
     ids = s |> choosable(p, choice, source_of(s, id), nil) |> Enum.uniq()
 
+    # The same choice may be made again after this one (tap three artifacts): those taken
+    # afterwards can't make mana either.
+    again = Enum.count(rest_of_choices(s, id), &(&1 == choice)) - 1
+
     ids =
       if kind in [:tap, :exile, :return],
-        do: Enum.filter(ids, &Mana.affordable?(s, p, cost, &1)),
+        do: Enum.filter(ids, &payable_after?(s, p, cost, [&1], ids -- [&1], again)),
         else: ids
 
     %Decision{
@@ -1476,7 +1480,36 @@ defmodule Doppelgang.Casting do
       |> Enum.map(&choice/1)
       |> Enum.reject(&is_nil/1)
       |> Enum.frequencies()
-      |> Enum.all?(fn {choice, n} -> length(choosable(s, p, choice, source, self, mana)) >= n end)
+      |> Enum.all?(fn {choice, n} -> enough?(s, p, choice, n, source, self, mana) end)
+  end
+
+  # Each of the `n` choices is made of its own permanent, and what's left must still pay the
+  # mana: the ones that matter least as mana sources are taken (greedily) after the first.
+  defp enough?(s, p, {:cost, kind, _} = choice, n, source, self, mana)
+       when kind in [:sacrifice, :tap, :exile, :return] and mana != [] and n > 1 do
+    each = choosable(s, p, choice, source, self, mana)
+
+    length(each) >= n and
+      Enum.any?(each, &payable_after?(s, p, mana, [&1], Enum.uniq(each) -- [&1], n - 1))
+  end
+
+  defp enough?(s, p, choice, n, source, self, mana),
+    do: length(choosable(s, p, choice, source, self, mana)) >= n
+
+  # Whether `cost` can still be paid once `taken` are used up and `more` others of `others`
+  # are too, the ones that make no mana first.
+  defp payable_after?(s, p, cost, taken, others, more) do
+    makers = for {id, _} <- Mana.units(s, p), into: MapSet.new(), do: id
+    rest = others |> Enum.sort_by(&MapSet.member?(makers, &1)) |> Enum.take(more)
+    length(rest) == more and Mana.affordable?(s, p, cost, taken ++ rest)
+  end
+
+  # The cost choices still to make, this one first.
+  defp rest_of_choices(s, id) do
+    case s.pending do
+      {:casting, _, ^id, [_ | _] = costs, _} -> Enum.filter(costs, &match?({:cost, _, _}, &1))
+      _ -> []
+    end
   end
 
   # Permanents sacrificed, tapped, exiled or returned to hand for a cost can't also make mana

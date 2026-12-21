@@ -599,18 +599,19 @@ defmodule Doppelgang.Mana do
 
   @doc """
   Whether `p` could pay `cost` from their pool plus their untapped mana
-  sources, other than `except` (a permanent that taps or is sacrificed for
-  the same ability, so can't also make mana for it).
+  sources, other than `except` (a permanent, or a list of them, that taps or is sacrificed
+  for the same ability, so can't also make mana for it).
   """
   def affordable?(%State{} = s, p, cost, except \\ nil) do
     pool = State.player(s, p).mana
+    except = List.wrap(except)
 
     # Without `except`, and so without what it adds to other sources (an Aura on a land
     # sacrificed for bargain).
     units =
-      if except == nil,
+      if except == [],
         do: units(s, p),
-        else: units(State.put_battlefield(s, Enum.reject(s.battlefield, &(&1.id == except))), p)
+        else: units(State.put_battlefield(s, Enum.reject(s.battlefield, &(&1.id in except))), p)
 
     payable?(pool, units, cost) or phyrexian_with_life?(s, p, pool, units, cost)
   end
@@ -621,9 +622,21 @@ defmodule Doppelgang.Mana do
     phyrexian = for {:phyrexian, _} = symbol <- cost, do: symbol
     life = State.player(s, p).life
 
+    # The life paid is gone before the sources are tapped: those that cost life need what's left.
     Enum.any?(1..length(phyrexian)//1, fn k ->
-      life >= 2 * k and payable?(pool, units, cost -- Enum.take(phyrexian, k))
+      life >= 2 * k and
+        payable?(
+          pool,
+          units_with_life(s, p, units, life - 2 * k),
+          cost -- Enum.take(phyrexian, k)
+        )
     end)
+  end
+
+  defp units_with_life(s, p, units, life) do
+    if life == State.player(s, p).life,
+      do: units,
+      else: units(State.update_player(s, p, &%{&1 | life: life}), p)
   end
 
   @doc """

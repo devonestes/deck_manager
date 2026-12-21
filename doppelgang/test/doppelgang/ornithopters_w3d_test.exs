@@ -15,6 +15,23 @@ defmodule Doppelgang.OrnithoptersW3dTest do
     end
   end
 
+  describe "paying life for a Phyrexian symbol" do
+    test "the life is gone before the lands that cost life are tapped" do
+      {s, first, _} = start()
+      s = lands(s, first, "Island", 2)
+      s = lands(s, first, "Nurturing Peatland", 1)
+      {gambit, s} = give(s, first, "Tezzeret's Gambit")
+      s = s |> main(first) |> State.update_player(first, &%{&1 | life: 2})
+      refute Enum.member?(options(s), {:cast, gambit})
+
+      s = State.update_player(s, first, &%{&1 | life: 3})
+      refute Enum.member?(options(s), {:cast, gambit})
+
+      s = lands(s, first, "Island", 1)
+      assert Enum.member?(options(s), {:cast, gambit})
+    end
+  end
+
   describe "waterbend" do
     defp revival(bears, choice) do
       {s, first, _} = start()
@@ -41,6 +58,28 @@ defmodule Doppelgang.OrnithoptersW3dTest do
       assert State.player(s, first).graveyard == []
       assert State.player_has?(s, first, :no_max_hand_size)
       assert Enum.any?(State.player(s, first).exile, &(&1.card.name == "Spirit Water Revival"))
+    end
+
+    test "every tap decision of a waterbend has an option, whatever mana the permanents make" do
+      for islands <- 2..9, jewels <- 1..3, bears <- 0..2, k <- 1..(jewels + bears) do
+        {s, first, _} = start()
+        s = lands(s, first, "Island", islands)
+        s = Enum.reduce(1..jewels, s, fn _, s -> put(s, first, "Coveted Jewel") |> elem(1) end)
+        s = Enum.reduce(1..bears//1, s, fn _, s -> put(s, first, "Grizzly Bears") |> elem(1) end)
+        {revival, s} = give(s, first, "Spirit Water Revival")
+        s = s |> main(first) |> act!({:cast, revival})
+
+        if Enum.member?(options(s), {:waterbend, k}) do
+          s = act!(s, {:waterbend, k})
+
+          s =
+            Stream.iterate(s, &act!(&1, hd(options(&1))))
+            |> Enum.find(&(decision(&1).kind != :tap_cost))
+
+          refute decision(s).options == [],
+                 "#{islands} islands, #{jewels} jewels, #{bears} bears, #{k}"
+        end
+      end
     end
 
     test "declined, it draws two" do

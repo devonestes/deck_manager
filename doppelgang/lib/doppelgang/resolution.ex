@@ -5069,8 +5069,8 @@ defmodule Doppelgang.Resolution do
   # Casting a card while an effect resolves (608.2g), if it can be cast: a target card, the
   # card just exiled, or a given one; `:free` without paying its mana cost (`:free_transformed` as its other face), `:any_type`
   # spending mana as though it were mana of any type (609.4b), else `:mana_cost`. The
-  # effect leaves the stack first (casting it is its last instruction), then the card is
-  # cast, whoever owns it (108.3); the caster then gets priority.
+  # effect leaves the stack first (casting it is its last instruction; a spell goes to its
+  # owner's graveyard as it does), then the card is cast, whoever owns it (108.3); the caster then gets priority.
   defp apply_effect(s, {:cast_card, which, pay}, spell, target) do
     case castable_card(s, spell, which, pay, target) do
       nil ->
@@ -5079,12 +5079,8 @@ defmodule Doppelgang.Resolution do
       card ->
         # Its caster activates mana abilities as they pay (601.2g), as a player with priority
         # would.
-        s = %{
-          s
-          | stack: Enum.reject(s.stack, &(&1.id == spell.id)),
-            pending: nil,
-            priority: spell.controller
-        }
+        s = finish(s, spell)
+        s = %{s | pending: nil, priority: spell.controller}
 
         s =
           if pay == :any_type, do: State.update_card(s, card.id, &%{&1 | pay: :any_type}), else: s

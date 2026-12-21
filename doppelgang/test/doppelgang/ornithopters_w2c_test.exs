@@ -335,6 +335,14 @@ defmodule Doppelgang.OrnithoptersW2cTest do
       refute Enum.any?(State.hand(s, first), &(&1.card.name == "Grizzly Bears"))
     end
 
+    test "the spell that cast a card goes to its owner's graveyard, so no card is lost" do
+      {s, first, _} = beseech(true, "Grizzly Bears")
+      found = Enum.find(State.player(s, first).library, &(&1.card.name == "Grizzly Bears"))
+      s = s |> act!({:search, found.id}) |> act!(:yes) |> resolve()
+      assert Enum.any?(State.player(s, first).graveyard, &(&1.card.name == "Beseech the Mirror"))
+      refute Enum.any?(s.stack, &(&1.card.name == "Beseech the Mirror"))
+    end
+
     test "bargained, a card with a greater mana value goes to the hand" do
       {s, first, _} = beseech(true, "Colossal Dreadmaw")
       found = Enum.find(State.player(s, first).library, &(&1.card.name == "Colossal Dreadmaw"))
