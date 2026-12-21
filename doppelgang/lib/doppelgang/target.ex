@@ -154,7 +154,7 @@ defmodule Doppelgang.Target do
     for spell <- game.stack,
         spell.id != casting,
         spell.ability == nil,
-        spell?(spell, filters, caster),
+        spell?(spell, filters, caster, game),
         do: {:spell, spell.id}
   end
 
@@ -239,26 +239,35 @@ defmodule Doppelgang.Target do
   Whether a spell (an object on the stack that isn't an ability) has every
   filter of a `{:spell, filters}` requirement, from `caster`'s point of view.
   """
-  def spell?(spell, filters, caster), do: Enum.all?(filters, &spell_holds?(spell, &1, caster))
+  def spell?(spell, filters, caster, game \\ nil),
+    do: Enum.all?(filters, &spell_holds?(spell, &1, caster, game))
 
-  defp spell_holds?(spell, {:any_of, groups}, caster),
-    do: Enum.any?(groups, &spell?(spell, &1, caster))
+  defp spell_holds?(spell, {:any_of, groups}, caster, game),
+    do: Enum.any?(groups, &spell?(spell, &1, caster, game))
+
+  # "That targets you or a permanent you control": what its targets are needs the game.
+  defp spell_holds?(spell, {:targets, _} = filter, caster, %{} = game),
+    do: stack_filters?(game, spell, [filter], caster)
+
+  defp spell_holds?(_spell, {:targets, _}, _caster, nil), do: false
 
   # "Target spell an opponent controls" (109.5).
-  defp spell_holds?(spell, {:controller, :opponent}, caster), do: spell.controller != caster
-  defp spell_holds?(spell, {:controller, :you}, caster), do: spell.controller == caster
+  defp spell_holds?(spell, {:controller, :opponent}, caster, _game),
+    do: spell.controller != caster
+
+  defp spell_holds?(spell, {:controller, :you}, caster, _game), do: spell.controller == caster
 
   # "With a single target".
-  defp spell_holds?(spell, :single_target, _caster),
+  defp spell_holds?(spell, :single_target, _caster, _game),
     do: length(Enum.uniq(Enum.reject(spell.targets, &is_nil/1))) == 1
 
   # 702.33d: "a kicked spell"; 601.2a: "a spell from your graveyard", the zone it was cast
   # from.
-  defp spell_holds?(spell, :kicked, _caster), do: spell.kicked
-  defp spell_holds?(spell, {:cast_from, zone}, _caster), do: spell.cast_from == zone
+  defp spell_holds?(spell, :kicked, _caster, _game), do: spell.kicked
+  defp spell_holds?(spell, {:cast_from, zone}, _caster, _game), do: spell.cast_from == zone
 
   # 202.3e: on the stack, X is the value chosen for it.
-  defp spell_holds?(spell, {kind, n}, _caster)
+  defp spell_holds?(spell, {kind, n}, _caster, _game)
        when kind in [:mana_value, :max_mana_value, :min_mana_value] do
     value =
       if spell.x, do: Card.mana_value(spell.card, spell.x), else: Card.mana_value(spell.card)
@@ -270,7 +279,7 @@ defmodule Doppelgang.Target do
     end
   end
 
-  defp spell_holds?(spell, filter, _caster), do: card_holds?(spell.card, filter)
+  defp spell_holds?(spell, filter, _caster, _game), do: card_holds?(spell.card, filter)
 
   @doc """
   Whether `object` is a permanent `caster` could target with this
