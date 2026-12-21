@@ -680,7 +680,7 @@ defmodule Doppelgang.TrainCycle do
           [
             env: env,
             dir: dir,
-            until: started + round(hours * 3600),
+            until: deck_until(started, hours, share),
             workers: Keyword.get(opts, :workers, 4),
             say: opts[:say] || (&IO.puts/1),
             champions: opts[:champions] || %{},
@@ -696,6 +696,15 @@ defmodule Doppelgang.TrainCycle do
     else
       result
     end
+  end
+
+  # The per-deck work ends with the turn, but a shared generation can run past the turn's
+  # hours, so the per-deck work keeps at least its share of them.
+  defp deck_until(started, hours, share) do
+    max(
+      started + round(hours * 3600),
+      System.monotonic_time(:second) + round(hours * 3600 * share)
+    )
   end
 
   # Per-deck nets need an archetype set from the identify stage.
@@ -759,7 +768,7 @@ defmodule Doppelgang.TrainCycle do
           [
             env: env,
             dir: dir,
-            until: started + round(hours * 3600),
+            until: deck_until(started, hours, share),
             workers: Keyword.get(opts, :workers, 4),
             say: opts[:say] || (&IO.puts/1),
             champions: champions,

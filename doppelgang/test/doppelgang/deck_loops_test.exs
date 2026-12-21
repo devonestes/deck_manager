@@ -133,6 +133,22 @@ defmodule Doppelgang.DeckLoopsTest do
       assert is_binary(what)
     end
 
+    test "a net fitted on fewer features is carried on from positions of all of them" do
+      base = Value.load()
+      width = length(Value.names())
+      # The shipped net may have been fitted on an older, shorter feature list.
+      rows = for i <- 1..200, do: {for(j <- 1..width, do: rem(i * j, 7) / 7), rem(i, 2) == 0}
+      pack = Value.pack(rows)
+      cut = Value.restrict(pack, base)
+      assert Value.width(cut) == length(base.names)
+
+      tuned =
+        Value.train(cut, model: :mlp, start: base, epochs: 1, rate: 0.0005, validation: cut)
+        |> then(&Map.merge(&1, Map.take(base, [:names, :picks, :columns])))
+
+      assert Value.evaluate(tuned, pack).log_loss > 0
+    end
+
     test "the field match is paired: the same agent on both sides is no difference", ctx do
       shared = [consider_model: Value.load()]
       bed = %{decks: Enum.take(ctx.decks, 2), field: ctx.field, opp: shared}

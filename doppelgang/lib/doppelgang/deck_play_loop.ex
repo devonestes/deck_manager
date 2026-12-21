@@ -358,7 +358,10 @@ defmodule Doppelgang.DeckPlayLoop do
     conditioned? = Map.has_key?(entry.value, :archetype)
     f = length(Value.names())
     pick = fn pack -> if conditioned?, do: pack, else: Value.slice(pack, f) end
-    {train, held, test} = {pick.(data.train), pick.(data.held), pick.(data.test)}
+
+    {train, held, test} =
+      {pick.(data.train) |> Value.restrict(entry.value),
+       pick.(data.held) |> Value.restrict(entry.value), pick.(data.test)}
 
     if train.n < 100 or held.n == 0 or test.n == 0 do
       cfg.say.("    #{id}: value net kept (#{train.n} train positions, too few)")
@@ -372,7 +375,9 @@ defmodule Doppelgang.DeckPlayLoop do
           rate: 0.0005,
           validation: held
         )
-        |> then(&Map.merge(&1, Map.take(entry.value, [:archetype, :student])))
+        |> then(
+          &Map.merge(&1, Map.take(entry.value, [:names, :picks, :columns, :archetype, :student]))
+        )
 
       {before, after_} =
         {Value.evaluate(entry.value, test).log_loss, Value.evaluate(new, test).log_loss}

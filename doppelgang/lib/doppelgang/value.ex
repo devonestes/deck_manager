@@ -526,6 +526,20 @@ defmodule Doppelgang.Value do
     }
   end
 
+  @doc "The columns of `pack` as `model` takes them (an older net fitted on fewer of the features), by name."
+  def restrict(%{n: 0} = pack, _model), do: pack
+
+  def restrict(%{} = pack, model) do
+    {t, _} = tensors(pack)
+    %{pack | x: t |> for_model_tensor(model) |> Nx.as_type(:f32) |> Nx.to_binary()}
+  end
+
+  defp for_model_tensor(x, %{names: names} = model) do
+    if length(names) > Nx.axis_size(x, 1), do: x, else: for_model(model, x)
+  end
+
+  defp for_model_tensor(x, _model), do: x
+
   @doc "How many columns a row of the pack has."
   def width(%{n: 0}), do: 0
   def width(%{x: x, n: n}), do: div(byte_size(x), 4 * n)
