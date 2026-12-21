@@ -52,7 +52,7 @@ defmodule Doppelgang.Deckbuilder do
 
   Tunable by the build loop (`Doppelgang.BuildLoop`): `spells:` (23), `min_creatures:` (13),
   `colour_cost:` (a multiplier on the cost of colours beyond two, 1.0) and `card_bonus:`
-  (`%{name => points}` added to the card values).
+  (`%{name => points}` added to the card values) and `max_colours:` (5: the most colours a deck may use).
   """
   def build(pool, values, opts \\ []) do
     case opts[:archetype_model] do
@@ -68,6 +68,8 @@ defmodule Doppelgang.Deckbuilder do
       colour_scale: Keyword.get(opts, :colour_cost, 1.0)
     }
 
+    max_colours = min(max(Keyword.get(opts, :max_colours) || 5, 1), 5)
+
     values =
       Enum.reduce(Keyword.get(opts, :card_bonus, %{}), values, fn {name, points}, acc ->
         Map.update(acc, name, points, &(&1 + points))
@@ -77,7 +79,7 @@ defmodule Doppelgang.Deckbuilder do
     deck_values = opts[:deck_values]
     {spells_pool, lands_pool} = Enum.split_with(pool, &(not Cube.land?(&1)))
 
-    1..5
+    1..max_colours
     |> Enum.flat_map(&combinations(@colours, &1))
     |> Enum.map(
       &candidate(&1, spells_pool, lands_pool, corrected(values, deck_values, &1), synergy, cfg)

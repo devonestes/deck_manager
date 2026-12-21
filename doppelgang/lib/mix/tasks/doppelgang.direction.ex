@@ -40,6 +40,7 @@ defmodule Mix.Tasks.Doppelgang.Direction do
 
     Mix.Task.run("app.config")
     {:ok, _} = Application.ensure_all_started(:doppelgang)
+    Doppelgang.MemoryWatchdog.ensure_started()
 
     case command do
       "train" -> train(opts)

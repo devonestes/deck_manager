@@ -24,6 +24,7 @@ defmodule Mix.Tasks.Doppelgang.Smoke do
 
     Mix.Task.run("app.config")
     {:ok, _} = Application.ensure_all_started(:doppelgang)
+    Doppelgang.MemoryWatchdog.ensure_started()
 
     env = Environment.parse!(name)
     drafts = Keyword.get(opts, :drafts, 1)
@@ -55,9 +56,17 @@ defmodule Mix.Tasks.Doppelgang.Smoke do
         games
         |> Task.async_stream(
           fn {g, first, second} ->
-            guard(fn ->
-              Game.play([first, second], [{Rules, []}, {Rules, []}], seed: g, max_decisions: max).result
-            end)
+            case Doppelgang.GameGuard.run(fn ->
+                   Game.play([first, second], [{Rules, []}, {Rules, []}],
+                     seed: g,
+                     max_decisions: max
+                   ).result
+                 end) do
+              {:ok, r} -> {:ok, r}
+              :memory -> {:crash, {"game over the memory limit", "seed #{g}"}}
+              :timeout -> {:crash, {"game over the time limit", "seed #{g}"}}
+              {:exit, e} -> {:crash, {inspect(e) |> String.slice(0, 160), "seed #{g}"}}
+            end
           end,
           max_concurrency: workers,
           timeout: :infinity

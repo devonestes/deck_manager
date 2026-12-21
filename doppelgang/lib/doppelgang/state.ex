@@ -84,6 +84,7 @@ defmodule Doppelgang.State do
             order: [],
             battlefield: [],
             layered: true,
+            statics: nil,
             moment: 0,
             stack: [],
             attackers: [],
@@ -265,13 +266,17 @@ defmodule Doppelgang.State do
   @doc """
   Sets the battlefield to `battlefield`, keeping `layered` right: whether
   any permanent has a static ability. `Doppelgang.Characteristics` skips
-  looking for static abilities while it's false (most of the time), so
+  looking for static abilities while it's false (most of the time), and
+  looks only at `statics`, the permanents that have one, so
   every change that could add a permanent or change a permanent's card goes
   through here. A change that only removes permanents or changes their
   status may leave it true, which is only slower.
   """
   def put_battlefield(s, battlefield),
-    do: %{s | battlefield: battlefield, layered: Characteristics.layered?(battlefield)}
+    do: put_statics(s, battlefield, Characteristics.static_sources(battlefield))
+
+  defp put_statics(s, battlefield, statics),
+    do: %{s | battlefield: battlefield, layered: statics != [], statics: statics}
 
   @doc """
   702.26: the permanent phases out, and whatever is attached to it with it

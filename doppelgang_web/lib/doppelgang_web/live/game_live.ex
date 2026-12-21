@@ -11,6 +11,9 @@ defmodule DoppelgangWeb.GameLive do
   @pace 1200
 
   def mount(_params, _session, socket) do
+    # A runaway bot game kills this page, not the server.
+    Doppelgang.GameGuard.limit_heap()
+
     case Store.get(:game) do
       nil ->
         {:ok, push_navigate(socket, to: "/")}

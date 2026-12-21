@@ -175,10 +175,7 @@ defmodule Doppelgang.Agents.Rules do
   # `tactics:` as given (default `Tactics.default/0`), plus `extra_tactics:`, which only adds:
   # the loop's variants switch tactics on through it and so never lose a default.
   defp tactics(opts) do
-    case Keyword.get(opts, :tactics, Doppelgang.Agents.Tactics.default()) do
-      :all -> :all
-      list -> Enum.uniq(list ++ Keyword.get(opts, :extra_tactics, []))
-    end
+    Doppelgang.Agents.Tactics.effective(opts)
   end
 
   @impl true

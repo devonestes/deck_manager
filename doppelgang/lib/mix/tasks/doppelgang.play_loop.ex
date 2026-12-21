@@ -12,7 +12,8 @@ defmodule Mix.Tasks.Doppelgang.PlayLoop do
   default; its folder is `data/play_loop/<env>`, Foundations' `data/play_loop`), `--dir`, `--hours`, `--gens`, `--games` (self-play per generation),
   `--batch`, `--cap` (pairs), `--pool` (generations of positions), `--epochs`, `--workers`,
   `--report-every`, `--tune-every`, `--initial` (agent options as `learn=true,perturb=0.15`).
-  Rerun with the same `--dir` to resume.
+  `--entity` also offers the network `mix doppelgang.entity` saved (`--entity-dir`, default
+  `data/entity/<env>`) as a challenger. Rerun with the same `--dir` to resume.
   """
 
   use Mix.Task
@@ -38,6 +39,8 @@ defmodule Mix.Tasks.Doppelgang.PlayLoop do
     pop_pairs: :integer,
     teach_rate: :float,
     test_promote: :boolean,
+    entity: :boolean,
+    entity_dir: :string,
     confirm_pairs: :integer,
     league_pairs: :integer
   ]
@@ -47,6 +50,7 @@ defmodule Mix.Tasks.Doppelgang.PlayLoop do
     {opts, _, _} = OptionParser.parse(args, strict: @switches)
     Mix.Task.run("app.config")
     {:ok, _} = Application.ensure_all_started(:doppelgang)
+    Doppelgang.MemoryWatchdog.ensure_started()
     {:ok, _} = Application.ensure_all_started(:exla)
 
     # Only names of environments are accepted.

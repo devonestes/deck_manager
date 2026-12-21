@@ -17,7 +17,13 @@ defmodule Doppelgang.Champion do
   """
   def opts(env, dir \\ nil) do
     dir = dir || dir(env)
-    params = Path.join(dir, "params.etf") |> File.read!() |> :erlang.binary_to_term()
+
+    params =
+      Path.join(dir, "params.etf")
+      |> File.read!()
+      |> :erlang.binary_to_term()
+      |> Doppelgang.Agents.Tactics.migrate()
+
     value = Doppelgang.Value.load(Path.join(dir, "value.etf"))
     Keyword.put(params, :perturb, 0.0) ++ [consider_model: value]
   end

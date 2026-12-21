@@ -109,6 +109,55 @@ defmodule Doppelgang.Agents.Tactics do
   def with_fixes(tactics) when is_list(tactics), do: Enum.uniq(tactics ++ @fixes)
   def with_fixes(_), do: @fixes
 
+  @doc "The plain-mistake fixes that no option switches off."
+  def fixes, do: @fixes
+
+  # The defaults when `enable:`/`disable:` replaced explicit `tactics:` lists (c9d51f9).
+  @legacy_defaults [:targets, :sacrifice, :modes, :unblockable]
+
+  @doc """
+  The tactics `opts` play: `:all`; an explicit `tactics:` list as given (plus `extra_tactics:` and
+  `enable:`); otherwise the defaults plus `enable:` (and `extra_tactics:`) minus `disable:`, so a
+  tactic added to the defaults later reaches every option set that does not switch it off.
+  """
+  def effective(opts) do
+    extra = Keyword.get(opts, :extra_tactics, []) ++ Keyword.get(opts, :enable, [])
+
+    case Keyword.get(opts, :tactics) do
+      :all -> :all
+      list when is_list(list) -> Enum.uniq(list ++ extra)
+      _ -> Enum.uniq(@default ++ extra) -- Keyword.get(opts, :disable, [])
+    end
+  end
+
+  @doc """
+  Saved play options with the tactics recorded as changes to the defaults. An explicit
+  `tactics:` list becomes `disable:` of the defaults that existed when lists were saved
+  (`targets`, `sacrifice`, `modes`, `unblockable`) it does not hold, and `enable:` of what it
+  holds beyond the defaults; `extra_tactics:` joins `enable:`. `tactics: :all` is kept.
+  """
+  def migrate(params) do
+    list = Keyword.get(params, :tactics)
+    extra = Keyword.get(params, :extra_tactics, [])
+
+    cond do
+      list == :all or (list == nil and extra == []) ->
+        params
+
+      true ->
+        enable =
+          Enum.uniq(Keyword.get(params, :enable, []) ++ ((list || []) -- @default) ++ extra)
+
+        legacy = if list, do: @legacy_defaults -- list, else: []
+        disable = Enum.uniq(Keyword.get(params, :disable, []) ++ legacy) -- extra
+
+        params
+        |> Keyword.drop([:tactics, :extra_tactics, :enable, :disable])
+        |> Keyword.put(:enable, enable)
+        |> Keyword.put(:disable, disable)
+    end
+  end
+
   @doc "The tactics on unless `tactics:` says otherwise."
   def default, do: @default
 

@@ -112,6 +112,10 @@ defmodule Doppelgang.Trophy do
 
   ## Playing
 
+  @doc "The agent module for agent options: the entity agent when they have `entity:`, else the rules."
+  def module(opts),
+    do: if(Keyword.has_key?(opts, :entity), do: Doppelgang.Entity.Agent, else: Rules)
+
   @doc """
   The result of `a` (a deck, with agent options) against `b`: `:win`, `:loss`, `:draw`,
   `:crash` or `:timeout`; `a` plays first when `first` is 0.
@@ -119,8 +123,12 @@ defmodule Doppelgang.Trophy do
   def play(deck_a, opts_a, deck_b, opts_b, seed, first) do
     {decks, agents, me} =
       if first == 0,
-        do: {[deck_a, deck_b], [{Rules, [play_or_draw: :play] ++ opts_a}, {Rules, opts_b}], 0},
-        else: {[deck_b, deck_a], [{Rules, [play_or_draw: :play] ++ opts_b}, {Rules, opts_a}], 1}
+        do:
+          {[deck_a, deck_b],
+           [{module(opts_a), [play_or_draw: :play] ++ opts_a}, {module(opts_b), opts_b}], 0},
+        else:
+          {[deck_b, deck_a],
+           [{module(opts_b), [play_or_draw: :play] ++ opts_b}, {module(opts_a), opts_a}], 1}
 
     context = %{
       deck_a: deck_a,
@@ -137,6 +145,10 @@ defmodule Doppelgang.Trophy do
           try do
             Game.play(decks, agents, seed: seed, max_decisions: 20_000).result
           rescue
+            e in Doppelgang.GameGuard.MemoryLimit ->
+              CrashLog.record(:memory, e, __STACKTRACE__, context)
+              :crash
+
             e ->
               CrashLog.record(:crash, e, __STACKTRACE__, context)
               :crash
@@ -146,7 +158,8 @@ defmodule Doppelgang.Trophy do
               :crash
           end
         end,
-        @timeout
+        @timeout,
+        context
       )
 
     case run do
@@ -160,6 +173,14 @@ defmodule Doppelgang.Trophy do
         :loss
 
       {:ok, :crash} ->
+        :crash
+
+      :memory ->
+        CrashLog.record(:memory, nil, [], context)
+        :crash
+
+      {:exit, reason} ->
+        CrashLog.record(:crash, {:exit, reason}, [], context)
         :crash
 
       _ ->
@@ -177,7 +198,11 @@ defmodule Doppelgang.Trophy do
   `candidate` against `reference` (agent options) on `pairs` pairs of eval trophy decks:
   `%{mean:, low:, high:, pairs:, tally:}` (the interval is 95%, across pairs).
   """
-  def mirror(decks, candidate, reference, pairs, opts \\ []) do
+  def mirror(decks, candidate, reference, pairs, opts \\ [])
+
+  def mirror(%{trophy: %{eval: []}}, _candidate, _reference, _pairs, _opts), do: no_decks(:mirror)
+
+  def mirror(decks, candidate, reference, pairs, opts) do
     eval = decks.trophy.eval
     seed = Keyword.get(opts, :seed, 1)
 
@@ -203,7 +228,12 @@ defmodule Doppelgang.Trophy do
   The same agent (`agent` options) on both sides, an eval trophy deck against an eval 0-2-win
   deck, `pairs` pairs: the trophy decks' result as for `mirror/5`.
   """
-  def gap(decks, agent, pairs, opts \\ []) do
+  def gap(decks, agent, pairs, opts \\ [])
+
+  def gap(%{trophy: %{eval: []}}, _agent, _pairs, _opts), do: no_decks(:gap)
+  def gap(%{low: %{eval: []}}, _agent, _pairs, _opts), do: no_decks(:gap)
+
+  def gap(decks, agent, pairs, opts) do
     seed = Keyword.get(opts, :seed, 1)
 
     jobs =
@@ -264,10 +294,26 @@ defmodule Doppelgang.Trophy do
 
   defp pct(x), do: "#{Float.round(100 * x, 1)}%"
 
+  # An evaluation with no decks to play can't say anything: no pairs, an interval spanning
+  # everything, so nothing is promoted and nothing is ruled out.
+  defp no_decks(what) do
+    require Logger
+    Logger.warning("Trophy.#{what}: no evaluation decks, nothing played")
+    %{mean: 0.5, low: 0.0, high: 1.0, pairs: 0, tally: %{}}
+  end
+
+  # Two different decks, or the one there is against itself.
   defp two(list, rng) do
     {a, rng} = pick(list, rng)
-    {b, _} = pick(List.delete(list, a), rng)
-    {a, b}
+
+    case List.delete(list, a) do
+      [] ->
+        {a, a}
+
+      rest ->
+        {b, _} = pick(rest, rng)
+        {a, b}
+    end
   end
 
   defp pick(list, rng) do
@@ -391,34 +437,11 @@ defmodule Doppelgang.Trophy do
     end
   end
 
-  # Runs `fun` in its own process, given up after `timeout` ms or when its heap passes
-  # about 2 GB (a game stuck in a loop that allocates would otherwise take the machine's
-  # memory): `{:ok, value}`, `:timeout`, or `{:exit, reason}`.
+  # Runs `fun` in its own process under `Doppelgang.GameGuard`'s memory limit and `timeout` ms:
+  # `{:ok, value}`, `:timeout`, `:memory`, or `{:exit, reason}`.
   @doc false
-  def guard(fun, timeout) do
-    parent = self()
-    ref = make_ref()
-
-    {pid, mref} =
-      spawn_monitor(fn ->
-        Process.flag(:max_heap_size, %{size: 250_000_000, kill: true, error_logger: false})
-        send(parent, {ref, fun.()})
-      end)
-
-    receive do
-      {^ref, value} ->
-        Process.demonitor(mref, [:flush])
-        {:ok, value}
-
-      {:DOWN, ^mref, _, _, reason} ->
-        {:exit, reason}
-    after
-      timeout ->
-        Process.exit(pid, :kill)
-        Process.demonitor(mref, [:flush])
-        :timeout
-    end
-  end
+  def guard(fun, timeout, context \\ %{}),
+    do: Doppelgang.GameGuard.run(fun, timeout: timeout, context: context)
 
   defp fold(i) do
     case rem(i, 10) do
@@ -452,7 +475,7 @@ defmodule Doppelgang.Trophy do
           ] ++
             if(p == 1 and rival != nil, do: rival, else: agent)
 
-        {p, Rules.init(p, opts)}
+        {p, {module(opts), module(opts).init(p, opts)}}
       end)
 
     rng = :rand.seed_s(:exsss, {seed, 7, 11})
@@ -491,8 +514,9 @@ defmodule Doppelgang.Trophy do
         n = if settled?, do: n + 1, else: n
         acc = if settled? and rem(n, 4) == 0, do: [{state, 0}, {state, 1} | acc], else: acc
         view = Doppelgang.view(state, decision.player)
-        {action, agent} = Rules.choose(view, decision, agents[decision.player])
-        agents = Map.put(agents, decision.player, agent)
+        {mod, st} = agents[decision.player]
+        {action, st} = mod.choose(view, decision, st)
+        agents = Map.put(agents, decision.player, {mod, st})
         {roll, rng} = :rand.uniform_s(rng)
 
         {action, rng} =

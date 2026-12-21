@@ -326,7 +326,44 @@ defmodule Doppelgang.Triggers do
   A permanent that has left since is as it last existed. `events` are the ones to count
   (newest first), the turn's by default.
   """
-  def happened(s, whens, player, source, events \\ nil) do
+  def happened(s, whens, player, source, events \\ nil)
+
+  def happened(s, whens, player, source, events) when events != nil,
+    do: count_happened(s, whens, player, source, events)
+
+  def happened(s, whens, player, source, nil) do
+    # Conditions ask this again and again of the same state (once per permanent they might
+    # affect): the answer for the last state is kept per question, in the process.
+    key = {:happened, whens, player, source && source.id}
+
+    case Process.get(key) do
+      {^s, n} ->
+        n
+
+      _ ->
+        n = count_happened(s, whens, player, source, nil)
+        remember(key, {s, n})
+        n
+    end
+  end
+
+  # A few dozen questions at most are kept, each with the state it was asked of.
+  defp remember(key, value) do
+    keys = Process.get(:happened_keys, [])
+
+    keys =
+      if key in keys or length(keys) < 24 do
+        keys
+      else
+        Enum.each(keys, &Process.delete/1)
+        []
+      end
+
+    Process.put(:happened_keys, if(key in keys, do: keys, else: [key | keys]))
+    Process.put(key, value)
+  end
+
+  defp count_happened(s, whens, player, source, events) do
     # A player's view of the game (`Doppelgang.View`) as well as the game itself.
     s = if is_struct(s, State), do: s, else: struct(State, s)
 

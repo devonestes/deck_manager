@@ -43,10 +43,12 @@ defmodule Doppelgang.Game do
   the state) says to stop. The result is `nil` if it stopped early.
   """
   def run(state, seats, opts \\ []) do
-    loop(state, seats, 0, Keyword.get(opts, :max_decisions, 1_000_000), Keyword.get(opts, :until))
+    loop(state, seats, 0, Keyword.get(opts, :max_decisions, 20_000), Keyword.get(opts, :until))
   end
 
   defp loop(state, seats, n, max, until) do
+    if rem(n, 25) == 0, do: Doppelgang.GameGuard.check_self()
+
     case Doppelgang.decision(state) do
       nil ->
         %{result: Doppelgang.result(state), state: state, decisions: n}

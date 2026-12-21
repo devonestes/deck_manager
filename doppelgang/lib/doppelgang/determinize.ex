@@ -54,6 +54,7 @@ defmodule Doppelgang.Determinize do
       battlefield: view.battlefield,
       phased_out: Map.get(view, :phased_out, []),
       layered: Map.get(view, :layered, true),
+      statics: Map.get(view, :statics),
       stack: view.stack,
       attackers: view.attackers,
       attack_targets: Map.get(view, :attack_targets, %{}),

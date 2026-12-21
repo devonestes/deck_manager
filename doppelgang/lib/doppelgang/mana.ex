@@ -299,8 +299,20 @@ defmodule Doppelgang.Mana do
 
   # From what's attached to permanents, in one pass: those whose abilities can't be
   # activated (`restricted/2`), and what Auras add to the lands they're on, by land.
-  defp attached(s) do
-    for a <- s.battlefield, a.attached_to != nil, reduce: {[], %{}} do
+  defp attached(%{battlefield: battlefield}) do
+    case Process.get(:mana_attached) do
+      {^battlefield, value} ->
+        value
+
+      _ ->
+        value = compute_attached(battlefield)
+        Process.put(:mana_attached, {battlefield, value})
+        value
+    end
+  end
+
+  defp compute_attached(battlefield) do
+    for a <- battlefield, a.attached_to != nil, reduce: {[], %{}} do
       {restricted, extras} ->
         restricted =
           if a.card.static != nil and :cant_activate in a.card.static.keywords,
@@ -337,7 +349,8 @@ defmodule Doppelgang.Mana do
   Eldrazi Spawn) is fine. One with a mana cost (a filter: "{1}, {T}: Add one
   mana of any color") only with that mana in the pool.
   """
-  def sources(%State{} = s, p), do: sources(s, p, State.player(s, p).mana)
+  def sources(%State{} = s, p),
+    do: memo(:sources, s, p, fn -> sources(s, p, State.player(s, p).mana) end)
 
   # With a nil pool, mana costs are left out of account (for planning, `units/2`).
   defp sources(s, p, pool) do
@@ -597,7 +610,7 @@ defmodule Doppelgang.Mana do
     units =
       if except == nil,
         do: units(s, p),
-        else: units(%{s | battlefield: Enum.reject(s.battlefield, &(&1.id == except))}, p)
+        else: units(State.put_battlefield(s, Enum.reject(s.battlefield, &(&1.id == except))), p)
 
     payable?(pool, units, cost) or phyrexian_with_life?(s, p, pool, units, cost)
   end
@@ -620,7 +633,24 @@ defmodule Doppelgang.Mana do
   unit. A source with one ability that makes more than one mana, such as a
   bounceland's {W}{U}, is a unit for each mana, all with its id.
   """
-  def units(%State{} = s, p) do
+  def units(%State{} = s, p), do: memo(:units, s, p, fn -> compute_units(s, p) end)
+
+  # Both are pure in the state, and a decision asks them again and again of the same state
+  # (every card in hand, every cost): the last answer is kept in the process, found again by
+  # comparing states, which is quick when they share their parts.
+  defp memo(name, s, p, fun) do
+    case Process.get(name) do
+      {^p, ^s, value} ->
+        value
+
+      _ ->
+        value = fun.()
+        Process.put(name, {p, s, value})
+        value
+    end
+  end
+
+  defp compute_units(s, p) do
     s
     |> sources(p, nil)
     |> Enum.group_by(&elem(&1, 0), &elem(&1, 2))

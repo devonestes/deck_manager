@@ -61,6 +61,7 @@ defmodule Mix.Tasks.Doppelgang.CardGap do
     {opts, [command, set], _} = OptionParser.parse(args, strict: @switches)
     Mix.Task.run("app.config")
     {:ok, _} = Application.ensure_all_started(:doppelgang)
+    Doppelgang.MemoryWatchdog.ensure_started()
     {:ok, _} = Application.ensure_all_started(:exla)
     set = String.downcase(set)
     dir = Keyword.get(opts, :dir, "data/card_gap/#{set}")

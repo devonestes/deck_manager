@@ -51,7 +51,7 @@ defmodule Doppelgang.PlayLoop do
 
   # The tactics that are off unless the population turns them on, and the numeric options
   # that only matter while one of the tactics listed for them is on.
-  @tactic_flags Tactics.all() -- Tactics.default()
+  @tactic_flags Tactics.all() -- Tactics.fixes()
   @needs %{
     wipe_margin: [:wipe],
     swing: [:threaten, :alpha],
@@ -73,12 +73,24 @@ defmodule Doppelgang.PlayLoop do
     end)
   end
 
-  # The tactics a variant plays: always the defaults, plus its `extra_tactics`.
+  # The tactics a variant plays: the defaults as they are now, plus its `enable`, minus its `disable`.
   defp tactics(params) do
-    Enum.uniq(
-      Keyword.get(params, :tactics, Tactics.default()) ++
-        Tactics.default() ++ Keyword.get(params, :extra_tactics, [])
-    )
+    case params |> Tactics.migrate() |> Tactics.effective() do
+      :all -> Tactics.all()
+      list -> list
+    end
+  end
+
+  @doc "The tactics `params` play, as the summary shows them: the effective list and what differs from the defaults."
+  def describe_tactics(params) do
+    params = Tactics.migrate(params)
+    on = tactics(params)
+
+    "tactics #{Enum.join(on, ", ")}" <>
+      case {params[:enable] || [], params[:disable] || []} do
+        {[], []} -> ""
+        {e, d} -> " (enable #{inspect(e)}, disable #{inspect(d)})"
+      end
   end
 
   # What differs between `params` and `base`, as knobs.
@@ -90,7 +102,7 @@ defmodule Doppelgang.PlayLoop do
     end
   end
 
-  defp knob_of(key, params, base) when key in [:tactics, :extra_tactics] do
+  defp knob_of(key, params, base) when key in [:tactics, :extra_tactics, :enable, :disable] do
     {a, b} = {tactics(params), tactics(base)}
     for t <- (a -- b) ++ (b -- a), do: {:tactic, t}
   end
@@ -112,17 +124,20 @@ defmodule Doppelgang.PlayLoop do
     cond do
       match?({:tactic, _}, key) ->
         {:tactic, t} = key
+        params = Tactics.migrate(params)
         on = tactics(params)
-        extra = Keyword.get(params, :extra_tactics, [])
-        extra = if t in on, do: extra -- [t], else: extra ++ [t]
+        {enable, disable} = {Keyword.get(params, :enable, []), Keyword.get(params, :disable, [])}
+        default? = t in Tactics.default()
 
-        params
-        |> then(fn ps ->
-          if Keyword.has_key?(ps, :tactics),
-            do: Keyword.update!(ps, :tactics, &(&1 -- [t])),
-            else: ps
-        end)
-        |> Keyword.put(:extra_tactics, extra)
+        {enable, disable} =
+          cond do
+            t in on and default? -> {enable -- [t], Enum.uniq(disable ++ [t])}
+            t in on -> {enable -- [t], disable}
+            default? -> {enable, disable -- [t]}
+            true -> {Enum.uniq(enable ++ [t]), disable}
+          end
+
+        params |> Keyword.put(:enable, enable) |> Keyword.put(:disable, disable)
 
       key in @flags ->
         Keyword.put(params, key, not Keyword.get(params, key, Map.fetch!(defaults, key)))
@@ -214,6 +229,8 @@ defmodule Doppelgang.PlayLoop do
       league_pairs: Keyword.get(opts, :league_pairs, 500),
       report_pairs: Keyword.get(opts, :report_pairs, 500),
       initial_model: Keyword.get(opts, :initial_model, "priv/value_model.etf"),
+      entity: Keyword.get(opts, :entity, false),
+      entity_dir: Keyword.get(opts, :entity_dir),
       discovery: Keyword.take(opts, [:pods, :rounds]),
       say: Keyword.get(opts, :say, &IO.puts/1)
     }
@@ -223,11 +240,22 @@ defmodule Doppelgang.PlayLoop do
 
   defp say(cfg, text), do: cfg.say.(text)
 
+  # Saved options record tactics as changes to the defaults (`Doppelgang.Agents.Tactics.migrate/1`).
+  @doc false
+  def migrate_state(state) do
+    state = %{state | params: Tactics.migrate(state.params)}
+
+    case Map.get(state, :pop) do
+      nil -> state
+      pop -> Map.put(state, :pop, Enum.map(pop, &%{&1 | params: Tactics.migrate(&1.params)}))
+    end
+  end
+
   defp load_state(cfg) do
     file = path(cfg, ["state.etf"])
 
     if File.exists?(file) do
-      state = file |> File.read!() |> :erlang.binary_to_term()
+      state = file |> File.read!() |> :erlang.binary_to_term() |> migrate_state()
       say(cfg, "\n== resumed after generation #{state.gen}")
       state
     else
@@ -272,14 +300,20 @@ defmodule Doppelgang.PlayLoop do
     end
   end
 
-  defp agent(params, model), do: params ++ [consider_model: model]
+  defp agent(params, model), do: Tactics.migrate(params) ++ [consider_model: model]
   # Evaluation plays without exploration.
   defp played(params, model), do: agent(Keyword.delete(params, :perturb), model)
 
   defp generation(cfg, decks, state) do
     g = state.gen + 1
     crashes_before = Doppelgang.CrashLog.counts()
-    say(cfg, "\n== generation #{g} (champion #{state.champion}, params #{inspect(state.params)})")
+
+    say(
+      cfg,
+      "\n== generation #{g} (champion #{state.champion}, params #{inspect(state.params)}; " <>
+        "#{describe_tactics(state.params)})"
+    )
+
     champ = champion_model(cfg)
     common = [workers: cfg.workers, seed: 100 + g]
     Perturb.reset_stats()
@@ -430,10 +464,19 @@ defmodule Doppelgang.PlayLoop do
         {Map.put(state, :transferred, true), challengers ++ also}
       end
 
+    # With `entity: true`, the entity network `mix doppelgang.entity` last saved (see
+    # `Doppelgang.Entity.Trainer`) challenges too, as the champion's rules agent with the
+    # network deciding; it is promoted only by beating the champion like any other.
+    {state, challengers, served} = entity_challenger(cfg, state, challengers, champ)
+
     state =
-      Enum.reduce(Enum.reverse(challengers), %{state | gen: g}, fn {what, params, model}, st ->
-        challenge(cfg, decks, st, what, params, model, g)
-      end)
+      try do
+        Enum.reduce(Enum.reverse(challengers), %{state | gen: g}, fn {what, params, model}, st ->
+          challenge(cfg, decks, st, what, params, model, g)
+        end)
+      after
+        if served, do: Doppelgang.Entity.Server.stop(served)
+      end
 
     now = Doppelgang.CrashLog.counts()
 
@@ -447,6 +490,32 @@ defmodule Doppelgang.PlayLoop do
     end
 
     state
+  end
+
+  # The saved entity network as one more challenger (a new one only; each is tried once).
+  defp entity_challenger(%{entity: true} = cfg, state, challengers, champ) do
+    file = Path.join(cfg.entity_dir || Path.join("data/entity", cfg.set), "latest.etf")
+
+    with true <- File.exists?(file),
+         net = Doppelgang.Entity.Trainer.load(file),
+         true <- Map.get(state, :entity_seen) != net.id do
+      served = Doppelgang.Entity.Server.start(net, batch: cfg.workers)
+      params = Keyword.put(state.params, :entity, served)
+      state = Map.put(state, :entity_seen, net.id)
+      {state, challengers ++ [{"entity network", params, champ}], served}
+    else
+      _ -> {state, challengers, nil}
+    end
+  end
+
+  defp entity_challenger(_cfg, state, challengers, _champ), do: {state, challengers, nil}
+
+  # A saved agent carries its entity network without the process serving it.
+  defp unserved(params) do
+    case Keyword.get(params, :entity) do
+      nil -> params
+      net -> Keyword.put(params, :entity, Doppelgang.Entity.Net.strip(net))
+    end
   end
 
   # Every variant plays the champion (`pop_pairs` pairs); the bottom third is replaced by
@@ -521,7 +590,7 @@ defmodule Doppelgang.PlayLoop do
 
     if keep? do
       n = state.champion + 1
-      st = %{state | champion: n, params: params}
+      st = %{state | champion: n, params: unserved(params)}
       save_champion(cfg, model, st)
       File.mkdir_p!(path(cfg, ["champions", "#{n}"]))
 
@@ -535,7 +604,11 @@ defmodule Doppelgang.PlayLoop do
         path(cfg, ["champions", "#{n}", "params.etf"])
       )
 
-      say(cfg, "generation #{g}: PROMOTED #{what} -> champion #{n}")
+      say(
+        cfg,
+        "generation #{g}: PROMOTED #{what} -> champion #{n} (#{describe_tactics(params)})"
+      )
+
       %{st | history: [{g, what, result.mean, true} | st.history]}
     else
       say(cfg, "generation #{g}: not promoted (#{what})")
@@ -582,19 +655,35 @@ defmodule Doppelgang.PlayLoop do
     r.mean > 0.5
   end
 
+  # Exploration noise makes agents differ, unless it is off.
+  defp same_agent?(a, b), do: quiet(a) == quiet(b)
+
+  defp quiet(opts),
+    do:
+      if(Keyword.get(opts, :perturb, 0.0) in [0, 0.0],
+        do: Keyword.delete(opts, :perturb),
+        else: opts
+      )
+
   defp league_ok?(cfg, decks, state, cand, g) do
     for {{name, opp}, k} <- Enum.with_index(league(cfg, state), 1), reduce: true do
       ok ->
         opp = Keyword.delete(opp, :perturb)
 
-        r =
-          Trophy.mirror(decks, cand, opp, cfg.league_pairs,
-            workers: cfg.workers,
-            seed: 7000 + 10 * g + k
-          )
+        if same_agent?(cand, opp) do
+          # The same agent on both sides scores exactly 50%, whoever plays first: no games needed.
+          say(cfg, "  league: vs #{name}: the same agent, skipped")
+          ok
+        else
+          r =
+            Trophy.mirror(decks, cand, opp, cfg.league_pairs,
+              workers: cfg.workers,
+              seed: 7000 + 10 * g + k
+            )
 
-        say(cfg, "  league: vs #{name}: #{Trophy.describe(r)}")
-        ok and r.high >= 0.5
+          say(cfg, "  league: vs #{name}: #{Trophy.describe(r)}")
+          ok and r.high >= 0.5
+        end
     end
   end
 
@@ -639,7 +728,7 @@ defmodule Doppelgang.PlayLoop do
     vs = Trophy.mirror(decks, agent, today, cfg.report_pairs, workers: cfg.workers, seed: 950 + g)
     say(cfg, "champion vs today's agent: #{Trophy.describe(vs)}")
 
-    for {name, opts} <- transferred(cfg) do
+    for {name, opts} <- transferred(cfg), not same_agent?(agent, opts) do
       vs =
         Trophy.mirror(decks, agent, Keyword.delete(opts, :perturb), cfg.report_pairs,
           workers: cfg.workers,

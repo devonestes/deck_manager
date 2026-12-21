@@ -240,6 +240,21 @@ defmodule Doppelgang.Characteristics do
   ones: an effect takes them away or grants more. Others' are `Card.abilities/1`.
   """
   def abilities_changed(%{effects: effects, battlefield: battlefield} = game) do
+    # The last answer is kept in the process: states a step apart mostly share both.
+    key = {effects, battlefield, Map.get(game, :layered, true)}
+
+    case Process.get(:abilities_changed) do
+      {^key, value} ->
+        value
+
+      _ ->
+        value = compute_abilities_changed(game)
+        Process.put(:abilities_changed, {key, value})
+        value
+    end
+  end
+
+  defp compute_abilities_changed(%{effects: effects, battlefield: battlefield} = game) do
     from_effects =
       for e <- effects,
           Map.has_key?(e, :loses_abilities) or Map.has_key?(e, :abilities),
@@ -250,14 +265,16 @@ defmodule Doppelgang.Characteristics do
           :others_activated_abilities in keywords,
           do: o.id
 
-    if Map.get(game, :layered, true) and layered?(battlefield),
-      do: changed_by_attached(battlefield) ++ from_effects ++ others,
+    sources = static_sources(game)
+
+    if Map.get(game, :layered, true) and sources != [],
+      do: changed_by_attached(sources, battlefield) ++ from_effects ++ others,
       else: from_effects ++ others
   end
 
-  defp changed_by_attached(battlefield) do
+  defp changed_by_attached(sources, battlefield) do
     attached =
-      for %{card: %{static: static}} = a <- battlefield,
+      for %{card: %{static: static}} = a <- sources,
           static != nil,
           a.attached_to != nil,
           Map.has_key?(static, :loses_abilities) or Map.has_key?(static, :abilities),
@@ -265,14 +282,14 @@ defmodule Doppelgang.Characteristics do
 
     # Its own static abilities that give it abilities (a leveler's striations, 711.2a).
     own =
-      for %{card: %{statics: [_ | _] = statics}} = a <- battlefield,
+      for %{card: %{statics: [_ | _] = statics}} = a <- sources,
           Enum.any?(statics, &(&1.affects == :self and Map.has_key?(&1, :abilities))),
           do: a.id
 
     # Others' that give abilities to a kind of permanent ("Planeswalkers you control have
     # ..."), by printed type or subtype.
     given =
-      for %{card: %{statics: [_ | _] = statics}} = a <- battlefield,
+      for %{card: %{statics: [_ | _] = statics}} = a <- sources,
           %{affects: {kind, _} = affects} = static <- statics,
           kind in [:your_type, :your_subtype],
           Map.has_key?(static, :abilities),
@@ -468,14 +485,12 @@ defmodule Doppelgang.Characteristics do
   # static ability, so there's no need to look; a view or state without it looks.
   def effects_on(%{effects: [], layered: false}, %Object{}), do: []
 
-  def effects_on(%{effects: [], battlefield: battlefield} = game, %Object{} = o) do
-    if layered?(battlefield), do: statics_on(game, battlefield, o), else: []
-  end
+  def effects_on(%{effects: []} = game, %Object{} = o), do: statics_on(game, o)
 
-  def effects_on(%{effects: effects, battlefield: battlefield} = game, %Object{} = o) do
+  def effects_on(%{effects: effects} = game, %Object{} = o) do
     resolved = for e <- effects, e.object == o.id or emblem_affects?(game, e, o), do: e
 
-    case statics_on(game, battlefield, o) do
+    case statics_on(game, o) do
       [] -> resolved
       statics -> Enum.sort_by(statics ++ resolved, &Map.get(&1, :timestamp, 0))
     end
@@ -486,11 +501,20 @@ defmodule Doppelgang.Characteristics do
   def layered?([%{card: %{static: nil, statics: []}} | rest]), do: layered?(rest)
   def layered?(_), do: true
 
-  defp statics_on(game, battlefield, o) do
-    for %{card: card} = a <- battlefield,
-        card.static != nil or card.statics != [],
-        static <- statics(game, a, o),
-        do: static
+  defp statics_on(game, o) do
+    for a <- static_sources(game), static <- statics(game, a, o), do: static
+  end
+
+  @doc """
+  The permanents with a static ability (`card.static` or `card.statics`): `game.statics` when
+  the state keeps it (`Doppelgang.State.put_battlefield/2`), else found in the battlefield.
+  """
+  def static_sources(%{statics: sources}) when is_list(sources), do: sources
+
+  def static_sources(%{battlefield: battlefield}), do: static_sources(battlefield)
+
+  def static_sources(battlefield) when is_list(battlefield) do
+    for %{card: card} = a <- battlefield, card.static != nil or card.statics != [], do: a
   end
 
   # "Gets +1/+1 for each +1/+1 counter on this Aura".
@@ -647,10 +671,10 @@ defmodule Doppelgang.Characteristics do
   # a creature.
   defp unmade_creatures(%{effects: [], layered: false}), do: []
 
-  defp unmade_creatures(%{effects: effects, battlefield: battlefield}) do
+  defp unmade_creatures(%{effects: effects} = game) do
     for(e <- effects, replaces_creature?(e), do: e.object) ++
       for(
-        %{card: %{static: %{} = static}, attached_to: id} <- battlefield,
+        %{card: %{static: %{} = static}, attached_to: id} <- static_sources(game),
         id != nil,
         replaces_creature?(static),
         do: id
@@ -666,22 +690,15 @@ defmodule Doppelgang.Characteristics do
   """
   def made_creatures(%{effects: [], layered: false}), do: []
 
-  def made_creatures(%{effects: [], battlefield: battlefield} = game) do
-    if layered?(battlefield), do: made_creatures_by_statics(game, battlefield), else: []
-  end
+  def made_creatures(%{effects: []} = game), do: made_creatures_by_statics(game)
 
-  def made_creatures(%{effects: effects, battlefield: battlefield} = game),
+  def made_creatures(%{effects: effects} = game),
     do:
-      made_creatures_by_statics(game, battlefield) ++
+      made_creatures_by_statics(game) ++
         for(e <- effects, makes_creature?(e), do: e.object)
 
-  defp made_creatures_by_statics(game, battlefield) do
-    for(
-      %{card: card} = a <- battlefield,
-      card.static != nil or card.statics != [],
-      id <- made_creature(game, a),
-      do: id
-    )
+  defp made_creatures_by_statics(game) do
+    for(a <- static_sources(game), id <- made_creature(game, a), do: id)
   end
 
   defp made_creature(game, %{card: card} = a) do
@@ -738,7 +755,7 @@ defmodule Doppelgang.Characteristics do
   # A permanent that lost its abilities has no static abilities either. Only Auras and
   # effects from resolution take abilities away, so this doesn't look at statics.
   defp source_lost?(game, a) do
-    Enum.any?(game.battlefield, fn b ->
+    Enum.any?(static_sources(game), fn b ->
       b.attached_to == a.id and match?(%{loses_abilities: true}, b.card.static)
     end) or Enum.any?(game.effects, &(&1.object == a.id and Map.get(&1, :loses_abilities, false)))
   end

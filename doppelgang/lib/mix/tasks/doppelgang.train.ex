@@ -15,7 +15,13 @@ defmodule Mix.Tasks.Doppelgang.Train do
   `--hours`. Rerunning resumes: the cycle in `data/train/<env>/cycle.etf`, each stage in its
   folder; `data/train/<env>/summary.txt` has a block a turn.
 
-  Budgets: `--identify-hours` (0.5), `--draft-hours` (1.0), `--build-hours` (0.5), `--play-hours` (2.0) a turn;
+  Budgets: with `--cycle` a stage's turn budget ramps, `base * growth^(cycle-1)` up to a cap: the
+  bases `--identify-hours` (0.125), `--draft-hours` (0.25), `--build-hours` (0.125), `--play-hours`
+  (0.5), `--ramp-growth` (1.5), `--ramp-cap` (4, times 0.5/1.0/0.5/2.0 hours); a stage that promoted
+  keeps its budget, one with no promotion in 2 turns gets x1.5; the first cycles also play half the
+  self-play volume a generation. `--fixed-budgets` instead gives every turn `--identify-hours` (0.5),
+  `--draft-hours` (1.0), `--build-hours` (0.5), `--play-hours` (2.0) at full volume (and is what
+  `--stage` does);
   `--identify-gens`, `--draft-gens`, `--build-gens`, `--play-gens` generations a turn instead of (or as well as) time.
   Other options: `--dir` (root, default `data/train/<env>`), `--workers`, `--no-publish`
   (champions go to `priv/` for the table by default), `--testbed-pods` (pods making the play
@@ -37,6 +43,9 @@ defmodule Mix.Tasks.Doppelgang.Train do
     draft_hours: :float,
     build_hours: :float,
     play_hours: :float,
+    fixed_budgets: :boolean,
+    ramp_growth: :float,
+    ramp_cap: :float,
     identify_gens: :integer,
     draft_gens: :integer,
     build_gens: :integer,
@@ -90,6 +99,7 @@ defmodule Mix.Tasks.Doppelgang.Train do
     {opts, rest, _} = OptionParser.parse(args, strict: @switches)
     Mix.Task.run("app.config")
     {:ok, _} = Application.ensure_all_started(:doppelgang)
+    Doppelgang.MemoryWatchdog.ensure_started()
     {:ok, _} = Application.ensure_all_started(:exla)
 
     env =
@@ -131,6 +141,7 @@ defmodule Mix.Tasks.Doppelgang.Train do
         key = Map.fetch!(@hours_keys, atom)
 
         base
+        |> Keyword.put(:fixed_budgets, true)
         |> Keyword.put(:stages_to_run, [atom])
         |> Keyword.put(:cycles, 1)
         |> Keyword.put(key, hours)

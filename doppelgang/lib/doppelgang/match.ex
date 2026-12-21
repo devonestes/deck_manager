@@ -43,8 +43,30 @@ defmodule Doppelgang.Match do
         do: {[seeded(a, seed, 0), seeded(b, seed, 1)], [deck_a, deck_b]},
         else: {[seeded(b, seed, 0), seeded(a, seed, 1)], [deck_b, deck_a]}
 
-    %{result: result, state: state, decisions: decisions} = Game.play(decks, agents, seed: seed)
+    case Doppelgang.GameGuard.run(fn -> Game.play(decks, agents, seed: seed) end) do
+      {:ok, game} ->
+        finished(game, a_seat)
 
+      failure ->
+        kind =
+          if failure == :timeout,
+            do: :timeout,
+            else: if(failure == :memory, do: :memory, else: :crash)
+
+        Doppelgang.CrashLog.record(kind, nil, [], %{
+          deck_a: deck_a,
+          deck_b: deck_b,
+          agents: agents,
+          seed: seed,
+          first: a_seat,
+          where: :match
+        })
+
+        %{outcome: :draw, first?: a_seat == 0, turns: 0, decisions: 0}
+    end
+  end
+
+  defp finished(%{result: result, state: state, decisions: decisions}, a_seat) do
     outcome =
       case result.winner do
         nil -> :draw

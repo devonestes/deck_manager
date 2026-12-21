@@ -46,6 +46,7 @@ defmodule Doppelgang.View do
       battlefield: s.battlefield,
       phased_out: s.phased_out,
       layered: s.layered,
+      statics: s.statics,
       stack: s.stack,
       events: s.events,
       event_count: s.event_count,

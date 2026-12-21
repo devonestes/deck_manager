@@ -67,6 +67,7 @@ defmodule Mix.Tasks.Doppelgang.PlayModel do
     {opts, [step, set], _} = OptionParser.parse(args, strict: @switches)
     Mix.Task.run("app.config")
     {:ok, _} = Application.ensure_all_started(:doppelgang)
+    Doppelgang.MemoryWatchdog.ensure_started()
     {:ok, _} = Application.ensure_all_started(:exla)
     dir = Keyword.get(opts, :dir, Path.join("data/play_models", set))
     File.mkdir_p!(dir)

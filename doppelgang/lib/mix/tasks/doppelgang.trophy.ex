@@ -76,6 +76,7 @@ defmodule Mix.Tasks.Doppelgang.Trophy do
     {opts, [step], _} = OptionParser.parse(args, strict: @switches)
     Mix.Task.run("app.config")
     {:ok, _} = Application.ensure_all_started(:doppelgang)
+    Doppelgang.MemoryWatchdog.ensure_started()
     {:ok, _} = Application.ensure_all_started(:exla)
     decks = Trophy.decks(Keyword.get(opts, :set, "fdn"))
     common = [workers: Keyword.get(opts, :workers, 6), seed: Keyword.get(opts, :seed, 1)]

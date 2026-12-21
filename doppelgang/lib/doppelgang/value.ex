@@ -562,6 +562,8 @@ defmodule Doppelgang.Value do
   loss of always predicting the average, and a calibration table of
   `{predicted, actual, count}` by tenths of predicted chance.
   """
+  def evaluate(_model, %{n: 0}), do: score([])
+
   def evaluate(model, %{x: _} = packed) do
     {x, y} = tensors(packed)
     x = for_model(model, x)
@@ -592,6 +594,17 @@ defmodule Doppelgang.Value do
   end
 
   def for_model(_model, x), do: x
+
+  # Nothing to judge by: chance level, so no model looks better than another.
+  defp score([]) do
+    %{
+      log_loss: :math.log(2),
+      baseline_log_loss: :math.log(2),
+      brier: 0.25,
+      accuracy: 0.5,
+      calibration: []
+    }
+  end
 
   defp score(scored) do
     n = length(scored)

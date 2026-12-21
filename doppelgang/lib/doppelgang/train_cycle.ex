@@ -29,6 +29,24 @@ defmodule Doppelgang.TrainCycle do
   last turn (the games were played by an agent that no longer exists) and the build champion
   takes the draft champion's deck value network, which the draft loop refits on held-out games.
 
+  ## Budget schedule
+
+  A new environment improves fast at first, and a big gain needs far fewer games to detect
+  (games needed grow as 1/effect^2), so early turns are short, which gets the stages handing
+  off to each other sooner, and later turns, hunting smaller gains, get longer. By default a
+  stage's turn budget in cycle `c` is `base * growth^(c-1)` up to a cap: the bases are a quarter
+  of the fixed defaults (0.125/0.25/0.125/0.5 hours), growth is 1.5 (`ramp_growth:`) and the cap
+  is 4 times the fixed defaults (`ramp_cap:`, a multiple of them), so cycles 1 to 5 give identify
+  0.125, 0.19, 0.28, 0.42, 0.63 hours, draft twice that, and so on. On top of the ramp each stage
+  adapts: a stage that promoted in its last turn keeps its budget (gains are still coming fast);
+  a stage with no promotion in its last 2 turns gets a x1.5 boost to look harder, within the cap.
+  The self-play volume of a generation (`pods` for the stage loops, `games` for the play loop,
+  unless set in `loop:`/`play:`) is half the default in cycle 1 and grows with the same growth
+  to the default; the evaluation (batches until the interval excludes 50%, up to the cap, the
+  fresh-sample confirmation, the league check) is never weakened. `fixed_budgets: true` keeps
+  the fixed budgets (the `*_hours` options) and full volume. The summary shows each turn's budget
+  and why (ramp, keep, boost, fixed), and the schedule state is in `cycle.etf`.
+
   ## State
 
   `cycle.etf` in `dir`: the cycle, the stage to run next and what each stage had reached, so a
@@ -58,11 +76,18 @@ defmodule Doppelgang.TrainCycle do
   alias Doppelgang.{IdentifyLoop, PlayLoop, StageLoop, TrainEnv}
 
   @order [:identify, :draft, :build, :play]
+  @fixed_hours %{identify: 0.5, draft: 1.0, build: 0.5, play: 2.0}
+  @base_share 0.25
+  @early_volume 0.5
+  @boost 1.5
+  @stall_turns 2
 
   @doc """
   Runs turns until `hours` (all stages together) have passed or `cycles` cycles are done.
   Options: `dir`, `hours` (default 8), `cycles`, `identify_hours`/`draft_hours`/`build_hours`/`play_hours`
-  (a turn's budget, default 0.5/1.0/0.5/2.0), `identify_gens`/`draft_gens`/`build_gens`/`play_gens` (generations a
+  (a turn's budget with `fixed_budgets: true`, default 0.5/1.0/0.5/2.0; else the base of the
+  ramp, default a quarter of those), `fixed_budgets`, `ramp_growth` (1.5), `ramp_cap` (4, times
+  the fixed defaults), `identify_gens`/`draft_gens`/`build_gens`/`play_gens` (generations a
   turn, default unlimited: the hours decide), `stages_to_run` (default all, in order),
   `workers`, `publish` (default true), `say`, `loop:` options for the draft and build loops and
   `play:` options for the play loop. Returns the cycle state.
@@ -78,17 +103,26 @@ defmodule Doppelgang.TrainCycle do
   end
 
   defp config(env, opts) do
+    fixed = Keyword.get(opts, :fixed_budgets, false)
+    growth = Keyword.get(opts, :ramp_growth, 1.5)
+    ramp_cap = Keyword.get(opts, :ramp_cap, 4.0)
+
+    budgets =
+      Map.new(@fixed_hours, fn {stage, default} ->
+        share = if fixed, do: 1.0, else: @base_share
+        {stage, Keyword.get(opts, :"#{stage}_hours", default * share)}
+      end)
+
     %{
+      fixed: fixed,
+      growth: growth,
+      caps:
+        Map.new(@fixed_hours, fn {stage, d} -> {stage, max(d * ramp_cap, budgets[stage])} end),
       env: env,
       dir: Keyword.get(opts, :dir, Path.join(["data", "train", Atom.to_string(env)])),
       hours: Keyword.get(opts, :hours, 8.0),
       cycles: Keyword.get(opts, :cycles),
-      budgets: %{
-        identify: Keyword.get(opts, :identify_hours, 0.5),
-        draft: Keyword.get(opts, :draft_hours, 1.0),
-        build: Keyword.get(opts, :build_hours, 0.5),
-        play: Keyword.get(opts, :play_hours, 2.0)
-      },
+      budgets: budgets,
       gens: %{
         identify: Keyword.get(opts, :identify_gens),
         draft: Keyword.get(opts, :draft_gens),
@@ -138,7 +172,7 @@ defmodule Doppelgang.TrainCycle do
     file = state_file(cfg)
 
     if File.exists?(file) do
-      state = file |> File.read!() |> :erlang.binary_to_term()
+      state = file |> File.read!() |> :erlang.binary_to_term() |> Map.put_new(:sched, %{})
       cfg.say.("\n== resumed: cycle #{state.cycle}, next #{state.next}")
       state
     else
@@ -149,11 +183,16 @@ defmodule Doppelgang.TrainCycle do
         stamps: %{},
         failed: [],
         stalled: false,
-        turns: 0
+        turns: 0,
+        sched: %{}
       }
 
       cfg.say.(
-        "cycle driver for #{cfg.env}: stages #{Enum.join(cfg.stages, " -> ")}, turn budgets " <>
+        "cycle driver for #{cfg.env}: stages #{Enum.join(cfg.stages, " -> ")}, " <>
+          if(cfg.fixed,
+            do: "fixed turn budgets ",
+            else: "turn budgets ramping x#{cfg.growth} a cycle from "
+          ) <>
           inspect(cfg.budgets) <> " hours, #{cfg.hours} hours in all, workers #{cfg.workers}"
       )
 
@@ -192,19 +231,85 @@ defmodule Doppelgang.TrainCycle do
 
   defp turn(cfg, state, remaining_hours) do
     stage = state.next
-    hours = min(cfg.budgets[stage], remaining_hours)
-    cfg.say.("\n=== cycle #{state.cycle}: #{stage} stage (#{Float.round(hours * 60, 1)} min)")
+    {budget, why} = budget(cfg, state, stage)
+    hours = min(budget, remaining_hours)
 
+    cfg.say.(
+      "\n=== cycle #{state.cycle}: #{stage} stage (#{Float.round(hours * 60, 1)} min, " <>
+        "budget #{Float.round(budget * 60, 1)} min: #{why})"
+    )
+
+    state = update_in(state.sched[stage], &Map.put(&1 || sched_new(), :hours, budget))
     {outcome, state} = guarded(cfg, state, stage, hours)
     cfg.say.(turn_line(state, stage, outcome))
+    state = note_turn(state, stage, outcome)
     advance(cfg, state, stage, outcome)
+  end
+
+  ## Budget schedule
+
+  defp sched_new, do: %{hours: nil, idle: 0, promoted: false}
+
+  @doc false
+  # A stage's turn budget in hours and why: `:fixed`, `:ramp` (base * growth^(cycle-1), capped),
+  # `:keep` (it promoted last turn, so it keeps its budget) or `:boost` (no promotion in its last
+  # 2 turns: x1.5 on what it had, capped).
+  def budget(cfg, state, stage) do
+    if cfg.fixed do
+      {cfg.budgets[stage], :fixed}
+    else
+      cap = cfg.caps[stage]
+      ramp = min(cfg.budgets[stage] * :math.pow(cfg.growth, state.cycle - 1), cap)
+
+      case Map.get(state.sched, stage) do
+        %{hours: prev, promoted: true} when is_number(prev) ->
+          {prev, :keep}
+
+        %{hours: prev, idle: idle} when is_number(prev) and idle >= @stall_turns ->
+          {min(max(ramp, prev) * @boost, cap), :boost}
+
+        %{hours: prev} when is_number(prev) ->
+          {max(ramp, prev), :ramp}
+
+        _ ->
+          {ramp, :ramp}
+      end
+    end
+  end
+
+  # How many of a generation's games/pods to play: half in cycle 1, growing to all.
+  @doc false
+  def volume(cfg, state) do
+    if cfg.fixed, do: 1.0, else: min(1.0, @early_volume * :math.pow(cfg.growth, state.cycle - 1))
+  end
+
+  defp scaled(opts, key, default, floor, scale) do
+    if Keyword.has_key?(opts, key),
+      do: opts,
+      else: Keyword.put(opts, key, max(round(default * scale), floor))
+  end
+
+  defp note_turn(state, stage, outcome) do
+    case outcome do
+      {:ok, r} ->
+        {_, champ0} = Map.get(state.seen, stage, {0, 0})
+        promoted = r.champion > champ0
+
+        update_in(state.sched[stage], fn s ->
+          s = s || sched_new()
+          %{s | promoted: promoted, idle: if(promoted, do: 0, else: s.idle + 1)}
+        end)
+
+      _ ->
+        state
+    end
   end
 
   # Runs the stage; whatever it raises or exits with is recorded and the cycle goes on.
   defp guarded(cfg, state, stage, hours) do
     prepare(cfg, state, stage)
     state = note_play_change(cfg, state, stage)
-    opts = stage_opts(cfg, stage, hours)
+    opts = stage_opts(cfg, stage, hours, volume(cfg, state))
     {{:ok, cfg.fns[stage].(cfg.env, opts)}, state}
   rescue
     e ->
@@ -227,12 +332,12 @@ defmodule Doppelgang.TrainCycle do
       {{:failed, "#{kind}: #{inspect(reason)}"}, state}
   end
 
-  defp stage_opts(cfg, stage, hours) do
+  defp stage_opts(cfg, stage, hours, scale) do
     extra =
       case stage do
-        :play -> cfg.play
-        :identify -> Keyword.put_new(cfg.loop, :pods, 12)
-        _ -> cfg.loop
+        :play -> scaled(cfg.play, :games, 3000, 300, scale)
+        :identify -> scaled(cfg.loop, :pods, 12, 4, scale)
+        _ -> scaled(cfg.loop, :pods, 24, 6, scale)
       end
 
     extra ++

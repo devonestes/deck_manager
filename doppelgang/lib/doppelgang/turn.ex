@@ -174,7 +174,10 @@ defmodule Doppelgang.Turn do
           do: before.id
 
     untapped
-    |> Enum.reduce(%{s | battlefield: battlefield}, &State.event(&2, {:becomes_untapped, &1}))
+    |> Enum.reduce(
+      State.put_battlefield(s, battlefield),
+      &State.event(&2, {:becomes_untapped, &1})
+    )
     |> end_step()
   end
 
@@ -278,7 +281,7 @@ defmodule Doppelgang.Turn do
     # next turn", those with no duration (611.2), and once-only delayed triggered abilities
     # still waiting (603.7b).
     effects = Enum.filter(s.effects, &lasting?(s, &1))
-    s = %{s | battlefield: battlefield, effects: effects, pending: nil}
+    s = %{State.put_battlefield(s, battlefield) | effects: effects, pending: nil}
     before = s.event_count
     s = s |> Triggers.detect() |> check_state_based_actions()
 
@@ -500,7 +503,7 @@ defmodule Doppelgang.Turn do
           end
         end
 
-      %{s | battlefield: battlefield}
+      State.put_battlefield(s, battlefield)
     else
       s
     end

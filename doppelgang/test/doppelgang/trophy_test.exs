@@ -59,6 +59,29 @@ defmodule Doppelgang.TrophyTest do
     assert Doppelgang.Trophy.guard(fn -> Process.sleep(5000) end, 50) == :timeout
 
     grow = fn f, acc -> f.(f, [acc | acc]) end
-    assert {:exit, :killed} = Doppelgang.Trophy.guard(fn -> grow.(grow, [0]) end, 20_000)
+    assert :memory = Doppelgang.Trophy.guard(fn -> grow.(grow, [0]) end, 20_000)
+  end
+
+  describe "a small evaluation pool" do
+    @deck List.duplicate("Forest", 40)
+
+    defp pool(eval),
+      do: %{cards: @deck, id: 1, wins: 7} |> then(fn d -> List.duplicate(d, eval) end)
+
+    test "one eval deck plays itself; none plays nothing, and neither crashes" do
+      agent = [perturb: 0.0]
+      one = %{trophy: %{eval: pool(1)}, low: %{eval: pool(1)}}
+      none = %{trophy: %{eval: []}, low: %{eval: []}}
+
+      assert %{pairs: 2} = Doppelgang.Trophy.mirror(one, agent, agent, 2, workers: 1)
+      assert %{pairs: 0, mean: 0.5} = Doppelgang.Trophy.mirror(none, agent, agent, 2)
+      assert %{pairs: 0} = Doppelgang.Trophy.gap(none, agent, 2)
+    end
+  end
+
+  test "judging a model on no positions gives chance level, not a crash" do
+    model = %{kind: :mlp}
+    packed = %{x: <<>>, y: <<>>, n: 0}
+    assert %{accuracy: 0.5, calibration: []} = Doppelgang.Value.evaluate(model, packed)
   end
 end
