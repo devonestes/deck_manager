@@ -39,6 +39,18 @@ defmodule Doppelgang.Agents.FlashEvokeTest do
 
       refute choice(s, enable: [:evoke]) == {:cast_with, fury, :evoke}
     end
+
+    test "weighing divided damage copes with a planeswalker at 0 loyalty" do
+      {s, first, second} = start()
+      {_, s} = put(s, second, "Grizzly Bears")
+      {vraska, s} = put(s, second, "Vraska, Golgari Queen")
+      {_, s} = give(s, first, "Fury")
+      {_, s} = give(s, first, "Lightning Bolt")
+      s = main(s, first)
+      s = State.update_permanent(s, vraska, &%{&1 | counters: Map.put(&1.counters, :loyalty, 0)})
+
+      assert choice(s, enable: [:evoke])
+    end
   end
 
   describe "flash creatures that counter" do
