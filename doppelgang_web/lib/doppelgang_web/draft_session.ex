@@ -168,17 +168,18 @@ defmodule DoppelgangWeb.DraftSession do
 
   @doc "Each bot's built deck, with its seat."
   def bot_decks(%__MODULE__{} = s) do
-    builder = Bots.builder(s.cube)
+    for seat <- 1..(@seats - 1), do: {seat, build(s, Enum.reverse(s.pools[seat]))}
+  end
 
-    for seat <- 1..(@seats - 1) do
-      pool = Enum.reverse(s.pools[seat])
-
-      deck =
-        if builder,
-          do: Builder.deck(builder, pool, s.values),
-          else: Deckbuilder.build(pool, s.values, Bots.build_opts(s.cube))
-
-      {seat, deck}
+  @doc """
+  The deck the bots' builder makes of `pool` in this draft's cube: the build loop's champion,
+  else the deck builder with the cube's options. The player's suggested deck comes from here
+  too, so it's built the way the bots build theirs.
+  """
+  def build(%__MODULE__{} = s, pool) do
+    case Bots.builder(s.cube) do
+      nil -> Deckbuilder.build(pool, s.values, Bots.build_opts(s.cube))
+      builder -> Builder.deck(builder, pool, s.values)
     end
   end
 
