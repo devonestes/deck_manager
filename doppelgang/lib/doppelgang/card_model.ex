@@ -49,7 +49,20 @@ defmodule Doppelgang.CardModel do
     "double strike power",
     "stats over cheapest cost"
   ]
-  @model_names @names ++ @extra_names
+
+  # What a land is (all zero for a spell): intrinsic to the card, never to the deck it is in.
+  @land_names [
+    "colours made",
+    "colours fetched",
+    "enters tapped",
+    "enters tapped unless",
+    "life cost",
+    "cycling",
+    "other abilities",
+    "creature land",
+    "draws cards"
+  ]
+  @model_names @names ++ @extra_names ++ @land_names
 
   @doc "The names of a card's features, in `features/1`'s order."
   def names, do: @names
@@ -77,6 +90,9 @@ defmodule Doppelgang.CardModel do
   @doc "The names of the value network's features: `names/0` and what only it reads."
   def model_names, do: @model_names
 
+  @doc "The names of the land features among `model_names/0`."
+  def land_names, do: @land_names
+
   @doc "A card's features as the value network reads them (`model_names/0`)."
   def model_features(%Card{} = card) do
     features(card) ++
@@ -90,7 +106,47 @@ defmodule Doppelgang.CardModel do
           stats_over_cheapest_cost(card)
         ],
         &(&1 * 1.0)
-      )
+      ) ++ land_features(card)
+  end
+
+  @doc """
+  Whether `model` reads land features (`model_names/0`'s land entries), and so values lands
+  itself rather than leaving them to `Doppelgang.Rating.heuristic/1`.
+  """
+  def reads_lands?(model), do: "colours made" in model.names
+
+  # The land features in `@land_names` order: the colours its mana abilities make, the colours
+  # a fetch finds, how it enters, what it costs, and what else it does.
+  defp land_features(card) do
+    if Card.land?(card) do
+      text = card.text || ""
+      colours = @colours
+
+      made =
+        for %{kind: :mana, add: add} <- Card.abilities(card),
+            colour <- Map.keys(add),
+            c <- if(colour == :any, do: colours, else: [colour]),
+            c in colours,
+            uniq: true,
+            do: c
+
+      conditional = text =~ ~r/enters tapped unless|you may pay \d+ life\. If you don't/i
+
+      [
+        length(made),
+        if(Card.fetch?(card), do: length(Doppelgang.Cube.colours(card)), else: 0),
+        flag(not conditional and text =~ ~r/enters tapped/i),
+        flag(conditional),
+        flag(text =~ ~r/pay \d+ life|deals? \d+ damage to you/i),
+        flag(text =~ ~r/cycling/i),
+        Enum.count(Card.abilities(card), &(&1.kind not in [:mana, :activated])),
+        flag(text =~ ~r/becomes? a [^.]*creature/i),
+        flag(text =~ ~r/draw a card|draw \w+ cards/i)
+      ]
+      |> Enum.map(&(&1 * 1.0))
+    else
+      List.duplicate(0.0, length(@land_names))
+    end
   end
 
   # Power (twice it with double strike) and toughness beyond two for each mana of the cheapest
@@ -230,25 +286,42 @@ defmodule Doppelgang.CardModel do
   around the cube's average, `scale` rating points per unit of log-odds
   (default 2.5, about 10 points per 100% of win rate, the scale of
   `Doppelgang.Rating.learned/2`), centred on the average rating the
-  heuristic gives the cube's spells. Lands keep the heuristic's rating
-  (what they're worth is how they fix, which the drafter weighs itself).
+  heuristic gives the cube's spells. Lands are valued by the network too, on the same scale,
+  when it reads land features (`reads_lands?/1`); otherwise they keep the heuristic's rating.
+  What a land does for the colours of the deck it lands in is for the drafter to weigh.
   """
   def values(model, cards, opts \\ []) do
     scale = Keyword.get(opts, :scale, 2.5)
     heuristic = Rating.heuristic(cards)
-    spells = cards |> Enum.reject(&Card.land?/1) |> Enum.uniq_by(& &1.name)
+    uniq = Enum.uniq_by(cards, & &1.name)
+    {lands, spells} = Enum.split_with(uniq, &Card.land?/1)
+    lands = if reads_lands?(model), do: lands, else: []
 
     if spells == [] do
       heuristic
     else
       raw = predict(model, spells)
+      mean = Nx.mean(raw)
       level = Nx.mean(Nx.tensor(Enum.map(spells, &heuristic[&1.name]), type: :f32))
-      ratings = rescale(raw, level, scale) |> Nx.to_flat_list()
-      Map.merge(heuristic, Map.new(Enum.zip(Enum.map(spells, & &1.name), ratings)))
+      ratings = rescale(raw, level, scale, mean) |> Nx.to_flat_list()
+      named = Map.new(Enum.zip(Enum.map(spells, & &1.name), ratings))
+
+      land_ratings =
+        if lands == [] do
+          %{}
+        else
+          lands
+          |> then(&predict(model, &1))
+          |> rescale(level, scale, mean)
+          |> Nx.to_flat_list()
+          |> then(&Map.new(Enum.zip(Enum.map(lands, fn l -> l.name end), &1)))
+        end
+
+      heuristic |> Map.merge(named) |> Map.merge(land_ratings)
     end
   end
 
-  defnp(rescale(raw, level, scale), do: Nx.max(level + scale * (raw - Nx.mean(raw)), 0.0))
+  defnp(rescale(raw, level, scale, mean), do: Nx.max(level + scale * (raw - mean), 0.0))
 
   @doc "Saves a model (`fit/5`), its tensors copied off EXLA so the file is plain data."
   def save(model, path \\ "priv/card_model.etf") do

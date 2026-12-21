@@ -27,7 +27,7 @@ defmodule Doppelgang.CardModelTest do
     assert CardModel.evaluate(model, cards, decks, games).accuracy == 1.0
   end
 
-  test "ratings for drafting: every card of the cube, lands as the heuristic has them" do
+  test "ratings for drafting: every card of the cube; lands by the network if it reads land features" do
     cards = Cube.pool(:on_a_stick)
 
     model =
@@ -38,8 +38,28 @@ defmodule Doppelgang.CardModelTest do
     values = CardModel.values(model, cards)
     assert map_size(values) == cards |> Enum.uniq_by(& &1.name) |> length()
     land = Enum.find(cards, &Card.land?/1)
-    assert values[land.name] == Doppelgang.Rating.heuristic([land])[land.name]
+    assert CardModel.reads_lands?(model)
+    assert values[land.name] != Doppelgang.Rating.heuristic([land])[land.name]
     assert Enum.all?(Map.values(values), &(&1 >= 0.0))
+
+    refute CardModel.reads_lands?(%{model | names: CardModel.names()})
+  end
+
+  test "land features say what a land makes, fetches, costs and does; spells have none" do
+    feature = fn name ->
+      card = Card.get(name)
+      names = CardModel.model_names()
+      Map.new(Enum.zip(names, CardModel.model_features(card)))
+    end
+
+    fetch = feature.("Verdant Catacombs")
+
+    assert fetch["colours fetched"] == 2.0 and
+             fetch["colours made"] == 0.0
+
+    dual = feature.("Festering Thicket")
+    assert dual["colours made"] == 2.0 and dual["enters tapped"] == 1.0 and dual["cycling"] == 1.0
+    assert feature.("Lightning Bolt")["colours made"] == 0.0
   end
 
   describe "deck corrections" do
