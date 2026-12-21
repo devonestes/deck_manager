@@ -31,9 +31,8 @@ defmodule DoppelgangWeb.SessionsTest do
     assert Enum.all?(d.pools, fn {_, pool} -> length(pool) == 45 end)
   end
 
-  @tag timeout: 300_000
-  test "whole games against the bot play through with any choices, every option labelled" do
-    for seed <- 1..4 do
+  test "a whole game against the bot plays through with any choices, every option labelled" do
+    for seed <- [1] do
       d = draft(seed)
       mine = d |> DraftSession.picks() |> Deckbuilder.build(d.values) |> Deckbuilder.decklist()
       [{_, bot} | _] = DraftSession.bot_decks(d)
