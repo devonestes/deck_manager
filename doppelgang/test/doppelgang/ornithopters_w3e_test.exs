@@ -1,0 +1,116 @@
+defmodule Doppelgang.OrnithoptersW3eTest do
+  use ExUnit.Case, async: true
+
+  import Doppelgang.Scenario
+
+  alias Doppelgang.State
+
+  defp main(s, p),
+    do: s |> pass_until(at(1, :main1)) |> State.update_player(p, &%{&1 | lands_played: 1})
+
+  defp settle(s, answer) do
+    cond do
+      s.stack == [] and s.pending == nil -> s
+      s.pending == nil -> s |> act!(:pass) |> settle(answer)
+      decision(s).kind == :order_triggers -> s |> act!(hd(options(s))) |> settle(answer)
+      decision(s).kind == :may -> s |> act!(answer) |> settle(answer)
+      true -> s |> act!(hd(options(s))) |> settle(answer)
+    end
+  end
+
+  defp lose_artifact(answer) do
+    {s, first, second} = start()
+    s = lands(s, first, "Mountain", 1)
+    {_, s} = put(s, first, "Pia's Revolution")
+    {thopter, s} = put(s, first, "Ornithopter of Paradise")
+    {bolt, s} = give(s, first, "Lightning Bolt")
+    s = s |> main(first) |> cast(bolt, [{:permanent, thopter}]) |> settle(answer)
+    {s, first, second}
+  end
+
+  describe "a card returned unless the target opponent takes damage" do
+    test "Pia's Revolution returns the artifact when the opponent declines the damage" do
+      {s, first, second} = lose_artifact(:no)
+      assert "Ornithopter of Paradise" in Enum.map(State.player(s, first).hand, & &1.card.name)
+      assert life(s, second) == 20
+    end
+
+    test "Pia's Revolution leaves the artifact in the graveyard when the opponent takes 3" do
+      {s, first, second} = lose_artifact(:yes)
+      assert "Ornithopter of Paradise" in graveyard(s, first)
+      assert life(s, second) == 17
+    end
+  end
+
+  defp activate(s, id, mode, targets \\ []) do
+    index =
+      Doppelgang.Card.get("Bow of Nylea").abilities
+      |> Enum.with_index()
+      |> Enum.filter(fn {a, _} -> a.kind == :activated end)
+      |> Enum.at(mode)
+      |> elem(1)
+
+    s = act!(s, {:activate, id, index})
+    s = Enum.reduce(targets, s, &act!(&2, {:target, &1}))
+    s = finish_targets(s)
+    s |> pay() |> resolve() |> settle(:no)
+  end
+
+  defp finish_targets(s) do
+    cond do
+      s.pending == nil -> s
+      decision(s).kind != :target -> s
+      :done in options(s) -> s |> act!(:done) |> finish_targets()
+      :no_target in options(s) -> s |> act!(:no_target) |> finish_targets()
+      true -> s
+    end
+  end
+
+  describe "a modal activated ability" do
+    setup do
+      {s, first, second} = start()
+      s = lands(s, first, "Forest", 2)
+      {bow, s} = put(s, first, "Bow of Nylea")
+      {bears, s} = put(s, first, "Grizzly Bears")
+      {s, first, second, bow, bears} |> then(&{:ok, state: &1})
+    end
+
+    test "Bow of Nylea offers the modes that have a target as the ability is activated", %{
+      state: {s, first, second, bow, _}
+    } do
+      modes = fn s -> length(for {:activate, ^bow, _} <- options(s), do: :ok) end
+      assert s |> main(first) |> modes.() == 3
+      {_, s} = put(s, second, "Ornithopter of Paradise")
+      assert s |> main(first) |> modes.() == 4
+    end
+
+    test "putting a +1/+1 counter on a creature", %{state: {s, first, _, bow, bears}} do
+      s = s |> main(first) |> activate(bow, 0, [{:permanent, bears}])
+      assert Doppelgang.Characteristics.power_toughness(s, State.permanent(s, bears)) == {3, 3}
+      assert State.permanent(s, bow).tapped
+    end
+
+    test "gaining 3 life", %{state: {s, first, _, bow, _}} do
+      s = s |> main(first) |> activate(bow, 2)
+      assert life(s, first) == 23
+    end
+
+    test "dealing 2 damage to a creature with flying", %{state: {s, first, second, bow, _}} do
+      {bird, s} = put(s, second, "Ornithopter of Paradise")
+      s = s |> main(first) |> activate(bow, 1, [{:permanent, bird}])
+      assert "Ornithopter of Paradise" in graveyard(s, second)
+    end
+
+    test "putting up to four cards from the graveyard on the bottom of the library", %{state: {s, first, _, bow, _}} do
+      {bolt, s} = give(s, first, "Lightning Bolt")
+      s = State.update_player(s, first, fn p ->
+        {card, hand} = {Enum.find(p.hand, &(&1.id == bolt)), Enum.reject(p.hand, &(&1.id == bolt))}
+        %{p | hand: hand, graveyard: [card | p.graveyard]}
+      end)
+      library = length(State.player(s, first).library)
+      s = s |> main(first) |> activate(bow, 3, [{:card, bolt}])
+      assert graveyard(s, first) == []
+      assert length(State.player(s, first).library) == library + 1
+    end
+  end
+end

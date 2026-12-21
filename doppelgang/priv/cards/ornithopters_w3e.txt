@@ -1,0 +1,13 @@
+Pia's Revolution {2}{R}
+Enchantment
+Whenever a nontoken artifact is put into your graveyard from the battlefield, return that card to your hand unless target opponent has this enchantment deal 3 damage to them.
+
+Bow of Nylea {1}{G}{G}
+Legendary Enchantment Artifact
+Attacking creatures you control have deathtouch.
+{1}{G}, {T}: Choose one —
+• Put a +1/+1 counter on target creature.
+• Bow of Nylea deals 2 damage to target creature with flying.
+• You gain 3 life.
+• Put up to four target cards from your graveyard on the bottom of your library in any order.
+

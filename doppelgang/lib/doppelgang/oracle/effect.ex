@@ -559,18 +559,22 @@ defmodule Doppelgang.Oracle.Effect do
 
   defp put_where(_), do: :error
 
+  # "In any order": several cards go in the order they were chosen, which is the player's.
   defp library_position(position, rest) do
     case rest do
       [{:word, "its"}, {:word, "owner's"}, {:word, "library"} | rest] ->
-        {:ok, {:library, position}, rest}
+        {:ok, {:library, position}, any_order(rest)}
 
       [{:word, "your"}, {:word, "library"} | rest] ->
-        {:ok, {:library, position}, rest}
+        {:ok, {:library, position}, any_order(rest)}
 
       _ ->
         :error
     end
   end
+
+  defp any_order([{:word, "in"}, {:word, "any"}, {:word, "order"} | rest]), do: rest
+  defp any_order(rest), do: rest
 
   # 701.50a: "connives N" (once without N).
   defp predicate(subject, [{:word, "connives"}, {:number, n} | rest]) when subject != nil,

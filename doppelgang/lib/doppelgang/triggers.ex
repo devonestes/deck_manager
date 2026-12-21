@@ -997,7 +997,7 @@ defmodule Doppelgang.Triggers do
       id: id,
       object: object,
       player: p,
-      info: %{},
+      info: %{graveyard_of: player},
       extra: Enum.uniq_by([own | others] ++ attached, & &1.id)
     }
   end

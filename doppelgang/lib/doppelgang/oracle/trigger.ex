@@ -505,14 +505,17 @@ defmodule Doppelgang.Oracle.Trigger do
          {:word, w},
          {:word, "put"},
          {:word, "into"},
-         {:word, "a"},
+         {:word, whose},
          {:word, "graveyard"},
          {:word, "from"},
          {:word, "the"},
          {:word, "battlefield"} | rest
        ])
-       when w in ["is", "are"],
-       do: {:ok, :put_into_graveyard, rest}
+       when w in ["is", "are"] and whose in ["a", "your"] do
+    if whose == "your",
+      do: {:ok, {:put_into_graveyard, :you}, rest},
+      else: {:ok, :put_into_graveyard, rest}
+  end
 
   defp verb([
          {:word, w},
@@ -708,6 +711,7 @@ defmodule Doppelgang.Oracle.Trigger do
       {:blocked_by, object} -> blocked_by(object)
       {:becomes_target, by} -> {:ok, :becomes_target, %{by: by}}
       {:attacks, how} -> {:ok, :attacks, how}
+      {:put_into_graveyard, whose} -> {:ok, :put_into_graveyard, %{whose: whose}}
       {:dealt_damage, kind} -> {:ok, :dealt_damage, damage(kind, %{})}
       {:deals_damage, kind, nil} -> {:ok, :deals_damage, damage(kind, %{})}
       {:deals_damage, kind, to} -> {:ok, :deals_damage, damage(kind, %{to: to})}

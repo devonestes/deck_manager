@@ -419,7 +419,7 @@ defmodule Doppelgang.Oracle do
   # 700.2, 603.3c: a modal triggered ability, "When ..., choose one —" with its modes on the
   # lines after it: one line, the modes after newlines, for `line/3`. 706.2: "choose one at
   # random[. If <condition>, you choose one instead.]".
-  @modal_header ~r/, choose one(?: —| that hasn't been chosen(?: this turn\.| —)| at random\.(?: If [^,]+, you choose one instead\.)?)$/
+  @modal_header ~r/(?:, |: )[Cc]hoose one(?: —| that hasn't been chosen(?: this turn\.| —)| at random\.(?: If [^,]+, you choose one instead\.)?)$/
   defp modal_abilities([line | rest]) do
     if Regex.match?(@modal_header, line) do
       {modes, rest} = Enum.split_while(rest, &String.starts_with?(&1, "• "))
@@ -2113,6 +2113,22 @@ defmodule Doppelgang.Oracle do
       # 702.34a: flashback, casting the card from the graveyard for another cost.
       match = Regex.run(~r/^Flashback(?: |—)(.+?)\.?$/, line) ->
         {Map.put(card, :flashback, cost(Enum.at(match, 1))), spell_text, tokens}
+
+      # 700.2: a modal activated ability, "[cost]: Choose one —" and a line for each mode. The
+      # mode is chosen as it's activated, so each mode is an activated ability of its own.
+      match = Regex.run(~r/^([^:"\n]+): Choose one —\n(.+)$/s, line) ->
+        [_, cost, modes] = match
+
+        modes
+        |> String.split("\n")
+        |> Enum.reduce(acc, fn
+          "• " <> text, acc ->
+            text = String.replace(text, ~r/^[A-Z][A-Za-z' ]* — /, "")
+            line("#{cost}: #{text}", spell?, acc)
+
+          other, _ ->
+            throw({:unsupported, other})
+        end)
 
       # (Not a colon inside a quoted ability: `[^:"]`.)
       match = Regex.run(~r/^([^:"]+): (.+)$/, line) ->
@@ -4505,6 +4521,30 @@ defmodule Doppelgang.Oracle do
           inner
           | effects: ctx.effects ++ [{:if, :not_entered_this_turn, inner.effects, []}]
         })
+
+      nil ->
+        unless_opponent_has(sentence, rest, ctx)
+    end
+  end
+
+  # "Return that card to your hand unless target opponent has ~ deal 3 damage to them": the
+  # target's choice, what's after "unless" done to them if they choose it, the rest if not.
+  defp unless_opponent_has(sentence, rest, ctx) do
+    case Regex.run(~r/^(.+) unless target opponent has ~ deal (.+) damage to them$/, sentence) do
+      [_, otherwise, amount] ->
+        ctx = %{ctx | targets: ctx.targets ++ [:opponent]}
+        who = length(ctx.targets) - 1
+
+        done =
+          sentences_plain(["~ deals #{amount} damage to that player"], %{
+            ctx
+            | effects: [],
+              player: who
+          })
+
+        inner = sentences([otherwise], %{done | effects: []})
+        may = {:may, who, done.effects, [], inner.effects}
+        sentences(rest, %{inner | effects: ctx.effects ++ [may]})
 
       nil ->
         sentences_plain([sentence | rest], ctx)
