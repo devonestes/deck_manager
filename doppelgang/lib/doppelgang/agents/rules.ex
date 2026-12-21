@@ -608,15 +608,7 @@ defmodule Doppelgang.Agents.Rules do
       )
 
     options = held_back(view, options, config)
-
-    case Tactics.priority(view, options, config) do
-      nil ->
-        rules = if Learn.on?(config, :priority), do: %{config | consider: false}, else: config
-        Learn.priority(view, options, rules_priority(view, options, rules), config)
-
-      choice ->
-        choice
-    end
+    survive(view, options, config)
   end
 
   defp decide(
@@ -949,6 +941,64 @@ defmodule Doppelgang.Agents.Rules do
   end
 
   defp trim_attack(_view, plan, _config), do: plan
+
+  # What it would do with `options`, unless resolving that spell or ability (with the
+  # triggers it sets off on either side) ends the game against it: then the next best by the
+  # plain rules (never the lookahead again), up to two more times, and passing if all lose.
+  defp survive(view, options, config) do
+    choice =
+      case Tactics.priority(view, options, config) do
+        nil ->
+          rules = if Learn.on?(config, :priority), do: %{config | consider: false}, else: config
+          Learn.priority(view, options, rules_priority(view, options, rules), config)
+
+        choice ->
+          choice
+      end
+
+    if check_resolution?(view, choice, config) do
+      plain = %{config | consider: false, learn: false}
+      survive_plain(view, List.delete(options, choice), plain, choice, 2)
+    else
+      choice
+    end
+  end
+
+  defp survive_plain(view, options, plain, choice, tries) do
+    cond do
+      not Consider.self_lethal?(view, choice, plain) ->
+        choice
+
+      tries == 0 ->
+        :pass
+
+      true ->
+        options = List.delete(options, choice)
+
+        case rules_priority(view, options, plain) do
+          :pass ->
+            :pass
+
+          next ->
+            if resolves_now?(next),
+              do: survive_plain(view, options, plain, next, tries - 1),
+              else: next
+        end
+    end
+  end
+
+  # Only where it can matter: an action that resolves now, with us within reach of damage and
+  # some permanent on the table that triggers.
+  defp check_resolution?(view, choice, config) do
+    Tactics.on?(config, :resolve) and resolves_now?(choice) and
+      view.players[view.player].life <= 10 and
+      Enum.any?(view.battlefield, &(&1.card.triggers != []))
+  end
+
+  defp resolves_now?({:cast, _}), do: true
+  defp resolves_now?({:cast_with, _, _}), do: true
+  defp resolves_now?({:activate, _, _}), do: true
+  defp resolves_now?(_), do: false
 
   defp priority(view, options, config) do
     options = Plan.filter(view, options, config)
