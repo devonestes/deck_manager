@@ -1,0 +1,466 @@
+Enlightened Tutor {W}
+Instant
+Search your library for an artifact or enchantment card, reveal it, then shuffle and put that card on top.
+
+Disenchant {1}{W}
+Instant
+Destroy target artifact or enchantment.
+
+Requisition Raid {W}
+Sorcery
+Spree (Choose one or more additional costs.)
++ {1} — Destroy target artifact.
++ {1} — Destroy target enchantment.
++ {1} — Put a +1/+1 counter on each creature target player controls.
+
+Open the Armory {1}{W}
+Sorcery
+Search your library for an Aura or Equipment card, reveal it, put it into your hand, then shuffle.
+
+Stormbeacon Blade {1}{W}
+Artifact — Equipment
+Equipped creature gets +3/+0.
+Whenever equipped creature attacks, draw a card if you control three or more attacking creatures.
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Conclave Tribunal {3}{W}
+Enchantment
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
+
+Tempered Steel {1}{W}{W}
+Enchantment
+Artifact creatures you control get +2/+2.
+
+Abandoned Air Temple
+Land
+This land enters tapped unless you control a basic land.
+{T}: Add {W}.
+{3}{W}, {T}: Put a +1/+1 counter on each creature you control.
+
+Annul {U}
+Instant
+Counter target artifact or enchantment spell.
+
+Meeting of Minds {3}{U}
+Instant
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Draw two cards.
+
+Mystical Tutor {U}
+Instant
+Search your library for an instant or sorcery card, reveal it, then shuffle and put that card on top.
+
+Negate {1}{U}
+Instant
+Counter target noncreature spell.
+
+Rebuild {2}{U}
+Instant
+Return all artifacts to their owners' hands.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Thoughtcast {4}{U}
+Sorcery
+Affinity for artifacts (This spell costs {1} less to cast for each artifact you control.)
+Draw two cards.
+
+Tinker {2}{U}
+Sorcery
+As an additional cost to cast this spell, sacrifice an artifact.
+Search your library for an artifact card, put that card onto the battlefield, then shuffle.
+
+Military Intelligence {1}{U}
+Enchantment
+Whenever you attack with two or more creatures, draw a card.
+
+Culling the Weak {B}
+Instant
+As an additional cost to cast this spell, sacrifice a creature.
+Add {B}{B}{B}{B}.
+
+Vampiric Tutor {B}
+Instant
+Search your library for a card, then shuffle and put that card on top. You lose 2 life.
+
+Deadly Dispute {1}{B}
+Instant
+As an additional cost to cast this spell, sacrifice an artifact or creature.
+Draw two cards and create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Thoughtseize {B}
+Sorcery
+Target player reveals their hand. You choose a nonland card from it. That player discards that card. You lose 2 life.
+
+Bankrupt in Blood {1}{B}
+Sorcery
+As an additional cost to cast this spell, sacrifice two creatures.
+Draw three cards.
+
+Diabolic Intent {1}{B}
+Sorcery
+As an additional cost to cast this spell, sacrifice a creature.
+Search your library for a card, put that card into your hand, then shuffle.
+
+Forever Young {1}{B}
+Sorcery
+Put any number of target creature cards from your graveyard on top of your library.
+Draw a card.
+
+Pitiless Carnage {3}{B}
+Sorcery
+Sacrifice any number of permanents you control, then draw that many cards.
+Plot {1}{B}{B} (You may pay {1}{B}{B} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+Minions' Murmurs {2}{B}{B}
+Sorcery
+You draw X cards and you lose X life, where X is the number of creatures you control.
+
+The Meathook Massacre {X}{B}{B}
+Legendary Enchantment
+When The Meathook Massacre enters, each creature gets -X/-X until end of turn.
+Whenever a creature you control dies, each opponent loses 1 life.
+Whenever a creature an opponent controls dies, you gain 1 life.
+
+Grave Venerations {3}{B}
+Enchantment
+When this enchantment enters, you become the monarch.
+At the beginning of your end step, if you're the monarch, return up to one target creature card from your graveyard to your hand.
+Whenever a creature you control dies, each opponent loses 1 life and you gain 1 life.
+
+Volrath's Stronghold
+Legendary Land
+{T}: Add {C}.
+{1}{B}, {T}: Put target creature card from your graveyard on top of your library.
+
+Impolite Entrance {R}
+Sorcery
+Target creature gains trample and haste until end of turn.
+Draw a card.
+
+Meltdown {X}{R}
+Sorcery
+Destroy each artifact with mana value X or less.
+
+Shattering Spree {R}
+Sorcery
+Replicate {R} (When you cast this spell, copy it for each time you paid its replicate cost. You may choose new targets for the copies.)
+Destroy target artifact.
+
+Dowsing Device {1}{R}
+Artifact
+Whenever this artifact or another artifact you control enters, up to one target creature you control gets +1/+0 and gains haste until end of turn. Then transform this artifact if you control four or more artifacts.
+//
+Geode Grotto
+Land — Cave
+(Transforms from Dowsing Device.)
+{T}: Add {R}.
+{2}{R}, {T}: Until end of turn, target creature gains haste and gets +X/+0, where X is the number of artifacts you control. Activate only as a sorcery.
+
+Weaponize the Monsters {R}
+Enchantment
+{2}, Sacrifice a creature: This enchantment deals 2 damage to any target.
+
+Bitter Reunion {1}{R}
+Enchantment
+When this enchantment enters, you may discard a card. If you do, draw two cards.
+{1}, Sacrifice this enchantment: Creatures you control gain haste until end of turn.
+
+Goblin Bombardment {1}{R}
+Enchantment
+Sacrifice a creature: This enchantment deals 1 damage to any target.
+
+Impact Tremors {1}{R}
+Enchantment
+Whenever a creature you control enters, this enchantment deals 1 damage to each opponent.
+
+Kyren Negotiations {2}{R}{R}
+Enchantment
+Tap an untapped creature you control: This enchantment deals 1 damage to target player or planeswalker.
+
+Tamiyo's Safekeeping {G}
+Instant
+Target permanent you control gains hexproof and indestructible until end of turn. You gain 2 life. (A permanent with hexproof and indestructible can't be the target of spells or abilities your opponents control. Damage and effects that say "destroy" don't destroy it.)
+
+Trash the Town {G}
+Instant
+Spree (Choose one or more additional costs.)
++ {2} — Put two +1/+1 counters on target creature.
++ {1} — Target creature gains trample until end of turn.
++ {1} — Until end of turn, target creature gains "Whenever this creature deals combat damage to a player, draw two cards."
+
+Sundering Vitae {2}{G}
+Instant
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Destroy target artifact or enchantment.
+
+Glimpse of Nature {G}
+Sorcery
+Whenever you cast a creature spell this turn, draw a card.
+
+Bala Ged Recovery {2}{G}
+Sorcery
+Return target card from your graveyard to your hand.
+//
+Bala Ged Sanctuary
+Land
+This land enters tapped.
+{T}: Add {G}.
+
+Ozolith, the Shattered Spire {1}{G}
+Legendary Artifact
+If one or more +1/+1 counters would be put on an artifact or creature you control, that many plus one +1/+1 counters are put on it instead.
+{1}{G}, {T}: Put a +1/+1 counter on target artifact or creature you control. Activate only as a sorcery.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Bone Sabres {2}{G}
+Artifact — Equipment
+Whenever equipped creature attacks, put four +1/+1 counters on it.
+Equip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)
+
+Earthcraft {1}{G}
+Enchantment
+Tap an untapped creature you control: Untap target basic land.
+
+Court of Garenbrig {1}{G}{G}
+Enchantment
+When this enchantment enters, you become the monarch.
+At the beginning of your upkeep, distribute two +1/+1 counters among up to two target creatures. Then if you're the monarch, double the number of +1/+1 counters on each creature you control.
+
+Yavimaya Hollow
+Legendary Land
+{T}: Add {C}.
+{G}, {T}: Regenerate target creature.
+
+Waterlogged Teachings {3}{U/B}
+Instant
+Search your library for an instant card or a card with flash, reveal it, put it into your hand, then shuffle.
+//
+Inundated Archive
+Land
+This land enters tapped.
+{T}: Add {U} or {B}.
+
+Revitalizing Repast {B/G}
+Instant
+Put a +1/+1 counter on target creature. It gains indestructible until end of turn.
+//
+Old-Growth Grove
+Land
+This land enters tapped.
+{T}: Add {B} or {G}.
+
+Spara's Headquarters
+Land — Forest Plains Island
+({T}: Add {G}, {W}, or {U}.)
+This land enters tapped.
+Cycling {3} ({3}, Discard this card: Draw a card.)
+
+Raffine's Tower
+Land — Plains Island Swamp
+({T}: Add {W}, {U}, or {B}.)
+This land enters tapped.
+Cycling {3} ({3}, Discard this card: Draw a card.)
+
+Xander's Lounge
+Land — Island Swamp Mountain
+({T}: Add {U}, {B}, or {R}.)
+This land enters tapped.
+Cycling {3} ({3}, Discard this card: Draw a card.)
+
+Ziatora's Proving Ground
+Land — Swamp Mountain Forest
+({T}: Add {B}, {R}, or {G}.)
+This land enters tapped.
+Cycling {3} ({3}, Discard this card: Draw a card.)
+
+Jetmir's Garden
+Land — Mountain Forest Plains
+({T}: Add {R}, {G}, or {W}.)
+This land enters tapped.
+Cycling {3} ({3}, Discard this card: Draw a card.)
+
+Savai Triome
+Land — Mountain Plains Swamp
+({T}: Add {R}, {W}, or {B}.)
+This land enters tapped.
+Cycling {3} ({3}, Discard this card: Draw a card.)
+
+Ketria Triome
+Land — Forest Island Mountain
+({T}: Add {G}, {U}, or {R}.)
+This land enters tapped.
+Cycling {3} ({3}, Discard this card: Draw a card.)
+
+Indatha Triome
+Land — Plains Swamp Forest
+({T}: Add {W}, {B}, or {G}.)
+This land enters tapped.
+Cycling {3} ({3}, Discard this card: Draw a card.)
+
+Raugrin Triome
+Land — Island Mountain Plains
+({T}: Add {U}, {R}, or {W}.)
+This land enters tapped.
+Cycling {3} ({3}, Discard this card: Draw a card.)
+
+Zagoth Triome
+Land — Swamp Forest Island
+({T}: Add {B}, {G}, or {U}.)
+This land enters tapped.
+Cycling {3} ({3}, Discard this card: Draw a card.)
+
+Hindering Light {W}{U}
+Instant
+Counter target spell that targets you or a permanent you control.
+Draw a card.
+
+Time Sieve {U}{B}
+Artifact
+{T}, Sacrifice five artifacts: Take an extra turn after this one.
+
+Kessig Wolf Run
+Land
+{T}: Add {C}.
+{X}{R}{G}, {T}: Target creature gets +X/+0 and gains trample until end of turn.
+
+Invigorating Hot Spring {1}{R}{G}
+Enchantment
+This enchantment enters with four +1/+1 counters on it.
+Modified creatures you control have haste. (Equipment, Auras you control, and counters are modifications.)
+Remove a +1/+1 counter from this enchantment: Put a +1/+1 counter on target creature you control. Activate only as a sorcery and only once each turn.
+
+Gavony Township
+Land
+{T}: Add {C}.
+{2}{G}{W}, {T}: Put a +1/+1 counter on each creature you control.
+
+Rite of Harmony {G}{W}
+Instant
+Whenever a creature or enchantment you control enters this turn, draw a card.
+Flashback {2}{G}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Aura Shards {1}{G}{W}
+Enchantment
+Whenever a creature you control enters, you may destroy target artifact or enchantment.
+
+Rite of Oblivion {W}{B}
+Sorcery
+As an additional cost to cast this spell, sacrifice a nonland permanent.
+Exile target nonland permanent.
+Flashback {2}{W}{B} (You may cast this card from your graveyard for its flashback cost and any additional costs. Then exile it.)
+
+Quicksilver Dagger {1}{U}{R}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has "{T}: This creature deals 1 damage to target player or planeswalker. You draw a card."
+
+Angelfire Ignition {1}{R}{W}
+Sorcery
+Put two +1/+1 counters on target creature. It gains vigilance, trample, lifelink, indestructible, and haste until end of turn.
+Flashback {2}{R}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Warleader's Call {1}{R}{W}
+Enchantment
+Creatures you control get +1/+1.
+Whenever a creature you control enters, this enchantment deals 1 damage to each opponent.
+
+Showdown of the Skalds {2}{R}{W}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Exile the top four cards of your library. Until the end of your next turn, you may play those cards.
+II, III — Whenever you cast a spell this turn, put a +1/+1 counter on target creature you control.
+
+Thunder of Unity {R}{W}{B}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — You draw two cards and you lose 2 life.
+II, III — Whenever a creature you control enters this turn, each opponent loses 1 life and you gain 1 life.
+
+Ornithopter {0}
+Artifact Creature — Thopter 0/2
+Flying
+
+Tezzeret's Gambit {3}{U/P}
+Sorcery
+({U/P} can be paid with either {U} or 2 life.)
+Draw two cards, then proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)
+
+Mox Opal {0}
+Legendary Artifact
+Metalcraft — {T}: Add one mana of any color. Activate only if you control three or more artifacts.
+
+Paradise Mantle {0}
+Artifact — Equipment
+Equipped creature has "{T}: Add one mana of any color."
+Equip {1}
+
+Bloodforged Battle-Axe {1}
+Artifact — Equipment
+Equipped creature gets +2/+0.
+Whenever equipped creature deals combat damage to a player, create a token that's a copy of this Equipment.
+Equip {2}
+
+Skullclamp {1}
+Artifact — Equipment
+Equipped creature gets +1/-1.
+Whenever equipped creature dies, draw two cards.
+Equip {1}
+
+Cranial Plating {2}
+Artifact — Equipment
+Equipped creature gets +1/+0 for each artifact you control.
+{B}{B}: Attach this Equipment to target creature you control.
+Equip {1}
+
+Blasting Station {3}
+Artifact
+{T}, Sacrifice a creature: This artifact deals 1 damage to any target.
+Whenever a creature enters, you may untap this artifact.
+
+Loxodon Warhammer {3}
+Artifact — Equipment
+Equipped creature gets +3/+0 and has trample and lifelink.
+Equip {3}
+
+Paradox Engine {5}
+Legendary Artifact
+Whenever you cast a spell, untap all nonland permanents you control.
+
+Obelisk of Urd {6}
+Artifact
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+As this artifact enters, choose a creature type.
+Creatures you control of the chosen type get +2/+2.
+
+Meteor Sword {7}
+Artifact — Equipment
+When this Equipment enters, destroy target permanent.
+Equipped creature gets +3/+3.
+Equip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)
+
+Axgard Armory
+Land
+This land enters tapped.
+{T}: Add {W}.
+{1}{R}{R}{W}, {T}, Sacrifice this land: Search your library for an Aura card and/or an Equipment card, reveal them, put them into your hand, then shuffle.
+
+Elegant Parlor
+Land — Mountain Plains
+({T}: Add {R} or {W}.)
+This land enters tapped.
+When this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Gaea's Cradle
+Legendary Land
+{T}: Add {G} for each creature you control.
+
+Inventors' Fair
+Legendary Land
+At the beginning of your upkeep, if you control three or more artifacts, you gain 1 life.
+{T}: Add {C}.
+{4}, {T}, Sacrifice Inventors' Fair: Search your library for an artifact card, reveal it, put it into your hand, then shuffle. Activate only if you control three or more artifacts.
+
+Tolarian Academy
+Legendary Land
+{T}: Add {U} for each artifact you control.
