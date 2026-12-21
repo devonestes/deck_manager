@@ -1156,12 +1156,39 @@ defmodule Doppelgang.Agents.Rules do
     with [top | _] <- view.stack,
          true <- top.controller != view.player and top.ability == nil,
          true <- threat?(view, top, config),
-         id when id != nil <- castable(view, options, :counter, &sticks?(view, top, &1)) do
+         id when id != nil <-
+           castable(view, options, :counter, &sticks?(view, top, &1)) ||
+             counter_creature(view, options) do
       {:cast, id}
     else
       _ -> nil
     end
   end
+
+  # A creature with flash whose enters trigger counters a spell is cast in response to one.
+  defp counter_creature(view, options) do
+    Enum.find_value(options, fn
+      {:cast, id} ->
+        card = object(view.hand, id).card
+
+        if Card.creature?(card) and :flash in card.keywords and
+             Enum.any?(card.triggers, fn
+               %{when: {:enters, :self, _}, effects: effects} ->
+                 Enum.any?(effects, &counters?/1)
+
+               _ ->
+                 false
+             end),
+           do: id
+
+      _ ->
+        nil
+    end)
+  end
+
+  defp counters?({:counter, _}), do: true
+  defp counters?({:may, _, effects, _, _}), do: Enum.any?(effects, &counters?/1)
+  defp counters?(_), do: false
 
   defp sticks?(view, spell, card) do
     case for({:counter_unless_pays, cost, _} <- card.spell.effects, do: cost) do
