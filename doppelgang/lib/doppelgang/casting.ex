@@ -1004,7 +1004,8 @@ defmodule Doppelgang.Casting do
     steps =
       if :no_mana_to_cast in card.keywords,
         do: [],
-        else: Mana.payment_options(s, p, cost, &delved(s, p, card, &1))
+        else:
+          Mana.payment_options(s, p, cost, &delved(s, p, card, &1, tap_kinds(spell(s, id), card)))
 
     # 107.4f: 2 life for a Phyrexian symbol, if the rest could still be paid.
     life =
@@ -1015,11 +1016,13 @@ defmodule Doppelgang.Casting do
 
     # 702.51a: convoke, tapping a creature that can pay something; which symbol it pays,
     # when there's a choice.
+    kinds = tap_kinds(spell(s, id), card)
+
     convoke =
-      if tap_helps?(card) and spell(s, id).ability == nil,
+      if kinds != [],
         do:
-          (for o <- convokers(s, p, card) do
-             case convoke_ways(s, cost, o, card) do
+          (for o <- convokers(s, p, kinds) do
+             case convoke_ways(s, cost, o, kinds) do
                [] -> []
                [_] -> [{:convoke, o.id}]
                ways -> for {symbol, _} <- ways, do: {:convoke, o.id, symbol}
@@ -1200,36 +1203,48 @@ defmodule Doppelgang.Casting do
   # What's left to pay with mana once delve and convoke have paid what they could (an
   # estimate for checking a cost is payable: convoke counts only creatures that don't
   # make mana, so nothing is counted twice).
-  defp delved(s, p, card, cost) do
+  defp delved(s, p, card, cost, kinds \\ nil) do
+    kinds = if kinds == nil, do: card_tap_kinds(card), else: kinds
+
     cost =
       if :delve in card.keywords,
         do: Mana.reduce_generic(cost, length(State.player(s, p).graveyard)),
         else: cost
 
-    if tap_helps?(card) do
-      sources =
-        if :no_mana_to_cast in card.keywords,
-          do: [],
-          else: for({id, _, _} <- Mana.sources(s, p), do: id)
+    if kinds != [],
+      do: convoked(s, p, cost, :no_mana_to_cast in card.keywords, kinds),
+      else: cost
+  end
 
-      s
-      |> convokers(p, card)
-      |> Enum.reject(&(&1.id in sources))
-      |> Enum.reduce(cost, fn o, cost ->
-        case convoke_ways(s, cost, o, card) do
-          [{_, left} | _] -> left
-          [] -> cost
-        end
-      end)
-    else
-      cost
-    end
+  @doc """
+  What's left of `cost` once the untapped creatures (and artifacts, for improvise) that make
+  no mana (so nothing is counted twice) have paid what they could, an estimate for checking
+  it can be paid; with `no_mana?`, every one of them does.
+  """
+  def convoked(s, p, cost, no_mana?, kinds \\ [:convoke]) do
+    sources = if no_mana?, do: [], else: for({id, _, _} <- Mana.sources(s, p), do: id)
+
+    s
+    |> convokers(p, kinds)
+    |> Enum.reject(&(&1.id in sources))
+    |> Enum.reduce(cost, fn o, cost ->
+      case convoke_ways(s, cost, o, kinds) do
+        [{_, left} | _] -> left
+        [] -> cost
+      end
+    end)
   end
 
   # 702.51a: tapping the creature pays `symbol`.
   defp convoke(%State{pending: {:casting, p, id, [], cost}} = s, creature, symbol) do
     o = State.permanent(s, creature)
-    {^symbol, left} = List.keyfind(convoke_ways(s, cost, o, spell(s, id).card), symbol, 0)
+
+    {^symbol, left} =
+      List.keyfind(
+        convoke_ways(s, cost, o, tap_kinds(spell(s, id), spell(s, id).card)),
+        symbol,
+        0
+      )
 
     s
     |> State.update_permanent(creature, &%{&1 | tapped: true})
@@ -1238,24 +1253,32 @@ defmodule Doppelgang.Casting do
     |> continue(p, id, [], left)
   end
 
-  defp tap_helps?(card), do: :convoke in card.keywords or :improvise in card.keywords
+  # What may be tapped to pay: for a spell its convoke and improvise (702.51, 702.126); for an
+  # ability, convoke if it says so ("For each mana in this ability's activation cost, you may
+  # tap an untapped creature you control rather than pay that mana").
+  defp tap_kinds(%Object{ability: nil}, card), do: card_tap_kinds(card)
+
+  defp tap_kinds(%Object{ability: ability}, _card),
+    do: if(Map.get(ability, :convoke, false), do: [:convoke], else: [])
+
+  defp card_tap_kinds(card), do: Enum.filter([:convoke, :improvise], &(&1 in card.keywords))
 
   # 702.51a, 702.126a: untapped creatures `p` controls, which convoke may tap (summoning sick
   # or not), and untapped artifacts, which improvise may.
-  defp convokers(s, p, card) do
+  defp convokers(s, p, kinds) do
     for o <- s.battlefield,
         o.controller == p,
         not o.tapped,
-        convoke_kind(s, o, card) != nil,
+        convoke_kind(s, o, kinds) != nil,
         do: o
   end
 
-  defp convoke_kind(s, o, card) do
+  defp convoke_kind(s, o, kinds) do
     types = Characteristics.types(s, o)
 
     cond do
-      :convoke in card.keywords and :creature in types -> :convoke
-      :improvise in card.keywords and :artifact in types -> :improvise
+      :convoke in kinds and :creature in types -> :convoke
+      :improvise in kinds and :artifact in types -> :improvise
       true -> nil
     end
   end
@@ -1265,9 +1288,9 @@ defmodule Doppelgang.Casting do
   # {1}. Each way, as `{symbol, cost_left}`. Paying a coloured symbol is never worse than
   # paying {1} (whatever pays the coloured one pays generic), so {1} is offered only when it
   # can pay nothing coloured.
-  defp convoke_ways(s, cost, o, card) do
+  defp convoke_ways(s, cost, o, kinds) do
     colours =
-      if :convoke in card.keywords and Characteristics.creature?(s, o),
+      if :convoke in kinds and Characteristics.creature?(s, o),
         do: Characteristics.colours(s, o),
         else: []
 
@@ -2005,7 +2028,14 @@ defmodule Doppelgang.Casting do
   end
 
   def apply(%State{pending: {:casting, _, id, [], cost}} = s, {:convoke, creature}) do
-    [{symbol, _}] = convoke_ways(s, cost, State.permanent(s, creature), spell(s, id).card)
+    [{symbol, _}] =
+      convoke_ways(
+        s,
+        cost,
+        State.permanent(s, creature),
+        tap_kinds(spell(s, id), spell(s, id).card)
+      )
+
     convoke(s, creature, symbol)
   end
 

@@ -2821,7 +2821,13 @@ defmodule Doppelgang.Oracle do
 
   # "Gets +1/+1 and has "{3}, {T}: ..."": what it gets, and the ability it gains.
   defp static_gets(text) do
-    case Regex.run(~r/^(gets [^"]+?) and has ("[^"]+")$/, text) do
+    case Regex.run(~r/^(gets [^"]+?|can't [^"]+?) and has ("[^"]+")$/, text) do
+      [_, "can't " <> _ = restriction, quoted] ->
+        Map.merge(
+          %{power: 0, toughness: 0, keywords: restrictions(restriction)},
+          Map.take(static_gets("has " <> quoted), [:abilities, :triggers])
+        )
+
       [_, gets, quoted] ->
         Map.merge(
           static_gets(gets),
@@ -3081,6 +3087,10 @@ defmodule Doppelgang.Oracle do
 
       "can't attack" ->
         [:cant_attack]
+
+      # 506.3: a planeswalker no creature may attack.
+      "can't be attacked" ->
+        [:cant_be_attacked]
 
       # 509.1c: a requirement on the defending player's blocks.
       "must be blocked if able" ->
@@ -3402,7 +3412,7 @@ defmodule Doppelgang.Oracle do
 
     match =
       Regex.run(
-        ~r/^(?!.* until end of turn)(.+?) ((?:gets|get|has|have|can block|loses|lose|aren't put|isn't put|doesn't untap|don't untap|assigns) .+?|is an? .+? and loses all other card types(?: and abilities)?|can't be blocked(?: except by three or more creatures)?)(?: as long as (.+))?\.$/,
+        ~r/^(?!.* until end of turn)(.+?) ((?:gets|get|has|have|can block|loses|lose|aren't put|isn't put|doesn't untap|don't untap|assigns) .+?|can't be attacked and has .+?|is an? .+? and loses all other card types(?: and abilities)?|can't be blocked(?: except by three or more creatures)?)(?: as long as (.+))?\.$/,
         rest
       )
 
@@ -3793,8 +3803,20 @@ defmodule Doppelgang.Oracle do
         nil -> {text, nil}
       end
 
+    # 702.51a: "For each mana in this ability's activation cost, you may tap an untapped
+    # creature you control rather than pay that mana": convoke for the ability's cost.
+    {text, convoke?} =
+      case Regex.run(
+             ~r/^(.+?)\s*For each mana in this ability's activation cost, you may tap an untapped creature you control rather than pay that mana\.$/,
+             text
+           ) do
+        [_, text] -> {text, true}
+        nil -> {text, false}
+      end
+
     ctx = effect(text)
     ability = %{kind: :activated, cost: cost, targets: ctx.targets, effects: ctx.effects}
+    ability = if convoke?, do: Map.put(ability, :convoke, true), else: ability
     ability = if sorcery?, do: Map.put(ability, :sorcery, true), else: ability
     ability = if step, do: Map.put(ability, :step, step), else: ability
     ability = if x_colour, do: Map.put(ability, :x_colour, x_colour), else: ability
@@ -4396,6 +4418,19 @@ defmodule Doppelgang.Oracle do
 
   defp sentences([<<"any opponent may ", _::binary>> | _] = all, ctx),
     do: sentences_optional(all, ctx)
+
+  # "That creature's controller may have ~ deal 1 damage to it": the controller of the target
+  # chooses (`{:may, {:controller_of, target}, action, then, otherwise}`).
+  defp sentences(["that creature's controller may have " <> action | rest], %{it: i} = ctx)
+       when is_integer(i) do
+    done =
+      sentences_plain([String.replace(action, "~ deal ", "~ deals ")], %{ctx | effects: []})
+
+    sentences(rest, %{
+      done
+      | effects: ctx.effects ++ [{:may, {:controller_of, i}, done.effects, [], []}]
+    })
+  end
 
   defp sentences([<<"that creature's controller may ", _::binary>> | _] = all, ctx),
     do: sentences_optional(all, ctx)
@@ -5602,7 +5637,10 @@ defmodule Doppelgang.Oracle do
 
   # "Its controller may search their library ..." after a target: the controller of that
   # target does it (as it last existed), not the ability's controller.
-  defp optional(%Optional{who: :subject_controller, action: {:effect, text}} = optional, ctx)
+  defp optional(
+         %Optional{who: :subject_controller, action: {:effect, "search " <> _ = text}} = optional,
+         ctx
+       )
        when is_integer(ctx.it) do
     text = String.replace(text, "their library", "your library")
     text = if optional.then, do: text <> ", then " <> optional.then, else: text
@@ -6511,6 +6549,11 @@ defmodule Doppelgang.Oracle do
            text
          )) && ctx.chose ->
         emit(ctx, {:add_mana, mana_cost(Enum.at(match, 1)) |> Enum.frequencies(), :x})
+
+      # 106.4: "Add ten mana of any one color", of the colour its controller chooses.
+      match = Regex.run(~r/^add (#{@number}|an?) mana of any one colou?r$/, text) ->
+        n = if Enum.at(match, 1) in ["a", "an"], do: 1, else: number(Enum.at(match, 1))
+        emit(ctx, {:choose_quality, ~w(W U B R G)a, {:add_mana_of, :chosen, n}})
 
       # 701.53a: incubate N, creating an Incubator token with N +1/+1 counters on it.
       match = Regex.run(~r/^incubate (\d+)$/, text) ->

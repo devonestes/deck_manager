@@ -294,4 +294,92 @@ defmodule Doppelgang.OrnithoptersW1dTest do
       true -> s |> act!(:pass) |> settle()
     end
   end
+
+  test "Heirloom Epic draws, with creatures tapped to pay for its mana" do
+    {s, first, _} = ready()
+    {epic, s} = put(s, first, "Heirloom Epic")
+
+    {s, ids} =
+      Enum.reduce(1..3, {s, []}, fn _, {s, ids} ->
+        {id, s} = put(s, first, "Grizzly Bears")
+        {s, [id | ids]}
+      end)
+
+    _ = ids
+    s = lands(s, first, "Plains", 1)
+    hand = length(State.hand(s, first))
+    s = act!(s, {:activate, epic, 0})
+
+    s =
+      Enum.reduce(1..3, s, fn _, s ->
+        act!(s, Enum.find(options(s), &match?({:convoke, _}, &1)))
+      end)
+
+    s = s |> pay() |> resolve()
+    assert length(State.hand(s, first)) == hand + 1
+    assert Enum.count(s.battlefield, &(&1.card.name == "Grizzly Bears" and &1.tapped)) == 3
+  end
+
+  test "Heirloom Epic can't be activated without enough lands and creatures" do
+    {s, first, _} = ready()
+    {epic, s} = put(s, first, "Heirloom Epic")
+    {_a, s} = put(s, first, "Grizzly Bears")
+    s = lands(s, first, "Plains", 2)
+    refute Enum.any?(options(s), &match?({:activate, ^epic, 0}, &1))
+  end
+
+  test "Requiem Monolith lets the creature's controller have it deal 1 damage, drawing and losing life" do
+    {s, first, _} = ready()
+    {monolith, s} = put(s, first, "Requiem Monolith")
+    {bears, s} = put(s, first, "Grizzly Bears")
+    hand = length(State.hand(s, first))
+    life = life(s, first)
+    s = act!(s, {:activate, monolith, 0}) |> act!({:target, {:permanent, bears}}) |> resolve()
+    assert %{kind: :may} = Map.take(decision(s), [:kind])
+    s = act!(s, :yes)
+    s = settle(s)
+    assert length(State.hand(s, first)) == hand + 1
+    assert life(s, first) == life - 1
+  end
+
+  test "Requiem Monolith's damage may be declined" do
+    {s, first, _} = ready()
+    {monolith, s} = put(s, first, "Requiem Monolith")
+    {bears, s} = put(s, first, "Grizzly Bears")
+    hand = length(State.hand(s, first))
+    s = act!(s, {:activate, monolith, 0}) |> act!({:target, {:permanent, bears}}) |> resolve()
+    s = act!(s, :no) |> settle()
+    assert length(State.hand(s, first)) == hand
+  end
+
+  test "The Aetherspark attaches with +1, gains loyalty from its creature's combat damage, and can't be attacked" do
+    {s, first, second} = start()
+    {bears, s} = put(s, first, "Grizzly Bears")
+    {spark, s} = put(s, first, "The Aetherspark", counters: %{loyalty: 6})
+    s = pass_until(s, at(1, :main1))
+    assert Doppelgang.Combat.planeswalkers(s, first) == [spark]
+    s = act!(s, {:activate, spark, 0}) |> act!({:target, {:permanent, bears}}) |> resolve()
+    assert State.permanent(s, spark).attached_to == bears
+    assert State.permanent(s, spark).counters.loyalty == 7
+    assert State.permanent(s, bears).counters.p1p1 == 1
+    assert Doppelgang.Combat.planeswalkers(s, first) == []
+    s = to_attacks(s)
+    life = life(s, second)
+    s = attack(s, [bears]) |> finish_combat() |> settle()
+    assert life(s, second) == life - 3
+    assert State.permanent(s, spark).counters.loyalty == 10
+  end
+
+  test "The Aetherspark draws two with -5 and adds ten mana of one colour with -10" do
+    {s, first, _} = ready()
+    {spark, s} = put(s, first, "The Aetherspark", counters: %{loyalty: 12})
+    hand = length(State.hand(s, first))
+    s = act!(s, {:activate, spark, 1}) |> resolve()
+    assert length(State.hand(s, first)) == hand + 2
+    s = State.update_permanent(s, spark, &%{&1 | counters: %{loyalty: 12}})
+    s = %{s | activated: []}
+    s = act!(s, {:activate, spark, 2}) |> resolve()
+    s = act!(s, {:choose, :R})
+    assert State.player(s, first).mana == %{R: 10}
+  end
 end
