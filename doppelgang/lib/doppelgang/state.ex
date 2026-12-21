@@ -407,6 +407,9 @@ defmodule Doppelgang.State do
         paid: if(resolves?, do: object.paid, else: %{}),
         spent: if(resolves?, do: object.spent, else: %{}),
         cast: resolves? and not object.copy,
+        # 707.10b: a copy of a permanent spell becomes a token as it resolves.
+        token: object.token or (resolves? and object.copy),
+        copy: object.copy and not resolves?,
         unearthed: false,
         x: if(resolves?, do: object.x),
         cast_with: if(resolves?, do: object.cast_with),
