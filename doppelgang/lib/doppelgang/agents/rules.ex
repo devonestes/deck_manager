@@ -608,15 +608,7 @@ defmodule Doppelgang.Agents.Rules do
       )
 
     options = held_back(view, options, config)
-
-    case Tactics.priority(view, options, config) do
-      nil ->
-        rules = if Learn.on?(config, :priority), do: %{config | consider: false}, else: config
-        Learn.priority(view, options, rules_priority(view, options, rules), config)
-
-      choice ->
-        choice
-    end
+    survive(view, options, config, 3)
   end
 
   defp decide(
@@ -949,6 +941,40 @@ defmodule Doppelgang.Agents.Rules do
   end
 
   defp trim_attack(_view, plan, _config), do: plan
+
+  # What it would do with `options`, unless resolving that spell or ability (with the
+  # triggers it sets off on either side) ends the game against it: then the next best, up to
+  # `tries` times, and passing if all of them lose.
+  defp survive(view, options, config, tries) do
+    choice =
+      case Tactics.priority(view, options, config) do
+        nil ->
+          rules = if Learn.on?(config, :priority), do: %{config | consider: false}, else: config
+          Learn.priority(view, options, rules_priority(view, options, rules), config)
+
+        choice ->
+          choice
+      end
+
+    cond do
+      tries == 0 ->
+        :pass
+
+      not Tactics.on?(config, :resolve) or not resolves_now?(choice) ->
+        choice
+
+      Consider.self_lethal?(view, choice, config) ->
+        survive(view, List.delete(options, choice), config, tries - 1)
+
+      true ->
+        choice
+    end
+  end
+
+  defp resolves_now?({:cast, _}), do: true
+  defp resolves_now?({:cast_with, _, _}), do: true
+  defp resolves_now?({:activate, _, _}), do: true
+  defp resolves_now?(_), do: false
 
   defp priority(view, options, config) do
     options = Plan.filter(view, options, config)
