@@ -284,6 +284,20 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # 310.11b: a Siege's intrinsic ability, written as the rules do.
+  defp siege_defeat(lines, %{subtypes: subtypes}, name) do
+    if :siege in subtypes,
+      do:
+        lines ++
+          [
+            normalise(
+              "When the last defense counter is removed from this permanent, exile it. If you do, you may cast it transformed without paying its mana cost.",
+              name
+            )
+          ],
+      else: lines
+  end
+
   defp colours_of(mana_cost) do
     for symbol <- mana_cost,
         colour <- if(is_tuple(symbol), do: Tuple.to_list(symbol), else: [symbol]),
@@ -328,6 +342,7 @@ defmodule Doppelgang.Oracle do
         lines
         |> Enum.map(&normalise(&1, name))
         |> Enum.reject(&(&1 == ""))
+        |> siege_defeat(card, name)
         |> modal_abilities()
         |> level_striations()
         |> class_levels()
@@ -354,6 +369,10 @@ defmodule Doppelgang.Oracle do
         case card do
           %{loyalty: n} ->
             Map.update(card, :enters_with, %{loyalty: n}, &Map.put(&1, :loyalty, n))
+
+          # 310.4b: a battle enters with its printed defense in defense counters.
+          %{defense: n} ->
+            Map.update(card, :enters_with, %{defense: n}, &Map.put(&1, :defense, n))
 
           _ ->
             card
@@ -515,7 +534,7 @@ defmodule Doppelgang.Oracle do
     |> String.replace(name, "~")
     |> String.replace(shortened_name(name), "~")
     |> String.replace(
-      ~r/\b[Tt]his (creature|artifact|enchantment|land|spell|card|token|permanent|Aura|Equipment|Vehicle|Spacecraft|Saga|planeswalker)\b/,
+      ~r/\b[Tt]his (creature|artifact|enchantment|land|spell|card|token|permanent|Aura|Equipment|Vehicle|Spacecraft|Saga|Siege|planeswalker|battle)\b/,
       "~"
     )
     |> String.trim()
@@ -596,10 +615,19 @@ defmodule Doppelgang.Oracle do
 
     # 209.1: a planeswalker's printed loyalty, after its subtypes as a creature's power and
     # toughness are ("Legendary Planeswalker — Vraska 4"); a token's may have none.
+    # 310.4: a battle's printed defense ("Battle — Siege 4") likewise.
     {sub, loyalty} =
-      case String.contains?(main, "Planeswalker") && Regex.run(~r/^(.*?) ?(\d+)$/, sub) do
-        [_, sub, n] -> {sub, %{loyalty: String.to_integer(n)}}
-        _ -> {sub, %{}}
+      cond do
+        String.contains?(main, "Planeswalker") && Regex.run(~r/^(.*?) ?(\d+)$/, sub) ->
+          [_, sub, n] = Regex.run(~r/^(.*?) ?(\d+)$/, sub)
+          {sub, %{loyalty: String.to_integer(n)}}
+
+        String.contains?(main, "Battle") && Regex.run(~r/^(.*?) ?(\d+)$/, sub) ->
+          [_, sub, n] = Regex.run(~r/^(.*?) ?(\d+)$/, sub)
+          {sub, %{defense: String.to_integer(n)}}
+
+        true ->
+          {sub, %{}}
       end
 
     {supertypes, types} = main |> words() |> Enum.split_with(&Map.has_key?(@supertypes, &1))
@@ -4324,6 +4352,21 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # "Exile it. If you do, you may cast it ...": what follows only if it was exiled, and "it"
+  # is then the card exiled.
+  defp sentences(["exile " <> _ = exile, "if you do, " <> then | rest], ctx) do
+    first = sentences([exile], %{ctx | effects: []})
+
+    case first.effects do
+      [{:exile, _}] = action ->
+        inner = sentences([then], %{first | effects: [], it: :exiled})
+        sentences(rest, %{inner | effects: ctx.effects ++ [{:must, action, inner.effects}]})
+
+      _ ->
+        throw({:unsupported, exile})
+    end
+  end
+
   # "~ deals 3 damage instead if [condition]" (void, an ability word, 207.2c), as for kicked
   # effects above.
   defp sentences([sentence | rest], ctx)
@@ -4345,12 +4388,28 @@ defmodule Doppelgang.Oracle do
     sentences(rest, emit(ctx, {:graveyard_adventure, ctx.it}))
   end
 
+  @exiled_card_terms ~r/^(for as long as that card remains exiled, |a spell cast this way costs )/
+
   # Duress: "You choose a noncreature, nonland card from it. That player discards that card."
   # Salt Vampire: "You may choose a nonland card from it. If you do, that player exiles that
   # card, then draws a card." Biting-Palm Ninja: "... Exile that card." The card chosen from the hand just revealed or looked at, and
   # what that player does with it: `{:choose_from_hand, player, kind, :discard | :exile}`.
   defp sentences(["you " <> choose = sentence, follow | rest], ctx)
-       when binary_part(choose, 0, 6) in ["choose", "may ch"] do
+       when binary_part(choose, 0, 6) in ["choose", "may ch"] or
+              (binary_part(choose, 0, 6) in ["exile ", "may ex"] and byte_size(choose) > 12 and
+                 binary_part(choose, byte_size(choose) - 12, 12) == "card from it") do
+    # "You may exile a nonland card from it" says the same as choosing it and its player
+    # exiling it.
+    {choose, follow, rest} =
+      case Regex.run(~r/^(may )?exile (an? .+ card from it)$/, choose) do
+        [_, may, what] ->
+          then = if may == "", do: "", else: "if you do, "
+          {"#{may}choose #{what}", then <> "that player exiles that card", [follow | rest]}
+
+        nil ->
+          {choose, follow, rest}
+      end
+
     with [_, may, kinds | limit] <-
            Regex.run(
              ~r/^(may )?choose an? ((?:non\w+(?:, )?)+) card from it(?: with mana value (\d+) or less)?$/,
@@ -4373,7 +4432,14 @@ defmodule Doppelgang.Oracle do
 
       action = if verb == "discards", do: :discard, else: :exile
       choice = {:choose_from_hand, ctx.player, kind, action}
-      inner = sentences(Enum.map(then, &("that player " <> &1)), %{ctx | effects: []})
+      # What the card exiled may be done with is part of what the player chose to do.
+      {absorbed, rest} =
+        if may == "",
+          do: {[], rest},
+          else: Enum.split_while(rest, &Regex.match?(@exiled_card_terms, &1))
+
+      inner =
+        sentences(Enum.map(then, &("that player " <> &1)) ++ absorbed, %{ctx | effects: []})
 
       ctx =
         if may == "",
@@ -4452,6 +4518,23 @@ defmodule Doppelgang.Oracle do
   # that spell" (609.4b), "for as long as that card remains exiled, its owner may cast it".
   # Not an optional action: `{:may_play_exiled, n, until, what, pay, who}`, for the last `n`
   # cards exiled, `pay` `:any_type` or `:mana_cost`, `who` `:you` or `:owner`.
+  # "A spell cast this way costs {2} more to cast": the permission just given.
+  defp sentences(["a spell cast this way costs " <> cost | rest], ctx) do
+    with [_, n] <- Regex.run(~r/^\{(\d+)\} more to cast$/, cost),
+         {:may_play_exiled, count, until, what, :mana_cost, who} <- List.last(ctx.effects) do
+      effects =
+        List.replace_at(
+          ctx.effects,
+          -1,
+          {:may_play_exiled, count, until, what, {:more, String.to_integer(n)}, who}
+        )
+
+      sentences(rest, %{ctx | effects: effects})
+    else
+      _ -> throw({:unsupported, "a spell cast this way costs " <> cost})
+    end
+  end
+
   defp sentences([permission | rest], ctx)
        when binary_part(permission, 0, 6) in ["you ma", "until ", "during", "for as"] do
     trailing_permission =
@@ -5954,16 +6037,24 @@ defmodule Doppelgang.Oracle do
       # any type can be spent to cast that spell" (609.4b). `{:cast_card, which, pay}`.
       match =
           Regex.run(
-            ~r/^cast (it|target .+?)(?: (without paying its mana cost)|, and (mana of any type) can be spent to cast that spell)?$/,
+            ~r/^cast (it|target .+?)( transformed)?(?: (without paying its mana cost)|, and (mana of any type) can be spent to cast that spell)?$/,
             text
           ) ->
-        [_, what | how] = match
+        [_, what, transformed | how] = match
 
         pay =
           case how do
             [] -> :mana_cost
             ["without paying its mana cost"] -> :free
             ["", "mana of any type"] -> :any_type
+          end
+
+        # 701.28, 712.14a: a double-faced card cast transformed is its back face as a spell.
+        pay =
+          case {transformed, pay} do
+            {"", pay} -> pay
+            {_, :free} -> :free_transformed
+            _ -> throw({:unsupported, text})
           end
 
         {which, ctx} = object(what, ctx)

@@ -541,6 +541,13 @@ defmodule Doppelgang.Casting do
           costs(card, method)
       end
 
+    # 601.2f: a permission's increase ("costs {2} more to cast") comes before reductions.
+    costs =
+      case {pay, costs} do
+        {{:more, n}, {mana, other}} -> {Mana.add_generic(mana, n), other}
+        _ -> costs
+      end
+
     {mana, costs} = reduced(s, p, card, costs, from)
     if pay == :any_type, do: {Mana.any_type(mana), costs}, else: {mana, costs}
   end
@@ -1627,6 +1634,13 @@ defmodule Doppelgang.Casting do
     spell =
       case {method, spell.card.spell_face} do
         {kind, {kind, name}} -> %{spell | card: Card.get(name)}
+        _ -> spell
+      end
+
+    # 712.14a: a card cast transformed (`Object.pay`) is its back face as a spell.
+    spell =
+      case {object.pay, spell.card.back} do
+        {:free_transformed, back} when back != nil -> %{spell | card: Card.get_any(back)}
         _ -> spell
       end
 

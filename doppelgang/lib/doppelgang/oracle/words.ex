@@ -69,20 +69,19 @@ defmodule Doppelgang.Oracle.Words do
 
   # Kinds of card a target or search can ask for: card types (205.2a) the engine has.
   @types Map.new(
-           ~w(land creature artifact enchantment instant sorcery planeswalker)a,
+           ~w(land creature artifact enchantment instant sorcery planeswalker battle)a,
            &{Atom.to_string(&1), &1}
          )
 
-  # Card types as words in rules text: the engine's, and those printed on cards it reads
-  # only to leave out (there are no battles yet).
-  @type_words Map.merge(@types, %{"battle" => :battle})
+  # Card types as words in rules text.
+  @type_words @types
 
   # Subtypes are every one printed on a card (`Doppelgang.Oracle.Vocabulary`), as most
   # don't change the rules (205.3m: creature types, land types other than the basic ones,
   # planeswalker types): a card with a new one reads without adding it here. Those that do
   # have rules of their own are read only once the engine has them: these it hasn't.
   @unsupported_subtypes ~w(attraction contraption fortification case room role
-                           background siege)a
+                           background)a
 
   @vocabulary for {word, atom, plural, kind} <- Doppelgang.Oracle.Vocabulary.subtypes(),
                   atom not in @unsupported_subtypes,
@@ -108,7 +107,7 @@ defmodule Doppelgang.Oracle.Words do
   # counter's kind is only a name (122.1) unless a rule says what it does. Those with rules
   # (122.1b-h: keyword counters, shield, stun, finality; player counters; defense, time)
   # are read only once the engine has them: these it hasn't.
-  @unsupported_counters ~w(defense shield finality time poison rad energy experience ticket
+  @unsupported_counters ~w(shield finality time poison rad energy experience ticket
                            flying first_strike double_strike deathtouch decayed exalted haste
                            hexproof indestructible lifelink menace reach shadow trample
                            vigilance)a

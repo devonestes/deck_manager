@@ -327,6 +327,15 @@ defmodule Doppelgang.State do
         do: o
   end
 
+  # 712.14a: a transforming double-faced card cast transformed (its back face on the stack)
+  # enters the battlefield with that face up.
+  defp transformed_spell(%{card: %{whole: whole} = card}, :stack, :battlefield)
+       when whole != nil do
+    if Card.get(whole).back == card.name, do: card
+  end
+
+  defp transformed_spell(_object, _from, _to), do: nil
+
   def update_spell(s, id, fun),
     do: %{s | stack: Enum.map(s.stack, &if(&1.id == id, do: fun.(&1), else: &1))}
 
@@ -347,6 +356,7 @@ defmodule Doppelgang.State do
   def move(%__MODULE__{} = s, p, from, id, to, position, face) do
     {object, s} = take(s, p, from, id)
     {object, others} = unmerge(object)
+    face = face || transformed_spell(object, from, to)
     # 614.1a: "if ~ would be put into a graveyard from anywhere, reveal it and shuffle it
     # into its owner's library instead".
     shuffled? = redirected_zone(object.card, to) != to
@@ -390,6 +400,7 @@ defmodule Doppelgang.State do
         summoning_sick: to == :battlefield,
         echo: to == :battlefield and object.card.echo != nil,
         entered: if(to == :battlefield, do: s.turn),
+        protector: if(to == :battlefield and :battle in card.types, do: next_player(s, p)),
         moved: s.turn,
         moved_from: from,
         kicked: resolves? and object.kicked,

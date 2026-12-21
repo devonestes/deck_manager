@@ -764,6 +764,10 @@ defmodule Doppelgang.Oracle.Object do
        ]),
        do: {:entered_this_turn, rest}
 
+  # "Each creature that attacked this turn": declared as an attacker, still attacking or not.
+  defp qualifier([{:word, "that"}, {:word, "attacked"}, {:word, "this"}, {:word, "turn"} | rest]),
+    do: {:attacked_this_turn, rest}
+
   # The cards an instruction just before put into a graveyard (milled), as they are now.
   defp qualifier([{:word, "from"}, {:word, "among"}, {:word, "them"} | rest]),
     do: {:from_among, rest}

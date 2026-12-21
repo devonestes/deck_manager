@@ -619,6 +619,7 @@ defmodule Doppelgang.Triggers do
       damage?(Map.get(opts, :damage), Map.get(info, :combat)) and
       (not Map.get(opts, :untapped, false) or Map.get(info, :untapped, false)) and
       Map.get(opts, :counter) in [nil, Map.get(info, :counter)] and
+      (not Map.get(opts, :last, false) or Map.get(info, :last, false)) and
       attacks_with?(s, Map.get(opts, :with), info, l) and
       (Map.get(opts, :at) != :attached or Map.get(info, :attacked) == l.attached_to) and
       (not Map.get(opts, :alone, false) or length(Map.get(info, :attackers, [])) == 1) and
@@ -969,6 +970,22 @@ defmodule Doppelgang.Triggers do
     case State.permanent(s, id) do
       nil -> []
       o -> [occurrence([:counters_put], o, %{counter: kind, by: by, amount: n})]
+    end
+  end
+
+  # "When the last defense counter is removed from ~": the counters left are the permanent's now.
+  defp occurrences(s, {:remove_counters, id, kind, n}) when n > 0 do
+    case State.permanent(s, id) do
+      nil ->
+        []
+
+      o ->
+        [
+          occurrence([:counters_removed], o, %{
+            counter: kind,
+            last: Map.get(o.counters, kind, 0) == 0
+          })
+        ]
     end
   end
 

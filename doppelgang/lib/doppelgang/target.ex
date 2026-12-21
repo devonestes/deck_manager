@@ -66,7 +66,8 @@ defmodule Doppelgang.Target do
     * `:other_than_token`: not the token created just before ("exile all other
       Nightmare tokens"); `:put_there_this_turn`: a card put into that zone
       this turn (`{:put_there_this_turn, :battlefield}`, from the battlefield)
-    * `:attacking_or_blocking`, `:attacking`, `:blocking`
+    * `:attacking_or_blocking`, `:attacking`, `:blocking`; `:attacked_this_turn`: was declared
+      as an attacker this turn
     * `:entered_this_turn`: a permanent that entered the battlefield this turn
     * `:tapped`, `:untapped`
     * `{:or, filters}`: any of the filters ("creature or Vehicle")
@@ -665,6 +666,15 @@ defmodule Doppelgang.Target do
   defp holds?(game, o, :attacking, _caster, _source), do: o.id in game.attackers
 
   defp holds?(game, o, :entered_this_turn, _caster, _source), do: o.entered == game.turn
+
+  defp holds?(game, o, :attacked_this_turn, _caster, _source) do
+    game
+    |> Doppelgang.State.this_turn()
+    |> Enum.any?(fn
+      {:attack, _p, attackers} -> Enum.any?(attackers, &(elem(&1, 0) == o.id))
+      _ -> false
+    end)
+  end
 
   defp holds?(game, o, :blocking, _caster, _source),
     do: Enum.any?(game.blocks, fn {b, _} -> b == o.id end)

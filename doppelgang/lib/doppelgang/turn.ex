@@ -377,6 +377,7 @@ defmodule Doppelgang.Turn do
 
     with {[], s} <- destroy_creatures(s),
          {[], s} <- zero_loyalty(s),
+         {[], s} <- zero_defense(s),
          {[], s} <- detach(s),
          {[], s} <- finish_sagas(s) do
       s |> remove_tokens() |> annihilate_counters() |> speed() |> ascend() |> check_players()
@@ -411,6 +412,21 @@ defmodule Doppelgang.Turn do
           Map.get(o.counters, :loyalty, 0) == 0,
           :planeswalker in Characteristics.types(s, o),
           not Characteristics.has?(s, o, :zero_loyalty_stays),
+          do: o
+
+    {gone, Enum.reduce(gone, s, &(&2 |> State.leave_battlefield(&1, :graveyard) |> elem(1)))}
+  end
+
+  # 704.5v: a battle with 0 defense that isn't the source of an ability that has triggered but
+  # not yet left the stack (a Siege's, 310.11b) goes to its owner's graveyard.
+  defp zero_defense(s) do
+    gone =
+      for o <- s.battlefield,
+          :battle in o.card.types,
+          Map.get(o.counters, :defense, 0) == 0,
+          :battle in Characteristics.types(s, o),
+          s.event_count == s.trigger_mark and s.triggered == [],
+          not Enum.any?(s.stack, &(&1.ability != nil and &1.ability.source == o.id)),
           do: o
 
     {gone, Enum.reduce(gone, s, &(&2 |> State.leave_battlefield(&1, :graveyard) |> elem(1)))}
