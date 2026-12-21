@@ -1673,6 +1673,12 @@ defmodule Doppelgang.Resolution do
 
         i when is_integer(i) ->
           with {:player, q} <- Enum.at(spell.targets, i), do: q, else: (_ -> nil)
+
+        # The controller of a target (as it last existed, 400.7), "that creature's controller".
+        {:controller_of, i} ->
+          with {:permanent, id} <- Enum.at(spell.targets, i),
+               do: controller_of(s, id),
+               else: (_ -> nil)
       end
 
     # What it costs is worked out now ("pay an amount of {E} equal to its mana value").

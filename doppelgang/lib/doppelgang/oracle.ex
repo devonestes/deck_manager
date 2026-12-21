@@ -4458,6 +4458,19 @@ defmodule Doppelgang.Oracle do
     })
   end
 
+  # "That creature's controller may have ~ deal 1 damage to it": the controller of the target
+  # chooses (`{:may, {:controller_of, target}, action, then, otherwise}`).
+  defp sentences(["that creature's controller may have " <> action | rest], %{it: i} = ctx)
+       when is_integer(i) do
+    done =
+      sentences_plain([String.replace(action, "~ deal ", "~ deals ")], %{ctx | effects: []})
+
+    sentences(rest, %{
+      done
+      | effects: ctx.effects ++ [{:may, {:controller_of, i}, done.effects, [], []}]
+    })
+  end
+
   # "That player may draw an additional card. If they do, ...": the player the ability is
   # about chooses, and acts.
   defp sentences(["that player may " <> action | rest], %{player: who} = ctx)

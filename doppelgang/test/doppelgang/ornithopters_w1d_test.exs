@@ -327,4 +327,28 @@ defmodule Doppelgang.OrnithoptersW1dTest do
     s = lands(s, first, "Plains", 2)
     refute Enum.any?(options(s), &match?({:activate, ^epic, 0}, &1))
   end
+
+  test "Requiem Monolith lets the creature's controller have it deal 1 damage, drawing and losing life" do
+    {s, first, _} = ready()
+    {monolith, s} = put(s, first, "Requiem Monolith")
+    {bears, s} = put(s, first, "Grizzly Bears")
+    hand = length(State.hand(s, first))
+    life = life(s, first)
+    s = act!(s, {:activate, monolith, 0}) |> act!({:target, {:permanent, bears}}) |> resolve()
+    assert %{kind: :may} = Map.take(decision(s), [:kind])
+    s = act!(s, :yes)
+    s = settle(s)
+    assert length(State.hand(s, first)) == hand + 1
+    assert life(s, first) == life - 1
+  end
+
+  test "Requiem Monolith's damage may be declined" do
+    {s, first, _} = ready()
+    {monolith, s} = put(s, first, "Requiem Monolith")
+    {bears, s} = put(s, first, "Grizzly Bears")
+    hand = length(State.hand(s, first))
+    s = act!(s, {:activate, monolith, 0}) |> act!({:target, {:permanent, bears}}) |> resolve()
+    s = act!(s, :no) |> settle()
+    assert length(State.hand(s, first)) == hand
+  end
 end
