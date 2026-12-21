@@ -34,6 +34,10 @@ defmodule Doppelgang.Agents.Tactics do
       second main phase or the end of their turn.
     * `:flash`: a creature with flash is not cast in our own turn: it waits for the end of
       their turn, or ambushes an attacker it would kill and survive.
+    * `:evoke`: a creature whose enters trigger kills creatures (divided or single damage,
+      destroy, exile) is cast for an alternative cost that gives up cards (evoke) when
+      what the trigger kills is worth `evoke_margin:` (default 1.0) times more than the card
+      it exiles and the creature it sacrifices (half of it counted, it could be cast later).
     * `:hold`: an instant that removes a creature (destroy, exile, -X/-X) is held back outside
       combat unless its best target is worth `hold:` (default 3.0); in combat, a -X/-X goes on
       the creature in a block whose shrinking changes the fight most (`fight_gain:`).
@@ -74,6 +78,7 @@ defmodule Doppelgang.Agents.Tactics do
     :sink,
     :targets,
     :flash,
+    :evoke,
     :hold,
     :bluff,
     :thrown,
@@ -91,6 +96,7 @@ defmodule Doppelgang.Agents.Tactics do
     :modes,
     :unblockable,
     :flash,
+    :evoke,
     :hold,
     :bluff,
     :thrown,
@@ -171,7 +177,8 @@ defmodule Doppelgang.Agents.Tactics do
     if config.tactics in [[], nil] or Enum.any?(options, &match?({:play_land, _}, &1)) do
       nil
     else
-      ambush(view, options, config) || fight(view, options, config) ||
+      ambush(view, options, config) || evoke(view, options, config) ||
+        fight(view, options, config) ||
         wipe(view, options, config) || threaten(view, options, config) ||
         alpha(view, options, config) || ramp(view, options, config) ||
         tokens(view, options, config) || unblockable(view, options, config) ||
@@ -248,6 +255,101 @@ defmodule Doppelgang.Agents.Tactics do
         not Characteristics.has?(view, a, :deathtouch) and
         not Characteristics.has?(view, a, :first_strike)
     end)
+  end
+
+  ## Evoke
+
+  # An alternative cast that exiles a card from hand and sacrifices the creature on entering,
+  # taken when its enters trigger kills more than the two cards are worth, and only when
+  # the creature could not be cast for mana now.
+  defp evoke(view, options, config) do
+    with true <- on?(config, :evoke) and view.stack == [],
+         true <- my_main?(view) or view.active != view.player,
+         true <- view.step in [:main1, :main2, :declare_attackers, :end] do
+      margin = Map.get(config, :evoke_margin, 1.0)
+
+      options
+      |> Enum.flat_map(fn
+        {:cast_with, id, :evoke} = option ->
+          object = Enum.find(view.hand, &(&1.id == id))
+
+          if object != nil and {:cast, id} not in options and
+               (my_main?(view) or :flash in object.card.keywords) do
+            gain = etb_kill_worth(view, object.card)
+            spent = pitch_worth(view, object) + 0.5 * body_worth(object.card)
+            if gain > 0 and gain >= spent * margin, do: [{gain - spent, option}], else: []
+          else
+            []
+          end
+
+        _ ->
+          []
+      end)
+      |> Enum.max_by(&elem(&1, 0), fn -> nil end)
+      |> case do
+        {_, option} -> option
+        nil -> nil
+      end
+    else
+      _ -> nil
+    end
+  end
+
+  defp my_main?(view), do: view.active == view.player and view.step in [:main1, :main2]
+
+  # The cheapest card of the right colour it could exile: the card's worth, a land's 1.
+  defp pitch_worth(view, object) do
+    others = for o <- view.hand, o.id != object.id, do: Fight.value(view, o)
+    Enum.min(others, fn -> 0.0 end)
+  end
+
+  defp body_worth(card) do
+    if card.power == nil,
+      do: 0.0,
+      else:
+        0.5 + card.power + 0.5 * (card.toughness || 0) +
+          if(:double_strike in card.keywords, do: card.power, else: 0)
+  end
+
+  # What the enters trigger of `card` kills of theirs: divided damage by value per point of
+  # toughness left, a single damage, destroy or exile on their best creature.
+  defp etb_kill_worth(view, card) do
+    theirs =
+      for o <- view.battlefield,
+          o.controller != view.player,
+          Characteristics.creature?(view, o) or :planeswalker in o.card.types,
+          do: o
+
+    card.triggers
+    |> Enum.filter(&match?(%{when: {:enters, :self, _}}, &1))
+    |> Enum.map(fn %{targets: targets, effects: effects} ->
+      divided = for {:divided, _filter, n} <- targets, do: n
+      removes = for e <- effects, elem(e, 0) in [:destroy, :exile], do: e
+
+      cond do
+        divided != [] -> divided_worth(view, theirs, hd(divided))
+        removes != [] -> theirs |> Enum.map(&Fight.value(view, &1)) |> Enum.max(fn -> 0.0 end)
+        true -> 0.0
+      end
+    end)
+    |> Enum.sum()
+  end
+
+  defp divided_worth(view, theirs, damage) do
+    theirs
+    |> Enum.map(fn o ->
+      need =
+        if Characteristics.creature?(view, o),
+          do: max(Characteristics.toughness(view, o) - o.damage, 1),
+          else: Map.get(o.counters, :loyalty, 1)
+
+      {need, Fight.value(view, o)}
+    end)
+    |> Enum.sort_by(fn {need, worth} -> -worth / need end)
+    |> Enum.reduce({damage, 0.0}, fn {need, worth}, {left, total} ->
+      if need <= left, do: {left - need, total + worth}, else: {left, total}
+    end)
+    |> elem(1)
   end
 
   ## -X/-X in a fight

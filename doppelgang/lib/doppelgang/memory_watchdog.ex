@@ -107,9 +107,10 @@ defmodule Doppelgang.MemoryWatchdog do
     |> Enum.take(3)
     |> Enum.reject(fn {_, held} -> held == 0 end)
     |> Enum.map(fn {pid, _} ->
+      # Record first, so the case is on disk before the game is reported dead.
+      CrashLog.record(:memory, nil, [], Map.put(by_pid[pid], :where, :memory_watchdog))
       for linked <- linked(pid), do: Process.exit(linked, :kill)
       Process.exit(pid, :kill)
-      CrashLog.record(:memory, nil, [], Map.put(by_pid[pid], :where, :memory_watchdog))
       :ets.delete(@table, pid)
     end)
     |> length()
