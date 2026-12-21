@@ -248,4 +248,20 @@ defmodule Doppelgang.DraftTest do
       assert_in_delta Deckbuilder.castability(bolt, %{R: 6}), 6 / 9, 1.0e-9
     end
   end
+
+  describe "colourless cards" do
+    test "fit every lane: a drafter in two colours takes the better colourless card over an on-colour one",
+         %{cards: cards} do
+      red = Enum.filter(cards, &(Cube.colours(&1) == [:R] and not Cube.land?(&1)))
+      {pool, [on_colour | _]} = Enum.split(red, 12)
+      colourless = Card.get("Wurmcoil Engine")
+
+      values =
+        Map.new(pool, &{&1.name, 1.7})
+        |> Map.merge(%{"Wurmcoil Engine" => 2.4, on_colour.name => 1.7})
+
+      {pick, _} = Draft.pick([on_colour, colourless], pool, values, 0.0, :rand.seed_s(:exsss, 1))
+      assert pick.name == "Wurmcoil Engine"
+    end
+  end
 end

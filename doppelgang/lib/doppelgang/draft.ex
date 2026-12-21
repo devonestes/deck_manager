@@ -362,8 +362,8 @@ defmodule Doppelgang.Draft do
   Options: `:commitment` and `:signals` (as for `run/2`), and `:openness`
   (`openness/1` of what the bot has read), `:net_scores` (`%{name => score}`) and `:net_weight`.
 
-  Fit to the bot's colours grows as its pool does: on-colour cards get a
-  bonus, cards in a colour it has fixing for (two or more sources in the
+  Fit to the bot's colours grows as its pool does: on-colour cards, and colourless ones
+  (which fit every lane), get a bonus, cards in a colour it has fixing for (two or more sources in the
   pool) a small penalty, and other off-colour cards a big one. Lands are
   never penalized; they're worth more the more of the bot's colours they
   make.
@@ -483,7 +483,7 @@ defmodule Doppelgang.Draft do
       off = Enum.reject(colours, &(&1 in main))
 
       cond do
-        colours == [] -> 0.0
+        colours == [] -> commit * 1.0
         off == [] -> commit * 1.0
         true -> -commit * Enum.sum(Enum.map(off, &if(&1 in splash, do: 0.4, else: 1.5)))
       end
