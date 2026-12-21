@@ -27,9 +27,6 @@ defmodule Doppelgang.Deckbuilder do
   @spells 23
   @min_creatures 13
 
-  # How many nonbasic fixing lands to play, by number of colours.
-  @max_fixing_lands %{1 => 0, 2 => 3, 3 => 6, 4 => 7, 5 => 8}
-
   # Flat inconsistency cost of colours beyond two (tapped lands, awkward draws), in
   # rating units.
   @colour_cost %{1 => 0.0, 2 => 0.0, 3 => 1.0, 4 => 2.5, 5 => 4.5}
@@ -177,7 +174,7 @@ defmodule Doppelgang.Deckbuilder do
     used = Enum.filter(colours, fn c -> Enum.any?(spells, &(c in Card.colours(&1))) end)
     used = if used == [], do: colours, else: used
 
-    lands = fixing_lands(lands_pool, used, values)
+    lands = choose_lands(lands_pool, used, 40 - length(spells))
     fixed = fixed_sources(spells, lands, used)
     basics = allocate_basics(40 - length(spells) - length(lands), spells, fixed, values)
     sources = Map.new(used, fn c -> {c, fixed[c] + basics[c]} end)
@@ -196,21 +193,94 @@ defmodule Doppelgang.Deckbuilder do
     }
   end
 
-  # Lands covering at least two of the deck's colours (or any colour, once the deck is
-  # three or more), most colours covered first.
-  defp fixing_lands(lands, used, values) do
+  @basic_types %{W: :plains, U: :island, B: :swamp, R: :mountain, G: :forest}
+
+  @doc """
+  The nonbasic lands of `lands_pool` a deck of colours `used` plays in place of basics, out of
+  `total` land slots (the land count stays the builder's; each one replaces a basic).
+
+  A land producing two or more of the deck's colours always goes in. A land producing one
+  goes in when it is at least as good as the basic it replaces: entering tapped is a cost
+  (less when conditional or paid for with life, as a shock land does), cycling, other
+  abilities and fetching are upsides. A fetch land finds the colours of every land of its
+  types in the deck: the basics of `used` and the typed lands chosen with it, so fetches
+  and typed duals are chosen together. A basic is kept for each colour. Lands of any colour
+  (five-colour lands) are for decks of three colours or more.
+  """
+  def choose_lands(lands_pool, used, total) do
+    cap = max(total - length(used), 0)
+    {fetches, rest} = Enum.split_with(lands_pool, &fetch_types/1)
+    {any, plain} = Enum.split_with(rest, &(length(Cube.fixing(&1)) >= 5))
+    any = if length(used) >= 3, do: any, else: []
+
+    base = Enum.take(rank(plain, used, []) ++ rank(any, used, []), cap)
+    base ++ Enum.take(rank(fetches, used, base), max(cap - length(base), 0))
+  end
+
+  # Lands worth a slot, best first: more colours, then the better score.
+  defp rank(lands, used, others) do
     lands
-    |> Enum.map(fn land -> {land, Enum.count(Cube.fixing(land), &(&1 in used))} end)
-    |> Enum.filter(fn {land, overlap} ->
-      overlap >= 2 and (length(used) >= 3 or length(Cube.fixing(land)) < 5)
-    end)
-    |> Enum.sort_by(fn {land, overlap} -> {overlap, Map.get(values, land.name, 0.0)} end, :desc)
-    |> Enum.take(@max_fixing_lands[length(used)])
+    |> Enum.map(fn l -> {l, length(land_colours(l, used, others)), land_score(l)} end)
+    |> Enum.filter(fn {_l, n, score} -> n >= 2 or (n == 1 and score >= 0) end)
+    |> Enum.sort_by(fn {_l, n, score} -> {n, score} end, :desc)
     |> Enum.map(&elem(&1, 0))
   end
 
+  @doc """
+  The colours of `used` a land gives a deck whose other lands are `others`: its mana, or
+  for a fetch land those of the basics of `used` and of the `others` it can find.
+  """
+  def land_colours(land, used, others) do
+    case fetch_types(land) do
+      nil ->
+        Enum.filter(Cube.fixing(land), &(&1 in used))
+
+      types ->
+        basic = for c <- used, @basic_types[c] in types, do: c
+
+        found =
+          for o <- others,
+              not Card.fetch?(o),
+              Enum.any?(o.subtypes, &(&1 in types)),
+              c <- Cube.fixing(o),
+              c in used,
+              do: c
+
+        Enum.filter(used, &(&1 in basic or &1 in found))
+    end
+  end
+
+  defp fetch_types(land) do
+    if Card.fetch?(land) do
+      Enum.find_value(Card.abilities(land), fn a ->
+        Enum.find_value(Map.get(a, :effects, []), fn
+          {:search_land, %{types: types}, _to} when is_list(types) -> types
+          _ -> nil
+        end)
+      end)
+    end
+  end
+
+  # How a land compares with a basic that makes the same colour (0.0): positive is better.
+  defp land_score(land) do
+    text = land.text || ""
+
+    tapped =
+      cond do
+        text =~ ~r/enters tapped unless/i -> -0.3
+        text =~ ~r/you may pay \d+ life\. If you don't, it enters tapped/i -> -0.25
+        text =~ ~r/enters tapped/i -> -1.0
+        true -> 0.0
+      end
+
+    fetch = if Card.fetch?(land), do: 0.25, else: 0.0
+    cycling = if text =~ ~r/cycling/i, do: 0.5, else: 0.0
+    other = Enum.count(Card.abilities(land), &(&1.kind not in [:mana, :activated])) * 0.4
+    tapped + fetch + cycling + other
+  end
+
   defp fixed_sources(spells, lands, used) do
-    land_sources = Enum.flat_map(lands, fn l -> Enum.filter(Cube.fixing(l), &(&1 in used)) end)
+    land_sources = Enum.flat_map(lands, &land_colours(&1, used, List.delete(lands, &1)))
     spell_sources = Enum.flat_map(spells, fn s -> Enum.filter(Cube.fixing(s), &(&1 in used)) end)
 
     Map.new(used, fn c ->

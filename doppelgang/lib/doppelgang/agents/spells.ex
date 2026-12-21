@@ -181,7 +181,23 @@ defmodule Doppelgang.Agents.Spells do
         {:target, fresh |> Enum.max_by(&Fight.value(view, elem(&1, 1))) |> elem(0)}
 
       true ->
-        Enum.find(options, &(&1 != :done))
+        # Nothing of theirs to hit and a target still required: the least costly of its own, one
+        # that survives if there is one.
+        own =
+          for {:target, {:permanent, id} = t} <- options,
+              o = object(view.battlefield, id),
+              do: {t, o}
+
+        case own do
+          [] ->
+            Enum.find(options, &(&1 != :done))
+
+          own ->
+            own
+            |> Enum.min_by(fn {t, o} -> {lethal(view, t) <= total, Fight.value(view, o)} end)
+            |> elem(0)
+            |> then(&{:target, &1})
+        end
     end
   end
 

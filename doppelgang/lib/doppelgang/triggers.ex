@@ -1579,7 +1579,7 @@ defmodule Doppelgang.Triggers do
       player: p,
       kind: :target,
       options: divided_options(s, object, r, amount) ++ done,
-      context: %{spell: id, requirement: r}
+      context: %{spell: id, requirement: r, divided: amount}
     }
   end
 
