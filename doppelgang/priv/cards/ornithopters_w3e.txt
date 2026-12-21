@@ -32,3 +32,9 @@ Permanents you control with counters on them have ward {1}.
 {3}{G}: Level 3
 If you would put one or more counters on a permanent or player, put twice that many of each of those kinds of counters on that permanent or player instead.
 
+Tamiyo, Collector of Tales {2}{G}{U}
+Legendary Planeswalker — Tamiyo 5
+Spells and abilities your opponents control can't cause you to discard cards or sacrifice permanents.
++1: Choose a nonland card name, then reveal the top four cards of your library. Put all cards with the chosen name from among them into your hand and the rest into your graveyard.
+−3: Return target card from your graveyard to your hand.
+

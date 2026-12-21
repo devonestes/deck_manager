@@ -2349,14 +2349,18 @@ defmodule Doppelgang.Oracle do
     "you have hexproof" => :hexproof,
     "you have no maximum hand size" => :no_max_hand_size,
     "you can't lose the game" => :cant_lose,
-    "your opponents can't win the game" => :opponents_cant_win
+    "your opponents can't win the game" => :opponents_cant_win,
+    "spells and abilities your opponents control can't cause you to discard cards or sacrifice permanents" =>
+      [:cant_discard_by_opponents, :cant_sacrifice_by_opponents]
   }
 
   # What "[you have X] and [...]" says its controller has; nil if the line isn't that.
   defp player_has(line) do
-    parts = line |> String.trim_trailing(".") |> String.downcase() |> String.split(" and ")
+    whole = line |> String.trim_trailing(".") |> String.downcase()
+    parts = if Map.has_key?(@player_has, whole), do: [whole], else: String.split(whole, " and ")
 
-    if Enum.all?(parts, &Map.has_key?(@player_has, &1)), do: Enum.map(parts, &@player_has[&1])
+    if Enum.all?(parts, &Map.has_key?(@player_has, &1)),
+      do: Enum.flat_map(parts, &List.wrap(@player_has[&1]))
   end
 
   defp keywords(line) do
@@ -4275,9 +4279,26 @@ defmodule Doppelgang.Oracle do
   # "Choose land or nonland. Reveal cards from the top of your library until you reveal a
   # card of the chosen kind. Put that card into your hand and the rest on the bottom of
   # your library in a random order." The choice is made as it resolves.
+  # "Choose a nonland card name, then reveal the top four cards of your library. Put all cards
+  # with the chosen name from among them into your hand and the rest into your graveyard."
+  defp sentences(["choose a nonland card name, then " <> reveal, put | rest], ctx),
+    do: sentences(["choose a nonland card name", reveal, put | rest], ctx)
+
   defp sentences(["choose " <> kinds, reveal, put | rest], ctx)
-       when kinds in ["creature or land", "land or nonland"] do
-    kinds = if kinds == "creature or land", do: [:creature, :land], else: [:land, :nonland]
+       when kinds in ["creature or land", "land or nonland", "a nonland card name"] do
+    kinds =
+      case kinds do
+        "creature or land" -> [:creature, :land]
+        "land or nonland" -> [:land, :nonland]
+        "a nonland card name" -> {:card_names, :nonland}
+      end
+
+    put =
+      if put ==
+           "put all cards with the chosen name from among them into your hand and the rest into your graveyard",
+         do:
+           "put all cards of the chosen type revealed this way into your hand and the rest into your graveyard",
+         else: put
 
     then =
       case {reveal, put} do

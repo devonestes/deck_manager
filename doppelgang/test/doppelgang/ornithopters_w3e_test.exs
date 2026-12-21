@@ -235,4 +235,83 @@ defmodule Doppelgang.OrnithoptersW3eTest do
       true -> s |> act!(:pass) |> advance_to_combat()
     end
   end
+
+  describe "a planeswalker that shields its controller and names a card" do
+    defp tamiyo_deck, do: List.duplicate("Plains", 7) ++ ["Lightning Bolt", "Grizzly Bears", "Lightning Bolt", "Plains"] ++ List.duplicate("Plains", 49)
+
+    defp with_tamiyo(decks \\ nil) do
+      {s, first, second} = start(decks)
+      {tamiyo, s} = put(s, first, "Tamiyo, Collector of Tales", counters: %{loyalty: 5})
+      {s, first, second, tamiyo}
+    end
+
+    test "the +1 puts the cards with the chosen name into the hand and the rest into the graveyard" do
+      {s, first, _, tamiyo} = with_tamiyo([tamiyo_deck(), tamiyo_deck()])
+      hand = length(State.player(s, first).hand)
+      s = s |> main(first) |> act!({:activate, tamiyo, 0}) |> resolve()
+      assert decision(s).kind == :choose_kind
+      assert Enum.sort(options(s)) == [choose: "Grizzly Bears", choose: "Lightning Bolt"]
+      s = act!(s, {:choose, "Lightning Bolt"}) |> settle(:no)
+      assert length(State.player(s, first).hand) == hand + 2
+      assert Enum.sort(graveyard(s, first)) == ["Grizzly Bears", "Plains"]
+    end
+
+    test "the +1 with only lands in the library reveals the top cards into the graveyard" do
+      {s, first, _, tamiyo} = with_tamiyo()
+      hand = length(State.player(s, first).hand)
+      s = s |> main(first) |> act!({:activate, tamiyo, 0}) |> resolve() |> settle(:no)
+      assert length(State.player(s, first).hand) == hand
+      assert length(graveyard(s, first)) == 4
+    end
+
+    test "the -3 returns a card from the graveyard to the hand" do
+      {s, first, _, tamiyo} = with_tamiyo()
+      {bears, s} = give(s, first, "Grizzly Bears")
+      s = move_to_graveyard(s, first, bears)
+      s = s |> main(first) |> act!({:activate, tamiyo, 1}) |> act!({:target, {:card, bears}}) |> resolve() |> settle(:no)
+      assert "Grizzly Bears" in Enum.map(State.player(s, first).hand, & &1.card.name)
+    end
+
+    defp mind_rot(shielded?) do
+      {s, first, second} = start()
+      s = if shielded?, do: put(s, first, "Tamiyo, Collector of Tales", counters: %{loyalty: 5}) |> elem(1), else: s
+      s = lands(s, second, "Swamp", 3)
+      {rot, s} = give(s, second, "Mind Rot")
+      hand = length(State.player(s, first).hand)
+      s = pass_until(s, at(2, :main1)) |> State.update_player(second, &%{&1 | lands_played: 1})
+      s = s |> cast(rot, [{:player, first}]) |> resolve() |> settle(:no)
+      {s, first, hand}
+    end
+
+    test "Mind Rot makes its target discard without Tamiyo" do
+      {s, first, hand} = mind_rot(false)
+      assert length(State.player(s, first).hand) == hand - 2
+    end
+
+    test "Tamiyo stops spells of an opponent making its controller discard" do
+      {s, first, hand} = mind_rot(true)
+      assert length(State.player(s, first).hand) == hand
+    end
+
+    defp tithing(shielded?) do
+      {s, first, second} = start()
+      s = if shielded?, do: put(s, first, "Tamiyo, Collector of Tales", counters: %{loyalty: 5}) |> elem(1), else: s
+      {bears, s} = put(s, first, "Grizzly Bears")
+      s = lands(s, second, "Swamp", 2)
+      {blade, s} = give(s, second, "Tithing Blade")
+      s = pass_until(s, at(2, :main1)) |> State.update_player(second, &%{&1 | lands_played: 1})
+      s = s |> cast(blade, []) |> resolve() |> settle(:no)
+      {s, bears}
+    end
+
+    test "an opponent's each-opponent sacrifice takes a creature without Tamiyo" do
+      {s, bears} = tithing(false)
+      refute on_battlefield?(s, bears)
+    end
+
+    test "Tamiyo stops spells and abilities of an opponent making its controller sacrifice" do
+      {s, bears} = tithing(true)
+      assert on_battlefield?(s, bears)
+    end
+  end
 end
