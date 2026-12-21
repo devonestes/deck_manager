@@ -214,7 +214,7 @@ defmodule Doppelgang.DeckDraftLoop do
     gen = entry.meta.gen
     seed = 80_000 + :erlang.phash2({id, gen, state.attempts}, 100_000) * 10
     knobs = DraftLoop.knobs(%{drafter: env.shared})
-    params = StageLoop.mutate(entry.params, knobs, seed, changes: 2, scale: 0.25)
+    params = StageLoop.mutate_changed(entry.params, knobs, seed, changes: 2, scale: 0.25)
     cand_entries = Map.put(state.entries, id, %{entry | params: params})
     cand = drafter(env, cand_entries)
     ref = drafter(env, state.entries)

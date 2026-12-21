@@ -216,7 +216,7 @@ defmodule Doppelgang.DeckBuildLoop do
     gen = entry.meta.gen
     seed = 90_000 + :erlang.phash2({id, gen, state.attempts}, 100_000) * 10
     knobs = BuildLoop.knobs(%{builder: env.shared})
-    params = StageLoop.mutate(entry.params, knobs, seed, changes: 2, scale: 0.25)
+    params = StageLoop.mutate_changed(entry.params, knobs, seed, changes: 2, scale: 0.25)
     cand_entries = Map.put(state.entries, id, %{entry | params: params})
     cand = builder(env, cand_entries)
     ref = builder(env, state.entries)
