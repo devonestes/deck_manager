@@ -28,6 +28,7 @@ defmodule DoppelgangWeb.Bots do
     PlayModel,
     TrainEnv
   }
+
   alias Doppelgang.ArchetypePick.Selector
 
   @doc "The archetype drafter for `env`, ready for its cards, or nil."

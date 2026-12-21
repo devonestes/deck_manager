@@ -11,7 +11,7 @@ defmodule DoppelgangWeb.BuildLive do
       %DraftSession{} = draft ->
         if DraftSession.done?(draft) do
           picks = DraftSession.picks(draft)
-          deck = Store.get(:deck) || suggested(picks, draft.values)
+          deck = Store.get(:deck) || suggested(draft, picks)
 
           {:ok,
            assign(socket,
@@ -29,9 +29,9 @@ defmodule DoppelgangWeb.BuildLive do
     end
   end
 
-  # The deck builder's suggestion, as indices into the picks plus basic land counts.
-  defp suggested(picks, values) do
-    built = Deckbuilder.build(picks, values)
+  # The bots' builder's suggestion, as indices into the picks plus basic land counts.
+  defp suggested(draft, picks) do
+    built = DraftSession.build(draft, picks)
     names = Enum.map(built.spells ++ built.lands, & &1.name)
 
     {chosen, _} =
@@ -129,8 +129,7 @@ defmodule DoppelgangWeb.BuildLive do
       )
 
   def handle_event("suggest", _, socket),
-    do:
-      update_deck(socket, fn _ -> suggested(socket.assigns.picks, socket.assigns.draft.values) end)
+    do: update_deck(socket, fn _ -> suggested(socket.assigns.draft, socket.assigns.picks) end)
 
   def handle_event("play", %{"seat" => seat}, socket) do
     seat = String.to_integer(seat)

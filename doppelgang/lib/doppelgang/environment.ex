@@ -17,8 +17,6 @@ defmodule Doppelgang.Environment do
             {id, file |> File.read!() |> CardSet.parse()}
           end)
 
-  # Cubes where the card-value network beat the ratings in mixed pods (see DraftSession).
-  @network_cubes [:on_a_stick]
   @network_scale 5.0
 
   @doc "Every environment: the cubes (pauper first), then the sets."
@@ -88,9 +86,10 @@ defmodule Doppelgang.Environment do
   def cards(cards) when is_list(cards), do: cards
 
   @doc """
-  The bots' ratings of `cards` in `env`: pauper uses `Rating.values/1`; the cubes in
-  `@network_cubes` and every set use the card-value network (`CardModel.saved/1`: the
-  environment's fine-tuned model, else the base model without its per-card offsets).
+  The bots' ratings of `cards` in `env`, the same way for every cube and set: the card-value
+  network (`CardModel.saved/1`: the environment's fine-tuned model, else the base model without
+  its per-card offsets). `Rating.values/1` (the old hand-written ratings with per-card
+  corrections) only stands in when no model is saved at all.
   """
   def values(env, cards) do
     cards = Enum.uniq_by(cards, & &1.name)
@@ -103,9 +102,6 @@ defmodule Doppelgang.Environment do
 
   defp network(env) do
     cond do
-      kind(env) == :cube and env not in @network_cubes ->
-        nil
-
       model = CardModel.saved(Atom.to_string(env)) ->
         tuned = Path.join([:code.priv_dir(:doppelgang), "card_models", "#{env}.etf"])
         if File.exists?(tuned), do: model, else: Map.delete(model, :offsets)
