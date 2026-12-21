@@ -714,21 +714,27 @@ defmodule Doppelgang.State do
 
   @doc """
   Returns the cards `source` exiled to the battlefield under their owners'
-  control (610.3a for "until ... leaves the battlefield", or "return the
+  control, or to their hands with `to: :hand` (610.3a for "until ... leaves the battlefield", or "return the
   exiled card"): only those exiled "until" it leaves, if `until?`.
   """
-  def return_exiled(%__MODULE__{exiled_by: exiled_by} = s, source, until?) do
+  def return_exiled(%__MODULE__{exiled_by: exiled_by} = s, source, until?, to \\ :battlefield) do
     case exiled_by do
       %{^source => %{cards: cards, until: until}} when until or not until? ->
         s = %{s | exiled_by: Map.delete(exiled_by, source)}
 
         Enum.reduce(cards, s, fn {owner, id}, s ->
-          if Enum.any?(player(s, owner).exile, &(&1.id == id)) do
-            {back, s} = move(s, owner, :exile, id, :battlefield)
-            s = update_permanent(s, back.id, &%{&1 | counters: entering_counters(s, back)})
-            event(s, {:put_onto_battlefield, owner, back.card.name, back.id})
-          else
-            s
+          cond do
+            not Enum.any?(player(s, owner).exile, &(&1.id == id)) ->
+              s
+
+            to == :hand ->
+              {_, s} = move(s, owner, :exile, id, :hand)
+              s
+
+            true ->
+              {back, s} = move(s, owner, :exile, id, :battlefield)
+              s = update_permanent(s, back.id, &%{&1 | counters: entering_counters(s, back)})
+              event(s, {:put_onto_battlefield, owner, back.card.name, back.id})
           end
         end)
 
@@ -772,12 +778,13 @@ defmodule Doppelgang.State do
   replacement effects on counters (`Doppelgang.Events`): "that many plus one" or twice
   that many. `cost: true` for counters put as a cost (an effect's replacements don't apply).
   """
-  def counters_put(s, o, kind, n, cost \\ false),
+  def counters_put(s, o, kind, n, cost \\ false, by \\ nil),
     do:
       Doppelgang.Events.replace(s, :put_counters, o.controller, n,
         object: o,
         kind: kind,
-        cost: cost
+        cost: cost,
+        by: by || o.controller
       )
 
   # "Enters with X +1/+1 counters": X as it was cast, or the mana spent to cast it (601.2h),

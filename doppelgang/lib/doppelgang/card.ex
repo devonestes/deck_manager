@@ -125,7 +125,9 @@ defmodule Doppelgang.Card do
   `player_has` lists what its controller has while it's on the battlefield
   (113.6): `:hexproof` (702.11, "you have hexproof"), `:no_max_hand_size`
   (402.2), `:cant_lose` ("you can't lose the game", 104.3b) and
-  `:opponents_cant_win` ("your opponents can't win the game", 104.2a)
+  `:opponents_cant_win` ("your opponents can't win the game", 104.2a),
+  `:cant_discard_by_opponents` and `:cant_sacrifice_by_opponents` ("spells and abilities
+  your opponents control can't cause you to discard cards or sacrifice permanents")
   (`Doppelgang.State.player_has?/3`).
 
   Multi-face cards: a card's other face is a card of its own, got by its

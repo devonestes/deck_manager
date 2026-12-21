@@ -473,6 +473,21 @@ defmodule Doppelgang.Resolution do
       options: for(t <- Doppelgang.Rules.creature_types(s, p), do: {:choose, t})
     }
 
+  # A card name: the nonland cards in their own library (a player knows their deck list); the
+  # name of no card, if there are none.
+  def decision(
+        %State{pending: {:resolving, _id, {:choose_kind, p, {:card_names, :nonland}, _}, _}} = s
+      ) do
+    names =
+      for o <- State.player(s, p).library, not Card.land?(o.card), uniq: true, do: o.card.name
+
+    %Decision{
+      player: p,
+      kind: :choose_kind,
+      options: for(n <- Enum.sort(names), do: {:choose, n})
+    }
+  end
+
   def decision(%State{pending: {:resolving, _id, {:choose_kind, p, kinds, _}, _}}),
     do: %Decision{player: p, kind: :choose_kind, options: for(k <- kinds, do: {:choose, k})}
 
@@ -1096,9 +1111,19 @@ defmodule Doppelgang.Resolution do
               do: State.event(s, {:return_from_graveyard, owner, object.card.name}),
               else: s
 
+          # 607.2a: the card is linked to the ability's source, for "the exiled card".
           :exile ->
             {object, s} = State.move(s, owner, zone, card, :exile)
-            State.event(s, {:exile_from_graveyard, owner, object.card.name})
+
+            s =
+              s
+              |> State.event({:exile_from_graveyard, owner, object.card.name})
+              |> State.event({:exiled_card, owner, object.id})
+
+            case spell.ability do
+              %{source: source} -> State.link_exile(s, source, owner, object.id, false)
+              _ -> s
+            end
 
           to when to in [:battlefield, :battlefield_tapped] ->
             {o, s} = State.move(s, owner, zone, card, :battlefield)
@@ -1620,7 +1645,14 @@ defmodule Doppelgang.Resolution do
   defp source_condition?({:not, condition}), do: source_condition?(condition)
 
   defp source_condition?(condition),
-    do: elem(condition, 0) in [:counters_at_least, :paid, :source_subtype, :source_is]
+    do:
+      elem(condition, 0) in [
+        :counters_at_least,
+        :paid,
+        :source_subtype,
+        :source_is,
+        :class_level_between
+      ]
 
   defp source_holds?(s, spell, source, condition) do
     case known(s, source) do
@@ -2799,6 +2831,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:pump, _power, _toughness, i}), do: i
   defp target_index({:grant, _keywords, i}), do: i
   defp target_index({:put_counters, _kind, _n, i}), do: i
+  defp target_index({:set_class_level, _n, i}), do: i
   defp target_index({:train}), do: :source
   defp target_index({:saddle}), do: :source
   defp target_index({:destroy, i}), do: i
@@ -2830,6 +2863,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:shuffle_into_library, i}), do: i
   defp target_index({:exile_until, i}), do: i
   defp target_index({:return_exiled}), do: nil
+  defp target_index({:return_exiled, :hand}), do: nil
   defp target_index({:mill, _n, who}), do: who
   defp target_index({:add_mana, _mana}), do: :you
   defp target_index({:add_mana, _mana, :x}), do: :you
@@ -3294,12 +3328,15 @@ defmodule Doppelgang.Resolution do
 
   # 701.9b: a player told to discard chooses the cards; with an empty hand nothing happens.
   # "Discard up to two cards": as many as they choose, up to two.
+  # 113.6: "can't cause you to discard cards" (`shielded?/4`): nothing happens.
   defp apply_effect(s, {:discard, {min, max}, _}, spell, {:player, p}) do
     max = if max == :any, do: length(State.hand(s, p)), else: max
 
-    if State.hand(s, p) == [],
-      do: State.update_spell(s, spell.id, &%{&1 | x: 0}),
-      else: {:choice, {:discard, p, {min, max}, :any, 0}}
+    cond do
+      shielded?(s, spell, p, :cant_discard_by_opponents) -> s
+      State.hand(s, p) == [] -> State.update_spell(s, spell.id, &%{&1 | x: 0})
+      true -> {:choice, {:discard, p, {min, max}, :any, 0}}
+    end
   end
 
   # "Put any number of cards from your hand on the bottom of your library": the player
@@ -3312,8 +3349,12 @@ defmodule Doppelgang.Resolution do
       else: {:choice, {:discard, p, {min, max}, {:library_bottom, :any}, 0}}
   end
 
-  defp apply_effect(s, {:discard, n, _}, _spell, {:player, p}) do
-    if State.hand(s, p) == [], do: s, else: {:choice, {:discard, p, {n, n}, :any, 0}}
+  defp apply_effect(s, {:discard, n, _}, spell, {:player, p}) do
+    cond do
+      shielded?(s, spell, p, :cant_discard_by_opponents) -> s
+      State.hand(s, p) == [] -> s
+      true -> {:choice, {:discard, p, {n, n}, :any, 0}}
+    end
   end
 
   defp apply_effect(s, {:draw, n, _}, _spell, {:player, p}), do: draws(s, p, n)
@@ -3323,8 +3364,10 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:extra_turns, n, _}, _spell, {:player, p}),
     do: %{s | extra_turns: List.duplicate(p, n) ++ s.extra_turns}
 
-  defp apply_effect(s, {:discard_hand, _}, _spell, {:player, p}) do
-    State.hand(s, p) |> Enum.reduce(s, &discard(&2, p, &1.id))
+  defp apply_effect(s, {:discard_hand, _}, spell, {:player, p}) do
+    if shielded?(s, spell, p, :cant_discard_by_opponents),
+      do: s,
+      else: State.hand(s, p) |> Enum.reduce(s, &discard(&2, p, &1.id))
   end
 
   # Empower N: N loyalty counters on a token of the named planeswalker type the player
@@ -3392,7 +3435,12 @@ defmodule Doppelgang.Resolution do
   # `who`: `:each_player` or `:each_opponent`; `lands?`: lands are among what they choose from
   # and what's sacrificed.
   defp apply_effect(s, {:keep_one_of_each, types, who, lands?}, spell, nil) do
-    players = for p <- s.order, who == :each_player or p != spell.controller, do: p
+    players =
+      for p <- s.order,
+          who == :each_player or p != spell.controller,
+          not shielded?(s, spell, p, :cant_sacrifice_by_opponents),
+          do: p
+
     queue = for p <- players, type <- types, do: {p, type}
 
     case next_keep(s, queue, [], {players, lands?}) do
@@ -3401,17 +3449,21 @@ defmodule Doppelgang.Resolution do
     end
   end
 
-  defp apply_effect(s, {:sacrifice_each, n, kind}, _spell, nil) do
+  defp apply_effect(s, {:sacrifice_each, n, kind}, spell, nil) do
     {after_active, before} = Enum.split_while(s.order, &(&1 != s.active))
-    queue = for p <- before ++ after_active, do: {p, n}
+
+    queue =
+      for p <- before ++ after_active,
+          not shielded?(s, spell, p, :cant_sacrifice_by_opponents),
+          do: {p, n}
+
     next_sacrifice(s, queue, kind, [])
   end
 
-  defp apply_effect(s, {:sacrifice_n, n, kind, _}, _spell, {:player, p}) do
-    case sacrificeable(s, p, kind) do
-      [] -> s
-      _ -> {:choice, {:sacrifice_n, p, n, kind}}
-    end
+  defp apply_effect(s, {:sacrifice_n, n, kind, _}, spell, {:player, p}) do
+    if shielded?(s, spell, p, :cant_sacrifice_by_opponents),
+      do: s,
+      else: sacrifice_choice(s, p, n, kind)
   end
 
   # 702.84a: unearth returns the card from its owner's graveyard, if it's still there.
@@ -3486,6 +3538,11 @@ defmodule Doppelgang.Resolution do
 
   defp apply_effect(s, {:put_counters, kind, n, _}, _spell, {:permanent, id}),
     do: add_counters(s, id, kind, n)
+
+  # 716.2: a Class gains its next level.
+  defp apply_effect(s, {:set_class_level, n, _}, _spell, {:permanent, id}) do
+    s |> State.update_permanent(id, &%{&1 | class_level: n}) |> State.event({:class_level, id, n})
+  end
 
   # 701.10e: doubling the counters of a kind on a permanent puts that many more on it.
   # "Each kind of counter" on it: every kind it has.
@@ -3894,7 +3951,10 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:return_then_discard, i}, spell, {:permanent, id}) do
     owner = State.permanent(s, id).owner
     s = apply_effect(s, {:return_to_hand, i}, spell, {:permanent, id})
-    if State.hand(s, owner) == [], do: s, else: {:choice, {:discard, owner, {1, 1}, :any, 0}, s}
+
+    if State.hand(s, owner) == [] or shielded?(s, spell, owner, :cant_discard_by_opponents),
+      do: s,
+      else: {:choice, {:discard, owner, {1, 1}, :any, 0}, s}
   end
 
   # Retrofitted Transmogrant: the card itself, from its owner's graveyard (if it's still
@@ -4011,6 +4071,12 @@ defmodule Doppelgang.Resolution do
     if Doppelgang.Rules.creature_types(s, p) == [],
       do: s,
       else: {:choice, {:choose_kind, p, :creature_type, then}}
+  end
+
+  defp apply_effect(s, {:choose_kind, {:card_names, :nonland} = kinds, then}, spell, {:player, p}) do
+    if Enum.all?(State.player(s, p).library, &Card.land?(&1.card)),
+      do: apply_effect(s, put_elem(then, 2, ""), spell, {:player, p}),
+      else: {:choice, {:choose_kind, p, kinds, then}}
   end
 
   defp apply_effect(_s, {:choose_kind, kinds, then}, _spell, {:player, p}),
@@ -4505,6 +4571,9 @@ defmodule Doppelgang.Resolution do
 
   defp apply_effect(s, {:return_exiled}, spell, nil),
     do: State.return_exiled(s, spell.ability.source, false)
+
+  defp apply_effect(s, {:return_exiled, :hand}, spell, nil),
+    do: State.return_exiled(s, spell.ability.source, false, :hand)
 
   # 701.13a: mill, the top cards into the graveyard.
   # The cards milled are logged (`{:milled, player, ids}`) for "from among them".
@@ -5127,9 +5196,10 @@ defmodule Doppelgang.Resolution do
 
   # With nothing of the kind in their hand there's nothing to choose.
   defp apply_effect(s, {:choose_from_hand, _, kind, action}, spell, {:player, p}) do
-    if choosable(State.hand(s, p), kind) == [],
-      do: s,
-      else: {:choice, {:choose_from_hand, spell.controller, p, kind, action}}
+    if choosable(State.hand(s, p), kind) == [] or
+         (action == :discard and shielded?(s, spell, p, :cant_discard_by_opponents)),
+       do: s,
+       else: {:choice, {:choose_from_hand, spell.controller, p, kind, action}}
   end
 
   # "A creature card that shares a creature type with it": the types the trigger's subject
@@ -5156,6 +5226,7 @@ defmodule Doppelgang.Resolution do
       )
 
   defp card_kind?(card, :nonland), do: not Card.land?(card)
+  defp card_kind?(card, name) when is_binary(name), do: card.name == name
   defp card_kind?(card, {:subtype, subtype}), do: subtype in card.subtypes
   # "a non-Avatar creature card".
   defp card_kind?(card, {type, {:not_subtype, subtype}}),
@@ -5676,7 +5747,7 @@ defmodule Doppelgang.Resolution do
   # 714.2b: lore counters put on a Saga trigger its chapters (`{:lore, id, from, to}`).
   defp add_counters(s, id, kind, n) do
     now = State.timestamp(s)
-    n = State.counters_put(s, State.permanent(s, id), kind, n)
+    n = State.counters_put(s, State.permanent(s, id), kind, n, false, putter(s, id))
     from = Map.get(State.permanent(s, id).counters, kind, 0)
 
     s
@@ -5926,6 +5997,17 @@ defmodule Doppelgang.Resolution do
   end
 
   defp put_away(s, p, id, _kind), do: discard(s, p, id)
+
+  # A player whose permanents say spells and abilities of their opponents can't make them
+  # discard (`:cant_discard_by_opponents`) or sacrifice (`:cant_sacrifice_by_opponents`).
+  defp shielded?(s, spell, p, flag), do: spell.controller != p and State.player_has?(s, p, flag)
+
+  defp sacrifice_choice(s, p, n, kind) do
+    case sacrificeable(s, p, kind) do
+      [] -> s
+      _ -> {:choice, {:sacrifice_n, p, n, kind}}
+    end
+  end
 
   defp as_transforming(s, {:emblem, triggers, statics}, _spell, o),
     do: emblem(s, o.controller, o, triggers, statics)

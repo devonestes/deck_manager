@@ -19,7 +19,7 @@ defmodule Doppelgang.Oracle.Trigger do
                | ("enchanted" | "equipped") "creature"
                | object                (`Doppelgang.Oracle.Object`)
       verb    := ("enters" | "enter") ["the battlefield"] ["tapped" | "untapped"]
-               | "dies" | "attacks" ["with" object
+               | "dies" | "attacks" ["with" object | "enchanted player"
                              | "the player with the most life or tied for most life"]
                | "trains" | "attacks for the" ordinal "time each turn"
                | "attack you and aren't blocked"
@@ -68,6 +68,7 @@ defmodule Doppelgang.Oracle.Trigger do
       once), `damage: :combat | :noncombat`, `to: :player | :opponent` (the
       damage's recipient), `untapped: true`, `counter: kind`,
       `turn: :opponents`, `targets: :self` ("a spell that targets ~"),
+      `at: :attached` ("attacks enchanted player": the player the source is attached to),
       `with: requirement` ("attacks with another creature with greater
       power": 702.149a, another attacker meeting it), `nth: n` (the player's nth card
       drawn this turn, or the nth time it attacks this turn), `by`: what it
@@ -480,6 +481,11 @@ defmodule Doppelgang.Oracle.Trigger do
        ])
        when w in ["attacks", "attack"] and negative in ["isn't", "aren't"],
        do: {:ok, :unblocked, rest}
+
+  # "Whenever a creature attacks enchanted player": the player the Aura is on.
+  defp verb([{:word, w}, {:word, "enchanted"}, {:noun, :player} | rest])
+       when w in ["attacks", "attack"],
+       do: {:ok, {:attacks, %{at: :attached}}, rest}
 
   defp verb([{:word, w} | rest]) when w in ["attacks", "attack"] do
     case Enum.find(@attacks_while, fn {tokens, _} -> List.starts_with?(rest, tokens) end) do

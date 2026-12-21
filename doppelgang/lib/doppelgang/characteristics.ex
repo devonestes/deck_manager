@@ -678,6 +678,9 @@ defmodule Doppelgang.Characteristics do
         (List.keymember?(filters, :subtypes, 0) or type_creature?(game, o)) and
         Enum.all?(filters, &creature_filter?(game, a, &1, o))
 
+  defp affects?(game, a, {:your_permanents, filter}, o),
+    do: o.controller == a.controller and filter?(game, filter, o)
+
   defp affects?(game, a, {:yours, filter}, o),
     do: o.controller == a.controller and type_creature?(game, o) and filter?(game, filter, o)
 

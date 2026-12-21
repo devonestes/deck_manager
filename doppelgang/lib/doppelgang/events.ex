@@ -85,6 +85,7 @@ defmodule Doppelgang.Events do
           relation?(Map.get(replacement, :by, :any), c, opts[:by]),
           Map.get(replacement, :kind, :any) in [:any, opts[:kind]],
           not (opts[:cost] == true and Map.get(replacement, :effect, false)),
+          Doppelgang.Condition.holds?(s, Map.get(replacement, :condition), c, source),
           affects?(s, replacement, source, opts[:object]),
           reduce: acc,
           do: (acc -> [change | acc])

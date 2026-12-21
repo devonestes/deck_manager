@@ -53,6 +53,7 @@ defmodule Doppelgang.Triggers do
     Card,
     Casting,
     Characteristics,
+    Combat,
     Condition,
     Decision,
     Object,
@@ -619,6 +620,7 @@ defmodule Doppelgang.Triggers do
       (not Map.get(opts, :untapped, false) or Map.get(info, :untapped, false)) and
       Map.get(opts, :counter) in [nil, Map.get(info, :counter)] and
       attacks_with?(s, Map.get(opts, :with), info, l) and
+      (Map.get(opts, :at) != :attached or Map.get(info, :attacked) == l.attached_to) and
       (not Map.get(opts, :alone, false) or length(Map.get(info, :attackers, [])) == 1) and
       blocker?(s, Map.get(opts, :blocker), info, l) and
       by?(Map.get(opts, :by), Map.get(info, :by), l) and
@@ -655,10 +657,9 @@ defmodule Doppelgang.Triggers do
 
   # A card put into "your graveyard" or "a graveyard"; "from anywhere other than the
   # battlefield", a spell cast "from anywhere other than your hand": the zone it came from.
-  defp graveyard?(opts, info, l) do
-    (Map.get(opts, :whose) != :you or Map.get(info, :graveyard_of) == l.controller) and
-      (Map.get(opts, :not_from) == nil or
-         (Map.get(info, :zone) || Map.get(info, :cast_from)) != opts.not_from)
+  defp graveyard?(opts, info, _l) do
+    Map.get(opts, :not_from) == nil or
+      (Map.get(info, :zone) || Map.get(info, :cast_from)) != opts.not_from
   end
 
   # Who put the counters (122.6a).
@@ -746,6 +747,7 @@ defmodule Doppelgang.Triggers do
         do:
           occurrence([:attacks], o, %{
             attackers: ids,
+            attacked: Combat.attacked(s, id),
             saddled: o.saddled,
             nth: Enum.count(attacks, &(&1 == id))
           })
@@ -1084,7 +1086,7 @@ defmodule Doppelgang.Triggers do
       id: id,
       object: object,
       player: p,
-      info: %{},
+      info: %{graveyard_of: player},
       extra: Enum.uniq_by([own | others] ++ attached, & &1.id)
     }
   end
