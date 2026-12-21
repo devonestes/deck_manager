@@ -29,6 +29,15 @@ defmodule Doppelgang.TrainCycle do
   last turn (the games were played by an agent that no longer exists) and the build champion
   takes the draft champion's deck value network, which the draft loop refits on held-out games.
 
+  ## Per-deck networks
+
+  The draft and play turns split their budget (`deck_share:`, default 0.4; `decks: false` turns it
+  off): the shared drafter and play champion first, then, per archetype of the identify
+  champion, a drafter (`Doppelgang.DeckDraftLoop`) and a play net (`Doppelgang.DeckPlayLoop`)
+  specialised from the shared ones, saved in the stage champion's `decks/` folder
+  (`Doppelgang.DeckNets`) and used by the agents whose deck or pool leans clearly into the
+  archetype. `deck:` options go to both loops (sizes, `min_decks`, ...).
+
   ## Budget schedule
 
   A new environment improves fast at first, and a big gain needs far fewer games to detect
@@ -82,6 +91,7 @@ defmodule Doppelgang.TrainCycle do
   """
 
   alias Doppelgang.{CrashLog, DeckModel, DraftLoop, Drafter, BuildLoop, Builder, Pod}
+  alias Doppelgang.{DeckDraftLoop, DeckNets, DeckPlayLoop}
   alias Doppelgang.{IdentifyLoop, PlayLoop, Progress, StageLoop, TrainEnv}
 
   @order [:identify, :draft, :build, :play]
@@ -152,6 +162,9 @@ defmodule Doppelgang.TrainCycle do
       progress_eval: Keyword.get(opts, :progress_eval, []),
       loop: Keyword.get(opts, :loop, []),
       play: Keyword.get(opts, :play, []),
+      deck_share:
+        if(Keyword.get(opts, :decks, true), do: Keyword.get(opts, :deck_share, 0.4), else: 0.0),
+      deck: Keyword.get(opts, :deck, []),
       testbed: Keyword.get(opts, :testbed, &refresh_testbed/3),
       fns: Map.merge(default_stages(), Keyword.get(opts, :stages, %{})),
       clock: Keyword.get(opts, :clock, fn -> System.monotonic_time(:second) end),
@@ -162,7 +175,7 @@ defmodule Doppelgang.TrainCycle do
   defp default_stages do
     %{
       identify: &stage_loop(IdentifyLoop, &1, &2),
-      draft: &stage_loop(DraftLoop, &1, &2),
+      draft: &draft_stage/2,
       build: &stage_loop(BuildLoop, &1, &2),
       play: &play_stage/2
     }
@@ -302,6 +315,7 @@ defmodule Doppelgang.TrainCycle do
     state = update_in(state.sched[stage], &Map.put(&1 || sched_new(), :hours, budget))
     {outcome, state} = guarded(cfg, state, stage, hours)
     cfg.say.(turn_line(state, stage, outcome))
+    deck_lines(outcome) |> Enum.each(cfg.say)
     state = note_turn(state, stage, outcome)
     advance(cfg, state, stage, outcome)
   end
@@ -369,7 +383,7 @@ defmodule Doppelgang.TrainCycle do
   defp guarded(cfg, state, stage, hours) do
     prepare(cfg, state, stage)
     state = note_play_change(cfg, state, stage)
-    opts = stage_opts(cfg, stage, hours, volume(cfg, state))
+    opts = stage_opts(cfg, stage, hours, volume(cfg, state), state.cycle)
     {{:ok, cfg.fns[stage].(cfg.env, opts)}, state}
   rescue
     e ->
@@ -392,7 +406,7 @@ defmodule Doppelgang.TrainCycle do
       {{:failed, "#{kind}: #{inspect(reason)}"}, state}
   end
 
-  defp stage_opts(cfg, stage, hours, scale) do
+  defp stage_opts(cfg, stage, hours, scale, cycle) do
     extra =
       case stage do
         :play -> scaled(cfg.play, :games, 3000, 300, scale)
@@ -400,7 +414,13 @@ defmodule Doppelgang.TrainCycle do
         _ -> scaled(cfg.loop, :pods, 24, 6, scale)
       end
 
+    deck =
+      if stage in [:draft, :play],
+        do: [deck_share: cfg.deck_share, deck: cfg.deck, cycle: cycle, cycle_dir: cfg.dir],
+        else: []
+
     extra ++
+      deck ++
       [
         dir: Path.join(cfg.dir, Atom.to_string(stage)),
         hours: hours,
@@ -464,6 +484,23 @@ defmodule Doppelgang.TrainCycle do
 
   defp turn_line(state, stage, {:failed, why}),
     do: "--- cycle #{state.cycle} #{stage}: FAILED (#{why}); recorded in crashes/, moving on"
+
+  # The per-deck archetypes of a turn (`Doppelgang.DeckPlayLoop`, `Doppelgang.DeckDraftLoop`).
+  defp deck_lines({:ok, %{decks: %{archetypes: list} = d}}) do
+    head =
+      case d do
+        %{skipped: why} when why != nil -> ["    per-deck: skipped (#{why})"]
+        _ -> []
+      end
+
+    head ++
+      for a <- list do
+        "    per-deck #{a.label}: #{a.attempts} attempts, #{a.promotions} promotions" <>
+          if(a.gen, do: " (generation #{a.gen})", else: "")
+      end
+  end
+
+  defp deck_lines(_), do: []
 
   ## Hand-off
 
@@ -622,6 +659,70 @@ defmodule Doppelgang.TrainCycle do
   end
 
   @doc """
+  The draft stage: `Doppelgang.DraftLoop` for the shared drafter in `1 - deck_share` of the turn,
+  then the per-deck drafters (`Doppelgang.DeckDraftLoop`) in the rest, published with it.
+  """
+  def draft_stage(env, opts) do
+    {share, opts} = Keyword.pop(opts, :deck_share, 0.0)
+    {deck, opts} = Keyword.pop(opts, :deck, [])
+    {cycle, opts} = Keyword.pop(opts, :cycle, 1)
+    {cycle_dir, opts} = Keyword.pop(opts, :cycle_dir)
+    share = if deck_ready?(env, opts, share), do: share, else: 0.0
+    started = System.monotonic_time(:second)
+    hours = Keyword.fetch!(opts, :hours)
+    result = stage_loop(DraftLoop, env, Keyword.put(opts, :hours, hours * (1 - share)))
+
+    if share > 0 do
+      dir = Keyword.fetch!(opts, :dir)
+
+      decks =
+        DeckDraftLoop.run(
+          [
+            env: env,
+            dir: dir,
+            until: started + round(hours * 3600),
+            workers: Keyword.get(opts, :workers, 4),
+            say: opts[:say] || (&IO.puts/1),
+            champions: opts[:champions] || %{},
+            cycle: cycle,
+            cycle_dir: cycle_dir || Path.dirname(dir)
+          ] ++ deck
+        )
+
+      if Keyword.get(opts, :publish, true),
+        do: publish_decks(Path.join(dir, "champion"), TrainEnv.dir(env, :draft))
+
+      Map.put(result, :decks, decks)
+    else
+      result
+    end
+  end
+
+  # Per-deck nets need an archetype set from the identify stage.
+  defp deck_ready?(env, opts, share) do
+    share > 0 and
+      Enum.any?(
+        [
+          opts[:champions] && opts[:champions][:identify] &&
+            Path.join(opts[:champions][:identify], "model.etf"),
+          Doppelgang.ArchetypeModel.path(to_string(env))
+        ],
+        &(&1 && File.exists?(&1))
+      )
+  end
+
+  defp publish_decks(champion, target) do
+    from = DeckNets.dir(champion)
+
+    if File.dir?(from) do
+      File.mkdir_p!(target)
+      File.rm_rf!(DeckNets.dir(target))
+      File.cp_r!(from, DeckNets.dir(target))
+      DeckNets.invalidate(DeckNets.dir(target))
+    end
+  end
+
+  @doc """
   The play stage: `Doppelgang.PlayLoop` for `env` for one turn. This is the one function to
   change when the play loop takes an environment (see the moduledoc). `opts` are the stage
   options (`dir`, `hours`, `gens`, `workers`, `publish`, `say`) plus the `play:` options.
@@ -629,12 +730,20 @@ defmodule Doppelgang.TrainCycle do
   def play_stage(env, opts) do
     {gens, opts} = Keyword.pop(opts, :gens)
     {publish, opts} = Keyword.pop(opts, :publish)
+    {share, opts} = Keyword.pop(opts, :deck_share, 0.0)
+    {deck, opts} = Keyword.pop(opts, :deck, [])
+    {cycle, opts} = Keyword.pop(opts, :cycle, 1)
+    {cycle_dir, opts} = Keyword.pop(opts, :cycle_dir)
+    champions = Keyword.get(opts, :champions, %{})
     opts = Keyword.drop(opts, [:champions])
     dir = Keyword.fetch!(opts, :dir)
     done = loop_gen(dir)
     opts = if gens, do: [{:gens, done + gens} | opts], else: opts
+    share = if deck_ready?(env, [champions: champions], share), do: share, else: 0.0
+    started = System.monotonic_time(:second)
+    hours = Keyword.fetch!(opts, :hours)
 
-    state = PlayLoop.run([{:env, env} | opts])
+    state = PlayLoop.run([{:env, env} | Keyword.put(opts, :hours, hours * (1 - share))])
 
     if publish and File.exists?(Path.join([dir, "champion", "params.etf"])) do
       target = Doppelgang.Champion.dir(env)
@@ -642,6 +751,27 @@ defmodule Doppelgang.TrainCycle do
       File.cp_r!(Path.join(dir, "champion"), target)
     end
 
-    %{gen: state.gen, champion: state.champion, report: nil}
+    result = %{gen: state.gen, champion: state.champion, report: nil}
+
+    if share > 0 do
+      decks =
+        DeckPlayLoop.run(
+          [
+            env: env,
+            dir: dir,
+            until: started + round(hours * 3600),
+            workers: Keyword.get(opts, :workers, 4),
+            say: opts[:say] || (&IO.puts/1),
+            champions: champions,
+            cycle: cycle,
+            cycle_dir: cycle_dir || Path.dirname(dir)
+          ] ++ deck
+        )
+
+      if publish, do: publish_decks(Path.join(dir, "champion"), Doppelgang.Champion.dir(env))
+      Map.put(result, :decks, decks)
+    else
+      result
+    end
   end
 end

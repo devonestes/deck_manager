@@ -638,7 +638,7 @@ defmodule Doppelgang.PlayLoop do
     for other <- Doppelgang.Environment.all(),
         Atom.to_string(other) != cfg.set,
         Doppelgang.Champion.exists?(other) do
-      {"transferred #{other} champion", Doppelgang.Champion.opts(other)}
+      {"transferred #{other} champion", Doppelgang.Champion.opts(other, nil, decks: false)}
     end
   end
 

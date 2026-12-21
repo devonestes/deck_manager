@@ -1,0 +1,219 @@
+defmodule Doppelgang.DeckLoopsTest do
+  use ExUnit.Case, async: true
+
+  alias Doppelgang.{ArchetypeLean, ArchetypeModel, DeckDraftLoop, DeckNets, DeckPlayLoop}
+  alias Doppelgang.{Drafter, Environment, Trophy, Value}
+
+  @moduletag timeout: 1_200_000
+
+  setup_all do
+    model = ArchetypeModel.load("fdn")
+    names = :fdn |> Environment.source() |> Environment.cards() |> Enum.map(& &1.name)
+    table = ArchetypeLean.table(model, names)
+    all = Trophy.decks("fdn").trophy.train
+
+    mine =
+      all
+      |> Enum.filter(fn d ->
+        {i, share} = DeckNets.top(%{table: table}, d.cards)
+        i == 1 and share >= DeckNets.min_share()
+      end)
+      |> Enum.take(5)
+
+    # The other archetypes' decks are the field the net is judged against.
+    field = all |> Enum.reject(&(&1 in mine)) |> Enum.take(10)
+    %{decks: mine, field: field}
+  end
+
+  setup do
+    dir = Path.join(System.tmp_dir!(), "deckloops_#{System.unique_integer([:positive])}")
+    File.mkdir_p!(dir)
+    on_exit(fn -> File.rm_rf!(dir) end)
+    %{dir: dir}
+  end
+
+  # A clock that moves one second a call, so a budget is a number of checks.
+  defp clock do
+    counter = :counters.new(1, [])
+
+    fn ->
+      :counters.add(counter, 1, 1)
+      :counters.get(counter, 1)
+    end
+  end
+
+  defp play_dir(ctx) do
+    play = Path.join(ctx.dir, "play")
+    champion = Path.join(play, "champion")
+    File.mkdir_p!(champion)
+
+    File.write!(
+      Path.join(champion, "params.etf"),
+      :erlang.term_to_binary(learn: [:target], perturb: 0.15)
+    )
+
+    Value.save(Value.load(), Path.join(champion, "value.etf"))
+    bed = %{trophy: %{train: ctx.decks ++ ctx.field, eval: []}, low: %{train: [], eval: []}}
+    File.write!(Path.join(play, "decks.etf"), :erlang.term_to_binary(bed))
+    play
+  end
+
+  def quiet(_), do: :ok
+
+  defp tiny,
+    do: [
+      min_decks: 4,
+      variants: 1,
+      screen_pairs: 2,
+      batch: 2,
+      cap: 2,
+      confirm_pairs: 2,
+      league_pairs: 2,
+      value_games: 6,
+      epochs: 1,
+      min_slice: 0,
+      workers: 2,
+      say: &__MODULE__.quiet/1
+    ]
+
+  describe "the play stage's per-deck nets" do
+    test "an archetype with enough decks gets a net started from the shared champion", ctx do
+      play = play_dir(ctx)
+      clock = clock()
+
+      result =
+        DeckPlayLoop.run(
+          tiny() ++ [env: :fdn, dir: play, clock: clock, until: clock.() + 12, cycle_dir: ctx.dir]
+        )
+
+      assert result.skipped == nil
+      assert [%{decks: 5} = a | _] = Enum.filter(result.archetypes, &(&1.decks == 5))
+      assert a.attempts >= 1
+
+      champion = Path.join(play, "champion")
+      entry = DeckNets.entry(DeckNets.dir(champion), a.id)
+      assert entry.value
+      assert entry.meta.label == a.label
+
+      # Resumed: the net is kept and routes the archetype's decks.
+      before = entry.meta.gen
+      clock2 = clock()
+
+      DeckPlayLoop.run(
+        tiny() ++ [env: :fdn, dir: play, clock: clock2, until: clock2.() + 6, cycle_dir: ctx.dir]
+      )
+
+      assert DeckNets.entry(DeckNets.dir(champion), a.id).meta.gen >= before
+      assert {id, _} = DeckNets.route(DeckNets.load(champion), hd(ctx.decks).cards)
+      assert id == a.id
+    end
+
+    test "a challenger is promoted when the evidence rule is met, and it is recorded", ctx do
+      play = play_dir(ctx)
+      clock = clock()
+
+      result =
+        DeckPlayLoop.run(
+          tiny() ++
+            [
+              env: :fdn,
+              dir: play,
+              clock: clock,
+              until: clock.() + 12,
+              cycle_dir: ctx.dir,
+              test_promote: true
+            ]
+        )
+
+      a = Enum.find(result.archetypes, &(&1.decks == 5))
+      assert a.promotions >= 1 and a.gen == a.promotions
+      entry = DeckNets.entry(DeckNets.dir(Path.join(play, "champion")), a.id)
+      assert length(entry.meta.promotions) == a.gen
+      assert %{what: what, gen: 1} = hd(entry.meta.promotions)
+      assert is_binary(what)
+    end
+
+    test "the field match is paired: the same agent on both sides is no difference", ctx do
+      shared = [consider_model: Value.load()]
+      bed = %{decks: Enum.take(ctx.decks, 2), field: ctx.field, opp: shared}
+
+      r =
+        DeckPlayLoop.field_match(
+          %{workers: 2},
+          bed,
+          shared,
+          shared,
+          2,
+          7
+        )
+
+      assert r.mean == 0.5
+      assert r.pairs == 2
+    end
+
+    test "too few decks, or no champion, leave the shared champion alone", ctx do
+      play = play_dir(ctx)
+      clock = clock()
+
+      few =
+        DeckPlayLoop.run(
+          Keyword.put(tiny(), :min_decks, 50) ++
+            [env: :fdn, dir: play, clock: clock, until: clock.() + 12]
+        )
+
+      assert few.archetypes == []
+
+      empty = Path.join(ctx.dir, "empty")
+      File.mkdir_p!(empty)
+
+      assert %{skipped: "no play champion yet"} =
+               DeckPlayLoop.run(tiny() ++ [env: :fdn, dir: empty, until: 10])
+    end
+  end
+
+  describe "the draft stage's per-deck drafters" do
+    test "an archetype's drafter params start as the shared drafter's and are tried on its pods",
+         ctx do
+      draft = Path.join(ctx.dir, "draft")
+      champion = Path.join(draft, "champion")
+      Drafter.save(Drafter.heuristic(), champion)
+      clock = clock()
+
+      result =
+        DeckDraftLoop.run(
+          env: :fdn,
+          dir: draft,
+          clock: clock,
+          until: clock.() + 10,
+          cycle_dir: ctx.dir,
+          min_share: 0.08,
+          batch: 2,
+          cap: 2,
+          confirm_pairs: 2,
+          league_pairs: 2,
+          min_slice: 0,
+          workers: 2,
+          test_promote: true,
+          say: &__MODULE__.quiet/1
+        )
+
+      assert result.skipped == nil
+      assert [%{id: id, attempts: attempts, promotions: promotions}] = result.archetypes
+      assert attempts >= 1 and promotions >= 1
+
+      assert [%{id: ^id, gen: gen, promotions: [%{gen: 1} | _]}] = DeckNets.summary(champion)
+      assert gen >= 1
+      assert %{deck_nets: %{dir: _}} = Drafter.load(champion)
+    end
+
+    test "without a draft champion nothing is done", ctx do
+      assert %{skipped: "no draft champion yet"} =
+               DeckDraftLoop.run(
+                 env: :fdn,
+                 dir: Path.join(ctx.dir, "none"),
+                 until: 10,
+                 say: &__MODULE__.quiet/1
+               )
+    end
+  end
+end

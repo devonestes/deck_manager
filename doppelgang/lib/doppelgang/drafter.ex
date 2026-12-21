@@ -94,6 +94,12 @@ defmodule Doppelgang.Drafter do
         style =
           if Doppelgang.ArchetypeLean.active?(lean), do: Map.put(style, :lean, lean), else: style
 
+        style =
+          case Map.get(drafter, :deck_nets) do
+            nil -> style
+            nets -> Map.put(style, :deck_nets, nets)
+          end
+
         opts = Keyword.update!(opts, :seat_style, &Map.put(&1, seat, style))
 
         if use_net?,
@@ -104,7 +110,7 @@ defmodule Doppelgang.Drafter do
 
   @doc "The card the heuristic `drafter` takes from `pack` for a bot holding `pool` (newest first)."
   def pick(%{kind: :heuristic, params: params, net: net} = drafter, pack, pool, ctx, read, rng) do
-    lean = Map.get(drafter, :lean)
+    {params, lean} = deck_params(drafter, params, pool)
     lean_opt = if Doppelgang.ArchetypeLean.active?(lean), do: [lean: lean], else: []
     weight = Keyword.get(params, :net_weight, 0.0)
 
@@ -142,6 +148,28 @@ defmodule Doppelgang.Drafter do
     Doppelgang.Draft.pick(pack, pool, ctx.values, params[:noise], rng, opts)
   end
 
+  # The drafter's params and lean for a pool: moved towards its archetype's by the per-deck nets.
+  defp deck_params(drafter, params, pool) do
+    lean = Map.get(drafter, :lean)
+
+    case Map.get(drafter, :deck_nets) do
+      nil ->
+        {params, lean}
+
+      nets ->
+        keys = [:commitment, :signals, :overlap, :signal_fade, :lane_shift]
+
+        seat =
+          Doppelgang.DeckNets.draft_style(
+            nets,
+            %{style: Keyword.take(params, keys), noise: params[:noise], lean: lean},
+            Enum.map(pool, & &1.name)
+          )
+
+        {Keyword.merge(params, seat.style ++ [noise: seat.noise]), seat.lean}
+    end
+  end
+
   @doc "Saves a heuristic drafter's files in `dir`: `params.etf`, `pick.etf` if it has a network."
   def save(%{kind: :heuristic, params: params, net: net}, dir) do
     File.mkdir_p!(dir)
@@ -156,10 +184,25 @@ defmodule Doppelgang.Drafter do
     :ok
   end
 
-  @doc "The drafter saved in `dir` (`save/2`)."
-  def load(dir) do
+  @doc """
+  The drafter saved in `dir` (`save/2`), with the per-deck nets saved in `dir/decks`
+  (`Doppelgang.DeckNets`) unless `decks: false` (the shared loops train the shared drafter alone).
+  """
+  def load(dir, opts \\ []) do
     params = dir |> Path.join("params.etf") |> File.read!() |> :erlang.binary_to_term()
     pick = Path.join(dir, "pick.etf")
-    heuristic(migrate(params), if(File.exists?(pick), do: Doppelgang.PickModel.load(pick)))
+
+    drafter =
+      heuristic(migrate(params), if(File.exists?(pick), do: Doppelgang.PickModel.load(pick)))
+
+    case if(Keyword.get(opts, :decks, true), do: Doppelgang.DeckNets.load(dir)) do
+      nil -> drafter
+      nets -> Map.put(drafter, :deck_nets, nets)
+    end
   end
+
+  @doc "`drafter` with `nets` (a `Doppelgang.DeckNets` handle or loaded nets) as its per-deck nets; nil takes them away."
+  def with_deck_nets(%{kind: :heuristic} = drafter, nil), do: Map.delete(drafter, :deck_nets)
+  def with_deck_nets(%{kind: :heuristic} = drafter, nets), do: Map.put(drafter, :deck_nets, nets)
+  def with_deck_nets(drafter, _nets), do: drafter
 end

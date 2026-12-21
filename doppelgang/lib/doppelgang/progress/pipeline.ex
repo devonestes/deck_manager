@@ -49,6 +49,25 @@ defmodule Doppelgang.Progress.Pipeline do
     }
   end
 
+  @doc "The per-deck nets (`Doppelgang.DeckNets` handles) of a pipeline: `%{play:, draft:}`, each nil without."
+  def deck_nets(pipeline),
+    do: %{
+      play: Keyword.get(pipeline.play, :deck_nets),
+      draft: Map.get(pipeline.drafter, :deck_nets)
+    }
+
+  @doc "Whether the pipeline has any per-deck nets."
+  def deck_nets?(pipeline), do: Enum.any?(Map.values(deck_nets(pipeline)))
+
+  @doc "`pipeline` with its drafter and play agent without their per-deck nets: the shared champions."
+  def shared(pipeline) do
+    %{
+      pipeline
+      | drafter: Drafter.with_deck_nets(pipeline.drafter, nil),
+        play: Keyword.delete(pipeline.play, :deck_nets)
+    }
+  end
+
   @doc "`pipeline` with `stage` taken from `other`."
   def with_stage(pipeline, stage, other) do
     key = component(stage)

@@ -86,13 +86,14 @@ defmodule Doppelgang.DraftLoop do
     value = Path.join(dir, "value.etf")
 
     with_archetypes(ctx, %{
-      drafter: Drafter.load(dir),
+      drafter: Drafter.load(dir, decks: false),
       value: if(File.exists?(value), do: DeckModel.load(value))
     })
   end
 
   # The builder decks are built with: the build loop's champion if there is one.
-  defp builder(ctx) do
+  @doc false
+  def builder(ctx) do
     case TrainEnv.champion_dir(ctx, :build) do
       nil -> Builder.new([], base: ctx.base_builder)
       dir -> Builder.load(dir)

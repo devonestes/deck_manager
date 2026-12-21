@@ -54,7 +54,10 @@ defmodule Doppelgang.Progress do
     prev_draft: 0.04,
     prev_build: 0.04,
     prev_play: 0.04,
-    mirror: 0.23
+    mirror: 0.23,
+    deck_draft: 0.08,
+    deck_mirror: 0.08,
+    deck_field: 0.08
   ]
   @min_slice 1
 
@@ -241,8 +244,14 @@ defmodule Doppelgang.Progress do
     cur = if cycle == 0, do: base, else: Pipeline.load(ctx, snapshot_dirs(dir, cycle))
     {labels, events, archetypes} = identity(dir, ctx, cycle, cur.model)
 
+    deck_label = deck_label_fn(cur)
+
     classify = fn names ->
-      %{label: Identity.classify(cur.model, labels, names), pair: Identity.colour_pair(names)}
+      %{
+        label: Identity.classify(cur.model, labels, names),
+        pair: Identity.colour_pair(names),
+        deck: deck_label.(names)
+      }
     end
 
     common = [
@@ -264,6 +273,9 @@ defmodule Doppelgang.Progress do
       events: events,
       comparisons: %{},
       mirror: [],
+      deck_mirror: [],
+      deck_field: [],
+      decks: deck_summary(dirs_for(dir, cycle)),
       unchanged: [],
       notes: [],
       spent_s: 0
@@ -345,7 +357,47 @@ defmodule Doppelgang.Progress do
         ],
         else: []
 
-    steps = plan ++ mirror_step
+    deck_steps =
+      if cycle >= 1 and Pipeline.deck_nets?(cur) do
+        alone = Pipeline.shared(cur)
+
+        [
+          {:deck_draft, @shares[:deck_draft],
+           fn opts ->
+             pods(ctx, rc, Pipeline.ready(ctx, alone), opts)
+           end}
+        ] ++
+          if decks != [],
+            do: [
+              {:deck_mirror, @shares[:deck_mirror],
+               fn opts ->
+                 {:deck_mirror,
+                  Eval.mirror(
+                    ctx,
+                    decks,
+                    cur.play,
+                    alone.play,
+                    opts ++ [rounds: Keyword.get(eval_opts, :mirror_rounds, 4)]
+                  )}
+               end},
+              {:deck_field, @shares[:deck_field],
+               fn opts ->
+                 {:deck_field,
+                  Eval.field(
+                    ctx,
+                    decks,
+                    cur.play,
+                    alone.play,
+                    opts ++ [rounds: Keyword.get(eval_opts, :mirror_rounds, 4)]
+                  )}
+               end}
+            ],
+            else: []
+      else
+        []
+      end
+
+    steps = plan ++ mirror_step ++ deck_steps
     # The baseline cycle has one comparison and all the time.
     weights =
       if cycle == 0, do: [{:baseline, 1.0}], else: Enum.map(steps, fn {k, s, _} -> {k, s} end)
@@ -369,6 +421,12 @@ defmodule Doppelgang.Progress do
             {:mirror, rows} ->
               {%{data | mirror: rows}, rest}
 
+            {:deck_mirror, rows} ->
+              {%{data | deck_mirror: rows}, rest}
+
+            {:deck_field, rows} ->
+              {%{data | deck_field: rows}, rest}
+
             pods ->
               comp = %{pods: pods, seconds: clock.() - now}
               {%{data | comparisons: Map.put(data.comparisons, kind, comp)}, rest}
@@ -380,6 +438,31 @@ defmodule Doppelgang.Progress do
   end
 
   defp pods(ctx, a, b, opts), do: Eval.compare(ctx, a, b, opts)
+
+  # A deck's per-deck net label (`Doppelgang.DeckNets`) under the pipeline's play or draft nets, or nil.
+  defp deck_label_fn(pipeline) do
+    nets = pipeline |> Pipeline.deck_nets() |> Map.values() |> Enum.reject(&is_nil/1)
+
+    fn names ->
+      Enum.find_value(nets, fn handle ->
+        with {id, _share} <- Doppelgang.DeckNets.route(handle, names),
+             do: Doppelgang.DeckNets.get(handle).labels[id]
+      end)
+    end
+  end
+
+  defp dirs_for(dir, 0), do: %{play: nil, draft: nil, _dir: dir}
+
+  defp dirs_for(dir, cycle),
+    do: %{play: snap_dir(dir, cycle, :play), draft: snap_dir(dir, cycle, :draft)}
+
+  # What the per-deck nets of the cycle's snapshot are: `%{play: [...], draft: [...]}`.
+  defp deck_summary(%{play: play, draft: draft}) do
+    %{
+      play: if(play, do: Doppelgang.DeckNets.summary(play), else: []),
+      draft: if(draft, do: Doppelgang.DeckNets.summary(draft), else: [])
+    }
+  end
 
   # The pipeline of the previous cycle's snapshot (the baseline for cycle 1).
   defp previous_pipeline(ctx, dir, cycle, base) do

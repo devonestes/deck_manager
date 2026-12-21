@@ -176,6 +176,80 @@ defmodule Doppelgang.Progress.Report do
       end
     end
 
+    deck_names =
+      rows_of(cycles, fn c ->
+        d = Map.get(c, :decks) || %{}
+        for kind <- [:play, :draft], e <- Map.get(d, kind, []), do: e.label
+      end)
+
+    deck_mirror_by = fn field ->
+      for name <- deck_names do
+        %{
+          name: name,
+          cells:
+            Map.new(cycles, fn c ->
+              cell =
+                if c.cycle == 0,
+                  do: Stats.fixed(0.5),
+                  else: c |> Map.get(field) |> mirror_cells(:deck) |> Map.get(name)
+
+              {c.cycle, cell}
+            end),
+          notes: %{}
+        }
+      end
+    end
+
+    field_names =
+      rows_of(cycles, fn c ->
+        for r <- Map.get(c, :deck_field) || [], r.opp != nil, do: {r.deck, r.opp}
+      end)
+      |> Enum.sort()
+
+    field_rows =
+      for {deck, opp} = key <- field_names do
+        %{
+          name: "#{deck} vs #{opp}",
+          cells:
+            Map.new(cycles, fn c ->
+              rows =
+                for r <- Map.get(c, :deck_field) || [], {r.deck, r.opp} == key do
+                  pts = r.results |> Enum.map(&Eval.points/1) |> Enum.reject(&is_nil/1)
+                  {Enum.sum(pts), length(pts)}
+                end
+
+              {c.cycle, if(rows == [], do: nil, else: Stats.cell(rows))}
+            end),
+          notes: %{}
+        }
+      end
+
+    per_cycle_deck =
+      Map.new(cycles, fn c ->
+        {c.cycle,
+         if(c.cycle > 0, do: group_cells(comp.(c, :deck_draft), :deck), else: {%{}, %{}})}
+      end)
+
+    deck_draft_rows =
+      for name <- deck_names do
+        %{
+          name: name,
+          cells:
+            Map.new(nums, fn n ->
+              {n,
+               if(n == 0,
+                 do: Stats.fixed(0.5),
+                 else: per_cycle_deck[n] |> elem(0) |> Map.get(name)
+               )}
+            end),
+          notes:
+            Map.new(nums, fn n ->
+              share = per_cycle_deck[n] |> elem(1) |> Map.get(name)
+              {n, share && "share #{round(share * 100)}%"}
+            end)
+        }
+      end
+
     [
       %{title: "Overall", ref: :half, rows: [overall]},
       %{title: "Per stage", ref: :half, rows: stage_rows ++ prev_rows},
@@ -200,6 +274,29 @@ defmodule Doppelgang.Progress.Report do
           "Per colour pair: draft (decks drafted by the current drafter, against baseline decks)",
         ref: :baseline,
         rows: draft_by.(:pair, pairs)
+      },
+      %{
+        title:
+          "Per-deck play nets: current play agent (with its per-deck nets) vs baseline pilot, same decks",
+        ref: :half,
+        rows: deck_mirror_by.(:mirror)
+      },
+      %{
+        title: "Per-deck play nets: per-deck net vs the shared champion, same decks",
+        ref: :half,
+        rows: deck_mirror_by.(:deck_mirror)
+      },
+      %{
+        title:
+          "Per-deck play nets by opponent archetype (net pilots its decks against the field; opponents piloted by the shared champion)",
+        ref: :half,
+        rows: field_rows
+      },
+      %{
+        title:
+          "Per-deck drafters: per-deck drafters vs the shared drafter (games with a deck of the archetype)",
+        ref: :half,
+        rows: deck_draft_rows
       }
     ]
     |> Enum.map(fn t ->
@@ -292,6 +389,7 @@ defmodule Doppelgang.Progress.Report do
       legend,
       jumps_section(jumps),
       Enum.map(tables, &table_markdown(&1, cycles)),
+      deck_section(cycles),
       cycles_section(cycles),
       identity_section(cycles)
     ]
@@ -407,6 +505,47 @@ defmodule Doppelgang.Progress.Report do
 
     "## Evaluation per cycle\n\n| cycle | champions | time | pods per comparison | mirror decks | notes |\n|---|---|---|---|---|---|\n" <>
       Enum.join(rows, "\n") <> "\n"
+  end
+
+  defp deck_section(cycles) do
+    last = cycles |> Enum.filter(&(&1.cycle > 0 and Map.get(&1, :decks))) |> List.last()
+
+    body =
+      case last do
+        nil ->
+          "No per-deck networks yet.\n"
+
+        c ->
+          play = Map.new(c.decks.play, &{&1.label, &1})
+          draft = Map.new(c.decks.draft, &{&1.label, &1})
+          labels = (Map.keys(play) ++ Map.keys(draft)) |> Enum.uniq() |> Enum.sort()
+
+          g = fn m, l ->
+            if e = m[l], do: "gen #{e.gen}, #{length(e.promotions)} promotions", else: "-"
+          end
+
+          rows =
+            for l <- labels do
+              parent = (play[l] || draft[l])[:parent]
+              "| #{l} | #{g.(play, l)} | #{g.(draft, l)} | #{parent || "-"} |"
+            end
+
+          promos =
+            for {kind, m} <- [play: play, draft: draft],
+                l <- labels,
+                e = m[l],
+                p <- e.promotions do
+              "- #{kind} #{l}: generation #{p.gen}, #{p.what} (#{Stats.pct(p.mean)}, lower bound #{Stats.pct(p.low)}, #{p.pairs} pairs)"
+            end
+
+          "As of cycle #{c.cycle}. Generation 0 is the shared champion at the time the archetype's net was started; a net is promoted only on evidence.\n\n" <>
+            "| archetype | play net | drafter | started from |\n|---|---|---|---|\n" <>
+            Enum.join(rows, "\n") <>
+            "\n\nPromotions:\n\n" <>
+            if(promos == [], do: "None yet.\n", else: Enum.join(promos, "\n") <> "\n")
+      end
+
+    "## Per-deck networks\n\n" <> body
   end
 
   defp kind_name({:prev, stage}), do: "prev-#{stage}"

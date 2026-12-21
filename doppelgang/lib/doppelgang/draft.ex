@@ -72,7 +72,8 @@ defmodule Doppelgang.Draft do
   `:packs` (`[round -> [seat -> pack]]`, the packs each seat opens each round, in place of the
   drawn ones: replays a draft), `:seats` (8), `:rounds` (3), `:pack_size` (15, or the set's), `:noise` (0.25),
   `:seat_style` (`%{seat => %{commitment, signals, noise, net_weight}}`, any of them: a seat's
-  own style, and its `lean` spec (`Doppelgang.ArchetypeLean`); with `net_weight` and a network for the seat it picks by the ratings and fit plus
+  own style, its `lean` spec (`Doppelgang.ArchetypeLean`) and its `deck_nets` (`Doppelgang.DeckNets`:
+  the style moves towards the archetype the pool leans to); with `net_weight` and a network for the seat it picks by the ratings and fit plus
   `net_weight` times the network's score, instead of by the network alone) and `:forced`
   (`%{seat => %{picks made so far => card name}}`: the seat takes that card at that pick if the
   pack has it; everything else, the random draws included, goes on as it would have, so a
@@ -112,7 +113,8 @@ defmodule Doppelgang.Draft do
            ],
            noise: Map.get(own, :noise, Keyword.get(opts, :noise, 0.25)),
            net_weight: Map.get(own, :net_weight),
-           lean: Map.get(own, :lean)
+           lean: Map.get(own, :lean),
+           deck_nets: Map.get(own, :deck_nets)
          }}
       end)
 
@@ -251,7 +253,20 @@ defmodule Doppelgang.Draft do
                                                                      seen}, rng} ->
           read = read(reads[seat], pack, values[seat], shares[seat], pack_size)
 
-          %{style: style, noise: noise, net_weight: weight, lean: lean} = styles[seat]
+          seat_style = styles[seat]
+
+          %{style: style, noise: noise, net_weight: weight, lean: lean} =
+            case seat_style.deck_nets do
+              nil ->
+                seat_style
+
+              nets ->
+                Doppelgang.DeckNets.draft_style(
+                  nets,
+                  seat_style,
+                  Enum.map(pools[seat], & &1.name)
+                )
+            end
 
           opts =
             [

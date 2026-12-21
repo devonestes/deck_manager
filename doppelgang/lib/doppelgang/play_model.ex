@@ -124,6 +124,16 @@ defmodule Doppelgang.PlayModel do
     end
   end
 
+  # `deck_nets:` (`Doppelgang.DeckNets`): the deck's archetype's options replace the shared ones.
+  defp deck_nets(opts) do
+    with nets when nets != nil <- Keyword.get(opts, :deck_nets),
+         deck when deck != nil <- Keyword.get(opts, :deck) do
+      Keyword.merge(opts, Doppelgang.DeckNets.play_options(nets, deck))
+    else
+      _ -> opts
+    end
+  end
+
   defp value_option(%{value: %{} = value}), do: [consider_model: value]
   defp value_option(_), do: []
 
@@ -133,6 +143,8 @@ defmodule Doppelgang.PlayModel do
   a `deck:`, `opts` unchanged.
   """
   def apply_to(opts) do
+    opts = deck_nets(opts)
+
     with model when model != nil <- Keyword.get(opts, :play_model),
          deck when deck != nil <- Keyword.get(opts, :deck) do
       Keyword.merge(options(model, deck), opts)

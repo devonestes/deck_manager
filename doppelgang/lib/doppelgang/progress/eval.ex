@@ -170,7 +170,52 @@ defmodule Doppelgang.Progress.Eval do
     |> Enum.sort_by(&elem(&1, 0))
     |> Enum.map(fn {_, [{_, d, _} | _] = rows} ->
       info = classify.(d.cards)
-      %{id: d.id, pair: d.pair, label: info.label, results: Enum.flat_map(rows, &elem(&1, 2))}
+
+      %{
+        id: d.id,
+        pair: d.pair,
+        label: info.label,
+        deck: Map.get(info, :deck),
+        results: Enum.flat_map(rows, &elem(&1, 2))
+      }
+    end)
+  end
+
+  @doc """
+  The per-deck nets against the field: for each of `decks` that a per-deck net claims (round by
+  round), the current play agent `cur` pilots it against another deck of the set (every
+  archetype comes up in turn) piloted by `opp`, on the play and on the draw.
+  `[%{deck, opp, results}]`: the deck's net label and the opponent's archetype label.
+  """
+  def field(ctx, decks, cur, opp, opts) do
+    workers = Keyword.fetch!(opts, :workers)
+    rounds = Keyword.get(opts, :rounds, 4)
+    classify = Keyword.fetch!(opts, :classify)
+    _ = ctx
+    n = length(decks)
+
+    units =
+      for r <- 0..(rounds - 1), {d, j} <- Enum.with_index(decks), n > 1 do
+        {r, j, d, Enum.at(decks, rem(j * 7 + r * 13 + 1, n))}
+      end
+
+    run_batches(Enum.chunk_every(units, max(workers * 8, 8)), opts, fn chunk ->
+      Doppelgang.StageLoop.pmap(chunk, workers, nil, %{stage: :progress, kind: :field}, fn {r, j,
+                                                                                            d,
+                                                                                            o} ->
+        label = classify.(d.cards).deck
+        seed = @seed0 + 3_000_000 + r * 100_000 + j
+
+        if label do
+          %{
+            deck: label,
+            opp: classify.(o.cards).label,
+            results:
+              for(first <- [0, 1], do: play(cur, d.cards, opp, o.cards, seed * 2 + first, first))
+          }
+        end
+      end)
+      |> Enum.reject(&is_nil/1)
     end)
   end
 

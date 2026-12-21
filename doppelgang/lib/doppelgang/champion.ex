@@ -13,9 +13,10 @@ defmodule Doppelgang.Champion do
 
   @doc """
   Options for `Doppelgang.Agents.Rules` that play like the champion saved in `dir` (by default
-  `env`'s), with exploration off.
+  `env`'s), with exploration off, and `deck_nets:` its per-deck nets (`Doppelgang.DeckNets`) when
+  it has them, unless `decks: false`.
   """
-  def opts(env, dir \\ nil) do
+  def opts(env, dir \\ nil, opts \\ []) do
     dir = dir || dir(env)
 
     params =
@@ -25,6 +26,9 @@ defmodule Doppelgang.Champion do
       |> Doppelgang.Agents.Tactics.migrate()
 
     value = Doppelgang.Value.load(Path.join(dir, "value.etf"))
-    Keyword.put(params, :perturb, 0.0) ++ [consider_model: value]
+    nets = if Keyword.get(opts, :decks, true), do: Doppelgang.DeckNets.load(dir)
+
+    Keyword.put(params, :perturb, 0.0) ++
+      [consider_model: value] ++ if(nets, do: [deck_nets: nets], else: [])
   end
 end

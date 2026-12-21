@@ -319,5 +319,93 @@ defmodule Doppelgang.ProgressTest do
       assert md =~ "## Per archetype: draft"
       assert md =~ "## Per colour pair: play"
     end
+
+    @tag timeout: 600_000
+    test "per-deck nets are reported: against the shared champion, the field and per archetype",
+         %{dir: dir} do
+      model = ArchetypeModel.load("fdn")
+
+      names =
+        :fdn
+        |> Doppelgang.Environment.source()
+        |> Doppelgang.Environment.cards()
+        |> Enum.map(& &1.name)
+
+      base = stages(model)
+
+      nets = fn o, entry ->
+        champion = Path.join(o[:dir], "champion")
+        index = Doppelgang.DeckNets.sync(o[:cycle_dir], champion, model, names, o[:cycle])
+
+        for {_i, id} <- index.ids do
+          Doppelgang.DeckNets.put_entry(Doppelgang.DeckNets.dir(champion), id, entry.(id))
+        end
+      end
+
+      promoted = fn _id ->
+        %{
+          params: [perturb: 0.0, block_at: 9],
+          value: Value.load(),
+          meta: %{
+            gen: 1,
+            promotions: [%{gen: 1, what: "parameter variant", mean: 0.58, low: 0.52, pairs: 300}]
+          }
+        }
+      end
+
+      stages =
+        base
+        |> Map.update!(:draft, fn f ->
+          fn env, o ->
+            r = f.(env, o)
+
+            nets.(
+              o,
+              &%{
+                params: Doppelgang.Drafter.heuristic().params,
+                value: nil,
+                meta: %{gen: 0, promotions: []},
+                id: &1
+              }
+            )
+
+            r
+          end
+        end)
+        |> Map.update!(:play, fn f ->
+          fn env, o ->
+            r = f.(env, o)
+            nets.(o, promoted)
+            r
+          end
+        end)
+
+      TrainCycle.run(:fdn,
+        dir: dir,
+        cycles: 1,
+        hours: 10.0,
+        fixed_budgets: true,
+        say: fn _ -> :ok end,
+        testbed: fn _, _, _ -> :ok end,
+        stages: stages,
+        progress: true,
+        progress_budget_s: 120,
+        progress_eval: [max_pods: 2, mirror_rounds: 1, deck_pods: 1],
+        workers: 2
+      )
+
+      assert [%{cycle: 0}, %{cycle: 1} = c1] = Progress.cycles(dir)
+      assert c1.decks.play != [] and c1.decks.draft != []
+      assert Map.has_key?(c1.comparisons, :deck_draft)
+      assert c1.deck_mirror != []
+      assert Enum.all?(c1.deck_field, &(&1.deck != nil))
+
+      md = File.read!(Path.join(dir, "progress.md"))
+      assert md =~ "## Per-deck networks"
+      assert md =~ "parameter variant"
+      assert md =~ "Per-deck play nets: per-deck net vs the shared champion"
+      assert md =~ "Per-deck play nets by opponent archetype"
+      assert md =~ "Per-deck drafters"
+    end
   end
 end
