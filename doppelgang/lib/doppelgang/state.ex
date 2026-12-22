@@ -1081,6 +1081,7 @@ defmodule Doppelgang.State do
     # 702.84a: an unearthed permanent is exiled instead of going anywhere else.
     triggers = Characteristics.triggers(s, object)
     creature? = Characteristics.creature?(s, object)
+    abilities_lost? = Characteristics.abilities_lost?(s, object)
     # 614.1a: "if it would die this turn, exile it instead" (`:exile_if_dies`).
     to =
       if to == :graveyard and creature? and Characteristics.has?(s, object, :exile_if_dies),
@@ -1094,7 +1095,7 @@ defmodule Doppelgang.State do
     own_zone =
       cond do
         object.unearthed -> :exile
-        Characteristics.abilities_lost?(s, object) -> to
+        abilities_lost? -> to
         true -> redirected_zone(object.card, to)
       end
 
@@ -1132,9 +1133,10 @@ defmodule Doppelgang.State do
 
     s = event(s, event)
 
-    # 702.152a: a blitzed creature has "when this creature dies, draw a card".
+    # 702.152a: a blitzed creature has "when this creature dies, draw a card", as long as it
+    # has its abilities.
     s =
-      if object.cast_with == :blitz and elem(event, 0) == :dies,
+      if object.cast_with == :blitz and not abilities_lost? and elem(event, 0) == :dies,
         do: event(s, {:blitz_dies, object.controller, object.card.name, object.id}),
         else: s
 
