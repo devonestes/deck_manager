@@ -228,7 +228,7 @@ defmodule Doppelgang.OrnithoptersW3bTest do
       {s, first, _} = start()
       s = lands(s, first, "Swamp", 4)
       {_, s} = put(s, first, "Decaying Soil")
-      s = Enum.reduce(1..6, s, fn _, s -> elem(in_graveyard(s, first, "Plains"), 1) end)
+      s = Enum.reduce(1..7, s, fn _, s -> elem(in_graveyard(s, first, "Plains"), 1) end)
       {bears, s} = put(s, first, "Grizzly Bears")
       {murder, s} = give(s, first, "Murder")
       s = s |> main(first) |> cast(murder, [{:permanent, bears}]) |> resolve()
