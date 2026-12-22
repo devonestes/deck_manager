@@ -5539,20 +5539,20 @@ defmodule Doppelgang.Oracle do
   end
 
   # "You may cast the exiled card without paying its mana cost [if that spell's mana value
-  # is 4 or less]": the card this spell exiled, if it can be cast and the condition holds.
+  # is 4 or less]": the card this spell exiled, if it can be cast so.
   defp sentences(
          ["you may cast the exiled card without paying its mana cost" <> rest_text | rest],
          ctx
        ) do
-    {condition, ctx} =
-      case rest_text do
-        "" -> {nil, ctx}
-        " if " <> text -> {condition(text), ctx}
-        _ -> throw({:unsupported, "you may cast the exiled card" <> rest_text})
+    # 202.3b, 712.8: the mana value of the spell it would be, whichever face that is.
+    pay =
+      case Regex.run(~r/^(?: if that spell's mana value is (\d+) or less)?$/, rest_text) do
+        [_] -> :free
+        [_, n] -> {:max_mana_value, String.to_integer(n), :free}
+        nil -> throw({:unsupported, "you may cast the exiled card" <> rest_text})
       end
 
-    may = {:may, :you, [{:cast_card, :exiled, :free}], [], []}
-    sentences(rest, emit(ctx, if(condition, do: {:if, condition, [may], []}, else: may)))
+    sentences(rest, emit(ctx, {:may, :you, [{:cast_card, :exiled, pay}], [], []}))
   end
 
   # "Put the exiled card into your hand if it wasn't cast this way": it's still in exile
