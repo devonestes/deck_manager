@@ -623,13 +623,11 @@ defmodule Doppelgang.Turn do
          not Characteristics.has?(s, o, :indestructible))
   end
 
-  # 702.179a: "Start your engines!": a player with no speed who controls a permanent with it
-  # has speed 1. 702.179c (taken as done at once rather than as a triggered ability):
-  # "whenever one or more opponents lose life during your turn, if your speed is less than
-  # 4, your speed increases by 1. This ability triggers only once each turn."
-  # 702.131c: a player controlling a permanent with ascend and ten or more permanents has
-  # the city's blessing for the rest of the game.
-  defp ascend(s) do
+  @doc """
+  702.131c: a player controlling a permanent with ascend and ten or more permanents has the
+  city's blessing for the rest of the game.
+  """
+  def ascend(s) do
     Enum.reduce(s.battlefield, s, fn o, s ->
       if :ascend in o.card.keywords and not State.player(s, o.controller).blessing and
            Enum.count(s.battlefield, &(&1.controller == o.controller)) >= 10,
@@ -638,6 +636,10 @@ defmodule Doppelgang.Turn do
     end)
   end
 
+  # 702.179a: "Start your engines!": a player with no speed who controls a permanent with it
+  # has speed 1. 702.179c (taken as done at once rather than as a triggered ability):
+  # "whenever one or more opponents lose life during your turn, if your speed is less than
+  # 4, your speed increases by 1. This ability triggers only once each turn."
   defp speed(s) do
     s =
       Enum.reduce(s.battlefield, s, fn o, s ->

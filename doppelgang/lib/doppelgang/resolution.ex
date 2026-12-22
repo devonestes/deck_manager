@@ -1284,9 +1284,11 @@ defmodule Doppelgang.Resolution do
         s =
           for o <- chosen, action <- actions, reduce: s do
             s ->
-              if State.permanent(s, o),
-                do: apply_effect(s, action, spell, {:permanent, o}),
-                else: s
+              cond do
+                State.permanent(s, o) -> apply_effect(s, action, spell, {:permanent, o})
+                graveyard_owner(s, o) -> apply_effect(s, action, spell, {:card, o})
+                true -> s
+              end
           end
 
         run(s, spell, rest)
@@ -2209,6 +2211,8 @@ defmodule Doppelgang.Resolution do
   end
 
   defp run(s, spell, [{:if, condition, then, otherwise} | rest]) do
+    s = Turn.ascend(s)
+
     effects =
       if holds?(s, spell, condition), do: then, else: otherwise
 
@@ -2277,8 +2281,9 @@ defmodule Doppelgang.Resolution do
   end
 
   defp run(s, spell, [effect | rest]) do
-    # Each instruction happens at its own moment (`Doppelgang.State`).
-    s = %{s | moment: s.moment + 1}
+    # Each instruction happens at its own moment (`Doppelgang.State`). The city's blessing
+    # comes the moment there are ten permanents (702.131c), between instructions too.
+    s = Turn.ascend(%{s | moment: s.moment + 1})
 
     case effect(s, amounts(s, spell, effect), spell) do
       # 608.2: nobody has priority while a spell resolves.
@@ -2580,7 +2585,14 @@ defmodule Doppelgang.Resolution do
         do: o
   end
 
-  # The permanents that fit, from the side of `p`, the player choosing.
+  # The permanents that fit, from the side of `p`, the player choosing, or the cards of a
+  # graveyard that do.
+  defp choosable(s, spell, p, requirement)
+       when elem(requirement, 0) in [:card_in_your_graveyard, :card_in_a_graveyard] do
+    ids = chosen_cards(s, spell, p, requirement)
+    for q <- s.order, o <- State.player(s, q).graveyard, o.id in ids, do: o
+  end
+
   defp choosable(s, spell, p, requirement) do
     source = spell.ability && spell.ability.source
     for o <- s.battlefield, Target.matches?(s, o, requirement, p, source), do: o
@@ -5991,6 +6003,15 @@ defmodule Doppelgang.Resolution do
   # objects is worked out once, as it resolves (608.2c, 611.2c: not those that come
   # later); damage is dealt to all of them at once (120.3), the rest done to each in turn
   # within the one instruction (608.2c; 101.4 for choices, which these don't need).
+  # 611.2c: "creatures target player controls can't block this turn" changes no creature's
+  # characteristics, so it's a rule for the turn: those that come later can't block either.
+  defp apply_effect(s, {:each, requirement, [{:grant, [:cant_block], :each}]}, spell, nil) do
+    State.add_effect(s, nil, %{
+      cant_block: with_targets(requirement, spell, s),
+      player: spell.controller
+    })
+  end
+
   defp apply_effect(s, {:each, requirement, actions}, spell, nil) do
     objects = each_object(s, with_targets(requirement, spell, s), spell)
 

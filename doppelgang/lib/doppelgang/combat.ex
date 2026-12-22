@@ -36,7 +36,7 @@ defmodule Doppelgang.Combat do
   planeswalker has left the battlefield (506.4).
   """
 
-  alias Doppelgang.{Card, Characteristics, Damage, Decision, State, Turn}
+  alias Doppelgang.{Card, Characteristics, Damage, Decision, State, Target, Turn}
 
   import Characteristics, only: [has?: 3, power: 2]
 
@@ -237,7 +237,8 @@ defmodule Doppelgang.Combat do
 
     # 702.16f: a creature with protection can't be blocked by creatures with that quality.
     # 702.147a: a creature with decayed can't block.
-    :cant_block not in blocking and :decayed not in blocking and :unblockable not in attacking and
+    :cant_block not in blocking and not barred?(game, blocker) and
+      :decayed not in blocking and :unblockable not in attacking and
       not Characteristics.protected_from?(game, attacker, blocker) and
       :shadow in attacking == :shadow in blocking and
       (:flying not in attacking or :flying in blocking or :reach in blocking) and
@@ -252,6 +253,14 @@ defmodule Doppelgang.Combat do
       Enum.all?(attacking, &evaded?(game, &1, blocker, blocking)) and
       not ring_evades?(game, attacker, blocker) and
       Enum.all?(blocking, &blocks?(&1, attacking))
+  end
+
+  # An effect of this turn's by which creatures of a kind can't block (611.2c).
+  defp barred?(game, blocker) do
+    Enum.any?(game.effects, fn
+      %{cant_block: requirement, player: p} -> Target.matches?(game, blocker, requirement, p, nil)
+      _ -> false
+    end)
   end
 
   # The Ring's first ability (701.54c): "Your Ring-bearer ... can't be blocked by creatures

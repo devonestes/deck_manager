@@ -557,8 +557,9 @@ defmodule Doppelgang.Agents.Rules do
   defp decide(_view, %Decision{kind: :graveyard_take, options: options, context: context}, _) do
     value = Map.new(context.cards, &{&1.id, Card.mana_value(&1.card)})
 
-    Enum.max_by(options, fn {:take, ids} ->
-      {length(ids), ids |> Enum.map(&value[&1]) |> Enum.sum()}
+    Enum.max_by(options, fn
+      {:take, ids} -> {length(ids), ids |> Enum.map(&value[&1]) |> Enum.sum()}
+      :done -> {0, 0}
     end)
   end
 
