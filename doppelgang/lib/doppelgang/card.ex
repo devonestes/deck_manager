@@ -162,7 +162,7 @@ defmodule Doppelgang.Card do
   permanent it's attached to (604.2): `%{power: n, toughness: n,
   keywords: [...]}`, where keywords may also be restrictions,
   `:cant_attack`, `:cant_block`, `:cant_activate` (its activated
-  abilities) and `:cant_activate_nonmana`. Equip is an activated ability
+  abilities), `:cant_activate_nonmana` and `:cant_turn_face_up`. Equip is an activated ability
   whose effect is `{:attach, target}` (702.6); living weapon (702.92) is an
   enters trigger, `[{:create_tokens, 1, "Phyrexian Germ"}, {:attach_to_token}]`.
 
@@ -380,7 +380,8 @@ defmodule Doppelgang.Card do
     * `{:prepare, target}`: it becomes prepared, if it has a spell face to
       copy (`enters_prepared`)
     * `{:blink, target}`: exile it, then return it to the battlefield under
-      its owner's control, as a new object (400.7)
+      its owner's control, as a new object (400.7); with a list of targets, all of them
+      exiled before any returns
     * `{:destroy, target}` (701.8), `{:exile, target}` (701.13),
       `{:return_to_hand, target}`: to its owner's hand
     * `{:return_chosen, requirement}`: its controller chooses a permanent

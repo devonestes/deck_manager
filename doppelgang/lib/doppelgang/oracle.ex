@@ -2180,9 +2180,11 @@ defmodule Doppelgang.Oracle do
 
         {add(card, :statics, [static]), spell_text, tokens}
 
-      # Nothing is face down (708) in the engine, so this never applies.
+      # (Said only of a creature that's face down, so it needs no condition.)
       line == "As long as enchanted creature is face down, it can't be turned face up." ->
-        {card, spell_text, tokens}
+        static = %{power: 0, toughness: 0, keywords: [:cant_turn_face_up]}
+
+        {Map.update!(card, :static, &merge_static(&1 || static, static)), spell_text, tokens}
 
       # A conditional static ability of an Aura on what it enchants.
       match =
@@ -8327,7 +8329,7 @@ defmodule Doppelgang.Oracle do
       # "Exile target creature you control, then return it to the battlefield": a new
       # object (400.7), which enters again.
       # "... then return those cards to the battlefield under your control" (Ghostly
-      # Flicker): each of them, under the control of the spell's controller (`:flicker`).
+      # Flicker): all of them, under the control of the spell's controller (`:flicker`).
       # 603.7: "... at the beginning of the next end step", a delayed triggered ability that
       # returns it then (`:blink_at_end`, under its owner's control).
       (match =
@@ -8358,9 +8360,26 @@ defmodule Doppelgang.Oracle do
         if length(exiled) != n, do: throw({:unsupported, text})
 
         effects =
-          Enum.reduce(exiled, ctx.effects, fn {{:exile, i}, k}, effects ->
-            List.replace_at(effects, k, {kind, i})
-          end)
+          case exiled do
+            [{{:exile, i}, k}] ->
+              List.replace_at(ctx.effects, k, {kind, i})
+
+            # All exiled before any returns.
+            _ when kind in [:flicker, :blink] ->
+              targets = for {{:exile, i}, _} <- exiled, do: i
+              [first | others] = for {_, k} <- exiled, do: k
+
+              ctx.effects
+              |> List.replace_at(first, {kind, targets})
+              |> Enum.with_index()
+              |> Enum.reject(fn {_, k} -> k in others end)
+              |> Enum.map(&elem(&1, 0))
+
+            _ ->
+              Enum.reduce(exiled, ctx.effects, fn {{:exile, i}, k}, effects ->
+                List.replace_at(effects, k, {kind, i})
+              end)
+          end
 
         %{ctx | effects: effects}
 

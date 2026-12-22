@@ -637,6 +637,7 @@ defmodule Doppelgang.Casting do
           o.controller == p,
           cost = face_up_cost(o),
           cost != nil,
+          not Characteristics.has?(s, o, :cant_turn_face_up),
           Mana.affordable?(s, p, cost),
           do: {:turn_face_up, o.id}
 

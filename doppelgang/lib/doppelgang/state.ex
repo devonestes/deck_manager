@@ -346,7 +346,10 @@ defmodule Doppelgang.State do
     end)
   end
 
-  def hand(s, p), do: player(s, p).hand
+  def hand(s, p) do
+    hand = player(s, p).hand
+    if Enum.any?(hand, & &1.token), do: Enum.reject(hand, & &1.token), else: hand
+  end
 
   def permanent(s, id), do: Enum.find(s.battlefield, &(&1.id == id))
 
