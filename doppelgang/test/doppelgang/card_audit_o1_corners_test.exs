@@ -195,4 +195,114 @@ defmodule Doppelgang.CardAuditO1CornersTest do
     refute inspect(Doppelgang.View.for_player(s, b), limit: :infinity) =~ "Bonecrusher"
     assert "Bonecrusher Giant" in hand(s, a)
   end
+
+  test "Berserk isn't cast in a second combat phase of the turn" do
+    {s, a, b} = start()
+    {fear, s} = put(s, a, "Fear of Missing Out")
+
+    s =
+      Enum.reduce(["Lightning Bolt", "Mind Stone", "Grizzly Bears", "Plains"], s, fn n, s ->
+        s |> in_graveyard(a, n) |> elem(1)
+      end)
+
+    s = s |> lands(a, "Forest", 1) |> to_attacks()
+    {berserk, s} = give(s, a, "Berserk")
+    s = s |> act!({:attack, fear}) |> act!(:done)
+    s = play_until(s, &(&1.stack == [] and &1.priority == a and &1.pending == nil))
+    assert {:cast, berserk} in options(s)
+    combats = fn s -> Enum.count(State.this_turn(s), &(&1 == {:step, :beginning_of_combat})) end
+    s = play_until(s, &(combats.(&1) == 2 and &1.priority == a))
+    assert s.turn == 3 and life(s, b) == 18
+    refute {:cast, berserk} in options(s)
+  end
+
+  test "Dawn's Truce: the player's hexproof ends with the turn" do
+    {s, a, b} = table()
+    {truce, s} = give(s, a, "Dawn's Truce")
+    {bolt, s} = give(s, b, "Lightning Bolt")
+    s = s |> lands(a, "Plains", 2) |> lands(b, "Mountain", 1)
+    s = s |> act!({:cast, truce}) |> act!(:no_gift) |> pay() |> both_pass() |> act!(:pass)
+    s = act!(s, {:cast, bolt})
+    assert options(s) == [player(b)]
+    s = s |> act!(player(b)) |> pay() |> finish() |> pass_until(at(2, :main1))
+    {bolt, s} = give(s, b, "Lightning Bolt")
+    s = act!(s, {:cast, bolt})
+    assert player(a) in options(s)
+  end
+
+  test "two Grave Pacts: a chain until someone has no creature" do
+    {s, a, b} = table()
+    {_, s} = put(s, a, "Grave Pact")
+    {_, s} = put(s, b, "Grave Pact")
+    {altar, s} = put(s, a, "Ashnod's Altar")
+    {[one | _], s} = put_all(s, a, ["Ornithopter", "Ornithopter", "Ornithopter"])
+    {_, s} = put_all(s, b, ["Ornithopter", "Ornithopter", "Ornithopter", "Ornithopter"])
+    s = s |> act!({:activate, altar, 0, [one]}) |> finish()
+    assert mine(s, a, "Ornithopter") == [] and length(mine(s, b, "Ornithopter")) == 1
+  end
+
+  test "Innkeeper's Talent's ward is still to be paid once the Talent has left" do
+    {s, a, b} = table()
+    {talent, s} = put(s, a, "Innkeeper's Talent", class_level: 2)
+    {bears, s} = put(s, a, "Grizzly Bears", counters: %{p1p1: 1})
+    {plain, s} = put(s, a, "Grizzly Bears")
+    {[one, two], s} = Enum.map_reduce([1, 2], s, fn _, s -> give(s, b, "Lightning Bolt") end)
+    s = s |> lands(b, "Mountain", 2) |> act!(:pass)
+    s = s |> cast(two, [{:permanent, plain}]) |> both_pass()
+    refute on_battlefield?(s, plain)
+    s = if s.priority == b, do: s, else: act!(s, :pass)
+    s = s |> cast(one, [{:permanent, bears}]) |> buried(talent) |> finish(&no/1)
+    assert on_battlefield?(s, bears)
+  end
+
+  test "Sundering Vitae: an attacker tapped for convoke goes on attacking" do
+    {s, a, b} = start()
+    {angel, s} = put(s, a, "Serra Angel")
+    {stone, s} = put(s, b, "Mind Stone")
+    s = s |> to_attacks() |> act!({:attack, angel}) |> act!(:done)
+    {vitae, s} = give(s, a, "Sundering Vitae")
+    s = s |> lands(a, "Forest", 2) |> act!({:cast, vitae}) |> act!(permanent(stone))
+
+    s =
+      Enum.reduce_while(1..5, s, fn _, s ->
+        cond do
+          not asked?(s, :pay) ->
+            {:halt, s}
+
+          o = Enum.find(options(s), &(is_tuple(&1) and elem(&1, 0) == :convoke)) ->
+            {:cont, act!(s, o)}
+
+          true ->
+            {:cont, act!(s, hd(options(s)))}
+        end
+      end)
+
+    assert State.permanent(s, angel).tapped
+    s = finish_combat(s)
+    refute on_battlefield?(s, stone)
+    assert life(s, b) == 16
+  end
+
+  test "Twisted Image twice: as it was" do
+    {s, a, b} = table()
+    {angel, s} = put(s, b, "Colossal Dreadmaw")
+    {_, s} = put(s, b, "Loxodon Warhammer", attached_to: angel)
+    {[one, two], s} = Enum.map_reduce([1, 2], s, fn _, s -> give(s, a, "Twisted Image") end)
+    s = lands(s, a, "Island", 2)
+    s = s |> cast(one, [{:permanent, angel}]) |> both_pass()
+    assert size(s, angel) == {6, 9}
+    s = s |> cast(two, [{:permanent, angel}]) |> both_pass()
+    assert size(s, angel) == {9, 6}
+  end
+
+  test "Shared Animosity: a Merfolk Rogue and a Human Wizard share nothing" do
+    {s, a, _} = start()
+    {_, s} = put(s, a, "Shared Animosity")
+    {[one, two], s} = put_all(s, a, ["Thieving Skydiver", "Snapcaster Mage"])
+    s = s |> to_attacks() |> act!({:attack, one}) |> act!({:attack, two}) |> act!(:done)
+    power = fn s, id -> elem(size(s, id), 0) end
+    before = {power.(s, one), power.(s, two)}
+    s = finish(s)
+    assert {power.(s, one), power.(s, two)} == before
+  end
 end

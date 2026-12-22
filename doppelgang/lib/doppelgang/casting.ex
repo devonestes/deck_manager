@@ -1231,15 +1231,18 @@ defmodule Doppelgang.Casting do
   defp only_as_sorcery?(s, p),
     do: Enum.any?(Characteristics.saying(s, :opponents_cast_as_sorcery), &(&1.controller != p))
 
-  # 601.3: "Cast this spell only before the combat damage step": any step of the turn
-  # before the first combat damage step (510.4).
+  # 601.3, 506.6: "Cast this spell only before the combat damage step": any step of the turn
+  # before the first combat damage step (510.4), in the first combat phase if there are more.
   defp cast_step?(_s, nil), do: true
   defp cast_step?(s, {:during, step}), do: s.step == step
 
   defp cast_step?(s, {:before, step}) do
     steps = Doppelgang.Turn.steps()
     limit = if step == :combat_damage, do: :first_strike_damage, else: step
-    Enum.find_index(steps, &(&1 == s.step)) < Enum.find_index(steps, &(&1 == limit))
+    later = Enum.drop_while(steps, &(&1 != limit))
+
+    s.step not in later and
+      not Enum.any?(State.this_turn(s), &(match?({:step, _}, &1) and elem(&1, 1) in later))
   end
 
   # 702.8d, 601.3e: "you may cast green creature spells as though they had flash" (a

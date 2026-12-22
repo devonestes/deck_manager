@@ -94,9 +94,7 @@ defmodule Doppelgang.CardAuditO1LandsTest do
       # Hexproof as well: no legal target, nothing happens.
       s = both_pass(s)
       assert s.pending == nil and on_battlefield?(s, c.tundra)
-      {skill, s} = give(c.s, c.a, "Blacksmith's Skill")
-      s = s |> lands(c.a, "Plains", 1) |> activate(c.quarter, 1, [permanent(c.tundra)])
-      _ = skill
+      s = activate(c.s, c.quarter, 1, [permanent(c.tundra)])
 
       s =
         State.update_permanent(s, c.tundra, fn o ->
