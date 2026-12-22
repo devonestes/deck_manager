@@ -1465,6 +1465,16 @@ defmodule Doppelgang.Casting do
         do: Enum.filter(ids, &payable_after?(s, p, cost, [&1], ids -- [&1], again)),
         else: ids
 
+    # A card from the hand only if what's left there pays the choices after this one.
+    ids =
+      case from_hand?(choice) && Enum.drop(rest_of_choices(s, id), 1) do
+        [_ | _] = later ->
+          Enum.filter(ids, &hand_pays?(s, p, later, source_of(s, id), nil, [&1]))
+
+        _ ->
+          ids
+      end
+
     %Decision{
       player: p,
       kind: :"#{kind}_cost",
@@ -2100,10 +2110,10 @@ defmodule Doppelgang.Casting do
   def can_pay?(s, p, costs, source, self \\ nil, mana \\ []) do
     life = Enum.sum(for {:life, n} <- costs, do: n)
 
-    State.player(s, p).life >= life and
-      costs
-      |> Enum.map(&choice/1)
-      |> Enum.reject(&is_nil/1)
+    choices = costs |> Enum.map(&choice/1) |> Enum.reject(&is_nil/1)
+
+    State.player(s, p).life >= life and hand_pays?(s, p, choices, source, self) and
+      choices
       |> Enum.frequencies()
       |> Enum.all?(fn
         {@other_card, n} ->
@@ -2114,6 +2124,22 @@ defmodule Doppelgang.Casting do
           enough?(s, p, choice, n, source, self, mana)
       end)
   end
+
+  # Whether the hand has a card of its own for each of the `choices` paid from it: one land
+  # can't be discarded both for retrace and for the spell's own "discard a card".
+  defp hand_pays?(s, p, choices, source, self, taken \\ []) do
+    lists = for c <- choices, from_hand?(c), do: choosable(s, p, c, source, self) -- taken
+    each_its_own?(Enum.sort_by(lists, &length/1))
+  end
+
+  defp from_hand?({:cost, :discard, _}), do: true
+  defp from_hand?({:cost, :exile, {:hand, _}}), do: true
+  defp from_hand?(_), do: false
+
+  defp each_its_own?([]), do: true
+
+  defp each_its_own?([ids | rest]),
+    do: Enum.any?(ids, fn id -> each_its_own?(Enum.map(rest, &(&1 -- [id]))) end)
 
   # How many cards these costs put into the graveyard by discarding, whichever they are.
   defp discarded(s, p, costs, self) do
