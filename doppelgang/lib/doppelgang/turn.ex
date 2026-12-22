@@ -473,7 +473,7 @@ defmodule Doppelgang.Turn do
 
     if length(legends) > 1 do
       legends
-      |> Enum.group_by(&{&1.controller, &1.card.name}, & &1.id)
+      |> Enum.group_by(&{&1.controller, Characteristics.name(s, &1)}, & &1.id)
       |> Enum.find_value(fn
         {{p, _}, [_, _ | _] = ids} -> {p, ids}
         _ -> nil

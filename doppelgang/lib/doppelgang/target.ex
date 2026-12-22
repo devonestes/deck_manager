@@ -823,14 +823,7 @@ defmodule Doppelgang.Target do
 
   # 700.9: modified, with a counter on it, equipped, or enchanted by an Aura its controller
   # controls.
-  defp holds?(game, o, :modified, _caster, _source) do
-    Enum.any?(o.counters, fn {_, n} -> n > 0 end) or
-      Enum.any?(game.battlefield, fn a ->
-        a.attached_to == o.id and
-          (:equipment in a.card.subtypes or
-             (:aura in a.card.subtypes and a.controller == o.controller))
-      end)
-  end
+  defp holds?(game, o, :modified, _caster, _source), do: Characteristics.modified?(game, o)
 
   defp holds?(game, o, :attacking, _caster, _source), do: o.id in game.attackers
 
@@ -874,15 +867,18 @@ defmodule Doppelgang.Target do
   defp holds?(_game, o, {:owner, :you}, caster, _source), do: o.owner == caster
   defp holds?(_game, o, {:owner, {:player, p}}, _caster, _source), do: o.owner == p
   # 201.2: "named Bruna, the Fading Light".
-  defp holds?(_game, o, {:named, name}, _caster, _source) when is_binary(name),
-    do: o.card.name == name
+  defp holds?(game, o, {:named, name}, _caster, _source) when is_binary(name),
+    do: Characteristics.name(game, o) == name
 
   # "named ~": the name of the source, as it last existed if it has left.
   defp holds?(game, o, {:named, :self}, _caster, source) do
-    case State.permanent(game, source) || get_in(game.last_known, [source, :object]) do
-      %{card: card} -> o.card.name == card.name
-      nil -> false
-    end
+    name =
+      case State.permanent(game, source) do
+        nil -> get_in(game.last_known, [source, :name])
+        permanent -> Characteristics.name(game, permanent)
+      end
+
+    name != nil and Characteristics.name(game, o) == name
   end
 
   defp holds?(_game, o, {:controller, :opponent}, caster, _source), do: o.controller != caster
