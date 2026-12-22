@@ -70,7 +70,8 @@ defmodule Doppelgang.Resolution do
       the `groups`; `to` is `:hand`, `:graveyard`, `:battlefield` or
       `:battlefield_tapped`): the player picks a card the filter allows from their library,
       `{:search, card_id}`,
-      or `:fail_to_find` (701.19b: they needn't find it even if it's there).
+      or `:fail_to_find` (701.23b: they needn't find a card of a stated quality even if it's
+      there).
       Decision kind `:search`; its context's `found` lists one card of each
       name that matches (copies of a card are interchangeable).
     * `{:each_card, [{player, min, max}], {zone, kinds, action}, [{player, card_id}]}`: each
@@ -824,13 +825,15 @@ defmodule Doppelgang.Resolution do
     }
   end
 
-  def decision(%State{pending: {:resolving, _id, {:search, p, filter, _to}, _}} = s) do
+  def decision(%State{pending: {:resolving, _id, {:search, p, filter, to}, _}} = s) do
     found = s |> searchable(p, filter) |> Enum.uniq_by(& &1.card.name)
+    # 701.23d: searching simply for a card, with no quality said, it must be found.
+    must? = filter == [[]] and found != [] and not match?({:any, _}, to)
 
     %Decision{
       player: p,
       kind: :search,
-      options: Enum.map(found, &{:search, &1.id}) ++ [:fail_to_find],
+      options: Enum.map(found, &{:search, &1.id}) ++ if(must?, do: [], else: [:fail_to_find]),
       context: %{found: found}
     }
   end
@@ -2066,17 +2069,6 @@ defmodule Doppelgang.Resolution do
     end
   end
 
-  # "If that spell's mana value is 4 or less": the card this spell or ability exiled.
-  defp holds?(s, spell, {:exiled_mana_value_at_most, n}) do
-    case exiled_now(s, spell) do
-      {owner, id} ->
-        Enum.any?(State.player(s, owner).exile, &(&1.id == id and Card.mana_value(&1.card) <= n))
-
-      nil ->
-        false
-    end
-  end
-
   # "If at least one creature card was exiled this way".
   defp holds?(s, spell, {:milled_any, kind}),
     do: Enum.any?(milled_cards(s, spell), &card_kind?(&1.card, kind))
@@ -3130,6 +3122,15 @@ defmodule Doppelgang.Resolution do
     else
       _ -> 0
     end
+  end
+
+  # The permanent exiled by this spell or ability, as it last existed on the battlefield: a
+  # copy's or a token's, not the card's in exile.
+  defp amount(s, spell, :exiled_permanent_mana_value) do
+    Enum.find_value(events_of(s, spell), 0, fn
+      {:leaves, _owner, _name, id, :exile} -> Card.mana_value(s.last_known[id].object.card)
+      _ -> nil
+    end)
   end
 
   # 608.2h: the source's power, or as it last existed on the battlefield.
@@ -4251,16 +4252,22 @@ defmodule Doppelgang.Resolution do
   # "Each opponent attacking that player does the same": the effect for each opponent of the
   # controller who is attacking the player the source Aura is attached to.
   defp apply_effect(s, {:as_each, :attackers_of_enchanted, effect}, spell, nil) do
-    host =
-      with %{attached_to: {:player, host}} <- State.permanent(s, spell.ability.source),
-           do: host
+    # 608.2h: gone, the Aura is attached as it last was.
+    source = spell.ability.source
+    aura = State.permanent(s, source) || get_in(s.last_known, [source, :object])
+    host = with %{attached_to: {:player, host}} <- aura, do: host
+
+    # A player who controls a creature attacking that player, not a planeswalker of theirs.
+    attacks? = fn id ->
+      not is_map_key(s.attack_targets, id) and State.permanent(s, id) != nil
+    end
 
     attacking =
       for q <- s.order,
           q != spell.controller,
           q == s.active,
-          s.attackers != [],
           host in State.defenders(s, q),
+          Enum.any?(s.attackers, attacks?),
           do: q
 
     Enum.reduce(attacking, s, &apply_effect(&2, effect, spell, {:player, &1}))
@@ -7332,10 +7339,12 @@ defmodule Doppelgang.Resolution do
     end
   end
 
-  # The name of a targeted permanent (as it last existed, if it has left) or card.
+  # The name of a targeted permanent (as it last existed, if it has left) or card. A face-down
+  # one has none (708.2a): `{:only, id}`.
   defp target_name(s, {:permanent, id}) do
     case State.permanent(s, id) do
       nil -> get_in(s.last_known, [id, :name])
+      %{card: %{face_down: true}} -> {:only, id}
       permanent -> Characteristics.name(s, permanent)
     end
   end

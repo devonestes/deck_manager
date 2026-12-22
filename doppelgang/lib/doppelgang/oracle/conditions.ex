@@ -246,20 +246,6 @@ defmodule Doppelgang.Oracle.Conditions do
        when a in ["a", "an"],
        do: {:ok, {:exiled_is, type}, rest}
 
-  # "If that spell's mana value is 4 or less": the card this spell or ability exiled.
-  defp clause_of([
-         {:word, "that"},
-         {:word, "spell's"},
-         {:word, "mana"},
-         {:word, "value"},
-         {:word, "is"},
-         {:number, n},
-         {:word, "or"},
-         {:word, "less"} | rest
-       ])
-       when is_integer(n),
-       do: {:ok, {:exiled_mana_value_at_most, n}, rest}
-
   # "If at least one creature card was exiled this way": any card this spell or ability
   # exiled, in exile.
   defp clause_of([
