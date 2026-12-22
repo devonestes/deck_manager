@@ -247,4 +247,40 @@ defmodule Doppelgang.CardAuditP2CornersTest do
     s = s |> act!({:activate, rusalka, 0}) |> drive([player(b), {:sacrifice, rusalka}])
     assert counters(s, inf, :p1p1) == 1 and life(s, b) == 19
   end
+
+  test "Unable to Scream on a face-down creature: a 0/2 that can't be turned face up" do
+    {s, a, b} = table()
+    {id, s} = put(s, b, "Grizzly Bears")
+    down = &Doppelgang.Card.face_down/1
+    s = State.update_permanent(s, id, &%{&1 | card: down.(&1.card)})
+    s = s |> lands(b, "Forest", 2) |> act!(:pass)
+    assert {:turn_face_up, id} in options(s)
+    {aura, s} = put(s, a, "Unable to Scream")
+    s = State.set_attached(s, aura, id)
+    assert size(s, id) == {0, 2}
+    refute {:turn_face_up, id} in options(s)
+    s = buried(s, aura)
+    assert {:turn_face_up, id} in options(s)
+  end
+
+  test "Plasma Bolt deals 3 once a spell was warped this turn" do
+    {s, a, b} = table()
+    {whale, s} = give(s, a, "Starbreach Whale")
+    {bolt, s} = give(s, a, "Plasma Bolt")
+    s = s |> lands(a, "Island", 2) |> lands(a, "Mountain", 1)
+    s = s |> act!({:cast_with, whale, :warp}) |> pay() |> finish()
+    assert s |> cast(bolt, [{:player, b}]) |> finish() |> life(b) == 17
+  end
+
+  test "Lyev Skyknight: what it detains can't block" do
+    {s, a, b} = table()
+    {x, s} = put(s, b, "Grizzly Bears")
+    {_, s} = put(s, a, "Grizzly Bears")
+    {id, s} = give(s, a, "Lyev Skyknight")
+    s = s |> lands(a, "Plains", 2) |> lands(a, "Island", 1) |> cast(id)
+    s = s |> pass_until(&(&1.pending != nil)) |> act!(permanent(x)) |> finish()
+    s = pass_until(s, &(&1.step == :declare_attackers))
+    s = s |> act!(hd(options(s))) |> act!(:done) |> pass_until(&(&1.step == :end_of_combat))
+    assert life(s, b) == 18
+  end
 end

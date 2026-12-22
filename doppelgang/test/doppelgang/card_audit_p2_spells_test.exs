@@ -138,7 +138,10 @@ defmodule Doppelgang.CardAuditP2SpellsTest do
       {aura, s} = give(s, a, "Unable to Scream")
       s = s |> lands(a, "Island", 1) |> cast(aura, [{:permanent, wurm}]) |> finish()
       o = State.permanent(s, wurm)
-      assert size(s, wurm) == {1, 3} and Characteristics.keywords(s, o) |> Enum.to_list() == []
+
+      assert size(s, wurm) == {1, 3} and
+               Enum.to_list(Characteristics.keywords(s, o)) == [:cant_turn_face_up]
+
       assert Enum.sort(Characteristics.types(s, o)) == [:artifact, :creature]
       assert Enum.sort(Characteristics.subtypes(s, o)) == [:toy, :wurm]
       assert Characteristics.colours(s, o) == [:G]

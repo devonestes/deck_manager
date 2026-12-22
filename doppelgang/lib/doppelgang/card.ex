@@ -162,7 +162,7 @@ defmodule Doppelgang.Card do
   permanent it's attached to (604.2): `%{power: n, toughness: n,
   keywords: [...]}`, where keywords may also be restrictions,
   `:cant_attack`, `:cant_block`, `:cant_activate` (its activated
-  abilities) and `:cant_activate_nonmana`. Equip is an activated ability
+  abilities), `:cant_activate_nonmana` and `:cant_turn_face_up`. Equip is an activated ability
   whose effect is `{:attach, target}` (702.6); living weapon (702.92) is an
   enters trigger, `[{:create_tokens, 1, "Phyrexian Germ"}, {:attach_to_token}]`.
 
