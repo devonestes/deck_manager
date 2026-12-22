@@ -2417,8 +2417,9 @@ defmodule Doppelgang.Resolution do
   defp possible?(s, spell, _p, {:only_once, what}),
     do: {:done, spell.ability.source, what} not in s.activated
 
-  defp possible?(s, spell, p, {:sacrifice, :source}),
-    do: match?(%{controller: ^p}, spell.ability && State.permanent(s, spell.ability.source))
+  # 701.21a: only a permanent they control.
+  defp possible?(s, spell, p, {:sacrifice, which}) when which in [:source, :subject],
+    do: match?(%{controller: ^p}, State.permanent(s, Map.get(spell.ability || %{}, which)))
 
   defp possible?(s, spell, _p, {:remove_counters, kind, n, i}) when is_integer(n) do
     permanent =

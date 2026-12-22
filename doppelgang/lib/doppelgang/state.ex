@@ -1435,10 +1435,18 @@ defmodule Doppelgang.State do
   A continuous effect on a permanent until end of turn (611.2a). Its
   timestamp (613.7) is on the same scale as object ids, which record when a
   permanent entered the battlefield: after everything there now, before
-  anything that enters later.
+  anything that enters later. An effect that would give it a keyword it can't have doesn't
+  give it (613.11), not even once it could.
   """
   def add_effect(s, id, changes) do
     effect = Map.merge(%{object: id, power: 0, toughness: 0, keywords: []}, changes)
+
+    effect =
+      with [_ | _] = keywords <- effect.keywords,
+           %Object{} = o <- permanent(s, id),
+           do: %{effect | keywords: keywords -- Characteristics.cant_have(s, o)},
+           else: (_ -> effect)
+
     %{s | effects: s.effects ++ [Map.put(effect, :timestamp, timestamp(s))]}
   end
 

@@ -4457,17 +4457,24 @@ defmodule Doppelgang.Oracle do
   # "It" is the object the event happened to: in "when this dies, return it to ..." the
   # card in the graveyard (400.7); "that much" is the damage dealt or the cards discarded.
   defp trigger_overrides(events) do
-    [first | rest] = Enum.map(events, &trigger_override_in(&1, length(events) > 1))
+    others? = Enum.any?(events, &(tuple_size(&1) == 3 and elem(&1, 1) != :self))
+    [first | rest] = Enum.map(events, &trigger_override_in(&1, others?))
 
     Enum.reduce(rest, first, fn o, acc ->
       for {k, v} <- acc, Map.get(o, k) == v, into: %{}, do: {k, v}
     end)
   end
 
-  # With other events ("this or another Equipment enters"), "it" is the entering object
-  # whichever it is: for ~ itself that is the source.
-  defp trigger_override_in({:enters, :self, _opts}, true), do: %{it: :subject}
-  defp trigger_override_in(event, _several), do: trigger_override(event)
+  # With another object's event ("this or another Equipment enters", "this creature or equipped
+  # creature deals combat damage"), "it" is the object it happened to, whichever that is.
+  defp trigger_override_in({_, :self, _} = event, true) do
+    case trigger_override(event) do
+      %{it: :source_card} = override -> %{override | it: :subject_card}
+      override -> Map.put_new(override, :it, :subject)
+    end
+  end
+
+  defp trigger_override_in(event, _others?), do: trigger_override(event)
 
   # "That player": the player whose step it is, for a step of each player's or each
   # opponent's.
