@@ -426,14 +426,16 @@ defmodule Doppelgang.Audit do
   end
 
   # The names of cards that are only in zones hidden from `p`, but for one revealed for its
-  # miracle this turn (702.94a).
+  # miracle this turn (702.94a) and what everybody saw leave the battlefield or the stack.
   defp unseen(s, p) do
     {hidden, public} =
       Enum.split_with(objects(s), fn {place, _} ->
         match?({:library, _}, place) or (match?({:hand, _}, place) and elem(place, 1) != p)
       end)
 
-    revealed = for {:miracle, _, name, _} <- State.this_turn(s), do: name
+    revealed =
+      for({:miracle, _, name, _} <- State.this_turn(s), do: name) ++
+        for {_, %{object: o}} <- s.last_known, do: o.card.name
 
     MapSet.difference(
       MapSet.new(hidden, fn {_, o} -> o.card.name end),
