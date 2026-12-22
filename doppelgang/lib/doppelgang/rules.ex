@@ -614,19 +614,28 @@ defmodule Doppelgang.Rules do
     |> Turn.give_priority(p)
   end
 
-  # 605.3: mana abilities resolve immediately and the player keeps priority. While
-  # casting a spell, they're how the cost gets paid (601.2g).
+  # 605.3b, 117.3c: a mana ability resolves at once, and its player receives priority again:
+  # state-based actions are checked (its cost or its damage may have been the last of their
+  # life) and abilities that triggered go on the stack (117.5). While casting a spell, mana
+  # abilities are how the cost gets paid (601.2g).
   def apply(%State{priority: p} = s, {:activate, id, index, chosen}),
-    do: s |> Mana.activate(p, id, index, chosen) |> reset_passes()
+    do: s |> Mana.activate(p, id, index, chosen) |> reset_passes() |> after_mana(p)
 
   def apply(%State{priority: p} = s, {:activate, id, index}) do
     object = State.permanent(s, id)
 
     case Enum.at(Characteristics.abilities(s, object), index) do
-      %{kind: :mana} -> s |> Mana.activate(p, id, index) |> reset_passes()
-      %{kind: :activated} -> Activation.start(s, id, index)
+      %{kind: :mana} ->
+        s |> Mana.activate(p, id, index) |> reset_passes() |> after_mana(p)
+
+      %{kind: :activated} ->
+        Activation.start(s, id, index)
     end
   end
+
+  # A payment being made goes on instead.
+  defp after_mana(%State{pending: nil} = s, p), do: Turn.give_priority(s, p)
+  defp after_mana(s, _p), do: s
 
   # 603.12: "When you do, exile that card": what was copied.
   defp then_about(s, nil, _object, _copied), do: s

@@ -599,10 +599,7 @@ defmodule Doppelgang.Turn do
   # with damage marked on it at least equal to its toughness is destroyed, and 704.5h: so is
   # one dealt damage by a source with deathtouch. 702.12b: indestructible ones aren't destroyed.
   defp destroy_creatures(s) do
-    made = Characteristics.made_creatures(s)
-
-    dying =
-      for o <- s.battlefield, Card.creature?(o.card) or o.id in made, dies?(s, o), do: o
+    dying = for o <- Characteristics.creatures(s), dies?(s, o), do: o
 
     # 704.5f isn't destruction, so regeneration can't replace it.
     s =

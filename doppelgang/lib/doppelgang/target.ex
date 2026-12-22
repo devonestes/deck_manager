@@ -285,10 +285,8 @@ defmodule Doppelgang.Target do
 
     # Most permanents aren't creatures: rule them out at once.
     creature? = requirement in [:any, :creature] or match?({:creature, _}, requirement)
-    made = if creature?, do: Characteristics.made_creatures(game), else: []
 
-    for o <- game.battlefield,
-        not creature? or Card.creature?(o.card) or o.id in made,
+    for o <- if(creature?, do: Characteristics.creatures(game), else: game.battlefield),
         permanent?(game, o, requirement, caster, source),
         not protected?(game, o, card, caster, spell_casting?(game, casting)),
         do: {:permanent, o.id}

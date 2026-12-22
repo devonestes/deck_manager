@@ -837,6 +837,19 @@ defmodule Doppelgang.Characteristics do
     (Card.creature?(card) and o.id not in unmade) or o.id in made
   end
 
+  @doc "The permanents that are creatures now (`type_creature?/2`), found at once."
+  def creatures(%{effects: [], layered: false, battlefield: battlefield}),
+    do: Enum.filter(battlefield, &Card.creature?(&1.card))
+
+  def creatures(%{battlefield: battlefield} = game) do
+    {made, unmade} = creature_changes(game)
+
+    Enum.filter(
+      battlefield,
+      &((Card.creature?(&1.card) and &1.id not in unmade) or &1.id in made)
+    )
+  end
+
   # What's made a creature and what's made something else, asked about every permanent for
   # every mana ability that counts creatures: finding it anew each time took seconds for a
   # decision on a board of 150. The last answer is kept in the process, as in `Mana`.
@@ -870,15 +883,12 @@ defmodule Doppelgang.Characteristics do
   defp replaces_creature?(%{set_types: types}), do: :creature not in types
   defp replaces_creature?(_), do: false
 
-  @doc """
-  The ids of noncreature permanents something makes creatures (`type_creature?/2`).
-  For checking many permanents at once: `Card.creature?/1` or in this list.
-  """
-  def made_creatures(%{effects: [], layered: false}), do: []
+  # The ids of noncreature permanents something makes creatures.
+  defp made_creatures(%{effects: [], layered: false}), do: []
 
-  def made_creatures(%{effects: []} = game), do: made_creatures_by_statics(game)
+  defp made_creatures(%{effects: []} = game), do: made_creatures_by_statics(game)
 
-  def made_creatures(%{effects: effects} = game),
+  defp made_creatures(%{effects: effects} = game),
     do:
       made_creatures_by_statics(game) ++
         for(e <- effects, makes_creature?(e), do: e.object)

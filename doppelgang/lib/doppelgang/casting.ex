@@ -1848,7 +1848,7 @@ defmodule Doppelgang.Casting do
   # graveyard".
   defp choosable(s, p, {:cost, :exile, :creature_material}, _source, self),
     do:
-      for(o <- s.battlefield, o.controller == p, o.id != self, Card.creature?(o.card), do: o.id) ++
+      for(o <- State.creatures(s, p), o.id != self, do: o.id) ++
         for(o <- State.player(s, p).graveyard, Card.creature?(o.card), do: o.id)
 
   # "Choose a creature you control or reveal a creature card from your hand" (not itself).

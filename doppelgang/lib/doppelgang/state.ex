@@ -412,14 +412,7 @@ defmodule Doppelgang.State do
   end
 
   @doc "Creatures `p` controls."
-  def creatures(s, p) do
-    made = Characteristics.made_creatures(s)
-
-    for o <- s.battlefield,
-        o.controller == p,
-        Card.creature?(o.card) or o.id in made,
-        do: o
-  end
+  def creatures(s, p), do: for(o <- Characteristics.creatures(s), o.controller == p, do: o)
 
   # 712.14a: a transforming double-faced card cast transformed (its back face on the stack)
   # enters the battlefield with that face up.
