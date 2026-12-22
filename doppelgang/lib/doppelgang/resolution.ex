@@ -5794,7 +5794,7 @@ defmodule Doppelgang.Resolution do
         if State.permanent(s, id),
           do:
             s
-            |> State.update_permanent(source, &%{&1 | attached_to: id})
+            |> State.set_attached(source, id)
             |> State.event({:attach, source, id}),
           else: s
 

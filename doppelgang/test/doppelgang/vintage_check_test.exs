@@ -1,0 +1,171 @@
+defmodule Doppelgang.VintageCheckTest do
+  @moduledoc "What the reviews of the Vintage Cube cards left open, or fixed in different ways."
+  use ExUnit.Case, async: true
+
+  import Doppelgang.Scenario, except: [resolve: 1]
+  import Doppelgang.VintageW3Case
+
+  alias Doppelgang.{State, View}
+
+  setup do
+    {s, a, b} = start()
+    {:ok, s: main(s), a: a, b: b}
+  end
+
+  defp ways(s, id), do: for({:cast_with, ^id, method} <- options(s), do: method)
+
+  describe "how a card is cast" do
+    test "for nothing from the hand: as either half, as an Adventure, but not evoked", ctx do
+      %{s: s, a: a, b: b} = ctx
+      {_, s} = put(s, a, "Omniscience")
+      {_, s} = in_zone(s, a, :graveyard, "Grizzly Bears")
+      {life, s} = give(s, a, "Life")
+      {giant, s} = give(s, a, "Bonecrusher Giant")
+      {solitude, s} = give(s, a, "Solitude")
+      assert Enum.sort(ways(s, life)) == [:free, {:free, :split}]
+      assert Enum.sort(ways(s, giant)) == [:free, {:free, :adventure}]
+      assert ways(s, solitude) == [:free]
+
+      s = s |> act!({:cast_with, giant, {:free, :adventure}}) |> act!({:target, {:player, b}})
+      assert [%{card: %{name: "Stomp"}, cast_with: :adventure}] = s.stack
+      s = settle(s)
+      assert life(s, b) == 18
+      assert [%{may_cast: {:on_adventure, _}}] = State.player(s, a).exile
+    end
+
+    test "cascade: either half of a split card whose own mana value is little enough", ctx do
+      %{s: s, a: a} = ctx
+      {_, s} = put(s, a, "Wildsear, Scouring Maw")
+      s = lands(s, a, "Plains", 4)
+      {_, s} = in_zone(s, a, :library, "Life")
+      {bears, s} = in_zone(s, a, :graveyard, "Grizzly Bears")
+      {enchantment, s} = give(s, a, "Parallax Wave")
+      s = cast(s, enchantment)
+      s = s |> act!(:pass) |> act!(:pass) |> act!(:yes)
+      assert %{kind: :choose_to_cast, options: [{:choose, id}, {:cast_with, id, way}]} = decision(s)
+      assert way == {:free, :split}
+      s = s |> act!({:cast_with, id, way}) |> act!({:target, {:card, bears}}) |> settle()
+      assert [_] = mine(s, a, "Grizzly Bears")
+      # Its mana value, and not the card's.
+      assert life(s, a) == 18
+    end
+
+    test "a permission for the card is one for any way to cast it", ctx do
+      %{s: s, a: a} = ctx
+      {_, s} = put(s, a, "Grizzly Bears")
+      s = lands(s, a, "Swamp", 6)
+      {damn, s} = in_zone(s, a, :exile, "Damn")
+      s = State.may_play(s, a, damn, :this_turn, :play)
+      s = lands(s, a, "Plains", 6)
+      assert Enum.sort(ways(s, damn)) == [:may_play, {:may_play, :overload}]
+    end
+  end
+
+  describe "406.3: a card exiled face down" do
+    # Whether a player could find out anywhere in what they're shown that it's that card.
+    defp knows?(s, p, name),
+      do: inspect(View.for_player(s, p), limit: :infinity, printable_limit: :infinity) =~ name
+
+    test "Memory Jar: each knows their own", %{s: s, a: a, b: b} do
+      {_, s} = give(s, a, "Black Lotus")
+      {_, s} = give(s, b, "Mana Drain")
+      {jar, s} = put(s, a, "Memory Jar")
+      s = s |> activate(jar, 0) |> settle()
+      assert knows?(s, a, "Black Lotus") and knows?(s, b, "Mana Drain")
+      refute knows?(s, a, "Mana Drain") or knows?(s, b, "Black Lotus")
+    end
+
+    test "Shelldock Isle: who looked knows which, and nobody the rest on the bottom", ctx do
+      %{s: s, a: a, b: b} = ctx
+      {_, s} = in_zone(s, a, :library, "Time Walk")
+      {lotus, s} = in_zone(s, a, :library, "Black Lotus")
+      {isle, s} = give(s, a, "Shelldock Isle")
+      s = s |> act!({:play_land, isle}) |> act!(:pass) |> act!(:pass)
+      refute knows?(s, b, "Black Lotus") or knows?(s, b, "Time Walk")
+      s = s |> act!({:take, [lotus]}) |> settle()
+      assert knows?(s, a, "Black Lotus")
+      refute knows?(s, b, "Black Lotus") or knows?(s, b, "Time Walk")
+    end
+
+    test "Gandalf, Goblins' Bane: who cast Flameshape knows both", %{s: s, a: a, b: b} do
+      {_, s} = in_zone(s, a, :library, "Time Walk")
+      {_, s} = in_zone(s, a, :library, "Black Lotus")
+      s = lands(s, a, "Mountain", 2)
+      {gandalf, s} = give(s, a, "Gandalf, Goblins' Bane")
+      s = s |> act!({:cast_with, gandalf, :adventure}) |> pay() |> settle()
+      assert length(State.player(s, a).exile) == 3
+      assert knows?(s, a, "Black Lotus") and knows?(s, a, "Time Walk")
+      refute knows?(s, b, "Black Lotus") or knows?(s, b, "Time Walk")
+    end
+
+    test "Headliner Scarlett: only its player looks", %{s: s, a: a, b: b} do
+      {_, s} = put(s, a, "Headliner Scarlett")
+      s = pass_until(s, at(2, :main1))
+      {_, s} = in_zone(s, a, :library, "Island")
+      {_, s} = in_zone(s, a, :library, "Black Lotus")
+      s = s |> pass_until(at(3, :upkeep)) |> settle()
+      assert [_] = State.player(s, a).exile
+      assert knows?(s, a, "Black Lotus")
+      refute knows?(s, b, "Black Lotus")
+    end
+
+    test "foretold: only its owner knows", %{s: s, a: a, b: b} do
+      {id, s} = give(s, a, "Delayed Blast Fireball")
+      s = s |> lands(a, "Mountain", 2) |> act!({:foretell, id}) |> pay()
+      assert knows?(s, a, "Delayed Blast Fireball")
+      refute knows?(s, b, "Delayed Blast Fireball")
+    end
+  end
+
+  describe "508.1d: a creature that attacks each combat if able" do
+    setup %{s: s, a: a, b: b} do
+      s = pass_until(s, at(2, :main1))
+      {juggernaut, s} = put(s, a, "Juggernaut")
+      {jace, s} = put(s, b, "Jace, the Mind Sculptor", counters: %{loyalty: 3})
+      s = pass_until(s, &(&1.turn == 3 and &1.pending != nil and decision(&1).kind == :attack))
+      {:ok, s: s, juggernaut: juggernaut, jace: jace}
+    end
+
+    test "may attack a planeswalker", %{s: s, b: b, juggernaut: juggernaut, jace: jace} do
+      assert Enum.sort(options(s)) == [:done, {:attack, juggernaut, jace}]
+      s = act!(s, {:attack, juggernaut, jace})
+      assert options(s) == [:done]
+      s = s |> act!(:done) |> pass_until(&(&1.step == :main2))
+      assert life(s, b) == 20
+      refute on_battlefield?(s, jace)
+    end
+
+    test "attacks the player if nothing else is chosen", ctx do
+      s = ctx.s |> act!(:done) |> pass_until(&(&1.step == :main2))
+      assert life(s, ctx.b) == 15
+      assert on_battlefield?(s, ctx.jace)
+    end
+  end
+
+  describe "613.7e: attached anew, an Equipment has a new timestamp" do
+    test "what it gives comes after an Aura that took the abilities before", %{s: s, a: a} do
+      {bears, s} = put(s, a, "Grizzly Bears")
+      {other, s} = put(s, a, "Grizzly Bears")
+      {greaves, s} = put(s, a, "Lightning Greaves")
+      s = s |> activate(greaves, 0, [{:permanent, bears}]) |> settle()
+      assert has?(s, bears, :haste)
+      {_, s} = put(s, a, "Unable to Scream", attached_to: bears)
+      refute has?(s, bears, :haste)
+      s = s |> activate(greaves, 0, [{:permanent, other}]) |> settle()
+      s = s |> activate(greaves, 0, [{:permanent, bears}]) |> settle()
+      assert has?(s, bears, :haste)
+      assert size(s, bears) == {0, 2}
+    end
+
+    test "back on the battlefield it's attached to nothing", %{s: s, a: a} do
+      {bears, s} = put(s, a, "Grizzly Bears")
+      {greaves, s} = put(s, a, "Lightning Greaves")
+      s = s |> activate(greaves, 0, [{:permanent, bears}]) |> settle()
+      {card, s} = State.leave_battlefield(s, State.permanent(s, greaves), :hand)
+      assert %{attached_to: nil, attached_at: nil} = card
+      s = s |> lands(a, "Plains", 2) |> cast(card.id) |> settle()
+      assert [%{attached_to: nil}] = mine(s, a, "Lightning Greaves")
+      refute has?(s, bears, :haste)
+    end
+  end
+end

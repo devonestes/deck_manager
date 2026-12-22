@@ -816,7 +816,7 @@ defmodule Doppelgang.Agents.Rules do
 
   defp decide(
          view,
-         %Decision{kind: :attack, options: options, context: %{declared: declared}},
+         %Decision{kind: :attack, options: options},
          config
        ) do
     plan =
@@ -826,14 +826,11 @@ defmodule Doppelgang.Agents.Rules do
       end
 
     attack = fn
-      {id, walker} -> {id, {:attack, id, walker}}
-      id -> {id, {:attack, id}}
+      {id, walker} -> {:attack, id, walker}
+      id -> {:attack, id}
     end
 
-    case Enum.find(Enum.map(plan, attack), fn {id, a} -> a in options and id not in declared end) do
-      nil -> :done
-      {_id, a} -> a
-    end
+    plan |> Enum.map(attack) |> Enum.find(:done, &(&1 in options))
   end
 
   defp decide(view, %Decision{kind: :block, options: options, context: %{blocks: blocks}}, config) do

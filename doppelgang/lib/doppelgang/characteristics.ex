@@ -736,7 +736,7 @@ defmodule Doppelgang.Characteristics do
               |> per_counter(a)
               |> per_card(game, a)
               |> per_attached(game, o)
-              |> Map.merge(%{from: a.id, timestamp: a.id})
+              |> Map.merge(%{from: a.id, timestamp: since(a)})
             ],
             else: []
 
@@ -766,11 +766,16 @@ defmodule Doppelgang.Characteristics do
                 |> per_attached(game, o)
                 |> new_land_types(o)
                 |> abilities_of(game, a)
-                |> Map.merge(%{from: a.id, timestamp: a.id})
+                |> Map.merge(%{from: a.id, timestamp: since(a)})
 
         attached ++ own
     end
   end
+
+  # 613.7a, 613.7e: when what a permanent's static abilities do has its timestamp from: as it
+  # entered, or became attached.
+  defp since(%{attached_at: nil, id: id}), do: id
+  defp since(%{attached_at: at}), do: at
 
   # 607.2a: "have all activated abilities of all creature cards exiled with ~": of the cards
   # it exiled that are still in exile, in the order they were, so that each keeps its place
@@ -914,7 +919,7 @@ defmodule Doppelgang.Characteristics do
           changes_types_of?(a, static.affects, o),
           Map.get(static, :condition) != :creature,
           Condition.holds?(game, Map.get(static, :condition), a.controller, o),
-          do: Map.put(static, :timestamp, a.id)
+          do: Map.put(static, :timestamp, since(a))
 
     case statics do
       [] -> resolved

@@ -23,7 +23,8 @@ defmodule Doppelgang.Object do
   triggered ability `player` controls returns it to the battlefield at the beginning of the
   next end step. `attached_to` is the id of the
   permanent an Aura or Equipment is attached to (301.5, 303.4), or `{:player, p}` for
-  an Aura on a player.
+  an Aura on a player; `attached_at` is when it became attached, if that wasn't as it entered
+  (a timestamp, 613.7e).
 
   On the stack, `ability` marks a triggered ability rather than a spell
   (113.7): `%{source: id, effects: [...]}`, and `card` is its source's
@@ -114,6 +115,7 @@ defmodule Doppelgang.Object do
     ability: nil,
     flashback: false,
     attached_to: nil,
+    attached_at: nil,
     class_level: 1,
     modes: nil,
     skip_untap: false,

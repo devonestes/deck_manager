@@ -56,7 +56,8 @@ defmodule Doppelgang.Combat do
         Turn.give_priority(s, s.active)
 
       able ->
-        # 508.1d: a creature that "attacks each combat if able" is declared as an attacker.
+        # 508.1d: a creature that "attacks each combat if able" is declared as an attacker, of the
+        # player unless its controller has it attack a planeswalker or battle (`decision/1`).
         required = for id <- able, has?(s, State.permanent(s, id), :attacks_each_combat), do: id
         %{s | pending: {:declare_attackers, s.active, required}}
     end
@@ -110,7 +111,14 @@ defmodule Doppelgang.Combat do
         id not in declared,
         option <- [{:attack, id} | for(w <- walkers, do: {:attack, id, w})],
         do: option
-      ) ++ [:done]
+      ) ++
+        for(
+          w <- walkers,
+          id <- declared,
+          not is_map_key(s.attack_targets, id),
+          has?(s, State.permanent(s, id), :attacks_each_combat),
+          do: {:attack, id, w}
+        ) ++ [:done]
 
     %Decision{player: p, kind: :attack, options: options, context: %{declared: declared}}
   end
@@ -168,7 +176,7 @@ defmodule Doppelgang.Combat do
   def apply(%State{pending: {:declare_attackers, p, declared}} = s, {:attack, id, walker}) do
     %{
       s
-      | pending: {:declare_attackers, p, declared ++ [id]},
+      | pending: {:declare_attackers, p, if(id in declared, do: declared, else: declared ++ [id])},
         attack_targets: Map.put(s.attack_targets, id, walker)
     }
   end

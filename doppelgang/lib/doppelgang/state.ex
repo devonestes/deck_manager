@@ -550,6 +550,9 @@ defmodule Doppelgang.State do
         controller: p,
         damage: 0,
         deathtouched: false,
+        # 400.7: whatever it was attached to.
+        attached_to: nil,
+        attached_at: nil,
         counters:
           if(to == :battlefield,
             do: x_counters(card.enters_with, resolves? && object, s, p),
@@ -1243,7 +1246,9 @@ defmodule Doppelgang.State do
 
     s =
       update_permanent(s, id, fn o ->
-        %{o | attached_to: host, card: Card.reconfigured(o.card, host != nil)}
+        # 613.7e: attached anew, it has a new timestamp.
+        at = if host in [nil, o.attached_to], do: o.attached_at, else: timestamp(s)
+        %{o | attached_to: host, attached_at: at, card: Card.reconfigured(o.card, host != nil)}
       end)
 
     if was, do: event(s, {:becomes_unattached, id, old}), else: s
