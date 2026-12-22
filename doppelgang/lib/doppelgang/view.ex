@@ -54,6 +54,13 @@ defmodule Doppelgang.View do
     if revealed, do: max(me.known_top, 1), else: me.known_top
   end
 
+  # 401.5: what every player sees of `p`'s library.
+  defp revealed_top(s, p) do
+    if Enum.any?(Characteristics.saying(s, :top_revealed), &(&1.controller == p)),
+      do: Enum.take(State.player(s, p).library, 1),
+      else: []
+  end
+
   def for_player(%State{} = s, p) do
     me = State.player(s, p)
 
@@ -108,6 +115,7 @@ defmodule Doppelgang.View do
            %{
              life: player.life,
              library: length(player.library),
+             library_top: revealed_top(s, q),
              hand: length(player.hand),
              graveyard: player.graveyard,
              exile: exiled(player.exile, p),

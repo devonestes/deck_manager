@@ -115,7 +115,7 @@ defmodule Doppelgang.Resolution do
     cond do
       # 608.2b: an ability whose targets are all illegal doesn't resolve either.
       spell.ability != nil and targeted?(spell) and not any_legal_target?(s, spell) ->
-        s |> State.event({:fizzle, spell.card.name, spell.id}) |> finish(spell)
+        fizzle(s, spell)
 
       # 603.4: an intervening "if" clause is checked again as the ability resolves.
       spell.ability != nil and
@@ -157,7 +157,7 @@ defmodule Doppelgang.Resolution do
 
       # 608.3b: an Aura spell whose target is illegal doesn't resolve.
       spell.card.enchant != nil and not any_legal_target?(s, spell) ->
-        s |> State.event({:fizzle, spell.card.name, spell.id}) |> finish(spell)
+        fizzle(s, spell)
 
       Card.permanent?(spell.card) ->
         s = State.event(s, {:resolve, spell.card.name, spell.id})
@@ -223,7 +223,7 @@ defmodule Doppelgang.Resolution do
 
       targeted?(spell) and not any_legal_target?(s, spell) ->
         # 608.2b: a spell whose targets have all become illegal doesn't resolve.
-        s |> State.event({:fizzle, spell.card.name, spell.id}) |> finish(spell)
+        fizzle(s, spell)
 
       true ->
         s
@@ -3163,6 +3163,21 @@ defmodule Doppelgang.Resolution do
           &1
         ))
     )
+  end
+
+  # 608.2b: a spell that doesn't resolve goes to its owner's graveyard (or to exile, 702.34a):
+  # what happens "as it resolves" (an Adventure's exile, 715.3d, an Omen's shuffle, buyback,
+  # rebound) doesn't.
+  defp fizzle(s, spell) do
+    s = State.event(s, {:fizzle, spell.card.name, spell.id})
+
+    if spell.ability != nil or spell.copy do
+      finish(s, spell)
+    else
+      spell = Enum.find(s.stack, spell, &(&1.id == spell.id))
+      {_, s} = State.move(s, spell.owner, :stack, spell.id, off_stack(spell))
+      s
+    end
   end
 
   # An ability that has resolved just leaves the stack (it's not a card), and so does a copy

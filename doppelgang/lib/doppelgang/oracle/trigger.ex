@@ -597,7 +597,8 @@ defmodule Doppelgang.Oracle.Trigger do
   defp verb([{:word, w} | rest]) when w in ["attacks", "attack"] do
     case Enum.find(@attacks_while, fn {tokens, _} -> List.starts_with?(rest, tokens) end) do
       {tokens, condition} ->
-        {:ok, {:attacks, %{while: condition}}, Enum.drop(rest, length(tokens))}
+        {:ok, {:attacks, %{while: condition, attacked: :opponent}},
+         Enum.drop(rest, length(tokens))}
 
       nil ->
         {:ok, :attacks, rest}
