@@ -202,6 +202,10 @@ defmodule Doppelgang.State do
         do: (n -> n + 1)
   end
 
+  @doc "205.2a: how many card types there are among the cards in `players`' graveyards."
+  def graveyard_card_types(s, players),
+    do: players |> Enum.flat_map(&player(s, &1).graveyard) |> Card.types_among()
+
   @doc "119.3: the life `player` gained this turn."
   def life_gained(s, player),
     do: for({:gain_life, ^player, n} <- this_turn(s), reduce: 0, do: (total -> total + n))
@@ -378,11 +382,12 @@ defmodule Doppelgang.State do
     # battlefield.
     # 702.176a: so is an impended one, and one returned as another type (`Card.retyped/2`);
     # 718.4: a prototyped one is anywhere but the stack and the battlefield; 702.140b: a
-    # mutating creature spell, off the stack.
+    # mutating creature spell, off the stack; so is one cast for a cost that changes its text
+    # (612, cleave, overload).
     card =
       if ((object.card.bestowed or object.card.prototyped) and not resolves?) or
            object.card.impended or object.card.reconfigured or object.card.retyped or
-           object.card.mutating,
+           object.card.mutating or is_map_key(object.card.text_changed, object.cast_with),
          do: Card.get_any(object.card.name),
          else: object.card
 
@@ -447,6 +452,7 @@ defmodule Doppelgang.State do
 
     s = put(%{s | next_id: s.next_id + 1}, p, to, object, position)
     s = graveyard_event(s, p, from, to, object)
+    s = if to == :library and not object.token, do: event(s, {:into_library, p}), else: s
     s = if shuffled?, do: shuffle_library(s, p), else: s
 
     s =
@@ -606,12 +612,12 @@ defmodule Doppelgang.State do
   defp put(s, p, zone, object, :bottom),
     do: update_player(s, p, &Map.update!(&1, zone, fn cards -> cards ++ [object] end))
 
-  # 401.7: beneath that many cards, or on the bottom with fewer; its owner knows it if they
-  # knew the cards above it.
-  defp put(s, p, :library, object, above) when is_integer(above) do
+  # 401.4, 401.7: "third from the top", or on the bottom of a library with fewer cards; its
+  # owner knows it if they knew the cards above it.
+  defp put(s, p, :library, object, {:from_top, n}) do
     update_player(s, p, fn player ->
-      known = if above <= player.known_top, do: player.known_top + 1, else: player.known_top
-      library = List.insert_at(player.library, above, object)
+      known = if n - 1 <= player.known_top, do: player.known_top + 1, else: player.known_top
+      library = List.insert_at(player.library, n - 1, object)
       %{player | library: library, known_top: min(known, length(library))}
     end)
   end

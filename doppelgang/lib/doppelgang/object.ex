@@ -182,9 +182,6 @@ defmodule Doppelgang.Object do
   def effects(%__MODULE__{modes: modes, card: %{spell: %{modes: all}}}) when modes != nil,
     do: Enum.flat_map(modes, &Enum.at(all, &1).effects)
 
-  def effects(%__MODULE__{cast_with: :cleave, card: %{cleave_spell: %{effects: effects}}}),
-    do: effects
-
   def effects(%__MODULE__{card: %{spell: %{effects: effects}}}), do: effects
   def effects(%__MODULE__{}), do: []
 end

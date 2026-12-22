@@ -259,6 +259,23 @@ defmodule Doppelgang.Resolution do
     }
   end
 
+  # One more card to keep, copies of a card being alike.
+  def decision(%State{pending: {:resolving, _id, {:search_keep, p, _n, kept}, _}} = s) do
+    player = State.player(s, p)
+
+    found =
+      (player.library ++ player.graveyard)
+      |> Enum.reject(&(&1.id in kept))
+      |> Enum.uniq_by(& &1.card.name)
+
+    %Decision{
+      player: p,
+      kind: :search,
+      options: for(o <- found, do: {:search, o.id}),
+      context: %{found: found, kept: kept}
+    }
+  end
+
   # A spell to cast from among the cards exiled, or no more.
   def decision(%State{pending: {:resolving, id, {:cast_among, p, which, _n, pay}, _}} = s) do
     ids = castable_among(s, Enum.find(s.stack, &(&1.id == id)), p, which, pay)
@@ -475,7 +492,7 @@ defmodule Doppelgang.Resolution do
     do: %Decision{
       player: p,
       kind: :top_or_bottom,
-      options: for(w <- where, do: if(is_integer(w), do: {:from_top, w}, else: w)),
+      options: where,
       context: %{permanent: permanent}
     }
 
@@ -759,12 +776,15 @@ defmodule Doppelgang.Resolution do
 
   # 701.19a, 305.6: a land put onto the battlefield isn't played, so it isn't the turn's
   # land drop; one put into the hand is revealed. Then the library is shuffled.
-  def apply(%State{pending: {:resolving, id, {:search, p, _, to}, rest}} = s, {:search, card}) do
+  def apply(
+        %State{pending: {:resolving, id, {:search, p, filter, to}, rest}} = s,
+        {:search, card}
+      ) do
     spell = Enum.find(s.stack, &(&1.id == id))
     s = %{s | pending: nil}
 
     s =
-      case to do
+      case one_of(to) do
         :hand ->
           {land, s} = State.move(s, p, :library, card, :hand)
           State.event(s, {:search_to_hand, p, land.card.name})
@@ -793,7 +813,7 @@ defmodule Doppelgang.Resolution do
           {land, s} = State.move(s, p, :library, card, :battlefield)
 
           s =
-            if to == :battlefield_tapped,
+            if one_of(to) == :battlefield_tapped,
               do: State.update_permanent(s, land.id, &%{&1 | tapped: true}),
               else: s
 
@@ -801,13 +821,21 @@ defmodule Doppelgang.Resolution do
       end
 
     # "Shuffle and put that card on top": it goes on top after the shuffle (701.19a).
-    s =
-      if to == :library_top,
-        do: s |> State.shuffle_library(p) |> put_on_top(p, card),
-        else: State.shuffle_library(s, p)
+    case to do
+      # Any number of cards: another, until the player stops (`:fail_to_find`, which shuffles).
+      {:any, _} ->
+        kind = if is_map(filter), do: :search_land, else: :search_card
+        run(s, spell, [{kind, filter, to} | rest])
 
-    rest = if to == :cast_free, do: [{:cast_card, {:card, card}, :free} | rest], else: rest
-    run(s, spell, rest)
+      :library_top ->
+        s |> State.shuffle_library(p) |> put_on_top(p, card) |> run(spell, rest)
+
+      :cast_free ->
+        run(State.shuffle_library(s, p), spell, [{:cast_card, {:card, card}, :free} | rest])
+
+      _ ->
+        run(State.shuffle_library(s, p), spell, rest)
+    end
   end
 
   # 701.22a: the rest of the library stays between the cards kept on top and those on the
@@ -873,6 +901,20 @@ defmodule Doppelgang.Resolution do
       {:choice, choice} -> %{s | pending: {:resolving, id, choice, rest}}
       s -> run(s, spell, rest)
     end
+  end
+
+  def apply(
+        %State{pending: {:resolving, id, {:search_keep, p, n, kept}, rest}} = s,
+        {:search, card}
+      ) do
+    kept = [card | kept]
+
+    if length(kept) < n,
+      do: %{s | pending: {:resolving, id, {:search_keep, p, n, kept}, rest}},
+      else:
+        %{s | pending: nil}
+        |> keep_only(p, kept)
+        |> run(Enum.find(s.stack, &(&1.id == id)), rest)
   end
 
   def apply(
@@ -1356,7 +1398,6 @@ defmodule Doppelgang.Resolution do
   end
 
   def apply(%State{pending: {:resolving, id, {:top_or_bottom, p, permanent, _}, rest}} = s, where) do
-    where = with({:from_top, n} <- where, do: n)
     spell = Enum.find(s.stack, &(&1.id == id))
     s = %{s | pending: nil}
 
@@ -1610,7 +1651,7 @@ defmodule Doppelgang.Resolution do
       ) do
     spell = Enum.find(s.stack, &(&1.id == id))
     object = State.permanent(s, o)
-    rest = sacrificed_power(rest, Characteristics.power(s, object))
+    rest = sacrificed(rest, s, object)
     %{s | pending: nil} |> State.sacrifice(p, object) |> run(spell, rest)
   end
 
@@ -1644,16 +1685,28 @@ defmodule Doppelgang.Resolution do
       else: run(s, spell, rest)
   end
 
-  # "X is that creature's power": the sacrificed creature's as it last existed.
-  defp sacrificed_power({:amount, :sacrificed_power}, power), do: max(power, 0)
+  # Where each of any number of cards searched for goes.
+  defp one_of({:any, to}), do: to
+  defp one_of(to), do: to
 
-  defp sacrificed_power(t, power) when is_tuple(t),
-    do: t |> Tuple.to_list() |> sacrificed_power(power) |> List.to_tuple()
+  # "X is that creature's power", "if the sacrificed creature was a Hamster": what's done after,
+  # with the sacrificed permanent's characteristics as it last existed.
+  defp sacrificed({:amount, :sacrificed_power}, s, o), do: max(Characteristics.power(s, o), 0)
 
-  defp sacrificed_power(list, power) when is_list(list),
-    do: Enum.map(list, &sacrificed_power(&1, power))
+  defp sacrificed({:if, {:sacrificed_was, filter}, then, otherwise}, s, o) do
+    held = if Target.matches?(s, o, {:permanent, [filter]}, o.controller), do: :kept, else: :never
+    {:if, held, sacrificed(then, s, o), sacrificed(otherwise, s, o)}
+  end
 
-  defp sacrificed_power(term, _power), do: term
+  defp sacrificed(t, s, o) when is_tuple(t),
+    do: t |> Tuple.to_list() |> sacrificed(s, o) |> List.to_tuple()
+
+  defp sacrificed(list, s, o) when is_list(list), do: Enum.map(list, &sacrificed(&1, s, o))
+
+  defp sacrificed(map, s, o) when is_map(map) and not is_struct(map),
+    do: Map.new(map, fn {k, v} -> {k, sacrificed(v, s, o)} end)
+
+  defp sacrificed(term, _s, _o), do: term
 
   defp chosen(:chosen, quality), do: quality
 
@@ -1682,6 +1735,13 @@ defmodule Doppelgang.Resolution do
   defp holds?(_s, spell, :gifted), do: spell.gifted
   defp holds?(_s, spell, :cast_from_graveyard), do: spell.cast_from == :graveyard
 
+  # Known when what it's a condition for was put off (`sacrificed/3`).
+  defp holds?(_s, _spell, :kept), do: true
+  defp holds?(_s, _spell, :never), do: false
+
+  defp holds?(s, spell, {:not, {kind, _, _} = condition}) when kind == :target_is,
+    do: not holds?(s, spell, condition)
+
   # "Unless this creature entered this turn": the turn its source entered the battlefield
   # as a new object (400.7), so neither summoning sickness nor a change of control; if it
   # has left, as it last existed (608.2h, `last_known`).
@@ -1708,13 +1768,23 @@ defmodule Doppelgang.Resolution do
         i ->
           case Enum.at(spell.targets, i) do
             {:permanent, id} -> id
+            # A card returned from a graveyard: the card it was there.
+            {:card, id} -> {:card, id}
             _ -> nil
           end
       end
 
-    case target && State.permanent(s, target) do
+    object =
+      case target do
+        {:card, id} -> get_in(s.last_known, [id, :object])
+        nil -> nil
+        id -> State.permanent(s, id)
+      end
+
+    case object do
       %Object{} = o ->
         case type do
+          {:colour, colour} -> colour in Characteristics.colours(s, o)
           {:subtype, subtype} -> subtype in Characteristics.subtypes(s, o)
           types when is_list(types) -> types -- Characteristics.types(s, o) == []
           type -> type in Characteristics.types(s, o)
@@ -1748,6 +1818,15 @@ defmodule Doppelgang.Resolution do
     with {kind, id} when kind in [:permanent, :card] <- Enum.at(spell.targets, i),
          %Object{} = o <- known(s, id),
          do: type_was?(Characteristics.types(s, o), type),
+         else: (_ -> false)
+  end
+
+  # "If it has mana value 2 or less" (`:now`), "if you controlled that permanent" (`:was`, as
+  # it last existed, 608.2h): the target fits.
+  defp holds?(s, spell, {:target_fits, _tense, i, filter}) do
+    with {:permanent, id} <- Enum.at(spell.targets, i),
+         %Object{} = o <- known(s, id),
+         do: Target.matches?(s, o, {:permanent, [filter]}, spell.controller),
          else: (_ -> false)
   end
 
@@ -2409,6 +2488,24 @@ defmodule Doppelgang.Resolution do
         &(types == :any or Enum.any?(types, fn t -> t in &1.card.types end))
       )
 
+  defp amount(s, spell, {:card_types_among, :graveyard}),
+    do: State.graveyard_card_types(s, [spell.controller])
+
+  defp amount(s, spell, {:card_types_among, :discarded_this_way}) do
+    s.events
+    |> Enum.take_while(
+      &(not match?({k, _, id} when k in [:resolve, :resolve_ability] and id == spell.id, &1))
+    )
+    |> Enum.flat_map(fn
+      {:discard, p, name, _} when p == spell.controller -> [%{card: Card.get_any(name)}]
+      _ -> []
+    end)
+    |> Card.types_among()
+  end
+
+  defp amount(s, _spell, {:card_types_among, :all_graveyards}),
+    do: State.graveyard_card_types(s, s.order)
+
   defp amount(s, spell, {:opponents_graveyard_cards, types}),
     do: State.graveyard_count(s, Enum.reject(s.order, &(&1 == spell.controller)), types)
 
@@ -2500,24 +2597,15 @@ defmodule Doppelgang.Resolution do
         spell.ability && spell.ability.source
       )
 
-  defp amount(s, spell, {:this_way, events}) do
-    since =
-      Enum.take_while(
-        s.events,
-        &(not match?(
-            {kind, _, id} when kind in [:resolve, :resolve_ability] and id == spell.id,
-            &1
-          ))
+  defp amount(s, spell, {:this_way, events}),
+    do:
+      Triggers.happened(
+        s,
+        events,
+        spell.controller,
+        spell.ability && spell.ability.source,
+        this_way(s, spell)
       )
-
-    Doppelgang.Triggers.happened(
-      s,
-      events,
-      spell.controller,
-      spell.ability && spell.ability.source,
-      since
-    )
-  end
 
   defp amount(s, spell, {:count, requirement}),
     do:
@@ -2634,6 +2722,17 @@ defmodule Doppelgang.Resolution do
       {nil, %{^source => %{power_toughness: {power, _}}}} -> power
       {nil, _} -> spell.card.power || 0
     end
+  end
+
+  # The events since the spell or ability began to resolve, newest first.
+  defp this_way(s, spell) do
+    Enum.take_while(
+      s.events,
+      &(not match?(
+          {kind, _, id} when kind in [:resolve, :resolve_ability] and id == spell.id,
+          &1
+        ))
+    )
   end
 
   # An ability that has resolved just leaves the stack (it's not a card), and so does a copy
@@ -2754,27 +2853,47 @@ defmodule Doppelgang.Resolution do
   # don't control": one-sided, so if either target is illegal no damage is dealt (608.2b).
   # Ram Through: "if the creature you control has trample, excess damage is dealt to that
   # creature's controller instead" (excess over lethal damage, as in 702.19b).
+  # What isn't a target (the ability's source or subject) deals it even if it has left, with
+  # the power it last had (608.2h); what's dealt it may be a player ("any target").
   defp effect(s, {:bite, i, j, excess}, spell) do
-    [a, b] = for k <- [i, j], do: fight_target(s, spell, k)
+    biter =
+      with id when id != nil <- not_targeted(spell, i),
+           nil <- State.permanent(s, id),
+           %{^id => %{object: o, power_toughness: {power, _}}} <- s.last_known do
+        {o, power}
+      else
+        _ -> if a = fight_target(s, spell, i), do: {a, Characteristics.power(s, a)}
+      end
 
-    if a && b do
-      power = Characteristics.power(s, a)
+    bitten =
+      if j in [:source, :subject],
+        do: with(%{id: id} <- fight_target(s, spell, j), do: {:permanent, id}),
+        else:
+          with(
+            t when t != nil <- Enum.at(spell.targets, j),
+            do: legal_target?(s, spell, j, t) && t
+          )
 
-      {to_creature, to_player} =
-        if excess == :trample_excess and Characteristics.has?(s, a, :trample) do
-          lethal = Combat.lethal_damage(s, a, b)
-          {min(power, lethal), max(power - lethal, 0)}
-        else
-          {power, 0}
-        end
+    case {biter, bitten} do
+      {{a, power}, {:permanent, id}} when excess == :trample_excess ->
+        b = State.permanent(s, id)
 
-      Damage.deal_all(
-        s,
-        [{a, {:permanent, b.id}, to_creature}, {a, {:player, b.controller}, to_player}],
-        :damage
-      )
-    else
-      s
+        {to_creature, to_player} =
+          if Characteristics.has?(s, a, :trample) do
+            lethal = Combat.lethal_damage(s, a, b)
+            {min(power, lethal), max(power - lethal, 0)}
+          else
+            {power, 0}
+          end
+
+        dealt = [{a, {:permanent, id}, to_creature}, {a, {:player, b.controller}, to_player}]
+        Damage.deal_all(s, dealt, :damage)
+
+      {{a, power}, {_, _} = target} ->
+        Damage.deal(s, a, target, power, :damage)
+
+      _ ->
+        s
     end
   end
 
@@ -2819,6 +2938,15 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  # "For each creature exiled this way, its controller ...": the effects, done by the
+  # controller of each permanent one of the events happened to since the spell or ability
+  # began to resolve, as it last existed (608.2h).
+  defp effect(s, {:controllers_this_way, events, effects}, spell) do
+    source = spell.ability && spell.ability.source
+    objects = Triggers.happened_to(s, events, spell.controller, source, this_way(s, spell))
+    {:then, for(o <- objects, effect <- effects, do: {:as_player, o.controller, effect})}
+  end
+
   defp effect(s, effect, spell) do
     case target_index(effect) do
       :you ->
@@ -2860,6 +2988,16 @@ defmodule Doppelgang.Resolution do
           State.permanent(s, id) -> apply_effect(s, effect, spell, {:permanent, id})
           Enum.any?(s.stack, &(&1.id == id)) -> apply_effect(s, effect, spell, {:spell, id})
           true -> s
+        end
+
+      # "Those creatures": the permanents a triggered ability is about, those still on the
+      # battlefield.
+      :subjects ->
+        for id <- spell.ability.subjects, reduce: s do
+          s ->
+            if State.permanent(s, id),
+              do: apply_effect(s, effect, spell, {:permanent, id}),
+              else: s
         end
 
       # The permanent that granted the ability ("Put a bait counter on Fishing Pole"), if it's
@@ -3089,6 +3227,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:each_card, _who, _zone, _kinds, _count, _action}), do: nil
   defp target_index({:down_to_fewest, _what}), do: nil
   defp target_index({:vote_for, _requirement, _action}), do: nil
+  defp target_index({:exile_random, _zone, who}), do: who
+  defp target_index({:search_keep, _n}), do: :you
   defp target_index({:exile_top_until, _kind, who}), do: who
   defp target_index({:cast_among, _which, _n, _pay}), do: :you
   defp target_index({:play_exiled, _pay}), do: :you
@@ -3458,7 +3598,7 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:top_or_bottom, i}, spell, target),
     do: apply_effect(s, {:top_or_bottom, [:top, :bottom], i}, spell, target)
 
-  # In one of those places of the library (`:top`, `:bottom`, or that many from the top).
+  # In one of those places of the library (`:top`, `:bottom`, or `{:from_top, n}`).
   defp apply_effect(s, {:top_or_bottom, where, _}, _spell, {:permanent, id}),
     do: {:choice, {:top_or_bottom, State.permanent(s, id).owner, id, where}}
 
@@ -4151,6 +4291,36 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  # 701.23: the library and graveyard searched for `n` cards (any, so they're found if there are
+  # that many); the rest is exiled, and the cards found are what's left of the library.
+  defp apply_effect(s, {:search_keep, n}, _spell, {:player, p}) do
+    s = State.event(s, {:searches, p})
+    player = State.player(s, p)
+    ids = Enum.map(player.library ++ player.graveyard, & &1.id)
+
+    if length(ids) <= n,
+      do: keep_only(s, p, ids),
+      else: {:choice, {:search_keep, p, n, []}, s}
+  end
+
+  # A card at random from a hand or graveyard.
+  defp apply_effect(s, {:exile_random, zone, _}, _spell, {:player, p}) do
+    {ids, rng} = shuffled(for(o <- Map.fetch!(State.player(s, p), zone), do: o.id), s.rng)
+
+    case ids do
+      [] ->
+        s
+
+      [id | _] ->
+        {exiled, s} = State.move(%{s | rng: rng}, p, zone, id, :exile)
+        kind = if zone == :hand, do: :exile_from_hand, else: :exile_from_graveyard
+
+        s
+        |> State.event({kind, p, exiled.card.name})
+        |> State.event({:exiled_card, p, exiled.id})
+    end
+  end
+
   # One card after another until one is of the kind; all of them if none is.
   defp apply_effect(s, {:exile_top_until, kind, who}, spell, {:player, p}) do
     library = State.player(s, p).library
@@ -4580,6 +4750,28 @@ defmodule Doppelgang.Resolution do
     end)
   end
 
+  # The one of the kind onto the battlefield, the others into the graveyard.
+  defp apply_effect(
+         s,
+         {:reveal_until, kind, {:battlefield, :graveyard}, _who},
+         _spell,
+         {:player, p}
+       ) do
+    library = State.player(s, p).library
+    {misses, found} = Enum.split_while(library, &(not card_kind?(&1.card, kind)))
+
+    s =
+      Enum.reduce(misses, State.update_player(s, p, &%{&1 | known_top: 0}), fn card, s ->
+        {moved, s} = State.move(s, p, :library, card.id, :graveyard)
+        State.event(s, {:reveal, p, moved.card.name, :graveyard})
+      end)
+
+    case found do
+      [] -> s
+      [card | _] -> act_on_cards(s, :library, :battlefield, [{p, card.id}])
+    end
+  end
+
   # The top card revealed and put into the hand; its mana value is what "its mana value"
   # means after it (`:revealed_mana_value`, 0 with no card).
   defp apply_effect(s, {:reveal_top_to_hand}, _spell, {:player, p}) do
@@ -4663,7 +4855,9 @@ defmodule Doppelgang.Resolution do
 
   defp apply_effect(s, {:return_to_hand, _}, spell, {:card, id}) do
     p = graveyard_owner(s, id)
+    object = Enum.find(State.player(s, p).graveyard, &(&1.id == id))
     {card, s} = State.move(s, p, :graveyard, id, :hand)
+    s = %{s | last_known: Map.put(s.last_known, id, %{object: object})}
 
     s
     |> State.event({:return_from_graveyard, p, card.card.name})
@@ -5664,10 +5858,11 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {kind, filter, to}, spell, {:player, p})
        when kind in [:search_land, :search_card] do
     filter = filter |> named_self(spell.card.name) |> search_x(spell.x)
+    s = State.event(s, {:searches, p})
 
     if searchable(s, p, filter) == [],
       do: State.shuffle_library(s, p),
-      else: {:choice, {:search, p, filter, to}}
+      else: {:choice, {:search, p, filter, to}, s}
   end
 
   # With nothing of the kind in their hand there's nothing to choose.
@@ -5917,6 +6112,29 @@ defmodule Doppelgang.Resolution do
   end
 
   defp exiled_cards(s, spell, n), do: s |> exiled_cards(spell, :this_way) |> Enum.take(n)
+
+  # Everything but the cards `ids` of `p`'s library and graveyard exiled, and those on top of
+  # the library, looked at.
+  defp keep_only(s, p, ids) do
+    s =
+      for zone <- [:library, :graveyard],
+          o <- Map.fetch!(State.player(s, p), zone),
+          o.id not in ids,
+          reduce: State.update_player(s, p, &%{&1 | known_top: 0}) do
+        s -> s |> State.move(p, zone, o.id, :exile) |> elem(1)
+      end
+
+    s =
+      for o <- State.player(s, p).graveyard, reduce: s do
+        s -> s |> State.move(p, :graveyard, o.id, :library) |> elem(1)
+      end
+
+    kept = for o <- State.player(s, p).library, do: o.id
+
+    s
+    |> State.update_player(p, &%{&1 | known_top: length(kept)})
+    |> State.event({:looked_at, p, kept})
+  end
 
   # The cards exiled this way that `p` could cast now, for `pay`.
   defp castable_among(s, spell, p, which, pay) do
@@ -6183,6 +6401,7 @@ defmodule Doppelgang.Resolution do
 
     Enum.reduce(triggers, %{s | next_id: s.next_id + 1}, fn trigger, s ->
       {until, trigger} = Map.pop(trigger, :until)
+      until = if until == :your_next_turn, do: {:next_turn, p}, else: until
 
       State.add_effect(s, nil, %{
         delayed: Map.put(trigger, :since, s.event_count),
@@ -6580,6 +6799,9 @@ defmodule Doppelgang.Resolution do
 
   defp choosable(hand, :nonland), do: Enum.reject(hand, &Card.land?(&1.card))
 
+  defp choosable(hand, {:types, types}),
+    do: Enum.filter(hand, fn o -> Enum.any?(types, &(&1 in o.card.types)) end)
+
   defp choosable(hand, {kind, {:max_mana_value, n}}),
     do: Enum.filter(choosable(hand, kind), &(Card.mana_value(&1.card) <= n))
 
@@ -6662,10 +6884,19 @@ defmodule Doppelgang.Resolution do
   # from there for the rest of the game (kept as abilities waiting for their events).
   # Its static abilities are effects on what they affect for the rest of the game, ones
   # that apply to later permanents too (`Doppelgang.Characteristics.effects_on/2`).
+  # 114.3: it has no characteristics but its abilities, so it's a colourless source.
   defp emblem(s, p, o, triggers, statics) do
-    s = delayed(s, Enum.map(triggers, &Map.put(&1, :until, :game)), p, o.id, o.card.name)
+    card = %Card{name: o.card.name <> " emblem", colours: []}
+    s = delayed(s, Enum.map(triggers, &Map.put(&1, :until, :game)), p, nil, card)
 
     for static <- statics, reduce: s do
+      # What the player has ("You have no maximum hand size"), or cards in their graveyard do.
+      s when is_map_key(static, :player_has) ->
+        State.update_player(s, p, &%{&1 | has: Enum.uniq(static.player_has ++ &1.has)})
+
+      s when is_map_key(static, :graveyard_retrace) ->
+        State.add_effect(s, nil, Map.merge(static, %{player: p, until: :game}))
+
       s ->
         changes =
           static
@@ -6699,6 +6930,10 @@ defmodule Doppelgang.Resolution do
 
   # Not a target: the ability's source, or what it's about ("that creature deals damage
   # equal to its power to target creature").
+  defp not_targeted(%{ability: %{source: id}}, :source), do: id
+  defp not_targeted(%{ability: %{subject: id}}, :subject), do: id
+  defp not_targeted(_spell, _index), do: nil
+
   defp fight_target(s, spell, :source), do: State.permanent(s, spell.ability.source)
   defp fight_target(s, spell, :subject), do: State.permanent(s, spell.ability.subject)
 

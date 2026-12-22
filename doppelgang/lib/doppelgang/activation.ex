@@ -78,7 +78,7 @@ defmodule Doppelgang.Activation do
     cost = effective_cost(s, p, ability)
 
     (not Map.get(ability, :sorcery, false) or Casting.sorcery_speed?(s, p) or
-       instant_equip?(s, p, ability)) and
+       instant_equip?(s, p, ability) or instant_loyalty?(s, p, o, ability)) and
       Map.get(ability, :step, s.step) == s.step and
       not (Map.get(ability, :once_each_turn, false) and
              {o.id, index(s, o, ability)} in s.activated) and
@@ -99,6 +99,11 @@ defmodule Doppelgang.Activation do
   defp instant_equip?(s, p, ability) do
     Map.get(ability, :equip, false) and s.active == p and
       Enum.any?(s.battlefield, &(&1.controller == p and &1.card.equip_at_instant))
+  end
+
+  defp instant_loyalty?(s, p, o, ability) do
+    Map.get(ability, :loyalty, false) and o.card.loyalty_at_instant != nil and
+      Condition.holds?(s, o.card.loyalty_at_instant, p, o)
   end
 
   # 118.9: the first equip ability a player activates each of their turns costs {0} when a

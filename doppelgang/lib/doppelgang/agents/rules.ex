@@ -531,6 +531,22 @@ defmodule Doppelgang.Agents.Rules do
     end)
   end
 
+  # Cards exiled from the graveyard for the card types among them: no more than it takes, each
+  # with the most types still missing, the cheapest first.
+  defp decide(view, %Decision{kind: :exile_cost, options: options, context: context}, _config)
+       when elem(context.cost, 1) == :card_types do
+    {:cost, _, {_, types}} = context.cost
+
+    if :done in options do
+      :done
+    else
+      Enum.max_by(options, fn {:exile, id} ->
+        card = object(view.players[view.player].graveyard, id).card
+        {length(card.types -- types), -Card.mana_value(card)}
+      end)
+    end
+  end
+
   # A modal spell's modes (700.2): those that do what it was cast for (its role), as many
   # as it may choose; else as many as it may.
   defp decide(
@@ -551,6 +567,24 @@ defmodule Doppelgang.Agents.Rules do
 
   # A dual land first (both colours), otherwise the land whose colours the hand needs most.
   defp decide(_view, %Decision{kind: :search, context: %{found: []}}, _config), do: :fail_to_find
+
+  # What's left of its library: a card that wins the game, then the cards that draw or make
+  # mana, the cheapest first.
+  defp decide(_view, %Decision{kind: :search, context: %{found: found, kept: _}}, _config) do
+    best =
+      Enum.max_by(found, fn %{card: card} ->
+        effects = inspect({card.spell, card.triggers, card.abilities, card.replacements})
+
+        cond do
+          effects =~ ":win_game" -> 100
+          Card.land?(card) -> -10
+          effects =~ ":draw" -> 20 - Card.mana_value(card)
+          true -> 8 - Card.mana_value(card)
+        end
+      end)
+
+    {:search, best.id}
+  end
 
   defp decide(view, %Decision{kind: :search, context: %{found: found}}, _config) do
     deficit = colour_deficit(view)

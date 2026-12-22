@@ -231,3 +231,62 @@ Hideaway 4 (When this land enters, look at the top four cards of your library, e
 This land enters tapped.
 {T}: Add {U}.
 {U}, {T}: You may play the exiled card without paying its mana cost if a library has twenty or fewer cards in it.
+
+Tamiyo, Inquisitive Student {U}
+Legendary Creature — Moonfolk Wizard 0/3
+Flying
+Whenever Tamiyo attacks, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+When you draw your third card in a turn, exile Tamiyo, then return her to the battlefield transformed under her owner's control.
+//
+Tamiyo, Seasoned Scholar
+Legendary Planeswalker — Tamiyo 2
+Color indicator: {G}{U}
++2: Until your next turn, whenever a creature attacks you or a planeswalker you control, it gets -1/-0 until end of turn.
+−3: Return target instant or sorcery card from your graveyard to your hand. If it's a green card, add one mana of any color.
+−7: Draw cards equal to half the number of cards in your library, rounded up. You get an emblem with "You have no maximum hand size."
+
+Collective Brutality {1}{B}
+Sorcery
+Escalate—Discard a card. (Pay this cost for each mode chosen beyond the first.)
+Choose one or more —
+• Target opponent reveals their hand. You choose an instant or sorcery card from it. That player discards that card.
+• Target creature gets -2/-2 until end of turn.
+• Target opponent loses 2 life and you gain 2 life.
+
+Occult Epiphany {X}{U}
+Instant
+Draw X cards, then discard X cards. Create a 1/1 white Spirit creature token with flying for each card type among cards discarded this way.
+
+Wan Shi Tong, All-Knowing {3}{U}{U}
+Legendary Creature — Bird Spirit 4/4
+Flying
+When Wan Shi Tong enters, target nonland permanent's owner puts it into their library second from the top or on the bottom.
+Whenever one or more cards are put into a library from anywhere, create two 1/1 colorless Spirit creature tokens with "This token can't block or be blocked by non-Spirit creatures."
+
+Wan Shi Tong, Librarian {X}{U}{U}
+Legendary Creature — Bird Spirit 1/1
+Flash
+Flying, vigilance
+When Wan Shi Tong enters, put X +1/+1 counters on him. Then draw half X cards, rounded down.
+Whenever an opponent searches their library, put a +1/+1 counter on Wan Shi Tong and draw a card.
+
+Doomsday {B}{B}{B}
+Sorcery
+Search your library and graveyard for five cards and exile the rest. Put the chosen cards on top of your library in any order. You lose half your life, rounded up.
+
+Oath of Druids {1}{G}
+Enchantment
+At the beginning of each player's upkeep, that player chooses target player who controls more creatures than they do and is their opponent. The first player may reveal cards from the top of their library until they reveal a creature card. If the first player does, that player puts that card onto the battlefield and all other cards revealed this way into their graveyard.
+
+Crabomination {4}{B}{B}
+Creature — Crab Demon 5/5
+Emerge from artifact {5}{B}{B} (You may cast this spell by sacrificing an artifact and paying the emerge cost reduced by that artifact's mana value.)
+When this creature enters, target opponent exiles the top card of their library, a card at random from their graveyard, and a card at random from their hand. You may cast a spell from among cards exiled this way without paying its mana cost.
+
+Gandalf, Goblins' Bane {2}{R}
+Legendary Creature — Avatar Wizard 2/3
+Whenever you cast a noncreature spell, Gandalf gets +1/+1 until end of turn and deals 1 damage to each opponent.
+//
+Flameshape {1}{R}
+Sorcery — Adventure
+Look at the top two cards of your library and exile them face down. For as long as they remain exiled, you may play them if you control a Wizard.

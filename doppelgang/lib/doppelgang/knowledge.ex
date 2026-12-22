@@ -41,23 +41,54 @@ defmodule Doppelgang.Knowledge do
     view.events
     |> Enum.reverse()
     |> Enum.reduce([], fn
-      {:reveal, ^p, names}, _ -> names
-      {:mulligan, ^p}, _ -> []
-      {:cast, ^p, name, _}, known -> List.delete(known, name)
-      {:play_land, ^p, name, _}, known -> List.delete(known, Card.whole(Card.get(name)).name)
-      {:discard, ^p, name, _id}, known -> List.delete(known, name)
-      {:leaves, ^p, name, _, :hand}, known -> if Card.card?(name), do: [name | known], else: known
-      {:return_from_graveyard, ^p, name}, known -> [name | known]
-      {:search_to_hand, ^p, name}, known -> [name | known]
-      {:flashback, ^p, name}, known -> [name | known]
-      {:cast_from, ^p, name, _}, known -> [name | known]
-      {:buyback, ^p, name}, known -> [name | known]
-      {:put_from_hand, ^p, name}, known -> List.delete(known, name)
+      {:reveal, ^p, names}, _ ->
+        names
+
+      {:mulligan, ^p}, _ ->
+        []
+
+      {:cast, ^p, name, _}, known ->
+        List.delete(known, name)
+
+      {:play_land, ^p, name, _}, known ->
+        List.delete(known, Card.whole(Card.get(name)).name)
+
+      {:discard, ^p, name, _id}, known ->
+        List.delete(known, name)
+
+      {:leaves, ^p, name, _, :hand}, known ->
+        if Card.card?(name), do: [name | known], else: known
+
+      {:return_from_graveyard, ^p, name}, known ->
+        [name | known]
+
+      {:search_to_hand, ^p, name}, known ->
+        [name | known]
+
+      {:flashback, ^p, name}, known ->
+        [name | known]
+
+      {:cast_from, ^p, name, _}, known ->
+        [name | known]
+
+      {:buyback, ^p, name}, known ->
+        [name | known]
+
+      {kind, ^p, name}, known when kind in [:put_from_hand, :exile_from_hand] ->
+        List.delete(known, name)
+
       # The whole hand is somewhere else, or some of it nobody else saw.
-      {:zones_to_library, ^p, zones}, known -> if :hand in zones, do: [], else: known
-      {:exile_zone, ^p, :hand, _}, _ -> []
-      {:put_back, ^p}, _ -> []
-      _, known -> known
+      {:zones_to_library, ^p, zones}, known ->
+        if :hand in zones, do: [], else: known
+
+      {:exile_zone, ^p, :hand, _}, _ ->
+        []
+
+      {:put_back, ^p}, _ ->
+        []
+
+      _, known ->
+        known
     end)
   end
 

@@ -35,6 +35,8 @@ defmodule Doppelgang.Target do
     * `{:related, relation, index, requirement}`: a target related to the `index`th target:
       `:other_controller` ("controlled by different players"), `:attached` ("attached
       to that creature") or `:same_graveyard` ("from a single graveyard"), at casting
+    * `{:opponent_with_more, requirement}`: an opponent of the active player who controls more
+      permanents that meet the requirement than they do
     * `{:up_to, requirement}`: "up to one target ..." (601.2c): the
       caster may choose no target for it; it's then nil
 
@@ -73,7 +75,7 @@ defmodule Doppelgang.Target do
     * `{:or, filters}`: any of the filters ("creature or Vehicle")
     * `{:counter, kind}`: with a counter of that kind on it (`:any`: any counter)
     * `{:max_power, n}`, `{:max_mana_value, n}`: "with power n or less";
-      `{:min_power, n}`: "with power n or greater"; `:power_above_base`:
+      `{:max_toughness, n}`; `{:min_power, n}`: "with power n or greater"; `:power_above_base`:
       "with power greater than its base power" (208.4)
       `{:mana_value, n}`: "with mana value X", `n` being `:x` until X is chosen
     * `{:power_than_source, :less | :greater}`: "with lesser power", "with
@@ -81,6 +83,7 @@ defmodule Doppelgang.Target do
     * `{:without, keyword}`: "without flying"; `{:with, keyword}`: "with flying"
     * `{:subtype, subtype}`: "target Forest" is `{:subtype, :forest}`;
       `{:not_subtype, subtype}`: "non-Giant"
+    * `:colourless`, `:coloured` ("one or more colors"), `:multicoloured`, `:monocoloured` (105.2)
     * `:nontoken`: a card, not a token (111.1); `:token`: a token
     * `:modified`: with counters on it, equipped or enchanted by an Aura its
       controller controls (700.9)
@@ -90,6 +93,14 @@ defmodule Doppelgang.Target do
   """
 
   alias Doppelgang.{Card, Characteristics, State}
+
+  defp more_than_active?(game, p, requirement) do
+    count = fn q ->
+      Enum.count(game.battlefield, &(&1.controller == q and matches?(game, &1, requirement, q)))
+    end
+
+    p != game.active and count.(p) > count.(game.active)
+  end
 
   @doc """
   What `caster` could choose for `requirement`. `casting` is the id of the
@@ -120,6 +131,17 @@ defmodule Doppelgang.Target do
 
   def candidates(game, :player, caster, _casting, _card),
     do: for(p <- game.order, player_targetable?(game, p, caster), do: {:player, p})
+
+  # "Target player who controls more creatures than they do and is their opponent", "they"
+  # being the player whose turn it is.
+  def candidates(game, {:opponent_with_more, requirement}, caster, _casting, _card),
+    do:
+      for(
+        p <- game.order,
+        more_than_active?(game, p, requirement),
+        player_targetable?(game, p, caster),
+        do: {:player, p}
+      )
 
   def candidates(game, :opponent, caster, _casting, _card),
     do: for(p <- game.order, p != caster, player_targetable?(game, p, caster), do: {:player, p})
@@ -266,6 +288,19 @@ defmodule Doppelgang.Target do
   # from.
   defp spell_holds?(spell, :kicked, _caster, _game), do: spell.kicked
   defp spell_holds?(spell, {:cast_from, zone}, _caster, _game), do: spell.cast_from == zone
+
+  # 208.2a: a "*" is what its characteristic-defining ability says, on the stack too.
+  defp spell_holds?(spell, {kind, n}, _caster, %{} = game)
+       when kind in [:max_power, :max_toughness, :min_power] do
+    {power, toughness} = Characteristics.printed_power_toughness(game, spell)
+
+    :creature in spell.card.types and
+      case kind do
+        :max_power -> power <= n
+        :min_power -> power >= n
+        :max_toughness -> toughness <= n
+      end
+  end
 
   # 202.3e: on the stack, X is the value chosen for it.
   defp spell_holds?(spell, {kind, n}, _caster, _game)
@@ -437,6 +472,9 @@ defmodule Doppelgang.Target do
   def card_holds?(card, {:max_power, n}),
     do: :creature in card.types and is_integer(card.power) and card.power <= n
 
+  def card_holds?(card, {:max_toughness, n}),
+    do: :creature in card.types and is_integer(card.toughness) and card.toughness <= n
+
   # "That was put there this turn": it's a new object in the zone (400.7), made this turn.
   def card_holds?(_card, :put_there_this_turn), do: true
   def card_holds?(_card, {:put_there_this_turn, _from}), do: true
@@ -480,6 +518,9 @@ defmodule Doppelgang.Target do
 
   def legal?(game, object, _requirement, {:player, p}),
     do: p in game.order and player_targetable?(game, p, object.controller)
+
+  def legal?(game, object, {:opponent_with_more, _} = requirement, target),
+    do: target in candidates(game, requirement, object.controller, object.id)
 
   def legal?(game, object, {:spell_or_ability, filters}, {:spell, id}) do
     case Enum.find(game.stack, &(&1.id == id)) do
@@ -588,6 +629,9 @@ defmodule Doppelgang.Target do
   defp holds?(game, o, {:max_power, n}, _caster, _source),
     do: Characteristics.creature?(game, o) and Characteristics.power(game, o) <= n
 
+  defp holds?(game, o, {:max_toughness, n}, _caster, _source),
+    do: Characteristics.creature?(game, o) and Characteristics.toughness(game, o) <= n
+
   defp holds?(game, o, {:min_power, n}, _caster, _source),
     do: Characteristics.creature?(game, o) and Characteristics.power(game, o) >= n
 
@@ -618,6 +662,9 @@ defmodule Doppelgang.Target do
 
   defp holds?(game, o, :colourless, _caster, _source),
     do: Characteristics.colours(game, o) == []
+
+  defp holds?(game, o, :coloured, _caster, _source),
+    do: Characteristics.colours(game, o) != []
 
   defp holds?(game, o, :multicoloured, _caster, _source),
     do: length(Characteristics.colours(game, o)) > 1

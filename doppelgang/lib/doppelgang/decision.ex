@@ -48,7 +48,8 @@ defmodule Doppelgang.Decision do
     * `:keep` (Cataclysmic Gearhulk, one of each type): `{:keep, permanent_id}`
     * `:discard` (514.1, hand size): `{:discard, card_id}`, one card at a time
     * `:search` (a search of the library resolving): `{:search, card_id}` or `:fail_to_find`;
-      context `%{found: [objects]}`, one of each matching card in the library
+      context `%{found: [objects]}`, one of each matching card in the library (and `kept`, the
+      ids chosen before, for a search for several that must be found)
     * `:pay_unless` ("counter target spell unless its controller pays"):
       `:decline`, or `{:pay, colour}` and `{:activate, permanent_id, index}`
       as for `:pay`; context `%{cost: cost_left}`. `:pay` likewise, without
@@ -119,7 +120,7 @@ defmodule Doppelgang.Decision do
       the permanent it merges with; context `%{spell: spell_id, permanent: id}`
     * `:top_or_bottom` ("the owner of target attacking creature puts it on
       their choice of the top or bottom of their library"): `:top`,
-      `:bottom` or `{:from_top, n}` (n cards above it), for the owner; context `%{permanent: id}`
+      `:bottom` or `{:from_top, n}` (the nth from the top), for the owner; context `%{permanent: id}`
     * `:choose_quality` ("the color of your choice", as a spell or ability
       resolves): `{:choose, quality}`, `{:colour, colour}` or `:artifacts`;
       context `%{effect: effect}`, with `:chosen` standing for the choice
