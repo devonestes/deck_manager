@@ -1,6 +1,7 @@
 defmodule Doppelgang.Cube do
   @moduledoc """
-  The pauper cube (`priv/cube.txt`, one card name per line), and what
+  The pauper cube (`priv/cube.txt`; a cube's list has the copies of a card and its name on
+  each line, `1 Lightning Bolt` or `100 Ornithopter`), and what
   drafting and deck building need to know about a card: whether it's played
   as a land or a creature, the colours it commits a drafter to, and the
   colours of mana it helps a deck find.
@@ -28,7 +29,16 @@ defmodule Doppelgang.Cube do
             file
             |> File.read!()
             |> String.split("\n", trim: true)
-            |> Enum.reject(&String.starts_with?(&1, "#"))}
+            |> Enum.reject(&String.starts_with?(&1, "#"))
+            |> Enum.flat_map(fn line ->
+              case Integer.parse(line) do
+                {n, " " <> name} when n > 0 ->
+                  List.duplicate(name, n)
+
+                _ ->
+                  raise "#{file}: #{inspect(line)} needs a number of copies, such as \"1 #{line}\""
+              end
+            end)}
          end)
 
   @names @lists.pauper

@@ -1,262 +1,262 @@
-# 100 Ornithopters, one card name per line.
-Blacksmith's Skill
-Enlightened Tutor
-Dawn's Truce
-Disenchant
-Leave
-Second Sunrise
-Faith's Reward
-Requisition Raid
-Open the Armory
-Practiced Offense
-Sevinne's Reclamation
-Deconstruction Hammer
-Collector's Cage
-Stormbeacon Blade
-Conclave Tribunal
-Sigarda's Aid
-All That Glitters
-Dawn of a New Age
-Sheltered by Ghosts
-Forge Anew
-Tempered Steel
-Tempest Technique
-Mantle of the Ancients
-Invasion of Gobakhan
-Abandoned Air Temple
-Windbrisk Heights
-Annul
-Banishing Knack
-Meeting of Minds
-Metallic Rebuke
-Mystical Tutor
-Repeal
-Retraction Helix
-Stubborn Denial
-Twisted Image
-Echoing Truth
-Familiar's Ruse
-Harmonized Crescendo
-Hurkyl's Recall
-Lofty Denial
-Negate
-Override
-Rebuild
-Winged Portent
-Paradoxical Outcome
-Sudden Substitution
-Thoughtcast
-Reverse Engineer
-Spirit Water Revival
-Tinker
-Mind's Desire
-Military Intelligence
-Proft's Eidetic Memory
-Intruder Alarm
-Culling the Weak
-Vampiric Tutor
-Village Rites
-Deadly Dispute
-Plumb the Forbidden
-Ad Nauseam
-Duress
-Echoing Return
-Inquisition of Kozilek
-Organ Harvest
-Thoughtseize
-Bankrupt in Blood
-Diabolic Intent
-Forever Young
-Pitiless Carnage
-Yawgmoth's Will
-Beseech the Mirror
-Minions' Murmurs
-Gix's Command
-Transmogrant's Crown
-Requiem Monolith
-Gate to Phyrexia
-No Rest for the Wicked
-The Meathook Massacre
-Decaying Soil
-Into the Pit
-Grave Pact
-Grave Venerations
-Jaws of Defeat
-Spymaster's Vault
-Volrath's Stronghold
-Daretti, Scrap Savant
-Dreadmaw's Ire
-Fists of Flame
-Untimely Malfunction
-Kazuul's Fury
-Valakut Awakening
-Impolite Entrance
-Meltdown
-Shattering Spree
-Echoing Ruin
-Haze of Rage
-Pyretic Charge
-Chainsaw
-Dowsing Device
-Embercleave
-Curse of Opulence
-Footfall Crater
-Weaponize the Monsters
-Bitter Reunion
-Connecting the Dots
-Goblin Bombardment
-Impact Tremors
-Pia's Revolution
-Shared Animosity
-Kyren Negotiations
-Berserk
-Silkguard
-Tamiyo's Safekeeping
-Trash the Town
-Vines of Vastwood
-Sundering Vitae
-Ruinous Intrusion
-Return of the Wildspeaker
-Glimpse of Nature
-Cathartic Parting
-Bala Ged Recovery
-Ozolith, the Shattered Spire
-Bone Sabres
-Bow of Nylea
-Rancor
-Assault Formation
-Earthcraft
-Innkeeper's Talent
-Song of Freyalise
-Court of Garenbrig
-Curse of Predation
-Fecundity
-Terrasymbiosis
-The Aesir Escape Valhalla
-Yavimaya Hollow
-Flooded Strand
-Polluted Delta
-Waterlogged Teachings
-Bloodstained Mire
-Wooded Foothills
-Horizon Canopy
-Strength of the Harvest
-Windswept Heath
-Marsh Flats
-Silent Clearing
-Fiery Islet
-Scalding Tarn
-Nurturing Peatland
-Revitalizing Repast
-Verdant Catacombs
-Arid Mesa
-Legion Leadership
-Sunbaked Canyon
-Misty Rainforest
-Waterlogged Grove
-Biomass Mutation
-Spara's Headquarters
-Raffine's Tower
-Xander's Lounge
-Ziatora's Proving Ground
-Jetmir's Garden
-Savai Triome
-Ketria Triome
-Indatha Triome
-Raugrin Triome
-Zagoth Triome
-Hindering Light
-Time Sieve
-Kessig Wolf Run
-Invigorating Hot Spring
-Gavony Township
-Rite of Harmony
-Aura Shards
-Humiliate
-Rite of Oblivion
-Quicksilver Dagger
-Immoral Bargain
-Bloodbond March
-Vraska, Golgari Queen
-Angelfire Ignition
-Sunforger
-Warleader's Call
-Showdown of the Skalds
-Repulsive Mutation
-Tamiyo, Collector of Tales
-Thunder of Unity
-Jeskai Ascendancy
-Ornithopter
-The Aetherspark
-Apostle's Blessing
-Tezzeret's Gambit
-Engineered Explosives
-Lotus Bloom
-Mox Opal
-Paradise Mantle
-Bloodforged Battle-Axe
-Colossus Hammer
-Heirloom Epic
-Skullclamp
-Springleaf Drum
-Strength-Testing Hammer
-Adaptive Omnitool
-Andúril, Narsil Reforged
-Cranial Plating
-Wrecking Ball Arm
-Ashnod's Altar
-Blasting Station
-Bontu's Monument
-Grafted Wargear
-Heirloom Blade
-Loxodon Warhammer
-Orcrist, Goblin-cleaver
-Phyrexian Altar
-Door of Destinies
-Hammer of Nazahn
-Krark-Clan Ironworks
-Mystic Forge
-Banner of Kinship
-Paradox Engine
-Thrumming Stone
-Chronicle of Victory
-Coveted Jewel
-Obelisk of Urd
-Meteor Sword
-Azorius Chancery
-Hallowed Fountain
-Meticulous Archive
-Dimir Aqueduct
-Undercity Sewers
-Watery Grave
-Blood Crypt
-Rakdos Carnarium
-Raucous Theater
-Commercial District
-Gruul Turf
-Stomping Ground
-Lush Portico
-Temple Garden
-Godless Shrine
-Orzhov Basilica
-Shadowy Backstreet
-Steam Vents
-Thundering Falls
-Overgrown Tomb
-Underground Mortuary
-Axgard Armory
-Boros Garrison
-Elegant Parlor
-Sacred Foundry
-Breeding Pool
-Hedge Maze
-Ancient Tomb
-Drannith Ruins
-Escape Tunnel
-Fomori Vault
-Gaea's Cradle
-Ghost Quarter
-Inventors' Fair
-Phyrexian Tower
-Three Tree City
-Tolarian Academy
+# 100 Ornithopters, the copies of a card and its name on each line.
+1 Blacksmith's Skill
+1 Enlightened Tutor
+1 Dawn's Truce
+1 Disenchant
+1 Leave
+1 Second Sunrise
+1 Faith's Reward
+1 Requisition Raid
+1 Open the Armory
+1 Practiced Offense
+1 Sevinne's Reclamation
+1 Deconstruction Hammer
+1 Collector's Cage
+1 Stormbeacon Blade
+1 Conclave Tribunal
+1 Sigarda's Aid
+1 All That Glitters
+1 Dawn of a New Age
+1 Sheltered by Ghosts
+1 Forge Anew
+1 Tempered Steel
+1 Tempest Technique
+1 Mantle of the Ancients
+1 Invasion of Gobakhan
+1 Abandoned Air Temple
+1 Windbrisk Heights
+1 Annul
+1 Banishing Knack
+1 Meeting of Minds
+1 Metallic Rebuke
+1 Mystical Tutor
+1 Repeal
+1 Retraction Helix
+1 Stubborn Denial
+1 Twisted Image
+1 Echoing Truth
+1 Familiar's Ruse
+1 Harmonized Crescendo
+1 Hurkyl's Recall
+1 Lofty Denial
+1 Negate
+1 Override
+1 Rebuild
+1 Winged Portent
+1 Paradoxical Outcome
+1 Sudden Substitution
+1 Thoughtcast
+1 Reverse Engineer
+1 Spirit Water Revival
+1 Tinker
+1 Mind's Desire
+1 Military Intelligence
+1 Proft's Eidetic Memory
+1 Intruder Alarm
+1 Culling the Weak
+1 Vampiric Tutor
+1 Village Rites
+1 Deadly Dispute
+1 Plumb the Forbidden
+1 Ad Nauseam
+1 Duress
+1 Echoing Return
+1 Inquisition of Kozilek
+1 Organ Harvest
+1 Thoughtseize
+1 Bankrupt in Blood
+1 Diabolic Intent
+1 Forever Young
+1 Pitiless Carnage
+1 Yawgmoth's Will
+1 Beseech the Mirror
+1 Minions' Murmurs
+1 Gix's Command
+1 Transmogrant's Crown
+1 Requiem Monolith
+1 Gate to Phyrexia
+1 No Rest for the Wicked
+1 The Meathook Massacre
+1 Decaying Soil
+1 Into the Pit
+1 Grave Pact
+1 Grave Venerations
+1 Jaws of Defeat
+1 Spymaster's Vault
+1 Volrath's Stronghold
+1 Daretti, Scrap Savant
+1 Dreadmaw's Ire
+1 Fists of Flame
+1 Untimely Malfunction
+1 Kazuul's Fury
+1 Valakut Awakening
+1 Impolite Entrance
+1 Meltdown
+1 Shattering Spree
+1 Echoing Ruin
+1 Haze of Rage
+1 Pyretic Charge
+1 Chainsaw
+1 Dowsing Device
+1 Embercleave
+1 Curse of Opulence
+1 Footfall Crater
+1 Weaponize the Monsters
+1 Bitter Reunion
+1 Connecting the Dots
+1 Goblin Bombardment
+1 Impact Tremors
+1 Pia's Revolution
+1 Shared Animosity
+1 Kyren Negotiations
+1 Berserk
+1 Silkguard
+1 Tamiyo's Safekeeping
+1 Trash the Town
+1 Vines of Vastwood
+1 Sundering Vitae
+1 Ruinous Intrusion
+1 Return of the Wildspeaker
+1 Glimpse of Nature
+1 Cathartic Parting
+1 Bala Ged Recovery
+1 Ozolith, the Shattered Spire
+1 Bone Sabres
+1 Bow of Nylea
+1 Rancor
+1 Assault Formation
+1 Earthcraft
+1 Innkeeper's Talent
+1 Song of Freyalise
+1 Court of Garenbrig
+1 Curse of Predation
+1 Fecundity
+1 Terrasymbiosis
+1 The Aesir Escape Valhalla
+1 Yavimaya Hollow
+1 Flooded Strand
+1 Polluted Delta
+1 Waterlogged Teachings
+1 Bloodstained Mire
+1 Wooded Foothills
+1 Horizon Canopy
+1 Strength of the Harvest
+1 Windswept Heath
+1 Marsh Flats
+1 Silent Clearing
+1 Fiery Islet
+1 Scalding Tarn
+1 Nurturing Peatland
+1 Revitalizing Repast
+1 Verdant Catacombs
+1 Arid Mesa
+1 Legion Leadership
+1 Sunbaked Canyon
+1 Misty Rainforest
+1 Waterlogged Grove
+1 Biomass Mutation
+1 Spara's Headquarters
+1 Raffine's Tower
+1 Xander's Lounge
+1 Ziatora's Proving Ground
+1 Jetmir's Garden
+1 Savai Triome
+1 Ketria Triome
+1 Indatha Triome
+1 Raugrin Triome
+1 Zagoth Triome
+1 Hindering Light
+1 Time Sieve
+1 Kessig Wolf Run
+1 Invigorating Hot Spring
+1 Gavony Township
+1 Rite of Harmony
+1 Aura Shards
+1 Humiliate
+1 Rite of Oblivion
+1 Quicksilver Dagger
+1 Immoral Bargain
+1 Bloodbond March
+1 Vraska, Golgari Queen
+1 Angelfire Ignition
+1 Sunforger
+1 Warleader's Call
+1 Showdown of the Skalds
+1 Repulsive Mutation
+1 Tamiyo, Collector of Tales
+1 Thunder of Unity
+1 Jeskai Ascendancy
+100 Ornithopter
+1 The Aetherspark
+1 Apostle's Blessing
+1 Tezzeret's Gambit
+1 Engineered Explosives
+1 Lotus Bloom
+1 Mox Opal
+1 Paradise Mantle
+1 Bloodforged Battle-Axe
+1 Colossus Hammer
+1 Heirloom Epic
+1 Skullclamp
+1 Springleaf Drum
+1 Strength-Testing Hammer
+1 Adaptive Omnitool
+1 Andúril, Narsil Reforged
+1 Cranial Plating
+1 Wrecking Ball Arm
+1 Ashnod's Altar
+1 Blasting Station
+1 Bontu's Monument
+1 Grafted Wargear
+1 Heirloom Blade
+1 Loxodon Warhammer
+1 Orcrist, Goblin-cleaver
+1 Phyrexian Altar
+1 Door of Destinies
+1 Hammer of Nazahn
+1 Krark-Clan Ironworks
+1 Mystic Forge
+1 Banner of Kinship
+1 Paradox Engine
+1 Thrumming Stone
+1 Chronicle of Victory
+1 Coveted Jewel
+1 Obelisk of Urd
+1 Meteor Sword
+1 Azorius Chancery
+1 Hallowed Fountain
+1 Meticulous Archive
+1 Dimir Aqueduct
+1 Undercity Sewers
+1 Watery Grave
+1 Blood Crypt
+1 Rakdos Carnarium
+1 Raucous Theater
+1 Commercial District
+1 Gruul Turf
+1 Stomping Ground
+1 Lush Portico
+1 Temple Garden
+1 Godless Shrine
+1 Orzhov Basilica
+1 Shadowy Backstreet
+1 Steam Vents
+1 Thundering Falls
+1 Overgrown Tomb
+1 Underground Mortuary
+1 Axgard Armory
+1 Boros Garrison
+1 Elegant Parlor
+1 Sacred Foundry
+1 Breeding Pool
+1 Hedge Maze
+1 Ancient Tomb
+1 Drannith Ruins
+1 Escape Tunnel
+1 Fomori Vault
+1 Gaea's Cradle
+1 Ghost Quarter
+1 Inventors' Fair
+1 Phyrexian Tower
+1 Three Tree City
+1 Tolarian Academy

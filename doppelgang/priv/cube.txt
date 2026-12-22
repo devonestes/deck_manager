@@ -1,452 +1,452 @@
-# The pauper cube: one card name per line (a multi-faced card by its first face).
+# The pauper cube: the copies of a card and its name on each line. (a multi-faced card by its first face).
 # From the deck_manager list decks/pauper_cube.txt. Doppelgang.Cube reads it.
-Abrade
-Abraded Bluffs
-Abundant Harvest
-Accursed Marauder
-Aerie Auxiliary
-Aether Chaser
-Ainok Bond-Kin
-Ainok Wayfarer
-Alabaster Host Intercessor
-Ancestral Blade
-Apostle's Blessing
-Arbor Elf
-Archaeomancer
-Ardent Elementalist
-Ardenvale Tactician
-Armadillo Cloak
-Arms of Hadar
-Ashes to Ashes
-Azorius Chancery
-Baleful Strix
-Bannerhide Krushok
-Barbed Batterfist
-Basilisk Gate
-Basking Broodscale
-Battle Screech
-Beetleback Chief
-Behold the Multiverse
-Bestial Incursion
-Blastoderm
-Blessed Hippogriff
-Blightning
-Blood Aspirant
-Blood Fountain
-Bloodwater Entity
-Bogardan Dragonheart
-Boiling Rock Prison
-Bonder's Ornament
-Bone Picker
-Bonesplitter
-Boros Garrison
-Borrowed Grace
-Bountiful Landscape
-Bramble Wurm
-Brambleback Brute
-Brimstone Volley
-Bristling Backwoods
-Burning-Tree Emissary
-Burst Lightning
-Bushwhack
-Candy Grapple
-Capsize
-Captured by Lagacs
-Carnophage
-Carrier Thrall
-Carrion Feeder
-Cast Down
-Cathar Commando
-Cavern Harpy
-Chain Lightning
-Champion of Dusan
-Charge the Sanctum
-Chitin Gravestalker
-Cindering Cutthroat
-Clawing Torment
-Clockwork Percussionist
-Cloudkin Seer
-Coalition Honor Guard
-Coiling Oracle
-Colossal Dreadmask
-Conclave Naturalists
-Condescend
-Conduit Goblin
-Conduit Pylons
-Consider
-Contagious Vorrac
-Contaminated Landscape
-Cradle of the Accursed
-Crash of Rhino Beetles
-Cryogen Relic
-Cryoshatter
-Crypt Rats
-Custodi Squire
-Cut Down
-Dark-Dweller Oracle
-Dauntless Unity
-Dauthi Horror
-Dauthi Slayer
-Death Denied
-Deceptive Landscape
-Deduce
-Deep Analysis
-Deftblade Elite
-Deluge Virtuoso
-Deranged Assistant
-Desert
-Dimir Aqueduct
-Dimir Guildmage
-Dinrova Horror
-Diregraf Horde
-Disfigure
-Dog Umbra
-Doom Blade
-Doomed Traveler
-Dread Return
-Dreg Mangler
-Duress
-Eagles of the North
-Ecstatic Awakener
-Eldrazi Repurposer
-Eldrazi Skyspawner
-Elite Interceptor
-Elite Vanguard
-Elvish Mystic
-Emergency Phytomedic
-Endwalker
-Entourage of Trest
-Ephemerate
-Eroded Canyon
-Escape Tunnel
-Evolution Witness
-Exclude
-Expanding Ooze
-Experiment One
-Faerie Guidemother
-Faerie Seer
-Faith's Fetters
-Faithful Watchdog
-Falkenrath Noble
-Fanatical Firebrand
-Ferocity of the Hunt
-Fertile Ground
-Fields of Strife
-Filigree Familiar
-Fireblade Artist
-Fireblast
-Firebolt
-Fireslinger
-First-Sphere Gargantua
-Flame Slash
-Flayer Husk
-Flesh Burrower
-Focus Fire
-Forced Adaptation
-Foreboding Landscape
-Fortress Kin-Guard
-Forum of Amity
-Frenzied Goblin
-Frost Trickster
-Furnace Strider
-Galvanic Discharge
-Ghostly Flicker
-Giant Growth
-Giant's Boulder
-Gideon's Lawkeeper
-Gift of Orzhova
-Gingerbrute
-Gixian Infiltrator
-Glimmerlight
-Gnarlback Rhino
-Gnarlid Colony
-Gnawing Crescendo
-Go for the Throat
-Goblin Bushwhacker
-Goblin Motivator
-Goblin Surprise
-Goblin-town Flunkies
-Gods Willing
-Golgari Rot Farm
-Grapple with the Past
-Gravedigger
-Gray Merchant of Asphodel
-Greater Tanuki
-Greatsword of Tyr
-Grim Bauble
-Grim Initiate
-Growth Spiral
-Gruul Turf
-Guardian Idol
-Guardian of the Guildpact
-Guildsworn Prowler
-Gurmag Angler
-Guttersnipe
-Hard Evidence
-Harrier Strix
-Haunted Fengraf
-Heliod's Pilgrim
-Hero of the Pride
-Hickory Woodlot
-Hidden Grotto
-Hissing Iguanar
-Homestead Courage
-Hooting Mandrills
-Hordeling Outburst
-Horrific Assault
-Imperial Oath
-Improvised Club
-Impulse
-Incinerate
-Inspiring Overseer
-Inspiring Paladin
-Into the Roil
-Iron Apprentice
-Ironhoof Boar
-Izzet Boilerworks
-Izzet Charm
-Jackal Pup
-Jade Avenger
-Jewel Thief
-Jhessian Thief
-Journey to Nowhere
-Judge's Familiar
-Kingpin's Pet
-Kor Skyfisher
-Krosan Tusker
-Kyoshi Village
-Leonin Bola
-Lightning Bolt
-Lightning Strike
-Liliana's Specter
-Llanowar Elves
-Llanowar Visionary
-Loathsome Curator
-Lonely Sandbar
-Looter il-Kor
-Lose Focus
-Lyev Skyknight
-Lys Alana Informant
-Malevolent Rumble
-Man-o'-War
-Mana Leak
-Mana Tithe
-Mandibular Kite
-Mardu Skullhunter
-Mayhem Patrol
-Mechanozoa
-Merfolk Looter
-Militia Bugler
-Mind Stone
-Miner's Guidewing
-Mire Triton
-Mirkwood Nurturer
-Mirrorshell Crab
-Miscalculation
-Mist Raven
-Mocking Sprite
-Mogg War Marshal
-Molten Gatekeeper
-Momentary Blink
-Monastery Swiftspear
-Monstrous Emergence
-Moon-Circuit Hacker
-Moonblade Shinobi
-Mother Bear
-Mulldrifter
-Murmuring Mystic
-Mutagenic Growth
-Nest Invader
-Nested Shambler
-Night Market
-Night's Whisper
-Ninja of the Deep Hours
-Novice Inspector
-Nyxborn Hydra
-Oblivion Ring
-Okiba Reckoner Raid
-Okiba-Gang Shinobi
-Oliphaunt
-Ominous Asylum
-Opt
-Oroku Saki, Shredder Rising
-Orzhov Basilica
-Owlbear
-Palace Sentinels
-Paradox Gardens
-Peregrine Drake
-Perilous Landscape
-Perilous Myr
-Pestermite
-Pestilence
-Petrify
-Phantom Interference
-Phantom Nomad
-Phantom Tiger
-Pillory of the Sleepless
-Pinnacle Kill-Ship
-Planar Disruption
-Plasma Bolt
-Plunder the Trollshaws
-Porcelain Legionnaire
-Preordain
-Priest of Titania
-Prismatic Strands
-Pristine Talisman
-Pulse of Murasa
-Putrid Goblin
-Putrid Leech
-Quandrix Campus
-Quick Study
-Quicksand
-Raffine's Informant
-Raid Bombardment
-Raise the Alarm
-Rakdos Carnarium
-Rally at the Hornburg
-Rally the Peasants
-Ram Through
-Rancor
-Raven's Crime
-Reckless Charge
-Reckless Impulse
-Remove Soul
-Renegade Freighter
-Repeal
-Repulse
-Resentful Revelation
-Retrofitted Transmogrant
-Rhox Veteran
-Riling Dawnbreaker
-Rimrock Knight
-River Boa
-Rolling Thunder
-Rubblebelt Maverick
-Sagu Wildling
-Sakura-Tribe Elder
-Salt Road Packbeast
-Sarulf's Packmate
-Savage Mansion
-Savage Smash
-Savannah Lions
-Scholar of Combustion
-Scorched Rusalka
-Scoured Barrens
-Scrapwork Mutt
-Scurrilous Sentry
-Search Party Captain
-Searing Spear
-Seeker of the Way
-Seething Landscape
-Seize Opportunity
-Selesnya Sanctuary
-Serpent's Pass
-Serrated Arrows
-Serum Visionary
-Serum Visions
-Settle Beyond Reality
-Shardless Outlander
-Shattered Landscape
-Sheltering Landscape
-Shipwreck Dowser
-Shock Brigade
-Shore Up
-Silver Drake
-Simic Growth Chamber
-Sinister Hideout
-Skewer the Critics
-Snakeskin Veil
-Snapping Voidcraw
-Snarling Gorehound
-Snuff Out
-Soltari Trooper
-Something Worth Saving
-Soul Manipulation
-Sparksmith
-Spectacle Summit
-Spellbook Seeker
-Spelleater Wolverine
-Sprout Swarm
-Starbreach Whale
-Stormfront Pegasus
-Striped Riverwinder
-Suburban Sanctuary
-Sulfurous Blast
-Sunlance
-Sword Coast Serpent
-Sylvan Might
-Syndic of Tithes
-Teetering Peaks
-Temperamental Oozewagg
-Tempest Angler
-Tenth District Legionnaire
-Territorial Hammerskull
-Tethmos High Priest
-Thorn of the Black Rose
-Thraben Charm
-Thraben Inspector
-Thriving Grubs
-Thunderhead Gunner
-Titan's Grave
-Tithe Drinker
-Tithing Blade
-Tocasia's Dig Site
-Tolarian Terror
-Tortured Existence
-Toxin Analysis
-Tragic Slip
-Tranquil Cove
-Tranquil Landscape
-Trapped in the Screen
-Treasure Cruise
-Treetop Snarespinner
-Triplicate Spirits
-Tuskeri Firewalker
-Twinned Vision
-Twisted Landscape
-Ulamog's Crusher
-Unable to Scream
-Unbounded Potential
-Underworld Charger
-Underworld Rage-Hound
-Undying Malice
-Unearth
-University Campus
-Unwilling Ingredient
-Urban Daggertooth
-Utopia Sprawl
-Vampire Lacerator
-Vampire Sovereign
-Vault Skirge
-Vendetta
-Vermin Gorger
-Village Rites
-Vines of Vastwood
-Visionary's Dance
-Vizier of Tumbling Sands
-Voracious Varmint
-Voracious Vermin
-Vulshok Morningstar
-Wall of Roots
-Warship Scout
-Wary Farmer
-Weakstone's Subjugation
-Werebear
-Wild Growth
-Wild Rose Rebellion
-Wildfire Elemental
-Winding Way
-Winter Eladrin
-Witch's Cottage
-Wither and Bloom
-Witherbloom Campus
-Witness Protection
-Witty Roastmaster
-Wolf Cove Villager
-Wrangle
-Wreckage Wickerfolk
-Wrenn's Resolve
-Writhing Chrysalis
-You Meet in a Tavern
-Young Blue Dragon
-Zephyr Winder
+1 Abrade
+1 Abraded Bluffs
+1 Abundant Harvest
+1 Accursed Marauder
+1 Aerie Auxiliary
+1 Aether Chaser
+1 Ainok Bond-Kin
+1 Ainok Wayfarer
+1 Alabaster Host Intercessor
+1 Ancestral Blade
+1 Apostle's Blessing
+1 Arbor Elf
+1 Archaeomancer
+1 Ardent Elementalist
+1 Ardenvale Tactician
+1 Armadillo Cloak
+1 Arms of Hadar
+1 Ashes to Ashes
+1 Azorius Chancery
+1 Baleful Strix
+1 Bannerhide Krushok
+1 Barbed Batterfist
+1 Basilisk Gate
+1 Basking Broodscale
+1 Battle Screech
+1 Beetleback Chief
+1 Behold the Multiverse
+1 Bestial Incursion
+1 Blastoderm
+1 Blessed Hippogriff
+1 Blightning
+1 Blood Aspirant
+1 Blood Fountain
+1 Bloodwater Entity
+1 Bogardan Dragonheart
+1 Boiling Rock Prison
+1 Bonder's Ornament
+1 Bone Picker
+1 Bonesplitter
+1 Boros Garrison
+1 Borrowed Grace
+1 Bountiful Landscape
+1 Bramble Wurm
+1 Brambleback Brute
+1 Brimstone Volley
+1 Bristling Backwoods
+1 Burning-Tree Emissary
+1 Burst Lightning
+1 Bushwhack
+1 Candy Grapple
+1 Capsize
+1 Captured by Lagacs
+1 Carnophage
+1 Carrier Thrall
+1 Carrion Feeder
+1 Cast Down
+1 Cathar Commando
+1 Cavern Harpy
+1 Chain Lightning
+1 Champion of Dusan
+1 Charge the Sanctum
+1 Chitin Gravestalker
+1 Cindering Cutthroat
+1 Clawing Torment
+1 Clockwork Percussionist
+1 Cloudkin Seer
+1 Coalition Honor Guard
+1 Coiling Oracle
+1 Colossal Dreadmask
+1 Conclave Naturalists
+1 Condescend
+1 Conduit Goblin
+1 Conduit Pylons
+1 Consider
+1 Contagious Vorrac
+1 Contaminated Landscape
+1 Cradle of the Accursed
+1 Crash of Rhino Beetles
+1 Cryogen Relic
+1 Cryoshatter
+1 Crypt Rats
+1 Custodi Squire
+1 Cut Down
+1 Dark-Dweller Oracle
+1 Dauntless Unity
+1 Dauthi Horror
+1 Dauthi Slayer
+1 Death Denied
+1 Deceptive Landscape
+1 Deduce
+1 Deep Analysis
+1 Deftblade Elite
+1 Deluge Virtuoso
+1 Deranged Assistant
+1 Desert
+1 Dimir Aqueduct
+1 Dimir Guildmage
+1 Dinrova Horror
+1 Diregraf Horde
+1 Disfigure
+1 Dog Umbra
+1 Doom Blade
+1 Doomed Traveler
+1 Dread Return
+1 Dreg Mangler
+1 Duress
+1 Eagles of the North
+1 Ecstatic Awakener
+1 Eldrazi Repurposer
+1 Eldrazi Skyspawner
+1 Elite Interceptor
+1 Elite Vanguard
+1 Elvish Mystic
+1 Emergency Phytomedic
+1 Endwalker
+1 Entourage of Trest
+1 Ephemerate
+1 Eroded Canyon
+1 Escape Tunnel
+1 Evolution Witness
+1 Exclude
+1 Expanding Ooze
+1 Experiment One
+1 Faerie Guidemother
+1 Faerie Seer
+1 Faith's Fetters
+1 Faithful Watchdog
+1 Falkenrath Noble
+1 Fanatical Firebrand
+1 Ferocity of the Hunt
+1 Fertile Ground
+1 Fields of Strife
+1 Filigree Familiar
+1 Fireblade Artist
+1 Fireblast
+1 Firebolt
+1 Fireslinger
+1 First-Sphere Gargantua
+1 Flame Slash
+1 Flayer Husk
+1 Flesh Burrower
+1 Focus Fire
+1 Forced Adaptation
+1 Foreboding Landscape
+1 Fortress Kin-Guard
+1 Forum of Amity
+1 Frenzied Goblin
+1 Frost Trickster
+1 Furnace Strider
+1 Galvanic Discharge
+1 Ghostly Flicker
+1 Giant Growth
+1 Giant's Boulder
+1 Gideon's Lawkeeper
+1 Gift of Orzhova
+1 Gingerbrute
+1 Gixian Infiltrator
+1 Glimmerlight
+1 Gnarlback Rhino
+1 Gnarlid Colony
+1 Gnawing Crescendo
+1 Go for the Throat
+1 Goblin Bushwhacker
+1 Goblin Motivator
+1 Goblin Surprise
+1 Goblin-town Flunkies
+1 Gods Willing
+1 Golgari Rot Farm
+1 Grapple with the Past
+1 Gravedigger
+1 Gray Merchant of Asphodel
+1 Greater Tanuki
+1 Greatsword of Tyr
+1 Grim Bauble
+1 Grim Initiate
+1 Growth Spiral
+1 Gruul Turf
+1 Guardian Idol
+1 Guardian of the Guildpact
+1 Guildsworn Prowler
+1 Gurmag Angler
+1 Guttersnipe
+1 Hard Evidence
+1 Harrier Strix
+1 Haunted Fengraf
+1 Heliod's Pilgrim
+1 Hero of the Pride
+1 Hickory Woodlot
+1 Hidden Grotto
+1 Hissing Iguanar
+1 Homestead Courage
+1 Hooting Mandrills
+1 Hordeling Outburst
+1 Horrific Assault
+1 Imperial Oath
+1 Improvised Club
+1 Impulse
+1 Incinerate
+1 Inspiring Overseer
+1 Inspiring Paladin
+1 Into the Roil
+1 Iron Apprentice
+1 Ironhoof Boar
+1 Izzet Boilerworks
+1 Izzet Charm
+1 Jackal Pup
+1 Jade Avenger
+1 Jewel Thief
+1 Jhessian Thief
+1 Journey to Nowhere
+1 Judge's Familiar
+1 Kingpin's Pet
+1 Kor Skyfisher
+1 Krosan Tusker
+1 Kyoshi Village
+1 Leonin Bola
+1 Lightning Bolt
+1 Lightning Strike
+1 Liliana's Specter
+1 Llanowar Elves
+1 Llanowar Visionary
+1 Loathsome Curator
+1 Lonely Sandbar
+1 Looter il-Kor
+1 Lose Focus
+1 Lyev Skyknight
+1 Lys Alana Informant
+1 Malevolent Rumble
+1 Man-o'-War
+1 Mana Leak
+1 Mana Tithe
+1 Mandibular Kite
+1 Mardu Skullhunter
+1 Mayhem Patrol
+1 Mechanozoa
+1 Merfolk Looter
+1 Militia Bugler
+1 Mind Stone
+1 Miner's Guidewing
+1 Mire Triton
+1 Mirkwood Nurturer
+1 Mirrorshell Crab
+1 Miscalculation
+1 Mist Raven
+1 Mocking Sprite
+1 Mogg War Marshal
+1 Molten Gatekeeper
+1 Momentary Blink
+1 Monastery Swiftspear
+1 Monstrous Emergence
+1 Moon-Circuit Hacker
+1 Moonblade Shinobi
+1 Mother Bear
+1 Mulldrifter
+1 Murmuring Mystic
+1 Mutagenic Growth
+1 Nest Invader
+1 Nested Shambler
+1 Night Market
+1 Night's Whisper
+1 Ninja of the Deep Hours
+1 Novice Inspector
+1 Nyxborn Hydra
+1 Oblivion Ring
+1 Okiba Reckoner Raid
+1 Okiba-Gang Shinobi
+1 Oliphaunt
+1 Ominous Asylum
+1 Opt
+1 Oroku Saki, Shredder Rising
+1 Orzhov Basilica
+1 Owlbear
+1 Palace Sentinels
+1 Paradox Gardens
+1 Peregrine Drake
+1 Perilous Landscape
+1 Perilous Myr
+1 Pestermite
+1 Pestilence
+1 Petrify
+1 Phantom Interference
+1 Phantom Nomad
+1 Phantom Tiger
+1 Pillory of the Sleepless
+1 Pinnacle Kill-Ship
+1 Planar Disruption
+1 Plasma Bolt
+1 Plunder the Trollshaws
+1 Porcelain Legionnaire
+1 Preordain
+1 Priest of Titania
+1 Prismatic Strands
+1 Pristine Talisman
+1 Pulse of Murasa
+1 Putrid Goblin
+1 Putrid Leech
+1 Quandrix Campus
+1 Quick Study
+1 Quicksand
+1 Raffine's Informant
+1 Raid Bombardment
+1 Raise the Alarm
+1 Rakdos Carnarium
+1 Rally at the Hornburg
+1 Rally the Peasants
+1 Ram Through
+1 Rancor
+1 Raven's Crime
+1 Reckless Charge
+1 Reckless Impulse
+1 Remove Soul
+1 Renegade Freighter
+1 Repeal
+1 Repulse
+1 Resentful Revelation
+1 Retrofitted Transmogrant
+1 Rhox Veteran
+1 Riling Dawnbreaker
+1 Rimrock Knight
+1 River Boa
+1 Rolling Thunder
+1 Rubblebelt Maverick
+1 Sagu Wildling
+1 Sakura-Tribe Elder
+1 Salt Road Packbeast
+1 Sarulf's Packmate
+1 Savage Mansion
+1 Savage Smash
+1 Savannah Lions
+1 Scholar of Combustion
+1 Scorched Rusalka
+1 Scoured Barrens
+1 Scrapwork Mutt
+1 Scurrilous Sentry
+1 Search Party Captain
+1 Searing Spear
+1 Seeker of the Way
+1 Seething Landscape
+1 Seize Opportunity
+1 Selesnya Sanctuary
+1 Serpent's Pass
+1 Serrated Arrows
+1 Serum Visionary
+1 Serum Visions
+1 Settle Beyond Reality
+1 Shardless Outlander
+1 Shattered Landscape
+1 Sheltering Landscape
+1 Shipwreck Dowser
+1 Shock Brigade
+1 Shore Up
+1 Silver Drake
+1 Simic Growth Chamber
+1 Sinister Hideout
+1 Skewer the Critics
+1 Snakeskin Veil
+1 Snapping Voidcraw
+1 Snarling Gorehound
+1 Snuff Out
+1 Soltari Trooper
+1 Something Worth Saving
+1 Soul Manipulation
+1 Sparksmith
+1 Spectacle Summit
+1 Spellbook Seeker
+1 Spelleater Wolverine
+1 Sprout Swarm
+1 Starbreach Whale
+1 Stormfront Pegasus
+1 Striped Riverwinder
+1 Suburban Sanctuary
+1 Sulfurous Blast
+1 Sunlance
+1 Sword Coast Serpent
+1 Sylvan Might
+1 Syndic of Tithes
+1 Teetering Peaks
+1 Temperamental Oozewagg
+1 Tempest Angler
+1 Tenth District Legionnaire
+1 Territorial Hammerskull
+1 Tethmos High Priest
+1 Thorn of the Black Rose
+1 Thraben Charm
+1 Thraben Inspector
+1 Thriving Grubs
+1 Thunderhead Gunner
+1 Titan's Grave
+1 Tithe Drinker
+1 Tithing Blade
+1 Tocasia's Dig Site
+1 Tolarian Terror
+1 Tortured Existence
+1 Toxin Analysis
+1 Tragic Slip
+1 Tranquil Cove
+1 Tranquil Landscape
+1 Trapped in the Screen
+1 Treasure Cruise
+1 Treetop Snarespinner
+1 Triplicate Spirits
+1 Tuskeri Firewalker
+1 Twinned Vision
+1 Twisted Landscape
+1 Ulamog's Crusher
+1 Unable to Scream
+1 Unbounded Potential
+1 Underworld Charger
+1 Underworld Rage-Hound
+1 Undying Malice
+1 Unearth
+1 University Campus
+1 Unwilling Ingredient
+1 Urban Daggertooth
+1 Utopia Sprawl
+1 Vampire Lacerator
+1 Vampire Sovereign
+1 Vault Skirge
+1 Vendetta
+1 Vermin Gorger
+1 Village Rites
+1 Vines of Vastwood
+1 Visionary's Dance
+1 Vizier of Tumbling Sands
+1 Voracious Varmint
+1 Voracious Vermin
+1 Vulshok Morningstar
+1 Wall of Roots
+1 Warship Scout
+1 Wary Farmer
+1 Weakstone's Subjugation
+1 Werebear
+1 Wild Growth
+1 Wild Rose Rebellion
+1 Wildfire Elemental
+1 Winding Way
+1 Winter Eladrin
+1 Witch's Cottage
+1 Wither and Bloom
+1 Witherbloom Campus
+1 Witness Protection
+1 Witty Roastmaster
+1 Wolf Cove Villager
+1 Wrangle
+1 Wreckage Wickerfolk
+1 Wrenn's Resolve
+1 Writhing Chrysalis
+1 You Meet in a Tavern
+1 Young Blue Dragon
+1 Zephyr Winder
