@@ -2843,10 +2843,12 @@ defmodule Doppelgang.Resolution do
 
   defp amount(s, spell, :chosen_power) do
     case spell.chosen do
+      # 608.2h: gone, as it last was.
       {:permanent, id, power} ->
-        case State.permanent(s, id) do
-          %{} = o -> Characteristics.power(s, o)
-          nil -> power
+        case {State.permanent(s, id), s.last_known} do
+          {%{} = o, _} -> Characteristics.power(s, o)
+          {nil, %{^id => %{power_toughness: {last, _}}}} -> last
+          {nil, _} -> power
         end
 
       {:card, _id, power} ->

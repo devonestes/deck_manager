@@ -45,6 +45,17 @@ defmodule Doppelgang.Knowledge do
       {:reveal, ^p, names}, _ ->
         names
 
+      # The top card of their library, seen by all as it went to their hand.
+      {:reveal, ^p, name, :hand}, known ->
+        [name | known]
+
+      {:to_hand, ^p, name}, known ->
+        [name | known]
+
+      # A card shown in the hand, perhaps one already known.
+      {:reveal_in_hand, ^p, name}, known ->
+        if name in known, do: known, else: [name | known]
+
       {:mulligan, ^p}, _ ->
         []
 

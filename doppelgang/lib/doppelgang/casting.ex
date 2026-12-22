@@ -881,19 +881,35 @@ defmodule Doppelgang.Casting do
           Map.get(reduction, :colour) in [nil | Card.colours(card)],
           do: n
 
-    {less(mana, Enum.sum(own) + Enum.sum(others)), costs}
+    n = Enum.sum(own) + Enum.sum(others)
+
+    if adds_mana?(card),
+      do: {less_of_total(mana, n), costs},
+      else: {less(mana, n), costs}
+  end
+
+  # Whether mana may be added to its cost as it's cast, for its caster's choices (601.2b).
+  defp adds_mana?(card) do
+    optional =
+      [card.additional_either, card.kicker, card.multikicker, card.buyback, card.replicate] ++
+        [card.offspring, card.squad, card.waterbend, card.entwine, card.escalate]
+
+    Enum.any?(optional) or match?(%{choose: :spree}, card.spell) or :arcane in card.subtypes
   end
 
   @doc """
   601.2f: a cost with {n} less generic mana. What can't be taken off before X is chosen is
   taken off X (`{:less, n}` in the cost until then, `with_x/3`).
   """
-  def less(mana, 0), do: mana
+  def less(mana, n),
+    do: if(:X in mana, do: less_of_total(mana, n), else: Mana.reduce_generic(mana, n))
 
-  def less(mana, n) do
+  # 601.2f: what there's no generic mana for yet is taken off what's still to be added to the
+  # cost, a kicker or X (`{:less, n}` until then).
+  defp less_of_total(mana, n) do
     generic = Enum.sum(Enum.filter(mana, &is_integer/1))
     mana = Mana.reduce_generic(mana, n)
-    if :X in mana and n > generic, do: mana ++ [{:less, n - generic}], else: mana
+    if n > generic, do: mana ++ [{:less, n - generic}], else: mana
   end
 
   defp life_instead(card),
@@ -2176,7 +2192,7 @@ defmodule Doppelgang.Casting do
   defp choosable(s, p, {:cost, :return, :unblocked_attacker}, _source, _self) do
     blocked = for {_, a} <- s.blocks, do: a
 
-    if s.step in [:declare_blockers, :first_strike_damage, :combat_damage],
+    if s.step in [:declare_blockers, :first_strike_damage, :combat_damage, :end_of_combat],
       do:
         for(
           id <- s.attackers,
@@ -2446,7 +2462,8 @@ defmodule Doppelgang.Casting do
               do: if(i in wanted, do: requirement, else: :unchosen)
       end
 
-    continue(s, p, id, requirements ++ cost_choices(costs), mana)
+    # Everything has been added to the cost: what's still to be taken off it is now.
+    continue(s, p, id, requirements ++ cost_choices(costs), with_x(mana, 0))
   end
 
   defp announce(s, p, id, {mana, costs}, [step | rest] = steps) do
@@ -2744,14 +2761,14 @@ defmodule Doppelgang.Casting do
         %State{pending: {:casting, p, id, [{:cost, :choose, _} | rest], cost}} = s,
         {:choose, o}
       ) do
-    chosen =
+    {chosen, s} =
       case State.permanent(s, o) do
         %{} = creature ->
-          {:permanent, o, Characteristics.power(s, creature)}
+          {{:permanent, o, Characteristics.power(s, creature)}, s}
 
         nil ->
-          card = Enum.find(State.hand(s, p), &(&1.id == o))
-          {:card, o, card.card.power}
+          %{card: card} = Enum.find(State.hand(s, p), &(&1.id == o))
+          {{:card, o, card.power}, State.event(s, {:reveal_in_hand, p, card.name})}
       end
 
     s
