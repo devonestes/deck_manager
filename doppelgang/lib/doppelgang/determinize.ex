@@ -44,14 +44,14 @@ defmodule Doppelgang.Determinize do
     {players, {next_id, rng}} =
       Enum.map_reduce(view.order, {view.next_id, rng}, fn p, acc ->
         deal = if hands[p], do: {:hand, hands[p]}, else: lands_in_hand[p]
-        {player, acc} = player(view, p, Map.fetch!(decks, p), deal, acc)
-        {{p, player}, acc}
+        {player, down, acc} = player(view, p, Map.fetch!(decks, p), deal, acc)
+        {{p, player, down}, acc}
       end)
 
     state = %State{
-      players: Map.new(players),
+      players: Map.new(players, fn {p, player, _down} -> {p, player} end),
       order: view.order,
-      battlefield: view.battlefield,
+      battlefield: under(view.battlefield, Map.new(players, fn {p, _, down} -> {p, down} end)),
       phased_out: Map.get(view, :phased_out, []),
       layered: Map.get(view, :layered, true),
       statics: Map.get(view, :statics),
@@ -120,7 +120,7 @@ defmodule Doppelgang.Determinize do
           {{known ++ rest, library}, rng}
       end
 
-    library_names = Enum.drop(library_names, -down)
+    {library_names, down_names} = Enum.split(library_names, length(library_names) - down)
 
     {objects, next_id} =
       Enum.map_reduce(hand_names ++ library_names, next_id, fn name, id ->
@@ -154,7 +154,24 @@ defmodule Doppelgang.Determinize do
       known_top: if(p == view.player, do: length(Map.get(view, :library_top, [])), else: 0)
     }
 
-    {player, {next_id, rng}}
+    {player, down_names, {next_id, rng}}
+  end
+
+  # Each face-down permanent whose card can't be seen is one of its owner's hidden cards, so it's
+  # still a card once it leaves the battlefield.
+  defp under(battlefield, down) do
+    {battlefield, _} =
+      Enum.map_reduce(battlefield, down, fn o, down ->
+        case unknown?(o) && down[o.owner] do
+          [name | rest] ->
+            {%{o | card: %{o.card | original: Card.get(name)}}, %{down | o.owner => rest}}
+
+          _ ->
+            {o, down}
+        end
+      end)
+
+    battlefield
   end
 
   defp unknown?(%{card: %{face_down: true, original: nil}}), do: true
