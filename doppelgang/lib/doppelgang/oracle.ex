@@ -674,7 +674,7 @@ defmodule Doppelgang.Oracle do
     # 207.2d: a flavor word after a Saga's chapter numbers ("I, II — Mesmerize — ...").
     |> String.replace(~r/^((?:[IVX]+, )*[IVX]+ — )[A-Z][\w' ]* — /, "\\1")
     |> name_in_quotes(name)
-    |> String.replace(name, "~")
+    |> String.replace(full_name(name), "~")
     |> String.replace(own_name(shortened_name(name)), "~")
     |> String.replace(
       ~r/\b[Tt]his (creature|artifact|enchantment|land|spell|card|token|permanent|Aura|Equipment|Vehicle|Spacecraft|Saga|Siege|Class|planeswalker|battle|emblem)\b/,
@@ -741,7 +741,16 @@ defmodule Doppelgang.Oracle do
   # Not the start of a longer word ("Ginger" in "Gingerbrute").
   # (A quoted ability has no card's name: `\0`.)
   defp own_name(name) when is_struct(name, Regex) or name == "\u0000", do: name
-  defp own_name(name), do: Regex.compile!(Regex.escape(name) <> "(?![a-z])", "u")
+  defp own_name(name), do: Regex.compile!(not_named(name) <> "(?![a-z])", "u")
+
+  defp full_name("\u0000"), do: "\u0000"
+  defp full_name(name), do: Regex.compile!(not_named(name), "u")
+
+  # (`name`, but not where it begins the name of something else, "named Koma's Coil".)
+  defp not_named(name) do
+    name = Regex.escape(name)
+    "(?!(?<=\\bnamed )#{name}'s)#{name}"
+  end
 
   # 201.4b: a legendary card may use a shortened version of its name: the part before a
   # comma ("Oroku Saki"), or that part's first and last words with any of the words between

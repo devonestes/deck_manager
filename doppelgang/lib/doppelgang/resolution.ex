@@ -167,14 +167,13 @@ defmodule Doppelgang.Resolution do
         # counter"), and other effects on the spell apply to the permanent it becomes.
         {s, extra} = State.spell_effects_to_permanent(s, spell.id, object.id)
 
-        counters =
-          Map.merge(State.entering_counters(s, object), extra, fn _, a, b -> a + b end)
-
         # 702.138c: "escapes with" counters, if it was cast with escape.
-        counters =
+        extra =
           if spell.cast_with == :escape,
-            do: Map.merge(counters, object.card.escapes_with, fn _, a, b -> a + b end),
-            else: counters
+            do: Map.merge(extra, object.card.escapes_with, fn _, a, b -> a + b end),
+            else: extra
+
+        counters = State.entering_counters(s, object, extra)
 
         s = State.update_permanent(s, object.id, &%{&1 | counters: counters})
 
@@ -3045,7 +3044,7 @@ defmodule Doppelgang.Resolution do
     for o <- s.battlefield,
         Target.matches?(s, o, requirement, spell.controller, source),
         reduce: 0,
-        do: (n -> n + max(Characteristics.power(s, o), 0))
+        do: (n -> n + Characteristics.power(s, o))
   end
 
   defp amount(s, spell, {:sharing_type, requirement}) do

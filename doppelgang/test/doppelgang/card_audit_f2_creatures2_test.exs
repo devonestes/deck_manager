@@ -460,4 +460,44 @@ defmodule Doppelgang.CardAuditF2Creatures2Test do
     assert r.tapped and t.tapped
     assert life(s, second) == 22
   end
+
+  test "Icewind Elemental, Apothecary Stomper's counters, flash creatures, Sailor's card" do
+    {s, first, second} = table()
+    n = length(hand(s, first))
+    i = s |> enter(first, "Icewind Elemental") |> both_pass()
+    assert length(options(i)) == n + 1
+    i = finish(i)
+    assert {length(hand(i, first)), length(graveyard(i, first))} == {n, 1}
+    {bears, a} = put(s, first, "Grizzly Bears")
+    a = a |> enter(first, "Apothecary Stomper") |> act!({:modes, [0]})
+    a = a |> act!(permanent(bears)) |> resolve()
+    assert size(a, bears) == {4, 4}
+    assert life(a, first) == 20
+    s = s |> rich(second) |> act!(:pass)
+
+    s =
+      for name <- ["Spectral Sailor", "Elementalist Adept", "Resolute Reinforcements"],
+          reduce: s do
+        s ->
+          {card, s} = give(s, second, name)
+          s = if decision(s).player == first, do: act!(s, :pass), else: s
+          s = s |> cast(card) |> resolve()
+          assert [_] = mine(s, second, name)
+          s
+      end
+
+    s = if decision(s).player == first, do: act!(s, :pass), else: s
+    [sailor] = mine(s, second, "Spectral Sailor")
+    m = length(hand(s, second))
+    assert length(s |> activate(sailor.id, 0) |> resolve() |> hand(second)) == m + 1
+  end
+
+  test "Dreadwing Scavenger attacking: a card, then one discarded" do
+    {s, first, _} = start()
+    {bird, s} = put(s, first, "Dreadwing Scavenger")
+    s = to_attacks(s)
+    n = length(hand(s, first))
+    s = s |> act!({:attack, bird}) |> act!(:done) |> finish()
+    assert {length(hand(s, first)), length(graveyard(s, first))} == {n, 1}
+  end
 end

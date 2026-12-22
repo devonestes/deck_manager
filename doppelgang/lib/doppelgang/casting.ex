@@ -940,12 +940,15 @@ defmodule Doppelgang.Casting do
   def reduction(s, p, {:count, requirement}),
     do: Enum.count(s.battlefield, &Target.matches?(s, &1, requirement, p))
 
-  # "Costs {X} less, where X is the total power of creatures you control".
+  # "Costs {X} less, where X is the total power of creatures you control": a power less than 0
+  # counts against the others'.
   def reduction(s, p, {:total_power, requirement}) do
     for o <- s.battlefield,
         Target.matches?(s, o, requirement, p),
-        reduce: 0,
-        do: (n -> n + max(Characteristics.power(s, o), 0))
+        reduce: 0 do
+      n -> n + Characteristics.power(s, o)
+    end
+    |> max(0)
   end
 
   # Not known until the targets are chosen (`target_reduction/3`).

@@ -775,8 +775,7 @@ defmodule Doppelgang.State do
             else: enters_tapped?(s, p, o.card) or others_enter_tapped?(s, o)
           )
 
-      counters =
-        Map.merge(entering_counters(s, o), opts[:counters] || %{}, fn _, a, b -> a + b end)
+      counters = entering_counters(s, o, opts[:counters] || %{})
 
       with_fun = opts[:with] || (& &1)
 
@@ -1207,10 +1206,11 @@ defmodule Doppelgang.State do
   @doc """
   614.1c: the counters a permanent enters with: those it always does,
   those it does if a condition holds ("if it was kicked"), and those other
-  permanents give it (`Card.others_enter_with`), with the replacement
+  permanents give it (`Card.others_enter_with`), and `also`, those what puts it onto the
+  battlefield says ("return it with a +1/+1 counter on it"), with the replacement
   effects on them (`counters_put/4`).
   """
-  def entering_counters(s, %Object{card: card} = object) do
+  def entering_counters(s, %Object{card: card} = object, also \\ %{}) do
     conditional =
       for {condition, counters} <- card.enters_with_if,
           Doppelgang.Condition.holds?(s, condition, object.controller, object),
@@ -1226,7 +1226,7 @@ defmodule Doppelgang.State do
 
     counters =
       Enum.reduce(
-        conditional ++ others,
+        [also | conditional ++ others],
         x_counters(card.enters_with, object, s, object.controller),
         fn counters, acc -> Map.merge(acc, counters, fn _, a, b -> a + b end) end
       )
