@@ -583,11 +583,12 @@ defmodule Doppelgang.VintageAuditR5CardsTest do
       assert s.step == :upkeep
       assert %{kind: :may, player: ^first} = decision(s)
       no = s |> act!(:no) |> pass_until(at(3, :main1))
-      assert life(no, first) == 18
+      # The first player's first turn has no draw step (103.8a): one draw step so far.
+      assert life(no, first) == 19
       assert State.permanent(no, v).tapped
       s = s |> act!(:yes) |> pay() |> pass_until(at(3, :main1))
       refute State.permanent(s, v).tapped
-      assert life(s, first) == 19
+      assert life(s, first) == 20
     end
   end
 

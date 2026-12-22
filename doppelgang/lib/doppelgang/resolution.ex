@@ -6644,6 +6644,10 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  # 701.28d: a card that has no other face (a creature that was a copy of one that does, or
+  # had its ability) can't enter transformed, and stays where it is.
+  defp enter_transformed(s, %{card: %{back: nil}}, _p), do: s
+
   defp enter_transformed(s, card, p) do
     s
     |> State.put_onto_battlefield(card.owner, :exile, card.id,

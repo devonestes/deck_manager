@@ -547,7 +547,7 @@ defmodule Doppelgang.Mana do
         object.id not in restricted,
         {i, ability} <- abilities(s, object, attached, changed),
         payable_costs?(s, p, object, ability.cost, pool),
-        not (is_map_key(ability, :once_each_turn) and {object.id, i} in s.activated),
+        not used_up?(s, object, ability),
         Condition.holds?(s, Map.get(ability, :condition), p, object),
         {object.id, Map.get(ability, :exhaust)} not in s.exhausted,
         spendable?(s, object, ability),
@@ -626,8 +626,7 @@ defmodule Doppelgang.Mana do
   def activate(%State{} = s, p, id, index, chosen \\ []) do
     object = State.permanent(s, id)
     {^index, ability} = List.keyfind(abilities(s, object), index, 0)
-    s = %{s | activated: [{id, index} | s.activated]}
-    s = exhaust(s, id, ability)
+    s = s |> used(id, index, ability) |> exhaust(id, ability)
     add = with_rider(ability.add, rider(object, ability))
 
     {s, []} =
@@ -645,6 +644,26 @@ defmodule Doppelgang.Mana do
     |> State.event({:add_mana, p, object.card.name, ability.add})
     |> also(p, id, ability)
   end
+
+  @doc """
+  Records that an ability of permanent `id` has been activated; one that says "activate only
+  once each turn" as itself, not by its place among the permanent's abilities, which changes
+  as it gains and loses others.
+  """
+  def used(s, id, index, ability) do
+    once = if Map.get(ability, :once_each_turn, false), do: [{:once, id, ability}], else: []
+    %{s | activated: once ++ [{id, index} | s.activated]}
+  end
+
+  @doc "Whether \"activate only once each turn\" stops it: each such ability it has gives one."
+  def used_up?(s, object, %{once_each_turn: true} = ability) do
+    case Enum.count(s.activated, &(&1 == {:once, object.id, ability})) do
+      0 -> false
+      n -> n >= Enum.count(Characteristics.abilities(s, object), &(&1 == ability))
+    end
+  end
+
+  def used_up?(_s, _object, _ability), do: false
 
   @doc "702.177a: records that an exhaust ability of permanent `id` has been activated."
   def exhaust(s, id, %{exhaust: line}), do: %{s | exhausted: [{id, line} | s.exhausted]}
@@ -774,7 +793,7 @@ defmodule Doppelgang.Mana do
          Enum.all?(sources(s, p), fn {id, _, a} -> id != source or exclusive?(a) end) do
       Enum.reject(units, &(elem(&1, 0) == source))
     else
-      s = %{s | activated: [{source, i} | s.activated]}
+      s = used(s, source, i, ability)
 
       if(:sacrifice in cost,
         do: State.without(s, [source]),
