@@ -960,8 +960,12 @@ defmodule Doppelgang.Resolution do
     %{s | pending: nil} |> pay_energy(p, k) |> run(spell, [effect | rest])
   end
 
-  def apply(%State{pending: {:resolving, id, {:search, p, _, _}, rest}} = s, :fail_to_find) do
+  # "Up to two basic Forest cards, put one onto the battlefield tapped and the other into your
+  # hand" is a search for each: the first one found is the one, so with none there's no other.
+  def apply(%State{pending: {:resolving, id, {:search, p, filter, _}, rest}} = s, :fail_to_find) do
     spell = Enum.find(s.stack, &(&1.id == id))
+    rest = Enum.drop_while(rest, &match?({_, ^filter, _}, &1))
+
     %{s | pending: nil} |> State.shuffle_library(p) |> run(spell, rest)
   end
 

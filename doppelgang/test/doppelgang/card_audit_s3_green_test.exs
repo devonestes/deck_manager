@@ -84,7 +84,11 @@ defmodule Doppelgang.CardAuditS3GreenTest do
       {_, s} = on_top(s, first, "Forest")
       {regent, s} = give(s, first, "Bloomvine Regent")
       s = s |> cast_with(regent, :omen) |> both_pass()
-      # Declining the search altogether.
+      # Found, it goes onto the battlefield; finding none ends the search.
+      one = finish(s, &hd(&1.options))
+      assert length(mine(one, first, "Forest")) == 4 and "Forest" not in hand(one, first)
+      stopped = act!(s, :fail_to_find)
+      assert stopped.pending == nil
       none = finish(s, &List.last(&1.options))
       refute "Forest" in hand(none, first)
       assert length(mine(none, first, "Forest")) == 3

@@ -71,6 +71,10 @@ defmodule Doppelgang.Audit.Play do
       _ when acc.actions >= @max_actions ->
         acc
 
+      # Something must always be possible.
+      %{options: [], kind: kind} when kind != :loop ->
+        fault(acc, {:no_options, kind}, s, nil)
+
       %{kind: :priority} when rich? and s.turn == 1 and s.step == :main1 and s.stack == [] ->
         s |> enrich() |> play(start, acc, false)
 

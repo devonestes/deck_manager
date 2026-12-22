@@ -413,10 +413,9 @@ defmodule Doppelgang.Audit do
     Enum.uniq(shown ++ down ++ named)
   end
 
-  # 401.5: "play with the top card of your library revealed" shows it to everyone.
+  # 401.5: a card on top of a library played with it revealed is seen by all.
   defp revealed(s, p),
-    do:
-      if(Enum.any?(s.battlefield, &(&1.controller == p and &1.card.top_revealed)), do: 1, else: 0)
+    do: Enum.count(s.battlefield, &(&1.controller == p and &1.card.top_revealed)) |> min(1)
 
   defp top(s, p) do
     known = State.player(s, p).known_top
