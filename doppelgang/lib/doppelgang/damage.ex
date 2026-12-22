@@ -82,7 +82,12 @@ defmodule Doppelgang.Damage do
               |> excess_event(source, target, excess)
               |> to_player(source, target, amount, kind)
 
-            {s, [{source, amount} | done], phantoms}
+            # "If damage would be dealt to this creature, prevent that damage": it can't be,
+            # but the counter goes all the same (615.12).
+            phantom? = permanent != nil and Characteristics.has?(s, permanent, :phantom)
+
+            {s, [{source, amount} | done],
+             if(phantom?, do: [permanent.id | phantoms], else: phantoms)}
         end
       end)
 

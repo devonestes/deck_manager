@@ -1638,10 +1638,13 @@ defmodule Doppelgang.Resolution do
         :decline ->
           s
 
+        # 702.110b: nothing exploits a creature if the one with exploit has left already.
         {:sacrifice, o} ->
-          s
-          |> State.sacrifice(p, State.permanent(s, o))
-          |> State.event({:exploit, p, source, name})
+          sacrificed = State.sacrifice(s, p, State.permanent(s, o))
+
+          if State.permanent(s, source),
+            do: State.event(sacrificed, {:exploit, p, source, name}),
+            else: sacrificed
       end
 
     run(s, spell, rest)
@@ -2034,14 +2037,12 @@ defmodule Doppelgang.Resolution do
 
   # "If a player is dealt damage this way": the target is a player, dealt some.
   defp holds?(s, spell, {:player_damaged, i}) do
-    case Enum.at(spell.targets, i) do
-      {:player, p} ->
-        Enum.any?(this_way(s, spell), &match?({_, _, {:player, ^p}, n} when n > 0, &1))
-
-      _ ->
-        false
-    end
+    target = Enum.at(spell.targets, i)
+    match?({:player, _}, target) and damaged_now?(s, spell, target)
   end
+
+  # "A creature dealt damage this way": the target was dealt some, not all of it prevented.
+  defp holds?(s, spell, {:damaged, i}), do: damaged_now?(s, spell, Enum.at(spell.targets, i))
 
   # "If a creature is destroyed this way": the target was (701.8).
   defp holds?(s, spell, {:resolved_times, n}),
@@ -2843,10 +2844,12 @@ defmodule Doppelgang.Resolution do
 
   defp amount(s, spell, :chosen_power) do
     case spell.chosen do
+      # 608.2h: gone, as it last was.
       {:permanent, id, power} ->
-        case State.permanent(s, id) do
-          %{} = o -> Characteristics.power(s, o)
-          nil -> power
+        case {State.permanent(s, id), s.last_known} do
+          {%{} = o, _} -> Characteristics.power(s, o)
+          {nil, %{^id => %{power_toughness: {last, _}}}} -> last
+          {nil, _} -> power
         end
 
       {:card, _id, power} ->
@@ -3163,6 +3166,15 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  # Whether the target was dealt damage since the spell or ability began to resolve.
+  defp damaged_now?(s, spell, target) do
+    Enum.any?(this_way(s, spell), fn
+      {kind, _, ^target, n} when kind in [:damage, :combat_damage] -> n > 0
+      {:infect_damage, _, ^target, n, _} -> n > 0
+      _ -> false
+    end)
+  end
+
   # The events since the spell or ability began to resolve, newest first.
   defp this_way(s, spell) do
     Enum.take_while(
@@ -3364,6 +3376,29 @@ defmodule Doppelgang.Resolution do
       else: apply_effect(s, {:create_tokens, 1, token}, spell, {:player, p})
   end
 
+  # "Exile two target ..., then return those cards": those still legal, together.
+  defp effect(s, {kind, targets}, spell) when kind in [:blink, :flicker] and is_list(targets) do
+    ids =
+      for i <- targets,
+          {:permanent, id} = target <- [Enum.at(spell.targets, i)],
+          legal_target?(s, spell, i, target),
+          do: id
+
+    exile_and_return(s, kind, spell, ids)
+  end
+
+  # 701.50c: the ability's source or the permanent it's about still connives if it has left,
+  # for the player who last controlled it.
+  defp effect(s, {:connive, n, i} = connive, spell) do
+    with id when id != nil <- not_targeted(spell, i),
+         nil <- State.permanent(s, id),
+         %{^id => %{object: o}} <- s.last_known do
+      connive(s, o.controller, id, n)
+    else
+      _ -> targeted_effect(s, connive, spell)
+    end
+  end
+
   # What a player does as if the effect were theirs ("that player may copy this spell").
   defp effect(s, {:by, who, effect}, spell) do
     case who(s, spell, who) do
@@ -3408,7 +3443,9 @@ defmodule Doppelgang.Resolution do
     {:then, for(o <- objects, effect <- effects, do: {:as_player, o.controller, effect})}
   end
 
-  defp effect(s, effect, spell) do
+  defp effect(s, effect, spell), do: targeted_effect(s, effect, spell)
+
+  defp targeted_effect(s, effect, spell) do
     case target_index(effect) do
       :you ->
         apply_effect(s, effect, spell, {:player, spell.controller})
@@ -3435,7 +3472,7 @@ defmodule Doppelgang.Resolution do
 
       # "This creature": the ability's source, if it's still on the battlefield.
       :source ->
-        if State.permanent(s, spell.ability.source),
+        if State.permanent(s, spell.ability.source) || done_when_gone?(effect),
           do: apply_effect(s, effect, spell, {:permanent, spell.ability.source}),
           else: s
 
@@ -3448,6 +3485,7 @@ defmodule Doppelgang.Resolution do
         cond do
           State.permanent(s, id) -> apply_effect(s, effect, spell, {:permanent, id})
           Enum.any?(s.stack, &(&1.id == id)) -> apply_effect(s, effect, spell, {:spell, id})
+          done_when_gone?(effect) -> apply_effect(s, effect, spell, {:permanent, id})
           true -> s
         end
 
@@ -3582,7 +3620,10 @@ defmodule Doppelgang.Resolution do
       :each_controlling_same_name ->
         s.order
         |> Enum.filter(fn p ->
-          Enum.any?(s.battlefield, &(&1.controller == p and &1.card.name == spell.card.name))
+          Enum.any?(
+            s.battlefield,
+            &(&1.controller == p and Characteristics.name(s, &1) == spell.card.name)
+          )
         end)
         |> Enum.reduce(s, &apply_effect(&2, effect, spell, {:player, &1}))
 
@@ -3671,6 +3712,10 @@ defmodule Doppelgang.Resolution do
     end)
     |> List.to_tuple()
   end
+
+  # 701.44c, 701.50c: a creature that has left the battlefield still explores or connives:
+  # its controller, as it last existed, does the rest.
+  defp done_when_gone?(effect), do: elem(effect, 0) in [:connive, :explore]
 
   defp target_index({:damage, _amount, i}), do: i
   defp target_index({:each, _requirement, _actions}), do: nil
@@ -3969,7 +4014,7 @@ defmodule Doppelgang.Resolution do
       do: s,
       else:
         s
-        |> State.update_permanent(id, &%{&1 | controller: spell.controller, summoning_sick: true})
+        |> State.update_permanent(id, &Object.controlled_by(&1, spell.controller))
         |> State.event({:gain_control, spell.controller, id})
   end
 
@@ -4129,7 +4174,7 @@ defmodule Doppelgang.Resolution do
     whens = for t <- Map.get(abilities, :triggers, []), do: t.when
 
     s
-    |> State.add_effect(id, abilities)
+    |> State.add_effect(id, Map.put(abilities, :quoted, true))
     |> State.event({:grant, spell.card.name, id, whens})
   end
 
@@ -4514,16 +4559,8 @@ defmodule Doppelgang.Resolution do
     end
   end
 
-  # 701.50a: to connive N, its controller draws N cards, then discards N cards; a +1/+1
-  # counter on it for each nonland card discarded.
-  defp apply_effect(s, {:connive, n, _}, _spell, {:permanent, id}) do
-    p = State.permanent(s, id).controller
-    s = s |> State.draw_n(p, Draws.number(s, p, n)) |> State.event({:connive, p, id})
-
-    if n == 0 or State.hand(s, p) == [],
-      do: s,
-      else: {:choice, {:connive, p, id, n, 0}, s}
-  end
+  defp apply_effect(s, {:connive, n, _}, _spell, {:permanent, id}),
+    do: connive(s, controller_of(s, id), id, n)
 
   # Looking at the top cards of a library: the player chooses what to take.
   defp apply_effect(s, {:dig, n, filter, take, into, to, _}, spell, {:player, owner}) do
@@ -4596,19 +4633,31 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:train}, _spell, {:permanent, id}),
     do: s |> add_counters(id, :p1p1, 1) |> State.event({:trains, id})
 
-  # 701.47a: amass, onto an Army its controller controls, else a new 0/0 Army token; the
-  # Army becomes the amassing subtype too. (With more than one Army, the first.)
+  # 701.47a: amass, onto an Army creature its controller controls (chosen, if there are
+  # several), else a new 0/0 Army token; the Army becomes the amassing subtype too.
   defp apply_effect(s, {:amass, type, n, token}, spell, {:player, p}) do
-    {army, s} =
-      case Enum.find(s.battlefield, &(&1.controller == p and :army in &1.card.subtypes)) do
-        nil ->
-          s = apply_effect(s, {:create_tokens, 1, token}, spell, {:player, p})
-          {List.last(s.battlefield).id, s}
+    armies =
+      for o <- s.battlefield,
+          o.controller == p,
+          :army in Characteristics.subtypes(s, o),
+          Characteristics.creature?(s, o),
+          do: o.id
 
-        army ->
-          {army.id, s}
-      end
+    case armies do
+      [] ->
+        s = apply_effect(s, {:create_tokens, 1, token}, spell, {:player, p})
+        apply_effect(s, {:amass_onto, type, n}, spell, {:permanent, List.last(s.battlefield).id})
 
+      [army] ->
+        apply_effect(s, {:amass_onto, type, n}, spell, {:permanent, army})
+
+      _ ->
+        army = {:creature, [subtype: :army, controller: :you]}
+        {:choice, {:choose_each, p, {1, 1}, army, [], [{:amass_onto, type, n}]}}
+    end
+  end
+
+  defp apply_effect(s, {:amass_onto, type, n}, _spell, {:permanent, army}) do
     s
     |> State.update_permanent(army, fn o ->
       %{o | card: %{o.card | subtypes: Enum.uniq(o.card.subtypes ++ [type])}}
@@ -4621,11 +4670,12 @@ defmodule Doppelgang.Resolution do
   # card stays on top or goes to the graveyard. An empty library reveals nothing, which is
   # not a land.
   defp apply_effect(s, {:explore, _}, _spell, {:permanent, id}) do
-    p = State.permanent(s, id).controller
+    p = controller_of(s, id)
+    counter = &if(State.permanent(&1, id), do: add_counters(&1, id, :p1p1, 1), else: &1)
 
     case State.player(s, p).library do
       [] ->
-        add_counters(s, id, :p1p1, 1)
+        counter.(s)
 
       [top | _] ->
         s = State.event(s, {:reveal_top, p, top.card.name})
@@ -4636,8 +4686,7 @@ defmodule Doppelgang.Resolution do
           s
           |> State.event({:to_hand, p, land.card.name})
         else
-          s = add_counters(s, id, :p1p1, 1)
-          {:choice, {:explore, p, top.id}, s}
+          {:choice, {:explore, p, top.id}, counter.(s)}
         end
     end
   end
@@ -5133,8 +5182,9 @@ defmodule Doppelgang.Resolution do
   # battlefield transformed under its owner's control.
   defp apply_effect(s, {:return_transformed}, spell, nil) do
     id = spell.ability.source
+    exiled = Enum.flat_map(s.order, &State.player(s, &1).exile)
 
-    case Enum.find(State.player(s, spell.controller).exile, &(&1.id == id)) do
+    case Enum.find(exiled, &(&1.id == id)) do
       nil -> s
       card -> enter_transformed(s, card, card.owner)
     end
@@ -5512,11 +5562,10 @@ defmodule Doppelgang.Resolution do
 
   # 702.39a: provoke, "untap and block it if able" (509.1c, `Doppelgang.Combat`), this
   # combat: the effect ends with it (`Doppelgang.Turn`).
-  defp apply_effect(s, {:provoke, _}, spell, {:permanent, id}) do
+  defp apply_effect(s, {:provoke, i}, spell, {:permanent, id}) do
     s
-    |> State.update_permanent(id, &Turn.untap_permanent/1)
+    |> apply_effect({:untap, i}, spell, {:permanent, id})
     |> State.add_effect(id, %{must_block: spell.ability.source})
-    |> State.event({:untap, id})
   end
 
   # 119.4: paying life is losing that much.
@@ -5675,22 +5724,8 @@ defmodule Doppelgang.Resolution do
     end
   end
 
-  # Exiled, then back as a new object (400.7) under its owner's control (or, flickered,
-  # under the control of the spell's controller): it enters again.
-  defp apply_effect(s, {kind, _}, spell, {:permanent, id}) when kind in [:blink, :flicker] do
-    object = State.permanent(s, id)
-    {exiled, s} = State.leave_battlefield(s, object, :exile)
-
-    # 111.8: a token that has left the battlefield can't come back.
-    if exiled.token,
-      do: s,
-      else:
-        return_to_battlefield(
-          s,
-          if(kind == :flicker, do: spell.controller, else: object.owner),
-          exiled.id
-        )
-  end
+  defp apply_effect(s, {kind, _}, spell, {:permanent, id}) when kind in [:blink, :flicker],
+    do: exile_and_return(s, kind, spell, [id])
 
   # 701.3a: attaching an Equipment (its source) to the target. 701.3b: it can't be attached
   # to something it couldn't be, and if it's already attached there, nothing happens.
@@ -6978,6 +7013,7 @@ defmodule Doppelgang.Resolution do
         token: true,
         tapped: tapped,
         summoning_sick: true,
+        echo: card.echo != nil,
         # 303.4f: a copy of an Aura.
         choose_host: :aura in card.subtypes,
         entered: s.turn
@@ -7084,8 +7120,7 @@ defmodule Doppelgang.Resolution do
   end
 
   defp untap_lands(s, ids),
-    do:
-      Enum.reduce(ids, s, fn id, s -> State.update_permanent(s, id, &Turn.untap_permanent/1) end)
+    do: Enum.reduce(ids, s, &apply_effect(&2, {:untap, :each}, nil, {:permanent, &1}))
 
   # Each set of `n` of these lands that differs by name (lands of a name are alike).
   defp land_choices(s, lands, n) do
@@ -7298,8 +7333,12 @@ defmodule Doppelgang.Resolution do
   end
 
   # The name of a targeted permanent (as it last existed, if it has left) or card.
-  defp target_name(s, {:permanent, id}),
-    do: (State.permanent(s, id) || Map.get(s.last_known, id) || %{card: %{name: nil}}).card.name
+  defp target_name(s, {:permanent, id}) do
+    case State.permanent(s, id) do
+      nil -> get_in(s.last_known, [id, :name])
+      permanent -> Characteristics.name(s, permanent)
+    end
+  end
 
   defp target_name(s, {:card, id}) do
     found = for p <- s.order, o <- State.player(s, p).graveyard, o.id == id, do: o.card.name
@@ -7321,7 +7360,7 @@ defmodule Doppelgang.Resolution do
       s
     else
       s
-      |> State.update_permanent(id, &%{&1 | controller: p, summoning_sick: true})
+      |> State.update_permanent(id, &Object.controlled_by(&1, p))
       |> State.event({:gain_control, p, id})
     end
   end
@@ -7333,12 +7372,11 @@ defmodule Doppelgang.Resolution do
       s
     else
       %{s | effects: s.effects ++ [Map.merge(%{object: id, control: o.controller}, duration)]}
-      |> State.update_permanent(id, &%{&1 | controller: spell.controller, summoning_sick: true})
+      |> State.update_permanent(id, &Object.controlled_by(&1, spell.controller))
       |> State.event({:gain_control, spell.controller, id})
     end
   end
 
-  # 701.50a: the +1/+1 counters for the nonland cards discarded conniving.
   defp become(s, spell, id, changes) do
     # A static ability it gains about itself ("this creature gets +1/+1 for each artifact you
     # control") is an effect on it that lasts as long.
@@ -7353,6 +7391,33 @@ defmodule Doppelgang.Resolution do
     |> State.event({:become, spell.card.name, id})
   end
 
+  # Exiled, then back as new objects (400.7) under their owners' control (or, flickered,
+  # under the control of the spell's controller): they enter again.
+  defp exile_and_return(s, kind, spell, ids) do
+    {exiled, s} =
+      Enum.flat_map_reduce(ids, s, fn id, s ->
+        object = State.permanent(s, id)
+        {card, s} = State.leave_battlefield(s, object, :exile)
+        # 111.8: a token that has left the battlefield can't come back.
+        {if(card.token, do: [], else: [{object.owner, card.id}]), s}
+      end)
+
+    Enum.reduce(exiled, s, fn {owner, id}, s ->
+      return_to_battlefield(s, if(kind == :flicker, do: spell.controller, else: owner), id)
+    end)
+  end
+
+  # 701.50a: to connive N, its controller draws N cards, then discards N cards; a +1/+1
+  # counter on it for each nonland card discarded.
+  defp connive(s, p, id, n) do
+    s = s |> State.draw_n(p, Draws.number(s, p, n)) |> State.event({:connive, p, id})
+
+    if n == 0 or State.hand(s, p) == [],
+      do: s,
+      else: {:choice, {:connive, p, id, n, 0}, s}
+  end
+
+  # The +1/+1 counters for the nonland cards discarded conniving.
   defp connived(s, creature, nonland) do
     if nonland > 0 and State.permanent(s, creature),
       do: add_counters(s, creature, :p1p1, nonland),

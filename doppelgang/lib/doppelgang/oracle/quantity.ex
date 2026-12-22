@@ -537,10 +537,8 @@ defmodule Doppelgang.Oracle.Quantity do
       do: {:ok, {:if, happened("an opponent lost life"), 1}, rest}
 
   def count(tokens) do
-    with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(tokens) do
-      object = %{object | nouns: drop_spacecraft(object.nouns)}
-      counted(object, rest)
-    else
+    case Object.parse(tokens) do
+      {:ok, %Object{determiner: nil} = object, rest} -> counted(object, rest)
       _ -> :error
     end
   end
@@ -554,10 +552,6 @@ defmodule Doppelgang.Oracle.Quantity do
 
   defp on_self(q, [{:word, "on"}, :self | rest]), do: {:ok, q, rest}
   defp on_self(_q, _rest), do: :error
-
-  # There are no Spacecraft yet: "creatures and/or Spacecraft you control" counts creatures.
-  defp drop_spacecraft([first | rest]),
-    do: [first | Enum.reject(rest, &(&1 == [{:subtype, :spacecraft}]))]
 
   # "Creature cards in all graveyards".
   defp counted(object, [{:word, "in"}, {:word, "all"}, {:word, "graveyards"} | rest]),

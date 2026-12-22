@@ -346,7 +346,10 @@ defmodule Doppelgang.State do
     end)
   end
 
-  def hand(s, p), do: player(s, p).hand
+  def hand(s, p) do
+    hand = player(s, p).hand
+    if Enum.any?(hand, & &1.token), do: Enum.reject(hand, & &1.token), else: hand
+  end
 
   def permanent(s, id), do: Enum.find(s.battlefield, &(&1.id == id))
 
@@ -1081,6 +1084,7 @@ defmodule Doppelgang.State do
     # 702.84a: an unearthed permanent is exiled instead of going anywhere else.
     triggers = Characteristics.triggers(s, object)
     creature? = Characteristics.creature?(s, object)
+    abilities_lost? = Characteristics.abilities_lost?(s, object)
     # 614.1a: "if it would die this turn, exile it instead" (`:exile_if_dies`).
     to =
       if to == :graveyard and creature? and Characteristics.has?(s, object, :exile_if_dies),
@@ -1094,7 +1098,7 @@ defmodule Doppelgang.State do
     own_zone =
       cond do
         object.unearthed -> :exile
-        Characteristics.abilities_lost?(s, object) -> to
+        abilities_lost? -> to
         true -> redirected_zone(object.card, to)
       end
 
@@ -1106,12 +1110,14 @@ defmodule Doppelgang.State do
     # 608.2h: its power and toughness as it last existed, with every effect applied (and
     # itself still on the battlefield, for devotion).
     power_toughness = if creature?, do: Characteristics.power_toughness(s, object)
+    name = Characteristics.name(s, object)
     {moved, s} = move(s, object.owner, :battlefield, object.id, to, position)
     s = if put_with == %{}, do: s, else: update_card(s, moved.id, &%{&1 | counters: put_with})
     s = if shuffled? and to == :library, do: shuffle_library(s, object.owner), else: s
 
     known = %{
       object: object,
+      name: name,
       attacking: attacking?,
       power_toughness: power_toughness,
       triggers: triggers,
@@ -1130,9 +1136,10 @@ defmodule Doppelgang.State do
 
     s = event(s, event)
 
-    # 702.152a: a blitzed creature has "when this creature dies, draw a card".
+    # 702.152a: a blitzed creature has "when this creature dies, draw a card", as long as it
+    # has its abilities.
     s =
-      if object.cast_with == :blitz and elem(event, 0) == :dies,
+      if object.cast_with == :blitz and not abilities_lost? and elem(event, 0) == :dies,
         do: event(s, {:blitz_dies, object.controller, object.card.name, object.id}),
         else: s
 
@@ -1159,7 +1166,7 @@ defmodule Doppelgang.State do
     |> Enum.reduce(%{s | effects: effects}, fn %{object: object, control: p}, s ->
       case permanent(s, object) do
         %{controller: c} when c != p ->
-          update_permanent(s, object, &%{&1 | controller: p, summoning_sick: true})
+          update_permanent(s, object, &Object.controlled_by(&1, p))
 
         _ ->
           s

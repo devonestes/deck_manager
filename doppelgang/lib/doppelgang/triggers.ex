@@ -1548,16 +1548,19 @@ defmodule Doppelgang.Triggers do
   def condition_holds?(s, %{condition: :evolve, source: source, subject: entered}) do
     me = State.permanent(s, source)
 
-    it =
-      State.permanent(s, entered) ||
-        case s.last_known do
-          %{^entered => %{object: o}} -> o
-          _ -> nil
-        end
+    entered =
+      case {State.permanent(s, entered), s.last_known} do
+        {nil, %{^entered => %{power_toughness: size}}} -> size
+        {nil, _} -> nil
+        {it, _} -> Characteristics.power_toughness(s, it)
+      end
 
-    me != nil and it != nil and
-      (Characteristics.power(s, it) > Characteristics.power(s, me) or
-         Characteristics.toughness(s, it) > Characteristics.toughness(s, me))
+    with %{} <- me, {power, toughness} <- entered do
+      {my_power, my_toughness} = Characteristics.power_toughness(s, me)
+      power > my_power or toughness > my_toughness
+    else
+      _ -> false
+    end
   end
 
   # Increment: "if the amount of mana you spent is greater than this creature's power or

@@ -196,9 +196,8 @@ defmodule Doppelgang.Oracle.Description do
   @doc """
   The changes it makes to an object it describes, as an effect (or static ability) lists
   them: base power and toughness, colours, types and subtypes, keywords. New types replace the
-  old unless they're said to be in addition to them (205.1a-b). Its name isn't among them (no
-  rule here reads the name an effect gives), nor quoted abilities, crew and supertypes, which
-  the caller reads or refuses.
+  old unless they're said to be in addition to them (205.1a-b). Quoted
+  abilities, crew and supertypes aren't among them: the caller reads or refuses those.
   """
   # 205.1b: what becomes an "artifact creature" keeps its other types too.
   def changes(%__MODULE__{types: [:artifact, :creature], keep: nil} = d),
@@ -206,6 +205,7 @@ defmodule Doppelgang.Oracle.Description do
 
   def changes(%__MODULE__{} = d) do
     %{keywords: d.keywords}
+    |> put(d.name != nil, :name, d.name)
     |> put(d.base != nil, :base, d.base)
     |> put(d.all_creature_types, :all_creature_types, true)
     |> put(d.colours != nil and d.keep != :colours_and_types, :colours, d.colours)

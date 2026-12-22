@@ -18,7 +18,8 @@ defmodule Doppelgang.LayersTest do
       {_aura, s} = put(s, first, "Unable to Scream", attached_to: boa)
       boa_o = o(s, boa)
       assert pt(s, boa) == {1, 3}
-      assert Characteristics.keywords(s, boa_o) == []
+      # Only what the Aura itself says of the creature, which isn't an ability.
+      assert Characteristics.keywords(s, boa_o) == [:cant_turn_face_up]
       assert Characteristics.abilities(s, boa_o) == []
       assert :artifact in Characteristics.types(s, boa_o)
       assert :creature in Characteristics.types(s, boa_o)
@@ -30,9 +31,9 @@ defmodule Doppelgang.LayersTest do
       {angel, s} = put(s, second, "Serra Angel")
       s = State.add_effect(s, angel, %{keywords: [:lifelink]})
       {_aura, s} = put(s, first, "Unable to Scream", attached_to: angel)
-      assert Characteristics.keywords(s, o(s, angel)) == []
+      assert Characteristics.keywords(s, o(s, angel)) == [:cant_turn_face_up]
       s = State.add_effect(s, angel, %{keywords: [:haste]})
-      assert Characteristics.keywords(s, o(s, angel)) == [:haste]
+      assert Characteristics.keywords(s, o(s, angel)) == [:cant_turn_face_up, :haste]
     end
 
     test "a trample counter put on after the Aura gives trample; one put on before doesn't" do

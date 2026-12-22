@@ -257,8 +257,8 @@ defmodule Doppelgang.Characteristics do
   defp others_activated(game, o) do
     for c <- game.battlefield,
         c.controller == o.controller,
-        c.card.name != o.card.name,
         type_creature?(game, c),
+        name(game, c) != name(game, o),
         a <-
           if(:others_activated_abilities in c.card.keywords,
             do: Card.abilities(c.card),
@@ -373,6 +373,21 @@ defmodule Doppelgang.Characteristics do
       do: [:legendary | card.supertypes],
       else: card.supertypes
   end
+
+  @doc """
+  Its name (201.2), as effects set it. A token is known here by more than its name where two
+  different ones share it ("Zombie 2/2", `Doppelgang.Oracle.merge/3`): that isn't part of it.
+  """
+  def name(game, %Object{} = o) do
+    game
+    |> effects_on(o)
+    |> Enum.reduce(printed_name(o), &Map.get(&1, :name, &2))
+  end
+
+  defp printed_name(%Object{token: true, card: %{name: name}}) when is_binary(name),
+    do: String.replace(name, ~r/ (?:-?\d+\/-?\d+\b.*|with [:{].*|\d{5,})$/, "")
+
+  defp printed_name(%Object{card: %{name: name}}), do: name
 
   @doc "Its card types (205.2a), as effects in layer 4 change them."
   def types(game, %Object{card: card} = o), do: apply_types(effects_on(game, o), card.types)
@@ -540,6 +555,8 @@ defmodule Doppelgang.Characteristics do
   # Layer 6 (613.1f) in timestamp order (613.7): `printed` abilities, then each effect's
   # `key` ones; "loses all abilities" takes away every ability it has at that point,
   # printed or gained, and later gains still apply.
+  # 613.1f only concerns abilities: what an effect says of the object ("can't attack or
+  # block") isn't one, and stays.
   defp layer6(effects, printed, key) do
     if lost?(effects) or Enum.any?(effects, &Map.has_key?(&1, :loses_keywords)) do
       effects
@@ -553,10 +570,55 @@ defmodule Doppelgang.Characteristics do
           true -> acc ++ given(e, key)
         end
       end)
+      |> then(
+        &if key == :keywords,
+          do: Enum.uniq(&1 ++ Enum.flat_map(effects, fn e -> said(e) end)),
+          else: &1
+      )
     else
       printed ++ Enum.flat_map(effects, &given(&1, key))
     end
   end
+
+  # What an effect says the object can't or must do, unless it's an ability it gives it
+  # ("gains "This creature can't be blocked."", `quoted`).
+  defp said(%{quoted: true}), do: []
+  defp said(e), do: Enum.filter(Map.get(e, :keywords, []), &restriction?/1)
+
+  @restrictions [
+    :cant_attack,
+    :cant_block,
+    :cant_activate,
+    :cant_activate_nonmana,
+    :cant_be_regenerated,
+    :unblockable,
+    :must_attack,
+    :must_be_blocked,
+    :attacks_each_combat,
+    :doesnt_untap,
+    :no_combat_damage,
+    :no_combat_damage_to,
+    :exile_if_dies,
+    :cant_be_attacked,
+    :extra_block,
+    :zero_loyalty_stays,
+    :assigns_toughness,
+    :attacks_that_player,
+    :cant_be_blocked_by,
+    :cant_be_blocked_by_power,
+    :cant_block_quality,
+    :min_blockers,
+    :only_blocked_by
+  ]
+  @restriction_kinds [
+    :cant_be_blocked_by,
+    :cant_be_blocked_by_power,
+    :cant_block_quality,
+    :min_blockers
+  ]
+
+  defp restriction?(keyword) when is_tuple(keyword), do: elem(keyword, 0) in @restriction_kinds
+  defp restriction?(keyword), do: keyword in @restrictions
 
   # What an effect gives under `key`; a triggered ability remembers the permanent that gave it
   # ("put a counter on ¤").
@@ -1006,12 +1068,18 @@ defmodule Doppelgang.Characteristics do
   defp filter?(_game, {:counter, :any}, o), do: map_size(o.counters) > 0
   defp filter?(_game, {:counter, kind}, o), do: Map.get(o.counters, kind, 0) > 0
 
-  # 700.9: a modified permanent has a counter on it, or an Equipment or Aura its controller
-  # controls attached to it.
-  defp filter?(game, :modified, o) do
+  defp filter?(game, :modified, o), do: modified?(game, o)
+
+  @doc """
+  700.9: a modified permanent has a counter on it, is equipped (whoever controls the
+  Equipment), or is enchanted by an Aura its controller controls.
+  """
+  def modified?(game, %Object{} = o) do
     Enum.any?(o.counters, fn {_, n} -> n > 0 end) or
       Enum.any?(game.battlefield, fn a ->
-        a.attached_to == o.id and a.controller == o.controller and Card.attachment?(a.card)
+        a.attached_to == o.id and
+          (:equipment in a.card.subtypes or
+             (a.controller == o.controller and Card.attachment?(a.card)))
       end)
   end
 
