@@ -241,8 +241,27 @@ defmodule Doppelgang.Agents.Consider do
   follow, in order) from `view`, played on to the end of the step (`:step`) or of combat
   (`:combat`) by the rules, judged by the value model; the value is nil if the actions
   can't be made. Raises nothing: `[]` if the hidden cards can't be guessed.
+
+  `:their_turn` plays on through the opponent's next turn, so that what mana held up does then
+  (a counter, a creature with flash) counts against using it now; from the opponent's own turn
+  it is `:step`. There `[:pass]` means waiting: no more plays of the player's own this turn, or
+  the rules would cast the spell a moment later and waiting would look the same as casting.
   """
-  def score(view, config, action_lists, horizon \\ :step) do
+  def score(view, config, action_lists, horizon \\ :step)
+
+  def score(%{active: me, player: me} = view, config, action_lists, :their_turn) do
+    value = valuer(view, config, &through_their_turn(&1, &2, &3, []), config.consider_worlds)
+    wait = [seats: %{me => Doppelgang.Agents.Waiting}]
+    waiting = valuer(view, config, &through_their_turn(&1, &2, &3, wait), config.consider_worlds)
+    for l <- action_lists, do: {l, if(l == [:pass], do: waiting.(l), else: value.(l))}
+  rescue
+    _ -> []
+  end
+
+  def score(view, config, action_lists, :their_turn),
+    do: score(view, config, action_lists, :step)
+
+  def score(view, config, action_lists, horizon) do
     rest = if horizon == :combat, do: &rest_of_combat/3, else: &rest_of_step/3
 
     try do
@@ -441,20 +460,26 @@ defmodule Doppelgang.Agents.Consider do
     end)
   end
 
+  # Plays on to the end of the opponent's next turn.
+  defp through_their_turn(s, view, decks, opts),
+    do: play_until(s, decks, fn s -> s.turn > view.turn + 1 end, 20_000, [], opts)
+
   # Plays on until the step the choice was made in has ended, both sides played by the
   # rule-based agent (without this lookahead).
   defp rest_of_step(s, view, decks) do
     play_until(s, decks, fn s -> s.turn != view.turn or s.step != view.step end)
   end
 
-  defp play_until(s, decks, over, max \\ 20_000, extra \\ []) do
+  defp play_until(s, decks, over, max \\ 20_000, extra \\ [], opts \\ []) do
     seats =
       Map.new(s.order, fn p ->
         other = Enum.find(s.order, &(&1 != p))
 
+        agent = opts |> Keyword.get(:seats, %{}) |> Map.get(p, Rules)
+
         {p,
-         {Rules,
-          Rules.init(p, [deck: decks[p], opponent_deck: decks[other], consider: false] ++ extra)}}
+         {agent,
+          agent.init(p, [deck: decks[p], opponent_deck: decks[other], consider: false] ++ extra)}}
       end)
 
     Game.run(s, seats, until: over, max_decisions: max).state

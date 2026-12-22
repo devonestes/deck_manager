@@ -10,6 +10,9 @@ defmodule Doppelgang.Agents.Learn do
   decides every close call, `Doppelgang.Agents.Perturb` explores them, and training changes
   them.
 
+  With `play_horizon: :their_turn` (default `:step`) plays are judged after the opponent's next
+  turn, against waiting with the mana up (`Consider.score/4`).
+
   Scored here: what to cast or activate, or to hold up (the plays and passing, in the windows
   `consider_steps:` names), targets, and discards. Attacks and blocks are scored in `Consider`.
   Needs both decklists.
@@ -44,7 +47,8 @@ defmodule Doppelgang.Agents.Learn do
 
       case Enum.uniq(candidates) do
         [_, _ | _] = c ->
-          pick(view, c, choice, config.consider_margin, config, 3, :step, :priority)
+          horizon = Map.get(config, :play_horizon, :step)
+          pick(view, c, choice, config.consider_margin, config, 3, horizon, :priority)
 
         _ ->
           choice
