@@ -440,7 +440,9 @@ defmodule Doppelgang.Mana do
   # activated (`restricted/2`); what Auras add to the lands they're on, by land; what else
   # is added whenever a player taps some permanents for mana, `{player, requirement, add}`;
   # whether some mana ability's mana has anything attached to it (106.6).
-  defp attached(%{battlefield: battlefield}) do
+  defp attached(game) do
+    battlefield = Characteristics.in_force(game)
+
     case Process.get(:mana_attached) do
       {^battlefield, value} ->
         value

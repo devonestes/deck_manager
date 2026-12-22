@@ -220,7 +220,7 @@ defmodule Doppelgang.Rules do
   # 305.2: more with "you may play an additional land on each of your turns", and from the
   # graveyard with "you may play lands from your graveyard".
   defp land_plays(s, p) do
-    yours = for o <- s.battlefield, o.controller == p, do: o.card
+    yours = for o <- Characteristics.in_force(s), o.controller == p, do: o.card
 
     if s.step in [:main1, :main2] and s.stack == [] and land_play?(s, p),
       do:
@@ -239,7 +239,9 @@ defmodule Doppelgang.Rules do
   def land_play?(s, p) do
     allowed =
       1 +
-        Enum.sum(for o <- s.battlefield, o.controller == p, do: o.card.extra_land_plays) +
+        Enum.sum(
+          for o <- Characteristics.in_force(s), o.controller == p, do: o.card.extra_land_plays
+        ) +
         Enum.sum(for %{extra_land_plays: n, player: ^p} <- s.effects, do: n)
 
     p == s.active and State.player(s, p).lands_played < allowed
@@ -610,7 +612,7 @@ defmodule Doppelgang.Rules do
       end
 
     # A permission used once a turn, if no other lets them play it from there.
-    yours = for o <- s.battlefield, o.controller == p, do: o.card
+    yours = for o <- Characteristics.in_force(s), o.controller == p, do: o.card
 
     by =
       if from == :graveyard and not any_graveyard_land?(s, p, yours),

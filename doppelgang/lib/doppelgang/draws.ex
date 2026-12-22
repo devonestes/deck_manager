@@ -20,7 +20,7 @@ defmodule Doppelgang.Draws do
   asked about before (`Doppelgang.State.dredgeable/2`).
   """
 
-  alias Doppelgang.{Condition, Events, State}
+  alias Doppelgang.{Characteristics, Condition, Events, State}
 
   @doc "How many cards `p` draws when told to draw `n`."
   def number(s, p, n), do: Events.replace(s, :draw, p, n)
@@ -67,7 +67,8 @@ defmodule Doppelgang.Draws do
     do: Enum.count(State.this_turn(%{events: events}), &(&1 == {:draw, p}))
 
   defp replacements(s, p) do
-    for %{card: %{replacements: [_ | _] = replacements}, controller: c} = source <- s.battlefield,
+    for %{card: %{replacements: [_ | _] = replacements}, controller: c} = source <-
+          Characteristics.in_force(s),
         %{event: :draw_card, whose: whose} = r <- replacements,
         whose == :any or whose == :you == (c == p),
         do: {r, source}

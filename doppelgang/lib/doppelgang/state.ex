@@ -256,7 +256,10 @@ defmodule Doppelgang.State do
   def player_has?(s, p, flag),
     do:
       flag in player(s, p).has or
-        Enum.any?(s.battlefield, &(&1.controller == p and flag in &1.card.player_has))
+        Enum.any?(
+          Characteristics.in_force(s),
+          &(&1.controller == p and flag in &1.card.player_has)
+        )
 
   @doc "702.16j: whether player `p` has protection from everything (an effect's, for a while)."
   def protected_player?(s, p),
@@ -266,7 +269,7 @@ defmodule Doppelgang.State do
   def cant_win?(s, p),
     do:
       Enum.any?(
-        s.battlefield,
+        Characteristics.in_force(s),
         &(&1.controller != p and :opponents_cant_win in &1.card.player_has)
       )
 
@@ -412,14 +415,7 @@ defmodule Doppelgang.State do
   end
 
   @doc "Creatures `p` controls."
-  def creatures(s, p) do
-    made = Characteristics.made_creatures(s)
-
-    for o <- s.battlefield,
-        o.controller == p,
-        Card.creature?(o.card) or o.id in made,
-        do: o
-  end
+  def creatures(s, p), do: for(o <- Characteristics.creatures(s), o.controller == p, do: o)
 
   # 712.14a: a transforming double-faced card cast transformed (its back face on the stack)
   # enters the battlefield with that face up.
@@ -448,14 +444,19 @@ defmodule Doppelgang.State do
   double-faced card's land face, played as a land), or its front face up if `face` is nil.
   """
   def move(%__MODULE__{} = s, p, from, id, to, position, face) do
+    # 613.1f: a permanent that lost its abilities has nothing to say about where it goes.
+    lost? = from == :battlefield and Characteristics.abilities_lost?(s, permanent(s, id))
     {object, s} = take(s, p, from, id)
+    # 608.2h: a spell that leaves the stack is still copied ("copy this spell") as it was.
+    s = if from == :stack, do: left_stack(s, object), else: s
     to = entering_zone(s, object, face, from, to)
     {object, others} = unmerge(object)
     face = face || transformed_spell(object, from, to)
     # 614.1a: "if ~ would be put into a graveyard from anywhere, reveal it and shuffle it
     # into its owner's library instead".
-    shuffled? = redirected_zone(object.card, to) != to
-    {to, put_with} = instead_of_graveyard(s, p, object, redirected_zone(object.card, to))
+    own_zone = if lost?, do: to, else: redirected_zone(object.card, to)
+    shuffled? = own_zone != to
+    {to, put_with} = instead_of_graveyard(s, p, object, own_zone)
     to = if to == :graveyard and object.then_exile, do: :exile, else: to
     # A permanent spell keeps how it was cast, and X, on the battlefield.
     resolves? = from == :stack and to == :battlefield
@@ -544,6 +545,7 @@ defmodule Doppelgang.State do
         spliced: [],
         choose_host: false,
         copy_until: nil,
+        became: false,
         copied_over: nil,
         prepared: to == :battlefield and card.enters_prepared,
         copy_choice: if(to == :battlefield, do: card.enters_as_copy)
@@ -576,13 +578,16 @@ defmodule Doppelgang.State do
     {object, s}
   end
 
+  defp left_stack(s, object),
+    do: %{s | last_known: Map.put_new(s.last_known, object.id, %{object: object})}
+
   # 614.1a: "If a nontoken creature would enter and it wasn't cast, exile it instead"
   # (`Card.uncast_exiled`): what enters is what it would be on the battlefield.
   defp entering_zone(s, object, face, from, :battlefield) do
     card = face || Card.on_battlefield(Card.whole(Copy.original(object.card)))
 
     if from != :stack and not object.token and Card.creature?(card) and
-         Enum.any?(s.battlefield, & &1.card.uncast_exiled),
+         Enum.any?(Characteristics.in_force(s), & &1.card.uncast_exiled),
        do: :exile,
        else: :battlefield
   end
@@ -685,7 +690,7 @@ defmodule Doppelgang.State do
   defp instead_of_graveyard(s, p, object, :graveyard) do
     by_permanent =
       not object.token and
-        Enum.find_value(s.battlefield ++ just_left(s), fn o ->
+        Enum.find_value(Characteristics.in_force(s) ++ just_left(s), fn o ->
           case o.card.graveyard_exiled do
             %{whose: whose, counters: counters} ->
               if whose == :any or whose == :opponent == (o.controller != p), do: counters
@@ -778,7 +783,7 @@ defmodule Doppelgang.State do
 
   # 614.1c: "Creatures your opponents control enter tapped", from another permanent.
   defp others_enter_tapped?(s, object) do
-    Enum.any?(s.battlefield, fn o ->
+    Enum.any?(Characteristics.in_force(s), fn o ->
       Enum.any?(
         o.card.others_enter_tapped,
         &Doppelgang.Target.matches?(s, object, &1, o.controller, o.id)
@@ -963,7 +968,15 @@ defmodule Doppelgang.State do
     to =
       if to == :graveyard and Map.get(object.counters, :finality, 0) > 0, do: :exile, else: to
 
-    to = if object.unearthed, do: :exile, else: redirected_zone(object.card, to)
+    own_zone =
+      cond do
+        object.unearthed -> :exile
+        Characteristics.abilities_lost?(s, object) -> to
+        true -> redirected_zone(object.card, to)
+      end
+
+    shuffled? = own_zone == :library and to != :library
+    to = own_zone
     {to, put_with} = instead_of_graveyard(s, object.owner, object, to)
     attached = for a <- s.battlefield, a.attached_to == object.id, do: a
     attacking? = object.id in s.attackers
@@ -972,6 +985,7 @@ defmodule Doppelgang.State do
     power_toughness = if creature?, do: Characteristics.power_toughness(s, object)
     {moved, s} = move(s, object.owner, :battlefield, object.id, to, position)
     s = if put_with == %{}, do: s, else: update_card(s, moved.id, &%{&1 | counters: put_with})
+    s = if shuffled? and to == :library, do: shuffle_library(s, object.owner), else: s
 
     known = %{
       object: object,
@@ -1074,7 +1088,7 @@ defmodule Doppelgang.State do
 
     # "Each other creature you control enters with an additional +1/+1 counter on it."
     others =
-      for o <- s.battlefield,
+      for o <- Characteristics.in_force(s),
           o.id != object.id,
           {requirement, counters} <- o.card.others_enter_with,
           Doppelgang.Target.matches?(s, object, requirement, o.controller, o.id),

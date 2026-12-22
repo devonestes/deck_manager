@@ -687,7 +687,30 @@ defmodule Doppelgang.Card do
   end
 
   @built Map.new(cards, fn {name, attrs} -> {name, build.(attrs)} end)
-  @faces Map.new(faces, fn {name, attrs} -> {name, build.(attrs)} end)
+
+  # 202.3b: the back face of a transforming double-faced card has the mana value of the front
+  # (one with a mana cost of its own can be cast, and has that).
+  front_value = fn cost ->
+    Enum.sum(
+      for symbol <- cost do
+        case symbol do
+          n when is_integer(n) -> n
+          {:hybrid, n, _} when is_integer(n) -> n
+          :X -> 0
+          _ -> 1
+        end
+      end
+    )
+  end
+
+  @faces Map.new(faces, fn {name, attrs} ->
+           face = build.(attrs)
+           front = Map.get(@built, face.whole)
+
+           if front != nil and front.back == name and face.mana_cost == [],
+             do: {name, %{face | mana_value: front_value.(front.mana_cost)}},
+             else: {name, face}
+         end)
 
   # 305.6: the colour of mana each basic land type gives.
   @basic_land_mana %{plains: :W, island: :U, swamp: :B, mountain: :R, forest: :G}
@@ -1190,6 +1213,15 @@ defmodule Doppelgang.Card do
   @doc "301.5, 303.4: an Aura or Equipment, which attaches to another permanent."
   def attachment?(%__MODULE__{subtypes: subtypes}),
     do: :aura in subtypes or :equipment in subtypes
+
+  @doc "The card with nothing its text says (613.1f), only its characteristics."
+  def without_abilities(%__MODULE__{} = card) do
+    kept =
+      ~w(name text supertypes types subtypes mana_cost power toughness loyalty defense colours
+         mana_value back whole original painted)a
+
+    struct!(__MODULE__, Map.take(card, kept))
+  end
 
   @doc """
   Mana value (202.3): the total amount of mana in the cost, X counting 0

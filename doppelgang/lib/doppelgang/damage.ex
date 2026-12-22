@@ -104,7 +104,7 @@ defmodule Doppelgang.Damage do
 
   # The kind of counters a permanent of the source's controller has them put instead.
   defp counters_instead(s, source, permanent, kind) do
-    Enum.find_value(s.battlefield, fn o ->
+    Enum.find_value(Characteristics.in_force(s), fn o ->
       o.controller == source.controller &&
         Enum.find_value(o.card.replacements, fn
           %{event: :damage, counters: counters, damage: damage, affects: requirement} ->

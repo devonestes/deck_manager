@@ -285,10 +285,8 @@ defmodule Doppelgang.Target do
 
     # Most permanents aren't creatures: rule them out at once.
     creature? = requirement in [:any, :creature] or match?({:creature, _}, requirement)
-    made = if creature?, do: Characteristics.made_creatures(game), else: []
 
-    for o <- game.battlefield,
-        not creature? or Card.creature?(o.card) or o.id in made,
+    for o <- if(creature?, do: Characteristics.creatures(game), else: game.battlefield),
         permanent?(game, o, requirement, caster, source),
         not protected?(game, o, card, caster, spell_casting?(game, casting)),
         do: {:permanent, o.id}
@@ -672,17 +670,17 @@ defmodule Doppelgang.Target do
   def requirement(%{ability: %{targets: [{:divided, r, _}]}}, _index), do: r
   def requirement(%{ability: %{targets: targets}}, index), do: Enum.at(targets, index)
 
-  # 702.33d: the targets of a kicked spell, if they're not the printed ones.
-  def requirement(
-        %{ability: nil, kicked: true, card: %{spell: %{kicked_targets: [{:any_number_of, r}]}}},
-        _index
-      ),
-      do: r
-
   # "X target creature cards", "any number of target permanents", damage divided among any
-  # number of targets: every target has the one requirement.
+  # number of targets: every target has the one requirement. 702.33d: a kicked spell's are the
+  # ones it says instead, if it does.
   def requirement(%{ability: nil, card: card} = spell, index) do
-    case Card.targets(card) do
+    targets =
+      case card.spell do
+        %{kicked_targets: targets} when spell.kicked -> targets
+        _ -> Card.targets(card)
+      end
+
+    case targets do
       [{kind, r}] when kind in [:x_times, :divided, :any_number_of] -> r
       [{:divided, r, _amount}] -> r
       targets -> targets |> Enum.at(index) |> with_x(spell.x || 0)
