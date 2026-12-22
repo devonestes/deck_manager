@@ -1372,7 +1372,11 @@ defmodule Doppelgang.Resolution do
         Card.face_down(card)
       )
 
-    s = State.event(s, {:put_onto_battlefield, p, manifested.card.name, manifested.id})
+    # (It may have been exiled instead.)
+    s =
+      if State.permanent(s, manifested.id),
+        do: State.event(s, {:put_onto_battlefield, p, manifested.card.name, manifested.id}),
+        else: s
 
     ids
     |> List.delete(chosen)

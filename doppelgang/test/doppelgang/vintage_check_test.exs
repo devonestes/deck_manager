@@ -179,6 +179,22 @@ defmodule Doppelgang.VintageCheckTest do
     refute knows?(s, b, "Black Lotus")
   end
 
+  test "a card manifested that's exiled instead (Containment Priest) is exiled face up", ctx do
+    %{s: s, a: a, b: b} = ctx
+    {_, s} = put(s, b, "Containment Priest")
+    s = pass_until(s, at(2, :main1))
+    {_, s} = put(s, a, "Abhorrent Oculus")
+    {_, s} = put(s, b, "Mountain")
+    s = pass_until(s, at(3, :main1))
+    s = pass_until(s, &(&1.turn == 4 and &1.stack != []))
+    {_, s} = in_zone(s, a, :library, "Island")
+    {bolt, s} = in_zone(s, a, :library, "Lightning Bolt")
+    s = settle(s, fn d -> Enum.find(d.options, hd(d.options), &(&1 == {:manifest, bolt})) end)
+    assert [%{card: %{name: "Lightning Bolt", face_down: false}}] = State.player(s, a).exile
+    assert knows?(s, b, "Lightning Bolt")
+    refute Enum.any?(s.battlefield, & &1.card.face_down)
+  end
+
   describe "508.1d: a creature that attacks each combat if able" do
     setup %{s: s, a: a, b: b} do
       s = pass_until(s, at(2, :main1))
