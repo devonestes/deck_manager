@@ -432,7 +432,10 @@ defmodule Doppelgang.DeckNets do
     nets = get(nets)
     forced = forced(nets, lean)
 
-    case if(forced, do: [{forced, 1.0}], else: type_weights(nets, pool, rstate)) do
+    weights =
+      if forced, do: [{forced, 1.0}], else: nets |> type_weights(pool, rstate) |> open(nets, pool)
+
+    case weights do
       [] ->
         {seat, []}
 
@@ -486,6 +489,45 @@ defmodule Doppelgang.DeckNets do
         {if(ratings == [], do: seat, else: Map.merge(seat, %{ratings: ratings, rest: rest})), own}
     end
   end
+
+  # While a seat is open (the part of the pick the router gives to no type), the types that know
+  # their cards share it by how likely the pool makes each deck, times how strong it is now
+  # (`meta.strength`, from the type's newest drafts; else the identify stage's): a deck that has
+  # become strong is worth heading for before anything points to it. Types without values of
+  # their own keep their part with the shared drafter.
+  # Off (`config :doppelgang, open_pull: 0.0`) until the strengths come from full drafts in which
+  # every deck has been trained: how much better one deck got alone says nothing of its place
+  # among the others.
+  defp open(weights, nets, pool) do
+    rated = for {i, id} <- nets.ids, e = nets.entries[id], e[:ratings] != nil, do: {i, id, e}
+    left = max(1.0 - Enum.sum(Enum.map(weights, &elem(&1, 1))), 0.0)
+
+    if rated == [] or left == 0.0 or open_pull() == 0.0 do
+      weights
+    else
+      t = nets.table
+      strengths = Map.new(rated, fn {i, _, e} -> {i, Map.get(e.meta || %{}, :strength)} end)
+      mix = ArchetypeLean.mixture(t, for(n <- pool, l = t.lift[n], do: l))
+
+      tilted =
+        for {{m, s}, i} <- mix |> Enum.zip(t.strength) |> Enum.with_index(),
+            do: m * :math.exp(open_pull() * (strengths[i] || s))
+
+      total = max(Enum.sum(tilted), 1.0e-9)
+
+      for {i, id, _} <- rated, reduce: weights do
+        acc ->
+          p = left * Enum.at(tilted, i) / total
+
+          case List.keytake(acc, id, 0) do
+            {{_, q}, rest} -> [{id, q + p} | rest]
+            nil -> [{id, p} | acc]
+          end
+      end
+    end
+  end
+
+  defp open_pull, do: Application.get_env(:doppelgang, :open_pull, 0.0)
 
   # The type a seat is steered into (`Doppelgang.Practice.focus_drafter/3`), if it has card values
   # of its own to be steered by: they lead from the first pick, in place of the description.
