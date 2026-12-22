@@ -664,7 +664,7 @@ defmodule Doppelgang.Agents.Rules do
 
     Enum.max_by(options, fn
       {:choose, id} -> {1, value[id], 1}
-      {:choose_face, id, _kind} -> {1, value[id], 0}
+      {:cast_with, id, _method} -> {1, value[id], 0}
       :done -> {0, 0, 0}
     end)
   end

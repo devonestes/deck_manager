@@ -228,8 +228,11 @@ defmodule Doppelgang.VintageAuditR1CornersTest do
       {_, s} = library(s, b, ["Bonecrusher Giant", "Plains", "Plains"])
       s = resolving(s, a, "Etali, Primal Conqueror") |> both()
       giant = exiled(s, b, "Bonecrusher Giant")
-      assert {:choose, giant} in options(s) and {:choose_face, giant, :adventure} in options(s)
-      s = s |> act!({:choose_face, giant, :adventure}) |> act!({:target, {:player, b}})
+
+      assert {:choose, giant} in options(s) and
+               {:cast_with, giant, {:free, :adventure}} in options(s)
+
+      s = s |> act!({:cast_with, giant, {:free, :adventure}}) |> act!({:target, {:player, b}})
       s = finish(s, &List.last(&1.options)) |> untap_all()
       assert life(s, b) == 18
       giant = exiled(s, b, "Bonecrusher Giant")
@@ -252,7 +255,10 @@ defmodule Doppelgang.VintageAuditR1CornersTest do
       assert [_] = mine(s1, a, "Bonecrusher Giant")
 
       s2 =
-        s |> act!({:choose_face, giant, :adventure}) |> act!({:target, {:player, b}}) |> finish()
+        s
+        |> act!({:cast_with, giant, {:free, :adventure}})
+        |> act!({:target, {:player, b}})
+        |> finish()
 
       assert life(s2, b) == 18 and mine(s2, a, "Bonecrusher Giant") == []
     end

@@ -307,7 +307,7 @@ defmodule Doppelgang.Resolution do
   # A spell to cast from among the cards exiled, or no more.
   def decision(%State{pending: {:resolving, id, {:cast_among, p, which, _n, pay}, _}} = s) do
     choices = castable_among(s, Enum.find(s.stack, &(&1.id == id)), p, which, pay)
-    ids = for choice <- choices, do: elem(choice, 1)
+    ids = choices |> Enum.map(&elem(&1, 1)) |> Enum.uniq()
 
     %Decision{
       player: p,
@@ -385,12 +385,13 @@ defmodule Doppelgang.Resolution do
   end
 
   # "You may cast an artifact, instant, or sorcery spell from your graveyard": which card.
-  def decision(%State{pending: {:resolving, _id, {:choose_to_cast, p, ids, _pay}, _}}) do
+  # A spell to cast: which card, or of one card, which way to cast it.
+  def decision(%State{pending: {:resolving, _id, {:choose_to_cast, p, choices, _pay}, _}}) do
     %Decision{
       player: p,
       kind: :choose_to_cast,
-      options: for(id <- ids, do: {:choose, id}),
-      context: %{cards: ids}
+      options: choices,
+      context: %{cards: choices |> Enum.map(&elem(&1, 1)) |> Enum.uniq()}
     }
   end
 
@@ -1013,15 +1014,9 @@ defmodule Doppelgang.Resolution do
         run(s, spell, rest)
 
       chosen ->
-        card =
-          case chosen do
-            {:choose, card} -> {:card, card}
-            {:choose_face, card, kind} -> {:card, card, kind}
-          end
-
         left = if n == :any, do: :any, else: n - 1
         more = if left == 0, do: [], else: [{:cast_among, which, left, pay}]
-        run(s, spell, [{:cast_card, card, pay}] ++ more ++ rest)
+        run(s, spell, [cast_chosen(chosen, pay)] ++ more ++ rest)
     end
   end
 
@@ -1086,10 +1081,10 @@ defmodule Doppelgang.Resolution do
 
   def apply(
         %State{pending: {:resolving, id, {:choose_to_cast, _, _, pay}, rest}} = s,
-        {:choose, card}
+        chosen
       ) do
     spell = Enum.find(s.stack, &(&1.id == id))
-    run(%{s | pending: nil}, spell, [{:cast_card, {:card, card}, pay} | rest])
+    run(%{s | pending: nil}, spell, [cast_chosen(chosen, pay) | rest])
   end
 
   def apply(
@@ -2273,14 +2268,24 @@ defmodule Doppelgang.Resolution do
   # instructions is followed once it has been (`resume/1`); it's on the stack above what is
   # resolving. (As the last instruction, what resolves leaves the stack first, which comes to
   # the same.)
-  defp run(s, spell, [{:cast_card, which, pay} = cast | [_ | _] = rest]) do
+  defp run(s, spell, [{:cast_card, which, pay} | rest])
+       when not (is_tuple(which) and elem(which, 0) == :from_graveyard) do
     target = if is_integer(which), do: Enum.at(spell.targets, which)
 
-    if castable_card(s, spell, which, pay, target) == nil do
-      run(s, spell, rest)
-    else
-      s = effect(%{s | moment: s.moment + 1, resume: {spell.id, rest}}, cast, spell)
-      if s.resume != nil and s.pending == nil, do: resume(s), else: s
+    case castable_card(s, spell, which, pay, target) do
+      nil ->
+        run(s, spell, rest)
+
+      {id, [method]} ->
+        s = if rest == [], do: s, else: %{s | resume: {spell.id, rest}}
+        s = cast_card(%{s | moment: s.moment + 1}, spell, id, method, pay)
+        if s.resume != nil and s.pending == nil, do: resume(s), else: s
+
+      # 118.9, 715.3: its caster chooses how to cast it.
+      {id, methods} ->
+        choices = for method <- methods, do: cast_choice(id, method)
+        choice = {:choose_to_cast, spell.controller, choices, pay}
+        %{s | pending: {:resolving, spell.id, choice, rest}, priority: nil}
     end
   end
 
@@ -2299,6 +2304,29 @@ defmodule Doppelgang.Resolution do
       s -> run(s, spell, if(won?(s), do: [], else: rest))
     end
   end
+
+  # Casting a card while an effect resolves (608.2g): a target card, the card just exiled, or a
+  # given one; `:free` without paying its mana cost (`:free_transformed` as its other face),
+  # `:any_type` spending mana as though it were mana of any type (609.4b), else `:mana_cost`
+  # (`pay_as/1`). With nothing to follow it, the effect leaves the stack first (a spell goes to
+  # its owner's graveyard as it does), then the card is cast, whoever owns it (108.3); the
+  # caster then gets priority.
+  defp cast_card(s, spell, id, method, pay) do
+    s = if s.resume, do: s, else: finish(s, spell)
+    # Its caster activates mana abilities as they pay (601.2g), as a player with priority would.
+    s = %{s | pending: nil, priority: spell.controller}
+
+    # How it's paid for, where that isn't as its method says, and what becomes of it.
+    pay = said_of_card(pay)
+
+    pays_so? = pay in [:any_type, :free_transformed] or match?({:then_exile, _, _}, pay)
+    s = if pays_so?, do: State.update_card(s, id, &%{&1 | pay: pay}), else: s
+    Casting.cast_by_effect(s, spell.controller, id, method)
+  end
+
+  defp said_of_card({:way, _method, pay}), do: said_of_card(pay)
+  defp said_of_card({:max_mana_value, _n, pay}), do: said_of_card(pay)
+  defp said_of_card(pay), do: pay
 
   @doc """
   Goes on with what a spell or ability was doing when it had a player cast a card (608.2g),
@@ -2442,45 +2470,68 @@ defmodule Doppelgang.Resolution do
   defp possible?(s, _spell, p, {:exile_from_hand, filters}), do: exilable(s, p, filters) != []
   defp possible?(_s, _spell, _p, _effect), do: true
 
-  # How the card is cast: `:free` without paying its mana cost, `:madness` for its madness
-  # cost (702.35a), otherwise for its mana cost.
-  defp cast_method({:then_exile, _types, pay}), do: cast_method(pay)
-  defp cast_method(pay) when pay in [:free, :madness, :suspended, :miracle], do: pay
-  defp cast_method(:free_transformed), do: :free
-  defp cast_method(_pay), do: :by_effect
-
-  defp pay_as({:then_exile, _types, pay}), do: pay
+  # How a card an effect has them cast is paid for, within what else is said of it: what becomes
+  # of the spell (`{:then_exile, types, pay}`), the most its mana value may be
+  # (`{:max_mana_value, n, pay}`), and the way chosen to cast it (`{:way, method, pay}`).
+  defp pay_as({:then_exile, _types, pay}), do: pay_as(pay)
+  defp pay_as({:max_mana_value, _n, pay}), do: pay_as(pay)
+  defp pay_as({:way, _method, pay}), do: pay_as(pay)
   defp pay_as(pay), do: pay
+
+  # What lets them cast it (`Casting.options/2`): `:free` without paying its mana cost,
+  # `:madness` for its madness cost (702.35a), otherwise for its mana cost.
+  defp cast_basis(pay) do
+    case pay_as(pay) do
+      basis when basis in [:free, :madness, :suspended, :miracle] -> basis
+      :free_transformed -> :free
+      _ -> :by_effect
+    end
+  end
+
+  # The ways `p` could cast `card` so now, or the one chosen; only those that `fits?`.
+  defp cast_methods(s, p, card, pay, fits? \\ fn _ -> true end)
+  defp cast_methods(_s, _p, _card, {:way, method, _pay}, _fits?), do: [method]
+
+  defp cast_methods(s, p, card, {:max_mana_value, n, pay}, fits?),
+    do: cast_methods(s, p, card, pay, &(Card.mana_value(&1.card) <= n and fits?.(&1)))
+
+  defp cast_methods(s, p, card, pay, fits?) do
+    card = %{card | pay: if(pay_as(pay) == :any_type, do: :any_type, else: :mana_cost)}
+
+    case Casting.methods(s, p, card, cast_basis(pay), fits?) do
+      # 712.14a: transformed, it's cast as that face and no other.
+      methods when pay == :free_transformed -> Enum.filter(methods, &is_atom/1)
+      methods -> methods
+    end
+  end
+
+  # A way to cast a card as an option: `{:choose, id}` for the card as it is, and the others as
+  # `{:cast_with, id, method}`, as when a player casts one of their own accord.
+  defp cast_choice(id, basis) when is_atom(basis), do: {:choose, id}
+  defp cast_choice(id, method), do: {:cast_with, id, method}
+
+  defp cast_chosen({:choose, id}, pay),
+    do: {:cast_card, {:card, id}, {:way, cast_basis(pay), pay}}
+
+  defp cast_chosen({:cast_with, id, method}, pay),
+    do: {:cast_card, {:card, id}, {:way, method, pay}}
 
   defp exilable(s, p, filters) do
     for o <- State.hand(s, p), Enum.all?(filters, &Target.card_holds?(o.card, &1)), do: o.id
   end
 
-  # The cards in their graveyard with these qualities its controller could cast so now.
+  # The ways to cast spells with these qualities from their graveyard its controller has now
+  # ("a spell", not "a card": what counts is the spell it would be).
   defp castable_from_graveyard(s, spell, filters, pay) do
     p = spell.controller
 
     for o <- State.player(s, p).graveyard,
-        Target.spell?(%{o | controller: p}, filters, p),
-        castable_card(s, spell, {:card, o.id}, pay, nil) != nil,
-        do: o.id
+        method <- cast_methods(s, p, o, pay, &Target.spell?(&1, filters, p)),
+        do: cast_choice(o.id, method)
   end
 
-  # The card `{:cast_card, which, pay}` casts, if its controller could cast it so now.
-  # `{:card, id, kind}`: as its Adventure, Omen, other half or back face.
-  defp castable_card(s, spell, {:card, id, kind}, pay, _target) do
-    with {owner, zone} <- State.locate(s, id),
-         card = Enum.find(Map.fetch!(State.player(s, owner), zone), &(&1.id == id)),
-         {_, face} <- Enum.find(other_faces(card.card), &(elem(&1, 0) == kind)),
-         pays = if(pay_as(pay) == :any_type, do: :any_type, else: :mana_cost),
-         face = %{card | card: Card.get(face), pay: pays},
-         true <- Casting.castable?(s, spell.controller, face, cast_method(pay)) do
-      %{card | as_face: kind}
-    else
-      _ -> nil
-    end
-  end
-
+  # The card `{:cast_card, which, pay}` casts and how its controller could cast it so now, `{id,
+  # methods}`, if they can at all.
   defp castable_card(s, spell, which, pay, target) do
     id =
       case {which, target} do
@@ -2516,21 +2567,12 @@ defmodule Doppelgang.Resolution do
 
     with {owner, zone} <- id && State.locate(s, id),
          card = Enum.find(Map.fetch!(State.player(s, owner), zone), &(&1.id == id)),
-         false <- Card.land?(card.card),
-         card = %{card | pay: if(pay_as(pay) == :any_type, do: :any_type, else: :mana_cost)},
-         true <- Casting.castable?(s, spell.controller, card, cast_method(pay)) do
-      card
+         [_ | _] = methods <- cast_methods(s, spell.controller, card, pay) do
+      {id, methods}
     else
       _ -> nil
     end
   end
-
-  # The other faces a card can be cast as, `{kind, name}`.
-  defp other_faces(%{spell_face: {kind, _} = face}) when kind in [:adventure, :omen, :split],
-    do: [face]
-
-  defp other_faces(%{back_castable: true, back: back}), do: [{:back_face, back}]
-  defp other_faces(_card), do: []
 
   defp chosen_cards(s, spell, p, requirement) do
     source = spell.ability && {:source, spell.ability.source}
@@ -4852,9 +4894,6 @@ defmodule Doppelgang.Resolution do
       {:cast, id} ->
         {:then, [{:cast_card, {:card, id}, pay}]}
 
-      {:cast_either, _id} ->
-        {:choice, {:cast_among, p, :linked, 1, pay}}
-
       {:land, owner, id} ->
         {o, s} = State.move(s, owner, :exile, id, :battlefield)
 
@@ -6287,7 +6326,7 @@ defmodule Doppelgang.Resolution do
         s
 
       card ->
-        if Casting.castable?(s, p, card, :madness),
+        if cast_methods(s, p, card, :madness) != [],
           do:
             {:choice,
              {:may, p, [{:cast_card, {:card, id}, :madness}], [], [{:exiled_to_graveyard, id}]}},
@@ -6330,10 +6369,13 @@ defmodule Doppelgang.Resolution do
         {exiled, s} = State.move(s, p, :library, card.id, :exile)
         s = State.event(s, {:exile_top, p, exiled.card.name})
 
-        if Casting.castable?(s, p, exiled, :free),
+        # "If the resulting spell's mana value is less than this spell's mana value".
+        pay = {:max_mana_value, n - 1, :free}
+
+        if cast_methods(s, p, exiled, pay) != [],
           do:
             {:choice,
-             {:may, p, [{:cast_card, {:card, exiled.id}, :free}], [],
+             {:may, p, [{:cast_card, {:card, exiled.id}, pay}], [],
               [{:exiled_to_bottom, exiled.id}]}, s},
           else: apply_effect(s, {:exiled_to_bottom, exiled.id}, spell, {:player, p})
     end
@@ -6348,7 +6390,7 @@ defmodule Doppelgang.Resolution do
     match =
       Enum.find(top, fn o ->
         o.card.name == spell.card.name and not Card.land?(o.card) and
-          Casting.castable?(s, p, o, :free)
+          cast_methods(s, p, o, :free) != []
       end)
 
     {rest, rng} = shuffled(for(o <- top, o != match, do: o.id), s.rng)
@@ -6371,42 +6413,19 @@ defmodule Doppelgang.Resolution do
     end
   end
 
-  # Casting a card while an effect resolves (608.2g), if it can be cast: a target card, the
-  # card just exiled, or a given one; `:free` without paying its mana cost (`:free_transformed` as its other face), `:any_type`
-  # spending mana as though it were mana of any type (609.4b), else `:mana_cost`. The
-  # effect leaves the stack first (casting it is its last instruction; a spell goes to its
-  # owner's graveyard as it does), then the card is cast, whoever owns it (108.3); the caster then gets priority.
   # One of the cards in their graveyard, of their choice.
   defp apply_effect(s, {:cast_card, {:from_graveyard, filters}, pay}, spell, _target) do
     case castable_from_graveyard(s, spell, filters, pay) do
       [] -> s
-      ids -> {:choice, {:choose_to_cast, spell.controller, ids, pay}}
+      choices -> {:choice, {:choose_to_cast, spell.controller, choices, pay}}
     end
   end
 
+  # (Within another instruction.)
   defp apply_effect(s, {:cast_card, which, pay}, spell, target) do
     case castable_card(s, spell, which, pay, target) do
-      nil ->
-        s
-
-      card ->
-        # Its caster activates mana abilities as they pay (601.2g), as a player with priority
-        # would.
-        s = if s.resume, do: s, else: finish(s, spell)
-        s = %{s | pending: nil, priority: spell.controller}
-
-        # How it's paid for, where that isn't as its method says, and what becomes of it.
-        pays_so? =
-          pay in [:any_type, :free_transformed] or match?({:then_exile, _, _}, pay)
-
-        s = if pays_so?, do: State.update_card(s, card.id, &%{&1 | pay: pay}), else: s
-
-        s =
-          if card.as_face,
-            do: State.update_card(s, card.id, &%{&1 | as_face: card.as_face}),
-            else: s
-
-        Casting.cast_by_effect(s, spell.controller, card.id, cast_method(pay))
+      nil -> s
+      {id, _methods} -> {:then, [{:cast_card, {:card, id}, pay}]}
     end
   end
 
@@ -6428,7 +6447,7 @@ defmodule Doppelgang.Resolution do
         s
 
       id ->
-        cast = {:cast_card, {:card, id}, :free}
+        cast = {:cast_card, {:card, id}, {:max_mana_value, n, :free}}
 
         if possible?(s, spell, p, cast),
           do: {:choice, {:may, p, [cast], [], [{:discovered_to_hand, id}]}, s},
@@ -6840,26 +6859,13 @@ defmodule Doppelgang.Resolution do
     |> State.event({:looked_at, p, kept})
   end
 
-  # The cards exiled this way that `p` could cast now, for `pay`.
+  # The ways to cast cards exiled this way that `p` has now, for `pay`.
   defp castable_among(s, spell, p, which, pay) do
     for {:exiled_card, owner, id} <- exiled_cards(s, spell, which),
         card <- State.player(s, owner).exile,
         card.id == id,
-        {what, choice} <- [
-          {{:card, id}, {:choose, id}}
-          | for(
-              {kind, _} <- other_faces(card.card),
-              do: {{:card, id, kind}, {:choose_face, id, kind}}
-            )
-        ],
-        castable_card(s, %{spell | controller: p}, what, pay, nil) != nil,
-        do: choice
-  end
-
-  defp faces?(s, spell, card, pay) do
-    Enum.any?(other_faces(card.card), fn {kind, _} ->
-      castable_card(s, spell, {:card, card.id, kind}, pay, nil) != nil
-    end)
+        method <- cast_methods(s, p, card, pay),
+        do: cast_choice(id, method)
   end
 
   defp playable_exiled(s, spell, p, pay) do
@@ -6871,9 +6877,7 @@ defmodule Doppelgang.Resolution do
       cond do
         card == nil -> nil
         Card.land?(card.card) -> if Doppelgang.Rules.land_play?(s, p), do: {:land, owner, id}
-        # Playable as its other face, that or itself is chosen as it's cast.
-        faces?(s, spell, card, pay) -> {:cast_either, id}
-        castable_card(s, spell, {:card, id}, pay, nil) -> {:cast, id}
+        cast_methods(s, p, card, pay) != [] -> {:cast, id}
         true -> nil
       end
     end)

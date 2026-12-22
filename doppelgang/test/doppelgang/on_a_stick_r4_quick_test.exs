@@ -55,7 +55,7 @@ defmodule Doppelgang.OnAStickR4QuickTest do
       s = s |> main(first) |> cast(arena)
       assert [%{ability: %{}}, %{ability: nil}] = s.stack
       s = s |> act!(:pass) |> act!(:pass)
-      assert %{kind: :may, context: %{action: [{:cast_card, _, :free}]}} = decision(s)
+      assert %{kind: :may, context: %{action: [{:cast_card, _, {:max_mana_value, 2, :free}}]}} = decision(s)
       s = s |> act!(:yes) |> pay() |> resolve()
       names = for o <- s.battlefield, o.controller == first, do: o.card.name
       assert "Grizzly Bears" in names and "Phyrexian Arena" in names

@@ -88,8 +88,7 @@ defmodule Doppelgang.Object do
   permanent that just entered and may enter as a copy (707.9, `Card.enters_as_copy`)
   until its controller has chosen what it copies. `entered_moment` is the moment
   (`Doppelgang.State`) a card was put onto the battlefield: what enters at the same moment
-  wasn't there yet for it to copy or enchant. `as_face` is the kind of face (`:adventure`,
-  `:split`, ...) an effect is having the card cast as.
+  wasn't there yet for it to copy or enchant.
 
   A permanent represented by more than one card or token (a melded permanent, 712.4c; a
   merged one, 721.2) has them in `merged`, top first, each `%{card: card, token:
@@ -147,6 +146,9 @@ defmodule Doppelgang.Object do
     # 614.1a: a spell that's exiled if it would be put into a graveyard ("if a spell cast this
     # way would be put into your graveyard, exile it instead").
     then_exile: false,
+    # As a spell: the most its mana value may be, X counted, by the permission it's cast with
+    # (601.3e).
+    max_mana_value: nil,
     # 406.3: the players who may look at a card exiled face down; nil for one everybody sees.
     seers: nil,
     # "You may play one of those cards": the cards of one such permission share this; once
@@ -168,7 +170,6 @@ defmodule Doppelgang.Object do
     saddled: false,
     copy_choice: nil,
     entered_moment: nil,
-    as_face: nil,
     # 303.4f: an Aura that entered without being cast, whose controller has yet to choose what it
     # enchants.
     choose_host: false,

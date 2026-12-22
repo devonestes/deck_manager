@@ -376,9 +376,6 @@ defmodule DoppelgangWeb.Labels do
       {:choose, id} when d.kind == :cast_among ->
         {"Cast #{n.(id)}", id}
 
-      {:choose_face, id, kind} ->
-        {"Cast #{n.(id)} (#{method_name(kind)})", id}
-
       {:bottom_order, ids} ->
         {"Bottom, top to bottom: " <> Enum.map_join(ids, ", ", n), nil}
 
@@ -641,7 +638,11 @@ defmodule DoppelgangWeb.Labels do
   defp cost_word(other), do: to_string(inspect(other))
 
   defp method_name(m) when is_atom(m), do: word(m)
-  defp method_name({m, _}), do: word(m)
+  # `{basis, way}` (`Doppelgang.Casting.options/2`).
+  defp method_name({basis, way}) when basis in [:free, :suspended],
+    do: word(way) <> ", without paying its mana cost"
+
+  defp method_name({_basis, way}), do: word(way)
   defp method_name(m), do: inspect(m)
 
   defp colour_name(c),

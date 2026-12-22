@@ -109,7 +109,10 @@ defmodule Doppelgang.Decision do
       player: `:first` or `:second`; context `%{first: ids, second: ids}`
     * `:cast_among` ("you may cast any number of spells from among the nonland cards exiled this
       way without paying their mana costs", as it resolves): `{:choose, card_id}` to cast that
-      one, or `:done`; context `%{cards: cards, pay: pay}`
+      one, `{:cast_with, card_id, {basis, way}}` to cast it another way
+      (`Doppelgang.Casting.options/2`), or `:done`; context `%{cards: cards, pay: pay}`
+    * `:choose_to_cast` ("cast a spell from your graveyard", as it resolves, or a card that can
+      be cast in several ways): as `:cast_among`, without `:done`; context `%{cards: ids}`
     * `:additional_cost` (a spell with "sacrifice a creature or pay {3}{B}" as an additional
       cost being cast, 601.2b): `{:additional, i}`, the `i`th alternative of its
       `additional_either`
