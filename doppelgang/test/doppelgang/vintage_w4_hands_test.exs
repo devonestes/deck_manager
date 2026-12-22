@@ -4,7 +4,7 @@ defmodule Doppelgang.VintageW4HandsTest do
 
   import Doppelgang.{Scenario, Table}
 
-  alias Doppelgang.{State, View}
+  alias Doppelgang.{Card, Knowledge, State, View}
 
   # The opponent's hand is a Time Walk and a land.
   defp facing(names \\ ["Time Walk", "Forest"]) do
@@ -103,6 +103,31 @@ defmodule Doppelgang.VintageW4HandsTest do
     s = s |> act!(hd(options(s))) |> resolve()
     assert "Time Walk" in graveyard(s, second)
     assert length(hand(s, second)) == 2
+  end
+
+  describe "what the other player knows of a hand" do
+    test "a transformed permanent is its whole card, not another one still hidden" do
+      deck = ["Concealing Curtains", "Forest"]
+
+      {s, first, second} =
+        start([deck ++ List.duplicate("Forest", 20), List.duplicate("Forest", 22)])
+
+      {id, s} = put(s, first, "Concealing Curtains")
+      s = State.update_permanent(s, id, &%{&1 | card: Card.get("Revealing Eye")})
+      unseen = Knowledge.unseen(View.for_player(s, second), first, deck)
+      assert unseen == %{"Forest" => 1}
+    end
+
+    test "a card revealed, then exiled from the hand, isn't in it" do
+      {s, first, second} = facing()
+      deck = ["Time Walk", "Forest", "Plains"]
+      s = s |> enter(first, "Deep-Cavern Bat") |> act!({:target, {:player, second}})
+      s = s |> act!(:pass) |> act!(:pass)
+      sure = &Knowledge.sure_in_hand(View.for_player(&1, first), second, deck)
+      assert Enum.sort(sure.(s)) == ["Forest", "Time Walk"]
+      s = s |> act!(:yes) |> finish()
+      assert sure.(s) == ["Forest"]
+    end
   end
 
   describe "Baubles" do

@@ -12,7 +12,7 @@ defmodule Doppelgang.Knowledge do
   cards they put on the bottom after a mulligan.
   """
 
-  alias Doppelgang.Card
+  alias Doppelgang.{Card, Object}
 
   @doc "Hidden cards of player `p`, as name => count, from their decklist."
   @spec unseen(map, non_neg_integer, [String.t()]) :: %{String.t() => non_neg_integer}
@@ -23,8 +23,9 @@ defmodule Doppelgang.Knowledge do
          Enum.filter(view.battlefield ++ view.stack ++ phased_out(view), &(&1.owner == p)))
       |> Enum.reject(&(&1.token or &1.copy or &1.ability != nil))
 
+    # A transformed permanent, or an Adventure on the stack, is its whole card.
     seen
-    |> Enum.map(& &1.card.name)
+    |> Enum.flat_map(&Object.card_names/1)
     |> Enum.reduce(Enum.frequencies(deck), fn name, counts ->
       Map.update(counts, name, 0, &max(&1 - 1, 0))
     end)
@@ -57,6 +58,23 @@ defmodule Doppelgang.Knowledge do
   end
 
   @doc """
+  `known_in_hand/2`, only what fits all that's been seen since: cards that are still hidden,
+  no more than the hand holds (a card can leave a hand, exiled or put onto the battlefield,
+  by a way `known_in_hand/2` doesn't follow).
+  """
+  def sure_in_hand(view, p, deck) do
+    {known, _} =
+      Enum.flat_map_reduce(known_in_hand(view, p), unseen(view, p, deck), fn name, unseen ->
+        case unseen do
+          %{^name => n} when n > 0 -> {[name], %{unseen | name => n - 1}}
+          _ -> {[], unseen}
+        end
+      end)
+
+    Enum.take(known, view.players[p].hand)
+  end
+
+  @doc """
   The chance player `p` holds at least `at_least` cards that `match?` (a
   function of the `Doppelgang.Card`) in hand.
   """
@@ -80,7 +98,7 @@ defmodule Doppelgang.Knowledge do
 
   # The unknown part of their hand and hidden cards, and how many known cards match.
   defp counts(view, p, deck, match?) do
-    known = known_in_hand(view, p)
+    known = sure_in_hand(view, p, deck)
     known_matching = Enum.count(known, &match?.(Card.get(&1)))
     hidden = view.players[p].hand + view.players[p].library - length(known)
 

@@ -94,6 +94,9 @@ defmodule DoppelgangWeb.Labels do
       :choose_modes ->
         "Choose modes"
 
+      :choose_attacked ->
+        "What does #{name(objects(state), ctx.attacker)} attack?"
+
       :pay_life_or_tap ->
         "#{name(objects(state), ctx.permanent)} is entering: pay life, or it enters tapped"
 
@@ -284,7 +287,13 @@ defmodule DoppelgangWeb.Labels do
         {"X = #{x}", nil}
 
       {:modes, modes} ->
-        {"Modes " <> Enum.map_join(modes, " and ", &to_string(&1 + 1)), nil}
+        {"Modes " <> Enum.map_join(modes, " and ", &to_string(mode_number(&1, d, state))), nil}
+
+      {:attack_player, _} ->
+        {"Attack the player", nil}
+
+      {:attack_permanent, id} ->
+        {"Attack #{n.(id)}", id}
 
       {:divide, k} ->
         {"#{k} to this target", nil}
@@ -377,6 +386,29 @@ defmodule DoppelgangWeb.Labels do
       :block in kinds and blocks == [] -> "Didn't block"
       blocks != [] -> Enum.map_join(blocks, ", ", fn {a, b} -> "Blocked #{a} with #{b}" end)
       true -> entries |> Enum.map(&bot_action/1) |> Enum.reject(&is_nil/1) |> Enum.join(", ")
+    end
+  end
+
+  # A mode by its place on the card: one that may be chosen again is there once for each time
+  # (`Doppelgang.Card.mode_choices/1`).
+  defp mode_number(i, %{context: context}, state) do
+    spell = Enum.find(state.stack, &(&1.id == Map.get(context, :spell)))
+
+    case spell && spell.card.spell do
+      %{choose: {:repeated, k}} -> div(i, k) + 1
+      _ -> i + 1
+    end
+  end
+
+  @doc "The card an effect showed you alone this turn (`Doppelgang.State.seen`), in words, or nil."
+  def seen(state) do
+    look = state |> Doppelgang.State.this_turn() |> Enum.find(&match?({:look, @me, _, _}, &1))
+
+    with {:look, _, owner, zone} <- look, [{_, _, card} | _] <- state.seen[@me] do
+      whose = if owner == @me, do: "your", else: "the bot's"
+
+      "You saw #{card} " <>
+        if(zone == :hand, do: "in #{whose} hand", else: "on top of #{whose} library")
     end
   end
 

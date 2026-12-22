@@ -124,6 +124,27 @@ defmodule Doppelgang.VintageW4SpellsTest do
     end
   end
 
+  test "a bot behind on the board, with wipes among its tactics, overloads" do
+    {s, first, second} = table()
+    s = lands(s, first, "Plains", 5)
+    {_, s} = put_all(s, second, List.duplicate("Serra Angel", 3))
+    {winds, s} = give(lands(s, first, "Plains", 1), first, "Winds of Abandon")
+
+    s =
+      State.update_player(
+        s,
+        first,
+        &%{&1 | hand: Enum.filter(&1.hand, fn o -> o.id == winds end)}
+      )
+
+    agent = Doppelgang.Agents.Rules
+
+    {action, _} =
+      agent.choose(Doppelgang.view(s, first), decision(s), agent.init(first, enable: [:wipe]))
+
+    assert action == {:cast_with, winds, :overload}
+  end
+
   test "Damnation: creatures can't be regenerated" do
     {s, first, second} = table()
     s = rich(s, first)

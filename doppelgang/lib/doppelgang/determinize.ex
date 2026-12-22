@@ -109,7 +109,7 @@ defmodule Doppelgang.Determinize do
 
         _ ->
           # Known cards go in the hand; the rest of it is dealt from the other hidden cards.
-          known = Knowledge.known_in_hand(view, p)
+          known = Knowledge.sure_in_hand(view, p, deck)
           known_lands = Enum.count(known, &Card.land?(Card.get(&1)))
           dist = lands_in_hand && shift_lands(lands_in_hand, known_lands)
           {{rest, library}, rng} = deal(names -- known, hand_size - length(known), dist, rng)

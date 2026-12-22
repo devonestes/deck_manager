@@ -165,6 +165,7 @@ defmodule DoppelgangWeb.GameLive do
             </div>
             <div :if={!@result && @decision && @decision.player == @me && !@game.paused}>
               <div class="prompt">{Labels.prompt(@decision, @state)}</div>
+              <div :if={seen = Labels.seen(@state)} class="seen">{seen}</div>
               <div :if={@revealed != []} class="stack">
                 <.card
                   :for={o <- @revealed}
