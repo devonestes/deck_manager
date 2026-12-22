@@ -104,8 +104,11 @@ defmodule Doppelgang.VintageAuditR6PermissionsTest do
     s = resolve(s)
     assert life(s, b) == 20 - 5 - 2
     assert "Bonecrusher Giant" in exiled(s, b)
-    # 715.3d: its controller may cast it later, for its cost.
-    assert methods(s, giant) == []
+    # 715.3d: the player who cast it, not its owner, may cast it from there, for its cost.
+    [giant] = for o <- State.player(s, b).exile, o.card.name == "Bonecrusher Giant", do: o.id
+    s = lands(s, a, "Mountain", 3)
+    s = s |> cast_with(giant, :on_adventure) |> resolve()
+    assert hd(mine(s, a, "Bonecrusher Giant")).owner == b
   end
 
   test "Mystic Forge: only what would be an artifact or colourless spell" do

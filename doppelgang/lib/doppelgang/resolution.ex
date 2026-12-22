@@ -3081,11 +3081,19 @@ defmodule Doppelgang.Resolution do
     to = if spell.buyback and not spell.flashback, do: :hand, else: off_stack(spell)
 
     cond do
-      # 715.4: an Adventure that resolves is exiled instead, and its owner may cast the card
-      # (its creature) from exile later.
+      # 715.4: an Adventure that resolves is exiled instead, and the player who cast it may
+      # cast the card (its creature) from exile later.
       spell.cast_with == :adventure and to == :graveyard ->
         {exiled, s} = State.move(s, spell.owner, :stack, spell.id, :exile)
-        s = set_may_cast(s, exiled, {:on_adventure, s.turn})
+        by = if spell.controller != spell.owner, do: spell.controller
+
+        s =
+          State.update_card(
+            s,
+            exiled.id,
+            &%{&1 | may_cast: {:on_adventure, s.turn}, cast_by: by}
+          )
+
         State.event(s, {:on_adventure, spell.owner, exiled.card.name})
 
       # An Omen that resolves is shuffled into its owner's library instead.
@@ -3096,15 +3104,6 @@ defmodule Doppelgang.Resolution do
       true ->
         finish_card(s, spell, to)
     end
-  end
-
-  defp set_may_cast(s, card, may_cast) do
-    State.update_player(s, card.owner, fn player ->
-      exile =
-        for o <- player.exile, do: if(o.id == card.id, do: %{o | may_cast: may_cast}, else: o)
-
-      %{player | exile: exile}
-    end)
   end
 
   defp finish_card(s, spell, to) do
