@@ -81,12 +81,13 @@ defmodule Doppelgang.VintageW3TypesTest do
       assert Doppelgang.Target.matches?(s, State.permanent(s, ring), blue, first)
     end
 
-    test "without its abilities it paints nothing" do
+    # 613.6: what it does applies in layer 5, before its abilities go in layer 6.
+    test "an Elk without abilities, it paints all the same, but itself" do
       {s, first, second, painter} = painted(:U)
       {oko, s} = put(s, first, "Oko, Thief of Crowns", counters: %{loyalty: 4})
       {angel, s} = put(s, second, "Serra Angel")
       s = s |> activate(oko, 1, [{:permanent, painter}]) |> settle()
-      assert Characteristics.colours(s, State.permanent(s, angel)) == [:W]
+      assert Characteristics.colours(s, State.permanent(s, angel)) == [:W, :U]
       assert Characteristics.colours(s, State.permanent(s, painter)) == [:G]
     end
   end
