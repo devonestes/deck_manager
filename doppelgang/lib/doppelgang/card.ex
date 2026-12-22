@@ -688,29 +688,7 @@ defmodule Doppelgang.Card do
 
   @built Map.new(cards, fn {name, attrs} -> {name, build.(attrs)} end)
 
-  # 202.3b: the back face of a transforming double-faced card has the mana value of the front
-  # (one with a mana cost of its own can be cast, and has that).
-  front_value = fn cost ->
-    Enum.sum(
-      for symbol <- cost do
-        case symbol do
-          n when is_integer(n) -> n
-          {:hybrid, n, _} when is_integer(n) -> n
-          :X -> 0
-          _ -> 1
-        end
-      end
-    )
-  end
-
-  @faces Map.new(faces, fn {name, attrs} ->
-           face = build.(attrs)
-           front = Map.get(@built, face.whole)
-
-           if front != nil and front.back == name and face.mana_cost == [],
-             do: {name, %{face | mana_value: front_value.(front.mana_cost)}},
-             else: {name, face}
-         end)
+  @faces Map.new(faces, fn {name, attrs} -> {name, build.(attrs)} end)
 
   # 305.6: the colour of mana each basic land type gives.
   @basic_land_mana %{plains: :W, island: :U, swamp: :B, mountain: :R, forest: :G}

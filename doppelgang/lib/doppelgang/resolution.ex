@@ -3469,16 +3469,11 @@ defmodule Doppelgang.Resolution do
         apply_effect(s, effect, spell, nil)
 
       # The token this ability just created ("create a token that's a copy of ... It gains
-      # haste"), if it's still on the battlefield.
+      # haste"), if it's still on the battlefield; each of them if a replacement effect made
+      # it several.
       :token ->
-        case Enum.find(events_of(s, spell), &match?({:create_token, _, _, _}, &1)) do
-          {:create_token, _, _, id} ->
-            if State.permanent(s, id),
-              do: apply_effect(s, effect, spell, {:permanent, id}),
-              else: s
-
-          nil ->
-            s
+        for id <- just_created(s, spell), State.permanent(s, id), reduce: s do
+          s -> apply_effect(s, effect, spell, {:permanent, id})
         end
 
       # The permanent this effect just put onto the battlefield ("return target creature card
@@ -6733,6 +6728,23 @@ defmodule Doppelgang.Resolution do
       {:repeat, id} -> id != spell.id
       _ -> true
     end)
+  end
+
+  # The tokens its last instruction to create any created, all at once.
+  defp just_created(s, spell) do
+    s
+    |> events_of(spell)
+    |> Enum.drop_while(&(not match?({:create_token, _, _, _}, &1)))
+    |> case do
+      [] ->
+        []
+
+      [{_, p, name, _} | _] = events ->
+        events
+        |> Enum.take_while(&match?({:create_token, ^p, ^name, _}, &1))
+        |> Enum.map(&elem(&1, 3))
+        |> Enum.reverse()
+    end
   end
 
   # The permanent it put onto the battlefield last, if it's still there.

@@ -287,6 +287,8 @@ defmodule Doppelgang.Oracle do
 
           not spell? and face.mana_cost == [] ->
             colours = Map.get(card, :colours) || colours_of(card.mana_cost)
+            # 202.3b: a transforming card's back face has its front face's mana value.
+            face = Map.put(face, :mana_value, mana_total(card.mana_cost))
             {Map.put(card, :back, face.name), Map.put_new(face, :colours, colours)}
 
           Map.get(face, :aftermath, false) ->
@@ -864,10 +866,19 @@ defmodule Doppelgang.Oracle do
 
   defp mana_ability(cost, colour), do: %{kind: :mana, cost: cost, add: %{colour => 1}}
 
+  # In the ability quoted of a token or an emblem, "~" is that token or emblem.
+  defp their_own(line) do
+    Regex.replace(~r/\b(token|emblem)(?: \w+)* with "[^"]*"/, line, fn quoted, what ->
+      quoted
+      |> String.replace("\"~", "\"This #{what}")
+      |> String.replace("~", "this #{what}")
+    end)
+  end
+
   # The abilities a line gave the card, each with that line as its `:text` (the card's name
   # for "~"), so a player choosing one can read which it is.
   defp with_text(card, before, line, name) do
-    text = line |> String.replace("~", name) |> String.replace("\n", " ")
+    text = line |> their_own() |> String.replace("~", name) |> String.replace("\n", " ")
 
     Enum.reduce([:abilities, :hand_abilities], card, fn key, card ->
       known = length(Map.get(before, key, []))
