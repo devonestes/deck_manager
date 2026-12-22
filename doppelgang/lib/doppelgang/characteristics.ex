@@ -586,14 +586,23 @@ defmodule Doppelgang.Characteristics do
   def effects_on(%{effects: []} = game, %Object{} = o), do: statics_on(game, o)
 
   def effects_on(%{effects: effects} = game, %Object{} = o) do
-    resolved =
-      for e <- effects,
-          e.object == o.id or emblem_affects?(game, e, o),
-          do: if(is_map_key(e, :per_permanent), do: per_card(e, game, o), else: e)
+    resolved = resolved_on(effects, game, o)
 
     case statics_on(game, o) do
       [] -> resolved
       statics -> Enum.sort_by(statics ++ resolved, &Map.get(&1, :timestamp, 0))
+    end
+  end
+
+  # (These few are asked for by every question about every permanent, mostly to find nothing:
+  # plain recursion takes half the time of comprehensions.)
+  defp resolved_on([], _game, _o), do: []
+
+  defp resolved_on([e | rest], game, o) do
+    cond do
+      e.object != o.id and not emblem_affects?(game, e, o) -> resolved_on(rest, game, o)
+      is_map_key(e, :per_permanent) -> [per_card(e, game, o) | resolved_on(rest, game, o)]
+      true -> [e | resolved_on(rest, game, o)]
     end
   end
 
@@ -603,11 +612,14 @@ defmodule Doppelgang.Characteristics do
   def layered?(_), do: true
 
   defp statics_on(game, o) do
-    case for(a <- static_sources(game), static <- statics(game, a, o), do: static) do
+    case statics_of(static_sources(game), game, o) do
       [] -> []
       statics -> without_older_land_types(statics)
     end
   end
+
+  defp statics_of([], _game, _o), do: []
+  defp statics_of([a | rest], game, o), do: statics(game, a, o, statics_of(rest, game, o))
 
   # 305.7: what sets its land type takes away the types it was given before that, and their
   # mana abilities.
@@ -733,52 +745,46 @@ defmodule Doppelgang.Characteristics do
   defp kind?({types, _subtypes}, kinds) when is_list(kinds), do: Enum.any?(kinds, &(&1 in types))
   defp kind?({types, _subtypes}, type), do: type in types
 
-  # The static abilities of `a` that apply to `o`: an Aura's or Equipment's on what it's
-  # attached to (while its condition, if any, holds), and those of its own.
-  defp statics(game, %Object{card: card} = a, o) do
-    attached =
-      case card.static do
-        %{} = static when a.attached_to == o.id ->
-          if Condition.holds?(game, Map.get(static, :condition), a.controller, o),
-            do: [
-              static
-              |> per_counter(a)
-              |> per_card(game, a)
-              |> per_attached(game, o)
-              |> Map.merge(%{from: a.id, timestamp: since(a)})
-            ],
-            else: []
+  # The static abilities of `a` that apply to `o`, before those of others: an Aura's or
+  # Equipment's on what it's attached to (while its condition, if any, holds), and those of its
+  # own.
+  defp statics(game, %Object{card: card} = a, o, others) do
+    others =
+      if card.statics == [], do: others, else: own_statics(card.statics, game, a, o, others)
 
-        _ ->
-          []
-      end
+    case card.static do
+      %{} = static when a.attached_to == o.id ->
+        if Condition.holds?(game, Map.get(static, :condition), a.controller, o),
+          do: [applied(static, game, a, o) | others],
+          else: others
 
-    case card.statics do
-      [] ->
-        attached
-
-      statics ->
-        own =
-          for static <- statics,
-              affects?(game, a, static.affects, o),
-              Condition.holds?(
-                game,
-                static.condition,
-                a.controller,
-                if(static.affects == :attached, do: o, else: a)
-              ),
-              not source_lost?(game, a),
-              do:
-                static
-                |> per_counter(a)
-                |> per_card(game, a)
-                |> per_attached(game, o)
-                |> new_land_types(o)
-                |> abilities_of(game, a)
-                |> Map.merge(%{from: a.id, timestamp: since(a)})
-
-        attached ++ own
+      _ ->
+        others
     end
+  end
+
+  defp own_statics([], _game, _a, _o, others), do: others
+
+  defp own_statics([static | rest], game, a, o, others) do
+    others = own_statics(rest, game, a, o, others)
+
+    if affects?(game, a, static.affects, o) and
+         Condition.holds?(
+           game,
+           static.condition,
+           a.controller,
+           if(static.affects == :attached, do: o, else: a)
+         ) and not source_lost?(game, a),
+       do: [static |> applied(game, a, o) |> new_land_types(o) |> abilities_of(game, a) | others],
+       else: others
+  end
+
+  defp applied(static, game, a, o) do
+    static
+    |> per_counter(a)
+    |> per_card(game, a)
+    |> per_attached(game, o)
+    |> Map.merge(%{from: a.id, timestamp: since(a)})
   end
 
   # 613.7a, 613.7e: when what a permanent's static abilities do has its timestamp from: as it
