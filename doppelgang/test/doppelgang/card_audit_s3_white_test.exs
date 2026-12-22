@@ -219,6 +219,8 @@ defmodule Doppelgang.CardAuditS3WhiteTest do
       assert counters(s, init, :p1p1) == 0 and counters(s, bot, :p1p1) == 0 and
                counters(s, foe, :p1p1) == 3
 
+      s = pay(s)
+
       s = resolve(s)
       refute on_battlefield?(s, ring)
     end
