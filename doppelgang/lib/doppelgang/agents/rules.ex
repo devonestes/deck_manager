@@ -726,6 +726,12 @@ defmodule Doppelgang.Agents.Rules do
     end)
   end
 
+  # The creature card that costs most, to turn face up later.
+  defp decide(_view, %Decision{kind: :manifest, context: %{cards: cards}}, _config) do
+    best = Enum.max_by(cards, &{Card.creature?(&1.card), Card.mana_value(&1.card)})
+    {:manifest, best.id}
+  end
+
   # A decision it hasn't been taught (rules are being added before play is improved): the
   # first option.
   # 704.5j: keeps the one with the most counters (a planeswalker's loyalty, +1/+1

@@ -206,4 +206,91 @@ defmodule Doppelgang.VintageW2AbilitiesTest do
     s = s |> act!({:cast_with, exiled.id, :foretold}) |> pay() |> resolve()
     assert life(s, q) == 15
   end
+
+  describe "Mox Diamond" do
+    test "enters for a land card, or never does", %{s: s, p: p} do
+      {_, s} = put(s, p, "Forensic Gadgeteer")
+      {mox, s} = give(s, p, "Mox Diamond")
+      s = s |> cast(mox) |> resolve()
+      assert %{kind: :enters_for} = decision(s)
+      hand = length(State.hand(s, p))
+
+      kept = act!(s, hd(options(s)))
+      assert named(kept, "Mox Diamond")
+      assert length(State.hand(kept, p)) == hand - 1
+      assert graveyard(kept, p) == ["Plains"]
+      assert {:activate, named(kept, "Mox Diamond").id, 0} in options(kept)
+
+      s = act!(s, :decline)
+      refute named(s, "Mox Diamond")
+      assert graveyard(s, p) == ["Mox Diamond"]
+      refute Enum.any?(s.events, &match?({:enters, _, "Mox Diamond", _}, &1))
+      assert length(State.hand(s, p)) == hand
+    end
+
+    test "goes to the graveyard with no land card in hand", %{s: s, p: p} do
+      s = State.update_player(s, p, &%{&1 | hand: []})
+      {mox, s} = give(s, p, "Mox Diamond")
+      s = s |> cast(mox) |> resolve()
+      assert graveyard(s, p) == ["Mox Diamond"]
+      assert s.battlefield == []
+      assert decision(s).kind == :priority
+    end
+  end
+
+  describe "Abhorrent Oculus" do
+    test "costs six cards from the graveyard", %{s: s, p: p} do
+      s = lands(s, p, "Island", 3)
+      {oculus, s} = give(s, p, "Abhorrent Oculus")
+
+      s =
+        Enum.reduce(1..5, s, fn _, s -> s |> MadeUp.into(p, :graveyard, "Island") |> elem(1) end)
+
+      refute {:cast, oculus} in options(s)
+      {_, s} = MadeUp.into(s, p, :graveyard, "Island")
+      s = s |> act!({:cast, oculus}) |> finish()
+      assert named(s, "Abhorrent Oculus")
+      assert length(State.player(s, p).exile) == 6
+    end
+
+    test "manifests dread each opponent's upkeep; a creature card turns face up",
+         %{s: s, p: p, q: q} do
+      {_, s} = put(s, p, "Abhorrent Oculus")
+
+      s =
+        State.update_player(s, p, fn player ->
+          [a | rest] = player.library
+          %{player | library: [%{a | card: Doppelgang.Card.get("Vivi Ornitier")} | rest]}
+        end)
+
+      s = pass_until(s, &(&1.turn == 2 and &1.stack != []))
+      s = s |> act!(:pass) |> act!(:pass)
+      assert %{kind: :manifest, options: [vivi, _]} = decision(s)
+      s = act!(s, vivi)
+      down = named(s, "Face-down creature")
+      assert size(s, down.id) == {2, 2}
+      assert {down.controller, down.card.mana_cost, graveyard(s, p)} == {p, [], ["Plains"]}
+      # Its opponent can't see what it is.
+      seen = Enum.find(Doppelgang.View.for_player(s, q).battlefield, &(&1.id == down.id))
+      assert seen.card.original == nil
+
+      s = pass_until(s, at(3, :main1))
+      refute {:turn_face_up, down.id} in options(s)
+      s = lands(s, p, "Volcanic Island", 3)
+      s = act!(s, {:turn_face_up, down.id})
+      s = pay(s)
+      vivi = State.permanent(s, down.id)
+      assert vivi.card.name == "Vivi Ornitier"
+      assert size(s, vivi.id) == {0, 3}
+      assert s.priority == p and s.stack == []
+    end
+
+    test "a face-down card is itself again in the graveyard", %{s: s, p: p} do
+      card = Doppelgang.Card.face_down(Doppelgang.Card.get("Island"))
+      {id, s} = MadeUp.into(s, p, :battlefield, card)
+      refute {:turn_face_up, id} in options(s)
+      {_, s} = State.leave_battlefield(s, State.permanent(s, id), :graveyard)
+      assert graveyard(s, p) == ["Island"]
+    end
+  end
 end

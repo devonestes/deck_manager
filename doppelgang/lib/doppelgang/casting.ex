@@ -423,8 +423,24 @@ defmodule Doppelgang.Casting do
           Mana.affordable?(s, p, cost),
           do: {:suspend, o.id}
 
-    suspend ++ foretell_options_on_turn(s, p)
+    # 116.2b, 701.34e: a manifested creature card is turned face up for its mana cost whenever
+    # its controller has priority. (X is 0: nothing looks at it.)
+    face_up =
+      for o <- s.battlefield,
+          o.controller == p,
+          cost = face_up_cost(o),
+          cost != nil,
+          Mana.affordable?(s, p, cost),
+          do: {:turn_face_up, o.id}
+
+    suspend ++ face_up ++ foretell_options_on_turn(s, p)
   end
+
+  # 118.6: nil too for one with no mana cost.
+  defp face_up_cost(%{card: %{face_down: true, original: %Card{mana_cost: [_ | _]} = card}}),
+    do: if(Card.creature?(card), do: with_x(card.mana_cost, 0))
+
+  defp face_up_cost(_object), do: nil
 
   defp foretell_options_on_turn(%State{} = s, p) do
     if s.active == p do
@@ -937,7 +953,27 @@ defmodule Doppelgang.Casting do
     %{s | pending: {:foretelling, p, id, card.plot, :plot}}
   end
 
+  def start_foretell(%State{priority: p} = s, id, :face_up) do
+    cost = face_up_cost(State.permanent(s, id))
+    pay_foretell(%{s | pending: {:foretelling, p, id, cost, :face_up}})
+  end
+
   # Once its cost is paid ({0} is nothing to pay, 118.5), the card is exiled.
+  # 708.8: a face-down permanent has the characteristics of its card again.
+  defp pay_foretell(%State{pending: {:foretelling, p, id, cost, :face_up}} = s) do
+    if Enum.reject(cost, &(&1 == 0)) == [] do
+      card = State.permanent(s, id).card.original
+
+      %{s | pending: nil}
+      |> State.update_permanent(id, &%{&1 | card: card})
+      |> State.event({:turn_face_up, p, card.name, id})
+      |> Map.put(:passed, MapSet.new())
+      |> Turn.give_priority(p)
+    else
+      s
+    end
+  end
+
   defp pay_foretell(%State{pending: {:foretelling, p, id, cost, action}} = s) do
     if Enum.reject(cost, &(&1 == 0)) == [] do
       {card, s} = State.move(%{s | pending: nil}, p, :hand, id, :exile)
@@ -1552,7 +1588,7 @@ defmodule Doppelgang.Casting do
   """
   def cost_candidates(s, p, cost, source) do
     {:cost, kind, _} = choice = choice(cost)
-    true = kind in [:sacrifice, :tap]
+    true = kind in [:sacrifice, :tap, :discard]
     choosable(s, p, choice, source, nil)
   end
 

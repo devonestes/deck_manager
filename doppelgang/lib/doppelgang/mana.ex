@@ -462,7 +462,7 @@ defmodule Doppelgang.Mana do
               else: restricted
 
           extras =
-            for %{tapped: :attached, add: add} <- a.card.mana_extra, reduce: extras do
+            for %{tapped: :attached, add: add} <- List.wrap(a.card.mana_extra), reduce: extras do
               extras ->
                 add = extra(add, a.colour)
                 Map.update(extras, a.attached_to, [add], &[add | &1])
@@ -473,7 +473,8 @@ defmodule Doppelgang.Mana do
 
     triggered =
       for o <- battlefield,
-          %{tapped: requirement, add: add} when requirement != :attached <- o.card.mana_extra,
+          %{tapped: requirement, add: add} when requirement != :attached <-
+            List.wrap(o.card.mana_extra),
           do: {o.controller, requirement, add}
 
     rider? =

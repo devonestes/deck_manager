@@ -161,7 +161,7 @@ Legendary Land
 Channel — {1}{G}, Discard this card: Destroy target artifact, enchantment, or nonbasic land an opponent controls. That player may search their library for a land card with a basic land type, put it onto the battlefield, then shuffle. This ability costs {1} less to activate for each legendary creature you control.
 
 Teferi, Time Raveler {1}{W}{U}
-Legendary Planeswalker — Teferi
+Legendary Planeswalker — Teferi 4
 Each opponent can cast spells only any time they could cast a sorcery.
 +1: Until your next turn, you may cast sorcery spells as though they had flash.
 −3: Return up to one target artifact, creature, or enchantment to its owner's hand. Draw a card.
@@ -177,7 +177,7 @@ Legendary Creature — Wizard 0/3
 Whenever you cast a noncreature spell, put a +1/+1 counter on Vivi Ornitier and it deals 1 damage to each opponent.
 
 Nissa, Who Shakes the World {3}{G}{G}
-Legendary Planeswalker — Nissa
+Legendary Planeswalker — Nissa 5
 Whenever you tap a Forest for mana, add an additional {G}.
 +1: Put three +1/+1 counters on up to one target noncreature land you control. Untap it. It becomes a 0/0 Elemental creature with vigilance and haste that's still a land.
 −8: You get an emblem with "Lands you control have indestructible." Search your library for any number of Forest cards, put them onto the battlefield tapped, then shuffle.
@@ -272,3 +272,14 @@ Bestow—{R}, Collect evidence 6. (To pay this bestow cost, pay {R} and exile ca
 Flying, haste
 Enchanted creature gets +2/+2 and has flying and haste.
 You may cast this card from your graveyard using its bestow ability.
+
+Mox Diamond {0}
+Artifact
+If this artifact would enter, you may discard a land card instead. If you do, put this artifact onto the battlefield. If you don't, put it into its owner's graveyard.
+{T}: Add one mana of any color.
+
+Abhorrent Oculus {2}{U}
+Creature — Eye 5/5
+As an additional cost to cast this spell, exile six cards from your graveyard.
+Flying
+At the beginning of each opponent's upkeep, manifest dread. (Look at the top two cards of your library. Put one onto the battlefield face down as a 2/2 creature and the other into your graveyard. Turn it face up any time for its mana cost if it's a creature card.)

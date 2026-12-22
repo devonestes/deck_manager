@@ -2428,6 +2428,16 @@ defmodule Doppelgang.Oracle do
         n = String.to_integer(Enum.at(match, 1))
         {Map.put(card, :enters_tapped, {:unless_pay_life, n}), spell_text, tokens}
 
+      # 614.1a, 614.12a: "If ~ would enter, you may discard a land card instead. If you do, put ~ onto
+      # the battlefield. If you don't, put it into its owner's graveyard."
+      match =
+          Regex.run(
+            ~r/^If ~ would enter, you may (discard .+) instead\. If you do, put ~ onto the battlefield\. If you don't, put it into its owner's graveyard\.$/,
+            line
+          ) ->
+        [{:discard_a, _} = cost] = said_cost(Enum.at(match, 1))
+        {Map.put(card, :enters_unless, cost), spell_text, tokens}
+
       # 614.12: "As this enters, choose a color" (`Object.colour`).
       line in ["As ~ enters, choose a color.", "~ enters tapped. As it enters, choose a color."] ->
         card = Map.put(card, :choose_colour, true)
@@ -7320,6 +7330,11 @@ defmodule Doppelgang.Oracle do
       text == "you become the monarch" ->
         emit(ctx, {:become_monarch})
 
+      # 701.62a: "look at the top two cards of your library. Put one onto the battlefield face
+      # down as a 2/2 creature and the other into your graveyard."
+      text == "manifest dread" ->
+        ctx |> face_down() |> emit({:manifest_dread})
+
       # 701.46a: adapt.
       match = Regex.run(~r/^adapt (\d+)$/, text) ->
         emit(ctx, {:adapt, String.to_integer(Enum.at(match, 1))})
@@ -7709,6 +7724,12 @@ defmodule Doppelgang.Oracle do
   defp predefined(name, n, ctx, kind) do
     ctx = predefined_token(name, ctx)
     emit(%{ctx | token: name}, {kind, n, name})
+  end
+
+  # 708.2a: what a face-down permanent is, known by name as a token is.
+  defp face_down(ctx) do
+    face_down = %{types: [:creature], subtypes: [], power: 2, toughness: 2, colours: []}
+    %{ctx | tokens: Map.put(ctx.tokens, "Face-down creature", face_down)}
   end
 
   # A predefined token's characteristics, and its back face's if it has one (a token

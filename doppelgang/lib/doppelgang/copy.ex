@@ -32,6 +32,7 @@ defmodule Doppelgang.Copy do
       | bestowed: false,
         impended: false,
         original: nil,
+        face_down: false,
         mana_value: nil
     }
 

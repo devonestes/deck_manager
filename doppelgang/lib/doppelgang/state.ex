@@ -325,6 +325,33 @@ defmodule Doppelgang.State do
     %{put_battlefield(s, s.battlefield ++ objects) | phased_out: still}
   end
 
+  @doc """
+  614.1a, 614.12a: the permanent `id`, which is only now found not to have entered ("if you
+  don't, put it into its owner's graveyard"), goes there from the zone it came from, nothing
+  having seen it enter (`Doppelgang.Turn.give_priority/2`: no triggered ability has looked yet).
+  """
+  def not_entered(s, id) do
+    %{owner: owner, moved_from: from} = permanent(s, id)
+
+    {seen, others} =
+      Enum.split_with(s.events, fn
+        {kind, _, _, ^id} when kind in [:enters, :play_land, :put_onto_battlefield] -> true
+        _ -> false
+      end)
+
+    n = length(seen)
+    s = %{s | events: others, event_count: s.event_count - n}
+    {_, s} = move(s, owner, :battlefield, id, :graveyard)
+
+    case s.events do
+      [{:graveyard_card, :enter, ^owner, :battlefield, name} | earlier] ->
+        %{s | events: [{:graveyard_card, :enter, owner, from, name} | earlier]}
+
+      _ ->
+        s
+    end
+  end
+
   @doc "Creatures `p` controls."
   def creatures(s, p) do
     made = Characteristics.made_creatures(s)
@@ -444,6 +471,7 @@ defmodule Doppelgang.State do
         colour: nil,
         chosen_type: nil,
         pay_life_or_tap: if(to == :battlefield, do: pay_life_or_tap(card)),
+        enters_for: if(to == :battlefield, do: card.enters_unless),
         prepared: to == :battlefield and card.enters_prepared,
         copy_choice: if(to == :battlefield, do: card.enters_as_copy)
     }

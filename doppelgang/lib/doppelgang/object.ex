@@ -142,6 +142,8 @@ defmodule Doppelgang.Object do
     colour: nil,
     chosen_type: nil,
     pay_life_or_tap: nil,
+    # What it enters for (`Card.enters_unless`), until its controller has paid it or not.
+    enters_for: nil,
     prepared: false,
     # `{turn, used}`: what its permission to cast a spell from the graveyard
     # (`Card.graveyard_casting`) was used for on that turn.

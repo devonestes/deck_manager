@@ -259,12 +259,6 @@ Flying, vigilance
 When Wan Shi Tong enters, put X +1/+1 counters on him. Then draw half X cards, rounded down.
 Whenever an opponent searches their library, put a +1/+1 counter on Wan Shi Tong and draw a card.
 
-Abhorrent Oculus {2}{U}
-Creature — Eye 5/5
-As an additional cost to cast this spell, exile six cards from your graveyard.
-Flying
-At the beginning of each opponent's upkeep, manifest dread. (Look at the top two cards of your library. Put one onto the battlefield face down as a 2/2 creature and the other into your graveyard. Turn it face up any time for its mana cost if it's a creature card.)
-
 Emry, Lurker of the Loch {2}{U}
 Legendary Creature — Merfolk Wizard 1/2
 Affinity for artifacts (This spell costs {1} less to cast for each artifact you control.)
@@ -1233,7 +1227,7 @@ Choose two —
 • Kolaghan's Command deals 2 damage to any target.
 
 Wrenn and Six {R}{G}
-Legendary Planeswalker — Wrenn
+Legendary Planeswalker — Wrenn 3
 +1: Return up to one target land card from your graveyard to your hand.
 −1: Wrenn and Six deals 1 damage to any target.
 −7: You get an emblem with "Instant and sorcery cards in your graveyard have retrace." (You may cast instant and sorcery cards from your graveyard by discarding a land card in addition to paying their other costs.)
@@ -1499,11 +1493,6 @@ Artifact
 Mishra's Bauble {0}
 Artifact
 {T}, Sacrifice this artifact: Look at the top card of target player's library. Draw a card at the beginning of the next turn's upkeep.
-
-Mox Diamond {0}
-Artifact
-If this artifact would enter, you may discard a land card instead. If you do, put this artifact onto the battlefield. If you don't, put it into its owner's graveyard.
-{T}: Add one mana of any color.
 
 Mox Emerald {0}
 Artifact

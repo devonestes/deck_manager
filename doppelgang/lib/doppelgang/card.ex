@@ -518,6 +518,13 @@ defmodule Doppelgang.Card do
     prevents: [],
     plot: nil,
     madness: nil,
+    # "If ~ would enter, you may discard a land card instead. If you do, put ~ onto the
+    # battlefield. If you don't, put it into its owner's graveyard" (614.1a, 614.12a): the
+    # cost, `{:discard_a, filter}`, for which it enters (`Object.enters_for`).
+    enters_unless: nil,
+    # 708.2: a face-down permanent, a 2/2 creature with no other characteristics, whose card
+    # is its `original` (`face_down/1`).
+    face_down: false,
     # 707: the card a copy was before it became one (`Doppelgang.Copy`).
     original: nil,
     enters_as_copy: nil,
@@ -972,6 +979,14 @@ defmodule Doppelgang.Card do
   """
   def prototyped(%__MODULE__{prototype: %{cost: cost, power: p, toughness: t}} = card),
     do: %{card | mana_cost: cost, power: p, toughness: t, colours: nil, prototyped: true}
+
+  @doc """
+  708.2a: the card as a face-down permanent, a 2/2 creature with no name, mana cost, colour,
+  subtypes or abilities. The card it is is kept as `original`: it's that again as it's turned
+  face up (708.8) or leaves the battlefield.
+  """
+  def face_down(%__MODULE__{} = card),
+    do: %{token("Face-down creature") | original: card, face_down: true}
 
   @doc """
   702.151b: an Equipment with reconfigure isn't a creature while it's

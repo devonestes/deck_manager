@@ -409,6 +409,15 @@ defmodule Doppelgang.Resolution do
     do: Doppelgang.Rules.dredge_decision(p, ids)
 
   # The cards for the face-up pile (the rest face down), any subset.
+  def decision(%State{pending: {:resolving, _id, {:manifest, p, ids}, _}} = s) do
+    %Decision{
+      player: p,
+      kind: :manifest,
+      options: for(id <- ids, do: {:manifest, id}),
+      context: %{cards: Enum.take(State.player(s, p).library, length(ids))}
+    }
+  end
+
   def decision(%State{pending: {:resolving, _id, {:separate_piles, p, ids}, _}} = s) do
     cards = for o <- State.player(s, p).library, o.id in ids, do: o
 
@@ -1067,6 +1076,31 @@ defmodule Doppelgang.Resolution do
       {:choice, choice, s} -> %{s | pending: {:resolving, id, choice, rest}, priority: nil}
       s -> run(s, spell, rest)
     end
+  end
+
+  def apply(
+        %State{pending: {:resolving, id, {:manifest, p, ids}, rest}} = s,
+        {:manifest, chosen}
+      ) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    card = Enum.find(State.player(s, p).library, &(&1.id == chosen)).card
+
+    s =
+      State.update_player(%{s | pending: nil}, p, fn player ->
+        %{player | known_top: max(player.known_top - length(ids), 0)}
+      end)
+
+    {manifested, s} =
+      State.move(s, p, :library, chosen, :battlefield, :top, Card.face_down(card))
+
+    s = State.event(s, {:put_onto_battlefield, p, manifested.card.name, manifested.id})
+
+    ids
+    |> List.delete(chosen)
+    |> Enum.reduce(s, fn other, s ->
+      s |> State.move(p, :library, other, :graveyard) |> elem(1)
+    end)
+    |> run(spell, rest)
   end
 
   def apply(
@@ -3006,6 +3040,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:put_chosen, _requirement, _count, _to}), do: :you
   defp target_index({:look_top, _n}), do: :you
   defp target_index({:separate_piles, _n}), do: :you
+  defp target_index({:manifest_dread}), do: :you
   defp target_index({:put_rest, _to}), do: :you
   defp target_index({:choose_kind, _kinds, _then}), do: :you
   defp target_index({:tempt}), do: :you
@@ -4743,6 +4778,15 @@ defmodule Doppelgang.Resolution do
   # Separating the top `n` cards into two piles, an opponent choosing which goes to hand
   # (the other to the graveyard): the controller chooses the cards of the face-up pile first
   # (`:separate_piles`), then the opponent the pile (`:choose_pile`).
+  # 701.62a: of the top two cards, the one chosen is manifested, the other milled away. (With
+  # one card, that one is.)
+  defp apply_effect(s, {:manifest_dread}, _spell, {:player, p}) do
+    case Enum.map(Enum.take(State.player(s, p).library, 2), & &1.id) do
+      [] -> s
+      ids -> {:choice, {:manifest, p, ids}}
+    end
+  end
+
   defp apply_effect(s, {:separate_piles, n}, _spell, {:player, p}) do
     ids = s |> State.player(p) |> Map.fetch!(:library) |> Enum.take(n) |> Enum.map(& &1.id)
     if ids == [], do: s, else: {:choice, {:separate_piles, p, ids}}

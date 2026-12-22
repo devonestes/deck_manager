@@ -15,6 +15,17 @@ defmodule Doppelgang.View do
 
   alias Doppelgang.State
 
+  # 708.5: only its controller may look at a face-down permanent.
+  defp seen(battlefield, p) do
+    Enum.map(battlefield, fn
+      %{card: %{face_down: true}, controller: q} = o when q != p ->
+        %{o | card: %{o.card | original: nil}}
+
+      o ->
+        o
+    end)
+  end
+
   # 401.5: "Play with the top card of your library revealed"; "You may look at the top card of
   # your library any time".
   defp known_top(s, p, me) do
@@ -49,7 +60,7 @@ defmodule Doppelgang.View do
       library_top: Enum.take(me.library, known_top(s, p, me)),
       mana: me.mana,
       lands_played: me.lands_played,
-      battlefield: s.battlefield,
+      battlefield: seen(s.battlefield, p),
       phased_out: s.phased_out,
       layered: s.layered,
       statics: s.statics,
