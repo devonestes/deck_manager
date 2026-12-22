@@ -66,6 +66,25 @@ defmodule Doppelgang.VintageW4TriggersTest do
     end
   end
 
+  test "a copy of a spell targets too: ward, and Nadu" do
+    {s, first, second} = table()
+    s = s |> rich(first) |> rich(second)
+    {[witch, _], s} = put_all(s, second, ["Sedgemoor Witch", "Nadu, Winged Wisdom"])
+    {bolt, s} = give(s, first, "Lightning Bolt")
+    {lutri, s} = give(s, first, "Lutri, the Spellchaser")
+    s = cast(s, bolt, [{:permanent, witch}])
+    # Ward's ability and Nadu's wait; order doesn't matter here.
+    s = if decision(s).kind == :order_triggers, do: act!(s, {:trigger_first, 0}), else: s
+    before = life(s, first)
+
+    s =
+      s |> cast(lutri) |> finish(fn d -> if :yes in d.options, do: :yes, else: hd(d.options) end)
+
+    # 3 life for the Bolt and 3 for its copy, to the same Witch.
+    assert life(s, first) == before - 6
+    refute on_battlefield?(s, witch)
+  end
+
   test "Stormchaser's Talent: an Otter, a spell back at level 2, Otters for spells at level 3" do
     {s, first, second} = table()
     s = rich(s, first, 5)
