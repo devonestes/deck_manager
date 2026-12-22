@@ -14,9 +14,10 @@ defmodule Doppelgang.Audit.Play do
   @doc """
   Plays the game `seed` decides. `unused` are the parts still to be used (`Coverage.parts/1`),
   whose cards the decks are made of first, or of the cards `only`; `did` the instructions
-  already seen to do something (`Coverage.following/2`).
+  already seen to do something (`Coverage.following/2`). `each` is called with the state before
+  each action, the action and the state after it.
   """
-  def game(names, unused, did, seed, only \\ nil) do
+  def game(names, unused, did, seed, only \\ nil, each \\ fn _, _, _ -> :ok end) do
     :rand.seed(:exsss, seed)
     wanted = only || wanted(unused, names)
     decks = for _ <- 1..2, do: deck(names, wanted)
@@ -28,7 +29,8 @@ defmodule Doppelgang.Audit.Play do
       faults: [],
       unused: by_card(unused),
       told: %{},
-      did: did
+      did: did,
+      each: each
     }
 
     tracer = Coverage.trace()
@@ -78,9 +80,13 @@ defmodule Doppelgang.Audit.Play do
 
         case act(s, action) do
           {:ok, next} ->
+            acc.each.(s, action, next)
             faults = Audit.check(start, s, next)
             acc = Enum.reduce(faults, acc, &fault(&2, &1, s, action))
-            acc = if :rand.uniform(3) == 1 or acts?(action), do: ablate(s, action, acc), else: acc
+
+            acc =
+              if :rand.uniform(4) == 1 or acts?(s, action), do: ablate(s, action, acc), else: acc
+
             acc = followed(acc, s, action)
             acc = %{acc | actions: acc.actions + 1}
             play(next, start, acc, rich?)
@@ -91,10 +97,13 @@ defmodule Doppelgang.Audit.Play do
     end
   end
 
-  # Casting, activating and passing on are where a part is used; choices less often.
-  defp acts?(:pass), do: false
-  defp acts?(action) when is_tuple(action), do: elem(action, 0) in [:cast, :cast_with, :activate]
-  defp acts?(_action), do: false
+  # Casting, activating and resolving are where a part is used; choices less often.
+  defp acts?(s, :pass), do: s.stack != [] and MapSet.size(s.passed) == length(s.order) - 1
+
+  defp acts?(_s, action) when is_tuple(action),
+    do: elem(action, 0) in [:cast, :cast_with, :flashback, :activate, :play_land, :turn_face_up]
+
+  defp acts?(_s, _action), do: false
 
   defp act(s, action) do
     {:ok, _} = Doppelgang.act(s, action)
@@ -170,12 +179,21 @@ defmodule Doppelgang.Audit.Play do
         for o <- Enum.uniq(lands) ++ out, reduce: s do
           s ->
             {o, s} = State.move(s, p, :library, o.id, :battlefield)
-            State.update_permanent(s, o.id, &%{&1 | tapped: false, summoning_sick: false})
+
+            State.update_permanent(
+              s,
+              o.id,
+              &%{&1 | tapped: false, summoning_sick: false, counters: more_loyalty(&1.counters)}
+            )
         end
 
       Enum.reduce(buried, s, &(&2 |> State.move(p, :library, &1.id, :graveyard) |> elem(1)))
     end)
   end
+
+  # Enough for a planeswalker's last ability.
+  defp more_loyalty(%{loyalty: n} = counters), do: %{counters | loyalty: n + 7}
+  defp more_loyalty(counters), do: counters
 
   defp simple?(card),
     do:
@@ -191,7 +209,14 @@ defmodule Doppelgang.Audit.Play do
           uniq: true,
           do: o.card.name
 
-    names = Enum.take_random(names, 4)
+    # What it's about first: what resolves, or what's cast or activated.
+    about =
+      for o <- Enum.take(s.stack, 1) ++ of_action(s, action),
+          Map.has_key?(acc.unused, o.card.name),
+          uniq: true,
+          do: o.card.name
+
+    names = Enum.uniq(about ++ Enum.take_random(names, 3))
     as_it_is = names != [] && Coverage.as_it_is(s, action)
 
     Enum.reduce(names, acc, fn name, acc ->
@@ -217,4 +242,9 @@ defmodule Doppelgang.Audit.Play do
 
     %{acc | did: new}
   end
+
+  defp of_action(s, action) when is_tuple(action),
+    do: for({_, o} <- Audit.objects(s), o.id == elem(action, 1), do: o)
+
+  defp of_action(_s, _action), do: []
 end

@@ -54,6 +54,16 @@ defmodule Doppelgang.VintageAuditR7Test do
     assert State.player(s, first).known_top == 1
   end
 
+  test "107.1b: a creature with power less than 0 puts no counters, rather than fewer than none" do
+    {s, first, _} = start()
+    {ouroboroid, s} = put(s, first, "Ouroboroid")
+    {bear, s} = put(s, first, "Grizzly Bears")
+    s = State.add_effect(s, ouroboroid, %{power: -3})
+    s = s |> pass_until(&(&1.stack != [])) |> settle()
+    assert State.permanent(s, bear).counters == %{}
+    assert State.permanent(s, ouroboroid).counters == %{}
+  end
+
   test "205.1a: what's no longer a creature neither attacks nor blocks nor counts as one" do
     {s, first, second} = start()
     {bear, s} = put(s, first, "Grizzly Bears")

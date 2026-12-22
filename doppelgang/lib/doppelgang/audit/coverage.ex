@@ -167,6 +167,7 @@ defmodule Doppelgang.Audit.Coverage do
     for list <- Tuple.to_list(choice), is_list(list), e <- list, step?(e), do: e
   end
 
+  defp steps?(x), do: is_list(x) and x != [] and Enum.all?(x, &step?/1)
   defp step?(e), do: is_tuple(e) and tuple_size(e) > 0 and is_atom(elem(e, 0))
 
   @doc "Whether leaving that instruction out leads elsewhere."
@@ -197,7 +198,7 @@ defmodule Doppelgang.Audit.Coverage do
   defp settled(s, before) do
     pending =
       with {:resolving, id, choice, _rest} <- s.pending do
-        {:resolving, id, elem(choice, 0)}
+        {:resolving, id, for(x <- Tuple.to_list(choice), not steps?(x), do: x)}
       end
 
     stack =

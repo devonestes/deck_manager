@@ -1154,8 +1154,15 @@ defmodule Doppelgang.State do
   trigger its chapters (`{:lore, id, from, to}`).
   """
   def add_counters(s, id, kind, n, by) do
+    case counters_put(s, permanent(s, id), kind, n, false, by) do
+      n when n > 0 -> do_add_counters(s, id, kind, n, by)
+      # 122.6: putting no counters on it is nothing that happens.
+      _ -> s
+    end
+  end
+
+  defp do_add_counters(s, id, kind, n, by) do
     now = timestamp(s)
-    n = counters_put(s, permanent(s, id), kind, n, false, by)
     from = Map.get(permanent(s, id).counters, kind, 0)
 
     s =
@@ -1169,7 +1176,7 @@ defmodule Doppelgang.State do
       end)
       |> event({:counters, id, kind, n, by})
 
-    if kind == :lore and n > 0, do: event(s, {:lore, id, from, from + n}), else: s
+    if kind == :lore, do: event(s, {:lore, id, from, from + n}), else: s
   end
 
   # "Enters with X +1/+1 counters": X as it was cast, or the mana spent to cast it (601.2h),

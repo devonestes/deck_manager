@@ -2602,7 +2602,19 @@ defmodule Doppelgang.Resolution do
 
   # Amounts worked out as it resolves (see `Doppelgang.Card`): X, counts, devotion; X in a
   # cost ("unless its controller pays {X}").
-  defp amounts(s, spell, {:amount, amount}), do: amount(s, spell, amount)
+  # 107.1b: an amount less than 0 is 0, except in doubling a power.
+  defp amounts(s, spell, {:pump, {:amount, {:power, i} = power}, 0, i}),
+    do: {:pump, amount(s, spell, power), 0, i}
+
+  defp amounts(_s, spell, {:amount, :x}), do: spell.x || 0
+
+  defp amounts(s, spell, {:amount, amount}) do
+    case amount(s, spell, amount) do
+      n when is_integer(n) and n < 0 -> 0
+      n -> n
+    end
+  end
+
   # A reflexive one's X is what's happened by now.
   defp amounts(s, spell, {:reflexive, %{x: x} = trigger}),
     do: {:reflexive, %{trigger | x: amounts(s, spell, x)}}

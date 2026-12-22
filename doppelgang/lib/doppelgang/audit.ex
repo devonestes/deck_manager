@@ -177,8 +177,10 @@ defmodule Doppelgang.Audit do
   defp counts(s) do
     objects =
       for {place, o} <- objects(s),
-          {kind, n} <- [{:damage, o.damage} | Map.to_list(o.counters)],
-          not is_integer(n) or n < 0,
+          {kind, n, least} <- [
+            {:damage, o.damage, 0} | for({kind, n} <- o.counters, do: {kind, n, 1})
+          ],
+          not is_integer(n) or n < least,
           do: {:bad_count, {place, o.card.name, kind, n}}
 
     players =
