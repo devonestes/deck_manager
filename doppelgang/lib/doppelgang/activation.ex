@@ -127,10 +127,35 @@ defmodule Doppelgang.Activation do
   least one mana.
   """
   def reduced(s, p, o, ability) do
-    ability = less(s, p, o, ability)
+    case {cost_changers(s), ability} do
+      {[], ability} when not is_map_key(ability, :cost_reductions) -> ability
+      {changers, ability} -> reduced(s, p, o, ability, changers)
+    end
+  end
+
+  # The permanents that change what abilities cost. Asked for every ability at every decision, and
+  # most of the time there's none: the last answer is kept in the process, as in `Mana`.
+  defp cost_changers(%{battlefield: battlefield}) do
+    case Process.get(:cost_changers) do
+      {^battlefield, changers} ->
+        changers
+
+      _ ->
+        changers =
+          for %{card: card} = q <- battlefield,
+              card.ability_cost_reductions != [] or card.any_colour_for != nil,
+              do: q
+
+        Process.put(:cost_changers, {battlefield, changers})
+        changers
+    end
+  end
+
+  defp reduced(s, p, o, ability, changers) do
+    ability = less(s, p, o, ability, changers)
 
     any_colour? =
-      Enum.any?(s.battlefield, fn q ->
+      Enum.any?(changers, fn q ->
         q.card.any_colour_for != nil and q.controller == p and on_battlefield?(s, o) and
           Target.matches?(s, o, q.card.any_colour_for, p, q.id)
       end)
@@ -147,11 +172,11 @@ defmodule Doppelgang.Activation do
   defp any_mana({:less, _} = less), do: less
   defp any_mana(_symbol), do: 1
 
-  defp less(s, p, o, ability) do
+  defp less(s, p, o, ability, changers) do
     own = for {n, amount} <- Map.get(ability, :cost_reductions, []), do: {n, amount}
 
     others =
-      for q <- s.battlefield,
+      for q <- changers,
           q.controller == p,
           %{of: of, mana: mana?} = reduction <- q.card.ability_cost_reductions,
           mana? or ability.kind != :mana,
