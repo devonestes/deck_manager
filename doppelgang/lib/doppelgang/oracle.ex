@@ -4584,7 +4584,30 @@ defmodule Doppelgang.Oracle do
     |> cost()
   end
 
-  defp cost(text), do: Enum.flat_map(String.split(text, ", "), &List.wrap(cost_part(text, &1)))
+  defp cost(text),
+    do:
+      text
+      |> String.split(", ")
+      |> Enum.flat_map(&List.wrap(cost_part(text, &1)))
+      |> tapped_besides()
+
+  # A permanent tapped for its own {T} isn't one of those tapped for the same cost (601.2h):
+  # with "{T}, Tap ten untapped Elves you control", ten others.
+  defp tapped_besides(cost) do
+    if :tap in cost,
+      do:
+        Enum.map(cost, fn
+          {:tap_a, {kind, filters}} when is_list(filters) ->
+            {:tap_a, {kind, Enum.uniq([:another | filters])}}
+
+          {:tap_a, :creature} ->
+            {:tap_a, {:creature, [:another]}}
+
+          part ->
+            part
+        end),
+      else: cost
+  end
 
   defp cost_part(text, part) do
     cond do
@@ -5615,7 +5638,7 @@ defmodule Doppelgang.Oracle do
   defp sentences(["you may cast " <> cast = sentence | rest], ctx)
        when binary_part(cast, 0, 6) in ["a spel", "any nu"] do
     case Regex.run(
-           ~r/^(a spell|any number of spells) from among (?:the )?(nonland )?cards exiled this way without paying (?:its|their) mana costs?$/,
+           ~r/^(a spell|any number of spells) from among (?:(?:the )?(nonland )?cards exiled this way|those cards) without paying (?:its|their) mana costs?$/,
            cast
          ) do
       [_, many | _] ->

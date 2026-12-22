@@ -910,15 +910,10 @@ defmodule Doppelgang.Target do
   # 201.2a: the target itself, where it has no name for anything to share.
   defp holds?(_game, o, {:named, {:only, id}}, _caster, _source), do: o.id == id
 
-  # "named ~": the name of the source, as it last existed if it has left.
+  # "named ~" is the name written on the source, whatever it's called now (201.5).
   defp holds?(game, o, {:named, :self}, _caster, source) do
-    name =
-      case State.permanent(game, source) do
-        nil -> get_in(game.last_known, [source, :name])
-        permanent -> Characteristics.name(game, permanent)
-      end
-
-    name != nil and Characteristics.name(game, o) == name
+    written = State.permanent(game, source) || get_in(game.last_known, [source, :object])
+    written != nil and Characteristics.name(game, o) == written.card.name
   end
 
   defp holds?(_game, o, {:controller, :opponent}, caster, _source), do: o.controller != caster
