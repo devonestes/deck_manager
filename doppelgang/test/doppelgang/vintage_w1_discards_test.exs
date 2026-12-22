@@ -12,6 +12,8 @@ defmodule Doppelgang.VintageW1DiscardsTest do
     {Characteristics.power(s, o), Characteristics.toughness(s, o)}
   end
 
+  defp tokens(s, type), do: Enum.count(s.battlefield, &(&1.token and type in &1.card.subtypes))
+
   defp at_main(name, lands \\ 3) do
     {s, first, second} = start()
     s = Enum.reduce(~w(Tundra Badlands Bayou), s, &lands(&2, first, &1, lands))
@@ -74,12 +76,12 @@ defmodule Doppelgang.VintageW1DiscardsTest do
     {_, s} = give(s, first, "Sol Ring")
     {_, s} = give(s, first, "Forest")
     s = s |> cast(id) |> finish()
-    assert length(mine(s, first, "Elemental")) == 1
+    assert tokens(s, :elemental) == 1
     assert count(s, first, :hand) == 2
     {pyro, s} = in_graveyard(s, first, "Seasoned Pyromancer")
     s = lands(s, first, "Mountain", 5)
     s = s |> act!({:activate_in_graveyard, pyro, 0}) |> pay() |> finish()
-    assert length(mine(s, first, "Elemental")) == 3
+    assert tokens(s, :elemental) == 3
     assert "Seasoned Pyromancer" in names(s, first, :exile)
   end
 

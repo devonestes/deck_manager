@@ -219,7 +219,7 @@ defmodule Doppelgang.VintageW1ExiledTest do
       s = s |> main() |> act!({:cast_with, ragavan, :dash}) |> pay() |> finish()
       [o] = mine(s, first, "Ragavan, Nimble Pilferer")
       assert Doppelgang.Characteristics.has?(s, o, :haste)
-      s = pass_until(s, at(2, :upkeep))
+      s = s |> pass_until(&(&1.step == :end and &1.stack != [])) |> resolve()
       assert "Ragavan, Nimble Pilferer" in names(s, first, :hand)
     end
   end

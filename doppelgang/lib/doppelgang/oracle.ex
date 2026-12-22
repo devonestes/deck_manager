@@ -127,17 +127,17 @@ defmodule Doppelgang.Oracle do
           %{^name => other} when other != token ->
             keywords = Enum.map(Map.get(token, :keywords, []), &inspect/1)
 
-            new =
+            # The shortest of these that isn't another token's name.
+            names =
               if set?,
-                do: Enum.join([name, "with" | keywords], " "),
-                else: "#{name} #{token[:power]}/#{token[:toughness]}"
+                do: [Enum.join([name, "with" | keywords], " ")],
+                else: token_names(name, token)
 
-            taken? = &(Map.get(&1, new, token) != token)
+            free? = fn new ->
+              Enum.all?([acc.tokens, tokens], &(Map.get(&1, new, token) == token))
+            end
 
-            new =
-              if taken?.(acc.tokens) or taken?.(tokens),
-                do: "#{name} #{:erlang.phash2(token)}",
-                else: new
+            new = Enum.find(names, "#{name} #{:erlang.phash2(token)}", free?)
 
             tokens = tokens |> Map.delete(name) |> Map.put(new, token)
             {Map.new(cards, fn {k, c} -> {k, rename_token(c, name, new)} end), tokens}
@@ -153,6 +153,18 @@ defmodule Doppelgang.Oracle do
       tokens: Map.merge(acc.tokens, tokens),
       faces: Map.merge(acc.faces, faces)
     }
+  end
+
+  # "Spirit 1/1", "Spirit 1/1 white and black", "Spirit 1/1 white and black, flying".
+  defp token_names(name, token) do
+    size = "#{name} #{token[:power]}/#{token[:toughness]}"
+    colours = for {word, c} <- @colours, c in Map.get(token, :colours, []), do: word
+    colours = if colours == [], do: "colorless", else: Enum.join(colours, " and ")
+
+    keywords =
+      for k <- Map.get(token, :keywords, []), is_atom(k), do: String.replace("#{k}", "_", " ")
+
+    [size, "#{size} #{colours}", Enum.join(["#{size} #{colours}" | keywords], ", ")]
   end
 
   # A card's rules text, for `Doppelgang.Rating`: each face's lines after its name and type.
