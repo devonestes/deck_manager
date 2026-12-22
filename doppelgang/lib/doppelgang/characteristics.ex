@@ -691,10 +691,28 @@ defmodule Doppelgang.Characteristics do
   resolved effects, an Aura's static ability and its own (a Spacecraft's
   station), never at conditional statics, which would ask this again.
   """
-  def type_creature?(game, %Object{card: card} = o),
-    do:
-      (Card.creature?(card) and o.id not in unmade_creatures(game)) or
-        o.id in made_creatures(game)
+  def type_creature?(%{effects: [], layered: false}, %Object{card: card}),
+    do: Card.creature?(card)
+
+  def type_creature?(game, %Object{card: card} = o) do
+    {made, unmade} = creature_changes(game)
+    (Card.creature?(card) and o.id not in unmade) or o.id in made
+  end
+
+  # What's made a creature and what's made something else, asked about every permanent for
+  # every mana ability that counts creatures: finding it anew each time took seconds for a
+  # decision on a board of 150. The last answer is kept in the process, as in `Mana`.
+  defp creature_changes(game) do
+    case Process.get(:creature_changes) do
+      {^game, value} ->
+        value
+
+      _ ->
+        value = {made_creatures(game), unmade_creatures(game)}
+        Process.put(:creature_changes, {game, value})
+        value
+    end
+  end
 
   # 205.1a, 613.1d: what an effect or an Aura makes some other type, without the creature
   # type ("enchanted permanent is a colorless land and loses all other card types"), isn't
