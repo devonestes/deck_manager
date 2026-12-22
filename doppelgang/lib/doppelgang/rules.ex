@@ -570,11 +570,6 @@ defmodule Doppelgang.Rules do
         play_library_land: :library
       }[kind] || :graveyard
 
-    s =
-      if from == :library,
-        do: State.update_player(s, p, &%{&1 | known_top: max(&1.known_top - 1, 0)}),
-        else: s
-
     # 712.2: a modal double-faced card's land face up.
     face =
       if kind == :play_land_back,

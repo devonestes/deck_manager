@@ -685,17 +685,29 @@ defmodule Doppelgang.Turn do
 
     cond do
       losers == [] ->
-        s
+        checked(s)
 
       # 104.2a: a player who can't win doesn't, so the game goes on until the effect ends.
       winner != nil and State.cant_win?(s, winner) ->
-        s
+        checked(s)
 
       true ->
         s = Enum.reduce(losers, s, fn {p, reason}, s -> State.event(s, {:loses, p, reason}) end)
         result = %{winner: winner, losers: Map.new(losers), turn: s.turn}
         %{s | priority: nil, result: result}
     end
+  end
+
+  # 704.5b, 104.3e: drawing from an empty library, or an effect saying they lose, counts at this
+  # check only: a player it didn't make lose (they can't) doesn't lose for it later.
+  defp checked(s) do
+    Enum.reduce(s.order, s, fn p, s ->
+      player = State.player(s, p)
+
+      if player.drew_from_empty or player.lost,
+        do: State.update_player(s, p, &%{&1 | drew_from_empty: false, lost: false}),
+        else: s
+    end)
   end
 
   defp loss(%{life: life}) when life <= 0, do: :life

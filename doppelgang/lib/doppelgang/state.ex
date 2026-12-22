@@ -78,6 +78,8 @@ defmodule Doppelgang.State do
 
   `spending_on` is the spell whose cost is being worked out or paid, if any: mana that may
   be spent only on certain spells (`Doppelgang.Mana`) is only offered for one that fits.
+  `hiding` is who may look at what the spell or ability resolving exiles face down (406.3): a
+  list of players, or `:owner`; nil when it exiles face up (`face_down/3`).
   `events` is newest first; `Doppelgang.events/1` gives them in order.
   `event_count` counts them, and `trigger_mark` is how many had been
   checked for triggered abilities; `triggered` holds the abilities that
@@ -126,6 +128,7 @@ defmodule Doppelgang.State do
             extra_combats: 0,
             resume: nil,
             spending_on: nil,
+            hiding: nil,
             loop_resolutions: 0,
             loop_log: nil,
             loop_offer: nil
@@ -197,8 +200,51 @@ defmodule Doppelgang.State do
     Enum.at(order, rem(i + 1, length(order)))
   end
 
+  def event(%__MODULE__{hiding: seers} = s, {:exiled_card, owner, id} = event) when seers != nil,
+    do:
+      face_down(
+        %{s | events: [event | s.events], event_count: s.event_count + 1},
+        id,
+        if(seers == :owner, do: [owner], else: seers)
+      )
+
   def event(%__MODULE__{} = s, event),
     do: end_exiles(%{s | events: [event | s.events], event_count: s.event_count + 1}, event)
+
+  @unseen "a face-down card"
+
+  @doc """
+  406.3: the card `id`, just exiled, is face down: only `seers` know what it is
+  (`Doppelgang.View`), and the log of its exile doesn't say.
+  """
+  def face_down(s, id, seers) do
+    name = Enum.find_value(s.order, &exiled_name(s, &1, id))
+
+    # What told of it: the last few events.
+    {told, earlier} = Enum.split(s.events, 4)
+
+    told =
+      for event <- told do
+        if Enum.member?(
+             [:to_exile, :exile_top, :search_to_exile, :exile_from_hand],
+             elem(event, 0)
+           ),
+           do: put_unseen(event, name),
+           else: event
+      end
+
+    update_card(%{s | events: told ++ earlier}, id, &%{&1 | seers: seers})
+  end
+
+  defp exiled_name(s, p, id),
+    do: with(%{card: card} <- Enum.find(player(s, p).exile, &(&1.id == id)), do: card.name)
+
+  defp put_unseen(event, name),
+    do:
+      event
+      |> Tuple.to_list()
+      |> Enum.map(&if(&1 == name, do: @unseen, else: &1))
+      |> List.to_tuple()
 
   # 610.3: "exile ... until an opponent becomes the monarch": as that happens, what was
   # exiled comes back at once.
@@ -521,6 +567,7 @@ defmodule Doppelgang.State do
         return_at: nil,
         division: nil,
         may_cast: nil,
+        seers: nil,
         cast_by: nil,
         pay: :mana_cost,
         then_exile: false,
@@ -831,6 +878,14 @@ defmodule Doppelgang.State do
     {object, put_battlefield(s, rest)}
   end
 
+  # A card its owner knew leaves the top of the library: they know one fewer there.
+  defp take(s, p, :library, id) do
+    %{library: library, known_top: known} = player(s, p)
+    {object, rest} = pop(library, id)
+    known = if id in for(o <- Enum.take(library, known), do: o.id), do: known - 1, else: known
+    {object, update_player(s, p, &%{&1 | library: rest, known_top: known})}
+  end
+
   defp take(s, p, zone, id) do
     {object, rest} = s |> player(p) |> Map.fetch!(zone) |> pop(id)
     {object, update_player(s, p, &Map.put(&1, zone, rest))}
@@ -886,7 +941,6 @@ defmodule Doppelgang.State do
 
         s =
           s
-          |> update_player(p, &%{&1 | known_top: max(&1.known_top - 1, 0)})
           |> event({:draw, p})
 
         # 702.94a: a card with miracle may be revealed if it's the first its player has drawn
@@ -926,7 +980,6 @@ defmodule Doppelgang.State do
         {moved, s} = move(s, p, :library, top.id, :graveyard)
 
         s
-        |> update_player(p, &%{&1 | known_top: max(&1.known_top - 1, 0)})
         |> event({:mill, p, moved.card.name})
       end)
 
@@ -1305,7 +1358,15 @@ defmodule Doppelgang.State do
     method = if what == :play, do: :may_play, else: :may_cast
 
     update_card(s, id, fn o ->
-      %{o | may_cast: {method, until}, cast_by: if(p != o.owner, do: p), pay: pay, one_of: one_of}
+      %{
+        o
+        | may_cast: {method, until},
+          cast_by: if(p != o.owner, do: p),
+          pay: pay,
+          one_of: one_of,
+          # 406.3b: who may play it may look at it.
+          seers: o.seers && Enum.uniq([p | o.seers])
+      }
     end)
   end
 

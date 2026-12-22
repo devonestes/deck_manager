@@ -852,7 +852,6 @@ defmodule Doppelgang.Resolution do
           {card, s} = State.move(s, p, :library, card, :graveyard)
           State.event(s, {:search_to_graveyard, p, card.card.name})
 
-        # Face down: only its owner knows what it is (the engine shows it to everyone).
         :exile ->
           {exiled, s} = State.move(s, p, :library, card, :exile)
 
@@ -934,7 +933,8 @@ defmodule Doppelgang.Resolution do
     s =
       State.update_player(%{s | pending: nil}, p, fn player ->
         {looked, others} = Enum.split(player.library, n)
-        known = length(top) + max(player.known_top - n, 0)
+        # The cards that go are counted out as they do (`State.move/6`).
+        known = length(looked) + max(player.known_top - n, 0)
         %{player | library: pick(looked, top) ++ pick(looked, gone) ++ others, known_top: known}
       end)
 
@@ -1125,7 +1125,7 @@ defmodule Doppelgang.Resolution do
   # the rest go to the graveyard, or to the bottom of the library in a random order or in
   # any order the player chooses. From the library of `p` (whoever chose).
   def apply(
-        %State{pending: {:resolving, id, {:dig, _chooser, p, ids, filter, _, {into, to}}, rest}} =
+        %State{pending: {:resolving, id, {:dig, chooser, p, ids, filter, _, {into, to}}, rest}} =
           s,
         {:take, taken}
       ) do
@@ -1135,8 +1135,7 @@ defmodule Doppelgang.Resolution do
     s =
       State.update_player(%{s | pending: nil}, p, fn player ->
         {looked, library} = Enum.split_with(player.library, &(&1.id in ids))
-        known = max(player.known_top - length(ids), 0)
-        %{player | library: looked ++ library, known_top: known}
+        %{player | library: looked ++ library}
       end)
 
     names = for o <- State.player(s, p).library, o.id in taken, do: o.card.name
@@ -1192,8 +1191,8 @@ defmodule Doppelgang.Resolution do
 
     # Kept on top, it's known to the player who looked.
     s =
-      if into == :library,
-        do: State.update_player(s, p, &%{&1 | known_top: &1.known_top + length(taken)}),
+      if into == :library and chooser == p,
+        do: State.update_player(s, p, &%{&1 | known_top: max(&1.known_top, length(taken))}),
         else: s
 
     s =
@@ -1255,7 +1254,6 @@ defmodule Doppelgang.Resolution do
           {moved, s} = State.move(s, p, :library, card, :graveyard)
 
           s
-          |> State.update_player(p, &%{&1 | known_top: max(&1.known_top - 1, 0)})
           |> State.event({:explore_graveyard, p, moved.card.name})
       end
 
@@ -1359,13 +1357,16 @@ defmodule Doppelgang.Resolution do
     spell = Enum.find(s.stack, &(&1.id == id))
     card = Enum.find(State.player(s, p).library, &(&1.id == chosen)).card
 
-    s =
-      State.update_player(%{s | pending: nil}, p, fn player ->
-        %{player | known_top: max(player.known_top - length(ids), 0)}
-      end)
-
     {manifested, s} =
-      State.move(s, p, :library, chosen, :battlefield, :top, Card.face_down(card))
+      State.move(
+        %{s | pending: nil},
+        p,
+        :library,
+        chosen,
+        :battlefield,
+        :top,
+        Card.face_down(card)
+      )
 
     s = State.event(s, {:put_onto_battlefield, p, manifested.card.name, manifested.id})
 
@@ -1417,11 +1418,6 @@ defmodule Doppelgang.Resolution do
         # From whichever graveyard (or exile, or library, looked at) it's in, its owner's, to
         # its owner's hand or onto the battlefield under `p`'s control.
         {owner, zone} = State.locate(s, card)
-
-        s =
-          if zone == :library,
-            do: State.update_player(s, owner, &%{&1 | known_top: max(&1.known_top - 1, 0)}),
-            else: s
 
         case to do
           # On the bottom of the library it was looked at in: no longer one of "them".
@@ -2154,6 +2150,7 @@ defmodule Doppelgang.Resolution do
 
   # A spell that cast a card as its last act has left the stack already (`{:cast_card, ...}`).
   defp run(s, spell, []) do
+    s = if s.hiding, do: %{s | hiding: nil}, else: s
     if Enum.any?(s.stack, &(&1.id == spell.id)), do: finish(s, spell), else: s
   end
 
@@ -3553,6 +3550,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:each, _requirement, _actions}), do: nil
   defp target_index({:end_turn}), do: nil
   defp target_index({:flip_coin}), do: nil
+  defp target_index({:exiling_face_down, _who}), do: nil
   defp target_index({:cast_with_flash, _kinds, _until}), do: nil
   defp target_index({:counter, i}), do: i
   defp target_index({:counter, i, _to}), do: i
@@ -4511,7 +4509,6 @@ defmodule Doppelgang.Resolution do
           {land, s} = State.move(s, p, :library, top.id, :hand)
 
           s
-          |> State.update_player(p, &%{&1 | known_top: max(&1.known_top - 1, 0)})
           |> State.event({:to_hand, p, land.card.name})
         else
           s = add_counters(s, id, :p1p1, 1)
@@ -4822,7 +4819,6 @@ defmodule Doppelgang.Resolution do
       {exiled, s} = State.move(s, p, :library, card.id, :exile)
 
       s
-      |> State.update_player(p, &%{&1 | known_top: max(&1.known_top - 1, 0)})
       |> State.event({:exile_top, p, exiled.card.name})
       |> State.event({:exiled_card, p, exiled.id})
     end)
@@ -5156,7 +5152,6 @@ defmodule Doppelgang.Resolution do
       {moved, s} = State.move(s, p, :library, card.id, to)
 
       s
-      |> State.update_player(p, &%{&1 | known_top: max(&1.known_top - 1, 0)})
       |> State.event({:reveal, p, moved.card.name, to})
     end)
   end
@@ -5238,7 +5233,6 @@ defmodule Doppelgang.Resolution do
 
       [top | _] ->
         {moved, s} = State.move(s, p, :library, top.id, :hand)
-        s = State.update_player(s, p, &%{&1 | known_top: max(&1.known_top - 1, 0)})
 
         s
         |> State.event({:reveal, p, moved.card.name, :hand})
@@ -5253,8 +5247,6 @@ defmodule Doppelgang.Resolution do
         s
 
       [top | _] ->
-        s = State.update_player(s, p, &%{&1 | known_top: max(&1.known_top - 1, 0)})
-
         if Card.land?(top.card) do
           s |> State.put_onto_battlefield(p, :library, top.id) |> elem(1)
         else
@@ -5807,12 +5799,10 @@ defmodule Doppelgang.Resolution do
     case to do
       :bottom_random ->
         {ids, rng} = shuffled(ids, s.rng)
-        %{s | rng: rng} |> forget_top(p, length(ids)) |> to_bottom(p, ids)
+        to_bottom(%{s | rng: rng}, p, ids)
 
       # In any order: the player chooses it, if there's more than one.
       to when to in [:top, :bottom] ->
-        s = if to == :bottom, do: forget_top(s, p, length(ids)), else: s
-
         case bottom_orders(s, p, ids) do
           [order] when to == :bottom -> to_bottom(s, p, order)
           [_] -> s
@@ -5821,8 +5811,7 @@ defmodule Doppelgang.Resolution do
 
       to ->
         Enum.reduce(ids, s, fn id, s ->
-          {_o, s} = State.move(s, p, :library, id, to)
-          State.update_player(s, p, &%{&1 | known_top: max(&1.known_top - 1, 0)})
+          s |> State.move(p, :library, id, to) |> elem(1)
         end)
     end
   end
@@ -5853,6 +5842,18 @@ defmodule Doppelgang.Resolution do
   end
 
   # 705.1-2: its controller flips a coin, which they win or lose.
+  # 406.3: what this spell or ability exiles from now on is face down (`State.hidden/3`).
+  defp apply_effect(s, {:exiling_face_down, who}, spell, nil) do
+    seers =
+      case who do
+        :you -> [spell.controller]
+        :nobody -> []
+        :owner -> :owner
+      end
+
+    %{s | hiding: seers}
+  end
+
   defp apply_effect(s, {:flip_coin}, spell, nil) do
     {k, rng} = :rand.uniform_s(2, s.rng)
     flip = if k == 1, do: :won, else: :lost
@@ -6243,12 +6244,10 @@ defmodule Doppelgang.Resolution do
       Enum.split_while(library, &(Card.land?(&1.card) or Card.mana_value(&1.card) >= n))
 
     {passed, rng} = shuffled(Enum.map(passed, & &1.id), s.rng)
-    seen = length(passed) + min(length(found), 1)
 
     s =
       %{s | rng: rng}
       |> to_bottom(p, passed)
-      |> State.update_player(p, &%{&1 | known_top: max(&1.known_top - seen, 0)})
       |> State.event({:cascade, p, length(passed)})
 
     case found do
@@ -6285,7 +6284,6 @@ defmodule Doppelgang.Resolution do
     s =
       %{s | rng: rng}
       |> to_bottom(p, rest)
-      |> State.update_player(p, &%{&1 | known_top: max(&1.known_top - length(top), 0)})
       |> State.event({:ripple, p, length(top)})
 
     case match do
@@ -6738,7 +6736,6 @@ defmodule Doppelgang.Resolution do
       |> State.event({:exile_top, p, exiled.card.name})
       |> State.event({:exiled_card, p, exiled.id})
     end)
-    |> forget_top(p, length(others) + 1)
   end
 
   # Everything but the cards `ids` of `p`'s library and graveyard exiled, and those on top of
@@ -6953,13 +6950,12 @@ defmodule Doppelgang.Resolution do
     State.update_player(s, p, fn player ->
       {back, library} = Enum.split_with(player.library, &(&1.id in order))
       by_id = Map.new(back, &{&1.id, &1})
-      %{player | library: library ++ Enum.map(order, &by_id[&1])}
+      # Those known on top aren't there any more.
+      gone = player.library |> Enum.take(player.known_top) |> Enum.count(&(&1.id in order))
+      library = library ++ Enum.map(order, &by_id[&1])
+      %{player | library: library, known_top: player.known_top - gone}
     end)
   end
-
-  # Cards known on top of the library that aren't there any more.
-  defp forget_top(s, p, n),
-    do: State.update_player(s, p, &%{&1 | known_top: max(&1.known_top - n, 0)})
 
   # The orders of cards in `p`'s library that differ by name (copies of a card are
   # interchangeable), as lists of ids.
@@ -7442,7 +7438,9 @@ defmodule Doppelgang.Resolution do
   defp put_on_top(s, p, id) do
     State.update_player(s, p, fn player ->
       {card, others} = Enum.split_with(player.library, &(&1.id == id))
-      %{player | library: card ++ others, known_top: player.known_top + 1}
+      known? = Enum.any?(Enum.take(player.library, player.known_top), &(&1.id == id))
+      known = if known?, do: player.known_top, else: player.known_top + 1
+      %{player | library: card ++ others, known_top: known}
     end)
   end
 

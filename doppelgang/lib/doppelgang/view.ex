@@ -13,7 +13,18 @@ defmodule Doppelgang.View do
   records that a player drew, never what.
   """
 
-  alias Doppelgang.State
+  alias Doppelgang.{Card, State}
+
+  # 406.3: a card exiled face down that `p` may not look at.
+  defp exiled(cards, p) do
+    Enum.map(cards, fn
+      %{seers: seers} = o when seers != nil ->
+        if p in seers, do: o, else: %{o | card: Card.unknown()}
+
+      o ->
+        o
+    end)
+  end
 
   # 708.5: only its controller may look at a face-down permanent.
   defp seen(battlefield, p) do
@@ -77,6 +88,7 @@ defmodule Doppelgang.View do
       exiled_by: s.exiled_by,
       # What effects showed this player alone of hidden zones.
       seen: Map.get(s.seen, p, []),
+      hiding: s.hiding,
       moment: s.moment,
       last_known: s.last_known,
       activated: s.activated,
@@ -90,7 +102,7 @@ defmodule Doppelgang.View do
              library: length(player.library),
              hand: length(player.hand),
              graveyard: player.graveyard,
-             exile: player.exile,
+             exile: exiled(player.exile, p),
              mana: player.mana,
              lands_played: player.lands_played,
              mulligans: player.mulligans,

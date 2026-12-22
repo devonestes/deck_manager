@@ -1138,6 +1138,9 @@ defmodule Doppelgang.Card do
   def face_down(%__MODULE__{} = card),
     do: %{token("Face-down creature") | original: card, face_down: true}
 
+  @doc "406.3: what a player sees of a card exiled face down that they may not look at."
+  def unknown, do: %__MODULE__{name: "Face-down card", face_down: true}
+
   @doc """
   702.151b: an Equipment with reconfigure isn't a creature while it's
   attached to a creature; `reconfigured` marks it. Unattached, it's a

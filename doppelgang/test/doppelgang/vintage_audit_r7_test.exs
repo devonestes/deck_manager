@@ -26,6 +26,34 @@ defmodule Doppelgang.VintageAuditR7Test do
     assert %{W: 1} = State.player(s, first).mana
   end
 
+  test "704.5b: a player who couldn't lose doesn't lose later for having drawn from nothing" do
+    {s, first, second} = start()
+    s = main(s)
+    {angel, s} = put(s, first, "Herald of Eternal Dawn")
+    s = State.update_player(s, first, &%{&1 | library: []})
+    {_, s} = put(s, first, "Island")
+    {brainstorm, s} = give(s, first, "Brainstorm")
+    s = s |> cast(brainstorm) |> settle()
+    assert s.result == nil
+    {_, s} = State.leave_battlefield(s, State.permanent(s, angel), :hand)
+    s = act!(s, :pass)
+    assert s.result == nil
+    assert State.player(s, second).life == 20
+  end
+
+  test "a card milled from the top is one fewer known there, and no other is shown for it" do
+    {s, first, _} = start()
+    s = main(s)
+    {grindstone, s} = put(s, first, "Grindstone")
+    s = lands(s, first, "Plains", 3)
+    {_, s} = in_zone(s, first, :library, "Island")
+    {_, s} = in_zone(s, first, :library, "Lightning Bolt")
+    s = State.update_player(s, first, &%{&1 | known_top: 3})
+    s = s |> activate(grindstone, 0, [{:player, first}]) |> settle()
+    assert "Lightning Bolt" in names(s, first, :graveyard)
+    assert State.player(s, first).known_top == 1
+  end
+
   test "205.1a: what's no longer a creature neither attacks nor blocks nor counts as one" do
     {s, first, second} = start()
     {bear, s} = put(s, first, "Grizzly Bears")
@@ -34,5 +62,73 @@ defmodule Doppelgang.VintageAuditR7Test do
     s = to_attacks(put(s, first, "Savannah Lions") |> elem(1))
     refute {:attack, bear} in options(s)
     assert Combat.planeswalkers(s, second) == []
+  end
+end
+
+defmodule Doppelgang.FaceDownExileTest do
+  @moduledoc "406.3: what's exiled face down is hidden from those who may not look at it."
+  use ExUnit.Case, async: true
+
+  import Doppelgang.Scenario, except: [resolve: 1]
+  import Doppelgang.VintageW3Case
+
+  alias Doppelgang.{Determinize, State, View}
+
+  defp exiled(s, viewer, owner),
+    do: for(o <- View.for_player(s, viewer).players[owner].exile, do: o.card.name)
+
+  defp told?(s, name),
+    do: Enum.any?(s.events, &(name in Tuple.to_list(&1)))
+
+  test "Memory Jar: each player knows only their own hand" do
+    {s, first, second} = start()
+    s = main(s)
+    {_, s} = give(s, first, "Lightning Bolt")
+    {_, s} = give(s, second, "Counterspell")
+    {jar, s} = put(s, first, "Memory Jar")
+    s = s |> activate(jar, 0) |> settle()
+    assert "Lightning Bolt" in exiled(s, first, first)
+    assert "Counterspell" in exiled(s, second, second)
+    assert Enum.uniq(exiled(s, second, first)) == ["Face-down card"]
+    assert Enum.uniq(exiled(s, first, second)) == ["Face-down card"]
+    refute told?(s, "Lightning Bolt") or told?(s, "Counterspell")
+
+    s = s |> end_step()
+    assert "Lightning Bolt" in names(s, first, :hand)
+  end
+
+  test "Hideaway: only who looked knows the card, and playing it shows it" do
+    {s, first, second} = start()
+    s = main(s)
+    {_, s} = in_zone(s, first, :library, "Lightning Bolt")
+    {_, s} = give(s, first, "Shelldock Isle")
+    isle = hd(State.hand(s, first)).id
+    s = act!(s, {:play_land, isle})
+
+    bolt = hd(State.player(s, first).library).id
+    s = settle(s, answers(%{dig: {:take, [bolt]}}))
+    assert exiled(s, first, first) == ["Lightning Bolt"]
+    assert exiled(s, second, first) == ["Face-down card"]
+    refute told?(s, "Lightning Bolt")
+  end
+
+  test "a card foretold is face down; the player it's hidden from can still guess a game" do
+    {s, first, second} = start()
+    s = main(s)
+    {id, s} = give(s, first, "Delayed Blast Fireball")
+    s = s |> lands(first, "Mountain", 2) |> act!({:foretell, id}) |> pay()
+    assert exiled(s, second, first) == ["Face-down card"]
+    refute told?(s, "Delayed Blast Fireball")
+
+    decks = %{
+      first =>
+        ["Delayed Blast Fireball" | List.duplicate("Plains", 60)] ++ ["Mountain", "Mountain"],
+      second => List.duplicate("Plains", 60)
+    }
+
+    view = View.for_player(s, second)
+    {guess, _} = Determinize.sample(view, decks, :rand.seed_s(:exsss, 1))
+    assert [%{card: %{name: name}}] = State.player(guess, first).exile
+    assert name in ["Plains", "Delayed Blast Fireball"]
   end
 end

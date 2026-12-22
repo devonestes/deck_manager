@@ -80,7 +80,8 @@ defmodule Doppelgang.Audit.Play do
           {:ok, next} ->
             faults = Audit.check(start, s, next)
             acc = Enum.reduce(faults, acc, &fault(&2, &1, s, action))
-            acc = s |> ablate(action, acc) |> followed(s, action)
+            acc = if :rand.uniform(3) == 1 or acts?(action), do: ablate(s, action, acc), else: acc
+            acc = followed(acc, s, action)
             acc = %{acc | actions: acc.actions + 1}
             play(next, start, acc, rich?)
 
@@ -89,6 +90,11 @@ defmodule Doppelgang.Audit.Play do
         end
     end
   end
+
+  # Casting, activating and passing on are where a part is used; choices less often.
+  defp acts?(:pass), do: false
+  defp acts?(action) when is_tuple(action), do: elem(action, 0) in [:cast, :cast_with, :activate]
+  defp acts?(_action), do: false
 
   defp act(s, action) do
     {:ok, _} = Doppelgang.act(s, action)
@@ -185,11 +191,12 @@ defmodule Doppelgang.Audit.Play do
           uniq: true,
           do: o.card.name
 
-    names
-    |> Enum.take_random(4)
-    |> Enum.reduce(acc, fn name, acc ->
+    names = Enum.take_random(names, 4)
+    as_it_is = names != [] && Coverage.as_it_is(s, action)
+
+    Enum.reduce(names, acc, fn name, acc ->
       {used, unused} =
-        Enum.split_with(acc.unused[name], &Coverage.made_a_difference?(s, &1, action))
+        Enum.split_with(acc.unused[name], &Coverage.made_a_difference?(s, &1, action, as_it_is))
 
       left =
         if unused == [],

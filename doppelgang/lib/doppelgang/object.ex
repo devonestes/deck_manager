@@ -141,6 +141,8 @@ defmodule Doppelgang.Object do
     # 614.1a: a spell that's exiled if it would be put into a graveyard ("if a spell cast this
     # way would be put into your graveyard, exile it instead").
     then_exile: false,
+    # 406.3: the players who may look at a card exiled face down; nil for one everybody sees.
+    seers: nil,
     # "You may play one of those cards": the cards of one such permission share this; once
     # one is played with it, the others' end (`State.permission_used/2`).
     one_of: nil,

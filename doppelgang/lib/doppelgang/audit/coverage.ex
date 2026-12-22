@@ -12,7 +12,7 @@ defmodule Doppelgang.Audit.Coverage do
   traced, `trace/1`).
   """
 
-  alias Doppelgang.{Card, Characteristics, Object, State}
+  alias Doppelgang.{Card, Characteristics, Object, Player, State}
 
   # What a card is rather than what it does, and what only links it to another card.
   @plain [:name, :text, :supertypes, :types, :subtypes, :mana_cost, :power, :toughness] ++
@@ -98,16 +98,20 @@ defmodule Doppelgang.Audit.Coverage do
   Whether the game differs without `part`: in what `action` does, or in what may be done (for a
   part that isn't itself something to do).
   """
-  def made_a_difference?(%State{} = s, {:field, name, field, i} = part, action) do
+  def made_a_difference?(%State{} = s, {:field, name, field, i} = part, action, as_it_is) do
     if other_ability?(s, name, field, i, action) do
       false
     else
       bare = without(s, part)
+      {options, seen, outcome} = as_it_is
 
-      (field not in @offers and (options(bare) != options(s) or look(bare) != look(s))) or
-        outcome(bare, action) != outcome(s, action)
+      (field not in @offers and (options(bare) != options or seen(bare) != seen)) or
+        outcome(bare, action) != outcome
     end
   end
+
+  @doc "What `made_a_difference?/4` compares with: what's offered and seen, and where `action` leads."
+  def as_it_is(%State{} = s, action), do: {options(s), seen(s), outcome(s, action)}
 
   # Another ability of the card is activated, and taking this one off would move its index.
   defp other_ability?(s, name, field, i, action)
@@ -187,10 +191,10 @@ defmodule Doppelgang.Audit.Coverage do
 
   # Where it leads, but for what is still to be done and the count of moments.
   defp result(s, action) do
-    with {:ok, s} <- act(s, action), do: result(s)
+    with {:ok, next} <- act(s, action), do: settled(next, s)
   end
 
-  defp result(s) do
+  defp settled(s, before) do
     pending =
       with {:resolving, id, choice, _rest} <- s.pending do
         {:resolving, id, elem(choice, 0)}
@@ -199,12 +203,16 @@ defmodule Doppelgang.Audit.Coverage do
     stack =
       for o <- s.stack, do: %{o | ability: o.ability && Map.drop(o.ability, [:effects, :modes])}
 
-    look(%{s | pending: pending, stack: stack, moment: 0, activated: []})
+    look(%{s | pending: pending, stack: stack, moment: 0, activated: []}, before)
   end
 
-  defp options(s), do: with(%{options: options} <- Doppelgang.decision(s), do: options)
+  defp options(s) do
+    with %{options: options} <- Doppelgang.decision(s), do: options
+  rescue
+    _ -> :impossible
+  end
 
-  defp outcome(s, action), do: with({:ok, s} <- act(s, action), do: look(s))
+  defp outcome(s, action), do: with({:ok, next} <- act(s, action), do: look(next, s))
 
   # Without a part, the action may not be there, or make no sense: that's a difference.
   defp act(s, action) do
@@ -213,24 +221,55 @@ defmodule Doppelgang.Audit.Coverage do
     _ -> :impossible
   end
 
-  # The state with cards only named, and what the permanents are now.
-  defp look(s) do
-    s = s |> Map.from_struct() |> Map.drop([:statics, :layered, :paint, :loop_log, :rng])
+  # The state after an action from `before`, with cards only named and only the new events, and
+  # what the permanents are now.
+  defp look(s, before) do
+    new = Enum.take(s.events, s.event_count - before.event_count)
 
-    seen =
-      for o <- s.battlefield do
-        full = Map.merge(s, %{layered: true, statics: nil})
-        full = %{full | statics: Characteristics.static_sources(s.battlefield)}
+    s =
+      s
+      |> Map.from_struct()
+      |> Map.drop([:statics, :layered, :paint, :loop_log, :rng, :events])
 
-        {o.id, Characteristics.power_toughness(full, o),
-         Enum.sort(Characteristics.keywords(full, o)), Characteristics.types(full, o),
-         Characteristics.colours(full, o)}
-      end
+    {plain(s), plain(new), seen(s)}
+  end
 
-    {plain(s), seen}
+  defp seen(s) do
+    full = %{
+      effects: s.effects,
+      battlefield: s.battlefield,
+      players: s.players,
+      order: s.order,
+      active: s.active,
+      turn: s.turn,
+      step: s.step,
+      attackers: s.attackers,
+      blocks: s.blocks,
+      monarch: s.monarch,
+      stack: s.stack,
+      exiled_by: s.exiled_by,
+      last_known: s.last_known,
+      event_count: s.event_count,
+      events: Map.get(s, :events, []),
+      layered: true,
+      statics: Characteristics.static_sources(s.battlefield)
+    }
+
+    for o <- s.battlefield do
+      {o.id, Characteristics.power_toughness(full, o),
+       Enum.sort(Characteristics.keywords(full, o)), Characteristics.types(full, o),
+       Characteristics.colours(full, o)}
+    end
+  rescue
+    _ -> :impossible
   end
 
   defp plain(%Card{name: name}), do: name
+  defp plain(%Object{card: card} = o), do: %{o | card: card.name}
+
+  defp plain(%Player{library: library} = player),
+    do: player |> Map.from_struct() |> Map.put(:library, Enum.map(library, & &1.id)) |> plain()
+
   defp plain(%MapSet{} = set), do: set
   defp plain(%_{} = struct), do: struct |> Map.from_struct() |> plain()
   defp plain(%{} = map), do: Map.new(map, fn {k, v} -> {k, plain(v)} end)

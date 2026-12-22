@@ -1056,6 +1056,9 @@ defmodule Doppelgang.Casting do
             )
         end
 
+      # 702.143a, 406.3: foretold, it's exiled face down.
+      s = if action == :foretell, do: State.face_down(s, card.id, [p]), else: s
+
       s
       |> State.event({action, p, card.id})
       |> Map.put(:passed, MapSet.new())
