@@ -109,6 +109,9 @@ defmodule DoppelgangWeb.Labels do
       :order_top ->
         "Put the cards back on top of your library in any order"
 
+      :choose_to_cast ->
+        "Which spell do you cast, and how?"
+
       :cast_among ->
         "Cast one of them without paying its mana cost?"
 
@@ -292,6 +295,9 @@ defmodule DoppelgangWeb.Labels do
       {:discard, id} ->
         {"Discard #{n.(id)}", id}
 
+      {:choose, id} when d.kind in [:cast_among, :choose_to_cast] ->
+        {"Cast #{n.(id)}", id}
+
       {:choose, id} when is_integer(id) ->
         {"Choose #{n.(id)}", id}
 
@@ -372,9 +378,6 @@ defmodule DoppelgangWeb.Labels do
 
       {:give, id} ->
         {"Give them #{n.(id)}", id}
-
-      {:choose, id} when d.kind == :cast_among ->
-        {"Cast #{n.(id)}", id}
 
       {:bottom_order, ids} ->
         {"Bottom, top to bottom: " <> Enum.map_join(ids, ", ", n), nil}

@@ -25,6 +25,26 @@ defmodule DoppelgangWeb.LabelsTest do
     assert Labels.prompt(legend, s) =~ "legend rule"
   end
 
+  test "a card cast another way says which, and whether it costs nothing" do
+    s = Doppelgang.new([List.duplicate("Plains", 60), List.duplicate("Plains", 60)], seed: 1)
+    {giant, s} = put(s, 0, "Bonecrusher Giant")
+
+    d = %Doppelgang.Decision{
+      player: 0,
+      kind: :choose_to_cast,
+      options: [{:choose, giant}, {:cast_with, giant, {:free, :adventure}}]
+    }
+
+    assert Labels.prompt(d, s) =~ "cast"
+    assert {"Cast Bonecrusher Giant", ^giant} = Labels.option({:choose, giant}, d, s)
+
+    assert {"Cast Bonecrusher Giant (Adventure, without paying its mana cost)", ^giant} =
+             Labels.option({:cast_with, giant, {:free, :adventure}}, d, s)
+
+    assert {"Cast Bonecrusher Giant (Adventure)", ^giant} =
+             Labels.option({:cast_with, giant, {:permitted, :adventure}}, d, s)
+  end
+
   test "a repeating loop offers how many more times" do
     s = Doppelgang.new([List.duplicate("Plains", 60), List.duplicate("Plains", 60)], seed: 1)
 
