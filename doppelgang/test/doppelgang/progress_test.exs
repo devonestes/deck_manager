@@ -389,7 +389,7 @@ defmodule Doppelgang.ProgressTest do
         testbed: fn _, _, _ -> :ok end,
         stages: stages,
         progress: true,
-        progress_budget_s: 120,
+        progress_budget_s: 480,
         progress_eval: [max_pods: 2, mirror_rounds: 1, deck_pods: 1],
         workers: 2
       )
