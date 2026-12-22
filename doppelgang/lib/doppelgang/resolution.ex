@@ -4251,16 +4251,22 @@ defmodule Doppelgang.Resolution do
   # "Each opponent attacking that player does the same": the effect for each opponent of the
   # controller who is attacking the player the source Aura is attached to.
   defp apply_effect(s, {:as_each, :attackers_of_enchanted, effect}, spell, nil) do
-    host =
-      with %{attached_to: {:player, host}} <- State.permanent(s, spell.ability.source),
-           do: host
+    # 608.2h: gone, the Aura is attached as it last was.
+    source = spell.ability.source
+    aura = State.permanent(s, source) || get_in(s.last_known, [source, :object])
+    host = with %{attached_to: {:player, host}} <- aura, do: host
+
+    # A player who controls a creature attacking that player, not a planeswalker of theirs.
+    attacks? = fn id ->
+      not is_map_key(s.attack_targets, id) and State.permanent(s, id) != nil
+    end
 
     attacking =
       for q <- s.order,
           q != spell.controller,
           q == s.active,
-          s.attackers != [],
           host in State.defenders(s, q),
+          Enum.any?(s.attackers, attacks?),
           do: q
 
     Enum.reduce(attacking, s, &apply_effect(&2, effect, spell, {:player, &1}))
