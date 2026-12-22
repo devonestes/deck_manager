@@ -100,6 +100,21 @@ defmodule DoppelgangWeb.Labels do
       :top_or_bottom ->
         "Put #{name(objects(state), ctx.permanent)} on the top or the bottom of your library?"
 
+      :order_top ->
+        "Put the cards back on top of your library in any order"
+
+      :cast_among ->
+        "Cast one of them without paying its mana cost?"
+
+      :permanent_piles ->
+        "Two piles: choose what goes in the first (the rest is the second)"
+
+      :sacrifice_pile ->
+        "Which pile do you sacrifice?"
+
+      :give_card ->
+        "Which card goes to your opponent's hand?"
+
       :mutate ->
         o = objects(state)
         "Mutate #{name(o, ctx.spell)} over or under #{name(o, ctx.permanent)}?"
@@ -319,6 +334,30 @@ defmodule DoppelgangWeb.Labels do
       {:untap, ids} ->
         {"Untap " <> Enum.map_join(ids, ", ", n), nil}
 
+      {:top_order, ids} ->
+        {"On top, the first drawn first: " <> Enum.map_join(ids, ", ", n), nil}
+
+      {:from_top, 2} ->
+        {"Second from the top", nil}
+
+      {:from_top, k} ->
+        {"Number #{k} from the top", nil}
+
+      {:pile, id} when d.kind == :permanent_piles ->
+        {"#{n.(id)} in the first pile", id}
+
+      pile when d.kind == :sacrifice_pile ->
+        ids = if pile == :first, do: d.context.first, else: d.context.second
+
+        {"Sacrifice " <> if(ids == [], do: "the empty pile", else: Enum.map_join(ids, ", ", n)),
+         nil}
+
+      {:give, id} ->
+        {"Give them #{n.(id)}", id}
+
+      {:choose, id} when d.kind == :cast_among ->
+        {"Cast #{n.(id)}", id}
+
       {:bottom_order, ids} ->
         {"Bottom, top to bottom: " <> Enum.map_join(ids, ", ", n), nil}
 
@@ -384,15 +423,38 @@ defmodule DoppelgangWeb.Labels do
 
   defp bot_action(%{action: action, decision: d, state: s}) do
     case action do
-      a when a in [:pass, :done] -> nil
-      {:target, {:player, @me}} -> "targeting you"
-      {:target, {:player, _}} -> "targeting itself"
-      {:target, {_, id}} -> "targeting #{any_name(s, id)}"
-      {:scry, top, bottom} -> "Scried: #{length(top)} on top, #{length(bottom)} on the bottom"
-      {:surveil, top, []} -> "Surveilled: #{length(top)} on top"
-      {:surveil, top, gone} -> "Surveilled: #{length(top)} on top, " <> gone_names(s, gone)
-      _ when d.kind in @hidden -> "chose a card"
-      _ -> d |> then(&option(action, %{&1 | player: nil}, s, everything(s))) |> elem(0)
+      a when a in [:pass, :done] ->
+        nil
+
+      {:target, {:player, @me}} ->
+        "targeting you"
+
+      {:target, {:player, _}} ->
+        "targeting itself"
+
+      {:target, {_, id}} ->
+        "targeting #{any_name(s, id)}"
+
+      {:scry, top, bottom} ->
+        "Scried: #{length(top)} on top, #{length(bottom)} on the bottom"
+
+      {:surveil, top, []} ->
+        "Surveilled: #{length(top)} on top"
+
+      {:surveil, top, gone} ->
+        "Surveilled: #{length(top)} on top, " <> gone_names(s, gone)
+
+      _ when d.kind in @hidden ->
+        "chose a card"
+
+      # A card of its hand, not shown until everyone has chosen (101.4).
+      _
+      when is_tuple(s.pending) and elem(s.pending, 0) == :resolving and
+             elem(elem(s.pending, 2), 0) == :each_card ->
+        "chose a card"
+
+      _ ->
+        d |> then(&option(action, %{&1 | player: nil}, s, everything(s))) |> elem(0)
     end
   end
 

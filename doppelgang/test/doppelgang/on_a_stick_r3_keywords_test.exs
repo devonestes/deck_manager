@@ -225,7 +225,9 @@ defmodule Doppelgang.OnAStickR3KeywordsTest do
     end
   end
 
-  defp named(s, name), do: Enum.filter(s.battlefield, &(&1.card.name == name))
+  # (A token is known by its size and colour too where another token has its name.)
+  defp named(s, name),
+    do: Enum.filter(s.battlefield, &(&1.card.name =~ ~r/^#{name}( \d+\/\d+.*)?$/))
 
   describe "afterlife (702.135a)" do
     test "a 1/1 flying Spirit when it's put into a graveyard from the battlefield" do
