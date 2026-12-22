@@ -82,6 +82,8 @@ defmodule Doppelgang.View do
              drew_from_empty: player.drew_from_empty,
              lost: player.lost,
              energy: player.energy,
+             experience: player.experience,
+             has: player.has,
              speed: player.speed,
              speed_turn: player.speed_turn,
              ring: player.ring,

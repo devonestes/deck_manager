@@ -8,7 +8,7 @@ defmodule Doppelgang.Oracle.Object do
       object     := one ["or" adjective* noun-list qualifier+]   (one with a qualifier)
                   | one ["or" adjective+ noun-list]   (one with an adjective)
       one        := determiner ["other"] adjective* noun-list qualifier*
-                  | "any target" | "your Ring-bearer"
+                  | "any target" | "any other target" (than ~) | "your Ring-bearer"
       determiner := ["each of"] count ["other"] "target" | "another target"
                   | "one other target"
                   | "each" | "all" | "a" | "an" | "any" | "another" | "one or more" | count
@@ -155,6 +155,12 @@ defmodule Doppelgang.Oracle.Object do
 
   # "Another target", "each of up to two other targets": any target (115.4) besides the
   # ones chosen before it (115.3).
+  # "Any other target": any target but the ability's source.
+  defp untyped_targets([{:word, "any"}, {:word, "other"}, {:word, "target"} | rest]) do
+    object = %__MODULE__{determiner: :any_target, count: {1, 1}, qualifiers: [:not_source]}
+    {:ok, object, rest}
+  end
+
   defp untyped_targets([{:word, "another"}, {:word, "target"} | rest]),
     do: {:ok, %__MODULE__{determiner: :any_target, count: {1, 1}, other: true}, rest}
 
@@ -183,6 +189,11 @@ defmodule Doppelgang.Oracle.Object do
 
       {:ok, %{determiner: nil, adjectives: [_ | _], qualifiers: []} = other, rest}
       when object.adjectives != [] ->
+        {:ok, %{object | alternatives: [other]}, rest}
+
+      # "Another creature or an artifact": the source may be the artifact.
+      {:ok, %{determiner: :a, other: false} = other, rest}
+      when object.determiner == :a and object.other ->
         {:ok, %{object | alternatives: [other]}, rest}
 
       _ ->
@@ -247,6 +258,10 @@ defmodule Doppelgang.Oracle.Object do
   """
   @spec requirement(t()) :: {:ok, term()} | :error
   def requirement(%__MODULE__{determiner: :any_target, other: true}), do: {:ok, {:other, :any}}
+
+  def requirement(%__MODULE__{determiner: :any_target, qualifiers: [:not_source]}),
+    do: {:ok, {:not_source, :any}}
+
   def requirement(%__MODULE__{determiner: :any_target}), do: {:ok, :any}
 
   def requirement(%__MODULE__{alternatives: [_ | _] = others} = object) do

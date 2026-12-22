@@ -740,12 +740,27 @@ defmodule Doppelgang.Oracle.Effect do
   end
 
   # 702.16: protection from a quality chosen as it resolves.
+  # 702.16j: "gains protection from everything".
+  defp predicate(subject, [
+         {:word, gain},
+         {:word, "protection"},
+         {:word, "from"},
+         {:word, "everything"} | rest
+       ])
+       when gain in ["gain", "gains"] do
+    effect = %__MODULE__{verb: :gain, subject: subject, keywords: [{:protection, :everything}]}
+    until_end_of_turn(effect, rest)
+  end
+
   defp predicate(subject, [{:word, gain}, {:word, "protection"}, {:word, "from"} | rest])
        when gain in ["gain", "gains"] do
     {choices, rest} =
       case rest do
         [{:plural, {:type, :artifact}}, {:word, "or"}, {:word, "from"} | rest] ->
           {[:artifacts], rest}
+
+        [{:word, "colorless"}, {:word, "or"}, {:word, "from"} | rest] ->
+          {[:colourless], rest}
 
         rest ->
           {[], rest}
@@ -1334,6 +1349,10 @@ defmodule Doppelgang.Oracle.Effect do
   defp token_with([{:word, "with"}, :open_ability, {:number, i}, :close_ability | rest]),
     do: {:ok, [], i, rest}
 
+  # 702.108a: the oracle gives the token prowess's ability too.
+  defp token_with([{:word, "with"}, {:word, "prowess"} | rest]),
+    do: {:ok, [:prowess], nil, rest}
+
   defp token_with([{:word, "with"} | rest]) do
     with {:ok, keywords, rest} <- keywords(rest, []) do
       case rest do
@@ -1395,6 +1414,10 @@ defmodule Doppelgang.Oracle.Effect do
 
   defp recipient([{:word, "that"}, {:noun, :player} | rest]),
     do: {:ok, {:ref, :that_player}, rest}
+
+  # 506.2: with two players, each opponent.
+  defp recipient([{:word, "defending"}, {:noun, :player} | rest]),
+    do: {:ok, %Object{determiner: :each, nouns: [[{:noun, :opponent}]]}, rest}
 
   # The player whose spell the event was about ("whenever ~ becomes the target of a spell"),
   # or whose source dealt the damage ("that source's controller").

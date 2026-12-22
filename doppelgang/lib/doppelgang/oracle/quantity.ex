@@ -68,7 +68,9 @@ defmodule Doppelgang.Oracle.Quantity do
       type with it
     * `{:greatest_power, requirement}`: the greatest power among the permanents you control
       that meet a `Doppelgang.Target` requirement (0 for none)
-    * `:cost_sacrificed_power`: the power the creature sacrificed to cast the spell had
+    * `:cost_sacrificed_power`: the power the creature sacrificed to cast the spell had;
+      `:cost_sacrificed_mana_value`: the mana value of the permanent sacrificed as a cost
+    * `:experience`: the experience counters you have
     * `{:happened_count, events}`: how many times one of these events (`when:` terms of
       `Doppelgang.Triggers`) happened this turn
     * `:attacked_with`: creatures you attacked with this turn
@@ -132,6 +134,17 @@ defmodule Doppelgang.Oracle.Quantity do
 
   def parse([{:word, "that"}, {:word, "creature's"}, {:word, "power"} | rest]),
     do: {:ok, :sacrificed_power, rest}
+
+  # What was sacrificed as a cost of the spell or ability.
+  def parse([
+        {:word, "the"},
+        {:word, "sacrificed"},
+        {:word, whose},
+        {:word, "mana"},
+        {:word, "value"} | rest
+      ])
+      when whose in ["permanent's", "creature's", "artifact's"],
+      do: {:ok, :cost_sacrificed_mana_value, rest}
 
   # The creature sacrificed as an additional cost to cast the spell.
   def parse([
@@ -361,6 +374,27 @@ defmodule Doppelgang.Oracle.Quantity do
          do: {:ok, {:different_mana_values, requirement}, rest},
          else: (_ -> :error)
   end
+
+  # "The number of creatures exiled this way": by the spell or ability itself.
+  def count([
+        {:plural, {:type, :creature}},
+        {:word, "exiled"},
+        {:word, "this"},
+        {:word, "way"} | rest
+      ]) do
+    {:ok, events} = Trigger.read("a creature is exiled from the battlefield")
+    {:ok, {:this_way, events}, rest}
+  end
+
+  # 122.1: "experience counter you have".
+  def count([
+        {:word, "experience"},
+        {:word, counter},
+        {:word, "you"},
+        {:word, "have"} | rest
+      ])
+      when counter in ["counter", "counters"],
+      do: {:ok, :experience, rest}
 
   # "The number of creatures that died this turn": how many times the event happened.
   def count([

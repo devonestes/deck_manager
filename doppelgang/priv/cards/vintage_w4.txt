@@ -151,3 +151,167 @@ Avatar of Burgeoning Echoes {G}{U}
 Creature — Avatar 2/3
 Landfall — Whenever a land you control enters, empower Jace 2. (Put two loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
 Planeswalkers you control have "[−10]: Put a +1/+1 counter on target creature for each land you control."
+
+Adeline, Resplendent Cathar {1}{W}{W}
+Legendary Creature — Human Knight */4
+Vigilance
+Adeline's power is equal to the number of creatures you control.
+Whenever you attack, for each opponent, create a 1/1 white Human creature token that's tapped and attacking that player or a planeswalker they control.
+
+Noble Hierarch {G}
+Creature — Human Druid 0/1
+Exalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)
+{T}: Add {G}, {W}, or {U}.
+
+Ignoble Hierarch {G}
+Creature — Goblin Shaman 0/1
+Exalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)
+{T}: Add {B}, {R}, or {G}.
+
+Guardian Scalelord {4}{W}
+Creature — Dragon 3/4
+Backup 1 (When this creature enters, put a +1/+1 counter on target creature. If that's another creature, it gains the following abilities until end of turn.)
+Flying
+Whenever this creature attacks, return target nonland permanent card with mana value X or less from your graveyard to the battlefield, where X is this creature's power.
+
+Death-Greeter's Champion {2}{R}
+Creature — Human Warrior 2/1
+Dash {3}{R} (You may cast this spell for its dash cost. If you do, it gains haste, and it's returned from the battlefield to its owner's hand at the beginning of the next end step.)
+Backup 1 (When this creature enters, put a +1/+1 counter on target creature. If that's another creature, it gains the following ability until end of turn.)
+Double strike
+
+Alpha Deathclaw {4}{B}{G}
+Creature — Lizard Mutant 6/6
+Menace, trample
+When this creature enters or becomes monstrous, destroy target permanent.
+{5}{B}{G}: Monstrosity 4. (If this creature isn't monstrous, put four +1/+1 counters on it and it becomes monstrous.)
+
+Broadside Bombardiers {2}{R}
+Creature — Goblin Pirate 2/2
+Menace, haste
+Boast — Sacrifice another creature or artifact: This creature deals damage equal to 2 plus the sacrificed permanent's mana value to any target. (Activate only if this creature attacked this turn and only once each turn.)
+
+Soul-Scar Mage {R}
+Creature — Human Wizard 1/2
+Prowess
+If a source you control would deal noncombat damage to a creature an opponent controls, put that many -1/-1 counters on that creature instead.
+
+Questing Beast {2}{G}{G}
+Legendary Creature — Beast 4/4
+Vigilance, deathtouch, haste
+Questing Beast can't be blocked by creatures with power 2 or less.
+Combat damage that would be dealt by creatures you control can't be prevented.
+Whenever Questing Beast deals combat damage to an opponent, it deals that much damage to target planeswalker that player controls.
+
+Screaming Nemesis {2}{R}
+Creature — Spirit 3/3
+Haste
+Whenever this creature is dealt damage, it deals that much damage to any other target. If a player is dealt damage this way, they can't gain life for the rest of the game.
+
+Giver of Runes {W}
+Creature — Kor Cleric 1/2
+{T}: Another target creature you control gains protection from colorless or from the color of your choice until end of turn.
+
+The One Ring {4}
+Legendary Artifact
+Indestructible
+When The One Ring enters, if you cast it, you gain protection from everything until your next turn.
+At the beginning of your upkeep, you lose 1 life for each burden counter on The One Ring.
+{T}: Put a burden counter on The One Ring, then draw a card for each burden counter on The One Ring.
+
+Glimmer Lens {1}{W}
+Artifact — Equipment
+For Mirrodin! (When this Equipment enters, create a 2/2 red Rebel creature token, then attach this to it.)
+Whenever equipped creature and at least one other creature attack, draw a card.
+Equip {1}{W}
+
+Gut, True Soul Zealot {2}{R}
+Legendary Creature — Goblin Shaman 2/2
+Whenever you attack, you may sacrifice another creature or an artifact. If you do, create a 4/1 black Skeleton creature token with menace that's tapped and attacking. (It can't be blocked except by two or more creatures.)
+Choose a Background (You can have a Background as a second commander.)
+
+Otharri, Suns' Glory {3}{R}{W}
+Legendary Creature — Phoenix 3/3
+Flying, lifelink, haste
+Whenever Otharri attacks, you get an experience counter. Then create a 2/2 red Rebel creature token that's tapped and attacking for each experience counter you have.
+{2}{R}{W}, Tap an untapped Rebel you control: Return this card from your graveyard to the battlefield tapped.
+
+Okoye, Mighty and Adored {2}{G}{W}
+Legendary Creature — Human Warrior Hero 3/3
+When Okoye enters, you become the monarch.
+At the beginning of combat on your turn, put a +1/+1 counter on target creature. Whenever that creature attacks the monarch this turn, it gains double strike and trample until end of turn.
+
+Forth Eorlingas! {X}{R}{W}
+Sorcery
+Create X 2/2 red Human Knight creature tokens with trample and haste.
+Whenever one or more creatures you control deal combat damage to one or more players this turn, you become the monarch.
+
+Ursine Monstrosity {2}{G}
+Creature — Bear Mutant 3/3
+Trample
+At the beginning of combat on your turn, mill a card and choose an opponent at random. This creature attacks that player this combat if able. Until end of turn, this creature gains indestructible and gets +1/+1 for each card type among cards in your graveyard.
+
+Ginger, Queen of Sweets {6}
+Legendary Artifact Creature — Food Noble 6/4
+When Ginger enters, you become the monarch.
+{2}, {T}, Sacrifice Ginger: You gain 6 life.
+At the beginning of each upkeep, if you're the monarch, create a Gingerbrute token. (It's a {1} 1/1 Food Golem artifact creature with haste, "{1}: This token can't be blocked this turn except by creatures with haste," and "{2}, {T}, Sacrifice this token: You gain 3 life.")
+
+Generous Plunderer {1}{R}
+Creature — Human Rogue 2/2
+Menace
+At the beginning of your upkeep, you may create a Treasure token. When you do, target opponent creates a tapped Treasure token.
+Whenever this creature attacks, it deals damage to defending player equal to the number of artifacts they control.
+
+Staff of the Storyteller {1}{W}
+Artifact
+When this artifact enters, create a 1/1 white Spirit creature token with flying.
+Whenever you create one or more creature tokens, put a story counter on this artifact.
+{W}, {T}, Remove a story counter from this artifact: Draw a card.
+
+Nadu, Winged Wisdom {1}{G}{U}
+Legendary Creature — Bird Wizard 3/4
+Flying
+Creatures you control have "Whenever this creature becomes the target of a spell or ability, reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put it into your hand. This ability triggers only twice each turn."
+
+Stormchaser's Talent {U}
+Enchantment — Class
+(Gain the next level as a sorcery to add its ability.)
+When this Class enters, create a 1/1 blue and red Otter creature token with prowess.
+{3}{U}: Level 2
+When this Class becomes level 2, return target instant or sorcery card from your graveyard to your hand.
+{5}{U}: Level 3
+Whenever you cast an instant or sorcery spell, create a 1/1 blue and red Otter creature token with prowess.
+
+Baloth Prime {3}{G}
+Creature — Beast 10/10
+This creature enters tapped with six stun counters on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+Whenever you sacrifice a land, create a tapped 4/4 green Beast creature token and untap this creature.
+{4}, Sacrifice a land: You gain 2 life.
+
+Cori-Steel Cutter {1}{R}
+Artifact — Equipment
+Equipped creature gets +1/+1 and has trample and haste.
+Flurry — Whenever you cast your second spell each turn, create a 1/1 white Monk creature token with prowess. You may attach this Equipment to it. (Whenever you cast a noncreature spell, the token gets +1/+1 until end of turn.)
+Equip {1}{R}
+
+Kaldra Compleat {7}
+Legendary Artifact — Equipment
+Living weapon
+Indestructible
+Equipped creature gets +5/+5 and has first strike, trample, indestructible, haste, and "Whenever this creature deals combat damage to a creature, exile that creature."
+Equip {7}
+
+Shorikai, Genesis Engine {2}{W}{U}
+Legendary Artifact — Vehicle 8/8
+{1}, {T}: Draw two cards, then discard a card. Create a 1/1 colorless Pilot creature token with "This token crews Vehicles as though its power were 2 greater."
+Crew 8 (Tap any number of creatures you control with total power 8 or more: This Vehicle becomes an artifact creature until end of turn.)
+
+The Echoverse Fulcrum {2}
+Legendary Artifact
+When The Echoverse Fulcrum enters, draw a card, then discard a card.
+{5}, {T}, Exile The Echoverse Fulcrum: Destroy all creatures. Activate only as a sorcery.
+
+Sunfall {3}{W}{W}
+Sorcery
+Exile all creatures. Incubate X, where X is the number of creatures exiled this way. (Create an Incubator token with X +1/+1 counters on it and "{2}: Transform this token." It transforms into a 0/0 Phyrexian artifact creature.)

@@ -175,9 +175,12 @@ defmodule Doppelgang.Characteristics do
   """
   def keywords(game, %Object{card: card} = o) do
     effects = effects_on(game, o)
-    # 702.84a: an unearthed permanent has haste; 702.152a: so does a blitzed one.
+    # 702.84a: an unearthed permanent has haste; 702.152a, 702.109a: so does a blitzed or
+    # dashed one.
     printed =
-      if o.unearthed or o.cast_with == :blitz, do: [:haste | card.keywords], else: card.keywords
+      if o.unearthed or o.cast_with in [:blitz, :dash],
+        do: [:haste | card.keywords],
+        else: card.keywords
 
     # 122.1b: a keyword counter gives the permanent that keyword, from when it was put on
     # (as it entered, or `counters_at`).
@@ -453,6 +456,7 @@ defmodule Doppelgang.Characteristics do
   defp quality?({:colour, colour}, colours, _types), do: colour in colours
   defp quality?(:artifacts, _colours, types), do: :artifact in types
   defp quality?(:monocolored, colours, _types), do: length(colours) == 1
+  defp quality?(:colourless, colours, _types), do: colours == []
   # 702.16j: protection from everything.
   defp quality?(:everything, _colours, _types), do: true
   defp quality?({:type, type}, _colours, types), do: type in types
