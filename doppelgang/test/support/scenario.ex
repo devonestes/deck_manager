@@ -40,7 +40,11 @@ defmodule Doppelgang.Scenario do
   @doc "A permanent `p` has controlled since before this turn. Returns `{id, state}`."
   def put(s, p, name, attrs \\ []) do
     object =
-      struct!(Object, [id: s.next_id, card: Card.get(name), owner: p, controller: p] ++ attrs)
+      struct!(
+        Object,
+        [id: s.next_id, card: Card.on_battlefield(Card.get(name)), owner: p, controller: p] ++
+          attrs
+      )
 
     {object.id,
      %{Doppelgang.State.put_battlefield(s, s.battlefield ++ [object]) | next_id: s.next_id + 1}}

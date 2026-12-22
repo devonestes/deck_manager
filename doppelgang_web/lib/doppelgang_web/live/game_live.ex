@@ -165,6 +165,7 @@ defmodule DoppelgangWeb.GameLive do
             </div>
             <div :if={!@result && @decision && @decision.player == @me && !@game.paused}>
               <div class="prompt">{Labels.prompt(@decision, @state)}</div>
+              <div :if={seen = Labels.seen(@state)} class="seen">{seen}</div>
               <div :if={@revealed != []} class="stack">
                 <.card
                   :for={o <- @revealed}
@@ -412,7 +413,9 @@ defmodule DoppelgangWeb.GameLive do
     do:
       mana
       |> Enum.filter(fn {_, n} -> is_integer(n) and n > 0 end)
-      |> Enum.map_join("", fn {c, n} -> String.duplicate("{#{c}}", n) end)
+      |> Enum.map_join("", fn {c, n} ->
+        String.duplicate(DoppelgangWeb.Labels.pool_symbol(c), n)
+      end)
 
   defp pool(_), do: ""
 

@@ -94,11 +94,35 @@ defmodule DoppelgangWeb.Labels do
       :choose_modes ->
         "Choose modes"
 
+      :choose_attacked ->
+        "What does #{name(objects(state), ctx.attacker)} attack?"
+
       :pay_life_or_tap ->
         "#{name(objects(state), ctx.permanent)} is entering: pay life, or it enters tapped"
 
+      :reveal_miracle ->
+        "You drew a card with miracle: reveal it?"
+
       :top_or_bottom ->
         "Put #{name(objects(state), ctx.permanent)} on the top or the bottom of your library?"
+
+      :order_top ->
+        "Put the cards back on top of your library in any order"
+
+      :choose_to_cast ->
+        "Which spell do you cast, and how?"
+
+      :cast_among ->
+        "Cast one of them without paying its mana cost?"
+
+      :permanent_piles ->
+        "Two piles: choose what goes in the first (the rest is the second)"
+
+      :sacrifice_pile ->
+        "Which pile do you sacrifice?"
+
+      :give_card ->
+        "Which card goes to your opponent's hand?"
 
       :mutate ->
         o = objects(state)
@@ -198,6 +222,12 @@ defmodule DoppelgangWeb.Labels do
       {:pay_life, life} ->
         {"Pay #{life} life (it enters untapped)", nil}
 
+      :reveal ->
+        {"Reveal it (you may cast it for its miracle cost)", d.context.card}
+
+      :decline when d.kind == :reveal_miracle ->
+        {"Don't reveal it", nil}
+
       :decline when d.kind == :pay_life_or_tap ->
         {"Don't pay (it enters tapped)", nil}
 
@@ -245,7 +275,7 @@ defmodule DoppelgangWeb.Labels do
         {"Target #{n.(id)}", id}
 
       {:pay, colour} ->
-        {"Pay {#{colour}} from your mana pool", nil}
+        {"Pay #{pool_symbol(colour)} from your mana pool", nil}
 
       {:attack, id} ->
         {"Attack with #{n.(id)}", id}
@@ -264,6 +294,9 @@ defmodule DoppelgangWeb.Labels do
 
       {:discard, id} ->
         {"Discard #{n.(id)}", id}
+
+      {:choose, id} when d.kind in [:cast_among, :choose_to_cast] ->
+        {"Cast #{n.(id)}", id}
 
       {:choose, id} when is_integer(id) ->
         {"Choose #{n.(id)}", id}
@@ -284,7 +317,13 @@ defmodule DoppelgangWeb.Labels do
         {"X = #{x}", nil}
 
       {:modes, modes} ->
-        {"Modes " <> Enum.map_join(modes, " and ", &to_string(&1 + 1)), nil}
+        {"Modes " <> Enum.map_join(modes, " and ", &to_string(mode_number(&1, d, state))), nil}
+
+      {:attack_player, _} ->
+        {"Attack the player", nil}
+
+      {:attack_permanent, id} ->
+        {"Attack #{n.(id)}", id}
 
       {:divide, k} ->
         {"#{k} to this target", nil}
@@ -319,11 +358,42 @@ defmodule DoppelgangWeb.Labels do
       {:untap, ids} ->
         {"Untap " <> Enum.map_join(ids, ", ", n), nil}
 
+      {:top_order, ids} ->
+        {"On top, the first drawn first: " <> Enum.map_join(ids, ", ", n), nil}
+
+      {:from_top, 2} ->
+        {"Second from the top", nil}
+
+      {:from_top, k} ->
+        {"Number #{k} from the top", nil}
+
+      {:pile, id} when d.kind == :permanent_piles ->
+        {"#{n.(id)} in the first pile", id}
+
+      pile when d.kind == :sacrifice_pile ->
+        ids = if pile == :first, do: d.context.first, else: d.context.second
+
+        {"Sacrifice " <> if(ids == [], do: "the empty pile", else: Enum.map_join(ids, ", ", n)),
+         nil}
+
+      {:give, id} ->
+        {"Give them #{n.(id)}", id}
+
       {:bottom_order, ids} ->
         {"Bottom, top to bottom: " <> Enum.map_join(ids, ", ", n), nil}
 
       {:colour, c} ->
         {"#{colour_name(c)}", nil}
+
+      {:host, {_, id}} ->
+        {"Attach to #{if is_integer(id) and Map.has_key?(o, id), do: n.(id), else: "that player"}",
+         id}
+
+      {:land_type, type} ->
+        {word(type), nil}
+
+      {:splice, id} ->
+        {"Splice #{n.(id)} onto it", id}
 
       {:put, id} ->
         {"Put #{n.(id)} onto the battlefield", id}
@@ -345,6 +415,15 @@ defmodule DoppelgangWeb.Labels do
 
       atom when is_atom(atom) ->
         {word(atom), nil}
+
+      {:multikicker, n} ->
+        {"Kick #{n} times", nil}
+
+      {:manifest, id} ->
+        {"Put #{n.(id)} onto the battlefield face down", id}
+
+      {:turn_face_up, id} ->
+        {"Turn #{n.(id)} face up", id}
 
       other ->
         {inspect(other), nil}
@@ -380,19 +459,65 @@ defmodule DoppelgangWeb.Labels do
     end
   end
 
+  # A mode by its place on the card: one that may be chosen again is there once for each time
+  # (`Doppelgang.Card.mode_choices/1`).
+  defp mode_number(i, %{context: context}, state) do
+    spell = Enum.find(state.stack, &(&1.id == Map.get(context, :spell)))
+
+    case spell && spell.card.spell do
+      %{choose: {:repeated, k}} -> div(i, k) + 1
+      _ -> i + 1
+    end
+  end
+
+  @doc "The card an effect showed you alone this turn (`Doppelgang.State.seen`), in words, or nil."
+  def seen(state) do
+    look = state |> Doppelgang.State.this_turn() |> Enum.find(&match?({:look, @me, _, _}, &1))
+
+    with {:look, _, owner, zone} <- look, [{_, _, card} | _] <- state.seen[@me] do
+      whose = if owner == @me, do: "your", else: "the bot's"
+
+      "You saw #{card} " <>
+        if(zone == :hand, do: "in #{whose} hand", else: "on top of #{whose} library")
+    end
+  end
+
   @hidden [:search, :take_card, :bottom, :mulligan, :choose_card]
 
   defp bot_action(%{action: action, decision: d, state: s}) do
     case action do
-      a when a in [:pass, :done] -> nil
-      {:target, {:player, @me}} -> "targeting you"
-      {:target, {:player, _}} -> "targeting itself"
-      {:target, {_, id}} -> "targeting #{any_name(s, id)}"
-      {:scry, top, bottom} -> "Scried: #{length(top)} on top, #{length(bottom)} on the bottom"
-      {:surveil, top, []} -> "Surveilled: #{length(top)} on top"
-      {:surveil, top, gone} -> "Surveilled: #{length(top)} on top, " <> gone_names(s, gone)
-      _ when d.kind in @hidden -> "chose a card"
-      _ -> d |> then(&option(action, %{&1 | player: nil}, s, everything(s))) |> elem(0)
+      a when a in [:pass, :done] ->
+        nil
+
+      {:target, {:player, @me}} ->
+        "targeting you"
+
+      {:target, {:player, _}} ->
+        "targeting itself"
+
+      {:target, {_, id}} ->
+        "targeting #{any_name(s, id)}"
+
+      {:scry, top, bottom} ->
+        "Scried: #{length(top)} on top, #{length(bottom)} on the bottom"
+
+      {:surveil, top, []} ->
+        "Surveilled: #{length(top)} on top"
+
+      {:surveil, top, gone} ->
+        "Surveilled: #{length(top)} on top, " <> gone_names(s, gone)
+
+      _ when d.kind in @hidden ->
+        "chose a card"
+
+      # A card of its hand, not shown until everyone has chosen (101.4).
+      _
+      when is_tuple(s.pending) and elem(s.pending, 0) == :resolving and
+             elem(elem(s.pending, 2), 0) == :each_card ->
+        "chose a card"
+
+      _ ->
+        d |> then(&option(action, %{&1 | player: nil}, s, everything(s))) |> elem(0)
     end
   end
 
@@ -481,10 +606,17 @@ defmodule DoppelgangWeb.Labels do
     ability_words(list && Enum.at(list, i), i)
   end
 
+  @doc "One mana of a pool or an ability (`Doppelgang.Mana`), with what it may be spent on."
+  def pool_symbol({:either, colours}), do: "{" <> Enum.join(colours, "/") <> "}"
+  def pool_symbol({:rider, mana, %{only: _}}), do: pool_symbol(mana) <> " (restricted)"
+  def pool_symbol({:rider, mana, %{not_on: _}}), do: pool_symbol(mana) <> " (restricted)"
+  def pool_symbol({:rider, mana, _}), do: pool_symbol(mana)
+  def pool_symbol(mana), do: "{#{mana}}"
+
   defp ability_words(ability, i) do
     case ability do
       %{kind: :mana, add: add} ->
-        "add " <> Enum.map_join(add, "", fn {c, k} -> String.duplicate("{#{c}}", k) end)
+        "add " <> Enum.map_join(add, "", fn {c, k} -> String.duplicate(pool_symbol(c), k) end)
 
       %{text: text} ->
         text
@@ -509,7 +641,11 @@ defmodule DoppelgangWeb.Labels do
   defp cost_word(other), do: to_string(inspect(other))
 
   defp method_name(m) when is_atom(m), do: word(m)
-  defp method_name({m, _}), do: word(m)
+  # `{basis, way}` (`Doppelgang.Casting.options/2`).
+  defp method_name({basis, way}) when basis in [:free, :suspended],
+    do: word(way) <> ", without paying its mana cost"
+
+  defp method_name({_basis, way}), do: word(way)
   defp method_name(m), do: inspect(m)
 
   defp colour_name(c),

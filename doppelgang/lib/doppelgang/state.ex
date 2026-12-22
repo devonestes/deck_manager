@@ -30,15 +30,22 @@ defmodule Doppelgang.State do
   `first_strikers` are the creatures in combat that had first strike or
   double strike as the first-strike combat damage step began (510.4).
   `monarch` is the player who is the monarch (724), if anyone is.
+  `resume` is `{spell_id, effects}` while a card is being cast as part of a resolving spell or
+  ability with more to do after it (`Doppelgang.Resolution.resume/1`).
   `extra_combats` is how many additional combat phases follow this one
   (500.8: "after this phase, there is an additional combat phase");
   `extra_turns` lists the players who will take an extra turn, the next one first (500.7);
   `normal_turn` is the player whose turn was last taken in the regular turn order.
   `extra_end_steps` how many more end steps follow this one (500.8).
+  `seen` is what an effect showed one player of a hidden zone, `%{player => [{owner,
+  zone, card_name}]}`, newest first (what a revealed hand held is in `events`).
+
   `exiled_by` links a permanent to the cards its abilities exiled (607.2a),
-  `%{source_id => %{cards: [id], until: until_it_leaves?}}`, so "return the
+  `%{source_id => %{cards: [{owner, id}], until: until}}`, so "return the
   exiled card" finds them, and cards exiled "until this leaves the
-  battlefield" come back when it does (610.3).
+  battlefield" (`until: true`) come back when it does (610.3), those exiled until something
+  else happens (`until: {:event, whens, player}`, as `Doppelgang.Triggers.happened/5` sees
+  it) when that does.
 
   `activated` lists the `{permanent_id, ability_index}` of activated
   abilities activated this turn, for "activate only once each turn", and
@@ -71,6 +78,9 @@ defmodule Doppelgang.State do
 
   `spending_on` is the spell whose cost is being worked out or paid, if any: mana that may
   be spent only on certain spells (`Doppelgang.Mana`) is only offered for one that fits.
+  `hiding` is who may look at what the spell or ability resolving exiles face down (406.3): a
+  list of players, or `:owner`; nil when it exiles face up (`face_down/3`).
+  `miracle` is `{player, card_id}`, a card with miracle just drawn that its player may reveal.
   `events` is newest first; `Doppelgang.events/1` gives them in order.
   `event_count` counts them, and `trigger_mark` is how many had been
   checked for triggered abilities; `triggered` holds the abilities that
@@ -78,12 +88,15 @@ defmodule Doppelgang.State do
   `Doppelgang.Triggers`).
   """
 
-  alias Doppelgang.{Card, Characteristics, Copy, Object, Player}
+  alias Doppelgang.{Card, Characteristics, Copy, Draws, Object, Player}
 
   defstruct players: %{},
             order: [],
             battlefield: [],
             layered: true,
+            abilities_taken: true,
+            types_changed: true,
+            speaking: nil,
             statics: nil,
             moment: 0,
             stack: [],
@@ -106,7 +119,9 @@ defmodule Doppelgang.State do
             trigger_mark: 0,
             triggered: [],
             monarch: nil,
+            paint: [],
             exiled_by: %{},
+            seen: %{},
             phased_out: [],
             extra_end_steps: 0,
             extra_turns: [],
@@ -115,7 +130,10 @@ defmodule Doppelgang.State do
             activated: [],
             exhausted: [],
             extra_combats: 0,
+            resume: nil,
             spending_on: nil,
+            hiding: nil,
+            miracle: nil,
             loop_resolutions: 0,
             loop_log: nil,
             loop_offer: nil
@@ -187,8 +205,62 @@ defmodule Doppelgang.State do
     Enum.at(order, rem(i + 1, length(order)))
   end
 
+  def event(%__MODULE__{hiding: seers} = s, {:exiled_card, owner, id} = event) when seers != nil,
+    do:
+      face_down(
+        %{s | events: [event | s.events], event_count: s.event_count + 1},
+        id,
+        if(seers == :owner, do: [owner], else: seers)
+      )
+
   def event(%__MODULE__{} = s, event),
-    do: %{s | events: [event | s.events], event_count: s.event_count + 1}
+    do: end_exiles(%{s | events: [event | s.events], event_count: s.event_count + 1}, event)
+
+  @unseen "a face-down card"
+
+  @doc """
+  406.3: the card `id`, just exiled, is face down: only `seers` know what it is
+  (`Doppelgang.View`), and the log of its exile doesn't say.
+  """
+  def face_down(s, id, seers) do
+    name = Enum.find_value(s.order, &exiled_name(s, &1, id))
+
+    # What told of it: the last few events.
+    {told, earlier} = Enum.split(s.events, 4)
+
+    told =
+      for event <- told do
+        if Enum.member?(
+             [:to_exile, :exile_top, :search_to_exile, :exile_from_hand],
+             elem(event, 0)
+           ),
+           do: put_unseen(event, name),
+           else: event
+      end
+
+    update_card(%{s | events: told ++ earlier}, id, &%{&1 | seers: seers})
+  end
+
+  defp exiled_name(s, p, id),
+    do: with(%{card: card} <- Enum.find(player(s, p).exile, &(&1.id == id)), do: card.name)
+
+  defp put_unseen(event, name),
+    do:
+      event
+      |> Tuple.to_list()
+      |> Enum.map(&if(&1 == name, do: @unseen, else: &1))
+      |> List.to_tuple()
+
+  # 610.3: "exile ... until an opponent becomes the monarch": as that happens, what was
+  # exiled comes back at once.
+  defp end_exiles(%{exiled_by: exiled_by} = s, _event) when exiled_by == %{}, do: s
+
+  defp end_exiles(%{exiled_by: exiled_by} = s, event) do
+    for {source, %{until: {:event, whens, p}}} <- exiled_by,
+        Doppelgang.Triggers.happened(s, whens, p, nil, [event]) > 0,
+        reduce: s,
+        do: (s -> return_exiled(s, source, true))
+  end
 
   @doc "How many cards of those types (or `:any`) are in `players`' graveyards."
   def graveyard_count(s, players, types) do
@@ -198,6 +270,10 @@ defmodule Doppelgang.State do
         reduce: 0,
         do: (n -> n + 1)
   end
+
+  @doc "205.2a: how many card types there are among the cards in `players`' graveyards."
+  def graveyard_card_types(s, players),
+    do: players |> Enum.flat_map(&player(s, &1).graveyard) |> Card.types_among()
 
   @doc "119.3: the life `player` gained this turn."
   def life_gained(s, player),
@@ -219,17 +295,40 @@ defmodule Doppelgang.State do
     {object, s}
   end
 
+  @doc "The zone a card in `p`'s hand goes to when it's discarded."
+  def discarded_to(s, p, object) do
+    if object.card.madness != nil,
+      do: :exile,
+      else:
+        s |> instead_of_graveyard(p, object, redirected_zone(object.card, :graveyard)) |> elem(0)
+  end
+
+  @doc "Discards the whole hand of `p` (as a cost)."
+  def discard_hand(s, p),
+    do: Enum.reduce(hand(s, p), s, fn card, s -> s |> discard(p, card.id) |> elem(1) end)
+
+  @doc "701.43a: the permanent is exerted: it won't untap during its controller's next untap step."
+  def exert(s, id),
+    do: s |> update_permanent(id, &%{&1 | skip_untap: true}) |> event({:exert, id})
+
   @doc "Whether player `p` has `flag` (`Doppelgang.Card` `player_has`) from a permanent they control (113.6)."
   def player_has?(s, p, flag),
     do:
       flag in player(s, p).has or
-        Enum.any?(s.battlefield, &(&1.controller == p and flag in &1.card.player_has))
+        Enum.any?(
+          Characteristics.saying(s, :player_has),
+          &(&1.controller == p and flag in &1.card.player_has)
+        )
+
+  @doc "702.16j: whether player `p` has protection from everything (an effect's, for a while)."
+  def protected_player?(s, p),
+    do: Enum.any?(s.effects, &match?(%{player_protection: :everything, player: ^p}, &1))
 
   @doc "104.2a: whether `p` can't win, as a permanent an opponent controls says their opponents can't."
   def cant_win?(s, p),
     do:
       Enum.any?(
-        s.battlefield,
+        Characteristics.saying(s, :player_has),
         &(&1.controller != p and :opponents_cant_win in &1.card.player_has)
       )
 
@@ -265,14 +364,46 @@ defmodule Doppelgang.State do
     end
   end
 
-  def update_permanent(s, id, fun),
-    do: put_battlefield(s, Enum.map(s.battlefield, &if(&1.id == id, do: fun.(&1), else: &1)))
+  def update_permanent(s, id, fun) do
+    case permanent(s, id) do
+      nil ->
+        s
+
+      old ->
+        new = fun.(old)
+        put = &replaced(&1, id, new)
+
+        # With the same card (tapped, damaged, ...) what `put_battlefield/2` keeps stays as it is.
+        if is_list(s.statics) and new.card == old.card,
+          do: repaint(%{s | battlefield: put.(s.battlefield), statics: put.(s.statics)}),
+          else: put_battlefield(s, put.(s.battlefield))
+    end
+  end
+
+  # The permanents with `new` in the place of the one with this id, if it's among them.
+  defp replaced([%{id: id} | rest], id, new), do: [new | rest]
+  defp replaced([o | rest], id, new), do: [o | replaced(rest, id, new)]
+  defp replaced([], _id, _new), do: []
+
+  @doc """
+  The game as it would be without these permanents: only taken away, for working out what could
+  be paid without them.
+  """
+  def without(s, ids) do
+    gone = &Enum.reject(&1, fn o -> o.id in ids end)
+
+    if is_list(s.statics),
+      do: repaint(%{s | battlefield: gone.(s.battlefield), statics: gone.(s.statics)}),
+      else: put_battlefield(s, gone.(s.battlefield))
+  end
 
   @doc """
   Sets the battlefield to `battlefield`, keeping `layered` right: whether
   any permanent has a static ability. `Doppelgang.Characteristics` skips
   looking for static abilities while it's false (most of the time), and
-  looks only at `statics`, the permanents that have one, so
+  looks only at `statics`, the permanents that have one (`abilities_taken` says whether one of
+  those takes another's abilities away, `types_changed` whether one changes types), and
+  `speaking` the ids of those with something to say about the game (`Characteristics.saying/2`), so
   every change that could add a permanent or change a permanent's card goes
   through here. A change that only removes permanents or changes their
   status may leave it true, which is only slower.
@@ -281,7 +412,46 @@ defmodule Doppelgang.State do
     do: put_statics(s, battlefield, Characteristics.static_sources(battlefield))
 
   defp put_statics(s, battlefield, statics),
-    do: %{s | battlefield: battlefield, layered: statics != [], statics: statics}
+    do:
+      repaint(%{
+        s
+        | battlefield: battlefield,
+          layered: statics != [],
+          statics: statics,
+          abilities_taken: Characteristics.abilities_taken?(statics),
+          types_changed: Characteristics.types_changed?(statics),
+          speaking: Characteristics.speaking(battlefield)
+      })
+
+  @doc """
+  613.1e: "All cards that aren't on the battlefield, spells, and permanents are the chosen color
+  in addition to their other colors": the colours `Doppelgang.Characteristics.paint/1` finds, kept
+  in `paint` and on every card off the battlefield (`Card.painted`), so that whatever asks its
+  colours sees them. (A permanent's come from `paint`.)
+  """
+  def repaint(%{layered: false, paint: []} = s), do: s
+
+  def repaint(%{paint: paint} = s) do
+    case Characteristics.paint(s) do
+      ^paint ->
+        s
+
+      paint ->
+        brush = fn objects ->
+          for o <- objects, do: %{o | card: %{o.card | painted: paint}}
+        end
+
+        s = %{s | paint: paint, stack: brush.(s.stack)}
+
+        Enum.reduce(s.order, s, fn p, s ->
+          update_player(s, p, fn player ->
+            Enum.reduce([:hand, :library, :graveyard, :exile], player, fn zone, player ->
+              Map.update!(player, zone, brush)
+            end)
+          end)
+        end)
+    end
+  end
 
   @doc """
   702.26: the permanent phases out, and whatever is attached to it with it
@@ -317,15 +487,35 @@ defmodule Doppelgang.State do
     %{put_battlefield(s, s.battlefield ++ objects) | phased_out: still}
   end
 
-  @doc "Creatures `p` controls."
-  def creatures(s, p) do
-    made = Characteristics.made_creatures(s)
+  @doc """
+  614.1a, 614.12a: the permanent `id`, which is only now found not to have entered ("if you
+  don't, put it into its owner's graveyard"), goes there from the zone it came from, nothing
+  having seen it enter (`Doppelgang.Turn.give_priority/2`: no triggered ability has looked yet).
+  """
+  def not_entered(s, id) do
+    %{owner: owner, moved_from: from} = permanent(s, id)
 
-    for o <- s.battlefield,
-        o.controller == p,
-        Card.creature?(o.card) or o.id in made,
-        do: o
+    {seen, others} =
+      Enum.split_with(s.events, fn
+        {kind, _, _, ^id} when kind in [:enters, :play_land, :put_onto_battlefield] -> true
+        _ -> false
+      end)
+
+    n = length(seen)
+    s = %{s | events: others, event_count: s.event_count - n}
+    {_, s} = move(s, owner, :battlefield, id, :graveyard)
+
+    case s.events do
+      [{:graveyard_card, :enter, ^owner, :battlefield, name} | earlier] ->
+        %{s | events: [{:graveyard_card, :enter, owner, from, name} | earlier]}
+
+      _ ->
+        s
+    end
   end
+
+  @doc "Creatures `p` controls."
+  def creatures(s, p), do: for(o <- Characteristics.creatures(s), o.controller == p, do: o)
 
   # 712.14a: a transforming double-faced card cast transformed (its back face on the stack)
   # enters the battlefield with that face up.
@@ -354,14 +544,23 @@ defmodule Doppelgang.State do
   double-faced card's land face, played as a land), or its front face up if `face` is nil.
   """
   def move(%__MODULE__{} = s, p, from, id, to, position, face) do
+    # 613.1f: a permanent that lost its abilities has nothing to say about where it goes.
+    lost? = from == :battlefield and Characteristics.abilities_lost?(s, permanent(s, id))
     {object, s} = take(s, p, from, id)
+    # 608.2h: a spell that leaves the stack is still copied ("copy this spell") as it was.
+    s = if from == :stack, do: left_stack(s, object), else: s
+    enters? = to == :battlefield
+    to = entering_zone(s, object, face, from, to)
+    # What's exiled instead isn't face down or transformed: that's how it would have entered.
+    face = if enters? and to != :battlefield, do: nil, else: face
     {object, others} = unmerge(object)
     face = face || transformed_spell(object, from, to)
     # 614.1a: "if ~ would be put into a graveyard from anywhere, reveal it and shuffle it
     # into its owner's library instead".
-    shuffled? = redirected_zone(object.card, to) != to
-    to = redirected_zone(object.card, to)
-    to = if to == :graveyard and graveyard_exiled?(s, p), do: :exile, else: to
+    own_zone = if lost?, do: to, else: redirected_zone(object.card, to)
+    shuffled? = own_zone != to
+    {to, put_with} = instead_of_graveyard(s, p, object, own_zone)
+    to = if to == :graveyard and object.then_exile, do: :exile, else: to
     # A permanent spell keeps how it was cast, and X, on the battlefield.
     resolves? = from == :stack and to == :battlefield
     # 715.4, 712.8a: an Adventure spell's or a transformed permanent's card is its whole card
@@ -369,19 +568,26 @@ defmodule Doppelgang.State do
     # 400.7, 707: a copy is its own card again.
     card = Copy.original(object.card)
     card = if card.whole, do: Card.whole(card), else: card
-    object = %{object | card: face || card}
+    # "As long as ~ isn't on the battlefield, it's a 1/1 Insect creature in addition to its
+    # other types."
+    in_zone = if to == :battlefield, do: &Card.on_battlefield/1, else: &Card.off_battlefield/1
+    object = %{object | card: in_zone.(face || card)}
 
     # 702.103b, 702.103f: a bestowed card is the printed card again anywhere but on the
     # battlefield.
     # 702.176a: so is an impended one, and one returned as another type (`Card.retyped/2`);
     # 718.4: a prototyped one is anywhere but the stack and the battlefield; 702.140b: a
-    # mutating creature spell, off the stack.
+    # mutating creature spell, off the stack; so is one cast for a cost that changes its text
+    # (612, cleave, overload).
     card =
       if ((object.card.bestowed or object.card.prototyped) and not resolves?) or
            object.card.impended or object.card.reconfigured or object.card.retyped or
-           object.card.mutating,
-         do: Card.get_any(object.card.name),
+           object.card.halved or object.card.mutating or object.spliced != [] or
+           is_map_key(object.card.text_changed, object.cast_with),
+         do: object.card.name |> Card.get_any() |> in_zone.(),
          else: object.card
+
+    card = %{card | painted: s.paint}
 
     object = %{
       object
@@ -391,15 +597,19 @@ defmodule Doppelgang.State do
         controller: p,
         damage: 0,
         deathtouched: false,
+        # 400.7: whatever it was attached to.
+        attached_to: nil,
+        attached_at: nil,
         counters:
           if(to == :battlefield,
             do: x_counters(card.enters_with, resolves? && object, s, p),
-            else: %{}
+            else: put_with
           ),
         targets: [],
         summoning_sick: to == :battlefield,
         echo: to == :battlefield and object.card.echo != nil,
         entered: if(to == :battlefield, do: s.turn),
+        entered_moment: if(to == :battlefield, do: s.moment),
         protector: if(to == :battlefield and :battle in card.types, do: next_player(s, p)),
         moved: s.turn,
         moved_from: from,
@@ -421,17 +631,29 @@ defmodule Doppelgang.State do
         flashback: false,
         modes: nil,
         chosen: nil,
-        sacrifice_at: nil,
+        # A spell that's sacrificed later as the permanent it becomes.
+        sacrifice_at: if(resolves?, do: object.sacrifice_at),
         return_at: nil,
         division: nil,
         may_cast: nil,
+        seers: nil,
         cast_by: nil,
         pay: :mana_cost,
+        then_exile: false,
+        max_mana_value: nil,
         target_reduced: false,
         one_of: nil,
         colour: nil,
         chosen_type: nil,
         pay_life_or_tap: if(to == :battlefield, do: pay_life_or_tap(card)),
+        enters_for: if(to == :battlefield, do: card.enters_unless),
+        monstrous: false,
+        put_by: nil,
+        spliced: [],
+        choose_host: false,
+        copy_until: nil,
+        became: false,
+        copied_over: nil,
         prepared: to == :battlefield and card.enters_prepared,
         copy_choice: if(to == :battlefield, do: card.enters_as_copy)
     }
@@ -443,6 +665,14 @@ defmodule Doppelgang.State do
 
     s = put(%{s | next_id: s.next_id + 1}, p, to, object, position)
     s = graveyard_event(s, p, from, to, object)
+    s = if to == :library and not object.token, do: event(s, {:into_library, p}), else: s
+
+    # "Whenever one or more cards are put into exile from your library and/or your graveyard."
+    s =
+      if to == :exile and from in [:library, :graveyard, :hand],
+        do: event(s, {:to_exile, p, from, object.card.name, object.id}),
+        else: s
+
     s = if shuffled?, do: shuffle_library(s, p), else: s
 
     s =
@@ -455,8 +685,145 @@ defmodule Doppelgang.State do
     {object, s}
   end
 
-  # 614.1a: until end of turn, cards that would be put into this player's graveyard are
-  # exiled instead (`%{exile_instead_of_graveyard: p}` among the effects).
+  defp left_stack(s, object),
+    do: %{s | last_known: Map.put_new(s.last_known, object.id, %{object: object})}
+
+  # 614.1a: "If a nontoken creature would enter and it wasn't cast, exile it instead"
+  # (`Card.uncast_exiled`): what enters is what it would be on the battlefield.
+  defp entering_zone(s, object, face, from, :battlefield) do
+    card = face || Card.on_battlefield(Card.whole(Copy.original(object.card)))
+
+    if from != :stack and not object.token and Card.creature?(card) and
+         Characteristics.saying(s, :uncast_exiled) != [],
+       do: :exile,
+       else: :battlefield
+  end
+
+  defp entering_zone(_s, _object, _face, _from, to), do: to
+
+  @doc """
+  Puts the card `id` of `owner`'s zone `from` onto the battlefield (not cast or played):
+  the one way an effect does. Returns `{permanent, state}`, with nil for the permanent if it
+  went somewhere else instead (614.1a). It enters (614.1c) under `:controller`'s control
+  (its owner's by default), `:face` up (712.14a), `:tapped`, with `:counters` as well as
+  those it always enters with, and as `:with` says (a function of the permanent: attached to
+  something, as another card type). `:attached` says `:with` attaches it.
+  """
+  def put_onto_battlefield(s, owner, from, id, opts \\ []) do
+    p = opts[:controller] || owner
+    aura? = unattached_aura?(s, owner, from, id, opts)
+
+    # 303.4g: an Aura that nothing here could be enchanted by stays where it is.
+    # 400.4a: and so does an instant or sorcery card (a double-faced one enters front face up).
+    if (aura? and enchantable(s, card_in(s, owner, from, id), p) == []) or
+         not Card.permanent?(opts[:face] || whole_card_in(s, owner, from, id)),
+       do: {nil, s},
+       else: do_put_onto_battlefield(s, owner, from, id, p, aura?, opts)
+  end
+
+  defp whole_card_in(s, owner, zone, id),
+    do: s |> card_in(owner, zone, id) |> Copy.original() |> Card.whole()
+
+  defp card_in(s, owner, zone, id),
+    do: Enum.find(Map.fetch!(player(s, owner), zone), &(&1.id == id)).card
+
+  # 303.4f: an Aura entering other than as a spell, and not said to be attached to something: its
+  # controller chooses what it enchants (`Doppelgang.Turn.give_priority/2`).
+  defp unattached_aura?(s, owner, from, id, opts) do
+    card = opts[:face] || card_in(s, owner, from, id)
+    :aura in card.subtypes and not Keyword.has_key?(opts, :attached)
+  end
+
+  @doc "303.4f: what an Aura `card` could enchant (it doesn't target), for its controller `p`."
+  def enchantable(s, %{enchant: requirement} = card, p) do
+    permanents =
+      for o <- s.battlefield,
+          Doppelgang.Target.matches?(s, o, requirement, p),
+          not Characteristics.protected_from?(s, o, card),
+          do: {:permanent, o.id}
+
+    others =
+      case requirement do
+        who when who in [:player, :opponent] ->
+          for q <- s.order, who == :player or q != p, do: {:player, q}
+
+        {zone, _} when zone in [:card_in_a_graveyard, :card_in_your_graveyard] ->
+          Doppelgang.Target.candidates(s, requirement, p, nil)
+
+        _ ->
+          []
+      end
+
+    permanents ++ others
+  end
+
+  defp do_put_onto_battlefield(s, owner, from, id, p, aura?, opts) do
+    {o, s} = move(s, owner, from, id, :battlefield, :top, opts[:face])
+
+    if permanent(s, o.id) == nil do
+      {nil, event(s, {:exiled_instead, owner, o.card.name, o.id})}
+    else
+      o = %{o | controller: p}
+
+      tapped? =
+        opts[:tapped] == true or
+          if(p == owner,
+            do: o.tapped,
+            else: enters_tapped?(s, p, o.card) or others_enter_tapped?(s, o)
+          )
+
+      counters =
+        Map.merge(entering_counters(s, o), opts[:counters] || %{}, fn _, a, b -> a + b end)
+
+      with_fun = opts[:with] || (& &1)
+
+      s =
+        s
+        |> update_permanent(o.id, fn o ->
+          with_fun.(%{
+            o
+            | controller: p,
+              tapped: tapped?,
+              choose_host: aura?,
+              counters: Map.reject(counters, fn {_, n} -> n <= 0 end)
+          })
+        end)
+        |> event({:put_onto_battlefield, p, o.card.name, o.id})
+
+      {permanent(s, o.id), s}
+    end
+  end
+
+  # 614.1a: what would be put into `p`'s graveyard goes to exile instead: until end of turn
+  # (`%{exile_instead_of_graveyard: p}` among the effects), or because of a permanent ("If a
+  # card would be put into an opponent's graveyard from anywhere, instead exile it with a void
+  # counter on it", `Card.graveyard_exiled`; a token isn't a card). Returns the zone and the
+  # counters it's put there with. A permanent leaving at the same moment still counts.
+  defp instead_of_graveyard(s, p, object, :graveyard) do
+    by_permanent =
+      not object.token and
+        Enum.find_value(Characteristics.saying(s, :graveyard_exiled) ++ just_left(s), fn o ->
+          case o.card.graveyard_exiled do
+            %{whose: whose, counters: counters} ->
+              if whose == :any or whose == :opponent == (o.controller != p), do: counters
+
+            nil ->
+              nil
+          end
+        end)
+
+    cond do
+      by_permanent -> {:exile, by_permanent}
+      graveyard_exiled?(s, p) -> {:exile, %{}}
+      true -> {:graveyard, %{}}
+    end
+  end
+
+  defp instead_of_graveyard(_s, _p, _object, to), do: {to, %{}}
+
+  defp just_left(%{last_known: known, moment: moment}),
+    do: for({_, %{moment: ^moment, object: o}} <- known, do: o)
+
   defp graveyard_exiled?(s, p),
     do: Enum.any?(s.effects, &(Map.get(&1, :exile_instead_of_graveyard) == p))
 
@@ -473,25 +840,30 @@ defmodule Doppelgang.State do
   first card), with the total of their mana values (202.3c). Returns `{object, state}`.
   """
   def meld(s, owner, [first | others], %Card{} = face, p) do
-    {cards, s} =
-      Enum.map_reduce(others, s, fn id, s ->
-        {o, s} = take(s, owner, :exile, id)
-        {o.card, s}
-      end)
-
     {o, s} = move(s, owner, :exile, first, :battlefield, :top, face)
-    front = Card.get(face.whole)
-    merged = for card <- [front | cards], do: %{card: card, token: false}
-    value = merged |> Enum.map(&Card.mana_value(&1.card)) |> Enum.sum()
 
-    s =
-      update_permanent(
-        s,
-        o.id,
-        &%{&1 | controller: p, merged: merged, card: %{face | mana_value: value}}
-      )
+    # 614.1a: exiled instead ("if a nontoken creature would enter and it wasn't cast").
+    if permanent(s, o.id) == nil do
+      {nil, s}
+    else
+      {cards, s} =
+        Enum.map_reduce(others, s, fn id, s ->
+          {o, s} = take(s, owner, :exile, id)
+          {o.card, s}
+        end)
 
-    {permanent(s, o.id), s}
+      merged = for card <- [Card.get(face.whole) | cards], do: %{card: card, token: false}
+      value = merged |> Enum.map(&Card.mana_value(&1.card)) |> Enum.sum()
+
+      s =
+        update_permanent(
+          s,
+          o.id,
+          &%{&1 | controller: p, merged: merged, card: %{face | mana_value: value}}
+        )
+
+      {permanent(s, o.id), s}
+    end
   end
 
   @doc """
@@ -521,9 +893,12 @@ defmodule Doppelgang.State do
 
   defp unmerge(object), do: {object, []}
 
-  # 614.1c: "Creatures your opponents control enter tapped", from another permanent.
-  defp others_enter_tapped?(s, object) do
-    Enum.any?(s.battlefield, fn o ->
+  @doc """
+  614.1c: whether another permanent has this one, a token or a copy too, enter tapped
+  ("Creatures your opponents control enter tapped").
+  """
+  def others_enter_tapped?(s, object) do
+    Enum.any?(Characteristics.saying(s, :others_enter_tapped), fn o ->
       Enum.any?(
         o.card.others_enter_tapped,
         &Doppelgang.Target.matches?(s, object, &1, o.controller, o.id)
@@ -539,10 +914,10 @@ defmodule Doppelgang.State do
   defp graveyard_event(s, _p, _from, _to, %{token: true}), do: s
 
   defp graveyard_event(s, p, from, :graveyard, object),
-    do: event(s, {:graveyard_card, :enter, p, from, object.card.name})
+    do: event(s, {:graveyard_card, :enter, p, from, object.card.name, object.id})
 
   defp graveyard_event(s, p, :graveyard, to, object),
-    do: event(s, {:graveyard_card, :leave, p, to, object.card.name})
+    do: event(s, {:graveyard_card, :leave, p, to, object.card.name, object.id})
 
   @doc """
   Whether `card` would enter the battlefield tapped under `p`'s control now (614.1c). Takes
@@ -553,7 +928,10 @@ defmodule Doppelgang.State do
     count =
       Enum.count(s.battlefield, fn o ->
         o.controller == p and
-          if(type == :land, do: Card.land?(o.card), else: type in o.card.subtypes)
+          if(type == :land,
+            do: Card.land?(o.card),
+            else: type in Characteristics.subtypes(s, o)
+          )
       end)
 
     if compare == :at_least, do: count < n, else: count > n
@@ -568,8 +946,9 @@ defmodule Doppelgang.State do
 
   def enters_tapped?(_s, _p, card), do: card.enters_tapped
 
-  defp pay_life_or_tap(%{enters_tapped: {:unless_pay_life, n}}), do: n
-  defp pay_life_or_tap(_card), do: nil
+  @doc "The life its controller may pay for it not to enter tapped (614.1c), if any."
+  def pay_life_or_tap(%{enters_tapped: {:unless_pay_life, n}}), do: n
+  def pay_life_or_tap(_card), do: nil
 
   defp take(s, _p, :stack, id) do
     {object, rest} = pop(s.stack, id)
@@ -579,6 +958,14 @@ defmodule Doppelgang.State do
   defp take(s, _p, :battlefield, id) do
     {object, rest} = pop(s.battlefield, id)
     {object, put_battlefield(s, rest)}
+  end
+
+  # A card its owner knew leaves the top of the library: they know one fewer there.
+  defp take(s, p, :library, id) do
+    %{library: library, known_top: known} = player(s, p)
+    {object, rest} = pop(library, id)
+    known = if id in for(o <- Enum.take(library, known), do: o.id), do: known - 1, else: known
+    {object, update_player(s, p, &%{&1 | library: rest, known_top: known})}
   end
 
   defp take(s, p, zone, id) do
@@ -602,22 +989,49 @@ defmodule Doppelgang.State do
   defp put(s, p, zone, object, :bottom),
     do: update_player(s, p, &Map.update!(&1, zone, fn cards -> cards ++ [object] end))
 
+  # 401.4, 401.7: "third from the top", or on the bottom of a library with fewer cards; its
+  # owner knows it if they knew the cards above it.
+  defp put(s, p, :library, object, {:from_top, n}) do
+    update_player(s, p, fn player ->
+      known = if n - 1 <= player.known_top, do: player.known_top + 1, else: player.known_top
+      library = List.insert_at(player.library, n - 1, object)
+      %{player | library: library, known_top: min(known, length(library))}
+    end)
+  end
+
   @doc """
   121.1: the top card of the library goes to the hand. 121.4: drawing from
   an empty library does nothing now, but the player loses at the next
-  state-based action check (704.5b).
+  state-based action check (704.5b). What permanents say happens instead of the
+  draw, or that it can't happen, is `Doppelgang.Draws`.
   """
   def draw(s, p) do
+    cond do
+      not Draws.allowed?(s, p) -> s
+      replaced = Draws.instead(s, p) -> Doppelgang.Resolution.instead(s, replaced)
+      true -> draw_card(s, p)
+    end
+  end
+
+  defp draw_card(s, p) do
     case player(s, p).library do
       [] ->
         s |> update_player(p, &%{&1 | drew_from_empty: true}) |> event({:draw_from_empty, p})
 
       [top | _] ->
-        {_, s} = move(s, p, :library, top.id, :hand)
+        {drawn, s} = move(s, p, :library, top.id, :hand)
 
-        s
-        |> update_player(p, &%{&1 | known_top: max(&1.known_top - 1, 0)})
-        |> event({:draw, p})
+        s =
+          s
+          |> event({:draw, p})
+
+        # 702.94a: a card with miracle may be revealed if it's the first its player has drawn
+        # this turn (chosen at the next moment the game stops, `Doppelgang.Turn.give_priority/2`),
+        # which triggers "you may cast it for its miracle cost".
+        if s.turn > 0 and drawn.card.miracle != nil and
+             Enum.count(this_turn(s), &(&1 == {:draw, p})) == 1,
+           do: %{s | miracle: {p, drawn.id}},
+           else: s
     end
   end
 
@@ -625,11 +1039,20 @@ defmodule Doppelgang.State do
 
   @doc """
   702.52a: the cards in `p`'s graveyard with dredge N they may dredge instead of drawing:
-  only with at least N cards in their library.
+  only with at least N cards in their library, and only if they could draw (121.3).
   """
   def dredgeable(s, p) do
     library = length(player(s, p).library)
-    for o <- player(s, p).graveyard, o.card.dredge != nil, o.card.dredge <= library, do: o.id
+
+    case for(
+           o <- player(s, p).graveyard,
+           o.card.dredge != nil,
+           o.card.dredge <= library,
+           do: o.id
+         ) do
+      [] -> []
+      ids -> if Draws.allowed?(s, p), do: ids, else: []
+    end
   end
 
   @doc "702.52a: instead of drawing, `p` mills N cards and returns the card `id` to hand."
@@ -641,7 +1064,6 @@ defmodule Doppelgang.State do
         {moved, s} = move(s, p, :library, top.id, :graveyard)
 
         s
-        |> update_player(p, &%{&1 | known_top: max(&1.known_top - 1, 0)})
         |> event({:mill, p, moved.card.name})
       end)
 
@@ -665,14 +1087,28 @@ defmodule Doppelgang.State do
         do: :exile,
         else: to
 
-    to = if object.unearthed, do: :exile, else: redirected_zone(object.card, to)
-    to = if to == :graveyard and graveyard_exiled?(s, object.owner), do: :exile, else: to
+    # 122.1h: a permanent with a finality counter on it is exiled instead.
+    to =
+      if to == :graveyard and Map.get(object.counters, :finality, 0) > 0, do: :exile, else: to
+
+    own_zone =
+      cond do
+        object.unearthed -> :exile
+        Characteristics.abilities_lost?(s, object) -> to
+        true -> redirected_zone(object.card, to)
+      end
+
+    shuffled? = own_zone == :library and to != :library
+    to = own_zone
+    {to, put_with} = instead_of_graveyard(s, object.owner, object, to)
     attached = for a <- s.battlefield, a.attached_to == object.id, do: a
     attacking? = object.id in s.attackers
     # 608.2h: its power and toughness as it last existed, with every effect applied (and
     # itself still on the battlefield, for devotion).
     power_toughness = if creature?, do: Characteristics.power_toughness(s, object)
     {moved, s} = move(s, object.owner, :battlefield, object.id, to, position)
+    s = if put_with == %{}, do: s, else: update_card(s, moved.id, &%{&1 | counters: put_with})
+    s = if shuffled? and to == :library, do: shuffle_library(s, object.owner), else: s
 
     known = %{
       object: object,
@@ -700,7 +1136,12 @@ defmodule Doppelgang.State do
         do: event(s, {:blitz_dies, object.controller, object.card.name, object.id}),
         else: s
 
-    {moved, s |> return_exiled(object.id, true) |> end_while_on_battlefield(object.id)}
+    s =
+      if match?(%{until: true}, s.exiled_by[object.id]),
+        do: return_exiled(s, object.id, true),
+        else: s
+
+    {moved, end_while_on_battlefield(s, object.id)}
   end
 
   # 611.2b: effects that last for as long as `id` remains on the battlefield end as it
@@ -733,7 +1174,7 @@ defmodule Doppelgang.State do
   """
   def return_exiled(%__MODULE__{exiled_by: exiled_by} = s, source, until?, to \\ :battlefield) do
     case exiled_by do
-      %{^source => %{cards: cards, until: until}} when until or not until? ->
+      %{^source => %{cards: cards, until: until}} when until != false or not until? ->
         s = %{s | exiled_by: Map.delete(exiled_by, source)}
 
         Enum.reduce(cards, s, fn {owner, id}, s ->
@@ -741,14 +1182,13 @@ defmodule Doppelgang.State do
             not Enum.any?(player(s, owner).exile, &(&1.id == id)) ->
               s
 
-            to == :hand ->
+            # 610.3a: "until" it leaves, it goes back to the zone it came from.
+            to == :hand or (until? and exiled_from?(s, owner, id, :hand)) ->
               {_, s} = move(s, owner, :exile, id, :hand)
               s
 
             true ->
-              {back, s} = move(s, owner, :exile, id, :battlefield)
-              s = update_permanent(s, back.id, &%{&1 | counters: entering_counters(s, back)})
-              event(s, {:put_onto_battlefield, owner, back.card.name, back.id})
+              s |> put_onto_battlefield(owner, :exile, id) |> elem(1)
           end
         end)
 
@@ -771,7 +1211,7 @@ defmodule Doppelgang.State do
 
     # "Each other creature you control enters with an additional +1/+1 counter on it."
     others =
-      for o <- s.battlefield,
+      for o <- Characteristics.saying(s, :others_enter_with),
           o.id != object.id,
           {requirement, counters} <- o.card.others_enter_with,
           Doppelgang.Target.matches?(s, object, requirement, o.controller, o.id),
@@ -801,6 +1241,37 @@ defmodule Doppelgang.State do
         by: by || o.controller
       )
 
+  @doc """
+  122.6: player `by` puts `n` `kind` counters on permanent `id` (after replacement effects),
+  the time kept for a keyword counter's ability (613.7). 714.2b: lore counters put on a Saga
+  trigger its chapters (`{:lore, id, from, to}`).
+  """
+  def add_counters(s, id, kind, n, by) do
+    case counters_put(s, permanent(s, id), kind, n, false, by) do
+      n when n > 0 -> do_add_counters(s, id, kind, n, by)
+      # 122.6: putting no counters on it is nothing that happens.
+      _ -> s
+    end
+  end
+
+  defp do_add_counters(s, id, kind, n, by) do
+    now = timestamp(s)
+    from = Map.get(permanent(s, id).counters, kind, 0)
+
+    s =
+      s
+      |> update_permanent(id, fn o ->
+        %{
+          o
+          | counters: Map.update(o.counters, kind, n, &(&1 + n)),
+            counters_at: Map.put(o.counters_at, kind, now)
+        }
+      end)
+      |> event({:counters, id, kind, n, by})
+
+    if kind == :lore, do: event(s, {:lore, id, from, from + n}), else: s
+  end
+
   # "Enters with X +1/+1 counters": X as it was cast, or the mana spent to cast it (601.2h),
   # else 0 (107.3); converge, "a counter for each color of mana spent to cast it" (none if it
   # wasn't cast); "for each creature card in your graveyard", counted as it enters.
@@ -822,7 +1293,9 @@ defmodule Doppelgang.State do
 
     s =
       update_permanent(s, id, fn o ->
-        %{o | attached_to: host, card: Card.reconfigured(o.card, host != nil)}
+        # 613.7e: attached anew, it has a new timestamp.
+        at = if host in [nil, o.attached_to], do: o.attached_at, else: timestamp(s)
+        %{o | attached_to: host, attached_at: at, card: Card.reconfigured(o.card, host != nil)}
       end)
 
     if was, do: event(s, {:becomes_unattached, id, old}), else: s
@@ -845,12 +1318,22 @@ defmodule Doppelgang.State do
   defp entering_amount({:amount, {:colours_spent, :it}}, object, _s, _p),
     do: if(object, do: colours_spent(object), else: 0)
 
-  defp entering_amount({:amount, {:graveyard_cards, types}}, _object, s, p),
-    do:
-      Enum.count(
-        player(s, p).graveyard,
-        &(types == :any or Enum.any?(types, fn t -> t in &1.card.types end))
-      )
+  defp entering_amount({:amount, {:times_paid, kind}}, object, _s, _p),
+    do: if(object, do: Map.get(object.paid, kind, 0), else: 0)
+
+  # 614.12: counted just before it enters, so a card entering from that graveyard, and what
+  # enters from there with it, still count.
+  defp entering_amount({:amount, {:graveyard_cards, types}}, _object, s, p) do
+    entering =
+      for %{moved_from: :graveyard, owner: ^p} = o <- s.battlefield,
+          o.entered_moment == s.moment,
+          do: o
+
+    Enum.count(
+      entering ++ player(s, p).graveyard,
+      &(types == :any or Enum.any?(types, fn t -> t in &1.card.types end))
+    )
+  end
 
   defp entering_amount(n, _object, _s, _p), do: n
 
@@ -874,10 +1357,15 @@ defmodule Doppelgang.State do
   end
 
   @doc "How many colours of mana were spent to cast a spell, or the permanent it became."
-  def colours_spent(%Object{spent: spent}),
-    do: Enum.count(spent, fn {c, n} -> c in [:W, :U, :B, :R, :G] and n > 0 end)
+  def colours_spent(%Object{spent: spent}), do: Doppelgang.Mana.colours_spent(spent)
 
-  @doc "Records that `source` exiled `card` (owned by `owner`), see `exiled_by`."
+  defp exiled_from?(s, owner, id, zone),
+    do: Enum.any?(player(s, owner).exile, &(&1.id == id and &1.moved_from == zone))
+
+  @doc """
+  Records that `source` exiled `card` (owned by `owner`) until `until?` (true: until it leaves
+  the battlefield; false: for no set time), see `exiled_by`.
+  """
   def link_exile(s, source, owner, card, until?) do
     entry = Map.get(s.exiled_by, source, %{cards: [], until: until?})
 
@@ -950,10 +1438,18 @@ defmodule Doppelgang.State do
   A continuous effect on a permanent until end of turn (611.2a). Its
   timestamp (613.7) is on the same scale as object ids, which record when a
   permanent entered the battlefield: after everything there now, before
-  anything that enters later.
+  anything that enters later. An effect that would give it a keyword it can't have doesn't
+  give it (613.11), not even once it could.
   """
   def add_effect(s, id, changes) do
     effect = Map.merge(%{object: id, power: 0, toughness: 0, keywords: []}, changes)
+
+    effect =
+      with [_ | _] = keywords <- effect.keywords,
+           %Object{} = o <- permanent(s, id),
+           do: %{effect | keywords: keywords -- Characteristics.cant_have(s, o)},
+           else: (_ -> effect)
+
     %{s | effects: s.effects ++ [Map.put(effect, :timestamp, timestamp(s))]}
   end
 
@@ -979,7 +1475,15 @@ defmodule Doppelgang.State do
     method = if what == :play, do: :may_play, else: :may_cast
 
     update_card(s, id, fn o ->
-      %{o | may_cast: {method, until}, cast_by: if(p != o.owner, do: p), pay: pay, one_of: one_of}
+      %{
+        o
+        | may_cast: {method, until},
+          cast_by: if(p != o.owner, do: p),
+          pay: pay,
+          one_of: one_of,
+          # 406.3b: who may play it may look at it.
+          seers: o.seers && Enum.uniq([p | o.seers])
+      }
     end)
   end
 
@@ -1064,6 +1568,7 @@ defmodule Doppelgang.State do
     do: s.turn < turn or (s.turn == turn and s.step not in [:end, :cleanup])
 
   def open?(_s, :exiled), do: true
+  def open?(s, {:while, condition, p}), do: Doppelgang.Condition.holds?(s, condition, p)
 
   # "During any turn you put a lore counter on this Saga" (`{:lore, saga_id}`; 122.6, 714.3a:
   # as it entered with one, too).

@@ -74,41 +74,132 @@ defmodule Doppelgang.Activation do
   defp activatable?(s, p, o, ability) do
     # Its {T} or sacrifice is paid before its mana (`Casting.continue/5`), so a mana
     # ability of its own can't help pay.
-    except = if Enum.any?(ability.cost, &(&1 in [:tap, :sacrifice])), do: o.id
-    cost = effective_cost(s, p, ability)
+    except = if Enum.any?(ability.cost, &(&1 in [:tap, :sacrifice, :return_self])), do: o.id
+    cost = effective_cost(s, p, o, ability)
 
     (not Map.get(ability, :sorcery, false) or Casting.sorcery_speed?(s, p) or
-       instant_equip?(s, p, ability)) and
+       instant_equip?(s, p, ability) or instant_loyalty?(s, p, o, ability)) and
       Map.get(ability, :step, s.step) == s.step and
-      not (Map.get(ability, :once_each_turn, false) and
-             {o.id, index(s, o, ability)} in s.activated) and
+      not Mana.used_up?(s, o, ability) and
       not (Map.get(ability, :loyalty, false) and {:loyalty, o.id} in s.activated) and
       {o.id, Map.get(ability, :exhaust)} not in s.exhausted and
       (not Map.get(ability, :boast, false) or attacked_this_turn?(s, o.id)) and
       Condition.holds?(s, Map.get(ability, :condition), p, o) and
-      Enum.all?(cost, &payable?(s, p, o, least_x(&1, ability), except, ability)) and
+      Enum.all?(cost, fn part ->
+        # Life is paid before mana: sources that cost life have what's left.
+        s = if match?({:mana, _}, part), do: Casting.less_life(s, p, cost), else: s
+        payable?(s, p, o, least_x(part, ability), except, ability)
+      end) and
       choices_leave_mana?(s, p, o, cost) and
       Enum.all?(
         ability.targets,
         &(Target.optional?(&1) or Casting.candidates(s, &1, p, {:source, o.id}, o.card) != [])
-      )
+      ) and
+      Target.relatable?(s, ability.targets, p, {:source, o.id}, o.card)
   end
 
   # A permanent of the player's gives a card ability to activate its equip abilities when
   # they could cast an instant, on their turn.
   defp instant_equip?(s, p, ability) do
     Map.get(ability, :equip, false) and s.active == p and
-      Enum.any?(s.battlefield, &(&1.controller == p and &1.card.equip_at_instant))
+      Enum.any?(Characteristics.saying(s, :equip_at_instant), &(&1.controller == p))
+  end
+
+  defp instant_loyalty?(s, p, o, ability) do
+    Map.get(ability, :loyalty, false) and o.card.loyalty_at_instant != nil and
+      Condition.holds?(s, o.card.loyalty_at_instant, p, o)
   end
 
   # 118.9: the first equip ability a player activates each of their turns costs {0} when a
   # permanent of theirs says so.
-  defp effective_cost(s, p, ability) do
+  defp effective_cost(s, p, o, ability) do
     if Map.get(ability, :equip, false) and s.active == p and {:equip, p} not in s.activated and
-         Enum.any?(s.battlefield, &(&1.controller == p and &1.card.first_equip_free)),
+         Enum.any?(Characteristics.saying(s, :first_equip_free), &(&1.controller == p)),
        do: [{:mana, [0]}],
-       else: ability.cost
+       else: reduced(s, p, o, ability).cost
   end
+
+  @doc """
+  602.2b, 601.2f: the ability of `o` with its mana cost as it is for `p`: less for each of what
+  it says itself ("This ability costs {1} less to activate for each legendary creature you
+  control"), and less by permanents of theirs (`Card.ability_cost_reductions`), which leave at
+  least one mana.
+  """
+  def reduced(s, p, o, ability) do
+    if Enum.any?(ability.cost, &match?({:mana, _}, &1)) do
+      case {cost_changers(s), ability} do
+        {[], ability} when not is_map_key(ability, :cost_reductions) -> ability
+        {changers, ability} -> reduced(s, p, o, ability, changers)
+      end
+    else
+      ability
+    end
+  end
+
+  # The permanents that change what abilities cost.
+  defp cost_changers(s) do
+    case {Characteristics.saying(s, :ability_cost_reductions),
+          Characteristics.saying(s, :any_colour_for)} do
+      {reducing, []} -> reducing
+      {reducing, any_colour} -> Enum.uniq(reducing ++ any_colour)
+    end
+  end
+
+  defp reduced(s, p, o, ability, changers) do
+    ability = less(s, p, o, ability, changers)
+
+    any_colour? =
+      Enum.any?(changers, fn q ->
+        q.card.any_colour_for != nil and q.controller == p and on_battlefield?(s, o) and
+          Target.matches?(s, o, q.card.any_colour_for, p, q.id)
+      end)
+
+    if any_colour?, do: %{ability | cost: Enum.map(ability.cost, &any_colour/1)}, else: ability
+  end
+
+  # 609.4b: a coloured symbol is paid with any one mana; {C} still takes colourless mana.
+  defp any_colour({:mana, mana}),
+    do: {:mana, Enum.map(mana, &if(is_integer(&1) or &1 in [:C, :X], do: &1, else: any_mana(&1)))}
+
+  defp any_colour(cost), do: cost
+
+  defp any_mana(less) when elem(less, 0) == :less, do: less
+  defp any_mana(_symbol), do: 1
+
+  defp less(s, p, o, ability, changers) do
+    own = for {n, amount} <- Map.get(ability, :cost_reductions, []), do: {n, amount}
+
+    others =
+      for q <- changers,
+          q.controller == p,
+          %{of: of, mana: mana?} = reduction <- q.card.ability_cost_reductions,
+          mana? or ability.kind != :mana,
+          of == :you or
+            (on_battlefield?(s, o) and Doppelgang.Target.matches?(s, o, of, p, q.id)),
+          do: reduction
+
+    if own == [] and others == [],
+      do: ability,
+      else: %{ability | cost: Enum.map(ability.cost, &reduced_part(s, p, &1, own, others))}
+  end
+
+  defp on_battlefield?(s, o), do: State.permanent(s, o.id) != nil
+
+  defp reduced_part(s, p, {:mana, mana}, own, others) do
+    n = Enum.sum(for {n, amount} <- own, do: n * Casting.reduction(s, p, amount))
+
+    mana =
+      Enum.reduce(others, Casting.less(mana, n), fn %{n: n, least: least}, mana ->
+        # With X, how much there is to take it off is known once X is (`Casting.with_x/3`).
+        if :X in mana,
+          do: mana ++ [{:less, n, least}],
+          else: Casting.less_down_to(mana, n, least)
+      end)
+
+    {:mana, if(mana == [], do: [0], else: mana)}
+  end
+
+  defp reduced_part(_s, _p, cost, _own, _others), do: cost
 
   # A permanent sacrificed or tapped for a cost can't also make the mana for it (as
   # `Casting.can_pay?/6` checks while it's paid): with "{2}{B}, Sacrifice another creature",
@@ -118,9 +209,6 @@ defmodule Doppelgang.Activation do
     mana = for {:mana, symbols} <- cost, symbol <- Casting.with_x(symbols, 0), do: symbol
     Casting.can_pay?(s, p, Enum.filter(cost, &Casting.choice_cost?/1), o.id, o.id, mana)
   end
-
-  defp index(s, o, ability),
-    do: Enum.find_index(Characteristics.abilities(s, o), &(&1 == ability))
 
   # 702.142a: boast works only if the creature attacked (was declared as an attacker) this
   # turn.
@@ -142,9 +230,12 @@ defmodule Doppelgang.Activation do
     end
   end
 
-  # 702.51a: untapped creatures can pay a convoke ability's mana.
-  defp payable?(s, p, _o, {:mana, symbols}, except, %{convoke: true}),
-    do: Mana.affordable?(s, p, Casting.convoked(s, p, Casting.with_x(symbols, 0), false), except)
+  # 702.51a: untapped creatures can pay a convoke ability's mana (its `convoke` lists what may
+  # be tapped, as `Casting.convoked/5`).
+  defp payable?(s, p, _o, {:mana, symbols}, except, %{convoke: kinds}) when is_list(kinds) do
+    cost = Casting.convoked(s, p, Casting.with_x(symbols, 0), false, kinds)
+    Mana.affordable?(s, p, cost, except)
+  end
 
   defp payable?(s, p, o, cost, except, _ability), do: payable?(s, p, o, cost, except)
 
@@ -153,8 +244,10 @@ defmodule Doppelgang.Activation do
   defp payable?(_s, _p, _o, :sacrifice, _except), do: true
   defp payable?(_s, _p, _o, :discard, _except), do: true
   defp payable?(_s, _p, _o, :discard_hand, _except), do: true
+  defp payable?(_s, _p, _o, :exert, _except), do: true
   defp payable?(_s, _p, _o, :exile_from_graveyard, _except), do: true
   defp payable?(_s, _p, _o, :exile_self, _except), do: true
+  defp payable?(_s, _p, _o, :return_self, _except), do: true
 
   defp payable?(_s, _p, o, {:remove_counters, kind, n}, _except),
     do: counters(o, kind) >= n
@@ -181,6 +274,9 @@ defmodule Doppelgang.Activation do
   defp payable?(s, p, _o, {:mana, symbols}, except),
     do: Mana.affordable?(s, p, Casting.with_x(symbols, 0), except)
 
+  # 701.17b: a player can't mill more cards than are in their library.
+  defp payable?(s, p, _o, :mill, _except), do: State.player(s, p).library != []
+
   # 119.4: a player can pay life only if their life total is at least the payment.
   defp payable?(s, p, _o, {:life, n}, _except), do: State.player(s, p).life >= n
 
@@ -204,11 +300,10 @@ defmodule Doppelgang.Activation do
     # 606.3: one loyalty ability of a permanent each turn, whichever it is.
     loyalty = if Map.get(ability, :loyalty, false), do: [{:loyalty, id}], else: []
     equip = if Map.get(ability, :equip, false), do: [{:equip, p}], else: []
-    ability = %{ability | cost: effective_cost(s, p, ability)}
-
-    s =
-      %{s | activated: equip ++ loyalty ++ [{id, index} | s.activated]}
-      |> Mana.exhaust(id, ability)
+    cost = effective_cost(s, p, source, ability)
+    s = s |> Mana.used(id, index, ability) |> Mana.exhaust(id, ability)
+    s = %{s | activated: equip ++ loyalty ++ s.activated}
+    ability = %{ability | cost: cost}
 
     put_on_stack(s, p, source, ability)
   end
@@ -216,13 +311,14 @@ defmodule Doppelgang.Activation do
   @doc "An ability of a card in `p`'s hand (cycling), as `start/3`."
   def start_in_hand(%State{priority: p} = s, id, index) do
     source = Enum.find(State.hand(s, p), &(&1.id == id))
-    put_on_stack(s, p, source, Enum.at(source.card.hand_abilities, index))
+    put_on_stack(s, p, source, reduced(s, p, source, Enum.at(source.card.hand_abilities, index)))
   end
 
   @doc "An ability of a card in `p`'s graveyard, as `start/3`."
   def start_in_graveyard(%State{priority: p} = s, id, index) do
     source = Enum.find(State.player(s, p).graveyard, &(&1.id == id))
-    put_on_stack(s, p, source, Enum.at(source.card.graveyard_abilities, index))
+    ability = Enum.at(source.card.graveyard_abilities, index)
+    put_on_stack(s, p, source, reduced(s, p, source, ability))
   end
 
   defp put_on_stack(s, p, source, ability) do
@@ -249,7 +345,7 @@ defmodule Doppelgang.Activation do
         from: Map.get(ability, :from),
         x_colour: Map.get(ability, :x_colour),
         x_min: Map.get(ability, :x_min, 0),
-        convoke: Map.get(ability, :convoke, false),
+        convoke: Map.get(ability, :convoke),
         uncopyable: Map.get(ability, :uncopyable, false)
       }
     }
@@ -335,6 +431,10 @@ defmodule Doppelgang.Activation do
     State.update_spell(s, ability.id, &%{&1 | ability: %{&1.ability | source: exiled.id}})
   end
 
+  # "Return ~ to its owner's hand" as a cost.
+  defp pay(s, :return_self, source, _ability),
+    do: s |> State.leave_battlefield(State.permanent(s, source), :hand) |> elem(1)
+
   defp pay(s, :exile_from_graveyard, source, ability) do
     p = ability.controller
     {card, s} = State.move(s, p, :graveyard, source, :exile)
@@ -350,13 +450,18 @@ defmodule Doppelgang.Activation do
   end
 
   # Discarding the whole hand as a cost.
-  defp pay(s, :discard_hand, _source, ability) do
-    p = ability.controller
+  defp pay(s, :discard_hand, _source, ability), do: State.discard_hand(s, ability.controller)
 
-    Enum.reduce(State.player(s, p).hand, s, fn card, s ->
-      s |> State.discard(p, card.id) |> elem(1)
-    end)
+  # 701.17a: milling a card puts the top card of the library into the graveyard.
+  defp pay(s, :mill, _source, ability) do
+    p = ability.controller
+    [top | _] = State.player(s, p).library
+    {moved, s} = State.move(s, p, :library, top.id, :graveyard)
+    State.event(s, {:mill, p, moved.card.name})
   end
+
+  # 701.43a: "Exert ~".
+  defp pay(s, :exert, source, _ability), do: State.exert(s, source)
 
   @doc "Removes `n` counters of `kind` from permanent `source`, as a cost."
   def remove_counters(s, source, kind, n) do
@@ -366,7 +471,7 @@ defmodule Doppelgang.Activation do
       counters = if left > 0, do: %{o.counters | kind => left}, else: Map.delete(o.counters, kind)
       # 702.176a: with its last time counter gone, an impended permanent is a creature again.
       if o.card.impended and not Map.has_key?(counters, :time),
-        do: %{o | counters: counters, card: Doppelgang.Card.get(o.card.name)},
+        do: %{o | counters: counters, card: Doppelgang.Card.as_it_was(o.card)},
         else: %{o | counters: counters}
     end)
     |> State.event({:remove_counters, source, kind, n})

@@ -36,7 +36,7 @@ defmodule Doppelgang.Turn do
     s =
       Enum.reduce(s.order, s, fn p, s -> State.update_player(s, p, &%{&1 | lands_played: 0}) end)
 
-    s = %{s | activated: []}
+    s = end_copies(%{s | activated: []}, {:next_turn, player})
 
     # 302.6: from now on the active player has controlled their permanents
     # continuously since their most recent turn began.
@@ -68,7 +68,9 @@ defmodule Doppelgang.Turn do
   # "block it if able" (702.39a) was for this combat only.
   defp end_combat(s) do
     s = Combat.remove_from_combat(s)
-    %{s | effects: Enum.reject(s.effects, &Map.has_key?(&1, :must_block))}
+    # "Attacks that player this combat if able" ends with it.
+    over? = &(Map.has_key?(&1, :must_block) or Map.get(&1, :until) == :end_of_combat)
+    %{s | effects: Enum.reject(s.effects, over?)}
   end
 
   @doc """
@@ -120,8 +122,13 @@ defmodule Doppelgang.Turn do
       State.put_battlefield(
         s,
         Enum.map(s.battlefield, fn
-          %{copy_until: ^until} = o -> %{o | card: Copy.original(o.card), copy_until: nil}
-          o -> o
+          # What it was before: its own card, or what a copy effect with no end made it.
+          %{copy_until: ^until} = o ->
+            card = o.copied_over || Copy.original(o.card)
+            %{o | card: card, copy_until: nil, copied_over: nil}
+
+          o ->
+            o
         end)
       )
     else
@@ -143,6 +150,10 @@ defmodule Doppelgang.Turn do
 
   defp skipped?(s, :first_strike_damage),
     do: s.attackers == [] or Combat.first_strikers(s) == []
+
+  # 103.8a: in a two-player game the player who plays first skips the draw step of their first
+  # turn: nothing happens at its beginning either.
+  defp skipped?(s, :draw), do: s.turn == 1
 
   defp skipped?(_s, _step), do: false
 
@@ -181,21 +192,8 @@ defmodule Doppelgang.Turn do
     |> end_step()
   end
 
-  # 504.1: the active player draws. 103.8a: in a two-player game the starting
-  # player skips the draw on their first turn.
-  defp start(s, :draw) do
-    cond do
-      s.turn == 1 ->
-        give_priority(s, s.active)
-
-      # 702.52a: a card with dredge may replace the draw.
-      (ids = State.dredgeable(s, s.active)) != [] ->
-        %{s | pending: {:dredge, s.active, ids, s.active}, priority: nil}
-
-      true ->
-        s |> State.draw(s.active) |> give_priority(s.active)
-    end
-  end
+  # 504.1: the active player draws.
+  defp start(s, :draw), do: draw_step(s, s.active, Doppelgang.Draws.number(s, s.active, 1))
 
   # 508.1, 509.1, 510.1: the turn-based actions of the combat steps.
   defp start(s, :declare_attackers), do: Combat.start_attackers(s)
@@ -228,6 +226,19 @@ defmodule Doppelgang.Turn do
   end
 
   defp start(s, _step), do: give_priority(s, s.active)
+
+  @doc """
+  504.1: `p` draws `n` more cards for the draw step (one, unless something says more), and
+  then receives priority. 702.52a: a card with dredge may replace each draw.
+  """
+  def draw_step(s, p, n) when n <= 0, do: give_priority(s, p)
+
+  def draw_step(s, p, n) do
+    case State.dredgeable(s, p) do
+      [] -> s |> State.draw(p) |> draw_step(p, n - 1)
+      ids -> %{s | pending: {:dredge, p, ids, n}, priority: nil}
+    end
+  end
 
   # 502.3: an effect may stop it untapping during the untap step.
   defp untap(%{skip_untap: true} = object), do: %{object | skip_untap: false}
@@ -311,6 +322,26 @@ defmodule Doppelgang.Turn do
   abilities that have triggered go on the stack, and the checks repeat.
   """
   def give_priority(%State{} = s, p) do
+    s = State.repaint(s)
+
+    if s.miracle != nil or Enum.any?(s.battlefield, &to_choose?/1),
+      do: choose_first(s, p),
+      else: after_choices(s, p)
+  end
+
+  # Whether there may be something to choose for a permanent that has just entered.
+  defp to_choose?(%{
+         enters_for: nil,
+         copy_choice: nil,
+         choose_host: false,
+         pay_life_or_tap: nil,
+         card: %{choose_colour: false, choose_type: false}
+       }),
+       do: false
+
+  defp to_choose?(_permanent), do: true
+
+  defp choose_first(s, p) do
     # 614.12: "As this enters, choose a color." The colour is chosen here, the first
     # moment the game stops after it entered: before state-based actions, before
     # triggered abilities go on the stack and before anyone can make mana. The colour is
@@ -321,17 +352,42 @@ defmodule Doppelgang.Turn do
     # that entered tapped anyway, or whose controller can't pay (119.4), stays or is tapped.
     # 707.9, 614.1c: "You may have this creature enter as a copy of ..." is chosen at the
     # same moment, for the same reason: nothing has seen it as itself yet.
+    # 614.12a: "If ~ would enter, you may discard a land card instead. ..." likewise.
+    unpaid = Enum.find(s.battlefield, &(&1.enters_for != nil))
     copy = Enum.find(s.battlefield, &(&1.copy_choice != nil))
-    colour = Enum.find(s.battlefield, &(&1.colour == nil and &1.card.choose_colour))
-    type = Enum.find(s.battlefield, &(&1.chosen_type == nil and &1.card.choose_type))
+    aura = Enum.find(s.battlefield, & &1.choose_host)
+
+    colour =
+      Enum.find(s.battlefield, &(&1.colour == nil and &1.card.choose_colour and not &1.became))
+
+    type =
+      Enum.find(s.battlefield, &(&1.chosen_type == nil and &1.card.choose_type && not &1.became))
+
     shock = Enum.find(s.battlefield, &(&1.pay_life_or_tap != nil))
 
     cond do
+      s.miracle ->
+        reveal_miracle(s, p)
+
+      unpaid && not Doppelgang.Casting.can_pay?(s, unpaid.controller, [unpaid.enters_for], nil) ->
+        s |> State.not_entered(unpaid.id) |> give_priority(p)
+
+      unpaid ->
+        %{s | pending: {:enters_for, unpaid.controller, unpaid.id, p}, priority: nil}
+
       copy ->
         %{s | pending: {:enter_as_copy, copy.controller, copy.id, p}, priority: nil}
 
+      # 303.4f: what an Aura that wasn't cast enchants.
+      aura ->
+        %{s | pending: {:choose_host, aura.controller, aura.id, p}, priority: nil}
+
       colour ->
         %{s | pending: {:choose_colour, colour.controller, colour.id, p}, priority: nil}
+
+      type && type.card.choose_type == :basic_land ->
+        pending = {:choose_type, type.controller, type.id, :basic_land, p}
+        %{s | pending: pending, priority: nil}
 
       type ->
         %{s | pending: {:choose_type, type.controller, type.id, p}, priority: nil}
@@ -347,6 +403,16 @@ defmodule Doppelgang.Turn do
       true ->
         %{s | pending: {:pay_life_or_tap, shock.controller, shock.id, p}, priority: nil}
     end
+  end
+
+  # 702.94a: "You may reveal this card from your hand as you draw it if it's the first card
+  # you've drawn this turn": if it's still there.
+  defp reveal_miracle(%{miracle: {owner, id}} = s, p) do
+    s = %{s | miracle: nil}
+
+    if Enum.any?(State.hand(s, owner), &(&1.id == id)),
+      do: %{s | pending: {:reveal_miracle, owner, id, p}, priority: nil},
+      else: give_priority(s, p)
   end
 
   defp after_choices(s, p) do
@@ -373,7 +439,7 @@ defmodule Doppelgang.Turn do
 
   # 704.3: state-based actions happen all at once, and are checked again until none apply.
   defp check_state_based_actions(s) do
-    s = %{s | moment: s.moment + 1}
+    s = no_creatures_in_combat(%{s | moment: s.moment + 1})
 
     with {[], s} <- destroy_creatures(s),
          {[], s} <- zero_loyalty(s),
@@ -385,6 +451,18 @@ defmodule Doppelgang.Turn do
       # 603.2: what these actions did triggers abilities from the game as it is now.
       {_changed, s} -> s |> Triggers.detect() |> check_state_based_actions()
     end
+  end
+
+  # 506.4: an attacking or blocking creature that stops being a creature is removed from combat.
+  defp no_creatures_in_combat(%{attackers: []} = s), do: s
+
+  defp no_creatures_in_combat(s) do
+    for id <- s.attackers ++ Enum.map(s.blocks, &elem(&1, 0)),
+        is_integer(id),
+        o = State.permanent(s, id),
+        not Characteristics.creature?(s, o),
+        reduce: s,
+        do: (s -> State.remove_from_combat(s, id))
   end
 
   # 704.5j: a player who controls two or more legendary permanents with the same name
@@ -432,14 +510,16 @@ defmodule Doppelgang.Turn do
     {gone, Enum.reduce(gone, s, &(&2 |> State.leave_battlefield(&1, :graveyard) |> elem(1)))}
   end
 
-  # 714.4: a Saga with as many lore counters as its final chapter number, that isn't the
+  # 714.4: a Saga with chapter abilities and as many lore counters as the last's number, that isn't the
   # source of a chapter ability that has triggered but not yet left the stack, is
   # sacrificed. (Not while abilities that may have triggered wait to be put on the stack.)
   defp finish_sagas(s) do
     done =
       for o <- s.battlefield,
           :saga in o.card.subtypes,
-          Map.get(o.counters, :lore, 0) >= final_chapter(o.card),
+          :saga in Characteristics.subtypes(s, o),
+          final = final_chapter(Characteristics.triggers(s, o)),
+          final > 0 and Map.get(o.counters, :lore, 0) >= final,
           s.event_count == s.trigger_mark and s.triggered == [],
           not Enum.any?(s.stack, &(&1.ability != nil and &1.ability.source == o.id)),
           do: o
@@ -447,16 +527,16 @@ defmodule Doppelgang.Turn do
     {done, Enum.reduce(done, s, &State.sacrifice(&2, &1.controller, &1))}
   end
 
-  defp final_chapter(card),
-    do: for(%{when: {:chapter, n}} <- card.triggers, reduce: 0, do: (m -> max(m, n)))
+  defp final_chapter(triggers),
+    do: for(%{when: {:chapter, n}} <- triggers, reduce: 0, do: (m -> max(m, n)))
 
   # 704.5m: an Aura attached to nothing, or to something it couldn't enchant, goes to its
   # owner's graveyard. 704.5n: an Equipment attached to something that isn't a creature
-  # becomes unattached and stays on the battlefield.
+  # becomes unattached and stays on the battlefield, and 704.5p: so does what's attached and
+  # is no Aura or Equipment (any more).
   defp detach(s) do
     wrong =
       for o <- s.battlefield,
-          Card.attachment?(o.card),
           o.attached_to != nil or :aura in o.card.subtypes,
           not attached_legally?(s, o),
           do: o
@@ -469,7 +549,7 @@ defmodule Doppelgang.Turn do
             State.update_permanent(
               s,
               o.id,
-              &%{&1 | card: Card.get_any(o.card.name), attached_to: nil}
+              &%{&1 | card: Card.as_it_was(o.card), attached_to: nil}
             )
 
           true ->
@@ -486,9 +566,15 @@ defmodule Doppelgang.Turn do
       else: State.set_attached(s, o.id, nil)
   end
 
+  # 303.4: an Aura on a card in a graveyard, while it's there and one the Aura can enchant.
+  defp attached_legally?(s, %{attached_to: {:card, _} = card} = o),
+    do: card in State.enchantable(s, o.card, o.controller)
+
   # An Aura on a player is attached as long as the player is in the game.
   defp attached_legally?(s, %{attached_to: {:player, p}} = o),
-    do: :aura in o.card.subtypes and p in s.order and not State.player(s, p).lost
+    do:
+      :aura in o.card.subtypes and p in s.order and not State.player(s, p).lost and
+        not State.protected_player?(s, p)
 
   defp attached_legally?(s, o) do
     host = o.attached_to && State.permanent(s, o.attached_to)
@@ -501,8 +587,12 @@ defmodule Doppelgang.Turn do
         Target.matches?(s, host, o.card.enchant, o.controller, o.id) and
           not Characteristics.protected_from?(s, host, o)
 
+      # 301.5c: an Equipment that's also a creature can't be attached to one (with reconfigure
+      # it isn't a creature while it is).
       true ->
-        Characteristics.creature?(s, host) and not Characteristics.protected_from?(s, host, o)
+        :equipment in Characteristics.subtypes(s, o) and
+          Characteristics.creature?(s, host) and not Characteristics.creature?(s, o) and
+          not Characteristics.protected_from?(s, host, o)
     end
   end
 
@@ -556,10 +646,7 @@ defmodule Doppelgang.Turn do
   # with damage marked on it at least equal to its toughness is destroyed, and 704.5h: so is
   # one dealt damage by a source with deathtouch. 702.12b: indestructible ones aren't destroyed.
   defp destroy_creatures(s) do
-    made = Characteristics.made_creatures(s)
-
-    dying =
-      for o <- s.battlefield, Card.creature?(o.card) or o.id in made, dies?(s, o), do: o
+    dying = for o <- Characteristics.creatures(s), dies?(s, o), do: o
 
     # 704.5f isn't destruction, so regeneration can't replace it.
     s =
@@ -576,17 +663,15 @@ defmodule Doppelgang.Turn do
     toughness = Characteristics.toughness(s, o)
 
     toughness <= 0 or
-      ((o.damage >= toughness or (o.deathtouched and o.damage > 0)) and
+      ((o.damage >= toughness or o.deathtouched) and
          not Characteristics.has?(s, o, :indestructible))
   end
 
-  # 702.179a: "Start your engines!": a player with no speed who controls a permanent with it
-  # has speed 1. 702.179c (taken as done at once rather than as a triggered ability):
-  # "whenever one or more opponents lose life during your turn, if your speed is less than
-  # 4, your speed increases by 1. This ability triggers only once each turn."
-  # 702.131c: a player controlling a permanent with ascend and ten or more permanents has
-  # the city's blessing for the rest of the game.
-  defp ascend(s) do
+  @doc """
+  702.131c: a player controlling a permanent with ascend and ten or more permanents has the
+  city's blessing for the rest of the game.
+  """
+  def ascend(s) do
     Enum.reduce(s.battlefield, s, fn o, s ->
       if :ascend in o.card.keywords and not State.player(s, o.controller).blessing and
            Enum.count(s.battlefield, &(&1.controller == o.controller)) >= 10,
@@ -595,6 +680,10 @@ defmodule Doppelgang.Turn do
     end)
   end
 
+  # 702.179a: "Start your engines!": a player with no speed who controls a permanent with it
+  # has speed 1. 702.179c (taken as done at once rather than as a triggered ability):
+  # "whenever one or more opponents lose life during your turn, if your speed is less than
+  # 4, your speed increases by 1. This ability triggers only once each turn."
   defp speed(s) do
     s =
       Enum.reduce(s.battlefield, s, fn o, s ->
@@ -613,11 +702,25 @@ defmodule Doppelgang.Turn do
 
   # 704.5a: a player with 0 or less life loses. 704.5b: a player who drew from an empty
   # library since the last check loses. 104.4a: if all players lose at once, it's a draw.
+  # 104.2b: an effect said a player wins the game.
   defp check_players(s) do
+    case Enum.find(s.order, &State.player(s, &1).won) do
+      nil -> check_losers(s)
+      winner -> won(s, winner)
+    end
+  end
+
+  defp won(s, winner) do
+    losers = for p <- s.order, p != winner, do: {p, :effect}
+    s = Enum.reduce(losers, s, fn {p, reason}, s -> State.event(s, {:loses, p, reason}) end)
+    %{s | priority: nil, result: %{winner: winner, losers: Map.new(losers), turn: s.turn}}
+  end
+
+  defp check_losers(s) do
     losers =
       for p <- s.order,
           player = State.player(s, p),
-          player.life <= 0 or player.drew_from_empty or player.lost,
+          player.life <= 0 or player.drew_from_empty or player.lost or player.poison >= 10,
           not State.player_has?(s, p, :cant_lose),
           do: {p, loss(player)}
 
@@ -631,11 +734,11 @@ defmodule Doppelgang.Turn do
 
     cond do
       losers == [] ->
-        s
+        checked(s)
 
       # 104.2a: a player who can't win doesn't, so the game goes on until the effect ends.
       winner != nil and State.cant_win?(s, winner) ->
-        s
+        checked(s)
 
       true ->
         s = Enum.reduce(losers, s, fn {p, reason}, s -> State.event(s, {:loses, p, reason}) end)
@@ -644,8 +747,22 @@ defmodule Doppelgang.Turn do
     end
   end
 
+  # 704.5b, 104.3e: drawing from an empty library, or an effect saying they lose, counts at this
+  # check only: a player it didn't make lose (they can't) doesn't lose for it later.
+  defp checked(s) do
+    Enum.reduce(s.order, s, fn p, s ->
+      player = State.player(s, p)
+
+      if player.drew_from_empty or player.lost,
+        do: State.update_player(s, p, &%{&1 | drew_from_empty: false, lost: false}),
+        else: s
+    end)
+  end
+
   defp loss(%{life: life}) when life <= 0, do: :life
   defp loss(%{drew_from_empty: true}), do: :drew_from_empty_library
+  # 704.5c.
+  defp loss(%{poison: n}) when n >= 10, do: :poison
   defp loss(_player), do: :effect
 
   defp lasting?(_s, %{until: {:next_turn, _}}), do: true

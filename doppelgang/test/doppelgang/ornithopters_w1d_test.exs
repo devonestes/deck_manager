@@ -109,7 +109,11 @@ defmodule Doppelgang.OrnithoptersW1dTest do
       |> pay()
       |> resolve()
 
-    assert Enum.any?(options(s), &match?({:cast_with, ^hidden, _}, &1))
+    # 608.2g: cast as the ability resolves.
+    s = act!(s, :yes)
+    assert [%{card: %{name: "Grizzly Bears"}}] = s.stack
+    assert hidden(s, first) == []
+    assert hidden
   end
 
   defp cage_id(s), do: Enum.find(s.battlefield, &(&1.card.name == "Collector's Cage")).id
@@ -176,8 +180,10 @@ defmodule Doppelgang.OrnithoptersW1dTest do
 
     s = lands(s, first, "Plains", 1)
     s = activate_heights(s, ids)
-    s = pass_until(s, &(&1.step == :main2 and &1.priority != nil))
-    assert Enum.any?(options(s), &match?({:cast_with, ^hidden, _}, &1))
+    # 608.2g: cast as the ability resolves, whatever the time.
+    assert [%{id: ^hidden}] = hidden(s, first)
+    s = act!(s, :yes)
+    assert [%{card: %{name: "Grizzly Bears"}}] = s.stack
   end
 
   test "Windbrisk Heights offers nothing after attacking with one creature" do

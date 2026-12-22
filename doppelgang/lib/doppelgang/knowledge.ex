@@ -12,7 +12,7 @@ defmodule Doppelgang.Knowledge do
   cards they put on the bottom after a mulligan.
   """
 
-  alias Doppelgang.Card
+  alias Doppelgang.{Card, Object}
 
   @doc "Hidden cards of player `p`, as name => count, from their decklist."
   @spec unseen(map, non_neg_integer, [String.t()]) :: %{String.t() => non_neg_integer}
@@ -23,8 +23,9 @@ defmodule Doppelgang.Knowledge do
          Enum.filter(view.battlefield ++ view.stack ++ phased_out(view), &(&1.owner == p)))
       |> Enum.reject(&(&1.token or &1.copy or &1.ability != nil))
 
+    # A transformed permanent, or an Adventure on the stack, is its whole card.
     seen
-    |> Enum.map(& &1.card.name)
+    |> Enum.flat_map(&Object.card_names/1)
     |> Enum.reduce(Enum.frequencies(deck), fn name, counts ->
       Map.update(counts, name, 0, &max(&1 - 1, 0))
     end)
@@ -41,19 +42,72 @@ defmodule Doppelgang.Knowledge do
     view.events
     |> Enum.reverse()
     |> Enum.reduce([], fn
-      {:reveal, ^p, names}, _ -> names
-      {:mulligan, ^p}, _ -> []
-      {:cast, ^p, name, _}, known -> List.delete(known, name)
-      {:play_land, ^p, name, _}, known -> List.delete(known, Card.whole(Card.get(name)).name)
-      {:discard, ^p, name, _id}, known -> List.delete(known, name)
-      {:leaves, ^p, name, _, :hand}, known -> if Card.card?(name), do: [name | known], else: known
-      {:return_from_graveyard, ^p, name}, known -> [name | known]
-      {:search_to_hand, ^p, name}, known -> [name | known]
-      {:flashback, ^p, name}, known -> [name | known]
-      {:cast_from, ^p, name, _}, known -> [name | known]
-      {:buyback, ^p, name}, known -> [name | known]
-      _, known -> known
+      {:reveal, ^p, names}, _ ->
+        names
+
+      {:mulligan, ^p}, _ ->
+        []
+
+      {:cast, ^p, name, _}, known ->
+        List.delete(known, name)
+
+      {:play_land, ^p, name, _}, known ->
+        List.delete(known, Card.whole(Card.get(name)).name)
+
+      {:discard, ^p, name, _id}, known ->
+        List.delete(known, name)
+
+      {:leaves, ^p, name, _, :hand}, known ->
+        if Card.card?(name), do: [name | known], else: known
+
+      {:return_from_graveyard, ^p, name}, known ->
+        [name | known]
+
+      {:search_to_hand, ^p, name}, known ->
+        [name | known]
+
+      {:flashback, ^p, name}, known ->
+        [name | known]
+
+      {:cast_from, ^p, name, _}, known ->
+        [name | known]
+
+      {:buyback, ^p, name}, known ->
+        [name | known]
+
+      {kind, ^p, name}, known when kind in [:put_from_hand, :exile_from_hand] ->
+        List.delete(known, name)
+
+      # The whole hand is somewhere else, or some of it nobody else saw.
+      {:zones_to_library, ^p, zones}, known ->
+        if :hand in zones, do: [], else: known
+
+      {:exile_zone, ^p, :hand, _}, _ ->
+        []
+
+      {:put_back, ^p}, _ ->
+        []
+
+      _, known ->
+        known
     end)
+  end
+
+  @doc """
+  `known_in_hand/2`, only what fits all that's been seen since: cards that are still hidden,
+  no more than the hand holds (a card can leave a hand, exiled or put onto the battlefield,
+  by a way `known_in_hand/2` doesn't follow).
+  """
+  def sure_in_hand(view, p, deck) do
+    {known, _} =
+      Enum.flat_map_reduce(known_in_hand(view, p), unseen(view, p, deck), fn name, unseen ->
+        case unseen do
+          %{^name => n} when n > 0 -> {[name], %{unseen | name => n - 1}}
+          _ -> {[], unseen}
+        end
+      end)
+
+    Enum.take(known, view.players[p].hand)
   end
 
   @doc """
@@ -80,7 +134,7 @@ defmodule Doppelgang.Knowledge do
 
   # The unknown part of their hand and hidden cards, and how many known cards match.
   defp counts(view, p, deck, match?) do
-    known = known_in_hand(view, p)
+    known = sure_in_hand(view, p, deck)
     known_matching = Enum.count(known, &match?.(Card.get(&1)))
     hidden = view.players[p].hand + view.players[p].library - length(known)
 
@@ -150,7 +204,9 @@ defmodule Doppelgang.Knowledge do
     library = deck_size - t.cards_seen - t.hand
 
     chance =
-      if library > 0, do: max(lands_in_deck - t.lands_seen - expected, 0) / library, else: 0.0
+      if library > 0,
+        do: min(max(lands_in_deck - t.lands_seen - expected, 0) / library, 1.0),
+        else: 0.0
 
     dist = shift(t.dist, fn k, w -> [{k + 1, w * chance}, {k, w * (1 - chance)}] end)
     %{t | dist: dist, hand: t.hand + 1}
@@ -180,6 +236,12 @@ defmodule Doppelgang.Knowledge do
       t
     end
   end
+
+  # A hand shuffled into the library or exiled: nothing in it.
+  defp track({:zones_to_library, p, zones}, t, p, _, _, _),
+    do: if(:hand in zones, do: %{t | dist: %{0 => 1.0}, hand: 0}, else: t)
+
+  defp track({:exile_zone, p, :hand, _}, t, p, _, _, _), do: %{t | dist: %{0 => 1.0}, hand: 0}
 
   # A card put on the bottom is a land with the chance a random card of the hand is.
   defp track({:bottom, p}, t, p, _, _, _) do

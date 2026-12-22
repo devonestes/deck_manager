@@ -11,17 +11,19 @@ defmodule Doppelgang.DeckLoopsTest do
     names = :fdn |> Environment.source() |> Environment.cards() |> Enum.map(& &1.name)
     table = ArchetypeLean.table(model, names)
     all = Trophy.decks("fdn").trophy.train
+    top = fn d -> DeckNets.top(%{table: table}, d.cards) end
 
     mine =
       all
       |> Enum.filter(fn d ->
-        {i, share} = DeckNets.top(%{table: table}, d.cards)
+        {i, share} = top.(d)
         i == 1 and share >= DeckNets.min_share()
       end)
       |> Enum.take(5)
 
-    # The other archetypes' decks are the field the net is judged against.
-    field = all |> Enum.reject(&(&1 in mine)) |> Enum.take(10)
+    # The other archetypes' decks are the field the net is judged against, but for archetype 2,
+    # which has no deck on the test bed.
+    field = all |> Enum.reject(&(&1 in mine or elem(top.(&1), 0) == 2)) |> Enum.take(10)
     %{decks: mine, field: field}
   end
 
@@ -182,7 +184,7 @@ defmodule Doppelgang.DeckLoopsTest do
       champion = Path.join(play, "champion")
       clock = clock()
 
-      # Archetype 2 has no deck on the test bed.
+      # Archetype 2 has no deck on the test bed (`setup_all`).
       result =
         DeckPlayLoop.run(
           Keyword.merge(tiny(), types: [2], min_decks: 3, practice_pods: 4) ++

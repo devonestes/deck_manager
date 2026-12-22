@@ -390,6 +390,25 @@ defmodule Doppelgang.Agents.Rules do
     {kind, Enum.map(keep, & &1.id), Enum.map(away, & &1.id)}
   end
 
+  # The order of cards on top of the library: a land first while it has fewer than three, else
+  # the costliest spell it could cast by the time it has drawn it, then the cheaper ones.
+  defp decide(view, %Decision{kind: :order_top, options: options, context: %{cards: cards}}, _) do
+    lands = Enum.count(my_lands(view)) + Enum.count(view.hand, &Card.land?(&1.card))
+    cards = Map.new(cards, &{&1.id, &1.card})
+
+    want = fn card ->
+      value = Card.mana_value(card)
+
+      cond do
+        Card.land?(card) -> if lands < 3, do: 10, else: 0
+        value <= lands + 1 -> 1 + value
+        true -> -value
+      end
+    end
+
+    Enum.max_by(options, fn {:top_order, ids} -> Enum.map(ids, &want.(cards[&1])) end)
+  end
+
   # "Discard up to two cards, then draw that many": only lands it has more of than it needs.
   defp decide(view, %Decision{kind: :discard, options: options}, config) do
     Learn.choice(view, options, rules_discard(view, options, config), config, :discard, 5)
@@ -425,12 +444,43 @@ defmodule Doppelgang.Agents.Rules do
     if on_top?, do: :over, else: :under
   end
 
+  # How much life to pay for X: what it does then for the life it costs.
+  defp decide(
+         view,
+         %Decision{kind: :choose_x, options: options, context: %{spell: id}} = decision,
+         config
+       ) do
+    case object(view.stack, id) do
+      %{ability: nil, card: %{additional_costs: costs} = card} ->
+        if {:life_x} in costs,
+          do: Spells.life_for_x(view, card, options),
+          else: decide(view, %{decision | context: %{}}, config)
+
+      _ ->
+        hd(options)
+    end
+  end
+
+  # Converge and sunburst count the colours spent: a colour not spent yet, if there is one.
+  defp decide(
+         view,
+         %Decision{kind: :pay, options: options, context: %{cost: _, spell: id} = context} =
+           decision,
+         config
+       ) do
+    spell = object(view.stack, id)
+    counts? = spell != nil and spell.ability == nil and Spells.counts_colours?(spell.card)
+
+    (counts? && Spells.pay_new_colour(view, spell, options)) ||
+      decide(view, %{decision | context: Map.delete(context, :spell)}, config)
+  end
+
   defp decide(view, %Decision{kind: :pay, options: options, context: %{cost: cost}}, _config) do
     from_pool = for {:pay, colour} <- options, do: colour
     delve = for {:delve, id} <- options, do: object(view.players[view.player].graveyard, id)
 
     cond do
-      colour = Enum.find(from_pool, &(&1 in cost)) ->
+      colour = Enum.find(from_pool, &(Doppelgang.Mana.base(&1) in cost)) ->
         {:pay, colour}
 
       # Delve: exiles noncreature cards first, keeping creatures to get back.
@@ -543,6 +593,15 @@ defmodule Doppelgang.Agents.Rules do
     if me.library > 10 and (not pays_life? or me.life > 12), do: :yes, else: :no
   end
 
+  # A copy of a spell that has a player discard is worth having only while the opponent has
+  # cards in hand (each copy may make another, for ever).
+  defp decide(
+         view,
+         %Decision{kind: :may, context: %{action: [{:by, _, {:copy_spell, _, _}}]}},
+         _
+       ),
+       do: if(view.players[opponent(view)].hand > 0, do: :yes, else: :no)
+
   # "You may ...": yes, unless it would destroy, exile, damage, bounce or tap one of its own
   # permanents, or draw with two cards or fewer left in its library.
   defp decide(view, %Decision{kind: :may, context: %{effects: effects, source: id}}, _config) do
@@ -569,9 +628,41 @@ defmodule Doppelgang.Agents.Rules do
   defp decide(_view, %Decision{kind: :graveyard_take, options: options, context: context}, _) do
     value = Map.new(context.cards, &{&1.id, Card.mana_value(&1.card)})
 
-    Enum.max_by(options, fn {:take, ids} ->
-      {length(ids), ids |> Enum.map(&value[&1]) |> Enum.sum()}
+    Enum.max_by(options, fn
+      {:take, ids} -> {length(ids), ids |> Enum.map(&value[&1]) |> Enum.sum()}
+      :done -> {0, 0}
     end)
+  end
+
+  # What a token that enters attacking attacks: a planeswalker its power takes all the loyalty
+  # of, else the player.
+  defp decide(view, %Decision{kind: :choose_attacked, options: options, context: context}, _) do
+    power = Characteristics.power(view, object(view.battlefield, context.attacker))
+
+    Enum.find(options, hd(options), fn
+      {:attack_permanent, id} ->
+        counters = object(view.battlefield, id).counters
+        Map.get(counters, :loyalty, Map.get(counters, :defense, 0)) in 1..power//1
+
+      _ ->
+        false
+    end)
+  end
+
+  # Cards exiled from the graveyard for the card types among them: no more than it takes, each
+  # with the most types still missing, the cheapest first.
+  defp decide(view, %Decision{kind: :exile_cost, options: options, context: context}, _config)
+       when elem(context.cost, 1) == :card_types do
+    {:cost, _, {_, types}} = context.cost
+
+    if :done in options do
+      :done
+    else
+      Enum.max_by(options, fn {:exile, id} ->
+        card = object(view.players[view.player].graveyard, id).card
+        {length(card.types -- types), -Card.mana_value(card)}
+      end)
+    end
   end
 
   # A modal spell's modes (700.2): those that do what it was cast for (its role), as many
@@ -595,6 +686,24 @@ defmodule Doppelgang.Agents.Rules do
   # A dual land first (both colours), otherwise the land whose colours the hand needs most.
   defp decide(_view, %Decision{kind: :search, context: %{found: []}}, _config), do: :fail_to_find
 
+  # What's left of its library: a card that wins the game, then the cards that draw or make
+  # mana, the cheapest first.
+  defp decide(_view, %Decision{kind: :search, context: %{found: found, kept: _}}, _config) do
+    best =
+      Enum.max_by(found, fn %{card: card} ->
+        effects = inspect({card.spell, card.triggers, card.abilities, card.replacements})
+
+        cond do
+          effects =~ ":win_game" -> 100
+          Card.land?(card) -> -10
+          effects =~ ":draw" -> 20 - Card.mana_value(card)
+          true -> 8 - Card.mana_value(card)
+        end
+      end)
+
+    {:search, best.id}
+  end
+
   defp decide(view, %Decision{kind: :search, context: %{found: found}}, _config) do
     deficit = colour_deficit(view)
 
@@ -609,15 +718,109 @@ defmodule Doppelgang.Agents.Rules do
     {:search, land.id}
   end
 
-  # Enters as a copy of the most valuable creature it can.
+  # The card worth least to the opponent: a land if they have plenty, else the cheapest.
+  defp decide(view, %Decision{kind: :give_card, context: %{player: p, cards: cards}}, _config) do
+    lands = Enum.count(view.battlefield, &(&1.controller == p and Card.land?(&1.card)))
+
+    worth = fn %{card: card} ->
+      if Card.land?(card), do: if(lands < 4, do: 3, else: 0), else: 1 + Card.mana_value(card)
+    end
+
+    {:give, Enum.min_by(cards, worth).id}
+  end
+
+  # Free spells: the costliest first, as many as it may.
+  defp decide(_view, %Decision{kind: :cast_among, options: options, context: context}, _config) do
+    value = Map.new(context.cards, &{&1.id, Card.mana_value(&1.card)})
+
+    Enum.max_by(options, fn
+      {:choose, id} -> {1, value[id], 1}
+      {:cast_with, id, _method} -> {1, value[id], 0}
+      :done -> {0, 0, 0}
+    end)
+  end
+
+  # Two piles worth as much as each other as can be: the most valuable first, each to the pile
+  # worth less so far.
+  defp decide(view, %Decision{kind: :permanent_piles, options: options, context: c}, _config) do
+    {pile, _, _} =
+      (c.pile ++ c.left)
+      |> Enum.concat(for o <- view.battlefield, o.controller == c.player, do: o.id)
+      |> Enum.uniq()
+      |> Enum.map(&{&1, permanent_worth(view, &1)})
+      |> Enum.sort_by(&(-elem(&1, 1)))
+      |> Enum.reduce({[], 0.0, 0.0}, fn {id, worth}, {pile, a, b} ->
+        if a <= b, do: {[id | pile], a + worth, b}, else: {pile, a, b + worth}
+      end)
+
+    Enum.find(options, :done, &(match?({:pile, _}, &1) and elem(&1, 1) in pile))
+  end
+
+  defp decide(view, %Decision{kind: :sacrifice_pile, context: c}, _config) do
+    worth = fn ids -> ids |> Enum.map(&permanent_worth(view, &1)) |> Enum.sum() end
+    if worth.(c.first) <= worth.(c.second), do: :first, else: :second
+  end
+
+  # Votes for what is worth most of theirs, or least of its own.
+  defp decide(view, %Decision{kind: :vote, options: [{:vote, first} | _] = options}, _config) do
+    worth = fn {:vote, id} ->
+      case object(view.battlefield, id) do
+        nil -> 0
+        o when o.controller == view.player -> -Fight.value(view, o)
+        o -> 100 + Fight.value(view, o)
+      end
+    end
+
+    if object(view.battlefield, first), do: Enum.max_by(options, worth), else: hd(options)
+  end
+
+  # Enters as a copy of the most valuable permanent (or card in a graveyard) it can.
   defp decide(view, %Decision{kind: :enter_as_copy, options: options}, _config) do
+    seen = view.battlefield ++ Enum.flat_map(view.players, fn {_, p} -> p.graveyard end)
+
     case for({:copy, id} <- options, do: id) do
       [] -> :no_copy
-      ids -> {:copy, Enum.max_by(ids, &Fight.value(view, object(view.battlefield, &1)))}
+      ids -> {:copy, Enum.max_by(ids, &Fight.value(view, object(seen, &1)))}
     end
   end
 
+  # 303.4f: an Aura that entered without being cast: on the most valuable permanent of theirs
+  # if it's removal, else of its own.
+  defp decide(view, %Decision{kind: :choose_host, options: options, context: context}, _config) do
+    aura = object(view.battlefield, context.permanent)
+    wanted? = fn o -> Card.role(aura.card) == :removal == (o.controller != view.player) end
+
+    hosts =
+      for {:host, {:permanent, id}} = host <- options,
+          o = object(view.battlefield, id),
+          do: {wanted?.(o), Fight.value(view, o), host}
+
+    if hosts == [],
+      do: hd(options),
+      else: hosts |> Enum.max_by(fn {wanted?, value, _} -> {wanted?, value} end) |> elem(2)
+  end
+
+  # A basic land type: the one whose colour the hand needs most.
+  defp decide(view, %Decision{kind: :land_type, options: options}, _config) do
+    deficit = colour_deficit(view)
+    Enum.max_by(options, fn {_, t} -> Map.get(deficit, Card.land_type_colour(t), 0) end)
+  end
+
+  # The colour of mana to add: what the hand needs most.
+  defp decide(
+         view,
+         %Decision{kind: :choose_quality, context: %{effect: {:add_mana_of, _, _}}} = decision,
+         _config
+       ) do
+    needed = colours_needed(view)
+    pool = view.players[view.player].mana
+    left = &(Map.get(needed, &1, 0) - Map.get(pool, &1, 0))
+    Enum.max_by(decision.options, fn {:choose, colour} -> left.(colour) end)
+  end
+
   # Kicked whenever it can pay for it, except burn whose plain damage does the job.
+  defp decide(_view, %Decision{kind: :kicker, options: [only]}, _config), do: only
+
   defp decide(view, %Decision{kind: :kicker, context: %{spell: id}}, _config) do
     case Enum.find(view.stack, &(&1.id == id)) do
       %{card: %{spell: %{}} = card} ->
@@ -684,7 +887,7 @@ defmodule Doppelgang.Agents.Rules do
 
   defp decide(
          view,
-         %Decision{kind: :attack, options: options, context: %{declared: declared}},
+         %Decision{kind: :attack, options: options},
          config
        ) do
     plan =
@@ -694,14 +897,11 @@ defmodule Doppelgang.Agents.Rules do
       end
 
     attack = fn
-      {id, walker} -> {id, {:attack, id, walker}}
-      id -> {id, {:attack, id}}
+      {id, walker} -> {:attack, id, walker}
+      id -> {:attack, id}
     end
 
-    case Enum.find(Enum.map(plan, attack), fn {id, a} -> a in options and id not in declared end) do
-      nil -> :done
-      {_id, a} -> a
-    end
+    plan |> Enum.map(attack) |> Enum.find(:done, &(&1 in options))
   end
 
   defp decide(view, %Decision{kind: :block, options: options, context: %{blocks: blocks}}, config) do
@@ -766,6 +966,18 @@ defmodule Doppelgang.Agents.Rules do
     end)
   end
 
+  # The card in hand it would miss least (imprint).
+  defp decide(view, %Decision{kind: :exile_from_hand, options: options}, _config) do
+    lands = length(my_lands(view)) + Enum.count(view.hand, &Card.land?(&1.card))
+    Enum.min_by(options, fn {:exile, id} -> hand_worth(view, object(view.hand, id), lands) end)
+  end
+
+  # The creature card that costs most, to turn face up later.
+  defp decide(_view, %Decision{kind: :manifest, context: %{cards: cards}}, _config) do
+    best = Enum.max_by(cards, &{Card.creature?(&1.card), Card.mana_value(&1.card)})
+    {:manifest, best.id}
+  end
+
   # A decision it hasn't been taught (rules are being added before play is improved): the
   # first option.
   # 704.5j: keeps the one with the most counters (a planeswalker's loyalty, +1/+1
@@ -801,6 +1013,18 @@ defmodule Doppelgang.Agents.Rules do
         {:cast, id} -> if id in flashback, do: {:flashback, id}, else: {:cast, id}
         choice -> choice
       end
+    end
+  end
+
+  # What a permanent is worth: a creature as a fighter, a land as a card, anything else by its
+  # cost.
+  defp permanent_worth(view, id) do
+    o = object(view.battlefield, id)
+
+    cond do
+      Characteristics.creature?(view, o) -> Fight.value(view, o)
+      Card.land?(o.card) -> 2.0
+      true -> 1.0 + Card.mana_value(o.card)
     end
   end
 
@@ -1115,7 +1339,17 @@ defmodule Doppelgang.Agents.Rules do
           kind in [:play_library_land, :play_exiled_land, :play_graveyard_land],
           do: {kind, id}
 
-    if elsewhere != [], do: hd(elsewhere), else: land_from_hand(view, options)
+    if elsewhere != [],
+      do: hd(elsewhere),
+      else: land_from_hand(view, options) || land_back_elsewhere(view, options)
+  end
+
+  # A land face of a card outside the hand, when there's no other land to play.
+  defp land_back_elsewhere(view, options) do
+    Enum.find(options, fn
+      {:play_land_back, id} -> object(view.hand, id) == nil
+      _ -> false
+    end)
   end
 
   defp land_from_hand(view, options) do
@@ -1131,6 +1365,7 @@ defmodule Doppelgang.Agents.Rules do
           for(
             {:play_land_back, id} <- options,
             o = object(view.hand, id),
+            o != nil,
             do: {:play_land_back, %{o | card: Card.get(o.card.modal_face)}}
           ),
         else: lands
@@ -1177,6 +1412,11 @@ defmodule Doppelgang.Agents.Rules do
   defp colour_deficit(view) do
     sources = my_lands(view) |> Enum.flat_map(&colours/1) |> Enum.frequencies()
 
+    Map.new(colours_needed(view), fn {colour, n} -> {colour, n - Map.get(sources, colour, 0)} end)
+  end
+
+  # The coloured symbols of the hand's spells, of two at most of each.
+  defp colours_needed(view) do
     view.hand
     |> Enum.reject(&Card.land?(&1.card))
     |> Enum.group_by(& &1.card.name)
@@ -1184,7 +1424,6 @@ defmodule Doppelgang.Agents.Rules do
       copies |> Enum.take(2) |> Enum.flat_map(&Card.coloured_symbols(&1.card))
     end)
     |> Enum.frequencies()
-    |> Map.new(fn {colour, n} -> {colour, n - Map.get(sources, colour, 0)} end)
   end
 
   # A fetch land is cracked at once: it thins the library before the next draw and its
@@ -1317,18 +1556,23 @@ defmodule Doppelgang.Agents.Rules do
   end
 
   defp counters?({:counter, _}), do: true
+  defp counters?({:counter, _, _}), do: true
   defp counters?({:may, _, effects, _, _}), do: Enum.any?(effects, &counters?/1)
   defp counters?(_), do: false
 
   defp sticks?(view, spell, card) do
-    case for({:counter_unless_pays, cost, _} <- card.spell.effects, do: cost) do
-      [] ->
+    case Enum.find_value(card.spell.effects, &unless_pays/1) do
+      nil ->
         true
 
-      [cost | _] ->
+      cost ->
         mana_open(view, spell.controller) < unless_cost_size(cost)
     end
   end
+
+  defp unless_pays({:counter_unless_pays, cost, _}), do: cost
+  defp unless_pays({:counter_unless_pays, cost, _, _}), do: cost
+  defp unless_pays(_), do: nil
 
   # The mana a soft counter asks for; one that depends on the board (per artifact, equal to
   # a power) is taken as two, a typical amount.
@@ -2184,7 +2428,9 @@ defmodule Doppelgang.Agents.Rules do
       for {:activate, id, i} = option <- options,
           source = object(view.battlefield, id),
           ability = Enum.at(Characteristics.abilities(view, source), i),
-          do: {option, Map.keys(ability.add), {:sacrifice in ability.cost, colours(source)}}
+          do:
+            {option, Enum.flat_map(Map.keys(ability.add), &Doppelgang.Mana.colours_of/1),
+             {:sacrifice in ability.cost, colours(source)}}
 
     demand = view.hand |> Enum.flat_map(&Card.coloured_symbols(&1.card)) |> Enum.frequencies()
 

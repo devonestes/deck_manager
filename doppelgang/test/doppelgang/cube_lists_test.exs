@@ -13,8 +13,30 @@ defmodule Doppelgang.CubeListsTest do
     assert Enum.all?(others, fn {_, n} -> n == 1 end)
   end
 
+  # The cubes whose every card is in the engine.
+  @finished [:pauper, :on_a_stick, :ornithopters, :vintage]
+
+  test "every card of a finished cube is playable" do
+    for cube <- @finished, do: assert(Enum.map(Cube.cards(cube), & &1.name) == Cube.names(cube))
+  end
+
+  test "the Vintage Cube has 540 cards, one copy of each" do
+    assert length(Cube.names(:vintage)) == 540
+    assert Enum.uniq(Cube.names(:vintage)) == Cube.names(:vintage)
+  end
+
+  test "a cube still being added has its playable cards, as many as listed, before any repeat" do
+    for cube <- Cube.cubes() -- @finished do
+      cards = Cube.cards(cube)
+      listed = Enum.frequencies(Cube.names(cube))
+      for {name, n} <- Enum.frequencies_by(cards, & &1.name), do: assert(n == listed[name])
+      assert Enum.take(Cube.pool(cube), length(cards)) == cards
+      assert length(Cube.pool(cube)) >= 360
+    end
+  end
+
   test "a table's draft of a cube has as many copies of a card as its list" do
-    for cube <- Cube.cubes() do
+    for cube <- @finished do
       listed = Enum.frequencies(Cube.names(cube))
       pool = cube |> Environment.source() |> Environment.cards()
       assert length(pool) >= 360

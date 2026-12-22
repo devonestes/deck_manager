@@ -23,7 +23,8 @@ defmodule Doppelgang.Object do
   triggered ability `player` controls returns it to the battlefield at the beginning of the
   next end step. `attached_to` is the id of the
   permanent an Aura or Equipment is attached to (301.5, 303.4), or `{:player, p}` for
-  an Aura on a player.
+  an Aura on a player; `attached_at` is when it became attached, if that wasn't as it entered
+  (a timestamp, 613.7e).
 
   On the stack, `ability` marks a triggered ability rather than a spell
   (113.7): `%{source: id, effects: [...]}`, and `card` is its source's
@@ -66,13 +67,18 @@ defmodule Doppelgang.Object do
   for, when it isn't the card's owner (108.3: the card stays its owner's);
   `pay` how it's paid for when cast with that permission: `:mana_cost`,
   `:any_type` (mana of any type can be spent to cast it, 609.4b), `:free`
-  (without paying its mana cost), `:free_transformed` (so, as its back face, 712.14a) or `:life` (life equal to its mana value
+  (without paying its mana cost), `:free_transformed` (so, as its back face, 712.14a),
+  `{:then_exile, types, pay}` (that way, the spell exiled if it would be put into a graveyard,
+  one of those types or `:any`) or `:life` (life equal to its mana value
   rather than its mana cost). `colour` is the colour chosen for a permanent
   as it entered ("As this enters, choose a color", 614.12). An Adventure
   card exiled as its Adventure resolved has `may_cast: {:on_adventure,
   turn}`: its owner may cast it (its creature) later (715.4). A card in a
   graveyard with `may_cast: {:adventure, turn}` may be cast as its
   Adventure until the end of that turn (715.3).
+
+  `became` says it became a copy of something on the battlefield: it didn't enter as that, so
+  nothing is chosen for it "as it enters" (614.12).
 
   Multi-face cards: an Adventure or Omen spell on the stack has its spell
   face as its `card` (715.3b), and a transformed permanent its back face
@@ -81,7 +87,9 @@ defmodule Doppelgang.Object do
   prepared: while it is, its controller may cast a copy of its spell face.
   `saddled`: a Mount saddled this turn (702.171b). `copy_choice` is set on a
   permanent that just entered and may enter as a copy (707.9, `Card.enters_as_copy`)
-  until its controller has chosen what it copies.
+  until its controller has chosen what it copies. `entered_moment` is the moment
+  (`Doppelgang.State`) a card was put onto the battlefield: what enters at the same moment
+  wasn't there yet for it to copy or enchant.
 
   A permanent represented by more than one card or token (a melded permanent, 712.4c; a
   merged one, 721.2) has them in `merged`, top first, each `%{card: card, token:
@@ -107,6 +115,7 @@ defmodule Doppelgang.Object do
     ability: nil,
     flashback: false,
     attached_to: nil,
+    attached_at: nil,
     class_level: 1,
     modes: nil,
     skip_untap: false,
@@ -124,6 +133,11 @@ defmodule Doppelgang.Object do
     copy: false,
     chosen: nil,
     sacrificed_power: nil,
+    sacrificed_mana_value: nil,
+    # 702.49c: what the creature returned for ninjutsu was attacking (`attack_targets`).
+    returned_attacking: nil,
+    # 701.31b.
+    monstrous: false,
     sacrifice_at: nil,
     return_at: nil,
     division: nil,
@@ -131,12 +145,22 @@ defmodule Doppelgang.Object do
     may_cast: nil,
     cast_by: nil,
     pay: :mana_cost,
+    # 614.1a: a spell that's exiled if it would be put into a graveyard ("if a spell cast this
+    # way would be put into your graveyard, exile it instead").
+    then_exile: false,
+    # As a spell: the most its mana value may be, X counted, by the permission it's cast with
+    # (601.3e).
+    max_mana_value: nil,
+    # 406.3: the players who may look at a card exiled face down; nil for one everybody sees.
+    seers: nil,
     # "You may play one of those cards": the cards of one such permission share this; once
     # one is played with it, the others' end (`State.permission_used/2`).
     one_of: nil,
     colour: nil,
     chosen_type: nil,
     pay_life_or_tap: nil,
+    # What it enters for (`Card.enters_unless`), until its controller has paid it or not.
+    enters_for: nil,
     prepared: false,
     # `{turn, used}`: what its permission to cast a spell from the graveyard
     # (`Card.graveyard_casting`) was used for on that turn.
@@ -147,8 +171,19 @@ defmodule Doppelgang.Object do
     moved_from: nil,
     saddled: false,
     copy_choice: nil,
+    entered_moment: nil,
+    # 303.4f: an Aura that entered without being cast, whose controller has yet to choose what it
+    # enchants.
+    choose_host: false,
+    # What put it onto the battlefield: the spell, or the source of the ability, that did.
+    put_by: nil,
     paid: %{},
+    # 702.47: the ids of the cards spliced onto it as it was cast.
+    spliced: [],
     copy_until: nil,
+    became: false,
+    # The card it was before a copy effect with a duration, which it is again when that ends.
+    copied_over: nil,
     merged: nil
   ]
 
@@ -180,9 +215,6 @@ defmodule Doppelgang.Object do
 
   def effects(%__MODULE__{modes: modes, card: %{spell: %{modes: all}}}) when modes != nil,
     do: Enum.flat_map(modes, &Enum.at(all, &1).effects)
-
-  def effects(%__MODULE__{cast_with: :cleave, card: %{cleave_spell: %{effects: effects}}}),
-    do: effects
 
   def effects(%__MODULE__{card: %{spell: %{effects: effects}}}), do: effects
   def effects(%__MODULE__{}), do: []

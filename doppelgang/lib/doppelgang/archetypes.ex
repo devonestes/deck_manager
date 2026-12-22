@@ -142,6 +142,12 @@ defmodule Doppelgang.Archetypes do
   # Every tuple inside a term (effects nest in `may`, `each`, `if`, `delayed`, ...).
   defp flatten(term) when is_list(term), do: Enum.flat_map(term, &flatten/1)
 
+  # Land cards returned to the battlefield are ramp, not something a creature's "enters" gains from.
+  defp flatten({:each, what, _})
+       when elem(what, 0) in [:card_in_your_graveyard, :card_in_a_graveyard] and
+              elem(what, 1) == [:land],
+       do: [what]
+
   defp flatten(term) when is_tuple(term),
     do: [term | term |> Tuple.to_list() |> Enum.flat_map(&flatten/1)]
 

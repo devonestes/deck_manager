@@ -58,7 +58,8 @@ defmodule Doppelgang.Oracle.Words do
     "improvise",
     "storm",
     "split second",
-    "fear"
+    "fear",
+    "infect"
   ]
 
   @keyword_atoms Map.new(@keywords, &{&1, :"#{String.replace(&1, " ", "_")}"})
@@ -69,7 +70,7 @@ defmodule Doppelgang.Oracle.Words do
 
   # Kinds of card a target or search can ask for: card types (205.2a) the engine has.
   @types Map.new(
-           ~w(land creature artifact enchantment instant sorcery planeswalker battle)a,
+           ~w(land creature artifact enchantment instant sorcery planeswalker battle kindred)a,
            &{Atom.to_string(&1), &1}
          )
 
@@ -107,7 +108,7 @@ defmodule Doppelgang.Oracle.Words do
   # counter's kind is only a name (122.1) unless a rule says what it does. Those with rules
   # (122.1b-h: keyword counters, shield, stun, finality; player counters; defense, time)
   # are read only once the engine has them: these it hasn't.
-  @unsupported_counters ~w(shield finality time poison rad energy experience ticket
+  @unsupported_counters ~w(shield time poison rad energy experience ticket
                            flying first_strike double_strike deathtouch decayed exalted haste
                            hexproof indestructible lifelink menace reach shadow trample
                            vigilance)a
@@ -148,6 +149,11 @@ defmodule Doppelgang.Oracle.Words do
 
   @doc "Whether a subtype is a creature type (205.3m)."
   def creature_type?(subtype), do: subtype not in @noncreature_subtypes
+
+  @subtype_kinds Map.new(@vocabulary, fn {_, atom, _, kind} -> {atom, kind} end)
+
+  @doc "The card type a subtype is of (205.3): `:creature`, `:land`, `:artifact`, ..."
+  def subtype_kind(subtype), do: @subtype_kinds[subtype]
 
   @doc "Every creature type (205.3m), for \"all creature types\" (702.73a)."
   def creature_types, do: @creature_types

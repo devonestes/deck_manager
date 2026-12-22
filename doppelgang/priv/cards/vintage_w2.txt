@@ -1,0 +1,308 @@
+# Vintage Cube: costs, mana and casting.
+
+Arena of Glory
+Land
+This land enters tapped unless you control a Mountain.
+{T}: Add {R}.
+{R}, {T}, Exert this land: Add {R}{R}. If any of that mana is spent on a creature spell, it gains haste until end of turn. (An exerted permanent won't untap during your next untap step.)
+
+Badgermole Cub {1}{G}
+Creature — Badger Mole 2/2
+When this creature enters, earthbend 1. (Target land you control becomes a 0/0 creature with haste that's still a land. Put a +1/+1 counter on it. When it dies or is exiled, return it to the battlefield tapped.)
+Whenever you tap a creature for mana, add an additional {G}.
+
+Deathrite Shaman {B/G}
+Creature — Elf Shaman 1/2
+{T}: Exile target land card from a graveyard. Add one mana of any color. (Activate only as an instant.)
+{B}, {T}: Exile target instant or sorcery card from a graveyard. Each opponent loses 2 life.
+{G}, {T}: Exile target creature card from a graveyard. You gain 2 life.
+
+Delighted Halfling {G}
+Creature — Halfling Citizen 1/2
+{T}: Add {C}.
+{T}: Add one mana of any color. Spend this mana only to cast a legendary spell, and that spell can't be countered.
+
+Devoted Druid {1}{G}
+Creature — Elf Druid 0/2
+{T}: Add {G}.
+Put a -1/-1 counter on this creature: Untap this creature.
+
+Lion's Eye Diamond {0}
+Artifact
+Discard your hand, Sacrifice this artifact: Add three mana of any one color. Activate only as an instant.
+
+Mana Drain {U}{U}
+Instant
+Counter target spell. At the beginning of your next main phase, add an amount of {C} equal to that spell's mana value.
+
+Manamorphose {1}{R/G}
+Instant
+Add two mana in any combination of colors.
+Draw a card.
+
+Orcish Lumberjack {R}
+Creature — Orc 1/1
+{T}, Sacrifice a Forest: Add three mana in any combination of {R} and/or {G}.
+
+Pentad Prism {2}
+Artifact
+Sunburst (This artifact enters with a charge counter on it for each color of mana spent to cast it.)
+Remove a charge counter from this artifact: Add one mana of any color.
+
+Relic of Sauron {4}
+Artifact
+{T}: Add two mana in any combination of {U}, {B}, and/or {R}.
+{3}, {T}: Draw two cards, then discard a card.
+
+The Mightstone and Weakstone {5}
+Legendary Artifact — Powerstone
+When The Mightstone and Weakstone enters, choose one —
+• Draw two cards.
+• Target creature gets -5/-5 until end of turn.
+{T}: Add {C}{C}. This mana can't be spent to cast nonartifact spells.
+(Melds with Urza, Lord Protector.)
+
+Force of Negation {1}{U}{U}
+Instant
+If it's not your turn, you may exile a blue card from your hand rather than pay this spell's mana cost.
+Counter target noncreature spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.
+
+Force of Will {3}{U}{U}
+Instant
+You may pay 1 life and exile a blue card from your hand rather than pay this spell's mana cost.
+Counter target spell.
+
+Force of Vigor {2}{G}{G}
+Instant
+If it's not your turn, you may exile a green card from your hand rather than pay this spell's mana cost.
+Destroy up to two target artifacts and/or enchantments.
+
+Gush {4}{U}
+Instant
+You may return two Islands you control to their owner's hand rather than pay this spell's mana cost.
+Draw two cards.
+
+Mine Collapse {3}{R}
+Instant
+If it's your turn, you may sacrifice a Mountain rather than pay this spell's mana cost.
+Mine Collapse deals 5 damage to target creature or planeswalker.
+
+Once Upon a Time {1}{G}
+Instant
+If this spell is the first spell you've cast this game, you may cast it without paying its mana cost.
+Look at the top five cards of your library. You may reveal a creature or land card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
+
+Toxic Deluge {2}{B}
+Sorcery
+As an additional cost to cast this spell, pay X life.
+All creatures get -X/-X until end of turn.
+
+Fire Covenant {1}{B}{R}
+Instant
+As an additional cost to cast this spell, pay X life.
+Fire Covenant deals X damage divided as you choose among any number of target creatures.
+
+Vicious Rivalry {2}{B}{G}
+Sorcery
+As an additional cost to cast this spell, pay X life.
+Destroy all artifacts and creatures with mana value X or less.
+
+Thieving Skydiver {1}{U}
+Creature — Merfolk Rogue 2/1
+Kicker {X}. X can't be 0. (You may pay an additional {X} as you cast this spell.)
+Flying
+When this creature enters, if it was kicked, gain control of target artifact with mana value X or less. If that artifact is an Equipment, attach it to this creature.
+
+Batroc the Leaper {1}{R}
+Legendary Creature — Human Villain 2/2
+Multikicker {2} (You may pay an additional {2} any number of times as you cast this spell.)
+Batroc enters with a +1/+1 counter on him for each time he was kicked.
+When Batroc enters, he deals damage equal to his power to each of up to X targets, where X is the number of times he was kicked.
+
+Everflowing Chalice {0}
+Artifact
+Multikicker {2} (You may pay an additional {2} any number of times as you cast this spell.)
+This artifact enters with a charge counter on it for each time it was kicked.
+{T}: Add {C} for each charge counter on this artifact.
+
+Prismatic Ending {X}{W}
+Sorcery
+Converge — Exile target nonland permanent if its mana value is less than or equal to the number of colors of mana spent to cast this spell.
+
+Leyline Binding {5}{W}
+Enchantment
+Flash
+Domain — This spell costs {1} less to cast for each basic land type among lands you control.
+When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
+
+Pest Infestation {X}{X}{G}
+Sorcery
+Destroy up to X target artifacts and/or enchantments. Create twice X 1/1 black and green Pest creature tokens with "When this token dies, you gain 1 life."
+
+Forensic Gadgeteer {2}{U}
+Creature — Vedalken Artificer Detective 2/3
+Whenever you cast an artifact spell, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+Activated abilities of artifacts you control cost {1} less to activate. This effect can't reduce the mana in that cost to less than one mana.
+
+Zirda, the Dawnwaker {1}{R/W}{R/W}
+Legendary Creature — Elemental Fox 3/3
+Companion — Each permanent card in your starting deck has an activated ability. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)
+Abilities you activate that aren't mana abilities cost {2} less to activate. This effect can't reduce the mana in that cost to less than one mana.
+{1}, {T}: Target creature can't block this turn.
+
+Otawara, Soaring City
+Legendary Land
+{T}: Add {U}.
+Channel — {3}{U}, Discard this card: Return target artifact, creature, enchantment, or planeswalker to its owner's hand. This ability costs {1} less to activate for each legendary creature you control.
+
+Boseiju, Who Endures
+Legendary Land
+{T}: Add {G}.
+Channel — {1}{G}, Discard this card: Destroy target artifact, enchantment, or nonbasic land an opponent controls. That player may search their library for a land card with a basic land type, put it onto the battlefield, then shuffle. This ability costs {1} less to activate for each legendary creature you control.
+
+Teferi, Time Raveler {1}{W}{U}
+Legendary Planeswalker — Teferi 4
+Each opponent can cast spells only any time they could cast a sorcery.
++1: Until your next turn, you may cast sorcery spells as though they had flash.
+−3: Return up to one target artifact, creature, or enchantment to its owner's hand. Draw a card.
+
+Fastbond {G}
+Enchantment
+You may play any number of lands on each of your turns.
+Whenever you play a land, if it wasn't the first land you played this turn, this enchantment deals 1 damage to you.
+
+Vivi Ornitier {1}{U}{R}
+Legendary Creature — Wizard 0/3
+{0}: Add X mana in any combination of {U} and/or {R}, where X is Vivi Ornitier's power. Activate only during your turn and only once each turn.
+Whenever you cast a noncreature spell, put a +1/+1 counter on Vivi Ornitier and it deals 1 damage to each opponent.
+
+Nissa, Who Shakes the World {3}{G}{G}
+Legendary Planeswalker — Nissa 5
+Whenever you tap a Forest for mana, add an additional {G}.
++1: Put three +1/+1 counters on up to one target noncreature land you control. Untap it. It becomes a 0/0 Elemental creature with vigilance and haste that's still a land.
+−8: You get an emblem with "Lands you control have indestructible." Search your library for any number of Forest cards, put them onto the battlefield tapped, then shuffle.
+
+Coalition Relic {3}
+Artifact
+{T}: Add one mana of any color.
+{T}: Put a charge counter on this artifact.
+At the beginning of your first main phase, remove all charge counters from this artifact. Add one mana of any color for each charge counter removed this way.
+
+Urza, Lord High Artificer {2}{U}{U}
+Legendary Creature — Human Artificer 1/4
+When Urza enters, create a 0/0 colorless Construct artifact creature token with "This token gets +1/+1 for each artifact you control."
+Tap an untapped artifact you control: Add {U}.
+{5}: Shuffle your library, then exile the top card. Until end of turn, you may play that card without paying its mana cost.
+
+Mana Crypt {0}
+Artifact
+At the beginning of your upkeep, flip a coin. If you lose the flip, this artifact deals 3 damage to you.
+{T}: Add {C}{C}.
+
+Omnath, Locus of Creation {R}{G}{W}{U}
+Legendary Creature — Elemental 4/4
+When Omnath enters, draw a card.
+Landfall — Whenever a land you control enters, you gain 4 life if this is the first time this ability has resolved this turn. If it's the second time, add {R}{G}{W}{U}. If it's the third time, Omnath deals 4 damage to each opponent and each planeswalker you don't control.
+
+Scythecat Cub {1}{G}
+Creature — Cat 2/2
+Trample
+Landfall — Whenever a land you control enters, put a +1/+1 counter on target creature you control. If this is the second time this ability has resolved this turn, double the number of +1/+1 counters on that creature instead.
+
+Library of Alexandria
+Land
+{T}: Add {C}.
+{T}: Draw a card. Activate only if you have exactly seven cards in hand.
+
+Starting Town
+Land — Town
+This land enters tapped unless it's your first, second, or third turn of the game.
+{T}: Add {C}.
+{T}, Pay 1 life: Add one mana of any color.
+
+Snapcaster Mage {1}{U}
+Creature — Human Wizard 2/1
+Flash
+When this creature enters, target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost. (You may cast that card from your graveyard for its flashback cost. Then exile it.)
+
+Stingcaster Mage {1}{R}
+Creature — Human Wizard 2/1
+Haste
+When this creature enters, target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost. (You may cast that card from your graveyard for its flashback cost. Then exile it.)
+
+Flashback {R}
+Instant
+Target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost. (You may cast that card from your graveyard for its flashback cost. Then exile it.)
+
+Delayed Blast Fireball {1}{R}{R}
+Instant
+Delayed Blast Fireball deals 2 damage to each opponent and each creature they control. If this spell was cast from exile, it deals 5 damage to each opponent and each creature they control instead.
+Foretell {4}{R}{R} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)
+
+Bilbo, Thief in the Night {1}{U}
+Legendary Creature — Halfling Rogue 2/2
+Spells you cast from anywhere other than your hand cost {1} less to cast.
+Whenever Bilbo attacks, you may cast an artifact, instant, or sorcery spell from your graveyard. If an instant or sorcery spell cast this way would be put into your graveyard, exile it instead.
+
+Phlage, Titan of Fire's Fury {1}{R}{W}
+Legendary Creature — Elder Giant 6/6
+When Phlage enters, sacrifice it unless it escaped.
+Whenever Phlage enters or attacks, it deals 3 damage to any target and you gain 3 life.
+Escape—{R}{R}{W}{W}, Exile five other cards from your graveyard. (You may cast this card from your graveyard for its escape cost.)
+
+Uro, Titan of Nature's Wrath {1}{G}{U}
+Legendary Creature — Elder Giant 6/6
+When Uro enters, sacrifice it unless it escaped.
+Whenever Uro enters or attacks, you gain 3 life and draw a card, then you may put a land card from your hand onto the battlefield.
+Escape—{G}{G}{U}{U}, Exile five other cards from your graveyard. (You may cast this card from your graveyard for its escape cost.)
+
+Serra Paragon {2}{W}{W}
+Creature — Angel 3/4
+Flying
+Once during each of your turns, you may play a land from your graveyard or cast a permanent spell with mana value 3 or less from your graveyard. If you do, it gains "When this permanent is put into a graveyard from the battlefield, exile it and you gain 2 life."
+
+Underworld Breach {1}{R}
+Enchantment
+Each nonland card in your graveyard has escape. The escape cost is equal to the card's mana cost plus exile three other cards from your graveyard. (You may cast cards from your graveyard for their escape cost.)
+At the beginning of the end step, sacrifice this enchantment.
+
+Detective's Phoenix {2}{R}
+Enchantment Creature — Phoenix 2/2
+Bestow—{R}, Collect evidence 6. (To pay this bestow cost, pay {R} and exile cards with total mana value 6 or greater from your graveyard.)
+Flying, haste
+Enchanted creature gets +2/+2 and has flying and haste.
+You may cast this card from your graveyard using its bestow ability.
+
+Mox Diamond {0}
+Artifact
+If this artifact would enter, you may discard a land card instead. If you do, put this artifact onto the battlefield. If you don't, put it into its owner's graveyard.
+{T}: Add one mana of any color.
+
+Abhorrent Oculus {2}{U}
+Creature — Eye 5/5
+As an additional cost to cast this spell, exile six cards from your graveyard.
+Flying
+At the beginning of each opponent's upkeep, manifest dread. (Look at the top two cards of your library. Put one onto the battlefield face down as a 2/2 creature and the other into your graveyard. Turn it face up any time for its mana cost if it's a creature card.)
+
+Wrenn and Six {R}{G}
+Legendary Planeswalker — Wrenn 3
++1: Return up to one target land card from your graveyard to your hand.
+−1: Wrenn and Six deals 1 damage to any target.
+−7: You get an emblem with "Instant and sorcery cards in your graveyard have retrace." (You may cast instant and sorcery cards from your graveyard by discarding a land card in addition to paying their other costs.)
+
+Agatha's Soul Cauldron {2}
+Legendary Artifact
+You may spend mana as though it were mana of any color to activate abilities of creatures you control.
+Creatures you control with +1/+1 counters on them have all activated abilities of all creature cards exiled with Agatha's Soul Cauldron.
+{T}: Exile target card from a graveyard. When a creature card is exiled this way, put a +1/+1 counter on target creature you control.
+
+Chrome Mox {0}
+Artifact
+Imprint — When this artifact enters, you may exile a nonartifact, nonland card from your hand.
+{T}: Add one mana of any of the exiled card's colors.
+
+Fanatic of Rhonas {1}{G}
+Creature — Snake Druid 1/4
+{T}: Add {G}.
+Ferocious — {T}: Add {G}{G}{G}{G}. Activate only if you control a creature with power 4 or greater.
+Eternalize {2}{G}{G} ({2}{G}{G}, Exile this card from your graveyard: Create a token that's a copy of it, except it's a 4/4 black Zombie Snake Druid with no mana cost. Eternalize only as a sorcery.)

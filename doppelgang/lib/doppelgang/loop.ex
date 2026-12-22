@@ -46,6 +46,7 @@ defmodule Doppelgang.Loop do
     :sacrifice,
     :foretell,
     :plot,
+    :turn_face_up,
     :attack,
     :block
   ]

@@ -13,7 +13,8 @@ defmodule Doppelgang.Player do
   (701.54a), by id.
   `has` lists what an effect gave the player for the rest of the game (`Doppelgang.State.player_has?/3`).
   `lost` says an effect made them lose the game
-  (104.3e), which the next state-based action check carries out.
+  (104.3e), which the next state-based action check carries out; `won`, that one made
+  them win it (104.2b).
   """
 
   # 103.4: each player's starting life total.
@@ -32,8 +33,12 @@ defmodule Doppelgang.Player do
     mulligans: 0,
     drew_from_empty: false,
     lost: false,
+    won: false,
     known_top: 0,
     energy: 0,
+    experience: 0,
+    # 122.1f: poison counters; 704.5c: a player with ten or more loses.
+    poison: 0,
     speed: nil,
     speed_turn: nil,
     ring: 0,

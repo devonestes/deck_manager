@@ -36,7 +36,7 @@ defmodule Doppelgang.Combat do
   planeswalker has left the battlefield (506.4).
   """
 
-  alias Doppelgang.{Card, Characteristics, Damage, Decision, State, Turn}
+  alias Doppelgang.{Card, Characteristics, Damage, Decision, State, Target, Turn}
 
   import Characteristics, only: [has?: 3, power: 2]
 
@@ -56,8 +56,15 @@ defmodule Doppelgang.Combat do
         Turn.give_priority(s, s.active)
 
       able ->
-        # 508.1d: a creature that "attacks each combat if able" is declared as an attacker.
-        required = for id <- able, has?(s, State.permanent(s, id), :attacks_each_combat), do: id
+        # 508.1d: a creature that "attacks each combat if able" is declared as an attacker, of the
+        # player unless its controller has it attack a planeswalker or battle (`decision/1`); one
+        # that "attacks that player this combat if able" of the player only.
+        required =
+          for id <- able,
+              o = State.permanent(s, id),
+              has?(s, o, :attacks_each_combat) or has?(s, o, :attacks_that_player),
+              do: id
+
         %{s | pending: {:declare_attackers, s.active, required}}
     end
   end
@@ -110,7 +117,15 @@ defmodule Doppelgang.Combat do
         id not in declared,
         option <- [{:attack, id} | for(w <- walkers, do: {:attack, id, w})],
         do: option
-      ) ++ [:done]
+      ) ++
+        for(
+          w <- walkers,
+          id <- declared,
+          not is_map_key(s.attack_targets, id),
+          o = State.permanent(s, id),
+          has?(s, o, :attacks_each_combat) and not has?(s, o, :attacks_that_player),
+          do: {:attack, id, w}
+        ) ++ [:done]
 
     %Decision{player: p, kind: :attack, options: options, context: %{declared: declared}}
   end
@@ -168,7 +183,8 @@ defmodule Doppelgang.Combat do
   def apply(%State{pending: {:declare_attackers, p, declared}} = s, {:attack, id, walker}) do
     %{
       s
-      | pending: {:declare_attackers, p, declared ++ [id]},
+      | pending:
+          {:declare_attackers, p, if(id in declared, do: declared, else: declared ++ [id])},
         attack_targets: Map.put(s.attack_targets, id, walker)
     }
   end
@@ -183,7 +199,7 @@ defmodule Doppelgang.Combat do
           else: State.tap(s, id)
       end)
 
-    names = for id <- declared, do: {id, State.permanent(s, id).card.name}
+    names = for id <- declared, do: {id, State.permanent(s, id).card.name, attacked(s, id)}
 
     %{s | pending: nil, attackers: declared}
     |> State.event({:attack, p, names})
@@ -218,7 +234,7 @@ defmodule Doppelgang.Combat do
     declaring = %{s | pending: {:declare_blockers, defender, []}}
 
     if decision(declaring).options == [:done],
-      do: Turn.give_priority(s, s.active),
+      do: s |> State.event({:block, defender, []}) |> Turn.give_priority(s.active),
       else: declaring
   end
 
@@ -237,7 +253,8 @@ defmodule Doppelgang.Combat do
 
     # 702.16f: a creature with protection can't be blocked by creatures with that quality.
     # 702.147a: a creature with decayed can't block.
-    :cant_block not in blocking and :decayed not in blocking and :unblockable not in attacking and
+    :cant_block not in blocking and not barred?(game, blocker) and
+      :decayed not in blocking and :unblockable not in attacking and
       not Characteristics.protected_from?(game, attacker, blocker) and
       :shadow in attacking == :shadow in blocking and
       (:flying not in attacking or :flying in blocking or :reach in blocking) and
@@ -245,9 +262,21 @@ defmodule Doppelgang.Combat do
         for({:cant_be_blocked_by, quality} <- attacking, do: quality),
         &Characteristics.has_quality?(game, blocker, &1)
       ) and
+      not Enum.any?(
+        for({:cant_block_quality, quality} <- blocking, do: quality),
+        &Characteristics.has_quality?(game, attacker, &1)
+      ) and
       Enum.all?(attacking, &evaded?(game, &1, blocker, blocking)) and
       not ring_evades?(game, attacker, blocker) and
       Enum.all?(blocking, &blocks?(&1, attacking))
+  end
+
+  # An effect of this turn's by which creatures of a kind can't block (611.2c).
+  defp barred?(game, blocker) do
+    Enum.any?(game.effects, fn
+      %{cant_block: requirement, player: p} -> Target.matches?(game, blocker, requirement, p, nil)
+      _ -> false
+    end)
   end
 
   # The Ring's first ability (701.54c): "Your Ring-bearer ... can't be blocked by creatures

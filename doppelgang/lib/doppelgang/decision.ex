@@ -48,7 +48,8 @@ defmodule Doppelgang.Decision do
     * `:keep` (Cataclysmic Gearhulk, one of each type): `{:keep, permanent_id}`
     * `:discard` (514.1, hand size): `{:discard, card_id}`, one card at a time
     * `:search` (a search of the library resolving): `{:search, card_id}` or `:fail_to_find`;
-      context `%{found: [objects]}`, one of each matching card in the library
+      context `%{found: [objects]}`, one of each matching card in the library (and `kept`, the
+      ids chosen before, for a search for several that must be found)
     * `:pay_unless` ("counter target spell unless its controller pays"):
       `:decline`, or `{:pay, colour}` and `{:activate, permanent_id, index}`
       as for `:pay`; context `%{cost: cost_left}`. `:pay` likewise, without
@@ -97,17 +98,34 @@ defmodule Doppelgang.Decision do
     * `:order_bottom` ("the rest on the bottom of your library in any
       order"): `{:bottom_order, card_ids}`, top to bottom, one option for
       each order that differs by name; context `%{cards: card_ids}`
+    * `:order_top` ("put them back in any order", cards looked at on top of the library):
+      `{:top_order, card_ids}`, top first, one option for each order that differs by name;
+      context `%{cards: cards}`
+    * `:give_card` ("an opponent chooses one of them. Put that card into your hand"), for the
+      opponent: `{:give, card_id}`; context `%{player: whose, cards: cards}`
+    * `:permanent_piles` ("separate all permanents target player controls into two piles"):
+      `{:pile, permanent_id}`, the next for the first pile, or `:done`, the rest being the
+      other; context `%{player: p, pile: ids, left: ids}`; then `:sacrifice_pile`, for that
+      player: `:first` or `:second`; context `%{first: ids, second: ids}`
+    * `:cast_among` ("you may cast any number of spells from among the nonland cards exiled this
+      way without paying their mana costs", as it resolves): `{:choose, card_id}` to cast that
+      one, `{:cast_with, card_id, {basis, way}}` to cast it another way
+      (`Doppelgang.Casting.options/2`), or `:done`; context `%{cards: cards, pay: pay}`
+    * `:choose_to_cast` ("cast a spell from your graveyard", as it resolves, or a card that can
+      be cast in several ways): as `:cast_among`, without `:done`; context `%{cards: ids}`
     * `:additional_cost` (a spell with "sacrifice a creature or pay {3}{B}" as an additional
       cost being cast, 601.2b): `{:additional, i}`, the `i`th alternative of its
       `additional_either`
     * `:choose_modes` (a modal spell being cast, or a modal triggered ability
       put on the stack with context `%{ability: id}`, 700.2): `{:modes, [index]}`,
       the modes in printed order; context `%{spell: spell_id}`
+    * `:choose_attacked` (a creature put onto the battlefield attacking, 508.4):
+      `{:attack_player, player}` or `{:attack_permanent, id}`; context `%{attacker: id}`
     * `:mutate` (a mutating creature spell resolving, 702.140c): `:over` or `:under`
       the permanent it merges with; context `%{spell: spell_id, permanent: id}`
     * `:top_or_bottom` ("the owner of target attacking creature puts it on
-      their choice of the top or bottom of their library"): `:top` or
-      `:bottom`, for the owner; context `%{permanent: id}`
+      their choice of the top or bottom of their library"): `:top`,
+      `:bottom` or `{:from_top, n}` (the nth from the top), for the owner; context `%{permanent: id}`
     * `:choose_quality` ("the color of your choice", as a spell or ability
       resolves): `{:choose, quality}`, `{:colour, colour}` or `:artifacts`;
       context `%{effect: effect}`, with `:chosen` standing for the choice
@@ -117,6 +135,13 @@ defmodule Doppelgang.Decision do
       colour}`; context `%{permanent: id}`
     * `:creature_type` ("as this enters, choose a creature type", 614.12): `{:creature_type,
       type}`; context `%{permanent: id}`
+    * `:land_type` ("as this enters, choose a basic land type", 614.12): `{:land_type, type}`;
+      context `%{permanent: id}`
+    * `:choose_host` (an Aura that entered without being cast, 303.4f): `{:host, host}`, what
+      it's attached to, as a target is written (`{:permanent, id}`), or `:no_host` if there's
+      nothing; context `%{permanent: id}`
+    * `:splice` (702.47, casting an Arcane spell): `{:splice, card_id}`, a card in hand to add
+      the text of, or `:no_splice`
     * `:dredge` (a draw a card with dredge in its owner's graveyard may
       replace, 702.52a): `:draw`, or `{:dredge, id}` to mill and return that
       card instead
@@ -126,6 +151,8 @@ defmodule Doppelgang.Decision do
     * `:pay_life_or_tap` ("as this land enters, you may pay 2 life. If you
       don't, it enters tapped", 614.12): `{:pay_life, n}` or `:decline`;
       context `%{permanent: id}`
+    * `:reveal_miracle` (702.94a, a card with miracle just drawn, the turn's first): `:reveal`,
+      which lets them cast it for its miracle cost, or `:decline`; context `%{card: id}`
     * `:separate_piles` ("separate them into a face-down pile and a face-up pile"): `{:pile,
       card_ids}`, the cards of the face-up pile; context `%{cards: cards}`. Then `:choose_pile`,
       for an opponent: `:face_up` or `:face_down`, the pile that goes to the hand (the other to

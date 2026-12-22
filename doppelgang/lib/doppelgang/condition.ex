@@ -23,6 +23,9 @@ defmodule Doppelgang.Condition do
     * `{:graveyard_at_least, n, types}`: n or more cards in their graveyard,
       of those card types (`:any` for any card)
     * `:your_turn`: it's their turn ("during your turn")
+    * `{:hand_exactly, n}`: they have exactly n cards in hand
+    * `{:your_turn_at_most, n}`: it's their turn, one of their first n of the game
+    * `:first_spell_this_game`: they haven't cast a spell this game
     * `:monarch`: they're the monarch (724)
     * `:blessing`: they have the city's blessing (702.131)
     * `:creature`: the object is a creature
@@ -63,9 +66,17 @@ defmodule Doppelgang.Condition do
     * `:cast_in_your_main_phase`: the spell was cast during its controller's
       main phase (the object is the spell)
     * `{:opponent_lost_life_at_least, n}`: an opponent lost n or more life this turn
-    * `{:source_is, state}`: the source is `:tapped`, `:untapped`, `:saddled`, or `:attacked`
-      (it attacked this turn)
-    * `{:not, condition}`, `{:any_of, conditions}` (one of them holds)
+    * `{:source_is, state}`: the source is `:tapped`, `:untapped`, `:saddled`, a `:creature`, a
+      `:token`, `:on_battlefield`, or `:attacked` (it attacked this turn)
+    * `{:exiled_card_types_at_least, n}`: n or more card types among the cards exiled with the
+      object
+    * `{:hand_between, n, m}`: they have n to m cards in hand (`m` may be `:infinity`);
+      `{:library_between, whose, n, m}`: there are in their library (`:you`), or in some
+      player's (`:any`)
+    * `{:amount_at_least, a, b}`: one amount is another or more, for the effects of a spell or
+      ability resolving (`Doppelgang.Resolution`)
+    * `{:not, condition}`, `{:any_of, conditions}` (one of them holds), `{:all_of,
+      conditions}` (all of them do)
 
   What happened "this turn" is read from the game's events since the turn
   began.
@@ -82,16 +93,21 @@ defmodule Doppelgang.Condition do
   def holds?(game, {:any_of, cs}, player, object),
     do: Enum.any?(cs, &holds?(game, &1, player, object))
 
+  def holds?(game, {:all_of, cs}, player, object),
+    do: Enum.all?(cs, &holds?(game, &1, player, object))
+
   def holds?(game, {:lands_at_least, n}, player, _object),
     do: Enum.count(game.battlefield, &(&1.controller == player and Card.land?(&1.card))) >= n
 
   # Delirium: card types (205.2a) among the cards, not the number of cards.
   def holds?(game, {:graveyard_card_types_at_least, n}, player, _object),
-    do:
-      game.players[player].graveyard
-      |> Enum.flat_map(& &1.card.types)
-      |> Enum.uniq()
-      |> length() >= n
+    do: Card.types_among(game.players[player].graveyard) >= n
+
+  # Card types among the cards the object exiled (607.2a).
+  def holds?(game, {:exiled_card_types_at_least, n}, _player, object) do
+    types = game |> Target.exiled_with(object && object.id) |> Enum.flat_map(& &1.card.types)
+    length(Enum.uniq(types)) >= n
+  end
 
   def holds?(game, {:different_powers_at_least, n}, player, _object) do
     game.battlefield
@@ -126,7 +142,34 @@ defmodule Doppelgang.Condition do
     ) >= n
   end
 
+  def holds?(game, {:hand_between, n, m}, player, _object),
+    do: between?(cards(game.players[player].hand), n, m)
+
+  def holds?(game, {:library_between, :you, n, m}, player, _object),
+    do: between?(cards(game.players[player].library), n, m)
+
+  def holds?(game, {:library_between, :any, n, m}, _player, _object),
+    do: Enum.any?(game.order, &between?(cards(game.players[&1].library), n, m))
+
   def holds?(game, :your_turn, player, _object), do: game.active == player
+
+  def holds?(game, {:hand_exactly, n}, player, _object) do
+    # In a player's view the opponent's hand is its size.
+    case game.players[player].hand do
+      hand when is_list(hand) -> length(hand) == n
+      size -> size == n
+    end
+  end
+
+  def holds?(game, {:your_turn_at_most, n}, player, _object),
+    do:
+      game.active == player and
+        Enum.count(game.events, &match?({:turn, _, ^player}, &1)) <= n
+
+  # The spells cast so far (601.2i: one being cast isn't among them yet).
+  def holds?(game, :first_spell_this_game, player, _object),
+    do: not Enum.any?(game.events, &match?({:cast, ^player, _, _}, &1))
+
   def holds?(game, :monarch, player, _object), do: game.monarch == player
 
   def holds?(game, :blessing, player, _object),
@@ -209,35 +252,42 @@ defmodule Doppelgang.Condition do
 
   def holds?(_game, {:mana_spent_at_least, _n}, _player, _object), do: false
 
-  # "If you control an Eldrazi".
-  def holds?(game, {:control, requirement}, player, _object),
+  # "If you control an Eldrazi", "another Elf", one that isn't the source.
+  def holds?(game, {:control, requirement}, player, object),
     do:
       Enum.any?(
         game.battlefield,
-        &(&1.controller == player and Target.matches?(game, &1, requirement, player))
+        &(&1.controller == player and
+            Target.matches?(game, &1, requirement, player, source(object)))
       )
 
   def holds?(game, {:own_and_control, requirements}, player, object),
     do: owned_and_controlled(game, requirements, player, object) != nil
 
   # "If there are thirteen or more creatures on the battlefield": whoever controls them.
-  def holds?(game, {:on_battlefield_at_least, n, requirement}, player, _object),
-    do: Enum.count(game.battlefield, &Target.matches?(game, &1, requirement, player)) >= n
-
-  # "If you control three or more artifacts".
-  def holds?(game, {:control_at_least, n, requirement}, player, _object),
+  def holds?(game, {:on_battlefield_at_least, n, requirement}, player, object),
     do:
       Enum.count(
         game.battlefield,
-        &(&1.controller == player and Target.matches?(game, &1, requirement, player))
+        &Target.matches?(game, &1, requirement, player, source(object))
+      ) >= n
+
+  # "If you control three or more artifacts".
+  def holds?(game, {:control_at_least, n, requirement}, player, object),
+    do:
+      Enum.count(
+        game.battlefield,
+        &(&1.controller == player and
+            Target.matches?(game, &1, requirement, player, source(object)))
       ) >= n
 
   # "As long as an opponent controls an Island".
-  def holds?(game, {:opponent_controls, requirement}, player, _object),
+  def holds?(game, {:opponent_controls, requirement}, player, object),
     do:
       Enum.any?(
         game.battlefield,
-        &(&1.controller != player and Target.matches?(game, &1, requirement, player))
+        &(&1.controller != player and
+            Target.matches?(game, &1, requirement, player, source(object)))
       )
 
   # Layer 4 only (`Characteristics.type_creature?/2`): this conditions an Aura's static
@@ -270,7 +320,7 @@ defmodule Doppelgang.Condition do
     level >= n and (m == :infinity or level <= m)
   end
 
-  def holds?(_game, :kicked, _player, object), do: object.kicked
+  def holds?(_game, :kicked, _player, object), do: object != nil and object.kicked
 
   def holds?(_game, {:paid, :additional}, _player, object),
     do: Enum.any?(Map.values(object.paid), &(&1 > 0))
@@ -294,7 +344,7 @@ defmodule Doppelgang.Condition do
   end
 
   def holds?(_game, {:mana_spent_of, colour, n}, _player, object),
-    do: object != nil and Map.get(object.spent, colour, 0) >= n
+    do: object != nil and Doppelgang.Mana.spent_of(object.spent, colour) >= n
 
   def holds?(_game, :cast, _player, object), do: object != nil and object.cast
 
@@ -340,6 +390,15 @@ defmodule Doppelgang.Condition do
   def holds?(_game, {:source_is, :untapped}, _player, %Doppelgang.Object{} = o), do: not o.tapped
   def holds?(_game, {:source_is, :saddled}, _player, %Doppelgang.Object{} = o), do: o.saddled
 
+  def holds?(game, {:source_is, :creature}, _player, %Doppelgang.Object{} = o),
+    do: Characteristics.creature?(game, o)
+
+  # As it is now, not as it last existed.
+  def holds?(game, {:source_is, :on_battlefield}, _player, %Doppelgang.Object{} = o),
+    do: Enum.any?(game.battlefield, &(&1.id == o.id))
+
+  def holds?(_game, {:source_is, :token}, _player, %Doppelgang.Object{} = o), do: o.token
+
   def holds?(game, {:source_is, :attacked}, _player, %Doppelgang.Object{} = o),
     do:
       Enum.any?(this_turn(game), fn
@@ -359,7 +418,7 @@ defmodule Doppelgang.Condition do
   # 701.58b: a permanent card was put into the player's graveyard from anywhere (descend).
   def holds?(game, :descended_this_turn, player, _object) do
     Enum.any?(this_turn(game), fn
-      {:graveyard_card, :enter, ^player, _from, name} -> Card.permanent?(Card.get_any(name))
+      {:graveyard_card, :enter, ^player, _from, name, _id} -> Card.permanent?(Card.get_any(name))
       _ -> false
     end)
   end
@@ -384,6 +443,12 @@ defmodule Doppelgang.Condition do
 
     game.active == player and step in [:main1, :main2]
   end
+
+  # A player's view (`Doppelgang.View`) has only how many cards there are in a zone it can't see.
+  defp cards(n) when is_integer(n), do: n
+  defp cards(zone), do: length(zone)
+
+  defp between?(count, n, m), do: count >= n and (m == :infinity or count <= m)
 
   # The life an opponent of `player` lost in an event, as `[{opponent, amount}]`.
   defp life_lost(event, player) do
@@ -428,4 +493,9 @@ defmodule Doppelgang.Condition do
       end
     end)
   end
+
+  # The permanent whose ability it is: of an ability on the stack, its source.
+  defp source(%{ability: %{source: id}}), do: id
+  defp source(%{id: id}), do: id
+  defp source(_object), do: nil
 end

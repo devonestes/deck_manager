@@ -11,15 +11,17 @@ defmodule Doppelgang.Cube do
 
   # The cubes to draft: the pauper cube, and others in `priv/cubes/` whose cards are still
   # being added to the engine (`cards/1` leaves out those it can't play yet).
-  @cube_files %{
+  @cube_files [
     pauper: Path.expand("../../priv/cube.txt", __DIR__),
     on_a_stick: Path.expand("../../priv/cubes/on_a_stick.txt", __DIR__),
-    ornithopters: Path.expand("../../priv/cubes/ornithopters.txt", __DIR__)
-  }
+    ornithopters: Path.expand("../../priv/cubes/ornithopters.txt", __DIR__),
+    vintage: Path.expand("../../priv/cubes/vintage.txt", __DIR__)
+  ]
   @cube_names %{
     pauper: "the pauper cube",
     on_a_stick: "On a Stick",
-    ornithopters: "100 Ornithopters"
+    ornithopters: "100 Ornithopters",
+    vintage: "Vintage Cube"
   }
 
   @lists Map.new(@cube_files, fn {cube, file} ->
@@ -46,8 +48,8 @@ defmodule Doppelgang.Cube do
   @colours [:W, :U, :B, :R, :G]
   @basic_types %{"Plains" => :W, "Island" => :U, "Swamp" => :B, "Mountain" => :R, "Forest" => :G}
 
-  @doc "The cubes there are, as atoms for `names/1` and `cards/1`."
-  def cubes, do: Map.keys(@lists)
+  @doc "The cubes there are, in the order to show them, as atoms for `names/1` and `cards/1`."
+  def cubes, do: Keyword.keys(@cube_files)
 
   @doc "A cube's name to show a player."
   def title(cube), do: Map.fetch!(@cube_names, cube)
@@ -141,8 +143,8 @@ defmodule Doppelgang.Cube do
   defp land_colours(card) do
     made =
       for %{kind: :mana, add: add} <- Card.abilities(card),
-          colour <- Map.keys(add),
-          c <- if(colour == :any, do: @colours, else: [colour]),
+          key <- Map.keys(add),
+          c <- Doppelgang.Mana.colours_of(key),
           c in @colours,
           do: c
 

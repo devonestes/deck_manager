@@ -41,19 +41,30 @@ defmodule Doppelgang.Determinize do
     lands_in_hand = Keyword.get(opts, :lands_in_hand, %{})
     hands = Keyword.get(opts, :hands, %{})
 
-    {players, {next_id, rng}} =
+    {dealt, {next_id, rng}} =
       Enum.map_reduce(view.order, {view.next_id, rng}, fn p, acc ->
         deal = if hands[p], do: {:hand, hands[p]}, else: lands_in_hand[p]
-        {player, acc} = player(view, p, Map.fetch!(decks, p), deal, acc)
-        {{p, player}, acc}
+        player(view, p, Map.fetch!(decks, p), deal, acc)
       end)
+
+    players = for {player, _} <- dealt, do: {player.id, player}
+    faces = dealt |> Enum.map(&elem(&1, 1)) |> Enum.reduce(%{}, &Map.merge/2)
+
+    battlefield =
+      for o <- view.battlefield do
+        name = faces[o.id]
+        if name, do: %{o | card: %{o.card | original: Card.get(name)}}, else: o
+      end
 
     state = %State{
       players: Map.new(players),
       order: view.order,
-      battlefield: view.battlefield,
+      battlefield: battlefield,
       phased_out: Map.get(view, :phased_out, []),
       layered: Map.get(view, :layered, true),
+      abilities_taken: Map.get(view, :abilities_taken, true),
+      types_changed: Map.get(view, :types_changed, true),
+      speaking: Map.get(view, :speaking),
       statics: Map.get(view, :statics),
       stack: view.stack,
       attackers: view.attackers,
@@ -67,6 +78,8 @@ defmodule Doppelgang.Determinize do
       priority: view.priority,
       passed: view.passed,
       pending: view.pending,
+      resume: Map.get(view, :resume),
+      hiding: Map.get(view, :hiding),
       next_id: next_id,
       rng: rng,
       events: view.events,
@@ -92,7 +105,12 @@ defmodule Doppelgang.Determinize do
     hand_size = if p == view.player, do: 0, else: public.hand
     names = hidden(view, p, deck)
 
-    if length(names) != public.library + hand_size do
+    # 708.5: another player's face-down permanent is one of the hidden cards, whichever.
+    # 406.3: and so is a card exiled face down.
+    unknown = Enum.filter(public.exile ++ view.battlefield, &(&1.owner == p and unknown?(&1)))
+    down = length(unknown)
+
+    if length(names) != public.library + hand_size + down do
       raise ArgumentError, "player #{p}'s decklist doesn't match what has been seen"
     end
 
@@ -109,12 +127,18 @@ defmodule Doppelgang.Determinize do
 
         _ ->
           # Known cards go in the hand; the rest of it is dealt from the other hidden cards.
-          known = Knowledge.known_in_hand(view, p)
+          known = Knowledge.sure_in_hand(view, p, deck)
           known_lands = Enum.count(known, &Card.land?(Card.get(&1)))
           dist = lands_in_hand && shift_lands(lands_in_hand, known_lands)
-          {{rest, library}, rng} = deal(names -- known, hand_size - length(known), dist, rng)
-          {{known ++ rest, library}, rng}
+          # The top card of a library played with it revealed (401.5) stays there.
+          top = for o <- Map.get(public, :library_top, []), do: o.card.name
+          hidden = (names -- known) -- top
+          {{rest, library}, rng} = deal(hidden, hand_size - length(known), dist, rng)
+          {{known ++ rest, top ++ library}, rng}
       end
+
+    {library_names, down_names} = Enum.split(library_names, length(library_names) - down)
+    dealt = Map.new(Enum.zip(for(o <- unknown, do: o.id), down_names))
 
     {objects, next_id} =
       Enum.map_reduce(hand_names ++ library_names, next_id, fn name, id ->
@@ -130,13 +154,20 @@ defmodule Doppelgang.Determinize do
       library: library,
       hand: hand,
       graveyard: public.graveyard,
-      exile: public.exile,
+      exile:
+        for(
+          o <- public.exile,
+          do: if(name = dealt[o.id], do: %{o | card: Card.get(name)}, else: o)
+        ),
       mana: public.mana,
       lands_played: public.lands_played,
       mulligans: public.mulligans,
       drew_from_empty: public.drew_from_empty,
       lost: Map.get(public, :lost, false),
       energy: Map.get(public, :energy, 0),
+      experience: Map.get(public, :experience, 0),
+      has: Map.get(public, :has, []),
+      poison: Map.get(public, :poison, 0),
       speed: Map.get(public, :speed),
       speed_turn: Map.get(public, :speed_turn),
       ring: Map.get(public, :ring, 0),
@@ -145,8 +176,11 @@ defmodule Doppelgang.Determinize do
       known_top: if(p == view.player, do: length(Map.get(view, :library_top, [])), else: 0)
     }
 
-    {player, {next_id, rng}}
+    {{player, dealt}, {next_id, rng}}
   end
+
+  defp unknown?(%{card: %{face_down: true, original: nil}}), do: true
+  defp unknown?(_object), do: false
 
   # The decklist minus every card of theirs that `view.player` has seen.
   defp hidden(view, p, deck) do
@@ -160,7 +194,7 @@ defmodule Doppelgang.Determinize do
          view.players[p].exile ++
          own_hand ++
          Enum.filter(view.battlefield ++ view.stack ++ phased_out(view), &(&1.owner == p)))
-      |> Enum.reject(&(&1.ability != nil or &1.copy))
+      |> Enum.reject(&(&1.ability != nil or &1.copy or unknown?(&1)))
       |> Enum.flat_map(&Object.card_names/1)
 
     counts =

@@ -40,9 +40,9 @@ defmodule Doppelgang.Card do
   :combat | :noncombat, to: requirement}` ("Prevent all noncombat damage that
   would be dealt to other creatures you control", `Doppelgang.Damage`).
 
-  `cda: {[:power] or [:power, :toughness], amount}`: a characteristic-defining
-  ability (604.3) setting a "*" power (and toughness) to an amount, as for an
-  effect's X (`Doppelgang.Characteristics`).
+  `cda: %{power: amount, toughness: amount}` (either may be missing): a
+  characteristic-defining ability (604.3) setting a "*" power or toughness to an
+  amount, as for an effect's X (`Doppelgang.Characteristics`).
   `opponents_cant_cast: {during, requirement}`: its controller's opponents can't cast
   spells that meet the requirement (`:spell`, or `{:spell, [{:max_mana_value, n}]}`), during
   its controller's turn (`:your_turn`) or at all (`:always`).
@@ -57,7 +57,7 @@ defmodule Doppelgang.Card do
   paid, the spell returns to its owner's hand as it resolves), `bargain`
   (702.166, true: sacrificing an artifact, enchantment or token),
   `replicate` (702.56, mana, paid any number of times: a copy of the spell
-  for each) and `escalate` (702.120, mana paid for each mode chosen beyond
+  for each) and `escalate` (702.120, paid for each mode chosen beyond
   the first).
   `waterbend` is `%{mana: cost, tap: requirement}`, an optional additional cost of generic
   mana for which permanents that meet `tap` may be tapped instead, one for each {1}.
@@ -74,15 +74,16 @@ defmodule Doppelgang.Card do
   `Doppelgang.Condition` ("if a creature died this turn", "if you control a Wizard"),
   `{:if_targets, requirement}` once if one of its targets meets the requirement ("if it
   targets a tapped creature": known only once targets are chosen, 601.2c); `spell_cost_reduction` on a permanent,
-  `%{types: types, n: n}` (and `colour`), makes its controller's spells of those types
+  `%{types: types | :any, n: n}` (and `colour`, `not_from: zone`), makes its controller's spells of those types
   cost {n} less ("Instant and sorcery spells you cast cost {1} less", "Black creature spells ...").
   305.2: `extra_land_plays` on a permanent lets its controller play that many
   more lands each of their turns, `lands_from_graveyard` lets them play
   lands from their graveyard and `lands_from_library_top` from the top of
   their library, which `top_revealed` has them play with revealed (401.5) and `looks_at_top` lets
   them look at; `cast_from_top` lists the spells they may cast from the top of their
-  library, each as `{spell filters, costs besides its own}`; `graveyard_retrace`, a requirement, gives the
-  cards in its controller's graveyard that fit it retrace during their turn
+  library, each as `{spell filters, costs besides its own}`; `graveyard_retrace`, `{:your_turn |
+  :always, requirement}`, gives the
+  cards in its controller's graveyard that fit it retrace, during their turn or always
   (702.81a: Six).
 
   `echo` is its echo cost (702.30): mana paid at its controller's first
@@ -100,7 +101,8 @@ defmodule Doppelgang.Card do
   the hand, each `%{kind: kind, cost: [part], condition: condition}`:
   kinds `:evoke` (702.74), `:spectacle` (702.137, condition
   `:opponent_lost_life`), `:blitz` (702.152), `:warp` (702.185),
-  `:cleave` (702.148, its spell without the bracketed words in `cleave_spell`),
+  `:cleave` (702.148) and `:overload` (702.96), which change its text (`text_changed`:
+  `%{kind => spell}`, `cast_as/2`),
   `:impending` (702.176, see `impended/1`) and
   `:alternative` ("you may sacrifice two Mountains rather than pay this
   spell's mana cost"; condition nil or `{:control, requirement}`).
@@ -118,6 +120,9 @@ defmodule Doppelgang.Card do
 
   `graveyard_to_library` is "if ~ would be put into a graveyard from anywhere, reveal it
   and shuffle it into its owner's library instead" (614.1a, `Doppelgang.State.move/7`).
+
+  `uncast_exiled` is "if a nontoken creature would enter and it wasn't cast, exile it
+  instead" (614.1a), of a permanent, for every such card (`Doppelgang.State.move/7`).
 
   `begins_on_battlefield` is "if this card is in your opening hand, you may begin
   the game with it on the battlefield" (103.6a, `Doppelgang.Rules`).
@@ -144,7 +149,10 @@ defmodule Doppelgang.Card do
 
   A modal spell (700.2) has `spell.modes`, each `%{targets: [index],
   effects: [...]}`, and `spell.choose`, how many modes may be chosen (1, or
-  2 for "choose one or both"; `{:exactly, k}` for "choose two"), or `:spree` (702.172: one or more, each
+  2 for "choose one or both"; `{:exactly, k}` for "choose two"; `{:repeated, k}` for "choose
+  k. You may choose the same mode more than once", with `k` copies of each mode, one after
+  another in `modes`; `{:if, condition, n, m}` for n if the condition holds as it's cast and
+  m if not, `Casting.mode_choices/3`), or `:spree` (702.172: one or more, each
   with an additional cost, the mode's `cost`). Target indices count across all the modes;
   `spell.targets` and `spell.effects` are all of them, in printed order.
 
@@ -181,11 +189,14 @@ defmodule Doppelgang.Card do
   fewer other lands"), `:unless_your_turn`, `{:unless, condition}` ("unless
   you control a Swamp", `Doppelgang.Condition`), or `{:unless_pay_life, n}` ("as this land enters, you
   may pay 2 life. If you don't, it enters tapped": `Object.pay_life_or_tap`). `choose_colour` says a colour is chosen as it enters
-  (614.12, `Object.colour`); `choose_type` a creature type (`Object.chosen_type`), and
+  (614.12, `Object.colour`); `choose_type` a creature type (`true`) or a basic land type
+  (`:basic_land`; `Object.chosen_type`), and
   `chosen_type_counters` the kind of counter it enters with for each creature its controller
-  controls of that type. `mana_extra` is what an Aura's "whenever
-  enchanted land is tapped for mana, its controller adds an additional ..."
-  adds (605.1b): `:G`, `:any` or `:chosen` (`Doppelgang.Mana`).
+  controls of that type. `mana_extra` lists what its triggered mana abilities add
+  (605.1b), each `%{tapped: tapped, add: add}`: `:attached` for an Aura's "whenever
+  enchanted land is tapped for mana, its controller adds an additional ...", or a
+  requirement for "whenever you tap a Forest for mana, add an additional {G}"; `add` is
+  mana as for an ability, or `:chosen` for the colour chosen (`Doppelgang.Mana`).
   `enters_with_if` lists `{condition, counters}` it enters with
   only if the condition holds (`Doppelgang.Condition`: "if it was kicked").
   `others_enter_tapped` lists requirements: while it's on the battlefield,
@@ -213,7 +224,8 @@ defmodule Doppelgang.Card do
   `:another`, `:tapped`, `:untapped`, `:attacking`, `{:type, type}`, `{:with, keyword}`
   (printed keywords) and `{:subtypes, subtypes}`; "creatures your opponents control" `{:their_creatures,
   filters}`; "creatures", whoever controls them, `{:all_creatures, filters}`. `cant_have`: keywords the affected objects can't have or gain
-  ("lose trample and can't have or gain trample"). The condition
+  ("lose trample and can't have or gain trample"); `abilities_of: {:exiled_with_source, type}`:
+  the activated abilities of the cards of that type its source exiled. The condition
   (`Doppelgang.Condition`, nil for none) is its
   controller's; see `Doppelgang.Characteristics`.
 
@@ -233,11 +245,15 @@ defmodule Doppelgang.Card do
 
     * `{:damage, amount, target}` (120)
     * `{:counter, target}` (701.6), `{:counter_unless_pays, cost, target}`:
-      unless the spell's controller pays the cost (118.12)
+      unless the spell's controller pays the cost (118.12). A last field, `:exile`,
+      `:hand` or `:library_top`, is where the countered spell goes instead of its
+      owner's graveyard (614.1a)
     * `{:reveal_hand, target}`: that player reveals their hand
     * `{:choose_from_hand, target, kind, action}` (`:noncreature_nonland` or
       `:nonland`, or either with `{kind, {:max_mana_value, n}}`; `:discard` or `:exile`): the spell's controller chooses such a
-      card from that player's hand, and they discard or exile it
+      card from that player's hand, and they discard or exile it (exiled, it's linked to the
+      ability's source, 607.2a); `{:exile_until, i}` for exiling it, or the creature target `i`
+      (nil for none) instead, until the source leaves the battlefield (610.3)
     * `{:discard, n, who}`: that player discards `n` cards of their choice (701.9),
       or as many as they choose between `min` and `max` for `n` `{min, max}`
     * `{:discard_hand, who}`: that player discards their hand (701.9a)
@@ -247,7 +263,17 @@ defmodule Doppelgang.Card do
       until end of turn (611.2, layer 7c)
     * `{:grant, keywords, target}`: it gains those keywords until end of turn
     * `{:put_counters, :p1p1, n, target}`: +1/+1 counters on it (122)
-    * `{:adapt, n}`: n +1/+1 counters on its source, if it has none (701.46)
+    * `{:adapt, n}`: n +1/+1 counters on its source, if it has none (701.46);
+      `{:monstrosity, n}`: if it isn't monstrous, which it then is (701.31)
+    * `{:must_attack, target}`: it attacks the opponent this combat if able (508.1d)
+    * `{:get_experience, n, who}`: experience counters (122.1)
+    * `{:player_protection, :everything, :end_of_turn | :your_next_turn, who}`: the player has
+      protection from everything (702.16j) until then
+    * `{:look_at_card, :library | :hand, who}`: its controller alone sees the top card of
+      that player's library, or a card at random from their hand (`State.seen`)
+    * `{:controllers_this_way, events, effects}`: "for each creature exiled this way, its
+      controller ...": the effects once for each object one of the events happened to since
+      the spell or ability began to resolve, done by whoever controlled it
     * `{:untap, target}` (701.26b)
     * `{:fight, target, target}` (701.14)
     * `{:may, who, action, if_done, if_not}`: an optional action, "you may
@@ -317,8 +343,6 @@ defmodule Doppelgang.Card do
       its controller chooses of the last `n` exiled
     * `{:create_tokens, n, token, {:controller_of, i}}`: under the control of the
       controller of the `i`th target, as it last existed (400.7)
-    * `{:return_all, type, tapped}`: every card of that type in its
-      controller's graveyard to the battlefield (tapped if `tapped`)
     * `{:remove_counters, kind, n, target}`: removes up to n counters of a
       kind (122.8)
     * `{:skip_untap, target}`: it doesn't untap during its controller's next
@@ -365,7 +389,7 @@ defmodule Doppelgang.Card do
     * `{:tap, target}` (701.26)
     * `{:gain_life_equal_to, :power | :toughness, target}`: the creature's controller gains
       life equal to its power or toughness
-    * `{:put_on_library, target, :top | :bottom}` (401.4)
+    * `{:put_on_library, target, :top | :bottom | {:from_top, n}}` (401.4, 401.7)
     * `{:create_tokens, n, token}` (111): `token` names one of `tokens/0`;
       `{:create_tokens, n, token, who}`: under another player's control
       ("each player creates a Lander token", `who` as for `:draw`);
@@ -416,6 +440,10 @@ defmodule Doppelgang.Card do
     static: nil,
     ward: nil,
     kicker: nil,
+    # 702.33c: a kicker cost paid any number of times (`Object.paid`).
+    multikicker: nil,
+    # "X can't be 0": the least X may be (107.3).
+    x_min: 0,
     entwine: nil,
     additional_costs: [],
     additional_either: nil,
@@ -426,7 +454,7 @@ defmodule Doppelgang.Card do
     sacrifice_copies: nil,
     escalate: nil,
     alternative_costs: [],
-    cleave_spell: nil,
+    text_changed: %{},
     escape: nil,
     # Mayhem: an alternative cost to cast it from the graveyard the turn it was discarded.
     mayhem: nil,
@@ -440,7 +468,7 @@ defmodule Doppelgang.Card do
     choose_colour: false,
     choose_type: false,
     chosen_type_counters: nil,
-    mana_extra: nil,
+    mana_extra: [],
     statics: [],
     enters_with_if: [],
     others_enter_with: [],
@@ -450,6 +478,15 @@ defmodule Doppelgang.Card do
     as_transforms: [],
     cost_reductions: [],
     spell_cost_reduction: nil,
+    # 602.2b: "Activated abilities of artifacts you control cost {1} less to activate. This
+    # effect can't reduce the mana in that cost to less than one mana": `%{of: requirement |
+    # :you (abilities they activate), mana: whether mana abilities too, n: 1, least: 1}` each.
+    ability_cost_reductions: [],
+    # 609.4b: "You may spend mana as though it were mana of any color to activate abilities of
+    # creatures you control": whose abilities, a requirement.
+    any_colour_for: nil,
+    # "Each opponent can cast spells only any time they could cast a sorcery."
+    opponents_cast_as_sorcery: false,
     # 601.2f: "spells your opponents cast from graveyards or from exile cost {2} more to
     # cast": `%{n: 2, who: :opponents | :you, from: [zone] | nil}`.
     spells_cost_more: nil,
@@ -466,6 +503,9 @@ defmodule Doppelgang.Card do
     cast_from_top: nil,
     # "During your turn, you may activate equip abilities any time you could cast an instant."
     equip_at_instant: false,
+    # "As long as ~ entered this turn, you may activate ~'s loyalty abilities any time you could
+    # cast an instant": while this condition holds.
+    loyalty_at_instant: nil,
     # "You may pay {0} rather than pay the equip cost of the first equip ability you activate
     # during each of your turns."
     first_equip_free: false,
@@ -473,6 +513,10 @@ defmodule Doppelgang.Card do
     looks_at_top: false,
     top_revealed: false,
     graveyard_retrace: nil,
+    # "Each nonland card in your graveyard has escape. The escape cost is equal to the card's
+    # mana cost plus exile three other cards from your graveyard": `%{of: requirement, extra:
+    # costs}`.
+    graveyard_escape: nil,
     echo: nil,
     # 209.1: a planeswalker's printed loyalty (it enters with that many loyalty counters,
     # `enters_with`, 306.5b).
@@ -500,6 +544,13 @@ defmodule Doppelgang.Card do
     prevents: [],
     plot: nil,
     madness: nil,
+    # "If ~ would enter, you may discard a land card instead. If you do, put ~ onto the
+    # battlefield. If you don't, put it into its owner's graveyard" (614.1a, 614.12a): the
+    # cost, `{:discard_a, filter}`, for which it enters (`Object.enters_for`).
+    enters_unless: nil,
+    # 708.2: a face-down permanent, a 2/2 creature with no other characteristics, whose card
+    # is its `original` (`face_down/1`).
+    face_down: false,
     # 707: the card a copy was before it became one (`Doppelgang.Copy`).
     original: nil,
     enters_as_copy: nil,
@@ -513,6 +564,9 @@ defmodule Doppelgang.Card do
     # 702.151: has reconfigure; while attached it isn't a creature (`reconfigured/2`).
     reconfigure: false,
     reconfigured: false,
+    # What it was before it was attached, impended or bestowed took a type from it, which
+    # isn't copiable (`as_it_was/1`).
+    was: nil,
     # 601.3: the costs it may also be cast for from its owner's graveyard: `:normal` ("you
     # may cast this card from your graveyard"), or an alternative cost ("... using its warp
     # ability").
@@ -525,6 +579,8 @@ defmodule Doppelgang.Card do
     # its controller uses once a turn (`Object.permission_used`); "a permanent spell of each
     # permanent type" has `max: nil, once: :each_type`, used once for each type.
     graveyard_casting: nil,
+    # `lands: true`: it lets them play a land from there instead too; `gains`: the abilities
+    # what's played or cast with it gets.
     # "During your turn, you may play cards you don't own with stash counters on them from
     # exile, and mana of any type can be spent to cast those spells": its controller may play
     # such cards, `%{counter: kind, not_owned: true, pay: :any_type | :mana_cost}`.
@@ -536,7 +592,31 @@ defmodule Doppelgang.Card do
     # mutating creature spell (`mutating`, `cast_as/2`) targeting a non-Human creature with
     # the same owner.
     mutate: nil,
-    mutating: false
+    mutating: false,
+    # 614.1a: "If a nontoken creature would enter and it wasn't cast, exile it instead."
+    uncast_exiled: false,
+    # 614.1a: "If a card would be put into an opponent's graveyard from anywhere, instead exile
+    # it with a void counter on it": `%{whose: :opponent | :any, counters: counters}`.
+    graveyard_exiled: nil,
+    # "As long as ~ isn't on the battlefield, it's a 1/1 Insect creature in addition to its
+    # other types": `%{types: types, subtypes: subtypes, power: p, toughness: t}` it has
+    # anywhere else (`off_battlefield/1`), and whether it has them now.
+    elsewhere: nil,
+    is_elsewhere: false,
+    # 702.94: its miracle cost, mana.
+    miracle: nil,
+    # 702.47: `%{onto: subtype, cost: mana, text: its rules text}`.
+    splice: nil,
+    # "You may cast ~ as though it had flash. If you cast it any time a sorcery couldn't have
+    # been cast", it's sacrificed at the next cleanup step.
+    flash_then_sacrificed: false,
+    # 712.3: its `back` face may be cast from the hand instead of it, for its own cost.
+    back_castable: false,
+    # 709: this is a split card's first half alone, on the stack (`half/1`).
+    halved: false,
+    # Colours it has besides its own while something makes everything a colour
+    # (`Doppelgang.State.repaint/1`).
+    painted: []
   ]
 
   defstruct @fields
@@ -585,12 +665,32 @@ defmodule Doppelgang.Card do
 
   build = fn attrs ->
     case Map.keys(attrs) -- Map.keys(defaults) do
-      [] -> Map.merge(defaults, attrs)
-      keys -> raise ArgumentError, "unknown card fields #{inspect(keys)}"
+      # A card as it is in a deck, hand or graveyard: `off_battlefield/1`.
+      [] ->
+        card = Map.merge(defaults, attrs)
+
+        case card.elsewhere do
+          nil ->
+            card
+
+          there ->
+            %{
+              card
+              | types: card.types ++ there.types,
+                subtypes: card.subtypes ++ there.subtypes,
+                power: there.power,
+                toughness: there.toughness,
+                is_elsewhere: true
+            }
+        end
+
+      keys ->
+        raise ArgumentError, "unknown card fields #{inspect(keys)}"
     end
   end
 
   @built Map.new(cards, fn {name, attrs} -> {name, build.(attrs)} end)
+
   @faces Map.new(faces, fn {name, attrs} -> {name, build.(attrs)} end)
 
   # 305.6: the colour of mana each basic land type gives.
@@ -610,7 +710,7 @@ defmodule Doppelgang.Card do
   @not_merged [:name, :text, :supertypes, :types, :subtypes, :mana_cost, :power, :toughness] ++
                 [:colours, :spell, :whole, :back, :modal_face, :spell_face, :original] ++
                 [:mana_value, :cda, :enchant, :static, :enters_with, :enters_tapped] ++
-                [:mutating, :bestowed, :prototyped, :impended, :reconfigured, :retyped]
+                [:mutating, :bestowed, :prototyped, :impended, :reconfigured, :retyped, :was]
 
   @doc """
   721.2a: a merged permanent's card, the top card's characteristics with every ability of
@@ -660,11 +760,19 @@ defmodule Doppelgang.Card do
   @doc "Names of every card the engine can play."
   def known, do: Map.keys(@built)
 
+  @doc "Whether a name is a card's, a face's or a token's (`get_any/1` gives it)."
+  def known?(name),
+    do: Map.has_key?(@built, name) or Map.has_key?(@faces, name) or Map.has_key?(@tokens, name)
+
   @doc "Whether a name is one face of a card with several (its spell face, back face)."
   def face?(name), do: Map.has_key?(@faces, name)
 
   @doc "Whether a name is a card's (tokens aren't cards, 111.1)."
   def card?(name), do: Map.has_key?(@built, name)
+
+  @doc "205.2a: how many card types there are among these objects' cards."
+  def types_among(objects),
+    do: objects |> Enum.flat_map(& &1.card.types) |> Enum.uniq() |> length()
 
   def land?(%__MODULE__{types: types}), do: :land in types
 
@@ -682,8 +790,19 @@ defmodule Doppelgang.Card do
         &(&1 in [:land, :creature, :artifact, :enchantment, :planeswalker, :battle])
       )
 
-  @doc "A name's card, or token if it's a token's (for objects known only by name)."
-  def get_any(name), do: if(Map.has_key?(@tokens, name), do: token(name), else: get(name))
+  @doc "A name's card, or token or emblem if it's one's (for objects known only by name)."
+  def get_any(name) do
+    cond do
+      Map.has_key?(@tokens, name) -> token(name)
+      # 114.3: an emblem has no characteristics but its abilities; it's a colourless source.
+      String.ends_with?(name, " emblem") -> %__MODULE__{name: name, colours: []}
+      true -> get(name)
+    end
+  end
+
+  @doc "What `get_any/1` knows a card by: its name, or itself if it's no card or token (an emblem)."
+  def reference(%__MODULE__{name: name} = card),
+    do: if(Map.has_key?(@tokens, name) or Map.has_key?(@built, name), do: name, else: card)
 
   @doc "The target requirements of a spell, if it has any."
   # 303.4a: an Aura spell targets what it will enchant.
@@ -691,6 +810,10 @@ defmodule Doppelgang.Card do
   def targets(%__MODULE__{mutating: true}), do: [@mutate_target]
   def targets(%__MODULE__{spell: nil}), do: []
   def targets(%__MODULE__{spell: spell}), do: spell.targets
+
+  @doc "702.33d: the target requirements of a spell that is, or isn't, kicked: it may have others then."
+  def targets(%__MODULE__{spell: %{kicked_targets: targets}}, true), do: targets
+  def targets(card, _kicked?), do: targets(card)
 
   @doc """
   700.2: the sets of modes the caster of a modal spell may choose, as lists
@@ -710,13 +833,29 @@ defmodule Doppelgang.Card do
         do: chosen
       )
 
-  def mode_choices(%__MODULE__{spell: %{modes: modes, choose: max}}) do
-    n = length(modes)
-    singles = for i <- 0..(n - 1), do: [i]
-    if max >= 2 and n == 2, do: singles ++ [[0, 1]], else: singles
+  # Each way to choose `k` with repeats: how many times each mode, the first so many of its
+  # copies.
+  def mode_choices(%__MODULE__{spell: %{modes: modes, choose: {:repeated, k}}}) do
+    kinds = div(length(modes), k)
+    for times <- compositions(kinds, k), do: Enum.sort(first_copies(times, k))
+  end
+
+  def mode_choices(%__MODULE__{spell: %{modes: modes, choose: max}}) when is_integer(max) do
+    for chosen <- subsets(Enum.to_list(0..(length(modes) - 1))),
+        chosen != [] and length(chosen) <= max,
+        do: chosen
   end
 
   def mode_choices(%__MODULE__{}), do: nil
+
+  defp first_copies(times, k),
+    do: for({n, mode} <- Enum.with_index(times), i <- 0..(n - 1)//1, do: mode * k + i)
+
+  # The ways to make `total` of `n` numbers, 0 or more each.
+  defp compositions(1, total), do: [[total]]
+
+  defp compositions(n, total),
+    do: for(first <- total..0//-1, rest <- compositions(n - 1, total - first), do: [first | rest])
 
   # Subsets in printed order, smallest first.
   defp subsets([]), do: [[]]
@@ -812,7 +951,10 @@ defmodule Doppelgang.Card do
   end
 
   @doc "The colour of mana each basic land type makes (305.6)."
-  def land_type_colour(type), do: Map.fetch!(@basic_land_mana, type)
+  def land_type_colour(type), do: Map.get(@basic_land_mana, type)
+
+  @doc "The basic land types (305.6)."
+  def basic_land_types, do: Map.keys(@basic_land_mana)
 
   @doc """
   The colours of mana a land could give its controller: from its mana
@@ -822,7 +964,8 @@ defmodule Doppelgang.Card do
     for ability <- abilities, colour <- ability_colours(ability), uniq: true, do: colour
   end
 
-  defp ability_colours(%{kind: :mana, add: add}), do: Map.keys(add)
+  defp ability_colours(%{kind: :mana, add: add}),
+    do: Enum.flat_map(Map.keys(add), &Doppelgang.Mana.colours_of/1)
 
   defp ability_colours(%{effects: effects}) do
     for {:search_land, %{types: types}, _to} <- effects,
@@ -846,6 +989,9 @@ defmodule Doppelgang.Card do
   colourless),
   or for a token, the colours the effect that made it gave it (111.4).
   """
+  def colours(%__MODULE__{painted: [_ | _] = painted} = card),
+    do: Enum.uniq(colours(%{card | painted: []}) ++ painted)
+
   def colours(%__MODULE__{colours: nil, mana_cost: cost}) do
     cost
     |> Enum.flat_map(fn
@@ -931,7 +1077,63 @@ defmodule Doppelgang.Card do
   (`Doppelgang.State.move/6`, `Doppelgang.Turn`).
   """
   def bestowed(%__MODULE__{} = card),
-    do: %{card | types: [:enchantment], subtypes: [:aura], enchant: :creature, bestowed: true}
+    do: %{
+      card
+      | types: [:enchantment],
+        subtypes: [:aura],
+        enchant: :creature,
+        bestowed: true,
+        was: was(card)
+    }
+
+  # 205.1a: without the card type it hasn't its subtypes either.
+  defp not_a_creature(card),
+    do: %{
+      card
+      | types: card.types -- [:creature],
+        subtypes: Enum.reject(card.subtypes, &Doppelgang.Oracle.Words.creature_type?/1),
+        was: was(card)
+    }
+
+  defp was(card), do: card.was || Map.take(card, [:types, :subtypes, :enchant])
+
+  @doc "The card with the types bestow, impending or reconfigure took from it."
+  def as_it_was(%__MODULE__{was: nil} = card), do: card
+
+  def as_it_was(%__MODULE__{was: was} = card),
+    do:
+      card
+      |> Map.merge(was)
+      |> Map.merge(%{was: nil, bestowed: false, impended: false, reconfigured: false})
+
+  @doc """
+  The card as it is on the battlefield: without what it is only "as long as it isn't on the
+  battlefield" (`elsewhere`). `Doppelgang.State.move/7` keeps a card right for its zone.
+  """
+  def on_battlefield(%__MODULE__{is_elsewhere: true, elsewhere: there} = card),
+    do: %{
+      card
+      | types: card.types -- there.types,
+        subtypes: card.subtypes -- there.subtypes,
+        power: nil,
+        toughness: nil,
+        is_elsewhere: false
+    }
+
+  def on_battlefield(card), do: card
+
+  @doc "The card as it is anywhere but on the battlefield, see `on_battlefield/1`."
+  def off_battlefield(%__MODULE__{elsewhere: %{} = there, is_elsewhere: false} = card),
+    do: %{
+      card
+      | types: card.types ++ there.types,
+        subtypes: card.subtypes ++ there.subtypes,
+        power: there.power,
+        toughness: there.toughness,
+        is_elsewhere: true
+    }
+
+  def off_battlefield(card), do: card
 
   @doc """
   The card as a spell cast this way: bestowed (`bestowed/1`), prototyped
@@ -940,7 +1142,18 @@ defmodule Doppelgang.Card do
   def cast_as(card, :bestow), do: bestowed(card)
   def cast_as(card, :prototype), do: prototyped(card)
   def cast_as(card, :mutate), do: %{card | mutating: true}
+
+  def cast_as(%{text_changed: changed} = card, kind) when is_map_key(changed, kind),
+    do: %{card | spell: changed[kind]}
+
+  def cast_as(%{spell_face: {:split, _}} = card, _method), do: half(card)
   def cast_as(card, _method), do: card
+
+  @doc """
+  709.3b: the first half of a split card, as a spell: only its own mana value and colours.
+  `halved` marks it; anywhere else it's the whole card again (`Doppelgang.State.move/7`).
+  """
+  def half(%__MODULE__{} = card), do: %{card | mana_value: nil, colours: nil, halved: true}
 
   @doc """
   702.160a, 718.3b: a card cast prototyped has its prototype's mana cost,
@@ -953,6 +1166,17 @@ defmodule Doppelgang.Card do
     do: %{card | mana_cost: cost, power: p, toughness: t, colours: nil, prototyped: true}
 
   @doc """
+  708.2a: the card as a face-down permanent, a 2/2 creature with no name, mana cost, colour,
+  subtypes or abilities. The card it is is kept as `original`: it's that again as it's turned
+  face up (708.8) or leaves the battlefield.
+  """
+  def face_down(%__MODULE__{} = card),
+    do: %{token("Face-down creature") | original: card, face_down: true}
+
+  @doc "406.3: what a player sees of a card exiled face down that they may not look at."
+  def unknown, do: %__MODULE__{name: "Face-down card", face_down: true}
+
+  @doc """
   702.151b: an Equipment with reconfigure isn't a creature while it's
   attached to a creature; `reconfigured` marks it. Unattached, it's a
   creature again.
@@ -960,10 +1184,10 @@ defmodule Doppelgang.Card do
   def reconfigured(%__MODULE__{reconfigure: false} = card, _attached?), do: card
 
   def reconfigured(%__MODULE__{} = card, true),
-    do: %{card | types: card.types -- [:creature], reconfigured: true}
+    do: %{not_a_creature(card) | reconfigured: true}
 
   def reconfigured(%__MODULE__{reconfigured: true} = card, false),
-    do: %{card | types: card.types ++ [:creature], reconfigured: false}
+    do: as_it_was(card)
 
   def reconfigured(card, false), do: card
 
@@ -975,7 +1199,7 @@ defmodule Doppelgang.Card do
   `Doppelgang.Activation.remove_counters/4`).
   """
   def impended(%__MODULE__{} = card),
-    do: %{card | types: card.types -- [:creature], impended: true}
+    do: %{not_a_creature(card) | impended: true}
 
   @doc """
   205.1b: a card returned to the battlefield as a permanent of other card
@@ -1004,6 +1228,15 @@ defmodule Doppelgang.Card do
   @doc "301.5, 303.4: an Aura or Equipment, which attaches to another permanent."
   def attachment?(%__MODULE__{subtypes: subtypes}),
     do: :aura in subtypes or :equipment in subtypes
+
+  @doc "The card with nothing its text says (613.1f), only its characteristics."
+  def without_abilities(%__MODULE__{} = card) do
+    kept =
+      ~w(name text supertypes types subtypes mana_cost power toughness loyalty defense colours
+         mana_value back whole original painted)a
+
+    struct!(__MODULE__, Map.take(card, kept))
+  end
 
   @doc """
   Mana value (202.3): the total amount of mana in the cost, X counting 0

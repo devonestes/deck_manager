@@ -67,6 +67,33 @@ defmodule Doppelgang.Agents.ExchangeTest do
     assert worlds != []
   end
 
+  # Every order of activating four of twenty abilities, with an opponent who can answer each, took
+  # minutes for one decision.
+  test "with many abilities to activate it still decides soon" do
+    alias Doppelgang.{MadeUp, Scenario}
+    {s, first, second} = Scenario.start([@deck, @deck])
+
+    s =
+      for p <- [first, second], c <- ?A..?L, reduce: s do
+        s ->
+          text = "Test #{<<c>>} {1}\nArtifact\n{0}: Test #{<<c>>} deals 0 damage to any target."
+          s |> MadeUp.into(p, :battlefield, MadeUp.card(text)) |> elem(1)
+      end
+
+    s = Scenario.pass_until(s, Scenario.at(1, :main1))
+    # Tokens, which no decklist accounts for.
+    s = %{s | battlefield: for(o <- s.battlefield, do: %{o | token: true})}
+    view = Doppelgang.view(s, first)
+    agent = Exchange.init(first, deck: @deck, opponent_deck: @deck, seed: 1)
+    options = for {:activate, _, _} = option <- Doppelgang.decision(s).options, do: option
+    assert length(options) == 12
+    {_, before} = Process.info(self(), :reductions)
+    {scored, _} = Exchange.score(view, options, agent)
+    {_, now} = Process.info(self(), :reductions)
+    assert length(scored) == 12
+    assert now - before < 2_000_000_000
+  end
+
   test "can measure lines by playing them out instead of judging them" do
     view = views([2]) |> Enum.at(3)
     agent = Exchange.init(0, deck: @deck, opponent_deck: @deck, seed: 1, playouts: 4)

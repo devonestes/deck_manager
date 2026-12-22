@@ -47,6 +47,16 @@ defmodule Doppelgang.Characteristics do
   """
 
   alias Doppelgang.{Card, Condition, Object}
+  alias Doppelgang.Oracle.Words
+
+  @doc "Domain (207.2c): how many basic land types there are among the lands `p` controls."
+  def domain(game, p) do
+    lands = for o <- game.battlefield, o.controller == p, :land in types(game, o), do: o
+    Enum.count(~w(plains island swamp mountain forest)a, &any_subtype?(game, lands, &1))
+  end
+
+  defp any_subtype?(game, objects, subtype),
+    do: Enum.any?(objects, &(subtype in subtypes(game, &1)))
 
   @doc "Power (208.3)."
   def power(game, %Object{} = o), do: elem(power_toughness(game, o), 0)
@@ -79,6 +89,13 @@ defmodule Doppelgang.Characteristics do
     do: base(effects_on(game, o), cda(game, o, {card.power || 0, card.toughness || 0}))
 
   @doc """
+  The printed power and toughness of an object in any zone, a "*" as its
+  characteristic-defining ability sets it (208.2a, 604.3).
+  """
+  def printed_power_toughness(game, %Object{card: card} = o),
+    do: cda(game, o, {card.power || 0, card.toughness || 0})
+
+  @doc """
   Power and toughness (613.4): the printed values, or the last base values
   an effect set (7b), then +1/+1 and -1/-1 counters and the effects that
   modify them (7c).
@@ -102,15 +119,30 @@ defmodule Doppelgang.Characteristics do
   end
 
   # 613.4a: a characteristic-defining ability sets power (and toughness) first, in layer
-  # 7a. It counts permanents by printed type, so that this doesn't ask what statics make
-  # something (as `affects?/4`).
+  # 7a. It counts permanents by the types layer 4 makes them (`layer4/2`).
   defp cda(_game, %Object{card: %{cda: nil}}, printed), do: printed
 
-  defp cda(game, %Object{card: %{cda: {which, amount}}} = o, {power, toughness}) do
-    n = cda_amount(game, o, amount)
+  defp cda(game, %Object{card: %{cda: %{} = cda}} = o, {power, toughness}) do
+    amount = fn which, printed ->
+      case cda do
+        %{^which => amount} -> cda_amount(game, o, amount)
+        _ -> printed
+      end
+    end
 
-    {if(:power in which, do: n, else: power), if(:toughness in which, do: n, else: toughness)}
+    {amount.(:power, power), amount.(:toughness, toughness)}
   end
+
+  defp cda_amount(game, o, {:plus, n, amount}), do: n + cda_amount(game, o, amount)
+
+  defp cda_amount(game, o, {:card_types_among, :graveyard}),
+    do: Doppelgang.State.graveyard_card_types(game, [o.controller])
+
+  defp cda_amount(game, _o, {:card_types_among, :all_graveyards}),
+    do: Doppelgang.State.graveyard_card_types(game, game.order)
+
+  defp cda_amount(game, o, {:count, {:creature, [{:controller, :you}]}}),
+    do: count_kind(game, :creature, &(&1.controller == o.controller))
 
   # 700.5: devotion, each coloured symbol (hybrid ones too) in the mana costs of permanents
   # its controller controls.
@@ -132,11 +164,7 @@ defmodule Doppelgang.Characteristics do
       )
 
   defp cda_amount(game, o, {:count, {:permanent, [{:types, types}, {:controller, :you}]}}),
-    do:
-      Enum.count(
-        game.battlefield,
-        &(&1.controller == o.controller and Enum.any?(types, fn t -> t in &1.card.types end))
-      )
+    do: count_kind(game, types, &(&1.controller == o.controller))
 
   defp base(effects, printed) do
     Enum.reduce(effects, printed, fn
@@ -151,17 +179,25 @@ defmodule Doppelgang.Characteristics do
   """
   def keywords(game, %Object{card: card} = o) do
     effects = effects_on(game, o)
-    # 702.84a: an unearthed permanent has haste; 702.152a: so does a blitzed one.
+    # 702.84a: an unearthed permanent has haste; 702.152a, 702.109a: so does a blitzed or
+    # dashed one.
     printed =
-      if o.unearthed or o.cast_with == :blitz, do: [:haste | card.keywords], else: card.keywords
+      if o.unearthed or o.cast_with in [:blitz, :dash],
+        do: [:haste | card.keywords],
+        else: card.keywords
 
     # 122.1b: a keyword counter gives the permanent that keyword, from when it was put on
     # (as it entered, or `counters_at`).
     counters =
-      for {k, n} <- o.counters,
-          n > 0,
-          k in @keyword_counters,
-          do: %{keywords: [k], timestamp: Map.get(o.counters_at, k, o.id)}
+      if o.counters == %{},
+        do: [],
+        else:
+          for(
+            {k, n} <- o.counters,
+            n > 0,
+            k in @keyword_counters,
+            do: %{keywords: [k], timestamp: Map.get(o.counters_at, k, o.id)}
+          )
 
     case {effects, counters} do
       {[], []} ->
@@ -169,13 +205,18 @@ defmodule Doppelgang.Characteristics do
 
       _ ->
         # "Can't have or gain trample": not even from an effect that would grant it later.
-        cant_have = Enum.flat_map(effects, &Map.get(&1, :cant_have, []))
+        cant_have = banned(effects)
         keywords = effects |> Enum.concat(counters) |> layer6(printed, :keywords) |> Enum.uniq()
         keywords -- cant_have
     end
   end
 
   def has?(game, %Object{} = object, keyword), do: keyword in keywords(game, object)
+
+  @doc "The keywords something says the object can't have or gain."
+  def cant_have(game, %Object{} = object), do: game |> effects_on(object) |> banned()
+
+  defp banned(effects), do: Enum.flat_map(effects, &Map.get(&1, :cant_have, []))
 
   @doc """
   Its triggered abilities (603): printed ones, unless it lost them, and
@@ -268,11 +309,11 @@ defmodule Doppelgang.Characteristics do
     sources = static_sources(game)
 
     if Map.get(game, :layered, true) and sources != [],
-      do: changed_by_attached(sources, battlefield) ++ from_effects ++ others,
+      do: changed_by_attached(game, sources, battlefield) ++ from_effects ++ others,
       else: from_effects ++ others
   end
 
-  defp changed_by_attached(sources, battlefield) do
+  defp changed_by_attached(game, sources, battlefield) do
     attached =
       for %{card: %{static: static}} = a <- sources,
           static != nil,
@@ -283,7 +324,11 @@ defmodule Doppelgang.Characteristics do
     # Its own static abilities that give it abilities (a leveler's striations, 711.2a).
     own =
       for %{card: %{statics: [_ | _] = statics}} = a <- sources,
-          Enum.any?(statics, &(&1.affects == :self and Map.has_key?(&1, :abilities))),
+          Enum.any?(
+            statics,
+            &(&1.affects == :self and
+                (Map.has_key?(&1, :abilities) or is_map_key(&1, :land_type)))
+          ),
           do: a.id
 
     # Others' that give abilities to a kind of permanent ("Planeswalkers you control have
@@ -291,13 +336,21 @@ defmodule Doppelgang.Characteristics do
     given =
       for %{card: %{statics: [_ | _] = statics}} = a <- sources,
           %{affects: {kind, _} = affects} = static <- statics,
-          kind in [:your_type, :your_subtype],
+          kind in [:your_type, :your_subtype, :all_type],
           Map.has_key?(static, :abilities),
           o <- battlefield,
           affects?(nil, a, affects, o),
           do: o.id
 
-    attached ++ own ++ given
+    # Those given what cards in exile have.
+    of_cards =
+      for %{card: %{statics: [_ | _] = statics}} = a <- sources,
+          %{abilities_of: _, affects: affects} <- statics,
+          o <- battlefield,
+          affects?(game, a, affects, o),
+          do: o.id
+
+    attached ++ own ++ given ++ of_cards
   end
 
   @doc """
@@ -336,13 +389,15 @@ defmodule Doppelgang.Characteristics do
 
   @doc """
   Whether it's a creature now (205.1b: an effect can make it one, layer 4).
-  No effect here takes the type away, so this is `type_creature?/2`.
   """
   def creature?(game, o), do: type_creature?(game, o)
 
   @doc "Its subtypes (205.3), as effects in layer 4 change them."
-  def subtypes(game, %Object{card: card} = o) do
-    Enum.reduce(effects_on(game, o), card.subtypes, fn e, subtypes ->
+  def subtypes(game, %Object{card: card} = o),
+    do: apply_subtypes(effects_on(game, o), card.subtypes)
+
+  defp apply_subtypes(effects, subtypes) do
+    Enum.reduce(effects, subtypes, fn e, subtypes ->
       case e do
         %{set_subtypes: set} ->
           set
@@ -352,7 +407,7 @@ defmodule Doppelgang.Characteristics do
 
         # 702.73a: every creature type, as a changeling has.
         %{all_creature_types: true} ->
-          Enum.uniq(subtypes ++ Doppelgang.Oracle.Words.creature_types())
+          Enum.uniq(subtypes ++ Words.creature_types())
 
         _ ->
           subtypes
@@ -362,11 +417,33 @@ defmodule Doppelgang.Characteristics do
 
   @doc "Its colours (105.2), as effects in layer 5 set them."
   def colours(game, %Object{card: card} = o) do
-    Enum.reduce(effects_on(game, o), Card.colours(card), fn
+    effects =
+      case Map.get(game, :paint, []) do
+        [] -> effects_on(game, o)
+        _ -> Enum.sort_by(effects_on(game, o) ++ paints(game), &Map.get(&1, :timestamp, 0))
+      end
+
+    Enum.reduce(effects, Card.colours(%{card | painted: []}), fn
       %{colours: colours}, _ -> colours
       %{add_colours: add}, acc -> Enum.uniq(acc ++ add)
       _, acc -> acc
     end)
+  end
+
+  @doc """
+  The colours everything is in addition to its own (`Doppelgang.State.repaint/1`): those chosen
+  for permanents that say so, unless they've lost their abilities.
+  """
+  def paint(game), do: game |> paints() |> Enum.flat_map(& &1.add_colours) |> Enum.uniq()
+
+  # As effects in layer 5, each from when its permanent entered (613.7a): one that sets a
+  # permanent's colours later replaces the added one. (Its permanent losing its abilities, in
+  # layer 6, is too late to stop it: 613.6.)
+  defp paints(game) do
+    for %{colour: colour, card: %{statics: [_ | _] = statics}} = o when colour != nil <-
+          static_sources(game),
+        Enum.any?(statics, &(&1.affects == :everything)),
+        do: %{add_colours: [colour], timestamp: o.id}
   end
 
   @doc """
@@ -378,8 +455,20 @@ defmodule Doppelgang.Characteristics do
   (`{:protection, {:type, :instant}}`) or from everything (`{:protection,
   :everything}`).
   """
-  def protected_from?(game, %Object{} = object, source),
-    do: has_any_quality?(game, source, for({:protection, q} <- keywords(game, object), do: q))
+  # 702.16k: from a player ("each of your opponents"): from what that player controls.
+  def protected_from?(game, %Object{} = object, source) do
+    qualities = for {:protection, q} <- keywords(game, object), do: q
+
+    has_any_quality?(game, source, qualities) or
+      (:opponents in qualities and match?(%Object{}, source) and
+         source.controller != object.controller) or
+      (:coloured_spells in qualities and spell?(game, source) and
+         elem(qualities(game, source), 0) != [])
+  end
+
+  # An object on the stack that isn't an ability.
+  defp spell?(game, %Object{id: id, ability: nil}), do: Enum.any?(game.stack, &(&1.id == id))
+  defp spell?(_game, _source), do: false
 
   @doc """
   702.11d: whether `object` has hexproof from a quality `source` has
@@ -397,6 +486,7 @@ defmodule Doppelgang.Characteristics do
     subtypes = subtypes_of(game, source)
 
     Enum.any?(qualities, fn
+      {:not, {:subtype, subtype}} -> subtype not in subtypes
       {:subtype, subtype} -> subtype in subtypes
       quality -> quality?(quality, colours, types)
     end)
@@ -429,6 +519,12 @@ defmodule Doppelgang.Characteristics do
   defp quality?({:colour, colour}, colours, _types), do: colour in colours
   defp quality?(:artifacts, _colours, types), do: :artifact in types
   defp quality?(:monocolored, colours, _types), do: length(colours) == 1
+  defp quality?(:colourless, colours, _types), do: colours == []
+  # 702.16a: "protection from spells that are one or more colors": `protected_from?/3` and
+  # `Doppelgang.Target` know whether the source is a spell.
+  defp quality?(:coloured_spells, _colours, _types), do: false
+  # Who controls the source, which isn't a characteristic of it: `protected_from?/3`.
+  defp quality?(:opponents, _colours, _types), do: false
   # 702.16j: protection from everything.
   defp quality?(:everything, _colours, _types), do: true
   defp quality?({:type, type}, _colours, types), do: type in types
@@ -495,11 +591,23 @@ defmodule Doppelgang.Characteristics do
   def effects_on(%{effects: []} = game, %Object{} = o), do: statics_on(game, o)
 
   def effects_on(%{effects: effects} = game, %Object{} = o) do
-    resolved = for e <- effects, e.object == o.id or emblem_affects?(game, e, o), do: e
+    resolved = resolved_on(effects, game, o)
 
     case statics_on(game, o) do
       [] -> resolved
       statics -> Enum.sort_by(statics ++ resolved, &Map.get(&1, :timestamp, 0))
+    end
+  end
+
+  # (These few are asked for by every question about every permanent, mostly to find nothing:
+  # plain recursion takes half the time of comprehensions.)
+  defp resolved_on([], _game, _o), do: []
+
+  defp resolved_on([e | rest], game, o) do
+    cond do
+      e.object != o.id and not emblem_affects?(game, e, o) -> resolved_on(rest, game, o)
+      is_map_key(e, :per_permanent) -> [per_card(e, game, o) | resolved_on(rest, game, o)]
+      true -> [e | resolved_on(rest, game, o)]
     end
   end
 
@@ -509,7 +617,26 @@ defmodule Doppelgang.Characteristics do
   def layered?(_), do: true
 
   defp statics_on(game, o) do
-    for a <- static_sources(game), static <- statics(game, a, o), do: static
+    case statics_of(static_sources(game), game, o) do
+      [] -> []
+      statics -> without_older_land_types(statics)
+    end
+  end
+
+  defp statics_of([], _game, _o), do: []
+  defp statics_of([a | rest], game, o), do: statics(game, a, o, statics_of(rest, game, o))
+
+  # 305.7: what sets its land type takes away the types it was given before that, and their
+  # mana abilities.
+  defp without_older_land_types(statics) do
+    case for(%{land_type: :chosen, timestamp: t} <- statics, do: t) do
+      [] ->
+        statics
+
+      times ->
+        since = Enum.max(times)
+        Enum.reject(statics, &(is_map_key(&1, :land_type) and &1.timestamp < since))
+    end
   end
 
   @doc """
@@ -536,8 +663,7 @@ defmodule Doppelgang.Characteristics do
   # hand": times the cards in that zone of the source's controller ("in all graveyards":
   # every player's). A player's view has
   # only the size of an opponent's hand. "For each other artifact you control": times its
-  # controller's permanents of that printed type, so that this doesn't ask what statics
-  # make something.
+  # controller's permanents that are one now (`layer4/2`).
   defp per_card(%{per_card: {:all_graveyards, types}} = static, game, _a) do
     n =
       for {_, player} <- game.players,
@@ -564,10 +690,10 @@ defmodule Doppelgang.Characteristics do
 
   defp per_card(%{per_permanent: {type, whose}} = static, game, a) do
     n =
-      Enum.count(
-        game.battlefield,
-        &(&1.controller == a.controller and per_kind?(&1.card, type) and
-            (whose == :all or &1.id != a.id))
+      count_kind(
+        game,
+        type,
+        &(&1.controller == a.controller and (whose == :all or &1.id != a.id))
       )
 
     %{static | power: static.power * n, toughness: static.toughness * n}
@@ -589,56 +715,107 @@ defmodule Doppelgang.Characteristics do
 
   defp per_attached(static, _game, _o), do: static
 
-  # "For each Forest you control" is a subtype, "for each artifact" a card type.
-  defp per_kind?(card, {:subtype, subtype}), do: subtype in card.subtypes
-  defp per_kind?(card, types) when is_list(types), do: Enum.any?(types, &(&1 in card.types))
-  defp per_kind?(card, type), do: type in card.types
+  # 305.6: a basic land type gives a land its mana ability, one it has already if it's of that
+  # type by its card.
+  # The type it was given as it entered ("~ is the chosen type"): that and no other (305.7).
+  defp new_land_types(%{land_type: :chosen} = static, %{chosen_type: type}) do
+    case Card.land_type_colour(type) do
+      nil ->
+        static
 
-  # The static abilities of `a` that apply to `o`: an Aura's or Equipment's on what it's
-  # attached to (while its condition, if any, holds), and those of its own.
-  defp statics(game, %Object{card: card} = a, o) do
-    attached =
-      case card.static do
-        %{} = static when a.attached_to == o.id ->
-          if Condition.holds?(game, Map.get(static, :condition), a.controller, o),
-            do: [
-              static
-              |> per_counter(a)
-              |> per_card(game, a)
-              |> per_attached(game, o)
-              |> Map.merge(%{from: a.id, timestamp: a.id})
-            ],
-            else: []
-
-        _ ->
-          []
-      end
-
-    case card.statics do
-      [] ->
-        attached
-
-      statics ->
-        own =
-          for static <- statics,
-              affects?(game, a, static.affects, o),
-              Condition.holds?(
-                game,
-                static.condition,
-                a.controller,
-                if(static.affects == :attached, do: o, else: a)
-              ),
-              not source_lost?(game, a),
-              do:
-                static
-                |> per_counter(a)
-                |> per_card(game, a)
-                |> per_attached(game, o)
-                |> Map.merge(%{from: a.id, timestamp: a.id})
-
-        attached ++ own
+      colour ->
+        mana = %{kind: :mana, cost: [:tap], add: %{colour => 1}}
+        Map.merge(static, %{set_subtypes: [type], abilities: [mana]})
     end
   end
+
+  defp new_land_types(%{land_type: type, abilities: _} = static, o) do
+    if type in o.card.subtypes, do: %{static | abilities: []}, else: static
+  end
+
+  defp new_land_types(static, _o), do: static
+
+  defp chosen_land_type(%{land_type: :chosen} = static, a), do: new_land_types(static, a)
+  defp chosen_land_type(static, _a), do: static
+
+  # How many permanents of a kind there are of those that `counts?`, by the types layer 4 makes
+  # them.
+  defp count_kind(game, kind, counts?) do
+    changes = type_changes(game)
+    Enum.count(game.battlefield, &(counts?.(&1) and kind?(layer4(changes, &1), kind)))
+  end
+
+  # "For each Forest you control" is a subtype, "for each artifact" a card type.
+  defp kind?({_types, subtypes}, {:subtype, subtype}), do: subtype in subtypes
+  defp kind?({types, _subtypes}, kinds) when is_list(kinds), do: Enum.any?(kinds, &(&1 in types))
+  defp kind?({types, _subtypes}, type), do: type in types
+
+  # The static abilities of `a` that apply to `o`, before those of others: an Aura's or
+  # Equipment's on what it's attached to (while its condition, if any, holds), and those of its
+  # own.
+  defp statics(game, %Object{card: card} = a, o, others) do
+    others =
+      if card.statics == [], do: others, else: own_statics(card.statics, game, a, o, others)
+
+    case card.static do
+      %{} = static when a.attached_to == o.id ->
+        if Condition.holds?(game, Map.get(static, :condition), a.controller, o) and
+             not static_lost?(game, a, static),
+           do: [applied(static, game, a, o) | others],
+           else: others
+
+      _ ->
+        others
+    end
+  end
+
+  defp own_statics([], _game, _a, _o, others), do: others
+
+  defp own_statics([static | rest], game, a, o, others) do
+    others = own_statics(rest, game, a, o, others)
+
+    if affects?(game, a, static.affects, o) and
+         Condition.holds?(
+           game,
+           static.condition,
+           a.controller,
+           if(static.affects == :attached, do: o, else: a)
+         ) and not static_lost?(game, a, static),
+       do: [static |> applied(game, a, o) |> new_land_types(o) |> abilities_of(game, a) | others],
+       else: others
+  end
+
+  defp applied(static, game, a, o) do
+    static
+    |> per_counter(a)
+    |> per_card(game, a)
+    |> per_attached(game, o)
+    |> Map.merge(%{from: a.id, timestamp: since(a)})
+  end
+
+  # 613.7a, 613.7e: when what a permanent's static abilities do has its timestamp from: as it
+  # entered, or became attached.
+  defp since(%{attached_at: nil, id: id}), do: id
+  defp since(%{attached_at: at}), do: at
+
+  # 607.2a: "have all activated abilities of all creature cards exiled with ~": of the cards
+  # it exiled that are still in exile, in the order they were, so that each keeps its place
+  # among the permanent's abilities (its index says whether it was activated this turn).
+  defp abilities_of(%{abilities_of: {:exiled_with_source, type}} = static, game, a) do
+    ids = for {_owner, id} <- Map.get(game.exiled_by, a.id, %{cards: []}).cards, do: id
+
+    cards =
+      for {_, player} <- game.players,
+          o <- player.exile,
+          o.id in ids and type in o.card.types,
+          do: o
+
+    abilities = cards |> Enum.sort_by(& &1.id) |> Enum.flat_map(&Card.abilities(&1.card))
+
+    Map.put(static, :abilities, abilities)
+  end
+
+  defp abilities_of(static, _game, _a), do: static
 
   # 114.4: an emblem's static ability affects what its player controls, now or later.
   defp emblem_affects?(game, %{emblem: %{controller: p, affects: affects}}, o),
@@ -648,10 +825,15 @@ defmodule Doppelgang.Characteristics do
 
   defp affects?(_game, a, :self, o), do: a.id == o.id
   defp affects?(_game, a, :attached, o), do: a.attached_to == o.id
+  # Every card, spell and permanent (`paint/1`).
+  defp affects?(_game, _a, :everything, _o), do: false
 
   # "Planeswalkers you control have ...": by printed card type.
   defp affects?(_game, a, {:your_type, type}, o),
     do: o.controller == a.controller and type in o.card.types
+
+  # "Each land is a Swamp in addition to its other land types": whoever controls it.
+  defp affects?(_game, _a, {:all_type, type}, o), do: type in o.card.types
 
   # "Vehicles you control have menace": by printed subtype.
   defp affects?(_game, a, {:your_subtype, subtype}, o),
@@ -687,89 +869,122 @@ defmodule Doppelgang.Characteristics do
   @doc """
   613.8: whether something's a creature (layer 4) decides whether "creatures
   you control" abilities and an Aura's "as long as enchanted permanent is a
-  creature" (layer 7) apply to it, so this looks only at what can make it one:
+  creature" (layer 7) apply to it, so this looks only at what can change types:
   resolved effects, an Aura's static ability and its own (a Spacecraft's
-  station), never at conditional statics, which would ask this again.
+  station), in timestamp order, never at what a static that depends on it would say.
   """
   def type_creature?(%{effects: [], layered: false}, %Object{card: card}),
     do: Card.creature?(card)
 
-  def type_creature?(game, %Object{card: card} = o) do
-    {made, unmade} = creature_changes(game)
-    (Card.creature?(card) and o.id not in unmade) or o.id in made
+  def type_creature?(game, %Object{} = o),
+    do: :creature in elem(layer4(type_changes(game), o), 0)
+
+  @doc "The permanents that are creatures (`type_creature?/2`), found at once."
+  def creatures(%{battlefield: battlefield} = game) do
+    case type_changes(game) do
+      changes when changes == %{} ->
+        for %{card: %{types: types}} = o <- battlefield, :creature in types, do: o
+
+      changes ->
+        for %{card: card} = o <- battlefield,
+            :creature in elem(Map.get(changes, o.id, {card.types, nil}), 0),
+            do: o
+    end
   end
 
-  # What's made a creature and what's made something else, asked about every permanent for
-  # every mana ability that counts creatures: finding it anew each time took seconds for a
-  # decision on a board of 150. The last answer is kept in the process, as in `Mana`.
-  defp creature_changes(game) do
-    case Process.get(:creature_changes) do
+  # Its card types and subtypes in layer 4, with the game's `type_changes/1`.
+  defp layer4(changes, %{card: card} = o),
+    do: Map.get(changes, o.id, {card.types, card.subtypes})
+
+  # The permanents something changes the types of, asked about every permanent for every mana
+  # ability that counts creatures: finding it anew each time took seconds for a decision on a
+  # board of 150. The last answer is kept in the process, as in `Mana`.
+  defp type_changes(%{effects: [], layered: false}), do: %{}
+
+  defp type_changes(%{types_changed: false, effects: effects} = game) do
+    # Without a static ability that may ask about the whole game, it's all in these two.
+    if Enum.any?(effects, &changes_types?/1),
+      do:
+        remembered(:effects_type_changes, {game.battlefield, effects}, fn ->
+          compute_type_changes(game)
+        end),
+      else: %{}
+  end
+
+  defp type_changes(game), do: remembered_type_changes(game)
+
+  defp remembered_type_changes(game) do
+    case Process.get(:type_changes) do
       {^game, value} ->
         value
 
       _ ->
-        value = {made_creatures(game), unmade_creatures(game)}
-        Process.put(:creature_changes, {game, value})
+        value = compute_type_changes(game)
+        Process.put(:type_changes, {game, value})
         value
     end
   end
 
-  # 205.1a, 613.1d: what an effect or an Aura makes some other type, without the creature
-  # type ("enchanted permanent is a colorless land and loses all other card types"), isn't
-  # a creature.
-  defp unmade_creatures(%{effects: [], layered: false}), do: []
+  defp compute_type_changes(%{effects: effects} = game) do
+    resolved = Enum.filter(effects, &changes_types?/1)
 
-  defp unmade_creatures(%{effects: effects} = game) do
-    for(e <- effects, replaces_creature?(e), do: e.object) ++
-      for(
-        %{card: %{static: %{} = static}, attached_to: id} <- static_sources(game),
-        id != nil,
-        replaces_creature?(static),
-        do: id
-      )
+    statics =
+      for %{card: card} = a <- static_sources(game),
+          static <- [card.static && Map.put(card.static, :affects, :attached) | card.statics],
+          static = chosen_land_type(static, a),
+          changes_types?(static),
+          do: {a, static}
+
+    if resolved == [] and statics == [] do
+      %{}
+    else
+      for %{card: card} = o <- game.battlefield,
+          statics != [] or Enum.any?(resolved, &(&1.object == o.id)),
+          changes = type_changes_on(game, resolved, statics, o),
+          changes != [],
+          into: %{},
+          do: {o.id, {apply_types(changes, card.types), apply_subtypes(changes, card.subtypes)}}
+    end
   end
 
-  defp replaces_creature?(%{set_types: types}), do: :creature not in types
-  defp replaces_creature?(_), do: false
-
-  @doc """
-  The ids of noncreature permanents something makes creatures (`type_creature?/2`).
-  For checking many permanents at once: `Card.creature?/1` or in this list.
-  """
-  def made_creatures(%{effects: [], layered: false}), do: []
-
-  def made_creatures(%{effects: []} = game), do: made_creatures_by_statics(game)
-
-  def made_creatures(%{effects: effects} = game),
-    do:
-      made_creatures_by_statics(game) ++
-        for(e <- effects, makes_creature?(e), do: e.object)
-
-  defp made_creatures_by_statics(game) do
-    for(a <- static_sources(game), id <- made_creature(game, a), do: id)
+  @doc "Whether one of these permanents (`static_sources/1`) changes what types something has."
+  def types_changed?(sources) do
+    Enum.any?(sources, fn %{card: card} ->
+      changes_types?(card.static) or
+        Enum.any?(card.statics, &(is_map_key(&1, :land_type) or changes_types?(&1)))
+    end)
   end
 
-  defp made_creature(game, %{card: card} = a) do
-    attached =
-      if a.attached_to != nil and card.static != nil and makes_creature?(card.static),
-        do: [a.attached_to],
-        else: []
+  # In timestamp order, those that apply to `o`. A static ability that depends on what's a
+  # creature isn't asked, since that would ask this again.
+  defp type_changes_on(game, resolved, statics, o) do
+    resolved = Enum.filter(resolved, &(&1.object == o.id))
 
-    own =
-      for static <- card.statics,
-          static.affects == :self,
-          :creature in Map.get(static, :add_types, []),
-          static.condition != :creature,
-          Condition.holds?(game, static.condition, a.controller, a),
-          do: a.id
+    statics =
+      for {a, static} <- statics,
+          changes_types_of?(a, static.affects, o),
+          Map.get(static, :condition) != :creature,
+          Condition.holds?(game, Map.get(static, :condition), a.controller, o),
+          do: Map.put(static, :timestamp, since(a))
 
-    attached ++ own
+    case statics do
+      [] -> resolved
+      _ -> Enum.sort_by(statics ++ resolved, &Map.get(&1, :timestamp, 0))
+    end
   end
 
-  defp makes_creature?(effect),
-    do:
-      :creature in Map.get(effect, :add_types, []) or
-        :creature in Map.get(effect, :set_types, [])
+  defp changes_types?(nil), do: false
+  defp changes_types?(%{set_types: _}), do: true
+  defp changes_types?(%{add_types: _}), do: true
+  defp changes_types?(%{set_subtypes: _}), do: true
+  defp changes_types?(%{add_subtypes: _}), do: true
+  defp changes_types?(%{all_creature_types: _}), do: true
+  defp changes_types?(_), do: false
+
+  defp changes_types_of?(a, :attached, o), do: a.attached_to == o.id
+  defp changes_types_of?(a, :self, o), do: a.id == o.id
+  defp changes_types_of?(_a, {:all_type, type}, o), do: type in o.card.types
+  defp changes_types_of?(_a, _affects, _o), do: false
 
   defp creature_filter?(_game, a, :another, o), do: a.id != o.id
   # 614.12: the type or colour the source chose as it entered.
@@ -784,8 +999,8 @@ defmodule Doppelgang.Characteristics do
   # ask which creatures this one affects.
   defp creature_filter?(_game, _a, {:with, keyword}, o), do: keyword in o.card.keywords
 
-  defp creature_filter?(_game, _a, {:subtypes, subtypes}, o),
-    do: Enum.any?(subtypes, &(&1 in o.card.subtypes))
+  defp creature_filter?(game, _a, {:subtypes, subtypes}, o),
+    do: Enum.any?(subtypes, &(&1 in elem(layer4(type_changes(game), o), 1)))
 
   defp filter?(_game, nil, _o), do: true
   defp filter?(_game, {:counter, :any}, o), do: map_size(o.counters) > 0
@@ -800,11 +1015,147 @@ defmodule Doppelgang.Characteristics do
       end)
   end
 
-  # A permanent that lost its abilities has no static abilities either. Only Auras and
-  # effects from resolution take abilities away, so this doesn't look at statics.
+  @doc """
+  613.1f: the battlefield, the permanents that lost all abilities without the ones their cards
+  give them: for what a card says other than in `static`, `statics`, `triggers`, `abilities`
+  and `keywords` ("your opponents can't cast spells during your turn").
+  """
+  def in_force(%{battlefield: battlefield, effects: [], layered: false}), do: battlefield
+
+  def in_force(%{battlefield: battlefield, effects: [], abilities_taken: false}),
+    do: battlefield
+
+  def in_force(%{battlefield: battlefield} = game) do
+    if abilities_taken_now?(game) do
+      key = {battlefield, game.effects}
+
+      remembered(:in_force, key, fn ->
+        for o <- battlefield,
+            do:
+              if(source_lost?(game, o), do: %{o | card: Card.without_abilities(o.card)}, else: o)
+      end)
+    else
+      battlefield
+    end
+  end
+
+  # What a card may say that's asked about in `saying/2`.
+  @sayings ~w(ability_cost_reductions any_colour_for cast_from_top choose_colour choose_type
+              equip_at_instant exile_casting extra_land_plays face_down first_equip_free flash_for
+              free_casts graveyard_casting graveyard_escape graveyard_exiled graveyard_retrace
+              lands_from_graveyard lands_from_library_top looks_at_top mana_extra
+              opponents_cant_cast opponents_cast_as_sorcery others_enter_tapped others_enter_with
+              player_has replacements spell_cost_reduction spells_cost_more spells_have
+              top_revealed uncast_exiled)a
+  @silent Map.take(%Card{}, @sayings)
+
+  @doc """
+  The permanents whose card says something in this field of `Doppelgang.Card` (`in_force/1`). What
+  permanents let players do is asked again and again for each decision, mostly of a board with
+  none that says anything about it: the answers for the last board are kept in the process.
+  """
+  def saying(%{speaking: []}, _field), do: []
+
+  def saying(game, field) do
+    battlefield = in_force(game)
+
+    known =
+      case Process.get(:saying) do
+        {^battlefield, known} -> known
+        _ -> %{}
+      end
+
+    case known do
+      %{^field => saying} ->
+        saying
+
+      _ ->
+        # (One not among `@sayings` raises.)
+        silent = Map.fetch!(@silent, field)
+        speaking = Map.get(known, :speaking) || speakers(game, battlefield)
+        saying = Enum.filter(speaking, &(Map.fetch!(&1.card, field) != silent))
+        known = Map.merge(known, %{:speaking => speaking, field => saying})
+        Process.put(:saying, {battlefield, known})
+        saying
+    end
+  end
+
+  @doc "The permanents that may have something to say, whether or not they've lost their abilities."
+  def speakers(%{speaking: []}), do: []
+
+  def speakers(%{battlefield: battlefield} = game),
+    do: remembered(:speakers, battlefield, fn -> speakers(game, battlefield) end)
+
+  defp speakers(%{speaking: ids}, battlefield) when is_list(ids),
+    do: Enum.filter(battlefield, &(&1.id in ids))
+
+  defp speakers(_game, battlefield), do: Enum.filter(battlefield, &speaks?(&1.card))
+
+  @doc """
+  The ids of the permanents whose card says something asked about in `saying/2`, has a state
+  trigger (603.8), a mana ability with a rider (106.6) or a face to cast while it's prepared.
+  """
+  def speaking(battlefield), do: for(o <- battlefield, speaks?(o.card), do: o.id)
+
+  defp speaks?(card) do
+    not silent?(card) or match?({:prepare, _}, card.spell_face) or
+      Enum.any?(card.triggers, &match?(%{when: {:state, _}}, &1)) or rider?(card)
+  end
+
+  @doc "106.6: whether a card has a mana ability whose mana may be spent on some things only, or does more."
+  def rider?(%{abilities: abilities}),
+    do: Enum.any?(abilities, &(is_map_key(&1, :spend_only) or is_map_key(&1, :rider)))
+
+  # Whether it says none of these: all at once.
+  defp silent?(unquote({:%{}, [], Map.to_list(@silent)})), do: true
+  defp silent?(_card), do: false
+
+  # The value for this key, if that's what was asked last; else it's worked out.
+  defp remembered(name, key, fun) do
+    case Process.get(name) do
+      {^key, value} ->
+        value
+
+      _ ->
+        value = fun.()
+        Process.put(name, {key, value})
+        value
+    end
+  end
+
+  @doc "Whether one of these permanents (`static_sources/1`) takes another's abilities away."
+  def abilities_taken?(sources),
+    do: Enum.any?(sources, &match?(%{card: %{static: %{loses_abilities: true}}}, &1))
+
+  # Only Auras and effects from resolution take abilities away (`State.put_battlefield/2` keeps
+  # whether an Aura does).
+  defp abilities_taken_now?(%{effects: effects} = game) do
+    by_permanent? =
+      case game do
+        %{abilities_taken: false} -> false
+        _ -> abilities_taken?(static_sources(game))
+      end
+
+    by_permanent? or Enum.any?(effects, &is_map_key(&1, :loses_abilities))
+  end
+
+  # A permanent that lost its abilities has no static abilities either, so this doesn't look at
+  # statics.
+  # 613.6: an effect that starts to apply before abilities are taken away (layer 6) goes on
+  # applying: one that changes types (layer 4) or colours (layer 5), and whatever else it does.
+  @before_layer6 [:set_types, :add_types, :set_subtypes, :add_subtypes, :all_creature_types] ++
+                   [:land_type, :colours, :add_colours]
+
+  defp static_lost?(game, a, static),
+    do: source_lost?(game, a) and not Enum.any?(@before_layer6, &is_map_key(static, &1))
+
+  defp source_lost?(%{effects: [], abilities_taken: false}, _a), do: false
+
   defp source_lost?(game, a) do
-    Enum.any?(static_sources(game), fn b ->
-      b.attached_to == a.id and match?(%{loses_abilities: true}, b.card.static)
-    end) or Enum.any?(game.effects, &(&1.object == a.id and Map.get(&1, :loses_abilities, false)))
+    abilities_taken_now?(game) and
+      (Enum.any?(static_sources(game), fn b ->
+         b.attached_to == a.id and match?(%{loses_abilities: true}, b.card.static)
+       end) or
+         Enum.any?(game.effects, &(&1.object == a.id and Map.get(&1, :loses_abilities, false))))
   end
 end

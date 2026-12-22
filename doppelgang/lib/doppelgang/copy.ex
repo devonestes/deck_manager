@@ -14,7 +14,8 @@ defmodule Doppelgang.Copy do
 
   A copy effect makes an object's card the copiable values of what it
   copies, then the exceptions: `{:pt, power, toughness}` (base power and
-  toughness), `{:add_subtypes, subtypes}`, `{:not_supertype, supertype}` and
+  toughness), `{:add_subtypes, subtypes}`, `{:add_types, types}`, `{:add_supertypes,
+  supertypes}`, `{:not_supertype, supertype}`, `{:colours, colours}`, `{:no_mana_cost}`, `{:name, name}`,
   `{:keywords, keywords}` and `{:abilities, added}`, the abilities (lists under
   `abilities`, `triggers`, `statics`) a quoted ability adds (707.9a, 707.9b). A card that's a copy keeps its
   own card as `original`, which it is again when it leaves the battlefield
@@ -26,12 +27,19 @@ defmodule Doppelgang.Copy do
   @doc "The copiable values of an object (707.2), or of a card."
   def copiable(%Object{card: card}), do: copiable(card)
 
+  # What an Aura has become able to enchant isn't one (`:put_by_source`).
+  def copiable(%Card{enchant: {:creature, [:put_by_source]}, original: %Card{} = card}),
+    do: copiable(card)
+
+  # (Of a card in a graveyard too, what it is on the battlefield, where the copy is.)
   def copiable(%Card{} = card),
     do: %{
-      Card.reconfigured(card, false)
-      | bestowed: false,
-        impended: false,
+      (card
+       |> Card.on_battlefield()
+       |> Card.as_it_was())
+      | painted: [],
         original: nil,
+        face_down: false,
         mana_value: nil
     }
 
@@ -39,6 +47,18 @@ defmodule Doppelgang.Copy do
   def become(%Object{card: own}, %Card{} = card, exceptions) do
     copy = card |> copiable() |> except(exceptions)
     %{copy | original: own.original || own}
+  end
+
+  @doc """
+  The exceptions as they are for `object`'s ability (`:own_name`, its name; `:this_ability`, the
+  `ability` making the copy).
+  """
+  def exceptions(exceptions, %Object{card: card}, ability \\ nil) do
+    Enum.map(exceptions, fn
+      :own_name -> {:name, card.name}
+      :this_ability -> {:abilities, %{abilities: List.wrap(ability)}}
+      exception -> exception
+    end)
   end
 
   @doc "A copy of `card` (a token's), with `exceptions` (707.9)."
@@ -53,8 +73,24 @@ defmodule Doppelgang.Copy do
       {:pt, p, t}, card ->
         %{card | power: p, toughness: t, cda: nil}
 
+      {:colours, colours}, card ->
+        %{card | colours: colours}
+
+      # 202.1b: its mana value is 0, and its colours are what the effect says.
+      {:no_mana_cost}, card ->
+        %{card | mana_cost: []}
+
       {:add_subtypes, subtypes}, card ->
         %{card | subtypes: Enum.uniq(card.subtypes ++ subtypes)}
+
+      {:add_types, types}, card ->
+        %{card | types: Enum.uniq(card.types ++ types)}
+
+      {:add_supertypes, supertypes}, card ->
+        %{card | supertypes: Enum.uniq(card.supertypes ++ supertypes)}
+
+      {:name, name}, card ->
+        %{card | name: name}
 
       {:not_supertype, s}, card ->
         %{card | supertypes: card.supertypes -- [s]}

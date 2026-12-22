@@ -85,11 +85,12 @@ defmodule Doppelgang.Rules do
 
   # 702.52a: the active player's draw in the draw step, which a card with dredge may
   # replace.
-  def decision(%State{pending: {:dredge, p, ids, _next}}), do: dredge_decision(p, ids)
+  def decision(%State{pending: {:dredge, p, ids, _left}}), do: dredge_decision(p, ids)
 
   # 707.9: what it enters as a copy of, any creature (but itself) or nothing.
   def decision(%State{pending: {:enter_as_copy, p, id, _}} = s) do
-    %{of: requirement} = State.permanent(s, id).copy_choice
+    %{of: requirement} = choice = State.permanent(s, id).copy_choice
+    seen = Map.get(choice, :seen, [])
 
     %Decision{
       player: p,
@@ -97,12 +98,37 @@ defmodule Doppelgang.Rules do
       options:
         for(
           o <- s.battlefield,
-          o.id != id,
+          o.id != id and o.id not in seen,
+          not entered_together?(o, State.permanent(s, id)),
           Target.matches?(s, o, requirement, p, nil),
           do: {:copy, o.id}
-        ) ++ [:no_copy],
+        ) ++
+          for(
+            {:card, card} <- copyable_cards(s, requirement, p),
+            card not in seen,
+            do: {:copy, card}
+          ) ++
+          [:no_copy],
       context: %{permanent: id}
     }
+  end
+
+  # 303.4f: anything it could enchant (nothing is targeted), or if there's nothing any more, none.
+  def decision(%State{pending: {:choose_host, p, id, _}} = s) do
+    hosts = for host <- State.enchantable(s, State.permanent(s, id).card, p), do: {:host, host}
+    aura = State.permanent(s, id)
+
+    hosts =
+      Enum.reject(hosts, fn
+        {:host, {:permanent, host}} ->
+          host == id or entered_together?(State.permanent(s, host), aura)
+
+        _ ->
+          false
+      end)
+
+    options = if hosts == [], do: [:no_host], else: hosts
+    %Decision{player: p, kind: :choose_host, options: options, context: %{permanent: id}}
   end
 
   def decision(%State{pending: {:choose_colour, p, id, _}}),
@@ -110,6 +136,15 @@ defmodule Doppelgang.Rules do
       player: p,
       kind: :colour,
       options: for(c <- ~w(W U B R G)a, do: {:colour, c}),
+      context: %{permanent: id}
+    }
+
+  # 614.12: a basic land type.
+  def decision(%State{pending: {:choose_type, p, id, :basic_land, _}}),
+    do: %Decision{
+      player: p,
+      kind: :land_type,
+      options: for(t <- Card.basic_land_types(), do: {:land_type, t}),
       context: %{permanent: id}
     }
 
@@ -138,6 +173,27 @@ defmodule Doppelgang.Rules do
       context: %{permanent: id}
     }
 
+  # 702.94a.
+  def decision(%State{pending: {:reveal_miracle, p, id, _}}),
+    do: %Decision{
+      player: p,
+      kind: :reveal_miracle,
+      options: [:reveal, :decline],
+      context: %{card: id}
+    }
+
+  # "You may discard a land card instead": which, or not at all.
+  def decision(%State{pending: {:enters_for, p, id, _}} = s) do
+    ids = Casting.cost_candidates(s, p, State.permanent(s, id).enters_for, nil)
+
+    %Decision{
+      player: p,
+      kind: :enters_for,
+      options: for(card <- ids, do: {:discard, card}) ++ [:decline],
+      context: %{permanent: id}
+    }
+  end
+
   # 702.61a: while a spell with split second is on the stack, players can't cast spells or
   # activate abilities that aren't mana abilities.
   def decision(%State{priority: p} = s) when p != nil do
@@ -151,6 +207,19 @@ defmodule Doppelgang.Rules do
     %Decision{player: p, kind: :priority, options: options}
   end
 
+  # "Any creature card in a graveyard".
+  # 707.6, 303.4f: a permanent entering at the same moment isn't there to choose yet.
+  defp entered_together?(a, b),
+    do: a.entered_moment != nil and a.entered_moment == b.entered_moment
+
+  defp copyable_cards(s, requirement, p) when is_tuple(requirement) do
+    if elem(requirement, 0) in [:card_in_a_graveyard, :card_in_your_graveyard],
+      do: Target.candidates(s, requirement, p, nil),
+      else: []
+  end
+
+  defp copyable_cards(_s, _requirement, _p), do: []
+
   defp split_second?(s),
     do: Enum.any?(s.stack, &(&1.ability == nil and :split_second in &1.card.keywords))
 
@@ -160,38 +229,58 @@ defmodule Doppelgang.Rules do
   # 305.2: more with "you may play an additional land on each of your turns", and from the
   # graveyard with "you may play lands from your graveyard".
   defp land_plays(s, p) do
-    yours = for o <- s.battlefield, o.controller == p, do: o.card
-    allowed = 1 + Enum.sum(for card <- yours, do: card.extra_land_plays)
-
-    if p == s.active and s.step in [:main1, :main2] and s.stack == [] and
-         State.player(s, p).lands_played < allowed,
-       do:
-         for(o <- State.hand(s, p), Card.land?(o.card), do: {:play_land, o.id}) ++
-           for(o <- State.hand(s, p), o.card.modal_face, do: {:play_land_back, o.id}) ++
-           Casting.exiled_lands(s, p) ++
-           graveyard_lands(s, p, yours) ++
-           library_top_land(s, p, yours),
-       else: []
+    if s.step in [:main1, :main2] and s.stack == [] and land_play?(s, p),
+      do:
+        for(o <- State.hand(s, p), Card.land?(o.card), do: {:play_land, o.id}) ++
+          for(o <- State.hand(s, p), o.card.modal_face, do: {:play_land_back, o.id}) ++
+          Casting.exiled_lands(s, p) ++
+          graveyard_lands(s, p) ++
+          library_top_land(s, p),
+      else: []
   end
 
-  defp graveyard_lands(s, p, yours) do
-    if Enum.any?(yours, & &1.lands_from_graveyard) or
-         Enum.any?(s.effects, &match?(%{graveyard_cast: :any, player: ^p}, &1)),
-       do:
-         for(
-           o <- State.player(s, p).graveyard,
-           Card.land?(o.card),
-           do: {:play_graveyard_land, o.id}
-         ),
-       else: []
+  @doc """
+  305.2: whether `p` has a land play left: it's their turn, and they have played fewer lands
+  than they may (one, and one more for each effect that says so).
+  """
+  def land_play?(s, p) do
+    allowed =
+      1 +
+        Enum.sum(
+          for o <- Characteristics.saying(s, :extra_land_plays),
+              o.controller == p,
+              do: o.card.extra_land_plays
+        ) +
+        Enum.sum(for %{extra_land_plays: n, player: ^p} <- s.effects, do: n)
+
+    p == s.active and State.player(s, p).lands_played < allowed
   end
+
+  defp graveyard_lands(s, p) do
+    if any_graveyard_land?(s, p) or Casting.land_permission(s, p) != nil,
+      do:
+        for(
+          o <- State.player(s, p).graveyard,
+          play = Casting.land_play(o, :play_graveyard_land),
+          do: play
+        ),
+      else: []
+  end
+
+  defp any_graveyard_land?(s, p) do
+    says?(s, p, :lands_from_graveyard) or
+      Enum.any?(s.effects, &match?(%{graveyard_cast: :any, player: ^p}, &1))
+  end
+
+  defp says?(s, p, field),
+    do: Enum.any?(Characteristics.saying(s, field), &(&1.controller == p))
 
   # "You may play lands from the top of your library".
-  defp library_top_land(s, p, yours) do
-    with true <- Enum.any?(yours, & &1.lands_from_library_top),
+  defp library_top_land(s, p) do
+    with true <- says?(s, p, :lands_from_library_top),
          [top | _] <- State.player(s, p).library,
-         true <- Card.land?(top.card) do
-      [{:play_library_land, top.id}]
+         play when play != nil <- Casting.land_play(top, :play_library_land) do
+      [play]
     else
       _ -> []
     end
@@ -235,8 +324,7 @@ defmodule Doppelgang.Rules do
     do: opening_hands(%{s | pending: nil}, rest)
 
   def apply(%State{pending: {:opening_hand, [p | rest]}} = s, {:begin, id}) do
-    {object, s} = State.move(s, p, :hand, id, :battlefield)
-    s = State.event(s, {:put_onto_battlefield, p, object.card.name, object.id})
+    {_, s} = State.put_onto_battlefield(s, p, :hand, id)
     opening_hands(%{s | pending: nil}, [p | rest])
   end
 
@@ -309,8 +397,8 @@ defmodule Doppelgang.Rules do
   def apply(%State{pending: {:assign_combat_damage, _, _, _}} = s, action),
     do: Combat.apply(s, action)
 
-  def apply(%State{pending: {:dredge, p, _, next}} = s, choice) do
-    %{s | pending: nil} |> draw_or_dredge(p, choice) |> Turn.give_priority(next)
+  def apply(%State{pending: {:dredge, p, _, left}} = s, choice) do
+    %{s | pending: nil} |> draw_or_dredge(p, choice) |> Turn.draw_step(p, left - 1)
   end
 
   def apply(%State{pending: {:enter_as_copy, p, id, next}} = s, choice) do
@@ -319,11 +407,39 @@ defmodule Doppelgang.Rules do
 
     case choice do
       {:copy, copied} ->
-        card = Copy.become(object, State.permanent(s, copied).card, object.copy_choice.except)
+        choice = object.copy_choice
+
+        original =
+          State.permanent(s, copied) ||
+            Enum.find_value(s.order, fn q ->
+              Enum.find(State.player(s, q).graveyard, &(&1.id == copied))
+            end)
+
+        card = Copy.become(object, original.card, Copy.exceptions(choice.except, object))
+
+        # 707.5: "as it enters" and "enters with" abilities of what it copies apply to it, a
+        # choice of what to copy too (never the same one again: it would go on for ever).
+        copy = %{object | card: card}
+        again = card.enters_as_copy
+        seen = [copied | Map.get(choice, :seen, [])]
 
         s
-        |> State.update_permanent(id, &%{&1 | card: card})
+        |> State.update_permanent(id, fn o ->
+          %{
+            o
+            | card: card,
+              counters: State.entering_counters(s, copy),
+              tapped:
+                o.tapped or State.enters_tapped?(s, p, card) or
+                  State.others_enter_tapped?(s, copy),
+              pay_life_or_tap: State.pay_life_or_tap(card),
+              prepared: card.enters_prepared,
+              echo: card.echo != nil,
+              copy_choice: again && Map.put(again, :seen, seen)
+          }
+        end)
         |> State.event({:enter_as_copy, p, id, card.name})
+        |> then_about(choice[:then], object, copied)
         |> Turn.give_priority(next)
 
       :no_copy ->
@@ -331,10 +447,31 @@ defmodule Doppelgang.Rules do
     end
   end
 
+  def apply(%State{pending: {:choose_host, p, id, next}} = s, choice) do
+    host =
+      case choice do
+        {:host, {:permanent, host}} -> host
+        {:host, other} -> other
+        :no_host -> nil
+      end
+
+    %{s | pending: nil}
+    |> State.update_permanent(id, &%{&1 | choose_host: false, attached_to: host})
+    |> State.event({:choose_host, p, id, host})
+    |> Turn.give_priority(next)
+  end
+
   def apply(%State{pending: {:choose_colour, p, id, next}} = s, {:colour, colour}) do
     %{s | pending: nil}
     |> State.update_permanent(id, &%{&1 | colour: colour})
     |> State.event({:choose_colour, p, id, colour})
+    |> Turn.give_priority(next)
+  end
+
+  def apply(%State{pending: {:choose_type, p, id, :basic_land, next}} = s, {:land_type, type}) do
+    %{s | pending: nil}
+    |> State.update_permanent(id, &%{&1 | chosen_type: type})
+    |> State.event({:choose_type, p, id, type})
     |> Turn.give_priority(next)
   end
 
@@ -396,6 +533,29 @@ defmodule Doppelgang.Rules do
     |> Turn.give_priority(next)
   end
 
+  def apply(%State{pending: {:reveal_miracle, p, id, next}} = s, choice) do
+    s = %{s | pending: nil}
+    card = Enum.find(State.hand(s, p), &(&1.id == id)).card
+    s = if choice == :reveal, do: State.event(s, {:miracle, p, card.name, id}), else: s
+    Turn.give_priority(s, next)
+  end
+
+  def apply(%State{pending: {:enters_for, p, id, next}} = s, action) do
+    s = %{s | pending: nil}
+
+    s =
+      case action do
+        {:discard, card} ->
+          {_, s} = State.discard(s, p, card)
+          State.update_permanent(s, id, &%{&1 | enters_for: nil})
+
+        :decline ->
+          State.not_entered(s, id)
+      end
+
+    Turn.give_priority(s, next)
+  end
+
   # 117.4: when all players pass in succession, the top of the stack resolves and the
   # active player receives priority (117.3b); with an empty stack the step ends (500.2).
   # Otherwise the next player in turn order receives priority (117.3d).
@@ -426,6 +586,7 @@ defmodule Doppelgang.Rules do
   def apply(%State{} = s, {:foretell, id}), do: Casting.start_foretell(s, id, :foretell)
   def apply(%State{} = s, {:plot, id}), do: Casting.start_foretell(s, id, :plot)
   def apply(%State{} = s, {:suspend, id}), do: Casting.start_foretell(s, id, :suspend)
+  def apply(%State{} = s, {:turn_face_up, id}), do: Casting.start_foretell(s, id, :face_up)
 
   def apply(%State{} = s, {:activate_in_graveyard, id, i}),
     do: Activation.start_in_graveyard(s, id, i)
@@ -439,29 +600,22 @@ defmodule Doppelgang.Rules do
              :play_graveyard_land,
              :play_library_land
            ] do
-    from =
-      %{
-        play_land: :hand,
-        play_land_back: :hand,
-        play_exiled_land: :exile,
-        play_library_land: :library
-      }[kind] || :graveyard
-
-    s =
-      if from == :library,
-        do: State.update_player(s, p, &%{&1 | known_top: max(&1.known_top - 1, 0)}),
-        else: s
+    {owner, from} = State.locate(s, id)
 
     # 712.2: a modal double-faced card's land face up.
     face =
       if kind == :play_land_back,
-        do: Card.get(Enum.find(State.hand(s, p), &(&1.id == id)).card.modal_face)
+        do:
+          s
+          |> State.player(owner)
+          |> Map.fetch!(from)
+          |> Enum.find(&(&1.id == id))
+          |> then(&Card.get(&1.card.modal_face))
 
     # 108.3: a land in another player's exile played with a permission stays theirs.
     {owner, s} =
       case from do
         :exile ->
-          {owner, :exile} = State.locate(s, id)
           exiled = Enum.find(State.player(s, owner).exile, &(&1.id == id))
           {owner, State.permission_used(s, exiled)}
 
@@ -469,7 +623,13 @@ defmodule Doppelgang.Rules do
           {p, s}
       end
 
+    # A permission used once a turn, if no other lets them play it from there.
+    by =
+      if from == :graveyard and not any_graveyard_land?(s, p),
+        do: Casting.land_permission(s, p)
+
     {object, s} = State.move(s, owner, from, id, :battlefield, :top, face)
+    s = if by, do: Casting.land_permitted(s, by.id, object.id), else: s
 
     s =
       if owner == p,
@@ -483,18 +643,33 @@ defmodule Doppelgang.Rules do
     |> Turn.give_priority(p)
   end
 
-  # 605.3: mana abilities resolve immediately and the player keeps priority. While
-  # casting a spell, they're how the cost gets paid (601.2g).
+  # 605.3b, 117.3c: a mana ability resolves at once, and its player receives priority again:
+  # state-based actions are checked (its cost or its damage may have been the last of their
+  # life) and abilities that triggered go on the stack (117.5). While casting a spell, mana
+  # abilities are how the cost gets paid (601.2g).
   def apply(%State{priority: p} = s, {:activate, id, index, chosen}),
-    do: s |> Mana.activate(p, id, index, chosen) |> reset_passes()
+    do: s |> Mana.activate(p, id, index, chosen) |> after_mana(p)
 
   def apply(%State{priority: p} = s, {:activate, id, index}) do
     object = State.permanent(s, id)
 
     case Enum.at(Characteristics.abilities(s, object), index) do
-      %{kind: :mana} -> s |> Mana.activate(p, id, index) |> reset_passes()
+      %{kind: :mana} -> s |> Mana.activate(p, id, index) |> after_mana(p)
       %{kind: :activated} -> Activation.start(s, id, index)
     end
+  end
+
+  # 117.3c, 117.5: with nothing being cast, the player receives priority again, and what the
+  # ability's cost triggered goes on the stack.
+  defp after_mana(%{pending: nil} = s, p), do: s |> reset_passes() |> Turn.give_priority(p)
+  defp after_mana(s, _p), do: reset_passes(s)
+
+  # 603.12: "When you do, exile that card": what was copied.
+  defp then_about(s, nil, _object, _copied), do: s
+
+  defp then_about(s, trigger, object, copied) do
+    trigger = Map.put(trigger, :subject, copied)
+    State.event(s, {:reflexive, object.controller, object.id, object.card.name, trigger})
   end
 
   # What `p` can see: the battlefield, graveyards, and their own hand and library.

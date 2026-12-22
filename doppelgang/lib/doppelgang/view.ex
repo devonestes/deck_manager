@@ -13,18 +13,52 @@ defmodule Doppelgang.View do
   records that a player drew, never what.
   """
 
-  alias Doppelgang.State
+  alias Doppelgang.{Card, Characteristics, State}
+
+  # 406.3: a card exiled face down that `p` may not look at.
+  defp exiled(cards, p) do
+    Enum.map(cards, fn
+      %{seers: seers} = o when seers != nil ->
+        if p in seers, do: o, else: %{o | card: Card.unknown()}
+
+      o ->
+        o
+    end)
+  end
+
+  # 708.5: only its controller may look at a face-down permanent, one with an ability on the
+  # stack or waiting to go there too.
+  defp seen(s, p) do
+    if Enum.any?(Characteristics.speakers(s), & &1.card.face_down),
+      do: masked(s.battlefield, p),
+      else: s.battlefield
+  end
+
+  defp masked(objects, p) do
+    Enum.map(objects, fn
+      %{card: %{face_down: true}, controller: q} = o when q != p ->
+        %{o | card: %{o.card | original: nil}}
+
+      o ->
+        o
+    end)
+  end
 
   # 401.5: "Play with the top card of your library revealed"; "You may look at the top card of
   # your library any time".
   defp known_top(s, p, me) do
     revealed =
-      Enum.any?(
-        s.battlefield,
-        &(&1.controller == p and (&1.card.top_revealed or &1.card.looks_at_top))
-      )
+      Enum.any?(Characteristics.saying(s, :top_revealed), &(&1.controller == p)) or
+        Enum.any?(Characteristics.saying(s, :looks_at_top), &(&1.controller == p))
 
     if revealed, do: max(me.known_top, 1), else: me.known_top
+  end
+
+  # 401.5: what every player sees of `p`'s library.
+  defp revealed_top(s, p) do
+    if Enum.any?(Characteristics.saying(s, :top_revealed), &(&1.controller == p)),
+      do: Enum.take(State.player(s, p).library, 1),
+      else: []
   end
 
   def for_player(%State{} = s, p) do
@@ -38,6 +72,7 @@ defmodule Doppelgang.View do
       priority: s.priority,
       passed: s.passed,
       pending: s.pending,
+      resume: s.resume,
       attackers: s.attackers,
       attack_targets: s.attack_targets,
       blocks: s.blocks,
@@ -49,19 +84,26 @@ defmodule Doppelgang.View do
       library_top: Enum.take(me.library, known_top(s, p, me)),
       mana: me.mana,
       lands_played: me.lands_played,
-      battlefield: s.battlefield,
+      battlefield: seen(s, p),
       phased_out: s.phased_out,
       layered: s.layered,
+      abilities_taken: s.abilities_taken,
+      types_changed: s.types_changed,
+      speaking: s.speaking,
       statics: s.statics,
-      stack: s.stack,
+      stack: masked(s.stack, p),
       events: s.events,
       event_count: s.event_count,
       trigger_mark: s.trigger_mark,
-      triggered: s.triggered,
+      triggered: masked(s.triggered, p),
       monarch: s.monarch,
+      paint: s.paint,
       extra_turns: s.extra_turns,
       normal_turn: s.normal_turn,
       exiled_by: s.exiled_by,
+      # What effects showed this player alone of hidden zones.
+      seen: Map.get(s.seen, p, []),
+      hiding: s.hiding,
       moment: s.moment,
       last_known: s.last_known,
       activated: s.activated,
@@ -73,15 +115,19 @@ defmodule Doppelgang.View do
            %{
              life: player.life,
              library: length(player.library),
+             library_top: revealed_top(s, q),
              hand: length(player.hand),
              graveyard: player.graveyard,
-             exile: player.exile,
+             exile: exiled(player.exile, p),
              mana: player.mana,
              lands_played: player.lands_played,
              mulligans: player.mulligans,
              drew_from_empty: player.drew_from_empty,
              lost: player.lost,
              energy: player.energy,
+             experience: player.experience,
+             has: player.has,
+             poison: player.poison,
              speed: player.speed,
              speed_turn: player.speed_turn,
              ring: player.ring,

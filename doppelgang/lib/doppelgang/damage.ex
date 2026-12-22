@@ -57,13 +57,18 @@ defmodule Doppelgang.Damage do
           end
 
         cond do
-          prevented?(s, source, permanent, kind) ->
+          prevented?(s, source, target, permanent, kind) ->
             {State.event(s, {:prevented, source.card.name, target, amount}), done, phantoms}
 
           permanent != nil and Characteristics.has?(s, permanent, :phantom) and
-              preventable?(s) ->
+              preventable?(s, source, kind) ->
             s = State.event(s, {:prevented, source.card.name, target, amount})
             {s, done, [permanent.id | phantoms]}
+
+          # 614.1a: "put that many -1/-1 counters on that creature instead": no damage is dealt.
+          counters = permanent && counters_instead(s, source, permanent, kind) ->
+            {State.add_counters(s, permanent.id, counters, amount, source.controller), done,
+             phantoms}
 
           true ->
             # 614.1a: damage not prevented may be changed ("deals double that damage").
@@ -73,7 +78,7 @@ defmodule Doppelgang.Damage do
             s =
               s
               |> mark(source, target, amount, kind)
-              |> State.event({kind, source.card.name, target, amount})
+              |> State.event(damage_event(s, source, target, amount, kind))
               |> excess_event(source, target, excess)
               |> to_player(source, target, amount, kind)
 
@@ -94,6 +99,21 @@ defmodule Doppelgang.Damage do
       |> lifelink(source, total)
       # "Whenever enchanted creature deals damage" sees `{:deals_damage, ...}`.
       |> State.event({:deals_damage, id, total, kind})
+    end)
+  end
+
+  # The kind of counters a permanent of the source's controller has them put instead.
+  defp counters_instead(s, source, permanent, kind) do
+    Enum.find_value(Characteristics.saying(s, :replacements), fn o ->
+      o.controller == source.controller &&
+        Enum.find_value(o.card.replacements, fn
+          %{event: :damage, counters: counters, damage: damage, affects: requirement} ->
+            (damage == :any or kind != :combat_damage) &&
+              Target.matches?(s, permanent, requirement, o.controller, o.id) && counters
+
+          _ ->
+            nil
+        end)
     end)
   end
 
@@ -145,12 +165,20 @@ defmodule Doppelgang.Damage do
   # creature" (`:no_combat_damage`), "that would be dealt to this creature"
   # (`:no_combat_damage_to`). "Prevent all damage that sources of the color of your
   # choice would deal this turn": an effect with no object, `%{prevent: quality}`.
-  defp prevented?(s, source, permanent, kind),
-    do: preventable?(s) and prevented_by_effect?(s, source, permanent, kind)
+  # 702.16e: nor is any dealt to a player with protection from everything.
+  defp prevented?(s, source, target, permanent, kind) do
+    preventable?(s, source, kind) and
+      (prevented_by_effect?(s, source, permanent, kind) or
+         with({:player, p} <- target, do: State.protected_player?(s, p), else: (_ -> false)))
+  end
 
-  # 615.12: unless damage can't be prevented this turn.
-  defp preventable?(s),
-    do: not Enum.any?(s.effects, &(&1.object == nil and Map.get(&1, :unpreventable, false)))
+  # 615.12: unless damage can't be prevented this turn, or it's combat damage of a creature
+  # whose controller's can't be.
+  defp preventable?(s, source, kind) do
+    not Enum.any?(s.effects, &(&1.object == nil and Map.get(&1, :unpreventable, false))) and
+      not (kind == :combat_damage and
+             State.player_has?(s, source.controller, :combat_damage_unpreventable))
+  end
 
   defp prevented_by_effect?(s, source, permanent, kind) do
     (permanent != nil and Characteristics.protected_from?(s, permanent, source)) or
@@ -252,8 +280,22 @@ defmodule Doppelgang.Damage do
   defp source_id(%{ability: %{source: id}}), do: id
   defp source_id(source), do: source.id
 
-  defp mark(s, _source, {:player, p}, amount, _kind),
-    do: Doppelgang.Events.apply(s, {:damage_life, p, amount})
+  # 702.90b: damage from a source with infect gives a player that many poison counters rather
+  # than making them lose life, so its event isn't life lost.
+  defp damage_event(s, source, {:player, _} = target, amount, kind) do
+    if Characteristics.has?(s, source, :infect),
+      do: {:infect_damage, source.card.name, target, amount, kind},
+      else: {kind, source.card.name, target, amount}
+  end
+
+  defp damage_event(_s, source, target, amount, kind),
+    do: {kind, source.card.name, target, amount}
+
+  defp mark(s, source, {:player, p}, amount, _kind) do
+    if Characteristics.has?(s, source, :infect),
+      do: State.update_player(s, p, &%{&1 | poison: &1.poison + amount}),
+      else: Doppelgang.Events.apply(s, {:damage_life, p, amount})
+  end
 
   # "Whenever this creature is dealt damage" sees `{:dealt_damage, ...}`, even if the
   # damage destroys it; "whenever a source an opponent controls deals damage to a
@@ -274,12 +316,29 @@ defmodule Doppelgang.Damage do
       end
 
     s =
-      if (planeswalker? or battle?) and not Characteristics.creature?(s, target),
-        do: s,
-        else:
+      cond do
+        (planeswalker? or battle?) and not Characteristics.creature?(s, target) ->
+          s
+
+        # 702.90c: from a source with infect, that many -1/-1 counters instead.
+        Characteristics.has?(s, source, :infect) ->
+          n = State.counters_put(s, target, :m1m1, amount, false, source.controller)
+
+          s
+          |> State.update_permanent(id, fn o ->
+            %{
+              o
+              | counters: Map.update(o.counters, :m1m1, n, &(&1 + n)),
+                deathtouched: o.deathtouched or deathtouch
+            }
+          end)
+          |> State.event({:counters, id, :m1m1, n, source.controller})
+
+        true ->
           State.update_permanent(s, id, fn o ->
             %{o | damage: o.damage + amount, deathtouched: o.deathtouched or deathtouch}
           end)
+      end
 
     s
     |> State.event({:dealt_damage, target.controller, target.card.name, id, amount, kind})
@@ -296,7 +355,16 @@ defmodule Doppelgang.Damage do
       n ->
         s
         |> State.update_permanent(target.id, fn o ->
-          %{o | counters: Map.update!(o.counters, kind, &(&1 - n))}
+          left = Map.fetch!(o.counters, kind) - n
+
+          %{
+            o
+            | counters:
+                if(left > 0,
+                  do: Map.put(o.counters, kind, left),
+                  else: Map.delete(o.counters, kind)
+                )
+          }
         end)
         |> State.event({:remove_counters, target.id, kind, n})
     end

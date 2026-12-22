@@ -582,11 +582,32 @@ defmodule Doppelgang.Agents.Tactics do
 
   defp wipe(view, options, config) do
     with true <- on?(config, :wipe) and first_main?(view),
-         {id, _card, kind} <- find_cast(view, options, &wipe_kind/1),
+         {option, kind} <- find_wipe(view, options),
          true <- wipe_now?(view, kind, config) do
-      {:cast, id}
+      option
     else
       _ -> nil
+    end
+  end
+
+  # A spell that wipes as printed, or cast for a cost that changes its text (overload).
+  defp find_wipe(view, options) do
+    case find_cast(view, options, &wipe_kind/1) do
+      {id, _card, kind} ->
+        {{:cast, id}, kind}
+
+      nil ->
+        Enum.find_value(options, fn
+          {:cast_with, id, how} = option ->
+            with %{card: %{text_changed: %{^how => _}} = card} <-
+                   Enum.find(view.hand, &(&1.id == id)),
+                 kind when kind != nil <- card |> Card.cast_as(how) |> wipe_kind(),
+                 do: {option, kind},
+                 else: (_ -> nil)
+
+          _ ->
+            nil
+        end)
     end
   end
 

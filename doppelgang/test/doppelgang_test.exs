@@ -70,7 +70,8 @@ defmodule DoppelgangTest do
     {:ok, s} = Doppelgang.act(s, :pass)
     assert {s.step, s.priority} == {:upkeep, second}
     {:ok, s} = Doppelgang.act(s, :pass)
-    assert {s.step, s.priority} == {:draw, first}
+    # 103.8a: whoever plays first skips their first draw step.
+    assert {s.step, s.priority} == {:main1, first}
   end
 
   test "the steps with priority, in order, skipping blockers and damage without attackers" do
@@ -85,7 +86,6 @@ defmodule DoppelgangTest do
 
     assert steps == [
              :upkeep,
-             :draw,
              :main1,
              :beginning_of_combat,
              :declare_attackers,
@@ -252,8 +252,8 @@ defmodule DoppelgangTest do
   end
 
   test "unknown cards are refused up front" do
-    assert_raise ArgumentError, ~r/no rules for "Black Lotus"/, fn ->
-      Doppelgang.new([["Black Lotus"], @forests])
+    assert_raise ArgumentError, ~r/no rules for "Black Kraken"/, fn ->
+      Doppelgang.new([["Black Kraken"], @forests])
     end
   end
 end

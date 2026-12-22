@@ -21,7 +21,7 @@ defmodule DoppelgangWeb.Store do
   defp load do
     with {:ok, binary} <- File.read(path()),
          %{} = state <- :erlang.binary_to_term(binary) do
-      state
+      current(state)
     else
       _ -> %{}
     end
@@ -30,6 +30,26 @@ defmodule DoppelgangWeb.Store do
       Logger.warning("couldn't read #{path()}, starting afresh: #{Exception.message(e)}")
       %{}
   end
+
+  @doc """
+  What was saved by an older version, with the fields its structs have now: a game in progress
+  goes on after the engine has changed.
+  """
+  def current(%module{} = struct) do
+    fields = struct |> Map.from_struct() |> Map.new(fn {k, v} -> {k, current(v)} end)
+
+    if Code.ensure_loaded?(module) and function_exported?(module, :__struct__, 0),
+      do: struct(module, fields),
+      else: struct
+  end
+
+  def current(%{} = map), do: Map.new(map, fn {k, v} -> {current(k), current(v)} end)
+  def current([head | tail]), do: [current(head) | current(tail)]
+
+  def current(tuple) when is_tuple(tuple),
+    do: tuple |> Tuple.to_list() |> current() |> List.to_tuple()
+
+  def current(term), do: term
 
   defp save(state) do
     File.write!(path(), :erlang.term_to_binary(state, [:compressed]))

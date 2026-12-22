@@ -26,6 +26,8 @@ defmodule Doppelgang.Oracle.Conditions do
                  | "X is" N "or more"
                  | ("its" | "~'s") ("offspring" | "squad" | "sneak") "cost was paid"
                  | "you control" N "or more creatures with different powers"
+                 | "you have" how-many "card(s) in hand"
+                 | ("your" | "a") "library has" how-many "card(s) in it"
                  | "you attacked with" N "or more creatures this turn"
                  | "this spell's" | "~'s" "additional cost was paid"
                  | "~ is attached to" object
@@ -33,6 +35,10 @@ defmodule Doppelgang.Oracle.Conditions do
                  | "the exiled card is" ("a" | "an") type "card"
                  | "that spell's mana value is" N "or less"
                  | "~ doesn't have" keyword | "~ is" colour | "~ is" ("a" | "an") subtype | ("~ is" | "it's") ("tapped" | "untapped" | "saddled") | "saddled"
+                 | "its mana value is less than or equal to" quantity
+                 | "you have exactly" N "cards in hand"
+                 | "this is the" nth "time this ability has resolved this turn" | "it's the" nth "time"
+                 | "it's your first, second, or third turn of the game"
                  | "it attacked this turn"
                  | a fixed phrase ("you're the monarch", "it's your turn", ...)
 
@@ -47,11 +53,23 @@ defmodule Doppelgang.Oracle.Conditions do
 
   @paid_costs %{"offspring" => :offspring, "squad" => :squad, "sneak" => :sneak}
 
+  @ordinals %{"first" => 1, "second" => 2, "third" => 3, "fourth" => 4, "fifth" => 5}
+
   # Conditions said in one way only, as tokens.
   @fixed [
            {"you're the monarch", :monarch},
+           # 603.4: said of the land whose playing triggered the ability.
+           {"it wasn't the first land you played this turn",
+            {:happened,
+             [{:play_land, {:permanent, [{:types, [:land]}, {:controller, :you}]}, %{}}], 2}},
+           {"you win the flip", {:flip, :won}},
+           {"you lose the flip", {:flip, :lost}},
+           # 702.138: cast for its escape cost.
+           {"it escaped", {:paid, :escape}},
            {"you have the city's blessing", :blessing},
            {"it's your turn", :your_turn},
+           {"it's not your turn", {:not, :your_turn}},
+           {"~ is the first spell you've cast this game", :first_spell_this_game},
            {"you didn't cast it from your hand", :subject_not_cast_from_hand},
            {"a spell was warped this turn", :warped_this_turn},
            {"you descended this turn", :descended_this_turn},
@@ -112,7 +130,35 @@ defmodule Doppelgang.Oracle.Conditions do
     Enum.find_value(@fixed, fn {prefix, term} ->
       if List.starts_with?(tokens, prefix),
         do: {:ok, term, Enum.drop(tokens, length(prefix))}
-    end) || this_turn(tokens) || clause_of(tokens)
+    end) || this_turn(tokens) || is_state(tokens) || clause_of(tokens)
+  end
+
+  # "~ isn't a creature", "it's not a token", "it's on the battlefield": the source is that, or
+  # `{:it_is, state}` for "it", which is the source only if the words before are about it
+  # (`Doppelgang.Oracle` knows).
+  defp is_state([it, {:word, w} | rest]) when it in [:self, {:word, "it"}] do
+    case {w, rest} do
+      {"isn't", rest} -> state(it, true, rest)
+      {"is", [{:word, "not"} | rest]} -> state(it, true, rest)
+      {"is", rest} -> state(it, false, rest)
+      _ -> nil
+    end
+  end
+
+  defp is_state([{:word, "it's"} | rest]), do: is_state([{:word, "it"}, {:word, "is"} | rest])
+  defp is_state(_tokens), do: nil
+
+  defp state(it, negated?, tokens) do
+    {state, rest} =
+      case tokens do
+        [{:word, "a"}, {:type, :creature} | rest] -> {:creature, rest}
+        [{:word, "a"}, {:noun, :token} | rest] -> {:token, rest}
+        [{:word, "on"}, {:word, "the"}, {:word, "battlefield"} | rest] -> {:on_battlefield, rest}
+        _ -> {nil, tokens}
+      end
+
+    term = {if(it == :self, do: :source_is, else: :it_is), state}
+    if state, do: {:ok, if(negated?, do: {:not, term}, else: term), rest}
   end
 
   # "A creature died this turn", "you've cast two or more spells this turn", "you haven't
@@ -146,6 +192,46 @@ defmodule Doppelgang.Oracle.Conditions do
        ])
        when the in ["the", "that"] and is_integer(n),
        do: {:ok, {:subject_power_at_least, n}, rest}
+
+  # "If this is the fourth time this ability has resolved this turn", "if it's the second
+  # time".
+  defp clause_of([
+         {:word, it},
+         {:word, "the"},
+         {:word, nth},
+         {:word, "time"} | rest
+       ])
+       when it == "it's" and is_map_key(@ordinals, nth),
+       do: {:ok, {:resolved_times, @ordinals[nth]}, resolved(rest)}
+
+  defp clause_of([{:word, "this"}, {:word, "is"} | rest]) do
+    with [{:word, "the"}, {:word, _}, {:word, "time"}, {:word, "this"} | _] <- rest,
+         do: clause_of([{:word, "it's"} | rest]),
+         else: (_ -> :error)
+  end
+
+  # "If it's your first, second, or third turn of the game": one of their first three.
+  defp clause_of([{:word, "it's"}, {:word, "your"}, {:word, "first"} | rest]) do
+    {ordinals, rest} = Enum.split_while(rest, &(&1 != {:word, "turn"}))
+    said = for {:word, w} <- ordinals, w != "or", do: @ordinals[w]
+
+    with true <- said == Enum.to_list(2..(length(said) + 1)//1),
+         [{:word, "turn"}, {:word, "of"}, {:word, "the"}, {:word, "game"} | rest] <- rest,
+         do: {:ok, {:your_turn_at_most, length(said) + 1}, rest},
+         else: (_ -> :error)
+  end
+
+  defp clause_of([
+         {:word, "you"},
+         {:word, "have"},
+         {:word, "exactly"},
+         {:number, n},
+         {:plural, {:noun, :card}},
+         {:word, "in"},
+         {:word, "hand"} | rest
+       ])
+       when is_integer(n),
+       do: {:ok, {:hand_exactly, n}, rest}
 
   # "If the exiled card is a land card": the card this spell or ability exiled, in exile.
   defp clause_of([
@@ -201,6 +287,10 @@ defmodule Doppelgang.Oracle.Conditions do
        when a in ["a", "an"],
        do: {:ok, {:source_subtype, s}, rest}
 
+  defp clause_of([:self, {:word, "isn't"}, {:word, state} | rest])
+       when is_map_key(@states, state),
+       do: {:ok, {:not, {:source_is, @states[state]}}, rest}
+
   defp clause_of([:self, {:word, "is"}, {:word, state} | rest]) when is_map_key(@states, state),
     do: {:ok, {:source_is, @states[state]}, rest}
 
@@ -211,6 +301,31 @@ defmodule Doppelgang.Oracle.Conditions do
   # 702.171b: "whenever this creature attacks while saddled": the source is.
   defp clause_of([{:word, "saddled"} | rest]), do: {:ok, {:source_is, :saddled}, rest}
 
+  # "If the sacrificed creature was a Hamster", filled in as it's sacrificed.
+  defp clause_of([
+         {:word, "the"},
+         {:word, "sacrificed"},
+         {:type, :creature},
+         {:word, "was"},
+         {:word, a},
+         {:subtype, s} | rest
+       ])
+       when a in ["a", "an"],
+       do: {:ok, {:sacrificed_was, {:subtype, s}}, rest}
+
+  # "It has mana value 2 or less", "you controlled that permanent" (as it last existed): what
+  # an effect is about (`{:it, :now | :was, filter}`, which `Doppelgang.Oracle` says which
+  # target is).
+  defp clause_of([{:word, "it"}, {:word, "has"} | rest]) do
+    with {:ok, %Object{qualifiers: [filter]}, rest} <-
+           Object.parse([{:word, "a"}, {:noun, :permanent}, {:word, "with"} | rest]),
+         do: {:ok, {:it, :now, filter}, rest},
+         else: (_ -> :error)
+  end
+
+  defp clause_of([{:word, "you"}, {:word, "controlled"}, {:word, "that"}, {:noun, _} | rest]),
+    do: {:ok, {:it, :was, {:controller, :you}}, rest}
+
   defp clause_of([{:word, "you"}, {:word, "control"}, {:word, "no"} | rest]) do
     with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),
          {:ok, requirement} <- Object.requirement(object) do
@@ -218,6 +333,24 @@ defmodule Doppelgang.Oracle.Conditions do
     else
       _ -> :error
     end
+  end
+
+  # "You have one or fewer cards in hand", "exactly seven", "no".
+  defp clause_of([{:word, "you"}, {:word, "have"} | rest]) do
+    with {:ok, {from, to}, [cards, {:word, "in"}, {:word, "hand"} | rest]}
+         when cards in [{:noun, :card}, {:plural, {:noun, :card}}] <- how_many(rest),
+         do: {:ok, {:hand_between, from, to}, rest},
+         else: (_ -> :error)
+  end
+
+  # "Your library has no cards in it", "a library has twenty or fewer cards in it" (any
+  # player's).
+  defp clause_of([{:word, whose}, {:word, "library"}, {:word, "has"} | rest])
+       when whose in ["your", "a"] do
+    with {:ok, {from, to}, [cards, {:word, "in"}, {:word, "it"} | rest]}
+         when cards in [{:noun, :card}, {:plural, {:noun, :card}}] <- how_many(rest),
+         do: {:ok, {:library_between, if(whose == "your", do: :you, else: :any), from, to}, rest},
+         else: (_ -> :error)
   end
 
   # "You control three or more creatures with different powers": that many different
@@ -340,6 +473,17 @@ defmodule Doppelgang.Oracle.Conditions do
       when is_integer(n) ->
         {:ok, {:graveyard_card_types_at_least, n}, rest}
 
+      # 607.2a: "among cards exiled with ~".
+      [
+        {:word, "among"},
+        {:plural, {:noun, :card}},
+        {:word, "exiled"},
+        {:word, "with"},
+        :self | rest
+      ]
+      when is_integer(n) ->
+        {:ok, {:exiled_card_types_at_least, n}, rest}
+
       _ ->
         :error
     end
@@ -374,6 +518,18 @@ defmodule Doppelgang.Oracle.Conditions do
   # -1/-1 counter on it"; "it had a revival counter on it", the permanent that left, as it
   # last existed (603.10a).
   defp clause_of([:self, {:word, "has"} | rest]), do: has_counters(rest)
+
+  # "You've cast another spell this turn": two or more, this one being one of them.
+  defp clause_of([
+         {:word, "you've"},
+         {:word, "cast"},
+         {:word, "another"},
+         {:noun, :spell},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ]),
+       do: {:ok, {:happened, [{:cast, {:spell, [{:controller, :you}]}, %{}}], 2}, rest}
+
   defp clause_of([{:word, "it"}, {:word, "had"} | rest]), do: has_counters(rest)
 
   # 205.3: "it wasn't a Demon", "it was a Zombie": a creature type of the permanent that
@@ -429,6 +585,23 @@ defmodule Doppelgang.Oracle.Conditions do
          {:word, "paid"} | rest
        ]),
        do: {:ok, {:paid, :additional}, rest}
+
+  # "Its mana value is less than or equal to the number of colors of mana spent to cast ~":
+  # of what the effect acts on (`:it`, which target it is being the reader's to say).
+  defp clause_of([
+         {:word, "its"},
+         {:word, "mana"},
+         {:word, "value"},
+         {:word, "is"},
+         {:word, "less"},
+         {:word, "than"},
+         {:word, "or"},
+         {:word, "equal"},
+         {:word, "to"} | rest
+       ]) do
+    with {:ok, amount, rest} <- Quantity.parse(rest),
+         do: {:ok, {:mana_value_at_most, :it, amount}, rest}
+  end
 
   defp clause_of([{:word, "its"} | rest]), do: paid(rest)
   defp clause_of([:self, {:word, "'s"} | rest]), do: paid(rest)
@@ -496,6 +669,21 @@ defmodule Doppelgang.Oracle.Conditions do
       _ ->
         :error
     end
+  end
+
+  # "If X is greater than or equal to the number of cards in your library": amounts worked out
+  # as it resolves (`Doppelgang.Resolution`).
+  defp clause_of([
+         {:number, :x},
+         {:word, "is"},
+         {:word, "greater"},
+         {:word, "than"},
+         {:word, "or"},
+         {:word, "equal"},
+         {:word, "to"} | rest
+       ]) do
+    with {:ok, q, rest} <- Quantity.parse(rest),
+         do: {:ok, {:amount_at_least, {:amount, :x}, {:amount, q}}, rest}
   end
 
   # 107.3: the X its spell was cast with ("if X is 5 or more").
@@ -593,6 +781,22 @@ defmodule Doppelgang.Oracle.Conditions do
          else: (_ -> :error)
   end
 
+  # How many of something there are, from and to (`:infinity`).
+  defp how_many([{:word, "no"} | rest]), do: {:ok, {0, 0}, rest}
+
+  defp how_many([{:word, "exactly"}, {:number, n} | rest]) when is_integer(n),
+    do: {:ok, {n, n}, rest}
+
+  defp how_many([{:number, n}, {:word, "or"}, {:word, w} | rest]) when is_integer(n) do
+    case w do
+      w when w in ["fewer", "less"] -> {:ok, {0, n}, rest}
+      w when w in ["more", "greater"] -> {:ok, {n, :infinity}, rest}
+      _ -> :error
+    end
+  end
+
+  defp how_many(_), do: :error
+
   defp has_counters(rest) do
     {n, rest} =
       case rest do
@@ -603,7 +807,7 @@ defmodule Doppelgang.Oracle.Conditions do
       end
 
     with true <- n != nil,
-         [counter, {:word, "on"}, {:word, "it"} | rest] <- rest,
+         [counter, {:word, "on"}, it | rest] when it in [{:word, "it"}, :self] <- rest,
          {:ok, kind} <- counter_kind(counter) do
       if n == 0,
         do: {:ok, {:not, {:counters_at_least, kind, 1}}, rest},
@@ -612,6 +816,18 @@ defmodule Doppelgang.Oracle.Conditions do
       _ -> :error
     end
   end
+
+  defp resolved([
+         {:word, "this"},
+         {:noun, :ability},
+         {:word, "has"},
+         {:word, "resolved"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ]),
+       do: rest
+
+  defp resolved(rest), do: rest
 
   defp counters(kind, n, rest), do: {:ok, {:counters_at_least, kind, n}, rest}
 

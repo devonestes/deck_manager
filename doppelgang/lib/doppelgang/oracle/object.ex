@@ -8,7 +8,7 @@ defmodule Doppelgang.Oracle.Object do
       object     := one ["or" adjective* noun-list qualifier+]   (one with a qualifier)
                   | one ["or" adjective+ noun-list]   (one with an adjective)
       one        := determiner ["other"] adjective* noun-list qualifier*
-                  | "any target" | "your Ring-bearer"
+                  | "any target" | "any other target" (than ~) | "your Ring-bearer"
       determiner := ["each of"] count ["other"] "target" | "another target"
                   | "one other target"
                   | "each" | "all" | "a" | "an" | "any" | "another" | "one or more" | count
@@ -35,12 +35,14 @@ defmodule Doppelgang.Oracle.Object do
                   | "that entered this turn"
                   | "from among them" | "from among the milled cards" | "milled this way"
                   | "with power N or less" | "with power N or greater"
+                  | "with power or toughness N or less"
                   | "with lesser power" | "with greater power"   (than ~'s)
                   | "with total power and toughness N or less"
                   | "with mana value N or less" | "with mana value X"
                   | ["each"] "with power greater than" ("its" | "their" | "that creature's")
                     "base power"
-                  | "with" keyword | "without" keyword | "other than ~"
+                  | "with" keyword ["or" keyword] | "without" keyword | "other than ~"
+                  | "that's one or more colors"
                   | "that targets" ("you" | object) ("or" ("you" | object))*
                   | "with a" counter "on it" | "with" counters "on them"
                   | "with counters on them" | ("on" | "from") "the battlefield"
@@ -75,6 +77,7 @@ defmodule Doppelgang.Oracle.Object do
   # The filters a spell is checked by (`Doppelgang.Target.spell?/3`).
   @spell_filters ~w(types not_type subtypes not_subtype colours not_colour supertype
                     not_supertype max_mana_value min_mana_value mana_value max_power min_power
+                    max_toughness
                     with cast_from)a
   @spell_qualities ~w(colourless multicoloured monocoloured historic kicked single_target
                       permanent chosen_type)a
@@ -152,6 +155,12 @@ defmodule Doppelgang.Oracle.Object do
 
   # "Another target", "each of up to two other targets": any target (115.4) besides the
   # ones chosen before it (115.3).
+  # "Any other target": any target but the ability's source.
+  defp untyped_targets([{:word, "any"}, {:word, "other"}, {:word, "target"} | rest]) do
+    object = %__MODULE__{determiner: :any_target, count: {1, 1}, qualifiers: [:not_source]}
+    {:ok, object, rest}
+  end
+
   defp untyped_targets([{:word, "another"}, {:word, "target"} | rest]),
     do: {:ok, %__MODULE__{determiner: :any_target, count: {1, 1}, other: true}, rest}
 
@@ -162,10 +171,17 @@ defmodule Doppelgang.Oracle.Object do
         _ -> {false, tokens}
       end
 
-    with {count, [{:word, "other"}, {:word, "targets"} | rest]} <- count(tokens) do
-      {:ok, %__MODULE__{determiner: :any_target, count: count, other: true, each: each}, rest}
-    else
-      _ -> :error
+    {count, rest} = count(tokens) || {nil, tokens}
+
+    case rest do
+      [{:word, "other"}, {:word, "targets"} | rest] when count != nil ->
+        {:ok, %__MODULE__{determiner: :any_target, count: count, other: true, each: each}, rest}
+
+      [{:word, "targets"} | rest] when count != nil ->
+        {:ok, %__MODULE__{determiner: :any_target, count: count, each: each}, rest}
+
+      _ ->
+        :error
     end
   end
 
@@ -180,6 +196,11 @@ defmodule Doppelgang.Oracle.Object do
 
       {:ok, %{determiner: nil, adjectives: [_ | _], qualifiers: []} = other, rest}
       when object.adjectives != [] ->
+        {:ok, %{object | alternatives: [other]}, rest}
+
+      # "Another creature or an artifact": the source may be the artifact.
+      {:ok, %{determiner: :a, other: false} = other, rest}
+      when object.determiner == :a and object.other ->
         {:ok, %{object | alternatives: [other]}, rest}
 
       _ ->
@@ -217,6 +238,13 @@ defmodule Doppelgang.Oracle.Object do
        when determiner in [:target, :all],
        do: [{:word, "from"} | rest]
 
+  # "Any creature card in a graveyard".
+  defp in_graveyard(%{determiner: determiner}, [
+         {:word, "in"} | [{:word, "a"}, {:word, "graveyard"} | _] = rest
+       ])
+       when determiner in [:target, :a],
+       do: [{:word, "from"} | rest]
+
   # "Cards in their graveyard" (each player's own), as those from every graveyard.
   defp in_graveyard(%{determiner: :all}, [
          {:word, "in"},
@@ -244,7 +272,18 @@ defmodule Doppelgang.Oracle.Object do
   """
   @spec requirement(t()) :: {:ok, term()} | :error
   def requirement(%__MODULE__{determiner: :any_target, other: true}), do: {:ok, {:other, :any}}
+
+  def requirement(%__MODULE__{determiner: :any_target, qualifiers: [:not_source]}),
+    do: {:ok, {:not_source, :any}}
+
   def requirement(%__MODULE__{determiner: :any_target}), do: {:ok, :any}
+
+  # "The top card of your graveyard" is a card there, never anything else "the top" is said of.
+  def requirement(%__MODULE__{determiner: :the_top} = object) do
+    if :topmost in object.qualifiers,
+      do: requirement(%{object | determiner: :all}),
+      else: :error
+  end
 
   def requirement(%__MODULE__{alternatives: [_ | _] = others} = object) do
     requirements =
@@ -262,9 +301,32 @@ defmodule Doppelgang.Oracle.Object do
     cond do
       Enum.any?(qualifiers, &match?({:controller, w} when w in @players_named, &1)) -> :error
       (found = requirement_of(object)) != :error -> found
+      (found = spell_or_permanent(object)) != :error -> found
       true -> any_of(object)
     end
   end
+
+  # "Creature or spell", "spell or nonland permanent an opponent controls": one of either, each
+  # with the qualifiers said after them.
+  defp spell_or_permanent(%__MODULE__{nouns: [_, _ | _] = nouns} = object) do
+    {spells, permanents} = Enum.split_with(nouns, &(&1 == [{:noun, :spell}]))
+
+    with [spell] <- spells,
+         [permanent] <- permanents,
+         {adjectives, kind} = Enum.split_with(permanent, &match?({:filter, _}, &1)),
+         false <- Enum.any?(kind, &(&1 in [{:noun, :card}, {:noun, :ability}, {:noun, :spell}])),
+         own = for({:filter, f} <- adjectives, do: f),
+         # A spell is never the permanent whose ability it is.
+         {:ok, spell} <- requirement_of(%{object | nouns: [spell], other: false}),
+         {:ok, permanent} <-
+           requirement_of(%{object | nouns: [kind], adjectives: object.adjectives ++ own}) do
+      {:ok, {:any_of, [spell, permanent]}}
+    else
+      _ -> :error
+    end
+  end
+
+  defp spell_or_permanent(_object), do: :error
 
   defp requirement_of(object) do
     nouns = object.nouns
@@ -353,6 +415,10 @@ defmodule Doppelgang.Oracle.Object do
 
   defp determiner([{:word, "target"} | rest]),
     do: {%__MODULE__{determiner: :target, count: {1, 1}}, rest}
+
+  # "The top creature card of your graveyard": the only one there is of that description.
+  defp determiner([{:word, "the"}, {:word, "top"} | rest]),
+    do: {%__MODULE__{determiner: :the_top}, rest}
 
   defp determiner([{:number, 1}, {:word, "or"}, {:word, "more"} | rest]),
     do: {%__MODULE__{determiner: :one_or_more}, rest}
@@ -456,6 +522,10 @@ defmodule Doppelgang.Oracle.Object do
   defp adjective([{:supertype, s} | rest]), do: {{:supertype, s}, rest}
   defp adjective([{:non, {:subtype, s}} | rest]), do: {{:not_subtype, s}, rest}
   defp adjective([{:non, {:noun, :token}} | rest]), do: {:nontoken, rest}
+
+  # 208: "a 1/1 creature", its power and toughness now.
+  defp adjective([{:pt, p, t} | rest]) when is_integer(p) and is_integer(t),
+    do: {{:power_toughness, p, t}, rest}
 
   defp adjective([{:word, w} | rest]) when is_map_key(@states, w), do: {@states[w], rest}
   defp adjective([{:word, w} | rest]) when is_map_key(@qualities, w), do: {@qualities[w], rest}
@@ -714,6 +784,27 @@ defmodule Doppelgang.Oracle.Object do
        ]),
        do: {:from_an_opponents_graveyard, rest}
 
+  # "Return the top creature card of your graveyard": the one on top of the others there.
+  defp qualifier([{:word, "of"}, {:word, "your"}, {:word, "graveyard"} | rest]),
+    do: {{:all, [:from_your_graveyard, :topmost]}, rest}
+
+  # 607.2a: "a creature card exiled with ~".
+  defp qualifier([{:word, "exiled"}, {:word, "with"}, :self | rest]), do: {:exiled_with, rest}
+
+  # "That was put there from anywhere this turn".
+  defp qualifier([
+         {:word, "that"},
+         {:word, was},
+         {:word, "put"},
+         {:word, "there"},
+         {:word, "from"},
+         {:word, "anywhere"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ])
+       when was in ["was", "were"],
+       do: {:put_there_this_turn, rest}
+
   # "A creature card from a graveyard that was put there this turn".
   defp qualifier([
          {:word, "that"},
@@ -794,6 +885,19 @@ defmodule Doppelgang.Oracle.Object do
        when is_integer(n) and b in ["less", "greater"],
        do: {{if(b == "less", do: :max_power, else: :min_power), n}, rest}
 
+  # "With power or toughness 2 or less": either is.
+  defp qualifier([
+         {:word, "with"},
+         {:word, "power"},
+         {:word, "or"},
+         {:word, "toughness"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "less"} | rest
+       ])
+       when is_integer(n),
+       do: {{:any_of, [[{:max_power, n}], [{:max_toughness, n}]]}, rest}
+
   # 702.134a, 702.149a: "with lesser power", "with greater power", than the source's.
   defp qualifier([{:word, "with"}, {:word, than}, {:word, "power"} | rest])
        when than in ["lesser", "greater"],
@@ -811,6 +915,12 @@ defmodule Doppelgang.Oracle.Object do
        ])
        when is_integer(n),
        do: {{:max_total_power_toughness, n}, rest}
+
+  # 202.1: "with mana cost {0} or {1}": one of those costs exactly.
+  defp qualifier([{:word, "with"}, {:word, "mana"}, {:word, "cost"}, {:mana, m} | rest]) do
+    {costs, rest} = mana_costs([{:word, "or"}, {:mana, m} | rest], [])
+    {{:mana_costs, costs}, rest}
+  end
 
   # "With mana value 3 or less", "4 or greater", "2".
   defp qualifier([{:word, "with"}, {:word, "mana"}, {:word, "value"}, {:number, n} | rest])
@@ -882,6 +992,19 @@ defmodule Doppelgang.Oracle.Object do
     end
   end
 
+  defp qualifier([{:word, "with"}, {:keyword, a}, {:word, "or"}, {:keyword, b} | rest]),
+    do: {{:any_of, [[{:with, a}], [{:with, b}]]}, rest}
+
+  # 105.2: "that's one or more colors".
+  defp qualifier([
+         {:word, "that's"},
+         {:number, 1},
+         {:word, "or"},
+         {:word, "more"},
+         {:word, "colors"} | rest
+       ]),
+       do: {:coloured, rest}
+
   defp qualifier([{:word, "without"}, {:keyword, k} | rest]), do: {{:without, k}, rest}
   defp qualifier([{:word, "with"}, {:keyword, k} | rest]), do: {{:with, k}, rest}
 
@@ -934,6 +1057,13 @@ defmodule Doppelgang.Oracle.Object do
   end
 
   defp qualifier(_), do: nil
+
+  defp mana_costs([{:word, "or"}, {:mana, _} | _] = [_ | tokens], acc) do
+    {mana, rest} = Enum.split_while(tokens, &match?({:mana, _}, &1))
+    mana_costs(rest, acc ++ [for({:mana, m} <- mana, do: m)])
+  end
+
+  defp mana_costs(rest, acc), do: {acc, rest}
 
   defp base_power([{:word, "base"}, {:word, "power"} | rest]), do: {:power_above_base, rest}
   defp base_power(_tokens), do: nil
@@ -1147,6 +1277,20 @@ defmodule Doppelgang.Oracle.Object do
     among? = :from_among in filters
 
     case last do
+      # "A creature card exiled with ~": in exile, whoever owns it.
+      _ when filters == [:exiled_with] ->
+        case last do
+          [{:noun, :card}] when init == [] ->
+            {:ok, {:card_exiled_with_source, :any, []}}
+
+          [card_type, {:noun, :card}] ->
+            with {:ok, types} <- types(init ++ [[card_type]], true),
+                 do: {:ok, {:card_exiled_with_source, types, []}}
+
+          _ ->
+            :error
+        end
+
       # "A creature, enchantment, or land card from among the milled cards".
       [card_type, {:noun, :card}] when filters == [:from_among] ->
         with {:ok, types} <- types(init ++ [[card_type]], true), do: {:ok, {:from_among, types}}

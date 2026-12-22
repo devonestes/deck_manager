@@ -8,18 +8,23 @@ defmodule Doppelgang.Oracle.Copy do
       exception  := ("it's" | "they're") P/T
                   | ("it's" | "they're") ["a" | "an"] subtype+ "in addition to"
                     ("its" | "their") "other" type "types"
+                  | ("it's" | "they're") description "in addition to its other types"
+                    (`Doppelgang.Oracle.Description`)
+                  | "its name is ~" | "it has this ability"
                   | ("it" "isn't" | "they aren't") supertype
                   | ("it" | "they") ("has" | "have") (keywords ["and" quoted-ability] | quoted-ability)
 
   However it's worded ("create a token that's a copy of", "enter as a copy
   of", "become copies of"), a copy is one rule: the copy's copiable values
   are the object's, then the exceptions (`Doppelgang.Copy`). An exception
-  is `{:pt, power, toughness}`, `{:add_subtypes, subtypes}`,
+  is `{:pt, power, toughness}`, `{:add_subtypes, subtypes}`, `{:add_types, types}`,
+  `{:add_supertypes, supertypes}`, `{:colours, colours}`, `:own_name` ("except its name is
+  ~"), `:this_ability` ("except it has this ability"),
   `{:not_supertype, supertype}`, `{:keywords, keywords}` or `{:quoted, i}` (the
   quoted ability with that index).
   """
 
-  alias Doppelgang.Oracle.Object
+  alias Doppelgang.Oracle.{Description, Object}
 
   @doc """
   A copy at the start of `tokens`: `{:ok, object, exceptions, rest}` (the
@@ -71,7 +76,67 @@ defmodule Doppelgang.Oracle.Copy do
   defp one([{:word, w}, {:pt, p, t} | rest]) when w in @its and is_integer(p),
     do: {:ok, {:pt, p, t}, rest}
 
-  defp one([{:word, w} | rest]) when w in @its do
+  # Any other description in addition to its other types (`Doppelgang.Oracle.Description`): "a
+  # legendary 4/4 Human Villain creature", "an artifact".
+  defp one([{:word, w} | rest] = tokens) when w in @its do
+    with :error <- subtypes(tokens),
+         {:ok, %{keep: :types, keywords: [], quotes: [], crew: nil} = d, rest} <-
+           Description.parse(rest) do
+      exceptions =
+        [
+          pt: d.base,
+          add_supertypes: d.supertypes,
+          add_types: d.types,
+          add_subtypes: d.subtypes,
+          colours: d.colours
+        ]
+        |> Enum.reject(fn {_, said} -> said in [nil, []] end)
+        |> Enum.map(fn
+          {:pt, {p, t}} -> {:pt, p, t}
+          exception -> exception
+        end)
+
+      {:ok, exceptions, rest}
+    else
+      {:ok, _, _} = read -> read
+      _ -> :error
+    end
+  end
+
+  # "Its name is ~": the name the permanent whose ability it is has.
+  defp one([{:word, "its"}, {:word, "name"}, {:word, "is"}, :self | rest]),
+    do: {:ok, :own_name, rest}
+
+  # "It has this ability": the one making the copy.
+  defp one([{:word, "it"}, {:word, "has"}, {:word, "this"}, {:noun, :ability} | rest]),
+    do: {:ok, :this_ability, rest}
+
+  defp one([{:word, "it"}, {:word, "isn't"}, {:supertype, s} | rest]),
+    do: {:ok, {:not_supertype, s}, rest}
+
+  defp one([{:word, "they"}, {:word, "aren't"}, {:supertype, s} | rest]),
+    do: {:ok, {:not_supertype, s}, rest}
+
+  defp one([{:word, who}, {:word, has} | rest])
+       when who in ["it", "they"] and has in ["has", "have"] do
+    case keywords(rest, []) do
+      {[_ | _] = keywords, [{:word, "and"}, :open_ability, {:number, i}, :close_ability | rest]} ->
+        {:ok, [{:keywords, keywords}, {:quoted, i}], rest}
+
+      {[_ | _] = keywords, rest} ->
+        {:ok, {:keywords, keywords}, rest}
+
+      {[], [:open_ability, {:number, i}, :close_ability | rest]} ->
+        {:ok, {:quoted, i}, rest}
+
+      _ ->
+        :error
+    end
+  end
+
+  defp one(_), do: :error
+
+  defp subtypes([{:word, _its} | rest]) do
     rest = with [{:word, a} | more] when a in ["a", "an"] <- rest, do: more
     {subtypes, rest} = Enum.split_while(rest, &match?({:subtype, _}, &1))
 
@@ -101,31 +166,6 @@ defmodule Doppelgang.Oracle.Copy do
         :error
     end
   end
-
-  defp one([{:word, "it"}, {:word, "isn't"}, {:supertype, s} | rest]),
-    do: {:ok, {:not_supertype, s}, rest}
-
-  defp one([{:word, "they"}, {:word, "aren't"}, {:supertype, s} | rest]),
-    do: {:ok, {:not_supertype, s}, rest}
-
-  defp one([{:word, who}, {:word, has} | rest])
-       when who in ["it", "they"] and has in ["has", "have"] do
-    case keywords(rest, []) do
-      {[_ | _] = keywords, [{:word, "and"}, :open_ability, {:number, i}, :close_ability | rest]} ->
-        {:ok, [{:keywords, keywords}, {:quoted, i}], rest}
-
-      {[_ | _] = keywords, rest} ->
-        {:ok, {:keywords, keywords}, rest}
-
-      {[], [:open_ability, {:number, i}, :close_ability | rest]} ->
-        {:ok, {:quoted, i}, rest}
-
-      _ ->
-        :error
-    end
-  end
-
-  defp one(_), do: :error
 
   defp keywords([{:keyword, k} | rest], acc) do
     case rest do

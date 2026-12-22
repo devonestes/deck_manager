@@ -25,7 +25,11 @@ defmodule Doppelgang.Oracle.Trigger do
                | "attack you and aren't blocked"
                | "attack with" object    (after "you": "one or more ... creatures")
                | "blocks" | "becomes blocked" ["by" object] | "becomes tapped" | "becomes untapped"
-               | "becomes the target of a spell"
+               | "becomes the target of a spell" ["or ability"]
+               | ("becomes" | "become") "the monarch"
+               | ("plays" | "play") object    (a land)
+               | "is put into a graveyard from anywhere"
+               | "are put into exile from" "your" zone ("and/or" "your" zone)*
                | "leaves the battlefield"
                | "is put into a graveyard from the battlefield"
                | "is exiled from the battlefield"
@@ -36,6 +40,7 @@ defmodule Doppelgang.Oracle.Trigger do
                | ("draws" | "draw") ("their" | "your") ordinal "card each turn"
                | ("discards" | "discard" | "cycle or discard") ("a card" | "another card" | "one or more cards")
                | ("cycles" | "cycle") "~"
+               | "cast or copy" object
                | ("casts" | "cast") ("~" | object) ["that targets ~" | "during an opponent's turn"
                                                    | "from anywhere other than" ("their" | "your") "hand"]
                | ("sacrifices" | "sacrifice") object
@@ -50,14 +55,16 @@ defmodule Doppelgang.Oracle.Trigger do
   happening is
   `{event, subject, opts}`:
 
-    * `event`: `:enters`, `:dies`, `:attacks`, `:unblocked` (an attacker no creature blocked),
+    * `event`: `:enters`, `:dies`, `:attacks`, `:unblocked` (an attacker of the player no creature blocked),
       `:trains`, `:blocks`, `:becomes_blocked`,
       `:blocked_by` (opts `blocker:`, its blocker's requirement), `:tempted`,
       `:becomes_tapped`, `:becomes_untapped`, `:becomes_unattached` (from a permanent, which
       the ability's subject then is), `:becomes_target`, `:leaves`, `:put_into_graveyard`, `:exiled`,
       `:dealt_damage`,
       `:deals_damage`, `:counters_put`, `:counters_removed`, `:exploits`, `:sacrifice`, `:cast`,
-      `:cycle`, `:draw`, `:conjure` or `:discard`
+      `:cycle`, `:draw`, `:conjure`, `:discard`, `:becomes_monarch`, `:play_land`,
+      `:to_graveyard`, `:leaves_graveyard` or `:to_exile` (a card's, from any zone or `from:`
+      some of them, of the player `whose:`)
     * `subject`, what it happens to: `:self` (the ability's source),
       `:attached` (the creature it enchants or equips), a player (`:you`,
       `:opponent`, `:player`), or a `Doppelgang.Target` requirement checked
@@ -71,7 +78,9 @@ defmodule Doppelgang.Oracle.Trigger do
       `at: :attached` ("attacks enchanted player": the player the source is attached to),
       `with: requirement` ("attacks with another creature with greater
       power": 702.149a, another attacker meeting it), `nth: n` (the player's nth card
-      drawn this turn, or the nth time it attacks this turn), `by`: what it
+      drawn this turn, or the nth time it attacks this turn), `except: :first_in_draw_step`
+      (a card drawn other than the first of its player's draw step), `card: type | {:not, type}`
+      (the kind of card discarded), `entered_from: zone` (that zone of yours), `by`: what it
       became the target of (`:spell`), or who put the counters (`:you`,
       122.6a), `while: condition` (holding as it happens)
 
@@ -80,7 +89,13 @@ defmodule Doppelgang.Oracle.Trigger do
 
   alias Doppelgang.Oracle.{Lexer, Object}
 
-  @ordinals %{"first" => 1, "second" => 2, "third" => 3}
+  @ordinals %{
+    "first" => 1,
+    "second" => 2,
+    "third" => 3,
+    "fourth" => 4,
+    "fifth" => 5
+  }
 
   # A player's own actions (119.3, 701.22, 701.25): the event each word is, or
   # `{:life, event}` for one with "life" after it.
@@ -105,13 +120,22 @@ defmodule Doppelgang.Oracle.Trigger do
                  ]
                  |> Enum.map(fn {text, condition} -> {Lexer.lex(text), condition} end)
 
+  @into_library Lexer.lex("one or more cards are put into a library from anywhere")
+
+  @but_first_in_draw_step Lexer.lex("except the first one they draw in each of their draw steps")
+
   @object_verbs [:dies, :attacks, :blocks, :becomes_blocked, :becomes_tapped, :leaves] ++
-                  [:becomes_untapped, :becomes_unattached] ++
+                  [:becomes_untapped, :becomes_unattached, :becomes_monstrous, :transforms] ++
                   [:put_into_graveyard, :trains, :exiled]
 
   @doc "The trigger events `text` (or tokens) names, all of it, or :error."
   @spec read(String.t() | [Lexer.token()]) :: {:ok, [term()]} | :error
   def read(text) when is_binary(text), do: read(Lexer.lex(text))
+
+  # "Whenever one or more cards are put into a library from anywhere": once for each library
+  # they're put into (603.2c).
+  def read(tokens) when tokens == @into_library,
+    do: {:ok, [{:into_library, :player, %{batch: true}}]}
 
   def read(tokens) do
     case time(tokens) do
@@ -284,6 +308,7 @@ defmodule Doppelgang.Oracle.Trigger do
 
   defp clauses(tokens, acc, previous \\ nil) do
     with {:ok, subject, rest} <- subject(tokens, previous),
+         rest = accompanied(rest),
          {:ok, verbs, rest} <- verbs(rest, []),
          {:ok, events} <- all_events(subject, verbs) do
       case rest do
@@ -292,6 +317,10 @@ defmodule Doppelgang.Oracle.Trigger do
 
         [{:word, "and"}, {:word, w} | more] when w in ["when", "whenever"] ->
           clauses(more, acc ++ events, subject)
+
+        # "When ~ enters and at the beginning of your upkeep".
+        [{:word, "and"}, {:word, "at"} | more] ->
+          with {:ok, event} <- time(more), do: {:ok, Enum.uniq(acc ++ events ++ [event])}
 
         [:comma, {:word, "or"} | more] ->
           clauses(more, acc ++ events, subject)
@@ -319,6 +348,21 @@ defmodule Doppelgang.Oracle.Trigger do
       end
     end)
   end
+
+  # "Equipped creature and at least one other creature attack": it, with so many others.
+  defp accompanied([
+         {:word, "and"},
+         {:word, "at"},
+         {:word, "least"},
+         {:number, n},
+         {:word, "other"},
+         creature,
+         {:word, "attack"} | rest
+       ])
+       when is_integer(n) and creature in [{:type, :creature}, {:plural, {:type, :creature}}],
+       do: [{:attacks, %{accompanied: n}} | rest]
+
+  defp accompanied(rest), do: rest
 
   ## Subjects
 
@@ -416,6 +460,28 @@ defmodule Doppelgang.Oracle.Trigger do
   defp verb([{:counters_put, _} = verb | rest]), do: {:ok, verb, rest}
   defp verb([{:counters_removed, _} = verb | rest]), do: {:ok, verb, rest}
   defp verb([:tempted | rest]), do: {:ok, :tempted, rest}
+  defp verb([{:attacks, _} = verb | rest]), do: {:ok, verb, rest}
+
+  # 701.31b, 716.2a: "becomes monstrous", "becomes level 2".
+  defp verb([{:word, "becomes"}, {:word, "monstrous"} | rest]),
+    do: {:ok, :becomes_monstrous, rest}
+
+  defp verb([{:word, "becomes"}, {:word, "level"}, {:number, n} | rest]) when is_integer(n),
+    do: {:ok, {:becomes_level, n}, rest}
+
+  # 701.28: "transforms into ~", the face that says so.
+  defp verb([{:word, "transforms"}, {:word, "into"}, :self | rest]),
+    do: {:ok, :transforms, rest}
+
+  # 111.1: "you create one or more creature tokens".
+  defp verb([{:word, w} | rest]) when w in ["creates", "create"] do
+    with {:ok, object, rest} <- Object.parse(rest), do: {:ok, {:creates, object}, rest}
+  end
+
+  # 506.3, 724.1: "attacks the monarch".
+  defp verb([{:word, w}, {:word, "the"}, {:word, "monarch"} | rest])
+       when w in ["attacks", "attack"],
+       do: {:ok, {:attacks, %{attacked: :monarch}}, rest}
 
   # A card (not a permanent) put into a graveyard, "from anywhere" (400.3, 700.4: from the
   # battlefield it also dies), or "from anywhere other than the battlefield".
@@ -440,6 +506,19 @@ defmodule Doppelgang.Oracle.Trigger do
     end
   end
 
+  # "One or more cards are put into exile from your library and/or your graveyard".
+  defp verb([
+         {:word, w},
+         {:word, "put"},
+         {:word, "into"},
+         {:word, "exile"},
+         {:word, "from"} | rest
+       ])
+       when w in ["is", "are"] do
+    with {:ok, zones, rest} <- your_zones(rest, []),
+         do: {:ok, {:to_exile, %{whose: :you, from: zones}}, rest}
+  end
+
   defp verb([{:word, w}, {:word, "your"}, {:word, "graveyard"} | rest])
        when w in ["leaves", "leave"],
        do: {:ok, {:leaves_graveyard, %{whose: :you}}, rest}
@@ -452,9 +531,17 @@ defmodule Doppelgang.Oracle.Trigger do
       end
 
     case rest do
-      [{:word, "untapped"} | rest] -> {:ok, {:enters, :untapped}, rest}
-      [{:word, "tapped"} | rest] -> {:ok, {:enters, :tapped}, rest}
-      rest -> {:ok, {:enters, nil}, rest}
+      [{:word, "untapped"} | rest] ->
+        {:ok, {:enters, :untapped}, rest}
+
+      [{:word, "tapped"} | rest] ->
+        {:ok, {:enters, :tapped}, rest}
+
+      [{:word, "from"}, {:word, "your"}, {:word, "graveyard"} | rest] ->
+        {:ok, {:enters, {:from, :graveyard}}, rest}
+
+      rest ->
+        {:ok, {:enters, nil}, rest}
     end
   end
 
@@ -485,30 +572,43 @@ defmodule Doppelgang.Oracle.Trigger do
     do: {:ok, {:attacks, %{alone: true}}, rest}
 
   # 509.1: "attack you and aren't blocked", each attacker nobody blocked.
-  defp verb([
-         {:word, w},
-         {:word, "you"},
-         {:word, "and"},
-         {:word, negative},
-         {:word, "blocked"} | rest
-       ])
-       when w in ["attacks", "attack"] and negative in ["isn't", "aren't"],
-       do: {:ok, :unblocked, rest}
 
   # "Whenever a creature attacks enchanted player": the player the Aura is on.
   defp verb([{:word, w}, {:word, "enchanted"}, {:noun, :player} | rest])
        when w in ["attacks", "attack"],
        do: {:ok, {:attacks, %{at: :attached}}, rest}
 
+  # "Whenever a creature attacks you or a planeswalker you control".
+  defp verb([{:word, w}, {:word, "you"} | rest] = tokens)
+       when w in ["attacks", "attack"] do
+    you_or_yours =
+      [{:word, "or"}, {:word, "a"}, {:type, :planeswalker}, {:word, "you"}, {:word, "control"}]
+
+    if List.starts_with?(rest, you_or_yours),
+      do: {:ok, {:attacks, %{attacked: :you_or_yours}}, Enum.drop(rest, 5)},
+      else: unblocked(tokens)
+  end
+
+  # 506.3: the player attacked, not a planeswalker of theirs.
+  defp verb([{:word, w}, {:number, 1}, {:word, "of"}, {:word, "your"}, opponents | rest])
+       when w in ["attacks", "attack"] and opponents == {:plural, {:noun, :opponent}},
+       do: {:ok, {:attacks, %{attacked: :opponent}}, rest}
+
   defp verb([{:word, w} | rest]) when w in ["attacks", "attack"] do
     case Enum.find(@attacks_while, fn {tokens, _} -> List.starts_with?(rest, tokens) end) do
       {tokens, condition} ->
-        {:ok, {:attacks, %{while: condition}}, Enum.drop(rest, length(tokens))}
+        {:ok, {:attacks, %{while: condition, attacked: :opponent}},
+         Enum.drop(rest, length(tokens))}
 
       nil ->
         {:ok, :attacks, rest}
     end
   end
+
+  # 701.23: "whenever an opponent searches their library".
+  defp verb([{:word, w}, {:word, whose}, {:word, "library"} | rest])
+       when w in ["searches", "search"] and whose in ["their", "your"],
+       do: {:ok, {:acts, [:search], %{}}, rest}
 
   # 702.149d: "whenever this creature trains", as its training ability puts a counter on it.
   defp verb([{:word, "trains"} | rest]), do: {:ok, :trains, rest}
@@ -518,10 +618,21 @@ defmodule Doppelgang.Oracle.Trigger do
   # 115.1: "becomes the target of a spell".
   defp verb([{:word, "becomes"}, {:word, "the"}, {:word, "target"}, {:word, "of"} | rest]) do
     case rest do
-      [{:word, "a"}, {:noun, :spell} | rest] -> {:ok, {:becomes_target, :spell}, rest}
-      _ -> :error
+      [{:word, "a"}, {:noun, :spell}, {:word, "or"}, {:noun, :ability} | rest] ->
+        {:ok, {:becomes_target, :spell_or_ability}, rest}
+
+      [{:word, "a"}, {:noun, :spell} | rest] ->
+        {:ok, {:becomes_target, :spell}, rest}
+
+      _ ->
+        :error
     end
   end
+
+  # 724.1: "an opponent becomes the monarch".
+  defp verb([{:word, w}, {:word, "the"}, {:word, "monarch"} | rest])
+       when w in ["becomes", "become"],
+       do: {:ok, {:acts, [:becomes_monarch], %{}}, rest}
 
   # 509.3d: "becomes blocked by a creature", once for each creature blocking it.
   defp verb([{:word, w}, {:word, "blocked"}, {:word, "by"} | rest])
@@ -599,6 +710,18 @@ defmodule Doppelgang.Oracle.Trigger do
           [{:word, "to"}, {:word, "a"}, {:noun, :player} | rest] ->
             {:ok, {:deals_damage, kind, :player}, rest}
 
+          [
+            {:word, "to"},
+            {:number, 1},
+            {:word, "or"},
+            {:word, "more"},
+            {:plural, {:noun, :player}} | rest
+          ] ->
+            {:ok, {:deals_damage, kind, :player}, rest}
+
+          [{:word, "to"}, {:word, "a"}, {:type, :creature} | rest] ->
+            {:ok, {:deals_damage, kind, :creature}, rest}
+
           [{:word, "to"}, {:word, "an"}, {:noun, :opponent} | rest] ->
             {:ok, {:deals_damage, kind, :opponent}, rest}
 
@@ -618,8 +741,14 @@ defmodule Doppelgang.Oracle.Trigger do
     end
   end
 
-  defp verb([{:word, w}, {:word, "a"}, {:noun, :card} | rest]) when w in ["draws", "draw"],
-    do: {:ok, :draws, rest}
+  # "An opponent draws a card except the first one they draw in each of their draw steps".
+  defp verb([{:word, w}, {:word, "a"}, {:noun, :card} | rest]) when w in ["draws", "draw"] do
+    if List.starts_with?(rest, @but_first_in_draw_step),
+      do:
+        {:ok, {:draws, %{except: :first_in_draw_step}},
+         Enum.drop(rest, length(@but_first_in_draw_step))},
+      else: {:ok, {:draws, %{}}, rest}
+  end
 
   # "Whenever an opponent draws their second card each turn" (the second card drawn).
   defp verb([
@@ -627,12 +756,31 @@ defmodule Doppelgang.Oracle.Trigger do
          {:word, whose},
          {:word, ordinal},
          {:noun, :card},
-         {:word, "each"},
+         {:word, each},
          {:word, "turn"} | rest
        ])
        when w in ["draws", "draw"] and whose in ["their", "your"] and
-              is_map_key(@ordinals, ordinal),
-       do: {:ok, {:draws, @ordinals[ordinal]}, rest}
+              is_map_key(@ordinals, ordinal) and each == "each",
+       do: {:ok, {:draws, %{nth: @ordinals[ordinal]}}, rest}
+
+  defp verb([
+         {:word, w},
+         {:word, whose},
+         {:word, ordinal},
+         {:noun, :card},
+         {:word, "in"},
+         {:word, "a"},
+         {:word, "turn"} | rest
+       ]),
+       do:
+         verb([
+           {:word, w},
+           {:word, whose},
+           {:word, ordinal},
+           {:noun, :card},
+           {:word, "each"},
+           {:word, "turn"} | rest
+         ])
 
   # A player's own action: "you gain life", "an opponent loses life", "you scry or
   # surveil", "you gain or lose life during your turn", "for the first time each turn".
@@ -668,10 +816,22 @@ defmodule Doppelgang.Oracle.Trigger do
     end
   end
 
+  # 707.10: magecraft, "you cast or copy an instant or sorcery spell": the cast, or a copy put
+  # on the stack.
+  defp verb([{:word, "cast"}, {:word, "or"}, {:word, "copy"} | rest]) do
+    with {:ok, object, rest} <- Object.parse(rest),
+         do: {:ok, {:casts, object, %{event: :cast_or_copy}}, rest}
+  end
+
   defp verb([{:word, w} | rest]) when w in ["casts", "cast"] do
     with {:ok, object, rest} <- Object.parse(rest),
          {:ok, more, rest} <- cast_qualifiers(rest, %{}),
          do: {:ok, {:casts, object, more}, rest}
+  end
+
+  # 305.1: "you play a land".
+  defp verb([{:word, w} | rest]) when w in ["plays", "play"] do
+    with {:ok, object, rest} <- Object.parse(rest), do: {:ok, {:plays, object}, rest}
   end
 
   defp verb([{:word, w} | rest]) when w in ["sacrifices", "sacrifice"] do
@@ -734,13 +894,48 @@ defmodule Doppelgang.Oracle.Trigger do
     end
   end
 
+  # "Your library and/or your graveyard".
+  defp your_zones([{:word, "your"}, {:word, zone} | rest], acc)
+       when zone in ["library", "graveyard"] do
+    acc = [if(zone == "library", do: :library, else: :graveyard) | acc]
+
+    case rest do
+      [{:word, w} | more] when w in ["and/or", "or"] -> your_zones(more, acc)
+      rest -> {:ok, Enum.reverse(acc), rest}
+    end
+  end
+
+  defp your_zones(_tokens, _acc), do: :error
+
   defp damage([{:word, "combat"} | rest]), do: {:combat, rest}
   defp damage([{:word, "noncombat"} | rest]), do: {:noncombat, rest}
   defp damage(rest), do: {:any, rest}
 
+  defp unblocked([
+         {:word, _attack},
+         {:word, "you"},
+         {:word, "and"},
+         {:word, negative},
+         {:word, "blocked"} | rest
+       ])
+       when negative in ["isn't", "aren't"],
+       do: {:ok, :unblocked, rest}
+
+  defp unblocked(_), do: :error
+
   # A card in hand being discarded is never ~ on the battlefield, so "another card" is any.
   defp discarded([{:word, a}, {:noun, :card} | rest]) when a in ["a", "another"],
     do: {:ok, {:discards, :each}, rest}
+
+  # "A nonland card", "a creature card": of that kind.
+  defp discarded([{:word, a}, kind, {:noun, :card} | rest])
+       when a in ["a", "an"] and elem(kind, 0) in [:type, :non] do
+    case kind do
+      {:type, type} -> {:ok, {:discards, {:each, type}}, rest}
+      {:non, {:type, type}} -> {:ok, {:discards, {:each, {:not, type}}}, rest}
+      _ -> :error
+    end
+  end
 
   defp discarded([{:number, 1}, {:word, "or"}, {:word, "more"}, {:plural, {:noun, :card}} | rest]),
     do: {:ok, {:discards, :one_or_more}, rest}
@@ -755,12 +950,15 @@ defmodule Doppelgang.Oracle.Trigger do
       {:enters, nil} -> {:ok, :enters, %{}}
       {:enters, :untapped} -> {:ok, :enters, %{untapped: true}}
       {:enters, :tapped} -> :error
+      {:enters, {:from, zone}} -> {:ok, :enters, %{entered_from: zone}}
       {:counters_put, kind} -> {:ok, :counters_put, %{counter: kind}}
       {:counters_removed, kind} -> {:ok, :counters_removed, %{counter: kind, last: true}}
       {:attacks_with, object} -> attacks_with(object)
       {:blocked_by, object} -> blocked_by(object)
+      {:becomes_target, nil} -> {:ok, :becomes_target, %{}}
       {:becomes_target, by} -> {:ok, :becomes_target, %{by: by}}
       {:attacks, how} -> {:ok, :attacks, how}
+      {:becomes_level, n} -> {:ok, :becomes_level, %{level: n}}
       :unblocked -> {:ok, :unblocked, %{}}
       {:dealt_damage, kind} -> {:ok, :dealt_damage, damage(kind, %{})}
       {:deals_damage, kind, nil} -> {:ok, :deals_damage, damage(kind, %{})}
@@ -795,10 +993,11 @@ defmodule Doppelgang.Oracle.Trigger do
   # "One or more permanent cards are put into your graveyard from anywhere", "a creature
   # card leaves your graveyard": cards of those types (`{:cards, types}`).
   defp events({:object, %Object{nouns: nouns} = object}, {kind, opts})
-       when kind in [:to_graveyard, :leaves_graveyard] do
+       when kind in [:to_graveyard, :leaves_graveyard, :to_exile] do
     types =
       for group <- nouns do
         case group do
+          [{:noun, :card}] -> :any
           [{:type, t}, {:noun, :card}] -> t
           [{:noun, :permanent}, {:noun, :card}] -> :permanent
           [{:type, t}] -> t
@@ -820,6 +1019,9 @@ defmodule Doppelgang.Oracle.Trigger do
         :error
     end
   end
+
+  # "When ~ is put into a graveyard from anywhere": the card, which is there now.
+  defp events(:self, {:to_graveyard, opts}), do: {:ok, [{:to_graveyard, :self, opts}]}
 
   defp events(:self, verb) do
     with {:ok, event, opts} <- object_event(verb), do: {:ok, [{event, :self, opts}]}
@@ -879,6 +1081,13 @@ defmodule Doppelgang.Oracle.Trigger do
   defp events(:you, {:casts, :self, more}) when more == %{}, do: {:ok, [{:cast, :self, %{}}]}
 
   # 701.21a: a player sacrifices only permanents they control.
+  defp events(:you, {:plays, %Object{determiner: :a, nouns: [[{:type, :land}]]} = object}) do
+    case Object.requirement(%{object | qualifiers: object.qualifiers ++ [{:controller, :you}]}) do
+      {:ok, requirement} -> {:ok, [{:play_land, requirement, %{}}]}
+      _ -> :error
+    end
+  end
+
   defp events(:you, {:sacrifices, %Object{determiner: :a} = object}) do
     with {:ok, requirement} <- Object.requirement(object),
          true <- permanent?(requirement) do
@@ -888,12 +1097,21 @@ defmodule Doppelgang.Oracle.Trigger do
     end
   end
 
+  defp events(:you, {:creates, %Object{determiner: d} = object}) when d in [:a, :one_or_more] do
+    with {:ok, requirement} <- Object.requirement(object),
+         true <- permanent?(requirement) do
+      controlled(:created, requirement, :you, if(d == :a, do: %{}, else: %{batch: true}))
+    else
+      _ -> :error
+    end
+  end
+
   defp events(player, verb) when player in [:you, :opponent, :player] do
     case verb do
       # Once for each card drawn (121.2) or discarded.
-      :draws -> {:ok, [{:draw, player, %{}}]}
-      {:draws, nth} -> {:ok, [{:draw, player, %{nth: nth}}]}
+      {:draws, opts} -> {:ok, [{:draw, player, opts}]}
       {:discards, :each} -> {:ok, [{:discard, player, %{}}]}
+      {:discards, {:each, kind}} -> {:ok, [{:discard, player, %{card: kind}}]}
       # 603.2c: once for all the cards discarded at once.
       {:discards, :one_or_more} -> {:ok, [{:discard, player, %{batch: true}}]}
       {:dealt_damage, kind} -> {:ok, [{:dealt_damage, player, damage(kind, %{})}]}
@@ -1054,6 +1272,7 @@ defmodule Doppelgang.Oracle.Trigger do
   # 603.2: as the spell is cast, by `player`. After "cast", what's named is a spell: "you
   # cast an instant", "an opponent casts an artifact".
   defp cast(player, object, more) do
+    {event, more} = Map.pop(more, :event, :cast)
     {from, opts} = Map.pop(more, :from)
     from = for zone <- List.wrap(from), do: {:cast_from, zone}
 
@@ -1068,11 +1287,21 @@ defmodule Doppelgang.Oracle.Trigger do
       end
 
     with {:ok, {:spell, filters}} <- requirement,
+         {filters, opts} = targeting(filters, opts),
          filters = filters ++ from,
          true <- Enum.all?(filters, &Object.spell_filter?/1) do
-      controlled(:cast, {:spell, filters}, player, opts)
+      controlled(event, {:spell, filters}, player, opts)
     else
       _ -> :error
+    end
+  end
+
+  # "A spell that targets one or more permanents": known once its targets are chosen, so what
+  # the event asks of the spell cast, not of the spell as it's cast.
+  defp targeting(filters, opts) do
+    case Enum.split_with(filters, &match?({:targets, _}, &1)) do
+      {[{:targets, targeted}], filters} -> {filters, Map.put(opts, :targets, {:any_of, targeted})}
+      _ -> {filters, opts}
     end
   end
 

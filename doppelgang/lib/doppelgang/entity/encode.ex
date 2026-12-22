@@ -532,6 +532,7 @@ defmodule Doppelgang.Entity.Encode do
     :untap,
     :bottom_order,
     :pile,
+    :give,
     :put,
     :put_back,
     :vote,
@@ -602,6 +603,10 @@ defmodule Doppelgang.Entity.Encode do
 
   defp part(_tag, _i, {k, id}, acc) when is_atom(k) and is_integer(id),
     do: %{acc | key: [k | acc.key], ids: [id | acc.ids]}
+
+  # How a card is cast: `{basis, way}` (`Doppelgang.Casting.options/2`).
+  defp part(:cast_with, _i, {basis, way}, acc) when is_atom(basis) and is_atom(way),
+    do: %{acc | key: [way, basis | acc.key]}
 
   defp part(_tag, _i, _e, acc), do: acc
 

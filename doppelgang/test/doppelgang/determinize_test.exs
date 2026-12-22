@@ -144,6 +144,22 @@ defmodule Doppelgang.DeterminizeTest do
     assert Enum.count(player.library ++ player.hand, &(&1.card.name == "Grizzly Bears")) == 19
   end
 
+  test "a face-down permanent is one of its owner's hidden cards, wherever it goes (708.5)" do
+    s = Doppelgang.new([@deck, @deck], seed: 1)
+    [top | library] = State.player(s, 1).library
+    s = State.update_player(s, 1, &%{&1 | library: library})
+    s = %{s | battlefield: [%{top | card: Card.face_down(top.card)}]}
+    {sampled, rng} = Determinize.sample(Doppelgang.view(s, 0), @decks, :rand.seed_s(:exsss, 1))
+    assert [%{card: %{face_down: true, original: %Card{}}}] = sampled.battlefield
+
+    for to <- [:graveyard, :exile] do
+      {_, gone} = State.leave_battlefield(sampled, hd(sampled.battlefield), to)
+      assert [%{card: %{face_down: false}}] = Map.fetch!(State.player(gone, 1), to)
+      {again, _} = Determinize.sample(Doppelgang.view(gone, 0), @decks, rng)
+      assert again.battlefield == []
+    end
+  end
+
   test "a merged permanent counts as each of its whole cards" do
     esper = Card.get("Esper Terra")
     octopus = Card.get("Sea-Dasher Octopus")
