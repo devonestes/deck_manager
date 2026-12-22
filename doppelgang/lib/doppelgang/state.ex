@@ -549,7 +549,10 @@ defmodule Doppelgang.State do
     {object, s} = take(s, p, from, id)
     # 608.2h: a spell that leaves the stack is still copied ("copy this spell") as it was.
     s = if from == :stack, do: left_stack(s, object), else: s
+    enters? = to == :battlefield
     to = entering_zone(s, object, face, from, to)
+    # What's exiled instead isn't face down or transformed: that's how it would have entered.
+    face = if enters? and to != :battlefield, do: nil, else: face
     {object, others} = unmerge(object)
     face = face || transformed_spell(object, from, to)
     # 614.1a: "if ~ would be put into a graveyard from anywhere, reveal it and shuffle it

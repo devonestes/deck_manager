@@ -73,6 +73,19 @@ defmodule Doppelgang.VintageCheckTest do
     refute {:activate, ballista, 0} in options(s)
   end
 
+  test "waterbend: an artifact whose mana is needed isn't tapped for {1} instead", ctx do
+    %{s: s, a: a} = ctx
+    {iceberg, s} = put(s, a, "Aang's Iceberg")
+    {crypt, s} = put(s, a, "Mana Crypt")
+    {bears, s} = put(s, a, "Grizzly Bears")
+    s = act!(s, {:activate, iceberg, 0})
+    assert Enum.sort(options(s)) == [{:convoke, bears}, {:activate, crypt, 0}]
+    s = act!(s, {:convoke, bears})
+    assert options(s) == [{:activate, crypt, 0}]
+    s = s |> pay() |> settle()
+    refute on_battlefield?(s, iceberg)
+  end
+
   test "what a permission has a spell gain is the spell's, though abilities trigger on it at once",
        ctx do
     %{s: s, a: a} = ctx
@@ -136,6 +149,15 @@ defmodule Doppelgang.VintageCheckTest do
       refute knows?(s, b, "Black Lotus")
     end
 
+    test "it's a card put into exile for what counts them, whatever it is", %{s: s, a: a} do
+      {laelia, s} = put(s, a, "Laelia, the Blade Reforged")
+      {lotus, s} = in_zone(s, a, :library, "Black Lotus")
+      {isle, s} = give(s, a, "Shelldock Isle")
+      s = s |> act!({:play_land, isle}) |> act!(:pass) |> act!(:pass)
+      s = s |> act!({:take, [lotus]}) |> settle()
+      assert State.permanent(s, laelia).counters == %{p1p1: 1}
+    end
+
     test "foretold: only its owner knows", %{s: s, a: a, b: b} do
       {id, s} = give(s, a, "Delayed Blast Fireball")
       s = s |> lands(a, "Mountain", 2) |> act!({:foretell, id}) |> pay()
@@ -155,6 +177,22 @@ defmodule Doppelgang.VintageCheckTest do
     assert [%{ability: %{}}] = s.stack
     assert knows?(s, a, "Black Lotus")
     refute knows?(s, b, "Black Lotus")
+  end
+
+  test "a card manifested that's exiled instead (Containment Priest) is exiled face up", ctx do
+    %{s: s, a: a, b: b} = ctx
+    {_, s} = put(s, b, "Containment Priest")
+    s = pass_until(s, at(2, :main1))
+    {_, s} = put(s, a, "Abhorrent Oculus")
+    {_, s} = put(s, b, "Mountain")
+    s = pass_until(s, at(3, :main1))
+    s = pass_until(s, &(&1.turn == 4 and &1.stack != []))
+    {_, s} = in_zone(s, a, :library, "Island")
+    {bolt, s} = in_zone(s, a, :library, "Lightning Bolt")
+    s = settle(s, fn d -> Enum.find(d.options, hd(d.options), &(&1 == {:manifest, bolt})) end)
+    assert [%{card: %{name: "Lightning Bolt", face_down: false}}] = State.player(s, a).exile
+    assert knows?(s, b, "Lightning Bolt")
+    refute Enum.any?(s.battlefield, & &1.card.face_down)
   end
 
   describe "508.1d: a creature that attacks each combat if able" do

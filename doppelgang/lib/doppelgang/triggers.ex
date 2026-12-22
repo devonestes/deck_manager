@@ -720,13 +720,13 @@ defmodule Doppelgang.Triggers do
   defp subject?(_s, {:source, [{:controller, who}]}, _event, %{info: %{source_controller: p}}, l),
     do: if(who == :you, do: p == l.controller, else: p != l.controller)
 
+  # 406.3a: a card exiled face down has no characteristics: it's a card, of no type.
   defp subject?(_s, {:cards, types}, _event, %{info: %{card: name}}, _l) do
-    card = Card.get_any(name)
+    card = if Card.known?(name), do: Card.get_any(name)
 
-    Enum.any?(
-      types,
-      &(&1 == :any or &1 in card.types or (&1 == :permanent and Card.permanent?(card)))
-    )
+    :any in types or
+      (card != nil and
+         Enum.any?(types, &(&1 in card.types or (&1 == :permanent and Card.permanent?(card)))))
   end
 
   # 700.4: what dies was a creature (but for a planeswalker that wasn't one); 508.1a: so was
@@ -822,7 +822,7 @@ defmodule Doppelgang.Triggers do
   defp card?(nil, _name), do: true
   defp card?(_kind, nil), do: false
   defp card?({:not, type}, name), do: not card?(type, name)
-  defp card?(type, name), do: type in Card.get_any(name).types
+  defp card?(type, name), do: Card.known?(name) and type in Card.get_any(name).types
 
   # "Enters from your graveyard": the zone it came from, and whose.
   defp from?(nil, _from, _l), do: true

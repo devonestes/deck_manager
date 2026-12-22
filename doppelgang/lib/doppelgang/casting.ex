@@ -1508,14 +1508,20 @@ defmodule Doppelgang.Casting do
           do: {:phyrexian, c}
 
     # 702.51a: convoke, tapping a creature that can pay something; which symbol it pays,
-    # when there's a choice.
+    # when there's a choice. Tapped so, one that makes mana of its own makes none.
     kinds = tap_kinds(spell(s, id), card)
 
     convoke =
       if kinds != [],
         do:
           (for o <- convokers(s, p, kinds) do
-             case convoke_ways(s, cost, o, kinds) do
+             tapped = State.update_permanent(s, o.id, &%{&1 | tapped: true})
+
+             case for(
+                    {_, left} = way <- convoke_ways(s, cost, o, kinds),
+                    left_payable?(tapped, p, card, left, kinds),
+                    do: way
+                  ) do
                [] -> []
                [_] -> [{:convoke, o.id}]
                ways -> for {symbol, _} <- ways, do: {:convoke, o.id, symbol}
@@ -1808,6 +1814,13 @@ defmodule Doppelgang.Casting do
     if :no_mana_to_cast in card.keywords,
       do: delved(s, p, card, cost) == [],
       else: Mana.affordable?(s, p, delved(s, p, card, cost))
+  end
+
+  # Whether what's left of a cost being paid can be, `s` being the state as it's paid
+  # (`Mana.spending/2`).
+  defp left_payable?(s, p, card, left, kinds) do
+    left = delved(s, p, card, left, kinds)
+    left == [] or (:no_mana_to_cast not in card.keywords and Mana.affordable?(s, p, left))
   end
 
   # 702.66a: with delve, each card in the graveyard can pay for one generic mana.

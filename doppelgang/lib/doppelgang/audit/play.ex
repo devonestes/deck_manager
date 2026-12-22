@@ -78,6 +78,9 @@ defmodule Doppelgang.Audit.Play do
       %{kind: :priority} when rich? and s.turn == 1 and s.step == :main1 and s.stack == [] ->
         s |> enrich() |> play(start, acc, false)
 
+      %{options: [], kind: kind, player: p} ->
+        fault(acc, {:no_options, {nil, kind, p}}, s, nil)
+
       decision ->
         acc = if :rand.uniform(20) == 1, do: options(s, decision, acc), else: acc
         action = choose(s, decision, acc)
