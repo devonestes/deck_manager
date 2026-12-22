@@ -64,6 +64,15 @@ defmodule Doppelgang.VintageCheckTest do
     end
   end
 
+  test "Walking Ballista: {4}, a counter, at any time, for as long as it's there", ctx do
+    %{s: s, a: a} = ctx
+    {ballista, s} = put(s, a, "Walking Ballista", counters: %{p1p1: 1})
+    s = s |> lands(a, "Plains", 8) |> activate(ballista, 0)
+    s = s |> activate(ballista, 0) |> settle()
+    assert size(s, ballista) == {3, 3}
+    refute {:activate, ballista, 0} in options(s)
+  end
+
   test "what a permission has a spell gain is the spell's, though abilities trigger on it at once",
        ctx do
     %{s: s, a: a} = ctx
