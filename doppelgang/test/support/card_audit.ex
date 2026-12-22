@@ -26,6 +26,19 @@ defmodule Doppelgang.CardAudit do
   @doc "Passes until something is asked, or nothing is left on the stack."
   def settle(s), do: s |> act!(:pass) |> pass_until(&(&1.pending != nil or &1.stack == []))
 
+  @doc "`pass_until/2`, answering what's asked on the way with `choose`."
+  def play_until(s, stop?, choose \\ &hd(&1.options)) do
+    cond do
+      stop?.(s) -> s
+      decision(s).kind in [:attack, :block] -> s |> act!(:done) |> play_until(stop?, choose)
+      decision(s).kind == :priority -> s |> act!(:pass) |> play_until(stop?, choose)
+      true -> s |> act!(choose.(decision(s))) |> play_until(stop?, choose)
+    end
+  end
+
+  @doc "Whether `kind` is being asked."
+  def asked?(s, kind), do: s.pending != nil and decision(s).kind == kind
+
   def permanent(id), do: {:target, {:permanent, id}}
   def player(p), do: {:target, {:player, p}}
   def damage(s, id), do: State.permanent(s, id).damage
