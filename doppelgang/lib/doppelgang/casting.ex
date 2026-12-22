@@ -206,22 +206,27 @@ defmodule Doppelgang.Casting do
           castable?(s, p, %{object | card: face}, :normal),
           do: {:cast_with, object.id, :aftermath}
 
+    # Whatever lets them cast the card from exile or the top of their library lets them cast
+    # it as either (715.3, 709.3), if it lets them cast such a spell.
+    elsewhere = castable_elsewhere(s, p)
+
     faces =
-      for {object, as} <- Enum.map(State.hand(s, p), &{&1, nil}) ++ from_graveyard_as,
+      for {object, as} <-
+            Enum.map(State.hand(s, p) ++ elsewhere, &{&1, nil}) ++ from_graveyard_as,
           {kind, name} <- [object.card.spell_face],
           kind in [:adventure, :omen, :split],
           as in [nil, kind],
           face = Card.get(name),
           timely?(s, p, face),
-          castable?(s, p, %{object | card: face}, :normal),
+          face_castable?(s, p, %{object | card: face}, kind),
           do: {:cast_with, object.id, kind}
 
     # 712.3: the back face of a double-faced card that can be cast either way.
     backs =
-      for %{card: %{back_castable: true, back: name}} = object <- State.hand(s, p),
+      for %{card: %{back_castable: true, back: name}} = object <- State.hand(s, p) ++ elsewhere,
           face = Card.get(name),
           timely?(s, p, face),
-          castable?(s, p, %{object | card: face}, :normal),
+          face_castable?(s, p, %{object | card: face}, :back_face),
           do: {:cast_with, object.id, :back_face}
 
     # A copy of the spell face of a prepared permanent its caster controls.
@@ -258,6 +263,32 @@ defmodule Doppelgang.Casting do
       from_exile ++ from_exile_permitted ++ faces ++ backs ++ aftermath ++ prepared
   end
 
+  # The cards `p` may play or cast from exile now, and the top card of their library while
+  # something lets them cast spells from there.
+  defp castable_elsewhere(s, p) do
+    exiled =
+      for q <- s.order,
+          %{may_cast: {method, until}} = object <- State.player(s, q).exile,
+          method in [:may_play, :may_cast],
+          (object.cast_by || object.owner) == p,
+          State.open?(s, until),
+          do: object
+
+    top =
+      if Enum.any?(s.battlefield, &(&1.controller == p and &1.card.cast_from_top != nil)),
+        do: Enum.take(State.player(s, p).library, 1),
+        else: []
+
+    exiled ++ top
+  end
+
+  defp face_castable?(s, p, object, kind) do
+    case State.locate(s, object.id) do
+      {_, :library} -> top_permission(s, p, object) != nil and castable?(s, p, object, kind)
+      _ -> castable?(s, p, object, kind)
+    end
+  end
+
   # 715.4: a card on an adventure may be cast from exile whenever it could be otherwise.
   defp may_cast_now?(_s, :on_adventure, _turn), do: true
 
@@ -285,7 +316,7 @@ defmodule Doppelgang.Casting do
           %{may_cast: {:may_play, until}} = object <- State.player(s, q).exile,
           (object.cast_by || object.owner) == p,
           State.open?(s, until),
-          Card.land?(object.card),
+          Card.land?(object.card) or object.card.modal_face != nil,
           do: {:play_exiled_land, object.id}
 
     Enum.uniq(played ++ permitted)
@@ -581,6 +612,7 @@ defmodule Doppelgang.Casting do
   # mana cost, or life equal to its mana value rather than its mana cost (118.9).
   defp total_cost(s, p, object, method, from) do
     card = object.card
+    method = permission_behind(object, method, from)
     pay = how_paid(Map.get(object, :pay, :mana_cost))
 
     costs =
@@ -619,6 +651,18 @@ defmodule Doppelgang.Casting do
     {mana, costs} = reduced(s, p, card, costs, from)
     if pay == :any_type, do: {Mana.any_type(mana), costs}, else: {mana, costs}
   end
+
+  # What lets them cast a card's other face from where it is says how it's paid for.
+  defp permission_behind(object, method, from)
+       when method in [:adventure, :omen, :split, :back_face] do
+    case {from, Map.get(object, :may_cast)} do
+      {:library, _} -> :library_top
+      {:exile, {permission, _}} when permission in [:may_play, :may_cast] -> permission
+      _ -> method
+    end
+  end
+
+  defp permission_behind(_object, method, _from), do: method
 
   # What becomes of the spell aside (`Object.pay`).
   defp how_paid({:then_exile, _types, pay}), do: pay
@@ -2002,7 +2046,7 @@ defmodule Doppelgang.Casting do
     object = Enum.find(Map.fetch!(State.player(s, owner), zone), &(&1.id == id))
     {spell, s} = State.move(s, owner, zone, id, :stack)
     # Escape is escape, whatever gives it.
-    cast_with = if is_tuple(method), do: :escape, else: method
+    cast_with = if is_tuple(method), do: :escape, else: object.as_face || method
 
     then_exile? =
       match?({:then_exile, _, _}, object.pay) and
@@ -2011,12 +2055,20 @@ defmodule Doppelgang.Casting do
     spell = %{spell | controller: p, then_exile: then_exile?}
 
     s =
-      if method in [:may_play, :may_cast], do: State.permission_used(s, object), else: s
+      if zone == :exile and match?({m, _} when m in [:may_play, :may_cast], object.may_cast),
+        do: State.permission_used(s, object),
+        else: s
+
+    # The card under it isn't one they have seen.
+    s =
+      if zone == :library,
+        do: State.update_player(s, owner, &%{&1 | known_top: max(&1.known_top - 1, 0)}),
+        else: s
 
     # 715.3b: an Adventure (or an Omen) on the stack has only its spell face's
     # characteristics.
     spell =
-      case {method, spell.card.spell_face} do
+      case {object.as_face || method, spell.card.spell_face} do
         {kind, {kind, name}} -> %{spell | card: Card.get(name)}
         {:back_face, _} -> %{spell | card: Card.get(spell.card.back)}
         _ -> spell
@@ -2061,7 +2113,13 @@ defmodule Doppelgang.Casting do
     |> announce(
       p,
       spell.id,
-      total_cost(s, p, %{spell | pay: object.pay}, method, zone),
+      total_cost(
+        s,
+        p,
+        %{spell | pay: object.pay, may_cast: object.may_cast},
+        method,
+        zone
+      ),
       steps(spell.card)
     )
     |> State.event({:cast, p, spell.card.name, spell.id})

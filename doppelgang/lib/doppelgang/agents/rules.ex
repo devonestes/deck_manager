@@ -557,8 +557,9 @@ defmodule Doppelgang.Agents.Rules do
   defp decide(_view, %Decision{kind: :graveyard_take, options: options, context: context}, _) do
     value = Map.new(context.cards, &{&1.id, Card.mana_value(&1.card)})
 
-    Enum.max_by(options, fn {:take, ids} ->
-      {length(ids), ids |> Enum.map(&value[&1]) |> Enum.sum()}
+    Enum.max_by(options, fn
+      {:take, ids} -> {length(ids), ids |> Enum.map(&value[&1]) |> Enum.sum()}
+      :done -> {0, 0}
     end)
   end
 
@@ -658,11 +659,14 @@ defmodule Doppelgang.Agents.Rules do
   end
 
   # Free spells: the costliest first, as many as it may.
-  defp decide(_view, %Decision{kind: :cast_among, context: %{cards: cards}}, _config) do
-    case Enum.max_by(cards, &Card.mana_value(&1.card), fn -> nil end) do
-      nil -> :done
-      card -> {:choose, card.id}
-    end
+  defp decide(_view, %Decision{kind: :cast_among, options: options, context: context}, _config) do
+    value = Map.new(context.cards, &{&1.id, Card.mana_value(&1.card)})
+
+    Enum.max_by(options, fn
+      {:choose, id} -> {1, value[id], 1}
+      {:choose_face, id, _kind} -> {1, value[id], 0}
+      :done -> {0, 0, 0}
+    end)
   end
 
   # Two piles worth as much as each other as can be: the most valuable first, each to the pile

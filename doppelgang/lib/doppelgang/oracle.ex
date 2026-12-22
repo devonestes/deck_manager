@@ -7620,7 +7620,8 @@ defmodule Doppelgang.Oracle do
     text = if optional.then, do: text <> ", then " <> optional.then, else: text
     inner = sentences([text], %{ctx | effects: [], actor: :you})
     wrapped = for effect <- inner.effects, do: {:as_controller_of, ctx.it, effect}
-    %{inner | effects: ctx.effects ++ wrapped, it: ctx.it, actor: ctx.actor}
+    may = {:may, {:controller_of, ctx.it}, wrapped, [], []}
+    %{inner | effects: ctx.effects ++ [may], it: ctx.it, actor: ctx.actor}
   end
 
   defp optional(%Optional{} = optional, ctx) do

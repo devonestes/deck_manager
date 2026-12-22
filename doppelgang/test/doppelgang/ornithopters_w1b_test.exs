@@ -57,6 +57,9 @@ defmodule Doppelgang.OrnithoptersW1bTest do
     s = s |> act!({:target, {:permanent, plains}}) |> resolve()
     refute on_battlefield?(s, plains)
     refute on_battlefield?(s, quarter)
+    # They may search (or not).
+    assert %{player: ^second, kind: :may} = decision(s)
+    s = act!(s, :yes)
     assert %{player: ^second, kind: :search} = decision(s)
     s = act!(s, hd(options(s)))
     assert length(State.player(s, second).library) == before - 1

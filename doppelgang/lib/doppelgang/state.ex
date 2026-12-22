@@ -502,6 +502,8 @@ defmodule Doppelgang.State do
         summoning_sick: to == :battlefield,
         echo: to == :battlefield and object.card.echo != nil,
         entered: if(to == :battlefield, do: s.turn),
+        entered_moment: if(to == :battlefield, do: s.moment),
+        as_face: nil,
         protector: if(to == :battlefield and :battle in card.types, do: next_player(s, p)),
         moved: s.turn,
         moved_from: from,
