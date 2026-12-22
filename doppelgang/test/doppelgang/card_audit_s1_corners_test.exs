@@ -223,6 +223,168 @@ defmodule Doppelgang.CardAuditS1CornersTest do
     assert size(s, captain) == {7, 2}
   end
 
+  describe "Gogo copies" do
+    defp gogo(s, x) do
+      id = named(s, 1, "Gogo, Master of Mimicry")
+      [%{id: target} | _] = s.stack
+      s = s |> act!({:activate, id, 0}) |> act!({:x, x})
+
+      s =
+        if asked?(s, :target),
+          do:
+            act!(s, Enum.find(options(s), hd(options(s)), &(&1 == {:target, {:ability, target}}))),
+          else: s
+
+      pay(s)
+    end
+
+    test "an offspring trigger: a token for each" do
+      {s, first, _} = table()
+      true = first == 1
+      s = lands(s, first, "Mountain", 8)
+      {_, s} = put(s, first, "Gogo, Master of Mimicry")
+      {id, s} = give(s, first, "Agate Instigator")
+      s = s |> act!({:cast, id}) |> act!({:offspring, 1}) |> pay() |> both_pass()
+      s = s |> gogo(2) |> play_until(&(&1.stack == [] and &1.pending == nil))
+      assert length(mine(s, first, "Agate Instigator")) == 4
+    end
+
+    test "Spectral Adversary's: each one may be paid for" do
+      {s, first, _} = table()
+      s = lands(s, first, "Island", 8)
+      {_, s} = put(s, first, "Gogo, Master of Mimicry")
+      {id, s} = give(s, first, "Spectral Adversary")
+      s = s |> cast(id) |> both_pass() |> gogo(1)
+
+      s =
+        finish(s, fn d ->
+          cond do
+            :yes in d.options ->
+              :yes
+
+            d.kind == :target ->
+              no(d)
+
+            match?([{_, n} | _] when is_integer(n), d.options) ->
+              Enum.min_by(d.options, fn {_, n} -> if n == 0, do: 99, else: n end)
+
+            true ->
+              hd(d.options)
+          end
+        end)
+
+      assert size(s, named(s, first, "Spectral Adversary")) == {4, 3}
+    end
+
+    test "Krenko's: the copy first, each with its own counter" do
+      {s, first, _} = table()
+      s = lands(s, first, "Island", 2)
+      {_, s} = put(s, first, "Gogo, Master of Mimicry")
+      {krenko, s} = put(s, first, "Krenko, Tin Street Kingpin")
+      s = s |> to_attacks() |> act!({:attack, krenko}) |> act!(:done) |> gogo(1) |> resolve()
+      assert length(mine(s, first, "Goblin")) == 2 + 3
+    end
+  end
+
+  test "Spectral Adversary: what's attached phases out with it and comes back attached, counters kept" do
+    {s, first, second} = table()
+    s = s |> rich(first) |> rich(second)
+    {[blade, elves], s} = put_all(s, second, ["Bonesplitter", "Llanowar Elves"])
+    s = State.update_permanent(s, blade, &%{&1 | attached_to: elves})
+    s = State.update_permanent(s, elves, &%{&1 | counters: %{p1p1: 1}, tapped: true})
+    {id, s} = give(s, first, "Spectral Adversary")
+    s = s |> cast(id) |> both_pass() |> settle()
+    s = act!(s, :yes)
+
+    s =
+      if asked?(s, :target) or options(s) == [],
+        do: s,
+        else: act!(s, Enum.find(options(s), hd(options(s)), &match?({_, 1}, &1)))
+
+    s = s |> pay() |> play_until(&asked?(&1, :target))
+    s = s |> act!(permanent(elves)) |> finish(&no/1)
+    refute on_battlefield?(s, elves) or on_battlefield?(s, blade)
+    s = pass_until(s, at(2, :main1))
+    assert size(s, elves) == {4, 2} and State.permanent(s, blade).attached_to == elves
+    refute State.permanent(s, elves).tapped
+
+    assert Enum.any?(
+             options(pass_until(s, &(&1.step == :declare_attackers))),
+             &(&1 == {:attack, elves})
+           )
+  end
+
+  test "Silent Hallcreeper as a copy of a token; bounced, it's itself with all its choices" do
+    {s, first, _} = table()
+    {creep, s} = put(s, first, "Silent Hallcreeper")
+    s = token(s, first, "Soldier")
+    s = s |> to_attacks() |> attack([creep]) |> play_until(&asked?(&1, :choose_modes))
+
+    s =
+      s
+      |> act!(List.last(options(s)))
+      |> then(&if(asked?(&1, :target), do: act!(&1, hd(options(&1))), else: &1))
+      |> resolve()
+
+    assert size(s, creep) == {1, 1} and State.permanent(s, creep).card.name == "Soldier"
+    {card, s} = State.leave_battlefield(s, State.permanent(s, creep), :hand)
+    assert card.card.name == "Silent Hallcreeper"
+    assert "Silent Hallcreeper" in hand(s, first)
+  end
+
+  test "Overlord cast by impending, bounced and cast in full, is a creature at once" do
+    {s, first, _} = table()
+    s = rich(s, first) |> lands(first, "Island", 3)
+    {id, s} = give(s, first, "Overlord of the Floodpits")
+    s = s |> cast_with(id, :impending) |> resolve() |> finish()
+    s = buried(s, named(s, first, "Overlord of the Floodpits"), :hand)
+    s = s |> pick("Overlord of the Floodpits") |> pay() |> resolve() |> finish()
+    assert creature?(s, named(s, first, "Overlord of the Floodpits"))
+  end
+
+  test "Aven Interrupter: a spell that can't be countered is exiled, a copy just goes" do
+    {s, first, second} = table()
+    s = s |> rich(first) |> rich(second)
+    {_, s} = put(s, first, "Edge Rover")
+    {[id], s} = CardsInZones.hand(s, second, ["Aven Interrupter"])
+    {warp, s} = give(s, first, "Pinnacle Emissary")
+    s = act!(s, {:cast_with, warp, :warp}) |> pay()
+    [%{id: spell}] = s.stack
+    s = s |> act!(:pass) |> cast(id) |> both_pass()
+    s = if asked?(s, :target), do: act!(s, {:target, {:spell, spell}}), else: s
+    s = resolve(s)
+    s = play_until(s, at(3, :main1))
+    # Plotted: cast without its mana cost, it isn't warped and stays.
+    s = s |> pick("Pinnacle Emissary") |> pay() |> resolve()
+    s = play_until(s, at(4, :main1))
+    assert [_] = mine(s, first, "Pinnacle Emissary")
+  end
+
+  test "Conclave Mentor counts for proliferating, training and Krenko's counter" do
+    {s, first, _} = table()
+    s = lands(s, first, "Swamp", 2)
+    {[_, yawg], s} = put_all(s, first, ["Conclave Mentor", "Yawgmoth, Thran Physician"])
+    {bears, s} = put(s, first, "Grizzly Bears", counters: %{p1p1: 1})
+    {_, s} = CardsInZones.hand(s, first, ["Forest"])
+    out = act!(s, {:activate, yawg, 1})
+
+    out =
+      finish(out, fn d ->
+        Enum.find(d.options, hd(d.options), &(&1 not in [:done, :pass, :no]))
+      end)
+
+    assert counters(out, bears, :p1p1) == 3
+
+    {[savior, krenko], s} =
+      put_all(s, first, ["Savior of Ollenbock", "Krenko, Tin Street Kingpin"])
+
+    s = play_until(s, &(&1.turn == 3 and &1.step == :declare_attackers))
+    s = Enum.reduce([savior, krenko, bears], s, &act!(&2, {:attack, &1})) |> act!(:done)
+    s = play_until(s, &(&1.stack == [] and &1.pending == nil), &no/1)
+    assert counters(s, savior, :p1p1) == 2 and counters(s, krenko, :p1p1) == 2
+    assert length(mine(s, first, "Goblin")) == 3
+  end
+
   defp token(s, p, name) do
     card = Doppelgang.Card.token(name)
     o = %Doppelgang.Object{id: s.next_id, card: card, owner: p, controller: p, token: true}
