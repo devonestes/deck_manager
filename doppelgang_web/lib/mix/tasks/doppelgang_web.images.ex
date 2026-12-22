@@ -56,6 +56,10 @@ defmodule Mix.Tasks.DoppelgangWeb.Images do
       {name, nil} ->
         Mix.shell().info("no token card for #{name}")
 
+      # A token that is a copy of a card ("a Gingerbrute token").
+      {name, {:card, card}} ->
+        fetch(named(card), Path.join(dir, DoppelgangWeb.Cards.token_image(name)), name)
+
       {name, {id, face}} ->
         url = "https://api.scryfall.com/cards/#{id}?format=image&version=normal&face=#{face}"
         fetch(url, Path.join(dir, DoppelgangWeb.Cards.token_image(name)), name)
@@ -103,15 +107,17 @@ defmodule Mix.Tasks.DoppelgangWeb.Images do
           Enum.find(named, same_colours?) || Enum.find(named, same_keywords?) ||
           List.first(named)
 
-      {name, best && elem(best, 0)}
+      {name, (best && elem(best, 0)) || (Doppelgang.Card.card?(base) && {:card, base}) || nil}
     end
   end
 
   # A token's name without what Doppelgang adds to it: its size ("X/X Illusion",
-  # "Spirit 1/1"), its keywords ("Phyrexian Wurm with lifelink") and "Token".
+  # "Spirit 1/1"), its size and colours ("Spirit 1/1 black and white"), its keywords
+  # ("Phyrexian Wurm with lifelink") and "Token".
   defp base_name(name) do
     name
-    |> String.replace(~r/^[\dX*]+\/[\dX*]+ | [\dX*]+\/[\dX*]+$/, "")
+    |> String.replace(~r/^[\dX*]+\/[\dX*]+ /, "")
+    |> String.replace(~r/( [\dX*]+\/[\dX*]+)+( (white|blue|black|red|green|colorless|and))*$/, "")
     |> String.replace(~r/ with\b.*$/, "")
     |> String.replace(~r/ Token$/, "")
   end
