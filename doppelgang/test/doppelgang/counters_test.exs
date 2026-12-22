@@ -344,11 +344,12 @@ defmodule Doppelgang.CountersTest do
       {spawn, s} = put(s, first, "Plains")
       s = Doppelgang.State.put_battlefield(s, Enum.map(s.battlefield, &spawnify(&1, spawn)))
       s = pass_until(s, at(1, :main1))
-      # Activating a mana ability doesn't give priority again: the ability waits until a
-      # player would receive priority (603.3).
+      # 117.3c: after activating any ability, a mana ability too, the player receives priority,
+      # and what triggered goes on the stack (603.3).
       s = act!(s, {:activate, spawn, 0})
-      assert s.stack == []
-      s = s |> act!(:pass) |> resolve()
+      assert [%{ability: %{}}] = s.stack
+      assert decision(s).player == first
+      s = resolve(s)
       assert counters(s, chrysalis) == %{p1p1: 1}
     end
 
