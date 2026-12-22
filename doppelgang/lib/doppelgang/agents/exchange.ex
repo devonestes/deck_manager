@@ -374,7 +374,7 @@ defmodule Doppelgang.Agents.Exchange do
   """
   def worlds(view, them, deck) do
     # Cards a reveal showed are in the hand for certain; the rest of it is unknown.
-    known = Knowledge.known_in_hand(view, them)
+    known = Knowledge.sure_in_hand(view, them, deck)
     known_roles = known |> Enum.map(&kind(Card.get(&1))) |> Enum.frequencies()
     hand_size = view.players[them].hand - length(known)
 
