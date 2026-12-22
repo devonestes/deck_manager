@@ -64,6 +64,21 @@ defmodule Doppelgang.VintageCheckTest do
     end
   end
 
+  test "what a permission has a spell gain is the spell's, though abilities trigger on it at once",
+       ctx do
+    %{s: s, a: a} = ctx
+    {_, s} = put(s, a, "Serra Paragon")
+    {_, s} = put(s, a, "Third Path Iconoclast")
+    {petal, s} = in_zone(s, a, :graveyard, "Lotus Petal")
+    s = act!(s, {:cast_with, petal, :permitted})
+    assert [%{ability: %{}}, %{ability: nil}] = s.stack
+    s = settle(s)
+    [petal] = mine(s, a, "Lotus Petal")
+    s = s |> act!({:activate, petal.id, 0}) |> settle()
+    assert life(s, a) == 22
+    assert names(s, a, :exile) == ["Lotus Petal"]
+  end
+
   describe "406.3: a card exiled face down" do
     # Whether a player could find out anywhere in what they're shown that it's that card.
     defp knows?(s, p, name),

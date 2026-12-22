@@ -2242,13 +2242,14 @@ defmodule Doppelgang.Casting do
         permission = State.permanent(s, used).card.graveyard_casting
         gains = Map.get(permission, :gains)
 
-        s =
-          s
-          |> use_permission(used, key)
-          |> start_cast(p, object, method, permission.max)
+        s = use_permission(s, used, key)
+        # The spell is the next object there is. (It needn't be on top of the stack once it's
+        # started: with nothing to choose or pay, what triggers on it is there already.)
+        spell = s.next_id
+        s = start_cast(s, p, object, method, permission.max)
 
         # What the spell gains, the permanent it becomes has (611.2c).
-        if gains, do: gain(s, hd(s.stack).id, gains), else: s
+        if gains, do: gain(s, spell, gains), else: s
     end
   end
 
