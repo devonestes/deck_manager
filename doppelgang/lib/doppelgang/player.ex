@@ -34,6 +34,8 @@ defmodule Doppelgang.Player do
     lost: false,
     known_top: 0,
     energy: 0,
+    # 122.1f: poison counters; 704.5c: a player with ten or more loses.
+    poison: 0,
     speed: nil,
     speed_turn: nil,
     ring: 0,

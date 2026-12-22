@@ -209,12 +209,20 @@ defmodule Doppelgang.Casting do
     faces =
       for {object, as} <- Enum.map(State.hand(s, p), &{&1, nil}) ++ from_graveyard_as,
           {kind, name} <- [object.card.spell_face],
-          kind in [:adventure, :omen],
+          kind in [:adventure, :omen, :split],
           as in [nil, kind],
           face = Card.get(name),
           timely?(s, p, face),
           castable?(s, p, %{object | card: face}, :normal),
           do: {:cast_with, object.id, kind}
+
+    # 712.3: the back face of a double-faced card that can be cast either way.
+    backs =
+      for %{card: %{back_castable: true, back: name}} = object <- State.hand(s, p),
+          face = Card.get(name),
+          timely?(s, p, face),
+          castable?(s, p, %{object | card: face}, :normal),
+          do: {:cast_with, object.id, :back_face}
 
     # A copy of the spell face of a prepared permanent its caster controls.
     prepared =
@@ -247,7 +255,7 @@ defmodule Doppelgang.Casting do
       from_graveyard ++
       permitted ++
       from_top ++
-      from_exile ++ from_exile_permitted ++ faces ++ aftermath ++ prepared
+      from_exile ++ from_exile_permitted ++ faces ++ backs ++ aftermath ++ prepared
   end
 
   # 715.4: a card on an adventure may be cast from exile whenever it could be otherwise.
@@ -533,6 +541,10 @@ defmodule Doppelgang.Casting do
         :life when method in [:may_play, :may_cast] ->
           life_instead(card)
 
+        # "Its owner may cast it for {2} rather than its mana cost" (118.9).
+        {:instead, mana} when method in [:may_play, :may_cast] ->
+          {mana, card.additional_costs}
+
         _ when method == :library_top ->
           {extra} = top_permission(s, p, object)
           add_costs(costs(card, :normal), extra)
@@ -752,6 +764,8 @@ defmodule Doppelgang.Casting do
   def costs(card, :foretold), do: {card.foretell, card.additional_costs}
   # 702.35a: madness, an alternative cost from exile.
   def costs(card, :madness), do: {card.madness, card.additional_costs}
+  # 702.94a.
+  def costs(card, :miracle), do: {card.miracle, card.additional_costs}
   # "Without paying its mana cost" (601.2f: its mana cost is no cost), as rebound (702.88a),
   # cascade (702.85a) and discover (701.57a) cast it, and a plotted card (702.170d).
   def costs(card, method) when method in [:free, :plotted, :suspended],
@@ -812,7 +826,8 @@ defmodule Doppelgang.Casting do
   @doc "Whether `p` could cast this card now: an instant or flash any time, else at sorcery speed."
   def timely?(s, p, card),
     do:
-      (Card.instant?(card) or :flash in card.keywords or sorcery_speed?(s, p) or
+      (Card.instant?(card) or :flash in card.keywords or card.flash_then_sacrificed or
+         sorcery_speed?(s, p) or
          flash_granted?(s, p, card)) and cast_step?(s, card.cast_only)
 
   # 601.3: "Cast this spell only before the combat damage step": any step of the turn
@@ -1198,6 +1213,11 @@ defmodule Doppelgang.Casting do
   end
 
   # Most first.
+  defp announcement(s, p, spell, {mana, _}, :splice),
+    do:
+      {:splice,
+       for(o <- spliceable(s, p, spell.card, spell.id, mana), do: {:splice, o.id}) ++ [:no_splice]}
+
   defp announcement(s, p, spell, {mana, costs}, :sacrifice_copies) do
     requirement = spell.card.sacrifice_copies
 
@@ -1347,8 +1367,8 @@ defmodule Doppelgang.Casting do
   # tap an untapped creature you control rather than pay that mana").
   defp tap_kinds(%Object{ability: nil}, card), do: card_tap_kinds(card)
 
-  defp tap_kinds(%Object{ability: ability}, _card),
-    do: if(Map.get(ability, :convoke, false), do: [:convoke], else: [])
+  # Or waterbend (701.67: artifacts and creatures, each for {1}).
+  defp tap_kinds(%Object{ability: ability}, _card), do: Map.get(ability, :convoke) || []
 
   defp card_tap_kinds(card), do: Enum.filter([:convoke, :improvise], &(&1 in card.keywords))
 
@@ -1368,6 +1388,7 @@ defmodule Doppelgang.Casting do
     cond do
       :convoke in kinds and :creature in types -> :convoke
       :improvise in kinds and :artifact in types -> :improvise
+      :waterbend in kinds and (:artifact in types or :creature in types) -> :waterbend
       true -> nil
     end
   end
@@ -1653,9 +1674,14 @@ defmodule Doppelgang.Casting do
   defp start(s, p, id, :permitted) do
     {owner, :graveyard} = State.locate(s, id)
     object = Enum.find(State.player(s, owner).graveyard, &(&1.id == id))
+    permission = permission(s, p, object)
+
+    exile_after? =
+      match?({:effect, _}, permission) and
+        Map.get(Enum.at(s.effects, elem(permission, 1)), :exile_after, false)
 
     s =
-      case permission(s, p, object) do
+      case permission do
         {:effect, i} ->
           if Enum.at(s.effects, i).graveyard_cast == :any,
             do: s,
@@ -1665,7 +1691,12 @@ defmodule Doppelgang.Casting do
           State.update_permanent(s, used, &%{&1 | permission_used: {s.turn, [key | used(s, &1)]}})
       end
 
-    start_cast(s, p, id, :permitted)
+    # The spell is on top of the stack as its costs are paid.
+    s = start_cast(s, p, id, :permitted)
+
+    if exile_after?,
+      do: State.update_spell(s, hd(s.stack).id, &%{&1 | exile_after: true}),
+      else: s
   end
 
   # Mana of any type may be spent on a card cast by a permission that says so.
@@ -1684,6 +1715,7 @@ defmodule Doppelgang.Casting do
   # The card leaves its owner's zone (a hand, graveyard or exile, 601.2a) and its caster
   # controls the spell.
   defp start_cast(s, p, id, method) do
+    before = s
     {owner, zone} = State.locate(s, id)
     object = Enum.find(Map.fetch!(State.player(s, owner), zone), &(&1.id == id))
     {spell, s} = State.move(s, owner, zone, id, :stack)
@@ -1697,6 +1729,7 @@ defmodule Doppelgang.Casting do
     spell =
       case {method, spell.card.spell_face} do
         {kind, {kind, name}} -> %{spell | card: Card.get(name)}
+        {:back_face, _} -> %{spell | card: Card.get(spell.card.back)}
         _ -> spell
       end
 
@@ -1714,7 +1747,11 @@ defmodule Doppelgang.Casting do
           | cast_from: zone,
             cast_with: if(method != :normal, do: method),
             flashback: method == :flashback,
-            card: Card.cast_as(spell.card, method)
+            card: %{Card.cast_as(spell.card, method) | painted: s.paint},
+            sacrifice_at:
+              if(spell.card.flash_then_sacrificed and not sorcery_speed?(before, p),
+                do: :cleanup
+              )
         }
       end)
 
@@ -1754,6 +1791,8 @@ defmodule Doppelgang.Casting do
       card.waterbend && :waterbend,
       card.entwine && :entwine,
       Card.mode_choices(card) && :modes,
+      # Any Arcane spell could be spliced onto (702.47).
+      :arcane in card.subtypes && card.spell != nil && :splice,
       :x
     ]
     |> Enum.filter(& &1)
@@ -1845,6 +1884,9 @@ defmodule Doppelgang.Casting do
         :modes ->
           true
 
+        :splice ->
+          spliceable(s, p, card, id, mana) != []
+
         :x ->
           :X in mana or x_costs?(costs)
       end
@@ -1852,6 +1894,20 @@ defmodule Doppelgang.Casting do
     if offer?,
       do: %{s | pending: {:announcing, p, id, {mana, costs}, steps}},
       else: announce(s, p, id, {mana, costs}, rest)
+  end
+
+  # 702.47a: the cards in hand with splice onto one of the spell's subtypes, each once (702.47b),
+  # whose cost can be paid and targets chosen too.
+  defp spliceable(s, p, card, id, mana) do
+    spliced = spell(s, id).spliced
+
+    for %{card: %{splice: %{onto: onto, cost: cost, text: text}}} = o <- State.hand(s, p),
+        onto in card.subtypes,
+        o.id not in spliced,
+        affordable?(s, p, card, with_x(mana ++ cost, 0)),
+        with_text = %{card | spell: Doppelgang.Oracle.splice(card.spell, text)},
+        enough_targets?(s, p, Card.targets(with_text), id, card),
+        do: o
   end
 
   defp entwinable?(s, p, card, id, mana) do
@@ -1921,6 +1977,20 @@ defmodule Doppelgang.Casting do
           s = State.update_spell(s, id, &%{&1 | replicated: n})
           {s, mana ++ List.flatten(List.duplicate(card.replicate, n)), costs}
 
+        # 702.47b: the card's text is added to the spell's, and it stays in the hand.
+        {:splice, {:splice, card_id}} ->
+          %{card: %{splice: splice}} = Enum.find(State.hand(s, p), &(&1.id == card_id))
+
+          s =
+            s
+            |> State.update_spell(id, fn o ->
+              spell = Doppelgang.Oracle.splice(o.card.spell, splice.text)
+              %{o | card: %{o.card | spell: spell}, spliced: [card_id | o.spliced]}
+            end)
+            |> State.event({:spliced, p, id, card_id})
+
+          {s, mana ++ splice.cost, costs}
+
         # 702.42b: entwined, every mode is chosen and the entwine cost is added.
         {:entwine, :entwine} ->
           chosen = all_modes(card)
@@ -1956,6 +2026,8 @@ defmodule Doppelgang.Casting do
           {s, mana, costs}
       end
 
+    # Another card may be spliced onto it, too.
+    rest = if match?({:splice, _}, choice), do: [:splice | rest], else: rest
     # Entwined, the modes are chosen already.
     rest = if {step, choice} == {:entwine, :entwine}, do: rest -- [:modes], else: rest
     announce(%{s | pending: nil}, p, id, {mana, costs}, rest)

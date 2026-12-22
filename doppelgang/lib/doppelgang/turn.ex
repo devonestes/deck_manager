@@ -36,7 +36,7 @@ defmodule Doppelgang.Turn do
     s =
       Enum.reduce(s.order, s, fn p, s -> State.update_player(s, p, &%{&1 | lands_played: 0}) end)
 
-    s = %{s | activated: []}
+    s = end_copies(%{s | activated: []}, {:next_turn, player})
 
     # 302.6: from now on the active player has controlled their permanents
     # continuously since their most recent turn began.
@@ -120,8 +120,13 @@ defmodule Doppelgang.Turn do
       State.put_battlefield(
         s,
         Enum.map(s.battlefield, fn
-          %{copy_until: ^until} = o -> %{o | card: Copy.original(o.card), copy_until: nil}
-          o -> o
+          # What it was before: its own card, or what a copy effect with no end made it.
+          %{copy_until: ^until} = o ->
+            card = o.copied_over || Copy.original(o.card)
+            %{o | card: card, copy_until: nil, copied_over: nil}
+
+          o ->
+            o
         end)
       )
     else
@@ -321,7 +326,9 @@ defmodule Doppelgang.Turn do
     # that entered tapped anyway, or whose controller can't pay (119.4), stays or is tapped.
     # 707.9, 614.1c: "You may have this creature enter as a copy of ..." is chosen at the
     # same moment, for the same reason: nothing has seen it as itself yet.
+    s = State.repaint(s)
     copy = Enum.find(s.battlefield, &(&1.copy_choice != nil))
+    aura = Enum.find(s.battlefield, & &1.choose_host)
     colour = Enum.find(s.battlefield, &(&1.colour == nil and &1.card.choose_colour))
     type = Enum.find(s.battlefield, &(&1.chosen_type == nil and &1.card.choose_type))
     shock = Enum.find(s.battlefield, &(&1.pay_life_or_tap != nil))
@@ -330,8 +337,16 @@ defmodule Doppelgang.Turn do
       copy ->
         %{s | pending: {:enter_as_copy, copy.controller, copy.id, p}, priority: nil}
 
+      # 303.4f: what an Aura that wasn't cast enchants.
+      aura ->
+        %{s | pending: {:choose_host, aura.controller, aura.id, p}, priority: nil}
+
       colour ->
         %{s | pending: {:choose_colour, colour.controller, colour.id, p}, priority: nil}
+
+      type && type.card.choose_type == :basic_land ->
+        pending = {:choose_type, type.controller, type.id, :basic_land, p}
+        %{s | pending: pending, priority: nil}
 
       type ->
         %{s | pending: {:choose_type, type.controller, type.id, p}, priority: nil}
@@ -486,6 +501,10 @@ defmodule Doppelgang.Turn do
       else: State.set_attached(s, o.id, nil)
   end
 
+  # 303.4: an Aura on a card in a graveyard, while it's there and one the Aura can enchant.
+  defp attached_legally?(s, %{attached_to: {:card, _} = card} = o),
+    do: card in State.enchantable(s, o.card, o.controller)
+
   # An Aura on a player is attached as long as the player is in the game.
   defp attached_legally?(s, %{attached_to: {:player, p}} = o),
     do: :aura in o.card.subtypes and p in s.order and not State.player(s, p).lost
@@ -501,8 +520,11 @@ defmodule Doppelgang.Turn do
         Target.matches?(s, host, o.card.enchant, o.controller, o.id) and
           not Characteristics.protected_from?(s, host, o)
 
+      # 301.5c: an Equipment that's also a creature can't be attached to one (with reconfigure
+      # it isn't a creature while it is).
       true ->
-        Characteristics.creature?(s, host) and not Characteristics.protected_from?(s, host, o)
+        Characteristics.creature?(s, host) and not Characteristics.creature?(s, o) and
+          not Characteristics.protected_from?(s, host, o)
     end
   end
 
@@ -576,7 +598,7 @@ defmodule Doppelgang.Turn do
     toughness = Characteristics.toughness(s, o)
 
     toughness <= 0 or
-      ((o.damage >= toughness or (o.deathtouched and o.damage > 0)) and
+      ((o.damage >= toughness or o.deathtouched) and
          not Characteristics.has?(s, o, :indestructible))
   end
 
@@ -617,7 +639,7 @@ defmodule Doppelgang.Turn do
     losers =
       for p <- s.order,
           player = State.player(s, p),
-          player.life <= 0 or player.drew_from_empty or player.lost,
+          player.life <= 0 or player.drew_from_empty or player.lost or player.poison >= 10,
           not State.player_has?(s, p, :cant_lose),
           do: {p, loss(player)}
 
@@ -646,6 +668,8 @@ defmodule Doppelgang.Turn do
 
   defp loss(%{life: life}) when life <= 0, do: :life
   defp loss(%{drew_from_empty: true}), do: :drew_from_empty_library
+  # 704.5c.
+  defp loss(%{poison: n}) when n >= 10, do: :poison
   defp loss(_player), do: :effect
 
   defp lasting?(_s, %{until: {:next_turn, _}}), do: true

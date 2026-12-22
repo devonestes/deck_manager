@@ -106,6 +106,8 @@ defmodule Doppelgang.Object do
     token: false,
     ability: nil,
     flashback: false,
+    # A spell cast by a permission that says it's exiled instead of put into a graveyard.
+    exile_after: false,
     attached_to: nil,
     class_level: 1,
     modes: nil,
@@ -147,8 +149,17 @@ defmodule Doppelgang.Object do
     moved_from: nil,
     saddled: false,
     copy_choice: nil,
+    # 303.4f: an Aura that entered without being cast, whose controller has yet to choose what it
+    # enchants.
+    choose_host: false,
+    # What put it onto the battlefield: the spell, or the source of the ability, that did.
+    put_by: nil,
     paid: %{},
+    # 702.47: the ids of the cards spliced onto it as it was cast.
+    spliced: [],
     copy_until: nil,
+    # The card it was before a copy effect with a duration, which it is again when that ends.
+    copied_over: nil,
     merged: nil
   ]
 

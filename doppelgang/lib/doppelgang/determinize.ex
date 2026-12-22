@@ -137,6 +137,7 @@ defmodule Doppelgang.Determinize do
       drew_from_empty: public.drew_from_empty,
       lost: Map.get(public, :lost, false),
       energy: Map.get(public, :energy, 0),
+      poison: Map.get(public, :poison, 0),
       speed: Map.get(public, :speed),
       speed_turn: Map.get(public, :speed_turn),
       ring: Map.get(public, :ring, 0),

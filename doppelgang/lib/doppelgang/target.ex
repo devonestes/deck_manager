@@ -168,7 +168,21 @@ defmodule Doppelgang.Target do
   def candidates(game, {:card_in_your_graveyard, types, filters}, caster, casting, _card) do
     filters = resolved_filters(game, filters, source(game, casting))
 
-    for o <- game.players[caster].graveyard,
+    # "The top creature card of your graveyard": the first of those that fit.
+    {top, filters} = Enum.split_with(filters, &(&1 == :topmost))
+
+    cards =
+      for o <- game.players[caster].graveyard,
+          card_type?(o.card, types),
+          Enum.all?(filters, &card_holds?(game, o, &1)),
+          do: {:card, o.id}
+
+    if top == [], do: cards, else: Enum.take(cards, 1)
+  end
+
+  # 607.2a: the cards the source exiled that are still in exile.
+  def candidates(game, {:card_exiled_with_source, types, filters}, _caster, casting, _card) do
+    for o <- exiled_with(game, source(game, casting)),
         card_type?(o.card, types),
         Enum.all?(filters, &card_holds?(game, o, &1)),
         do: {:card, o.id}
@@ -340,7 +354,9 @@ defmodule Doppelgang.Target do
   defp protected?(game, o, card, caster),
     do:
       Characteristics.protected_from?(game, o, card) or
-        (o.controller != caster and Characteristics.hexproof_from?(game, o, card))
+        (o.controller != caster and
+           (Characteristics.hexproof_from?(game, o, card) or
+              Characteristics.has?(game, o, {:protection, :opponents})))
 
   defp card_of(_game, nil), do: nil
 
@@ -354,6 +370,17 @@ defmodule Doppelgang.Target do
   @doc "Whether a requirement is for an optional target (\"up to one target ...\")."
   def optional?({:up_to, _}), do: true
   def optional?(_requirement), do: false
+
+  @doc "607.2a: the cards in exile that the permanent `source` exiled (`State.exiled_by`)."
+  def exiled_with(game, source) do
+    case Map.get(game.exiled_by, source) do
+      %{cards: cards} ->
+        for {owner, id} <- cards, o <- game.players[owner].exile, o.id == id, do: o
+
+      nil ->
+        []
+    end
+  end
 
   # 110.4: a permanent card is an artifact, creature, enchantment, land (or planeswalker,
   # battle) card.
@@ -408,6 +435,13 @@ defmodule Doppelgang.Target do
   defp related?(game, :same_graveyard, {:card, a}, {:card, b}),
     do: graveyard_of(game, a) == graveyard_of(game, b)
 
+  # "Target artifact card in that player's graveyard": the controller of the first target's.
+  defp related?(game, :controllers_graveyard, {:permanent, a}, {:card, b}),
+    do: permanent_of(game, a).controller == graveyard_of(game, b)
+
+  # "Another target creature": not one already chosen for the spell or ability (115.3).
+  defp related?(_game, :different, first, other), do: first != other
+
   defp related?(_game, _relation, _first, _other), do: false
 
   defp permanent_of(game, id), do: Enum.find(game.battlefield, &(&1.id == id))
@@ -419,6 +453,8 @@ defmodule Doppelgang.Target do
   def card_holds?(card, {:max_mana_value, n}), do: Card.mana_value(card) <= n
   def card_holds?(card, {:min_mana_value, n}), do: Card.mana_value(card) >= n
   def card_holds?(card, {:mana_value, n}) when is_integer(n), do: Card.mana_value(card) == n
+  # 202.1a: exactly that mana cost.
+  def card_holds?(card, {:mana_costs, costs}), do: card.mana_cost in costs
   def card_holds?(card, {:types, types}), do: Enum.any?(types, &(&1 in card.types))
   def card_holds?(card, :permanent), do: Card.permanent?(card)
   def card_holds?(card, {:colours, colours}), do: Enum.any?(Card.colours(card), &(&1 in colours))
@@ -582,6 +618,13 @@ defmodule Doppelgang.Target do
   defp holds?(game, o, {:subtypes, subtypes}, _caster, _source),
     do: Enum.any?(Characteristics.subtypes(game, o), &(&1 in subtypes))
 
+  # Its controller's graveyard has a card of one of these types.
+  defp holds?(game, o, {:controller_has_in_graveyard, types}, _caster, _source),
+    do: Enum.any?(game.players[o.controller].graveyard, &card_type?(&1.card, types))
+
+  # 303.4: "enchant creature put onto the battlefield with ~": by the source.
+  defp holds?(_game, o, :put_by_source, _caster, source), do: o.put_by == source
+
   defp holds?(_game, o, :nontoken, _caster, _source), do: not o.token
   defp holds?(_game, o, :token, _caster, _source), do: o.token
 
@@ -604,6 +647,11 @@ defmodule Doppelgang.Target do
           if(than == :less, do: power < own, else: power > own)
     end
   end
+
+  defp holds?(game, o, {:power_toughness, p, t}, _caster, _source),
+    do:
+      Characteristics.creature?(game, o) and
+        Characteristics.power_toughness(game, o) == {p, t}
 
   defp holds?(game, o, :power_above_base, _caster, _source) do
     Characteristics.creature?(game, o) and

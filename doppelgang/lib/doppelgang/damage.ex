@@ -73,7 +73,7 @@ defmodule Doppelgang.Damage do
             s =
               s
               |> mark(source, target, amount, kind)
-              |> State.event({kind, source.card.name, target, amount})
+              |> State.event(damage_event(s, source, target, amount, kind))
               |> excess_event(source, target, excess)
               |> to_player(source, target, amount, kind)
 
@@ -252,8 +252,22 @@ defmodule Doppelgang.Damage do
   defp source_id(%{ability: %{source: id}}), do: id
   defp source_id(source), do: source.id
 
-  defp mark(s, _source, {:player, p}, amount, _kind),
-    do: Doppelgang.Events.apply(s, {:damage_life, p, amount})
+  # 702.90b: damage from a source with infect gives a player that many poison counters rather
+  # than making them lose life, so its event isn't life lost.
+  defp damage_event(s, source, {:player, _} = target, amount, kind) do
+    if Characteristics.has?(s, source, :infect),
+      do: {:infect_damage, source.card.name, target, amount, kind},
+      else: {kind, source.card.name, target, amount}
+  end
+
+  defp damage_event(_s, source, target, amount, kind),
+    do: {kind, source.card.name, target, amount}
+
+  defp mark(s, source, {:player, p}, amount, _kind) do
+    if Characteristics.has?(s, source, :infect),
+      do: State.update_player(s, p, &%{&1 | poison: &1.poison + amount}),
+      else: Doppelgang.Events.apply(s, {:damage_life, p, amount})
+  end
 
   # "Whenever this creature is dealt damage" sees `{:dealt_damage, ...}`, even if the
   # damage destroys it; "whenever a source an opponent controls deals damage to a
@@ -274,12 +288,29 @@ defmodule Doppelgang.Damage do
       end
 
     s =
-      if (planeswalker? or battle?) and not Characteristics.creature?(s, target),
-        do: s,
-        else:
+      cond do
+        (planeswalker? or battle?) and not Characteristics.creature?(s, target) ->
+          s
+
+        # 702.90c: from a source with infect, that many -1/-1 counters instead.
+        Characteristics.has?(s, source, :infect) ->
+          n = State.counters_put(s, target, :m1m1, amount, false, source.controller)
+
+          s
+          |> State.update_permanent(id, fn o ->
+            %{
+              o
+              | counters: Map.update(o.counters, :m1m1, n, &(&1 + n)),
+                deathtouched: o.deathtouched or deathtouch
+            }
+          end)
+          |> State.event({:counters, id, :m1m1, n, source.controller})
+
+        true ->
           State.update_permanent(s, id, fn o ->
             %{o | damage: o.damage + amount, deathtouched: o.deathtouched or deathtouch}
           end)
+      end
 
     s
     |> State.event({:dealt_damage, target.controller, target.card.name, id, amount, kind})
