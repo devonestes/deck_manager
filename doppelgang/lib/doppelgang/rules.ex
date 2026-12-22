@@ -99,6 +99,7 @@ defmodule Doppelgang.Rules do
         for(
           o <- s.battlefield,
           o.id != id and o.id not in seen,
+          not entered_together?(o, State.permanent(s, id)),
           Target.matches?(s, o, requirement, p, nil),
           do: {:copy, o.id}
         ) ++
@@ -115,7 +116,17 @@ defmodule Doppelgang.Rules do
   # 303.4f: anything it could enchant (nothing is targeted), or if there's nothing any more, none.
   def decision(%State{pending: {:choose_host, p, id, _}} = s) do
     hosts = for host <- State.enchantable(s, State.permanent(s, id).card, p), do: {:host, host}
-    hosts = Enum.reject(hosts, &(&1 == {:host, {:permanent, id}}))
+    aura = State.permanent(s, id)
+
+    hosts =
+      Enum.reject(hosts, fn
+        {:host, {:permanent, host}} ->
+          host == id or entered_together?(State.permanent(s, host), aura)
+
+        _ ->
+          false
+      end)
+
     options = if hosts == [], do: [:no_host], else: hosts
     %Decision{player: p, kind: :choose_host, options: options, context: %{permanent: id}}
   end
@@ -188,6 +199,10 @@ defmodule Doppelgang.Rules do
   end
 
   # "Any creature card in a graveyard".
+  # 707.6, 303.4f: a permanent entering at the same moment isn't there to choose yet.
+  defp entered_together?(a, b),
+    do: a.entered_moment != nil and a.entered_moment == b.entered_moment
+
   defp copyable_cards(s, requirement, p) when is_tuple(requirement) do
     if elem(requirement, 0) in [:card_in_a_graveyard, :card_in_your_graveyard],
       do: Target.candidates(s, requirement, p, nil),
