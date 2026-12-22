@@ -1318,12 +1318,19 @@ defmodule Doppelgang.State do
   defp entering_amount({:amount, {:times_paid, kind}}, object, _s, _p),
     do: if(object, do: Map.get(object.paid, kind, 0), else: 0)
 
-  defp entering_amount({:amount, {:graveyard_cards, types}}, _object, s, p),
-    do:
-      Enum.count(
-        player(s, p).graveyard,
-        &(types == :any or Enum.any?(types, fn t -> t in &1.card.types end))
-      )
+  # 614.12: counted just before it enters, so a card entering from that graveyard, and what
+  # enters from there with it, still count.
+  defp entering_amount({:amount, {:graveyard_cards, types}}, _object, s, p) do
+    entering =
+      for %{moved_from: :graveyard, owner: ^p} = o <- s.battlefield,
+          o.entered_moment == s.moment,
+          do: o
+
+    Enum.count(
+      entering ++ player(s, p).graveyard,
+      &(types == :any or Enum.any?(types, fn t -> t in &1.card.types end))
+    )
+  end
 
   defp entering_amount(n, _object, _s, _p), do: n
 
@@ -1428,10 +1435,18 @@ defmodule Doppelgang.State do
   A continuous effect on a permanent until end of turn (611.2a). Its
   timestamp (613.7) is on the same scale as object ids, which record when a
   permanent entered the battlefield: after everything there now, before
-  anything that enters later.
+  anything that enters later. An effect that would give it a keyword it can't have doesn't
+  give it (613.11), not even once it could.
   """
   def add_effect(s, id, changes) do
     effect = Map.merge(%{object: id, power: 0, toughness: 0, keywords: []}, changes)
+
+    effect =
+      with [_ | _] = keywords <- effect.keywords,
+           %Object{} = o <- permanent(s, id),
+           do: %{effect | keywords: keywords -- Characteristics.cant_have(s, o)},
+           else: (_ -> effect)
+
     %{s | effects: s.effects ++ [Map.put(effect, :timestamp, timestamp(s))]}
   end
 

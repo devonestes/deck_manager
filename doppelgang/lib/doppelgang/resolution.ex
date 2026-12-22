@@ -2417,8 +2417,9 @@ defmodule Doppelgang.Resolution do
   defp possible?(s, spell, _p, {:only_once, what}),
     do: {:done, spell.ability.source, what} not in s.activated
 
-  defp possible?(s, spell, p, {:sacrifice, :source}),
-    do: match?(%{controller: ^p}, spell.ability && State.permanent(s, spell.ability.source))
+  # 701.21a: only a permanent they control.
+  defp possible?(s, spell, p, {:sacrifice, which}) when which in [:source, :subject],
+    do: match?(%{controller: ^p}, State.permanent(s, Map.get(spell.ability || %{}, which)))
 
   defp possible?(s, spell, _p, {:remove_counters, kind, n, i}) when is_integer(n) do
     permanent =
@@ -6643,6 +6644,10 @@ defmodule Doppelgang.Resolution do
         enter_transformed(s, exiled, whose.(o))
     end
   end
+
+  # 701.28d: a card that has no other face (a creature that was a copy of one that does, or
+  # had its ability) can't enter transformed, and stays where it is.
+  defp enter_transformed(s, %{card: %{back: nil}}, _p), do: s
 
   defp enter_transformed(s, card, p) do
     s

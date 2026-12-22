@@ -205,13 +205,18 @@ defmodule Doppelgang.Characteristics do
 
       _ ->
         # "Can't have or gain trample": not even from an effect that would grant it later.
-        cant_have = Enum.flat_map(effects, &Map.get(&1, :cant_have, []))
+        cant_have = banned(effects)
         keywords = effects |> Enum.concat(counters) |> layer6(printed, :keywords) |> Enum.uniq()
         keywords -- cant_have
     end
   end
 
   def has?(game, %Object{} = object, keyword), do: keyword in keywords(game, object)
+
+  @doc "The keywords something says the object can't have or gain."
+  def cant_have(game, %Object{} = object), do: game |> effects_on(object) |> banned()
+
+  defp banned(effects), do: Enum.flat_map(effects, &Map.get(&1, :cant_have, []))
 
   @doc """
   Its triggered abilities (603): printed ones, unless it lost them, and
