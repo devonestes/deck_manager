@@ -245,6 +245,10 @@ defmodule Doppelgang.Combat do
         for({:cant_be_blocked_by, quality} <- attacking, do: quality),
         &Characteristics.has_quality?(game, blocker, &1)
       ) and
+      not Enum.any?(
+        for({:cant_block_quality, quality} <- blocking, do: quality),
+        &Characteristics.has_quality?(game, attacker, &1)
+      ) and
       Enum.all?(attacking, &evaded?(game, &1, blocker, blocking)) and
       not ring_evades?(game, attacker, blocker) and
       Enum.all?(blocking, &blocks?(&1, attacking))

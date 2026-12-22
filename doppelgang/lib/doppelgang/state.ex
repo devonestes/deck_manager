@@ -30,11 +30,16 @@ defmodule Doppelgang.State do
   `first_strikers` are the creatures in combat that had first strike or
   double strike as the first-strike combat damage step began (510.4).
   `monarch` is the player who is the monarch (724), if anyone is.
+  `resume` is `{spell_id, effects}` while a card is being cast as part of a resolving spell or
+  ability with more to do after it (`Doppelgang.Resolution.resume/1`).
   `extra_combats` is how many additional combat phases follow this one
   (500.8: "after this phase, there is an additional combat phase");
   `extra_turns` lists the players who will take an extra turn, the next one first (500.7);
   `normal_turn` is the player whose turn was last taken in the regular turn order.
   `extra_end_steps` how many more end steps follow this one (500.8).
+  `seen` is what an effect showed one player of a hidden zone, `%{player => [{owner,
+  zone, card_name}]}`, newest first (what a revealed hand held is in `events`).
+
   `exiled_by` links a permanent to the cards its abilities exiled (607.2a),
   `%{source_id => %{cards: [{owner, id}], until: until}}`, so "return the
   exiled card" finds them, and cards exiled "until this leaves the
@@ -80,7 +85,7 @@ defmodule Doppelgang.State do
   `Doppelgang.Triggers`).
   """
 
-  alias Doppelgang.{Card, Characteristics, Copy, Object, Player}
+  alias Doppelgang.{Card, Characteristics, Copy, Draws, Object, Player}
 
   defstruct players: %{},
             order: [],
@@ -110,6 +115,7 @@ defmodule Doppelgang.State do
             monarch: nil,
             paint: [],
             exiled_by: %{},
+            seen: %{},
             phased_out: [],
             extra_end_steps: 0,
             extra_turns: [],
@@ -118,6 +124,7 @@ defmodule Doppelgang.State do
             activated: [],
             exhausted: [],
             extra_combats: 0,
+            resume: nil,
             spending_on: nil,
             loop_resolutions: 0,
             loop_log: nil,
@@ -213,6 +220,10 @@ defmodule Doppelgang.State do
         do: (n -> n + 1)
   end
 
+  @doc "205.2a: how many card types there are among the cards in `players`' graveyards."
+  def graveyard_card_types(s, players),
+    do: players |> Enum.flat_map(&player(s, &1).graveyard) |> Card.types_among()
+
   @doc "119.3: the life `player` gained this turn."
   def life_gained(s, player),
     do: for({:gain_life, ^player, n} <- this_turn(s), reduce: 0, do: (total -> total + n))
@@ -238,6 +249,10 @@ defmodule Doppelgang.State do
     do:
       flag in player(s, p).has or
         Enum.any?(s.battlefield, &(&1.controller == p and flag in &1.card.player_has))
+
+  @doc "702.16j: whether player `p` has protection from everything (an effect's, for a while)."
+  def protected_player?(s, p),
+    do: Enum.any?(s.effects, &match?(%{player_protection: :everything, player: ^p}, &1))
 
   @doc "104.2a: whether `p` can't win, as a permanent an opponent controls says their opponents can't."
   def cant_win?(s, p),
@@ -422,12 +437,13 @@ defmodule Doppelgang.State do
     # battlefield.
     # 702.176a: so is an impended one, and one returned as another type (`Card.retyped/2`);
     # 718.4: a prototyped one is anywhere but the stack and the battlefield; 702.140b: a
-    # mutating creature spell, off the stack.
+    # mutating creature spell, off the stack; so is one cast for a cost that changes its text
+    # (612, cleave, overload).
     card =
       if ((object.card.bestowed or object.card.prototyped) and not resolves?) or
            object.card.impended or object.card.reconfigured or object.card.retyped or
-           object.card.halved or
-           object.card.mutating or object.spliced != [],
+           object.card.halved or object.card.mutating or object.spliced != [] or
+           is_map_key(object.card.text_changed, object.cast_with),
          do: object.card.name |> Card.get_any() |> in_zone.(),
          else: object.card
 
@@ -484,6 +500,7 @@ defmodule Doppelgang.State do
         colour: nil,
         chosen_type: nil,
         pay_life_or_tap: if(to == :battlefield, do: pay_life_or_tap(card)),
+        monstrous: false,
         put_by: nil,
         spliced: [],
         choose_host: false,
@@ -500,6 +517,7 @@ defmodule Doppelgang.State do
 
     s = put(%{s | next_id: s.next_id + 1}, p, to, object, position)
     s = graveyard_event(s, p, from, to, object)
+    s = if to == :library and not object.token, do: event(s, {:into_library, p}), else: s
 
     # "Whenever one or more cards are put into exile from your library and/or your graveyard."
     s =
@@ -804,12 +822,31 @@ defmodule Doppelgang.State do
   defp put(s, p, zone, object, :bottom),
     do: update_player(s, p, &Map.update!(&1, zone, fn cards -> cards ++ [object] end))
 
+  # 401.4, 401.7: "third from the top", or on the bottom of a library with fewer cards; its
+  # owner knows it if they knew the cards above it.
+  defp put(s, p, :library, object, {:from_top, n}) do
+    update_player(s, p, fn player ->
+      known = if n - 1 <= player.known_top, do: player.known_top + 1, else: player.known_top
+      library = List.insert_at(player.library, n - 1, object)
+      %{player | library: library, known_top: min(known, length(library))}
+    end)
+  end
+
   @doc """
   121.1: the top card of the library goes to the hand. 121.4: drawing from
   an empty library does nothing now, but the player loses at the next
-  state-based action check (704.5b).
+  state-based action check (704.5b). What permanents say happens instead of the
+  draw, or that it can't happen, is `Doppelgang.Draws`.
   """
   def draw(s, p) do
+    cond do
+      not Draws.allowed?(s, p) -> s
+      replaced = Draws.instead(s, p) -> Doppelgang.Resolution.instead(s, replaced)
+      true -> draw_card(s, p)
+    end
+  end
+
+  defp draw_card(s, p) do
     case player(s, p).library do
       [] ->
         s |> update_player(p, &%{&1 | drew_from_empty: true}) |> event({:draw_from_empty, p})
@@ -834,11 +871,20 @@ defmodule Doppelgang.State do
 
   @doc """
   702.52a: the cards in `p`'s graveyard with dredge N they may dredge instead of drawing:
-  only with at least N cards in their library.
+  only with at least N cards in their library, and only if they could draw (121.3).
   """
   def dredgeable(s, p) do
     library = length(player(s, p).library)
-    for o <- player(s, p).graveyard, o.card.dredge != nil, o.card.dredge <= library, do: o.id
+
+    case for(
+           o <- player(s, p).graveyard,
+           o.card.dredge != nil,
+           o.card.dredge <= library,
+           do: o.id
+         ) do
+      [] -> []
+      ids -> if Draws.allowed?(s, p), do: ids, else: []
+    end
   end
 
   @doc "702.52a: instead of drawing, `p` mills N cards and returns the card `id` to hand."
@@ -960,7 +1006,8 @@ defmodule Doppelgang.State do
             not Enum.any?(player(s, owner).exile, &(&1.id == id)) ->
               s
 
-            to == :hand ->
+            # 610.3a: "until" it leaves, it goes back to the zone it came from.
+            to == :hand or (until? and exiled_from?(s, owner, id, :hand)) ->
               {_, s} = move(s, owner, :exile, id, :hand)
               s
 
@@ -1017,6 +1064,30 @@ defmodule Doppelgang.State do
         cost: cost,
         by: by || o.controller
       )
+
+  @doc """
+  122.6: player `by` puts `n` `kind` counters on permanent `id` (after replacement effects),
+  the time kept for a keyword counter's ability (613.7). 714.2b: lore counters put on a Saga
+  trigger its chapters (`{:lore, id, from, to}`).
+  """
+  def add_counters(s, id, kind, n, by) do
+    now = timestamp(s)
+    n = counters_put(s, permanent(s, id), kind, n, false, by)
+    from = Map.get(permanent(s, id).counters, kind, 0)
+
+    s =
+      s
+      |> update_permanent(id, fn o ->
+        %{
+          o
+          | counters: Map.update(o.counters, kind, n, &(&1 + n)),
+            counters_at: Map.put(o.counters_at, kind, now)
+        }
+      end)
+      |> event({:counters, id, kind, n, by})
+
+    if kind == :lore and n > 0, do: event(s, {:lore, id, from, from + n}), else: s
+  end
 
   # "Enters with X +1/+1 counters": X as it was cast, or the mana spent to cast it (601.2h),
   # else 0 (107.3); converge, "a counter for each color of mana spent to cast it" (none if it
@@ -1093,6 +1164,9 @@ defmodule Doppelgang.State do
   @doc "How many colours of mana were spent to cast a spell, or the permanent it became."
   def colours_spent(%Object{spent: spent}),
     do: Enum.count(spent, fn {c, n} -> c in [:W, :U, :B, :R, :G] and n > 0 end)
+
+  defp exiled_from?(s, owner, id, zone),
+    do: Enum.any?(player(s, owner).exile, &(&1.id == id and &1.moved_from == zone))
 
   @doc """
   Records that `source` exiled `card` (owned by `owner`) until `until?` (true: until it leaves
@@ -1284,6 +1358,7 @@ defmodule Doppelgang.State do
     do: s.turn < turn or (s.turn == turn and s.step not in [:end, :cleanup])
 
   def open?(_s, :exiled), do: true
+  def open?(s, {:while, condition, p}), do: Doppelgang.Condition.holds?(s, condition, p)
 
   # "During any turn you put a lore counter on this Saga" (`{:lore, saga_id}`; 122.6, 714.3a:
   # as it entered with one, too).

@@ -80,6 +80,13 @@ defmodule Doppelgang.Characteristics do
     do: base(effects_on(game, o), cda(game, o, {card.power || 0, card.toughness || 0}))
 
   @doc """
+  The printed power and toughness of an object in any zone, a "*" as its
+  characteristic-defining ability sets it (208.2a, 604.3).
+  """
+  def printed_power_toughness(game, %Object{card: card} = o),
+    do: cda(game, o, {card.power || 0, card.toughness || 0})
+
+  @doc """
   Power and toughness (613.4): the printed values, or the last base values
   an effect set (7b), then +1/+1 and -1/-1 counters and the effects that
   modify them (7c).
@@ -103,15 +110,32 @@ defmodule Doppelgang.Characteristics do
   end
 
   # 613.4a: a characteristic-defining ability sets power (and toughness) first, in layer
-  # 7a. It counts permanents by printed type, so that this doesn't ask what statics make
-  # something (as `affects?/4`).
+  # 7a. It counts permanents by printed type (creatures as layer 4 makes them), so that this
+  # doesn't ask what statics make something (as `affects?/4`).
   defp cda(_game, %Object{card: %{cda: nil}}, printed), do: printed
 
-  defp cda(game, %Object{card: %{cda: {which, amount}}} = o, {power, toughness}) do
-    n = cda_amount(game, o, amount)
+  defp cda(game, %Object{card: %{cda: %{} = cda}} = o, {power, toughness}) do
+    amount = fn which, printed ->
+      case cda do
+        %{^which => amount} -> cda_amount(game, o, amount)
+        _ -> printed
+      end
+    end
 
-    {if(:power in which, do: n, else: power), if(:toughness in which, do: n, else: toughness)}
+    {amount.(:power, power), amount.(:toughness, toughness)}
   end
+
+  defp cda_amount(game, o, {:plus, n, amount}), do: n + cda_amount(game, o, amount)
+
+  defp cda_amount(game, o, {:card_types_among, :graveyard}),
+    do: Doppelgang.State.graveyard_card_types(game, [o.controller])
+
+  defp cda_amount(game, _o, {:card_types_among, :all_graveyards}),
+    do: Doppelgang.State.graveyard_card_types(game, game.order)
+
+  defp cda_amount(game, o, {:count, {:creature, [{:controller, :you}]}}),
+    do:
+      Enum.count(game.battlefield, &(&1.controller == o.controller and type_creature?(game, &1)))
 
   # 700.5: devotion, each coloured symbol (hybrid ones too) in the mana costs of permanents
   # its controller controls.
@@ -152,9 +176,12 @@ defmodule Doppelgang.Characteristics do
   """
   def keywords(game, %Object{card: card} = o) do
     effects = effects_on(game, o)
-    # 702.84a: an unearthed permanent has haste; 702.152a: so does a blitzed one.
+    # 702.84a: an unearthed permanent has haste; 702.152a, 702.109a: so does a blitzed or
+    # dashed one.
     printed =
-      if o.unearthed or o.cast_with == :blitz, do: [:haste | card.keywords], else: card.keywords
+      if o.unearthed or o.cast_with in [:blitz, :dash],
+        do: [:haste | card.keywords],
+        else: card.keywords
 
     # 122.1b: a keyword counter gives the permanent that keyword, from when it was put on
     # (as it entered, or `counters_at`).
@@ -437,6 +464,7 @@ defmodule Doppelgang.Characteristics do
     subtypes = subtypes_of(game, source)
 
     Enum.any?(qualities, fn
+      {:not, {:subtype, subtype}} -> subtype not in subtypes
       {:subtype, subtype} -> subtype in subtypes
       quality -> quality?(quality, colours, types)
     end)
@@ -469,6 +497,7 @@ defmodule Doppelgang.Characteristics do
   defp quality?({:colour, colour}, colours, _types), do: colour in colours
   defp quality?(:artifacts, _colours, types), do: :artifact in types
   defp quality?(:monocolored, colours, _types), do: length(colours) == 1
+  defp quality?(:colourless, colours, _types), do: colours == []
   # 702.16a: "protection from spells that are one or more colors": `protected_from?/3` and
   # `Doppelgang.Target` know whether the source is a spell.
   defp quality?(:coloured_spells, _colours, _types), do: false
@@ -832,7 +861,7 @@ defmodule Doppelgang.Characteristics do
     own =
       for static <- card.statics,
           static.affects == :self,
-          :creature in Map.get(static, :add_types, []),
+          makes_creature?(static),
           static.condition != :creature,
           Condition.holds?(game, static.condition, a.controller, a),
           do: a.id
@@ -858,8 +887,35 @@ defmodule Doppelgang.Characteristics do
   # ask which creatures this one affects.
   defp creature_filter?(_game, _a, {:with, keyword}, o), do: keyword in o.card.keywords
 
-  defp creature_filter?(_game, _a, {:subtypes, subtypes}, o),
-    do: Enum.any?(subtypes, &(&1 in o.card.subtypes))
+  defp creature_filter?(game, _a, {:subtypes, subtypes}, o),
+    do: Enum.any?(subtypes, &(&1 in type_subtypes(game, o)))
+
+  # 613.8: its subtypes as layer 4 makes them ("Ninjas you control get +1/+1", and it's a Ninja
+  # during your turn), asking only what can change them: resolved effects, what's attached to it
+  # and its own static abilities, never others' (as `type_creature?/2`).
+  defp type_subtypes(%{effects: [], layered: false}, o), do: o.card.subtypes
+
+  defp type_subtypes(game, %{card: card} = o) do
+    changes? = &(Map.has_key?(&1, :set_subtypes) or Map.has_key?(&1, :add_subtypes))
+
+    resolved = for e <- game.effects, e.object == o.id, changes?.(e), do: e
+
+    attached =
+      for %{card: %{static: %{} = static}} = a <- static_sources(game),
+          a.attached_to == o.id and changes?.(static),
+          do: static
+
+    own =
+      for static <- card.statics,
+          static.affects == :self and changes?.(static),
+          Condition.holds?(game, static.condition, o.controller, o),
+          do: static
+
+    Enum.reduce(own ++ attached ++ resolved, card.subtypes, fn
+      %{set_subtypes: set}, _ -> set
+      %{add_subtypes: add}, subtypes -> subtypes ++ add
+    end)
+  end
 
   defp filter?(_game, nil, _o), do: true
   defp filter?(_game, {:counter, :any}, o), do: map_size(o.counters) > 0

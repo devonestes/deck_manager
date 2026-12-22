@@ -8,6 +8,7 @@ defmodule Doppelgang.Oracle.Quantity do
 
       quantity := N "plus" quantity | "twice" quantity
                 | "the amount of excess damage dealt to that creature this way"
+                | "half" quantity ", rounded" ("up" | "down")
                 | "your life total" | "the amount of life you gained this turn"
                 | "the total power of" object | "the greatest power among" object
                 | "your devotion to" colour
@@ -18,6 +19,7 @@ defmodule Doppelgang.Oracle.Quantity do
                 | "the number of" count
       each     := "for each" count
       count    := [counter] counter(s) "on ~"
+                | "card" ("type" | "types") "among cards in" ("your graveyard" | "all graveyards")
                 | "opponents you attacked this turn" | "opponent(s) who lost life this turn"
                 | ("color" | "colors") "of mana spent to cast" ("it" | "~")
                 | "time its squad cost was paid"
@@ -47,6 +49,11 @@ defmodule Doppelgang.Oracle.Quantity do
     * `{:graveyard_cards, types | :any}`, `{:hand_cards, :any}`: cards of
       those types in that zone of yours; `{:all_graveyard_cards, types}` in
       every player's graveyard
+    * `{:half, :up | :down, q}`: half of an amount, rounded (107.1a); `:library_cards`: the
+      cards in your library
+    * `{:card_types_among, :graveyard | :all_graveyards}`: how many card types (205.2a)
+      there are among the cards in your graveyard, or in every player's; `:discarded_this_way`,
+      among the cards you discarded as the spell or ability resolved
     * `{:count, requirement}`: permanents on the battlefield that meet a
       `Doppelgang.Target` requirement
     * `:excess_damage`: the damage in excess of lethal the spell or ability just dealt
@@ -65,7 +72,9 @@ defmodule Doppelgang.Oracle.Quantity do
       type with it
     * `{:greatest_power, requirement}`: the greatest power among the permanents you control
       that meet a `Doppelgang.Target` requirement (0 for none)
-    * `:cost_sacrificed_power`: the power the creature sacrificed to cast the spell had
+    * `:cost_sacrificed_power`: the power the creature sacrificed to cast the spell had;
+      `:cost_sacrificed_mana_value`: the mana value of the permanent sacrificed as a cost
+    * `:experience`: the experience counters you have
     * `{:happened_count, events}`: how many times one of these events (`when:` terms of
       `Doppelgang.Triggers`) happened this turn
     * `:attacked_with`: creatures you attacked with this turn
@@ -101,6 +110,20 @@ defmodule Doppelgang.Oracle.Quantity do
     with {:ok, q, rest} <- parse(rest), do: {:ok, {:times, 2, q}, rest}
   end
 
+  # 107.1a: "half X, rounded down", "half the number of cards in your library, rounded up".
+  def parse([{:word, "half"} | rest]) do
+    with {:ok, q, [:comma, {:word, "rounded"}, {:word, way} | rest]} when way in ["up", "down"] <-
+           parse(rest),
+         do: {:ok, {:half, if(way == "up", do: :up, else: :down), q}, rest},
+         else: (_ -> :error)
+  end
+
+  # "Your life": the same amount as your life total ("lose half your life").
+  def parse([{:word, "your"}, {:word, "life"}, :comma | rest]),
+    do: {:ok, :life_total, [:comma | rest]}
+
+  def parse([{:number, :x}, :comma | rest]), do: {:ok, :x, [:comma | rest]}
+
   # "The total mana value of those cards": the cards just milled.
   def parse([
         {:word, "the"},
@@ -129,6 +152,17 @@ defmodule Doppelgang.Oracle.Quantity do
 
   def parse([{:word, "that"}, {:word, "creature's"}, {:word, "power"} | rest]),
     do: {:ok, :sacrificed_power, rest}
+
+  # What was sacrificed as a cost of the spell or ability.
+  def parse([
+        {:word, "the"},
+        {:word, "sacrificed"},
+        {:word, whose},
+        {:word, "mana"},
+        {:word, "value"} | rest
+      ])
+      when whose in ["permanent's", "creature's", "artifact's"],
+      do: {:ok, :cost_sacrificed_mana_value, rest}
 
   # The creature sacrificed as an additional cost to cast the spell.
   def parse([
@@ -303,6 +337,36 @@ defmodule Doppelgang.Oracle.Quantity do
       ]),
       do: {:ok, :returned_this_way, rest}
 
+  # 205.2a: "card types among cards in your graveyard", "card type among cards in all
+  # graveyards".
+  def count([
+        {:noun, :card},
+        {:word, type},
+        {:word, "among"},
+        {:plural, {:noun, :card}},
+        {:word, "in"},
+        {:word, whose},
+        {:word, graveyard} | rest
+      ])
+      when type in ["type", "types"] and
+             {whose, graveyard} in [{"your", "graveyard"}, {"all", "graveyards"}] do
+    zone = if whose == "your", do: :graveyard, else: :all_graveyards
+    {:ok, {:card_types_among, zone}, rest}
+  end
+
+  # "Card type among cards discarded this way".
+  def count([
+        {:noun, :card},
+        {:word, type},
+        {:word, "among"},
+        {:plural, {:noun, :card}},
+        {:word, "discarded"},
+        {:word, "this"},
+        {:word, "way"} | rest
+      ])
+      when type in ["type", "types"],
+      do: {:ok, {:card_types_among, :discarded_this_way}, rest}
+
   # 702.157a: "for each time its squad cost was paid".
   def count([
         {:word, "time"},
@@ -342,6 +406,27 @@ defmodule Doppelgang.Oracle.Quantity do
          else: (_ -> :error)
   end
 
+  # "The number of creatures exiled this way": by the spell or ability itself.
+  def count([
+        {:plural, {:type, :creature}},
+        {:word, "exiled"},
+        {:word, "this"},
+        {:word, "way"} | rest
+      ]) do
+    {:ok, events} = Trigger.read("a creature is exiled from the battlefield")
+    {:ok, {:this_way, events}, rest}
+  end
+
+  # 122.1: "experience counter you have".
+  def count([
+        {:word, "experience"},
+        {:word, counter},
+        {:word, "you"},
+        {:word, "have"} | rest
+      ])
+      when counter in ["counter", "counters"],
+      do: {:ok, :experience, rest}
+
   # "The number of creatures that died this turn": how many times the event happened.
   def count([
         {:plural, {:type, :creature}},
@@ -377,6 +462,21 @@ defmodule Doppelgang.Oracle.Quantity do
       when card in [{:noun, :card}, {:plural, {:noun, :card}}] do
     with {:ok, events, false, 1} <-
            Trigger.happened([{:word, "you"}, {:word, verb}, {:word, "a"}, {:noun, :card}]),
+         do: {:ok, {:this_way, events}, rest},
+         else: (_ -> :error)
+  end
+
+  # "Nonland card discarded this way".
+  def count([kind, card, {:word, verb}, {:word, "this"}, {:word, "way"} | rest])
+      when card in [{:noun, :card}, {:plural, {:noun, :card}}] and elem(kind, 0) in [:type, :non] do
+    with {:ok, events, false, 1} <-
+           Trigger.happened([
+             {:word, "you"},
+             {:word, verb},
+             {:word, "a"},
+             kind,
+             {:noun, :card}
+           ]),
          do: {:ok, {:this_way, events}, rest},
          else: (_ -> :error)
   end
@@ -444,11 +544,13 @@ defmodule Doppelgang.Oracle.Quantity do
   end
 
   defp counted(object, [{:word, "in"}, {:word, "your"}, {:word, zone} | rest])
-       when zone in ["graveyard", "hand"] do
+       when zone in ["graveyard", "hand", "library"] do
     with true <- object.adjectives == [] and object.qualifiers == [] and not object.other,
          {:ok, types} <- card_types(object.nouns) do
       cond do
         zone == "graveyard" -> {:ok, {:graveyard_cards, types}, rest}
+        zone == "library" and types == :any -> {:ok, :library_cards, rest}
+        zone == "library" -> :error
         types == :any -> {:ok, {:hand_cards, :any}, rest}
         true -> :error
       end

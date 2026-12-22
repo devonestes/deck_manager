@@ -68,7 +68,9 @@ defmodule Doppelgang.Turn do
   # "block it if able" (702.39a) was for this combat only.
   defp end_combat(s) do
     s = Combat.remove_from_combat(s)
-    %{s | effects: Enum.reject(s.effects, &Map.has_key?(&1, :must_block))}
+    # "Attacks that player this combat if able" ends with it.
+    over? = &(Map.has_key?(&1, :must_block) or Map.get(&1, :until) == :end_of_combat)
+    %{s | effects: Enum.reject(s.effects, over?)}
   end
 
   @doc """
@@ -193,12 +195,8 @@ defmodule Doppelgang.Turn do
       s.turn == 1 ->
         give_priority(s, s.active)
 
-      # 702.52a: a card with dredge may replace the draw.
-      (ids = State.dredgeable(s, s.active)) != [] ->
-        %{s | pending: {:dredge, s.active, ids, s.active}, priority: nil}
-
       true ->
-        s |> State.draw(s.active) |> give_priority(s.active)
+        draw_step(s, s.active, Doppelgang.Draws.number(s, s.active, 1))
     end
   end
 
@@ -233,6 +231,19 @@ defmodule Doppelgang.Turn do
   end
 
   defp start(s, _step), do: give_priority(s, s.active)
+
+  @doc """
+  504.1: `p` draws `n` more cards for the draw step (one, unless something says more), and
+  then receives priority. 702.52a: a card with dredge may replace each draw.
+  """
+  def draw_step(s, p, n) when n <= 0, do: give_priority(s, p)
+
+  def draw_step(s, p, n) do
+    case State.dredgeable(s, p) do
+      [] -> s |> State.draw(p) |> draw_step(p, n - 1)
+      ids -> %{s | pending: {:dredge, p, ids, n}, priority: nil}
+    end
+  end
 
   # 502.3: an effect may stop it untapping during the untap step.
   defp untap(%{skip_untap: true} = object), do: %{object | skip_untap: false}
@@ -507,7 +518,9 @@ defmodule Doppelgang.Turn do
 
   # An Aura on a player is attached as long as the player is in the game.
   defp attached_legally?(s, %{attached_to: {:player, p}} = o),
-    do: :aura in o.card.subtypes and p in s.order and not State.player(s, p).lost
+    do:
+      :aura in o.card.subtypes and p in s.order and not State.player(s, p).lost and
+        not State.protected_player?(s, p)
 
   defp attached_legally?(s, o) do
     host = o.attached_to && State.permanent(s, o.attached_to)
@@ -635,7 +648,21 @@ defmodule Doppelgang.Turn do
 
   # 704.5a: a player with 0 or less life loses. 704.5b: a player who drew from an empty
   # library since the last check loses. 104.4a: if all players lose at once, it's a draw.
+  # 104.2b: an effect said a player wins the game.
   defp check_players(s) do
+    case Enum.find(s.order, &State.player(s, &1).won) do
+      nil -> check_losers(s)
+      winner -> won(s, winner)
+    end
+  end
+
+  defp won(s, winner) do
+    losers = for p <- s.order, p != winner, do: {p, :effect}
+    s = Enum.reduce(losers, s, fn {p, reason}, s -> State.event(s, {:loses, p, reason}) end)
+    %{s | priority: nil, result: %{winner: winner, losers: Map.new(losers), turn: s.turn}}
+  end
+
+  defp check_losers(s) do
     losers =
       for p <- s.order,
           player = State.player(s, p),

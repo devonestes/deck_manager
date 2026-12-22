@@ -67,7 +67,13 @@ defmodule Doppelgang.Condition do
       `:token`, `:on_battlefield`, or `:attacked` (it attacked this turn)
     * `{:exiled_card_types_at_least, n}`: n or more card types among the cards exiled with the
       object
-    * `{:not, condition}`, `{:any_of, conditions}` (one of them holds)
+    * `{:hand_between, n, m}`: they have n to m cards in hand (`m` may be `:infinity`);
+      `{:library_between, whose, n, m}`: there are in their library (`:you`), or in some
+      player's (`:any`)
+    * `{:amount_at_least, a, b}`: one amount is another or more, for the effects of a spell or
+      ability resolving (`Doppelgang.Resolution`)
+    * `{:not, condition}`, `{:any_of, conditions}` (one of them holds), `{:all_of,
+      conditions}` (all of them do)
 
   What happened "this turn" is read from the game's events since the turn
   began.
@@ -84,16 +90,15 @@ defmodule Doppelgang.Condition do
   def holds?(game, {:any_of, cs}, player, object),
     do: Enum.any?(cs, &holds?(game, &1, player, object))
 
+  def holds?(game, {:all_of, cs}, player, object),
+    do: Enum.all?(cs, &holds?(game, &1, player, object))
+
   def holds?(game, {:lands_at_least, n}, player, _object),
     do: Enum.count(game.battlefield, &(&1.controller == player and Card.land?(&1.card))) >= n
 
   # Delirium: card types (205.2a) among the cards, not the number of cards.
   def holds?(game, {:graveyard_card_types_at_least, n}, player, _object),
-    do:
-      game.players[player].graveyard
-      |> Enum.flat_map(& &1.card.types)
-      |> Enum.uniq()
-      |> length() >= n
+    do: Card.types_among(game.players[player].graveyard) >= n
 
   # Card types among the cards the object exiled (607.2a).
   def holds?(game, {:exiled_card_types_at_least, n}, _player, object) do
@@ -133,6 +138,15 @@ defmodule Doppelgang.Condition do
       &(types == :any or Enum.any?(types, fn t -> t in &1.card.types end))
     ) >= n
   end
+
+  def holds?(game, {:hand_between, n, m}, player, _object),
+    do: between?(cards(game.players[player].hand), n, m)
+
+  def holds?(game, {:library_between, :you, n, m}, player, _object),
+    do: between?(cards(game.players[player].library), n, m)
+
+  def holds?(game, {:library_between, :any, n, m}, _player, _object),
+    do: Enum.any?(game.order, &between?(cards(game.players[&1].library), n, m))
 
   def holds?(game, :your_turn, player, _object), do: game.active == player
   def holds?(game, :monarch, player, _object), do: game.monarch == player
@@ -408,6 +422,12 @@ defmodule Doppelgang.Condition do
 
     game.active == player and step in [:main1, :main2]
   end
+
+  # A player's view (`Doppelgang.View`) has only how many cards there are in a zone it can't see.
+  defp cards(n) when is_integer(n), do: n
+  defp cards(zone), do: length(zone)
+
+  defp between?(count, n, m), do: count >= n and (m == :infinity or count <= m)
 
   # The life an opponent of `player` lost in an event, as `[{opponent, amount}]`.
   defp life_lost(event, player) do
