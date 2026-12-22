@@ -10,7 +10,6 @@ defmodule Doppelgang.CardAuditO1EnchantmentsTest do
     do: for({:activate, ^id, i} <- options(s), do: i)
 
   defp exile(s, p), do: for(o <- State.player(s, p).exile, do: o.card.name)
-  defp declared(s, ids), do: ids |> Enum.reduce(s, &act!(&2, {:attack, &1})) |> act!(:done)
   defp tapped?(s, id), do: State.permanent(s, id).tapped
 
   test "Assault Formation: damage by toughness, defenders attack, +0/+1; power stays power" do

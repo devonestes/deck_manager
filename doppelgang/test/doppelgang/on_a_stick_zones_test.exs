@@ -518,10 +518,12 @@ defmodule Doppelgang.OnAStickZonesTest do
       {gearhulk, s} = give(s, first, "Cataclysmic Gearhulk")
       s = s |> lands(first, "Plains", 5) |> main(first) |> cast(gearhulk) |> resolve()
       s = resolve(s)
-      # First: an artifact (the Gearhulk, the only one), then a creature (the Bears).
+      # First: an artifact (the Gearhulk, the only one), then a creature (the Bears, or the
+      # Gearhulk for both).
       assert %{kind: :keep, player: ^first, options: [{:keep, hulk}]} = decision(s)
       s = act!(s, {:keep, hulk})
-      assert %{kind: :keep, options: [{:keep, ^bears}]} = decision(s)
+      assert %{kind: :keep, options: options} = decision(s)
+      assert Enum.sort(options) == Enum.sort([{:keep, bears}, {:keep, hulk}])
       s = act!(s, {:keep, bears})
       assert %{kind: :keep, player: ^second, options: options} = decision(s)
       assert Enum.sort(options) == Enum.sort([{:keep, a}, {:keep, b}])

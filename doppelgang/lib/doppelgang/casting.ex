@@ -1750,6 +1750,7 @@ defmodule Doppelgang.Casting do
   defp announcement(s, p, %{ability: %{}} = ability, {mana, {:choices, choices}}, :x) do
     %{source: source, costs: costs, x_colour: colour} = ability.ability
     least = Map.get(ability.ability, :x_min, 0)
+    s = Mana.spending(s, ability)
     except = if Enum.any?(costs, &(&1 in [:tap, :sacrifice, :return_self])), do: source
     paying = less_life(s, p, costs)
     choices = Enum.frequencies(choices)
@@ -2980,6 +2981,8 @@ defmodule Doppelgang.Casting do
   defp payable_targets(options, s, p, id, cost) do
     case spell(s, id) do
       %{target_reduced: false, ability: nil, card: %{cost_reductions: [_ | _]} = card} = spell ->
+        s = Mana.spending(s, spell)
+
         Enum.filter(options, fn
           {:target, t} ->
             n = target_reduction(s, p, card, spell.targets ++ [t])

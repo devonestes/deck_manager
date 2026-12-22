@@ -76,6 +76,7 @@ defmodule Doppelgang.Activation do
     # ability of its own can't help pay.
     except = if Enum.any?(ability.cost, &(&1 in [:tap, :sacrifice, :return_self])), do: o.id
     cost = effective_cost(s, p, o, ability)
+    s = paying(s, p, o, cost)
 
     (not Map.get(ability, :sorcery, false) or Casting.sorcery_speed?(s, p) or
        instant_equip?(s, p, ability) or instant_loyalty?(s, p, o, ability)) and
@@ -96,6 +97,20 @@ defmodule Doppelgang.Activation do
         &(Target.optional?(&1) or Casting.candidates(s, &1, p, {:source, o.id}, o.card) != [])
       ) and
       Target.relatable?(s, ability.targets, p, {:source, o.id}, o.card)
+  end
+
+  # 106.6: mana that may be spent only on abilities of such a source counts towards its cost.
+  defp paying(s, p, o, cost) do
+    if Enum.any?(cost, &match?({:mana, _}, &1)),
+      do:
+        Mana.spending(s, %Object{
+          id: nil,
+          card: o.card,
+          owner: p,
+          controller: p,
+          ability: %{source: o.id}
+        }),
+      else: s
   end
 
   # A permanent of the player's gives a card ability to activate its equip abilities when
