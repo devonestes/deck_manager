@@ -673,11 +673,12 @@ defmodule Doppelgang.Target do
   def requirement(%{ability: %{targets: targets}}, index), do: Enum.at(targets, index)
 
   # 702.33d: the targets of a kicked spell, if they're not the printed ones.
-  def requirement(
-        %{ability: nil, kicked: true, card: %{spell: %{kicked_targets: [{:any_number_of, r}]}}},
-        _index
-      ),
-      do: r
+  def requirement(%{ability: nil, kicked: true, card: %{spell: %{kicked_targets: kicked}}}, i) do
+    case kicked do
+      [{:any_number_of, r}] -> r
+      targets -> Enum.at(targets, i)
+    end
+  end
 
   # "X target creature cards", "any number of target permanents", damage divided among any
   # number of targets: every target has the one requirement.

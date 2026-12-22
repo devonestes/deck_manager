@@ -2115,13 +2115,14 @@ defmodule Doppelgang.Oracle do
         {add(card, :triggers, [trigger(on("~ attacks"), [], [sacrifice])]), spell_text, tokens}
 
       # 702.122a: crew N, "tap any number of untapped creatures you control with total power
-      # N or more: this Vehicle becomes an artifact creature until end of turn".
+      # N or more: this Vehicle becomes an artifact creature until end of turn" (keeping its
+      # other types, 205.1b).
       match = Regex.run(~r/^Crew (\d+)$/, line) ->
         crew = %{
           kind: :activated,
           cost: [{:crew, String.to_integer(Enum.at(match, 1))}],
           targets: [],
-          effects: [{:become, %{set_types: [:artifact, :creature]}, :source}]
+          effects: [{:become, %{add_types: [:artifact, :creature]}, :source}]
         }
 
         {add(card, :abilities, [crew]), spell_text, tokens}

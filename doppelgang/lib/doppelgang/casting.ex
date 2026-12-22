@@ -564,8 +564,10 @@ defmodule Doppelgang.Casting do
           if x?,
             do: x_values(s, p, card, nil, mana, :any) != [],
             else:
-              enough_targets?(s, p, Card.targets(card), nil, card) and
-                affordable?(after_life, p, card, mana)
+              (enough_targets?(s, p, Card.targets(card), nil, card) and
+                 affordable?(after_life, p, card, mana)) or
+                (kicked_targets?(s, p, card, nil) and
+                   affordable?(after_life, p, card, mana ++ with_x(card.kicker, card.x_min)))
 
         choices ->
           Enum.any?(modes(s, p, card, nil, choices), fn chosen ->
@@ -722,7 +724,9 @@ defmodule Doppelgang.Casting do
   """
   def x_values(s, p, card, id, mana, how \\ :all) do
     pool = s |> State.player(p) |> Map.fetch!(:mana) |> Map.values() |> Enum.sum()
-    most = min(pool + length(Mana.units(s, p)) + length(State.player(s, p).graveyard), 20)
+    # Mana to be spent only on such a spell counts too (106.6).
+    paying = Mana.spending(s, %Object{id: nil, card: card, owner: p, controller: p})
+    most = min(pool + Mana.most(Mana.units(paying, p)) + length(State.player(s, p).graveyard), 20)
 
     most =
       cond do
@@ -903,6 +907,12 @@ defmodule Doppelgang.Casting do
   defp enough_targets?(s, p, requirements, id, card) do
     enough?(s, p, requirements, id, card) and Target.relatable?(s, requirements, p, id, card)
   end
+
+  # 702.33d: whether the targets a kicked spell has instead of its own could be chosen.
+  defp kicked_targets?(s, p, %{spell: %{kicked_targets: targets}} = card, id),
+    do: enough_targets?(s, p, targets, id, card)
+
+  defp kicked_targets?(_s, _p, _card, _id), do: false
 
   defp enough?(s, p, requirements, id, card) do
     requirements
@@ -1354,7 +1364,15 @@ defmodule Doppelgang.Casting do
   defp unwrap({:up_to, requirement}), do: requirement
   defp unwrap(requirement), do: requirement
 
-  defp announcement(_s, _p, _spell, _costs, :kicker), do: {:kicker, [:kick, :no_kick]}
+  # 601.2c: not kicked only if the spell has targets that way too.
+  defp announcement(s, p, spell, _costs, :kicker) do
+    card = spell.card
+
+    if kicked_targets?(s, p, card, spell.id) and
+         not enough_targets?(s, p, Card.targets(card), spell.id, card),
+       do: {:kicker, [:kick]},
+       else: {:kicker, [:kick, :no_kick]}
+  end
 
   # 601.2b: the alternatives (of `additional_either`) whose costs could be paid on top.
   defp announcement(s, p, spell, {mana, costs}, :additional_either) do
@@ -1457,7 +1475,20 @@ defmodule Doppelgang.Casting do
     colour = ability.ability.x_colour
     least = Map.get(ability.ability, :x_min, 0)
     most = Enum.find(20..least//-1, least, &Mana.affordable?(s, p, with_x(mana, &1, colour)))
-    {:choose_x, for(n <- most..least//-1, do: {:x, n})}
+
+    # Those with as many targets as they ask for ("Untap X target lands").
+    values =
+      for n <- most..least//-1,
+          enough_targets?(
+            s,
+            p,
+            x_targets(ability.ability.targets, n),
+            {:source, ability.ability.source},
+            ability.card
+          ),
+          do: {:x, n}
+
+    {:choose_x, if(values == [], do: [{:x, least}], else: values)}
   end
 
   defp announcement(s, p, spell, {mana, _}, :x) do
@@ -1772,7 +1803,7 @@ defmodule Doppelgang.Casting do
   # Whether `cost` can still be paid once `taken` are used up and `more` others of `others`
   # are too, the ones that make no mana first.
   defp payable_after?(s, p, cost, taken, others, more) do
-    makers = for {id, _} <- Mana.units(s, p), into: MapSet.new(), do: id
+    makers = for unit <- Mana.units(s, p), into: MapSet.new(), do: elem(unit, 0)
     rest = others |> Enum.sort_by(&MapSet.member?(makers, &1)) |> Enum.take(more)
     length(rest) == more and Mana.affordable?(s, p, cost, taken ++ rest)
   end
@@ -1917,8 +1948,8 @@ defmodule Doppelgang.Casting do
     %{s | stack: [copy | s.stack], next_id: s.next_id + 1}
     |> State.update_permanent(id, &%{&1 | prepared: false})
     |> State.event({:cast_with, p, copy.card.name, :prepared})
-    |> announce(p, copy.id, reduced(s, p, copy.card, costs(copy.card, :normal)), steps(copy.card))
     |> State.event({:cast, p, copy.card.name, copy.id})
+    |> announce(p, copy.id, reduced(s, p, copy.card, costs(copy.card, :normal)), steps(copy.card))
   end
 
   defp start(s, p, id, :permitted) do
@@ -2057,14 +2088,16 @@ defmodule Doppelgang.Casting do
         do: s,
         else: State.event(s, {:cast_with, p, spell.card.name, cast_with})
 
+    # The event first: with nothing to choose or pay, the announcing completes the casting,
+    # and what triggers on it goes on the stack.
     s
+    |> State.event({:cast, p, spell.card.name, spell.id})
     |> announce(
       p,
       spell.id,
       total_cost(s, p, %{spell | pay: object.pay}, method, zone),
       steps(spell.card)
     )
-    |> State.event({:cast, p, spell.card.name, spell.id})
   end
 
   # 601.2b: the announcements this card could need, in order.
@@ -2095,7 +2128,19 @@ defmodule Doppelgang.Casting do
     do: %{s | pending: {:announcing, p, id, {mana, {:choices, choices}}, [:x]}}
 
   defp announce(s, p, id, {mana, {:choices, choices}}, []) do
-    continue(s, p, id, spell(s, id).ability.targets ++ choices, mana)
+    %{ability: ability, x: x} = spell(s, id)
+
+    # With X known, the ability has as many targets as it says, each with a requirement of its
+    # own (`Target.requirement/2`).
+    targets =
+      Enum.flat_map(ability.targets, fn
+        {:x_times, r} -> List.duplicate(r, x || 0)
+        r -> [Target.with_x(r, x || 0)]
+      end)
+
+    s
+    |> State.update_spell(id, &%{&1 | ability: %{ability | targets: targets}})
+    |> continue(p, id, divided_targets(targets) ++ choices, mana)
   end
 
   defp announce(s, p, id, {mana, costs}, []) do
@@ -2133,7 +2178,9 @@ defmodule Doppelgang.Casting do
     offer? =
       case step do
         :kicker ->
-          afford.(with_x(card.kicker, card.x_min))
+          afford.(with_x(card.kicker, card.x_min)) and
+            (not is_map_key(card.spell || %{}, :kicked_targets) or
+               kicked_targets?(s, p, card, id))
 
         :buyback ->
           afford.(card.buyback)
