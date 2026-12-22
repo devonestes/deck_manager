@@ -32,6 +32,7 @@ defmodule Doppelgang.Target do
       110.4)
     * `{:other, requirement}`: "another target", "up to two other targets": a
       target other than those already chosen (115.3)
+    * `{:not_source, requirement}`: "any other target", one that isn't the ability's source
     * `{:related, relation, index, requirement}`: a target related to the `index`th target:
       `:other_controller` ("controlled by different players"), `:attached` ("attached
       to that creature") or `:same_graveyard` ("from a single graveyard"), at casting
@@ -228,6 +229,13 @@ defmodule Doppelgang.Target do
     end
   end
 
+  # "Any other target": not the ability's source.
+  def candidates(game, {:not_source, requirement}, caster, casting, card) do
+    game
+    |> candidates(requirement, caster, casting, card)
+    |> List.delete({:permanent, source(game, casting)})
+  end
+
   def candidates(game, {:up_to, requirement}, caster, casting, card),
     do: candidates(game, requirement, caster, casting, card)
 
@@ -339,6 +347,9 @@ defmodule Doppelgang.Target do
   def matches?(game, object, {kind, requirement}, controller, source)
       when kind in [:x_times, :divided, :up_to, :other],
       do: matches?(game, object, requirement, controller, source)
+
+  def matches?(game, object, {:not_source, requirement}, controller, source),
+    do: object.id != source and matches?(game, object, requirement, controller, source)
 
   def matches?(game, object, {:any_number_of, requirement}, controller, source),
     do: matches?(game, object, requirement, controller, source)
@@ -545,11 +556,15 @@ defmodule Doppelgang.Target do
     end
   end
 
-  @doc "702.11b: a player with hexproof can't be targeted by their opponents' spells or abilities."
+  @doc """
+  702.11b: a player with hexproof can't be targeted by their opponents' spells or abilities;
+  702.16b: one with protection from everything by any.
+  """
   def player_targetable?(game, p, by) do
-    p == by or
-      not (Doppelgang.State.player_has?(game, p, :hexproof) or
-             {:player_hexproof, p} in Doppelgang.State.this_turn(game))
+    not Doppelgang.State.protected_player?(game, p) and
+      (p == by or
+         not (Doppelgang.State.player_has?(game, p, :hexproof) or
+                {:player_hexproof, p} in Doppelgang.State.this_turn(game)))
   end
 
   @doc """
@@ -801,13 +816,14 @@ defmodule Doppelgang.Target do
   defp source(game, id), do: game.stack |> Enum.find(&(&1.id == id)) |> source()
 
   # 202.3e: X counts as its chosen value for a spell on the stack, and as 0 elsewhere.
-  defp mana_value(game, %{x: x, card: card} = o) when x != nil do
+  @doc "A permanent's or spell's mana value (202.3)."
+  def mana_value(game, %{x: x, card: card} = o) when x != nil do
     if Enum.any?(game.stack, &(&1.id == o.id)),
       do: Card.mana_value(card, x),
       else: Card.mana_value(card)
   end
 
-  defp mana_value(_game, o), do: Card.mana_value(o.card)
+  def mana_value(_game, o), do: Card.mana_value(o.card)
 
   # A spell or ability that targets one of `targeted` (`:you`, or a permanent requirement
   # from `caster`'s point of view).

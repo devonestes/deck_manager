@@ -531,6 +531,21 @@ defmodule Doppelgang.Agents.Rules do
     end)
   end
 
+  # What a token that enters attacking attacks: a planeswalker its power takes all the loyalty
+  # of, else the player.
+  defp decide(view, %Decision{kind: :choose_attacked, options: options, context: context}, _) do
+    power = Characteristics.power(view, object(view.battlefield, context.attacker))
+
+    Enum.find(options, hd(options), fn
+      {:attack_permanent, id} ->
+        counters = object(view.battlefield, id).counters
+        Map.get(counters, :loyalty, Map.get(counters, :defense, 0)) in 1..power//1
+
+      _ ->
+        false
+    end)
+  end
+
   # Cards exiled from the graveyard for the card types among them: no more than it takes, each
   # with the most types still missing, the cheapest first.
   defp decide(view, %Decision{kind: :exile_cost, options: options, context: context}, _config)

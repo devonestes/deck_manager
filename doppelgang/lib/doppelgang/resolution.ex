@@ -199,7 +199,7 @@ defmodule Doppelgang.Resolution do
         # Sneak: it enters tapped and attacking (506.3: it wasn't declared as an attacker).
         s =
           if spell.cast_with == :sneak,
-            do: enter_attacking(s, object.id),
+            do: enter_attacking(s, object.id, spell.returned_attacking),
             else: s
 
         # 303.4f: an Aura spell enters attached to its target.
@@ -232,6 +232,21 @@ defmodule Doppelgang.Resolution do
       when kind in [:scry, :surveil] do
     cards = s |> State.player(p) |> Map.fetch!(:library) |> Enum.take(n)
     %Decision{player: p, kind: kind, options: arrangements(kind, cards), context: %{cards: cards}}
+  end
+
+  # 508.4: what a creature put onto the battlefield attacking attacks.
+  def decision(%State{pending: {:resolving, _id, {:choose_attacked, p, [attacker | _]}, _}} = s) do
+    defender = State.next_player(s, p)
+    permanents = Combat.planeswalkers(s, defender) ++ Combat.battles(s, defender)
+
+    %Decision{
+      player: p,
+      kind: :choose_attacked,
+      options: [
+        {:attack_player, defender} | for(id <- permanents, do: {:attack_permanent, id})
+      ],
+      context: %{attacker: attacker}
+    }
   end
 
   def decision(%State{pending: {:resolving, id, {:pay_any_energy, p, effect}, _}} = s) do
@@ -641,7 +656,11 @@ defmodule Doppelgang.Resolution do
   def decision(
         %State{pending: {:resolving, _id, {:choose_from_hand, chooser, p, kind, to}, _}} = s
       ) do
-    hand = State.hand(s, p)
+    # A creature that may be chosen instead of a card is with them.
+    creature =
+      with {:exile_until, id} when id != nil <- to, do: [State.permanent(s, id)], else: (_ -> [])
+
+    hand = State.hand(s, p) ++ creature
 
     %Decision{
       player: chooser,
@@ -836,6 +855,24 @@ defmodule Doppelgang.Resolution do
       _ ->
         run(State.shuffle_library(s, p), spell, rest)
     end
+  end
+
+  def apply(
+        %State{pending: {:resolving, id, {:choose_attacked, p, [attacker | more]}, rest}} = s,
+        choice
+      ) do
+    s =
+      case choice do
+        {:attack_permanent, walker} ->
+          %{s | attack_targets: Map.put(s.attack_targets, attacker, walker)}
+
+        {:attack_player, _} ->
+          s
+      end
+
+    if more == [],
+      do: run(%{s | pending: nil}, Enum.find(s.stack, &(&1.id == id)), rest),
+      else: %{s | pending: {:resolving, id, {:choose_attacked, p, more}, rest}}
   end
 
   # 701.22a: the rest of the library stays between the cards kept on top and those on the
@@ -1226,9 +1263,14 @@ defmodule Doppelgang.Resolution do
               end
 
             {:player, q}, s ->
-              s
-              |> State.update_player(q, &%{&1 | energy: &1.energy + 1})
-              |> State.event({:energy, q, 1})
+              for {kind, event} <- [energy: :energy, experience: :experience],
+                  Map.fetch!(State.player(s, q), kind) > 0,
+                  reduce: s do
+                s ->
+                  s
+                  |> State.update_player(q, &Map.update!(&1, kind, fn n -> n + 1 end))
+                  |> State.event({event, q, 1})
+              end
           end)
 
         run(s, spell, rest)
@@ -1600,15 +1642,40 @@ defmodule Doppelgang.Resolution do
 
     s =
       case action do
+        # 610.3: until the source leaves (it's still there: see `apply_effect/4`).
+        {:exile_until, _} ->
+          s = %{s | pending: nil}
+
+          if State.permanent(s, card) do
+            apply_effect(s, {:exile_until, nil}, spell, {:permanent, card})
+          else
+            {exiled, s} = State.move(s, p, :hand, card, :exile)
+
+            s
+            |> State.event({:exile_from_hand, p, exiled.card.name})
+            |> State.event({:exiled_card, p, exiled.id})
+            |> State.link_exile(spell.ability.source, p, exiled.id, true)
+          end
+
         :discard ->
           discard(%{s | pending: nil}, p, card)
 
         :exile ->
           {exiled, s} = State.move(%{s | pending: nil}, p, :hand, card, :exile)
 
-          s
-          |> State.event({:exile_from_hand, p, exiled.card.name})
-          |> State.event({:exiled_card, p, exiled.id})
+          s =
+            s
+            |> State.event({:exile_from_hand, p, exiled.card.name})
+            |> State.event({:exiled_card, p, exiled.id})
+
+          # 607.2a: "the exiled card" of the ability's source.
+          case spell.ability do
+            %{source: source} when source != nil ->
+              State.link_exile(s, source, p, exiled.id, false)
+
+            _ ->
+              s
+          end
       end
 
     run(s, spell, rest)
@@ -1826,8 +1893,20 @@ defmodule Doppelgang.Resolution do
   defp holds?(s, spell, {:target_fits, _tense, i, filter}) do
     with {:permanent, id} <- Enum.at(spell.targets, i),
          %Object{} = o <- known(s, id),
-         do: Target.matches?(s, o, {:permanent, [filter]}, spell.controller),
+         source = spell.ability && spell.ability.source,
+         do: Target.matches?(s, o, {:permanent, [filter]}, spell.controller, source),
          else: (_ -> false)
+  end
+
+  # "If a player is dealt damage this way": the target is a player, dealt some.
+  defp holds?(s, spell, {:player_damaged, i}) do
+    case Enum.at(spell.targets, i) do
+      {:player, p} ->
+        Enum.any?(this_way(s, spell), &match?({_, _, {:player, ^p}, n} when n > 0, &1))
+
+      _ ->
+        false
+    end
   end
 
   # "If a creature is destroyed this way": the target was (701.8).
@@ -2178,10 +2257,18 @@ defmodule Doppelgang.Resolution do
     do: length(State.hand(s, p)) >= n
 
   # "You may choose a nonland card from it": only if there's one.
-  defp possible?(s, spell, _p, {:choose_from_hand, i, kind, _action}) do
+  # (610.3c: "until ~ leaves", only while it's there.)
+  defp possible?(s, spell, _p, {:choose_from_hand, i, kind, action}) do
+    here? =
+      not match?({:exile_until, _}, action) or State.permanent(s, spell.ability.source) != nil
+
     case Enum.at(spell.targets, i) do
-      {:player, q} -> choosable(State.hand(s, q), kind) != []
-      _ -> false
+      {:player, q} ->
+        here? and
+          (choosable(State.hand(s, q), kind) != [] or chosen_creature(s, spell, action) != nil)
+
+      _ ->
+        false
     end
   end
 
@@ -2632,6 +2719,8 @@ defmodule Doppelgang.Resolution do
   end
 
   defp amount(_s, spell, :cost_sacrificed_power), do: max(spell.sacrificed_power || 0, 0)
+  defp amount(_s, spell, :cost_sacrificed_mana_value), do: spell.sacrificed_mana_value || 0
+  defp amount(s, spell, :experience), do: State.player(s, spell.controller).experience
 
   defp amount(s, spell, {:difference, a, b}), do: abs(amount(s, spell, a) - amount(s, spell, b))
 
@@ -2793,9 +2882,11 @@ defmodule Doppelgang.Resolution do
 
   # Tapped and attacking (506.3: never declared, so "whenever this attacks" doesn't
   # trigger); unblocked, as blockers have been declared (509.1h).
-  defp enter_attacking(s, id) do
+  # 702.49c: what the creature returned for it was attacking.
+  defp enter_attacking(s, id, attacked) do
     s = State.update_permanent(s, id, &%{&1 | tapped: true})
-    %{s | attackers: s.attackers ++ [id]}
+    s = %{s | attackers: s.attackers ++ [id]}
+    if attacked, do: %{s | attack_targets: Map.put(s.attack_targets, id, attacked)}, else: s
   end
 
   defp off_stack(%Object{flashback: true}), do: :exile
@@ -3210,6 +3301,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:countered, _spell_id}), do: nil
   defp target_index({:countered, _spell_id, _to}), do: nil
   defp target_index({:reveal_hand, i}), do: i
+  defp target_index({:look_at_card, _zone, who}), do: who
   defp target_index({:graveyard_to_bottom, who}), do: who
   defp target_index({:shuffle_library, who}), do: who
   defp target_index({:bottom_from_hand, _n, who}), do: who
@@ -3261,6 +3353,11 @@ defmodule Doppelgang.Resolution do
   defp target_index({:provoke, i}), do: i
   defp target_index({:earthbend, _n, i}), do: i
   defp target_index({:adapt, _n}), do: :source
+  defp target_index({:monstrosity, _n}), do: :source
+  defp target_index({:must_attack, what}), do: what
+  defp target_index({:get_experience, _n, who}), do: who
+  defp target_index({:player_protection, _quality, _until, who}), do: who
+  defp target_index({:create_tapped_tokens, _n, _token, who}), do: who
   defp target_index({:untap, i}), do: i
   defp target_index({:attach, i}), do: i
   defp target_index({:unattach}), do: :source
@@ -3734,6 +3831,28 @@ defmodule Doppelgang.Resolution do
   # 113.6: for the rest of the game.
   defp apply_effect(s, {:player_has, flag, _}, _spell, {:player, p}),
     do: State.update_player(s, p, &%{&1 | has: Enum.uniq([flag | &1.has])})
+
+  # The top card of the library, or one of the hand at random, shown to the ability's
+  # controller only (`State.seen`).
+  defp apply_effect(s, {:look_at_card, zone, _}, spell, {:player, p}) do
+    case Map.fetch!(State.player(s, p), zone) do
+      [] ->
+        s
+
+      [top | _] = cards ->
+        {card, s} =
+          if zone == :library do
+            {top, s}
+          else
+            {i, rng} = :rand.uniform_s(length(cards), s.rng)
+            {Enum.at(cards, i - 1), %{s | rng: rng}}
+          end
+
+        looker = spell.controller
+        seen = [{p, zone, card.card.name} | Map.get(s.seen, looker, [])]
+        State.event(%{s | seen: Map.put(s.seen, looker, seen)}, {:look, looker, p, zone})
+    end
+  end
 
   # A revealed hand is shown to every player.
   defp apply_effect(s, {:reveal_hand, _}, _spell, {:player, p}) do
@@ -5007,6 +5126,35 @@ defmodule Doppelgang.Resolution do
   end
 
   # 701.46a: adapt N, if it has no +1/+1 counters.
+  # 701.31a: if it isn't monstrous, N +1/+1 counters, and it becomes monstrous.
+  defp apply_effect(s, {:monstrosity, n}, _spell, {:permanent, id}) do
+    if State.permanent(s, id).monstrous do
+      s
+    else
+      s
+      |> add_counters(id, :p1p1, n)
+      |> State.update_permanent(id, &%{&1 | monstrous: true})
+      |> State.event({:becomes_monstrous, id})
+    end
+  end
+
+  # 508.1d: "attacks that player this combat if able".
+  defp apply_effect(s, {:must_attack, _}, _spell, {:permanent, id}),
+    do: State.add_effect(s, id, %{keywords: [:attacks_each_combat], until: :end_of_combat})
+
+  defp apply_effect(s, {:get_experience, n, _}, _spell, {:player, p}),
+    do:
+      s
+      |> State.update_player(p, &%{&1 | experience: &1.experience + n})
+      |> State.event({:experience, p, n})
+
+  # 702.16: a player's protection.
+  defp apply_effect(s, {:player_protection, quality, duration, _}, _spell, {:player, p}) do
+    until = if duration == :your_next_turn, do: {:next_turn, p}
+    changes = %{player_protection: quality, player: p}
+    State.add_effect(s, nil, if(until, do: Map.put(changes, :until, until), else: changes))
+  end
+
   defp apply_effect(s, {:adapt, n}, spell, {:permanent, id}) do
     if Map.get(State.permanent(s, id).counters, :p1p1, 0) > 0,
       do: s,
@@ -5470,18 +5618,9 @@ defmodule Doppelgang.Resolution do
 
       card ->
         copy = Copy.of(card, except)
+        first = s.next_id
         s = create_tokens(s, p, n, copy.name, to != nil, spell, copy)
-        made = s.battlefield |> Enum.take(-n) |> Enum.map(& &1.id)
-
-        if to == :attacking and
-             s.step in [
-               :declare_attackers,
-               :declare_blockers,
-               :first_strike_damage,
-               :combat_damage
-             ],
-           do: %{s | attackers: s.attackers ++ made},
-           else: s
+        if to == :attacking, do: attack_with(s, p, created(s, first)), else: s
     end
   end
 
@@ -5495,8 +5634,9 @@ defmodule Doppelgang.Resolution do
 
   # 701.53a: incubate N, an Incubator token with N +1/+1 counters on it.
   defp apply_effect(s, {:incubate, n}, spell, {:player, p}) do
+    first = s.next_id
     s = create_tokens(s, p, 1, "Incubator", false, spell)
-    add_counters(s, List.last(s.battlefield).id, :p1p1, n)
+    Enum.reduce(created(s, first), s, &add_counters(&2, &1, :p1p1, n))
   end
 
   # 111.1: tokens are created on the battlefield under the spell controller's control.
@@ -5507,6 +5647,9 @@ defmodule Doppelgang.Resolution do
     do: create_tokens(s, p, n, name, false, spell)
 
   # "Create X tapped tokens": they enter the battlefield tapped.
+  defp apply_effect(s, {:create_tapped_tokens, n, name, _who}, spell, {:player, p}),
+    do: create_tokens(s, p, n, name, true, spell)
+
   defp apply_effect(s, {:create_tapped_tokens, n, name}, spell, {:player, p}),
     do: create_tokens(s, p, n, name, true, spell)
 
@@ -5564,7 +5707,7 @@ defmodule Doppelgang.Resolution do
       {o, s} = State.move(s, p, :hand, id, :battlefield)
 
       s
-      |> enter_attacking(o.id)
+      |> enter_attacking(o.id, spell.returned_attacking)
       |> State.event({:put_onto_battlefield, p, o.card.name, o.id})
     else
       s
@@ -5866,6 +6009,20 @@ defmodule Doppelgang.Resolution do
   end
 
   # With nothing of the kind in their hand there's nothing to choose.
+  # "A nonland card from their hand or the chosen creature": the target, if it's legal.
+  defp apply_effect(
+         s,
+         {:choose_from_hand, _, kind, {:exile_until, _} = action},
+         spell,
+         {:player, p}
+       ) do
+    creature = chosen_creature(s, spell, action)
+
+    if choosable(State.hand(s, p), kind) == [] and creature == nil,
+      do: s,
+      else: {:choice, {:choose_from_hand, spell.controller, p, kind, {:exile_until, creature}}}
+  end
+
   defp apply_effect(s, {:choose_from_hand, _, kind, action}, spell, {:player, p}) do
     if choosable(State.hand(s, p), kind) == [] or
          (action == :discard and shielded?(s, spell, p, :cant_discard_by_opponents)),
@@ -6426,17 +6583,43 @@ defmodule Doppelgang.Resolution do
     do: Enum.find(s.order, fn p -> Enum.any?(State.player(s, p).graveyard, &(&1.id == id)) end)
 
   defp attacking_tokens(s, n, token, spell, p, sacrifice_at) do
+    first = s.next_id
     s = apply_effect(s, {:create_tokens, n, token}, spell, {:player, p})
-    made = s.battlefield |> Enum.take(-n) |> Enum.map(& &1.id)
+    made = created(s, first)
 
     s =
       Enum.reduce(made, s, fn id, s ->
         State.update_permanent(s, id, &%{&1 | tapped: true, sacrifice_at: sacrifice_at})
       end)
 
-    if s.step in [:declare_attackers, :declare_blockers, :first_strike_damage, :combat_damage],
-      do: %{s | attackers: s.attackers ++ made},
-      else: s
+    attack_with(s, p, made)
+  end
+
+  # The tokens created since `first` was the next id (more than asked for, with a replacement
+  # effect on how many).
+  defp created(s, first), do: for(o <- s.battlefield, o.token and o.id >= first, do: o.id)
+
+  # 508.4: creatures put onto the battlefield attacking during combat: their controller chooses
+  # what each attacks, when there's more than the player to attack.
+  defp attack_with(s, p, ids) do
+    defender = State.next_player(s, p)
+
+    cond do
+      ids == [] or p != s.active or
+          s.step not in [
+            :declare_attackers,
+            :declare_blockers,
+            :first_strike_damage,
+            :combat_damage
+          ] ->
+        s
+
+      Combat.planeswalkers(s, defender) ++ Combat.battles(s, defender) == [] ->
+        %{s | attackers: s.attackers ++ ids}
+
+      true ->
+        {:choice, {:choose_attacked, p, ids}, %{s | attackers: s.attackers ++ ids}}
+    end
   end
 
   # The permanents on the battlefield that fit a requirement, "other" meaning other than the
@@ -6547,26 +6730,7 @@ defmodule Doppelgang.Resolution do
       else: s
   end
 
-  # The time a counter was put on (613.7, for a keyword counter's ability).
-  # 714.2b: lore counters put on a Saga trigger its chapters (`{:lore, id, from, to}`).
-  defp add_counters(s, id, kind, n) do
-    now = State.timestamp(s)
-    n = State.counters_put(s, State.permanent(s, id), kind, n, false, putter(s, id))
-    from = Map.get(State.permanent(s, id).counters, kind, 0)
-
-    s
-    |> State.update_permanent(id, fn o ->
-      %{
-        o
-        | counters: Map.update(o.counters, kind, n, &(&1 + n)),
-          counters_at: Map.put(o.counters_at, kind, now)
-      }
-    end)
-    |> State.event({:counters, id, kind, n, putter(s, id)})
-    |> then(
-      &if(kind == :lore and n > 0, do: State.event(&1, {:lore, id, from, from + n}), else: &1)
-    )
-  end
+  defp add_counters(s, id, kind, n), do: State.add_counters(s, id, kind, n, putter(s, id))
 
   # 122.6a: who puts counters: the controller of the spell or ability resolving (608.2:
   # the top of the stack), else the permanent's controller.
@@ -6580,7 +6744,10 @@ defmodule Doppelgang.Resolution do
   # What proliferate can choose: permanents with counters, players with energy counters.
   defp proliferable(s) do
     for(o <- s.battlefield, Enum.any?(o.counters, fn {_, n} -> n > 0 end), do: {:permanent, o.id}) ++
-      for p <- s.order, State.player(s, p).energy > 0, do: {:player, p}
+      for p <- s.order,
+          player = State.player(s, p),
+          player.energy > 0 or player.experience > 0,
+          do: {:player, p}
   end
 
   # 701.6a: a countered spell is removed from the stack and put into its owner's graveyard.
@@ -6930,6 +7097,16 @@ defmodule Doppelgang.Resolution do
 
   # Not a target: the ability's source, or what it's about ("that creature deals damage
   # equal to its power to target creature").
+  # The id of the target that may be exiled instead of a card from the hand.
+  defp chosen_creature(s, spell, {:exile_until, i}) when i != nil do
+    with {:permanent, id} = target <- Enum.at(spell.targets, i),
+         true <- legal_target?(s, spell, i, target),
+         do: id,
+         else: (_ -> nil)
+  end
+
+  defp chosen_creature(_s, _spell, _action), do: nil
+
   defp not_targeted(%{ability: %{source: id}}, :source), do: id
   defp not_targeted(%{ability: %{subject: id}}, :subject), do: id
   defp not_targeted(_spell, _index), do: nil

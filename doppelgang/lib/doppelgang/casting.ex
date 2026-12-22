@@ -2053,10 +2053,11 @@ defmodule Doppelgang.Casting do
       ) do
     object = State.permanent(s, target)
     power = Characteristics.power(s, object)
+    value = Target.mana_value(s, object)
 
     s
     |> State.sacrifice(p, object)
-    |> State.update_spell(id, &%{&1 | sacrificed_power: power})
+    |> State.update_spell(id, &%{&1 | sacrificed_power: power, sacrificed_mana_value: value})
     |> continue(p, id, rest, cost)
   end
 
@@ -2091,7 +2092,7 @@ defmodule Doppelgang.Casting do
         %State{pending: {:casting, p, id, [{:cost, :crew, n} | rest], cost}} = s,
         {:tap, target}
       ) do
-    left = n - max(Characteristics.power(s, State.permanent(s, target)), 0)
+    left = n - crewing_power(s, State.permanent(s, target), source_of(s, id))
     rest = if left > 0, do: [{:cost, :crew, left} | rest], else: rest
 
     s
@@ -2153,8 +2154,12 @@ defmodule Doppelgang.Casting do
         %State{pending: {:casting, p, id, [{:cost, :return, _} | rest], cost}} = s,
         {:return, o}
       ) do
+    attacking = s.attack_targets[o]
     {_, s} = State.leave_battlefield(s, State.permanent(s, o), :hand)
-    continue(s, p, id, rest, cost)
+
+    s
+    |> State.update_spell(id, &%{&1 | returned_attacking: attacking})
+    |> continue(p, id, rest, cost)
   end
 
   def apply(
@@ -2447,7 +2452,21 @@ defmodule Doppelgang.Casting do
 
   @doc "702.122a: the total power of the untapped creatures `p` could crew `source` with."
   def crew_power(s, p, source),
-    do: s |> crew(p, source) |> Enum.map(&max(Characteristics.power(s, &1), 0)) |> Enum.sum()
+    do: s |> crew(p, source) |> Enum.map(&crewing_power(s, &1, source)) |> Enum.sum()
+
+  # Its power, or as though it were greater ("crews Vehicles as though its power were 2
+  # greater": not for saddling a Mount, which costs the same).
+  defp crewing_power(s, o, source) do
+    vehicle = State.permanent(s, source)
+
+    bonus =
+      if vehicle != nil and :vehicle in Characteristics.subtypes(s, vehicle),
+        do:
+          for({:crew_power, n} <- Characteristics.keywords(s, o), reduce: 0, do: (sum -> sum + n)),
+        else: 0
+
+    max(Characteristics.power(s, o) + bonus, 0)
+  end
 
   # "Remove six counters from among creatures you control": of any kind. (Which kind comes
   # off a creature with several isn't asked: its most numerous.)

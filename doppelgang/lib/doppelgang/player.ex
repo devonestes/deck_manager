@@ -36,6 +36,7 @@ defmodule Doppelgang.Player do
     won: false,
     known_top: 0,
     energy: 0,
+    experience: 0,
     speed: nil,
     speed_turn: nil,
     ring: 0,

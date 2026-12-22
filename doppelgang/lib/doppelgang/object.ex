@@ -125,6 +125,11 @@ defmodule Doppelgang.Object do
     copy: false,
     chosen: nil,
     sacrificed_power: nil,
+    sacrificed_mana_value: nil,
+    # 702.49c: what the creature returned for ninjutsu was attacking (`attack_targets`).
+    returned_attacking: nil,
+    # 701.31b.
+    monstrous: false,
     sacrifice_at: nil,
     return_at: nil,
     division: nil,

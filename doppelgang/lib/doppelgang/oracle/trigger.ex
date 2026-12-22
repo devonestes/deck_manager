@@ -113,7 +113,7 @@ defmodule Doppelgang.Oracle.Trigger do
   @but_first_in_draw_step Lexer.lex("except the first one they draw in each of their draw steps")
 
   @object_verbs [:dies, :attacks, :blocks, :becomes_blocked, :becomes_tapped, :leaves] ++
-                  [:becomes_untapped, :becomes_unattached] ++
+                  [:becomes_untapped, :becomes_unattached, :becomes_monstrous, :transforms] ++
                   [:put_into_graveyard, :trains, :exiled]
 
   @doc "The trigger events `text` (or tokens) names, all of it, or :error."
@@ -296,6 +296,7 @@ defmodule Doppelgang.Oracle.Trigger do
 
   defp clauses(tokens, acc, previous \\ nil) do
     with {:ok, subject, rest} <- subject(tokens, previous),
+         rest = accompanied(rest),
          {:ok, verbs, rest} <- verbs(rest, []),
          {:ok, events} <- all_events(subject, verbs) do
       case rest do
@@ -335,6 +336,21 @@ defmodule Doppelgang.Oracle.Trigger do
       end
     end)
   end
+
+  # "Equipped creature and at least one other creature attack": it, with so many others.
+  defp accompanied([
+         {:word, "and"},
+         {:word, "at"},
+         {:word, "least"},
+         {:number, n},
+         {:word, "other"},
+         creature,
+         {:word, "attack"} | rest
+       ])
+       when is_integer(n) and creature in [{:type, :creature}, {:plural, {:type, :creature}}],
+       do: [{:attacks, %{accompanied: n}} | rest]
+
+  defp accompanied(rest), do: rest
 
   ## Subjects
 
@@ -432,6 +448,28 @@ defmodule Doppelgang.Oracle.Trigger do
   defp verb([{:counters_put, _} = verb | rest]), do: {:ok, verb, rest}
   defp verb([{:counters_removed, _} = verb | rest]), do: {:ok, verb, rest}
   defp verb([:tempted | rest]), do: {:ok, :tempted, rest}
+  defp verb([{:attacks, _} = verb | rest]), do: {:ok, verb, rest}
+
+  # 701.31b, 716.2a: "becomes monstrous", "becomes level 2".
+  defp verb([{:word, "becomes"}, {:word, "monstrous"} | rest]),
+    do: {:ok, :becomes_monstrous, rest}
+
+  defp verb([{:word, "becomes"}, {:word, "level"}, {:number, n} | rest]) when is_integer(n),
+    do: {:ok, {:becomes_level, n}, rest}
+
+  # 701.28: "transforms into ~", the face that says so.
+  defp verb([{:word, "transforms"}, {:word, "into"}, :self | rest]),
+    do: {:ok, :transforms, rest}
+
+  # 111.1: "you create one or more creature tokens".
+  defp verb([{:word, w} | rest]) when w in ["creates", "create"] do
+    with {:ok, object, rest} <- Object.parse(rest), do: {:ok, {:creates, object}, rest}
+  end
+
+  # 506.3, 724.1: "attacks the monarch".
+  defp verb([{:word, w}, {:word, "the"}, {:word, "monarch"} | rest])
+       when w in ["attacks", "attack"],
+       do: {:ok, {:attacks, %{attacked: :monarch}}, rest}
 
   # A card (not a permanent) put into a graveyard, "from anywhere" (400.3, 700.4: from the
   # battlefield it also dies), or "from anywhere other than the battlefield".
@@ -554,8 +592,14 @@ defmodule Doppelgang.Oracle.Trigger do
   # 115.1: "becomes the target of a spell".
   defp verb([{:word, "becomes"}, {:word, "the"}, {:word, "target"}, {:word, "of"} | rest]) do
     case rest do
-      [{:word, "a"}, {:noun, :spell} | rest] -> {:ok, {:becomes_target, :spell}, rest}
-      _ -> :error
+      [{:word, "a"}, {:noun, :spell}, {:word, "or"}, {:noun, :ability} | rest] ->
+        {:ok, {:becomes_target, :spell_or_ability}, rest}
+
+      [{:word, "a"}, {:noun, :spell} | rest] ->
+        {:ok, {:becomes_target, :spell}, rest}
+
+      _ ->
+        :error
     end
   end
 
@@ -634,6 +678,18 @@ defmodule Doppelgang.Oracle.Trigger do
 
           [{:word, "to"}, {:word, "a"}, {:noun, :player} | rest] ->
             {:ok, {:deals_damage, kind, :player}, rest}
+
+          [
+            {:word, "to"},
+            {:number, 1},
+            {:word, "or"},
+            {:word, "more"},
+            {:plural, {:noun, :player}} | rest
+          ] ->
+            {:ok, {:deals_damage, kind, :player}, rest}
+
+          [{:word, "to"}, {:word, "a"}, {:type, :creature} | rest] ->
+            {:ok, {:deals_damage, kind, :creature}, rest}
 
           [{:word, "to"}, {:word, "an"}, {:noun, :opponent} | rest] ->
             {:ok, {:deals_damage, kind, :opponent}, rest}
@@ -852,6 +908,7 @@ defmodule Doppelgang.Oracle.Trigger do
       {:blocked_by, object} -> blocked_by(object)
       {:becomes_target, by} -> {:ok, :becomes_target, %{by: by}}
       {:attacks, how} -> {:ok, :attacks, how}
+      {:becomes_level, n} -> {:ok, :becomes_level, %{level: n}}
       :unblocked -> {:ok, :unblocked, %{}}
       {:dealt_damage, kind} -> {:ok, :dealt_damage, damage(kind, %{})}
       {:deals_damage, kind, nil} -> {:ok, :deals_damage, damage(kind, %{})}
@@ -974,6 +1031,15 @@ defmodule Doppelgang.Oracle.Trigger do
     with {:ok, requirement} <- Object.requirement(object),
          true <- permanent?(requirement) do
       controlled(:sacrifice, requirement, :you, %{})
+    else
+      _ -> :error
+    end
+  end
+
+  defp events(:you, {:creates, %Object{determiner: d} = object}) when d in [:a, :one_or_more] do
+    with {:ok, requirement} <- Object.requirement(object),
+         true <- permanent?(requirement) do
+      controlled(:created, requirement, :you, if(d == :a, do: %{}, else: %{batch: true}))
     else
       _ -> :error
     end

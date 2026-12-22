@@ -34,9 +34,14 @@ defmodule Doppelgang.Events do
           {:gain_life | :lose_life | :pay_life | :damage_life, integer(), integer()}
 
   @spec apply(State.t(), event) :: State.t()
+  # 119.7: a player who can't gain life doesn't.
   def apply(s, {:gain_life, p, n}) do
-    n = replace(s, :gain_life, p, n)
-    s |> State.update_player(p, &%{&1 | life: &1.life + n}) |> State.event({:gain_life, p, n})
+    if State.player_has?(s, p, :cant_gain_life) do
+      s
+    else
+      n = replace(s, :gain_life, p, n)
+      s |> State.update_player(p, &%{&1 | life: &1.life + n}) |> State.event({:gain_life, p, n})
+    end
   end
 
   def apply(s, {kind, p, n}) when kind in [:lose_life, :pay_life] do
