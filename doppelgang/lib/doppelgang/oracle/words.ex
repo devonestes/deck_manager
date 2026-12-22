@@ -100,6 +100,8 @@ defmodule Doppelgang.Oracle.Words do
   # spell, planeswalker and battle types.
   @noncreature_subtypes for {_, atom, _, kind} <- @vocabulary, kind != :creature, do: atom
 
+  @subtype_kinds Map.new(@vocabulary, fn {_, atom, _, kind} -> {atom, kind} end)
+
   @creature_types for {_, atom, _, :creature} <- @vocabulary,
                       atom in Map.values(@subtypes),
                       do: atom
@@ -154,6 +156,9 @@ defmodule Doppelgang.Oracle.Words do
 
   @doc "The card type a subtype is of (205.3): `:creature`, `:land`, `:artifact`, ..."
   def subtype_kind(subtype), do: @subtype_kinds[subtype]
+
+  @doc "The card type a subtype belongs to (205.3)."
+  def subtype_of(subtype), do: Map.get(@subtype_kinds, subtype, :creature)
 
   @doc "Every creature type (205.3m), for \"all creature types\" (702.73a)."
   def creature_types, do: @creature_types

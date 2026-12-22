@@ -1201,6 +1201,12 @@ defmodule Doppelgang.Resolution do
         do: State.update_player(s, p, &%{&1 | known_top: max(&1.known_top, length(taken))}),
         else: s
 
+    # Put into the hand for all to see, if it had to be a kind of card.
+    s =
+      if into == :hand and filter,
+        do: Enum.reduce(names, s, &State.event(&2, {:reveal, p, &1, :hand})),
+        else: s
+
     s =
       s
       |> State.event({:dig, p, length(taken), if(filter, do: names, else: [])})
@@ -1407,7 +1413,11 @@ defmodule Doppelgang.Resolution do
     {hand, graveyard} = if pile == :face_up, do: {up, down}, else: {down, up}
 
     s =
-      Enum.reduce(hand, %{s | pending: nil}, &(State.move(&2, p, :library, &1, :hand) |> elem(1)))
+      Enum.reduce(hand, %{s | pending: nil}, fn card, s ->
+        {moved, s} = State.move(s, p, :library, card, :hand)
+        # Seen by all in the face-up pile, and by nobody else in the other.
+        if pile == :face_up, do: State.event(s, {:reveal, p, moved.card.name, :hand}), else: s
+      end)
 
     s =
       Enum.reduce(graveyard, s, fn card, s ->

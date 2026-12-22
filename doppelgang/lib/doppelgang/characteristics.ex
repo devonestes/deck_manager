@@ -414,6 +414,10 @@ defmodule Doppelgang.Characteristics do
   defp apply_subtypes(effects, subtypes) do
     Enum.reduce(effects, subtypes, fn e, subtypes ->
       case e do
+        # 205.1a: it keeps the subtypes of the card types it still has ("is a colorless land").
+        %{set_types: types, set_subtypes: []} ->
+          Enum.filter(subtypes, &(Words.subtype_of(&1) in types))
+
         %{set_subtypes: set} ->
           set
 
