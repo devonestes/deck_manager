@@ -54,7 +54,7 @@ defmodule Doppelgang.Draft do
   `:seat_values` (`%{seat => values}` for seats that rate cards their own
   way, to pit one set of ratings against another in the same draft),
   `:commitment` (how strongly bots keep to their colours: it scales the
-  fit bonus and penalties of `pick/6`; default 2.0),
+  fit bonus and penalties of `pick/6`; default 2.0), `:companion_pull` (`pick/6`),
   `:signals` (how much bots lean towards cards in colours their packs show
   open while choosing their colours; default 0.0, none),
   `:synergy` (`%{vectors: %{name => vector}, scale: float}`, cards'
@@ -97,7 +97,8 @@ defmodule Doppelgang.Draft do
       signals: Keyword.get(opts, :signals, @signals),
       overlap: Keyword.get(opts, :overlap, 0.0),
       signal_fade: Keyword.get(opts, :signal_fade, @settled),
-      lane_shift: Keyword.get(opts, :lane_shift, 0.0)
+      lane_shift: Keyword.get(opts, :lane_shift, 0.0),
+      companion_pull: Keyword.get(opts, :companion_pull, @companion_pull)
     ]
 
     seat_style = Keyword.get(opts, :seat_style, %{})
@@ -114,7 +115,8 @@ defmodule Doppelgang.Draft do
              signals: Map.get(own, :signals, style[:signals]),
              overlap: Map.get(own, :overlap, style[:overlap]),
              signal_fade: Map.get(own, :signal_fade, style[:signal_fade]),
-             lane_shift: Map.get(own, :lane_shift, style[:lane_shift])
+             lane_shift: Map.get(own, :lane_shift, style[:lane_shift]),
+             companion_pull: style[:companion_pull]
            ],
            noise: Map.get(own, :noise, Keyword.get(opts, :noise, 0.25)),
            net_weight: Map.get(own, :net_weight),
