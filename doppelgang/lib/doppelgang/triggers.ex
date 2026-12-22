@@ -101,7 +101,8 @@ defmodule Doppelgang.Triggers do
       |> Enum.with_index()
       |> Enum.flat_map(fn {event, i} ->
         past = Enum.drop(s.events, count - 1 - i)
-        triggered(s, event) ++ generic(s, event, there(s, listeners, entering, event, i), past)
+        there = s |> there(listeners, entering, event, i) |> as_before(s, event)
+        triggered(s, event) ++ generic(s, event, there, past)
       end)
       |> merge_once()
       |> Kernel.++(states(s))
@@ -148,6 +149,28 @@ defmodule Doppelgang.Triggers do
       Map.get(entering, l.id, -1) > i or
         (left != nil and is_map_key(entering, l.id) and l.entered == left)
     end)
+  end
+
+  # 603.10a: something leaving the battlefield is seen with the abilities there were before it
+  # left (`seers`, of those that have abilities only while a condition holds).
+  defp as_before(listeners, s, event) do
+    id =
+      case event do
+        {kind, _p, _name, id} when kind in [:dies, :sacrifice] -> id
+        {:leaves, _p, _name, id, _to} -> id
+        _ -> nil
+      end
+
+    case s.last_known do
+      %{^id => %{seers: seers}} when seers != %{} ->
+        before =
+          for o <- s.battlefield, triggers = seers[o.id], do: listener(o, triggers)
+
+        Enum.reject(listeners, &is_map_key(seers, &1.id)) ++ before
+
+      _ ->
+        listeners
+    end
   end
 
   defp moment_left(s, id) do

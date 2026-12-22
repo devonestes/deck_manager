@@ -1111,6 +1111,7 @@ defmodule Doppelgang.State do
     # itself still on the battlefield, for devotion).
     power_toughness = if creature?, do: Characteristics.power_toughness(s, object)
     name = Characteristics.name(s, object)
+    seers = seers(s)
     {moved, s} = move(s, object.owner, :battlefield, object.id, to, position)
     s = if put_with == %{}, do: s, else: update_card(s, moved.id, &%{&1 | counters: put_with})
     s = if shuffled? and to == :library, do: shuffle_library(s, object.owner), else: s
@@ -1124,7 +1125,8 @@ defmodule Doppelgang.State do
       attached: attached,
       zone: to,
       id: moved.id,
-      moment: s.moment
+      moment: s.moment,
+      seers: seers
     }
 
     s = %{s | last_known: Map.put(s.last_known, object.id, known)}
@@ -1149,6 +1151,27 @@ defmodule Doppelgang.State do
         else: s
 
     {moved, end_while_on_battlefield(s, object.id)}
+  end
+
+  # 603.10a: the triggered abilities of the permanents that have some only while a condition
+  # holds ("as long as there are seven or more cards in your graveyard, ... has"), as they are
+  # before anything of this moment leaves: `%{id => triggers}`.
+  defp seers(s) do
+    granting = fn o ->
+      Enum.any?(o.card.statics, fn static ->
+        Map.get(static, :condition) != nil and Map.get(static, :triggers, []) != []
+      end)
+    end
+
+    case Enum.filter(s.battlefield, granting) do
+      [] ->
+        %{}
+
+      granting ->
+        Enum.find_value(s.last_known, fn {_, known} ->
+          if Map.get(known, :moment) == s.moment, do: Map.get(known, :seers)
+        end) || Map.new(granting, &{&1.id, Characteristics.triggers(s, &1)})
+    end
   end
 
   # 611.2b: effects that last for as long as `id` remains on the battlefield end as it
