@@ -3715,14 +3715,10 @@ defmodule Doppelgang.Oracle do
       crew = if d.crew, do: [token_abilities("Crew #{d.crew}")], else: []
       cards = crew ++ for(i <- d.quotes, do: token_abilities(Enum.at(quotes, i)))
 
-      # 205.1a: it keeps the subtypes of the card types it still has.
-      kept = if lost == [] and d.subtypes != [], do: %{keeps_subtypes_of: d.types}, else: %{}
-
       Enum.reduce(
         cards,
         %{power: 0, toughness: 0, set_subtypes: []}
         |> Map.merge(Description.changes(d))
-        |> Map.merge(kept)
         |> then(&if lost != [], do: Map.put(&1, :loses_abilities, true), else: &1),
         fn card, static ->
           if Map.keys(card) -- [:abilities, :triggers] != [], do: throw({:unsupported, text})

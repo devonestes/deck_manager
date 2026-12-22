@@ -1191,6 +1191,15 @@ defmodule Doppelgang.Card do
   def attachment?(%__MODULE__{subtypes: subtypes}),
     do: :aura in subtypes or :equipment in subtypes
 
+  @doc "The card with nothing its text says (613.1f), only its characteristics."
+  def without_abilities(%__MODULE__{} = card) do
+    kept =
+      ~w(name text supertypes types subtypes mana_cost power toughness loyalty defense colours
+         mana_value back whole original painted)a
+
+    struct!(__MODULE__, Map.take(card, kept))
+  end
+
   @doc """
   Mana value (202.3): the total amount of mana in the cost, X counting 0
   (202.3e: everywhere but on the stack; see `mana_value/2`).

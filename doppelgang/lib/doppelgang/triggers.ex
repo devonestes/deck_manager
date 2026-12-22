@@ -187,7 +187,7 @@ defmodule Doppelgang.Triggers do
   defp triggered(s, {:lore, id, from, to}) do
     case State.permanent(s, id) do
       nil -> []
-      o -> chapters(o, from, to)
+      o -> chapters(s, o, from, to)
     end
   end
 
@@ -362,7 +362,7 @@ defmodule Doppelgang.Triggers do
 
   # 702.21a: printed, or granted ("has ward {2}").
   defp ward_cost(s, o) do
-    o.card.ward ||
+    (not Characteristics.abilities_lost?(s, o) && o.card.ward) ||
       Enum.find_value(Characteristics.keywords(s, o), fn
         {:ward, cost} -> cost
         _ -> nil
@@ -471,7 +471,7 @@ defmodule Doppelgang.Triggers do
   # 113.6: triggered abilities the spell has from its caster's permanents ("enchantment
   # spells you cast from your hand have cascade").
   defp granted(s, p, spell) do
-    for o <- s.battlefield,
+    for o <- Characteristics.in_force(s),
         o.controller == p,
         %{types: types, from: from, triggers: triggers} <- [o.card.spells_have],
         from == nil or from == spell.cast_from,
@@ -1427,7 +1427,7 @@ defmodule Doppelgang.Triggers do
           do: (n -> n + to - from)
 
     case State.permanent(s, id) do
-      %{counters: %{lore: n}} = o when n - since > 0 -> chapters(o, 0, n - since)
+      %{counters: %{lore: n}} = o when n - since > 0 -> chapters(s, o, 0, n - since)
       _ -> []
     end
   end
@@ -1438,8 +1438,8 @@ defmodule Doppelgang.Triggers do
 
   defp entering?(_event, _id), do: false
 
-  defp chapters(o, from, to) do
-    for %{when: {:chapter, n}} = t <- o.card.triggers,
+  defp chapters(s, o, from, to) do
+    for %{when: {:chapter, n}} = t <- Characteristics.triggers(s, o),
         n > from and n <= to,
         do: ability(o.controller, o.id, o.card, t)
   end

@@ -103,7 +103,7 @@ defmodule Doppelgang.Activation do
   # they could cast an instant, on their turn.
   defp instant_equip?(s, p, ability) do
     Map.get(ability, :equip, false) and s.active == p and
-      Enum.any?(s.battlefield, &(&1.controller == p and &1.card.equip_at_instant))
+      Enum.any?(Characteristics.in_force(s), &(&1.controller == p and &1.card.equip_at_instant))
   end
 
   defp instant_loyalty?(s, p, o, ability) do
@@ -115,7 +115,10 @@ defmodule Doppelgang.Activation do
   # permanent of theirs says so.
   defp effective_cost(s, p, o, ability) do
     if Map.get(ability, :equip, false) and s.active == p and {:equip, p} not in s.activated and
-         Enum.any?(s.battlefield, &(&1.controller == p and &1.card.first_equip_free)),
+         Enum.any?(
+           Characteristics.in_force(s),
+           &(&1.controller == p and &1.card.first_equip_free)
+         ),
        do: [{:mana, [0]}],
        else: reduced(s, p, o, ability).cost
   end
@@ -135,7 +138,9 @@ defmodule Doppelgang.Activation do
 
   # The permanents that change what abilities cost. Asked for every ability at every decision, and
   # most of the time there's none: the last answer is kept in the process, as in `Mana`.
-  defp cost_changers(%{battlefield: battlefield}) do
+  defp cost_changers(s) do
+    battlefield = Characteristics.in_force(s)
+
     case Process.get(:cost_changers) do
       {^battlefield, changers} ->
         changers

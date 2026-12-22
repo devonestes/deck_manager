@@ -466,14 +466,16 @@ defmodule Doppelgang.Turn do
     {gone, Enum.reduce(gone, s, &(&2 |> State.leave_battlefield(&1, :graveyard) |> elem(1)))}
   end
 
-  # 714.4: a Saga with as many lore counters as its final chapter number, that isn't the
+  # 714.4: a Saga with chapter abilities and as many lore counters as the last's number, that isn't the
   # source of a chapter ability that has triggered but not yet left the stack, is
   # sacrificed. (Not while abilities that may have triggered wait to be put on the stack.)
   defp finish_sagas(s) do
     done =
       for o <- s.battlefield,
           :saga in o.card.subtypes,
-          Map.get(o.counters, :lore, 0) >= final_chapter(o.card),
+          :saga in Characteristics.subtypes(s, o),
+          final = final_chapter(Characteristics.triggers(s, o)),
+          final > 0 and Map.get(o.counters, :lore, 0) >= final,
           s.event_count == s.trigger_mark and s.triggered == [],
           not Enum.any?(s.stack, &(&1.ability != nil and &1.ability.source == o.id)),
           do: o
@@ -481,16 +483,16 @@ defmodule Doppelgang.Turn do
     {done, Enum.reduce(done, s, &State.sacrifice(&2, &1.controller, &1))}
   end
 
-  defp final_chapter(card),
-    do: for(%{when: {:chapter, n}} <- card.triggers, reduce: 0, do: (m -> max(m, n)))
+  defp final_chapter(triggers),
+    do: for(%{when: {:chapter, n}} <- triggers, reduce: 0, do: (m -> max(m, n)))
 
   # 704.5m: an Aura attached to nothing, or to something it couldn't enchant, goes to its
   # owner's graveyard. 704.5n: an Equipment attached to something that isn't a creature
-  # becomes unattached and stays on the battlefield.
+  # becomes unattached and stays on the battlefield, and 704.5p: so does what's attached and
+  # is no Aura or Equipment (any more).
   defp detach(s) do
     wrong =
       for o <- s.battlefield,
-          Card.attachment?(o.card),
           o.attached_to != nil or :aura in o.card.subtypes,
           not attached_legally?(s, o),
           do: o
@@ -544,7 +546,8 @@ defmodule Doppelgang.Turn do
       # 301.5c: an Equipment that's also a creature can't be attached to one (with reconfigure
       # it isn't a creature while it is).
       true ->
-        Characteristics.creature?(s, host) and not Characteristics.creature?(s, o) and
+        :equipment in Characteristics.subtypes(s, o) and
+          Characteristics.creature?(s, host) and not Characteristics.creature?(s, o) and
           not Characteristics.protected_from?(s, host, o)
     end
   end
@@ -599,10 +602,7 @@ defmodule Doppelgang.Turn do
   # with damage marked on it at least equal to its toughness is destroyed, and 704.5h: so is
   # one dealt damage by a source with deathtouch. 702.12b: indestructible ones aren't destroyed.
   defp destroy_creatures(s) do
-    made = Characteristics.made_creatures(s)
-
-    dying =
-      for o <- s.battlefield, Card.creature?(o.card) or o.id in made, dies?(s, o), do: o
+    dying = for o <- Characteristics.creatures(s), dies?(s, o), do: o
 
     # 704.5f isn't destruction, so regeneration can't replace it.
     s =

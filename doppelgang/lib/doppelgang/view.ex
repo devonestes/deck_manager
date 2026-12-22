@@ -13,7 +13,7 @@ defmodule Doppelgang.View do
   records that a player drew, never what.
   """
 
-  alias Doppelgang.State
+  alias Doppelgang.{Characteristics, State}
 
   # 708.5: only its controller may look at a face-down permanent.
   defp seen(battlefield, p) do
@@ -31,7 +31,7 @@ defmodule Doppelgang.View do
   defp known_top(s, p, me) do
     revealed =
       Enum.any?(
-        s.battlefield,
+        Characteristics.in_force(s),
         &(&1.controller == p and (&1.card.top_revealed or &1.card.looks_at_top))
       )
 

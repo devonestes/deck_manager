@@ -6400,8 +6400,9 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:copy_spell, :this, n}, spell, nil),
     do: apply_effect(s, {:copy_spell, spell.id, n}, spell, nil)
 
+  # (608.2h: one that has left the stack as it was there.)
   defp apply_effect(s, {:copy_spell, id, n}, spell, nil) do
-    case Enum.find(s.stack, &(&1.id == id)) do
+    case Enum.find(s.stack, &(&1.id == id)) || get_in(s.last_known, [id, :object]) do
       nil ->
         s
 
