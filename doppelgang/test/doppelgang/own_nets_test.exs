@@ -129,6 +129,22 @@ defmodule Doppelgang.OwnNetsTest do
     end
   end
 
+  describe "which type a deck is" do
+    test "by the colours it plays, for types that say theirs", ctx do
+      nets = nets(ctx, %{"red" => entry(%{meta: %{gen: 0, colours: [:R, :G]}})})
+      nets = put_in(nets.entries["blue"], entry(%{meta: %{gen: 0, colours: [:U, :B, :R]}}))
+      red = List.duplicate("Shock", 9) ++ List.duplicate("Llanowar Elves", 9)
+      blue = List.duplicate("Opt", 7) ++ List.duplicate("Duress", 7) ++ List.duplicate("Shock", 7)
+
+      assert {"red", 1.0} = DeckNets.route(nets, red ++ (["Mountain", "Opt"] -- ["Opt"]))
+      assert {"red", share} = DeckNets.route(nets, red ++ ["Opt", "Opt"])
+      assert_in_delta share, 0.9, 0.01
+      assert {"blue", 1.0} = DeckNets.route(nets, blue)
+      assert DeckNets.route(nets, List.duplicate("Serra Angel", 12) ++ ["Shock"]) == nil
+      assert DeckNets.route(nets, ["Mountain"]) == nil
+    end
+  end
+
   # Every type shared one rating a card once: a card hard to cast outside its colour pair was
   # drafted and left out of every deck of the pair, so nothing learned what it's worth there.
   describe "a type's own card ratings" do

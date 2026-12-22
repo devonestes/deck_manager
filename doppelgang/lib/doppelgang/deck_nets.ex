@@ -123,7 +123,17 @@ defmodule Doppelgang.DeckNets do
     case :persistent_term.get(key, nil) do
       nil ->
         index = read(Path.join(base, "index.etf"))
-        entries = for id <- Map.values(index.ids), e = entry(base, id), into: %{}, do: {id, e}
+        # The identify stage's types, and those of colours it has no type for (three-colour
+        # decks), which say themselves what they are (`meta.colours`).
+        found = for f <- File.ls!(base), File.dir?(Path.join(base, f)), do: f
+        known = Map.values(index.ids)
+
+        entries =
+          for id <- Enum.uniq(known ++ found),
+              e = entry(base, id),
+              id in known or match?(%{colours: [_ | _]}, e.meta),
+              into: %{},
+              do: {id, e}
 
         loaded =
           index
@@ -317,9 +327,52 @@ defmodule Doppelgang.DeckNets do
   @doc """
   `{id, share}` of the archetype `names` lean to most, when its share is at least
   `min_share/0` and the nets have an entry for it; else nil.
+
+  Entries that say which colours their deck plays (`meta.colours`) go first: the names belong to
+  the one whose colours hold most of their coloured spells (`by_colours/2`). The mixture knows the
+  decks as they were drafted when the identify stage ran; once a type has learned better cards
+  its decks don't look like that description any more.
   """
   def route(nets, names) do
     nets = get(nets)
+    by_colours(nets, names) || by_mixture(nets, names)
+  end
+
+  @main_share 0.6
+  @more_colours 4
+
+  # `{id, share of the coloured spells its colours can play}`, at least `@main_share`; a type of
+  # more colours has to play `@more_colours` spells more for each to be preferred.
+  defp by_colours(nets, names) do
+    typed = for {id, %{meta: %{colours: [_ | _] = colours}}} <- nets.entries, do: {id, colours}
+
+    cards =
+      if typed == [],
+        do: [],
+        else:
+          for(
+            n <- names,
+            Card.card?(n),
+            c = Card.get(n),
+            not Card.land?(c),
+            [_ | _] = cs <- [Card.colours(c)],
+            do: cs
+          )
+
+    if cards != [] do
+      {_, id, share} =
+        typed
+        |> Enum.map(fn {id, colours} ->
+          held = Enum.count(cards, &(&1 -- colours == []))
+          {held - @more_colours * length(colours), id, held / length(cards)}
+        end)
+        |> Enum.max()
+
+      if share >= @main_share, do: {id, share}
+    end
+  end
+
+  defp by_mixture(nets, names) do
     mix = mixture(nets, names)
     {share, i} = mix |> Enum.with_index() |> Enum.max()
     id = nets.ids[i]
@@ -532,7 +585,7 @@ defmodule Doppelgang.DeckNets do
   # The type a seat is steered into (`Doppelgang.Practice.focus_drafter/3`), if it has card values
   # of its own to be steered by: they lead from the first pick, in place of the description.
   defp forced(nets, %{force: i}) when i != nil do
-    id = nets.ids[i]
+    id = if is_binary(i), do: i, else: nets.ids[i]
     if get_in(nets.entries, [Access.key(id, %{}), Access.key(:ratings)]), do: id
   end
 
