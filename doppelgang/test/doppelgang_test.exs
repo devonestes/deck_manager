@@ -252,8 +252,8 @@ defmodule DoppelgangTest do
   end
 
   test "unknown cards are refused up front" do
-    assert_raise ArgumentError, ~r/no rules for "Black Lotus"/, fn ->
-      Doppelgang.new([["Black Lotus"], @forests])
+    assert_raise ArgumentError, ~r/no rules for "Black Kraken"/, fn ->
+      Doppelgang.new([["Black Kraken"], @forests])
     end
   end
 end

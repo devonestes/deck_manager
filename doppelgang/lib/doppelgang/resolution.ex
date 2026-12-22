@@ -2592,8 +2592,9 @@ defmodule Doppelgang.Resolution do
           p -> apply_effect(s, effect, spell, {:player, p})
         end
 
-      # "Exile ~" in a spell's own text: the spell exiles itself as it resolves.
-      :source when spell.ability == nil and elem(effect, 0) == :exile ->
+      # "Exile ~", "shuffle ~ into its owner's library" in a spell's own text: the spell
+      # itself, as it resolves.
+      :source when spell.ability == nil ->
         apply_effect(s, effect, spell, {:spell, spell.id})
 
       # "This creature": the ability's source, if it's still on the battlefield.
@@ -3242,15 +3243,14 @@ defmodule Doppelgang.Resolution do
 
   # 406.1: "exile target spell": not countered (a spell that can't be countered is exiled
   # all the same); a copy or an ability ceases to exist (707.10a).
-  defp apply_effect(s, {:exile, _}, _spell, {:spell, id}) do
-    exiled = Enum.find(s.stack, &(&1.id == id))
+  defp apply_effect(s, {:exile, _}, _spell, {:spell, id}),
+    do: leave_stack(s, Enum.find(s.stack, &(&1.id == id)), :exile)
 
-    if exiled.ability != nil or exiled.copy do
-      %{s | stack: Enum.reject(s.stack, &(&1.id == id))}
-    else
-      {card, s} = State.move(s, exiled.owner, :stack, id, :exile)
-      State.event(s, {:exiled_card, exiled.owner, card.id})
-    end
+  # "Return target spell to its owner's hand": not countered either.
+  defp apply_effect(s, {:return_to_hand, _}, spell, {:spell, id}) do
+    s
+    |> leave_stack(Enum.find(s.stack, &(&1.id == id)), :hand)
+    |> State.event({:returned_to_hand, spell.id})
   end
 
   # 614.1a: "If that spell is countered this way, exile it instead of putting it into its
@@ -4742,6 +4742,11 @@ defmodule Doppelgang.Resolution do
     State.shuffle_library(s, owner)
   end
 
+  defp apply_effect(s, {:shuffle_into_library, _}, _spell, {:spell, id}) do
+    object = Enum.find(s.stack, &(&1.id == id))
+    s |> leave_stack(object, :library) |> State.shuffle_library(object.owner)
+  end
+
   defp apply_effect(s, {:shuffle_into_library, _}, _spell, {:permanent, id}) do
     o = State.permanent(s, id)
     {_, s} = State.leave_battlefield(s, o, :library)
@@ -4807,6 +4812,17 @@ defmodule Doppelgang.Resolution do
 
   # 707.2: tokens that are copies of an object, as it is now or as it last existed on the
   # battlefield (608.2h); none if it was never there or a target was illegal.
+  # `:each`: of each permanent the actions are done to ("for each token you control that
+  # entered this turn, create a token that's a copy of it").
+  defp apply_effect(s, {:create_copies, n, :each, except, to}, spell, {:permanent, id}),
+    do:
+      apply_effect(
+        s,
+        {:create_copies, n, {:object, id}, except, to},
+        spell,
+        {:player, spell.controller}
+      )
+
   defp apply_effect(s, {:create_copies, n, what, except, to}, spell, {:player, p}) do
     case copied(s, spell, what) do
       nil ->
@@ -5299,12 +5315,18 @@ defmodule Doppelgang.Resolution do
     end
   end
 
-  # A target card exiled before ("exile target creature card from a graveyard. Create a
-  # token that's a copy of it"): the card it became in exile (400.7).
+  # A target card still in a graveyard; or one exiled before ("exile target creature card
+  # from a graveyard. Create a token that's a copy of it"): the card it became in exile
+  # (400.7).
   defp copied(s, spell, i) when is_integer(i) do
     case Enum.at(spell.targets, i) do
-      {:card, _id} -> copied(s, spell, :exiled)
-      _ -> copied_object(s, spell, i)
+      {:card, id} ->
+        Enum.find_value(s.order, copied(s, spell, :exiled), fn p ->
+          Enum.find_value(State.player(s, p).graveyard, &(&1.id == id && &1.card))
+        end)
+
+      _ ->
+        copied_object(s, spell, i)
     end
   end
 
@@ -5317,6 +5339,7 @@ defmodule Doppelgang.Resolution do
         :granter -> spell.ability && spell.ability.from
         :subject -> spell.ability && spell.ability.subject
         :attached -> spell.ability && attached_to(s, spell.ability.source)
+        {:object, id} -> id
         i when is_integer(i) -> copied_target(s, spell, i)
       end
 
@@ -5815,35 +5838,37 @@ defmodule Doppelgang.Resolution do
   end
 
   defp do_counter(s, spell, countered, id, to) do
-    s =
-      cond do
-        countered.ability != nil or countered.copy ->
-          %{s | stack: Enum.reject(s.stack, &(&1.id == id))}
-
-        # 702.34a: a spell cast with flashback is exiled wherever else it would go.
-        to == :exile or (to != nil and off_stack(countered) == :exile) ->
-          {exiled, s} = State.move(s, countered.owner, :stack, id, :exile)
-          State.event(s, {:exiled_card, countered.owner, exiled.id})
-
-        to == :hand ->
-          s |> State.move(countered.owner, :stack, id, :hand) |> elem(1)
-
-        # Its owner knows the card on top now.
-        to == :library_top ->
-          s
-          |> State.move(countered.owner, :stack, id, :library, :top)
-          |> elem(1)
-          |> State.update_player(countered.owner, &%{&1 | known_top: &1.known_top + 1})
-
-        true ->
-          s |> State.move(countered.owner, :stack, id, off_stack(countered)) |> elem(1)
-      end
-
+    s = leave_stack(s, countered, to || :graveyard)
     s = State.event(s, {:counter, spell.card.name, countered.card.name, id})
 
     if countered.ability,
       do: State.event(s, {:countered_ability, id, countered.ability.source}),
       else: s
+  end
+
+  # A spell or ability leaves the stack for another zone without resolving: a copy or an
+  # ability ceases to exist (707.10a), and a spell cast with flashback is exiled wherever
+  # else it would go (702.34a).
+  defp leave_stack(s, %Object{ability: ability, copy: copy, id: id}, _to)
+       when ability != nil or copy,
+       do: %{s | stack: Enum.reject(s.stack, &(&1.id == id))}
+
+  defp leave_stack(s, %Object{owner: owner, id: id} = spell, to) do
+    case if(off_stack(spell) == :exile, do: :exile, else: to) do
+      :exile ->
+        {exiled, s} = State.move(s, owner, :stack, id, :exile)
+        State.event(s, {:exiled_card, owner, exiled.id})
+
+      # Its owner knows the card on top now.
+      :library_top ->
+        s
+        |> State.move(owner, :stack, id, :library, :top)
+        |> elem(1)
+        |> State.update_player(owner, &%{&1 | known_top: &1.known_top + 1})
+
+      to ->
+        s |> State.move(owner, :stack, id, to) |> elem(1)
+    end
   end
 
   # Not targeted, so hexproof doesn't matter; it's always their own anyway.

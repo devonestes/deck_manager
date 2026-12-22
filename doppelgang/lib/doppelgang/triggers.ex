@@ -1239,7 +1239,7 @@ defmodule Doppelgang.Triggers do
   @doc """
   603.4: whether a triggered ability's intervening "if" clause holds, for
   its controller and source (as it last existed, if it has left the
-  battlefield).
+  battlefield; the spell, for "when you cast this spell").
   """
   def condition_holds?(_s, %{condition: nil}), do: true
 
@@ -1284,7 +1284,7 @@ defmodule Doppelgang.Triggers do
 
   def condition_holds?(s, %{condition: condition, source: source} = ability) do
     object =
-      State.permanent(s, source) ||
+      State.permanent(s, source) || Enum.find(s.stack, &(&1.id == source)) ||
         case s.last_known do
           %{^source => %{object: o}} -> o
           _ -> nil

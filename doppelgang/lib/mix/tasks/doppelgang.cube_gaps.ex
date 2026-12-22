@@ -38,20 +38,13 @@ defmodule Mix.Tasks.Doppelgang.CubeGaps do
     results = for {n, b} <- blocks, do: {n, phrase(n, b)}
     bad = for {n, p} <- results, p != nil, do: {n, p}
 
-    known =
-      Enum.count(results, fn {n, _} ->
-        try do
-          Doppelgang.Card.get(n)
-          true
-        rescue
-          _ -> false
-        end
-      end)
+    # Not `Card.get/1`, which also finds a card that is only another one's face.
+    known = Enum.count(results, fn {n, _} -> Doppelgang.Card.card?(n) end)
 
     cond do
       opts[:readable] ->
         for {n, nil} <- results,
-            not match?(%{}, safe_get(n)),
+            not Doppelgang.Card.card?(n),
             do: Mix.shell().info(n)
 
       opts[:list] ->
@@ -70,12 +63,6 @@ defmodule Mix.Tasks.Doppelgang.CubeGaps do
 
         for {p, ns} <- Enum.take(groups, 30), do: Mix.shell().info("  #{length(ns)}× #{p}")
     end
-  end
-
-  defp safe_get(n) do
-    Doppelgang.Card.get(n)
-  rescue
-    _ -> nil
   end
 
   defp name(block), do: block |> String.split("\n") |> hd() |> String.replace(~r/ \{.*$/, "")

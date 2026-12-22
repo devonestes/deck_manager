@@ -2147,8 +2147,7 @@ defmodule Doppelgang.Oracle do
         # 603.4: an intervening "if" clause.
         {condition, text} =
           case Regex.run(@intervening_if, text) do
-            # Kicked effects are read with the rest (`{:if_kicked, effects}`).
-            [_, kicked, _] when kicked in ["it was kicked", "~ was kicked"] -> {nil, text}
+            [_, kicked, rest] when kicked in ["it was kicked", "~ was kicked"] -> {:kicked, rest}
             [_, condition, rest] -> {condition(condition), rest}
             nil -> {nil, text}
           end
@@ -4546,6 +4545,15 @@ defmodule Doppelgang.Oracle do
            else: (_ -> nil)
 
     case permission(permission) do
+      # "Choose target artifact card in your graveyard. You may cast that card this turn": the
+      # target, still there, as "you may cast target ... card from your graveyard this turn".
+      {:cast, :this_turn, :mana_cost, :you}
+      when is_map_key(ctx, :chosen_card) and ctx.chosen_card == ctx.it ->
+        sentences(rest, emit(ctx, {:may_cast_from_graveyard_card, ctx.it}))
+
+      _ when is_map_key(ctx, :chosen_card) and ctx.chosen_card == ctx.it ->
+        throw({:unsupported, permission})
+
       {what, until, pay, who} ->
         n =
           case {permission =~ "the exiled card", List.last(ctx.effects)} do
@@ -5192,6 +5200,11 @@ defmodule Doppelgang.Oracle do
   end
 
   defp sentences([sentence | rest], ctx), do: unless_entered(sentence, rest, ctx)
+
+  defp graveyard_card?(requirement) when is_tuple(requirement),
+    do: elem(requirement, 0) in [:card_in_your_graveyard, :card_in_a_graveyard]
+
+  defp graveyard_card?(requirement), do: requirement == :creature_card_in_your_graveyard
 
   # Where a countered spell goes instead of its owner's graveyard, and the counter with it.
   defp countered_to("exile it"), do: :exile
@@ -6917,9 +6930,29 @@ defmodule Doppelgang.Oracle do
         # 601.2c: "Choose two target creatures controlled by different players. Return those
         # creatures ...": the targets are "those creatures" after it.
         case object(Enum.at(match, 1), ctx) do
-          {{:each, indices}, ctx} -> %{ctx | those: {:targets, indices}}
-          {_, ctx} -> ctx
+          {{:each, indices}, ctx} ->
+            %{ctx | those: {:targets, indices}}
+
+          # A card chosen in a graveyard stays there: what's done with it is said after.
+          {i, ctx} when is_integer(i) ->
+            if graveyard_card?(Enum.at(ctx.targets, i)),
+              do: Map.put(ctx, :chosen_card, i),
+              else: ctx
+
+          {_, ctx} ->
+            ctx
         end
+
+      # "For each token you control that entered this turn, create a token that's a copy of
+      # it": "it" is each of them in turn (`{:each, requirement, actions}`), those there are
+      # as it resolves.
+      (match =
+         Regex.run(~r/^for each ([^,]+), (create a token that's a copy of it(?:,? .+)?)$/, text)) &&
+          match?({:ok, {:count, _}}, Quantity.each(Enum.at(match, 1))) ->
+        [_, each, then] = match
+        {:ok, {:count, requirement}} = Quantity.each(each)
+        inner = clause(then, %{ctx | effects: [], it: :each})
+        %{inner | effects: ctx.effects ++ [{:each, requirement, inner.effects}], it: nil}
 
       # "For each land you control, create a Treasure token": the same as the sentence
       # with "for each ..." at the end.
@@ -8214,6 +8247,11 @@ defmodule Doppelgang.Oracle do
     do: {:until_your_next_turn, acting_on(action, what)}
 
   defp acting_on(action, what), do: put_elem(action, tuple_size(action) - 1, what)
+
+  # "Put a +1/+1 counter on ~. It can't be blocked this turn": "it" is ~ from there on, not
+  # the object the ability triggered for.
+  defp acted_on({:ref, :self}, %{it: :subject} = ctx, _text),
+    do: {:ok, :source, %{ctx | it: nil}}
 
   defp acted_on({:ref, :self}, ctx, _text), do: {:ok, :source, ctx}
   defp acted_on({:ref, :granter}, ctx, _text), do: {:ok, :granter, ctx}

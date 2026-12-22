@@ -1034,11 +1034,14 @@ defmodule Doppelgang.Casting do
         else:
           Mana.payment_options(s, p, cost, &delved(s, p, card, &1, tap_kinds(spell(s, id), card)))
 
-    # 107.4f: 2 life for a Phyrexian symbol, if the rest could still be paid.
+    # 107.4f: 2 life for a Phyrexian symbol, if the rest could still be paid (with the life
+    # left, for sources that cost life).
+    paid = State.update_player(s, p, &%{&1 | life: &1.life - 2})
+
     life =
       for {:phyrexian, c} = symbol <- Enum.uniq(cost),
           State.player(s, p).life >= 2,
-          affordable?(s, p, card, List.delete(cost, symbol)),
+          affordable?(paid, p, card, List.delete(cost, symbol)),
           do: {:phyrexian, c}
 
     # 702.51a: convoke, tapping a creature that can pay something; which symbol it pays,

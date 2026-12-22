@@ -270,7 +270,7 @@ defmodule Doppelgang.Condition do
     level >= n and (m == :infinity or level <= m)
   end
 
-  def holds?(_game, :kicked, _player, object), do: object.kicked
+  def holds?(_game, :kicked, _player, object), do: object != nil and object.kicked
 
   def holds?(_game, {:paid, :additional}, _player, object),
     do: Enum.any?(Map.values(object.paid), &(&1 > 0))

@@ -583,12 +583,25 @@ defmodule Doppelgang.Mana do
 
     activate =
       for {source, i, ability} <- sources(s, p),
-          rest = Enum.reject(units, &(elem(&1, 0) == source)),
+          rest = units_after(s, p, units, source, life_cost(ability)),
           payable?(add(spend_for(pool, ability, cost), ability.add), rest, reduce.(cost)),
           do: {:activate, source, i}
 
     pay ++ activate
   end
+
+  # The units left once the source is used: with life paid for it, there is less of it for the
+  # sources that cost life too.
+  defp units_after(_s, _p, units, source, 0), do: Enum.reject(units, &(elem(&1, 0) == source))
+
+  defp units_after(s, p, _units, source, life) do
+    s
+    |> State.put_battlefield(Enum.reject(s.battlefield, &(&1.id == source)))
+    |> State.update_player(p, &%{&1 | life: &1.life - life})
+    |> compute_units(p)
+  end
+
+  defp life_cost(ability), do: Enum.sum(for {:life, n} <- ability.cost, do: n)
 
   defp spend_for(pool, ability, needed) do
     case for({:mana, cost} <- ability.cost, do: cost) do
@@ -667,6 +680,7 @@ defmodule Doppelgang.Mana do
     s
     |> sources(p, nil)
     |> Enum.group_by(&elem(&1, 0), &elem(&1, 2))
+    |> within_life(State.player(s, p).life - 1)
     |> Enum.flat_map(fn {id, abilities} ->
       {filters, plain} =
         Enum.split_with(abilities, fn a -> Enum.any?(a.cost, &match?({:mana, _}, &1)) end)
@@ -690,6 +704,32 @@ defmodule Doppelgang.Mana do
           plain
       end
     end)
+  end
+
+  # 119.4: abilities that cost life, only of as many sources as the life pays for together
+  # (first those that make nothing without it).
+  defp within_life(sources, life) do
+    costly =
+      for {id, abilities} <- sources,
+          n = abilities |> Enum.map(&life_cost/1) |> Enum.max(),
+          n > 0,
+          do: {Enum.any?(abilities, &(life_cost(&1) == 0)), id, n}
+
+    {_, over} =
+      Enum.reduce(Enum.sort(costly), {life, []}, fn {_, id, n}, {life, over} ->
+        if n <= life, do: {life - n, over}, else: {life, [id | over]}
+      end)
+
+    if over == [],
+      do: sources,
+      else:
+        for(
+          {id, abilities} <- sources,
+          abilities =
+            if(id in over, do: Enum.filter(abilities, &(life_cost(&1) == 0)), else: abilities),
+          abilities != [],
+          do: {id, abilities}
+        )
   end
 
   defp mana_of(cost), do: Enum.find_value(cost, fn c -> match?({:mana, _}, c) && elem(c, 1) end)
