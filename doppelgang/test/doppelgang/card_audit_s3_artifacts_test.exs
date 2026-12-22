@@ -9,11 +9,14 @@ defmodule Doppelgang.CardAuditS3ArtifactsTest do
   defp permanent(id), do: {:target, {:permanent, id}}
   defp both_pass(s), do: s |> act!(:pass) |> act!(:pass)
   defp types(s, id), do: Characteristics.types(s, State.permanent(s, id))
-  defp bury(s, id), do: s |> State.leave_battlefield(State.permanent(s, id), :graveyard) |> elem(1)
+
+  defp bury(s, id),
+    do: s |> State.leave_battlefield(State.permanent(s, id), :graveyard) |> elem(1)
 
   describe "Chrome Dome" do
     test "other artifact creatures get +1/+0; {5} copies another artifact, with haste, until the next end step" do
       {s, first, second} = table()
+
       {[dome, golem, bears, ring], s} =
         put_all(s, first, ["Chrome Dome", "Meteor Golem", "Grizzly Bears", "Sol Ring"])
 
@@ -58,6 +61,7 @@ defmodule Doppelgang.CardAuditS3ArtifactsTest do
   describe "Crystalline Entity" do
     test "cast, it destroys all nonartifact creatures at once; put onto the battlefield it doesn't" do
       {s, first, second} = table()
+
       {[bears, golem, elenda], s} =
         put_all(s, first, ["Grizzly Bears", "Meteor Golem", "Elenda, the Dusk Rose"])
 
@@ -130,8 +134,15 @@ defmodule Doppelgang.CardAuditS3ArtifactsTest do
   describe "Iron Spider, Stark Upgrade" do
     test "a counter on each artifact creature and Vehicle you control, one each, and on herself" do
       {s, first, second} = table()
+
       {[spider, golem, ring, bears, vehicle], s} =
-        put_all(s, first, ["Iron Spider, Stark Upgrade", "Meteor Golem", "Sol Ring", "Grizzly Bears", "Smuggler's Copter"])
+        put_all(s, first, [
+          "Iron Spider, Stark Upgrade",
+          "Meteor Golem",
+          "Sol Ring",
+          "Grizzly Bears",
+          "Smuggler's Copter"
+        ])
 
       {theirs, s} = put(s, second, "Meteor Golem")
       s = s |> act!({:activate, spider, 0}) |> resolve()

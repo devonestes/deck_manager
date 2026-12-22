@@ -391,8 +391,7 @@ defmodule Doppelgang.Casting do
   # Sneak lets it be cast in the step it's for. 601.3b: what may be cast as though it had flash
   # is the spell it would be, an Aura with bestow (702.103b).
   defp timely_way?(s, p, card, way),
-    do:
-      (way == :sneak and not only_as_sorcery?(s, p)) or timely?(s, p, Card.cast_as(card, way))
+    do: (way == :sneak and not only_as_sorcery?(s, p)) or timely?(s, p, Card.cast_as(card, way))
 
   defp paid_as(s, p, object, :exile_permission), do: exile_permission(s, p, object).pay
   defp paid_as(_s, _p, object, _basis), do: object.pay
