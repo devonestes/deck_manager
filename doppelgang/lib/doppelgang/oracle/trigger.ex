@@ -36,6 +36,7 @@ defmodule Doppelgang.Oracle.Trigger do
                | ("draws" | "draw") ("their" | "your") ordinal "card each turn"
                | ("discards" | "discard" | "cycle or discard") ("a card" | "another card" | "one or more cards")
                | ("cycles" | "cycle") "~"
+               | "cast or copy" object
                | ("casts" | "cast") ("~" | object) ["that targets ~" | "during an opponent's turn"
                                                    | "from anywhere other than" ("their" | "your") "hand"]
                | ("sacrifices" | "sacrifice") object
@@ -293,6 +294,10 @@ defmodule Doppelgang.Oracle.Trigger do
         [{:word, "and"}, {:word, w} | more] when w in ["when", "whenever"] ->
           clauses(more, acc ++ events, subject)
 
+        # "When ~ enters and at the beginning of your upkeep".
+        [{:word, "and"}, {:word, "at"} | more] ->
+          with {:ok, event} <- time(more), do: {:ok, Enum.uniq(acc ++ events ++ [event])}
+
         [:comma, {:word, "or"} | more] ->
           clauses(more, acc ++ events, subject)
 
@@ -500,6 +505,11 @@ defmodule Doppelgang.Oracle.Trigger do
        when w in ["attacks", "attack"],
        do: {:ok, {:attacks, %{at: :attached}}, rest}
 
+  # 506.3: the player attacked, not a planeswalker of theirs.
+  defp verb([{:word, w}, {:number, 1}, {:word, "of"}, {:word, "your"}, opponents | rest])
+       when w in ["attacks", "attack"] and opponents == {:plural, {:noun, :opponent}},
+       do: {:ok, {:attacks, %{attacked: :opponent}}, rest}
+
   defp verb([{:word, w} | rest]) when w in ["attacks", "attack"] do
     case Enum.find(@attacks_while, fn {tokens, _} -> List.starts_with?(rest, tokens) end) do
       {tokens, condition} ->
@@ -666,6 +676,13 @@ defmodule Doppelgang.Oracle.Trigger do
     else
       _ -> :error
     end
+  end
+
+  # 707.10: magecraft, "you cast or copy an instant or sorcery spell": the cast, or a copy put
+  # on the stack.
+  defp verb([{:word, "cast"}, {:word, "or"}, {:word, "copy"} | rest]) do
+    with {:ok, object, rest} <- Object.parse(rest),
+         do: {:ok, {:casts, object, %{event: :cast_or_copy}}, rest}
   end
 
   defp verb([{:word, w} | rest]) when w in ["casts", "cast"] do
@@ -1054,6 +1071,7 @@ defmodule Doppelgang.Oracle.Trigger do
   # 603.2: as the spell is cast, by `player`. After "cast", what's named is a spell: "you
   # cast an instant", "an opponent casts an artifact".
   defp cast(player, object, more) do
+    {event, more} = Map.pop(more, :event, :cast)
     {from, opts} = Map.pop(more, :from)
     from = for zone <- List.wrap(from), do: {:cast_from, zone}
 
@@ -1068,11 +1086,21 @@ defmodule Doppelgang.Oracle.Trigger do
       end
 
     with {:ok, {:spell, filters}} <- requirement,
+         {filters, opts} = targeting(filters, opts),
          filters = filters ++ from,
          true <- Enum.all?(filters, &Object.spell_filter?/1) do
-      controlled(:cast, {:spell, filters}, player, opts)
+      controlled(event, {:spell, filters}, player, opts)
     else
       _ -> :error
+    end
+  end
+
+  # "A spell that targets one or more permanents": known once its targets are chosen, so what
+  # the event asks of the spell cast, not of the spell as it's cast.
+  defp targeting(filters, opts) do
+    case Enum.split_with(filters, &match?({:targets, _}, &1)) do
+      {[{:targets, targeted}], filters} -> {filters, Map.put(opts, :targets, {:any_of, targeted})}
+      _ -> {filters, opts}
     end
   end
 

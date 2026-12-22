@@ -73,7 +73,7 @@ defmodule Doppelgang.Target do
     * `{:or, filters}`: any of the filters ("creature or Vehicle")
     * `{:counter, kind}`: with a counter of that kind on it (`:any`: any counter)
     * `{:max_power, n}`, `{:max_mana_value, n}`: "with power n or less";
-      `{:min_power, n}`: "with power n or greater"; `:power_above_base`:
+      `{:max_toughness, n}`; `{:min_power, n}`: "with power n or greater"; `:power_above_base`:
       "with power greater than its base power" (208.4)
       `{:mana_value, n}`: "with mana value X", `n` being `:x` until X is chosen
     * `{:power_than_source, :less | :greater}`: "with lesser power", "with
@@ -81,6 +81,7 @@ defmodule Doppelgang.Target do
     * `{:without, keyword}`: "without flying"; `{:with, keyword}`: "with flying"
     * `{:subtype, subtype}`: "target Forest" is `{:subtype, :forest}`;
       `{:not_subtype, subtype}`: "non-Giant"
+    * `:colourless`, `:coloured` ("one or more colors"), `:multicoloured`, `:monocoloured` (105.2)
     * `:nontoken`: a card, not a token (111.1); `:token`: a token
     * `:modified`: with counters on it, equipped or enchanted by an Aura its
       controller controls (700.9)
@@ -267,6 +268,19 @@ defmodule Doppelgang.Target do
   defp spell_holds?(spell, :kicked, _caster, _game), do: spell.kicked
   defp spell_holds?(spell, {:cast_from, zone}, _caster, _game), do: spell.cast_from == zone
 
+  # 208.2a: a "*" is what its characteristic-defining ability says, on the stack too.
+  defp spell_holds?(spell, {kind, n}, _caster, %{} = game)
+       when kind in [:max_power, :max_toughness, :min_power] do
+    {power, toughness} = Characteristics.printed_power_toughness(game, spell)
+
+    :creature in spell.card.types and
+      case kind do
+        :max_power -> power <= n
+        :min_power -> power >= n
+        :max_toughness -> toughness <= n
+      end
+  end
+
   # 202.3e: on the stack, X is the value chosen for it.
   defp spell_holds?(spell, {kind, n}, _caster, _game)
        when kind in [:mana_value, :max_mana_value, :min_mana_value] do
@@ -437,6 +451,9 @@ defmodule Doppelgang.Target do
   def card_holds?(card, {:max_power, n}),
     do: :creature in card.types and is_integer(card.power) and card.power <= n
 
+  def card_holds?(card, {:max_toughness, n}),
+    do: :creature in card.types and is_integer(card.toughness) and card.toughness <= n
+
   # "That was put there this turn": it's a new object in the zone (400.7), made this turn.
   def card_holds?(_card, :put_there_this_turn), do: true
   def card_holds?(_card, {:put_there_this_turn, _from}), do: true
@@ -588,6 +605,9 @@ defmodule Doppelgang.Target do
   defp holds?(game, o, {:max_power, n}, _caster, _source),
     do: Characteristics.creature?(game, o) and Characteristics.power(game, o) <= n
 
+  defp holds?(game, o, {:max_toughness, n}, _caster, _source),
+    do: Characteristics.creature?(game, o) and Characteristics.toughness(game, o) <= n
+
   defp holds?(game, o, {:min_power, n}, _caster, _source),
     do: Characteristics.creature?(game, o) and Characteristics.power(game, o) >= n
 
@@ -618,6 +638,9 @@ defmodule Doppelgang.Target do
 
   defp holds?(game, o, :colourless, _caster, _source),
     do: Characteristics.colours(game, o) == []
+
+  defp holds?(game, o, :coloured, _caster, _source),
+    do: Characteristics.colours(game, o) != []
 
   defp holds?(game, o, :multicoloured, _caster, _source),
     do: length(Characteristics.colours(game, o)) > 1

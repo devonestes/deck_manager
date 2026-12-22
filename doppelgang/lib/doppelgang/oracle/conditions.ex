@@ -211,6 +211,31 @@ defmodule Doppelgang.Oracle.Conditions do
   # 702.171b: "whenever this creature attacks while saddled": the source is.
   defp clause_of([{:word, "saddled"} | rest]), do: {:ok, {:source_is, :saddled}, rest}
 
+  # "If the sacrificed creature was a Hamster", filled in as it's sacrificed.
+  defp clause_of([
+         {:word, "the"},
+         {:word, "sacrificed"},
+         {:type, :creature},
+         {:word, "was"},
+         {:word, a},
+         {:subtype, s} | rest
+       ])
+       when a in ["a", "an"],
+       do: {:ok, {:sacrificed_was, {:subtype, s}}, rest}
+
+  # "It has mana value 2 or less", "you controlled that permanent" (as it last existed): what
+  # an effect is about (`{:it, :now | :was, filter}`, which `Doppelgang.Oracle` says which
+  # target is).
+  defp clause_of([{:word, "it"}, {:word, "has"} | rest]) do
+    with {:ok, %Object{qualifiers: [filter]}, rest} <-
+           Object.parse([{:word, "a"}, {:noun, :permanent}, {:word, "with"} | rest]),
+         do: {:ok, {:it, :now, filter}, rest},
+         else: (_ -> :error)
+  end
+
+  defp clause_of([{:word, "you"}, {:word, "controlled"}, {:word, "that"}, {:noun, _} | rest]),
+    do: {:ok, {:it, :was, {:controller, :you}}, rest}
+
   defp clause_of([{:word, "you"}, {:word, "control"}, {:word, "no"} | rest]) do
     with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),
          {:ok, requirement} <- Object.requirement(object) do
@@ -603,7 +628,7 @@ defmodule Doppelgang.Oracle.Conditions do
       end
 
     with true <- n != nil,
-         [counter, {:word, "on"}, {:word, "it"} | rest] <- rest,
+         [counter, {:word, "on"}, it | rest] when it in [{:word, "it"}, :self] <- rest,
          {:ok, kind} <- counter_kind(counter) do
       if n == 0,
         do: {:ok, {:not, {:counters_at_least, kind, 1}}, rest},

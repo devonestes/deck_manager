@@ -1,0 +1,153 @@
+Nethergoyf {B}
+Creature — Lhurgoyf */1+*
+Nethergoyf's power is equal to the number of card types among cards in your graveyard and its toughness is equal to that number plus 1.
+Escape—{2}{B}, Exile any number of other cards from your graveyard with four or more card types among them. (You may cast this card from your graveyard for its escape cost.)
+
+Barrowgoyf {2}{B}
+Creature — Lhurgoyf */1+*
+Deathtouch, lifelink
+Barrowgoyf's power is equal to the number of card types among cards in all graveyards and its toughness is equal to that number plus 1.
+Whenever this creature deals combat damage to a player, you may mill that many cards. If you do, you may put a creature card from among them into your hand.
+
+Pyrogoyf {3}{R}
+Creature — Lhurgoyf */1+*
+Pyrogoyf's power is equal to the number of card types among cards in all graveyards and its toughness is equal to that number plus 1.
+Whenever this creature or another Lhurgoyf creature you control enters, that creature deals damage equal to its power to any target.
+
+Damn {B}{B}
+Sorcery
+Destroy target creature. A creature destroyed this way can't be regenerated.
+Overload {2}{W}{W} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")
+
+Damnation {2}{B}{B}
+Sorcery
+Destroy all creatures. They can't be regenerated.
+
+Fatal Push {B}
+Instant
+Destroy target creature if it has mana value 2 or less.
+Revolt — Destroy that creature if it has mana value 4 or less instead if a permanent left the battlefield under your control this turn.
+
+Fiery Confluence {2}{R}{R}
+Sorcery
+Choose three. You may choose the same mode more than once.
+• Fiery Confluence deals 1 damage to each creature.
+• Fiery Confluence deals 2 damage to each opponent.
+• Destroy target artifact.
+
+Mystic Confluence {3}{U}{U}
+Instant
+Choose three. You may choose the same mode more than once.
+• Counter target spell unless its controller pays {3}.
+• Return target creature to its owner's hand.
+• Draw a card.
+
+Flame of Anor {1}{U}{R}
+Instant
+Choose one. If you control a Wizard as you cast this spell, you may choose two instead.
+• Target player draws two cards.
+• Destroy target artifact.
+• Flame of Anor deals 5 damage to target creature.
+
+Stern Scolding {U}
+Instant
+Counter target creature spell with power or toughness 2 or less.
+
+Sedgemoor Witch {2}{B}
+Creature — Human Warlock 3/2
+Menace
+Ward—Pay 3 life. (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays 3 life.)
+Magecraft — Whenever you cast or copy an instant or sorcery spell, create a 1/1 black and green Pest creature token with "When this token dies, you gain 1 life."
+
+Witherbloom Apprentice {B}{G}
+Creature — Human Druid 2/2
+Magecraft — Whenever you cast or copy an instant or sorcery spell, each opponent loses 1 life and you gain 1 life.
+
+Tarfire {R}
+Kindred Instant — Goblin
+Tarfire deals 2 damage to any target.
+
+Winds of Abandon {1}{W}
+Sorcery
+Exile target creature you don't control. For each creature exiled this way, its controller searches their library for a basic land card. Those players put those cards onto the battlefield tapped, then shuffle.
+Overload {4}{W}{W} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")
+
+Boomerang Basics {U}
+Sorcery — Lesson
+Return target nonland permanent to its owner's hand. If you controlled that permanent, draw a card.
+
+The Wandering Emperor {2}{W}{W}
+Legendary Planeswalker — 3
+Flash
+As long as The Wandering Emperor entered this turn, you may activate her loyalty abilities any time you could cast an instant.
++1: Put a +1/+1 counter on up to one target creature. It gains first strike until end of turn.
+−1: Create a 2/2 white Samurai creature token with vigilance.
+−2: Exile target tapped creature. You gain 2 life.
+
+Elspeth, Storm Slayer {3}{W}{W}
+Legendary Planeswalker — Elspeth 5
+If one or more tokens would be created under your control, twice that many of those tokens are created instead.
++1: Create a 1/1 white Soldier creature token.
+0: Put a +1/+1 counter on each creature you control. Those creatures gain flying until your next turn.
+−3: Destroy target creature an opponent controls with mana value 3 or greater.
+
+Garruk, Curse Breaker {3}{G}{G}
+Legendary Planeswalker — Garruk 5
+Whenever a creature you control with power 4 or greater enters, draw a card.
++2: Untap up to two target lands.
+−3: Create a 4/4 green Beast creature token with trample.
+−4: Until your next turn, whenever one or more creatures attack one of your opponents, those creatures get +2/+2 and gain trample until end of turn.
+
+Kaito, Bane of Nightmares {2}{U}{B}
+Legendary Planeswalker — Kaito 4
+Ninjutsu {1}{U}{B} ({1}{U}{B}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)
+During your turn, as long as Kaito has one or more loyalty counters on him, he's a 3/4 Ninja creature and has hexproof.
++1: You get an emblem with "Ninjas you control get +1/+1."
+0: Surveil 2. Then draw a card for each opponent who lost life this turn.
+−2: Tap target creature. Put two stun counters on it.
+
+Minsc & Boo, Timeless Heroes {2}{R}{G}
+Legendary Planeswalker — Minsc 3
+When Minsc & Boo enters and at the beginning of your upkeep, you may create Boo, a legendary 1/1 red Hamster creature token with trample and haste.
++1: Put three +1/+1 counters on up to one target creature with trample or haste.
+−2: Sacrifice a creature. When you do, Minsc & Boo deals X damage to any target, where X is that creature's power. If the sacrificed creature was a Hamster, draw X cards.
+Minsc & Boo, Timeless Heroes can be your commander.
+
+Teferi, Hero of Dominaria {3}{W}{U}
+Legendary Planeswalker — Teferi 4
++1: Draw a card. At the beginning of the next end step, untap up to two lands.
+−3: Put target nonland permanent into its owner's library third from the top.
+−8: You get an emblem with "Whenever you draw a card, exile target permanent an opponent controls."
+
+Dack Fayden {1}{U}{R}
+Legendary Planeswalker — Dack 3
++1: Target player draws two cards, then discards two cards.
+−2: Gain control of target artifact.
+−6: You get an emblem with "Whenever you cast a spell that targets one or more permanents, gain control of those permanents."
+
+Tezzeret, Cruel Captain {3}
+Legendary Planeswalker — Tezzeret 4
+Whenever an artifact you control enters, put a loyalty counter on Tezzeret.
+0: Untap target artifact or creature. If it's an artifact creature, put a +1/+1 counter on it.
+−3: Search your library for an artifact card with mana value 1 or less, reveal it, put it into your hand, then shuffle.
+−7: You get an emblem with "At the beginning of combat on your turn, put three +1/+1 counters on target artifact you control. If it's not a creature, it becomes a 0/0 Robot artifact creature."
+
+Ugin, Eye of the Storms {7}
+Legendary Planeswalker — Ugin 7
+When you cast this spell, exile up to one target permanent that's one or more colors.
+Whenever you cast a colorless spell, exile up to one target permanent that's one or more colors.
++2: You gain 3 life and draw a card.
+0: Add {C}{C}{C}.
+−11: Search your library for any number of colorless nonland cards, exile them, then shuffle. Until end of turn, you may cast those cards without paying their mana costs.
+
+Chandra, Torch of Defiance {2}{R}{R}
+Legendary Planeswalker — Chandra 4
++1: Exile the top card of your library. You may cast that card. If you don't, Chandra deals 2 damage to each opponent.
++1: Add {R}{R}.
+−3: Chandra deals 4 damage to target creature.
+−7: You get an emblem with "Whenever you cast a spell, this emblem deals 5 damage to any target."
+
+Avatar of Burgeoning Echoes {G}{U}
+Creature — Avatar 2/3
+Landfall — Whenever a land you control enters, empower Jace 2. (Put two loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+Planeswalkers you control have "[−10]: Put a +1/+1 counter on target creature for each land you control."

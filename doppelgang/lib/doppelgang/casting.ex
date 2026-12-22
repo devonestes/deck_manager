@@ -382,10 +382,12 @@ defmodule Doppelgang.Casting do
 
   # 702.81a: Six, "During your turn, nonland permanent cards in your graveyard have retrace".
   defp granted_retrace(s, p) do
-    for o <- s.battlefield,
-        o.controller == p and s.active == p,
-        requirement = o.card.graveyard_retrace,
-        requirement != nil,
+    granted =
+      for(o <- s.battlefield, o.controller == p, do: o.card.graveyard_retrace) ++
+        for %{graveyard_retrace: retrace, player: ^p} <- s.effects, do: retrace
+
+    for {during, requirement} <- granted,
+        during == :always or s.active == p,
         card <- Target.candidates(s, requirement, p, nil, nil),
         do: card
   end
@@ -501,7 +503,7 @@ defmodule Doppelgang.Casting do
 
     (x? or not prohibited?(s, p, card, 0)) and
       can_pay?(s, p, with_x_costs(costs, 0), nil, object.id, delved(s, p, card, with_x(mana, 0))) and
-      case Card.mode_choices(card) do
+      case mode_choices(s, p, card) do
         nil ->
           if x?,
             do: x_values(s, p, card, nil, mana, :any) != [],
@@ -792,6 +794,17 @@ defmodule Doppelgang.Casting do
     end)
   end
 
+  @doc """
+  `Card.mode_choices/1` for `p` casting `card` now: "Choose one. If you control a Wizard as
+  you cast this spell, you may choose two instead."
+  """
+  def mode_choices(s, p, %{spell: %{choose: {:if, condition, n, m}} = spell} = card) do
+    choose = if Condition.holds?(s, condition, p), do: n, else: m
+    Card.mode_choices(%{card | spell: %{spell | choose: choose}})
+  end
+
+  def mode_choices(_s, _p, card), do: Card.mode_choices(card)
+
   # The choices of modes whose targets can all be chosen.
   defp modes(s, p, card, id, choices) do
     targets = Card.targets(card)
@@ -963,6 +976,20 @@ defmodule Doppelgang.Casting do
       player: p,
       kind: :"#{kind}_cost",
       options: for(o <- ids, do: {kind, o}),
+      context: %{spell: id, cost: choice}
+    }
+  end
+
+  # Exiling cards one at a time until there are enough card types among them, and then as
+  # many more as the player likes.
+  def decision(%State{pending: {:casting, p, id, [{:cost, :card_types, _} = choice | _], _}} = s) do
+    {:cost, _, {n, types}} = choice
+    options = for o <- choosable(s, p, choice, source_of(s, id), nil), do: {:exile, o}
+
+    %Decision{
+      player: p,
+      kind: :exile_cost,
+      options: options ++ if(length(types) >= n, do: [:done], else: []),
       context: %{spell: id, cost: choice}
     }
   end
@@ -1243,7 +1270,7 @@ defmodule Doppelgang.Casting do
     card = spell.card
 
     options =
-      for chosen <- modes(s, p, card, spell.id, Card.mode_choices(card)),
+      for chosen <- modes(s, p, card, spell.id, mode_choices(s, p, card)),
           affordable?(s, p, card, mana ++ mode_cost(card, chosen)),
           do: {:modes, chosen}
 
@@ -1446,6 +1473,8 @@ defmodule Doppelgang.Casting do
   defp choice({:crew, n}), do: {:cost, :crew, n}
   defp choice({:discard_a, filter}), do: {:cost, :discard, filter}
   defp choice({:exile_a, filter}), do: {:cost, :exile, filter}
+  # The card types there must be, and those of the cards exiled so far.
+  defp choice({:exile_card_types, n}), do: {:cost, :card_types, {n, []}}
   defp choice({:return_a, r}), do: {:cost, :return, r}
   defp choice({:choose_a, r}), do: {:cost, :choose, r}
   defp choice({:remove_counters, :any, n}), do: {:cost, :remove_counters, n}
@@ -1496,8 +1525,13 @@ defmodule Doppelgang.Casting do
       Enum.any?(each, &payable_after?(s, p, mana, [&1], Enum.uniq(each) -- [&1], n - 1))
   end
 
+  defp enough?(s, p, {:cost, :card_types, {types, []}}, _n, _source, self, _mana),
+    do: s |> State.player(p) |> graveyard_without(self) |> Card.types_among() >= types
+
   defp enough?(s, p, choice, n, source, self, mana),
     do: length(choosable(s, p, choice, source, self, mana)) >= n
+
+  defp graveyard_without(player, id), do: Enum.reject(player.graveyard, &(&1.id == id))
 
   # Whether `cost` can still be paid once `taken` are used up and `more` others of `others`
   # are too, the ones that make no mana first.
@@ -1566,8 +1600,9 @@ defmodule Doppelgang.Casting do
         do: o.id
   end
 
-  defp choosable(s, p, {:cost, :exile, :other_card}, _source, self),
-    do: for(o <- State.player(s, p).graveyard, o.id != self, do: o.id)
+  defp choosable(s, p, {:cost, kind, filter}, _source, self)
+       when {kind, filter} == {:exile, :other_card} or kind == :card_types,
+       do: for(o <- s |> State.player(p) |> graveyard_without(self), do: o.id)
 
   # "Exile a white card from your hand".
   defp choosable(s, p, {:cost, :exile, {:hand, colour}}, _source, self),
@@ -1753,7 +1788,7 @@ defmodule Doppelgang.Casting do
       card.squad && :squad,
       card.waterbend && :waterbend,
       card.entwine && :entwine,
-      Card.mode_choices(card) && :modes,
+      is_map(card.spell) && Map.has_key?(card.spell, :modes) && :modes,
       :x
     ]
     |> Enum.filter(& &1)
@@ -2084,6 +2119,24 @@ defmodule Doppelgang.Casting do
     continue(s, p, id, rest, cost)
   end
 
+  def apply(
+        %State{pending: {:casting, p, id, [{:cost, :card_types, {n, types}} | rest], cost}} = s,
+        choice
+      ) do
+    case choice do
+      {:exile, o} ->
+        {card, s} = State.move(s, p, :graveyard, o, :exile)
+        types = Enum.uniq(types ++ card.card.types)
+
+        s
+        |> State.event({:exile_from_graveyard, p, card.card.name})
+        |> continue(p, id, [{:cost, :card_types, {n, types}} | rest], cost)
+
+      :done ->
+        continue(s, p, id, rest, cost)
+    end
+  end
+
   def apply(%State{pending: {:casting, p, id, [_ | rest], cost}} = s, :no_target) do
     s
     |> State.update_spell(id, &%{&1 | targets: &1.targets ++ [nil]})
@@ -2300,6 +2353,13 @@ defmodule Doppelgang.Casting do
       [kind] -> s |> Activation.remove_counters(source, kind, n) |> continue(p, id, rest, cost)
       _ -> %{s | pending: {:casting, p, id, [{:cost, :remove_counters, n} | rest], cost}}
     end
+  end
+
+  # No card left to exile for its card types.
+  def continue(s, p, id, [{:cost, :card_types, _} | rest] = left, cost) do
+    if State.player(s, p).graveyard == [],
+      do: continue(s, p, id, rest, cost),
+      else: %{s | pending: {:casting, p, id, left, cost}}
   end
 
   # 601.2c: with every candidate chosen already, there are no more to choose.

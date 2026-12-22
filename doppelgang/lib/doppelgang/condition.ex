@@ -65,7 +65,8 @@ defmodule Doppelgang.Condition do
     * `{:opponent_lost_life_at_least, n}`: an opponent lost n or more life this turn
     * `{:source_is, state}`: the source is `:tapped`, `:untapped`, `:saddled`, or `:attacked`
       (it attacked this turn)
-    * `{:not, condition}`, `{:any_of, conditions}` (one of them holds)
+    * `{:not, condition}`, `{:any_of, conditions}` (one of them holds), `{:all_of,
+      conditions}` (all of them do)
 
   What happened "this turn" is read from the game's events since the turn
   began.
@@ -82,16 +83,15 @@ defmodule Doppelgang.Condition do
   def holds?(game, {:any_of, cs}, player, object),
     do: Enum.any?(cs, &holds?(game, &1, player, object))
 
+  def holds?(game, {:all_of, cs}, player, object),
+    do: Enum.all?(cs, &holds?(game, &1, player, object))
+
   def holds?(game, {:lands_at_least, n}, player, _object),
     do: Enum.count(game.battlefield, &(&1.controller == player and Card.land?(&1.card))) >= n
 
   # Delirium: card types (205.2a) among the cards, not the number of cards.
   def holds?(game, {:graveyard_card_types_at_least, n}, player, _object),
-    do:
-      game.players[player].graveyard
-      |> Enum.flat_map(& &1.card.types)
-      |> Enum.uniq()
-      |> length() >= n
+    do: Card.types_among(game.players[player].graveyard) >= n
 
   def holds?(game, {:different_powers_at_least, n}, player, _object) do
     game.battlefield

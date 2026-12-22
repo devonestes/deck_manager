@@ -35,12 +35,14 @@ defmodule Doppelgang.Oracle.Object do
                   | "that entered this turn"
                   | "from among them" | "from among the milled cards" | "milled this way"
                   | "with power N or less" | "with power N or greater"
+                  | "with power or toughness N or less"
                   | "with lesser power" | "with greater power"   (than ~'s)
                   | "with total power and toughness N or less"
                   | "with mana value N or less" | "with mana value X"
                   | ["each"] "with power greater than" ("its" | "their" | "that creature's")
                     "base power"
-                  | "with" keyword | "without" keyword | "other than ~"
+                  | "with" keyword ["or" keyword] | "without" keyword | "other than ~"
+                  | "that's one or more colors"
                   | "that targets" ("you" | object) ("or" ("you" | object))*
                   | "with a" counter "on it" | "with" counters "on them"
                   | "with counters on them" | ("on" | "from") "the battlefield"
@@ -75,6 +77,7 @@ defmodule Doppelgang.Oracle.Object do
   # The filters a spell is checked by (`Doppelgang.Target.spell?/3`).
   @spell_filters ~w(types not_type subtypes not_subtype colours not_colour supertype
                     not_supertype max_mana_value min_mana_value mana_value max_power min_power
+                    max_toughness
                     with cast_from)a
   @spell_qualities ~w(colourless multicoloured monocoloured historic kicked single_target
                       permanent chosen_type)a
@@ -794,6 +797,19 @@ defmodule Doppelgang.Oracle.Object do
        when is_integer(n) and b in ["less", "greater"],
        do: {{if(b == "less", do: :max_power, else: :min_power), n}, rest}
 
+  # "With power or toughness 2 or less": either is.
+  defp qualifier([
+         {:word, "with"},
+         {:word, "power"},
+         {:word, "or"},
+         {:word, "toughness"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "less"} | rest
+       ])
+       when is_integer(n),
+       do: {{:any_of, [[{:max_power, n}], [{:max_toughness, n}]]}, rest}
+
   # 702.134a, 702.149a: "with lesser power", "with greater power", than the source's.
   defp qualifier([{:word, "with"}, {:word, than}, {:word, "power"} | rest])
        when than in ["lesser", "greater"],
@@ -881,6 +897,19 @@ defmodule Doppelgang.Oracle.Object do
       _ -> nil
     end
   end
+
+  defp qualifier([{:word, "with"}, {:keyword, a}, {:word, "or"}, {:keyword, b} | rest]),
+    do: {{:any_of, [[{:with, a}], [{:with, b}]]}, rest}
+
+  # 105.2: "that's one or more colors".
+  defp qualifier([
+         {:word, "that's"},
+         {:number, 1},
+         {:word, "or"},
+         {:word, "more"},
+         {:word, "colors"} | rest
+       ]),
+       do: {:coloured, rest}
 
   defp qualifier([{:word, "without"}, {:keyword, k} | rest]), do: {{:without, k}, rest}
   defp qualifier([{:word, "with"}, {:keyword, k} | rest]), do: {{:with, k}, rest}

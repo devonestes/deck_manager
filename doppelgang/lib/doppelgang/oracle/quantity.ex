@@ -18,6 +18,7 @@ defmodule Doppelgang.Oracle.Quantity do
                 | "the number of" count
       each     := "for each" count
       count    := [counter] counter(s) "on ~"
+                | "card" ("type" | "types") "among cards in" ("your graveyard" | "all graveyards")
                 | "opponents you attacked this turn" | "opponent(s) who lost life this turn"
                 | ("color" | "colors") "of mana spent to cast" ("it" | "~")
                 | "time its squad cost was paid"
@@ -47,6 +48,8 @@ defmodule Doppelgang.Oracle.Quantity do
     * `{:graveyard_cards, types | :any}`, `{:hand_cards, :any}`: cards of
       those types in that zone of yours; `{:all_graveyard_cards, types}` in
       every player's graveyard
+    * `{:card_types_among, :graveyard | :all_graveyards}`: how many card types (205.2a)
+      there are among the cards in your graveyard, or in every player's
     * `{:count, requirement}`: permanents on the battlefield that meet a
       `Doppelgang.Target` requirement
     * `:excess_damage`: the damage in excess of lethal the spell or ability just dealt
@@ -302,6 +305,23 @@ defmodule Doppelgang.Oracle.Quantity do
         {:word, "way"} | rest
       ]),
       do: {:ok, :returned_this_way, rest}
+
+  # 205.2a: "card types among cards in your graveyard", "card type among cards in all
+  # graveyards".
+  def count([
+        {:noun, :card},
+        {:word, type},
+        {:word, "among"},
+        {:plural, {:noun, :card}},
+        {:word, "in"},
+        {:word, whose},
+        {:word, graveyard} | rest
+      ])
+      when type in ["type", "types"] and
+             {whose, graveyard} in [{"your", "graveyard"}, {"all", "graveyards"}] do
+    zone = if whose == "your", do: :graveyard, else: :all_graveyards
+    {:ok, {:card_types_among, zone}, rest}
+  end
 
   # 702.157a: "for each time its squad cost was paid".
   def count([

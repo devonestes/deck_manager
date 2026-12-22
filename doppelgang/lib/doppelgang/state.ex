@@ -199,6 +199,10 @@ defmodule Doppelgang.State do
         do: (n -> n + 1)
   end
 
+  @doc "205.2a: how many card types there are among the cards in `players`' graveyards."
+  def graveyard_card_types(s, players),
+    do: players |> Enum.flat_map(&player(s, &1).graveyard) |> Card.types_among()
+
   @doc "119.3: the life `player` gained this turn."
   def life_gained(s, player),
     do: for({:gain_life, ^player, n} <- this_turn(s), reduce: 0, do: (total -> total + n))
@@ -375,11 +379,12 @@ defmodule Doppelgang.State do
     # battlefield.
     # 702.176a: so is an impended one, and one returned as another type (`Card.retyped/2`);
     # 718.4: a prototyped one is anywhere but the stack and the battlefield; 702.140b: a
-    # mutating creature spell, off the stack.
+    # mutating creature spell, off the stack; so is one cast for a cost that changes its text
+    # (612, cleave, overload).
     card =
       if ((object.card.bestowed or object.card.prototyped) and not resolves?) or
            object.card.impended or object.card.reconfigured or object.card.retyped or
-           object.card.mutating,
+           object.card.mutating or is_map_key(object.card.text_changed, object.cast_with),
          do: Card.get_any(object.card.name),
          else: object.card
 
@@ -598,6 +603,15 @@ defmodule Doppelgang.State do
 
   defp put(s, p, zone, object, :top),
     do: update_player(s, p, &Map.update!(&1, zone, fn cards -> [object | cards] end))
+
+  # 401.4: "third from the top"; on the bottom of a library with fewer cards.
+  defp put(s, p, zone, object, {:from_top, n}),
+    do:
+      update_player(
+        s,
+        p,
+        &Map.update!(&1, zone, fn cards -> List.insert_at(cards, n - 1, object) end)
+      )
 
   defp put(s, p, zone, object, :bottom),
     do: update_player(s, p, &Map.update!(&1, zone, fn cards -> cards ++ [object] end))

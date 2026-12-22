@@ -40,9 +40,9 @@ defmodule Doppelgang.Card do
   :combat | :noncombat, to: requirement}` ("Prevent all noncombat damage that
   would be dealt to other creatures you control", `Doppelgang.Damage`).
 
-  `cda: {[:power] or [:power, :toughness], amount}`: a characteristic-defining
-  ability (604.3) setting a "*" power (and toughness) to an amount, as for an
-  effect's X (`Doppelgang.Characteristics`).
+  `cda: %{power: amount, toughness: amount}` (either may be missing): a
+  characteristic-defining ability (604.3) setting a "*" power or toughness to an
+  amount, as for an effect's X (`Doppelgang.Characteristics`).
   `opponents_cant_cast: {during, requirement}`: its controller's opponents can't cast
   spells that meet the requirement (`:spell`, or `{:spell, [{:max_mana_value, n}]}`), during
   its controller's turn (`:your_turn`) or at all (`:always`).
@@ -81,8 +81,9 @@ defmodule Doppelgang.Card do
   lands from their graveyard and `lands_from_library_top` from the top of
   their library, which `top_revealed` has them play with revealed (401.5) and `looks_at_top` lets
   them look at; `cast_from_top` lists the spells they may cast from the top of their
-  library, each as `{spell filters, costs besides its own}`; `graveyard_retrace`, a requirement, gives the
-  cards in its controller's graveyard that fit it retrace during their turn
+  library, each as `{spell filters, costs besides its own}`; `graveyard_retrace`, `{:your_turn |
+  :always, requirement}`, gives the
+  cards in its controller's graveyard that fit it retrace, during their turn or always
   (702.81a: Six).
 
   `echo` is its echo cost (702.30): mana paid at its controller's first
@@ -100,7 +101,8 @@ defmodule Doppelgang.Card do
   the hand, each `%{kind: kind, cost: [part], condition: condition}`:
   kinds `:evoke` (702.74), `:spectacle` (702.137, condition
   `:opponent_lost_life`), `:blitz` (702.152), `:warp` (702.185),
-  `:cleave` (702.148, its spell without the bracketed words in `cleave_spell`),
+  `:cleave` (702.148) and `:overload` (702.96), which change its text (`text_changed`:
+  `%{kind => spell}`, `cast_as/2`),
   `:impending` (702.176, see `impended/1`) and
   `:alternative` ("you may sacrifice two Mountains rather than pay this
   spell's mana cost"; condition nil or `{:control, requirement}`).
@@ -144,7 +146,10 @@ defmodule Doppelgang.Card do
 
   A modal spell (700.2) has `spell.modes`, each `%{targets: [index],
   effects: [...]}`, and `spell.choose`, how many modes may be chosen (1, or
-  2 for "choose one or both"; `{:exactly, k}` for "choose two"), or `:spree` (702.172: one or more, each
+  2 for "choose one or both"; `{:exactly, k}` for "choose two"; `{:repeated, k}` for "choose
+  k. You may choose the same mode more than once", with `k` copies of each mode, one after
+  another in `modes`; `{:if, condition, n, m}` for n if the condition holds as it's cast and
+  m if not, `Casting.mode_choices/3`), or `:spree` (702.172: one or more, each
   with an additional cost, the mode's `cost`). Target indices count across all the modes;
   `spell.targets` and `spell.effects` are all of them, in printed order.
 
@@ -428,7 +433,7 @@ defmodule Doppelgang.Card do
     sacrifice_copies: nil,
     escalate: nil,
     alternative_costs: [],
-    cleave_spell: nil,
+    text_changed: %{},
     escape: nil,
     # Mayhem: an alternative cost to cast it from the graveyard the turn it was discarded.
     mayhem: nil,
@@ -468,6 +473,9 @@ defmodule Doppelgang.Card do
     cast_from_top: nil,
     # "During your turn, you may activate equip abilities any time you could cast an instant."
     equip_at_instant: false,
+    # "As long as ~ entered this turn, you may activate ~'s loyalty abilities any time you could
+    # cast an instant": while this condition holds.
+    loyalty_at_instant: nil,
     # "You may pay {0} rather than pay the equip cost of the first equip ability you activate
     # during each of your turns."
     first_equip_free: false,
@@ -668,6 +676,10 @@ defmodule Doppelgang.Card do
   @doc "Whether a name is a card's (tokens aren't cards, 111.1)."
   def card?(name), do: Map.has_key?(@built, name)
 
+  @doc "205.2a: how many card types there are among these objects' cards."
+  def types_among(objects),
+    do: objects |> Enum.flat_map(& &1.card.types) |> Enum.uniq() |> length()
+
   def land?(%__MODULE__{types: types}), do: :land in types
 
   def creature?(%__MODULE__{types: types}), do: :creature in types
@@ -712,13 +724,29 @@ defmodule Doppelgang.Card do
         do: chosen
       )
 
-  def mode_choices(%__MODULE__{spell: %{modes: modes, choose: max}}) do
-    n = length(modes)
-    singles = for i <- 0..(n - 1), do: [i]
-    if max >= 2 and n == 2, do: singles ++ [[0, 1]], else: singles
+  # Each way to choose `k` with repeats: how many times each mode, the first so many of its
+  # copies.
+  def mode_choices(%__MODULE__{spell: %{modes: modes, choose: {:repeated, k}}}) do
+    kinds = div(length(modes), k)
+    for times <- compositions(kinds, k), do: Enum.sort(first_copies(times, k))
+  end
+
+  def mode_choices(%__MODULE__{spell: %{modes: modes, choose: max}}) when is_integer(max) do
+    for chosen <- subsets(Enum.to_list(0..(length(modes) - 1))),
+        chosen != [] and length(chosen) <= max,
+        do: chosen
   end
 
   def mode_choices(%__MODULE__{}), do: nil
+
+  defp first_copies(times, k),
+    do: for({n, mode} <- Enum.with_index(times), i <- 0..(n - 1)//1, do: mode * k + i)
+
+  # The ways to make `total` of `n` numbers, 0 or more each.
+  defp compositions(1, total), do: [[total]]
+
+  defp compositions(n, total),
+    do: for(first <- total..0//-1, rest <- compositions(n - 1, total - first), do: [first | rest])
 
   # Subsets in printed order, smallest first.
   defp subsets([]), do: [[]]
@@ -942,6 +970,10 @@ defmodule Doppelgang.Card do
   def cast_as(card, :bestow), do: bestowed(card)
   def cast_as(card, :prototype), do: prototyped(card)
   def cast_as(card, :mutate), do: %{card | mutating: true}
+
+  def cast_as(%{text_changed: changed} = card, kind) when is_map_key(changed, kind),
+    do: %{card | spell: changed[kind]}
+
   def cast_as(card, _method), do: card
 
   @doc """
