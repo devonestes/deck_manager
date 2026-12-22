@@ -28,7 +28,7 @@ defmodule Doppelgang.DeckNets do
   Everything is read from the files once and cached (`load/1` is a small handle).
   """
 
-  alias Doppelgang.{ArchetypeLean, DeckModel, PickModel, Value}
+  alias Doppelgang.{ArchetypeLean, Card, CardModel, DeckModel, Environment, PickModel, Value}
   alias Doppelgang.Progress.Identity
 
   @min_share 0.4
@@ -201,9 +201,10 @@ defmodule Doppelgang.DeckNets do
   The saved entry of `id` in `base` (`decks/`): `%{params, value, meta, pick, student, deck_value}`
   or nil. `pick` (a `Doppelgang.PickModel`, drafting), `student` (a `Doppelgang.BuildStudent`
   model) and `deck_value` (a `Doppelgang.DeckModel`) are the type's own networks of the draft and
-  build stages; `ratings` (`%{card name => rating}`, on the shared ratings' scale) is what cards
-  are worth in this type's decks, as a card that is poor in most decks can be the best of one.
-  Each is nil in an entry saved without it (the shared one is used then).
+  build stages; `card_value` (a `Doppelgang.CardModel` fitted on the games of this type's decks)
+  is what cards are worth in them, as a card that is poor in most decks can be the best of one:
+  its `ratings` (`%{card name => rating}`, of the cards it was fitted on) take the place of the
+  shared ones when the type is drafted and built. Each is nil in an entry saved without it (the shared one is used then).
   """
   def entry(base, id) do
     folder = Path.join(base, id)
@@ -212,16 +213,26 @@ defmodule Doppelgang.DeckNets do
     if File.exists?(params) do
       value = Path.join(folder, "value.etf")
 
-      %{
+      entry = %{
         params: read(params),
         value: if(File.exists?(value), do: Value.load(value)),
         meta: read(Path.join(folder, "meta.etf")) || %{},
         pick: optional(folder, "pick.etf", &(&1 |> PickModel.load() |> PickModel.ready())),
         student: optional(folder, "student.etf", &read/1),
         deck_value: optional(folder, "deck_value.etf", &DeckModel.load/1),
-        ratings: optional(folder, "ratings.etf", &read/1)
+        card_value: optional(folder, "card_value.etf", &CardModel.load/1)
       }
+
+      Map.put(entry, :ratings, ratings(entry.card_value))
     end
+  end
+
+  @doc "What a type's own card-value network rates the cards it was fitted on (nil without one)."
+  def ratings(nil), do: nil
+
+  def ratings(%{offsets: offsets} = model) do
+    cards = for name <- Map.keys(offsets), Card.card?(name), do: Card.get(name)
+    CardModel.values(model, cards, scale: Environment.network_scale()) |> Map.new()
   end
 
   defp optional(folder, name, load) do
@@ -233,7 +244,7 @@ defmodule Doppelgang.DeckNets do
     pick: "pick.etf",
     student: "student.etf",
     deck_value: "deck_value.etf",
-    ratings: "ratings.etf"
+    card_value: "card_value.etf"
   ]
 
   @doc """
@@ -259,7 +270,7 @@ defmodule Doppelgang.DeckNets do
         {:pick, net} -> PickModel.save(net, path)
         {:student, model} -> write(path, model)
         {:deck_value, model} -> DeckModel.save(model, path)
-        {:ratings, ratings} -> write(path, ratings)
+        {:card_value, model} -> CardModel.save(model, path)
       end
     end
 

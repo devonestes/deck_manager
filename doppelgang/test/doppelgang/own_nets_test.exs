@@ -1,7 +1,16 @@
 defmodule Doppelgang.OwnNetsTest do
   use ExUnit.Case, async: true
 
-  alias Doppelgang.{ArchetypeLean, ArchetypeModel, BuildStudent, Builder, Card, DeckFit}
+  alias Doppelgang.{
+    ArchetypeLean,
+    ArchetypeModel,
+    BuildStudent,
+    Builder,
+    Card,
+    CardModel,
+    DeckFit
+  }
+
   alias Doppelgang.{DeckLoop, DeckModel, DeckNets, Draft, DraftRouter, Drafter, Environment}
   alias Doppelgang.{PickModel, Practice}
 
@@ -123,13 +132,15 @@ defmodule Doppelgang.OwnNetsTest do
   # Every type shared one rating a card once: a card hard to cast outside its colour pair was
   # drafted and left out of every deck of the pair, so nothing learned what it's worth there.
   describe "a type's own card ratings" do
-    test "save and load with the entry", ctx do
+    test "come from its card-value network, saved with the entry", ctx do
       base = Path.join(ctx.dir, "decks")
-      DeckNets.put_entry(base, "mine", entry(%{ratings: %{"Shock" => 2.5}}))
-      assert DeckNets.entry(base, "mine").ratings == %{"Shock" => 2.5}
+      model = Map.put(CardModel.load(), :offsets, %{"Shock" => 3.0, "Opt" => 0.0})
+      DeckNets.put_entry(base, "mine", entry(%{card_value: model}))
+      %{"Shock" => shock, "Opt" => opt} = ratings = DeckNets.entry(base, "mine").ratings
+      assert shock > opt and map_size(ratings) == 2
       DeckNets.put_entry(base, "mine", entry())
-      assert DeckNets.entry(base, "mine").ratings == %{"Shock" => 2.5}
-      DeckNets.put_entry(base, "mine", entry(%{ratings: nil}))
+      assert DeckNets.entry(base, "mine").ratings == ratings
+      DeckNets.put_entry(base, "mine", entry(%{card_value: nil}))
       assert DeckNets.entry(base, "mine").ratings == nil
     end
 

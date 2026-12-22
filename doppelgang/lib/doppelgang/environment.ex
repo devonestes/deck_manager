@@ -19,6 +19,9 @@ defmodule Doppelgang.Environment do
 
   @network_scale 5.0
 
+  @doc "Rating points per unit of log-odds of a card-value network, for `CardModel.values/3`."
+  def network_scale, do: @network_scale
+
   @doc "Every environment: the cubes (pauper first), then the sets."
   def all, do: Enum.sort_by(Cube.cubes(), &(&1 != :pauper)) ++ Enum.sort(Map.keys(@sets))
 
