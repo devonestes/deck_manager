@@ -26,9 +26,16 @@ defmodule Doppelgang.VintageW3Case do
   def types(s, id), do: s |> Characteristics.types(State.permanent(s, id)) |> Enum.sort()
   def subtypes(s, id), do: s |> Characteristics.subtypes(State.permanent(s, id)) |> Enum.sort()
 
-  @doc "The permanents with that name `p` controls."
-  def mine(s, p, name),
-    do: for(o <- s.battlefield, o.controller == p, o.card.name == name, do: o)
+  @doc """
+  The permanents with that name `p` controls (a token's may go on to say which of several of
+  that name it is: "Insect 1/1").
+  """
+  def mine(s, p, name) do
+    for o <- s.battlefield,
+        o.controller == p,
+        o.card.name == name or (o.token and String.starts_with?(o.card.name, name <> " ")),
+        do: o
+  end
 
   def names(s, p, zone), do: s |> State.player(p) |> Map.fetch!(zone) |> Enum.map(& &1.card.name)
 

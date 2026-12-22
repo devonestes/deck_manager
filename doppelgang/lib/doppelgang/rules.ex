@@ -102,7 +102,11 @@ defmodule Doppelgang.Rules do
           Target.matches?(s, o, requirement, p, nil),
           do: {:copy, o.id}
         ) ++
-          for({:card, card} <- copyable_cards(s, requirement, p), do: {:copy, card}) ++
+          for(
+            {:card, card} <- copyable_cards(s, requirement, p),
+            card not in seen,
+            do: {:copy, card}
+          ) ++
           [:no_copy],
       context: %{permanent: id}
     }

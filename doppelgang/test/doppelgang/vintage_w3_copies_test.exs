@@ -73,6 +73,20 @@ defmodule Doppelgang.VintageW3CopiesTest do
     assert names(s, second, :exile) == ["Serra Angel"]
   end
 
+  test "a copy of a card that enters as a copy chooses again, but never the same card (no loop)" do
+    {s, first, _} = start()
+    {other, s} = in_zone(s, first, :graveyard, "Superior Spider-Man")
+    {bear, s} = in_zone(s, first, :graveyard, "Grizzly Bears")
+    {spider, s} = give(s, first, "Superior Spider-Man")
+    s = lands(s, first, "Underground Sea", 4)
+    s = s |> main() |> cast(spider) |> act!(:pass) |> act!(:pass) |> act!({:copy, other})
+    assert options(s) == [{:copy, bear}, :no_copy]
+    s = s |> act!({:copy, bear}) |> settle()
+    assert [%{id: id}] = mine(s, first, "Superior Spider-Man")
+    assert size(s, id) == {4, 4}
+    assert Enum.sort(names(s, first, :exile)) == ["Grizzly Bears", "Superior Spider-Man"]
+  end
+
   test "Absorbing Man becomes a copy of a land that's still a legendary 4/4, until your next turn" do
     {s, first, _} = start()
     {man, s} = put(s, first, "Absorbing Man")
