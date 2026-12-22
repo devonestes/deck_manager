@@ -680,7 +680,7 @@ defmodule Doppelgang.Oracle do
     # 207.2d: a flavor word after a Saga's chapter numbers ("I, II — Mesmerize — ...").
     |> String.replace(~r/^((?:[IVX]+, )*[IVX]+ — )[A-Z][\w' ]* — /, "\\1")
     |> name_in_quotes(name)
-    |> String.replace(name, "~")
+    |> String.replace(full_name(name), "~")
     |> String.replace(own_name(shortened_name(name)), "~")
     |> String.replace(
       ~r/\b[Tt]his (creature|artifact|enchantment|land|spell|card|token|permanent|Aura|Equipment|Vehicle|Spacecraft|Saga|Siege|Class|planeswalker|battle|emblem)\b/,
@@ -747,7 +747,16 @@ defmodule Doppelgang.Oracle do
   # Not the start of a longer word ("Ginger" in "Gingerbrute").
   # (A quoted ability has no card's name: `\0`.)
   defp own_name(name) when is_struct(name, Regex) or name == "\u0000", do: name
-  defp own_name(name), do: Regex.compile!(Regex.escape(name) <> "(?![a-z])", "u")
+  defp own_name(name), do: Regex.compile!(not_named(name) <> "(?![a-z])", "u")
+
+  defp full_name("\u0000"), do: "\u0000"
+  defp full_name(name), do: Regex.compile!(not_named(name), "u")
+
+  # (`name`, but not where it begins the name of something else, "named Koma's Coil".)
+  defp not_named(name) do
+    name = Regex.escape(name)
+    "(?!(?<=\\bnamed )#{name}'s)#{name}"
+  end
 
   # 201.4b: a legendary card may use a shortened version of its name: the part before a
   # comma ("Oroku Saki"), or that part's first and last words with any of the words between
@@ -8632,21 +8641,22 @@ defmodule Doppelgang.Oracle do
       match =
           ctx.it in [:source_card, :subject_card] &&
             Regex.run(
-              ~r/^return (?:it|that card) to the battlefield( tapped)?(?: under its owner's control)?(?: with (an?|one fewer|#{@number_word}) (\S+) counters? on it)?$/,
+              ~r/^return (?:it|that card) to the battlefield( tapped)?( under its owner's control)?(?: with (an?|one fewer|#{@number_word}) (\S+) counters? on it)?$/,
               text
             ) ->
-        [_ | rest] = match
+        [_, tapped, owners | rest] = match ++ List.duplicate("", max(3 - length(match), 0))
 
         # 122.6: "one fewer revival counter": one less than it had as it last existed.
         counters =
           case rest do
-            [_, "one fewer", kind] -> %{counter_kind(kind) => {:fewer, 1}}
-            [_, n, kind] -> %{counter_kind(kind) => if(n in ["a", "an"], do: 1, else: number(n))}
+            ["one fewer", kind] -> %{counter_kind(kind) => {:fewer, 1}}
+            [n, kind] -> %{counter_kind(kind) => if(n in ["a", "an"], do: 1, else: number(n))}
             _ -> %{}
           end
 
-        tapped = match?([" tapped" | _], rest)
-        emit(ctx, {:return_card, ctx.it, %{tapped: tapped, counters: counters}})
+        opts = %{tapped: tapped != "", counters: counters}
+        opts = if owners == "", do: Map.put(opts, :control, :you), else: opts
+        emit(ctx, {:return_card, ctx.it, opts})
 
       # Prevention (615): "Prevent all combat damage that would be dealt to and dealt by ~
       # this turn."
@@ -10419,15 +10429,31 @@ defmodule Doppelgang.Oracle do
 
   defp who(_subject, _ctx, _text), do: :error
 
-  # "~ deals 1 damage to any target and 1 damage to you": each, in order.
+  # "~ deals 1 damage to any target and 1 damage to you", "3 damage to each of up to two
+  # target creatures": one instruction, so all of it at once (120.3, `{:at_once, n}`).
   defp damage_each_of(damage, text, ctx) do
-    Enum.reduce_while(damage, ctx, fn {amount, recipient}, ctx ->
-      case dealt_damage(amount, recipient, text, ctx) do
-        nil -> {:halt, nil}
-        ctx -> {:cont, ctx}
-      end
-    end)
+    dealt =
+      Enum.reduce_while(damage, ctx, fn {amount, recipient}, ctx ->
+        case dealt_damage(amount, recipient, text, ctx) do
+          nil -> {:halt, nil}
+          ctx -> {:cont, ctx}
+        end
+      end)
+
+    with %{effects: effects} <- dealt,
+         {before, [_, _ | _] = instruction} <- Enum.split(effects, length(ctx.effects)),
+         true <- Enum.all?(instruction, &at_once?/1) do
+      %{dealt | effects: before ++ [{:at_once, length(instruction)} | instruction]}
+    else
+      _ -> dealt
+    end
   end
+
+  defp at_once?({:damage, _, to}),
+    do: is_integer(to) or to in [:you, :each_opponent, :event_player]
+
+  defp at_once?({:each, _, [{:damage, _, :each}]}), do: true
+  defp at_once?(_), do: false
 
   defp dealt_damage(amount, recipient, text, ctx) do
     to =
