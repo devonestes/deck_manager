@@ -823,14 +823,7 @@ defmodule Doppelgang.Target do
 
   # 700.9: modified, with a counter on it, equipped, or enchanted by an Aura its controller
   # controls.
-  defp holds?(game, o, :modified, _caster, _source) do
-    Enum.any?(o.counters, fn {_, n} -> n > 0 end) or
-      Enum.any?(game.battlefield, fn a ->
-        a.attached_to == o.id and
-          (:equipment in a.card.subtypes or
-             (:aura in a.card.subtypes and a.controller == o.controller))
-      end)
-  end
+  defp holds?(game, o, :modified, _caster, _source), do: Characteristics.modified?(game, o)
 
   defp holds?(game, o, :attacking, _caster, _source), do: o.id in game.attackers
 

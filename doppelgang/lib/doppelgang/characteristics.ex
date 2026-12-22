@@ -1060,12 +1060,18 @@ defmodule Doppelgang.Characteristics do
   defp filter?(_game, {:counter, :any}, o), do: map_size(o.counters) > 0
   defp filter?(_game, {:counter, kind}, o), do: Map.get(o.counters, kind, 0) > 0
 
-  # 700.9: a modified permanent has a counter on it, or an Equipment or Aura its controller
-  # controls attached to it.
-  defp filter?(game, :modified, o) do
+  defp filter?(game, :modified, o), do: modified?(game, o)
+
+  @doc """
+  700.9: a modified permanent has a counter on it, is equipped (whoever controls the
+  Equipment), or is enchanted by an Aura its controller controls.
+  """
+  def modified?(game, %Object{} = o) do
     Enum.any?(o.counters, fn {_, n} -> n > 0 end) or
       Enum.any?(game.battlefield, fn a ->
-        a.attached_to == o.id and a.controller == o.controller and Card.attachment?(a.card)
+        a.attached_to == o.id and
+          (:equipment in a.card.subtypes or
+             (a.controller == o.controller and Card.attachment?(a.card)))
       end)
   end
 

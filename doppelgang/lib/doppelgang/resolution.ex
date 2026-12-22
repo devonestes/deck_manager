@@ -2034,14 +2034,12 @@ defmodule Doppelgang.Resolution do
 
   # "If a player is dealt damage this way": the target is a player, dealt some.
   defp holds?(s, spell, {:player_damaged, i}) do
-    case Enum.at(spell.targets, i) do
-      {:player, p} ->
-        Enum.any?(this_way(s, spell), &match?({_, _, {:player, ^p}, n} when n > 0, &1))
-
-      _ ->
-        false
-    end
+    target = Enum.at(spell.targets, i)
+    match?({:player, _}, target) and damaged_now?(s, spell, target)
   end
+
+  # "A creature dealt damage this way": the target was dealt some, not all of it prevented.
+  defp holds?(s, spell, {:damaged, i}), do: damaged_now?(s, spell, Enum.at(spell.targets, i))
 
   # "If a creature is destroyed this way": the target was (701.8).
   defp holds?(s, spell, {:resolved_times, n}),
@@ -3161,6 +3159,15 @@ defmodule Doppelgang.Resolution do
       {nil, %{^source => %{power_toughness: {power, _}}}} -> power
       {nil, _} -> spell.card.power || 0
     end
+  end
+
+  # Whether the target was dealt damage since the spell or ability began to resolve.
+  defp damaged_now?(s, spell, target) do
+    Enum.any?(this_way(s, spell), fn
+      {kind, _, ^target, n} when kind in [:damage, :combat_damage] -> n > 0
+      {:infect_damage, _, ^target, n, _} -> n > 0
+      _ -> false
+    end)
   end
 
   # The events since the spell or ability began to resolve, newest first.

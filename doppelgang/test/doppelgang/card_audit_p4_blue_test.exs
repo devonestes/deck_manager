@@ -233,6 +233,17 @@ defmodule Doppelgang.CardAuditP4BlueTest do
     end
   end
 
+  test "with the same name: two Businesspersons, or two kinds of Zombie" do
+    {s, first, second} = table()
+    s = rich(s, first)
+    {[a, b, other], s} = put_all(s, second, ["Savannah Lions", "Grizzly Bears", "Savannah Lions"])
+    s = s |> protect(first, a) |> protect(first, b)
+    {echo, s} = give(s, first, "Echoing Truth")
+    s = s |> cast_choosing(echo, [permanent(a)]) |> resolve()
+    refute on_battlefield?(s, a) or on_battlefield?(s, b)
+    assert on_battlefield?(s, other)
+  end
+
   test "Deduce, Hard Evidence: a card, a Crab, Clues that can be used" do
     {s, first, _} = table()
     s = lands(s, first, "Island", 5)

@@ -7309,8 +7309,11 @@ defmodule Doppelgang.Oracle do
       # 701.19c: "can't be regenerated", for the creature just dealt damage or destroyed.
       text == "a creature dealt damage this way can't be regenerated this turn" ->
         case List.last(ctx.effects) do
-          {:damage, _, to} when is_integer(to) -> emit(ctx, {:grant, [:cant_be_regenerated], to})
-          _ -> throw({:unsupported, text})
+          {:damage, _, to} when is_integer(to) ->
+            emit(ctx, {:if, {:damaged, to}, [{:grant, [:cant_be_regenerated], to}], []})
+
+          _ ->
+            throw({:unsupported, text})
         end
 
       # Before it's destroyed, so the creature is there to see (608.2h).
