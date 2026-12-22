@@ -287,6 +287,8 @@ defmodule Doppelgang.Oracle do
 
           not spell? and face.mana_cost == [] ->
             colours = Map.get(card, :colours) || colours_of(card.mana_cost)
+            # 202.3b: a transforming card's back face has its front face's mana value.
+            face = Map.put(face, :mana_value, mana_total(card.mana_cost))
             {Map.put(card, :back, face.name), Map.put_new(face, :colours, colours)}
 
           Map.get(face, :aftermath, false) ->

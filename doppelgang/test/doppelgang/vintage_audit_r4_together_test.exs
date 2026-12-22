@@ -309,4 +309,46 @@ defmodule Doppelgang.VintageAuditR4TogetherTest do
     assert text.("Shorikai, Genesis Engine", 0) =~ "This token crews Vehicles"
     assert text.("Chandra, Torch of Defiance", 3) =~ "this emblem deals 5 damage"
   end
+
+  test "a permanent with its back face up has its front's mana value" do
+    {s, first, second} = table()
+    s = s |> rich(first)
+    {elspeth, s} = walker(s, first, "Elspeth, Storm Slayer")
+    {kiki, s} = Doppelgang.MadeUp.into(s, second, :battlefield, "Reflection of Kiki-Jiki")
+    {eye, s} = Doppelgang.MadeUp.into(s, second, :battlefield, "Revealing Eye")
+    # 3 and 1.
+    assert s |> act!({:activate, elspeth, 2}) |> options() == [permanent(kiki)]
+    {push, s} = give(s, first, "Fatal Push")
+    s1 = s |> cast(push, [{:permanent, eye}]) |> resolve()
+    refute on_battlefield?(s1, eye)
+
+    {[b, _], s} = put_all(s, first, ["Broadside Bombardiers", "Grizzly Bears"])
+    {mine, s} = Doppelgang.MadeUp.into(s, first, :battlefield, "Reflection of Kiki-Jiki")
+    s = s |> pass_until(&(&1.step == :declare_attackers)) |> act!({:attack, b}) |> act!(:done)
+    s = s |> act!({:activate, b, 0}) |> act!(player(second)) |> act!({:sacrifice, mine})
+    assert s |> resolve() |> life(second) == 15
+  end
+
+  test "Giver of Runes: Equipment falls off a creature with protection from colorless" do
+    {s, first, _} = table()
+    {[giver, bears], s} = put_all(s, first, ["Giver of Runes", "Grizzly Bears"])
+    {cutter, s} = put(s, first, "Kaldra Compleat", attached_to: bears)
+    assert size(s, bears) == {7, 7}
+    s = s |> activate(giver, 0, [permanent(bears)]) |> both_pass() |> act!({:choose, :colourless})
+    assert State.permanent(s, cutter).attached_to == nil and size(s, bears) == {2, 2}
+  end
+
+  test "cards that may be cast from exile this turn may be for their alternative costs, or as an Adventure" do
+    {s, first, second} = table()
+    s = lands(s, first, "Plains", 4)
+    {_, s} = on_top(s, first, "Damn")
+    [%{id: id} | _] = State.player(s, first).library
+    {%{id: id}, s} = State.move(s, first, :library, id, :exile)
+    s = State.may_cast(s, first, id, {:may_play, s.turn})
+    {bears, s} = put(s, second, "Grizzly Bears")
+    refute {:cast_with, id, :may_play} in options(s)
+    s = s |> act!({:cast_with, id, :overload}) |> pay() |> resolve()
+    refute on_battlefield?(s, bears)
+    assert "Damn" in graveyard(s, first)
+  end
 end
