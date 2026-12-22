@@ -385,6 +385,38 @@ defmodule Doppelgang.CardAuditS1CornersTest do
     assert length(mine(s, first, "Goblin")) == 3
   end
 
+  describe "mana that costs mana" do
+    test "Loot's {G} isn't paid with the mana it makes" do
+      {s, first, _} = table()
+      {loot, s} = put(s, first, "Loot, the Pathfinder")
+      {ring, s} = give(s, first, "Sol Ring")
+      {gogo, s} = give(s, first, "Gogo, Master of Mimicry")
+      refute {:cast, ring} in options(s)
+      island = lands(s, first, "Island", 1)
+      refute {:cast, gogo} in options(island)
+      refute {:activate, loot, 6} in options(island)
+      # With a Forest: {U}{U}{U} of it.
+      s = lands(s, first, "Forest", 1)
+      s = s |> act!({:cast, gogo}) |> pay_through()
+      s = resolve(s)
+      assert [_] = mine(s, first, "Gogo, Master of Mimicry")
+      assert Enum.all?(s.battlefield, &(&1.tapped or &1.card.name == "Gogo, Master of Mimicry"))
+    end
+
+    test "it counts for X: a Forest and Loot are three mana" do
+      {s, first, _} = table()
+      {_, s} = put(s, first, "Loot, the Pathfinder")
+      s = lands(s, first, "Forest", 1)
+      {blaze, s} = give(s, first, "Meltdown")
+      s = act!(s, {:cast, blaze})
+      assert Enum.sort(for {:x, n} <- options(s), do: n) == [0, 1, 2]
+    end
+
+    defp pay_through(s) do
+      if asked?(s, :pay), do: s |> act!(hd(options(s))) |> pay_through(), else: s
+    end
+  end
+
   defp token(s, p, name) do
     card = Doppelgang.Card.token(name)
     o = %Doppelgang.Object{id: s.next_id, card: card, owner: p, controller: p, token: true}
