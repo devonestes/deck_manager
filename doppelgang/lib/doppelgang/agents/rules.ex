@@ -655,17 +655,6 @@ defmodule Doppelgang.Agents.Rules do
     if worth.(c.first) <= worth.(c.second), do: :first, else: :second
   end
 
-  # An Aura put onto the battlefield: where it would put one it cast.
-  defp decide(view, %Decision{kind: :choose_host, options: options, context: context}, _config) do
-    aura = object(view.battlefield, context.permanent)
-    targets = for {:host, host} <- options, do: {:target, host}
-
-    case targets != [] && Spells.target(view, %{aura | targets: []}, aura.card.enchant, targets) do
-      {:target, host} -> {:host, host}
-      _ -> hd(options)
-    end
-  end
-
   # Votes for what is worth most of theirs, or least of its own.
   defp decide(view, %Decision{kind: :vote, options: [{:vote, first} | _] = options}, _config) do
     worth = fn {:vote, id} ->
@@ -679,12 +668,36 @@ defmodule Doppelgang.Agents.Rules do
     if object(view.battlefield, first), do: Enum.max_by(options, worth), else: hd(options)
   end
 
-  # Enters as a copy of the most valuable creature it can.
+  # Enters as a copy of the most valuable permanent (or card in a graveyard) it can.
   defp decide(view, %Decision{kind: :enter_as_copy, options: options}, _config) do
+    seen = view.battlefield ++ Enum.flat_map(view.players, fn {_, p} -> p.graveyard end)
+
     case for({:copy, id} <- options, do: id) do
       [] -> :no_copy
-      ids -> {:copy, Enum.max_by(ids, &Fight.value(view, object(view.battlefield, &1)))}
+      ids -> {:copy, Enum.max_by(ids, &Fight.value(view, object(seen, &1)))}
     end
+  end
+
+  # 303.4f: an Aura that entered without being cast: on the most valuable permanent of theirs
+  # if it's removal, else of its own.
+  defp decide(view, %Decision{kind: :choose_host, options: options, context: context}, _config) do
+    aura = object(view.battlefield, context.permanent)
+    wanted? = fn o -> Card.role(aura.card) == :removal == (o.controller != view.player) end
+
+    hosts =
+      for {:host, {:permanent, id}} = host <- options,
+          o = object(view.battlefield, id),
+          do: {wanted?.(o), Fight.value(view, o), host}
+
+    if hosts == [],
+      do: hd(options),
+      else: hosts |> Enum.max_by(fn {wanted?, value, _} -> {wanted?, value} end) |> elem(2)
+  end
+
+  # A basic land type: the one whose colour the hand needs most.
+  defp decide(view, %Decision{kind: :land_type, options: options}, _config) do
+    deficit = colour_deficit(view)
+    Enum.max_by(options, fn {_, t} -> Map.get(deficit, Card.land_type_colour(t), 0) end)
   end
 
   # Kicked whenever it can pay for it, except burn whose plain damage does the job.

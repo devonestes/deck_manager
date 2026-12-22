@@ -291,7 +291,7 @@ defmodule Doppelgang.Oracle.TriggerTest do
     assert Trigger.read("you cast a spell of the chosen type") ==
              {:ok, [{:cast, {:spell, [:chosen_type, {:controller, :you}]}, %{}}]}
 
-    assert Trigger.read("an opponent draws their fourth card each turn") == :error
+    assert Trigger.read("an opponent draws their sixth card each turn") == :error
   end
 
   test "spells cast: any kind of spell, where from, and the nth each turn" do

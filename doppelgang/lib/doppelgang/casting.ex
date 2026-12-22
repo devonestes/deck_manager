@@ -769,7 +769,7 @@ defmodule Doppelgang.Casting do
   # An Adventure, an Omen or a prepared spell (the card being its spell face), and a card
   # cast from exile after its Adventure: for its mana cost.
   def costs(card, method)
-      when method in [:adventure, :omen, :aftermath, :prepared, :on_adventure],
+      when method in [:adventure, :omen, :split, :back_face, :aftermath, :prepared, :on_adventure],
       do: costs(card, :normal)
 
   # 702.138a: escape, an alternative cost from the graveyard.
@@ -803,6 +803,10 @@ defmodule Doppelgang.Casting do
   # Enough different candidates for each requirement, as many as it's asked for ("up to"
   # targets needn't be chosen). Protection from the card counts (702.16b).
   defp enough_targets?(s, p, requirements, id, card) do
+    enough?(s, p, requirements, id, card) and Target.relatable?(s, requirements, p, id, card)
+  end
+
+  defp enough?(s, p, requirements, id, card) do
     requirements
     |> Enum.reject(&Target.optional?/1)
     |> Enum.reject(&match?({:any_number, _, _}, &1))
@@ -1152,8 +1156,22 @@ defmodule Doppelgang.Casting do
 
     chosen = same_phrase_targets(spell, requirement)
 
+    # Not one that leaves nothing for a later target chosen in relation to it.
+    all =
+      case spell do
+        %{ability: %{targets: targets}} -> targets
+        %{card: card} -> Card.targets(card)
+        nil -> []
+      end
+
+    related? = Enum.any?(all, &match?({:related, _, _, _}, &1))
+    i = if related?, do: length(spell.targets)
+
     options =
-      for target <- candidates(s, requirement, p, id), target not in chosen, do: {:target, target}
+      for target <- candidates(s, requirement, p, id),
+          target not in chosen,
+          not related? or Target.relatable?(s, all, p, id, nil, {i, target}),
+          do: {:target, target}
 
     if Target.optional?(requirement), do: options ++ [:no_target], else: options
   end

@@ -108,20 +108,32 @@ defmodule Doppelgang.Agents.Spells do
   """
   def ability_target(_view, _ability, _requirement, [:done]), do: :done
 
-  def ability_target(view, ability, requirement, options) do
-    targets = for {:target, t} <- options, do: t
+  def ability_target(view, ability, _requirement, options) do
+    case for {:target, t} <- options, do: t do
+      [] -> hd(options)
+      targets -> chosen_target(view, ability, targets, options)
+    end
+  end
+
+  defp chosen_target(view, ability, targets, options) do
     effects = Object.effects(ability)
     damage = for({:damage, n, to} <- effects, to != :you, is_integer(n), do: n) |> Enum.sum()
     them = opponent(view)
 
     choice =
       cond do
-        requirement == :creature_card_in_your_graveyard ->
-          graveyard = view.players[view.player].graveyard
+        # A card in a graveyard: the costliest, an opponent's to exile it and otherwise whoever's
+        # it is (an "up to" target left out rather than exile one of our own).
+        Enum.all?(targets, &match?({:card, _}, &1)) ->
+          exiled? = Enum.any?(effects, &(elem(&1, 0) in [:exile, :exile_with_counter]))
+          theirs = Enum.reject(targets, &mine?(view, &1))
 
-          Enum.max_by(targets, fn {:card, id} ->
-            Card.mana_value(object(graveyard, id).card)
-          end)
+          cond do
+            not exiled? -> Enum.max_by(targets, &card_value(view, &1))
+            theirs != [] -> Enum.max_by(theirs, &card_value(view, &1))
+            :no_target in options -> :no_target
+            true -> Enum.min_by(targets, &card_value(view, &1))
+          end
 
         damage > 0 ->
           damage_target(view, targets, damage, them)
@@ -139,17 +151,30 @@ defmodule Doppelgang.Agents.Spells do
         ) ->
           theirs = Enum.reject(targets, &mine?(view, &1))
 
-          if theirs != [],
-            do: Enum.max_by(theirs, &target_value(view, &1)),
-            else: Enum.max_by(targets, &own_payoff(view, &1))
+          cond do
+            theirs != [] -> Enum.max_by(theirs, &target_value(view, &1))
+            :no_target in options -> :no_target
+            true -> Enum.max_by(targets, &own_payoff(view, &1))
+          end
 
         true ->
           mine = Enum.filter(targets, &mine?(view, &1))
           if mine != [], do: Enum.max_by(mine, &target_value(view, &1)), else: hd(targets)
       end
 
-    {:target, choice}
+    if choice == :no_target, do: :no_target, else: {:target, choice}
   end
+
+  # What a card in a graveyard is worth: its mana value.
+  defp card_value(view, {:card, id}) do
+    case graveyard_card(view, id) do
+      nil -> 0
+      o -> Card.mana_value(o.card)
+    end
+  end
+
+  defp graveyard_card(view, id),
+    do: Enum.find_value(view.players, fn {_, player} -> object(player.graveyard, id) end)
 
   @doc """
   601.2d: the next target for damage divided among any number of targets, or `:done`. Their
@@ -250,6 +275,7 @@ defmodule Doppelgang.Agents.Spells do
   defp mine?(view, {:permanent, id}),
     do: match?(%{controller: c} when c == view.player, object(view.battlefield, id))
 
+  defp mine?(view, {:card, id}), do: object(view.players[view.player].graveyard, id) != nil
   defp mine?(_view, _target), do: false
 
   # A copy keeps its original targets unless new ones are chosen (707.10c), so one may no

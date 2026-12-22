@@ -1109,7 +1109,7 @@ defmodule Doppelgang.Resolution do
     s =
       Enum.reduce(taken, s, fn c, s ->
         {moved, s} =
-          if into in [:library, :library_bottom],
+          if into in [:library, :library_bottom, :battlefield],
             do: {nil, s},
             else: State.move(s, p, :library, c, into)
 
@@ -1132,12 +1132,7 @@ defmodule Doppelgang.Resolution do
 
           # 401.2: put onto the battlefield with the counters it enters with.
           :battlefield ->
-            s
-            |> State.update_permanent(
-              moved.id,
-              &%{&1 | counters: State.entering_counters(s, moved)}
-            )
-            |> State.event({:put_onto_battlefield, p, moved.card.name, moved.id})
+            s |> State.put_onto_battlefield(p, :library, c) |> elem(1)
 
           _ ->
             s
@@ -5075,13 +5070,14 @@ defmodule Doppelgang.Resolution do
         s
 
       [top | _] ->
-        to = if Card.land?(top.card), do: :battlefield, else: :hand
-        {moved, s} = State.move(s, p, :library, top.id, to)
         s = State.update_player(s, p, &%{&1 | known_top: max(&1.known_top - 1, 0)})
 
-        if to == :battlefield,
-          do: State.event(s, {:put_onto_battlefield, p, moved.card.name, moved.id}),
-          else: State.event(s, {:reveal, p, moved.card.name, :hand})
+        if Card.land?(top.card) do
+          s |> State.put_onto_battlefield(p, :library, top.id) |> elem(1)
+        else
+          {moved, s} = State.move(s, p, :library, top.id, :hand)
+          State.event(s, {:reveal, p, moved.card.name, :hand})
+        end
     end
   end
 

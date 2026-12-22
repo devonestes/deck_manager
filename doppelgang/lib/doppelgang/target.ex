@@ -290,8 +290,31 @@ defmodule Doppelgang.Target do
     for o <- game.battlefield,
         not creature? or Card.creature?(o.card) or o.id in made,
         permanent?(game, o, requirement, caster, source),
-        not protected?(game, o, card, caster),
+        not protected?(game, o, card, caster, spell_casting?(game, casting)),
         do: {:permanent, o.id}
+  end
+
+  @doc """
+  601.2c: whether the targets that must be chosen in relation to an earlier one (`{:related, ...}`)
+  can be, for some choice of that one. With `chosen`, `{index, target}`: for that choice.
+  """
+  def relatable?(game, requirements, caster, casting, card, chosen \\ nil) do
+    requirements
+    |> Enum.with_index()
+    |> Enum.all?(fn
+      {{:related, relation, i, requirement}, _}
+      when chosen == nil or elem(chosen, 0) == i ->
+        firsts =
+          if chosen,
+            do: [elem(chosen, 1)],
+            else: candidates(game, Enum.at(requirements, i), caster, casting, card)
+
+        others = candidates(game, requirement, caster, casting, card)
+        Enum.any?(firsts, fn a -> Enum.any?(others, &related?(game, relation, a, &1)) end)
+
+      _ ->
+        true
+    end)
   end
 
   @doc """
@@ -409,16 +432,28 @@ defmodule Doppelgang.Target do
   # 702.16b: a permanent with protection can't be the target of spells with that quality or
   # abilities from sources with it.
   # 702.11d: hexproof from a quality stops an opponent's sources with it.
-  defp protected?(_game, _o, nil, _caster), do: false
+  # 702.16a: "protection from spells that are one or more colors" stops only spells (`spell?`).
+  defp protected?(_game, _o, nil, _caster, _spell?), do: false
 
-  defp protected?(game, o, card, caster),
+  defp protected?(game, o, card, caster, spell?),
     do:
       Characteristics.protected_from?(game, o, card) or
+        (spell? and Card.colours(card) != [] and
+           Characteristics.has?(game, o, {:protection, :coloured_spells})) or
         (o.controller != caster and
            (Characteristics.hexproof_from?(game, o, card) or
               Characteristics.has?(game, o, {:protection, :opponents})))
 
+  # Whether what's choosing targets is a spell: an object on the stack that isn't an ability, or a
+  # card that's yet to be put there (nil).
+  defp spell_casting?(_game, nil), do: true
+  defp spell_casting?(_game, {:source, _}), do: false
+
+  defp spell_casting?(game, id),
+    do: Enum.any?(game.stack, &(&1.id == id and &1.ability == nil))
+
   defp card_of(_game, nil), do: nil
+  defp card_of(_game, {:source, _}), do: nil
 
   defp card_of(game, id) do
     case Enum.find(game.stack, &(&1.id == id)) do
@@ -602,7 +637,7 @@ defmodule Doppelgang.Target do
 
       permanent ->
         permanent?(game, permanent, requirement, object.controller, source(object)) and
-          not protected?(game, permanent, object.card, object.controller)
+          not protected?(game, permanent, object.card, object.controller, object.ability == nil)
     end
   end
 

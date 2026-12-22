@@ -117,21 +117,27 @@ defmodule Doppelgang.Oracle do
   @doc """
   The cards, tokens and faces of two files read, together. Tokens are known by name
   across cards, so a token of the second file that has the name of a different one in the
-  first is renamed (with its keywords, or a hash of its definition) in the second file's
-  cards when `rename?` (a set's file, which loads after the cube files whose tokens tests
-  and cards know by name); otherwise the later definition replaces the earlier.
+  first is renamed in the second file's cards: with its power and toughness, or in a set's
+  file (`set?`) with its keywords, or else a hash of its definition.
   """
-  def merge(acc, %{cards: cards, tokens: tokens, faces: faces}, rename? \\ false) do
+  def merge(acc, %{cards: cards, tokens: tokens, faces: faces}, set? \\ false) do
     {cards, tokens} =
-      Enum.reduce(if(rename?, do: tokens, else: []), {cards, tokens}, fn {name, token},
-                                                                         {cards, tokens} ->
+      Enum.reduce(tokens, {cards, tokens}, fn {name, token}, {cards, tokens} ->
         case acc.tokens do
           %{^name => other} when other != token ->
             keywords = Enum.map(Map.get(token, :keywords, []), &inspect/1)
-            new = Enum.join([name, "with" | keywords], " ")
 
             new =
-              if Map.has_key?(acc.tokens, new), do: "#{name} #{:erlang.phash2(token)}", else: new
+              if set?,
+                do: Enum.join([name, "with" | keywords], " "),
+                else: "#{name} #{token[:power]}/#{token[:toughness]}"
+
+            taken? = &(Map.get(&1, new, token) != token)
+
+            new =
+              if taken?.(acc.tokens) or taken?.(tokens),
+                do: "#{name} #{:erlang.phash2(token)}",
+                else: new
 
             tokens = tokens |> Map.delete(name) |> Map.put(new, token)
             {Map.new(cards, fn {k, c} -> {k, rename_token(c, name, new)} end), tokens}
@@ -422,6 +428,10 @@ defmodule Doppelgang.Oracle do
 
       if Enum.sort(stars) != card |> Map.get(:cda, %{}) |> Map.keys() |> Enum.sort(),
         do: throw({:unsupported, "*"})
+
+      if :planeswalker in card.types and card.mana_cost != [] and
+           not Map.has_key?(card, :loyalty),
+         do: throw({:unsupported, "a planeswalker with no loyalty"})
 
       # 306.5b: a planeswalker enters with its printed loyalty in loyalty counters.
       card =
