@@ -82,22 +82,18 @@ defmodule Doppelgang.CardAuditS1BlackTest do
     refute about?(pass_until(s, at(3, :main2)), buried_one)
     s = s |> attack([champ]) |> block([{bears, champ}]) |> finish_combat()
     refute on_battlefield?(s, champ)
-    IO.inspect({decision(s), s.step, Enum.take(s.events, 25)})
     assert about?(s, buried_one)
     s = s |> act!({:activate_in_graveyard, buried_one, 0}) |> pay() |> resolve()
     assert [%{id: back, tapped: false}] = mine(s, first, "Bloodsoaked Champion")
     # The opponent didn't attack.
     s = act!(s, :pass)
     refute about?(s, theirs)
-
-    s =
-      s
-      |> pass_until(&(&1.turn == 4 and &1.step == :declare_attackers))
-      |> act!({:attack, bears})
-      |> act!(:done)
-
-    s = pass_until(s, &(asked?(&1, :block) or &1.step == :main2))
+    {angel, s} = put(s, second, "Grizzly Bears")
+    s = pass_until(s, &(&1.turn == 4 and &1.step == :declare_attackers))
+    s = attack(s, [angel])
     refute asked?(s, :block) and Enum.any?(options(s), &match?({:block, ^back, _}, &1))
+    s = play_until(s, at(4, :main2))
+    assert about?(s, theirs)
   end
 
   describe "Elegy Acolyte" do
