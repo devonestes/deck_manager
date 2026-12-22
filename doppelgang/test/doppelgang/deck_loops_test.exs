@@ -22,7 +22,9 @@ defmodule Doppelgang.DeckLoopsTest do
 
     # The other archetypes' decks are the field the net is judged against.
     field = all |> Enum.reject(&(&1 in mine)) |> Enum.take(10)
-    %{decks: mine, field: field}
+    # Decks of archetype 2 among them: whichever self-play discovered (`Trophy.decks/2`).
+    second = Enum.count(field, &match?({2, _}, DeckNets.top(%{table: table}, &1.cards)))
+    %{decks: mine, field: field, second: second}
   end
 
   setup do
@@ -182,7 +184,9 @@ defmodule Doppelgang.DeckLoopsTest do
       champion = Path.join(play, "champion")
       clock = clock()
 
-      # Archetype 2 has no deck on the test bed.
+      # Archetype 2 has too few decks on the test bed.
+      assert ctx.second < 3
+
       result =
         DeckPlayLoop.run(
           Keyword.merge(tiny(), types: [2], min_decks: 3, practice_pods: 4) ++
@@ -195,7 +199,7 @@ defmodule Doppelgang.DeckLoopsTest do
       assert entry.value
       data = Doppelgang.Practice.load(ctx.dir, id)
       assert data.stats.pods >= 1
-      assert decks == length(Doppelgang.Practice.decks(data))
+      assert decks == ctx.second + length(Doppelgang.Practice.decks(data))
     end
 
     test "without a champion nothing is done", ctx do
