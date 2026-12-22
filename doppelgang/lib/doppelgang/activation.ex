@@ -86,7 +86,11 @@ defmodule Doppelgang.Activation do
       {o.id, Map.get(ability, :exhaust)} not in s.exhausted and
       (not Map.get(ability, :boast, false) or attacked_this_turn?(s, o.id)) and
       Condition.holds?(s, Map.get(ability, :condition), p, o) and
-      Enum.all?(cost, &payable?(s, p, o, least_x(&1, ability), except, ability)) and
+      Enum.all?(cost, fn part ->
+        # Life is paid before mana: sources that cost life have what's left.
+        s = if match?({:mana, _}, part), do: Casting.less_life(s, p, cost), else: s
+        payable?(s, p, o, least_x(part, ability), except, ability)
+      end) and
       choices_leave_mana?(s, p, o, cost) and
       Enum.all?(
         ability.targets,

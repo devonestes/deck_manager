@@ -118,6 +118,16 @@ defmodule Doppelgang.VintageW2CostsTest do
       assert life(s, p) == 16
     end
 
+    test "the life left must do for lands that cost life", %{s: s, p: p} do
+      s = s |> lands(p, "Mana Confluence", 3) |> State.update_player(p, &%{&1 | life: 6})
+      {deluge, s} = give(s, p, "Toxic Deluge")
+      s = act!(s, {:cast, deluge})
+      # Three of it for the mana, and not the last.
+      assert options(s) == for(n <- 2..0//-1, do: {:x, n})
+      s = s |> act!({:x, 2}) |> pay()
+      assert life(s, p) == 1
+    end
+
     test "Vicious Rivalry destroys artifacts and creatures of mana value X or less",
          %{s: s, p: p, q: q} do
       s = lands(s, p, "Bayou", 4)

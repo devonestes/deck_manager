@@ -532,6 +532,9 @@ defmodule Doppelgang.Casting do
     # 601.2f: as cheaply as it can be, with a target that makes it cost less.
     mana = Mana.reduce_generic(mana, cheapest_by_target(s, p, card))
 
+    # Its costs in life are paid before its mana, so sources that cost life have what's left.
+    after_life = less_life(s, p, costs)
+
     x? = :X in mana or x_costs?(costs)
 
     (x? or not prohibited?(s, p, card, 0)) and
@@ -542,12 +545,12 @@ defmodule Doppelgang.Casting do
             do: x_values(s, p, card, nil, mana, :any) != [],
             else:
               enough_targets?(s, p, Card.targets(card), nil, card) and
-                affordable?(s, p, card, mana)
+                affordable?(after_life, p, card, mana)
 
         choices ->
           Enum.any?(
             modes(s, p, card, nil, choices),
-            &affordable?(s, p, card, mana ++ mode_cost(card, &1))
+            &affordable?(after_life, p, card, mana ++ mode_cost(card, &1))
           )
       end
   end
@@ -705,14 +708,27 @@ defmodule Doppelgang.Casting do
     least = least_x(card, mana)
 
     possible? =
-      &(not prohibited?(s, p, card, &1) and affordable?(s, p, card, with_x(mana, &1)) and
-          payable_x?(s, p, card, &1) and
+      &(not prohibited?(s, p, card, &1) and payable_x?(s, p, card, &1) and
+          affordable?(
+            less_life(s, p, with_x_costs(card.additional_costs, &1)),
+            p,
+            card,
+            with_x(mana, &1)
+          ) and
           enough_targets?(s, p, x_targets(Card.targets(card), &1), id, card))
 
     # With `:any`, only whether there's one (the smallest).
     case how do
       :all -> Enum.filter(least..most//1, possible?)
       :any -> List.wrap(Enum.find(least..most//1, possible?))
+    end
+  end
+
+  @doc "The state with the life these costs take paid, to see what mana could be made then."
+  def less_life(s, p, costs) do
+    case Enum.sum(for {:life, n} <- costs, do: n) do
+      0 -> s
+      n -> State.update_player(s, p, &%{&1 | life: &1.life - n})
     end
   end
 
