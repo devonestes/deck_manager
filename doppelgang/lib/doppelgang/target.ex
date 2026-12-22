@@ -874,15 +874,18 @@ defmodule Doppelgang.Target do
   defp holds?(_game, o, {:owner, :you}, caster, _source), do: o.owner == caster
   defp holds?(_game, o, {:owner, {:player, p}}, _caster, _source), do: o.owner == p
   # 201.2: "named Bruna, the Fading Light".
-  defp holds?(_game, o, {:named, name}, _caster, _source) when is_binary(name),
-    do: o.card.name == name
+  defp holds?(game, o, {:named, name}, _caster, _source) when is_binary(name),
+    do: Characteristics.name(game, o) == name
 
   # "named ~": the name of the source, as it last existed if it has left.
   defp holds?(game, o, {:named, :self}, _caster, source) do
-    case State.permanent(game, source) || get_in(game.last_known, [source, :object]) do
-      %{card: card} -> o.card.name == card.name
-      nil -> false
-    end
+    name =
+      case State.permanent(game, source) do
+        nil -> get_in(game.last_known, [source, :name])
+        permanent -> Characteristics.name(game, permanent)
+      end
+
+    name != nil and Characteristics.name(game, o) == name
   end
 
   defp holds?(_game, o, {:controller, :opponent}, caster, _source), do: o.controller != caster

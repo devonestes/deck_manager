@@ -8394,7 +8394,8 @@ defmodule Doppelgang.Oracle do
 
         emit(
           ctx,
-          {:become, %{keywords: gained, loses_keywords: [lost], until: :indefinite}, what}
+          {:become, %{keywords: gained, loses_keywords: [lost], until: :indefinite, quoted: true},
+           what}
         )
 
       # 611.2a, 613.1e-g: "~ becomes blue and has base power and toughness 5/4", for good.

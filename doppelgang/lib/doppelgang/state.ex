@@ -1106,12 +1106,14 @@ defmodule Doppelgang.State do
     # 608.2h: its power and toughness as it last existed, with every effect applied (and
     # itself still on the battlefield, for devotion).
     power_toughness = if creature?, do: Characteristics.power_toughness(s, object)
+    name = Characteristics.name(s, object)
     {moved, s} = move(s, object.owner, :battlefield, object.id, to, position)
     s = if put_with == %{}, do: s, else: update_card(s, moved.id, &%{&1 | counters: put_with})
     s = if shuffled? and to == :library, do: shuffle_library(s, object.owner), else: s
 
     known = %{
       object: object,
+      name: name,
       attacking: attacking?,
       power_toughness: power_toughness,
       triggers: triggers,

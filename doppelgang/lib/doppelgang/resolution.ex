@@ -3435,7 +3435,7 @@ defmodule Doppelgang.Resolution do
 
       # "This creature": the ability's source, if it's still on the battlefield.
       :source ->
-        if State.permanent(s, spell.ability.source),
+        if State.permanent(s, spell.ability.source) || done_when_gone?(effect),
           do: apply_effect(s, effect, spell, {:permanent, spell.ability.source}),
           else: s
 
@@ -3448,6 +3448,7 @@ defmodule Doppelgang.Resolution do
         cond do
           State.permanent(s, id) -> apply_effect(s, effect, spell, {:permanent, id})
           Enum.any?(s.stack, &(&1.id == id)) -> apply_effect(s, effect, spell, {:spell, id})
+          done_when_gone?(effect) -> apply_effect(s, effect, spell, {:permanent, id})
           true -> s
         end
 
@@ -3582,7 +3583,10 @@ defmodule Doppelgang.Resolution do
       :each_controlling_same_name ->
         s.order
         |> Enum.filter(fn p ->
-          Enum.any?(s.battlefield, &(&1.controller == p and &1.card.name == spell.card.name))
+          Enum.any?(
+            s.battlefield,
+            &(&1.controller == p and Characteristics.name(s, &1) == spell.card.name)
+          )
         end)
         |> Enum.reduce(s, &apply_effect(&2, effect, spell, {:player, &1}))
 
@@ -3671,6 +3675,10 @@ defmodule Doppelgang.Resolution do
     end)
     |> List.to_tuple()
   end
+
+  # 701.44c, 701.50c: a creature that has left the battlefield still explores or connives:
+  # its controller, as it last existed, does the rest.
+  defp done_when_gone?(effect), do: elem(effect, 0) in [:connive, :explore]
 
   defp target_index({:damage, _amount, i}), do: i
   defp target_index({:each, _requirement, _actions}), do: nil
@@ -4129,7 +4137,7 @@ defmodule Doppelgang.Resolution do
     whens = for t <- Map.get(abilities, :triggers, []), do: t.when
 
     s
-    |> State.add_effect(id, abilities)
+    |> State.add_effect(id, Map.put(abilities, :quoted, true))
     |> State.event({:grant, spell.card.name, id, whens})
   end
 
@@ -4517,7 +4525,7 @@ defmodule Doppelgang.Resolution do
   # 701.50a: to connive N, its controller draws N cards, then discards N cards; a +1/+1
   # counter on it for each nonland card discarded.
   defp apply_effect(s, {:connive, n, _}, _spell, {:permanent, id}) do
-    p = State.permanent(s, id).controller
+    p = controller_of(s, id)
     s = s |> State.draw_n(p, Draws.number(s, p, n)) |> State.event({:connive, p, id})
 
     if n == 0 or State.hand(s, p) == [],
@@ -4621,11 +4629,12 @@ defmodule Doppelgang.Resolution do
   # card stays on top or goes to the graveyard. An empty library reveals nothing, which is
   # not a land.
   defp apply_effect(s, {:explore, _}, _spell, {:permanent, id}) do
-    p = State.permanent(s, id).controller
+    p = controller_of(s, id)
+    counter = &if(State.permanent(&1, id), do: add_counters(&1, id, :p1p1, 1), else: &1)
 
     case State.player(s, p).library do
       [] ->
-        add_counters(s, id, :p1p1, 1)
+        counter.(s)
 
       [top | _] ->
         s = State.event(s, {:reveal_top, p, top.card.name})
@@ -4636,8 +4645,7 @@ defmodule Doppelgang.Resolution do
           s
           |> State.event({:to_hand, p, land.card.name})
         else
-          s = add_counters(s, id, :p1p1, 1)
-          {:choice, {:explore, p, top.id}, s}
+          {:choice, {:explore, p, top.id}, counter.(s)}
         end
     end
   end
@@ -7298,8 +7306,12 @@ defmodule Doppelgang.Resolution do
   end
 
   # The name of a targeted permanent (as it last existed, if it has left) or card.
-  defp target_name(s, {:permanent, id}),
-    do: (State.permanent(s, id) || Map.get(s.last_known, id) || %{card: %{name: nil}}).card.name
+  defp target_name(s, {:permanent, id}) do
+    case State.permanent(s, id) do
+      nil -> get_in(s.last_known, [id, :name])
+      permanent -> Characteristics.name(s, permanent)
+    end
+  end
 
   defp target_name(s, {:card, id}) do
     found = for p <- s.order, o <- State.player(s, p).graveyard, o.id == id, do: o.card.name

@@ -1432,27 +1432,27 @@ defmodule Doppelgang.Casting do
   end
 
   # 601.2c-d: "any number of targets", up to `n`, each different, or none.
-  def decision(%State{pending: {:casting, p, id, [{:any_number, r, _} = req | _], _}} = s) do
+  def decision(%State{pending: {:casting, p, id, [{:any_number, r, n} = req | later], _}} = s) do
     spell = spell(s, id)
     options = for t <- candidates(s, r, p, id), t not in spell.targets, do: {:target, t}
 
     %Decision{
       player: p,
       kind: :target,
-      options: options ++ [:done],
+      options: flagbearers(s, p, id, options ++ [:done], later, n - length(spell.targets)),
       context: %{spell: id, requirement: req}
     }
   end
 
   # 601.2c: "any number of target creatures": each different, as many as the caster likes.
-  def decision(%State{pending: {:casting, p, id, [{:any_number_of, r} = req | _], _}} = s) do
+  def decision(%State{pending: {:casting, p, id, [{:any_number_of, r} = req | later], _}} = s) do
     spell = spell(s, id)
     options = for t <- candidates(s, r, p, id), t not in spell.targets, do: {:target, t}
 
     %Decision{
       player: p,
       kind: :target,
-      options: options ++ [:done],
+      options: flagbearers(s, p, id, options ++ [:done], later, :any),
       context: %{spell: id, requirement: req}
     }
   end
@@ -3116,9 +3116,11 @@ defmodule Doppelgang.Casting do
 
   # Coalition Honor Guard: while an opponent of a Flagbearer rule's controller chooses
   # targets for a spell or an activated ability, they must choose at least one Flagbearer
-  # if able. Any target may be the one: a target is restricted to Flagbearers only when
-  # none is chosen yet and no later target could be one.
-  defp flagbearers(s, p, id, options, later) do
+  # if able. Any target may be the one: a target is restricted to Flagbearers only when none
+  # is chosen yet and no later target could be one. `left` is how many targets can still be
+  # chosen for the one requirement ("any number of targets"): with more to come any may be
+  # taken, but the choice can't end there.
+  defp flagbearers(s, p, id, options, later, left \\ 1) do
     ruled? =
       Enum.any?(s.battlefield, &(&1.controller != p and Characteristics.has?(s, &1, :flagbearer)))
 
@@ -3128,7 +3130,11 @@ defmodule Doppelgang.Casting do
       forced = Enum.filter(options, &match?({:target, t} when t != nil, &1))
       forced = Enum.filter(forced, &flagbearer?(s, elem(&1, 1)))
 
-      if forced == [] or later_flagbearer?(s, p, id, later), do: options, else: forced
+      cond do
+        forced == [] or later_flagbearer?(s, p, id, later) -> options
+        left == 1 -> forced
+        true -> options -- [:done]
+      end
     else
       options
     end
