@@ -1,0 +1,209 @@
+defmodule Doppelgang.VintageW2AbilitiesTest do
+  @moduledoc "Vintage Cube abilities: counted resolutions, coins, permissions, conditions on activating."
+  use ExUnit.Case, async: true
+
+  import Doppelgang.Scenario
+
+  alias Doppelgang.{Characteristics, MadeUp, State}
+
+  setup do
+    {s, p, q} = start()
+    %{s: pass_until(s, at(1, :main1)), p: p, q: q}
+  end
+
+  @bear "Test Bear {1}{G}\nCreature — Bear 2/2"
+
+  defp pool(s, p), do: State.player(s, p).mana
+  defp named(s, name), do: Enum.find(s.battlefield, &(&1.card.name == name))
+  defp size(s, id), do: Characteristics.power_toughness(s, State.permanent(s, id))
+
+  defp finish(s, choose \\ &hd(&1.options)) do
+    cond do
+      s.pending != nil -> s |> act!(choose.(decision(s))) |> finish(choose)
+      s.stack == [] -> s
+      true -> s |> act!(:pass) |> finish(choose)
+    end
+  end
+
+  # A land played, as often as asked for (its land plays counted back).
+  defp play(s, p) do
+    s = State.update_player(s, p, &%{&1 | lands_played: 0})
+    act!(s, Enum.find(options(s), &match?({:play_land, _}, &1)))
+  end
+
+  test "Omnath: 4 life, then mana, then 4 damage, each turn", %{s: s, p: p, q: q} do
+    {_, s} = put(s, p, "Omnath, Locus of Creation")
+    {walker, s} = put(s, q, "Teferi, Time Raveler", counters: %{loyalty: 4})
+    s = s |> play(p) |> resolve()
+    assert {life(s, p), life(s, q), pool(s, p)} == {24, 20, %{}}
+    s = s |> play(p) |> resolve()
+    assert {life(s, p), life(s, q)} == {24, 20}
+    assert pool(s, p) == %{R: 1, G: 1, W: 1, U: 1}
+    s = s |> play(p) |> resolve()
+    assert {life(s, p), life(s, q)} == {24, 16}
+    refute on_battlefield?(s, walker)
+    s = s |> play(p) |> resolve()
+    assert {life(s, p), life(s, q)} == {24, 16}
+  end
+
+  test "Scythecat Cub doubles the counters the second time", %{s: s, p: p} do
+    {cub, s} = put(s, p, "Scythecat Cub", counters: %{p1p1: 2})
+    s = s |> play(p) |> finish()
+    assert size(s, cub) == {5, 5}
+    s = s |> play(p) |> finish()
+    assert size(s, cub) == {8, 8}
+    s = s |> play(p) |> finish()
+    assert size(s, cub) == {9, 9}
+  end
+
+  test "Mana Crypt deals 3 damage for about half the flips", %{s: s, p: p} do
+    {_, s} = put(s, p, "Mana Crypt")
+    s = pass_until(s, &(&1.turn == 3 and &1.step == :upkeep and &1.stack != []))
+
+    lives =
+      for seed <- 1..40 do
+        s = %{s | rng: :rand.seed_s(:exsss, {seed, seed, seed})}
+        life(resolve(s), p)
+      end
+
+    assert %{20 => won, 17 => lost} = Enum.frequencies(lives)
+    assert won > 8 and lost > 8 and won + lost == 40
+  end
+
+  test "Urza taps any artifact for {U} and plays the card he exiles for free", %{s: s, p: p} do
+    # A card on top with a cost, the library all alike however it's shuffled.
+    s =
+      State.update_player(s, p, fn player ->
+        bears = for o <- player.library, do: %{o | card: MadeUp.card(@bear)}
+        %{player | library: bears}
+      end)
+
+    {urza, s} = give(s, p, "Urza, Lord High Artificer")
+    s = s |> lands(p, "Island", 4) |> cast(urza) |> resolve()
+    construct = named(s, "Construct")
+    assert size(s, construct.id) == {1, 1}
+    urza = named(s, "Urza, Lord High Artificer")
+    s = act!(s, {:activate, urza.id, 0, [construct.id]})
+    assert pool(s, p) == %{U: 1}
+    s = lands(s, p, "Island", 4)
+    s = s |> act!({:activate, urza.id, 1}) |> pay() |> resolve()
+    assert [%{id: exiled}] = State.player(s, p).exile
+    s = act!(s, {:cast_with, exiled, :may_play})
+    s = resolve(s)
+    assert named(s, "Test Bear")
+  end
+
+  test "Coalition Relic's charge counters become mana in its controller's main phase",
+       %{s: s, p: p} do
+    {relic, s} = put(s, p, "Coalition Relic")
+    index = 5
+    s = s |> act!({:activate, relic, index}) |> resolve()
+    assert State.permanent(s, relic).counters == %{charge: 1}
+    s = pass_until(s, &(&1.turn == 3 and &1.step == :main1 and &1.stack != []))
+    s = resolve(s)
+    assert State.permanent(s, relic).counters == %{}
+    assert pool(s, p) == %{any: 1}
+  end
+
+  test "Library of Alexandria draws only with exactly seven cards", %{s: s, p: p} do
+    {library, s} = put(s, p, "Library of Alexandria")
+    assert length(State.hand(s, p)) == 7
+    assert {:activate, library, 1} in options(s)
+    {_, more} = give(s, p, "Forest")
+    refute {:activate, library, 1} in options(more)
+    s = s |> act!({:activate, library, 1}) |> resolve()
+    assert length(State.hand(s, p)) == 8
+  end
+
+  test "Starting Town enters untapped in the first three turns", %{s: s, p: p} do
+    for {turn, tapped?} <- [{1, false}, {5, false}, {7, true}] do
+      s = pass_until(s, at(turn, :main1))
+      {town, s} = give(s, p, "Starting Town")
+      s = act!(s, {:play_land, town})
+      assert named(s, "Starting Town").tapped == tapped?
+    end
+  end
+
+  test "Snapcaster Mage gives an instant flashback for its mana cost", %{s: s, p: p, q: q} do
+    s = s |> lands(p, "Volcanic Island", 3)
+    {bolt, s} = MadeUp.into(s, p, :graveyard, "Lightning Bolt")
+    {mage, s} = give(s, p, "Snapcaster Mage")
+    refute {:flashback, bolt} in options(s)
+    s = s |> cast(mage) |> finish()
+    s = s |> act!({:flashback, bolt}) |> act!({:target, {:player, q}}) |> pay() |> resolve()
+    assert life(s, q) == 17
+    assert [%{card: %{name: "Lightning Bolt"}}] = State.player(s, p).exile
+  end
+
+  test "Vivi's power in blue and red mana, once each of its controller's turns",
+       %{s: s, p: p, q: q} do
+    {vivi, s} = put(s, p, "Vivi Ornitier")
+    refute {:activate, vivi, 0} in options(s)
+    {crypt, s} = give(s, p, "Mana Crypt")
+    s = s |> cast(crypt) |> resolve()
+    assert size(s, vivi) == {1, 4}
+    assert life(s, q) == 19
+    s = State.update_permanent(s, vivi, &%{&1 | counters: %{p1p1: 3}, summoning_sick: true})
+    # Counted when paying: {R}{R}{U} with nothing else.
+    {twister, s} =
+      MadeUp.into(s, p, :hand, MadeUp.card("Test Twister {U}{R}{R}\nSorcery\nDraw three cards."))
+
+    assert {:cast, twister} in options(s)
+    s = act!(s, {:activate, vivi, 0})
+    assert pool(s, p) == %{{:either, [:U, :R]} => 3}
+    refute {:activate, vivi, 0} in options(s)
+    s = cast(s, twister)
+    assert pool(s, p) == %{}
+    s = pass_until(s, &(&1.turn == 2 and &1.priority == p))
+    refute {:activate, vivi, 0} in options(s)
+  end
+
+  test "Nissa: Forests make one more, a land becomes a 0/0 with three counters, still a Forest",
+       %{s: s, p: p} do
+    {nissa, s} = put(s, p, "Nissa, Who Shakes the World", counters: %{loyalty: 8})
+    {forest, s} = put(s, p, "Forest", tapped: true)
+    minus = s
+    s = act!(s, {:activate, nissa, 0})
+    s = s |> act!({:target, {:permanent, forest}}) |> resolve()
+    land = State.permanent(s, forest)
+    assert size(s, forest) == {3, 3}
+    refute land.tapped
+    assert Characteristics.has?(s, land, :haste)
+    assert Enum.sort(Characteristics.types(s, land)) == [:creature, :land]
+    assert :forest in Characteristics.subtypes(s, land)
+    assert :elemental in Characteristics.subtypes(s, land)
+    s = act!(s, {:activate, forest, 0})
+    assert pool(s, p) == %{G: 2}
+
+    # The emblem, and as many Forests as there are.
+    minus =
+      State.update_player(minus, p, fn player ->
+        {a, rest} = Enum.split(player.library, 3)
+        forest = Doppelgang.Card.get("Forest")
+        %{player | library: Enum.map(a, &%{&1 | card: forest}) ++ rest}
+      end)
+
+    minus = minus |> act!({:activate, nissa, 1}) |> finish()
+    forests = for o <- minus.battlefield, o.card.name == "Forest", do: o
+    assert length(forests) == 4
+    assert Enum.all?(forests, & &1.tapped)
+    assert Enum.all?(forests, &Characteristics.has?(minus, &1, :indestructible))
+  end
+
+  test "Delayed Blast Fireball: 2, or 5 cast from exile, to the opponent's side only",
+       %{s: s, p: p, q: q} do
+    s = lands(s, p, "Mountain", 8)
+    {mine, s} = MadeUp.into(s, p, :battlefield, MadeUp.card(@bear))
+    {theirs, s} = MadeUp.into(s, q, :battlefield, MadeUp.card(@bear))
+    {ball, s} = give(s, p, "Delayed Blast Fireball")
+    now = s |> cast(ball) |> resolve()
+    assert life(now, q) == 18
+    assert on_battlefield?(now, mine)
+    refute on_battlefield?(now, theirs)
+    s = s |> act!({:foretell, ball}) |> pay()
+    s = pass_until(s, at(3, :main1))
+    [exiled] = State.player(s, p).exile
+    s = s |> act!({:cast_with, exiled.id, :foretold}) |> pay() |> resolve()
+    assert life(s, q) == 15
+  end
+end

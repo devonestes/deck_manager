@@ -162,10 +162,17 @@ defmodule Doppelgang.Oracle.Object do
         _ -> {false, tokens}
       end
 
-    with {count, [{:word, "other"}, {:word, "targets"} | rest]} <- count(tokens) do
-      {:ok, %__MODULE__{determiner: :any_target, count: count, other: true, each: each}, rest}
-    else
-      _ -> :error
+    {count, rest} = count(tokens) || {nil, tokens}
+
+    case rest do
+      [{:word, "other"}, {:word, "targets"} | rest] when count != nil ->
+        {:ok, %__MODULE__{determiner: :any_target, count: count, other: true, each: each}, rest}
+
+      [{:word, "targets"} | rest] when count != nil ->
+        {:ok, %__MODULE__{determiner: :any_target, count: count, each: each}, rest}
+
+      _ ->
+        :error
     end
   end
 

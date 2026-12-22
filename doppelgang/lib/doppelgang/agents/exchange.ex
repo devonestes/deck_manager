@@ -516,7 +516,13 @@ defmodule Doppelgang.Agents.Exchange do
   defp fetch?(_view, _option), do: false
 
   defp colours(object),
-    do: for(%{kind: :mana, add: add} <- Card.abilities(object.card), c <- Map.keys(add), do: c)
+    do:
+      for(
+        %{kind: :mana, add: add} <- Card.abilities(object.card),
+        key <- Map.keys(add),
+        c <- Doppelgang.Mana.colours_of(key),
+        do: c
+      )
 
   defp opponent(view), do: Enum.find(view.order, &(&1 != view.player))
 end

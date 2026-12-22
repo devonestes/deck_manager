@@ -219,6 +219,14 @@ defmodule Doppelgang.State do
     {object, s}
   end
 
+  @doc "Discards the whole hand of `p` (as a cost)."
+  def discard_hand(s, p),
+    do: Enum.reduce(hand(s, p), s, fn card, s -> s |> discard(p, card.id) |> elem(1) end)
+
+  @doc "701.43a: the permanent is exerted: it won't untap during its controller's next untap step."
+  def exert(s, id),
+    do: s |> update_permanent(id, &%{&1 | skip_untap: true}) |> event({:exert, id})
+
   @doc "Whether player `p` has `flag` (`Doppelgang.Card` `player_has`) from a permanent they control (113.6)."
   def player_has?(s, p, flag),
     do:
@@ -845,6 +853,9 @@ defmodule Doppelgang.State do
   defp entering_amount({:amount, {:colours_spent, :it}}, object, _s, _p),
     do: if(object, do: colours_spent(object), else: 0)
 
+  defp entering_amount({:amount, {:times_paid, kind}}, object, _s, _p),
+    do: if(object, do: Map.get(object.paid, kind, 0), else: 0)
+
   defp entering_amount({:amount, {:graveyard_cards, types}}, _object, s, p),
     do:
       Enum.count(
@@ -874,8 +885,7 @@ defmodule Doppelgang.State do
   end
 
   @doc "How many colours of mana were spent to cast a spell, or the permanent it became."
-  def colours_spent(%Object{spent: spent}),
-    do: Enum.count(spent, fn {c, n} -> c in [:W, :U, :B, :R, :G] and n > 0 end)
+  def colours_spent(%Object{spent: spent}), do: Doppelgang.Mana.colours_spent(spent)
 
   @doc "Records that `source` exiled `card` (owned by `owner`), see `exiled_by`."
   def link_exile(s, source, owner, card, until?) do

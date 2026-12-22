@@ -287,7 +287,13 @@ defmodule Doppelgang.Value do
   end
 
   defp colours(object),
-    do: for(%{kind: :mana, add: add} <- Card.abilities(object.card), c <- Map.keys(add), do: c)
+    do:
+      for(
+        %{kind: :mana, add: add} <- Card.abilities(object.card),
+        key <- Map.keys(add),
+        c <- Doppelgang.Mana.colours_of(key),
+        do: c
+      )
 
   ## Candidate features
 

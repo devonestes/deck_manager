@@ -74,7 +74,7 @@ defmodule Doppelgang.Card do
   `Doppelgang.Condition` ("if a creature died this turn", "if you control a Wizard"),
   `{:if_targets, requirement}` once if one of its targets meets the requirement ("if it
   targets a tapped creature": known only once targets are chosen, 601.2c); `spell_cost_reduction` on a permanent,
-  `%{types: types, n: n}` (and `colour`), makes its controller's spells of those types
+  `%{types: types | :any, n: n}` (and `colour`, `not_from: zone`), makes its controller's spells of those types
   cost {n} less ("Instant and sorcery spells you cast cost {1} less", "Black creature spells ...").
   305.2: `extra_land_plays` on a permanent lets its controller play that many
   more lands each of their turns, `lands_from_graveyard` lets them play
@@ -183,9 +183,11 @@ defmodule Doppelgang.Card do
   may pay 2 life. If you don't, it enters tapped": `Object.pay_life_or_tap`). `choose_colour` says a colour is chosen as it enters
   (614.12, `Object.colour`); `choose_type` a creature type (`Object.chosen_type`), and
   `chosen_type_counters` the kind of counter it enters with for each creature its controller
-  controls of that type. `mana_extra` is what an Aura's "whenever
-  enchanted land is tapped for mana, its controller adds an additional ..."
-  adds (605.1b): `:G`, `:any` or `:chosen` (`Doppelgang.Mana`).
+  controls of that type. `mana_extra` lists what its triggered mana abilities add
+  (605.1b), each `%{tapped: tapped, add: add}`: `:attached` for an Aura's "whenever
+  enchanted land is tapped for mana, its controller adds an additional ...", or a
+  requirement for "whenever you tap a Forest for mana, add an additional {G}"; `add` is
+  mana as for an ability, or `:chosen` for the colour chosen (`Doppelgang.Mana`).
   `enters_with_if` lists `{condition, counters}` it enters with
   only if the condition holds (`Doppelgang.Condition`: "if it was kicked").
   `others_enter_tapped` lists requirements: while it's on the battlefield,
@@ -418,6 +420,10 @@ defmodule Doppelgang.Card do
     static: nil,
     ward: nil,
     kicker: nil,
+    # 702.33c: a kicker cost paid any number of times (`Object.paid`).
+    multikicker: nil,
+    # "X can't be 0": the least X may be (107.3).
+    x_min: 0,
     entwine: nil,
     additional_costs: [],
     additional_either: nil,
@@ -442,7 +448,7 @@ defmodule Doppelgang.Card do
     choose_colour: false,
     choose_type: false,
     chosen_type_counters: nil,
-    mana_extra: nil,
+    mana_extra: [],
     statics: [],
     enters_with_if: [],
     others_enter_with: [],
@@ -452,6 +458,12 @@ defmodule Doppelgang.Card do
     as_transforms: [],
     cost_reductions: [],
     spell_cost_reduction: nil,
+    # 602.2b: "Activated abilities of artifacts you control cost {1} less to activate. This
+    # effect can't reduce the mana in that cost to less than one mana": `%{of: requirement |
+    # :you (abilities they activate), mana: whether mana abilities too, n: 1, least: 1}` each.
+    ability_cost_reductions: [],
+    # "Each opponent can cast spells only any time they could cast a sorcery."
+    opponents_cast_as_sorcery: false,
     # 601.2f: "spells your opponents cast from graveyards or from exile cost {2} more to
     # cast": `%{n: 2, who: :opponents | :you, from: [zone] | nil}`.
     spells_cost_more: nil,
@@ -824,7 +836,8 @@ defmodule Doppelgang.Card do
     for ability <- abilities, colour <- ability_colours(ability), uniq: true, do: colour
   end
 
-  defp ability_colours(%{kind: :mana, add: add}), do: Map.keys(add)
+  defp ability_colours(%{kind: :mana, add: add}),
+    do: Enum.flat_map(Map.keys(add), &Doppelgang.Mana.colours_of/1)
 
   defp ability_colours(%{effects: effects}) do
     for {:search_land, %{types: types}, _to} <- effects,

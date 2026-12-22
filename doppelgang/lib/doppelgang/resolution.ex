@@ -678,6 +678,12 @@ defmodule Doppelgang.Resolution do
     spell = Enum.find(s.stack, &(&1.id == id))
     s = %{s | pending: nil}
 
+    {to, rest} =
+      case to do
+        {:any_number, to, effect} -> {to, [{:search_any_number, effect} | rest]}
+        to -> {to, rest}
+      end
+
     s =
       case to do
         :hand ->
@@ -1508,6 +1514,7 @@ defmodule Doppelgang.Resolution do
   end
 
   defp holds?(_s, spell, :not_cast_from_hand), do: spell.cast_from != :hand
+  defp holds?(_s, spell, :cast_from_exile), do: spell.cast_from == :exile
 
   # "If it's a creature": the target, as it is now; "if it's a Saga", the token just
   # created.
@@ -1559,6 +1566,18 @@ defmodule Doppelgang.Resolution do
   end
 
   # "If it was an artifact": the target, as it last existed on the battlefield (608.2h).
+  # 705.2: "if you lose the flip", the one it just flipped.
+  defp holds?(s, _spell, {:flip, result}) do
+    Enum.find_value(s.events, fn
+      {:coin_flip, _, flip} -> {flip}
+      _ -> nil
+    end) == {result}
+  end
+
+  # "If its mana value is less than or equal to ...", of a target.
+  defp holds?(s, spell, {:mana_value_at_most, i, amount}),
+    do: amount(s, spell, {:mana_value, i}) <= amount(s, spell, amount)
+
   defp holds?(s, spell, {:target_was, i, type}) do
     with {kind, id} when kind in [:permanent, :card] <- Enum.at(spell.targets, i),
          %Object{} = o <- known(s, id),
@@ -2029,11 +2048,38 @@ defmodule Doppelgang.Resolution do
         do: o
   end
 
+  @doc "An amount as an ability of `source` (a permanent, or nil) controlled by `p` has it now."
+  def amount_for(s, p, source, amount) do
+    ability = %{source: source && source.id, subject: nil, amount: nil}
+    card = if source, do: source.card, else: %Card{}
+    object = %Object{id: nil, card: card, owner: p, controller: p, ability: ability}
+    amount(s, object, amount)
+  end
+
+  # The events since the spell or ability began to resolve, newest first.
+  defp since_resolving(s, spell) do
+    Enum.take_while(
+      s.events,
+      &(not match?(
+          {kind, _, id} when kind in [:resolve, :resolve_ability] and id == spell.id,
+          &1
+        ))
+    )
+  end
+
   # Amounts worked out as it resolves (see `Doppelgang.Card`): X, counts, devotion; X in a
   # cost ("unless its controller pays {X}").
   defp amounts(s, spell, {:amount, amount}), do: amount(s, spell, amount)
-  # A delayed triggered ability's amounts are worked out when it resolves.
-  defp amounts(_s, _spell, {:delayed, _trigger, _what} = effect), do: effect
+  # A delayed triggered ability's amounts are worked out when it resolves, but for those
+  # said of what made it ("that spell's mana value").
+  defp amounts(s, spell, {:delayed, trigger, what}),
+    do: {:delayed, as_made(s, spell, trigger), what}
+
+  # "All creatures with mana value X or less".
+  defp amounts(_s, spell, {kind, :x})
+       when kind in [:mana_value, :max_mana_value, :min_mana_value],
+       do: {kind, spell.x || 0}
+
   # What follows a choice is worked out once the choice is made.
   defp amounts(_s, _spell, {:choose_kind, _kinds, _then} = effect), do: effect
   defp amounts(s, spell, {:minus, amount}), do: -amounts(s, spell, amount)
@@ -2047,6 +2093,18 @@ defmodule Doppelgang.Resolution do
   end
 
   defp amounts(_s, _spell, term), do: term
+
+  defp as_made(s, spell, {:amount, {:now, _} = amount}), do: amount(s, spell, amount)
+
+  defp as_made(s, spell, tuple) when is_tuple(tuple),
+    do: tuple |> Tuple.to_list() |> Enum.map(&as_made(s, spell, &1)) |> List.to_tuple()
+
+  defp as_made(s, spell, list) when is_list(list), do: Enum.map(list, &as_made(s, spell, &1))
+
+  defp as_made(s, spell, %{} = map) when not is_struct(map),
+    do: Map.new(map, fn {k, v} -> {k, as_made(s, spell, v)} end)
+
+  defp as_made(_s, _spell, term), do: term
 
   # `{:change, i}`: the target must become another one.
   defp retarget_index({:change, i}), do: {true, i}
@@ -2110,6 +2168,9 @@ defmodule Doppelgang.Resolution do
   defp amount(_s, spell, :event), do: (spell.ability && Map.get(spell.ability, :amount)) || 0
 
   # 702.157a: times the source's squad cost was paid, as it last existed if it's gone.
+  defp amount(s, spell, {:basic_land_types, :you}),
+    do: Characteristics.domain(s, spell.controller)
+
   defp amount(s, spell, {:times_paid, kind}) do
     id = spell.ability.source
 
@@ -2152,6 +2213,9 @@ defmodule Doppelgang.Resolution do
 
   # Converge: the colours of mana spent to cast the spell the ability is about, or its
   # source.
+  defp amount(_s, %Object{ability: nil} = spell, {:colours_spent, :it}),
+    do: State.colours_spent(spell)
+
   defp amount(s, spell, {:colours_spent, :it}) do
     id = Map.get(spell.ability || %{}, :subject) || (spell.ability && spell.ability.source)
 
@@ -2266,15 +2330,11 @@ defmodule Doppelgang.Resolution do
         spell.ability && spell.ability.source
       )
 
+  defp amount(s, spell, {:removed_this_way, kind}),
+    do: Enum.sum(for {:remove_counters, _, ^kind, n} <- since_resolving(s, spell), do: n)
+
   defp amount(s, spell, {:this_way, events}) do
-    since =
-      Enum.take_while(
-        s.events,
-        &(not match?(
-            {kind, _, id} when kind in [:resolve, :resolve_ability] and id == spell.id,
-            &1
-          ))
-      )
+    since = since_resolving(s, spell)
 
     Doppelgang.Triggers.happened(
       s,
@@ -2307,6 +2367,20 @@ defmodule Doppelgang.Resolution do
         symbol == colour or (is_tuple(symbol) and colour in Tuple.to_list(symbol)),
         reduce: 0,
         do: (n -> n + 1)
+  end
+
+  defp amount(s, spell, {:now, amount}), do: amount(s, spell, amount)
+
+  # The mana value of a target, a spell or a permanent, as it is or last existed (608.2h).
+  defp amount(s, spell, {:mana_value, i}) when is_integer(i) do
+    with {_, id} <- Enum.at(spell.targets, i),
+         %Object{card: card, x: x} <-
+           State.permanent(s, id) || Enum.find(s.stack, &(&1.id == id)) ||
+             get_in(s.last_known, [id, :object]) do
+      Card.mana_value(card, x)
+    else
+      _ -> 0
+    end
   end
 
   defp amount(_s, spell, :cost_sacrificed_power), do: max(spell.sacrificed_power || 0, 0)
@@ -2818,6 +2892,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:damage, _amount, i}), do: i
   defp target_index({:each, _requirement, _actions}), do: nil
   defp target_index({:end_turn}), do: nil
+  defp target_index({:flip_coin}), do: nil
+  defp target_index({:cast_with_flash, _kinds, _until}), do: nil
   defp target_index({:counter, i}), do: i
   defp target_index({:counter, i, _to}), do: i
   defp target_index({:counter_unless_pays, _cost, i}), do: i
@@ -2877,7 +2953,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:return_exiled, :hand}), do: nil
   defp target_index({:mill, _n, who}), do: who
   defp target_index({:add_mana, _mana}), do: :you
-  defp target_index({:add_mana, _mana, :x}), do: :you
+  defp target_index({:add_mana, _mana, _times}), do: :you
   defp target_index({:add_mana_of, _colour, _n}), do: :you
   defp target_index({:untap_lands, _n}), do: :you
   defp target_index({:return_all, _type, _tapped}), do: :you
@@ -2887,8 +2963,10 @@ defmodule Doppelgang.Resolution do
   defp target_index({:become_monarch}), do: :you
   defp target_index({:attach_to_token}), do: :source
   defp target_index({:attach_subject, i}), do: i
+  defp target_index({:attach_target, i}), do: i
   defp target_index({:search_land, _filter, _to}), do: :you
   defp target_index({:search_card, _filter, _to}), do: :you
+  defp target_index({:search_any_number, _effect}), do: :you
   defp target_index({:put_from_among, _kinds, _count, _to}), do: :you
   defp target_index({:put_chosen, _requirement, _count, _to}), do: :you
   defp target_index({:look_top, _n}), do: :you
@@ -4459,6 +4537,18 @@ defmodule Doppelgang.Resolution do
 
   # 701.3a: attaching the permanent a trigger is about (an Equipment that entered) to the
   # target, if it's still on the battlefield.
+  # 701.3: the target (an Equipment) attaches to the ability's source, if it's a creature.
+  defp apply_effect(s, {:attach_target, _}, spell, {:permanent, equipment}) do
+    source = spell.ability && State.permanent(s, spell.ability.source)
+
+    if source != nil and Characteristics.creature?(s, source),
+      do:
+        s
+        |> State.set_attached(equipment, source.id)
+        |> State.event({:attach, equipment, source.id}),
+      else: s
+  end
+
   defp apply_effect(s, {:attach_subject, _}, spell, {:permanent, id}) do
     subject = State.permanent(s, spell.ability.subject)
 
@@ -4661,14 +4751,27 @@ defmodule Doppelgang.Resolution do
     |> State.event({:add_mana, p, spell.card.name, mana})
   end
 
-  defp apply_effect(s, {:add_mana, mana, :x}, spell, {:player, p}) do
-    times = spell.x || 0
+  # 705.1-2: its controller flips a coin, which they win or lose.
+  defp apply_effect(s, {:flip_coin}, spell, nil) do
+    {k, rng} = :rand.uniform_s(2, s.rng)
+    flip = if k == 1, do: :won, else: :lost
+    State.event(%{s | rng: rng}, {:coin_flip, spell.controller, flip})
+  end
 
+  # 601.3e: "Until your next turn, you may cast sorcery spells as though they had flash."
+  defp apply_effect(s, {:cast_with_flash, kinds, :your_next_turn}, spell, nil) do
+    p = spell.controller
+    State.add_effect(s, nil, %{flash_for: kinds, player: p, until: {:next_turn, p}})
+  end
+
+  defp apply_effect(s, {:add_mana, _mana, 0}, _spell, _player), do: s
+
+  defp apply_effect(s, {:add_mana, mana, times}, spell, player) do
     apply_effect(
       s,
       {:add_mana, Map.new(mana, fn {kind, n} -> {kind, n * times} end)},
       spell,
-      {:player, p}
+      player
     )
   end
 
@@ -4685,7 +4788,8 @@ defmodule Doppelgang.Resolution do
   end
 
   defp apply_effect(s, {:remove_counters, kind, n, _}, _spell, {:permanent, id}) do
-    n = min(n, Map.get(State.permanent(s, id).counters, kind, 0))
+    there = Map.get(State.permanent(s, id).counters, kind, 0)
+    n = if n == :all, do: there, else: min(n, there)
     if n > 0, do: Doppelgang.Activation.remove_counters(s, id, kind, n), else: s
   end
 
@@ -5212,6 +5316,17 @@ defmodule Doppelgang.Resolution do
     if returnable(s, p, requirement) == [],
       do: s,
       else: {:choice, {:return_chosen, p, requirement}}
+  end
+
+  # 701.19: "any number of Forest cards": one at a time, until they've had enough.
+  defp apply_effect(s, {:search_any_number, effect}, spell, target) do
+    case apply_effect(s, effect, spell, target) do
+      {:choice, {:search, p, filter, to}} ->
+        {:choice, {:search, p, filter, {:any_number, to, effect}}}
+
+      s ->
+        s
+    end
   end
 
   # With no such land in the library there's nothing to find, but it's still shuffled.
@@ -5832,7 +5947,15 @@ defmodule Doppelgang.Resolution do
     countered = Enum.find(s.stack, &(&1.id == id))
     s = %{s | last_known: Map.put(s.last_known, id, %{object: countered})}
 
-    if countered.ability == nil and :cant_be_countered in countered.card.keywords,
+    # On its card, or given it by the mana spent to cast it (106.6).
+    protected? =
+      :cant_be_countered in countered.card.keywords or
+        Enum.any?(
+          s.effects,
+          &(&1[:object] == id and :cant_be_countered in Map.get(&1, :keywords, []))
+        )
+
+    if countered.ability == nil and protected?,
       do: s,
       else: do_counter(s, spell, countered, id, to)
   end

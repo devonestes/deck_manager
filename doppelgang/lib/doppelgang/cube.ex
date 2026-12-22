@@ -143,8 +143,8 @@ defmodule Doppelgang.Cube do
   defp land_colours(card) do
     made =
       for %{kind: :mana, add: add} <- Card.abilities(card),
-          colour <- Map.keys(add),
-          c <- if(colour == :any, do: @colours, else: [colour]),
+          key <- Map.keys(add),
+          c <- Doppelgang.Mana.colours_of(key),
           c in @colours,
           do: c
 

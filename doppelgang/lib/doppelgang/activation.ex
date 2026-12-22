@@ -75,7 +75,7 @@ defmodule Doppelgang.Activation do
     # Its {T} or sacrifice is paid before its mana (`Casting.continue/5`), so a mana
     # ability of its own can't help pay.
     except = if Enum.any?(ability.cost, &(&1 in [:tap, :sacrifice])), do: o.id
-    cost = effective_cost(s, p, ability)
+    cost = effective_cost(s, p, o, ability)
 
     (not Map.get(ability, :sorcery, false) or Casting.sorcery_speed?(s, p) or
        instant_equip?(s, p, ability)) and
@@ -103,12 +103,52 @@ defmodule Doppelgang.Activation do
 
   # 118.9: the first equip ability a player activates each of their turns costs {0} when a
   # permanent of theirs says so.
-  defp effective_cost(s, p, ability) do
+  defp effective_cost(s, p, o, ability) do
     if Map.get(ability, :equip, false) and s.active == p and {:equip, p} not in s.activated and
          Enum.any?(s.battlefield, &(&1.controller == p and &1.card.first_equip_free)),
        do: [{:mana, [0]}],
-       else: ability.cost
+       else: reduced(s, p, o, ability).cost
   end
+
+  @doc """
+  602.2b, 601.2f: the ability of `o` with its mana cost as it is for `p`: less for each of what
+  it says itself ("This ability costs {1} less to activate for each legendary creature you
+  control"), and less by permanents of theirs (`Card.ability_cost_reductions`), which leave at
+  least one mana.
+  """
+  def reduced(s, p, o, ability) do
+    own = for {n, amount} <- Map.get(ability, :cost_reductions, []), do: {n, amount}
+
+    others =
+      for q <- s.battlefield,
+          q.controller == p,
+          %{of: of, mana: mana?} = reduction <- q.card.ability_cost_reductions,
+          mana? or ability.kind != :mana,
+          of == :you or
+            (on_battlefield?(s, o) and Doppelgang.Target.matches?(s, o, of, p, q.id)),
+          do: reduction
+
+    if own == [] and others == [],
+      do: ability,
+      else: %{ability | cost: Enum.map(ability.cost, &reduced_part(s, p, &1, own, others))}
+  end
+
+  defp on_battlefield?(s, o), do: State.permanent(s, o.id) != nil
+
+  defp reduced_part(s, p, {:mana, mana}, own, others) do
+    n = Enum.sum(for {n, amount} <- own, do: n * Casting.reduction(s, p, amount))
+
+    mana =
+      Enum.reduce(others, Casting.less(mana, n), fn %{n: n, least: least}, mana ->
+        # X counts as 0 here: what's left over comes off it, down to nothing.
+        total = mana |> Enum.map(&if(is_integer(&1), do: &1, else: 1)) |> Enum.sum()
+        Casting.less(mana, if(:X in mana, do: n, else: max(min(n, total - least), 0)))
+      end)
+
+    {:mana, if(mana == [], do: [0], else: mana)}
+  end
+
+  defp reduced_part(_s, _p, cost, _own, _others), do: cost
 
   # A permanent sacrificed or tapped for a cost can't also make the mana for it (as
   # `Casting.can_pay?/6` checks while it's paid): with "{2}{B}, Sacrifice another creature",
@@ -153,6 +193,7 @@ defmodule Doppelgang.Activation do
   defp payable?(_s, _p, _o, :sacrifice, _except), do: true
   defp payable?(_s, _p, _o, :discard, _except), do: true
   defp payable?(_s, _p, _o, :discard_hand, _except), do: true
+  defp payable?(_s, _p, _o, :exert, _except), do: true
   defp payable?(_s, _p, _o, :exile_from_graveyard, _except), do: true
   defp payable?(_s, _p, _o, :exile_self, _except), do: true
 
@@ -204,7 +245,7 @@ defmodule Doppelgang.Activation do
     # 606.3: one loyalty ability of a permanent each turn, whichever it is.
     loyalty = if Map.get(ability, :loyalty, false), do: [{:loyalty, id}], else: []
     equip = if Map.get(ability, :equip, false), do: [{:equip, p}], else: []
-    ability = %{ability | cost: effective_cost(s, p, ability)}
+    ability = %{ability | cost: effective_cost(s, p, source, ability)}
 
     s =
       %{s | activated: equip ++ loyalty ++ [{id, index} | s.activated]}
@@ -216,13 +257,14 @@ defmodule Doppelgang.Activation do
   @doc "An ability of a card in `p`'s hand (cycling), as `start/3`."
   def start_in_hand(%State{priority: p} = s, id, index) do
     source = Enum.find(State.hand(s, p), &(&1.id == id))
-    put_on_stack(s, p, source, Enum.at(source.card.hand_abilities, index))
+    put_on_stack(s, p, source, reduced(s, p, source, Enum.at(source.card.hand_abilities, index)))
   end
 
   @doc "An ability of a card in `p`'s graveyard, as `start/3`."
   def start_in_graveyard(%State{priority: p} = s, id, index) do
     source = Enum.find(State.player(s, p).graveyard, &(&1.id == id))
-    put_on_stack(s, p, source, Enum.at(source.card.graveyard_abilities, index))
+    ability = Enum.at(source.card.graveyard_abilities, index)
+    put_on_stack(s, p, source, reduced(s, p, source, ability))
   end
 
   defp put_on_stack(s, p, source, ability) do
@@ -350,13 +392,10 @@ defmodule Doppelgang.Activation do
   end
 
   # Discarding the whole hand as a cost.
-  defp pay(s, :discard_hand, _source, ability) do
-    p = ability.controller
+  defp pay(s, :discard_hand, _source, ability), do: State.discard_hand(s, ability.controller)
 
-    Enum.reduce(State.player(s, p).hand, s, fn card, s ->
-      s |> State.discard(p, card.id) |> elem(1)
-    end)
-  end
+  # 701.43a: "Exert ~".
+  defp pay(s, :exert, source, _ability), do: State.exert(s, source)
 
   @doc "Removes `n` counters of `kind` from permanent `source`, as a cost."
   def remove_counters(s, source, kind, n) do

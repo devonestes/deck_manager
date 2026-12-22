@@ -674,6 +674,11 @@ defmodule Doppelgang.Oracle.Trigger do
          do: {:ok, {:casts, object, more}, rest}
   end
 
+  # 305.1: "you play a land".
+  defp verb([{:word, w} | rest]) when w in ["plays", "play"] do
+    with {:ok, object, rest} <- Object.parse(rest), do: {:ok, {:plays, object}, rest}
+  end
+
   defp verb([{:word, w} | rest]) when w in ["sacrifices", "sacrifice"] do
     with {:ok, object, rest} <- Object.parse(rest), do: {:ok, {:sacrifices, object}, rest}
   end
@@ -879,6 +884,13 @@ defmodule Doppelgang.Oracle.Trigger do
   defp events(:you, {:casts, :self, more}) when more == %{}, do: {:ok, [{:cast, :self, %{}}]}
 
   # 701.21a: a player sacrifices only permanents they control.
+  defp events(:you, {:plays, %Object{determiner: :a, nouns: [[{:type, :land}]]} = object}) do
+    case Object.requirement(%{object | qualifiers: object.qualifiers ++ [{:controller, :you}]}) do
+      {:ok, requirement} -> {:ok, [{:play_land, requirement, %{}}]}
+      _ -> :error
+    end
+  end
+
   defp events(:you, {:sacrifices, %Object{determiner: :a} = object}) do
     with {:ok, requirement} <- Object.requirement(object),
          true <- permanent?(requirement) do

@@ -122,7 +122,7 @@ defmodule Doppelgang.Casting do
     alternative =
       for object <- State.hand(s, p),
           %{kind: kind, condition: condition} <- object.card.alternative_costs,
-          kind == :sneak or timely?(s, p, object.card),
+          (kind == :sneak and not only_as_sorcery?(s, p)) or timely?(s, p, object.card),
           condition?(s, p, condition),
           castable?(s, p, object, kind),
           do: {:cast_with, object.id, kind}
@@ -438,18 +438,10 @@ defmodule Doppelgang.Casting do
   # then.
   defp condition?(s, p, :declare_blockers), do: s.step == :declare_blockers and s.active == p
 
-  defp condition?(s, p, {:control, requirement}),
-    do:
-      Enum.any?(
-        s.battlefield,
-        &(&1.controller == p and Target.matches?(s, &1, requirement, p, nil))
-      )
-
-  defp condition?(s, p, {:on_battlefield_at_least, _, _} = condition),
-    do: Condition.holds?(s, condition, p)
-
   # 702.137a: spectacle, "if an opponent lost life this turn".
   defp condition?(s, p, :opponent_lost_life), do: State.opponent_lost_life?(s, p)
+
+  defp condition?(s, p, condition), do: Condition.holds?(s, condition, p)
 
   # 601.2c: for a modal spell, some choice of modes whose targets can all be chosen and
   # whose costs (escalate, spree) can be paid.
@@ -582,24 +574,38 @@ defmodule Doppelgang.Casting do
       for o <- s.battlefield,
           o.controller == p,
           %{types: types, n: n} = reduction <- [o.card.spell_cost_reduction],
-          Enum.any?(types, &(&1 in card.types)),
+          types == :any or Enum.any?(types, &(&1 in card.types)),
+          from == nil or from != Map.get(reduction, :not_from),
           Map.get(reduction, :colour) in [nil | Card.colours(card)],
           do: n
 
-    {Mana.reduce_generic(mana, Enum.sum(own) + Enum.sum(others)), costs}
+    {less(mana, Enum.sum(own) + Enum.sum(others)), costs}
+  end
+
+  @doc """
+  601.2f: a cost with {n} less generic mana. What can't be taken off before X is chosen is
+  taken off X (`{:less, n}` in the cost until then, `with_x/3`).
+  """
+  def less(mana, 0), do: mana
+
+  def less(mana, n) do
+    generic = Enum.sum(Enum.filter(mana, &is_integer/1))
+    mana = Mana.reduce_generic(mana, n)
+    if :X in mana and n > generic, do: mana ++ [{:less, n - generic}], else: mana
   end
 
   defp life_instead(card),
     do: {[], card.additional_costs ++ [{:life, Card.mana_value(card)}]}
 
-  defp reduction(s, p, {:graveyard_cards, types}),
+  @doc "How many times a cost's reduction applies for `p` (`Card.cost_reductions`)."
+  def reduction(s, p, {:graveyard_cards, types}),
     do:
       Enum.count(
         State.player(s, p).graveyard,
         &(types == :any or Enum.any?(types, fn t -> t in &1.card.types end))
       )
 
-  defp reduction(s, p, :attacked_with),
+  def reduction(s, p, :attacked_with),
     do:
       s
       |> State.this_turn()
@@ -609,11 +615,14 @@ defmodule Doppelgang.Casting do
       end)
       |> Enum.sum()
 
-  defp reduction(s, p, {:count, requirement}),
+  # Domain: the basic land types among the lands they control.
+  def reduction(s, p, {:basic_land_types, :you}), do: Characteristics.domain(s, p)
+
+  def reduction(s, p, {:count, requirement}),
     do: Enum.count(s.battlefield, &Target.matches?(s, &1, requirement, p))
 
   # "Costs {X} less, where X is the total power of creatures you control".
-  defp reduction(s, p, {:total_power, requirement}) do
+  def reduction(s, p, {:total_power, requirement}) do
     for o <- s.battlefield,
         Target.matches?(s, o, requirement, p),
         reduce: 0,
@@ -621,9 +630,9 @@ defmodule Doppelgang.Casting do
   end
 
   # Not known until the targets are chosen (`target_reduction/3`).
-  defp reduction(_s, _p, {:if_targets, _requirement}), do: 0
+  def reduction(_s, _p, {:if_targets, _requirement}), do: 0
 
-  defp reduction(s, p, {:if, condition}),
+  def reduction(s, p, {:if, condition}),
     do: if(Condition.holds?(s, condition, p), do: 1, else: 0)
 
   @doc """
@@ -634,19 +643,30 @@ defmodule Doppelgang.Casting do
   def x_values(s, p, card, id, mana, how \\ :all) do
     pool = s |> State.player(p) |> Map.fetch!(:mana) |> Map.values() |> Enum.sum()
     most = min(pool + length(Mana.units(s, p)) + length(State.player(s, p).graveyard), 20)
-    most = if x_costs?(card.additional_costs), do: 20, else: most
+
+    most =
+      cond do
+        {:life_x} in card.additional_costs -> State.player(s, p).life
+        x_costs?(card.additional_costs) -> 20
+        true -> most
+      end
+
+    least = least_x(card, mana)
 
     possible? =
       &(not prohibited?(s, p, card, &1) and affordable?(s, p, card, with_x(mana, &1)) and
-          sacrificeable_x?(s, p, card, &1) and
+          payable_x?(s, p, card, &1) and
           enough_targets?(s, p, x_targets(Card.targets(card), &1), id, card))
 
     # With `:any`, only whether there's one (the smallest).
     case how do
-      :all -> Enum.filter(0..most, possible?)
-      :any -> List.wrap(Enum.find(0..most, possible?))
+      :all -> Enum.filter(least..most//1, possible?)
+      :any -> List.wrap(Enum.find(least..most//1, possible?))
     end
   end
+
+  # "X can't be 0": only if X is to be paid.
+  defp least_x(card, mana), do: if(:X in mana, do: card.x_min, else: 0)
 
   @doc """
   601.2d: an ability's "divided as you choose among any number of targets" is chosen as a
@@ -661,6 +681,14 @@ defmodule Doppelgang.Casting do
 
   @doc "A cost with X as `n`: generic mana (or `n` of `colour`, \"spend only black mana on X\")."
   def with_x(cost, n, colour \\ nil) do
+    {less, cost} = Enum.split_with(cost, &match?({:less, _}, &1))
+
+    cost
+    |> x_as(n, colour)
+    |> Mana.reduce_generic(Enum.sum(for {:less, k} <- less, do: k))
+  end
+
+  defp x_as(cost, n, colour) do
     Enum.flat_map(cost, fn
       :X when colour != nil -> List.duplicate(colour, n)
       :X when n == 0 -> []
@@ -670,9 +698,9 @@ defmodule Doppelgang.Casting do
   end
 
   # 107.3b: "sacrifice X creatures" is a cost whose number is X (`{:sacrifice_x, requirement}`),
-  # a sacrifice for each once X is chosen.
+  # a sacrifice for each once X is chosen; so is "pay X life" (`{:life_x}`).
   defp x_costs?(costs) when is_list(costs),
-    do: Enum.any?(costs, &match?({:sacrifice_x, _}, &1))
+    do: Enum.any?(costs, &(&1 == {:life_x} or match?({:sacrifice_x, _}, &1)))
 
   defp x_costs?(_costs), do: false
 
@@ -681,15 +709,20 @@ defmodule Doppelgang.Casting do
   defp with_x_costs(costs, n) do
     Enum.flat_map(costs, fn
       {:sacrifice_x, r} -> List.duplicate({:sacrifice_a, r}, n)
+      {:life_x} -> [{:life, n}]
       cost -> [cost]
     end)
   end
 
-  defp sacrificeable_x?(s, p, card, n) do
+  defp payable_x?(s, p, card, n) do
     Enum.all?(card.additional_costs, fn
       {:sacrifice_x, r} ->
         Enum.count(s.battlefield, &(&1.controller == p and Target.matches?(s, &1, r, p, nil))) >=
           n
+
+      # 119.4: with the other life it costs, no more than there is.
+      {:life_x} ->
+        State.player(s, p).life >= n
 
       _ ->
         true
@@ -812,8 +845,13 @@ defmodule Doppelgang.Casting do
   @doc "Whether `p` could cast this card now: an instant or flash any time, else at sorcery speed."
   def timely?(s, p, card),
     do:
-      (Card.instant?(card) or :flash in card.keywords or sorcery_speed?(s, p) or
-         flash_granted?(s, p, card)) and cast_step?(s, card.cast_only)
+      (sorcery_speed?(s, p) or
+         ((Card.instant?(card) or :flash in card.keywords or flash_granted?(s, p, card)) and
+            not only_as_sorcery?(s, p))) and cast_step?(s, card.cast_only)
+
+  # 101.2: "Each opponent can cast spells only any time they could cast a sorcery."
+  defp only_as_sorcery?(s, p),
+    do: Enum.any?(s.battlefield, &(&1.controller != p and &1.card.opponents_cast_as_sorcery))
 
   # 601.3: "Cast this spell only before the combat damage step": any step of the turn
   # before the first combat damage step (510.4).
@@ -830,14 +868,19 @@ defmodule Doppelgang.Casting do
   # colour and a type), "you may cast sorcery spells and Dragon spells as though they had
   # flash" (types or subtypes).
   defp flash_granted?(s, p, card) do
-    Enum.any?(s.battlefield, fn o ->
-      o.controller == p and
-        Enum.any?(o.card.flash_for, fn
-          :any -> true
-          {:type, type} -> type in card.types
-          {:subtype, subtype} -> subtype in card.subtypes
-          {:coloured, colour, type} -> colour in Card.colours(card) and type in card.types
-        end)
+    Enum.any?(s.battlefield, &(&1.controller == p and flash_for?(&1.card.flash_for, card))) or
+      Enum.any?(s.effects, fn
+        %{flash_for: kinds, player: ^p} -> flash_for?(kinds, card)
+        _ -> false
+      end)
+  end
+
+  defp flash_for?(kinds, card) do
+    Enum.any?(kinds, fn
+      :any -> true
+      {:type, type} -> type in card.types
+      {:subtype, subtype} -> subtype in card.subtypes
+      {:coloured, colour, type} -> colour in Card.colours(card) and type in card.types
     end)
   end
 
@@ -1025,7 +1068,7 @@ defmodule Doppelgang.Casting do
   # Only steps that leave the rest of the cost payable (`Mana.payment_options/4`).
   def decision(%State{pending: {:casting, p, id, [], cost}} = s) do
     card = spell(s, id).card
-    s = %{s | spending_on: spell(s, id)}
+    s = Mana.spending(s, spell(s, id))
 
     # "You can't spend mana to cast this spell."
     steps =
@@ -1160,9 +1203,9 @@ defmodule Doppelgang.Casting do
     do: {:offspring, [{:offspring, 1}, {:offspring, 0}]}
 
   # Most first.
-  defp announcement(s, p, spell, {mana, _}, :squad) do
-    n = max_times(s, p, spell.card, mana, spell.card.squad)
-    {:squad, for(k <- n..0//-1, do: {:squad, k})}
+  defp announcement(s, p, spell, {mana, _}, kind) when kind in [:squad, :multikicker] do
+    n = max_times(s, p, spell.card, mana, Map.fetch!(spell.card, kind))
+    {kind, for(k <- n..0//-1, do: {kind, k})}
   end
 
   # Most tapped first, the rest of it paid with mana.
@@ -1261,11 +1304,13 @@ defmodule Doppelgang.Casting do
 
   defp waterbend_taps(card, k), do: List.duplicate({:tap_a, card.waterbend.tap}, k)
 
-  # How many times (up to 5) `p` could pay `extra` on top of `mana`.
+  # How many times (up to 20) `p` could pay `extra` on top of `mana`.
   defp max_times(s, p, card, mana, extra) do
-    Enum.find(5..0//-1, fn k ->
+    1..20
+    |> Enum.take_while(fn k ->
       affordable?(s, p, card, mana ++ List.flatten(List.duplicate(extra, k)))
     end)
+    |> length()
   end
 
   # 702.120a: escalate, paid for each mode beyond the first; 702.172a: spree, each mode's
@@ -1281,7 +1326,8 @@ defmodule Doppelgang.Casting do
   # Whether `cost` can be paid: with mana once delve and convoke have paid what they could,
   # or, for a spell no mana can be spent to cast, by them alone (every creature convoking).
   defp affordable?(s, p, card, cost) do
-    s = %{s | spending_on: %Object{id: nil, card: card, owner: p, controller: p}}
+    cost = with_x(cost, 0)
+    s = Mana.spending(s, %Object{id: nil, card: card, owner: p, controller: p})
 
     if :no_mana_to_cast in card.keywords,
       do: delved(s, p, card, cost) == [],
@@ -1744,6 +1790,7 @@ defmodule Doppelgang.Casting do
     [
       card.additional_either && :additional_either,
       card.kicker && :kicker,
+      card.multikicker && :multikicker,
       card.buyback && :buyback,
       card.bargain && :bargain,
       card.gift && :gift,
@@ -1802,7 +1849,7 @@ defmodule Doppelgang.Casting do
     offer? =
       case step do
         :kicker ->
-          afford.(card.kicker)
+          afford.(with_x(card.kicker, card.x_min))
 
         :buyback ->
           afford.(card.buyback)
@@ -1832,7 +1879,7 @@ defmodule Doppelgang.Casting do
             &(&1.controller == p and Target.matches?(s, &1, card.sacrifice_copies, p, nil))
           )
 
-        kind when kind in [:offspring, :squad] ->
+        kind when kind in [:offspring, :squad, :multikicker] ->
           afford.(Map.fetch!(card, kind))
 
         :waterbend ->
@@ -1908,8 +1955,12 @@ defmodule Doppelgang.Casting do
 
         # 702.175a offspring (once), 702.157a squad (any number of times): optional
         # additional costs.
-        {kind, {kind, n}} when kind in [:offspring, :squad] ->
+        # 702.33c-d multikicker, kicked if it's paid at least once.
+        {kind, {kind, n}} when kind in [:offspring, :squad, :multikicker] ->
           s = State.update_spell(s, id, &%{&1 | paid: Map.put(&1.paid, kind, n)})
+          kicked? = kind == :multikicker and n > 0
+          s = if kicked?, do: State.update_spell(s, id, &%{&1 | kicked: true}), else: s
+          s = if kicked?, do: State.event(s, {:kicked, p, id}), else: s
           {s, mana ++ List.flatten(List.duplicate(Map.fetch!(card, kind), n)), costs}
 
         # Sacrificed as a cost, and a copy for each.
@@ -2152,11 +2203,16 @@ defmodule Doppelgang.Casting do
   end
 
   def apply(%State{pending: {:casting, p, id, [], cost}} = s, {:pay, colour}) do
-    {pool, cost} = Mana.pay(State.player(s, p).mana, cost, colour)
+    {pool, left} = Mana.pay(State.player(s, p).mana, cost, colour)
+    spent = Mana.spent_as(colour, cost, left)
+    given = Mana.rider_gives(colour, spell(s, id))
+    cost = left
 
     s
     |> State.update_player(p, &%{&1 | mana: pool})
-    |> State.update_spell(id, &%{&1 | spent: Map.update(&1.spent, colour, 1, fn n -> n + 1 end)})
+    |> State.update_spell(id, &%{&1 | spent: Map.update(&1.spent, spent, 1, fn n -> n + 1 end)})
+    # 106.6: what the mana gives the spell ("that spell can't be countered").
+    |> then(&if(given, do: State.add_effect(&1, id, %{keywords: [given]}), else: &1))
     |> State.event({:pay, p, colour})
     |> continue(p, id, [], cost)
   end

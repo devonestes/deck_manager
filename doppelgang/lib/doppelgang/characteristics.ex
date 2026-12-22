@@ -48,6 +48,15 @@ defmodule Doppelgang.Characteristics do
 
   alias Doppelgang.{Card, Condition, Object}
 
+  @doc "Domain (207.2c): how many basic land types there are among the lands `p` controls."
+  def domain(game, p) do
+    lands = for o <- game.battlefield, o.controller == p, :land in types(game, o), do: o
+    Enum.count(~w(plains island swamp mountain forest)a, &any_subtype?(game, lands, &1))
+  end
+
+  defp any_subtype?(game, objects, subtype),
+    do: Enum.any?(objects, &(subtype in subtypes(game, &1)))
+
   @doc "Power (208.3)."
   def power(game, %Object{} = o), do: elem(power_toughness(game, o), 0)
 
