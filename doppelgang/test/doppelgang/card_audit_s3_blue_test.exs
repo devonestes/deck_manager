@@ -115,7 +115,15 @@ defmodule Doppelgang.CardAuditS3BlueTest do
       s = s |> act!({:attack, angel}) |> act!(:done) |> hand_over(first)
 
       s =
-        s |> act!({:cast_with, id, :adventure}) |> act!(permanent(angel)) |> pay() |> both_pass()
+        s |> act!({:cast_with, id, :adventure}) |> act!(permanent(angel)) |> pay()
+
+      # Its target gone, it isn't on an adventure (715.4).
+      gone = s |> bury(angel) |> resolve()
+
+      assert graveyard(gone, first) == ["Horned Loch-Whale"] and
+               State.player(gone, first).exile == []
+
+      s = both_pass(s)
 
       assert decision(s).player == second
       ends = for o <- options(s), do: act!(s, o)

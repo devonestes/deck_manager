@@ -284,4 +284,16 @@ defmodule Doppelgang.CardAuditS3CornersTest do
     all = mine(s, first, "Skitterbeam Battalion")
     assert length(all) == 4 and Enum.all?(all, &(size(s, &1.id) == {2, 2}))
   end
+
+  test "a mana ability's own cost isn't paid with the mana it makes (Loot, the Pathfinder)" do
+    {s, first, _} = table()
+    {loot, s} = put(s, first, "Loot, the Pathfinder")
+    {engine, s} = give(s, first, "Surge Engine")
+    refute {:cast, engine} in options(s)
+    # A Forest's {G} makes three; an Island's {U} doesn't, nor pay for both.
+    refute {:cast, engine} in (s |> lands(first, "Island", 1) |> options())
+    s = lands(s, first, "Forest", 1)
+    s = s |> cast(engine) |> resolve()
+    assert mine(s, first, "Surge Engine") != [] and State.permanent(s, loot).tapped
+  end
 end
