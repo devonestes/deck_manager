@@ -120,6 +120,55 @@ defmodule Doppelgang.OwnNetsTest do
     end
   end
 
+  # Every type shared one rating a card once: a card hard to cast outside its colour pair was
+  # drafted and left out of every deck of the pair, so nothing learned what it's worth there.
+  describe "a type's own card ratings" do
+    test "save and load with the entry", ctx do
+      base = Path.join(ctx.dir, "decks")
+      DeckNets.put_entry(base, "mine", entry(%{ratings: %{"Shock" => 2.5}}))
+      assert DeckNets.entry(base, "mine").ratings == %{"Shock" => 2.5}
+      DeckNets.put_entry(base, "mine", entry())
+      assert DeckNets.entry(base, "mine").ratings == %{"Shock" => 2.5}
+      DeckNets.put_entry(base, "mine", entry(%{ratings: nil}))
+      assert DeckNets.entry(base, "mine").ratings == nil
+    end
+
+    test "put a card the shared ratings leave out into the type's deck, and only there", ctx do
+      pool = Enum.map(hd(ctx.decks).cards, &Card.get/1)
+      spells = Enum.reject(pool, &Doppelgang.Cube.land?/1)
+      out = hd(spells)
+      values = Map.new(pool, &{&1.name, if(&1.name == out.name, do: -5.0, else: 2.0)})
+      own = entry(%{ratings: %{out.name => 5.0}})
+      opts = [spells: length(spells) - 1, min_creatures: 0]
+      plain = Builder.new(opts)
+
+      mine =
+        Builder.with_deck_nets(plain, nets(ctx, %{"mine" => Map.merge(own, %{params: opts})}))
+
+      refute out.name in Builder.build(plain, pool, values)
+      assert out.name in Builder.build(mine, pool, values)
+
+      other = Enum.map(hd(ctx.field).cards, &Card.get/1)
+      ratings = Map.new(other, &{&1.name, 2.0})
+      assert Builder.build(mine, other, ratings) == Builder.build(plain, other, ratings)
+    end
+
+    test "count in a pick as much as the router counts the type", ctx do
+      pool = hd(ctx.decks).cards
+      nets = nets(ctx, %{"mine" => entry(%{ratings: %{"Shock" => 3.0}})})
+      seat = %{style: [], noise: 0.25, lean: nil}
+
+      assert {%{ratings: [{%{"Shock" => 3.0}, w}]}, []} = DeckNets.draft_view(nets, seat, pool)
+      cards = [%{name: "Shock"}, %{name: "Opt"}]
+      rated = DeckNets.rate(%{"Shock" => 1.0, "Opt" => 1.5}, [{%{"Shock" => 3.0}, w}], cards)
+      assert_in_delta rated["Shock"], 1.0 + 2.0 * w, 1.0e-9
+      assert rated["Opt"] == 1.5
+
+      assert {^seat, []} = DeckNets.draft_view(nets, seat, [])
+      assert DeckNets.rate(%{"Opt" => 1.5}, [], cards) == %{"Opt" => 1.5}
+    end
+  end
+
   describe "drafting" do
     test "the router's rule gives chances that sum to 1 and none to a first pick", ctx do
       state = DraftRouter.new_state(ctx.table, [])

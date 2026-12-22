@@ -256,7 +256,7 @@ defmodule Doppelgang.Draft do
 
           seat_style = styles[seat]
 
-          {rstate, {%{style: style, noise: noise, net_weight: weight, lean: lean}, own}} =
+          {rstate, {%{style: style, noise: noise, net_weight: weight, lean: lean} = view, own}} =
             case seat_style.deck_nets do
               nil ->
                 {nil, {seat_style, []}}
@@ -291,7 +291,11 @@ defmodule Doppelgang.Draft do
 
               {nil, net, w} ->
                 blend = Doppelgang.Drafter.net_blend(net, own, w, pack, pools[seat], pack_size)
-                {card, rng} = pick(pack, pools[seat], values[seat], noise, rng, opts ++ blend)
+
+                rated =
+                  Doppelgang.DeckNets.rate(values[seat], view[:ratings], pack ++ pools[seat])
+
+                {card, rng} = pick(pack, pools[seat], rated, noise, rng, opts ++ blend)
                 {card, rstate, rng}
 
               {system, _, _} ->

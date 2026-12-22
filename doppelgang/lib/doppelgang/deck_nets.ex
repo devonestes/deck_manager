@@ -201,7 +201,9 @@ defmodule Doppelgang.DeckNets do
   The saved entry of `id` in `base` (`decks/`): `%{params, value, meta, pick, student, deck_value}`
   or nil. `pick` (a `Doppelgang.PickModel`, drafting), `student` (a `Doppelgang.BuildStudent`
   model) and `deck_value` (a `Doppelgang.DeckModel`) are the type's own networks of the draft and
-  build stages; each is nil in an entry saved without it (the shared network is used then).
+  build stages; `ratings` (`%{card name => rating}`, on the shared ratings' scale) is what cards
+  are worth in this type's decks, as a card that is poor in most decks can be the best of one.
+  Each is nil in an entry saved without it (the shared one is used then).
   """
   def entry(base, id) do
     folder = Path.join(base, id)
@@ -216,7 +218,8 @@ defmodule Doppelgang.DeckNets do
         meta: read(Path.join(folder, "meta.etf")) || %{},
         pick: optional(folder, "pick.etf", &(&1 |> PickModel.load() |> PickModel.ready())),
         student: optional(folder, "student.etf", &read/1),
-        deck_value: optional(folder, "deck_value.etf", &DeckModel.load/1)
+        deck_value: optional(folder, "deck_value.etf", &DeckModel.load/1),
+        ratings: optional(folder, "ratings.etf", &read/1)
       }
     end
   end
@@ -226,7 +229,12 @@ defmodule Doppelgang.DeckNets do
     if File.exists?(file), do: load.(file)
   end
 
-  @own_files [pick: "pick.etf", student: "student.etf", deck_value: "deck_value.etf"]
+  @own_files [
+    pick: "pick.etf",
+    student: "student.etf",
+    deck_value: "deck_value.etf",
+    ratings: "ratings.etf"
+  ]
 
   @doc """
   Saves an entry (`params`, optionally `value`, `meta` and the own networks `pick`, `student`,
@@ -251,6 +259,7 @@ defmodule Doppelgang.DeckNets do
         {:pick, net} -> PickModel.save(net, path)
         {:student, model} -> write(path, model)
         {:deck_value, model} -> DeckModel.save(model, path)
+        {:ratings, ratings} -> write(path, ratings)
       end
     end
 
@@ -429,8 +438,31 @@ defmodule Doppelgang.DeckNets do
           end
 
         own = for {e, p} <- entries, e[:pick] != nil, do: {e.pick, p}
-        {%{seat | style: style, noise: mix.(noise, :noise), lean: lean}, own}
+        ratings = for {e, p} <- entries, e[:ratings] != nil, do: {e.ratings, p}
+        seat = %{seat | style: style, noise: mix.(noise, :noise), lean: lean}
+        {if(ratings == [], do: seat, else: Map.put(seat, :ratings, ratings)), own}
     end
+  end
+
+  @doc """
+  `values` (`%{name => rating}`) for `cards`, blended with the types' own `ratings`
+  (`[{ratings, p}]`, a seat's `:ratings` from `draft_view/4`) as `(1 - sum p) * shared + sum p_i *
+  own_i`; a card a type hasn't rated keeps the shared rating for its part.
+  """
+  def rate(values, none, _cards) when none in [nil, []], do: values
+
+  def rate(values, ratings, cards) do
+    Enum.reduce(cards, values, fn %{name: name}, acc ->
+      shared = Map.get(values, name, 0.0)
+
+      Map.put(
+        acc,
+        name,
+        Enum.reduce(ratings, shared, fn {own, p}, r ->
+          r + p * (Map.get(own, name, shared) - shared)
+        end)
+      )
+    end)
   end
 
   ## Summary

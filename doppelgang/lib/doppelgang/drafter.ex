@@ -168,7 +168,7 @@ defmodule Doppelgang.Drafter do
   oldest first (which the draft router reads lanes from; none when left out).
   """
   def pick(%{kind: :heuristic, params: params, net: net} = drafter, pack, pool, ctx, read, rng) do
-    {params, lean, own} = deck_params(drafter, params, pool, pack, ctx)
+    {params, lean, own, ratings} = deck_params(drafter, params, pool, pack, ctx)
     lean_opt = if Doppelgang.ArchetypeLean.active?(lean), do: [lean: lean], else: []
     blend = net_blend(net, own, Keyword.get(params, :net_weight, 0.0), pack, pool, ctx.pack_size)
 
@@ -182,7 +182,8 @@ defmodule Doppelgang.Drafter do
         lane_shift: params[:lane_shift]
       ] ++ lean_opt ++ blend
 
-    Doppelgang.Draft.pick(pack, pool, ctx.values, params[:noise], rng, opts)
+    values = Doppelgang.DeckNets.rate(ctx.values, ratings, pack ++ pool)
+    Doppelgang.Draft.pick(pack, pool, values, params[:noise], rng, opts)
   end
 
   # The drafter's params, lean and own pick networks for a pool: moved towards its types' by the
@@ -192,7 +193,7 @@ defmodule Doppelgang.Drafter do
 
     case Map.get(drafter, :deck_nets) do
       nil ->
-        {params, lean, []}
+        {params, lean, [], []}
 
       nets ->
         keys = [:commitment, :signals, :overlap, :signal_fade, :lane_shift]
@@ -210,7 +211,8 @@ defmodule Doppelgang.Drafter do
             rstate
           )
 
-        {Keyword.merge(params, seat.style ++ [noise: seat.noise]), seat.lean, own}
+        {Keyword.merge(params, seat.style ++ [noise: seat.noise]), seat.lean, own,
+         Map.get(seat, :ratings, [])}
     end
   end
 

@@ -36,6 +36,7 @@ defmodule Doppelgang.Builder do
   @doc "The 40 card names of the deck `builder` makes of `pool` (cards), rated by `values`."
   def build(builder, pool, values) do
     builder = specialise(builder, pool)
+    values = Map.merge(values, Map.get(builder, :ratings) || %{})
     params = builder.params
 
     bonus =
@@ -63,7 +64,8 @@ defmodule Doppelgang.Builder do
   @doc """
   `builder` with the settings of the archetype `pool` leans into (`Doppelgang.DeckNets.route/2`;
   a top share under `DeckNets.min_share/0` is none, and the shared settings stay), without its
-  `deck_nets`, and with the archetype's own student and deck value network where it has them.
+  `deck_nets`, and with the archetype's own student, deck value network and card ratings where it
+  has them.
   A builder without per-deck builders is returned as it is.
   """
   def specialise(%{deck_nets: nets} = builder, pool) do
@@ -80,12 +82,16 @@ defmodule Doppelgang.Builder do
           do: Keyword.put(params, :net_weight, 0.5),
           else: params
 
-      %{
-        builder
-        | params: params,
-          student: student,
-          value: Map.get(own, :deck_value) || builder.value
-      }
+      Map.put(
+        %{
+          builder
+          | params: params,
+            student: student,
+            value: Map.get(own, :deck_value) || builder.value
+        },
+        :ratings,
+        Map.get(own, :ratings)
+      )
     else
       builder
     end
