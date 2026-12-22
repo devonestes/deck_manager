@@ -390,6 +390,18 @@ defmodule Doppelgang.VintageAuditR3TypesTest do
   end
 
   describe "Multiversal Passage" do
+    test "sets its type: an older Urborg doesn't make it a Swamp, a newer one does" do
+      {s, first, _} = start()
+      {urborg, s} = put(s, first, "Urborg, Tomb of Yawgmoth")
+      {land, s} = put(s, first, "Multiversal Passage", chosen_type: :island)
+      assert subtypes(s, land) == [:island]
+      assert mana(s, land) == [%{U: 1}]
+      s = State.destroy(s, State.permanent(s, urborg))
+      {_, s} = put(s, first, "Urborg, Tomb of Yawgmoth")
+      assert subtypes(s, land) == [:island, :swamp]
+      assert Enum.sort(mana(s, land)) == [%{B: 1}, %{U: 1}]
+    end
+
     test "the chosen type, tapped unless 2 life is paid" do
       for {answer, tapped, life} <- [{:pay, false, 18}, {:decline, true, 20}] do
         {s, first, _} = start()

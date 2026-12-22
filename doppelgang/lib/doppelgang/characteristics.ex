@@ -603,7 +603,18 @@ defmodule Doppelgang.Characteristics do
   def layered?(_), do: true
 
   defp statics_on(game, o) do
-    for a <- static_sources(game), static <- statics(game, a, o), do: static
+    statics = for a <- static_sources(game), static <- statics(game, a, o), do: static
+
+    # 305.7: what sets its land type takes away the types it was given before that, and their
+    # mana abilities.
+    case for(%{land_type: :chosen, timestamp: t} <- statics, do: t) do
+      [] ->
+        statics
+
+      times ->
+        since = Enum.max(times)
+        Enum.reject(statics, &(is_map_key(&1, :land_type) and &1.timestamp < since))
+    end
   end
 
   @doc """
@@ -692,7 +703,7 @@ defmodule Doppelgang.Characteristics do
 
       colour ->
         mana = %{kind: :mana, cost: [:tap], add: %{colour => 1}}
-        Map.merge(static, %{add_subtypes: [type], abilities: [mana]})
+        Map.merge(static, %{set_subtypes: [type], abilities: [mana]})
     end
   end
 
@@ -701,6 +712,9 @@ defmodule Doppelgang.Characteristics do
   end
 
   defp new_land_types(static, _o), do: static
+
+  defp chosen_land_type(%{land_type: :chosen} = static, a), do: new_land_types(static, a)
+  defp chosen_land_type(static, _a), do: static
 
   # "For each Forest you control" is a subtype, "for each artifact" a card type.
   defp per_kind?(game, o, {:subtype, subtype}), do: subtype in elem(layer4(game, o), 1)
@@ -872,6 +886,7 @@ defmodule Doppelgang.Characteristics do
     statics =
       for %{card: card} = a <- static_sources(game),
           static <- [card.static && Map.put(card.static, :affects, :attached) | card.statics],
+          static = chosen_land_type(static, a),
           changes_types?(static),
           static.affects == :attached or not source_lost?(game, a),
           do: {a, static}
