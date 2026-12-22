@@ -18,7 +18,7 @@ defmodule Doppelgang.ArchetypeModel do
   Data from 17lands.com, CC BY 4.0.
   """
 
-  alias Doppelgang.{Card, Mechanics}
+  alias Doppelgang.{Card, Companion, Mechanics}
   alias Doppelgang.ArchetypeModel.{Data, Net}
   alias Doppelgang.SeventeenLands, as: SL
 
@@ -123,7 +123,8 @@ defmodule Doppelgang.ArchetypeModel do
   unknown cards are ignored.
   """
   def pool_mixture(%__MODULE__{} = model, cards) do
-    counts = if is_map(cards), do: cards, else: Enum.frequencies(cards)
+    counts =
+      if is_map(cards), do: cards, else: cards |> Companion.starting() |> Enum.frequencies()
 
     embeddings =
       counts

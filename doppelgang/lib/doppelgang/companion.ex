@@ -135,6 +135,17 @@ defmodule Doppelgang.Companion do
 
   def restrict(condition, pool), do: [Enum.filter(pool, &allows?(condition, &1))]
 
+  @doc """
+  Whether `card` would do in a deck of `pool`'s cards in the colours `main` that meets
+  `condition`: it breaks it no more than the pool already does. A condition on the deck's
+  size wants cards it can play.
+  """
+  def suits?({:more_than_minimum, _}, card, _pool, main),
+    do: not Card.land?(card) and Card.colours(card) -- main == []
+
+  def suits?(condition, card, pool, _main),
+    do: length(breaking(condition, [card | pool])) <= length(breaking(condition, pool))
+
   @doc "The size of the smallest deck that can meet `condition`."
   def deck_size(condition, minimum \\ @minimum_deck)
   def deck_size({:more_than_minimum, n}, minimum), do: minimum + n

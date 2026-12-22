@@ -210,6 +210,7 @@ defmodule Doppelgang.Progress.Identity do
   def colour_pair(names) do
     counts =
       names
+      |> Doppelgang.Companion.starting()
       |> Enum.map(&Doppelgang.Card.get/1)
       |> Enum.reject(&Doppelgang.Cube.land?/1)
       |> Enum.flat_map(&Doppelgang.Card.colours/1)

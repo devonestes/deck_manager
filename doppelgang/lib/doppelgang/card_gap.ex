@@ -12,7 +12,7 @@ defmodule Doppelgang.CardGap do
   A tally is `%{card => %{gih_n, gih_w, nih_n, nih_w}}`.
   """
 
-  alias Doppelgang.Card
+  alias Doppelgang.{Card, Companion}
 
   @zero %{gih_n: 0, gih_w: 0, nih_n: 0, nih_w: 0}
 
@@ -319,7 +319,7 @@ defmodule Doppelgang.CardGap do
       end)
       |> Enum.frequencies()
 
-    for {name, count} <- Enum.frequencies(deck),
+    for {name, count} <- Enum.frequencies(Companion.starting(deck)),
         count - Map.get(in_library, name, 0) - Map.get(milled, name, 0) > 0,
         do: name
   end

@@ -9,7 +9,7 @@ defmodule Doppelgang.Builder do
   `lean` is an archetype-set spec (`Doppelgang.ArchetypeLean`, set when a loop conditions the builder on the identified archetypes; not saved). `base` is other options for the deckbuilder (the archetype builder of a set with 17Lands data).
   """
 
-  alias Doppelgang.{BuildStudent, Card, DeckModel, Deckbuilder}
+  alias Doppelgang.{BuildStudent, Card, Companion, DeckModel, Deckbuilder}
 
   @defaults [
     spells: 23,
@@ -33,7 +33,10 @@ defmodule Doppelgang.Builder do
     }
   end
 
-  @doc "The 40 card names of the deck `builder` makes of `pool` (cards), rated by `values`."
+  @doc """
+  The 40 card names of the deck `builder` makes of `pool` (cards), rated by `values`, with its
+  companion if it plays one (`Doppelgang.Companion.attach/2`; such a deck may have more).
+  """
   def build(builder, pool, values) do
     builder = specialise(builder, pool)
     params = builder.params
@@ -53,6 +56,7 @@ defmodule Doppelgang.Builder do
           min_creatures: params[:min_creatures],
           colour_cost: params[:colour_cost],
           max_colours: params[:max_colours],
+          companions: Keyword.get(params, :companions, true),
           card_bonus: bonus
         ]
 
@@ -144,26 +148,31 @@ defmodule Doppelgang.Builder do
 
   @doc """
   The deck `builder` makes of `pool`, in the form of `Doppelgang.Deckbuilder.build/3`:
-  `%{colours, spells, lands, basics}`.
+  `%{colours, spells, lands, basics}`, and `companion` if it has one.
   """
   def deck(builder, pool, values), do: builder |> build(pool, values) |> to_deck()
 
   @doc "A 40-card decklist (names) as `Deckbuilder.build/3` returns a deck."
   def to_deck(names) do
-    cards = Enum.map(names, &Card.get/1)
+    cards = cards(names)
     {lands, spells} = Enum.split_with(cards, &Doppelgang.Cube.land?/1)
     {basics, lands} = Enum.split_with(lands, &(:basic in &1.supertypes))
 
-    %{
+    deck = %{
       colours: spells |> Enum.flat_map(&Card.colours/1) |> Enum.uniq(),
       spells: spells,
       lands: lands,
       basics: basics |> Enum.map(& &1.name) |> Enum.frequencies()
     }
+
+    case Companion.chosen(names) do
+      nil -> deck
+      name -> Map.put(deck, :companion, Card.get(name))
+    end
   end
 
-  @doc "A built deck's cards."
-  def cards(names), do: Enum.map(names, &Card.get/1)
+  @doc "A built deck's cards, without its companion."
+  def cards(names), do: names |> Companion.starting() |> Enum.map(&Card.get/1)
 
   @doc "A deck's strength by the builder's value network (0.0 without one)."
   def strength(%{value: nil}, _names), do: 0.0

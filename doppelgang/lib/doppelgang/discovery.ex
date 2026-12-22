@@ -11,7 +11,7 @@ defmodule Doppelgang.Discovery do
   from `Doppelgang.Environment`.
   """
 
-  alias Doppelgang.{Deckbuilder, Draft, Environment, Trophy, Value}
+  alias Doppelgang.{Companion, Deckbuilder, Draft, Environment, Trophy, Value}
 
   @doc """
   `%{trophy: %{train:, eval:}, low: %{...}}`, each deck `%{id:, cards: [names], wins:, games:}`
@@ -73,7 +73,10 @@ defmodule Doppelgang.Discovery do
           |> Draft.run(seed: seed * 1000 + p, values: values)
           |> Enum.flat_map(fn s ->
             cards = s.picks |> Deckbuilder.build(values) |> Deckbuilder.decklist()
-            if length(cards) == 40, do: [%{id: "s#{p}-#{s.seat}", cards: cards}], else: []
+
+            if length(Companion.starting(cards)) >= 40,
+              do: [%{id: "s#{p}-#{s.seat}", cards: cards}],
+              else: []
           end)
         rescue
           e ->

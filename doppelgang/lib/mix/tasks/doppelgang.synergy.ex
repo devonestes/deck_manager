@@ -53,7 +53,13 @@ defmodule Mix.Tasks.Doppelgang.Synergy do
         |> Map.merge(%{source: dir, environment: env})
       end
 
-    names = drafts |> Enum.flat_map(fn d -> Enum.flat_map(d.decks, & &1.cards) end) |> Enum.uniq()
+    names =
+      drafts
+      |> Enum.flat_map(fn d ->
+        Enum.flat_map(d.decks, &Doppelgang.Companion.starting(&1.cards))
+      end)
+      |> Enum.uniq()
+
     index = names |> Enum.with_index() |> Map.new()
     cards = Enum.map(names, &Card.get/1)
 
@@ -67,7 +73,12 @@ defmodule Mix.Tasks.Doppelgang.Synergy do
     {decks, base, games, _} =
       Enum.reduce(drafts, {[], [], [], 0}, fn d, {decks, base, games, offset} ->
         v = values[d.environment]
-        rows = Enum.map(d.decks, fn deck -> Enum.map(deck.cards, &index[&1]) end)
+
+        rows =
+          Enum.map(d.decks, fn deck ->
+            Enum.map(Doppelgang.Companion.starting(deck.cards), &index[&1])
+          end)
+
         strengths = Enum.map(rows, fn row -> row |> Enum.map(&Enum.at(v, &1)) |> Enum.sum() end)
         played = for {a, b, w} <- d.games, w != nil, do: {d, {offset + a, offset + b, w == a}}
         {[rows | decks], [strengths | base], [played | games], offset + length(rows)}
@@ -117,7 +128,9 @@ defmodule Mix.Tasks.Doppelgang.Synergy do
       spells =
         drafts
         |> Enum.filter(&(&1.source == dir))
-        |> Enum.flat_map(fn d -> Enum.flat_map(d.decks, & &1.cards) end)
+        |> Enum.flat_map(fn d ->
+          Enum.flat_map(d.decks, &Doppelgang.Companion.starting(&1.cards))
+        end)
         |> Enum.uniq()
         |> Enum.map(&Card.get/1)
         |> Enum.reject(&Card.land?/1)

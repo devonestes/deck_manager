@@ -70,7 +70,8 @@ defmodule Doppelgang.Audit.Coverage do
     s =
       Enum.reduce(s.order, s, fn p, s ->
         State.update_player(s, p, fn player ->
-          Enum.reduce([:library, :hand, :graveyard, :exile], player, fn zone, player ->
+          [:library, :hand, :graveyard, :exile, :companion, :sideboard]
+          |> Enum.reduce(player, fn zone, player ->
             Map.update!(player, zone, &Enum.map(&1, off))
           end)
         end)

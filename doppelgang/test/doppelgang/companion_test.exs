@@ -383,4 +383,115 @@ defmodule Doppelgang.CompanionTest do
       end
     end
   end
+
+  describe "building" do
+    alias Doppelgang.{Builder, DeckModel, Deckbuilder}
+
+    # Two-mana red creatures and spells enough for a deck, and dearer cards rated `dear`.
+    defp pool(companion, dear) do
+      cards =
+        for name <- Card.known(),
+            c = Card.get(name),
+            Card.colours(c) == [:W],
+            not Card.land?(c),
+            c.companion == nil,
+            do: c
+
+      {cheap, costly} =
+        cards |> Enum.sort_by(& &1.name) |> Enum.split_with(&(Card.mana_value(&1) <= 2))
+
+      {bodies, others} = Enum.split_with(cheap, &Card.creature?/1)
+      cheap = Enum.take(bodies, 16) ++ Enum.take(others, 9)
+      costly = costly |> Enum.filter(&Card.creature?/1) |> Enum.take(15)
+      card = Card.get(companion)
+
+      values =
+        Map.new(cheap, &{&1.name, 2.0})
+        |> Map.merge(Map.new(costly, &{&1.name, dear}))
+        |> Map.put(companion, 3.0)
+
+      {cheap ++ costly ++ [card], values}
+    end
+
+    test "a companion whose condition costs the deck little is played" do
+      {pool, values} = pool(@lurrus, 2.1)
+      deck = Deckbuilder.build(pool, values)
+      assert deck.companion.name == @lurrus
+      names = Deckbuilder.decklist(deck)
+      assert length(names) == 41 and Companion.chosen(names) == @lurrus
+      starting = Companion.starting(names)
+      assert length(starting) == 40 and @lurrus not in starting
+      assert Companion.met?(condition(@lurrus), cards(starting))
+      assert %{companion: %{name: @lurrus}} = Builder.to_deck(names)
+    end
+
+    test "a deck much weaker for it isn't" do
+      {pool, values} = pool(@lurrus, 5.0)
+      deck = Deckbuilder.build(pool, values)
+      refute Map.has_key?(deck, :companion)
+      names = Deckbuilder.decklist(deck)
+      assert length(names) == 40 and Companion.chosen(names) == nil
+      # Unless it's asked for; and never when it's turned off.
+      assert %{companion: _} = Deckbuilder.build(pool, values, companions: :always)
+      {pool, values} = pool(@lurrus, 2.1)
+      refute Map.has_key?(Deckbuilder.build(pool, values, companions: false), :companion)
+    end
+
+    test "Yorion's deck has 60 cards and lands in proportion" do
+      {pool, values} = pool(@yorion, 2.0)
+      deck = Deckbuilder.build(pool, values, companions: :always)
+      names = deck |> Deckbuilder.decklist() |> Companion.starting()
+      assert length(names) == 60
+      assert Enum.count(names, &Card.land?(Card.get(&1))) in 24..27
+    end
+
+    test "Lutri's and Zirda's decks meet their conditions" do
+      for name <- [@lutri, @zirda] do
+        pool = Doppelgang.Cube.cards(:vintage) |> Enum.reject(& &1.companion) |> Enum.take_every(4)
+        values = Doppelgang.Rating.values([Card.get(name) | pool])
+        deck = Deckbuilder.build([Card.get(name) | pool], values, companions: :always)
+        assert deck.companion.name == name
+        starting = deck |> Deckbuilder.decklist() |> Companion.starting()
+        assert Companion.met?(condition(name), cards(starting))
+      end
+    end
+
+    test "a builder's deck carries it, and swaps by a value network keep to its condition" do
+      {pool, values} = pool(@lurrus, 2.1)
+      names = Builder.build(Builder.new(), pool, values)
+      assert Companion.chosen(names) == @lurrus
+      polished = Deckbuilder.improve(names, Enum.map(pool, & &1.name), DeckModel.load())
+      assert Companion.chosen(polished) == @lurrus and length(polished) == 41
+      assert Companion.met?(condition(@lurrus), cards(Companion.starting(polished)))
+      refute Map.has_key?(Builder.deck(Builder.new(companions: false), pool, values), :companion)
+    end
+
+    test "what reads a deck's cards reads the starting deck" do
+      deck = List.duplicate("Forest", 17) ++ List.duplicate("Grizzly Bears", 23)
+      with_one = Companion.attach(deck, @lurrus)
+      assert DeckModel.features(with_one) == DeckModel.features(deck)
+      assert Doppelgang.Identify.niche(with_one) == Doppelgang.Identify.niche(deck)
+      assert Doppelgang.Progress.Identity.colour_pair(with_one) == "G"
+    end
+  end
+
+  describe "drafting" do
+    test "a companion in the pool makes cards that suit it worth a little more, later on" do
+      cheap = Card.get("Savannah Lions")
+      dear = Card.get("Serra Angel")
+      white = for name <- Card.known(), c = Card.get(name), Card.colours(c) == [:W], Card.mana_value(c) <= 2, do: c
+      pool = [Card.get(@lurrus) | Enum.take(white, 20)]
+      pick = fn pool, values ->
+        {card, _} = Doppelgang.Draft.pick([dear, cheap], pool, values, 0.0, :rand.seed_s(:exsss, 1))
+        card
+      end
+
+      values = &Map.merge(Map.new(pool, fn c -> {c.name, 2.0} end), %{cheap.name => 2.0, dear.name => 2.0 + &1})
+      assert pick.(pool, values.(0.2)) == cheap
+      assert pick.(tl(pool), values.(0.2)) == dear
+      # A better card is still better, and at first it hardly counts.
+      assert pick.(pool, values.(0.5)) == dear
+      assert pick.(Enum.take(pool, 4), values.(0.2)) == dear
+    end
+  end
 end
