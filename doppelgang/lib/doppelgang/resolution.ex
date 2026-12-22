@@ -2820,7 +2820,9 @@ defmodule Doppelgang.Resolution do
   defp target_index({:counter, i}), do: i
   defp target_index({:counter, i, _to}), do: i
   defp target_index({:counter_unless_pays, _cost, i}), do: i
+  defp target_index({:counter_unless_pays, _cost, i, _to}), do: i
   defp target_index({:countered, _spell_id}), do: nil
+  defp target_index({:countered, _spell_id, _to}), do: nil
   defp target_index({:reveal_hand, i}), do: i
   defp target_index({:graveyard_to_bottom, who}), do: who
   defp target_index({:shuffle_library, who}), do: who
@@ -3252,9 +3254,8 @@ defmodule Doppelgang.Resolution do
   end
 
   # 614.1a: "If that spell is countered this way, exile it instead of putting it into its
-  # owner's graveyard".
-  defp apply_effect(s, {:counter, _, :exile}, spell, {:spell, id}),
-    do: counter(s, spell, id, :exile)
+  # owner's graveyard", or `:hand` or `:library_top`.
+  defp apply_effect(s, {:counter, _, to}, spell, {:spell, id}), do: counter(s, spell, id, to)
 
   # 614.1c: "that creature enters with an additional +1/+1 counter on it": as the spell
   # resolves and it enters (see `resolve_top/1`).
@@ -3262,7 +3263,10 @@ defmodule Doppelgang.Resolution do
     do: if(n > 0, do: State.add_effect(s, id, %{enters_with: %{kind => n}}), else: s)
 
   # 118.12: "unless [a player] pays": that player chooses whether to pay, if they can.
-  defp apply_effect(s, {:counter_unless_pays, cost, _}, spell, {:spell, id}) do
+  defp apply_effect(s, {:counter_unless_pays, cost, i}, spell, on),
+    do: apply_effect(s, {:counter_unless_pays, cost, i, nil}, spell, on)
+
+  defp apply_effect(s, {:counter_unless_pays, cost, _, to}, spell, {:spell, id}) do
     p = Enum.find(s.stack, &(&1.id == id)).controller
 
     case unless_cost(s, spell, cost) do
@@ -3271,12 +3275,13 @@ defmodule Doppelgang.Resolution do
 
       cost ->
         if Mana.affordable?(s, p, cost),
-          do: {:choice, {:pay_or, :pay_unless, p, cost, [], [{:countered, id}]}},
-          else: counter(s, spell, id)
+          do: {:choice, {:pay_or, :pay_unless, p, cost, [], [{:countered, id, to}]}},
+          else: counter(s, spell, id, to)
     end
   end
 
   defp apply_effect(s, {:countered, id}, spell, nil), do: counter(s, spell, id)
+  defp apply_effect(s, {:countered, id, to}, spell, nil), do: counter(s, spell, id, to)
 
   # Each card from the graveyard to the bottom of the library, in a random order.
   defp apply_effect(s, {:graveyard_to_bottom, _}, _spell, {:player, p}) do
@@ -5815,9 +5820,20 @@ defmodule Doppelgang.Resolution do
         countered.ability != nil or countered.copy ->
           %{s | stack: Enum.reject(s.stack, &(&1.id == id))}
 
-        to == :exile ->
+        # 702.34a: a spell cast with flashback is exiled wherever else it would go.
+        to == :exile or (to != nil and off_stack(countered) == :exile) ->
           {exiled, s} = State.move(s, countered.owner, :stack, id, :exile)
           State.event(s, {:exiled_card, countered.owner, exiled.id})
+
+        to == :hand ->
+          s |> State.move(countered.owner, :stack, id, :hand) |> elem(1)
+
+        # Its owner knows the card on top now.
+        to == :library_top ->
+          s
+          |> State.move(countered.owner, :stack, id, :library, :top)
+          |> elem(1)
+          |> State.update_player(countered.owner, &%{&1 | known_top: &1.known_top + 1})
 
         true ->
           s |> State.move(countered.owner, :stack, id, off_stack(countered)) |> elem(1)

@@ -233,7 +233,9 @@ defmodule Doppelgang.Card do
 
     * `{:damage, amount, target}` (120)
     * `{:counter, target}` (701.6), `{:counter_unless_pays, cost, target}`:
-      unless the spell's controller pays the cost (118.12)
+      unless the spell's controller pays the cost (118.12). A last field, `:exile`,
+      `:hand` or `:library_top`, is where the countered spell goes instead of its
+      owner's graveyard (614.1a)
     * `{:reveal_hand, target}`: that player reveals their hand
     * `{:choose_from_hand, target, kind, action}` (`:noncreature_nonland` or
       `:nonland`, or either with `{kind, {:max_mana_value, n}}`; `:discard` or `:exile`): the spell's controller chooses such a

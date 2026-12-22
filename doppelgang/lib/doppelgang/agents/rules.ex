@@ -1246,18 +1246,23 @@ defmodule Doppelgang.Agents.Rules do
   end
 
   defp counters?({:counter, _}), do: true
+  defp counters?({:counter, _, _}), do: true
   defp counters?({:may, _, effects, _, _}), do: Enum.any?(effects, &counters?/1)
   defp counters?(_), do: false
 
   defp sticks?(view, spell, card) do
-    case for({:counter_unless_pays, cost, _} <- card.spell.effects, do: cost) do
-      [] ->
+    case Enum.find_value(card.spell.effects, &unless_pays/1) do
+      nil ->
         true
 
-      [cost | _] ->
+      cost ->
         mana_open(view, spell.controller) < unless_cost_size(cost)
     end
   end
+
+  defp unless_pays({:counter_unless_pays, cost, _}), do: cost
+  defp unless_pays({:counter_unless_pays, cost, _, _}), do: cost
+  defp unless_pays(_), do: nil
 
   # The mana a soft counter asks for; one that depends on the board (per artifact, equal to
   # a power) is taken as two, a typical amount.

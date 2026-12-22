@@ -1,0 +1,12 @@
+No More Lies {W}{U}
+Instant
+Counter target spell unless its controller pays {3}. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.
+
+Memory Lapse {1}{U}
+Instant
+Counter target spell. If that spell is countered this way, put it on top of its owner's library instead of into that player's graveyard.
+
+Remand {1}{U}
+Instant
+Counter target spell. If that spell is countered this way, put it into its owner's hand instead of into that player's graveyard.
+Draw a card.

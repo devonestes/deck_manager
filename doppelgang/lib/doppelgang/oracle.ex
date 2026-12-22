@@ -42,6 +42,8 @@ defmodule Doppelgang.Oracle do
   @numbers Words.numbers()
   # 603.4: an intervening "if" clause, up to its comma (a comma in a card's name after
   # "named" isn't one).
+  # "Put it on top of its owner's library instead of into that player's graveyard".
+  @countered_instead ~r/^(.+?) instead of (?:putting it )?into (?:its owner|that player)'s graveyard(?:, then (.+))?()$/
   @intervening_if Regex.compile!("^if ((?:named " <> Lexer.name_source() <> "|[^,])+), (.+)$")
   @number_word "(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|\\d+|X)"
   @number "(#{@number_word})"
@@ -4615,25 +4617,23 @@ defmodule Doppelgang.Oracle do
     sentences(after_it, optional(optional, ctx))
   end
 
-  # 701.6a, 614.1a: "Counter target spell. If that spell is countered this way, exile it
-  # instead of putting it into its owner's graveyard, then ...": countered into exile
-  # (`{:counter, i, :exile}`); "it" after that is the card exiled.
+  # 701.6a, 614.1a: "Counter target spell [unless its controller pays {3}]. If that spell is
+  # countered this way, exile it instead of putting it into its owner's graveyard, then ...",
+  # "put it into its owner's hand instead of into that player's graveyard": where the spell
+  # goes, the last field of the counter (`{:counter, i, to}`). "It" after an exile is the
+  # card exiled.
   defp sentences(
-         [
-           "if that spell is countered this way, exile it instead of putting it into its owner's graveyard" <>
-             then
-           | rest
-         ],
-         %{effects: effects} = ctx
-       )
-       when effects != [] do
-    {:counter, i} = List.last(effects)
-    ctx = %{ctx | effects: List.replace_at(effects, -1, {:counter, i, :exile}), it: :exiled}
-
-    case then do
-      "" -> sentences(rest, ctx)
-      ", then " <> then -> sentences([then | rest], ctx)
-      _ -> throw({:unsupported, then})
+         ["if that spell is countered this way, " <> instead | rest],
+         %{effects: [_ | _] = effects} = ctx
+       ) do
+    with [_, where, then, _] <- Regex.run(@countered_instead, instead),
+         to when to != nil <- countered_to(where),
+         countered when countered != nil <- countered_into(List.last(effects), to) do
+      it = if to == :exile, do: :exiled, else: ctx.it
+      ctx = %{ctx | effects: List.replace_at(effects, -1, countered), it: it}
+      sentences(if(then == "", do: rest, else: [then | rest]), ctx)
+    else
+      _ -> throw({:unsupported, "if that spell is countered this way, " <> instead})
     end
   end
 
@@ -5192,6 +5192,19 @@ defmodule Doppelgang.Oracle do
   end
 
   defp sentences([sentence | rest], ctx), do: unless_entered(sentence, rest, ctx)
+
+  # Where a countered spell goes instead of its owner's graveyard, and the counter with it.
+  defp countered_to("exile it"), do: :exile
+  defp countered_to("put it into its owner's hand"), do: :hand
+  defp countered_to("put it on top of its owner's library"), do: :library_top
+  defp countered_to(_), do: nil
+
+  defp countered_into({:counter, i}, to), do: {:counter, i, to}
+
+  defp countered_into({:counter_unless_pays, cost, i}, to),
+    do: {:counter_unless_pays, cost, i, to}
+
+  defp countered_into(_effect, _to), do: nil
 
   defp unless_entered(sentence, rest, ctx) do
     case Regex.run(~r/^(.+) unless ~ entered this turn$/, sentence) do
