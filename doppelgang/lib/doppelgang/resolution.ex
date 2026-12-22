@@ -388,8 +388,13 @@ defmodule Doppelgang.Resolution do
     %Decision{
       player: p,
       kind: :choose_to_cast,
-      options: for(id <- ids, do: {:choose, id}),
-      context: %{cards: ids}
+      options:
+        for(
+          which <- ids,
+          do:
+            if(is_tuple(which), do: which |> Tuple.insert_at(0, :choose), else: {:choose, which})
+        ),
+      context: %{cards: Enum.map(ids, &if(is_tuple(&1), do: elem(&1, 0), else: &1))}
     }
   end
 
@@ -1079,10 +1084,18 @@ defmodule Doppelgang.Resolution do
 
   def apply(
         %State{pending: {:resolving, id, {:choose_to_cast, _, _, pay}, rest}} = s,
-        {:choose, card}
+        choice
       ) do
     spell = Enum.find(s.stack, &(&1.id == id))
-    run(%{s | pending: nil}, spell, [{:cast_card, {:card, card}, pay} | rest])
+
+    which =
+      case choice do
+        {:choose, card} -> {:card, card}
+        # The other half of a split card, or its Adventure.
+        {:choose, card, kind} -> {:face, card, kind}
+      end
+
+    run(%{s | pending: nil}, spell, [{:cast_card, which, pay} | rest])
   end
 
   def apply(
@@ -2451,17 +2464,36 @@ defmodule Doppelgang.Resolution do
   defp castable_from_graveyard(s, spell, filters, pay) do
     p = spell.controller
 
+    # "A spell", not "a card": what counts is the spell it would be.
     for o <- State.player(s, p).graveyard,
-        Target.spell?(%{o | controller: p}, filters, p),
-        castable_card(s, spell, {:card, o.id}, pay, nil) != nil,
-        do: o.id
+        {which, id, card} <- [{{:card, o.id}, o.id, o.card} | faces(o)],
+        Target.spell?(%{o | controller: p, card: card}, filters, p),
+        castable_card(s, spell, which, pay, nil) != nil,
+        do: id
   end
+
+  # 709.3, 715.3: the other half of a split card, or an Adventure.
+  defp faces(%{id: id, card: %{spell_face: {kind, name}}})
+       when kind in [:adventure, :omen, :split],
+       do: [{{:face, id, kind}, {id, kind}, Card.get(name)}]
+
+  defp faces(_object), do: []
+
+  defp as_face(object, {:face, _, _}) do
+    [{_, _, card}] = faces(object)
+    %{object | card: card}
+  end
+
+  defp as_face(object, _which), do: object
 
   # The card `{:cast_card, which, pay}` casts, if its controller could cast it so now.
   defp castable_card(s, spell, which, pay, target) do
     id =
       case {which, target} do
         {{:card, id}, _} ->
+          id
+
+        {{:face, id, _}, _} ->
           id
 
         {i, {:card, id}} when is_integer(i) ->
@@ -2493,9 +2525,10 @@ defmodule Doppelgang.Resolution do
 
     with {owner, zone} <- id && State.locate(s, id),
          card = Enum.find(Map.fetch!(State.player(s, owner), zone), &(&1.id == id)),
+         card = as_face(card, which),
          false <- Card.land?(card.card),
          card = %{card | pay: if(pay_as(pay) == :any_type, do: :any_type, else: :mana_cost)},
-         true <- Casting.castable?(s, spell.controller, card, cast_method(pay)) do
+         true <- Casting.castable_by_effect?(s, spell.controller, card, cast_method(pay)) do
       card
     else
       _ -> nil
@@ -3079,17 +3112,19 @@ defmodule Doppelgang.Resolution do
 
   defp finish_spell(s, spell) do
     to = if spell.buyback and not spell.flashback, do: :hand, else: off_stack(spell)
+    # Where it goes itself comes before "if it would be put into a graveyard, exile it".
+    itself? = to == :graveyard or (spell.then_exile and not spell.flashback)
 
     cond do
       # 715.4: an Adventure that resolves is exiled instead, and its owner may cast the card
       # (its creature) from exile later.
-      spell.cast_with == :adventure and to == :graveyard ->
+      spell.cast_with == :adventure and itself? ->
         {exiled, s} = State.move(s, spell.owner, :stack, spell.id, :exile)
         s = set_may_cast(s, exiled, {:on_adventure, s.turn})
         State.event(s, {:on_adventure, spell.owner, exiled.card.name})
 
       # An Omen that resolves is shuffled into its owner's library instead.
-      spell.cast_with == :omen and to == :graveyard ->
+      spell.cast_with == :omen and itself? ->
         {_, s} = State.move(s, spell.owner, :stack, spell.id, :library)
         s |> State.shuffle_library(spell.owner) |> State.event({:omen, spell.owner})
 
@@ -6214,7 +6249,7 @@ defmodule Doppelgang.Resolution do
         s
 
       card ->
-        if Casting.castable?(s, p, card, :madness),
+        if Casting.castable_by_effect?(s, p, card, :madness),
           do:
             {:choice,
              {:may, p, [{:cast_card, {:card, id}, :madness}], [], [{:exiled_to_graveyard, id}]}},
@@ -6259,7 +6294,7 @@ defmodule Doppelgang.Resolution do
         {exiled, s} = State.move(s, p, :library, card.id, :exile)
         s = State.event(s, {:exile_top, p, exiled.card.name})
 
-        if Casting.castable?(s, p, exiled, :free),
+        if Casting.castable_by_effect?(s, p, exiled, :free),
           do:
             {:choice,
              {:may, p, [{:cast_card, {:card, exiled.id}, :free}], [],
@@ -6277,7 +6312,7 @@ defmodule Doppelgang.Resolution do
     match =
       Enum.find(top, fn o ->
         o.card.name == spell.card.name and not Card.land?(o.card) and
-          Casting.castable?(s, p, o, :free)
+          Casting.castable_by_effect?(s, p, o, :free)
       end)
 
     {rest, rng} = shuffled(for(o <- top, o != match, do: o.id), s.rng)
@@ -6330,7 +6365,14 @@ defmodule Doppelgang.Resolution do
           pay in [:any_type, :free_transformed] or match?({:then_exile, _, _}, pay)
 
         s = if pays_so?, do: State.update_card(s, card.id, &%{&1 | pay: pay}), else: s
-        Casting.cast_by_effect(s, spell.controller, card.id, cast_method(pay))
+
+        method =
+          case which do
+            {:face, _, kind} -> {kind, cast_method(pay)}
+            _ -> cast_method(pay)
+          end
+
+        Casting.cast_by_effect(s, spell.controller, card.id, method)
     end
   end
 

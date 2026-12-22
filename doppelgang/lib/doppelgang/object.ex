@@ -140,6 +140,8 @@ defmodule Doppelgang.Object do
     pay: :mana_cost,
     # 614.1a: a spell that's exiled if it would be put into a graveyard ("if a spell cast this
     # way would be put into your graveyard, exile it instead").
+    # The most mana value the permission a spell is cast by allows (nil: any).
+    max_mana_value: nil,
     then_exile: false,
     # "You may play one of those cards": the cards of one such permission share this; once
     # one is played with it, the others' end (`State.permission_used/2`).
