@@ -377,6 +377,10 @@ defmodule Doppelgang.DeckNets do
     with {id, _share} <- route(nets, names), %{} = entry <- nets.entries[id], do: entry
   end
 
+  # How much a type's own card values count in its drafts, see `rate/3`.
+  @pull 6.0
+  @off 3.0
+
   @draft_keys [:commitment, :signals, :overlap, :signal_fade, :lane_shift]
 
   @doc """
@@ -426,8 +430,9 @@ defmodule Doppelgang.DeckNets do
   """
   def draft_view(nets, %{style: style, noise: noise, lean: lean} = seat, pool, rstate \\ nil) do
     nets = get(nets)
+    forced = forced(nets, lean)
 
-    case type_weights(nets, pool, rstate) do
+    case if(forced, do: [{forced, 1.0}], else: type_weights(nets, pool, rstate)) do
       [] ->
         {seat, []}
 
@@ -452,13 +457,22 @@ defmodule Doppelgang.DeckNets do
         style =
           Enum.map(style, fn {k, v} -> {k, if(k in @draft_keys, do: mix.(v, k), else: v)} end)
 
+        ratings = for {e, p} <- entries, e[:ratings] != nil, do: {e.ratings, p}
+        # What a type's own card values don't decide: the part left to the identifier's
+        # description of the decks and to the pick networks, which learned from drafts made
+        # before the type knew its cards.
+        rest = max(1.0 - Enum.sum(for {_, p} <- ratings, do: p), 0.0)
+
         lean =
           case lean do
+            _ when forced != nil ->
+              nil
+
             %{table: _, scale: s, strength: st, fade: f, force: nil} = spec ->
               %{
                 spec
-                | scale: mix.(s, :lean),
-                  strength: mix.(st, :strength),
+                | scale: mix.(s, :lean) * rest,
+                  strength: mix.(st, :strength) * rest,
                   fade: mix.(f, :strength_fade)
               }
 
@@ -467,32 +481,55 @@ defmodule Doppelgang.DeckNets do
           end
 
         own = for {e, p} <- entries, e[:pick] != nil, do: {e.pick, p}
-        ratings = for {e, p} <- entries, e[:ratings] != nil, do: {e.ratings, p}
         seat = %{seat | style: style, noise: mix.(noise, :noise), lean: lean}
-        {if(ratings == [], do: seat, else: Map.put(seat, :ratings, ratings)), own}
+
+        {if(ratings == [], do: seat, else: Map.merge(seat, %{ratings: ratings, rest: rest})), own}
     end
   end
+
+  # The type a seat is steered into (`Doppelgang.Practice.focus_drafter/3`), if it has card values
+  # of its own to be steered by: they lead from the first pick, in place of the description.
+  defp forced(nets, %{force: i}) when i != nil do
+    id = nets.ids[i]
+    if get_in(nets.entries, [Access.key(id, %{}), Access.key(:ratings)]), do: id
+  end
+
+  defp forced(_nets, _lean), do: nil
 
   @doc """
   `values` (`%{name => rating}`) for `cards`, blended with the types' own `ratings`
   (`[{ratings, p}]`, a seat's `:ratings` from `draft_view/4`) as `(1 - sum p) * shared + sum p_i *
-  own_i`; a card a type hasn't rated keeps the shared rating for its part.
+  own_i`. Heading for a deck is heading for the cards that win in it: what sets a card apart in a
+  type's own ratings (its distance from their mean) counts `@pull` times more, and a nonland card
+  the type can't play, which it hasn't rated, loses `@off` points. (Drafts for one deck of a cube,
+  250 pods: a pull of 3, 6 and 12 won 57.7%, 59.2% and 57.6%, the description's steering 42.3%.)
   """
   def rate(values, none, _cards) when none in [nil, []], do: values
 
   def rate(values, ratings, cards) do
-    Enum.reduce(cards, values, fn %{name: name}, acc ->
+    ratings = for {own, p} <- ratings, do: {own, p, mean(own)}
+
+    Enum.reduce(cards, values, fn %{name: name} = card, acc ->
       shared = Map.get(values, name, 0.0)
 
       Map.put(
         acc,
         name,
-        Enum.reduce(ratings, shared, fn {own, p}, r ->
-          r + p * (Map.get(own, name, shared) - shared)
+        Enum.reduce(ratings, shared, fn {own, p, mean}, r ->
+          case own do
+            %{^name => rating} -> r + p * (rating - shared + @pull * (rating - mean))
+            _ -> if land?(card), do: r, else: r - p * @off
+          end
         end)
       )
     end)
   end
+
+  defp mean(own) when own == %{}, do: 0.0
+  defp mean(own), do: Enum.sum(Map.values(own)) / map_size(own)
+
+  defp land?(%Card{} = card), do: Card.land?(card)
+  defp land?(_), do: false
 
   ## Summary
 

@@ -290,6 +290,7 @@ defmodule Doppelgang.Draft do
                 {card, rstate, rng}
 
               {nil, net, w} ->
+                w = w && w * Map.get(view, :rest, 1.0)
                 blend = Doppelgang.Drafter.net_blend(net, own, w, pack, pools[seat], pack_size)
 
                 rated =

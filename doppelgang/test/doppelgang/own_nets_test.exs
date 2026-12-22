@@ -170,10 +170,30 @@ defmodule Doppelgang.OwnNetsTest do
       seat = %{style: [], noise: 0.25, lean: nil}
 
       assert {%{ratings: [{%{"Shock" => 3.0}, w}]}, []} = DeckNets.draft_view(nets, seat, pool)
-      cards = [%{name: "Shock"}, %{name: "Opt"}]
-      rated = DeckNets.rate(%{"Shock" => 1.0, "Opt" => 1.5}, [{%{"Shock" => 3.0}, w}], cards)
-      assert_in_delta rated["Shock"], 1.0 + 2.0 * w, 1.0e-9
-      assert rated["Opt"] == 1.5
+      cards = Enum.map(["Shock", "Opt", "Duress", "Mountain"], &Card.get/1)
+      shared = Map.new(cards, &{&1.name, 1.0})
+      own = %{"Shock" => 3.0, "Opt" => 1.0}
+      full = DeckNets.rate(shared, [{own, 1.0}], cards)
+      # The deck's best card stands out, one it can't play is out, and lands are left alone.
+      assert full["Shock"] - full["Opt"] > 2.0
+      assert full["Duress"] < full["Opt"] - 1.0 or full["Duress"] < 0.0
+      assert full["Mountain"] == 1.0
+
+      half = DeckNets.rate(shared, [{own, 0.5}], cards)
+
+      for c <- cards,
+          do: assert_in_delta(half[c.name], (shared[c.name] + full[c.name]) / 2, 1.0e-9)
+
+      # The description of the decks counts for what the type's own values don't decide; a seat
+      # steered into the type is led by its values from the first pick.
+      spec = ArchetypeLean.spec(ctx.table, lean: 1.0)
+      {%{lean: left, rest: rest}, _} = DeckNets.draft_view(nets, %{seat | lean: spec}, pool)
+      assert_in_delta rest, 1.0 - w, 1.0e-9
+      assert left.scale <= rest + 1.0e-9
+      steered = ArchetypeLean.spec(ctx.table, [lean: 2.0], force: 1)
+
+      assert {%{ratings: [{_, 1.0}], lean: nil}, []} =
+               DeckNets.draft_view(nets, %{seat | lean: steered}, [])
 
       assert {^seat, []} = DeckNets.draft_view(nets, seat, [])
       assert DeckNets.rate(%{"Opt" => 1.5}, [], cards) == %{"Opt" => 1.5}
