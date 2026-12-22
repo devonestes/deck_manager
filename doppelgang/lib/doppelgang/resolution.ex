@@ -5424,7 +5424,7 @@ defmodule Doppelgang.Resolution do
         [Map.put(trigger, :subject, spell.ability && Map.get(spell.ability, :subject))],
         p,
         (spell.ability && spell.ability.source) || spell.id,
-        Card.reference(spell.card)
+        spell.card
       )
 
   # About a card in exile ("at the beginning of the next end step, return that card").
@@ -5436,20 +5436,20 @@ defmodule Doppelgang.Resolution do
       [Map.put(trigger, :subject, id)],
       spell.controller,
       source,
-      Card.reference(spell.card)
+      spell.card
     )
   end
 
   defp apply_effect(s, {:delayed, trigger, _}, spell, {:permanent, id}) do
     o = State.permanent(s, id)
-    delayed(s, [trigger], spell.controller, id, o.card.name)
+    delayed(s, [trigger], spell.controller, id, o.card)
   end
 
   # One whose event is its source's, about something else ("when ~ leaves the battlefield, that
   # creature's controller sacrifices it").
   defp apply_effect(s, {:delayed_about, trigger, _}, spell, {:permanent, id}) do
     trigger = Map.put(trigger, :about, id)
-    delayed(s, [trigger], spell.controller, spell.ability.source, spell.card.name)
+    delayed(s, [trigger], spell.controller, spell.ability.source, spell.card)
   end
 
   # Earthbend N (a keyword action), "target land you control becomes a 0/0 creature with haste that's

@@ -333,7 +333,9 @@ defmodule Doppelgang.Triggers do
   # a card this way": that card's mana value.
   defp triggered(_s, {:reflexive, p, source, name, trigger}) do
     {subject, trigger} = Map.pop(trigger, :subject)
-    a = ability(p, source, Card.get_any(name), Map.put(trigger, :when, :reflexive))
+    # An emblem's isn't a card's (114.5).
+    card = if Card.known?(name), do: Card.get_any(name), else: %Card{name: name}
+    a = ability(p, source, card, Map.put(trigger, :when, :reflexive))
     a = if subject, do: Map.put(a, :subject, subject), else: a
     [if(n = trigger[:amount], do: Map.put(a, :amount, n), else: a)]
   end

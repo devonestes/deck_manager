@@ -744,6 +744,10 @@ defmodule Doppelgang.Card do
   @doc "Names of every card the engine can play."
   def known, do: Map.keys(@built)
 
+  @doc "Whether a name is a card's, a face's or a token's (`get_any/1` gives it)."
+  def known?(name),
+    do: Map.has_key?(@built, name) or Map.has_key?(@faces, name) or Map.has_key?(@tokens, name)
+
   @doc "Whether a name is one face of a card with several (its spell face, back face)."
   def face?(name), do: Map.has_key?(@faces, name)
 
