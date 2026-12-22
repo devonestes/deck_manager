@@ -5,7 +5,7 @@ defmodule Doppelgang.VintageCheckTest do
   import Doppelgang.Scenario, except: [resolve: 1]
   import Doppelgang.VintageW3Case
 
-  alias Doppelgang.{State, View}
+  alias Doppelgang.{Card, State, View}
 
   setup do
     {s, a, b} = start()
@@ -118,6 +118,19 @@ defmodule Doppelgang.VintageCheckTest do
       assert knows?(s, a, "Delayed Blast Fireball")
       refute knows?(s, b, "Delayed Blast Fireball")
     end
+  end
+
+  test "708.5: an ability of a face-down permanent on the stack doesn't show what it is", ctx do
+    %{s: s, a: a, b: b} = ctx
+    {id, s} = put(s, a, "Grizzly Bears")
+    down = Card.face_down(Card.get("Black Lotus"))
+    s = State.update_permanent(s, id, &%{&1 | card: down})
+    ability = %{kind: :activated, cost: [:tap], targets: [], effects: [{:draw, 1}]}
+    s = State.add_effect(s, id, %{abilities: [ability]})
+    s = act!(s, {:activate, id, 0})
+    assert [%{ability: %{}}] = s.stack
+    assert knows?(s, a, "Black Lotus")
+    refute knows?(s, b, "Black Lotus")
   end
 
   describe "508.1d: a creature that attacks each combat if able" do

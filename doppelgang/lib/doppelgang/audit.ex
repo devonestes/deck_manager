@@ -7,6 +7,7 @@ defmodule Doppelgang.Audit do
   and gives the faults as `{kind, detail}`, none for a sound engine:
 
     * every card is in exactly one place, and stays its owner's (108.3, 400.3)
+    * what a state keeps so it needn't be found again is what would be found
     * ids are unique, and what refers to an object refers to one that exists
     * a life total changes only by events that say so (119)
     * no count is negative
@@ -32,6 +33,7 @@ defmodule Doppelgang.Audit do
   @spec check(map, State.t(), State.t()) :: [fault]
   def check(%{cards: cards}, before, s) do
     places(cards, s) ++
+      kept(s) ++
       references(s) ++
       life(before, s) ++
       counts(s) ++
@@ -117,6 +119,25 @@ defmodule Doppelgang.Audit do
     twice = for id <- Enum.uniq(ids -- Enum.uniq(ids)), do: {:id_twice, id}
     late = for id <- ids, id >= s.next_id, do: {:id_not_given, id}
     moved ++ gone ++ strays ++ twice ++ late
+  end
+
+  ## What's kept so it needn't be found again
+
+  # `State.put_battlefield/2` keeps these as permanents change: found anew, they're the same.
+  # (After a removal they may say there's more than there is, which is only slower.)
+  defp kept(s) do
+    now = State.put_battlefield(s, s.battlefield)
+    simple = &Enum.map(&1 || [], fn o -> {o.id, o.card} end)
+
+    for {key, right?} <- [
+          statics: simple.(now.statics) -- simple.(s.statics) == [],
+          speaking: now.speaking -- (s.speaking || now.speaking) == [],
+          layered: s.layered or not now.layered,
+          abilities_taken: s.abilities_taken or not now.abilities_taken,
+          types_changed: s.types_changed or not now.types_changed
+        ],
+        not right?,
+        do: {:kept_wrong, key}
   end
 
   ## References
@@ -404,16 +425,19 @@ defmodule Doppelgang.Audit do
     if looks?, do: max(known, 1), else: known
   end
 
-  # The names of cards that are only in zones hidden from `p`.
+  # The names of cards that are only in zones hidden from `p`, but for one revealed for its
+  # miracle this turn (702.94a).
   defp unseen(s, p) do
     {hidden, public} =
       Enum.split_with(objects(s), fn {place, _} ->
         match?({:library, _}, place) or (match?({:hand, _}, place) and elem(place, 1) != p)
       end)
 
+    revealed = for {:miracle, _, name, _} <- State.this_turn(s), do: name
+
     MapSet.difference(
       MapSet.new(hidden, fn {_, o} -> o.card.name end),
-      MapSet.new(public, fn {_, o} -> o.card.name end)
+      MapSet.new(revealed ++ Enum.map(public, fn {_, o} -> o.card.name end))
     )
   end
 

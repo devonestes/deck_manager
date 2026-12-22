@@ -2413,14 +2413,7 @@ defmodule Doppelgang.Casting do
 
   defp announce(s, p, id, {mana, costs}, []) do
     spell = spell(s, id)
-    targets = Card.targets(spell.card)
-
-    # 702.33d: if it's kicked, the targets it says instead.
-    targets =
-      case spell.card.spell do
-        %{kicked_targets: kicked} when spell.kicked -> kicked
-        _ -> targets
-      end
+    targets = Card.targets(spell.card, spell.kicked)
 
     requirements =
       case spell.modes do

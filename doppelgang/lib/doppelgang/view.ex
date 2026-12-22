@@ -26,19 +26,22 @@ defmodule Doppelgang.View do
     end)
   end
 
-  # 708.5: only its controller may look at a face-down permanent.
-  defp seen(%{battlefield: battlefield} = s, p) do
-    if s.speaking != [] and Enum.any?(battlefield, & &1.card.face_down) do
-      Enum.map(battlefield, fn
-        %{card: %{face_down: true}, controller: q} = o when q != p ->
-          %{o | card: %{o.card | original: nil}}
+  # 708.5: only its controller may look at a face-down permanent, one with an ability on the
+  # stack or waiting to go there too.
+  defp seen(s, p) do
+    if s.speaking != [] and Enum.any?(s.battlefield, & &1.card.face_down),
+      do: masked(s.battlefield, p),
+      else: s.battlefield
+  end
 
-        o ->
-          o
-      end)
-    else
-      battlefield
-    end
+  defp masked(objects, p) do
+    Enum.map(objects, fn
+      %{card: %{face_down: true}, controller: q} = o when q != p ->
+        %{o | card: %{o.card | original: nil}}
+
+      o ->
+        o
+    end)
   end
 
   # 401.5: "Play with the top card of your library revealed"; "You may look at the top card of
@@ -81,11 +84,11 @@ defmodule Doppelgang.View do
       types_changed: s.types_changed,
       speaking: s.speaking,
       statics: s.statics,
-      stack: s.stack,
+      stack: masked(s.stack, p),
       events: s.events,
       event_count: s.event_count,
       trigger_mark: s.trigger_mark,
-      triggered: s.triggered,
+      triggered: masked(s.triggered, p),
       monarch: s.monarch,
       paint: s.paint,
       extra_turns: s.extra_turns,

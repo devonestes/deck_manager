@@ -811,6 +811,10 @@ defmodule Doppelgang.Card do
   def targets(%__MODULE__{spell: nil}), do: []
   def targets(%__MODULE__{spell: spell}), do: spell.targets
 
+  @doc "702.33d: the target requirements of a spell that is, or isn't, kicked: it may have others then."
+  def targets(%__MODULE__{spell: %{kicked_targets: targets}}, true), do: targets
+  def targets(card, _kicked?), do: targets(card)
+
   @doc """
   700.2: the sets of modes the caster of a modal spell may choose, as lists
   of mode indices in printed order (every single mode, and for "choose one

@@ -683,13 +683,7 @@ defmodule Doppelgang.Target do
   # number of targets: every target has the one requirement. 702.33d: a kicked spell's are the
   # ones it says instead, if it does.
   def requirement(%{ability: nil, card: card} = spell, index) do
-    targets =
-      case card.spell do
-        %{kicked_targets: targets} when spell.kicked -> targets
-        _ -> Card.targets(card)
-      end
-
-    case targets do
+    case Card.targets(card, spell.kicked) do
       [{kind, r}] when kind in [:x_times, :divided, :any_number_of] -> r
       [{:divided, r, _amount}] -> r
       targets -> targets |> Enum.at(index) |> with_x(spell.x || 0)
