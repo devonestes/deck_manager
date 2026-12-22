@@ -2289,6 +2289,14 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  # The colour of mana is chosen as it's added, before what comes next ("Add two mana in any
+  # combination of colors. Draw a card."). With nothing to come, it's left for when it's spent
+  # (`Doppelgang.Mana`), which comes to the same.
+  defp run(s, spell, [{:add_mana, %{any: n}} | [_ | _] = rest]) do
+    one = {:choose_quality, [:W, :U, :B, :R, :G], {:add_mana_of, :chosen, 1}}
+    run(s, spell, List.duplicate(one, n) ++ rest)
+  end
+
   defp run(s, spell, [effect | rest]) do
     # Each instruction happens at its own moment (`Doppelgang.State`). The city's blessing
     # comes the moment there are ten permanents (702.131c), between instructions too.
@@ -2525,6 +2533,7 @@ defmodule Doppelgang.Resolution do
   defp castable_from_graveyard(s, spell, filters, pay) do
     p = spell.controller
 
+    # "A spell", not "a card": what counts is the spell it would be.
     for o <- State.player(s, p).graveyard,
         method <- cast_methods(s, p, o, pay, &Target.spell?(&1, filters, p)),
         do: cast_choice(o.id, method)
@@ -2536,6 +2545,9 @@ defmodule Doppelgang.Resolution do
     id =
       case {which, target} do
         {{:card, id}, _} ->
+          id
+
+        {{:face, id, _}, _} ->
           id
 
         {i, {:card, id}} when is_integer(i) ->
@@ -3170,11 +3182,13 @@ defmodule Doppelgang.Resolution do
 
   defp finish_spell(s, spell) do
     to = if spell.buyback and not spell.flashback, do: :hand, else: off_stack(spell)
+    # Where it goes itself comes before "if it would be put into a graveyard, exile it".
+    itself? = to == :graveyard or (spell.then_exile and not spell.flashback)
 
     cond do
       # 715.4: an Adventure that resolves is exiled instead, and its owner may cast the card
       # (its creature) from exile later.
-      spell.cast_with == :adventure and to == :graveyard ->
+      spell.cast_with == :adventure and itself? ->
         {exiled, s} = State.move(s, spell.owner, :stack, spell.id, :exile)
         s = set_may_cast(s, exiled, {:on_adventure, s.turn})
         # Its controller may, whoever owns the card.
@@ -3182,7 +3196,7 @@ defmodule Doppelgang.Resolution do
         State.event(s, {:on_adventure, spell.owner, exiled.card.name})
 
       # An Omen that resolves is shuffled into its owner's library instead.
-      spell.cast_with == :omen and to == :graveyard ->
+      spell.cast_with == :omen and itself? ->
         {_, s} = State.move(s, spell.owner, :stack, spell.id, :library)
         s |> State.shuffle_library(spell.owner) |> State.event({:omen, spell.owner})
 
@@ -7377,7 +7391,10 @@ defmodule Doppelgang.Resolution do
        do: %{s | stack: Enum.reject(s.stack, &(&1.id == id))}
 
   defp leave_stack(s, %Object{owner: owner, id: id} = spell, to) do
-    case if(off_stack(spell) == :exile, do: :exile, else: to) do
+    # "If it would be put into your graveyard, exile it instead" is about the graveyard only.
+    exiled? = off_stack(%{spell | then_exile: spell.then_exile and to == :graveyard}) == :exile
+
+    case if(exiled?, do: :exile, else: to) do
       :exile ->
         {exiled, s} = State.move(s, owner, :stack, id, :exile)
         State.event(s, {:exiled_card, owner, exiled.id})

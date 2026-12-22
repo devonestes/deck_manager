@@ -773,16 +773,18 @@ defmodule Doppelgang.Characteristics do
   end
 
   # 607.2a: "have all activated abilities of all creature cards exiled with ~": of the cards
-  # it exiled that are still in exile.
+  # it exiled that are still in exile, in the order they were, so that each keeps its place
+  # among the permanent's abilities (its index says whether it was activated this turn).
   defp abilities_of(%{abilities_of: {:exiled_with_source, type}} = static, game, a) do
     ids = for {_owner, id} <- Map.get(game.exiled_by, a.id, %{cards: []}).cards, do: id
 
-    abilities =
-      for {_, player} <- Enum.sort(game.players),
+    cards =
+      for {_, player} <- game.players,
           o <- player.exile,
           o.id in ids and type in o.card.types,
-          ability <- Card.abilities(o.card),
-          do: ability
+          do: o
+
+    abilities = cards |> Enum.sort_by(& &1.id) |> Enum.flat_map(&Card.abilities(&1.card))
 
     Map.put(static, :abilities, abilities)
   end

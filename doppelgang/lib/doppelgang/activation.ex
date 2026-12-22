@@ -174,7 +174,7 @@ defmodule Doppelgang.Activation do
 
   defp any_colour(cost), do: cost
 
-  defp any_mana({:less, _} = less), do: less
+  defp any_mana(less) when elem(less, 0) == :less, do: less
   defp any_mana(_symbol), do: 1
 
   defp less(s, p, o, ability, changers) do
@@ -201,9 +201,10 @@ defmodule Doppelgang.Activation do
 
     mana =
       Enum.reduce(others, Casting.less(mana, n), fn %{n: n, least: least}, mana ->
-        # X counts as 0 here: what's left over comes off it, down to nothing.
-        total = mana |> Enum.map(&if(is_integer(&1), do: &1, else: 1)) |> Enum.sum()
-        Casting.less(mana, if(:X in mana, do: n, else: max(min(n, total - least), 0)))
+        # With X, how much there is to take it off is known once X is (`Casting.with_x/3`).
+        if :X in mana,
+          do: mana ++ [{:less, n, least}],
+          else: Casting.less_down_to(mana, n, least)
       end)
 
     {:mana, if(mana == [], do: [0], else: mana)}

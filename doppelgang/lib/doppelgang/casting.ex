@@ -55,6 +55,8 @@ defmodule Doppelgang.Casting do
   @other_faces [:adventure, :omen, :split, :back_face]
   @faces [:aftermath | @other_faces]
 
+  @other_card {:cost, :exile, :other_card}
+
   # 702.166a: "sacrifice an artifact, enchantment, or token".
   @bargain {:permanent, [{:types_or_token, [:artifact, :enchantment]}]}
 
@@ -976,11 +978,25 @@ defmodule Doppelgang.Casting do
 
   @doc "A cost with X as `n`: generic mana (or `n` of `colour`, \"spend only black mana on X\")."
   def with_x(cost, n, colour \\ nil) do
-    {less, cost} = Enum.split_with(cost, &match?({:less, _}, &1))
+    {less, cost} = Enum.split_with(cost, &(is_tuple(&1) and elem(&1, 0) == :less))
 
-    cost
-    |> x_as(n, colour)
-    |> Mana.reduce_generic(Enum.sum(for {:less, k} <- less, do: k))
+    cost =
+      cost
+      |> x_as(n, colour)
+      |> Mana.reduce_generic(Enum.sum(for {:less, k} <- less, do: k))
+
+    for {:less, k, least} <- less, reduce: cost do
+      cost -> less_down_to(cost, k, least)
+    end
+  end
+
+  @doc """
+  A cost with `n` less generic mana, but "this effect can't reduce the mana in that cost to
+  less than" `least` mana.
+  """
+  def less_down_to(cost, n, least) do
+    total = cost |> Enum.map(&if(is_integer(&1), do: &1, else: 1)) |> Enum.sum()
+    Mana.reduce_generic(cost, max(min(n, total - least), 0))
   end
 
   defp x_as(cost, n, colour) do
@@ -1950,9 +1966,12 @@ defmodule Doppelgang.Casting do
   defp choice({:remove_counter_a, kind, r}), do: {:cost, :remove_counter, {kind, r}}
   defp choice(_cost), do: nil
 
-  # A spell's costs paid as it's cast (601.2h): those that need a choice, then life.
-  defp cost_choices(costs),
-    do: cost_choices_of(costs) ++ for({:life, n} <- costs, do: {:cost, :life, n})
+  # A spell's costs paid as it's cast (601.2h): those that need a choice, then life. Cards
+  # exiled from the graveyard last, for what's discarded for another cost can be among them.
+  defp cost_choices(costs) do
+    {exiled, others} = costs |> cost_choices_of() |> Enum.split_with(&(&1 == @other_card))
+    others ++ exiled ++ for({:life, n} <- costs, do: {:cost, :life, n})
+  end
 
   @doc """
   The permanents `p` could sacrifice or tap to pay one cost part that is a choice (a mana
@@ -1981,7 +2000,27 @@ defmodule Doppelgang.Casting do
       |> Enum.map(&choice/1)
       |> Enum.reject(&is_nil/1)
       |> Enum.frequencies()
-      |> Enum.all?(fn {choice, n} -> enough?(s, p, choice, n, source, self, mana) end)
+      |> Enum.all?(fn
+        {@other_card, n} ->
+          n = n - discarded(s, p, costs, self)
+          n <= 0 or enough?(s, p, @other_card, n, source, self, mana)
+
+        {choice, n} ->
+          enough?(s, p, choice, n, source, self, mana)
+      end)
+  end
+
+  # How many cards these costs put into the graveyard by discarding, whichever they are.
+  defp discarded(s, p, costs, self) do
+    kinds = for {:discard_a, _} = cost <- costs, do: choice(cost)
+
+    if kinds != [] and
+         Enum.all?(
+           State.hand(s, p),
+           &(&1.id == self or State.discarded_to(s, p, &1) == :graveyard)
+         ),
+       do: length(kinds),
+       else: 0
   end
 
   # Each of the `n` choices is made of its own permanent, and what's left must still pay the

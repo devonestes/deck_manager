@@ -269,7 +269,7 @@ defmodule Doppelgang.Mana do
   stays X).
   """
   def any_type(cost) do
-    {xs, symbols} = Enum.split_with(cost, &(&1 == :X or match?({:less, _}, &1)))
+    {xs, symbols} = Enum.split_with(cost, &(&1 == :X or (is_tuple(&1) and elem(&1, 0) == :less)))
     n = symbols |> Enum.map(&if(is_integer(&1), do: &1, else: 1)) |> Enum.sum()
     if n == 0, do: xs, else: xs ++ [n]
   end

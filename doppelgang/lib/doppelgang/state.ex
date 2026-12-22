@@ -292,6 +292,14 @@ defmodule Doppelgang.State do
     {object, s}
   end
 
+  @doc "The zone a card in `p`'s hand goes to when it's discarded."
+  def discarded_to(s, p, object) do
+    if object.card.madness != nil,
+      do: :exile,
+      else:
+        s |> instead_of_graveyard(p, object, redirected_zone(object.card, :graveyard)) |> elem(0)
+  end
+
   @doc "Discards the whole hand of `p` (as a cost)."
   def discard_hand(s, p),
     do: Enum.reduce(hand(s, p), s, fn card, s -> s |> discard(p, card.id) |> elem(1) end)
