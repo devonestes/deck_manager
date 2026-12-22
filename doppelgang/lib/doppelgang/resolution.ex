@@ -4743,12 +4743,12 @@ defmodule Doppelgang.Resolution do
         [Map.put(trigger, :subject, spell.ability && Map.get(spell.ability, :subject))],
         p,
         (spell.ability && spell.ability.source) || spell.id,
-        spell.card.name
+        spell.card
       )
 
   defp apply_effect(s, {:delayed, trigger, _}, spell, {:permanent, id}) do
     o = State.permanent(s, id)
-    delayed(s, [trigger], spell.controller, id, o.card.name)
+    delayed(s, [trigger], spell.controller, id, o.card)
   end
 
   # Earthbend N (a keyword action), "target land you control becomes a 0/0 creature with haste that's

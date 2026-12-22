@@ -100,7 +100,9 @@ defmodule Doppelgang.Oracle.TriggerTest do
 
     assert Trigger.read("~ trains") == {:ok, [{:trains, :self, %{}}]}
     assert Trigger.read("~ attacks while crewed") == :error
-    assert Trigger.read("~ deals combat damage to a creature") == :error
+
+    assert Trigger.read("~ deals combat damage to a creature") ==
+             {:ok, [{:deals_damage, :self, %{damage: :combat, to: :creature}}]}
   end
 
   test "several events" do
