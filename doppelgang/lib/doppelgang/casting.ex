@@ -838,11 +838,25 @@ defmodule Doppelgang.Casting do
 
   @doc "A cost with X as `n`: generic mana (or `n` of `colour`, \"spend only black mana on X\")."
   def with_x(cost, n, colour \\ nil) do
-    {less, cost} = Enum.split_with(cost, &match?({:less, _}, &1))
+    {less, cost} = Enum.split_with(cost, &(is_tuple(&1) and elem(&1, 0) == :less))
 
-    cost
-    |> x_as(n, colour)
-    |> Mana.reduce_generic(Enum.sum(for {:less, k} <- less, do: k))
+    cost =
+      cost
+      |> x_as(n, colour)
+      |> Mana.reduce_generic(Enum.sum(for {:less, k} <- less, do: k))
+
+    for {:less, k, least} <- less, reduce: cost do
+      cost -> less_down_to(cost, k, least)
+    end
+  end
+
+  @doc """
+  A cost with `n` less generic mana, but "this effect can't reduce the mana in that cost to
+  less than" `least` mana.
+  """
+  def less_down_to(cost, n, least) do
+    total = cost |> Enum.map(&if(is_integer(&1), do: &1, else: 1)) |> Enum.sum()
+    Mana.reduce_generic(cost, max(min(n, total - least), 0))
   end
 
   defp x_as(cost, n, colour) do

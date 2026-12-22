@@ -2289,6 +2289,14 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  # The colour of mana is chosen as it's added, before what comes next ("Add two mana in any
+  # combination of colors. Draw a card."). With nothing to come, it's left for when it's spent
+  # (`Doppelgang.Mana`), which comes to the same.
+  defp run(s, spell, [{:add_mana, %{any: n}} | [_ | _] = rest]) do
+    one = {:choose_quality, [:W, :U, :B, :R, :G], {:add_mana_of, :chosen, 1}}
+    run(s, spell, List.duplicate(one, n) ++ rest)
+  end
+
   defp run(s, spell, [effect | rest]) do
     # Each instruction happens at its own moment (`Doppelgang.State`).
     s = %{s | moment: s.moment + 1}
@@ -7317,7 +7325,10 @@ defmodule Doppelgang.Resolution do
        do: %{s | stack: Enum.reject(s.stack, &(&1.id == id))}
 
   defp leave_stack(s, %Object{owner: owner, id: id} = spell, to) do
-    case if(off_stack(spell) == :exile, do: :exile, else: to) do
+    # "If it would be put into your graveyard, exile it instead" is about the graveyard only.
+    exiled? = off_stack(%{spell | then_exile: spell.then_exile and to == :graveyard}) == :exile
+
+    case if(exiled?, do: :exile, else: to) do
       :exile ->
         {exiled, s} = State.move(s, owner, :stack, id, :exile)
         State.event(s, {:exiled_card, owner, exiled.id})

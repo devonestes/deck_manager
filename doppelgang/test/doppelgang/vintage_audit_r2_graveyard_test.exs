@@ -79,6 +79,25 @@ defmodule Doppelgang.VintageAuditR2GraveyardTest do
       assert graveyard(s, p) == ["Flashback"]
     end
 
+    test "returned to the hand or put on the library as it's countered, it's exiled too; Bilbo's isn't",
+         %{s: s, p: p, q: q} do
+      for name <- ["Remand", "Memory Lapse", "Sink into Stupor"] do
+        {ritual, s} = in_graveyard(s, p, "Dark Ritual")
+        {flash, s} = give(s, p, "Flashback")
+        {counter, s} = give(s, q, name)
+        s = s |> mana(p, %{R: 1}) |> cast(flash, [{:card, ritual}]) |> finish()
+        s = s |> mana(p, %{B: 1}) |> act!({:flashback, ritual}) |> pay()
+        s = s |> act!(:pass) |> mana(q, %{U: 3})
+        spell = hd(s.stack).id
+        t = s |> cast(counter, [{:spell, spell}]) |> finish()
+        assert exiled(t, p) == ["Dark Ritual"]
+
+        bilbo = State.update_spell(s, spell, &%{&1 | flashback: false, then_exile: true})
+        t = bilbo |> cast(counter, [{:spell, spell}]) |> finish()
+        assert exiled(t, p) == []
+      end
+    end
+
     test "a card with no mana cost has no flashback cost", %{s: s, p: p} do
       {vision, s} =
         MadeUp.into(s, p, :graveyard, MadeUp.card("Test Vision\nSorcery\nDraw three cards."))
@@ -139,7 +158,12 @@ defmodule Doppelgang.VintageAuditR2GraveyardTest do
     s = mana(s, p, %{B: 1, C: 1})
     refute {:flashback, card} in options(s)
     assert ways(s, card) == [{:split, :flashback}]
-    s = s |> act!({:cast_with, card, {:split, :flashback}}) |> act!(hd(options(act!(s, {:cast_with, card, {:split, :flashback}}))))
+
+    s =
+      s
+      |> act!({:cast_with, card, {:split, :flashback}})
+      |> act!(hd(options(act!(s, {:cast_with, card, {:split, :flashback}}))))
+
     s = s |> pay() |> finish()
     assert [_] = mine(s, p, "Griselbrand")
     assert exiled(s, p) == ["Life"]
@@ -450,11 +474,14 @@ defmodule Doppelgang.VintageAuditR2GraveyardTest do
       {crypt, s} = put(s, q, "Mana Crypt")
       s = s |> to_attacks() |> lands(p, "Island", 1) |> act!({:attack, bilbo}) |> act!(:done)
       s = s |> act!(:pass) |> act!(:pass)
-      s = finish(s, fn d ->
-        Enum.find(d.options, &(&1 == {:choose, borrower, :adventure})) ||
-          Enum.find(d.options, &(is_atom(&1) and &1 not in [:no, :decline])) ||
-          Enum.find(d.options, &match?({:pay, _}, &1)) || hd(d.options)
-      end)
+
+      s =
+        finish(s, fn d ->
+          Enum.find(d.options, &(&1 == {:choose, borrower, :adventure})) ||
+            Enum.find(d.options, &(is_atom(&1) and &1 not in [:no, :decline])) ||
+            Enum.find(d.options, &match?({:pay, _}, &1)) || hd(d.options)
+        end)
+
       refute on_battlefield?(s, crypt)
       # It resolved: on an adventure, not exiled for good.
       [%{id: id}] = State.player(s, p).exile

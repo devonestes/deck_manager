@@ -731,6 +731,18 @@ defmodule Doppelgang.Agents.Rules do
     Enum.max_by(options, fn {_, t} -> Map.get(deficit, Card.land_type_colour(t), 0) end)
   end
 
+  # The colour of mana to add: what the hand needs most.
+  defp decide(
+         view,
+         %Decision{kind: :choose_quality, context: %{effect: {:add_mana_of, _, _}}} = decision,
+         _config
+       ) do
+    needed = colours_needed(view)
+    pool = view.players[view.player].mana
+    left = &(Map.get(needed, &1, 0) - Map.get(pool, &1, 0))
+    Enum.max_by(decision.options, fn {:choose, colour} -> left.(colour) end)
+  end
+
   # Kicked whenever it can pay for it, except burn whose plain damage does the job.
   defp decide(view, %Decision{kind: :kicker, context: %{spell: id}}, _config) do
     case Enum.find(view.stack, &(&1.id == id)) do
@@ -1315,6 +1327,11 @@ defmodule Doppelgang.Agents.Rules do
   defp colour_deficit(view) do
     sources = my_lands(view) |> Enum.flat_map(&colours/1) |> Enum.frequencies()
 
+    Map.new(colours_needed(view), fn {colour, n} -> {colour, n - Map.get(sources, colour, 0)} end)
+  end
+
+  # The coloured symbols of the hand's spells, of two at most of each.
+  defp colours_needed(view) do
     view.hand
     |> Enum.reject(&Card.land?(&1.card))
     |> Enum.group_by(& &1.card.name)
@@ -1322,7 +1339,6 @@ defmodule Doppelgang.Agents.Rules do
       copies |> Enum.take(2) |> Enum.flat_map(&Card.coloured_symbols(&1.card))
     end)
     |> Enum.frequencies()
-    |> Map.new(fn {colour, n} -> {colour, n - Map.get(sources, colour, 0)} end)
   end
 
   # A fetch land is cracked at once: it thins the library before the next draw and its

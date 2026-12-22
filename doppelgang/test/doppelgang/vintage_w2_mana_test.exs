@@ -50,7 +50,10 @@ defmodule Doppelgang.VintageW2ManaTest do
     {morph, s} = give(s, p, "Manamorphose")
     hand = length(State.hand(s, p))
     s = s |> cast(morph) |> resolve()
-    assert pool(s, p) == %{any: 2}
+    # Each colour is chosen before the card is drawn.
+    assert length(State.hand(s, p)) == hand - 1
+    s = s |> act!({:choose, :R}) |> act!({:choose, :W})
+    assert pool(s, p) == %{R: 1, W: 1}
     assert length(State.hand(s, p)) == hand
     {boros, s} = MadeUp.into(s, p, :hand, MadeUp.card(@helix))
     assert {:cast, boros} in options(s)
