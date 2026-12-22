@@ -114,6 +114,9 @@ defmodule Mix.Tasks.DoppelgangWeb.Images do
   # A token's name without what Doppelgang adds to it: its size ("X/X Illusion",
   # "Spirit 1/1"), its size and colours ("Spirit 1/1 black and white"), its keywords
   # ("Phyrexian Wurm with lifelink") and "Token".
+  # What lies face down is pictured by Duskmourn's "Manifest" helper card.
+  defp base_name("Face-down creature"), do: "Manifest"
+
   defp base_name(name) do
     name
     |> String.replace(~r/^[\dX*]+\/[\dX*]+ /, "")
@@ -132,6 +135,9 @@ defmodule Mix.Tasks.DoppelgangWeb.Images do
   end
 
   # By name, else by creature type: a named token ("Koma's Coil") is a Serpent to Doppelgang.
+  defp search_tokens("Manifest" = base),
+    do: search_tokens(base, ~s(layout:token !"Manifest" set:tdsk include:extras))
+
   defp search_tokens(base) do
     case search_tokens(base, ~s(t:token !"#{base}")) do
       [] ->

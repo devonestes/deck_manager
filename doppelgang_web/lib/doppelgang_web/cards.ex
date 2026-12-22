@@ -48,7 +48,9 @@ defmodule DoppelgangWeb.Cards do
 
   @doc "A card face: its image if there is one, else its name, cost, type and text."
   def card(assigns) do
-    assigns = assign(assigns, :src, url(assigns.card.name, assigns.token))
+    # A manifested card is a card, but pictured by a helper token.
+    token? = assigns.token or Map.get(assigns.card, :face_down, false)
+    assigns = assign(assigns, :src, url(assigns.card.name, token?))
 
     ~H"""
     <div

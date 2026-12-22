@@ -374,7 +374,8 @@ defmodule DoppelgangWeb.Labels do
         {"#{colour_name(c)}", nil}
 
       {:host, {_, id}} ->
-        {"Attach to #{if is_integer(id) and Map.has_key?(o, id), do: n.(id), else: "that player"}", id}
+        {"Attach to #{if is_integer(id) and Map.has_key?(o, id), do: n.(id), else: "that player"}",
+         id}
 
       {:land_type, type} ->
         {word(type), nil}
