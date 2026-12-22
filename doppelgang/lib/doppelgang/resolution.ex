@@ -306,12 +306,13 @@ defmodule Doppelgang.Resolution do
 
   # A spell to cast from among the cards exiled, or no more.
   def decision(%State{pending: {:resolving, id, {:cast_among, p, which, _n, pay}, _}} = s) do
-    ids = castable_among(s, Enum.find(s.stack, &(&1.id == id)), p, which, pay)
+    choices = castable_among(s, Enum.find(s.stack, &(&1.id == id)), p, which, pay)
+    ids = for choice <- choices, do: elem(choice, 1)
 
     %Decision{
       player: p,
       kind: :cast_among,
-      options: for(card <- ids, do: {:choose, card}) ++ [:done],
+      options: choices ++ [:done],
       context: %{
         cards: for(q <- s.order, o <- State.player(s, q).exile, o.id in ids, do: o),
         pay: pay
@@ -1011,10 +1012,16 @@ defmodule Doppelgang.Resolution do
       :done ->
         run(s, spell, rest)
 
-      {:choose, card} ->
+      chosen ->
+        card =
+          case chosen do
+            {:choose, card} -> {:card, card}
+            {:choose_face, card, kind} -> {:card, card, kind}
+          end
+
         left = if n == :any, do: :any, else: n - 1
         more = if left == 0, do: [], else: [{:cast_among, which, left, pay}]
-        run(s, spell, [{:cast_card, {:card, card}, pay}] ++ more ++ rest)
+        run(s, spell, [{:cast_card, card, pay}] ++ more ++ rest)
     end
   end
 
@@ -2463,6 +2470,20 @@ defmodule Doppelgang.Resolution do
   end
 
   # The card `{:cast_card, which, pay}` casts, if its controller could cast it so now.
+  # `{:card, id, kind}`: as its Adventure, Omen, other half or back face.
+  defp castable_card(s, spell, {:card, id, kind}, pay, _target) do
+    with {owner, zone} <- State.locate(s, id),
+         card = Enum.find(Map.fetch!(State.player(s, owner), zone), &(&1.id == id)),
+         {_, face} <- Enum.find(other_faces(card.card), &(elem(&1, 0) == kind)),
+         pays = if(pay_as(pay) == :any_type, do: :any_type, else: :mana_cost),
+         face = %{card | card: Card.get(face), pay: pays},
+         true <- Casting.castable?(s, spell.controller, face, cast_method(pay)) do
+      %{card | as_face: kind}
+    else
+      _ -> nil
+    end
+  end
+
   defp castable_card(s, spell, which, pay, target) do
     id =
       case {which, target} do
@@ -2506,6 +2527,13 @@ defmodule Doppelgang.Resolution do
       _ -> nil
     end
   end
+
+  # The other faces a card can be cast as, `{kind, name}`.
+  defp other_faces(%{spell_face: {kind, _} = face}) when kind in [:adventure, :omen, :split],
+    do: [face]
+
+  defp other_faces(%{back_castable: true, back: back}), do: [{:back_face, back}]
+  defp other_faces(_card), do: []
 
   defp chosen_cards(s, spell, p, requirement) do
     source = spell.ability && {:source, spell.ability.source}
@@ -3098,6 +3126,8 @@ defmodule Doppelgang.Resolution do
       spell.cast_with == :adventure and to == :graveyard ->
         {exiled, s} = State.move(s, spell.owner, :stack, spell.id, :exile)
         s = set_may_cast(s, exiled, {:on_adventure, s.turn})
+        # Its controller may, whoever owns the card.
+        s = State.update_card(s, exiled.id, &%{&1 | cast_by: spell.controller})
         State.event(s, {:on_adventure, spell.owner, exiled.card.name})
 
       # An Omen that resolves is shuffled into its owner's library instead.
@@ -4807,6 +4837,9 @@ defmodule Doppelgang.Resolution do
       {:cast, id} ->
         {:then, [{:cast_card, {:card, id}, pay}]}
 
+      {:cast_either, _id} ->
+        {:choice, {:cast_among, p, :linked, 1, pay}}
+
       {:land, owner, id} ->
         {o, s} = State.move(s, owner, :exile, id, :battlefield)
 
@@ -6351,6 +6384,12 @@ defmodule Doppelgang.Resolution do
           pay in [:any_type, :free_transformed] or match?({:then_exile, _, _}, pay)
 
         s = if pays_so?, do: State.update_card(s, card.id, &%{&1 | pay: pay}), else: s
+
+        s =
+          if card.as_face,
+            do: State.update_card(s, card.id, &%{&1 | as_face: card.as_face}),
+            else: s
+
         Casting.cast_by_effect(s, spell.controller, card.id, cast_method(pay))
     end
   end
@@ -6787,9 +6826,24 @@ defmodule Doppelgang.Resolution do
 
   # The cards exiled this way that `p` could cast now, for `pay`.
   defp castable_among(s, spell, p, which, pay) do
-    for {:exiled_card, _owner, id} <- exiled_cards(s, spell, which),
-        castable_card(s, %{spell | controller: p}, {:card, id}, pay, nil) != nil,
-        do: id
+    for {:exiled_card, owner, id} <- exiled_cards(s, spell, which),
+        card <- State.player(s, owner).exile,
+        card.id == id,
+        {what, choice} <- [
+          {{:card, id}, {:choose, id}}
+          | for(
+              {kind, _} <- other_faces(card.card),
+              do: {{:card, id, kind}, {:choose_face, id, kind}}
+            )
+        ],
+        castable_card(s, %{spell | controller: p}, what, pay, nil) != nil,
+        do: choice
+  end
+
+  defp faces?(s, spell, card, pay) do
+    Enum.any?(other_faces(card.card), fn {kind, _} ->
+      castable_card(s, spell, {:card, card.id, kind}, pay, nil) != nil
+    end)
   end
 
   defp playable_exiled(s, spell, p, pay) do
@@ -6801,6 +6855,8 @@ defmodule Doppelgang.Resolution do
       cond do
         card == nil -> nil
         Card.land?(card.card) -> if Doppelgang.Rules.land_play?(s, p), do: {:land, owner, id}
+        # Playable as its other face, that or itself is chosen as it's cast.
+        faces?(s, spell, card, pay) -> {:cast_either, id}
         castable_card(s, spell, {:card, id}, pay, nil) -> {:cast, id}
         true -> nil
       end

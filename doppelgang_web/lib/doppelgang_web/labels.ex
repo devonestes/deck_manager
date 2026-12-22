@@ -367,6 +367,9 @@ defmodule DoppelgangWeb.Labels do
       {:choose, id} when d.kind == :cast_among ->
         {"Cast #{n.(id)}", id}
 
+      {:choose_face, id, kind} ->
+        {"Cast #{n.(id)} (#{method_name(kind)})", id}
+
       {:bottom_order, ids} ->
         {"Bottom, top to bottom: " <> Enum.map_join(ids, ", ", n), nil}
 

@@ -525,6 +525,7 @@ defmodule Doppelgang.Entity.Encode do
     :attack,
     :block,
     :choose,
+    :choose_face,
     :keep,
     :discard,
     :search,

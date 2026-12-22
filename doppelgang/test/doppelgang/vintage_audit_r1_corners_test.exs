@@ -221,6 +221,43 @@ defmodule Doppelgang.VintageAuditR1CornersTest do
     end
   end
 
+  describe "an Adventure cast as something resolves" do
+    test "Etali: Stomp for nothing, then the Giant for its cost, though it's another player's" do
+      {s, a, b} = table()
+      {_, s} = library(s, a, ["Oust", "Plains"])
+      {_, s} = library(s, b, ["Bonecrusher Giant", "Plains", "Plains"])
+      s = resolving(s, a, "Etali, Primal Conqueror") |> both()
+      giant = exiled(s, b, "Bonecrusher Giant")
+      assert {:choose, giant} in options(s) and {:choose_face, giant, :adventure} in options(s)
+      s = s |> act!({:choose_face, giant, :adventure}) |> act!({:target, {:player, b}})
+      s = finish(s, &List.last(&1.options)) |> untap_all()
+      assert life(s, b) == 18
+      giant = exiled(s, b, "Bonecrusher Giant")
+      assert [way] = ways(s, giant)
+      s = s |> act!(way) |> pay() |> finish()
+      assert [%{owner: ^b}] = mine(s, a, "Bonecrusher Giant")
+    end
+
+    test "Shelldock Isle: either" do
+      {s, a, b} = table()
+      {_, s} = library(s, a, ["Bonecrusher Giant", "Plains", "Plains", "Plains", "Plains"])
+      giant = top(s, a)
+      {[isle], s} = hand(s, a, ["Shelldock Isle"])
+      s = s |> act!({:play_land, isle}) |> both() |> act!({:take, [giant]}) |> untap_all()
+      [isle] = mine(s, a, "Shelldock Isle")
+      s = s |> act!({:activate, isle.id, 1}) |> pay() |> both()
+      s = if decision(s).kind == :may, do: act!(s, :yes), else: s
+      giant = exiled(s, a, "Bonecrusher Giant")
+      s1 = s |> act!({:choose, giant}) |> finish()
+      assert [_] = mine(s1, a, "Bonecrusher Giant")
+
+      s2 =
+        s |> act!({:choose_face, giant, :adventure}) |> act!({:target, {:player, b}}) |> finish()
+
+      assert life(s2, b) == 18 and mine(s2, a, "Bonecrusher Giant") == []
+    end
+  end
+
   test "Displacer Kitten and Portable Hole: the first permanent back, another exiled" do
     {s, a, b} = table()
     {bear, s} = put(s, b, "Grizzly Bears")

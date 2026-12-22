@@ -265,7 +265,7 @@ defmodule Doppelgang.Rules do
   defp library_top_land(s, p, yours) do
     with true <- Enum.any?(yours, & &1.lands_from_library_top),
          [top | _] <- State.player(s, p).library,
-         true <- Card.land?(top.card) do
+         true <- Card.land?(top.card) or top.card.modal_face != nil do
       [{:play_library_land, top.id}]
     else
       _ -> []
@@ -591,9 +591,11 @@ defmodule Doppelgang.Rules do
         else: s
 
     # 712.2: a modal double-faced card's land face up.
+    {owner, _} = State.locate(s, id)
+    played = Enum.find(Map.fetch!(State.player(s, owner), from), &(&1.id == id)).card
+
     face =
-      if kind == :play_land_back,
-        do: Card.get(Enum.find(State.hand(s, p), &(&1.id == id)).card.modal_face)
+      if kind == :play_land_back or not Card.land?(played), do: Card.get(played.modal_face)
 
     # 108.3: a land in another player's exile played with a permission stays theirs.
     {owner, s} =
