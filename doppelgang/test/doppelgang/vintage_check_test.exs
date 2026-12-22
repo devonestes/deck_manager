@@ -136,6 +136,15 @@ defmodule Doppelgang.VintageCheckTest do
       refute knows?(s, b, "Black Lotus")
     end
 
+    test "it's a card put into exile for what counts them, whatever it is", %{s: s, a: a} do
+      {laelia, s} = put(s, a, "Laelia, the Blade Reforged")
+      {lotus, s} = in_zone(s, a, :library, "Black Lotus")
+      {isle, s} = give(s, a, "Shelldock Isle")
+      s = s |> act!({:play_land, isle}) |> act!(:pass) |> act!(:pass)
+      s = s |> act!({:take, [lotus]}) |> settle()
+      assert State.permanent(s, laelia).counters == %{p1p1: 1}
+    end
+
     test "foretold: only its owner knows", %{s: s, a: a, b: b} do
       {id, s} = give(s, a, "Delayed Blast Fireball")
       s = s |> lands(a, "Mountain", 2) |> act!({:foretell, id}) |> pay()
