@@ -393,8 +393,8 @@ defmodule Doppelgang.CardAuditO2EnchantmentsTest do
     {[a, b, c], s} = put_all(s, first, List.duplicate("Grizzly Bears", 3))
     s = to_attacks(s)
     n = length(hand(s, first))
-    assert declare(s, [a]).stack == []
-    s = declare(s, [a, b, c])
+    assert declared(s, [a]).stack == []
+    s = declared(s, [a, b, c])
     assert [_] = s.stack
     s = s |> buried(a) |> buried(b) |> resolve()
     assert length(hand(s, first)) == n + 1

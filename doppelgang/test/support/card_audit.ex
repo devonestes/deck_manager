@@ -27,7 +27,7 @@ defmodule Doppelgang.CardAudit do
   def settle(s), do: s |> act!(:pass) |> pass_until(&(&1.pending != nil or &1.stack == []))
 
   @doc "Declares `attackers`, nothing passed yet: their triggers are on the stack."
-  def declare(s, attackers),
+  def declared(s, attackers),
     do: attackers |> Enum.reduce(s, &act!(&2, {:attack, &1})) |> act!(:done)
 
   @doc "`pass_until/2`, answering what's asked on the way with `choose`."

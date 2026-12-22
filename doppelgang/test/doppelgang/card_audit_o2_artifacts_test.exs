@@ -153,7 +153,7 @@ defmodule Doppelgang.CardAuditO2ArtifactsTest do
       {_, s} = on_top(s, first, "Lightning Bolt")
       {_, s} = on_top(s, first, "Mox Opal")
       n = length(State.player(s, first).library)
-      s = s |> declare([bears]) |> settle()
+      s = s |> declared([bears]) |> settle()
       assert decision(s).kind == :dig and length(decision(s).context.cards) == 6
       assert length(options(s)) == 2
       s = act!(s, Enum.find(options(s), &match?({:take, [_]}, &1)))
@@ -166,7 +166,7 @@ defmodule Doppelgang.CardAuditO2ArtifactsTest do
       {s, first, _} = table()
       {[bears, other], s} = put_all(s, first, ["Grizzly Bears", "Llanowar Elves"])
       {sabres, s} = put(s, first, "Bone Sabres", attached_to: bears)
-      s = s |> to_attacks() |> declare([bears])
+      s = s |> to_attacks() |> declared([bears])
       s = s |> State.update_permanent(sabres, &%{&1 | attached_to: other}) |> resolve()
       assert size(s, bears) == {6, 6} and size(s, other) == {1, 1}
     end
@@ -270,12 +270,12 @@ defmodule Doppelgang.CardAuditO2ArtifactsTest do
       {_, s} = put(s, first, "Stormbeacon Blade", attached_to: a)
       s = to_attacks(s)
       n = length(hand(s, first))
-      three = declare(s, [a, b, c])
+      three = declared(s, [a, b, c])
       assert size(three, a) == {5, 2}
       assert length(hand(resolve(three), first)) == n + 1
       gone = three |> buried(c) |> resolve()
       assert length(hand(gone, first)) == n
-      assert length(hand(s |> declare([a, b]) |> resolve(), first)) == n
+      assert length(hand(s |> declared([a, b]) |> resolve(), first)) == n
     end
   end
 
@@ -357,11 +357,11 @@ defmodule Doppelgang.CardAuditO2ArtifactsTest do
       {theirs, s} = put(s, second, "Grizzly Bears")
       {_, s} = put(s, first, "Andúril, Narsil Reforged", attached_to: a)
       s = to_attacks(s)
-      one = s |> declare([a]) |> resolve()
+      one = s |> declared([a]) |> resolve()
       assert counters(one, a, :p1p1) == 1 and counters(one, b, :p1p1) == 1
       assert counters(one, theirs, :p1p1) == 0
       s = lands(s, first, "Plains", 7)
-      s = s |> declare([a])
+      s = s |> declared([a])
       s = Enum.reduce(mine(s, first, "Plains"), s, &buried(&2, &1.id)) |> resolve()
       assert counters(s, a, :p1p1) == 2 and counters(s, b, :p1p1) == 2
     end

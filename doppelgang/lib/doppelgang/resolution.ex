@@ -2808,6 +2808,15 @@ defmodule Doppelgang.Resolution do
     State.put_onto_battlefield(s, owner, zone, id, [{:controller, controller || owner} | opts])
   end
 
+  # 303.4i, 301.5e: whether the card, put onto the battlefield by `p`, could be attached to
+  # `host`; one that couldn't stays where it is.
+  defp attachable?(s, card, host, p) do
+    if :aura in card.subtypes,
+      do: {:permanent, host.id} in State.enchantable(s, card, p),
+      else:
+        Characteristics.creature?(s, host) and not Characteristics.protected_from?(s, host, card)
+  end
+
   # What an "unless pays" effect asks for, as a mana cost: the symbols once, for each of
   # something, or that much generic mana.
   defp unless_cost(s, spell, {:for_each, mana, count}),
@@ -6310,12 +6319,17 @@ defmodule Doppelgang.Resolution do
     aura =
       State.permanent(s, source) || with(%{object: object} <- s.last_known[source], do: object)
 
-    host = aura && aura.attached_to
+    host = aura && State.permanent(s, aura.attached_to)
+    {owner, zone} = State.locate(s, id)
+    card = Enum.find(Map.fetch!(State.player(s, owner), zone), &(&1.id == id)).card
 
-    return_to_battlefield(s, spell.controller, id,
-      attached: true,
-      with: &%{&1 | attached_to: host}
-    )
+    if host && attachable?(s, card, host, spell.controller),
+      do:
+        return_to_battlefield(s, spell.controller, id,
+          attached: true,
+          with: &%{&1 | attached_to: host.id}
+        ),
+      else: s
   end
 
   # 702.49a: ninjutsu puts the card onto the battlefield from its owner's hand, tapped and
