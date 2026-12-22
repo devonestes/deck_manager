@@ -177,6 +177,17 @@ defmodule Doppelgang.Casting do
           castable?(s, p, object, method),
           do: {:cast_with, object.id, method}
 
+    # 118.9: such a card for one of its own alternative costs, or as its Adventure.
+    from_exile_otherwise =
+      for q <- s.order,
+          %{may_cast: {method, turn}} = object <- State.player(s, q).exile,
+          method in [:may_play, :may_cast],
+          (object.cast_by || object.owner) == p,
+          may_cast_now?(s, method, turn),
+          {kind, card} <- other_ways(s, p, object),
+          timely?(s, p, card),
+          do: {:cast_with, object.id, kind}
+
     # A permanent lets its controller cast cards from exile during their turn
     # (`Card.exile_casting`).
     from_exile_permitted =
@@ -255,10 +266,44 @@ defmodule Doppelgang.Casting do
       from_graveyard ++
       permitted ++
       from_top ++
-      from_exile ++ from_exile_permitted ++ faces ++ backs ++ aftermath ++ prepared
+      from_exile ++
+      from_exile_otherwise ++ from_exile_permitted ++ faces ++ backs ++ aftermath ++ prepared
   end
 
   # 715.4: a card on an adventure may be cast from exile whenever it could be otherwise.
+  # 118.9a, 715.3a: how else a card that may be cast paying for it can be: for each of its
+  # alternative costs, or as its spell face. Each `{method, the card as it's cast}`; none for
+  # one cast without paying its mana cost, which is an alternative cost itself.
+  defp other_ways(s, p, %{card: card} = object) do
+    if how_paid(object.pay) in [:mana_cost, :any_type] do
+      costs =
+        for %{kind: kind, condition: condition} <- card.alternative_costs,
+            condition?(s, p, condition),
+            castable?(s, p, object, kind),
+            do: {kind, card}
+
+      faces =
+        for {kind, name} <- [card.spell_face],
+            kind in [:adventure, :omen, :split],
+            face = Card.get(name),
+            castable?(s, p, %{object | card: face}, :normal),
+            do: {kind, face}
+
+      costs ++ faces
+    else
+      []
+    end
+  end
+
+  @doc """
+  The ways `p` could cast `object` now as an effect has them cast it (608.2g) by `method`:
+  that, and if they pay for it (`:by_effect`), its alternative costs and its spell face.
+  """
+  def ways(s, p, object, method) do
+    others = if method == :by_effect, do: s |> other_ways(p, object) |> Keyword.keys(), else: []
+    if castable?(s, p, object, method), do: [method | others], else: others
+  end
+
   defp may_cast_now?(_s, :on_adventure, _turn), do: true
 
   defp may_cast_now?(s, method, until) when method in [:may_play, :may_cast],
@@ -2011,7 +2056,7 @@ defmodule Doppelgang.Casting do
     spell = %{spell | controller: p, then_exile: then_exile?}
 
     s =
-      if method in [:may_play, :may_cast], do: State.permission_used(s, object), else: s
+      if object.may_cast, do: State.permission_used(s, object), else: s
 
     # 715.3b: an Adventure (or an Omen) on the stack has only its spell face's
     # characteristics.

@@ -393,6 +393,16 @@ defmodule Doppelgang.Resolution do
     }
   end
 
+  # Of the ways to cast a card an effect has them cast (`Casting.ways/4`).
+  def decision(%State{pending: {:resolving, _id, {:choose_way, p, id, ways}, _}}) do
+    %Decision{
+      player: p,
+      kind: :choose_to_cast,
+      options: for({_, way, _} <- ways, do: {:cast_with, id, way}),
+      context: %{cards: [id]}
+    }
+  end
+
   def decision(%State{pending: {:resolving, _id, {:choose_exiled, p, ids, _}, _}}) do
     %Decision{
       player: p,
@@ -1075,6 +1085,15 @@ defmodule Doppelgang.Resolution do
       {:choice, choice} -> %{s | pending: {:resolving, id, choice, rest}}
       s -> run(s, spell, rest)
     end
+  end
+
+  def apply(
+        %State{pending: {:resolving, id, {:choose_way, _, _, ways}, rest}} = s,
+        {:cast_with, card, way}
+      ) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    chosen = List.keyfind(ways, way, 1)
+    run(%{s | pending: nil}, spell, [{:cast_card, {:card, card}, chosen} | rest])
   end
 
   def apply(
@@ -2265,18 +2284,32 @@ defmodule Doppelgang.Resolution do
   # instructions is followed once it has been (`resume/1`); it's on the stack above what is
   # resolving. (As the last instruction, what resolves leaves the stack first, which comes to
   # the same.)
-  defp run(s, spell, [{:cast_card, which, pay} = cast | [_ | _] = rest]) do
-    target = if is_integer(which), do: Enum.at(spell.targets, which)
+  defp run(s, spell, [{:cast_card, {:from_graveyard, _}, _} = cast | rest]),
+    do: do_next(s, spell, cast, rest)
 
-    if castable_card(s, spell, which, pay, target) == nil do
-      run(s, spell, rest)
-    else
-      s = effect(%{s | moment: s.moment + 1, resume: {spell.id, rest}}, cast, spell)
-      if s.resume != nil and s.pending == nil, do: resume(s), else: s
+  defp run(s, spell, [{:cast_card, which, pay} | rest]) do
+    target = if is_integer(which), do: Enum.at(spell.targets, which)
+    card = castable_card(s, spell, which, pay, target)
+
+    case card && ways(s, spell, card, pay) do
+      nil ->
+        run(s, spell, rest)
+
+      [way] ->
+        s = if rest == [], do: s, else: %{s | resume: {spell.id, rest}}
+        s = effect(%{s | moment: s.moment + 1}, {:cast_card, {:card, card.id}, way}, spell)
+        if s.resume != nil and s.pending == nil, do: resume(s), else: s
+
+      # 118.9: its caster chooses which cost to cast it for.
+      ways ->
+        choice = {:choose_way, spell.controller, card.id, ways}
+        %{s | pending: {:resolving, spell.id, choice, rest}, priority: nil}
     end
   end
 
-  defp run(s, spell, [effect | rest]) do
+  defp run(s, spell, [effect | rest]), do: do_next(s, spell, effect, rest)
+
+  defp do_next(s, spell, effect, rest) do
     # Each instruction happens at its own moment (`Doppelgang.State`).
     s = %{s | moment: s.moment + 1}
 
@@ -2435,11 +2468,13 @@ defmodule Doppelgang.Resolution do
 
   # How the card is cast: `:free` without paying its mana cost, `:madness` for its madness
   # cost (702.35a), otherwise for its mana cost.
+  defp cast_method({:way, method, _pay}), do: method
   defp cast_method({:then_exile, _types, pay}), do: cast_method(pay)
   defp cast_method(pay) when pay in [:free, :madness, :suspended, :miracle], do: pay
   defp cast_method(:free_transformed), do: :free
   defp cast_method(_pay), do: :by_effect
 
+  defp pay_as({:way, _method, pay}), do: pay_as(pay)
   defp pay_as({:then_exile, _types, pay}), do: pay
   defp pay_as(pay), do: pay
 
@@ -2495,11 +2530,19 @@ defmodule Doppelgang.Resolution do
          card = Enum.find(Map.fetch!(State.player(s, owner), zone), &(&1.id == id)),
          false <- Card.land?(card.card),
          card = %{card | pay: if(pay_as(pay) == :any_type, do: :any_type, else: :mana_cost)},
-         true <- Casting.castable?(s, spell.controller, card, cast_method(pay)) do
+         [_ | _] <- ways(s, spell, card, pay) do
       card
     else
       _ -> nil
     end
+  end
+
+  # Those already chosen between, or as `Casting.ways/4`.
+  defp ways(_s, _spell, _card, {:way, _method, _pay} = way), do: [way]
+
+  defp ways(s, spell, card, pay) do
+    for method <- Casting.ways(s, spell.controller, card, cast_method(pay)),
+        do: {:way, method, pay}
   end
 
   defp chosen_cards(s, spell, p, requirement) do
@@ -3362,16 +3405,11 @@ defmodule Doppelgang.Resolution do
         apply_effect(s, effect, spell, nil)
 
       # The token this ability just created ("create a token that's a copy of ... It gains
-      # haste"), if it's still on the battlefield.
+      # haste"), if it's still on the battlefield; each of them if a replacement effect made
+      # it several.
       :token ->
-        case Enum.find(events_of(s, spell), &match?({:create_token, _, _, _}, &1)) do
-          {:create_token, _, _, id} ->
-            if State.permanent(s, id),
-              do: apply_effect(s, effect, spell, {:permanent, id}),
-              else: s
-
-          nil ->
-            s
+        for id <- just_created(s, spell), State.permanent(s, id), reduce: s do
+          s -> apply_effect(s, effect, spell, {:permanent, id})
         end
 
       # The permanent this effect just put onto the battlefield ("return target creature card
@@ -6326,11 +6364,14 @@ defmodule Doppelgang.Resolution do
         s = %{s | pending: nil, priority: spell.controller}
 
         # How it's paid for, where that isn't as its method says, and what becomes of it.
+        method = cast_method(pay)
+        pay = with {:way, _method, pay} <- pay, do: pay
+
         pays_so? =
           pay in [:any_type, :free_transformed] or match?({:then_exile, _, _}, pay)
 
         s = if pays_so?, do: State.update_card(s, card.id, &%{&1 | pay: pay}), else: s
-        Casting.cast_by_effect(s, spell.controller, card.id, cast_method(pay))
+        Casting.cast_by_effect(s, spell.controller, card.id, method)
     end
   end
 
@@ -6623,6 +6664,23 @@ defmodule Doppelgang.Resolution do
       {:repeat, id} -> id != spell.id
       _ -> true
     end)
+  end
+
+  # The tokens its last instruction to create any created, all at once.
+  defp just_created(s, spell) do
+    s
+    |> events_of(spell)
+    |> Enum.drop_while(&(not match?({:create_token, _, _, _}, &1)))
+    |> case do
+      [] ->
+        []
+
+      [{_, p, name, _} | _] = events ->
+        events
+        |> Enum.take_while(&match?({:create_token, ^p, ^name, _}, &1))
+        |> Enum.map(&elem(&1, 3))
+        |> Enum.reverse()
+    end
   end
 
   # The permanent it put onto the battlefield last, if it's still there.

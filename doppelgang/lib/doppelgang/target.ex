@@ -627,8 +627,10 @@ defmodule Doppelgang.Target do
 
   def legal?(game, _object, _requirement, {:spell, id}), do: Enum.any?(game.stack, &(&1.id == id))
 
-  def legal?(game, _object, _requirement, {:card, id}),
-    do: Enum.any?(game.order, fn p -> Enum.any?(game.players[p].graveyard, &(&1.id == id)) end)
+  # 608.2b: a card is still there and still what the requirement says ("mana value X or less,
+  # where X is this creature's power").
+  def legal?(game, object, requirement, {:card, _} = target),
+    do: target in candidates(game, alone(requirement), object.controller, object.id, object.card)
 
   def legal?(game, object, requirement, {:permanent, id}) do
     case Enum.find(game.battlefield, &(&1.id == id)) do
@@ -640,6 +642,12 @@ defmodule Doppelgang.Target do
           not protected?(game, permanent, object.card, object.controller, object.ability == nil)
     end
   end
+
+  # What a target must be by itself, whatever the other targets are.
+  defp alone({:up_to, requirement}), do: alone(requirement)
+  defp alone({:other, requirement}), do: alone(requirement)
+  defp alone({:related, _relation, _i, requirement}), do: alone(requirement)
+  defp alone(requirement), do: requirement
 
   @doc """
   702.11b: a player with hexproof can't be targeted by their opponents' spells or abilities;
@@ -670,6 +678,7 @@ defmodule Doppelgang.Target do
   card, or for an ability, the requirements it was put on the stack with.
   """
   def requirement(%{ability: %{targets: [{:divided, r, _}]}}, _index), do: r
+  def requirement(%{ability: %{targets: [{:any_number_of, r}]}}, _index), do: r
   def requirement(%{ability: %{targets: targets}}, index), do: Enum.at(targets, index)
 
   # 702.33d: the targets of a kicked spell, if they're not the printed ones.

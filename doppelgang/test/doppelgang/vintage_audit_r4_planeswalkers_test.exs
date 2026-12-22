@@ -16,7 +16,10 @@ defmodule Doppelgang.VintageAuditR4PlaneswalkersTest do
   defp permanent(id), do: {:target, {:permanent, id}}
   defp types(s, id), do: Characteristics.types(s, State.permanent(s, id))
   defp both_pass(s), do: s |> act!(:pass) |> act!(:pass)
-  defp buried(s, p, id), do: s |> State.move(p, :battlefield, id, :graveyard) |> elem(1)
+
+  defp buried(s, _p, id),
+    do: s |> State.leave_battlefield(State.permanent(s, id), :graveyard) |> elem(1)
+
   defp yes(d), do: if(:yes in d.options, do: :yes, else: hd(d.options))
 
   describe "The Wandering Emperor" do
