@@ -91,7 +91,8 @@ defmodule Doppelgang.Activation do
       Enum.all?(
         ability.targets,
         &(Target.optional?(&1) or Casting.candidates(s, &1, p, {:source, o.id}, o.card) != [])
-      )
+      ) and
+      Target.relatable?(s, ability.targets, p, {:source, o.id}, o.card)
   end
 
   # A permanent of the player's gives a card ability to activate its equip abilities when

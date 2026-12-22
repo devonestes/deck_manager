@@ -538,12 +538,36 @@ defmodule Doppelgang.Agents.Rules do
     {:search, land.id}
   end
 
-  # Enters as a copy of the most valuable creature it can.
+  # Enters as a copy of the most valuable permanent (or card in a graveyard) it can.
   defp decide(view, %Decision{kind: :enter_as_copy, options: options}, _config) do
+    seen = view.battlefield ++ Enum.flat_map(view.players, fn {_, p} -> p.graveyard end)
+
     case for({:copy, id} <- options, do: id) do
       [] -> :no_copy
-      ids -> {:copy, Enum.max_by(ids, &Fight.value(view, object(view.battlefield, &1)))}
+      ids -> {:copy, Enum.max_by(ids, &Fight.value(view, object(seen, &1)))}
     end
+  end
+
+  # 303.4f: an Aura that entered without being cast: on the most valuable permanent of theirs
+  # if it's removal, else of its own.
+  defp decide(view, %Decision{kind: :choose_host, options: options, context: context}, _config) do
+    aura = object(view.battlefield, context.permanent)
+    wanted? = fn o -> Card.role(aura.card) == :removal == (o.controller != view.player) end
+
+    hosts =
+      for {:host, {:permanent, id}} = host <- options,
+          o = object(view.battlefield, id),
+          do: {wanted?.(o), Fight.value(view, o), host}
+
+    if hosts == [],
+      do: hd(options),
+      else: hosts |> Enum.max_by(fn {wanted?, value, _} -> {wanted?, value} end) |> elem(2)
+  end
+
+  # A basic land type: the one whose colour the hand needs most.
+  defp decide(view, %Decision{kind: :land_type, options: options}, _config) do
+    deficit = colour_deficit(view)
+    Enum.max_by(options, fn {_, t} -> Map.get(deficit, Card.land_type_colour(t), 0) end)
   end
 
   # Kicked whenever it can pay for it, except burn whose plain damage does the job.

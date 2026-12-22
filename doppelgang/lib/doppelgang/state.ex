@@ -878,13 +878,14 @@ defmodule Doppelgang.State do
       if to == :graveyard and Map.get(object.counters, :finality, 0) > 0, do: :exile, else: to
 
     to = if object.unearthed, do: :exile, else: redirected_zone(object.card, to)
-    {to, _counters} = instead_of_graveyard(s, object.owner, object, to)
+    {to, put_with} = instead_of_graveyard(s, object.owner, object, to)
     attached = for a <- s.battlefield, a.attached_to == object.id, do: a
     attacking? = object.id in s.attackers
     # 608.2h: its power and toughness as it last existed, with every effect applied (and
     # itself still on the battlefield, for devotion).
     power_toughness = if creature?, do: Characteristics.power_toughness(s, object)
     {moved, s} = move(s, object.owner, :battlefield, object.id, to, position)
+    s = if put_with == %{}, do: s, else: update_card(s, moved.id, &%{&1 | counters: put_with})
 
     known = %{
       object: object,
@@ -950,7 +951,7 @@ defmodule Doppelgang.State do
   """
   def return_exiled(%__MODULE__{exiled_by: exiled_by} = s, source, until?, to \\ :battlefield) do
     case exiled_by do
-      %{^source => %{cards: cards, until: until}} when until or not until? ->
+      %{^source => %{cards: cards, until: until}} when until != false or not until? ->
         s = %{s | exiled_by: Map.delete(exiled_by, source)}
 
         Enum.reduce(cards, s, fn {owner, id}, s ->

@@ -57,5 +57,8 @@ defmodule Doppelgang.VintageW3Case do
 
   @doc "The turn's end step, with its triggered abilities resolved."
   def end_step(s, choose \\ &hd(&1.options)),
-    do: s |> pass_until(&(&1.step == :end and &1.priority != nil)) |> settle(choose)
+    do:
+      s
+      |> pass_until(&(&1.step == :end and (&1.priority != nil or &1.pending != nil)))
+      |> settle(choose)
 end

@@ -96,9 +96,12 @@ defmodule Doppelgang.VintageW3ReanimationTest do
   end
 
   test "Stoneforge Mystic finds an Equipment, and puts one onto the battlefield" do
-    {s, first, _} = start([["Umezawa's Jitte" | List.duplicate("Plains", 59)], List.duplicate("Plains", 60)])
+    {s, first, _} =
+      start([["Umezawa's Jitte" | List.duplicate("Plains", 59)], List.duplicate("Plains", 60)])
+
     {_, s} = in_zone(s, first, :library, "Umezawa's Jitte")
     {mystic, s} = give(s, first, "Stoneforge Mystic")
+    {other, s} = put(s, first, "Stoneforge Mystic")
     s = s |> lands(first, "Plains", 4) |> main() |> cast(mystic)
 
     find = fn d ->
@@ -111,8 +114,7 @@ defmodule Doppelgang.VintageW3ReanimationTest do
 
     s = settle(s, find)
     assert "Umezawa's Jitte" in names(s, first, :hand)
-    [%{id: id}] = mine(s, first, "Stoneforge Mystic")
-    s = s |> pass_until(at(3, :main1)) |> activate(id, 0) |> settle(&yes/1)
+    s = s |> activate(other, 0) |> settle(&yes/1)
     assert [_] = mine(s, first, "Umezawa's Jitte")
   end
 
@@ -195,7 +197,10 @@ defmodule Doppelgang.VintageW3ReanimationTest do
       s = s |> main() |> act!({:activate, welder, 0})
       # The first player's graveyard has no artifact card.
       refute {:target, {:permanent, ring}} in options(s)
-      s = s |> act!({:target, {:permanent, mox}}) |> act!({:target, {:card, colossus}}) |> settle()
+
+      s =
+        s |> act!({:target, {:permanent, mox}}) |> act!({:target, {:card, colossus}}) |> settle()
+
       assert [%{controller: ^second}] = mine(s, second, "Wurmcoil Engine")
       assert graveyard(s, second) == ["Mox Pearl"]
     end
@@ -241,15 +246,12 @@ defmodule Doppelgang.VintageW3ReanimationTest do
     test "not as the second card drawn" do
       {s, _, second} = start()
       {_, s} = in_zone(s, second, :library, "Metamorphosis Fanatic")
-      s = %{s | events: s.events}
+      {_, s} = in_zone(s, second, :library, "Island")
       s = lands(s, second, "Swamp", 2)
       s = pass_until(s, &(&1.turn == 2 and &1.step == :upkeep and &1.priority != nil))
-      s = State.draw(%{s | players: s.players}, second)
-      # That was the first; put it back on top, for the draw step's draw to be the second.
-      [card | _] = State.hand(s, second)
-      {_, s} = State.move(s, second, :hand, card.id, :library)
-      s = pass_until(s, &(&1.step == :main1 or &1.stack != []))
-      assert s.step == :main1 or hd(s.stack).card.name != "Metamorphosis Fanatic"
+      s = s |> State.draw(second) |> pass_until(&(&1.step == :main1 or &1.stack != []))
+      assert s.step == :main1
+      assert "Metamorphosis Fanatic" in names(s, second, :hand)
     end
   end
 
@@ -353,7 +355,7 @@ defmodule Doppelgang.VintageW3ReanimationTest do
       {aura, s} = give(s, first, name)
       s = s |> lands(first, "Swamp", 4) |> main()
       s = act!(s, {:cast, aura})
-      s = if s.pending, do: act!(s, {:target, {:card, angel}}), else: s
+      s = if decision(s).kind == :target, do: act!(s, {:target, {:card, angel}}), else: s
       s = s |> pay() |> settle(answers(%{target: {:target, {:card, angel}}}))
       {s, first, second}
     end
@@ -377,11 +379,12 @@ defmodule Doppelgang.VintageW3ReanimationTest do
 
     test "it falls off a creature with protection from black, which is sacrificed" do
       {s, first, _} = start()
-      {knight, s} = in_zone(s, first, :graveyard, "White Knight")
+      card = %{Doppelgang.Card.get("Grizzly Bears") | keywords: [protection: {:colour, :B}]}
+      {knight, s} = in_zone(s, first, :graveyard, "Grizzly Bears", card: card)
       {aura, s} = give(s, first, "Animate Dead")
       s = s |> lands(first, "Swamp", 2) |> main() |> cast(aura, [{:card, knight}]) |> settle()
-      assert mine(s, first, "White Knight") == []
-      assert Enum.sort(graveyard(s, first)) == ["Animate Dead", "White Knight"]
+      assert mine(s, first, "Grizzly Bears") == []
+      assert Enum.sort(graveyard(s, first)) == ["Animate Dead", "Grizzly Bears"]
     end
 
     test "with its card gone from the graveyard it goes there itself" do

@@ -409,6 +409,10 @@ defmodule Doppelgang.Oracle do
       if stars != [] and elem(Map.get(card, :cda, {[], nil}), 0) != stars,
         do: throw({:unsupported, "*"})
 
+      if :planeswalker in card.types and card.mana_cost != [] and
+           not Map.has_key?(card, :loyalty),
+         do: throw({:unsupported, "a planeswalker with no loyalty"})
+
       # 306.5b: a planeswalker enters with its printed loyalty in loyalty counters.
       card =
         case card do

@@ -108,6 +108,20 @@ defmodule Doppelgang.VintageW3CopiesTest do
       assert State.permanent(s, ring).card.name == "Sol Ring"
     end
 
+    test "needs two targets: with one artifact and nothing else the ability can't be activated" do
+      {s, first, _} = start()
+      {saheeli, s} = put(s, first, "Saheeli, Sublime Artificer", counters: %{loyalty: 5})
+      {ring, s} = put(s, first, "Sol Ring")
+      s = main(s)
+      refute {:activate, saheeli, 0} in options(s)
+      # A creature that's no artifact can only be the second.
+      {bear, s} = put(s, first, "Grizzly Bears")
+      s = act!(s, {:activate, saheeli, 0})
+      assert options(s) == [target: {:permanent, ring}]
+      s = act!(s, {:target, {:permanent, ring}})
+      assert options(s) == [target: {:permanent, bear}]
+    end
+
     test "a permanent copy is one again when the shorter copy ends" do
       {s, first, _} = start()
       {saheeli, s} = put(s, first, "Saheeli, Sublime Artificer", counters: %{loyalty: 5})
