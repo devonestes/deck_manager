@@ -2211,6 +2211,16 @@ defmodule Doppelgang.Resolution do
     Turn.end_the_turn(s)
   end
 
+  # "~ deals 4 damage to any target and 3 damage to each of up to two other targets": the
+  # `n` damage effects that follow are one instruction, dealt all at once (120.3), so its
+  # source's lifelink sees the total (702.15b).
+  defp run(s, spell, [{:at_once, n} | rest]) do
+    s = %{s | moment: s.moment + 1}
+    {instruction, rest} = Enum.split(rest, n)
+    dealt = Enum.flat_map(instruction, &dealt(s, spell, amounts(s, spell, &1)))
+    run(Damage.deal_all(s, dealt, :damage), spell, rest)
+  end
+
   # 706.2: roll a die; the result is the instruction's X ("where X is the result").
   defp run(s, spell, [{:roll, sides} | rest]) do
     {result, rng} = :rand.uniform_s(sides, s.rng)
@@ -2321,6 +2331,23 @@ defmodule Doppelgang.Resolution do
       s -> run(s, spell, if(won?(s), do: [], else: rest))
     end
   end
+
+  # What a damage effect would deal, to each it's dealt to (608.2b: not an illegal target).
+  defp dealt(s, spell, {:damage, n, i}) when is_integer(i) do
+    target = Enum.at(spell.targets, i)
+    if target != nil and legal_target?(s, spell, i, target), do: [{spell, target, n}], else: []
+  end
+
+  defp dealt(s, spell, {:damage, n, :each_opponent}),
+    do: for(p <- s.order, p != spell.controller, do: {spell, {:player, p}, n})
+
+  defp dealt(s, spell, {:damage, n, who}) do
+    p = who(s, spell, who)
+    if p, do: [{spell, {:player, p}, n}], else: []
+  end
+
+  defp dealt(s, spell, {:each, requirement, [{:damage, n, :each}]}),
+    do: for(o <- each_object(s, with_targets(requirement, spell, s), spell), do: {spell, o, n})
 
   # Casting a card while an effect resolves (608.2g): a target card, the card just exiled, or a
   # given one; `:free` without paying its mana cost (`:free_transformed` as its other face),
@@ -2726,7 +2753,7 @@ defmodule Doppelgang.Resolution do
   # A delayed triggered ability's amounts are worked out when it resolves, but for those
   # said of what made it ("that spell's mana value").
   defp amounts(s, spell, {:delayed, trigger, what}),
-    do: {:delayed, as_made(s, spell, trigger), what}
+    do: {:delayed, s |> as_made(spell, trigger) |> card_now(s, spell), what}
 
   # "All creatures with mana value X or less".
   defp amounts(_s, spell, {kind, :x})
@@ -2755,6 +2782,33 @@ defmodule Doppelgang.Resolution do
   end
 
   defp amounts(_s, _spell, term), do: term
+
+  # "When this dies, return it to the battlefield with one fewer counter on it at the beginning
+  # of the next end step": which card that is, and what it had, is known as it dies, and what
+  # was on the battlefield is forgotten by a later turn.
+  defp card_now(%{when: {:beginning, _, _}, effects: effects} = trigger, s, spell) do
+    effects =
+      Enum.map(effects, fn
+        {:return_card, which, opts} when which in [:source_card, :subject_card] ->
+          id = if which == :source_card, do: spell.ability.source, else: spell.ability.subject
+
+          case s.last_known do
+            %{^id => %{id: card, zone: zone}} ->
+              opts = %{opts | counters: returned_counters(s, card, opts.counters)}
+              {:return_card, {:card, card, zone}, opts}
+
+            _ ->
+              {:return_card, which, opts}
+          end
+
+        effect ->
+          effect
+      end)
+
+    %{trigger | effects: effects}
+  end
+
+  defp card_now(trigger, _s, _spell), do: trigger
 
   defp as_made(s, spell, {:amount, {:now, _} = amount}), do: amount(s, spell, amount)
 
@@ -3582,6 +3636,13 @@ defmodule Doppelgang.Resolution do
           _ -> s
         end
 
+      # A given card, if it's still where it was (400.7).
+      {:card, id, zone} ->
+        case State.locate(s, id) do
+          {owner, ^zone} -> apply_effect(s, effect, spell, {:card, owner, id})
+          _ -> s
+        end
+
       # The card a leaves-the-battlefield ability's source (or the creature its source
       # enchanted) became in its owner's graveyard, if it's still there (400.7).
       which when which in [:source_card, :subject_card] ->
@@ -3658,16 +3719,20 @@ defmodule Doppelgang.Resolution do
 
         Damage.deal_all(s, dealt, :damage)
 
+      {:each_from, i} when elem(effect, 0) == :damage ->
+        dealt =
+          for {target, k} <- spell.targets |> Enum.with_index() |> Enum.drop(i),
+              target != nil and legal_target?(s, spell, k, target),
+              do: {spell, target, elem(effect, 1)}
+
+        Damage.deal_all(s, dealt, :damage)
+
       {:each_from, i} ->
         spell.targets
         |> Enum.with_index()
         |> Enum.drop(i)
         |> Enum.reduce(s, fn {target, k}, s ->
-          effect =
-            case effect do
-              {:damage, :divided, _} -> {:damage, Enum.at(spell.division, k), k}
-              _ -> each_target(effect, i, k)
-            end
+          effect = each_target(effect, i, k)
 
           # An "up to" target left unchosen is nil.
           if target != nil and legal_target?(s, spell, k, target),
@@ -4121,11 +4186,14 @@ defmodule Doppelgang.Resolution do
     |> State.event({:prevent_from, spell.controller, quality})
   end
 
-  defp apply_effect(s, {:return_card, _, opts}, _spell, {:card, owner, id}) do
+  # 110.2a: under the control of the player told to return it, unless it says "under its owner's
+  # control".
+  defp apply_effect(s, {:return_card, _, opts}, spell, {:card, owner, id}) do
     types = Map.get(opts, :set_types)
+    controller = if opts[:control] == :you, do: spell.controller, else: owner
 
     {o, s} =
-      returned_to_battlefield(s, owner, id,
+      returned_to_battlefield(s, controller, id,
         tapped: opts.tapped,
         counters: returned_counters(s, id, opts.counters),
         with: &if(types, do: %{&1 | card: Card.retyped(&1.card, types)}, else: &1)
@@ -5638,7 +5706,7 @@ defmodule Doppelgang.Resolution do
   # the delayed triggered ability once (603.7b), for the first of the two events.
   defp apply_effect(s, {:earthbend, n, _}, spell, {:permanent, id}) do
     land = State.permanent(s, id)
-    return = [{:return_card, :subject_card, %{tapped: true, counters: %{}}}]
+    return = [{:return_card, :subject_card, %{tapped: true, counters: %{}, control: :you}}]
 
     whens =
       for event <- [:dies, :exiled],
@@ -7201,10 +7269,10 @@ defmodule Doppelgang.Resolution do
   end
 
   defp returned_count(s, id, kind, {:fewer, n}) do
-    case get_in(s.last_known, [id, :object]) do
-      nil -> 0
-      object -> Map.get(object.counters, kind, 0) - n
-    end
+    Enum.find_value(s.last_known, 0, fn
+      {_, %{id: ^id, object: object}} -> Map.get(object.counters, kind, 0) - n
+      _ -> nil
+    end)
   end
 
   defp returned_count(_s, _id, _kind, n), do: n

@@ -8626,21 +8626,22 @@ defmodule Doppelgang.Oracle do
       match =
           ctx.it in [:source_card, :subject_card] &&
             Regex.run(
-              ~r/^return (?:it|that card) to the battlefield( tapped)?(?: under its owner's control)?(?: with (an?|one fewer|#{@number_word}) (\S+) counters? on it)?$/,
+              ~r/^return (?:it|that card) to the battlefield( tapped)?( under its owner's control)?(?: with (an?|one fewer|#{@number_word}) (\S+) counters? on it)?$/,
               text
             ) ->
-        [_ | rest] = match
+        [_, tapped, owners | rest] = match ++ List.duplicate("", max(3 - length(match), 0))
 
         # 122.6: "one fewer revival counter": one less than it had as it last existed.
         counters =
           case rest do
-            [_, "one fewer", kind] -> %{counter_kind(kind) => {:fewer, 1}}
-            [_, n, kind] -> %{counter_kind(kind) => if(n in ["a", "an"], do: 1, else: number(n))}
+            ["one fewer", kind] -> %{counter_kind(kind) => {:fewer, 1}}
+            [n, kind] -> %{counter_kind(kind) => if(n in ["a", "an"], do: 1, else: number(n))}
             _ -> %{}
           end
 
-        tapped = match?([" tapped" | _], rest)
-        emit(ctx, {:return_card, ctx.it, %{tapped: tapped, counters: counters}})
+        opts = %{tapped: tapped != "", counters: counters}
+        opts = if owners == "", do: Map.put(opts, :control, :you), else: opts
+        emit(ctx, {:return_card, ctx.it, opts})
 
       # Prevention (615): "Prevent all combat damage that would be dealt to and dealt by ~
       # this turn."
@@ -10390,15 +10391,31 @@ defmodule Doppelgang.Oracle do
 
   defp who(_subject, _ctx, _text), do: :error
 
-  # "~ deals 1 damage to any target and 1 damage to you": each, in order.
+  # "~ deals 1 damage to any target and 1 damage to you", "3 damage to each of up to two
+  # target creatures": one instruction, so all of it at once (120.3, `{:at_once, n}`).
   defp damage_each_of(damage, text, ctx) do
-    Enum.reduce_while(damage, ctx, fn {amount, recipient}, ctx ->
-      case dealt_damage(amount, recipient, text, ctx) do
-        nil -> {:halt, nil}
-        ctx -> {:cont, ctx}
-      end
-    end)
+    dealt =
+      Enum.reduce_while(damage, ctx, fn {amount, recipient}, ctx ->
+        case dealt_damage(amount, recipient, text, ctx) do
+          nil -> {:halt, nil}
+          ctx -> {:cont, ctx}
+        end
+      end)
+
+    with %{effects: effects} <- dealt,
+         {before, [_, _ | _] = instruction} <- Enum.split(effects, length(ctx.effects)),
+         true <- Enum.all?(instruction, &at_once?/1) do
+      %{dealt | effects: before ++ [{:at_once, length(instruction)} | instruction]}
+    else
+      _ -> dealt
+    end
   end
+
+  defp at_once?({:damage, _, to}),
+    do: is_integer(to) or to in [:you, :each_opponent, :event_player]
+
+  defp at_once?({:each, _, [{:damage, _, :each}]}), do: true
+  defp at_once?(_), do: false
 
   defp dealt_damage(amount, recipient, text, ctx) do
     to =
