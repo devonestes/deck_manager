@@ -56,13 +56,12 @@ defmodule Doppelgang.Damage do
             _ -> nil
           end
 
-        phantom? = permanent != nil and Characteristics.has?(s, permanent, :phantom)
-
         cond do
           prevented?(s, source, target, permanent, kind) ->
             {State.event(s, {:prevented, source.card.name, target, amount}), done, phantoms}
 
-          phantom? and preventable?(s, source, kind) ->
+          permanent != nil and Characteristics.has?(s, permanent, :phantom) and
+              preventable?(s, source, kind) ->
             s = State.event(s, {:prevented, source.card.name, target, amount})
             {s, done, [permanent.id | phantoms]}
 
@@ -83,9 +82,12 @@ defmodule Doppelgang.Damage do
               |> excess_event(source, target, excess)
               |> to_player(source, target, amount, kind)
 
-            # 615.12: the rest of a prevention effect still happens when the damage can't be.
-            phantoms = if phantom?, do: [permanent.id | phantoms], else: phantoms
-            {s, [{source, amount} | done], phantoms}
+            # "If damage would be dealt to this creature, prevent that damage": it can't be,
+            # but the counter goes all the same (615.12).
+            phantom? = permanent != nil and Characteristics.has?(s, permanent, :phantom)
+
+            {s, [{source, amount} | done],
+             if(phantom?, do: [permanent.id | phantoms], else: phantoms)}
         end
       end)
 

@@ -13,7 +13,11 @@ defmodule Doppelgang.Oracle.QuantityTest do
              {:ok, {:times, 2, {:count, {:creature, [{:controller, :you}]}}}}
 
     assert Quantity.read("2 plus the number of creatures and/or Spacecraft you control") ==
-             {:ok, {:plus, 2, {:count, {:creature, [{:controller, :you}]}}}}
+             {:ok,
+              {:plus, 2,
+               {:count,
+                {:permanent,
+                 [{:or, [{:types, [:creature]}, {:subtype, :spacecraft}]}, {:controller, :you}]}}}}
   end
 
   test "the number of permanents" do
@@ -48,8 +52,11 @@ defmodule Doppelgang.Oracle.QuantityTest do
 
     assert Quantity.read("the number of opponents you attacked this turn") ==
              {:ok,
-              {:if, {:happened, [{:attacks, {:creature, [controller: :you]}, %{batch: true}}], 1},
-               1}}
+              {:if,
+               {:happened,
+                [
+                  {:attacks, {:creature, [controller: :you]}, %{batch: true, attacked: :opponent}}
+                ], 1}, 1}}
   end
 
   test "for each" do
