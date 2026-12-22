@@ -80,6 +80,7 @@ defmodule Doppelgang.State do
   be spent only on certain spells (`Doppelgang.Mana`) is only offered for one that fits.
   `hiding` is who may look at what the spell or ability resolving exiles face down (406.3): a
   list of players, or `:owner`; nil when it exiles face up (`face_down/3`).
+  `miracle` is `{player, card_id}`, a card with miracle just drawn that its player may reveal.
   `events` is newest first; `Doppelgang.events/1` gives them in order.
   `event_count` counts them, and `trigger_mark` is how many had been
   checked for triggered abilities; `triggered` holds the abilities that
@@ -129,6 +130,7 @@ defmodule Doppelgang.State do
             resume: nil,
             spending_on: nil,
             hiding: nil,
+            miracle: nil,
             loop_resolutions: 0,
             loop_log: nil,
             loop_offer: nil
@@ -640,10 +642,15 @@ defmodule Doppelgang.State do
     aura? = unattached_aura?(s, owner, from, id, opts)
 
     # 303.4g: an Aura that nothing here could be enchanted by stays where it is.
-    if aura? and enchantable(s, card_in(s, owner, from, id), p) == [],
-      do: {nil, s},
-      else: do_put_onto_battlefield(s, owner, from, id, p, aura?, opts)
+    # 400.4a: and so does an instant or sorcery card (a double-faced one enters front face up).
+    if (aura? and enchantable(s, card_in(s, owner, from, id), p) == []) or
+         not Card.permanent?(opts[:face] || whole_card_in(s, owner, from, id)),
+       do: {nil, s},
+       else: do_put_onto_battlefield(s, owner, from, id, p, aura?, opts)
   end
+
+  defp whole_card_in(s, owner, zone, id),
+    do: s |> card_in(owner, zone, id) |> Copy.original() |> Card.whole()
 
   defp card_in(s, owner, zone, id),
     do: Enum.find(Map.fetch!(player(s, owner), zone), &(&1.id == id)).card
@@ -944,10 +951,12 @@ defmodule Doppelgang.State do
           |> event({:draw, p})
 
         # 702.94a: a card with miracle may be revealed if it's the first its player has drawn
-        # this turn, which triggers "you may cast it for its miracle cost".
-        if drawn.card.miracle != nil and Enum.count(this_turn(s), &(&1 == {:draw, p})) == 1,
-          do: event(s, {:miracle, p, drawn.card.name, drawn.id}),
-          else: s
+        # this turn (chosen at the next moment the game stops, `Doppelgang.Turn.give_priority/2`),
+        # which triggers "you may cast it for its miracle cost".
+        if s.turn > 0 and drawn.card.miracle != nil and
+             Enum.count(this_turn(s), &(&1 == {:draw, p})) == 1,
+           do: %{s | miracle: {p, drawn.id}},
+           else: s
     end
   end
 

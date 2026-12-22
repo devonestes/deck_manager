@@ -162,6 +162,15 @@ defmodule Doppelgang.Rules do
       context: %{permanent: id}
     }
 
+  # 702.94a.
+  def decision(%State{pending: {:reveal_miracle, p, id, _}}),
+    do: %Decision{
+      player: p,
+      kind: :reveal_miracle,
+      options: [:reveal, :decline],
+      context: %{card: id}
+    }
+
   # "You may discard a land card instead": which, or not at all.
   def decision(%State{pending: {:enters_for, p, id, _}} = s) do
     ids = Casting.cost_candidates(s, p, State.permanent(s, id).enters_for, nil)
@@ -500,6 +509,13 @@ defmodule Doppelgang.Rules do
     s
     |> State.update_permanent(id, &%{&1 | pay_life_or_tap: nil})
     |> Turn.give_priority(next)
+  end
+
+  def apply(%State{pending: {:reveal_miracle, p, id, next}} = s, choice) do
+    s = %{s | pending: nil}
+    card = Enum.find(State.hand(s, p), &(&1.id == id)).card
+    s = if choice == :reveal, do: State.event(s, {:miracle, p, card.name, id}), else: s
+    Turn.give_priority(s, next)
   end
 
   def apply(%State{pending: {:enters_for, p, id, next}} = s, action) do

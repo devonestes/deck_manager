@@ -100,6 +100,9 @@ defmodule DoppelgangWeb.Labels do
       :pay_life_or_tap ->
         "#{name(objects(state), ctx.permanent)} is entering: pay life, or it enters tapped"
 
+      :reveal_miracle ->
+        "You drew a card with miracle: reveal it?"
+
       :top_or_bottom ->
         "Put #{name(objects(state), ctx.permanent)} on the top or the bottom of your library?"
 
@@ -215,6 +218,12 @@ defmodule DoppelgangWeb.Labels do
 
       {:pay_life, life} ->
         {"Pay #{life} life (it enters untapped)", nil}
+
+      :reveal ->
+        {"Reveal it (you may cast it for its miracle cost)", d.context.card}
+
+      :decline when d.kind == :reveal_miracle ->
+        {"Don't reveal it", nil}
 
       :decline when d.kind == :pay_life_or_tap ->
         {"Don't pay (it enters tapped)", nil}

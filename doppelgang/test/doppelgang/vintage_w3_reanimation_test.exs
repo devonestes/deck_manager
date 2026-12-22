@@ -235,8 +235,12 @@ defmodule Doppelgang.VintageW3ReanimationTest do
       {s, first, second} = start()
       {_, s} = in_zone(s, second, :library, "Metamorphosis Fanatic")
       s = lands(s, second, "Swamp", 2)
-      s = pass_until(s, &(&1.turn == 2 and (&1.stack != [] or &1.step == :main1)))
+      s = pass_until(s, &(&1.turn == 2 and (&1.pending != nil or &1.step == :main1)))
       assert s.step == :draw
+      # Its owner may keep to themselves that they drew it.
+      assert Enum.all?(s.events, &("Metamorphosis Fanatic" not in Tuple.to_list(&1)))
+      assert act!(s, :decline).stack == []
+      s = act!(s, :reveal)
       s = s |> act!(:pass) |> act!(:pass)
       s = s |> act!(:yes) |> pay() |> settle()
       assert [_] = mine(s, second, "Metamorphosis Fanatic")

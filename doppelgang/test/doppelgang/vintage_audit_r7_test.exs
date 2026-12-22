@@ -64,6 +64,22 @@ defmodule Doppelgang.VintageAuditR7Test do
     assert State.permanent(s, ouroboroid).counters == %{}
   end
 
+  test "400.4a: a double-faced card whose front is a spell doesn't come back as a permanent" do
+    {s, first, _} = start()
+    s = main(s)
+    {springs, s} = in_zone(s, first, :graveyard, "Sink into Stupor")
+    assert {nil, s} = State.put_onto_battlefield(s, first, :graveyard, springs, tapped: true)
+    assert names(s, first, :graveyard) == ["Sink into Stupor"]
+  end
+
+  test "702.94a: a card with miracle in an opening hand isn't the first drawn in a turn" do
+    deck = ["Metamorphosis Fanatic" | List.duplicate("Swamp", 59)]
+    {s, first, _} = start([deck, deck])
+    assert "Metamorphosis Fanatic" in names(s, first, :hand)
+    assert %{kind: :priority} = decision(s)
+    assert s.stack == []
+  end
+
   test "205.1a: what's no longer a creature neither attacks nor blocks nor counts as one" do
     {s, first, second} = start()
     {bear, s} = put(s, first, "Grizzly Bears")
