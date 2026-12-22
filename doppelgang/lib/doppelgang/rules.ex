@@ -235,8 +235,8 @@ defmodule Doppelgang.Rules do
       do:
         for(
           o <- State.player(s, p).graveyard,
-          Card.land?(o.card),
-          do: {:play_graveyard_land, o.id}
+          play = Casting.land_play(o, :play_graveyard_land),
+          do: play
         ),
       else: []
   end
@@ -250,8 +250,8 @@ defmodule Doppelgang.Rules do
   defp library_top_land(s, p, yours) do
     with true <- Enum.any?(yours, & &1.lands_from_library_top),
          [top | _] <- State.player(s, p).library,
-         true <- Card.land?(top.card) do
-      [{:play_library_land, top.id}]
+         play when play != nil <- Casting.land_play(top, :play_library_land) do
+      [play]
     else
       _ -> []
     end
@@ -562,13 +562,7 @@ defmodule Doppelgang.Rules do
              :play_graveyard_land,
              :play_library_land
            ] do
-    from =
-      %{
-        play_land: :hand,
-        play_land_back: :hand,
-        play_exiled_land: :exile,
-        play_library_land: :library
-      }[kind] || :graveyard
+    {owner, from} = State.locate(s, id)
 
     s =
       if from == :library,
@@ -578,13 +572,17 @@ defmodule Doppelgang.Rules do
     # 712.2: a modal double-faced card's land face up.
     face =
       if kind == :play_land_back,
-        do: Card.get(Enum.find(State.hand(s, p), &(&1.id == id)).card.modal_face)
+        do:
+          s
+          |> State.player(owner)
+          |> Map.fetch!(from)
+          |> Enum.find(&(&1.id == id))
+          |> then(&Card.get(&1.card.modal_face))
 
     # 108.3: a land in another player's exile played with a permission stays theirs.
     {owner, s} =
       case from do
         :exile ->
-          {owner, :exile} = State.locate(s, id)
           exiled = Enum.find(State.player(s, owner).exile, &(&1.id == id))
           {owner, State.permission_used(s, exiled)}
 

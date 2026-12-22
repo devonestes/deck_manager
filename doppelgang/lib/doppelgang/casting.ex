@@ -57,6 +57,9 @@ defmodule Doppelgang.Casting do
   }
 
   # 702.166a: "sacrifice an artifact, enchantment, or token".
+  # Faces a card may be cast as from the hand.
+  @faces [:adventure, :omen, :split]
+
   @bargain {:permanent, [{:types_or_token, [:artifact, :enchantment]}]}
 
   @doc """
@@ -209,7 +212,7 @@ defmodule Doppelgang.Casting do
     faces =
       for {object, as} <- Enum.map(State.hand(s, p), &{&1, nil}) ++ from_graveyard_as,
           {kind, name} <- [object.card.spell_face],
-          kind in [:adventure, :omen, :split],
+          kind in @faces,
           as in [nil, kind],
           face = Card.get(name),
           timely?(s, p, face),
@@ -255,8 +258,101 @@ defmodule Doppelgang.Casting do
       from_graveyard ++
       permitted ++
       from_top ++
-      from_exile ++ from_exile_permitted ++ faces ++ backs ++ aftermath ++ prepared
+      from_exile ++
+      from_exile_permitted ++
+      other_ways(s, p) ++ faces ++ backs ++ aftermath ++ prepared
   end
+
+  # A card a permission lets its player cast may be cast for an alternative cost (118.9) or
+  # with another of its faces (715.3a, 712.8a), as from the hand, if the spell that makes is
+  # one the permission is for: `{permission, way}`. Without paying its mana cost there are no
+  # alternative costs (118.9a).
+  defp other_ways(s, p) do
+    for {object, via} <- permitted_objects(s, p),
+        {card, way} <- ways(s, p, object, via),
+        shown = %{object | card: card},
+        permits_way?(s, p, shown, via),
+        timely?(s, p, card),
+        castable?(s, p, shown, {via, way}),
+        do: {:cast_with, object.id, {via, way}}
+  end
+
+  # The cards with other ways to be cast, and what lets `p` cast them where they are.
+  defp permitted_objects(s, p) do
+    graveyard =
+      for %{card: card} = object <- State.player(s, p).graveyard, other_way?(card) do
+        {object, :permitted}
+      end
+
+    top =
+      for [%{card: card} = object | _] <- [State.player(s, p).library], other_way?(card) do
+        {object, :library_top}
+      end
+
+    exile =
+      for q <- s.order,
+          %{card: card} = object <- State.player(s, q).exile,
+          other_way?(card),
+          via = exiled_way(s, p, object) do
+        {object, via}
+      end
+
+    graveyard ++ top ++ exile
+  end
+
+  defp other_way?(%{alternative_costs: [_ | _]}), do: true
+  defp other_way?(%{spell_face: {kind, _}}) when kind in @faces, do: true
+  defp other_way?(%{back_castable: back?}), do: back?
+
+  defp exiled_way(s, p, object) do
+    case object.may_cast do
+      {kind, until} when kind in [:may_play, :may_cast] ->
+        if (object.cast_by || object.owner) == p and State.open?(s, until), do: kind
+
+      _ ->
+        if exile_permission(s, p, object), do: :exile_permission
+    end
+  end
+
+  # The card as the spell would be, with each way.
+  defp ways(s, p, %{card: card} = object, via) do
+    alternative =
+      for %{kind: kind, condition: condition} <- card.alternative_costs,
+          kind != :sneak,
+          mana_cost_paid?(s, p, object, via),
+          condition?(s, p, condition),
+          do: {card, kind}
+
+    face =
+      case card.spell_face do
+        {kind, name} when kind in @faces -> [{Card.get(name), kind}]
+        _ -> []
+      end
+
+    back = if card.back_castable, do: [{Card.get(card.back), :back_face}], else: []
+    alternative ++ face ++ back
+  end
+
+  # Whether the permission is to cast it for its mana cost, which an alternative cost replaces.
+  defp mana_cost_paid?(s, p, object, :library_top), do: top_permission(s, p, object) == {[]}
+  defp mana_cost_paid?(_s, _p, _object, via) when via in [:permitted, :exile_permission], do: true
+
+  defp mana_cost_paid?(_s, _p, object, _via),
+    do: how_paid(object.pay) in [nil, :mana_cost, :any_type]
+
+  defp permits_way?(s, p, object, :permitted), do: permission(s, p, object) != nil
+  defp permits_way?(s, p, object, :library_top), do: top_permission(s, p, object) != nil
+  defp permits_way?(_s, _p, _object, _via), do: true
+
+  # What a way of casting a card costs: a face costs what the permission says.
+  defp cost_method({via, way}) when via != :escape_with and way in [:back_face | @faces], do: via
+  defp cost_method({via, way}) when via != :escape_with, do: way
+  defp cost_method(method), do: method
+
+  # The card a way of casting `card` makes it.
+  defp as_cast(%{spell_face: {way, name}}, {_via, way}), do: Card.get(name)
+  defp as_cast(%{back: name}, {_via, :back_face}), do: Card.get(name)
+  defp as_cast(card, _method), do: card
 
   # 715.4: a card on an adventure may be cast from exile whenever it could be otherwise.
   defp may_cast_now?(_s, :on_adventure, _turn), do: true
@@ -276,19 +372,30 @@ defmodule Doppelgang.Casting do
     permitted =
       for q <- s.order,
           object <- State.player(s, q).exile,
-          Card.land?(object.card),
+          play = land_play(object),
           exile_permission(s, p, object) != nil,
-          do: {:play_exiled_land, object.id}
+          do: play
 
     played =
       for q <- s.order,
           %{may_cast: {:may_play, until}} = object <- State.player(s, q).exile,
           (object.cast_by || object.owner) == p,
           State.open?(s, until),
-          Card.land?(object.card),
-          do: {:play_exiled_land, object.id}
+          play = land_play(object),
+          do: play
 
     Enum.uniq(played ++ permitted)
+  end
+
+  defp land_play(object), do: land_play(object, :play_exiled_land)
+
+  @doc "Playing the card as a land where it is: `{kind, id}` for its front face, or its back's."
+  def land_play(%{card: card, id: id}, kind) do
+    cond do
+      Card.land?(card) -> {kind, id}
+      card.modal_face != nil -> {:play_land_back, id}
+      true -> nil
+    end
   end
 
   # What a permanent of `p`'s lets them play from exile this turn ("during your turn, you may
@@ -524,6 +631,9 @@ defmodule Doppelgang.Casting do
   # With an escape another permanent gives it, whose costs are that permanent's to say.
   def castable?(s, p, object, :granted_escape),
     do: castable?(s, p, object, {:escape_with, granted_escape(s, p, object)})
+
+  def castable?(s, p, object, {via, _way} = method) when via != :escape_with,
+    do: castable?(s, p, %{object | card: as_cast(object.card, method)}, cost_method(method))
 
   def castable?(s, p, %{card: card} = object, method) do
     card = Card.cast_as(card, method)
@@ -1930,9 +2040,11 @@ defmodule Doppelgang.Casting do
     |> State.event({:cast, p, copy.card.name, copy.id})
   end
 
-  defp start(s, p, id, :permitted) do
+  defp start(s, p, id, method)
+       when method == :permitted or (is_tuple(method) and elem(method, 0) == :permitted) do
     {owner, :graveyard} = State.locate(s, id)
     object = Enum.find(State.player(s, owner).graveyard, &(&1.id == id))
+    object = %{object | card: as_cast(object.card, method)}
 
     case permission(s, p, object) do
       {:effect, i} ->
@@ -1945,7 +2057,7 @@ defmodule Doppelgang.Casting do
 
         s
         |> State.update_card(id, &%{&1 | pay: Map.get(effect, :pay, :mana_cost)})
-        |> start_cast(p, id, :permitted)
+        |> start_cast(p, id, method)
 
       {:permanent, used, key} ->
         permission = State.permanent(s, used).card.graveyard_casting
@@ -1954,7 +2066,7 @@ defmodule Doppelgang.Casting do
         s =
           s
           |> use_permission(used, key)
-          |> start_cast(p, id, :permitted)
+          |> start_cast(p, id, method)
 
         s = State.update_spell(s, hd(s.stack).id, &%{&1 | most_mana_value: permission.max})
 
@@ -1970,14 +2082,16 @@ defmodule Doppelgang.Casting do
   end
 
   # Mana of any type may be spent on a card cast by a permission that says so.
-  defp start(s, p, id, :exile_permission) do
+  defp start(s, p, id, method)
+       when method == :exile_permission or
+              (is_tuple(method) and elem(method, 0) == :exile_permission) do
     {owner, :exile} = State.locate(s, id)
     object = Enum.find(State.player(s, owner).exile, &(&1.id == id))
     pay = exile_permission(s, p, object).pay
 
     s
     |> State.update_card(id, &%{&1 | pay: pay})
-    |> start_cast(p, id, :exile_permission)
+    |> start_cast(p, id, method)
   end
 
   defp start(s, p, id, method), do: start_cast(s, p, id, method)
@@ -2013,8 +2127,9 @@ defmodule Doppelgang.Casting do
     {owner, zone} = State.locate(s, id)
     object = Enum.find(Map.fetch!(State.player(s, owner), zone), &(&1.id == id))
     {spell, s} = State.move(s, owner, zone, id, :stack)
+    {via, way} = if is_tuple(method), do: method, else: {method, method}
     # Escape is escape, whatever gives it.
-    cast_with = if is_tuple(method), do: :escape, else: method
+    cast_with = if via == :escape_with, do: :escape, else: way
 
     then_exile? =
       match?({:then_exile, _, _}, object.pay) and
@@ -2023,12 +2138,12 @@ defmodule Doppelgang.Casting do
     spell = %{spell | controller: p, then_exile: then_exile?}
 
     s =
-      if method in [:may_play, :may_cast], do: State.permission_used(s, object), else: s
+      if via in [:may_play, :may_cast], do: State.permission_used(s, object), else: s
 
     # 715.3b: an Adventure (or an Omen) on the stack has only its spell face's
     # characteristics.
     spell =
-      case {method, spell.card.spell_face} do
+      case {way, spell.card.spell_face} do
         {kind, {kind, name}} -> %{spell | card: Card.get(name)}
         {:back_face, _} -> %{spell | card: Card.get(spell.card.back)}
         _ -> spell
@@ -2048,7 +2163,7 @@ defmodule Doppelgang.Casting do
           | cast_from: zone,
             cast_with: if(method != :normal, do: cast_with),
             flashback: method == :flashback,
-            card: %{Card.cast_as(spell.card, method) | painted: s.paint},
+            card: %{Card.cast_as(spell.card, way) | painted: s.paint},
             sacrifice_at:
               if(spell.card.flash_then_sacrificed and not sorcery_speed?(before, p),
                 do: :cleanup
@@ -2073,7 +2188,7 @@ defmodule Doppelgang.Casting do
     |> announce(
       p,
       spell.id,
-      total_cost(s, p, %{spell | pay: object.pay}, method, zone),
+      total_cost(s, p, %{spell | pay: object.pay}, cost_method(method), zone),
       steps(spell.card)
     )
     |> State.event({:cast, p, spell.card.name, spell.id})
