@@ -300,7 +300,7 @@ defmodule Doppelgang.Casting do
         {basis, way} = method <- ways(s, p, object, basis),
         object = %{object | pay: paid_as(s, p, object, basis)},
         card = face(object.card, way),
-        permits?(s, p, %{object | card: card}, basis),
+        permits?(s, p, %{object | card: Card.cast_as(card, way)}, basis),
         timely_way?(s, p, card, way),
         castable?(s, p, object, method),
         do: {:cast_with, object.id, method}
@@ -387,9 +387,11 @@ defmodule Doppelgang.Casting do
   defp for_mana_cost?(_s, _p, _object, basis),
     do: basis in [:permitted, :exile_permission, :retrace, :from_graveyard, :by_effect]
 
-  # Sneak lets it be cast in the step it's for.
+  # Sneak lets it be cast in the step it's for. 601.3b: what may be cast as though it had flash
+  # is the spell it would be, an Aura with bestow (702.103b).
   defp timely_way?(s, p, card, way),
-    do: (way == :sneak and not only_as_sorcery?(s, p)) or timely?(s, p, card)
+    do:
+      (way == :sneak and not only_as_sorcery?(s, p)) or timely?(s, p, Card.cast_as(card, way))
 
   defp paid_as(s, p, object, :exile_permission), do: exile_permission(s, p, object).pay
   defp paid_as(_s, _p, object, _basis), do: object.pay
@@ -428,11 +430,14 @@ defmodule Doppelgang.Casting do
           method <- [basis | others],
           card = face(object.card, method),
           not Card.land?(card),
-          fits?.(%{object | card: card, controller: p}),
+          fits?.(%{object | card: cast_as(card, method), controller: p}),
           castable?(s, p, object, method),
           do: method
         )
   end
+
+  defp cast_as(card, {_basis, way}), do: Card.cast_as(card, way)
+  defp cast_as(card, _basis), do: card
 
   # 715.4: a card on an adventure may be cast from exile whenever it could be otherwise.
   defp may_cast_now?(_s, :on_adventure, _turn), do: true
@@ -2225,7 +2230,7 @@ defmodule Doppelgang.Casting do
 
   # `object`: the card as the face it's cast as.
   defp start_by(s, p, object, method, :permitted) do
-    case permission(s, p, object) do
+    case permission(s, p, %{object | card: cast_as(object.card, method)}) do
       {:effect, i} ->
         effect = Enum.at(s.effects, i)
 

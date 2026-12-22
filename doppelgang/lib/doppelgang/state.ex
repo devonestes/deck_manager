@@ -1318,12 +1318,19 @@ defmodule Doppelgang.State do
   defp entering_amount({:amount, {:times_paid, kind}}, object, _s, _p),
     do: if(object, do: Map.get(object.paid, kind, 0), else: 0)
 
-  defp entering_amount({:amount, {:graveyard_cards, types}}, _object, s, p),
-    do:
-      Enum.count(
-        player(s, p).graveyard,
-        &(types == :any or Enum.any?(types, fn t -> t in &1.card.types end))
-      )
+  # 614.12: counted just before it enters, so a card entering from that graveyard, and what
+  # enters from there with it, still count.
+  defp entering_amount({:amount, {:graveyard_cards, types}}, _object, s, p) do
+    entering =
+      for %{moved_from: :graveyard, owner: ^p} = o <- s.battlefield,
+          o.entered_moment == s.moment,
+          do: o
+
+    Enum.count(
+      entering ++ player(s, p).graveyard,
+      &(types == :any or Enum.any?(types, fn t -> t in &1.card.types end))
+    )
+  end
 
   defp entering_amount(n, _object, _s, _p), do: n
 
