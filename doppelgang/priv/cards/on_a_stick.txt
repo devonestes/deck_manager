@@ -51,6 +51,7 @@ When this creature enters, return up to one other target nonland permanent to it
 
 Dryad Arbor
 Land Creature — Forest Dryad 1/1
+Color indicator: {G}
 (This land isn't a spell, it's affected by summoning sickness, and it has "{T}: Add {G}.")
 
 Elas il-Kor, Sadistic Pilgrim {W}{B}

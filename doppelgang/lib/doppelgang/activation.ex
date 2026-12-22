@@ -274,6 +274,9 @@ defmodule Doppelgang.Activation do
   defp payable?(s, p, _o, {:mana, symbols}, except),
     do: Mana.affordable?(s, p, Casting.with_x(symbols, 0), except)
 
+  # 701.17b: a player can't mill more cards than are in their library.
+  defp payable?(s, p, _o, :mill, _except), do: State.player(s, p).library != []
+
   # 119.4: a player can pay life only if their life total is at least the payment.
   defp payable?(s, p, _o, {:life, n}, _except), do: State.player(s, p).life >= n
 
@@ -448,6 +451,14 @@ defmodule Doppelgang.Activation do
 
   # Discarding the whole hand as a cost.
   defp pay(s, :discard_hand, _source, ability), do: State.discard_hand(s, ability.controller)
+
+  # 701.17a: milling a card puts the top card of the library into the graveyard.
+  defp pay(s, :mill, _source, ability) do
+    p = ability.controller
+    [top | _] = State.player(s, p).library
+    {moved, s} = State.move(s, p, :library, top.id, :graveyard)
+    State.event(s, {:mill, p, moved.card.name})
+  end
 
   # 701.43a: "Exert ~".
   defp pay(s, :exert, source, _ability), do: State.exert(s, source)
