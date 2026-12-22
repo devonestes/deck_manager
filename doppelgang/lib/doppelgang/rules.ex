@@ -162,6 +162,18 @@ defmodule Doppelgang.Rules do
       context: %{permanent: id}
     }
 
+  # "You may discard a land card instead": which, or not at all.
+  def decision(%State{pending: {:enters_for, p, id, _}} = s) do
+    ids = Casting.cost_candidates(s, p, State.permanent(s, id).enters_for, nil)
+
+    %Decision{
+      player: p,
+      kind: :enters_for,
+      options: for(card <- ids, do: {:discard, card}) ++ [:decline],
+      context: %{permanent: id}
+    }
+  end
+
   # 702.61a: while a spell with split second is on the stack, players can't cast spells or
   # activate abilities that aren't mana abilities.
   def decision(%State{priority: p} = s) when p != nil do
@@ -219,15 +231,19 @@ defmodule Doppelgang.Rules do
   end
 
   defp graveyard_lands(s, p, yours) do
-    if Enum.any?(yours, & &1.lands_from_graveyard) or
-         Enum.any?(s.effects, &match?(%{graveyard_cast: :any, player: ^p}, &1)),
-       do:
-         for(
-           o <- State.player(s, p).graveyard,
-           Card.land?(o.card),
-           do: {:play_graveyard_land, o.id}
-         ),
-       else: []
+    if any_graveyard_land?(s, p, yours) or Casting.land_permission(s, p) != nil,
+      do:
+        for(
+          o <- State.player(s, p).graveyard,
+          Card.land?(o.card),
+          do: {:play_graveyard_land, o.id}
+        ),
+      else: []
+  end
+
+  defp any_graveyard_land?(s, p, yours) do
+    Enum.any?(yours, & &1.lands_from_graveyard) or
+      Enum.any?(s.effects, &match?(%{graveyard_cast: :any, player: ^p}, &1))
   end
 
   # "You may play lands from the top of your library".
@@ -486,6 +502,22 @@ defmodule Doppelgang.Rules do
     |> Turn.give_priority(next)
   end
 
+  def apply(%State{pending: {:enters_for, p, id, next}} = s, action) do
+    s = %{s | pending: nil}
+
+    s =
+      case action do
+        {:discard, card} ->
+          {_, s} = State.discard(s, p, card)
+          State.update_permanent(s, id, &%{&1 | enters_for: nil})
+
+        :decline ->
+          State.not_entered(s, id)
+      end
+
+    Turn.give_priority(s, next)
+  end
+
   # 117.4: when all players pass in succession, the top of the stack resolves and the
   # active player receives priority (117.3b); with an empty stack the step ends (500.2).
   # Otherwise the next player in turn order receives priority (117.3d).
@@ -516,6 +548,7 @@ defmodule Doppelgang.Rules do
   def apply(%State{} = s, {:foretell, id}), do: Casting.start_foretell(s, id, :foretell)
   def apply(%State{} = s, {:plot, id}), do: Casting.start_foretell(s, id, :plot)
   def apply(%State{} = s, {:suspend, id}), do: Casting.start_foretell(s, id, :suspend)
+  def apply(%State{} = s, {:turn_face_up, id}), do: Casting.start_foretell(s, id, :face_up)
 
   def apply(%State{} = s, {:activate_in_graveyard, id, i}),
     do: Activation.start_in_graveyard(s, id, i)
@@ -559,7 +592,15 @@ defmodule Doppelgang.Rules do
           {p, s}
       end
 
+    # A permission used once a turn, if no other lets them play it from there.
+    yours = for o <- s.battlefield, o.controller == p, do: o.card
+
+    by =
+      if from == :graveyard and not any_graveyard_land?(s, p, yours),
+        do: Casting.land_permission(s, p)
+
     {object, s} = State.move(s, owner, from, id, :battlefield, :top, face)
+    s = if by, do: Casting.land_permitted(s, by.id, object.id), else: s
 
     s =
       if owner == p,

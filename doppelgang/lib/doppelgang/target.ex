@@ -692,9 +692,16 @@ defmodule Doppelgang.Target do
   @doc "A requirement with X (`{:mana_value, :x}`, \"with mana value X\") as `n`."
   def with_x({kind, filters}, n)
       when kind in [:permanent, :creature, :spell] and is_list(filters),
-      do: {kind, Enum.map(filters, &if(&1 == {:mana_value, :x}, do: {:mana_value, n}, else: &1))}
+      do: {kind, Enum.map(filters, &filter_with_x(&1, n))}
 
+  def with_x({:up_to, requirement}, n), do: {:up_to, with_x(requirement, n)}
   def with_x(requirement, _n), do: requirement
+
+  defp filter_with_x({kind, :x}, n)
+       when kind in [:mana_value, :max_mana_value, :min_mana_value],
+       do: {kind, n}
+
+  defp filter_with_x(filter, _n), do: filter
 
   # "Creatures and nonbasic lands": the filters of one of the kinds hold.
   defp holds?(game, o, {:any_of, groups}, caster, source),
@@ -766,6 +773,11 @@ defmodule Doppelgang.Target do
       Characteristics.power(game, o) > elem(Characteristics.base_power_toughness(game, o), 0)
   end
 
+  # Before X is chosen, any mana value might do.
+  defp holds?(_game, _o, {kind, :x}, _caster, _source)
+       when kind in [:mana_value, :max_mana_value, :min_mana_value],
+       do: true
+
   defp holds?(game, o, {:max_mana_value, n}, _caster, _source),
     do: mana_value(game, o) <= n
 
@@ -794,9 +806,6 @@ defmodule Doppelgang.Target do
 
   defp holds?(_game, o, :kicked, _caster, _source), do: o.kicked
   defp holds?(_game, _o, :permanent, _caster, _source), do: true
-
-  # Before X is chosen, any mana value might do.
-  defp holds?(_game, _o, {:mana_value, :x}, _caster, _source), do: true
 
   defp holds?(game, o, {:mana_value, {:source_counters, kind}}, _caster, source),
     do: mana_value(game, o) == source_counters(game, source, kind)

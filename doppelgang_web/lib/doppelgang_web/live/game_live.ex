@@ -413,7 +413,7 @@ defmodule DoppelgangWeb.GameLive do
     do:
       mana
       |> Enum.filter(fn {_, n} -> is_integer(n) and n > 0 end)
-      |> Enum.map_join("", fn {c, n} -> String.duplicate("{#{c}}", n) end)
+      |> Enum.map_join("", fn {c, n} -> String.duplicate(DoppelgangWeb.Labels.mana_symbol(c), n) end)
 
   defp pool(_), do: ""
 

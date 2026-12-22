@@ -263,7 +263,7 @@ defmodule DoppelgangWeb.Labels do
         {"Target #{n.(id)}", id}
 
       {:pay, colour} ->
-        {"Pay {#{colour}} from your mana pool", nil}
+        {"Pay #{mana_symbol(colour)} from your mana pool", nil}
 
       {:attack, id} ->
         {"Attack with #{n.(id)}", id}
@@ -584,10 +584,17 @@ defmodule DoppelgangWeb.Labels do
     ability_words(list && Enum.at(list, i), i)
   end
 
+  @doc "One mana of a pool or an ability (`Doppelgang.Mana`), with what it may be spent on."
+  def mana_symbol({:either, colours}), do: "{" <> Enum.join(colours, "/") <> "}"
+  def mana_symbol({:rider, mana, %{only: _}}), do: mana_symbol(mana) <> " (restricted)"
+  def mana_symbol({:rider, mana, %{not_on: _}}), do: mana_symbol(mana) <> " (restricted)"
+  def mana_symbol({:rider, mana, _}), do: mana_symbol(mana)
+  def mana_symbol(mana), do: "{#{mana}}"
+
   defp ability_words(ability, i) do
     case ability do
       %{kind: :mana, add: add} ->
-        "add " <> Enum.map_join(add, "", fn {c, k} -> String.duplicate("{#{c}}", k) end)
+        "add " <> Enum.map_join(add, "", fn {c, k} -> String.duplicate(mana_symbol(c), k) end)
 
       %{text: text} ->
         text

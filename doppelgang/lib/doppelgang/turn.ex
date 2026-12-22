@@ -338,6 +338,8 @@ defmodule Doppelgang.Turn do
     # 707.9, 614.1c: "You may have this creature enter as a copy of ..." is chosen at the
     # same moment, for the same reason: nothing has seen it as itself yet.
     s = State.repaint(s)
+    # 614.12a: "If ~ would enter, you may discard a land card instead. ..." likewise.
+    unpaid = Enum.find(s.battlefield, &(&1.enters_for != nil))
     copy = Enum.find(s.battlefield, &(&1.copy_choice != nil))
     aura = Enum.find(s.battlefield, & &1.choose_host)
     colour = Enum.find(s.battlefield, &(&1.colour == nil and &1.card.choose_colour))
@@ -345,6 +347,12 @@ defmodule Doppelgang.Turn do
     shock = Enum.find(s.battlefield, &(&1.pay_life_or_tap != nil))
 
     cond do
+      unpaid && not Doppelgang.Casting.can_pay?(s, unpaid.controller, [unpaid.enters_for], nil) ->
+        s |> State.not_entered(unpaid.id) |> give_priority(p)
+
+      unpaid ->
+        %{s | pending: {:enters_for, unpaid.controller, unpaid.id, p}, priority: nil}
+
       copy ->
         %{s | pending: {:enter_as_copy, copy.controller, copy.id, p}, priority: nil}
 

@@ -66,7 +66,9 @@ defmodule Doppelgang.Object do
   for, when it isn't the card's owner (108.3: the card stays its owner's);
   `pay` how it's paid for when cast with that permission: `:mana_cost`,
   `:any_type` (mana of any type can be spent to cast it, 609.4b), `:free`
-  (without paying its mana cost), `:free_transformed` (so, as its back face, 712.14a) or `:life` (life equal to its mana value
+  (without paying its mana cost), `:free_transformed` (so, as its back face, 712.14a),
+  `{:then_exile, types, pay}` (that way, the spell exiled if it would be put into a graveyard,
+  one of those types or `:any`) or `:life` (life equal to its mana value
   rather than its mana cost). `colour` is the colour chosen for a permanent
   as it entered ("As this enters, choose a color", 614.12). An Adventure
   card exiled as its Adventure resolved has `may_cast: {:on_adventure,
@@ -106,9 +108,7 @@ defmodule Doppelgang.Object do
     token: false,
     ability: nil,
     flashback: false,
-    # A spell cast by a permission that says it's exiled instead of put into a graveyard.
     attached_to: nil,
-    exile_after: false,
     class_level: 1,
     modes: nil,
     skip_untap: false,
@@ -138,12 +138,17 @@ defmodule Doppelgang.Object do
     may_cast: nil,
     cast_by: nil,
     pay: :mana_cost,
+    # 614.1a: a spell that's exiled if it would be put into a graveyard ("if a spell cast this
+    # way would be put into your graveyard, exile it instead").
+    then_exile: false,
     # "You may play one of those cards": the cards of one such permission share this; once
     # one is played with it, the others' end (`State.permission_used/2`).
     one_of: nil,
     colour: nil,
     chosen_type: nil,
     pay_life_or_tap: nil,
+    # What it enters for (`Card.enters_unless`), until its controller has paid it or not.
+    enters_for: nil,
     prepared: false,
     # `{turn, used}`: what its permission to cast a spell from the graveyard
     # (`Card.graveyard_casting`) was used for on that turn.

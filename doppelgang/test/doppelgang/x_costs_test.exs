@@ -82,7 +82,8 @@ defmodule Doppelgang.XCostsTest do
       {thunder, s} = give(s, first, "Rolling Thunder")
       s = s |> main(first) |> act!({:cast, thunder}) |> act!({:x, 4})
       assert %{kind: :target, options: targets} = decision(s)
-      refute :done in targets
+      # Any number of them, so none at all too.
+      assert :done in targets
       s = act!(s, {:target, {:permanent, bears}})
       assert :done in options(s)
       s = act!(s, {:target, {:player, second}})

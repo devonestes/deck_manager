@@ -62,7 +62,7 @@ defmodule Doppelgang.Oracle.Trigger do
       the ability's subject then is), `:becomes_target`, `:leaves`, `:put_into_graveyard`, `:exiled`,
       `:dealt_damage`,
       `:deals_damage`, `:counters_put`, `:counters_removed`, `:exploits`, `:sacrifice`, `:cast`,
-      `:cycle`, `:draw`, `:conjure`, `:discard`, `:becomes_monarch`, `:plays_land`,
+      `:cycle`, `:draw`, `:conjure`, `:discard`, `:becomes_monarch`, `:play_land`,
       `:to_graveyard`, `:leaves_graveyard` or `:to_exile` (a card's, from any zone or `from:`
       some of them, of the player `whose:`)
     * `subject`, what it happens to: `:self` (the ability's source),
@@ -633,14 +633,6 @@ defmodule Doppelgang.Oracle.Trigger do
        when w in ["becomes", "become"],
        do: {:ok, {:acts, [:becomes_monarch], %{}}, rest}
 
-  # 305.1: "you play another land".
-  defp verb([{:word, w} | rest]) when w in ["plays", "play"] do
-    with {:ok, %Object{determiner: :a, nouns: [[{:type, :land}]]} = object, rest} <-
-           Object.parse(rest),
-         do: {:ok, {:plays, object}, rest},
-         else: (_ -> :error)
-  end
-
   # 509.3d: "becomes blocked by a creature", once for each creature blocking it.
   defp verb([{:word, w}, {:word, "blocked"}, {:word, "by"} | rest])
        when w in ["becomes", "become"] do
@@ -834,6 +826,11 @@ defmodule Doppelgang.Oracle.Trigger do
     with {:ok, object, rest} <- Object.parse(rest),
          {:ok, more, rest} <- cast_qualifiers(rest, %{}),
          do: {:ok, {:casts, object, more}, rest}
+  end
+
+  # 305.1: "you play a land".
+  defp verb([{:word, w} | rest]) when w in ["plays", "play"] do
+    with {:ok, object, rest} <- Object.parse(rest), do: {:ok, {:plays, object}, rest}
   end
 
   defp verb([{:word, w} | rest]) when w in ["sacrifices", "sacrifice"] do
@@ -1083,6 +1080,13 @@ defmodule Doppelgang.Oracle.Trigger do
   defp events(:you, {:casts, :self, more}) when more == %{}, do: {:ok, [{:cast, :self, %{}}]}
 
   # 701.21a: a player sacrifices only permanents they control.
+  defp events(:you, {:plays, %Object{determiner: :a, nouns: [[{:type, :land}]]} = object}) do
+    case Object.requirement(%{object | qualifiers: object.qualifiers ++ [{:controller, :you}]}) do
+      {:ok, requirement} -> {:ok, [{:play_land, requirement, %{}}]}
+      _ -> :error
+    end
+  end
+
   defp events(:you, {:sacrifices, %Object{determiner: :a} = object}) do
     with {:ok, requirement} <- Object.requirement(object),
          true <- permanent?(requirement) do
@@ -1099,11 +1103,6 @@ defmodule Doppelgang.Oracle.Trigger do
     else
       _ -> :error
     end
-  end
-
-  defp events(:you, {:plays, object}) do
-    with {:ok, {kind, filters}} <- Object.requirement(object),
-         do: controlled(:plays_land, {kind, filters}, :you, %{})
   end
 
   defp events(player, verb) when player in [:you, :opponent, :player] do

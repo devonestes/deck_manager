@@ -373,12 +373,43 @@ defmodule Doppelgang.Agents.Rules do
     if on_top?, do: :over, else: :under
   end
 
+  # How much life to pay for X: what it does then for the life it costs.
+  defp decide(
+         view,
+         %Decision{kind: :choose_x, options: options, context: %{spell: id}} = decision,
+         config
+       ) do
+    case object(view.stack, id) do
+      %{ability: nil, card: %{additional_costs: costs} = card} ->
+        if {:life_x} in costs,
+          do: Spells.life_for_x(view, card, options),
+          else: decide(view, %{decision | context: %{}}, config)
+
+      _ ->
+        hd(options)
+    end
+  end
+
+  # Converge and sunburst count the colours spent: a colour not spent yet, if there is one.
+  defp decide(
+         view,
+         %Decision{kind: :pay, options: options, context: %{cost: _, spell: id} = context} =
+           decision,
+         config
+       ) do
+    spell = object(view.stack, id)
+    counts? = spell != nil and spell.ability == nil and Spells.counts_colours?(spell.card)
+
+    (counts? && Spells.pay_new_colour(view, spell, options)) ||
+      decide(view, %{decision | context: Map.delete(context, :spell)}, config)
+  end
+
   defp decide(view, %Decision{kind: :pay, options: options, context: %{cost: cost}}, _config) do
     from_pool = for {:pay, colour} <- options, do: colour
     delve = for {:delve, id} <- options, do: object(view.players[view.player].graveyard, id)
 
     cond do
-      colour = Enum.find(from_pool, &(&1 in cost)) ->
+      colour = Enum.find(from_pool, &(Doppelgang.Mana.base(&1) in cost)) ->
         {:pay, colour}
 
       # Delve: exiles noncreature cards first, keeping creatures to get back.
@@ -847,6 +878,18 @@ defmodule Doppelgang.Agents.Rules do
       :done ->
         false
     end)
+  end
+
+  # The card in hand it would miss least (imprint).
+  defp decide(view, %Decision{kind: :exile_from_hand, options: options}, _config) do
+    lands = length(my_lands(view)) + Enum.count(view.hand, &Card.land?(&1.card))
+    Enum.min_by(options, fn {:exile, id} -> hand_worth(view, object(view.hand, id), lands) end)
+  end
+
+  # The creature card that costs most, to turn face up later.
+  defp decide(_view, %Decision{kind: :manifest, context: %{cards: cards}}, _config) do
+    best = Enum.max_by(cards, &{Card.creature?(&1.card), Card.mana_value(&1.card)})
+    {:manifest, best.id}
   end
 
   # A decision it hasn't been taught (rules are being added before play is improved): the
@@ -2284,7 +2327,9 @@ defmodule Doppelgang.Agents.Rules do
       for {:activate, id, i} = option <- options,
           source = object(view.battlefield, id),
           ability = Enum.at(Characteristics.abilities(view, source), i),
-          do: {option, Map.keys(ability.add), {:sacrifice in ability.cost, colours(source)}}
+          do:
+            {option, Enum.flat_map(Map.keys(ability.add), &Doppelgang.Mana.colours_of/1),
+             {:sacrifice in ability.cost, colours(source)}}
 
     demand = view.hand |> Enum.flat_map(&Card.coloured_symbols(&1.card)) |> Enum.frequencies()
 

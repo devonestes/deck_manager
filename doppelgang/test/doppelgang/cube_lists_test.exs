@@ -13,8 +13,8 @@ defmodule Doppelgang.CubeListsTest do
     assert Enum.all?(others, fn {_, n} -> n == 1 end)
   end
 
-  # The cubes whose every card is in the engine. The others are still being added to it.
-  @finished [:pauper, :on_a_stick, :ornithopters]
+  # The cubes whose every card is in the engine.
+  @finished [:pauper, :on_a_stick, :ornithopters, :vintage]
 
   test "every card of a finished cube is playable" do
     for cube <- @finished, do: assert(Enum.map(Cube.cards(cube), & &1.name) == Cube.names(cube))

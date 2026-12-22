@@ -35,6 +35,10 @@ defmodule Doppelgang.Oracle.Conditions do
                  | "the exiled card is" ("a" | "an") type "card"
                  | "that spell's mana value is" N "or less"
                  | "~ doesn't have" keyword | "~ is" colour | "~ is" ("a" | "an") subtype | ("~ is" | "it's") ("tapped" | "untapped" | "saddled") | "saddled"
+                 | "its mana value is less than or equal to" quantity
+                 | "you have exactly" N "cards in hand"
+                 | "this is the" nth "time this ability has resolved this turn" | "it's the" nth "time"
+                 | "it's your first, second, or third turn of the game"
                  | "it attacked this turn"
                  | a fixed phrase ("you're the monarch", "it's your turn", ...)
 
@@ -49,11 +53,23 @@ defmodule Doppelgang.Oracle.Conditions do
 
   @paid_costs %{"offspring" => :offspring, "squad" => :squad, "sneak" => :sneak}
 
+  @ordinals %{"first" => 1, "second" => 2, "third" => 3, "fourth" => 4, "fifth" => 5}
+
   # Conditions said in one way only, as tokens.
   @fixed [
            {"you're the monarch", :monarch},
+           # 603.4: said of the land whose playing triggered the ability.
+           {"it wasn't the first land you played this turn",
+            {:happened,
+             [{:play_land, {:permanent, [{:types, [:land]}, {:controller, :you}]}, %{}}], 2}},
+           {"you win the flip", {:flip, :won}},
+           {"you lose the flip", {:flip, :lost}},
+           # 702.138: cast for its escape cost.
+           {"it escaped", {:paid, :escape}},
            {"you have the city's blessing", :blessing},
            {"it's your turn", :your_turn},
+           {"it's not your turn", {:not, :your_turn}},
+           {"~ is the first spell you've cast this game", :first_spell_this_game},
            {"you didn't cast it from your hand", :subject_not_cast_from_hand},
            {"a spell was warped this turn", :warped_this_turn},
            {"you descended this turn", :descended_this_turn},
@@ -176,6 +192,46 @@ defmodule Doppelgang.Oracle.Conditions do
        ])
        when the in ["the", "that"] and is_integer(n),
        do: {:ok, {:subject_power_at_least, n}, rest}
+
+  # "If this is the fourth time this ability has resolved this turn", "if it's the second
+  # time".
+  defp clause_of([
+         {:word, it},
+         {:word, "the"},
+         {:word, nth},
+         {:word, "time"} | rest
+       ])
+       when it == "it's" and is_map_key(@ordinals, nth),
+       do: {:ok, {:resolved_times, @ordinals[nth]}, resolved(rest)}
+
+  defp clause_of([{:word, "this"}, {:word, "is"} | rest]) do
+    with [{:word, "the"}, {:word, _}, {:word, "time"}, {:word, "this"} | _] <- rest,
+         do: clause_of([{:word, "it's"} | rest]),
+         else: (_ -> :error)
+  end
+
+  # "If it's your first, second, or third turn of the game": one of their first three.
+  defp clause_of([{:word, "it's"}, {:word, "your"}, {:word, "first"} | rest]) do
+    {ordinals, rest} = Enum.split_while(rest, &(&1 != {:word, "turn"}))
+    said = for {:word, w} <- ordinals, w != "or", do: @ordinals[w]
+
+    with true <- said == Enum.to_list(2..(length(said) + 1)//1),
+         [{:word, "turn"}, {:word, "of"}, {:word, "the"}, {:word, "game"} | rest] <- rest,
+         do: {:ok, {:your_turn_at_most, length(said) + 1}, rest},
+         else: (_ -> :error)
+  end
+
+  defp clause_of([
+         {:word, "you"},
+         {:word, "have"},
+         {:word, "exactly"},
+         {:number, n},
+         {:plural, {:noun, :card}},
+         {:word, "in"},
+         {:word, "hand"} | rest
+       ])
+       when is_integer(n),
+       do: {:ok, {:hand_exactly, n}, rest}
 
   # "If the exiled card is a land card": the card this spell or ability exiled, in exile.
   defp clause_of([
@@ -530,6 +586,23 @@ defmodule Doppelgang.Oracle.Conditions do
        ]),
        do: {:ok, {:paid, :additional}, rest}
 
+  # "Its mana value is less than or equal to the number of colors of mana spent to cast ~":
+  # of what the effect acts on (`:it`, which target it is being the reader's to say).
+  defp clause_of([
+         {:word, "its"},
+         {:word, "mana"},
+         {:word, "value"},
+         {:word, "is"},
+         {:word, "less"},
+         {:word, "than"},
+         {:word, "or"},
+         {:word, "equal"},
+         {:word, "to"} | rest
+       ]) do
+    with {:ok, amount, rest} <- Quantity.parse(rest),
+         do: {:ok, {:mana_value_at_most, :it, amount}, rest}
+  end
+
   defp clause_of([{:word, "its"} | rest]), do: paid(rest)
   defp clause_of([:self, {:word, "'s"} | rest]), do: paid(rest)
 
@@ -743,6 +816,18 @@ defmodule Doppelgang.Oracle.Conditions do
       _ -> :error
     end
   end
+
+  defp resolved([
+         {:word, "this"},
+         {:noun, :ability},
+         {:word, "has"},
+         {:word, "resolved"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ]),
+       do: rest
+
+  defp resolved(rest), do: rest
 
   defp counters(kind, n, rest), do: {:ok, {:counters_at_least, kind, n}, rest}
 

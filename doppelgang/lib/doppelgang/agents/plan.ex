@@ -267,7 +267,8 @@ defmodule Doppelgang.Agents.Plan do
 
   defp mana_of(card) do
     for %{kind: :mana, add: add} <- Card.abilities(card), add != %{} do
-      {Map.keys(add), max(Enum.sum(Map.values(add)), 1)}
+      {add |> Map.keys() |> Enum.flat_map(&Doppelgang.Mana.colours_of/1),
+       max(Enum.sum(Map.values(add)), 1)}
     end
     |> Enum.take(1)
   end

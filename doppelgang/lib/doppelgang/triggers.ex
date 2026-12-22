@@ -645,6 +645,8 @@ defmodule Doppelgang.Triggers do
 
   defp nth?(_s, n, _subject, occurrence, _l), do: Map.get(occurrence.info, :nth) == n
 
+  # "Your next main phase", whichever it is (505.1).
+  defp subject?(_s, :main, :beginning, %{info: %{step: now}}, _l), do: now in [:main1, :main2]
   defp subject?(_s, step, :beginning, %{info: %{step: now}}, _l), do: step == now
   defp subject?(_s, :self, _event, %{id: id}, l), do: id != nil and id == l.id
   defp subject?(_s, :attached, _event, %{id: id}, l), do: id != nil and id == l.attached_to
@@ -833,10 +835,14 @@ defmodule Doppelgang.Triggers do
       # "When this land enters untapped": triggers are collected before anyone could tap it.
       # 122.6, 122.6a: counters it enters with are put on it, by its controller.
       %{} = o ->
-        entered = if kind == :create_token, do: [:enters, :created], else: [:enters]
+        events =
+          case kind do
+            :play_land -> [:enters, :play_land]
+            :create_token -> [:enters, :created]
+            _ -> [:enters]
+          end
 
-        [occurrence(entered, o, %{untapped: not o.tapped, entered_from: {o.moved_from, o.owner}})] ++
-          if(kind == :play_land, do: [occurrence([:plays_land], o, %{})], else: []) ++
+        [occurrence(events, o, %{untapped: not o.tapped, entered_from: {o.moved_from, o.owner}})] ++
           for {kind, n} <- o.counters,
               n > 0,
               do: occurrence([:counters_put], o, %{counter: kind, by: o.controller})
@@ -1546,17 +1552,20 @@ defmodule Doppelgang.Triggers do
   defp mentions?(_term, _atoms), do: false
 
   defp put_one(s, t, rest, p) do
+    source = t.source && State.permanent(s, t.source)
+    targets = x_targets(s, t, source)
+
     object = %Object{
       id: s.next_id,
       card: t.card,
       owner: t.controller,
       controller: t.controller,
-      # 107.3m: X in an ability that triggers as its permanent enters is the X it was cast with.
-      x: if(match?(%{when: {:enters, :self, _}}, t.trigger), do: x_of(s, t.source)),
+      # 107.3m: X in an enters ability is the X its permanent was cast with.
+      x: if(match?({:enters, :self, _}, t.trigger.when), do: source && source.x),
       ability: %{
         source: t.source,
         effects: t.trigger.effects,
-        targets: t.trigger.targets,
+        targets: targets,
         condition: Map.get(t.trigger, :condition),
         from: Map.get(t.trigger, :from),
         # 701.28f: when it was put on the stack, or when it was created if it's delayed.
@@ -1578,16 +1587,26 @@ defmodule Doppelgang.Triggers do
       |> State.event({:trigger, t.controller, t.card.name, object.id})
 
     case Map.get(t.trigger, :modes) do
-      nil -> next_target(s, object, t.trigger.targets, {rest, p})
+      nil -> next_target(s, object, targets, {rest, p})
       modes -> choose_modes(s, object, modes, {rest, p})
     end
   end
 
-  defp x_of(s, id) do
-    case State.permanent(s, id) || get_in(s.last_known, [id, :object]) do
-      nil -> nil
-      o -> o.x
-    end
+  # 603.3d: X in what it targets: "artifact with mana value X or less", the X its source was
+  # cast with; "up to X targets, where X is ...", worked out as it's put on the stack.
+  defp x_targets(s, t, source) do
+    x = (source && source.x) || 0
+
+    Enum.flat_map(t.trigger.targets, fn
+      {:x_times, r, {:amount, amount}} ->
+        List.duplicate(r, Doppelgang.Resolution.amount_for(s, t.controller, source, amount))
+
+      {:x_times, r} ->
+        List.duplicate(r, x)
+
+      r ->
+        [Target.with_x(r, x)]
+    end)
   end
 
   # 700.2, 603.3c: a modal triggered ability's controller chooses its mode as it's put on

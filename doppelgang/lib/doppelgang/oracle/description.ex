@@ -7,7 +7,7 @@ defmodule Doppelgang.Oracle.Description do
 
       description := ["a" | "an"] supertype* [P/T] ["colorless" | colours] subtype* type*
                      ["named" name] ["with" quality ((",", "and", ", and") quality)*]
-                     ["named" name] ["in addition to its other" ("types" | "creature types" | "land types"
+                     ["named" name] ["that's still a" type | "in addition to its other" ("types" | "creature types" | "land types"
                                                  | "colors and types")]
       colours     := colour (("," | "and" | ", and") colour)*
       quality     := "base power and toughness" P/T | keyword | "ward" mana+ | "crew" N
@@ -186,6 +186,11 @@ defmodule Doppelgang.Oracle.Description do
     end
   end
 
+  # 205.1b: "that's still a land" says the same.
+  defp in_addition(d, [{:word, "that's"}, {:word, "still"}, {:word, a}, {:type, _} | rest])
+       when a in ["a", "an"],
+       do: {:ok, %{d | keep: :types}, rest}
+
   defp in_addition(d, rest), do: {:ok, d, rest}
 
   @doc """
@@ -195,6 +200,10 @@ defmodule Doppelgang.Oracle.Description do
   rule here reads the name an effect gives), nor quoted abilities, crew and supertypes, which
   the caller reads or refuses.
   """
+  # 205.1b: what becomes an "artifact creature" keeps its other types too.
+  def changes(%__MODULE__{types: [:artifact, :creature], keep: nil} = d),
+    do: changes(%{d | keep: :types})
+
   def changes(%__MODULE__{} = d) do
     %{keywords: d.keywords}
     |> put(d.base != nil, :base, d.base)

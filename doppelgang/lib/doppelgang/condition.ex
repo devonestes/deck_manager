@@ -23,6 +23,9 @@ defmodule Doppelgang.Condition do
     * `{:graveyard_at_least, n, types}`: n or more cards in their graveyard,
       of those card types (`:any` for any card)
     * `:your_turn`: it's their turn ("during your turn")
+    * `{:hand_exactly, n}`: they have exactly n cards in hand
+    * `{:your_turn_at_most, n}`: it's their turn, one of their first n of the game
+    * `:first_spell_this_game`: they haven't cast a spell this game
     * `:monarch`: they're the monarch (724)
     * `:blessing`: they have the city's blessing (702.131)
     * `:creature`: the object is a creature
@@ -149,6 +152,24 @@ defmodule Doppelgang.Condition do
     do: Enum.any?(game.order, &between?(cards(game.players[&1].library), n, m))
 
   def holds?(game, :your_turn, player, _object), do: game.active == player
+
+  def holds?(game, {:hand_exactly, n}, player, _object) do
+    # In a player's view the opponent's hand is its size.
+    case game.players[player].hand do
+      hand when is_list(hand) -> length(hand) == n
+      size -> size == n
+    end
+  end
+
+  def holds?(game, {:your_turn_at_most, n}, player, _object),
+    do:
+      game.active == player and
+        Enum.count(game.events, &match?({:turn, _, ^player}, &1)) <= n
+
+  # The spells cast so far (601.2i: one being cast isn't among them yet).
+  def holds?(game, :first_spell_this_game, player, _object),
+    do: not Enum.any?(game.events, &match?({:cast, ^player, _, _}, &1))
+
   def holds?(game, :monarch, player, _object), do: game.monarch == player
 
   def holds?(game, :blessing, player, _object),
@@ -323,7 +344,7 @@ defmodule Doppelgang.Condition do
   end
 
   def holds?(_game, {:mana_spent_of, colour, n}, _player, object),
-    do: object != nil and Map.get(object.spent, colour, 0) >= n
+    do: object != nil and Doppelgang.Mana.spent_of(object.spent, colour) >= n
 
   def holds?(_game, :cast, _player, object), do: object != nil and object.cast
 

@@ -74,7 +74,7 @@ defmodule Doppelgang.Card do
   `Doppelgang.Condition` ("if a creature died this turn", "if you control a Wizard"),
   `{:if_targets, requirement}` once if one of its targets meets the requirement ("if it
   targets a tapped creature": known only once targets are chosen, 601.2c); `spell_cost_reduction` on a permanent,
-  `%{types: types, n: n}` (and `colour`), makes its controller's spells of those types
+  `%{types: types | :any, n: n}` (and `colour`, `not_from: zone`), makes its controller's spells of those types
   cost {n} less ("Instant and sorcery spells you cast cost {1} less", "Black creature spells ...").
   305.2: `extra_land_plays` on a permanent lets its controller play that many
   more lands each of their turns, `lands_from_graveyard` lets them play
@@ -192,9 +192,11 @@ defmodule Doppelgang.Card do
   (614.12, `Object.colour`); `choose_type` a creature type (`true`) or a basic land type
   (`:basic_land`; `Object.chosen_type`), and
   `chosen_type_counters` the kind of counter it enters with for each creature its controller
-  controls of that type. `mana_extra` is what an Aura's "whenever
-  enchanted land is tapped for mana, its controller adds an additional ..."
-  adds (605.1b): `:G`, `:any` or `:chosen` (`Doppelgang.Mana`).
+  controls of that type. `mana_extra` lists what its triggered mana abilities add
+  (605.1b), each `%{tapped: tapped, add: add}`: `:attached` for an Aura's "whenever
+  enchanted land is tapped for mana, its controller adds an additional ...", or a
+  requirement for "whenever you tap a Forest for mana, add an additional {G}"; `add` is
+  mana as for an ability, or `:chosen` for the colour chosen (`Doppelgang.Mana`).
   `enters_with_if` lists `{condition, counters}` it enters with
   only if the condition holds (`Doppelgang.Condition`: "if it was kicked").
   `others_enter_tapped` lists requirements: while it's on the battlefield,
@@ -222,7 +224,8 @@ defmodule Doppelgang.Card do
   `:another`, `:tapped`, `:untapped`, `:attacking`, `{:type, type}`, `{:with, keyword}`
   (printed keywords) and `{:subtypes, subtypes}`; "creatures your opponents control" `{:their_creatures,
   filters}`; "creatures", whoever controls them, `{:all_creatures, filters}`. `cant_have`: keywords the affected objects can't have or gain
-  ("lose trample and can't have or gain trample"). The condition
+  ("lose trample and can't have or gain trample"); `abilities_of: {:exiled_with_source, type}`:
+  the activated abilities of the cards of that type its source exiled. The condition
   (`Doppelgang.Condition`, nil for none) is its
   controller's; see `Doppelgang.Characteristics`.
 
@@ -425,6 +428,10 @@ defmodule Doppelgang.Card do
     static: nil,
     ward: nil,
     kicker: nil,
+    # 702.33c: a kicker cost paid any number of times (`Object.paid`).
+    multikicker: nil,
+    # "X can't be 0": the least X may be (107.3).
+    x_min: 0,
     entwine: nil,
     additional_costs: [],
     additional_either: nil,
@@ -449,7 +456,7 @@ defmodule Doppelgang.Card do
     choose_colour: false,
     choose_type: false,
     chosen_type_counters: nil,
-    mana_extra: nil,
+    mana_extra: [],
     statics: [],
     enters_with_if: [],
     others_enter_with: [],
@@ -459,6 +466,15 @@ defmodule Doppelgang.Card do
     as_transforms: [],
     cost_reductions: [],
     spell_cost_reduction: nil,
+    # 602.2b: "Activated abilities of artifacts you control cost {1} less to activate. This
+    # effect can't reduce the mana in that cost to less than one mana": `%{of: requirement |
+    # :you (abilities they activate), mana: whether mana abilities too, n: 1, least: 1}` each.
+    ability_cost_reductions: [],
+    # 609.4b: "You may spend mana as though it were mana of any color to activate abilities of
+    # creatures you control": whose abilities, a requirement.
+    any_colour_for: nil,
+    # "Each opponent can cast spells only any time they could cast a sorcery."
+    opponents_cast_as_sorcery: false,
     # 601.2f: "spells your opponents cast from graveyards or from exile cost {2} more to
     # cast": `%{n: 2, who: :opponents | :you, from: [zone] | nil}`.
     spells_cost_more: nil,
@@ -485,6 +501,10 @@ defmodule Doppelgang.Card do
     looks_at_top: false,
     top_revealed: false,
     graveyard_retrace: nil,
+    # "Each nonland card in your graveyard has escape. The escape cost is equal to the card's
+    # mana cost plus exile three other cards from your graveyard": `%{of: requirement, extra:
+    # costs}`.
+    graveyard_escape: nil,
     echo: nil,
     # 209.1: a planeswalker's printed loyalty (it enters with that many loyalty counters,
     # `enters_with`, 306.5b).
@@ -512,6 +532,13 @@ defmodule Doppelgang.Card do
     prevents: [],
     plot: nil,
     madness: nil,
+    # "If ~ would enter, you may discard a land card instead. If you do, put ~ onto the
+    # battlefield. If you don't, put it into its owner's graveyard" (614.1a, 614.12a): the
+    # cost, `{:discard_a, filter}`, for which it enters (`Object.enters_for`).
+    enters_unless: nil,
+    # 708.2: a face-down permanent, a 2/2 creature with no other characteristics, whose card
+    # is its `original` (`face_down/1`).
+    face_down: false,
     # 707: the card a copy was before it became one (`Doppelgang.Copy`).
     original: nil,
     enters_as_copy: nil,
@@ -537,6 +564,8 @@ defmodule Doppelgang.Card do
     # its controller uses once a turn (`Object.permission_used`); "a permanent spell of each
     # permanent type" has `max: nil, once: :each_type`, used once for each type.
     graveyard_casting: nil,
+    # `lands: true`: it lets them play a land from there instead too; `gains`: the abilities
+    # what's played or cast with it gets.
     # "During your turn, you may play cards you don't own with stash counters on them from
     # exile, and mana of any type can be spent to cast those spells": its controller may play
     # such cards, `%{counter: kind, not_owned: true, pay: :any_type | :mana_cost}`.
@@ -904,7 +933,8 @@ defmodule Doppelgang.Card do
     for ability <- abilities, colour <- ability_colours(ability), uniq: true, do: colour
   end
 
-  defp ability_colours(%{kind: :mana, add: add}), do: Map.keys(add)
+  defp ability_colours(%{kind: :mana, add: add}),
+    do: Enum.flat_map(Map.keys(add), &Doppelgang.Mana.colours_of/1)
 
   defp ability_colours(%{effects: effects}) do
     for {:search_land, %{types: types}, _to} <- effects,
@@ -1076,6 +1106,14 @@ defmodule Doppelgang.Card do
   """
   def prototyped(%__MODULE__{prototype: %{cost: cost, power: p, toughness: t}} = card),
     do: %{card | mana_cost: cost, power: p, toughness: t, colours: nil, prototyped: true}
+
+  @doc """
+  708.2a: the card as a face-down permanent, a 2/2 creature with no name, mana cost, colour,
+  subtypes or abilities. The card it is is kept as `original`: it's that again as it's turned
+  face up (708.8) or leaves the battlefield.
+  """
+  def face_down(%__MODULE__{} = card),
+    do: %{token("Face-down creature") | original: card, face_down: true}
 
   @doc """
   702.151b: an Equipment with reconfigure isn't a creature while it's

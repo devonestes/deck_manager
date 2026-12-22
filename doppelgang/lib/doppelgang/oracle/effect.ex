@@ -428,6 +428,19 @@ defmodule Doppelgang.Oracle.Effect do
             rest}
   end
 
+  # 122.8: "remove all charge counters from ~".
+  defp effect([
+         {:word, "remove"},
+         {:word, "all"},
+         {:plural, {:counter, kind}},
+         {:word, "from"} | rest
+       ]) do
+    with {:ok, object, rest} <- object(rest),
+         do:
+           {:ok, %__MODULE__{verb: :remove_counters, counters: [{kind, :all}], object: object},
+            rest}
+  end
+
   # 122.8: "remove a -1/-1 counter from ~".
   defp effect([{:word, "remove"} | rest]) do
     with {:ok, [counter], [{:word, "from"} | rest]} <- counters(rest, []),
@@ -1006,6 +1019,8 @@ defmodule Doppelgang.Oracle.Effect do
 
       case rest do
         [{:word, "and"} | more] ->
+          more = theirs(first, more)
+
           case damage(more) do
             {:ok, second, rest} ->
               {:ok, %{effect | damage: [first, second]}, rest}
@@ -1385,6 +1400,10 @@ defmodule Doppelgang.Oracle.Effect do
   defp token_count([{:name, _} | _] = rest), do: {:ok, 1, rest}
   defp token_count([{:word, a} | rest]) when a in ["a", "an"], do: {:ok, 1, rest}
   defp token_count([{:number, n} | rest]), do: {:ok, n, rest}
+
+  defp token_count([{:word, "twice"}, {:number, :x} | rest]),
+    do: {:ok, {:quantity, {:times, 2, :x}}, rest}
+
   defp token_count(_), do: :error
 
   defp tapped([{:word, "tapped"}, {:word, "and"}, {:word, "attacking"} | rest]),
@@ -1505,6 +1524,16 @@ defmodule Doppelgang.Oracle.Effect do
   defp token_with(rest), do: {:ok, [], nil, rest}
 
   ## Damage
+
+  # "Each opponent and each creature they control": the opponent's.
+  defp theirs({_, %Object{nouns: [[{:noun, :opponent}]]}}, tokens), do: opponents(tokens)
+  defp theirs(_first, tokens), do: tokens
+
+  defp opponents([{:word, "they"}, {:word, "control"} | rest]),
+    do: [{:word, "an"}, {:noun, :opponent}, {:word, "controls"} | rest]
+
+  defp opponents([token | rest]), do: [token | opponents(rest)]
+  defp opponents([]), do: []
 
   # "3 damage to any target", "damage equal to the number of cards in your hand to any
   # target".

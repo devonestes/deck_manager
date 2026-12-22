@@ -329,7 +329,8 @@ defmodule Doppelgang.VintageW3TypesTest do
       assert State.permanent(s, id).attached_to == nil
       assert size(s, bear) == {2, 2}
       assert types(s, id) == [:artifact, :creature]
-      assert subtypes(s, id) == [:construct, :hero]
+      # 205.1b: becoming an artifact creature, it's an Equipment still.
+      assert subtypes(s, id) == [:construct, :equipment, :hero]
       assert size(s, id) == {2, 2}
       # Already a creature: nothing happens the second time.
       effects = length(s.effects)

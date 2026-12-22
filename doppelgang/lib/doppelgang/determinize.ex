@@ -93,7 +93,10 @@ defmodule Doppelgang.Determinize do
     hand_size = if p == view.player, do: 0, else: public.hand
     names = hidden(view, p, deck)
 
-    if length(names) != public.library + hand_size do
+    # 708.5: another player's face-down permanent is one of the hidden cards, whichever.
+    down = view.battlefield |> Enum.count(&(&1.owner == p and unknown?(&1)))
+
+    if length(names) != public.library + hand_size + down do
       raise ArgumentError, "player #{p}'s decklist doesn't match what has been seen"
     end
 
@@ -116,6 +119,8 @@ defmodule Doppelgang.Determinize do
           {{rest, library}, rng} = deal(names -- known, hand_size - length(known), dist, rng)
           {{known ++ rest, library}, rng}
       end
+
+    library_names = Enum.drop(library_names, -down)
 
     {objects, next_id} =
       Enum.map_reduce(hand_names ++ library_names, next_id, fn name, id ->
@@ -152,6 +157,9 @@ defmodule Doppelgang.Determinize do
     {player, {next_id, rng}}
   end
 
+  defp unknown?(%{card: %{face_down: true, original: nil}}), do: true
+  defp unknown?(_object), do: false
+
   # The decklist minus every card of theirs that `view.player` has seen.
   defp hidden(view, p, deck) do
     own_hand = if p == view.player, do: view.hand, else: []
@@ -164,7 +172,7 @@ defmodule Doppelgang.Determinize do
          view.players[p].exile ++
          own_hand ++
          Enum.filter(view.battlefield ++ view.stack ++ phased_out(view), &(&1.owner == p)))
-      |> Enum.reject(&(&1.ability != nil or &1.copy))
+      |> Enum.reject(&(&1.ability != nil or &1.copy or unknown?(&1)))
       |> Enum.flat_map(&Object.card_names/1)
 
     counts =

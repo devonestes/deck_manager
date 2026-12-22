@@ -49,6 +49,15 @@ defmodule Doppelgang.Characteristics do
   alias Doppelgang.{Card, Condition, Object}
   alias Doppelgang.Oracle.Words
 
+  @doc "Domain (207.2c): how many basic land types there are among the lands `p` controls."
+  def domain(game, p) do
+    lands = for o <- game.battlefield, o.controller == p, :land in types(game, o), do: o
+    Enum.count(~w(plains island swamp mountain forest)a, &any_subtype?(game, lands, &1))
+  end
+
+  defp any_subtype?(game, objects, subtype),
+    do: Enum.any?(objects, &(subtype in subtypes(game, &1)))
+
   @doc "Power (208.3)."
   def power(game, %Object{} = o), do: elem(power_toughness(game, o), 0)
 
@@ -296,11 +305,11 @@ defmodule Doppelgang.Characteristics do
     sources = static_sources(game)
 
     if Map.get(game, :layered, true) and sources != [],
-      do: changed_by_attached(sources, battlefield) ++ from_effects ++ others,
+      do: changed_by_attached(game, sources, battlefield) ++ from_effects ++ others,
       else: from_effects ++ others
   end
 
-  defp changed_by_attached(sources, battlefield) do
+  defp changed_by_attached(game, sources, battlefield) do
     attached =
       for %{card: %{static: static}} = a <- sources,
           static != nil,
@@ -329,7 +338,15 @@ defmodule Doppelgang.Characteristics do
           affects?(nil, a, affects, o),
           do: o.id
 
-    attached ++ own ++ given
+    # Those given what cards in exile have.
+    of_cards =
+      for %{card: %{statics: [_ | _] = statics}} = a <- sources,
+          %{abilities_of: _, affects: affects} <- statics,
+          o <- battlefield,
+          affects?(game, a, affects, o),
+          do: o.id
+
+    attached ++ own ++ given ++ of_cards
   end
 
   @doc """
@@ -732,11 +749,29 @@ defmodule Doppelgang.Characteristics do
                 |> per_card(game, a)
                 |> per_attached(game, o)
                 |> new_land_types(o)
+                |> abilities_of(game, a)
                 |> Map.merge(%{from: a.id, timestamp: a.id})
 
         attached ++ own
     end
   end
+
+  # 607.2a: "have all activated abilities of all creature cards exiled with ~": of the cards
+  # it exiled that are still in exile.
+  defp abilities_of(%{abilities_of: {:exiled_with_source, type}} = static, game, a) do
+    ids = for {_owner, id} <- Map.get(game.exiled_by, a.id, %{cards: []}).cards, do: id
+
+    abilities =
+      for {_, player} <- Enum.sort(game.players),
+          o <- player.exile,
+          o.id in ids and type in o.card.types,
+          ability <- Card.abilities(o.card),
+          do: ability
+
+    Map.put(static, :abilities, abilities)
+  end
+
+  defp abilities_of(static, _game, _a), do: static
 
   # 114.4: an emblem's static ability affects what its player controls, now or later.
   defp emblem_affects?(game, %{emblem: %{controller: p, affects: affects}}, o),

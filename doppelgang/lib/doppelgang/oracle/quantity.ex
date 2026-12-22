@@ -22,7 +22,8 @@ defmodule Doppelgang.Oracle.Quantity do
                 | "card" ("type" | "types") "among cards in" ("your graveyard" | "all graveyards")
                 | "opponents you attacked this turn" | "opponent(s) who lost life this turn"
                 | ("color" | "colors") "of mana spent to cast" ("it" | "~")
-                | "time its squad cost was paid"
+                | "time its squad cost was paid" | ("time" | "times") ("it" | "~") "was kicked"
+                | "basic land type(s) among lands you control"
                 | "different mana value among" object
                 | other object-types "spell you've cast before it this turn"
                 | object "you attacked with this turn"
@@ -80,6 +81,9 @@ defmodule Doppelgang.Oracle.Quantity do
     * `:attacked_with`: creatures you attacked with this turn
     * `{:times_paid, kind}`: times the source's optional additional cost
       `kind` was paid as it was cast (`Doppelgang.Object`'s `paid`)
+    * `{:basic_land_types, :you}`: how many basic land types there are among the lands you
+      control (domain)
+    * `{:removed_this_way, kind}`: the counters of that kind the spell or ability removed
     * `:milled_mana_value`: the total mana value of the cards just milled
     * `:returned_this_way`: the cards the spell or ability returned to their owners' hands
     * `{:colours_spent, :it}`: the colours of mana spent to cast the object
@@ -379,6 +383,24 @@ defmodule Doppelgang.Oracle.Quantity do
       when is_map_key(@paid_costs, keyword),
       do: {:ok, {:times_paid, @paid_costs[keyword]}, rest}
 
+  # 702.33c: "for each time it was kicked", "the number of times ~ was kicked".
+  def count([{:word, time}, it, {:word, "was"}, {:word, "kicked"} | rest])
+      when time in ["time", "times"] and it in [{:word, "it"}, :self],
+      do: {:ok, {:times_paid, :multikicker}, rest}
+
+  # Domain (207.2c): "basic land type among lands you control".
+  def count([
+        {:supertype, :basic},
+        {:type, :land},
+        {:word, type},
+        {:word, "among"},
+        {:plural, {:type, :land}},
+        {:word, "you"},
+        {:word, "control"} | rest
+      ])
+      when type in ["type", "types"],
+      do: {:ok, {:basic_land_types, :you}, rest}
+
   # Converge (207.2c): "colors of mana spent to cast it", of the spell or permanent "it" is.
   def count([
         {:word, color},
@@ -437,6 +459,16 @@ defmodule Doppelgang.Oracle.Quantity do
       ]) do
     {:ok, events, false, 1} = Trigger.happened("a creature died")
     {:ok, {:happened_count, events}, rest}
+  end
+
+  # "For each charge counter removed this way".
+  def count([counter, {:word, "removed"}, {:word, "this"}, {:word, "way"} | rest])
+      when elem(counter, 0) in [:counter, :plural] do
+    case counter do
+      {:counter, kind} -> {:ok, {:removed_this_way, kind}, rest}
+      {:plural, {:counter, kind}} -> {:ok, {:removed_this_way, kind}, rest}
+      _ -> :error
+    end
   end
 
   # "+1/+1 counters on ~", "a counter on ~".

@@ -244,6 +244,14 @@ defmodule Doppelgang.State do
     {object, s}
   end
 
+  @doc "Discards the whole hand of `p` (as a cost)."
+  def discard_hand(s, p),
+    do: Enum.reduce(hand(s, p), s, fn card, s -> s |> discard(p, card.id) |> elem(1) end)
+
+  @doc "701.43a: the permanent is exerted: it won't untap during its controller's next untap step."
+  def exert(s, id),
+    do: s |> update_permanent(id, &%{&1 | skip_untap: true}) |> event({:exert, id})
+
   @doc "Whether player `p` has `flag` (`Doppelgang.Card` `player_has`) from a permanent they control (113.6)."
   def player_has?(s, p, flag),
     do:
@@ -376,6 +384,33 @@ defmodule Doppelgang.State do
     %{put_battlefield(s, s.battlefield ++ objects) | phased_out: still}
   end
 
+  @doc """
+  614.1a, 614.12a: the permanent `id`, which is only now found not to have entered ("if you
+  don't, put it into its owner's graveyard"), goes there from the zone it came from, nothing
+  having seen it enter (`Doppelgang.Turn.give_priority/2`: no triggered ability has looked yet).
+  """
+  def not_entered(s, id) do
+    %{owner: owner, moved_from: from} = permanent(s, id)
+
+    {seen, others} =
+      Enum.split_with(s.events, fn
+        {kind, _, _, ^id} when kind in [:enters, :play_land, :put_onto_battlefield] -> true
+        _ -> false
+      end)
+
+    n = length(seen)
+    s = %{s | events: others, event_count: s.event_count - n}
+    {_, s} = move(s, owner, :battlefield, id, :graveyard)
+
+    case s.events do
+      [{:graveyard_card, :enter, ^owner, :battlefield, name} | earlier] ->
+        %{s | events: [{:graveyard_card, :enter, owner, from, name} | earlier]}
+
+      _ ->
+        s
+    end
+  end
+
   @doc "Creatures `p` controls."
   def creatures(s, p) do
     made = Characteristics.made_creatures(s)
@@ -421,6 +456,7 @@ defmodule Doppelgang.State do
     # into its owner's library instead".
     shuffled? = redirected_zone(object.card, to) != to
     {to, put_with} = instead_of_graveyard(s, p, object, redirected_zone(object.card, to))
+    to = if to == :graveyard and object.then_exile, do: :exile, else: to
     # A permanent spell keeps how it was cast, and X, on the battlefield.
     resolves? = from == :stack and to == :battlefield
     # 715.4, 712.8a: an Adventure spell's or a transformed permanent's card is its whole card
@@ -485,7 +521,6 @@ defmodule Doppelgang.State do
         gifted: false,
         replicated: 0,
         flashback: false,
-        exile_after: false,
         modes: nil,
         chosen: nil,
         # A spell that's sacrificed later as the permanent it becomes.
@@ -495,11 +530,13 @@ defmodule Doppelgang.State do
         may_cast: nil,
         cast_by: nil,
         pay: :mana_cost,
+        then_exile: false,
         target_reduced: false,
         one_of: nil,
         colour: nil,
         chosen_type: nil,
         pay_life_or_tap: if(to == :battlefield, do: pay_life_or_tap(card)),
+        enters_for: if(to == :battlefield, do: card.enters_unless),
         monstrous: false,
         put_by: nil,
         spliced: [],
@@ -1133,6 +1170,9 @@ defmodule Doppelgang.State do
   defp entering_amount({:amount, {:colours_spent, :it}}, object, _s, _p),
     do: if(object, do: colours_spent(object), else: 0)
 
+  defp entering_amount({:amount, {:times_paid, kind}}, object, _s, _p),
+    do: if(object, do: Map.get(object.paid, kind, 0), else: 0)
+
   defp entering_amount({:amount, {:graveyard_cards, types}}, _object, s, p),
     do:
       Enum.count(
@@ -1162,8 +1202,7 @@ defmodule Doppelgang.State do
   end
 
   @doc "How many colours of mana were spent to cast a spell, or the permanent it became."
-  def colours_spent(%Object{spent: spent}),
-    do: Enum.count(spent, fn {c, n} -> c in [:W, :U, :B, :R, :G] and n > 0 end)
+  def colours_spent(%Object{spent: spent}), do: Doppelgang.Mana.colours_spent(spent)
 
   defp exiled_from?(s, owner, id, zone),
     do: Enum.any?(player(s, owner).exile, &(&1.id == id and &1.moved_from == zone))
