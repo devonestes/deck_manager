@@ -28,7 +28,17 @@ defmodule Doppelgang.DeckNets do
   Everything is read from the files once and cached (`load/1` is a small handle).
   """
 
-  alias Doppelgang.{ArchetypeLean, Card, CardModel, DeckModel, Environment, PickModel, Value}
+  alias Doppelgang.{
+    ArchetypeLean,
+    Card,
+    CardModel,
+    DeckModel,
+    Environment,
+    HandModel,
+    PickModel,
+    Value
+  }
+
   alias Doppelgang.Progress.Identity
 
   @min_share 0.4
@@ -204,7 +214,8 @@ defmodule Doppelgang.DeckNets do
   build stages; `card_value` (a `Doppelgang.CardModel` fitted on the games of this type's decks)
   is what cards are worth in them, as a card that is poor in most decks can be the best of one:
   its `ratings` (`%{card name => rating}`, of the cards it was fitted on) take the place of the
-  shared ones when the type is drafted and built. Each is nil in an entry saved without it (the shared one is used then).
+  shared ones when the type is drafted and built; `hand_value` (a `Doppelgang.HandModel`) judges
+  this type's opening hands. Each is nil in an entry saved without it (the shared one is used then).
   """
   def entry(base, id) do
     folder = Path.join(base, id)
@@ -220,7 +231,8 @@ defmodule Doppelgang.DeckNets do
         pick: optional(folder, "pick.etf", &(&1 |> PickModel.load() |> PickModel.ready())),
         student: optional(folder, "student.etf", &read/1),
         deck_value: optional(folder, "deck_value.etf", &DeckModel.load/1),
-        card_value: optional(folder, "card_value.etf", &CardModel.load/1)
+        card_value: optional(folder, "card_value.etf", &CardModel.load/1),
+        hand_value: optional(folder, "hand_value.etf", &HandModel.load/1)
       }
 
       Map.put(entry, :ratings, ratings(entry.card_value))
@@ -244,12 +256,13 @@ defmodule Doppelgang.DeckNets do
     pick: "pick.etf",
     student: "student.etf",
     deck_value: "deck_value.etf",
-    card_value: "card_value.etf"
+    card_value: "card_value.etf",
+    hand_value: "hand_value.etf"
   ]
 
   @doc """
   Saves an entry (`params`, optionally `value`, `meta` and the own networks `pick`, `student`,
-  `deck_value`) in `base/<id>`. An own network the entry map does not have is left as it was;
+  `deck_value`, `card_value`, `hand_value`) in `base/<id>`. An own network the entry map does not have is left as it was;
   one that is nil is removed.
   """
   def put_entry(base, id, %{params: params} = entry) do
@@ -271,6 +284,7 @@ defmodule Doppelgang.DeckNets do
         {:student, model} -> write(path, model)
         {:deck_value, model} -> DeckModel.save(model, path)
         {:card_value, model} -> CardModel.save(model, path)
+        {:hand_value, model} -> HandModel.save(model, path)
       end
     end
 
@@ -335,7 +349,8 @@ defmodule Doppelgang.DeckNets do
 
   @doc """
   The agent options of the archetype `deck` (card names) belongs to: its params without
-  exploration and its value network as `consider_model:`; `[]` when no entry claims the deck.
+  exploration, its value network as `consider_model:` and its opening-hand network as
+  `hand_model:`; `[]` when no entry claims the deck.
   """
   def play_options(nets, deck) do
     nets = get(nets)
@@ -343,7 +358,10 @@ defmodule Doppelgang.DeckNets do
     with {id, _share} <- route(nets, deck),
          %{params: params} = entry <- nets.entries[id] do
       params = params |> Doppelgang.Agents.Tactics.migrate() |> Keyword.delete(:perturb)
-      params ++ if(entry.value, do: [consider_model: entry.value], else: [])
+
+      params ++
+        if(entry.value, do: [consider_model: entry.value], else: []) ++
+        if(entry[:hand_value], do: [hand_model: entry.hand_value], else: [])
     else
       _ -> []
     end
@@ -570,7 +588,9 @@ defmodule Doppelgang.DeckNets do
     |> Enum.sort()
     |> Enum.flat_map(fn folder ->
       Path.wildcard(Path.join(folder, "*.etf")) ++
-        Path.wildcard(Path.join(folder, "decks/*/{params,value,pick,student,deck_value}.etf")) ++
+        Path.wildcard(
+          Path.join(folder, "decks/*/{params,value,pick,student,deck_value,hand_value}.etf")
+        ) ++
         Path.wildcard(Path.join(folder, "router.etf"))
     end)
     |> Enum.reject(&(Path.dirname(&1) == own))

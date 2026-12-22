@@ -7,7 +7,11 @@ defmodule Doppelgang.Agents.Rules do
     * Play or draw: draws (option `play_or_draw:`). In the Bolt and
       Counterspell mirror, drawing won 54% against an otherwise identical
       agent that played.
-    * Mulligan: keeps 2–5 lands in seven; keeps anything after two mulligans.
+    * Mulligan: keeps 2–5 lands in seven; keeps anything after two mulligans. With
+      `hand_model:` (`Doppelgang.HandModel`) it keeps a hand unless that network rates a
+      mulligan better by `hand_margin:` (default 0.01), and puts back the cards that leave the
+      best hand. `explore_hand:` (default 0.0) is the chance that such a decision is made at
+      random instead, to learn from.
     * Bottom and discard: gets rid of whatever it has most of. Lands go first
       when it has more than 3 in 7 in hand, or 6 or more counting the
       battlefield.
@@ -97,7 +101,18 @@ defmodule Doppelgang.Agents.Rules do
 
   @behaviour Doppelgang.Agent
 
-  alias Doppelgang.{Card, Characteristics, Combat, Decision, Knowledge, Object, State, Target}
+  alias Doppelgang.{
+    Card,
+    Characteristics,
+    Combat,
+    Decision,
+    HandModel,
+    Knowledge,
+    Object,
+    State,
+    Target
+  }
+
   alias Doppelgang.Agents.{Consider, Fight, Imitate, Learn, Plan, Spells, Tactics}
 
   @impl true
@@ -139,6 +154,9 @@ defmodule Doppelgang.Agents.Rules do
       plan_decay: Keyword.get(opts, :plan_decay, 0.7),
       plan_hold: Keyword.get(opts, :plan_hold, true),
       plan_mulligan: Keyword.get(opts, :plan_mulligan, false),
+      hand_model: Keyword.get(opts, :hand_model),
+      hand_margin: Keyword.get(opts, :hand_margin, 0.01),
+      explore_hand: Keyword.get(opts, :explore_hand, 0.0),
       plan_keep_use: Keyword.get(opts, :plan_keep_use, 0.15),
       plan_keep_cast: Keyword.get(opts, :plan_keep_cast, 1),
       perturb: Keyword.get(opts, :perturb, 0.0),
@@ -250,6 +268,62 @@ defmodule Doppelgang.Agents.Rules do
   defp choose_with(view, %Decision{} = decision, config),
     do: {decide(view, decision, config), config}
 
+  # A random option for `explore_hand:` of the decisions about an opening hand, else nil. The
+  # hand decides the roll, so the same hand is treated the same way each time it is asked.
+  defp explored(_view, _options, %{explore_hand: share}) when share <= 0, do: nil
+
+  defp explored(view, options, config) do
+    ids = Enum.map(view.hand, & &1.id)
+    mulligans = view.players[view.player].mulligans
+    seed = :erlang.phash2({ids, view.player, mulligans})
+    rng = :rand.seed_s(:exsss, {config.perturb_seed, seed, 23})
+    {roll, rng} = :rand.uniform_s(rng)
+    {i, _} = :rand.uniform_s(length(options), rng)
+    if roll < config.explore_hand, do: Enum.at(options, i - 1)
+  end
+
+  defp mulligan(view, options, config) do
+    lands = Enum.count(view.hand, &Card.land?(&1.card))
+    mulligans = view.players[view.player].mulligans
+
+    keep? =
+      cond do
+        :mulligan not in options ->
+          true
+
+        config.hand_model != nil and config.deck != nil ->
+          offer = %{
+            hand: names(view.hand),
+            size: length(view.hand) - mulligans,
+            on_play: hd(view.order) == view.player
+          }
+
+          deck = HandModel.deck(config.deck)
+          not HandModel.mulligan?(config.hand_model, deck, offer, margin: config.hand_margin)
+
+        config.plan_mulligan ->
+          Plan.keep?(view, config)
+
+        true ->
+          mulligans >= 2 or lands in 2..5
+      end
+
+    if keep?, do: :keep, else: :mulligan
+  end
+
+  # The id of the next card to put on the bottom after a mulligan.
+  defp bottom(%{pending: {:bottom, _, left, _}} = view, %{hand_model: model, deck: deck})
+       when model != nil and deck != nil do
+    size = length(view.hand) - left
+    on_play? = hd(view.order) == view.player
+    [name | _] = HandModel.bottom(model, HandModel.deck(deck), names(view.hand), size, on_play?)
+    Enum.find(view.hand, &(&1.card.name == name)).id
+  end
+
+  defp bottom(view, config), do: excess(view, config).id
+
+  defp names(objects), do: Enum.map(objects, & &1.card.name)
+
   # The replays' blocks, unless they leave us dead where the rules' blocks don't.
   defp survivable(_view, plan, nil), do: plan
 
@@ -265,18 +339,14 @@ defmodule Doppelgang.Agents.Rules do
 
   defp decide(_view, %Decision{kind: :play_or_draw}, config), do: config.play_or_draw
 
-  defp decide(view, %Decision{kind: :mulligan, options: options}, config) do
-    lands = Enum.count(view.hand, &Card.land?(&1.card))
-
-    keep? =
-      if config.plan_mulligan,
-        do: Plan.keep?(view, config),
-        else: view.players[view.player].mulligans >= 2 or lands in 2..5
-
-    if keep? or :mulligan not in options, do: :keep, else: :mulligan
+  defp decide(view, %Decision{kind: kind, options: options}, config)
+       when kind in [:mulligan, :bottom] do
+    case explored(view, options, config) do
+      nil when kind == :mulligan -> mulligan(view, options, config)
+      nil -> {:bottom, bottom(view, config)}
+      option -> option
+    end
   end
-
-  defp decide(view, %Decision{kind: :bottom}, config), do: {:bottom, excess(view, config).id}
 
   # For energy burn, pays what kills the target, or all of it.
   defp decide(
