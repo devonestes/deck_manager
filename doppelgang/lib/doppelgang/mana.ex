@@ -1040,11 +1040,17 @@ defmodule Doppelgang.Mana do
         case unit do
           {_, _, {:one_of, ways}} -> ways |> Enum.map(&length/1) |> Enum.max()
           {_, _, {:one_of, ways}, :only} -> ways |> Enum.map(&length/1) |> Enum.max()
-          {_, plain, {:filter, _, _}} -> if(plain == [], do: 0, else: 1)
+          {_, plain, {:filter, extra, out}} -> max(min(length(plain), 1), gained(extra, out))
           _ -> 1
         end
       end
     )
+  end
+
+  # What a filter makes more than it costs ("{G}, {T}: Add three mana of any one color").
+  defp gained(extra, out) do
+    cost = Enum.sum(for symbol <- extra, do: if(is_integer(symbol), do: symbol, else: 1))
+    (out |> Enum.map(&length/1) |> Enum.max()) - cost
   end
 
   @doc """
@@ -1124,7 +1130,7 @@ defmodule Doppelgang.Mana do
       {only, units} = Enum.split_with(units, &(tuple_size(&1) == 3))
       only = Enum.sort_by(only, fn {_, colours, _} -> length(colours) end)
       cost = Enum.reduce(only, cost, fn {_, colours, _}, cost -> pay_what(cost, colours) end)
-      payable_filtered?(pool, units, cost, filters)
+      payable_filtered?(pool, units, cost, filters, [])
     end
   end
 
@@ -1136,17 +1142,36 @@ defmodule Doppelgang.Mana do
     end
   end
 
-  # Each filter is either its plain unit or makes its mana, its own cost
-  # added to what's to be paid.
-  defp payable_filtered?(pool, units, cost, []), do: payable_hybrid?(pool, units, cost)
+  # Each filter is either its plain unit or makes its mana, its own cost added to what's to be
+  # paid: `used`, `{cost, mana made}` of those that do.
+  defp payable_filtered?(pool, units, cost, [], used) do
+    {extras, made} = Enum.unzip(used)
 
-  defp payable_filtered?(pool, units, cost, [{id, plain, {:filter, extra, out}} | rest]) do
+    payable_hybrid?(pool, Enum.concat(made) ++ units, cost ++ Enum.concat(extras)) and
+      in_some_order?(pool, units, [], used)
+  end
+
+  defp payable_filtered?(pool, units, cost, [{id, plain, {:filter, extra, out}} | rest], used) do
     plain = if plain == [], do: [], else: [{id, plain}]
 
-    payable_filtered?(pool, plain ++ units, cost, rest) or
+    payable_filtered?(pool, plain ++ units, cost, rest, used) or
       Enum.any?(out, fn way ->
-        payable_filtered?(pool, Enum.map(way, &{id, &1}) ++ units, cost ++ extra, rest)
+        made = Enum.map(way, &{id, &1})
+        payable_filtered?(pool, units, cost, rest, [{extra, made} | used])
       end)
+  end
+
+  # What a filter makes can't pay for itself: one after the other, each is paid for with what
+  # there is without it.
+  defp in_some_order?(_pool, _units, _paid, []), do: true
+
+  defp in_some_order?(pool, units, paid, used) do
+    Enum.any?(used, fn {extra, made} = filter ->
+      paid = paid ++ extra
+
+      payable_hybrid?(pool, units, paid) and
+        in_some_order?(pool, made ++ units, paid, List.delete(used, filter))
+    end)
   end
 
   defp payable_hybrid?(pool, units, cost) do

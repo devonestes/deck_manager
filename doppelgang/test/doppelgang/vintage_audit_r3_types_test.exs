@@ -211,13 +211,15 @@ defmodule Doppelgang.VintageAuditR3TypesTest do
         else: s |> act!(hd(options(s))) |> settle_choices()
     end
 
-    test "gone, or an Elk, it paints nothing" do
+    test "gone it paints nothing; an Elk it still does (613.6: layer 5, its abilities go in 6)" do
       {s, first, second} = start()
       {oko, s} = loyal(s, first, "Oko, Thief of Crowns", 4)
       {painter, s} = put(s, second, "Painter's Servant", colour: :R)
       {ring, s} = put(s, second, "Sol Ring")
       assert colours(s, ring) == [:R]
-      s = s |> main() |> elk(oko, painter)
+      elk = s |> main() |> elk(oko, painter)
+      assert colours(elk, painter) == [:G] and colours(elk, ring) == [:R]
+      {_, s} = State.leave_battlefield(s, State.permanent(s, painter), :graveyard)
       assert colours(s, ring) == []
       assert Doppelgang.Card.colours(hd(State.hand(s, second)).card) == []
     end

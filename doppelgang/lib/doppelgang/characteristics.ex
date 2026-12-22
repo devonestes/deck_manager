@@ -437,12 +437,12 @@ defmodule Doppelgang.Characteristics do
   def paint(game), do: game |> paints() |> Enum.flat_map(& &1.add_colours) |> Enum.uniq()
 
   # As effects in layer 5, each from when its permanent entered (613.7a): one that sets a
-  # permanent's colours later replaces the added one.
+  # permanent's colours later replaces the added one. (Its permanent losing its abilities, in
+  # layer 6, is too late to stop it: 613.6.)
   defp paints(game) do
     for %{colour: colour, card: %{statics: [_ | _] = statics}} = o when colour != nil <-
           static_sources(game),
         Enum.any?(statics, &(&1.affects == :everything)),
-        not source_lost?(game, o),
         do: %{add_colours: [colour], timestamp: o.id}
   end
 
@@ -759,9 +759,10 @@ defmodule Doppelgang.Characteristics do
 
     case card.static do
       %{} = static when a.attached_to == o.id ->
-        if Condition.holds?(game, Map.get(static, :condition), a.controller, o),
-          do: [applied(static, game, a, o) | others],
-          else: others
+        if Condition.holds?(game, Map.get(static, :condition), a.controller, o) and
+             not static_lost?(game, a, static),
+           do: [applied(static, game, a, o) | others],
+           else: others
 
       _ ->
         others
@@ -779,7 +780,7 @@ defmodule Doppelgang.Characteristics do
            static.condition,
            a.controller,
            if(static.affects == :attached, do: o, else: a)
-         ) and not source_lost?(game, a),
+         ) and not static_lost?(game, a, static),
        do: [static |> applied(game, a, o) |> new_land_types(o) |> abilities_of(game, a) | others],
        else: others
   end
@@ -932,7 +933,6 @@ defmodule Doppelgang.Characteristics do
           static <- [card.static && Map.put(card.static, :affects, :attached) | card.statics],
           static = chosen_land_type(static, a),
           changes_types?(static),
-          static.affects == :attached or not source_lost?(game, a),
           do: {a, static}
 
     if resolved == [] and statics == [] do
@@ -1141,6 +1141,14 @@ defmodule Doppelgang.Characteristics do
 
   # A permanent that lost its abilities has no static abilities either, so this doesn't look at
   # statics.
+  # 613.6: an effect that starts to apply before abilities are taken away (layer 6) goes on
+  # applying: one that changes types (layer 4) or colours (layer 5), and whatever else it does.
+  @before_layer6 [:set_types, :add_types, :set_subtypes, :add_subtypes, :all_creature_types] ++
+                   [:land_type, :colours, :add_colours]
+
+  defp static_lost?(game, a, static),
+    do: source_lost?(game, a) and not Enum.any?(@before_layer6, &is_map_key(static, &1))
+
   defp source_lost?(%{effects: [], abilities_taken: false}, _a), do: false
 
   defp source_lost?(game, a) do
