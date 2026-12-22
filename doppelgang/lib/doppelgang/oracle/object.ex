@@ -329,6 +329,7 @@ defmodule Doppelgang.Oracle.Object do
   defp spell_or_permanent(_object), do: :error
 
   defp requirement_of(object) do
+    object = creature_qualities(object)
     nouns = object.nouns
 
     {token, nouns} = token_noun(nouns)
@@ -344,6 +345,29 @@ defmodule Doppelgang.Oracle.Object do
       do: kinds_with_adjectives(nouns, filters),
       else: kind(nouns, filters)
   end
+
+  # "Artifact, enchantment, or creature with flying": power, toughness and the keywords of
+  # creatures, said after several card types, are about the creature alone.
+  defp creature_qualities(%__MODULE__{nouns: [_, _ | _] = nouns, qualifiers: said} = object) do
+    {init, [last]} = Enum.split(nouns, -1)
+    {its, others} = Enum.split_with(said, &creature_quality?/1)
+
+    if last == [{:type, :creature}] and its != [] and
+         Enum.all?(init, &match?([{:type, t}] when t in @type_atoms, &1)),
+       do: %{
+         object
+         | nouns: init ++ [for(q <- its, do: {:filter, q}) ++ last],
+           qualifiers: others
+       },
+       else: object
+  end
+
+  defp creature_qualities(object), do: object
+
+  defp creature_quality?({kind, _}),
+    do: kind in [:with, :without, :min_power, :max_power, :min_toughness, :max_toughness]
+
+  defp creature_quality?(_quality), do: false
 
   # "Creatures and nonbasic lands": a permanent of one of these card types, each with its
   # own adjectives (`{:any_of, [filters]}`, see `Doppelgang.Target`).
