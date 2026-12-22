@@ -103,11 +103,6 @@ Creature — Human Soldier 2/2
 When this creature enters, you become the monarch.
 When this creature enters, exile target creature an opponent controls until an opponent becomes the monarch.
 
-Serra Paragon {2}{W}{W}
-Creature — Angel 3/4
-Flying
-Once during each of your turns, you may play a land from your graveyard or cast a permanent spell with mana value 3 or less from your graveyard. If you do, it gains "When this permanent is put into a graveyard from the battlefield, exile it and you gain 2 life."
-
 Guardian Scalelord {4}{W}
 Creature — Dragon 3/4
 Backup 1 (When this creature enters, put a +1/+1 counter on target creature. If that's another creature, it gains the following abilities until end of turn.)
@@ -222,11 +217,6 @@ Color indicator: {G}{U}
 +2: Until your next turn, whenever a creature attacks you or a planeswalker you control, it gets -1/-0 until end of turn.
 −3: Return target instant or sorcery card from your graveyard to your hand. If it's a green card, add one mana of any color.
 −7: Draw cards equal to half the number of cards in your library, rounded up. You get an emblem with "You have no maximum hand size."
-
-Bilbo, Thief in the Night {1}{U}
-Legendary Creature — Halfling Rogue 2/2
-Spells you cast from anywhere other than your hand cost {1} less to cast.
-Whenever Bilbo attacks, you may cast an artifact, instant, or sorcery spell from your graveyard. If an instant or sorcery spell cast this way would be put into your graveyard, exile it instead.
 
 Jace, Vryn's Prodigy {1}{U}
 Legendary Creature — Human Wizard 0/2
@@ -819,13 +809,6 @@ Dash {3}{R} (You may cast this spell for its dash cost. If you do, it gains hast
 Backup 1 (When this creature enters, put a +1/+1 counter on target creature. If that's another creature, it gains the following ability until end of turn.)
 Double strike
 
-Detective's Phoenix {2}{R}
-Enchantment Creature — Phoenix 2/2
-Bestow—{R}, Collect evidence 6. (To pay this bestow cost, pay {R} and exile cards with total mana value 6 or greater from your graveyard.)
-Flying, haste
-Enchanted creature gets +2/+2 and has flying and haste.
-You may cast this card from your graveyard using its bestow ability.
-
 Gandalf, Goblins' Bane {2}{R}
 Legendary Creature — Avatar Wizard 2/3
 Whenever you cast a noncreature spell, Gandalf gets +1/+1 until end of turn and deals 1 damage to each opponent.
@@ -969,11 +952,6 @@ Legion Extruder {1}{R}
 Artifact
 When this artifact enters, it deals 2 damage to any target.
 {2}, {T}, Sacrifice another artifact: Create a 3/3 colorless Golem artifact creature token.
-
-Underworld Breach {1}{R}
-Enchantment
-Each nonland card in your graveyard has escape. The escape cost is equal to the card's mana cost plus exile three other cards from your graveyard. (You may cast cards from your graveyard for their escape cost.)
-At the beginning of the end step, sacrifice this enchantment.
 
 Fable of the Mirror-Breaker {2}{R}
 Enchantment — Saga
@@ -1392,12 +1370,6 @@ Sorcery
 Create X 2/2 red Human Knight creature tokens with trample and haste.
 Whenever one or more creatures you control deal combat damage to one or more players this turn, you become the monarch.
 
-Phlage, Titan of Fire's Fury {1}{R}{W}
-Legendary Creature — Elder Giant 6/6
-When Phlage enters, sacrifice it unless it escaped.
-Whenever Phlage enters or attacks, it deals 3 damage to any target and you gain 3 life.
-Escape—{R}{R}{W}{W}, Exile five other cards from your graveyard. (You may cast this card from your graveyard for its escape cost.)
-
 Otharri, Suns' Glory {3}{R}{W}
 Legendary Creature — Phoenix 3/3
 Flying, lifelink, haste
@@ -1429,12 +1401,6 @@ Legendary Planeswalker — Oko
 +2: Create a Food token. (It's an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")
 +1: Target artifact or creature loses all abilities and becomes a green Elk creature with base power and toughness 3/3.
 −5: Exchange control of target artifact or creature you control and target creature an opponent controls with power 3 or less.
-
-Uro, Titan of Nature's Wrath {1}{G}{U}
-Legendary Creature — Elder Giant 6/6
-When Uro enters, sacrifice it unless it escaped.
-Whenever Uro enters or attacks, you gain 3 life and draw a card, then you may put a land card from your hand onto the battlefield.
-Escape—{G}{G}{U}{U}, Exile five other cards from your graveyard. (You may cast this card from your graveyard for its escape cost.)
 
 Wistfulness {3}{G/U}{G/U}
 Creature — Elemental Incarnation 6/5

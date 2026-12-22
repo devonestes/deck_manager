@@ -1088,22 +1088,48 @@ defmodule Doppelgang.Oracle do
         kind =
           case match do
             [_] -> :normal
-            [_, keyword] -> known(%{"warp" => :warp}, keyword, "keyword")
+            [_, keyword] -> known(%{"warp" => :warp, "bestow" => :bestow}, keyword, "keyword")
           end
 
         {Map.update(card, :from_graveyard_with, [kind], &[kind | &1]), spell_text, tokens}
 
       # "Once during each of your turns, you may cast a permanent spell with mana value 2 or
-      # less from your graveyard."
+      # less from your graveyard.", "... you may play a land from your graveyard or cast a
+      # permanent spell ... If you do, it gains "[ability]"".
       match =
           Regex.run(
-            ~r/^Once during each of your turns, you may cast an? (permanent|creature) spell with mana value (\d+) or less from your graveyard\.$/,
+            ~r/^Once during each of your turns, you may (play a land from your graveyard or )?cast an? (permanent|creature) spell with mana value (\d+) or less from your graveyard\.(?: If you do, it gains "(.+)")?$/,
             line
           ) ->
-        [_, type, max] = match
+        [_, land, type, max | gains] = match
         type = known(%{"permanent" => :permanent, "creature" => :creature}, type, "card type")
         permission = %{type: type, max: String.to_integer(max), once: :turn}
+        permission = if land == "", do: permission, else: Map.put(permission, :lands, true)
+
+        permission =
+          case gains do
+            [] -> permission
+            [quote] -> Map.put(permission, :gains, granted_text(quote))
+          end
+
         {Map.put(card, :graveyard_casting, permission), spell_text, tokens}
+
+      # 702.138, 113.6: "Each nonland card in your graveyard has escape. The escape cost is
+      # equal to the card's mana cost plus exile three other cards from your graveyard."
+      match =
+          Regex.run(
+            ~r/^Each (.+) card in your graveyard has escape\. The escape cost is equal to the card's mana cost plus (exile .+)\.$/,
+            line
+          ) ->
+        [_, what, extra] = match
+
+        with {:ok, object} <- Object.read("#{what} card from your graveyard"),
+             {:ok, requirement} <- Object.requirement(object) do
+          granted = %{of: requirement, extra: said_cost(extra)}
+          {Map.put(card, :graveyard_escape, granted), spell_text, tokens}
+        else
+          _ -> throw({:unsupported, line})
+        end
 
       # 601.3, 305.2: "During your turn, you may play cards you don't own with stash counters
       # on them from exile, and mana of any type can be spent to cast those spells."
@@ -1973,10 +1999,11 @@ defmodule Doppelgang.Oracle do
         {add(Map.put(card, :mutate, cost), :alternative_costs, [alternative]), spell_text, tokens}
 
       # 702.103a: bestow, an alternative cost that casts it as an Aura (`Card.bestowed/1`).
-      match = Regex.run(~r/^Bestow ((?:\{[^}]+\})+)$/, line) ->
-        cost = mana_cost(Enum.at(match, 1))
-        alternative = %{kind: :bestow, cost: [{:mana, cost}], condition: nil}
-        {add(Map.put(card, :bestow, cost), :alternative_costs, [alternative]), spell_text, tokens}
+      match = Regex.run(~r/^Bestow(?: |—)(\{.+?)\.?$/, line) ->
+        cost = cost(Enum.at(match, 1))
+        alternative = %{kind: :bestow, cost: cost, condition: nil}
+        mana = Enum.find_value(cost, [], &(match?({:mana, _}, &1) && elem(&1, 1)))
+        {add(Map.put(card, :bestow, mana), :alternative_costs, [alternative]), spell_text, tokens}
 
       # 101.2: "Your opponents can't cast spells during your turn", "Your opponents can't
       # cast spells with mana value 3 or less": `{during, requirement}`.
@@ -3979,6 +4006,10 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^Exile #{@number} (?:other )?cards from your graveyard$/, part) ->
         List.duplicate({:exile_a, :other_card}, number(Enum.at(match, 1)))
 
+      # 701.59a: exiling cards with that total mana value from one's graveyard.
+      match = Regex.run(~r/^Collect evidence (\d+)$/, part) ->
+        {:evidence, String.to_integer(Enum.at(match, 1))}
+
       # Pitch evoke: "Exile a white card from your hand" (not the card being cast).
       match = Regex.run(~r/^Exile an? (\w+) card from your hand$/, part) ->
         {:exile_a, {:hand, colour(Enum.at(match, 1))}}
@@ -5436,10 +5467,36 @@ defmodule Doppelgang.Oracle do
        ),
        do: sentences(rest, emit(ctx, {:exile_instead_of_graveyard}))
 
+  # 614.1a: "If an instant or sorcery spell cast this way would be put into your graveyard,
+  # exile it instead", "if that spell would be put into a graveyard, ...": what becomes of
+  # the card whose casting the effect before it allows (`then_exile/2`).
+  @cast_this_way ~r/^if (?:an? (?:(.+) )?spell cast this way|that spell|that card|it) would be put into (?:your|a|its owner's) graveyard(?: this turn)?, exile it instead$/
+
+  defp sentences(["if " <> _ = sentence | rest] = all, %{effects: [_ | _] = effects} = ctx) do
+    with [_ | kinds] <- Regex.run(@cast_this_way, sentence),
+         last when last != nil <- then_exile(List.last(effects), spell_types(kinds)) do
+      sentences(rest, %{ctx | effects: List.replace_at(effects, -1, last)})
+    else
+      _ -> sentences_if(all, ctx)
+    end
+  end
+
+  defp sentences(["if " <> _ | _] = all, ctx), do: sentences_if(all, ctx)
+
+  # "... and cast that card without paying its mana cost. Then shuffle.": said again after
+  # the search, which already shuffles.
+  defp sentences(["then shuffle" | rest], %{effects: effects} = ctx) when effects != [] do
+    if match?({:search_card, _, :cast_free}, List.last(effects)),
+      do: sentences(rest, ctx),
+      else: sentences_plain(["then shuffle" | rest], ctx)
+  end
+
+  defp sentences([sentence | rest], ctx), do: unless_entered(sentence, rest, ctx)
+
   # 614.1a: "If that creature would die this turn, exile it instead": until end of turn, it's
   # exiled instead of going to the graveyard (`:exile_if_dies`, see
   # `Doppelgang.State.leave_battlefield/4`).
-  defp sentences(["if " <> text | rest], ctx) when is_binary(text) do
+  defp sentences_if(["if " <> text | rest], ctx) do
     case Regex.run(~r/^(.+) would die this turn, exile it instead$/, text) do
       [_, who] ->
         {what, ctx} = object(who, ctx)
@@ -5455,15 +5512,27 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  # "... and cast that card without paying its mana cost. Then shuffle.": said again after
-  # the search, which already shuffles.
-  defp sentences(["then shuffle" | rest], %{effects: effects} = ctx) when effects != [] do
-    if match?({:search_card, _, :cast_free}, List.last(effects)),
-      do: sentences(rest, ctx),
-      else: sentences_plain(["then shuffle" | rest], ctx)
-  end
+  defp spell_types([]), do: :any
 
-  defp sentences([sentence | rest], ctx), do: unless_entered(sentence, rest, ctx)
+  defp spell_types([kinds]),
+    do: for(t <- String.split(kinds, " or "), do: known(@types, t, "type"))
+
+  # The effect with the card it lets be cast exiled instead of put into a graveyard, or nil
+  # for one that casts nothing.
+  defp then_exile({:may, who, [{:cast_card, which, pay}], then, otherwise}, types),
+    do: {:may, who, [{:cast_card, which, {:then_exile, types, pay}}], then, otherwise}
+
+  defp then_exile({:cast_card, which, pay}, types),
+    do: {:cast_card, which, {:then_exile, types, pay}}
+
+  defp then_exile({:may_play_exiled, n, until, what, pay, who}, types),
+    do: {:may_play_exiled, n, until, what, {:then_exile, types, pay}, who}
+
+  defp then_exile({kind, what}, types)
+       when kind in [:may_cast_from_graveyard, :may_cast_from_graveyard_card],
+       do: {kind, what, {:then_exile, types, :mana_cost}}
+
+  defp then_exile(_effect, _types), do: nil
 
   # 603.4: a reflexive ability too triggers only if its intervening "if" clause holds ("When
   # you do, if you control a red permanent, ...").
@@ -5941,8 +6010,10 @@ defmodule Doppelgang.Oracle do
         actions = Enum.map(inner.effects, &difference(&1, requirement, text))
         each(%{inner | effects: ctx.effects, it: ctx.it}, requirement, actions)
 
-      # "You lose 1 life unless an opponent has 10 or less life."
-      match = Regex.run(~r/^(.+) unless (an opponent has \d+ or less life)$/, text) ->
+      # "You lose 1 life unless an opponent has 10 or less life", "sacrifice it unless it
+      # escaped".
+      (match = Regex.run(~r/^([^,]+) unless ([^,]+)$/, text)) &&
+          Conditions.read(Enum.at(match, 2)) != :error ->
         [_, then, unless] = match
         inner = sentences_plain([then], %{ctx | effects: []})
         condition = {:not, condition(unless)}
@@ -6382,6 +6453,24 @@ defmodule Doppelgang.Oracle do
         {which, ctx} = object(what, ctx)
         unless is_integer(which) or which == :exiled, do: throw({:unsupported, text})
         emit(ctx, {:cast_card, which, pay})
+
+      # "Cast an artifact, instant, or sorcery spell from your graveyard": one of its
+      # controller's choice.
+      match =
+          Regex.run(
+            ~r/^cast (an? .*spell) from your graveyard( without paying its mana cost)?$/,
+            text
+          ) ->
+        [_, what | free] = match
+
+        with {:ok, object} <- Object.read(what),
+             {:ok, requirement} <- Object.requirement(object) do
+          filters = if requirement == :spell, do: [], else: elem(requirement, 1)
+          pay = if free == [], do: :mana_cost, else: :free
+          emit(ctx, {:cast_card, {:from_graveyard, filters}, pay})
+        else
+          _ -> throw({:unsupported, text})
+        end
 
       text == "you may pay any amount of {E}" ->
         %{ctx | paid: true}
@@ -7582,6 +7671,15 @@ defmodule Doppelgang.Oracle do
     do: kind in [:your_creatures, :your_type, :your_subtype, :yours]
 
   defp emblem_static?(_), do: false
+
+  # The abilities a quoted text gives an object: its triggered, activated and static ones.
+  defp granted_text(quote) do
+    gained = token_abilities(quote)
+
+    if Map.drop(gained, [:triggers, :abilities, :keywords]) == %{},
+      do: gained,
+      else: throw({:unsupported, quote})
+  end
 
   defp token_abilities(text) do
     {card, [], %{}} = line(normalise(text, "\u0000"), false, {%{}, [], %{}})

@@ -487,6 +487,10 @@ defmodule Doppelgang.Card do
     looks_at_top: false,
     top_revealed: false,
     graveyard_retrace: nil,
+    # "Each nonland card in your graveyard has escape. The escape cost is equal to the card's
+    # mana cost plus exile three other cards from your graveyard": `%{of: requirement, extra:
+    # costs}`.
+    graveyard_escape: nil,
     echo: nil,
     # 209.1: a planeswalker's printed loyalty (it enters with that many loyalty counters,
     # `enters_with`, 306.5b).
@@ -539,6 +543,8 @@ defmodule Doppelgang.Card do
     # its controller uses once a turn (`Object.permission_used`); "a permanent spell of each
     # permanent type" has `max: nil, once: :each_type`, used once for each type.
     graveyard_casting: nil,
+    # `lands: true`: it lets them play a land from there instead too; `gains`: the abilities
+    # what's played or cast with it gets.
     # "During your turn, you may play cards you don't own with stash counters on them from
     # exile, and mana of any type can be spent to cast those spells": its controller may play
     # such cards, `%{counter: kind, not_owned: true, pay: :any_type | :mana_cost}`.

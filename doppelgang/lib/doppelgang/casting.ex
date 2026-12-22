@@ -372,12 +372,27 @@ defmodule Doppelgang.Casting do
       card.mayhem != nil and Enum.member?(State.this_turn(s), {:discard, p, card.name, object.id})
 
     if(card.escape, do: [:escape], else: []) ++
+      if(granted_escape(s, p, object), do: [:granted_escape], else: []) ++
       if(mayhem?, do: [:mayhem], else: []) ++
       if(retrace?, do: [:retrace], else: []) ++
       for(
         kind <- card.from_graveyard_with,
         do: if(kind == :normal, do: :from_graveyard, else: kind)
       )
+  end
+
+  # What casting `object` with the escape a permanent of `p`'s gives it costs besides its mana
+  # cost, or nil (`Card.graveyard_escape`).
+  defp granted_escape(s, p, object) do
+    Enum.find_value(s.battlefield, fn o ->
+      with true <- o.controller == p,
+           %{of: requirement, extra: extra} <- o.card.graveyard_escape,
+           true <- {:card, object.id} in Target.candidates(s, requirement, p, nil, nil) do
+        extra
+      else
+        _ -> nil
+      end
+    end)
   end
 
   # 702.81a: Six, "During your turn, nonland permanent cards in your graveyard have retrace".
@@ -462,6 +477,16 @@ defmodule Doppelgang.Casting do
     end)
   end
 
+  # 118.6: a card with no mana cost can't be cast for it.
+  def castable?(_s, _p, %{card: %{mana_cost: []}}, method)
+      when method in [:normal, :may_play, :may_cast, :by_effect, :permitted, :library_top] or
+             method in [:exile_permission, :retrace, :from_graveyard, :granted_escape],
+      do: false
+
+  # With an escape another permanent gives it, whose costs are that permanent's to say.
+  def castable?(s, p, object, :granted_escape),
+    do: castable?(s, p, object, {:escape_with, granted_escape(s, p, object)})
+
   def castable?(s, p, %{card: card} = object, method) do
     card = Card.cast_as(card, method)
 
@@ -515,7 +540,7 @@ defmodule Doppelgang.Casting do
   # mana cost, or life equal to its mana value rather than its mana cost (118.9).
   defp total_cost(s, p, object, method, from) do
     card = object.card
-    pay = Map.get(object, :pay, :mana_cost)
+    pay = how_paid(Map.get(object, :pay, :mana_cost))
 
     costs =
       case pay do
@@ -524,6 +549,10 @@ defmodule Doppelgang.Casting do
 
         :life when method in [:may_play, :may_cast] ->
           life_instead(card)
+
+        _ when is_tuple(method) ->
+          {:escape_with, extra} = method
+          add_costs(costs(card, :normal), extra)
 
         _ when method == :library_top ->
           {extra} = top_permission(s, p, object)
@@ -543,6 +572,10 @@ defmodule Doppelgang.Casting do
     {mana, costs} = reduced(s, p, card, costs, from)
     if pay == :any_type, do: {Mana.any_type(mana), costs}, else: {mana, costs}
   end
+
+  # What becomes of the spell aside (`Object.pay`).
+  defp how_paid({:then_exile, _types, pay}), do: pay
+  defp how_paid(pay), do: pay
 
   defp add_costs({mana, costs}, extra), do: {mana, costs ++ extra}
 
@@ -987,6 +1020,17 @@ defmodule Doppelgang.Casting do
     }
   end
 
+  # 701.59a: collecting evidence as a cost, a card at a time until their total mana value is
+  # enough.
+  def decision(%State{pending: {:casting, p, id, [{:cost, :evidence, n} | _], _cost}} = s) do
+    %Decision{
+      player: p,
+      kind: :exile_cost,
+      options: for(o <- State.player(s, p).graveyard, do: {:exile, o.id}),
+      context: %{spell: id, evidence: n}
+    }
+  end
+
   # Tapping, discarding, exiling or returning as a cost; tapping, exiling or returning a
   # permanent only if what's left pays the mana.
   def decision(%State{pending: {:casting, p, id, [{:cost, kind, _} = choice | _], cost}} = s)
@@ -1010,16 +1054,15 @@ defmodule Doppelgang.Casting do
     }
   end
 
-  # 601.2c-d: "any number of targets", up to `n`, each different; done once there's one.
+  # 601.2c-d: "any number of targets", up to `n`, each different, or none.
   def decision(%State{pending: {:casting, p, id, [{:any_number, r, _} = req | _], _}} = s) do
     spell = spell(s, id)
-    done = if spell.targets == [], do: [], else: [:done]
     options = for t <- candidates(s, r, p, id), t not in spell.targets, do: {:target, t}
 
     %Decision{
       player: p,
       kind: :target,
-      options: options ++ done,
+      options: options ++ [:done],
       context: %{spell: id, requirement: req}
     }
   end
@@ -1492,6 +1535,7 @@ defmodule Doppelgang.Casting do
   defp choice({:crew, n}), do: {:cost, :crew, n}
   defp choice({:discard_a, filter}), do: {:cost, :discard, filter}
   defp choice({:exile_a, filter}), do: {:cost, :exile, filter}
+  defp choice({:evidence, n}), do: {:cost, :evidence, n}
   defp choice({:return_a, r}), do: {:cost, :return, r}
   defp choice({:choose_a, r}), do: {:cost, :choose, r}
   defp choice({:remove_counters, :any, n}), do: {:cost, :remove_counters, n}
@@ -1540,6 +1584,11 @@ defmodule Doppelgang.Casting do
 
     length(each) >= n and
       Enum.any?(each, &payable_after?(s, p, mana, [&1], Enum.uniq(each) -- [&1], n - 1))
+  end
+
+  defp enough?(s, p, {:cost, :evidence, total}, 1, _source, self, _mana) do
+    others = Enum.reject(State.player(s, p).graveyard, &(&1.id == self))
+    Enum.sum(Enum.map(others, &Card.mana_value(&1.card))) >= total
   end
 
   defp enough?(s, p, choice, n, source, self, mana),
@@ -1700,18 +1749,36 @@ defmodule Doppelgang.Casting do
     {owner, :graveyard} = State.locate(s, id)
     object = Enum.find(State.player(s, owner).graveyard, &(&1.id == id))
 
-    s =
-      case permission(s, p, object) do
-        {:effect, i} ->
-          if Enum.at(s.effects, i).graveyard_cast == :any,
+    case permission(s, p, object) do
+      {:effect, i} ->
+        effect = Enum.at(s.effects, i)
+
+        s =
+          if effect.graveyard_cast == :any,
             do: s,
             else: %{s | effects: List.delete_at(s.effects, i)}
 
-        {:permanent, used, key} ->
-          State.update_permanent(s, used, &%{&1 | permission_used: {s.turn, [key | used(s, &1)]}})
-      end
+        s
+        |> State.update_card(id, &%{&1 | pay: Map.get(effect, :pay, :mana_cost)})
+        |> start_cast(p, id, :permitted)
 
-    start_cast(s, p, id, :permitted)
+      {:permanent, used, key} ->
+        gains = Map.get(State.permanent(s, used).card.graveyard_casting, :gains)
+
+        s =
+          s
+          |> use_permission(used, key)
+          |> start_cast(p, id, :permitted)
+
+        # What the spell gains, the permanent it becomes has (611.2c).
+        if gains, do: gain(s, hd(s.stack).id, gains), else: s
+    end
+  end
+
+  # Escape given by a permanent (`Card.graveyard_escape`): its spell has escaped, too.
+  defp start(s, p, id, :granted_escape) do
+    object = Enum.find(State.player(s, p).graveyard, &(&1.id == id))
+    start_cast(s, p, id, {:escape_with, granted_escape(s, p, object)})
   end
 
   # Mana of any type may be spent on a card cast by a permission that says so.
@@ -1727,13 +1794,44 @@ defmodule Doppelgang.Casting do
 
   defp start(s, p, id, method), do: start_cast(s, p, id, method)
 
+  defp use_permission(s, id, key),
+    do: State.update_permanent(s, id, &%{&1 | permission_used: {s.turn, [key | used(s, &1)]}})
+
+  defp gain(s, id, abilities),
+    do: State.add_effect(s, id, Map.put(abilities, :until, :indefinite))
+
+  @doc """
+  The permanent of `p`'s that lets them play a land from their graveyard this turn once
+  ("once during each of your turns, you may play a land from your graveyard or cast ..."),
+  or nil.
+  """
+  def land_permission(s, p),
+    do:
+      Enum.find(permissions(s, p), fn o ->
+        Map.get(o.card.graveyard_casting, :lands, false) and :any not in used(s, o)
+      end)
+
+  @doc "Uses `land_permission/2` of permanent `by` for the land that is now permanent `id`."
+  def land_permitted(s, by, id) do
+    gains = Map.get(State.permanent(s, by).card.graveyard_casting, :gains)
+    s = use_permission(s, by, :any)
+    if gains, do: gain(s, id, gains), else: s
+  end
+
   # The card leaves its owner's zone (a hand, graveyard or exile, 601.2a) and its caster
   # controls the spell.
   defp start_cast(s, p, id, method) do
     {owner, zone} = State.locate(s, id)
     object = Enum.find(Map.fetch!(State.player(s, owner), zone), &(&1.id == id))
     {spell, s} = State.move(s, owner, zone, id, :stack)
-    spell = %{spell | controller: p}
+    # Escape is escape, whatever gives it.
+    cast_with = if is_tuple(method), do: :escape, else: method
+
+    then_exile? =
+      match?({:then_exile, _, _}, object.pay) and
+        (elem(object.pay, 1) == :any or Enum.any?(elem(object.pay, 1), &(&1 in spell.card.types)))
+
+    spell = %{spell | controller: p, then_exile: then_exile?}
 
     s =
       if method in [:may_play, :may_cast], do: State.permission_used(s, object), else: s
@@ -1758,7 +1856,7 @@ defmodule Doppelgang.Casting do
         %{
           spell
           | cast_from: zone,
-            cast_with: if(method != :normal, do: method),
+            cast_with: if(method != :normal, do: cast_with),
             flashback: method == :flashback,
             card: Card.cast_as(spell.card, method)
         }
@@ -1773,7 +1871,9 @@ defmodule Doppelgang.Casting do
       end
 
     s =
-      if method == :normal, do: s, else: State.event(s, {:cast_with, p, spell.card.name, method})
+      if method == :normal,
+        do: s,
+        else: State.event(s, {:cast_with, p, spell.card.name, cast_with})
 
     s
     |> announce(
@@ -2115,6 +2215,19 @@ defmodule Doppelgang.Casting do
   end
 
   def apply(
+        %State{pending: {:casting, p, id, [{:cost, :evidence, n} | rest], cost}} = s,
+        {:exile, o}
+      ) do
+    {card, s} = State.move(s, p, :graveyard, o, :exile)
+    left = n - Card.mana_value(card.card)
+    rest = if left > 0, do: [{:cost, :evidence, left} | rest], else: rest
+
+    s
+    |> State.event({:exile_from_graveyard, p, card.card.name})
+    |> continue(p, id, rest, cost)
+  end
+
+  def apply(
         %State{pending: {:casting, p, id, [{:cost, :exile, _} = choice | rest], cost}} = s,
         {:exile, o}
       ) do
@@ -2171,6 +2284,9 @@ defmodule Doppelgang.Casting do
     cond do
       choice != :done and chosen < n ->
         continue(s, p, id, [{:any_number, r, n} | rest], cost)
+
+      chosen == 0 ->
+        s |> State.update_spell(id, &%{&1 | division: []}) |> continue(p, id, rest, cost)
 
       # With one target, it gets all the damage.
       chosen == 1 ->

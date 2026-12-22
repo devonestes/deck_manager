@@ -369,7 +369,10 @@ defmodule Doppelgang.State do
     # into its owner's library instead".
     shuffled? = redirected_zone(object.card, to) != to
     to = redirected_zone(object.card, to)
-    to = if to == :graveyard and graveyard_exiled?(s, p), do: :exile, else: to
+
+    to =
+      if to == :graveyard and (graveyard_exiled?(s, p) or object.then_exile), do: :exile, else: to
+
     # A permanent spell keeps how it was cast, and X, on the battlefield.
     resolves? = from == :stack and to == :battlefield
     # 715.4, 712.8a: an Adventure spell's or a transformed permanent's card is its whole card
@@ -435,6 +438,7 @@ defmodule Doppelgang.State do
         may_cast: nil,
         cast_by: nil,
         pay: :mana_cost,
+        then_exile: false,
         target_reduced: false,
         one_of: nil,
         colour: nil,

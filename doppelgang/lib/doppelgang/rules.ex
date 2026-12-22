@@ -175,15 +175,19 @@ defmodule Doppelgang.Rules do
   end
 
   defp graveyard_lands(s, p, yours) do
-    if Enum.any?(yours, & &1.lands_from_graveyard) or
-         Enum.any?(s.effects, &match?(%{graveyard_cast: :any, player: ^p}, &1)),
-       do:
-         for(
-           o <- State.player(s, p).graveyard,
-           Card.land?(o.card),
-           do: {:play_graveyard_land, o.id}
-         ),
-       else: []
+    if any_graveyard_land?(s, p, yours) or Casting.land_permission(s, p) != nil,
+      do:
+        for(
+          o <- State.player(s, p).graveyard,
+          Card.land?(o.card),
+          do: {:play_graveyard_land, o.id}
+        ),
+      else: []
+  end
+
+  defp any_graveyard_land?(s, p, yours) do
+    Enum.any?(yours, & &1.lands_from_graveyard) or
+      Enum.any?(s.effects, &match?(%{graveyard_cast: :any, player: ^p}, &1))
   end
 
   # "You may play lands from the top of your library".
@@ -469,7 +473,15 @@ defmodule Doppelgang.Rules do
           {p, s}
       end
 
+    # A permission used once a turn, if no other lets them play it from there.
+    yours = for o <- s.battlefield, o.controller == p, do: o.card
+
+    by =
+      if from == :graveyard and not any_graveyard_land?(s, p, yours),
+        do: Casting.land_permission(s, p)
+
     {object, s} = State.move(s, owner, from, id, :battlefield, :top, face)
+    s = if by, do: Casting.land_permitted(s, by.id, object.id), else: s
 
     s =
       if owner == p,

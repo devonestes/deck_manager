@@ -263,6 +263,16 @@ defmodule Doppelgang.Resolution do
     }
   end
 
+  # "You may cast an artifact, instant, or sorcery spell from your graveyard": which card.
+  def decision(%State{pending: {:resolving, _id, {:choose_to_cast, p, ids, _pay}, _}}) do
+    %Decision{
+      player: p,
+      kind: :choose_to_cast,
+      options: for(id <- ids, do: {:choose, id}),
+      context: %{cards: ids}
+    }
+  end
+
   def decision(%State{pending: {:resolving, _id, {:choose_exiled, p, ids, _}, _}}) do
     %Decision{
       player: p,
@@ -806,6 +816,14 @@ defmodule Doppelgang.Resolution do
       {:choice, choice} -> %{s | pending: {:resolving, id, choice, rest}}
       s -> run(s, spell, rest)
     end
+  end
+
+  def apply(
+        %State{pending: {:resolving, id, {:choose_to_cast, _, _, pay}, rest}} = s,
+        {:choose, card}
+      ) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    run(%{s | pending: nil}, spell, [{:cast_card, {:card, card}, pay} | rest])
   end
 
   def apply(
@@ -1905,6 +1923,9 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  defp possible?(s, spell, _p, {:cast_card, {:from_graveyard, filters}, pay}),
+    do: castable_from_graveyard(s, spell, filters, pay) != []
+
   defp possible?(s, spell, _p, {:cast_card, which, pay}) do
     target =
       if is_integer(which), do: Enum.at(spell.targets, which)
@@ -1916,9 +1937,23 @@ defmodule Doppelgang.Resolution do
 
   # How the card is cast: `:free` without paying its mana cost, `:madness` for its madness
   # cost (702.35a), otherwise for its mana cost.
+  defp cast_method({:then_exile, _types, pay}), do: cast_method(pay)
   defp cast_method(pay) when pay in [:free, :madness, :suspended], do: pay
   defp cast_method(:free_transformed), do: :free
   defp cast_method(_pay), do: :by_effect
+
+  defp pay_as({:then_exile, _types, pay}), do: pay
+  defp pay_as(pay), do: pay
+
+  # The cards in their graveyard with these qualities its controller could cast so now.
+  defp castable_from_graveyard(s, spell, filters, pay) do
+    p = spell.controller
+
+    for o <- State.player(s, p).graveyard,
+        Target.spell?(%{o | controller: p}, filters, p),
+        castable_card(s, spell, {:card, o.id}, pay, nil) != nil,
+        do: o.id
+  end
 
   # The card `{:cast_card, which, pay}` casts, if its controller could cast it so now.
   defp castable_card(s, spell, which, pay, target) do
@@ -1957,7 +1992,7 @@ defmodule Doppelgang.Resolution do
     with {owner, zone} <- id && State.locate(s, id),
          card = Enum.find(Map.fetch!(State.player(s, owner), zone), &(&1.id == id)),
          false <- Card.land?(card.card),
-         card = %{card | pay: if(pay == :any_type, do: :any_type, else: :mana_cost)},
+         card = %{card | pay: if(pay_as(pay) == :any_type, do: :any_type, else: :mana_cost)},
          true <- Casting.castable?(s, spell.controller, card, cast_method(pay)) do
       card
     else
@@ -3057,6 +3092,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:exile_top, _n, who, :linked}), do: who
   defp target_index({:until_your_next_turn, effect}), do: target_index(effect)
   defp target_index({:may_cast_from_graveyard, _type}), do: :you
+  defp target_index({:may_cast_from_graveyard, _type, _pay}), do: :you
   defp target_index({:may_play_exiled, _n, _until, _what, _pay, _who}), do: :you
   defp target_index({:becomes_plotted}), do: :you
   defp target_index({:put_on_library, i, _position}), do: i
@@ -3082,6 +3118,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:discovered_to_hand, _id}), do: :you
   defp target_index({:warp_exile, i}), do: i
   defp target_index({:may_cast_from_graveyard_card, i}), do: i
+  defp target_index({:may_cast_from_graveyard_card, i, _pay}), do: i
   defp target_index({:exile_with_counter, which, _kind}), do: which
   defp target_index({:grant_flashback, i}), do: i
 
@@ -3798,8 +3835,14 @@ defmodule Doppelgang.Resolution do
     do: State.update_permanent(s, id, &%{&1 | sacrifice_at: at})
 
   # "You may cast target Zombie creature card from your graveyard this turn": that card, once.
-  defp apply_effect(s, {:may_cast_from_graveyard_card, _}, spell, {:card, id}),
-    do: State.add_effect(s, nil, %{graveyard_cast: {:card, id}, player: spell.controller})
+  # With `{:then_exile, ...}`, the spell is exiled if it would be put into a graveyard.
+  defp apply_effect(s, {:may_cast_from_graveyard_card, i}, spell, target),
+    do: apply_effect(s, {:may_cast_from_graveyard_card, i, :mana_cost}, spell, target)
+
+  defp apply_effect(s, {:may_cast_from_graveyard_card, _, pay}, spell, {:card, id}) do
+    effect = %{graveyard_cast: {:card, id}, player: spell.controller, pay: pay}
+    State.add_effect(s, nil, effect)
+  end
 
   # The cards its source exiled (607.2a) and the card this spell just exiled go to their
   # owners' hands, those still in exile (not cast).
@@ -3842,8 +3885,11 @@ defmodule Doppelgang.Resolution do
 
   # "You may cast a creature spell from your graveyard this turn" (601.3e): one spell, this
   # turn (the effect ends at cleanup with the others, 514.2).
-  defp apply_effect(s, {:may_cast_from_graveyard, type}, _spell, {:player, p}),
-    do: State.add_effect(s, nil, %{graveyard_cast: type, player: p})
+  defp apply_effect(s, {:may_cast_from_graveyard, type}, spell, target),
+    do: apply_effect(s, {:may_cast_from_graveyard, type, :mana_cost}, spell, target)
+
+  defp apply_effect(s, {:may_cast_from_graveyard, type, pay}, _spell, {:player, p}),
+    do: State.add_effect(s, nil, %{graveyard_cast: type, player: p, pay: pay})
 
   # 607.2a: the cards exiled are linked to the permanent whose ability exiled them.
   defp apply_effect(s, {:exile_top, n, who, :linked}, spell, {:player, p}) do
@@ -5196,6 +5242,14 @@ defmodule Doppelgang.Resolution do
   # spending mana as though it were mana of any type (609.4b), else `:mana_cost`. The
   # effect leaves the stack first (casting it is its last instruction; a spell goes to its
   # owner's graveyard as it does), then the card is cast, whoever owns it (108.3); the caster then gets priority.
+  # One of the cards in their graveyard, of their choice.
+  defp apply_effect(s, {:cast_card, {:from_graveyard, filters}, pay}, spell, _target) do
+    case castable_from_graveyard(s, spell, filters, pay) do
+      [] -> s
+      ids -> {:choice, {:choose_to_cast, spell.controller, ids, pay}}
+    end
+  end
+
   defp apply_effect(s, {:cast_card, which, pay}, spell, target) do
     case castable_card(s, spell, which, pay, target) do
       nil ->
@@ -5207,14 +5261,11 @@ defmodule Doppelgang.Resolution do
         s = finish(s, spell)
         s = %{s | pending: nil, priority: spell.controller}
 
-        s =
-          if pay == :any_type, do: State.update_card(s, card.id, &%{&1 | pay: :any_type}), else: s
+        # How it's paid for, where that isn't as its method says, and what becomes of it.
+        pays_so? =
+          pay in [:any_type, :free_transformed] or match?({:then_exile, _, _}, pay)
 
-        s =
-          if pay == :free_transformed,
-            do: State.update_card(s, card.id, &%{&1 | pay: :free_transformed}),
-            else: s
-
+        s = if pays_so?, do: State.update_card(s, card.id, &%{&1 | pay: pay}), else: s
         Casting.cast_by_effect(s, spell.controller, card.id, cast_method(pay))
     end
   end

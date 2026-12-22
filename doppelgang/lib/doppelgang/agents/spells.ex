@@ -36,7 +36,7 @@ defmodule Doppelgang.Agents.Spells do
     * Loyalty abilities: see `loyalty_to_activate/2`.
   """
 
-  alias Doppelgang.{Card, Characteristics, Object, Target}
+  alias Doppelgang.{Card, Characteristics, Mana, Object, Target}
   alias Doppelgang.Agents.Fight
 
   @doc "A spell to cast now, or nil."
@@ -206,6 +206,105 @@ defmodule Doppelgang.Agents.Spells do
     amounts = for {:divide, n} <- options, do: n
     wanted = lethal(view, target)
     {:divide, Enum.find(Enum.reverse(amounts), List.last(amounts), &(&1 <= wanted))}
+  end
+
+  @doc """
+  "Pay X life": the X (`{:x, n}` of the options) for which what dies of theirs is worth most
+  more than what dies of its own and the life paid, the least of those as good. Life counts
+  for more the less of it is left.
+  """
+  def life_for_x(view, card, options) do
+    life = view.players[view.player].life
+
+    Enum.min_by(options, fn {:x, n} ->
+      cost = if n >= life, do: 1000.0, else: 0.25 * n * 20 / max(life - n, 1)
+      {cost - x_kills(view, card, n), n}
+    end)
+  end
+
+  # What dies at X = n, theirs less its own.
+  defp x_kills(view, %{spell: %{effects: effects}}, n) do
+    creatures = for o <- view.battlefield, Characteristics.creature?(view, o), do: o
+    toughness = &(Characteristics.toughness(view, &1) - &1.damage)
+
+    Enum.sum(
+      for effect <- effects do
+        case effect do
+          {:each, requirement, [{:pump, _, {:minus, {:amount, :x}}, :each}]} ->
+            creatures
+            |> Enum.filter(&(fits?(view, &1, requirement, n) and toughness.(&1) <= n))
+            |> net(view)
+
+          {:each, requirement, [{kind, :each}]} when kind in [:destroy, :exile] ->
+            view.battlefield |> Enum.filter(&fits?(view, &1, requirement, n)) |> net(view)
+
+          # Divided: the best of theirs it can kill, the cheapest to kill first.
+          {:damage, :divided, _} ->
+            creatures
+            |> Enum.reject(&(&1.controller == view.player))
+            |> Enum.sort_by(toughness)
+            |> Enum.reduce({n, 0.0}, fn o, {left, worth} ->
+              t = max(toughness.(o), 1)
+              if t <= left, do: {left - t, worth + Fight.value(view, o)}, else: {left, worth}
+            end)
+            |> elem(1)
+
+          _ ->
+            0.0
+        end
+      end
+    )
+  end
+
+  defp fits?(view, o, requirement, n),
+    do: Target.matches?(view, o, Target.with_x(requirement, n), view.player)
+
+  defp net(objects, view) do
+    Enum.sum(
+      for o <- objects do
+        worth = Fight.value(view, o)
+        if o.controller == view.player, do: -worth, else: worth
+      end
+    )
+  end
+
+  @doc "Whether a card counts the colours of mana spent to cast it (converge, sunburst)."
+  def counts_colours?(card), do: mentions?([card.enters_with, card.spell], :colours_spent)
+
+  defp mentions?(term, term), do: true
+  defp mentions?(term, atom) when is_tuple(term), do: mentions?(Tuple.to_list(term), atom)
+  defp mentions?(term, atom) when is_list(term), do: Enum.any?(term, &mentions?(&1, atom))
+
+  defp mentions?(term, atom) when is_map(term) and not is_struct(term),
+    do: Enum.any?(term, fn {_, v} -> mentions?(v, atom) end)
+
+  defp mentions?(_term, _atom), do: false
+
+  @doc "A step of paying that spends, or makes, mana of a colour not spent on the spell yet; or nil."
+  def pay_new_colour(view, spell, options) do
+    spent = Map.keys(spell.spent)
+    pool = for {:pay, key} <- options, do: key
+    new? = fn key -> Enum.any?(Mana.colours_of(key), &(&1 != :C and &1 not in spent)) end
+
+    cond do
+      key = Enum.find(pool, new?) ->
+        {:pay, key}
+
+      # What's in the pool is spent before more is made.
+      pool != [] ->
+        nil
+
+      true ->
+        Enum.find(options, fn
+          {:activate, id, i} ->
+            source = object(view.battlefield, id)
+            ability = Enum.at(Characteristics.abilities(view, source), i)
+            Enum.any?(Map.keys(ability.add), new?)
+
+          _ ->
+            false
+        end)
+    end
   end
 
   # What it takes to kill a creature or planeswalker.

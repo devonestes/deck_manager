@@ -354,12 +354,43 @@ defmodule Doppelgang.Agents.Rules do
     if on_top?, do: :over, else: :under
   end
 
+  # How much life to pay for X: what it does then for the life it costs.
+  defp decide(
+         view,
+         %Decision{kind: :choose_x, options: options, context: %{spell: id}} = decision,
+         config
+       ) do
+    case object(view.stack, id) do
+      %{ability: nil, card: %{additional_costs: costs} = card} ->
+        if {:life_x} in costs,
+          do: Spells.life_for_x(view, card, options),
+          else: decide(view, %{decision | context: %{}}, config)
+
+      _ ->
+        hd(options)
+    end
+  end
+
+  # Converge and sunburst count the colours spent: a colour not spent yet, if there is one.
+  defp decide(
+         view,
+         %Decision{kind: :pay, options: options, context: %{cost: _, spell: id} = context} =
+           decision,
+         config
+       ) do
+    spell = object(view.stack, id)
+    counts? = spell != nil and spell.ability == nil and Spells.counts_colours?(spell.card)
+
+    (counts? && Spells.pay_new_colour(view, spell, options)) ||
+      decide(view, %{decision | context: Map.delete(context, :spell)}, config)
+  end
+
   defp decide(view, %Decision{kind: :pay, options: options, context: %{cost: cost}}, _config) do
     from_pool = for {:pay, colour} <- options, do: colour
     delve = for {:delve, id} <- options, do: object(view.players[view.player].graveyard, id)
 
     cond do
-      colour = Enum.find(from_pool, &(&1 in cost)) ->
+      colour = Enum.find(from_pool, &(Doppelgang.Mana.base(&1) in cost)) ->
         {:pay, colour}
 
       # Delve: exiles noncreature cards first, keeping creatures to get back.
