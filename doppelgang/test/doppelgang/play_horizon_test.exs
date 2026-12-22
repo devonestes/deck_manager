@@ -11,6 +11,7 @@ defmodule Doppelgang.PlayHorizonTest do
   defp main_phase do
     {s, first, second} = start([@deck, @deck])
     s = pass_until(s, at(3, :main1))
+    # Two lands more than the deck holds: its list in `config` has them too.
     s = lands(s, first, "Forest", 2)
     decision = decision(s)
     id = Enum.find_value(decision.options, fn o -> match?({:cast, _}, o) && elem(o, 1) end)
@@ -27,7 +28,7 @@ defmodule Doppelgang.PlayHorizonTest do
 
   test "a play and waiting are both judged after the opponent's turn, and differ" do
     {s, first, _, id} = main_phase()
-    config = Rules.init(first, deck: @deck, opponent_deck: @deck)
+    config = Rules.init(first, deck: ["Forest", "Forest" | @deck], opponent_deck: @deck)
     view = Doppelgang.view(s, first)
 
     scores = Consider.score(view, config, [[{:cast, id}], [:pass]], :their_turn)
