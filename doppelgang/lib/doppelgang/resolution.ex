@@ -379,8 +379,8 @@ defmodule Doppelgang.Resolution do
     %Decision{
       player: p,
       kind: :keep,
-      options: for(o <- keepable(s, p, type, kept, scope), do: {:keep, o.id}),
-      context: %{type: type}
+      options: for(o <- keepable(s, p, type, scope), do: {:keep, o.id}),
+      context: %{type: type, kept: kept}
     }
   end
 
@@ -7016,7 +7016,8 @@ defmodule Doppelgang.Resolution do
         echo: card.echo != nil,
         # 303.4f: a copy of an Aura.
         choose_host: :aura in card.subtypes,
-        entered: s.turn
+        entered: s.turn,
+        entered_moment: s.moment
       }
 
       # 614.12: what has it enter tapped or with counters applies to a token too.
@@ -7032,12 +7033,12 @@ defmodule Doppelgang.Resolution do
     end)
   end
 
-  defp keepable(s, p, type, kept, {_players, lands?}) do
+  # One permanent may be kept for several of its types.
+  defp keepable(s, p, type, {_players, lands?}) do
     for o <- s.battlefield,
         o.controller == p,
         lands? or not Card.land?(o.card),
         type in Characteristics.types(s, o),
-        o.id not in kept,
         do: o
   end
 
@@ -7056,7 +7057,7 @@ defmodule Doppelgang.Resolution do
   end
 
   defp next_keep(s, [{p, type} | queue] = all, kept, scope) do
-    case keepable(s, p, type, kept, scope) do
+    case keepable(s, p, type, scope) do
       [] -> next_keep(s, queue, kept, scope)
       _ -> {:choice, {:keep_one, all, kept, scope}}
     end

@@ -1743,6 +1743,7 @@ defmodule Doppelgang.Casting do
   defp announcement(s, p, %{ability: %{}} = ability, {mana, _}, :x) do
     colour = ability.ability.x_colour
     least = Map.get(ability.ability, :x_min, 0)
+    s = Mana.spending(s, ability)
     most = Enum.find(20..least//-1, least, &Mana.affordable?(s, p, with_x(mana, &1, colour)))
 
     # Those with as many targets as they ask for ("Untap X target lands").
@@ -2962,6 +2963,8 @@ defmodule Doppelgang.Casting do
   defp payable_targets(options, s, p, id, cost) do
     case spell(s, id) do
       %{target_reduced: false, ability: nil, card: %{cost_reductions: [_ | _]} = card} = spell ->
+        s = Mana.spending(s, spell)
+
         Enum.filter(options, fn
           {:target, t} ->
             n = target_reduction(s, p, card, spell.targets ++ [t])

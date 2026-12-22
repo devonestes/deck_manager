@@ -1208,9 +1208,13 @@ defmodule Doppelgang.State do
   614.1c: the counters a permanent enters with: those it always does,
   those it does if a condition holds ("if it was kicked"), and those other
   permanents give it (`Card.others_enter_with`), with the replacement
-  effects on them (`counters_put/4`).
+  effects on them (`counters_put/4`). What enters at the same moment isn't there yet
+  (614.12): it neither counts nor gives counters.
   """
   def entering_counters(s, %Object{card: card} = object) do
+    with_it = s
+    s = before_entering(s, object)
+
     conditional =
       for {condition, counters} <- card.enters_with_if,
           Doppelgang.Condition.holds?(s, condition, object.controller, object),
@@ -1231,7 +1235,25 @@ defmodule Doppelgang.State do
         fn counters, acc -> Map.merge(acc, counters, fn _, a, b -> a + b end) end
       )
 
-    Map.new(counters, fn {kind, n} -> {kind, counters_put(s, object, kind, n)} end)
+    Map.new(counters, fn {kind, n} -> {kind, counters_put(with_it, object, kind, n)} end)
+  end
+
+  # What entered at the same moment is back where it came from, as far as anything counts it.
+  defp before_entering(s, object) do
+    case Enum.filter(
+           s.battlefield,
+           &(&1.entered_moment == s.moment and &1.id != object.id)
+         ) do
+      [] ->
+        s
+
+      others ->
+        s = put_battlefield(s, s.battlefield -- others)
+
+        for %{moved_from: :graveyard, token: false} = o <- others, reduce: s do
+          s -> update_player(s, o.owner, &%{&1 | graveyard: [o | &1.graveyard]})
+        end
+    end
   end
 
   @doc """
@@ -1328,8 +1350,8 @@ defmodule Doppelgang.State do
   defp entering_amount({:amount, {:times_paid, kind}}, object, _s, _p),
     do: if(object, do: Map.get(object.paid, kind, 0), else: 0)
 
-  # 614.12: counted just before it enters, so a card entering from that graveyard, and what
-  # enters from there with it, still count.
+  # 614.12: counted just before it enters, so a card entering from that graveyard still counts
+  # (as what enters from there with it does, `before_entering/2`).
   defp entering_amount({:amount, {:graveyard_cards, types}}, _object, s, p) do
     entering =
       for %{moved_from: :graveyard, owner: ^p} = o <- s.battlefield,
