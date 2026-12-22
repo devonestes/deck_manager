@@ -190,6 +190,13 @@ defmodule Doppelgang.Object do
   @type t :: %__MODULE__{}
 
   @doc """
+  The permanent once `p` has gained control of it: summoning sick (302.6), and its echo due
+  (702.30a, "if this came under your control since the beginning of your last upkeep").
+  """
+  def controlled_by(%__MODULE__{} = o, p),
+    do: %{o | controller: p, summoning_sick: true, echo: o.card.echo != nil}
+
+  @doc """
   The names of the cards an object is (not a token's, 111.1): a melded or merged
   permanent's cards, or a face's whole card; for a permanent that has become a copy of
   something else (707.2), the card it really is.
