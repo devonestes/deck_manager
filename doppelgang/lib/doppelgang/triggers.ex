@@ -193,7 +193,7 @@ defmodule Doppelgang.Triggers do
 
   # 702.21a: ward, "whenever this becomes the target of a spell or ability an opponent
   # controls, counter it unless that player pays [cost]".
-  defp triggered(s, {:target, p, stack_id, {:permanent, id}}) do
+  defp triggered(s, {kind, p, stack_id, {:permanent, id}}) when kind in [:target, :new_target] do
     case State.permanent(s, id) do
       %{controller: q} = o when q != p ->
         case ward_cost(s, o) do
@@ -910,11 +910,15 @@ defmodule Doppelgang.Triggers do
   end
 
   # 115.1: a permanent becomes the target of an ability as it's chosen (once, however many of
-  # the ability's targets it is). Of a spell: once it's cast (`{:cast_complete, ...}`).
-  defp occurrences(s, {:target, p, stack_id, {:permanent, id}}) do
-    with %{ability: %{}} <- Enum.find(s.stack, &(&1.id == stack_id)),
+  # the ability's targets it is). Of a spell: once it's cast (`{:cast_complete, ...}`), or as
+  # its target is changed or a copy of it made (`{:new_target, ...}`).
+  defp occurrences(s, {kind, p, stack_id, {:permanent, id}})
+       when kind in [:target, :new_target] do
+    with %{ability: ability} when ability != nil or kind == :new_target <-
+           Enum.find(s.stack, &(&1.id == stack_id)),
          %{} = o <- State.permanent(s, id) do
-      info = %{by: :ability, player: p, once: {:target, stack_id}}
+      by = if ability, do: :ability, else: :spell
+      info = %{by: by, player: p, once: {:target, stack_id}}
       [occurrence([:becomes_target], o, info)]
     else
       _ -> []

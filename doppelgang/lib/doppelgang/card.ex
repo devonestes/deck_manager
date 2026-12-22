@@ -251,7 +251,9 @@ defmodule Doppelgang.Card do
     * `{:reveal_hand, target}`: that player reveals their hand
     * `{:choose_from_hand, target, kind, action}` (`:noncreature_nonland` or
       `:nonland`, or either with `{kind, {:max_mana_value, n}}`; `:discard` or `:exile`): the spell's controller chooses such a
-      card from that player's hand, and they discard or exile it
+      card from that player's hand, and they discard or exile it (exiled, it's linked to the
+      ability's source, 607.2a); `{:exile_until, i}` for exiling it, or the creature target `i`
+      (nil for none) instead, until the source leaves the battlefield (610.3)
     * `{:discard, n, who}`: that player discards `n` cards of their choice (701.9),
       or as many as they choose between `min` and `max` for `n` `{min, max}`
     * `{:discard_hand, who}`: that player discards their hand (701.9a)
@@ -261,7 +263,17 @@ defmodule Doppelgang.Card do
       until end of turn (611.2, layer 7c)
     * `{:grant, keywords, target}`: it gains those keywords until end of turn
     * `{:put_counters, :p1p1, n, target}`: +1/+1 counters on it (122)
-    * `{:adapt, n}`: n +1/+1 counters on its source, if it has none (701.46)
+    * `{:adapt, n}`: n +1/+1 counters on its source, if it has none (701.46);
+      `{:monstrosity, n}`: if it isn't monstrous, which it then is (701.31)
+    * `{:must_attack, target}`: it attacks the opponent this combat if able (508.1d)
+    * `{:get_experience, n, who}`: experience counters (122.1)
+    * `{:player_protection, :everything, :end_of_turn | :your_next_turn, who}`: the player has
+      protection from everything (702.16j) until then
+    * `{:look_at_card, :library | :hand, who}`: its controller alone sees the top card of
+      that player's library, or a card at random from their hand (`State.seen`)
+    * `{:controllers_this_way, events, effects}`: "for each creature exiled this way, its
+      controller ...": the effects once for each object one of the events happened to since
+      the spell or ability began to resolve, done by whoever controlled it
     * `{:untap, target}` (701.26b)
     * `{:fight, target, target}` (701.14)
     * `{:may, who, action, if_done, if_not}`: an optional action, "you may
@@ -774,8 +786,15 @@ defmodule Doppelgang.Card do
         &(&1 in [:land, :creature, :artifact, :enchantment, :planeswalker, :battle])
       )
 
-  @doc "A name's card, or token if it's a token's (for objects known only by name)."
-  def get_any(name), do: if(Map.has_key?(@tokens, name), do: token(name), else: get(name))
+  @doc "A name's card, or token or emblem if it's one's (for objects known only by name)."
+  def get_any(name) do
+    cond do
+      Map.has_key?(@tokens, name) -> token(name)
+      # 114.3: an emblem has no characteristics but its abilities; it's a colourless source.
+      String.ends_with?(name, " emblem") -> %__MODULE__{name: name, colours: []}
+      true -> get(name)
+    end
+  end
 
   @doc "What `get_any/1` knows a card by: its name, or itself if it's no card or token (an emblem)."
   def reference(%__MODULE__{name: name} = card),

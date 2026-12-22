@@ -116,6 +116,8 @@ defmodule Doppelgang.Decision do
     * `:choose_modes` (a modal spell being cast, or a modal triggered ability
       put on the stack with context `%{ability: id}`, 700.2): `{:modes, [index]}`,
       the modes in printed order; context `%{spell: spell_id}`
+    * `:choose_attacked` (a creature put onto the battlefield attacking, 508.4):
+      `{:attack_player, player}` or `{:attack_permanent, id}`; context `%{attacker: id}`
     * `:mutate` (a mutating creature spell resolving, 702.140c): `:over` or `:under`
       the permanent it merges with; context `%{spell: spell_id, permanent: id}`
     * `:top_or_bottom` ("the owner of target attacking creature puts it on

@@ -1715,6 +1715,7 @@ defmodule Doppelgang.Resolution do
       ) do
     spell = Enum.find(s.stack, &(&1.id == id))
     {_must, i} = retarget_index(i)
+    changed = Enum.find(s.stack, &(&1.id == copy))
 
     s =
       State.update_spell(
@@ -1722,6 +1723,12 @@ defmodule Doppelgang.Resolution do
         copy,
         &%{&1 | targets: List.replace_at(&1.targets, i, target)}
       )
+
+    # 115.7, 707.10c: what a copy targets, or a changed target, becomes the target now.
+    s =
+      if changed.copy or Enum.at(changed.targets, i) != target,
+        do: State.event(s, {:new_target, changed.controller, copy, target}),
+        else: s
 
     if more == [],
       do: run(s, spell, left ++ rest),
@@ -5478,7 +5485,7 @@ defmodule Doppelgang.Resolution do
       until: :indefinite
     })
     |> add_counters(id, :p1p1, n)
-    |> delayed(whens, spell.controller, id, land.card.name)
+    |> delayed(whens, spell.controller, id, land.card)
     |> State.event({:become, spell.card.name, id})
   end
 
@@ -7533,7 +7540,7 @@ defmodule Doppelgang.Resolution do
   # that apply to later permanents too (`Doppelgang.Characteristics.effects_on/2`).
   # 114.3: it has no characteristics but its abilities, so it's a colourless source.
   defp emblem(s, p, o, triggers, statics) do
-    card = %Card{name: o.card.name <> " emblem", colours: []}
+    card = o.card.name <> " emblem"
     s = delayed(s, Enum.map(triggers, &Map.put(&1, :until, :game)), p, nil, card)
 
     for static <- statics, reduce: s do
