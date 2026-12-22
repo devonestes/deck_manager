@@ -8,7 +8,10 @@ defmodule DoppelgangWeb.Labels do
 
   @me 0
 
-  @doc "Every object the player may see, by id: battlefield, stack, graveyards, exile, own hand."
+  @doc """
+  Every object the player may see, by id: battlefield, stack, graveyards, exile, own hand, and
+  the companions outside the game.
+  """
   def objects(state) do
     view = Doppelgang.view(state, @me)
 
@@ -17,7 +20,7 @@ defmodule DoppelgangWeb.Labels do
         view.stack ++
         view.hand ++
         view.library_top ++
-        Enum.flat_map(view.players, fn {_, p} -> p.graveyard ++ p.exile end)
+        Enum.flat_map(view.players, fn {_, p} -> p.graveyard ++ p.exile ++ p.companion end)
 
     Map.new(zones, &{&1.id, &1})
   end
@@ -45,6 +48,9 @@ defmodule DoppelgangWeb.Labels do
 
       :play_or_draw ->
         "You won the toss: play first or draw?"
+
+      :companion ->
+        "Reveal a companion, outside the game?"
 
       :mulligan ->
         "Keep this hand?"
@@ -203,6 +209,16 @@ defmodule DoppelgangWeb.Labels do
 
       :done ->
         {"Done", nil}
+
+      {:reveal_companion, id} ->
+        {"Reveal #{n.(id)} as your companion", id}
+
+      :no_companion ->
+        {"No companion", nil}
+
+      {:take_companion, id} ->
+        cost = Enum.map_join(Doppelgang.Companion.cost(), "", &mana_symbol/1)
+        {"Pay #{cost}: put your companion, #{n.(id)}, into your hand", id}
 
       {:play_land, id} ->
         {"Play #{n.(id)}", id}
@@ -759,6 +775,13 @@ defmodule DoppelgangWeb.Labels do
 
         {:remove_counters, id, :loyalty, k} ->
           {"#{name(o, id)} lost #{k} loyalty", nil}
+
+        {:companion, p, name} ->
+          {"#{you.(p)} revealed #{name} as a companion", p == @me}
+
+        {:companion_to_hand, p, name, _} ->
+          {"#{you.(p)} put the companion #{name} into #{if p == @me, do: "your", else: "its"} hand",
+           p == @me}
 
         {:play_or_draw, p, c} ->
           {"#{you.(p)} chose to #{c}", p == @me}

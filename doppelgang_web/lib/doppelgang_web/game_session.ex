@@ -211,6 +211,9 @@ defmodule DoppelgangWeb.GameSession do
   # The action to take for the player without asking, or nil to ask.
   defp auto(g, %Decision{options: [only]}), do: {only, g.helper}
 
+  # They chose their companion when they built the deck.
+  defp auto(g, %Decision{kind: :companion, options: [reveal | _]}), do: {reveal, g.helper}
+
   defp auto(g, %Decision{kind: :pay} = d) when g.auto_pay,
     do: Rules.choose(Doppelgang.view(g.state, @me), d, g.helper)
 

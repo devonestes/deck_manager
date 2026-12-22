@@ -132,6 +132,20 @@ defmodule DoppelgangWeb.GameLive do
           </div>
         </div>
         <div class="side">
+          <div :if={companions(@view) != []} class="panel">
+            <h2>Outside the game: companions</h2>
+            <div class="stack">
+              <.card
+                :for={{o, p} <- companions(@view)}
+                card={o.card}
+                class={classes(o, assigns)}
+                click="card"
+                value={o.id}
+              >
+                <span class="badge pt">{if p == @me, do: "yours", else: "the bot's"}</span>
+              </.card>
+            </div>
+          </div>
           <div :if={@view.stack != []} class="panel">
             <h2>Stack (top first)</h2>
             <div class="stack">
@@ -356,6 +370,10 @@ defmodule DoppelgangWeb.GameLive do
       o -> ", Ring-bearer " <> o.card.name
     end
   end
+
+  # 702.139a: the companions still outside the game, the player's first, with whose they are.
+  defp companions(view),
+    do: for(p <- [@me, @bot], o <- view.players[p].companion, do: {o, p})
 
   defp them(view, kind), do: split(view, @bot, kind)
   defp mine(view, kind), do: split(view, @me, kind)

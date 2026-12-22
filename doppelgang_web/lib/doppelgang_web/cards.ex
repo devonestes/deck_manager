@@ -25,16 +25,21 @@ defmodule DoppelgangWeb.Cards do
   # while the table runs).
   defp files do
     dir = Application.app_dir(:doppelgang_web, "priv/static/images")
-    changed = File.stat!(dir).mtime
 
-    case :persistent_term.get({__MODULE__, :files}, nil) do
-      {^changed, files} ->
-        files
+    # No folder, no images: they haven't been downloaded.
+    with {:ok, %{mtime: changed}} <- File.stat(dir),
+         {:ok, found} <- File.ls(dir) do
+      case :persistent_term.get({__MODULE__, :files}, nil) do
+        {^changed, files} ->
+          files
 
-      _ ->
-        files = MapSet.new(File.ls!(dir))
-        :persistent_term.put({__MODULE__, :files}, {changed, files})
-        files
+        _ ->
+          files = MapSet.new(found)
+          :persistent_term.put({__MODULE__, :files}, {changed, files})
+          files
+      end
+    else
+      _ -> MapSet.new()
     end
   end
 

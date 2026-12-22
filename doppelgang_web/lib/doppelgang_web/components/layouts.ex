@@ -170,6 +170,11 @@ defmodule DoppelgangWeb.Layouts do
     table.list td{padding:3px 6px;border-bottom:1px solid #ffffff0d}
     .basics{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
     .basics span{min-width:7ch;display:inline-block}
+    .companion{display:flex;gap:10px;font-size:13px;padding:4px 0}
+    .companion .card{--cw:80px;flex:none}
+    .companion .met{color:var(--good)}
+    .companion .unmet{color:var(--attack)}
+    .companion button{margin:2px 4px 0 0}
     .win{font-size:28px;font-weight:700;color:var(--good)}
     .lose{font-size:28px;font-weight:700;color:var(--attack)}
     @media (max-width:800px){#zoom{display:none!important}}
