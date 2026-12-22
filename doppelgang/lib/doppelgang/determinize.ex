@@ -130,8 +130,11 @@ defmodule Doppelgang.Determinize do
           known = Knowledge.sure_in_hand(view, p, deck)
           known_lands = Enum.count(known, &Card.land?(Card.get(&1)))
           dist = lands_in_hand && shift_lands(lands_in_hand, known_lands)
-          {{rest, library}, rng} = deal(names -- known, hand_size - length(known), dist, rng)
-          {{known ++ rest, library}, rng}
+          # The top card of a library played with it revealed (401.5) stays there.
+          top = for o <- Map.get(public, :library_top, []), do: o.card.name
+          hidden = (names -- known) -- top
+          {{rest, library}, rng} = deal(hidden, hand_size - length(known), dist, rng)
+          {{known ++ rest, top ++ library}, rng}
       end
 
     {library_names, down_names} = Enum.split(library_names, length(library_names) - down)
