@@ -114,7 +114,35 @@ defmodule Doppelgang.Oracle.Conditions do
     Enum.find_value(@fixed, fn {prefix, term} ->
       if List.starts_with?(tokens, prefix),
         do: {:ok, term, Enum.drop(tokens, length(prefix))}
-    end) || this_turn(tokens) || clause_of(tokens)
+    end) || this_turn(tokens) || is_state(tokens) || clause_of(tokens)
+  end
+
+  # "~ isn't a creature", "it's not a token", "it's on the battlefield": the source is that, or
+  # `{:it_is, state}` for "it", which is the source only if the words before are about it
+  # (`Doppelgang.Oracle` knows).
+  defp is_state([it, {:word, w} | rest]) when it in [:self, {:word, "it"}] do
+    case {w, rest} do
+      {"isn't", rest} -> state(it, true, rest)
+      {"is", [{:word, "not"} | rest]} -> state(it, true, rest)
+      {"is", rest} -> state(it, false, rest)
+      _ -> nil
+    end
+  end
+
+  defp is_state([{:word, "it's"} | rest]), do: is_state([{:word, "it"}, {:word, "is"} | rest])
+  defp is_state(_tokens), do: nil
+
+  defp state(it, negated?, tokens) do
+    {state, rest} =
+      case tokens do
+        [{:word, "a"}, {:type, :creature} | rest] -> {:creature, rest}
+        [{:word, "a"}, {:noun, :token} | rest] -> {:token, rest}
+        [{:word, "on"}, {:word, "the"}, {:word, "battlefield"} | rest] -> {:on_battlefield, rest}
+        _ -> {nil, tokens}
+      end
+
+    term = {if(it == :self, do: :source_is, else: :it_is), state}
+    if state, do: {:ok, if(negated?, do: {:not, term}, else: term), rest}
   end
 
   # "A creature died this turn", "you've cast two or more spells this turn", "you haven't
@@ -389,6 +417,17 @@ defmodule Doppelgang.Oracle.Conditions do
       when is_integer(n) ->
         {:ok, {:graveyard_card_types_at_least, n}, rest}
 
+      # 607.2a: "among cards exiled with ~".
+      [
+        {:word, "among"},
+        {:plural, {:noun, :card}},
+        {:word, "exiled"},
+        {:word, "with"},
+        :self | rest
+      ]
+      when is_integer(n) ->
+        {:ok, {:exiled_card_types_at_least, n}, rest}
+
       _ ->
         :error
     end
@@ -423,6 +462,18 @@ defmodule Doppelgang.Oracle.Conditions do
   # -1/-1 counter on it"; "it had a revival counter on it", the permanent that left, as it
   # last existed (603.10a).
   defp clause_of([:self, {:word, "has"} | rest]), do: has_counters(rest)
+
+  # "You've cast another spell this turn": two or more, this one being one of them.
+  defp clause_of([
+         {:word, "you've"},
+         {:word, "cast"},
+         {:word, "another"},
+         {:noun, :spell},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ]),
+       do: {:ok, {:happened, [{:cast, {:spell, [{:controller, :you}]}, %{}}], 2}, rest}
+
   defp clause_of([{:word, "it"}, {:word, "had"} | rest]), do: has_counters(rest)
 
   # 205.3: "it wasn't a Demon", "it was a Zombie": a creature type of the permanent that

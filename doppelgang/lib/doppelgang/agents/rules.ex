@@ -615,6 +615,17 @@ defmodule Doppelgang.Agents.Rules do
     {:search, land.id}
   end
 
+  # The card worth least to the opponent: a land if they have plenty, else the cheapest.
+  defp decide(view, %Decision{kind: :give_card, context: %{player: p, cards: cards}}, _config) do
+    lands = Enum.count(view.battlefield, &(&1.controller == p and Card.land?(&1.card)))
+
+    worth = fn %{card: card} ->
+      if Card.land?(card), do: if(lands < 4, do: 3, else: 0), else: 1 + Card.mana_value(card)
+    end
+
+    {:give, Enum.min_by(cards, worth).id}
+  end
+
   # Free spells: the costliest first, as many as it may.
   defp decide(_view, %Decision{kind: :cast_among, context: %{cards: cards}}, _config) do
     case Enum.max_by(cards, &Card.mana_value(&1.card), fn -> nil end) do
@@ -645,10 +656,14 @@ defmodule Doppelgang.Agents.Rules do
   end
 
   # An Aura put onto the battlefield: where it would put one it cast.
-  defp decide(view, %Decision{kind: :enchant, options: options, context: context}, _config) do
+  defp decide(view, %Decision{kind: :choose_host, options: options, context: context}, _config) do
     aura = object(view.battlefield, context.permanent)
-    choice = Spells.target(view, %{aura | targets: []}, context.requirement, options)
-    if choice in options, do: choice, else: hd(options)
+    targets = for {:host, host} <- options, do: {:target, host}
+
+    case targets != [] && Spells.target(view, %{aura | targets: []}, aura.card.enchant, targets) do
+      {:target, host} -> {:host, host}
+      _ -> hd(options)
+    end
   end
 
   # Votes for what is worth most of theirs, or least of its own.

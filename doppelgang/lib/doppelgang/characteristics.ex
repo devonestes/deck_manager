@@ -47,6 +47,7 @@ defmodule Doppelgang.Characteristics do
   """
 
   alias Doppelgang.{Card, Condition, Object}
+  alias Doppelgang.Oracle.Words
 
   @doc "Power (208.3)."
   def power(game, %Object{} = o), do: elem(power_toughness(game, o), 0)
@@ -310,7 +311,11 @@ defmodule Doppelgang.Characteristics do
     # Its own static abilities that give it abilities (a leveler's striations, 711.2a).
     own =
       for %{card: %{statics: [_ | _] = statics}} = a <- sources,
-          Enum.any?(statics, &(&1.affects == :self and Map.has_key?(&1, :abilities))),
+          Enum.any?(
+            statics,
+            &(&1.affects == :self and
+                (Map.has_key?(&1, :abilities) or is_map_key(&1, :land_type)))
+          ),
           do: a.id
 
     # Others' that give abilities to a kind of permanent ("Planeswalkers you control have
@@ -318,7 +323,7 @@ defmodule Doppelgang.Characteristics do
     given =
       for %{card: %{statics: [_ | _] = statics}} = a <- sources,
           %{affects: {kind, _} = affects} = static <- statics,
-          kind in [:your_type, :your_subtype],
+          kind in [:your_type, :your_subtype, :all_type],
           Map.has_key?(static, :abilities),
           o <- battlefield,
           affects?(nil, a, affects, o),
@@ -371,6 +376,10 @@ defmodule Doppelgang.Characteristics do
   def subtypes(game, %Object{card: card} = o) do
     Enum.reduce(effects_on(game, o), card.subtypes, fn e, subtypes ->
       case e do
+        # 205.1a: "a Vehicle artifact ... loses all other card types" keeps its artifact types.
+        %{set_subtypes: set, keeps_subtypes_of: types} ->
+          Enum.uniq(Enum.filter(subtypes, &(Words.subtype_kind(&1) in types)) ++ set)
+
         %{set_subtypes: set} ->
           set
 
@@ -379,7 +388,7 @@ defmodule Doppelgang.Characteristics do
 
         # 702.73a: every creature type, as a changeling has.
         %{all_creature_types: true} ->
-          Enum.uniq(subtypes ++ Doppelgang.Oracle.Words.creature_types())
+          Enum.uniq(subtypes ++ Words.creature_types())
 
         _ ->
           subtypes
@@ -389,11 +398,30 @@ defmodule Doppelgang.Characteristics do
 
   @doc "Its colours (105.2), as effects in layer 5 set them."
   def colours(game, %Object{card: card} = o) do
-    Enum.reduce(effects_on(game, o), Card.colours(card), fn
-      %{colours: colours}, _ -> colours
-      %{add_colours: add}, acc -> Enum.uniq(acc ++ add)
-      _, acc -> acc
-    end)
+    colours =
+      Enum.reduce(effects_on(game, o), Card.colours(%{card | painted: []}), fn
+        %{colours: colours}, _ -> colours
+        %{add_colours: add}, acc -> Enum.uniq(acc ++ add)
+        _, acc -> acc
+      end)
+
+    case Map.get(game, :paint, []) do
+      [] -> colours
+      paint -> Enum.uniq(colours ++ paint)
+    end
+  end
+
+  @doc """
+  The colours everything is in addition to its own (`Doppelgang.State.repaint/1`): those chosen
+  for permanents that say so, unless they've lost their abilities.
+  """
+  def paint(game) do
+    for %{colour: colour, card: %{statics: [_ | _] = statics}} = o when colour != nil <-
+          static_sources(game),
+        Enum.any?(statics, &(&1.affects == :everything)),
+        not source_lost?(game, o),
+        uniq: true,
+        do: colour
   end
 
   @doc """
@@ -405,8 +433,20 @@ defmodule Doppelgang.Characteristics do
   (`{:protection, {:type, :instant}}`) or from everything (`{:protection,
   :everything}`).
   """
-  def protected_from?(game, %Object{} = object, source),
-    do: has_any_quality?(game, source, for({:protection, q} <- keywords(game, object), do: q))
+  # 702.16k: from a player ("each of your opponents"): from what that player controls.
+  def protected_from?(game, %Object{} = object, source) do
+    qualities = for {:protection, q} <- keywords(game, object), do: q
+
+    has_any_quality?(game, source, qualities) or
+      (:opponents in qualities and match?(%Object{}, source) and
+         source.controller != object.controller) or
+      (:coloured_spells in qualities and spell?(game, source) and
+         elem(qualities(game, source), 0) != [])
+  end
+
+  # An object on the stack that isn't an ability.
+  defp spell?(game, %Object{id: id, ability: nil}), do: Enum.any?(game.stack, &(&1.id == id))
+  defp spell?(_game, _source), do: false
 
   @doc """
   702.11d: whether `object` has hexproof from a quality `source` has
@@ -458,6 +498,11 @@ defmodule Doppelgang.Characteristics do
   defp quality?(:artifacts, _colours, types), do: :artifact in types
   defp quality?(:monocolored, colours, _types), do: length(colours) == 1
   defp quality?(:colourless, colours, _types), do: colours == []
+  # 702.16a: "protection from spells that are one or more colors": `protected_from?/3` and
+  # `Doppelgang.Target` know whether the source is a spell.
+  defp quality?(:coloured_spells, _colours, _types), do: false
+  # Who controls the source, which isn't a characteristic of it: `protected_from?/3`.
+  defp quality?(:opponents, _colours, _types), do: false
   # 702.16j: protection from everything.
   defp quality?(:everything, _colours, _types), do: true
   defp quality?({:type, type}, _colours, types), do: type in types
@@ -524,7 +569,10 @@ defmodule Doppelgang.Characteristics do
   def effects_on(%{effects: []} = game, %Object{} = o), do: statics_on(game, o)
 
   def effects_on(%{effects: effects} = game, %Object{} = o) do
-    resolved = for e <- effects, e.object == o.id or emblem_affects?(game, e, o), do: e
+    resolved =
+      for e <- effects,
+          e.object == o.id or emblem_affects?(game, e, o),
+          do: if(is_map_key(e, :per_permanent), do: per_card(e, game, o), else: e)
 
     case statics_on(game, o) do
       [] -> resolved
@@ -618,6 +666,26 @@ defmodule Doppelgang.Characteristics do
 
   defp per_attached(static, _game, _o), do: static
 
+  # 305.6: a basic land type gives a land its mana ability, one it has already if it's of that
+  # type by its card.
+  # The type it was given as it entered ("~ is the chosen type"): that and no other (305.7).
+  defp new_land_types(%{land_type: :chosen} = static, %{chosen_type: type}) do
+    case Card.land_type_colour(type) do
+      nil ->
+        static
+
+      colour ->
+        mana = %{kind: :mana, cost: [:tap], add: %{colour => 1}}
+        Map.merge(static, %{add_subtypes: [type], abilities: [mana]})
+    end
+  end
+
+  defp new_land_types(%{land_type: type, abilities: _} = static, o) do
+    if type in o.card.subtypes, do: %{static | abilities: []}, else: static
+  end
+
+  defp new_land_types(static, _o), do: static
+
   # "For each Forest you control" is a subtype, "for each artifact" a card type.
   defp per_kind?(card, {:subtype, subtype}), do: subtype in card.subtypes
   defp per_kind?(card, types) when is_list(types), do: Enum.any?(types, &(&1 in card.types))
@@ -663,6 +731,7 @@ defmodule Doppelgang.Characteristics do
                 |> per_counter(a)
                 |> per_card(game, a)
                 |> per_attached(game, o)
+                |> new_land_types(o)
                 |> Map.merge(%{from: a.id, timestamp: a.id})
 
         attached ++ own
@@ -677,10 +746,15 @@ defmodule Doppelgang.Characteristics do
 
   defp affects?(_game, a, :self, o), do: a.id == o.id
   defp affects?(_game, a, :attached, o), do: a.attached_to == o.id
+  # Every card, spell and permanent (`paint/1`).
+  defp affects?(_game, _a, :everything, _o), do: false
 
   # "Planeswalkers you control have ...": by printed card type.
   defp affects?(_game, a, {:your_type, type}, o),
     do: o.controller == a.controller and type in o.card.types
+
+  # "Each land is a Swamp in addition to its other land types": whoever controls it.
+  defp affects?(_game, _a, {:all_type, type}, o), do: type in o.card.types
 
   # "Vehicles you control have menace": by printed subtype.
   defp affects?(_game, a, {:your_subtype, subtype}, o),

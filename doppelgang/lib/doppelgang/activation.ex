@@ -74,7 +74,7 @@ defmodule Doppelgang.Activation do
   defp activatable?(s, p, o, ability) do
     # Its {T} or sacrifice is paid before its mana (`Casting.continue/5`), so a mana
     # ability of its own can't help pay.
-    except = if Enum.any?(ability.cost, &(&1 in [:tap, :sacrifice])), do: o.id
+    except = if Enum.any?(ability.cost, &(&1 in [:tap, :sacrifice, :return_self])), do: o.id
     cost = effective_cost(s, p, ability)
 
     (not Map.get(ability, :sorcery, false) or Casting.sorcery_speed?(s, p) or
@@ -147,9 +147,12 @@ defmodule Doppelgang.Activation do
     end
   end
 
-  # 702.51a: untapped creatures can pay a convoke ability's mana.
-  defp payable?(s, p, _o, {:mana, symbols}, except, %{convoke: true}),
-    do: Mana.affordable?(s, p, Casting.convoked(s, p, Casting.with_x(symbols, 0), false), except)
+  # 702.51a: untapped creatures can pay a convoke ability's mana (its `convoke` lists what may
+  # be tapped, as `Casting.convoked/5`).
+  defp payable?(s, p, _o, {:mana, symbols}, except, %{convoke: kinds}) when is_list(kinds) do
+    cost = Casting.convoked(s, p, Casting.with_x(symbols, 0), false, kinds)
+    Mana.affordable?(s, p, cost, except)
+  end
 
   defp payable?(s, p, o, cost, except, _ability), do: payable?(s, p, o, cost, except)
 
@@ -160,6 +163,7 @@ defmodule Doppelgang.Activation do
   defp payable?(_s, _p, _o, :discard_hand, _except), do: true
   defp payable?(_s, _p, _o, :exile_from_graveyard, _except), do: true
   defp payable?(_s, _p, _o, :exile_self, _except), do: true
+  defp payable?(_s, _p, _o, :return_self, _except), do: true
 
   defp payable?(_s, _p, o, {:remove_counters, kind, n}, _except),
     do: counters(o, kind) >= n
@@ -254,7 +258,7 @@ defmodule Doppelgang.Activation do
         from: Map.get(ability, :from),
         x_colour: Map.get(ability, :x_colour),
         x_min: Map.get(ability, :x_min, 0),
-        convoke: Map.get(ability, :convoke, false),
+        convoke: Map.get(ability, :convoke),
         uncopyable: Map.get(ability, :uncopyable, false)
       }
     }
@@ -339,6 +343,10 @@ defmodule Doppelgang.Activation do
     {exiled, s} = State.leave_battlefield(s, State.permanent(s, source), :exile)
     State.update_spell(s, ability.id, &%{&1 | ability: %{&1.ability | source: exiled.id}})
   end
+
+  # "Return ~ to its owner's hand" as a cost.
+  defp pay(s, :return_self, source, _ability),
+    do: s |> State.leave_battlefield(State.permanent(s, source), :hand) |> elem(1)
 
   defp pay(s, :exile_from_graveyard, source, ability) do
     p = ability.controller

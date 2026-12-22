@@ -89,7 +89,8 @@ defmodule Doppelgang.Rules do
 
   # 707.9: what it enters as a copy of, any creature (but itself) or nothing.
   def decision(%State{pending: {:enter_as_copy, p, id, _}} = s) do
-    %{of: requirement} = State.permanent(s, id).copy_choice
+    %{of: requirement} = choice = State.permanent(s, id).copy_choice
+    seen = Map.get(choice, :seen, [])
 
     %Decision{
       player: p,
@@ -97,24 +98,22 @@ defmodule Doppelgang.Rules do
       options:
         for(
           o <- s.battlefield,
-          o.id != id,
+          o.id != id and o.id not in seen,
           Target.matches?(s, o, requirement, p, nil),
           do: {:copy, o.id}
-        ) ++ [:no_copy],
+        ) ++
+          for({:card, card} <- copyable_cards(s, requirement, p), do: {:copy, card}) ++
+          [:no_copy],
       context: %{permanent: id}
     }
   end
 
-  # 303.4f: what an Aura that wasn't cast enters attached to.
-  def decision(%State{pending: {:enchant, p, id, _}} = s) do
-    aura = State.permanent(s, id)
-
-    %Decision{
-      player: p,
-      kind: :enchant,
-      options: for(t <- Turn.enchantable(s, aura), do: {:target, t}),
-      context: %{permanent: id, requirement: aura.card.enchant}
-    }
+  # 303.4f: anything it could enchant (nothing is targeted), or if there's nothing any more, none.
+  def decision(%State{pending: {:choose_host, p, id, _}} = s) do
+    hosts = for host <- State.enchantable(s, State.permanent(s, id).card, p), do: {:host, host}
+    hosts = Enum.reject(hosts, &(&1 == {:host, {:permanent, id}}))
+    options = if hosts == [], do: [:no_host], else: hosts
+    %Decision{player: p, kind: :choose_host, options: options, context: %{permanent: id}}
   end
 
   def decision(%State{pending: {:choose_colour, p, id, _}}),
@@ -122,6 +121,15 @@ defmodule Doppelgang.Rules do
       player: p,
       kind: :colour,
       options: for(c <- ~w(W U B R G)a, do: {:colour, c}),
+      context: %{permanent: id}
+    }
+
+  # 614.12: a basic land type.
+  def decision(%State{pending: {:choose_type, p, id, :basic_land, _}}),
+    do: %Decision{
+      player: p,
+      kind: :land_type,
+      options: for(t <- Card.basic_land_types(), do: {:land_type, t}),
       context: %{permanent: id}
     }
 
@@ -162,6 +170,15 @@ defmodule Doppelgang.Rules do
 
     %Decision{player: p, kind: :priority, options: options}
   end
+
+  # "Any creature card in a graveyard".
+  defp copyable_cards(s, requirement, p) when is_tuple(requirement) do
+    if elem(requirement, 0) in [:card_in_a_graveyard, :card_in_your_graveyard],
+      do: Target.candidates(s, requirement, p, nil),
+      else: []
+  end
+
+  defp copyable_cards(_s, _requirement, _p), do: []
 
   defp split_second?(s),
     do: Enum.any?(s.stack, &(&1.ability == nil and :split_second in &1.card.keywords))
@@ -258,8 +275,7 @@ defmodule Doppelgang.Rules do
     do: opening_hands(%{s | pending: nil}, rest)
 
   def apply(%State{pending: {:opening_hand, [p | rest]}} = s, {:begin, id}) do
-    {object, s} = State.move(s, p, :hand, id, :battlefield)
-    s = State.event(s, {:put_onto_battlefield, p, object.card.name, object.id})
+    {_, s} = State.put_onto_battlefield(s, p, :hand, id)
     opening_hands(%{s | pending: nil}, [p | rest])
   end
 
@@ -342,11 +358,37 @@ defmodule Doppelgang.Rules do
 
     case choice do
       {:copy, copied} ->
-        card = Copy.become(object, State.permanent(s, copied).card, object.copy_choice.except)
+        choice = object.copy_choice
+
+        original =
+          State.permanent(s, copied) ||
+            Enum.find_value(s.order, fn q ->
+              Enum.find(State.player(s, q).graveyard, &(&1.id == copied))
+            end)
+
+        card = Copy.become(object, original.card, Copy.exceptions(choice.except, object))
+
+        # 707.5: "as it enters" and "enters with" abilities of what it copies apply to it, a
+        # choice of what to copy too (never the same one again: it would go on for ever).
+        copy = %{object | card: card}
+        again = card.enters_as_copy
+        seen = [copied | Map.get(choice, :seen, [])]
 
         s
-        |> State.update_permanent(id, &%{&1 | card: card})
+        |> State.update_permanent(id, fn o ->
+          %{
+            o
+            | card: card,
+              counters: State.entering_counters(s, copy),
+              tapped: o.tapped or State.enters_tapped?(s, p, card),
+              pay_life_or_tap: State.pay_life_or_tap(card),
+              prepared: card.enters_prepared,
+              echo: card.echo != nil,
+              copy_choice: again && Map.put(again, :seen, seen)
+          }
+        end)
         |> State.event({:enter_as_copy, p, id, card.name})
+        |> then_about(choice[:then], object, copied)
         |> Turn.give_priority(next)
 
       :no_copy ->
@@ -354,12 +396,17 @@ defmodule Doppelgang.Rules do
     end
   end
 
-  def apply(%State{pending: {:enchant, p, id, next}} = s, {:target, target}) do
-    host = with {:permanent, host} <- target, do: host
+  def apply(%State{pending: {:choose_host, p, id, next}} = s, choice) do
+    host =
+      case choice do
+        {:host, {:permanent, host}} -> host
+        {:host, other} -> other
+        :no_host -> nil
+      end
 
     %{s | pending: nil}
-    |> State.update_permanent(id, &%{&1 | attached_to: host})
-    |> State.event({:enchant, p, id, target})
+    |> State.update_permanent(id, &%{&1 | choose_host: false, attached_to: host})
+    |> State.event({:choose_host, p, id, host})
     |> Turn.give_priority(next)
   end
 
@@ -367,6 +414,13 @@ defmodule Doppelgang.Rules do
     %{s | pending: nil}
     |> State.update_permanent(id, &%{&1 | colour: colour})
     |> State.event({:choose_colour, p, id, colour})
+    |> Turn.give_priority(next)
+  end
+
+  def apply(%State{pending: {:choose_type, p, id, :basic_land, next}} = s, {:land_type, type}) do
+    %{s | pending: nil}
+    |> State.update_permanent(id, &%{&1 | chosen_type: type})
+    |> State.event({:choose_type, p, id, type})
     |> Turn.give_priority(next)
   end
 
@@ -527,6 +581,14 @@ defmodule Doppelgang.Rules do
       %{kind: :mana} -> s |> Mana.activate(p, id, index) |> reset_passes()
       %{kind: :activated} -> Activation.start(s, id, index)
     end
+  end
+
+  # 603.12: "When you do, exile that card": what was copied.
+  defp then_about(s, nil, _object, _copied), do: s
+
+  defp then_about(s, trigger, object, copied) do
+    trigger = Map.put(trigger, :subject, copied)
+    State.event(s, {:reflexive, object.controller, object.id, object.card.name, trigger})
   end
 
   # What `p` can see: the battlefield, graveyards, and their own hand and library.

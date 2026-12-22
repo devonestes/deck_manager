@@ -96,6 +96,7 @@ defmodule Doppelgang.Triggers do
         triggered(s, event) ++ generic(s, event, listeners, past)
       end)
       |> merge_once()
+      |> Kernel.++(states(s))
       |> Enum.filter(
         &condition_holds?(s, %{
           source: &1.source,
@@ -110,6 +111,19 @@ defmodule Doppelgang.Triggers do
     s = drop_fired(s, triggered)
     triggered = Enum.map(triggered, &Map.delete(&1, :delayed_group))
     if triggered == [], do: s, else: %{s | triggered: s.triggered ++ triggered}
+  end
+
+  # 603.8: state triggers ("when ~ has no ice counters on it"), which trigger as soon as the game
+  # is so, and not again until the ability has left the stack.
+  defp states(s) do
+    for o <- s.battlefield,
+        trigger = %{when: {:state, condition}} <- Characteristics.triggers(s, o),
+        Condition.holds?(s, condition, o.controller, o),
+        not Enum.any?(s.triggered, &(&1.source == o.id and &1.trigger == trigger)),
+        not Enum.any?(s.stack, fn on_stack ->
+          match?(%{ability: %{state: ^condition}}, on_stack) and on_stack.ability.source == o.id
+        end),
+        do: ability(o.controller, o.id, o.card, trigger)
   end
 
   # "This ability triggers only once each turn": each such ability of each permanent,
@@ -326,6 +340,16 @@ defmodule Doppelgang.Triggers do
 
   defp triggered(s, {:step, :end_of_combat}), do: sacrifice_now(s, :end_of_combat)
 
+  # 702.94a: a card revealed as the first drawn this turn: "you may cast it by paying [cost]
+  # rather than its mana cost".
+  defp triggered(_s, {:miracle, p, name, id}) do
+    cast = {:may, :you, [{:cast_card, {:card, id}, :miracle}], [], []}
+    [ability(p, id, Card.get_any(name), %{when: :miracle, targets: [], effects: [cast]})]
+  end
+
+  # "Sacrifice it at the beginning of the next cleanup step".
+  defp triggered(s, {:step, :cleanup}), do: sacrifice_now(s, :cleanup)
+
   # 702.35a: a card discarded with madness is exiled, and its madness ability triggers.
   defp triggered(_s, {:madness, p, name, id}) do
     trigger = %{when: :madness, targets: [], effects: [{:madness, id}]}
@@ -514,7 +538,14 @@ defmodule Doppelgang.Triggers do
       else: %{s | effects: Enum.reject(s.effects, &(Map.get(&1, :group) in fired))}
   end
 
+  # An ability about something other than what happened ("when ~ leaves the battlefield, that
+  # creature's controller sacrifices it") has it as its `about`.
   defp fire(s, l, t, occurrence) do
+    fired = fired(s, l, t, occurrence)
+    if about = Map.get(t, :about), do: Map.put(fired, :subject, about), else: fired
+  end
+
+  defp fired(s, l, t, occurrence) do
     {event, _, opts} = t.when
     card = if is_binary(l.card), do: Card.get_any(l.card), else: l.card
     a = ability(l.controller, l.id, card, t)
@@ -641,7 +672,11 @@ defmodule Doppelgang.Triggers do
 
   defp subject?(_s, {:cards, types}, _event, %{info: %{card: name}}, _l) do
     card = Card.get_any(name)
-    Enum.any?(types, &(&1 in card.types or (&1 == :permanent and Card.permanent?(card))))
+
+    Enum.any?(
+      types,
+      &(&1 == :any or &1 in card.types or (&1 == :permanent and Card.permanent?(card)))
+    )
   end
 
   # 700.4: what dies was a creature.
@@ -675,7 +710,7 @@ defmodule Doppelgang.Triggers do
       blocker?(s, Map.get(opts, :blocker), info, l) and
       by?(Map.get(opts, :by), Map.get(info, :by), l) and
       card?(Map.get(opts, :card), Map.get(info, :card)) and
-      from?(Map.get(opts, :from), Map.get(info, :from), l) and
+      from?(Map.get(opts, :entered_from), Map.get(info, :entered_from), l) and
       (not Map.has_key?(opts, :while) or
          Condition.holds?(s, opts.while, l.controller, State.permanent(s, l.id))) and
       turn?(Map.get(opts, :turn), s.active, l.controller)
@@ -709,9 +744,11 @@ defmodule Doppelgang.Triggers do
 
   # A card put into "your graveyard" or "a graveyard"; "from anywhere other than the
   # battlefield", a spell cast "from anywhere other than your hand": the zone it came from.
-  defp graveyard?(opts, info, _l) do
-    Map.get(opts, :not_from) == nil or
-      (Map.get(info, :zone) || Map.get(info, :cast_from)) != opts.not_from
+  defp graveyard?(opts, info, l) do
+    (Map.get(opts, :not_from) == nil or
+       (Map.get(info, :zone) || Map.get(info, :cast_from)) != opts.not_from) and
+      (Map.get(opts, :from) == nil or Map.get(info, :zone) in opts.from) and
+      (Map.get(opts, :whose) != :you or Map.get(info, :owner) == l.controller)
   end
 
   # The kind of card it happened to: a card type, or `{:not, type}`.
@@ -798,7 +835,8 @@ defmodule Doppelgang.Triggers do
       %{} = o ->
         entered = if kind == :create_token, do: [:enters, :created], else: [:enters]
 
-        [occurrence(entered, o, %{untapped: not o.tapped, from: {o.moved_from, o.owner}})] ++
+        [occurrence(entered, o, %{untapped: not o.tapped, entered_from: {o.moved_from, o.owner}})] ++
+          if(kind == :play_land, do: [occurrence([:plays_land], o, %{})], else: []) ++
           for {kind, n} <- o.counters,
               n > 0,
               do: occurrence([:counters_put], o, %{counter: kind, by: o.controller})
@@ -1071,6 +1109,15 @@ defmodule Doppelgang.Triggers do
     [%{occurrence([:dealt_damage, :lose_life], nil, info) | player: p}]
   end
 
+  # 702.90b: damage that gives poison counters isn't life lost.
+  defp occurrences(_s, {:infect_damage, _name, {:player, p}, amount, kind}),
+    do: [
+      %{
+        occurrence([:dealt_damage], nil, %{combat: kind == :combat_damage, amount: amount})
+        | player: p
+      }
+    ]
+
   # "Whenever you draw a card", "whenever an opponent draws a card": each card drawn (121.2).
   defp occurrences(_s, {:draw, p}), do: [%{occurrence([:draw], nil, %{}) | player: p}]
 
@@ -1087,11 +1134,31 @@ defmodule Doppelgang.Triggers do
   defp occurrences(_s, {:conjure, p, _n}), do: [%{occurrence([:conjure], nil, %{}) | player: p}]
 
   # "Whenever you discard a card"; "one or more cards", "that many" their number.
-  defp occurrences(_s, {:graveyard_card, direction, p, zone, name}) do
+  # The card itself sees that it was put there (603.6c: from anywhere).
+  defp occurrences(s, {:graveyard_card, direction, p, zone, name, id}) do
     event = if direction == :enter, do: :to_graveyard, else: :leaves_graveyard
-    info = %{card: name, zone: zone, graveyard_of: p}
-    [%{occurrence([event], nil, info) | player: p}]
+
+    extra =
+      for %{id: ^id, card: %{triggers: [_ | _] = triggers}} = o <- State.player(s, p).graveyard,
+          direction == :enter,
+          do: listener(%{o | controller: p}, triggers, true)
+
+    [
+      %{
+        occurrence([event], nil, %{card: name, zone: zone, owner: p})
+        | player: p,
+          id: id,
+          extra: extra
+      }
+    ]
   end
+
+  defp occurrences(_s, {:to_exile, p, zone, name, id}),
+    do: [%{occurrence([:to_exile], nil, %{card: name, zone: zone, owner: p}) | player: p, id: id}]
+
+  # 724.1: a player becomes the monarch.
+  defp occurrences(_s, {:monarch, p}),
+    do: [%{occurrence([:becomes_monarch], nil, %{}) | player: p}]
 
   # The card discarded, as it is in the graveyard ("you may exile that card").
   defp occurrences(s, {:discard, p, name, id}) do
@@ -1498,6 +1565,8 @@ defmodule Doppelgang.Triggers do
         subjects: Map.get(t, :subjects, []),
         amount: Map.get(t, :amount),
         player: Map.get(t, :player),
+        # What a state trigger triggered on.
+        state: with({:state, condition} <- t.trigger[:when], do: condition, else: (_ -> nil)),
         modes: Map.get(t.trigger, :modes),
         modes_once: Map.get(t.trigger, :modes_once),
         random: Map.get(t.trigger, :random)

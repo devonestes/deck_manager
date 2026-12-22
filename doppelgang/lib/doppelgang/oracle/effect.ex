@@ -102,7 +102,8 @@ defmodule Doppelgang.Oracle.Effect do
   * `amount`: how many (cards drawn, discarded, milled; life): an integer,
     `:x`, `:that_many` (as many as the instruction before chose), or `{min,
     max}` for a choice of how many ("discard up to two cards")
-  * `duration`: `:end_of_turn`, `:your_next_turn`, `:source_leaves` ("until
+  * `duration`: `{:until, events}` (until one of these events happens,
+    `Doppelgang.Oracle.Trigger`), `:end_of_turn`, `:your_next_turn`, `:source_leaves` ("until
     ~ leaves the battlefield", "for as long as ~ remains on the battlefield")
     or nil
   * `cost`: the mana for `:counter_unless_pays`, as in a mana cost (`:X` for X)
@@ -113,6 +114,8 @@ defmodule Doppelgang.Oracle.Effect do
     `:attacking` (tapped and attacking, 506.3) or nil
   * `quote`: the index of a quoted ability gained ("gets +2/+0 and gains "When ...""),
     or nil
+  * `onto`: how what's put onto the battlefield enters: `%{tapped: true, owner: true (under its
+    owner's control), counters: %{kind => n}}`, any of them
   * `choices`: what a quality for `:protection_choice` may be chosen from
     besides colours (`[:artifacts]` for "artifacts or from the color of your
     choice"); the keywords a `:keyword_choice` may grant
@@ -132,7 +135,8 @@ defmodule Doppelgang.Oracle.Effect do
             cost: nil,
             choices: nil,
             token: nil,
-            quote: nil
+            quote: nil,
+            onto: %{}
 
   @imperatives %{
     "destroy" => :destroy,
@@ -248,6 +252,12 @@ defmodule Doppelgang.Oracle.Effect do
           {:word, "battlefield"} | rest
         ] ->
           {:ok, %{effect | duration: :source_leaves}, rest}
+
+        # 610.3: "until an opponent becomes the monarch": an event, to the end of the clause.
+        [{:word, "until"} | event] when verb == "exile" ->
+          with {:ok, events} <- Doppelgang.Oracle.Trigger.read(event),
+               do: {:ok, %{effect | duration: {:until, events}}, []},
+               else: (_ -> {:ok, effect, rest})
 
         _ ->
           {:ok, effect, rest}
@@ -448,13 +458,13 @@ defmodule Doppelgang.Oracle.Effect do
   defp effect([{:word, "return"}, {:word, "to"} | rest]) do
     with {:ok, to, rest} <- destination(rest),
          {:ok, object, rest} <- object(rest),
-         do: {:ok, %__MODULE__{verb: :return, object: object, to: to}, rest}
+         do: {:ok, onto(%__MODULE__{verb: :return, object: object, to: to}), rest}
   end
 
   defp effect([{:word, "return"} | rest]) do
     with {:ok, object, [{:word, "to"} | rest]} <- object_and_namesakes(rest),
          {:ok, to, rest} <- destination(rest),
-         do: {:ok, %__MODULE__{verb: :return, object: object, to: to}, rest}
+         do: {:ok, onto(%__MODULE__{verb: :return, object: object, to: to}), rest}
   end
 
   # "Put ~'s counters on that creature": each counter it has (or had as it last existed).
@@ -482,7 +492,7 @@ defmodule Doppelgang.Oracle.Effect do
     with :error <- put_counters(rest),
          {:ok, object, rest} <- object(rest),
          {:ok, to, rest} <- put_where(rest),
-         do: {:ok, %__MODULE__{verb: :put, object: object, to: to}, rest}
+         do: {:ok, onto(%__MODULE__{verb: :put, object: object, to: to}), rest}
   end
 
   defp effect([{:word, verb} | _] = tokens)
@@ -615,33 +625,16 @@ defmodule Doppelgang.Oracle.Effect do
   defp payer([{:word, "they"}, {:word, "pay"} | rest]), do: {:ok, rest}
   defp payer(_), do: :error
 
-  defp put_where([
-         {:word, "onto"},
-         {:word, "the"},
-         {:word, "battlefield"},
-         {:word, "tapped"} | rest
-       ]) do
-    case put_where([{:word, "onto"}, {:word, "the"}, {:word, "battlefield"} | rest]) do
-      {:ok, :battlefield, rest} -> {:ok, :battlefield_tapped, rest}
-      _ -> :error
-    end
-  end
-
-  defp put_where([
-         {:word, "onto"},
-         {:word, "the"},
-         {:word, "battlefield"},
-         {:word, "under"},
-         {:word, "your"},
-         {:word, "control"} | rest
-       ]),
-       do: {:ok, :battlefield, rest}
-
   defp put_where([{:word, "into"}, {:word, "your"}, {:word, "hand"} | rest]),
     do: {:ok, :hand, rest}
 
-  defp put_where([{:word, "onto"}, {:word, "the"}, {:word, "battlefield"} | rest]),
-    do: {:ok, :battlefield, rest}
+  defp put_where([{:word, "onto"}, {:word, "the"}, {:word, "battlefield"} | rest]) do
+    case enters(rest, %{}) do
+      {onto, rest} when onto == %{} -> {:ok, :battlefield, rest}
+      {%{tapped: true} = onto, rest} when map_size(onto) == 1 -> {:ok, :battlefield_tapped, rest}
+      {onto, rest} -> {:ok, {:battlefield, onto}, rest}
+    end
+  end
 
   # 401.4: "on top of" / "on the bottom of" its owner's (or your) library.
   defp put_where([{:word, "on"}, {:word, "top"}, {:word, "of"} | rest]),
@@ -674,6 +667,35 @@ defmodule Doppelgang.Oracle.Effect do
   defp put_where([{:word, "into"} | rest]), do: library_position(:nth, rest)
 
   defp put_where(_), do: :error
+
+  # 614.1c: how it enters, in any order: "tapped", "under your control" (as it would),
+  # "under its owner's control", "with a lifelink counter on it".
+  defp enters([{:word, "tapped"} | rest], acc), do: enters(rest, Map.put(acc, :tapped, true))
+
+  defp enters([{:word, "under"}, {:word, "your"}, {:word, "control"} | rest], acc),
+    do: enters(rest, acc)
+
+  defp enters([{:word, "under"}, {:word, whose}, {:word, owner}, {:word, "control"} | rest], acc)
+       when whose in ["its", "their"] and owner in ["owner's", "owners'"],
+       do: enters(rest, Map.put(acc, :owner, true))
+
+  defp enters([{:word, "with"} | with_counters] = tokens, acc) do
+    case counters(with_counters, []) do
+      {:ok, counters, [{:word, "on"}, {:word, it} | rest]} when it in ["it", "them"] ->
+        if Enum.all?(counters, fn {_, n} -> is_integer(n) end),
+          do: enters(rest, Map.put(acc, :counters, Map.new(counters))),
+          else: {acc, tokens}
+
+      _ ->
+        {acc, tokens}
+    end
+  end
+
+  defp enters(tokens, acc), do: {acc, tokens}
+
+  # How what's put onto the battlefield enters is said with where it's put.
+  defp onto(%{to: {:battlefield, onto}} = effect), do: %{effect | to: :battlefield, onto: onto}
+  defp onto(effect), do: effect
 
   # "In any order": several cards go in the order they were chosen, which is the player's.
   defp library_position(position, rest) do
@@ -828,6 +850,12 @@ defmodule Doppelgang.Oracle.Effect do
       _ ->
         :error
     end
+  end
+
+  # 701.12: "an opponent gains control of ~".
+  defp predicate(subject, [{:word, gain}, {:word, "control"}, {:word, "of"} | _] = tokens)
+       when subject != nil and gain in ["gain", "gains"] do
+    with {:ok, effect, rest} <- effect(tokens), do: {:ok, %{effect | subject: subject}, rest}
   end
 
   # "Can't be the target of spells or abilities your opponents control this turn."
@@ -1102,6 +1130,14 @@ defmodule Doppelgang.Oracle.Effect do
       _ ->
         :error
     end
+  end
+
+  # 122.1f: "they get that many poison counters".
+  defp player_predicate(subject, "get", rest) when hd(rest) != :energy do
+    with {:ok, n, [{:word, "poison"}, {:word, counters} | rest]}
+         when counters in ["counter", "counters"] <- amount(rest),
+         do: {:ok, %__MODULE__{verb: :get_poison, subject: subject, amount: n}, rest},
+         else: (_ -> :error)
   end
 
   # 107.14: "you get {E}{E}".
@@ -1587,6 +1623,7 @@ defmodule Doppelgang.Oracle.Effect do
   defp object([{:word, "that"}, noun | rest])
        when noun in [
               {:type, :creature},
+              {:type, :land},
               {:noun, :permanent},
               {:noun, :card},
               {:noun, :token},
@@ -1606,6 +1643,10 @@ defmodule Doppelgang.Oracle.Effect do
   # "Put a stun counter on each of them": the ones just acted on.
   defp object([{:word, "each"}, {:word, "of"}, {:word, "them"} | rest]),
     do: {:ok, {:ref, :those}, rest}
+
+  # 303.4: "enchanted creature card": the card in a graveyard the Aura is attached to.
+  defp object([{:word, "enchanted"}, {:type, _}, {:noun, :card} | rest]),
+    do: {:ok, {:ref, :attached}, rest}
 
   defp object([{:word, "enchanted"}, noun | rest])
        when noun in [{:type, :creature}, {:noun, :permanent}],
@@ -1664,8 +1705,12 @@ defmodule Doppelgang.Oracle.Effect do
        ]),
        do: {:ok, :battlefield_attached, rest}
 
-  defp destination([{:word, "the"}, {:word, "battlefield"} | rest]),
-    do: {:ok, :battlefield, rest}
+  defp destination([{:word, "the"}, {:word, "battlefield"} | rest]) do
+    case enters(rest, %{}) do
+      {onto, rest} when onto == %{} -> {:ok, :battlefield, rest}
+      {onto, rest} -> {:ok, {:battlefield, onto}, rest}
+    end
+  end
 
   defp destination(_), do: :error
 

@@ -121,6 +121,9 @@ defmodule Doppelgang.Card do
   `graveyard_to_library` is "if ~ would be put into a graveyard from anywhere, reveal it
   and shuffle it into its owner's library instead" (614.1a, `Doppelgang.State.move/7`).
 
+  `uncast_exiled` is "if a nontoken creature would enter and it wasn't cast, exile it
+  instead" (614.1a), of a permanent, for every such card (`Doppelgang.State.move/7`).
+
   `begins_on_battlefield` is "if this card is in your opening hand, you may begin
   the game with it on the battlefield" (103.6a, `Doppelgang.Rules`).
 
@@ -186,7 +189,8 @@ defmodule Doppelgang.Card do
   fewer other lands"), `:unless_your_turn`, `{:unless, condition}` ("unless
   you control a Swamp", `Doppelgang.Condition`), or `{:unless_pay_life, n}` ("as this land enters, you
   may pay 2 life. If you don't, it enters tapped": `Object.pay_life_or_tap`). `choose_colour` says a colour is chosen as it enters
-  (614.12, `Object.colour`); `choose_type` a creature type (`Object.chosen_type`), and
+  (614.12, `Object.colour`); `choose_type` a creature type (`true`) or a basic land type
+  (`:basic_land`; `Object.chosen_type`), and
   `chosen_type_counters` the kind of counter it enters with for each creature its controller
   controls of that type. `mana_extra` is what an Aura's "whenever
   enchanted land is tapped for mana, its controller adds an additional ..."
@@ -324,8 +328,6 @@ defmodule Doppelgang.Card do
       its controller chooses of the last `n` exiled
     * `{:create_tokens, n, token, {:controller_of, i}}`: under the control of the
       controller of the `i`th target, as it last existed (400.7)
-    * `{:return_all, type, tapped}`: every card of that type in its
-      controller's graveyard to the battlefield (tapped if `tapped`)
     * `{:remove_counters, kind, n, target}`: removes up to n counters of a
       kind (122.8)
     * `{:skip_untap, target}`: it doesn't untap during its controller's next
@@ -546,7 +548,31 @@ defmodule Doppelgang.Card do
     # mutating creature spell (`mutating`, `cast_as/2`) targeting a non-Human creature with
     # the same owner.
     mutate: nil,
-    mutating: false
+    mutating: false,
+    # 614.1a: "If a nontoken creature would enter and it wasn't cast, exile it instead."
+    uncast_exiled: false,
+    # 614.1a: "If a card would be put into an opponent's graveyard from anywhere, instead exile
+    # it with a void counter on it": `%{whose: :opponent | :any, counters: counters}`.
+    graveyard_exiled: nil,
+    # "As long as ~ isn't on the battlefield, it's a 1/1 Insect creature in addition to its
+    # other types": `%{types: types, subtypes: subtypes, power: p, toughness: t}` it has
+    # anywhere else (`off_battlefield/1`), and whether it has them now.
+    elsewhere: nil,
+    is_elsewhere: false,
+    # 702.94: its miracle cost, mana.
+    miracle: nil,
+    # 702.47: `%{onto: subtype, cost: mana, text: its rules text}`.
+    splice: nil,
+    # "You may cast ~ as though it had flash. If you cast it any time a sorcery couldn't have
+    # been cast", it's sacrificed at the next cleanup step.
+    flash_then_sacrificed: false,
+    # 712.3: its `back` face may be cast from the hand instead of it, for its own cost.
+    back_castable: false,
+    # 709: this is a split card's first half alone, on the stack (`half/1`).
+    halved: false,
+    # Colours it has besides its own while something makes everything a colour
+    # (`Doppelgang.State.repaint/1`).
+    painted: []
   ]
 
   defstruct @fields
@@ -595,8 +621,27 @@ defmodule Doppelgang.Card do
 
   build = fn attrs ->
     case Map.keys(attrs) -- Map.keys(defaults) do
-      [] -> Map.merge(defaults, attrs)
-      keys -> raise ArgumentError, "unknown card fields #{inspect(keys)}"
+      # A card as it is in a deck, hand or graveyard: `off_battlefield/1`.
+      [] ->
+        card = Map.merge(defaults, attrs)
+
+        case card.elsewhere do
+          nil ->
+            card
+
+          there ->
+            %{
+              card
+              | types: card.types ++ there.types,
+                subtypes: card.subtypes ++ there.subtypes,
+                power: there.power,
+                toughness: there.toughness,
+                is_elsewhere: true
+            }
+        end
+
+      keys ->
+        raise ArgumentError, "unknown card fields #{inspect(keys)}"
     end
   end
 
@@ -842,7 +887,10 @@ defmodule Doppelgang.Card do
   end
 
   @doc "The colour of mana each basic land type makes (305.6)."
-  def land_type_colour(type), do: Map.fetch!(@basic_land_mana, type)
+  def land_type_colour(type), do: Map.get(@basic_land_mana, type)
+
+  @doc "The basic land types (305.6)."
+  def basic_land_types, do: Map.keys(@basic_land_mana)
 
   @doc """
   The colours of mana a land could give its controller: from its mana
@@ -876,6 +924,9 @@ defmodule Doppelgang.Card do
   colourless),
   or for a token, the colours the effect that made it gave it (111.4).
   """
+  def colours(%__MODULE__{painted: [_ | _] = painted} = card),
+    do: Enum.uniq(colours(%{card | painted: []}) ++ painted)
+
   def colours(%__MODULE__{colours: nil, mana_cost: cost}) do
     cost
     |> Enum.flat_map(fn
@@ -964,6 +1015,35 @@ defmodule Doppelgang.Card do
     do: %{card | types: [:enchantment], subtypes: [:aura], enchant: :creature, bestowed: true}
 
   @doc """
+  The card as it is on the battlefield: without what it is only "as long as it isn't on the
+  battlefield" (`elsewhere`). `Doppelgang.State.move/7` keeps a card right for its zone.
+  """
+  def on_battlefield(%__MODULE__{is_elsewhere: true, elsewhere: there} = card),
+    do: %{
+      card
+      | types: card.types -- there.types,
+        subtypes: card.subtypes -- there.subtypes,
+        power: nil,
+        toughness: nil,
+        is_elsewhere: false
+    }
+
+  def on_battlefield(card), do: card
+
+  @doc "The card as it is anywhere but on the battlefield, see `on_battlefield/1`."
+  def off_battlefield(%__MODULE__{elsewhere: %{} = there, is_elsewhere: false} = card),
+    do: %{
+      card
+      | types: card.types ++ there.types,
+        subtypes: card.subtypes ++ there.subtypes,
+        power: there.power,
+        toughness: there.toughness,
+        is_elsewhere: true
+    }
+
+  def off_battlefield(card), do: card
+
+  @doc """
   The card as a spell cast this way: bestowed (`bestowed/1`), prototyped
   (`prototyped/1`), mutating (702.140a), or as it is.
   """
@@ -974,7 +1054,14 @@ defmodule Doppelgang.Card do
   def cast_as(%{text_changed: changed} = card, kind) when is_map_key(changed, kind),
     do: %{card | spell: changed[kind]}
 
+  def cast_as(%{spell_face: {:split, _}} = card, _method), do: half(card)
   def cast_as(card, _method), do: card
+
+  @doc """
+  709.3b: the first half of a split card, as a spell: only its own mana value and colours.
+  `halved` marks it; anywhere else it's the whole card again (`Doppelgang.State.move/7`).
+  """
+  def half(%__MODULE__{} = card), do: %{card | mana_value: nil, colours: nil, halved: true}
 
   @doc """
   702.160a, 718.3b: a card cast prototyped has its prototype's mana cost,

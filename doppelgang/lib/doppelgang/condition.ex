@@ -63,8 +63,10 @@ defmodule Doppelgang.Condition do
     * `:cast_in_your_main_phase`: the spell was cast during its controller's
       main phase (the object is the spell)
     * `{:opponent_lost_life_at_least, n}`: an opponent lost n or more life this turn
-    * `{:source_is, state}`: the source is `:tapped`, `:untapped`, `:saddled`, or `:attacked`
-      (it attacked this turn)
+    * `{:source_is, state}`: the source is `:tapped`, `:untapped`, `:saddled`, a `:creature`, a
+      `:token`, `:on_battlefield`, or `:attacked` (it attacked this turn)
+    * `{:exiled_card_types_at_least, n}`: n or more card types among the cards exiled with the
+      object
     * `{:hand_between, n, m}`: they have n to m cards in hand (`m` may be `:infinity`);
       `{:library_between, whose, n, m}`: there are in their library (`:you`), or in some
       player's (`:any`)
@@ -97,6 +99,12 @@ defmodule Doppelgang.Condition do
   # Delirium: card types (205.2a) among the cards, not the number of cards.
   def holds?(game, {:graveyard_card_types_at_least, n}, player, _object),
     do: Card.types_among(game.players[player].graveyard) >= n
+
+  # Card types among the cards the object exiled (607.2a).
+  def holds?(game, {:exiled_card_types_at_least, n}, _player, object) do
+    types = game |> Target.exiled_with(object && object.id) |> Enum.flat_map(& &1.card.types)
+    length(Enum.uniq(types)) >= n
+  end
 
   def holds?(game, {:different_powers_at_least, n}, player, _object) do
     game.battlefield
@@ -361,6 +369,15 @@ defmodule Doppelgang.Condition do
   def holds?(_game, {:source_is, :untapped}, _player, %Doppelgang.Object{} = o), do: not o.tapped
   def holds?(_game, {:source_is, :saddled}, _player, %Doppelgang.Object{} = o), do: o.saddled
 
+  def holds?(game, {:source_is, :creature}, _player, %Doppelgang.Object{} = o),
+    do: Characteristics.creature?(game, o)
+
+  # As it is now, not as it last existed.
+  def holds?(game, {:source_is, :on_battlefield}, _player, %Doppelgang.Object{} = o),
+    do: Enum.any?(game.battlefield, &(&1.id == o.id))
+
+  def holds?(_game, {:source_is, :token}, _player, %Doppelgang.Object{} = o), do: o.token
+
   def holds?(game, {:source_is, :attacked}, _player, %Doppelgang.Object{} = o),
     do:
       Enum.any?(this_turn(game), fn
@@ -380,7 +397,7 @@ defmodule Doppelgang.Condition do
   # 701.58b: a permanent card was put into the player's graveyard from anywhere (descend).
   def holds?(game, :descended_this_turn, player, _object) do
     Enum.any?(this_turn(game), fn
-      {:graveyard_card, :enter, ^player, _from, name} -> Card.permanent?(Card.get_any(name))
+      {:graveyard_card, :enter, ^player, _from, name, _id} -> Card.permanent?(Card.get_any(name))
       _ -> false
     end)
   end

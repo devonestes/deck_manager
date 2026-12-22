@@ -101,6 +101,8 @@ defmodule Doppelgang.Decision do
     * `:order_top` ("put them back in any order", cards looked at on top of the library):
       `{:top_order, card_ids}`, top first, one option for each order that differs by name;
       context `%{cards: cards}`
+    * `:give_card` ("an opponent chooses one of them. Put that card into your hand"), for the
+      opponent: `{:give, card_id}`; context `%{player: whose, cards: cards}`
     * `:permanent_piles` ("separate all permanents target player controls into two piles"):
       `{:pile, permanent_id}`, the next for the first pile, or `:done`, the rest being the
       other; context `%{player: p, pile: ids, left: ids}`; then `:sacrifice_pile`, for that
@@ -108,8 +110,6 @@ defmodule Doppelgang.Decision do
     * `:cast_among` ("you may cast any number of spells from among the nonland cards exiled this
       way without paying their mana costs", as it resolves): `{:choose, card_id}` to cast that
       one, or `:done`; context `%{cards: cards, pay: pay}`
-    * `:enchant` (an Aura put onto the battlefield without being cast, 303.4f): `{:target,
-      target}`, what it enters attached to; context `%{permanent: id, requirement: r}`
     * `:additional_cost` (a spell with "sacrifice a creature or pay {3}{B}" as an additional
       cost being cast, 601.2b): `{:additional, i}`, the `i`th alternative of its
       `additional_either`

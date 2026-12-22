@@ -140,6 +140,7 @@ defmodule Doppelgang.Determinize do
       energy: Map.get(public, :energy, 0),
       experience: Map.get(public, :experience, 0),
       has: Map.get(public, :has, []),
+      poison: Map.get(public, :poison, 0),
       speed: Map.get(public, :speed),
       speed_turn: Map.get(public, :speed_turn),
       ring: Map.get(public, :ring, 0),

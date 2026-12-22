@@ -290,3 +290,32 @@ Whenever you cast a noncreature spell, Gandalf gets +1/+1 until end of turn and 
 Flameshape {1}{R}
 Sorcery — Adventure
 Look at the top two cards of your library and exile them face down. For as long as they remain exiled, you may play them if you control a Wizard.
+
+Currency Converter {1}
+Artifact
+Whenever you discard a card, you may exile that card from your graveyard.
+{2}, {T}: Draw a card, then discard a card.
+{T}: Put a card exiled with this artifact into its owner's graveyard. If it's a land card, create a Treasure token. If it's a nonland card, create a 2/2 black Rogue creature token.
+
+Karn, Scion of Urza {4}
+Legendary Planeswalker — Karn 5
++1: Reveal the top two cards of your library. An opponent chooses one of them. Put that card into your hand and exile the other with a silver counter on it.
+−1: Put a card you own with a silver counter on it from exile into your hand.
+−2: Create a 0/0 colorless Construct artifact creature token with "This token gets +1/+1 for each artifact you control."
+
+Etali, Primal Conqueror {5}{R}{R}
+Legendary Creature — Elder Dinosaur 7/7
+Trample
+When Etali enters, each player exiles cards from the top of their library until they exile a nonland card. You may cast any number of spells from among the nonland cards exiled this way without paying their mana costs.
+{9}{G/P}: Transform Etali. Activate only as a sorcery.
+//
+Etali, Primal Sickness
+Legendary Creature — Phyrexian Elder Dinosaur 11/11
+Color indicator: {R}{G}
+Trample, indestructible
+Whenever Etali deals combat damage to a player, they get that many poison counters. (A player with ten or more poison counters loses the game.)
+
+Ragavan, Nimble Pilferer {R}
+Legendary Creature — Monkey Pirate 2/1
+Whenever Ragavan deals combat damage to a player, create a Treasure token and exile the top card of that player's library. Until end of turn, you may cast that card.
+Dash {1}{R} (You may cast this spell for its dash cost. If you do, it gains haste, and it's returned from the battlefield to its owner's hand at the beginning of the next end step.)
