@@ -33,7 +33,7 @@ defmodule Doppelgang.LayersTest do
       {_aura, s} = put(s, first, "Unable to Scream", attached_to: angel)
       assert Characteristics.keywords(s, o(s, angel)) == [:cant_turn_face_up]
       s = State.add_effect(s, angel, %{keywords: [:haste]})
-      assert Characteristics.keywords(s, o(s, angel)) == [:haste]
+      assert Characteristics.keywords(s, o(s, angel)) == [:cant_turn_face_up, :haste]
     end
 
     test "a trample counter put on after the Aura gives trample; one put on before doesn't" do
