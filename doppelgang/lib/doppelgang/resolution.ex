@@ -315,7 +315,13 @@ defmodule Doppelgang.Resolution do
       kind: :cast_among,
       options: choices ++ [:done],
       context: %{
-        cards: for(q <- s.order, o <- State.player(s, q).exile, o.id in ids, do: o),
+        cards:
+          for(
+            q <- s.order,
+            o <- State.player(s, q).exile ++ State.player(s, q).library,
+            o.id in ids,
+            do: o
+          ),
         pay: pay
       }
     }
@@ -2310,6 +2316,7 @@ defmodule Doppelgang.Resolution do
       {:choice, choice, s} -> %{s | pending: {:resolving, spell.id, choice, rest}, priority: nil}
       # Instructions to follow in its place, one at a time.
       {:then, effects} -> run(s, spell, effects ++ rest)
+      {:then, effects, s} -> run(s, spell, effects ++ rest)
       s -> run(s, spell, if(won?(s), do: [], else: rest))
     end
   end
@@ -2791,6 +2798,15 @@ defmodule Doppelgang.Resolution do
   defp returned_to_battlefield(s, controller, id, opts) do
     {owner, zone} = State.locate(s, id)
     State.put_onto_battlefield(s, owner, zone, id, [{:controller, controller || owner} | opts])
+  end
+
+  # 303.4i, 301.5e: whether the card, put onto the battlefield by `p`, could be attached to
+  # `host`; one that couldn't stays where it is.
+  defp attachable?(s, card, host, p) do
+    if :aura in card.subtypes,
+      do: {:permanent, host.id} in State.enchantable(s, card, p),
+      else:
+        Characteristics.creature?(s, host) and not Characteristics.protected_from?(s, host, card)
   end
 
   # What an "unless pays" effect asks for, as a mana cost: the symbols once, for each of
@@ -3937,6 +3953,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:cast_card, _which, _pay}), do: nil
   defp target_index({:cascade}), do: :you
   defp target_index({:ripple, _n}), do: :you
+  defp target_index({:bottom_random, _ids}), do: :you
   defp target_index({:madness, _id}), do: :you
   defp target_index({:exiled_to_graveyard, _id}), do: :you
   defp target_index({:exiled_to_bottom, _id}), do: :you
@@ -6303,14 +6320,23 @@ defmodule Doppelgang.Resolution do
 
   # The same, attached to what the ability's source (an Aura) is attached to.
   defp apply_effect(s, {:return_to_battlefield_attached, _}, spell, {:card, id}) do
-    host =
-      with %{attached_to: host} <- State.permanent(s, spell.ability.source),
-           do: host
+    source = spell.ability.source
 
-    return_to_battlefield(s, spell.controller, id,
-      attached: true,
-      with: &%{&1 | attached_to: host}
-    )
+    # What the source is attached to, or was as it left the battlefield (608.2h).
+    aura =
+      State.permanent(s, source) || with(%{object: object} <- s.last_known[source], do: object)
+
+    host = aura && State.permanent(s, aura.attached_to)
+    {owner, zone} = State.locate(s, id)
+    card = Enum.find(Map.fetch!(State.player(s, owner), zone), &(&1.id == id)).card
+
+    if host && attachable?(s, card, host, spell.controller),
+      do:
+        return_to_battlefield(s, spell.controller, id,
+          attached: true,
+          with: &%{&1 | attached_to: host.id}
+        ),
+      else: s
   end
 
   # 702.49a: ninjutsu puts the card onto the battlefield from its owner's hand, tapped and
@@ -6453,29 +6479,22 @@ defmodule Doppelgang.Resolution do
     end
   end
 
-  # 702.60a: reveal the top N cards; a spell with the same name as the one that has ripple may
-  # be cast free from among them (at most one is cast), and the rest go on the bottom in a
-  # random order.
+  # 702.60a: reveal the top N cards; any number of spells with the same name as the one that
+  # has ripple may be cast free from among them, and the rest go on the bottom in a random
+  # order.
   defp apply_effect(s, {:ripple, n}, spell, {:player, p}) do
     top = Enum.take(State.player(s, p).library, n)
+    ids = for o <- top, do: o.id
+    same = for o <- top, o.card.name == spell.card.name, not Card.land?(o.card), do: o.id
 
-    match =
-      Enum.find(top, fn o ->
-        o.card.name == spell.card.name and not Card.land?(o.card) and
-          cast_methods(s, p, o, :free) != []
-      end)
+    {:then, [{:cast_among, {:revealed, same}, :any, :free}, {:bottom_random, ids}],
+     State.event(s, {:ripple, p, length(top)})}
+  end
 
-    {rest, rng} = shuffled(for(o <- top, o != match, do: o.id), s.rng)
-
-    s =
-      %{s | rng: rng}
-      |> to_bottom(p, rest)
-      |> State.event({:ripple, p, length(top)})
-
-    case match do
-      nil -> s
-      card -> {:choice, {:may, p, [{:cast_card, {:card, card.id}, :free}], [], []}, s}
-    end
+  # Those of the cards `ids` still in the library, on its bottom in a random order.
+  defp apply_effect(s, {:bottom_random, ids}, _spell, {:player, p}) do
+    {ids, rng} = shuffled(for(o <- State.player(s, p).library, o.id in ids, do: o.id), s.rng)
+    to_bottom(%{s | rng: rng}, p, ids)
   end
 
   defp apply_effect(s, {:exiled_to_bottom, id}, _spell, {:player, p}) do
@@ -6952,7 +6971,15 @@ defmodule Doppelgang.Resolution do
     |> State.event({:looked_at, p, kept})
   end
 
-  # The ways to cast cards exiled this way that `p` has now, for `pay`.
+  # The ways to cast cards exiled this way that `p` has now, or cards revealed from their
+  # library, for `pay`.
+  defp castable_among(s, _spell, p, {:revealed, ids}, pay) do
+    for card <- State.player(s, p).library,
+        card.id in ids,
+        method <- cast_methods(s, p, card, pay),
+        do: cast_choice(card.id, method)
+  end
+
   defp castable_among(s, spell, p, which, pay) do
     for {:exiled_card, owner, id} <- exiled_cards(s, spell, which),
         card <- State.player(s, owner).exile,

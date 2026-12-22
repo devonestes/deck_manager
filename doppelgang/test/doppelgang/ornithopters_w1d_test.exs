@@ -268,8 +268,8 @@ defmodule Doppelgang.OrnithoptersW1dTest do
     s = pass_until(s, &(&1.pending != nil))
     assert %{kind: :may} = Map.take(decision(s), [:kind])
     s = act!(s, :yes)
-    assert %{kind: :may} = Map.take(decision(s), [:kind])
-    s = act!(s, :yes)
+    assert %{kind: :cast_among, options: [again, :done]} = decision(s)
+    s = act!(s, again)
 
     s =
       if match?(%{kind: :target}, decision(s)), do: act!(s, {:target, {:player, second}}), else: s
