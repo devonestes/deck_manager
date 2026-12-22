@@ -245,7 +245,7 @@ defmodule DoppelgangWeb.Labels do
         {"Target #{n.(id)}", id}
 
       {:pay, colour} ->
-        {"Pay #{mana_symbol(colour)} from your mana pool", nil}
+        {"Pay #{pool_symbol(colour)} from your mana pool", nil}
 
       {:attack, id} ->
         {"Attack with #{n.(id)}", id}
@@ -345,6 +345,15 @@ defmodule DoppelgangWeb.Labels do
 
       atom when is_atom(atom) ->
         {word(atom), nil}
+
+      {:multikicker, n} ->
+        {"Kick #{n} times", nil}
+
+      {:manifest, id} ->
+        {"Put #{n.(id)} onto the battlefield face down", id}
+
+      {:turn_face_up, id} ->
+        {"Turn #{n.(id)} face up", id}
 
       other ->
         {inspect(other), nil}
@@ -482,16 +491,16 @@ defmodule DoppelgangWeb.Labels do
   end
 
   @doc "One mana of a pool or an ability (`Doppelgang.Mana`), with what it may be spent on."
-  def mana_symbol({:either, colours}), do: "{" <> Enum.join(colours, "/") <> "}"
-  def mana_symbol({:rider, mana, %{only: _}}), do: mana_symbol(mana) <> " (restricted)"
-  def mana_symbol({:rider, mana, %{not_on: _}}), do: mana_symbol(mana) <> " (restricted)"
-  def mana_symbol({:rider, mana, _}), do: mana_symbol(mana)
-  def mana_symbol(mana), do: "{#{mana}}"
+  def pool_symbol({:either, colours}), do: "{" <> Enum.join(colours, "/") <> "}"
+  def pool_symbol({:rider, mana, %{only: _}}), do: pool_symbol(mana) <> " (restricted)"
+  def pool_symbol({:rider, mana, %{not_on: _}}), do: pool_symbol(mana) <> " (restricted)"
+  def pool_symbol({:rider, mana, _}), do: pool_symbol(mana)
+  def pool_symbol(mana), do: "{#{mana}}"
 
   defp ability_words(ability, i) do
     case ability do
       %{kind: :mana, add: add} ->
-        "add " <> Enum.map_join(add, "", fn {c, k} -> String.duplicate(mana_symbol(c), k) end)
+        "add " <> Enum.map_join(add, "", fn {c, k} -> String.duplicate(pool_symbol(c), k) end)
 
       %{text: text} ->
         text
