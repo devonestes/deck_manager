@@ -479,8 +479,7 @@ defmodule Doppelgang.Mana do
             List.wrap(o.card.mana_extra),
           do: {o.controller, requirement, add}
 
-    rider? =
-      Map.get(game, :speaking) != [] and Enum.any?(battlefield, &Characteristics.rider?(&1.card))
+    rider? = Enum.any?(Characteristics.speakers(game), &Characteristics.rider?(&1.card))
 
     {restricted, extras, triggered, rider?}
   end
@@ -775,13 +774,12 @@ defmodule Doppelgang.Mana do
          Enum.all?(sources(s, p), fn {id, _, a} -> id != source or exclusive?(a) end) do
       Enum.reject(units, &(elem(&1, 0) == source))
     else
-      battlefield =
-        if :sacrifice in cost,
-          do: Enum.reject(s.battlefield, &(&1.id == source)),
-          else: Enum.map(s.battlefield, &if(&1.id == source, do: used(&1, cost), else: &1))
+      s = %{s | activated: [{source, i} | s.activated]}
 
-      %{s | activated: [{source, i} | s.activated]}
-      |> State.put_battlefield(battlefield)
+      if(:sacrifice in cost,
+        do: State.without(s, [source]),
+        else: State.update_permanent(s, source, &used(&1, cost))
+      )
       |> State.update_player(p, &%{&1 | life: &1.life - life_cost(ability)})
       |> compute_units(p)
     end
@@ -831,7 +829,7 @@ defmodule Doppelgang.Mana do
     units =
       if except == [],
         do: units(s, p),
-        else: units(State.put_battlefield(s, Enum.reject(s.battlefield, &(&1.id in except))), p)
+        else: units(State.without(s, except), p)
 
     payable?(pool, units, cost) or phyrexian_with_life?(s, p, pool, units, cost)
   end

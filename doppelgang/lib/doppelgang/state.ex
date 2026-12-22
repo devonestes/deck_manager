@@ -386,6 +386,18 @@ defmodule Doppelgang.State do
   defp replaced([], _id, _new), do: []
 
   @doc """
+  The game as it would be without these permanents: only taken away, for working out what could
+  be paid without them.
+  """
+  def without(s, ids) do
+    gone = &Enum.reject(&1, fn o -> o.id in ids end)
+
+    if is_list(s.statics),
+      do: repaint(%{s | battlefield: gone.(s.battlefield), statics: gone.(s.statics)}),
+      else: put_battlefield(s, gone.(s.battlefield))
+  end
+
+  @doc """
   Sets the battlefield to `battlefield`, keeping `layered` right: whether
   any permanent has a static ability. `Doppelgang.Characteristics` skips
   looking for static abilities while it's false (most of the time), and

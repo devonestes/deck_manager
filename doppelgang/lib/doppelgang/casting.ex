@@ -258,7 +258,7 @@ defmodule Doppelgang.Casting do
 
     # A copy of the spell face of a prepared permanent its caster controls.
     prepared =
-      for object <- s.battlefield,
+      for object <- Characteristics.speakers(s),
           object.prepared,
           object.controller == p,
           {:prepare, name} <- [object.card.spell_face],
@@ -627,7 +627,7 @@ defmodule Doppelgang.Casting do
     # 116.2b, 701.34e: a manifested creature card is turned face up for its mana cost whenever
     # its controller has priority. (X is 0: nothing looks at it.)
     face_up =
-      for o <- s.battlefield,
+      for o <- Characteristics.speakers(s),
           o.card.face_down,
           o.controller == p,
           cost = face_up_cost(o),

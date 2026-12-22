@@ -127,9 +127,13 @@ defmodule Doppelgang.Activation do
   least one mana.
   """
   def reduced(s, p, o, ability) do
-    case {cost_changers(s), ability} do
-      {[], ability} when not is_map_key(ability, :cost_reductions) -> ability
-      {changers, ability} -> reduced(s, p, o, ability, changers)
+    if Enum.any?(ability.cost, &match?({:mana, _}, &1)) do
+      case {cost_changers(s), ability} do
+        {[], ability} when not is_map_key(ability, :cost_reductions) -> ability
+        {changers, ability} -> reduced(s, p, o, ability, changers)
+      end
+    else
+      ability
     end
   end
 
