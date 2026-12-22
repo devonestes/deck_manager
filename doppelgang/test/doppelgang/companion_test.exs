@@ -447,7 +447,9 @@ defmodule Doppelgang.CompanionTest do
 
     test "Lutri's and Zirda's decks meet their conditions" do
       for name <- [@lutri, @zirda] do
-        pool = Doppelgang.Cube.cards(:vintage) |> Enum.reject(& &1.companion) |> Enum.take_every(4)
+        pool =
+          Doppelgang.Cube.cards(:vintage) |> Enum.reject(& &1.companion) |> Enum.take_every(4)
+
         values = Doppelgang.Rating.values([Card.get(name) | pool])
         deck = Deckbuilder.build([Card.get(name) | pool], values, companions: :always)
         assert deck.companion.name == name
@@ -479,14 +481,29 @@ defmodule Doppelgang.CompanionTest do
     test "a companion in the pool makes cards that suit it worth a little more, later on" do
       cheap = Card.get("Savannah Lions")
       dear = Card.get("Serra Angel")
-      white = for name <- Card.known(), c = Card.get(name), Card.colours(c) == [:W], Card.mana_value(c) <= 2, do: c
+
+      white =
+        for name <- Card.known(),
+            c = Card.get(name),
+            Card.colours(c) == [:W],
+            Card.mana_value(c) <= 2,
+            do: c
+
       pool = [Card.get(@lurrus) | Enum.take(white, 20)]
+
       pick = fn pool, values ->
-        {card, _} = Doppelgang.Draft.pick([dear, cheap], pool, values, 0.0, :rand.seed_s(:exsss, 1))
+        {card, _} =
+          Doppelgang.Draft.pick([dear, cheap], pool, values, 0.0, :rand.seed_s(:exsss, 1))
+
         card
       end
 
-      values = &Map.merge(Map.new(pool, fn c -> {c.name, 2.0} end), %{cheap.name => 2.0, dear.name => 2.0 + &1})
+      values =
+        &Map.merge(Map.new(pool, fn c -> {c.name, 2.0} end), %{
+          cheap.name => 2.0,
+          dear.name => 2.0 + &1
+        })
+
       assert pick.(pool, values.(0.2)) == cheap
       assert pick.(tl(pool), values.(0.2)) == dear
       # A better card is still better, and at first it hardly counts.
