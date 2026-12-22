@@ -11,6 +11,7 @@ defmodule Doppelgang.Rules do
     Casting,
     Characteristics,
     Combat,
+    Companion,
     Copy,
     Decision,
     Mana,
@@ -39,6 +40,14 @@ defmodule Doppelgang.Rules do
 
   def decision(%State{pending: {:play_or_draw, p}}),
     do: %Decision{player: p, kind: :play_or_draw, options: [:play, :draw]}
+
+  def decision(%State{pending: {:companion, [p | _]}} = s),
+    do: %Decision{
+      player: p,
+      kind: :companion,
+      options: for(o <- companions(s, p), do: {:reveal_companion, o.id}) ++ [:no_companion],
+      context: %{cards: companions(s, p)}
+    }
 
   def decision(%State{pending: {:mulligan, [p | _], _}} = s) do
     options =
@@ -202,7 +211,8 @@ defmodule Doppelgang.Rules do
         do: [:pass | mana_abilities(s, p)] ++ Casting.foretell_options(s, p),
         else:
           [:pass | land_plays(s, p) ++ Casting.options(s, p) ++ mana_abilities(s, p)] ++
-            Activation.options(s, p) ++ Casting.foretell_options(s, p)
+            Activation.options(s, p) ++
+            Casting.foretell_options(s, p) ++ Casting.companion_options(s, p)
 
     %Decision{player: p, kind: :priority, options: options}
   end
@@ -297,10 +307,20 @@ defmodule Doppelgang.Rules do
     first = if choice == :play, do: p, else: State.next_player(s, p)
     order = Enum.drop_while(s.order, &(&1 != first)) ++ Enum.take_while(s.order, &(&1 != first))
 
-    # 103.4: each player draws a hand of seven; 103.5: then mulligans, in turn order.
     s = %{s | order: order} |> State.event({:play_or_draw, p, choice})
-    s = Enum.reduce(order, s, &State.draw_n(&2, &1, 7))
-    %{s | pending: {:mulligan, order, []}}
+    reveal_companions(s, order)
+  end
+
+  def apply(%State{pending: {:companion, [_ | rest]}} = s, :no_companion),
+    do: reveal_companions(s, rest)
+
+  def apply(%State{pending: {:companion, [p | rest]}} = s, {:reveal_companion, id}) do
+    {[object], others} = Enum.split_with(State.player(s, p).sideboard, &(&1.id == id))
+
+    s
+    |> State.update_player(p, &%{&1 | companion: [object], sideboard: others})
+    |> State.event({:companion, p, object.card.name})
+    |> reveal_companions(rest)
   end
 
   def apply(%State{pending: {:mulligan, [p | rest], mulliganed}} = s, :keep) do
@@ -587,6 +607,7 @@ defmodule Doppelgang.Rules do
   def apply(%State{} = s, {:plot, id}), do: Casting.start_foretell(s, id, :plot)
   def apply(%State{} = s, {:suspend, id}), do: Casting.start_foretell(s, id, :suspend)
   def apply(%State{} = s, {:turn_face_up, id}), do: Casting.start_foretell(s, id, :face_up)
+  def apply(%State{} = s, {:take_companion, id}), do: Casting.start_foretell(s, id, :companion)
 
   def apply(%State{} = s, {:activate_in_graveyard, id, i}),
     do: Activation.start_in_graveyard(s, id, i)
@@ -711,6 +732,28 @@ defmodule Doppelgang.Rules do
     do: s |> reset_passes() |> Turn.give_priority(s.active)
 
   defp after_resolution(s), do: s
+
+  # 103.2b, 702.139a: in turn order, each player with a card outside the game whose companion
+  # condition their starting deck (now their library) meets may reveal one.
+  defp reveal_companions(s, [p | rest]) do
+    if companions(s, p) == [],
+      do: reveal_companions(s, rest),
+      else: %{s | pending: {:companion, [p | rest]}}
+  end
+
+  # 103.4: each player draws a hand of seven; 103.5: then mulligans, in turn order.
+  defp reveal_companions(s, []) do
+    s = Enum.reduce(s.order, s, &State.draw_n(&2, &1, 7))
+    %{s | pending: {:mulligan, s.order, []}}
+  end
+
+  defp companions(s, p) do
+    %{sideboard: sideboard, library: library} = State.player(s, p)
+
+    for %{card: %{companion: condition}} = o when condition != nil <- sideboard,
+        Companion.met?(condition, Enum.map(library, & &1.card), s.minimum_deck),
+        do: o
+  end
 
   defp next_mulligan(s, [], []), do: opening_hands(s, s.order)
 

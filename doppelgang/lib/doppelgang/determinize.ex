@@ -12,6 +12,9 @@ defmodule Doppelgang.Determinize do
   Cards known to be in an opponent's hand, because a reveal showed them
   (`Doppelgang.Knowledge.known_in_hand/2`), are always dealt into it.
 
+  A companion (702.139a) stays outside the game, where everyone sees it, and is one of its
+  owner's hidden cards only once they have put it into their hand.
+
   Two things it doesn't know about: the order of cards a player put on the
   bottom after a mulligan (their own included), and anything the opponent's
   choices give away beyond how many lands they hold (below). Hidden cards get fresh
@@ -94,7 +97,8 @@ defmodule Doppelgang.Determinize do
       last_known: view.last_known,
       activated: view.activated,
       exhausted: Map.get(view, :exhausted, []),
-      loop_offer: Map.get(view, :loop_offer)
+      loop_offer: Map.get(view, :loop_offer),
+      minimum_deck: Map.get(view, :minimum_deck, 40)
     }
 
     {state, rng}
@@ -159,6 +163,11 @@ defmodule Doppelgang.Determinize do
           o <- public.exile,
           do: if(name = dealt[o.id], do: %{o | card: Card.get(name)}, else: o)
         ),
+      # 702.139a: a companion is outside the game for all to see. Another player's sideboard
+      # is not, and nothing guesses at it.
+      companion: Map.get(public, :companion, []),
+      brought_in: Map.get(public, :brought_in, []),
+      sideboard: if(p == view.player, do: Map.get(view, :sideboard, []), else: []),
       mana: public.mana,
       lands_played: public.lands_played,
       mulligans: public.mulligans,
@@ -198,7 +207,7 @@ defmodule Doppelgang.Determinize do
       |> Enum.flat_map(&Object.card_names/1)
 
     counts =
-      Enum.reduce(seen, Enum.frequencies(deck), fn name, counts ->
+      Enum.reduce(seen, Enum.frequencies(Knowledge.cards(view, p, deck)), fn name, counts ->
         Map.update(counts, name, -1, &(&1 - 1))
       end)
 

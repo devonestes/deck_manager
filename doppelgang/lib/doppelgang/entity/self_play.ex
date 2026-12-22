@@ -29,7 +29,7 @@ defmodule Doppelgang.Entity.SelfPlay do
   """
   def game(deck_a, deck_b, seed, cfg) do
     state = Doppelgang.new([deck_a, deck_b], seed: seed)
-    decks = [deck_a, deck_b]
+    decks = Enum.map([deck_a, deck_b], &Doppelgang.Companion.starting/1)
     rng = :rand.seed_s(:exsss, {seed, 3, 5})
 
     seats =

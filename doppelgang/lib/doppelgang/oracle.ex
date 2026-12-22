@@ -28,6 +28,7 @@ defmodule Doppelgang.Oracle do
   """
 
   alias Doppelgang.Oracle.{
+    Companion,
     Conditions,
     Copy,
     Description,
@@ -1054,10 +1055,16 @@ defmodule Doppelgang.Oracle do
         {add(card, :triggers, [trigger(on("~ attacks"), ctx.targets, ctx.effects)]), spell_text,
          tokens}
 
-      # 702.124a partner and 702.139a companion work only in choosing commanders or outside
-      # the game, before it starts: there's neither here, so in a game they do nothing.
-      line in ["Partner", "Choose a Background"] or String.starts_with?(line, "Companion — ") ->
+      # 702.124a: partner works only in choosing commanders, and there are none here.
+      line in ["Partner", "Choose a Background"] ->
         {card, spell_text, tokens}
+
+      # 702.139a: a companion's condition on its player's starting deck.
+      match = Regex.run(~r/^Companion — (.+)$/, line) ->
+        case Companion.read(Enum.at(match, 1)) do
+          {:ok, condition} -> {Map.put(card, :companion, condition), spell_text, tokens}
+          :error -> throw({:unsupported, line})
+        end
 
       # 903.3: "~ can be your commander" matters only when choosing a commander.
       line == "~ can be your commander." ->

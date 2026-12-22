@@ -97,12 +97,13 @@ defmodule Doppelgang.Agents.Rules do
 
   @behaviour Doppelgang.Agent
 
-  alias Doppelgang.{Card, Characteristics, Combat, Decision, Knowledge, Object, State, Target}
+  alias Doppelgang.{Card, Characteristics, Combat, Companion, Decision, Knowledge, Object}
+  alias Doppelgang.{State, Target}
   alias Doppelgang.Agents.{Consider, Fight, Imitate, Learn, Plan, Spells, Tactics}
 
   @impl true
   def init(_player, opts) do
-    opts = Doppelgang.PlayModel.apply_to(opts)
+    opts = opts |> Companion.agent_options() |> Doppelgang.PlayModel.apply_to()
 
     %{
       play_or_draw: Keyword.get(opts, :play_or_draw, :draw),
@@ -1235,7 +1236,7 @@ defmodule Doppelgang.Agents.Rules do
       Spells.loyalty_to_activate(view, options) ||
       (config.spells && Spells.to_cast(view, options)) ||
       (config.spells && Spells.to_activate(view, options)) ||
-      graveyard_to_activate(view, options) ||
+      graveyard_to_activate(view, options) || companion_to_take(view, options) ||
       Consider.play(view, options, paced(view, options, config)) || :pass
   end
 
@@ -1255,6 +1256,28 @@ defmodule Doppelgang.Agents.Rules do
         false
     end)
   end
+
+  # Its companion, with mana it has no other use for: nothing better came up, the hand has room
+  # for one more, and every instant it could cast now it still can after. In the second main
+  # phase, or the first if it can cast it too. Otherwise the lookahead weighs it
+  # (`Consider.play/3`).
+  defp companion_to_take(view, options) do
+    with {:take_companion, _} = take <- Enum.find(options, &match?({:take_companion, _}, &1)),
+         [%{card: card}] <- view.players[view.player].companion,
+         true <- length(view.hand) < 7,
+         left = mana_open(view, view.player) - Enum.sum(Companion.cost()),
+         true <- view.step == :main2 or left >= Card.mana_value(card),
+         false <- Enum.any?(view.hand, &instant_lost?(&1.card, options, &1.id, left)) do
+      take
+    else
+      _ -> nil
+    end
+  end
+
+  defp instant_lost?(card, options, id, left),
+    do:
+      (Card.instant?(card) or :flash in card.keywords) and {:cast, id} in options and
+        Card.mana_value(card) > left
 
   # A land that enters tapped goes down on a turn its mana isn't wanted (no spell in hand
   # costs exactly one more than it can make now), an untapped one on a turn it is; then the

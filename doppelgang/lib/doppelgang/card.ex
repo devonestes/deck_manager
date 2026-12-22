@@ -615,6 +615,9 @@ defmodule Doppelgang.Card do
     back_castable: false,
     # 709: this is a split card's first half alone, on the stack (`half/1`).
     halved: false,
+    # 702.139a: a companion's condition on the deck of the player who may start the game with it
+    # outside the game (`Doppelgang.Oracle.Companion`, `Doppelgang.Companion`).
+    companion: nil,
     # Colours it has besides its own while something makes everything a colour
     # (`Doppelgang.State.repaint/1`).
     painted: []
@@ -790,6 +793,32 @@ defmodule Doppelgang.Card do
         types,
         &(&1 in [:land, :creature, :artifact, :enchantment, :planeswalker, :battle])
       )
+
+  @doc """
+  602.1: whether the card has an activated ability, a mana ability (605.1a), a loyalty ability
+  (606.1) or one that works from the hand or the graveyard among them. Only its own front
+  face's count (712.8a), as it is in a deck.
+  """
+  def activated_ability?(%__MODULE__{} = card),
+    do:
+      Enum.any?(
+        card.abilities ++ card.hand_abilities ++ card.graveyard_abilities,
+        &(&1.kind in [:activated, :mana])
+      )
+
+  @doc """
+  Whether the same mana symbol is in the card's mana cost more than once, {X} and a hybrid
+  symbol like any other; a split card's mana cost is both halves' (709.4b).
+  """
+  def repeated_mana_symbol?(%__MODULE__{mana_cost: cost, spell_face: face, halved: halved?}) do
+    other =
+      case face do
+        {:split, name} when not halved? -> get(name).mana_cost
+        _ -> []
+      end
+
+    (cost ++ other) |> Enum.frequencies() |> Enum.any?(fn {_, n} -> n > 1 end)
+  end
 
   @doc "A name's card, or token or emblem if it's one's (for objects known only by name)."
   def get_any(name) do

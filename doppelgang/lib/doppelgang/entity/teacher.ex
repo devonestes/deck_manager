@@ -11,7 +11,7 @@ defmodule Doppelgang.Entity.Teacher do
   """
 
   alias Doppelgang.Agents.Rules
-  alias Doppelgang.Determinize
+  alias Doppelgang.{Determinize, Knowledge}
   alias Doppelgang.Entity.{Belief, Encode, Memory, Server}
 
   @top 3
@@ -83,7 +83,7 @@ defmodule Doppelgang.Entity.Teacher do
   # A world: the opponent's hand dealt from the belief out of the cards of their deck not yet seen.
   defp deal(view, decks, opp, seen, belief, rng) do
     size = view.players[opp].hand
-    candidates = decks[opp] -- seen
+    candidates = Knowledge.cards(view, opp, decks[opp]) -- seen
 
     try do
       {hand, rng} =

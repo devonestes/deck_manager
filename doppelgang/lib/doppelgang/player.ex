@@ -11,6 +11,10 @@ defmodule Doppelgang.Player do
   player's emblem has (701.54c: 0 until the Ring first tempts them, at most
   4), `ring_bearer` the creature they last chose as their Ring-bearer
   (701.54a), by id.
+  `companion` holds the card they revealed as their companion while it's outside the game
+  (702.139a: a zone of one card, everyone sees it), `sideboard` their other cards outside
+  the game, which only they know, and `brought_in` the names of the cards that came into the
+  game from there, which their starting deck doesn't account for.
   `has` lists what an effect gave the player for the rest of the game (`Doppelgang.State.player_has?/3`).
   `lost` says an effect made them lose the game
   (104.3e), which the next state-based action check carries out; `won`, that one made
@@ -28,6 +32,9 @@ defmodule Doppelgang.Player do
     hand: [],
     graveyard: [],
     exile: [],
+    companion: [],
+    sideboard: [],
+    brought_in: [],
     mana: %{},
     lands_played: 0,
     mulligans: 0,

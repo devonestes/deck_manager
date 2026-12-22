@@ -41,6 +41,7 @@ defmodule Doppelgang.Casting do
     Activation,
     Card,
     Characteristics,
+    Companion,
     Condition,
     Decision,
     Mana,
@@ -642,6 +643,18 @@ defmodule Doppelgang.Casting do
           do: {:turn_face_up, o.id}
 
     suspend ++ face_up ++ foretell_options_on_turn(s, p)
+  end
+
+  @doc """
+  702.139a, 116.2g: any time they could cast a sorcery, a player may pay {3} to put their
+  companion from outside the game into their hand, `{:take_companion, card_id}`. Once: it
+  isn't outside any more.
+  """
+  def companion_options(%State{} = s, p) do
+    for o <- State.player(s, p).companion,
+        sorcery_speed?(s, p),
+        Mana.affordable?(s, p, Companion.cost()),
+        do: {:take_companion, o.id}
   end
 
   # 118.6: nil too for one with no mana cost.
@@ -1270,10 +1283,15 @@ defmodule Doppelgang.Casting do
 
   @doc """
   Starts foretelling (`:foretell`) or plotting (`:plot`) a card: its cost is
-  paid a step at a time (kind `:pay`), then it's exiled.
+  paid a step at a time (kind `:pay`), then it's exiled. The other special actions with a
+  cost work the same way: suspending a card (`:suspend`), turning a permanent face up
+  (`:face_up`), and putting a companion into the hand (`:companion`).
   """
   def start_foretell(%State{priority: p} = s, id, :foretell),
     do: %{s | pending: {:foretelling, p, id, [2], :foretell}}
+
+  def start_foretell(%State{priority: p} = s, id, :companion),
+    do: %{s | pending: {:foretelling, p, id, Companion.cost(), :companion}}
 
   def start_foretell(%State{priority: p} = s, id, :suspend) do
     {_, cost} = Enum.find(State.hand(s, p), &(&1.id == id)).card.suspend
@@ -1299,6 +1317,21 @@ defmodule Doppelgang.Casting do
       %{s | pending: nil}
       |> State.update_permanent(id, &%{&1 | card: card})
       |> State.event({:turn_face_up, p, card.name, id})
+      |> Map.put(:passed, MapSet.new())
+      |> Turn.give_priority(p)
+    else
+      s
+    end
+  end
+
+  # 116.2g: it goes straight to the hand, a card of the game from now on.
+  defp pay_foretell(%State{pending: {:foretelling, p, id, cost, :companion}} = s) do
+    if Enum.reject(cost, &(&1 == 0)) == [] do
+      {object, s} = State.move(%{s | pending: nil}, p, :companion, id, :hand)
+
+      s
+      |> State.update_player(p, &%{&1 | brought_in: [object.card.name | &1.brought_in]})
+      |> State.event({:companion_to_hand, p, object.card.name, object.id})
       |> Map.put(:passed, MapSet.new())
       |> Turn.give_priority(p)
     else
