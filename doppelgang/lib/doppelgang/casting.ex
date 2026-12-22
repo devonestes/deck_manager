@@ -397,10 +397,12 @@ defmodule Doppelgang.Casting do
 
   # 702.81a: Six, "During your turn, nonland permanent cards in your graveyard have retrace".
   defp granted_retrace(s, p) do
-    for o <- s.battlefield,
-        o.controller == p and s.active == p,
-        requirement = o.card.graveyard_retrace,
-        requirement != nil,
+    granted =
+      for(o <- s.battlefield, o.controller == p, do: o.card.graveyard_retrace) ++
+        for %{graveyard_retrace: retrace, player: ^p} <- s.effects, do: retrace
+
+    for {during, requirement} <- granted,
+        during == :always or s.active == p,
         card <- Target.candidates(s, requirement, p, nil, nil),
         do: card
   end
@@ -534,7 +536,7 @@ defmodule Doppelgang.Casting do
 
     (x? or not prohibited?(s, p, card, 0)) and
       can_pay?(s, p, with_x_costs(costs, 0), nil, object.id, delved(s, p, card, with_x(mana, 0))) and
-      case Card.mode_choices(card) do
+      case mode_choices(s, p, card) do
         nil ->
           if x?,
             do: x_values(s, p, card, nil, mana, :any) != [],
@@ -874,6 +876,17 @@ defmodule Doppelgang.Casting do
     end)
   end
 
+  @doc """
+  `Card.mode_choices/1` for `p` casting `card` now: "Choose one. If you control a Wizard as
+  you cast this spell, you may choose two instead."
+  """
+  def mode_choices(s, p, %{spell: %{choose: {:if, condition, n, m}} = spell} = card) do
+    choose = if Condition.holds?(s, condition, p), do: n, else: m
+    Card.mode_choices(%{card | spell: %{spell | choose: choose}})
+  end
+
+  def mode_choices(_s, _p, card), do: Card.mode_choices(card)
+
   # The choices of modes whose targets can all be chosen.
   defp modes(s, p, card, id, choices) do
     targets = Card.targets(card)
@@ -1086,6 +1099,20 @@ defmodule Doppelgang.Casting do
       player: p,
       kind: :"#{kind}_cost",
       options: for(o <- ids, do: {kind, o}),
+      context: %{spell: id, cost: choice}
+    }
+  end
+
+  # Exiling cards one at a time until there are enough card types among them, and then as
+  # many more as the player likes.
+  def decision(%State{pending: {:casting, p, id, [{:cost, :card_types, _} = choice | _], _}} = s) do
+    {:cost, _, {n, types}} = choice
+    options = for o <- choosable(s, p, choice, source_of(s, id), nil), do: {:exile, o}
+
+    %Decision{
+      player: p,
+      kind: :exile_cost,
+      options: options ++ if(length(types) >= n, do: [:done], else: []),
       context: %{spell: id, cost: choice}
     }
   end
@@ -1365,7 +1392,7 @@ defmodule Doppelgang.Casting do
     card = spell.card
 
     options =
-      for chosen <- modes(s, p, card, spell.id, Card.mode_choices(card)),
+      for chosen <- modes(s, p, card, spell.id, mode_choices(s, p, card)),
           affordable?(s, p, card, mana ++ mode_cost(card, chosen)),
           do: {:modes, chosen}
 
@@ -1572,6 +1599,8 @@ defmodule Doppelgang.Casting do
   defp choice({:discard_a, filter}), do: {:cost, :discard, filter}
   defp choice({:exile_a, filter}), do: {:cost, :exile, filter}
   defp choice({:evidence, n}), do: {:cost, :evidence, n}
+  # The card types there must be, and those of the cards exiled so far.
+  defp choice({:exile_card_types, n}), do: {:cost, :card_types, {n, []}}
   defp choice({:return_a, r}), do: {:cost, :return, r}
   defp choice({:choose_a, r}), do: {:cost, :choose, r}
   defp choice({:remove_counters, :any, n}), do: {:cost, :remove_counters, n}
@@ -1627,8 +1656,13 @@ defmodule Doppelgang.Casting do
     Enum.sum(Enum.map(others, &Card.mana_value(&1.card))) >= total
   end
 
+  defp enough?(s, p, {:cost, :card_types, {types, []}}, _n, _source, self, _mana),
+    do: s |> State.player(p) |> graveyard_without(self) |> Card.types_among() >= types
+
   defp enough?(s, p, choice, n, source, self, mana),
     do: length(choosable(s, p, choice, source, self, mana)) >= n
+
+  defp graveyard_without(player, id), do: Enum.reject(player.graveyard, &(&1.id == id))
 
   # Whether `cost` can still be paid once `taken` are used up and `more` others of `others`
   # are too, the ones that make no mana first.
@@ -1697,8 +1731,9 @@ defmodule Doppelgang.Casting do
         do: o.id
   end
 
-  defp choosable(s, p, {:cost, :exile, :other_card}, _source, self),
-    do: for(o <- State.player(s, p).graveyard, o.id != self, do: o.id)
+  defp choosable(s, p, {:cost, kind, filter}, _source, self)
+       when {kind, filter} == {:exile, :other_card} or kind == :card_types,
+       do: for(o <- s |> State.player(p) |> graveyard_without(self), do: o.id)
 
   # "Exile a white card from your hand".
   defp choosable(s, p, {:cost, :exile, {:hand, colour}}, _source, self),
@@ -1936,7 +1971,7 @@ defmodule Doppelgang.Casting do
       card.squad && :squad,
       card.waterbend && :waterbend,
       card.entwine && :entwine,
-      Card.mode_choices(card) && :modes,
+      is_map(card.spell) && Map.has_key?(card.spell, :modes) && :modes,
       :x
     ]
     |> Enum.filter(& &1)
@@ -2155,10 +2190,11 @@ defmodule Doppelgang.Casting do
       ) do
     object = State.permanent(s, target)
     power = Characteristics.power(s, object)
+    value = Target.mana_value(s, object)
 
     s
     |> State.sacrifice(p, object)
-    |> State.update_spell(id, &%{&1 | sacrificed_power: power})
+    |> State.update_spell(id, &%{&1 | sacrificed_power: power, sacrificed_mana_value: value})
     |> continue(p, id, rest, cost)
   end
 
@@ -2184,7 +2220,7 @@ defmodule Doppelgang.Casting do
         %State{pending: {:casting, p, id, [{:cost, :crew, n} | rest], cost}} = s,
         {:tap, target}
       ) do
-    left = n - max(Characteristics.power(s, State.permanent(s, target)), 0)
+    left = n - crewing_power(s, State.permanent(s, target), source_of(s, id))
     rest = if left > 0, do: [{:cost, :crew, left} | rest], else: rest
 
     s
@@ -2246,8 +2282,12 @@ defmodule Doppelgang.Casting do
         %State{pending: {:casting, p, id, [{:cost, :return, _} | rest], cost}} = s,
         {:return, o}
       ) do
+    attacking = s.attack_targets[o]
     {_, s} = State.leave_battlefield(s, State.permanent(s, o), :hand)
-    continue(s, p, id, rest, cost)
+
+    s
+    |> State.update_spell(id, &%{&1 | returned_attacking: attacking})
+    |> continue(p, id, rest, cost)
   end
 
   def apply(
@@ -2282,6 +2322,24 @@ defmodule Doppelgang.Casting do
       end
 
     continue(s, p, id, rest, cost)
+  end
+
+  def apply(
+        %State{pending: {:casting, p, id, [{:cost, :card_types, {n, types}} | rest], cost}} = s,
+        choice
+      ) do
+    case choice do
+      {:exile, o} ->
+        {card, s} = State.move(s, p, :graveyard, o, :exile)
+        types = Enum.uniq(types ++ card.card.types)
+
+        s
+        |> State.event({:exile_from_graveyard, p, card.card.name})
+        |> continue(p, id, [{:cost, :card_types, {n, types}} | rest], cost)
+
+      :done ->
+        continue(s, p, id, rest, cost)
+    end
   end
 
   def apply(%State{pending: {:casting, p, id, [_ | rest], cost}} = s, :no_target) do
@@ -2510,6 +2568,13 @@ defmodule Doppelgang.Casting do
     end
   end
 
+  # No card left to exile for its card types.
+  def continue(s, p, id, [{:cost, :card_types, _} | rest] = left, cost) do
+    if State.player(s, p).graveyard == [],
+      do: continue(s, p, id, rest, cost),
+      else: %{s | pending: {:casting, p, id, left, cost}}
+  end
+
   # 601.2c: with every candidate chosen already, there are no more to choose.
   def continue(s, p, id, [{:any_number_of, r} | rest] = targets, cost) do
     chosen = spell(s, id).targets
@@ -2530,7 +2595,21 @@ defmodule Doppelgang.Casting do
 
   @doc "702.122a: the total power of the untapped creatures `p` could crew `source` with."
   def crew_power(s, p, source),
-    do: s |> crew(p, source) |> Enum.map(&max(Characteristics.power(s, &1), 0)) |> Enum.sum()
+    do: s |> crew(p, source) |> Enum.map(&crewing_power(s, &1, source)) |> Enum.sum()
+
+  # Its power, or as though it were greater ("crews Vehicles as though its power were 2
+  # greater": not for saddling a Mount, which costs the same).
+  defp crewing_power(s, o, source) do
+    vehicle = State.permanent(s, source)
+
+    bonus =
+      if vehicle != nil and :vehicle in Characteristics.subtypes(s, vehicle),
+        do:
+          for({:crew_power, n} <- Characteristics.keywords(s, o), reduce: 0, do: (sum -> sum + n)),
+        else: 0
+
+    max(Characteristics.power(s, o) + bonus, 0)
+  end
 
   # "Remove six counters from among creatures you control": of any kind. (Which kind comes
   # off a creature with several isn't asked: its most numerous.)

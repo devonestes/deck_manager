@@ -283,3 +283,9 @@ Creature — Eye 5/5
 As an additional cost to cast this spell, exile six cards from your graveyard.
 Flying
 At the beginning of each opponent's upkeep, manifest dread. (Look at the top two cards of your library. Put one onto the battlefield face down as a 2/2 creature and the other into your graveyard. Turn it face up any time for its mana cost if it's a creature card.)
+
+Wrenn and Six {R}{G}
+Legendary Planeswalker — Wrenn 3
++1: Return up to one target land card from your graveyard to your hand.
+−1: Wrenn and Six deals 1 damage to any target.
+−7: You get an emblem with "Instant and sorcery cards in your graveyard have retrace." (You may cast instant and sorcery cards from your graveyard by discarding a land card in addition to paying their other costs.)

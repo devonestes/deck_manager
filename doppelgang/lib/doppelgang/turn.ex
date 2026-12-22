@@ -68,7 +68,9 @@ defmodule Doppelgang.Turn do
   # "block it if able" (702.39a) was for this combat only.
   defp end_combat(s) do
     s = Combat.remove_from_combat(s)
-    %{s | effects: Enum.reject(s.effects, &Map.has_key?(&1, :must_block))}
+    # "Attacks that player this combat if able" ends with it.
+    over? = &(Map.has_key?(&1, :must_block) or Map.get(&1, :until) == :end_of_combat)
+    %{s | effects: Enum.reject(s.effects, over?)}
   end
 
   @doc """
@@ -496,7 +498,9 @@ defmodule Doppelgang.Turn do
 
   # An Aura on a player is attached as long as the player is in the game.
   defp attached_legally?(s, %{attached_to: {:player, p}} = o),
-    do: :aura in o.card.subtypes and p in s.order and not State.player(s, p).lost
+    do:
+      :aura in o.card.subtypes and p in s.order and not State.player(s, p).lost and
+        not State.protected_player?(s, p)
 
   defp attached_legally?(s, o) do
     host = o.attached_to && State.permanent(s, o.attached_to)

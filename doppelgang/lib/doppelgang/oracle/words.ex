@@ -69,7 +69,7 @@ defmodule Doppelgang.Oracle.Words do
 
   # Kinds of card a target or search can ask for: card types (205.2a) the engine has.
   @types Map.new(
-           ~w(land creature artifact enchantment instant sorcery planeswalker battle)a,
+           ~w(land creature artifact enchantment instant sorcery planeswalker battle kindred)a,
            &{Atom.to_string(&1), &1}
          )
 

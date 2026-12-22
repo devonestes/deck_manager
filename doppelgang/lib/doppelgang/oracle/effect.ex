@@ -154,6 +154,8 @@ defmodule Doppelgang.Oracle.Effect do
                 |> Enum.flat_map(&[{&1, &1}, {&1 <> "s", &1}])
                 |> Map.new()
 
+  @nth %{"second" => 2, "third" => 3, "fourth" => 4, "fifth" => 5, "sixth" => 6, "seventh" => 7}
+
   # Verbs with only a subject: "target creature you control explores".
   @intransitive %{"connives" => :connive, "explores" => :explore}
 
@@ -555,12 +557,26 @@ defmodule Doppelgang.Oracle.Effect do
     end
   end
 
+  # "Put a +1/+1 counter on target creature for each land you control": that many times as many.
   defp put_counters(tokens) do
     with {:ok, counters, [{:word, "on"} | rest]} <- counters(tokens, []),
-         {:ok, object, rest} <- object(rest),
-         do: {:ok, %__MODULE__{verb: :put_counters, counters: counters, object: object}, rest},
-         else: (_ -> :error)
+         {:ok, object, rest} <- object(rest) do
+      {counters, rest} = counters_per_each(counters, rest)
+      {:ok, %__MODULE__{verb: :put_counters, counters: counters, object: object}, rest}
+    else
+      _ -> :error
+    end
   end
+
+  defp counters_per_each([{kind, n}], [{:word, "for"}, {:word, "each"} | each] = rest)
+       when is_integer(n) do
+    case Quantity.count(each) do
+      {:ok, q, rest} -> {[{kind, {:quantity, if(n == 1, do: q, else: {:times, n, q})}}], rest}
+      :error -> {[{kind, n}], rest}
+    end
+  end
+
+  defp counters_per_each(counters, rest), do: {counters, rest}
 
   # What a payer pays: mana (once, or for each of something), or "mana equal to" an amount.
   defp unless_cost([{:word, "mana"}, {:word, "equal"}, {:word, "to"} | rest]) do
@@ -622,11 +638,29 @@ defmodule Doppelgang.Oracle.Effect do
   defp put_where([{:word, "on"}, {:word, "the"}, {:word, "bottom"}, {:word, "of"} | rest]),
     do: library_position(:bottom, rest)
 
+  defp put_where([{:word, "into"} | rest]), do: library_position(:nth, rest)
+
   defp put_where(_), do: :error
 
   # "In any order": several cards go in the order they were chosen, which is the player's.
   defp library_position(position, rest) do
     case rest do
+      # 401.4: "into its owner's library third from the top".
+      [
+        {:word, "its"},
+        {:word, "owner's"},
+        {:word, "library"},
+        {:word, nth},
+        {:word, "from"},
+        {:word, "the"},
+        {:word, "top"} | rest
+      ]
+      when position == :nth and is_map_key(@nth, nth) ->
+        {:ok, {:library, {:from_top, @nth[nth]}}, rest}
+
+      _ when position == :nth ->
+        :error
+
       [{:word, "its"}, {:word, "owner's"}, {:word, "library"} | rest] ->
         {:ok, {:library, position}, any_order(rest)}
 
@@ -719,12 +753,27 @@ defmodule Doppelgang.Oracle.Effect do
   end
 
   # 702.16: protection from a quality chosen as it resolves.
+  # 702.16j: "gains protection from everything".
+  defp predicate(subject, [
+         {:word, gain},
+         {:word, "protection"},
+         {:word, "from"},
+         {:word, "everything"} | rest
+       ])
+       when gain in ["gain", "gains"] do
+    effect = %__MODULE__{verb: :gain, subject: subject, keywords: [{:protection, :everything}]}
+    until_end_of_turn(effect, rest)
+  end
+
   defp predicate(subject, [{:word, gain}, {:word, "protection"}, {:word, "from"} | rest])
        when gain in ["gain", "gains"] do
     {choices, rest} =
       case rest do
         [{:plural, {:type, :artifact}}, {:word, "or"}, {:word, "from"} | rest] ->
           {[:artifacts], rest}
+
+        [{:word, "colorless"}, {:word, "or"}, {:word, "from"} | rest] ->
+          {[:colourless], rest}
 
         rest ->
           {[], rest}
@@ -1319,6 +1368,10 @@ defmodule Doppelgang.Oracle.Effect do
   defp token_with([{:word, "with"}, :open_ability, {:number, i}, :close_ability | rest]),
     do: {:ok, [], i, rest}
 
+  # 702.108a: the oracle gives the token prowess's ability too.
+  defp token_with([{:word, "with"}, {:word, "prowess"} | rest]),
+    do: {:ok, [:prowess], nil, rest}
+
   defp token_with([{:word, "with"} | rest]) do
     with {:ok, keywords, rest} <- keywords(rest, []) do
       case rest do
@@ -1390,6 +1443,10 @@ defmodule Doppelgang.Oracle.Effect do
 
   defp recipient([{:word, "that"}, {:noun, :player} | rest]),
     do: {:ok, {:ref, :that_player}, rest}
+
+  # 506.2: with two players, each opponent.
+  defp recipient([{:word, "defending"}, {:noun, :player} | rest]),
+    do: {:ok, %Object{determiner: :each, nouns: [[{:noun, :opponent}]]}, rest}
 
   # The player whose spell the event was about ("whenever ~ becomes the target of a spell"),
   # or whose source dealt the damage ("that source's controller").

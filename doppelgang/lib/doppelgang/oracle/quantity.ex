@@ -18,6 +18,7 @@ defmodule Doppelgang.Oracle.Quantity do
                 | "the number of" count
       each     := "for each" count
       count    := [counter] counter(s) "on ~"
+                | "card" ("type" | "types") "among cards in" ("your graveyard" | "all graveyards")
                 | "opponents you attacked this turn" | "opponent(s) who lost life this turn"
                 | ("color" | "colors") "of mana spent to cast" ("it" | "~")
                 | "time its squad cost was paid" | ("time" | "times") ("it" | "~") "was kicked"
@@ -48,6 +49,8 @@ defmodule Doppelgang.Oracle.Quantity do
     * `{:graveyard_cards, types | :any}`, `{:hand_cards, :any}`: cards of
       those types in that zone of yours; `{:all_graveyard_cards, types}` in
       every player's graveyard
+    * `{:card_types_among, :graveyard | :all_graveyards}`: how many card types (205.2a)
+      there are among the cards in your graveyard, or in every player's
     * `{:count, requirement}`: permanents on the battlefield that meet a
       `Doppelgang.Target` requirement
     * `:excess_damage`: the damage in excess of lethal the spell or ability just dealt
@@ -66,7 +69,9 @@ defmodule Doppelgang.Oracle.Quantity do
       type with it
     * `{:greatest_power, requirement}`: the greatest power among the permanents you control
       that meet a `Doppelgang.Target` requirement (0 for none)
-    * `:cost_sacrificed_power`: the power the creature sacrificed to cast the spell had
+    * `:cost_sacrificed_power`: the power the creature sacrificed to cast the spell had;
+      `:cost_sacrificed_mana_value`: the mana value of the permanent sacrificed as a cost
+    * `:experience`: the experience counters you have
     * `{:happened_count, events}`: how many times one of these events (`when:` terms of
       `Doppelgang.Triggers`) happened this turn
     * `:attacked_with`: creatures you attacked with this turn
@@ -133,6 +138,17 @@ defmodule Doppelgang.Oracle.Quantity do
 
   def parse([{:word, "that"}, {:word, "creature's"}, {:word, "power"} | rest]),
     do: {:ok, :sacrificed_power, rest}
+
+  # What was sacrificed as a cost of the spell or ability.
+  def parse([
+        {:word, "the"},
+        {:word, "sacrificed"},
+        {:word, whose},
+        {:word, "mana"},
+        {:word, "value"} | rest
+      ])
+      when whose in ["permanent's", "creature's", "artifact's"],
+      do: {:ok, :cost_sacrificed_mana_value, rest}
 
   # The creature sacrificed as an additional cost to cast the spell.
   def parse([
@@ -307,6 +323,23 @@ defmodule Doppelgang.Oracle.Quantity do
       ]),
       do: {:ok, :returned_this_way, rest}
 
+  # 205.2a: "card types among cards in your graveyard", "card type among cards in all
+  # graveyards".
+  def count([
+        {:noun, :card},
+        {:word, type},
+        {:word, "among"},
+        {:plural, {:noun, :card}},
+        {:word, "in"},
+        {:word, whose},
+        {:word, graveyard} | rest
+      ])
+      when type in ["type", "types"] and
+             {whose, graveyard} in [{"your", "graveyard"}, {"all", "graveyards"}] do
+    zone = if whose == "your", do: :graveyard, else: :all_graveyards
+    {:ok, {:card_types_among, zone}, rest}
+  end
+
   # 702.157a: "for each time its squad cost was paid".
   def count([
         {:word, "time"},
@@ -363,6 +396,27 @@ defmodule Doppelgang.Oracle.Quantity do
          do: {:ok, {:different_mana_values, requirement}, rest},
          else: (_ -> :error)
   end
+
+  # "The number of creatures exiled this way": by the spell or ability itself.
+  def count([
+        {:plural, {:type, :creature}},
+        {:word, "exiled"},
+        {:word, "this"},
+        {:word, "way"} | rest
+      ]) do
+    {:ok, events} = Trigger.read("a creature is exiled from the battlefield")
+    {:ok, {:this_way, events}, rest}
+  end
+
+  # 122.1: "experience counter you have".
+  def count([
+        {:word, "experience"},
+        {:word, counter},
+        {:word, "you"},
+        {:word, "have"} | rest
+      ])
+      when counter in ["counter", "counters"],
+      do: {:ok, :experience, rest}
 
   # "The number of creatures that died this turn": how many times the event happened.
   def count([

@@ -126,6 +126,11 @@ defmodule Doppelgang.Object do
     copy: false,
     chosen: nil,
     sacrificed_power: nil,
+    sacrificed_mana_value: nil,
+    # 702.49c: what the creature returned for ninjutsu was attacking (`attack_targets`).
+    returned_attacking: nil,
+    # 701.31b.
+    monstrous: false,
     sacrifice_at: nil,
     return_at: nil,
     division: nil,
@@ -187,9 +192,6 @@ defmodule Doppelgang.Object do
 
   def effects(%__MODULE__{modes: modes, card: %{spell: %{modes: all}}}) when modes != nil,
     do: Enum.flat_map(modes, &Enum.at(all, &1).effects)
-
-  def effects(%__MODULE__{cast_with: :cleave, card: %{cleave_spell: %{effects: effects}}}),
-    do: effects
 
   def effects(%__MODULE__{card: %{spell: %{effects: effects}}}), do: effects
   def effects(%__MODULE__{}), do: []

@@ -534,6 +534,37 @@ defmodule Doppelgang.Agents.Rules do
     end)
   end
 
+  # What a token that enters attacking attacks: a planeswalker its power takes all the loyalty
+  # of, else the player.
+  defp decide(view, %Decision{kind: :choose_attacked, options: options, context: context}, _) do
+    power = Characteristics.power(view, object(view.battlefield, context.attacker))
+
+    Enum.find(options, hd(options), fn
+      {:attack_permanent, id} ->
+        counters = object(view.battlefield, id).counters
+        Map.get(counters, :loyalty, Map.get(counters, :defense, 0)) in 1..power//1
+
+      _ ->
+        false
+    end)
+  end
+
+  # Cards exiled from the graveyard for the card types among them: no more than it takes, each
+  # with the most types still missing, the cheapest first.
+  defp decide(view, %Decision{kind: :exile_cost, options: options, context: context}, _config)
+       when elem(context.cost, 1) == :card_types do
+    {:cost, _, {_, types}} = context.cost
+
+    if :done in options do
+      :done
+    else
+      Enum.max_by(options, fn {:exile, id} ->
+        card = object(view.players[view.player].graveyard, id).card
+        {length(card.types -- types), -Card.mana_value(card)}
+      end)
+    end
+  end
+
   # A modal spell's modes (700.2): those that do what it was cast for (its role), as many
   # as it may choose; else as many as it may.
   defp decide(

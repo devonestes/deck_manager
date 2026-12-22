@@ -185,4 +185,21 @@ defmodule Doppelgang.VintageW2GraveyardTest do
       assert named(s, "Detective's Phoenix").attached_to == bear.id
     end
   end
+
+  test "Wrenn and Six's emblem gives instants and sorceries retrace", %{s: s, p: p, q: q} do
+    {wrenn, s} = put(s, p, "Wrenn and Six", counters: %{loyalty: 7})
+    s = lands(s, p, "Mountain", 2)
+    {bolt, s} = MadeUp.into(s, p, :graveyard, "Lightning Bolt")
+    {stone, s} = MadeUp.into(s, p, :graveyard, "Mind Stone")
+    refute {:cast_with, bolt, :retrace} in options(s)
+    s = s |> act!({:activate, wrenn, 2}) |> resolve()
+    refute on_battlefield?(s, wrenn)
+    refute {:cast_with, stone, :retrace} in options(s)
+    hand = length(State.hand(s, p))
+    s = act!(s, {:cast_with, bolt, :retrace})
+    s = s |> act!({:target, {:player, q}}) |> finish()
+    assert life(s, q) == 17
+    assert length(State.hand(s, p)) == hand - 1
+    assert "Lightning Bolt" in graveyard(s, p)
+  end
 end
