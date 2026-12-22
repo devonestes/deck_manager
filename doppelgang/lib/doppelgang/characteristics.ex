@@ -537,6 +537,33 @@ defmodule Doppelgang.Characteristics do
 
   defp lost?(effects), do: Enum.any?(effects, &Map.get(&1, :loses_abilities, false))
 
+  # What an effect says of a permanent without its being an ability of it ("enchanted creature
+  # can't attack or block", 613.11): losing all abilities doesn't take it away.
+  @rules_said [
+    :cant_attack,
+    :cant_block,
+    :cant_activate,
+    :cant_activate_nonmana,
+    :cant_be_attacked,
+    :cant_be_regenerated,
+    :unblockable,
+    :must_be_blocked,
+    :attacks_each_combat,
+    :attacks_that_player,
+    :doesnt_untap,
+    :zero_loyalty_stays,
+    :extra_block,
+    :min_blockers,
+    :cant_be_blocked_by,
+    :cant_be_blocked_by_power,
+    :cant_block_quality,
+    :only_blocked_by,
+    :must_attack
+  ]
+
+  defp rule_said?(keyword) when is_tuple(keyword), do: elem(keyword, 0) in @rules_said
+  defp rule_said?(keyword), do: keyword in @rules_said
+
   # Layer 6 (613.1f) in timestamp order (613.7): `printed` abilities, then each effect's
   # `key` ones; "loses all abilities" takes away every ability it has at that point,
   # printed or gained, and later gains still apply.
@@ -544,15 +571,19 @@ defmodule Doppelgang.Characteristics do
     if lost?(effects) or Enum.any?(effects, &Map.has_key?(&1, :loses_keywords)) do
       effects
       |> Enum.sort_by(&Map.get(&1, :timestamp, 0))
-      |> Enum.reduce(printed, fn e, acc ->
+      |> Enum.reduce({printed, []}, fn e, {acc, said} ->
+        gives = Map.get(e, key, [])
+        said = if key == :keywords, do: said ++ Enum.filter(gives, &rule_said?/1), else: said
+
         cond do
           # What the same effect gives it, after taking the rest away (613.1f).
-          Map.get(e, :loses_abilities, false) -> Map.get(e, key, [])
+          Map.get(e, :loses_abilities, false) -> {Enum.uniq(said ++ gives), said}
           # "Loses defender": that keyword, then what it gains.
-          key == :keywords -> (acc -- Map.get(e, :loses_keywords, [])) ++ Map.get(e, key, [])
-          true -> acc ++ given(e, key)
+          key == :keywords -> {(acc -- Map.get(e, :loses_keywords, [])) ++ gives, said}
+          true -> {acc ++ given(e, key), said}
         end
       end)
+      |> elem(0)
     else
       printed ++ Enum.flat_map(effects, &given(&1, key))
     end

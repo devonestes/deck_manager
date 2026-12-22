@@ -3969,7 +3969,7 @@ defmodule Doppelgang.Resolution do
       do: s,
       else:
         s
-        |> State.update_permanent(id, &%{&1 | controller: spell.controller, summoning_sick: true})
+        |> State.update_permanent(id, &Object.controlled_by(&1, spell.controller))
         |> State.event({:gain_control, spell.controller, id})
   end
 
@@ -5515,9 +5515,8 @@ defmodule Doppelgang.Resolution do
   # combat: the effect ends with it (`Doppelgang.Turn`).
   defp apply_effect(s, {:provoke, _}, spell, {:permanent, id}) do
     s
-    |> State.update_permanent(id, &Turn.untap_permanent/1)
+    |> apply_effect({:untap, :each}, spell, {:permanent, id})
     |> State.add_effect(id, %{must_block: spell.ability.source})
-    |> State.event({:untap, id})
   end
 
   # 119.4: paying life is losing that much.
@@ -6979,6 +6978,7 @@ defmodule Doppelgang.Resolution do
         token: true,
         tapped: tapped,
         summoning_sick: true,
+        echo: card.echo != nil,
         # 303.4f: a copy of an Aura.
         choose_host: :aura in card.subtypes,
         entered: s.turn
@@ -7085,8 +7085,7 @@ defmodule Doppelgang.Resolution do
   end
 
   defp untap_lands(s, ids),
-    do:
-      Enum.reduce(ids, s, fn id, s -> State.update_permanent(s, id, &Turn.untap_permanent/1) end)
+    do: Enum.reduce(ids, s, &apply_effect(&2, {:untap, :each}, nil, {:permanent, &1}))
 
   # Each set of `n` of these lands that differs by name (lands of a name are alike).
   defp land_choices(s, lands, n) do
@@ -7322,7 +7321,7 @@ defmodule Doppelgang.Resolution do
       s
     else
       s
-      |> State.update_permanent(id, &%{&1 | controller: p, summoning_sick: true})
+      |> State.update_permanent(id, &Object.controlled_by(&1, p))
       |> State.event({:gain_control, p, id})
     end
   end
@@ -7334,7 +7333,7 @@ defmodule Doppelgang.Resolution do
       s
     else
       %{s | effects: s.effects ++ [Map.merge(%{object: id, control: o.controller}, duration)]}
-      |> State.update_permanent(id, &%{&1 | controller: spell.controller, summoning_sick: true})
+      |> State.update_permanent(id, &Object.controlled_by(&1, spell.controller))
       |> State.event({:gain_control, spell.controller, id})
     end
   end

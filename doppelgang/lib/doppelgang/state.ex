@@ -1159,7 +1159,7 @@ defmodule Doppelgang.State do
     |> Enum.reduce(%{s | effects: effects}, fn %{object: object, control: p}, s ->
       case permanent(s, object) do
         %{controller: c} when c != p ->
-          update_permanent(s, object, &%{&1 | controller: p, summoning_sick: true})
+          update_permanent(s, object, &Object.controlled_by(&1, p))
 
         _ ->
           s

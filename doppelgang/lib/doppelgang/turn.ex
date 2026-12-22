@@ -6,7 +6,7 @@ defmodule Doppelgang.Turn do
   to make or the game is over.
   """
 
-  alias Doppelgang.{Card, Characteristics, Combat, Copy, State, Target, Triggers}
+  alias Doppelgang.{Card, Characteristics, Combat, Copy, Object, State, Target, Triggers}
 
   @steps [
     :untap,
@@ -283,7 +283,7 @@ defmodule Doppelgang.Turn do
     battlefield =
       for o <- battlefield do
         case List.keyfind(returned, o.id, 0) do
-          {_, p} when p != o.controller -> %{o | controller: p, summoning_sick: true}
+          {_, p} when p != o.controller -> Object.controlled_by(o, p)
           _ -> o
         end
       end
