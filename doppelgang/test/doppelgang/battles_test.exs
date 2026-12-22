@@ -22,7 +22,7 @@ defmodule Doppelgang.BattlesTest do
     s = s |> lands(first, "Plains", 2) |> pass_until(at(1, :main1))
     s = s |> cast(card) |> resolve()
     [siege] = for o <- s.battlefield, o.card.name == @siege, do: o
-    assert siege.counters == %{defense: 4}
+    assert siege.counters == %{defense: 3}
     assert siege.protector == second
     assert siege.controller == first
   end

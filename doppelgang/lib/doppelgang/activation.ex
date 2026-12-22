@@ -226,6 +226,8 @@ defmodule Doppelgang.Activation do
   defp payable?(s, p, _o, {:granter, cost}, except, ability) do
     case ability |> Map.get(:from) |> then(&(&1 && State.permanent(s, &1))) do
       nil -> false
+      # 701.21a: a player can't sacrifice a permanent they don't control.
+      %{controller: other} when cost == :sacrifice and other != p -> false
       granter -> payable?(s, p, granter, cost, except)
     end
   end
@@ -268,7 +270,8 @@ defmodule Doppelgang.Activation do
   defp payable?(s, p, o, {:crew, n}, _except),
     do: Casting.crew_power(s, p, o.id) >= n
 
-  defp payable?(_s, _p, _o, :unattach, _except), do: true
+  # 701.3d: only what is attached can be unattached.
+  defp payable?(_s, _p, o, :unattach, _except), do: o.attached_to != nil
 
   # 107.3: with {X} in the cost, X may be 0.
   defp payable?(s, p, _o, {:mana, symbols}, except),

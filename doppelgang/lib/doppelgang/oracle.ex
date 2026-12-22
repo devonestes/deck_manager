@@ -9459,6 +9459,26 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # 701.24d: "shuffle up to four target cards from your graveyard into your library": the
+  # library is shuffled even with none of them.
+  defp shuffled_anyway(ctx, {several, _} = what) when several in [:each, :each_from] do
+    if yours_in_graveyard?(ctx, what),
+      do: emit(ctx, {:shuffle_library, :you}),
+      else: ctx
+  end
+
+  defp shuffled_anyway(ctx, _what), do: ctx
+
+  defp yours_in_graveyard?(ctx, {_, indices}) do
+    Enum.all?(List.wrap(indices), fn i ->
+      case Enum.at(ctx.targets, i) do
+        {_, {:card_in_your_graveyard, _}} -> true
+        {_, :creature_card_in_your_graveyard} -> true
+        _ -> false
+      end
+    end)
+  end
+
   # "That many": as many as were chosen or paid for before, X (nil if nothing was).
   # "That many": as many as were chosen before, or as the event that triggered it says.
   defp chosen_amount(:that_many, %{chose: true}), do: {:amount, :x}
@@ -10231,8 +10251,11 @@ defmodule Doppelgang.Oracle do
   defp verb_effect(%Effect{verb: :shuffle_into_library, object: objects}, text, ctx) do
     Enum.reduce_while(objects, ctx, fn object, ctx ->
       case acted_on(object, ctx, text) do
-        {:ok, what, ctx} -> {:cont, emit(ctx, {:shuffle_into_library, what})}
-        _ -> {:halt, nil}
+        {:ok, what, ctx} ->
+          {:cont, ctx |> emit({:shuffle_into_library, what}) |> shuffled_anyway(what)}
+
+        _ ->
+          {:halt, nil}
       end
     end)
   end
