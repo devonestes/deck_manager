@@ -561,10 +561,11 @@ defmodule Doppelgang.State do
   end
 
   @doc "303.4f: what an Aura `card` could enchant (it doesn't target), for its controller `p`."
-  def enchantable(s, %{enchant: requirement}, p) do
+  def enchantable(s, %{enchant: requirement} = card, p) do
     permanents =
       for o <- s.battlefield,
           Doppelgang.Target.matches?(s, o, requirement, p),
+          not Characteristics.protected_from?(s, o, card),
           do: {:permanent, o.id}
 
     others =

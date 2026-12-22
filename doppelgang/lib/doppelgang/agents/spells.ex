@@ -147,7 +147,7 @@ defmodule Doppelgang.Agents.Spells do
 
         Enum.any?(
           effects,
-          &(elem(&1, 0) in [:destroy, :exile, :exile_until, :tap, :return_to_hand])
+          &(elem(&1, 0) in [:destroy, :exile, :exile_until, :tap, :return_to_hand, :phase_out])
         ) ->
           theirs = Enum.reject(targets, &mine?(view, &1))
 

@@ -117,6 +117,13 @@ defmodule Doppelgang.Decision do
       colour}`; context `%{permanent: id}`
     * `:creature_type` ("as this enters, choose a creature type", 614.12): `{:creature_type,
       type}`; context `%{permanent: id}`
+    * `:land_type` ("as this enters, choose a basic land type", 614.12): `{:land_type, type}`;
+      context `%{permanent: id}`
+    * `:choose_host` (an Aura that entered without being cast, 303.4f): `{:host, host}`, what
+      it's attached to, as a target is written (`{:permanent, id}`), or `:no_host` if there's
+      nothing; context `%{permanent: id}`
+    * `:splice` (702.47, casting an Arcane spell): `{:splice, card_id}`, a card in hand to add
+      the text of, or `:no_splice`
     * `:dredge` (a draw a card with dredge in its owner's graveyard may
       replace, 702.52a): `:draw`, or `{:dredge, id}` to mill and return that
       card instead

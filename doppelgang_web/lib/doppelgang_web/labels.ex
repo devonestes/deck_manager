@@ -325,6 +325,15 @@ defmodule DoppelgangWeb.Labels do
       {:colour, c} ->
         {"#{colour_name(c)}", nil}
 
+      {:host, {_, id}} ->
+        {"Attach to #{if is_integer(id) and Map.has_key?(o, id), do: n.(id), else: "that player"}", id}
+
+      {:land_type, type} ->
+        {word(type), nil}
+
+      {:splice, id} ->
+        {"Splice #{n.(id)} onto it", id}
+
       {:put, id} ->
         {"Put #{n.(id)} onto the battlefield", id}
 
