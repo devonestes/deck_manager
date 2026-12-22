@@ -4596,19 +4596,31 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:train}, _spell, {:permanent, id}),
     do: s |> add_counters(id, :p1p1, 1) |> State.event({:trains, id})
 
-  # 701.47a: amass, onto an Army its controller controls, else a new 0/0 Army token; the
-  # Army becomes the amassing subtype too. (With more than one Army, the first.)
+  # 701.47a: amass, onto an Army creature its controller controls (chosen, if there are
+  # several), else a new 0/0 Army token; the Army becomes the amassing subtype too.
   defp apply_effect(s, {:amass, type, n, token}, spell, {:player, p}) do
-    {army, s} =
-      case Enum.find(s.battlefield, &(&1.controller == p and :army in &1.card.subtypes)) do
-        nil ->
-          s = apply_effect(s, {:create_tokens, 1, token}, spell, {:player, p})
-          {List.last(s.battlefield).id, s}
+    armies =
+      for o <- s.battlefield,
+          o.controller == p,
+          :army in Characteristics.subtypes(s, o),
+          Characteristics.creature?(s, o),
+          do: o.id
 
-        army ->
-          {army.id, s}
-      end
+    case armies do
+      [] ->
+        s = apply_effect(s, {:create_tokens, 1, token}, spell, {:player, p})
+        apply_effect(s, {:amass_onto, type, n}, spell, {:permanent, List.last(s.battlefield).id})
 
+      [army] ->
+        apply_effect(s, {:amass_onto, type, n}, spell, {:permanent, army})
+
+      _ ->
+        army = {:creature, [subtype: :army, controller: :you]}
+        {:choice, {:choose_each, p, {1, 1}, army, [], [{:amass_onto, type, n}]}}
+    end
+  end
+
+  defp apply_effect(s, {:amass_onto, type, n}, _spell, {:permanent, army}) do
     s
     |> State.update_permanent(army, fn o ->
       %{o | card: %{o.card | subtypes: Enum.uniq(o.card.subtypes ++ [type])}}
