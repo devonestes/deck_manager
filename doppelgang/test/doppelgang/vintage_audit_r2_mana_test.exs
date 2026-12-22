@@ -142,6 +142,49 @@ defmodule Doppelgang.VintageAuditR2ManaTest do
       assert uses(s, spellbomb) == [1]
     end
 
+    test "\"this creature\" is the one that has the ability: counters removed, sacrificed, once each turn",
+         %{s: s, p: p, q: q, cauldron: cauldron} do
+      {ballista, s} = in_graveyard(s, p, "Walking Ballista")
+      {a, s} = bear(s, p, counters: %{p1p1: 1})
+      s = exile_with(s, cauldron, ballista, a)
+      remove = Enum.at(uses(s, a), -1)
+      s = s |> use(a, remove) |> act!({:target, {:player, q}}) |> finish()
+      s = s |> use(a, remove) |> act!({:target, {:player, q}})
+      # The last counter gone as a cost, the ability is on the stack still.
+      assert State.permanent(s, a).counters == %{}
+      s = finish(s)
+      assert life(s, q) == 18
+      assert uses(s, a) == []
+
+      goat =
+        "Test Goat {1}\nCreature — Goat 1/1\nSacrifice this creature: You gain 3 life.\nTest: nothing"
+
+      goat = goat |> String.split("\n") |> Enum.take(3) |> Enum.join("\n")
+      {goat, s} = MadeUp.into(s, q, :graveyard, MadeUp.card(goat))
+      s = exile_with(s, cauldron, goat, a)
+
+      sac =
+        Enum.find(
+          uses(s, a),
+          &(:sacrifice in Enum.at(Characteristics.abilities(s, State.permanent(s, a)), &1).cost)
+        )
+
+      s = s |> use(a, sac) |> finish()
+      assert life(s, p) == 23
+      assert "Test Bear" in graveyard(s, p)
+    end
+
+    test "{T} abilities wait for a creature that came this turn; an opponent's creatures get nothing",
+         %{s: s, p: p, q: q, cauldron: cauldron} do
+      {elf, s} = in_graveyard(s, p, "Llanowar Elves")
+      {a, s} = bear(s, p, summoning_sick: true)
+      {theirs, s} = bear(s, q, counters: %{p1p1: 1})
+      s = exile_with(s, cauldron, elf, a)
+      assert uses(s, a) == []
+      assert length(uses(State.update_permanent(s, a, &%{&1 | summoning_sick: false}), a)) == 1
+      assert Characteristics.abilities(s, State.permanent(s, theirs)) == []
+    end
+
     test "Griselbrand's cards for 7 life; gone when the counter, or the Cauldron, is",
          %{s: s, p: p, cauldron: cauldron} do
       {demon, s} = in_graveyard(s, p, "Griselbrand")
@@ -872,6 +915,35 @@ defmodule Doppelgang.VintageAuditR2ManaTest do
       later = later |> act!(:pass)
       refute {:cast_with, id, :may_play} in options(later)
       assert exiled(later, p) == ["Prismatic Ending"]
+    end
+
+    test "Urza's card may be cast as its Adventure for nothing, and so may one with Yawgmoth's Will for its cost",
+         %{s: s, p: p, q: q} do
+      {urza, s} = put(s, p, "Urza, Lord High Artificer")
+      {crypt, s} = put(s, q, "Mana Crypt")
+      {_, a} = library(s, p, ["Brazen Borrower"])
+      a = a |> mana(p, %{U: 5}) |> act!({:activate, urza, 1}) |> pay() |> finish()
+      [%{id: id}] = State.player(a, p).exile
+
+      a =
+        a
+        |> act!({:cast_with, id, {:adventure, :may_play}})
+        |> act!({:target, {:permanent, crypt}})
+        |> finish()
+
+      assert names(a, q, :hand) == ["Mana Crypt"]
+      # On an adventure now: the creature costs its mana.
+      [%{id: id}] = State.player(a, p).exile
+      refute {:cast_with, id, :on_adventure} in options(a)
+      assert {:cast_with, id, :on_adventure} in options(mana(a, p, %{U: 3}))
+
+      {borrower, b} = in_graveyard(s, p, "Brazen Borrower")
+      {will, b} = give(b, p, "Yawgmoth's Will")
+      b = b |> mana(p, %{B: 3}) |> cast(will) |> finish()
+      refute {:cast_with, borrower, {:adventure, :permitted}} in options(b)
+      b = b |> mana(p, %{U: 2}) |> act!({:cast_with, borrower, {:adventure, :permitted}})
+      b = b |> act!({:target, {:permanent, crypt}}) |> pay() |> finish()
+      assert names(b, q, :hand) == ["Mana Crypt"]
     end
 
     test "Urza's land uses the land play, and an additional cost is still paid", %{s: s, p: p} do

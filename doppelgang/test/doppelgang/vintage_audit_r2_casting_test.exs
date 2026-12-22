@@ -482,6 +482,70 @@ defmodule Doppelgang.VintageAuditR2CastingTest do
     end
   end
 
+  test "manifest dread with one card, with none; only a creature card turns face up, for its cost",
+       %{s: s, p: p} do
+    {_, s} = put(s, p, "Abhorrent Oculus")
+
+    dread = fn s ->
+      s |> pass_until(&(&1.turn == 2 and &1.step == :upkeep and &1.stack != [])) |> finish()
+    end
+
+    down = fn s -> Enum.filter(s.battlefield, & &1.card.face_down) end
+
+    {_, one} = library(s, p, ["Dark Ritual"])
+    one = dread.(one)
+    assert [o] = down.(one)
+    assert size(one, o.id) == {2, 2} and Characteristics.colours(one, o) == []
+    assert Doppelgang.Target.mana_value(one, o) == 0
+    assert graveyard(one, p) == []
+    one = one |> act!(:pass) |> State.update_player(p, &%{&1 | mana: %{B: 5}})
+    refute {:turn_face_up, o.id} in options(one)
+
+    {_, none} = library(s, p, [])
+    none = dread.(none)
+    assert down.(none) == [] and none.result == nil
+
+    {_, two} = library(s, p, ["Dark Confidant", "Uro, Titan of Nature's Wrath"])
+    two = dread.(two)
+    assert [o] = down.(two)
+    assert graveyard(two, p) == ["Uro, Titan of Nature's Wrath"]
+    two = %{two | priority: p} |> State.update_player(p, &%{&1 | mana: %{B: 2}})
+    two = two |> act!({:turn_face_up, o.id}) |> pay()
+    assert size(two, o.id) == {2, 1} and two.stack == []
+  end
+
+  test "Once Upon a Time may be the very first thing in the first upkeep" do
+    {s, p, _} = start()
+    {once, s} = give(s, p, "Once Upon a Time")
+    assert s.step == :upkeep and :alternative in ways(s, once)
+  end
+
+  test "Thieving Skydiver takes the Equipment off the creature that has it, or leaves it there if it's gone",
+       %{s: s, p: p, q: q} do
+    s = lands(s, p, "Island", 5)
+    {elf, s} = put(s, q, "Llanowar Elves")
+    {clamp, s} = put(s, q, "Bonesplitter", attached_to: elf)
+    {diver, s} = give(s, p, "Thieving Skydiver")
+
+    s =
+      s
+      |> act!({:cast, diver})
+      |> act!(:kick)
+      |> act!({:x, 1})
+      |> pay()
+      |> act!(:pass)
+      |> act!(:pass)
+
+    s = act!(s, {:target, {:permanent, clamp}})
+    [d] = mine(s, p, "Thieving Skydiver")
+    {_, gone} = State.leave_battlefield(s, d, :hand)
+    gone = finish(gone)
+    assert %{controller: ^p, attached_to: ^elf} = State.permanent(gone, clamp)
+    s = finish(s)
+    assert %{controller: ^p, attached_to: on} = State.permanent(s, clamp)
+    assert on == d.id
+  end
+
   defp finish_exile(s) do
     if decision(s).kind == :exile_cost, do: s |> act!(hd(options(s))) |> finish_exile(), else: s
   end
