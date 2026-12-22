@@ -513,7 +513,8 @@ defmodule Doppelgang.Oracle.Quantity do
          else: (_ -> :error)
   end
 
-  # With two players, the opponent if you attacked this turn.
+  # With two players, the opponent if you attacked them, not only a planeswalker of theirs, this
+  # turn.
   def count([
         {:plural, {:noun, :opponent}},
         {:word, "you"},
@@ -521,7 +522,7 @@ defmodule Doppelgang.Oracle.Quantity do
         {:word, "this"},
         {:word, "turn"} | rest
       ]),
-      do: {:ok, {:if, happened("you attacked"), 1}, rest}
+      do: {:ok, {:if, happened("you attacked", %{attacked: :opponent}), 1}, rest}
 
   # With two players, the opponent if they lost life this turn.
   def count([
@@ -716,8 +717,10 @@ defmodule Doppelgang.Oracle.Quantity do
   end
 
   # An event that happened this turn (`Doppelgang.Oracle.Conditions`).
-  defp happened(text) do
+  defp happened(text, more \\ %{}) do
     {:ok, events, false, n} = Trigger.happened(text)
-    {:happened, events, n}
+
+    {:happened,
+     for({event, subject, opts} <- events, do: {event, subject, Map.merge(opts, more)}), n}
   end
 end

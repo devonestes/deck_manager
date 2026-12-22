@@ -199,7 +199,7 @@ defmodule Doppelgang.Combat do
           else: State.tap(s, id)
       end)
 
-    names = for id <- declared, do: {id, State.permanent(s, id).card.name}
+    names = for id <- declared, do: {id, State.permanent(s, id).card.name, attacked(s, id)}
 
     %{s | pending: nil, attackers: declared}
     |> State.event({:attack, p, names})

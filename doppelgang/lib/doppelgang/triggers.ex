@@ -53,7 +53,6 @@ defmodule Doppelgang.Triggers do
     Card,
     Casting,
     Characteristics,
-    Combat,
     Condition,
     Decision,
     Object,
@@ -214,7 +213,7 @@ defmodule Doppelgang.Triggers do
   # 702.147a: decayed, "when this creature attacks, sacrifice it at end of combat".
   defp triggered(s, {:attack, p, attackers}) do
     decayed =
-      for {id, _name} <- attackers,
+      for {id, _name, _attacked} <- attackers,
           o = State.permanent(s, id),
           o != nil and :decayed in Characteristics.keywords(s, o) do
         effects = [{:sacrifice_at, :end_of_combat, :source}]
@@ -684,9 +683,10 @@ defmodule Doppelgang.Triggers do
     )
   end
 
-  # 700.4: what dies was a creature.
-  defp subject?(s, requirement, :dies, %{object: %Object{} = o}, l),
-    do: Target.matches?(s, o, permanent(requirement), l.controller, l.id)
+  # 700.4: what dies was a creature; 508.1a: so was what attacked, whatever it is now.
+  defp subject?(s, requirement, event, %{object: %Object{} = o}, l)
+       when event in [:dies, :attacks],
+       do: Target.matches?(s, o, permanent(requirement), l.controller, l.id)
 
   defp subject?(s, requirement, _event, %{object: %Object{} = o}, l),
     do: Target.matches?(s, o, requirement, l.controller, l.id)
@@ -880,34 +880,42 @@ defmodule Doppelgang.Triggers do
 
   # 508.3a: each attacking creature attacks.
   # `nth`: how many times this turn it has attacked, this one included.
-  defp occurrences(s, {:attack, _p, attackers}) do
+  defp occurrences(s, {:attack, p, attackers}) do
     ids = Enum.map(attackers, &elem(&1, 0))
-    attacks = for {:attack, _, declared} <- State.this_turn(s), {id, _} <- declared, do: id
+    attacks = for {:attack, _, declared} <- State.this_turn(s), {id, _, _} <- declared, do: id
 
-    for {id, _name} <- attackers,
-        o = State.permanent(s, id),
-        o != nil,
-        do:
-          occurrence([:attacks], o, %{
-            attackers: ids,
-            attacked: Combat.attacked(s, id),
-            saddled: o.saddled,
-            nth: Enum.count(attacks, &(&1 == id))
-          })
+    for {id, _name, attacked} <- attackers do
+      o = State.permanent(s, id)
+
+      # Asked about later ("if you attacked this turn"), it may have left, or changed sides:
+      # it's the one who attacked with it that did.
+      o = if o != nil and o.controller != p, do: %{o | controller: p}, else: o
+
+      info = %{
+        attackers: ids,
+        attacked: attacked,
+        saddled: o != nil and o.saddled,
+        nth: Enum.count(attacks, &(&1 == id))
+      }
+
+      %{occurrence([:attacks], o, info) | id: id}
+    end
   end
 
+  # What follows happened to a permanent, and triggers and counts (603.2) even if it has left
+  # the battlefield since: it's as it last existed then (603.10).
   # 701.28: a permanent transforms into its other face (its abilities now those of that face).
   defp occurrences(s, {:transform, id}) do
-    for %{} = o <- [State.permanent(s, id)], do: occurrence([:transforms], o, %{})
+    for %{} = o <- [permanent_or_known(s, id)], do: occurrence([:transforms], o, %{})
   end
 
   # 701.31b, 716.2a.
   defp occurrences(s, {:becomes_monstrous, id}) do
-    for %{} = o <- [State.permanent(s, id)], do: occurrence([:becomes_monstrous], o, %{})
+    for %{} = o <- [permanent_or_known(s, id)], do: occurrence([:becomes_monstrous], o, %{})
   end
 
   defp occurrences(s, {:class_level, id, n}) do
-    for %{} = o <- [State.permanent(s, id)], do: occurrence([:becomes_level], o, %{level: n})
+    for %{} = o <- [permanent_or_known(s, id)], do: occurrence([:becomes_level], o, %{level: n})
   end
 
   # 115.1: a permanent becomes the target of an ability as it's chosen (once, however many of
@@ -917,7 +925,7 @@ defmodule Doppelgang.Triggers do
        when kind in [:target, :new_target] do
     with %{ability: ability} when ability != nil or kind == :new_target <-
            Enum.find(s.stack, &(&1.id == stack_id)),
-         %{} = o <- State.permanent(s, id) do
+         %{} = o <- permanent_or_known(s, id) do
       by = if ability, do: :ability, else: :spell
       info = %{by: by, player: p, once: {:target, stack_id}}
       [occurrence([:becomes_target], o, info)]
@@ -928,7 +936,7 @@ defmodule Doppelgang.Triggers do
 
   # 702.149d: a creature trains as its training ability puts a counter on it.
   defp occurrences(s, {:trains, id}) do
-    case State.permanent(s, id) do
+    case permanent_or_known(s, id) do
       nil -> []
       o -> [occurrence([:trains], o, %{})]
     end
@@ -943,14 +951,14 @@ defmodule Doppelgang.Triggers do
     once =
       for {ids, event} <- [{blockers, :blocks}, {blocked, :becomes_blocked}],
           id <- ids,
-          o = State.permanent(s, id),
+          o = permanent_or_known(s, id),
           o != nil,
           do: occurrence([event], o, %{})
 
     # 509.3d: "whenever this becomes blocked by a creature", once for each blocker.
     each =
       for {blocker, attacker} <- Enum.uniq(blocks),
-          o = State.permanent(s, attacker),
+          o = permanent_or_known(s, attacker),
           o != nil,
           do: occurrence([:blocked_by], o, %{blocker: blocker})
 
@@ -958,7 +966,7 @@ defmodule Doppelgang.Triggers do
     unblocked =
       for id <- s.attackers -- blocked,
           not is_map_key(s.attack_targets, id),
-          o = State.permanent(s, id),
+          o = permanent_or_known(s, id),
           o != nil,
           do: occurrence([:unblocked], o, %{player: o.controller})
 
@@ -966,21 +974,21 @@ defmodule Doppelgang.Triggers do
   end
 
   defp occurrences(s, {:becomes_tapped, id}) do
-    case State.permanent(s, id) do
+    case permanent_or_known(s, id) do
       nil -> []
       o -> [occurrence([:becomes_tapped], o, %{})]
     end
   end
 
   defp occurrences(s, {:becomes_unattached, id, host}) do
-    case State.permanent(s, id) do
+    case permanent_or_known(s, id) do
       nil -> []
       o -> [occurrence([:becomes_unattached], o, %{host: host})]
     end
   end
 
   defp occurrences(s, {:becomes_untapped, id}) do
-    case State.permanent(s, id) do
+    case permanent_or_known(s, id) do
       nil -> []
       o -> [occurrence([:becomes_untapped], o, %{})]
     end
@@ -1020,7 +1028,7 @@ defmodule Doppelgang.Triggers do
 
         targeted =
           for {:permanent, target} <- Enum.uniq(targets),
-              o = State.permanent(s, target),
+              o = permanent_or_known(s, target),
               o != nil,
               do: occurrence([:becomes_target], o, %{by: :spell, player: p})
 
@@ -1181,7 +1189,7 @@ defmodule Doppelgang.Triggers do
   end
 
   defp occurrences(s, {:counters, id, kind, n, by}) when n > 0 do
-    case State.permanent(s, id) do
+    case permanent_or_known(s, id) do
       nil -> []
       o -> [occurrence([:counters_put], o, %{counter: kind, by: by, amount: n})]
     end
@@ -1189,7 +1197,7 @@ defmodule Doppelgang.Triggers do
 
   # "When the last defense counter is removed from ~": the counters left are the permanent's now.
   defp occurrences(s, {:remove_counters, id, kind, n}) when n > 0 do
-    case State.permanent(s, id) do
+    case permanent_or_known(s, id) do
       nil ->
         []
 
@@ -1985,6 +1993,6 @@ defmodule Doppelgang.Triggers do
   end
 
   # Whether any of the attackers attacks the players rather than a planeswalker.
-  defp attacked?(s, attackers, _player),
-    do: Enum.any?(attackers, fn {id, _} -> not Map.has_key?(s.attack_targets, id) end)
+  defp attacked?(_s, attackers, _player),
+    do: Enum.any?(attackers, &match?({_, _, {:player, _}}, &1))
 end

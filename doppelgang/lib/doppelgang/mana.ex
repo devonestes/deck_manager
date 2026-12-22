@@ -599,9 +599,6 @@ defmodule Doppelgang.Mana do
   defp cost_payable?(s, _p, object, :tap, _pool),
     do: not object.tapped and not Activation.sick?(s, object)
 
-  # 701.13b: a player can't mill more cards than are in their library.
-  defp cost_payable?(s, p, _object, :mill, _pool), do: State.player(s, p).library != []
-
   defp cost_payable?(_s, _p, object, {:remove_counters, kind, n}, _pool),
     do: Map.get(object.counters, kind, 0) >= n
 
@@ -654,15 +651,6 @@ defmodule Doppelgang.Mana do
 
   # 701.17a: sacrificing it moves it to its owner's graveyard.
   defp pay_cost(s, p, id, :sacrifice), do: State.sacrifice(s, p, State.permanent(s, id))
-
-  # 701.13a: milling a card puts the top card of the library into the graveyard.
-  defp pay_cost(s, p, _id, :mill) do
-    [top | _] = State.player(s, p).library
-    {moved, s} = State.move(s, p, :library, top.id, :graveyard)
-
-    s
-    |> State.event({:mill, p, moved.card.name})
-  end
 
   defp pay_cost(s, p, _id, {:life, n}), do: Doppelgang.Events.apply(s, {:pay_life, p, n})
 

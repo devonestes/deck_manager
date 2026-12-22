@@ -4715,8 +4715,11 @@ defmodule Doppelgang.Oracle do
   end
 
   # 605.1a: an activated ability that could add mana and doesn't target is a mana ability,
-  # whatever else it does ("Add {C}. You gain 1 life.").
-  defp activated(cost, "Add " <> mana), do: mana_activated(cost, mana)
+  # whatever else it does ("Add {C}. You gain 1 life."), unless it moves cards to or from a
+  # library ("{T}, Mill a card: Add {C}."): that one uses the stack.
+  defp activated(cost, "Add " <> mana = text) do
+    if :mill in cost, do: activated_effect(cost, text), else: mana_activated(cost, mana)
+  end
 
   # 106.1b, 605.1a: "For each color among permanents you control, add one mana of that
   # color" is a mana ability adding a mana of each colour among those objects.
@@ -4752,7 +4755,7 @@ defmodule Doppelgang.Oracle do
   defp mana_activated(cost, mana) do
     # The costs `Doppelgang.Mana` can pay.
     known? = fn
-      c when c in [:tap, :sacrifice, :mill, :exert, :discard_hand] ->
+      c when c in [:tap, :sacrifice, :exert, :discard_hand] ->
         true
 
       {kind, _} when kind in [:mana, :put_counter, :life, :sacrifice_a, :tap_a] ->
@@ -8064,9 +8067,7 @@ defmodule Doppelgang.Oracle do
       # the next end step, sacrifice that token unless ...", "transform ~ at the beginning of
       # the next upkeep": a delayed triggered ability, which triggers once (603.7b). For what
       # "it" is, its effects act on it as `:source` (`{:delayed, trigger, what}`); otherwise
-      # the source is the spell's or ability's (`what` `:you`), with its own targets. An
-      # effect that makes one happens on its controller's turn, so "your next end step" is
-      # the next one too.
+      # the source is the spell's or ability's (`what` `:you`), with its own targets.
       # A card the source became in a graveyard stays that card ("when it dies this turn,
       # return that card to the battlefield ... at the beginning of the next end step").
       # (Returning an exiled card then is read with its exile, below.)
@@ -8102,7 +8103,7 @@ defmodule Doppelgang.Oracle do
         then = before <> after_it
 
         step = %{"upkeep" => :upkeep, "end step" => :end, "main phase" => :main}[step]
-        opts = if whose == "your" and step == :main, do: %{turn: :you}, else: %{}
+        opts = if whose == "your", do: %{turn: :you}, else: %{}
         trigger = %{when: {:beginning, step, opts}, once: true, until: :triggered}
 
         # "Draw a card at the beginning of ...": about nothing before it.

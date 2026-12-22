@@ -51,13 +51,14 @@ defmodule Doppelgang.ManaAbilitiesTest do
   end
 
   describe "other costs" do
-    test "Deranged Assistant: {T}, mill a card" do
+    test "Deranged Assistant: {T}, mill a card; not a mana ability (605.1a), so on the stack" do
       {s, first, _} = ready()
       {assistant, s} = put(s, first, "Deranged Assistant")
       [top | _] = State.player(s, first).library
       s = act!(s, {:activate, assistant, 0})
-      assert pool(s, first) == %{C: 1}
       assert top.card.name in graveyard(s, first)
+      assert pool(s, first) == %{}
+      assert pool(resolve(s), first) == %{C: 1}
     end
 
     test "Wall of Roots: a -0/-1 counter, once each turn, even tapped or summoning sick" do
