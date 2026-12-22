@@ -543,6 +543,7 @@ defmodule Doppelgang.State do
         spliced: [],
         choose_host: false,
         copy_until: nil,
+        became: false,
         copied_over: nil,
         prepared: to == :battlefield and card.enters_prepared,
         copy_choice: if(to == :battlefield, do: card.enters_as_copy)

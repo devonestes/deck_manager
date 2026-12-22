@@ -4640,7 +4640,13 @@ defmodule Doppelgang.Resolution do
               true -> o.card
             end
 
-          %{o | card: Copy.become(o, card, except), copy_until: until, copied_over: before}
+          %{
+            o
+            | card: Copy.become(o, card, except),
+              copy_until: until,
+              copied_over: before,
+              became: true
+          }
         end)
     end
   end

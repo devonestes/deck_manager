@@ -342,8 +342,13 @@ defmodule Doppelgang.Turn do
     unpaid = Enum.find(s.battlefield, &(&1.enters_for != nil))
     copy = Enum.find(s.battlefield, &(&1.copy_choice != nil))
     aura = Enum.find(s.battlefield, & &1.choose_host)
-    colour = Enum.find(s.battlefield, &(&1.colour == nil and &1.card.choose_colour))
-    type = Enum.find(s.battlefield, &(&1.chosen_type == nil and &1.card.choose_type))
+
+    colour =
+      Enum.find(s.battlefield, &(&1.colour == nil and &1.card.choose_colour and not &1.became))
+
+    type =
+      Enum.find(s.battlefield, &(&1.chosen_type == nil and &1.card.choose_type && not &1.became))
+
     shock = Enum.find(s.battlefield, &(&1.pay_life_or_tap != nil))
 
     cond do

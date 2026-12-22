@@ -76,6 +76,9 @@ defmodule Doppelgang.Object do
   graveyard with `may_cast: {:adventure, turn}` may be cast as its
   Adventure until the end of that turn (715.3).
 
+  `became` says it became a copy of something on the battlefield: it didn't enter as that, so
+  nothing is chosen for it "as it enters" (614.12).
+
   Multi-face cards: an Adventure or Omen spell on the stack has its spell
   face as its `card` (715.3b), and a transformed permanent its back face
   (712.8e); a card that moves to another zone is its whole card again
@@ -168,6 +171,7 @@ defmodule Doppelgang.Object do
     # 702.47: the ids of the cards spliced onto it as it was cast.
     spliced: [],
     copy_until: nil,
+    became: false,
     # The card it was before a copy effect with a duration, which it is again when that ends.
     copied_over: nil,
     merged: nil
