@@ -92,7 +92,7 @@ defmodule Doppelgang.CardSetTest do
   end
 
   test "environments: cubes and sets, with sources and ratings" do
-    assert Environment.all() == [:pauper, :on_a_stick, :ornithopters, :fdn]
+    assert Environment.all() == [:pauper, :on_a_stick, :ornithopters, :vintage, :fdn]
     assert Environment.kind(:fdn) == :set
     assert Environment.kind(:pauper) == :cube
     assert Environment.title(:fdn) == "Foundations"

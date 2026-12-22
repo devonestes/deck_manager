@@ -14,12 +14,14 @@ defmodule Doppelgang.Cube do
   @cube_files %{
     pauper: Path.expand("../../priv/cube.txt", __DIR__),
     on_a_stick: Path.expand("../../priv/cubes/on_a_stick.txt", __DIR__),
-    ornithopters: Path.expand("../../priv/cubes/ornithopters.txt", __DIR__)
+    ornithopters: Path.expand("../../priv/cubes/ornithopters.txt", __DIR__),
+    vintage: Path.expand("../../priv/cubes/vintage.txt", __DIR__)
   }
   @cube_names %{
     pauper: "the pauper cube",
     on_a_stick: "On a Stick",
-    ornithopters: "100 Ornithopters"
+    ornithopters: "100 Ornithopters",
+    vintage: "Vintage Cube"
   }
 
   @lists Map.new(@cube_files, fn {cube, file} ->
