@@ -394,7 +394,7 @@ defmodule Doppelgang.CardAuditO1SorceriesTest do
   defp target_card(id), do: {:target, {:card, id}}
 
   describe "Spirit Water Revival" do
-    test "without waterbending two cards, exiled; countered, it's in the graveyard" do
+    test "without waterbending two cards, and it's exiled" do
       {s, a, _} = table()
       {_, s} = in_graveyard(s, a, "Serra Angel")
       {card, s} = give(s, a, "Spirit Water Revival")
