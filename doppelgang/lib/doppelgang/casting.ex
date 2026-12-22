@@ -1740,10 +1740,22 @@ defmodule Doppelgang.Casting do
   end
 
   # 107.3a, 601.2b: the value of X, most first ("X can't be 0": down to 1).
-  defp announcement(s, p, %{ability: %{}} = ability, {mana, _}, :x) do
-    colour = ability.ability.x_colour
+  # What's tapped or sacrificed for the ability can't make mana for it as well.
+  defp announcement(s, p, %{ability: %{}} = ability, {mana, {:choices, choices}}, :x) do
+    %{source: source, costs: costs, x_colour: colour} = ability.ability
     least = Map.get(ability.ability, :x_min, 0)
-    most = Enum.find(20..least//-1, least, &Mana.affordable?(s, p, with_x(mana, &1, colour)))
+    except = if Enum.any?(costs, &(&1 in [:tap, :sacrifice, :return_self])), do: source
+    paying = less_life(s, p, costs)
+    choices = Enum.frequencies(choices)
+
+    payable? = fn n ->
+      mana = with_x(mana, n, colour)
+
+      Mana.affordable?(paying, p, mana, except) and
+        Enum.all?(choices, fn {choice, k} -> enough?(paying, p, choice, k, source, nil, mana) end)
+    end
+
+    most = Enum.find(20..least//-1, least, payable?)
 
     # Those with as many targets as they ask for ("Untap X target lands").
     values =
