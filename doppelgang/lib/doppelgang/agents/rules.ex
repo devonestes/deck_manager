@@ -757,6 +757,12 @@ defmodule Doppelgang.Agents.Rules do
     end)
   end
 
+  # The card in hand it would miss least (imprint).
+  defp decide(view, %Decision{kind: :exile_from_hand, options: options}, _config) do
+    lands = length(my_lands(view)) + Enum.count(view.hand, &Card.land?(&1.card))
+    Enum.min_by(options, fn {:exile, id} -> hand_worth(view, object(view.hand, id), lands) end)
+  end
+
   # The creature card that costs most, to turn face up later.
   defp decide(_view, %Decision{kind: :manifest, context: %{cards: cards}}, _config) do
     best = Enum.max_by(cards, &{Card.creature?(&1.card), Card.mana_value(&1.card)})

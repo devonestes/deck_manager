@@ -14,7 +14,7 @@ defmodule Doppelgang.Copy do
 
   A copy effect makes an object's card the copiable values of what it
   copies, then the exceptions: `{:pt, power, toughness}` (base power and
-  toughness), `{:add_subtypes, subtypes}`, `{:not_supertype, supertype}` and
+  toughness), `{:colours, colours}`, `{:no_mana_cost}`, `{:add_subtypes, subtypes}`, `{:not_supertype, supertype}` and
   `{:keywords, keywords}` and `{:abilities, added}`, the abilities (lists under
   `abilities`, `triggers`, `statics`) a quoted ability adds (707.9a, 707.9b). A card that's a copy keeps its
   own card as `original`, which it is again when it leaves the battlefield
@@ -53,6 +53,13 @@ defmodule Doppelgang.Copy do
     Enum.reduce(exceptions, card, fn
       {:pt, p, t}, card ->
         %{card | power: p, toughness: t, cda: nil}
+
+      {:colours, colours}, card ->
+        %{card | colours: colours}
+
+      # 202.1b: its mana value is 0, and its colours are what the effect says.
+      {:no_mana_cost}, card ->
+        %{card | mana_cost: []}
 
       {:add_subtypes, subtypes}, card ->
         %{card | subtypes: Enum.uniq(card.subtypes ++ subtypes)}

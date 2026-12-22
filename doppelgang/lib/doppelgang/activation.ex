@@ -122,6 +122,27 @@ defmodule Doppelgang.Activation do
   least one mana.
   """
   def reduced(s, p, o, ability) do
+    ability = less(s, p, o, ability)
+
+    any_colour? =
+      Enum.any?(s.battlefield, fn q ->
+        q.card.any_colour_for != nil and q.controller == p and on_battlefield?(s, o) and
+          Target.matches?(s, o, q.card.any_colour_for, p, q.id)
+      end)
+
+    if any_colour?, do: %{ability | cost: Enum.map(ability.cost, &any_colour/1)}, else: ability
+  end
+
+  # 609.4b: a coloured symbol is paid with any one mana; {C} still takes colourless mana.
+  defp any_colour({:mana, mana}),
+    do: {:mana, Enum.map(mana, &if(is_integer(&1) or &1 in [:C, :X], do: &1, else: any_mana(&1)))}
+
+  defp any_colour(cost), do: cost
+
+  defp any_mana({:less, _} = less), do: less
+  defp any_mana(_symbol), do: 1
+
+  defp less(s, p, o, ability) do
     own = for {n, amount} <- Map.get(ability, :cost_reductions, []), do: {n, amount}
 
     others =

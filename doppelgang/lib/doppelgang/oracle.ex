@@ -2166,6 +2166,52 @@ defmodule Doppelgang.Oracle do
           _ -> throw({:unsupported, line})
         end
 
+      # 609.4b: "You may spend mana as though it were mana of any color to activate abilities of
+      # creatures you control."
+      match =
+          Regex.run(
+            ~r/^You may spend mana as though it were mana of any color to activate abilities of (.+)\.$/,
+            line
+          ) ->
+        {Map.put(card, :any_colour_for, requirement(Enum.at(match, 1), [nil])), spell_text,
+         tokens}
+
+      # 613.1f, 607.2a: "Creatures you control with +1/+1 counters on them have all activated
+      # abilities of all creature cards exiled with ~."
+      match =
+          Regex.run(
+            ~r/^(.+) have all activated abilities of all (\w+) cards exiled with ~\.$/,
+            line
+          ) ->
+        [_, subject, type] = match
+
+        static = %{
+          affects: static_subject(subject) || throw({:unsupported, line}),
+          condition: nil,
+          power: 0,
+          toughness: 0,
+          keywords: [],
+          abilities_of: {:exiled_with_source, known(@types, type, "card type")}
+        }
+
+        {add(card, :statics, [static]), spell_text, tokens}
+
+      # 702.129a: eternalize, "[cost], Exile this card from your graveyard: Create a token that's
+      # a copy of this card, except it's black, it's 4/4, it has no mana cost, and it's a Zombie
+      # in addition to its other types. Activate only as a sorcery."
+      match = Regex.run(~r/^Eternalize ((?:\{[^}]+\})+)$/, line) ->
+        except = [{:pt, 4, 4}, {:colours, [:B]}, {:no_mana_cost}, {:add_subtypes, [:zombie]}]
+
+        ability = %{
+          kind: :activated,
+          cost: [{:mana, mana_cost(Enum.at(match, 1))}, :exile_from_graveyard],
+          targets: [],
+          effects: [{:create_copies, 1, :this_card, except, nil}],
+          sorcery: true
+        }
+
+        {add(card, :graveyard_abilities, [ability]), spell_text, tokens}
+
       # 101.2: "Each opponent can cast spells only any time they could cast a sorcery."
       line == "Each opponent can cast spells only any time they could cast a sorcery." ->
         {Map.put(card, :opponents_cast_as_sorcery, true), spell_text, tokens}
@@ -5688,6 +5734,22 @@ defmodule Doppelgang.Oracle do
     })
   end
 
+  # 603.12: "When a creature card is exiled this way, ...": triggers if the card just exiled
+  # is one.
+  defp sentences(["when a" <> said = sentence | rest], ctx) do
+    with [_, type, text] <- Regex.run(~r/^n? (\w+) card is exiled this way, (.+)$/, said) do
+      {trigger, inner} = reflexive(text, %{})
+      condition = {:exiled_is, known(@types, type, "card type")}
+
+      sentences(rest, %{
+        emit(ctx, {:if, condition, [{:reflexive, trigger}], []})
+        | tokens: Map.merge(ctx.tokens, inner.tokens)
+      })
+    else
+      _ -> sentences_plain([sentence | rest], ctx)
+    end
+  end
+
   # 603.12: "When you discard a card this way, ...": a reflexive triggered ability that
   # triggers if what came before discarded a card; "that card" is the card discarded.
   defp sentences(["when you discard a card this way, " <> text | rest], ctx) do
@@ -7607,6 +7669,15 @@ defmodule Doppelgang.Oracle do
           end
 
         emit(ctx, {:put_from_hand, type, max, Enum.at(more, 1, "") != ""})
+
+      # "Exile a nonartifact, nonland card from your hand".
+      match = Regex.run(~r/^exile (an? .+ card) from your hand$/, text) ->
+        with {:ok, %Object{nouns: [[{:noun, :card}]], qualifiers: []} = object} <-
+               Object.read(Enum.at(match, 1)) do
+          emit(ctx, {:exile_from_hand, object.adjectives})
+        else
+          _ -> throw({:unsupported, text})
+        end
 
       # Endwalker: "put two cards from your hand on top of your library in any order".
       match =

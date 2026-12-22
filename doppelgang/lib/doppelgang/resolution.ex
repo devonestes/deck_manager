@@ -517,6 +517,14 @@ defmodule Doppelgang.Resolution do
   def decision(%State{pending: {:resolving, _id, {:choose_kind, p, kinds, _}, _}}),
     do: %Decision{player: p, kind: :choose_kind, options: for(k <- kinds, do: {:choose, k})}
 
+  def decision(%State{pending: {:resolving, _id, {:exile_from_hand, p, filters}, _}} = s) do
+    %Decision{
+      player: p,
+      kind: :exile_from_hand,
+      options: for(id <- exilable(s, p, filters), do: {:exile, id})
+    }
+  end
+
   def decision(%State{pending: {:resolving, _id, {:put_from_hand, p, filter, _}, _}} = s) do
     %Decision{
       player: p,
@@ -1299,6 +1307,27 @@ defmodule Doppelgang.Resolution do
     s
     |> State.event({:top_or_bottom, p, where})
     |> run(spell, rest)
+  end
+
+  # 607.2a: the card is linked to the ability's source, for "the exiled card".
+  def apply(
+        %State{pending: {:resolving, id, {:exile_from_hand, p, _}, rest}} = s,
+        {:exile, card}
+      ) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    {exiled, s} = State.move(%{s | pending: nil}, p, :hand, card, :exile)
+
+    s =
+      s
+      |> State.event({:exile_from_hand, p, exiled.card.name})
+      |> State.event({:exiled_card, p, exiled.id})
+
+    s =
+      if spell.ability,
+        do: State.link_exile(s, spell.ability.source, p, exiled.id, false),
+        else: s
+
+    run(s, spell, rest)
   end
 
   def apply(
@@ -2087,6 +2116,7 @@ defmodule Doppelgang.Resolution do
     castable_card(s, spell, which, pay, target) != nil
   end
 
+  defp possible?(s, _spell, p, {:exile_from_hand, filters}), do: exilable(s, p, filters) != []
   defp possible?(_s, _spell, _p, _effect), do: true
 
   # How the card is cast: `:free` without paying its mana cost, `:madness` for its madness
@@ -2098,6 +2128,10 @@ defmodule Doppelgang.Resolution do
 
   defp pay_as({:then_exile, _types, pay}), do: pay
   defp pay_as(pay), do: pay
+
+  defp exilable(s, p, filters) do
+    for o <- State.hand(s, p), Enum.all?(filters, &Target.card_holds?(o.card, &1)), do: o.id
+  end
 
   # The cards in their graveyard with these qualities its controller could cast so now.
   defp castable_from_graveyard(s, spell, filters, pay) do
@@ -3244,6 +3278,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:copy_for, _id, _p}), do: nil
   defp target_index({:choice, _choice}), do: nil
   defp target_index({:put_from_hand, _type, _max, _tapped}), do: :you
+  defp target_index({:exile_from_hand, _filters}), do: :you
   defp target_index({:put_back, _n}), do: :you
   defp target_index({:get_energy, _n, who}), do: who
   defp target_index({:pay_any_energy, _effect}), do: nil
@@ -4549,6 +4584,11 @@ defmodule Doppelgang.Resolution do
       else: s
   end
 
+  # "Exile a nonartifact, nonland card from your hand": one of their choice.
+  defp apply_effect(s, {:exile_from_hand, filters}, _spell, {:player, p}) do
+    if exilable(s, p, filters) == [], do: s, else: {:choice, {:exile_from_hand, p, filters}}
+  end
+
   defp apply_effect(s, {:put_back, n}, _spell, {:player, p}) do
     if State.hand(s, p) == [], do: s, else: {:choice, {:put_back, p, n, nil}}
   end
@@ -5739,6 +5779,9 @@ defmodule Doppelgang.Resolution do
 
   # The card this spell or ability exiled ("exile a permanent card from your graveyard at
   # random, then create a token that's a copy of that card"), as it is in exile.
+  # Eternalize: the card whose ability it is, whatever has become of it since.
+  defp copied(_s, spell, :this_card), do: spell.card
+
   defp copied(s, spell, :exiled) do
     case exiled_now(s, spell) do
       {owner, id} -> Enum.find_value(State.player(s, owner).exile, &(&1.id == id && &1.card))

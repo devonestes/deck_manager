@@ -293,4 +293,93 @@ defmodule Doppelgang.VintageW2AbilitiesTest do
       assert graveyard(s, p) == ["Island"]
     end
   end
+
+  describe "Agatha's Soul Cauldron" do
+    setup %{s: s, p: p, q: q} do
+      {cauldron, s} = put(s, p, "Agatha's Soul Cauldron")
+      {bear, s} = MadeUp.into(s, p, :battlefield, MadeUp.card(@bear))
+      {elves, s} = MadeUp.into(s, q, :graveyard, "Llanowar Elves")
+      {zirda, s} = MadeUp.into(s, q, :graveyard, "Zirda, the Dawnwaker")
+      %{s: s, cauldron: cauldron, bear: bear, elves: elves, zirda: zirda}
+    end
+
+    test "exiling a creature card puts a counter on a creature, which has its abilities",
+         %{s: s, p: p, cauldron: cauldron, bear: bear, elves: elves} do
+      s = s |> act!({:activate, cauldron, 0}) |> act!({:target, {:card, elves}})
+      s = s |> act!(:pass) |> act!(:pass)
+      s = s |> act!({:target, {:permanent, bear}}) |> resolve()
+      assert size(s, bear) == {3, 3}
+      s = act!(s, {:activate, bear, 0})
+      assert pool(s, p) == %{G: 1}
+
+      # Without the counter, or the Cauldron, it has them no longer.
+      bare = State.update_permanent(s, bear, &%{&1 | counters: %{}, tapped: false})
+      assert Characteristics.abilities(bare, State.permanent(bare, bear)) == []
+      {_, s} = State.leave_battlefield(s, State.permanent(s, cauldron), :graveyard)
+      assert Characteristics.abilities(s, State.permanent(s, bear)) == []
+    end
+
+    test "a card that's no creature gives no counter", %{s: s, p: p, q: q, cauldron: cauldron} do
+      {bolt, s} = MadeUp.into(s, q, :graveyard, "Lightning Bolt")
+      s = s |> act!({:activate, cauldron, 0}) |> act!({:target, {:card, bolt}}) |> resolve()
+      assert s.stack == [] and s.pending == nil
+      assert exiled_names(s, q) == ["Lightning Bolt"]
+      assert Enum.all?(s.battlefield, &(&1.counters == %{}))
+      assert p == s.priority
+    end
+
+    defp exiled_names(s, p), do: for(o <- State.player(s, p).exile, do: o.card.name)
+
+    test "any mana pays for creatures' abilities, not for others'", %{s: s, p: p} do
+      ability = "{U}{U}: Draw a card."
+      thinker = MadeUp.card("Test Thinker {1}\nCreature — Wizard 1/1\n" <> ability)
+      stone = MadeUp.card("Test Stone {1}\nArtifact\n" <> ability)
+      {thinker, s} = MadeUp.into(s, p, :battlefield, thinker)
+      {stone, s} = MadeUp.into(s, p, :battlefield, stone)
+      s = lands(s, p, "Forest", 2)
+      assert {:activate, thinker, 0} in options(s)
+      refute {:activate, stone, 0} in options(s)
+      hand = length(State.hand(s, p))
+      s = s |> act!({:activate, thinker, 0}) |> pay() |> resolve()
+      assert length(State.hand(s, p)) == hand + 1
+    end
+  end
+
+  describe "Chrome Mox" do
+    test "makes the colours of the card imprinted on it", %{s: s, p: p} do
+      {helix, s} =
+        MadeUp.into(s, p, :hand, MadeUp.card("Test Helix {R}{W}\nInstant\nDraw a card."))
+
+      {mox, s} = give(s, p, "Chrome Mox")
+      s = s |> cast(mox) |> resolve() |> act!(:yes)
+      # Not the Plains, nor an artifact.
+      assert options(s) == [{:exile, helix}]
+      s = act!(s, {:exile, helix})
+      mox = named(s, "Chrome Mox").id
+      made = for {:activate, ^mox, i} <- options(s), do: i
+      assert length(made) == 2
+      s = act!(s, {:activate, mox, hd(made)})
+      assert pool(s, p) == %{W: 1}
+    end
+
+    test "with nothing to imprint it makes no mana", %{s: s, p: p} do
+      {mox, s} = give(s, p, "Chrome Mox")
+      s = s |> cast(mox) |> finish()
+      refute Enum.any?(options(s), &match?({:activate, _, _}, &1))
+    end
+  end
+
+  test "Fanatic of Rhonas: four mana with power 4, and back as a 4/4", %{s: s, p: p} do
+    {fanatic, s} = MadeUp.into(s, p, :graveyard, "Fanatic of Rhonas")
+    s = lands(s, p, "Forest", 4)
+    s = s |> act!({:activate_in_graveyard, fanatic, 0}) |> pay() |> resolve()
+    token = named(s, "Fanatic of Rhonas")
+    assert size(s, token.id) == {4, 4}
+    assert token.token and token.card.colours == [:B] and token.card.mana_cost == []
+    assert Enum.sort(token.card.subtypes) == [:druid, :snake, :zombie]
+    assert exiled_names(s, p) == ["Fanatic of Rhonas"]
+    s = pass_until(s, at(3, :main1))
+    s = act!(s, {:activate, token.id, 1})
+    assert pool(s, p) == %{G: 4}
+  end
 end

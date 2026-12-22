@@ -442,12 +442,6 @@ Sneak Attack {3}{R}
 Enchantment
 {R}: You may put a creature card from your hand onto the battlefield. That creature gains haste. Sacrifice the creature at the beginning of the next end step.
 
-Fanatic of Rhonas {1}{G}
-Creature — Snake Druid 1/4
-{T}: Add {G}.
-Ferocious — {T}: Add {G}{G}{G}{G}. Activate only if you control a creature with power 4 or greater.
-Eternalize {2}{G}{G} ({2}{G}{G}, Exile this card from your graveyard: Create a token that's a copy of it, except it's a 4/4 black Zombie Snake Druid with no mana cost. Eternalize only as a sorcery.)
-
 Keen-Eyed Curator {G}{G}
 Creature — Raccoon Scout 3/3
 As long as there are four or more card types among cards exiled with this creature, it gets +4/+4 and has trample.
@@ -579,11 +573,6 @@ Legendary Planeswalker — Karn
 −1: Put a card you own with a silver counter on it from exile into your hand.
 −2: Create a 0/0 colorless Construct artifact creature token with "This token gets +1/+1 for each artifact you control."
 
-Chrome Mox {0}
-Artifact
-Imprint — When this artifact enters, you may exile a nonartifact, nonland card from your hand.
-{T}: Add one mana of any of the exiled card's colors.
-
 Currency Converter {1}
 Artifact
 Whenever you discard a card, you may exile that card from your graveyard.
@@ -600,12 +589,6 @@ Artifact
 When this artifact enters, exile target card from a graveyard.
 {T}, Sacrifice this artifact: Exile each opponent's graveyard.
 {1}, {T}, Sacrifice this artifact: Draw a card.
-
-Agatha's Soul Cauldron {2}
-Legendary Artifact
-You may spend mana as though it were mana of any color to activate abilities of creatures you control.
-Creatures you control with +1/+1 counters on them have all activated abilities of all creature cards exiled with Agatha's Soul Cauldron.
-{T}: Exile target card from a graveyard. When a creature card is exiled this way, put a +1/+1 counter on target creature you control.
 
 Sword of the Meek {2}
 Artifact — Equipment

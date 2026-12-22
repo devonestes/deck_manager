@@ -289,3 +289,20 @@ Legendary Planeswalker — Wrenn 3
 +1: Return up to one target land card from your graveyard to your hand.
 −1: Wrenn and Six deals 1 damage to any target.
 −7: You get an emblem with "Instant and sorcery cards in your graveyard have retrace." (You may cast instant and sorcery cards from your graveyard by discarding a land card in addition to paying their other costs.)
+
+Agatha's Soul Cauldron {2}
+Legendary Artifact
+You may spend mana as though it were mana of any color to activate abilities of creatures you control.
+Creatures you control with +1/+1 counters on them have all activated abilities of all creature cards exiled with Agatha's Soul Cauldron.
+{T}: Exile target card from a graveyard. When a creature card is exiled this way, put a +1/+1 counter on target creature you control.
+
+Chrome Mox {0}
+Artifact
+Imprint — When this artifact enters, you may exile a nonartifact, nonland card from your hand.
+{T}: Add one mana of any of the exiled card's colors.
+
+Fanatic of Rhonas {1}{G}
+Creature — Snake Druid 1/4
+{T}: Add {G}.
+Ferocious — {T}: Add {G}{G}{G}{G}. Activate only if you control a creature with power 4 or greater.
+Eternalize {2}{G}{G} ({2}{G}{G}, Exile this card from your graveyard: Create a token that's a copy of it, except it's a 4/4 black Zombie Snake Druid with no mana cost. Eternalize only as a sorcery.)

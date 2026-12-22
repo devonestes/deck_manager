@@ -220,7 +220,8 @@ defmodule Doppelgang.Card do
   `:another`, `:tapped`, `:untapped`, `:attacking`, `{:type, type}`, `{:with, keyword}`
   (printed keywords) and `{:subtypes, subtypes}`; "creatures your opponents control" `{:their_creatures,
   filters}`; "creatures", whoever controls them, `{:all_creatures, filters}`. `cant_have`: keywords the affected objects can't have or gain
-  ("lose trample and can't have or gain trample"). The condition
+  ("lose trample and can't have or gain trample"); `abilities_of: {:exiled_with_source, type}`:
+  the activated abilities of the cards of that type its source exiled. The condition
   (`Doppelgang.Condition`, nil for none) is its
   controller's; see `Doppelgang.Characteristics`.
 
@@ -467,6 +468,9 @@ defmodule Doppelgang.Card do
     # effect can't reduce the mana in that cost to less than one mana": `%{of: requirement |
     # :you (abilities they activate), mana: whether mana abilities too, n: 1, least: 1}` each.
     ability_cost_reductions: [],
+    # 609.4b: "You may spend mana as though it were mana of any color to activate abilities of
+    # creatures you control": whose abilities, a requirement.
+    any_colour_for: nil,
     # "Each opponent can cast spells only any time they could cast a sorcery."
     opponents_cast_as_sorcery: false,
     # 601.2f: "spells your opponents cast from graveyards or from exile cost {2} more to
