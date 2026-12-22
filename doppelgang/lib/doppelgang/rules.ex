@@ -85,7 +85,7 @@ defmodule Doppelgang.Rules do
 
   # 702.52a: the active player's draw in the draw step, which a card with dredge may
   # replace.
-  def decision(%State{pending: {:dredge, p, ids, _next}}), do: dredge_decision(p, ids)
+  def decision(%State{pending: {:dredge, p, ids, _left}}), do: dredge_decision(p, ids)
 
   # 707.9: what it enters as a copy of, any creature (but itself) or nothing.
   def decision(%State{pending: {:enter_as_copy, p, id, _}} = s) do
@@ -102,6 +102,18 @@ defmodule Doppelgang.Rules do
           do: {:copy, o.id}
         ) ++ [:no_copy],
       context: %{permanent: id}
+    }
+  end
+
+  # 303.4f: what an Aura that wasn't cast enters attached to.
+  def decision(%State{pending: {:enchant, p, id, _}} = s) do
+    aura = State.permanent(s, id)
+
+    %Decision{
+      player: p,
+      kind: :enchant,
+      options: for(t <- Turn.enchantable(s, aura), do: {:target, t}),
+      context: %{permanent: id, requirement: aura.card.enchant}
     }
   end
 
@@ -161,17 +173,28 @@ defmodule Doppelgang.Rules do
   # graveyard with "you may play lands from your graveyard".
   defp land_plays(s, p) do
     yours = for o <- s.battlefield, o.controller == p, do: o.card
-    allowed = 1 + Enum.sum(for card <- yours, do: card.extra_land_plays)
 
-    if p == s.active and s.step in [:main1, :main2] and s.stack == [] and
-         State.player(s, p).lands_played < allowed,
-       do:
-         for(o <- State.hand(s, p), Card.land?(o.card), do: {:play_land, o.id}) ++
-           for(o <- State.hand(s, p), o.card.modal_face, do: {:play_land_back, o.id}) ++
-           Casting.exiled_lands(s, p) ++
-           graveyard_lands(s, p, yours) ++
-           library_top_land(s, p, yours),
-       else: []
+    if s.step in [:main1, :main2] and s.stack == [] and land_play?(s, p),
+      do:
+        for(o <- State.hand(s, p), Card.land?(o.card), do: {:play_land, o.id}) ++
+          for(o <- State.hand(s, p), o.card.modal_face, do: {:play_land_back, o.id}) ++
+          Casting.exiled_lands(s, p) ++
+          graveyard_lands(s, p, yours) ++
+          library_top_land(s, p, yours),
+      else: []
+  end
+
+  @doc """
+  305.2: whether `p` has a land play left: it's their turn, and they have played fewer lands
+  than they may (one, and one more for each effect that says so).
+  """
+  def land_play?(s, p) do
+    allowed =
+      1 +
+        Enum.sum(for o <- s.battlefield, o.controller == p, do: o.card.extra_land_plays) +
+        Enum.sum(for %{extra_land_plays: n, player: ^p} <- s.effects, do: n)
+
+    p == s.active and State.player(s, p).lands_played < allowed
   end
 
   defp graveyard_lands(s, p, yours) do
@@ -309,8 +332,8 @@ defmodule Doppelgang.Rules do
   def apply(%State{pending: {:assign_combat_damage, _, _, _}} = s, action),
     do: Combat.apply(s, action)
 
-  def apply(%State{pending: {:dredge, p, _, next}} = s, choice) do
-    %{s | pending: nil} |> draw_or_dredge(p, choice) |> Turn.give_priority(next)
+  def apply(%State{pending: {:dredge, p, _, left}} = s, choice) do
+    %{s | pending: nil} |> draw_or_dredge(p, choice) |> Turn.draw_step(p, left - 1)
   end
 
   def apply(%State{pending: {:enter_as_copy, p, id, next}} = s, choice) do
@@ -329,6 +352,15 @@ defmodule Doppelgang.Rules do
       :no_copy ->
         Turn.give_priority(s, next)
     end
+  end
+
+  def apply(%State{pending: {:enchant, p, id, next}} = s, {:target, target}) do
+    host = with {:permanent, host} <- target, do: host
+
+    %{s | pending: nil}
+    |> State.update_permanent(id, &%{&1 | attached_to: host})
+    |> State.event({:enchant, p, id, target})
+    |> Turn.give_priority(next)
   end
 
   def apply(%State{pending: {:choose_colour, p, id, next}} = s, {:colour, colour}) do

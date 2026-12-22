@@ -57,7 +57,7 @@ defmodule Doppelgang.Card do
   paid, the spell returns to its owner's hand as it resolves), `bargain`
   (702.166, true: sacrificing an artifact, enchantment or token),
   `replicate` (702.56, mana, paid any number of times: a copy of the spell
-  for each) and `escalate` (702.120, mana paid for each mode chosen beyond
+  for each) and `escalate` (702.120, paid for each mode chosen beyond
   the first).
   `waterbend` is `%{mana: cost, tap: requirement}`, an optional additional cost of generic
   mana for which permanents that meet `tap` may be tapped instead, one for each {1}.
@@ -367,7 +367,7 @@ defmodule Doppelgang.Card do
     * `{:tap, target}` (701.26)
     * `{:gain_life_equal_to, :power | :toughness, target}`: the creature's controller gains
       life equal to its power or toughness
-    * `{:put_on_library, target, :top | :bottom}` (401.4)
+    * `{:put_on_library, target, :top | :bottom | n}` (401.4), `n` the cards above it (401.7)
     * `{:create_tokens, n, token}` (111): `token` names one of `tokens/0`;
       `{:create_tokens, n, token, who}`: under another player's control
       ("each player creates a Lander token", `who` as for `:draw`);

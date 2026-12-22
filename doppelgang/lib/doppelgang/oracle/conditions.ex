@@ -26,6 +26,8 @@ defmodule Doppelgang.Oracle.Conditions do
                  | "X is" N "or more"
                  | ("its" | "~'s") ("offspring" | "squad" | "sneak") "cost was paid"
                  | "you control" N "or more creatures with different powers"
+                 | "you have" how-many "card(s) in hand"
+                 | ("your" | "a") "library has" how-many "card(s) in it"
                  | "you attacked with" N "or more creatures this turn"
                  | "this spell's" | "~'s" "additional cost was paid"
                  | "~ is attached to" object
@@ -201,6 +203,10 @@ defmodule Doppelgang.Oracle.Conditions do
        when a in ["a", "an"],
        do: {:ok, {:source_subtype, s}, rest}
 
+  defp clause_of([:self, {:word, "isn't"}, {:word, state} | rest])
+       when is_map_key(@states, state),
+       do: {:ok, {:not, {:source_is, @states[state]}}, rest}
+
   defp clause_of([:self, {:word, "is"}, {:word, state} | rest]) when is_map_key(@states, state),
     do: {:ok, {:source_is, @states[state]}, rest}
 
@@ -218,6 +224,24 @@ defmodule Doppelgang.Oracle.Conditions do
     else
       _ -> :error
     end
+  end
+
+  # "You have one or fewer cards in hand", "exactly seven", "no".
+  defp clause_of([{:word, "you"}, {:word, "have"} | rest]) do
+    with {:ok, {from, to}, [cards, {:word, "in"}, {:word, "hand"} | rest]}
+         when cards in [{:noun, :card}, {:plural, {:noun, :card}}] <- how_many(rest),
+         do: {:ok, {:hand_between, from, to}, rest},
+         else: (_ -> :error)
+  end
+
+  # "Your library has no cards in it", "a library has twenty or fewer cards in it" (any
+  # player's).
+  defp clause_of([{:word, whose}, {:word, "library"}, {:word, "has"} | rest])
+       when whose in ["your", "a"] do
+    with {:ok, {from, to}, [cards, {:word, "in"}, {:word, "it"} | rest]}
+         when cards in [{:noun, :card}, {:plural, {:noun, :card}}] <- how_many(rest),
+         do: {:ok, {:library_between, if(whose == "your", do: :you, else: :any), from, to}, rest},
+         else: (_ -> :error)
   end
 
   # "You control three or more creatures with different powers": that many different
@@ -498,6 +522,21 @@ defmodule Doppelgang.Oracle.Conditions do
     end
   end
 
+  # "If X is greater than or equal to the number of cards in your library": amounts worked out
+  # as it resolves (`Doppelgang.Resolution`).
+  defp clause_of([
+         {:number, :x},
+         {:word, "is"},
+         {:word, "greater"},
+         {:word, "than"},
+         {:word, "or"},
+         {:word, "equal"},
+         {:word, "to"} | rest
+       ]) do
+    with {:ok, q, rest} <- Quantity.parse(rest),
+         do: {:ok, {:amount_at_least, {:amount, :x}, {:amount, q}}, rest}
+  end
+
   # 107.3: the X its spell was cast with ("if X is 5 or more").
   defp clause_of([
          {:number, :x},
@@ -592,6 +631,22 @@ defmodule Doppelgang.Oracle.Conditions do
          do: {:ok, requirement, rest},
          else: (_ -> :error)
   end
+
+  # How many of something there are, from and to (`:infinity`).
+  defp how_many([{:word, "no"} | rest]), do: {:ok, {0, 0}, rest}
+
+  defp how_many([{:word, "exactly"}, {:number, n} | rest]) when is_integer(n),
+    do: {:ok, {n, n}, rest}
+
+  defp how_many([{:number, n}, {:word, "or"}, {:word, w} | rest]) when is_integer(n) do
+    case w do
+      w when w in ["fewer", "less"] -> {:ok, {0, n}, rest}
+      w when w in ["more", "greater"] -> {:ok, {n, :infinity}, rest}
+      _ -> :error
+    end
+  end
+
+  defp how_many(_), do: :error
 
   defp has_counters(rest) do
     {n, rest} =

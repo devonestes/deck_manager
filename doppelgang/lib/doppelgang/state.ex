@@ -30,6 +30,8 @@ defmodule Doppelgang.State do
   `first_strikers` are the creatures in combat that had first strike or
   double strike as the first-strike combat damage step began (510.4).
   `monarch` is the player who is the monarch (724), if anyone is.
+  `resume` is `{spell_id, effects}` while a card is being cast as part of a resolving spell or
+  ability with more to do after it (`Doppelgang.Resolution.resume/1`).
   `extra_combats` is how many additional combat phases follow this one
   (500.8: "after this phase, there is an additional combat phase");
   `extra_turns` lists the players who will take an extra turn, the next one first (500.7);
@@ -78,7 +80,7 @@ defmodule Doppelgang.State do
   `Doppelgang.Triggers`).
   """
 
-  alias Doppelgang.{Card, Characteristics, Copy, Object, Player}
+  alias Doppelgang.{Card, Characteristics, Copy, Draws, Object, Player}
 
   defstruct players: %{},
             order: [],
@@ -115,6 +117,7 @@ defmodule Doppelgang.State do
             activated: [],
             exhausted: [],
             extra_combats: 0,
+            resume: nil,
             spending_on: nil,
             loop_resolutions: 0,
             loop_log: nil,
@@ -415,6 +418,7 @@ defmodule Doppelgang.State do
         cast_with: if(resolves?, do: object.cast_with),
         cast_from: if(resolves?, do: object.cast_from),
         buyback: false,
+        exiles_itself: false,
         bargained: false,
         gifted: false,
         replicated: 0,
@@ -602,12 +606,31 @@ defmodule Doppelgang.State do
   defp put(s, p, zone, object, :bottom),
     do: update_player(s, p, &Map.update!(&1, zone, fn cards -> cards ++ [object] end))
 
+  # 401.7: beneath that many cards, or on the bottom with fewer; its owner knows it if they
+  # knew the cards above it.
+  defp put(s, p, :library, object, above) when is_integer(above) do
+    update_player(s, p, fn player ->
+      known = if above <= player.known_top, do: player.known_top + 1, else: player.known_top
+      library = List.insert_at(player.library, above, object)
+      %{player | library: library, known_top: min(known, length(library))}
+    end)
+  end
+
   @doc """
   121.1: the top card of the library goes to the hand. 121.4: drawing from
   an empty library does nothing now, but the player loses at the next
-  state-based action check (704.5b).
+  state-based action check (704.5b). What permanents say happens instead of the
+  draw, or that it can't happen, is `Doppelgang.Draws`.
   """
   def draw(s, p) do
+    cond do
+      not Draws.allowed?(s, p) -> s
+      replaced = Draws.instead(s, p) -> Doppelgang.Resolution.instead(s, replaced)
+      true -> draw_card(s, p)
+    end
+  end
+
+  defp draw_card(s, p) do
     case player(s, p).library do
       [] ->
         s |> update_player(p, &%{&1 | drew_from_empty: true}) |> event({:draw_from_empty, p})
@@ -625,11 +648,20 @@ defmodule Doppelgang.State do
 
   @doc """
   702.52a: the cards in `p`'s graveyard with dredge N they may dredge instead of drawing:
-  only with at least N cards in their library.
+  only with at least N cards in their library, and only if they could draw (121.3).
   """
   def dredgeable(s, p) do
     library = length(player(s, p).library)
-    for o <- player(s, p).graveyard, o.card.dredge != nil, o.card.dredge <= library, do: o.id
+
+    case for(
+           o <- player(s, p).graveyard,
+           o.card.dredge != nil,
+           o.card.dredge <= library,
+           do: o.id
+         ) do
+      [] -> []
+      ids -> if Draws.allowed?(s, p), do: ids, else: []
+    end
   end
 
   @doc "702.52a: instead of drawing, `p` mills N cards and returns the card `id` to hand."
@@ -1064,6 +1096,7 @@ defmodule Doppelgang.State do
     do: s.turn < turn or (s.turn == turn and s.step not in [:end, :cleanup])
 
   def open?(_s, :exiled), do: true
+  def open?(s, {:while, condition, p}), do: Doppelgang.Condition.holds?(s, condition, p)
 
   # "During any turn you put a lore counter on this Saga" (`{:lore, saga_id}`; 122.6, 714.3a:
   # as it entered with one, too).

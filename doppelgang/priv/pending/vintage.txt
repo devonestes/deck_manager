@@ -146,30 +146,14 @@ Instant
 Return target spell to its owner's hand.
 Draw a card.
 
-Unexpectedly Absent {X}{W}{W}
-Instant
-Put target nonland permanent into its owner's library just beneath the top X cards of that library.
-
-Oust {W}
-Sorcery
-Put target creature into its owner's library second from the top. Its controller gains 3 life.
-
 Prismatic Ending {X}{W}
 Sorcery
 Converge — Exile target nonland permanent if its mana value is less than or equal to the number of colors of mana spent to cast this spell.
-
-Balance {1}{W}
-Sorcery
-Each player chooses a number of lands they control equal to the number of lands controlled by the player who controls the fewest, then sacrifices the rest. Players discard cards and sacrifice creatures the same way.
 
 Winds of Abandon {1}{W}
 Sorcery
 Exile target creature you don't control. For each creature exiled this way, its controller searches their library for a basic land card. Those players put those cards onto the battlefield tapped, then shuffle.
 Overload {4}{W}{W} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")
-
-Council's Judgment {1}{W}{W}
-Sorcery
-Will of the council — Starting with you, each player votes for a nonland permanent you don't control. Exile each permanent with the most votes or tied for most votes.
 
 Lingering Souls {2}{W}
 Sorcery
@@ -262,10 +246,6 @@ Creature — Human Wizard 2/1
 Flash
 When this creature enters, target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost. (You may cast that card from your graveyard for its flashback cost. Then exile it.)
 
-Thassa's Oracle {U}{U}
-Creature — Merfolk Wizard 1/3
-When this creature enters, look at the top X cards of your library, where X is your devotion to blue. Put up to one of them on top of your library and the rest on the bottom of your library in a random order. If X is greater than or equal to the number of cards in your library, you win the game. (Each {U} in the mana costs of permanents you control counts toward your devotion to blue.)
-
 The Wondrous Wasp {1}{U}
 Legendary Creature — Human Hero 2/1
 Flash
@@ -277,11 +257,6 @@ Creature — Merfolk Rogue 2/1
 Kicker {X}. X can't be 0. (You may pay an additional {X} as you cast this spell.)
 Flying
 When this creature enters, if it was kicked, gain control of target artifact with mana value X or less. If that artifact is an Equipment, attach it to this creature.
-
-Thundertrap Trainer {1}{U}
-Creature — Otter Wizard 1/2
-Offspring {4} (You may pay an additional {4} as you cast this spell. If you do, when this creature enters, create a 1/1 token copy of it.)
-When this creature enters, look at the top four cards of your library. You may reveal a noncreature, nonland card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
 
 Wan Shi Tong, Librarian {X}{U}{U}
 Legendary Creature — Bird Spirit 1/1
@@ -306,16 +281,6 @@ Forensic Gadgeteer {2}{U}
 Creature — Vedalken Artificer Detective 2/3
 Whenever you cast an artifact spell, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
 Activated abilities of artifacts you control cost {1} less to activate. This effect can't reduce the mana in that cost to less than one mana.
-
-Hullbreacher {2}{U}
-Creature — Merfolk Pirate 3/2
-Flash
-If an opponent would draw a card except the first one they draw in each of their draw steps, instead you create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
-
-Seasoned Cryomancer {1}{U}{U}
-Creature — Human Wizard 2/2
-When this creature enters, draw two cards, then discard two cards. When you discard one or more nonland cards this way, tap up to that many target creatures and put a stun counter on each of them.
-{3}{U}{U}, Exile this card from your graveyard: Draw two cards.
 
 Spellseeker {2}{U}
 Creature — Human Wizard 1/1
@@ -348,13 +313,6 @@ Ancestral Recall {U}
 Instant
 Target player draws three cards.
 
-Quantum Riddler {3}{U}{U}
-Creature — Sphinx 4/6
-Flying
-When this creature enters, draw a card.
-As long as you have one or fewer cards in hand, if you would draw one or more cards, you draw that many cards plus one instead.
-Warp {1}{U}
-
 Wan Shi Tong, All-Knowing {3}{U}{U}
 Legendary Creature — Bird Spirit 4/4
 Flying
@@ -366,24 +324,6 @@ Artifact Creature — Turtle Warrior 4/4
 Improvise (Your artifacts can help cast this spell. Each artifact you tap after you're done activating mana abilities pays for {1}.)
 Ward {4}
 Whenever this creature or another artifact you control enters, put a +1/+1 counter on this creature. It can't be blocked this turn.
-
-Narset, Parter of Veils {1}{U}{U}
-Legendary Planeswalker — Narset
-Each opponent can't draw more than one card each turn.
-−2: Look at the top four cards of your library. You may reveal a noncreature, nonland card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
-
-Jace, the Mind Sculptor {2}{U}{U}
-Legendary Planeswalker — Jace
-+2: Look at the top card of target player's library. You may put that card on the bottom of that player's library.
-0: Draw three cards, then put two cards from your hand on top of your library in any order.
-−1: Return target creature to its owner's hand.
-−12: Exile all cards from target player's library, then that player shuffles their hand into their library.
-
-Jace, Wielder of Mysteries {1}{U}{U}{U}
-Legendary Planeswalker — Jace
-If you would draw a card while your library has no cards in it, you win the game instead.
-+1: Target player mills two cards. Draw a card.
-−8: Draw seven cards. Then if your library has no cards in it, you win the game.
 
 Ancestral Recall {U}
 Instant
@@ -467,40 +407,14 @@ Boomerang Basics {U}
 Sorcery — Lesson
 Return target nonland permanent to its owner's hand. If you controlled that permanent, draw a card.
 
-Ponder {U}
-Sorcery
-Look at the top three cards of your library, then put them back in any order. You may shuffle.
-Draw a card.
-
 Time Walk {1}{U}
 Sorcery
 Take an extra turn after this one.
-
-Show and Tell {2}{U}
-Sorcery
-Each player may put an artifact, creature, enchantment, or land card from their hand onto the battlefield.
-
-Stock Up {2}{U}
-Sorcery
-Look at the top five cards of your library. Put two of them into your hand and the rest on the bottom of your library in any order.
-
-Timetwister {2}{U}
-Sorcery
-Each player shuffles their hand and graveyard into their library, then draws seven cards. (Then put Timetwister into its owner's graveyard.)
 
 Lórien Revealed {3}{U}{U}
 Sorcery
 Draw three cards.
 Islandcycling {1} ({1}, Discard this card: Search your library for an Island card, reveal it, put it into your hand, then shuffle.)
-
-Echo of Eons {4}{U}{U}
-Sorcery
-Each player shuffles their hand and graveyard into their library, then draws seven cards.
-Flashback {2}{U} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
-
-Time Spiral {4}{U}{U}
-Sorcery
-Exile Time Spiral. Each player shuffles their hand and graveyard into their library, then draws seven cards. You untap up to six lands.
 
 Upheaval {4}{U}{U}
 Sorcery
@@ -517,12 +431,6 @@ Flash
 When this artifact enters or leaves the battlefield, you may tap or untap target creature.
 {3}{U}, Sacrifice this artifact: Draw two cards.
 
-Astrologian's Planisphere {1}{U}
-Artifact — Equipment
-Job select (When this Equipment enters, create a 1/1 colorless Hero creature token, then attach this to it.)
-Equipped creature is a Wizard in addition to its other types and has "Whenever you cast a noncreature spell and whenever you draw your third card each turn, put a +1/+1 counter on this creature."
-Diana — Equip {2}
-
 Stormchaser's Talent {U}
 Enchantment — Class
 (Gain the next level as a sorcery to add its ability.)
@@ -536,13 +444,6 @@ Otawara, Soaring City
 Legendary Land
 {T}: Add {U}.
 Channel — {3}{U}, Discard this card: Return target artifact, creature, enchantment, or planeswalker to its owner's hand. This ability costs {1} less to activate for each legendary creature you control.
-
-Shelldock Isle
-Land
-Hideaway 4 (When this land enters, look at the top four cards of your library, exile one face down, then put the rest on the bottom in a random order.)
-This land enters tapped.
-{T}: Add {U}.
-{U}, {T}: You may play the exiled card without paying its mana cost if a library has twenty or fewer cards in it.
 
 Sink into Stupor {1}{U}{U}
 Instant
@@ -567,16 +468,6 @@ Nethergoyf {B}
 Creature — Lhurgoyf */1+*
 Nethergoyf's power is equal to the number of card types among cards in your graveyard and its toughness is equal to that number plus 1.
 Escape—{2}{B}, Exile any number of other cards from your graveyard with four or more card types among them. (You may cast this card from your graveyard for its escape cost.)
-
-Black Widow, Super Spy {1}{B}
-Legendary Creature — Human Spy Hero 2/1
-Menace
-Whenever Black Widow deals combat damage to a player, that player exiles cards from the top of their library until they exile a nonland card. You may put a +1/+1 counter on Black Widow. If you don't, you may cast the exiled nonland card until end of turn and mana of any type can be spent to cast that spell.
-
-Caustic Bronco {1}{B}
-Creature — Snake Horse Mount 2/2
-Whenever this creature attacks, reveal the top card of your library and put it into your hand. You lose life equal to that card's mana value if this creature isn't saddled. Otherwise, each opponent loses that much life.
-Saddle 3 (Tap any number of other creatures you control with total power 3 or more: This Mount becomes saddled until end of turn. Saddle only as a sorcery.)
 
 Dark Confidant {1}{B}
 Creature — Human Wizard 2/1
@@ -603,11 +494,6 @@ Iron-Shield Elf {1}{B}
 Creature — Elf Warrior 3/1
 Discard a card: This creature gains indestructible until end of turn. Tap it. (Damage and effects that say "destroy" don't destroy it. If its toughness is 0 or less, it still dies.)
 
-Orcish Bowmasters {1}{B}
-Creature — Orc Archer 1/1
-Flash
-When this creature enters and whenever an opponent draws a card except the first one they draw in each of their draw steps, this creature deals 1 damage to any target. Then amass Orcs 1.
-
 Super Shredder {1}{B}
 Legendary Creature — Mutant Ninja Human 1/1
 Menace
@@ -625,12 +511,6 @@ Menace
 Ward—Pay 3 life. (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays 3 life.)
 Magecraft — Whenever you cast or copy an instant or sorcery spell, create a 1/1 black and green Pest creature token with "When this token dies, you gain 1 life."
 
-Sheoldred, the Apocalypse {2}{B}{B}
-Legendary Creature — Phyrexian Praetor 4/5
-Deathtouch
-Whenever you draw a card, you gain 2 life.
-Whenever an opponent draws a card, they lose 2 life.
-
 Crabomination {4}{B}{B}
 Creature — Crab Demon 5/5
 Emerge from artifact {5}{B}{B} (You may cast this spell by sacrificing an artifact and paying the emerge cost reduced by that artifact's mana value.)
@@ -642,21 +522,10 @@ Lifelink
 When this creature enters, return up to one target creature card from your graveyard to the battlefield with a lifelink counter on it.
 Miracle {1}{B} (You may cast this card for its miracle cost when you draw it if it's the first card you drew this turn.)
 
-Archon of Cruelty {6}{B}{B}
-Creature — Archon 6/6
-Flying
-Whenever this creature enters or attacks, target opponent sacrifices a creature or planeswalker of their choice, discards a card, and loses 3 life. You draw a card and gain 3 life.
-
 Griselbrand {4}{B}{B}{B}{B}
 Legendary Creature — Demon 7/7
 Flying, lifelink
 Pay 7 life: Draw seven cards.
-
-Liliana of the Veil {1}{B}{B}
-Legendary Planeswalker — Liliana
-+1: Each player discards a card.
-−2: Target player sacrifices a creature.
-−6: Separate all permanents target player controls into two piles. That player sacrifices all permanents in the pile of their choice.
 
 Dark Ritual {B}
 Instant
@@ -689,13 +558,6 @@ Shallow Grave {1}{B}
 Instant
 Return the top creature card of your graveyard to the battlefield. That creature gains haste until end of turn. Exile it at the beginning of the next end step.
 
-Sheoldred's Edict {1}{B}
-Instant
-Choose one —
-• Each opponent sacrifices a nontoken creature of their choice.
-• Each opponent sacrifices a creature token of their choice.
-• Each opponent sacrifices a planeswalker of their choice.
-
 Corpse Dance {2}{B}
 Instant
 Buyback {2} (You may pay an additional {2} as you cast this spell. If you do, put this card into your hand as it resolves.)
@@ -706,26 +568,13 @@ Sorcery
 Kicker {2}{B} (You may pay an additional {2}{B} as you cast this spell.)
 Destroy target creature or planeswalker with mana value 2 or less. If this spell was kicked, instead destroy target creature or planeswalker.
 
-Bone Shards {B}
-Sorcery
-As an additional cost to cast this spell, sacrifice a creature or discard a card.
-Destroy target creature or planeswalker.
-
 Imperial Seal {B}
 Sorcery
 Search your library for a card, then shuffle and put that card on top. You lose 2 life.
 
-Mind Twist {X}{B}
-Sorcery
-Target player discards X cards at random.
-
 Reanimate {B}
 Sorcery
 Put target creature card from a graveyard onto the battlefield under your control. You lose life equal to that card's mana value.
-
-Chain of Smog {1}{B}
-Sorcery
-Target player discards two cards. That player may copy this spell and may choose a new target for that copy.
 
 Collective Brutality {1}{B}
 Sorcery
@@ -738,14 +587,6 @@ Choose one or more —
 Demonic Tutor {1}{B}
 Sorcery
 Search your library for a card, put that card into your hand, then shuffle.
-
-Exhume {1}{B}
-Sorcery
-Each player puts a creature card from their graveyard onto the battlefield.
-
-Hymn to Tourach {B}{B}
-Sorcery
-Target player discards two cards at random.
 
 Life {G}
 Sorcery
@@ -783,12 +624,6 @@ Wishclaw Talisman {1}{B}
 Artifact
 This artifact enters with three wish counters on it.
 {1}, {T}, Remove a wish counter from this artifact: Search your library for a card, put it into your hand, then shuffle. An opponent gains control of this artifact. Activate only during your turn.
-
-Bolas's Citadel {3}{B}{B}{B}
-Legendary Artifact
-You may look at the top card of your library any time.
-You may play lands and cast spells from the top of your library. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost.
-{T}, Sacrifice ten nonland permanents: Each opponent loses 10 life.
 
 Animate Dead {1}{B}
 Enchantment — Aura
@@ -921,28 +756,10 @@ Haste
 Whenever Laelia attacks, exile the top card of your library. You may play that card this turn.
 Whenever one or more cards are put into exile from your library and/or your graveyard, put a +1/+1 counter on Laelia.
 
-Phyrexian Dragon Engine {3}
-Artifact Creature — Phyrexian Dragon 2/2
-Double strike
-When this creature enters from your graveyard, you may discard your hand. If you do, draw three cards.
-Unearth {3}{R}{R}
-(Melds with Mishra, Claimed by Gix.)
-
 Screaming Nemesis {2}{R}
 Creature — Spirit 3/3
 Haste
 Whenever this creature is dealt damage, it deals that much damage to any other target. If a player is dealt damage this way, they can't gain life for the rest of the game.
-
-Seasoned Pyromancer {1}{R}{R}
-Creature — Human Shaman 2/2
-When this creature enters, discard two cards, then draw two cards. For each nonland card discarded this way, create a 1/1 red Elemental creature token.
-{3}{R}{R}, Exile this card from your graveyard: Create two 1/1 red Elemental creature tokens.
-
-Headliner Scarlett {3}{R}
-Legendary Creature — Human Warlock 3/3
-Haste
-When Headliner Scarlett enters, creatures target player controls can't block this turn.
-At the beginning of your upkeep, exile the top card of your library face down. You may look at and play that card this turn.
 
 Pyrogoyf {3}{R}
 Creature — Lhurgoyf */1+*
@@ -1032,10 +849,6 @@ Sorcery
 Choose one —
 • Suplex deals 3 damage to target creature. If that creature would die this turn, exile it instead.
 • Exile target artifact.
-
-Wheel of Fortune {2}{R}
-Sorcery
-Each player discards their hand, then draws seven cards.
 
 Fiery Confluence {2}{R}{R}
 Sorcery
@@ -1393,11 +1206,6 @@ Creature — Vampire 3/2
 When this creature enters, create a Blood token. (It's an artifact with "{1}, {T}, Discard a card, Sacrifice this token: Draw a card.")
 {T}, Sacrifice this creature: Target creature gets -X/-X until end of turn, where X is twice the number of Blood tokens you control. Activate only as a sorcery.
 
-Carnage Interpreter {1}{B/R}{B/R}
-Creature — Devil Detective 3/3
-When this creature enters, discard your hand, then investigate four times. (To investigate, create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
-As long as you have one or fewer cards in hand, this creature gets +2/+2 and has menace.
-
 Fire Covenant {1}{B}{R}
 Instant
 As an additional cost to cast this spell, pay X life.
@@ -1429,11 +1237,6 @@ When Minsc & Boo enters and at the beginning of your upkeep, you may create Boo,
 −2: Sacrifice a creature. When you do, Minsc & Boo deals X damage to any target, where X is that creature's power. If the sacrificed creature was a Hamster, draw X cards.
 Minsc & Boo, Timeless Heroes can be your commander.
 
-Escape to the Wilds {3}{R}{G}
-Sorcery
-Exile the top five cards of your library. You may play cards exiled this way until the end of your next turn.
-You may play an additional land this turn.
-
 Figure of Fable {G/W}
 Creature — Kithkin 1/1
 {G/W}: This creature becomes a Kithkin Scout with base power and toughness 2/3.
@@ -1455,11 +1258,6 @@ Legendary Creature — Human Warrior Hero 3/3
 When Okoye enters, you become the monarch.
 At the beginning of combat on your turn, put a +1/+1 counter on target creature. Whenever that creature attacks the monarch this turn, it gains double strike and trample until end of turn.
 
-Torsten, Founder of Benalia {5}{G}{W}
-Legendary Creature — Human Soldier 7/7
-When Torsten enters, reveal the top seven cards of your library. Put any number of creature and/or land cards from among them into your hand and the rest on the bottom of your library in a random order.
-When Torsten dies, create seven 1/1 white Soldier creature tokens.
-
 Damn {B}{B}
 Sorcery
 Destroy target creature. A creature destroyed this way can't be regenerated.
@@ -1474,10 +1272,6 @@ Cloak and Dagger, Entwined {1}{W}{B}
 Legendary Creature — Human Hero 2/2
 Deathtouch, lifelink
 When Cloak and Dagger enter, choose target opponent and up to one target creature they control. They reveal their hand. You may exile a nonland card from their hand or the chosen creature until Cloak and Dagger leave the battlefield.
-
-Expressive Iteration {U}{R}
-Sorcery
-Look at the top three cards of your library. Put one of them into your hand, put one of them on the bottom of your library, and exile one of them. You may play the exiled card this turn.
 
 Talisman of Creativity {2}
 Artifact
@@ -1526,11 +1320,6 @@ Creature — Elf Shaman 1/2
 {T}: Exile target land card from a graveyard. Add one mana of any color. (Activate only as an instant.)
 {B}, {T}: Exile target instant or sorcery card from a graveyard. Each opponent loses 2 life.
 {G}, {T}: Exile target creature card from a graveyard. You gain 2 life.
-
-Pillage the Bog {B}{G}
-Sorcery
-Look at the top X cards of your library, where X is twice the number of lands you control. Put one of them into your hand and the rest on the bottom of your library in a random order.
-Plot {1}{B}{G} (You may pay {1}{B}{G} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
 
 Tear Asunder {1}{G}
 Instant
@@ -1639,11 +1428,6 @@ Omnath, Locus of Creation {R}{G}{W}{U}
 Legendary Creature — Elemental 4/4
 When Omnath enters, draw a card.
 Landfall — Whenever a land you control enters, you gain 4 life if this is the first time this ability has resolved this turn. If it's the second time, add {R}{G}{W}{U}. If it's the third time, Omnath deals 4 damage to each opponent and each planeswalker you don't control.
-
-Atraxa, Grand Unifier {3}{G}{W}{U}{B}
-Legendary Creature — Phyrexian Angel 7/7
-Flying, vigilance, deathtouch, lifelink
-When Atraxa enters, reveal the top ten cards of your library. For each card type, you may put a card of that type from among the revealed cards into your hand. Put the rest on the bottom of your library in a random order. (Artifact, battle, creature, enchantment, instant, land, planeswalker, and sorcery are card types.)
 
 Walking Ballista {X}{X}
 Artifact Creature — Construct 0/0
@@ -1818,11 +1602,6 @@ Artifact
 {1}, {T}, Sacrifice a Servo: Create a 1/1 colorless Thopter artifact creature token with flying.
 {T}, Sacrifice a Thopter: Create a 4/4 colorless Construct artifact creature token.
 
-Sensei's Divining Top {1}
-Artifact
-{1}: Look at the top three cards of your library, then put them back in any order.
-{T}: Draw a card, then put this artifact on top of its owner's library.
-
 Skateboard {1}
 Artifact — Equipment
 When this Equipment enters, tap target permanent.
@@ -1912,10 +1691,6 @@ Living weapon (When this Equipment enters, create a 0/0 black Phyrexian Germ cre
 Equipped creature gets +1/+1 for each artifact and/or enchantment you control.
 Equip {2}
 
-Palantír of Orthanc {3}
-Legendary Artifact
-At the beginning of your end step, put an influence counter on Palantír of Orthanc and scry 2. Then target opponent may have you draw a card. If that player doesn't, you mill X cards, where X is the number of influence counters on Palantír of Orthanc, and that player loses life equal to the total mana value of those cards.
-
 The Fantasticar {3}
 Legendary Artifact — Vehicle 4/4
 Flying
@@ -1928,10 +1703,6 @@ Indestructible
 When The One Ring enters, if you cast it, you gain protection from everything until your next turn.
 At the beginning of your upkeep, you lose 1 life for each burden counter on The One Ring.
 {T}: Put a burden counter on The One Ring, then draw a card for each burden counter on The One Ring.
-
-Memory Jar {5}
-Artifact
-{T}, Sacrifice this artifact: Each player exiles all cards from their hand face down and draws seven cards. At the beginning of the next end step, each player discards their hand and returns to their hand each card they exiled this way.
 
 The Mightstone and Weakstone {5}
 Legendary Artifact — Powerstone
@@ -1947,11 +1718,6 @@ Living weapon
 Indestructible
 Equipped creature gets +5/+5 and has first strike, trample, indestructible, haste, and "Whenever this creature deals combat damage to a creature, exile that creature."
 Equip {7}
-
-Portal to Phyrexia {9}
-Artifact
-When this artifact enters, each opponent sacrifices three creatures of their choice.
-At the beginning of your upkeep, put target creature card from a graveyard onto the battlefield under your control. It's a Phyrexian in addition to its other types.
 
 Celestial Colonnade
 Land

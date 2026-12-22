@@ -543,8 +543,15 @@ defmodule Doppelgang.Triggers do
     event in occurrence.events and subject?(s, subject, event, occurrence, l) and
       opts?(s, opts, occurrence.info, l) and
       nth?(s, Map.get(opts, :nth), subject, occurrence, l) and
+      not excepted?(s, opts, occurrence) and
       at_least?(s, Map.get(opts, :at_least), subject, occurrence.info, l)
   end
+
+  # "Except the first one they draw in each of their draw steps".
+  defp excepted?(s, %{except: :first_in_draw_step}, %{info: %{past: past}, player: p}),
+    do: Doppelgang.Draws.first_in_draw_step?(past, p, s.active, 1)
+
+  defp excepted?(_s, _opts, _occurrence), do: false
 
   # The nth this turn: "your second spell each turn" counts the spells of that kind cast
   # this turn; "your second card each turn", "attacks for the second time", the info's count.
@@ -625,6 +632,8 @@ defmodule Doppelgang.Triggers do
       (not Map.get(opts, :alone, false) or length(Map.get(info, :attackers, [])) == 1) and
       blocker?(s, Map.get(opts, :blocker), info, l) and
       by?(Map.get(opts, :by), Map.get(info, :by), l) and
+      card?(Map.get(opts, :card), Map.get(info, :card)) and
+      from?(Map.get(opts, :from), Map.get(info, :from), l) and
       (not Map.has_key?(opts, :while) or
          Condition.holds?(s, opts.while, l.controller, State.permanent(s, l.id))) and
       turn?(Map.get(opts, :turn), s.active, l.controller)
@@ -662,6 +671,17 @@ defmodule Doppelgang.Triggers do
     Map.get(opts, :not_from) == nil or
       (Map.get(info, :zone) || Map.get(info, :cast_from)) != opts.not_from
   end
+
+  # The kind of card it happened to: a card type, or `{:not, type}`.
+  defp card?(nil, _name), do: true
+  defp card?(_kind, nil), do: false
+  defp card?({:not, type}, name), do: not card?(type, name)
+  defp card?(type, name), do: type in Card.get_any(name).types
+
+  # "Enters from your graveyard": the zone it came from, and whose.
+  defp from?(nil, _from, _l), do: true
+  defp from?(zone, {zone, p}, l), do: p == l.controller
+  defp from?(_zone, _from, _l), do: false
 
   # Who put the counters (122.6a).
   defp by?(nil, _by, _l), do: true
@@ -703,7 +723,7 @@ defmodule Doppelgang.Triggers do
       # "When this land enters untapped": triggers are collected before anyone could tap it.
       # 122.6, 122.6a: counters it enters with are put on it, by its controller.
       %{} = o ->
-        [occurrence([:enters], o, %{untapped: not o.tapped})] ++
+        [occurrence([:enters], o, %{untapped: not o.tapped, from: {o.moved_from, o.owner}})] ++
           for {kind, n} <- o.counters,
               n > 0,
               do: occurrence([:counters_put], o, %{counter: kind, by: o.controller})
@@ -961,9 +981,9 @@ defmodule Doppelgang.Triggers do
   end
 
   # The card discarded, as it is in the graveyard ("you may exile that card").
-  defp occurrences(s, {:discard, p, _name, id}) do
+  defp occurrences(s, {:discard, p, name, id}) do
     card = Enum.find(State.player(s, p).graveyard, &(&1.id == id))
-    [%{occurrence([:discard], card, %{amount: 1}) | player: p, id: id}]
+    [%{occurrence([:discard], card, %{amount: 1, card: name}) | player: p, id: id}]
   end
 
   defp occurrences(s, {:counters, id, kind, n, by}) when n > 0 do
@@ -1041,7 +1061,9 @@ defmodule Doppelgang.Triggers do
 
       same? ->
         n = %{events: past} |> State.this_turn() |> Enum.count(same?)
-        for o <- occurrences, do: %{o | info: Map.put_new(o.info, :nth, n)}
+
+        for o <- occurrences,
+            do: %{o | info: Map.put_new(o.info, :nth, n) |> Map.put(:past, past)}
     end
   end
 

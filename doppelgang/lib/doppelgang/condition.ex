@@ -65,6 +65,11 @@ defmodule Doppelgang.Condition do
     * `{:opponent_lost_life_at_least, n}`: an opponent lost n or more life this turn
     * `{:source_is, state}`: the source is `:tapped`, `:untapped`, `:saddled`, or `:attacked`
       (it attacked this turn)
+    * `{:hand_between, n, m}`: they have n to m cards in hand (`m` may be `:infinity`);
+      `{:library_between, whose, n, m}`: there are in their library (`:you`), or in some
+      player's (`:any`)
+    * `{:amount_at_least, a, b}`: one amount is another or more, for the effects of a spell or
+      ability resolving (`Doppelgang.Resolution`)
     * `{:not, condition}`, `{:any_of, conditions}` (one of them holds)
 
   What happened "this turn" is read from the game's events since the turn
@@ -125,6 +130,15 @@ defmodule Doppelgang.Condition do
       &(types == :any or Enum.any?(types, fn t -> t in &1.card.types end))
     ) >= n
   end
+
+  def holds?(game, {:hand_between, n, m}, player, _object),
+    do: between?(cards(game.players[player].hand), n, m)
+
+  def holds?(game, {:library_between, :you, n, m}, player, _object),
+    do: between?(cards(game.players[player].library), n, m)
+
+  def holds?(game, {:library_between, :any, n, m}, _player, _object),
+    do: Enum.any?(game.order, &between?(cards(game.players[&1].library), n, m))
 
   def holds?(game, :your_turn, player, _object), do: game.active == player
   def holds?(game, :monarch, player, _object), do: game.monarch == player
@@ -391,6 +405,12 @@ defmodule Doppelgang.Condition do
 
     game.active == player and step in [:main1, :main2]
   end
+
+  # A player's view (`Doppelgang.View`) has only how many cards there are in a zone it can't see.
+  defp cards(n) when is_integer(n), do: n
+  defp cards(zone), do: length(zone)
+
+  defp between?(count, n, m), do: count >= n and (m == :infinity or count <= m)
 
   # The life an opponent of `player` lost in an event, as `[{opponent, amount}]`.
   defp life_lost(event, player) do

@@ -107,6 +107,7 @@ defmodule Doppelgang.Object do
     ability: nil,
     flashback: false,
     attached_to: nil,
+    exiles_itself: false,
     class_level: 1,
     modes: nil,
     skip_untap: false,

@@ -52,6 +52,11 @@ defmodule Doppelgang.Knowledge do
       {:flashback, ^p, name}, known -> [name | known]
       {:cast_from, ^p, name, _}, known -> [name | known]
       {:buyback, ^p, name}, known -> [name | known]
+      {:put_from_hand, ^p, name}, known -> List.delete(known, name)
+      # The whole hand is somewhere else, or some of it nobody else saw.
+      {:zones_to_library, ^p, zones}, known -> if :hand in zones, do: [], else: known
+      {:exile_zone, ^p, :hand, _}, _ -> []
+      {:put_back, ^p}, _ -> []
       _, known -> known
     end)
   end
@@ -150,7 +155,9 @@ defmodule Doppelgang.Knowledge do
     library = deck_size - t.cards_seen - t.hand
 
     chance =
-      if library > 0, do: max(lands_in_deck - t.lands_seen - expected, 0) / library, else: 0.0
+      if library > 0,
+        do: min(max(lands_in_deck - t.lands_seen - expected, 0) / library, 1.0),
+        else: 0.0
 
     dist = shift(t.dist, fn k, w -> [{k + 1, w * chance}, {k, w * (1 - chance)}] end)
     %{t | dist: dist, hand: t.hand + 1}
@@ -180,6 +187,12 @@ defmodule Doppelgang.Knowledge do
       t
     end
   end
+
+  # A hand shuffled into the library or exiled: nothing in it.
+  defp track({:zones_to_library, p, zones}, t, p, _, _, _),
+    do: if(:hand in zones, do: %{t | dist: %{0 => 1.0}, hand: 0}, else: t)
+
+  defp track({:exile_zone, p, :hand, _}, t, p, _, _, _), do: %{t | dist: %{0 => 1.0}, hand: 0}
 
   # A card put on the bottom is a land with the chance a random card of the hand is.
   defp track({:bottom, p}, t, p, _, _, _) do

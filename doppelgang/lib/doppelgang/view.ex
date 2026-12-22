@@ -38,6 +38,7 @@ defmodule Doppelgang.View do
       priority: s.priority,
       passed: s.passed,
       pending: s.pending,
+      resume: s.resume,
       attackers: s.attackers,
       attack_targets: s.attack_targets,
       blocks: s.blocks,

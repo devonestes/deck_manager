@@ -67,6 +67,7 @@ defmodule Doppelgang.Determinize do
       priority: view.priority,
       passed: view.passed,
       pending: view.pending,
+      resume: Map.get(view, :resume),
       next_id: next_id,
       rng: rng,
       events: view.events,

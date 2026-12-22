@@ -510,10 +510,10 @@ defmodule Doppelgang.Casting do
                 affordable?(s, p, card, mana)
 
         choices ->
-          Enum.any?(
-            modes(s, p, card, nil, choices),
-            &affordable?(s, p, card, mana ++ mode_cost(card, &1))
-          )
+          Enum.any?(modes(s, p, card, nil, choices), fn chosen ->
+            affordable?(s, p, card, mana ++ mode_cost(card, chosen)) and
+              can_pay?(s, p, costs ++ mode_other_costs(card, chosen), nil, object.id)
+          end)
       end
   end
 
@@ -534,8 +534,10 @@ defmodule Doppelgang.Casting do
           life_instead(card)
 
         _ when method == :library_top ->
-          {extra} = top_permission(s, p, object)
-          add_costs(costs(card, :normal), extra)
+          case top_permission(s, p, object) do
+            {:life_instead} -> life_instead(card)
+            {extra} -> add_costs(costs(card, :normal), extra)
+          end
 
         _ ->
           costs(card, method)
@@ -1239,12 +1241,13 @@ defmodule Doppelgang.Casting do
     {:choose_x, for(n <- Enum.reverse(values), do: {:x, n})}
   end
 
-  defp announcement(s, p, spell, {mana, _}, :modes) do
+  defp announcement(s, p, spell, {mana, costs}, :modes) do
     card = spell.card
 
     options =
       for chosen <- modes(s, p, card, spell.id, Card.mode_choices(card)),
           affordable?(s, p, card, mana ++ mode_cost(card, chosen)),
+          can_pay?(s, p, costs ++ mode_other_costs(card, chosen), nil, spell.id),
           do: {:modes, chosen}
 
     {:choose_modes, options}
@@ -1274,9 +1277,24 @@ defmodule Doppelgang.Casting do
     do: Enum.flat_map(chosen, &Enum.at(modes, &1).cost)
 
   defp mode_cost(%{escalate: escalate}, chosen) when escalate != nil,
-    do: List.flatten(List.duplicate(escalate, length(chosen) - 1))
+    do: escalate |> escalate_cost() |> elem(0) |> times(length(chosen) - 1)
 
   defp mode_cost(_card, _chosen), do: []
+
+  # What the modes chosen cost besides mana.
+  defp mode_other_costs(%{spell: %{choose: :spree}}, _chosen), do: []
+
+  defp mode_other_costs(%{escalate: escalate}, chosen) when escalate != nil,
+    do: escalate |> escalate_cost() |> elem(1) |> times(length(chosen) - 1)
+
+  defp mode_other_costs(_card, _chosen), do: []
+
+  # `Card.escalate`: mana symbols, or a cost with other parts, as `{mana, others}`.
+  defp escalate_cost(escalate) do
+    if Enum.any?(escalate, &choice_cost?/1), do: split(escalate), else: {escalate, []}
+  end
+
+  defp times(cost, n), do: List.flatten(List.duplicate(cost, n))
 
   # Whether `cost` can be paid: with mana once delve and convoke have paid what they could,
   # or, for a spell no mana can be spent to cast, by them alone (every creature convoking).
@@ -1940,7 +1958,7 @@ defmodule Doppelgang.Casting do
             |> State.update_spell(id, &%{&1 | modes: chosen})
             |> State.event({:modes, p, id, chosen})
 
-          {s, mana ++ mode_cost(card, chosen), costs}
+          {s, mana ++ mode_cost(card, chosen), costs ++ mode_other_costs(card, chosen)}
 
         {:x, {:x, n}} ->
           colour =
@@ -2268,9 +2286,15 @@ defmodule Doppelgang.Casting do
     s = Activation.pay_other_costs(s, id)
 
     if cost == [] do
-      %{s | pending: nil, passed: MapSet.new()}
-      |> State.event({:cast_complete, p, id})
-      |> Turn.give_priority(p)
+      s = State.event(%{s | pending: nil, passed: MapSet.new()}, {:cast_complete, p, id})
+
+      # 608.2g: cast while something resolves, which goes on from there.
+      if s.resume do
+        s = Doppelgang.Resolution.resume(s)
+        if s.pending == nil, do: Turn.give_priority(s, s.active), else: s
+      else
+        Turn.give_priority(s, p)
+      end
     else
       %{s | pending: {:casting, p, id, [], cost}}
     end

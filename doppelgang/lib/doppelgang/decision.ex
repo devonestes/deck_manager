@@ -97,6 +97,18 @@ defmodule Doppelgang.Decision do
     * `:order_bottom` ("the rest on the bottom of your library in any
       order"): `{:bottom_order, card_ids}`, top to bottom, one option for
       each order that differs by name; context `%{cards: card_ids}`
+    * `:order_top` ("put them back in any order", cards looked at on top of the library):
+      `{:top_order, card_ids}`, top first, one option for each order that differs by name;
+      context `%{cards: cards}`
+    * `:permanent_piles` ("separate all permanents target player controls into two piles"):
+      `{:pile, permanent_id}`, the next for the first pile, or `:done`, the rest being the
+      other; context `%{player: p, pile: ids, left: ids}`; then `:sacrifice_pile`, for that
+      player: `:first` or `:second`; context `%{first: ids, second: ids}`
+    * `:cast_among` ("you may cast any number of spells from among the nonland cards exiled this
+      way without paying their mana costs", as it resolves): `{:choose, card_id}` to cast that
+      one, or `:done`; context `%{cards: cards, pay: pay}`
+    * `:enchant` (an Aura put onto the battlefield without being cast, 303.4f): `{:target,
+      target}`, what it enters attached to; context `%{permanent: id, requirement: r}`
     * `:additional_cost` (a spell with "sacrifice a creature or pay {3}{B}" as an additional
       cost being cast, 601.2b): `{:additional, i}`, the `i`th alternative of its
       `additional_either`
@@ -106,8 +118,8 @@ defmodule Doppelgang.Decision do
     * `:mutate` (a mutating creature spell resolving, 702.140c): `:over` or `:under`
       the permanent it merges with; context `%{spell: spell_id, permanent: id}`
     * `:top_or_bottom` ("the owner of target attacking creature puts it on
-      their choice of the top or bottom of their library"): `:top` or
-      `:bottom`, for the owner; context `%{permanent: id}`
+      their choice of the top or bottom of their library"): `:top`,
+      `:bottom` or `{:from_top, n}` (n cards above it), for the owner; context `%{permanent: id}`
     * `:choose_quality` ("the color of your choice", as a spell or ability
       resolves): `{:choose, quality}`, `{:colour, colour}` or `:artifacts`;
       context `%{effect: effect}`, with `:chosen` standing for the choice

@@ -154,6 +154,9 @@ defmodule Doppelgang.Oracle.Effect do
                 |> Enum.flat_map(&[{&1, &1}, {&1 <> "s", &1}])
                 |> Map.new()
 
+  # Cards above one put into a library "second from the top".
+  @from_top %{"second" => 1, "third" => 2, "fourth" => 3, "fifth" => 4, "seventh" => 6}
+
   # Verbs with only a subject: "target creature you control explores".
   @intransitive %{"connives" => :connive, "explores" => :explore}
 
@@ -259,9 +262,18 @@ defmodule Doppelgang.Oracle.Effect do
   end
 
   # "Target creature's owner puts it on their choice of the top or bottom of their library."
-  defp effect([{:word, "target"}, {:word, "creature's"}, {:word, "owner"} | rest]) do
-    with {:ok, object, []} <- Object.parse([{:word, "target"}, {:type, :creature}]),
-         do: top_or_bottom(object, rest)
+  # "Target nonland permanent's owner puts it into their library second from the top or on
+  # the bottom."
+  defp effect([{:word, "target"} | rest] = tokens) do
+    with {object, [{:word, last}, {:word, "owner"} | rest]} <-
+           Enum.split_while(rest, &(not match?({:word, _}, &1))),
+         noun when noun != nil <-
+           %{"creature's" => {:type, :creature}, "permanent's" => {:noun, :permanent}}[last],
+         {:ok, object, []} <- Object.parse([{:word, "target"} | object] ++ [noun]) do
+      top_or_bottom(object, rest)
+    else
+      _ -> subject_effect(tokens)
+    end
   end
 
   # 111.1: "create two 1/1 white Soldier creature tokens with lifelink"; "the exiled card's
@@ -483,6 +495,10 @@ defmodule Doppelgang.Oracle.Effect do
   defp prefixed_effect([{:word, "double"} | _] = tokens), do: effect(tokens)
   defp prefixed_effect(tokens), do: subject_effect(tokens)
 
+  # "You untap up to six lands": the same as "untap up to six lands".
+  defp subject_effect([{:word, "you"}, {:word, verb} | _] = tokens) when verb in ["tap", "untap"],
+    do: effect(tl(tokens))
+
   defp subject_effect(tokens) do
     with {:ok, subject, rest} <- subject(tokens), do: predicate(subject, rest)
   end
@@ -506,6 +522,18 @@ defmodule Doppelgang.Oracle.Effect do
        do: {:ok, {:ref, :that_player}, rest}
 
   defp subject([{:word, "that"}, {:noun, :player} | rest]), do: {:ok, {:ref, :that_player}, rest}
+
+  # "Put target creature into its owner's library .... Its controller gains 3 life": of what
+  # an effect before acted on.
+  defp subject([{:word, "its"}, {:word, "controller"}, {:word, verb} | _] = tokens)
+       when is_map_key(@player_verbs, verb),
+       do: {:ok, {:ref, :its_controller}, Enum.drop(tokens, 2)}
+
+  # "Whenever an opponent draws a card, they lose 2 life": the player mentioned before, for
+  # what only a player does.
+  defp subject([{:word, "they"}, {:word, verb} | _] = tokens)
+       when is_map_key(@player_verbs, verb),
+       do: {:ok, {:ref, :that_player}, tl(tokens)}
 
   defp subject([{:word, "that"}, {:word, whose}, {:word, "controller"} | rest])
        when whose in ["spell's", "source's"],
@@ -608,6 +636,38 @@ defmodule Doppelgang.Oracle.Effect do
 
   defp put_where([{:word, "on"}, {:word, "the"}, {:word, "bottom"}, {:word, "of"} | rest]),
     do: library_position(:bottom, rest)
+
+  # 401.7: "into its owner's library second from the top", "just beneath the top X cards of
+  # that library": how many cards are above it.
+  defp put_where([
+         {:word, "into"},
+         {:word, "its"},
+         {:word, "owner's"},
+         {:word, "library"} | rest
+       ]) do
+    case rest do
+      [{:word, nth}, {:word, "from"}, {:word, "the"}, {:word, "top"} | rest]
+      when is_map_key(@from_top, nth) ->
+        {:ok, {:library, @from_top[nth]}, rest}
+
+      [
+        {:word, "just"},
+        {:word, "beneath"},
+        {:word, "the"},
+        {:word, "top"},
+        {:number, n},
+        cards,
+        {:word, "of"},
+        {:word, "that"},
+        {:word, "library"} | rest
+      ]
+      when cards in [{:noun, :card}, {:plural, {:noun, :card}}] ->
+        {:ok, {:library, if(n == :x, do: {:amount, :x}, else: n)}, rest}
+
+      _ ->
+        :error
+    end
+  end
 
   defp put_where(_), do: :error
 
@@ -931,6 +991,33 @@ defmodule Doppelgang.Oracle.Effect do
     end
   end
 
+  # "Draw half X cards, rounded down": half of X.
+  defp player_predicate(subject, verb, [
+         {:word, "half"},
+         {:number, n},
+         {:plural, {:noun, :card}},
+         :comma | rest
+       ])
+       when is_map_key(@card_verbs, verb) do
+    with {:ok, q, rest} <- Quantity.parse([{:word, "half"}, {:number, n}, :comma | rest]),
+         do:
+           {:ok, %__MODULE__{verb: @card_verbs[verb], subject: subject, amount: {:quantity, q}},
+            rest}
+  end
+
+  # "You lose half your life, rounded up".
+  defp player_predicate(
+         subject,
+         verb,
+         [{:word, "half"}, {:word, "your"}, {:word, "life"} | _] = q
+       )
+       when is_map_key(@life_verbs, verb) do
+    with {:ok, q, rest} <- Quantity.parse(q),
+         do:
+           {:ok, %__MODULE__{verb: @life_verbs[verb], subject: subject, amount: {:quantity, q}},
+            rest}
+  end
+
   defp player_predicate(subject, verb, rest) when is_map_key(@card_verbs, verb) do
     effect = %__MODULE__{verb: @card_verbs[verb], subject: subject}
 
@@ -941,8 +1028,16 @@ defmodule Doppelgang.Oracle.Effect do
 
       {_, rest} ->
         case cards(rest) do
-          {:ok, n, rest} -> {:ok, %{effect | amount: n}, rest}
-          :error -> :error
+          # 701.9b: "discards two cards at random".
+          {:ok, n, [{:word, "at"}, {:word, "random"} | rest]}
+          when verb == "discard" and not is_tuple(n) ->
+            {:ok, %{effect | verb: :discard_random, amount: n}, rest}
+
+          {:ok, n, rest} ->
+            {:ok, %{effect | amount: n}, rest}
+
+          :error ->
+            :error
         end
     end
   end
@@ -1054,7 +1149,27 @@ defmodule Doppelgang.Oracle.Effect do
         {:word, "their"},
         {:word, "library"} | rest
       ] ->
-        {:ok, %__MODULE__{verb: :top_or_bottom, object: object}, rest}
+        {:ok, %__MODULE__{verb: :top_or_bottom, object: object, choices: [:top, :bottom]}, rest}
+
+      [
+        {:word, "puts"},
+        {:word, "it"},
+        {:word, "into"},
+        {:word, "their"},
+        {:word, "library"},
+        {:word, nth},
+        {:word, "from"},
+        {:word, "the"},
+        {:word, "top"},
+        {:word, "or"},
+        {:word, "on"},
+        {:word, "the"},
+        {:word, "bottom"} | rest
+      ]
+      when is_map_key(@from_top, nth) ->
+        {:ok,
+         %__MODULE__{verb: :top_or_bottom, object: object, choices: [@from_top[nth], :bottom]},
+         rest}
 
       # 701.24: "the owner of target artifact an opponent controls shuffles it into their
       # library".
@@ -1445,6 +1560,10 @@ defmodule Doppelgang.Oracle.Effect do
   defp object([{:word, "those"}, {:plural, noun} | rest])
        when noun in [{:type, :creature}, {:noun, :permanent}],
        do: {:ok, {:ref, :those}, rest}
+
+  # "Put a stun counter on each of them": the ones just acted on.
+  defp object([{:word, "each"}, {:word, "of"}, {:word, "them"} | rest]),
+    do: {:ok, {:ref, :those}, rest}
 
   defp object([{:word, "enchanted"}, noun | rest])
        when noun in [{:type, :creature}, {:noun, :permanent}],

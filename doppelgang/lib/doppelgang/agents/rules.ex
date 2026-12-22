@@ -319,6 +319,25 @@ defmodule Doppelgang.Agents.Rules do
     {kind, Enum.map(keep, & &1.id), Enum.map(away, & &1.id)}
   end
 
+  # The order of cards on top of the library: a land first while it has fewer than three, else
+  # the costliest spell it could cast by the time it has drawn it, then the cheaper ones.
+  defp decide(view, %Decision{kind: :order_top, options: options, context: %{cards: cards}}, _) do
+    lands = Enum.count(my_lands(view)) + Enum.count(view.hand, &Card.land?(&1.card))
+    cards = Map.new(cards, &{&1.id, &1.card})
+
+    want = fn card ->
+      value = Card.mana_value(card)
+
+      cond do
+        Card.land?(card) -> if lands < 3, do: 10, else: 0
+        value <= lands + 1 -> 1 + value
+        true -> -value
+      end
+    end
+
+    Enum.max_by(options, fn {:top_order, ids} -> Enum.map(ids, &want.(cards[&1])) end)
+  end
+
   # "Discard up to two cards, then draw that many": only lands it has more of than it needs.
   defp decide(view, %Decision{kind: :discard, options: options}, config) do
     Learn.choice(view, options, rules_discard(view, options, config), config, :discard, 5)
@@ -472,6 +491,15 @@ defmodule Doppelgang.Agents.Rules do
     if me.library > 10 and (not pays_life? or me.life > 12), do: :yes, else: :no
   end
 
+  # A copy of a spell that has a player discard is worth having only while the opponent has
+  # cards in hand (each copy may make another, for ever).
+  defp decide(
+         view,
+         %Decision{kind: :may, context: %{action: [{:by, _, {:copy_spell, _, _}}]}},
+         _
+       ),
+       do: if(view.players[opponent(view)].hand > 0, do: :yes, else: :no)
+
   # "You may ...": yes, unless it would destroy, exile, damage, bounce or tap one of its own
   # permanents, or draw with two cards or fewer left in its library.
   defp decide(view, %Decision{kind: :may, context: %{effects: effects, source: id}}, _config) do
@@ -536,6 +564,55 @@ defmodule Doppelgang.Agents.Rules do
       end)
 
     {:search, land.id}
+  end
+
+  # Free spells: the costliest first, as many as it may.
+  defp decide(_view, %Decision{kind: :cast_among, context: %{cards: cards}}, _config) do
+    case Enum.max_by(cards, &Card.mana_value(&1.card), fn -> nil end) do
+      nil -> :done
+      card -> {:choose, card.id}
+    end
+  end
+
+  # Two piles worth as much as each other as can be: the most valuable first, each to the pile
+  # worth less so far.
+  defp decide(view, %Decision{kind: :permanent_piles, options: options, context: c}, _config) do
+    {pile, _, _} =
+      (c.pile ++ c.left)
+      |> Enum.concat(for o <- view.battlefield, o.controller == c.player, do: o.id)
+      |> Enum.uniq()
+      |> Enum.map(&{&1, permanent_worth(view, &1)})
+      |> Enum.sort_by(&(-elem(&1, 1)))
+      |> Enum.reduce({[], 0.0, 0.0}, fn {id, worth}, {pile, a, b} ->
+        if a <= b, do: {[id | pile], a + worth, b}, else: {pile, a, b + worth}
+      end)
+
+    Enum.find(options, :done, &(match?({:pile, _}, &1) and elem(&1, 1) in pile))
+  end
+
+  defp decide(view, %Decision{kind: :sacrifice_pile, context: c}, _config) do
+    worth = fn ids -> ids |> Enum.map(&permanent_worth(view, &1)) |> Enum.sum() end
+    if worth.(c.first) <= worth.(c.second), do: :first, else: :second
+  end
+
+  # An Aura put onto the battlefield: where it would put one it cast.
+  defp decide(view, %Decision{kind: :enchant, options: options, context: context}, _config) do
+    aura = object(view.battlefield, context.permanent)
+    choice = Spells.target(view, %{aura | targets: []}, context.requirement, options)
+    if choice in options, do: choice, else: hd(options)
+  end
+
+  # Votes for what is worth most of theirs, or least of its own.
+  defp decide(view, %Decision{kind: :vote, options: [{:vote, first} | _] = options}, _config) do
+    worth = fn {:vote, id} ->
+      case object(view.battlefield, id) do
+        nil -> 0
+        o when o.controller == view.player -> -Fight.value(view, o)
+        o -> 100 + Fight.value(view, o)
+      end
+    end
+
+    if object(view.battlefield, first), do: Enum.max_by(options, worth), else: hd(options)
   end
 
   # Enters as a copy of the most valuable creature it can.
@@ -730,6 +807,18 @@ defmodule Doppelgang.Agents.Rules do
         {:cast, id} -> if id in flashback, do: {:flashback, id}, else: {:cast, id}
         choice -> choice
       end
+    end
+  end
+
+  # What a permanent is worth: a creature as a fighter, a land as a card, anything else by its
+  # cost.
+  defp permanent_worth(view, id) do
+    o = object(view.battlefield, id)
+
+    cond do
+      Characteristics.creature?(view, o) -> Fight.value(view, o)
+      Card.land?(o.card) -> 2.0
+      true -> 1.0 + Card.mana_value(o.card)
     end
   end
 

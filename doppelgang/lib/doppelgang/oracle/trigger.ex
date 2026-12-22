@@ -71,7 +71,9 @@ defmodule Doppelgang.Oracle.Trigger do
       `at: :attached` ("attacks enchanted player": the player the source is attached to),
       `with: requirement` ("attacks with another creature with greater
       power": 702.149a, another attacker meeting it), `nth: n` (the player's nth card
-      drawn this turn, or the nth time it attacks this turn), `by`: what it
+      drawn this turn, or the nth time it attacks this turn), `except: :first_in_draw_step`
+      (a card drawn other than the first of its player's draw step), `card: type | {:not, type}`
+      (the kind of card discarded), `from: zone` (entering from that zone of yours), `by`: what it
       became the target of (`:spell`), or who put the counters (`:you`,
       122.6a), `while: condition` (holding as it happens)
 
@@ -104,6 +106,8 @@ defmodule Doppelgang.Oracle.Trigger do
                     {:most_life, :opponent}}
                  ]
                  |> Enum.map(fn {text, condition} -> {Lexer.lex(text), condition} end)
+
+  @but_first_in_draw_step Lexer.lex("except the first one they draw in each of their draw steps")
 
   @object_verbs [:dies, :attacks, :blocks, :becomes_blocked, :becomes_tapped, :leaves] ++
                   [:becomes_untapped, :becomes_unattached] ++
@@ -452,9 +456,17 @@ defmodule Doppelgang.Oracle.Trigger do
       end
 
     case rest do
-      [{:word, "untapped"} | rest] -> {:ok, {:enters, :untapped}, rest}
-      [{:word, "tapped"} | rest] -> {:ok, {:enters, :tapped}, rest}
-      rest -> {:ok, {:enters, nil}, rest}
+      [{:word, "untapped"} | rest] ->
+        {:ok, {:enters, :untapped}, rest}
+
+      [{:word, "tapped"} | rest] ->
+        {:ok, {:enters, :tapped}, rest}
+
+      [{:word, "from"}, {:word, "your"}, {:word, "graveyard"} | rest] ->
+        {:ok, {:enters, {:from, :graveyard}}, rest}
+
+      rest ->
+        {:ok, {:enters, nil}, rest}
     end
   end
 
@@ -618,8 +630,14 @@ defmodule Doppelgang.Oracle.Trigger do
     end
   end
 
-  defp verb([{:word, w}, {:word, "a"}, {:noun, :card} | rest]) when w in ["draws", "draw"],
-    do: {:ok, :draws, rest}
+  # "An opponent draws a card except the first one they draw in each of their draw steps".
+  defp verb([{:word, w}, {:word, "a"}, {:noun, :card} | rest]) when w in ["draws", "draw"] do
+    if List.starts_with?(rest, @but_first_in_draw_step),
+      do:
+        {:ok, {:draws, %{except: :first_in_draw_step}},
+         Enum.drop(rest, length(@but_first_in_draw_step))},
+      else: {:ok, {:draws, %{}}, rest}
+  end
 
   # "Whenever an opponent draws their second card each turn" (the second card drawn).
   defp verb([
@@ -627,12 +645,31 @@ defmodule Doppelgang.Oracle.Trigger do
          {:word, whose},
          {:word, ordinal},
          {:noun, :card},
-         {:word, "each"},
+         {:word, each},
          {:word, "turn"} | rest
        ])
        when w in ["draws", "draw"] and whose in ["their", "your"] and
-              is_map_key(@ordinals, ordinal),
-       do: {:ok, {:draws, @ordinals[ordinal]}, rest}
+              is_map_key(@ordinals, ordinal) and each == "each",
+       do: {:ok, {:draws, %{nth: @ordinals[ordinal]}}, rest}
+
+  defp verb([
+         {:word, w},
+         {:word, whose},
+         {:word, ordinal},
+         {:noun, :card},
+         {:word, "in"},
+         {:word, "a"},
+         {:word, "turn"} | rest
+       ]),
+       do:
+         verb([
+           {:word, w},
+           {:word, whose},
+           {:word, ordinal},
+           {:noun, :card},
+           {:word, "each"},
+           {:word, "turn"} | rest
+         ])
 
   # A player's own action: "you gain life", "an opponent loses life", "you scry or
   # surveil", "you gain or lose life during your turn", "for the first time each turn".
@@ -742,6 +779,16 @@ defmodule Doppelgang.Oracle.Trigger do
   defp discarded([{:word, a}, {:noun, :card} | rest]) when a in ["a", "another"],
     do: {:ok, {:discards, :each}, rest}
 
+  # "A nonland card", "a creature card": of that kind.
+  defp discarded([{:word, a}, kind, {:noun, :card} | rest])
+       when a in ["a", "an"] and elem(kind, 0) in [:type, :non] do
+    case kind do
+      {:type, type} -> {:ok, {:discards, {:each, type}}, rest}
+      {:non, {:type, type}} -> {:ok, {:discards, {:each, {:not, type}}}, rest}
+      _ -> :error
+    end
+  end
+
   defp discarded([{:number, 1}, {:word, "or"}, {:word, "more"}, {:plural, {:noun, :card}} | rest]),
     do: {:ok, {:discards, :one_or_more}, rest}
 
@@ -755,6 +802,7 @@ defmodule Doppelgang.Oracle.Trigger do
       {:enters, nil} -> {:ok, :enters, %{}}
       {:enters, :untapped} -> {:ok, :enters, %{untapped: true}}
       {:enters, :tapped} -> :error
+      {:enters, {:from, zone}} -> {:ok, :enters, %{from: zone}}
       {:counters_put, kind} -> {:ok, :counters_put, %{counter: kind}}
       {:counters_removed, kind} -> {:ok, :counters_removed, %{counter: kind, last: true}}
       {:attacks_with, object} -> attacks_with(object)
@@ -891,9 +939,9 @@ defmodule Doppelgang.Oracle.Trigger do
   defp events(player, verb) when player in [:you, :opponent, :player] do
     case verb do
       # Once for each card drawn (121.2) or discarded.
-      :draws -> {:ok, [{:draw, player, %{}}]}
-      {:draws, nth} -> {:ok, [{:draw, player, %{nth: nth}}]}
+      {:draws, opts} -> {:ok, [{:draw, player, opts}]}
       {:discards, :each} -> {:ok, [{:discard, player, %{}}]}
+      {:discards, {:each, kind}} -> {:ok, [{:discard, player, %{card: kind}}]}
       # 603.2c: once for all the cards discarded at once.
       {:discards, :one_or_more} -> {:ok, [{:discard, player, %{batch: true}}]}
       {:dealt_damage, kind} -> {:ok, [{:dealt_damage, player, damage(kind, %{})}]}
