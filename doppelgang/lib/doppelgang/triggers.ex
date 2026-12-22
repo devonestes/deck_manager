@@ -821,6 +821,11 @@ defmodule Doppelgang.Triggers do
           })
   end
 
+  # 701.28: a permanent transforms into its other face (its abilities now those of that face).
+  defp occurrences(s, {:transform, id}) do
+    for %{} = o <- [State.permanent(s, id)], do: occurrence([:transforms], o, %{})
+  end
+
   # 701.31b, 716.2a.
   defp occurrences(s, {:becomes_monstrous, id}) do
     for %{} = o <- [State.permanent(s, id)], do: occurrence([:becomes_monstrous], o, %{})

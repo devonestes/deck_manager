@@ -35,6 +35,9 @@ defmodule Doppelgang.State do
   `extra_turns` lists the players who will take an extra turn, the next one first (500.7);
   `normal_turn` is the player whose turn was last taken in the regular turn order.
   `extra_end_steps` how many more end steps follow this one (500.8).
+  `seen` is what an effect showed one player of a hidden zone, `%{player => [{owner,
+  zone, card_name}]}`, newest first (what a revealed hand held is in `events`).
+
   `exiled_by` links a permanent to the cards its abilities exiled (607.2a),
   `%{source_id => %{cards: [id], until: until_it_leaves?}}`, so "return the
   exiled card" finds them, and cards exiled "until this leaves the
@@ -107,6 +110,7 @@ defmodule Doppelgang.State do
             triggered: [],
             monarch: nil,
             exiled_by: %{},
+            seen: %{},
             phased_out: [],
             extra_end_steps: 0,
             extra_turns: [],
@@ -760,7 +764,8 @@ defmodule Doppelgang.State do
             not Enum.any?(player(s, owner).exile, &(&1.id == id)) ->
               s
 
-            to == :hand ->
+            # 610.3a: "until" it leaves, it goes back to the zone it came from.
+            to == :hand or (until? and exiled_from?(s, owner, id, :hand)) ->
               {_, s} = move(s, owner, :exile, id, :hand)
               s
 
@@ -919,6 +924,9 @@ defmodule Doppelgang.State do
   @doc "How many colours of mana were spent to cast a spell, or the permanent it became."
   def colours_spent(%Object{spent: spent}),
     do: Enum.count(spent, fn {c, n} -> c in [:W, :U, :B, :R, :G] and n > 0 end)
+
+  defp exiled_from?(s, owner, id, zone),
+    do: Enum.any?(player(s, owner).exile, &(&1.id == id and &1.moved_from == zone))
 
   @doc "Records that `source` exiled `card` (owned by `owner`), see `exiled_by`."
   def link_exile(s, source, owner, card, until?) do

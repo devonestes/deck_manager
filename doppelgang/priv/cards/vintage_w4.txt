@@ -315,3 +315,36 @@ When The Echoverse Fulcrum enters, draw a card, then discard a card.
 Sunfall {3}{W}{W}
 Sorcery
 Exile all creatures. Incubate X, where X is the number of creatures exiled this way. (Create an Incubator token with X +1/+1 counters on it and "{2}: Transform this token." It transforms into a 0/0 Phyrexian artifact creature.)
+
+Deep-Cavern Bat {1}{B}
+Creature — Bat 1/1
+Flying, lifelink
+When this creature enters, look at target opponent's hand. You may exile a nonland card from it until this creature leaves the battlefield.
+
+Tidehollow Sculler {W}{B}
+Artifact Creature — Zombie 2/2
+When this creature enters, target opponent reveals their hand and you choose a nonland card from it. Exile that card.
+When this creature leaves the battlefield, return the exiled card to its owner's hand.
+
+Cloak and Dagger, Entwined {1}{W}{B}
+Legendary Creature — Human Hero 2/2
+Deathtouch, lifelink
+When Cloak and Dagger enter, choose target opponent and up to one target creature they control. They reveal their hand. You may exile a nonland card from their hand or the chosen creature until Cloak and Dagger leave the battlefield.
+
+Concealing Curtains {B}
+Creature — Wall 0/4
+Defender
+{2}{B}: Transform this creature. Activate only as a sorcery.
+//
+Revealing Eye
+Creature — Eye Horror 3/4
+Menace
+When this creature transforms into Revealing Eye, target opponent reveals their hand. You may choose a nonland card from it. If you do, that player discards that card, then draws a card.
+
+Urza's Bauble {0}
+Artifact
+{T}, Sacrifice this artifact: Look at a card at random in target player's hand. You draw a card at the beginning of the next turn's upkeep.
+
+Mishra's Bauble {0}
+Artifact
+{T}, Sacrifice this artifact: Look at the top card of target player's library. Draw a card at the beginning of the next turn's upkeep.

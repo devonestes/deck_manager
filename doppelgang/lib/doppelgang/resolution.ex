@@ -554,7 +554,11 @@ defmodule Doppelgang.Resolution do
   def decision(
         %State{pending: {:resolving, _id, {:choose_from_hand, chooser, p, kind, to}, _}} = s
       ) do
-    hand = State.hand(s, p)
+    # A creature that may be chosen instead of a card is with them.
+    creature =
+      with {:exile_until, id} when id != nil <- to, do: [State.permanent(s, id)], else: (_ -> [])
+
+    hand = State.hand(s, p) ++ creature
 
     %Decision{
       player: chooser,
@@ -1426,15 +1430,40 @@ defmodule Doppelgang.Resolution do
 
     s =
       case action do
+        # 610.3: until the source leaves (it's still there: see `apply_effect/4`).
+        {:exile_until, _} ->
+          s = %{s | pending: nil}
+
+          if State.permanent(s, card) do
+            apply_effect(s, {:exile_until, nil}, spell, {:permanent, card})
+          else
+            {exiled, s} = State.move(s, p, :hand, card, :exile)
+
+            s
+            |> State.event({:exile_from_hand, p, exiled.card.name})
+            |> State.event({:exiled_card, p, exiled.id})
+            |> State.link_exile(spell.ability.source, p, exiled.id, true)
+          end
+
         :discard ->
           discard(%{s | pending: nil}, p, card)
 
         :exile ->
           {exiled, s} = State.move(%{s | pending: nil}, p, :hand, card, :exile)
 
-          s
-          |> State.event({:exile_from_hand, p, exiled.card.name})
-          |> State.event({:exiled_card, p, exiled.id})
+          s =
+            s
+            |> State.event({:exile_from_hand, p, exiled.card.name})
+            |> State.event({:exiled_card, p, exiled.id})
+
+          # 607.2a: "the exiled card" of the ability's source.
+          case spell.ability do
+            %{source: source} when source != nil ->
+              State.link_exile(s, source, p, exiled.id, false)
+
+            _ ->
+              s
+          end
       end
 
     run(s, spell, rest)
@@ -1968,10 +1997,18 @@ defmodule Doppelgang.Resolution do
     do: length(State.hand(s, p)) >= n
 
   # "You may choose a nonland card from it": only if there's one.
-  defp possible?(s, spell, _p, {:choose_from_hand, i, kind, _action}) do
+  # (610.3c: "until ~ leaves", only while it's there.)
+  defp possible?(s, spell, _p, {:choose_from_hand, i, kind, action}) do
+    here? =
+      not match?({:exile_until, _}, action) or State.permanent(s, spell.ability.source) != nil
+
     case Enum.at(spell.targets, i) do
-      {:player, q} -> choosable(State.hand(s, q), kind) != []
-      _ -> false
+      {:player, q} ->
+        here? and
+          (choosable(State.hand(s, q), kind) != [] or chosen_creature(s, spell, action) != nil)
+
+      _ ->
+        false
     end
   end
 
@@ -2965,6 +3002,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:countered, _spell_id}), do: nil
   defp target_index({:countered, _spell_id, _to}), do: nil
   defp target_index({:reveal_hand, i}), do: i
+  defp target_index({:look_at_card, _zone, who}), do: who
   defp target_index({:graveyard_to_bottom, who}), do: who
   defp target_index({:shuffle_library, who}), do: who
   defp target_index({:bottom_from_hand, _n, who}), do: who
@@ -3477,6 +3515,28 @@ defmodule Doppelgang.Resolution do
   # 113.6: for the rest of the game.
   defp apply_effect(s, {:player_has, flag, _}, _spell, {:player, p}),
     do: State.update_player(s, p, &%{&1 | has: Enum.uniq([flag | &1.has])})
+
+  # The top card of the library, or one of the hand at random, shown to the ability's
+  # controller only (`State.seen`).
+  defp apply_effect(s, {:look_at_card, zone, _}, spell, {:player, p}) do
+    case Map.fetch!(State.player(s, p), zone) do
+      [] ->
+        s
+
+      [top | _] = cards ->
+        {card, s} =
+          if zone == :library do
+            {top, s}
+          else
+            {i, rng} = :rand.uniform_s(length(cards), s.rng)
+            {Enum.at(cards, i - 1), %{s | rng: rng}}
+          end
+
+        looker = spell.controller
+        seen = [{p, zone, card.card.name} | Map.get(s.seen, looker, [])]
+        State.event(%{s | seen: Map.put(s.seen, looker, seen)}, {:look, looker, p, zone})
+    end
+  end
 
   # A revealed hand is shown to every player.
   defp apply_effect(s, {:reveal_hand, _}, _spell, {:player, p}) do
@@ -5394,6 +5454,20 @@ defmodule Doppelgang.Resolution do
   end
 
   # With nothing of the kind in their hand there's nothing to choose.
+  # "A nonland card from their hand or the chosen creature": the target, if it's legal.
+  defp apply_effect(
+         s,
+         {:choose_from_hand, _, kind, {:exile_until, _} = action},
+         spell,
+         {:player, p}
+       ) do
+    creature = chosen_creature(s, spell, action)
+
+    if choosable(State.hand(s, p), kind) == [] and creature == nil,
+      do: s,
+      else: {:choice, {:choose_from_hand, spell.controller, p, kind, {:exile_until, creature}}}
+  end
+
   defp apply_effect(s, {:choose_from_hand, _, kind, action}, spell, {:player, p}) do
     if choosable(State.hand(s, p), kind) == [] or
          (action == :discard and shielded?(s, spell, p, :cant_discard_by_opponents)),
@@ -6341,6 +6415,16 @@ defmodule Doppelgang.Resolution do
 
   # Not a target: the ability's source, or what it's about ("that creature deals damage
   # equal to its power to target creature").
+  # The id of the target that may be exiled instead of a card from the hand.
+  defp chosen_creature(s, spell, {:exile_until, i}) when i != nil do
+    with {:permanent, id} = target <- Enum.at(spell.targets, i),
+         true <- legal_target?(s, spell, i, target),
+         do: id,
+         else: (_ -> nil)
+  end
+
+  defp chosen_creature(_s, _spell, _action), do: nil
+
   defp not_targeted(%{ability: %{source: id}}, :source), do: id
   defp not_targeted(%{ability: %{subject: id}}, :subject), do: id
   defp not_targeted(_spell, _index), do: nil

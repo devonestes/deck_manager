@@ -4708,6 +4708,25 @@ defmodule Doppelgang.Oracle do
 
   @exiled_card_terms ~r/^(for as long as that card remains exiled, |a spell cast this way costs )/
 
+  # 610.3: "You may exile a nonland card from it until ~ leaves the battlefield", "... from
+  # their hand or the chosen creature until ...": the card, or the target creature
+  # (`{:choose_from_hand, player, kind, {:exile_until, target | nil}}`).
+  @exile_from_hand ~r/^you may exile an? ((?:non\w+(?:, )?)+) card from (?:it|their hand)( or the chosen creature)? until ~ leaves? the battlefield$/
+  defp sentences([sentence | rest], ctx)
+       when binary_part(sentence, 0, 6) == "you ma" and
+              binary_part(sentence, byte_size(sentence) - 11, 11) == "battlefield" do
+    case Regex.run(@exile_from_hand, sentence) do
+      [_, kinds | creature] ->
+        action = {:exile_until, if(creature != [], do: ctx.it)}
+        choice = {:choose_from_hand, ctx.player, hand_kind(kinds), action}
+        sentences(rest, emit(ctx, {:may, :you, [choice], [], []}))
+
+      nil ->
+        {:ok, optional, after_it} = Optional.read([sentence | rest])
+        sentences(after_it, optional(optional, ctx))
+    end
+  end
+
   # Duress: "You choose a noncreature, nonland card from it. That player discards that card."
   # Salt Vampire: "You may choose a nonland card from it. If you do, that player exiles that
   # card, then draws a card." Biting-Palm Ninja: "... Exile that card." The card chosen from the hand just revealed or looked at, and
@@ -4739,8 +4758,7 @@ defmodule Doppelgang.Oracle do
              follow
            ),
          true <- may == "" == not String.starts_with?(follow, "if you do, ") do
-      known_kinds = %{"noncreature, nonland" => :noncreature_nonland, "nonland" => :nonland}
-      kind = known(known_kinds, kinds, "card kind")
+      kind = hand_kind(kinds)
 
       kind =
         case limit do
@@ -5019,6 +5037,10 @@ defmodule Doppelgang.Oracle do
       nil -> throw({:unsupported, look})
     end
   end
+
+  # (Another player's top card is only seen.)
+  defp sentences(["look at the top card of target " <> _ | _] = all, ctx),
+    do: sentences_plain(all, ctx)
 
   defp sentences(["look at the top " <> _ = look | rest], ctx) when rest != [] do
     {look, rest} =
@@ -5554,6 +5576,11 @@ defmodule Doppelgang.Oracle do
     do: {:counter_unless_pays, cost, i, to}
 
   defp countered_into(_effect, _to), do: nil
+
+  defp hand_kind(kinds) do
+    known_kinds = %{"noncreature, nonland" => :noncreature_nonland, "nonland" => :nonland}
+    known(known_kinds, kinds, "card kind")
+  end
 
   defp unless_entered(sentence, rest, ctx) do
     case Regex.run(~r/^(.+) unless ~ entered this turn$/, sentence) do
@@ -6720,7 +6747,10 @@ defmodule Doppelgang.Oracle do
       match =
           (ctx.it in [:source_card, :subject_card] or not String.starts_with?(text, "return ")) &&
             (Regex.run(~r/^at the beginning of (?:the|your) next (upkeep|end step), (.+)$/, text) ||
-               Regex.run(~r/^(.+) at the beginning of (?:the|your) next (upkeep|end step)$/, text)) ->
+               Regex.run(
+                 ~r/^(.+) at the beginning of (?:the|your) next (?:turn's )?(upkeep|end step)$/,
+                 text
+               )) ->
         {then, step} =
           case match do
             [_, step, then] when step in ["upkeep", "end step"] -> {then, step}
@@ -6733,7 +6763,11 @@ defmodule Doppelgang.Oracle do
           until: :triggered
         }
 
-        if ctx.it not in [nil, :source_card, :subject_card] and not String.contains?(then, "~") do
+        # "Draw a card at the beginning of ...": about nothing before it.
+        about_it? = then =~ ~r/\b(?:it|that|those|them)\b/
+
+        if about_it? and ctx.it not in [nil, :source_card, :subject_card] and
+             not String.contains?(then, "~") do
           inner = clause(then, %{ctx | effects: [], it: :source})
           if length(inner.targets) != length(ctx.targets), do: throw({:unsupported, text})
           trigger = Map.merge(trigger, %{targets: [], effects: inner.effects})
@@ -7009,6 +7043,32 @@ defmodule Doppelgang.Oracle do
       # who sees it, as when they reveal it.
       match = Regex.run(~r/^look at (target opponent|target player)'s hand$/, text) ->
         clause(Enum.at(match, 1) <> " reveals their hand", ctx)
+
+      # "Look at the top card of target player's library", "look at a card at random in target
+      # player's hand": one player's knowledge (`State.seen`).
+      match =
+          Regex.run(
+            ~r/^look at (the top card of target (?:player|opponent)'s library|a card at random in target (?:player|opponent)'s hand)$/,
+            text
+          ) ->
+        zone = if Enum.at(match, 1) =~ "library", do: :library, else: :hand
+        who = if text =~ "opponent", do: "target opponent", else: "target player"
+        {who, ctx} = player(who, ctx)
+        emit(ctx, {:look_at_card, zone, who})
+
+      # "Choose target opponent and up to one target creature they control": the player, and a
+      # creature of theirs (with two players, one an opponent controls).
+      text == "choose target opponent and up to one target creature they control" ->
+        {_, ctx} = player("target opponent", ctx)
+        {_, chosen} = object("up to one target creature an opponent controls", ctx)
+        %{chosen | player: ctx.player}
+
+      # "They reveal their hand", of the player just chosen.
+      text == "they reveal their hand" and ctx.player != nil ->
+        clause("that player reveals their hand", ctx)
+
+      text == "return the exiled card to its owner's hand" ->
+        emit(ctx, {:return_exiled, :hand})
 
       # "Put all cards exiled with this enchantment into their owners' hands."
       text == "put all cards exiled with ~ into their owners' hands" ->

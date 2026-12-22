@@ -62,6 +62,8 @@ defmodule Doppelgang.View do
       extra_turns: s.extra_turns,
       normal_turn: s.normal_turn,
       exiled_by: s.exiled_by,
+      # What effects showed this player alone of hidden zones.
+      seen: Map.get(s.seen, p, []),
       moment: s.moment,
       last_known: s.last_known,
       activated: s.activated,

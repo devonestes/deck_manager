@@ -477,16 +477,6 @@ Land
 As this land enters, you may pay 3 life. If you don't, it enters tapped.
 {T}: Add {U}.
 
-Concealing Curtains {B}
-Creature — Wall 0/4
-Defender
-{2}{B}: Transform this creature. Activate only as a sorcery.
-//
-Revealing Eye
-Creature — Eye Horror 3/4
-Menace
-When this creature transforms into Revealing Eye, target opponent reveals their hand. You may choose a nonland card from it. If you do, that player discards that card, then draws a card.
-
 Black Widow, Super Spy {1}{B}
 Legendary Creature — Human Spy Hero 2/1
 Menace
@@ -506,11 +496,6 @@ Creature — Dauthi Rogue 3/2
 Shadow (This creature can block or be blocked by only creatures with shadow.)
 If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it.
 {T}, Sacrifice this creature: Choose an exiled card an opponent owns with a void counter on it. You may play it this turn without paying its mana cost.
-
-Deep-Cavern Bat {1}{B}
-Creature — Bat 1/1
-Flying, lifelink
-When this creature enters, look at target opponent's hand. You may exile a nonland card from it until this creature leaves the battlefield.
 
 Emperor of Bones {1}{B}
 Creature — Skeleton Noble 2/2
@@ -1231,16 +1216,6 @@ Legendary Creature — Human Soldier 7/7
 When Torsten enters, reveal the top seven cards of your library. Put any number of creature and/or land cards from among them into your hand and the rest on the bottom of your library in a random order.
 When Torsten dies, create seven 1/1 white Soldier creature tokens.
 
-Tidehollow Sculler {W}{B}
-Artifact Creature — Zombie 2/2
-When this creature enters, target opponent reveals their hand and you choose a nonland card from it. Exile that card.
-When this creature leaves the battlefield, return the exiled card to its owner's hand.
-
-Cloak and Dagger, Entwined {1}{W}{B}
-Legendary Creature — Human Hero 2/2
-Deathtouch, lifelink
-When Cloak and Dagger enter, choose target opponent and up to one target creature they control. They reveal their hand. You may exile a nonland card from their hand or the chosen creature until Cloak and Dagger leave the battlefield.
-
 Expressive Iteration {U}{R}
 Sorcery
 Look at the top three cards of your library. Put one of them into your hand, put one of them on the bottom of your library, and exile one of them. You may play the exiled card this turn.
@@ -1440,10 +1415,6 @@ Artifact
 At the beginning of your upkeep, flip a coin. If you lose the flip, this artifact deals 3 damage to you.
 {T}: Add {C}{C}.
 
-Mishra's Bauble {0}
-Artifact
-{T}, Sacrifice this artifact: Look at the top card of target player's library. Draw a card at the beginning of the next turn's upkeep.
-
 Mox Diamond {0}
 Artifact
 If this artifact would enter, you may discard a land card instead. If you do, put this artifact onto the battlefield. If you don't, put it into its owner's graveyard.
@@ -1468,10 +1439,6 @@ Artifact
 Mox Sapphire {0}
 Artifact
 {T}: Add {U}.
-
-Urza's Bauble {0}
-Artifact
-{T}, Sacrifice this artifact: Look at a card at random in target player's hand. You draw a card at the beginning of the next turn's upkeep.
 
 Zuran Orb {0}
 Artifact

@@ -107,7 +107,7 @@ defmodule Doppelgang.Oracle.Trigger do
                  |> Enum.map(fn {text, condition} -> {Lexer.lex(text), condition} end)
 
   @object_verbs [:dies, :attacks, :blocks, :becomes_blocked, :becomes_tapped, :leaves] ++
-                  [:becomes_untapped, :becomes_unattached, :becomes_monstrous] ++
+                  [:becomes_untapped, :becomes_unattached, :becomes_monstrous, :transforms] ++
                   [:put_into_graveyard, :trains, :exiled]
 
   @doc "The trigger events `text` (or tokens) names, all of it, or :error."
@@ -445,6 +445,10 @@ defmodule Doppelgang.Oracle.Trigger do
 
   defp verb([{:word, "becomes"}, {:word, "level"}, {:number, n} | rest]) when is_integer(n),
     do: {:ok, {:becomes_level, n}, rest}
+
+  # 701.28: "transforms into ~", the face that says so.
+  defp verb([{:word, "transforms"}, {:word, "into"}, :self | rest]),
+    do: {:ok, :transforms, rest}
 
   # 111.1: "you create one or more creature tokens".
   defp verb([{:word, w} | rest]) when w in ["creates", "create"] do
