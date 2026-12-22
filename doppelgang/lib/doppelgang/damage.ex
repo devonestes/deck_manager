@@ -355,7 +355,16 @@ defmodule Doppelgang.Damage do
       n ->
         s
         |> State.update_permanent(target.id, fn o ->
-          %{o | counters: Map.update!(o.counters, kind, &(&1 - n))}
+          left = Map.fetch!(o.counters, kind) - n
+
+          %{
+            o
+            | counters:
+                if(left > 0,
+                  do: Map.put(o.counters, kind, left),
+                  else: Map.delete(o.counters, kind)
+                )
+          }
         end)
         |> State.event({:remove_counters, target.id, kind, n})
     end

@@ -148,6 +148,8 @@ defmodule Doppelgang.Decision do
     * `:pay_life_or_tap` ("as this land enters, you may pay 2 life. If you
       don't, it enters tapped", 614.12): `{:pay_life, n}` or `:decline`;
       context `%{permanent: id}`
+    * `:reveal_miracle` (702.94a, a card with miracle just drawn, the turn's first): `:reveal`,
+      which lets them cast it for its miracle cost, or `:decline`; context `%{card: id}`
     * `:separate_piles` ("separate them into a face-down pile and a face-up pile"): `{:pile,
       card_ids}`, the cards of the face-up pile; context `%{cards: cards}`. Then `:choose_pile`,
       for an opponent: `:face_up` or `:face_down`, the pile that goes to the hand (the other to

@@ -78,6 +78,9 @@ defmodule Doppelgang.State do
 
   `spending_on` is the spell whose cost is being worked out or paid, if any: mana that may
   be spent only on certain spells (`Doppelgang.Mana`) is only offered for one that fits.
+  `hiding` is who may look at what the spell or ability resolving exiles face down (406.3): a
+  list of players, or `:owner`; nil when it exiles face up (`face_down/3`).
+  `miracle` is `{player, card_id}`, a card with miracle just drawn that its player may reveal.
   `events` is newest first; `Doppelgang.events/1` gives them in order.
   `event_count` counts them, and `trigger_mark` is how many had been
   checked for triggered abilities; `triggered` holds the abilities that
@@ -126,6 +129,8 @@ defmodule Doppelgang.State do
             extra_combats: 0,
             resume: nil,
             spending_on: nil,
+            hiding: nil,
+            miracle: nil,
             loop_resolutions: 0,
             loop_log: nil,
             loop_offer: nil
@@ -197,8 +202,51 @@ defmodule Doppelgang.State do
     Enum.at(order, rem(i + 1, length(order)))
   end
 
+  def event(%__MODULE__{hiding: seers} = s, {:exiled_card, owner, id} = event) when seers != nil,
+    do:
+      face_down(
+        %{s | events: [event | s.events], event_count: s.event_count + 1},
+        id,
+        if(seers == :owner, do: [owner], else: seers)
+      )
+
   def event(%__MODULE__{} = s, event),
     do: end_exiles(%{s | events: [event | s.events], event_count: s.event_count + 1}, event)
+
+  @unseen "a face-down card"
+
+  @doc """
+  406.3: the card `id`, just exiled, is face down: only `seers` know what it is
+  (`Doppelgang.View`), and the log of its exile doesn't say.
+  """
+  def face_down(s, id, seers) do
+    name = Enum.find_value(s.order, &exiled_name(s, &1, id))
+
+    # What told of it: the last few events.
+    {told, earlier} = Enum.split(s.events, 4)
+
+    told =
+      for event <- told do
+        if Enum.member?(
+             [:to_exile, :exile_top, :search_to_exile, :exile_from_hand],
+             elem(event, 0)
+           ),
+           do: put_unseen(event, name),
+           else: event
+      end
+
+    update_card(%{s | events: told ++ earlier}, id, &%{&1 | seers: seers})
+  end
+
+  defp exiled_name(s, p, id),
+    do: with(%{card: card} <- Enum.find(player(s, p).exile, &(&1.id == id)), do: card.name)
+
+  defp put_unseen(event, name),
+    do:
+      event
+      |> Tuple.to_list()
+      |> Enum.map(&if(&1 == name, do: @unseen, else: &1))
+      |> List.to_tuple()
 
   # 610.3: "exile ... until an opponent becomes the monarch": as that happens, what was
   # exiled comes back at once.
@@ -531,6 +579,7 @@ defmodule Doppelgang.State do
         return_at: nil,
         division: nil,
         may_cast: nil,
+        seers: nil,
         cast_by: nil,
         pay: :mana_cost,
         then_exile: false,
@@ -607,10 +656,15 @@ defmodule Doppelgang.State do
     aura? = unattached_aura?(s, owner, from, id, opts)
 
     # 303.4g: an Aura that nothing here could be enchanted by stays where it is.
-    if aura? and enchantable(s, card_in(s, owner, from, id), p) == [],
-      do: {nil, s},
-      else: do_put_onto_battlefield(s, owner, from, id, p, aura?, opts)
+    # 400.4a: and so does an instant or sorcery card (a double-faced one enters front face up).
+    if (aura? and enchantable(s, card_in(s, owner, from, id), p) == []) or
+         not Card.permanent?(opts[:face] || whole_card_in(s, owner, from, id)),
+       do: {nil, s},
+       else: do_put_onto_battlefield(s, owner, from, id, p, aura?, opts)
   end
+
+  defp whole_card_in(s, owner, zone, id),
+    do: s |> card_in(owner, zone, id) |> Copy.original() |> Card.whole()
 
   defp card_in(s, owner, zone, id),
     do: Enum.find(Map.fetch!(player(s, owner), zone), &(&1.id == id)).card
@@ -848,6 +902,14 @@ defmodule Doppelgang.State do
     {object, put_battlefield(s, rest)}
   end
 
+  # A card its owner knew leaves the top of the library: they know one fewer there.
+  defp take(s, p, :library, id) do
+    %{library: library, known_top: known} = player(s, p)
+    {object, rest} = pop(library, id)
+    known = if id in for(o <- Enum.take(library, known), do: o.id), do: known - 1, else: known
+    {object, update_player(s, p, &%{&1 | library: rest, known_top: known})}
+  end
+
   defp take(s, p, zone, id) do
     {object, rest} = s |> player(p) |> Map.fetch!(zone) |> pop(id)
     {object, update_player(s, p, &Map.put(&1, zone, rest))}
@@ -903,14 +965,15 @@ defmodule Doppelgang.State do
 
         s =
           s
-          |> update_player(p, &%{&1 | known_top: max(&1.known_top - 1, 0)})
           |> event({:draw, p})
 
         # 702.94a: a card with miracle may be revealed if it's the first its player has drawn
-        # this turn, which triggers "you may cast it for its miracle cost".
-        if drawn.card.miracle != nil and Enum.count(this_turn(s), &(&1 == {:draw, p})) == 1,
-          do: event(s, {:miracle, p, drawn.card.name, drawn.id}),
-          else: s
+        # this turn (chosen at the next moment the game stops, `Doppelgang.Turn.give_priority/2`),
+        # which triggers "you may cast it for its miracle cost".
+        if s.turn > 0 and drawn.card.miracle != nil and
+             Enum.count(this_turn(s), &(&1 == {:draw, p})) == 1,
+           do: %{s | miracle: {p, drawn.id}},
+           else: s
     end
   end
 
@@ -943,7 +1006,6 @@ defmodule Doppelgang.State do
         {moved, s} = move(s, p, :library, top.id, :graveyard)
 
         s
-        |> update_player(p, &%{&1 | known_top: max(&1.known_top - 1, 0)})
         |> event({:mill, p, moved.card.name})
       end)
 
@@ -1127,8 +1189,15 @@ defmodule Doppelgang.State do
   trigger its chapters (`{:lore, id, from, to}`).
   """
   def add_counters(s, id, kind, n, by) do
+    case counters_put(s, permanent(s, id), kind, n, false, by) do
+      n when n > 0 -> do_add_counters(s, id, kind, n, by)
+      # 122.6: putting no counters on it is nothing that happens.
+      _ -> s
+    end
+  end
+
+  defp do_add_counters(s, id, kind, n, by) do
     now = timestamp(s)
-    n = counters_put(s, permanent(s, id), kind, n, false, by)
     from = Map.get(permanent(s, id).counters, kind, 0)
 
     s =
@@ -1142,7 +1211,7 @@ defmodule Doppelgang.State do
       end)
       |> event({:counters, id, kind, n, by})
 
-    if kind == :lore and n > 0, do: event(s, {:lore, id, from, from + n}), else: s
+    if kind == :lore, do: event(s, {:lore, id, from, from + n}), else: s
   end
 
   # "Enters with X +1/+1 counters": X as it was cast, or the mana spent to cast it (601.2h),
@@ -1331,7 +1400,15 @@ defmodule Doppelgang.State do
     method = if what == :play, do: :may_play, else: :may_cast
 
     update_card(s, id, fn o ->
-      %{o | may_cast: {method, until}, cast_by: if(p != o.owner, do: p), pay: pay, one_of: one_of}
+      %{
+        o
+        | may_cast: {method, until},
+          cast_by: if(p != o.owner, do: p),
+          pay: pay,
+          one_of: one_of,
+          # 406.3b: who may play it may look at it.
+          seers: o.seers && Enum.uniq([p | o.seers])
+      }
     end)
   end
 

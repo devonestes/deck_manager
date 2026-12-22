@@ -1150,8 +1150,8 @@ defmodule Doppelgang.Oracle do
       # in a random order" (what's exiled is linked to it, 607.2a).
       match = Regex.run(~r/^Hideaway (\d+)$/, line) ->
         n = String.to_integer(Enum.at(match, 1))
-        dig = {:dig, n, nil, {1, 1}, :exile, :bottom_random, :you}
-        {add(card, :triggers, [trigger(on("~ enters"), [], [dig])]), spell_text, tokens}
+        dig = [{:exiling_face_down, :you}, {:dig, n, nil, {1, 1}, :exile, :bottom_random, :you}]
+        {add(card, :triggers, [trigger(on("~ enters"), [], dig)]), spell_text, tokens}
 
       # 702.62a: suspend N—[cost].
       match = Regex.run(~r/^Suspend (\d+)—((?:\{[^}]+\})+)$/, line) ->
@@ -3432,7 +3432,7 @@ defmodule Doppelgang.Oracle do
        ["put the rest into your graveyard" | rest]} ->
         {{0, 1}, :library, nil, :graveyard, rest}
 
-      # 406.3: exiled face down. (Nothing hides an exiled card in the engine.)
+      # 406.3: exiled face down (the only cards looked at and exiled that way here).
       {"exile one of them face down, then put the rest into their graveyard", rest} ->
         {{1, 1}, :exile, nil, :graveyard, rest}
 
@@ -5801,11 +5801,13 @@ defmodule Doppelgang.Oracle do
              put == "you may put that card on the bottom of that player's library" ->
         sentences(rest, emit(ctx, {:dig, 1, nil, {0, 1}, :library_bottom, :library, who}))
 
-      # "... and exile them face down" (nothing hides an exiled card in the engine, 406.3).
+      # "... and exile them face down" (406.3), having looked at them.
       _ when put == "exile them face down" ->
+        ctx = emit(ctx, {:exiling_face_down, :you})
         sentences(rest, emit(ctx, {:exile_top, n, who}))
 
       {take, into, filter, to, rest} when n > 1 ->
+        ctx = if into == :exile, do: emit(ctx, {:exiling_face_down, :you}), else: ctx
         sentences(rest, emit(ctx, {:dig, n, filter, take, into, to, who}))
 
       _ when who == :you ->
@@ -7398,6 +7400,9 @@ defmodule Doppelgang.Oracle do
     # "Exile them", face up.
     put = if put =~ ~r/^#{them}$/, do: put <> " into exile", else: put
 
+    # 406.3: only the player who searched for it knows what it is.
+    ctx = if put =~ ~r/^#{them} face down$/, do: emit(ctx, {:exiling_face_down, :you}), else: ctx
+
     case {Regex.run(~r/^#{them} (.+)$/, put), Regex.run(~r/^one (.+) and the other (.+)$/, put)} do
       # "Any number of colorless nonland cards": found one after another until the player
       # stops, then the library is shuffled.
@@ -8228,8 +8233,7 @@ defmodule Doppelgang.Oracle do
         emit(ctx, {:zones_to_library, zones, who})
 
       # "Exile all cards from target player's library", "each player exiles all cards from
-      # their hand face down" (nothing hides an exiled card in the engine, 406.3): linked to
-      # what exiled them (607.2a).
+      # their hand face down" (406.3; each knows their own): linked to what exiled them (607.2a).
       match =
           Regex.run(
             ~r/^exile all cards from (your|target player's|target opponent's) (hand|library)$/,
@@ -8244,7 +8248,7 @@ defmodule Doppelgang.Oracle do
 
       match = Regex.run(~r/^(.+?) exiles? all cards from (?:their|your) hand face down$/, text) ->
         {who, ctx} = each_player(Enum.at(match, 1), ctx, text)
-        emit(ctx, {:exile_zone, :hand, who})
+        ctx |> emit({:exiling_face_down, :owner}) |> emit({:exile_zone, :hand, who})
 
       # The cards exiled by the ability that made this one, to their owners' hands.
       text == "returns to their hand each card they exiled this way" ->
@@ -8552,9 +8556,12 @@ defmodule Doppelgang.Oracle do
           end
 
         # Face down, "the cards exiled with ~" are the ones to put into hands later (607.2a).
-        # (The engine hides no exiled card, 406.3.)
+        # 406.3: nobody may look at them, unless something says so ("you may look at and play").
         if face_down == [" face down"],
-          do: emit(ctx, {:exile_top, n, who, :linked}),
+          do:
+            ctx
+            |> emit({:exiling_face_down, :nobody})
+            |> emit({:exile_top, n, who, :linked}),
           else: emit(ctx, {:exile_top, n, who})
 
       # The card discarded or put into a graveyard, exiled from there.

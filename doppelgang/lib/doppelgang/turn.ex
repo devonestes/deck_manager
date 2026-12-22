@@ -352,6 +352,9 @@ defmodule Doppelgang.Turn do
     shock = Enum.find(s.battlefield, &(&1.pay_life_or_tap != nil))
 
     cond do
+      s.miracle ->
+        reveal_miracle(s, p)
+
       unpaid && not Doppelgang.Casting.can_pay?(s, unpaid.controller, [unpaid.enters_for], nil) ->
         s |> State.not_entered(unpaid.id) |> give_priority(p)
 
@@ -386,6 +389,16 @@ defmodule Doppelgang.Turn do
       true ->
         %{s | pending: {:pay_life_or_tap, shock.controller, shock.id, p}, priority: nil}
     end
+  end
+
+  # 702.94a: "You may reveal this card from your hand as you draw it if it's the first card
+  # you've drawn this turn": if it's still there.
+  defp reveal_miracle(%{miracle: {owner, id}} = s, p) do
+    s = %{s | miracle: nil}
+
+    if Enum.any?(State.hand(s, owner), &(&1.id == id)),
+      do: %{s | pending: {:reveal_miracle, owner, id, p}, priority: nil},
+      else: give_priority(s, p)
   end
 
   defp after_choices(s, p) do
@@ -707,17 +720,29 @@ defmodule Doppelgang.Turn do
 
     cond do
       losers == [] ->
-        s
+        checked(s)
 
       # 104.2a: a player who can't win doesn't, so the game goes on until the effect ends.
       winner != nil and State.cant_win?(s, winner) ->
-        s
+        checked(s)
 
       true ->
         s = Enum.reduce(losers, s, fn {p, reason}, s -> State.event(s, {:loses, p, reason}) end)
         result = %{winner: winner, losers: Map.new(losers), turn: s.turn}
         %{s | priority: nil, result: result}
     end
+  end
+
+  # 704.5b, 104.3e: drawing from an empty library, or an effect saying they lose, counts at this
+  # check only: a player it didn't make lose (they can't) doesn't lose for it later.
+  defp checked(s) do
+    Enum.reduce(s.order, s, fn p, s ->
+      player = State.player(s, p)
+
+      if player.drew_from_empty or player.lost,
+        do: State.update_player(s, p, &%{&1 | drew_from_empty: false, lost: false}),
+        else: s
+    end)
   end
 
   defp loss(%{life: life}) when life <= 0, do: :life

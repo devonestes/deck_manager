@@ -173,6 +173,15 @@ defmodule Doppelgang.Rules do
       context: %{permanent: id}
     }
 
+  # 702.94a.
+  def decision(%State{pending: {:reveal_miracle, p, id, _}}),
+    do: %Decision{
+      player: p,
+      kind: :reveal_miracle,
+      options: [:reveal, :decline],
+      context: %{card: id}
+    }
+
   # "You may discard a land card instead": which, or not at all.
   def decision(%State{pending: {:enters_for, p, id, _}} = s) do
     ids = Casting.cost_candidates(s, p, State.permanent(s, id).enters_for, nil)
@@ -521,6 +530,13 @@ defmodule Doppelgang.Rules do
     |> Turn.give_priority(next)
   end
 
+  def apply(%State{pending: {:reveal_miracle, p, id, next}} = s, choice) do
+    s = %{s | pending: nil}
+    card = Enum.find(State.hand(s, p), &(&1.id == id)).card
+    s = if choice == :reveal, do: State.event(s, {:miracle, p, card.name, id}), else: s
+    Turn.give_priority(s, next)
+  end
+
   def apply(%State{pending: {:enters_for, p, id, next}} = s, action) do
     s = %{s | pending: nil}
 
@@ -589,11 +605,6 @@ defmodule Doppelgang.Rules do
         play_library_land: :library
       }[kind] || :graveyard
 
-    s =
-      if from == :library,
-        do: State.update_player(s, p, &%{&1 | known_top: max(&1.known_top - 1, 0)}),
-        else: s
-
     # 712.2: a modal double-faced card's land face up.
     {owner, _} = State.locate(s, id)
     played = Enum.find(Map.fetch!(State.player(s, owner), from), &(&1.id == id)).card
@@ -635,8 +646,10 @@ defmodule Doppelgang.Rules do
     |> Turn.give_priority(p)
   end
 
-  # 605.3: mana abilities resolve immediately. While casting a spell, they're how the cost
-  # gets paid (601.2g).
+  # 605.3b, 117.3c: a mana ability resolves at once, and its player receives priority again:
+  # state-based actions are checked (its cost or its damage may have been the last of their
+  # life) and abilities that triggered go on the stack (117.5). While casting a spell, mana
+  # abilities are how the cost gets paid (601.2g).
   def apply(%State{priority: p} = s, {:activate, id, index, chosen}),
     do: s |> Mana.activate(p, id, index, chosen) |> after_mana(p)
 

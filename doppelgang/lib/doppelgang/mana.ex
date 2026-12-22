@@ -664,7 +664,6 @@ defmodule Doppelgang.Mana do
     {moved, s} = State.move(s, p, :library, top.id, :graveyard)
 
     s
-    |> State.update_player(p, &%{&1 | known_top: max(&1.known_top - 1, 0)})
     |> State.event({:mill, p, moved.card.name})
   end
 
