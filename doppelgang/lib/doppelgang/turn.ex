@@ -407,7 +407,7 @@ defmodule Doppelgang.Turn do
 
   # 704.3: state-based actions happen all at once, and are checked again until none apply.
   defp check_state_based_actions(s) do
-    s = %{s | moment: s.moment + 1}
+    s = no_creatures_in_combat(%{s | moment: s.moment + 1})
 
     with {[], s} <- destroy_creatures(s),
          {[], s} <- zero_loyalty(s),
@@ -419,6 +419,18 @@ defmodule Doppelgang.Turn do
       # 603.2: what these actions did triggers abilities from the game as it is now.
       {_changed, s} -> s |> Triggers.detect() |> check_state_based_actions()
     end
+  end
+
+  # 506.4: an attacking or blocking creature that stops being a creature is removed from combat.
+  defp no_creatures_in_combat(%{attackers: []} = s), do: s
+
+  defp no_creatures_in_combat(s) do
+    for id <- s.attackers ++ Enum.map(s.blocks, &elem(&1, 0)),
+        is_integer(id),
+        o = State.permanent(s, id),
+        not Characteristics.creature?(s, o),
+        reduce: s,
+        do: (s -> State.remove_from_combat(s, id))
   end
 
   # 704.5j: a player who controls two or more legendary permanents with the same name

@@ -895,9 +895,8 @@ defmodule Doppelgang.Characteristics do
     statics =
       for {a, static} <- statics,
           changes_types_of?(a, static.affects, o),
-          condition = Map.get(static, :condition),
-          condition != :creature,
-          Condition.holds?(game, condition, a.controller, o),
+          Map.get(static, :condition) != :creature,
+          Condition.holds?(game, Map.get(static, :condition), a.controller, o),
           do: Map.put(static, :timestamp, a.id)
 
     case statics do
