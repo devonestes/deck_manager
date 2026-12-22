@@ -61,6 +61,9 @@ defmodule Doppelgang.Triggers do
     Turn
   }
 
+  # The events of a permanent entering.
+  @entering [:enters, :play_land, :create_token, :put_onto_battlefield]
+
   @doc """
   Abilities that have triggered and wait to go on the stack, in the order
   they go on it (603.3b), and the state with none waiting.
@@ -87,12 +90,18 @@ defmodule Doppelgang.Triggers do
     # Each new event with the events up to it, newest first (`nth/2`).
     count = length(new)
 
+    entering =
+      for {{kind, _p, _name, id}, i} <- Enum.with_index(new),
+          kind in @entering,
+          into: %{},
+          do: {id, i}
+
     triggered =
       new
       |> Enum.with_index()
       |> Enum.flat_map(fn {event, i} ->
         past = Enum.drop(s.events, count - 1 - i)
-        triggered(s, event) ++ generic(s, event, listeners, past)
+        triggered(s, event) ++ generic(s, event, there(s, listeners, entering, event, i), past)
       end)
       |> merge_once()
       |> Kernel.++(states(s))
@@ -110,6 +119,42 @@ defmodule Doppelgang.Triggers do
     s = drop_fired(s, triggered)
     triggered = Enum.map(triggered, &Map.delete(&1, :delayed_group))
     if triggered == [], do: s, else: %{s | triggered: s.triggered ++ triggered}
+  end
+
+  # 603.2, 603.10a: only what was there as it happened (the `i`th of the new events) sees it: not
+  # what entered later, as part of the same resolution. What enters at one moment sees all of it
+  # enter (603.6a), but not what leaves at that moment, exiled to return as itself.
+  defp there(_s, listeners, entering, _event, _i) when entering == %{}, do: listeners
+
+  defp there(s, listeners, _entering, {kind, _p, _name, id}, _i) when kind in @entering do
+    case State.permanent(s, id) do
+      %{entered_moment: moment} when moment != nil ->
+        Enum.reject(listeners, &(&1.entered != nil and &1.entered > moment))
+
+      _ ->
+        listeners
+    end
+  end
+
+  defp there(s, listeners, entering, event, i) do
+    left =
+      case event do
+        {kind, _p, _name, id} when kind in [:dies, :sacrifice] -> moment_left(s, id)
+        {:leaves, _p, _name, id, _to} -> moment_left(s, id)
+        _ -> nil
+      end
+
+    Enum.reject(listeners, fn l ->
+      Map.get(entering, l.id, -1) > i or
+        (left != nil and is_map_key(entering, l.id) and l.entered == left)
+    end)
+  end
+
+  defp moment_left(s, id) do
+    case s.last_known do
+      %{^id => %{moment: moment}} -> moment
+      _ -> nil
+    end
   end
 
   # 603.8: state triggers ("when ~ has no ice counters on it"), which trigger as soon as the game
@@ -179,7 +224,7 @@ defmodule Doppelgang.Triggers do
   end
 
   defp triggered(s, {kind, _p, _name, id})
-       when kind in [:enters, :play_land, :create_token, :put_onto_battlefield],
+       when kind in @entering,
        do: evoke(s, id) ++ chapters_entering(s, id)
 
   # 714.2b: a chapter ability triggers as lore counters are put on a Saga, its count rising
@@ -488,6 +533,7 @@ defmodule Doppelgang.Triggers do
       triggers: triggers,
       attached_to: Map.get(o, :attached_to),
       chosen_type: Map.get(o, :chosen_type),
+      entered: Map.get(o, :entered_moment),
       only_self: only_self
     }
   end
@@ -849,7 +895,7 @@ defmodule Doppelgang.Triggers do
   # left the battlefield, 603.10a) or the player it happened to, details (`info`), and the
   # abilities that see it from off the battlefield (`extra`).
   defp occurrences(s, {kind, p, name, id})
-       when kind in [:enters, :play_land, :create_token, :put_onto_battlefield] do
+       when kind in @entering do
     case State.permanent(s, id) do
       # "When this land enters untapped": triggers are collected before anyone could tap it.
       # 122.6, 122.6a: counters it enters with are put on it, by its controller.
@@ -1466,7 +1512,7 @@ defmodule Doppelgang.Triggers do
   end
 
   defp entering?({kind, _p, _name, id}, id)
-       when kind in [:enters, :play_land, :create_token, :put_onto_battlefield],
+       when kind in @entering,
        do: true
 
   defp entering?(_event, _id), do: false
