@@ -84,7 +84,8 @@ defmodule Doppelgang.CombatCostsTest do
 
     test "with two coloured symbols it can pay, the player picks one" do
       {s, first, _} = start()
-      s = lands(s, first, "Forest", 1)
+      # A land for whichever of the two is left.
+      s = s |> lands(first, "Forest", 1) |> lands(first, "Plains", 1)
       {swarm, s} = give(s, first, "Sprout Swarm")
       {bears, s} = put(s, first, "Grizzly Bears")
       s = State.add_effect(s, bears, %{colours: [:G, :W]})

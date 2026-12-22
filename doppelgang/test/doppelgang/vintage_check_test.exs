@@ -73,6 +73,19 @@ defmodule Doppelgang.VintageCheckTest do
     refute {:activate, ballista, 0} in options(s)
   end
 
+  test "waterbend: an artifact whose mana is needed isn't tapped for {1} instead", ctx do
+    %{s: s, a: a} = ctx
+    {iceberg, s} = put(s, a, "Aang's Iceberg")
+    {crypt, s} = put(s, a, "Mana Crypt")
+    {bears, s} = put(s, a, "Grizzly Bears")
+    s = act!(s, {:activate, iceberg, 0})
+    assert Enum.sort(options(s)) == [{:convoke, bears}, {:activate, crypt, 0}]
+    s = act!(s, {:convoke, bears})
+    assert options(s) == [{:activate, crypt, 0}]
+    s = s |> pay() |> settle()
+    refute on_battlefield?(s, iceberg)
+  end
+
   test "what a permission has a spell gain is the spell's, though abilities trigger on it at once",
        ctx do
     %{s: s, a: a} = ctx
