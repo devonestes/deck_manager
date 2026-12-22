@@ -953,9 +953,10 @@ defmodule Doppelgang.Triggers do
           o != nil,
           do: occurrence([:blocked_by], o, %{blocker: blocker})
 
-    # 509.1: each attacker nobody blocked, "that player" being the one attacking.
+    # 509.1: each attacker of the player nobody blocked, "that player" being the one attacking.
     unblocked =
       for id <- s.attackers -- blocked,
+          not is_map_key(s.attack_targets, id),
           o = State.permanent(s, id),
           o != nil,
           do: occurrence([:unblocked], o, %{player: o.controller})

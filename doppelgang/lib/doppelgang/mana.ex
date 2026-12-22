@@ -865,7 +865,9 @@ defmodule Doppelgang.Mana do
   make one mana of any one of those colours. A dual land has two mana
   abilities (305.6) but tapping for one uses up the other, so it's one
   unit. A source with one ability that makes more than one mana, such as a
-  bounceland's {W}{U}, is a unit for each mana, all with its id.
+  bounceland's {W}{U}, is a unit for each mana, all with its id. A choice of more than one
+  mana ("three mana of any one color") is `{permanent_id, [], {:one_of, alternatives}}`, each
+  the colours of every mana it makes.
   """
   def units(%State{} = s, p), do: memo(:units, s, p, fn -> compute_units(s, p) end)
 
@@ -978,8 +980,8 @@ defmodule Doppelgang.Mana do
 
   defp mana_of(cost), do: Enum.find_value(cost, fn c -> match?({:mana, _}, c) && elem(c, 1) end)
 
-  # The colours each mana a filter makes may be.
-  defp made(abilities), do: for({_, colours} <- plain_units(nil, abilities), do: colours)
+  # The units of the mana a filter makes.
+  defp made(abilities), do: plain_units(nil, abilities)
 
   defp plain_units(_id, []), do: []
 
@@ -987,7 +989,8 @@ defmodule Doppelgang.Mana do
     do: for({colour, n} <- add, _ <- 1..n, do: {id, colours_of(colour)})
 
   # A choice of abilities (a dual land): what they all add, then one unit of any of the
-  # colours of the rest.
+  # colours of the rest; or if one of them adds more than one mana besides ("three mana of any
+  # one color"), a unit that is the mana of one of them.
   defp plain_units(id, abilities) do
     adds = Enum.map(abilities, & &1.add)
 
@@ -996,16 +999,78 @@ defmodule Doppelgang.Mana do
         for {c, n} <- acc, m = min(n, Map.get(add, c, 0)), m > 0, into: %{}, do: {c, m}
       end)
 
+    # For each ability, the colours each mana it adds besides may be.
     rest =
-      for add <- adds, do: Map.keys(Map.filter(add, fn {c, n} -> n > Map.get(common, c, 0) end))
+      for add <- adds do
+        for {c, n} <- add, _ <- 1..(n - Map.get(common, c, 0))//1, do: colours_of(c)
+      end
 
     common_units = plain_units(id, [%{add: common}])
 
-    if Enum.all?(rest, &(&1 != [])),
-      do:
-        common_units ++
-          [{id, rest |> List.flatten() |> Enum.flat_map(&colours_of/1) |> Enum.uniq()}],
-      else: common_units
+    cond do
+      Enum.any?(rest, &match?([_, _ | _], &1)) ->
+        common_units ++ [{id, [], {:one_of, rest}}]
+
+      Enum.all?(rest, &(&1 != [])) ->
+        common_units ++ [{id, rest |> Enum.concat() |> Enum.concat() |> Enum.uniq()}]
+
+      true ->
+        common_units
+    end
+  end
+
+  @doc "The most mana `p`'s sources could make, see `units/2`."
+  def most(%State{} = s, p) do
+    s
+    |> units(p)
+    |> Enum.map(fn unit ->
+      if choice?(unit),
+        do: unit |> elem(2) |> elem(1) |> Enum.map(&length/1) |> Enum.max(),
+        else: 1
+    end)
+    |> Enum.sum()
+  end
+
+  # Whether the test holds for the units with some choice made for each `{:one_of, ...}`: of
+  # alternatives that pay for the same symbols of the cost, the one with the most mana.
+  defp some_choice?(units, cost, fun) do
+    {choices, units} = Enum.split_with(units, &choice?/1)
+    some_choice?(choices, units, cost, fun)
+  end
+
+  defp choice?({_, _, {:one_of, _}}), do: true
+  defp choice?({_, _, {:one_of, _}, :only}), do: true
+  defp choice?(_unit), do: false
+
+  defp some_choice?([], units, _cost, fun), do: fun.(units)
+
+  defp some_choice?([choice | rest], units, cost, fun) do
+    {:one_of, alternatives} = elem(choice, 2)
+
+    symbols =
+      for c <- cost, not is_integer(c), do: if(is_tuple(c), do: Tuple.to_list(c), else: [c])
+
+    wanted = Enum.concat(symbols)
+
+    alternatives
+    |> Enum.sort_by(&length/1, :desc)
+    |> Enum.uniq_by(fn alternative ->
+      alternative
+      |> Enum.map(&Enum.filter(&1, fn c -> c in wanted end))
+      |> Enum.reject(&(&1 == []))
+      |> Enum.sort()
+    end)
+    |> Enum.any?(fn alternative ->
+      made =
+        for colours <- alternative,
+            do:
+              if(tuple_size(choice) == 4,
+                do: {elem(choice, 0), colours, :only},
+                else: {elem(choice, 0), colours}
+              )
+
+      some_choice?(rest, made ++ units, cost, fun)
+    end)
   end
 
   @doc """
@@ -1030,7 +1095,11 @@ defmodule Doppelgang.Mana do
         end
       end)
 
-    {filters, units} = Enum.split_with(either ++ units, &match?({_, _, {:filter, _, _}}, &1))
+    some_choice?(either ++ units, cost, &payable_with?(pool, &1, cost))
+  end
+
+  defp payable_with?(pool, units, cost) do
+    {filters, units} = Enum.split_with(units, &match?({_, _, {:filter, _, _}}, &1))
 
     if filters == [] do
       payable_hybrid?(pool, Enum.map(units, &{elem(&1, 0), elem(&1, 1)}), cost)
@@ -1053,13 +1122,14 @@ defmodule Doppelgang.Mana do
 
   # Each filter is either its plain unit or makes its mana, its own cost
   # added to what's to be paid.
-  defp payable_filtered?(pool, units, cost, []), do: payable_hybrid?(pool, units, cost)
+  defp payable_filtered?(pool, units, cost, []),
+    do: some_choice?(units, cost, &payable_hybrid?(pool, &1, cost))
 
   defp payable_filtered?(pool, units, cost, [{id, plain, {:filter, extra, out}} | rest]) do
     plain = if plain == [], do: [], else: [{id, plain}]
 
     payable_filtered?(pool, plain ++ units, cost, rest) or
-      payable_filtered?(pool, Enum.map(out, &{id, &1}) ++ units, cost ++ extra, rest)
+      payable_filtered?(pool, Enum.map(out, &put_elem(&1, 0, id)) ++ units, cost ++ extra, rest)
   end
 
   defp payable_hybrid?(pool, units, cost) do

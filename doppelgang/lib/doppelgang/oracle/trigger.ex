@@ -55,7 +55,7 @@ defmodule Doppelgang.Oracle.Trigger do
   happening is
   `{event, subject, opts}`:
 
-    * `event`: `:enters`, `:dies`, `:attacks`, `:unblocked` (an attacker no creature blocked),
+    * `event`: `:enters`, `:dies`, `:attacks`, `:unblocked` (an attacker of the player no creature blocked),
       `:trains`, `:blocks`, `:becomes_blocked`,
       `:blocked_by` (opts `blocker:`, its blocker's requirement), `:tempted`,
       `:becomes_tapped`, `:becomes_untapped`, `:becomes_unattached` (from a permanent, which

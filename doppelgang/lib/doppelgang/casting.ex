@@ -722,7 +722,7 @@ defmodule Doppelgang.Casting do
   """
   def x_values(s, p, card, id, mana, how \\ :all) do
     pool = s |> State.player(p) |> Map.fetch!(:mana) |> Map.values() |> Enum.sum()
-    most = min(pool + length(Mana.units(s, p)) + length(State.player(s, p).graveyard), 20)
+    most = min(pool + Mana.most(s, p) + length(State.player(s, p).graveyard), 20)
 
     most =
       cond do
@@ -734,7 +734,8 @@ defmodule Doppelgang.Casting do
     least = least_x(card, mana)
 
     possible? =
-      &(not prohibited?(s, p, card, &1) and payable_x?(s, p, card, &1) and
+      &(not prohibited?(s, p, card, &1) and permitted_x?(s, id, card, &1) and
+          payable_x?(s, p, card, &1) and
           affordable?(
             less_life(s, p, with_x_costs(card.additional_costs, &1)),
             p,
@@ -805,6 +806,14 @@ defmodule Doppelgang.Casting do
       {:life_x} -> [{:life, n}]
       cost -> [cost]
     end)
+  end
+
+  # "A spell with mana value 2 or less": counting X (202.3e).
+  defp permitted_x?(s, id, card, n) do
+    case Enum.find(s.stack, &(&1.id == id)) do
+      %{most_mana_value: most} when most != nil -> Card.mana_value(card, n) <= most
+      _ -> true
+    end
   end
 
   defp payable_x?(s, p, card, n) do
@@ -1772,7 +1781,7 @@ defmodule Doppelgang.Casting do
   # Whether `cost` can still be paid once `taken` are used up and `more` others of `others`
   # are too, the ones that make no mana first.
   defp payable_after?(s, p, cost, taken, others, more) do
-    makers = for {id, _} <- Mana.units(s, p), into: MapSet.new(), do: id
+    makers = for unit <- Mana.units(s, p), into: MapSet.new(), do: elem(unit, 0)
     rest = others |> Enum.sort_by(&MapSet.member?(makers, &1)) |> Enum.take(more)
     length(rest) == more and Mana.affordable?(s, p, cost, taken ++ rest)
   end
@@ -1939,12 +1948,15 @@ defmodule Doppelgang.Casting do
         |> start_cast(p, id, :permitted)
 
       {:permanent, used, key} ->
-        gains = Map.get(State.permanent(s, used).card.graveyard_casting, :gains)
+        permission = State.permanent(s, used).card.graveyard_casting
+        gains = Map.get(permission, :gains)
 
         s =
           s
           |> use_permission(used, key)
           |> start_cast(p, id, :permitted)
+
+        s = State.update_spell(s, hd(s.stack).id, &%{&1 | most_mana_value: permission.max})
 
         # What the spell gains, the permanent it becomes has (611.2c).
         if gains, do: gain(s, hd(s.stack).id, gains), else: s
