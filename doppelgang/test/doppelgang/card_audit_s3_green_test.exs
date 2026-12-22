@@ -9,7 +9,10 @@ defmodule Doppelgang.CardAuditS3GreenTest do
   defp permanent(id), do: {:target, {:permanent, id}}
   defp both_pass(s), do: s |> act!(:pass) |> act!(:pass)
   defp types(s, id), do: Characteristics.types(s, State.permanent(s, id))
-  defp bury(s, id), do: s |> State.leave_battlefield(State.permanent(s, id), :graveyard) |> elem(1)
+
+  defp bury(s, id),
+    do: s |> State.leave_battlefield(State.permanent(s, id), :graveyard) |> elem(1)
+
   defp graves(s, p, names), do: Enum.reduce(names, s, &(&2 |> in_graveyard(p, &1) |> elem(1)))
   defp put_counters(s, id, c), do: State.update_permanent(s, id, &%{&1 | counters: c})
   defp cast_there?(s, id), do: Enum.any?(options(s), &(&1 == {:cast, id}))
@@ -17,7 +20,10 @@ defmodule Doppelgang.CardAuditS3GreenTest do
   describe "Agonasaur Rex" do
     test "cycled: the trigger first, on a creature or a Vehicle, or no target; then the draw" do
       {s, first, second} = table()
-      {[bears, copter, ring], s} = put_all(s, first, ["Grizzly Bears", "Smuggler's Copter", "Sol Ring"])
+
+      {[bears, copter, ring], s} =
+        put_all(s, first, ["Grizzly Bears", "Smuggler's Copter", "Sol Ring"])
+
       {theirs, s} = put(s, second, "Grizzly Bears")
       s = lands(s, first, "Forest", 3)
       {rex, s} = give(s, first, "Agonasaur Rex")
@@ -89,7 +95,10 @@ defmodule Doppelgang.CardAuditS3GreenTest do
     test "costs {1} less for each permanent card in your graveyard, never less than {G}{G}" do
       {s, first, second} = table()
       s = lands(s, first, "Forest", 4)
-      s = graves(s, first, ["Forest", "Sol Ring", "Grizzly Bears", "Lightning Bolt", "Dack Fayden"])
+
+      s =
+        graves(s, first, ["Forest", "Sol Ring", "Grizzly Bears", "Lightning Bolt", "Dack Fayden"])
+
       s = graves(s, second, ["Forest", "Forest", "Forest"])
       {weapon, s} = give(s, first, "Diamond Weapon")
       refute cast_there?(s, weapon)
@@ -201,11 +210,19 @@ defmodule Doppelgang.CardAuditS3GreenTest do
       s = resolve(s)
       wolves = mine(s, first, "Wolf")
       assert length(wolves) == 2
+
       for w <- wolves do
         assert w.tapped and w.id in s.attackers and size(s, w.id) == {2, 2}
         assert Characteristics.colours(s, w) == [:G]
       end
-      s = finish_combat(s |> pass_until(&(&1.pending != nil or &1.step == :end_of_combat)) |> then(&if(&1.pending, do: act!(&1, :done), else: &1)))
+
+      s =
+        finish_combat(
+          s
+          |> pass_until(&(&1.pending != nil or &1.step == :end_of_combat))
+          |> then(&if(&1.pending, do: act!(&1, :done), else: &1))
+        )
+
       assert life(s, second) == 20 - 7
     end
   end
@@ -213,7 +230,10 @@ defmodule Doppelgang.CardAuditS3GreenTest do
   describe "Ornery Tumblewagg" do
     test "a counter at your combat; attacking while saddled it doubles a target's" do
       {s, first, second} = table()
-      {[wagg, bears, angel], s} = put_all(s, first, ["Ornery Tumblewagg", "Grizzly Bears", "Serra Angel"])
+
+      {[wagg, bears, angel], s} =
+        put_all(s, first, ["Ornery Tumblewagg", "Grizzly Bears", "Serra Angel"])
+
       {theirs, s} = put(s, second, "Grizzly Bears")
       s = to_main3(s)
       s = act!(s, {:activate, wagg, 0})
@@ -239,7 +259,11 @@ defmodule Doppelgang.CardAuditS3GreenTest do
     end
 
     defp tap_for(s, ids) do
-      s = Enum.reduce(ids, s, fn id, s -> act!(s, Enum.find(options(s), &(is_tuple(&1) and id in Tuple.to_list(&1)))) end)
+      s =
+        Enum.reduce(ids, s, fn id, s ->
+          act!(s, Enum.find(options(s), &(is_tuple(&1) and id in Tuple.to_list(&1))))
+        end)
+
       if s.pending && :done in options(s), do: act!(s, :done), else: s
     end
 
@@ -281,7 +305,10 @@ defmodule Doppelgang.CardAuditS3GreenTest do
   describe "Trickster's Elk" do
     test "bestowed: a green Elk 3/3 without abilities and without its other types; counters and pumps still count" do
       {s, first, second} = table()
-      {[golem, copter], s} = put_all(s, second, ["Iron Spider, Stark Upgrade", "Smuggler's Copter"])
+
+      {[golem, copter], s} =
+        put_all(s, second, ["Iron Spider, Stark Upgrade", "Smuggler's Copter"])
+
       s = put_counters(s, golem, %{p1p1: 2})
       {elk, s} = give(s, first, "Trickster's Elk")
       s = lands(s, first, "Forest", 2)
@@ -358,17 +385,35 @@ defmodule Doppelgang.CardAuditS3GreenTest do
       assert counters(s, pres, :p1p1) == 3
       {human, s} = give(s, first, "Honest Rutstein")
       s = s |> rich(first) |> cast(human) |> both_pass()
-      assert s.stack == [] 
+      assert s.stack == []
       {theirs, s} = give(s, second, "Grizzly Bears")
-      s = s |> lands(second, "Forest", 2) |> pass_until(at(2, :main1)) |> cast(theirs) |> both_pass()
+
+      s =
+        s
+        |> lands(second, "Forest", 2)
+        |> pass_until(at(2, :main1))
+        |> cast(theirs)
+        |> both_pass()
+
       assert s.stack == []
     end
 
     defp pay_x(s, n) do
       s = if :yes in options(s), do: act!(s, :yes), else: s
+
       case decision(s) do
-        %{kind: :pay} -> pay(s)
-        %{options: options} -> act!(s, Enum.find(options, &(&1 in [{:choose, n}, {:number, n}, {:x, n}, {:times, n}, {:pay, n}, n]))) |> pay()
+        %{kind: :pay} ->
+          pay(s)
+
+        %{options: options} ->
+          act!(
+            s,
+            Enum.find(
+              options,
+              &(&1 in [{:choose, n}, {:number, n}, {:x, n}, {:times, n}, {:pay, n}, n])
+            )
+          )
+          |> pay()
       end
     end
   end
@@ -380,9 +425,22 @@ defmodule Doppelgang.CardAuditS3GreenTest do
       {_, s} = put(s, second, "Serra Angel")
       s = rich(s, first)
       s = pass_until(s, &(&1.turn == 2 and &1.step == :main1 and &1.priority == first))
-      ids = for n <- ["Grizzly Bears", "Trickster's Elk", "Bloomvine Regent", "Honest Rutstein", "Serra Angel", "Rancor"], reduce: {[], s} do
-        {ids, s} -> {id, s} = give(s, first, n); {ids ++ [id], s}
-      end
+
+      ids =
+        for n <- [
+              "Grizzly Bears",
+              "Trickster's Elk",
+              "Bloomvine Regent",
+              "Honest Rutstein",
+              "Serra Angel",
+              "Rancor"
+            ],
+            reduce: {[], s} do
+          {ids, s} ->
+            {id, s} = give(s, first, n)
+            {ids ++ [id], s}
+        end
+
       {[bears, elk, regent, gold, white, aura], s} = ids
       for id <- [bears, elk, regent, gold], do: assert(cast_there?(s, id))
       for id <- [white, aura], do: refute(cast_there?(s, id))

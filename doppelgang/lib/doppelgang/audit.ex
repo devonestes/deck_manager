@@ -375,7 +375,7 @@ defmodule Doppelgang.Audit do
           o <-
             if(q == p,
               do: Enum.drop(player.library, top(s, p)),
-              else: player.library ++ player.hand
+              else: Enum.drop(player.library, revealed(s, q)) ++ player.hand
             ),
           into: MapSet.new(),
           do: o.id
@@ -412,6 +412,11 @@ defmodule Doppelgang.Audit do
 
     Enum.uniq(shown ++ down ++ named)
   end
+
+  # 401.5: "play with the top card of your library revealed" shows it to everyone.
+  defp revealed(s, p),
+    do:
+      if(Enum.any?(s.battlefield, &(&1.controller == p and &1.card.top_revealed)), do: 1, else: 0)
 
   defp top(s, p) do
     known = State.player(s, p).known_top
