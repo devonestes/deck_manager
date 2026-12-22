@@ -18,7 +18,9 @@ defmodule Doppelgang.CopyTest do
     end
   end
 
-  defp named(s, name), do: Enum.filter(s.battlefield, &(&1.card.name == name))
+  # (A token is known by its size and colour too where another token has its name.)
+  defp named(s, name),
+    do: Enum.filter(s.battlefield, &(&1.card.name =~ ~r/^#{name}( \d+\/\d+.*)?$/))
 
   describe "offspring (702.175a)" do
     test "paid, a 1/1 token copy enters, and is another creature entering" do

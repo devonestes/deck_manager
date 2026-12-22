@@ -5243,13 +5243,20 @@ defmodule Doppelgang.Resolution do
         [Map.put(trigger, :subject, spell.ability && Map.get(spell.ability, :subject))],
         p,
         (spell.ability && spell.ability.source) || spell.id,
-        spell.card.name
+        Card.reference(spell.card)
       )
 
   # About a card in exile ("at the beginning of the next end step, return that card").
   defp apply_effect(s, {:delayed, trigger, _}, spell, {:card, _owner, id}) do
     source = (spell.ability && spell.ability.source) || spell.id
-    delayed(s, [Map.put(trigger, :subject, id)], spell.controller, source, spell.card.name)
+
+    delayed(
+      s,
+      [Map.put(trigger, :subject, id)],
+      spell.controller,
+      source,
+      Card.reference(spell.card)
+    )
   end
 
   defp apply_effect(s, {:delayed, trigger, _}, spell, {:permanent, id}) do

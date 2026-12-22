@@ -532,6 +532,7 @@ defmodule Doppelgang.Entity.Encode do
     :untap,
     :bottom_order,
     :pile,
+    :give,
     :put,
     :put_back,
     :vote,

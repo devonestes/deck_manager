@@ -136,7 +136,7 @@ defmodule Doppelgang.VintageW3TypesTest do
       {_, s} = in_zone(s, first, :library, "Sol Ring")
       {_, s} = in_zone(s, first, :library, "Grist, the Hunger Tide")
       s = s |> main() |> activate(grist, 0) |> settle()
-      assert length(mine(s, first, "Insect")) == 2
+      assert Enum.count(s.battlefield, &(&1.token and :insect in &1.card.subtypes)) == 2
       assert State.permanent(s, grist).counters == %{loyalty: 5}
       assert Enum.sort(graveyard(s, first)) == ["Grist, the Hunger Tide", "Sol Ring"]
     end

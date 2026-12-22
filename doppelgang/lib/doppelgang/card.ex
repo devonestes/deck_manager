@@ -744,6 +744,10 @@ defmodule Doppelgang.Card do
   @doc "A name's card, or token if it's a token's (for objects known only by name)."
   def get_any(name), do: if(Map.has_key?(@tokens, name), do: token(name), else: get(name))
 
+  @doc "What `get_any/1` knows a card by: its name, or itself if it's no card or token (an emblem)."
+  def reference(%__MODULE__{name: name} = card),
+    do: if(Map.has_key?(@tokens, name) or Map.has_key?(@built, name), do: name, else: card)
+
   @doc "The target requirements of a spell, if it has any."
   # 303.4a: an Aura spell targets what it will enchant.
   def targets(%__MODULE__{enchant: enchant}) when enchant != nil, do: [enchant]
