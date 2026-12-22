@@ -56,14 +56,11 @@ defmodule Doppelgang.FdnBecomesTest do
   describe "tokens with a name" do
     @coil "Test Eater {1}\nSorcery\nCreate four 1/1 white Cat creature tokens named Test Eater's Coil."
 
-    test "are made as the tokens they describe" do
-      {s, first, _} = start()
-      s = lands(s, first, "Plains", 1)
-      {spell, s} = hand(s, first, card(@coil))
-      s = main(s)
-      s = cast(s, spell) |> resolve()
-      cats = for o <- s.battlefield, :cat in o.card.subtypes, do: o
-      assert length(cats) == 4
+    # (Played with Koma, World-Eater: a token is known by its name, of the cards there are.)
+    test "are the tokens they describe, by that name" do
+      {:ok, card, tokens} = Doppelgang.Oracle.parse(@coil)
+      assert card.spell.effects == [{:create_tokens, 4, "Test Eater's Coil"}]
+      assert %{"Test Eater's Coil" => %{subtypes: [:cat], power: 1, toughness: 1}} = tokens
     end
   end
 

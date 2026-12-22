@@ -414,6 +414,10 @@ defmodule Doppelgang.Characteristics do
   defp apply_subtypes(effects, subtypes) do
     Enum.reduce(effects, subtypes, fn e, subtypes ->
       case e do
+        # 205.1a: it keeps the subtypes of the card types it still has ("is a colorless land").
+        %{set_types: types, set_subtypes: []} ->
+          Enum.filter(subtypes, &(Words.subtype_of(&1) in types))
+
         %{set_subtypes: set} ->
           set
 
@@ -1057,12 +1061,31 @@ defmodule Doppelgang.Characteristics do
   defp creature_filter?(game, _a, :attacking, o), do: o.id in game.attackers
   defp creature_filter?(_game, _a, :token, o), do: o.token
   defp creature_filter?(_game, _a, {:type, type}, o), do: type in o.card.types
-  # "Creatures you control with flying": its printed keywords, as what statics grant would
-  # ask which creatures this one affects.
-  defp creature_filter?(_game, _a, {:with, keyword}, o), do: keyword in o.card.keywords
+  # "Creatures you control with flying": its keywords now, printed or gained (613.8). Static
+  # abilities that ask this themselves aren't asked, since that would ask this again.
+  defp creature_filter?(game, _a, {:with, keyword}, o),
+    do: has?(without_keyword_askers(game), o, keyword)
 
   defp creature_filter?(game, _a, {:subtypes, subtypes}, o),
     do: Enum.any?(subtypes, &(&1 in elem(layer4(type_changes(game), o), 1)))
+
+  defp without_keyword_askers(game) do
+    sources = static_sources(game)
+
+    statics =
+      remembered(:without_keyword_askers, sources, fn ->
+        for %{card: card} = a <- sources do
+          %{a | card: %{card | statics: Enum.reject(card.statics, &asks_keyword?/1)}}
+        end
+      end)
+
+    Map.put(game, :statics, statics)
+  end
+
+  defp asks_keyword?(%{affects: {_, filters}}) when is_list(filters),
+    do: List.keymember?(filters, :with, 0)
+
+  defp asks_keyword?(_), do: false
 
   defp filter?(_game, nil, _o), do: true
   defp filter?(_game, {:counter, :any}, o), do: map_size(o.counters) > 0
@@ -1113,7 +1136,7 @@ defmodule Doppelgang.Characteristics do
               free_casts graveyard_casting graveyard_escape graveyard_exiled graveyard_retrace
               lands_from_graveyard lands_from_library_top looks_at_top mana_extra
               opponents_cant_cast opponents_cast_as_sorcery others_enter_tapped others_enter_with
-              player_has replacements spell_cost_reduction spells_cost_more spells_have
+              player_has prevents replacements spell_cost_reduction spells_cost_more spells_have
               top_revealed uncast_exiled)a
   @silent Map.take(%Card{}, @sayings)
 

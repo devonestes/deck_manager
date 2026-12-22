@@ -308,7 +308,7 @@ defmodule Doppelgang.QuantitiesTest do
              ] =
                dragon.triggers
 
-      assert effects == [{:damage, 4, 0}, {:damage, 3, 1}, {:damage, 3, 2}]
+      assert effects == [{:at_once, 3}, {:damage, 4, 0}, {:damage, 3, 1}, {:damage, 3, 2}]
 
       # The other targets are different ones (115.3).
       {s, first, second} = start()

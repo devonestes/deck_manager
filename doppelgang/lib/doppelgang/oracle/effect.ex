@@ -1427,10 +1427,10 @@ defmodule Doppelgang.Oracle.Effect do
     with [_ | _] <- subtypes,
          [:creature] <- types -- [:artifact, :enchantment],
          [token | rest] when token in [{:noun, :token}, {:plural, {:noun, :token}}] <- rest,
-         rest = token_name(rest),
+         {name, rest} = token_name(rest),
          {:ok, keywords, quote, rest} <- token_with(rest) do
       {:ok,
-       %{
+       Map.merge(name, %{
          power: p,
          toughness: t,
          colours: colours,
@@ -1438,7 +1438,7 @@ defmodule Doppelgang.Oracle.Effect do
          types: types,
          keywords: keywords,
          quote: quote
-       }, rest}
+       }), rest}
     else
       _ -> :error
     end
@@ -1484,11 +1484,9 @@ defmodule Doppelgang.Oracle.Effect do
     end
   end
 
-  # 201.4: "named Koma's Coil": a token's own name isn't modelled (no rule here reads one),
-  # the token is known by its subtypes.
-  defp token_name([{:word, "named"}, {:name, _} | rest]), do: rest
-  defp token_name([{:word, "named"}, :self, {:word, "'s"}, {:word, _} | rest]), do: rest
-  defp token_name(rest), do: rest
+  # 111.4: "named Koma's Coil", else it's named after its subtypes.
+  defp token_name([{:word, "named"}, {:name, name} | rest]), do: {%{name: name}, rest}
+  defp token_name(rest), do: {%{}, rest}
 
   defp token_colours([{:word, "colorless"} | rest]), do: {[], rest}
   defp token_colours([{:colour, _} | _] = tokens), do: token_colours(tokens, [])

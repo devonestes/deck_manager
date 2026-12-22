@@ -201,8 +201,8 @@ defmodule Doppelgang.Damage do
   # 615.1a: a static prevention effect of a permanent, "Prevent all noncombat damage that
   # would be dealt to other creatures you control" (`prevents` in its card).
   defp statically_prevented?(s, permanent, kind) do
-    Enum.any?(s.battlefield, fn o ->
-      Enum.any?(Map.get(o.card, :prevents, []), fn %{damage: damage, to: requirement} ->
+    Enum.any?(Characteristics.saying(s, :prevents), fn o ->
+      Enum.any?(o.card.prevents, fn %{damage: damage, to: requirement} ->
         damage in [:any, if(kind == :combat_damage, do: :combat, else: :noncombat)] and
           Target.matches?(s, permanent, requirement, o.controller, o.id)
       end)

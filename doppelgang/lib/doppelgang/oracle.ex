@@ -252,7 +252,8 @@ defmodule Doppelgang.Oracle do
   #   * the melded face (712.4) the card's meld ability names (701.42a)
   #   * the back face of a transforming double-faced card (712), with no mana cost:
   #     `back: name`. 712.8d-e: it has no mana cost; its colour indicator gives it its colour,
-  #     the front face's unless a line after its type line says ("Color indicator: {R}{W}").
+  #     the front face's (none for a land) unless a line after its type line says
+  #     ("Color indicator: {R}{W}").
   # A face's `whole` is the card's name.
   defp parse_faces(front, other) do
     [_, name, _] = Regex.run(~r/^(.*?)\s*((?:\{[^}]+\})*)$/, hd(String.split(front, "\n")))
@@ -287,7 +288,12 @@ defmodule Doppelgang.Oracle do
             {card, Map.put(face, :colours, colours)}
 
           not spell? and face.mana_cost == [] ->
-            colours = Map.get(card, :colours) || colours_of(card.mana_cost)
+            # A land back has no colour indicator of its own ("Color indicator:" says otherwise).
+            colours =
+              if :land in face.types,
+                do: [],
+                else: Map.get(card, :colours) || colours_of(card.mana_cost)
+
             # 202.3b: a transforming card's back face has its front face's mana value.
             face = Map.put(face, :mana_value, mana_total(card.mana_cost))
             {Map.put(card, :back, face.name), Map.put_new(face, :colours, colours)}
@@ -675,7 +681,7 @@ defmodule Doppelgang.Oracle do
     # 207.2d: a flavor word after a Saga's chapter numbers ("I, II — Mesmerize — ...").
     |> String.replace(~r/^((?:[IVX]+, )*[IVX]+ — )[A-Z][\w' ]* — /, "\\1")
     |> name_in_quotes(name)
-    |> String.replace(name, "~")
+    |> String.replace(full_name(name), "~")
     |> String.replace(own_name(shortened_name(name)), "~")
     |> String.replace(
       ~r/\b[Tt]his (creature|artifact|enchantment|land|spell|card|token|permanent|Aura|Equipment|Vehicle|Spacecraft|Saga|Siege|Class|planeswalker|battle|emblem)\b/,
@@ -742,7 +748,16 @@ defmodule Doppelgang.Oracle do
   # Not the start of a longer word ("Ginger" in "Gingerbrute").
   # (A quoted ability has no card's name: `\0`.)
   defp own_name(name) when is_struct(name, Regex) or name == "\u0000", do: name
-  defp own_name(name), do: Regex.compile!(Regex.escape(name) <> "(?![a-z])", "u")
+  defp own_name(name), do: Regex.compile!(not_named(name) <> "(?![a-z])", "u")
+
+  defp full_name("\u0000"), do: "\u0000"
+  defp full_name(name), do: Regex.compile!(not_named(name), "u")
+
+  # (`name`, but not where it begins the name of something else, "named Koma's Coil".)
+  defp not_named(name) do
+    name = Regex.escape(name)
+    "(?!(?<=\\bnamed )#{name}'s)#{name}"
+  end
 
   # 201.4b: a legendary card may use a shortened version of its name: the part before a
   # comma ("Oroku Saki"), or that part's first and last words with any of the words between
@@ -4576,7 +4591,30 @@ defmodule Doppelgang.Oracle do
     |> cost()
   end
 
-  defp cost(text), do: Enum.flat_map(String.split(text, ", "), &List.wrap(cost_part(text, &1)))
+  defp cost(text),
+    do:
+      text
+      |> String.split(", ")
+      |> Enum.flat_map(&List.wrap(cost_part(text, &1)))
+      |> tapped_besides()
+
+  # A permanent tapped for its own {T} isn't one of those tapped for the same cost (601.2h):
+  # with "{T}, Tap ten untapped Elves you control", ten others.
+  defp tapped_besides(cost) do
+    if :tap in cost,
+      do:
+        Enum.map(cost, fn
+          {:tap_a, {kind, filters}} when is_list(filters) ->
+            {:tap_a, {kind, Enum.uniq([:another | filters])}}
+
+          {:tap_a, :creature} ->
+            {:tap_a, {:creature, [:another]}}
+
+          part ->
+            part
+        end),
+      else: cost
+  end
 
   defp cost_part(text, part) do
     cond do
@@ -5540,20 +5578,20 @@ defmodule Doppelgang.Oracle do
   end
 
   # "You may cast the exiled card without paying its mana cost [if that spell's mana value
-  # is 4 or less]": the card this spell exiled, if it can be cast and the condition holds.
+  # is 4 or less]": the card this spell exiled, if it can be cast so.
   defp sentences(
          ["you may cast the exiled card without paying its mana cost" <> rest_text | rest],
          ctx
        ) do
-    {condition, ctx} =
-      case rest_text do
-        "" -> {nil, ctx}
-        " if " <> text -> {condition(text), ctx}
-        _ -> throw({:unsupported, "you may cast the exiled card" <> rest_text})
+    # 202.3b, 712.8: the mana value of the spell it would be, whichever face that is.
+    pay =
+      case Regex.run(~r/^(?: if that spell's mana value is (\d+) or less)?$/, rest_text) do
+        [_] -> :free
+        [_, n] -> {:max_mana_value, String.to_integer(n), :free}
+        nil -> throw({:unsupported, "you may cast the exiled card" <> rest_text})
       end
 
-    may = {:may, :you, [{:cast_card, :exiled, :free}], [], []}
-    sentences(rest, emit(ctx, if(condition, do: {:if, condition, [may], []}, else: may)))
+    sentences(rest, emit(ctx, {:may, :you, [{:cast_card, :exiled, pay}], [], []}))
   end
 
   # "Put the exiled card into your hand if it wasn't cast this way": it's still in exile
@@ -5607,7 +5645,7 @@ defmodule Doppelgang.Oracle do
   defp sentences(["you may cast " <> cast = sentence | rest], ctx)
        when binary_part(cast, 0, 6) in ["a spel", "any nu"] do
     case Regex.run(
-           ~r/^(a spell|any number of spells) from among (?:the )?(nonland )?cards exiled this way without paying (?:its|their) mana costs?$/,
+           ~r/^(a spell|any number of spells) from among (?:(?:the )?(nonland )?cards exiled this way|those cards) without paying (?:its|their) mana costs?$/,
            cast
          ) do
       [_, many | _] ->
@@ -8633,21 +8671,22 @@ defmodule Doppelgang.Oracle do
       match =
           ctx.it in [:source_card, :subject_card] &&
             Regex.run(
-              ~r/^return (?:it|that card) to the battlefield( tapped)?(?: under its owner's control)?(?: with (an?|one fewer|#{@number_word}) (\S+) counters? on it)?$/,
+              ~r/^return (?:it|that card) to the battlefield( tapped)?( under its owner's control)?(?: with (an?|one fewer|#{@number_word}) (\S+) counters? on it)?$/,
               text
             ) ->
-        [_ | rest] = match
+        [_, tapped, owners | rest] = match ++ List.duplicate("", max(3 - length(match), 0))
 
         # 122.6: "one fewer revival counter": one less than it had as it last existed.
         counters =
           case rest do
-            [_, "one fewer", kind] -> %{counter_kind(kind) => {:fewer, 1}}
-            [_, n, kind] -> %{counter_kind(kind) => if(n in ["a", "an"], do: 1, else: number(n))}
+            ["one fewer", kind] -> %{counter_kind(kind) => {:fewer, 1}}
+            [n, kind] -> %{counter_kind(kind) => if(n in ["a", "an"], do: 1, else: number(n))}
             _ -> %{}
           end
 
-        tapped = match?([" tapped" | _], rest)
-        emit(ctx, {:return_card, ctx.it, %{tapped: tapped, counters: counters}})
+        opts = %{tapped: tapped != "", counters: counters}
+        opts = if owners == "", do: Map.put(opts, :control, :you), else: opts
+        emit(ctx, {:return_card, ctx.it, opts})
 
       # Prevention (615): "Prevent all combat damage that would be dealt to and dealt by ~
       # this turn."
@@ -9460,6 +9499,26 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # 701.24d: "shuffle up to four target cards from your graveyard into your library": the
+  # library is shuffled even with none of them.
+  defp shuffled_anyway(ctx, {several, _} = what) when several in [:each, :each_from] do
+    if yours_in_graveyard?(ctx, what),
+      do: emit(ctx, {:shuffle_library, :you}),
+      else: ctx
+  end
+
+  defp shuffled_anyway(ctx, _what), do: ctx
+
+  defp yours_in_graveyard?(ctx, {_, indices}) do
+    Enum.all?(List.wrap(indices), fn i ->
+      case Enum.at(ctx.targets, i) do
+        {_, {:card_in_your_graveyard, _}} -> true
+        {_, :creature_card_in_your_graveyard} -> true
+        _ -> false
+      end
+    end)
+  end
+
   # "That many": as many as were chosen or paid for before, X (nil if nothing was).
   # "That many": as many as were chosen before, or as the event that triggered it says.
   defp chosen_amount(:that_many, %{chose: true}), do: {:amount, :x}
@@ -10232,8 +10291,11 @@ defmodule Doppelgang.Oracle do
   defp verb_effect(%Effect{verb: :shuffle_into_library, object: objects}, text, ctx) do
     Enum.reduce_while(objects, ctx, fn object, ctx ->
       case acted_on(object, ctx, text) do
-        {:ok, what, ctx} -> {:cont, emit(ctx, {:shuffle_into_library, what})}
-        _ -> {:halt, nil}
+        {:ok, what, ctx} ->
+          {:cont, ctx |> emit({:shuffle_into_library, what}) |> shuffled_anyway(what)}
+
+        _ ->
+          {:halt, nil}
       end
     end)
   end
@@ -10397,15 +10459,31 @@ defmodule Doppelgang.Oracle do
 
   defp who(_subject, _ctx, _text), do: :error
 
-  # "~ deals 1 damage to any target and 1 damage to you": each, in order.
+  # "~ deals 1 damage to any target and 1 damage to you", "3 damage to each of up to two
+  # target creatures": one instruction, so all of it at once (120.3, `{:at_once, n}`).
   defp damage_each_of(damage, text, ctx) do
-    Enum.reduce_while(damage, ctx, fn {amount, recipient}, ctx ->
-      case dealt_damage(amount, recipient, text, ctx) do
-        nil -> {:halt, nil}
-        ctx -> {:cont, ctx}
-      end
-    end)
+    dealt =
+      Enum.reduce_while(damage, ctx, fn {amount, recipient}, ctx ->
+        case dealt_damage(amount, recipient, text, ctx) do
+          nil -> {:halt, nil}
+          ctx -> {:cont, ctx}
+        end
+      end)
+
+    with %{effects: effects} <- dealt,
+         {before, [_, _ | _] = instruction} <- Enum.split(effects, length(ctx.effects)),
+         true <- Enum.all?(instruction, &at_once?/1) do
+      %{dealt | effects: before ++ [{:at_once, length(instruction)} | instruction]}
+    else
+      _ -> dealt
+    end
   end
+
+  defp at_once?({:damage, _, to}),
+    do: is_integer(to) or to in [:you, :each_opponent, :event_player]
+
+  defp at_once?({:each, _, [{:damage, _, :each}]}), do: true
+  defp at_once?(_), do: false
 
   defp dealt_damage(amount, recipient, text, ctx) do
     to =

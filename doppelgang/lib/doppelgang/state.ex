@@ -786,8 +786,7 @@ defmodule Doppelgang.State do
             else: enters_tapped?(s, p, o.card) or others_enter_tapped?(s, o)
           )
 
-      counters =
-        Map.merge(entering_counters(s, o), opts[:counters] || %{}, fn _, a, b -> a + b end)
+      counters = entering_counters(s, o, opts[:counters] || %{})
 
       with_fun = opts[:with] || (& &1)
 
@@ -1122,6 +1121,7 @@ defmodule Doppelgang.State do
     # itself still on the battlefield, for devotion).
     power_toughness = if creature?, do: Characteristics.power_toughness(s, object)
     name = Characteristics.name(s, object)
+    seers = seers(s)
     {moved, s} = move(s, object.owner, :battlefield, object.id, to, position)
     s = if put_with == %{}, do: s, else: update_card(s, moved.id, &%{&1 | counters: put_with})
     s = if shuffled? and to == :library, do: shuffle_library(s, object.owner), else: s
@@ -1135,7 +1135,8 @@ defmodule Doppelgang.State do
       attached: attached,
       zone: to,
       id: moved.id,
-      moment: s.moment
+      moment: s.moment,
+      seers: seers
     }
 
     s = %{s | last_known: Map.put(s.last_known, object.id, known)}
@@ -1146,6 +1147,12 @@ defmodule Doppelgang.State do
         else: {:leaves, object.owner, object.card.name, object.id, to}
 
     s = event(s, event)
+
+    # 701.3d: an Equipment or Aura that leaves becomes unattached from what it was on.
+    s =
+      if is_integer(object.attached_to) and permanent(s, object.attached_to) != nil,
+        do: event(s, {:becomes_unattached, object.id, object.attached_to}),
+        else: s
 
     # 702.152a: a blitzed creature has "when this creature dies, draw a card", as long as it
     # has its abilities.
@@ -1160,6 +1167,27 @@ defmodule Doppelgang.State do
         else: s
 
     {moved, end_while_on_battlefield(s, object.id)}
+  end
+
+  # 603.10a: the triggered abilities of the permanents that have some only while a condition
+  # holds ("as long as there are seven or more cards in your graveyard, ... has"), as they are
+  # before anything of this moment leaves: `%{id => triggers}`.
+  defp seers(s) do
+    granting = fn o ->
+      Enum.any?(o.card.statics, fn static ->
+        Map.get(static, :condition) != nil and Map.get(static, :triggers, []) != []
+      end)
+    end
+
+    case Enum.filter(s.battlefield, granting) do
+      [] ->
+        %{}
+
+      granting ->
+        Enum.find_value(s.last_known, fn {_, known} ->
+          if Map.get(known, :moment) == s.moment, do: Map.get(known, :seers)
+        end) || Map.new(granting, &{&1.id, Characteristics.triggers(s, &1)})
+    end
   end
 
   # 611.2b: effects that last for as long as `id` remains on the battlefield end as it
@@ -1218,10 +1246,15 @@ defmodule Doppelgang.State do
   @doc """
   614.1c: the counters a permanent enters with: those it always does,
   those it does if a condition holds ("if it was kicked"), and those other
-  permanents give it (`Card.others_enter_with`), with the replacement
-  effects on them (`counters_put/4`).
+  permanents give it (`Card.others_enter_with`), and `also`, those what puts it onto the
+  battlefield says ("return it with a +1/+1 counter on it"), with the replacement
+  effects on them (`counters_put/4`). What enters at the same moment isn't there yet
+  (614.12): it neither counts nor gives counters.
   """
-  def entering_counters(s, %Object{card: card} = object) do
+  def entering_counters(s, %Object{card: card} = object, also \\ %{}) do
+    with_it = s
+    s = before_entering(s, object)
+
     conditional =
       for {condition, counters} <- card.enters_with_if,
           Doppelgang.Condition.holds?(s, condition, object.controller, object),
@@ -1237,12 +1270,30 @@ defmodule Doppelgang.State do
 
     counters =
       Enum.reduce(
-        conditional ++ others,
+        [also | conditional ++ others],
         x_counters(card.enters_with, object, s, object.controller),
         fn counters, acc -> Map.merge(acc, counters, fn _, a, b -> a + b end) end
       )
 
-    Map.new(counters, fn {kind, n} -> {kind, counters_put(s, object, kind, n)} end)
+    Map.new(counters, fn {kind, n} -> {kind, counters_put(with_it, object, kind, n)} end)
+  end
+
+  # What entered at the same moment is back where it came from, as far as anything counts it.
+  defp before_entering(s, object) do
+    case Enum.filter(
+           s.battlefield,
+           &(&1.entered_moment == s.moment and &1.id != object.id)
+         ) do
+      [] ->
+        s
+
+      others ->
+        s = put_battlefield(s, s.battlefield -- others)
+
+        for %{moved_from: :graveyard, token: false} = o <- others, reduce: s do
+          s -> update_player(s, o.owner, &%{&1 | graveyard: [o | &1.graveyard]})
+        end
+    end
   end
 
   @doc """
@@ -1339,8 +1390,8 @@ defmodule Doppelgang.State do
   defp entering_amount({:amount, {:times_paid, kind}}, object, _s, _p),
     do: if(object, do: Map.get(object.paid, kind, 0), else: 0)
 
-  # 614.12: counted just before it enters, so a card entering from that graveyard, and what
-  # enters from there with it, still count.
+  # 614.12: counted just before it enters, so a card entering from that graveyard still counts
+  # (as what enters from there with it does, `before_entering/2`).
   defp entering_amount({:amount, {:graveyard_cards, types}}, _object, s, p) do
     entering =
       for %{moved_from: :graveyard, owner: ^p} = o <- s.battlefield,

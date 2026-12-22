@@ -76,6 +76,7 @@ defmodule Doppelgang.Activation do
     # ability of its own can't help pay.
     except = if Enum.any?(ability.cost, &(&1 in [:tap, :sacrifice, :return_self])), do: o.id
     cost = effective_cost(s, p, o, ability)
+    s = paying(s, p, o, cost)
 
     (not Map.get(ability, :sorcery, false) or Casting.sorcery_speed?(s, p) or
        instant_equip?(s, p, ability) or instant_loyalty?(s, p, o, ability)) and
@@ -96,6 +97,20 @@ defmodule Doppelgang.Activation do
         &(Target.optional?(&1) or Casting.candidates(s, &1, p, {:source, o.id}, o.card) != [])
       ) and
       Target.relatable?(s, ability.targets, p, {:source, o.id}, o.card)
+  end
+
+  # 106.6: mana that may be spent only on abilities of such a source counts towards its cost.
+  defp paying(s, p, o, cost) do
+    if Enum.any?(cost, &match?({:mana, _}, &1)),
+      do:
+        Mana.spending(s, %Object{
+          id: nil,
+          card: o.card,
+          owner: p,
+          controller: p,
+          ability: %{source: o.id}
+        }),
+      else: s
   end
 
   # A permanent of the player's gives a card ability to activate its equip abilities when
@@ -226,6 +241,8 @@ defmodule Doppelgang.Activation do
   defp payable?(s, p, _o, {:granter, cost}, except, ability) do
     case ability |> Map.get(:from) |> then(&(&1 && State.permanent(s, &1))) do
       nil -> false
+      # 701.21a: a player can't sacrifice a permanent they don't control.
+      %{controller: other} when cost == :sacrifice and other != p -> false
       granter -> payable?(s, p, granter, cost, except)
     end
   end
@@ -268,7 +285,8 @@ defmodule Doppelgang.Activation do
   defp payable?(s, p, o, {:crew, n}, _except),
     do: Casting.crew_power(s, p, o.id) >= n
 
-  defp payable?(_s, _p, _o, :unattach, _except), do: true
+  # 701.3d: only what is attached can be unattached.
+  defp payable?(_s, _p, o, :unattach, _except), do: o.attached_to != nil
 
   # 107.3: with {X} in the cost, X may be 0.
   defp payable?(s, p, _o, {:mana, symbols}, except),

@@ -21,25 +21,28 @@ defmodule DoppelgangWeb.Cards do
     if file in files, do: "/images/" <> file
   end
 
+  defp list(dir) do
+    case File.ls(dir) do
+      {:ok, files} -> files
+      _ -> []
+    end
+  end
+
   # The downloaded images, listed again when the folder changes (`mix doppelgang_web.images`
   # while the table runs).
   defp files do
     dir = Application.app_dir(:doppelgang_web, "priv/static/images")
+    # No folder: none downloaded yet, and every card is shown as text.
+    changed = with {:ok, %{mtime: time}} <- File.stat(dir), do: time
 
-    # No folder, no images: they haven't been downloaded.
-    with {:ok, %{mtime: changed}} <- File.stat(dir),
-         {:ok, found} <- File.ls(dir) do
-      case :persistent_term.get({__MODULE__, :files}, nil) do
-        {^changed, files} ->
-          files
+    case :persistent_term.get({__MODULE__, :files}, nil) do
+      {^changed, files} ->
+        files
 
-        _ ->
-          files = MapSet.new(found)
-          :persistent_term.put({__MODULE__, :files}, {changed, files})
-          files
-      end
-    else
-      _ -> MapSet.new()
+      _ ->
+        files = MapSet.new(list(dir))
+        :persistent_term.put({__MODULE__, :files}, {changed, files})
+        files
     end
   end
 

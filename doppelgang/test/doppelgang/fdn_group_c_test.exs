@@ -164,21 +164,23 @@ defmodule Doppelgang.FdnGroupCTest do
   describe "casting cards exiled from every library without paying" do
     @etali "Test Primal {R}\nCreature — Elder Dinosaur 2/2\nWhenever ~ attacks, exile the top card of each player's library, then you may cast any number of spells from among those cards without paying their mana costs."
 
-    test "both exiled cards may be cast this turn for free" do
+    test "both exiled cards may be cast for free as it resolves, not later" do
       {s, first, second} = start()
       s = on_top(s, first, ["Plains", "Grizzly Bears"])
       s = on_top(s, second, ["Plains", "Llanowar Elves"])
       object = %Object{id: s.next_id, card: card(@etali), owner: first, controller: first}
       s = %{State.put_battlefield(s, s.battlefield ++ [object]) | next_id: s.next_id + 1}
       s = to_attacks(s)
-      s = attack(s, [object.id]) |> pass_until(&(&1.step == :main2 and &1.stack == []))
-      cast_options = for {:cast_with, _, _} = o <- options(s), do: o
-      assert length(cast_options) == 2
-      s = act!(s, hd(cast_options)) |> resolve()
-      s = pass_until(s, &(&1.step == :main2 and &1.priority == first and &1.stack == []))
-      cast_options = for {:cast_with, _, _} = o <- options(s), do: o
-      assert length(cast_options) == 1
-      s = act!(s, hd(cast_options)) |> resolve()
+      s = attack(s, [object.id])
+      assert decision(s).kind == :cast_among
+      assert [{:choose, _}, {:choose, _}, :done] = options(s)
+
+      later = s |> act!(:done) |> pass_until(&(&1.step == :main2 and &1.stack == []))
+      assert for({:cast_with, _, _} = o <- options(later), do: o) == []
+
+      s = act!(s, hd(options(s)))
+      assert [{:choose, _}, :done] = options(s)
+      s = s |> act!(hd(options(s))) |> resolve()
       names = for o <- s.battlefield, do: o.card.name
       assert "Grizzly Bears" in names and "Llanowar Elves" in names
     end

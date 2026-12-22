@@ -664,7 +664,7 @@ defmodule Doppelgang.VintageAuditR4PermanentsTest do
     s = s |> act!({:play_graveyard_land, land}) |> resolve()
     assert [_] = mine(s, first, "Bayou")
     refute {:play_graveyard_land, other} in options(s)
-    assert [%{id: moloid}] = mine(s, first, "Minion")
+    assert [%{id: moloid}] = mine(s, first, "Moloid")
     s = pass_until(s, &(&1.turn == 3 and &1.step == :declare_attackers))
     n = length(graveyard(s, first))
     s = s |> act!({:attack, moloid}) |> act!(:done) |> both_pass()

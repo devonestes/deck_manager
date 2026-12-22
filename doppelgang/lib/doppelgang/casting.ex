@@ -953,12 +953,15 @@ defmodule Doppelgang.Casting do
   def reduction(s, p, {:count, requirement}),
     do: Enum.count(s.battlefield, &Target.matches?(s, &1, requirement, p))
 
-  # "Costs {X} less, where X is the total power of creatures you control".
+  # "Costs {X} less, where X is the total power of creatures you control": a power less than 0
+  # counts against the others'.
   def reduction(s, p, {:total_power, requirement}) do
     for o <- s.battlefield,
         Target.matches?(s, o, requirement, p),
-        reduce: 0,
-        do: (n -> n + max(Characteristics.power(s, o), 0))
+        reduce: 0 do
+      n -> n + Characteristics.power(s, o)
+    end
+    |> max(0)
   end
 
   # Not known until the targets are chosen (`target_reduction/3`).
@@ -1244,15 +1247,18 @@ defmodule Doppelgang.Casting do
   defp only_as_sorcery?(s, p),
     do: Enum.any?(Characteristics.saying(s, :opponents_cast_as_sorcery), &(&1.controller != p))
 
-  # 601.3: "Cast this spell only before the combat damage step": any step of the turn
-  # before the first combat damage step (510.4).
+  # 601.3, 506.6: "Cast this spell only before the combat damage step": any step of the turn
+  # before the first combat damage step (510.4), in the first combat phase if there are more.
   defp cast_step?(_s, nil), do: true
   defp cast_step?(s, {:during, step}), do: s.step == step
 
   defp cast_step?(s, {:before, step}) do
     steps = Doppelgang.Turn.steps()
     limit = if step == :combat_damage, do: :first_strike_damage, else: step
-    Enum.find_index(steps, &(&1 == s.step)) < Enum.find_index(steps, &(&1 == limit))
+    later = Enum.drop_while(steps, &(&1 != limit))
+
+    s.step not in later and
+      not Enum.any?(State.this_turn(s), &(match?({:step, _}, &1) and elem(&1, 1) in later))
   end
 
   # 702.8d, 601.3e: "you may cast green creature spells as though they had flash" (a
@@ -1773,10 +1779,23 @@ defmodule Doppelgang.Casting do
   end
 
   # 107.3a, 601.2b: the value of X, most first ("X can't be 0": down to 1).
-  defp announcement(s, p, %{ability: %{}} = ability, {mana, _}, :x) do
-    colour = ability.ability.x_colour
+  # What's tapped or sacrificed for the ability can't make mana for it as well.
+  defp announcement(s, p, %{ability: %{}} = ability, {mana, {:choices, choices}}, :x) do
+    %{source: source, costs: costs, x_colour: colour} = ability.ability
     least = Map.get(ability.ability, :x_min, 0)
-    most = Enum.find(20..least//-1, least, &Mana.affordable?(s, p, with_x(mana, &1, colour)))
+    s = Mana.spending(s, ability)
+    except = if Enum.any?(costs, &(&1 in [:tap, :sacrifice, :return_self])), do: source
+    paying = less_life(s, p, costs)
+    choices = Enum.frequencies(choices)
+
+    payable? = fn n ->
+      mana = with_x(mana, n, colour)
+
+      Mana.affordable?(paying, p, mana, except) and
+        Enum.all?(choices, fn {choice, k} -> enough?(paying, p, choice, k, source, nil, mana) end)
+    end
+
+    most = Enum.find(20..least//-1, least, payable?)
 
     # Those with as many targets as they ask for ("Untap X target lands").
     values =
@@ -2995,6 +3014,8 @@ defmodule Doppelgang.Casting do
   defp payable_targets(options, s, p, id, cost) do
     case spell(s, id) do
       %{target_reduced: false, ability: nil, card: %{cost_reductions: [_ | _]} = card} = spell ->
+        s = Mana.spending(s, spell)
+
         Enum.filter(options, fn
           {:target, t} ->
             n = target_reduction(s, p, card, spell.targets ++ [t])

@@ -28,7 +28,7 @@ defmodule Doppelgang.Events do
   Nothing happens (and no replacement applies) for an amount of 0 or less.
   """
 
-  alias Doppelgang.State
+  alias Doppelgang.{Characteristics, State}
 
   @type event ::
           {:gain_life | :lose_life | :pay_life | :damage_life, integer(), integer()}
@@ -64,7 +64,8 @@ defmodule Doppelgang.Events do
   def replace(_s, _event, _p, n, _opts) when n <= 0, do: n
 
   def replace(s, event, p, n, opts) do
-    case changes(s, s.battlefield, event, p, opts, []) do
+    # (Not those of a permanent that has lost its abilities.)
+    case changes(s, Characteristics.saying(s, :replacements), event, p, opts, []) do
       [] ->
         n
 
@@ -78,7 +79,7 @@ defmodule Doppelgang.Events do
 
   defp changes(
          s,
-         [%{card: %{replacements: [_ | _] = replacements}, controller: c} = source | rest],
+         [%{card: %{replacements: replacements}, controller: c} = source | rest],
          event,
          p,
          opts,
@@ -97,8 +98,6 @@ defmodule Doppelgang.Events do
 
     changes(s, rest, event, p, opts, acc)
   end
-
-  defp changes(s, [_ | rest], event, p, opts, acc), do: changes(s, rest, event, p, opts, acc)
 
   # Whether player `p` is who a replacement effect of a permanent controlled by `c` names:
   # "you", "an opponent", or anyone.

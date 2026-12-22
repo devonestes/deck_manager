@@ -273,7 +273,7 @@ defmodule Doppelgang.Oracle.Quantity do
         {:word, "this"},
         {:word, "way"} | rest
       ]),
-      do: {:ok, :exiled_mana_value, rest}
+      do: {:ok, :exiled_permanent_mana_value, rest}
 
   def parse([{:word, "that"}, {:word, "card's"}, {:word, "mana"}, {:word, "value"} | rest]),
     do: {:ok, {:mana_value, :that_card}, rest}
