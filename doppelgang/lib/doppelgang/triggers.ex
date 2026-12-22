@@ -115,8 +115,12 @@ defmodule Doppelgang.Triggers do
 
   # 603.8: state triggers ("when ~ has no ice counters on it"), which trigger as soon as the game
   # is so, and not again until the ability has left the stack.
+  defp states(%{speaking: []}), do: []
+
   defp states(s) do
+    # (Only what a card says itself triggers so.)
     for o <- s.battlefield,
+        s.speaking == nil or o.id in s.speaking,
         trigger = %{when: {:state, condition}} <- Characteristics.triggers(s, o),
         Condition.holds?(s, condition, o.controller, o),
         not Enum.any?(s.triggered, &(&1.source == o.id and &1.trigger == trigger)),
@@ -471,7 +475,7 @@ defmodule Doppelgang.Triggers do
   # 113.6: triggered abilities the spell has from its caster's permanents ("enchantment
   # spells you cast from your hand have cascade").
   defp granted(s, p, spell) do
-    for o <- Characteristics.in_force(s),
+    for o <- Characteristics.saying(s, :spells_have),
         o.controller == p,
         %{types: types, from: from, triggers: triggers} <- [o.card.spells_have],
         from == nil or from == spell.cast_from,

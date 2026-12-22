@@ -5604,7 +5604,7 @@ defmodule Doppelgang.Resolution do
 
   # 508.1d: "attacks that player this combat if able".
   defp apply_effect(s, {:must_attack, _}, _spell, {:permanent, id}),
-    do: State.add_effect(s, id, %{keywords: [:attacks_each_combat], until: :end_of_combat})
+    do: State.add_effect(s, id, %{keywords: [:attacks_that_player], until: :end_of_combat})
 
   defp apply_effect(s, {:get_experience, n, _}, _spell, {:player, p}),
     do:

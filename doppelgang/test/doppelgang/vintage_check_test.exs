@@ -42,7 +42,10 @@ defmodule Doppelgang.VintageCheckTest do
       {enchantment, s} = give(s, a, "Parallax Wave")
       s = cast(s, enchantment)
       s = s |> act!(:pass) |> act!(:pass) |> act!(:yes)
-      assert %{kind: :choose_to_cast, options: [{:choose, id}, {:cast_with, id, way}]} = decision(s)
+
+      assert %{kind: :choose_to_cast, options: [{:choose, id}, {:cast_with, id, way}]} =
+               decision(s)
+
       assert way == {:free, :split}
       s = s |> act!({:cast_with, id, way}) |> act!({:target, {:card, bears}}) |> settle()
       assert [_] = mine(s, a, "Grizzly Bears")

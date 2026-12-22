@@ -229,15 +229,13 @@ defmodule Doppelgang.Rules do
   # 305.2: more with "you may play an additional land on each of your turns", and from the
   # graveyard with "you may play lands from your graveyard".
   defp land_plays(s, p) do
-    yours = for o <- Characteristics.in_force(s), o.controller == p, do: o.card
-
     if s.step in [:main1, :main2] and s.stack == [] and land_play?(s, p),
       do:
         for(o <- State.hand(s, p), Card.land?(o.card), do: {:play_land, o.id}) ++
           for(o <- State.hand(s, p), o.card.modal_face, do: {:play_land_back, o.id}) ++
           Casting.exiled_lands(s, p) ++
-          graveyard_lands(s, p, yours) ++
-          library_top_land(s, p, yours),
+          graveyard_lands(s, p) ++
+          library_top_land(s, p),
       else: []
   end
 
@@ -249,15 +247,17 @@ defmodule Doppelgang.Rules do
     allowed =
       1 +
         Enum.sum(
-          for o <- Characteristics.in_force(s), o.controller == p, do: o.card.extra_land_plays
+          for o <- Characteristics.saying(s, :extra_land_plays),
+              o.controller == p,
+              do: o.card.extra_land_plays
         ) +
         Enum.sum(for %{extra_land_plays: n, player: ^p} <- s.effects, do: n)
 
     p == s.active and State.player(s, p).lands_played < allowed
   end
 
-  defp graveyard_lands(s, p, yours) do
-    if any_graveyard_land?(s, p, yours) or Casting.land_permission(s, p) != nil,
+  defp graveyard_lands(s, p) do
+    if any_graveyard_land?(s, p) or Casting.land_permission(s, p) != nil,
       do:
         for(
           o <- State.player(s, p).graveyard,
@@ -267,14 +267,17 @@ defmodule Doppelgang.Rules do
       else: []
   end
 
-  defp any_graveyard_land?(s, p, yours) do
-    Enum.any?(yours, & &1.lands_from_graveyard) or
+  defp any_graveyard_land?(s, p) do
+    says?(s, p, :lands_from_graveyard) or
       Enum.any?(s.effects, &match?(%{graveyard_cast: :any, player: ^p}, &1))
   end
 
+  defp says?(s, p, field),
+    do: Enum.any?(Characteristics.saying(s, field), &(&1.controller == p))
+
   # "You may play lands from the top of your library".
-  defp library_top_land(s, p, yours) do
-    with true <- Enum.any?(yours, & &1.lands_from_library_top),
+  defp library_top_land(s, p) do
+    with true <- says?(s, p, :lands_from_library_top),
          [top | _] <- State.player(s, p).library,
          play when play != nil <- Casting.land_play(top, :play_library_land) do
       [play]
@@ -621,10 +624,8 @@ defmodule Doppelgang.Rules do
       end
 
     # A permission used once a turn, if no other lets them play it from there.
-    yours = for o <- Characteristics.in_force(s), o.controller == p, do: o.card
-
     by =
-      if from == :graveyard and not any_graveyard_land?(s, p, yours),
+      if from == :graveyard and not any_graveyard_land?(s, p),
         do: Casting.land_permission(s, p)
 
     {object, s} = State.move(s, owner, from, id, :battlefield, :top, face)

@@ -131,19 +131,30 @@ defmodule Doppelgang.Agents.Plan do
       spells = trim(spells, length(sources) + length(land_cards) + 1)
       sequences = land_sequences(lands_by_kind, land_cards, horizon, can_land?)
 
-      {score, assign, seq} =
-        sequences
-        |> Enum.map(
-          &evaluate(
-            &1,
-            sources,
-            spells,
-            horizon,
-            view,
-            {Map.get(config, :plan_decay, @decay), Map.get(config, :plan_use, @use)}
-          )
-        )
-        |> Enum.max_by(&elem(&1, 0))
+      # Most orders come to the same mana on most turns: what it pays for is worked out once.
+      schedules =
+        for seq <- sequences,
+            do:
+              {seq, for(t <- 0..(horizon - 1), do: {t, Enum.sort(turn_sources(seq, sources, t))})}
+
+      payable =
+        schedules
+        |> Enum.flat_map(fn {_seq, by_turn} -> Enum.map(by_turn, &elem(&1, 1)) end)
+        |> Enum.uniq()
+        |> payable(spells)
+
+      sink = if mana_sink?(view), do: 0.5, else: 1.0
+      weights = {Map.get(config, :plan_decay, @decay), Map.get(config, :plan_use, @use), sink}
+      full = Bitwise.bsl(1, length(spells)) - 1
+
+      {plans, _later} =
+        Enum.map_reduce(schedules, %{}, fn {seq, [now | rest]}, later ->
+          {after_now, later} = best_later(rest, payable, full, weights, later)
+          {score, assign} = best(casts(now, payable, weights), full, after_now)
+          {{score, assign, seq}, later}
+        end)
+
+      {score, assign, seq} = Enum.max_by(plans, &elem(&1, 0))
 
       build(view, score, assign, seq, spells, horizon, sources, hypothetical)
     end
@@ -329,49 +340,61 @@ defmodule Doppelgang.Agents.Plan do
     base ++ played
   end
 
-  defp evaluate(seq, sources, spells, horizon, view, {decay, use}) do
-    n = length(spells)
-    full = Bitwise.bsl(1, n) - 1
+  # For each list of sources, the sets of spells it can pay for at once: `{mask, value, bonus for
+  # mana used, mana}` each.
+  defp payable(sources, spells) do
     indexed = Enum.with_index(spells)
-    sink = if mana_sink?(view), do: 0.5, else: 1.0
 
-    turns =
-      for t <- 0..(horizon - 1) do
-        src = turn_sources(seq, sources, t)
-        w = :math.pow(decay, t)
+    sets =
+      for m <- 0..(Bitwise.bsl(1, length(spells)) - 1)//1 do
+        used = for {s, i} <- indexed, Bitwise.band(m, Bitwise.bsl(1, i)) != 0, do: s
+        mana = used |> Enum.map(& &1.cost) |> Enum.sum()
 
-        masks =
-          for m <- 0..full//1, feasible?(indexed, m, src) do
-            used = for {s, i} <- indexed, Bitwise.band(m, Bitwise.bsl(1, i)) != 0, do: s
-            mana = used |> Enum.map(& &1.cost) |> Enum.sum()
+        value =
+          used |> Enum.map(&(&1.value * if(&1.holdable, do: @hold, else: 1.0))) |> Enum.sum()
 
-            value =
-              used
-              |> Enum.map(&(&1.value * if(&1.holdable, do: @hold, else: 1.0)))
-              |> Enum.sum()
-
-            bonus =
-              used |> Enum.map(&(&1.cost * if(&1.holdable, do: @hold, else: 1.0))) |> Enum.sum()
-
-            {m, w * (value + use * bonus) - w * use / 2 * sink * (length(src) - mana), mana}
-          end
-
-        {masks, length(src)}
+        bonus = used |> Enum.map(&(&1.cost * if(&1.holdable, do: @hold, else: 1.0))) |> Enum.sum()
+        {{m, value, bonus, mana}, used}
       end
 
-    {score, assign} = best(turns |> Enum.map(&elem(&1, 0)), full)
-    {score, assign, seq}
+    for src <- sources,
+        into: %{},
+        do: {src, for({set, used} <- sets, feasible?(used, src), do: set)}
   end
 
-  defp best([], _rem), do: {0.0, []}
+  # What a turn with these sources can pay for: `{mask, worth, mana}`.
+  defp casts({t, src}, payable, {decay, use, sink}) do
+    w = :math.pow(decay, t)
 
-  defp best([masks | rest], rem) do
-    masks
-    |> Enum.filter(fn {m, _, _} -> Bitwise.band(m, rem) == m end)
-    |> Enum.map(fn {m, s, mana} ->
-      {tail, assign} = best(rest, Bitwise.band(rem, Bitwise.bnot(m)))
-      {s + tail, [{m, mana} | assign]}
-    end)
+    for {m, value, bonus, mana} <- Map.fetch!(payable, src),
+        do: {m, w * (value + use * bonus) - w * use / 2 * sink * (length(src) - mana), mana}
+  end
+
+  # The best these turns can do with each set of spells that may be left for them. Orders that
+  # differ only in the first lands have the later turns in common: `known` are those worked out.
+  defp best_later([], _payable, full, _weights, known),
+    do: {Map.new(0..full, &{&1, {0.0, []}}), known}
+
+  defp best_later([turn | rest] = turns, payable, full, weights, known) do
+    case known do
+      %{^turns => best} ->
+        {best, known}
+
+      _ ->
+        {after_turn, known} = best_later(rest, payable, full, weights, known)
+        casts = casts(turn, payable, weights)
+        best = Map.new(0..full, &{&1, best(casts, &1, after_turn)})
+        {best, Map.put(known, turns, best)}
+    end
+  end
+
+  # The best of a turn's `casts` from the spells left, with what the later turns make of the
+  # rest.
+  defp best(casts, left, later) do
+    for {m, worth, mana} <- casts, Bitwise.band(m, left) == m do
+      {tail, assign} = Map.fetch!(later, Bitwise.band(left, Bitwise.bnot(m)))
+      {worth + tail, [{m, mana} | assign]}
+    end
     |> Enum.max_by(&elem(&1, 0))
   end
 
@@ -382,24 +405,26 @@ defmodule Doppelgang.Agents.Plan do
     end)
   end
 
-  # Whether the sources can pay for all of the spells in the mask at once.
-  defp feasible?(_indexed, 0, _src), do: true
+  # Whether the sources can pay for all of these spells at once.
+  defp feasible?([], _src), do: true
 
-  defp feasible?(indexed, m, src) do
-    chosen = for {s, i} <- indexed, Bitwise.band(m, Bitwise.bsl(1, i)) != 0, do: s
-    generic = chosen |> Enum.map(& &1.generic) |> Enum.sum()
-    symbols = Enum.flat_map(chosen, & &1.symbols)
-    length(symbols) + generic <= length(src) and pays?(symbols, src)
+  defp feasible?(spells, src) do
+    generic = spells |> Enum.map(& &1.generic) |> Enum.sum()
+    symbols = Enum.flat_map(spells, & &1.symbols)
+
+    length(symbols) + generic <= length(src) and
+      pays?(Enum.sort_by(symbols, &length/1), src)
   end
 
-  # Matches each coloured symbol to its own source (backtracking, the tightest first).
+  # Matches each coloured symbol to its own source (backtracking, the tightest first). Of sources
+  # of the same colours, one is as good as another.
   defp pays?([], _src), do: true
 
-  defp pays?(symbols, src) do
-    [sym | rest] = Enum.sort_by(symbols, &length/1)
-
-    Enum.any?(Enum.with_index(src), fn {colours, i} ->
-      Enum.any?(sym, &(&1 in colours)) and pays?(rest, List.delete_at(src, i))
+  defp pays?([sym | rest], src) do
+    src
+    |> Enum.uniq()
+    |> Enum.any?(fn colours ->
+      Enum.any?(sym, &(&1 in colours)) and pays?(rest, List.delete(src, colours))
     end)
   end
 

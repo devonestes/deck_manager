@@ -94,6 +94,9 @@ defmodule Doppelgang.State do
             order: [],
             battlefield: [],
             layered: true,
+            abilities_taken: true,
+            types_changed: true,
+            speaking: nil,
             statics: nil,
             moment: 0,
             stack: [],
@@ -313,7 +316,7 @@ defmodule Doppelgang.State do
     do:
       flag in player(s, p).has or
         Enum.any?(
-          Characteristics.in_force(s),
+          Characteristics.saying(s, :player_has),
           &(&1.controller == p and flag in &1.card.player_has)
         )
 
@@ -325,7 +328,7 @@ defmodule Doppelgang.State do
   def cant_win?(s, p),
     do:
       Enum.any?(
-        Characteristics.in_force(s),
+        Characteristics.saying(s, :player_has),
         &(&1.controller != p and :opponents_cant_win in &1.card.player_has)
       )
 
@@ -361,14 +364,34 @@ defmodule Doppelgang.State do
     end
   end
 
-  def update_permanent(s, id, fun),
-    do: put_battlefield(s, Enum.map(s.battlefield, &if(&1.id == id, do: fun.(&1), else: &1)))
+  def update_permanent(s, id, fun) do
+    case permanent(s, id) do
+      nil ->
+        s
+
+      old ->
+        new = fun.(old)
+        put = &replaced(&1, id, new)
+
+        # With the same card (tapped, damaged, ...) what `put_battlefield/2` keeps stays as it is.
+        if is_list(s.statics) and new.card == old.card,
+          do: repaint(%{s | battlefield: put.(s.battlefield), statics: put.(s.statics)}),
+          else: put_battlefield(s, put.(s.battlefield))
+    end
+  end
+
+  # The permanents with `new` in the place of the one with this id, if it's among them.
+  defp replaced([%{id: id} | rest], id, new), do: [new | rest]
+  defp replaced([o | rest], id, new), do: [o | replaced(rest, id, new)]
+  defp replaced([], _id, _new), do: []
 
   @doc """
   Sets the battlefield to `battlefield`, keeping `layered` right: whether
   any permanent has a static ability. `Doppelgang.Characteristics` skips
   looking for static abilities while it's false (most of the time), and
-  looks only at `statics`, the permanents that have one, so
+  looks only at `statics`, the permanents that have one (`abilities_taken` says whether one of
+  those takes another's abilities away, `types_changed` whether one changes types), and
+  `speaking` the ids of those with something to say about the game (`Characteristics.saying/2`), so
   every change that could add a permanent or change a permanent's card goes
   through here. A change that only removes permanents or changes their
   status may leave it true, which is only slower.
@@ -377,7 +400,16 @@ defmodule Doppelgang.State do
     do: put_statics(s, battlefield, Characteristics.static_sources(battlefield))
 
   defp put_statics(s, battlefield, statics),
-    do: repaint(%{s | battlefield: battlefield, layered: statics != [], statics: statics})
+    do:
+      repaint(%{
+        s
+        | battlefield: battlefield,
+          layered: statics != [],
+          statics: statics,
+          abilities_taken: Characteristics.abilities_taken?(statics),
+          types_changed: Characteristics.types_changed?(statics),
+          speaking: Characteristics.speaking(battlefield)
+      })
 
   @doc """
   613.1e: "All cards that aren't on the battlefield, spells, and permanents are the chosen color
@@ -647,7 +679,7 @@ defmodule Doppelgang.State do
     card = face || Card.on_battlefield(Card.whole(Copy.original(object.card)))
 
     if from != :stack and not object.token and Card.creature?(card) and
-         Enum.any?(Characteristics.in_force(s), & &1.card.uncast_exiled),
+         Characteristics.saying(s, :uncast_exiled) != [],
        do: :exile,
        else: :battlefield
   end
@@ -755,7 +787,7 @@ defmodule Doppelgang.State do
   defp instead_of_graveyard(s, p, object, :graveyard) do
     by_permanent =
       not object.token and
-        Enum.find_value(Characteristics.in_force(s) ++ just_left(s), fn o ->
+        Enum.find_value(Characteristics.saying(s, :graveyard_exiled) ++ just_left(s), fn o ->
           case o.card.graveyard_exiled do
             %{whose: whose, counters: counters} ->
               if whose == :any or whose == :opponent == (o.controller != p), do: counters
@@ -851,7 +883,7 @@ defmodule Doppelgang.State do
   ("Creatures your opponents control enter tapped").
   """
   def others_enter_tapped?(s, object) do
-    Enum.any?(Characteristics.in_force(s), fn o ->
+    Enum.any?(Characteristics.saying(s, :others_enter_tapped), fn o ->
       Enum.any?(
         o.card.others_enter_tapped,
         &Doppelgang.Target.matches?(s, object, &1, o.controller, o.id)
@@ -1164,7 +1196,7 @@ defmodule Doppelgang.State do
 
     # "Each other creature you control enters with an additional +1/+1 counter on it."
     others =
-      for o <- Characteristics.in_force(s),
+      for o <- Characteristics.saying(s, :others_enter_with),
           o.id != object.id,
           {requirement, counters} <- o.card.others_enter_with,
           Doppelgang.Target.matches?(s, object, requirement, o.controller, o.id),

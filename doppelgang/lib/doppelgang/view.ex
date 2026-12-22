@@ -27,24 +27,26 @@ defmodule Doppelgang.View do
   end
 
   # 708.5: only its controller may look at a face-down permanent.
-  defp seen(battlefield, p) do
-    Enum.map(battlefield, fn
-      %{card: %{face_down: true}, controller: q} = o when q != p ->
-        %{o | card: %{o.card | original: nil}}
+  defp seen(%{battlefield: battlefield} = s, p) do
+    if s.speaking != [] and Enum.any?(battlefield, & &1.card.face_down) do
+      Enum.map(battlefield, fn
+        %{card: %{face_down: true}, controller: q} = o when q != p ->
+          %{o | card: %{o.card | original: nil}}
 
-      o ->
-        o
-    end)
+        o ->
+          o
+      end)
+    else
+      battlefield
+    end
   end
 
   # 401.5: "Play with the top card of your library revealed"; "You may look at the top card of
   # your library any time".
   defp known_top(s, p, me) do
     revealed =
-      Enum.any?(
-        Characteristics.in_force(s),
-        &(&1.controller == p and (&1.card.top_revealed or &1.card.looks_at_top))
-      )
+      Enum.any?(Characteristics.saying(s, :top_revealed), &(&1.controller == p)) or
+        Enum.any?(Characteristics.saying(s, :looks_at_top), &(&1.controller == p))
 
     if revealed, do: max(me.known_top, 1), else: me.known_top
   end
@@ -72,9 +74,12 @@ defmodule Doppelgang.View do
       library_top: Enum.take(me.library, known_top(s, p, me)),
       mana: me.mana,
       lands_played: me.lands_played,
-      battlefield: seen(s.battlefield, p),
+      battlefield: seen(s, p),
       phased_out: s.phased_out,
       layered: s.layered,
+      abilities_taken: s.abilities_taken,
+      types_changed: s.types_changed,
+      speaking: s.speaking,
       statics: s.statics,
       stack: s.stack,
       events: s.events,

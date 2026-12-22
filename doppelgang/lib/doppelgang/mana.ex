@@ -116,7 +116,7 @@ defmodule Doppelgang.Mana do
   def usable_pool(s, p) do
     pool = State.player(s, p).mana
 
-    if Enum.any?(pool, &match?({{:rider, _, _}, _}, &1)),
+    if pool != %{} and Enum.any?(pool, &match?({{:rider, _, _}, _}, &1)),
       do: Map.filter(pool, fn {key, _} -> usable?(s, p, key) end),
       else: pool
   end
@@ -448,13 +448,13 @@ defmodule Doppelgang.Mana do
         value
 
       _ ->
-        value = compute_attached(battlefield)
+        value = compute_attached(game, battlefield)
         Process.put(:mana_attached, {battlefield, value})
         value
     end
   end
 
-  defp compute_attached(battlefield) do
+  defp compute_attached(game, battlefield) do
     {restricted, extras} =
       for a <- battlefield, a.attached_to != nil, reduce: {[], %{}} do
         {restricted, extras} ->
@@ -474,15 +474,13 @@ defmodule Doppelgang.Mana do
       end
 
     triggered =
-      for o <- battlefield,
+      for o <- Characteristics.saying(game, :mana_extra),
           %{tapped: requirement, add: add} when requirement != :attached <-
             List.wrap(o.card.mana_extra),
           do: {o.controller, requirement, add}
 
     rider? =
-      Enum.any?(battlefield, fn o ->
-        Enum.any?(o.card.abilities, &(is_map_key(&1, :spend_only) or is_map_key(&1, :rider)))
-      end)
+      Map.get(game, :speaking) != [] and Enum.any?(battlefield, &Characteristics.rider?(&1.card))
 
     {restricted, extras, triggered, rider?}
   end
@@ -1050,6 +1048,13 @@ defmodule Doppelgang.Mana do
   take whatever is left.
   """
   def payable?(pool, units, cost) do
+    # Mostly there's none in the pool, and each source makes one mana, of these colours or those.
+    if pool == %{} and Enum.all?(units, &match?({_, _}, &1)),
+      do: payable_hybrid?(pool, units, cost),
+      else: payable_choice?(pool, units, cost)
+  end
+
+  defp payable_choice?(pool, units, cost) do
     case Enum.split_with(units, &one_of?/1) do
       {[], units} ->
         payable_units?(pool, units, cost)

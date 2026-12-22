@@ -96,7 +96,7 @@ defmodule Doppelgang.Casting do
 
   # "... spells with mana value 3 or less": `card` with X as `x` (nil: any spell at all).
   defp prohibited?(s, p, card, x) do
-    Enum.any?(Characteristics.in_force(s), fn
+    Enum.any?(Characteristics.saying(s, :opponents_cant_cast), fn
       %{card: %{opponents_cant_cast: {during, requirement}}} = o ->
         o.controller != p and (during == :always or o.controller == s.active) and
           prohibited_spell?(card, x, requirement)
@@ -116,7 +116,7 @@ defmodule Doppelgang.Casting do
   # by the first permanent that lets `p` (`Card.cast_from_top`: `{spell filters, extra costs}`
   # each); nil if none does.
   defp top_permission(s, p, object) do
-    Enum.find_value(Characteristics.in_force(s), fn permanent ->
+    Enum.find_value(Characteristics.saying(s, :cast_from_top), fn permanent ->
       permanent.controller == p and
         Enum.find_value(permanent.card.cast_from_top || [], fn {filters, extra} ->
           if Doppelgang.Target.spell?(object, filters, p), do: {extra}
@@ -396,7 +396,7 @@ defmodule Doppelgang.Casting do
 
   defp free_from_hand?(s, p) do
     Enum.any?(
-      Characteristics.in_force(s),
+      Characteristics.saying(s, :free_casts),
       &(&1.controller == p and :hand in &1.card.free_casts)
     )
   end
@@ -484,7 +484,7 @@ defmodule Doppelgang.Casting do
   # `Card.exile_casting`, if `object` is such a card.
   defp exile_permission(s, p, object) do
     if s.active == p do
-      Enum.find_value(Characteristics.in_force(s), fn o ->
+      Enum.find_value(Characteristics.saying(s, :exile_casting), fn o ->
         with %{counter: kind, not_owned: not_owned} = permission <- o.card.exile_casting,
              true <- o.controller == p,
              true <- Map.get(object.counters, kind, 0) > 0,
@@ -524,10 +524,9 @@ defmodule Doppelgang.Casting do
     do: Enum.any?(s.effects, &(Map.get(&1, :flashback_granted) == object.id))
 
   defp permissions(s, p) do
-    for o <- Characteristics.in_force(s),
+    for o <- Characteristics.saying(s, :graveyard_casting),
         s.active == p,
         o.controller == p,
-        o.card.graveyard_casting != nil,
         do: o
   end
 
@@ -580,7 +579,7 @@ defmodule Doppelgang.Casting do
   # What casting `object` with the escape a permanent of `p`'s gives it costs besides its mana
   # cost, or nil (`Card.graveyard_escape`).
   defp granted_escape(s, p, object) do
-    Enum.find_value(Characteristics.in_force(s), fn o ->
+    Enum.find_value(Characteristics.saying(s, :graveyard_escape), fn o ->
       with true <- o.controller == p,
            %{of: requirement, extra: extra} <- o.card.graveyard_escape,
            true <- {:card, object.id} in Target.candidates(s, requirement, p, nil, nil) do
@@ -594,7 +593,11 @@ defmodule Doppelgang.Casting do
   # 702.81a: Six, "During your turn, nonland permanent cards in your graveyard have retrace".
   defp granted_retrace(s, p) do
     granted =
-      for(o <- Characteristics.in_force(s), o.controller == p, do: o.card.graveyard_retrace) ++
+      for(
+        o <- Characteristics.saying(s, :graveyard_retrace),
+        o.controller == p,
+        do: o.card.graveyard_retrace
+      ) ++
         for %{graveyard_retrace: retrace, player: ^p} <- s.effects, do: retrace
 
     for {during, requirement} <- granted,
@@ -625,6 +628,7 @@ defmodule Doppelgang.Casting do
     # its controller has priority. (X is 0: nothing looks at it.)
     face_up =
       for o <- s.battlefield,
+          o.card.face_down,
           o.controller == p,
           cost = face_up_cost(o),
           cost != nil,
@@ -854,7 +858,7 @@ defmodule Doppelgang.Casting do
     more =
       Enum.sum(for %{player: ^p, spells_cost_more: n} <- s.effects, do: n) +
         Enum.sum(
-          for o <- Characteristics.in_force(s),
+          for o <- Characteristics.saying(s, :spells_cost_more),
               %{n: n, who: who, from: zones} <- [o.card.spells_cost_more],
               who == :you == (o.controller == p),
               zones == nil or from in zones,
@@ -864,7 +868,7 @@ defmodule Doppelgang.Casting do
     mana = if more > 0, do: Mana.add_generic(mana, more), else: mana
 
     others =
-      for o <- Characteristics.in_force(s),
+      for o <- Characteristics.saying(s, :spell_cost_reduction),
           o.controller == p,
           %{types: types, n: n} = reduction <- [o.card.spell_cost_reduction],
           types == :any or Enum.any?(types, &(&1 in card.types)),
@@ -990,6 +994,12 @@ defmodule Doppelgang.Casting do
 
   @doc "A cost with X as `n`: generic mana (or `n` of `colour`, \"spend only black mana on X\")."
   def with_x(cost, n, colour \\ nil) do
+    if Enum.any?(cost, &(&1 == :X or (is_tuple(&1) and elem(&1, 0) == :less))),
+      do: do_with_x(cost, n, colour),
+      else: cost
+  end
+
+  defp do_with_x(cost, n, colour) do
     {less, cost} = Enum.split_with(cost, &(is_tuple(&1) and elem(&1, 0) == :less))
 
     cost =
@@ -1197,11 +1207,7 @@ defmodule Doppelgang.Casting do
 
   # 101.2: "Each opponent can cast spells only any time they could cast a sorcery."
   defp only_as_sorcery?(s, p),
-    do:
-      Enum.any?(
-        Characteristics.in_force(s),
-        &(&1.controller != p and &1.card.opponents_cast_as_sorcery)
-      )
+    do: Enum.any?(Characteristics.saying(s, :opponents_cast_as_sorcery), &(&1.controller != p))
 
   # 601.3: "Cast this spell only before the combat damage step": any step of the turn
   # before the first combat damage step (510.4).
@@ -1219,7 +1225,7 @@ defmodule Doppelgang.Casting do
   # flash" (types or subtypes).
   defp flash_granted?(s, p, card) do
     Enum.any?(
-      Characteristics.in_force(s),
+      Characteristics.saying(s, :flash_for),
       &(&1.controller == p and flash_for?(&1.card.flash_for, card))
     ) or
       Enum.any?(s.effects, fn

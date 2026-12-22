@@ -57,8 +57,14 @@ defmodule Doppelgang.Combat do
 
       able ->
         # 508.1d: a creature that "attacks each combat if able" is declared as an attacker, of the
-        # player unless its controller has it attack a planeswalker or battle (`decision/1`).
-        required = for id <- able, has?(s, State.permanent(s, id), :attacks_each_combat), do: id
+        # player unless its controller has it attack a planeswalker or battle (`decision/1`); one
+        # that "attacks that player this combat if able" of the player only.
+        required =
+          for id <- able,
+              o = State.permanent(s, id),
+              has?(s, o, :attacks_each_combat) or has?(s, o, :attacks_that_player),
+              do: id
+
         %{s | pending: {:declare_attackers, s.active, required}}
     end
   end
@@ -116,7 +122,8 @@ defmodule Doppelgang.Combat do
           w <- walkers,
           id <- declared,
           not is_map_key(s.attack_targets, id),
-          has?(s, State.permanent(s, id), :attacks_each_combat),
+          o = State.permanent(s, id),
+          has?(s, o, :attacks_each_combat) and not has?(s, o, :attacks_that_player),
           do: {:attack, id, w}
         ) ++ [:done]
 
@@ -176,7 +183,8 @@ defmodule Doppelgang.Combat do
   def apply(%State{pending: {:declare_attackers, p, declared}} = s, {:attack, id, walker}) do
     %{
       s
-      | pending: {:declare_attackers, p, if(id in declared, do: declared, else: declared ++ [id])},
+      | pending:
+          {:declare_attackers, p, if(id in declared, do: declared, else: declared ++ [id])},
         attack_targets: Map.put(s.attack_targets, id, walker)
     }
   end

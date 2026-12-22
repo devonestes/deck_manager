@@ -327,6 +327,26 @@ defmodule Doppelgang.Turn do
   abilities that have triggered go on the stack, and the checks repeat.
   """
   def give_priority(%State{} = s, p) do
+    s = State.repaint(s)
+
+    if s.miracle != nil or Enum.any?(s.battlefield, &to_choose?/1),
+      do: choose_first(s, p),
+      else: after_choices(s, p)
+  end
+
+  # Whether there may be something to choose for a permanent that has just entered.
+  defp to_choose?(%{
+         enters_for: nil,
+         copy_choice: nil,
+         choose_host: false,
+         pay_life_or_tap: nil,
+         card: %{choose_colour: false, choose_type: false}
+       }),
+       do: false
+
+  defp to_choose?(_permanent), do: true
+
+  defp choose_first(s, p) do
     # 614.12: "As this enters, choose a color." The colour is chosen here, the first
     # moment the game stops after it entered: before state-based actions, before
     # triggered abilities go on the stack and before anyone can make mana. The colour is
@@ -337,7 +357,6 @@ defmodule Doppelgang.Turn do
     # that entered tapped anyway, or whose controller can't pay (119.4), stays or is tapped.
     # 707.9, 614.1c: "You may have this creature enter as a copy of ..." is chosen at the
     # same moment, for the same reason: nothing has seen it as itself yet.
-    s = State.repaint(s)
     # 614.12a: "If ~ would enter, you may discard a land card instead. ..." likewise.
     unpaid = Enum.find(s.battlefield, &(&1.enters_for != nil))
     copy = Enum.find(s.battlefield, &(&1.copy_choice != nil))

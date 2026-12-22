@@ -103,7 +103,7 @@ defmodule Doppelgang.Activation do
   # they could cast an instant, on their turn.
   defp instant_equip?(s, p, ability) do
     Map.get(ability, :equip, false) and s.active == p and
-      Enum.any?(Characteristics.in_force(s), &(&1.controller == p and &1.card.equip_at_instant))
+      Enum.any?(Characteristics.saying(s, :equip_at_instant), &(&1.controller == p))
   end
 
   defp instant_loyalty?(s, p, o, ability) do
@@ -115,10 +115,7 @@ defmodule Doppelgang.Activation do
   # permanent of theirs says so.
   defp effective_cost(s, p, o, ability) do
     if Map.get(ability, :equip, false) and s.active == p and {:equip, p} not in s.activated and
-         Enum.any?(
-           Characteristics.in_force(s),
-           &(&1.controller == p and &1.card.first_equip_free)
-         ),
+         Enum.any?(Characteristics.saying(s, :first_equip_free), &(&1.controller == p)),
        do: [{:mana, [0]}],
        else: reduced(s, p, o, ability).cost
   end
@@ -136,23 +133,12 @@ defmodule Doppelgang.Activation do
     end
   end
 
-  # The permanents that change what abilities cost. Asked for every ability at every decision, and
-  # most of the time there's none: the last answer is kept in the process, as in `Mana`.
+  # The permanents that change what abilities cost.
   defp cost_changers(s) do
-    battlefield = Characteristics.in_force(s)
-
-    case Process.get(:cost_changers) do
-      {^battlefield, changers} ->
-        changers
-
-      _ ->
-        changers =
-          for %{card: card} = q <- battlefield,
-              card.ability_cost_reductions != [] or card.any_colour_for != nil,
-              do: q
-
-        Process.put(:cost_changers, {battlefield, changers})
-        changers
+    case {Characteristics.saying(s, :ability_cost_reductions),
+          Characteristics.saying(s, :any_colour_for)} do
+      {reducing, []} -> reducing
+      {reducing, any_colour} -> Enum.uniq(reducing ++ any_colour)
     end
   end
 

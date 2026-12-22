@@ -68,7 +68,7 @@ defmodule Doppelgang.Draws do
 
   defp replacements(s, p) do
     for %{card: %{replacements: [_ | _] = replacements}, controller: c} = source <-
-          Characteristics.in_force(s),
+          Characteristics.saying(s, :replacements),
         %{event: :draw_card, whose: whose} = r <- replacements,
         whose == :any or whose == :you == (c == p),
         do: {r, source}
