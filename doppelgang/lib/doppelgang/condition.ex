@@ -209,35 +209,42 @@ defmodule Doppelgang.Condition do
 
   def holds?(_game, {:mana_spent_at_least, _n}, _player, _object), do: false
 
-  # "If you control an Eldrazi".
-  def holds?(game, {:control, requirement}, player, _object),
+  # "If you control an Eldrazi", "another Elf", one that isn't the source.
+  def holds?(game, {:control, requirement}, player, object),
     do:
       Enum.any?(
         game.battlefield,
-        &(&1.controller == player and Target.matches?(game, &1, requirement, player))
+        &(&1.controller == player and
+            Target.matches?(game, &1, requirement, player, source(object)))
       )
 
   def holds?(game, {:own_and_control, requirements}, player, object),
     do: owned_and_controlled(game, requirements, player, object) != nil
 
   # "If there are thirteen or more creatures on the battlefield": whoever controls them.
-  def holds?(game, {:on_battlefield_at_least, n, requirement}, player, _object),
-    do: Enum.count(game.battlefield, &Target.matches?(game, &1, requirement, player)) >= n
-
-  # "If you control three or more artifacts".
-  def holds?(game, {:control_at_least, n, requirement}, player, _object),
+  def holds?(game, {:on_battlefield_at_least, n, requirement}, player, object),
     do:
       Enum.count(
         game.battlefield,
-        &(&1.controller == player and Target.matches?(game, &1, requirement, player))
+        &Target.matches?(game, &1, requirement, player, source(object))
+      ) >= n
+
+  # "If you control three or more artifacts".
+  def holds?(game, {:control_at_least, n, requirement}, player, object),
+    do:
+      Enum.count(
+        game.battlefield,
+        &(&1.controller == player and
+            Target.matches?(game, &1, requirement, player, source(object)))
       ) >= n
 
   # "As long as an opponent controls an Island".
-  def holds?(game, {:opponent_controls, requirement}, player, _object),
+  def holds?(game, {:opponent_controls, requirement}, player, object),
     do:
       Enum.any?(
         game.battlefield,
-        &(&1.controller != player and Target.matches?(game, &1, requirement, player))
+        &(&1.controller != player and
+            Target.matches?(game, &1, requirement, player, source(object)))
       )
 
   # Layer 4 only (`Characteristics.type_creature?/2`): this conditions an Aura's static
@@ -428,4 +435,9 @@ defmodule Doppelgang.Condition do
       end
     end)
   end
+
+  # The permanent whose ability it is: of an ability on the stack, its source.
+  defp source(%{ability: %{source: id}}), do: id
+  defp source(%{id: id}), do: id
+  defp source(_object), do: nil
 end

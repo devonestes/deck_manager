@@ -228,7 +228,7 @@ defmodule Doppelgang.Oracle do
   #   * the melded face (712.4) the card's meld ability names (701.42a)
   #   * the back face of a transforming double-faced card (712), with no mana cost:
   #     `back: name`. 712.8d-e: it has no mana cost; its colour indicator gives it its colour,
-  #     which for these cards is the front face's (taken as that).
+  #     the front face's unless a line after its type line says ("Color indicator: {R}{W}").
   # A face's `whole` is the card's name.
   defp parse_faces(front, other) do
     [_, name, _] = Regex.run(~r/^(.*?)\s*((?:\{[^}]+\})*)$/, hd(String.split(front, "\n")))
@@ -264,7 +264,7 @@ defmodule Doppelgang.Oracle do
 
           not spell? and face.mana_cost == [] ->
             colours = Map.get(card, :colours) || colours_of(card.mana_cost)
-            {Map.put(card, :back, face.name), Map.put(face, :colours, colours)}
+            {Map.put(card, :back, face.name), Map.put_new(face, :colours, colours)}
 
           Map.get(face, :aftermath, false) ->
             {Map.put(card, :spell_face, {:aftermath, face.name}), face}
@@ -338,11 +338,12 @@ defmodule Doppelgang.Oracle do
 
     try do
       card = Map.merge(%{name: name, mana_cost: mana_cost(cost)}, type_line(type_line))
+      {card, lines} = colour_indicator(card, lines)
       spell? = Enum.any?(card.types, &(&1 in [:instant, :sorcery]))
 
       {card, spell_text, tokens} =
         lines
-        |> Enum.map(&normalise(&1, name))
+        |> Enum.map(&(&1 |> first_name(card, name) |> normalise(name)))
         |> Enum.reject(&(&1 == ""))
         |> siege_defeat(card, name)
         |> modal_abilities()
@@ -385,6 +386,13 @@ defmodule Doppelgang.Oracle do
       {:unsupported, text} -> {:error, name, text}
     end
   end
+
+  # 204: "Color indicator: {R}{W}", a line after the type line of a face with no mana cost
+  # that is other colours than the card's front.
+  defp colour_indicator(card, ["Color indicator: " <> colours | lines]),
+    do: {Map.put(card, :colours, mana_cost(colours)), lines}
+
+  defp colour_indicator(card, lines), do: {card, lines}
 
   # 702.174b: the opponent draws the gifted card before the spell's other effects.
   defp gift_first(%{gift: true}, spell),
@@ -539,7 +547,46 @@ defmodule Doppelgang.Oracle do
       ~r/\b[Tt]his (creature|artifact|enchantment|land|spell|card|token|permanent|Aura|Equipment|Vehicle|Spacecraft|Saga|Siege|planeswalker|battle)\b/,
       "~"
     )
+    |> own_pronouns()
     |> String.trim()
+  end
+
+  # 201.4b: "Loran" for Loran of the Third Path, of a legendary card only: the "Knight" in
+  # Knight of the Reliquary's text is a type.
+  defp first_name(line, %{supertypes: supertypes}, name) do
+    with true <- :legendary in supertypes,
+         [_, first] <- Regex.run(~r/^([A-Z][\w']+) (?:of|the) [^,]+$/, name) do
+      String.replace(line, ~r/(?<![\w-])#{Regex.escape(first)}(?! of\b| the\b|[\w-])/, name)
+    else
+      _ -> line
+    end
+  end
+
+  # "He", "him", "his", "she" and "her" are only used of the card itself (players are "they",
+  # other objects "it"): "he's a 3/4 Ninja creature" as "~ is a 3/4 Ninja creature". After
+  # it's exiled the same line would say "return it", "under its owner's control".
+  defp own_pronouns(line) do
+    # A copy's exceptions are read with "it" ("except its name is ~, it's legendary").
+    [line | except] = String.split(line, ", except ", parts: 2)
+
+    line =
+      line
+      |> String.replace(~r/\breturn (?:him|her) to\b/, "return it to")
+      |> String.replace(~r/\bunder (?:his|her) owner's\b/, "under its owner's")
+      |> pronouns("~ is", "~", "~'s")
+
+    Enum.join([line | Enum.map(except, &pronouns(&1, "it's", "it", "its"))], ", except ")
+  end
+
+  defp pronouns(text, is, self, own) do
+    text
+    |> String.replace(~r/\b(?:he|she)'s\b/, is)
+    |> String.replace(~r/\b(?:he|she|him)\b/, self)
+    |> String.replace(
+      ~r/\b(?:his|her(?= (?:loyalty|name|power|toughness|controller|owner|other)))\b/,
+      own
+    )
+    |> String.replace(~r/\bher\b/, self)
   end
 
   # A static ability that gives others an ability ("Equipped creature has "{1}, {T}, Tap
@@ -5078,8 +5125,7 @@ defmodule Doppelgang.Oracle do
   # 603.12: "When you do, ...", a reflexive triggered ability, which triggers as what came
   # before is done and chooses its own targets as it goes on the stack.
   defp sentences(["when you do, " <> text | rest], ctx) do
-    inner = effect(text)
-    trigger = %{targets: inner.targets, effects: inner.effects}
+    {trigger, inner} = reflexive(text, %{})
 
     sentences(rest, %{
       emit(ctx, {:reflexive, trigger})
@@ -5200,6 +5246,20 @@ defmodule Doppelgang.Oracle do
   end
 
   defp sentences([sentence | rest], ctx), do: unless_entered(sentence, rest, ctx)
+
+  # 603.4: a reflexive ability too triggers only if its intervening "if" clause holds ("When
+  # you do, if you control a red permanent, ...").
+  defp reflexive(text, overrides) do
+    with [_, clause, then] <- Regex.run(@intervening_if, text),
+         {:ok, condition} <- Conditions.read(clause) do
+      inner = effect(then, [], overrides)
+      {%{targets: inner.targets, effects: inner.effects, condition: condition}, inner}
+    else
+      _ ->
+        inner = effect(text, [], overrides)
+        {%{targets: inner.targets, effects: inner.effects}, inner}
+    end
+  end
 
   defp graveyard_card?(requirement) when is_tuple(requirement),
     do: elem(requirement, 0) in [:card_in_your_graveyard, :card_in_a_graveyard]
@@ -5959,8 +6019,7 @@ defmodule Doppelgang.Oracle do
         # still what the ability that made it was about (its subject, or its source).
         optional.reflexive ->
           about = for {k, v} <- Map.take(ctx, [:it, :player]), is_atom(v), into: %{}, do: {k, v}
-          inner = effect(optional.then, [], Map.merge(Map.take(ctx, [:chose]), about))
-          trigger = %{targets: inner.targets, effects: inner.effects}
+          {trigger, inner} = reflexive(optional.then, Map.merge(Map.take(ctx, [:chose]), about))
           {[{:reflexive, trigger}], %{ctx | tokens: Map.merge(ctx.tokens, inner.tokens)}}
 
         true ->

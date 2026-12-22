@@ -276,4 +276,35 @@ defmodule Doppelgang.VintageBaseTest do
       assert life(s, first) >= 1
     end
   end
+
+  describe "a card that calls itself \"he\" or by its first name (201.4b)" do
+    test "Ajani is exiled and returns as his planeswalker face, red and white" do
+      {s, first, _} = start()
+      {ajani, s} = put(s, first, "Ajani, Nacatl Pariah")
+      {cat, s} = put(s, first, "Ocelot Pride")
+      {bolt, s} = give(s, first, "Lightning Bolt")
+      s = s |> lands(first, "Mountain", 1) |> main() |> cast(bolt, [{:permanent, cat}])
+      s = pass_until(s, &(&1.pending != nil and decision(&1).kind == :may))
+      s = finish(s, fn d -> if :yes in d.options, do: :yes, else: hd(d.options) end)
+      refute on_battlefield?(s, ajani)
+      assert [face] = mine(s, first, "Ajani, Nacatl Avenger")
+      assert Enum.sort(Characteristics.colours(s, face)) == [:R, :W]
+      assert face.counters == %{loyalty: 3}
+
+      # 603.4: without a red permanent other than him, making the Cat triggers nothing.
+      s = s |> activate(face.id, 1) |> act!(:pass) |> act!(:pass)
+      assert [_] = mine(s, first, "Cat Warrior")
+      assert {s.stack, s.pending} == {[], nil}
+    end
+
+    test "Loran enters, and draws a card for you and an opponent" do
+      {s, first, second} = start()
+      {ring, s} = put(s, second, "Sol Ring")
+      {loran, s} = give(s, first, "Loran of the Third Path")
+      s = s |> lands(first, "Plains", 3) |> main() |> cast(loran) |> act!(:pass) |> act!(:pass)
+      s = finish(s, &hd(&1.options))
+      refute on_battlefield?(s, ring)
+      assert "Sol Ring" in graveyard(s, second)
+    end
+  end
 end

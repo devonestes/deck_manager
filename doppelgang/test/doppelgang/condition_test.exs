@@ -17,6 +17,18 @@ defmodule Doppelgang.ConditionTest do
     assert Condition.holds?(s, {:control_at_least, 2, @artifacts}, first)
   end
 
+  # Dwynen's Elite made its token without another Elf: "another" wasn't checked.
+  test "you control another: not the permanent whose ability it is" do
+    for {others, tokens} <- [{[], 0}, {["Elvish Reclaimer"], 1}] do
+      {s, first, _} = start()
+      s = Enum.reduce(others, s, fn name, s -> s |> put(first, name) |> elem(1) end)
+      {elite, s} = give(s, first, "Dwynen's Elite")
+      s = s |> lands(first, "Forest", 2) |> pass_until(at(1, :main1)) |> cast(elite)
+      s = s |> act!(:pass) |> act!(:pass) |> resolve()
+      assert Enum.count(s.battlefield, & &1.token) == tokens
+    end
+  end
+
   test "an opponent controls a permanent that meets a requirement" do
     {s, first, second} = start()
     island = {:permanent, [{:subtype, :island}]}

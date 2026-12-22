@@ -721,3 +721,21 @@ Draw a card.
 Reanimate {B}
 Sorcery
 Put target creature card from a graveyard onto the battlefield under your control. You lose life equal to that card's mana value.
+
+Ajani, Nacatl Pariah {1}{W}
+Legendary Creature — Cat Warrior 1/2
+When Ajani enters, create a 2/1 white Cat Warrior creature token.
+Whenever one or more other Cats you control die, you may exile Ajani, then return him to the battlefield transformed under his owner's control.
+//
+Ajani, Nacatl Avenger
+Legendary Planeswalker — Ajani 3
+Color indicator: {R}{W}
++2: Put a +1/+1 counter on each Cat you control.
+0: Create a 2/1 white Cat Warrior creature token. When you do, if you control a red permanent other than Ajani, he deals damage equal to the number of creatures you control to any target.
+−4: Each opponent chooses an artifact, a creature, an enchantment, and a planeswalker from among the nonland permanents they control, then sacrifices the rest.
+
+Loran of the Third Path {2}{W}
+Legendary Creature — Human Artificer 2/1
+Vigilance
+When Loran enters, destroy up to one target artifact or enchantment.
+{T}: You and target opponent each draw a card.

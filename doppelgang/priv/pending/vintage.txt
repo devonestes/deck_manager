@@ -24,6 +24,7 @@ Whenever one or more other Cats you control die, you may exile Ajani, then retur
 //
 Ajani, Nacatl Avenger
 Legendary Planeswalker — Ajani 3
+Color indicator: {R}{W}
 +2: Put a +1/+1 counter on each Cat you control.
 0: Create a 2/1 white Cat Warrior creature token. When you do, if you control a red permanent other than Ajani, he deals damage equal to the number of creatures you control to any target.
 −4: Each opponent chooses an artifact, a creature, an enchantment, and a planeswalker from among the nonland permanents they control, then sacrifices the rest.
@@ -227,6 +228,7 @@ When you draw your third card in a turn, exile Tamiyo, then return her to the ba
 //
 Tamiyo, Seasoned Scholar
 Legendary Planeswalker — Tamiyo 2
+Color indicator: {G}{U}
 +2: Until your next turn, whenever a creature attacks you or a planeswalker you control, it gets -1/-0 until end of turn.
 −3: Return target instant or sorcery card from your graveyard to your hand. If it's a green card, add one mana of any color.
 −7: Draw cards equal to half the number of cards in your library, rounded up. You get an emblem with "You have no maximum hand size."
@@ -955,6 +957,7 @@ When Etali enters, each player exiles cards from the top of their library until 
 //
 Etali, Primal Sickness
 Legendary Creature — Phyrexian Elder Dinosaur 11/11
+Color indicator: {R}{G}
 Trample, indestructible
 Whenever Etali deals combat damage to a player, they get that many poison counters. (A player with ten or more poison counters loses the game.)
 
