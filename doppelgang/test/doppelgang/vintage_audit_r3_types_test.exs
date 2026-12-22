@@ -52,6 +52,19 @@ defmodule Doppelgang.VintageAuditR3TypesTest do
       assert size(s, construct.id) == {1, 1}
     end
 
+    test "and a creature Swift Reconfiguration made an artifact does" do
+      {s, first, _} = start()
+      {bear, s} = put(s, first, "Grizzly Bears")
+      {saga, s} = put(s, first, "Urza's Saga", counters: %{lore: 1})
+      {aura, s} = give(s, first, "Swift Reconfiguration")
+      s = s |> lands(first, "Plains", 3) |> main() |> settle()
+      s = s |> activate(saga, 0) |> settle()
+      [construct] = mine(s, first, "Construct")
+      assert size(s, construct.id) == {1, 1}
+      s = s |> cast(aura, [{:permanent, bear}]) |> settle()
+      assert size(s, construct.id) == {2, 2}
+    end
+
     test "damage already marked kills what gets smaller" do
       {s, first, second} = start()
       {oko, s} = loyal(s, first, "Oko, Thief of Crowns", 4)

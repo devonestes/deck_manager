@@ -967,6 +967,8 @@ defmodule Doppelgang.Characteristics do
   give them: for what a card says other than in `static`, `statics`, `triggers`, `abilities`
   and `keywords` ("your opponents can't cast spells during your turn").
   """
+  def in_force(%{battlefield: battlefield, effects: [], layered: false}), do: battlefield
+
   def in_force(%{battlefield: battlefield, effects: effects} = game) do
     lost? =
       Enum.any?(effects, &is_map_key(&1, :loses_abilities)) or
