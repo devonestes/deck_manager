@@ -30,11 +30,13 @@ defmodule Doppelgang.CardAuditS2RedTest do
       s = s |> lands(a, "Swamp", 1) |> attacking(a, b)
       {_, s} = give(s, a, "Big Game Hunter")
       {_, s} = give(s, a, "Divination")
+      # (Its first attack was on turn 1.)
+      s = State.update_player(s, a, &%{&1 | graveyard: []})
       # Declared already: no way round it.
       assert options(s) == [:done] and decision(s).context.declared == [ravager]
       s = s |> act!(:done) |> act!(:pass) |> act!(:pass)
       assert length(hand(s, a)) == 3
-      assert exiled(s, a) == ["Big Game Hunter"] and graveyard(s, a) == ["Divination"]
+      assert {exiled(s, a), graveyard(s, a)} == {["Big Game Hunter"], ["Divination"]}
       s = until_asked(s)
 
       cast =

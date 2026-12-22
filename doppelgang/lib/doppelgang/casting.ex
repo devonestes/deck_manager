@@ -343,9 +343,10 @@ defmodule Doppelgang.Casting do
 
   defp exile_bases(s, p, object) do
     played =
-      with {basis, until} when basis in [:may_play, :may_cast] <- object.may_cast,
+      with {basis, turn} when basis in [:may_play, :may_cast, :plotted] <- object.may_cast,
            true <- (object.cast_by || object.owner) == p,
-           true <- State.open?(s, until) do
+           true <- may_cast_now?(s, basis, turn),
+           true <- basis != :plotted or sorcery_speed?(s, p) do
         [basis]
       else
         _ -> []

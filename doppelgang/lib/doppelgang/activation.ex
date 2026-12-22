@@ -80,8 +80,7 @@ defmodule Doppelgang.Activation do
     (not Map.get(ability, :sorcery, false) or Casting.sorcery_speed?(s, p) or
        instant_equip?(s, p, ability) or instant_loyalty?(s, p, o, ability)) and
       Map.get(ability, :step, s.step) == s.step and
-      not (Map.get(ability, :once_each_turn, false) and
-             {o.id, index(s, o, ability)} in s.activated) and
+      not Mana.used_up?(s, o, ability) and
       not (Map.get(ability, :loyalty, false) and {:loyalty, o.id} in s.activated) and
       {o.id, Map.get(ability, :exhaust)} not in s.exhausted and
       (not Map.get(ability, :boast, false) or attacked_this_turn?(s, o.id)) and
@@ -211,9 +210,6 @@ defmodule Doppelgang.Activation do
     Casting.can_pay?(s, p, Enum.filter(cost, &Casting.choice_cost?/1), o.id, o.id, mana)
   end
 
-  defp index(s, o, ability),
-    do: Enum.find_index(Characteristics.abilities(s, o), &(&1 == ability))
-
   # 702.142a: boast works only if the creature attacked (was declared as an attacker) this
   # turn.
   defp attacked_this_turn?(s, id) do
@@ -304,11 +300,10 @@ defmodule Doppelgang.Activation do
     # 606.3: one loyalty ability of a permanent each turn, whichever it is.
     loyalty = if Map.get(ability, :loyalty, false), do: [{:loyalty, id}], else: []
     equip = if Map.get(ability, :equip, false), do: [{:equip, p}], else: []
-    ability = %{ability | cost: effective_cost(s, p, source, ability)}
-
-    s =
-      %{s | activated: equip ++ loyalty ++ [{id, index} | s.activated]}
-      |> Mana.exhaust(id, ability)
+    cost = effective_cost(s, p, source, ability)
+    s = s |> Mana.used(id, index, ability) |> Mana.exhaust(id, ability)
+    s = %{s | activated: equip ++ loyalty ++ s.activated}
+    ability = %{ability | cost: cost}
 
     put_on_stack(s, p, source, ability)
   end

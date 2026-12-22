@@ -151,6 +151,10 @@ defmodule Doppelgang.Turn do
   defp skipped?(s, :first_strike_damage),
     do: s.attackers == [] or Combat.first_strikers(s) == []
 
+  # 103.8a: in a two-player game the player who plays first skips the draw step of their first
+  # turn: nothing happens at its beginning either.
+  defp skipped?(s, :draw), do: s.turn == 1
+
   defp skipped?(_s, _step), do: false
 
   defp enter(s, step) do
@@ -188,17 +192,8 @@ defmodule Doppelgang.Turn do
     |> end_step()
   end
 
-  # 504.1: the active player draws. 103.8a: in a two-player game the starting
-  # player skips the draw on their first turn.
-  defp start(s, :draw) do
-    cond do
-      s.turn == 1 ->
-        give_priority(s, s.active)
-
-      true ->
-        draw_step(s, s.active, Doppelgang.Draws.number(s, s.active, 1))
-    end
-  end
+  # 504.1: the active player draws.
+  defp start(s, :draw), do: draw_step(s, s.active, Doppelgang.Draws.number(s, s.active, 1))
 
   # 508.1, 509.1, 510.1: the turn-based actions of the combat steps.
   defp start(s, :declare_attackers), do: Combat.start_attackers(s)

@@ -729,10 +729,21 @@ defmodule Doppelgang.Triggers do
     )
   end
 
-  # 700.4: what dies was a creature; 508.1a: so was what attacked, whatever it is now.
-  defp subject?(s, requirement, event, %{object: %Object{} = o}, l)
-       when event in [:dies, :attacks],
-       do: Target.matches?(s, o, permanent(requirement), l.controller, l.id)
+  # 700.4: what dies was a creature (but for a planeswalker that wasn't one); 508.1a: so was
+  # what attacked, whatever it is now.
+  defp subject?(_s, requirement, :dies, %{info: %{no_creature: true}}, _l)
+       when requirement == :creature or elem(requirement, 0) == :creature,
+       do: false
+
+  defp subject?(s, requirement, event, %{object: %Object{} = o} = occurrence, l)
+       when event in [:dies, :attacks] do
+    requirement =
+      if Map.get(occurrence.info, :no_creature, false),
+        do: requirement,
+        else: permanent(requirement)
+
+    Target.matches?(s, o, requirement, l.controller, l.id)
+  end
 
   defp subject?(s, requirement, _event, %{object: %Object{} = o}, l),
     do: Target.matches?(s, o, requirement, l.controller, l.id)
@@ -741,6 +752,11 @@ defmodule Doppelgang.Triggers do
 
   defp permanent(:creature), do: {:permanent, []}
   defp permanent({:creature, filters}), do: {:permanent, filters}
+
+  defp permanent({:permanent, filters}),
+    do:
+      {:permanent, Enum.reject(filters, &(match?({:types, _}, &1) and :creature in elem(&1, 1)))}
+
   defp permanent(requirement), do: requirement
 
   defp opts?(s, opts, info, l) do
@@ -918,7 +934,14 @@ defmodule Doppelgang.Triggers do
         _ -> [:leaves]
       end
 
-    [left(s, id, name, owner, events, nil)]
+    left = left(s, id, name, owner, events, nil)
+
+    # 700.4: a planeswalker put into a graveyard dies, too, creature or not (a creature's is
+    # `{:dies, ...}`).
+    if to == :graveyard and match?(%Object{}, left.object) and
+         :planeswalker in left.object.card.types,
+       do: [%{left | events: [:dies | events], info: Map.put(left.info, :no_creature, true)}],
+       else: [left]
   end
 
   # "Whenever you sacrifice a permanent" (701.21a: its controller sacrifices it).
