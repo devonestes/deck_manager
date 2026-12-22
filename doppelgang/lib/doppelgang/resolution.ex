@@ -1638,10 +1638,13 @@ defmodule Doppelgang.Resolution do
         :decline ->
           s
 
+        # 702.110b: nothing exploits a creature if the one with exploit has left already.
         {:sacrifice, o} ->
-          s
-          |> State.sacrifice(p, State.permanent(s, o))
-          |> State.event({:exploit, p, source, name})
+          sacrificed = State.sacrifice(s, p, State.permanent(s, o))
+
+          if State.permanent(s, source),
+            do: State.event(sacrificed, {:exploit, p, source, name}),
+            else: sacrificed
       end
 
     run(s, spell, rest)
@@ -3364,6 +3367,29 @@ defmodule Doppelgang.Resolution do
       else: apply_effect(s, {:create_tokens, 1, token}, spell, {:player, p})
   end
 
+  # "Exile two target ..., then return those cards": those still legal, together.
+  defp effect(s, {kind, targets}, spell) when kind in [:blink, :flicker] and is_list(targets) do
+    ids =
+      for i <- targets,
+          {:permanent, id} = target <- [Enum.at(spell.targets, i)],
+          legal_target?(s, spell, i, target),
+          do: id
+
+    exile_and_return(s, kind, spell, ids)
+  end
+
+  # 701.50c: the ability's source or the permanent it's about still connives if it has left,
+  # for the player who last controlled it.
+  defp effect(s, {:connive, n, i} = connive, spell) do
+    with id when id != nil <- not_targeted(spell, i),
+         nil <- State.permanent(s, id),
+         %{^id => %{object: o}} <- s.last_known do
+      connive(s, o.controller, id, n)
+    else
+      _ -> targeted_effect(s, connive, spell)
+    end
+  end
+
   # What a player does as if the effect were theirs ("that player may copy this spell").
   defp effect(s, {:by, who, effect}, spell) do
     case who(s, spell, who) do
@@ -3408,7 +3434,9 @@ defmodule Doppelgang.Resolution do
     {:then, for(o <- objects, effect <- effects, do: {:as_player, o.controller, effect})}
   end
 
-  defp effect(s, effect, spell) do
+  defp effect(s, effect, spell), do: targeted_effect(s, effect, spell)
+
+  defp targeted_effect(s, effect, spell) do
     case target_index(effect) do
       :you ->
         apply_effect(s, effect, spell, {:player, spell.controller})
@@ -4514,16 +4542,8 @@ defmodule Doppelgang.Resolution do
     end
   end
 
-  # 701.50a: to connive N, its controller draws N cards, then discards N cards; a +1/+1
-  # counter on it for each nonland card discarded.
-  defp apply_effect(s, {:connive, n, _}, _spell, {:permanent, id}) do
-    p = State.permanent(s, id).controller
-    s = s |> State.draw_n(p, Draws.number(s, p, n)) |> State.event({:connive, p, id})
-
-    if n == 0 or State.hand(s, p) == [],
-      do: s,
-      else: {:choice, {:connive, p, id, n, 0}, s}
-  end
+  defp apply_effect(s, {:connive, n, _}, _spell, {:permanent, id}),
+    do: connive(s, State.permanent(s, id).controller, id, n)
 
   # Looking at the top cards of a library: the player chooses what to take.
   defp apply_effect(s, {:dig, n, filter, take, into, to, _}, spell, {:player, owner}) do
@@ -5512,11 +5532,10 @@ defmodule Doppelgang.Resolution do
 
   # 702.39a: provoke, "untap and block it if able" (509.1c, `Doppelgang.Combat`), this
   # combat: the effect ends with it (`Doppelgang.Turn`).
-  defp apply_effect(s, {:provoke, _}, spell, {:permanent, id}) do
+  defp apply_effect(s, {:provoke, i}, spell, {:permanent, id}) do
     s
-    |> State.update_permanent(id, &Turn.untap_permanent/1)
+    |> apply_effect({:untap, i}, spell, {:permanent, id})
     |> State.add_effect(id, %{must_block: spell.ability.source})
-    |> State.event({:untap, id})
   end
 
   # 119.4: paying life is losing that much.
@@ -5675,22 +5694,8 @@ defmodule Doppelgang.Resolution do
     end
   end
 
-  # Exiled, then back as a new object (400.7) under its owner's control (or, flickered,
-  # under the control of the spell's controller): it enters again.
-  defp apply_effect(s, {kind, _}, spell, {:permanent, id}) when kind in [:blink, :flicker] do
-    object = State.permanent(s, id)
-    {exiled, s} = State.leave_battlefield(s, object, :exile)
-
-    # 111.8: a token that has left the battlefield can't come back.
-    if exiled.token,
-      do: s,
-      else:
-        return_to_battlefield(
-          s,
-          if(kind == :flicker, do: spell.controller, else: object.owner),
-          exiled.id
-        )
-  end
+  defp apply_effect(s, {kind, _}, spell, {:permanent, id}) when kind in [:blink, :flicker],
+    do: exile_and_return(s, kind, spell, [id])
 
   # 701.3a: attaching an Equipment (its source) to the target. 701.3b: it can't be attached
   # to something it couldn't be, and if it's already attached there, nothing happens.
@@ -7338,7 +7343,6 @@ defmodule Doppelgang.Resolution do
     end
   end
 
-  # 701.50a: the +1/+1 counters for the nonland cards discarded conniving.
   defp become(s, spell, id, changes) do
     # A static ability it gains about itself ("this creature gets +1/+1 for each artifact you
     # control") is an effect on it that lasts as long.
@@ -7353,6 +7357,33 @@ defmodule Doppelgang.Resolution do
     |> State.event({:become, spell.card.name, id})
   end
 
+  # Exiled, then back as new objects (400.7) under their owners' control (or, flickered,
+  # under the control of the spell's controller): they enter again.
+  defp exile_and_return(s, kind, spell, ids) do
+    {exiled, s} =
+      Enum.flat_map_reduce(ids, s, fn id, s ->
+        object = State.permanent(s, id)
+        {card, s} = State.leave_battlefield(s, object, :exile)
+        # 111.8: a token that has left the battlefield can't come back.
+        {if(card.token, do: [], else: [{object.owner, card.id}]), s}
+      end)
+
+    Enum.reduce(exiled, s, fn {owner, id}, s ->
+      return_to_battlefield(s, if(kind == :flicker, do: spell.controller, else: owner), id)
+    end)
+  end
+
+  # 701.50a: to connive N, its controller draws N cards, then discards N cards; a +1/+1
+  # counter on it for each nonland card discarded.
+  defp connive(s, p, id, n) do
+    s = s |> State.draw_n(p, Draws.number(s, p, n)) |> State.event({:connive, p, id})
+
+    if n == 0 or State.hand(s, p) == [],
+      do: s,
+      else: {:choice, {:connive, p, id, n, 0}, s}
+  end
+
+  # The +1/+1 counters for the nonland cards discarded conniving.
   defp connived(s, creature, nonland) do
     if nonland > 0 and State.permanent(s, creature),
       do: add_counters(s, creature, :p1p1, nonland),

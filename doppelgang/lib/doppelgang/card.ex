@@ -380,7 +380,8 @@ defmodule Doppelgang.Card do
     * `{:prepare, target}`: it becomes prepared, if it has a spell face to
       copy (`enters_prepared`)
     * `{:blink, target}`: exile it, then return it to the battlefield under
-      its owner's control, as a new object (400.7)
+      its owner's control, as a new object (400.7); with a list of targets, all of them
+      exiled before any returns
     * `{:destroy, target}` (701.8), `{:exile, target}` (701.13),
       `{:return_to_hand, target}`: to its owner's hand
     * `{:return_chosen, requirement}`: its controller chooses a permanent
