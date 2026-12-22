@@ -781,8 +781,11 @@ defmodule Doppelgang.State do
 
   defp unmerge(object), do: {object, []}
 
-  # 614.1c: "Creatures your opponents control enter tapped", from another permanent.
-  defp others_enter_tapped?(s, object) do
+  @doc """
+  614.1c: whether another permanent has this one, a token or a copy too, enter tapped
+  ("Creatures your opponents control enter tapped").
+  """
+  def others_enter_tapped?(s, object) do
     Enum.any?(Characteristics.in_force(s), fn o ->
       Enum.any?(
         o.card.others_enter_tapped,

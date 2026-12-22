@@ -417,7 +417,9 @@ defmodule Doppelgang.Rules do
             o
             | card: card,
               counters: State.entering_counters(s, copy),
-              tapped: o.tapped or State.enters_tapped?(s, p, card),
+              tapped:
+                o.tapped or State.enters_tapped?(s, p, card) or
+                  State.others_enter_tapped?(s, copy),
               pay_life_or_tap: State.pay_life_or_tap(card),
               prepared: card.enters_prepared,
               echo: card.echo != nil,
@@ -633,19 +635,24 @@ defmodule Doppelgang.Rules do
     |> Turn.give_priority(p)
   end
 
-  # 605.3: mana abilities resolve immediately and the player keeps priority. While
-  # casting a spell, they're how the cost gets paid (601.2g).
+  # 605.3: mana abilities resolve immediately. While casting a spell, they're how the cost
+  # gets paid (601.2g).
   def apply(%State{priority: p} = s, {:activate, id, index, chosen}),
-    do: s |> Mana.activate(p, id, index, chosen) |> reset_passes()
+    do: s |> Mana.activate(p, id, index, chosen) |> after_mana(p)
 
   def apply(%State{priority: p} = s, {:activate, id, index}) do
     object = State.permanent(s, id)
 
     case Enum.at(Characteristics.abilities(s, object), index) do
-      %{kind: :mana} -> s |> Mana.activate(p, id, index) |> reset_passes()
+      %{kind: :mana} -> s |> Mana.activate(p, id, index) |> after_mana(p)
       %{kind: :activated} -> Activation.start(s, id, index)
     end
   end
+
+  # 117.3c, 117.5: with nothing being cast, the player receives priority again, and what the
+  # ability's cost triggered goes on the stack.
+  defp after_mana(%{pending: nil} = s, p), do: s |> reset_passes() |> Turn.give_priority(p)
+  defp after_mana(s, _p), do: reset_passes(s)
 
   # 603.12: "When you do, exile that card": what was copied.
   defp then_about(s, nil, _object, _copied), do: s

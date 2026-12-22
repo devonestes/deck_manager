@@ -867,7 +867,9 @@ defmodule Doppelgang.Mana do
   make one mana of any one of those colours. A dual land has two mana
   abilities (305.6) but tapping for one uses up the other, so it's one
   unit. A source with one ability that makes more than one mana, such as a
-  bounceland's {W}{U}, is a unit for each mana, all with its id.
+  bounceland's {W}{U}, is a unit for each mana, all with its id. One with a choice of
+  several mana at once ("three mana of any one color") is `{permanent_id, colours,
+  {:one_of, ways}}`, each way the colours of its mana.
   """
   def units(%State{} = s, p), do: memo(:units, s, p, fn -> compute_units(s, p) end)
 
@@ -980,8 +982,18 @@ defmodule Doppelgang.Mana do
 
   defp mana_of(cost), do: Enum.find_value(cost, fn c -> match?({:mana, _}, c) && elem(c, 1) end)
 
-  # The colours each mana a filter makes may be.
-  defp made(abilities), do: for({_, colours} <- plain_units(nil, abilities), do: colours)
+  # The ways a filter's mana may come out: the colours each may be.
+  defp made(abilities) do
+    {choices, plain} =
+      Enum.split_with(plain_units(nil, abilities), &match?({_, _, {:one_of, _}}, &1))
+
+    plain = Enum.map(plain, &elem(&1, 1))
+
+    case choices do
+      [] -> [plain]
+      [{_, _, {:one_of, ways}}] -> Enum.map(ways, &(&1 ++ plain))
+    end
+  end
 
   defp plain_units(_id, []), do: []
 
@@ -989,7 +1001,8 @@ defmodule Doppelgang.Mana do
     do: for({colour, n} <- add, _ <- 1..n, do: {id, colours_of(colour)})
 
   # A choice of abilities (a dual land): what they all add, then one unit of any of the
-  # colours of the rest.
+  # colours of the rest; where the rest is more than one mana ("add three mana of any one
+  # color"), one of the ways (`{:one_of, ways}`).
   defp plain_units(id, abilities) do
     adds = Enum.map(abilities, & &1.add)
 
@@ -999,15 +1012,37 @@ defmodule Doppelgang.Mana do
       end)
 
     rest =
-      for add <- adds, do: Map.keys(Map.filter(add, fn {c, n} -> n > Map.get(common, c, 0) end))
+      for add <- adds do
+        for {c, n} <- add, _ <- 1..(n - Map.get(common, c, 0))//1, do: colours_of(c)
+      end
 
     common_units = plain_units(id, [%{add: common}])
 
-    if Enum.all?(rest, &(&1 != [])),
-      do:
-        common_units ++
-          [{id, rest |> List.flatten() |> Enum.flat_map(&colours_of/1) |> Enum.uniq()}],
-      else: common_units
+    cond do
+      Enum.all?(rest, &(&1 == [])) ->
+        common_units
+
+      Enum.all?(rest, &match?([_], &1)) ->
+        common_units ++ [{id, rest |> Enum.concat() |> Enum.concat() |> Enum.uniq()}]
+
+      true ->
+        colours = rest |> Enum.concat() |> Enum.concat() |> Enum.uniq()
+        common_units ++ [{id, colours, {:one_of, Enum.uniq(rest)}}]
+    end
+  end
+
+  @doc "How many mana these `units/2` make at most."
+  def most(units) do
+    Enum.sum(
+      for unit <- units do
+        case unit do
+          {_, _, {:one_of, ways}} -> ways |> Enum.map(&length/1) |> Enum.max()
+          {_, _, {:one_of, ways}, :only} -> ways |> Enum.map(&length/1) |> Enum.max()
+          {_, plain, {:filter, _, _}} -> if(plain == [], do: 0, else: 1)
+          _ -> 1
+        end
+      end
+    )
   end
 
   @doc """
@@ -1016,6 +1051,45 @@ defmodule Doppelgang.Mana do
   take whatever is left.
   """
   def payable?(pool, units, cost) do
+    case Enum.split_with(units, &one_of?/1) do
+      {[], units} ->
+        payable_units?(pool, units, cost)
+
+      {[choice | others], units} ->
+        choice
+        |> ways(units, cost)
+        |> Enum.any?(&payable?(pool, &1 ++ others ++ units, cost))
+    end
+  end
+
+  defp one_of?({_, _, {:one_of, _}}), do: true
+  defp one_of?({_, _, {:one_of, _}, :only}), do: true
+  defp one_of?(_unit), do: false
+
+  # The ways a source's mana may come out, as units; one of those alike for this cost.
+  defp ways(choice, units, cost) do
+    needed =
+      Enum.flat_map(
+        cost ++ for({_, _, {:filter, extra, _}} <- units, symbol <- extra, do: symbol),
+        &if(is_tuple(&1), do: Tuple.to_list(&1), else: [&1])
+      )
+
+    {_, _, {:one_of, ways}} =
+      plain = if tuple_size(choice) == 4, do: Tuple.delete_at(choice, 3), else: choice
+
+    ways
+    |> Enum.uniq_by(fn way -> Enum.map(way, &Enum.filter(&1, fn c -> c in needed end)) end)
+    |> Enum.map(fn way ->
+      for colours <- way,
+          do:
+            if(plain == choice,
+              do: {elem(choice, 0), colours},
+              else: {elem(choice, 0), colours, :only}
+            )
+    end)
+  end
+
+  defp payable_units?(pool, units, cost) do
     # Mana that may be of several colours is a unit of its own.
     {either, pool} =
       Enum.reduce(pool, {[], %{}}, fn {key, n}, {either, pool} ->
@@ -1061,7 +1135,9 @@ defmodule Doppelgang.Mana do
     plain = if plain == [], do: [], else: [{id, plain}]
 
     payable_filtered?(pool, plain ++ units, cost, rest) or
-      payable_filtered?(pool, Enum.map(out, &{id, &1}) ++ units, cost ++ extra, rest)
+      Enum.any?(out, fn way ->
+        payable_filtered?(pool, Enum.map(way, &{id, &1}) ++ units, cost ++ extra, rest)
+      end)
   end
 
   defp payable_hybrid?(pool, units, cost) do

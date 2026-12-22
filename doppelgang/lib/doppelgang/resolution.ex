@@ -3384,14 +3384,14 @@ defmodule Doppelgang.Resolution do
           do: apply_effect(s, effect, spell, {:permanent, from}),
           else: s
 
-      # What the ability's source (an Aura or Equipment) is attached to: a permanent, or a card
-      # in a graveyard (303.4).
+      # What the ability's source (an Aura or Equipment) is attached to, or was as it left the
+      # battlefield (608.2h): a permanent, or a card in a graveyard (303.4).
       :attached ->
-        case State.permanent(s, spell.ability.source) do
-          %{attached_to: {:card, id}} ->
+        case attached_to(s, spell.ability.source) do
+          {:card, id} ->
             if graveyard_owner(s, id), do: apply_effect(s, effect, spell, {:card, id}), else: s
 
-          %{attached_to: id} when is_integer(id) ->
+          id when is_integer(id) ->
             if State.permanent(s, id),
               do: apply_effect(s, effect, spell, {:permanent, id}),
               else: s
@@ -6919,7 +6919,13 @@ defmodule Doppelgang.Resolution do
         entered: s.turn
       }
 
-      token = %{token | counters: State.entering_counters(s, token)}
+      # 614.12: what has it enter tapped or with counters applies to a token too.
+      token = %{
+        token
+        | counters: State.entering_counters(s, token),
+          tapped:
+            tapped or State.enters_tapped?(s, p, card) or State.others_enter_tapped?(s, token)
+      }
 
       %{State.put_battlefield(s, s.battlefield ++ [token]) | next_id: s.next_id + 1}
       |> State.event({:create_token, p, name, token.id})

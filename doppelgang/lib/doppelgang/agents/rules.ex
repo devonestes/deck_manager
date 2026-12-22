@@ -736,6 +736,8 @@ defmodule Doppelgang.Agents.Rules do
   end
 
   # Kicked whenever it can pay for it, except burn whose plain damage does the job.
+  defp decide(_view, %Decision{kind: :kicker, options: [only]}, _config), do: only
+
   defp decide(view, %Decision{kind: :kicker, context: %{spell: id}}, _config) do
     case Enum.find(view.stack, &(&1.id == id)) do
       %{card: %{spell: %{}} = card} ->
