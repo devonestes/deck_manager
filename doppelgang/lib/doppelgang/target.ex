@@ -612,11 +612,11 @@ defmodule Doppelgang.Target do
   """
   def legal?(game, object, requirement, target)
 
-  def legal?(game, object, _requirement, {:player, p}),
-    do: p in game.order and player_targetable?(game, p, object.controller)
-
   def legal?(game, object, {:opponent_with_more, _} = requirement, target),
     do: target in candidates(game, requirement, object.controller, object.id)
+
+  def legal?(game, object, _requirement, {:player, p}),
+    do: p in game.order and player_targetable?(game, p, object.controller)
 
   def legal?(game, object, {:spell_or_ability, filters}, {:spell, id}) do
     case Enum.find(game.stack, &(&1.id == id)) do
