@@ -564,6 +564,9 @@ defmodule Doppelgang.Card do
     # 702.151: has reconfigure; while attached it isn't a creature (`reconfigured/2`).
     reconfigure: false,
     reconfigured: false,
+    # What it was before it was attached, impended or bestowed took a type from it, which
+    # isn't copiable (`as_it_was/1`).
+    was: nil,
     # 601.3: the costs it may also be cast for from its owner's graveyard: `:normal` ("you
     # may cast this card from your graveyard"), or an alternative cost ("... using its warp
     # ability").
@@ -706,7 +709,7 @@ defmodule Doppelgang.Card do
   @not_merged [:name, :text, :supertypes, :types, :subtypes, :mana_cost, :power, :toughness] ++
                 [:colours, :spell, :whole, :back, :modal_face, :spell_face, :original] ++
                 [:mana_value, :cda, :enchant, :static, :enters_with, :enters_tapped] ++
-                [:mutating, :bestowed, :prototyped, :impended, :reconfigured, :retyped]
+                [:mutating, :bestowed, :prototyped, :impended, :reconfigured, :retyped, :was]
 
   @doc """
   721.2a: a merged permanent's card, the top card's characteristics with every ability of
@@ -1069,7 +1072,34 @@ defmodule Doppelgang.Card do
   (`Doppelgang.State.move/6`, `Doppelgang.Turn`).
   """
   def bestowed(%__MODULE__{} = card),
-    do: %{card | types: [:enchantment], subtypes: [:aura], enchant: :creature, bestowed: true}
+    do: %{
+      card
+      | types: [:enchantment],
+        subtypes: [:aura],
+        enchant: :creature,
+        bestowed: true,
+        was: was(card)
+    }
+
+  # 205.1a: without the card type it hasn't its subtypes either.
+  defp not_a_creature(card),
+    do: %{
+      card
+      | types: card.types -- [:creature],
+        subtypes: Enum.reject(card.subtypes, &Doppelgang.Oracle.Words.creature_type?/1),
+        was: was(card)
+    }
+
+  defp was(card), do: card.was || Map.take(card, [:types, :subtypes, :enchant])
+
+  @doc "The card with the types bestow, impending or reconfigure took from it."
+  def as_it_was(%__MODULE__{was: nil} = card), do: card
+
+  def as_it_was(%__MODULE__{was: was} = card),
+    do:
+      card
+      |> Map.merge(was)
+      |> Map.merge(%{was: nil, bestowed: false, impended: false, reconfigured: false})
 
   @doc """
   The card as it is on the battlefield: without what it is only "as long as it isn't on the
@@ -1146,10 +1176,10 @@ defmodule Doppelgang.Card do
   def reconfigured(%__MODULE__{reconfigure: false} = card, _attached?), do: card
 
   def reconfigured(%__MODULE__{} = card, true),
-    do: %{card | types: card.types -- [:creature], reconfigured: true}
+    do: %{not_a_creature(card) | reconfigured: true}
 
   def reconfigured(%__MODULE__{reconfigured: true} = card, false),
-    do: %{card | types: card.types ++ [:creature], reconfigured: false}
+    do: as_it_was(card)
 
   def reconfigured(card, false), do: card
 
@@ -1161,7 +1191,7 @@ defmodule Doppelgang.Card do
   `Doppelgang.Activation.remove_counters/4`).
   """
   def impended(%__MODULE__{} = card),
-    do: %{card | types: card.types -- [:creature], impended: true}
+    do: %{not_a_creature(card) | impended: true}
 
   @doc """
   205.1b: a card returned to the battlefield as a permanent of other card

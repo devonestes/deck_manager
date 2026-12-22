@@ -134,7 +134,7 @@ defmodule Doppelgang.Resolution do
       # and resolves as one.
       spell.card.bestowed and not any_legal_target?(s, spell) ->
         s
-        |> State.update_spell(spell.id, &%{&1 | card: Card.get_any(spell.card.name), targets: []})
+        |> State.update_spell(spell.id, &%{&1 | card: Card.as_it_was(&1.card), targets: []})
         |> resolve_top()
 
       # 702.140b: a mutating creature spell whose target is illegal stops being one, and
@@ -2829,7 +2829,7 @@ defmodule Doppelgang.Resolution do
 
   # 120.4a: the excess of the latest damage this spell or ability dealt to a creature.
   defp amount(s, spell, :returned_this_way),
-    do: Enum.count(s.events, &(&1 == {:returned_to_hand, spell.id}))
+    do: Enum.count(s.events, &(&1 == {:returned_to_hand, spell.id, spell.controller}))
 
   defp amount(s, spell, :excess_damage) do
     id = (spell.ability && spell.ability.source) || spell.id
@@ -4029,9 +4029,8 @@ defmodule Doppelgang.Resolution do
 
   # "Return target spell to its owner's hand": not countered either.
   defp apply_effect(s, {:return_to_hand, _}, spell, {:spell, id}) do
-    s
-    |> leave_stack(Enum.find(s.stack, &(&1.id == id)), :hand)
-    |> State.event({:returned_to_hand, spell.id})
+    object = Enum.find(s.stack, &(&1.id == id))
+    s |> leave_stack(object, :hand) |> returned_to_hand(spell, object)
   end
 
   # 614.1a: "If that spell is countered this way, exile it instead of putting it into its
@@ -5312,8 +5311,9 @@ defmodule Doppelgang.Resolution do
   end
 
   defp apply_effect(s, {:return_to_hand, _}, spell, {:permanent, id}) do
-    s = s |> State.leave_battlefield(State.permanent(s, id), :hand) |> elem(1)
-    State.event(s, {:returned_to_hand, spell.id})
+    object = State.permanent(s, id)
+    {_, s} = State.leave_battlefield(s, object, :hand)
+    if s.last_known[id].zone == :hand, do: returned_to_hand(s, spell, object), else: s
   end
 
   defp apply_effect(s, {:return_to_hand, _}, spell, {:card, id}) do
@@ -5324,7 +5324,7 @@ defmodule Doppelgang.Resolution do
 
     s
     |> State.event({:return_from_graveyard, p, card.card.name})
-    |> State.event({:returned_to_hand, spell.id})
+    |> returned_to_hand(spell, object)
   end
 
   # Its owner knows the card on top now.
@@ -7240,6 +7240,13 @@ defmodule Doppelgang.Resolution do
 
     object && object.controller
   end
+
+  # For "each card returned to your hand this way": a token or a copy isn't a card.
+  defp returned_to_hand(s, _spell, %{token: true}), do: s
+  defp returned_to_hand(s, _spell, %{copy: true}), do: s
+
+  defp returned_to_hand(s, spell, object),
+    do: State.event(s, {:returned_to_hand, spell.id, object.owner})
 
   defp counter(s, spell, id, to \\ nil) do
     countered = Enum.find(s.stack, &(&1.id == id))

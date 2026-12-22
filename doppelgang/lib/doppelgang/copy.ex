@@ -36,10 +36,8 @@ defmodule Doppelgang.Copy do
     do: %{
       (card
        |> Card.on_battlefield()
-       |> Card.reconfigured(false))
-      | bestowed: false,
-        impended: false,
-        painted: [],
+       |> Card.as_it_was())
+      | painted: [],
         original: nil,
         face_down: false,
         mana_value: nil
