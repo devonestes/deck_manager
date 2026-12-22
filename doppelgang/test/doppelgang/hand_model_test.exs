@@ -79,10 +79,20 @@ defmodule Doppelgang.HandModelTest do
     test "follow the values", %{deck: deck, model: model} do
       offer = &%{hand: &1, size: 7, on_play: true}
       good = ["Island", "Island", "Mountain", "Mountain", "Shock", "Opt", "Flametongue Kavu"]
-      spells = ["Shock", "Opt", "Opt", "Flametongue Kavu", "Flametongue Kavu", "Shock", "Counterspell"]
+
+      spells = [
+        "Shock",
+        "Opt",
+        "Opt",
+        "Flametongue Kavu",
+        "Flametongue Kavu",
+        "Shock",
+        "Counterspell"
+      ]
 
       off =
-        ["Island", "Island", "Island"] ++ ["Shock", "Shock", "Flametongue Kavu", "Flametongue Kavu"]
+        ["Island", "Island", "Island"] ++
+          ["Shock", "Shock", "Flametongue Kavu", "Flametongue Kavu"]
 
       refute HandModel.mulligan?(model, deck, offer.(good))
       assert HandModel.mulligan?(model, deck, offer.(spells))

@@ -244,7 +244,7 @@ defmodule Doppelgang.HandPractice do
     only = fn keep? ->
       mask = Enum.map(HandModel.names(), keep?)
       cut = fn rows -> for {x, y} <- rows, do: {mask(x, mask), y} end
-      net = HandModel.fit(cut.(train), cut.(held), Keyword.drop(opts, [:start]))
+      net = HandModel.fit(cut.(train), cut.(held), Keyword.drop(opts, [:start, :rate, :epochs]))
       HandModel.log_loss(net, cut.(test))
     end
 

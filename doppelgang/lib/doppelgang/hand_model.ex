@@ -26,7 +26,7 @@ defmodule Doppelgang.HandModel do
   @interaction [:counter, :burn, :removal, :discard, :tap]
   # Below this many cards a hand is kept whatever it is.
   @floor 4
-  @samples 32
+  @samples 48
 
   @names ["cards", "on the play"] ++
            Enum.map(0..6, &"#{&1} lands") ++
@@ -291,14 +291,17 @@ defmodule Doppelgang.HandModel do
   @doc """
   What taking a mulligan down to `size` cards is worth: the mean, over random sevens of the deck
   (shuffled by a seed of the deck's own, so the answer is always the same), of the better of keeping
-  the best `size` cards and going down one more. Options: `samples:` (default #{@samples}).
+  the best `size` cards and going down one more (as far as 5: what comes after hardly counts).
+  Options: `samples:` (default #{@samples}).
   """
   def mulligan_value(model, deck, size, on_play?, opts \\ []) do
+    # There are three times as many ways to go down to 5, and it counts for less.
     samples = Keyword.get(opts, :samples, @samples)
+    samples = if size > 5, do: samples, else: max(div(samples, 3), 1)
     rng = :rand.seed_s(:exsss, {:erlang.phash2(Enum.sort(deck.names)), size, 17})
 
     next =
-      if size > @floor, do: mulligan_value(model, deck, size - 1, on_play?, opts), else: 0.0
+      if size > 5, do: mulligan_value(model, deck, size - 1, on_play?, opts), else: 0.0
 
     names = List.to_tuple(deck.names)
 
@@ -346,7 +349,8 @@ defmodule Doppelgang.HandModel do
   @doc """
   Fits a model on `rows` and `held` (`[{features, won}]`, `won` a chance or 0/1), `held` choosing
   the epoch. Options: `:nets` (how many differently seeded networks to average, default 3),
-  `:hidden` (12), `:epochs` (40), `:rate`, `:decay`, `:seed`, `:start` (a model to go on from; each
+  `:hidden` (12), `:epochs` (40), `:batch` (512), `:rate`, `:decay`, `:seed`, `:start` (a model to go
+  on from; each
   net keeps its own standardising).
   """
   def fit(rows, held, opts \\ []) do
@@ -360,6 +364,7 @@ defmodule Doppelgang.HandModel do
         MLP.fit(x, y,
           hidden: Keyword.get(opts, :hidden, 12),
           epochs: Keyword.get(opts, :epochs, 40),
+          batch: Keyword.get(opts, :batch, 512),
           rate: Keyword.get(opts, :rate, 0.002),
           decay: Keyword.get(opts, :decay, 0.003),
           seed: Keyword.get(opts, :seed, 1) + i,
