@@ -870,6 +870,9 @@ defmodule Doppelgang.Target do
   defp holds?(game, o, {:named, name}, _caster, _source) when is_binary(name),
     do: Characteristics.name(game, o) == name
 
+  # 201.2a: the target itself, where it has no name for anything to share.
+  defp holds?(_game, o, {:named, {:only, id}}, _caster, _source), do: o.id == id
+
   # "named ~": the name of the source, as it last existed if it has left.
   defp holds?(game, o, {:named, :self}, _caster, source) do
     name =

@@ -7339,10 +7339,12 @@ defmodule Doppelgang.Resolution do
     end
   end
 
-  # The name of a targeted permanent (as it last existed, if it has left) or card.
+  # The name of a targeted permanent (as it last existed, if it has left) or card. A face-down
+  # one has none (708.2a): `{:only, id}`.
   defp target_name(s, {:permanent, id}) do
     case State.permanent(s, id) do
       nil -> get_in(s.last_known, [id, :name])
+      %{card: %{face_down: true}} -> {:only, id}
       permanent -> Characteristics.name(s, permanent)
     end
   end
