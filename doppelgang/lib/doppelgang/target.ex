@@ -637,11 +637,48 @@ defmodule Doppelgang.Target do
 
       permanent ->
         permanent?(game, permanent, requirement, object.controller, source(object)) and
+          still_related?(game, object, requirement, {:permanent, id}) and
           not protected?(game, permanent, object.card, object.controller, object.ability == nil)
     end
   end
 
   # What a target must be by itself, whatever the other targets are.
+  # 608.2b: two creatures controlled by different players are both illegal once one player
+  # controls them; an Equipment attached to another target is one no more when it's moved. What
+  # has left the battlefield was controlled by who last controlled it.
+  defp still_related?(game, object, {:up_to, requirement}, target),
+    do: still_related?(game, object, requirement, target)
+
+  defp still_related?(game, object, {:related, :attached, i, _}, {:permanent, id}),
+    do: {:permanent, permanent_of(game, id).attached_to} == Enum.at(object.targets, i)
+
+  defp still_related?(game, object, {:related, :other_controller, i, _}, target),
+    do: last_controller(game, Enum.at(object.targets, i)) != last_controller(game, target)
+
+  defp still_related?(game, %{targets: [_, _ | _] = targets} = object, _requirement, target) do
+    targets
+    |> Enum.with_index()
+    |> Enum.all?(fn {other, k} ->
+      case requirement(object, k) do
+        {:related, :other_controller, i, _} when other != nil ->
+          Enum.at(targets, i) != target or
+            last_controller(game, other) != last_controller(game, target)
+
+        _ ->
+          true
+      end
+    end)
+  end
+
+  defp still_related?(_game, _object, _requirement, _target), do: true
+
+  defp last_controller(game, {:permanent, id}) do
+    case permanent_of(game, id) || get_in(game.last_known, [id, :object]) do
+      nil -> nil
+      o -> o.controller
+    end
+  end
+
   defp alone({:up_to, requirement}), do: alone(requirement)
   defp alone({:other, requirement}), do: alone(requirement)
   defp alone({:related, _relation, _i, requirement}), do: alone(requirement)

@@ -303,11 +303,11 @@ defmodule Doppelgang.CardAuditF2PermanentsTest do
     assert has?(s, land, :vigilance) and :sphinx in subtypes(s, land)
     s = pass_until(s, at(3, :main1))
     assert size(s, land) == {4, 4}
+    assert {:activate, land, 0} in options(s)
     {fresh, s} = put(s, first, "Soulstone Sanctuary", summoning_sick: true)
     s = lands(s, first, "Plains", 4)
     s = s |> activate(fresh, 1) |> resolve()
     refute {:activate, fresh, 0} in options(s)
-    assert {:activate, land, 0} in options(s)
   end
 
   test "Akroma's Memorial: all of it to your creatures" do
