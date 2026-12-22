@@ -1136,6 +1136,12 @@ defmodule Doppelgang.State do
 
     s = event(s, event)
 
+    # 701.3d: an Equipment or Aura that leaves becomes unattached from what it was on.
+    s =
+      if is_integer(object.attached_to) and permanent(s, object.attached_to) != nil,
+        do: event(s, {:becomes_unattached, object.id, object.attached_to}),
+        else: s
+
     # 702.152a: a blitzed creature has "when this creature dies, draw a card", as long as it
     # has its abilities.
     s =

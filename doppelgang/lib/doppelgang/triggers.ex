@@ -1050,9 +1050,16 @@ defmodule Doppelgang.Triggers do
   end
 
   defp occurrences(s, {:becomes_unattached, id, host}) do
-    case permanent_or_known(s, id) do
-      nil -> []
-      o -> [occurrence([:becomes_unattached], o, %{host: host})]
+    case {State.permanent(s, id), s.last_known} do
+      # 603.10a: it looks back in time if it became unattached by leaving.
+      {nil, %{^id => %{object: o, triggers: triggers}}} ->
+        [%{occurrence([:becomes_unattached], o, %{host: host}) | extra: [listener(o, triggers)]}]
+
+      {nil, _} ->
+        []
+
+      {o, _} ->
+        [occurrence([:becomes_unattached], o, %{host: host})]
     end
   end
 

@@ -251,7 +251,8 @@ defmodule Doppelgang.Oracle do
   #   * the melded face (712.4) the card's meld ability names (701.42a)
   #   * the back face of a transforming double-faced card (712), with no mana cost:
   #     `back: name`. 712.8d-e: it has no mana cost; its colour indicator gives it its colour,
-  #     the front face's unless a line after its type line says ("Color indicator: {R}{W}").
+  #     the front face's (none for a land) unless a line after its type line says
+  #     ("Color indicator: {R}{W}").
   # A face's `whole` is the card's name.
   defp parse_faces(front, other) do
     [_, name, _] = Regex.run(~r/^(.*?)\s*((?:\{[^}]+\})*)$/, hd(String.split(front, "\n")))
@@ -286,7 +287,12 @@ defmodule Doppelgang.Oracle do
             {card, Map.put(face, :colours, colours)}
 
           not spell? and face.mana_cost == [] ->
-            colours = Map.get(card, :colours) || colours_of(card.mana_cost)
+            # A land back has no colour indicator of its own ("Color indicator:" says otherwise).
+            colours =
+              if :land in face.types,
+                do: [],
+                else: Map.get(card, :colours) || colours_of(card.mana_cost)
+
             # 202.3b: a transforming card's back face has its front face's mana value.
             face = Map.put(face, :mana_value, mana_total(card.mana_cost))
             {Map.put(card, :back, face.name), Map.put_new(face, :colours, colours)}
