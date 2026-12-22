@@ -221,6 +221,12 @@ defmodule Doppelgang.Agents.Exchange do
     {best, %{agent | rng: rng}}
   end
 
+  # The most lines of play one decision looks at, shared by its options and the opponent's possible
+  # hands. A choice shares out what it's given among its options, and once there's less than a line
+  # for each, both players only pass: with twenty abilities to activate, four spells deep would
+  # be 160,000 lines, minutes for one decision.
+  @lines 5_000
+
   @doc """
   What each option is worth: `{[{option, %{value, worlds}}], rng}`, where
   `value` is the chance of winning averaged over the opponent's possible
@@ -248,10 +254,13 @@ defmodule Doppelgang.Agents.Exchange do
       |> Enum.take(agent.max_worlds)
       |> renormalise()
 
+    lines = @lines / max(length(options) * length(states), 1)
+
     scored =
       for option <- options do
         worlds =
-          for {p, hand, state} <- states, do: {p, hand, after_option(state, option, ctx, 0)}
+          for {p, hand, state} <- states,
+              do: {p, hand, after_option(state, option, ctx, 0, lines)}
 
         {option, %{value: Enum.sum(for {p, _, v} <- worlds, do: p * v), worlds: worlds}}
       end
@@ -261,11 +270,12 @@ defmodule Doppelgang.Agents.Exchange do
 
   ## The exchange
 
-  defp after_option(state, {:attack_set, ids}, ctx, _spells), do: through_combat(state, ids, ctx)
+  defp after_option(state, {:attack_set, ids}, ctx, _spells, _lines),
+    do: through_combat(state, ids, ctx)
 
-  defp after_option(state, option, ctx, spells) do
+  defp after_option(state, option, ctx, spells, lines) do
     {next, spells} = step(state, option, spells)
-    value(next, ctx, spells)
+    value(next, ctx, spells, lines)
   end
 
   # Takes an option, counting spells cast.
@@ -275,7 +285,7 @@ defmodule Doppelgang.Agents.Exchange do
     {next, if(spent?, do: spells + 1, else: spells)}
   end
 
-  defp value(state, ctx, spells) do
+  defp value(state, ctx, spells, lines) do
     decision = Doppelgang.decision(state)
 
     cond do
@@ -293,10 +303,12 @@ defmodule Doppelgang.Agents.Exchange do
             do: [:pass],
             else: candidates(view, decision.options)
 
+        options = if length(options) > lines, do: [:pass], else: options
+
         values =
           for option <- options do
             {next, spells} = step(state, option, spells)
-            value(next, ctx, spells)
+            value(next, ctx, spells, lines / length(options))
           end
 
         if decision.player == ctx.me, do: Enum.max(values), else: Enum.min(values)
@@ -306,7 +318,7 @@ defmodule Doppelgang.Agents.Exchange do
         rules = Rules.init(decision.player, rules_opts(ctx, decision.player))
         {action, _} = Rules.choose(Doppelgang.view(state, decision.player), decision, rules)
         {:ok, next} = Doppelgang.act(state, action)
-        value(next, ctx, spells)
+        value(next, ctx, spells, lines)
     end
   end
 
