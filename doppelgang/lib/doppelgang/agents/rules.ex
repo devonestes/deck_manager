@@ -1271,7 +1271,17 @@ defmodule Doppelgang.Agents.Rules do
           kind in [:play_library_land, :play_exiled_land, :play_graveyard_land],
           do: {kind, id}
 
-    if elsewhere != [], do: hd(elsewhere), else: land_from_hand(view, options)
+    if elsewhere != [],
+      do: hd(elsewhere),
+      else: land_from_hand(view, options) || land_back_elsewhere(view, options)
+  end
+
+  # A land face of a card outside the hand, when there's no other land to play.
+  defp land_back_elsewhere(view, options) do
+    Enum.find(options, fn
+      {:play_land_back, id} -> object(view.hand, id) == nil
+      _ -> false
+    end)
   end
 
   defp land_from_hand(view, options) do
@@ -1287,6 +1297,7 @@ defmodule Doppelgang.Agents.Rules do
           for(
             {:play_land_back, id} <- options,
             o = object(view.hand, id),
+            o != nil,
             do: {:play_land_back, %{o | card: Card.get(o.card.modal_face)}}
           ),
         else: lands

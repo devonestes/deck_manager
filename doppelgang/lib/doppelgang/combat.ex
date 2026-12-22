@@ -218,7 +218,7 @@ defmodule Doppelgang.Combat do
     declaring = %{s | pending: {:declare_blockers, defender, []}}
 
     if decision(declaring).options == [:done],
-      do: Turn.give_priority(s, s.active),
+      do: s |> State.event({:block, defender, []}) |> Turn.give_priority(s.active),
       else: declaring
   end
 

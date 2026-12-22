@@ -535,7 +535,7 @@ defmodule Doppelgang.Turn do
             State.update_permanent(
               s,
               o.id,
-              &%{&1 | card: Card.get_any(o.card.name), attached_to: nil}
+              &%{&1 | card: Card.as_it_was(o.card), attached_to: nil}
             )
 
           true ->

@@ -452,19 +452,31 @@ defmodule Doppelgang.Casting do
     permitted =
       for q <- s.order,
           object <- State.player(s, q).exile,
-          Card.land?(object.card),
+          play = land_play(object, :play_exiled_land),
           exile_permission(s, p, object) != nil,
-          do: {:play_exiled_land, object.id}
+          do: play
 
     played =
       for q <- s.order,
           %{may_cast: {:may_play, until}} = object <- State.player(s, q).exile,
           (object.cast_by || object.owner) == p,
           State.open?(s, until),
-          Card.land?(object.card) or object.card.modal_face != nil,
-          do: {:play_exiled_land, object.id}
+          play = land_play(object, :play_exiled_land),
+          do: play
 
     Enum.uniq(played ++ permitted)
+  end
+
+  @doc """
+  Playing a card as a land from where it is: `{kind, id}` for one whose front face is a land,
+  `{:play_land_back, id}`, whatever the zone, for one whose back face is (712.2); else nil.
+  """
+  def land_play(%{card: card, id: id}, kind) do
+    cond do
+      Card.land?(card) -> {kind, id}
+      card.modal_face != nil -> {:play_land_back, id}
+      true -> nil
+    end
   end
 
   # What a permanent of `p`'s lets them play from exile this turn ("during your turn, you may
