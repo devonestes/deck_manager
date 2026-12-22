@@ -5133,8 +5133,9 @@ defmodule Doppelgang.Resolution do
   # battlefield transformed under its owner's control.
   defp apply_effect(s, {:return_transformed}, spell, nil) do
     id = spell.ability.source
+    exiled = Enum.flat_map(s.order, &State.player(s, &1).exile)
 
-    case Enum.find(State.player(s, spell.controller).exile, &(&1.id == id)) do
+    case Enum.find(exiled, &(&1.id == id)) do
       nil -> s
       card -> enter_transformed(s, card, card.owner)
     end
