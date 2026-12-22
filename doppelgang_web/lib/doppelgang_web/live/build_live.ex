@@ -128,7 +128,7 @@ defmodule DoppelgangWeb.BuildLive do
           </div>
         </div>
         <div :if={@companions != []} class="panel companions" style="flex:none">
-          <h2>Companion: starts outside the game, {3} puts it into your hand</h2>
+          <h2>Companion: starts outside the game, {"{3}"} puts it into your hand</h2>
           <div :for={c <- @companions} class="companion">
             <DoppelgangWeb.Cards.card card={c.card} />
             <div class="col">
