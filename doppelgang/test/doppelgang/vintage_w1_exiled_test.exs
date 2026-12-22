@@ -51,8 +51,12 @@ defmodule Doppelgang.VintageW1ExiledTest do
     s = s |> cast(scarlett) |> resolve()
     s = act!(s, List.last(options(s)))
     s = s |> act!({:target, {:player, second}}) |> resolve()
-    assert Doppelgang.Characteristics.has?(s, State.permanent(s, bears), :cant_block)
+    [blocker, attacker] = Enum.map([bears, scarlett_id(s, first)], &State.permanent(s, &1))
+    refute Doppelgang.Combat.can_block?(s, blocker, attacker)
   end
+
+  defp scarlett_id(s, p),
+    do: Enum.find(s.battlefield, &(&1.controller == p and &1.card.name =~ "Scarlett")).id
 
   test "Escape to the Wilds: five cards until the end of your next turn, and a land more" do
     {s, first, _} = start()

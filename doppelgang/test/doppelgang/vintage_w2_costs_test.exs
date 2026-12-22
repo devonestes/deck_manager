@@ -286,6 +286,9 @@ defmodule Doppelgang.VintageW2CostsTest do
       {crypt, s} = put(s, q, "Mana Crypt")
       s = act!(s, {:activate_in_hand, boseiju, 0})
       s = s |> act!({:target, {:permanent, crypt}}) |> pay() |> act!(:pass) |> act!(:pass)
+      # They may search (or not).
+      assert %{player: ^q, kind: :may} = decision(s)
+      s = act!(s, :yes)
       assert decision(s).player == q
       s = act!(s, hd(options(s)))
       assert %{controller: ^q, tapped: false} = named(s, "Plains")
