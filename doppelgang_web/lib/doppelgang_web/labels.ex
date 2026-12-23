@@ -76,8 +76,17 @@ defmodule DoppelgangWeb.Labels do
       :assign_damage ->
         "Divide combat damage"
 
+      :discard when is_map_key(ctx, :unless) ->
+        "Discard #{ctx.left} more, or one #{ctx.unless} card"
+
+      :discard when is_map_key(ctx, :left) ->
+        "Discard a card"
+
       :discard ->
         "Discard down to seven"
+
+      :additional_cost ->
+        "Which additional cost" <> for_spell(ctx, state)
 
       :choose_from_hand ->
         "Choose a card for them to discard"
@@ -173,6 +182,10 @@ defmodule DoppelgangWeb.Labels do
   defp may([{:pay_energy, n}]), do: "Pay #{n} energy?"
   defp may([{:pay_life, n}]), do: "Pay #{n} life?"
   defp may([{:sacrifice_one, _}]), do: "Sacrifice a permanent?"
+
+  defp may([{:sacrifice_one, {:leaving, cost, _}}, {:pay_mana, _}]),
+    do: "Pay " <> Enum.map_join(cost, "", &mana_symbol/1) <> " and sacrifice a permanent?"
+
   defp may(_action), do: "Do you want to?"
 
   defp mana_symbol({:hybrid, a, b}), do: "{#{a}/#{b}}"
@@ -331,6 +344,9 @@ defmodule DoppelgangWeb.Labels do
 
       {:x, x} ->
         {"X = #{x}", nil}
+
+      {:additional, i} ->
+        {additional(Map.get(o, Map.get(d.context, :spell)), i), nil}
 
       {:modes, modes} ->
         {"Modes " <> Enum.map_join(modes, " and ", &to_string(mode_number(&1, d, state))), nil}
@@ -644,6 +660,49 @@ defmodule DoppelgangWeb.Labels do
         "ability #{i + 1}"
     end
   end
+
+  # The `i`th of the additional costs a spell may be cast for
+  # (`Doppelgang.Casting.alternatives/4`).
+  defp additional(%{card: %{additional_each: %{cost: cost, less: n}}}, i) do
+    each =
+      case cost do
+        {:exile_a, {:hand, _}} -> "Exile #{i} from your hand"
+        {:tap_a, _} -> "Tap #{i}"
+      end
+
+    if i == 0, do: "Pay the full cost", else: "#{each}: costs {#{i * n}} less"
+  end
+
+  defp additional(%{card: %{additional_either: [_ | _] = either}}, i) do
+    case Enum.at(either, i) do
+      [] -> "Without the additional cost"
+      costs -> costs |> Enum.map_join(", ", &additional_word/1) |> upper_first()
+    end
+  end
+
+  defp additional(_spell, i), do: "Additional cost #{i + 1}"
+
+  defp additional_word({:mana, mana}), do: "pay " <> Enum.map_join(mana, "", &mana_symbol/1)
+  defp additional_word({:sacrifice_a, r}), do: "sacrifice " <> kind_word(r, "a permanent")
+  defp additional_word({:tap_a, r}), do: "tap " <> kind_word(r, "a permanent")
+  defp additional_word({:discard_a, :any}), do: "discard a card"
+  defp additional_word({:discard_a, type}), do: "discard a #{type} card"
+  defp additional_word(cost), do: cost_word(cost)
+
+  defp kind_word(kind, _) when is_atom(kind), do: "a #{kind}"
+
+  defp kind_word({kind, filters}, other) do
+    case for({:types, types} <- filters, t <- types, do: t) do
+      [] when kind in [:permanent] -> other
+      [] -> "a #{kind}"
+      types -> with_article(Enum.join(types, " or "))
+    end
+  end
+
+  defp with_article(<<c, _::binary>> = text) when c in ~c"aeiou", do: "an " <> text
+  defp with_article(text), do: "a " <> text
+
+  defp upper_first(<<c, rest::binary>>), do: String.upcase(<<c>>) <> rest
 
   defp cost_word(:tap), do: "{T}"
   defp cost_word({:life, n}), do: "pay #{n} life"

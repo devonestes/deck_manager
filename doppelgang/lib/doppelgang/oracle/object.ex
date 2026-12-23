@@ -32,13 +32,13 @@ defmodule Doppelgang.Oracle.Object do
                   | "that player controls"
                   | "from your graveyard" | "from a graveyard" | "from graveyards"
                   | "from an opponent's graveyard" | "that was put there this turn"
-                  | "that entered this turn"
+                  | "that entered this turn" | "that was dealt damage this turn"
                   | "from among them" | "from among the milled cards" | "milled this way"
                   | "with power N or less" | "with power N or greater"
                   | "with power or toughness N or less"
                   | "with lesser power" | "with greater power"   (than ~'s)
                   | "with total power and toughness N or less"
-                  | "with mana value N or less" | "with mana value X"
+                  | "with mana value N or less" | "with mana value X" | "with mana value less than X"
                   | ["each"] "with power greater than" ("its" | "their" | "that creature's")
                     "base power"
                   | "with" keyword ["or" keyword] | "without" keyword | "other than ~"
@@ -883,6 +883,18 @@ defmodule Doppelgang.Oracle.Object do
   defp qualifier([{:word, "that"}, {:word, "attacked"}, {:word, "this"}, {:word, "turn"} | rest]),
     do: {:attacked_this_turn, rest}
 
+  # "Target creature that was dealt damage this turn" (120.1).
+  defp qualifier([
+         {:word, "that"},
+         {:word, was},
+         {:word, "dealt"},
+         {:word, "damage"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ])
+       when was in ["was", "were"],
+       do: {:dealt_damage_this_turn, rest}
+
   # The cards an instruction just before put into a graveyard (milled), as they are now.
   defp qualifier([{:word, "from"}, {:word, "among"}, {:word, "them"} | rest]),
     do: {:from_among, rest}
@@ -955,6 +967,17 @@ defmodule Doppelgang.Oracle.Object do
       rest -> {{:mana_value, n}, rest}
     end
   end
+
+  # "With mana value less than X" (202.3e): {n - 1} or less once X is n.
+  defp qualifier([
+         {:word, "with"},
+         {:word, "mana"},
+         {:word, "value"},
+         {:word, "less"},
+         {:word, "than"},
+         {:number, :x} | rest
+       ]),
+       do: {{:max_mana_value, {:below, :x}}, rest}
 
   # "With mana value less than or equal to ~'s power" (the source's, as it's chosen).
   defp qualifier([

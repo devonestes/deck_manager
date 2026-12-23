@@ -7,6 +7,7 @@ defmodule Doppelgang.Oracle.Optional do
       optional  := ("you" | "any opponent" | "that creature's controller" | "its controller")
                    "may" action [follow-up]
       action    := "pay" cost ["if" condition] | "sacrifice" object
+                 | "pay" cost "and sacrifice" object
                  | "discard a" type "card"
                  | "remove a" counter "from each of" N objects
                  | effect [". Put that card ..." (after "reveal cards ... until")]
@@ -36,7 +37,8 @@ defmodule Doppelgang.Oracle.Optional do
   * `action`: `{:pay, {:mana, cost}}` (cost as in a mana cost), `{:discard, type}`,
     `{:pay, {:mana_times, cost}}` (that cost any number of times),
     `{:pay, {:energy, n}}`, `{:pay, {:life, n}}`, `{:sacrifice, object}`
-    (an `Doppelgang.Oracle.Object` with no target), `{:remove_counter_each,
+    (an `Doppelgang.Oracle.Object` with no target), `{:pay_and_sacrifice, cost, object}`,
+    `{:remove_counter_each,
     kind, n, object}` (one counter from each of n of their permanents),
     `{:collect_evidence, n}` (701.59a), or
     `{:effect, text}`
@@ -119,10 +121,19 @@ defmodule Doppelgang.Oracle.Optional do
 
   defp otherwise(optional, rest), do: {optional, rest}
 
+  # "Pay {1} and sacrifice an artifact": both or neither.
   defp action(text, [{:word, "pay"} | cost]) do
-    case cost(cost) do
-      {:ok, cost} -> {:ok, {:pay, cost}}
-      :error -> {:ok, {:effect, text}}
+    with {mana, [{:word, "and"}, {:word, "sacrifice"} | object]} <-
+           Enum.split_while(cost, &(&1 != {:word, "and"})),
+         {:ok, {:mana, mana}} <- cost(mana),
+         {:ok, %Object{determiner: :a} = object, []} <- Object.parse(object) do
+      {:ok, {:pay_and_sacrifice, mana, object}}
+    else
+      _ ->
+        case cost(cost) do
+          {:ok, cost} -> {:ok, {:pay, cost}}
+          :error -> {:ok, {:effect, text}}
+        end
     end
   end
 

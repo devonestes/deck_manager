@@ -50,7 +50,11 @@ defmodule Doppelgang.Card do
   entwine cost (702.42), for which all its modes are chosen; `additional_costs` are costs
   to cast it besides its mana cost (601.2b), such as `{:sacrifice_a,
   requirement}`; `additional_either` is a list of alternatives, one of which (its costs,
-  mana among them) its caster chooses to pay too ("sacrifice a creature or pay {3}{B}").
+  mana among them) its caster chooses to pay too ("sacrifice a creature or pay {3}{B}"; with
+  an empty alternative, "you may sacrifice an artifact", the condition `{:paid, :additional}`
+  holding if it was paid). `additional_each`, `%{cost: part, less: n}`, is a cost its caster may
+  pay any number of times, each making the spell cost {n} less ("you may exile any number of
+  green cards from your hand. This spell costs {2} less to cast for each card exiled this way").
   An ability's cost may also include `{:sacrifice_a,
   requirement}` ("Sacrifice a creature", "Sacrifice another creature").
   Other optional additional costs (601.2b): `buyback` (702.27, mana: if
@@ -255,7 +259,8 @@ defmodule Doppelgang.Card do
       ability's source, 607.2a); `{:exile_until, i}` for exiling it, or the creature target `i`
       (nil for none) instead, until the source leaves the battlefield (610.3)
     * `{:discard, n, who}`: that player discards `n` cards of their choice (701.9),
-      or as many as they choose between `min` and `max` for `n` `{min, max}`
+      or as many as they choose between `min` and `max` for `n` `{min, max}`; for `{:unless,
+      n, type}`, `n` cards unless one of them is of that type
     * `{:discard_hand, who}`: that player discards their hand (701.9a)
     * `{:draw, n, who}` (121), `{:gain_life, n, who}`, `{:lose_life, n, who}` (119);
       `who` may be `:each_player` for a draw (in APNAP order, 101.4)
@@ -285,7 +290,8 @@ defmodule Doppelgang.Card do
       casting; extort, 702.101), `{:pay_energy, n}` (107.14), `{:pay_life,
       n}` (119.4: only with that much life; "tap ~ unless you pay 1 life" is
       paying it or not), `{:sacrifice_one, requirement}` (one they control
-      that fits, of their choice), or `{:remove_counters, kind, n, target}`
+      that fits, of their choice; `{:leaving, cost, requirement}` for one without which the
+      mana paid with it can still be paid), or `{:remove_counters, kind, n, target}`
       (only with n of them). With `who` `:opponent`, "any opponent may
       [action]. If they do, ...": chosen and done by the opponent (with two
       players, the one opponent); with `who` a target's index, "target
@@ -340,7 +346,8 @@ defmodule Doppelgang.Card do
       the rest (nonland permanents, unless `lands?`)
     * `{:pump, {:amount, {:power, i}}, 0, i}`: doubling a target's power
     * `{:double_counters, :each, i}`: doubling every kind of counter on it
-    * `{:grant, [:exile_if_dies], i}`: exiled instead of dying this turn (614.1a)
+    * `{:grant, [:exile_if_dies], i}`: exiled instead of dying this turn (614.1a);
+      `{:exile_dying}`: so is any creature that would die this turn
     * `{:may_play_exiled, n, until, {:chosen, what}, pay, who}`: only the one card
       its controller chooses of the last `n` exiled
     * `{:create_tokens, n, token, {:controller_of, i}}`: under the control of the
@@ -350,6 +357,8 @@ defmodule Doppelgang.Card do
     * `{:skip_untap, target}`: it doesn't untap during its controller's next
       untap step; `{:put_counters, :stun, 1, target}`: a stun counter (122.1d)
     * `{:unpreventable}`: damage can't be prevented this turn (615.12)
+    * `{:next_spell_costs_less, n, who}`: the next spell the player casts this turn costs
+      {n} less to cast (601.2f)
     * `{:spells_cost_more, n, who}`: spells the player casts this turn cost
       {n} more (601.2f; `Doppelgang.Casting.reduced/4`)
     * `{:becomes_plotted}`: the card just exiled becomes plotted (702.170d)
@@ -450,6 +459,7 @@ defmodule Doppelgang.Card do
     entwine: nil,
     additional_costs: [],
     additional_either: nil,
+    additional_each: nil,
     buyback: nil,
     bargain: false,
     gift: false,
@@ -493,6 +503,10 @@ defmodule Doppelgang.Card do
     # 601.2f: "spells your opponents cast from graveyards or from exile cost {2} more to
     # cast": `%{n: 2, who: :opponents | :you, from: [zone] | nil}`.
     spells_cost_more: nil,
+    # What the spells of its controller (`who: :you`) or of their opponents (`:opponents`) cost
+    # more, or less (`n` below 0), for each target (`Doppelgang.TargetCost`):
+    # `[%{who: who, n: n}]`.
+    cost_per_target: [],
     # 113.6: "enchantment spells you cast from your hand have cascade": `%{types: [type] | :any,
     # from: :hand | nil, triggers: [trigger]}`, the triggers of a keyword the spells have.
     spells_have: nil,

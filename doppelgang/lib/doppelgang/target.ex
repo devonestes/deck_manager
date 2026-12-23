@@ -73,7 +73,8 @@ defmodule Doppelgang.Target do
       this turn (`{:put_there_this_turn, :battlefield}`, from the battlefield)
     * `:attacking_or_blocking`, `:attacking`, `:blocking`; `:attacked_this_turn`: was declared
       as an attacker this turn
-    * `:entered_this_turn`: a permanent that entered the battlefield this turn
+    * `:entered_this_turn`: a permanent that entered the battlefield this turn;
+      `:dealt_damage_this_turn`: one that was dealt damage this turn
     * `:tapped`, `:untapped`
     * `{:or, filters}`: any of the filters ("creature or Vehicle")
     * `{:counter, kind}`: with a counter of that kind on it (`:any`: any counter)
@@ -81,6 +82,7 @@ defmodule Doppelgang.Target do
       `{:max_toughness, n}`; `{:min_power, n}`: "with power n or greater"; `:power_above_base`:
       "with power greater than its base power" (208.4)
       `{:mana_value, n}`: "with mana value X", `n` being `:x` until X is chosen
+      (`{:max_mana_value, {:below, :x}}`: "less than X")
     * `{:power_than_source, :less | :greater}`: "with lesser power", "with
       greater power" than the source's (which must be on the battlefield)
     * `{:without, keyword}`: "without flying"; `{:with, keyword}`: "with flying"
@@ -743,6 +745,8 @@ defmodule Doppelgang.Target do
        when kind in [:mana_value, :max_mana_value, :min_mana_value],
        do: {kind, n}
 
+  # "With mana value less than X".
+  defp filter_with_x({:max_mana_value, {:below, :x}}, n), do: {:max_mana_value, n - 1}
   defp filter_with_x(filter, _n), do: filter
 
   # "Creatures and nonbasic lands": the filters of one of the kinds hold.
@@ -875,6 +879,18 @@ defmodule Doppelgang.Target do
     |> Doppelgang.State.this_turn()
     |> Enum.any?(fn
       {:attack, _p, attackers} -> Enum.any?(attackers, &(elem(&1, 0) == o.id))
+      _ -> false
+    end)
+  end
+
+  # 120.3: dealt damage, even if it's been removed since or was dealt as counters.
+  defp holds?(game, o, :dealt_damage_this_turn, _caster, _source) do
+    target = {:permanent, o.id}
+
+    game
+    |> Doppelgang.State.this_turn()
+    |> Enum.any?(fn
+      {kind, _source, ^target, n} when kind in [:damage, :combat_damage] -> n > 0
       _ -> false
     end)
   end

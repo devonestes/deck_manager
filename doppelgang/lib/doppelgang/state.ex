@@ -1123,11 +1123,14 @@ defmodule Doppelgang.State do
     triggers = Characteristics.triggers(s, object)
     creature? = Characteristics.creature?(s, object)
     abilities_lost? = Characteristics.abilities_lost?(s, object)
-    # 614.1a: "if it would die this turn, exile it instead" (`:exile_if_dies`).
+    # 614.1a: "if it would die this turn, exile it instead" (`:exile_if_dies`), or any creature
+    # (`%{exile_dying: true}` among the effects).
     to =
-      if to == :graveyard and creature? and Characteristics.has?(s, object, :exile_if_dies),
-        do: :exile,
-        else: to
+      if to == :graveyard and creature? and
+           (Characteristics.has?(s, object, :exile_if_dies) or
+              Enum.any?(s.effects, &Map.get(&1, :exile_dying, false))),
+         do: :exile,
+         else: to
 
     # 122.1h: a permanent with a finality counter on it is exiled instead.
     to =
@@ -1562,10 +1565,11 @@ defmodule Doppelgang.State do
   the permission ends.
   """
   def may_play(s, p, id, until, what, pay \\ :mana_cost) do
-    # "One of those cards": `{:one_of, what, group}`, the cards sharing `group`.
+    # "One of those cards", "up to two of those cards": `{:some_of, n, what, group}`, the
+    # cards sharing `group`.
     {what, one_of} =
       case what do
-        {:one_of, what, group} -> {what, group}
+        {:some_of, n, what, group} -> {what, {group, n}}
         what -> {what, nil}
       end
 
@@ -1586,17 +1590,22 @@ defmodule Doppelgang.State do
 
   @doc """
   The exiled card `object` (as it was in exile) is played with its
-  permission: if that permission was for only one of several cards
-  (`Object.one_of`), the others' ends.
+  permission: if that permission was for only so many of several cards
+  (`Object.one_of`), the others' is for one fewer, or ends.
   """
   def permission_used(s, %{one_of: nil}), do: s
 
-  def permission_used(s, %{one_of: group}) do
+  def permission_used(s, %{one_of: {group, n}}) do
     Enum.reduce(s.order, s, fn p, s ->
       update_player(s, p, fn player ->
         exile =
           for o <- player.exile,
-              do: if(o.one_of == group, do: %{o | may_cast: nil, one_of: nil}, else: o)
+              do:
+                (case o.one_of do
+                   {^group, _} when n > 1 -> %{o | one_of: {group, n - 1}}
+                   {^group, _} -> %{o | may_cast: nil, one_of: nil}
+                   _ -> o
+                 end)
 
         %{player | exile: exile}
       end)

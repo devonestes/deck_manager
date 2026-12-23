@@ -157,4 +157,23 @@ defmodule DoppelgangWeb.LabelsTest do
     assert text =~ "Lightning Bolt"
     assert [%Object{id: 999}] = Labels.revealed(d)
   end
+
+  test "additional costs a spell is cast for" do
+    s = Doppelgang.new([List.duplicate("Plains", 60), List.duplicate("Plains", 60)], seed: 1)
+
+    label = fn name, i ->
+      spell = %Object{id: 900, card: Card.get(name), owner: 0, controller: 0}
+      d = %Doppelgang.Decision{player: 0, kind: :additional_cost, context: %{spell: 900}}
+      assert Labels.prompt(d, %{s | stack: [spell]}) =~ name
+      {:additional, i} |> Labels.option(d, %{s | stack: [spell]}) |> elem(0)
+    end
+
+    assert label.("Voltage Surge", 0) == "Sacrifice an artifact"
+    assert label.("Voltage Surge", 1) == "Without the additional cost"
+    assert label.("Disruption Protocol", 0) == "Tap an artifact"
+    assert label.("Disruption Protocol", 1) == "Pay {1}"
+    assert label.("March of Swirling Mist", 0) == "Pay the full cost"
+    assert label.("March of Swirling Mist", 2) == "Exile 2 from your hand: costs {4} less"
+    assert label.("Explosive Singularity", 3) == "Tap 3: costs {3} less"
+  end
 end

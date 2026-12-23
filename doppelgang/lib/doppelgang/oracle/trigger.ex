@@ -160,7 +160,9 @@ defmodule Doppelgang.Oracle.Trigger do
     "cycled" => "cycles",
     "scried" => "scries",
     "surveilled" => "surveils",
-    "cast" => "casts"
+    "cast" => "casts",
+    "was" => "is",
+    "were" => "are"
   }
 
   # "Didn't attack": the bare verb after "didn't" or "haven't".

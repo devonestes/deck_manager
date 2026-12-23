@@ -9,6 +9,7 @@ defmodule Doppelgang.Oracle.Conditions do
 
       condition := clause ("or" clause)*
       clause    := "you control" object ("or" object)*     (a/an/another)
+                 | "you control" object ("and" object)+
                  | "you control no" object
                  | "you control" N ("or more" | "or fewer") object
                  | "you both own and control" (~ | object) ("and" (~ | object))*
@@ -36,6 +37,7 @@ defmodule Doppelgang.Oracle.Conditions do
                  | "that spell's mana value is" N "or less"
                  | "~ doesn't have" keyword | "~ is" colour | "~ is" ("a" | "an") subtype | ("~ is" | "it's") ("tapped" | "untapped" | "saddled") | "saddled"
                  | "its mana value is less than or equal to" quantity
+                 | "it has mana value less than" quantity
                  | "you have exactly" N "cards in hand"
                  | "this is the" nth "time this ability has resolved this turn" | "it's the" nth "time"
                  | "it's your first, second, or third turn of the game"
@@ -302,12 +304,7 @@ defmodule Doppelgang.Oracle.Conditions do
   # "It has mana value 2 or less", "you controlled that permanent" (as it last existed): what
   # an effect is about (`{:it, :now | :was, filter}`, which `Doppelgang.Oracle` says which
   # target is).
-  defp clause_of([{:word, "it"}, {:word, "has"} | rest]) do
-    with {:ok, %Object{qualifiers: [filter]}, rest} <-
-           Object.parse([{:word, "a"}, {:noun, :permanent}, {:word, "with"} | rest]),
-         do: {:ok, {:it, :now, filter}, rest},
-         else: (_ -> :error)
-  end
+  defp clause_of([{:word, "it"}, {:word, "has"} | rest]), do: it_has(rest)
 
   defp clause_of([{:word, "you"}, {:word, "controlled"}, {:word, "that"}, {:noun, _} | rest]),
     do: {:ok, {:it, :was, {:controller, :you}}, rest}
@@ -423,12 +420,19 @@ defmodule Doppelgang.Oracle.Conditions do
          do: {:ok, {:own_and_control, requirements}, rest}
   end
 
-  # "You control a Mountain or a Plains": one of them.
+  # "You control a Mountain or a Plains": one of them; "an artifact and an enchantment": each
+  # of them, which one permanent that is both does.
   defp clause_of([{:word, "you"}, {:word, "control"} | rest]) do
     with {:ok, requirements, rest} <- some(rest) do
-      case requirements do
-        [requirement] -> {:ok, {:control, requirement}, rest}
-        _ -> {:ok, {:any_of, Enum.map(requirements, &{:control, &1})}, rest}
+      case {requirements, both(rest)} do
+        {[requirement], {others, rest}} ->
+          {:ok, {:all_of, Enum.map([requirement | others], &{:control, &1})}, rest}
+
+        {[requirement], nil} ->
+          {:ok, {:control, requirement}, rest}
+
+        _ ->
+          {:ok, {:any_of, Enum.map(requirements, &{:control, &1})}, rest}
       end
     end
   end
@@ -713,6 +717,25 @@ defmodule Doppelgang.Oracle.Conditions do
 
   defp clause_of(_tokens), do: :error
 
+  # "It has mana value less than the sacrificed permanent's mana value".
+  defp it_has([
+         {:word, "mana"},
+         {:word, "value"},
+         {:word, "less"},
+         {:word, "than"} | [{:word, w} | _] = rest
+       ])
+       when w != "or" do
+    with {:ok, amount, rest} <- Quantity.parse(rest),
+         do: {:ok, {:mana_value_at_most, :it, {:plus, -1, amount}}, rest}
+  end
+
+  defp it_has(tokens) do
+    with {:ok, %Object{qualifiers: [filter]}, rest} <-
+           Object.parse([{:word, "a"}, {:noun, :permanent}, {:word, "with"} | tokens]),
+         do: {:ok, {:it, :now, filter}, rest},
+         else: (_ -> :error)
+  end
+
   # "There are thirteen or more creatures on the battlefield": among every player's.
   defp on_battlefield(n, tokens) do
     with {:ok, %Object{determiner: nil, plural: true, qualifiers: [:on_battlefield]} = object,
@@ -744,6 +767,20 @@ defmodule Doppelgang.Oracle.Conditions do
       _ -> :error
     end
   end
+
+  # "... and an enchantment [and a creature]", or nil.
+  defp both([{:word, "and"} | rest]) do
+    with {:ok, [requirement], rest} <- some(rest) do
+      case both(rest) do
+        nil -> {[requirement], rest}
+        {others, rest} -> {[requirement | others], rest}
+      end
+    else
+      _ -> nil
+    end
+  end
+
+  defp both(_tokens), do: nil
 
   # "~ and a creature named Bruna, the Fading Light".
   defp owned(tokens) do

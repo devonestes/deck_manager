@@ -153,8 +153,9 @@ defmodule Doppelgang.Object do
     max_mana_value: nil,
     # 406.3: the players who may look at a card exiled face down; nil for one everybody sees.
     seers: nil,
-    # "You may play one of those cards": the cards of one such permission share this; once
-    # one is played with it, the others' end (`State.permission_used/2`).
+    # "You may play one of those cards", "up to two of those cards": the cards of one such
+    # permission share this, `{group, n}`, n being how many may still be played with it
+    # (`State.permission_used/2`).
     one_of: nil,
     colour: nil,
     chosen_type: nil,

@@ -1588,6 +1588,11 @@ defmodule Doppelgang.Oracle.Effect do
        when whose in ["spell's", "source's"],
        do: {:ok, {:ref, :event_player}, rest}
 
+  # "That permanent's controller", of the object an effect before acted on.
+  defp recipient([{:word, "that"}, {:word, whose}, {:word, "controller"} | rest])
+       when whose in ["permanent's", "creature's"],
+       do: {:ok, {:ref, :its_controller}, rest}
+
   # 506.3: the player or planeswalker the creature attacks: the subject of the trigger
   # ("that creature is attacking") or the source ("it's attacking").
   defp recipient([

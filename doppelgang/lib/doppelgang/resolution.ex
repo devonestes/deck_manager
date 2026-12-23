@@ -697,7 +697,11 @@ defmodule Doppelgang.Resolution do
       options:
         for(o <- discardable(s, p, kind), do: {:discard, o.id}) ++
           if(min == 0, do: [:done], else: []),
-      context: %{left: max}
+      context:
+        case kind do
+          {:unless, type} -> %{left: max, unless: type}
+          _ -> %{left: max}
+        end
     }
   end
 
@@ -1676,10 +1680,11 @@ defmodule Doppelgang.Resolution do
 
     case choice do
       {:discard, card} ->
+        enough? = enough_discarded?(s, p, card, kind)
         s = put_away(s, p, card, kind)
         left = {:discard, p, {max(min - 1, 0), max - 1}, kind, k + 1}
 
-        if max > 1 and discardable(s, p, kind) != [],
+        if max > 1 and not enough? and discardable(s, p, kind) != [],
           do: %{s | pending: {:resolving, id, left, rest}},
           else: done_discarding(s, id, min == max, k + 1, rest)
 
@@ -2032,7 +2037,15 @@ defmodule Doppelgang.Resolution do
     end) == {result}
   end
 
-  # "If its mana value is less than or equal to ...", of a target.
+  # "If its mana value is less than or equal to ...", of a target, or of what this spell or
+  # ability put onto the battlefield.
+  defp holds?(s, spell, {:mana_value_at_most, :entered, amount}) do
+    case entered(s, spell) do
+      %Object{} = o -> Target.mana_value(s, o) <= amount(s, spell, amount)
+      _ -> false
+    end
+  end
+
   defp holds?(s, spell, {:mana_value_at_most, i, amount}),
     do: amount(s, spell, {:mana_value, i}) <= amount(s, spell, amount)
 
@@ -2148,7 +2161,7 @@ defmodule Doppelgang.Resolution do
   # The cards in `p`'s hand they may discard: any, or a card of that type ("discard a
   # creature card").
   defp discardable(s, p, {:library_bottom, kind}), do: discardable(s, p, kind)
-  defp discardable(s, p, :any), do: State.hand(s, p)
+  defp discardable(s, p, any) when any == :any or elem(any, 0) == :unless, do: State.hand(s, p)
   defp discardable(s, p, kind), do: Enum.filter(State.hand(s, p), &card_kind?(&1.card, kind))
 
   # A card of that type (and mana value at most `max`) to put from the hand.
@@ -2675,6 +2688,10 @@ defmodule Doppelgang.Resolution do
   defp perform(s, spell, p, [{:sacrifice_one, requirement}], next),
     do: %{s | pending: {:resolving, spell.id, {:sacrifice_one, p, requirement}, next}}
 
+  # "Pay {1} and sacrifice an artifact": both, one after the other.
+  defp perform(s, spell, p, [{:sacrifice_one, {:leaving, _, _}} = sacrifice, pay], next),
+    do: perform(s, spell, p, [sacrifice], [{:perform, p, pay} | next])
+
   # "Sacrifices a nonland permanent or discards a card": whichever can be done, the player's
   # choice if both can.
   defp perform(s, spell, p, [{:one_of, actions}], next) do
@@ -2721,6 +2738,14 @@ defmodule Doppelgang.Resolution do
     source = spell.ability && spell.ability.source
     for o <- s.battlefield, Target.matches?(s, o, requirement, p, source), do: o
   end
+
+  # One whose sacrifice leaves the mana payable that's to be paid with it.
+  defp sacrificeable_one(s, spell, p, {:leaving, cost, requirement}),
+    do:
+      Enum.filter(
+        sacrificeable_one(s, spell, p, requirement),
+        &Mana.affordable?(s, p, cost, &1.id)
+      )
 
   defp sacrificeable_one(s, spell, p, requirement) do
     source = spell.ability && spell.ability.source
@@ -3080,6 +3105,15 @@ defmodule Doppelgang.Resolution do
         Target.matches?(s, o, requirement, spell.controller, source),
         reduce: 0,
         do: (n -> max(n, Characteristics.power(s, o)))
+  end
+
+  defp amount(s, spell, {:greatest_mana_value, requirement}) do
+    source = spell.ability && spell.ability.source
+
+    for o <- s.battlefield,
+        Target.matches?(s, o, requirement, spell.controller, source),
+        reduce: 0,
+        do: (n -> max(n, Target.mana_value(s, o)))
   end
 
   defp amount(s, spell, {:occurrences, events}),
@@ -3923,6 +3957,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:exiled_to_hand}), do: :you
   defp target_index({:may_play_from_graveyard}), do: :you
   defp target_index({:exile_instead_of_graveyard}), do: :you
+  defp target_index({:exile_dying}), do: :you
   defp target_index({:reveal_top_to_hand}), do: :you
   defp target_index({:repeat_may, _, _}), do: nil
   defp target_index({:graveyard_take, _types}), do: :you
@@ -3971,6 +4006,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:change_target, i}), do: i
   defp target_index({:graveyard_adventure, it}), do: it
   defp target_index({:spells_cost_more, _n, who}), do: who
+  defp target_index({:next_spell_costs_less, _n, who}), do: who
   defp target_index({:return_card, which, _opts}), do: which
   defp target_index({:top_or_bottom, i}), do: i
   defp target_index({:top_or_bottom, _where, i}), do: i
@@ -4159,6 +4195,10 @@ defmodule Doppelgang.Resolution do
 
   # 615.12: no damage can be prevented this turn.
   # 601.2f: until the end of the turn (514.2).
+  # Each such effect is for the next spell, one of them or several (`Doppelgang.Casting`).
+  defp apply_effect(s, {:next_spell_costs_less, n, _}, _spell, {:player, p}),
+    do: State.add_effect(s, nil, %{player: p, next_spell_costs_less: n})
+
   defp apply_effect(s, {:spells_cost_more, n, _}, _spell, {:player, p}),
     do: %{s | effects: s.effects ++ [%{object: nil, player: p, spells_cost_more: n}]}
 
@@ -4424,6 +4464,15 @@ defmodule Doppelgang.Resolution do
     if State.hand(s, p) == [],
       do: State.update_spell(s, spell.id, &%{&1 | x: 0}),
       else: {:choice, {:discard, p, {min, max}, {:library_bottom, :any}, 0}}
+  end
+
+  # "Discard two cards unless you discard an artifact card": a card of that type ends it.
+  defp apply_effect(s, {:discard, {:unless, n, type}, _}, spell, {:player, p}) do
+    cond do
+      shielded?(s, spell, p, :cant_discard_by_opponents) -> s
+      State.hand(s, p) == [] -> s
+      true -> {:choice, {:discard, p, {n, n}, {:unless, type}, 0}}
+    end
   end
 
   defp apply_effect(s, {:discard, n, _}, spell, {:player, p}) do
@@ -4976,6 +5025,11 @@ defmodule Doppelgang.Resolution do
 
   # 614.1a: until end of turn, a card that would be put into their graveyard is exiled
   # instead (`State.move/7`).
+  # 614.1a: "If a creature would die this turn, exile it instead": any creature, one that
+  # enters later too (`State.leave_battlefield/4`).
+  defp apply_effect(s, {:exile_dying}, _spell, {:player, _}),
+    do: State.add_effect(s, nil, %{exile_dying: true})
+
   defp apply_effect(s, {:exile_instead_of_graveyard}, _spell, {:player, p}),
     do: State.add_effect(s, nil, %{exile_instead_of_graveyard: p})
 
@@ -5181,7 +5235,11 @@ defmodule Doppelgang.Resolution do
             if(who == :owner, do: owner, else: p),
             id,
             until,
-            with({:one_of, what} <- what, do: {:one_of, what, spell.id}),
+            case what do
+              {:one_of, what} -> {:some_of, 1, what, spell.id}
+              {:up_to, n, what} -> {:some_of, n, what, spell.id}
+              what -> what
+            end,
             pay
           ),
         else: s
@@ -6704,7 +6762,9 @@ defmodule Doppelgang.Resolution do
   # With no such land in the library there's nothing to find, but it's still shuffled.
   defp apply_effect(s, {kind, filter, to}, spell, {:player, p})
        when kind in [:search_land, :search_card] do
-    filter = filter |> named_self(spell.card.name) |> search_x(spell.x)
+    filter =
+      filter |> named_self(spell.card.name) |> named_as_target(spell, s) |> search_x(spell.x)
+
     s = State.event(s, {:searches, p})
 
     if searchable(s, p, filter) == [],
@@ -7654,6 +7714,12 @@ defmodule Doppelgang.Resolution do
 
   defp named_self(filter, _name), do: filter
 
+  # "A card with the same name as that creature".
+  defp named_as_target(groups, spell, s) when is_list(groups),
+    do: Enum.map(groups, &target_filters(&1, spell, s))
+
+  defp named_as_target(filter, _spell, _s), do: filter
+
   # "With mana value X or less": the X of the spell or ability that searches.
   defp search_x(groups, x) when is_list(groups),
     do:
@@ -7853,6 +7919,11 @@ defmodule Doppelgang.Resolution do
     do: run(s, Enum.find(s.stack, &(&1.id == id)), rest)
 
   defp done_discarding(s, id, false, k, rest), do: run_chosen(s, id, k, rest)
+
+  defp enough_discarded?(s, p, id, {:unless, type}),
+    do: Enum.any?(State.hand(s, p), &(&1.id == id and card_kind?(&1.card, type)))
+
+  defp enough_discarded?(_s, _p, _id, _kind), do: false
 
   defp discard(s, p, id), do: s |> State.discard(p, id) |> elem(1)
 

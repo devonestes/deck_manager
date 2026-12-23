@@ -46,7 +46,8 @@ defmodule Doppelgang.Decision do
     * `:choose_from_hand` (Duress, while it resolves): `{:choose, card_id}`;
       context `%{player: whose_hand, revealed: [objects], to: :discard | :exile}`
     * `:keep` (Cataclysmic Gearhulk, one of each type): `{:keep, permanent_id}`
-    * `:discard` (514.1, hand size): `{:discard, card_id}`, one card at a time
+    * `:discard` (514.1, hand size): `{:discard, card_id}`, one card at a time (context
+      `%{unless: type}` for "discard two cards unless you discard an artifact card")
     * `:search` (a search of the library resolving): `{:search, card_id}` or `:fail_to_find`;
       context `%{found: [objects]}`, one of each matching card in the library (and `kept`, the
       ids chosen before, for a search for several that must be found)
@@ -114,8 +115,9 @@ defmodule Doppelgang.Decision do
     * `:choose_to_cast` ("cast a spell from your graveyard", as it resolves, or a card that can
       be cast in several ways): as `:cast_among`, without `:done`; context `%{cards: ids}`
     * `:additional_cost` (a spell with "sacrifice a creature or pay {3}{B}" as an additional
-      cost being cast, 601.2b): `{:additional, i}`, the `i`th alternative of its
-      `additional_either`
+      cost being cast, 601.2b): `{:additional, i}`, the `i`th of
+      `Doppelgang.Casting.alternatives/4`: of its `additional_either`, or how many times
+      it pays its `additional_each`
     * `:choose_modes` (a modal spell being cast, or a modal triggered ability
       put on the stack with context `%{ability: id}`, 700.2): `{:modes, [index]}`,
       the modes in printed order; context `%{spell: spell_id}`
