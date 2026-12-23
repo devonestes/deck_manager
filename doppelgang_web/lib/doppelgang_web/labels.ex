@@ -196,6 +196,12 @@ defmodule DoppelgangWeb.Labels do
   defp may([{:pay_energy, n}]), do: "Pay #{n} energy?"
   defp may([{:pay_life, n}]), do: "Pay #{n} life?"
   defp may([{:sacrifice_one, _}]), do: "Sacrifice a permanent?"
+  defp may([{:discard_one, :any}]), do: "Discard a card?"
+
+  defp may([{kind, _, _} | _]) when kind in [:search_land, :search_card],
+    do: "Search your library?"
+
+  defp may([{:choose_from_hand, _, _, :discard}]), do: "Choose a card for them to discard?"
 
   defp may([{:sacrifice_one, {:leaving, cost, _}}, {:pay_mana, _}]),
     do: "Pay " <> Enum.map_join(cost, "", &mana_symbol/1) <> " and sacrifice a permanent?"

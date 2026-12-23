@@ -11168,9 +11168,25 @@ defmodule Doppelgang.Oracle do
         _ -> damage
       end
 
-    if not self? and Enum.any?(damage, &match?({{:quantity, _}, _}, &1)),
-      do: nil,
-      else: damage_effect(damage, text, ctx)
+    cond do
+      self? or subject == nil or ctx.it == :source_card ->
+        damage_effect(damage, text, ctx)
+
+      Enum.any?(damage, &match?({{:quantity, _}, _}, &1)) ->
+        nil
+
+      # Another object than the ability's source deals it (`{:dealt_by, what}` before it).
+      true ->
+        with {:ok, what, ctx} <- acted_on(subject, ctx, text),
+             true <- what in [:granter, :subject, :attached] or is_integer(what),
+             before = ctx.effects,
+             %{effects: effects} = ctx <- damage_effect(damage, text, ctx),
+             {^before, [dealt]} <- Enum.split(effects, length(before)) do
+          %{ctx | effects: before ++ [{:dealt_by, what}, dealt]}
+        else
+          _ -> nil
+        end
+    end
   end
 
   # 122.8: "remove a -1/-1 counter from ~" (as many as there are, up to that many).

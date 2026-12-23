@@ -2396,6 +2396,23 @@ defmodule Doppelgang.Resolution do
     run(Damage.deal_all(s, dealt, :damage), spell, rest)
   end
 
+  # 120.1, 609.7: "Ninja's Kunai deals 3 damage to any target", of an ability it grants, or "it
+  # deals 1 damage", of what triggered the ability: that object is the source of the damage of
+  # the effect that follows, as it last existed if it has left (`Doppelgang.Damage`).
+  defp run(s, spell, [{:dealt_by, what}, effect | rest]) do
+    dealer =
+      case what do
+        :granter -> Map.get(spell.ability, :from)
+        :subject -> spell.ability.subject
+        :attached -> attached_to(s, spell.ability.source)
+        i -> with {:permanent, id} <- Enum.at(spell.targets, i), do: id
+      end
+
+    by = %{spell | ability: Map.put(spell.ability || %{source: spell.id}, :dealer, dealer)}
+    s = %{s | moment: s.moment + 1}
+    s |> effect(amounts(s, spell, effect), by) |> run(spell, rest)
+  end
+
   # 706.2: roll a die; the result is the instruction's X ("where X is the result").
   defp run(s, spell, [{:roll, sides} | rest]) do
     {result, rng} = :rand.uniform_s(sides, s.rng)
