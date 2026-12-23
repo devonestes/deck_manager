@@ -219,6 +219,30 @@ defmodule Doppelgang.OwnNetsTest do
       assert Builder.build(mine, other, ratings) == Builder.build(plain, other, ratings)
     end
 
+    test "lead an open seat to a pair of colours nobody was found in as well", ctx do
+      rated = fn id, colours, card ->
+        {id, entry(%{ratings: %{card => 3.0}, meta: %{gen: 0, colours: colours}})}
+      end
+
+      entries =
+        Map.new([
+          rated.("mine", [:U, :B], "Duress"),
+          rated.("wr_pair", [:W, :R], "Shock"),
+          rated.("aside", [], "Opt")
+        ])
+
+      seat = %{style: [], noise: 0.25, lean: nil}
+
+      weight = fn pool ->
+        {%{ratings: ratings}, _} = DeckNets.draft_view(nets(ctx, entries), seat, pool)
+        assert Enum.all?(ratings, fn {r, _} -> r != %{"Opt" => 3.0} end)
+        for({%{"Shock" => _}, w} <- ratings, do: w) |> Enum.sum()
+      end
+
+      assert weight.([]) > 0.0
+      assert weight.(["Shock", "Shock"]) > weight.(["Duress", "Duress"])
+    end
+
     test "count in a pick as much as the router counts the type", ctx do
       pool = hd(ctx.decks).cards
       nets = nets(ctx, %{"mine" => entry(%{ratings: %{"Shock" => 3.0}})})

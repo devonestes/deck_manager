@@ -645,17 +645,45 @@ defmodule Doppelgang.DeckNets do
         for {{m, s}, i} <- mix |> Enum.zip(t.strength) |> Enum.with_index(),
             do: m * :math.exp(open_pull() * (strengths[i] || s))
 
-      total = max(Enum.sum(tilted), 1.0e-9)
+      # The pairs of colours the identify stage found no deck of (`Doppelgang.DeckSet.pairs/2`):
+      # as likely as the others are on average, by how much of the pool their colours can play.
+      unfound = unfound(nets, pool, Enum.sum(tilted) / max(length(tilted), 1))
 
-      for {i, id, _} <- rated, reduce: weights do
+      shares = for({i, id, _} <- rated, do: {id, Enum.at(tilted, i)}) ++ unfound
+
+      total = max(Enum.sum(tilted) + Enum.sum(for {_, w} <- unfound, do: w), 1.0e-9)
+
+      for {id, share} <- shares, reduce: weights do
         acc ->
-          p = left * Enum.at(tilted, i) / total
+          p = left * share / total
 
           case List.keytake(acc, id, 0) do
             {{_, q}, rest} -> [{id, q + p} | rest]
             nil -> [{id, p} | acc]
           end
       end
+    end
+  end
+
+  defp unfound(nets, pool, average) do
+    known = Map.values(nets.ids)
+
+    types =
+      for {id, %{ratings: r, meta: %{colours: [_, _] = colours}}} when r != nil <- nets.entries,
+          id not in known,
+          do: {id, colours}
+
+    coloured =
+      if types == [],
+        do: [],
+        else:
+          for(n <- pool, Card.card?(n), c = Card.get(n), not Card.land?(c), do: Card.colours(c))
+          |> Enum.reject(&(&1 == []))
+
+    for {id, colours} <- types do
+      held = Enum.count(coloured, &(&1 -- colours == []))
+      # One card more than there are, so that a first pick doesn't rule the others out.
+      {id, average * (held + 1) / (length(coloured) + 1)}
     end
   end
 

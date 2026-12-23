@@ -25,6 +25,31 @@ defmodule Doppelgang.ManaForManaTest do
     assert pays?([[:R], [:W]], [:R, :W, 1])
   end
 
+  test "a cost that a dozen sources of any colour can't pay is turned down at once" do
+    any = List.duplicate([:W, :U, :B, :R, :G], 14)
+    cost = List.duplicate(:B, 8) ++ List.duplicate(:C, 2)
+    {time, payable?} = :timer.tc(fn -> Mana.payable?(%{}, units([[:C, :W] | any]), cost) end)
+    refute payable?
+    assert time < 1_000_000
+    assert Mana.payable?(%{}, units([[:C, :W], [:C, :B] | any]), cost)
+  end
+
+  test "what sources can pay is what trying every way of paying finds" do
+    :rand.seed(:exsss, {1, 2, 3})
+    colours = [:W, :U, :B, :R, :G]
+
+    for _ <- 1..400 do
+      sources = for _ <- 1..Enum.random(1..5), do: Enum.take_random(colours, Enum.random(1..3))
+      cost = for _ <- 1..Enum.random(1..5), do: Enum.random(colours)
+      assert Mana.payable?(%{}, units(sources), cost) == some_way?(cost, sources)
+    end
+  end
+
+  defp some_way?([], _sources), do: true
+
+  defp some_way?([c | rest], sources),
+    do: Enum.any?(sources, &(c in &1 and some_way?(rest, List.delete(sources, &1))))
+
   test "mana already in the pool pays for it as well" do
     assert Mana.payable?(%{C: 2}, [@city], [:B, :B, :B])
     refute Mana.payable?(%{B: 1, C: 1}, [@city], [:B, :R])

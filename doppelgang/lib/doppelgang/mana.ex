@@ -1234,13 +1234,21 @@ defmodule Doppelgang.Mana do
       assign(missing, flexible)
   end
 
-  # Each colour still missing from a different source that can make it.
+  # Each colour still missing from a different source that can make it: possible exactly when,
+  # for every set of these colours, at least as many sources make one of them as there are symbols
+  # of them (Hall's theorem). Trying out which source pays what takes forever with a dozen
+  # sources of any colour and a cost they just can't pay.
   defp assign([], _units), do: true
 
-  defp assign([c | rest], units) do
-    units
-    |> Enum.with_index()
-    |> Enum.any?(fn {colours, i} -> c in colours and assign(rest, List.delete_at(units, i)) end)
+  defp assign(missing, units) do
+    missing
+    |> Enum.frequencies()
+    |> Enum.reduce([{[], 0}], fn {c, n}, sets ->
+      sets ++ for {colours, needed} <- sets, do: {[c | colours], needed + n}
+    end)
+    |> Enum.all?(fn {colours, needed} ->
+      needed == 0 or Enum.count(units, fn unit -> Enum.any?(colours, &(&1 in unit)) end) >= needed
+    end)
   end
 
   # The mana cost being paid (casting a spell or activating an ability), if any.
