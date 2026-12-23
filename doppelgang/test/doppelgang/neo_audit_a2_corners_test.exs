@@ -256,7 +256,7 @@ defmodule Doppelgang.NeoAuditA2CornersTest do
     assert {:activate, land, 1} in options(s)
   end
 
-  test "Storyweave on a Saga whose creature enters this turn; a second one adds two more" do
+  test "Storyweave on a Saga whose creature enters this turn; a second finds the Saga gone" do
     {s, a, _} = table()
     {_, s} = put(s, a, "Tales of Master Seshiro", counters: %{lore: 1})
     {one, s} = give(s, a, "Storyweave")
@@ -264,10 +264,10 @@ defmodule Doppelgang.NeoAuditA2CornersTest do
     saga = the(s, a, "Tales of Master Seshiro")
     s = s |> rich(a) |> act!({:cast, two}) |> act!({:modes, [1]}) |> act!(perm(saga)) |> pay()
     s = s |> act!({:cast, one}) |> act!({:modes, [1]}) |> act!(perm(saga)) |> pay()
-    # The first resolved makes it 3 lore counters, chapters II and III.
+    # The first resolved makes it 3 lore counters: chapters II and III are done before the second.
     s = finish(s)
     [legacy] = mine(s, a, "Seshiro's Living Legacy")
-    assert size(s, legacy.id) in [{7, 7}, {9, 9}]
+    assert size(s, legacy.id) == {7, 7}
   end
 
   test "Shigeki returned to its owner's hand by a player who took it" do
