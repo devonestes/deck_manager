@@ -86,7 +86,7 @@ defmodule Doppelgang.NeoAuditA2CornersTest do
       {_, s} = put(s, a, "Akki Ember-Keeper")
       {bears, s} = put(s, a, "Grizzly Bears")
       {boar, s} = put(s, a, "Bronzeplate Boar", counters: %{p1p1: 1})
-      s = s |> rich(a, 5) |> activate(boar, 0, [perm(bears)]) |> settle()
+      s = s |> rich(a, 6) |> activate(boar, 0, [perm(bears)]) |> settle()
       s = s |> hit(a, "Disenchant", boar) |> settle()
       refute on_battlefield?(s, boar)
       assert tokens(s, a) == []
@@ -288,5 +288,71 @@ defmodule Doppelgang.NeoAuditA2CornersTest do
     assert [_, _] = tokens(s, a)
     refute {:cast, sky} in options(lands(s, a, "Swamp", 5))
     assert {:cast, sky} in options(lands(s, a, "Swamp", 6))
+  end
+
+  test "Remnant pays for as much X as there's mana for, past ten" do
+    {s, a, _} = table()
+    {_, s} = put(s, a, "Remnant of the Rising Star")
+    {bears, s} = give(s, a, "Grizzly Bears")
+    s = s |> lands(a, "Forest", 14) |> cast(bears) |> settle() |> act!(:yes)
+    assert hd(options(s)) == {:times, 12}
+    s = s |> act!({:times, 12}) |> pay() |> settle()
+    assert counters(s, the(s, a, "Grizzly Bears"), :p1p1) == 12
+  end
+
+  describe "the bot" do
+    alias Doppelgang.Agents.Rules
+
+    defp bots(s) do
+      d = decision(s)
+      {choice, _} = Rules.choose(Doppelgang.view(s, d.player), d, Rules.init(d.player, []))
+      assert choice in d.options
+      choice
+    end
+
+    test "takes the best card it's offered from the top, a land while it has few" do
+      for {n, taken} <- [{1, "Forest"}, {6, "Weaver of Harmony"}] do
+        {s, a, _} = table()
+        s = State.update_player(s, a, &%{&1 | hand: []})
+
+        s =
+          Enum.reduce(["Shock", "Forest", "Fang of Shigeki", "Weaver of Harmony"], s, fn name,
+                                                                                         s ->
+            s |> on_top(a, name) |> elem(1)
+          end)
+
+        {commune, s} = give(s, a, "Commune with Spirits")
+        s = s |> lands(a, "Forest", n) |> cast(commune) |> settle()
+        {:take, [id]} = bots(s)
+        assert Enum.find(decision(s).context.cards, &(&1.id == id)).card.name == taken
+      end
+    end
+
+    test "takes a Spirit from Kura with lands enough, else lands" do
+      for {n, mode} <- [{3, 0}, {7, 1}] do
+        {s, a, _} = table()
+        {kura, s} = put(s, a, "Kura, the Boundless Sky")
+        s = State.update_player(s, a, &%{&1 | hand: []})
+        s = s |> lands(a, "Swamp", n) |> hit(a, "Murder", kura) |> settle()
+        assert bots(s) == {:modes, [mode]}
+      end
+    end
+
+    test "crews with the creature it would miss least, and untaps what's tapped" do
+      {s, a, b} = table()
+      {_, s} = put(s, a, "Serra Angel")
+      {bears, s} = put(s, a, "Grizzly Bears")
+      {colossus, s} = put(s, a, "Thundersteel Colossus")
+      assert s |> act!({:activate, colossus, 0}) |> bots() == {:tap, bears}
+
+      {seeker, s} = put(s, a, "Likeness of the Seeker")
+      {elf, s} = put(s, b, "Llanowar Elves")
+      {_, s} = put(s, a, "Forest")
+      s = to_attacks(s)
+      {tapped, s} = put(s, a, "Island", tapped: true)
+      s = s |> attack([seeker]) |> block([{elf, seeker}]) |> settle()
+      assert bots(s) == {:choose, tapped}
+      assert s |> act!({:choose, tapped}) |> bots() == :done
+    end
   end
 end

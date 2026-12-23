@@ -718,6 +718,32 @@ defmodule Doppelgang.Agents.Rules do
     end)
   end
 
+  # Cards from the top of its library to take: as many as it may, those worth most to it. A land
+  # is worth more the fewer it has.
+  defp decide(
+         %{player: me} = view,
+         %Decision{kind: :dig, options: options, context: %{owner: me, into: into, cards: cards}},
+         _config
+       )
+       when into in [:hand, :battlefield, :library] do
+    lands = length(my_lands(view)) + Enum.count(view.hand, &Card.land?(&1.card))
+
+    worth =
+      Map.new(cards, fn o ->
+        value =
+          cond do
+            Card.land?(o.card) and lands < 3 -> 10.0
+            Card.land?(o.card) and lands < 5 -> 2.5
+            into == :battlefield -> Fight.value(view, o)
+            true -> hand_worth(view, o, lands)
+          end
+
+        {o.id, value}
+      end)
+
+    Enum.max_by(options, fn {:take, ids} -> ids |> Enum.map(&worth[&1]) |> Enum.sum() end)
+  end
+
   # Cards from a graveyard ("put a creature card from among them onto the battlefield",
   # "you may put a land card from among them into your hand"): as many as it may, the
   # costliest.
@@ -1180,6 +1206,36 @@ defmodule Doppelgang.Agents.Rules do
     end)
   end
 
+  # Lands and the like to untap: tapped ones, and no more than those.
+  defp decide(view, %Decision{kind: :choose_each, options: options, context: context}, _config)
+       when context.actions == [{:untap, :each}] do
+    tapped =
+      for {:choose, id} = option <- options,
+          o = object(view.battlefield, id),
+          o.tapped and o.controller == view.player,
+          do: {mana_made(o), option}
+
+    cond do
+      tapped != [] -> tapped |> Enum.max_by(&elem(&1, 0)) |> elem(1)
+      :done in options -> :done
+      true -> hd(options)
+    end
+  end
+
+  # What it taps or returns for a cost (crew, ninjutsu): the one it would miss least, first one
+  # that couldn't attack anyway.
+  defp decide(view, %Decision{kind: kind, options: options}, _config)
+       when kind in [:tap_cost, :return_cost] do
+    Enum.min_by(options, fn
+      {_, id} when is_integer(id) ->
+        o = object(view.battlefield, id)
+        {o == nil or (kind == :tap_cost and not o.summoning_sick), permanent_value(view, id)}
+
+      _ ->
+        {true, 0.0}
+    end)
+  end
+
   # One of its own permanents that it has to exile: the one worth least.
   defp decide(
          %{player: me} = view,
@@ -1281,6 +1337,11 @@ defmodule Doppelgang.Agents.Rules do
 
       match?([{:each, _, [{:put_counters, :p1p1, _, _} | _]}], mode.effects) and creatures > 2 ->
         2.0
+
+      # Land cards: while it's short of lands.
+      mode.effects != [] and Enum.all?(mode.effects, &match?({:search_land, _, :hand}, &1)) ->
+        lands = length(my_lands(view)) + Enum.count(view.hand, &Card.land?(&1.card))
+        if lands < 5, do: 1.5, else: 0.5
 
       true ->
         1.0

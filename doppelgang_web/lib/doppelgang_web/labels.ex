@@ -95,13 +95,28 @@ defmodule DoppelgangWeb.Labels do
         "Order your triggered abilities (the first goes on the stack first)"
 
       :may ->
-        may(ctx.action) <> for_spell(%{spell: ctx.source}, state)
+        may(ctx.action) <> for_spell(%{spell: ctx.source}, state) <> "?"
 
       :choose_x ->
         "Choose X"
 
       :loop ->
         "Your actions repeat: how many more times?"
+
+      :pay_times ->
+        "Pay #{mana(ctx.cost)} how many times?"
+
+      :tap_cost ->
+        "Tap which permanent" <> for_spell(ctx, state)
+
+      :return_to_hand ->
+        "Return which permanent to its owner's hand?"
+
+      :order_bottom ->
+        "Put the rest on the bottom of the library in any order"
+
+      :graveyard_take when ctx.to in [:battlefield, :battlefield_tapped] ->
+        "Choose a card to put onto the battlefield"
 
       :choose_modes ->
         "Choose modes"
@@ -160,6 +175,12 @@ defmodule DoppelgangWeb.Labels do
       :graveyard_take when hd(ctx.cards).owner != @me and ctx.to == :hand ->
         "Choose the card your opponent takes back to their hand"
 
+      :choose_each ->
+        case ctx.actions do
+          [{:untap, _}] -> "Choose a permanent to untap"
+          _ -> "Choose a permanent"
+        end
+
       :ring_bearer ->
         "The Ring tempts you: choose your Ring-bearer"
 
@@ -192,20 +213,41 @@ defmodule DoppelgangWeb.Labels do
     end
   end
 
-  defp may([{:pay_mana, cost}]), do: "Pay " <> Enum.map_join(cost, "", &mana_symbol/1) <> "?"
-  defp may([{:pay_energy, n}]), do: "Pay #{n} energy?"
-  defp may([{:pay_life, n}]), do: "Pay #{n} life?"
-  defp may([{:sacrifice_one, _}]), do: "Sacrifice a permanent?"
+  defp may([{:pay_mana, cost}]), do: "Pay #{mana(cost)}"
+  defp may([{:pay_mana_times, cost}]), do: "Pay #{mana(cost)} any number of times"
+  defp may([{:return_chosen, _}]), do: "Return a permanent to its owner's hand"
+  defp may([{:return_source_to_hand}]), do: "Return the card to your hand"
+  defp may([{:discard, 1, :you}]), do: "Discard a card"
+  defp may([{:discard, n, :you}]) when is_integer(n), do: "Discard #{n} cards"
+
+  defp may([{:remove_counters, kind, n, :source}]) when is_integer(n),
+    do: "Remove #{counters(kind, n)}"
+
+  defp may([{:put_from_among, _, _, to}]) when to in [:battlefield, :battlefield_tapped],
+    do: "Put a card from among them onto the battlefield"
+
+  defp may([{:pay_energy, n}]), do: "Pay #{n} energy"
+  defp may([{:pay_life, n}]), do: "Pay #{n} life"
+  defp may([{:sacrifice_one, _}]), do: "Sacrifice a permanent"
 
   defp may([{:sacrifice_one, {:leaving, cost, _}}, {:pay_mana, _}]),
-    do: "Pay " <> Enum.map_join(cost, "", &mana_symbol/1) <> " and sacrifice a permanent?"
+    do: "Pay #{mana(cost)} and sacrifice a permanent"
 
-  defp may(_action), do: "Do you want to?"
+  defp may(_action), do: "Do you want to,"
+
+  defp mana(cost), do: Enum.map_join(cost, "", &mana_symbol/1)
 
   defp mana_symbol({:hybrid, a, b}), do: "{#{a}/#{b}}"
   defp mana_symbol({:phyrexian, {:hybrid, a, b}}), do: "{#{a}/#{b}/P}"
   defp mana_symbol({:phyrexian, c}), do: "{#{c}/P}"
   defp mana_symbol(c), do: "{#{c}}"
+
+  # The cost `k` times over: its generic mana added up.
+  defp times(cost, k) do
+    {generic, coloured} = Enum.split_with(cost, &is_integer/1)
+    sum = Enum.sum(generic) * k
+    if(sum > 0, do: [sum], else: []) ++ List.flatten(List.duplicate(coloured, k))
+  end
 
   defp for_spell(%{spell: id}, state) do
     case Map.get(objects(state), id) do
@@ -372,11 +414,14 @@ defmodule DoppelgangWeb.Labels do
       {:additional, i} ->
         {additional(Map.get(o, Map.get(d.context, :spell)), i), nil}
 
+      {:times, k} when is_map_key(d.context, :cost) ->
+        {"Pay #{mana(times(d.context.cost, k))}", nil}
+
       {:modes, []} ->
         {"No mode", nil}
 
       {:modes, modes} ->
-        {"Modes " <> Enum.map_join(modes, " and ", &to_string(mode_number(&1, d, state))), nil}
+        {modes(modes, d, state), nil}
 
       {:attack_player, _} ->
         {"Attack the player", nil}
@@ -520,6 +565,42 @@ defmodule DoppelgangWeb.Labels do
       true -> entries |> Enum.map(&bot_action/1) |> Enum.reject(&is_nil/1) |> Enum.join(", ")
     end
   end
+
+  # The modes in the card's own words if it has a line for each, else by their numbers.
+  defp modes(modes, d, state) do
+    numbers = Enum.map(modes, &mode_number(&1, d, state))
+    id = Map.get(d.context, :spell) || Map.get(d.context, :ability)
+    object = Enum.find(state.stack, &(&1.id == id))
+    lines = mode_lines(object)
+
+    cond do
+      lines != [] and Enum.all?(numbers, &(&1 <= length(lines))) ->
+        Enum.map_join(numbers, " And: ", &Enum.at(lines, &1 - 1))
+
+      match?([_], numbers) ->
+        "Mode #{hd(numbers)}"
+
+      true ->
+        "Modes " <> Enum.join(numbers, " and ")
+    end
+  end
+
+  # The bulleted lines of its text, if they're the modes of what's on the stack and no more.
+  defp mode_lines(%{card: %{text: text} = card} = object) when is_binary(text) do
+    lines = for "• " <> line <- String.split(text, "\n"), do: line
+
+    count =
+      case {object.ability, card.spell} do
+        {%{modes: modes}, _} when is_list(modes) -> length(modes)
+        {nil, %{choose: {:repeated, k}, modes: modes}} -> div(length(modes), k)
+        {nil, %{modes: modes}} -> length(modes)
+        _ -> nil
+      end
+
+    if length(lines) == count, do: lines, else: []
+  end
+
+  defp mode_lines(_), do: []
 
   # A mode by its place on the card: one that may be chosen again is there once for each time
   # (`Doppelgang.Card.mode_choices/1`).

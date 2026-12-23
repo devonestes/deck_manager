@@ -529,7 +529,7 @@ defmodule Doppelgang.Resolution do
   end
 
   def decision(%State{pending: {:resolving, _id, {:pay_times, p, cost, _, _}, _}} = s) do
-    most = Enum.find(10..1//-1, 1, &Mana.affordable?(s, p, times(cost, &1)))
+    most = max(Enum.find_index(1..100, &(not Mana.affordable?(s, p, times(cost, &1)))) || 100, 1)
 
     %Decision{
       player: p,
