@@ -106,6 +106,12 @@ defmodule DoppelgangWeb.Labels do
       :pay_times ->
         "Pay #{mana(ctx.cost)} how many times?"
 
+      :sacrifice ->
+        "Choose what to sacrifice" <> for_spell(ctx, state)
+
+      :put_from_hand ->
+        "Choose a card from your hand to put onto the battlefield"
+
       :tap_cost ->
         "Tap which permanent" <> for_spell(ctx, state)
 
@@ -175,6 +181,9 @@ defmodule DoppelgangWeb.Labels do
       :graveyard_take when hd(ctx.cards).owner != @me and ctx.to == :hand ->
         "Choose the card your opponent takes back to their hand"
 
+      :graveyard_take when ctx.to == :hand ->
+        "Choose a card to put into your hand"
+
       :choose_each ->
         case ctx.actions do
           [{:untap, _}] -> "Choose a permanent to untap"
@@ -233,7 +242,19 @@ defmodule DoppelgangWeb.Labels do
   defp may([{:sacrifice_one, {:leaving, cost, _}}, {:pay_mana, _}]),
     do: "Pay #{mana(cost)} and sacrifice a permanent"
 
+  defp may([{:discard_one, type}]) when is_atom(type) and type != :any,
+    do: "Discard #{article(type)} #{type} card"
+
+  defp may([{:draw, 1, :you}]), do: "Draw a card"
+  defp may([{:draw, n, :you}]) when is_integer(n), do: "Draw #{n} cards"
+  defp may([{:cast_card, _, _}]), do: "Cast the card"
+
+  defp may([{:put_from_hand, type, _, _}]) when is_atom(type),
+    do: "Put #{article(type)} #{type} card from your hand onto the battlefield"
+
   defp may(_action), do: "Do you want to,"
+
+  defp article(word), do: if(to_string(word) =~ ~r/^[aeiou]/, do: "an", else: "a")
 
   defp mana(cost), do: Enum.map_join(cost, "", &mana_symbol/1)
 

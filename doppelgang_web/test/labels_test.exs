@@ -266,4 +266,21 @@ defmodule DoppelgangWeb.LabelsTest do
     modes = %{modes | context: %{ability: 901}}
     assert Labels.option({:modes, [1]}, modes, %{s | stack: [orochi]}) == {"Mode 2", nil}
   end
+
+  test "what an effect asks to do says what it is" do
+    s = Doppelgang.new([List.duplicate("Plains", 60), List.duplicate("Plains", 60)], seed: 1)
+    {tech, s} = put(s, 0, "Covert Technician")
+
+    asked = fn action ->
+      context = %{action: action, source: tech}
+      Labels.prompt(%Doppelgang.Decision{player: 0, kind: :may, context: context}, s)
+    end
+
+    assert asked.([{:discard_one, :artifact}]) =~ "Discard an artifact card"
+
+    assert asked.([{:put_from_hand, :artifact, 2, false}]) =~
+             "Put an artifact card from your hand"
+
+    assert asked.([{:draw, 1, :you}]) =~ "Draw a card"
+  end
 end
