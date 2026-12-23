@@ -5887,9 +5887,11 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:attach, _}, spell, {:permanent, id}) do
     source = State.permanent(s, spell.ability.source)
 
-    # Not to a target, it's only checked now ("attach ~ to it").
+    # 301.5: an Equipment only to a creature, which nothing has checked yet if it isn't a target
+    # ("attach ~ to it").
     if source == nil or source.attached_to == id or source.id == id or
-         not attachable?(s, source.card, State.permanent(s, id), source.controller),
+         (:aura not in source.card.subtypes and
+            not attachable?(s, source.card, State.permanent(s, id), source.controller)),
        do: s,
        else:
          s
