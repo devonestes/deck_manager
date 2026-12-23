@@ -348,6 +348,20 @@ defmodule Doppelgang.Condition do
 
   def holds?(_game, :cast, _player, object), do: object != nil and object.cast
 
+  # "It has dealt 10 or more damage to that player this turn": the source to an opponent, with
+  # two players the one.
+  def holds?(_game, {:dealt_to_opponent, _n}, _player, nil), do: false
+
+  def holds?(game, {:dealt_to_opponent, n}, player, object) do
+    dealt =
+      for {kind, _controller, id, q, dealt} <- this_turn(game),
+          kind in [:damage_to_player, :combat_damage_to_player],
+          id == object.id and q != player,
+          do: dealt
+
+    Enum.sum(dealt) >= n
+  end
+
   # Events of `Doppelgang.Oracle.Trigger` that happened this turn, n times or more ("a
   # creature died this turn", "you've cast two or more spells this turn").
   def holds?(game, {:happened, whens, n}, player, object),

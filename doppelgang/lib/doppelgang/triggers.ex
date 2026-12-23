@@ -1615,6 +1615,12 @@ defmodule Doppelgang.Triggers do
     end
   end
 
+  # "Whenever an Aura you control enters, if you cast it".
+  def condition_holds?(s, %{condition: :subject_cast, subject: entered}) do
+    object = State.permanent(s, entered) || get_in(s.last_known, [entered, :object])
+    object != nil and object.cast
+  end
+
   def condition_holds?(s, %{condition: condition, source: source} = ability) do
     object =
       State.permanent(s, source) || Enum.find(s.stack, &(&1.id == source)) ||
@@ -1696,6 +1702,7 @@ defmodule Doppelgang.Triggers do
         state: with({:state, condition} <- t.trigger[:when], do: condition, else: (_ -> nil)),
         modes: Map.get(t.trigger, :modes),
         modes_once: Map.get(t.trigger, :modes_once),
+        choose: Map.get(t.trigger, :choose),
         random: Map.get(t.trigger, :random)
       }
     }
@@ -1754,6 +1761,12 @@ defmodule Doppelgang.Triggers do
             Casting.target_options(s, object.controller, object.id, requirement) != []
           end),
           do: {:modes, [i]}
+
+    # "Choose up to one": or none.
+    options =
+      if options != [] and Map.get(object.ability, :choose) == {0, 1},
+        do: options ++ [{:modes, []}],
+        else: options
 
     cond do
       options == [] ->
@@ -1981,6 +1994,7 @@ defmodule Doppelgang.Triggers do
   defp any_number_options(s, object, r) do
     for t <- Casting.candidates(s, r, object.controller, object.id),
         t not in object.targets,
+        Target.together?(s, r, object.targets, t),
         do: {:target, t}
   end
 
@@ -2002,6 +2016,13 @@ defmodule Doppelgang.Triggers do
   def apply(%State{pending: {:order_triggers, _player, triggered, p}} = s, {:trigger_first, i}) do
     {t, rest} = List.pop_at(triggered, i)
     put_one(%{s | pending: nil}, t, rest, p)
+  end
+
+  # 603.3c: with no mode chosen, the ability is removed from the stack.
+  def apply(%State{pending: {:trigger_modes, _, id, _, {rest, p}}} = s, {:modes, []}) do
+    object = Enum.find(s.stack, &(&1.id == id))
+    s = %{s | stack: Enum.reject(s.stack, &(&1.id == id)), pending: nil}
+    s |> State.event({:removed, object.card.name, id}) |> put_on_stack(rest, p)
   end
 
   # Only the chosen modes' effects happen, and only their targets are chosen.

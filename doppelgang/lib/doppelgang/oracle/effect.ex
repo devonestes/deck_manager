@@ -103,7 +103,8 @@ defmodule Doppelgang.Oracle.Effect do
     `:x`, `:that_many` (as many as the instruction before chose), or `{min,
     max}` for a choice of how many ("discard up to two cards")
   * `duration`: `{:until, events}` (until one of these events happens,
-    `Doppelgang.Oracle.Trigger`), `:end_of_turn`, `:your_next_turn`, `:source_leaves` ("until
+    `Doppelgang.Oracle.Trigger`), `:end_of_turn`, `:your_next_turn`, `:you_control_source` ("for as long
+    as you control ~"), `:source_leaves` ("until
     ~ leaves the battlefield", "for as long as ~ remains on the battlefield")
     or nil
   * `cost`: the mana for `:counter_unless_pays`, as in a mana cost (`:X` for X)
@@ -1314,6 +1315,18 @@ defmodule Doppelgang.Oracle.Effect do
        ]),
        do: {:ok, %{effect | duration: :your_next_turn}, rest}
 
+  # 611.2b: "for as long as you control ~".
+  defp duration(effect, [
+         {:word, "for"},
+         {:word, "as"},
+         {:word, "long"},
+         {:word, "as"},
+         {:word, "you"},
+         {:word, "control"},
+         :self | rest
+       ]),
+       do: {:ok, %{effect | duration: :you_control_source}, rest}
+
   defp duration(effect, rest), do: {:ok, effect, rest}
 
   defp restrictions([{:word, "attack"}, {:word, "or"}, {:word, "block"} | rest]),
@@ -1657,6 +1670,17 @@ defmodule Doppelgang.Oracle.Effect do
               {:noun, :spell},
               {:subtype, :equipment}
             ],
+       do: {:ok, {:ref, :it}, rest}
+
+  # A card chosen in a graveyard is still said to be there.
+  defp object([
+         {:word, "the"},
+         {:word, "chosen"},
+         {:noun, :card},
+         {:word, "from"},
+         {:word, "your"},
+         {:word, "graveyard"} | rest
+       ]),
        do: {:ok, {:ref, :it}, rest}
 
   defp object([{:word, "the"}, {:word, "chosen"}, noun | rest])

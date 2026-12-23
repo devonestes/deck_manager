@@ -598,6 +598,9 @@ defmodule Doppelgang.Card do
     mutating: false,
     # 614.1a: "If a nontoken creature would enter and it wasn't cast, exile it instead."
     uncast_exiled: false,
+    # 614.1a: "If a creature dealt damage this turn by a source you controlled would die, exile
+    # it instead": what's exiled, a requirement each (`Doppelgang.State.leave_battlefield/4`).
+    dying_exiled: [],
     # 614.1a: "If a card would be put into an opponent's graveyard from anywhere, instead exile
     # it with a void counter on it": `%{whose: :opponent | :any, counters: counters}`.
     graveyard_exiled: nil,

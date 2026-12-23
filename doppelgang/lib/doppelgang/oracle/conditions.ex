@@ -299,6 +299,25 @@ defmodule Doppelgang.Oracle.Conditions do
        when a in ["a", "an"],
        do: {:ok, {:sacrificed_was, {:subtype, s}}, rest}
 
+  # "It has dealt 10 or more damage to that player this turn": the ability's source, to the player
+  # its event was by.
+  defp clause_of([
+         it,
+         {:word, "has"},
+         {:word, "dealt"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "more"},
+         {:word, "damage"},
+         {:word, "to"},
+         {:word, "that"},
+         {:noun, :player},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ])
+       when it in [{:word, "it"}, :self] and is_integer(n),
+       do: {:ok, {:dealt_to_opponent, n}, rest}
+
   # "It has mana value 2 or less", "you controlled that permanent" (as it last existed): what
   # an effect is about (`{:it, :now | :was, filter}`, which `Doppelgang.Oracle` says which
   # target is).

@@ -672,6 +672,7 @@ defmodule Doppelgang.Oracle.Vocabulary do
       {"hack", :hack},
       {"harmony", :harmony},
       {"haste", :haste},
+      {"hatching", :hatching},
       {"hatchling", :hatchling},
       {"healing", :healing},
       {"hexproof", :hexproof},

@@ -97,6 +97,21 @@ defmodule Doppelgang.Casting do
 
   # "... spells with mana value 3 or less": `card` with X as `x` (nil: any spell at all).
   defp prohibited?(s, p, card, x) do
+    # "Your opponents can't cast spells with the same mana value as that spell until your next
+    # turn."
+    by_effect? =
+      Enum.any?(s.effects, fn
+        %{opponents_cant_cast: requirement, player: q} ->
+          q != p and prohibited_spell?(card, x, requirement)
+
+        _ ->
+          false
+      end)
+
+    by_effect? or prohibited_by_permanent?(s, p, card, x)
+  end
+
+  defp prohibited_by_permanent?(s, p, card, x) do
     Enum.any?(Characteristics.saying(s, :opponents_cant_cast), fn
       %{card: %{opponents_cant_cast: {during, requirement}}} = o ->
         o.controller != p and (during == :always or o.controller == s.active) and
@@ -111,7 +126,11 @@ defmodule Doppelgang.Casting do
   defp prohibited_spell?(nil, _x, _requirement), do: false
 
   defp prohibited_spell?(card, x, {:spell, filters}),
-    do: Enum.all?(filters, fn {:max_mana_value, n} -> Card.mana_value(card, x) <= n end)
+    do:
+      Enum.all?(filters, fn
+        {:max_mana_value, n} -> Card.mana_value(card, x) <= n
+        {:mana_value, n} -> Card.mana_value(card, x) == n
+      end)
 
   # What it costs besides the spell's own cost to cast `object` from the top of their library,
   # by the first permanent that lets `p` (`Card.cast_from_top`: `{spell filters, extra costs}`
@@ -1514,7 +1533,12 @@ defmodule Doppelgang.Casting do
   # 601.2c: "any number of target creatures": each different, as many as the caster likes.
   def decision(%State{pending: {:casting, p, id, [{:any_number_of, r} = req | later], _}} = s) do
     spell = spell(s, id)
-    options = for t <- candidates(s, r, p, id), t not in spell.targets, do: {:target, t}
+
+    options =
+      for t <- candidates(s, r, p, id),
+          t not in spell.targets,
+          Doppelgang.Target.together?(s, r, spell.targets, t),
+          do: {:target, t}
 
     %Decision{
       player: p,
@@ -3166,7 +3190,9 @@ defmodule Doppelgang.Casting do
   def continue(s, p, id, [{:any_number_of, r} | rest] = targets, cost) do
     chosen = spell(s, id).targets
 
-    if Enum.all?(candidates(s, r, p, id), &(&1 in chosen)),
+    done? = &(&1 in chosen or not Doppelgang.Target.together?(s, r, chosen, &1))
+
+    if Enum.all?(candidates(s, r, p, id), done?),
       do: continue(s, p, id, rest, cost),
       else: %{s | pending: {:casting, p, id, targets, cost}}
   end

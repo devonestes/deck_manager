@@ -1179,7 +1179,7 @@ defmodule Doppelgang.Characteristics do
 
   # What a card may say that's asked about in `saying/2`.
   @sayings ~w(ability_cost_reductions any_colour_for cast_from_top choose_colour choose_type
-              equip_at_instant exile_casting extra_land_plays face_down first_equip_free flash_for
+              dying_exiled equip_at_instant exile_casting extra_land_plays face_down first_equip_free flash_for
               free_casts graveyard_casting graveyard_escape graveyard_exiled graveyard_retrace
               lands_from_graveyard lands_from_library_top looks_at_top mana_extra
               opponents_cant_cast opponents_cast_as_sorcery others_enter_tapped others_enter_with

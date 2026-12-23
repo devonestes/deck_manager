@@ -1,0 +1,215 @@
+Behold the Unspeakable {3}{U}{U}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter.)
+I — Creatures you don't control get -2/-0 until your next turn.
+II — If you have one or fewer cards in hand, draw four cards. Otherwise, scry 2, then draw two cards.
+III — Exile this Saga, then return it to the battlefield transformed under your control.
+//
+Vision of the Unspeakable
+Enchantment Creature — Spirit 0/0
+Flying, trample
+This creature gets +1/+1 for each card in your hand.
+
+Hidetsugu Consumes All {1}{B}{R}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter.)
+I — Destroy each nonland permanent with mana value 1 or less.
+II — Exile all graveyards.
+III — Exile this Saga, then return it to the battlefield transformed under your control.
+//
+Vessel of the All-Consuming
+Enchantment Creature — Ogre Shaman 3/3
+Trample
+Whenever this creature deals damage, put a +1/+1 counter on it.
+Whenever this creature deals damage to a player, if it has dealt 10 or more damage to that player this turn, they lose the game.
+
+Inventive Iteration {3}{U}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter.)
+I — Return up to one target creature or planeswalker to its owner's hand.
+II — Return an artifact card from your graveyard to your hand. If you can't, draw a card.
+III — Exile this Saga, then return it to the battlefield transformed under your control.
+//
+Living Breakthrough
+Enchantment Creature — Moonfolk 3/3
+Flying
+Whenever you cast a spell, your opponents can't cast spells with the same mana value as that spell until your next turn.
+
+Kumano Faces Kakkazan {R}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter.)
+I — This Saga deals 1 damage to each opponent and each planeswalker they control.
+II — When you next cast a creature spell this turn, that creature enters with an additional +1/+1 counter on it.
+III — Exile this Saga, then return it to the battlefield transformed under your control.
+//
+Etching of Kumano
+Enchantment Creature — Human Shaman 2/2
+Haste
+If a creature dealt damage this turn by a source you controlled would die, exile it instead.
+
+Life of Toshiro Umezawa {1}{B}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter.)
+I, II — Choose one —
+• Target creature gets +2/+2 until end of turn.
+• Target creature gets -1/-1 until end of turn.
+• You gain 2 life.
+III — Exile this Saga, then return it to the battlefield transformed under your control.
+//
+Memory of Toshiro
+Enchantment Creature — Human Samurai 2/3
+{T}, Pay 1 life: Add {B}. Spend this mana only to cast an instant or sorcery spell.
+
+Teachings of the Kirin {1}{G}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter.)
+I — Mill three cards. Create a 1/1 colorless Spirit creature token.
+II — Put a +1/+1 counter on target creature you control.
+III — Exile this Saga, then return it to the battlefield transformed under your control.
+//
+Kirin-Touched Orochi
+Enchantment Creature — Snake Monk 1/1
+Whenever this creature attacks, choose one —
+• Exile target creature card from a graveyard. When you do, create a 1/1 colorless Spirit creature token.
+• Exile target noncreature card from a graveyard. When you do, put a +1/+1 counter on target creature you control.
+
+The Dragon-Kami Reborn {2}{G}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter.)
+I, II — You gain 2 life. Look at the top three cards of your library. Exile one of them face down with a hatching counter on it, then put the rest on the bottom of your library in any order.
+III — Exile this Saga, then return it to the battlefield transformed under your control.
+//
+Dragon-Kami's Egg
+Enchantment Creature — Egg 0/1
+Whenever this creature or a Dragon you control dies, you may cast a creature spell from among cards you own in exile with hatching counters on them without paying its mana cost.
+
+The Fall of Lord Konda {2}{W}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter.)
+I — Exile target creature an opponent controls with mana value 4 or greater.
+II — Each player gains control of all permanents they own.
+III — Exile this Saga, then return it to the battlefield transformed under your control.
+//
+Fragment of Konda
+Enchantment Creature — Human Noble 1/3
+Defender
+When this creature dies, draw a card.
+
+The Kami War {1}{W}{U}{B}{R}{G}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter.)
+I — Exile target nonland permanent an opponent controls.
+II — Return up to one other target nonland permanent to its owner's hand. Then each opponent discards a card.
+III — Exile this Saga, then return it to the battlefield transformed under your control.
+//
+O-Kagachi Made Manifest
+Enchantment Creature — Dragon Spirit 6/6
+O-Kagachi Made Manifest is all colors.
+Flying, trample
+Whenever this creature attacks, defending player chooses a nonland card in your graveyard. Return that card to your hand. This creature gets +X/+0 until end of turn, where X is the mana value of that card.
+
+The Long Reach of Night {3}{B}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter.)
+I, II — Each opponent sacrifices a creature of their choice unless they discard a card.
+III — Exile this Saga, then return it to the battlefield transformed under your control.
+//
+Animus of Night's Reach
+Enchantment Creature — Spirit 0/4
+Menace (This creature can't be blocked except by two or more creatures.)
+Whenever this creature attacks, it gets +X/+0 until end of turn, where X is the number of creature cards in defending player's graveyard.
+
+Tribute to Horobi {1}{B}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter.)
+I, II — Each opponent creates a 1/1 black Rat Rogue creature token.
+III — Exile this Saga, then return it to the battlefield transformed under your control.
+//
+Echo of Death's Wail
+Enchantment Creature — Spirit 3/3
+Flying, haste
+When this creature enters, gain control of all Rat tokens.
+Whenever this creature attacks, you may sacrifice another creature. If you do, draw a card.
+
+Satsuki, the Living Lore {G}{W}
+Legendary Creature — Human Druid 1/3
+{T}: Put a lore counter on each Saga you control. Activate only as a sorcery.
+When Satsuki dies, choose up to one —
+• Return target Saga or enchantment creature you control to its owner's hand.
+• Return target Saga card from your graveyard to your hand.
+
+Go-Shintai of Hidden Cruelty {3}{B}
+Legendary Enchantment Creature — Shrine 2/2
+Deathtouch
+At the beginning of your end step, you may pay {1}. When you do, destroy target creature with toughness X or less, where X is the number of Shrines you control.
+
+Weaver of Harmony {1}{G}
+Enchantment Creature — Snake Druid 2/2
+Other enchantment creatures you control get +1/+1.
+{G}, {T}: Copy target activated or triggered ability you control from an enchantment source. You may choose new targets for the copy. (Mana abilities can't be targeted.)
+
+Spirit-Sister's Call {3}{W}{B}
+Enchantment
+At the beginning of your end step, choose target permanent card in your graveyard. You may sacrifice a permanent that shares a card type with the chosen card. If you do, return the chosen card from your graveyard to the battlefield and it gains "If this permanent would leave the battlefield, exile it instead of putting it anywhere else."
+
+Light-Paws, Emperor's Voice {1}{W}
+Legendary Creature — Fox Advisor 2/2
+Whenever an Aura you control enters, if you cast it, you may search your library for an Aura card with mana value less than or equal to that Aura and with a different name than each Aura you control, put that card onto the battlefield attached to Light-Paws, then shuffle.
+
+Hidetsugu, Devouring Chaos {3}{B}
+Legendary Creature — Ogre Demon 4/4
+{B}, Sacrifice a creature: Scry 2.
+{2}{R}, {T}: Exile the top card of your library. You may play that card this turn. When you exile a nonland card this way, Hidetsugu deals damage equal to the exiled card's mana value to any target.
+
+Kairi, the Swirling Sky {4}{U}{U}
+Legendary Creature — Dragon Spirit 6/6
+Flying, ward {3}
+When Kairi dies, choose one —
+• Return any number of target nonland permanents with total mana value 6 or less to their owners' hands.
+• Mill six cards, then return up to two instant and/or sorcery cards from your graveyard to your hand.
+
+Kyodai, Soul of Kamigawa {3}{W}
+Legendary Creature — Dragon Spirit 3/3
+Flash
+Flying
+When Kyodai enters, another target permanent gains indestructible for as long as you control Kyodai.
+{W}{U}{B}{R}{G}: Kyodai gets +5/+5 until end of turn.
+
+Ao, the Dawn Sky {3}{W}{W}
+Legendary Creature — Dragon Spirit 5/4
+Flying, vigilance
+When Ao dies, choose one —
+• Look at the top seven cards of your library. Put any number of nonland permanent cards with total mana value 4 or less from among them onto the battlefield. Put the rest on the bottom of your library in a random order.
+• Put two +1/+1 counters on each permanent you control that's a creature or Vehicle.
+
+Debt to the Kami {2}{B}
+Instant
+Choose one —
+• Target opponent exiles a creature they control.
+• Target opponent exiles an enchantment they control.
+
+Discover the Impossible {2}{U}
+Instant
+Look at the top five cards of your library. Exile one of them face down and put the rest on the bottom of your library in a random order. You may cast the exiled card without paying its mana cost if it's an instant spell with mana value 2 or less. If you don't, put that card into your hand.
+
+Invoke Calamity {1}{R}{R}{R}{R}
+Instant
+You may cast up to two instant and/or sorcery spells with total mana value 6 or less from your graveyard and/or hand without paying their mana costs. If those spells would be put into your graveyard, exile them instead. Exile Invoke Calamity.
+
+Invoke Despair {1}{B}{B}{B}{B}
+Sorcery
+Target opponent sacrifices a creature of their choice. If they can't, they lose 2 life and you draw a card. Then repeat this process for an enchantment and a planeswalker.
+
+Invoke Justice {1}{W}{W}{W}{W}
+Sorcery
+Return target permanent card from your graveyard to the battlefield, then distribute four +1/+1 counters among any number of creatures and/or Vehicles target player controls.
+
+Invoke the Ancients {1}{G}{G}{G}{G}
+Sorcery
+Create two 4/5 green Spirit creature tokens. For each of them, put your choice of a reach counter, a vigilance counter, or a trample counter on it.
+
+Storyweave {2}{G}
+Instant
+Choose one —
+• Put two +1/+1 counters on target creature you control.
+• Put two lore counters on target Saga you control. The next time one or more enchantment creatures you control enter this turn, each enters with two additional +1/+1 counters on it.
