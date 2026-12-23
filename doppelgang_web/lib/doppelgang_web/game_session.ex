@@ -101,6 +101,28 @@ defmodule DoppelgangWeb.GameSession do
   @doc "Plays the game on without pausing, up to the player's next decision."
   def finish_moves(%__MODULE__{} = g), do: advance(%{g | paused: false}, 0, false)
 
+  @doc """
+  The player gives the game up (104.3a), whoever's move it is: the bot wins. The recorded
+  result says so (`resigned: true`).
+  """
+  def resign(%__MODULE__{} = g) do
+    if result(g) do
+      g
+    else
+      s = Doppelgang.State.event(g.state, {:loses, @me, :resigned})
+      result = %{winner: @bot, losers: %{@me => :resigned}, turn: s.turn}
+      s = %{s | priority: nil, pending: nil, result: result}
+
+      Recorder.finished(g.record_id, result, %{
+        bot_name: g.bot_name,
+        decks: [g.my_deck, g.bot_deck],
+        resigned: true
+      })
+
+      %{g | state: s, paused: false}
+    end
+  end
+
   # Plays on until the player has a decision worth asking them, or the game is over, or
   # (with `pace`) the bot has made a move worth seeing.
   defp advance(g, n \\ 0, pace \\ true)

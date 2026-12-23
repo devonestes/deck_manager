@@ -159,6 +159,33 @@ defmodule DoppelgangWeb.SessionsTest do
   end
 
   @tag :tmp_dir
+  test "resigning ends the game at once, also in the middle of the bot's moves", %{tmp_dir: dir} do
+    before = System.get_env("RECORD_DIR")
+    System.put_env("RECORD_DIR", dir)
+    on_exit(fn -> System.put_env("RECORD_DIR", before) end)
+
+    start =
+      GameSession.new(Doppelgang.Decks.get("WG"), Doppelgang.Decks.get("UR"), "bot", 3, @cheap)
+
+    paused =
+      Enum.reduce_while(1..300, start, fn _, g ->
+        if g.paused, do: {:halt, g}, else: {:cont, GameSession.act(g, 0)}
+      end)
+
+    assert paused.paused
+
+    for {g, i} <- Enum.with_index([start, paused]) do
+      g = GameSession.resign(%{g | record_id: "game#{i}"})
+      assert %{winner: 1, losers: %{0 => :resigned}} = GameSession.result(g)
+      assert GameSession.decision(g) == nil and not g.paused
+      assert GameSession.continue(g) == g and GameSession.resign(g) == g
+      assert Enum.any?(Labels.events(g.state), &(inspect(&1) =~ "Resigned"))
+      saved = [dir, "game#{i}", "result.etf"] |> Path.join() |> File.read!()
+      assert %{winner: 1, resigned: true} = :erlang.binary_to_term(saved)
+    end
+  end
+
+  @tag :tmp_dir
   test "a finished game is recorded for training", %{tmp_dir: dir} do
     before = System.get_env("RECORD_DIR")
     System.put_env("RECORD_DIR", dir)

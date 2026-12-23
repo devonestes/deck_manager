@@ -23,7 +23,15 @@ defmodule DoppelgangWeb.GameLive do
 
         {:ok,
          socket
-         |> assign(focus: nil, zone: nil, flagging: false, note: "", flagged: nil, timer: nil)
+         |> assign(
+           focus: nil,
+           zone: nil,
+           flagging: false,
+           note: "",
+           flagged: nil,
+           timer: nil,
+           resigning: false
+         )
          |> show(game)}
     end
   end
@@ -103,6 +111,11 @@ defmodule DoppelgangWeb.GameLive do
       <label class="mute" style="margin-left:auto">
         <input type="checkbox" phx-click="auto_pay" checked={@game.auto_pay} /> pay mana for me
       </label>
+      <button :if={!@result && !@resigning} phx-click="resigning">Resign</button>
+      <span :if={!@result && @resigning}>
+        Give up this game? <button class="primary" phx-click="resign">Resign</button>
+        <button phx-click="resigning">Play on</button>
+      </span>
       <a href="/">home</a>
     </header>
     <main class="game">
@@ -503,6 +516,15 @@ defmodule DoppelgangWeb.GameLive do
     if t = socket.assigns.timer, do: Process.cancel_timer(t)
     game = GameSession.finish_moves(socket.assigns.game)
     {:noreply, socket |> assign(timer: nil) |> show(game)}
+  end
+
+  def handle_event("resigning", _, socket),
+    do: {:noreply, assign(socket, resigning: !socket.assigns.resigning)}
+
+  def handle_event("resign", _, socket) do
+    if t = socket.assigns.timer, do: Process.cancel_timer(t)
+    game = GameSession.resign(socket.assigns.game)
+    {:noreply, socket |> assign(timer: nil, resigning: false, focus: nil) |> show(game)}
   end
 
   def handle_event("rematch", _, socket) do
