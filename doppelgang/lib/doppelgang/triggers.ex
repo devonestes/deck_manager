@@ -182,7 +182,10 @@ defmodule Doppelgang.Triggers do
 
   # 603.2d: "If a creature attacking causes a triggered ability of a permanent you control to
   # trigger, that ability triggers an additional time": once more for each permanent that says
-  # so, the same ability, whose choices are made for each.
+  # so, the same ability, whose choices are made for each. Only one the permanent has: not a
+  # delayed one it made. (One that "triggers only once each turn" isn't doubled either: this
+  # "doesn't apply to other effects that affect how many times an ability triggers",
+  # `once_each_turn/2`.)
   defp again(s, {:attack, _, _}, [_ | _] = triggered) do
     case for(o <- Characteristics.saying(s, :triggers_again), do: o.controller) do
       [] ->
@@ -190,8 +193,8 @@ defmodule Doppelgang.Triggers do
 
       doubling ->
         Enum.flat_map(triggered, fn a ->
-          more =
-            Enum.count(doubling, &(&1 == a.controller and State.permanent(s, a.source) != nil))
+          own? = not is_map_key(a, :delayed_group) and State.permanent(s, a.source) != nil
+          more = if own?, do: Enum.count(doubling, &(&1 == a.controller)), else: 0
 
           for i <- 0..more, do: another(a, i)
         end)
@@ -645,7 +648,13 @@ defmodule Doppelgang.Triggers do
     {event, _, opts} = t.when
     card = if is_binary(l.card), do: Card.get_any(l.card), else: l.card
     a = ability(l.controller, l.id, card, t)
-    a = if Map.get(t, :once), do: Map.put(a, :delayed_group, Map.get(l, :group)), else: a
+
+    # The group of a delayed one (`delayed/1`): it's gone with it if it triggers once only.
+    a =
+      if is_map_key(l, :group),
+        do: Map.put(a, :delayed_group, if(Map.get(t, :once), do: l.group)),
+        else: a
+
     a = if subject = Map.get(t, :subject), do: Map.put(a, :subject, subject), else: a
 
     a =

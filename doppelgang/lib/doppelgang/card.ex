@@ -140,7 +140,8 @@ defmodule Doppelgang.Card do
   `:opponents_cant_win` ("your opponents can't win the game", 104.2a),
   `:cant_discard_by_opponents` and `:cant_sacrifice_by_opponents` ("spells and abilities
   your opponents control can't cause you to discard cards or sacrifice permanents")
-  (`Doppelgang.State.player_has?/3`).
+  (`Doppelgang.State.player_has?/3`). `{:host, flag}` is one it gives what it's attached to
+  ("equipped creature has "You can't lose the game""), whose controller has it.
 
   Multi-face cards: a card's other face is a card of its own, got by its
   name, whose `whole` is the card's name (`whole/1`). `spell_face` is

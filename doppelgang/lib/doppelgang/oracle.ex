@@ -125,8 +125,8 @@ defmodule Doppelgang.Oracle do
   file (`set?`) with its keywords, or else a hash of its definition.
   """
   def merge(acc, %{cards: cards, tokens: tokens, faces: faces}, set? \\ false) do
-    {cards, tokens} =
-      Enum.reduce(tokens, {cards, tokens}, fn {name, token}, {cards, tokens} ->
+    {cards, tokens, faces} =
+      Enum.reduce(tokens, {cards, tokens, faces}, fn {name, token}, {cards, tokens, faces} ->
         case acc.tokens do
           %{^name => other} when other != token ->
             keywords = Enum.map(Map.get(token, :keywords, []), &inspect/1)
@@ -143,11 +143,13 @@ defmodule Doppelgang.Oracle do
 
             new = Enum.find(names, "#{name} #{:erlang.phash2(token)}", free?)
 
-            tokens = tokens |> Map.delete(name) |> Map.put(new, token)
-            {Map.new(cards, fn {k, c} -> {k, rename_token(c, name, new)} end), tokens}
+            # In every face that makes one, and in the abilities of tokens that do.
+            renamed = &Map.new(&1, fn {k, c} -> {k, rename_token(c, name, new)} end)
+            tokens = tokens |> Map.delete(name) |> renamed.() |> Map.put(new, token)
+            {renamed.(cards), tokens, renamed.(faces)}
 
           _ ->
-            {cards, tokens}
+            {cards, tokens, faces}
         end
       end)
 
@@ -914,7 +916,7 @@ defmodule Doppelgang.Oracle do
 
   # In the ability quoted of a token or an emblem, "~" is that token or emblem.
   defp their_own(line) do
-    Regex.replace(~r/\b(token|emblem)(?: \w+)* with "[^"]*"/, line, fn quoted, what ->
+    Regex.replace(~r/\b(token|emblem)s?(?: \w+)* with "[^"]*"/, line, fn quoted, what ->
       quoted
       |> String.replace("\"~", "\"This #{what}")
       |> String.replace("~", "this #{what}")
@@ -2776,6 +2778,10 @@ defmodule Doppelgang.Oracle do
             do: static,
             else: Map.update(static, :triggers, gained, &(&1 ++ gained))
 
+        # "Equipped creature has "You can't lose the game."": its controller, not the Equipment's.
+        {has, static} = Map.pop(static, :player_has, [])
+        card = if has == [], do: card, else: add(card, :player_has, for(h <- has, do: {:host, h}))
+
         {Map.update(card, :static, static, &merge_static(&1, static)), spell_text,
          Map.merge(tokens, gained_tokens)}
 
@@ -3960,7 +3966,7 @@ defmodule Doppelgang.Oracle do
       [_, is, quoted] ->
         Map.merge(
           Map.merge(%{power: 0, toughness: 0}, becomes(is)),
-          Map.take(static_gets("has " <> quoted), [:abilities, :triggers])
+          quoted_ability(quoted)
         )
 
       nil ->
@@ -4112,26 +4118,41 @@ defmodule Doppelgang.Oracle do
       [_, "can't " <> _ = restriction, quoted] ->
         Map.merge(
           %{power: 0, toughness: 0, keywords: restrictions(restriction)},
-          Map.take(static_gets("has " <> quoted), [:abilities, :triggers])
+          quoted_ability(quoted)
         )
 
       [_, gets, quoted] ->
         Map.merge(
           static_gets(gets),
-          Map.take(static_gets("has " <> quoted), [:abilities, :triggers])
+          quoted_ability(quoted)
         )
 
       nil ->
         # "Gets +5/+5 and has first strike, haste, and "Whenever ~ deals ..."".
         case Regex.run(~r/^((?:gets [^"]+ and )?has [^"]+?),? and ("[^"]+")$/, text) do
           [_, first, quoted] ->
-            gained = Map.take(static_gets("has " <> quoted), [:abilities, :triggers])
+            gained = quoted_ability(quoted)
             Map.merge(static_gets(first), gained)
 
           nil ->
             static_gets_plain(text)
         end
     end
+  end
+
+  # The abilities a static gives in quotes: activated and triggered ones, and what its controller
+  # has by it ("You can't lose the game"). One that says anything else can't be given yet.
+  defp quoted_ability(quoted) do
+    quoted = String.trim(quoted, "\"")
+    quoted = if String.ends_with?(quoted, "."), do: quoted, else: quoted <> "."
+    ability = token_abilities(quoted)
+    known = Map.take(ability, [:abilities, :triggers, :player_has])
+
+    if known == %{} or
+         map_size(Map.drop(ability, [:text, :abilities, :triggers, :player_has])) > 0,
+       do: throw({:unsupported, quoted})
+
+    known
   end
 
   defp static_gets_plain(text) do
@@ -4158,14 +4179,7 @@ defmodule Doppelgang.Oracle do
         case text do
           # A quoted ability it gains (`Doppelgang.Characteristics`).
           "has \"" <> quoted ->
-            quoted = String.trim_trailing(quoted, "\"")
-            quoted = if String.ends_with?(quoted, "."), do: quoted, else: quoted <> "."
-            ability = token_abilities(quoted)
-
-            Map.merge(
-              %{power: 0, toughness: 0, keywords: []},
-              Map.take(ability, [:triggers, :abilities])
-            )
+            Map.merge(%{power: 0, toughness: 0, keywords: []}, quoted_ability(quoted))
 
           "has " <> has ->
             # 205.1b: "has first strike and is an Assassin in addition to its other types".

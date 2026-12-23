@@ -393,10 +393,7 @@ defmodule Doppelgang.State do
   def player_has?(s, p, flag),
     do:
       flag in player(s, p).has or
-        Enum.any?(
-          Characteristics.saying(s, :player_has),
-          &(&1.controller == p and flag in &1.card.player_has)
-        )
+        Enum.any?(Characteristics.saying(s, :player_has), &(p == has_by(s, &1, flag)))
 
   @doc "702.16j: whether player `p` has protection from everything (an effect's, for a while)."
   def protected_player?(s, p),
@@ -407,8 +404,26 @@ defmodule Doppelgang.State do
     do:
       Enum.any?(
         Characteristics.saying(s, :player_has),
-        &(&1.controller != p and :opponents_cant_win in &1.card.player_has)
+        &(has_by(s, &1, :opponents_cant_win) not in [nil, p])
       )
+
+  # Who has this by what a permanent says: its controller, or that of what it's attached to, which
+  # it gives the ability (`{:host, flag}`); nil if nobody.
+  defp has_by(s, o, flag) do
+    cond do
+      flag in o.card.player_has ->
+        o.controller
+
+      {:host, flag} in o.card.player_has ->
+        case permanent(s, o.attached_to) do
+          nil -> nil
+          host -> host.controller
+        end
+
+      true ->
+        nil
+    end
+  end
 
   @doc "The players `p` may attack: the other players in the game."
   def defenders(s, p), do: Enum.reject(s.order, &(&1 == p or player(s, &1).lost))
@@ -797,7 +812,9 @@ defmodule Doppelgang.State do
 
     # 303.4g: an Aura that nothing here could be enchanted by stays where it is.
     # 400.4a: and so does an instant or sorcery card (a double-faced one enters front face up).
-    if (aura? and enchantable(s, card_in(s, owner, from, id), p) == []) or
+    # 111.8: and a token that has left the battlefield can't come back.
+    if (from != :stack and object_in(s, owner, from, id).token) or
+         (aura? and enchantable(s, card_in(s, owner, from, id), p) == []) or
          not Card.permanent?(opts[:face] || whole_card_in(s, owner, from, id)),
        do: {nil, s},
        else: do_put_onto_battlefield(s, owner, from, id, p, aura?, opts)
@@ -806,8 +823,10 @@ defmodule Doppelgang.State do
   defp whole_card_in(s, owner, zone, id),
     do: s |> card_in(owner, zone, id) |> Copy.original() |> Card.whole()
 
-  defp card_in(s, owner, zone, id),
-    do: Enum.find(Map.fetch!(player(s, owner), zone), &(&1.id == id)).card
+  defp card_in(s, owner, zone, id), do: object_in(s, owner, zone, id).card
+
+  defp object_in(s, owner, zone, id),
+    do: Enum.find(Map.fetch!(player(s, owner), zone), &(&1.id == id))
 
   # 303.4f: an Aura entering other than as a spell, and not said to be attached to something: its
   # controller chooses what it enchants (`Doppelgang.Turn.give_priority/2`).
