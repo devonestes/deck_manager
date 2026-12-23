@@ -234,4 +234,36 @@ defmodule DoppelgangWeb.LabelsTest do
 
     assert Labels.prompt(dig, s) =~ "face down"
   end
+
+  test "what may be done, how many times, and modes say what they are" do
+    s = Doppelgang.new(List.duplicate(List.duplicate("Plains", 40), 2))
+    may = &Labels.prompt(%Doppelgang.Decision{player: 0, kind: :may, context: &1}, s)
+    assert may.(%{action: [{:discard, 1, :you}], source: nil}) == "Discard a card?"
+    assert may.(%{action: [{:pay_mana, [1, :U]}], source: nil}) == "Pay {1}{U}?"
+
+    times = %Doppelgang.Decision{player: 0, kind: :pay_times, context: %{cost: [1, :U]}}
+    assert Labels.prompt(times, s) == "Pay {1}{U} how many times?"
+    assert Labels.option({:times, 3}, times, s) == {"Pay {3}{U}{U}{U}", nil}
+
+    spell = %Object{id: 900, card: Card.get("Season of Renewal"), owner: 0, controller: 0}
+    s = %{s | stack: [spell]}
+    modes = %Doppelgang.Decision{player: 0, kind: :choose_modes, context: %{spell: 900}}
+
+    assert {"Return target enchantment card from your graveyard to your hand.", nil} =
+             Labels.option({:modes, [1]}, modes, s)
+
+    # The back of a card has no text of its own to quote.
+    ability = %{modes: [%{}, %{}]}
+
+    orochi = %Object{
+      id: 901,
+      card: Card.get_any("Kirin-Touched Orochi"),
+      owner: 0,
+      controller: 0,
+      ability: ability
+    }
+
+    modes = %{modes | context: %{ability: 901}}
+    assert Labels.option({:modes, [1]}, modes, %{s | stack: [orochi]}) == {"Mode 2", nil}
+  end
 end
