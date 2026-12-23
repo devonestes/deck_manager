@@ -234,4 +234,23 @@ defmodule DoppelgangWeb.LabelsTest do
 
     assert Labels.prompt(dig, s) =~ "face down"
   end
+
+  test "an optional action says what it is" do
+    state = Doppelgang.new([List.duplicate("Plains", 60), List.duplicate("Plains", 60)])
+
+    for {action, words} <- [
+          {{:discard_one, :any}, "Discard a card?"},
+          {{:search_land, %{types: :any, basic: true}, :hand}, "Search your library?"},
+          {{:choose_from_hand, 0, :nonland, :discard}, "Choose a card for them to discard?"}
+        ] do
+      d = %Doppelgang.Decision{
+        player: 0,
+        kind: :may,
+        options: [:yes, :no],
+        context: %{source: 0, action: [action]}
+      }
+
+      assert Labels.prompt(d, state) =~ words
+    end
+  end
 end
