@@ -208,6 +208,11 @@ defmodule Doppelgang.Oracle do
   end
 
   defp rename_token({:create_tokens, n, name}, name, renamed), do: {:create_tokens, n, renamed}
+
+  defp rename_token({kind, n, name, who}, name, renamed)
+       when kind in [:create_tokens, :create_tapped_tokens],
+       do: {kind, n, renamed, who}
+
   defp rename_token({:amass, t, n, name}, name, renamed), do: {:amass, t, n, renamed}
   defp rename_token({:endure, n, i, name}, name, renamed), do: {:endure, n, i, renamed}
   defp rename_token({:mobilize, n, name}, name, renamed), do: {:mobilize, n, renamed}
@@ -1637,6 +1642,7 @@ defmodule Doppelgang.Oracle do
 
         {add(card, :ability_cost_reductions, [reduction]), spell_text, tokens}
 
+      # "Ninjutsu abilities you activate cost {1} less to activate."
       match =
           Regex.run(~r/^Ninjutsu abilities you activate cost \{(\d+)\} less to activate\.$/, line) ->
         n = String.to_integer(Enum.at(match, 1))
@@ -1658,6 +1664,7 @@ defmodule Doppelgang.Oracle do
             throw({:unsupported, line})
         end
 
+      # 603.2d (`Card.triggers_again`).
       line ==
           "If a creature attacking causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time." ->
         {Map.put(card, :triggers_again, :attacks), spell_text, tokens}
@@ -6450,9 +6457,6 @@ defmodule Doppelgang.Oracle do
     sentences(rest, %{done | effects: ctx.effects ++ [{:may, who, done.effects, then, []}]})
   end
 
-  # 707.10, 707.10c: "Copy target activated or triggered ability you control X times. You
-  # may choose new targets for the copies." A copy of a spell or ability on the stack, each
-  # put on the stack in turn, whose targets its controller may change.
   # "Search that player's graveyard, hand, and library for any number of cards with the same
   # name as that card and exile them. Then that player shuffles." (701.23b: of cards with a
   # stated name as many as you like may be left.)
@@ -6466,6 +6470,9 @@ defmodule Doppelgang.Oracle do
        when is_integer(i),
        do: sentences(rest, emit(ctx, {:exile_namesakes, i, [:graveyard, :hand, :library]}))
 
+  # 707.10, 707.10c: "Copy target activated or triggered ability you control X times. You
+  # may choose new targets for the copies." A copy of a spell or ability on the stack, each
+  # put on the stack in turn, whose targets its controller may change.
   # "Copy it for each other instant and sorcery spell you've cast before it this turn": the
   # spell that triggered the ability, that many times.
   defp sentences(

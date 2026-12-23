@@ -134,6 +134,11 @@ defmodule DoppelgangWeb.Labels do
         o = objects(state)
         "Mutate #{name(o, ctx.spell)} over or under #{name(o, ctx.permanent)}?"
 
+      # Another player's zones, for cards of one name.
+      :search when is_map_key(ctx, :zones) ->
+        whose = if ctx.player == @me, do: "your", else: "your opponent's"
+        "Exile any number of these from #{whose} graveyard, hand and library"
+
       :search ->
         "Search your library"
 
@@ -210,6 +215,9 @@ defmodule DoppelgangWeb.Labels do
 
       :done ->
         {"Done", nil}
+
+      :fail_to_find when is_map_key(d.context, :zones) ->
+        {"No more", nil}
 
       {:reveal_companion, id} ->
         {"Reveal #{n.(id)} as your companion", id}
@@ -323,6 +331,9 @@ defmodule DoppelgangWeb.Labels do
 
       {:choose, other} ->
         {"Choose #{word(other)}", nil}
+
+      {:search, id} when is_map_key(d.context, :zones) ->
+        {"Exile #{n.(id)} from the #{d.context.zones[id]}", id}
 
       {:search, id} ->
         {"Take #{n.(id)}", id}

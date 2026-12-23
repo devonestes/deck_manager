@@ -1469,7 +1469,11 @@ defmodule Doppelgang.Casting do
 
     ids =
       if kind in [:tap, :exile, :return],
-        do: Enum.filter(ids, &payable_after?(s, p, cost, [&1], ids -- [&1], again)),
+        do:
+          Enum.filter(
+            ids,
+            &payable_after?(s, p, cost, [&1 | own_cost(s, id)], ids -- [&1], again)
+          ),
         else: ids
 
     # A card from the hand only if what's left there pays the choices after this one.
@@ -2059,8 +2063,20 @@ defmodule Doppelgang.Casting do
     for o <- s.battlefield,
         o.controller == p,
         Target.matches?(s, o, requirement, p, source),
-        Mana.affordable?(s, p, cost, o.id),
+        Mana.affordable?(s, p, cost, [o.id | own_cost(s, id)]),
         do: o.id
+  end
+
+  # The source of the ability `id`, if it's tapped, sacrificed or returned for it: paid once the
+  # choices are made (`Doppelgang.Activation`), it makes none of the mana.
+  defp own_cost(s, id) do
+    case spell(s, id) do
+      %{ability: %{source: source, costs: costs}} when is_list(costs) ->
+        if Enum.any?(costs, &(&1 in [:tap, :sacrifice, :return_self])), do: [source], else: []
+
+      _ ->
+        []
+    end
   end
 
   defp source_of(s, id) do

@@ -646,9 +646,13 @@ defmodule Doppelgang.Card do
   # `priv/cards.txt` and the files in `priv/cards/` (one per cube or batch of cards, so work
   # on different cards doesn't touch the same file). A new file there needs
   # `mix compile --force`.
+  # The last files' tokens are the ones renamed when two are called the same (`Oracle.merge/3`),
+  # so a set added later doesn't rename an older one's.
   card_files = [
     Path.expand("../../priv/cards.txt", __DIR__)
-    | Enum.sort(Path.wildcard(Path.expand("../../priv/cards/*.txt", __DIR__)))
+    | Path.expand("../../priv/cards/*.txt", __DIR__)
+      |> Path.wildcard()
+      |> Enum.sort_by(&{String.starts_with?(Path.basename(&1), "neo_"), &1})
   ]
 
   for file <- card_files, do: @external_resource(file)

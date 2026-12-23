@@ -25,6 +25,36 @@ defmodule DoppelgangWeb.LabelsTest do
     assert Labels.prompt(legend, s) =~ "legend rule"
   end
 
+  test "a search of another player's zones, Phyrexian mana and given ninjutsu have words" do
+    s = Doppelgang.new([List.duplicate("Plains", 60), List.duplicate("Plains", 60)], seed: 1)
+    card = hd(State.player(s, 1).library)
+
+    d = %Doppelgang.Decision{
+      player: 0,
+      kind: :search,
+      options: [{:search, card.id}, :fail_to_find],
+      context: %{found: [card], zones: %{card.id => :library}, player: 1}
+    }
+
+    assert Labels.prompt(d, s) =~ "your opponent's graveyard, hand and library"
+    assert {"Exile Plains from the library", _} = Labels.option({:search, card.id}, d, s)
+    assert {"No more", nil} = Labels.option(:fail_to_find, d, s)
+
+    pay = %Doppelgang.Decision{player: 0, kind: :pay}
+
+    assert {"Pay 2 life for {G/U/P}", nil} =
+             Labels.option({:phyrexian, {:hybrid, :G, :U}}, pay, s)
+
+    {_, s} = put(s, 0, "Satoru Umezawa")
+    bears = %Object{id: s.next_id, card: Card.get("Grizzly Bears"), owner: 0, controller: 0}
+    s = State.update_player(s, 0, &%{&1 | hand: [bears]})
+    priority = %Doppelgang.Decision{player: 0, kind: :priority}
+    id = bears.id
+
+    assert {"Grizzly Bears from hand: Ninjutsu {2}{U}{B}", ^id} =
+             Labels.option({:activate_in_hand, id, 0}, priority, s)
+  end
+
   test "a card cast another way says which, and whether it costs nothing" do
     s = Doppelgang.new([List.duplicate("Plains", 60), List.duplicate("Plains", 60)], seed: 1)
     {giant, s} = put(s, 0, "Bonecrusher Giant")

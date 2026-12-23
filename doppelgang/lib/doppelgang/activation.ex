@@ -239,6 +239,8 @@ defmodule Doppelgang.Activation do
   # With "Sacrifice five Treasures" (five costs alike), five must be there to choose.
   defp choices_leave_mana?(s, p, o, cost) do
     mana = for {:mana, symbols} <- cost, symbol <- Casting.with_x(symbols, 0), do: symbol
+    # Nor can the source, tapped for its own {T}.
+    s = if :tap in cost, do: State.update_permanent(s, o.id, &%{&1 | tapped: true}), else: s
     Casting.can_pay?(s, p, Enum.filter(cost, &Casting.choice_cost?/1), o.id, o.id, mana)
   end
 
