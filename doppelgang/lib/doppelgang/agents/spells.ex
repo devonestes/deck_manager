@@ -152,10 +152,7 @@ defmodule Doppelgang.Agents.Spells do
             end) ->
           damage_target(view, targets, shrink, them)
 
-        Enum.any?(
-          effects,
-          &(elem(&1, 0) in [:destroy, :exile, :exile_until, :tap, :return_to_hand, :phase_out])
-        ) ->
+        Enum.any?(effects, &harms_target?/1) ->
           theirs = Enum.reject(targets, &mine?(view, &1))
 
           cond do
@@ -171,6 +168,19 @@ defmodule Doppelgang.Agents.Spells do
 
     if choice == :no_target, do: :no_target, else: {:target, choice}
   end
+
+  @harmful [:destroy, :exile, :exile_until, :tap, :return_to_hand, :phase_out] ++
+             [:mill, :skip_untap, :top_or_bottom]
+
+  # What's better done to them or theirs: milled, unable to block, back in the library.
+  defp harms_target?({:mill, _, who}) when not is_integer(who), do: false
+  defp harms_target?(effect), do: elem(effect, 0) in @harmful or hinders?(effect)
+
+  @doc "Whether an effect stops its target attacking or blocking (\"target creature can't block\")."
+  def hinders?({:grant, keywords, _}) when is_list(keywords),
+    do: :cant_block in keywords or :cant_attack in keywords
+
+  def hinders?(_effect), do: false
 
   defp counters_worth(view, {:permanent, id}) do
     Enum.sum(
@@ -857,6 +867,17 @@ defmodule Doppelgang.Agents.Spells do
       nil -> 0.0
       c -> Fight.value(view, c)
     end
+  end
+
+  @doc """
+  Whether the more is paid for this Aura's X the better for what it hinders: it goes on one of
+  theirs, and its X is counters there ("put X +1/+1 counters on enchanted permanent").
+  """
+  def x_for_them?(card) do
+    card.enchant != nil and Card.role(card) == :removal and
+      Enum.any?(card.triggers, fn t ->
+        Enum.any?(t.effects, &match?({:put_counters, :p1p1, {:amount, :x}, :attached}, &1))
+      end)
   end
 
   defp best_for_aura(view, card) do

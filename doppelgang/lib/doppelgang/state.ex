@@ -1506,8 +1506,27 @@ defmodule Doppelgang.State do
         %{o | attached_to: host, attached_at: at, card: Card.reconfigured(o.card, host != nil)}
       end)
 
+    s = if host in [nil, before], do: s, else: no_creature_before(s, id)
     s = if was, do: event(s, {:becomes_unattached, id, old}), else: s
     if host in [nil, before], do: s, else: event(s, {:becomes_attached, id, host})
+  end
+
+  # 702.151b, 613.7: attached, an Equipment with reconfigure stops being a creature from then
+  # on, whatever made it one before (one that does so later makes it one again).
+  defp no_creature_before(s, id) do
+    if permanent(s, id).card.reconfigured do
+      effects =
+        for e <- s.effects do
+          case e do
+            %{object: ^id, add_types: types} -> %{e | add_types: List.delete(types, :creature)}
+            _ -> e
+          end
+        end
+
+      %{s | effects: effects}
+    else
+      s
+    end
   end
 
   # "For each Angel you already control": those on the battlefield as it enters.
