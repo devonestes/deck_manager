@@ -623,6 +623,38 @@ defmodule Doppelgang.Agents.Rules do
     if hurts_mine? or (draws? and view.players[view.player].library <= 2), do: :no, else: :yes
   end
 
+  # A card an opponent gets back ("defending player chooses a nonland card in your graveyard"):
+  # the cheapest.
+  defp decide(
+         %{player: me},
+         %Decision{kind: :graveyard_take, options: options, context: %{to: :hand} = context},
+         _
+       )
+       when hd(context.cards).owner != me do
+    value = Map.new(context.cards, &{&1.id, Card.mana_value(&1.card)})
+    Enum.min_by(options, fn {:take, ids} -> ids |> Enum.map(&value[&1]) |> Enum.sum() end)
+  end
+
+  # A card of its own library exiled to cast later or take: the costliest creature, if it has a
+  # counter that says which it is, or the card worth most.
+  defp decide(
+         %{player: me} = view,
+         %Decision{kind: :dig, options: options, context: %{owner: me, into: into, cards: cards}},
+         _config
+       )
+       when into == :exile or elem(into, 0) == :exile do
+    lands = length(my_lands(view)) + Enum.count(view.hand, &Card.land?(&1.card))
+    cards = Map.new(cards, &{&1.id, &1})
+
+    Enum.max_by(options, fn {:take, ids} ->
+      o = cards[hd(ids)]
+
+      if into == :exile,
+        do: hand_worth(view, o, lands),
+        else: {Card.creature?(o.card), Card.mana_value(o.card)}
+    end)
+  end
+
   # Cards from a graveyard ("put a creature card from among them onto the battlefield",
   # "you may put a land card from among them into your hand"): as many as it may, the
   # costliest.
@@ -682,6 +714,21 @@ defmodule Doppelgang.Agents.Rules do
         effects = Enum.flat_map(chosen, &Enum.at(card.spell.modes, &1).effects)
         {Card.role(%{card | spell: %{card.spell | effects: effects}}) == role, length(chosen)}
       end)
+  end
+
+  # The mode of a triggered ability: the first that helps its own permanents or harms the
+  # opponent's, and rather one that kills a creature or strengthens several.
+  defp decide(
+         view,
+         %Decision{kind: :choose_modes, options: options, context: %{ability: id}},
+         _config
+       ) do
+    ability = Enum.find(view.stack, &(&1.id == id))
+
+    Enum.max_by(options, fn
+      {:modes, [i]} -> mode_worth(view, ability, Enum.at(ability.ability.modes, i))
+      {:modes, _} -> 0.5
+    end)
   end
 
   # A dual land first (both colours), otherwise the land whose colours the hand needs most.
@@ -817,6 +864,30 @@ defmodule Doppelgang.Agents.Rules do
     pool = view.players[view.player].mana
     left = &(Map.get(needed, &1, 0) - Map.get(pool, &1, 0))
     Enum.max_by(decision.options, fn {:choose, colour} -> left.(colour) end)
+  end
+
+  # A keyword counter: reach against fliers it has nothing to block with, else one that helps
+  # attack.
+  defp decide(
+         view,
+         %Decision{kind: :choose_quality, context: %{effect: {:put_counters, :chosen, _, _}}} = d,
+         _config
+       ) do
+    {mine, theirs} =
+      view.battlefield
+      |> Enum.filter(&Characteristics.creature?(view, &1))
+      |> Enum.split_with(&(&1.controller == view.player))
+
+    flies? = &Characteristics.has?(view, &1, :flying)
+    catches? = &(flies?.(&1) or Characteristics.has?(view, &1, :reach))
+    reach? = Enum.any?(theirs, flies?) and not Enum.any?(mine, catches?)
+    wanted = if reach?, do: [:reach, :trample], else: [:trample, :vigilance, :reach]
+
+    Enum.find_value(
+      wanted,
+      hd(d.options),
+      &(({:choose, &1} in d.options && {:choose, &1}) || nil)
+    )
   end
 
   # Kicked whenever it can pay for it, except burn whose plain damage does the job.
@@ -969,6 +1040,39 @@ defmodule Doppelgang.Agents.Rules do
     end)
   end
 
+  # +1/+1 counters shared among creatures: two at most on each of the most valuable of its own.
+  defp decide(
+         view,
+         %Decision{kind: :choose_each, options: options, context: %{left: _, chosen: chosen}},
+         _config
+       ) do
+    Enum.max_by(options, fn {:choose, id} ->
+      o = object(view.battlefield, id)
+      creature? = Characteristics.creature?(view, o)
+      worth = if creature?, do: Fight.value(view, o), else: 0.0
+      {o.controller == view.player, creature?, Enum.count(chosen, &(&1 == id)) < 2, worth}
+    end)
+  end
+
+  # One of its own permanents that it has to exile: the one worth least.
+  defp decide(
+         %{player: me} = view,
+         %Decision{
+           kind: :choose_each,
+           options: [{:choose, first} | _] = options,
+           context: context
+         },
+         _config
+       )
+       when context.actions == [{:exile, :each}] do
+    ids = for {:choose, id} <- options, do: id
+    mine? = Enum.all?(ids, &match?(%{controller: ^me}, object(view.battlefield, &1)))
+
+    if mine? and :done not in options,
+      do: {:choose, Enum.min_by(ids, &permanent_worth(view, &1))},
+      else: {:choose, first}
+  end
+
   # The card in hand it would miss least (imprint).
   defp decide(view, %Decision{kind: :exile_from_hand, options: options}, _config) do
     lands = length(my_lands(view)) + Enum.count(view.hand, &Card.land?(&1.card))
@@ -1021,6 +1125,61 @@ defmodule Doppelgang.Agents.Rules do
 
   # What a permanent is worth: a creature as a fighter, a land as a card, anything else by its
   # cost.
+  defp mode_worth(view, ability, mode) do
+    aimed =
+      for i <- mode.targets do
+        requirement = Enum.at(ability.ability.targets, i)
+        candidates = Target.candidates(view, requirement, view.player, ability.id)
+        effect = Enum.find(mode.effects, &(elem(&1, tuple_size(&1) - 1) in [i, {:each_from, i}]))
+        aimed_worth(view, effect, candidates)
+      end
+
+    creatures =
+      Enum.count(
+        view.battlefield,
+        &(&1.controller == view.player and Characteristics.creature?(view, &1))
+      )
+
+    cond do
+      aimed != [] ->
+        Enum.min(aimed)
+
+      match?([{:each, _, [{:put_counters, :p1p1, _, _} | _]}], mode.effects) and creatures > 2 ->
+        2.0
+
+      true ->
+        1.0
+    end
+  end
+
+  # What a mode does to its target: nothing worth doing if only the wrong side has one.
+  defp aimed_worth(view, effect, candidates) do
+    permanents = for {:permanent, id} <- candidates, do: object(view.battlefield, id)
+    {mine, theirs} = Enum.split_with(permanents, &(&1.controller == view.player))
+
+    case effect do
+      {:pump, _, t, _} when is_integer(t) and t < 0 ->
+        dies? = &(Characteristics.toughness(view, &1) - &1.damage + t <= 0)
+
+        cond do
+          Enum.any?(theirs, dies?) -> 2.0
+          theirs != [] -> 1.0
+          true -> 0.0
+        end
+
+      {kind, _, _, _} when kind in [:pump, :put_counters] ->
+        if mine != [] or permanents == [], do: 1.0, else: 0.0
+
+      {kind, _} when kind in [:destroy, :exile, :return_to_hand, :tap] ->
+        # (One that may only be its own is for its own good.)
+        ours? = permanents != [] and theirs == [] and kind != :return_to_hand
+        if ours?, do: 0.0, else: 1.0
+
+      _ ->
+        1.0
+    end
+  end
+
   defp permanent_worth(view, id) do
     o = object(view.battlefield, id)
 
@@ -1073,9 +1232,25 @@ defmodule Doppelgang.Agents.Rules do
     end
   end
 
+  # "Distribute four +1/+1 counters among ... target player controls": its own.
+  defp shares_counters?(view, id) do
+    spell = Enum.find(view.stack, &(&1.id == id))
+    i = spell && length(spell.targets)
+
+    spell != nil and
+      Enum.any?(Doppelgang.Object.effects(spell), fn
+        {:distribute, :p1p1, _, {_, filters}} -> {:controller, {:target, i}} in filters
+        _ -> false
+      end)
+  end
+
   defp burn_or_counter_target(view, options, context, _config) do
     target =
       case context.requirement do
+        :player when context.spell != nil ->
+          {:player,
+           if(shares_counters?(view, context.spell), do: view.player, else: opponent(view))}
+
         :any ->
           # The spell being cast is on the stack now, not in hand: count it too.
           damage = casting_damage(view, context.spell)

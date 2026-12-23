@@ -457,7 +457,10 @@ defmodule Doppelgang.Resolution do
     }
   end
 
-  def decision(%State{pending: {:resolving, _id, {:dig, p, owner, ids, filter, take, _}, _}} = s) do
+  def decision(
+        %State{pending: {:resolving, _id, {:dig, p, owner, ids, filter, take, {into, _to}}, _}} =
+          s
+      ) do
     cards = for o <- State.player(s, owner).library, o.id in ids, do: o
     matching = for o <- cards, dig_match?(o.card, filter), do: o.id
 
@@ -467,7 +470,12 @@ defmodule Doppelgang.Resolution do
 
     options = for subset <- selections(matching, min, max), do: {:take, subset}
 
-    %Decision{player: p, kind: :dig, options: options, context: %{cards: cards}}
+    %Decision{
+      player: p,
+      kind: :dig,
+      options: options,
+      context: %{cards: cards, into: into, owner: owner}
+    }
   end
 
   def decision(%State{pending: {:resolving, _id, {:explore, p, card}, _}} = s) do

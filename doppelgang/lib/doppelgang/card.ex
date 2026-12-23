@@ -951,6 +951,8 @@ defmodule Doppelgang.Card do
 
   defp removal?({:pump, _, t, _}) when is_integer(t) and t < 0, do: true
   defp removal?({:put_counters, :m1m1, _, _}), do: true
+  # "Target opponent exiles a creature they control."
+  defp removal?({:by, _, {:each_chosen, _, _, [{:exile, :each}]}}), do: true
   defp removal?(_), do: false
 
   # Every instruction in a list, and those inside them.
@@ -976,7 +978,7 @@ defmodule Doppelgang.Card do
       Enum.any?(effects, &match?({:pay_any_energy, {:damage, _, _}}, &1)) -> :burn
       Enum.any?(effects, &removal?/1) -> :removal
       Enum.any?(kinds, &(&1 in [:choose_from_hand, :discard])) -> :discard
-      Enum.any?(kinds, &(&1 in [:pump, :grant, :put_counters])) -> :pump
+      Enum.any?(kinds, &(&1 in [:pump, :grant, :put_counters, :distribute])) -> :pump
       :tap in kinds -> :tap
       :draw in kinds -> :draw
       :create_tokens in kinds or :create_tapped_tokens in kinds -> :tokens

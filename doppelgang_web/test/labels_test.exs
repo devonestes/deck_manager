@@ -157,4 +157,32 @@ defmodule DoppelgangWeb.LabelsTest do
     assert text =~ "Lightning Bolt"
     assert [%Object{id: 999}] = Labels.revealed(d)
   end
+
+  test "counters shared out, no mode, and a card exiled face down read as such" do
+    s = Doppelgang.new(List.duplicate(List.duplicate("Plains", 40), 2))
+
+    share = %Doppelgang.Decision{
+      player: 0,
+      kind: :choose_each,
+      context: %{
+        left: 3,
+        chosen: [],
+        requirement: :creature,
+        actions: [{:put_counters, :p1p1, 1, :each}]
+      }
+    }
+
+    assert Labels.prompt(share, s) =~ "3 left"
+
+    modes = %Doppelgang.Decision{player: 0, kind: :choose_modes, context: %{ability: 1}}
+    assert {"No mode", nil} = Labels.option({:modes, []}, modes, s)
+
+    dig = %Doppelgang.Decision{
+      player: 0,
+      kind: :dig,
+      context: %{cards: [], into: {:exile, %{hatching: 1}}, owner: 0}
+    }
+
+    assert Labels.prompt(dig, s) =~ "face down"
+  end
 end
