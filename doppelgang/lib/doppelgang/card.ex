@@ -344,6 +344,8 @@ defmodule Doppelgang.Card do
       actions}`: the same for the cards of those graveyards ("return all creature
       cards with mana value 2 or less from your graveyard to the battlefield" is
       `[{:return_to_battlefield, :each}]`)
+    * `{:dealt_by, what}`: the source of the damage of the effect that follows is `what`
+      (`:granter`, `:subject`, `:attached` or a target's index), not the ability's own source
     * `{:at_once, n}`: the `n` damage effects that follow are one instruction, dealt all at
       once (120.3)
     * `{:end_turn}` (723.1): the stack is exiled, and the turn goes to cleanup
