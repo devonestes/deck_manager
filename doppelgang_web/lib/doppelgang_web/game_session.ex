@@ -26,6 +26,8 @@ defmodule DoppelgangWeb.GameSession do
     :my_deck,
     :bot_deck,
     :bot_name,
+    # The environment the decks were drafted in, or nil: whose images to show.
+    :env,
     stops: nil,
     auto_pay: true,
     # The bot's decisions of the last few turns, newest first, for flagging (see `bot_moves/1`).
@@ -51,9 +53,11 @@ defmodule DoppelgangWeb.GameSession do
 
   @doc """
   A game of `my_deck` against the bot's `bot_deck`. `bot_opts` are more options for the bot's
-  agent, such as its play model (`DoppelgangWeb.Bots.play_opts/1`).
+  agent, such as its play model (`DoppelgangWeb.Bots.play_opts/1`), and `env:`, the
+  environment of the decks.
   """
   def new(my_deck, bot_deck, bot_name, seed, bot_opts \\ []) do
+    {env, bot_opts} = Keyword.pop(bot_opts, :env)
     state = Doppelgang.new([my_deck, bot_deck], seed: seed)
 
     %__MODULE__{
@@ -61,6 +65,7 @@ defmodule DoppelgangWeb.GameSession do
       my_deck: my_deck,
       bot_deck: bot_deck,
       bot_name: bot_name,
+      env: env,
       bot: Rules.init(@bot, [deck: bot_deck, opponent_deck: my_deck] ++ bot_opts ++ @bot_opts),
       record_id: Recorder.id(seed),
       # Plays the player's mana payments, as the bot would.

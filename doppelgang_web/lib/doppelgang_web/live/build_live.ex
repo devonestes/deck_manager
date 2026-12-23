@@ -9,6 +9,8 @@ defmodule DoppelgangWeb.BuildLive do
   def mount(_params, _session, socket) do
     case Store.get(:draft) do
       %DraftSession{} = draft ->
+        DoppelgangWeb.Cards.show_env(Map.get(draft, :cube, :pauper))
+
         if DraftSession.done?(draft) do
           picks = DraftSession.picks(draft)
           # A deck saved before there were companions has none.
@@ -252,7 +254,8 @@ defmodule DoppelgangWeb.BuildLive do
         else: built
 
     name = "the #{Enum.join(bot.colours)} bot (seat #{seat})"
-    opts = DoppelgangWeb.Bots.play_opts(Map.get(socket.assigns.draft, :cube, :pauper))
+    env = Map.get(socket.assigns.draft, :cube, :pauper)
+    opts = [env: env] ++ DoppelgangWeb.Bots.play_opts(env)
 
     Store.put(
       :game,

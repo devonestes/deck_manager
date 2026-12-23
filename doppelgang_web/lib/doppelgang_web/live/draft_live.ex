@@ -6,8 +6,12 @@ defmodule DoppelgangWeb.DraftLive do
 
   def mount(_params, _session, socket) do
     case Store.get(:draft) do
-      nil -> {:ok, push_navigate(socket, to: "/")}
-      draft -> {:ok, assign(socket, draft: draft)}
+      nil ->
+        {:ok, push_navigate(socket, to: "/")}
+
+      draft ->
+        show_env(Map.get(draft, :cube, :pauper))
+        {:ok, assign(socket, draft: draft)}
     end
   end
 

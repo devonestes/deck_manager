@@ -2,6 +2,7 @@ defmodule Mix.Tasks.DoppelgangWeb.Images do
   @shortdoc "Download card images for the web table, once"
   @moduledoc """
       mix doppelgang_web.images
+      mix doppelgang_web.images neo
 
   Downloads a Scryfall image for every card Doppelgang knows, and every
   token its cards make, into `priv/static/images/` (git-ignored), so the
@@ -10,15 +11,81 @@ defmodule Mix.Tasks.DoppelgangWeb.Images do
   and power/toughness among the token cards in
   `../data/scryfall/token_parts.json` and fetched by Scryfall id. Images
   already downloaded are skipped.
+
+  With a retail set, every image is of that set's own printing, into `priv/static/images/<set>/`:
+  each card of its boosters (both faces of a double-faced one) and each token they make, among
+  the set's token cards. Which printings those are comes from MTGJSON
+  (`Doppelgang.SetImport.printings/2`). A card or token the set has no picture of is named and
+  left out, never pictured by another set's; the task fails if there are any. Cards that are
+  only in such a set aren't downloaded without it.
   """
 
   use Mix.Task
 
+  alias Doppelgang.{CardSet, Cube, Decks, Environment, SetImport}
+  alias DoppelgangWeb.Cards
+
   @oracle Path.expand("../../../../data/scryfall/oracle_cards.json", __DIR__)
   @tokens Path.expand("../../../../data/scryfall/token_parts.json", __DIR__)
 
+  @agent {"user-agent", "doppelgang-table/0.1"}
+
   @impl Mix.Task
-  def run(_args) do
+  def run([name]) do
+    Application.ensure_all_started(:req)
+    env = Environment.parse!(name)
+    if Environment.kind(env) != :set, do: Mix.raise("#{name} is a cube, not a set")
+    set = Environment.set(env)
+    data = SetImport.load(String.upcase(name), set.booster)
+    dir = Path.join([File.cwd!(), "priv/static/images", name])
+    File.mkdir_p!(dir)
+
+    printings = SetImport.printings(data, set.booster)
+    cards = CardSet.cards(set)
+
+    faces =
+      Enum.flat_map(cards, fn card ->
+        case printings[card.name] do
+          nil ->
+            [{Cards.image(card.name), card.name, nil}]
+
+          %{id: id, back: nil} ->
+            [{Cards.image(card.name), card.name, {id, "front"}}]
+
+          %{id: id, back: back} ->
+            [
+              {Cards.image(card.name), card.name, {id, "front"}},
+              {Cards.image(back), back, {id, "back"}}
+            ]
+        end
+      end)
+
+    printed = SetImport.token_cards(data)
+
+    tokens =
+      for token <- made_by(cards) do
+        base = base_name(token)
+        named = Enum.filter(printed, fn {_, c} -> c["name"] == base end)
+        {Cards.token_image(token), "token " <> token, best(Doppelgang.Card.token(token), named)}
+      end
+
+    wanted = faces ++ tokens
+    missing = Enum.reject(wanted, fn {file, _, _} -> File.exists?(Path.join(dir, file)) end)
+    Mix.shell().info("#{length(wanted)} images, #{length(missing)} to download")
+
+    for {file, _, {id, face}} = image <- missing,
+        do: fetch(by_id(id, face), Path.join(dir, file), elem(image, 1))
+
+    case Enum.reject(wanted, fn {file, _, _} -> File.exists?(Path.join(dir, file)) end) do
+      [] ->
+        :ok
+
+      left ->
+        Mix.raise("no image of #{name}'s own for #{Enum.map_join(left, ", ", &elem(&1, 1))}")
+    end
+  end
+
+  def run([]) do
     Application.ensure_all_started(:req)
     dir = Path.join(File.cwd!(), "priv/static/images")
     File.mkdir_p!(dir)
@@ -36,21 +103,21 @@ defmodule Mix.Tasks.DoppelgangWeb.Images do
         |> then(&if face["name"], do: Map.put_new(&1, face["name"], url), else: &1)
       end)
 
-    names = Doppelgang.Card.known()
-    missing = Enum.reject(names, &File.exists?(Path.join(dir, DoppelgangWeb.Cards.image(&1))))
+    names = Doppelgang.Card.known() -- only_in_sets(dir)
+    missing = Enum.reject(names, &File.exists?(Path.join(dir, Cards.image(&1))))
     Mix.shell().info("#{length(names)} cards, #{length(missing)} to download")
 
     for name <- missing do
       case urls[name] do
         # Newer than the local Scryfall data: ask Scryfall by name.
-        nil -> fetch(named(name), Path.join(dir, DoppelgangWeb.Cards.image(name)), name)
-        url -> fetch(url, Path.join(dir, DoppelgangWeb.Cards.image(name)), name)
+        nil -> fetch(named(name), Path.join(dir, Cards.image(name)), name)
+        url -> fetch(url, Path.join(dir, Cards.image(name)), name)
       end
     end
 
     tokens()
     |> Enum.reject(fn {name, _} ->
-      File.exists?(Path.join(dir, DoppelgangWeb.Cards.token_image(name)))
+      File.exists?(Path.join(dir, Cards.token_image(name)))
     end)
     |> Enum.each(fn
       {name, nil} ->
@@ -58,15 +125,51 @@ defmodule Mix.Tasks.DoppelgangWeb.Images do
 
       # A token that is a copy of a card ("a Gingerbrute token").
       {name, {:card, card}} ->
-        fetch(named(card), Path.join(dir, DoppelgangWeb.Cards.token_image(name)), name)
+        fetch(named(card), Path.join(dir, Cards.token_image(name)), name)
 
       {name, {id, face}} ->
-        url = "https://api.scryfall.com/cards/#{id}?format=image&version=normal&face=#{face}"
-        fetch(url, Path.join(dir, DoppelgangWeb.Cards.token_image(name)), name)
+        fetch(by_id(id, face), Path.join(dir, Cards.token_image(name)), name)
     end)
 
     :ok
   end
+
+  # The cards of the sets whose own images are here that no cube or deck has.
+  defp only_in_sets(dir) do
+    {sets, cubes} = Enum.split_with(Environment.all(), &(Environment.kind(&1) == :set))
+    sets = Enum.filter(sets, &File.dir?(Path.join(dir, to_string(&1))))
+    elsewhere = Enum.flat_map(cubes, &Cube.names/1) ++ Enum.flat_map(Decks.names(), &Decks.get/1)
+    names = for set <- sets, card <- CardSet.cards(Environment.set(set)), do: card.name
+    names -- elsewhere
+  end
+
+  # The tokens these cards (and their other faces) make, by name.
+  defp made_by(cards) do
+    tokens = MapSet.new(Doppelgang.Card.tokens())
+
+    cards
+    |> Enum.flat_map(&[&1 | other_faces(&1)])
+    |> Enum.flat_map(&strings(Map.drop(Map.from_struct(&1), [:name, :text])))
+    |> Enum.filter(&(&1 in tokens))
+    |> Enum.uniq()
+    |> Enum.sort()
+  end
+
+  defp other_faces(card) do
+    for name <- [card.back, card.modal_face, card.spell_face],
+        is_binary(name),
+        do: Doppelgang.Card.get(name)
+  end
+
+  defp strings(term) when is_binary(term), do: [term]
+  defp strings(term) when is_list(term), do: Enum.flat_map(term, &strings/1)
+  defp strings(term) when is_tuple(term), do: term |> Tuple.to_list() |> strings()
+  defp strings(%_{} = term), do: term |> Map.from_struct() |> strings()
+  defp strings(term) when is_map(term), do: term |> Map.to_list() |> strings()
+  defp strings(_term), do: []
+
+  defp by_id(id, face),
+    do: "https://api.scryfall.com/cards/#{id}?format=image&version=normal&face=#{face}"
 
   # Each token Doppelgang makes, with the Scryfall id of a token card that looks like it.
   defp tokens do
@@ -75,7 +178,6 @@ defmodule Mix.Tasks.DoppelgangWeb.Images do
     for name <- Doppelgang.Card.tokens() do
       t = Doppelgang.Card.token(name)
       base = base_name(name)
-      colours = Enum.sort(Enum.map(List.wrap(t.colours), &to_string/1))
 
       named =
         for {id, c} <- scryfall,
@@ -86,29 +188,42 @@ defmodule Mix.Tasks.DoppelgangWeb.Images do
       # Scryfall for token cards of that name.
       named = if named == [], do: search_tokens(base), else: named
 
-      same_colours? = fn {_, c} -> Enum.sort(c["colors"] || []) == colours end
-
-      looks_like? = fn {_, c} = card ->
-        same_colours?.(card) and
-          (not is_integer(t.power) or
-             (c["power"] == to_string(t.power) and c["toughness"] == to_string(t.toughness)))
-      end
-
-      # Its keywords written on the token card ("Lifelink"), when the size and colours don't
-      # pick one out.
-      same_keywords? = fn {_, c} ->
-        text = String.downcase(c["oracle_text"] || "")
-        Enum.all?(List.wrap(t.keywords), &String.contains?(text, to_string(&1)))
-      end
-
-      best =
-        Enum.find(named, looks_like?) ||
-          Enum.find(named, &(same_colours?.(&1) and same_keywords?.(&1))) ||
-          Enum.find(named, same_colours?) || Enum.find(named, same_keywords?) ||
-          List.first(named)
-
-      {name, (best && elem(best, 0)) || (Doppelgang.Card.card?(base) && {:card, base}) || nil}
+      best = best(t, named)
+      {name, best || (Doppelgang.Card.card?(base) && {:card, base}) || nil}
     end
+  end
+
+  # Which of the token cards of its name (`{id, card}`) looks like the token: the id, or nil.
+  defp best(t, named) do
+    colours = Enum.sort(Enum.map(List.wrap(t.colours), &to_string/1))
+
+    same_colours? = fn {_, c} -> Enum.sort(c["colors"] || []) == colours end
+
+    looks_like? = fn {_, c} = card ->
+      same_colours?.(card) and
+        (not is_integer(t.power) or
+           (c["power"] == to_string(t.power) and c["toughness"] == to_string(t.toughness)))
+    end
+
+    # Its keywords written on the token card ("Lifelink"), when the size and colours don't
+    # pick one out.
+    same_keywords? = fn {_, c} ->
+      text = String.downcase(c["oracle_text"] || "")
+      Enum.all?(List.wrap(t.keywords), &String.contains?(text, to_string(&1)))
+    end
+
+    # An X/X token, whose size its card shows as stars.
+    any_size? = fn {_, c} = card ->
+      not is_integer(t.power) and same_colours?.(card) and String.contains?(c["power"] || "", "*")
+    end
+
+    found =
+      Enum.find(named, any_size?) || Enum.find(named, looks_like?) ||
+        Enum.find(named, &(same_colours?.(&1) and same_keywords?.(&1))) ||
+        Enum.find(named, same_colours?) || Enum.find(named, same_keywords?) ||
+        List.first(named)
+
+    found && elem(found, 0)
   end
 
   # A token's name without what Doppelgang adds to it: its size ("X/X Illusion",
@@ -153,7 +268,7 @@ defmodule Mix.Tasks.DoppelgangWeb.Images do
     query = URI.encode_query(q: q, unique: "prints")
 
     case Req.get("https://api.scryfall.com/cards/search?" <> query,
-           headers: [{"user-agent", "doppelgang-table/0.1"}, {"accept", "application/json"}],
+           headers: [@agent, {"accept", "application/json"}],
            retry: :transient
          ) do
       {:ok, %{status: 200, body: %{"data" => cards}}} ->
@@ -180,7 +295,7 @@ defmodule Mix.Tasks.DoppelgangWeb.Images do
     Process.sleep(100)
 
     case Req.get(url,
-           headers: [{"user-agent", "doppelgang-table/0.1"}, {"accept", "*/*"}],
+           headers: [@agent, {"accept", "*/*"}],
            retry: :transient
          ) do
       {:ok, %{status: 200, body: body}} -> File.write!(path, body)

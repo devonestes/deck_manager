@@ -20,6 +20,7 @@ defmodule DoppelgangWeb.GameLive do
 
       game ->
         game = GameSession.upgrade(game)
+        show_env(game.env)
 
         {:ok,
          socket

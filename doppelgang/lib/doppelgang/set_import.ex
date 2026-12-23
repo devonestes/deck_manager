@@ -107,6 +107,58 @@ defmodule Doppelgang.SetImport do
 
   defp card_name(card), do: card["name"]
 
+  @doc """
+  The printing of each card a pack of the set most often holds (the lowest number of those
+  alike, foils apart), by its name as in `priv/cards.txt`: `%{id: Scryfall's id, back: the back
+  face's name or nil}`. So a card is pictured as in the set itself, a basic land by its art
+  most often opened.
+  """
+  def printings(%{set: set, sets: sets}, type) do
+    by_uuid = Map.new(for s <- sets, c <- s["cards"], do: {c["uuid"], c})
+
+    weights =
+      for {_, sheet} <- booster!(set, set["code"], type)["sheets"],
+          {uuid, weight} <- sheet["cards"],
+          do: {Map.fetch!(by_uuid, uuid), if(sheet["foil"], do: 0, else: weight)}
+
+    weights
+    |> Enum.group_by(fn {card, _} -> card_name(card) end)
+    |> Map.new(fn {name, printed} ->
+      {card, _} = Enum.min_by(printed, fn {card, weight} -> {-weight, number(card)} end)
+      [front | back] = String.split(card["name"], " // ")
+
+      back =
+        if name == front and card["layout"] in ["transform", "modal_dfc"],
+          do: List.first(back)
+
+      {name, %{id: card["identifiers"]["scryfallId"], back: back}}
+    end)
+  end
+
+  defp number(card) do
+    case Integer.parse(card["number"]) do
+      {n, _} -> n
+      :error -> 100_000
+    end
+  end
+
+  @doc """
+  The set's own token cards: `{{Scryfall's id, "front" or "back"}, card}` for each, the card
+  with its `name`, `colors`, `power`, `toughness` and `oracle_text`.
+  """
+  def token_cards(%{sets: sets}) do
+    for s <- sets, t <- s["tokens"] || [], "Emblem" not in (t["types"] || []) do
+      {{t["identifiers"]["scryfallId"], if(t["side"] == "b", do: "back", else: "front")},
+       %{
+         "name" => t["faceName"] || t["name"],
+         "colors" => t["colors"] || [],
+         "power" => t["power"],
+         "toughness" => t["toughness"],
+         "oracle_text" => t["text"]
+       }}
+    end
+  end
+
   defp name!(names, uuid, sheet) do
     Map.get(names, uuid) ||
       raise "sheet #{sheet}: card #{uuid} is in none of the booster's source sets"

@@ -2,7 +2,7 @@ defmodule DoppelgangWeb.Cards do
   @moduledoc "How the table shows a card: its image, or a text face for a card without one."
   use Phoenix.Component
 
-  alias Doppelgang.Card
+  alias Doppelgang.{Card, Environment}
 
   @doc "The image file for a card name, under /images."
   def image(name) do
@@ -13,12 +13,28 @@ defmodule DoppelgangWeb.Cards do
   @doc "The image file for a token's name (kept apart from cards of the same name)."
   def token_image(name), do: image("token " <> name)
 
+  @doc """
+  From here on this page shows the cards of `env`: a retail set's as that set printed them,
+  where its images were downloaded (`mix doppelgang_web.images <set>`, in a folder of its own),
+  and never another set's. A cube's cards have one image each, whatever set it's from.
+  """
+  def show_env(env), do: Process.put({__MODULE__, :folder}, folder(env))
+
+  @doc "The folder of an environment's images, under the images (`\"\"`: that folder itself)."
+  def folder(env) do
+    if env != nil and Environment.kind(env) == :set and MapSet.size(files("#{env}/")) > 0,
+      do: "#{env}/",
+      else: ""
+  end
+
   @doc "The image's URL, or nil if it wasn't downloaded."
   def url(name, token? \\ false) do
-    files = files()
+    folder = Process.get({__MODULE__, :folder}, "")
+    files = files(folder)
 
-    file = if token?, do: token_image(name), else: image(name)
-    if file in files, do: "/images/" <> file
+    # A token that's a copy of a card looks like that card.
+    names = if token?, do: [token_image(name), image(name)], else: [image(name)]
+    if file = Enum.find(names, &(&1 in files)), do: "/images/" <> folder <> file
   end
 
   defp list(dir) do
@@ -30,18 +46,18 @@ defmodule DoppelgangWeb.Cards do
 
   # The downloaded images, listed again when the folder changes (`mix doppelgang_web.images`
   # while the table runs).
-  defp files do
-    dir = Application.app_dir(:doppelgang_web, "priv/static/images")
+  defp files(folder) do
+    dir = Path.join(Application.app_dir(:doppelgang_web, "priv/static/images"), folder)
     # No folder: none downloaded yet, and every card is shown as text.
     changed = with {:ok, %{mtime: time}} <- File.stat(dir), do: time
 
-    case :persistent_term.get({__MODULE__, :files}, nil) do
+    case :persistent_term.get({__MODULE__, :files, folder}, nil) do
       {^changed, files} ->
         files
 
       _ ->
         files = MapSet.new(list(dir))
-        :persistent_term.put({__MODULE__, :files}, {changed, files})
+        :persistent_term.put({__MODULE__, :files, folder}, {changed, files})
         files
     end
   end

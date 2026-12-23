@@ -123,7 +123,7 @@ defmodule DoppelgangWeb.HomeLive do
     {my_name, mine} = trophy(m)
     {bot_name, theirs} = trophy(t)
     name = "the bot with trophy deck #{bot_name}"
-    opts = DoppelgangWeb.Bots.play_opts(:fdn)
+    opts = [env: :fdn] ++ DoppelgangWeb.Bots.play_opts(:fdn)
     game = GameSession.new(mine, theirs, name, :erlang.unique_integer([:positive]), opts)
     Store.put(:game, game)
     Store.put(:rematch, {mine, theirs, name, opts})
