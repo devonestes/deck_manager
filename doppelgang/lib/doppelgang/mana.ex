@@ -1148,7 +1148,7 @@ defmodule Doppelgang.Mana do
     {extras, made} = Enum.unzip(used)
 
     payable_hybrid?(pool, Enum.concat(made) ++ units, cost ++ Enum.concat(extras)) and
-      in_some_order?(pool, units, [], used)
+      in_some_order?(from_pool(pool) ++ units, used, cost)
   end
 
   defp payable_filtered?(pool, units, cost, [{id, plain, {:filter, extra, out}} | rest], used) do
@@ -1161,16 +1161,37 @@ defmodule Doppelgang.Mana do
       end)
   end
 
-  # What a filter makes can't pay for itself: one after the other, each is paid for with what
-  # there is without it.
-  defp in_some_order?(_pool, _units, _paid, []), do: true
+  # What a filter makes can't pay for itself: one after the other, each is paid for with mana
+  # there is without it, which is gone then, and what's left at the end pays the cost. So
+  # {2}, {T}: "add three mana of one color" with two other lands doesn't pay {R}{W}{B}.
+  defp in_some_order?(units, [], cost), do: payable_hybrid?(%{}, units, cost)
 
-  defp in_some_order?(pool, units, paid, used) do
+  defp in_some_order?(units, used, cost) do
     Enum.any?(used, fn {extra, made} = filter ->
-      paid = paid ++ extra
+      units
+      |> left_after(symbols(extra))
+      |> Enum.any?(&in_some_order?(made ++ &1, List.delete(used, filter), cost))
+    end)
+  end
 
-      payable_hybrid?(pool, units, paid) and
-        in_some_order?(pool, made ++ units, paid, List.delete(used, filter))
+  defp from_pool(pool), do: for({colour, n} <- pool, _ <- 1..n//1, do: {:pool, [colour]})
+
+  # The coloured symbols first, which fewer units can pay.
+  defp symbols(cost) do
+    {generic, coloured} = Enum.split_with(cost, &is_integer/1)
+    coloured ++ List.duplicate(1, Enum.sum(generic))
+  end
+
+  # What may be left of `units` once `symbols` are paid, one of those alike.
+  defp left_after(units, symbols) do
+    Enum.reduce(symbols, [units], fn symbol, lefts ->
+      for(
+        left <- lefts,
+        {_, colours} = unit <- Enum.uniq_by(left, &Enum.sort(elem(&1, 1))),
+        is_integer(symbol) or Enum.any?(colours, &pays?(&1, symbol)),
+        do: List.delete(left, unit)
+      )
+      |> Enum.uniq_by(fn left -> left |> Enum.map(&Enum.sort(elem(&1, 1))) |> Enum.sort() end)
     end)
   end
 

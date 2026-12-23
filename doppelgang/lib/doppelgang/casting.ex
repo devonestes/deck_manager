@@ -992,7 +992,8 @@ defmodule Doppelgang.Casting do
 
     possible? =
       &(not prohibited?(s, p, card, &1) and
-          (max == nil or Card.mana_value(card, &1) <= max) and payable_x?(s, p, card, &1) and
+          (max == nil or Card.mana_value(card, &1) <= max) and
+          payable_x?(s, p, card, id, mana, &1) and
           affordable?(
             less_life(s, p, with_x_costs(card.additional_costs, &1)),
             p,
@@ -1085,11 +1086,11 @@ defmodule Doppelgang.Casting do
     end)
   end
 
-  defp payable_x?(s, p, card, n) do
+  defp payable_x?(s, p, card, id, mana, n) do
     Enum.all?(card.additional_costs, fn
+      # Without those that have to stay to make the mana for it.
       {:sacrifice_x, r} ->
-        Enum.count(s.battlefield, &(&1.controller == p and Target.matches?(s, &1, r, p, nil))) >=
-          n
+        enough?(s, p, {:cost, :sacrifice, r}, n, nil, id, with_x(mana, n))
 
       # 119.4: with the other life it costs, no more than there is.
       {:life_x} ->
