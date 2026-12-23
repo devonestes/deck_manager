@@ -975,6 +975,8 @@ defmodule Doppelgang.Card do
   end
 
   defp spell_role(effects) do
+    # What's done to a token just created is part of making it.
+    effects = Enum.reject(effects, &(elem(&1, tuple_size(&1) - 1) == :token))
     kinds = Enum.map(effects, &elem(&1, 0))
 
     cond do

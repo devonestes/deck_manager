@@ -527,17 +527,42 @@ defmodule Doppelgang.Agents.Spells do
     )
   end
 
-  # Something of the opponent's worth 2 or more that one of its targets may be.
+  # Something of the opponent's worth 2 or more that one of its targets may be, or a card in its
+  # own graveyard worth as much that it puts onto the battlefield (or a copy of), for less
+  # than all its loyalty.
   defp worth_targeting?(view, source, ability) do
     them = opponent(view)
+    loyalty = Map.get(source.counters, :loyalty, 0)
+
+    puts? =
+      Enum.any?(ability.effects, &(elem(&1, 0) in [:create_copies, :return_to_battlefield]))
+
+    x? = {:remove_counters, :loyalty, :x} in ability.cost
 
     Enum.any?(ability.targets, fn requirement ->
-      Enum.any?(view.battlefield, fn o ->
-        o.controller == them and Fight.value(view, o) >= 2 and
-          Target.matches?(view, o, requirement, view.player, source.id)
-      end)
+      (puts? and
+         Enum.any?(
+           Target.candidates(view, own_graveyard(requirement), view.player, nil),
+           fn {:card, id} ->
+             o = Enum.find(view.players[view.player].graveyard, &(&1.id == id))
+             Fight.value(view, o) >= 2 and (not x? or Card.mana_value(o.card) < loyalty)
+           end
+         )) or
+        Enum.any?(view.battlefield, fn o ->
+          o.controller == them and Fight.value(view, o) >= 2 and
+            Target.matches?(view, o, requirement, view.player, source.id)
+        end)
     end)
   end
+
+  defp own_graveyard(requirement) when is_tuple(requirement) do
+    if elem(requirement, 0) == :card_in_your_graveyard,
+      do: requirement,
+      else: {:card_in_your_graveyard, [], []}
+  end
+
+  defp own_graveyard(:creature_card_in_your_graveyard = requirement), do: requirement
+  defp own_graveyard(_requirement), do: {:card_in_your_graveyard, [], []}
 
   # Equip (702.6): an Equipment that isn't attached to anything.
   defp activate?(view, source, %{effects: [{:attach, _}]}),

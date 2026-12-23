@@ -457,6 +457,16 @@ defmodule Doppelgang.Agents.Rules do
           do: Spells.life_for_x(view, card, options),
           else: decide(view, %{decision | context: %{}}, config)
 
+      # "−X": the most that leaves the planeswalker some loyalty.
+      %{ability: %{costs: costs, source: source}} ->
+        loyalty =
+          case {:remove_counters, :loyalty, :x} in costs and object(view.battlefield, source) do
+            %{counters: counters} -> Map.get(counters, :loyalty, 0)
+            _ -> nil
+          end
+
+        Enum.find(options, hd(options), fn {:x, x} -> loyalty == nil or x < loyalty end)
+
       _ ->
         hd(options)
     end
