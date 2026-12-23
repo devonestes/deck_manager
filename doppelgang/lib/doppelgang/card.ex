@@ -211,6 +211,7 @@ defmodule Doppelgang.Card do
   additional +1/+1 counter on it").
 
   `replacements` are replacement effects on events (`Doppelgang.Events`, 614): `%{event: :gain_life, whose: :you, change: {:plus, 1}}`,
+  `%{event: :destroy, of: :attached, instead: effects}` (`Doppelgang.State.destroy/2`),
   "If you would gain life, you gain that much life plus 1 instead";
   `{:times, 2}` for "twice that much".
 
@@ -226,7 +227,10 @@ defmodule Doppelgang.Card do
   `:another`, `:tapped`, `:untapped`, `:attacking`, `{:type, type}`, `{:with, keyword}`
   (printed keywords) and `{:subtypes, subtypes}`; "creatures your opponents control" `{:their_creatures,
   filters}`; "creatures", whoever controls them, `{:all_creatures, filters}`. `cant_have`: keywords the affected objects can't have or gain
-  ("lose trample and can't have or gain trample"); `abilities_of: {:exiled_with_source, type}`:
+  ("lose trample and can't have or gain trample"); `per_namesake: true`: times the other
+  creatures its controller controls with the same name as the one that gets it;
+  `keywords_of: {:exiled_with_source, keywords}`: those keywords that cards exiled with it have;
+  `abilities_of: {:exiled_with_source, type}`:
   the activated abilities of the cards of that type its source exiled. The condition
   (`Doppelgang.Condition`, nil for none) is its
   controller's; see `Doppelgang.Characteristics`.
@@ -385,7 +389,12 @@ defmodule Doppelgang.Card do
       copy (`enters_prepared`)
     * `{:blink, target}`: exile it, then return it to the battlefield under
       its owner's control, as a new object (400.7); with a list of targets, all of them
-      exiled before any returns
+      exiled before any returns; `{:blink, target, %{counters: %{kind => n}}}` with those on it
+    * `{:unattach, target}` (701.3d): an Equipment comes off what it's attached to
+    * `{:change_counters, target}`: for each kind of counter on it, its controller chooses to
+      put another of that kind on it or remove one
+    * `{:return_cards, :exiled_as_cost, how}`: the cards exiled to pay for the ability, but not
+      its source, to the battlefield under their owners' control
     * `{:destroy, target}` (701.8), `{:exile, target}` (701.13),
       `{:return_to_hand, target}`: to its owner's hand
     * `{:return_chosen, requirement}`: its controller chooses a permanent
@@ -485,7 +494,8 @@ defmodule Doppelgang.Card do
     spell_cost_reduction: nil,
     # 602.2b: "Activated abilities of artifacts you control cost {1} less to activate. This
     # effect can't reduce the mana in that cost to less than one mana": `%{of: requirement |
-    # :you (abilities they activate), mana: whether mana abilities too, n: 1, least: 1}` each.
+    # :you (abilities they activate), mana: whether mana abilities too, n: 1, least: 1}` each;
+    # `first_each_turn: true` for only the first ability of an artifact they activate each turn.
     ability_cost_reductions: [],
     # 609.4b: "You may spend mana as though it were mana of any color to activate abilities of
     # creatures you control": whose abilities, a requirement.
