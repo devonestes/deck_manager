@@ -58,6 +58,47 @@ defmodule Doppelgang.DeckSet do
     end
   end
 
+  @pairs for {a, i} <- Enum.with_index([:W, :U, :B, :R, :G]),
+             b <- Enum.drop([:W, :U, :B, :R, :G], i + 1),
+             do: [a, b]
+
+  @doc """
+  One deck for each pair of colours, which is what most drafts end in. The identify stage finds a
+  new environment's types in few drafts of untrained bots: some pairs come up several times,
+  others never, and most of its types were hardly ever drafted. Of several types of a pair the
+  one that has learned most stays, then the most drafted; the others, and those of one colour,
+  keep their networks but no deck is sent to them by its colours (`colours: []`). A pair without a
+  type gets one (`"wg_pair"`) with copies of the shared networks. Types of three colours or more stay.
+
+  `dirs` are the champion folders by stage. Returns `%{added: ids, aside: ids}`, both `[]` when
+  every pair had its one deck already.
+  """
+  def pairs(env, dirs) do
+    base = DeckNets.dir(dirs.play)
+    index = DeckNets.get(DeckNets.load(dirs.play))
+    shares = Map.new(Enum.with_index(index.table.prior), fn {p, i} -> {index.ids[i], p} end)
+    types = for id <- ids(dirs.play), m = DeckNets.meta(base, id), do: {id, m[:colours] || [], m}
+
+    {kept, spare} =
+      types
+      |> Enum.filter(fn {_, colours, _} -> length(colours) == 2 end)
+      |> Enum.sort_by(fn {id, _, m} -> {-Map.get(m, :gen, 0), -Map.get(shares, id, 0.0), id} end)
+      |> Enum.group_by(&Enum.sort(elem(&1, 1)), &elem(&1, 0))
+      |> Enum.map_reduce([], fn {colours, [_ | others]}, acc -> {colours, others ++ acc} end)
+
+    aside = Enum.sort(spare ++ for({id, [_], _} <- types, do: id))
+    added = for pair <- @pairs, Enum.sort(pair) not in kept, do: pair_id(pair)
+
+    for {stage, dir} <- dirs do
+      for id <- aside, do: DeckNets.update_meta(DeckNets.dir(dir), id, &Map.put(&1, :colours, []))
+      if added != [], do: complete(env, stage, dir, ids: added)
+    end
+
+    %{added: added, aside: aside}
+  end
+
+  defp pair_id(pair), do: (pair |> Enum.join() |> String.downcase()) <> "_pair"
+
   @doc "The ids of the types with an entry in champion folder `dir`."
   def ids(dir) do
     base = DeckNets.dir(dir)

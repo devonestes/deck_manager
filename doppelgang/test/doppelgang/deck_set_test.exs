@@ -80,6 +80,40 @@ defmodule Doppelgang.DeckSetTest do
     assert draft.card_value.offsets["Lightning Bolt"] == 9.0
   end
 
+  test "every pair of colours has one deck, whatever was found", ctx do
+    complete(ctx.dirs)
+
+    # Two of the same colours, the second trained, and one of a single colour.
+    for {_, dir} <- ctx.dirs do
+      for {id, colours, gen} <- [{"ur_more-3", [:U, :R], 2}, {"r_burn-4", [:R], 0}] do
+        meta = %{gen: gen, promotions: [], label: id, colours: colours}
+        entry = DeckNets.entry(DeckNets.dir(dir), "ur_spells-1")
+        DeckNets.put_entry(DeckNets.dir(dir), id, %{entry | meta: meta})
+      end
+    end
+
+    assert %{added: added, aside: ["r_burn-4", "ur_spells-1"]} =
+             DeckSet.pairs(:vintage, ctx.dirs)
+
+    assert length(added) == 8 and "wg_pair" in added and "bg_pair" not in added
+    assert {true, _} = DeckSet.describe(:vintage, ctx.dirs)
+
+    for {_, dir} <- ctx.dirs, base = DeckNets.dir(dir) do
+      colours = for id <- DeckSet.ids(dir), do: DeckNets.meta(base, id).colours
+      assert colours |> Enum.reject(&(&1 == [])) |> Enum.uniq() |> length() == 10
+      assert Enum.count(colours, &(&1 != [])) == 10
+      assert DeckNets.entry(base, "r_burn-4")
+    end
+
+    # A drafter can be steered into the new ones, and decks are sent to them.
+    draft = DeckNets.get(DeckNets.load(ctx.dirs.draft))
+    assert draft.entries["wg_pair"].ratings["Swords to Plowshares"]
+    deck = List.duplicate("Swords to Plowshares", 12) ++ List.duplicate("Llanowar Elves", 11)
+    assert {"wg_pair", 1.0} = DeckNets.route(draft, deck)
+
+    assert DeckSet.pairs(:vintage, ctx.dirs) == %{added: [], aside: []}
+  end
+
   test "the colours a type is named after" do
     assert DeckNets.label_colours("UR tempo spells_cast") == [:U, :R]
     assert DeckNets.label_colours("wrg_ramp_artifacts-1d9e3a9") == [:W, :R, :G]

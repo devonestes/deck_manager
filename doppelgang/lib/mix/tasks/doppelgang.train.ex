@@ -108,6 +108,8 @@ defmodule Mix.Tasks.Doppelgang.Train do
     :test_promote
   ]
 
+  alias Doppelgang.{TrainCycle, TrainEnv}
+
   @impl Mix.Task
   def run(args) do
     {opts, rest, _} = OptionParser.parse(args, strict: @switches)
@@ -129,13 +131,26 @@ defmodule Mix.Tasks.Doppelgang.Train do
 
     {bootstrap?, opts} = Keyword.pop(opts, :bootstrap, false)
     opts = if bootstrap?, do: Keyword.merge(opts, cycle: true, cycles: 1), else: opts
-    Doppelgang.TrainCycle.run(env, cycle_opts(opts))
+    TrainCycle.run(env, cycle_opts(opts))
     if bootstrap?, do: check(env, opts)
   end
 
   defp check(env, opts) do
     dir = Keyword.get(opts, :dir, Path.join(["data", "train", Atom.to_string(env)]))
     dirs = Map.new([:draft, :build, :play], &{&1, Path.join([dir, "#{&1}", "champion"])})
+    %{added: added} = Doppelgang.DeckSet.pairs(env, dirs)
+
+    if added != [] do
+      Mix.shell().info("new decks, of colours none was found in: #{Enum.join(added, ", ")}")
+
+      if Keyword.get(opts, :publish, true) do
+        for stage <- [:draft, :build],
+            do: TrainCycle.publish_decks(dirs[stage], TrainEnv.dir(env, stage))
+
+        TrainCycle.publish_decks(dirs.play, Doppelgang.Champion.dir(env))
+      end
+    end
+
     {complete?, text} = Doppelgang.DeckSet.describe(env, dirs)
     Mix.shell().info(text)
 

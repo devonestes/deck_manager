@@ -60,6 +60,14 @@ defmodule Doppelgang.DeckImprove do
             "#{env} has no deck types for #{stage}: run mix doppelgang.train #{env} --bootstrap first"
     end
 
+    with %{added: added, aside: aside} when added != [] or aside != [] <-
+           DeckSet.pairs(env, cfg.dirs),
+         do:
+           say(
+             cfg,
+             "one deck for each pair of colours: new #{Enum.join(added, ", ")}; set aside #{Enum.join(aside, ", ")}"
+           )
+
     state = read(cfg, "state.etf") || %{turn: 0, types: %{}, history: []}
     cfg = Map.put(cfg, :field, field(cfg))
 
@@ -183,11 +191,11 @@ defmodule Doppelgang.DeckImprove do
     build = DeckNets.get(builder.deck_nets)
     own = DeckNets.get(play[:deck_nets])
 
-    # The types decks are sent to, with networks at every stage.
+    # The decks of two colours (`DeckSet.pairs/2`), with networks at every stage.
     ids =
-      for id <- draft.ids |> Map.values() |> Enum.sort(),
+      for id <- draft.entries |> Map.keys() |> Enum.sort(),
           draft.entries[id][:ratings] != nil and build.entries[id][:card_value] != nil,
-          %{meta: %{colours: [_ | _]}, value: v} when v != nil <- [own.entries[id]],
+          %{meta: %{colours: [_, _]}, value: v} when v != nil <- [own.entries[id]],
           do: id
 
     %{
@@ -211,14 +219,17 @@ defmodule Doppelgang.DeckImprove do
 
   defp steered(bots, id), do: Practice.focus_drafter(bots.drafter, bots.drafter.deck_nets, id)
 
-  # The fixed field: decks these bots drafted freely before anything was improved.
+  # The fixed field: decks these bots drafted before anything was improved, each seat steered into
+  # another type as in `measure/3`. Left to themselves the bots of a new environment nearly all
+  # draft the same deck, and a type would learn to beat only that one.
   defp field(cfg) do
     with nil <- read(cfg, "field.etf") do
       bots = bots(cfg)
 
       decks =
         pmap(1..cfg.field_pods, cfg, fn k ->
-          drafts = Pod.draft(bots.ctx, 40_000 + k, Map.new(0..7, &{&1, bots.drafter}))
+          drafters = Map.new(seats(bots, 40_000 + k), fn {i, id} -> {i, steered(bots, id)} end)
+          drafts = Pod.draft(bots.ctx, 40_000 + k, drafters)
           Map.values(Pod.decks(bots.ctx, drafts, Map.new(0..7, &{&1, bots.builder})))
         end)
         |> Enum.concat()
@@ -238,16 +249,7 @@ defmodule Doppelgang.DeckImprove do
   def measure(cfg, bots, base) do
     pmap(1..cfg.measure_pods, cfg, fn k ->
       seed = base + k
-      :rand.seed(:exsss, {seed, 5, 5})
-      # With fewer types than seats some are there twice.
-      seats =
-        bots.ids
-        |> Enum.shuffle()
-        |> Stream.cycle()
-        |> Enum.take(8)
-        |> Enum.with_index()
-        |> Map.new(fn {id, i} -> {i, id} end)
-
+      seats = seats(bots, seed)
       drafts = Pod.draft(bots.ctx, seed, Map.new(seats, fn {i, id} -> {i, steered(bots, id)} end))
       decks = Pod.decks(bots.ctx, drafts, Map.new(0..7, &{&1, bots.builder}))
       players = Map.new(seats, fn {i, id} -> {i, player(bots.shared, bots.play.entries[id])} end)
@@ -274,6 +276,18 @@ defmodule Doppelgang.DeckImprove do
       %{id: id, rate: mean(drafts), half: half(drafts), drafts: length(drafts)}
     end)
     |> Enum.sort_by(&{&1.rate, &1.id})
+  end
+
+  # Which type each seat of a pod is steered into. With fewer types than seats some are there twice.
+  defp seats(bots, seed) do
+    :rand.seed(:exsss, {seed, 5, 5})
+
+    bots.ids
+    |> Enum.shuffle()
+    |> Stream.cycle()
+    |> Enum.take(8)
+    |> Enum.with_index()
+    |> Map.new(fn {id, i} -> {i, id} end)
   end
 
   ## Improving one type
