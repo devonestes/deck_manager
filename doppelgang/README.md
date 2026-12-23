@@ -9,7 +9,8 @@ option; whatever picks an option is a player. Players are plugins
 (`Doppelgang.Agent`): `Random` picks any legal option, `Rules` is a hand-written
 agent for the Bolt and Counterspell decks.
 
-    mix test
+    mix test                                          # the everyday tests
+    mix test.all                                      # with the slow ones: training, whole drafts; run before a merge
     mix doppelgang.play --games 100                   # random vs random, Bolts and Counterspells
     mix doppelgang.play --deck "Forest:60"            # pick the deck both players use
     mix doppelgang.play --games 1 --log               # with the event log

@@ -14,6 +14,7 @@ defmodule Doppelgang.SynergyModelTest do
     assert "when:enters" in SynergyModel.terms(Card.get("Pestermite"))
   end
 
+  @tag :slow
   test "learns a pair that wins only together" do
     cards = Enum.map(["Carrion Feeder", "Pestermite", "Bloodghast", "Wall of Omens"], &Card.get/1)
     # Decks: the first two cards together, and every other pair.
@@ -49,6 +50,7 @@ defmodule Doppelgang.SynergyModelTest do
                     1.0e-6
   end
 
+  @tag :slow
   test "a card that is simply strong gets a main weight, not synergy with everything" do
     cards = Enum.map(["Carrion Feeder", "Pestermite", "Bloodghast", "Wall of Omens"], &Card.get/1)
     decks = [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]]

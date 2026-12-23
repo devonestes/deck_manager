@@ -250,6 +250,7 @@ defmodule Doppelgang.Entity.BeliefTest do
     {pos, prior}
   end
 
+  @tag :slow
   test "against open black mana a removal-heavy pool gives a higher removal belief than a creature-heavy one" do
     %{removal: removal, creatures: creatures} = names()
     removal_pool = pool_of(Enum.take(removal, 8) ++ Enum.take(creatures, 2), 4)

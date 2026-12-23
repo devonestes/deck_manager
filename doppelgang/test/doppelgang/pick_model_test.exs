@@ -46,6 +46,7 @@ defmodule Doppelgang.PickModelTest do
              Enum.at(Enum.at(drafts, 0).picks, 0) |> elem(3)
   end
 
+  @tag :slow
   test "training learns the pick and logits mask the padding", ctx do
     %{drafts: drafts, map: map, table: table} = ctx
     {ftab, _, _} = PickModel.normalise(table.rows)
@@ -97,6 +98,7 @@ defmodule Doppelgang.PickModelTest do
     assert [_, _] = PickModel.scores(wider, [new, hd(cards)], [], 0, 0)
   end
 
+  @tag :slow
   test "a draft where some seats pick with the network", ctx do
     %{keys: keys} = ctx
     cube = Cube.pool(:pauper)

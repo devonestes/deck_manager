@@ -30,6 +30,7 @@ defmodule Doppelgang.DeckModelTest do
     assert Enum.at(DeckModel.card_vector(bolt), rating) == by_cube["Lightning Bolt"]
   end
 
+  @tag :slow
   test "learns which decks win, and its plain strength matches Nx's" do
     rng = :rand.seed_s(:exsss, {1, 2, 3})
 

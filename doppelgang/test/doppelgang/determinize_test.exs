@@ -223,6 +223,7 @@ defmodule Doppelgang.DeterminizeTest do
     end
   end
 
+  @tag :slow
   test "on average the distribution matches the real number of lands" do
     rows = land_rows(1..10)
     real = Enum.sum(for {r, _, _} <- rows, do: r) / length(rows)

@@ -91,6 +91,7 @@ defmodule Doppelgang.CardSetTest do
     assert Enum.all?(pack, &match?(%Card{}, &1))
   end
 
+  @tag :slow
   test "environments: cubes and sets, with sources and ratings" do
     assert Environment.all() == [:pauper, :on_a_stick, :ornithopters, :vintage, :fdn]
     assert Environment.kind(:fdn) == :set

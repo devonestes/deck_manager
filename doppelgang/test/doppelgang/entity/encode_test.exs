@@ -59,6 +59,7 @@ defmodule Doppelgang.Entity.EncodeTest do
     end
   end
 
+  @tag :slow
   test "hand, battlefield, graveyard and stack objects appear in their zones", %{snaps: snaps} do
     seen =
       for %{view: view, decision: d, hint: h} <- snaps, reduce: MapSet.new() do

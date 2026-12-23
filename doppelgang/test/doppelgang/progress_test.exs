@@ -158,6 +158,7 @@ defmodule Doppelgang.ProgressTest do
       assert pods == []
     end
 
+    @tag :slow
     test "batches stop when the clock passes the deadline" do
       ctx = %{TrainEnv.new(:on_a_stick) | archetypes: nil}
       p = Pipeline.ready(ctx, Pipeline.load(ctx, %{}))
@@ -285,6 +286,7 @@ defmodule Doppelgang.ProgressTest do
       }
     end
 
+    @tag :slow
     test "the baseline and cycle 1 are evaluated and written to progress.md", %{dir: dir} do
       model = ArchetypeModel.load("fdn")
 
@@ -321,6 +323,7 @@ defmodule Doppelgang.ProgressTest do
     end
 
     @tag timeout: 600_000
+    @tag :slow
     test "per-deck nets are reported: against the shared champion, the field and per archetype",
          %{dir: dir} do
       model = ArchetypeModel.load("fdn")

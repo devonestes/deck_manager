@@ -78,6 +78,7 @@ defmodule Doppelgang.SeventeenLands.TypesTest do
     assert Types.assign(result.types, "WB", %{"Refute" => 3}) == nil
   end
 
+  @tag :slow
   test "as-picked rates come from the draft's picks by drafters of the type" do
     drafts = %{
       names: @names,

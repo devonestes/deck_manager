@@ -19,6 +19,7 @@ defmodule Doppelgang.Value.MLPTest do
     rows
   end
 
+  @tag :slow
   test "learns how features combine, where the logistic model can't" do
     train = rows(4000, 1)
     test = rows(1000, 2)

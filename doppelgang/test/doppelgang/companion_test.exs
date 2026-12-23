@@ -368,6 +368,7 @@ defmodule Doppelgang.CompanionTest do
       end
     end
 
+    @tag :slow
     test "every other agent plays with one too" do
       deck = Companion.attach(bears(), @lurrus)
 

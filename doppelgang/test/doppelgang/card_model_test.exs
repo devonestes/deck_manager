@@ -11,6 +11,7 @@ defmodule Doppelgang.CardModelTest do
     refute Enum.any?(CardModel.names(), &(&1 =~ "Bears"))
   end
 
+  @tag :slow
   test "fitted on games, a card that wins its decks games is worth more" do
     cards = Enum.map(["Grizzly Bears", "Serra Angel", "Forest", "Plains"], &Card.get/1)
     # Decks of indexes into `cards`: with Serra Angel (1) or with Grizzly Bears (0).
@@ -80,6 +81,7 @@ defmodule Doppelgang.CardModelTest do
       assert length(CardModel.pairs()) == 10
     end
 
+    @tag :slow
     test "a card that wins only in one colour pair is corrected up there", %{cards: cards} do
       # Card 0 (white) is in WU and WG decks, where card 2 (also white) is its rival: it
       # beats the rival in blue-white and loses to it in green-white.

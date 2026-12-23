@@ -14,6 +14,7 @@ defmodule Mix.Tasks.Doppelgang.GeneraliseTest do
 
   defp run(args), do: Mix.Tasks.Doppelgang.Generalise.run(args)
 
+  @tag :slow
   test "measures a cube from a few drafts, saves each draft, and skips saved ones", %{out: out} do
     args =
       ~w(--cube on_a_stick --drafts 2 --pairs 3 --games 2 --table-games 0 --net-games 4 --workers 2 --out) ++

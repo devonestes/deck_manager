@@ -89,6 +89,7 @@ defmodule Doppelgang.DeckLoopsTest do
     ]
 
   describe "the play stage's per-deck nets" do
+    @tag :slow
     test "an archetype with enough decks gets a net started from the shared champion", ctx do
       play = play_dir(ctx)
       clock = clock()
@@ -120,6 +121,7 @@ defmodule Doppelgang.DeckLoopsTest do
       assert id == a.id
     end
 
+    @tag :slow
     test "a challenger is promoted when the evidence rule is met, and it is recorded", ctx do
       play = play_dir(ctx)
       clock = clock()
@@ -161,6 +163,7 @@ defmodule Doppelgang.DeckLoopsTest do
       assert Value.evaluate(tuned, pack).log_loss > 0
     end
 
+    @tag :slow
     test "the field match is paired: the same agent on both sides is no difference", ctx do
       shared = [consider_model: Value.load()]
       bed = %{decks: Enum.take(ctx.decks, 2), field: ctx.field, opp: shared}
@@ -179,6 +182,7 @@ defmodule Doppelgang.DeckLoopsTest do
       assert r.pairs == 2
     end
 
+    @tag :slow
     test "a type with no decks is topped up from focused drafts and gets a net of its own", ctx do
       play = play_dir(ctx)
       champion = Path.join(play, "champion")
@@ -210,6 +214,7 @@ defmodule Doppelgang.DeckLoopsTest do
   end
 
   describe "the draft stage's per-deck drafters" do
+    @tag :slow
     test "an archetype's drafter params start as the shared drafter's and are tried on its pods",
          ctx do
       draft = Path.join(ctx.dir, "draft")
@@ -246,6 +251,7 @@ defmodule Doppelgang.DeckLoopsTest do
       assert %{deck_nets: %{dir: _}} = Drafter.load(champion)
     end
 
+    @tag :slow
     test "the next cycle carries on with new attempts instead of repeating the last one's", ctx do
       draft = Path.join(ctx.dir, "draft")
       Drafter.save(Drafter.heuristic(), Path.join(draft, "champion"))
@@ -367,6 +373,7 @@ defmodule Doppelgang.DeckLoopsTest do
       assert DeckNets.params_for(DeckNets.load(champion), hd(ctx.field).cards) == nil
     end
 
+    @tag :slow
     test "an archetype's builder params start as the shared builder's and are tried on its pools",
          ctx do
       build = Path.join(ctx.dir, "build")

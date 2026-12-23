@@ -87,6 +87,7 @@ defmodule Doppelgang.ArchetypeModelTest do
     assert Enum.at(mass, 0) > 0.5 != Enum.at(mass, 1) > 0.5
   end
 
+  @tag :slow
   test "a model saves, loads, and gives a card's fit and a pool's mixture" do
     {v, d, params} = trained()
     thetas = Report.thetas(params, v.matrix, d.ids)
@@ -157,6 +158,7 @@ defmodule Doppelgang.ArchetypeModelTest do
     assert Data.in_vocabulary?("Gorehorn Raider")
   end
 
+  @tag :slow
   test "plays when available is the rate a pooled card made the deck, among an archetype's drafters" do
     decks =
       for i <- 0..39 do

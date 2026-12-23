@@ -183,6 +183,7 @@ defmodule Doppelgang.HandModelTest do
   end
 
   describe "practice" do
+    @tag :slow
     test "records what was offered, done and won, and fits a model" do
       decks = [@two_colours, Enum.map(@two_colours, &if(&1 == "Opt", do: "Shock", else: &1))]
       agent = [consider: false]
@@ -210,6 +211,7 @@ defmodule Doppelgang.HandModelTest do
       assert Map.keys(colours) -- [:all, :some, :none] == []
     end
 
+    @tag :slow
     test "comparing an agent with itself finds no difference, a model some", %{model: model} do
       agent = [consider: false]
       decks = [@two_colours]

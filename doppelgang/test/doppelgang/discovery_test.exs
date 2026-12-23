@@ -5,6 +5,7 @@ defmodule Doppelgang.DiscoveryTest do
 
   @moduletag :tmp_dir
 
+  @tag :slow
   test "finds trophy and low decks of a cube by self-play", %{tmp_dir: dir} do
     d = Discovery.decks(:on_a_stick, pods: 2, rounds: 2, share: 0.25, workers: 2, agent: [])
 
@@ -27,6 +28,7 @@ defmodule Doppelgang.DiscoveryTest do
     assert Trophy.decks("on_a_stick", opts) == found
   end
 
+  @tag :slow
   test "a bare cached trophy file is not used without human data", %{tmp_dir: dir} do
     stale = %{trophy: %{train: [], eval: []}, low: %{train: [], eval: []}}
     File.write!(Path.join(dir, "on_a_stick_trophy.etf"), :erlang.term_to_binary(stale))

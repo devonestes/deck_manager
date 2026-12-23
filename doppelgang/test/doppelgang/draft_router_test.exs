@@ -136,6 +136,7 @@ defmodule Doppelgang.DraftRouterTest do
     File.rm_rf!(dir)
   end
 
+  @tag :slow
   test "rows, training, evaluation and fine-tuning run on small data" do
     t = table()
 

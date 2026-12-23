@@ -114,6 +114,7 @@ defmodule Doppelgang.IdentifyLoopTest do
              ~w(B G R U W)
   end
 
+  @tag :slow
   test "a refit on the same decks keeps every archetype's identity and name", %{
     ctx: ctx,
     decks: decks,
@@ -184,6 +185,7 @@ defmodule Doppelgang.IdentifyLoopTest do
     assert :lean in Enum.map(BuildLoop.knobs(b), &elem(&1, 0))
   end
 
+  @tag :slow
   test "a pod's drafters and builders lean by the set only when they are set to", %{
     ctx: ctx,
     model: m

@@ -48,6 +48,7 @@ defmodule Doppelgang.Agents.ExchangeTest do
 
   # Three whole games of search take about a minute on two schedulers.
   @tag timeout: 180_000
+  @tag :slow
   test "plays whole games against the rule-based agent, always choosing a legal option" do
     for seed <- 1..3 do
       result =
@@ -69,6 +70,7 @@ defmodule Doppelgang.Agents.ExchangeTest do
 
   # Every order of activating four of twenty abilities, with an opponent who can answer each, took
   # minutes for one decision.
+  @tag :slow
   test "with many abilities to activate it still decides soon" do
     alias Doppelgang.{MadeUp, Scenario}
     {s, first, second} = Scenario.start([@deck, @deck])
@@ -94,6 +96,7 @@ defmodule Doppelgang.Agents.ExchangeTest do
     assert now - before < 2_000_000_000
   end
 
+  @tag :slow
   test "can measure lines by playing them out instead of judging them" do
     view = views([2]) |> Enum.at(3)
     agent = Exchange.init(0, deck: @deck, opponent_deck: @deck, seed: 1, playouts: 4)
@@ -139,6 +142,7 @@ defmodule Doppelgang.Agents.ExchangeTest do
       assert values[[bears]] > values[[]]
     end
 
+    @tag :slow
     test "declares the attack it chose one creature at a time, in whole games" do
       decks = [Doppelgang.Decks.starter("WG"), Doppelgang.Decks.starter("BR")]
 

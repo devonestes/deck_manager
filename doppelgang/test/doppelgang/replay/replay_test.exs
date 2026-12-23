@@ -67,6 +67,7 @@ defmodule Doppelgang.ReplayTest do
     assert mana == 1.0
   end
 
+  @tag :slow
   test "a model fitted to rows predicts the share it was fitted to" do
     rows =
       for i <- 1..400 do

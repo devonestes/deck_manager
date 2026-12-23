@@ -176,6 +176,7 @@ defmodule Doppelgang.Agents.RulesCreaturesTest do
     end
   end
 
+  @tag :slow
   test "beats a random player with every deck but UB, which can't deal damage" do
     for name <- Decks.names(), name != "UB" do
       deck = Decks.starter(name)

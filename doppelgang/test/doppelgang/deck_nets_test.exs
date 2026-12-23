@@ -148,6 +148,7 @@ defmodule Doppelgang.DeckNetsTest do
   end
 
   describe "identity" do
+    @tag :slow
     test "a split archetype starts from its parent's net, a vanished one keeps its folder", ctx do
       cores = Identity.core_cards(ctx.model, ctx.names)
       big = Enum.find(cores, &(&1.index == 1))

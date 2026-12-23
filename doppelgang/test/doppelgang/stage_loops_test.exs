@@ -252,6 +252,7 @@ defmodule Doppelgang.StageLoopsTest do
 
   describe "build variety" do
     for env <- [:pauper, :on_a_stick, :fdn] do
+      @tag :slow
       test "structural options build legal decks in #{env}" do
         ctx = TrainEnv.new(unquote(env))
         drafts = Pod.draft(ctx, 21, Map.new(0..7, &{&1, Drafter.heuristic()}))
@@ -271,6 +272,7 @@ defmodule Doppelgang.StageLoopsTest do
       end
     end
 
+    @tag :slow
     test "a variant that builds the champion's decks is found by same_share, and a bold one is not" do
       ctx = TrainEnv.new(:on_a_stick)
       champ = Doppelgang.BuildLoop.initial(ctx, %{})

@@ -130,6 +130,7 @@ defmodule Doppelgang.PlayModelTest do
       assert Rules.init(0, play_model: model).block_at == 12
     end
 
+    @tag :slow
     test "the shipped model loads, with a value network for some archetypes" do
       model = PlayModel.load("fdn")
       assert model.set == "fdn"

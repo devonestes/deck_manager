@@ -257,6 +257,7 @@ defmodule Doppelgang.Agents.RulesTest do
       %{result: result}
     end
 
+    @tag :slow
     test "wins nearly every game", %{result: result} do
       assert result.wins >= 95
     end

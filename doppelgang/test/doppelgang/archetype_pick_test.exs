@@ -133,6 +133,7 @@ defmodule Doppelgang.ArchetypePickTest do
     end
   end
 
+  @tag :slow
   test "a draft where a seat picks with the archetype system", %{arch: arch} do
     cube = Cube.pool(:pauper)
     all = Cube.cards()

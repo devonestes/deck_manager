@@ -58,6 +58,7 @@ defmodule Doppelgang.GameGuardTest do
     end
   end
 
+  @tag :slow
   test "memory stays flat over many sequential games" do
     run = fn from, to ->
       for seed <- from..to, do: {:ok, _} = GameGuard.run(fn -> game(Random, seed) end)
@@ -97,6 +98,7 @@ defmodule Doppelgang.GameGuardTest do
           context: %{seed: 7, deck_a: ["Forest"], deck_b: ["Forest"], agents: []}
         )
 
+    @tag :slow
     test "kills a game that grows refc binaries and logs it", %{dir: dir} do
       assert :memory =
                run_stub(fn ->

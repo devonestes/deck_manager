@@ -45,6 +45,7 @@ defmodule Doppelgang.BuildModelTest do
     assert Enum.all?(deck.spells, fn c -> Enum.all?(Card.colours(c), &(&1 in deck.colours)) end)
   end
 
+  @tag :slow
   test "the archetype changes the deck" do
     m = model()
     p = pool(m)

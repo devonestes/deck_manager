@@ -318,6 +318,7 @@ defmodule Doppelgang.OrnithoptersW2Test do
   end
 
   describe "games with these cards" do
+    @tag :slow
     test "the rules agents play decks of them without crashing" do
       names = ["Override", "Repulsive Mutation", "Lofty Denial", "Echoing Truth", "Grim Bauble"]
       lands = List.duplicate("Island", 10) ++ List.duplicate("Forest", 4)

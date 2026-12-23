@@ -193,6 +193,7 @@ defmodule Doppelgang.DraftTest do
   end
 
   describe "Deckbuilder" do
+    @tag :slow
     test "every drafted pool makes a 40-card deck the engine plays", %{
       cards: cards,
       values: values

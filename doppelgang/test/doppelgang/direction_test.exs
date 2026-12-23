@@ -151,6 +151,7 @@ defmodule Doppelgang.DirectionTest do
       assert length(logs) == model.k
     end
 
+    @tag :slow
     test "the table model reads the draft and weighs the archetypes", %{model: model} do
       pack = mono(model, 2, 8)
       history = [{pack, nil}]
