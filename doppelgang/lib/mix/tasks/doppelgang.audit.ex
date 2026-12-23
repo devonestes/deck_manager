@@ -1,7 +1,7 @@
 defmodule Mix.Tasks.Doppelgang.Audit do
-  @shortdoc "Looks for engine faults in a cube's cards by random play"
+  @shortdoc "Looks for engine faults in a cube's or a set's cards by random play"
   @moduledoc """
-  Plays games of random choices with a cube's cards, checks after every action what must
+  Plays games of random choices with a cube's or a set's cards, checks after every action what must
   always hold (`Doppelgang.Audit`), and notes which parts of the cards have done something
   (`Doppelgang.Audit.Coverage`). Decks lean towards the cards with parts not yet used.
 
@@ -15,7 +15,7 @@ defmodule Mix.Tasks.Doppelgang.Audit do
   use Mix.Task
 
   alias Doppelgang.Audit.{Coverage, Play}
-  alias Doppelgang.{Card, Cube, GameGuard}
+  alias Doppelgang.{Card, Environment, GameGuard}
 
   @impl true
   def run(args) do
@@ -33,12 +33,14 @@ defmodule Mix.Tasks.Doppelgang.Audit do
     Mix.Task.run("app.config")
     {:ok, _} = Application.ensure_all_started(:doppelgang)
     Doppelgang.MemoryWatchdog.ensure_started()
-    {:ok, cube} = Cube.parse(name)
+    env = Environment.parse!(name)
     out = Keyword.get(opts, :out, "audit")
     File.mkdir_p!(out)
     Coverage.trace_patterns()
 
-    names = cube |> Cube.names() |> Enum.uniq()
+    # Every card of a cube, or of a set's boosters.
+    names = env |> Environment.source() |> Environment.cards() |> Enum.map(& &1.name)
+    names = Enum.uniq(names)
     parts = names |> Enum.flat_map(&faces/1) |> Enum.flat_map(&Coverage.parts/1) |> Enum.uniq()
     {used, did} = load(out)
     used = MapSet.intersection(used, MapSet.new(parts))

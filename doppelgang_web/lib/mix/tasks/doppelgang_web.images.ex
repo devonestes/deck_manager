@@ -156,9 +156,8 @@ defmodule Mix.Tasks.DoppelgangWeb.Images do
   end
 
   defp other_faces(card) do
-    for name <- [card.back, card.modal_face, card.spell_face],
-        is_binary(name),
-        do: Doppelgang.Card.get(name)
+    others = [card.back, card.modal_face, card.spell_face && elem(card.spell_face, 1)]
+    for name <- others, name != nil, do: Doppelgang.Card.get_any(name)
   end
 
   defp strings(term) when is_binary(term), do: [term]
