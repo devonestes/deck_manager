@@ -145,7 +145,7 @@ defmodule Doppelgang.ArchetypeModel do
 
   defp encoder_vector(model, row, vector) do
     e = Nx.dot(vector, model.params.we)
-    if row, do: Nx.add(e, model.params.re[row]), else: e
+    if row, do: Nx.add(e, row(model.params.re, row)), else: e
   end
 
   @doc """
@@ -191,7 +191,7 @@ defmodule Doppelgang.ArchetypeModel do
 
     cond do
       row != nil ->
-        {row, model.features[row]}
+        {row, row(model.features, row)}
 
       Data.in_vocabulary?(name) ->
         map = Mechanics.features(Card.get(name))
@@ -205,7 +205,7 @@ defmodule Doppelgang.ArchetypeModel do
   defp card_dist(model, row, vector, lse \\ nil) do
     p = model.params
     c = Nx.dot(vector, p.fw)
-    c = if row, do: Nx.add(c, p.rd[row]), else: c
+    c = if row, do: Nx.add(c, row(p.rd, row)), else: c
     logits = p.a |> Nx.dot(c) |> Nx.add(bias(p, row))
     Nx.exp(Nx.subtract(logits, lse || normaliser(model)))
   end
@@ -219,7 +219,11 @@ defmodule Doppelgang.ArchetypeModel do
   end
 
   defp bias(p, nil), do: Nx.tensor(Nx.to_number(Nx.mean(p.bias)))
-  defp bias(p, row), do: p.bias[row]
+  defp bias(p, row), do: row(p.bias, row)
+
+  # The row as a tensor index: `tensor[row]` is compiled anew for every row, which took the first
+  # draft of a cube ten seconds.
+  defp row(tensor, i), do: Nx.take(tensor, Nx.tensor(i, type: :s32))
 
   defp full_logits(model) do
     p = model.params
