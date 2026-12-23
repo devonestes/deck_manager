@@ -243,7 +243,12 @@ defmodule Doppelgang.Damage do
 
   # 113.7, 609.7: the source of an ability's damage is the object it came from: the
   # permanent as it is now (its lifelink, deathtouch and colours), or as it last existed
-  # on the battlefield if it has left.
+  # on the battlefield if it has left. (Or another object that the ability says deals it.)
+  defp dealer(s, %{ability: %{dealer: id} = from} = ability) when id != nil do
+    source = %{from | source: id} |> Map.delete(:dealer)
+    dealer(s, %{ability | ability: source})
+  end
+
   defp dealer(s, %{ability: %{source: id}} = ability) do
     case State.permanent(s, id) do
       %{} = o ->
