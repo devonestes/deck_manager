@@ -56,6 +56,34 @@ defmodule Doppelgang.DeckImproveTest do
       assert length(deck) == 40 and Enum.count(deck, &(&1 == "Ornithopter")) == 10
     end
 
+    # A black-red search ended in "not a number": the values it began with were sure of every game.
+    test "learns the same whatever the values it starts from say of all cards together" do
+      :rand.seed(:exsss, {7, 1, 1})
+      names = for i <- 1..30, do: "card #{i}"
+      worth = Map.new(names, &{&1, 0.3 * :rand.normal()})
+
+      games =
+        for i <- 1..400 do
+          spells = Enum.take_random(names, 12)
+          chance = 1 / (1 + :math.exp(-Enum.sum(Enum.map(spells, &worth[&1]))))
+          points = if :rand.uniform() < chance, do: 1.0, else: 0.0
+
+          %{
+            idea: Enum.at(~w(a b), rem(i, 2)),
+            spells: spells,
+            opponent: rem(i, 5),
+            points: points
+          }
+        end
+
+      [level, high, low] =
+        for base <- [0.0, 2.0, -2.0],
+            do: DeckSearch.fit(games, names, Map.new(names, &{&1, base}), 5)
+
+      assert level.after < level.before
+      for fit <- [high, low], do: assert_in_delta(fit.after, level.after, 0.01)
+    end
+
     @tag :slow
     test "the cards that win the games come out on top, whatever the type thought of them" do
       {spells, _} = DeckSearch.cards(:ornithopters, [:R])

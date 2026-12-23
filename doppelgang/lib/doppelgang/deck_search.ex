@@ -314,10 +314,12 @@ defmodule Doppelgang.DeckSearch do
     %{beliefs: beliefs, before: before, after: after_, pull: pull}
   end
 
-  # Newton's method on the penalised logistic loss of the games `mask` leaves in.
+  # Newton's method on the penalised logistic loss of the games `mask` leaves in. Where nearly all
+  # games are foreseen to go one way a whole step goes much too far, so of several lengths the one
+  # with the least loss is taken (none at all, if every other is worse or no number).
   defp solve(x, y, offset, penalty, mask) do
     zero = Nx.broadcast(Nx.tensor(0.0, type: :f64), {Nx.axis_size(x, 1)})
-    Enum.reduce(1..5, zero, fn _, b -> newton(x, y, offset, penalty, mask, b) end)
+    Enum.reduce(1..12, zero, fn _, b -> newton(x, y, offset, penalty, mask, b) end)
   end
 
   import Nx.Defn
@@ -327,7 +329,23 @@ defmodule Doppelgang.DeckSearch do
     slope = Nx.dot(Nx.transpose(x), mask * (y - p)) - penalty * b
     chol = Nx.LinAlg.cholesky(hessian(x, p, penalty, mask))
     half = Nx.LinAlg.triangular_solve(chol, slope, lower: true)
-    b + Nx.LinAlg.triangular_solve(Nx.transpose(chol), half, lower: false)
+    step = Nx.LinAlg.triangular_solve(Nx.transpose(chol), half, lower: false)
+
+    # Ever shorter, and none: a column each.
+    lengths =
+      Nx.tensor([1.0, 0.5, 0.25, 0.1, 0.03, 0.01, 1.0e-3, 1.0e-4, 1.0e-5, 0.0], type: :f64)
+
+    usable = Nx.select(Nx.is_nan(step) or Nx.is_infinity(step), 0.0, step)
+    tries = Nx.new_axis(b, 1) + Nx.new_axis(usable, 1) * lengths
+    margin = Nx.new_axis(offset, 1) + Nx.dot(x, tries)
+    # log(1 + e^m) - y m, without overflow.
+    miss = Nx.max(margin, 0.0) + Nx.log1p(Nx.exp(-Nx.abs(margin))) - Nx.new_axis(y, 1) * margin
+
+    loss =
+      Nx.sum(Nx.new_axis(mask, 1) * miss, axes: [0]) +
+        0.5 * Nx.sum(Nx.new_axis(penalty, 1) * tries * tries, axes: [0])
+
+    Nx.take(tries, Nx.argmin(loss), axis: 1)
   end
 
   defn misses(x, y, offset, b, mask) do
