@@ -61,7 +61,9 @@ defmodule Doppelgang.SetImport do
   """
   def booster_file(%{set: set, sets: sets}, type) do
     booster = booster!(set, set["code"], type)
-    names = Map.new(for s <- sets, c <- s["cards"], do: {c["uuid"], c["name"]})
+    names = Map.new(for s <- sets, c <- s["cards"], do: {c["uuid"], card_name(c)})
+
+    identities = Map.new(for s <- sets, c <- s["cards"], do: {card_name(c), identity(c)})
 
     variants =
       for v <- booster["boosters"] do
@@ -80,6 +82,11 @@ defmodule Doppelgang.SetImport do
           |> Enum.map(fn {name, weights} -> {name, Enum.sum(weights)} end)
           |> Enum.sort()
 
+        entries =
+          if data["balanceColors"],
+            do: for({name, w} <- entries, do: {name, "#{w}|#{identities[name]}"}),
+            else: entries
+
         foil = if data["foil"], do: "foil", else: "plain"
         balance = if data["balanceColors"], do: "true", else: "false"
 
@@ -88,6 +95,17 @@ defmodule Doppelgang.SetImport do
 
     Enum.join(["booster|#{type}" | variants] ++ List.flatten(sheets), "\n") <> "\n"
   end
+
+  # A card's colours for a sheet that balances them: its colour identity, but none for a land.
+  defp identity(card) do
+    if "Land" in card["types"], do: "", else: Enum.join(card["colorIdentity"] || [])
+  end
+
+  # A double-faced card is known by its front face, as in `priv/cards.txt`.
+  defp card_name(%{"layout" => layout} = card) when layout in ["transform", "modal_dfc"],
+    do: card["name"] |> String.split(" // ") |> hd()
+
+  defp card_name(card), do: card["name"]
 
   defp name!(names, uuid, sheet) do
     Map.get(names, uuid) ||
@@ -108,9 +126,9 @@ defmodule Doppelgang.SetImport do
       end
 
     wanted
-    |> Enum.reject(&known?.(&1["name"]))
-    |> Enum.uniq_by(& &1["name"])
-    |> Enum.sort_by(& &1["name"])
+    |> Enum.reject(&known?.(card_name(&1)))
+    |> Enum.uniq_by(&card_name/1)
+    |> Enum.sort_by(&card_name/1)
     |> Enum.map_join("\n", fn card -> block(card, by_uuid) <> "\n" end)
   end
 

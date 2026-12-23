@@ -390,6 +390,9 @@ defmodule Doppelgang.Characteristics do
   defp printed_name(%Object{card: %{name: name}}), do: name
 
   @doc "Its card types (205.2a), as effects in layer 4 change them."
+  def types(%{conditioning: true} = game, %Object{} = o),
+    do: elem(layer4(type_changes(game), o), 0)
+
   def types(game, %Object{card: card} = o), do: apply_types(effects_on(game, o), card.types)
 
   defp apply_types(effects, types) do
@@ -408,6 +411,9 @@ defmodule Doppelgang.Characteristics do
   def creature?(game, o), do: type_creature?(game, o)
 
   @doc "Its subtypes (205.3), as effects in layer 4 change them."
+  def subtypes(%{conditioning: true} = game, %Object{} = o),
+    do: elem(layer4(type_changes(game), o), 1)
+
   def subtypes(game, %Object{card: card} = o),
     do: apply_subtypes(effects_on(game, o), card.subtypes)
 
@@ -825,7 +831,7 @@ defmodule Doppelgang.Characteristics do
 
     case card.static do
       %{} = static when a.attached_to == o.id ->
-        if Condition.holds?(game, Map.get(static, :condition), a.controller, o) and
+        if condition_holds?(game, Map.get(static, :condition), a.controller, o) and
              not static_lost?(game, a, static),
            do: [applied(static, game, a, o) | others],
            else: others
@@ -841,7 +847,7 @@ defmodule Doppelgang.Characteristics do
     others = own_statics(rest, game, a, o, others)
 
     if affects?(game, a, static.affects, o) and
-         Condition.holds?(
+         condition_holds?(
            game,
            static.condition,
            a.controller,
@@ -850,6 +856,33 @@ defmodule Doppelgang.Characteristics do
        do: [static |> applied(game, a, o) |> new_land_types(o) |> abilities_of(game, a) | others],
        else: others
   end
+
+  # "As long as you control an artifact, ~ has menace" asks what the permanents are, which asks
+  # what static abilities apply to them: to tell whether one does, types are those of layer 4
+  # (613.1d, before what it gives), and the other abilities that ask about permanents are left
+  # out, or they would ask each other forever.
+  defp condition_holds?(_game, nil, _player, _object), do: true
+
+  defp condition_holds?(%{conditioning: true} = game, condition, player, object),
+    do: not asks_permanents?(condition) and Condition.holds?(game, condition, player, object)
+
+  defp condition_holds?(game, condition, player, object) do
+    game = if asks_permanents?(condition), do: Map.put(game, :conditioning, true), else: game
+    Condition.holds?(game, condition, player, object)
+  end
+
+  # Whether a condition names permanents by a requirement (`{:control, {:permanent, filters}}`).
+  defp asks_permanents?({kind, filters})
+       when kind in [:permanent, :creature] and is_list(filters),
+       do: true
+
+  defp asks_permanents?(condition) when is_tuple(condition),
+    do: condition |> Tuple.to_list() |> Enum.any?(&asks_permanents?/1)
+
+  defp asks_permanents?(conditions) when is_list(conditions),
+    do: Enum.any?(conditions, &asks_permanents?/1)
+
+  defp asks_permanents?(_condition), do: false
 
   defp applied(static, game, a, o) do
     static
@@ -965,6 +998,9 @@ defmodule Doppelgang.Characteristics do
   # The permanents something changes the types of, asked about every permanent for every mana
   # ability that counts creatures: finding it anew each time took seconds for a decision on a
   # board of 150. The last answer is kept in the process, as in `Mana`.
+  defp type_changes(%{conditioning: true} = game),
+    do: game |> Map.delete(:conditioning) |> type_changes()
+
   defp type_changes(%{effects: [], layered: false}), do: %{}
 
   defp type_changes(%{types_changed: false, effects: effects} = game) do
@@ -1030,13 +1066,24 @@ defmodule Doppelgang.Characteristics do
       for {a, static} <- statics,
           changes_types_of?(a, static.affects, o),
           Map.get(static, :condition) != :creature,
-          Condition.holds?(game, Map.get(static, :condition), a.controller, o),
+          changes_now?(game, Map.get(static, :condition), a.controller, o),
           do: Map.put(static, :timestamp, since(a))
 
     case statics do
       [] -> resolved
       _ -> Enum.sort_by(statics ++ resolved, &Map.get(&1, :timestamp, 0))
     end
+  end
+
+  # What changes types while a condition about permanents holds ("as long as you control an
+  # artifact, ~ is a creature") goes by the types they have by themselves.
+  defp changes_now?(game, condition, player, object) do
+    game =
+      if asks_permanents?(condition),
+        do: Map.merge(game, %{effects: [], statics: [], layered: false}),
+        else: game
+
+    Condition.holds?(game, condition, player, object)
   end
 
   defp changes_types?(nil), do: false

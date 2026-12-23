@@ -1,0 +1,583 @@
+booster|draft
+variant|2|dfcCommonUncommon=1,land=1,rareMythicWithShowcase=1,sfcCommonWithShowcase=9,sfcUncommonWithShowcase=3
+variant|1|dfcCommonUncommon=1,foilWithShowcase=1,land=1,rareMythicWithShowcase=1,sfcCommonWithShowcase=8,sfcUncommonWithShowcase=3
+sheet|dfcCommonUncommon|plain|false
+card|Azusa's Many Journeys|7
+card|Befriending the Moths|10
+card|Behold the Unspeakable|7
+card|Boseiju Reaches Skyward|7
+card|Era of Enlightenment|10
+card|Kumano Faces Kakkazan|7
+card|Life of Toshiro Umezawa|7
+card|Michiko's Reign of Truth|7
+card|Okiba Reckoner Raid|10
+card|Tales of Master Seshiro|10
+card|The Fall of Lord Konda|7
+card|The Long Reach of Night|7
+card|The Modern Age|10
+card|The Shattered States Era|10
+sheet|foilWithShowcase|foil|false
+card|Acquisition Octopus|93160
+card|Akki Ember-Keeper|143616
+card|Akki Ronin|143616
+card|Akki War Paint|143616
+card|Ambitious Assault|143616
+card|Ancestral Katana|143616
+card|Anchor to Reality|93160
+card|Ao, the Dawn Sky|36168
+card|Armguard Familiar|143616
+card|Asari Captain|93160
+card|Assassin's Ink|93160
+card|Atsushi, the Blazing Sky|36168
+card|Automated Artificer|143616
+card|Awakened Awareness|93160
+card|Azusa's Many Journeys|93160
+card|Bamboo Grove Archer|143616
+card|Banishing Slash|93160
+card|Bearer of Memory|143616
+card|Befriending the Moths|143616
+card|Behold the Unspeakable|93160
+card|Biting-Palm Ninja|72336
+card|Blade of the Oni|36168
+card|Blade-Blizzard Kitsune|93160
+card|Bloodfell Caves|143616
+card|Blossom Prancer|93160
+card|Blossoming Sands|143616
+card|Boon of Boseiju|93160
+card|Born to Drive|93160
+card|Boseiju Reaches Skyward|93160
+card|Boseiju, Who Endures|72336
+card|Brilliant Restoration|72336
+card|Bronze Cudgels|93160
+card|Bronzeplate Boar|93160
+card|Brute Suit|143616
+card|Careful Cultivation|143616
+card|Chainflail Centipede|143616
+card|Circuit Mender|93160
+card|Clawing Torment|143616
+card|Cloudsteel Kirin|72336
+card|Coiling Stalker|143616
+card|Colossal Skyturtle|93160
+card|Commune with Spirits|143616
+card|Containment Construct|93160
+card|Covert Technician|93160
+card|Crackling Emergence|143616
+card|Debt to the Kami|143616
+card|Discover the Impossible|93160
+card|Dismal Backwater|143616
+card|Disruption Protocol|143616
+card|Dockside Chef|93160
+card|Dokuchi Shadow-Walker|143616
+card|Dokuchi Silencer|93160
+card|Dragonfly Suit|143616
+card|Dragonspark Reactor|93160
+card|Dramatist's Puppet|143616
+card|Eater of Virtue|72336
+card|Ecologist's Terrarium|143616
+card|Eiganjo Exemplar|143616
+card|Eiganjo Uprising|72336
+card|Eiganjo, Seat of the Empire|72336
+card|Enormous Energy Blade|93160
+card|Enthusiastic Mechanaut|93160
+card|Era of Enlightenment|143616
+card|Essence Capture|93160
+card|Experimental Synthesizer|143616
+card|Explosive Entry|143616
+card|Explosive Singularity|36168
+card|Fable of the Mirror-Breaker|72336
+card|Fade into Antiquity|143616
+card|Fang of Shigeki|143616
+card|Farewell|72336
+card|Favor of Jukai|143616
+card|Flame Discharge|93160
+card|Forest|574464
+card|Futurist Operative|93160
+card|Futurist Sentinel|143616
+card|Generous Visitor|93160
+card|Geothermal Kami|143616
+card|Gift of Wrath|143616
+card|Gloomshrieker|93160
+card|Go-Shintai of Ancient Wars|93160
+card|Go-Shintai of Boundless Vigor|93160
+card|Go-Shintai of Hidden Cruelty|93160
+card|Go-Shintai of Lost Wisdom|93160
+card|Go-Shintai of Shared Purpose|93160
+card|Golden-Tail Disciple|143616
+card|Goro-Goro, Disciple of Ryusei|72336
+card|Grafted Growth|143616
+card|Gravelighter|93160
+card|Greasefang, Okiba Boss|72336
+card|Greater Tanuki|143616
+card|Guardians of Oboro|143616
+card|Harmonious Emergence|143616
+card|Heiko Yamazaki, the General|93160
+card|Heir of the Ancient Fang|143616
+card|Hidetsugu Consumes All|36168
+card|Hidetsugu, Devouring Chaos|72336
+card|High-Speed Hoverbike|93160
+card|Hinata, Dawn-Crowned|72336
+card|Historian's Wisdom|93160
+card|Hotshot Mechanic|93160
+card|Imperial Oath|143616
+card|Imperial Recovery Unit|93160
+card|Imperial Subduer|143616
+card|Inkrise Infiltrator|143616
+card|Intercessor's Arrest|143616
+card|Inventive Iteration|72336
+card|Invigorating Hot Spring|93160
+card|Invoke Calamity|72336
+card|Invoke Despair|72336
+card|Invoke Justice|72336
+card|Invoke the Ancients|72336
+card|Invoke the Winds|72336
+card|Iron Apprentice|143616
+card|Ironhoof Boar|143616
+card|Island|574464
+card|Isshin, Two Heavens as One|72336
+card|Jin-Gitaxias, Progress Tyrant|36168
+card|Jugan Defends the Temple|36168
+card|Jukai Naturalist|93160
+card|Jukai Preserver|143616
+card|Jukai Trainee|143616
+card|Jungle Hollow|143616
+card|Junji, the Midnight Sky|36168
+card|Kairi, the Swirling Sky|36168
+card|Kaito Shizuki|36168
+card|Kaito's Pursuit|143616
+card|Kami of Industry|143616
+card|Kami of Restless Shadows|143616
+card|Kami of Terrible Secrets|143616
+card|Kami of Transience|72336
+card|Kami's Flare|143616
+card|Kappa Tech-Wrecker|93160
+card|Kindled Fury|143616
+card|Kitsune Ace|143616
+card|Kodama of the West Tree|36168
+card|Kotose, the Silent Spider|72336
+card|Kumano Faces Kakkazan|93160
+card|Kura, the Boundless Sky|36168
+card|Kyodai, Soul of Kamigawa|72336
+card|Leech Gauntlet|93160
+card|Lethal Exploit|143616
+card|Life of Toshiro Umezawa|93160
+card|Light the Way|143616
+card|Light-Paws, Emperor's Voice|72336
+card|Lion Sash|72336
+card|Lizard Blades|72336
+card|Lucky Offering|143616
+card|Malicious Malfunction|93160
+card|March of Burgeoning Life|72336
+card|March of Otherworldly Light|72336
+card|March of Reckless Joy|72336
+card|March of Swirling Mist|72336
+card|March of Wretched Sorrow|72336
+card|Master's Rebuke|143616
+card|Mech Hangar|93160
+card|Mechtitan Core|72336
+card|Michiko's Reign of Truth|93160
+card|Mindlink Mech|72336
+card|Mirror Box|72336
+card|Mirrorshell Crab|143616
+card|Mnemonic Sphere|143616
+card|Mobilizer Mech|93160
+card|Moon-Circuit Hacker|143616
+card|Moonfolk Puzzlemaker|143616
+card|Moonsnare Prototype|143616
+card|Moonsnare Specialist|143616
+card|Mothrider Patrol|143616
+card|Mountain|574464
+card|Mukotai Ambusher|143616
+card|Mukotai Soulripper|72336
+card|Naomi, Pillar of Order|93160
+card|Nashi, Moon Sage's Scion|36168
+card|Network Disruptor|143616
+card|Network Terminal|143616
+card|Nezumi Bladeblesser|143616
+card|Nezumi Prowler|93160
+card|Ninja's Kunai|143616
+card|Norika Yamazaki, the Poet|93160
+card|Ogre-Head Helm|72336
+card|Okiba Reckoner Raid|143616
+card|Okiba Salvage|93160
+card|Oni-Cult Anvil|93160
+card|Orochi Merge-Keeper|93160
+card|Otawara, Soaring City|72336
+card|Papercraft Decoy|143616
+card|Patchwork Automaton|93160
+card|Peerless Samurai|143616
+card|Plains|574464
+card|Planar Incision|143616
+card|Prodigy's Prototype|93160
+card|Prosperous Thief|93160
+card|Rabbit Battery|93160
+card|Raiyuu, Storm's Edge|72336
+card|Reality Heist|93160
+card|Reckoner Bankbuster|72336
+card|Reckoner Shakedown|143616
+card|Reckoner's Bargain|143616
+card|Regent's Authority|143616
+card|Reinforced Ronin|93160
+card|Reito Sentinel|93160
+card|Repel the Vile|143616
+card|Replication Specialist|93160
+card|Return to Action|143616
+card|Risona, Asari Commander|72336
+card|Roadside Reliquary|93160
+card|Roaring Earth|93160
+card|Rugged Highlands|143616
+card|Runaway Trash-Bot|93160
+card|Saiba Trespassers|143616
+card|Satoru Umezawa|72336
+card|Satsuki, the Living Lore|72336
+card|Scoured Barrens|143616
+card|Scrap Welder|72336
+card|Scrapyard Steelbreaker|143616
+card|Searchlight Companion|143616
+card|Season of Renewal|143616
+card|Secluded Courtyard|93160
+card|Seismic Wave|93160
+card|Selfless Samurai|93160
+card|Seven-Tail Mentor|143616
+card|Shigeki, Jukai Visionary|72336
+card|Short Circuit|143616
+card|Shrine Steward|143616
+card|Silver-Fur Master|93160
+card|Simian Sling|143616
+card|Sky-Blessed Samurai|93160
+card|Skyswimmer Koi|143616
+card|Sokenzan Smelter|93160
+card|Sokenzan, Crucible of Defiance|72336
+card|Soul Transfer|72336
+card|Spell Pierce|143616
+card|Spinning Wheel Kick|93160
+card|Spirit-Sister's Call|36168
+card|Spirited Companion|143616
+card|Spring-Leaf Avenger|72336
+card|Storyweave|93160
+card|Suit Up|143616
+card|Sunblade Samurai|143616
+card|Surgehacker Mech|72336
+card|Swamp|574464
+card|Swiftwater Cliffs|143616
+card|Takenuma, Abandoned Mire|72336
+card|Tales of Master Seshiro|143616
+card|Tameshi, Reality Architect|72336
+card|Tamiyo's Compleation|143616
+card|Tamiyo's Safekeeping|143616
+card|Tamiyo, Compleated Sage|36168
+card|Tatsunari, Toad Rider|72336
+card|Teachings of the Kirin|72336
+card|Tempered in Solitude|93160
+card|Tezzeret, Betrayer of Flesh|36168
+card|The Dragon-Kami Reborn|72336
+card|The Fall of Lord Konda|93160
+card|The Kami War|36168
+card|The Long Reach of Night|93160
+card|The Modern Age|143616
+card|The Reality Chip|72336
+card|The Restoration of Eiganjo|72336
+card|The Shattered States Era|143616
+card|The Wandering Emperor|36168
+card|Thirst for Knowledge|93160
+card|Thornwood Falls|143616
+card|Thousand-Faced Shadow|72336
+card|Thundering Raiju|72336
+card|Thundersteel Colossus|143616
+card|Touch the Spirit Realm|93160
+card|Towashi Guide-Bot|93160
+card|Towashi Songshaper|143616
+card|Tranquil Cove|143616
+card|Tribute to Horobi|72336
+card|Twinshot Sniper|93160
+card|Twisted Embrace|143616
+card|Uncharted Haven|143616
+card|Undercity Scrounger|143616
+card|Unforgiving One|93160
+card|Unstoppable Ogre|143616
+card|Upriser Renegade|93160
+card|Virus Beetle|143616
+card|Voltage Surge|143616
+card|Walking Skyscraper|93160
+card|Wanderer's Intervention|143616
+card|Weaver of Harmony|72336
+card|Webspinner Cuff|93160
+card|When We Were Young|93160
+card|Wind-Scarred Crag|143616
+card|You Are Already Dead|143616
+sheet|land|plain|false
+card|Bloodfell Caves|3
+card|Blossoming Sands|3
+card|Dismal Backwater|3
+card|Forest|6
+card|Island|6
+card|Jungle Hollow|3
+card|Mountain|6
+card|Plains|6
+card|Rugged Highlands|3
+card|Scoured Barrens|3
+card|Swamp|6
+card|Swiftwater Cliffs|3
+card|Thornwood Falls|3
+card|Tranquil Cove|3
+card|Wind-Scarred Crag|3
+sheet|rareMythicWithShowcase|plain|false
+card|Ao, the Dawn Sky|8
+card|Atsushi, the Blazing Sky|8
+card|Biting-Palm Ninja|16
+card|Blade of the Oni|8
+card|Boseiju, Who Endures|16
+card|Brilliant Restoration|16
+card|Cloudsteel Kirin|16
+card|Eater of Virtue|16
+card|Eiganjo Uprising|16
+card|Eiganjo, Seat of the Empire|16
+card|Explosive Singularity|8
+card|Fable of the Mirror-Breaker|16
+card|Farewell|16
+card|Goro-Goro, Disciple of Ryusei|16
+card|Greasefang, Okiba Boss|16
+card|Hidetsugu Consumes All|8
+card|Hidetsugu, Devouring Chaos|16
+card|Hinata, Dawn-Crowned|16
+card|Inventive Iteration|16
+card|Invoke Calamity|16
+card|Invoke Despair|16
+card|Invoke Justice|16
+card|Invoke the Ancients|16
+card|Invoke the Winds|16
+card|Isshin, Two Heavens as One|16
+card|Jin-Gitaxias, Progress Tyrant|8
+card|Jugan Defends the Temple|8
+card|Junji, the Midnight Sky|8
+card|Kairi, the Swirling Sky|8
+card|Kaito Shizuki|8
+card|Kami of Transience|16
+card|Kodama of the West Tree|8
+card|Kotose, the Silent Spider|16
+card|Kura, the Boundless Sky|8
+card|Kyodai, Soul of Kamigawa|16
+card|Light-Paws, Emperor's Voice|16
+card|Lion Sash|16
+card|Lizard Blades|16
+card|March of Burgeoning Life|16
+card|March of Otherworldly Light|16
+card|March of Reckless Joy|16
+card|March of Swirling Mist|16
+card|March of Wretched Sorrow|16
+card|Mechtitan Core|16
+card|Mindlink Mech|16
+card|Mirror Box|16
+card|Mukotai Soulripper|16
+card|Nashi, Moon Sage's Scion|8
+card|Ogre-Head Helm|16
+card|Otawara, Soaring City|16
+card|Raiyuu, Storm's Edge|16
+card|Reckoner Bankbuster|16
+card|Risona, Asari Commander|16
+card|Satoru Umezawa|16
+card|Satsuki, the Living Lore|16
+card|Scrap Welder|16
+card|Shigeki, Jukai Visionary|16
+card|Sokenzan, Crucible of Defiance|16
+card|Soul Transfer|16
+card|Spirit-Sister's Call|8
+card|Spring-Leaf Avenger|16
+card|Surgehacker Mech|16
+card|Takenuma, Abandoned Mire|16
+card|Tameshi, Reality Architect|16
+card|Tamiyo, Compleated Sage|8
+card|Tatsunari, Toad Rider|16
+card|Teachings of the Kirin|16
+card|Tezzeret, Betrayer of Flesh|8
+card|The Dragon-Kami Reborn|16
+card|The Kami War|8
+card|The Reality Chip|16
+card|The Restoration of Eiganjo|16
+card|The Wandering Emperor|8
+card|Thousand-Faced Shadow|16
+card|Thundering Raiju|16
+card|Tribute to Horobi|16
+card|Weaver of Harmony|16
+sheet|sfcCommonWithShowcase|plain|true
+card|Akki Ember-Keeper|4|R
+card|Akki Ronin|4|R
+card|Akki War Paint|4|R
+card|Ambitious Assault|4|R
+card|Ancestral Katana|4|W
+card|Armguard Familiar|4|U
+card|Automated Artificer|4|
+card|Bamboo Grove Archer|4|G
+card|Bearer of Memory|4|G
+card|Brute Suit|4|
+card|Careful Cultivation|4|G
+card|Chainflail Centipede|4|B
+card|Clawing Torment|4|B
+card|Coiling Stalker|4|G
+card|Commune with Spirits|4|G
+card|Crackling Emergence|4|R
+card|Debt to the Kami|4|B
+card|Disruption Protocol|4|U
+card|Dokuchi Shadow-Walker|4|B
+card|Dragonfly Suit|4|W
+card|Dramatist's Puppet|4|
+card|Ecologist's Terrarium|4|
+card|Eiganjo Exemplar|4|W
+card|Experimental Synthesizer|4|R
+card|Explosive Entry|4|R
+card|Fade into Antiquity|4|G
+card|Fang of Shigeki|4|G
+card|Favor of Jukai|4|G
+card|Futurist Sentinel|4|U
+card|Geothermal Kami|4|G
+card|Gift of Wrath|4|R
+card|Golden-Tail Disciple|4|W
+card|Grafted Growth|4|G
+card|Greater Tanuki|4|G
+card|Guardians of Oboro|4|U
+card|Harmonious Emergence|4|G
+card|Heir of the Ancient Fang|4|G
+card|Imperial Oath|4|W
+card|Imperial Subduer|4|W
+card|Inkrise Infiltrator|4|B
+card|Intercessor's Arrest|4|W
+card|Iron Apprentice|4|
+card|Ironhoof Boar|4|R
+card|Jukai Preserver|4|G
+card|Jukai Trainee|4|G
+card|Kaito's Pursuit|4|B
+card|Kami of Industry|4|R
+card|Kami of Restless Shadows|4|B
+card|Kami of Terrible Secrets|4|B
+card|Kami's Flare|4|R
+card|Kindled Fury|4|R
+card|Kitsune Ace|4|W
+card|Lethal Exploit|4|B
+card|Light the Way|4|W
+card|Lucky Offering|4|W
+card|Master's Rebuke|4|G
+card|Mirrorshell Crab|4|U
+card|Mnemonic Sphere|4|U
+card|Moon-Circuit Hacker|4|U
+card|Moonfolk Puzzlemaker|4|U
+card|Moonsnare Prototype|4|U
+card|Moonsnare Specialist|4|U
+card|Mothrider Patrol|4|W
+card|Mukotai Ambusher|4|B
+card|Network Disruptor|4|U
+card|Network Terminal|4|
+card|Nezumi Bladeblesser|4|B
+card|Ninja's Kunai|4|
+card|Papercraft Decoy|4|
+card|Peerless Samurai|4|R
+card|Planar Incision|4|U
+card|Reckoner Shakedown|4|B
+card|Reckoner's Bargain|4|B
+card|Regent's Authority|4|W
+card|Repel the Vile|4|W
+card|Return to Action|4|B
+card|Saiba Trespassers|4|U
+card|Scrapyard Steelbreaker|4|R
+card|Searchlight Companion|4|
+card|Season of Renewal|4|G
+card|Seven-Tail Mentor|4|W
+card|Short Circuit|4|U
+card|Shrine Steward|4|
+card|Simian Sling|4|R
+card|Skyswimmer Koi|4|U
+card|Spell Pierce|4|U
+card|Spirited Companion|4|W
+card|Suit Up|4|U
+card|Sunblade Samurai|4|W
+card|Tamiyo's Compleation|4|U
+card|Tamiyo's Safekeeping|4|G
+card|Thundersteel Colossus|4|
+card|Towashi Songshaper|4|R
+card|Twisted Embrace|4|B
+card|Uncharted Haven|4|
+card|Undercity Scrounger|4|B
+card|Unstoppable Ogre|4|R
+card|Virus Beetle|4|B
+card|Voltage Surge|4|R
+card|Wanderer's Intervention|4|W
+card|You Are Already Dead|4|B
+sheet|sfcUncommonWithShowcase|plain|false
+card|Acquisition Octopus|4
+card|Anchor to Reality|4
+card|Asari Captain|4
+card|Assassin's Ink|4
+card|Awakened Awareness|4
+card|Banishing Slash|4
+card|Blade-Blizzard Kitsune|4
+card|Blossom Prancer|4
+card|Boon of Boseiju|4
+card|Born to Drive|4
+card|Bronze Cudgels|4
+card|Bronzeplate Boar|4
+card|Circuit Mender|4
+card|Colossal Skyturtle|4
+card|Containment Construct|4
+card|Covert Technician|4
+card|Discover the Impossible|4
+card|Dockside Chef|4
+card|Dokuchi Silencer|4
+card|Dragonspark Reactor|4
+card|Enormous Energy Blade|4
+card|Enthusiastic Mechanaut|4
+card|Essence Capture|4
+card|Flame Discharge|4
+card|Futurist Operative|4
+card|Generous Visitor|4
+card|Gloomshrieker|4
+card|Go-Shintai of Ancient Wars|4
+card|Go-Shintai of Boundless Vigor|4
+card|Go-Shintai of Hidden Cruelty|4
+card|Go-Shintai of Lost Wisdom|4
+card|Go-Shintai of Shared Purpose|4
+card|Gravelighter|4
+card|Heiko Yamazaki, the General|4
+card|High-Speed Hoverbike|4
+card|Historian's Wisdom|4
+card|Hotshot Mechanic|4
+card|Imperial Recovery Unit|4
+card|Invigorating Hot Spring|4
+card|Jukai Naturalist|4
+card|Kappa Tech-Wrecker|4
+card|Leech Gauntlet|4
+card|Malicious Malfunction|4
+card|Mech Hangar|4
+card|Mobilizer Mech|4
+card|Naomi, Pillar of Order|4
+card|Nezumi Prowler|4
+card|Norika Yamazaki, the Poet|4
+card|Okiba Salvage|4
+card|Oni-Cult Anvil|4
+card|Orochi Merge-Keeper|4
+card|Patchwork Automaton|4
+card|Prodigy's Prototype|4
+card|Prosperous Thief|4
+card|Rabbit Battery|4
+card|Reality Heist|4
+card|Reinforced Ronin|4
+card|Reito Sentinel|4
+card|Replication Specialist|4
+card|Roadside Reliquary|4
+card|Roaring Earth|4
+card|Runaway Trash-Bot|4
+card|Secluded Courtyard|4
+card|Seismic Wave|4
+card|Selfless Samurai|4
+card|Silver-Fur Master|4
+card|Sky-Blessed Samurai|4
+card|Sokenzan Smelter|4
+card|Spinning Wheel Kick|4
+card|Storyweave|4
+card|Tempered in Solitude|4
+card|Thirst for Knowledge|4
+card|Touch the Spirit Realm|4
+card|Towashi Guide-Bot|4
+card|Twinshot Sniper|4
+card|Unforgiving One|4
+card|Upriser Renegade|4
+card|Walking Skyscraper|4
+card|Webspinner Cuff|4
+card|When We Were Young|4

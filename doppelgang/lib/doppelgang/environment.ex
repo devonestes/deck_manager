@@ -8,7 +8,11 @@ defmodule Doppelgang.Environment do
   alias Doppelgang.{CardModel, CardSet, Cube, Rating}
 
   @sets %{
-    fdn: %{title: "Foundations", file: Path.expand("../../priv/sets/fdn.txt", __DIR__)}
+    fdn: %{title: "Foundations", file: Path.expand("../../priv/sets/fdn.txt", __DIR__)},
+    neo: %{
+      title: "Kamigawa: Neon Dynasty",
+      file: Path.expand("../../priv/sets/neo.txt", __DIR__)
+    }
   }
 
   for {_, %{file: file}} <- @sets, do: @external_resource(file)

@@ -91,9 +91,102 @@ defmodule Doppelgang.CardSetTest do
     assert Enum.all?(pack, &match?(%Card{}, &1))
   end
 
+  test "Kamigawa: Neon Dynasty is a draft booster of 15 cards, as Wizards lists its slots" do
+    parsed = "priv/sets/neo.txt" |> File.read!() |> CardSet.parse()
+    assert parsed.booster == "draft"
+
+    slots = ~w(rareMythicWithShowcase dfcCommonUncommon sfcUncommonWithShowcase land)
+
+    for {_, counts} <- parsed.variants do
+      assert Enum.map(slots, &counts[&1]) == [1, 1, 3, 1]
+      # In a third of the packs a foil of any rarity replaces a common.
+      assert counts["sfcCommonWithShowcase"] + Map.get(counts, "foilWithShowcase", 0) == 9
+    end
+
+    assert Enum.map(
+             parsed.variants,
+             &{elem(&1, 0), Map.has_key?(elem(&1, 1), "foilWithShowcase")}
+           ) ==
+             [{2, false}, {1, true}]
+
+    assert CardSet.pack_size(Environment.set(:neo)) == 15
+  end
+
+  # Five cards of one colour each, a second red one, a gold one and an artifact.
+  @balanced """
+  booster|draft
+  variant|1|common=7
+  sheet|common|plain|true
+  card|Serra Angel|2|W
+  card|Journey to Nowhere|2|W
+  card|Counterspell|2|U
+  card|Ponder|2|U
+  card|Doom Blade|2|B
+  card|Duress|2|B
+  card|Lightning Bolt|2|R
+  card|Burst Lightning|2|R
+  card|Shock|2|R
+  card|Llanowar Elves|2|G
+  card|Giant Growth|2|G
+  card|Plains|2|
+  """
+
+  test "a sheet that balances colours gives one of each" do
+    parsed = CardSet.parse(@balanced)
+    names = Enum.map(parsed.sheets["common"], &elem(&1, 0))
+    set = CardSet.load(:test, "Test", parsed, Enum.filter(names, &Card.card?/1))
+    assert set.skipped == 0
+    {packs, _} = CardSet.packs(set, 6000, :rand.seed_s(:exsss, 6))
+
+    for pack <- packs do
+      pack = Enum.map(pack, & &1.name)
+      assert length(Enum.uniq(pack)) == 7
+
+      for colour <- ~w(W U B R G) do
+        assert Enum.any?(pack, &(parsed.balanced["common"][&1] == colour))
+      end
+    end
+  end
+
+  test "balancing colours leaves every common of a real sheet as likely as the others" do
+    parsed = "priv/sets/neo.txt" |> File.read!() |> CardSet.parse()
+    commons = parsed.sheets["sfcCommonWithShowcase"]
+    assert length(commons) == 101
+    colour = parsed.balanced["sfcCommonWithShowcase"]
+
+    set = %CardSet{
+      variants: [{1, %{"c" => 9}}],
+      sheets: %{"c" => for({name, w} <- commons, do: {%Card{name: name}, w})},
+      balanced: %{"c" => colour}
+    }
+
+    {packs, _} = CardSet.packs(set, 10_000, :rand.seed_s(:exsss, 9))
+    seen = packs |> List.flatten() |> Enum.frequencies_by(& &1.name)
+    for {name, _} <- commons, do: assert_in_delta(seen[name] / 10_000, 9 / 101, 0.012)
+
+    # Each colour and the rest together, as often as their share of the sheet.
+    for {_, names} <- Enum.group_by(Map.keys(colour), &colour[&1]) do
+      share = names |> Enum.map(&seen[&1]) |> Enum.sum()
+      assert_in_delta share / 90_000, length(names) / 101, 0.006
+    end
+  end
+
+  test "a sheet without a card of some colour can't be balanced and is drawn by weight" do
+    set = CardSet.load(:test, "Test", CardSet.parse(@balanced), ["Shock", "Plains", "Duress"])
+    {pack, _} = CardSet.pack(set, :rand.seed_s(:exsss, 7))
+    assert pack |> Enum.map(& &1.name) |> Enum.sort() == ["Duress", "Plains", "Shock"]
+  end
+
+  test "a pack's foil can be one of its commons again" do
+    text = "variant|1|common=2,foil=1\nsheet|common|plain|false\ncard|Plains|1\ncard|Island|1\n"
+    set = CardSet.load(:t, "T", CardSet.parse(text <> "sheet|foil|foil|false\ncard|Plains|1\n"))
+    {pack, _} = CardSet.pack(set, :rand.seed_s(:exsss, 8))
+    assert pack |> Enum.map(& &1.name) |> Enum.sort() == ["Island", "Plains", "Plains"]
+  end
+
   @tag :slow
   test "environments: cubes and sets, with sources and ratings" do
-    assert Environment.all() == [:pauper, :on_a_stick, :ornithopters, :vintage, :fdn]
+    assert Environment.all() == [:pauper, :on_a_stick, :ornithopters, :vintage, :fdn, :neo]
     assert Environment.kind(:fdn) == :set
     assert Environment.kind(:pauper) == :cube
     assert Environment.title(:fdn) == "Foundations"

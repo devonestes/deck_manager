@@ -1,0 +1,714 @@
+Acquisition Octopus {2}{U}
+Artifact Creature — Equipment Octopus 2/2
+Whenever this creature or equipped creature deals combat damage to a player, draw a card.
+Reconfigure {2} ({2}: Attach to target creature you control; or unattach from a creature. Reconfigure only as a sorcery. While attached, this isn't a creature.)
+
+Akki Ember-Keeper {1}{R}
+Enchantment Creature — Goblin Warrior 2/1
+Whenever a nontoken modified creature you control dies, create a 1/1 colorless Spirit creature token. (Equipment, Auras you control, and counters are modifications.)
+
+Akki Ronin {1}{R}
+Creature — Goblin Samurai 1/3
+Whenever a Samurai or Warrior you control attacks alone, you may discard a card. If you do, draw a card.
+
+Akki War Paint {R}
+Enchantment — Aura
+Enchant artifact or creature
+As long as enchanted permanent is a creature, it gets +2/+1.
+
+Ambitious Assault {2}{R}
+Instant
+Creatures you control get +2/+0 until end of turn. If you control a modified creature, draw a card. (Equipment, Auras you control, and counters are modifications.)
+
+Armguard Familiar {1}{U}
+Artifact Creature — Equipment Beast 2/1
+Ward {2} (Whenever this permanent becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)
+Equipped creature gets +2/+1 and has ward {2}.
+Reconfigure {4} ({4}: Attach to target creature you control; or unattach from a creature. Reconfigure only as a sorcery. While attached, this isn't a creature.)
+
+Asari Captain {3}{R}{W}
+Creature — Human Samurai 4/3
+Haste
+Whenever a Samurai or Warrior you control attacks alone, it gets +1/+0 until end of turn for each Samurai or Warrior you control.
+
+Atsushi, the Blazing Sky {2}{R}{R}
+Legendary Creature — Dragon Spirit 4/4
+Flying, trample
+When Atsushi dies, choose one —
+• Exile the top two cards of your library. Until the end of your next turn, you may play those cards.
+• Create three Treasure tokens.
+
+Awakened Awareness {X}{U}{U}
+Enchantment — Aura
+Enchant artifact or creature
+When this Aura enters, put X +1/+1 counters on enchanted permanent.
+As long as enchanted permanent is a creature, it has base power and toughness 1/1.
+
+Azusa's Many Journeys {1}{G}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter.)
+I — You may play an additional land this turn.
+II — You gain 3 life.
+III — Exile this Saga, then return it to the battlefield transformed under your control.
+//
+Likeness of the Seeker
+Enchantment Creature — Human Monk 3/3
+Whenever this creature becomes blocked, untap up to three lands you control.
+
+Bamboo Grove Archer {1}{G}
+Enchantment Creature — Snake Archer 3/3
+Defender, reach
+Channel — {4}{G}, Discard this card: Destroy target creature with flying.
+
+Bearer of Memory {2}{G}
+Enchantment Creature — Human Monk 3/2
+{5}{G}: Put a +1/+1 counter on target enchantment creature. It gains trample until end of turn.
+
+Befriending the Moths {3}{W}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter.)
+I, II — Target creature you control gets +1/+1 and gains flying until end of turn.
+III — Exile this Saga, then return it to the battlefield transformed under your control.
+//
+Imperial Moth
+Enchantment Creature — Insect 2/4
+Flying
+
+Blade-Blizzard Kitsune {2}{W}
+Creature — Fox Ninja 2/2
+Ninjutsu {3}{W} ({3}{W}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)
+Double strike
+
+Blossom Prancer {3}{G}{G}
+Creature — Spirit 4/4
+Reach
+When this creature enters, look at the top five cards of your library. You may reveal a creature or enchantment card from among them and put it into your hand. Put the rest on the bottom of your library in a random order. If you didn't put a card into your hand this way, you gain 4 life.
+
+Boseiju Reaches Skyward {3}{G}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter.)
+I — Search your library for up to two basic Forest cards, reveal them, put them into your hand, then shuffle.
+II — Put up to one target land card from your graveyard on top of your library.
+III — Exile this Saga, then return it to the battlefield transformed under your control.
+//
+Branch of Boseiju
+Enchantment Creature — Plant 0/0
+Reach
+This creature gets +1/+1 for each land you control.
+
+Brilliant Restoration {3}{W}{W}{W}{W}
+Sorcery
+Return all artifact and enchantment cards from your graveyard to the battlefield.
+
+Bronzeplate Boar {2}{R}
+Artifact Creature — Equipment Boar 3/2
+Trample
+Equipped creature gets +3/+2 and has trample.
+Reconfigure {5} ({5}: Attach to target creature you control; or unattach from a creature. Reconfigure only as a sorcery. While attached, this isn't a creature.)
+
+Brute Suit {3}
+Artifact — Vehicle 4/3
+Vigilance
+Crew 1 (Tap any number of creatures you control with total power 1 or more: This Vehicle becomes an artifact creature until end of turn.)
+
+Chainflail Centipede {2}{B}
+Artifact Creature — Equipment Insect 2/2
+Whenever this creature or equipped creature attacks, it gets +2/+0 until end of turn.
+Reconfigure {2} ({2}: Attach to target creature you control; or unattach from a creature. Reconfigure only as a sorcery. While attached, this isn't a creature.)
+
+Circuit Mender {3}
+Artifact Creature — Insect 2/3
+When this creature enters, you gain 2 life.
+When this creature leaves the battlefield, draw a card.
+
+Cloudsteel Kirin {2}{W}
+Artifact Creature — Equipment Kirin 3/2
+Flying
+Equipped creature has flying and "You can't lose the game and your opponents can't win the game."
+Reconfigure {5} ({5}: Attach to target creature you control; or unattach from a creature. Reconfigure only as a sorcery. While attached, this isn't a creature.)
+
+Colossal Skyturtle {4}{G}{G}{U}
+Enchantment Creature — Turtle 6/5
+Flying, ward {2}
+Channel — {2}{G}, Discard this card: Return target card from your graveyard to your hand.
+Channel — {1}{U}, Discard this card: Return target creature to its owner's hand.
+
+Commune with Spirits {G}
+Sorcery
+Look at the top four cards of your library. You may reveal an enchantment or land card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
+
+Dockside Chef {B}
+Enchantment Creature — Human Citizen 1/2
+{1}{B}, Sacrifice an artifact or creature: Draw a card.
+
+Dokuchi Shadow-Walker {4}{B}{B}
+Creature — Ogre Ninja 5/5
+Ninjutsu {3}{B} ({3}{B}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)
+
+Dragonfly Suit {2}{W}
+Artifact — Vehicle 3/2
+Flying
+Crew 1 (Tap any number of creatures you control with total power 1 or more: This Vehicle becomes an artifact creature until end of turn.)
+
+Ecologist's Terrarium {2}
+Artifact
+When this artifact enters, you may search your library for a basic land card, reveal it, put it into your hand, then shuffle.
+{2}, {T}, Sacrifice this artifact: Put a +1/+1 counter on target creature. Activate only as a sorcery.
+
+Eiganjo Exemplar {1}{W}
+Enchantment Creature — Human Samurai 2/1
+Whenever a Samurai or Warrior you control attacks alone, it gets +1/+1 until end of turn.
+
+Eiganjo, Seat of the Empire
+Legendary Land
+{T}: Add {W}.
+Channel — {2}{W}, Discard this card: It deals 4 damage to target attacking or blocking creature. This ability costs {1} less to activate for each legendary creature you control.
+
+Enthusiastic Mechanaut {U}{R}
+Artifact Creature — Goblin Artificer 2/2
+Flying
+Artifact spells you cast cost {1} less to cast.
+
+Era of Enlightenment {1}{W}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter.)
+I — Scry 2.
+II — You gain 2 life.
+III — Exile this Saga, then return it to the battlefield transformed under your control.
+//
+Hand of Enlightenment
+Enchantment Creature — Human Monk 2/2
+First strike
+
+Essence Capture {U}{U}
+Instant
+Counter target creature spell. Put a +1/+1 counter on up to one target creature you control.
+
+Experimental Synthesizer {R}
+Artifact
+When this artifact enters or leaves the battlefield, exile the top card of your library. Until end of turn, you may play that card.
+{2}{R}, Sacrifice this artifact: Create a 2/2 white Samurai creature token with vigilance. Activate only as a sorcery.
+
+Explosive Entry {1}{R}
+Sorcery
+Destroy up to one target artifact. Put a +1/+1 counter on up to one target creature.
+
+Fade into Antiquity {2}{G}
+Sorcery
+Exile target artifact or enchantment.
+
+Fang of Shigeki {G}
+Enchantment Creature — Snake Ninja 1/1
+Deathtouch
+
+Favor of Jukai {3}{G}
+Enchantment — Aura
+Enchant artifact or creature
+As long as enchanted permanent is a creature, it gets +3/+3 and has reach.
+Channel — {1}{G}, Discard this card: Target creature gets +3/+3 and gains reach until end of turn.
+
+Futurist Sentinel {3}{U}
+Artifact — Vehicle 6/6
+Crew 3 (Tap any number of creatures you control with total power 3 or more: This Vehicle becomes an artifact creature until end of turn.)
+
+Generous Visitor {G}
+Creature — Spirit 1/1
+Whenever you cast an enchantment spell, put a +1/+1 counter on target creature.
+
+Geothermal Kami {3}{G}
+Creature — Spirit 4/3
+When this creature enters, you may return an enchantment you control to its owner's hand. If you do, you gain 3 life.
+
+Gift of Wrath {3}{R}
+Enchantment — Aura
+Enchant artifact or creature
+As long as enchanted permanent is a creature, it gets +2/+2 and has menace. (It can't be blocked except by two or more creatures.)
+When this Aura leaves the battlefield, create a 2/2 red Spirit creature token with menace.
+
+Go-Shintai of Ancient Wars {2}{R}
+Legendary Enchantment Creature — Shrine 2/2
+First strike
+At the beginning of your end step, you may pay {1}. When you do, Go-Shintai of Ancient Wars deals X damage to target player or planeswalker, where X is the number of Shrines you control.
+
+Go-Shintai of Boundless Vigor {1}{G}
+Legendary Enchantment Creature — Shrine 1/1
+Trample
+At the beginning of your end step, you may pay {1}. When you do, put a +1/+1 counter on target Shrine for each Shrine you control.
+
+Go-Shintai of Lost Wisdom {1}{U}
+Legendary Enchantment Creature — Shrine 0/4
+Flying
+At the beginning of your end step, you may pay {1}. When you do, target player mills X cards, where X is the number of Shrines you control. (To mill a card, a player puts the top card of their library into their graveyard.)
+
+Go-Shintai of Shared Purpose {3}{W}
+Legendary Enchantment Creature — Shrine 1/3
+Vigilance
+At the beginning of your end step, you may pay {1}. If you do, create a 1/1 colorless Spirit creature token for each Shrine you control.
+
+Golden-Tail Disciple {2}{W}
+Enchantment Creature — Fox Monk 2/3
+Lifelink (Damage dealt by this creature also causes you to gain that much life.)
+
+Goro-Goro, Disciple of Ryusei {1}{R}
+Legendary Creature — Goblin Samurai 2/2
+{R}: Creatures you control gain haste until end of turn.
+{3}{R}{R}: Create a 5/5 red Dragon Spirit creature token with flying. Activate only if you control an attacking modified creature. (Equipment, Auras you control, and counters are modifications.)
+
+Gravelighter {2}{B}
+Creature — Spirit 2/2
+Flying
+When this creature enters, draw a card if a creature died this turn. Otherwise, each player sacrifices a creature of their choice.
+
+Heiko Yamazaki, the General {3}{R}
+Legendary Creature — Human Samurai 3/3
+Trample
+Whenever a Samurai or Warrior you control attacks alone, you may cast target artifact card from your graveyard this turn.
+
+Heir of the Ancient Fang {2}{G}
+Creature — Snake Samurai 2/3
+This creature enters with a +1/+1 counter on it if you control a modified creature. (Equipment, Auras you control, and counters are modifications.)
+
+High-Speed Hoverbike {2}
+Artifact — Vehicle 2/2
+Flash
+Flying
+When this Vehicle enters, tap up to one target creature.
+Crew 1 (Tap any number of creatures you control with total power 1 or more: This Vehicle becomes an artifact creature until end of turn.)
+
+Hotshot Mechanic {W}
+Artifact Creature — Fox Pilot 2/1
+This creature crews Vehicles as though its power were 2 greater.
+
+Imperial Recovery Unit {2}{W}
+Artifact — Vehicle 3/4
+Whenever this Vehicle attacks, return target creature or Vehicle card with mana value 2 or less from your graveyard to your hand.
+Crew 2 (Tap any number of creatures you control with total power 2 or more: This Vehicle becomes an artifact creature until end of turn.)
+
+Imperial Subduer {2}{W}
+Creature — Human Samurai 3/2
+Whenever a Samurai or Warrior you control attacks alone, tap target creature you don't control.
+
+Inkrise Infiltrator {1}{B}
+Creature — Human Ninja 1/2
+Flying
+{3}{B}: This creature gets +2/+2 until end of turn.
+
+Invoke the Winds {1}{U}{U}{U}{U}
+Sorcery
+Gain control of target artifact or creature. Untap it.
+
+Jugan Defends the Temple {2}{G}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter.)
+I — Create a 1/1 green Human Monk creature token with "{T}: Add {G}."
+II — Put a +1/+1 counter on each of up to two target creatures.
+III — Exile this Saga, then return it to the battlefield transformed under your control.
+//
+Remnant of the Rising Star
+Enchantment Creature — Dragon Spirit 2/2
+Flying
+Whenever another creature you control enters, you may pay {X}. When you do, put X +1/+1 counters on that creature.
+As long as you control five or more modified creatures, this creature gets +5/+5 and has trample. (Equipment, Auras you control, and counters are modifications.)
+
+Jukai Naturalist {G}{W}
+Enchantment Creature — Human Monk 2/2
+Lifelink
+Enchantment spells you cast cost {1} less to cast.
+
+Jukai Preserver {3}{G}
+Enchantment Creature — Human Druid 3/3
+When this creature enters, put a +1/+1 counter on target creature you control.
+Channel — {2}{G}, Discard this card: Put a +1/+1 counter on each of up to two target creatures you control.
+
+Jukai Trainee {1}{G}
+Creature — Human Samurai 2/2
+Whenever this creature blocks or becomes blocked, it gets +1/+1 until end of turn.
+
+Kaito's Pursuit {2}{B}
+Sorcery
+Target player discards two cards. Ninjas and Rogues you control gain menace until end of turn. (They can't be blocked except by two or more creatures.)
+
+Kami of Industry {4}{R}
+Creature — Spirit 3/6
+When this creature enters, return target artifact card with mana value 3 or less from your graveyard to the battlefield. It gains haste. Sacrifice it at the beginning of the next end step.
+
+Kami of Restless Shadows {4}{B}
+Creature — Spirit 3/3
+When this creature enters, choose one —
+• Return up to one target Ninja or Rogue creature card from your graveyard to your hand.
+• Put target creature card from your graveyard on top of your library.
+
+Kappa Tech-Wrecker {1}{G}
+Creature — Turtle Ninja 1/3
+Ninjutsu {1}{G}
+This creature enters with a deathtouch counter on it.
+Whenever this creature deals combat damage to a player, you may remove a deathtouch counter from it. When you do, exile target artifact or enchantment that player controls.
+
+Kindled Fury {R}
+Instant
+Target creature gets +1/+0 and gains first strike until end of turn. (It deals combat damage before creatures without first strike.)
+
+Kodama of the West Tree {2}{G}
+Legendary Creature — Spirit 3/3
+Reach
+Modified creatures you control have trample. (Equipment, Auras you control, and counters are modifications.)
+Whenever a modified creature you control deals combat damage to a player, search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+
+Kura, the Boundless Sky {3}{G}{G}
+Legendary Creature — Dragon Spirit 4/4
+Flying, deathtouch
+When Kura dies, choose one —
+• Search your library for up to three land cards, reveal them, put them into your hand, then shuffle.
+• Create an X/X green Spirit creature token, where X is the number of lands you control.
+
+Leech Gauntlet {1}{B}
+Artifact Creature — Equipment Leech 2/2
+Lifelink
+Equipped creature has lifelink.
+Reconfigure {4} ({4}: Attach to target creature you control; or unattach from a creature. Reconfigure only as a sorcery. While attached, this isn't a creature.)
+
+Light the Way {W}
+Instant
+Choose one —
+• Put a +1/+1 counter on target creature or Vehicle. Untap it.
+• Return target permanent you control to its owner's hand.
+
+Lucky Offering {W}
+Sorcery
+Destroy target artifact with mana value 3 or less. You gain 3 life.
+
+Master's Rebuke {1}{G}
+Instant
+Target creature you control deals damage equal to its power to target creature or planeswalker you don't control.
+
+Mech Hangar
+Land
+{T}: Add {C}.
+{T}: Add one mana of any color. Spend this mana only to cast a Pilot or Vehicle spell.
+{3}, {T}: Target Vehicle becomes an artifact creature until end of turn.
+
+Michiko's Reign of Truth {1}{W}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter.)
+I, II — Target creature gets +1/+1 until end of turn for each artifact and/or enchantment you control.
+III — Exile this Saga, then return it to the battlefield transformed under your control.
+//
+Portrait of Michiko
+Enchantment Creature — Human Noble 0/0
+This creature gets +1/+1 for each artifact and/or enchantment you control.
+
+Mnemonic Sphere {1}{U}
+Artifact
+{1}{U}, Sacrifice this artifact: Draw two cards.
+Channel — {U}, Discard this card: Draw a card.
+
+Moonfolk Puzzlemaker {2}{U}
+Artifact Creature — Moonfolk Wizard 1/4
+Flying
+Whenever this creature becomes tapped, scry 1.
+
+Moonsnare Prototype {U}
+Artifact
+{T}, Tap an untapped artifact or creature you control: Add {C}.
+Channel — {4}{U}, Discard this card: The owner of target nonland permanent puts it on their choice of the top or bottom of their library.
+
+Moonsnare Specialist {3}{U}
+Creature — Human Ninja 2/2
+Ninjutsu {2}{U} ({2}{U}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)
+When this creature enters, return up to one target creature to its owner's hand.
+
+Mothrider Patrol {W}
+Creature — Fox Warrior 1/1
+Flying
+{3}{W}, {T}: Tap target creature.
+
+Mukotai Ambusher {3}{B}
+Artifact Creature — Rat Ninja 3/2
+Ninjutsu {1}{B} ({1}{B}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)
+Lifelink
+
+Network Terminal {3}
+Artifact
+{T}: Add one mana of any color.
+{1}, {T}, Tap another untapped artifact you control: Draw a card, then discard a card.
+
+Nezumi Bladeblesser {2}{B}
+Creature — Rat Samurai 3/2
+This creature has deathtouch as long as you control an artifact.
+This creature has menace as long as you control an enchantment. (It can't be blocked except by two or more creatures.)
+
+Nezumi Prowler {1}{B}
+Artifact Creature — Rat Ninja 3/1
+Ninjutsu {1}{B} ({1}{B}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)
+When this creature enters, target creature you control gains deathtouch and lifelink until end of turn.
+
+Ninja's Kunai {1}
+Artifact — Equipment
+Equipped creature has "{1}, {T}, Sacrifice Ninja's Kunai: Ninja's Kunai deals 3 damage to any target."
+Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Norika Yamazaki, the Poet {2}{W}
+Legendary Creature — Human Samurai 3/2
+Vigilance
+Whenever a Samurai or Warrior you control attacks alone, you may cast target enchantment card from your graveyard this turn.
+
+Oni-Cult Anvil {B}{R}
+Artifact
+Whenever one or more artifacts you control leave the battlefield during your turn, create a 1/1 colorless Construct artifact creature token. This ability triggers only once each turn.
+{T}, Sacrifice an artifact: This artifact deals 1 damage to each opponent. You gain 1 life.
+
+Papercraft Decoy {2}
+Artifact Creature — Frog 2/1
+When this creature leaves the battlefield, you may pay {2}. If you do, draw a card.
+
+Patchwork Automaton {2}
+Artifact Creature — Construct 1/1
+Ward {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)
+Whenever you cast an artifact spell, put a +1/+1 counter on this creature.
+
+Prodigy's Prototype {1}{W}{U}
+Artifact — Vehicle 3/4
+Whenever one or more Vehicles you control attack, create a 1/1 colorless Pilot creature token with "This token crews Vehicles as though its power were 2 greater."
+Crew 2 (Tap any number of creatures you control with total power 2 or more: This Vehicle becomes an artifact creature until end of turn.)
+
+Rabbit Battery {R}
+Artifact Creature — Equipment Rabbit 1/1
+Haste
+Equipped creature gets +1/+1 and has haste.
+Reconfigure {R} ({R}: Attach to target creature you control; or unattach from a creature. Reconfigure only as a sorcery. While attached, this isn't a creature.)
+
+Reckoner Bankbuster {2}
+Artifact — Vehicle 4/4
+This Vehicle enters with three charge counters on it.
+{2}, {T}, Remove a charge counter from this Vehicle: Draw a card. Then if there are no charge counters on this Vehicle, create a Treasure token and a 1/1 colorless Pilot creature token with "This token crews Vehicles as though its power were 2 greater."
+Crew 3
+
+Reckoner's Bargain {1}{B}
+Instant
+As an additional cost to cast this spell, sacrifice an artifact or creature.
+You gain life equal to the sacrificed permanent's mana value. Draw two cards.
+
+Reito Sentinel {3}
+Artifact Creature — Construct 3/3
+Defender
+When this creature enters, target player mills three cards. (They put the top three cards of their library into their graveyard.)
+{3}: Put target card from a graveyard on the bottom of its owner's library.
+
+Repel the Vile {3}{W}
+Instant
+Choose one —
+• Exile target creature with power 4 or greater.
+• Exile target enchantment.
+
+Return to Action {1}{B}
+Instant
+Until end of turn, target creature gets +1/+0 and gains lifelink and "When this creature dies, return it to the battlefield tapped under its owner's control."
+
+Roadside Reliquary
+Land
+{T}: Add {C}.
+{2}, {T}, Sacrifice this land: Draw a card if you control an artifact. Draw a card if you control an enchantment.
+
+Roaring Earth {1}{G}
+Enchantment
+Landfall — Whenever a land you control enters, put a +1/+1 counter on target creature or Vehicle you control.
+Channel — {X}{G}{G}, Discard this card: Put X +1/+1 counters on target land you control. It becomes a 0/0 green Spirit creature with haste. It's still a land.
+
+Runaway Trash-Bot {3}
+Artifact Creature — Construct 0/4
+Trample
+This creature gets +1/+0 for each artifact and/or enchantment card in your graveyard.
+
+Scrapyard Steelbreaker {3}{R}
+Artifact Creature — Human Warrior 3/4
+{1}, Sacrifice another artifact: This creature gets +2/+1 until end of turn.
+
+Searchlight Companion {3}
+Artifact Creature — Drone 1/1
+Flying
+When this creature enters, create a 1/1 colorless Spirit creature token.
+
+Season of Renewal {2}{G}
+Instant
+Choose one or both —
+• Return target creature card from your graveyard to your hand.
+• Return target enchantment card from your graveyard to your hand.
+
+Seismic Wave {2}{R}
+Instant
+Seismic Wave deals 2 damage to any target and 1 damage to each nonartifact creature target opponent controls.
+
+Selfless Samurai {1}{W}
+Creature — Fox Samurai 2/2
+Whenever a Samurai or Warrior you control attacks alone, it gains lifelink until end of turn.
+Sacrifice this creature: Another target creature you control gains indestructible until end of turn. (Damage and effects that say "destroy" don't destroy it.)
+
+Seven-Tail Mentor {3}{W}
+Creature — Fox Samurai 2/3
+When this creature enters or dies, put a +1/+1 counter on target creature or Vehicle you control.
+
+Short Circuit {1}{U}
+Enchantment — Aura
+Flash
+Enchant artifact or creature
+As long as enchanted permanent is a creature, it gets -3/-0 and loses flying.
+
+Shrine Steward {5}
+Artifact Creature — Construct 3/2
+When this creature enters, you may search your library for an Aura or Shrine card, reveal it, put it into your hand, then shuffle.
+
+Simian Sling {R}
+Artifact Creature — Equipment Monkey 1/1
+Equipped creature gets +1/+1.
+Whenever this creature or equipped creature becomes blocked, it deals 1 damage to defending player.
+Reconfigure {2} ({2}: Attach to target creature you control; or unattach from a creature. Reconfigure only as a sorcery. While attached, this isn't a creature.)
+
+Sky-Blessed Samurai {6}{W}
+Enchantment Creature — Human Samurai 4/4
+Affinity for enchantments (This spell costs {1} less to cast for each enchantment you control.)
+Flying
+
+Skyswimmer Koi {3}{U}
+Creature — Fish 3/3
+Flying
+Whenever an artifact you control enters, you may draw a card. If you do, discard a card.
+
+Spinning Wheel Kick {X}{X}{G}{G}
+Sorcery
+Target creature you control deals damage equal to its power to each of X target creatures and/or planeswalkers.
+
+Spring-Leaf Avenger {3}{G}{G}
+Creature — Insect Ninja 6/5
+Ninjutsu {3}{G} ({3}{G}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)
+Whenever this creature deals combat damage to a player, return target permanent card from your graveyard to your hand.
+
+Suit Up {2}{U}
+Instant
+Until end of turn, target creature or Vehicle becomes an artifact creature with base power and toughness 4/5.
+Draw a card.
+
+Sunblade Samurai {4}{W}
+Enchantment Creature — Human Samurai 4/4
+Vigilance (Attacking doesn't cause this creature to tap.)
+Channel — {2}, Discard this card: Search your library for a basic Plains card, reveal it, put it into your hand, then shuffle. You gain 2 life.
+
+Surgehacker Mech {4}
+Artifact — Vehicle 5/5
+Menace
+When this Vehicle enters, it deals damage equal to twice the number of Vehicles you control to target creature or planeswalker an opponent controls.
+Crew 4
+
+Takenuma, Abandoned Mire
+Legendary Land
+{T}: Add {B}.
+Channel — {3}{B}, Discard this card: Mill three cards, then return a creature or planeswalker card from your graveyard to your hand. This ability costs {1} less to activate for each legendary creature you control.
+
+Tales of Master Seshiro {4}{G}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter.)
+I, II — Put a +1/+1 counter on target creature or Vehicle you control. It gains vigilance until end of turn.
+III — Exile this Saga, then return it to the battlefield transformed under your control.
+//
+Seshiro's Living Legacy
+Enchantment Creature — Snake Warrior 5/5
+Vigilance, haste
+
+Tempered in Solitude {1}{R}
+Enchantment
+Whenever a creature you control attacks alone, exile the top card of your library. You may play that card this turn.
+
+The Modern Age {1}{U}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter.)
+I, II — Draw a card, then discard a card.
+III — Exile this Saga, then return it to the battlefield transformed under your control.
+//
+Vector Glider
+Enchantment Creature — Spirit 2/3
+Flying
+
+The Restoration of Eiganjo {2}{W}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter.)
+I — Search your library for a basic Plains card, reveal it, put it into your hand, then shuffle.
+II — You may discard a card. When you do, return target permanent card with mana value 2 or less from your graveyard to the battlefield tapped.
+III — Exile this Saga, then return it to the battlefield transformed under your control.
+//
+Architect of Restoration
+Enchantment Creature — Fox Monk 3/4
+Vigilance
+Whenever this creature attacks or blocks, create a 1/1 colorless Spirit creature token.
+
+The Shattered States Era {4}{R}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter.)
+I — Gain control of target creature until end of turn. Untap it. It gains haste until end of turn.
+II — Creatures you control get +1/+0 until end of turn.
+III — Exile this Saga, then return it to the battlefield transformed under your control.
+//
+Nameless Conqueror
+Enchantment Creature — Human Samurai 3/3
+Trample, haste
+
+Thundering Raiju {2}{R}{R}
+Creature — Spirit 3/3
+Haste
+Whenever this creature attacks, put a +1/+1 counter on target creature you control. Then this creature deals X damage to each opponent, where X is the number of modified creatures you control other than this creature. (Equipment, Auras you control, and counters are modifications.)
+
+Thundersteel Colossus {7}
+Artifact — Vehicle 7/7
+Trample, haste
+Crew 2 (Tap any number of creatures you control with total power 2 or more: This Vehicle becomes an artifact creature until end of turn.)
+
+Touch the Spirit Realm {2}{W}
+Enchantment
+When this enchantment enters, exile up to one target artifact or creature until this enchantment leaves the battlefield.
+Channel — {1}{W}, Discard this card: Exile target artifact or creature. Return it to the battlefield under its owner's control at the beginning of the next end step.
+
+Towashi Guide-Bot {4}
+Artifact Creature — Construct 2/1
+When this creature enters, put a +1/+1 counter on target creature you control.
+{4}, {T}: Draw a card. This ability costs {1} less to activate for each modified creature you control. (Equipment, Auras you control, and counters are modifications.)
+
+Towashi Songshaper {1}{R}
+Artifact Creature — Human Artificer 2/2
+Whenever another artifact you control enters, this creature gets +1/+0 until end of turn.
+
+Twisted Embrace {2}{B}{B}
+Enchantment — Aura
+Enchant artifact or creature you control
+When this Aura enters, destroy target creature or planeswalker an opponent controls.
+As long as enchanted permanent is a creature, it gets +1/+1.
+
+Uncharted Haven
+Land
+This land enters tapped. As it enters, choose a color.
+{T}: Add one mana of the chosen color.
+
+Undercity Scrounger {2}{B}
+Artifact Creature — Human Rogue 1/4
+{T}: Create a Treasure token. Activate only if a creature died this turn. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Unstoppable Ogre {2}{R}
+Artifact Creature — Ogre Warrior 4/1
+When this creature enters, target creature can't block this turn.
+
+Virus Beetle {1}{B}
+Artifact Creature — Insect 1/1
+When this creature enters, each opponent discards a card.
+
+Walking Skyscraper {8}
+Artifact Creature — Construct 8/8
+This spell costs {1} less to cast for each modified creature you control. (Equipment, Auras you control, and counters are modifications.)
+Trample
+This creature has hexproof as long as it's untapped. (It can't be the target of spells or abilities your opponents control.)
+
+Wanderer's Intervention {1}{W}
+Instant
+Wanderer's Intervention deals 4 damage to target attacking or blocking creature.
+
+Webspinner Cuff {2}{G}
+Artifact Creature — Equipment Spider 1/4
+Reach
+Equipped creature gets +1/+4 and has reach.
+Reconfigure {4} ({4}: Attach to target creature you control; or unattach from a creature. Reconfigure only as a sorcery. While attached, this isn't a creature.)
