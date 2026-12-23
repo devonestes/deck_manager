@@ -39,6 +39,10 @@ defmodule Doppelgang.TrainCycle do
   (`Doppelgang.DeckNets`) and used by the agents whose deck or pool leans clearly into the
   archetype. `deck:` options go to both loops (sizes, `min_decks`, ...).
 
+  Every type has every network as its own, whether it had a turn or not (`Doppelgang.DeckSet`):
+  after each draft, build and play turn whatever a type lacks is filled in with a copy of the
+  shared network, so after one cycle an environment that had nothing has the whole set.
+
   ## Budget schedule
 
   A new environment improves fast at first, and a big gain needs far fewer games to detect
@@ -92,7 +96,7 @@ defmodule Doppelgang.TrainCycle do
   """
 
   alias Doppelgang.{CrashLog, DeckModel, DraftLoop, Drafter, BuildLoop, Builder, Pod}
-  alias Doppelgang.{DeckBuildLoop, DeckDraftLoop, DeckNets, DeckPlayLoop}
+  alias Doppelgang.{DeckBuildLoop, DeckDraftLoop, DeckNets, DeckPlayLoop, DeckSet}
   alias Doppelgang.{IdentifyLoop, PlayLoop, Progress, StageLoop, TrainEnv}
 
   @order [:identify, :draft, :build, :play]
@@ -516,7 +520,7 @@ defmodule Doppelgang.TrainCycle do
           if(a.gen, do: " (generation #{a.gen})", else: "") <>
           ", " <>
           if(own == [],
-            do: "uses the shared networks",
+            do: "no networks of its own yet",
             else: "own #{Enum.join(own, ", ")}"
           ) <>
           if(Map.get(a, :practice), do: "; practice: #{a.practice}", else: "")
@@ -533,7 +537,7 @@ defmodule Doppelgang.TrainCycle do
       if uncovered == [],
         do: [],
         else: [
-          "    per-deck types not covered (least drafted, shared nets for now): " <>
+          "    per-deck types not covered (least drafted, their own copies unchanged): " <>
             Enum.map_join(uncovered, ", ", & &1.label)
         ]
 
@@ -737,8 +741,15 @@ defmodule Doppelgang.TrainCycle do
           ] ++ deck
         )
 
+      complete_sets(env, stage, opts)
+
       if Keyword.get(opts, :publish, true),
         do: publish_decks(Path.join(dir, "champion"), TrainEnv.dir(env, stage))
+
+      # The draft stage's types take over the card values the build stage has just learned.
+      if stage == :build and Keyword.get(opts, :publish, true) and
+           opts[:champions][:draft] != nil,
+         do: publish_decks(opts[:champions][:draft], TrainEnv.dir(env, :draft))
 
       Map.put(result, :decks, decks)
     else
@@ -768,16 +779,35 @@ defmodule Doppelgang.TrainCycle do
       )
   end
 
+  # Every type any stage knows has its networks in this one.
+  defp complete_sets(env, stage, opts) do
+    champions = opts[:champions] || %{}
+    dir = Path.join(Keyword.fetch!(opts, :dir), "champion")
+    if stage == :build and champions[:draft], do: DeckSet.share_cards(dir, champions[:draft])
+
+    ids =
+      for s <- [:draft, :build, :play], d = champions[s], id <- DeckSet.ids(d), uniq: true, do: id
+
+    added = DeckSet.complete(env, stage, dir, ids: ids)
+    say = opts[:say] || (&IO.puts/1)
+
+    if added != %{},
+      do: say.("    #{stage}: #{map_size(added)} deck types got networks they did not have")
+  end
+
   defp publish_decks(champion, target) do
     from = DeckNets.dir(champion)
 
     if File.dir?(from) do
       File.mkdir_p!(target)
+
+      # The stage's shared files too, promoted or not: without its settings the table finds no
+      # champion there and the per-deck nets are never read.
+      for file <- Path.wildcard(Path.join(champion, "*.etf")),
+          do: File.cp!(file, Path.join(target, Path.basename(file)))
+
       File.rm_rf!(DeckNets.dir(target))
       File.cp_r!(from, DeckNets.dir(target))
-
-      router = Path.join(champion, "router.etf")
-      if File.exists?(router), do: File.cp!(router, Path.join(target, "router.etf"))
       DeckNets.invalidate(DeckNets.dir(target))
     end
   end
@@ -828,6 +858,7 @@ defmodule Doppelgang.TrainCycle do
           ] ++ deck
         )
 
+      complete_sets(env, :play, Keyword.merge(opts, champions: champions))
       if publish, do: publish_decks(Path.join(dir, "champion"), Doppelgang.Champion.dir(env))
       Map.put(result, :decks, decks)
     else

@@ -96,9 +96,34 @@ defmodule Doppelgang.DeckNets do
     end
 
     table = ArchetypeLean.table(model, card_names)
-    write(Path.join(base, "index.etf"), %{table: table, ids: ids, labels: names})
+    colours = colours_of(read(file))
+
+    write(Path.join(base, "index.etf"), %{table: table, ids: ids, labels: names, colours: colours})
+
     invalidate(base)
     %{table: table, ids: ids, labels: names, events: events}
+  end
+
+  @doc """
+  `%{id => colours}` of every type of the run's registry (`sync/5`): the colours the identify stage
+  measured in the type's decks. Its label only says what the type was first called.
+  """
+  def colours_of(%{registry: %{entries: entries}}),
+    do: Map.new(entries, fn e -> {id(e.label), pair_colours(e.pair)} end)
+
+  def colours_of(_), do: %{}
+
+  @doc "The colours a type's label (or id) begins with (`[:U, :R]` of \"UR tempo\"), `[]` when it names none."
+  def label_colours(label) do
+    case Regex.run(~r/^([wubrg]{1,5})(?=[ _]|$)/i, label) do
+      [_, letters] -> pair_colours(letters)
+      _ -> []
+    end
+  end
+
+  defp pair_colours(letters) do
+    given = letters |> to_string() |> String.upcase() |> String.graphemes()
+    for {l, c} <- [{"W", :W}, {"U", :U}, {"B", :B}, {"R", :R}, {"G", :G}], l in given, do: c
   end
 
   @doc "A stable folder name for an archetype label."
@@ -362,6 +387,16 @@ defmodule Doppelgang.DeckNets do
     end
   end
 
+  # Of several types of the same colours the one the mixture puts first.
+  defp closest([id], _nets, _names), do: id
+
+  defp closest(ids, nets, names) do
+    shares =
+      nets |> mixture(names) |> Enum.with_index() |> Map.new(fn {p, i} -> {nets.ids[i], p} end)
+
+    Enum.max_by(ids, &{Map.get(shares, &1, 0.0), &1})
+  end
+
   # `{id, share of the coloured spells its colours can play}` of the best type; a type of more
   # colours has to play `@more_colours` spells more for each to be preferred. Of a whole pool only
   # as many as a deck plays count (`@spells`): more colours always hold more of a pool.
@@ -382,16 +417,17 @@ defmodule Doppelgang.DeckNets do
           )
 
     if cards != [] do
-      {_, _, id, share} =
+      {{_, _, _, share}, ids} =
         typed
-        |> Enum.map(fn {id, colours} ->
+        |> Enum.group_by(&Enum.sort(elem(&1, 1)), &elem(&1, 0))
+        |> Enum.map(fn {colours, ids} ->
           held = Enum.count(cards, &(&1 -- colours == []))
           share = min(held / min(length(cards), @spells), 1.0)
-          {min(held, @spells) - @more_colours * length(colours), held, id, share}
+          {{min(held, @spells) - @more_colours * length(colours), held, colours, share}, ids}
         end)
         |> Enum.max()
 
-      {id, share}
+      {closest(ids, nets, names), share}
     end
   end
 
@@ -764,7 +800,10 @@ defmodule Doppelgang.DeckNets do
     |> Enum.flat_map(fn folder ->
       Path.wildcard(Path.join(folder, "*.etf")) ++
         Path.wildcard(
-          Path.join(folder, "decks/*/{params,value,pick,student,deck_value,hand_value}.etf")
+          Path.join(
+            folder,
+            "decks/*/{params,value,pick,student,deck_value,card_value,hand_value}.etf"
+          )
         ) ++
         Path.wildcard(Path.join(folder, "router.etf"))
     end)

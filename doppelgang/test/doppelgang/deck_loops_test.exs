@@ -80,7 +80,6 @@ defmodule Doppelgang.DeckLoopsTest do
       batch: 2,
       cap: 2,
       confirm_pairs: 2,
-      league_pairs: 2,
       value_games: 6,
       epochs: 1,
       min_slice: 0,
@@ -124,20 +123,25 @@ defmodule Doppelgang.DeckLoopsTest do
     @tag :slow
     test "a challenger is promoted when the evidence rule is met, and it is recorded", ctx do
       play = play_dir(ctx)
+      me = self()
       clock = clock()
 
       result =
         DeckPlayLoop.run(
-          tiny() ++
+          Keyword.delete(tiny(), :say) ++
             [
               env: :fdn,
               dir: play,
               clock: clock,
               until: clock.() + 12,
               cycle_dir: ctx.dir,
-              test_promote: true
+              test_promote: true,
+              hand_games: 24,
+              say: &send(me, {:said, 1, &1})
             ]
         )
+
+      assert Enum.any?(said(1), &(&1 =~ "opening hands"))
 
       a = Enum.find(result.archetypes, &(&1.decks == 5))
       assert a.promotions >= 1 and a.gen == a.promotions
@@ -209,7 +213,9 @@ defmodule Doppelgang.DeckLoopsTest do
       File.mkdir_p!(empty)
 
       assert %{skipped: "no play champion yet"} =
-               DeckPlayLoop.run(tiny() ++ [env: :fdn, dir: empty, until: 10])
+               DeckPlayLoop.run(
+                 Keyword.delete(tiny(), :say) ++ [env: :fdn, dir: empty, until: 10]
+               )
     end
   end
 
@@ -235,7 +241,6 @@ defmodule Doppelgang.DeckLoopsTest do
           batch: 2,
           cap: 2,
           confirm_pairs: 2,
-          league_pairs: 2,
           min_slice: 0,
           workers: 2,
           test_promote: true,
@@ -246,8 +251,12 @@ defmodule Doppelgang.DeckLoopsTest do
       assert [%{id: id, attempts: attempts, promotions: promotions}] = result.archetypes
       assert attempts >= 1 and promotions >= 1
 
-      assert [%{id: ^id, gen: gen, promotions: [%{gen: 1} | _]}] = DeckNets.summary(champion)
+      all = DeckNets.summary(champion)
+      assert %{gen: gen, promotions: [%{gen: 1} | _]} = Enum.find(all, &(&1.id == id))
       assert gen >= 1
+      # The types that had no turn have the whole set too.
+      assert length(all) == map_size(DeckNets.get(DeckNets.load(champion)).ids)
+      assert Enum.all?(all, &([:pick, :card_value] -- &1.own == []))
       assert %{deck_nets: %{dir: _}} = Drafter.load(champion)
     end
 
@@ -284,7 +293,9 @@ defmodule Doppelgang.DeckLoopsTest do
       assert [[_ | _] = one, [_ | _] = two] = tried
       assert one -- two == one
 
-      [%{id: id}] = DeckNets.summary(Path.join(draft, "champion"))
+      [id] =
+        for %{id: id, practice: p} <- DeckNets.summary(Path.join(draft, "champion")), p, do: id
+
       meta = DeckNets.meta(DeckNets.dir(Path.join(draft, "champion")), id)
       assert meta.last_cycle == 2
       # One attempt a cycle went to practice (whose pods are numbered by it too).
@@ -378,6 +389,7 @@ defmodule Doppelgang.DeckLoopsTest do
          ctx do
       build = Path.join(ctx.dir, "build")
       champion = build_champion(ctx)
+      me = self()
       clock = clock()
 
       result =
@@ -393,18 +405,23 @@ defmodule Doppelgang.DeckLoopsTest do
           batch: 2,
           cap: 2,
           confirm_pairs: 2,
-          league_pairs: 2,
           min_slice: 0,
           workers: 2,
           test_promote: true,
-          say: &__MODULE__.quiet/1
+          say: &send(me, {:said, 1, &1})
         )
 
       assert result.skipped == nil
       assert [%{id: id, attempts: attempts, promotions: promotions}] = result.archetypes
       assert attempts >= 1 and promotions >= 1
-      assert [%{id: ^id, gen: gen, promotions: [%{gen: 1} | _]}] = DeckNets.summary(champion)
+      all = DeckNets.summary(champion)
+      assert %{gen: gen, promotions: [%{gen: 1} | _]} = Enum.find(all, &(&1.id == id))
       assert gen >= 1
+      # The types that had no turn have the whole set too.
+      assert length(all) == map_size(DeckNets.get(DeckNets.load(champion)).ids)
+      assert Enum.all?(all, &([:deck_value, :card_value] -- &1.own == []))
+      lines = said(1)
+      for net <- ["deck_value", "card_value"], do: assert(Enum.any?(lines, &(&1 =~ net)))
       assert %{deck_nets: %{dir: _}} = Builder.load(champion)
     end
 

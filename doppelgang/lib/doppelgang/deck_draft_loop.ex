@@ -31,13 +31,23 @@ defmodule Doppelgang.DeckDraftLoop do
   Nothing here knows an environment: the types come from the identify champion.
   """
 
-  alias Doppelgang.{DeckLoop, DeckModel, DeckFit, DeckNets, DraftLoop, DraftRouter, Drafter}
+  alias Doppelgang.{
+    DeckLoop,
+    DeckModel,
+    DeckFit,
+    DeckNets,
+    DeckSet,
+    DraftLoop,
+    DraftRouter,
+    Drafter
+  }
+
   alias Doppelgang.{Pod, Practice, RouterWatch, StageLoop, Trophy, TrainEnv}
 
   @doc """
   Options: `env`, `dir` (the draft stage's folder), `until` (seconds on `clock`), `workers`,
   `say`, `champions` (`%{stage => folder}`), `cycle`, `cycle_dir`, and sizes `batch` (pods, 12),
-  `cap` (48), `confirm_pairs` (24), `league_pairs` (24), `min_slice` (seconds, 240),
+  `cap` (48), `confirm_pairs` (24), `min_slice` (seconds, 240),
   `practice_share` (of a turn, 0.3), `practice_pods` (a turn's most, 24), `router_share` (of the
   per-deck time, 0.15) and `router_pods` (pods a turn, 60), `focus` (practice seats steered, 3).
   Returns `%{archetypes: [%{id, label, attempts, promotions, gen, own, practice, waiting?}], skipped: why | nil, router: report | nil}`.
@@ -61,7 +71,6 @@ defmodule Doppelgang.DeckDraftLoop do
       batch: Keyword.get(opts, :batch, 12),
       cap: Keyword.get(opts, :cap, 48),
       confirm_pairs: Keyword.get(opts, :confirm_pairs, 24),
-      league_pairs: Keyword.get(opts, :league_pairs, 24),
       router_share: Keyword.get(opts, :router_share, 0.15),
       router_pods: Keyword.get(opts, :router_pods, 60)
     })
@@ -71,6 +80,7 @@ defmodule Doppelgang.DeckDraftLoop do
     ctx = TrainEnv.new(cfg.env, champions: cfg.champions)
     index = DeckNets.sync(cfg.cycle_dir, champion, model, DeckLoop.card_names(cfg), cfg.cycle)
     base = DeckNets.dir(champion)
+    DeckSet.complete(cfg.env, :draft, champion)
     shared = Drafter.load(champion, decks: false)
     shared_hash = :erlang.phash2(shared.params)
 
@@ -381,8 +391,7 @@ defmodule Doppelgang.DeckDraftLoop do
 
     keep? =
       cfg.test_promote or
-        (result.low > 0.5 and confirmed?(cfg, env, cand, ref, i, seed) and
-           league_ok?(cfg, env, cand, i, seed))
+        (result.low > 0.5 and confirmed?(cfg, env, cand, ref, i, seed))
 
     if keep? do
       meta = DeckLoop.promoted(entry.meta, what, result)
@@ -404,14 +413,6 @@ defmodule Doppelgang.DeckDraftLoop do
     r = versus(cfg, env, cand, ref, i, cfg.confirm_pairs, seed + 500_000)
     cfg.say.("      confirmation on fresh pods: #{StageLoop.describe(r)}")
     r.mean > 0.5
-  end
-
-  # Not significantly behind the shared drafter alone.
-  defp league_ok?(cfg, env, cand, i, seed) do
-    alone = Drafter.with_deck_nets(env.shared, nil)
-    r = versus(cfg, env, cand, alone, i, cfg.league_pairs, seed + 700_000)
-    cfg.say.("      league: vs the shared drafter: #{StageLoop.describe(r)}")
-    r.high >= 0.5
   end
 
   @doc """

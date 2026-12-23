@@ -1,0 +1,245 @@
+defmodule Doppelgang.DeckSet do
+  @moduledoc """
+  Every deck type of an environment has every network as its own (`Doppelgang.DeckNets`), whatever
+  the environment:
+
+    * `:draft`: a pick network and card values,
+    * `:build`: a deck value network and card values (and a student, once there is a shared one),
+    * `:play`: a play value network and an opening-hand network.
+
+  `complete/3` gives a type what it lacks as a copy of the stage's shared network, which is only
+  there to get it started: from then on the type's copy changes by itself (the per-deck loops,
+  `Doppelgang.DeckDraftLoop`, `Doppelgang.DeckBuildLoop` and `Doppelgang.DeckPlayLoop`), and
+  nothing overwrites it. The training cycle (`Doppelgang.TrainCycle`) calls it in every draft,
+  build and play turn, so a new environment has the whole set after its first cycle, and a type
+  the identify stage finds later has it from its next turn on.
+
+  Where a stage has no shared network yet, the general one for any cards is the copy: card values
+  (`Doppelgang.CardModel.saved/1`), picks, deck value, play value and opening hands read what
+  cards do, never their names.
+  """
+
+  alias Doppelgang.{Builder, Card, CardModel, Cube, DeckModel, DeckNets, Drafter}
+  alias Doppelgang.{Environment, HandModel, PickModel, Value}
+
+  @networks %{
+    draft: [:pick, :card_value],
+    build: [:deck_value, :card_value],
+    play: [:value, :hand_value]
+  }
+
+  @doc "The networks a type has in `stage`."
+  def networks(stage), do: Map.fetch!(@networks, stage)
+
+  @doc "The general opening-hand network, for an environment without its own."
+  def hand_model, do: Path.join(:code.priv_dir(:doppelgang), "hand_model.etf")
+
+  @doc """
+  Fills the sets of the types in the champion folder `dir` of `stage` in environment `env`: a type
+  of the index, or of `:ids`, without an entry gets one, and every entry the networks it
+  lacks and the colours of its deck. Returns `%{id => [what was added]}` of the types that lacked
+  something; `%{}` when `dir` has no champion or no deck types yet.
+  """
+  def complete(env, stage, dir, opts \\ []) do
+    base = DeckNets.dir(dir)
+
+    if File.exists?(Path.join(dir, "params.etf")) and DeckNets.load(dir) != nil do
+      if stage == :play, do: give_hands(dir)
+      shared = shared(env, stage, dir)
+      index = DeckNets.get(DeckNets.load(dir))
+      ids = Enum.uniq(Map.values(index.ids) ++ ids(dir) ++ Keyword.get(opts, :ids, []))
+
+      for id <- ids, added = add(env, stage, base, id, index, shared), added != [] do
+        {id, added}
+      end
+      |> Map.new()
+    else
+      %{}
+    end
+  end
+
+  @doc "The ids of the types with an entry in champion folder `dir`."
+  def ids(dir) do
+    base = DeckNets.dir(dir)
+
+    case File.ls(base) do
+      {:ok, names} ->
+        for n <- Enum.sort(names), File.exists?(Path.join([base, n, "params.etf"])), do: n
+
+      _ ->
+        []
+    end
+  end
+
+  @doc """
+  What each type in champion folder `dir` of `stage` has: `[%{id:, missing: [network], own:
+  [network], copies: [network]}]`, `own` those that are no longer the stage's shared network.
+  """
+  def report(env, stage, dir) do
+    base = DeckNets.dir(dir)
+    shared = shared(env, stage, dir)
+
+    for id <- ids(dir) do
+      entry = DeckNets.entry(base, id)
+      missing = Enum.filter(networks(stage), &(entry[&1] == nil))
+
+      {copies, own} =
+        Enum.split_with(networks(stage) -- missing, fn key ->
+          same?(entry[key], copy(env, key, shared, colours(entry.meta, id)))
+        end)
+
+      %{id: id, missing: missing, own: own, copies: copies}
+    end
+  end
+
+  @doc """
+  The card values the build stage learned for each type, given to the draft stage's entry of the
+  type: a type drafts by what cards are worth in the decks it builds.
+  """
+  def share_cards(build_dir, draft_dir) do
+    {from, to} = {DeckNets.dir(build_dir), DeckNets.dir(draft_dir)}
+
+    for id <- ids(build_dir),
+        file = Path.join([from, id, "card_value.etf"]),
+        target = Path.join([to, id, "card_value.etf"]),
+        File.exists?(file) and File.dir?(Path.dirname(target)),
+        not File.exists?(target) or File.read!(file) != File.read!(target) do
+      File.cp!(file, target)
+      id
+    end
+    |> tap(fn changed -> if changed != [], do: DeckNets.invalidate(to) end)
+  end
+
+  @doc """
+  The card values type of `colours` starts with: the environment's, with a correction of its own
+  (none yet) for each spell a deck of these colours can play. The others are left unrated: a
+  type doesn't draft them (`Doppelgang.DeckNets.rate/3`).
+  """
+  def cards(env, colours) do
+    model = CardModel.saved(to_string(env)) || CardModel.load()
+    was = Map.get(model, :offsets, %{})
+
+    spells =
+      for c <- env |> Environment.source() |> Environment.cards(),
+          not Cube.land?(c),
+          colours == [] or Card.colours(c) -- colours == [],
+          do: c.name
+
+    Map.put(model, :offsets, Map.new(spells, &{&1, Map.get(was, &1, 0.0)}))
+  end
+
+  defp add(env, stage, base, id, index, shared) do
+    entry = DeckNets.entry(base, id)
+
+    if entry == nil do
+      DeckNets.put_entry(base, id, %{
+        params: shared.params,
+        value: nil,
+        meta: %{gen: 0, promotions: [], parent: nil, label: Map.get(index.labels, id, id)}
+      })
+    end
+
+    meta = DeckNets.meta(base, id)
+    colours = colours(meta, id, Map.get(index, :colours, %{}))
+
+    # A type is the deck of these colours from now on, whatever the identify stage makes of it
+    # later: its networks learn it. `colours: []` sends no deck here by its colours.
+    if not Map.has_key?(meta, :colours),
+      do: DeckNets.update_meta(base, id, &Map.put(&1, :colours, colours))
+
+    missing = Enum.filter(networks(stage) ++ [:student], &(entry == nil or entry[&1] == nil))
+    missing = if stage == :build, do: missing, else: missing -- [:student]
+    DeckNets.fill(base, id, Map.new(missing, &{&1, copy(env, &1, shared, colours)}))
+  end
+
+  defp colours(meta, id, measured \\ %{})
+  defp colours(%{colours: colours}, _id, _measured), do: colours
+
+  defp colours(meta, id, measured),
+    do: measured[id] || DeckNets.label_colours(Map.get(meta, :label) || id)
+
+  defp copy(env, :card_value, _shared, colours), do: cards(env, colours)
+  defp copy(_env, key, shared, _colours), do: Map.get(shared, key)
+
+  defp shared(env, :draft, dir) do
+    d = Drafter.load(dir, decks: false)
+    %{params: d.params, pick: d.net || general_pick(env)}
+  end
+
+  defp shared(_env, :build, dir) do
+    b = Builder.load(dir, [], decks: false)
+    %{params: b.params, deck_value: b.value || DeckModel.load(), student: b.student}
+  end
+
+  defp shared(_env, :play, dir) do
+    params = dir |> Path.join("params.etf") |> File.read!() |> :erlang.binary_to_term()
+    hands = Enum.find([Path.join(dir, "hand_value.etf"), hand_model()], &File.exists?/1)
+
+    %{
+      params: params,
+      value: Value.load(Path.join(dir, "value.etf")),
+      hand_value: HandModel.load(hands)
+    }
+  end
+
+  defp general_pick(env) do
+    file = Path.join(:code.priv_dir(:doppelgang), "pick_model.etf")
+    cards = env |> Environment.source() |> Environment.cards()
+    if File.exists?(file), do: file |> PickModel.load() |> PickModel.with_cards(cards)
+  end
+
+  @doc """
+  The sets of `env` as text, a line per type and stage that lacks a network, then what the types
+  have; `dirs` is `%{stage => champion folder}` (by default the table's). `{complete?, text}`.
+  """
+  def describe(env, dirs \\ nil) do
+    dirs =
+      dirs ||
+        %{
+          draft: Doppelgang.TrainEnv.dir(env, :draft),
+          build: Doppelgang.TrainEnv.dir(env, :build),
+          play: Doppelgang.Champion.dir(env)
+        }
+
+    parts =
+      for stage <- [:draft, :build, :play] do
+        dir = dirs[stage]
+
+        if File.exists?(Path.join(dir, "params.etf")) and ids(dir) != [] do
+          rows = report(env, stage, dir)
+          lacking = Enum.filter(rows, &(&1.missing != []))
+
+          kept =
+            for key <- networks(stage) do
+              own = Enum.count(rows, &(key in &1.own))
+              "#{key} (#{own} changed from the copy it began as)"
+            end
+
+          {lacking == [],
+           ["#{env} #{stage}: #{length(rows)} deck types, each with #{Enum.join(kept, ", ")}"] ++
+             for(r <- lacking, do: "  #{r.id} LACKS #{Enum.join(r.missing, ", ")}")}
+        else
+          {false,
+           ["#{env} #{stage}: no deck types yet (mix doppelgang.train #{env} --bootstrap)"]}
+        end
+      end
+
+    {Enum.all?(parts, &elem(&1, 0)), parts |> Enum.flat_map(&elem(&1, 1)) |> Enum.join("\n")}
+  end
+
+  # The shared player judges hands too (`Doppelgang.Champion.opts/3` reads the file).
+  defp give_hands(dir) do
+    file = Path.join(dir, "hand_value.etf")
+    if not File.exists?(file) and File.exists?(hand_model()), do: File.cp!(hand_model(), file)
+  end
+
+  # Networks hold tensors, which compare by what they contain only as binaries.
+  defp same?(a, b), do: plain(a) == plain(b)
+
+  defp plain(%Nx.Tensor{} = t), do: {Nx.shape(t), Nx.type(t), Nx.to_binary(t)}
+  defp plain(%{__struct__: _} = s), do: s
+  defp plain(%{} = map), do: Map.new(map, fn {k, v} -> {k, plain(v)} end)
+  defp plain(t) when is_tuple(t), do: t |> Tuple.to_list() |> Enum.map(&plain/1)
+  defp plain(list) when is_list(list), do: Enum.map(list, &plain/1)
+  defp plain(x), do: x
+end

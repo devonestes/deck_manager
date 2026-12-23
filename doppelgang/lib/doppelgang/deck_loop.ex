@@ -237,9 +237,9 @@ defmodule Doppelgang.DeckLoop do
   end
 
   @doc """
-  What of an entry is its own, not a copy of the shared champion's: `[:params, :value, :pick,
-  :student, :deck_value]`, those that have been promoted (params and the play value network) or
-  that exist (the draft and build networks only exist once a refit was promoted).
+  What of an entry is its own: `[:params, :value, :pick, :student, :deck_value, :card_value,
+  :hand_value]`, the params and the play value network once they have been promoted, the others
+  as soon as they are there (copies of the shared ones to begin with, `Doppelgang.DeckSet`).
   """
   def own(entry) do
     whats = for p <- Map.get(entry.meta, :promotions, []), is_binary(p[:what]), do: p.what
@@ -250,7 +250,9 @@ defmodule Doppelgang.DeckLoop do
           value: starts.("refitted value"),
           pick: entry[:pick] != nil,
           student: entry[:student] != nil,
-          deck_value: entry[:deck_value] != nil
+          deck_value: entry[:deck_value] != nil,
+          card_value: entry[:card_value] != nil,
+          hand_value: entry[:hand_value] != nil
         ],
         present,
         do: key

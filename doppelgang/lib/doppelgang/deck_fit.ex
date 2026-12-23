@@ -1,7 +1,7 @@
 defmodule Doppelgang.DeckFit do
   @moduledoc """
   Fits a deck type's own networks on its little data: the pick network (draft), the student and
-  the deck value network (build). Each starts from the network it will replace (the type's own,
+  the deck value network and the card values (build), the opening hands (play). Each starts from the network it will replace (the type's own,
   or the shared one), at a low rate, and keeps the epoch that predicts held-out data best, the
   held-out pods chosen by pod (`Doppelgang.Practice.held?/1`), never by row; so a refit stays
   near its start on a few rows and is never worse on held-out data than the start. It is offered
@@ -10,9 +10,11 @@ defmodule Doppelgang.DeckFit do
   Every function returns `{:ok, network, %{before:, after:, train:, held:}}` or `{:skip, why}`.
   """
 
-  alias Doppelgang.{BuildStudent, DraftLoop, PickModel}
+  alias Doppelgang.{BuildStudent, Card, CardModel, DraftLoop, HandModel, HandPractice, PickModel}
 
   @margin 0.002
+  # A correction per card and a hand say less about a game than a whole deck does.
+  @card_margin 0.0005
 
   @doc """
   The pick network from `start` (nil: a fresh one, which needs more rows and must beat uniform
@@ -149,6 +151,138 @@ defmodule Doppelgang.DeckFit do
 
       nil ->
         {:skip, "#{length(games)} games are too few"}
+    end
+  end
+
+  # How strongly a card's correction is pulled to where it started, by what predicts held-out games.
+  @pulls [30.0, 100.0, 300.0, 1000.0, 3000.0]
+
+  @doc """
+  The card values from `start` (a `Doppelgang.CardModel` with the type's cards as its `offsets`)
+  corrected by the games of the type's decks: `train` and `held` are practice pods
+  (`%{decks:, games:}`, the type's decks and the games `{first, second, first won?, pod}`). Only the
+  corrections of the type's own cards move, each by what its presence did to the results beyond
+  what both decks' cards promised; the opponents' cards count as `shared` values them.
+  """
+  def card_value(start, shared, train, held, opts \\ []) do
+    names = start.offsets |> Map.keys() |> Enum.sort()
+    index = names |> Enum.with_index() |> Map.new()
+    {tr, he} = {card_rows(train, start, shared, index), card_rows(held, start, shared, index)}
+
+    if length(tr) < Keyword.get(opts, :min_train, 80) or
+         length(he) < Keyword.get(opts, :min_held, 20) or names == [] do
+      {:skip, "#{length(tr)} training and #{length(he)} held-out games are too few"}
+    else
+      none = Nx.broadcast(Nx.tensor(0.0, type: :f64), {length(names)})
+      {x, off, y} = card_tensors(tr)
+      held_out = card_tensors(he)
+      before = card_loss(none, held_out)
+
+      {after_, delta} =
+        @pulls
+        |> Enum.map(fn pull ->
+          d = correct(x, off, y, pull)
+          {card_loss(d, held_out), d}
+        end)
+        |> Enum.min_by(&elem(&1, 0))
+
+      if after_ < before - Keyword.get(opts, :margin, @card_margin) do
+        moved = names |> Enum.zip(Nx.to_flat_list(delta)) |> Map.new()
+
+        {:ok, %{start | offsets: Map.new(start.offsets, fn {n, o} -> {n, o + moved[n]} end)},
+         %{before: before, after: after_, train: length(tr), held: length(he)}}
+      else
+        {:skip, "held-out loss #{r(after_)} does not beat #{r(before)}"}
+      end
+    end
+  end
+
+  # `{[card index => count of own minus own opponent], what the values promise, won}` per game.
+  defp card_rows(pods, start, shared, index) do
+    games = for p <- pods, {a, b, won, _} <- p.games, do: {a, b, won, a in p.decks, b in p.decks}
+    names = games |> Enum.flat_map(fn {a, b, _, _, _} -> a ++ b end) |> Enum.uniq()
+    cards = for n <- names, Card.card?(n), c = Card.get(n), not Card.land?(c), do: c
+    {own, base} = {worth(start, cards), worth(shared, cards)}
+    play = start.params |> elem(4) |> Nx.to_flat_list() |> hd()
+
+    sum = fn deck, mine? ->
+      deck |> Enum.map(&Map.get(if(mine?, do: own, else: base), &1, 0.0)) |> Enum.sum()
+    end
+
+    for {a, b, won, a?, b?} <- games do
+      x =
+        %{}
+        |> count(if(a?, do: a, else: []), 1.0, index)
+        |> count(if(b?, do: b, else: []), -1.0, index)
+
+      {x, map_size(index), sum.(a, a?) - sum.(b, b?) + play, if(won, do: 1.0, else: 0.0)}
+    end
+  end
+
+  defp worth(_model, []), do: %{}
+
+  defp worth(model, cards),
+    do:
+      cards
+      |> Enum.map(& &1.name)
+      |> Enum.zip(model |> CardModel.predict(cards) |> Nx.to_flat_list())
+      |> Map.new()
+
+  defp count(x, deck, by, index) do
+    for n <- deck, i = index[n], reduce: x do
+      acc -> Map.update(acc, i, by, &(&1 + by))
+    end
+  end
+
+  defp card_tensors(rows) do
+    f64 = &Nx.tensor(&1, type: :f64)
+
+    {f64.(for {x, n, _, _} <- rows, do: for(i <- 0..(n - 1), do: Map.get(x, i, 0.0))),
+     f64.(for {_, _, off, _} <- rows, do: off), f64.(for {_, _, _, y} <- rows, do: y)}
+  end
+
+  # Newton's method on the penalised logistic loss; a handful of steps settle it.
+  defp correct(x, off, y, pull) do
+    n = Nx.axis_size(x, 1)
+    ridge = Nx.multiply(Nx.eye(n, type: :f64), pull)
+
+    Enum.reduce(1..8, Nx.broadcast(Nx.tensor(0.0, type: :f64), {n}), fn _, d ->
+      p = Nx.sigmoid(Nx.add(off, Nx.dot(x, d)))
+      w = Nx.multiply(p, Nx.subtract(1.0, p))
+      hessian = Nx.add(Nx.dot(Nx.transpose(x), Nx.multiply(x, Nx.new_axis(w, 1))), ridge)
+      slope = Nx.subtract(Nx.dot(Nx.transpose(x), Nx.subtract(y, p)), Nx.multiply(d, pull))
+      Nx.add(d, Nx.LinAlg.solve(hessian, slope))
+    end)
+  end
+
+  defp card_loss(d, {x, off, y}) do
+    p = off |> Nx.add(Nx.dot(x, d)) |> Nx.sigmoid() |> Nx.clip(1.0e-6, 1.0 - 1.0e-6)
+    right = Nx.multiply(y, Nx.log(p))
+    wrong = Nx.multiply(Nx.subtract(1.0, y), Nx.log(Nx.subtract(1.0, p)))
+    right |> Nx.add(wrong) |> Nx.mean() |> Nx.negate() |> Nx.to_number()
+  end
+
+  @doc """
+  The opening-hand network from `start` carried on from `games` games of `decks` (the type's)
+  against `field` (lists of card names), played by `agent`, in which hands are also kept and sent
+  back against its judgement (`Doppelgang.HandPractice`). Judged on hands of games left out.
+  """
+  def hand_value(start, decks, field, agent, games, opts \\ []) do
+    records = HandPractice.games(decks, field, games, Keyword.put(opts, :agent, agent))
+    rows = HandPractice.rows(records, decks, field, sides: [:deck])
+    {tr, he, te} = {rows[:train] || [], rows[:held] || [], rows[:test] || []}
+
+    if length(tr) < 60 or length(he) < 8 or length(te) < 8 do
+      {:skip, "#{length(tr)} hands are too few"}
+    else
+      new = HandModel.fit(tr, he, start: start, rate: 0.0005, epochs: 20)
+      # The hands the fit chose its epoch by and those it never saw: too few to waste either.
+      {before, after_} = {HandModel.log_loss(start, he ++ te), HandModel.log_loss(new, he ++ te)}
+
+      if after_ < before - @card_margin,
+        do:
+          {:ok, new, %{before: before, after: after_, train: length(tr), held: length(he ++ te)}},
+        else: {:skip, "held-out loss #{r(after_)} does not beat #{r(before)}"}
     end
   end
 

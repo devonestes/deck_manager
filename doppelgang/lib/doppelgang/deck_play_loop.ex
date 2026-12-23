@@ -5,21 +5,23 @@ defmodule Doppelgang.DeckPlayLoop do
   network) specialised from the shared play champion and trained on the games of that
   archetype's decks alone.
 
-  Each archetype starts (generation 0) as a copy of the shared champion, refreshed to the
-  shared champion's newest while it has no promotion of its own. Then, in the time the
+  Each archetype starts (generation 0) as a copy of the shared champion (`Doppelgang.DeckSet`);
+  from then on its networks are its own. Then, in the time the
   archetype's share of the budget allows (`DeckNets.weight/2`: more decks and stronger decks
   first), attempts repeat:
 
     * a challenger with the champion's value network refitted from the champion's own
       self-play on the archetype's decks (kept as a challenger only if it predicts held-out
       positions better);
+    * a challenger with the champion's opening-hand network carried on from games of the
+      archetype's decks (`Doppelgang.DeckFit.hand_value/6`), on the same condition;
     * a challenger with the best of a few mutated parameter sets (`PlayLoop.mutate/3`), chosen by
       a short match against the champion;
     * each challenger and the archetype's champion pilot the same decks of the archetype
       against the same decks drawn from the whole test bed (every archetype, the opponent
       always piloted by the shared champion, `field_match/6`), seats swapped, in batches until its 95% interval excludes 50% (99% at
-      interim looks) or the cap; it is promoted only if significantly ahead, ahead again on
-      fresh games, and not significantly behind the shared champion.
+      interim looks) or the cap; it is promoted only if significantly ahead, and ahead again
+      on fresh games. How the shared champion would do is no condition.
 
   Every type the identify stage has an id for gets a net and takes turns (`Doppelgang.DeckLoop`:
   longest waiting first, equal time, a little more for rare and weak types). A type with fewer
@@ -31,10 +33,13 @@ defmodule Doppelgang.DeckPlayLoop do
   """
 
   alias Doppelgang.{
+    DeckFit,
     DeckLoop,
     DeckNets,
+    DeckSet,
     DraftLoop,
     Drafter,
+    HandModel,
     PlayLoop,
     Practice,
     TrainEnv,
@@ -49,7 +54,7 @@ defmodule Doppelgang.DeckPlayLoop do
   `clock`), `workers`, `say`, `champions` (`%{stage => folder}`, for the identify champion),
   `cycle`, `cycle_dir` (where the identity registry is kept; default the parent of `dir`),
   and the sizes `min_decks`, `variants`, `screen_pairs`, `batch`, `cap`, `confirm_pairs`,
-  `league_pairs`, `value_games`, `epochs`, `min_slice` (seconds). Returns
+  `value_games`, `hand_games`, `epochs`, `min_slice` (seconds). Returns
   `%{archetypes: [%{id, label, decks, attempts, promotions, gen}], skipped: reason | nil}`.
   """
   def run(opts) do
@@ -76,8 +81,8 @@ defmodule Doppelgang.DeckPlayLoop do
       batch: Keyword.get(opts, :batch, 60),
       cap: Keyword.get(opts, :cap, 240),
       confirm_pairs: Keyword.get(opts, :confirm_pairs, 120),
-      league_pairs: Keyword.get(opts, :league_pairs, 100),
       value_games: Keyword.get(opts, :value_games, 40),
+      hand_games: Keyword.get(opts, :hand_games, 200),
       epochs: Keyword.get(opts, :epochs, 12)
     })
   end
@@ -85,6 +90,7 @@ defmodule Doppelgang.DeckPlayLoop do
   defp train(cfg, champion, model, bed) do
     index = DeckNets.sync(cfg.cycle_dir, champion, model, DeckLoop.card_names(cfg), cfg.cycle)
     base = DeckNets.dir(champion)
+    DeckSet.complete(cfg.env, :play, champion)
     shared = shared(champion)
 
     field =
@@ -151,9 +157,12 @@ defmodule Doppelgang.DeckPlayLoop do
     params = champion |> Path.join("params.etf") |> read()
     value_file = Path.join(champion, "value.etf")
 
+    hands = Path.join(champion, "hand_value.etf")
+
     %{
       params: params,
       value: Value.load(value_file),
+      hand_value: if(File.exists?(hands), do: HandModel.load(hands)),
       hash: :erlang.phash2({params, File.read!(value_file)})
     }
   end
@@ -264,6 +273,7 @@ defmodule Doppelgang.DeckPlayLoop do
       entry = %{
         params: shared.params,
         value: shared.value,
+        hand_value: shared.hand_value,
         meta: Map.merge(meta, %{base: shared.hash, label: label, decks: length(decks)})
       }
 
@@ -293,12 +303,15 @@ defmodule Doppelgang.DeckPlayLoop do
       70_000_000 +
         :erlang.phash2({:attempt, id, entry.meta.gen, entry.meta.attempt}, 1_000_000) * 100
 
-    bed = %{decks: decks, field: cfg.field, opp: played(shared.params, shared.value)}
-    ref = played(entry.params, entry.value)
+    bed = %{decks: decks, field: cfg.field, opp: played(shared)}
+    ref = played(entry)
     open? = fn -> cfg.clock.() < stop end
 
     value_challenger =
       if open?.(), do: tune_value(cfg, bed, entry, seed, id) |> List.wrap(), else: []
+
+    hand_challenger =
+      if open?.(), do: tune_hands(cfg, bed, entry, seed, id) |> List.wrap(), else: []
 
     {param_challenger, meta} =
       if open?.(), do: tune_params(cfg, bed, entry, ref, seed), else: {[], entry.meta}
@@ -306,15 +319,19 @@ defmodule Doppelgang.DeckPlayLoop do
     state = %{state | entry: %{entry | meta: meta}}
     DeckNets.update_meta(base, id, fn _ -> meta end)
 
-    Enum.reduce(value_challenger ++ param_challenger, state, fn {what, params, value}, st ->
-      if open?.(),
-        do: challenge(cfg, base, shared, id, bed, st, what, params, value, seed),
-        else: st
+    challengers = value_challenger ++ hand_challenger ++ param_challenger
+
+    Enum.reduce(challengers, state, fn {what, changes}, st ->
+      if open?.(), do: challenge(cfg, base, id, bed, st, what, changes, seed), else: st
     end)
   end
 
-  defp played(params, value),
-    do: Tactics.migrate(Keyword.delete(params, :perturb)) ++ [consider_model: value]
+  # The agent options of an entry (or the shared champion): its settings and its networks.
+  defp played(entry) do
+    Tactics.migrate(Keyword.delete(entry.params, :perturb)) ++
+      [consider_model: entry.value] ++
+      if(entry[:hand_value], do: [hand_model: entry.hand_value], else: [])
+  end
 
   # Batches of `batch` pairs until the interval excludes 50% (99% at interim looks) or `cap`.
   defp sequential(cfg, bed, cand, ref, seed) do
@@ -393,7 +410,14 @@ defmodule Doppelgang.DeckPlayLoop do
     scored =
       for {k, params} <- variants do
         r =
-          field_match(cfg, bed, played(params, entry.value), ref, cfg.screen_pairs, seed + 10 + k)
+          field_match(
+            cfg,
+            bed,
+            played(%{entry | params: params}),
+            ref,
+            cfg.screen_pairs,
+            seed + 10 + k
+          )
 
         {r.mean, params}
       end
@@ -402,7 +426,7 @@ defmodule Doppelgang.DeckPlayLoop do
 
     if params != nil and (best > 0.5 or cfg.test_promote),
       do:
-        {[{"parameter variant #{inspect(params -- entry.params)}", params, entry.value}],
+        {[{"parameter variant #{inspect(params -- entry.params)}", %{params: params}}],
          entry.meta},
       else: {[], entry.meta}
   end
@@ -452,21 +476,41 @@ defmodule Doppelgang.DeckPlayLoop do
         "    #{id}: value net refit on #{train.n} positions, held-out log loss #{r(before)} -> #{r(after_)}"
       )
 
-      if after_ < before - 0.002, do: {"refitted value network", entry.params, new}
+      if after_ < before - 0.002, do: {"refitted value network", %{value: new}}
     end
   end
 
-  defp challenge(cfg, base, shared, id, bed, state, what, params, value, seed) do
+  # The type's opening-hand network carried on from games of its decks against the field.
+  defp tune_hands(_cfg, _bed, %{hand_value: nil}, _seed, _id), do: nil
+
+  defp tune_hands(cfg, bed, entry, seed, id) do
+    {decks, field} = {Enum.map(bed.decks, & &1.cards), Enum.map(bed.field, & &1.cards)}
+    opts = [workers: cfg.workers, seed: seed + 70, opponent_agent: bed.opp]
+
+    case DeckFit.hand_value(entry.hand_value, decks, field, played(entry), cfg.hand_games, opts) do
+      {:ok, new, info} ->
+        what =
+          "refitted opening hands: held-out loss #{r(info.before)} -> #{r(info.after)} (#{info.train} hands)"
+
+        cfg.say.("    #{id}: #{what}")
+        {what, %{hand_value: new}}
+
+      {:skip, why} ->
+        cfg.say.("    #{id}: opening hands kept: #{why}")
+        nil
+    end
+  end
+
+  defp challenge(cfg, base, id, bed, state, what, changes, seed) do
     entry = state.entry
-    cand = played(params, value)
-    ref = played(entry.params, entry.value)
+    new = Map.merge(entry, changes)
+    {cand, ref} = {played(new), played(entry)}
     result = sequential(cfg, bed, cand, ref, seed + 100)
     cfg.say.("    #{id}: challenger (#{what}) vs champion: #{Trophy.describe(result)}")
 
     keep? =
       cfg.test_promote or
-        (result.low > 0.5 and confirmed?(cfg, bed, cand, ref, seed) and
-           league_ok?(cfg, bed, cand, shared, seed))
+        (result.low > 0.5 and confirmed?(cfg, bed, cand, ref, seed))
 
     if keep? do
       meta = entry.meta
@@ -487,7 +531,7 @@ defmodule Doppelgang.DeckPlayLoop do
               ]
       }
 
-      new = %{params: params, value: value, meta: Map.delete(meta, :tried)}
+      new = %{new | meta: Map.delete(meta, :tried)}
       DeckNets.put_entry(base, id, new)
       cfg.say.("    #{id}: PROMOTED #{what} -> generation #{meta.gen}")
       %{state | entry: new, promotions: state.promotions + 1}
@@ -502,21 +546,6 @@ defmodule Doppelgang.DeckPlayLoop do
     cfg.say.("      confirmation on fresh games: #{Trophy.describe(r)}")
     r.mean > 0.5
   end
-
-  # Not significantly behind the shared champion.
-  defp league_ok?(cfg, bed, cand, shared, seed) do
-    opp = played(shared.params, shared.value)
-
-    if quiet(cand) == quiet(opp) do
-      true
-    else
-      r = field_match(cfg, bed, cand, opp, cfg.league_pairs, seed + 400)
-      cfg.say.("      league: vs the shared champion: #{Trophy.describe(r)}")
-      r.high >= 0.5
-    end
-  end
-
-  defp quiet(opts), do: Keyword.delete(opts, :perturb)
 
   defp read(file) do
     if File.exists?(file), do: file |> File.read!() |> :erlang.binary_to_term()

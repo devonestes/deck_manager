@@ -6,9 +6,16 @@ defmodule Mix.Tasks.Doppelgang.Train do
   draft, build and play stages as champion/challenger loops (`Doppelgang.StageLoop`, the play loop),
   in turns (`Doppelgang.TrainCycle`).
 
+      mix doppelgang.train vintage --bootstrap
       mix doppelgang.train on_a_stick --cycle --hours 10
       mix doppelgang.train fdn --stage build --hours 2 --workers 4
       mix doppelgang.train on_a_stick --stage identify --hours 0.5 --workers 2 --pods 8
+
+  `--bootstrap` is how a cube or set without networks gets them: one whole cycle (below), which
+  finds its deck types and gives each its own networks for drafting (picks, card values), building
+  (deck value, card values) and playing (play value, opening hands), then says what every type has
+  (`Doppelgang.DeckSet`, `mix doppelgang.decks <env>`) and fails if one lacks a network. A deck's
+  networks begin as copies of the shared ones; `--cycle` goes on improving them from there.
 
   `--cycle` runs identify (the environment's decks and their strengths), then draft, build, play, then identify again and so on until `--hours` (all
   stages together, default 8) or `--cycles`. `--stage identify|draft|build|play` runs one stage for
@@ -39,6 +46,7 @@ defmodule Mix.Tasks.Doppelgang.Train do
 
   @switches [
     cycle: :boolean,
+    bootstrap: :boolean,
     stage: :string,
     dir: :string,
     hours: :float,
@@ -119,7 +127,20 @@ defmodule Mix.Tasks.Doppelgang.Train do
           )
       end
 
+    {bootstrap?, opts} = Keyword.pop(opts, :bootstrap, false)
+    opts = if bootstrap?, do: Keyword.merge(opts, cycle: true, cycles: 1), else: opts
     Doppelgang.TrainCycle.run(env, cycle_opts(opts))
+    if bootstrap?, do: check(env, opts)
+  end
+
+  defp check(env, opts) do
+    dir = Keyword.get(opts, :dir, Path.join(["data", "train", Atom.to_string(env)]))
+    dirs = Map.new([:draft, :build, :play], &{&1, Path.join([dir, "#{&1}", "champion"])})
+    {complete?, text} = Doppelgang.DeckSet.describe(env, dirs)
+    Mix.shell().info(text)
+
+    if not complete?,
+      do: Mix.raise("some deck types of #{env} lack networks, see above and #{dir}/summary.txt")
   end
 
   @doc false

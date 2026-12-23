@@ -26,13 +26,24 @@ defmodule Doppelgang.DeckBuildLoop do
   Nothing here knows an environment: the types come from the identify champion.
   """
 
-  alias Doppelgang.{BuildLoop, Builder, DeckFit, DeckLoop, DeckNets, Pod, Practice, StageLoop}
+  alias Doppelgang.{
+    BuildLoop,
+    Builder,
+    DeckFit,
+    DeckLoop,
+    DeckNets,
+    DeckSet,
+    Pod,
+    Practice,
+    StageLoop
+  }
+
   alias Doppelgang.TrainEnv
 
   @doc """
   Options: `env`, `dir` (the build stage's folder), `until` (seconds on `clock`), `workers`,
   `say`, `champions` (`%{stage => folder}`), `cycle`, `cycle_dir`, and sizes `batch` (pods, 12),
-  `cap` (48), `confirm_pairs` (24), `league_pairs` (24), `min_slice` (seconds, 240),
+  `cap` (48), `confirm_pairs` (24), `min_slice` (seconds, 240),
   `practice_share` (of a turn, 0.3), `practice_pods` (a turn's most, 24), `focus` (practice seats
   steered, 3). Returns `%{archetypes: [%{id, label, attempts, promotions, gen, own, practice, waiting?}], skipped: why | nil}`.
   """
@@ -54,8 +65,7 @@ defmodule Doppelgang.DeckBuildLoop do
     Map.merge(DeckLoop.config(opts), %{
       batch: Keyword.get(opts, :batch, 12),
       cap: Keyword.get(opts, :cap, 48),
-      confirm_pairs: Keyword.get(opts, :confirm_pairs, 24),
-      league_pairs: Keyword.get(opts, :league_pairs, 24)
+      confirm_pairs: Keyword.get(opts, :confirm_pairs, 24)
     })
   end
 
@@ -63,6 +73,7 @@ defmodule Doppelgang.DeckBuildLoop do
     ctx = TrainEnv.new(cfg.env, champions: cfg.champions)
     index = DeckNets.sync(cfg.cycle_dir, champion, model, DeckLoop.card_names(cfg), cfg.cycle)
     base = DeckNets.dir(champion)
+    DeckSet.complete(cfg.env, :build, champion)
     shared = Builder.load(champion, [], decks: false)
     shared_hash = :erlang.phash2(shared.params)
 
@@ -173,21 +184,21 @@ defmodule Doppelgang.DeckBuildLoop do
     }
   end
 
-  # A challenger with the student and the deck value network fine-tuned on the type's data.
+  # A challenger with the student, the deck value network and the card values fine-tuned on the
+  # type's data.
   defp network(state, cfg, env, i, id, stop, data) do
     entry = state.entries[id]
     start_s = entry.student || env.shared.student
     start_v = entry.deck_value || env.shared.value
-    stamp = DeckLoop.fit_stamp(data, :build, {start_s, start_v})
+    start_c = entry[:card_value]
+    stamp = DeckLoop.fit_stamp(data, :build, {start_s, start_v, start_c})
 
     cond do
       cfg.clock.() >= stop ->
         state
 
       entry.meta[:net_fit] == stamp ->
-        cfg.say.(
-          "    #{id}: student and deck value network: no new data since the last fit, skipped"
-        )
+        cfg.say.("    #{id}: own networks: no new data since the last fit, skipped")
 
         state
 
@@ -196,14 +207,16 @@ defmodule Doppelgang.DeckBuildLoop do
         {tr, he} = Practice.student_rows(data)
         student = DeckFit.student(start_s, tr, he, seed: seed)
         value = DeckFit.deck_value(start_v, Practice.games(data), seed: seed)
+        {pods, held} = Practice.split(data, :build)
+        cards = card_value(cfg, start_c, pods, held)
         entry = %{entry | meta: Map.put(entry.meta, :net_fit, stamp)}
         DeckNets.update_meta(env.base, id, fn _ -> entry.meta end)
         state = %{state | entries: Map.put(state.entries, id, entry)}
 
         {cand, parts} =
-          Enum.reduce([student: student, deck_value: value], {entry, []}, fn
+          Enum.reduce([student: student, deck_value: value, card_value: cards], {entry, []}, fn
             {key, {:ok, net, info}}, {e, parts} ->
-              {Map.put(e, key, net),
+              {own(e, key, net),
                parts ++
                  [
                    "#{key} held-out loss #{r(info.before)} -> #{r(info.after)} (#{info.train} train)"
@@ -223,6 +236,17 @@ defmodule Doppelgang.DeckBuildLoop do
         end
     end
   end
+
+  defp card_value(_cfg, nil, _pods, _held), do: {:skip, "no card values"}
+
+  defp card_value(cfg, start, pods, held),
+    do: DeckFit.card_value(start, DeckSet.cards(cfg.env, []), pods, held)
+
+  # An entry's ratings are what its card values say.
+  defp own(entry, :card_value, model),
+    do: Map.merge(entry, %{card_value: model, ratings: DeckNets.ratings(model)})
+
+  defp own(entry, key, net), do: Map.put(entry, key, net)
 
   defp attempts(state, cfg, env, i, id, stop) do
     if cfg.clock.() >= stop do
@@ -268,8 +292,7 @@ defmodule Doppelgang.DeckBuildLoop do
 
     keep? =
       cfg.test_promote or
-        (result.low > 0.5 and confirmed?(cfg, env, cand, ref, i, seed) and
-           league_ok?(cfg, env, cand, i, seed))
+        (result.low > 0.5 and confirmed?(cfg, env, cand, ref, i, seed))
 
     if keep? do
       meta = DeckLoop.promoted(entry.meta, what, result)
@@ -301,14 +324,6 @@ defmodule Doppelgang.DeckBuildLoop do
     r = versus(cfg, env, cand, ref, i, cfg.confirm_pairs, seed + 500_000)
     cfg.say.("      confirmation on fresh pods: #{StageLoop.describe(r)}")
     r.mean > 0.5
-  end
-
-  # Not significantly behind the shared builder alone.
-  defp league_ok?(cfg, env, cand, i, seed) do
-    alone = Builder.with_deck_nets(env.shared, nil)
-    r = versus(cfg, env, cand, alone, i, cfg.league_pairs, seed + 700_000)
-    cfg.say.("      league: vs the shared builder: #{StageLoop.describe(r)}")
-    r.high >= 0.5
   end
 
   @doc """

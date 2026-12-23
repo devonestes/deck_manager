@@ -1,0 +1,167 @@
+defmodule Doppelgang.DeckSetTest do
+  use ExUnit.Case, async: true
+
+  alias Doppelgang.{Builder, Card, CardModel, DeckFit, DeckModel, DeckNets, DeckSet, Drafter}
+  alias Doppelgang.{HandModel, Value}
+
+  @moduletag timeout: 300_000
+
+  setup do
+    dir = Path.join(System.tmp_dir!(), "deckset_#{System.unique_integer([:positive])}")
+    on_exit(fn -> File.rm_rf!(dir) end)
+    dirs = Map.new([:draft, :build, :play], &{&1, Path.join(dir, "#{&1}")})
+    Drafter.save(Drafter.heuristic(), dirs.draft)
+    Builder.save(Builder.new([], value: DeckModel.load()), dirs.build)
+    File.mkdir_p!(dirs.play)
+    params = :erlang.term_to_binary(learn: true, perturb: 0.15)
+    File.write!(Path.join(dirs.play, "params.etf"), params)
+    Value.save(Value.load(), Path.join(dirs.play, "value.etf"))
+
+    # A cube never trained on: two deck types found, no network of theirs anywhere.
+    index = %{
+      table: %{k: 0, prior: [], lift: %{}, fit: %{}, strength: []},
+      ids: %{0 => "ur_spells-1", 1 => "wr_graveyard-2"},
+      labels: %{"ur_spells-1" => "UR spells", "wr_graveyard-2" => "WR graveyard"},
+      # What a type is called isn't always what its decks play.
+      colours: %{"wr_graveyard-2" => [:B, :G]}
+    }
+
+    for {_, d} <- dirs do
+      File.mkdir_p!(DeckNets.dir(d))
+      File.write!(Path.join(DeckNets.dir(d), "index.etf"), :erlang.term_to_binary(index))
+    end
+
+    %{dirs: dirs}
+  end
+
+  defp complete(dirs), do: Map.new(dirs, fn {s, d} -> {s, DeckSet.complete(:vintage, s, d)} end)
+
+  test "every type of a cube without networks gets all of them at every stage", ctx do
+    assert {false, _} = DeckSet.describe(:vintage, ctx.dirs)
+    added = complete(ctx.dirs)
+    assert Map.keys(added.draft) == ["ur_spells-1", "wr_graveyard-2"]
+    assert {true, text} = DeckSet.describe(:vintage, ctx.dirs)
+    assert text =~ "2 deck types" and not (text =~ "LACKS")
+
+    draft = DeckNets.entry(DeckNets.dir(ctx.dirs.draft), "ur_spells-1")
+    assert draft.meta.colours == [:U, :R]
+    assert draft.pick.index["Black Lotus"]
+    # It rates what its colours can cast, and nothing else.
+    assert draft.ratings["Lightning Bolt"] && draft.ratings["Black Lotus"]
+    refute draft.ratings["Dark Ritual"]
+
+    other = DeckNets.entry(DeckNets.dir(ctx.dirs.draft), "wr_graveyard-2")
+    assert other.meta.colours == [:B, :G] and other.ratings["Dark Ritual"]
+
+    # The table's loaders find the lot, and send a deck to its type.
+    opts = Doppelgang.Champion.opts(:vintage, ctx.dirs.play)
+    assert opts[:hand_model]
+    deck = List.duplicate("Lightning Bolt", 12) ++ List.duplicate("Ancestral Recall", 11)
+    own = DeckNets.play_options(opts[:deck_nets], deck)
+    assert own[:consider_model] && own[:hand_model]
+    assert {"ur_spells-1", 1.0} = DeckNets.route(opts[:deck_nets], deck)
+    assert Builder.load(ctx.dirs.build).deck_nets
+  end
+
+  test "what a type has is never replaced, and what it learned reaches the draft", ctx do
+    complete(ctx.dirs)
+    build = DeckNets.dir(ctx.dirs.build)
+    entry = DeckNets.entry(build, "ur_spells-1")
+    better = put_in(entry.card_value.offsets["Lightning Bolt"], 9.0)
+    DeckNets.put_entry(build, "ur_spells-1", better)
+
+    assert complete(ctx.dirs) == %{draft: %{}, build: %{}, play: %{}}
+    assert DeckNets.entry(build, "ur_spells-1").card_value.offsets["Lightning Bolt"] == 9.0
+    rows = DeckSet.report(:vintage, :build, ctx.dirs.build)
+    assert %{own: [:card_value]} = Enum.find(rows, &(&1.id == "ur_spells-1"))
+
+    assert DeckSet.share_cards(ctx.dirs.build, ctx.dirs.draft) == ["ur_spells-1"]
+    draft = DeckNets.entry(DeckNets.dir(ctx.dirs.draft), "ur_spells-1")
+    assert draft.card_value.offsets["Lightning Bolt"] == 9.0
+  end
+
+  test "the colours a type is named after" do
+    assert DeckNets.label_colours("UR tempo spells_cast") == [:U, :R]
+    assert DeckNets.label_colours("wrg_ramp_artifacts-1d9e3a9") == [:W, :R, :G]
+    assert DeckNets.label_colours("b_removal_dies-227fa99") == [:B]
+    assert DeckNets.label_colours("burn-1") == []
+    assert DeckNets.label_colours("tri_ubr") == []
+  end
+
+  test "of two types of the same colours a deck goes to the one it looks like" do
+    e = %{params: [], value: nil, meta: %{colours: [:U, :R]}}
+
+    nets = %{
+      ids: %{0 => "a", 1 => "b"},
+      table: %{
+        k: 2,
+        prior: [0.5, 0.5],
+        lift: %{"Lightning Bolt" => [-3.0, 3.0]},
+        fit: %{},
+        strength: [0.0, 0.0]
+      },
+      entries: %{"a" => e, "b" => e}
+    }
+
+    assert {"b", 1.0} = DeckNets.route(nets, List.duplicate("Lightning Bolt", 20))
+  end
+
+  describe "learning" do
+    test "card values move towards what wins in the type's decks, no other card does" do
+      start = DeckSet.cards(:vintage, [:U, :R])
+
+      start = %{
+        start
+        | offsets: Map.take(start.offsets, ["Lightning Bolt", "Brainstorm", "Counterspell"])
+      }
+
+      :rand.seed(:exsss, {1, 2, 3})
+      mine = %{true => ["Lightning Bolt", "Brainstorm"], false => ["Counterspell", "Brainstorm"]}
+      other = ["Dark Ritual", "Duress"]
+
+      pods =
+        for k <- 1..150 do
+          bolt? = rem(k, 2) == 0
+          won = :rand.uniform() < if(bolt?, do: 0.9, else: 0.1)
+
+          %{
+            decks: [mine[bolt?]],
+            games: [{mine[bolt?], other, won, k}, {other, mine[bolt?], not won, k}]
+          }
+        end
+
+      {train, held} = Enum.split(pods, 110)
+      shared = CardModel.saved("vintage")
+      assert {:ok, new, info} = DeckFit.card_value(start, shared, train, held)
+      assert info.after < info.before
+      moved = fn n -> new.offsets[n] - start.offsets[n] end
+
+      assert moved.("Lightning Bolt") > moved.("Brainstorm") and
+               moved.("Brainstorm") > moved.("Counterspell")
+
+      assert Map.keys(new.offsets) == Map.keys(start.offsets)
+
+      assert {:skip, _} = DeckFit.card_value(start, shared, Enum.take(train, 3), held)
+    end
+
+    @tag :slow
+    test "opening hands are carried on from games of the type's decks" do
+      deck = List.duplicate("Mountain", 17) ++ List.duplicate("Shock", 23)
+      start = HandModel.load(DeckSet.hand_model())
+
+      # Whether so few games teach it anything is up to the held-out hands.
+      case DeckFit.hand_value(start, [deck], [deck], [consider: false], 120, workers: 4, seed: 3) do
+        {:ok, new, info} ->
+          assert info.after < info.before and new != start
+
+        {:skip, why} ->
+          assert why =~ "does not beat"
+      end
+    end
+  end
+
+  test "the general opening-hand network knows no card names" do
+    names = Card.card?("Lightning Bolt") && HandModel.names()
+    refute Enum.any?(names, &Card.card?/1)
+  end
+end
