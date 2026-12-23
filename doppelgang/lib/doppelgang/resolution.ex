@@ -2663,6 +2663,9 @@ defmodule Doppelgang.Resolution do
   defp possible?(s, spell, p, {:put_chosen, requirement, _count, _to}),
     do: chosen_cards(s, spell, p, requirement) != []
 
+  defp possible?(s, _spell, p, {:return_chosen, requirement}),
+    do: returnable(s, p, requirement) != []
+
   # "You may put a creature card from your hand onto the battlefield": only with one there.
   defp possible?(s, _spell, p, {:put_from_hand, type, max, _tapped})
        when max == nil or is_integer(max),
@@ -5106,7 +5109,7 @@ defmodule Doppelgang.Resolution do
 
     case Enum.take(State.player(s, owner).library, n) do
       [] ->
-        s
+        State.event(s, {:took, spell.controller, 0})
 
       looked ->
         ids = Enum.map(looked, & &1.id)
@@ -7288,6 +7291,8 @@ defmodule Doppelgang.Resolution do
   # 701.28d: a card that has no other face (a creature that was a copy of one that does, or
   # had its ability) can't enter transformed, and stays where it is.
   defp enter_transformed(s, %{card: %{back: nil}}, _p), do: s
+  # 111.8: a token that has left the battlefield can't come back.
+  defp enter_transformed(s, %{token: true}, _p), do: s
 
   defp enter_transformed(s, card, p) do
     s
