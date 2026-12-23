@@ -152,11 +152,17 @@ defmodule Doppelgang.NeoAuditA3CornersTest do
       s = lands(s, b, "Island", 2)
       {one, s} = give(s, a, "Grizzly Bears")
       {two, s} = give(s, a, "Llanowar Elves")
-      s = State.add_counters(s, hd(mine(s, a, "Kumano Faces Kakkazan")).id, :lore, 1, a)
-      s = s |> act!({:cast, one}) |> pay()
-      s = finish(s, say([:done]))
-      _ = {counter, two}
-      assert s.stack == []
+      s = pass_until(s, at(5, :main1))
+      s = finish(s)
+      s = cast(s, one)
+      # The trigger is above the spell, and resolves with it already going to be countered.
+      s = s |> act!(:pass) |> act!(:pass) |> act!(:pass)
+      [spell] = s.stack
+      s = s |> cast(counter, [{:spell, spell.id}]) |> resolve()
+      assert "Grizzly Bears" in graveyard(s, a)
+      s = s |> cast(two) |> finish()
+      [elf] = mine(s, a, "Llanowar Elves")
+      assert size(s, elf.id) == {1, 1}
     end
   end
 
@@ -306,7 +312,7 @@ defmodule Doppelgang.NeoAuditA3CornersTest do
       s = s |> swing([samurai])
       s = settle(s, one)
       _ = two
-      assert size(s, samurai) == {6, 5} or size(s, samurai) == {4, 4}
+      assert size(s, samurai) == {6, 5}
     end
 
     defp settle(s, _), do: finish(s, say([:yes]))
@@ -364,10 +370,120 @@ defmodule Doppelgang.NeoAuditA3CornersTest do
   test "Tameshi: a noncreature token returned to hand draws; a creature doesn't" do
     {s, a, b} = later()
     {_, s} = put(s, a, "Tameshi, Reality Architect")
-    {kairi, s} = put(s, a, "Mind Stone", token: true)
+    {token, s} = put(s, b, "Mind Stone", token: true)
     {bears, s} = put(s, b, "Grizzly Bears")
-    s1 = s |> gone(bears, :hand) |> act!(:pass)
-    assert s1.stack == []
-    _ = kairi
+    {one, s} = give(s, a, "Into the Roil")
+    s = s |> act!({:cast, one}) |> act!(:no_kick) |> act!(perm(bears)) |> pay() |> resolve()
+    assert hand(s, a) == [] and hand(s, b) == ["Grizzly Bears"]
+    {two, s} = give(s, a, "Into the Roil")
+    s = s |> act!({:cast, two}) |> act!(:no_kick) |> act!(perm(token)) |> pay() |> resolve()
+    assert length(hand(s, a)) == 1 and hand(s, b) == ["Grizzly Bears"]
+  end
+
+  # What's chosen on the way to a creature with ninjutsu, unblocked, attacking a planeswalker.
+  test "Covert Technician attacks the planeswalker the creature returned did: no artifact" do
+    {s, a, b} = later()
+    {tez, s} = put(s, b, "Tezzeret, Betrayer of Flesh", counters: %{loyalty: 4})
+    {bears, s} = put(s, a, "Grizzly Bears")
+    {tech, s} = give(s, a, "Covert Technician")
+    {_, s} = give(s, a, "Mind Stone")
+    s = s |> to_attacks() |> act!({:attack, bears, tez}) |> act!(:done)
+    s = pass_until(s, &(&1.step == :declare_blockers and &1.priority == a))
+    s = s |> act!({:activate_in_hand, tech, 0}) |> act!({:return, bears}) |> pay() |> resolve()
+    s = finish_combat(s)
+    assert counters(s, tez, :loyalty) == 2
+    assert life(s, b) == 20
+    assert "Mind Stone" in hand(s, a)
+  end
+
+  test "Thousand-Faced Shadow copies a token's or a copy's copiable values, with what it enters with" do
+    {s, a, b} = later()
+    {shadow, s} = give(s, a, "Thousand-Faced Shadow")
+    {bears, s} = put(s, a, "Grizzly Bears")
+    {raiju, s} = put(s, a, "Thundering Raiju", counters: %{p1p1: 2})
+    s = s |> to_attacks() |> attack([bears, raiju])
+    s = answers(s, [perm(raiju)])
+    s = pass_until(s, &(&1.step == :declare_blockers and &1.priority == a))
+    life = life(s, b)
+    s = s |> act!({:activate_in_hand, shadow, 0}) |> act!({:return, bears}) |> pay()
+    s = s |> act!(:pass) |> act!(:pass) |> act!(perm(raiju)) |> resolve()
+    [token] = Enum.filter(s.battlefield, & &1.token)
+    assert size(s, token.id) == {3, 3}
+    # It was never declared as an attacker: the Raiju's ability doesn't trigger again.
+    assert s.stack == [] and life(s, b) == life
+  end
+
+  test "Mobilizer Mech crewed again while it's a creature triggers again; not on itself" do
+    {s, a, _} = later()
+    {mech, s} = put(s, a, "Mobilizer Mech")
+    {other, s} = put(s, a, "Futurist Sentinel")
+    {_, s} = put(s, a, "Colossal Dreadmaw")
+    {_, s} = put(s, a, "Colossal Dreadmaw")
+
+    crew = fn s ->
+      s = act!(s, {:activate, mech, 0})
+      s = if s.pending, do: act!(s, Enum.find(options(s), &(&1 != :done))), else: s
+      s |> act!(:pass) |> act!(:pass)
+    end
+
+    s = crew.(s)
+    assert decision(s).kind == :target
+    refute perm(mech) in options(s)
+    s = s |> act!(:no_target) |> resolve()
+    s = crew.(s)
+    s = s |> act!(perm(other)) |> resolve()
+    assert size(s, other) == {6, 6} and Characteristics.creature?(s, the(s, other))
+    assert the(s, other).tapped == false
+  end
+
+  test "The Reality Chip: its controller always sees the top card, the opponent never" do
+    {s, a, b} = later()
+    {_, s} = put(s, a, "The Reality Chip")
+    {_, s} = on_top(s, a, "Serra Angel")
+    view = fn p -> for o <- Doppelgang.view(s, p).library_top, do: o.card.name end
+    assert view.(a) == ["Serra Angel"]
+    assert view.(b) == []
+  end
+
+  test "The Reality Chip on another's creature still lets its controller play from the top" do
+    {s, a, b} = later()
+    {chip, s} = put(s, a, "The Reality Chip")
+    {bears, s} = put(s, b, "Grizzly Bears")
+    {_, s} = on_top(s, a, "Lightning Bolt")
+    s = State.set_attached(s, chip, bears)
+    s = act!(s, :pass) |> act!(:pass)
+    s = if s.priority == b, do: act!(s, :pass), else: s
+    assert Enum.any?(options(s), &match?({:cast_with, _, _}, &1))
+  end
+
+  test "Tamiyo's Compleation on an attached Octopus answered: the creature keeps it" do
+    {s, a, b} = later()
+    {octopus, s} = put(s, a, "Acquisition Octopus")
+    {bears, s} = put(s, a, "Grizzly Bears")
+    {aura, s} = give(s, b, "Tamiyo's Compleation")
+    s = s |> lands(b, "Island", 4) |> activate(octopus, 0, [perm(bears)]) |> resolve()
+    s = s |> act!(:pass) |> cast(aura, [{:permanent, octopus}]) |> act!(:pass) |> act!(:pass)
+    # The Aura is on it, its ability still on the stack: on the Bears yet, and no creature.
+    assert [_] = s.stack
+    assert the(s, octopus).attached_to == bears
+    refute Characteristics.creature?(s, the(s, octopus))
+    s = resolve(s)
+    assert the(s, octopus).attached_to == nil
+    assert Characteristics.creature?(s, the(s, octopus))
+    assert the(s, octopus).tapped
+  end
+
+  test "Jin-Gitaxias and a modal, divided or kicked spell of one's own: as it was cast" do
+    {s, a, b} = later()
+    {_, s} = put(s, a, "Jin-Gitaxias, Progress Tyrant")
+    {stone, s} = give(s, a, "Covert Technician")
+    {two, s} = give(s, a, "Lightning Bolt")
+    s = s |> cast(stone) |> finish()
+
+    assert [%{token: false}, %{token: true}] =
+             Enum.sort_by(mine(s, a, "Covert Technician"), & &1.token)
+
+    s = s |> cast(two, [{:player, b}]) |> finish()
+    assert life(s, b) == 17
   end
 end

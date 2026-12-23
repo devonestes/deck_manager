@@ -453,9 +453,11 @@ defmodule Doppelgang.Agents.Rules do
        ) do
     case object(view.stack, id) do
       %{ability: nil, card: %{additional_costs: costs} = card} ->
-        if {:life_x} in costs,
-          do: Spells.life_for_x(view, card, options),
-          else: decide(view, %{decision | context: %{}}, config)
+        cond do
+          {:life_x} in costs -> Spells.life_for_x(view, card, options)
+          Spells.x_for_them?(card) -> Enum.min_by(options, &elem(&1, 1))
+          true -> decide(view, %{decision | context: %{}}, config)
+        end
 
       # "−X": the most that leaves the planeswalker some loyalty.
       %{ability: %{costs: costs, source: source}} ->

@@ -772,7 +772,7 @@ defmodule Doppelgang.Agents.Tactics do
           case {mine?.(o), kind} do
             {nil, _} -> true
             {true, :helps} -> true
-            {false, :steals} -> true
+            {false, kind} when kind in [:steals, :hinders] -> true
             _ -> false
           end
         end)
@@ -785,12 +785,17 @@ defmodule Doppelgang.Agents.Tactics do
 
   defp target_kind(effects) do
     cond do
-      Enum.any?(effects, &match?({:gain_control, _}, &1)) -> :steals
+      Enum.any?(effects, &steals?/1) -> :steals
+      Enum.any?(effects, &Spells.hinders?/1) -> :hinders
       effects == [] -> nil
       Enum.all?(effects, &helping?/1) -> :helps
       true -> nil
     end
   end
+
+  defp steals?({:gain_control, _}), do: true
+  defp steals?({:take_control, :you, _}), do: true
+  defp steals?(_), do: false
 
   defp helping?({:pump, p, t, i}) when is_integer(i) and is_integer(p) and is_integer(t),
     do: p >= 0 and t >= 0
