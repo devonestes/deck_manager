@@ -14,7 +14,9 @@ defmodule Doppelgang.DeckSearch do
 
   The beliefs are a penalised logistic model of the games (`fit/3`): each card's worth in all of the
   type's decks, how good each opponent is, and each idea's own difference. How far the games may
-  move a card from where it started is what predicts games left out best.
+  move a card from where it started is what predicts games left out best. Of a card a deck plays
+  several of, each copy can be worth less than the one before (`bends`): with one worth for all of
+  them, decks with too many copies would speak against the first ones too.
   """
 
   alias Doppelgang.{Card, Cube, Deckbuilder, Environment, Identify}
@@ -106,35 +108,53 @@ defmodule Doppelgang.DeckSearch do
     @rounds
     |> Enum.zip(@floors)
     |> Enum.with_index(1)
-    |> Enum.reduce_while(Map.merge(state, %{left: Map.keys(state.ideas), fit: nil, round: 0}), fn
-      {{{games, keep}, floor}, round}, s ->
-        if round > 1 and not open?.() do
-          {:halt, s}
-        else
-          n = max(round(games * scale), 4)
-          new = play(ctx, s, round, n, floor, opts)
-          games = s.games ++ new
-          fit = fit(games, names, task.prior, tuple_size(task.field))
-          standing = standing(new)
-          left = standing |> Enum.map(&elem(&1, 0)) |> Enum.take(keep)
+    |> Enum.reduce_while(
+      Map.merge(state, %{left: Map.keys(state.ideas), fit: nil, bends: %{}, round: 0}),
+      fn
+        {{{games, keep}, floor}, round}, s ->
+          if round > 1 and not open?.() do
+            {:halt, s}
+          else
+            n = max(round(games * scale), 4)
+            new = play(ctx, s, round, n, floor, opts)
+            games = s.games ++ new
+            fit = fit(games, names, task.prior, tuple_size(task.field))
+            standing = standing(new)
+            left = standing |> Enum.map(&elem(&1, 0)) |> Enum.take(keep)
 
-          say.(
-            "    round #{round}, #{length(new)} games: " <>
-              Enum.map_join(Enum.take(standing, 4), ", ", fn {i, r, k} ->
-                "#{i} #{pc(r)} (#{k})"
-              end)
-          )
+            say.(
+              "    round #{round}, #{length(new)} games: " <>
+                Enum.map_join(Enum.take(standing, 4), ", ", fn {i, r, k} ->
+                  "#{i} #{pc(r)} (#{k})"
+                end)
+            )
 
-          {:cont, %{s | games: games, fit: fit, beliefs: fit.beliefs, left: left, round: round}}
-        end
-    end)
+            {:cont,
+             %{
+               s
+               | games: games,
+                 fit: fit,
+                 beliefs: fit.beliefs,
+                 bends: fit.bends,
+                 left: left,
+                 round: round
+             }}
+          end
+      end
+    )
     |> finish(task)
   end
 
   defp finish(s, _task) do
     [idea | _] = s.left
     mine = Enum.filter(s.games, &(&1.idea == idea and &1.round == s.round))
-    worth = Map.new(s.fit.beliefs[idea], fn {n, {m, _sd}} -> {n, m} end)
+
+    # A card played several times: what its copies were worth on average.
+    worth =
+      Map.new(s.fit.beliefs[idea], fn {n, {m, _sd}} ->
+        {n, m + Map.get(s.bends, n, 0.0) * max(copies_played(mine, n) - 1, 0) / 2}
+      end)
+
     rate = Enum.sum(Enum.map(mine, & &1.points)) / max(length(mine), 1)
 
     %{
@@ -147,6 +167,12 @@ defmodule Doppelgang.DeckSearch do
       after: s.fit.after,
       decks: mine |> Enum.map(& &1.deck) |> Enum.uniq()
     }
+  end
+
+  # How many copies of the card the decks with it play.
+  defp copies_played(games, name) do
+    counts = for g <- games, k = Enum.count(g.spells, &(&1 == name)), k > 0, do: k
+    Enum.sum(counts) / max(length(counts), 1)
   end
 
   # Every idea's games of a round side by side, so that a slow game holds up nothing.
@@ -202,13 +228,14 @@ defmodule Doppelgang.DeckSearch do
     lift = if round <= 2, do: @lift, else: 0.0
 
     order =
-      for n <- ctx.names, _ <- 1..Map.get(ctx.copies, n, 1) do
+      for n <- ctx.names, copy <- 1..Map.get(ctx.copies, n, 1) do
         {mean, sd} =
           case belief[n] do
             nil -> {Map.get(ctx.task.prior, n, 0.0), 0.12}
             {m, sd} -> {m, max(sd, floor)}
           end
 
+        mean = mean + Map.get(s.bends, n, 0.0) * (copy - 1)
         extra = if n in payoffs, do: lift, else: if(n in enablers, do: lift / 2, else: 0.0)
         {mean + sd * :rand.normal() + extra, n}
       end
@@ -238,17 +265,23 @@ defmodule Doppelgang.DeckSearch do
   ## Learning
 
   @most_games 12_000
+  # Pairs of copies are counted by the ten, so that their number is of the size of the others.
+  @pair 10
 
   @doc """
   What the games say of the cards `names`, starting from `prior`:
-  `%{beliefs: %{idea => %{name => {worth, sd}}}, before:, after:}`, the losses on games left out with
+  `%{beliefs: %{idea => %{name => {worth, sd}}}, bends: %{name => change}, before:, after:}`: the
+  worth of a card's first copy, how much each further one is worth less, and the losses on games left out with
   the prior worth and with the learned one (draws are left out; the newest #{@most_games} games count).
   """
   def fit(games, names, prior, opponents) do
     games = games |> Enum.filter(&(&1.points in [0.0, 1.0])) |> Enum.take(-@most_games)
     index = names |> Enum.with_index() |> Map.new()
     p = length(names)
-    size = p + opponents + 1
+
+    # The cards decks have several copies of, and with them what the pairs of copies add.
+    several = for n <- names, Enum.any?(games, &several?(&1.spells, n)), do: n
+    size = p + length(several) + opponents + 1
     start = Enum.map(names, &Map.get(prior, &1, 0.0))
     f64 = &Nx.tensor(&1, type: :f64)
 
@@ -264,7 +297,12 @@ defmodule Doppelgang.DeckSearch do
               into: <<>>,
               do: <<if(o == g.opponent, do: 1.0, else: 0.0)::float-64-native>>
 
-        cards <> field <> <<1.0::float-64-native>>
+        pairs =
+          for n <- several, k = Map.get(counts, index[n], 0), into: <<>> do
+            <<k * (k - 1) / 2 / @pair::float-64-native>>
+          end
+
+        cards <> pairs <> field <> <<1.0::float-64-native>>
       end
       |> Nx.from_binary(:f64)
       |> Nx.reshape({length(games), size})
@@ -273,7 +311,10 @@ defmodule Doppelgang.DeckSearch do
     offset = f64.(for g <- games, do: Enum.sum(for n <- g.spells, do: Map.get(prior, n, 0.0)))
 
     penalty = fn card ->
-      f64.(List.duplicate(card, p) ++ List.duplicate(8.0, opponents) ++ [1.0e-3])
+      f64.(
+        List.duplicate(card, p) ++
+          List.duplicate(8.0, length(several) + opponents) ++ [1.0e-3]
+      )
     end
 
     fold = f64.(for i <- 1..length(games), do: rem(:erlang.phash2({i, :fold}), 3))
@@ -296,7 +337,17 @@ defmodule Doppelgang.DeckSearch do
     base = Nx.add(offset, Nx.dot(x, all))
     shared = all |> Nx.to_flat_list() |> Enum.take(p)
     # An idea's own difference: the opponents are settled, and it is held three times as tight.
-    own = f64.(List.duplicate(3 * pull, p) ++ List.duplicate(1.0e9, opponents) ++ [1.0e-2])
+    own =
+      f64.(
+        List.duplicate(3 * pull, p) ++
+          List.duplicate(1.0e9, length(several) + opponents) ++ [1.0e-2]
+      )
+
+    # Never worth more than the one before: what else speaks for many copies is the first's worth.
+    bends =
+      several
+      |> Enum.zip(all |> Nx.to_flat_list() |> Enum.drop(p))
+      |> Map.new(fn {n, b} -> {n, min(b / @pair, 0.0)} end)
 
     beliefs =
       for idea <- games |> Enum.map(& &1.idea) |> Enum.uniq(), into: %{} do
@@ -311,8 +362,10 @@ defmodule Doppelgang.DeckSearch do
          |> Map.new()}
       end
 
-    %{beliefs: beliefs, before: before, after: after_, pull: pull}
+    %{beliefs: beliefs, bends: bends, before: before, after: after_, pull: pull}
   end
+
+  defp several?(spells, name), do: Enum.count(spells, &(&1 == name)) > 1
 
   # Newton's method on the penalised logistic loss of the games `mask` leaves in. Where nearly all
   # games are foreseen to go one way a whole step goes much too far, so of several lengths the one
