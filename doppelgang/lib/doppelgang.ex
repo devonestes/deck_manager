@@ -54,12 +54,15 @@ defmodule Doppelgang do
   A new game: decks are lists of card names, one per player. Libraries are
   shuffled (103.2) and a random player chooses to play or draw (103.1).
   `seed:` makes the game repeatable. `shuffle: false` leaves each library in
-  the order given, top card first, for tests and puzzles.
+  the order given, top card first, for tests and puzzles. A deck may carry a companion
+  (`Doppelgang.Companion`), which its player is offered to reveal if the deck meets its
+  condition; `minimum_deck:` is the least a deck may have in this format (default 40, limited).
   """
   @spec new([[String.t()]], keyword) :: State.t()
   def new([_, _] = decks, opts \\ []) do
     seed = Keyword.get_lazy(opts, :seed, fn -> :erlang.unique_integer([:positive]) end)
     s = State.new(decks, :rand.seed_s(:exsss, seed))
+    s = %{s | minimum_deck: Keyword.get(opts, :minimum_deck, s.minimum_deck)}
 
     s =
       if Keyword.get(opts, :shuffle, true),

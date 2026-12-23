@@ -430,7 +430,7 @@ defmodule Doppelgang.OnAStickR3KeywordsTest do
     end
   end
 
-  test "partner and companion do nothing in a game (702.124a, 702.139a)" do
+  test "partner does nothing in a game (702.124a)" do
     assert %{keywords: [:reach]} = Card.get("Halana, Kessig Ranger")
   end
 

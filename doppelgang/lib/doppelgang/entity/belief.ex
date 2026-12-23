@@ -20,7 +20,7 @@ defmodule Doppelgang.Entity.Belief do
   `sample_hand/5` turns a belief into a guess of the actual cards, for look-ahead.
   """
 
-  alias Doppelgang.{Card, Object}
+  alias Doppelgang.{Card, Companion, Object}
   alias Doppelgang.Entity.{Encode, Memory, Net}
 
   @h 64
@@ -214,7 +214,7 @@ defmodule Doppelgang.Entity.Belief do
 
   @doc "The format's card pool from decklists (lists of names): `%{names: %{name => count}}`."
   def pool(decks) do
-    %{names: decks |> List.flatten() |> Enum.frequencies()}
+    %{names: decks |> Enum.flat_map(&Companion.starting/1) |> Enum.frequencies()}
   end
 
   @doc "The names of the opponent's cards that `view` has shown (permanents, graveyard, exile, stack)."

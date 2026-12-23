@@ -21,7 +21,7 @@ defmodule Doppelgang.DeckModel do
 
   import Nx.Defn
 
-  alias Doppelgang.{Card, Cube, Deckbuilder, Rating}
+  alias Doppelgang.{Card, Companion, Cube, Deckbuilder, Rating}
 
   @keywords ~w(flying first_strike double_strike deathtouch lifelink trample vigilance haste
                reach menace hexproof indestructible defender)a
@@ -102,7 +102,8 @@ defmodule Doppelgang.DeckModel do
   end
 
   @doc "A deck's features (`names/0`) from its card names."
-  def features(names) do
+  def features(deck) do
+    names = Companion.starting(deck)
     cards = Enum.map(names, &card/1)
     {lands, spells} = Enum.split_with(cards, &Card.land?/1)
     vectors = Enum.map(names, &vector/1)
@@ -136,6 +137,17 @@ defmodule Doppelgang.DeckModel do
        Enum.map(@colours, &sources[&1]) ++
        [length(used), castability])
     |> Enum.map(&(&1 * 1.0))
+    |> per_forty(length(names), Companion.chosen(deck))
+  end
+
+  # A deck that is larger because its companion asks for it, as 40 cards of the same: every
+  # feature is a count or a sum over its cards but the last two.
+  defp per_forty(features, _size, nil), do: features
+  defp per_forty(features, size, _companion) when size <= 40, do: features
+
+  defp per_forty(features, size, _companion) do
+    {counts, last} = Enum.split(features, -2)
+    Enum.map(counts, &(&1 * 40 / size)) ++ last
   end
 
   # Cards, their vectors and the ratings, worked out once.

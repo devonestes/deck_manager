@@ -41,6 +41,7 @@ defmodule Doppelgang.Casting do
     Activation,
     Card,
     Characteristics,
+    Companion,
     Condition,
     Decision,
     Mana,
@@ -642,6 +643,18 @@ defmodule Doppelgang.Casting do
           do: {:turn_face_up, o.id}
 
     suspend ++ face_up ++ foretell_options_on_turn(s, p)
+  end
+
+  @doc """
+  702.139a, 116.2g: any time they could cast a sorcery, a player may pay {3} to put their
+  companion from outside the game into their hand, `{:take_companion, card_id}`. Once: it
+  isn't outside any more.
+  """
+  def companion_options(%State{} = s, p) do
+    for o <- State.player(s, p).companion,
+        sorcery_speed?(s, p),
+        Mana.affordable?(s, p, Companion.cost()),
+        do: {:take_companion, o.id}
   end
 
   # 118.6: nil too for one with no mana cost.
@@ -1276,10 +1289,15 @@ defmodule Doppelgang.Casting do
 
   @doc """
   Starts foretelling (`:foretell`) or plotting (`:plot`) a card: its cost is
-  paid a step at a time (kind `:pay`), then it's exiled.
+  paid a step at a time (kind `:pay`), then it's exiled. The other special actions with a
+  cost work the same way: suspending a card (`:suspend`), turning a permanent face up
+  (`:face_up`), and putting a companion into the hand (`:companion`).
   """
   def start_foretell(%State{priority: p} = s, id, :foretell),
     do: %{s | pending: {:foretelling, p, id, [2], :foretell}}
+
+  def start_foretell(%State{priority: p} = s, id, :companion),
+    do: %{s | pending: {:foretelling, p, id, Companion.cost(), :companion}}
 
   def start_foretell(%State{priority: p} = s, id, :suspend) do
     {_, cost} = Enum.find(State.hand(s, p), &(&1.id == id)).card.suspend
@@ -1305,6 +1323,21 @@ defmodule Doppelgang.Casting do
       %{s | pending: nil}
       |> State.update_permanent(id, &%{&1 | card: card})
       |> State.event({:turn_face_up, p, card.name, id})
+      |> Map.put(:passed, MapSet.new())
+      |> Turn.give_priority(p)
+    else
+      s
+    end
+  end
+
+  # 116.2g: it goes straight to the hand, a card of the game from now on.
+  defp pay_foretell(%State{pending: {:foretelling, p, id, cost, :companion}} = s) do
+    if Enum.reject(cost, &(&1 == 0)) == [] do
+      {object, s} = State.move(%{s | pending: nil}, p, :companion, id, :hand)
+
+      s
+      |> State.update_player(p, &%{&1 | brought_in: [object.card.name | &1.brought_in]})
+      |> State.event({:companion_to_hand, p, object.card.name, object.id})
       |> Map.put(:passed, MapSet.new())
       |> Turn.give_priority(p)
     else
@@ -1431,6 +1464,16 @@ defmodule Doppelgang.Casting do
       if kind in [:tap, :exile, :return],
         do: Enum.filter(ids, &payable_after?(s, p, cost, [&1], ids -- [&1], again)),
         else: ids
+
+    # A card from the hand only if what's left there pays the choices after this one.
+    ids =
+      case from_hand?(choice) && Enum.drop(rest_of_choices(s, id), 1) do
+        [_ | _] = later ->
+          Enum.filter(ids, &hand_pays?(s, p, later, source_of(s, id), nil, [&1]))
+
+        _ ->
+          ids
+      end
 
     %Decision{
       player: p,
@@ -2067,10 +2110,10 @@ defmodule Doppelgang.Casting do
   def can_pay?(s, p, costs, source, self \\ nil, mana \\ []) do
     life = Enum.sum(for {:life, n} <- costs, do: n)
 
-    State.player(s, p).life >= life and
-      costs
-      |> Enum.map(&choice/1)
-      |> Enum.reject(&is_nil/1)
+    choices = costs |> Enum.map(&choice/1) |> Enum.reject(&is_nil/1)
+
+    State.player(s, p).life >= life and hand_pays?(s, p, choices, source, self) and
+      choices
       |> Enum.frequencies()
       |> Enum.all?(fn
         {@other_card, n} ->
@@ -2081,6 +2124,22 @@ defmodule Doppelgang.Casting do
           enough?(s, p, choice, n, source, self, mana)
       end)
   end
+
+  # Whether the hand has a card of its own for each of the `choices` paid from it: one land
+  # can't be discarded both for retrace and for the spell's own "discard a card".
+  defp hand_pays?(s, p, choices, source, self, taken \\ []) do
+    lists = for c <- choices, from_hand?(c), do: choosable(s, p, c, source, self) -- taken
+    each_its_own?(Enum.sort_by(lists, &length/1))
+  end
+
+  defp from_hand?({:cost, :discard, _}), do: true
+  defp from_hand?({:cost, :exile, {:hand, _}}), do: true
+  defp from_hand?(_), do: false
+
+  defp each_its_own?([]), do: true
+
+  defp each_its_own?([ids | rest]),
+    do: Enum.any?(ids, fn id -> each_its_own?(Enum.map(rest, &(&1 -- [id]))) end)
 
   # How many cards these costs put into the graveyard by discarding, whichever they are.
   defp discarded(s, p, costs, self) do

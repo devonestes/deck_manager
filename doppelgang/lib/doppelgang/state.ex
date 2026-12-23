@@ -7,6 +7,7 @@ defmodule Doppelgang.State do
   `pending` holds a non-priority decision:
 
     * `{:play_or_draw, player}`
+    * `{:companion, [players still to choose]}`: which companion to reveal, if any (103.2b)
     * `{:mulligan, [players still to declare this round], [players who mulliganed]}`
     * `{:bottom, player, cards_left, continuation}`
     * `{:discard, player}`
@@ -76,6 +77,8 @@ defmodule Doppelgang.State do
   battlefield at the same moment left simultaneously, and look back in time
   to see each other leave (603.10a).
 
+  `minimum_deck` is the least a deck may have (100.2: 40 cards in limited), which a companion's
+  condition may ask about.
   `spending_on` is the spell whose cost is being worked out or paid, if any: mana that may
   be spent only on certain spells (`Doppelgang.Mana`) is only offered for one that fits.
   `hiding` is who may look at what the spell or ability resolving exiles face down (406.3): a
@@ -88,7 +91,7 @@ defmodule Doppelgang.State do
   `Doppelgang.Triggers`).
   """
 
-  alias Doppelgang.{Card, Characteristics, Copy, Draws, Object, Player}
+  alias Doppelgang.{Card, Characteristics, Companion, Copy, Draws, Object, Player}
 
   defstruct players: %{},
             order: [],
@@ -136,7 +139,8 @@ defmodule Doppelgang.State do
             miracle: nil,
             loop_resolutions: 0,
             loop_log: nil,
-            loop_offer: nil
+            loop_offer: nil,
+            minimum_deck: 40
 
   @type t :: %__MODULE__{}
 
@@ -170,18 +174,25 @@ defmodule Doppelgang.State do
       String.starts_with?(Atom.to_string(module), "Elixir.Doppelgang.")
   end
 
-  @doc "Players with their decks as libraries in the given order, not yet shuffled."
+  @doc """
+  Players with their decks as libraries in the given order, not yet shuffled, and the companion
+  a deck carries (`Doppelgang.Companion`) in their sideboard.
+  """
   def new(decks, rng) do
     {players, next_id} =
       decks
       |> Enum.with_index()
-      |> Enum.map_reduce(1, fn {names, p}, id ->
-        library =
-          for {name, i} <- Enum.with_index(names) do
+      |> Enum.map_reduce(1, fn {deck, p}, id ->
+        starting = Companion.starting(deck)
+        outside = List.wrap(Companion.chosen(deck))
+
+        objects =
+          for {name, i} <- Enum.with_index(starting ++ outside) do
             %Object{id: id + i, card: Card.get(name), owner: p, controller: p}
           end
 
-        {{p, %Player{id: p, library: library}}, id + length(names)}
+        {library, sideboard} = Enum.split(objects, length(starting))
+        {{p, %Player{id: p, library: library, sideboard: sideboard}}, id + length(objects)}
       end)
 
     %__MODULE__{

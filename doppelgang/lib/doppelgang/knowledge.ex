@@ -12,7 +12,14 @@ defmodule Doppelgang.Knowledge do
   cards they put on the bottom after a mulligan.
   """
 
-  alias Doppelgang.{Card, Object}
+  alias Doppelgang.{Card, Companion, Object}
+
+  @doc """
+  The names of the cards player `p` has in the game: their starting deck, and what they have
+  brought in from outside (their companion, once it's in their hand).
+  """
+  def cards(view, p, deck),
+    do: Companion.starting(deck) ++ Map.get(view.players[p], :brought_in, [])
 
   @doc "Hidden cards of player `p`, as name => count, from their decklist."
   @spec unseen(map, non_neg_integer, [String.t()]) :: %{String.t() => non_neg_integer}
@@ -26,7 +33,7 @@ defmodule Doppelgang.Knowledge do
     # A transformed permanent, or an Adventure on the stack, is its whole card.
     seen
     |> Enum.flat_map(&Object.card_names/1)
-    |> Enum.reduce(Enum.frequencies(deck), fn name, counts ->
+    |> Enum.reduce(Enum.frequencies(cards(view, p, deck)), fn name, counts ->
       Map.update(counts, name, 0, &max(&1 - 1, 0))
     end)
     |> Map.reject(fn {_, n} -> n == 0 end)
@@ -47,6 +54,9 @@ defmodule Doppelgang.Knowledge do
 
       # The top card of their library, seen by all as it went to their hand.
       {:reveal, ^p, name, :hand}, known ->
+        [name | known]
+
+      {:companion_to_hand, ^p, name, _}, known ->
         [name | known]
 
       {:to_hand, ^p, name}, known ->
@@ -174,6 +184,8 @@ defmodule Doppelgang.Knowledge do
     * a mulligan starts over.
   """
   def lands_in_hand(view, p, deck) do
+    deck = Companion.starting(deck)
+
     land_names =
       for name <- Enum.uniq(deck), Card.land?(Card.get(name)), into: MapSet.new(), do: name
 
@@ -270,6 +282,10 @@ defmodule Doppelgang.Knowledge do
 
   # A permanent returned to their hand is a known nonland card back among the hidden ones.
   defp track({:return_from_graveyard, p, _}, t, p, _, _, _),
+    do: %{t | hand: t.hand + 1, cards_seen: t.cards_seen - 1}
+
+  # 702.139a: a companion comes from outside the game.
+  defp track({:companion_to_hand, p, _, _}, t, p, _, _, _),
     do: %{t | hand: t.hand + 1, cards_seen: t.cards_seen - 1}
 
   # 702.27a: a spell with buyback goes back to its owner's hand.

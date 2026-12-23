@@ -546,6 +546,10 @@ defmodule Doppelgang.Target do
   def card_holds?(card, {:max_mana_value, n}), do: Card.mana_value(card) <= n
   def card_holds?(card, {:min_mana_value, n}), do: Card.mana_value(card) >= n
   def card_holds?(card, {:mana_value, n}) when is_integer(n), do: Card.mana_value(card) == n
+  def card_holds?(card, :even_mana_value), do: rem(Card.mana_value(card), 2) == 0
+  def card_holds?(card, :odd_mana_value), do: rem(Card.mana_value(card), 2) == 1
+  def card_holds?(card, :activated_ability), do: Card.activated_ability?(card)
+  def card_holds?(card, :repeated_mana_symbol), do: Card.repeated_mana_symbol?(card)
   # 202.1a: exactly that mana cost.
   def card_holds?(card, {:mana_costs, costs}), do: card.mana_cost in costs
   def card_holds?(card, {:types, types}), do: Enum.any?(types, &(&1 in card.types))

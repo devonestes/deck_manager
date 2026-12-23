@@ -13,7 +13,7 @@ defmodule Doppelgang.Identify do
   card) that pushes a probe seat's picks that way.
   """
 
-  alias Doppelgang.{Archetypes, Card}
+  alias Doppelgang.{Archetypes, Card, Companion}
 
   @colours [:W, :U, :B, :R, :G]
   @min_colour_cards 5
@@ -64,7 +64,7 @@ defmodule Doppelgang.Identify do
   colour counts when at least #{@min_colour_cards} spells are in it.
   """
   def niche(names) do
-    spells = names |> Enum.map(&Card.get/1) |> Enum.reject(&Card.land?/1)
+    spells = names |> Companion.starting() |> Enum.map(&Card.get/1) |> Enum.reject(&Card.land?/1)
     counts = spells |> Enum.flat_map(&Card.colours/1) |> Enum.frequencies()
 
     colours =

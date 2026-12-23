@@ -47,6 +47,7 @@ defmodule Doppelgang.Loop do
     :foretell,
     :plot,
     :turn_face_up,
+    :take_companion,
     :attack,
     :block
   ]
@@ -81,7 +82,7 @@ defmodule Doppelgang.Loop do
   defp find(s, id) do
     Enum.find(s.battlefield, &(&1.id == id)) || Enum.find(s.stack, &(&1.id == id)) ||
       Enum.find_value(s.players, fn {_, p} ->
-        Enum.find(p.hand ++ p.graveyard ++ p.exile, &(&1.id == id))
+        Enum.find(p.hand ++ p.graveyard ++ p.exile ++ p.companion, &(&1.id == id))
       end)
   end
 

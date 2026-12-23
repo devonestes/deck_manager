@@ -7,7 +7,7 @@ defmodule Doppelgang.Entity.Encode do
 
     * entities: one row per visible object, in this order: the player's hand, their
       permanents, the opponent's permanents, the stack, each graveyard (the most recent
-      cards, compact), exile, the top cards of their library they know, and the objects the
+      cards, compact), exile, the companions outside the game, the top cards of their library they know, and the objects the
       decision itself offers (a search's finds, a dig's cards). A row is the card's static
       features read from its parsed rules (`static/1`: types, colours, mana value, printed
       size, keywords, the mechanics `Doppelgang.Mechanics` finds in its terms, subtypes,
@@ -233,6 +233,9 @@ defmodule Doppelgang.Entity.Encode do
       {:graveyard, their_gy},
       {:exile, exile},
       {:exile, their_exile},
+      # Outside the game (702.139a): in none of the zones a saved network knows.
+      {:companion, view.players[me].companion},
+      {:companion, view.players[opp].companion},
       {:library, view.library_top},
       {:choice, context_objects(decision.context)}
     ]
@@ -547,7 +550,9 @@ defmodule Doppelgang.Entity.Encode do
     :target,
     :assign,
     :dredge,
-    :trigger_first_id
+    :trigger_first_id,
+    :reveal_companion,
+    :take_companion
   ]
 
   # Ids an option names.

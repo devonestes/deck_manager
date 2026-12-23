@@ -606,7 +606,8 @@ defmodule Mix.Tasks.Doppelgang.Generalise do
         {"decks", "mean other spells", f(mean(Enum.map(decks, &(&1.spells - &1.creatures))), 1)},
         {"decks", "mean lands", f(mean(Enum.map(decks, & &1.lands)), 1)},
         {"decks", "curve (spells by mana value)", Enum.join(curve, "  ")},
-        {"decks", "not 40 cards", "#{Enum.count(decks, &(length(&1.cards) != 40))}"}
+        {"decks", "under 40 cards",
+         "#{Enum.count(decks, &(length(Doppelgang.Companion.starting(&1.cards)) < 40))}"}
       ]
     end
   end

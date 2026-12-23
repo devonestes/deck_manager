@@ -177,6 +177,19 @@ defmodule DoppelgangWeb.DraftSession do
   end
 
   @doc """
+  The best deck of `pool` with `companion` (a card of it), or nil if the pool has none that
+  meets its condition.
+  """
+  def build_for(%__MODULE__{} = s, pool, companion) do
+    others = Enum.reject(pool, &(&1.companion != nil and &1.name != companion.name))
+
+    case Deckbuilder.build(others, s.values, companions: :always) do
+      %{companion: _} = deck -> deck
+      _ -> nil
+    end
+  end
+
+  @doc """
   The deck the bots' builder makes of `pool` in this draft's cube: the build loop's champion,
   else the deck builder with the cube's options. The player's suggested deck comes from here
   too, so it's built the way the bots build theirs.

@@ -22,7 +22,7 @@ defmodule Doppelgang.Audit do
 
   alias Doppelgang.{Card, Characteristics, Copy, Object, State, View}
 
-  @zones [:library, :hand, :graveyard, :exile]
+  @zones [:library, :hand, :graveyard, :exile, :companion, :sideboard]
 
   @type fault :: {atom, term}
 
@@ -375,7 +375,7 @@ defmodule Doppelgang.Audit do
           o <-
             if(q == p,
               do: Enum.drop(player.library, top(s, p)),
-              else: Enum.drop(player.library, revealed(s, q)) ++ player.hand
+              else: Enum.drop(player.library, revealed(s, q)) ++ player.hand ++ player.sideboard
             ),
           into: MapSet.new(),
           do: o.id
@@ -434,7 +434,8 @@ defmodule Doppelgang.Audit do
   defp unseen(s, p) do
     {hidden, public} =
       Enum.split_with(objects(s), fn {place, _} ->
-        match?({:library, _}, place) or (match?({:hand, _}, place) and elem(place, 1) != p)
+        match?({:library, _}, place) or
+          (zone(place) in [:hand, :sideboard] and elem(place, 1) != p)
       end)
 
     revealed =
@@ -446,6 +447,9 @@ defmodule Doppelgang.Audit do
       MapSet.new(revealed ++ Enum.map(public, fn {_, o} -> o.card.name end))
     )
   end
+
+  defp zone({zone, _player}), do: zone
+  defp zone(zone), do: zone
 
   defp pending_kind(%{pending: {:resolving, _, choice, _}}), do: {:resolving, elem(choice, 0)}
   defp pending_kind(%{pending: pending}), do: elem(pending, 0)

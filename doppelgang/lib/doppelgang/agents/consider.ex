@@ -8,7 +8,7 @@ defmodule Doppelgang.Agents.Consider do
   a main phase counts only on its own turn and the end step only on
   theirs), it imagines each play it
   could make (casting, activating, a card's ability from hand or
-  graveyard), lets the rest of the step play out with both sides played by
+  graveyard, taking its companion), lets the rest of the step play out with both sides played by
   the rule-based agent, and judges where that leaves it with the value
   function (`Doppelgang.Value`): the board, the hands and the life totals,
   described by what the cards do, never by which cards they are. It makes
@@ -149,6 +149,7 @@ defmodule Doppelgang.Agents.Consider do
       {:activate, id, i} -> not mana_ability?(view, id, i)
       {:activate_in_hand, _, _} -> true
       {:activate_in_graveyard, _, _} -> true
+      {:take_companion, _} -> true
       _ -> false
     end)
     |> Enum.uniq_by(&label(view, &1))
@@ -165,7 +166,8 @@ defmodule Doppelgang.Agents.Consider do
   @doc false
   def label(view, option) do
     id = elem(option, 1)
-    zones = view.hand ++ view.battlefield ++ view.players[view.player].graveyard
+    me = view.players[view.player]
+    zones = view.hand ++ view.battlefield ++ me.graveyard ++ me.companion
 
     case Enum.find(zones, &(&1.id == id)) do
       nil -> option

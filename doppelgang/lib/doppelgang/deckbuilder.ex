@@ -18,9 +18,15 @@ defmodule Doppelgang.Deckbuilder do
   Magic. Spells are re-chosen against castability, so a splash only happens
   when the cards it adds are worth what the mana costs. Nonland fixers (ramp
   that fetches basics, Treasure makers) count half a source.
+
+  A pool with a card that has companion (`Doppelgang.Companion`) is also built to meet its
+  condition, from the cards that fit it, with more cards when it asks for them; the companion's
+  worth (`companion_worth/3`) is added to that build's score, and it wins if it's the best.
+  A larger deck is scored as a 40-card deck of the same quality: its card values and its
+  sources count per 40 cards.
   """
 
-  alias Doppelgang.{Card, Cube, Fit, SynergyModel}
+  alias Doppelgang.{Card, Companion, Cube, Fit, SynergyModel}
 
   @colours [:W, :U, :B, :R, :G]
   @basics %{W: "Plains", U: "Island", B: "Swamp", R: "Mountain", G: "Forest"}
@@ -31,10 +37,20 @@ defmodule Doppelgang.Deckbuilder do
   # rating units.
   @colour_cost %{1 => 0.0, 2 => 0.0, 3 => 1.0, 4 => 2.5, 5 => 4.5}
 
+  # What a companion adds to a deck's score, as a share of its rating. Measured in matched
+  # games (the same drafted deck with and without it, against the same decks), the four the
+  # cubes have added 3 to 7 points of win rate; a point of deck score is worth about 2.7, so
+  # that is 1 to 2.6 points for cards rated 1.5 to 2.5.
+  @companion_worth 1.0
+
   @doc """
   Builds a deck from `pool` (`Doppelgang.Card`s). Returns `%{colours: [..],
-  spells: [card], lands: [card], basics: %{"Island" => n}}`; `decklist/1`
-  gives its card names.
+  spells: [card], lands: [card], basics: %{"Island" => n}}`, and `companion: card` if it has
+  one; `decklist/1` gives its card names.
+
+  `companions: false` never plays one, `companions: :always` plays the best it can whatever
+  the deck costs (to measure what they're worth). A set's archetype builder
+  (`archetype_model:`) doesn't build for one.
 
   With `synergy:` (`%{vectors: %{name => vector}, scale: float}`, as
   `Doppelgang.Draft.run/2` takes it) spells are chosen one at a time, each the
@@ -59,9 +75,54 @@ defmodule Doppelgang.Deckbuilder do
   end
 
   defp build_plain(pool, values, opts) do
+    builds = builds(pool, values, opts)
+    with_one = Enum.filter(builds, &Map.has_key?(&1, :companion))
+
+    if(opts[:companions] == :always and with_one != [], do: with_one, else: builds)
+    |> Enum.max_by(& &1.score)
+    |> Map.drop([:score, :sources])
+  end
+
+  @doc """
+  The decks `build/3` chooses from, each with its `score` and `sources`: the best one of the
+  whole pool first, then the best for each companion the pool holds (whose score has the
+  companion's worth in it).
+  """
+  def builds(pool, values, opts \\ []),
+    do: [best_build(pool, values, opts, 40) | companion_builds(pool, values, opts)]
+
+  # The best build for each card with companion, those whose deck meets its condition.
+  defp companion_builds(pool, values, opts) do
+    candidates =
+      if Keyword.get(opts, :companions, true), do: Companion.candidates(pool), else: []
+
+    for %{companion: condition} = card <- candidates,
+        size = Companion.deck_size(condition),
+        part <- Companion.restrict(condition, List.delete(pool, card)),
+        build = best_build(part, values, opts, size),
+        Companion.met?(condition, build |> decklist() |> Enum.map(&Card.get/1)) do
+      worth = companion_worth(card, build.sources, Map.get(values, card.name, 0.0))
+      Map.merge(build, %{companion: card, score: build.score + worth})
+    end
+  end
+
+  @doc """
+  What having `card` as a companion adds to a deck's score: an eighth card every game that
+  costs {3} more, for a deck with `sources` (per 40 cards) that rates it `value`.
+  """
+  def companion_worth(card, sources, value),
+    do: @companion_worth * value * castability(card, sources)
+
+  defp best_build(pool, values, opts, size) do
+    spells = Keyword.get(opts, :spells, @spells)
+    min_creatures = Keyword.get(opts, :min_creatures, @min_creatures)
+
     cfg = %{
-      spells: Keyword.get(opts, :spells, @spells),
-      min_creatures: Keyword.get(opts, :min_creatures, @min_creatures),
+      size: size,
+      # A larger deck's cards and sources, per 40 cards.
+      share: 40 / size,
+      spells: round(spells * size / 40),
+      min_creatures: round(min_creatures * size / 40),
       colour_scale: Keyword.get(opts, :colour_cost, 1.0)
     }
 
@@ -82,16 +143,21 @@ defmodule Doppelgang.Deckbuilder do
       &candidate(&1, spells_pool, lands_pool, corrected(values, deck_values, &1), synergy, cfg)
     )
     |> Enum.max_by(& &1.score)
-    |> Map.drop([:score, :sources])
   end
 
-  @doc "A built deck's 40 card names, as `Doppelgang.Game.play/3` takes a deck."
-  def decklist(%{spells: spells, lands: lands, basics: basics}) do
-    Enum.map(spells ++ lands, & &1.name) ++
-      Enum.flat_map(Enum.sort(basics), fn {name, n} -> List.duplicate(name, n) end)
+  @doc """
+  A built deck's 40 card names, as `Doppelgang.Game.play/3` takes a deck, with its companion if
+  it has one (`Doppelgang.Companion.attach/2`).
+  """
+  def decklist(%{spells: spells, lands: lands, basics: basics} = deck) do
+    names =
+      Enum.map(spells ++ lands, & &1.name) ++
+        Enum.flat_map(Enum.sort(basics), fn {name, n} -> List.duplicate(name, n) end)
+
+    Companion.attach(names, deck[:companion] && deck.companion.name)
   end
 
-  @doc "Total cards in a built deck (40)."
+  @doc "Total cards in a built deck (40, or more for a companion that asks for more)."
   def size(%{spells: s, lands: l, basics: b}), do: length(s) + length(l) + Enum.sum(Map.values(b))
 
   defp combinations(_, 0), do: [[]]
@@ -174,10 +240,11 @@ defmodule Doppelgang.Deckbuilder do
     used = Enum.filter(colours, fn c -> Enum.any?(spells, &(c in Card.colours(&1))) end)
     used = if used == [], do: colours, else: used
 
-    lands = choose_lands(lands_pool, used, 40 - length(spells))
+    lands = choose_lands(lands_pool, used, cfg.size - length(spells))
     fixed = fixed_sources(spells, lands, used)
-    basics = allocate_basics(40 - length(spells) - length(lands), spells, fixed, values)
-    sources = Map.new(used, fn c -> {c, fixed[c] + basics[c]} end)
+    open = cfg.size - length(spells) - length(lands)
+    basics = allocate_basics(open, spells, fixed, values, cfg.share)
+    sources = Map.new(used, fn c -> {c, (fixed[c] + basics[c]) * cfg.share} end)
     value = spells |> Enum.map(&castable_value(&1, sources, values)) |> Enum.sum()
 
     %{
@@ -189,7 +256,9 @@ defmodule Doppelgang.Deckbuilder do
         basics
         |> Enum.reject(fn {_, n} -> n == 0 end)
         |> Map.new(fn {c, n} -> {@basics[c], n} end),
-      score: value + synergy_of(spells, synergy) - @colour_cost[length(used)] * cfg.colour_scale
+      score:
+        value * cfg.share + synergy_of(spells, synergy) * cfg.share * cfg.share -
+          @colour_cost[length(used)] * cfg.colour_scale
     }
   end
 
@@ -290,15 +359,16 @@ defmodule Doppelgang.Deckbuilder do
 
   @doc """
   Spends `count` basics one at a time, each on the colour that adds the most
-  castable value (ties: the colour with more cards).
+  castable value (ties: the colour with more cards). `share` scales the sources of a deck
+  that isn't 40 cards to one that is.
   """
-  def allocate_basics(count, spells, fixed, values) do
+  def allocate_basics(count, spells, fixed, values, share \\ 1) do
     colours = Map.keys(fixed)
     weight = Map.new(colours, fn c -> {c, Enum.count(spells, &(c in Card.colours(&1)))} end)
 
     Enum.reduce(1..count//1, Map.new(colours, &{&1, 0}), fn _, basics ->
       total = fn basics ->
-        sources = Map.new(colours, &{&1, fixed[&1] + basics[&1]})
+        sources = Map.new(colours, &{&1, (fixed[&1] + basics[&1]) * share})
         spells |> Enum.map(&castable_value(&1, sources, values)) |> Enum.sum()
       end
 
@@ -393,6 +463,26 @@ defmodule Doppelgang.Deckbuilder do
   and added off-colour cards, and lost 44.8% of 4,104 games to the decks it started from.
   """
   def improve(names, pool, model, opts \\ []) do
+    # A deck with a companion stays one that meets its condition.
+    case Companion.chosen(names) do
+      nil ->
+        climb(names, pool, model, opts)
+
+      companion ->
+        spare = pool |> List.delete(companion) |> Enum.map(&Card.get/1)
+        condition = Card.get(companion).companion
+
+        condition
+        |> Companion.restrict(spare)
+        |> Enum.map(fn part -> Enum.map(part, & &1.name) end)
+        |> Enum.map(&climb(Companion.starting(names), &1, model, opts))
+        |> Enum.filter(&Companion.met?(condition, Enum.map(&1, fn n -> Card.get(n) end)))
+        |> Enum.max_by(&Doppelgang.DeckModel.strength(model, &1), fn -> names end)
+        |> Companion.attach(companion)
+    end
+  end
+
+  defp climb(names, pool, model, opts) do
     max_swaps = Keyword.get(opts, :max_swaps, 3)
     land? = fn name -> Card.land?(Card.get(name)) end
     original = names

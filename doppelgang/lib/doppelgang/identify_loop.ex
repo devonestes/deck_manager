@@ -652,7 +652,7 @@ defmodule Doppelgang.IdentifyLoop do
   # The topic model fitted on `decks` with `params`; `old` (a model) gives the new archetypes the
   # identities of the old ones. Returns `{model, match}`.
   def fit_model(ctx, decks, params, seed, old) do
-    names = decks |> Enum.flat_map(& &1.cards) |> Enum.uniq()
+    names = decks |> Enum.flat_map(&Doppelgang.Companion.starting(&1.cards)) |> Enum.uniq()
     index = names |> Enum.with_index() |> Map.new()
     weights = deck_weights(decks, params)
 
@@ -661,7 +661,11 @@ defmodule Doppelgang.IdentifyLoop do
       decks:
         for {d, w} <- Enum.zip(decks, weights) do
           %{
-            cards: d.cards |> Enum.frequencies() |> Enum.map(fn {n, c} -> {index[n], c} end),
+            cards:
+              d.cards
+              |> Doppelgang.Companion.starting()
+              |> Enum.frequencies()
+              |> Enum.map(fn {n, c} -> {index[n], c} end),
             wins: if(d.games > 0, do: d.wins, else: 0.5),
             games: max(d.games, 1),
             colours: d.colours,

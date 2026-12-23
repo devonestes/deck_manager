@@ -19,7 +19,7 @@ defmodule Doppelgang.Draft do
   """
 
   alias Doppelgang.ArchetypePick.Selector
-  alias Doppelgang.{Card, CardModel, CardSet, Cube, PickModel, SynergyModel}
+  alias Doppelgang.{Card, CardModel, CardSet, Companion, Cube, PickModel, SynergyModel}
 
   # With the learned ratings (Rating.values/1), whole pods drafting with 2.0 built decks that
   # beat pods with 1.0 54.1% ± 1.0 (2,560 games), and twice as many of them two colours.
@@ -38,6 +38,11 @@ defmodule Doppelgang.Draft do
   # Picks after which a bot has settled into its colours and stops reading signals.
   @settled 15
 
+  # What a card that suits a companion in the pool (`Doppelgang.Companion`) is worth more, in
+  # rating units, once the bot has its colours; nothing at the first pick.
+  @companion_pull 0.3
+  @companion_picks 20
+
   @doc """
   Runs one draft of `source`: `Doppelgang.Card`s, one per copy (such as
   `Doppelgang.Cube.cards/0`), or a `Doppelgang.CardSet`, whose boosters are drawn as collated
@@ -49,7 +54,7 @@ defmodule Doppelgang.Draft do
   `:seat_values` (`%{seat => values}` for seats that rate cards their own
   way, to pit one set of ratings against another in the same draft),
   `:commitment` (how strongly bots keep to their colours: it scales the
-  fit bonus and penalties of `pick/6`; default 2.0),
+  fit bonus and penalties of `pick/6`; default 2.0), `:companion_pull` (`pick/6`),
   `:signals` (how much bots lean towards cards in colours their packs show
   open while choosing their colours; default 0.0, none),
   `:synergy` (`%{vectors: %{name => vector}, scale: float}`, cards'
@@ -92,7 +97,8 @@ defmodule Doppelgang.Draft do
       signals: Keyword.get(opts, :signals, @signals),
       overlap: Keyword.get(opts, :overlap, 0.0),
       signal_fade: Keyword.get(opts, :signal_fade, @settled),
-      lane_shift: Keyword.get(opts, :lane_shift, 0.0)
+      lane_shift: Keyword.get(opts, :lane_shift, 0.0),
+      companion_pull: Keyword.get(opts, :companion_pull, @companion_pull)
     ]
 
     seat_style = Keyword.get(opts, :seat_style, %{})
@@ -109,7 +115,8 @@ defmodule Doppelgang.Draft do
              signals: Map.get(own, :signals, style[:signals]),
              overlap: Map.get(own, :overlap, style[:overlap]),
              signal_fade: Map.get(own, :signal_fade, style[:signal_fade]),
-             lane_shift: Map.get(own, :lane_shift, style[:lane_shift])
+             lane_shift: Map.get(own, :lane_shift, style[:lane_shift]),
+             companion_pull: style[:companion_pull]
            ],
            noise: Map.get(own, :noise, Keyword.get(opts, :noise, 0.25)),
            net_weight: Map.get(own, :net_weight),
@@ -398,6 +405,10 @@ defmodule Doppelgang.Draft do
   product of its vector with theirs summed): what it would add to a deck of
   them, as a card that cares about counters is worth more to a pool of cards
   that put them.
+
+  With a companion in the pool (`Doppelgang.Companion`) that its colours can cast, cards that
+  suit its condition are worth up to `:companion_pull` more (default 0.3), growing from nothing
+  over the first picks.
   """
   def pick(pack, pool, values, noise, rng, opts \\ []) do
     commitment = Keyword.get(opts, :commitment, @commitment)
@@ -429,6 +440,7 @@ defmodule Doppelgang.Draft do
     net = Keyword.get(opts, :net_scores, %{})
     net_weight = Keyword.get(opts, :net_weight, 0.0)
     lean = Doppelgang.ArchetypeLean.bonus_fn(opts[:lean], Enum.reject(pool, &Cube.land?/1))
+    companion = companion(pool, main, Keyword.get(opts, :companion_pull, @companion_pull))
 
     {scored, rng} =
       Enum.map_reduce(pack, rng, fn card, rng ->
@@ -437,7 +449,8 @@ defmodule Doppelgang.Draft do
         {{Map.get(values, card.name, 0.0) * usable(card, main ++ splash, pool) +
             fit(card, main, splash, commit) +
             signal(card, lane) + together.(card) + in_deck.(card) +
-            net_weight * Map.get(net, card.name, 0.0) + lean.(card.name) + noise * r, card}, rng}
+            net_weight * Map.get(net, card.name, 0.0) + lean.(card.name) + companion.(card) +
+            noise * r, card}, rng}
       end)
 
     {scored |> Enum.max_by(&elem(&1, 0)) |> elem(1), rng}
@@ -451,6 +464,25 @@ defmodule Doppelgang.Draft do
     if colours == [],
       do: 1.0,
       else: 1.0 - settled * (1.0 - Doppelgang.Fit.factor(card, colours))
+  end
+
+  # A companion the bot's colours can cast makes the cards that suit its condition worth a
+  # little more: a lean that grows with the pool, never a commitment.
+  defp companion(pool, main, pull) do
+    conditions =
+      for %{companion: condition} = card <- Companion.candidates(pool),
+          Card.castable_with?(card, main),
+          do: condition
+
+    if conditions == [] do
+      fn _card -> 0.0 end
+    else
+      pull = pull * min(length(pool) / @companion_picks, 1.0)
+
+      fn card ->
+        if Enum.any?(conditions, &Companion.suits?(&1, card, pool, main)), do: pull, else: 0.0
+      end
+    end
   end
 
   # What a card is worth more or less in the kinds of deck the pool is heading for:

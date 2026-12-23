@@ -5,7 +5,7 @@ defmodule Doppelgang.Audit.Play do
   to doing something over passing. Gives `%{actions:, used:, did:, faults:}`.
   """
 
-  alias Doppelgang.{Audit, Card, State}
+  alias Doppelgang.{Audit, Card, Companion, State}
   alias Doppelgang.Audit.Coverage
 
   @basics ~w(Plains Island Swamp Mountain Forest)
@@ -54,9 +54,31 @@ defmodule Doppelgang.Audit.Play do
     Enum.group_by(for({:field, _, _, _} = part <- unused, do: part), &elem(&1, 1))
   end
 
-  # 60 cards, those wanted on top.
+  # 60 cards, those wanted on top. A third of the decks have a companion, if the cube has any,
+  # and are made of the cards that suit it.
   defp deck(names, wanted) do
+    companions = for name <- names, Card.get(name).companion != nil, do: name
+
+    if companions != [] and :rand.uniform(3) == 1 do
+      companion = Enum.random(Enum.filter(companions, &(&1 in wanted)) ++ companions)
+      condition = Card.get(companion).companion
+      others = names |> List.delete(companion) |> Enum.map(&Card.get/1)
+      part = condition |> Companion.restrict(others) |> Enum.random()
+      suited = MapSet.new(part, & &1.name)
+
+      suited
+      |> Enum.to_list()
+      |> shuffled(Enum.filter(wanted, &(&1 in suited)), condition)
+      |> Companion.attach(companion)
+    else
+      shuffled(names, wanted, nil)
+    end
+  end
+
+  defp shuffled(names, wanted, condition) do
     first = Enum.take_random(wanted, 8)
+    # One of each card, for a condition on what's together in the deck.
+    names = if condition == nil, do: names, else: names -- first
     rest = Enum.take_random(names, 27)
     lands = Enum.flat_map(@basics, &List.duplicate(&1, 5))
     {top, below} = (rest ++ lands) |> Enum.shuffle() |> Enum.split(4)

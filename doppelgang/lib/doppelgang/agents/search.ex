@@ -35,6 +35,7 @@ defmodule Doppelgang.Agents.Search do
 
   @impl true
   def init(player, opts) do
+    opts = Doppelgang.Companion.agent_options(opts)
     seed = Keyword.get_lazy(opts, :seed, fn -> :erlang.unique_integer([:positive]) end)
 
     %{
