@@ -225,7 +225,9 @@ defmodule Doppelgang.Entity.EncodeTest do
 
       mine = State.player(state, me)
       own_lib = MapSet.new(Enum.map(mine.library, & &1.id))
-      allowed = MapSet.new(Enum.map(view.library_top, & &1.id))
+      # A surveil, scry or search shows its player the cards it is about.
+      shown = for {k, cards} <- d.context || %{}, k in [:cards, :found], o <- cards, do: o.id
+      allowed = MapSet.new(Enum.map(view.library_top, & &1.id) ++ shown)
       leaked = MapSet.difference(MapSet.intersection(own_lib, MapSet.new(base.ids)), allowed)
       assert MapSet.size(leaked) == 0
     end
