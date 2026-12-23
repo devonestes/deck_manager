@@ -144,12 +144,40 @@ defmodule Doppelgang.State do
 
   @type t :: %__MODULE__{}
 
+  # What a card changed during a game no longer has as printed.
+  @printed [:name, :types, :subtypes, :mana_cost, :power, :toughness, :colours] ++
+             [:original, :was, :bestowed, :prototyped, :impended, :reconfigured, :retyped] ++
+             [:mutating, :face_down, :whole]
+
   @doc """
   A state saved by an older engine, made current: every engine struct inside it (the state,
   its objects, cards, players) gets the fields added since, at their defaults.
   """
   def upgrade(%{__struct__: __MODULE__} = state), do: do_upgrade(state)
   def upgrade(%{} = state), do: do_upgrade(Map.put(state, :__struct__, __MODULE__))
+
+  @doc """
+  `state` with its cards read anew: a card keeps the rules as the engine read them when the state
+  was saved, in terms today's engine may not know any more. For old positions looked at again,
+  not for a game going on. A card that isn't as printed (changed in the game, a token) stays.
+  """
+  def reread(%Card{name: name} = card) do
+    now = is_binary(name) and Card.card?(name) and Card.get(name)
+    if now && Enum.all?(@printed, &(Map.get(card, &1) == Map.get(now, &1))), do: now, else: card
+  end
+
+  def reread(%{__struct__: _} = struct),
+    do: struct |> Map.from_struct() |> Map.new(&reread_field/1) |> then(&struct(struct, &1))
+
+  def reread(%{} = map), do: Map.new(map, &reread_field/1)
+  def reread([head | tail]), do: [reread(head) | reread(tail)]
+
+  def reread(tuple) when is_tuple(tuple),
+    do: tuple |> Tuple.to_list() |> Enum.map(&reread/1) |> List.to_tuple()
+
+  def reread(other), do: other
+
+  defp reread_field({k, v}), do: {k, reread(v)}
 
   defp do_upgrade(%{__struct__: module} = struct) do
     if engine_module?(module) do

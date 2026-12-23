@@ -17,19 +17,22 @@ defmodule Mix.Tasks.DoppelgangWeb.Flags do
     Application.ensure_all_started(:doppelgang)
     flags = DoppelgangWeb.Flags.all()
 
-    for {file, flag} <- flags do
-      now = DoppelgangWeb.Flags.replay(flag)
-      mark = if now == flag.did, do: "  same", else: "* changed"
+    answers =
+      for {file, flag} <- flags do
+        now = DoppelgangWeb.Flags.replay(flag)
+        mark = if now == flag.did, do: "  same", else: "* changed"
 
-      Mix.shell().info("""
-      #{file}  (#{flag.bot_name}, turn #{flag.turn}, #{flag.step})
-        then: #{flag.did}
-        now:  #{now}#{mark |> then(&"  #{&1}")}
-        note: #{if flag.note == "", do: "-", else: flag.note}
-      """)
-    end
+        Mix.shell().info("""
+        #{file}  (#{flag.bot_name}, turn #{flag.turn}, #{flag.step})
+          then: #{flag.did}
+          now:  #{now}#{mark |> then(&"  #{&1}")}
+          note: #{if flag.note == "", do: "-", else: flag.note}
+        """)
 
-    changed = Enum.count(flags, fn {_, f} -> DoppelgangWeb.Flags.replay(f) != f.did end)
+        now != flag.did
+      end
+
+    changed = Enum.count(answers, & &1)
     Mix.shell().info("#{length(flags)} flagged moves, #{changed} answered differently now")
   end
 end

@@ -5,6 +5,8 @@ defmodule Doppelgang.PlayLoop.Flags do
   and writes what it does now, in words, next to what the bot did then.
   """
 
+  alias Doppelgang.State
+
   @default "/Users/devoncestes/sandbox/deck_manager/doppelgang_web/flags"
 
   @doc "The flags directory: `FLAGS_DIR` or the web table's own."
@@ -59,8 +61,8 @@ defmodule Doppelgang.PlayLoop.Flags do
     |> Enum.join("; ")
   end
 
-  # A flag saved by an older engine lacks the fields added since.
-  defp fill(state), do: Doppelgang.State.upgrade(state)
+  # A flag saved by an older engine lacks the fields added since, and has its cards as read then.
+  defp fill(state), do: state |> State.upgrade() |> State.reread()
 
   defp walk(state, p, {module, config}, turn, step, acc) do
     d = Doppelgang.decision(state)

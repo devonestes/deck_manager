@@ -14,6 +14,20 @@ defmodule Doppelgang.Agents.FlagFixesTest do
     Flags.replay(flag, Champion.opts(:fdn))
   end
 
+  test "an old position is asked again with its cards as the engine reads them now" do
+    alias Doppelgang.{Object, State}
+    now = Card.get("Llanowar Elves")
+    old = %{now | abilities: [%{kind: :gone}]}
+    grown = %{old | power: 5}
+    state = Doppelgang.new([List.duplicate("Forest", 40), List.duplicate("Forest", 40)], seed: 1)
+    put = fn card -> %{state | battlefield: [%Object{id: 900, card: card, owner: 0}]} end
+
+    assert [%{card: ^now, id: 900}] = State.reread(put.(old)).battlefield
+    # One the game changed stays as it is, and a state of today's isn't touched.
+    assert [%{card: ^grown}] = State.reread(put.(grown)).battlefield
+    assert State.reread(state) == state
+  end
+
   test "the default tactics include the judgement rules from the flags" do
     for t <- [:flash, :hold, :bluff, :thrown, :free, :worth], do: assert(t in Tactics.default())
   end

@@ -7,7 +7,8 @@ defmodule DoppelgangWeb.Flags do
   """
 
   alias Doppelgang.Agents.Rules
-  alias DoppelgangWeb.{GameSession, Labels}
+  alias Doppelgang.{Environment, State}
+  alias DoppelgangWeb.{Bots, GameSession, Labels}
 
   @default_dir Path.expand("../../flags", __DIR__)
 
@@ -48,14 +49,29 @@ defmodule DoppelgangWeb.Flags do
   end
 
   @doc """
-  What the bot does now in the flagged position, in words: it decides again from the first
-  decision of the move, with its state as it was, and goes on deciding through the same
-  step (passing priority ends it).
+  What the bot does now in the flagged position, in words: today's bot for the cards of the
+  game (`env/1`), with the networks it plays with at the table, decides again from the first
+  decision of the move and goes on deciding through the same step (passing priority ends it).
   """
-  def replay(%{entries: [first | _]}) do
-    entries = play(first.state, first.bot, first.turn, first.step, [])
+  def replay(%{entries: [first | _]} = flag) do
+    decks = [deck: first.bot.deck, opponent_deck: first.bot.opponent_deck]
+    bot = Rules.init(GameSession.bot(), decks ++ Bots.play_opts(env(flag)))
+
+    entries =
+      first.state |> State.upgrade() |> State.reread() |> play(bot, first.turn, first.step, [])
+
     move = %{turn: first.turn, step: first.step, entries: entries}
     Labels.bot_move(%{move | entries: Enum.filter(move.entries, &(&1.action != :pass))})
+  end
+
+  @doc "The environment most of the cards of the flag's decks are from."
+  def env(%{entries: [first | _]}) do
+    names = MapSet.new(first.bot.deck ++ first.bot.opponent_deck)
+
+    Enum.max_by(Environment.all(), fn env ->
+      cards = env |> Environment.source() |> Environment.cards() |> MapSet.new(& &1.name)
+      names |> MapSet.intersection(cards) |> MapSet.size()
+    end)
   end
 
   defp play(state, bot, turn, step, acc) do
