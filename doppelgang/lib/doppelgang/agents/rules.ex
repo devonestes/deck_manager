@@ -97,6 +97,8 @@ defmodule Doppelgang.Agents.Rules do
     * Anything else it could do, with `consider: true`: it imagines each
       play and judges where it leaves the position, against passing
       (`Doppelgang.Agents.Consider`).
+    * With nothing else to do: spells whose worth neither of these can see
+      (`Doppelgang.Agents.Leftovers`; `leftovers: false` passes instead).
   """
 
   @behaviour Doppelgang.Agent
@@ -114,7 +116,7 @@ defmodule Doppelgang.Agents.Rules do
     Target
   }
 
-  alias Doppelgang.Agents.{Consider, Fight, Imitate, Learn, Plan, Spells, Tactics}
+  alias Doppelgang.Agents.{Consider, Fight, Imitate, Learn, Leftovers, Plan, Spells, Tactics}
 
   @impl true
   def init(_player, opts) do
@@ -135,6 +137,7 @@ defmodule Doppelgang.Agents.Rules do
       bolt_risk: Keyword.get(opts, :bolt_risk, 0.0),
       end_step_risk: Keyword.get(opts, :end_step_risk, 1.0),
       spells: Keyword.get(opts, :spells, true),
+      leftovers: Keyword.get(opts, :leftovers, true),
       consider: Keyword.get(opts, :consider, true),
       consider_worlds: Keyword.get(opts, :consider_worlds, 1),
       consider_max_permanents: Keyword.get(opts, :consider_max_permanents, 30),
@@ -863,17 +866,9 @@ defmodule Doppelgang.Agents.Rules do
   end
 
   defp decide(view, %Decision{kind: :search, context: %{found: found}}, _config) do
-    deficit = colour_deficit(view)
-
-    land =
-      Enum.max_by(found, fn land ->
-        colours = Card.land_colours(land.card)
-        short = Enum.count(colours, &(Map.get(deficit, &1, 0) > 0))
-        need = colours |> Enum.map(&Map.get(deficit, &1, 0)) |> Enum.max(fn -> 0 end)
-        {length(colours), short, need}
-      end)
-
-    {:search, land.id}
+    if Leftovers.sacrificed_search?(view) and not Enum.any?(found, &Card.land?(&1.card)),
+      do: {:search, Leftovers.best_found(found).id},
+      else: land_to_find(view, found)
   end
 
   # The card worth least to the opponent: a land if they have plenty, else the cheapest.
@@ -983,7 +978,7 @@ defmodule Doppelgang.Agents.Rules do
   defp decide(
          view,
          %Decision{kind: :additional_cost, options: [first | _] = options, context: %{spell: id}},
-         _config
+         config
        ) do
     case object(view.stack, id) do
       %{card: %{additional_each: %{cost: cost, less: n}} = card} ->
@@ -994,8 +989,11 @@ defmodule Doppelgang.Agents.Rules do
         if match?({:exile_a, _}, cost) and :X in card.mana_cost do
           mana = mana_available(view) - length(Card.coloured_symbols(card))
 
+          reached =
+            &(Leftovers.reached(view, card, &1, config) || Spells.reached(view, card, &1))
+
           Enum.max_by(options, fn {:additional, k} = option ->
-            {Spells.reached(view, card, mana + n * k) - 2.0 * k, -fewest.(option)}
+            {reached.(mana + n * k) - 2.0 * k, -fewest.(option)}
           end)
         else
           Enum.min_by(options, fewest)
@@ -1090,10 +1088,7 @@ defmodule Doppelgang.Agents.Rules do
   defp decide(view, %Decision{kind: :sacrifice, options: options}, _config) do
     ids = for {:sacrifice, id} <- options, do: id
 
-    case Spells.fodder(view, ids) do
-      nil -> {:sacrifice, Enum.min_by(ids, &Fight.value(view, object(view.battlefield, &1)))}
-      o -> {:sacrifice, o.id}
-    end
+    {:sacrifice, Leftovers.given_up(view, ids).id}
   end
 
   # Flashback: a card it could cast from its graveyard is judged as if it were in hand.
@@ -1106,7 +1101,8 @@ defmodule Doppelgang.Agents.Rules do
     options =
       Enum.filter(
         options,
-        &(not needs_sacrifice?(view, &1) or fodder?(view) or worth_a_creature?(view, &1))
+        &(not needs_sacrifice?(view, &1) or fodder?(view) or worth_a_creature?(view, &1) or
+            (config.leftovers and Leftovers.worth_sacrificing?(view, &1, config)))
       )
 
     options = held_back(view, options, config)
@@ -1287,6 +1283,21 @@ defmodule Doppelgang.Agents.Rules do
 
   defp first_option(_view, %Decision{options: [first | _]}, _config), do: first
 
+  # The land of these whose colours it needs most.
+  defp land_to_find(view, found) do
+    deficit = colour_deficit(view)
+
+    land =
+      Enum.max_by(found, fn land ->
+        colours = Card.land_colours(land.card)
+        short = Enum.count(colours, &(Map.get(deficit, &1, 0) > 0))
+        need = colours |> Enum.map(&Map.get(deficit, &1, 0)) |> Enum.max(fn -> 0 end)
+        {length(colours), short, need}
+      end)
+
+    {:search, land.id}
+  end
+
   defp permanent_value(view, id) do
     case object(view.battlefield, id) do
       nil -> 0.0
@@ -1407,7 +1418,8 @@ defmodule Doppelgang.Agents.Rules do
         mutate_target(view, options)
 
       true ->
-        Spells.target(view, spell, context.requirement, options) ||
+        Leftovers.target(view, spell, options, config) ||
+          Spells.target(view, spell, context.requirement, options) ||
           burn_or_counter_target(view, options, context, config)
     end
   end
@@ -1700,7 +1712,8 @@ defmodule Doppelgang.Agents.Rules do
       (config.spells && Spells.to_cast(view, options)) ||
       (config.spells && Spells.to_activate(view, options)) ||
       graveyard_to_activate(view, options) || companion_to_take(view, options) ||
-      Consider.play(view, options, paced(view, options, config)) || :pass
+      Consider.play(view, options, paced(view, options, config)) ||
+      (config.leftovers && Leftovers.to_cast(view, options, config)) || :pass
   end
 
   # An ability that works from the graveyard: one usable only as a sorcery in its second
@@ -2857,12 +2870,12 @@ defmodule Doppelgang.Agents.Rules do
           ability = Enum.at(Characteristics.abilities(view, source), i),
           do:
             {option, Enum.flat_map(Map.keys(ability.add), &Doppelgang.Mana.colours_of/1),
-             {:sacrifice in ability.cost, colours(source)}}
+             {:sacrifice in ability.cost or animated?(view, source), colours(source)}}
 
     demand = view.hand |> Enum.flat_map(&Card.coloured_symbols(&1.card)) |> Enum.frequencies()
 
-    # A source that's sacrificed (a Treasure, an Eldrazi Spawn) last, then the one that
-    # makes the fewest colours, and the fewest the hand wants.
+    # A source that's sacrificed (a Treasure, an Eldrazi Spawn) or that could fight last, then
+    # the one that makes the fewest colours, and the fewest the hand wants.
     spare = fn {sacrificed?, colours} ->
       {sacrificed?, length(colours), Enum.sum(Enum.map(colours, &Map.get(demand, &1, 0))),
        :U in colours}
@@ -2880,6 +2893,16 @@ defmodule Doppelgang.Agents.Rules do
 
     {option, _, _} = coloured || Enum.min_by(taps, fn {_, _, source} -> spare.(source) end)
     option
+  end
+
+  # A land an Aura makes a creature, or is about to (the spell being paid for).
+  defp animated?(view, source) do
+    Fight.animated?(view, source) or
+      Enum.any?(
+        view.stack,
+        &(&1.controller == view.player and Fight.animates?(&1.card) and
+            {:permanent, source.id} in &1.targets)
+      )
   end
 
   ## Cards
@@ -2920,7 +2943,7 @@ defmodule Doppelgang.Agents.Rules do
     do: creatures(view, view.player) != [] or count(view.hand, :creature) > 0
 
   defp creatures(view, p),
-    do: for(o <- view.battlefield, o.controller == p, Card.creature?(o.card), do: o)
+    do: Fight.creatures(view, p)
 
   # The colours a permanent can make, a fetch land's being those it can find.
   defp colours(object), do: Card.land_colours(object.card)

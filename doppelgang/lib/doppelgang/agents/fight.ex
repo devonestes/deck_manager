@@ -41,11 +41,12 @@ defmodule Doppelgang.Agents.Fight do
 
   @doc """
   What a creature is worth in a trade. Another permanent (an artifact, an
-  enchantment, a land) is worth about half its mana value, a land 1; a
-  planeswalker its mana value plus half its loyalty.
+  enchantment, a land) is worth about half its mana value, a land 1 (and as a creature
+  besides while an Aura makes it one); a planeswalker its mana value plus half its loyalty.
   """
-  def value(_game, %{card: card} = o) when card.power == nil do
+  def value(game, %{card: card} = o) when card.power == nil do
     cond do
+      animated?(game, o) -> 1.0 + body_value(game, o)
       Card.land?(card) -> 1.0
       # A planeswalker: about its mana value, and more the more loyalty it has.
       :planeswalker in card.types -> max(Card.mana_value(card), 1) + 0.5 * loyalty(o)
@@ -53,7 +54,31 @@ defmodule Doppelgang.Agents.Fight do
     end
   end
 
-  def value(game, creature) do
+  def value(game, creature), do: body_value(game, creature)
+
+  @doc "Whether a permanent that is no creature by its card is one because of an Aura on it."
+  def animated?(game, %{id: id, card: card}) do
+    card.power == nil and
+      Enum.any?(game.battlefield, &(&1.attached_to == id and animates?(&1.card)))
+  end
+
+  @doc "Whether an Aura makes what it enchants a creature."
+  def animates?(%{enchant: enchant, static: %{add_types: types}}) when enchant != nil,
+    do: :creature in types
+
+  def animates?(_card), do: false
+
+  @doc "The creatures `p` controls: by their card, or by an Aura on them."
+  def creatures(game, p),
+    do:
+      for(
+        o <- game.battlefield,
+        o.controller == p,
+        Card.creature?(o.card) or animated?(game, o),
+        do: o
+      )
+
+  defp body_value(game, creature) do
     power = Characteristics.power(game, creature)
     toughness = Characteristics.toughness(game, creature)
     keywords = Characteristics.keywords(game, creature)

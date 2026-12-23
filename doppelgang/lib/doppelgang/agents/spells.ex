@@ -54,8 +54,22 @@ defmodule Doppelgang.Agents.Spells do
   """
   def helps_nobody?(view, card) do
     card.spell != nil and card.enchant == nil and Card.role(card) == :pump and
-      Card.targets(card) != [] and
+      Card.targets(card) != [] and not for_graveyard?(card) and
       not Enum.any?(creatures(view, view.player), &allowed?(view, card, &1))
+  end
+
+  # What it targets first is a card in its own graveyard: what it helps comes from there.
+  defp for_graveyard?(card) do
+    case Card.targets(card) do
+      [:creature_card_in_your_graveyard | _] ->
+        true
+
+      [requirement | _] when is_tuple(requirement) ->
+        elem(requirement, 0) == :card_in_your_graveyard
+
+      _ ->
+        false
+    end
   end
 
   @doc "The target for one of these spells, or nil to leave it to the caller."
@@ -737,8 +751,6 @@ defmodule Doppelgang.Agents.Spells do
 
   defp blocking?(view, c), do: Enum.any?(view.blocks, fn {b, _} -> b == c.id end)
 
-  # The source is about to die: the opponent's spell on the stack kills it, or the fight it's
-  # in does.
   @doc """
   What casting `card` with X as `x` reaches at best: the value of the opponent's best permanent
   it could target then (or deal lethal damage to, for damage X); 0 for one that X does nothing
@@ -787,7 +799,11 @@ defmodule Doppelgang.Agents.Spells do
 
   defp cheap?(view, o), do: Fight.value(view, o) <= 1.0
 
-  defp doomed?(view, source) do
+  @doc """
+  Whether a permanent is about to die: the opponent's spell on the stack kills it, or the
+  fight it's in does.
+  """
+  def doomed?(view, source) do
     on_stack =
       case view.stack do
         [%{controller: c, targets: targets} = top | _] when c != view.player ->
@@ -888,8 +904,11 @@ defmodule Doppelgang.Agents.Spells do
       &(&1.controller == whose and Target.permanent?(view, &1, card.enchant, view.player, nil) and
           not Enum.any?(view.battlefield, fn a -> a.attached_to == &1.id and a.card.enchant end))
     )
-    |> Enum.max_by(&Fight.value(view, &1), fn -> nil end)
+    |> Enum.max_by(&{Fight.value(view, &1), ready?(card, &1)}, fn -> nil end)
   end
+
+  # For an Aura that makes a land a creature: whether that one could attack now.
+  defp ready?(card, o), do: Fight.animates?(card) and not o.tapped and not o.summoning_sick
 
   defp aura_target(view, card, options) do
     case best_for_aura(view, card) do
@@ -1342,7 +1361,9 @@ defmodule Doppelgang.Agents.Spells do
     Enum.find_value(options, fn
       {:cast, id} ->
         card = object(view.hand, id).card
-        if card.spell != nil and Card.role(card) == role, do: {id, card}
+
+        if card.spell != nil and Card.role(card) == role and not for_graveyard?(card),
+          do: {id, card}
 
       _ ->
         nil
@@ -1374,8 +1395,7 @@ defmodule Doppelgang.Agents.Spells do
   defp targetable?(view, c),
     do: c.controller == view.player or not Characteristics.has?(view, c, :hexproof)
 
-  defp creatures(view, p),
-    do: for(o <- view.battlefield, o.controller == p, Card.creature?(o.card), do: o)
+  defp creatures(view, p), do: Fight.creatures(view, p)
 
   defp object(objects, id), do: Enum.find(objects, &(&1.id == id))
   defp opponent(view), do: Enum.find(view.order, &(&1 != view.player))
