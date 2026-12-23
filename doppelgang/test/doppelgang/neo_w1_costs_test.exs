@@ -6,7 +6,7 @@ defmodule Doppelgang.NeoW1CostsTest do
   import Doppelgang.Scenario
   import Doppelgang.Table
 
-  alias Doppelgang.{Object, State}
+  alias Doppelgang.{Casting, Object, State}
 
   defp perm(id), do: {:target, {:permanent, id}}
   defp targets(s), do: for({:target, t} <- options(s), do: t)
@@ -239,6 +239,38 @@ defmodule Doppelgang.NeoW1CostsTest do
       s = pass_until(s, &(&1.turn == 4 and &1.priority == a))
       {blade, s} = give(s, a, "Doom Blade")
       refute castable?(s, blade)
+    end
+  end
+
+  describe "a March cast without paying its mana cost" do
+    test "X is 0 (107.3b), whatever's exiled for it; not with nothing that small to target" do
+      {s, a, b} = table()
+      {_, s} = put(s, b, "Serra Angel")
+      {light, s} = only(s, a, "March of Otherworldly Light")
+      {_, s} = give(s, a, "Savannah Lions")
+      card = Enum.find(State.hand(s, a), &(&1.id == light))
+      refute Casting.castable?(s, a, card, :free)
+      {thopter, s} = put(s, b, "Ornithopter")
+      assert Casting.castable?(s, a, card, :free)
+      s = s |> Casting.cast_by_effect(a, light, :free) |> act!({:additional, 1})
+      assert targets(s) == [{:permanent, thopter}]
+      s = finish(s, &hd(&1.options))
+      refute on_battlefield?(s, thopter)
+    end
+  end
+
+  describe "Network Terminal" do
+    test "neither it nor the artifact tapped with it can make the {1}" do
+      {s, a, _} = table()
+      {terminal, s} = put(s, a, "Network Terminal")
+      {_, s} = put(s, a, "Mind Stone")
+      # (Its mana ability is one for each colour.)
+      refute {:activate, terminal, 5} in options(s)
+      {thopter, s} = put(s, a, "Ornithopter", summoning_sick: true)
+      s = act!(s, {:activate, terminal, 5})
+      assert options(s) == [{:tap, thopter}]
+      s = s |> act!({:tap, thopter}) |> pay() |> resolve()
+      assert decision(s).kind == :discard
     end
   end
 end
