@@ -1382,9 +1382,19 @@ defmodule Doppelgang.State do
 
   @doc """
   Attaches the Aura or Equipment `id` to the permanent `host`, or unattaches it (`host`
-  nil). 702.151b: an Equipment with reconfigure isn't a creature while attached.
+  nil). 702.151b: an Equipment with reconfigure isn't a creature while attached; 301.5c: one
+  that's a creature and has lost it can't be attached.
   """
   def set_attached(s, id, host) do
+    o = permanent(s, id)
+
+    if host != nil and o != nil and o.card.reconfigure and Characteristics.creature?(s, o) and
+         Characteristics.abilities_lost?(s, o),
+       do: s,
+       else: do_set_attached(s, id, host)
+  end
+
+  defp do_set_attached(s, id, host) do
     before = with %{attached_to: attached} <- permanent(s, id), do: attached
     was = match?(%{attached_to: was} when was != nil and was != host, permanent(s, id))
     old = was && permanent(s, id).attached_to

@@ -348,6 +348,22 @@ defmodule Doppelgang.NeoW3VehiclesTest do
       refute Enum.any?(options(s), &match?({:activate, ^blade, _}, &1))
     end
 
+    test "an Equipment with reconfigure is a creature again, and can't be attached any more" do
+      {s, a, b} = table()
+      {card, s} = give(s, a, "Tamiyo's Compleation")
+      {bears, s} = put(s, b, "Grizzly Bears")
+      {chip, s} = put(s, b, "The Reality Chip")
+      s = s |> State.set_attached(chip, bears) |> rich(a)
+      on = s |> cast(card, [{:permanent, chip}])
+      # Still attached, and no creature, until the trigger resolves.
+      on = on |> act!(:pass) |> act!(:pass)
+      assert State.permanent(on, chip).attached_to == bears
+      refute creature?(on, chip)
+      on = resolve(on)
+      assert State.permanent(on, chip).attached_to == nil and creature?(on, chip)
+      assert State.permanent(State.set_attached(on, chip, bears), chip).attached_to == nil
+    end
+
     test "only an Equipment is unattached: an Aura's host keeps other things" do
       {s, a, b} = table()
       {card, s} = give(s, a, "Tamiyo's Compleation")
