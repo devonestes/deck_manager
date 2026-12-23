@@ -13,6 +13,8 @@ defmodule Doppelgang.Game do
       )
   """
 
+  @most_turns 300
+
   @spec play([[String.t()]], [{module, keyword}], keyword) :: %{
           result: map,
           state: Doppelgang.State.t(),
@@ -52,6 +54,12 @@ defmodule Doppelgang.Game do
     case Doppelgang.decision(state) do
       nil ->
         %{result: Doppelgang.result(state), state: state, decisions: n}
+
+      # Neither can win any more ("you can't lose the game and your opponents can't win the
+      # game" on both sides, with empty libraries): the players agree on a draw, as they
+      # may in a tournament.
+      _ when state.turn > @most_turns ->
+        %{result: %{winner: nil, losers: %{}, turn: state.turn}, state: state, decisions: n}
 
       _ when n >= max ->
         raise "no result after #{max} decisions"

@@ -38,4 +38,23 @@ defmodule Doppelgang.NeoBaseTest do
       assert keywords(s, rat) == [:deathtouch]
     end
   end
+
+  # With one each neither could win or lose: a game went on past turn 400 with no cards left.
+  test "two Cloudsteel Kirins that keep both players in the game end in a draw" do
+    decks = List.duplicate(List.duplicate("Plains", 40), 2)
+    s = Doppelgang.new(decks, seed: 1)
+
+    s =
+      for p <- 0..1, reduce: s do
+        s ->
+          {bears, s} = put(s, p, "Grizzly Bears")
+          {_, s} = put(s, p, "Cloudsteel Kirin", attached_to: bears)
+          s
+      end
+
+    pass = {Doppelgang.Agents.Rules, Doppelgang.Agents.Rules.init(0, [])}
+    other = {Doppelgang.Agents.Rules, Doppelgang.Agents.Rules.init(1, [])}
+    s = Map.put(s, :turn, 299)
+    assert %{result: %{winner: nil}} = Doppelgang.Game.run(s, %{0 => pass, 1 => other})
+  end
 end
