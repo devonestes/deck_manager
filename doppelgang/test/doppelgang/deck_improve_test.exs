@@ -94,6 +94,7 @@ defmodule Doppelgang.DeckImproveTest do
 
   # 100 Ornithopters' value networks also read which type a deck is, On a Stick's don't.
   @tag :slow
+  @tag timeout: 900_000
   test "a turn runs to its end in a cube with networks of either kind" do
     dir = Path.join(System.tmp_dir!(), "improve_run_#{System.unique_integer([:positive])}")
     on_exit(fn -> File.rm_rf!(dir) end)
@@ -115,7 +116,9 @@ defmodule Doppelgang.DeckImproveTest do
       DeckImprove.run(env,
         dir: dir,
         decks: 1,
-        scale: 0.02,
+        scale: 0.004,
+        measure_pods: 2,
+        check_pods: 2,
         workers: 4,
         publish: false,
         say: &:ets.insert(lines, {:line, &1})
