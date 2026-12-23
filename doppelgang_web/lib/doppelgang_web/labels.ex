@@ -143,6 +143,11 @@ defmodule DoppelgangWeb.Labels do
         o = objects(state)
         "Mutate #{name(o, ctx.spell)} over or under #{name(o, ctx.permanent)}?"
 
+      # Another player's zones, for cards of one name.
+      :search when is_map_key(ctx, :zones) ->
+        whose = if ctx.player == @me, do: "your", else: "your opponent's"
+        "Exile any number of these from #{whose} graveyard, hand and library"
+
       :search ->
         "Search your library"
 
@@ -189,6 +194,7 @@ defmodule DoppelgangWeb.Labels do
   defp may(_action), do: "Do you want to?"
 
   defp mana_symbol({:hybrid, a, b}), do: "{#{a}/#{b}}"
+  defp mana_symbol({:phyrexian, {:hybrid, a, b}}), do: "{#{a}/#{b}/P}"
   defp mana_symbol({:phyrexian, c}), do: "{#{c}/P}"
   defp mana_symbol(c), do: "{#{c}}"
 
@@ -222,6 +228,9 @@ defmodule DoppelgangWeb.Labels do
 
       :done ->
         {"Done", nil}
+
+      :fail_to_find when is_map_key(d.context, :zones) ->
+        {"No more", nil}
 
       {:reveal_companion, id} ->
         {"Reveal #{n.(id)} as your companion", id}
@@ -286,7 +295,7 @@ defmodule DoppelgangWeb.Labels do
         {"#{n.(id)}: #{o |> ability(id, i, state) |> String.replace("~", n.(id))}", id}
 
       {:activate_in_hand, id, i} ->
-        {"#{n.(id)} from hand: #{ability(o, id, i, :hand)}", id}
+        {"#{n.(id)} from hand: #{ability(o, id, i, {:hand, state})}", id}
 
       {:activate_in_graveyard, id, i} ->
         {"#{n.(id)} from graveyard: ability #{i + 1}", id}
@@ -305,6 +314,9 @@ defmodule DoppelgangWeb.Labels do
 
       {:pay, colour} ->
         {"Pay #{pool_symbol(colour)} from your mana pool", nil}
+
+      {:phyrexian, _} = symbol ->
+        {"Pay 2 life for #{mana_symbol(symbol)}", nil}
 
       {:attack, id} ->
         {"Attack with #{n.(id)}", id}
@@ -332,6 +344,9 @@ defmodule DoppelgangWeb.Labels do
 
       {:choose, other} ->
         {"Choose #{word(other)}", nil}
+
+      {:search, id} when is_map_key(d.context, :zones) ->
+        {"Exile #{n.(id)} from the #{d.context.zones[id]}", id}
 
       {:search, id} ->
         {"Take #{n.(id)}", id}
@@ -623,9 +638,14 @@ defmodule DoppelgangWeb.Labels do
   # permanent gives it: Sanctum Lurker's "[+2]: ..." on a planeswalker), or for one
   # without, its number and cost. A permanent's are all it has now, as the engine numbers
   # them (`Doppelgang.Characteristics.abilities/2`).
-  defp ability(objects, id, i, :hand) do
-    card = Map.get(objects, id) |> then(&(&1 && &1.card))
-    ability_words(card && Enum.at(card.hand_abilities, i), i)
+  defp ability(objects, id, i, {:hand, state}) do
+    abilities =
+      case Map.get(objects, id) do
+        nil -> []
+        o -> Doppelgang.Characteristics.hand_abilities(state, o)
+      end
+
+    ability_words(Enum.at(abilities, i), i)
   end
 
   defp ability(objects, id, i, state) do

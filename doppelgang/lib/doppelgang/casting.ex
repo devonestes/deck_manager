@@ -385,7 +385,8 @@ defmodule Doppelgang.Casting do
 
   defp for_mana_cost?(_s, _p, object, basis) when basis in [:may_play, :may_cast],
     do:
-      how_paid(object.pay) in [:mana_cost, :any_type] or match?({:more, _}, how_paid(object.pay))
+      how_paid(object.pay) in [:mana_cost, :any_type, :any_colour] or
+        match?({:more, _}, how_paid(object.pay))
 
   defp for_mana_cost?(_s, _p, _object, basis),
     do: basis in [:permitted, :exile_permission, :retrace, :from_graveyard, :by_effect]
@@ -853,7 +854,12 @@ defmodule Doppelgang.Casting do
       end
 
     {mana, costs} = reduced(s, p, card, costs, from)
-    if pay == :any_type, do: {Mana.any_type(mana), costs}, else: {mana, costs}
+
+    case pay do
+      :any_type -> {Mana.any_type(mana), costs}
+      :any_colour -> {Mana.any_colour(mana), costs}
+      _ -> {mana, costs}
+    end
   end
 
   # What casting it by this basis costs besides the cost it's cast for, or `:life_instead` of
@@ -1835,35 +1841,12 @@ defmodule Doppelgang.Casting do
   # 107.3a, 601.2b: the value of X, most first ("X can't be 0": down to 1).
   # What's tapped or sacrificed for the ability can't make mana for it as well.
   defp announcement(s, p, %{ability: %{}} = ability, {mana, {:choices, choices}}, :x) do
-    %{source: source, costs: costs, x_colour: colour} = ability.ability
     least = Map.get(ability.ability, :x_min, 0)
-    s = Mana.spending(s, ability)
-    except = if Enum.any?(costs, &(&1 in [:tap, :sacrifice, :return_self])), do: source
-    paying = less_life(s, p, costs)
-    choices = Enum.frequencies(choices)
 
-    payable? = fn n ->
-      mana = with_x(mana, n, colour)
-
-      Mana.affordable?(paying, p, mana, except) and
-        Enum.all?(choices, fn {choice, k} -> enough?(paying, p, choice, k, source, nil, mana) end)
+    case ability_x_values(s, p, ability, mana, choices) do
+      [] -> {:choose_x, [{:x, least}]}
+      values -> {:choose_x, for(n <- values, do: {:x, n})}
     end
-
-    most = Enum.find(20..least//-1, least, payable?)
-
-    # Those with as many targets as they ask for ("Untap X target lands").
-    values =
-      for n <- most..least//-1,
-          enough_targets?(
-            s,
-            p,
-            x_targets(ability.ability.targets, n),
-            {:source, ability.ability.source},
-            ability.card
-          ),
-          do: {:x, n}
-
-    {:choose_x, if(values == [], do: [{:x, least}], else: values)}
   end
 
   defp announcement(s, p, spell, {mana, _}, :x) do
@@ -1900,6 +1883,43 @@ defmodule Doppelgang.Casting do
       end
 
     for either <- card.additional_either || [[]], e <- each, do: either ++ e
+  end
+
+  @doc """
+  107.3a: the values X may take for an ability (as it is on the stack, or would be), most first:
+  those `p` could pay for that have the targets they ask for. `mana` and `choices` are its cost
+  in mana and what else is chosen to pay it.
+  """
+  def ability_x_values(s, p, ability, mana, choices) do
+    %{source: source, costs: costs, x_colour: colour} = ability.ability
+    least = Map.get(ability.ability, :x_min, 0)
+    counters = for {:remove_counters, kind, :x} <- costs, do: kind
+    s = Mana.spending(s, ability)
+    except = if Enum.any?(costs, &(&1 in [:tap, :sacrifice, :return_self])), do: source
+    paying = less_life(s, p, costs)
+    choices = Enum.frequencies(choices)
+
+    payable? = fn n ->
+      mana = with_x(mana, n, colour)
+
+      Enum.all?(counters, &(Map.get(State.permanent(s, source).counters, &1, 0) >= n)) and
+        Mana.affordable?(paying, p, mana, except) and
+        Enum.all?(choices, fn {choice, k} -> enough?(paying, p, choice, k, source, nil, mana) end)
+    end
+
+    most = Enum.find(20..least//-1, least, payable?)
+
+    # Those with as many targets as they ask for ("Untap X target lands").
+    for n <- most..least//-1,
+        payable?.(n),
+        enough_targets?(
+          s,
+          p,
+          x_targets(ability.ability.targets, n),
+          {:source, ability.ability.source},
+          ability.card
+        ),
+        do: n
   end
 
   defp waterbend_amount(card), do: card.waterbend.mana |> Enum.sum()
@@ -2113,6 +2133,7 @@ defmodule Doppelgang.Casting do
   end
 
   defp convoke_pays?({:hybrid, a, b}, colours), do: a in colours or b in colours
+  defp convoke_pays?({:phyrexian, symbol}, colours), do: convoke_pays?(symbol, colours)
   defp convoke_pays?(symbol, colours), do: symbol in colours
 
   @doc """
@@ -3150,6 +3171,8 @@ defmodule Doppelgang.Casting do
   def apply(%State{pending: {:casting, p, id, [], cost}} = s, {:phyrexian, c}) do
     s
     |> Doppelgang.Events.apply({:pay_life, p, 2})
+    # 702.150a: compleated counts them.
+    |> State.update_spell(id, &%{&1 | phyrexian_life: &1.phyrexian_life + 1})
     |> continue(p, id, [], List.delete(cost, {:phyrexian, c}))
   end
 
@@ -3233,6 +3256,20 @@ defmodule Doppelgang.Casting do
         do: (total -> total + n)
   end
 
+  # "Each modified creature you controlled as you cast this spell": as it is once it's cast,
+  # its costs paid (601.2i).
+  defp as_cast(s, p, id) do
+    case Enum.find(s.stack, &(&1.id == id)) do
+      %{ability: nil, card: %{as_cast: [_ | _] = facts}} ->
+        State.update_spell(s, id, fn spell ->
+          %{spell | as_cast: Map.new(facts, &{&1, Doppelgang.Resolution.fact(s, p, &1)})}
+        end)
+
+      _ ->
+        s
+    end
+  end
+
   # Their total, {n} for each `{n, {:if_targets, requirement}}` that one of the chosen
   # `targets` meets.
   defp target_reduction(s, p, card, targets) do
@@ -3265,6 +3302,7 @@ defmodule Doppelgang.Casting do
     s = Activation.pay_other_costs(s, id)
 
     if cost == [] do
+      s = as_cast(s, p, id)
       s = State.event(%{s | pending: nil, passed: MapSet.new()}, {:cast_complete, p, id})
 
       # 608.2g: cast while something resolves, which goes on from there.

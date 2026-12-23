@@ -102,7 +102,7 @@ defmodule Doppelgang.Triggers do
       |> Enum.flat_map(fn {event, i} ->
         past = Enum.drop(s.events, count - 1 - i)
         there = s |> there(listeners, entering, event, i) |> as_before(s, event)
-        triggered(s, event) ++ generic(s, event, there, past)
+        again(s, event, triggered(s, event) ++ generic(s, event, there, past))
       end)
       |> merge_once()
       |> Kernel.++(states(s))
@@ -179,6 +179,31 @@ defmodule Doppelgang.Triggers do
       _ -> nil
     end
   end
+
+  # 603.2d: "If a creature attacking causes a triggered ability of a permanent you control to
+  # trigger, that ability triggers an additional time": once more for each permanent that says
+  # so, the same ability, whose choices are made for each.
+  defp again(s, {:attack, _, _}, [_ | _] = triggered) do
+    case for(o <- Characteristics.saying(s, :triggers_again), do: o.controller) do
+      [] ->
+        triggered
+
+      doubling ->
+        Enum.flat_map(triggered, fn a ->
+          more =
+            Enum.count(doubling, &(&1 == a.controller and State.permanent(s, a.source) != nil))
+
+          for i <- 0..more, do: another(a, i)
+        end)
+    end
+  end
+
+  defp again(_s, _event, triggered), do: triggered
+
+  # One that triggers once for several things happening at once (`merge_once/1`) does so each
+  # time.
+  defp another(%{once: once} = a, i) when i > 0, do: %{a | once: {once, i}}
+  defp another(a, _i), do: a
 
   # 603.8: state triggers ("when ~ has no ice counters on it"), which trigger as soon as the game
   # is so, and not again until the ability has left the stack.
@@ -787,6 +812,7 @@ defmodule Doppelgang.Triggers do
       (recipient?(Map.get(info, :to), Map.get(opts, :to), l) or
          (Map.get(opts, :to) == :creature and Map.get(info, :creature, false))) and
       Map.get(opts, :level) in [nil, Map.get(info, :level)] and
+      Map.get(opts, :ability) in [nil, Map.get(info, :ability)] and
       length(Map.get(info, :attackers, [])) > Map.get(opts, :accompanied, -1) and
       targets?(s, info, Map.get(opts, :targets), l) and
       attacked?(s, Map.get(opts, :attacked), info, l) and
@@ -954,6 +980,7 @@ defmodule Doppelgang.Triggers do
       case to do
         :graveyard -> [:leaves, :put_into_graveyard]
         :exile -> [:leaves, :exiled]
+        :hand -> [:leaves, :returned_to_hand]
         _ -> [:leaves]
       end
 
@@ -1108,6 +1135,17 @@ defmodule Doppelgang.Triggers do
 
     info = %{amount: mana_spent(s, p, id), complete: false, cast_from: spell.cast_from}
     [%{occurrence([:cast, :cast_or_copy], spell, info) | player: p, extra: own}]
+  end
+
+  # 602.2: an ability is activated ("whenever you activate a ninjutsu ability").
+  defp occurrences(s, {:activate, p, _name, id}) do
+    kind =
+      case Enum.find(s.stack, &(&1.id == id)) do
+        %{ability: %{effects: effects}} -> if({:ninjutsu} in effects, do: :ninjutsu)
+        _ -> nil
+      end
+
+    [%{occurrence([:activate], nil, %{ability: kind}) | player: p}]
   end
 
   # 707.10: a copy of a spell put on the stack isn't cast ("whenever you cast or copy").

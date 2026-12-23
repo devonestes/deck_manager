@@ -77,7 +77,9 @@ defmodule Doppelgang.Target do
       `:dealt_damage_this_turn`: one that was dealt damage this turn
     * `:tapped`, `:untapped`
     * `{:or, filters}`: any of the filters ("creature or Vehicle")
-    * `{:counter, kind}`: with a counter of that kind on it (`:any`: any counter)
+    * `{:counter, kind}`: with a counter of that kind on it (`:any`: any counter);
+      `{:no_counter, kind}`: without one
+    * `{:not_all, filters}` (of a card): "other than a basic land card"
     * `{:max_power, n}`, `{:max_mana_value, n}`: "with power n or less";
       `{:max_toughness, n}`; `{:min_power, n}`: "with power n or greater"; `:power_above_base`:
       "with power greater than its base power" (208.4)
@@ -193,7 +195,7 @@ defmodule Doppelgang.Target do
     do: candidates(game, {:card_in_your_graveyard, types, []}, caster, casting, card)
 
   def candidates(game, {:card_in_your_graveyard, types, filters}, caster, casting, _card) do
-    filters = resolved_filters(game, filters, source(game, casting))
+    filters = resolved_filters(game, filters, source(game, casting), caster)
 
     # "The top creature card of your graveyard": the first of those that fit.
     {top, filters} = Enum.split_with(filters, &(&1 == :topmost))
@@ -231,7 +233,7 @@ defmodule Doppelgang.Target do
     do: candidates(game, {:card_in_a_graveyard, types, []}, caster, casting, card)
 
   def candidates(game, {:card_in_a_graveyard, types, filters}, caster, casting, _card) do
-    filters = resolved_filters(game, filters, source(game, casting))
+    filters = resolved_filters(game, filters, source(game, casting), caster)
 
     for p <- game.order,
         {:owner, :opponent} not in filters or p != caster,
@@ -491,8 +493,13 @@ defmodule Doppelgang.Target do
 
   # "With mana value less than or equal to ~'s power": the source's power now, or as it last
   # existed on the battlefield (608.2h).
-  defp resolved_filters(game, filters, source) do
+  defp resolved_filters(game, filters, source, caster) do
     Enum.map(filters, fn
+      # "With mana value X or less, where X is the number of modified creatures you control".
+      {:max_mana_value, {:count, requirement}} ->
+        n = Enum.count(game.battlefield, &matches?(game, &1, requirement, caster, source))
+        {:max_mana_value, n}
+
       {:max_mana_value, :source_power} ->
         case {source && State.permanent(game, source), game.last_known} do
           {%{} = o, _} -> {:max_mana_value, Characteristics.power(game, o)}
@@ -545,6 +552,10 @@ defmodule Doppelgang.Target do
     do: Enum.find(game.order, fn p -> Enum.any?(game.players[p].graveyard, &(&1.id == id)) end)
 
   @doc "Whether a card (not on the battlefield) has a quality: `{:max_mana_value, n}` and the like."
+  # Before X is chosen, any mana value might do.
+  def card_holds?(_card, {kind, :x}) when kind in [:max_mana_value, :min_mana_value, :mana_value],
+    do: true
+
   def card_holds?(card, {:max_mana_value, n}), do: Card.mana_value(card) <= n
   def card_holds?(card, {:min_mana_value, n}), do: Card.mana_value(card) >= n
   def card_holds?(card, {:mana_value, n}) when is_integer(n), do: Card.mana_value(card) == n
@@ -587,6 +598,8 @@ defmodule Doppelgang.Target do
   def card_holds?(_card, {:owner, _whose}), do: true
   def card_holds?(card, {:subtypes, subtypes}), do: Enum.any?(card.subtypes, &(&1 in subtypes))
   def card_holds?(card, {:named, name}), do: card.name == name
+  # "Other than a basic land card": without one of those qualities at least.
+  def card_holds?(card, {:not_all, filters}), do: not Enum.all?(filters, &card_holds?(card, &1))
   # "Another": the source is on the battlefield, so never the card in a graveyard.
   def card_holds?(_card, :another), do: true
 
@@ -737,6 +750,10 @@ defmodule Doppelgang.Target do
   def with_x({kind, filters}, n)
       when kind in [:permanent, :creature, :spell] and is_list(filters),
       do: {kind, Enum.map(filters, &filter_with_x(&1, n))}
+
+  def with_x({zone, types, filters}, n)
+      when zone in [:card_in_your_graveyard, :card_in_a_graveyard],
+      do: {zone, types, Enum.map(filters, &filter_with_x(&1, n))}
 
   def with_x({:up_to, requirement}, n), do: {:up_to, with_x(requirement, n)}
   def with_x(requirement, _n), do: requirement
@@ -961,6 +978,7 @@ defmodule Doppelgang.Target do
   defp holds?(_game, o, :tapped, _caster, _source), do: o.tapped
   defp holds?(_game, o, {:counter, :any}, _caster, _source), do: map_size(o.counters) > 0
   defp holds?(_game, o, {:counter, kind}, _caster, _source), do: Map.get(o.counters, kind, 0) > 0
+  defp holds?(_game, o, {:no_counter, k}, _caster, _source), do: Map.get(o.counters, k, 0) == 0
 
   defp holds?(game, o, :attacking_or_blocking, _caster, _source),
     do: o.id in game.attackers or Enum.any?(game.blocks, fn {b, _} -> b == o.id end)

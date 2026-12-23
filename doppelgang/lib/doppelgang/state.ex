@@ -656,6 +656,7 @@ defmodule Doppelgang.State do
         moved: s.turn,
         moved_from: from,
         kicked: resolves? and object.kicked,
+        phyrexian_life: if(resolves?, do: object.phyrexian_life, else: 0),
         paid: if(resolves?, do: object.paid, else: %{}),
         spent: if(resolves?, do: object.spent, else: %{}),
         cast: resolves? and not object.copy,
@@ -1306,8 +1307,21 @@ defmodule Doppelgang.State do
         fn counters, acc -> Map.merge(acc, counters, fn _, a, b -> a + b end) end
       )
 
-    Map.new(counters, fn {kind, n} -> {kind, counters_put(with_it, object, kind, n)} end)
+    counters
+    |> Map.new(fn {kind, n} -> {kind, counters_put(with_it, object, kind, n)} end)
+    |> compleated(object)
   end
+
+  # 702.150a: compleated, two fewer loyalty counters for each Phyrexian mana symbol that was
+  # paid for with life (after other replacement effects on them, 616.1).
+  defp compleated(%{loyalty: n} = counters, %{card: card, phyrexian_life: paid})
+       when n > 0 and paid > 0 do
+    if :compleated in card.keywords,
+      do: %{counters | loyalty: max(n - 2 * paid, 0)},
+      else: counters
+  end
+
+  defp compleated(counters, _object), do: counters
 
   # What entered at the same moment is back where it came from, as far as anything counts it.
   defp before_entering(s, object) do
@@ -1675,6 +1689,10 @@ defmodule Doppelgang.State do
 
   def open?(_s, :exiled), do: true
   def open?(s, {:while, condition, p}), do: Doppelgang.Condition.holds?(s, condition, p)
+
+  # 611.2b: "for as long as you control ~", never having stopped.
+  def open?(s, {:while_controlled, id, p, changes}),
+    do: match?(%{controller: ^p, control_changes: ^changes}, permanent(s, id))
 
   # "During any turn you put a lore counter on this Saga" (`{:lore, saga_id}`; 122.6, 714.3a:
   # as it entered with one, too).

@@ -10,7 +10,8 @@ defmodule Doppelgang.Card do
   so {2}{R} is `[2, :R]`; `{:hybrid, a, b}` is a hybrid symbol (107.4e;
   `{:hybrid, 2, :G}` is {2/G}, paid with {G} or {2})
   and `{:phyrexian, colour}` a Phyrexian one, paid with that colour or 2
-  life (107.4f); `:X` is {X} (107.3), chosen as it's cast and then
+  life (107.4f; `{:phyrexian, {:hybrid, a, b}}` is {G/U/P}, with either colour or 2 life);
+  `:X` is {X} (107.3), chosen as it's cast and then
   paid as generic mana (`x_colour` on an ability: "spend only black mana on
   X"). Amounts in effects may be `{:amount, expression}` (`:x`, the chosen
   X; `{:count, requirement}`, permanents; `{:devotion, colour}`;
@@ -495,6 +496,12 @@ defmodule Doppelgang.Card do
     # effect can't reduce the mana in that cost to less than one mana": `%{of: requirement |
     # :you (abilities they activate), mana: whether mana abilities too, n: 1, least: 1}` each.
     ability_cost_reductions: [],
+    # 113.6: "Each creature card in your hand has ninjutsu {2}{U}{B}": `%{of: `Target.card_holds?/2`
+    # filters, abilities: hand abilities}` (`Characteristics.hand_abilities/2`).
+    hand_cards_have: [],
+    # 603.2d: "If a creature attacking causes a triggered ability of a permanent you control to
+    # trigger, that ability triggers an additional time": `:attacks`, the event that causes it.
+    triggers_again: nil,
     # 609.4b: "You may spend mana as though it were mana of any color to activate abilities of
     # creatures you control": whose abilities, a requirement.
     any_colour_for: nil,
@@ -553,6 +560,9 @@ defmodule Doppelgang.Card do
     replacements: [],
     flash_for: [],
     cast_only: nil,
+    # The `{:as_cast, amount | condition}` in its spell ("each modified creature you controlled
+    # as you cast this spell"), worked out once it's cast (`Object.as_cast`).
+    as_cast: [],
     player_has: [],
     graveyard_to_library: false,
     free_casts: [],
@@ -650,9 +660,13 @@ defmodule Doppelgang.Card do
   # `priv/cards.txt` and the files in `priv/cards/` (one per cube or batch of cards, so work
   # on different cards doesn't touch the same file). A new file there needs
   # `mix compile --force`.
+  # The last files' tokens are the ones renamed when two are called the same (`Oracle.merge/3`),
+  # so a set added later doesn't rename an older one's.
   card_files = [
     Path.expand("../../priv/cards.txt", __DIR__)
-    | Enum.sort(Path.wildcard(Path.expand("../../priv/cards/*.txt", __DIR__)))
+    | Path.expand("../../priv/cards/*.txt", __DIR__)
+      |> Path.wildcard()
+      |> Enum.sort_by(&{String.starts_with?(Path.basename(&1), "neo_"), &1})
   ]
 
   for file <- card_files, do: @external_resource(file)
@@ -979,6 +993,8 @@ defmodule Doppelgang.Card do
   end
 
   defp spell_role(effects) do
+    # What's done to a token just created is part of making it.
+    effects = Enum.reject(effects, &(elem(&1, tuple_size(&1) - 1) == :token))
     kinds = Enum.map(effects, &elem(&1, 0))
 
     cond do
@@ -1042,6 +1058,7 @@ defmodule Doppelgang.Card do
     cost
     |> Enum.flat_map(fn
       {:hybrid, a, b} -> [a, b]
+      {:phyrexian, {:hybrid, a, b}} -> [a, b]
       {:phyrexian, c} -> [c]
       symbol -> [symbol]
     end)
@@ -1059,6 +1076,7 @@ defmodule Doppelgang.Card do
     for symbol <- cost, not is_integer(symbol), symbol != :X do
       case symbol do
         {:hybrid, a, b} -> if is_integer(a), do: b, else: a
+        {:phyrexian, {:hybrid, a, _}} -> a
         {:phyrexian, c} -> c
         colour -> colour
       end

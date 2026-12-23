@@ -47,7 +47,7 @@ defmodule Doppelgang.Mana do
   # 107.4e: {2/G} is paid with {G}, or any mana pays part of {2}.
   defp pays?(_key, {:hybrid, n, _}) when is_integer(n), do: true
   defp pays?(key, {:hybrid, a, b}), do: Enum.any?(colours_of(key), &(&1 in [a, b]))
-  defp pays?(key, {:phyrexian, c}), do: c in colours_of(key)
+  defp pays?(key, {:phyrexian, symbol}), do: pays?(key, symbol)
   defp pays?(key, symbol), do: symbol in colours_of(key)
 
   @doc """
@@ -88,6 +88,7 @@ defmodule Doppelgang.Mana do
   end
 
   defp of_colour?(colour, {:hybrid, a, b}), do: colour in [a, b]
+  defp of_colour?(colour, {:phyrexian, {:hybrid, a, b}}), do: colour in [a, b]
   defp of_colour?(colour, {:phyrexian, c}), do: colour == c
 
   # Mana of any of several colours pays a coloured symbol nothing else in the pool can, else
@@ -223,7 +224,7 @@ defmodule Doppelgang.Mana do
   defp spend_symbol(_symbol, nil), do: nil
 
   defp spend_symbol({:hybrid, a, b}, pool), do: take_colour(pool, a) || take_colour(pool, b)
-  defp spend_symbol({:phyrexian, c}, pool), do: take_colour(pool, c)
+  defp spend_symbol({:phyrexian, symbol}, pool), do: spend_symbol(symbol, pool)
   defp spend_symbol(colour, pool), do: take_colour(pool, colour)
 
   defp spend_generic(nil, _n, _needed), do: nil
@@ -273,6 +274,18 @@ defmodule Doppelgang.Mana do
     n = symbols |> Enum.map(&if(is_integer(&1), do: &1, else: 1)) |> Enum.sum()
     if n == 0, do: xs, else: xs ++ [n]
   end
+
+  @doc """
+  609.4b: a cost paid spending mana as though it were mana of any colour: a coloured symbol
+  takes any one mana, {C} still colourless mana.
+  """
+  def any_colour(cost) do
+    {coloured, rest} = Enum.split_with(cost, &coloured_symbol?/1)
+    if coloured == [], do: cost, else: add_generic(rest, length(coloured))
+  end
+
+  defp coloured_symbol?(symbol) when is_tuple(symbol), do: elem(symbol, 0) != :less
+  defp coloured_symbol?(symbol), do: symbol in [:W, :U, :B, :R, :G]
 
   @doc "The cost with `n` of its generic mana taken off (as far as it has any)."
   def reduce_generic(cost, 0), do: cost

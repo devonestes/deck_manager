@@ -66,7 +66,8 @@ defmodule Doppelgang.Object do
   card leaves exile (400.7). `cast_by` is the player the permission is
   for, when it isn't the card's owner (108.3: the card stays its owner's);
   `pay` how it's paid for when cast with that permission: `:mana_cost`,
-  `:any_type` (mana of any type can be spent to cast it, 609.4b), `:free`
+  `:any_type` (mana of any type can be spent to cast it, 609.4b), `:any_colour` (mana can be
+  spent as though it were of any colour), `:free`
   (without paying its mana cost), `:free_transformed` (so, as its back face, 712.14a),
   `{:then_exile, types, pay}` (that way, the spell exiled if it would be put into a graveyard,
   one of those types or `:any`) or `:life` (life equal to its mana value
@@ -109,6 +110,9 @@ defmodule Doppelgang.Object do
     damage: 0,
     deathtouched: false,
     summoning_sick: false,
+    # How often another player has gained control of it: "for as long as you control ~" ends
+    # for good as someone else does (611.2b).
+    control_changes: 0,
     counters: %{},
     counters_at: %{},
     token: false,
@@ -120,6 +124,8 @@ defmodule Doppelgang.Object do
     modes: nil,
     skip_untap: false,
     kicked: false,
+    # How many Phyrexian mana symbols of its cost were paid for with life (702.150a).
+    phyrexian_life: 0,
     spent: %{},
     cast: false,
     unearthed: false,
@@ -132,6 +138,9 @@ defmodule Doppelgang.Object do
     replicated: 0,
     copy: false,
     chosen: nil,
+    # What a spell's text asks of the game "as you cast this spell" (`Card.as_cast`), each fact
+    # with its answer once the spell was cast (601.2i). A copy of it wasn't cast.
+    as_cast: %{},
     sacrificed_power: nil,
     sacrificed_mana_value: nil,
     # 702.49c: what the creature returned for ninjutsu was attacking (`attack_targets`).
@@ -194,8 +203,15 @@ defmodule Doppelgang.Object do
   The permanent once `p` has gained control of it: summoning sick (302.6), and its echo due
   (702.30a, "if this came under your control since the beginning of your last upkeep").
   """
-  def controlled_by(%__MODULE__{} = o, p),
-    do: %{o | controller: p, summoning_sick: true, echo: o.card.echo != nil}
+  def controlled_by(%__MODULE__{} = o, p) do
+    %{
+      o
+      | controller: p,
+        summoning_sick: true,
+        echo: o.card.echo != nil,
+        control_changes: o.control_changes + 1
+    }
+  end
 
   @doc """
   The names of the cards an object is (not a token's, 111.1): a melded or merged

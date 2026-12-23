@@ -104,6 +104,7 @@ defmodule DoppelgangWeb.Cards do
 
   def symbol(n) when is_integer(n), do: "{#{n}}"
   def symbol({:hybrid, a, b}), do: "{#{a}/#{b}}"
+  def symbol({:phyrexian, {:hybrid, a, b}}), do: "{#{a}/#{b}/P}"
   def symbol({:phyrexian, c}), do: "{#{c}/P}"
   def symbol(c) when is_atom(c), do: "{#{c}}"
   def symbol(other), do: "{#{inspect(other)}}"

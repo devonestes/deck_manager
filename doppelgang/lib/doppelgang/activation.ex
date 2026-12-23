@@ -54,7 +54,7 @@ defmodule Doppelgang.Activation do
 
     in_hand =
       for o <- State.hand(s, p),
-          {ability, i} <- Enum.with_index(o.card.hand_abilities),
+          {ability, i} <- Enum.with_index(Characteristics.hand_abilities(s, o)),
           activatable?(s, p, o, ability),
           do: {:activate_in_hand, o.id, i}
 
@@ -92,12 +92,28 @@ defmodule Doppelgang.Activation do
         payable?(s, p, o, least_x(part, ability), except, ability)
       end) and
       choices_leave_mana?(s, p, o, cost) and
-      Enum.all?(
-        ability.targets,
-        &(Target.optional?(&1) or Casting.candidates(s, &1, p, {:source, o.id}, o.card) != [])
-      ) and
-      Target.relatable?(s, ability.targets, p, {:source, o.id}, o.card)
+      if x_targets?(ability) and x_cost?(cost) do
+        # 601.2c: some X it could pay for has the targets it asks for.
+        object = on_stack(p, o, %{ability | cost: cost})
+        Casting.ability_x_values(s, p, object, mana(cost), Casting.cost_choices_of(cost)) != []
+      else
+        Enum.all?(
+          ability.targets,
+          &(Target.optional?(&1) or Casting.candidates(s, &1, p, {:source, o.id}, o.card) != [])
+        ) and
+          Target.relatable?(s, ability.targets, p, {:source, o.id}, o.card)
+      end
   end
+
+  defp mana(cost), do: for({:mana, symbols} <- cost, symbol <- symbols, do: symbol)
+
+  # Whether X is chosen for the cost ({X} in it, or "−X").
+  defp x_cost?(cost),
+    do: :X in mana(cost) or Enum.any?(cost, &match?({:remove_counters, _, :x}, &1))
+
+  # Whether what it targets depends on X ("X target cards", "mana value X or less").
+  defp x_targets?(%{targets: targets}),
+    do: Enum.any?(targets, &(match?({:x_times, _}, &1) or Target.with_x(&1, 0) != &1))
 
   # 106.6: mana that may be spent only on abilities of such a source counts towards its cost.
   defp paying(s, p, o, cost) do
@@ -189,8 +205,9 @@ defmodule Doppelgang.Activation do
           q.controller == p,
           %{of: of, mana: mana?} = reduction <- q.card.ability_cost_reductions,
           mana? or ability.kind != :mana,
-          of == :you or
-            (on_battlefield?(s, o) and Doppelgang.Target.matches?(s, o, of, p, q.id)),
+          of == :you or (of == :ninjutsu and {:ninjutsu} in Map.get(ability, :effects, [])) or
+            (is_tuple(of) and on_battlefield?(s, o) and
+               Doppelgang.Target.matches?(s, o, of, p, q.id)),
           do: reduction
 
     if own == [] and others == [],
@@ -268,6 +285,9 @@ defmodule Doppelgang.Activation do
   defp payable?(_s, _p, _o, :exile_self, _except), do: true
   defp payable?(_s, _p, _o, :return_self, _except), do: true
 
+  # 107.3: X may be 0.
+  defp payable?(_s, _p, _o, {:remove_counters, _kind, :x}, _except), do: true
+
   defp payable?(_s, _p, o, {:remove_counters, kind, n}, _except),
     do: counters(o, kind) >= n
 
@@ -331,7 +351,8 @@ defmodule Doppelgang.Activation do
   @doc "An ability of a card in `p`'s hand (cycling), as `start/3`."
   def start_in_hand(%State{priority: p} = s, id, index) do
     source = Enum.find(State.hand(s, p), &(&1.id == id))
-    put_on_stack(s, p, source, reduced(s, p, source, Enum.at(source.card.hand_abilities, index)))
+    ability = Enum.at(Characteristics.hand_abilities(s, source), index)
+    put_on_stack(s, p, source, reduced(s, p, source, ability))
   end
 
   @doc "An ability of a card in `p`'s graveyard, as `start/3`."
@@ -342,22 +363,41 @@ defmodule Doppelgang.Activation do
   end
 
   defp put_on_stack(s, p, source, ability) do
-    id = source.id
-    mana = for({:mana, symbols} <- ability.cost, symbol <- symbols, do: symbol)
+    mana = mana(ability.cost)
+    object = %{on_stack(p, source, ability) | id: s.next_id}
 
+    s =
+      %{s | stack: [object | s.stack], next_id: s.next_id + 1, priority: p}
+      |> State.event({:activate, p, source.card.name, object.id})
+
+    # 602.2b, 601.2b: the value of X is announced first.
+    if x_cost?(ability.cost),
+      do: Casting.announce_x(s, p, object.id, mana, Casting.cost_choices_of(ability.cost)),
+      else:
+        Casting.continue(
+          s,
+          p,
+          object.id,
+          Casting.divided_targets(ability.targets) ++ Casting.cost_choices_of(ability.cost),
+          mana
+        )
+  end
+
+  # The ability as an object on the stack (602.2a), without its id yet.
+  defp on_stack(p, source, ability) do
     other =
       Enum.reject(
         ability.cost,
         &(match?({:mana, _}, &1) or Casting.choice_cost?(&1))
       )
 
-    object = %Object{
-      id: s.next_id,
+    %Object{
+      id: nil,
       card: source.card,
       owner: p,
       controller: p,
       ability: %{
-        source: id,
+        source: source.id,
         effects: ability.effects,
         targets: ability.targets,
         costs: other,
@@ -369,22 +409,6 @@ defmodule Doppelgang.Activation do
         uncopyable: Map.get(ability, :uncopyable, false)
       }
     }
-
-    s =
-      %{s | stack: [object | s.stack], next_id: s.next_id + 1, priority: p}
-      |> State.event({:activate, p, source.card.name, object.id})
-
-    # 602.2b, 601.2b: the value of X is announced first.
-    if :X in mana,
-      do: Casting.announce_x(s, p, object.id, mana, Casting.cost_choices_of(ability.cost)),
-      else:
-        Casting.continue(
-          s,
-          p,
-          object.id,
-          Casting.divided_targets(ability.targets) ++ Casting.cost_choices_of(ability.cost),
-          mana
-        )
   end
 
   @doc """
@@ -424,6 +448,9 @@ defmodule Doppelgang.Activation do
 
   # Removing counters of a kind from the source. ("Remove a counter", of any kind, is a
   # choice its controller makes: `Doppelgang.Casting`.)
+  defp pay(s, {:remove_counters, kind, :x}, source, %{x: n}),
+    do: if(n > 0, do: remove_counters(s, source, kind, n), else: s)
+
   defp pay(s, {:remove_counters, kind, n}, source, _ability),
     do: remove_counters(s, source, kind, n)
 

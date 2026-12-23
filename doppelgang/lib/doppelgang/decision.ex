@@ -48,7 +48,8 @@ defmodule Doppelgang.Decision do
     * `:keep` (Cataclysmic Gearhulk, one of each type): `{:keep, permanent_id}`
     * `:discard` (514.1, hand size): `{:discard, card_id}`, one card at a time (context
       `%{unless: type}` for "discard two cards unless you discard an artifact card")
-    * `:search` (a search of the library resolving): `{:search, card_id}` or `:fail_to_find`;
+    * `:search` (a search of the library resolving, or of several of a player's zones, `player`
+      and `zones` in the context saying whose and where each card is): `{:search, card_id}` or `:fail_to_find`;
       context `%{found: [objects]}`, one of each matching card in the library (and `kept`, the
       ids chosen before, for a search for several that must be found)
     * `:pay_unless` ("counter target spell unless its controller pays"):

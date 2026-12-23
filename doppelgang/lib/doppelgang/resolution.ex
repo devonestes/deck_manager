@@ -304,6 +304,22 @@ defmodule Doppelgang.Resolution do
     }
   end
 
+  # One more card of that name, those in one zone being alike, or no more.
+  def decision(%State{pending: {:resolving, _id, {:search_namesakes, p, q, name, zones}, _}} = s) do
+    found = s |> namesakes(q, name, zones) |> Enum.uniq_by(&elem(&1, 0))
+
+    %Decision{
+      player: p,
+      kind: :search,
+      options: for({_, o} <- found, do: {:search, o.id}) ++ [:fail_to_find],
+      context: %{
+        found: Enum.map(found, &elem(&1, 1)),
+        zones: Map.new(found, &{elem(&1, 1).id, elem(&1, 0)}),
+        player: q
+      }
+    }
+  end
+
   # A spell to cast from among the cards exiled, or no more.
   def decision(%State{pending: {:resolving, id, {:cast_among, p, which, _n, pay}, _}} = s) do
     choices = castable_among(s, Enum.find(s.stack, &(&1.id == id)), p, which, pay)
@@ -845,6 +861,39 @@ defmodule Doppelgang.Resolution do
       options: Enum.map(found, &{:search, &1.id}) ++ if(must?, do: [], else: [:fail_to_find]),
       context: %{found: found}
     }
+  end
+
+  def apply(
+        %State{pending: {:resolving, id, {:search_namesakes, p, q, name, zones}, rest}} = s,
+        choice
+      ) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    s = %{s | pending: nil}
+
+    case choice do
+      {:search, card} ->
+        {_, zone} = State.locate(s, card)
+        {exiled, s} = State.move(s, q, zone, card, :exile)
+
+        exile = %{
+          graveyard: :exile_from_graveyard,
+          hand: :exile_from_hand,
+          library: :search_to_exile
+        }
+
+        s =
+          s
+          |> State.event({exile[zone], q, exiled.card.name})
+          |> State.event({:exiled_card, q, exiled.id})
+
+        case search_namesakes(s, p, q, name, zones) do
+          {:choice, more, s} -> %{s | pending: {:resolving, id, more, rest}, priority: nil}
+          s -> run(s, spell, rest)
+        end
+
+      :fail_to_find ->
+        s |> State.shuffle_library(q) |> run(spell, rest)
+    end
   end
 
   # 701.19a, 305.6: a land put onto the battlefield isn't played, so it isn't the turn's
@@ -2764,6 +2813,10 @@ defmodule Doppelgang.Resolution do
     amount(s, object, amount)
   end
 
+  @doc "What `p` would find an `{:as_cast, amount | condition}` to be now (`Object.as_cast`)."
+  def fact(s, p, {:as_cast, {:control, _} = condition}), do: Condition.holds?(s, condition, p)
+  def fact(s, p, {:as_cast, amount}), do: amount_for(s, p, nil, amount)
+
   # Amounts worked out as it resolves (see `Doppelgang.Card`): X, counts, devotion; X in a
   # cost ("unless its controller pays {X}").
   # 107.1b: an amount less than 0 is 0, except in doubling a power.
@@ -3137,6 +3190,8 @@ defmodule Doppelgang.Resolution do
         spell.ability && spell.ability.source,
         this_way(s, spell)
       )
+
+  defp amount(_s, spell, {:as_cast, _} = fact), do: Map.get(spell.as_cast, fact, 0)
 
   defp amount(s, spell, {:count, requirement}),
     do:
@@ -4043,6 +4098,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:put_on_library, i, _position}), do: i
   defp target_index({:copy_spell, {:target, i}, _n}), do: i
   defp target_index({:copy_spell, _id, _n}), do: nil
+  defp target_index({:exile_namesakes, _i, _zones}), do: nil
   defp target_index({:return_to_battlefield, i}), do: i
   defp target_index({:return_to_battlefield, i, _how}), do: i
   defp target_index({:put_source_from_hand}), do: nil
@@ -5223,6 +5279,7 @@ defmodule Doppelgang.Resolution do
         :next_end_step -> {:end_step, State.next_end_step_turn(s, p)}
         :exiled -> :exiled
         {:while, condition} -> {:while, condition, p}
+        :while_controlled -> while_controlled(s, spell, p)
         :lore_turns -> {:lore, spell.ability.source}
       end
 
@@ -5244,6 +5301,23 @@ defmodule Doppelgang.Resolution do
           ),
         else: s
     end)
+  end
+
+  # "Search that player's graveyard, hand, and library for any number of cards with the same name
+  # as that card and exile them": found one after another until the effect's controller stops,
+  # who sees the whole hand; then the library is shuffled.
+  defp apply_effect(s, {:exile_namesakes, i, zones}, spell, nil) do
+    with {:card, id} <- Enum.at(spell.targets, i),
+         %{object: %{owner: q, card: %{name: name}}} <- s.last_known[id] do
+      if :hand in zones and State.hand(s, q) != [] do
+        names = s |> State.hand(q) |> Enum.map(& &1.card.name) |> Enum.sort()
+        search_namesakes(State.event(s, {:reveal, q, names}), spell.controller, q, name, zones)
+      else
+        search_namesakes(s, spell.controller, q, name, zones)
+      end
+    else
+      _ -> s
+    end
   end
 
   # 702.170d: "it becomes plotted": the card just exiled, if it's still in exile, may be
@@ -6733,7 +6807,16 @@ defmodule Doppelgang.Resolution do
 
       original ->
         p = spell.controller
-        copy = %{original | id: s.next_id, copy: true, controller: p, cast_from: nil}
+
+        copy = %{
+          original
+          | id: s.next_id,
+            copy: true,
+            controller: p,
+            cast_from: nil,
+            as_cast: %{}
+        }
+
         s = %{s | stack: [copy | s.stack], next_id: s.next_id + 1}
         s = State.event(s, {:copy, p, copy.card.name, copy.id})
         left = [{:copy_spell, id, n - 1}]
@@ -7070,6 +7153,30 @@ defmodule Doppelgang.Resolution do
   defp exiled_cards(s, spell, n), do: s |> exiled_cards(spell, :this_way) |> Enum.take(n)
 
   defp who_else(s, p), do: Enum.find(s.order, &(&1 != p))
+
+  # How long "for as long as you control ~" is, from now; never if it's over already.
+  defp while_controlled(s, spell, p) do
+    source = spell.ability && spell.ability.source
+
+    case State.permanent(s, source) do
+      %{controller: ^p, control_changes: n} -> {:while_controlled, source, p, n}
+      _ -> {:while_controlled, nil, p, 0}
+    end
+  end
+
+  # The search goes on while there's a card of that name left in one of the zones.
+  defp search_namesakes(s, p, q, name, zones) do
+    if namesakes(s, q, name, zones) == [],
+      do: State.shuffle_library(s, q),
+      else: {:choice, {:search_namesakes, p, q, name, zones}, s}
+  end
+
+  defp namesakes(s, q, name, zones) do
+    for zone <- zones,
+        o <- Map.fetch!(State.player(s, q), zone),
+        o.card.name == name,
+        do: {zone, o}
+  end
 
   defp picked(s, p, card, others, kind) do
     {_, s} = State.move(s, p, :library, card, :hand)

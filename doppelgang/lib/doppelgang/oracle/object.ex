@@ -46,9 +46,10 @@ defmodule Doppelgang.Oracle.Object do
                   | "that targets" ("you" | object) ("or" ("you" | object))*
                   | "with a" counter "on it" | "with" counters "on them"
                   | "with counters on them" | ("on" | "from") "the battlefield"
+                  | "that doesn't have a" counter "on it"
                   | "you own and control"
                   | "named" (name | "~")
-                  | "with a single target"
+                  | "with a single target" | "other than" ("a" | "an") adjective* type "card"
 
   `parse/1` reads the longest object at the start of a token list and
   returns it with the tokens after it; `requirement/1` turns it into the
@@ -195,7 +196,8 @@ defmodule Doppelgang.Oracle.Object do
         {:ok, %{object | alternatives: [other]}, rest}
 
       {:ok, %{determiner: nil, adjectives: [_ | _], qualifiers: []} = other, rest}
-      when object.adjectives != [] ->
+      when object.adjectives != [] or
+             (object.determiner == :a and length(hd(object.nouns)) > 1) ->
         {:ok, %{object | alternatives: [other]}, rest}
 
       # "Another creature or an artifact": the source may be the artifact.
@@ -1074,11 +1076,35 @@ defmodule Doppelgang.Oracle.Object do
        ]),
        do: {{:counter, kind}, rest}
 
+  # "That doesn't have a +1/+1 counter on it".
+  defp qualifier([
+         {:word, "that"},
+         {:word, "doesn't"},
+         {:word, "have"},
+         {:word, a},
+         {:counter, kind},
+         {:word, "on"},
+         {:word, "it"} | rest
+       ])
+       when a in ["a", "an"],
+       do: {{:no_counter, kind}, rest}
+
   # "With counters on them": any kind.
   defp qualifier([{:word, "with"}, {:word, "counters"}, {:word, "on"}, {:word, "them"} | rest]),
     do: {{:counter, :any}, rest}
 
   defp qualifier([{:word, "other"}, {:word, "than"}, :self | rest]), do: {:other, rest}
+
+  # "A card other than a basic land card".
+  defp qualifier([{:word, "other"}, {:word, "than"}, {:word, a} | rest]) when a in ["a", "an"] do
+    case adjectives(rest, []) do
+      {adjectives, [{:type, type}, {:noun, :card} | rest]} ->
+        {{:not_all, adjectives ++ [{:types, [type]}]}, rest}
+
+      _ ->
+        nil
+    end
+  end
 
   # "A creature with the greatest power among creatures they control": one of their
   # creatures that has the most power (the sacrificing player's).
@@ -1392,8 +1418,14 @@ defmodule Doppelgang.Oracle.Object do
       # "All cards with the same name as that spell from their graveyard".
       [{:noun, :card}] when init == [] and graveyard? and not yours? ->
         case List.delete(filters, :from_a_graveyard) do
-          [{:named, _}] = limits -> {:ok, {:card_in_a_graveyard, :any, limits}}
-          _ -> :error
+          [{:named, _}] = limits ->
+            {:ok, {:card_in_a_graveyard, :any, limits}}
+
+          [{:not_all, _} | more] = limits when more in [[], [{:owner, :opponent}]] ->
+            {:ok, {:card_in_a_graveyard, :any, limits}}
+
+          _ ->
+            :error
         end
 
       [{:noun, :card}] when init == [] and filters == [:from_your_graveyard] ->

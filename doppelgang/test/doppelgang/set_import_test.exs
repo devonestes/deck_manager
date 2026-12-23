@@ -80,4 +80,20 @@ defmodule Doppelgang.SetImportTest do
     assert [{{"id-t", "front"}, %{"name" => "Spirit", "power" => "*"}}] =
              SetImport.token_cards(data())
   end
+
+  test "the text of a card the engine doesn't have, a planeswalker's with its loyalty" do
+    data =
+      update_in(data().set["cards"], fn cards ->
+        for c <- cards do
+          if c["name"] == "Akki",
+            do: Map.merge(c, %{"type" => "Planeswalker", "loyalty" => "4", "manaCost" => "{R}"}),
+            else: Map.put(c, "type", "Creature")
+        end
+      end)
+
+    data = %{set: data.set, sets: [data.set]}
+
+    assert SetImport.text_file(data, "draft", &(&1 != "Akki")) ==
+             "Akki {R}\nPlaneswalker 4\n"
+  end
 end

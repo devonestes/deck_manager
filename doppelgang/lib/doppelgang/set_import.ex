@@ -195,9 +195,12 @@ defmodule Doppelgang.SetImport do
     cost = if card["manaCost"] in [nil, ""], do: "", else: " " <> card["manaCost"]
 
     stats =
-      if card["power"] && card["toughness"],
-        do: " #{card["power"]}/#{card["toughness"]}",
-        else: ""
+      cond do
+        card["power"] && card["toughness"] -> " #{card["power"]}/#{card["toughness"]}"
+        # A planeswalker's starting loyalty stands where a creature's size does.
+        card["loyalty"] -> " #{card["loyalty"]}"
+        true -> ""
+      end
 
     Enum.join(
       Enum.reject(
