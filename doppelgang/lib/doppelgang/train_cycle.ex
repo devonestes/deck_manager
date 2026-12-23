@@ -795,7 +795,11 @@ defmodule Doppelgang.TrainCycle do
       do: say.("    #{stage}: #{map_size(added)} deck types got networks they did not have")
   end
 
-  defp publish_decks(champion, target) do
+  @doc """
+  Copies a stage's champion folder, its shared files and its types' networks, to `target` (the
+  table's, `Doppelgang.TrainEnv.dir/2` or `Doppelgang.Champion.dir/1`).
+  """
+  def publish_decks(champion, target) do
     from = DeckNets.dir(champion)
 
     if File.dir?(from) do

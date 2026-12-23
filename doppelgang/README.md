@@ -12,6 +12,7 @@ agent for the Bolt and Counterspell decks.
     mix test                                          # the everyday tests
     mix test.all                                      # with the slow ones: training, whole drafts; run before a merge
     mix doppelgang.train vintage --bootstrap          # find a cube's decks and give each its own networks
+    mix doppelgang.improve vintage --hours 3          # improve its worst deck, then the next worst, and so on
     mix doppelgang.decks                              # what every deck of every cube has of its own
     mix doppelgang.play --games 100                   # random vs random, Bolts and Counterspells
     mix doppelgang.play --deck "Forest:60"            # pick the deck both players use
