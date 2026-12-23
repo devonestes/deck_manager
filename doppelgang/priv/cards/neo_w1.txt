@@ -1,0 +1,134 @@
+Assassin's Ink {2}{B}{B}
+Instant
+This spell costs {1} less to cast if you control an artifact and {1} less to cast if you control an enchantment.
+Destroy target creature or planeswalker.
+
+Banishing Slash {W}{W}
+Sorcery
+Destroy up to one target artifact, enchantment, or tapped creature. Then if you control an artifact and an enchantment, create a 2/2 white Samurai creature token with vigilance.
+
+Kami of Terrible Secrets {3}{B}
+Creature — Spirit 3/4
+When this creature enters, if you control an artifact and an enchantment, you draw a card and you gain 1 life.
+
+Naomi, Pillar of Order {3}{W}{B}
+Legendary Creature — Human Advisor 4/4
+Whenever Naomi enters or attacks, if you control an artifact and an enchantment, create a 2/2 white Samurai creature token with vigilance.
+
+Okiba Salvage {4}{B}
+Sorcery
+Return target creature or Vehicle card from your graveyard to the battlefield. Then put two +1/+1 counters on that permanent if you control an artifact and an enchantment.
+
+When We Were Young {3}{W}
+Instant
+Up to two target creatures each get +2/+2 until end of turn. If you control an artifact and an enchantment, those creatures also gain lifelink until end of turn.
+
+Soul Transfer {1}{B}{B}
+Sorcery
+Choose one. If you control an artifact and an enchantment as you cast this spell, you may choose both instead.
+• Exile target creature or planeswalker.
+• Return target creature or planeswalker card from your graveyard to your hand.
+
+Kami of Transience {1}{G}
+Creature — Spirit 2/2
+Trample
+Whenever you cast an enchantment spell, put a +1/+1 counter on this creature.
+At the beginning of each end step, if an enchantment was put into your graveyard from the battlefield this turn, you may return this card from your graveyard to your hand.
+
+Disruption Protocol {U}{U}
+Instant
+As an additional cost to cast this spell, tap an untapped artifact you control or pay {1}.
+Counter target spell.
+
+Explosive Singularity {8}{R}{R}
+Sorcery
+As an additional cost to cast this spell, you may tap any number of untapped creatures you control. This spell costs {1} less to cast for each creature tapped this way.
+Explosive Singularity deals 10 damage to any target.
+
+Voltage Surge {R}
+Instant
+As an additional cost to cast this spell, you may sacrifice an artifact.
+Voltage Surge deals 2 damage to target creature or planeswalker. If this spell's additional cost was paid, Voltage Surge deals 4 damage instead.
+
+Thirst for Knowledge {2}{U}
+Instant
+Draw three cards. Then discard two cards unless you discard an artifact card.
+
+Sokenzan Smelter {1}{R}
+Creature — Goblin Artificer 2/2
+At the beginning of combat on your turn, you may pay {1} and sacrifice an artifact. If you do, create a 3/1 red Construct artifact creature token with haste.
+
+Anchor to Reality {2}{U}{U}
+Sorcery
+As an additional cost to cast this spell, sacrifice an artifact or creature.
+Search your library for an Equipment or Vehicle card, put that card onto the battlefield, then shuffle. If it has mana value less than the sacrificed permanent's mana value, scry 2.
+
+March of Burgeoning Life {X}{G}
+Instant
+As an additional cost to cast this spell, you may exile any number of green cards from your hand. This spell costs {2} less to cast for each card exiled this way.
+Choose target creature with mana value less than X. Search your library for a creature card with the same name as that creature, put it onto the battlefield tapped, then shuffle.
+
+March of Otherworldly Light {X}{W}
+Instant
+As an additional cost to cast this spell, you may exile any number of white cards from your hand. This spell costs {2} less to cast for each card exiled this way.
+Exile target artifact, creature, or enchantment with mana value X or less.
+
+March of Reckless Joy {X}{R}
+Instant
+As an additional cost to cast this spell, you may exile any number of red cards from your hand. This spell costs {2} less to cast for each card exiled this way.
+Exile the top X cards of your library. You may play up to two of those cards until the end of your next turn.
+
+March of Swirling Mist {X}{U}
+Instant
+As an additional cost to cast this spell, you may exile any number of blue cards from your hand. This spell costs {2} less to cast for each card exiled this way.
+Up to X target creatures phase out. (While they're phased out, they're treated as though they don't exist. Each one phases in before its controller untaps during their next untap step.)
+
+March of Wretched Sorrow {X}{B}
+Instant
+As an additional cost to cast this spell, you may exile any number of black cards from your hand. This spell costs {2} less to cast for each card exiled this way.
+March of Wretched Sorrow deals X damage to target creature or planeswalker and you gain X life.
+
+Hinata, Dawn-Crowned {1}{U}{R}{W}
+Legendary Creature — Kirin Spirit 4/4
+Flying, trample
+Spells you cast cost {1} less to cast for each target.
+Spells your opponents cast cost {1} more to cast for each target.
+
+Peerless Samurai {2}{R}
+Creature — Human Samurai 2/3
+Menace (This creature can't be blocked except by two or more creatures.)
+Whenever a Samurai or Warrior you control attacks alone, the next spell you cast this turn costs {1} less to cast.
+
+Boon of Boseiju {1}{G}
+Instant
+Target creature gets +X/+X until end of turn, where X is the greatest mana value among permanents you control. Untap it.
+
+Farewell {4}{W}{W}
+Sorcery
+Choose one or more —
+• Exile all artifacts.
+• Exile all creatures.
+• Exile all enchantments.
+• Exile all graveyards.
+
+Malicious Malfunction {1}{B}{B}
+Sorcery
+All creatures get -2/-2 until end of turn. If a creature would die this turn, exile it instead.
+
+Reality Heist {5}{U}{U}
+Instant
+Affinity for artifacts (This spell costs {1} less to cast for each artifact you control.)
+Look at the top seven cards of your library. You may reveal up to two artifact cards from among them and put them into your hand. Put the rest on the bottom of your library in a random order.
+
+Reckoner Shakedown {2}{B}
+Sorcery
+Target opponent reveals their hand. You may choose a nonland card from it. If you do, that player discards that card. If you don't, put two +1/+1 counters on a creature or Vehicle you control.
+
+Kami's Flare {1}{R}
+Instant
+Kami's Flare deals 3 damage to target creature or planeswalker. Kami's Flare also deals 2 damage to that permanent's controller if you control a modified creature. (Equipment, Auras you control, and counters are modifications.)
+
+You Are Already Dead {B}
+Instant
+Destroy target creature that was dealt damage this turn.
+Draw a card.

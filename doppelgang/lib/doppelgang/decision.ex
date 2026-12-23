@@ -114,8 +114,9 @@ defmodule Doppelgang.Decision do
     * `:choose_to_cast` ("cast a spell from your graveyard", as it resolves, or a card that can
       be cast in several ways): as `:cast_among`, without `:done`; context `%{cards: ids}`
     * `:additional_cost` (a spell with "sacrifice a creature or pay {3}{B}" as an additional
-      cost being cast, 601.2b): `{:additional, i}`, the `i`th alternative of its
-      `additional_either`
+      cost being cast, 601.2b): `{:additional, i}`, the `i`th of
+      `Doppelgang.Casting.alternatives/4`: of its `additional_either`, or how many times
+      it pays its `additional_each`
     * `:choose_modes` (a modal spell being cast, or a modal triggered ability
       put on the stack with context `%{ability: id}`, 700.2): `{:modes, [index]}`,
       the modes in printed order; context `%{spell: spell_id}`

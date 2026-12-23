@@ -72,7 +72,8 @@ defmodule Doppelgang.Oracle.Quantity do
       requirement, other than the object that triggered the ability, sharing a creature
       type with it
     * `{:greatest_power, requirement}`: the greatest power among the permanents you control
-      that meet a `Doppelgang.Target` requirement (0 for none)
+      that meet a `Doppelgang.Target` requirement (0 for none); `{:greatest_mana_value,
+      requirement}`: the greatest mana value among them
     * `:cost_sacrificed_power`: the power the creature sacrificed to cast the spell had;
       `:cost_sacrificed_mana_value`: the mana value of the permanent sacrificed as a cost
     * `:experience`: the experience counters you have
@@ -221,14 +222,19 @@ defmodule Doppelgang.Oracle.Quantity do
          else: (_ -> :error)
   end
 
-  # "The greatest power among non-Human creatures you control".
-  def parse([{:word, "the"}, {:word, "greatest"}, {:word, "power"}, {:word, "among"} | rest]) do
-    with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),
-         {:ok, {kind, _} = requirement} when kind in [:creature, :permanent] <-
-           Object.requirement(object),
-         do: {:ok, {:greatest_power, requirement}, rest},
-         else: (_ -> :error)
-  end
+  # "The greatest power among non-Human creatures you control", "the greatest mana value among
+  # permanents you control".
+  def parse([{:word, "the"}, {:word, "greatest"}, {:word, "power"}, {:word, "among"} | rest]),
+    do: greatest(:greatest_power, rest)
+
+  def parse([
+        {:word, "the"},
+        {:word, "greatest"},
+        {:word, "mana"},
+        {:word, "value"},
+        {:word, "among"} | rest
+      ]),
+      do: greatest(:greatest_mana_value, rest)
 
   # "The difference between that creature's power and its toughness": of the creature that
   # triggered the ability.
@@ -716,5 +722,13 @@ defmodule Doppelgang.Oracle.Quantity do
 
     {:happened,
      for({event, subject, opts} <- events, do: {event, subject, Map.merge(opts, more)}), n}
+  end
+
+  defp greatest(term, tokens) do
+    with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(tokens),
+         {:ok, {kind, _} = requirement} when kind in [:creature, :permanent] <-
+           Object.requirement(object),
+         do: {:ok, {term, requirement}, rest},
+         else: (_ -> :error)
   end
 end
