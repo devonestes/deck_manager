@@ -259,7 +259,8 @@ defmodule Doppelgang.Card do
       ability's source, 607.2a); `{:exile_until, i}` for exiling it, or the creature target `i`
       (nil for none) instead, until the source leaves the battlefield (610.3)
     * `{:discard, n, who}`: that player discards `n` cards of their choice (701.9),
-      or as many as they choose between `min` and `max` for `n` `{min, max}`
+      or as many as they choose between `min` and `max` for `n` `{min, max}`; for `{:unless,
+      n, type}`, `n` cards unless one of them is of that type
     * `{:discard_hand, who}`: that player discards their hand (701.9a)
     * `{:draw, n, who}` (121), `{:gain_life, n, who}`, `{:lose_life, n, who}` (119);
       `who` may be `:each_player` for a draw (in APNAP order, 101.4)
@@ -289,7 +290,8 @@ defmodule Doppelgang.Card do
       casting; extort, 702.101), `{:pay_energy, n}` (107.14), `{:pay_life,
       n}` (119.4: only with that much life; "tap ~ unless you pay 1 life" is
       paying it or not), `{:sacrifice_one, requirement}` (one they control
-      that fits, of their choice), or `{:remove_counters, kind, n, target}`
+      that fits, of their choice; `{:leaving, cost, requirement}` for one without which the
+      mana paid with it can still be paid), or `{:remove_counters, kind, n, target}`
       (only with n of them). With `who` `:opponent`, "any opponent may
       [action]. If they do, ...": chosen and done by the opponent (with two
       players, the one opponent); with `who` a target's index, "target
