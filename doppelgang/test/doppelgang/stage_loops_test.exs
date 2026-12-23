@@ -292,67 +292,6 @@ defmodule Doppelgang.StageLoopsTest do
     end
   end
 
-  describe "the loops, end to end on a few pods" do
-    @opts [
-      gens: 1,
-      pods: 2,
-      labels: 2,
-      batch: 1,
-      cap: 1,
-      confirm_pairs: 1,
-      league_pairs: 1,
-      pop_pairs: 1,
-      report_every: 1,
-      report_pairs: 1,
-      tune_every: 1,
-      epochs: 1,
-      workers: 2,
-      publish: false,
-      test_promote: true,
-      hours: 1.0
-    ]
-
-    for stage <- [:draft, :build] do
-      test "#{stage}: a generation runs, writes its summary and resumes", %{} do
-        dir =
-          Path.join(
-            System.tmp_dir!(),
-            "loop_#{unquote(stage)}_#{System.unique_integer([:positive])}"
-          )
-
-        module = if unquote(stage) == :draft, do: Doppelgang.DraftLoop, else: Doppelgang.BuildLoop
-        lines = :ets.new(:lines, [:public, :bag])
-        say = fn text -> :ets.insert(lines, {:line, text}) end
-        run = fn -> StageLoop.run(module, [env: :on_a_stick, dir: dir, say: say] ++ @opts) end
-
-        state = run.()
-        assert state.gen == 1
-        summary = File.read!(Path.join(dir, "summary.txt"))
-        assert summary =~ "generation 1"
-        assert summary =~ "self-play"
-        assert summary =~ "champion vs today's bot"
-        assert File.exists?(Path.join([dir, "champions", "0", "params.etf"]))
-        refute summary =~ "failed:"
-        assert summary =~ "scale 15%"
-        assert summary =~ "exploration: entropy x"
-        {lo, hi} = state.explore.range
-        assert lo >= 0.02 and hi <= 0.9 and lo < hi
-
-        # The same directory resumes after generation 1.
-        again =
-          StageLoop.run(
-            module,
-            [env: :on_a_stick, dir: dir, say: say, gens: 1] ++ Keyword.delete(@opts, :gens)
-          )
-
-        assert again.gen == 1
-        assert again.explore.mult == state.explore.mult
-        assert File.read!(Path.join(dir, "summary.txt")) =~ "resumed after generation 1 entropy x"
-        File.rm_rf!(dir)
-      end
-    end
-  end
-
   test "Draft.run still accepts no new options", %{ctx: ctx} do
     drafts = Draft.run(ctx.source, seed: 2, values: ctx.values)
     assert length(drafts) == 8

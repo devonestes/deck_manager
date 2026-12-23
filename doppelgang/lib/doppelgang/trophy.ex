@@ -33,12 +33,20 @@ defmodule Doppelgang.Trophy do
 
   @doc """
   `%{trophy: %{train: [deck], eval: [deck]}, low: %{...}}`, a deck `%{id: draft id, cards:
-  [names], wins:, games:}`. Cached in `data/17lands/<set>_trophy.etf`.
+  [names], wins:, games:}`. Cached in `data/17lands/<set>_trophy.etf`. Without 17lands data they
+  are found by self-play, which takes many minutes, and kept in `data/discovered`; the tests read
+  a fixed set instead (`config :doppelgang, discovered_dir:, trophy_dir:`).
   """
   def decks(set \\ "fdn", opts \\ []) do
-    dir = Keyword.get(opts, :dir, "data/17lands")
+    dir = Keyword.get(opts, :dir, dir(:trophy_dir, "data/17lands"))
     path = Path.join(dir, "#{set}_trophy.etf")
-    found = Path.join(Keyword.get(opts, :discovered_dir, "data/discovered"), "#{set}_trophy.etf")
+
+    found =
+      Path.join(
+        Keyword.get(opts, :discovered_dir, dir(:discovered_dir, "data/discovered")),
+        "#{set}_trophy.etf"
+      )
+
     rebuild? = Keyword.get(opts, :rebuild, false)
 
     human = Path.join(dir, "#{set}_decks.etf")
@@ -62,6 +70,8 @@ defmodule Doppelgang.Trophy do
         decks
     end
   end
+
+  defp dir(key, default), do: Application.get_env(:doppelgang, key, default)
 
   defp build_decks(source, opts) do
     blob = source |> File.read!() |> :erlang.binary_to_term()
