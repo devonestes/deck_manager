@@ -11156,7 +11156,7 @@ defmodule Doppelgang.Oracle do
 
     if not self? and Enum.any?(damage, &match?({{:quantity, _}, _}, &1)),
       do: nil,
-      else: damage |> damage_effect(text, ctx) |> dealt_by(damage_source(subject, ctx), ctx)
+      else: damage_effect(damage, text, ctx)
   end
 
   # 122.8: "remove a -1/-1 counter from ~" (as many as there are, up to that many).
@@ -11305,25 +11305,6 @@ defmodule Doppelgang.Oracle do
   end
 
   defp verb_effect(_effect, _text, _ctx), do: nil
-
-  # 609.7: what deals the damage, if not ~ (or the card it was): what the ability triggered
-  # for ("whenever this creature or equipped creature becomes blocked, it deals 1 damage"),
-  # what an effect before acted on, or the Equipment the ability is from ("¤ deals 3 damage").
-  defp damage_source({:ref, :granter}, _ctx), do: :granter
-
-  defp damage_source({:ref, :it}, %{it: it})
-       when it not in [nil, :source, :source_card, :subject_card],
-       do: it
-
-  defp damage_source(_subject, _ctx), do: nil
-
-  defp dealt_by(nil, _source, _before), do: nil
-  defp dealt_by(ctx, nil, _before), do: ctx
-
-  defp dealt_by(ctx, source, before) do
-    {before, dealt} = Enum.split(ctx.effects, length(before.effects))
-    %{ctx | effects: before ++ [{:dealt_by, source} | dealt]}
-  end
 
   defp damage_effect(damage, text, ctx) do
     with [{n, first}, {n, second}] when n != :that_much <- damage,
