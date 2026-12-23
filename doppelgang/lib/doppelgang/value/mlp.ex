@@ -29,6 +29,8 @@ defmodule Doppelgang.Value.MLP do
   and weights; `hidden:` is ignored), `log:` a function given `{epoch, train_loss,
   held_out_loss}` after each epoch.
 
+  `shares:` is the number of the first input that is a share (`least_share_sd/0`).
+
   Returns `%{kind: :mlp, mean, sd, w1, b1, w2, b2}` as lists: `w1` one list
   of input weights per hidden unit.
   """
@@ -50,7 +52,8 @@ defmodule Doppelgang.Value.MLP do
         {Nx.tensor(start.mean, type: :f32), Nx.tensor(start.sd, type: :f32)}
       else
         sd = Nx.standard_deviation(x, axes: [0])
-        {Nx.mean(x, axes: [0]), Nx.select(Nx.greater(sd, 0), sd, 1.0)}
+        sd = Nx.select(Nx.greater(sd, 0), sd, 1.0)
+        {Nx.mean(x, axes: [0]), floor_shares(sd, Keyword.get(opts, :shares))}
       end
 
     z = Nx.divide(Nx.subtract(x, mean), sd)
@@ -117,6 +120,26 @@ defmodule Doppelgang.Value.MLP do
       w2: Nx.to_flat_list(w2),
       b2: Nx.to_number(b2)
     }
+  end
+
+  @least_share_sd 0.3
+
+  @doc """
+  The least an input that is a share (0 to 1: how much a deck is of each type) is scaled by. A
+  type hardly any of the training decks was of varies by next to nothing, and a deck that is of
+  this type later would count a thousand times what the network has ever seen.
+  """
+  def least_share_sd, do: @least_share_sd
+
+  # The inputs from number `from` on are shares.
+  defp floor_shares(sd, nil), do: sd
+
+  defp floor_shares(sd, from) do
+    width = Nx.axis_size(sd, 0)
+
+    if from >= width,
+      do: sd,
+      else: Nx.max(sd, Nx.select(Nx.less(Nx.iota({width}), from), 0.0, @least_share_sd))
   end
 
   @doc "The chance of winning for each row of `x` (a tensor of features), with Nx."

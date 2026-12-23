@@ -494,7 +494,8 @@ defmodule Doppelgang.Value do
             held -> Keyword.put(opts, :validation, tensors(held))
           end
 
-        model = MLP.fit(x, y, Keyword.delete(opts, :model))
+        opts = opts |> Keyword.delete(:model) |> Keyword.put(:shares, length(@names))
+        model = MLP.fit(x, y, opts)
         Map.put(model, :names, @names)
 
       :logistic ->
@@ -682,7 +683,16 @@ defmodule Doppelgang.Value do
     |> File.read!()
     |> :erlang.binary_to_term()
     |> columns()
+    |> shares()
   end
+
+  # Networks from before `MLP.least_share_sd/0` that read a deck's type (after the features).
+  defp shares(%{archetype: _, kind: :mlp, sd: sd} = model) do
+    {features, types} = Enum.split(sd, length(model.names))
+    %{model | sd: features ++ Enum.map(types, &max(&1, MLP.least_share_sd()))}
+  end
+
+  defp shares(model), do: model
 
   defp columns(%{columns: _} = model), do: model
   defp columns(%{names: @names} = model), do: model

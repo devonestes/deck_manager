@@ -46,4 +46,34 @@ defmodule Doppelgang.Value.MLPTest do
     expected = z |> then(&MLP.logits(params, &1)) |> Nx.sigmoid() |> Nx.to_flat_list() |> hd()
     assert_in_delta Value.predict(model, features), expected, 1.0e-4
   end
+
+  # 100 Ornithopters' first network had seen next to none of most deck types: such a deck moved its
+  # chance by hundreds of standard deviations.
+  test "a deck of a type hardly seen in training doesn't throw the network off" do
+    alias Doppelgang.Value
+    :rand.seed(:exsss, {4, 5, 6})
+    width = length(Value.names())
+
+    rows =
+      for _ <- 1..400 do
+        [ahead | rest] = for _ <- 1..width, do: :rand.normal()
+        rare = :rand.uniform() * 1.0e-4
+        {[ahead | rest] ++ [1.0 - rare, rare], ahead > 0}
+      end
+
+    model = Value.train(rows, model: :mlp, epochs: 5)
+    assert model.sd |> Enum.take(-2) |> Enum.all?(&(&1 >= 0.29))
+
+    level = List.duplicate(0.0, width)
+    [seen, rare] = for types <- [[1.0, 0.0], [0.0, 1.0]], do: Value.predict(model, level ++ types)
+    assert abs(seen - rare) < 0.35
+
+    # A network saved before this gets the same when it's loaded.
+    file = Path.join(System.tmp_dir!(), "value_#{System.unique_integer([:positive])}.etf")
+    on_exit(fn -> File.rm(file) end)
+    old = %{model | sd: Enum.take(model.sd, width) ++ [1.0e-4, 1.0e-4]}
+    Value.save(Map.put(old, :archetype, %{}), file)
+    assert Enum.take(Value.load(file).sd, -2) == [0.3, 0.3]
+    assert Enum.take(Value.load(file).sd, width) == Enum.take(model.sd, width)
+  end
 end

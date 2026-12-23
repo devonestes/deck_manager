@@ -442,7 +442,9 @@ defmodule Doppelgang.DeckImprove do
         agent,
         cfg.selfplay,
         workers: cfg.workers,
-        seed: 70_000 + turn
+        seed: 70_000 + turn,
+        # A network that reads which type a deck is needs that in the positions it learns from.
+        archetype: net[:archetype]
       )
 
     width = length(Value.names())

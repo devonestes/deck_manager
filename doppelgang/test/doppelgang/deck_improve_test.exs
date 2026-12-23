@@ -91,4 +91,40 @@ defmodule Doppelgang.DeckImproveTest do
       assert length(found.games) > length(found.decks)
     end
   end
+
+  # 100 Ornithopters' value networks also read which type a deck is, On a Stick's don't.
+  @tag :slow
+  test "a turn runs to its end in a cube with networks of either kind" do
+    dir = Path.join(System.tmp_dir!(), "improve_run_#{System.unique_integer([:positive])}")
+    on_exit(fn -> File.rm_rf!(dir) end)
+    env = :ornithopters
+
+    for {stage, from} <- [
+          draft: Doppelgang.TrainEnv.dir(env, :draft),
+          build: Doppelgang.TrainEnv.dir(env, :build),
+          play: Doppelgang.Champion.dir(env),
+          identify: Doppelgang.TrainEnv.dir(env, :identify)
+        ] do
+      File.mkdir_p!(Path.join(dir, "#{stage}"))
+      File.cp_r!(from, Path.join([dir, "#{stage}", "champion"]))
+    end
+
+    lines = :ets.new(:lines, [:public, :bag])
+
+    state =
+      DeckImprove.run(env,
+        dir: dir,
+        decks: 1,
+        scale: 0.02,
+        workers: 4,
+        publish: false,
+        say: &:ets.insert(lines, {:line, &1})
+      )
+
+    text = lines |> :ets.tab2list() |> Enum.map_join("\n", &elem(&1, 1))
+    refute text =~ "FAILED"
+    assert text =~ "value network" and text =~ "real drafts"
+    assert [%{kept: kept}] = state.history
+    assert kept in [:old, :player, :all]
+  end
 end
