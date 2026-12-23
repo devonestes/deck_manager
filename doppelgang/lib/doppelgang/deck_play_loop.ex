@@ -251,7 +251,7 @@ defmodule Doppelgang.DeckPlayLoop do
   end
 
   # The archetype's entry: a copy of the shared champion for a new one (or of its parent, if
-  # the identity sync started one), refreshed to the shared champion while it has no promotion.
+  # the identity sync started one); after that its nets are its own.
   defp ensure(base, id, label, decks, shared) do
     existing = DeckNets.entry(base, id)
 
@@ -273,10 +273,6 @@ defmodule Doppelgang.DeckPlayLoop do
 
     cond do
       existing == nil ->
-        fresh.(%{})
-
-      existing.meta[:gen] in [0, nil] and existing.meta[:base] != shared.hash and
-          existing.meta[:parent] == nil ->
         fresh.(%{})
 
       true ->

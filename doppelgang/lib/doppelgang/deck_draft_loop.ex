@@ -82,7 +82,9 @@ defmodule Doppelgang.DeckDraftLoop do
             Enum.map(weights, fn {{_i, id}, _} -> id end) ++ Enum.map(uncovered, &elem(&1, 1)),
           into: %{} do
         {id,
-         DeckLoop.ensure(base, id, index.labels[id], shared.params, shared_hash, %{pick: nil})}
+         DeckLoop.ensure(base, id, index.labels[id], shared.params, shared_hash, %{
+           pick: shared.net
+         })}
       end
 
     others = Map.merge(DeckLoop.existing(base, index), entries)

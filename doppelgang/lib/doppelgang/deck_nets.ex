@@ -303,6 +303,20 @@ defmodule Doppelgang.DeckNets do
     :ok
   end
 
+  @doc """
+  Gives `id` a copy of each network in `networks` (`%{value:, pick:, card_value:, ...}`) it does not
+  have yet; what it has stays, as a type's networks are its own from the first copy on.
+  """
+  def fill(base, id, networks) do
+    entry = entry(base, id)
+
+    missing =
+      for {k, net} <- networks, net != nil, Map.get(entry, k) == nil, into: %{}, do: {k, net}
+
+    put_entry(base, id, entry |> Map.take([:params, :value]) |> Map.merge(missing))
+    Map.keys(missing)
+  end
+
   @doc "The files of an entry folder, the own networks' included."
   def entry_files, do: ["params.etf", "value.etf" | Keyword.values(@own_files)]
 
@@ -324,6 +338,10 @@ defmodule Doppelgang.DeckNets do
     ArchetypeLean.mixture(table, lifts)
   end
 
+  @main_share 0.6
+  @more_colours 4
+  @spells 23
+
   @doc """
   `{id, share}` of the archetype `names` lean to most, when its share is at least
   `min_share/0` and the nets have an entry for it; else nil.
@@ -331,18 +349,22 @@ defmodule Doppelgang.DeckNets do
   Entries that say which colours their deck plays (`meta.colours`) go first: the names belong to
   the one whose colours hold most of their coloured spells (`by_colours/2`). The mixture knows the
   decks as they were drafted when the identify stage ran; once a type has learned better cards
-  its decks don't look like that description any more.
+  its decks don't look like that description any more. Among such entries every deck belongs to one:
+  a deck that fits none well goes to the nearest, not to the shared nets.
   """
   def route(nets, names) do
     nets = get(nets)
-    by_colours(nets, names) || by_mixture(nets, names)
+    coloured = by_colours(nets, names)
+
+    case coloured do
+      {_, share} when share >= @main_share -> coloured
+      _ -> by_mixture(nets, names) || coloured || nearest(nets, names)
+    end
   end
 
-  @main_share 0.6
-  @more_colours 4
-
-  # `{id, share of the coloured spells its colours can play}`, at least `@main_share`; a type of
-  # more colours has to play `@more_colours` spells more for each to be preferred.
+  # `{id, share of the coloured spells its colours can play}` of the best type; a type of more
+  # colours has to play `@more_colours` spells more for each to be preferred. Of a whole pool only
+  # as many as a deck plays count (`@spells`): more colours always hold more of a pool.
   defp by_colours(nets, names) do
     typed = for {id, %{meta: %{colours: [_ | _] = colours}}} <- nets.entries, do: {id, colours}
 
@@ -360,15 +382,31 @@ defmodule Doppelgang.DeckNets do
           )
 
     if cards != [] do
-      {_, id, share} =
+      {_, _, id, share} =
         typed
         |> Enum.map(fn {id, colours} ->
           held = Enum.count(cards, &(&1 -- colours == []))
-          {held - @more_colours * length(colours), id, held / length(cards)}
+          share = min(held / min(length(cards), @spells), 1.0)
+          {min(held, @spells) - @more_colours * length(colours), held, id, share}
         end)
         |> Enum.max()
 
-      if share >= @main_share, do: {id, share}
+      {id, share}
+    end
+  end
+
+  # Cards of no colour say nothing about colours: the type the mixture puts first, however unsure.
+  defp nearest(nets, names) do
+    if Enum.any?(nets.entries, fn {_, e} -> match?(%{colours: [_ | _]}, e.meta) end) do
+      nets
+      |> mixture(names)
+      |> Enum.with_index()
+      |> Enum.filter(fn {_, i} -> Map.has_key?(nets.entries, nets.ids[i]) end)
+      |> Enum.max(fn -> nil end)
+      |> case do
+        nil -> nil
+        {share, i} -> {nets.ids[i], share}
+      end
     end
   end
 
@@ -539,23 +577,28 @@ defmodule Doppelgang.DeckNets do
         own = for {e, p} <- entries, e[:pick] != nil, do: {e.pick, p}
         seat = %{seat | style: style, noise: mix.(noise, :noise), lean: lean}
 
-        {if(ratings == [], do: seat, else: Map.merge(seat, %{ratings: ratings, rest: rest})), own}
+        # A type's own pick network has its say beside its card values; the shared one only in
+        # the part no type's values decide.
+        say = Enum.sum(for {_, p} <- own, do: p)
+        picks = min(max(rest, say), 1.0)
+        extra = %{ratings: ratings, rest: rest, picks: picks}
+        {if(ratings == [], do: seat, else: Map.merge(seat, extra)), own}
     end
   end
 
   # While a seat is open (the part of the pick the router gives to no type), the types that know
   # their cards share it by how likely the pool makes each deck, times how strong it is now
   # (`meta.strength`, from the type's newest drafts; else the identify stage's): a deck that has
-  # become strong is worth heading for before anything points to it. Types without values of
-  # their own keep their part with the shared drafter.
-  # Off (`config :doppelgang, open_pull: 0.0`) until the strengths come from full drafts in which
-  # every deck has been trained: how much better one deck got alone says nothing of its place
-  # among the others.
+  # become strong is worth heading for before anything points to it. So the shared drafter has no
+  # say once every type knows its cards; types without values of their own keep their part with it.
+  # Strength counts for nothing (`config :doppelgang, open_pull: 0.0`) until it comes from full
+  # drafts in which every deck has been trained: how much better one deck got alone says nothing
+  # of its place among the others.
   defp open(weights, nets, pool) do
     rated = for {i, id} <- nets.ids, e = nets.entries[id], e[:ratings] != nil, do: {i, id, e}
     left = max(1.0 - Enum.sum(Enum.map(weights, &elem(&1, 1))), 0.0)
 
-    if rated == [] or left == 0.0 or open_pull() == 0.0 do
+    if rated == [] or left == 0.0 do
       weights
     else
       t = nets.table

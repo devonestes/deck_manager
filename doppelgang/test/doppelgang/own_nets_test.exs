@@ -140,8 +140,47 @@ defmodule Doppelgang.OwnNetsTest do
       assert {"red", share} = DeckNets.route(nets, red ++ ["Opt", "Opt"])
       assert_in_delta share, 0.9, 0.01
       assert {"blue", 1.0} = DeckNets.route(nets, blue)
-      assert DeckNets.route(nets, List.duplicate("Serra Angel", 12) ++ ["Shock"]) == nil
-      assert DeckNets.route(nets, ["Mountain"]) == nil
+
+      # A deck that fits none belongs to the nearest, never to the shared nets.
+      assert {"red", _} = DeckNets.route(nets, List.duplicate("Serra Angel", 12) ++ ["Shock"])
+      nets = put_in(nets.entries["mine"], entry())
+      assert {"mine", _} = DeckNets.route(nets, ["Mountain"])
+
+      # A pool holds more cards of three colours than of two; its deck is still one of two.
+      pool = List.duplicate("Shock", 12) ++ List.duplicate("Llanowar Elves", 12)
+      extra = List.duplicate("Opt", 8)
+      nets = put_in(nets.entries["blue"], entry(%{meta: %{gen: 0, colours: [:U, :R, :G]}}))
+      assert {"red", 1.0} = DeckNets.route(nets, pool ++ extra)
+    end
+  end
+
+  describe "a type's nets are its own" do
+    test "copied from the shared ones once, never overwritten by them", ctx do
+      base = Path.join(ctx.dir, "decks")
+      first = %{DeckModel.load() | play: 0.1}
+      later = %{DeckModel.load() | play: 0.2}
+      made = DeckLoop.ensure(base, "a", "A", [spells: 23], 1, %{deck_value: first})
+      assert made.meta.gen == 0
+      again = DeckLoop.ensure(base, "a", "A", [spells: 22], 2, %{deck_value: later})
+      assert again.params == [spells: 23] and again.deck_value.play == 0.1
+
+      # `fill/3` adds what is missing and leaves what is there.
+      pick = tiny_pick(ctx.cards, 6)
+      assert DeckNets.fill(base, "a", %{deck_value: later, pick: pick, student: nil}) == [:pick]
+      saved = DeckNets.entry(base, "a")
+      assert saved.deck_value.play == 0.1 and saved.pick.names == pick.names
+      assert saved.params == [spells: 23]
+    end
+
+    test "a seat of no type yet is shared by the types that know their cards", ctx do
+      pick = tiny_pick(ctx.cards, 7)
+      own = entry(%{ratings: %{"Shock" => 3.0}, pick: pick})
+      seat = %{style: [], noise: 0.25, lean: nil}
+
+      assert {%{ratings: [{_, w}], picks: picks}, [{^pick, w}]} =
+               DeckNets.draft_view(nets(ctx, %{"mine" => own}), seat, [])
+
+      assert w > 0 and picks >= w
     end
   end
 
@@ -211,7 +250,6 @@ defmodule Doppelgang.OwnNetsTest do
       assert {%{ratings: [{_, 1.0}], lean: nil}, []} =
                DeckNets.draft_view(nets, %{seat | lean: steered}, [])
 
-      assert {^seat, []} = DeckNets.draft_view(nets, seat, [])
       assert DeckNets.rate(%{"Opt" => 1.5}, [], cards) == %{"Opt" => 1.5}
     end
   end

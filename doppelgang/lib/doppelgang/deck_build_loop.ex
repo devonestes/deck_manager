@@ -75,8 +75,8 @@ defmodule Doppelgang.DeckBuildLoop do
           into: %{} do
         {id,
          DeckLoop.ensure(base, id, index.labels[id], shared.params, shared_hash, %{
-           student: nil,
-           deck_value: nil
+           student: shared.student,
+           deck_value: shared.value
          })}
       end
 

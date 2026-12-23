@@ -168,9 +168,9 @@ defmodule Doppelgang.Drafter do
   oldest first (which the draft router reads lanes from; none when left out).
   """
   def pick(%{kind: :heuristic, params: params, net: net} = drafter, pack, pool, ctx, read, rng) do
-    {params, lean, own, ratings, rest} = deck_params(drafter, params, pool, pack, ctx)
+    {params, lean, own, ratings, picks} = deck_params(drafter, params, pool, pack, ctx)
     lean_opt = if Doppelgang.ArchetypeLean.active?(lean), do: [lean: lean], else: []
-    weight = Keyword.get(params, :net_weight, 0.0) * rest
+    weight = Keyword.get(params, :net_weight, 0.0) * picks
     blend = net_blend(net, own, weight, pack, pool, ctx.pack_size)
 
     opts =
@@ -213,7 +213,7 @@ defmodule Doppelgang.Drafter do
           )
 
         {Keyword.merge(params, seat.style ++ [noise: seat.noise]), seat.lean, own,
-         Map.get(seat, :ratings, []), Map.get(seat, :rest, 1.0)}
+         Map.get(seat, :ratings, []), Map.get(seat, :picks, 1.0)}
     end
   end
 

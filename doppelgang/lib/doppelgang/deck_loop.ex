@@ -195,9 +195,9 @@ defmodule Doppelgang.DeckLoop do
     do: for(id <- Map.values(index.ids), e = DeckNets.entry(base, id), into: %{}, do: {id, e})
 
   @doc """
-  The entry of type `id`: a copy of the shared champion's `params` for a new one, refreshed to the
-  shared champion's newest while it has no promotion of its own, else as it was. `fresh` are
-  the fields a fresh entry has besides (`value:` for play).
+  The entry of type `id`: a copy of the shared champion's `params` for a new one, else as it was:
+  the shared champion only gets a type started, from then on its nets are its own. `fresh` are
+  the networks a fresh entry starts with besides (copies of the shared ones).
   """
   def ensure(base, id, label, params, shared_hash, fresh \\ %{}) do
     existing = DeckNets.entry(base, id)
@@ -226,10 +226,6 @@ defmodule Doppelgang.DeckLoop do
 
     cond do
       existing == nil ->
-        made.()
-
-      existing.meta[:gen] in [0, nil] and existing.meta[:base] != shared_hash and
-          existing.meta[:parent] == nil ->
         made.()
 
       true ->
