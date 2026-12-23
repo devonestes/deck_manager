@@ -81,7 +81,9 @@ defmodule Doppelgang.Card do
   lands from their graveyard and `lands_from_library_top` from the top of
   their library, which `top_revealed` has them play with revealed (401.5) and `looks_at_top` lets
   them look at; `cast_from_top` lists the spells they may cast from the top of their
-  library, each as `{spell filters, costs besides its own}`; `graveyard_retrace`, `{:your_turn |
+  library, each as `{spell filters, costs besides its own}`. `while` has the condition under which
+  the card says what it does in one of these fields ("as long as ~ is attached to a creature, you
+  may play lands ...", `Doppelgang.Characteristics.saying/2`). `graveyard_retrace`, `{:your_turn |
   :always, requirement}`, gives the
   cards in its controller's graveyard that fit it retrace, during their turn or always
   (702.81a: Six).
@@ -514,6 +516,7 @@ defmodule Doppelgang.Card do
     first_equip_free: false,
     # "You may look at the top card of your library any time."
     looks_at_top: false,
+    while: %{},
     top_revealed: false,
     graveyard_retrace: nil,
     # "Each nonland card in your graveyard has escape. The escape cost is equal to the card's
@@ -906,7 +909,7 @@ defmodule Doppelgang.Card do
     cond do
       land?(card) -> :land
       creature?(card) -> :creature
-      card.enchant != nil -> aura_role(card.static)
+      card.enchant != nil -> aura_role(on_host(card))
       card.spell == nil -> :other
       true -> spell_role(unconditional(card.spell.effects))
     end
@@ -931,7 +934,7 @@ defmodule Doppelgang.Card do
       for(t <- card.triggers, do: Map.get(t, :effects, [])) ++
         for(%{kind: :activated} = a <- card.abilities, do: Map.get(a, :effects, []))
 
-    aura = if card.enchant != nil, do: [aura_role(card.static)], else: []
+    aura = if card.enchant != nil, do: [aura_role(on_host(card))], else: []
 
     (spell ++ abilities)
     |> Enum.flat_map(&instructions/1)
@@ -1084,6 +1087,13 @@ defmodule Doppelgang.Card do
   # An Aura that makes what it enchants worse is removal: it shrinks it, sets it to a small
   # base size, strips its abilities or card types, or stops it attacking, blocking, untapping
   # or using abilities. One that helps is a pump.
+  # What it does to what it enchants, or does while a condition holds ("as long as enchanted
+  # permanent is a creature, it gets +2/+1").
+  defp on_host(%{static: nil, statics: statics}),
+    do: Enum.find(statics, &(&1.affects == :attached))
+
+  defp on_host(%{static: static}), do: static
+
   defp aura_role(nil), do: :other
 
   defp aura_role(static) do

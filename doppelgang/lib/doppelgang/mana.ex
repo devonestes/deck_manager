@@ -649,7 +649,18 @@ defmodule Doppelgang.Mana do
   """
   def used(s, id, index, ability) do
     once = if Map.get(ability, :once_each_turn, false), do: [{:once, id, ability}], else: []
-    %{s | activated: once ++ [{id, index} | s.activated]}
+    %{s | activated: artifact_used(s, id) ++ once ++ [{id, index} | s.activated]}
+  end
+
+  # "The first activated ability of an artifact you activate each turn": that there was one.
+  defp artifact_used(s, id) do
+    with %{controller: p} = o <- State.permanent(s, id),
+         true <- {:artifact, p} not in s.activated,
+         true <- :artifact in Characteristics.types(s, o) do
+      [{:artifact, p}]
+    else
+      _ -> []
+    end
   end
 
   @doc "Whether \"activate only once each turn\" stops it: each such ability it has gives one."

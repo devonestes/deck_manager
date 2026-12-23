@@ -16,9 +16,10 @@ defmodule Doppelgang.Oracle.Quantity do
                 | "its mana value" | "the total mana value of those cards" (just milled)
                 | "the mana value of the exiled card"
                 | "the mana value of the permanent exiled this way" | "that card's mana value"
+                | "the number of times this ability has resolved this turn"
                 | "the number of" count
       each     := "for each" count
-      count    := [counter] counter(s) "on ~"
+      count    := [counter] counter(s) "on" ("~" | "it")
                 | "card" ("type" | "types") "among cards in" ("your graveyard" | "all graveyards")
                 | "opponents you attacked this turn" | "opponent(s) who lost life this turn"
                 | ("color" | "colors") "of mana spent to cast" ("it" | "~")
@@ -39,6 +40,7 @@ defmodule Doppelgang.Oracle.Quantity do
       `:source_power`, `:source_mana_value`, `:sacrificed_power` (the creature sacrificed for "you
       may sacrifice ... If you do")
     * `{:source_counters, kind | :any}`: counters on the ability's source
+      (`{:counters_on, :it, kind}` for "on it", which the reader takes for one or refuses)
     * `{:difference, a, b}`: how far apart two amounts are; `{:power | :toughness, :subject}`:
       of the object that triggered the ability
     * `{:occurrences, events}`: how many times one of these events happened this turn
@@ -86,6 +88,7 @@ defmodule Doppelgang.Oracle.Quantity do
     * `{:removed_this_way, kind}`: the counters of that kind the spell or ability removed
     * `:milled_mana_value`: the total mana value of the cards just milled
     * `:returned_this_way`: the cards the spell or ability returned to their owners' hands
+    * `:resolved_times`: how many times the ability resolving has resolved this turn
     * `{:colours_spent, :it}`: the colours of mana spent to cast the object
       "it" is (the permanent itself, or the spell an ability is about)
 
@@ -127,6 +130,21 @@ defmodule Doppelgang.Oracle.Quantity do
     do: {:ok, :life_total, [:comma | rest]}
 
   def parse([{:number, :x}, :comma | rest]), do: {:ok, :x, [:comma | rest]}
+
+  # Counting the resolution it's asked in.
+  def parse([
+        {:word, "the"},
+        {:word, "number"},
+        {:word, "of"},
+        {:word, "times"},
+        {:word, "this"},
+        {:noun, :ability},
+        {:word, "has"},
+        {:word, "resolved"},
+        {:word, "this"},
+        {:word, "turn"} | rest
+      ]),
+      do: {:ok, :resolved_times, rest}
 
   # "The total mana value of those cards": the cards just milled.
   def parse([
@@ -551,6 +569,11 @@ defmodule Doppelgang.Oracle.Quantity do
   end
 
   defp on_self(q, [{:word, "on"}, :self | rest]), do: {:ok, q, rest}
+
+  # "Charge counters on it": of the object last mentioned (`{:counters_on, :it, kind}`).
+  defp on_self({:source_counters, kind}, [{:word, "on"}, {:word, "it"} | rest]),
+    do: {:ok, {:counters_on, :it, kind}, rest}
+
   defp on_self(_q, _rest), do: :error
 
   # "Creature cards in all graveyards".

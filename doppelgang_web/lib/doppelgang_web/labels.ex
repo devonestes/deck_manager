@@ -146,6 +146,9 @@ defmodule DoppelgangWeb.Labels do
       :remove_counters_cost ->
         "Which counters to remove" <> for_spell(ctx, state)
 
+      :change_counter ->
+        "Put another of these counters on #{name(objects(state), ctx.permanent)}, or remove one"
+
       kind when kind in [:remove_counter_cost, :remove_counter] ->
         "Remove #{counters(counter_kind(ctx), 1)} from which permanent" <> for_spell(ctx, state)
 
@@ -349,6 +352,9 @@ defmodule DoppelgangWeb.Labels do
 
       {:remove_counters, kind} ->
         {"Remove #{counters(kind, Map.get(d.context, :n, 1))}", nil}
+
+      {:put_counter, kind} ->
+        {"Put #{counters(kind, 1)}", nil}
 
       {:remove_counter, id} ->
         {"Remove #{counters(counter_kind(d.context), 1)} from #{n.(id)}", id}

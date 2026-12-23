@@ -127,8 +127,17 @@ defmodule Doppelgang.Resolution do
         # "If this is the fourth time this ability has resolved this turn": counted here.
         s = %{s | activated: [resolved_key(spell) | s.activated]}
 
+        crewed = spell.ability |> Map.get(:crew, false) && spell.ability.source
+
         s
         |> State.event({:resolve_ability, spell.card.name, spell.id})
+        # 702.122e: "becomes crewed".
+        |> then(
+          &if(crewed && State.permanent(&1, crewed),
+            do: State.event(&1, {:becomes_crewed, crewed}),
+            else: &1
+          )
+        )
         |> run(spell, spell.ability.effects)
 
       # 702.103e: a bestowed Aura spell whose target is illegal becomes a creature spell
@@ -514,6 +523,15 @@ defmodule Doppelgang.Resolution do
       kind: :proliferate,
       options: options ++ [:done],
       context: %{chosen: chosen}
+    }
+  end
+
+  def decision(%State{pending: {:resolving, _id, {:change_counters, p, o, [kind | _]}, _}}) do
+    %Decision{
+      player: p,
+      kind: :change_counter,
+      options: [{:put_counter, kind}, {:remove_counters, kind}],
+      context: %{permanent: o}
     }
   end
 
@@ -1313,6 +1331,24 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  def apply(
+        %State{pending: {:resolving, id, {:change_counters, p, o, [kind | kinds]}, rest}} = s,
+        choice
+      ) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    s = %{s | pending: nil}
+
+    s =
+      case choice do
+        {:put_counter, ^kind} -> add_counters(s, o, kind, 1)
+        {:remove_counters, ^kind} -> Doppelgang.Activation.remove_counters(s, o, kind, 1)
+      end
+
+    if kinds == [],
+      do: run(s, spell, rest),
+      else: %{s | pending: {:resolving, id, {:change_counters, p, o, kinds}, rest}}
+  end
+
   # 701.27a: each permanent and player chosen gets another counter of each kind it has.
   def apply(%State{pending: {:resolving, id, {:proliferate, p, chosen}, rest}} = s, choice) do
     spell = Enum.find(s.stack, &(&1.id == id))
@@ -1971,6 +2007,9 @@ defmodule Doppelgang.Resolution do
             _ -> nil
           end)
 
+        :attached ->
+          spell.ability && attached_to(s, spell.ability.source)
+
         i ->
           case Enum.at(spell.targets, i) do
             {:permanent, id} -> id
@@ -1983,8 +2022,8 @@ defmodule Doppelgang.Resolution do
     object =
       case target do
         {:card, id} -> get_in(s.last_known, [id, :object])
-        nil -> nil
-        id -> State.permanent(s, id)
+        id when is_integer(id) -> State.permanent(s, id)
+        _ -> nil
       end
 
     case object do
@@ -2820,6 +2859,10 @@ defmodule Doppelgang.Resolution do
 
   defp as_made(s, spell, {:amount, {:now, _} = amount}), do: amount(s, spell, amount)
 
+  # The cards exiled to pay for the ability that makes this one.
+  defp as_made(_s, spell, {:return_cards, :exiled_as_cost, how}),
+    do: {:return_cards, Map.get(spell.ability, :exiled_as_cost, []), how}
+
   defp as_made(s, spell, tuple) when is_tuple(tuple),
     do: tuple |> Tuple.to_list() |> Enum.map(&as_made(s, spell, &1)) |> List.to_tuple()
 
@@ -2930,6 +2973,10 @@ defmodule Doppelgang.Resolution do
         0
     end
   end
+
+  # This resolution is counted already (`resolve_top/1`).
+  defp amount(s, spell, :resolved_times),
+    do: Enum.count(s.activated, &(&1 == resolved_key(spell)))
 
   # The counters of a kind (`:any` for every counter) on the ability's source, or on it as
   # it last existed (608.2h).
@@ -3882,8 +3929,11 @@ defmodule Doppelgang.Resolution do
   defp target_index({:create_tapped_tokens, _n, _token, who}), do: who
   defp target_index({:untap, i}), do: i
   defp target_index({:attach, i}), do: i
-  defp target_index({:unattach}), do: :source
+  defp target_index({:unattach, i}), do: i
+  defp target_index({:change_counters, i}), do: i
+  defp target_index({:return_cards, _cards, _how}), do: nil
   defp target_index({:blink, i}), do: i
+  defp target_index({:blink, i, _how}), do: i
   defp target_index({:flicker, i}), do: i
   defp target_index({:blink_at_end, i}), do: i
   defp target_index({:return_from_exile, _id}), do: nil
@@ -5825,6 +5875,10 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  # "... with a +1/+1 counter on it".
+  defp apply_effect(s, {:blink, _, how}, spell, {:permanent, id}),
+    do: exile_and_return(s, :blink, spell, [id], counters: how.counters)
+
   defp apply_effect(s, {kind, _}, spell, {:permanent, id}) when kind in [:blink, :flicker],
     do: exile_and_return(s, kind, spell, [id])
 
@@ -5833,12 +5887,14 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:attach, _}, spell, {:permanent, id}) do
     source = State.permanent(s, spell.ability.source)
 
-    if source == nil or source.attached_to == id,
-      do: s,
-      else:
-        s
-        |> State.set_attached(source.id, id)
-        |> State.event({:attach, source.id, id})
+    # Not to a target, it's only checked now ("attach ~ to it").
+    if source == nil or source.attached_to == id or source.id == id or
+         not attachable?(s, source.card, State.permanent(s, id), source.controller),
+       do: s,
+       else:
+         s
+         |> State.set_attached(source.id, id)
+         |> State.event({:attach, source.id, id})
   end
 
   # 701.3a: attaching the permanent a trigger is about (an Equipment that entered) to the
@@ -5874,9 +5930,27 @@ defmodule Doppelgang.Resolution do
     end
   end
 
-  # 702.151a: reconfigure's "unattach this permanent".
-  defp apply_effect(s, {:unattach}, _spell, {:permanent, id}),
+  # 701.3d: reconfigure's "unattach this permanent" (702.151a), "if it's an Equipment,
+  # unattach it".
+  defp apply_effect(s, {:unattach, _}, _spell, {:permanent, id}),
     do: State.set_attached(s, id, nil)
+
+  # 122.1, 122.8: "for each kind of counter on it, put another counter of that kind on it or
+  # remove one from it": its controller's choice for each kind.
+  defp apply_effect(s, {:change_counters, _}, spell, {:permanent, id}) do
+    case for {kind, n} <- State.permanent(s, id).counters, n > 0, do: kind do
+      [] -> s
+      kinds -> {:choice, {:change_counters, spell.controller, id, Enum.sort(kinds)}}
+    end
+  end
+
+  # The cards (`{owner, id}`) still in exile, to the battlefield under their owners' control.
+  defp apply_effect(s, {:return_cards, cards, how}, spell, nil) when is_list(cards) do
+    for {owner, id} <- cards,
+        Enum.any?(State.player(s, owner).exile, &(&1.id == id)),
+        reduce: s,
+        do: (s -> return_to_battlefield(s, owner, id, entering(spell, how)))
+  end
 
   # "If an ability of an artifact, creature, or planeswalker is countered this way, that
   # permanent ...": the source of the ability this spell or ability countered, if it's on
@@ -7507,7 +7581,7 @@ defmodule Doppelgang.Resolution do
 
   # Exiled, then back as new objects (400.7) under their owners' control (or, flickered,
   # under the control of the spell's controller): they enter again.
-  defp exile_and_return(s, kind, spell, ids) do
+  defp exile_and_return(s, kind, spell, ids, opts \\ []) do
     {exiled, s} =
       Enum.flat_map_reduce(ids, s, fn id, s ->
         object = State.permanent(s, id)
@@ -7517,7 +7591,8 @@ defmodule Doppelgang.Resolution do
       end)
 
     Enum.reduce(exiled, s, fn {owner, id}, s ->
-      return_to_battlefield(s, if(kind == :flicker, do: spell.controller, else: owner), id)
+      controller = if kind == :flicker, do: spell.controller, else: owner
+      return_to_battlefield(s, controller, id, opts)
     end)
   end
 

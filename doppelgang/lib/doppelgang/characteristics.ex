@@ -41,6 +41,7 @@ defmodule Doppelgang.Characteristics do
       player controls a land of that type ("islandwalk")
 
   Restrictions are kept with the keywords: `:cant_attack`, `:cant_block`,
+  `:cant_crew` (`Doppelgang.Casting.crew_power/3`),
   `:unblockable`, `{:only_blocked_by, keyword}` ("can't be blocked except
   by creatures with haste", `Doppelgang.Combat`), `:cant_activate` and
   `:cant_activate_nonmana` (`Doppelgang.Activation`, `Doppelgang.Mana`).
@@ -320,6 +321,15 @@ defmodule Doppelgang.Characteristics do
           a.attached_to != nil,
           Map.has_key?(static, :loses_abilities) or Map.has_key?(static, :abilities),
           do: a.attached_to
+
+    # An Aura's conditional one ("as long as enchanted permanent is a creature, it has ...").
+    attached =
+      attached ++
+        for(
+          %{attached_to: host, card: %{statics: [_ | _] = statics}} when host != nil <- sources,
+          Enum.any?(statics, &(&1.affects == :attached and is_map_key(&1, :abilities))),
+          do: host
+        )
 
     # Its own static abilities that give it abilities (a leveler's striations, 711.2a).
     own =
@@ -610,6 +620,7 @@ defmodule Doppelgang.Characteristics do
     :no_combat_damage_to,
     :exile_if_dies,
     :cant_be_attacked,
+    :cant_crew,
     :extra_block,
     :zero_loyalty_stays,
     :assigns_toughness,
@@ -787,6 +798,58 @@ defmodule Doppelgang.Characteristics do
 
   defp per_attached(static, _game, _o), do: static
 
+  # "Each nontoken creature you control gets +1/+1 for each other creature you control with the
+  # same name as that creature". 708.2a: a face-down creature has no name.
+  defp per_namesake(%{per_namesake: true} = static, game, a, o) do
+    n =
+      if o.card.face_down do
+        0
+      else
+        name = own_name(game, o)
+
+        Enum.count(
+          game.battlefield,
+          &(&1.id != o.id and &1.controller == a.controller and not &1.card.face_down and
+              type_creature?(game, &1) and own_name(game, &1) == name)
+        )
+      end
+
+    %{static | power: static.power * n, toughness: static.toughness * n}
+  end
+
+  defp per_namesake(static, _game, _a, _o), do: static
+
+  # Its name, asked by a static ability of what names there are: only those that give names are
+  # asked for it, or they would ask each other forever.
+  defp own_name(game, o) do
+    naming =
+      for %{card: %{static: static, statics: statics}} = a <- static_sources(game),
+          Enum.any?([static | statics], &(is_map(&1) and is_map_key(&1, :name))),
+          do: a
+
+    name(Map.merge(game, %{statics: naming, layered: naming != []}), o)
+  end
+
+  # 607.2a: "As long as a card exiled with ~ has flying, equipped creature has flying. The same
+  # is true for ... hexproof, ... protection": the keywords of those kinds the cards have, any
+  # hexproof (702.11d) or protection ability among them.
+  defp keywords_of(%{keywords_of: {:exiled_with_source, kinds}} = static, game, a) do
+    keywords =
+      for o <- Doppelgang.Target.exiled_with(game, a.id),
+          k <- o.card.keywords,
+          keyword_kind(k) in kinds,
+          uniq: true,
+          do: k
+
+    %{static | keywords: static.keywords ++ keywords}
+  end
+
+  defp keywords_of(static, _game, _a), do: static
+
+  defp keyword_kind({:protection, _}), do: :protection
+  defp keyword_kind({:hexproof_from, _}), do: :hexproof
+  defp keyword_kind(keyword), do: keyword
+
   # 305.6: a basic land type gives a land its mana ability, one it has already if it's of that
   # type by its card.
   # The type it was given as it entered ("~ is the chosen type"): that and no other (305.7).
@@ -819,6 +882,7 @@ defmodule Doppelgang.Characteristics do
 
   # "For each Forest you control" is a subtype, "for each artifact" a card type.
   defp kind?({_types, subtypes}, {:subtype, subtype}), do: subtype in subtypes
+  defp kind?(is, {:or, kinds}), do: Enum.any?(kinds, &kind?(is, &1))
   defp kind?({types, _subtypes}, kinds) when is_list(kinds), do: Enum.any?(kinds, &(&1 in types))
   defp kind?({types, _subtypes}, type), do: type in types
 
@@ -889,6 +953,8 @@ defmodule Doppelgang.Characteristics do
     |> per_counter(a)
     |> per_card(game, a)
     |> per_attached(game, o)
+    |> per_namesake(game, a, o)
+    |> keywords_of(game, a)
     |> Map.merge(%{from: a.id, timestamp: since(a)})
   end
 
@@ -1107,6 +1173,8 @@ defmodule Doppelgang.Characteristics do
   defp creature_filter?(_game, _a, :untapped, o), do: not o.tapped
   defp creature_filter?(game, _a, :attacking, o), do: o.id in game.attackers
   defp creature_filter?(_game, _a, :token, o), do: o.token
+  defp creature_filter?(_game, _a, :nontoken, o), do: not o.token
+  defp creature_filter?(game, _a, {:supertype, s}, o), do: s in supertypes(game, o)
   defp creature_filter?(_game, _a, {:type, type}, o), do: type in o.card.types
   # "Creatures you control with flying": its keywords now, printed or gained (613.8). Static
   # abilities that ask this themselves aren't asked, since that would ask this again.
@@ -1192,9 +1260,25 @@ defmodule Doppelgang.Characteristics do
   permanents let players do is asked again and again for each decision, mostly of a board with
   none that says anything about it: the answers for the last board are kept in the process.
   """
-  def saying(%{speaking: []}, _field), do: []
-
   def saying(game, field) do
+    # What it says only while a condition holds (`Card.while`).
+    case said(game, field) do
+      [] ->
+        []
+
+      saying ->
+        Enum.filter(saying, fn o ->
+          case o.card.while do
+            %{^field => condition} -> Condition.holds?(game, condition, o.controller, o)
+            _ -> true
+          end
+        end)
+    end
+  end
+
+  defp said(%{speaking: []}, _field), do: []
+
+  defp said(game, field) do
     battlefield = in_force(game)
 
     known =

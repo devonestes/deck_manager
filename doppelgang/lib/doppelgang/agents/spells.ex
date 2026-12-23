@@ -138,6 +138,13 @@ defmodule Doppelgang.Agents.Spells do
         damage > 0 ->
           damage_target(view, targets, damage, them)
 
+        # Another counter of each kind there or one less: where that's worth the most.
+        Enum.any?(effects, &(elem(&1, 0) == :change_counters)) ->
+          Enum.max_by(
+            targets,
+            &{counters_worth(view, &1), mine?(view, &1), target_value(view, &1)}
+          )
+
         # -X/-X kills like X damage would (Grim Bauble).
         shrink =
             Enum.find_value(effects, fn e ->
@@ -164,6 +171,19 @@ defmodule Doppelgang.Agents.Spells do
 
     if choice == :no_target, do: :no_target, else: {:target, choice}
   end
+
+  defp counters_worth(view, {:permanent, id}) do
+    Enum.sum(
+      for {kind, n} <- object(view.battlefield, id).counters, n > 0 do
+        if kind == :loyalty, do: 2, else: 1
+      end
+    )
+  end
+
+  defp counters_worth(_view, _target), do: 0
+
+  @doc "Whether a counter of that kind does its permanent's controller good."
+  def good_counter?(kind), do: kind not in [:m1m1, :m0m1, :stun, :finality, :time, :fade]
 
   # What a card in a graveyard is worth: its mana value.
   defp card_value(view, {:card, id}) do

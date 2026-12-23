@@ -96,7 +96,9 @@ defmodule Doppelgang.Activation do
         ability.targets,
         &(Target.optional?(&1) or Casting.candidates(s, &1, p, {:source, o.id}, o.card) != [])
       ) and
-      Target.relatable?(s, ability.targets, p, {:source, o.id}, o.card)
+      Target.relatable?(s, ability.targets, p, {:source, o.id}, o.card) and
+      (not Casting.x_choice?(cost) or
+         Casting.x_choices(s, p, Casting.cost_choices_of(cost), ability.targets, o) != [])
   end
 
   # 106.6: mana that may be spent only on abilities of such a source counts towards its cost.
@@ -189,6 +191,7 @@ defmodule Doppelgang.Activation do
           q.controller == p,
           %{of: of, mana: mana?} = reduction <- q.card.ability_cost_reductions,
           mana? or ability.kind != :mana,
+          not is_map_key(reduction, :first_each_turn) or {:artifact, p} not in s.activated,
           of == :you or
             (on_battlefield?(s, o) and Doppelgang.Target.matches?(s, o, of, p, q.id)),
           do: reduction
@@ -364,6 +367,9 @@ defmodule Doppelgang.Activation do
         x_colour: Map.get(ability, :x_colour),
         x_min: Map.get(ability, :x_min, 0),
         convoke: Map.get(ability, :convoke),
+        # 702.122a: a Vehicle's crew ability (a Mount's saddle has the same cost).
+        crew:
+          Enum.any?(ability.cost, &match?({:crew, _}, &1)) and {:saddle} not in ability.effects,
         uncopyable: Map.get(ability, :uncopyable, false)
       }
     }
@@ -373,7 +379,7 @@ defmodule Doppelgang.Activation do
       |> State.event({:activate, p, source.card.name, object.id})
 
     # 602.2b, 601.2b: the value of X is announced first.
-    if :X in mana,
+    if :X in mana or Casting.x_choice?(ability.cost),
       do: Casting.announce_x(s, p, object.id, mana, Casting.cost_choices_of(ability.cost)),
       else:
         Casting.continue(

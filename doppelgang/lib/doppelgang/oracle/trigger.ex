@@ -26,6 +26,8 @@ defmodule Doppelgang.Oracle.Trigger do
                | "attack with" object    (after "you": "one or more ... creatures")
                | "blocks" | "becomes blocked" ["by" object] | "becomes tapped" | "becomes untapped"
                | "becomes the target of a spell" ["or ability"]
+               | "becomes attached to" object
+               | "becomes crewed" ["for the" ordinal "time each turn"]
                | ("becomes" | "become") "the monarch"
                | ("plays" | "play") object    (a land)
                | "is put into a graveyard from anywhere"
@@ -59,7 +61,8 @@ defmodule Doppelgang.Oracle.Trigger do
       `:trains`, `:blocks`, `:becomes_blocked`,
       `:blocked_by` (opts `blocker:`, its blocker's requirement), `:tempted`,
       `:becomes_tapped`, `:becomes_untapped`, `:becomes_unattached` (from a permanent, which
-      the ability's subject then is), `:becomes_target`, `:leaves`, `:put_into_graveyard`, `:exiled`,
+      the ability's subject then is), `:becomes_attached` (opts `host:`, the requirement of what
+      it's attached to, the subject), `:becomes_crewed`, `:becomes_target`, `:leaves`, `:put_into_graveyard`, `:exiled`,
       `:dealt_damage`,
       `:deals_damage`, `:counters_put`, `:counters_removed`, `:exploits`, `:sacrifice`, `:cast`,
       `:cycle`, `:draw`, `:conjure`, `:discard`, `:becomes_monarch`, `:play_land`,
@@ -567,6 +570,25 @@ defmodule Doppelgang.Oracle.Trigger do
        when is_map_key(@ordinals, ordinal),
        do: {:ok, {:attacks, %{nth: @ordinals[ordinal]}}, rest}
 
+  # 702.122e: "becomes crewed", as a crew ability of it resolves.
+  defp verb([{:word, "becomes"}, {:word, "crewed"} | rest]) do
+    case rest do
+      [
+        {:word, "for"},
+        {:word, "the"},
+        {:word, ordinal},
+        {:word, "time"},
+        {:word, "each"},
+        {:word, "turn"} | rest
+      ]
+      when is_map_key(@ordinals, ordinal) ->
+        {:ok, {:becomes_crewed, %{nth: @ordinals[ordinal]}}, rest}
+
+      rest ->
+        {:ok, {:becomes_crewed, %{}}, rest}
+    end
+  end
+
   # 506.5: "attacks alone", the only creature declared as an attacker.
   defp verb([{:word, w}, {:word, "alone"} | rest]) when w in ["attacks", "attack"],
     do: {:ok, {:attacks, %{alone: true}}, rest}
@@ -659,6 +681,15 @@ defmodule Doppelgang.Oracle.Trigger do
        ])
        when w in ["becomes", "become"],
        do: {:ok, :becomes_unattached, rest}
+
+  # 701.3a: "becomes attached to a creature".
+  defp verb([{:word, w}, {:word, "attached"}, {:word, "to"} | rest])
+       when w in ["becomes", "become"] do
+    case Object.parse(rest) do
+      {:ok, %Object{determiner: :a} = object, rest} -> {:ok, {:becomes_attached, object}, rest}
+      _ -> :error
+    end
+  end
 
   defp verb([{:word, w}, {:word, "the"}, {:word, "battlefield"} | rest])
        when w in ["leaves", "leave"],
@@ -958,6 +989,8 @@ defmodule Doppelgang.Oracle.Trigger do
       {:becomes_target, nil} -> {:ok, :becomes_target, %{}}
       {:becomes_target, by} -> {:ok, :becomes_target, %{by: by}}
       {:attacks, how} -> {:ok, :attacks, how}
+      {:becomes_crewed, how} -> {:ok, :becomes_crewed, how}
+      {:becomes_attached, object} -> becomes_attached(object)
       {:becomes_level, n} -> {:ok, :becomes_level, %{level: n}}
       :unblocked -> {:ok, :unblocked, %{}}
       {:dealt_damage, kind} -> {:ok, :dealt_damage, damage(kind, %{})}
@@ -981,6 +1014,14 @@ defmodule Doppelgang.Oracle.Trigger do
   defp blocked_by(object) do
     case Object.requirement(object) do
       {:ok, requirement} -> {:ok, :blocked_by, %{blocker: requirement}}
+      :error -> :error
+    end
+  end
+
+  # What it's attached to meets the requirement ("that creature" in the effect).
+  defp becomes_attached(object) do
+    case Object.requirement(object) do
+      {:ok, requirement} -> {:ok, :becomes_attached, %{host: requirement}}
       :error -> :error
     end
   end

@@ -19,7 +19,7 @@ defmodule Doppelgang.Oracle.Effect do
                     that are") copy ["for each" count]
       token      := P/T colour* subtype+ ["artifact" | "enchantment"] "creature"
                     ("token" | "tokens") ["with" (keywords ["and" quoted-ability]
-                    | quoted-ability)]
+                    | quoted-ability)] ["that's all colors"]
                   | colour* type+ "token named" name ["that is every basic land type"]
       colour*    := "colorless" | colour (("," | "and" | ", and") colour)*
       imperative := ("destroy" | "exile" | "tap" | "untap" | "counter" | "sacrifice") object
@@ -793,16 +793,16 @@ defmodule Doppelgang.Oracle.Effect do
   end
 
   defp predicate(subject, [
-         {:word, "doesn't"},
+         {:word, negative},
          {:word, "untap"},
          {:word, "during"},
-         {:word, "its"},
+         {:word, whose},
          {:word, "controller's"},
          {:word, "next"},
          {:word, "untap"},
          {:word, "step"} | rest
        ])
-       when subject != nil,
+       when subject != nil and {negative, whose} in [{"doesn't", "its"}, {"don't", "their"}],
        do: {:ok, %__MODULE__{verb: :skip_untap, subject: subject}, rest}
 
   # 701.21a: "each player sacrifices a creature", "target player sacrifices two creatures
@@ -1429,6 +1429,13 @@ defmodule Doppelgang.Oracle.Effect do
          [token | rest] when token in [{:noun, :token}, {:plural, {:noun, :token}}] <- rest,
          {name, rest} = token_name(rest),
          {:ok, keywords, quote, rest} <- token_with(rest) do
+      # 105.2: "that's all colors", said last.
+      {colours, rest} =
+        case rest do
+          [{:word, "that's"}, {:word, "all"}, {:word, "colors"} | rest] -> {~w(W U B R G)a, rest}
+          rest -> {colours, rest}
+        end
+
       {:ok,
        Map.merge(name, %{
          power: p,
@@ -1647,16 +1654,9 @@ defmodule Doppelgang.Oracle.Effect do
   defp object([:granter | rest]), do: {:ok, {:ref, :granter}, rest}
   defp object([{:word, "it"} | rest]), do: {:ok, {:ref, :it}, rest}
 
-  defp object([{:word, "that"}, noun | rest])
-       when noun in [
-              {:type, :creature},
-              {:type, :land},
-              {:noun, :permanent},
-              {:noun, :card},
-              {:noun, :token},
-              {:noun, :spell},
-              {:subtype, :equipment}
-            ],
+  defp object([{:word, "that"}, {kind, noun} | rest])
+       when kind in [:type, :subtype] or
+              (kind == :noun and noun in [:permanent, :card, :token, :spell]),
        do: {:ok, {:ref, :it}, rest}
 
   defp object([{:word, "the"}, {:word, "chosen"}, noun | rest])

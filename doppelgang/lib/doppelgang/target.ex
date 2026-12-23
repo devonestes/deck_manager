@@ -49,6 +49,7 @@ defmodule Doppelgang.Target do
     * `{:types_or_token, types}`: it has one of these card types or is a token
     * `{:colours, colours}`: it's one of these colours ("blue or black")
     * `:power_above_base`: its power is greater than its base power (208.4)
+    * `{:greatest_power, :all}`: no creature on the battlefield has more power than it
     * `{:any_of, [filters]}`: all of one of these lists of filters hold
       ("creatures and nonbasic lands")
 
@@ -543,6 +544,8 @@ defmodule Doppelgang.Target do
     do: Enum.find(game.order, fn p -> Enum.any?(game.players[p].graveyard, &(&1.id == id)) end)
 
   @doc "Whether a card (not on the battlefield) has a quality: `{:max_mana_value, n}` and the like."
+  # Before X is chosen, any mana value might do.
+  def card_holds?(_card, {:mana_value_below, :x}), do: true
   def card_holds?(card, {:max_mana_value, n}), do: Card.mana_value(card) <= n
   def card_holds?(card, {:min_mana_value, n}), do: Card.mana_value(card) >= n
   def card_holds?(card, {:mana_value, n}) when is_integer(n), do: Card.mana_value(card) == n
@@ -736,6 +739,10 @@ defmodule Doppelgang.Target do
       when kind in [:permanent, :creature, :spell] and is_list(filters),
       do: {kind, Enum.map(filters, &filter_with_x(&1, n))}
 
+  def with_x({kind, types, filters}, n)
+      when kind in [:card_in_your_graveyard, :card_in_a_graveyard] and is_list(filters),
+      do: {kind, types, Enum.map(filters, &filter_with_x(&1, n))}
+
   def with_x({:up_to, requirement}, n), do: {:up_to, with_x(requirement, n)}
   def with_x(requirement, _n), do: requirement
 
@@ -743,6 +750,8 @@ defmodule Doppelgang.Target do
        when kind in [:mana_value, :max_mana_value, :min_mana_value],
        do: {kind, n}
 
+  # "With mana value less than X".
+  defp filter_with_x({:mana_value_below, :x}, n), do: {:max_mana_value, n - 1}
   defp filter_with_x(filter, _n), do: filter
 
   # "Creatures and nonbasic lands": the filters of one of the kinds hold.
@@ -809,6 +818,15 @@ defmodule Doppelgang.Target do
     do:
       Characteristics.creature?(game, o) and
         Characteristics.power_toughness(game, o) == {p, t}
+
+  # "With the greatest power among creatures on the battlefield": none has more.
+  defp holds?(game, o, {:greatest_power, :all}, _caster, _source) do
+    Characteristics.creature?(game, o) and
+      Enum.all?(
+        Characteristics.creatures(game),
+        &(Characteristics.power(game, &1) <= Characteristics.power(game, o))
+      )
+  end
 
   defp holds?(game, o, :power_above_base, _caster, _source) do
     Characteristics.creature?(game, o) and
@@ -878,6 +896,10 @@ defmodule Doppelgang.Target do
       _ -> false
     end)
   end
+
+  # 702.122c: tapped this turn for the crew cost of the source.
+  defp holds?(game, o, :crewed_source, _caster, source),
+    do: {:crewed, o.id, source} in Doppelgang.State.this_turn(game)
 
   defp holds?(game, o, :blocking, _caster, _source),
     do: Enum.any?(game.blocks, fn {b, _} -> b == o.id end)

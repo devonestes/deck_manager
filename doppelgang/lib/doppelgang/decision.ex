@@ -75,6 +75,9 @@ defmodule Doppelgang.Decision do
       most first; `:sacrifice_copies` (601.2b): `{:sacrifice_copies, n}`, most first,
       sacrificing `n` creatures for `n` copies; `:waterbend`: `{:waterbend, k}`, k permanents
       tapped (most first) or `:no_waterbend`. Each offered only if it could pay.
+    * `:change_counter` ("for each kind of counter on target permanent, put another counter of
+      that kind on it or remove one from it", one kind at a time): `{:put_counter, kind}` or
+      `{:remove_counters, kind}`; context `%{permanent: id}`
     * `:choose_x` (107.3a, a spell or ability with X in its cost): `{:x, n}`,
       most first, each one it could pay for (and choose targets for)
     * `:target` for "any number of targets" (601.2c) also offers `:done`

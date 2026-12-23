@@ -879,6 +879,16 @@ defmodule Doppelgang.Oracle.Object do
        ]),
        do: {:entered_this_turn, rest}
 
+  # 702.122c: "target creature that crewed it this turn", tapped for the source's crew cost.
+  defp qualifier([
+         {:word, "that"},
+         {:word, "crewed"},
+         {:word, "it"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ]),
+       do: {:crewed_source, rest}
+
   # "Each creature that attacked this turn": declared as an attacker, still attacking or not.
   defp qualifier([{:word, "that"}, {:word, "attacked"}, {:word, "this"}, {:word, "turn"} | rest]),
     do: {:attacked_this_turn, rest}
@@ -991,6 +1001,16 @@ defmodule Doppelgang.Oracle.Object do
   end
 
   # "With mana value X", "X or less": the X of the spell or ability (202.3e).
+  defp qualifier([
+         {:word, "with"},
+         {:word, "mana"},
+         {:word, "value"},
+         {:word, "less"},
+         {:word, "than"},
+         {:number, :x} | rest
+       ]),
+       do: {{:mana_value_below, :x}, rest}
+
   defp qualifier([{:word, "with"}, {:word, "mana"}, {:word, "value"}, {:number, :x} | rest]) do
     case rest do
       [{:word, "or"}, {:word, "less"} | rest] -> {{:max_mana_value, :x}, rest}
@@ -1070,6 +1090,20 @@ defmodule Doppelgang.Oracle.Object do
          {:word, "control"} | rest
        ]),
        do: {:greatest_power, rest}
+
+  # "With the greatest power among creatures on the battlefield": tied for it, too.
+  defp qualifier([
+         {:word, "with"},
+         {:word, "the"},
+         {:word, "greatest"},
+         {:word, "power"},
+         {:word, "among"},
+         {:plural, {:type, :creature}},
+         {:word, "on"},
+         {:word, "the"},
+         {:word, "battlefield"} | rest
+       ]),
+       do: {{:greatest_power, :all}, rest}
 
   # "that targets you or a creature you control": a spell or ability with one of those
   # among its targets (`{:targets, [:you | requirements]}`).
