@@ -2396,6 +2396,26 @@ defmodule Doppelgang.Resolution do
     run(Damage.deal_all(s, dealt, :damage), spell, rest)
   end
 
+  # 609.7: the damage of the instruction that follows is dealt by another object than the
+  # ability's source, as it is or as it last existed on the battlefield (608.2h).
+  defp run(s, spell, [{:dealt_by, who} | rest]) do
+    {instruction, rest} =
+      case rest do
+        [{:at_once, n} | rest] -> Enum.split(rest, n)
+        [effect | rest] -> {[effect], rest}
+      end
+
+    s = %{s | moment: s.moment + 1}
+
+    dealt =
+      for source <- List.wrap(damage_source(s, spell, who)),
+          effect <- instruction,
+          {_, target, n} <- dealt(s, spell, amounts(s, spell, effect)),
+          do: {source, target, n}
+
+    run(Damage.deal_all(s, dealt, :damage), spell, rest)
+  end
+
   # 706.2: roll a die; the result is the instruction's X ("where X is the result").
   defp run(s, spell, [{:roll, sides} | rest]) do
     {result, rng} = :rand.uniform_s(sides, s.rng)
@@ -2512,6 +2532,24 @@ defmodule Doppelgang.Resolution do
       {:then, effects} -> run(s, spell, effects ++ rest)
       {:then, effects, s} -> run(s, spell, effects ++ rest)
       s -> run(s, spell, if(won?(s), do: [], else: rest))
+    end
+  end
+
+  defp damage_source(s, spell, who) do
+    id =
+      case who do
+        :granter -> Map.get(spell.ability, :from) || spell.ability.source
+        :subject -> spell.ability.subject
+        :attached -> attached_to(s, spell.ability.source)
+        i -> with({:permanent, id} <- Enum.at(spell.targets, i), do: id)
+      end
+
+    with nil <- State.permanent(s, id),
+         %{^id => %{object: o}} <- s.last_known do
+      o
+    else
+      %{card: _} = o -> o
+      _ -> nil
     end
   end
 

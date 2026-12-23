@@ -69,9 +69,17 @@ defmodule Doppelgang.Copy do
   def original(%Card{original: card}), do: card
 
   defp except(card, exceptions) do
+    added = Enum.flat_map(exceptions, &if(match?({:add_types, _}, &1), do: elem(&1, 1), else: []))
+    creature? = :creature in card.types or :creature in added
+
     Enum.reduce(exceptions, card, fn
+      # A permanent that isn't a creature or Vehicle by its copiable values, only by another
+      # effect, has no power and toughness for the copy to have others of (Mindlink Mech's
+      # ruling): made a creature, it's 0/0.
       {:pt, p, t}, card ->
-        %{card | power: p, toughness: t, cda: nil}
+        if creature? or card.power != nil,
+          do: %{card | power: p, toughness: t, cda: nil},
+          else: card
 
       {:colours, colours}, card ->
         %{card | colours: colours}
