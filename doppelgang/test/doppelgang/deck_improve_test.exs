@@ -120,6 +120,46 @@ defmodule Doppelgang.DeckImproveTest do
     end
   end
 
+  # A white-green search tried 6 to 18 Ornithopters, found 18 worse than 12 and went on with none.
+  describe "a card with many copies" do
+    test "has its first copies when more would be too many" do
+      names = ["Ornithopter" | for(i <- 1..30, do: "Card #{i}")]
+      :rand.seed(:exsss, {1, 2, 3})
+
+      # Decks with ten win most; every one of them has at least six.
+      games =
+        for i <- 1..3000 do
+          k = 5 + :rand.uniform(15)
+          rest = names |> tl() |> Enum.shuffle() |> Enum.take(23 - k)
+          odds = 0.8 - 0.05 * (k - 10) * (k - 10)
+
+          %{
+            idea: "free",
+            round: 1,
+            spells: List.duplicate("Ornithopter", k) ++ rest,
+            opponent: rem(i, 5),
+            points: if(:rand.uniform() < 1 / (1 + :math.exp(-odds)), do: 1.0, else: 0.0)
+          }
+        end
+
+      found = DeckSearch.fit(games, names, Map.new(names, &{&1, 0.0}), 5)
+      worth = found.beliefs["free"]
+      {first, _} = worth["Ornithopter"]
+      bend = found.bends["Ornithopter"]
+      assert Map.keys(found.bends) == ["Ornithopter"] and bend < 0
+
+      # The copies a deck of 23 takes: those worth more than the next of the other cards.
+      others = for({n, {m, _}} <- worth, n != "Ornithopter", do: m) |> Enum.sort(:desc)
+
+      best =
+        Enum.max_by(0..23, fn k ->
+          k * first + bend * k * (k - 1) / 2 + Enum.sum(Enum.take(others, 23 - k))
+        end)
+
+      assert best in 8..12
+    end
+  end
+
   # 100 Ornithopters' value networks also read which type a deck is, On a Stick's don't.
   @tag :slow
   @tag timeout: 900_000
