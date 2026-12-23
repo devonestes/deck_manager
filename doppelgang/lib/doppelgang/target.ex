@@ -730,9 +730,13 @@ defmodule Doppelgang.Target do
     case Card.targets(card, spell.kicked) do
       [{kind, r}] when kind in [:x_times, :divided, :any_number_of] -> r
       [{:divided, r, _amount}] -> r
-      targets -> targets |> Enum.at(index) |> with_x(spell.x || 0)
+      # "Target creature ... to each of X target creatures": the rest have the last one.
+      targets -> targets |> Enum.at(index, x_times(List.last(targets))) |> with_x(spell.x || 0)
     end
   end
+
+  defp x_times({:x_times, _} = requirement), do: requirement
+  defp x_times(_requirement), do: nil
 
   @doc "A requirement with X (`{:mana_value, :x}`, \"with mana value X\") as `n`."
   def with_x({kind, filters}, n)

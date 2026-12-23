@@ -3451,6 +3451,24 @@ defmodule Doppelgang.Resolution do
   # creature's controller instead" (excess over lethal damage, as in 702.19b).
   # What isn't a target (the ability's source or subject) deals it even if it has left, with
   # the power it last had (608.2h); what's dealt it may be a player ("any target").
+  # "... to each of X target creatures": to all of them at once (120.3).
+  defp effect(s, {:bite, i, {:each_from, j}, nil}, spell) do
+    case fight_target(s, spell, i) do
+      nil ->
+        s
+
+      biter ->
+        power = Characteristics.power(s, biter)
+
+        dealt =
+          for {target, k} <- spell.targets |> Enum.with_index() |> Enum.drop(j),
+              target != nil and legal_target?(s, spell, k, target),
+              do: {biter, target, power}
+
+        Damage.deal_all(s, dealt, :damage)
+    end
+  end
+
   defp effect(s, {:bite, i, j, excess}, spell) do
     biter =
       with id when id != nil <- not_targeted(spell, i),

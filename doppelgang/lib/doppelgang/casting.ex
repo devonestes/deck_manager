@@ -1485,6 +1485,7 @@ defmodule Doppelgang.Casting do
   def decision(%State{pending: {:casting, p, id, [{:cost, kind, _} = choice | _], cost}} = s)
       when kind in [:tap, :discard, :exile, :return, :choose, :remove_counter] do
     ids = s |> choosable(p, choice, source_of(s, id), nil) |> Enum.uniq()
+    left = paying_for(s, spell(s, id))
 
     # The same choice may be made again after this one (tap three artifacts): those taken
     # afterwards can't make mana either.
@@ -1492,7 +1493,7 @@ defmodule Doppelgang.Casting do
 
     ids =
       if kind in [:tap, :exile, :return],
-        do: Enum.filter(ids, &payable_after?(s, p, cost, [&1], ids -- [&1], again)),
+        do: Enum.filter(ids, &payable_after?(left, p, cost, [&1], ids -- [&1], again)),
         else: ids
 
     # A card from the hand only if what's left there pays the choices after this one.
@@ -2072,13 +2073,27 @@ defmodule Doppelgang.Casting do
   # the rest of the cost payable.
   defp sacrificeable(s, p, requirement, id, cost) do
     source = source_of(s, id)
+    left = paying_for(s, spell(s, id))
 
     for o <- s.battlefield,
         o.controller == p,
         Target.matches?(s, o, requirement, p, source),
-        Mana.affordable?(s, p, cost, o.id),
+        Mana.affordable?(left, p, cost, o.id),
         do: o.id
   end
+
+  # The game as the mana for this spell or ability would be paid once another cost is: with an
+  # ability's source tapped, if its own {T} is still to be paid (it can't make the mana as well),
+  # and the mana that may be spent only on some things there for it (106.6).
+  defp paying_for(s, %{ability: %{costs: costs, source: source}} = ability) do
+    s = Mana.spending(s, ability)
+
+    if :tap in costs,
+      do: State.update_permanent(s, source, &%{&1 | tapped: true}),
+      else: s
+  end
+
+  defp paying_for(s, spell), do: Mana.spending(s, spell)
 
   defp source_of(s, id) do
     case spell(s, id) do
