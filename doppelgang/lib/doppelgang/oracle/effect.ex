@@ -62,8 +62,8 @@ defmodule Doppelgang.Oracle.Effect do
                   | "can't be the target of spells or abilities your opponents
                     control this turn"
       restriction:= ("block" | "attack" | "attack or block") "this turn"
-                  | "be blocked this turn" ["except by creatures with" keyword]
-                  | "be blocked except by creatures with" keyword "this turn"
+                  | "be blocked this turn" ["except by creatures with" keyword ["or" keyword]]
+                  | "be blocked except by creatures with" keyword ["or" keyword] "this turn"
       damage     := (amount | "damage equal to" `Doppelgang.Oracle.Quantity`)
                     "damage to" recipient
                   | "damage to" recipient "equal to" `Doppelgang.Oracle.Quantity`
@@ -110,7 +110,7 @@ defmodule Doppelgang.Oracle.Effect do
   * `token`: for `:create`, `%{copy_of: object, except: exceptions}` for copies
     (`Doppelgang.Oracle.Copy`), else the tokens' `%{power:, toughness:, colours:,
     subtypes:, types:, keywords:, quote:}` (`quote` the index of a quoted
-    ability they have, or nil), `amount` how many, `to` `:tapped` or
+    ability they have, a list of them, or nil), `amount` how many, `to` `:tapped` or
     `:attacking` (tapped and attacking, 506.3) or nil
   * `quote`: the index of a quoted ability gained ("gets +2/+0 and gains "When ...""),
     or nil
@@ -531,6 +531,11 @@ defmodule Doppelgang.Oracle.Effect do
     with {:ok, object, rest} <- object(rest), do: {:ok, {:and, {:ref, :you}, object}, rest}
   end
 
+  # "~ and target Frog you control can't be blocked this turn": each of them, too.
+  defp subject([:self, {:word, "and"}, {:word, "target"} | _] = [_, _ | rest]) do
+    with {:ok, object, rest} <- object(rest), do: {:ok, {:and, {:ref, :self}, object}, rest}
+  end
+
   defp subject([{:word, "you"} | rest]), do: {:ok, {:ref, :you}, rest}
 
   defp subject([
@@ -930,6 +935,16 @@ defmodule Doppelgang.Oracle.Effect do
   defp predicate(subject, [{:word, "each"} | rest]) when subject != nil,
     do: predicate(subject, rest)
 
+  # "It gets an additional -1/-1 until end of turn for each ...".
+  defp predicate(subject, [
+         {:word, get},
+         {:word, "an"},
+         {:word, "additional"},
+         {:mod, _, _} = m | rest
+       ])
+       when get in ["get", "gets"],
+       do: predicate(subject, [{:word, get}, m | rest])
+
   defp predicate(subject, [{:word, get}, {:mod, p, t} | rest]) when get in ["get", "gets"] do
     effect = %__MODULE__{verb: :get, subject: subject, pt: {p, t}}
 
@@ -1296,7 +1311,11 @@ defmodule Doppelgang.Oracle.Effect do
   defp per_each(effect, rest), do: {effect, rest}
 
   defp scaled(%__MODULE__{pt: {p, t}} = effect, q),
-    do: %{effect | pt: {{:quantity, {:times, p, q}}, {:quantity, {:times, t, q}}}}
+    do: %{effect | pt: {times(p, q), times(t, q)}}
+
+  # (An amount is never below zero, 107.1b: "-1/-1 for each" is as many taken away.)
+  defp times(n, q) when n < 0, do: {:minus, {:quantity, {:times, -n, q}}}
+  defp times(n, q), do: {:quantity, {:times, n, q}}
 
   defp duration(effect, [
          {:word, "until"},
@@ -1344,8 +1363,12 @@ defmodule Doppelgang.Oracle.Effect do
          {:plural, {:type, :creature}},
          {:word, "with"},
          {:keyword, keyword} | rest
-       ]),
-       do: {:ok, keyword, rest}
+       ]) do
+    case rest do
+      [{:word, "or"}, {:keyword, other} | rest] -> {:ok, [keyword, other], rest}
+      rest -> {:ok, keyword, rest}
+    end
+  end
 
   defp except_by(_), do: :error
 
@@ -1399,6 +1422,11 @@ defmodule Doppelgang.Oracle.Effect do
 
   defp token_count([{:name, _} | _] = rest), do: {:ok, 1, rest}
   defp token_count([{:word, a} | rest]) when a in ["a", "an"], do: {:ok, 1, rest}
+
+  # "X minus one" (107.1b: none if X is less).
+  defp token_count([{:number, :x}, {:word, "minus"}, {:number, n} | rest]) when is_integer(n),
+    do: {:ok, {:quantity, {:plus, -n, :x}}, rest}
+
   defp token_count([{:number, n} | rest]), do: {:ok, n, rest}
 
   defp token_count([{:word, "twice"}, {:number, :x} | rest]),
@@ -1445,11 +1473,38 @@ defmodule Doppelgang.Oracle.Effect do
   end
 
   # 111.4: a named token with no power and toughness, "a colorless land token named
-  # Everywhere that is every basic land type".
+  # Everywhere that is every basic land type", "Tamiyo's Notebook, a legendary colorless Book
+  # artifact token with "..." and "..."".
   defp token(tokens) do
     {colours, rest} = token_colours(tokens)
+    {subtypes, rest} = Enum.split_while(rest, &match?({:subtype, _}, &1))
     {types, rest} = Enum.split_while(rest, &match?({:type, _}, &1))
 
+    if subtypes == [],
+      do: typed_token(colours, types, rest),
+      else: subtyped_token(colours, subtypes, types, rest)
+  end
+
+  defp subtyped_token(colours, subtypes, types, rest) do
+    with [_ | _] <- types,
+         [{:noun, :token} | rest] <- rest,
+         {:ok, [], quotes, rest} when quotes != nil <- token_with(rest) do
+      {:ok,
+       %{
+         power: nil,
+         toughness: nil,
+         colours: colours,
+         subtypes: for({:subtype, s} <- subtypes, do: s),
+         types: for({:type, t} <- types, do: t),
+         keywords: [],
+         quote: quotes
+       }, rest}
+    else
+      _ -> :error
+    end
+  end
+
+  defp typed_token(colours, types, rest) do
     with [_ | _] <- types,
          [{:noun, :token}, {:word, "named"}, {:name, name} | rest] <- rest do
       {subtypes, rest} =
@@ -1498,6 +1553,19 @@ defmodule Doppelgang.Oracle.Effect do
       _ -> {Enum.reverse([c | acc]), rest}
     end
   end
+
+  # "With "Spells you cast cost {2} less to cast" and "{T}: Draw a card."": each.
+  defp token_with([
+         {:word, "with"},
+         :open_ability,
+         {:number, i},
+         :close_ability,
+         {:word, "and"},
+         :open_ability,
+         {:number, j},
+         :close_ability | rest
+       ]),
+       do: {:ok, [], [i, j], rest}
 
   defp token_with([{:word, "with"}, :open_ability, {:number, i}, :close_ability | rest]),
     do: {:ok, [], i, rest}

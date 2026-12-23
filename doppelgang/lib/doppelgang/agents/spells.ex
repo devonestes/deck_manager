@@ -518,6 +518,8 @@ defmodule Doppelgang.Agents.Spells do
       for part <- ability.cost do
         case part do
           {:put_counters, :loyalty, n} -> n
+          # "−X": at least one, to do anything.
+          {:remove_counters, :loyalty, :x} -> -1
           {:remove_counters, :loyalty, n} -> -n
           _ -> 0
         end

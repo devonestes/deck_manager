@@ -63,11 +63,15 @@ defmodule Doppelgang.Condition do
     * `{:opponent_life_at_most, n}`: an opponent has n or less life
     * `{:life_above_starting, n}`: their life total is n or more greater than their
       starting life total (103.4; "greater than" is 1 or more)
+    * `:first_combat_phase`, `:first_end_step`: it's (or was) the first of the turn, there
+      having been no other
     * `:cast_in_your_main_phase`: the spell was cast during its controller's
       main phase (the object is the spell)
     * `{:opponent_lost_life_at_least, n}`: an opponent lost n or more life this turn
-    * `{:source_is, state}`: the source is `:tapped`, `:untapped`, `:saddled`, a `:creature`, a
-      `:token`, `:on_battlefield`, or `:attacked` (it attacked this turn)
+    * `{:source_is, state}`: the source is `:tapped`, `:untapped`, `:saddled`, `:modified`
+      (700.9), `:attacking`, a `:creature`, a `:token`, `:on_battlefield`, or `:attacked` (it attacked this
+      turn), or has a counter of a kind (`{:counter, kind}`)
+    * `{:as_cast, condition}`: the condition held once the spell (the object) had been cast
     * `{:exiled_card_types_at_least, n}`: n or more card types among the cards exiled with the
       object
     * `{:hand_between, n, m}`: they have n to m cards in hand (`m` may be `:infinity`);
@@ -390,6 +394,20 @@ defmodule Doppelgang.Condition do
   def holds?(_game, {:source_is, :untapped}, _player, %Doppelgang.Object{} = o), do: not o.tapped
   def holds?(_game, {:source_is, :saddled}, _player, %Doppelgang.Object{} = o), do: o.saddled
 
+  # 506.4: as it is now ("if it's attacking").
+  def holds?(game, {:source_is, :attacking}, _player, %Doppelgang.Object{} = o),
+    do: o.id in game.attackers
+
+  def holds?(game, {:source_is, :modified}, _player, %Doppelgang.Object{} = o),
+    do: Characteristics.modified?(game, o)
+
+  def holds?(_game, {:source_is, {:counter, kind}}, _player, %Doppelgang.Object{} = o),
+    do: Map.get(o.counters, kind, 0) > 0
+
+  # A copy of the spell wasn't cast (`Object.as_cast`).
+  def holds?(_game, {:as_cast, _} = fact, _player, spell),
+    do: spell != nil and Map.get(spell.as_cast, fact, false)
+
   def holds?(game, {:source_is, :creature}, _player, %Doppelgang.Object{} = o),
     do: Characteristics.creature?(game, o)
 
@@ -414,6 +432,9 @@ defmodule Doppelgang.Condition do
 
   def holds?(game, :first_end_step, _player, _object),
     do: Enum.count(this_turn(game), &(&1 == {:step, :end})) == 1
+
+  def holds?(game, :first_combat_phase, _player, _object),
+    do: Enum.count(this_turn(game), &(&1 == {:step, :beginning_of_combat})) == 1
 
   # 701.58b: a permanent card was put into the player's graveyard from anywhere (descend).
   def holds?(game, :descended_this_turn, player, _object) do

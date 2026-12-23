@@ -126,6 +126,9 @@ defmodule Doppelgang.Oracle.Lexer do
       {_, [c, "P"]} when is_map_key(@mana, c) ->
         {:mana, {:phyrexian, @mana[c]}}
 
+      {_, [a, b, "P"]} when is_map_key(@mana, a) and is_map_key(@mana, b) ->
+        {:mana, {:phyrexian, {:hybrid, @mana[a], @mana[b]}}}
+
       {_, [a, b]} when is_map_key(@mana, a) and is_map_key(@mana, b) ->
         {:mana, {:hybrid, @mana[a], @mana[b]}}
 

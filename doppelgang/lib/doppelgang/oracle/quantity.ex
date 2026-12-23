@@ -27,6 +27,7 @@ defmodule Doppelgang.Oracle.Quantity do
                 | "different mana value among" object
                 | other object-types "spell you've cast before it this turn"
                 | object "you attacked with this turn"
+                | object "you controlled as you cast ~"
                 | object ("in your graveyard" | "in your hand" | "in all graveyards"
                          | "in your opponents' graveyards"
                          | "on the battlefield")
@@ -55,6 +56,7 @@ defmodule Doppelgang.Oracle.Quantity do
     * `{:card_types_among, :graveyard | :all_graveyards}`: how many card types (205.2a)
       there are among the cards in your graveyard, or in every player's; `:discarded_this_way`,
       among the cards you discarded as the spell or ability resolved
+    * `{:as_cast, q}`: what the amount was once the spell had been cast (0 for a copy of it)
     * `{:count, requirement}`: permanents on the battlefield that meet a
       `Doppelgang.Target` requirement
     * `:excess_damage`: the damage in excess of lethal the spell or ability just dealt
@@ -654,6 +656,20 @@ defmodule Doppelgang.Oracle.Quantity do
       _ ->
         :error
     end
+  end
+
+  # "Modified creature you controlled as you cast ~": as many as there were once it was cast
+  # (`Object.as_cast`).
+  defp counted(object, [
+         {:word, "you"},
+         {:word, "controlled"},
+         {:word, "as"},
+         {:word, "you"},
+         {:word, "cast"},
+         :self | rest
+       ]) do
+    object = %{object | qualifiers: object.qualifiers ++ [{:controller, :you}]}
+    with {:ok, count, rest} <- permanents(object, rest), do: {:ok, {:as_cast, count}, rest}
   end
 
   defp counted(object, [{:word, "on"}, {:word, "the"}, {:word, "battlefield"} | rest]),

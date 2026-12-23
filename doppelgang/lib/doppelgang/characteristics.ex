@@ -251,6 +251,22 @@ defmodule Doppelgang.Characteristics do
        else: own
   end
 
+  @doc """
+  The activated abilities of a card in its owner's hand that work there: its own
+  (`Card.hand_abilities`), then those permanents of its owner's give it.
+  """
+  def hand_abilities(game, %Object{card: card, owner: p}) do
+    given =
+      for q <- saying(game, :hand_cards_have),
+          q.controller == p,
+          %{of: filters, abilities: abilities} <- q.card.hand_cards_have,
+          Enum.all?(filters, &Doppelgang.Target.card_holds?(card, &1)),
+          ability <- abilities,
+          do: ability
+
+    card.hand_abilities ++ given
+  end
+
   # "Has all activated abilities of creatures you control that don't have the same name as
   # this creature" (layer 6): theirs as they have them now (one with this ability too, only
   # its own, so this doesn't go round).
@@ -614,6 +630,7 @@ defmodule Doppelgang.Characteristics do
     :zero_loyalty_stays,
     :assigns_toughness,
     :attacks_that_player,
+    :attacks_despite_defender,
     :cant_be_blocked_by,
     :cant_be_blocked_by_power,
     :cant_block_quality,
@@ -766,6 +783,19 @@ defmodule Doppelgang.Characteristics do
         game,
         type,
         &(&1.controller == a.controller and (whose == :all or &1.id != a.id))
+      )
+
+    %{static | power: static.power * n, toughness: static.toughness * n}
+  end
+
+  # "For each other modified creature you control": those of the type that have a filter too.
+  defp per_card(%{per_permanent: {type, whose, filter}} = static, game, a) do
+    n =
+      count_kind(
+        game,
+        type,
+        &(&1.controller == a.controller and (whose == :all or &1.id != a.id) and
+            filter?(game, filter, &1))
       )
 
     %{static | power: static.power * n, toughness: static.toughness * n}
@@ -1181,10 +1211,10 @@ defmodule Doppelgang.Characteristics do
   @sayings ~w(ability_cost_reductions any_colour_for cast_from_top choose_colour choose_type
               equip_at_instant exile_casting extra_land_plays face_down first_equip_free flash_for
               free_casts graveyard_casting graveyard_escape graveyard_exiled graveyard_retrace
-              lands_from_graveyard lands_from_library_top looks_at_top mana_extra
+              hand_cards_have lands_from_graveyard lands_from_library_top looks_at_top mana_extra
               opponents_cant_cast opponents_cast_as_sorcery others_enter_tapped others_enter_with
               player_has prevents replacements spell_cost_reduction spells_cost_more spells_have
-              top_revealed uncast_exiled)a
+              top_revealed triggers_again uncast_exiled)a
   @silent Map.take(%Card{}, @sayings)
 
   @doc """

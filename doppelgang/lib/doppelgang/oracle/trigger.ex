@@ -44,7 +44,8 @@ defmodule Doppelgang.Oracle.Trigger do
                | ("casts" | "cast") ("~" | object) ["that targets ~" | "during an opponent's turn"
                                                    | "from anywhere other than" ("their" | "your") "hand"]
                | ("sacrifices" | "sacrifice") object
-               | "exploits a creature"
+               | "exploits a creature" | ("activates" | "activate") "a ninjutsu ability"
+               | ("is" | "are") "returned to hand"
                | ("puts" | "put") ("a" | "one or more") [counter-kind] ("counter" | "counters")
                  "on" object
 
@@ -60,7 +61,8 @@ defmodule Doppelgang.Oracle.Trigger do
       `:blocked_by` (opts `blocker:`, its blocker's requirement), `:tempted`,
       `:becomes_tapped`, `:becomes_untapped`, `:becomes_unattached` (from a permanent, which
       the ability's subject then is), `:becomes_target`, `:leaves`, `:put_into_graveyard`, `:exiled`,
-      `:dealt_damage`,
+      `:dealt_damage`, `:returned_to_hand` (a permanent, to its owner's), `:activate` (opts
+      `ability: :ninjutsu`),
       `:deals_damage`, `:counters_put`, `:counters_removed`, `:exploits`, `:sacrifice`, `:cast`,
       `:cycle`, `:draw`, `:conjure`, `:discard`, `:becomes_monarch`, `:play_land`,
       `:to_graveyard`, `:leaves_graveyard` or `:to_exile` (a card's, from any zone or `from:`
@@ -126,7 +128,7 @@ defmodule Doppelgang.Oracle.Trigger do
 
   @object_verbs [:dies, :attacks, :blocks, :becomes_blocked, :becomes_tapped, :leaves] ++
                   [:becomes_untapped, :becomes_unattached, :becomes_monstrous, :transforms] ++
-                  [:put_into_graveyard, :trains, :exiled]
+                  [:put_into_graveyard, :trains, :exiled, :returned_to_hand]
 
   @doc "The trigger events `text` (or tokens) names, all of it, or :error."
   @spec read(String.t() | [Lexer.token()]) :: {:ok, [term()]} | :error
@@ -392,6 +394,17 @@ defmodule Doppelgang.Oracle.Trigger do
     end
   end
 
+  # 120.3: "combat damage is dealt to you": once for all that's dealt at once (510.2, 603.2c).
+  defp subject([
+         {:word, "combat"},
+         {:word, "damage"},
+         {:word, "is"},
+         {:word, "dealt"},
+         {:word, "to"},
+         {:word, "you"} | rest
+       ]),
+       do: {:ok, :you, [:dealt_combat_damage | rest]}
+
   # 122.1, 310.11b: "the last defense counter is removed from ~".
   defp subject([
          {:word, "the"},
@@ -460,6 +473,7 @@ defmodule Doppelgang.Oracle.Trigger do
   defp verb([{:counters_put, _} = verb | rest]), do: {:ok, verb, rest}
   defp verb([{:counters_removed, _} = verb | rest]), do: {:ok, verb, rest}
   defp verb([:tempted | rest]), do: {:ok, :tempted, rest}
+  defp verb([:dealt_combat_damage | rest]), do: {:ok, :dealt_combat_damage, rest}
   defp verb([{:attacks, _} = verb | rest]), do: {:ok, verb, rest}
 
   # 701.31b, 716.2a: "becomes monstrous", "becomes level 2".
@@ -537,8 +551,9 @@ defmodule Doppelgang.Oracle.Trigger do
       [{:word, "tapped"} | rest] ->
         {:ok, {:enters, :tapped}, rest}
 
-      [{:word, "from"}, {:word, "your"}, {:word, "graveyard"} | rest] ->
-        {:ok, {:enters, {:from, :graveyard}}, rest}
+      [{:word, "from"}, {:word, "your"}, {:word, zone} | rest]
+      when zone in ["graveyard", "hand"] ->
+        {:ok, {:enters, {:from, if(zone == "hand", do: :hand, else: :graveyard)}}, rest}
 
       rest ->
         {:ok, {:enters, nil}, rest}
@@ -604,6 +619,11 @@ defmodule Doppelgang.Oracle.Trigger do
         {:ok, :attacks, rest}
     end
   end
+
+  # 602.2: "whenever you activate a ninjutsu ability".
+  defp verb([{:word, w}, {:word, "a"}, {:word, "ninjutsu"}, {:noun, :ability} | rest])
+       when w in ["activates", "activate"],
+       do: {:ok, {:acts, [:activate], %{ability: :ninjutsu}}, rest}
 
   # 701.23: "whenever an opponent searches their library".
   defp verb([{:word, w}, {:word, whose}, {:word, "library"} | rest])
@@ -686,6 +706,11 @@ defmodule Doppelgang.Oracle.Trigger do
        ])
        when w in ["is", "are"],
        do: {:ok, :exiled, rest}
+
+  # "Whenever one or more noncreature permanents are returned to hand": from the battlefield.
+  defp verb([{:word, w}, {:word, "returned"}, {:word, "to"}, {:word, "hand"} | rest])
+       when w in ["is", "are"],
+       do: {:ok, :returned_to_hand, rest}
 
   defp verb([{:word, w}, {:word, "dealt"} | rest]) when w in ["is", "are"] do
     case damage(rest) do
@@ -1077,6 +1102,10 @@ defmodule Doppelgang.Oracle.Trigger do
   end
 
   defp events(:you, :tempted), do: {:ok, [{:tempted, :you, %{}}]}
+
+  defp events(:you, :dealt_combat_damage),
+    do: {:ok, [{:dealt_damage, :you, %{damage: :combat, batch: true}}]}
+
   defp events(:you, :cycles_self), do: {:ok, [{:cycle, :self, %{}}]}
   defp events(:you, {:casts, :self, more}) when more == %{}, do: {:ok, [{:cast, :self, %{}}]}
 

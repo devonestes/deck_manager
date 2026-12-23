@@ -290,7 +290,9 @@ defmodule Doppelgang.Combat do
   defp blocks?({:blocks_only, keyword}, attacking), do: keyword in attacking
   defp blocks?(_keyword, _attacking), do: true
 
-  defp evaded?(_game, {:only_blocked_by, keyword}, _blocker, blocking), do: keyword in blocking
+  # (By creatures with any one of several.)
+  defp evaded?(_game, {:only_blocked_by, keyword}, _blocker, blocking),
+    do: Enum.any?(List.wrap(keyword), &(&1 in blocking))
 
   defp evaded?(game, {:landwalk, type}, blocker, _blocking) do
     not Enum.any?(game.battlefield, fn o ->

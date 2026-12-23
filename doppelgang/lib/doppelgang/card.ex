@@ -10,7 +10,8 @@ defmodule Doppelgang.Card do
   so {2}{R} is `[2, :R]`; `{:hybrid, a, b}` is a hybrid symbol (107.4e;
   `{:hybrid, 2, :G}` is {2/G}, paid with {G} or {2})
   and `{:phyrexian, colour}` a Phyrexian one, paid with that colour or 2
-  life (107.4f); `:X` is {X} (107.3), chosen as it's cast and then
+  life (107.4f; `{:phyrexian, {:hybrid, a, b}}` is {G/U/P}, with either colour or 2 life);
+  `:X` is {X} (107.3), chosen as it's cast and then
   paid as generic mana (`x_colour` on an ability: "spend only black mana on
   X"). Amounts in effects may be `{:amount, expression}` (`:x`, the chosen
   X; `{:count, requirement}`, permanents; `{:devotion, colour}`;
@@ -485,6 +486,12 @@ defmodule Doppelgang.Card do
     # effect can't reduce the mana in that cost to less than one mana": `%{of: requirement |
     # :you (abilities they activate), mana: whether mana abilities too, n: 1, least: 1}` each.
     ability_cost_reductions: [],
+    # 113.6: "Each creature card in your hand has ninjutsu {2}{U}{B}": `%{of: `Target.card_holds?/2`
+    # filters, abilities: hand abilities}` (`Characteristics.hand_abilities/2`).
+    hand_cards_have: [],
+    # 603.2d: "If a creature attacking causes a triggered ability of a permanent you control to
+    # trigger, that ability triggers an additional time": `:attacks`, the event that causes it.
+    triggers_again: nil,
     # 609.4b: "You may spend mana as though it were mana of any color to activate abilities of
     # creatures you control": whose abilities, a requirement.
     any_colour_for: nil,
@@ -539,6 +546,9 @@ defmodule Doppelgang.Card do
     replacements: [],
     flash_for: [],
     cast_only: nil,
+    # The `{:as_cast, amount | condition}` in its spell ("each modified creature you controlled
+    # as you cast this spell"), worked out once it's cast (`Object.as_cast`).
+    as_cast: [],
     player_has: [],
     graveyard_to_library: false,
     free_casts: [],
@@ -1028,6 +1038,7 @@ defmodule Doppelgang.Card do
     cost
     |> Enum.flat_map(fn
       {:hybrid, a, b} -> [a, b]
+      {:phyrexian, {:hybrid, a, b}} -> [a, b]
       {:phyrexian, c} -> [c]
       symbol -> [symbol]
     end)
@@ -1045,6 +1056,7 @@ defmodule Doppelgang.Card do
     for symbol <- cost, not is_integer(symbol), symbol != :X do
       case symbol do
         {:hybrid, a, b} -> if is_integer(a), do: b, else: a
+        {:phyrexian, {:hybrid, a, _}} -> a
         {:phyrexian, c} -> c
         colour -> colour
       end

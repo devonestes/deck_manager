@@ -1506,7 +1506,7 @@ defmodule Doppelgang.Agents.Rules do
       {:activate_in_hand, id, i} ->
         card = object(view.hand, id).card
 
-        case Enum.at(card.hand_abilities, i).effects do
+        case Enum.at(Characteristics.hand_abilities(view, object(view.hand, id)), i).effects do
           [{:search_land, _, :hand}] ->
             my_main_phase?(view) and view.lands_played == 0 and lands < 6 and
               not Enum.any?(view.hand, &Card.land?(&1.card))

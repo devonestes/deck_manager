@@ -9,7 +9,7 @@ defmodule Doppelgang.Oracle.Conditions do
 
       condition := clause ("or" clause)*
       clause    := "you control" object ("or" object)*     (a/an/another)
-                 | "you control no" object
+                 | "you control no" object | "you don't control" object   (a/an)
                  | "you control" N ("or more" | "or fewer") object
                  | "you both own and control" (~ | object) ("and" (~ | object))*
                  | "an opponent controls" object
@@ -34,7 +34,9 @@ defmodule Doppelgang.Oracle.Conditions do
                  | ("the" | "that") "creature had power" N "or greater"
                  | "the exiled card is" ("a" | "an") type "card"
                  | "that spell's mana value is" N "or less"
-                 | "~ doesn't have" keyword | "~ is" colour | "~ is" ("a" | "an") subtype | ("~ is" | "it's") ("tapped" | "untapped" | "saddled") | "saddled"
+                 | "~ doesn't have" keyword | "~ is" colour | "~ is" ("a" | "an") subtype | ("~ is" | "it's") ("tapped" | "untapped" | "saddled" | "modified" | "attacking") | "saddled"
+                 | "it doesn't have" ("a" | "an") counter "on it"
+                 | "you controlled" object "as you cast ~"
                  | "its mana value is less than or equal to" quantity
                  | "you have exactly" N "cards in hand"
                  | "this is the" nth "time this ability has resolved this turn" | "it's the" nth "time"
@@ -49,7 +51,13 @@ defmodule Doppelgang.Oracle.Conditions do
   alias Doppelgang.Oracle.{Lexer, Object, Quantity, Trigger}
 
   # Optional additional costs whose payment a permanent remembers (`Object.paid`).
-  @states %{"tapped" => :tapped, "untapped" => :untapped, "saddled" => :saddled}
+  @states %{
+    "tapped" => :tapped,
+    "untapped" => :untapped,
+    "saddled" => :saddled,
+    "attacking" => :attacking,
+    "modified" => :modified
+  }
 
   @paid_costs %{"offspring" => :offspring, "squad" => :squad, "sneak" => :sneak}
 
@@ -74,6 +82,7 @@ defmodule Doppelgang.Oracle.Conditions do
            {"a spell was warped this turn", :warped_this_turn},
            {"you descended this turn", :descended_this_turn},
            {"it's the first end step of the turn", :first_end_step},
+           {"it's the first combat phase of the turn", :first_combat_phase},
            {"it attacked this turn", {:source_is, :attacked}},
            {"you cast ~ during your main phase", :cast_in_your_main_phase},
            {"no creatures are on the battlefield", :no_creatures},
@@ -265,6 +274,21 @@ defmodule Doppelgang.Oracle.Conditions do
   defp clause_of([:self, {:word, "doesn't"}, {:word, "have"}, {:keyword, k} | rest]),
     do: {:ok, {:not, {:source_has, k}}, rest}
 
+  # "It doesn't have an indestructible counter on it" ("it" being the source, `is_state/1`).
+  defp clause_of([{:word, "it"}, {:word, "doesn't"}, {:word, "have"}, {:word, a} | rest])
+       when a in ["a", "an"] do
+    case rest do
+      [{:keyword, k}, {:word, "counter"}, {:word, "on"}, {:word, "it"} | rest] ->
+        {:ok, {:not, {:it_is, {:counter, k}}}, rest}
+
+      [{:counter, kind}, {:word, "on"}, {:word, "it"} | rest] ->
+        {:ok, {:not, {:it_is, {:counter, kind}}}, rest}
+
+      _ ->
+        :error
+    end
+  end
+
   defp clause_of([:self, {:word, "is"}, {:colour, c} | rest]),
     do: {:ok, {:source_colour, c}, rest}
 
@@ -311,6 +335,25 @@ defmodule Doppelgang.Oracle.Conditions do
 
   defp clause_of([{:word, "you"}, {:word, "controlled"}, {:word, "that"}, {:noun, _} | rest]),
     do: {:ok, {:it, :was, {:controller, :you}}, rest}
+
+  # 601.2i: "if you controlled a modified creature as you cast this spell": so once it was
+  # cast, whatever has happened since (`Object.as_cast`).
+  defp clause_of([{:word, "you"}, {:word, "controlled"} | rest]) do
+    with {:ok, %Object{determiner: :a} = object,
+          [{:word, "as"}, {:word, "you"}, {:word, "cast"}, :self | rest]} <- Object.parse(rest),
+         {:ok, requirement} <- Object.requirement(object),
+         do: {:ok, {:as_cast, {:control, requirement}}, rest},
+         else: (_ -> :error)
+  end
+
+  # "You don't control a creature named Keimi".
+  defp clause_of([{:word, "you"}, {:word, "don't"}, {:word, "control"}, {:word, a} | rest])
+       when a in ["a", "an"] do
+    with {:ok, {:control, _} = control, rest} <-
+           clause_of([{:word, "you"}, {:word, "control"}, {:word, a} | rest]),
+         do: {:ok, {:not, control}, rest},
+         else: (_ -> :error)
+  end
 
   defp clause_of([{:word, "you"}, {:word, "control"}, {:word, "no"} | rest]) do
     with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),

@@ -54,6 +54,7 @@ defmodule Doppelgang.Oracle.Words do
     "shadow",
     "shroud",
     "decayed",
+    "compleated",
     "convoke",
     "improvise",
     "storm",
