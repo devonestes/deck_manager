@@ -302,6 +302,19 @@ defmodule Doppelgang.NeoW2SagasTest do
       assert "Serra Angel" in graveyard(s, b)
     end
 
+    test "a creature it trades with is exiled, though both die at once" do
+      {s, a, b, %{back: etching, bears: bears}} =
+        turned("Kumano Faces Kakkazan", "Etching of Kumano", fn s, _, b ->
+          {bears, s} = put(s, b, "Grizzly Bears")
+          {%{bears: bears}, s}
+        end)
+
+      s = pass_until(s, &(&1.step == :declare_attackers))
+      s = s |> attack([etching]) |> block([{bears, etching}]) |> finish_combat()
+      assert exiled(s, b) == ["Grizzly Bears"]
+      assert "Kumano Faces Kakkazan" in graveyard(s, a)
+    end
+
     test "damage dealt by the opponent's own source doesn't count" do
       {s, _, b, %{bears: bears}} =
         turned("Kumano Faces Kakkazan", "Etching of Kumano", fn s, _, b ->

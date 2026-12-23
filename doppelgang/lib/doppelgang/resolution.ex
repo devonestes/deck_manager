@@ -773,12 +773,12 @@ defmodule Doppelgang.Resolution do
   end
 
   # 608.2c-d: an optional action, chosen only when it can be done.
-  def decision(%State{pending: {:resolving, id, {:may, p, action, then, _otherwise}, _}}) do
+  def decision(%State{pending: {:resolving, id, {:may, p, action, then, otherwise}, _}}) do
     %Decision{
       player: p,
       kind: :may,
       options: [:yes, :no],
-      context: %{action: action, effects: action ++ then, source: id}
+      context: %{action: action, effects: action ++ then, otherwise: otherwise, source: id}
     }
   end
 
@@ -2887,7 +2887,7 @@ defmodule Doppelgang.Resolution do
 
   # "All creatures with mana value X or less".
   defp amounts(_s, spell, {kind, :x})
-       when kind in [:mana_value, :max_mana_value, :min_mana_value],
+       when kind in [:mana_value, :max_mana_value, :min_mana_value, :max_toughness],
        do: {kind, spell.x || 0}
 
   # What follows a choice is worked out once the choice is made.

@@ -300,11 +300,24 @@ defmodule Doppelgang.Oracle.Object do
   def requirement(%__MODULE__{qualifiers: qualifiers} = object) do
     cond do
       Enum.any?(qualifiers, &match?({:controller, w} when w in @players_named, &1)) -> :error
+      Enum.any?(qualifiers, &(not said_here?(&1, object))) -> :error
       (found = requirement_of(object)) != :error -> found
       (found = spell_or_permanent(object)) != :error -> found
       true -> any_of(object)
     end
   end
+
+  # A total is of targets chosen together or cards taken from among others; what's compared with
+  # the object that triggered an ability, or a target, is a search's or a sacrifice's.
+  defp said_here?({:total_mana_value, _}, object),
+    do:
+      (object.determiner == :target and object.count == {0, :any}) or
+        :from_among in object.qualifiers
+
+  defp said_here?({:max_mana_value, {:amount, _}}, _object), do: false
+  defp said_here?({:name_unlike, _}, _object), do: false
+  defp said_here?({:shares_card_type, :it}, _object), do: false
+  defp said_here?(_qualifier, _object), do: true
 
   # "Creature or spell", "spell or nonland permanent an opponent controls": one of either, each
   # with the qualifiers said after them.

@@ -5339,10 +5339,14 @@ defmodule Doppelgang.Oracle do
   # goes on after it.
   defp where_x(sentence, amount) do
     case String.split(amount, ", and ", parts: 2) do
-      [amount, more] -> {"#{sentence}, and #{more}", {amount(amount), amount}}
-      [amount] -> {sentence, {amount(amount), amount}}
+      [amount, more] -> {"#{sentence}, and #{more}", {x_amount(amount), amount}}
+      [amount] -> {sentence, {x_amount(amount), amount}}
     end
   end
+
+  # "That card" is one the effect says something of: `effect/3` knows which once it's read.
+  defp x_amount("the mana value of that card"), do: :that_mana_value
+  defp x_amount(text), do: amount(text)
 
   defp x_filters({:max_mana_value, :x}, :source_power), do: {:max_mana_value, :source_power}
   defp x_filters({:max_toughness, :x}, {:count, _} = amount), do: {:max_toughness, amount}
@@ -5407,6 +5411,7 @@ defmodule Doppelgang.Oracle do
 
   defp resolves?({kind, _, amount}) when kind in [:plus, :times, :half], do: resolves?(amount)
   defp resolves?({:hand_cards, _}), do: false
+  defp resolves?(:that_mana_value), do: false
   defp resolves?(:attacked_with), do: false
   defp resolves?(_amount), do: true
 
@@ -6875,8 +6880,11 @@ defmodule Doppelgang.Oracle do
   # What's said of a spell to cast, as filters (`Doppelgang.Target.spell?/3`).
   defp spell_filters(spells, text) do
     with {:ok, object} <- Object.read(spells),
-         {:ok, requirement} <- Object.requirement(object) do
-      if requirement == :spell, do: [], else: elem(requirement, 1)
+         {:ok, requirement} <- Object.requirement(object),
+         filters =
+           if(requirement == :spell, do: [], else: with({:spell, f} <- requirement, do: f)),
+         true <- is_list(filters) and Enum.all?(filters, &Object.spell_filter?/1) do
+      filters
     else
       _ -> throw({:unsupported, text})
     end
@@ -11130,6 +11138,8 @@ defmodule Doppelgang.Oracle do
   defp effect_amount({:minus, n}) do
     if amount = effect_amount(n), do: {:minus, amount}
   end
+
+  defp effect_amount({:quantity, :that_mana_value}), do: nil
 
   defp effect_amount({:quantity, q}) do
     if resolves?(q), do: {:amount, q}

@@ -585,6 +585,30 @@ defmodule Doppelgang.Agents.Rules do
        ),
        do: :no
 
+  # "Each opponent sacrifices a creature unless they discard a card": the card if it has a
+  # creature worth more than the card it would miss least.
+  defp decide(
+         view,
+         %Decision{
+           kind: :may,
+           context: %{action: [{:discard_one, _}], otherwise: [{:sacrifice_n, 1, :creature, _}]}
+         },
+         _config
+       ) do
+    lands = length(my_lands(view)) + Enum.count(view.hand, &Card.land?(&1.card))
+
+    creatures =
+      for o <- view.battlefield,
+          o.controller == view.player and Characteristics.creature?(view, o),
+          do: Fight.value(view, o)
+
+    cards = for o <- view.hand, do: hand_worth(view, o, lands)
+
+    if creatures != [] and Enum.min(creatures) > Enum.min(cards, fn -> 0.0 end),
+      do: :yes,
+      else: :no
+  end
+
   # Going through the process again ("You may repeat this process any number of times"):
   # while it can afford the life it costs and has cards left to go through.
   defp decide(view, %Decision{kind: :may, context: %{effects: [{:repeat_may, effects, _}]}}, _) do

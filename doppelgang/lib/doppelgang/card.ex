@@ -359,6 +359,23 @@ defmodule Doppelgang.Card do
       discarded, from their graveyard, without paying its mana cost (608.2g)
     * `{:change_target_to_source, i}`: target spell's single target becomes
       this ability's source, if that's legal (115.7)
+    * `{:must, action, then, otherwise}`: the action, and `otherwise` if it's impossible ("if
+      you can't", "if they can't")
+    * `{:by, who, effect}`: an effect another player carries out, `:you` in it being them
+    * `{:distribute, kind, n, requirement}`: that many counters shared among the permanents that
+      fit, as it resolves
+    * `{:each_token, effect}`: an effect on `:each` of the tokens it just created
+    * `{:owners_control}`: each player gains control of all permanents they own
+    * `{:next_enter_with, requirement, counters}`: the next time one or more of these enter this
+      turn, each enters with those counters
+    * `{:opponents_cant_cast, requirement, :your_next_turn}`: opponents can't cast such spells
+      until its controller's next turn
+    * `{:put_from_among, kinds, {min, max, {:total_mana_value, n}}, to}`: with that total or less
+    * `{:cast_among, which, n, pay}`: up to `n` spells cast as it resolves (608.2g) from among
+      `which`: `:this_way` exiled, `{:in_exile, filters}` or `{:zones, zones}` of theirs; `pay`
+      may limit them, `{:fits, filters, pay}` and together `{:total_mana_value, n, pay}`
+    * `{:become, %{until: :you_control_source}, i}`: for as long as its controller controls the
+      source (611.2b)
     * `{:exiled_to_hand}`: the cards its source exiled (`{:exile_top, n, who, :linked}`) and
       the card this spell exiled go to their owners' hands if still in exile
     * `{:may_play_from_graveyard}`: this turn they may play lands and cast spells from their

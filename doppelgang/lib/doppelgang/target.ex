@@ -772,7 +772,7 @@ defmodule Doppelgang.Target do
   def with_x(requirement, _n), do: requirement
 
   defp filter_with_x({kind, :x}, n)
-       when kind in [:mana_value, :max_mana_value, :min_mana_value],
+       when kind in [:mana_value, :max_mana_value, :min_mana_value, :max_toughness],
        do: {kind, n}
 
   defp filter_with_x(filter, _n), do: filter
@@ -816,6 +816,10 @@ defmodule Doppelgang.Target do
 
   defp holds?(game, o, {:max_power, n}, _caster, _source),
     do: Characteristics.creature?(game, o) and Characteristics.power(game, o) <= n
+
+  # Before X is chosen, any toughness might do.
+  defp holds?(game, o, {:max_toughness, :x}, _caster, _source),
+    do: Characteristics.creature?(game, o)
 
   # "With toughness X or less, where X is the number of Shrines you control", as it is now.
   defp holds?(game, o, {:max_toughness, {:count, requirement}}, caster, source) do

@@ -121,6 +121,18 @@ defmodule Doppelgang.NeoW2CardsTest do
       assert Enum.sort(exiled(s, b)) == ["Grizzly Bears", "Mind Stone"]
     end
 
+    test "copies a chapter with the mode chosen for it" do
+      {s, a, b} = table()
+      {weaver, s} = put(s, a, "Weaver of Harmony")
+      {one, s} = put(s, b, "Llanowar Elves")
+      {two, s} = put(s, b, "Llanowar Elves")
+      {life, s} = give(s, a, "Life of Toshiro Umezawa")
+      s = s |> rich(a) |> cast(life) |> settle() |> act!({:modes, [1]}) |> act!(perm(one))
+      s = activate(s, weaver, 0, [{:target, {:spell, hd(s.stack).id}}])
+      s = s |> act!(:pass) |> act!(:pass) |> act!(perm(two)) |> settle()
+      refute on_battlefield?(s, one) or on_battlefield?(s, two)
+    end
+
     test "not an ability of another kind of source" do
       {s, a, _} = table()
       {weaver, s} = put(s, a, "Weaver of Harmony")
@@ -558,6 +570,29 @@ defmodule Doppelgang.NeoW2CardsTest do
       {weaver, s} = give(s, a, "Weaver of Harmony")
       s = s |> cast(weaver) |> settle()
       assert size(s, the(s, a, "Weaver of Harmony")) == {2, 2}
+    end
+
+    test "all that enter at once get them" do
+      {s, a, _} = table()
+      {spell, s} = give(s, a, "Storyweave")
+      {saga, s} = put(s, a, "Spirit-Sister's Call")
+      s = State.update_permanent(s, saga, &%{&1 | card: %{&1.card | subtypes: [:saga]}})
+      s = s |> rich(a) |> cast_choosing(spell, [{:modes, [1]}, perm(saga)]) |> settle()
+      {one, s} = in_graveyard(s, a, "Weaver of Harmony")
+      {two, s} = in_graveyard(s, a, "Go-Shintai of Hidden Cruelty")
+      {later, s} = in_graveyard(s, a, "Weaver of Harmony")
+
+      s =
+        for id <- [one, two], reduce: %{s | moment: s.moment + 1} do
+          s -> s |> State.put_onto_battlefield(a, :graveyard, id) |> elem(1)
+        end
+
+      {third, s} =
+        State.put_onto_battlefield(%{s | moment: s.moment + 1}, a, :graveyard, later)
+
+      [one, two] = [mine(s, a, "Weaver of Harmony"), mine(s, a, "Go-Shintai of Hidden Cruelty")]
+      assert Enum.sort(for(o <- one ++ two, do: Map.get(o.counters, :p1p1, 0))) == [0, 2, 2]
+      assert counters(s, third.id, :p1p1) == 0
     end
 
     test "not another creature, nor after this turn" do
