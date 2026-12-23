@@ -1128,6 +1128,35 @@ defmodule Doppelgang.Casting do
 
   defp x_costs?(_costs), do: false
 
+  @doc "107.3: whether X is chosen for what a cost choice names (\"an artifact with mana value X\")."
+  def x_choice?(costs), do: Enum.any?(costs, &names_x?/1)
+
+  defp names_x?({_kind, {_, filters}}) when is_list(filters), do: {:mana_value, :x} in filters
+
+  defp names_x?({:cost, _kind, {_, filters}}) when is_list(filters),
+    do: {:mana_value, :x} in filters
+
+  defp names_x?(_cost), do: false
+
+  defp choice_with_x({:cost, kind, r} = choice, n),
+    do: if(names_x?(choice), do: {:cost, kind, Target.with_x(r, n)}, else: choice)
+
+  @doc """
+  The values X may have, most first, for an ability of `source` with these cost `choices`, one of
+  which names X (`x_choice?/1`): those something could be chosen for that leave it legal targets.
+  """
+  def x_choices(s, p, choices, targets, source) do
+    named = Enum.find(choices, &names_x?/1)
+
+    for id <- choosable(s, p, named, source.id, nil),
+        n = Target.mana_value(s, State.permanent(s, id)),
+        enough_targets?(s, p, x_targets(targets, n), {:source, source.id}, source.card),
+        uniq: true do
+      n
+    end
+    |> Enum.sort(:desc)
+  end
+
   defp with_x_costs(costs, _n) when not is_list(costs), do: costs
 
   defp with_x_costs(costs, n) do
@@ -1508,6 +1537,8 @@ defmodule Doppelgang.Casting do
   def decision(%State{pending: {:casting, p, id, [{:cost, kind, _} = choice | _], cost}} = s)
       when kind in [:tap, :discard, :exile, :return, :choose, :remove_counter] do
     ids = s |> choosable(p, choice, source_of(s, id), nil) |> Enum.uniq()
+    # With the mana that may be spent only on some things there for it (106.6).
+    left = Mana.spending(s, spell(s, id))
 
     # The same choice may be made again after this one (tap three artifacts): those taken
     # afterwards can't make mana either.
@@ -1518,7 +1549,7 @@ defmodule Doppelgang.Casting do
         do:
           Enum.filter(
             ids,
-            &payable_after?(s, p, cost, [&1 | own_cost(s, id)], ids -- [&1], again)
+            &payable_after?(left, p, cost, [&1 | own_cost(s, id)], ids -- [&1], again)
           ),
         else: ids
 
@@ -1922,6 +1953,7 @@ defmodule Doppelgang.Casting do
     s = Mana.spending(s, ability)
     except = if Enum.any?(costs, &(&1 in [:tap, :sacrifice, :return_self])), do: source
     paying = less_life(s, p, costs)
+    named = if x_choice?(choices), do: choices
     choices = Enum.frequencies(choices)
 
     payable? = fn n ->
@@ -1929,13 +1961,22 @@ defmodule Doppelgang.Casting do
 
       Enum.all?(counters, &(Map.get(State.permanent(s, source).counters, &1, 0) >= n)) and
         Mana.affordable?(paying, p, mana, except) and
-        Enum.all?(choices, fn {choice, k} -> enough?(paying, p, choice, k, source, nil, mana) end)
+        Enum.all?(choices, fn {choice, k} ->
+          enough?(paying, p, choice_with_x(choice, n), k, source, nil, mana)
+        end)
     end
 
-    most = Enum.find(20..least//-1, least, payable?)
+    # "Sacrifice an artifact with mana value X": any there is, however large.
+    possible =
+      if named do
+        object = %Object{id: source, card: ability.card}
+        x_choices(s, p, named, ability.ability.targets, object)
+      else
+        Enum.find(20..least//-1, least, payable?)..least//-1
+      end
 
     # Those with as many targets as they ask for ("Untap X target lands").
-    for n <- most..least//-1,
+    for n <- possible,
         payable?.(n),
         enough_targets?(
           s,
@@ -2181,11 +2222,13 @@ defmodule Doppelgang.Casting do
   # the rest of the cost payable.
   defp sacrificeable(s, p, requirement, id, cost) do
     source = source_of(s, id)
+    # With the mana that may be spent only on some things there for it (106.6).
+    left = Mana.spending(s, spell(s, id))
 
     for o <- s.battlefield,
         o.controller == p,
         Target.matches?(s, o, requirement, p, source),
-        Mana.affordable?(s, p, cost, [o.id | own_cost(s, id)]),
+        Mana.affordable?(left, p, cost, [o.id | own_cost(s, id)]),
         do: o.id
   end
 
@@ -2418,6 +2461,16 @@ defmodule Doppelgang.Casting do
     do:
       for(o <- State.creatures(s, p), o.id != self, do: o.id) ++
         for(o <- State.player(s, p).graveyard, Card.creature?(o.card), do: o.id)
+
+  # "Exile four other artifact creatures and/or Vehicles you control".
+  defp choosable(s, p, {:cost, :exile, requirement}, source, _self),
+    do:
+      for(
+        o <- s.battlefield,
+        o.controller == p,
+        Target.matches?(s, o, requirement, p, source),
+        do: o.id
+      )
 
   # "Choose a creature you control or reveal a creature card from your hand" (not itself).
   defp choosable(s, p, {:cost, :choose, :creature_or_creature_card}, _source, self) do
@@ -2691,7 +2744,12 @@ defmodule Doppelgang.Casting do
 
     s
     |> State.update_spell(id, &%{&1 | ability: %{ability | targets: targets}})
-    |> continue(p, id, divided_targets(targets) ++ choices, mana)
+    |> continue(
+      p,
+      id,
+      divided_targets(targets) ++ Enum.map(choices, &choice_with_x(&1, x || 0)),
+      mana
+    )
   end
 
   defp announce(s, p, id, {mana, costs}, []) do
@@ -2976,6 +3034,13 @@ defmodule Doppelgang.Casting do
     s
     |> State.tap(target)
     |> State.event({:crew, p, target})
+    # 702.122c: which creature crewed what ("target creature that crewed it this turn").
+    |> then(
+      &if(vehicle?(s, source_of(s, id)),
+        do: State.event(&1, {:crewed, target, source_of(s, id)}),
+        else: &1
+      )
+    )
     |> continue(p, id, rest, cost)
   end
 
@@ -3067,8 +3132,18 @@ defmodule Doppelgang.Casting do
           {card, s} = State.move(s, p, :graveyard, o, :exile)
           State.event(s, {:exile_from_graveyard, p, card.card.name})
 
+        # An ability knows the cards exiled for it ("return all cards exiled with ~").
         {permanent, _} ->
-          s |> State.leave_battlefield(permanent, :exile) |> elem(1)
+          {exiled, s} = State.leave_battlefield(s, permanent, :exile)
+
+          State.update_spell(s, id, fn
+            %{ability: %{} = ability} = spell when not permanent.token ->
+              cards = Map.get(ability, :exiled_as_cost, []) ++ [{permanent.owner, exiled.id}]
+              %{spell | ability: Map.put(ability, :exiled_as_cost, cards)}
+
+            spell ->
+              spell
+          end)
       end
 
     continue(s, p, id, rest, cost)
@@ -3411,10 +3486,8 @@ defmodule Doppelgang.Casting do
   # Its power, or as though it were greater ("crews Vehicles as though its power were 2
   # greater": not for saddling a Mount, which costs the same).
   defp crewing_power(s, o, source) do
-    vehicle = State.permanent(s, source)
-
     bonus =
-      if vehicle != nil and :vehicle in Characteristics.subtypes(s, vehicle),
+      if vehicle?(s, source),
         do:
           for({:crew_power, n} <- Characteristics.keywords(s, o), reduce: 0, do: (sum -> sum + n)),
         else: 0
@@ -3434,8 +3507,19 @@ defmodule Doppelgang.Casting do
 
   defp counter_kind(_s, _o, kind), do: kind
 
-  defp crew(s, p, source),
-    do: for(o <- State.creatures(s, p), not o.tapped, o.id != source, do: o)
+  # A creature that "can't crew Vehicles" may still saddle a Mount.
+  defp crew(s, p, source) do
+    for o <- State.creatures(s, p),
+        not o.tapped,
+        o.id != source,
+        not Characteristics.has?(s, o, :cant_crew) or not vehicle?(s, source),
+        do: o
+  end
+
+  defp vehicle?(s, id) do
+    o = State.permanent(s, id)
+    o != nil and :vehicle in Characteristics.subtypes(s, o)
+  end
 
   # Coalition Honor Guard: while an opponent of a Flagbearer rule's controller chooses
   # targets for a spell or an activated ability, they must choose at least one Flagbearer

@@ -469,7 +469,11 @@ defmodule Doppelgang.Turn do
   # chooses one, and the rest go to their owners' graveyards (`Doppelgang.Rules`): the first
   # such player and their permanents' ids, or nil.
   defp legend_rule(s) do
-    legends = for o <- s.battlefield, :legendary in o.card.supertypes, do: o
+    legends =
+      for o <- s.battlefield,
+          :legendary in o.card.supertypes,
+          not State.player_has?(s, o.controller, :no_legend_rule),
+          do: o
 
     if length(legends) > 1 do
       legends

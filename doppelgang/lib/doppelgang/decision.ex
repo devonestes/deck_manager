@@ -46,8 +46,7 @@ defmodule Doppelgang.Decision do
     * `:choose_from_hand` (Duress, while it resolves): `{:choose, card_id}`;
       context `%{player: whose_hand, revealed: [objects], to: :discard | :exile}`
     * `:keep` (Cataclysmic Gearhulk, one of each type): `{:keep, permanent_id}`
-    * `:discard` (514.1, hand size): `{:discard, card_id}`, one card at a time (context
-      `%{unless: type}` for "discard two cards unless you discard an artifact card")
+    * `:discard` (514.1, hand size): `{:discard, card_id}`, one card at a time
     * `:search` (a search of the library resolving, or of several of a player's zones, `player`
       and `zones` in the context saying whose and where each card is): `{:search, card_id}` or `:fail_to_find`;
       context `%{found: [objects]}`, one of each matching card in the library (and `kept`, the
@@ -81,6 +80,9 @@ defmodule Doppelgang.Decision do
       most first; `:sacrifice_copies` (601.2b): `{:sacrifice_copies, n}`, most first,
       sacrificing `n` creatures for `n` copies; `:waterbend`: `{:waterbend, k}`, k permanents
       tapped (most first) or `:no_waterbend`. Each offered only if it could pay.
+    * `:change_counter` ("for each kind of counter on target permanent, put another counter of
+      that kind on it or remove one from it", one kind at a time): `{:put_counter, kind}` or
+      `{:remove_counters, kind}`; context `%{permanent: id}`
     * `:choose_x` (107.3a, a spell or ability with X in its cost): `{:x, n}`,
       most first, each one it could pay for (and choose targets for)
     * `:target` for "any number of targets" (601.2c) also offers `:done`

@@ -49,6 +49,7 @@ defmodule Doppelgang.Target do
     * `{:types_or_token, types}`: it has one of these card types or is a token
     * `{:colours, colours}`: it's one of these colours ("blue or black")
     * `:power_above_base`: its power is greater than its base power (208.4)
+    * `{:greatest_power, :all}`: no creature on the battlefield has more power than it
     * `{:any_of, [filters]}`: all of one of these lists of filters hold
       ("creatures and nonbasic lands")
 
@@ -587,6 +588,7 @@ defmodule Doppelgang.Target do
   def card_holds?(_card, {kind, :x}) when kind in [:max_mana_value, :min_mana_value, :mana_value],
     do: true
 
+  def card_holds?(_card, {:max_mana_value, {:below, :x}}), do: true
   def card_holds?(card, {:max_mana_value, n}), do: Card.mana_value(card) <= n
   def card_holds?(card, {:min_mana_value, n}), do: Card.mana_value(card) >= n
   def card_holds?(card, {:mana_value, n}) when is_integer(n), do: Card.mana_value(card) == n
@@ -774,9 +776,13 @@ defmodule Doppelgang.Target do
     case Card.targets(card, spell.kicked) do
       [{kind, r}] when kind in [:x_times, :divided, :any_number_of] -> r
       [{:divided, r, _amount}] -> r
-      targets -> targets |> Enum.at(index) |> with_x(spell.x || 0)
+      # "Target creature ... to each of X target creatures": the rest have the last one.
+      targets -> targets |> Enum.at(index, x_times(List.last(targets))) |> with_x(spell.x || 0)
     end
   end
+
+  defp x_times({:x_times, _} = requirement), do: requirement
+  defp x_times(_requirement), do: nil
 
   @doc "A requirement with X (`{:mana_value, :x}`, \"with mana value X\") as `n`."
   def with_x({kind, filters}, n)
@@ -883,6 +889,15 @@ defmodule Doppelgang.Target do
       Characteristics.creature?(game, o) and
         Characteristics.power_toughness(game, o) == {p, t}
 
+  # "With the greatest power among creatures on the battlefield": none has more.
+  defp holds?(game, o, {:greatest_power, :all}, _caster, _source) do
+    Characteristics.creature?(game, o) and
+      Enum.all?(
+        Characteristics.creatures(game),
+        &(Characteristics.power(game, &1) <= Characteristics.power(game, o))
+      )
+  end
+
   defp holds?(game, o, :power_above_base, _caster, _source) do
     Characteristics.creature?(game, o) and
       Characteristics.power(game, o) > elem(Characteristics.base_power_toughness(game, o), 0)
@@ -963,6 +978,10 @@ defmodule Doppelgang.Target do
       _ -> false
     end)
   end
+
+  # 702.122c: tapped this turn for the crew cost of the source.
+  defp holds?(game, o, :crewed_source, _caster, source),
+    do: {:crewed, o.id, source} in Doppelgang.State.this_turn(game)
 
   defp holds?(game, o, :blocking, _caster, _source),
     do: Enum.any?(game.blocks, fn {b, _} -> b == o.id end)

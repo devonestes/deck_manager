@@ -31,7 +31,7 @@ defmodule Doppelgang.Oracle.Conditions do
                  | ("your" | "a") "library has" how-many "card(s) in it"
                  | "you attacked with" N "or more creatures this turn"
                  | "this spell's" | "~'s" "additional cost was paid"
-                 | "~ is attached to" object
+                 | "~ is attached to" object | "enchanted permanent is" object
                  | ("the" | "that") "creature had power" N "or greater"
                  | "the exiled card is" ("a" | "an") type "card"
                  | "that spell's mana value is" N "or less"
@@ -610,6 +610,14 @@ defmodule Doppelgang.Oracle.Conditions do
 
   # 301.5, 303.4: "~ is attached to a creature you control".
   defp clause_of([:self, {:word, "is"}, {:word, "attached"}, {:word, "to"} | rest]) do
+    with {:ok, %Object{determiner: :a} = object, rest} <- Object.parse(rest),
+         {:ok, requirement} <- Object.requirement(object),
+         do: {:ok, {:attached_to, requirement}, rest}
+  end
+
+  # The same said of an Aura's host: "if enchanted permanent is a creature with the greatest
+  # power among creatures on the battlefield".
+  defp clause_of([{:word, "enchanted"}, {:noun, :permanent}, {:word, "is"} | rest]) do
     with {:ok, %Object{determiner: :a} = object, rest} <- Object.parse(rest),
          {:ok, requirement} <- Object.requirement(object),
          do: {:ok, {:attached_to, requirement}, rest}

@@ -44,8 +44,8 @@ defmodule Doppelgang.Oracle.Copy do
   defp object([:self | rest]), do: {:ok, {:ref, :self}, rest}
   defp object([{:word, "it"} | rest]), do: {:ok, {:ref, :it}, rest}
 
-  defp object([{:word, "that"}, noun | rest])
-       when noun in [{:type, :creature}, {:noun, :permanent}, {:noun, :card}],
+  defp object([{:word, "that"}, {kind, noun} | rest])
+       when kind in [:type, :subtype] or (kind == :noun and noun in [:permanent, :card]),
        do: {:ok, {:ref, :it}, rest}
 
   defp object(tokens), do: Object.parse(tokens)

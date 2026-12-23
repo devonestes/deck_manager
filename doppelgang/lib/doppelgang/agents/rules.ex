@@ -410,23 +410,6 @@ defmodule Doppelgang.Agents.Rules do
     Enum.max_by(options, fn {:top_order, ids} -> Enum.map(ids, &want.(cards[&1])) end)
   end
 
-  # "Discard two cards unless you discard an artifact card": its cheapest artifact, unless
-  # that's worth more than the two it would discard instead.
-  defp decide(
-         view,
-         %Decision{kind: :discard, options: options, context: %{unless: type}} = decision,
-         config
-       ) do
-    value = fn {:discard, id} -> Card.mana_value(object(view.hand, id).card) end
-    fits = for {:discard, id} = o <- options, type in object(view.hand, id).card.types, do: o
-    others = options |> Enum.map(value) |> Enum.sort() |> Enum.take(2) |> Enum.sum()
-    best = Enum.min_by(fits, value, fn -> nil end)
-
-    if best != nil and value.(best) <= others + 1,
-      do: best,
-      else: decide(view, %{decision | context: Map.delete(decision.context, :unless)}, config)
-  end
-
   # "Discard up to two cards, then draw that many": only lands it has more of than it needs.
   defp decide(view, %Decision{kind: :discard, options: options}, config) do
     Learn.choice(view, options, rules_discard(view, options, config), config, :discard, 5)
@@ -776,6 +759,25 @@ defmodule Doppelgang.Agents.Rules do
         {length(card.types -- types), -Card.mana_value(card)}
       end)
     end
+  end
+
+  # Permanents exiled for a cost: the least valuable.
+  defp decide(
+         view,
+         %Decision{kind: :exile_cost, options: [{:exile, id} | _] = options} = d,
+         config
+       ) do
+    if object(view.battlefield, id),
+      do: Enum.min_by(options, fn {:exile, o} -> permanent_value(view, o) end),
+      else: first_option(view, d, config)
+  end
+
+  # Another counter of a kind that helps on its own permanent, or one that hurts on theirs;
+  # otherwise one less.
+  defp decide(view, %Decision{kind: :change_counter, options: options, context: context}, _) do
+    [{:put_counter, kind}, _] = options
+    mine? = object(view.battlefield, context.permanent).controller == view.player
+    if mine? == Spells.good_counter?(kind), do: hd(options), else: List.last(options)
   end
 
   # A modal spell's modes (700.2): those that do what it was cast for (its role), as many
@@ -1223,7 +1225,16 @@ defmodule Doppelgang.Agents.Rules do
     end)
   end
 
-  defp decide(_view, %Decision{options: [first | _]}, _config), do: first
+  defp decide(view, decision, config), do: first_option(view, decision, config)
+
+  defp first_option(_view, %Decision{options: [first | _]}, _config), do: first
+
+  defp permanent_value(view, id) do
+    case object(view.battlefield, id) do
+      nil -> 0.0
+      o -> Fight.value(view, o)
+    end
+  end
 
   defp rules_priority(view, options, config) do
     flashback = for {:flashback, id} <- options, do: id

@@ -54,7 +54,15 @@ defmodule Doppelgang.Agents.NeoW1AgentTest do
       only(s, a, ["Thirst for Knowledge", "Ornithopter", "Serra Angel", "Doom Blade"])
 
     s = s |> rich(a) |> cast(thirst) |> pass_until(&(&1.pending != nil))
-    assert answer(s) == {:discard, thopter}
+    assert answer(s) == :yes
+    s = s |> act!(:yes) |> finish()
+
+    assert [_] =
+             for(
+               o <- State.player(s, a).graveyard,
+               o.id == thopter or o.card.name == "Ornithopter",
+               do: o
+             )
   end
 
   test "Sokenzan Smelter: not for an artifact that's worth more" do

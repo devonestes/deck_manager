@@ -1463,9 +1463,20 @@ defmodule Doppelgang.State do
 
   @doc """
   Attaches the Aura or Equipment `id` to the permanent `host`, or unattaches it (`host`
-  nil). 702.151b: an Equipment with reconfigure isn't a creature while attached.
+  nil). 702.151b: an Equipment with reconfigure isn't a creature while attached; 301.5c: one
+  that's a creature and has lost it can't be attached.
   """
   def set_attached(s, id, host) do
+    o = permanent(s, id)
+
+    if host != nil and o != nil and o.card.reconfigure and Characteristics.creature?(s, o) and
+         Characteristics.abilities_lost?(s, o),
+       do: s,
+       else: do_set_attached(s, id, host)
+  end
+
+  defp do_set_attached(s, id, host) do
+    before = with %{attached_to: attached} <- permanent(s, id), do: attached
     was = match?(%{attached_to: was} when was != nil and was != host, permanent(s, id))
     old = was && permanent(s, id).attached_to
 
@@ -1476,7 +1487,8 @@ defmodule Doppelgang.State do
         %{o | attached_to: host, attached_at: at, card: Card.reconfigured(o.card, host != nil)}
       end)
 
-    if was, do: event(s, {:becomes_unattached, id, old}), else: s
+    s = if was, do: event(s, {:becomes_unattached, id, old}), else: s
+    if host in [nil, before], do: s, else: event(s, {:becomes_attached, id, host})
   end
 
   # "For each Angel you already control": those on the battlefield as it enters.
@@ -1573,6 +1585,13 @@ defmodule Doppelgang.State do
       Characteristics.has?(s, object, :indestructible) ->
         s
 
+      # 614.1a: what an Aura on it says happens instead ("sacrifice ~ and that land gains
+      # indestructible until end of turn").
+      replaced = destroyed_instead(s, object) ->
+        {effects, aura} = replaced
+        ability = %{source: aura.id, targets: [], effects: effects}
+        Doppelgang.Resolution.instead(s, {effects, %{aura | ability: ability}})
+
       # 702.89a: umbra armor, "if enchanted creature would be destroyed, instead remove all
       # damage from it and destroy this Aura".
       umbra != nil ->
@@ -1590,6 +1609,16 @@ defmodule Doppelgang.State do
       true ->
         s |> leave_battlefield(object, :graveyard) |> elem(1)
     end
+  end
+
+  defp destroyed_instead(s, object) do
+    Enum.find_value(Characteristics.saying(s, :replacements), fn aura ->
+      aura.attached_to == object.id and
+        Enum.find_value(aura.card.replacements, fn
+          %{event: :destroy, of: :attached, instead: effects} -> {effects, aura}
+          _ -> nil
+        end)
+    end) || nil
   end
 
   @doc """

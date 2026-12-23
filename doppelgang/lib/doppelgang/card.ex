@@ -86,7 +86,9 @@ defmodule Doppelgang.Card do
   lands from their graveyard and `lands_from_library_top` from the top of
   their library, which `top_revealed` has them play with revealed (401.5) and `looks_at_top` lets
   them look at; `cast_from_top` lists the spells they may cast from the top of their
-  library, each as `{spell filters, costs besides its own}`; `graveyard_retrace`, `{:your_turn |
+  library, each as `{spell filters, costs besides its own}`. `while` has the condition under which
+  the card says what it does in one of these fields ("as long as ~ is attached to a creature, you
+  may play lands ...", `Doppelgang.Characteristics.saying/2`). `graveyard_retrace`, `{:your_turn |
   :always, requirement}`, gives the
   cards in its controller's graveyard that fit it retrace, during their turn or always
   (702.81a: Six).
@@ -214,6 +216,7 @@ defmodule Doppelgang.Card do
   additional +1/+1 counter on it").
 
   `replacements` are replacement effects on events (`Doppelgang.Events`, 614): `%{event: :gain_life, whose: :you, change: {:plus, 1}}`,
+  `%{event: :destroy, of: :attached, instead: effects}` (`Doppelgang.State.destroy/2`),
   "If you would gain life, you gain that much life plus 1 instead";
   `{:times, 2}` for "twice that much".
 
@@ -229,7 +232,10 @@ defmodule Doppelgang.Card do
   `:another`, `:tapped`, `:untapped`, `:attacking`, `{:type, type}`, `{:with, keyword}`
   (printed keywords) and `{:subtypes, subtypes}`; "creatures your opponents control" `{:their_creatures,
   filters}`; "creatures", whoever controls them, `{:all_creatures, filters}`. `cant_have`: keywords the affected objects can't have or gain
-  ("lose trample and can't have or gain trample"); `abilities_of: {:exiled_with_source, type}`:
+  ("lose trample and can't have or gain trample"); `per_namesake: true`: times the other
+  creatures its controller controls with the same name as the one that gets it;
+  `keywords_of: {:exiled_with_source, keywords}`: those keywords that cards exiled with it have;
+  `abilities_of: {:exiled_with_source, type}`:
   the activated abilities of the cards of that type its source exiled. The condition
   (`Doppelgang.Condition`, nil for none) is its
   controller's; see `Doppelgang.Characteristics`.
@@ -260,8 +266,7 @@ defmodule Doppelgang.Card do
       ability's source, 607.2a); `{:exile_until, i}` for exiling it, or the creature target `i`
       (nil for none) instead, until the source leaves the battlefield (610.3)
     * `{:discard, n, who}`: that player discards `n` cards of their choice (701.9),
-      or as many as they choose between `min` and `max` for `n` `{min, max}`; for `{:unless,
-      n, type}`, `n` cards unless one of them is of that type
+      or as many as they choose between `min` and `max` for `n` `{min, max}`
     * `{:discard_hand, who}`: that player discards their hand (701.9a)
     * `{:draw, n, who}` (121), `{:gain_life, n, who}`, `{:lose_life, n, who}` (119);
       `who` may be `:each_player` for a draw (in APNAP order, 101.4)
@@ -410,7 +415,12 @@ defmodule Doppelgang.Card do
       copy (`enters_prepared`)
     * `{:blink, target}`: exile it, then return it to the battlefield under
       its owner's control, as a new object (400.7); with a list of targets, all of them
-      exiled before any returns
+      exiled before any returns; `{:blink, target, %{counters: %{kind => n}}}` with those on it
+    * `{:unattach, target}` (701.3d): an Equipment comes off what it's attached to
+    * `{:change_counters, target}`: for each kind of counter on it, its controller chooses to
+      put another of that kind on it or remove one
+    * `{:return_cards, :exiled_as_cost, how}`: the cards exiled to pay for the ability, but not
+      its source, to the battlefield under their owners' control
     * `{:destroy, target}` (701.8), `{:exile, target}` (701.13),
       `{:return_to_hand, target}`: to its owner's hand
     * `{:return_chosen, requirement}`: its controller chooses a permanent
@@ -511,7 +521,8 @@ defmodule Doppelgang.Card do
     spell_cost_reduction: nil,
     # 602.2b: "Activated abilities of artifacts you control cost {1} less to activate. This
     # effect can't reduce the mana in that cost to less than one mana": `%{of: requirement |
-    # :you (abilities they activate), mana: whether mana abilities too, n: 1, least: 1}` each.
+    # :you (abilities they activate), mana: whether mana abilities too, n: 1, least: 1}` each;
+    # `first_each_turn: true` for only the first ability of an artifact they activate each turn.
     ability_cost_reductions: [],
     # 113.6: "Each creature card in your hand has ninjutsu {2}{U}{B}": `%{of: `Target.card_holds?/2`
     # filters, abilities: hand abilities}` (`Characteristics.hand_abilities/2`).
@@ -552,6 +563,7 @@ defmodule Doppelgang.Card do
     first_equip_free: false,
     # "You may look at the top card of your library any time."
     looks_at_top: false,
+    while: %{},
     top_revealed: false,
     graveyard_retrace: nil,
     # "Each nonland card in your graveyard has escape. The escape cost is equal to the card's
@@ -954,7 +966,7 @@ defmodule Doppelgang.Card do
     cond do
       land?(card) -> :land
       creature?(card) -> :creature
-      card.enchant != nil -> aura_role(card.static)
+      card.enchant != nil -> aura_role(on_host(card))
       card.spell == nil -> :other
       true -> spell_role(unconditional(card.spell.effects))
     end
@@ -979,7 +991,7 @@ defmodule Doppelgang.Card do
       for(t <- card.triggers, do: Map.get(t, :effects, [])) ++
         for(%{kind: :activated} = a <- card.abilities, do: Map.get(a, :effects, []))
 
-    aura = if card.enchant != nil, do: [aura_role(card.static)], else: []
+    aura = if card.enchant != nil, do: [aura_role(on_host(card))], else: []
 
     (spell ++ abilities)
     |> Enum.flat_map(&instructions/1)
@@ -1138,6 +1150,13 @@ defmodule Doppelgang.Card do
   # An Aura that makes what it enchants worse is removal: it shrinks it, sets it to a small
   # base size, strips its abilities or card types, or stops it attacking, blocking, untapping
   # or using abilities. One that helps is a pump.
+  # What it does to what it enchants, or does while a condition holds ("as long as enchanted
+  # permanent is a creature, it gets +2/+1").
+  defp on_host(%{static: nil, statics: statics}),
+    do: Enum.find(statics, &(&1.affects == :attached))
+
+  defp on_host(%{static: static}), do: static
+
   defp aura_role(nil), do: :other
 
   defp aura_role(static) do

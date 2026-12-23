@@ -1,0 +1,152 @@
+Ancestral Katana {1}{W}
+Artifact — Equipment
+Whenever a Samurai or Warrior you control attacks alone, you may pay {1}. When you do, attach this Equipment to it.
+Equipped creature gets +2/+1.
+Equip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)
+
+Automated Artificer {2}
+Artifact Creature — Artificer 1/3
+{T}: Add {C}. Spend this mana only to activate an ability or cast an artifact spell.
+
+Bronze Cudgels {1}
+Artifact — Equipment
+{2}: Until end of turn, equipped creature gets +X/+0, where X is the number of times this ability has resolved this turn.
+Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Dragonspark Reactor {1}{R}
+Artifact
+Whenever this artifact or another artifact you control enters, put a charge counter on this artifact.
+{4}, Sacrifice this artifact: It deals damage equal to the number of charge counters on it to target player and that much damage to up to one target creature.
+
+Dramatist's Puppet {4}
+Artifact Creature — Construct 2/4
+When this creature enters, for each kind of counter on target permanent, put another counter of that kind on it or remove one from it.
+
+Eater of Virtue {1}
+Legendary Artifact — Equipment
+Whenever equipped creature dies, exile it.
+Equipped creature gets +2/+0.
+As long as a card exiled with Eater of Virtue has flying, equipped creature has flying. The same is true for first strike, double strike, deathtouch, haste, hexproof, indestructible, lifelink, menace, protection, reach, trample, and vigilance.
+Equip {1}
+
+Enormous Energy Blade {2}{B}
+Artifact — Equipment
+Equipped creature gets +4/+0.
+Whenever this Equipment becomes attached to a creature, tap that creature.
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Born to Drive {2}{W}
+Enchantment — Aura
+Enchant artifact or creature
+As long as enchanted permanent is a creature, it gets +1/+1 for each creature and/or Vehicle you control.
+Channel — {2}{W}, Discard this card: Create two 1/1 colorless Pilot creature tokens with "This token crews Vehicles as though its power were 2 greater."
+
+Careful Cultivation {2}{G}
+Enchantment — Aura
+Enchant artifact or creature
+As long as enchanted permanent is a creature, it gets +1/+3 and has reach and "{T}: Add {G}{G}."
+Channel — {1}{G}, Discard this card: Create a 1/1 green Human Monk creature token with "{T}: Add {G}."
+
+Grafted Growth {2}{G}
+Enchantment — Aura
+Enchant land
+When this Aura enters, put a +1/+1 counter on target creature or Vehicle you control.
+Enchanted land has "{T}: Add two mana of any one color."
+
+Historian's Wisdom {2}{G}
+Enchantment — Aura
+Enchant artifact or creature
+When this Aura enters, if enchanted permanent is a creature with the greatest power among creatures on the battlefield, draw a card.
+As long as enchanted permanent is a creature, it gets +2/+1.
+
+Intercessor's Arrest {2}{W}
+Enchantment — Aura
+Enchant permanent
+Enchanted permanent can't attack, block, or crew Vehicles. Its activated abilities can't be activated unless they're mana abilities.
+
+Tamiyo's Compleation {3}{U}
+Enchantment — Aura
+Flash
+Enchant artifact, creature, or planeswalker
+When this Aura enters, tap enchanted permanent. If it's an Equipment, unattach it.
+Enchanted permanent loses all abilities and doesn't untap during its controller's untap step.
+
+Mechtitan Core {2}
+Artifact — Vehicle 2/4
+{5}, Exile this Vehicle and four other artifact creatures and/or Vehicles you control: Create Mechtitan, a legendary 10/10 Construct artifact creature token with flying, vigilance, trample, lifelink, and haste that's all colors. When that token leaves the battlefield, return all cards exiled with this Vehicle except this card to the battlefield tapped under their owners' control.
+Crew 2
+
+Mindlink Mech {2}{U}
+Artifact — Vehicle 4/3
+Flying
+Whenever this Vehicle becomes crewed for the first time each turn, until end of turn, this Vehicle becomes a copy of target nonlegendary creature that crewed it this turn, except it's 4/3, it's a Vehicle artifact in addition to its other types, and it has flying.
+Crew 1
+
+Mobilizer Mech {1}{U}
+Artifact — Vehicle 3/4
+Flying
+Whenever this Vehicle becomes crewed, up to one other target Vehicle you control becomes an artifact creature until end of turn.
+Crew 3 (Tap any number of creatures you control with total power 3 or more: This Vehicle becomes an artifact creature until end of turn.)
+
+Mukotai Soulripper {1}{B}
+Artifact — Vehicle 4/3
+Whenever this Vehicle attacks, you may sacrifice another artifact or creature. If you do, put a +1/+1 counter on this Vehicle and it gains menace until end of turn.
+Crew 2 (Tap any number of creatures you control with total power 2 or more: This Vehicle becomes an artifact creature until end of turn.)
+
+Kitsune Ace {1}{W}
+Creature — Fox Pilot 2/2
+Whenever a Vehicle you control attacks, choose one —
+• That Vehicle gains first strike until end of turn.
+• Untap this creature.
+
+Greasefang, Okiba Boss {1}{W}{B}
+Legendary Creature — Rat Pilot 4/3
+At the beginning of combat on your turn, return target Vehicle card from your graveyard to the battlefield. It gains haste. Return it to its owner's hand at the beginning of your next end step.
+
+Mirror Box {3}
+Artifact
+The "legend rule" doesn't apply to permanents you control.
+Each legendary creature you control gets +1/+1.
+Each nontoken creature you control gets +1/+1 for each other creature you control with the same name as that creature.
+
+The Reality Chip {1}{U}
+Legendary Artifact Creature — Equipment Jellyfish 0/4
+You may look at the top card of your library any time.
+As long as The Reality Chip is attached to a creature, you may play lands and cast spells from the top of your library.
+Reconfigure {2}{U} ({2}{U}: Attach to target creature you control; or unattach from a creature. Reconfigure only as a sorcery. While attached, this isn't a creature.)
+
+Replication Specialist {4}{U}
+Creature — Moonfolk Artificer 3/4
+Flying
+Whenever a nontoken artifact you control enters, you may pay {1}{U}. If you do, create a token that's a copy of that artifact.
+
+Scrap Welder {2}{R}
+Creature — Goblin Artificer 3/3
+{T}, Sacrifice an artifact with mana value X: Return target artifact card with mana value less than X from your graveyard to the battlefield. It gains haste until end of turn.
+
+Saiba Trespassers {4}{U}
+Artifact Creature — Moonfolk Rogue 3/5
+Channel — {3}{U}, Discard this card: Tap up to two target creatures you don't control. Those creatures don't untap during their controller's next untap step.
+
+Planar Incision {1}{U}
+Instant
+Exile target artifact or creature, then return it to the battlefield under its owner's control with a +1/+1 counter on it.
+
+Tezzeret, Betrayer of Flesh {2}{U}{U}
+Legendary Planeswalker — Tezzeret 4
+The first activated ability of an artifact you activate each turn costs {2} less to activate.
+[+1]: Draw two cards. Then discard two cards unless you discard an artifact card.
+[−2]: Target artifact becomes an artifact creature. If it isn't a Vehicle, it has base power and toughness 4/4.
+[−6]: You get an emblem with "Whenever an artifact you control becomes tapped, draw a card."
+
+Crackling Emergence {1}{R}
+Enchantment — Aura
+Enchant land you control
+Enchanted land is a 3/3 red Spirit creature with haste. It's still a land.
+If enchanted land would be destroyed, instead sacrifice this Aura and that land gains indestructible until end of turn.
+
+Harmonious Emergence {3}{G}
+Enchantment — Aura
+Enchant land you control
+Enchanted land is a 4/5 green Spirit creature with vigilance and haste. It's still a land.
+If enchanted land would be destroyed, instead sacrifice this Aura and that land gains indestructible until end of turn.

@@ -691,7 +691,8 @@ defmodule Doppelgang.Triggers do
       blocker = Map.get(occurrence.info, :blocker) ->
         Map.put(a, :subject, blocker)
 
-      # "Whenever this Equipment becomes unattached from a permanent, ... that permanent".
+      # "Whenever this Equipment becomes unattached from a permanent, ... that permanent";
+      # attached to a creature, that creature.
       host = Map.get(occurrence.info, :host) ->
         Map.put(a, :subject, host)
 
@@ -824,6 +825,7 @@ defmodule Doppelgang.Triggers do
       (Map.get(opts, :at) != :attached or Map.get(info, :attacked) == l.attached_to) and
       (not Map.get(opts, :alone, false) or length(Map.get(info, :attackers, [])) == 1) and
       blocker?(s, Map.get(opts, :blocker), info, l) and
+      host?(s, Map.get(opts, :host), info, l) and
       by?(Map.get(opts, :by), Map.get(info, :by), l) and
       card?(Map.get(opts, :card), Map.get(info, :card)) and
       from?(Map.get(opts, :entered_from), Map.get(info, :entered_from), l) and
@@ -857,6 +859,16 @@ defmodule Doppelgang.Triggers do
   end
 
   defp blocker?(_s, _requirement, _info, _l), do: false
+
+  # What an Equipment became attached to meets the requirement.
+  defp host?(_s, nil, _info, _l), do: true
+
+  defp host?(s, requirement, %{host: id}, l) do
+    o = permanent_or_known(s, id)
+    o != nil and Target.matches?(s, o, requirement, l.controller, l.id)
+  end
+
+  defp host?(_s, _requirement, _info, _l), do: false
 
   # A card put into "your graveyard" or "a graveyard"; "from anywhere other than the
   # battlefield", a spell cast "from anywhere other than your hand": the zone it came from.
@@ -1111,6 +1123,20 @@ defmodule Doppelgang.Triggers do
       {o, _} ->
         [occurrence([:becomes_unattached], o, %{host: host})]
     end
+  end
+
+  # 701.3a: "~ becomes attached to a creature, ... that creature".
+  defp occurrences(s, {:becomes_attached, id, host}) do
+    case State.permanent(s, id) do
+      nil -> []
+      o -> [occurrence([:becomes_attached], o, %{host: host})]
+    end
+  end
+
+  # 702.122e: a Vehicle becomes crewed as a crew ability of it resolves.
+  defp occurrences(s, {:becomes_crewed, id} = event) do
+    nth = s |> State.this_turn() |> Enum.count(&(&1 == event))
+    for %{} = o <- [permanent_or_known(s, id)], do: occurrence([:becomes_crewed], o, %{nth: nth})
   end
 
   defp occurrences(s, {:becomes_untapped, id}) do

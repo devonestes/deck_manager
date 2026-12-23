@@ -92,7 +92,7 @@ defmodule Doppelgang.Activation do
         payable?(s, p, o, least_x(part, ability), except, ability)
       end) and
       choices_leave_mana?(s, p, o, cost) and
-      if x_targets?(ability) and x_cost?(cost) do
+      if (x_targets?(ability) and x_cost?(cost)) or Casting.x_choice?(cost) do
         # 601.2c: some X it could pay for has the targets it asks for.
         object = on_stack(p, o, %{ability | cost: cost})
         Casting.ability_x_values(s, p, object, mana(cost), Casting.cost_choices_of(cost)) != []
@@ -109,7 +109,9 @@ defmodule Doppelgang.Activation do
 
   # Whether X is chosen for the cost ({X} in it, or "−X").
   defp x_cost?(cost),
-    do: :X in mana(cost) or Enum.any?(cost, &match?({:remove_counters, _, :x}, &1))
+    do:
+      :X in mana(cost) or Enum.any?(cost, &match?({:remove_counters, _, :x}, &1)) or
+        Casting.x_choice?(cost)
 
   # Whether what it targets depends on X ("X target cards", "mana value X or less").
   defp x_targets?(%{targets: targets}),
@@ -205,6 +207,7 @@ defmodule Doppelgang.Activation do
           q.controller == p,
           %{of: of, mana: mana?} = reduction <- q.card.ability_cost_reductions,
           mana? or ability.kind != :mana,
+          not is_map_key(reduction, :first_each_turn) or {:artifact, p} not in s.activated,
           of == :you or (of == :ninjutsu and {:ninjutsu} in Map.get(ability, :effects, [])) or
             (is_tuple(of) and on_battlefield?(s, o) and
                Doppelgang.Target.matches?(s, o, of, p, q.id)),
@@ -406,6 +409,9 @@ defmodule Doppelgang.Activation do
         x_colour: Map.get(ability, :x_colour),
         x_min: Map.get(ability, :x_min, 0),
         convoke: Map.get(ability, :convoke),
+        # 702.122a: a Vehicle's crew ability (a Mount's saddle has the same cost).
+        crew:
+          Enum.any?(ability.cost, &match?({:crew, _}, &1)) and {:saddle} not in ability.effects,
         uncopyable: Map.get(ability, :uncopyable, false)
       }
     }

@@ -479,11 +479,12 @@ defmodule Doppelgang.NeoW1SpellsTest do
       {stone, s} = give(s, a, "Mind Stone")
       s = s |> rich(a) |> cast(thirst) |> pass_until(&(&1.pending != nil))
       n = length(hand(s, a))
-      assert decision(s).kind == :discard
-      artifact = s |> act!({:discard, stone}) |> finish()
+      assert decision(s).kind == :may
+      artifact = s |> act!(:yes) |> finish()
       assert length(hand(artifact, a)) == n - 1
-      plains = Enum.find(State.hand(s, a), &(&1.card.name == "Plains"))
-      s = act!(s, {:discard, plains.id})
+      assert "Mind Stone" in graveyard(artifact, a)
+      # Two cards may include the artifact card.
+      s = s |> act!(:no) |> act!({:discard, stone})
       assert decision(s).kind == :discard
       s = finish(s)
       assert length(hand(s, a)) == n - 2
