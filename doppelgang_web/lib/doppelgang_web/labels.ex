@@ -152,7 +152,16 @@ defmodule DoppelgangWeb.Labels do
         "Search your library"
 
       :dig ->
-        "Choose cards to keep"
+        if Map.get(ctx, :into) == :exile or match?({:exile, _}, Map.get(ctx, :into)),
+          do: "Choose a card to exile face down",
+          else: "Choose cards to keep"
+
+      :choose_each when is_map_key(ctx, :left) ->
+        [{:put_counters, kind, _, _}] = ctx.actions
+        "Where does the next #{counters(kind, 1)} go? (#{ctx.left} left)"
+
+      :graveyard_take when hd(ctx.cards).owner != @me and ctx.to == :hand ->
+        "Choose the card your opponent takes back to their hand"
 
       :ring_bearer ->
         "The Ring tempts you: choose your Ring-bearer"
@@ -362,6 +371,9 @@ defmodule DoppelgangWeb.Labels do
 
       {:additional, i} ->
         {additional(Map.get(o, Map.get(d.context, :spell)), i), nil}
+
+      {:modes, []} ->
+        {"No mode", nil}
 
       {:modes, modes} ->
         {"Modes " <> Enum.map_join(modes, " and ", &to_string(mode_number(&1, d, state))), nil}

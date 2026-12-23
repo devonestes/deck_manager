@@ -269,6 +269,26 @@ defmodule Doppelgang.Oracle.Quantity do
       ]),
       do: {:ok, :exiled_mana_value, rest}
 
+  def parse([
+        {:word, "the"},
+        {:word, "exiled"},
+        {:word, "card's"},
+        {:word, "mana"},
+        {:word, "value"} | rest
+      ]),
+      do: {:ok, :exiled_mana_value, rest}
+
+  # "The mana value of that card": what `Doppelgang.Oracle` knows an effect said of it.
+  def parse([
+        {:word, "the"},
+        {:word, "mana"},
+        {:word, "value"},
+        {:word, "of"},
+        {:word, "that"},
+        {:noun, :card} | rest
+      ]),
+      do: {:ok, :that_mana_value, rest}
+
   # "The mana value of the permanent exiled this way": the permanent the spell exiled.
   def parse([
         {:word, "the"},
@@ -577,6 +597,21 @@ defmodule Doppelgang.Oracle.Quantity do
          do: {:ok, {:opponents_graveyard_cards, types}, rest},
          else: (_ -> :error)
   end
+
+  # With two players, the defending player is the opponent.
+  defp counted(object, [
+         {:word, "in"},
+         {:word, "defending"},
+         {:word, "player's"},
+         {:word, "graveyard"} | rest
+       ]),
+       do:
+         counted(object, [
+           {:word, "in"},
+           {:word, "your"},
+           {:word, "opponents'"},
+           {:word, "graveyards"} | rest
+         ])
 
   defp counted(object, [{:word, "in"}, {:word, "your"}, {:word, zone} | rest])
        when zone in ["graveyard", "hand", "library"] do

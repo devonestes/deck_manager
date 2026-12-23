@@ -59,7 +59,7 @@ defmodule Doppelgang.Decision do
     * `:may` (an optional action as a spell or ability resolves, "you may
       ...", see `Doppelgang.Card`'s `{:may, who, action, if_done, if_not}`):
       `:yes` or `:no`, offered only if the action can be done; context
-      `%{action: action, effects: action ++ if_done, source: stack_id}`.
+      `%{action: action, effects: action ++ if_done, otherwise: if_not, source: stack_id}`.
       Having said yes to sacrificing, the player chooses which (`:sacrifice`,
       context `%{requirement: r}`); to paying mana, pays it (`:pay`)
     * `:pay_times` ("you may pay {1}{U} any number of times", having said
@@ -67,6 +67,10 @@ defmodule Doppelgang.Decision do
     * `:choose_each` ("tap X untapped Myr you control", "sacrifice any number
       of other creatures", as it resolves): `{:choose, permanent_id}` one at a
       time, then `:done`; context `%{chosen: ids, requirement: r}`
+    * `:choose_each` with `left` in its context, counters shared out ("distribute four +1/+1 counters among any number
+      of creatures target player controls", as it resolves): `{:choose, permanent_id}` for each
+      counter in turn, the same one as often as they like; context `%{left: n}`
+      besides, how many are left
     * `:kicker` (a spell with kicker being cast, 702.33): `:kick` or
       `:no_kick`; offered only if it could pay both
     * `:buyback` (702.27): `:buyback` or `:no_buyback`; `:bargain`
@@ -93,7 +97,8 @@ defmodule Doppelgang.Decision do
     * `:tap_cost` (paying a cost of tapping an untapped creature you
       control): `{:tap, permanent_id}`; context as for `:sacrifice`
     * `:dig` (looking at the top cards of a library): `{:take, card_ids}`,
-      the cards put into the hand; context `%{cards: looked_at}`
+      the cards put into the hand, or where `into` says (`{:exile, counters}`: with those
+      counters); context `%{cards: looked_at, into: into, owner: player}`
     * `:untap_lands` ("untap up to five lands", with more than five of
       yours tapped): `{:untap, land_ids}`, one option for each set that
       differs by name; context `%{lands: tapped_ids, n: n}`

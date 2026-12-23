@@ -172,6 +172,7 @@ defmodule Doppelgang.Target do
         Enum.all?(filters, fn
           {:controller, :opponent} -> o.controller != caster
           {:controller, :you} -> o.controller == caster
+          {:source_type, type} -> type in source_types(game, o)
         end),
         do: {:spell, o.id}
   end
@@ -527,6 +528,27 @@ defmodule Doppelgang.Target do
     end
   end
 
+  @doc """
+  601.2c: whether another target could be chosen with those chosen already for "any number of
+  target nonland permanents with total mana value 6 or less".
+  """
+  def together?(game, {_kind, filters}, chosen, target) when is_list(filters) do
+    case List.keyfind(filters, :total_mana_value, 0) do
+      nil ->
+        true
+
+      {_, n} ->
+        total =
+          for {:permanent, id} <- [target | chosen], o = permanent_of(game, id), reduce: 0 do
+            total -> total + mana_value(game, o)
+          end
+
+        total <= n
+    end
+  end
+
+  def together?(_game, _requirement, _chosen, _target), do: true
+
   defp related?(game, :other_controller, {:permanent, a}, {:permanent, b}),
     do: permanent_of(game, a).controller != permanent_of(game, b).controller
 
@@ -547,6 +569,15 @@ defmodule Doppelgang.Target do
   defp related?(_game, _relation, _first, _other), do: false
 
   defp permanent_of(game, id), do: Enum.find(game.battlefield, &(&1.id == id))
+
+  # 113.7a: the card types of an ability's source, as it is or last existed on the battlefield;
+  # of an ability used from another zone, its card's.
+  defp source_types(game, %{ability: %{source: id}} = o) do
+    case permanent_of(game, id) || get_in(game.last_known, [id, :object]) do
+      nil -> o.card.types
+      source -> Characteristics.types(game, source)
+    end
+  end
 
   defp graveyard_of(game, id),
     do: Enum.find(game.order, fn p -> Enum.any?(game.players[p].graveyard, &(&1.id == id)) end)
@@ -600,6 +631,7 @@ defmodule Doppelgang.Target do
   def card_holds?(card, {:named, name}), do: card.name == name
   # "Other than a basic land card": without one of those qualities at least.
   def card_holds?(card, {:not_all, filters}), do: not Enum.all?(filters, &card_holds?(card, &1))
+  def card_holds?(card, {:not_named, names}), do: card.name not in names
   # "Another": the source is on the battlefield, so never the card in a graveyard.
   def card_holds?(_card, :another), do: true
 
@@ -759,7 +791,7 @@ defmodule Doppelgang.Target do
   def with_x(requirement, _n), do: requirement
 
   defp filter_with_x({kind, :x}, n)
-       when kind in [:mana_value, :max_mana_value, :min_mana_value],
+       when kind in [:mana_value, :max_mana_value, :min_mana_value, :max_toughness],
        do: {kind, n}
 
   # "With mana value less than X".
@@ -805,6 +837,26 @@ defmodule Doppelgang.Target do
 
   defp holds?(game, o, {:max_power, n}, _caster, _source),
     do: Characteristics.creature?(game, o) and Characteristics.power(game, o) <= n
+
+  # Before X is chosen, any toughness might do.
+  defp holds?(game, o, {:max_toughness, :x}, _caster, _source),
+    do: Characteristics.creature?(game, o)
+
+  # "With toughness X or less, where X is the number of Shrines you control", as it is now.
+  defp holds?(game, o, {:max_toughness, {:count, requirement}}, caster, source) do
+    n = Enum.count(game.battlefield, &matches?(game, &1, requirement, caster, source))
+    holds?(game, o, {:max_toughness, n}, caster, source)
+  end
+
+  # "With total mana value 6 or less": of all the targets together (`together?/4`).
+  defp holds?(_game, _o, {:total_mana_value, _n}, _caster, _source), do: true
+
+  # "Dealt damage this turn by a source you controlled", as it dealt the damage.
+  defp holds?(game, o, {:damaged_this_turn_by, :you}, caster, _source) do
+    game
+    |> State.this_turn()
+    |> Enum.any?(&match?({:damage_to_permanent, ^caster, _, id, _, _} when id == o.id, &1))
+  end
 
   defp holds?(game, o, {:max_toughness, n}, _caster, _source),
     do: Characteristics.creature?(game, o) and Characteristics.toughness(game, o) <= n

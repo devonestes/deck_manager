@@ -302,11 +302,24 @@ defmodule Doppelgang.Oracle.Object do
   def requirement(%__MODULE__{qualifiers: qualifiers} = object) do
     cond do
       Enum.any?(qualifiers, &match?({:controller, w} when w in @players_named, &1)) -> :error
+      Enum.any?(qualifiers, &(not said_here?(&1, object))) -> :error
       (found = requirement_of(object)) != :error -> found
       (found = spell_or_permanent(object)) != :error -> found
       true -> any_of(object)
     end
   end
+
+  # A total is of targets chosen together or cards taken from among others; what's compared with
+  # the object that triggered an ability, or a target, is a search's or a sacrifice's.
+  defp said_here?({:total_mana_value, _}, object),
+    do:
+      (object.determiner == :target and object.count == {0, :any}) or
+        :from_among in object.qualifiers
+
+  defp said_here?({:max_mana_value, {:amount, _}}, _object), do: false
+  defp said_here?({:name_unlike, _}, _object), do: false
+  defp said_here?({:shares_card_type, :it}, _object), do: false
+  defp said_here?(_qualifier, _object), do: true
 
   # "Creature or spell", "spell or nonland permanent an opponent controls": one of either, each
   # with the qualifiers said after them.
@@ -981,6 +994,126 @@ defmodule Doppelgang.Oracle.Object do
        ]),
        do: {{:max_mana_value, {:below, :x}}, rest}
 
+  # "With toughness 2 or less", "X or less" (worked out as the target is chosen).
+  defp qualifier([
+         {:word, "with"},
+         {:word, "toughness"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "less"} | rest
+       ]),
+       do: {{:max_toughness, n}, rest}
+
+  # "With total mana value 6 or less": of all those chosen, together.
+  defp qualifier([
+         {:word, "with"},
+         {:word, "total"},
+         {:word, "mana"},
+         {:word, "value"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "less"} | rest
+       ])
+       when is_integer(n),
+       do: {{:total_mana_value, n}, rest}
+
+  # 113.7a: "target activated or triggered ability you control from an enchantment source".
+  defp qualifier([
+         {:word, "from"},
+         {:word, a},
+         {:type, type},
+         {:noun, :source} | rest
+       ])
+       when a in ["a", "an"],
+       do: {{:source_type, type}, rest}
+
+  # "A creature dealt damage this turn by a source you controlled" (as it dealt the damage).
+  defp qualifier([
+         {:word, "dealt"},
+         {:word, "damage"},
+         {:word, "this"},
+         {:word, "turn"},
+         {:word, "by"},
+         {:word, "a"},
+         {:noun, :source},
+         {:word, "you"},
+         {:word, "controlled"} | rest
+       ]),
+       do: {{:damaged_this_turn_by, :you}, rest}
+
+  # "Each permanent you control that's a creature or Vehicle".
+  defp qualifier([{:word, "that's"}, {:word, a} | rest]) when a in ["a", "an"] do
+    case nouns(rest, :a) do
+      {[_ | _] = groups, false, rest} ->
+        filters =
+          Enum.map(groups, fn
+            [{:type, t}] when t in @type_atoms -> {:types, [t]}
+            [{:subtype, s}] -> {:subtype, s}
+            _ -> nil
+          end)
+
+        cond do
+          nil in filters -> nil
+          match?([_], filters) -> {hd(filters), rest}
+          true -> {{:or, filters}, rest}
+        end
+
+      _ ->
+        nil
+    end
+  end
+
+  # 205.2a: "a permanent that shares a card type with the chosen card", the target chosen
+  # before (`Doppelgang.Oracle` says which).
+  defp qualifier([
+         {:word, "that"},
+         {:word, "shares"},
+         {:word, "a"},
+         {:noun, :card},
+         {:word, "type"},
+         {:word, "with"},
+         {:word, "the"},
+         {:word, "chosen"},
+         {:noun, :card} | rest
+       ]),
+       do: {{:shares_card_type, :it}, rest}
+
+  # "An Aura card with mana value less than or equal to that Aura": the object that triggered the
+  # ability.
+  defp qualifier([
+         {:word, "with"},
+         {:word, "mana"},
+         {:word, "value"},
+         {:word, "less"},
+         {:word, "than"},
+         {:word, "or"},
+         {:word, "equal"},
+         {:word, "to"},
+         {:word, "that"},
+         {kind, _} | rest
+       ])
+       when kind in [:subtype, :type, :noun],
+       do: {{:max_mana_value, {:amount, {:mana_value, :subject}}}, rest}
+
+  # 201.2: "(and) with a different name than each Aura you control".
+  defp qualifier(
+         [{:word, "and"}, {:word, "with"}, {:word, "a"}, {:word, "different"} | _] = tokens
+       ),
+       do: qualifier(tl(tokens))
+
+  defp qualifier([
+         {:word, "with"},
+         {:word, "a"},
+         {:word, "different"},
+         {:word, "name"},
+         {:word, "than"} | rest
+       ]) do
+    with {:ok, %__MODULE__{determiner: :each} = object, rest} <- parse(rest),
+         {:ok, requirement} <- requirement(object),
+         do: {{:name_unlike, requirement}, rest},
+         else: (_ -> nil)
+  end
+
   # "With mana value less than or equal to ~'s power" (the source's, as it's chosen).
   defp qualifier([
          {:word, "with"},
@@ -1224,6 +1357,10 @@ defmodule Doppelgang.Oracle.Object do
     end
   end
 
+  defp among_limit?({:max_mana_value, n}), do: is_integer(n)
+  defp among_limit?({kind, _}), do: kind in [:not_type, :not_subtype]
+  defp among_limit?(_limit), do: false
+
   # "Each artifact creature and/or Vehicle you control": what fits any one of the kinds
   # (not targeted: a target has one requirement).
   defp any_of(%__MODULE__{determiner: determiner, nouns: [_, _ | _] = nouns} = object)
@@ -1241,6 +1378,33 @@ defmodule Doppelgang.Oracle.Object do
       {:ok, requirements} -> {:ok, {:any_of, requirements}}
       :error -> :error
     end
+  end
+
+  # "Target Saga or enchantment creature you control": a target has the one requirement, what's
+  # said of a permanent of either kind.
+  defp any_of(%__MODULE__{determiner: d, nouns: [_, _ | _] = nouns} = object)
+       when d in [:target, :a] do
+    groups =
+      for group <- nouns do
+        for token <- group do
+          case token do
+            {:type, type} when type in @type_atoms -> {:types, [type]}
+            {:subtype, subtype} -> {:subtypes, [subtype]}
+            _ -> nil
+          end
+        end
+      end
+
+    # (A card, spell or player is none.)
+    if Enum.any?(groups, &(nil in &1 or &1 == [])) or
+         Enum.any?(object.qualifiers, &(not match?({:controller, _}, &1))),
+       do: :error,
+       else:
+         with(
+           {:ok, {:permanent, filters}} <-
+             requirement_of(%{object | nouns: [[{:noun, :permanent}]]}),
+           do: {:ok, {:permanent, [{:any_of, groups} | filters]}}
+         )
   end
 
   defp any_of(_object), do: :error
@@ -1370,11 +1534,16 @@ defmodule Doppelgang.Oracle.Object do
 
       # "A creature card with mana value 4 or less from among them".
       [card_type, {:noun, :card}] when among? ->
-        limits = List.delete(filters, :from_among)
+        # "With total mana value 4 or less": of all of those taken, together.
+        {total, limits} =
+          filters
+          |> List.delete(:from_among)
+          |> Enum.split_with(&match?({:total_mana_value, _}, &1))
 
-        with true <- Enum.all?(limits, &match?({:max_mana_value, n} when is_integer(n), &1)),
+        with true <- Enum.all?(limits, &among_limit?/1),
              {:ok, types} <- types(init ++ [[card_type]], true) do
-          {:ok, {:from_among, for(t <- types, do: {t, limits})}}
+          kinds = if limits == [], do: types, else: for(t <- types, do: {t, limits})
+          {:ok, if(total == [], do: {:from_among, kinds}, else: {:from_among, kinds, hd(total)})}
         else
           _ -> :error
         end
@@ -1401,32 +1570,23 @@ defmodule Doppelgang.Oracle.Object do
             true ->
               limits = List.delete(filters, :from_a_graveyard)
 
-              if Enum.all?(
-                   limits,
-                   &(&1 == :put_there_this_turn or
-                       match?({:put_there_this_turn, _}, &1) or
-                       match?({kind, _} when kind in [:not_subtype, :not_type, :owner], &1))
-                 ),
-                 do: {:ok, {:card_in_a_graveyard, types, limits}},
-                 else: :error
+              if Enum.all?(limits, &graveyard_limit?/1),
+                do: {:ok, {:card_in_a_graveyard, types, limits}},
+                else: :error
           end
         end
 
       [{:noun, :card}] when init == [] and filters == [:from_a_graveyard] ->
         {:ok, {:card_in_a_graveyard, :any}}
 
-      # "All cards with the same name as that spell from their graveyard".
+      # "All cards with the same name as that spell from their graveyard", "a noncreature card
+      # from a graveyard".
       [{:noun, :card}] when init == [] and graveyard? and not yours? ->
-        case List.delete(filters, :from_a_graveyard) do
-          [{:named, _}] = limits ->
-            {:ok, {:card_in_a_graveyard, :any, limits}}
+        limits = List.delete(filters, :from_a_graveyard)
 
-          [{:not_all, _} | more] = limits when more in [[], [{:owner, :opponent}]] ->
-            {:ok, {:card_in_a_graveyard, :any, limits}}
-
-          _ ->
-            :error
-        end
+        if match?([{:named, _}], limits) or Enum.all?(limits, &graveyard_limit?/1),
+          do: {:ok, {:card_in_a_graveyard, :any, limits}},
+          else: :error
 
       [{:noun, :card}] when init == [] and filters == [:from_your_graveyard] ->
         {:ok, {:card_in_your_graveyard, :any}}
@@ -1467,6 +1627,13 @@ defmodule Doppelgang.Oracle.Object do
         :error
     end
   end
+
+  defp graveyard_limit?(:put_there_this_turn), do: true
+
+  defp graveyard_limit?({kind, _}),
+    do: kind in [:put_there_this_turn, :not_subtype, :not_type, :not_all, :owner]
+
+  defp graveyard_limit?(_limit), do: false
 
   # One-word groups naming card types ("artifact or enchantment"), or for a card
   # (`card?`) a permanent card (110.4) or a subtype ("creature or Spacecraft card":

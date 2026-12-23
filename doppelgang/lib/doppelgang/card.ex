@@ -369,6 +369,23 @@ defmodule Doppelgang.Card do
       discarded, from their graveyard, without paying its mana cost (608.2g)
     * `{:change_target_to_source, i}`: target spell's single target becomes
       this ability's source, if that's legal (115.7)
+    * `{:must, action, then, otherwise}`: the action, and `otherwise` if it's impossible ("if
+      you can't", "if they can't")
+    * `{:by, who, effect}`: an effect another player carries out, `:you` in it being them
+    * `{:distribute, kind, n, requirement}`: that many counters shared among the permanents that
+      fit, as it resolves
+    * `{:each_token, effect}`: an effect on `:each` of the tokens it just created
+    * `{:owners_control}`: each player gains control of all permanents they own
+    * `{:next_enter_with, requirement, counters}`: the next time one or more of these enter this
+      turn, each enters with those counters
+    * `{:opponents_cant_cast, requirement, :your_next_turn}`: opponents can't cast such spells
+      until its controller's next turn
+    * `{:put_from_among, kinds, {min, max, {:total_mana_value, n}}, to}`: with that total or less
+    * `{:cast_among, which, n, pay}`: up to `n` spells cast as it resolves (608.2g) from among
+      `which`: `:this_way` exiled, `{:in_exile, filters}` or `{:zones, zones}` of theirs; `pay`
+      may limit them, `{:fits, filters, pay}` and together `{:total_mana_value, n, pay}`
+    * `{:become, %{until: :you_control_source}, i}`: for as long as its controller controls the
+      source (611.2b)
     * `{:exiled_to_hand}`: the cards its source exiled (`{:exile_top, n, who, :linked}`) and
       the card this spell exiled go to their owners' hands if still in exile
     * `{:may_play_from_graveyard}`: this turn they may play lands and cast spells from their
@@ -622,6 +639,9 @@ defmodule Doppelgang.Card do
     mutating: false,
     # 614.1a: "If a nontoken creature would enter and it wasn't cast, exile it instead."
     uncast_exiled: false,
+    # 614.1a: "If a creature dealt damage this turn by a source you controlled would die, exile
+    # it instead": what's exiled, a requirement each (`Doppelgang.State.leave_battlefield/4`).
+    dying_exiled: [],
     # 614.1a: "If a card would be put into an opponent's graveyard from anywhere, instead exile
     # it with a void counter on it": `%{whose: :opponent | :any, counters: counters}`.
     graveyard_exiled: nil,
@@ -976,6 +996,8 @@ defmodule Doppelgang.Card do
 
   defp removal?({:pump, _, t, _}) when is_integer(t) and t < 0, do: true
   defp removal?({:put_counters, :m1m1, _, _}), do: true
+  # "Target opponent exiles a creature they control."
+  defp removal?({:by, _, {:each_chosen, _, _, [{:exile, :each}]}}), do: true
   defp removal?(_), do: false
 
   # Every instruction in a list, and those inside them.
@@ -1003,7 +1025,7 @@ defmodule Doppelgang.Card do
       Enum.any?(effects, &match?({:pay_any_energy, {:damage, _, _}}, &1)) -> :burn
       Enum.any?(effects, &removal?/1) -> :removal
       Enum.any?(kinds, &(&1 in [:choose_from_hand, :discard])) -> :discard
-      Enum.any?(kinds, &(&1 in [:pump, :grant, :put_counters])) -> :pump
+      Enum.any?(kinds, &(&1 in [:pump, :grant, :put_counters, :distribute])) -> :pump
       :tap in kinds -> :tap
       :draw in kinds -> :draw
       :create_tokens in kinds or :create_tapped_tokens in kinds -> :tokens

@@ -252,8 +252,47 @@ defmodule Doppelgang.State do
         if(seers == :owner, do: [owner], else: seers)
       )
 
-  def event(%__MODULE__{} = s, event),
-    do: end_exiles(%{s | events: [event | s.events], event_count: s.event_count + 1}, event)
+  def event(%__MODULE__{} = s, event) do
+    %{s | events: [event | s.events], event_count: s.event_count + 1}
+    |> end_exiles(event)
+    |> end_effects(event)
+  end
+
+  # 614.1c: "The next time one or more enchantment creatures you control enter this turn": this
+  # was the time, for everything that enters at this moment (`entering_counters/3`).
+  defp end_effects(%{effects: [_ | _]} = s, {kind, _, _, id})
+       when kind in [:enters, :put_onto_battlefield, :create_token] do
+    entered = fn requirement, p ->
+      case permanent(s, id) do
+        nil -> false
+        o -> Doppelgang.Target.matches?(s, o, requirement, p)
+      end
+    end
+
+    if Enum.any?(s.effects, &is_map_key(&1, :next_enter_with)),
+      do: %{
+        s
+        | effects:
+            for e <- s.effects do
+              case e do
+                %{next_enter_with: {requirement, _}, entered: nil, player: p} ->
+                  if entered.(requirement, p), do: %{e | entered: s.moment}, else: e
+
+                _ ->
+                  e
+              end
+            end
+      },
+      else: s
+  end
+
+  # 611.2b: "for as long as you control ~" ends as another player gains control of it.
+  defp end_effects(%{effects: [_ | _]} = s, {:gain_control, p, id}) do
+    over? = &match?(%{until: {:leaves, ^id}, controlled_by: q} when q != p, &1)
+    if Enum.any?(s.effects, over?), do: %{s | effects: Enum.reject(s.effects, over?)}, else: s
+  end
+
+  defp end_effects(s, _event), do: s
 
   @unseen "a face-down card"
 
@@ -1133,6 +1172,11 @@ defmodule Doppelgang.State do
          do: :exile,
          else: to
 
+    # 614.1a: "If a creature dealt damage this turn by a source you controlled would die, exile it
+    # instead" (one leaving at the same moment still says so).
+    to =
+      if to == :graveyard and creature? and dying_exiled?(s, object), do: :exile, else: to
+
     # 122.1h: a permanent with a finality counter on it is exiled instead.
     to =
       if to == :graveyard and Map.get(object.counters, :finality, 0) > 0, do: :exile, else: to
@@ -1140,6 +1184,7 @@ defmodule Doppelgang.State do
     own_zone =
       cond do
         object.unearthed -> :exile
+        Characteristics.has?(s, object, :exiled_if_it_leaves) -> :exile
         abilities_lost? -> to
         true -> redirected_zone(object.card, to)
       end
@@ -1199,6 +1244,17 @@ defmodule Doppelgang.State do
         else: s
 
     {moved, end_while_on_battlefield(s, object.id)}
+  end
+
+  defp dying_exiled?(s, object) do
+    for(o <- just_left(s), o.card.dying_exiled != [], do: o)
+    |> Enum.concat(Characteristics.saying(s, :dying_exiled))
+    |> Enum.any?(fn o ->
+      Enum.any?(
+        o.card.dying_exiled,
+        &Doppelgang.Target.matches?(s, object, &1, o.controller, o.id)
+      )
+    end)
   end
 
   # 603.10a: the triggered abilities of the permanents that have some only while a condition
@@ -1300,9 +1356,17 @@ defmodule Doppelgang.State do
           Doppelgang.Target.matches?(s, object, requirement, o.controller, o.id),
           do: x_counters(counters, object, s, o.controller)
 
+    # "The next time one or more enchantment creatures you control enter this turn, each enters
+    # with two additional +1/+1 counters on it."
+    next =
+      for %{next_enter_with: {requirement, counters}, entered: at, player: p} <- s.effects,
+          at in [nil, s.moment],
+          Doppelgang.Target.matches?(s, object, requirement, p),
+          do: counters
+
     counters =
       Enum.reduce(
-        [also | conditional ++ others],
+        [also | conditional ++ others ++ next],
         x_counters(card.enters_with, object, s, object.controller),
         fn counters, acc -> Map.merge(acc, counters, fn _, a, b -> a + b end) end
       )

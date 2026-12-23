@@ -419,7 +419,9 @@ defmodule Doppelgang.Oracle.Trigger do
        ]),
        do: {:ok, :self, [{:counters_removed, kind} | rest]}
 
-  defp subject([:self, {:word, "or"}, {:word, "another"} | _] = tokens) do
+  # "This creature or a Dragon you control": another one, as it triggers once for each event.
+  defp subject([:self, {:word, "or"}, {:word, another} | _] = tokens)
+       when another in ["another", "a", "an"] do
     case Object.parse(tl(tl(tokens))) do
       {:ok, object, rest} -> {:ok, {:self_or, object}, rest}
       :error -> :error
