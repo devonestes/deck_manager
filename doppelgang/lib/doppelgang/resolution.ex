@@ -697,7 +697,11 @@ defmodule Doppelgang.Resolution do
       options:
         for(o <- discardable(s, p, kind), do: {:discard, o.id}) ++
           if(min == 0, do: [:done], else: []),
-      context: %{left: max}
+      context:
+        case kind do
+          {:unless, type} -> %{left: max, unless: type}
+          _ -> %{left: max}
+        end
     }
   end
 

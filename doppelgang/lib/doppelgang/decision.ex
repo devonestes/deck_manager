@@ -46,7 +46,8 @@ defmodule Doppelgang.Decision do
     * `:choose_from_hand` (Duress, while it resolves): `{:choose, card_id}`;
       context `%{player: whose_hand, revealed: [objects], to: :discard | :exile}`
     * `:keep` (Cataclysmic Gearhulk, one of each type): `{:keep, permanent_id}`
-    * `:discard` (514.1, hand size): `{:discard, card_id}`, one card at a time
+    * `:discard` (514.1, hand size): `{:discard, card_id}`, one card at a time (context
+      `%{unless: type}` for "discard two cards unless you discard an artifact card")
     * `:search` (a search of the library resolving): `{:search, card_id}` or `:fail_to_find`;
       context `%{found: [objects]}`, one of each matching card in the library (and `kept`, the
       ids chosen before, for a search for several that must be found)

@@ -410,6 +410,23 @@ defmodule Doppelgang.Agents.Rules do
     Enum.max_by(options, fn {:top_order, ids} -> Enum.map(ids, &want.(cards[&1])) end)
   end
 
+  # "Discard two cards unless you discard an artifact card": its cheapest artifact, unless
+  # that's worth more than the two it would discard instead.
+  defp decide(
+         view,
+         %Decision{kind: :discard, options: options, context: %{unless: type}} = decision,
+         config
+       ) do
+    value = fn {:discard, id} -> Card.mana_value(object(view.hand, id).card) end
+    fits = for {:discard, id} = o <- options, type in object(view.hand, id).card.types, do: o
+    others = options |> Enum.map(value) |> Enum.sort() |> Enum.take(2) |> Enum.sum()
+    best = Enum.min_by(fits, value, fn -> nil end)
+
+    if best != nil and value.(best) <= others + 1,
+      do: best,
+      else: decide(view, %{decision | context: Map.delete(decision.context, :unless)}, config)
+  end
+
   # "Discard up to two cards, then draw that many": only lands it has more of than it needs.
   defp decide(view, %Decision{kind: :discard, options: options}, config) do
     Learn.choice(view, options, rules_discard(view, options, config), config, :discard, 5)
@@ -577,6 +594,35 @@ defmodule Doppelgang.Agents.Rules do
          config
        ),
        do: if(Tactics.sacrifice?(view, context, config), do: :yes, else: :no)
+
+  # "Pay {1} and sacrifice an artifact. If you do, create a 3/1 Construct": for a token that's
+  # worth more than the least it could sacrifice, with the mana to spare; for anything else as
+  # for a sacrifice alone.
+  defp decide(
+         view,
+         %Decision{
+           kind: :may,
+           context: %{action: [{:sacrifice_one, {:leaving, cost, r}}, _], effects: effects} = c
+         },
+         config
+       ) do
+    made =
+      Enum.sum(
+        for {:create_tokens, n, name} when is_integer(n) <- effects,
+            token = Card.token(name),
+            Card.creature?(token),
+            do: n * (token.power + token.toughness) / 2
+      )
+
+    cheapest =
+      for o <- view.battlefield,
+          o.controller == view.player,
+          Target.matches?(view, o, r, view.player),
+          do: if(Card.creature?(o.card), do: Fight.value(view, o), else: spare_value(o))
+
+    trade? = cheapest != [] and made > Enum.min(cheapest) and spare_mana?(view, cost)
+    if trade? or Tactics.sacrifice?(view, c, config), do: :yes, else: :no
+  end
 
   defp decide(
          _view,
@@ -817,6 +863,50 @@ defmodule Doppelgang.Agents.Rules do
     pool = view.players[view.player].mana
     left = &(Map.get(needed, &1, 0) - Map.get(pool, &1, 0))
     Enum.max_by(decision.options, fn {:choose, colour} -> left.(colour) end)
+  end
+
+  # 601.2b: which of its additional costs a spell is cast for, or how many times it pays the
+  # one that makes it cost less.
+  defp decide(_view, %Decision{kind: :additional_cost, options: [only]}, _config), do: only
+
+  defp decide(
+         view,
+         %Decision{kind: :additional_cost, options: [first | _] = options, context: %{spell: id}},
+         _config
+       ) do
+    case object(view.stack, id) do
+      %{card: %{additional_each: %{cost: cost, less: n}} = card} ->
+        # As few as do, except for an X that reaches more: a card exiled is a card lost, a
+        # creature tapped isn't.
+        fewest = fn {:additional, k} -> k end
+
+        if match?({:exile_a, _}, cost) and :X in card.mana_cost do
+          mana = mana_available(view) - length(Card.coloured_symbols(card))
+
+          Enum.max_by(options, fn {:additional, k} = option ->
+            {Spells.reached(view, card, mana + n * k) - 2.0 * k, -fewest.(option)}
+          end)
+        else
+          Enum.min_by(options, fewest)
+        end
+
+      # "You may sacrifice an artifact": with something it would give up, or for damage that
+      # kills what the plain spell wouldn't.
+      %{card: %{additional_either: [costs, []], spell: %{}} = card} ->
+        {:additional, i} = first
+        burn? = Card.role(card) == :burn and damage(card, true) > damage(card)
+
+        pay? =
+          i == 0 and
+            if(burn?, do: not plain_burn_enough?(view, card), else: true) and
+            (fodder_for?(view, costs) or
+               (burn? and match?({:kick, _, _}, burn_mode(view, card, true))))
+
+        if pay?, do: first, else: List.last(options)
+
+      _ ->
+        first
+    end
   end
 
   # Kicked whenever it can pay for it, except burn whose plain damage does the job.
@@ -1164,6 +1254,23 @@ defmodule Doppelgang.Agents.Rules do
   defp fodder?(view) do
     mine = for o <- view.battlefield, o.controller == view.player, do: o.id
     Spells.fodder(view, mine) != nil
+  end
+
+  # Whether it has something it would give up for each sacrifice among these costs.
+  defp fodder_for?(view, costs) do
+    Enum.all?(costs, fn
+      {:sacrifice_a, r} ->
+        mine =
+          for o <- view.battlefield,
+              o.controller == view.player,
+              Target.matches?(view, o, r, view.player),
+              do: o.id
+
+        Spells.fodder(view, mine) != nil
+
+      _ ->
+        true
+    end)
   end
 
   # What top players do (`Doppelgang.Agents.Imitate`): in its own main phase the agent keeps
@@ -1810,11 +1917,15 @@ defmodule Doppelgang.Agents.Rules do
       else: fixed
   end
 
-  # The effects that apply: the branch of "if it was kicked" that holds.
+  # The effects that apply: the branch of "if it was kicked" (or "if its additional cost was
+  # paid") that holds.
   defp branches(effects, kicked?) do
     Enum.flat_map(effects, fn
-      {:if, :kicked, yes, no} -> branches(if(kicked?, do: yes, else: no), kicked?)
-      effect -> [effect]
+      {:if, how, yes, no} when how in [:kicked, {:paid, :additional}] ->
+        branches(if(kicked?, do: yes, else: no), kicked?)
+
+      effect ->
+        [effect]
     end)
   end
 
@@ -1827,13 +1938,21 @@ defmodule Doppelgang.Agents.Rules do
       mana_available(view) >= Card.mana_value(card) + kicker_cost(card)
   end
 
+  # What an artifact that isn't a creature is worth to it: a token little, else its cost.
+  defp spare_value(%{token: true}), do: 0.5
+  defp spare_value(o), do: 1.0 + Card.mana_value(o.card)
+
   defp mana_available(view),
     do: Enum.count(my_lands(view), &(not &1.tapped)) + Enum.sum(Map.values(view.mana))
 
   defp casting_damage(view, spell_id) do
     case Enum.find(view.stack, &(&1.id == spell_id)) do
-      %{card: %{spell: %{}} = card} = spell -> damage(card, Map.get(spell, :kicked, false))
-      _ -> 0
+      %{card: %{spell: %{}} = card} = spell ->
+        paid? = Map.get(Map.get(spell, :paid, %{}), :additional, 0) > 0
+        damage(card, Map.get(spell, :kicked, false) or paid?)
+
+      _ ->
+        0
     end
   end
 

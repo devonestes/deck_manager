@@ -683,6 +683,37 @@ defmodule Doppelgang.Agents.Spells do
   # The source is about to die: the opponent's spell on the stack kills it, or the fight it's
   # in does.
   @doc """
+  What casting `card` with X as `x` reaches at best: the value of the opponent's best permanent
+  it could target then (or deal lethal damage to, for damage X); 0 for one that X does nothing
+  of the kind for.
+  """
+  def reached(view, card, x) do
+    [requirement | _] = Card.targets(card) ++ [nil]
+    damage? = Enum.any?(card.spell.effects, &match?({:damage, {:amount, :x}, _}, &1))
+    limited? = requirement != nil and Doppelgang.Target.with_x(requirement, x) != requirement
+
+    if damage? or limited? do
+      for {:permanent, id} <-
+            Doppelgang.Target.candidates(
+              view,
+              Doppelgang.Target.with_x(requirement, x),
+              view.player,
+              nil,
+              card
+            ),
+          o = Enum.find(view.battlefield, &(&1.id == id)),
+          o.controller != view.player,
+          not damage? or
+            (Characteristics.creature?(view, o) and
+               Characteristics.toughness(view, o) - o.damage <= x),
+          reduce: 0.0,
+          do: (best -> max(best, Fight.value(view, o)))
+    else
+      0.0
+    end
+  end
+
+  @doc """
   What it would sacrifice for a cost ("Sacrifice a creature"): a creature
   that's about to die anyway, else a token worth little (an Eldrazi Spawn, a
   Treasure); nil if there's nothing it would give up. `allowed` are the ids
