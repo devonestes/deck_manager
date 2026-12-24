@@ -3950,7 +3950,7 @@ defmodule Doppelgang.Oracle do
       # that permanent produced" (a triggered mana ability, as `mana_extra`).
       m =
           match.(
-            ~r/^Whenever you tap (an? .+) for mana, add one mana of any type that permanent produced\.$/
+            ~r/^Whenever you tap (an? .+) for mana, add one mana of any type that (?:permanent|artifact token|land) produced\.$/
           ) ->
         add(card, :mana_extra, [%{tapped: requirement(Enum.at(m, 1), [:a]), add: :produced}])
 
@@ -7701,14 +7701,22 @@ defmodule Doppelgang.Oracle do
   # "For each opponent, destroy up to one target creature or planeswalker that player controls":
   # with two players, up to one target an opponent controls. (Not "for each opponent who ...".)
   defp for_each_opponent(text) do
-    Regex.replace(
-      ~r/\b([Ff])or each opponent, (\w)([^.]*? target [^.]*?) that player controls/,
-      text,
-      fn _, f, first, rest ->
-        first = if f == "F", do: String.upcase(first), else: first
-        first <> rest <> " an opponent controls"
-      end
-    )
+    each =
+      ~r/\b([Ff])or each opponent, (\w)([^.]*? target [^.]*?) that (?:player|opponent) controls/
+
+    if text =~ each do
+      text =
+        Regex.replace(each, text, fn _, f, first, rest ->
+          first = if f == "F", do: String.upcase(first), else: first
+          first <> rest <> " an opponent controls"
+        end)
+
+      # "Put a stun counter on each of those creatures": the one target there is, with one
+      # opponent.
+      Regex.replace(~r/\beach of those (?:creatures|permanents)\b/, text, "it")
+    else
+      text
+    end
   end
 
   # "You mill X cards, where X is the number of ..., and that player loses ...": the sentence
@@ -9041,6 +9049,21 @@ defmodule Doppelgang.Oracle do
        )
        when is_integer(i),
        do: sentences(rest, emit(ctx, {:exile_namesakes, i, [:graveyard, :hand, :library]}))
+
+  # "Return target creature card from your graveyard to your hand. Then ... each opponent loses
+  # life equal to that card's power": the card the effect before returned (`:returned_power`).
+  defp sentences_read([sentence | rest], %{effects: [_ | _]} = ctx)
+       when binary_part(sentence, byte_size(sentence), -17) == "that card's power" and
+              byte_size(sentence) > 17 do
+    case List.last(ctx.effects) do
+      {:return_to_hand, i} when is_integer(i) ->
+        said = String.replace_suffix(sentence, "that card's power", "the returned card's power")
+        sentences([said | rest], ctx)
+
+      _ ->
+        throw({:unsupported, sentence})
+    end
+  end
 
   # 115.1: "For each of X target permanents, create X tokens that are copies of that
   # permanent.": the effect, for each of the targets.
@@ -11104,6 +11127,17 @@ defmodule Doppelgang.Oracle do
         {who, ctx} = each_player(who, ctx, text)
         kind = if kind == "nonland", do: :nonland, else: known(@types, kind, "card type")
         emit(ctx, {:exile_top_until, kind, who})
+
+      # "... until that player has exiled cards with total mana value 20 or greater"
+      # (`{:total_mana_value, n}`).
+      match =
+          Regex.run(
+            ~r/^(.+?) exiles cards from the top of their library until that player has exiled cards with total mana value (\d+) or greater$/,
+            text
+          ) ->
+        [_, who, n] = match
+        {who, ctx} = each_player(who, ctx, text)
+        emit(ctx, {:exile_top_until, {:total_mana_value, String.to_integer(n)}, who})
 
       # Earthbend N, a keyword action: "target land you control becomes a 0/0 creature with
       # haste that's still a land", with N +1/+1 counters and a delayed triggered ability.

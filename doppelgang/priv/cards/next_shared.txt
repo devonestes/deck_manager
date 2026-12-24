@@ -554,3 +554,35 @@ Starscourge — At the beginning of combat on your turn, exile up to one target 
 Doppelgang {X}{X}{X}{G}{U}
 Sorcery
 For each of X target permanents, create X tokens that are copies of that permanent.
+
+Verdant Kraken {4}{G}{G}{G}
+Creature — Plant Kraken 6/6
+At the beginning of each player's upkeep, you create a 3/3 green Forest Tentacle land creature token. (It has "{T}: Add {G}." It's affected by summoning sickness until your next turn.)
+
+Kwia Vigorbloom {3}{G}{W}{W}
+Legendary Creature — Elder Sphinx 6/6
+Flying, vigilance, lifelink, ward {2}
+Whenever you gain life, create a colorless artifact token named Lotus with "{T}, Sacrifice this token: Add three mana of any one color." This ability triggers only once each turn.
+
+Roxanne, Starfall Savant {3}{R}{G}
+Legendary Creature — Cat Druid 4/3
+Whenever Roxanne enters or attacks, create a tapped colorless artifact token named Meteorite with "When this token enters, it deals 2 damage to any target" and "{T}: Add one mana of any color."
+Whenever you tap an artifact token for mana, add one mana of any type that artifact token produced.
+
+Tasha's Hideous Laughter {1}{U}{U}
+Sorcery
+Each opponent exiles cards from the top of their library until that player has exiled cards with total mana value 20 or greater.
+
+Golbez, Crystal Collector {U}{B}
+Legendary Creature — Human Wizard 1/4
+Whenever an artifact you control enters, surveil 1.
+At the beginning of your end step, if you control four or more artifacts, return target creature card from your graveyard to your hand. Then if you control eight or more artifacts, each opponent loses life equal to that card's power.
+
+Hapatra, the Desert Frost {3}{U}
+Legendary Creature — Human Wizard 4/3
+When Hapatra enters, for each opponent, tap up to one target creature that player controls. Put a stun counter on each of those creatures. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+{2}{U}: Untap target creature.
+
+Omega, Heartless Evolution {5}{G}{U}
+Legendary Artifact Creature — Robot 8/8
+Wave Cannon — When Omega enters, for each opponent, tap up to one target nonland permanent that opponent controls. Put X stun counters on each of those permanents and you gain X life, where X is the number of nonbasic lands you control. (If a permanent with a stun counter would become untapped, remove one from it instead.)

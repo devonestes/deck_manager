@@ -1531,7 +1531,7 @@ defmodule Doppelgang.Oracle.Effect do
     types = for {:type, type} <- types, do: type
 
     with [_ | _] <- subtypes,
-         [:creature] <- types -- [:artifact, :enchantment],
+         [:creature] <- types -- [:artifact, :enchantment, :land],
          [token | rest] when token in [{:noun, :token}, {:plural, {:noun, :token}}] <- rest,
          {name, rest} = token_name(rest),
          {:ok, keywords, quote, rest} <- token_with(rest) do
@@ -1608,17 +1608,20 @@ defmodule Doppelgang.Oracle.Effect do
             {[], rest}
         end
 
-      {:ok,
-       %{
-         name: name,
-         power: nil,
-         toughness: nil,
-         colours: colours,
-         subtypes: subtypes,
-         types: for({:type, t} <- types, do: t),
-         keywords: [],
-         quote: nil
-       }, rest}
+      # "A colorless artifact token named Lotus with "...""
+      with {:ok, keywords, quotes, rest} <- token_with(rest) do
+        {:ok,
+         %{
+           name: name,
+           power: nil,
+           toughness: nil,
+           colours: colours,
+           subtypes: subtypes,
+           types: for({:type, t} <- types, do: t),
+           keywords: keywords,
+           quote: quotes
+         }, rest}
+      end
     else
       _ -> :error
     end

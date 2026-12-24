@@ -3935,6 +3935,19 @@ defmodule Doppelgang.Resolution do
     end)
   end
 
+  defp amount(s, spell, :returned_power) do
+    Enum.find_value(events_of(s, spell), 0, fn
+      {:return_from_graveyard, _owner, name} ->
+        case Card.get_any(name).power do
+          n when is_integer(n) -> max(n, 0)
+          _ -> 0
+        end
+
+      _ ->
+        nil
+    end)
+  end
+
   # The permanent exiled by this spell or ability, as it last existed on the battlefield: a
   # copy's or a token's, not the card's in exile.
   defp amount(s, spell, :exiled_permanent_mana_value) do
@@ -6104,6 +6117,17 @@ defmodule Doppelgang.Resolution do
   end
 
   # One card after another until one is of the kind; all of them if none is.
+  # Until the cards exiled have total mana value `n` or greater.
+  defp apply_effect(s, {:exile_top_until, {:total_mana_value, n}, who}, spell, {:player, p}) do
+    {count, _} =
+      Enum.reduce_while(State.player(s, p).library, {0, 0}, fn o, {count, total} ->
+        total = total + Card.mana_value(o.card)
+        if total >= n, do: {:halt, {count + 1, total}}, else: {:cont, {count + 1, total}}
+      end)
+
+    apply_effect(s, {:exile_top, count, who}, spell, {:player, p})
+  end
+
   defp apply_effect(s, {:exile_top_until, kind, who}, spell, {:player, p}) do
     library = State.player(s, p).library
     misses = Enum.take_while(library, &(not card_kind?(&1.card, kind)))

@@ -407,6 +407,11 @@ defmodule Doppelgang.Oracle.Quantity do
       ]),
       do: {:ok, :exiled_permanent_mana_value, rest}
 
+  # The power of the card the spell or ability returned from a graveyard (as the parser says
+  # "that card's power" after such a return).
+  def parse([{:word, "the"}, {:word, "returned"}, {:word, "card's"}, {:word, "power"} | rest]),
+    do: {:ok, :returned_power, rest}
+
   def parse([{:word, "that"}, {:word, "card's"}, {:word, "mana"}, {:word, "value"} | rest]),
     do: {:ok, {:mana_value, :that_card}, rest}
 
