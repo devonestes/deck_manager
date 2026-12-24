@@ -384,9 +384,8 @@ defmodule Doppelgang.PlayLoop do
     join = fn key -> Value.join(for d <- pool, do: d[key]) end
     plain = fn key -> Value.slice(join.(key), f) end
 
-    # The hidden layer's size cycles with the generation (16, 32, 24): a wider net can hold
-    # what the 16-unit one cannot.
-    hidden = Enum.at([16, 32, 24], rem(g, 3))
+    # The same shape in every environment (`Value.widen/2`).
+    hidden = Value.units()
 
     fit = fn train, held ->
       Value.train(train,
@@ -399,16 +398,14 @@ defmodule Doppelgang.PlayLoop do
       )
     end
 
-    plain_net = fit.(plain.(:train), plain.(:held))
-    cond_net = Map.put(fit.(join.(:train), join.(:held)), :archetype, cfg.set)
+    cand = Map.put(fit.(join.(:train), join.(:held)), :archetype, cfg.set)
+
     # A model is judged on the inputs it takes.
     loss = fn m ->
       Value.evaluate(m, if(Map.has_key?(m, :archetype), do: join.(:test), else: plain.(:test))).log_loss
     end
 
-    {lp, lc, lchamp} = {loss.(plain_net), loss.(cond_net), loss.(champ)}
-    conditioned? = lc < lp
-    cand = if conditioned?, do: cond_net, else: plain_net
+    {lnew, lchamp} = {loss.(cand), loss.(champ)}
     cand = if student == %{}, do: cand, else: Map.put(cand, :student, student)
 
     params =
@@ -418,15 +415,13 @@ defmodule Doppelgang.PlayLoop do
 
     say(
       cfg,
-      "held-out games (pooled #{length(pool)} generations, #{hidden} hidden units): log loss plain net #{r(lp)}, " <>
-        "archetype-conditioned net #{r(lc)}, champion #{r(lchamp)}; challenger is the " <>
-        if(conditioned?, do: "conditioned net", else: "plain net")
+      "held-out games (pooled #{length(pool)} generations, #{hidden} hidden units): log loss new net #{r(lnew)}, champion #{r(lchamp)}"
     )
 
     Value.save(cand, path(cfg, ["pool", "last_challenger.etf"]))
 
     challengers = [
-      {if(conditioned?, do: "retrained archetype-conditioned net", else: "retrained net") <>
+      {"retrained net" <>
          if(student == %{}, do: "", else: " + students"), params, cand}
     ]
 

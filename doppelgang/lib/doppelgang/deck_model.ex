@@ -374,6 +374,15 @@ defmodule Doppelgang.DeckModel do
   def save(model, path \\ "priv/deck_model.etf"),
     do: File.write!(path, :erlang.term_to_binary(model, [:compressed]))
 
+  # Hidden units of a deck network.
+  @units 32
+
+  @doc "How many hidden units every deck network has."
+  def units, do: @units
+
+  @doc "`model` in today's shape, judging every deck as it did (`Doppelgang.Widen`)."
+  def widen(model), do: Doppelgang.Widen.lists(model, names(), @units)
+
   @doc "Loads a model (default the project's `priv/deck_model.etf`)."
   def load(path \\ nil) do
     (path || Path.join(:code.priv_dir(:doppelgang), "deck_model.etf"))

@@ -19,7 +19,17 @@ defmodule Doppelgang.Draft do
   """
 
   alias Doppelgang.ArchetypePick.Selector
-  alias Doppelgang.{Card, CardModel, CardSet, Companion, Cube, PickModel, SynergyModel}
+
+  alias Doppelgang.{
+    Card,
+    CardModel,
+    CardSet,
+    Companion,
+    Cube,
+    PickModel,
+    PickTiming,
+    SynergyModel
+  }
 
   # With the learned ratings (Rating.values/1), whole pods drafting with 2.0 built decks that
   # beat pods with 1.0 54.1% ± 1.0 (2,560 games), and twice as many of them two colours.
@@ -175,7 +185,8 @@ defmodule Doppelgang.Draft do
         picks: Enum.reverse(pools[seat]),
         openness: openness(reads[seat]),
         archetype: final_posterior(systems[seat], states[seat], pools[seat]),
-        packs: Enum.reverse(seen_packs[seat])
+        packs: seen_packs[seat] |> Enum.reverse() |> Enum.map(&elem(&1, 0)),
+        timing: for({_, note} when note != nil <- Enum.reverse(seen_packs[seat]), do: note)
       }
     end)
   end
@@ -290,11 +301,11 @@ defmodule Doppelgang.Draft do
             ] ++
               style
 
-          {card, state, rng} =
+          {card, state, note, rng} =
             case {systems[seat], networks[seat], weight} do
               {nil, net, nil} when net != nil ->
                 {card, rng} = PickModel.pick(net, pack, pools[seat], pack_size, noise, rng)
-                {card, rstate, rng}
+                {card, rstate, nil, rng}
 
               {nil, net, w} ->
                 w = w && w * Map.get(view, :picks, 1.0)
@@ -303,21 +314,25 @@ defmodule Doppelgang.Draft do
                 rated =
                   Doppelgang.DeckNets.rate(values[seat], view[:ratings], pack ++ pools[seat])
 
-                {card, rng} = pick(pack, pools[seat], rated, noise, rng, opts ++ blend)
-                {card, rstate, rng}
+                {scored, rng} = scored(pack, pools[seat], rated, noise, rng, opts ++ blend)
+                looked = Enum.map(seen[seat], &elem(&1, 0))
+                timings = Map.get(view, :timings, [])
+
+                {card, note} = timed(scored, timings, pools[seat], rated, looked, pack_size)
+                {card, rstate, note, rng}
 
               {system, _, _} ->
                 {card, state, rng, _} =
                   Selector.pick(system, states[seat], pack, pools[seat], pack_size, noise, rng)
 
-                {card, state, rng}
+                {card, state, nil, rng}
             end
 
           card = forced_card(forced, seat, pools[seat], pack) || card
 
           {{[List.delete(pack, card) | held], Map.update!(pools, seat, &[card | &1]),
             Map.put(reads, seat, read), Map.put(states, seat, state),
-            Map.update!(seen, seat, &[pack | &1])}, rng}
+            Map.update!(seen, seat, &[{pack, note} | &1])}, rng}
         end)
 
       draft_round(
@@ -411,6 +426,29 @@ defmodule Doppelgang.Draft do
   over the first picks.
   """
   def pick(pack, pool, values, noise, rng, opts \\ []) do
+    {scored, rng} = scored(pack, pool, values, noise, rng, opts)
+    {scored |> Enum.max_by(&elem(&1, 0)) |> elem(1), rng}
+  end
+
+  @doc """
+  The card taken from `scored` (`scored/6`) once the types' own timing networks (`[{model, p}]`,
+  `Doppelgang.PickTiming`) have added what each card is worth more or less at this pick to a seat
+  that has looked at the packs `seen` before, and what such a network can learn from the pick:
+  `{card, %{rows:, base:, label:}}`, nil in its place without any.
+  """
+  def timed(scored, [], _pool, _values, _seen, _pack_size),
+    do: {scored |> Enum.max_by(&elem(&1, 0)) |> elem(1), nil}
+
+  def timed(scored, timings, pool, values, seen, pack_size) do
+    {base, pack} = Enum.unzip(scored)
+    rows = PickTiming.rows(pack, pool, values, seen, pack_size)
+    added = PickTiming.added(timings, rows)
+    {_, i} = base |> Enum.zip_with(added, &+/2) |> Enum.with_index() |> Enum.max_by(&elem(&1, 0))
+    {Enum.at(pack, i), %{rows: rows, base: base, label: i}}
+  end
+
+  @doc "The cards of `pack` with their scores for `pick/6`, `{[{score, card}], rng}`."
+  def scored(pack, pool, values, noise, rng, opts \\ []) do
     commitment = Keyword.get(opts, :commitment, @commitment)
     open = Keyword.get(opts, :openness, %{})
     # Signals guide the choice of colours early on, fading as the bot settles into them.
@@ -442,18 +480,15 @@ defmodule Doppelgang.Draft do
     lean = Doppelgang.ArchetypeLean.bonus_fn(opts[:lean], Enum.reject(pool, &Cube.land?/1))
     companion = companion(pool, main, Keyword.get(opts, :companion_pull, @companion_pull))
 
-    {scored, rng} =
-      Enum.map_reduce(pack, rng, fn card, rng ->
-        {r, rng} = :rand.normal_s(rng)
+    Enum.map_reduce(pack, rng, fn card, rng ->
+      {r, rng} = :rand.normal_s(rng)
 
-        {{Map.get(values, card.name, 0.0) * usable(card, main ++ splash, pool) +
-            fit(card, main, splash, commit) +
-            signal(card, lane) + together.(card) + in_deck.(card) +
-            net_weight * Map.get(net, card.name, 0.0) + lean.(card.name) + companion.(card) +
-            noise * r, card}, rng}
-      end)
-
-    {scored |> Enum.max_by(&elem(&1, 0)) |> elem(1), rng}
+      {{Map.get(values, card.name, 0.0) * usable(card, main ++ splash, pool) +
+          fit(card, main, splash, commit) +
+          signal(card, lane) + together.(card) + in_deck.(card) +
+          net_weight * Map.get(net, card.name, 0.0) + lean.(card.name) + companion.(card) +
+          noise * r, card}, rng}
+    end)
   end
 
   # The part of a card's rating the bot's colours can use (`Doppelgang.Fit`), as far as it has

@@ -285,7 +285,7 @@ defmodule Doppelgang.DraftLoop do
           x,
           rows.(train),
           rows.(held),
-          [hidden: 16, epochs: cfg.epochs * 3, seed: g] ++
+          [hidden: DeckModel.units(), epochs: cfg.epochs * 3, seed: g] ++
             if(Keyword.get(opts, :start, false), do: [start: old, rate: 0.0007], else: [])
         )
 

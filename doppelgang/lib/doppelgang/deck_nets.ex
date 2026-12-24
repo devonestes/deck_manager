@@ -36,6 +36,7 @@ defmodule Doppelgang.DeckNets do
     Environment,
     HandModel,
     PickModel,
+    PickTiming,
     Value
   }
 
@@ -250,7 +251,8 @@ defmodule Doppelgang.DeckNets do
   is what cards are worth in them, as a card that is poor in most decks can be the best of one:
   its `ratings` (`%{card name => rating}`, of the cards it was fitted on) take the place of the
   shared ones when the type is drafted and built; `hand_value` (a `Doppelgang.HandModel`) judges
-  this type's opening hands. Each is nil in an entry saved without it (the shared one is used then).
+  this type's opening hands; `timing` (a `Doppelgang.PickTiming`) says what a card is worth more or
+  less at this very pick. Each is nil in an entry saved without it (the shared one is used then).
   """
   def entry(base, id) do
     folder = Path.join(base, id)
@@ -267,7 +269,8 @@ defmodule Doppelgang.DeckNets do
         student: optional(folder, "student.etf", &read/1),
         deck_value: optional(folder, "deck_value.etf", &DeckModel.load/1),
         card_value: optional(folder, "card_value.etf", &CardModel.load/1),
-        hand_value: optional(folder, "hand_value.etf", &HandModel.load/1)
+        hand_value: optional(folder, "hand_value.etf", &HandModel.load/1),
+        timing: optional(folder, "timing.etf", &PickTiming.load/1)
       }
 
       Map.put(entry, :ratings, ratings(entry.card_value))
@@ -292,7 +295,8 @@ defmodule Doppelgang.DeckNets do
     student: "student.etf",
     deck_value: "deck_value.etf",
     card_value: "card_value.etf",
-    hand_value: "hand_value.etf"
+    hand_value: "hand_value.etf",
+    timing: "timing.etf"
   ]
 
   @doc """
@@ -320,6 +324,7 @@ defmodule Doppelgang.DeckNets do
         {:deck_value, model} -> DeckModel.save(model, path)
         {:card_value, model} -> CardModel.save(model, path)
         {:hand_value, model} -> HandModel.save(model, path)
+        {:timing, model} -> PickTiming.save(model, path)
       end
     end
 
@@ -484,7 +489,7 @@ defmodule Doppelgang.DeckNets do
 
     with {id, _share} <- route(nets, deck),
          %{params: params} = entry <- nets.entries[id] do
-      params = params |> Doppelgang.Agents.Tactics.migrate() |> Keyword.delete(:perturb)
+      params = params |> Doppelgang.Champion.skilled() |> Keyword.delete(:perturb)
 
       params ++
         if(entry.value, do: [consider_model: entry.value], else: []) ++
@@ -617,7 +622,8 @@ defmodule Doppelgang.DeckNets do
         # the part no type's values decide.
         say = Enum.sum(for {_, p} <- own, do: p)
         picks = min(max(rest, say), 1.0)
-        extra = %{ratings: ratings, rest: rest, picks: picks}
+        timings = for {e, p} <- entries, e[:timing] != nil, do: {e.timing, p}
+        extra = %{ratings: ratings, rest: rest, picks: picks, timings: timings}
         {if(ratings == [], do: seat, else: Map.merge(seat, extra)), own}
     end
   end

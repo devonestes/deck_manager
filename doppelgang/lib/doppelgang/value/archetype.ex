@@ -7,7 +7,7 @@ defmodule Doppelgang.Value.Archetype do
   A model with `archetype: set` (`Doppelgang.Value.inputs/3`) takes `features/2` followed by
   this mixture of `me`'s deck, read from every card `me` owns in the state (library, hand,
   graveyard, exile, battlefield, stack), so it needs no decklist passed in. The mixtures come
-  from a model of the set's archetypes (today the 17lands-derived one, shared by environments without their own); the weights are just
+  from the environment's own model of its deck types; the weights are just
   a few inputs, so a clustering found in self-play could replace it.
   """
 
@@ -20,7 +20,8 @@ defmodule Doppelgang.Value.Archetype do
 
     case :persistent_term.get(key, nil) do
       nil ->
-        mix = ArchetypeModel.pool_mixture(model(set), names)
+        model = model(set)
+        mix = if model, do: ArchetypeModel.pool_mixture(model, names), else: []
         :persistent_term.put(key, mix)
         mix
 
@@ -30,7 +31,7 @@ defmodule Doppelgang.Value.Archetype do
   end
 
   @doc "How many archetypes `set` has: the number of columns `mixture/3` adds."
-  def size(set), do: model(set).k
+  def size(set), do: if(model = model(set), do: model.k, else: 0)
 
   defp deck_names(state, me) do
     player = state.players[me]
@@ -47,16 +48,18 @@ defmodule Doppelgang.Value.Archetype do
     |> Enum.flat_map(&Object.card_names/1)
   end
 
-  # An environment with no archetype model of its own reads its cards through the first
-  # saved model (cards are read by their mechanics, so any set's model places any card).
+  # The environment's own model; before its deck types are found it has none, and its networks
+  # no such inputs (`Doppelgang.Value.widen/2` adds them). Never another environment's.
   defp model(set) do
     key = {__MODULE__, :model, set}
 
     case :persistent_term.get(key, nil) do
       nil ->
-        m = ArchetypeModel.load(if File.exists?(ArchetypeModel.path(set)), do: set, else: "fdn")
-        :persistent_term.put(key, m)
-        m
+        if File.exists?(ArchetypeModel.path(set)) do
+          m = ArchetypeModel.load(set)
+          :persistent_term.put(key, m)
+          m
+        end
 
       m ->
         m
