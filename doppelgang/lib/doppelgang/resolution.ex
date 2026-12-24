@@ -3094,11 +3094,27 @@ defmodule Doppelgang.Resolution do
     for o <- them(s, p), Enum.any?(kinds, &card_kind?(o.card, &1)), do: o.id
   end
 
+  # (Those milled just now, whoever milled them: "each player mills four cards. Put a creature
+  # card from among the milled cards onto the battlefield under your control".)
   defp them(s, p) do
-    case Enum.find(s.events, &match?({kind, ^p, _} when kind in [:milled, :looked_at], &1)) do
-      {:milled, _, ids} -> for o <- State.player(s, p).graveyard, o.id in ids, do: o
-      {:looked_at, _, ids} -> for o <- State.player(s, p).library, o.id in ids, do: o
-      nil -> []
+    case Enum.find(s.events, &(match?({:milled, _, _}, &1) or match?({:looked_at, ^p, _}, &1))) do
+      {:milled, _, _} ->
+        ids =
+          s.events
+          |> Enum.drop_while(&(not match?({:milled, _, _}, &1)))
+          |> Enum.take_while(&(elem(&1, 0) in [:milled, :mill]))
+          |> Enum.flat_map(fn
+            {:milled, _, ids} -> ids
+            _ -> []
+          end)
+
+        for q <- s.order, o <- State.player(s, q).graveyard, o.id in ids, do: o
+
+      {:looked_at, _, ids} ->
+        for o <- State.player(s, p).library, o.id in ids, do: o
+
+      nil ->
+        []
     end
   end
 

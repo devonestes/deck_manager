@@ -1038,6 +1038,17 @@ defmodule Doppelgang.Oracle.Object do
     do: {:from_among, rest}
 
   defp qualifier([
+         {:word, "from"},
+         {:word, "among"},
+         {:word, "the"},
+         {:plural, {:noun, :card}},
+         {:word, "milled"},
+         {:word, "this"},
+         {:word, "way"} | rest
+       ]),
+       do: {:from_among, rest}
+
+  defp qualifier([
          {:word, "with"},
          {:word, "power"},
          {:number, n},
@@ -1083,6 +1094,17 @@ defmodule Doppelgang.Oracle.Object do
     {costs, rest} = mana_costs([{:word, "or"}, {:mana, m} | rest], [])
     {{:mana_costs, costs}, rest}
   end
+
+  # 202.3: "with an even mana value", "with an odd mana value".
+  defp qualifier([
+         {:word, "with"},
+         {:word, "an"},
+         {:word, parity},
+         {:word, "mana"},
+         {:word, "value"} | rest
+       ])
+       when parity in ["even", "odd"],
+       do: {if(parity == "even", do: :even_mana_value, else: :odd_mana_value), rest}
 
   # "With mana value 3 or less", "4 or greater", "2".
   defp qualifier([{:word, "with"}, {:word, "mana"}, {:word, "value"}, {:number, n} | rest])
@@ -1524,6 +1546,7 @@ defmodule Doppelgang.Oracle.Object do
       kind in [:not_type, :not_subtype, :subtypes, :supertype, :not_supertype, :colours] or
         kind in [:not_colour, :types, :max_power, :min_power, :min_mana_value, :mana_value]
 
+  defp among_limit?(limit) when limit in [:even_mana_value, :odd_mana_value], do: true
   defp among_limit?(_limit), do: false
 
   # "Each artifact creature and/or Vehicle you control": what fits any one of the kinds

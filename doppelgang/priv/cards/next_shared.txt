@@ -476,3 +476,12 @@ Magma Opus deals 4 damage divided as you choose among any number of targets. Tap
 Unexpected Request {2}{R}
 Sorcery
 Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn. You may attach an Equipment you control to that creature. If you do, unattach it at the beginning of the next end step.
+
+Gyruda, Doom of Depths {4}{U/B}{U/B}
+Legendary Creature — Demon Kraken 6/6
+Companion — Your starting deck contains only cards with even mana values. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)
+When Gyruda enters, each player mills four cards. Put a creature card with an even mana value from among the milled cards onto the battlefield under your control.
+
+Fallaji Archaeologist {1}{U}
+Creature — Human Scout 0/3
+When this creature enters, mill three cards. You may put a noncreature, nonland card from among the cards milled this way into your hand. If you don't, put a +1/+1 counter on this creature. (To mill a card, put the top card of your library into your graveyard.)
