@@ -347,7 +347,10 @@ defmodule Doppelgang.Oracle.Conditions do
   # "It has mana value 2 or less", "you controlled that permanent" (as it last existed): what
   # an effect is about (`{:it, :now | :was, filter}`, which `Doppelgang.Oracle` says which
   # target is).
-  defp clause_of([{:word, "it"}, {:word, "has"} | rest]), do: it_has(rest)
+  # ("It has no ice counters on it": the ability's source, as "~ has" says.)
+  defp clause_of([{:word, "it"}, {:word, "has"} | rest]) do
+    with :error <- it_has(rest), do: has_counters(rest)
+  end
 
   defp clause_of([{:word, "you"}, {:word, "controlled"}, {:word, "that"}, {:noun, _} | rest]),
     do: {:ok, {:it, :was, {:controller, :you}}, rest}
@@ -726,6 +729,22 @@ defmodule Doppelgang.Oracle.Conditions do
       ] ->
         {:ok, {:life_above_starting, n}, rest}
 
+      # "Your life total is less than or equal to half your starting life total".
+      [
+        {:word, "less"},
+        {:word, "than"},
+        {:word, "or"},
+        {:word, "equal"},
+        {:word, "to"},
+        {:word, "half"},
+        {:word, "your"},
+        {:word, "starting"},
+        {:word, "life"},
+        {:word, "total"} | rest
+      ]
+      when n == 1 ->
+        {:ok, :life_at_most_half_starting, rest}
+
       _ ->
         :error
     end
@@ -890,21 +909,42 @@ defmodule Doppelgang.Oracle.Conditions do
 
   defp how_many(_), do: :error
 
+  # "No", "a", "two or more", "fewer than three" counters of a kind on it; "counters on it",
+  # any at all; "an even number of counters on it" (`{:counters_parity, kind, :even | :odd}`).
   defp has_counters(rest) do
     {n, rest} =
       case rest do
-        [{:word, "no"} | rest] -> {0, rest}
-        [{:word, "a"} | rest] -> {1, rest}
-        [{:number, n}, {:word, "or"}, {:word, "more"} | rest] when is_integer(n) -> {n, rest}
-        _ -> {nil, rest}
+        [{:word, "no"} | rest] ->
+          {{:fewer, 1}, rest}
+
+        [{:word, "a"} | rest] ->
+          {1, rest}
+
+        [{:number, n}, {:word, "or"}, {:word, "more"} | rest] when is_integer(n) ->
+          {n, rest}
+
+        [{:word, "fewer"}, {:word, "than"}, {:number, n} | rest] when is_integer(n) ->
+          {{:fewer, n}, rest}
+
+        [{:word, "an"}, {:word, parity}, {:word, "number"}, {:word, "of"} | rest]
+        when parity in ["even", "odd"] ->
+          {if(parity == "even", do: :even, else: :odd), rest}
+
+        [{:word, "counters"} | _] ->
+          {1, rest}
+
+        _ ->
+          {nil, rest}
       end
 
     with true <- n != nil,
          [counter, {:word, "on"}, it | rest] when it in [{:word, "it"}, :self] <- rest,
          {:ok, kind} <- counter_kind(counter) do
-      if n == 0,
-        do: {:ok, {:not, {:counters_at_least, kind, 1}}, rest},
-        else: counters(kind, n, rest)
+      case n do
+        {:fewer, n} -> {:ok, {:not, {:counters_at_least, kind, n}}, rest}
+        parity when is_atom(parity) -> {:ok, {:counters_parity, kind, parity}, rest}
+        n -> counters(kind, n, rest)
+      end
     else
       _ -> :error
     end

@@ -2299,6 +2299,7 @@ defmodule Doppelgang.Resolution do
     do:
       elem(condition, 0) in [
         :counters_at_least,
+        :counters_parity,
         :paid,
         :source_subtype,
         :source_is,

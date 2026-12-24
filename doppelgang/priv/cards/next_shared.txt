@@ -342,3 +342,50 @@ Gallia, Tragic Host {1}{B}
 Legendary Creature — Zombie Satyr 2/1
 Menace (This creature can't be blocked except by two or more creatures.)
 {4}{B}, Exile another creature card from your graveyard: Return this card from your graveyard to the battlefield tapped with a +1/+1 counter on her.
+
+Thing in the Ice {1}{U}
+Creature — Horror 0/4
+Defender
+This creature enters with four ice counters on it.
+Whenever you cast an instant or sorcery spell, remove an ice counter from this creature. Then if it has no ice counters on it, transform it.
+//
+Awoken Horror
+Creature — Kraken Horror 7/8
+When this creature transforms into Awoken Horror, return all non-Horror creatures to their owners' hands.
+
+Strixhaven Stadium {3}
+Artifact
+{T}: Add {C}. Put a point counter on this artifact.
+Whenever a creature deals combat damage to you, remove a point counter from this artifact.
+Whenever a creature you control deals combat damage to an opponent, put a point counter on this artifact. Then if it has ten or more point counters on it, remove them all and that player loses the game.
+
+Cecil, Dark Knight {B}
+Legendary Creature — Human Knight 2/3
+Deathtouch
+Darkness — Whenever Cecil deals damage, you lose that much life. Then if your life total is less than or equal to half your starting life total, untap Cecil and transform it.
+//
+Cecil, Redeemed Paladin
+Legendary Creature — Human Knight 4/4
+Lifelink
+Protect — Whenever Cecil attacks, other attacking creatures gain indestructible until end of turn.
+
+Sab-Sunen, Luxa Embodied {3}{G}{U}
+Legendary Creature — God 6/6
+Reach, trample, indestructible
+Sab-Sunen can't attack or block unless it has an even number of counters on it. (Zero is even.)
+At the beginning of your first main phase, put a +1/+1 counter on Sab-Sunen. Then if it has an odd number of counters on it, draw two cards.
+
+Smoldering Egg {1}{R}
+Creature — Dragon Egg 0/4
+Defender
+Whenever you cast an instant or sorcery spell, put a number of ember counters on this creature equal to the amount of mana spent to cast that spell. Then if this creature has seven or more ember counters on it, remove them and transform this creature.
+//
+Ashmouth Dragon
+Creature — Dragon 4/4
+Flying
+Whenever you cast an instant or sorcery spell, this creature deals 2 damage to any target.
+
+Runaway Steam-Kin {1}{R}
+Creature — Elemental 1/1
+Whenever you cast a red spell, if this creature has fewer than three +1/+1 counters on it, put a +1/+1 counter on this creature.
+Remove three +1/+1 counters from this creature: Add {R}{R}{R}.

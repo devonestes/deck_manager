@@ -711,6 +711,11 @@ defmodule Doppelgang.Oracle do
       "~"
     )
     |> own_pronouns()
+    # "If it has ten or more point counters on it, remove them all": the counters just named.
+    |> String.replace(
+      ~r/\b(\S+) counters on (it|~), remove them(?: all)?\b/,
+      "\\1 counters on \\2, remove all \\1 counters from ~"
+    )
     |> String.trim()
   end
 
@@ -8000,7 +8005,7 @@ defmodule Doppelgang.Oracle do
         :clauses ->
           sentence
           |> String.split(
-            ~r/,? then |,? and (?=you |draws? |loses? |gains? \d|gains? control |discards? |tap |untap |scry |exile the top |that player |create |attach |put |~ (?:can't|gets|gains|has|loses) |return target )|,(?: and)? (?=it (?:gains|becomes) )|(?<=on ~) and (?=it gains )| and (?=it (?:(?:deals|gets) |gains «))|, (?=(?:draws?|discards?) \w+ cards?(?:,|$))| and (?=returns to )/
+            ~r/,? then |,? and (?=you |draws? |loses? |gains? \d|gains? control |discards? |tap |untap |scry |exile the top |that player |create |attach |put |~ (?:can't|gets|gains|has|loses) |return target |transform (?:~|it)$)|,(?: and)? (?=it (?:gains|becomes) )|(?<=on ~) and (?=it gains )| and (?=it (?:(?:deals|gets) |gains «))|, (?=(?:draws?|discards?) \w+ cards?(?:,|$))| and (?=returns to )/
           )
           |> Enum.reduce(ctx, &clause/2)
 
