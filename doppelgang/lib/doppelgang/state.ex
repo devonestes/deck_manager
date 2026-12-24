@@ -102,6 +102,7 @@ defmodule Doppelgang.State do
             speaking: nil,
             statics: nil,
             moment: 0,
+            most_turns: 120,
             stack: [],
             attackers: [],
             attack_targets: %{},
@@ -227,6 +228,7 @@ defmodule Doppelgang.State do
       players: Map.new(players),
       order: Enum.map(players, &elem(&1, 0)),
       next_id: next_id,
+      most_turns: Doppelgang.Turn.most_turns(decks),
       rng: rng
     }
   end
@@ -407,9 +409,11 @@ defmodule Doppelgang.State do
         &(has_by(s, &1, :opponents_cant_win) not in [nil, p])
       )
 
-  # Who has this by what a permanent says: its controller, or that of what it's attached to, which
-  # it gives the ability (`{:host, flag}`); nil if nobody.
-  defp has_by(s, o, flag) do
+  @doc """
+  Who has this by what a permanent says: its controller, or that of what it's attached to, which
+  it gives the ability (`{:host, flag}`); nil if nobody.
+  """
+  def has_by(s, o, flag) do
     cond do
       flag in o.card.player_has ->
         o.controller
