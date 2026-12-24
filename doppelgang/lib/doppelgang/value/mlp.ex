@@ -18,6 +18,11 @@ defmodule Doppelgang.Value.MLP do
 
   import Nx.Defn
 
+  @least_sd 1.0e-4
+
+  @doc "A spread below this is that of an input that never changed: it counts as 1."
+  def least_sd, do: @least_sd
+
   @doc """
   Fits `x` (rows × features) to `y` (rows of 0/1 outcomes or chances).
   Options: `hidden:` units (default 16), `epochs:` (default 40), `batch:`
@@ -47,12 +52,17 @@ defmodule Doppelgang.Value.MLP do
     y = Nx.as_type(y, :f32)
     start = Keyword.get(opts, :start)
 
+    start = start && Doppelgang.Widen.settle(start, x, Keyword.get(opts, :shares))
+
     {mean, sd} =
       if start do
         {Nx.tensor(start.mean, type: :f32), Nx.tensor(start.sd, type: :f32)}
       else
         sd = Nx.standard_deviation(x, axes: [0])
-        sd = Nx.select(Nx.greater(sd, 0), sd, 1.0)
+
+        # What was the same in every row has a spread of rounding only: divided by that, the first row that differs
+        # would drown everything else.
+        sd = Nx.select(Nx.greater(sd, @least_sd), sd, 1.0)
         {Nx.mean(x, axes: [0]), floor_shares(sd, Keyword.get(opts, :shares))}
       end
 

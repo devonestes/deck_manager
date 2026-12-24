@@ -401,6 +401,7 @@ defmodule Doppelgang.DeckModel do
 
     x = Nx.as_type(x, :f32)
     start = Keyword.get(opts, :start)
+    start = start && Doppelgang.Widen.settle(start, x)
 
     {mean, sd} =
       if start do

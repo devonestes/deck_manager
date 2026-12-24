@@ -29,13 +29,23 @@ defmodule Doppelgang.DeckImprove do
     DeckSet
   }
 
-  alias Doppelgang.{Drafter, Pod, Practice, StageLoop, TrainCycle, TrainEnv, Trophy, WholeDeck}
+  alias Doppelgang.{
+    Drafter,
+    Pod,
+    Practice,
+    StageLoop,
+    TrainCycle,
+    TrainEnv,
+    Trophy,
+    WholeDeck,
+    Worth
+  }
 
   @doc """
   Runs turns until `hours` have passed or `decks` turns were done. Options: `dir` (default
   `data/train/<env>`), `hours` (3), `decks`, `only` (colour pairs, `["WU", "UR"]`: only these get the search; all
   decks learn), `workers` (one for each core), `scale` (1.0, of all the numbers of games), `practice_pods` (100),
-  `check_pods` (150), `router_pods` (40), `publish` (true: each improvement goes to the table's folders), `say`, `clock`
+  `check_pods` (150), `router_pods` (40), `search` (0.5, of a whole search's games), `publish` (true: each improvement goes to the table's folders), `say`, `clock`
   (seconds). Returns the state.
   """
   def run(env, opts \\ []) do
@@ -90,6 +100,8 @@ defmodule Doppelgang.DeckImprove do
       only: Enum.map(Keyword.get(opts, :only, []), &colour_key/1),
       workers: Keyword.get(opts, :workers, Doppelgang.Workers.default()),
       scale: scale,
+      # Practice teaches every deck, a search one: it gets the smaller part of a turn.
+      search: Keyword.get(opts, :search, 0.5),
       field_pods: sized.(40, 2),
       practice_pods: Keyword.get(opts, :practice_pods, sized.(100, 2)),
       check_pods: Keyword.get(opts, :check_pods, sized.(150, 2)),
@@ -362,7 +374,13 @@ defmodule Doppelgang.DeckImprove do
 
     middle = mean(Map.values(worth))
     prior = Map.new(worth, fn {n, v} -> {n, v - middle} end)
-    mine = player(bots.shared, old.play)
+    mine = Keyword.delete(player(bots.shared, old.play), :worth_nets)
+
+    # What the field's cards are worth in their decks, found once: the games then need no other deck's networks.
+    shared = Keyword.delete(bots.shared, :worth_nets)
+    field = cfg.field |> Tuple.to_list() |> Enum.uniq()
+    worths = Map.new(field, &{&1, Worth.settle(bots.shared, &1)[:card_worth]})
+    theirs = fn deck -> Keyword.put(shared, :card_worth, worths[deck]) end
 
     task = %{
       env: cfg.env,
@@ -370,7 +388,7 @@ defmodule Doppelgang.DeckImprove do
       prior: prior,
       field: cfg.field,
       spells: bots.builder.deck_nets.entries[id].params[:spells] || 23,
-      play: fn deck, opponent, seed -> versus(deck, mine, opponent, bots.shared, seed) end
+      play: fn deck, opponent, seed -> versus(deck, mine, opponent, theirs.(opponent), seed) end
     }
 
     file = Path.join("games", id <> ".etf")
@@ -378,7 +396,7 @@ defmodule Doppelgang.DeckImprove do
     found =
       DeckSearch.run(task,
         workers: cfg.workers,
-        scale: cfg.scale,
+        scale: cfg.scale * cfg.search,
         seed: turn,
         past: read(cfg, file) || [],
         say: &say(cfg, &1)
