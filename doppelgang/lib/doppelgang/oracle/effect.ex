@@ -207,7 +207,7 @@ defmodule Doppelgang.Oracle.Effect do
 
   defp effect([{:word, "until"}, {:word, "end"}, {:word, "of"}, {:word, "turn"}, :comma | rest]) do
     with {:ok, %{duration: nil} = effect, rest} <- prefixed_effect(rest),
-         true <- effect.verb in [:get, :gain, :double_power] do
+         true <- effect.verb in [:get, :gain, :double_power, :double] do
       {:ok, %{effect | duration: :end_of_turn}, rest}
     else
       _ -> :error
@@ -399,6 +399,30 @@ defmodule Doppelgang.Oracle.Effect do
           {:ok, effect, rest}
       end
     end
+  end
+
+  # 701.10a-b: "double the power and toughness of each creature you control until end of
+  # turn", "double ~'s power until end of turn" (`keywords`: which of the two).
+  defp effect([
+         {:word, "double"},
+         {:word, "the"},
+         {:word, "power"},
+         {:word, "and"},
+         {:word, "toughness"},
+         {:word, "of"} | rest
+       ]) do
+    with {:ok, object, rest} <- object(rest) do
+      until_end_of_turn(
+        %__MODULE__{verb: :double, object: object, keywords: [:power, :toughness]},
+        rest
+      )
+    end
+  end
+
+  defp effect([{:word, "double"}, :self, {:word, "'s"}, {:word, "power"} | rest]) do
+    with {:ok, object, []} <- object([:self]),
+         do:
+           until_end_of_turn(%__MODULE__{verb: :double, object: object, keywords: [:power]}, rest)
   end
 
   # 613.4d: "switch target creature's power and toughness until end of turn".

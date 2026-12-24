@@ -4304,6 +4304,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:gain_life, _n, who}), do: who
   defp target_index({:lose_life, _n, who}), do: who
   defp target_index({:pump, _power, _toughness, i}), do: i
+  defp target_index({:double, _stats, i}), do: i
   defp target_index({:grant, _keywords, i}), do: i
   defp target_index({:put_counters, _kind, _n, i}), do: i
   defp target_index({:set_class_level, _n, i}), do: i
@@ -5127,6 +5128,15 @@ defmodule Doppelgang.Resolution do
     s
     |> State.add_effect(id, %{power: power, toughness: toughness})
     |> State.event({:pump, spell.card.name, id, power, toughness})
+  end
+
+  # 701.10a-b: doubling a creature's power (and toughness): it gets +X/+Y, what they are as
+  # this resolves (less than 0 too: -X/-0 then, 701.10c).
+  defp apply_effect(s, {:double, stats, _}, spell, {:permanent, id}) do
+    o = State.permanent(s, id)
+    power = if :power in stats, do: Characteristics.power(s, o), else: 0
+    toughness = if :toughness in stats, do: Characteristics.toughness(s, o), else: 0
+    apply_effect(s, {:pump, power, toughness, nil}, spell, {:permanent, id})
   end
 
   # A creature spell that gains a keyword has it as the permanent it becomes (see

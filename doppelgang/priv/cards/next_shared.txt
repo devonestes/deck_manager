@@ -389,3 +389,42 @@ Runaway Steam-Kin {1}{R}
 Creature — Elemental 1/1
 Whenever you cast a red spell, if this creature has fewer than three +1/+1 counters on it, put a +1/+1 counter on this creature.
 Remove three +1/+1 counters from this creature: Add {R}{R}{R}.
+
+Roar of Endless Song {2}{G}{U}{R}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I, II — Create a 5/5 green Elephant creature token.
+III — Double the power and toughness of each creature you control until end of turn.
+
+Dragonclaw Strike {2/G}{2/U}{2/R}
+Sorcery
+Double the power and toughness of target creature you control until end of turn. Then it fights up to one target creature an opponent controls. (Each deals damage equal to its power to the other.)
+
+Tifa Lockhart {1}{G}
+Legendary Creature — Human Monk 1/2
+Trample
+Landfall — Whenever a land you control enters, double Tifa Lockhart's power until end of turn.
+
+Cityscape Leveler {8}
+Artifact Creature — Construct 8/8
+Trample
+When you cast this spell and whenever this creature attacks, destroy up to one target nonland permanent. Its controller creates a tapped Powerstone token.
+Unearth {8}
+
+Tireless Provisioner {2}{G}
+Creature — Elf Scout 3/2
+Landfall — Whenever a land you control enters, create a Food token or a Treasure token. (Food is an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life." Treasure is an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Triplicate Titan {9}
+Artifact Creature — Golem 9/9
+Flying, vigilance, trample
+When this creature dies, create a 3/3 colorless Golem artifact creature token with flying, a 3/3 colorless Golem artifact creature token with vigilance, and a 3/3 colorless Golem artifact creature token with trample.
+
+Trostani's Summoner {5}{G}{W}
+Creature — Elf Shaman 1/1
+When this creature enters, create a 2/2 white Knight creature token with vigilance, a 3/3 green Centaur creature token, and a 4/4 green Rhino creature token with trample.
+
+Vraska, the Cutting Glare {B}{B}{G}
+Legendary Creature — Gorgon Assassin 4/4
+Deathtouch
+When Vraska enters, if you control six or more lands, destroy target permanent an opponent controls. They create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")

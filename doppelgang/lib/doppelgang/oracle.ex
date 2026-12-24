@@ -10233,10 +10233,14 @@ defmodule Doppelgang.Oracle do
         made = clause("create X #{tokens}", %{ctx | effects: []})
         %{made | effects: ctx.effects ++ replace_x(made.effects, amount(amount))}
 
-      # "create a 3/3 ... token with deathtouch and a 3/3 ... token with lifelink": each.
-      match = Regex.run(~r/^create (.+? tokens?(?: with .+?)?) and (an? \d+\/\d+ .+)$/, text) ->
-        [_, first, second] = match
-        clause("create " <> second, clause("create " <> first, ctx))
+      # "create a 3/3 ... token with deathtouch and a 3/3 ... token with lifelink", "create a
+      # 2/2 ... token with vigilance, a 3/3 ... token, and a 4/4 ... token with trample": each.
+      match =
+          Regex.run(~r/^create (.+? tokens?(?: with .+?)?),? and (an? \d+\/\d+ .+)$/, text) ->
+        [_, first, last] = match
+
+        (String.split(first, ~r/(?<=\w), (?=an? \d+\/\d+ )/) ++ [last])
+        |> Enum.reduce(ctx, &clause("create " <> &1, &2))
 
       # "Each player other than its controller creates a token that's a copy of it": of the
       # target, as it last existed.
@@ -10367,10 +10371,29 @@ defmodule Doppelgang.Oracle do
 
       # "Its controller creates two Treasure tokens": the controller of the target an effect
       # before acted on, as the Effect reading of "its controller creates" does.
-      String.starts_with?(text, "its controller creates ") and is_integer(ctx.it) ->
+      # ("They create": the controller of a permanent an opponent controls.)
+      is_integer(ctx.it) and
+          (String.starts_with?(text, "its controller creates ") or
+             (String.starts_with?(text, "they create ") and
+                match?(
+                  {kind, _} when kind in [:permanent, :creature],
+                  Enum.at(ctx.targets, ctx.it)
+                ))) ->
         who = {:controller_of, ctx.it}
-        ctx = clause(String.replace_prefix(text, "its controller creates ", "create "), ctx)
+
+        ctx =
+          clause(
+            String.replace(text, ~r/^(?:its controller creates|they create) /, "create "),
+            ctx
+          )
+
         %{ctx | effects: List.update_at(ctx.effects, -1, &Tuple.append(&1, who))}
+
+      # "Create a Food token or a Treasure token": one of them, chosen as it resolves.
+      match = Regex.run(~r/^create an? (\w+) token or an? (\w+) token$/, text) ->
+        [_ | names] = match
+        ctx = Enum.reduce(names, ctx, &predefined_token/2)
+        emit(ctx, {:choose_quality, names, {:create_tokens, 1, :chosen}})
 
       # 111.10: predefined tokens ("create ten tapped Treasure tokens"); 701.16a:
       # investigating creates a Clue.
@@ -10549,6 +10572,8 @@ defmodule Doppelgang.Oracle do
       "Blood\nArtifact — Blood\n{1}, {T}, Discard a card, Sacrifice this artifact: Draw a card.",
     "Shard" =>
       "Shard\nEnchantment — Shard\n{2}, Sacrifice this enchantment: Scry 1, then draw a card.",
+    "Powerstone" =>
+      "Powerstone\nArtifact — Powerstone\n{T}: Add {C}. This mana can't be spent to cast a nonartifact spell.",
     "Lander" =>
       "Lander\nArtifact — Lander\n{2}, {T}, Sacrifice this artifact: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.",
     # A creature: "{1}" is its mana cost.
@@ -11248,6 +11273,20 @@ defmodule Doppelgang.Oracle do
 
       _ ->
         nil
+    end
+  end
+
+  # 701.10a-b: "double the power and toughness of each creature you control": each gets
+  # +X/+Y, its power and toughness as this resolves (`{:double, [:power, :toughness], what}`).
+  defp verb_effect(
+         %Effect{verb: :double, object: object, keywords: stats, duration: :end_of_turn},
+         text,
+         ctx
+       ) do
+    case acted_on(object, ctx, text) do
+      {:ok, what, ctx} -> emit(ctx, {:double, stats, what})
+      {:all, requirement, ctx} -> each(ctx, requirement, [{:double, stats, :each}])
+      _ -> nil
     end
   end
 
