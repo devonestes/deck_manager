@@ -768,3 +768,8 @@ Ashaya, Soul of the Wild {3}{G}{G}
 Legendary Creature — Elemental */*
 Ashaya's power and toughness are each equal to the number of lands you control.
 Nontoken creatures you control are Forest lands in addition to their other types. (They're still affected by summoning sickness.)
+
+Danitha, Sword of Hope {2}{W}
+Legendary Creature — Human Knight 2/2
+First strike
+Whenever you cast an Equipment spell or a spell that targets a creature you control, draw a card. This ability triggers only once each turn.

@@ -274,7 +274,9 @@ defmodule Doppelgang.Triggers do
   # remembered with the abilities activated this turn.
   defp once_each_turn(triggered, s) do
     Enum.flat_map_reduce(triggered, s, fn a, s ->
-      key = {:triggered, a.source, a.trigger}
+      # One ability, whichever of its events it triggered on ("an Equipment spell or a spell
+      # that targets a creature you control").
+      key = {:triggered, a.source, Map.delete(a.trigger, :when)}
 
       # "Only twice each turn": `times_each_turn`.
       limit =

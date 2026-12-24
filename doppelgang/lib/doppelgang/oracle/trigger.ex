@@ -1086,8 +1086,15 @@ defmodule Doppelgang.Oracle.Trigger do
 
   defp verb([{:word, w} | rest]) when w in ["casts", "cast"] do
     with {:ok, object, rest} <- Object.parse(rest),
-         {:ok, more, rest} <- cast_qualifiers(rest, %{}),
-         do: {:ok, {:casts, object, more}, rest}
+         {:ok, more, rest} <- cast_qualifiers(rest, %{}) do
+      # "An Equipment spell or a spell that targets a creature you control": either event.
+      with [{:word, "or"}, {:word, a} | _] when a in ["a", "an"] <- rest,
+           {:ok, {:casts, other, others}, rest} <- verb([{:word, w} | tl(rest)]) do
+        {:ok, {:casts_either, [{object, more}, {other, others}]}, rest}
+      else
+        _ -> {:ok, {:casts, object, more}, rest}
+      end
+    end
   end
 
   # 305.1: "you play a land".
@@ -1423,16 +1430,45 @@ defmodule Doppelgang.Oracle.Trigger do
   defp events(player, verb) when player in [:you, :opponent, :player] do
     case verb do
       # Once for each card drawn (121.2) or discarded.
-      {:draws, opts} -> {:ok, [{:draw, player, opts}]}
-      {:discards, :each} -> {:ok, [{:discard, player, %{}}]}
-      {:discards, {:each, kind}} -> {:ok, [{:discard, player, %{card: kind}}]}
+      {:draws, opts} ->
+        {:ok, [{:draw, player, opts}]}
+
+      {:discards, :each} ->
+        {:ok, [{:discard, player, %{}}]}
+
+      {:discards, {:each, kind}} ->
+        {:ok, [{:discard, player, %{card: kind}}]}
+
       # 603.2c: once for all the cards discarded at once.
-      {:discards, :one_or_more} -> {:ok, [{:discard, player, %{batch: true}}]}
-      {:dealt_damage, kind} -> {:ok, [{:dealt_damage, player, damage(kind, %{})}]}
-      {:casts, %Object{determiner: :a} = object, more} -> cast(player, object, more)
-      {:puts_counters, kind, object, batch} -> counters_put(player, kind, object, batch)
-      {:acts, events, opts} -> {:ok, for(e <- events, do: {e, player, opts})}
-      _ -> :error
+      {:discards, :one_or_more} ->
+        {:ok, [{:discard, player, %{batch: true}}]}
+
+      {:dealt_damage, kind} ->
+        {:ok, [{:dealt_damage, player, damage(kind, %{})}]}
+
+      {:casts, %Object{determiner: :a} = object, more} ->
+        cast(player, object, more)
+
+      {:casts_either, spells} ->
+        Enum.reduce_while(spells, {:ok, []}, fn
+          {%Object{determiner: :a} = object, more}, {:ok, events} ->
+            case cast(player, object, more) do
+              {:ok, more_events} -> {:cont, {:ok, events ++ more_events}}
+              _ -> {:halt, :error}
+            end
+
+          _, _ ->
+            {:halt, :error}
+        end)
+
+      {:puts_counters, kind, object, batch} ->
+        counters_put(player, kind, object, batch)
+
+      {:acts, events, opts} ->
+        {:ok, for(e <- events, do: {e, player, opts})}
+
+      _ ->
+        :error
     end
   end
 

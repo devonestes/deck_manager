@@ -387,4 +387,28 @@ defmodule Doppelgang.NextSharedOpenTest do
     [%{id: elves}] = mine(s, a, "Llanowar Elves")
     refute Enum.any?(Doppelgang.Mana.sources(s, a), &(elem(&1, 0) == elves))
   end
+
+  test "Danitha, Sword of Hope: an Equipment spell or one that targets your creature, once a turn" do
+    {s, a, b} = table()
+    s = rich(s, a)
+    {danitha, s} = put(s, a, "Danitha, Sword of Hope")
+    {theirs, s} = put(s, b, "Grizzly Bears")
+    s = State.update_player(s, a, &%{&1 | hand: []})
+    {force, s} = give(s, a, "Brute Force")
+    # A spell that targets another player's creature doesn't.
+    s = s |> cast(force, [{:permanent, theirs}]) |> finish()
+    assert hand(s, a) == []
+    {cudgels, s} = give(s, a, "Bronze Cudgels")
+    s = s |> cast(cudgels) |> finish()
+    assert length(hand(s, a)) == 1
+    # Only once each turn, whichever of the two it was.
+    {force, s} = give(s, a, "Brute Force")
+    s = s |> cast(force, [{:permanent, danitha}]) |> finish()
+    assert length(hand(s, a)) == 1
+    s = pass_until(s, at(3, :main1))
+    cards = length(hand(s, a))
+    {force, s} = give(s, a, "Brute Force")
+    s = s |> cast(force, [{:permanent, danitha}]) |> finish()
+    assert length(hand(s, a)) == cards + 1
+  end
 end
