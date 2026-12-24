@@ -22,7 +22,7 @@ defmodule Mix.Tasks.Doppelgang.TuneDecks do
   for `--rounds` rounds (3) or until a round changes nothing.
 
   The lists are written to `--out` after every change, as an Elixir term
-  `%{name => [{card, copies}]}`. `--workers` (4) games run at once.
+  `%{name => [{card, copies}]}`. `--workers` (one for each core) games run at once.
   """
 
   use Mix.Task
@@ -53,7 +53,7 @@ defmodule Mix.Tasks.Doppelgang.TuneDecks do
       confirm: Keyword.get(opts, :confirm, 300),
       top: Keyword.get(opts, :top, 6),
       margin: Keyword.get(opts, :margin, 0.01),
-      workers: Keyword.get(opts, :workers, 4),
+      workers: Keyword.get(opts, :workers, Doppelgang.Workers.default()),
       out: opts[:out],
       seed: Keyword.get(opts, :seed, 1)
     }

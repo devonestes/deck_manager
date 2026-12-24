@@ -664,6 +664,48 @@ defmodule Doppelgang.Value do
     Enum.zip_with([model.names, per_unit], fn [name, w] -> {name, w, w / life} end)
   end
 
+  ## Shape
+
+  # Hidden units of a position network.
+  @units 32
+
+  @doc "How many hidden units every position network has."
+  def units, do: @units
+
+  @doc """
+  `model` in today's shape for environment `set`, saying what it said (`Doppelgang.Widen`): it reads
+  all of `names/0` and how much its deck is like each of the set's deck types
+  (`Doppelgang.Value.Archetype`), with `units/0` hidden units. A model that isn't an `:mlp`, or was
+  fitted on chosen columns, stays as it is.
+  """
+  def widen(%{kind: :mlp, columns: _} = model, _set), do: model
+
+  def widen(%{kind: :mlp} = model, set) do
+    types = Doppelgang.Value.Archetype.size(set)
+    model |> Doppelgang.Widen.lists(@names, @units) |> types(types) |> Map.put(:archetype, set)
+  end
+
+  def widen(model, _set), do: model
+
+  # The deck-type inputs behind the named ones. If the set has another number of types now, what was
+  # learned about the old ones means nothing: they begin at 0 again.
+  defp types(model, k) do
+    count = length(@names)
+
+    if length(model.mean) == count + k do
+      model
+    else
+      extend = fn row, fill -> Enum.take(row, count) ++ List.duplicate(fill, k) end
+
+      %{
+        model
+        | mean: extend.(model.mean, 1 / max(k, 1)),
+          sd: extend.(model.sd, 0.25),
+          w1: Enum.map(model.w1, &extend.(&1, 0.0))
+      }
+    end
+  end
+
   ## Storage
 
   @doc "Saves a model to the project's `priv/value_model.etf` (or `path`)."

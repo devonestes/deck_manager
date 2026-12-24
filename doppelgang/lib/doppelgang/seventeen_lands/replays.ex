@@ -97,7 +97,7 @@ defmodule Doppelgang.SeventeenLands.Replays do
       body
       |> Stream.chunk_every(200)
       |> Task.async_stream(fn lines -> Enum.flat_map(lines, &game(&1, ctx)) end,
-        max_concurrency: Keyword.get(opts, :workers, 4),
+        max_concurrency: Keyword.get(opts, :workers, Doppelgang.Workers.default()),
         ordered: false,
         timeout: :infinity
       )

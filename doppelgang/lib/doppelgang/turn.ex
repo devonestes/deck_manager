@@ -28,8 +28,9 @@ defmodule Doppelgang.Turn do
   # opponents can't win the game" on both sides, with empty libraries): the players agree on
   # a draw, as they may in a tournament. It ends here, not in what drives the game, so that
   # every driver sees it: self-play has its own loop, and such games went on past turn 5000.
-  # By turn 106 even decks of 60 cards have been drawn.
-  @most_turns 120
+  # Two turns for each card of the largest deck: everything has been drawn well before (80 turns
+  # with 40 cards). `Doppelgang.Stalemate` ends most such games much sooner.
+  @turns_a_card 2
 
   def steps, do: @steps
 
@@ -317,14 +318,23 @@ defmodule Doppelgang.Turn do
     next_turn(s)
   end
 
-  defp next_turn(%State{turn: turn} = s) when turn >= @most_turns,
-    do: %{s | priority: nil, result: %{winner: nil, losers: %{}, turn: turn}}
+  defp next_turn(s) do
+    case if(s.turn >= s.most_turns, do: :draw, else: Doppelgang.Stalemate.settled(s)) do
+      nil -> follow(s)
+      :draw -> %{s | priority: nil, result: %{winner: nil, losers: %{}, turn: s.turn}}
+      {:win, p} -> won(s, p, :no_way_out)
+    end
+  end
+
+  @doc "How many turns a game with these decks may last."
+  def most_turns(decks),
+    do: @turns_a_card * (decks |> Enum.map(&length/1) |> Enum.max(fn -> 60 end))
 
   # 500.7: extra turns come first, the most recently created before the others.
-  defp next_turn(%State{extra_turns: [p | rest]} = s),
+  defp follow(%State{extra_turns: [p | rest]} = s),
     do: begin_turn(%{s | extra_turns: rest}, p, true)
 
-  defp next_turn(s), do: begin_turn(s, State.next_player(s, s.normal_turn || s.active), false)
+  defp follow(s), do: begin_turn(s, State.next_player(s, s.normal_turn || s.active), false)
 
   @doc """
   117.5: state-based actions are checked whenever a player would receive
@@ -724,8 +734,8 @@ defmodule Doppelgang.Turn do
     end
   end
 
-  defp won(s, winner) do
-    losers = for p <- s.order, p != winner, do: {p, :effect}
+  defp won(s, winner, reason \\ :effect) do
+    losers = for p <- s.order, p != winner, do: {p, reason}
     s = Enum.reduce(losers, s, fn {p, reason}, s -> State.event(s, {:loses, p, reason}) end)
     %{s | priority: nil, result: %{winner: winner, losers: Map.new(losers), turn: s.turn}}
   end

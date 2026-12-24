@@ -43,14 +43,12 @@ defmodule Doppelgang.DeckImprove do
 
   alias Doppelgang.{Drafter, Pod, Practice, StageLoop, TrainCycle, TrainEnv, Trophy, Value}
 
-  # What the better player does that the first one didn't.
-  @skills [learn: true, play_horizon: :their_turn]
   @games_a_deck 6
 
   @doc """
   Runs turns until `hours` have passed or `decks` types had a turn. Options: `dir` (default
   `data/train/<env>`), `hours` (3), `decks`, `only` (colour pairs, `["WU", "UR"]`: the others are measured but have no
-  turns), `workers` (4), `scale` (1.0, of all the numbers of games),
+  turns), `workers` (one for each core), `scale` (1.0, of all the numbers of games),
   `measure_pods` (60), `check_pods` (90), `publish` (true: each improvement goes to the table's
   folders), `say`, `clock` (seconds). Returns the state.
   """
@@ -72,6 +70,8 @@ defmodule Doppelgang.DeckImprove do
              "one deck for each pair of colours: new #{Enum.join(added, ", ")}; set aside #{Enum.join(aside, ", ")}"
            )
 
+    for {stage, dir} <- cfg.dirs, do: DeckSet.complete(env, stage, dir)
+
     state = read(cfg, "state.etf") || %{turn: 0, types: %{}, history: []}
     cfg = Map.put(cfg, :field, field(cfg))
 
@@ -83,7 +83,8 @@ defmodule Doppelgang.DeckImprove do
     loop(cfg, state, cfg.clock.() + round(cfg.hours * 3600), state.turn)
   end
 
-  defp config(env, opts) do
+  @doc false
+  def config(env, opts) do
     dir = Keyword.get(opts, :dir, Path.join(["data", "train", Atom.to_string(env)]))
     scale = Keyword.get(opts, :scale, 1.0)
     sized = fn n, least -> max(round(n * scale), least) end
@@ -97,7 +98,7 @@ defmodule Doppelgang.DeckImprove do
       hours: Keyword.get(opts, :hours, 3.0),
       decks: Keyword.get(opts, :decks),
       only: Enum.map(Keyword.get(opts, :only, []), &colour_key/1),
-      workers: Keyword.get(opts, :workers, 4),
+      workers: Keyword.get(opts, :workers, Doppelgang.Workers.default()),
       scale: scale,
       field_pods: sized.(40, 2),
       measure_pods: Keyword.get(opts, :measure_pods, sized.(60, 2)),
@@ -201,7 +202,8 @@ defmodule Doppelgang.DeckImprove do
   ## The bots as they are
 
   # Loaded afresh each turn. `play` is the shared player (the settings under a type's own).
-  defp bots(cfg) do
+  @doc false
+  def bots(cfg) do
     for {_, dir} <- cfg.dirs, do: DeckNets.invalidate(DeckNets.dir(dir))
     drafter = Drafter.load(cfg.dirs.draft)
     builder = Builder.load(cfg.dirs.build)
@@ -228,16 +230,19 @@ defmodule Doppelgang.DeckImprove do
     }
   end
 
-  defp label(bots, id), do: Map.get(bots.drafter.deck_nets.labels, id, id)
+  @doc false
+  def label(bots, id), do: Map.get(bots.drafter.deck_nets.labels, id, id)
 
   # The options that play a deck as type `id`: the shared settings, then the type's own.
-  defp player(shared, entry) do
-    own = entry.params |> Doppelgang.Agents.Tactics.migrate() |> Keyword.delete(:perturb)
+  @doc false
+  def player(shared, entry) do
+    own = entry.params |> Champion.skilled() |> Keyword.delete(:perturb)
     nets = [consider_model: entry.value, hand_model: entry.hand_value]
     shared |> Keyword.merge(own) |> Keyword.merge(Enum.reject(nets, &(elem(&1, 1) == nil)))
   end
 
-  defp steered(bots, id), do: Practice.focus_drafter(bots.drafter, bots.drafter.deck_nets, id)
+  @doc false
+  def steered(bots, id), do: Practice.focus_drafter(bots.drafter, bots.drafter.deck_nets, id)
 
   # The fixed field: decks these bots drafted before anything was improved, each seat steered into
   # another type as in `measure/3`. Left to themselves the bots of a new environment nearly all
@@ -299,7 +304,8 @@ defmodule Doppelgang.DeckImprove do
   end
 
   # Which type each seat of a pod is steered into. With fewer types than seats some are there twice.
-  defp seats(bots, seed) do
+  @doc false
+  def seats(bots, seed) do
     :rand.seed(:exsss, {seed, 5, 5})
 
     bots.ids
@@ -363,7 +369,7 @@ defmodule Doppelgang.DeckImprove do
 
     middle = mean(Map.values(worth))
     prior = Map.new(worth, fn {n, v} -> {n, v - middle} end)
-    mine = Keyword.merge(player(bots.shared, old.play), @skills)
+    mine = player(bots.shared, old.play)
 
     task = %{
       env: cfg.env,
@@ -405,7 +411,7 @@ defmodule Doppelgang.DeckImprove do
     test = if test == [], do: learn, else: test
     field = Tuple.to_list(cfg.field)
     learn = Enum.take(learn, 320)
-    skilled = %{old | params: Keyword.merge(old.params, @skills)}
+    skilled = %{old | params: Champion.skilled(old.params)}
 
     {hands, hands_line} =
       case DeckFit.hand_value(
@@ -448,7 +454,7 @@ defmodule Doppelgang.DeckImprove do
 
     say(
       cfg,
-      "player: #{hands_line}, #{value_line}; on its best lists #{Enum.map_join(tries, ", ", fn {k, _} -> "#{%{old: "as it was", hands: "new skills and hands", value: "own value network too"}[k]} #{pc(rows[k])}" end)}"
+      "player: #{hands_line}, #{value_line}; on its best lists #{Enum.map_join(tries, ", ", fn {k, _} -> "#{%{old: "as it was", hands: "new hands", value: "own value network too"}[k]} #{pc(rows[k])}" end)}"
     )
 
     {tries[best], if(best == :value, do: "player and value network", else: "player")}

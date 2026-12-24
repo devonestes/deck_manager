@@ -34,7 +34,7 @@ defmodule Doppelgang.Entity.Trainer do
   Returns `%{train: rows, held: rows}`. A game that crashes or hangs gives no rows.
   """
   def generate(decks, cfg, games, opts \\ []) do
-    workers = Keyword.get(opts, :workers, 4)
+    workers = Keyword.get(opts, :workers, Doppelgang.Workers.default())
     seed = Keyword.get(opts, :seed, 1)
     timeout = Keyword.get(opts, :timeout, 300_000)
 
@@ -420,7 +420,7 @@ defmodule Doppelgang.Entity.Trainer do
       File.write!(Path.join(dir, "summary.txt"), text <> "\n", [:append])
     end
 
-    workers = min(Keyword.get(opts, :workers, 4), 6)
+    workers = Keyword.get(opts, :workers, Doppelgang.Workers.default())
     deadline = System.monotonic_time(:second) + round(Keyword.get(opts, :hours, 1.0) * 3600)
     decks = Trophy.decks(set)
     train_decks = Enum.map(decks.trophy.train, & &1.cards)

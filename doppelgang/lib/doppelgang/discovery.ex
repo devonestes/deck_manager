@@ -28,7 +28,7 @@ defmodule Doppelgang.Discovery do
     rounds = Keyword.get(opts, :rounds, 7)
     share = Keyword.get(opts, :share, 0.2)
     seed = Keyword.get(opts, :seed, 4242)
-    workers = Keyword.get(opts, :workers, 4)
+    workers = Keyword.get(opts, :workers, Doppelgang.Workers.default())
 
     agent =
       Keyword.get_lazy(opts, :agent, fn ->

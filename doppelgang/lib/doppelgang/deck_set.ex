@@ -3,7 +3,7 @@ defmodule Doppelgang.DeckSet do
   Every deck type of an environment has every network as its own (`Doppelgang.DeckNets`), whatever
   the environment:
 
-    * `:draft`: a pick network and card values,
+    * `:draft`: a pick network, card values and when to take what (`Doppelgang.PickTiming`),
     * `:build`: a deck value network and card values (and a student, once there is a shared one),
     * `:play`: a play value network and an opening-hand network.
 
@@ -20,10 +20,10 @@ defmodule Doppelgang.DeckSet do
   """
 
   alias Doppelgang.{Builder, Card, CardModel, Cube, DeckModel, DeckNets, Drafter}
-  alias Doppelgang.{Environment, HandModel, PickModel, Value}
+  alias Doppelgang.{Environment, HandModel, PickModel, PickTiming, Value}
 
   @networks %{
-    draft: [:pick, :card_value],
+    draft: [:pick, :card_value, :timing],
     build: [:deck_value, :card_value],
     play: [:value, :hand_value]
   }
@@ -37,8 +37,8 @@ defmodule Doppelgang.DeckSet do
   @doc """
   Fills the sets of the types in the champion folder `dir` of `stage` in environment `env`: a type
   of the index, or of `:ids`, without an entry gets one, and every entry the networks it
-  lacks and the colours of its deck. Returns `%{id => [what was added]}` of the types that lacked
-  something; `%{}` when `dir` has no champion or no deck types yet.
+  lacks, the colours of its deck, and today's shape for the networks it has (`Doppelgang.Widen`).
+  Returns `%{id => [what was added or widened]}` of the types that lacked something; `%{}` when `dir` has no champion or no deck types yet.
   """
   def complete(env, stage, dir, opts \\ []) do
     base = DeckNets.dir(dir)
@@ -49,12 +49,51 @@ defmodule Doppelgang.DeckSet do
       index = DeckNets.get(DeckNets.load(dir))
       ids = Enum.uniq(Map.values(index.ids) ++ ids(dir) ++ Keyword.get(opts, :ids, []))
 
-      for id <- ids, added = add(env, stage, base, id, index, shared), added != [] do
-        {id, added}
+      widen_shared(env, stage, dir)
+
+      for id <- ids,
+          added = add(env, stage, base, id, index, shared) ++ widen(env, base, id),
+          added != [] do
+        {id, Enum.uniq(added)}
       end
       |> Map.new()
     else
       %{}
+    end
+  end
+
+  # Today's shape of a network, saying what it said: whatever one environment's networks read, all do.
+  defp wide(env, :value, net), do: Value.widen(net, to_string(env))
+  defp wide(_env, :deck_value, net), do: DeckModel.widen(net)
+  defp wide(_env, :card_value, net), do: CardModel.widen(net)
+  defp wide(_env, _key, net), do: net
+
+  defp widen(env, base, id) do
+    entry = DeckNets.entry(base, id)
+
+    changed =
+      for key <- [:value, :deck_value, :card_value],
+          net = entry[key],
+          now = wide(env, key, net),
+          now != net,
+          into: %{},
+          do: {key, now}
+
+    if changed != %{},
+      do: DeckNets.put_entry(base, id, entry |> Map.take([:params, :value]) |> Map.merge(changed))
+
+    Map.keys(changed)
+  end
+
+  # The stage's shared network, which types found later start from.
+  defp widen_shared(env, stage, dir) do
+    file = Path.join(dir, "value.etf")
+
+    if File.exists?(file) do
+      {key, module} = if stage == :play, do: {:value, Value}, else: {:deck_value, DeckModel}
+      net = module.load(file)
+      now = wide(env, key, net)
+      if now != net, do: module.save(now, file)
     end
   end
 
@@ -204,7 +243,7 @@ defmodule Doppelgang.DeckSet do
 
   defp shared(env, :draft, dir) do
     d = Drafter.load(dir, decks: false)
-    %{params: d.params, pick: d.net || general_pick(env)}
+    %{params: d.params, pick: d.net || general_pick(env), timing: PickTiming.new()}
   end
 
   defp shared(_env, :build, dir) do

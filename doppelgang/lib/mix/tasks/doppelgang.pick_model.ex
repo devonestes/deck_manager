@@ -188,7 +188,7 @@ defmodule Mix.Tasks.Doppelgang.PickModel do
 
   defp pods(dir, opts) do
     drafts = Keyword.get(opts, :drafts, 50)
-    workers = Keyword.get(opts, :workers, 6)
+    workers = Keyword.get(opts, :workers, Doppelgang.Workers.default())
     model = PickModel.load(opts[:model])
 
     %{types: types} =

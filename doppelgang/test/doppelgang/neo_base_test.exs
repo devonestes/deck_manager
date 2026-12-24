@@ -40,27 +40,74 @@ defmodule Doppelgang.NeoBaseTest do
   end
 
   # With one each neither could win or lose: a game went on past turn 400 with no cards left.
-  test "two Cloudsteel Kirins that keep both players in the game end in a draw" do
-    decks = List.duplicate(List.duplicate("Plains", 40), 2)
-    s = Doppelgang.new(decks, seed: 1)
+  describe "Cloudsteel Kirin keeps a player in the game" do
+    # Each of `holders` with an equipped creature; both decks are forty of `card`.
+    defp held(holders, card \\ "Plains") do
+      s = Doppelgang.new(List.duplicate(List.duplicate(card, 40), 2), seed: 1)
 
-    s =
-      for p <- 0..1, reduce: s do
+      for p <- holders, reduce: s do
         s ->
           {bears, s} = put(s, p, "Grizzly Bears")
-          {_, s} = put(s, p, "Cloudsteel Kirin", attached_to: bears)
+          # Attached it is no creature (reconfigure); as one it would fall off.
+          kirin = "Cloudsteel Kirin" |> Doppelgang.Card.get() |> Doppelgang.Card.on_battlefield()
+          worn = Doppelgang.Card.reconfigured(kirin, true)
+          {_, s} = put(s, p, "Cloudsteel Kirin", card: worn, attached_to: bears)
           s
       end
+    end
 
-    pass = {Doppelgang.Agents.Rules, Doppelgang.Agents.Rules.init(0, [])}
-    other = {Doppelgang.Agents.Rules, Doppelgang.Agents.Rules.init(1, [])}
-    s = Map.put(s, :turn, 119)
-    assert %{result: %{winner: nil}} = Doppelgang.Game.run(s, %{0 => pass, 1 => other})
+    test "both, with nothing left to do about it: a draw as the turn ends" do
+      ended = pass_on(held([0, 1]), 200)
+      assert Doppelgang.decision(ended) == nil
+      assert %{winner: nil, turn: 1} = Doppelgang.result(ended)
+    end
 
-    # The engine ends it, whatever drives the game (self-play has a loop of its own).
-    ended = pass_on(s, 2_000)
-    assert Doppelgang.decision(ended) == nil
-    assert %{winner: nil, turn: 120} = Doppelgang.result(ended)
+    test "one, and the other can do nothing about it: the other has lost" do
+      assert %{winner: 0, losers: %{1 => :no_way_out}} =
+               Doppelgang.result(pass_on(held([0]), 200))
+
+      assert %{winner: 1, losers: %{0 => :no_way_out}} =
+               Doppelgang.result(pass_on(held([1]), 200))
+    end
+
+    test "an answer left in the library, the hand or play keeps the game going" do
+      for holders <- [[0], [1], [0, 1]], card <- ["Banishing Slash", "Touch the Spirit Realm"] do
+        ended = pass_on(held(holders, card), 60)
+        assert ended.turn > 1
+        assert Doppelgang.result(ended) == nil
+      end
+
+      # It can exile an artifact for as long as it is there.
+      {_, s} = put(held([0]), 1, "Kappa Tech-Wrecker")
+      s = pass_on(s, 60)
+      assert s.turn > 1 and Doppelgang.result(s) == nil
+    end
+
+    test "nobody finds the answer: a draw after two turns for each card of a deck" do
+      s = Map.put(held([0, 1], "Banishing Slash"), :turn, 79)
+      assert %{winner: nil, turn: 80} = Doppelgang.result(pass_on(s, 2_000))
+      assert Doppelgang.Turn.most_turns([List.duplicate("Plains", 60)]) == 120
+    end
+
+    test "what counts as an answer" do
+      for {name, answer?} <- [
+            {"Banishing Slash", true},
+            {"Murder", true},
+            {"Lightning Bolt", true},
+            {"Pacifism", true},
+            {"Unsummon", true},
+            {"Grizzly Bears", false},
+            {"Divination", false},
+            {"Plains", false},
+            {"Giant Growth", false},
+            {"Seven-Tail Mentor", false},
+            {"Go-Shintai of Shared Purpose", false}
+          ],
+          Doppelgang.Card.card?(name) do
+        assert {name, Doppelgang.Stalemate.answer?(Doppelgang.Card.get(name), :to_come)} ==
+                 {name, answer?}
+      end
+    end
   end
 
   defp pass_on(s, 0), do: s

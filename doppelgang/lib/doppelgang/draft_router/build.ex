@@ -163,7 +163,7 @@ defmodule Doppelgang.DraftRouter.Build do
     map = fn range ->
       range
       |> Task.async_stream(run,
-        max_concurrency: Keyword.get(opts, :concurrency, 3),
+        max_concurrency: Keyword.get(opts, :concurrency, Doppelgang.Workers.default()),
         timeout: :infinity
       )
       |> Enum.map(fn {:ok, rows} -> rows end)

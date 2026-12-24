@@ -115,7 +115,7 @@ defmodule Mix.Tasks.Doppelgang.Generalise do
       every: Keyword.get(opts, :every, 4),
       table_games: Keyword.get(opts, :table_games, 8),
       net_games: Keyword.get(opts, :net_games, 16),
-      workers: Keyword.get(opts, :workers, 4),
+      workers: Keyword.get(opts, :workers, Doppelgang.Workers.default()),
       timeout: Keyword.get(opts, :timeout, 900) * 1000
     }
 

@@ -82,7 +82,7 @@ defmodule Doppelgang.StageLoop do
       entropy: 1.0,
       report_every: Keyword.get(opts, :report_every, 3),
       epochs: Keyword.get(opts, :epochs, 8),
-      workers: Keyword.get(opts, :workers, 4),
+      workers: Keyword.get(opts, :workers, Doppelgang.Workers.default()),
       champions: Keyword.get(opts, :champions, %{}),
       publish: Keyword.get(opts, :publish, true),
       test_promote: Keyword.get(opts, :test_promote, false),

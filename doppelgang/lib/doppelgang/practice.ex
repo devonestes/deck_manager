@@ -142,27 +142,19 @@ defmodule Doppelgang.Practice do
   """
   def generate(ctx, pe, opts) do
     seed = Keyword.fetch!(opts, :seed)
-    workers = max(Keyword.get(opts, :workers, 4), 1)
+    workers = max(Keyword.get(opts, :workers, Doppelgang.Workers.default()), 1)
     max = Keyword.get(opts, :max, 12)
     until = Keyword.fetch!(opts, :until)
     clock = Keyword.get(opts, :clock, fn -> System.monotonic_time(:second) end)
 
-    Stream.iterate(0, &(&1 + workers))
-    |> Enum.reduce_while(%{pods: [], tried: 0}, fn k, acc ->
-      if k >= max or clock.() >= until do
-        {:halt, acc}
-      else
-        n = min(workers, max - k)
+    # All in one go, not batch by batch, so that no core waits for the slowest pod of a batch.
+    done =
+      StageLoop.pmap(1..max//1, workers, nil, %{stage: :practice, seed: seed}, fn j ->
+        if clock.() >= until, do: :late, else: pod(ctx, pe, seed + j)
+      end)
 
-        pods =
-          StageLoop.pmap(1..n, workers, nil, %{stage: :practice, seed: seed + k}, fn j ->
-            pod(ctx, pe, seed + k + j)
-          end)
-          |> Enum.reject(&is_nil/1)
-
-        {:cont, %{pods: acc.pods ++ pods, tried: acc.tried + n}}
-      end
-    end)
+    tried = Enum.reject(done, &(&1 == :late))
+    %{pods: Enum.reject(tried, &is_nil/1), tried: length(tried)}
   end
 
   ## Storage

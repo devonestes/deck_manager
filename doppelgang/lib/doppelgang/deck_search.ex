@@ -199,7 +199,7 @@ defmodule Doppelgang.DeckSearch do
           points: points
         }
       end,
-      max_concurrency: Keyword.get(opts, :workers, 4),
+      max_concurrency: Keyword.get(opts, :workers, Doppelgang.Workers.default()),
       timeout: :infinity,
       ordered: false
     )

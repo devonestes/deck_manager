@@ -113,7 +113,25 @@ defmodule Doppelgang.CardModel do
   Whether `model` reads land features (`model_names/0`'s land entries), and so values lands
   itself rather than leaving them to `Doppelgang.Rating.heuristic/1`.
   """
-  def reads_lands?(model), do: "colours made" in model.names
+  def reads_lands?(model), do: Map.get(model, :lands, "colours made" in model.names)
+
+  @doc """
+  `model` reading all of `model_names/0`, rating every card as it did (`Doppelgang.Widen`). One that
+  never saw a land feature still leaves lands to the heuristic, until it is fitted again.
+  """
+  def widen(%{names: @model_names} = model), do: model
+
+  def widen(%{names: names, params: {w1, b1, w2, u, play}} = model) do
+    wide = &Doppelgang.Widen.tensor(&1, names, @model_names, &2)
+
+    Map.merge(model, %{
+      names: @model_names,
+      lands: reads_lands?(model),
+      mean: wide.(model.mean, 0.0),
+      sd: wide.(model.sd, 1.0),
+      params: {wide.(w1, 0.0), b1, w2, wide.(u, 0.0), play}
+    })
+  end
 
   # The land features in `@land_names` order: the colours its mana abilities make, the colours
   # a fetch finds, how it enters, what it costs, and what else it does.

@@ -161,43 +161,34 @@ defmodule Doppelgang.DeckDraftLoop do
     base_seed = 5_000_000 + next
     cards_total = 3 * env.ctx.pack_size
 
+    # All in one go, so that no core waits for the slowest pod of a batch.
     pods =
-      Stream.iterate(0, &(&1 + cfg.workers))
-      |> Enum.reduce_while([], fn n0, acc ->
-        if n0 >= cfg.router_pods or cfg.clock.() >= until do
-          {:halt, acc}
-        else
-          n = min(cfg.workers, cfg.router_pods - n0)
+      StageLoop.pmap(
+        1..cfg.router_pods//1,
+        cfg.workers,
+        nil,
+        %{stage: :router, seed: base_seed},
+        fn j ->
+          if cfg.clock.() < until do
+            seed = base_seed + j
+            drafts = Pod.draft(env.ctx, seed, Map.new(0..7, &{&1, drafter}))
+            decks = Pod.decks(env.ctx, drafts, Map.new(0..7, &{&1, env.builder}))
 
-          got =
-            StageLoop.pmap(
-              1..n,
-              cfg.workers,
-              nil,
-              %{stage: :router, seed: base_seed + n0},
-              fn j ->
-                seed = base_seed + n0 + j
-                drafts = Pod.draft(env.ctx, seed, Map.new(0..7, &{&1, drafter}))
-                decks = Pod.decks(env.ctx, drafts, Map.new(0..7, &{&1, env.builder}))
-
-                for %{seat: seat, picks: picks, packs: packs} <- drafts do
-                  %{
-                    pod: seed,
-                    packs: Enum.map(packs, fn pack -> Enum.map(pack, & &1.name) end),
-                    picks: Enum.map(picks, & &1.name),
-                    deck: decks[seat]
-                  }
-                end
-              end
-            )
-            |> Enum.reject(&is_nil/1)
-
-          {:cont, acc ++ got}
+            for %{seat: seat, picks: picks, packs: packs} <- drafts do
+              %{
+                pod: seed,
+                packs: Enum.map(packs, fn pack -> Enum.map(pack, & &1.name) end),
+                picks: Enum.map(picks, & &1.name),
+                deck: decks[seat]
+              }
+            end
+          end
         end
-      end)
+      )
+      |> Enum.reject(&is_nil/1)
 
     seats = List.flatten(pods)
-    write_counter(counter, next + length(pods) + cfg.workers)
+    write_counter(counter, next + cfg.router_pods)
     start = env.router
 
     router =

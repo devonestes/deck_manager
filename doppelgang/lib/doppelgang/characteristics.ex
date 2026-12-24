@@ -1244,12 +1244,18 @@ defmodule Doppelgang.Characteristics do
   """
   def modified?(game, %Object{} = o) do
     Enum.any?(o.counters, fn {_, n} -> n > 0 end) or
-      Enum.any?(game.battlefield, fn a ->
-        a.attached_to == o.id and
-          (:equipment in a.card.subtypes or
-             (a.controller == o.controller and Card.attachment?(a.card)))
-      end)
+      modified_by?(game.battlefield, o.id, o.controller)
   end
+
+  # Asked of every creature again and again: a plain walk is several times faster than `Enum.any?/2`.
+  defp modified_by?([%{attached_to: id} = a | rest], id, controller) do
+    :equipment in a.card.subtypes or
+      (a.controller == controller and Card.attachment?(a.card)) or
+      modified_by?(rest, id, controller)
+  end
+
+  defp modified_by?([_ | rest], id, controller), do: modified_by?(rest, id, controller)
+  defp modified_by?([], _id, _controller), do: false
 
   @doc """
   613.1f: the battlefield, the permanents that lost all abilities without the ones their cards

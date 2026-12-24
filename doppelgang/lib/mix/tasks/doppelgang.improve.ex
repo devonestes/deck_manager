@@ -12,7 +12,7 @@ defmodule Mix.Tasks.Doppelgang.Improve do
   `mix doppelgang.train <env> --bootstrap`.
 
   Options: `--hours` (3), `--decks` (at most so many turns), `--only` (turns only for these
-  colour pairs), `--workers` (4), `--scale` (1.0: all the
+  colour pairs), `--workers` (one for each core), `--scale` (1.0: all the
   numbers of games times this), `--dir` (default `data/train/<env>`), `--no-publish` (leave the table's
   networks as they are). `data/train/<env>/improve/log.md` tells what happened; running it again goes on.
   """

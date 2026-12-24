@@ -247,12 +247,12 @@ defmodule Doppelgang.HandModelTest do
       # One type, that every card leans to.
       table = %{k: 1, prior: [1.0], lift: Map.new(@two_colours, &{&1, [0.0]}), fit: %{}}
       nets = &%{table: table, ids: %{0 => "mine"}, labels: %{}, entries: %{"mine" => &1}}
-      assert DeckNets.play_options(nets.(saved), @two_colours) == [hand_model: model]
+      assert DeckNets.play_options(nets.(saved), @two_colours)[:hand_model] == model
 
       DeckNets.put_entry(dir, "mine", Map.put(entry, :hand_value, nil))
       saved = DeckNets.entry(dir, "mine")
       assert saved.hand_value == nil
-      assert DeckNets.play_options(nets.(saved), @two_colours) == []
+      refute Keyword.has_key?(DeckNets.play_options(nets.(saved), @two_colours), :hand_model)
     end
 
     test "a champion has the shared one only when it is there", %{dir: dir, model: model} do
