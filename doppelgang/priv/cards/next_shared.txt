@@ -274,3 +274,71 @@ Enchantment Creature — Saga Construct 4/3
 I, II — Prevent all damage that would be dealt to creatures you control this turn.
 III — Tap all creatures your opponents control.
 Flying
+
+Grim Repriser {B}{R}
+Creature — Zombie Bard 2/2
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+{B}{R}: Return this card from your graveyard to the battlefield with a finality counter on it. Activate only if an opponent has been dealt noncombat damage this turn. (If a creature with a finality counter on it would die, exile it instead.)
+
+Fang, Fearless l'Cie {2}{B}
+Legendary Creature — Human Warrior 2/3
+Whenever one or more cards leave your graveyard, you draw a card and you lose 1 life. This ability triggers only once each turn.
+(Melds with Vanille, Cheerful l'Cie.)
+//
+Ragnarok, Divine Deliverance
+Legendary Creature — Beast Avatar 7/6
+Reach, vigilance, menace, trample, haste
+When Ragnarok dies, destroy target permanent and return target nonlegendary permanent card from your graveyard to the battlefield.
+
+Joshua, Phoenix's Dominant {1}{R}{W}
+Legendary Creature — Human Noble Wizard 3/4
+When Joshua enters, discard up to two cards, then draw that many cards.
+{3}{R}{W}, {T}: Exile Joshua, then return it to the battlefield transformed under its owner's control. Activate only as a sorcery.
+//
+Phoenix, Warden of Fire
+Legendary Enchantment Creature — Saga Phoenix 4/4
+(As this Saga enters and after your draw step, add a lore counter.)
+I, II — Rising Flames — Phoenix deals 2 damage to each opponent.
+III — Flames of Rebirth — Return any number of target creature cards with total mana value 6 or less from your graveyard to the battlefield. Exile Phoenix, then return it to the battlefield (front face up).
+Flying, lifelink
+
+Evil Reawakened {4}{B}
+Sorcery
+Return target creature card from your graveyard to the battlefield with two additional +1/+1 counters on it.
+
+Lively Dirge {1}{B}
+Sorcery
+Spree (Choose one or more additional costs.)
++ {1} — Search your library for a card, put it into your graveyard, then shuffle.
++ {2} — Return up to two creature cards with total mana value 4 or less from your graveyard to the battlefield.
+
+Graceful Restoration {3}{W}{B}
+Sorcery
+Choose one —
+• Return target creature card from your graveyard to the battlefield with an additional +1/+1 counter on it.
+• Return up to two target creature cards with power 2 or less from your graveyard to the battlefield.
+
+Relentless X-ATM092 {6}
+Artifact Creature — Robot Spider 6/5
+This creature can't be blocked except by three or more creatures.
+{8}: Return this card from your graveyard to the battlefield tapped with a finality counter on it. (If a creature with a finality counter on it would die, exile it instead.)
+
+Garland, Knight of Cornelia {B}{R}
+Legendary Creature — Human Knight 3/2
+Whenever you cast a noncreature spell, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+{3}{B}{B}{R}{R}: Return this card from your graveyard to the battlefield transformed. Activate only as a sorcery.
+//
+Chaos, the Endless
+Legendary Creature — Demon 5/5
+Flying
+When Chaos dies, put it on the bottom of its owner's library.
+
+Proctor of Potential {W}{U}
+Creature — Human Cleric 3/1
+Whenever this creature or another creature you control enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+{W}{U}: Return this card from your graveyard to the battlefield with a finality counter on it. Activate only if you've scried or surveilled this turn. (If a creature with a finality counter on it would die, exile it instead.)
+
+Gallia, Tragic Host {1}{B}
+Legendary Creature — Zombie Satyr 2/1
+Menace (This creature can't be blocked except by two or more creatures.)
+{4}{B}, Exile another creature card from your graveyard: Return this card from your graveyard to the battlefield tapped with a +1/+1 counter on her.

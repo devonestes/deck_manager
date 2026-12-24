@@ -728,6 +728,10 @@ defmodule Doppelgang.Oracle.Effect do
        when whose in ["its", "their"] and owner in ["owner's", "owners'"],
        do: enters(rest, Map.put(acc, :owner, true))
 
+  # 122.6: "with two additional +1/+1 counters on it": besides any it would enter with.
+  defp enters([{:word, "with"}, n, {:word, "additional"} | rest], acc),
+    do: enters([{:word, "with"}, n | rest], acc)
+
   defp enters([{:word, "with"} | with_counters] = tokens, acc) do
     case counters(with_counters, []) do
       {:ok, counters, [{:word, "on"}, {:word, it} | rest]} when it in ["it", "them"] ->

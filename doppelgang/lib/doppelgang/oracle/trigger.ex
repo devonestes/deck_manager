@@ -171,7 +171,8 @@ defmodule Doppelgang.Oracle.Trigger do
   }
 
   # "Didn't attack": the bare verb after "didn't" or "haven't".
-  @presents %{"attack" => "attacks", "die" => "dies", "enter" => "enters"}
+  # ("Has been dealt damage": "is dealt damage".)
+  @presents %{"attack" => "attacks", "die" => "dies", "enter" => "enters", "been" => "is"}
 
   @doc """
   An event said to have happened ("a creature died", "you've cast two or more spells",

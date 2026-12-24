@@ -316,7 +316,9 @@ defmodule Doppelgang.Oracle.Object do
   # the object that triggered an ability, or a target, is a search's or a sacrifice's.
   defp said_here?({:total_mana_value, _}, object),
     do:
-      (object.determiner == :target and object.count == {0, :any}) or
+      (object.determiner == :target and match?({_, max} when max == :any or max > 1, object.count)) or
+        (object.determiner == :count and
+           match?({_, max} when is_integer(max) and max > 1, object.count)) or
         :from_among in object.qualifiers
 
   defp said_here?({:max_mana_value, {:amount, _}}, _object), do: false
@@ -1170,10 +1172,17 @@ defmodule Doppelgang.Oracle.Object do
   end
 
   # 208.4: "creatures you control each with power greater than its base power".
+  # "Creature cards each with mana value 2 or less": each of them, as "with" says of one.
   defp qualifier([{:word, "each"}, {:word, "with"} | rest]) do
     case qualifier([{:word, "with"} | rest]) do
-      {:power_above_base, rest} -> {:power_above_base, rest}
-      _ -> nil
+      {:power_above_base, rest} ->
+        {:power_above_base, rest}
+
+      {{limit, n}, rest} when limit in [:max_mana_value, :min_mana_value, :mana_value] ->
+        {{limit, n}, rest}
+
+      _ ->
+        nil
     end
   end
 

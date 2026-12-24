@@ -3465,7 +3465,7 @@ defmodule Doppelgang.Oracle do
           Enum.any?(abilities, fn a ->
             Enum.any?(
               Map.get(a, :effects, []),
-              &match?({:return_source_to_battlefield, _, _}, &1)
+              &(is_tuple(&1) and elem(&1, 0) == :return_source_to_battlefield)
             )
           end)
 
@@ -3805,6 +3805,7 @@ defmodule Doppelgang.Oracle do
   defp returns_source?(effects) do
     Enum.any?(effects, fn
       {:return_source_to_battlefield, _, _} -> true
+      {:return_source_to_battlefield, _, _, :transformed} -> true
       {:return_source_to_hand} -> true
       {:may, _who, action, then, _} -> returns_source?(action ++ then)
       _ -> false
@@ -5306,6 +5307,10 @@ defmodule Doppelgang.Oracle do
       # graveyard" (never the card itself, which isn't there).
       match = Regex.run(~r/^Exile #{@number} (?:other )?cards from your graveyard$/, part) ->
         List.duplicate({:exile_a, :other_card}, number(Enum.at(match, 1)))
+
+      # "Exile another creature card from your graveyard".
+      match = Regex.run(~r/^Exile another (\w+) card from your graveyard$/, part) ->
+        {:exile_a, {:other_card, [known(@types, Enum.at(match, 1), "card type")]}}
 
       # 701.59a: exiling cards with that total mana value from one's graveyard.
       match = Regex.run(~r/^Collect evidence (\d+)$/, part) ->
@@ -7995,7 +8000,7 @@ defmodule Doppelgang.Oracle do
         :clauses ->
           sentence
           |> String.split(
-            ~r/,? then |,? and (?=you |draws? |loses? |gains? \d|gains? control |discards? |tap |untap |scry |exile the top |that player |create |attach |put |~ (?:can't|gets|gains|has|loses) )|,(?: and)? (?=it (?:gains|becomes) )|(?<=on ~) and (?=it gains )| and (?=it (?:(?:deals|gets) |gains «))|, (?=(?:draws?|discards?) \w+ cards?(?:,|$))| and (?=returns to )/
+            ~r/,? then |,? and (?=you |draws? |loses? |gains? \d|gains? control |discards? |tap |untap |scry |exile the top |that player |create |attach |put |~ (?:can't|gets|gains|has|loses) |return target )|,(?: and)? (?=it (?:gains|becomes) )|(?<=on ~) and (?=it gains )| and (?=it (?:(?:deals|gets) |gains «))|, (?=(?:draws?|discards?) \w+ cards?(?:,|$))| and (?=returns to )/
           )
           |> Enum.reduce(ctx, &clause/2)
 
@@ -9032,12 +9037,17 @@ defmodule Doppelgang.Oracle do
       # Retrofitted Transmogrant, from the graveyard.
       match =
           Regex.run(
-            ~r/^return ~ from your graveyard to the battlefield( tapped)?(?: with #{@number} \+1\/\+1 counters on it)?$/,
+            ~r/^return ~ from your graveyard to the battlefield( tapped)?( transformed)?(?: with #{@number} ([\w+\/]+) counters? on (?:it|~))?$/,
             text
           ) ->
-        [_, tapped | n] = match ++ [nil]
-        n = if n == [nil] or n == [], do: 0, else: number(hd(n))
-        emit(ctx, {:return_source_to_battlefield, tapped not in ["", nil], %{p1p1: n}})
+        [_, tapped, transformed, n, kind] = match ++ List.duplicate("", 5 - length(match))
+        counters = if n == "", do: %{}, else: %{counter_kind(kind) => number(n)}
+        how = {tapped != "", counters}
+
+        # 712.14a: "transformed": with its back face up.
+        if transformed == "",
+          do: emit(ctx, {:return_source_to_battlefield, tapped != "", counters}),
+          else: emit(ctx, {:return_source_to_battlefield, elem(how, 0), counters, :transformed})
 
       # Squee, Goblin Nabob, from the graveyard.
       text == "return ~ from your graveyard to your hand" ->
@@ -11057,7 +11067,9 @@ defmodule Doppelgang.Oracle do
       # the battlefield under your control").
       # 400.7: "it" after that is the new permanent (`:entered`).
       # (Not a permanent just exiled, which comes back as the clause after its exile says.)
-      {:battlefield, {:ok, what, ctx}} when is_integer(what) or what == :attached ->
+      # "Return up to two target creature cards ... to the battlefield": each of them.
+      {:battlefield, {:ok, what, ctx}}
+      when is_integer(what) or what == :attached or elem(what, 0) in [:each, :each_from] ->
         if match?({:ref, _}, object) and is_integer(what) and
              not graveyard_card?(Enum.at(ctx.targets, what)),
            do: nil,
@@ -11100,6 +11112,14 @@ defmodule Doppelgang.Oracle do
       {to, {:count, {min, max}, {zone, _} = requirement, ctx}}
       when zone in [:card_in_a_graveyard, :card_in_your_graveyard] and is_integer(max) ->
         emit(ctx, {:put_chosen, requirement, {min, max}, to})
+
+      # "Up to two creature cards with total mana value 4 or less from your graveyard": the
+      # total is of those taken (`{min, max, total}`).
+      {to, {:count, {min, max}, {zone, types, filters}, ctx}}
+      when zone in [:card_in_a_graveyard, :card_in_your_graveyard] and is_integer(max) ->
+        {total, filters} = Enum.split_with(filters, &match?({:total_mana_value, _}, &1))
+        count = if total == [], do: {min, max}, else: {min, max, hd(total)}
+        emit(ctx, {:put_chosen, {zone, types, filters}, count, to})
 
       {to, {:count, {min, max}, :creature_card_in_your_graveyard = requirement, ctx}}
       when is_integer(max) ->

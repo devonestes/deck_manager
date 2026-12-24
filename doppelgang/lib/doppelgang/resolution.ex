@@ -4390,6 +4390,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:at_random, _requirement, _actions}), do: :you
   defp target_index({:incubate, _n}), do: :you
   defp target_index({:return_source_to_battlefield, _tapped, _counters}), do: nil
+  defp target_index({:return_source_to_battlefield, _tapped, _counters, :transformed}), do: nil
   defp target_index({:return_source_to_hand}), do: nil
   defp target_index({:tap_or_untap, i}), do: i
   defp target_index({:exile_graveyard, i}), do: i
@@ -5868,6 +5869,31 @@ defmodule Doppelgang.Resolution do
       return_to_battlefield(s, p, id, tapped: tapped, counters: counters)
     else
       s
+    end
+  end
+
+  # 712.14a: "... to the battlefield transformed": with its back face up, if it has one
+  # (712.14b: a card that isn't double-faced stays where it is).
+  defp apply_effect(
+         s,
+         {:return_source_to_battlefield, tapped, counters, :transformed},
+         spell,
+         nil
+       ) do
+    p = spell.controller
+    id = spell.ability.source
+
+    case Enum.find(State.player(s, p).graveyard, &(&1.id == id)) do
+      %{card: %{back: back} = card} when back != nil ->
+        return_to_battlefield(s, p, id,
+          tapped: tapped,
+          counters: counters,
+          face: other_face(card),
+          with: &%{&1 | prepared: false}
+        )
+
+      _ ->
+        s
     end
   end
 

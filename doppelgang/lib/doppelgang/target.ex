@@ -533,18 +533,22 @@ defmodule Doppelgang.Target do
   601.2c: whether another target could be chosen with those chosen already for "any number of
   target nonland permanents with total mana value 6 or less".
   """
-  def together?(game, {_kind, filters}, chosen, target) when is_list(filters) do
-    case List.keyfind(filters, :total_mana_value, 0) do
-      nil ->
-        true
+  def together?(game, requirement, chosen, target) when is_tuple(requirement) do
+    filters = requirement |> Tuple.to_list() |> List.last()
 
+    case is_list(filters) && List.keyfind(filters, :total_mana_value, 0) do
       {_, n} ->
         total =
-          for {:permanent, id} <- [target | chosen], o = permanent_of(game, id), reduce: 0 do
-            total -> total + mana_value(game, o)
-          end
+          Enum.reduce([target | chosen], 0, fn
+            {:permanent, id}, total -> total + mana_value(game, permanent_of(game, id))
+            {:card, id}, total -> total + card_mana_value(game, id)
+            _, total -> total
+          end)
 
         total <= n
+
+      _ ->
+        true
     end
   end
 
@@ -578,6 +582,15 @@ defmodule Doppelgang.Target do
       nil -> o.card.types
       source -> Characteristics.types(game, source)
     end
+  end
+
+  # The mana value of a card in a graveyard or in exile (0 for one that's gone).
+  defp card_mana_value(game, id) do
+    Enum.find_value(game.order, 0, fn p ->
+      player = game.players[p]
+      card = Enum.find(player.graveyard ++ player.exile, &(&1.id == id))
+      card && Card.mana_value(card.card)
+    end)
   end
 
   defp graveyard_of(game, id),

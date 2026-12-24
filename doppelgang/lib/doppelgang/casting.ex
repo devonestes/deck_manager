@@ -1765,6 +1765,7 @@ defmodule Doppelgang.Casting do
     options =
       for target <- candidates(s, requirement, p, id),
           target not in chosen,
+          Target.together?(s, unwrap(requirement), chosen, target),
           not related? or Target.relatable?(s, all, p, id, nil, {i, target}),
           do: {:target, target}
 
@@ -2477,6 +2478,13 @@ defmodule Doppelgang.Casting do
   defp choosable(s, p, {:cost, kind, filter}, _source, self)
        when {kind, filter} == {:exile, :other_card} or kind == :card_types,
        do: for(o <- s |> State.player(p) |> graveyard_without(self), do: o.id)
+
+  # "Exile another creature card from your graveyard".
+  defp choosable(s, p, {:cost, :exile, {:other_card, types}}, _source, self) do
+    for o <- s |> State.player(p) |> graveyard_without(self),
+        Enum.any?(types, &(&1 in o.card.types)),
+        do: o.id
+  end
 
   # "Exile a white card from your hand".
   defp choosable(s, p, {:cost, :exile, {:hand, colour}}, _source, self),
