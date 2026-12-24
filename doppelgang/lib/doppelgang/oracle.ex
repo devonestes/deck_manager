@@ -198,7 +198,8 @@ defmodule Doppelgang.Oracle do
         %{^name => _} ->
           renamed = "#{name} #{token[:power]}/#{token[:toughness]}"
 
-          if Map.has_key?(acc, renamed),
+          # (The same token again, from another card, is the one already renamed.)
+          if Map.has_key?(acc, renamed) and acc[renamed] != token,
             do: raise(ArgumentError, "two different #{renamed} tokens")
 
           {rename_token(card, name, renamed), Map.put(acc, renamed, token)}

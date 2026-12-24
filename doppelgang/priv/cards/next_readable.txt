@@ -1062,3 +1062,526 @@ This land enters tapped.
 Goobbue Gardener {1}{G}
 Creature — Plant Beast 1/3
 {T}: Add {G}.
+
+Goremand {4}{B}{B}
+Creature — Demon 5/5
+As an additional cost to cast this spell, sacrifice a creature.
+Flying
+Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)
+When this creature enters, each opponent sacrifices a creature.
+
+Gran Pulse Ochu {G}
+Creature — Plant Beast 1/1
+Deathtouch
+{8}: Until end of turn, this creature gets +1/+1 for each permanent card in your graveyard.
+
+Greenhouse Propagator {2}{G}
+Creature — Cat Druid 2/3
+Whenever another creature you control enters, you gain 1 life.
+{T}: Add {G}.
+
+Grey Knight Paragon {4}{W}
+Creature — Astartes Knight 4/4
+Flash
+Rites of Banishment — When this creature enters, destroy target attacking creature. If that creature is a Demon, exile it instead.
+
+Grisly Salvage {B}{G}
+Instant
+Reveal the top five cards of your library. You may put a creature or land card from among them into your hand. Put the rest into your graveyard.
+
+Grizzly Fate {3}{G}{G}
+Sorcery
+Create two 2/2 green Bear creature tokens.
+Threshold — Create four 2/2 green Bear creature tokens instead if there are seven or more cards in your graveyard.
+Flashback {5}{G}{G} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Grumgully, the Generous {1}{R}{G}
+Legendary Creature — Goblin Shaman 3/3
+Each other non-Human creature you control enters with an additional +1/+1 counter on it.
+
+Guadosalam, Farplane Gateway
+Land — Town
+This land enters tapped.
+{T}: Add {G} or {U}.
+
+Gyre Sage {1}{G}
+Creature — Elf Druid 1/2
+Evolve (Whenever a creature you control enters, if that creature has greater power or toughness than this creature, put a +1/+1 counter on this creature.)
+{T}: Add {G} for each +1/+1 counter on this creature.
+
+Gysahl Greens {1}{G}
+Sorcery
+Create a 2/2 green Bird creature token with "Whenever a land you control enters, this token gets +1/+0 until end of turn."
+Flashback {6}{G} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Hajar, Loyal Bodyguard {R}{G}
+Legendary Creature — Human Soldier 3/3
+Sacrifice Hajar: Legendary creatures you control get +1/+0 and gain indestructible until end of turn.
+
+Halana and Alena, Partners {2}{R}{G}
+Legendary Creature — Human Ranger 2/3
+Reach (This creature can block creatures with flying.)
+First strike (This creature deals combat damage before creatures without first strike.)
+At the beginning of combat on your turn, put X +1/+1 counters on another target creature you control, where X is Halana and Alena's power. That creature gains haste until end of turn.
+
+Hallway Heckler {2}{R}
+Creature — Elemental Sorcerer 2/3
+This creature enters prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.)
+{T}, Discard a card: Draw a card.
+//
+Vicious Verse {B/R}
+Sorcery
+Vicious Verse deals 1 damage to target opponent.
+
+Hard-Hitting Question {G}
+Sorcery
+Target creature you control deals damage equal to its power to target creature or planeswalker you don't control.
+
+Harmonize {2}{G}{G}
+Sorcery
+Draw three cards.
+
+Haste Magic {1}{R}
+Instant
+Target creature gets +3/+1 and gains haste until end of turn. Exile the top card of your library. You may play it until your next end step.
+
+Hazard of the Dunes {3}{G}
+Creature — Wurm 4/4
+Reach, trample
+Exhaust — {6}{G}: Put three +1/+1 counters on this creature. (Activate each exhaust ability only once.)
+
+Heartstring Puller {3}{R}
+Creature — Elf Sorcerer 3/1
+Trample
+When this creature enters, create a 2/2 colorless Wizard Soldier creature token named Cadet.
+
+Hecteyes {1}{B}
+Creature — Ooze Horror 1/1
+When this creature enters, each opponent discards a card.
+
+Hedron Crab {U}
+Creature — Crab 0/2
+Landfall — Whenever a land you control enters, target player mills three cards. (They put the top three cards of their library into their graveyard.)
+
+Hexhaven Battalion {4}{W}{W}
+Sorcery
+Create three 2/2 colorless Wizard Soldier creature tokens named Cadet. Empower Jace 2. (Put two loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+Basic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)
+
+Hexhaven Dueling Arena
+Land
+{T}: Add {C}.
+{2}, {T}: Target creature that attacked this turn becomes prepared. Activate only as a sorcery. (Only creatures with prepare spells can become prepared.)
+{4}, {T}: Target creature becomes prepared.
+
+Hieroglyphic Illumination {3}{U}
+Instant
+Draw two cards.
+Cycling {U} ({U}, Discard this card: Draw a card.)
+
+Hill Gigas {4}{R}{R}
+Creature — Giant 5/4
+Trample, haste
+Mountaincycling {2} ({2}, Discard this card: Search your library for a Mountain card, reveal it, put it into your hand, then shuffle.)
+
+Hinterland Harbor
+Land
+This land enters tapped unless you control a Forest or an Island.
+{T}: Add {G} or {U}.
+
+Hivespine Wolverine {3}{G}{G}
+Creature — Elemental Wolverine 5/4
+When this creature enters, choose one —
+• Put a +1/+1 counter on target creature you control.
+• This creature fights target creature token.
+• Destroy target artifact or enchantment.
+
+Hope Estheim {W}{U}
+Legendary Creature — Human Wizard 2/2
+Lifelink
+At the beginning of your end step, each opponent mills X cards, where X is the amount of life you gained this turn.
+
+Howling Giant {5}{G}{G}
+Creature — Giant Druid 5/5
+Reach (This creature can block creatures with flying.)
+When this creature enters, create two 2/2 green Wolf creature tokens.
+
+Hunter's Axe {G}
+Artifact — Equipment
+Equipped creature gets +2/+0 and has "Whenever this creature attacks, it gains your choice of trample or deathtouch until end of turn."
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Hypnotic Sprite {U}{U}
+Creature — Faerie 2/1
+Flying
+//
+Mesmeric Glare {2}{U}
+Instant — Adventure
+Counter target spell with mana value 3 or less. (Then exile this card. You may cast the creature later from exile.)
+
+Ice Flan {4}{U}{U}
+Creature — Elemental Ooze 5/4
+When this creature enters, tap target artifact or creature an opponent controls. Put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+Islandcycling {2} ({2}, Discard this card: Search your library for an Island card, reveal it, put it into your hand, then shuffle.)
+
+Ichorclaw Myr {2}
+Artifact Creature — Phyrexian Myr 1/1
+Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)
+Whenever this creature becomes blocked, it gets +2/+2 until end of turn.
+
+Icy Manipulator {4}
+Artifact
+{1}, {T}: Tap target artifact, creature, or land.
+
+Il Mheg Pixie {1}{U}
+Creature — Faerie 2/1
+Flying
+Whenever this creature attacks, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Imperious Perfect {2}{G}
+Creature — Elf Warrior 2/2
+Other Elves you control get +1/+1.
+{G}, {T}: Create a 1/1 green Elf Warrior creature token.
+
+Improbable Alliance {U}{R}
+Enchantment
+Whenever you draw your second card each turn, create a 1/1 blue Faerie creature token with flying.
+{4}{U}{R}: Draw a card, then discard a card.
+
+Infectious Bite {1}{G}
+Instant
+Target creature you control deals damage equal to its power to target creature you don't control. Each opponent gets a poison counter.
+
+Ingris Stingerquill {B}{R}{R}
+Legendary Creature — Elder Sphinx 1/4
+Flying
+Whenever a creature you control attacks, that creature deals 1 damage to each opponent.
+{4}: Create a 2/2 colorless Wizard Soldier creature token named Cadet. Then creatures you control gain haste until end of turn.
+
+Innovative Commons
+Land
+This land enters tapped unless you control a planeswalker.
+{T}: Add {U} or {R}.
+
+Insomnia, Crown City
+Land — Town
+This land enters tapped.
+{T}: Add {W} or {B}.
+
+Inspired Tethermage {2}{G}
+Creature — Elf Warrior 3/2
+Whenever you put one or more loyalty counters on a planeswalker, put a +1/+1 counter on this creature.
+{6}: Empower Jace 2. (Put two loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+
+Instant Ramen {2}
+Artifact — Food
+Flash
+When this artifact enters, draw a card.
+{2}, {T}, Sacrifice this artifact: You gain 3 life.
+
+Iraxxa, Empress of Mars {2}{R}{R}
+Legendary Creature — Alien Warrior 5/4
+Trample
+Battle cry (Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.)
+Paradox — Whenever you cast a spell from anywhere other than your hand, create a 2/2 red Alien Warrior creature token.
+
+Iron Giant {7}
+Artifact Creature — Demon 6/6
+Reach, vigilance, trample
+
+Irreverent Gremlin {1}{R}
+Creature — Gremlin 2/2
+Menace (This creature can't be blocked except by two or more creatures.)
+Whenever another creature you control with power 2 or less enters, you may discard a card. If you do, draw a card. Do this only once each turn.
+
+Ishai, Ojutai Dragonspeaker {2}{W}{U}
+Legendary Creature — Bird Monk 1/1
+Flying
+Whenever an opponent casts a spell, put a +1/+1 counter on Ishai.
+Partner (You can have two commanders if both have partner.)
+
+Ishgard, the Holy See
+Land — Town
+This land enters tapped.
+{T}: Add {W}.
+//
+Faith & Grief {3}{W}{W}
+Sorcery — Adventure
+Return up to two target artifact and/or enchantment cards from your graveyard to your hand. (Then exile this card. You may play the land later from exile.)
+
+Isolated Chapel
+Land
+This land enters tapped unless you control a Plains or a Swamp.
+{T}: Add {W} or {B}.
+
+Jiang Yanggu, Never Alone {3}{G}
+Legendary Creature — Human Druid 2/2
+When Jiang Yanggu enters, create Mowu, a legendary 3/3 green Dog creature token.
+At the beginning of your end step, untap all tokens you control.
+
+Judge Magister Gabranth {W}{B}
+Legendary Creature — Human Advisor Knight 2/2
+Menace (This creature can't be blocked except by two or more creatures.)
+Whenever another creature or artifact you control dies, put a +1/+1 counter on Judge Magister Gabranth.
+
+Judith, the Scourge Diva {1}{B}{R}
+Legendary Creature — Human Shaman 2/2
+Other creatures you control get +1/+0.
+Whenever a nontoken creature you control dies, Judith deals 1 damage to any target.
+
+Jwari Disruption {1}{U}
+Instant
+Counter target spell unless its controller pays {1}.
+//
+Jwari Ruins
+Land
+This land enters tapped.
+{T}: Add {U}.
+
+Karplusan Forest
+Land
+{T}: Add {C}.
+{T}: Add {R} or {G}. This land deals 1 damage to you.
+
+Kazandu Mammoth {1}{G}{G}
+Creature — Elephant 3/3
+Landfall — Whenever a land you control enters, this creature gets +2/+2 until end of turn.
+//
+Kazandu Valley
+Land
+This land enters tapped.
+{T}: Add {G}.
+
+Keeper of the Quiet Hour {3}
+Artifact Creature — Chimera 3/2
+When this creature enters, empower Jace 2. (Put two loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+
+Kefka, Court Mage {2}{U}{B}{R}
+Legendary Creature — Human Wizard 4/5
+Whenever Kefka enters or attacks, each player discards a card. Then you draw a card for each card type among cards discarded this way.
+{8}: Each opponent sacrifices a permanent of their choice. Transform Kefka. Activate only as a sorcery.
+//
+Kefka, Ruler of Ruin
+Legendary Creature — Avatar Wizard 5/7
+Flying
+Whenever an opponent loses life during your turn, you draw that many cards.
+
+Kenrith, the Returned King {4}{W}
+Legendary Creature — Human Noble 5/5
+{R}: All creatures gain trample and haste until end of turn.
+{1}{G}: Put a +1/+1 counter on target creature.
+{2}{W}: Target player gains 5 life.
+{3}{U}: Target player draws a card.
+{4}{B}: Put target creature card from a graveyard onto the battlefield under its owner's control.
+
+Keruga, the Macrosage {3}{G/U}{G/U}
+Legendary Creature — Dinosaur Hippo 5/4
+Companion — Your starting deck contains only cards with mana value 3 or greater and land cards. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)
+When Keruga enters, draw a card for each other permanent you control with mana value 3 or greater.
+
+Kiln Fiend {1}{R}
+Creature — Elemental Beast 1/2
+Whenever you cast an instant or sorcery spell, this creature gets +3/+0 until end of turn.
+
+Kiora of Fire and Ashes {4}{R}{R}
+Legendary Creature — Merfolk Noble 2/2
+When Kiora enters, create a 5/5 red Dragon creature token with flying.
+{8}: Create a 5/5 red Dragon creature token with flying.
+
+Kird Ape {R}
+Creature — Ape 1/1
+This creature gets +1/+2 as long as you control a Forest.
+
+Kitchen Finks {1}{G/W}{G/W}
+Creature — Ouphe 3/2
+When this creature enters, you gain 2 life.
+Persist (When this creature dies, if it had no -1/-1 counters on it, return it to the battlefield under its owner's control with a -1/-1 counter on it.)
+
+Konstrari Annex
+Land
+This land enters tapped unless you control a planeswalker.
+{T}: Add {R} or {G}.
+
+Konstrari Charm {R}{G}
+Instant
+Choose one —
+• Konstrari Charm deals 6 damage to target creature with flying.
+• Put two +1/+1 counters on target creature. It gains trample until end of turn.
+• Add {C}{C}{C}.
+
+Koth of the Homestead {2}{W}
+Legendary Creature — Human Citizen 2/3
+Landfall — Whenever a land you control enters, you gain 1 life.
+Whenever a Plains you control enters, put a +1/+1 counter on target creature.
+
+Kraum, Ludevic's Opus {3}{U}{R}
+Legendary Creature — Zombie Horror 4/4
+Flying, haste
+Whenever an opponent casts their second spell each turn, draw a card.
+Partner (You can have two commanders if both have partner.)
+
+Laboratory Maniac {2}{U}
+Creature — Human Wizard 2/2
+If you would draw a card while your library has no cards in it, you win the game instead.
+
+Lampad of Death's Vigil {1}{B}
+Enchantment Creature — Nymph 1/3
+{1}, Sacrifice a creature: Each opponent loses 1 life and you gain 1 life.
+
+Last Gasp {1}{B}
+Instant
+Target creature gets -3/-3 until end of turn.
+
+Lathliss, Dragon Queen {4}{R}{R}
+Legendary Creature — Dragon 6/6
+Flying
+Whenever another nontoken Dragon you control enters, create a 5/5 red Dragon creature token with flying.
+{1}{R}: Dragons you control get +1/+0 until end of turn.
+
+Laughing Mad {2}{R}
+Instant
+As an additional cost to cast this spell, discard a card.
+Draw two cards.
+Flashback {3}{R} (You may cast this card from your graveyard for its flashback cost and any additional costs. Then exile it.)
+
+Lava Spike {R}
+Sorcery — Arcane
+Lava Spike deals 3 damage to target player or planeswalker.
+
+Law-Rune Enforcer {W}
+Creature — Human Soldier 1/2
+{1}, {T}: Tap target creature with mana value 2 or greater.
+
+Lesser Masticore {2}
+Artifact Creature — Masticore 2/2
+As an additional cost to cast this spell, discard a card.
+{4}: This creature deals 1 damage to target creature.
+Persist (When this creature dies, if it had no -1/-1 counters on it, return it to the battlefield under its owner's control with a -1/-1 counter on it.)
+
+Light Up the Stage {2}{R}
+Sorcery
+Spectacle {R} (You may cast this spell for its spectacle cost rather than its mana cost if an opponent lost life this turn.)
+Exile the top two cards of your library. Until the end of your next turn, you may play those cards.
+
+Liliana the Faultless {W}
+Legendary Creature — Human Cleric 1/1
+Whenever another creature or planeswalker you control enters, you gain 1 life.
+{1}, {T}, Discard a card: Another target creature or planeswalker you control gains hexproof until end of turn.
+
+Liliana the Repentant {1}{B}
+Legendary Creature — Human Warlock 2/2
+Whenever another creature or planeswalker you control enters, mill two cards.
+Exhaust — {5}{B}: Return target creature or planeswalker card from your graveyard to the battlefield. Put a +1/+1 counter on Liliana. Activate only as a sorcery. (Activate each exhaust ability only once.)
+
+Liliana's Devotee {2}{B}
+Creature — Human Warlock 2/3
+Zombies you control get +1/+0.
+At the beginning of your end step, if a creature died this turn, you may pay {1}{B}. If you do, create a 2/2 black Zombie creature token.
+
+Lindblum, Industrial Regency
+Land — Town
+This land enters tapped.
+{T}: Add {R}.
+//
+Mage Siege {2}{R}
+Instant — Adventure
+Create a 0/1 black Wizard creature token with "Whenever you cast a noncreature spell, this token deals 1 damage to each opponent."
+
+Lion Heart {4}
+Artifact — Equipment
+When this Equipment enters, it deals 2 damage to any target.
+Equipped creature gets +2/+1.
+Equip {2}
+
+Lionheart Glimmer {3}{W}{W}
+Enchantment Creature — Cat Glimmer 2/5
+Ward {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)
+Whenever you attack, creatures you control get +1/+1 until end of turn.
+
+Live or Die {3}{B}{B}
+Instant
+Choose one —
+• Return target creature card from your graveyard to the battlefield.
+• Destroy target creature.
+
+Living Twister {R}{R}{G}
+Creature — Elemental 2/5
+{1}{R}, Discard a land card: This creature deals 2 damage to any target.
+{G}: Return a tapped land you control to its owner's hand.
+
+Loporrit Scout {2}{G}
+Creature — Rabbit Scout 3/2
+Whenever another creature you control enters, this creature gets +1/+1 until end of turn.
+
+Lord Skitter's Butcher {2}{B}
+Creature — Rat Peasant 2/3
+When this creature enters, choose one —
+• Create a 1/1 black Rat creature token with "This token can't block."
+• You may sacrifice another creature. If you do, scry 2, then draw a card.
+• Creatures you control gain menace until end of turn.
+
+Lotus Cobra {1}{G}
+Creature — Snake 2/1
+Landfall — Whenever a land you control enters, add one mana of any color.
+
+Lovestruck Beast {2}{G}
+Creature — Beast Noble 5/5
+This creature can't attack unless you control a 1/1 creature.
+//
+Heart's Desire {G}
+Sorcery — Adventure
+Create a 1/1 white Human creature token. (Then exile this card. You may cast the creature later from exile.)
+
+Loyal Tutor {W}
+Instant
+Search your library for a planeswalker card, reveal it, then shuffle and put that card on top.
+
+Lunatic Pandora {1}
+Legendary Artifact
+{2}, {T}: Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+{6}, {T}, Sacrifice Lunatic Pandora: Destroy target nonland permanent.
+
+Lyra, Archangel of Dawn {2}{W}
+Legendary Creature — Angel Knight 3/3
+Flying
+Whenever you gain life, put a +1/+1 counter on each Angel you control.
+
+Mabel, Valley Hero {1}{R}{W}
+Legendary Creature — Mouse Soldier 1/2
+Whenever Mabel or another creature you control enters, put a +1/+1 counter on target creature that entered this turn.
+
+Mad Ratter {3}{R}
+Creature — Goblin 1/2
+Whenever you draw your second card each turn, create two 1/1 black Rat creature tokens.
+
+Mage's Attendant {2}{W}
+Creature — Cat Rogue 3/2
+When this creature enters, create a 1/1 blue Wizard creature token with "{1}, Sacrifice this token: Counter target noncreature spell unless its controller pays {1}."
+
+Magic Damper {U}
+Instant
+Target creature you control gets +1/+1 and gains hexproof until end of turn. Untap it.
+
+Magic Pot {3}
+Artifact Creature — Goblin Construct 1/4
+When this creature dies, create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+{2}, {T}: Exile target card from a graveyard.
+
+Magitek Armor {3}{W}
+Artifact — Vehicle 4/4
+When this Vehicle enters, create a 1/1 colorless Hero creature token.
+Crew 1 (Tap any number of creatures you control with total power 1 or more: This Vehicle becomes an artifact creature until end of turn.)
+
+Magitek Infantry {W}
+Artifact Creature — Robot Soldier 1/1
+This creature gets +1/+0 as long as you control another artifact.
+{2}{W}: Search your library for a card named Magitek Infantry, put it onto the battlefield tapped, then shuffle.
+
+Marwyn, the Clearcutter {R}
+Legendary Creature — Elf Warrior 2/1
+{2}, {T}, Sacrifice an artifact or land: Draw a card.
+
+Mask of Memory {2}
+Artifact — Equipment
+Whenever equipped creature deals combat damage to a player, you may draw two cards. If you do, discard a card.
+Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)

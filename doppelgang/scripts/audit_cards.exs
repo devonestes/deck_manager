@@ -10,6 +10,7 @@ File.mkdir_p!(out)
 Coverage.trace_patterns()
 Logger.configure(level: :critical)
 
+only = System.get_env("ONLY") && String.split(System.get_env("ONLY"), "|")
 names = names_file |> File.read!() |> String.split("\n", trim: true) |> Enum.uniq()
 
 faces = fn name ->
@@ -32,7 +33,7 @@ loop = fn loop, seed, used, did, faults, games ->
       |> Task.async_stream(
         fn seed ->
           {seed,
-           GameGuard.run(fn -> Play.game(names, unused, did, seed, nil) end, timeout: 180_000)}
+           GameGuard.run(fn -> Play.game(names, unused, did, seed, only) end, timeout: 180_000)}
         end,
         max_concurrency: workers,
         timeout: :infinity
@@ -74,13 +75,15 @@ File.write!(
   Enum.map_join(Enum.sort(unused), "\n", &inspect(&1, limit: :infinity, width: 100_000))
 )
 
-File.write!(
-  Path.join(out, "faults.txt"),
-  Enum.map_join(Enum.sort_by(faults, fn {_, {c, _, _}} -> -c end), "\n", fn {{kind, _},
-                                                                             {c, detail, _}} ->
-    "#{c}x #{inspect(kind)}: #{inspect(detail, limit: 60, printable_limit: 2000)}"
-  end)
-)
+sorted = Enum.sort_by(faults, fn {_, {c, _, _}} -> -c end)
+
+lines =
+  for {{{kind, _}, {c, detail, where}}, i} <- Enum.with_index(sorted) do
+    if where, do: File.write!(Path.join(out, "fault_#{i}.etf"), :erlang.term_to_binary(where))
+    "#{c}x fault_#{i} #{inspect(kind)}: #{inspect(detail, limit: 60, printable_limit: 2000)}"
+  end
+
+File.write!(Path.join(out, "faults.txt"), Enum.join(lines, "\n"))
 
 IO.puts(
   "games #{games}, parts used #{length(parts) - length(unused)} of #{length(parts)}, kinds of fault #{map_size(faults)}"

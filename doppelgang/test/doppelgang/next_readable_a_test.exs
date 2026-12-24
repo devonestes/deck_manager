@@ -137,6 +137,27 @@ defmodule Doppelgang.NextReadableATest do
     assert length(mine(s, a, "Ghalta the Unstoppable")) == 1
   end
 
+  test "the same token made by two cards is one token, even when a third card's differs by name only" do
+    dragon = fn who, size, text ->
+      "#{who} {1}\nSorcery\nCreate a #{size} red Dragon creature token#{text}.\n"
+    end
+
+    path = Path.join(System.tmp_dir!(), "dragons_#{System.unique_integer([:positive])}.txt")
+
+    File.write!(
+      path,
+      Enum.join(
+        [dragon.("Alpha", "4/4", ""), dragon.("Bravo", "5/5", ""), dragon.("Cobra", "5/5", "")],
+        "\n"
+      )
+    )
+
+    %{cards: cards, tokens: tokens} = Oracle.read!(path)
+    File.rm!(path)
+    assert Map.keys(tokens) |> Enum.sort() == ["Dragon", "Dragon 5/5"]
+    assert hd(cards["Bravo"].spell.effects) == hd(cards["Cobra"].spell.effects)
+  end
+
   defp add_counters(o, id, n) when o.id == id, do: %{o | counters: %{p1p1: n}}
   defp add_counters(o, _, _), do: o
 
