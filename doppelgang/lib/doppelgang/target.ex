@@ -994,6 +994,17 @@ defmodule Doppelgang.Target do
     end)
   end
 
+  defp holds?(game, o, :toughness_above_power, _caster, _source) do
+    {power, toughness} = Characteristics.power_toughness(game, o)
+    Characteristics.creature?(game, o) and toughness > power
+  end
+
+  # Not the permanent the source has chosen (`Object.chosen_permanent`).
+  defp holds?(game, o, :not_chosen, _caster, source) do
+    source = Enum.find(game.battlefield, &(&1.id == source))
+    source == nil or source.chosen_permanent != o.id
+  end
+
   defp holds?(_game, o, {:ids, ids}, _caster, _source), do: o.id in ids
 
   defp holds?(_game, o, {:attached_to, {:permanent, id}}, _caster, _source),

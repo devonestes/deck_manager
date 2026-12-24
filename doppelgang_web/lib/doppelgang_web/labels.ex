@@ -526,6 +526,15 @@ defmodule DoppelgangWeb.Labels do
       {:land_type, type} ->
         {word(type), nil}
 
+      {:card_type, type} ->
+        {word(type), nil}
+
+      {:enter_with, chosen} ->
+        {"Enters with " <> Enum.map_join(chosen, " and ", fn {_, what} -> word(what) end), nil}
+
+      {:life, k} ->
+        {"Pay #{k} life", nil}
+
       {:splice, id} ->
         {"Splice #{n.(id)} onto it", id}
 

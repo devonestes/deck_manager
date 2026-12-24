@@ -793,6 +793,12 @@ defmodule Doppelgang.Triggers do
   defp subject?(_s, :main, :beginning, %{info: %{step: now}}, _l), do: now in [:main1, :main2]
   defp subject?(_s, step, :beginning, %{info: %{step: now}}, _l), do: step == now
   defp subject?(_s, :self, _event, %{id: id}, l), do: id != nil and id == l.id
+
+  defp subject?(s, :chosen, _event, %{id: id}, l) do
+    source = State.permanent(s, l.id)
+    id != nil and source != nil and source.chosen_permanent == id
+  end
+
   defp subject?(_s, :attached, _event, %{id: id}, l), do: id != nil and id == l.attached_to
   defp subject?(_s, :you, _event, %{player: p}, l), do: p == l.controller
   defp subject?(_s, :opponent, _event, %{player: p}, l), do: p != nil and p != l.controller
@@ -881,7 +887,10 @@ defmodule Doppelgang.Triggers do
       from?(Map.get(opts, :entered_from), Map.get(info, :entered_from), l) and
       (not Map.has_key?(opts, :while) or
          Condition.holds?(s, opts.while, l.controller, State.permanent(s, l.id))) and
-      turn?(Map.get(opts, :turn), s.active, l.controller)
+      if(opts[:turn] == :host,
+        do: match?(%{controller: c} when c == s.active, State.permanent(s, l.attached_to)),
+        else: turn?(Map.get(opts, :turn), s.active, l.controller)
+      )
   end
 
   # "When the twelfth hour counter is put on ~".
@@ -1764,6 +1773,14 @@ defmodule Doppelgang.Triggers do
     object = State.permanent(s, entered) || get_in(s.last_known, [entered, :object])
     object != nil and object.cast
   end
+
+  # The mana spent on the spell that triggered the ability (601.2h).
+  def condition_holds?(s, %{condition: {kind, _} = condition} = ability)
+      when kind in [:mana_spent_at_least, :creature_mana_spent],
+      do:
+        Condition.holds?(s, condition, ability.controller, %{
+          ability: Map.take(ability, [:amount, :subject])
+        })
 
   def condition_holds?(s, %{condition: condition, source: source} = ability) do
     object =

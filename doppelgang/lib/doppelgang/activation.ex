@@ -111,7 +111,7 @@ defmodule Doppelgang.Activation do
   defp x_cost?(cost),
     do:
       :X in mana(cost) or Enum.any?(cost, &match?({:remove_counters, _, :x}, &1)) or
-        Casting.x_choice?(cost)
+        Casting.x_choice?(cost) or {:discard_x} in cost
 
   # Whether what it targets depends on X ("X target cards", "mana value X or less").
   defp x_targets?(%{targets: targets}),
@@ -285,6 +285,8 @@ defmodule Doppelgang.Activation do
   defp payable?(_s, _p, _o, :discard_hand, _except), do: true
   defp payable?(_s, _p, _o, :exert, _except), do: true
   defp payable?(_s, _p, _o, :exile_from_graveyard, _except), do: true
+  defp payable?(_s, _p, _o, :exile_from_hand, _except), do: true
+  defp payable?(_s, _p, _o, {:discard_x}, _except), do: true
   defp payable?(_s, _p, _o, :exile_self, _except), do: true
   defp payable?(_s, _p, _o, :return_self, _except), do: true
 
@@ -488,6 +490,16 @@ defmodule Doppelgang.Activation do
   # "Return ~ to its owner's hand" as a cost.
   defp pay(s, :return_self, source, _ability),
     do: s |> State.leave_battlefield(State.permanent(s, source), :hand) |> elem(1)
+
+  # The ability goes on with the card in exile as its source.
+  defp pay(s, :exile_from_hand, source, ability) do
+    p = ability.controller
+    {card, s} = State.move(s, p, :hand, source, :exile)
+
+    s
+    |> State.event({:exile_from_hand, p, card.card.name})
+    |> State.update_spell(ability.id, &%{&1 | ability: %{&1.ability | source: card.id}})
+  end
 
   defp pay(s, :exile_from_graveyard, source, ability) do
     p = ability.controller

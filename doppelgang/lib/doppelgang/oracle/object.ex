@@ -1098,6 +1098,18 @@ defmodule Doppelgang.Oracle.Object do
        when is_integer(n),
        do: {{:total_mana_value, n}, rest}
 
+  # "Each creature you control with toughness greater than its power".
+  defp qualifier([
+         {:word, "with"},
+         {:word, "toughness"},
+         {:word, "greater"},
+         {:word, "than"},
+         {:word, its},
+         {:word, "power"} | rest
+       ])
+       when its in ["its", "their"],
+       do: {:toughness_above_power, rest}
+
   # 113.7a: "target activated or triggered ability you control from an enchantment source".
   defp qualifier([
          {:word, "from"},
@@ -1517,7 +1529,34 @@ defmodule Doppelgang.Oracle.Object do
   # colorless spell": an ability of either kind (113.7), or a spell with the qualities said of it.
   defp any_of(_object), do: :error
 
-  defp ability_or_spell(%__MODULE__{nouns: nouns, qualifiers: [], other: false} = object) do
+  # "Target creature or legendary spell": the last kind's "spell" is each's.
+  defp ability_or_spell(%__MODULE__{
+         determiner: :target,
+         nouns: [_, _ | _] = nouns,
+         adjectives: [],
+         qualifiers: []
+       })
+       when nouns != [] do
+    case List.last(nouns) do
+      [{:filter, _} | _] = last ->
+        if List.last(last) == {:noun, :spell} and
+             not Enum.any?(nouns, &(List.last(&1) == {:noun, :ability})) do
+          with {:ok, kinds} <- spell_kinds(nouns), do: {:ok, {:spell, [{:any_of, kinds}]}}
+        else
+          abilities_or_spell(nouns, [])
+        end
+
+      _ ->
+        abilities_or_spell(nouns, [])
+    end
+  end
+
+  defp ability_or_spell(%__MODULE__{nouns: nouns, qualifiers: [], other: false} = object),
+    do: abilities_or_spell(nouns, object.adjectives)
+
+  defp ability_or_spell(_object), do: :error
+
+  defp abilities_or_spell(nouns, adjectives) do
     {abilities, spells} = Enum.split_with(nouns, &(List.last(&1) == {:noun, :ability}))
 
     kinds =
@@ -1534,13 +1573,11 @@ defmodule Doppelgang.Oracle.Object do
          [{:noun, :spell}] <- Enum.reject(spell, &match?({:filter, _}, &1)) do
       its = for {:filter, f} <- spell, do: f
       filters = if Enum.sort(kinds) == [:activated, :triggered], do: [], else: kinds
-      {:ok, {:any_of, [{:ability, filters}, {:spell, object.adjectives ++ its}]}}
+      {:ok, {:any_of, [{:ability, filters}, {:spell, adjectives ++ its}]}}
     else
       _ -> :error
     end
   end
-
-  defp ability_or_spell(_object), do: :error
 
   # "A kicked spell", "an Elf spell", "a red permanent spell", "a creature spell with mana
   # value 4 or greater", "an instant or sorcery spell", "a spell from your graveyard"

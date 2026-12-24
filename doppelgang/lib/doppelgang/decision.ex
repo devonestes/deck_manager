@@ -147,6 +147,12 @@ defmodule Doppelgang.Decision do
       type}`; context `%{permanent: id}`
     * `:land_type` ("as this enters, choose a basic land type", 614.12): `{:land_type, type}`;
       context `%{permanent: id}`
+    * `:card_type` ("as this enters, choose a card type"): `{:card_type, type}`;
+      `:choose_permanent` ("as this enters, choose another creature you control"): `{:choose, id}`,
+      or `:no_choice` with none; `:enter_with` (riot, "with your choice of two different counters
+      from among ..."): `{:enter_with, [{:counter, kind} | {:keyword, keyword}]}`; context
+      `%{permanent: id}`
+    * `:pay_life_amount` ("you may pay any amount of life"): `{:life, k}`, from 0
     * `:choose_host` (an Aura that entered without being cast, 303.4f): `{:host, host}`, what
       it's attached to, as a target is written (`{:permanent, id}`), or `:no_host` if there's
       nothing; context `%{permanent: id}`

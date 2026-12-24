@@ -782,6 +782,15 @@ defmodule Doppelgang.Characteristics do
     %{static | power: static.power * n, toughness: static.toughness * n}
   end
 
+  defp per_card(%{per_card: {:graveyard_matching, filters}} = static, game, a) do
+    n =
+      Enum.count(game.players[a.controller].graveyard, fn o ->
+        Enum.all?(filters, &Doppelgang.Target.card_holds?(o.card, &1))
+      end)
+
+    %{static | power: static.power * n, toughness: static.toughness * n}
+  end
+
   defp per_card(%{per_card: {zone, types}} = static, game, a) do
     n =
       case Map.fetch!(game.players[a.controller], zone) do
@@ -984,6 +993,17 @@ defmodule Doppelgang.Characteristics do
     do: Enum.any?(conditions, &asks_permanents?/1)
 
   defp asks_permanents?(_condition), do: false
+
+  # The same for each of several counts, together.
+  defp applied(%{several: statics} = said, game, a, o) do
+    counted = for static <- statics, do: applied(static, game, a, o)
+    sum = fn key -> counted |> Enum.map(&Map.get(&1, key, 0)) |> Enum.sum() end
+
+    said
+    |> Map.delete(:several)
+    |> Map.merge(hd(counted))
+    |> Map.merge(%{power: sum.(:power), toughness: sum.(:toughness)})
+  end
 
   defp applied(static, game, a, o) do
     static

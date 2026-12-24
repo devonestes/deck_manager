@@ -650,6 +650,9 @@ defmodule Doppelgang.State do
     {object, s} = take(s, p, from, id)
     # 608.2h: a spell that leaves the stack is still copied ("copy this spell") as it was.
     s = if from == :stack, do: left_stack(s, object), else: s
+
+    s = if from == :exile and to == :stack, do: cast_from_exile(s, id), else: s
+
     enters? = to == :battlefield
     to = entering_zone(s, object, face, from, to)
     # What's exiled instead isn't face down or transformed: that's how it would have entered.
@@ -799,6 +802,13 @@ defmodule Doppelgang.State do
     {object, s}
   end
 
+  @doc "611.2b: without the effects that last until the card `id` is cast from exile."
+  def cast_from_exile(s, id) do
+    if Enum.any?(s.effects, &(Map.get(&1, :until) == {:cast_from_exile, id})),
+      do: %{s | effects: Enum.reject(s.effects, &(Map.get(&1, :until) == {:cast_from_exile, id}))},
+      else: s
+  end
+
   defp left_stack(s, object),
     do: %{s | last_known: Map.put_new(s.last_known, object.id, %{object: object})}
 
@@ -826,12 +836,13 @@ defmodule Doppelgang.State do
   def put_onto_battlefield(s, owner, from, id, opts \\ []) do
     p = opts[:controller] || owner
     aura? = unattached_aura?(s, owner, from, id, opts)
+    entering = opts[:face] || card_in(s, owner, from, id)
 
     # 303.4g: an Aura that nothing here could be enchanted by stays where it is.
     # 400.4a: and so does an instant or sorcery card (a double-faced one enters front face up).
     # 111.8: and a token that has left the battlefield can't come back.
     if (from != :stack and object_in(s, owner, from, id).token) or
-         (aura? and enchantable(s, card_in(s, owner, from, id), p) == []) or
+         (aura? and enchantable(s, entering, p) == []) or
          not Card.permanent?(opts[:face] || whole_card_in(s, owner, from, id)),
        do: {nil, s},
        else: do_put_onto_battlefield(s, owner, from, id, p, aura?, opts)
@@ -1062,7 +1073,7 @@ defmodule Doppelgang.State do
   control of what it's attached to from the moment it's attached (its timestamp: another effect
   may still take it later), and gives it back once it no longer is.
   """
-  def host_control(%{speaking: []} = s), do: s
+  def host_control(%{speaking: [], effects: []} = s), do: s
 
   def host_control(s) do
     auras =
@@ -1072,12 +1083,34 @@ defmodule Doppelgang.State do
 
     held = for %{control_by: by} <- s.effects, do: by
 
+    s = lost_equipment(s)
+
     if auras == held do
       s
     else
       s = Enum.reduce(held -- auras, s, &release_host(&2, &1))
       Enum.reduce(auras -- held, s, &hold_host(&2, &1))
     end
+  end
+
+  # "When you lose control of that Equipment this turn, if it's attached to a creature you control,
+  # unattach it" (`%{lost_by: {p, turn}}`): control goes back as the turn ends.
+  defp lost_equipment(s) do
+    Enum.reduce(for(%{lost_by: _} = e <- s.effects, do: e), s, fn %{
+                                                                    object: id,
+                                                                    lost_by: {p, turn}
+                                                                  } = e,
+                                                                  s ->
+      o = permanent(s, id)
+      over = %{s | effects: List.delete(s.effects, e)}
+
+      cond do
+        o == nil or (o.controller == p and s.turn > turn) -> over
+        o.controller == p -> s
+        match?(%{controller: ^p}, permanent(s, o.attached_to)) -> set_attached(over, id, nil)
+        true -> over
+      end
+    end)
   end
 
   defp hold_host(s, {aura, p, id} = by) do

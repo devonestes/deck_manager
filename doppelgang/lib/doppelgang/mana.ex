@@ -433,6 +433,16 @@ defmodule Doppelgang.Mana do
           n = Enum.count(s.battlefield, &Target.matches?(s, &1, requirement, object.controller))
           for {colour, k} <- ability.add, n > 0, into: %{}, do: {colour, k * n}
 
+        # "One mana of that color for each different power among creatures you control".
+        {:different_powers, requirement} ->
+          powers =
+            for o <- s.battlefield,
+                Target.matches?(s, o, requirement, object.controller),
+                uniq: true,
+                do: Characteristics.power(s, o)
+
+          times(ability.add, length(powers))
+
         # "Add {C} for each charge counter on ~".
         {:source_counters, kind} ->
           times(ability.add, Map.get(object.counters, kind, 0))

@@ -161,10 +161,9 @@ defmodule Doppelgang.Turn do
 
   # 103.8a: in a two-player game the player who plays first skips the draw step of their first
   # turn: nothing happens at its beginning either.
-  defp skipped?(s, :draw), do: s.turn == 1
-
   # 500.10: "Skip your draw step."
-  defp skipped?(s, :draw), do: State.player_has?(s, s.active, :no_draw_step)
+  defp skipped?(s, :draw), do: s.turn == 1 or State.player_has?(s, s.active, :no_draw_step)
+
   defp skipped?(_s, _step), do: false
 
   defp enter(s, step) do
@@ -831,6 +830,8 @@ defmodule Doppelgang.Turn do
   defp lasting?(_s, %{until: {:next_turn, _}}), do: true
   # Until a permanent leaves the battlefield (it ends as it does, `State`).
   defp lasting?(_s, %{until: {:leaves, _}}), do: true
+  # Until a card is cast from exile (`State.move/7`).
+  defp lasting?(s, %{until: {:cast_from_exile, _}, object: id}), do: State.permanent(s, id) != nil
   # 114.4: an emblem's abilities, for the rest of the game.
   defp lasting?(_s, %{until: :game}), do: true
   # 400.7: one on a permanent that has left the battlefield is over.

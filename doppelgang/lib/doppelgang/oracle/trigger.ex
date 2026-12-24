@@ -288,13 +288,24 @@ defmodule Doppelgang.Oracle.Trigger do
   # every turn's ("each", "the", "each player's").
   defp time([{:word, "the"}, {:word, "beginning"}, {:word, "of"} | rest]) do
     # "Of combat on your turn" says whose after the step.
+    # "The upkeep of enchanted creature's controller".
+    {host, rest} =
+      case Enum.split(rest, -4) do
+        {[{:word, "the"} | _] = step,
+         [{:word, "of"}, {:word, "enchanted"}, {:word, "creature's"}, {:word, "controller"}]} ->
+          {:host, step}
+
+        _ ->
+          {nil, rest}
+      end
+
     {whose, rest} =
       case whose(rest) do
         {:ok, whose, rest} -> {whose, rest}
         :error -> {nil, rest}
       end
 
-    with {:ok, step, whose} <- step(rest, whose),
+    with {:ok, step, whose} <- step(rest, host || whose),
          do: {:ok, {:beginning, step, if(whose, do: %{turn: whose}, else: %{})}}
   end
 
@@ -500,6 +511,10 @@ defmodule Doppelgang.Oracle.Trigger do
          {:plural, {:noun, :opponent}} | rest
        ]),
        do: {:ok, :opponents, rest}
+
+  # The one its source chose (`Object.chosen_permanent`).
+  defp subject([{:word, "the"}, {:word, "chosen"}, {:type, :creature} | rest]),
+    do: {:ok, :chosen, rest}
 
   defp subject([:self | rest]), do: {:ok, :self, rest}
   defp subject([{:word, "you"} | rest]), do: {:ok, :you, rest}
@@ -1234,6 +1249,10 @@ defmodule Doppelgang.Oracle.Trigger do
     with {:ok, own} <- events(:self, verb),
          {:ok, attached} <- events(:attached, verb),
          do: {:ok, own ++ attached}
+  end
+
+  defp events(:chosen, verb) do
+    with {:ok, event, opts} <- object_event(verb), do: {:ok, [{event, :chosen, opts}]}
   end
 
   # An Aura's or Equipment's: the creature it's attached to (or was, 603.10a).

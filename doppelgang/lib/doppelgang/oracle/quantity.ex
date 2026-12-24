@@ -652,6 +652,13 @@ defmodule Doppelgang.Oracle.Quantity do
            {:word, "graveyards"} | rest
          ])
 
+  # "Artifact card", "Artificer card in your graveyard": by a subtype.
+  defp counted(
+         %Object{nouns: [[{:subtype, s}, {:noun, :card}]], qualifiers: [], other: false} = object,
+         [{:word, "in"}, {:word, "your"}, {:word, "graveyard"} | rest]
+       ),
+       do: {:ok, {:graveyard_matching, [{:subtypes, [s]} | object.adjectives]}, rest}
+
   # "Noncreature, nonland cards in your graveyard": cards there with these qualities.
   defp counted(
          %Object{nouns: [[{:noun, :card}]], adjectives: [_ | _], qualifiers: [], other: false} =

@@ -959,6 +959,61 @@ defmodule Doppelgang.Agents.Rules do
     Enum.max_by(options, fn {_, t} -> Map.get(deficit, Card.land_type_colour(t), 0) end)
   end
 
+  # What it enters with (riot, "your choice of two counters"): what's worth most on it, haste only
+  # with an attack to make now that nothing of theirs is there to stop.
+  defp decide(view, %Decision{kind: :enter_with, options: options}, _config) do
+    open? =
+      view.active == view.player and view.step == :main1 and
+        not Enum.any?(
+          view.battlefield,
+          &(&1.controller != view.player and not &1.tapped and Characteristics.creature?(view, &1))
+        )
+
+    worth = fn
+      {:keyword, :haste} -> if open?, do: 3.0, else: 0.5
+      {:counter, :p1p1} -> 2.0
+      {_, keyword} when keyword in [:flying, :indestructible, :double_strike] -> 3.0
+      {_, keyword} when keyword in [:lifelink, :deathtouch, :first_strike] -> 2.0
+      _ -> 1.0
+    end
+
+    Enum.max_by(options, fn {:enter_with, chosen} -> chosen |> Enum.map(worth) |> Enum.sum() end)
+  end
+
+  # A card type: the one most of the cards in hand have, else a creature's.
+  defp decide(view, %Decision{kind: :card_type, options: options}, _config) do
+    Enum.max_by(options, fn {:card_type, type} ->
+      {Enum.count(view.hand, &(type in &1.card.types and type != :land)), type == :creature}
+    end)
+  end
+
+  defp decide(_view, %Decision{kind: :choose_permanent, options: [:no_choice]}, _config),
+    do: :no_choice
+
+  defp decide(view, %Decision{kind: :choose_permanent, options: options}, _config),
+    do:
+      Enum.max_by(options, fn {:choose, id} -> Fight.value(view, object(view.battlefield, id)) end)
+
+  # An Equipment for a creature, both its choice: the best creature.
+  defp decide(
+         view,
+         %Decision{kind: :choose_quality, context: %{effect: {:attach_pair, _}}} = decision,
+         _config
+       ) do
+    Enum.max_by(decision.options, fn {:choose, {_, host}} ->
+      Fight.value(view, object(view.battlefield, host))
+    end)
+  end
+
+  # Any amount of life, for as many cards: enough to fill the hand, and never below what keeps it
+  # out of reach.
+  defp decide(view, %Decision{kind: :pay_life_amount, options: options}, _config) do
+    room = max(7 - length(view.hand), 0)
+    spare = max(view.players[view.player].life - 8, 0)
+    {:life, most} = List.last(options)
+    {:life, Enum.min([room, spare, most])}
+  end
+
   # The colour of mana to add: what the hand needs most.
   defp decide(
          view,

@@ -131,6 +131,7 @@ defmodule Doppelgang.Casting do
       Enum.all?(filters, fn
         {:max_mana_value, n} -> Card.mana_value(card, x) <= n
         {:mana_value, n} -> Card.mana_value(card, x) == n
+        filter -> Target.card_holds?(card, filter)
       end)
 
   # What it costs besides the spell's own cost to cast `object` from the top of their library,
@@ -773,6 +774,9 @@ defmodule Doppelgang.Casting do
         {_, zone} -> zone
         nil -> nil
       end
+
+    # What lasts until it's cast from exile is over by then (601.2a).
+    s = if from == :exile, do: State.cast_from_exile(s, object.id), else: s
 
     # 601.2a: a card cast from the graveyard is on the stack as its costs are paid (not
     # there to delve).
@@ -1993,8 +1997,9 @@ defmodule Doppelgang.Casting do
 
       Enum.all?(counters, &(Map.get(State.permanent(s, source).counters, &1, 0) >= n)) and
         Mana.affordable?(paying, p, mana, except) and
-        Enum.all?(choices, fn {choice, k} ->
-          enough?(paying, p, choice_with_x(choice, n), k, source, nil, mana)
+        Enum.all?(choices, fn
+          {:discard_x, _} -> length(State.hand(s, p)) >= n
+          {choice, k} -> enough?(paying, p, choice_with_x(choice, n), k, source, nil, mana)
         end)
     end
 
@@ -2306,6 +2311,8 @@ defmodule Doppelgang.Casting do
   defp choice({:tap_a, r}), do: {:cost, :tap, r}
   defp choice({:crew, n}), do: {:cost, :crew, n}
   defp choice({:discard_a, filter}), do: {:cost, :discard, filter}
+  # "Discard X cards": a card for each once X is chosen.
+  defp choice({:discard_x}), do: :discard_x
   defp choice({:exile_a, filter}), do: {:cost, :exile, filter}
   defp choice({:evidence, n}), do: {:cost, :evidence, n}
   # The card types there must be, and those of the cards exiled so far.
@@ -2470,6 +2477,19 @@ defmodule Doppelgang.Casting do
 
   defp choosable(s, p, {:cost, :crew, _power}, source, _self),
     do: for(o <- crew(s, p, source), do: o.id)
+
+  defp choosable(s, p, :discard_x, _source, self),
+    do: for(o <- State.hand(s, p), o.id != self, do: o.id)
+
+  # "Discard another card named ~", "discard a legendary card".
+  defp choosable(s, p, {:cost, :discard, {kind, value}}, source, self) do
+    filter =
+      if value == :self,
+        do: {kind, with(%{card: card} <- State.permanent(s, source), do: card.name)},
+        else: {kind, value}
+
+    for o <- State.hand(s, p), o.id != self, Target.card_holds?(o.card, filter), do: o.id
+  end
 
   defp choosable(s, p, {:cost, :discard, filter}, _source, self) do
     for o <- State.hand(s, p),
@@ -2779,7 +2799,11 @@ defmodule Doppelgang.Casting do
     |> continue(
       p,
       id,
-      divided_targets(targets) ++ Enum.map(choices, &choice_with_x(&1, x || 0)),
+      divided_targets(targets) ++
+        Enum.flat_map(choices, fn
+          :discard_x -> List.duplicate({:cost, :discard, :any}, x || 0)
+          choice -> [choice_with_x(choice, x || 0)]
+        end),
       mana
     )
   end
