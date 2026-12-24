@@ -4094,6 +4094,16 @@ defmodule Doppelgang.Oracle do
     run = fn regex -> Regex.run(regex, sentence) end
 
     cond do
+      # 601.2c-d: "~ deals 4 damage divided as you choose among any number of targets. Tap two
+      # target permanents.": the targets the damage is divided among are the last of the spell's
+      # (`Target.divided_from/1`), so what's said after it is read first, and done after it.
+      later =
+          ctx.targets == [] && rest != [] &&
+            String.contains?(sentence, " damage divided as you choose among ") &&
+            targets_after(rest, ctx) ->
+        damage = sentences([sentence], %{later | effects: []})
+        %{damage | effects: ctx.effects ++ damage.effects ++ later.effects}
+
       # "You may put a land card from among them onto the battlefield tapped. If you don't, put a
       # card from among them into your hand."
       looked?(ctx) and String.starts_with?(sentence, "you may ") and
@@ -4111,6 +4121,16 @@ defmodule Doppelgang.Oracle do
       true ->
         more_sentence(run, sentence, rest, ctx)
     end
+  end
+
+  # What the sentences read by themselves, if they have targets; or nil.
+  defp targets_after(sentences, ctx) do
+    case sentences(sentences, %{ctx | effects: []}) do
+      %{targets: [_ | _]} = read -> read
+      _ -> nil
+    end
+  catch
+    {:unsupported, _} -> nil
   end
 
   defp looked_only(effects), do: effects
@@ -10798,12 +10818,29 @@ defmodule Doppelgang.Oracle do
           {inner.effects, inner}
       end
 
+    {action, then} = chosen_then(action, then)
+
     %{
       ctx
       | effects: outer ++ [{:may, optional.who, action, then, otherwise}],
         actor: actor_before
     }
   end
+
+  # "You may attach an Equipment you control to that creature. If you do, unattach it at the
+  # beginning of the next end step.": what's to happen later to the one chosen is set up for it
+  # as it's chosen (603.7), one of the actions on it, and is about it ("it" is its source).
+  defp chosen_then([{:each_chosen, count, requirement, actions}] = action, then) do
+    if Enum.any?(then, &match?({:delayed, _, :chosen}, &1)) do
+      {later, then} = Enum.split_with(then, &match?({:delayed, _, :chosen}, &1))
+      later = for {:delayed, trigger, :chosen} <- later, do: {:delayed, trigger, :each}
+      {[{:each_chosen, count, requirement, actions ++ later}], then}
+    else
+      {action, then}
+    end
+  end
+
+  defp chosen_then(action, then), do: {action, then}
 
   defp sentences_optional(all, ctx) do
     {:ok, optional, after_it} = Optional.read(all)
@@ -12085,8 +12122,9 @@ defmodule Doppelgang.Oracle do
       # 601.2d: "~ deals X damage divided as you choose among any number of targets", "it
       # deals 4 damage divided as you choose among any number of target creatures and/or
       # planeswalkers" (603.3d: as a triggered ability is put on the stack, too).
+      # (They're the last of its targets, whatever else it targets: `Target.divided_from/1`.)
       match =
-          ctx.targets == [] &&
+          not Enum.any?(ctx.targets, &match?({:x_times, _}, &1)) &&
             Regex.run(
               ~r/^(?:~|it) deals (X|\d+) damage divided as you choose among (any number of|one or two|one, two, or three) (targets|target .+)$/,
               text
@@ -12109,7 +12147,10 @@ defmodule Doppelgang.Oracle do
             do: {:divided, requirement},
             else: {:divided, requirement, String.to_integer(n)}
 
-        emit(%{ctx | targets: [divided]}, {:damage, :divided, {:each_from, 0}})
+        emit(
+          %{ctx | targets: ctx.targets ++ [divided]},
+          {:damage, :divided, {:each_from, length(ctx.targets)}}
+        )
 
       # Gray Merchant: "you gain life equal to the life lost this way", after "each opponent
       # loses X life". With two players that's X: a player always loses all of it (119.3;
@@ -13280,7 +13321,7 @@ defmodule Doppelgang.Oracle do
           emit(ctx, {:attach_subject, what})
 
         {:chosen, requirement} ->
-          emit(ctx, {:each_chosen, {1, 1}, requirement, [{:attach_to, what}]})
+          emit(%{ctx | it: :chosen}, {:each_chosen, {1, 1}, requirement, [{:attach_to, what}]})
 
         _ ->
           nil

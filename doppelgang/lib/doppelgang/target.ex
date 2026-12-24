@@ -801,21 +801,50 @@ defmodule Doppelgang.Target do
   The requirement for a stack object's `index`th target: from the spell's
   card, or for an ability, the requirements it was put on the stack with.
   """
-  def requirement(%{ability: %{targets: [{:divided, r, _}]}}, _index), do: r
   def requirement(%{ability: %{targets: [{:any_number_of, r}]}}, _index), do: r
-  def requirement(%{ability: %{targets: targets}}, index), do: Enum.at(targets, index)
+
+  def requirement(%{ability: %{targets: targets}}, index),
+    do: targets |> Enum.at(index, divided(List.last(targets))) |> among()
 
   # "X target creature cards", "any number of target permanents", damage divided among any
   # number of targets: every target has the one requirement. 702.33d: a kicked spell's are the
   # ones it says instead, if it does.
   def requirement(%{ability: nil, card: card} = spell, index) do
     case Card.targets(card, spell.kicked) do
-      [{kind, r}] when kind in [:x_times, :divided, :any_number_of] -> r
-      [{:divided, r, _amount}] -> r
-      # "Target creature ... to each of X target creatures": the rest have the last one.
-      targets -> targets |> Enum.at(index, x_times(List.last(targets))) |> with_x(spell.x || 0)
+      [{kind, r}] when kind in [:x_times, :any_number_of] ->
+        r
+
+      # "Target creature ... to each of X target creatures": the rest have the last one, as
+      # do the targets damage is divided among, which come after the others.
+      targets ->
+        last = List.last(targets)
+
+        targets
+        |> Enum.at(index, x_times(last) || divided(last))
+        |> among()
+        |> with_x(spell.x || 0)
     end
   end
+
+  @doc """
+  601.2d: where the targets damage is divided among begin among a stack object's targets, after
+  those of the requirements before theirs (0 with none): `Object.division` has a share for each
+  from there on.
+  """
+  def divided_from(%{ability: %{targets: targets}}), do: divided_index(targets)
+  def divided_from(%{card: card} = spell), do: divided_index(Card.targets(card, spell.kicked))
+
+  defp divided_index(targets),
+    do: Enum.find_index(targets, &(divided(&1) != nil)) || 0
+
+  defp divided({:divided, _} = requirement), do: requirement
+  defp divided({:divided, _, _} = requirement), do: requirement
+  defp divided(_requirement), do: nil
+
+  # What each of the targets damage is divided among has to be.
+  defp among({:divided, r}), do: r
+  defp among({:divided, r, _amount}), do: r
+  defp among(requirement), do: requirement
 
   defp x_times({:x_times, _} = requirement), do: requirement
   defp x_times(_requirement), do: nil

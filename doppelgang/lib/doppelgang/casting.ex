@@ -1721,8 +1721,9 @@ defmodule Doppelgang.Casting do
   # 601.2c-d: "any number of targets", up to `n`, each different, or none.
   def decision(%State{pending: {:casting, p, id, [{:any_number, r, n} = req | later], cost}} = s) do
     spell = spell(s, id)
-    options = for t <- candidates(s, r, p, id), t not in spell.targets, do: {:target, t}
-    left = n - length(spell.targets)
+    among = Enum.drop(spell.targets, Target.divided_from(spell))
+    options = for t <- candidates(s, r, p, id), t not in among, do: {:target, t}
+    left = n - length(among)
 
     options =
       payable_targets(options ++ [:done], s, p, id, cost, r, [{:any_number, r, left - 1} | later])
@@ -1759,14 +1760,15 @@ defmodule Doppelgang.Casting do
   # target gets (the last gets what's left).
   def decision(%State{pending: {:casting, p, id, [{:divide, left} | _], _}} = s) do
     spell = spell(s, id)
-    after_this = length(spell.targets) - length(spell.division) - 1
+    from = Target.divided_from(spell)
+    after_this = length(spell.targets) - from - length(spell.division) - 1
     options = for n <- 1..(left - after_this)//1, do: {:divide, n}
 
     %Decision{
       player: p,
       kind: :divide,
       options: options,
-      context: %{spell: id, target: Enum.at(spell.targets, length(spell.division))}
+      context: %{spell: id, target: Enum.at(spell.targets, from + length(spell.division))}
     }
   end
 
@@ -3418,7 +3420,8 @@ defmodule Doppelgang.Casting do
           s
       end
 
-    chosen = length(spell(s, id).targets)
+    # (The targets damage is divided among come after the spell's others.)
+    chosen = length(spell(s, id).targets) - Target.divided_from(spell(s, id))
 
     cond do
       choice != :done and chosen < n ->
@@ -3442,7 +3445,7 @@ defmodule Doppelgang.Casting do
     s = State.update_spell(s, id, &%{&1 | division: &1.division ++ [n]})
     spell = spell(s, id)
 
-    if length(spell.division) == length(spell.targets) - 1,
+    if length(spell.division) == length(spell.targets) - Target.divided_from(spell) - 1,
       do:
         s
         |> State.update_spell(id, &%{&1 | division: &1.division ++ [left - n]})

@@ -467,3 +467,12 @@ Atraxa's Skitterfang {3}
 Artifact Creature — Phyrexian Insect 2/2
 This creature enters with three oil counters on it.
 At the beginning of combat on your turn, you may remove an oil counter from this creature. When you do, target creature you control gains your choice of flying, vigilance, deathtouch, or lifelink until end of turn.
+
+Magma Opus {6}{U}{R}
+Instant
+Magma Opus deals 4 damage divided as you choose among any number of targets. Tap two target permanents. Create a 4/4 blue and red Elemental creature token. Draw two cards.
+{U/R}{U/R}, Discard this card: Create a Treasure token.
+
+Unexpected Request {2}{R}
+Sorcery
+Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn. You may attach an Equipment you control to that creature. If you do, unattach it at the beginning of the next end step.

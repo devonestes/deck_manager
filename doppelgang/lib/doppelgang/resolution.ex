@@ -4569,7 +4569,7 @@ defmodule Doppelgang.Resolution do
         dealt =
           for {target, k} <- spell.targets |> Enum.with_index() |> Enum.drop(i),
               legal_target?(s, spell, k, target),
-              do: {spell, target, Enum.at(spell.division, k)}
+              do: {spell, target, Enum.at(spell.division, k - i)}
 
         Damage.deal_all(s, dealt, :damage)
 
