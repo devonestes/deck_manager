@@ -381,6 +381,9 @@ defmodule Doppelgang.Card do
     * `{:unpreventable}`: damage can't be prevented this turn (615.12)
     * `{:next_spell_costs_less, n, who}`: the next spell the player casts this turn costs
       {n} less to cast (601.2f)
+    * `{:damage_changed, {:times, 2}, who, :your_next_turn}` (614.1a): "until your next turn,
+      if a source would deal damage to that player or a permanent that player controls, it
+      deals double that damage instead"
     * `{:spells_cost_more, n, who}`: spells the player casts this turn cost
       {n} more (601.2f; `Doppelgang.Casting.reduced/4`)
     * `{:becomes_plotted}`: the card just exiled becomes plotted (702.170d)

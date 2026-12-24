@@ -3028,6 +3028,10 @@ defmodule Doppelgang.Resolution do
   # card looked at that's still there.
   defp possible?(s, _spell, p, {:put_rest, _to}), do: them(s, p) != []
 
+  # "You may exile this spell and four cards named ~ from your graveyard": only with so many.
+  defp possible?(s, spell, p, {:exile_with_namesakes, n}),
+    do: spell.ability == nil and length(namesakes(s, spell, p)) >= n
+
   # "You may put a land card from among them into your hand": only if one was milled.
   defp possible?(s, _spell, p, {:put_from_among, kinds, _count, _to}),
     do: from_among(s, p, kinds) != []
@@ -3280,6 +3284,9 @@ defmodule Doppelgang.Resolution do
 
   # The cards of `kinds` among "them": those just milled (`{:milled, p, ids}`) still in the
   # graveyard, or looked at (`{:looked_at, p, ids}`) still on top of the library.
+  defp namesakes(s, spell, p),
+    do: for(o <- State.player(s, p).graveyard, o.card.name == spell.card.name, do: o)
+
   defp from_among(s, p, kinds) do
     for o <- them(s, p), Enum.any?(kinds, &card_kind?(o.card, &1)), do: o.id
   end
@@ -4959,6 +4966,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:look_at_card, _zone, who}), do: who
   defp target_index({:graveyard_to_bottom, who}), do: who
   defp target_index({:shuffle_library, who}), do: who
+  defp target_index({:damage_changed, _change, who, _until}), do: who
+  defp target_index({:exile_with_namesakes, _n}), do: nil
   defp target_index({:bottom_from_hand, _n, who}), do: who
   defp target_index({:graveyard_to_library, who}), do: who
   defp target_index({:player_has, _flag, who}), do: who
@@ -5502,6 +5511,13 @@ defmodule Doppelgang.Resolution do
     if n > 0 and Enum.any?(State.permanent(s, id).counters, fn {_, k} -> k > 0 end),
       do: {:choice, {:remove_a_counter, spell.controller, id, n}},
       else: s
+  end
+
+  # 614.1a: damage any source would deal to the player or a permanent they control is changed
+  # (doubled), until its controller's next turn (`Doppelgang.Events.replace/5`).
+  defp apply_effect(s, {:damage_changed, change, _, :your_next_turn}, spell, {:player, p}) do
+    effect = %{object: nil, damage_to: p, change: change, until: {:next_turn, spell.controller}}
+    %{s | effects: s.effects ++ [effect]}
   end
 
   defp apply_effect(s, {:spells_cost_more, n, _}, _spell, {:player, p}),
@@ -7732,6 +7748,48 @@ defmodule Doppelgang.Resolution do
   end
 
   # `{min, max, {:total_mana_value, n}}`: with total mana value n or less.
+  # "Exile this spell and four cards named ~ from your graveyard": the spell goes to exile
+  # once it has resolved (as one that exiles itself does), the cards now. Cards of one name
+  # are alike: the first so many.
+  defp apply_effect(s, {:exile_with_namesakes, n}, spell, nil) do
+    p = spell.controller
+
+    case Enum.take(namesakes(s, spell, p), n) do
+      cards when length(cards) == n and spell.ability == nil ->
+        s = State.update_spell(s, spell.id, &%{&1 | then_exile: true})
+
+        for card <- cards, reduce: s do
+          s ->
+            {object, s} = State.move(s, p, :graveyard, card.id, :exile)
+
+            s
+            |> State.event({:exile_from_graveyard, p, object.card.name})
+            |> State.event({:exiled_card, p, object.id})
+        end
+
+      _ ->
+        s
+    end
+  end
+
+  # "Put each creature card milled this way onto the battlefield": no choice.
+  defp apply_effect(s, {:put_from_among, kinds, :all, to}, spell, {:player, p})
+       when to in [:battlefield, :battlefield_tapped] do
+    how = if to == :battlefield, do: %{}, else: %{tapped: true}
+
+    for card <- from_among(s, p, kinds), reduce: s do
+      s ->
+        {owner, zone} = State.locate(s, card)
+
+        {_, s} =
+          State.put_onto_battlefield(s, owner, zone, card, [
+            {:controller, p} | entering(spell, how)
+          ])
+
+        s
+    end
+  end
+
   defp apply_effect(s, {:put_from_among, kinds, count, to}, _spell, {:player, p}) do
     case from_among(s, p, kinds) do
       [] -> State.event(s, {:took, p, 0})

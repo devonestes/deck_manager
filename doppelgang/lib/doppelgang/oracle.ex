@@ -8655,6 +8655,42 @@ defmodule Doppelgang.Oracle do
   # "You may [action]. If you do, ... If you don't, ...", read by
   # `Doppelgang.Oracle.Optional`: one optional action, its controller's choice as it
   # resolves (608.2c-d).
+  # "~ deals damage equal to ... to up to one target creature unless that creature's controller
+  # has ~ deal that much damage to them": the target's controller may take it instead
+  # (`{:may, {:controller_of, target}, ...}`); with no target there's nobody to choose.
+  @to_them_instead " unless that creature's controller has ~ deal that much damage to them"
+  defp sentences_read([sentence | rest], ctx)
+       when byte_size(sentence) > byte_size(@to_them_instead) and
+              binary_part(
+                sentence,
+                byte_size(sentence) - byte_size(@to_them_instead),
+                byte_size(@to_them_instead)
+              ) == @to_them_instead do
+    said = String.replace_suffix(sentence, @to_them_instead, "")
+    inner = sentences([said], %{ctx | effects: []})
+
+    instead = fn
+      [{:damage, amount, i} = to_it] when is_integer(i) ->
+        controller = {:controller_of, i}
+        [{:may, controller, [{:damage, amount, controller}], [], [to_it]}]
+
+      _ ->
+        throw({:unsupported, sentence})
+    end
+
+    effects =
+      case inner.effects do
+        # "When you do, ...": of a reflexive triggered ability (603.12).
+        [{:reflexive, %{effects: effects} = ability}] ->
+          [{:reflexive, %{ability | effects: instead.(effects)}}]
+
+        effects ->
+          instead.(effects)
+      end
+
+    sentences(rest, %{inner | effects: ctx.effects ++ effects})
+  end
+
   defp sentences_read(["you may " <> _ | _] = all, ctx) do
     {:ok, optional, after_it} = Optional.read(all)
     sentences(after_it, optional(optional, ctx))
@@ -10746,6 +10782,10 @@ defmodule Doppelgang.Oracle do
   defp sentences_plain([], ctx), do: ctx
 
   # "Mill seven cards. Then put ...": "then" only orders them (608.2c).
+  # "Then you may exile ... If you do, ...": an optional action with what follows it.
+  defp sentences_plain(["then you may " <> action, "if you do, " <> _ = then | rest], ctx),
+    do: sentences(["you may " <> action, then | rest], ctx)
+
   defp sentences_plain(["then " <> sentence | rest], ctx),
     do: sentences_plain([sentence | rest], ctx)
 
@@ -11205,6 +11245,13 @@ defmodule Doppelgang.Oracle do
   end
 
   # The effect just read, replaced by `effects` if the condition holds as it resolves.
+  # What "it", "they" and "those creatures" are after cards from among those milled or looked
+  # at are put onto the battlefield: what entered.
+  defp entered_from_among(ctx, to) when to in [:battlefield, :battlefield_tapped],
+    do: %{ctx | it: :entered, those: {:permanent, [{:ids, :entered}]}}
+
+  defp entered_from_among(ctx, _to), do: ctx
+
   defp replace_last(ctx, condition, effects) do
     {before, [last]} = Enum.split(ctx.effects, -1)
     %{ctx | effects: before ++ [{:if, condition, effects, [last]}]}
@@ -13560,6 +13607,22 @@ defmodule Doppelgang.Oracle do
         {before, [{:return_card, which, opts}]} = Enum.split(ctx.effects, -1)
         %{ctx | effects: before ++ [{:return_card, which, Map.put(opts, :set_types, [type])}]}
 
+      # 614.1a: "until your next turn, if a source would deal damage to that player or a
+      # permanent that player controls, it deals double that damage instead": the static
+      # replacement ("If a source would deal damage to an opponent or ...") as an effect on a
+      # player (`Doppelgang.Events.replace/5`).
+      text =~
+          ~r/^until your next turn, if a source would deal damage to that player or a permanent (?:that player|an opponent) controls, it deals double that damage instead$/ ->
+        case who({:ref, :that_player}, ctx, text) do
+          {:ok, who, ctx} -> emit(ctx, {:damage_changed, {:times, 2}, who, :your_next_turn})
+          :error -> throw({:unsupported, text})
+        end
+
+      # "Exile this spell and four cards named ~ from your graveyard": the resolving spell and
+      # that many cards with its name, all or none.
+      match = Regex.run(~r/^exile ~ and #{@number} cards named ~ from your graveyard$/, text) ->
+        emit(ctx, {:exile_with_namesakes, number(Enum.at(match, 1))})
+
       # 205.1b, 611.2a: "It's a Phyrexian in addition to its other types", of what an effect just
       # put onto the battlefield, for as long as it's there.
       match =
@@ -14410,7 +14473,11 @@ defmodule Doppelgang.Oracle do
       # "Mill seven cards. Then put a creature card from among them onto the battlefield",
       # "put up to one enchantment card milled this way into your hand".
       {to, {:chosen, {:from_among, kinds}}} ->
-        emit(ctx, {:put_from_among, kinds, {1, 1}, to})
+        emit(entered_from_among(ctx, to), {:put_from_among, kinds, {1, 1}, to})
+
+      # "Put each creature card milled this way onto the battlefield": all of them.
+      {to, {:all, {:from_among, kinds}, ctx}} ->
+        emit(entered_from_among(ctx, to), {:put_from_among, kinds, :all, to})
 
       {to, {:count, {min, max}, {:from_among, kinds}, ctx}} ->
         emit(ctx, {:put_from_among, kinds, {min, max}, to})
@@ -14491,8 +14558,15 @@ defmodule Doppelgang.Oracle do
        )
        when e.keywords != [] do
     case acted_on(e.subject, ctx, text) do
-      {:ok, what, ctx} -> emit(ctx, {:become, %{keywords: e.keywords, until: :indefinite}, what})
-      _ -> nil
+      {:ok, what, ctx} ->
+        emit(ctx, {:become, %{keywords: e.keywords, until: :indefinite}, what})
+
+      # "They gain haste": each of those just put onto the battlefield.
+      {:all, requirement, ctx} ->
+        each(ctx, requirement, [{:become, %{keywords: e.keywords, until: :indefinite}, :each}])
+
+      _ ->
+        nil
     end
   end
 

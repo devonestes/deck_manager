@@ -915,3 +915,23 @@ Dewdrop Cure {2}{W}
 Sorcery
 Gift a card (You may promise an opponent a gift as you cast this spell. If you do, they draw a card before its other effects.)
 Return up to two target creature cards each with mana value 2 or less from your graveyard to the battlefield. If the gift was promised, instead return up to three target creature cards each with mana value 2 or less from your graveyard to the battlefield.
+
+Random Encounter {4}{R}{R}
+Sorcery
+Shuffle your library, then mill four cards. Put each creature card milled this way onto the battlefield. They gain haste. At the beginning of the next end step, return those creatures to their owner's hand.
+Flashback {6}{R}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Sphinx's Approach {1}{U}{U}
+Instant
+Draw two cards. Then you may exile this spell and four cards named Sphinx's Approach from your graveyard. If you do, search your library for a Sphinx creature card, put it onto the battlefield, then shuffle.
+A deck can have any number of cards named Sphinx's Approach.
+
+Craig Boone, Novac Guard {1}{R}{W}
+Legendary Creature — Human Soldier 3/3
+Reach, lifelink
+One for My Baby — Whenever you attack with two or more creatures, put two quest counters on Craig Boone. When you do, Craig Boone deals damage equal to the number of quest counters on it to up to one target creature unless that creature's controller has Craig Boone deal that much damage to them.
+
+Lightning, Army of One {1}{R}{W}
+Legendary Creature — Human Soldier 3/2
+First strike, trample, lifelink
+Stagger — Whenever Lightning deals combat damage to a player, until your next turn, if a source would deal damage to that player or a permanent that player controls, it deals double that damage instead.

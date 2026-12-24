@@ -65,7 +65,14 @@ defmodule Doppelgang.Events do
 
   def replace(s, event, p, n, opts) do
     # (Not those of a permanent that has lost its abilities.)
-    case changes(s, Characteristics.saying(s, :replacements), event, p, opts, []) do
+    # Effects on a player ("until your next turn, if a source would deal damage to that player
+    # or a permanent that player controls, it deals double that damage instead").
+    lasting =
+      if event == :damage,
+        do: for(%{damage_to: ^p, change: change} <- s.effects, do: change),
+        else: []
+
+    case changes(s, Characteristics.saying(s, :replacements), event, p, opts, lasting) do
       [] ->
         n
 

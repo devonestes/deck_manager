@@ -588,6 +588,11 @@ defmodule Doppelgang.Oracle.Effect do
        when is_map_key(@player_verbs, verb),
        do: {:ok, {:ref, :its_controller}, Enum.drop(tokens, 2)}
 
+  # "Put each creature card milled this way onto the battlefield. They gain haste": the
+  # permanents just acted on.
+  defp subject([{:word, "they"}, {:word, "gain"}, {:keyword, _} | _] = tokens),
+    do: {:ok, {:ref, :those}, tl(tokens)}
+
   # "Whenever an opponent draws a card, they lose 2 life": the player mentioned before, for
   # what only a player does.
   defp subject([{:word, "they"}, {:word, verb} | _] = tokens)
