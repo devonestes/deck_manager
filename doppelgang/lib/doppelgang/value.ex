@@ -700,7 +700,7 @@ defmodule Doppelgang.Value do
       %{
         model
         | mean: extend.(model.mean, 1 / max(k, 1)),
-          sd: extend.(model.sd, 0.25),
+          sd: extend.(model.sd, MLP.least_share_sd()),
           w1: Enum.map(model.w1, &extend.(&1, 0.0))
       }
     end
