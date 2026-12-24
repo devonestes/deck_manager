@@ -586,3 +586,33 @@ When Hapatra enters, for each opponent, tap up to one target creature that playe
 Omega, Heartless Evolution {5}{G}{U}
 Legendary Artifact Creature — Robot 8/8
 Wave Cannon — When Omega enters, for each opponent, tap up to one target nonland permanent that opponent controls. Put X stun counters on each of those permanents and you gain X life, where X is the number of nonbasic lands you control. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+
+Finale of Devastation {X}{G}{G}
+Sorcery
+Search your library and/or graveyard for a creature card with mana value X or less and put it onto the battlefield. If you search your library this way, shuffle. If X is 10 or more, creatures you control get +X/+X and gain haste until end of turn.
+
+Delivery Moogle {3}{W}
+Creature — Moogle 3/2
+Flying
+When this creature enters, search your library and/or graveyard for an artifact card with mana value 2 or less, reveal it, and put it into your hand. If you search your library this way, shuffle.
+
+Moment of Truth {1}{U}
+Instant
+Look at the top three cards of your library. Put one of those cards into your hand, one into your graveyard, and one on the bottom of your library.
+
+Fact or Fiction {3}{U}
+Instant
+Reveal the top five cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your graveyard.
+
+Intrude on the Mind {3}{U}{U}
+Instant
+Reveal the top five cards of your library and separate them into two piles. An opponent chooses one of those piles. Put that pile into your hand and the other into your graveyard. Create a 0/0 colorless Thopter artifact creature token with flying, then put a +1/+1 counter on it for each card put into your graveyard this way.
+
+Psychic Spiral {4}{U}
+Instant
+Shuffle all cards from your graveyard into your library. Target player mills that many cards.
+
+Elixir {1}
+Artifact
+This artifact enters tapped.
+{5}, {T}, Exile this artifact: Shuffle all nonland cards from your graveyard into your library. You gain life equal to the number of cards shuffled into your library this way.

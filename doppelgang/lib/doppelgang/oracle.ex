@@ -8407,6 +8407,58 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # "Look at the top three cards of your library. Put one of those cards into your hand, one
+  # into your graveyard, and one on the bottom of your library.": one taken of the three, then
+  # one of the two left, the last to the bottom (two `:dig`s).
+  defp sentences_read(
+         [
+           "look at the top three cards of your library",
+           "put one of those cards into your hand, one into your graveyard, and one on the bottom of your library"
+           | rest
+         ],
+         ctx
+       ) do
+    ctx =
+      ctx
+      |> emit({:dig, 3, nil, {1, 1}, :hand, :library, :you})
+      |> emit({:dig, 2, nil, {1, 1}, :graveyard, :bottom, :you})
+
+    sentences(rest, ctx)
+  end
+
+  # 701.x: "Reveal the top five cards of your library. An opponent separates those cards into
+  # two piles. Put one pile into your hand and the other into your graveyard.": piles all can
+  # see, made by the opponent (`{:separate_piles, n, :opponent}`) and chosen by you.
+  defp sentences_read(
+         [
+           "reveal the top " <> top = reveal,
+           "an opponent separates those cards into two piles",
+           "put one pile into your hand and the other into your graveyard" | rest
+         ],
+         ctx
+       ) do
+    case Regex.run(~r/^#{@number} cards of your library$/, top) do
+      [_, n] -> sentences(rest, emit(ctx, {:separate_piles, number(n), :opponent}))
+      nil -> throw({:unsupported, reveal})
+    end
+  end
+
+  # "Reveal the top five cards of your library and separate them into two piles. An opponent
+  # chooses one of those piles. ...": made by you and chosen by the opponent.
+  defp sentences_read(
+         [
+           "reveal the top " <> top = reveal,
+           "an opponent chooses one of those piles",
+           "put that pile into your hand and the other into your graveyard" | rest
+         ],
+         ctx
+       ) do
+    case Regex.run(~r/^#{@number} cards of your library and separate them into two piles$/, top) do
+      [_, n] -> sentences(rest, emit(ctx, {:separate_piles, number(n), :you}))
+      nil -> throw({:unsupported, reveal})
+    end
+  end
+
   # (Another player's top card is only seen, if nothing's done with it.)
   defp sentences_read(["look at the top card of target " <> _ | rest] = all, ctx)
        when rest == [] or
@@ -9064,6 +9116,32 @@ defmodule Doppelgang.Oracle do
         throw({:unsupported, sentence})
     end
   end
+
+  # "Shuffle all cards from your graveyard into your library. Target player mills that many
+  # cards.": as many as were shuffled in.
+  defp sentences_read([sentence | rest], %{effects: [_ | _]} = ctx)
+       when binary_part(sentence, byte_size(sentence), -21) == "mills that many cards" and
+              byte_size(sentence) > 21 do
+    if elem(List.last(ctx.effects), 0) == :graveyard_to_library do
+      said =
+        String.replace_suffix(sentence, "that many cards", "cards equal to ") <>
+          "the number of cards shuffled into your library this way"
+
+      sentences([said | rest], ctx)
+    else
+      throw({:unsupported, sentence})
+    end
+  end
+
+  # "If you search your library this way, shuffle": the search does (701.19).
+  defp sentences_read(
+         [
+           "search your library and/or graveyard for " <> _ = search,
+           "if you search your library this way, shuffle" | rest
+         ],
+         ctx
+       ),
+       do: sentences([search | rest], ctx)
 
   # 115.1: "For each of X target permanents, create X tokens that are copies of that
   # permanent.": the effect, for each of the targets.
@@ -10456,6 +10534,28 @@ defmodule Doppelgang.Oracle do
         [_, object, put] = match
         search(ctx, Lexer.lex(object), put, text)
 
+      # 701.19: "Search your library and/or graveyard for a creature card with mana value X or
+      # less and put it onto the battlefield. If you search your library this way, shuffle.":
+      # a card of the graveyard taken, or the library searched (`{:search_zones, take,
+      # search}`).
+      match =
+          Regex.run(
+            ~r/^search your library and\/or graveyard for (.+?)(?:, reveal it,)? and put it (onto the battlefield|into your hand)$/,
+            text
+          ) ->
+        [_, object, to] = match
+        said = "search your library for #{object}, put it #{to}, then shuffle"
+        library = sentence(said, %{ctx | effects: []})
+
+        with [search] <- library.effects,
+             {:ok, card} <- Object.read(object <> " from your graveyard"),
+             {:ok, {:card_in_your_graveyard, _, _} = requirement} <- Object.requirement(card) do
+          take = {:put_chosen, requirement, {1, 1}, search_to(to, text)}
+          emit(ctx, {:search_zones, take, search})
+        else
+          _ -> throw({:unsupported, text})
+        end
+
       # "Search your library for a red or white instant card with mana value 4 or less and
       # cast that card without paying its mana cost. Then shuffle.": the search shuffles.
       match =
@@ -11659,6 +11759,17 @@ defmodule Doppelgang.Oracle do
       # "Shuffle your graveyard into your library": every card in it, then shuffled. "Each
       # player shuffles their hand and graveyard into their library": both zones' at once
       # (`{:zones_to_library, zones, who}`).
+      # "Shuffle all nonland cards from your graveyard into your library": only those
+      # (`{:graveyard_to_library, who, kind}`).
+      match =
+          Regex.run(
+            ~r/^shuffle all (nonland )?cards from your graveyard into your library$/,
+            text
+          ) ->
+        if Enum.at(match, 1) == "nonland ",
+          do: emit(ctx, {:graveyard_to_library, :you, :nonland}),
+          else: emit(ctx, {:graveyard_to_library, :you})
+
       match =
           Regex.run(
             ~r/^shuffle (your|target player's) graveyard into (?:your|their) library$/,

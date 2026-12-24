@@ -628,6 +628,37 @@ defmodule Doppelgang.Resolution do
     }
   end
 
+  # Piles of revealed cards, separated by `by` (the cards' owner or their opponent).
+  def decision(%State{pending: {:resolving, _id, {:separate_piles, p, ids, by}, _}} = s) do
+    cards = for o <- State.player(s, p).library, o.id in ids, do: o
+
+    %Decision{
+      player: by,
+      kind: :separate_piles,
+      options: for(subset <- subsets(ids), do: {:pile, subset}),
+      context: %{cards: cards}
+    }
+  end
+
+  # The choice between two piles all can see (the first is `:face_up`, the other `:face_down`).
+  def decision(
+        %State{pending: {:resolving, _id, {:choose_pile, q, p, up, down, :revealed}, _}} = s
+      ) do
+    library = State.player(s, p).library
+    other = for o <- library, o.id in down, do: o
+
+    %Decision{
+      player: q,
+      kind: :choose_pile,
+      options: [:face_up, :face_down],
+      context: %{
+        face_up: for(o <- library, o.id in up, do: o),
+        face_down: other,
+        face_down_count: length(other)
+      }
+    }
+  end
+
   # An opponent's choice of the face-up or the face-down pile, to go to the hand.
   def decision(%State{pending: {:resolving, _id, {:choose_pile, q, p, up, down}, _}} = s) do
     library = State.player(s, p).library
@@ -1635,27 +1666,26 @@ defmodule Doppelgang.Resolution do
   end
 
   def apply(
-        %State{pending: {:resolving, id, {:choose_pile, _q, p, up, down}, rest}} = s,
-        pile
+        %State{pending: {:resolving, id, {:separate_piles, p, ids, by}, rest}} = s,
+        {:pile, up}
       ) do
-    spell = Enum.find(s.stack, &(&1.id == id))
-    {hand, graveyard} = if pile == :face_up, do: {up, down}, else: {down, up}
-
-    s =
-      Enum.reduce(hand, %{s | pending: nil}, fn card, s ->
-        {moved, s} = State.move(s, p, :library, card, :hand)
-        # Seen by all in the face-up pile, and by nobody else in the other.
-        if pile == :face_up, do: State.event(s, {:reveal, p, moved.card.name, :hand}), else: s
-      end)
-
-    s =
-      Enum.reduce(graveyard, s, fn card, s ->
-        {moved, s} = State.move(s, p, :library, card, :graveyard)
-        State.event(s, {:mill, p, moved.card.name})
-      end)
-
-    s |> State.update_player(p, &%{&1 | known_top: 0}) |> run(spell, rest)
+    q = Enum.find(s.order, &(&1 != by))
+    %{s | pending: {:resolving, id, {:choose_pile, q, p, up, ids -- up, :revealed}, rest}}
   end
+
+  def apply(
+        %State{pending: {:resolving, id, {:choose_pile, q, p, up, down, :revealed}, rest}} = s,
+        pile
+      ),
+      do:
+        piles_put(
+          %{s | pending: {:resolving, id, {:choose_pile, q, p, up, down}, rest}},
+          pile,
+          true
+        )
+
+  def apply(%State{pending: {:resolving, _, {:choose_pile, _, _, _, _}, _}} = s, pile),
+    do: piles_put(s, pile, pile == :face_up)
 
   # A card taken from the graveyard (from among those milled, or any that fits).
   def apply(
@@ -3083,6 +3113,31 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  # The pile chosen to the hand, the other to the graveyard.
+  defp piles_put(
+         %State{pending: {:resolving, id, {:choose_pile, _q, p, up, down}, rest}} = s,
+         pile,
+         seen?
+       ) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    {hand, graveyard} = if pile == :face_up, do: {up, down}, else: {down, up}
+
+    s =
+      Enum.reduce(hand, %{s | pending: nil}, fn card, s ->
+        {moved, s} = State.move(s, p, :library, card, :hand)
+        # Seen by all in the face-up pile, and by nobody else in the other.
+        if seen?, do: State.event(s, {:reveal, p, moved.card.name, :hand}), else: s
+      end)
+
+    s =
+      Enum.reduce(graveyard, s, fn card, s ->
+        {moved, s} = State.move(s, p, :library, card, :graveyard)
+        State.event(s, {:mill, p, moved.card.name})
+      end)
+
+    s |> State.update_player(p, &%{&1 | known_top: 0}) |> run(spell, rest)
+  end
+
   defp chosen_cards(s, spell, p, requirement) do
     source = spell.ability && {:source, spell.ability.source}
     for {:card, id} <- Target.candidates(s, requirement, p, source), do: id
@@ -3935,6 +3990,18 @@ defmodule Doppelgang.Resolution do
     end)
   end
 
+  defp amount(s, spell, :put_into_graveyard_this_way) do
+    p = spell.controller
+    Enum.count(events_of(s, spell), &match?({:mill, ^p, _name}, &1))
+  end
+
+  defp amount(s, spell, :shuffled_in_this_way) do
+    Enum.find_value(events_of(s, spell), 0, fn
+      {:shuffled_in, _p, n} -> n
+      _ -> nil
+    end)
+  end
+
   defp amount(s, spell, :returned_power) do
     Enum.find_value(events_of(s, spell), 0, fn
       {:return_from_graveyard, _owner, name} ->
@@ -4697,6 +4764,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:discard_hand, who}), do: who
   defp target_index({:discard_random, _n, who}), do: who
   defp target_index({:zones_to_library, _zones, who}), do: who
+  defp target_index({:graveyard_to_library, who, _kind}), do: who
   defp target_index({:exile_zone, _zone, who}), do: who
   defp target_index({:each_card, _who, _zone, _kinds, _count, _action}), do: nil
   defp target_index({:down_to_fewest, _what}), do: nil
@@ -4797,9 +4865,11 @@ defmodule Doppelgang.Resolution do
   defp target_index({:search_card, _filter, _to}), do: :you
   defp target_index({:put_from_among, _kinds, _count, _to}), do: :you
   defp target_index({:put_chosen, _requirement, _count, _to}), do: :you
+  defp target_index({:search_zones, _take, _search}), do: :you
   defp target_index({:look_top, _n}), do: :you
   defp target_index({:look_top, _n, :revealed}), do: :you
   defp target_index({:separate_piles, _n}), do: :you
+  defp target_index({:separate_piles, _n, _by}), do: :you
   defp target_index({:manifest_dread}), do: :you
   defp target_index({:manifest_top, _how}), do: :you
   defp target_index({:put_rest, _to}), do: :you
@@ -5559,10 +5629,23 @@ defmodule Doppelgang.Resolution do
 
   # Every card of those zones into its owner's library, which is then shuffled.
   defp apply_effect(s, {:zones_to_library, zones, _}, _spell, {:player, p}) do
-    for(zone <- zones, o <- Map.fetch!(State.player(s, p), zone), do: {zone, o.id})
+    cards = for(zone <- zones, o <- Map.fetch!(State.player(s, p), zone), do: {zone, o.id})
+
+    cards
     |> Enum.reduce(s, fn {zone, id}, s -> s |> State.move(p, zone, id, :library) |> elem(1) end)
     |> State.shuffle_library(p)
     |> State.event({:zones_to_library, p, zones})
+    |> State.event({:shuffled_in, p, length(cards)})
+  end
+
+  # "All nonland cards from your graveyard": only those of the kind.
+  defp apply_effect(s, {:graveyard_to_library, _who, kind}, _spell, {:player, p}) do
+    ids = for o <- State.player(s, p).graveyard, card_kind?(o.card, kind), do: o.id
+
+    ids
+    |> Enum.reduce(s, fn id, s -> s |> State.move(p, :graveyard, id, :library) |> elem(1) end)
+    |> State.shuffle_library(p)
+    |> State.event({:shuffled_in, p, length(ids)})
   end
 
   # Every card in a hand or library, exiled; linked to the ability's source (607.2a).
@@ -7263,6 +7346,13 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  # Piles all can see, separated by the cards' owner or by their opponent; the other chooses.
+  defp apply_effect(s, {:separate_piles, n, by}, _spell, {:player, p}) do
+    ids = s |> State.player(p) |> Map.fetch!(:library) |> Enum.take(n) |> Enum.map(& &1.id)
+    by = if by == :you, do: p, else: Enum.find(s.order, &(&1 != p))
+    if ids == [], do: s, else: {:choice, {:separate_piles, p, ids, by}}
+  end
+
   defp apply_effect(s, {:separate_piles, n}, _spell, {:player, p}) do
     ids = s |> State.player(p) |> Map.fetch!(:library) |> Enum.take(n) |> Enum.map(& &1.id)
     if ids == [], do: s, else: {:choice, {:separate_piles, p, ids}}
@@ -8164,6 +8254,22 @@ defmodule Doppelgang.Resolution do
     if returnable(s, p, requirement) == [],
       do: s,
       else: {:choice, {:return_chosen, p, requirement}}
+  end
+
+  # "Search your library and/or graveyard": with a card of the kind in the graveyard, they may
+  # take one of those (and leave the library be); otherwise they search the library.
+  defp apply_effect(
+         s,
+         {:search_zones, {:put_chosen, {zone, types, filters}, count, to}, search},
+         spell,
+         {:player, p}
+       ) do
+    [filters] = search_x([filters], spell.x)
+    take = {:put_chosen, {zone, types, filters}, count, to}
+
+    if chosen_cards(s, spell, p, {zone, types, filters}) == [],
+      do: {:then, [search]},
+      else: {:choice, {:may, p, [take], [], [search]}, s}
   end
 
   # With no such land in the library there's nothing to find, but it's still shuffled.

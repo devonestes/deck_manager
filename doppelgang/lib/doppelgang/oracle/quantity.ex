@@ -246,6 +246,21 @@ defmodule Doppelgang.Oracle.Quantity do
       ]),
       do: {:ok, {:if, {:happened, [{:dealt_damage, :opponent, %{damage: :combat}}], 1}, 1}, rest}
 
+  # "The number of cards shuffled into your library this way": by the spell or ability itself.
+  def parse([
+        {:word, "the"},
+        {:word, "number"},
+        {:word, "of"},
+        {:plural, {:noun, :card}},
+        {:word, "shuffled"},
+        {:word, "into"},
+        {:word, "your"},
+        {:word, "library"},
+        {:word, "this"},
+        {:word, "way"} | rest
+      ]),
+      do: {:ok, :shuffled_in_this_way, rest}
+
   # "The number of creatures you control plus the number of Equipment you control".
   def parse([{:word, "the"}, {:word, "number"}, {:word, "of"} | rest]) do
     with {:ok, q, rest} <- count(rest) do
@@ -553,6 +568,19 @@ defmodule Doppelgang.Oracle.Quantity do
   # 509.1: "creature blocking it", the creature that triggered the ability.
   def count([{:type, :creature}, {:word, "blocking"}, {:word, "it"} | rest]),
     do: {:ok, :blocking_subject, rest}
+
+  # "For each card put into your graveyard this way": from the library, by the spell or ability
+  # itself.
+  def count([
+        {:noun, :card},
+        {:word, "put"},
+        {:word, "into"},
+        {:word, "your"},
+        {:word, "graveyard"},
+        {:word, "this"},
+        {:word, "way"} | rest
+      ]),
+      do: {:ok, :put_into_graveyard_this_way, rest}
 
   # "For each card returned to your hand this way": by the spell or ability itself.
   def count([
