@@ -758,6 +758,7 @@ defmodule Doppelgang.State do
         kicked: resolves? and object.kicked,
         phyrexian_life: if(resolves?, do: object.phyrexian_life, else: 0),
         paid: if(resolves?, do: object.paid, else: %{}),
+        delved: if(resolves?, do: object.delved, else: []),
         spent: if(resolves?, do: object.spent, else: %{}),
         cast: resolves? and not object.copy,
         # 707.10b: a copy of a permanent spell becomes a token as it resolves.
@@ -1752,6 +1753,9 @@ defmodule Doppelgang.State do
 
   defp entering_amount({:amount, {:colours_spent, :it}}, object, _s, _p),
     do: if(object, do: colours_spent(object), else: 0)
+
+  defp entering_amount({:amount, {:exiled_to_cast, types}}, object, _s, _p),
+    do: if(object, do: Enum.count(object.delved, &Enum.any?(types, fn t -> t in &1 end)), else: 0)
 
   defp entering_amount({:amount, {:times_paid, kind}}, object, _s, _p),
     do: if(object, do: Map.get(object.paid, kind, 0), else: 0)

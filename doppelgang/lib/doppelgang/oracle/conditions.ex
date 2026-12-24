@@ -656,11 +656,13 @@ defmodule Doppelgang.Oracle.Conditions do
          {:word, a} | rest
        ])
        when a in ["a", "an"] do
-    with {:ok, %Object{qualifiers: [], other: false} = object, rest} <-
+    # ("A card with mana value less than or equal to the amount of life you gained this turn".)
+    with {:ok, %Object{qualifiers: qualifiers, other: false} = object, rest} <-
            Object.parse([{:word, a} | rest]),
+         true <- Enum.all?(qualifiers, &match?({:max_mana_value, {:amount, _}}, &1)),
          {:ok, to, rest} <- put_this_way(rest),
          {:ok, kind} <- card_filters(object),
-         do: {:ok, {:put_this_way, to, kind}, rest},
+         do: {:ok, {:put_this_way, to, kind ++ qualifiers}, rest},
          else: (_ -> :error)
   end
 

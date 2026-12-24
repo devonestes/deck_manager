@@ -84,6 +84,8 @@ defmodule Doppelgang.Oracle.Quantity do
     * `{:happened_count, events}`: how many times one of these events (`when:` terms of
       `Doppelgang.Triggers`) happened this turn
     * `:attacked_with`: creatures you attacked with this turn
+    * `{:exiled_to_cast, types}`: the cards of these types exiled to pay for the source as it
+      was cast (delve, `Doppelgang.Object`'s `delved`)
     * `{:times_paid, kind}`: times the source's optional additional cost
       `kind` was paid as it was cast (`Doppelgang.Object`'s `paid`)
     * `{:basic_land_types, :you}`: how many basic land types there are among the lands you
@@ -638,6 +640,19 @@ defmodule Doppelgang.Oracle.Quantity do
       ])
       when is_map_key(@paid_costs, keyword),
       do: {:ok, {:times_paid, @paid_costs[keyword]}, rest}
+
+  # 702.66a, 607.2: "instant and sorcery card exiled with it", of the cards exiled from the
+  # graveyard to pay for it as it was cast.
+  def count([
+        {:type, a},
+        {:word, "and"},
+        {:type, b},
+        {:noun, :card},
+        {:word, "exiled"},
+        {:word, "with"},
+        {:word, "it"} | rest
+      ]),
+      do: {:ok, {:exiled_to_cast, [a, b]}, rest}
 
   # 702.33c: "for each time it was kicked", "the number of times ~ was kicked".
   def count([{:word, time}, it, {:word, "was"}, {:word, "kicked"} | rest])

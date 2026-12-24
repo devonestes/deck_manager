@@ -201,6 +201,8 @@ defmodule Doppelgang.Object do
     # What put it onto the battlefield: the spell, or the source of the ability, that did.
     put_by: nil,
     paid: %{},
+    # 702.66a: the types of each card exiled from the graveyard to pay for it (delve).
+    delved: [],
     # 702.47: the ids of the cards spliced onto it as it was cast.
     spliced: [],
     copy_until: nil,

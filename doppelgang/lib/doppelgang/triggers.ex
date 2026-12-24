@@ -1872,6 +1872,19 @@ defmodule Doppelgang.Triggers do
           ability: Map.take(ability, [:amount, :subject])
         })
 
+  # "If it had counters on it": the object the event is about, as it last existed (603.10a).
+  def condition_holds?(s, %{condition: :had_counters, source: source} = ability) do
+    id = Map.get(ability, :subject) || source
+
+    object =
+      case s.last_known do
+        %{^id => %{object: o}} -> o
+        _ -> State.permanent(s, id)
+      end
+
+    Condition.holds?(s, :had_counters, ability.controller, object)
+  end
+
   def condition_holds?(s, %{condition: condition, source: source} = ability) do
     object =
       State.permanent(s, source) || Enum.find(s.stack, &(&1.id == source)) ||

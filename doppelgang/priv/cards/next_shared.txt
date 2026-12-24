@@ -828,3 +828,25 @@ Instant
 Spree (Choose one or more additional costs.)
 + {1} — Exile target nontoken creature. Return it to the battlefield under its owner's control at the beginning of the next end step.
 + {2} — Destroy target creature if no other creature has greater power.
+
+The Ozolith {1}
+Legendary Artifact
+Whenever a creature you control leaves the battlefield, if it had counters on it, put those counters on The Ozolith.
+At the beginning of combat on your turn, if The Ozolith has counters on it, you may move all counters from The Ozolith onto target creature.
+
+Murktide Regent {5}{U}{U}
+Creature — Dragon 3/3
+Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)
+Flying
+This creature enters with a +1/+1 counter on it for each instant and sorcery card exiled with it.
+Whenever an instant or sorcery card leaves your graveyard, put a +1/+1 counter on this creature.
+
+Raubahn, Bull of Ala Mhigo {1}{R}
+Legendary Creature — Human Warrior 2/2
+Ward—Pay life equal to Raubahn's power.
+Whenever Raubahn attacks, attach up to one target Equipment you control to target attacking creature.
+
+Enlightened Confidant {1}{W}
+Creature — Kor Cleric 2/1
+Lifelink
+At the beginning of your end step, if you gained life this turn, surveil 1. If you put a card with mana value less than or equal to the amount of life you gained this turn into your graveyard this way, put that card into your hand.

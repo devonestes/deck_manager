@@ -3067,8 +3067,15 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^Ward—(.+?)\.?$/, line) ->
         text = Enum.at(match, 1)
 
+        # "Ward—Pay life equal to ~'s power": as much as that is as the ability resolves.
+        life =
+          with [_, amount] <- Regex.run(~r/^Pay life equal to (.+)$/, text),
+               {:ok, q} <- Quantity.read(amount),
+               do: {:life_equal, q}
+
         ward =
-          case Regex.run(~r/^Waterbend ((?:\{[^}]+\})+)$/, text) || cost(text) do
+          case life || Regex.run(~r/^Waterbend ((?:\{[^}]+\})+)$/, text) || cost(text) do
+            {:life_equal, q} -> {:action, [{:pay_life, {:amount, q}}]}
             [_, mana] when is_binary(mana) -> {:waterbend, mana_cost(mana)}
             [{:discard_a, kind}] -> {:action, [{:discard_one, kind}]}
             [{:sacrifice_a, requirement}] -> {:action, [{:sacrifice_one, requirement}]}
@@ -3491,7 +3498,13 @@ defmodule Doppelgang.Oracle do
 
             {_, {:ok, {kind, _} = q}}
             when n in ["a", "an"] and
-                   kind in [:graveyard_cards, :colours_spent, :count, :times_paid] ->
+                   kind in [
+                     :graveyard_cards,
+                     :colours_spent,
+                     :count,
+                     :times_paid,
+                     :exiled_to_cast
+                   ] ->
               {:amount, q}
 
             _ ->
@@ -5024,7 +5037,8 @@ defmodule Doppelgang.Oracle do
         emit(%{ctx | it: :entered}, {:return_to_battlefield, :attached, %{tapped: true}})
 
       # "Attach target Equipment you control to target creature you control."
-      m = run.(~r/^attach (target .+?) to (target .+)$/) ->
+      # ("Up to one target Equipment": with none chosen, nothing is attached.)
+      m = run.(~r/^attach ((?:up to one )?target .+?) to (target .+)$/) ->
         {i, ctx} = object(Enum.at(m, 1), ctx)
         {j, ctx} = object(Enum.at(m, 2), ctx)
         emit(ctx, {:attach_between, i, j})
@@ -12083,6 +12097,11 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^put those counters on (.+)$/, text) ->
         {what, ctx} = object(Enum.at(match, 1), ctx)
         emit(ctx, {:move_counters, what})
+
+      # 122.5: every counter on the source moves.
+      match = Regex.run(~r/^move all counters from ~ onto (.+)$/, text) ->
+        {what, ctx} = object(Enum.at(match, 1), ctx)
+        emit(ctx, {:move_all_counters, :source, what})
 
       # "You may have ~ deal 1 damage to target player."
       match = Regex.run(~r/^have (~ .+)$/, text) ->

@@ -3568,6 +3568,7 @@ defmodule Doppelgang.Casting do
     {exiled, s} = State.move(s, p, :graveyard, card, :exile)
 
     s
+    |> State.update_spell(id, &%{&1 | delved: [exiled.card.types | &1.delved]})
     |> State.event({:delve, p, exiled.card.name})
     |> continue(p, id, [], Mana.reduce_generic(cost, 1))
   end

@@ -1246,6 +1246,26 @@ defmodule Doppelgang.Oracle.Object do
        when kind in [:subtype, :type, :noun],
        do: {{:max_mana_value, {:amount, {:mana_value, :subject}}}, rest}
 
+  # "With mana value less than or equal to the amount of life you gained this turn": an
+  # amount worked out as the effect looks at the card.
+  defp qualifier([
+         {:word, "with"},
+         {:word, "mana"},
+         {:word, "value"},
+         {:word, "less"},
+         {:word, "than"},
+         {:word, "or"},
+         {:word, "equal"},
+         {:word, "to"},
+         {:word, "the"},
+         {:word, "amount"} | amount
+       ]) do
+    with {:ok, q, rest} <-
+           Doppelgang.Oracle.Quantity.parse([{:word, "the"}, {:word, "amount"} | amount]),
+         do: {{:max_mana_value, {:amount, q}}, rest},
+         else: (_ -> nil)
+  end
+
   # 201.2: "(and) with a different name than each Aura you control".
   defp qualifier(
          [{:word, "and"}, {:word, "with"}, {:word, "a"}, {:word, "different"} | _] = tokens

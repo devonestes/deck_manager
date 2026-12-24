@@ -4287,6 +4287,13 @@ defmodule Doppelgang.Resolution do
   defp put_in_graveyard(s, spell, filters) do
     p = spell.controller
 
+    # An amount is what it is as the effect asks (608.2h).
+    filters =
+      Enum.map(filters, fn
+        {:max_mana_value, {:amount, q}} -> {:max_mana_value, amount(s, spell, q)}
+        filter -> filter
+      end)
+
     Enum.find_value(events_of(s, spell), fn
       {:graveyard_card, :enter, ^p, _from, name, id} ->
         if Enum.any?(State.player(s, p).graveyard, &(&1.id == id)) and
@@ -4989,6 +4996,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:double_counters, _kind, i}), do: i
   defp target_index({:pay_life, _n}), do: :you
   defp target_index({:move_counters, i}), do: i
+  defp target_index({:move_all_counters, _, i}), do: i
   defp target_index({:provoke, i}), do: i
   defp target_index({:earthbend, _n, i}), do: i
   defp target_index({:adapt, _n}), do: :source
@@ -7220,17 +7228,32 @@ defmodule Doppelgang.Resolution do
     Doppelgang.Events.apply(s, {:pay_life, p, n})
   end
 
-  # "Put those counters on target creature": the counters the source had as it last
-  # existed (603.10a).
+  # "Put those counters on target creature": the counters the object the ability is about
+  # (what left, or the source itself) had as it last existed (603.10a).
   defp apply_effect(s, {:move_counters, _}, spell, {:permanent, id}) do
-    source = spell.ability.source
+    from = Map.get(spell.ability, :subject) || spell.ability.source
 
     case s.last_known do
-      %{^source => %{object: %{counters: counters}}} ->
+      %{^from => %{object: %{counters: counters}}} ->
         Enum.reduce(counters, s, fn {kind, n}, s -> add_counters(s, id, kind, n) end)
 
       _ ->
         s
+    end
+  end
+
+  # 122.5: moving a counter takes it off one object and puts it on another; nothing moves
+  # from or onto an object that is gone.
+  defp apply_effect(s, {:move_all_counters, :source, _}, spell, {:permanent, id}) do
+    with %{counters: counters} <- State.permanent(s, spell.ability.source),
+         %{} <- State.permanent(s, id) do
+      Enum.reduce(counters, s, fn {kind, n}, s ->
+        s
+        |> Doppelgang.Activation.remove_counters(spell.ability.source, kind, n)
+        |> add_counters(id, kind, n)
+      end)
+    else
+      _ -> s
     end
   end
 
@@ -7768,6 +7791,13 @@ defmodule Doppelgang.Resolution do
         s
 
       target ->
+        # An amount of life is what it is as the ability resolves (608.2h).
+        action =
+          Enum.map(action, fn
+            {:pay_life, {:amount, q}} -> {:pay_life, amount(s, spell, q)}
+            other -> other
+          end)
+
         if possible?(s, spell, target.controller, action),
           do: {:choice, {:may, target.controller, action, [], [{:countered, id}]}},
           else: counter(s, spell, id)
