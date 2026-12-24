@@ -783,7 +783,10 @@ defmodule Doppelgang.TrainCycle do
   defp complete_sets(env, stage, opts) do
     champions = opts[:champions] || %{}
     dir = Path.join(Keyword.fetch!(opts, :dir), "champion")
-    if stage == :build and champions[:draft], do: DeckSet.share_cards(dir, champions[:draft])
+
+    if stage == :build,
+      do:
+        for(o <- [:draft, :play], to = champions[o], to != nil, do: DeckSet.share_cards(dir, to))
 
     ids =
       for s <- [:draft, :build, :play], d = champions[s], id <- DeckSet.ids(d), uniq: true, do: id

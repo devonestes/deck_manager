@@ -602,7 +602,6 @@ defmodule Doppelgang.Value do
   for a model fitted on some of them (an older one), its columns, found by name.
   """
   def for_model(%{names: @names}, x), do: x
-  def for_model(%{names: @names}, x), do: x
 
   def for_model(%{names: names}, x) do
     index = @names |> Enum.with_index() |> Map.new()

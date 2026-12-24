@@ -269,7 +269,13 @@ defmodule Doppelgang.DeckFit do
   """
   def hand_value(start, decks, field, agent, games, opts \\ []) do
     records = HandPractice.games(decks, field, games, Keyword.put(opts, :agent, agent))
-    rows = HandPractice.rows(records, decks, field, sides: [:deck])
+
+    rows =
+      HandPractice.rows(records, decks, field,
+        sides: [:deck],
+        agents: %{deck: agent, opponent: Keyword.get(opts, :opponent_agent, agent)}
+      )
+
     {tr, he, te} = {rows[:train] || [], rows[:held] || [], rows[:test] || []}
 
     if length(tr) < 60 or length(he) < 8 or length(te) < 8 do

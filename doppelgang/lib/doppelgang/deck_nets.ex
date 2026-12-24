@@ -274,7 +274,10 @@ defmodule Doppelgang.DeckNets do
         versions: versions(folder)
       }
 
-      Map.put(entry, :ratings, ratings(entry.card_value))
+      ratings = ratings(entry.card_value)
+      # The deck judge knows what the cards are worth in this deck.
+      deck_value = DeckModel.with_ratings(entry.deck_value, ratings)
+      Map.merge(entry, %{ratings: ratings, deck_value: deck_value})
     end
   end
 
@@ -346,7 +349,7 @@ defmodule Doppelgang.DeckNets do
         {_, nil} -> File.rm(path)
         {:pick, net} -> PickModel.save(net, path)
         {:student, model} -> write(path, model)
-        {:deck_value, model} -> DeckModel.save(model, path)
+        {:deck_value, model} -> DeckModel.save(Map.delete(model, :ratings), path)
         {:card_value, model} -> CardModel.save(model, path)
         {:hand_value, model} -> HandModel.save(model, path)
         {:timing, model} -> PickTiming.save(model, path)

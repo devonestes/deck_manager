@@ -303,7 +303,7 @@ defmodule Doppelgang.Agents.Rules do
             on_play: hd(view.order) == view.player
           }
 
-          deck = HandModel.deck(config.deck)
+          deck = hand_deck(view, config)
           not HandModel.mulligan?(config.hand_model, deck, offer, margin: config.hand_margin)
 
         config.plan_mulligan ->
@@ -317,15 +317,32 @@ defmodule Doppelgang.Agents.Rules do
   end
 
   # The id of the next card to put on the bottom after a mulligan.
-  defp bottom(%{pending: {:bottom, _, left, _}} = view, %{hand_model: model, deck: deck})
+  defp bottom(%{pending: {:bottom, _, left, _}} = view, %{hand_model: model, deck: deck} = config)
        when model != nil and deck != nil do
     size = length(view.hand) - left
     on_play? = hd(view.order) == view.player
-    [name | _] = HandModel.bottom(model, HandModel.deck(deck), names(view.hand), size, on_play?)
+
+    [name | _] =
+      HandModel.bottom(model, hand_deck(view, config), names(view.hand), size, on_play?)
+
     Enum.find(view.hand, &(&1.card.name == name)).id
   end
 
   defp bottom(view, config), do: excess(view, config).id
+
+  # Both decks as the hand network reads them: each card worth what it is worth in its own deck.
+  defp hand_deck(view, config) do
+    them = Enum.find(view.order, &(&1 != view.player))
+    worths = Map.get(view, :worths, %{})
+    ratings = fn p -> with %{ratings: ratings} <- worths[p], do: ratings end
+
+    HandModel.deck(config.deck,
+      ratings: ratings.(view.player),
+      against: config.opponent_deck,
+      against_ratings: ratings.(them),
+      their_mulligans: view.players[them].mulligans
+    )
+  end
 
   defp names(objects), do: Enum.map(objects, & &1.card.name)
 

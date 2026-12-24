@@ -18,16 +18,22 @@ defmodule Doppelgang.DeckModelTest do
     assert Enum.at(DeckModel.card_vector(Doppelgang.Card.get("Grizzly Bears")), removal) == 0.0
   end
 
-  test "a card outside the pauper cube is rated like one in it" do
-    [stick | _] = Doppelgang.Cube.cards(:on_a_stick) -- Doppelgang.Cube.cards()
+  test "a card is worth what it is worth in the deck: there is no general rating" do
     rating = Enum.find_index(DeckModel.card_names(), &(&1 == "rating"))
-    expected = Doppelgang.Rating.values([stick])[stick.name]
-    assert Enum.at(DeckModel.card_vector(stick), rating) == expected
-    assert expected > 0
-
     bolt = Doppelgang.Card.get("Lightning Bolt")
-    by_cube = Doppelgang.Rating.values(Doppelgang.Cube.cards())
-    assert Enum.at(DeckModel.card_vector(bolt), rating) == by_cube["Lightning Bolt"]
+    worth = fn ratings -> bolt |> DeckModel.card_vector(ratings) |> Enum.at(rating) end
+    assert worth.(%{"Lightning Bolt" => 3.0}) == 3.0
+    assert worth.(%{"Lightning Bolt" => 0.2}) == 0.2
+    # Without values of the deck's own every card is an ordinary one.
+    bears = Doppelgang.Card.get("Grizzly Bears")
+    assert worth.(nil) == bears |> DeckModel.card_vector(nil) |> Enum.at(rating)
+
+    total = Enum.find_index(DeckModel.names(), &(&1 == "total rating"))
+    deck = List.duplicate("Lightning Bolt", 20) ++ List.duplicate("Mountain", 20)
+    good = DeckModel.features(deck, %{"Lightning Bolt" => 3.0})
+    poor = DeckModel.features(deck, %{"Lightning Bolt" => 1.0})
+    assert_in_delta Enum.at(good, total) - Enum.at(poor, total), 40.0, 1.0e-6
+    assert length(good) == length(DeckModel.names())
   end
 
   @tag :slow

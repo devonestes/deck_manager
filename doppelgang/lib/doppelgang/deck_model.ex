@@ -21,7 +21,7 @@ defmodule Doppelgang.DeckModel do
 
   import Nx.Defn
 
-  alias Doppelgang.{Card, Companion, Cube, Deckbuilder, Rating}
+  alias Doppelgang.{Card, Companion, Cube, Deckbuilder, Odds, Traits}
 
   @keywords ~w(flying first_strike double_strike deathtouch lifelink trample vigilance haste
                reach menace hexproof indestructible defender)a
@@ -53,7 +53,7 @@ defmodule Doppelgang.DeckModel do
   def card_names, do: @card_names
 
   @doc "A card's attributes (`card_names/0`), as floats."
-  def card_vector(%Card{} = card) do
+  def card_vector(%Card{} = card, ratings \\ nil) do
     land? = Card.land?(card)
     creature? = Card.creature?(card)
     mv = if land?, do: nil, else: min(Card.mana_value(card), 6)
@@ -84,7 +84,7 @@ defmodule Doppelgang.DeckModel do
          flag(colours >= 2),
          flag(Enum.any?(card.abilities, &(&1.kind == :activated))),
          flag(card.triggers != []),
-         rating(card)
+         rating(card.name, ratings)
        ])
     |> Enum.map(&(&1 * 1.0))
   end
@@ -92,21 +92,30 @@ defmodule Doppelgang.DeckModel do
   defp flag(true), do: 1
   defp flag(false), do: 0
 
-  @doc "The names of a deck's features, in `features/1`'s order."
+  # What a deck is as a whole: its best and worst cards by its own values, its mana, its first turns, its repeats.
+  @shape ~w(worth_mean worth_best worth_best_five worth_worst_five worth_spread worth_cheap worth_dear worth_creatures
+            worth_removal worth_left_out lands_low_chance lands_high_chance two_on_two three_on_three four_on_four
+            five_on_five play_on_one play_on_two play_on_three play_on_four play_on_five hardest_pips
+            scarcest_sources off_curve most_copies repeats legendary_repeats same_type creature_power_per_mana
+            carriers_per_equipment answers_big answers_fliers late_cards spells nonbasic_lands colourless
+            splash_cards average_mana_value cheap_interaction)
+
+  @doc "The names of a deck's features, in `features/3`'s order."
   def names do
     Enum.map(@card_names, &"total #{&1}") ++
       Enum.map(~w(2- 3 4 5+), &"creatures at #{&1}") ++
       Enum.map(@colours, &"#{&1} cards") ++
       Enum.map(@colours, &"#{&1} sources") ++
-      ["deck colours", "castability"]
+      ["deck colours", "castability"] ++
+      Enum.map(Traits.names(), &"all #{&1}") ++ @shape
   end
 
   @doc "A deck's features (`names/0`) from its card names."
-  def features(deck) do
+  def features(deck, ratings \\ nil, left_out \\ []) do
     names = Companion.starting(deck)
     cards = Enum.map(names, &card/1)
     {lands, spells} = Enum.split_with(cards, &Card.land?/1)
-    vectors = Enum.map(names, &vector/1)
+    vectors = Enum.map(names, &vector(&1, ratings))
     totals = Enum.zip_with(vectors, &Enum.sum/1)
 
     creature_mvs = for c <- spells, Card.creature?(c), do: Card.mana_value(c)
@@ -135,26 +144,116 @@ defmodule Doppelgang.DeckModel do
        ] ++
        Enum.map(@colours, fn c -> Enum.count(spells, &(c in Card.colours(&1))) end) ++
        Enum.map(@colours, &sources[&1]) ++
-       [length(used), castability])
+       [length(used), castability] ++
+       Traits.total(cards) ++
+       shape(cards, lands, spells, {sources, used, castability}, ratings, left_out))
     |> Enum.map(&(&1 * 1.0))
     |> per_forty(length(names), Companion.chosen(deck))
   end
 
+  defp shape(cards, lands, spells, {sources, used, castability}, ratings, left_out) do
+    n = max(length(cards), 1)
+    l = length(lands)
+    traits = Enum.map(spells, &{&1, Traits.of(&1), rating(&1.name, ratings)})
+    worths = traits |> Enum.map(&elem(&1, 2)) |> Enum.sort(:desc)
+    mean = average(worths)
+    of = fn keep? -> average(for {c, t, w} <- traits, keep?.(c, t), do: w) end
+    count = fn keep? -> Enum.count(traits, fn {c, t, _} -> keep?.(c, t) end) end
+    lands_by = fn k, turn -> Odds.at_least(k, n, l, 6 + turn) end
+
+    play_on = fn turn ->
+      Odds.at_least(1, n, count.(fn _, t -> t.mv == turn end), 6 + turn) * lands_by.(turn, turn)
+    end
+
+    copies = spells |> Enum.frequencies_by(& &1.name) |> Map.values()
+    creatures = Enum.filter(traits, fn {_, t, _} -> t.creature end)
+
+    types =
+      creatures
+      |> Enum.flat_map(fn {_, t, _} -> t.subtypes end)
+      |> Enum.frequencies()
+      |> Map.values()
+
+    mana = Enum.sum(for {_, t, _} <- creatures, do: t.mv)
+    worn = count.(fn _, t -> t.equipment or t.aura end)
+
+    main =
+      used
+      |> Enum.sort_by(fn c -> -Enum.count(spells, &(c in Card.colours(&1))) end)
+      |> Enum.take(2)
+
+    legends = for {c, %{legendary: true}, _} <- traits, do: c.name
+
+    [
+      mean,
+      Enum.at(worths, 0, 0.0),
+      average(Enum.take(worths, 5)),
+      average(Enum.take(worths, -5)),
+      :math.sqrt(average(Enum.map(worths, &((&1 - mean) ** 2)))),
+      of.(fn _, t -> t.mv <= 2 end),
+      of.(fn _, t -> t.mv >= 5 end),
+      of.(fn _, t -> t.creature end),
+      of.(fn _, t -> t.removal end),
+      left_out |> Enum.map(&rating(&1, ratings)) |> Enum.sort(:desc) |> Enum.take(5) |> average(),
+      1.0 - lands_by.(3, 4),
+      lands_by.(6, 5),
+      lands_by.(2, 2),
+      lands_by.(3, 3),
+      lands_by.(4, 4),
+      lands_by.(5, 5)
+    ] ++
+      Enum.map(1..5, play_on) ++
+      [
+        traits |> Enum.map(fn {_, t, _} -> t.pips end) |> Enum.max(fn -> 0 end),
+        used |> Enum.map(&sources[&1]) |> Enum.min(fn -> 0 end),
+        1.0 - castability,
+        Enum.max(copies, fn -> 0 end),
+        Enum.count(copies, &(&1 > 1)),
+        length(legends) - length(Enum.uniq(legends)),
+        Enum.max(types, fn -> 0 end),
+        Enum.sum(for {_, t, _} <- creatures, do: t.power) / max(mana, 1),
+        length(creatures) / max(worn, 1),
+        count.(fn _, t -> t.removal and t.hits_creature and t.mv >= 2 end),
+        count.(fn c, t -> t.flier or :reach in c.keywords or (t.removal and t.fast) end),
+        count.(fn _, t -> t.draws or t.draws_again or t.digs or t.makes_tokens_again end),
+        length(spells),
+        Enum.count(lands, &(:basic not in &1.supertypes)),
+        count.(fn _, t -> t.colours == [] end),
+        count.(fn _, t -> t.colours -- main != [] end),
+        average(for {_, t, _} <- traits, do: t.mv),
+        count.(fn _, t -> t.mv <= 2 and (t.removal or t.counterspell or t.trick) end)
+      ]
+  end
+
+  defp average([]), do: 0.0
+  defp average(xs), do: Enum.sum(xs) / length(xs)
+
   # A deck that is larger because its companion asks for it, as 40 cards of the same: every
-  # feature is a count or a sum over its cards but the last two.
+  # feature is a count or a sum over its cards but its colours, castability and shape.
   defp per_forty(features, _size, nil), do: features
   defp per_forty(features, size, _companion) when size <= 40, do: features
 
   defp per_forty(features, size, _companion) do
-    {counts, last} = Enum.split(features, -2)
-    Enum.map(counts, &(&1 * 40 / size)) ++ last
+    {counts, shape} = Enum.split(features, -length(@shape))
+    {counts, traits} = Enum.split(counts, -length(Traits.names()))
+    {counts, last} = Enum.split(counts, -2)
+    scale = fn xs -> Enum.map(xs, &(&1 * 40 / size)) end
+    scale.(counts) ++ last ++ scale.(traits) ++ shape
   end
 
-  # Cards, their vectors and the ratings, worked out once.
+  # Cards and their vectors, worked out once; what a card is worth depends on the deck.
   defp card(name), do: cached({:card, name}, fn -> Card.get(name) end)
-  defp vector(name), do: cached({:vector, name}, fn -> card_vector(card(name)) end)
-  # Any card's rating, in or out of the pauper cube: `Rating.values/1` rates card by card.
-  defp rating(card), do: cached({:rating, card.name}, fn -> Rating.values([card])[card.name] end)
+
+  defp vector(name, ratings) do
+    bare = cached({:vector, name}, fn -> name |> card() |> card_vector() |> Enum.drop(-1) end)
+    bare ++ [rating(name, ratings) * 1.0]
+  end
+
+  # What a card is worth in this deck, by its type's own card values. There is no general rating: without any
+  # values every card is an ordinary one.
+  @ordinary 1.4
+  defp rating(_name, ratings) when ratings in [nil, %{}], do: @ordinary
+  defp rating(name, ratings), do: Map.get(ratings, name, @ordinary)
 
   defp cached(key, make) do
     case :persistent_term.get({__MODULE__, key}, nil) do
@@ -170,8 +269,16 @@ defmodule Doppelgang.DeckModel do
 
   ## Strength
 
-  @doc "A deck's strength by `model`, from its card names (plain Elixir)."
-  def strength(model, names), do: strength_of(model, features(names))
+  @doc """
+  A deck's strength by `model`, from its card names (plain Elixir). The model carries what its type's cards are worth
+  (`with_ratings/2`); `left_out` are the pool's cards that stay in the sideboard.
+  """
+  def strength(model, names, left_out \\ []),
+    do: strength_of(model, features(names, model[:ratings], left_out))
+
+  @doc "`model` judging decks by these card values, a deck type's own."
+  def with_ratings(nil, _ratings), do: nil
+  def with_ratings(model, ratings), do: Map.put(model, :ratings, ratings)
 
   @doc "A deck's strength by `model`, from its features."
   def strength_of(model, x) do

@@ -19,7 +19,7 @@ defmodule Doppelgang.HandModel do
   its answer; `fit/2` trains it with Nx and `value/2` evaluates it in plain Elixir.
   """
 
-  alias Doppelgang.{Card, Rating}
+  alias Doppelgang.{Card, Odds, Traits, Worth}
   alias Doppelgang.Value.MLP
 
   @turns 1..4
@@ -27,6 +27,7 @@ defmodule Doppelgang.HandModel do
   # Below this many cards a hand is kept whatever it is.
   @floor 4
   @samples 48
+  @units 32
 
   @names ["cards", "on the play"] ++
            Enum.map(0..6, &"#{&1} lands") ++
@@ -59,6 +60,41 @@ defmodule Doppelgang.HandModel do
              "deck: worth",
              "deck: colours",
              "deck: scarcest colour"
+           ] ++
+           Enum.map(Traits.names(), &"hand: #{&1}") ++
+           [
+             "best worth",
+             "second best worth",
+             "worst worth",
+             "worth stuck in hand",
+             "removal castable by turn 3",
+             "creature castable by turn 2",
+             "creature castable by turn 3",
+             "missing colour drawn by turn 4",
+             "third land by turn 3",
+             "mana spent in four turns",
+             "extra legendary copies",
+             "equipment without a creature",
+             "extra copies",
+             "same type",
+             "colours of the spells",
+             "colours made",
+             "spells with one missing colour",
+             "ways back: sweepers and card draw",
+             "deck: worth spread",
+             "deck: mana makers",
+             "deck: card draw",
+             "deck: play by turn 2",
+             "their deck: lands",
+             "their deck: mean cost",
+             "their deck: cheap",
+             "their deck: creatures",
+             "their deck: interaction",
+             "their deck: flash and instants",
+             "their deck: worth",
+             "their deck: colours",
+             "their deck: scarcest colour",
+             "their mulligans"
            ]
 
   @doc "The names of the network's inputs, in `features/3`'s order."
@@ -68,11 +104,25 @@ defmodule Doppelgang.HandModel do
 
   @doc """
   What `features/3` needs of a deck (card names), worked out once: what each card costs, makes and
-  does, and the deck's averages.
+  does, and the deck's averages. Options: `ratings:`, what its cards are worth in it, by its own card values (without
+  them every card is an ordinary one); `against:`, the opponent's decklist and `against_ratings:` its values
+  (decklists are open); `their_mulligans:`.
   """
-  def deck(names) do
+  def deck(names, opts \\ []) do
+    deck = one_deck(names, Worth.table(opts[:ratings]))
+
+    theirs =
+      case opts[:against] do
+        nil -> List.duplicate(0.0, length(deck.summary))
+        against -> one_deck(against, Worth.table(opts[:against_ratings])).summary
+      end
+
+    Map.merge(deck, %{theirs: theirs, their_mulligans: Keyword.get(opts, :their_mulligans, 0)})
+  end
+
+  defp one_deck(names, worths) do
     counts = Enum.frequencies(names)
-    cards = Map.new(counts, fn {name, _} -> {name, card(Card.get(name))} end)
+    cards = Map.new(counts, fn {name, _} -> {name, card(Card.get(name), worths)} end)
     all = Enum.map(names, &cards[&1])
     {lands, spells} = Enum.split_with(all, & &1.land)
 
@@ -90,6 +140,14 @@ defmodule Doppelgang.HandModel do
 
     %{
       names: names,
+      worths: worths,
+      plays: Enum.count(spells, & &1.cheap),
+      extra: [
+        spread(Enum.map(spells, & &1.worth)),
+        share.(:mana),
+        share.(:draw),
+        Odds.at_least(1, max(length(names), 1), Enum.count(spells, & &1.cheap), 8)
+      ],
       cards: cards,
       size: length(names),
       lands: length(lands),
@@ -113,7 +171,20 @@ defmodule Doppelgang.HandModel do
     }
   end
 
-  defp card(card) do
+  # What a card is worth in its own deck, on the ratings' scale; without values an ordinary card's.
+  @ordinary 1.4
+  defp worth(_card, nil), do: @ordinary
+  defp worth(card, worths), do: worths.mean + Worth.over(worths, card.name)
+
+  defp spread([]), do: 0.0
+
+  defp spread(xs) do
+    mean = Enum.sum(xs) / length(xs)
+    :math.sqrt(Enum.sum(Enum.map(xs, &((&1 - mean) ** 2))) / length(xs))
+  end
+
+  defp card(card, worths) do
+    traits = Traits.of(card)
     does = Card.does(card)
     land = Card.land?(card)
     mv = if land, do: 0, else: Card.mana_value(card)
@@ -124,7 +195,10 @@ defmodule Doppelgang.HandModel do
       symbols: if(land, do: [], else: symbols(card)),
       makes: if(land, do: Card.land_colours(card), else: []),
       tapped: land and (card.text || "") =~ ~r/enters tapped(?! unless)/i,
-      worth: if(land, do: 0.0, else: Rating.value(card)),
+      name: card.name,
+      vector: Traits.vector(card),
+      traits: traits,
+      worth: if(land, do: 0.0, else: worth(card, worths)),
       cheap: not land and mv <= 2,
       creature: Card.creature?(card),
       interaction: Enum.any?(does, &(&1 in @interaction)),
@@ -164,7 +238,7 @@ defmodule Doppelgang.HandModel do
   without the cards put back) of `deck` (`deck/1`); `on_play?` is whether its player goes first.
   """
   def features(deck, hand, on_play?) do
-    cards = Enum.map(hand, &(deck.cards[&1] || card_needs(&1, deck.sources)))
+    cards = Enum.map(hand, &(deck.cards[&1] || card_needs(&1, deck)))
     {lands, spells} = Enum.split_with(cards, & &1.land)
     n = length(cards)
     l = length(lands)
@@ -173,7 +247,7 @@ defmodule Doppelgang.HandModel do
     rest_lands = max(deck.lands - l, 0)
     draws = if on_play?, do: -1, else: 0
 
-    land_p = fn k, t -> at_least(k - l, rest, rest_lands, max(t + draws, 0)) end
+    land_p = fn k, t -> Odds.at_least(k - l, rest, rest_lands, max(t + draws, 0)) end
     in_hand = Map.new(deck.sources, fn {c, _} -> {c, Enum.count(lands, &makes?(&1, c))} end)
 
     land_table = for t <- @turns, k <- 0..t, into: %{}, do: {{k, t}, land_p.(k, t)}
@@ -184,7 +258,12 @@ defmodule Doppelgang.HandModel do
       if have >= k,
         do: 1.0,
         else:
-          at_least(k - have, rest, max(Map.get(deck.sources, c, 0) - have, 0), max(t + draws, 0))
+          Odds.at_least(
+            k - have,
+            rest,
+            max(Map.get(deck.sources, c, 0) - have, 0),
+            max(t + draws, 0)
+          )
     end
 
     # The chance that each spell can be cast by each turn.
@@ -237,30 +316,74 @@ defmodule Doppelgang.HandModel do
         count.(:mana),
         if(s == 0, do: 0.0, else: sum(spells, & &1.mv) / s),
         sum(spells, &(&1.worth - deck.worth))
-      ] ++ deck.summary
+      ] ++
+      deck.summary ++ more(deck, cards, lands, spells, chances, {in_hand, land_table, colour_p})
   end
+
+  # What the hand holds of everything, what its cards are worth, and the matchup.
+  defp more(deck, cards, lands, spells, chances, {in_hand, land_table, colour_p}) do
+    worths = spells |> Enum.map(&(&1.worth - deck.worth)) |> Enum.sort(:desc)
+
+    by = fn turn, keep? ->
+      for({c, ps} <- chances, keep?.(c), do: Enum.at(ps, turn - 1)) |> Enum.max(fn -> 0.0 end)
+    end
+
+    missing = fn c ->
+      for {colour, k} <- c.needs, Map.get(in_hand, colour, 0) < k, do: {colour, k}
+    end
+
+    needed = spells |> Enum.flat_map(missing) |> Enum.uniq()
+    names = Enum.map(cards, & &1.name)
+    copies = spells |> Enum.frequencies_by(& &1.name) |> Map.values()
+    legends = for %{traits: %{legendary: true}} = c <- spells, do: c.name
+    creatures = Enum.count(spells, & &1.creature)
+    types = spells |> Enum.flat_map(& &1.traits.subtypes) |> Enum.frequencies() |> Map.values()
+    worn = Enum.count(spells, &(&1.traits.equipment or &1.traits.aura))
+    makes = Enum.count(in_hand, fn {_, n} -> n > 0 end)
+
+    # What the first four turns' mana could be spent on, the dearest play first.
+    {spent, _} =
+      Enum.reduce(1..4, {0.0, Enum.sort_by(chances, fn {c, _} -> -c.mv end)}, fn t,
+                                                                                 {spent, left} ->
+        case Enum.find(left, fn {c, _} -> c.mv in 1..t end) do
+          nil -> {spent, left}
+          {c, ps} = play -> {spent + c.mv * Enum.at(ps, t - 1), List.delete(left, play)}
+        end
+      end)
+
+    total = cards |> Enum.map(& &1.vector) |> sum_rows()
+
+    total ++
+      [
+        Enum.at(worths, 0, 0.0),
+        Enum.at(worths, 1, 0.0),
+        List.last(worths) || 0.0,
+        sum(chances, fn {c, ps} -> (c.worth - deck.worth) * (1.0 - Enum.at(ps, 3)) end),
+        by.(3, & &1.traits.removal),
+        by.(2, & &1.creature),
+        by.(3, & &1.creature),
+        needed |> Enum.map(&colour_p.(&1, 4)) |> Enum.min(fn -> 1.0 end),
+        land_table[{3, 3}],
+        spent,
+        length(legends) - length(Enum.uniq(legends)),
+        if(creatures == 0, do: worn, else: 0),
+        length(names) - length(lands) - length(copies),
+        Enum.max(types, fn -> 0 end),
+        spells |> Enum.flat_map(& &1.traits.colours) |> Enum.uniq() |> length(),
+        makes,
+        Enum.count(spells, &(length(missing.(&1)) == 1)),
+        Enum.count(spells, &(&1.traits.sweeps or &1.traits.draws))
+      ] ++ deck.extra ++ deck.theirs ++ [deck.their_mulligans]
+  end
+
+  defp sum_rows([]), do: List.duplicate(0.0, length(Traits.names()))
+  defp sum_rows(rows), do: Enum.zip_with(rows, &Enum.sum/1)
 
   # A card the deck doesn't list.
-  defp card_needs(name, sources) do
-    c = name |> Card.get_any() |> card()
-    Map.put(c, :needs, needs(c, sources))
+  defp card_needs(name, deck) do
+    c = name |> Card.get_any() |> card(deck.worths)
+    Map.put(c, :needs, needs(c, deck.sources))
   end
-
-  # The chance of at least `k` hits in `draws` cards from `n` of which `hits` are hits.
-  defp at_least(k, _n, _hits, _draws) when k <= 0, do: 1.0
-  defp at_least(k, _n, hits, draws) when k > draws or k > hits, do: 0.0
-
-  defp at_least(k, n, hits, draws),
-    do: Enum.reduce(k..min(draws, hits), 0.0, &(&2 + exactly(&1, n, hits, draws)))
-
-  defp exactly(j, n, hits, draws) do
-    if draws - j > n - hits,
-      do: 0.0,
-      else: choose(hits, j) * choose(n - hits, draws - j) / choose(n, draws)
-  end
-
-  defp choose(_n, 0), do: 1.0
-  defp choose(n, k), do: Enum.reduce(1..k, 1.0, fn i, acc -> acc * (n - k + i) / i end)
 
   defp sum(list, fun), do: Enum.reduce(list, 0.0, &(&2 + fun.(&1)))
   defp flag(true), do: 1.0
@@ -349,7 +472,7 @@ defmodule Doppelgang.HandModel do
   @doc """
   Fits a model on `rows` and `held` (`[{features, won}]`, `won` a chance or 0/1), `held` choosing
   the epoch. Options: `:nets` (how many differently seeded networks to average, default 3),
-  `:hidden` (12), `:epochs` (40), `:batch` (512), `:rate`, `:decay`, `:seed`, `:start` (a model to go
+  `:hidden` (32), `:epochs` (40), `:batch` (512), `:rate`, `:decay`, `:seed`, `:start` (a model to go
   on from; each
   net keeps its own standardising).
   """
@@ -362,7 +485,7 @@ defmodule Doppelgang.HandModel do
     nets =
       for i <- 0..(count - 1) do
         MLP.fit(x, y,
-          hidden: Keyword.get(opts, :hidden, 12),
+          hidden: Keyword.get(opts, :hidden, @units),
           epochs: Keyword.get(opts, :epochs, 40),
           batch: Keyword.get(opts, :batch, 512),
           rate: Keyword.get(opts, :rate, 0.002),
@@ -396,6 +519,17 @@ defmodule Doppelgang.HandModel do
   def save(model, path) do
     File.mkdir_p!(Path.dirname(path))
     File.write!(path, :erlang.term_to_binary(model))
+  end
+
+  @doc "`model` reading all of `names/0`, valuing every hand as it did (`Doppelgang.Widen`)."
+  def widen(%{nets: nets} = model) do
+    nets =
+      for net <- nets do
+        named = Map.put(net, :names, Enum.take(@names, length(net.mean)))
+        named |> Doppelgang.Widen.lists(@names, @units) |> Map.delete(:names)
+      end
+
+    %{model | nets: nets}
   end
 
   @doc "Loads a model saved with `save/2`."

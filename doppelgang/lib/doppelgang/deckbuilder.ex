@@ -503,6 +503,8 @@ defmodule Doppelgang.Deckbuilder do
 
     basics = for {c, name} <- @basics, c in colours, do: name
 
+    spells = fn names -> Enum.reject(names, land?) end
+
     climb = fn climb, deck, strength ->
       spare = pool -- deck
       ins = Enum.uniq(Enum.filter(spare, fits?) ++ basics)
@@ -518,7 +520,7 @@ defmodule Doppelgang.Deckbuilder do
             length(original -- candidate) <= max_swaps,
             reduce: nil do
           best ->
-            s = Doppelgang.DeckModel.strength(model, candidate)
+            s = Doppelgang.DeckModel.strength(model, candidate, spells.(pool -- candidate))
             if s > strength and (best == nil or s > elem(best, 1)), do: {candidate, s}, else: best
         end
 
@@ -528,7 +530,7 @@ defmodule Doppelgang.Deckbuilder do
       end
     end
 
-    climb.(climb, names, Doppelgang.DeckModel.strength(model, names))
+    climb.(climb, names, Doppelgang.DeckModel.strength(model, names, spells.(pool -- names)))
   end
 
   defp flag(true), do: 1

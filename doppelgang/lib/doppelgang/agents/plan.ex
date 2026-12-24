@@ -8,7 +8,7 @@ defmodule Doppelgang.Agents.Plan do
   land that enters tapped makes nothing on the turn it's played. Every combination of land
   order and of turns for the spells is scored (hands are small, so it is searched whole):
 
-    * a spell's card value (`Doppelgang.Rating.value/1`, general card attributes) times a
+    * a spell's card value (what it is worth in its own deck, `Doppelgang.Worth`) times a
       weight that falls by turn, so what can be cast earlier is cast earlier;
     * mana used per turn, with the same weights, a little each;
     * minus mana wasted per turn (halved with a mana sink to spend it on).
@@ -21,7 +21,7 @@ defmodule Doppelgang.Agents.Plan do
   mulligan (agent options `plan: true`, `plan_mulligan: true`).
   """
 
-  alias Doppelgang.{Card, Rating, State}
+  alias Doppelgang.{Card, State, Worth}
 
   @decay 0.7
   @use 0.6
@@ -115,7 +115,7 @@ defmodule Doppelgang.Agents.Plan do
     spells =
       hand
       |> Enum.reject(&Card.land?(&1.card))
-      |> Enum.flat_map(&spell(&1, Map.get(config, :plan_hold, true)))
+      |> Enum.flat_map(&spell(view, &1, Map.get(config, :plan_hold, true)))
 
     land_cards =
       for o <- hand, Card.land?(o.card), do: o
@@ -162,7 +162,7 @@ defmodule Doppelgang.Agents.Plan do
 
   ## Cards
 
-  defp spell(o, hold?) do
+  defp spell(view, o, hold?) do
     card = o.card
     cost = card.mana_cost
 
@@ -178,7 +178,7 @@ defmodule Doppelgang.Agents.Plan do
           generic: generic,
           symbols: symbols,
           cost: generic + length(symbols),
-          value: card_value(card),
+          value: card_value(view, card),
           holdable: hold? and holdable?(card),
           reactive: false
         }
@@ -227,32 +227,27 @@ defmodule Doppelgang.Agents.Plan do
     indestructible: 0.8
   }
 
-  # What the card is worth once cast, whatever it costs: a creature by its stats and
-  # keywords plus the drafting rating (which reads the rest of its text), any other card by
-  # that rating and a little for its size.
-  defp card_value(card) do
-    key = {:plan_value, card.name}
+  # What the card is worth once cast, whatever it costs: a creature by its stats and keywords plus what it is worth
+  # in this deck (which knows what the rest of its text does here), any other card by that worth and a little for
+  # its size.
+  @ordinary 1.4
+  defp card_value(view, card) do
+    worth =
+      case Map.get(view, :worths, %{})[view.player] do
+        nil -> @ordinary
+        %{mean: mean} = table -> mean + Worth.over(table, card.name)
+      end
 
-    case Process.get(key) do
-      nil ->
-        v = value_of(card)
-        Process.put(key, v)
-        v
-
-      v ->
-        v
-    end
+    bulk(card) + max(worth, 0.2)
   end
 
-  defp value_of(card) do
-    rating = max(Rating.value(card), 0.2)
-
+  defp bulk(card) do
     if Card.creature?(card) and is_integer(card.power) and is_integer(card.toughness) do
       keywords = Enum.sum(for k <- card.keywords, do: Map.get(@keyword_value, k, 0))
       defender = if :defender in card.keywords, do: card.power, else: 0
-      (0.5 + card.power - defender + 0.5 * card.toughness + keywords) / 2 + rating
+      (0.5 + card.power - defender + 0.5 * card.toughness + keywords) / 2
     else
-      rating + 0.6 * Card.mana_value(card)
+      0.6 * Card.mana_value(card)
     end
   end
 

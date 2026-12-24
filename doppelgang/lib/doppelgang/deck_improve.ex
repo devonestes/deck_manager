@@ -234,7 +234,7 @@ defmodule Doppelgang.DeckImprove do
       ctx: TrainEnv.new(cfg.env, champions: Map.put(cfg.dirs, :identify, cfg.identify)),
       drafter: %{drafter | deck_nets: draft},
       builder: %{builder | deck_nets: build},
-      shared: Keyword.delete(play, :deck_nets),
+      shared: play |> Keyword.delete(:deck_nets) |> Keyword.put(:worth_nets, own),
       play: own,
       ids: ids
     }
@@ -546,7 +546,9 @@ defmodule Doppelgang.DeckImprove do
   """
   def check(cfg, bots, id, {old, new, anchor}, base) do
     fresh = with_cards(bots, id, new.cards)
-    players = {player(bots.shared, old.play), player(bots.shared, new.play)}
+    # Each plays by what cards are worth to it.
+    now = Map.put(new.play, :ratings, DeckNets.ratings(new.cards))
+    players = {player(bots.shared, old.play), player(bots.shared, now)}
 
     proven =
       if anchor, do: {with_cards(bots, id, anchor.cards), player(bots.shared, anchor.play)}
@@ -651,7 +653,14 @@ defmodule Doppelgang.DeckImprove do
         Map.merge(e, %{card_value: cards, ratings: ratings})
       end)
 
-    %{bots | drafter: swap.(bots.drafter), builder: swap.(bots.builder)}
+    worth = &Map.merge(&1, %{card_value: cards, ratings: ratings})
+
+    %{
+      bots
+      | drafter: swap.(bots.drafter),
+        builder: swap.(bots.builder),
+        play: update_in(bots.play.entries[id], worth)
+    }
   end
 
   defp versus(deck, mine, opponent, theirs, seed),
@@ -685,7 +694,10 @@ defmodule Doppelgang.DeckImprove do
         changes =
           if stage == :play,
             do: Map.take(new.play, [:params, :value, :hand_value]),
-            else: %{card_value: new.cards}
+            else: %{}
+
+        # What cards are worth in the deck, at every stage alike.
+        changes = if cards?, do: Map.put(changes, :card_value, new.cards), else: changes
 
         if stage == :draft, do: DeckNets.remember(base, id, entry)
 

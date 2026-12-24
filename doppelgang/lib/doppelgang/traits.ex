@@ -28,6 +28,35 @@ defmodule Doppelgang.Traits do
     end
   end
 
+  @lists [:colours, :subtypes]
+  @numbers [:mv, :pips, :power, :toughness, :finisher, :activated, :triggers, :fixes]
+  @flags ~w(creature artifact enchantment planeswalker legendary equipment aura vehicle evasive flier fast cheap
+            removal fast_removal counterspell trick draws draws_again makes_tokens makes_tokens_again damage_again
+            gains_again grows grows_again removes_again bounces searches ramps digs steals sweeps burns_face
+            enters_value dies_value static protected from_graveyard cheaper sacrifices x_cost hits_creature
+            hits_artifact hits_enchantment hits_walker land tapped)a
+  @vector @numbers ++ @flags
+
+  @doc "The names of `vector/1`'s numbers. New ones go at the end."
+  def names, do: Enum.map(@vector, &Atom.to_string/1)
+
+  @doc "A card's traits as numbers (`names/0`), flags as 0 and 1; `#{inspect(@lists)}` are only in `of/1`."
+  def vector(%Card{} = card) do
+    traits = of(card)
+
+    Enum.map(@vector, fn key ->
+      case Map.fetch!(traits, key) do
+        true -> 1.0
+        false -> 0.0
+        n -> n * 1.0
+      end
+    end)
+  end
+
+  @doc "The sum of `vector/1` over `cards`: what a hand, a pool or a deck has of everything."
+  def total([]), do: List.duplicate(0.0, length(@vector))
+  def total(cards), do: cards |> Enum.map(&vector/1) |> Enum.zip_with(&Enum.sum/1)
+
   defp work_out(card) do
     land? = Card.land?(card)
     does = Card.does(card)

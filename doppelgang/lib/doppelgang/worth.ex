@@ -21,6 +21,13 @@ defmodule Doppelgang.Worth do
       ratings = opts[:card_worth] ->
         ratings
 
+      # A player without a type of its own still has a deck of one (`worth_nets:`).
+      opts[:worth_nets] && opts[:deck] ->
+        case DeckNets.route(opts[:worth_nets], opts[:deck]) do
+          {id, _} -> DeckNets.get(opts[:worth_nets]).entries[id][:ratings]
+          nil -> nil
+        end
+
       opts[:deck_nets] && opts[:deck] ->
         DeckNets.play_options(opts[:deck_nets], opts[:deck])[:card_worth]
 

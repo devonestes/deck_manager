@@ -65,6 +65,7 @@ defmodule Doppelgang.DeckSet do
   # Today's shape of a network, saying what it said: whatever one environment's networks read, all do.
   defp wide(env, :value, net), do: Value.widen(net, to_string(env))
   defp wide(_env, :deck_value, net), do: DeckModel.widen(net)
+  defp wide(_env, :hand_value, net), do: HandModel.widen(net)
   defp wide(_env, :card_value, net), do: CardModel.widen(net)
   defp wide(_env, _key, net), do: net
 
@@ -72,7 +73,7 @@ defmodule Doppelgang.DeckSet do
     entry = DeckNets.entry(base, id)
 
     changed =
-      for key <- [:value, :deck_value, :card_value],
+      for key <- [:value, :deck_value, :card_value, :hand_value],
           net = entry[key],
           now = wide(env, key, net),
           now != net,
@@ -94,6 +95,14 @@ defmodule Doppelgang.DeckSet do
       net = module.load(file)
       now = wide(env, key, net)
       if now != net, do: module.save(now, file)
+    end
+
+    hands = Path.join(dir, "hand_value.etf")
+
+    if stage == :play and File.exists?(hands) do
+      net = HandModel.load(hands)
+      now = wide(env, :hand_value, net)
+      if now != net, do: HandModel.save(now, hands)
     end
   end
 
@@ -173,8 +182,8 @@ defmodule Doppelgang.DeckSet do
   end
 
   @doc """
-  The card values the build stage learned for each type, given to the draft stage's entry of the
-  type: a type drafts by what cards are worth in the decks it builds.
+  The card values the build stage learned for each type, given to another stage's entry of the type: a type drafts
+  by what cards are worth in the decks it builds, and plays by it too.
   """
   def share_cards(build_dir, draft_dir) do
     {from, to} = {DeckNets.dir(build_dir), DeckNets.dir(draft_dir)}
@@ -318,7 +327,11 @@ defmodule Doppelgang.DeckSet do
   end
 
   # Networks hold tensors, which compare by what they contain only as binaries.
-  defp same?(a, b), do: plain(a) == plain(b)
+  defp same?(a, b), do: plain(bare(a)) == plain(bare(b))
+
+  # A deck judge carries its deck's card values, which are no part of the network.
+  defp bare(%{kind: :deck_mlp} = net), do: Map.delete(net, :ratings)
+  defp bare(net), do: net
 
   defp plain(%Nx.Tensor{} = t), do: {Nx.shape(t), Nx.type(t), Nx.to_binary(t)}
   defp plain(%{__struct__: _} = s), do: s
