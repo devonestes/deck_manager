@@ -5708,6 +5708,8 @@ defmodule Doppelgang.Oracle do
       [:another, {:controller, :you}] -> {type, :other}
       [:modified, {:controller, :you}] -> {type, :all, :modified}
       [:another, :modified, {:controller, :you}] -> {type, :other, :modified}
+      # "For each legendary creature you control".
+      [{:supertype, _} = supertype, {:controller, :you}] -> {type, :all, supertype}
       _ -> throw({:unsupported, "for each " <> text})
     end
   end
@@ -6783,17 +6785,36 @@ defmodule Doppelgang.Oracle do
 
     it =
       case {event, subject, opts} do
-        {e, :self, _} when e in [:dies, :put_into_graveyard, :to_graveyard] -> %{it: :source_card}
-        {e, :self, _} when e in [:becomes_unattached, :becomes_attached] -> %{it: :subject}
+        {e, :self, _} when e in [:dies, :put_into_graveyard, :to_graveyard, :exiled] ->
+          %{it: :source_card}
+
+        {e, :self, _} when e in [:becomes_unattached, :becomes_attached] ->
+          %{it: :subject}
+
         # "Deals combat damage to a creature, ... that creature".
-        {:deals_damage, _, %{to: :creature}} -> %{it: :subject}
-        {_, :self, _} -> %{}
-        {:discard, _, opts} when not is_map_key(opts, :batch) -> %{it: :subject_card}
-        {_, s, _} when s in [:you, :opponent, :player] -> %{}
-        {_, {:spell, _}, _} -> %{it: :subject}
-        {_, _, %{batch: true}} -> %{}
-        {e, _, _} when e in [:dies, :put_into_graveyard] -> %{it: :subject_card}
-        _ -> %{it: :subject}
+        {:deals_damage, _, %{to: :creature}} ->
+          %{it: :subject}
+
+        {_, :self, _} ->
+          %{}
+
+        {:discard, _, opts} when not is_map_key(opts, :batch) ->
+          %{it: :subject_card}
+
+        {_, s, _} when s in [:you, :opponent, :player] ->
+          %{}
+
+        {_, {:spell, _}, _} ->
+          %{it: :subject}
+
+        {_, _, %{batch: true}} ->
+          %{}
+
+        {e, _, _} when e in [:dies, :put_into_graveyard] ->
+          %{it: :subject_card}
+
+        _ ->
+          %{it: :subject}
       end
 
     # "Those creatures": the ones "one or more creatures" were; "those permanents", those the
@@ -7093,7 +7114,7 @@ defmodule Doppelgang.Oracle do
   defp mana_activated(cost, mana) do
     # The costs `Doppelgang.Mana` can pay.
     known? = fn
-      c when c in [:tap, :sacrifice, :exert, :discard_hand] ->
+      c when c in [:tap, :sacrifice, :exile_self, :exert, :discard_hand] ->
         true
 
       {kind, _} when kind in [:mana, :put_counter, :life, :sacrifice_a, :tap_a] ->
@@ -7293,6 +7314,16 @@ defmodule Doppelgang.Oracle do
 
   # What a mana ability does besides adding mana.
   defp mana_also("You gain 1 life."), do: %{gain_life: 1}
+
+  # 603.7c, 605.1a: "When you next cast an instant or sorcery spell this turn, copy that spell.
+  # You may choose new targets for the copy.": a delayed triggered ability the mana ability
+  # makes as it resolves (`delayed:`, the trigger).
+  defp mana_also("When you next cast " <> _ = text) do
+    case effect(text) do
+      %{targets: [], effects: [{:delayed, trigger, :you}]} -> %{delayed: trigger}
+      _ -> throw({:unsupported, text})
+    end
+  end
 
   # "~ deals 2 damage to you."
   defp mana_also("~ deals " <> _ = text) do
@@ -8770,6 +8801,28 @@ defmodule Doppelgang.Oracle do
 
   # "Choose creature or land. Reveal the top four cards of your library. Put all cards of
   # the chosen type revealed this way into your hand and the rest into your graveyard."
+  # 702.85a's words on a permanent: "Exile cards from the top of your library until you exile
+  # a legendary nonland card with lesser mana value. You may cast that card without paying its
+  # mana cost. Put the rest on the bottom of your library in a random order.": lesser than
+  # the spell's whose casting triggered it (`{:cascade, filters, than}`).
+  defp sentences_read(
+         [
+           "exile cards from the top of your library until you exile " <> kind,
+           "you may cast that card without paying its mana cost",
+           "put the rest on the bottom of your library in a random order" | rest
+         ],
+         %{it: it} = ctx
+       )
+       when it in [nil, :subject] do
+    case String.split(kind, " with lesser mana value") do
+      [kind, ""] ->
+        sentences(rest, emit(ctx, {:cascade, card_filters(kind), {:mana_value, :subject}}))
+
+      _ ->
+        throw({:unsupported, kind})
+    end
+  end
+
   # "Choose land or nonland. Reveal cards from the top of your library until you reveal a
   # card of the chosen kind. Put that card into your hand and the rest on the bottom of
   # your library in a random order." The choice is made as it resolves.
@@ -13811,12 +13864,19 @@ defmodule Doppelgang.Oracle do
         # "The top creature card of your graveyard" is one: "that creature" after it.
         if :topmost in filters, do: %{ctx | it: :entered}, else: ctx
 
+      # (400.7: the card its source became, of an ability that triggers as it leaves.)
       {{:library, position}, {:ok, what, ctx}} ->
+        what = if what == :source and ctx.it == :source_card, do: :source_card, else: what
         emit(ctx, {:put_on_library, what, position})
 
       # "Put a land card from a graveyard onto the battlefield tapped under your control":
       # not targeted, chosen as it resolves (608.2c).
       {to, {:chosen, {zone, _} = requirement}}
+      when zone in [:card_in_a_graveyard, :card_in_your_graveyard] ->
+        emit(ctx, {:put_chosen, requirement, {1, 1}, to})
+
+      # "Another permanent card from your graveyard": not one put there this way.
+      {to, {:chosen, {zone, _, [:another]} = requirement}}
       when zone in [:card_in_a_graveyard, :card_in_your_graveyard] ->
         emit(ctx, {:put_chosen, requirement, {1, 1}, to})
 
@@ -14913,6 +14973,22 @@ defmodule Doppelgang.Oracle do
     case Object.requirement(object) do
       {:ok, requirement} -> requirement
       :error -> throw({:unsupported, phrase})
+    end
+  end
+
+  # What a card is asked to be ("a legendary nonland card"), as `Doppelgang.Target.card_holds?/2`
+  # checks it: read as a card somewhere is.
+  defp card_filters(kind) do
+    with {:ok, object} <- Object.read(kind <> " from your graveyard"),
+         {:ok, requirement} <- Object.requirement(object) do
+      case requirement do
+        {:card_in_your_graveyard, :any} -> []
+        {:card_in_your_graveyard, :any, filters} -> filters
+        {:card_in_your_graveyard, types} -> [{:types, types}]
+        {:card_in_your_graveyard, types, filters} -> [{:types, types} | filters]
+      end
+    else
+      _ -> throw({:unsupported, kind})
     end
   end
 end

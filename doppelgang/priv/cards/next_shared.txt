@@ -631,3 +631,22 @@ Shadowfax, Lord of Horses {3}{R}{W}
 Legendary Creature — Horse 4/4
 Horses you control have haste. (They can attack and {T} as soon as they come under your control.)
 Whenever Shadowfax attacks, you may put a creature card with lesser power from your hand onto the battlefield tapped and attacking.
+
+Ilharg, the Raze-Boar {3}{R}{R}
+Legendary Creature — Boar God 6/6
+Trample
+Whenever Ilharg attacks, you may put a creature card from your hand onto the battlefield tapped and attacking. Return that creature to your hand at the beginning of the next end step.
+When Ilharg dies or is put into exile from the battlefield, you may put it into its owner's library third from the top.
+
+Jodah, the Unifier {W}{U}{B}{R}{G}
+Legendary Creature — Human Wizard 5/5
+Legendary creatures you control get +X/+X, where X is the number of legendary creatures you control.
+Whenever you cast a legendary spell from your hand, exile cards from the top of your library until you exile a legendary nonland card with lesser mana value. You may cast that card without paying its mana cost. Put the rest on the bottom of your library in a random order.
+
+Rise of the Witch-king {2}{B}{G}
+Sorcery
+Each player sacrifices a creature of their choice. If you sacrificed a creature this way, you may return another permanent card from your graveyard to the battlefield.
+
+Ether {3}{U}
+Artifact
+{T}, Exile this artifact: Add {U}. When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy.

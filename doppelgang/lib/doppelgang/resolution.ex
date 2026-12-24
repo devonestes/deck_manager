@@ -3140,7 +3140,19 @@ defmodule Doppelgang.Resolution do
 
   defp chosen_cards(s, spell, p, requirement) do
     source = spell.ability && {:source, spell.ability.source}
-    for {:card, id} <- Target.candidates(s, requirement, p, source), do: id
+
+    # "If you sacrificed a creature this way, return another permanent card from your
+    # graveyard": another than the cards what was sacrificed this way became (400.7).
+    sacrificed =
+      if match?({_, _, [_ | _]}, requirement) and :another in elem(requirement, 2) do
+        for {:sacrifice, _, _, id} <- events_of(s, spell),
+            %{zone: :graveyard, id: card} <- [s.last_known[id]],
+            do: card
+      else
+        []
+      end
+
+    for {:card, id} <- Target.candidates(s, requirement, p, source), id not in sacrificed, do: id
   end
 
   # The cards of `kinds` among "them": those just milled (`{:milled, p, ids}`) still in the
@@ -4618,7 +4630,7 @@ defmodule Doppelgang.Resolution do
           # "When it dies or is exiled, return it to the battlefield" (earthbend): from exile
           # too.
           %{^id => %{zone: :exile, id: card, object: %{owner: owner}}}
-          when elem(effect, 0) == :return_card ->
+          when elem(effect, 0) in [:return_card, :put_on_library] ->
             if Enum.any?(State.player(s, owner).exile, &(&1.id == card)),
               do: apply_effect(s, effect, spell, {:card, owner, card}),
               else: s
@@ -5015,6 +5027,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:cast_card, i, _pay}) when is_integer(i), do: i
   defp target_index({:cast_card, _which, _pay}), do: nil
   defp target_index({:cascade}), do: :you
+  defp target_index({:cascade, _, _}), do: :you
   defp target_index({:ripple, _n}), do: :you
   defp target_index({:bottom_random, _ids}), do: :you
   defp target_index({:madness, _id}), do: :you
@@ -5382,7 +5395,10 @@ defmodule Doppelgang.Resolution do
   # The card that was just put into a graveyard ("when this dies, put it on the bottom of its
   # owner's library").
   defp apply_effect(s, {:put_on_library, _, position}, _spell, {:card, owner, id}) do
-    {card, s} = State.move(s, owner, :graveyard, id, :library, position)
+    zone =
+      if Enum.any?(State.player(s, owner).exile, &(&1.id == id)), do: :exile, else: :graveyard
+
+    {card, s} = State.move(s, owner, zone, id, :library, position)
     State.event(s, {:put_on_library, owner, card.card.name})
   end
 
@@ -8090,37 +8106,14 @@ defmodule Doppelgang.Resolution do
   # cast.
   defp apply_effect(s, {:cascade}, spell, {:player, p}) do
     n = Card.mana_value(spell.card)
-    library = State.player(s, p).library
-
-    {passed, found} =
-      Enum.split_while(library, &(Card.land?(&1.card) or Card.mana_value(&1.card) >= n))
-
-    {passed, rng} = shuffled(Enum.map(passed, & &1.id), s.rng)
-
-    s =
-      %{s | rng: rng}
-      |> to_bottom(p, passed)
-      |> State.event({:cascade, p, length(passed)})
-
-    case found do
-      [] ->
-        s
-
-      [card | _] ->
-        {exiled, s} = State.move(s, p, :library, card.id, :exile)
-        s = State.event(s, {:exile_top, p, exiled.card.name})
-
-        # "If the resulting spell's mana value is less than this spell's mana value".
-        pay = {:max_mana_value, n - 1, :free}
-
-        if cast_methods(s, p, exiled, pay) != [],
-          do:
-            {:choice,
-             {:may, p, [{:cast_card, {:card, exiled.id}, pay}], [],
-              [{:exiled_to_bottom, exiled.id}]}, s},
-          else: apply_effect(s, {:exiled_to_bottom, exiled.id}, spell, {:player, p})
-    end
+    cascade(s, spell, p, [not_type: :land], n, {:max_mana_value, n - 1, :free})
   end
+
+  # The same of a card of a kind with lesser mana value than the spell that was cast ("until
+  # you exile a legendary nonland card with lesser mana value. You may cast that card without
+  # paying its mana cost. Put the rest on the bottom of your library in a random order").
+  defp apply_effect(s, {:cascade, filters, than}, spell, {:player, p}),
+    do: cascade(s, spell, p, filters, amount(s, spell, than), :free)
 
   # 702.60a: reveal the top N cards; any number of spells with the same name as the one that
   # has ripple may be cast free from among them, and the rest go on the bottom in a random
@@ -9687,4 +9680,35 @@ defmodule Doppelgang.Resolution do
 
   defp creature_types(s, o),
     do: Enum.filter(Characteristics.subtypes(s, o), &Doppelgang.Oracle.Words.creature_type?/1)
+
+  defp cascade(s, spell, p, filters, n, pay) do
+    {passed, found} =
+      Enum.split_while(State.player(s, p).library, fn o ->
+        Card.mana_value(o.card) >= n or
+          not Enum.all?(filters, &Doppelgang.Target.card_holds?(o.card, &1))
+      end)
+
+    {passed, rng} = shuffled(Enum.map(passed, & &1.id), s.rng)
+
+    s =
+      %{s | rng: rng}
+      |> to_bottom(p, passed)
+      |> State.event({:cascade, p, length(passed)})
+
+    case found do
+      [] ->
+        s
+
+      [card | _] ->
+        {exiled, s} = State.move(s, p, :library, card.id, :exile)
+        s = State.event(s, {:exile_top, p, exiled.card.name})
+
+        if cast_methods(s, p, exiled, pay) != [],
+          do:
+            {:choice,
+             {:may, p, [{:cast_card, {:card, exiled.id}, pay}], [],
+              [{:exiled_to_bottom, exiled.id}]}, s},
+          else: apply_effect(s, {:exiled_to_bottom, exiled.id}, spell, {:player, p})
+    end
+  end
 end

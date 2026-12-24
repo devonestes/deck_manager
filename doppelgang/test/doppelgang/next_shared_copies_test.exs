@@ -55,6 +55,31 @@ defmodule Doppelgang.NextSharedCopiesTest do
     assert graveyard(s, b) == []
   end
 
+  test "205.1b: a 5/5 black Demon copy of an Equipment creature card is still an Equipment" do
+    {s, a, b} = table()
+    {_, s} = put(s, a, "Ardyn, the Usurper")
+    {octopus, s} = in_graveyard(s, b, "Acquisition Octopus")
+    s = pass_until(s, &(&1.pending != nil and decision(&1).kind == :target))
+    s = s |> act!({:target, {:card, octopus}}) |> finish()
+    assert [token] = tokens(s, a)
+    assert Enum.sort(token.card.subtypes) == [:demon, :equipment]
+    assert Enum.sort(Characteristics.subtypes(s, token)) == [:demon, :equipment]
+  end
+
+  test "Summon: G.F. Cerberus's second chapter: the next instant or sorcery is copied once" do
+    {s, a, b} = table()
+    s = lands(s, a, "Mountain", 2)
+    {_, s} = put(s, a, "Summon: G.F. Cerberus", counters: %{lore: 1})
+    s = s |> pass_until(at(3, :main1)) |> finish()
+    {bolt, s} = give(s, a, "Lightning Bolt")
+    s = s |> cast(bolt, [{:player, b}]) |> finish()
+    assert life(s, b) == 14
+    assert on_battlefield?(s, hd(mine(s, a, "Summon: G.F. Cerberus")).id)
+    {bolt, s} = give(s, a, "Lightning Bolt")
+    s = s |> cast(bolt, [{:player, b}]) |> finish()
+    assert life(s, b) == 11
+  end
+
   test "Summon: G.F. Cerberus's third chapter: the next instant or sorcery is copied twice" do
     {s, a, b} = table()
     s = lands(s, a, "Mountain", 2)

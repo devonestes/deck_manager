@@ -2971,7 +2971,8 @@ defmodule Doppelgang.Agents.Rules do
           ability = Enum.at(Characteristics.abilities(view, source), i),
           do:
             {option, Enum.flat_map(Map.keys(ability.add), &Doppelgang.Mana.colours_of/1),
-             {:sacrifice in ability.cost or animated?(view, source), colours(source)}}
+             {:sacrifice in ability.cost or :exile_self in ability.cost or
+                animated?(view, source), colours(source)}}
 
     demand = view.hand |> Enum.flat_map(&Card.coloured_symbols(&1.card)) |> Enum.frequencies()
 

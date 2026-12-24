@@ -487,8 +487,13 @@ defmodule Doppelgang.Characteristics do
         %{set_types: types, set_subtypes: []} ->
           Enum.filter(subtypes, &(Words.subtype_of(&1) in types))
 
-        %{set_subtypes: set} ->
+        # 205.1a: with its card types set too, only the new subtypes remain.
+        %{set_types: _, set_subtypes: set} ->
           set
+
+        # 205.1b: new subtypes replace those of the same set (creature types, land types).
+        %{set_subtypes: set} ->
+          Words.replace_subtypes(subtypes, set)
 
         %{add_subtypes: add} ->
           Enum.uniq(subtypes ++ add)
@@ -1332,6 +1337,7 @@ defmodule Doppelgang.Characteristics do
   defp filter?(_game, {:counter, :any}, o), do: map_size(o.counters) > 0
   defp filter?(_game, {:counter, kind}, o), do: Map.get(o.counters, kind, 0) > 0
 
+  defp filter?(_game, {:supertype, supertype}, o), do: supertype in o.card.supertypes
   defp filter?(game, :modified, o), do: modified?(game, o)
   defp filter?(game, :equipped, o), do: equipped?(game, o)
 

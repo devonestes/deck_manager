@@ -692,7 +692,25 @@ defmodule Doppelgang.Mana do
     )
     |> State.event({:add_mana, p, object.card.name, ability.add})
     |> also(p, id, ability)
+    |> delayed(p, object, ability)
   end
+
+  # 603.7c: the delayed triggered ability a mana ability makes ("when you next cast an instant
+  # or sorcery spell this turn, copy that spell").
+  defp delayed(s, p, object, %{delayed: trigger}) do
+    {until, trigger} = Map.pop(trigger, :until)
+
+    State.add_effect(%{s | next_id: s.next_id + 1}, nil, %{
+      delayed: Map.put(trigger, :since, s.event_count),
+      player: p,
+      source: object.id,
+      card: object.card,
+      group: s.next_id,
+      until: until
+    })
+  end
+
+  defp delayed(s, _p, _object, _ability), do: s
 
   @doc """
   106.4, 500.4: mana empties from every pool as a step or phase ends, but for mana that its player
@@ -764,6 +782,10 @@ defmodule Doppelgang.Mana do
 
   # 701.17a: sacrificing it moves it to its owner's graveyard.
   defp pay_cost(s, p, id, :sacrifice), do: State.sacrifice(s, p, State.permanent(s, id))
+
+  # 406: exiling it, as a cost.
+  defp pay_cost(s, _p, id, :exile_self),
+    do: s |> State.leave_battlefield(State.permanent(s, id), :exile) |> elem(1)
 
   defp pay_cost(s, p, _id, {:life, n}), do: Doppelgang.Events.apply(s, {:pay_life, p, n})
 
@@ -877,7 +899,7 @@ defmodule Doppelgang.Mana do
     else
       s = used(s, source, i, ability)
 
-      if(:sacrifice in cost,
+      if(:sacrifice in cost or :exile_self in cost,
         do: State.without(s, [source]),
         else: State.update_permanent(s, source, &used(&1, cost))
       )
@@ -900,7 +922,8 @@ defmodule Doppelgang.Mana do
   end
 
   # Using it taps or sacrifices its permanent.
-  defp exclusive?(ability), do: :tap in ability.cost or :sacrifice in ability.cost
+  defp exclusive?(ability),
+    do: :tap in ability.cost or :sacrifice in ability.cost or :exile_self in ability.cost
 
   defp life_cost(ability), do: Enum.sum(for {:life, n} <- ability.cost, do: n)
 

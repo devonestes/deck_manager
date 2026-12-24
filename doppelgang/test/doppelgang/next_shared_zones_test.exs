@@ -62,6 +62,37 @@ defmodule Doppelgang.NextSharedZonesTest do
     end
   end
 
+  test "Noctis, Prince of Lucis: in the opponent's turn too, when the spell could be cast then" do
+    {s, a, b} = table()
+    s = rich(s, a)
+    {_, s} = put(s, a, "Noctis, Prince of Lucis")
+    {ring, s} = in_graveyard(s, a, "Sol Ring")
+    {bike, s} = in_graveyard(s, a, "High-Speed Hoverbike")
+    s = pass_until(s, &(&1.turn == 2 and &1.step == :main1 and &1.priority == a))
+    assert s.active == b
+    refute {:cast_with, ring, :permitted} in options(s)
+    s = s |> act!({:cast_with, bike, :permitted}) |> pay() |> finish()
+    assert life(s, a) == 17
+    assert [%{counters: %{finality: 1}}] = mine(s, a, "High-Speed Hoverbike")
+  end
+
+  test "Emet-Selch, Unsundered: loots as it enters and attacks; transforms with fourteen cards" do
+    {s, a, _} = table()
+    s = rich(s, a)
+    {emet, s} = give(s, a, "Emet-Selch, Unsundered")
+    cards = length(hand(s, a))
+    s = s |> cast(emet) |> finish()
+    assert length(hand(s, a)) == cards - 1 and length(graveyard(s, a)) == 1
+    [emet] = mine(s, a, "Emet-Selch, Unsundered")
+    s = s |> to_attacks() |> attack([emet.id]) |> finish()
+    assert length(graveyard(s, a)) == 2
+    s = Enum.reduce(1..12, s, fn _, s -> s |> in_graveyard(a, "Grizzly Bears") |> elem(1) end)
+    s = pass_until(s, &(&1.turn == 5 and &1.pending != nil))
+    assert decision(s).kind == :may
+    s = s |> act!(:yes) |> finish()
+    assert [_] = mine(s, a, "Hades, Sorcerer of Eld")
+  end
+
   describe "without paying its mana cost (118.9a)" do
     test "Omnipresence: spells with mana value up to the number of creatures you control" do
       {s, a, _} = table()

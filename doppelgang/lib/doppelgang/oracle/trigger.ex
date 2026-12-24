@@ -34,7 +34,7 @@ defmodule Doppelgang.Oracle.Trigger do
                | "are put into exile from" "your" zone ("and/or" "your" zone)*
                | "leaves the battlefield"
                | "is put into a graveyard from the battlefield"
-               | "is exiled from the battlefield"
+               | ("is exiled" | "is put into exile") "from the battlefield"
                | "is dealt" ["combat" | "noncombat"] "damage"
                | ("deals" | "deal") ["combat"] "damage" ["to a player" ["or planeswalker"]
                                                       | "to an opponent"]
@@ -629,6 +629,19 @@ defmodule Doppelgang.Oracle.Trigger do
         {:ok, {:to_graveyard, %{whose: whose}}, rest}
     end
   end
+
+  # "Is put into exile from the battlefield": is exiled from it.
+  defp verb([
+         {:word, w},
+         {:word, "put"},
+         {:word, "into"},
+         {:word, "exile"},
+         {:word, "from"},
+         {:word, "the"},
+         {:word, "battlefield"} | rest
+       ])
+       when w in ["is", "are"],
+       do: {:ok, :exiled, rest}
 
   # "One or more cards are put into exile from your library and/or your graveyard".
   defp verb([

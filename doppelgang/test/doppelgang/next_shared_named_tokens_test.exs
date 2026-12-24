@@ -38,6 +38,16 @@ defmodule Doppelgang.NextSharedNamedTokensTest do
     assert [_] = mine(s, a, "Grizzly Bears")
   end
 
+  test "Roxanne, Starfall Savant: another Meteorite as she attacks" do
+    {s, a, b} = table()
+    {roxanne, s} = put(s, a, "Roxanne, Starfall Savant")
+    s = s |> to_attacks() |> attack([roxanne])
+    assert decision(s).kind == :target
+    s = s |> act!({:target, {:player, b}}) |> finish()
+    assert life(s, b) == 18
+    assert [%{tapped: true, card: %{name: "Meteorite"}}] = tokens(s, a)
+  end
+
   test "Verdant Kraken: a 3/3 Forest Tentacle land creature in each player's upkeep" do
     {s, a, _} = table()
     {_, s} = put(s, a, "Verdant Kraken")

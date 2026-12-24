@@ -162,6 +162,15 @@ defmodule Doppelgang.Oracle.Words do
   @doc "The card type a subtype belongs to (205.3)."
   def subtype_of(subtype), do: Map.get(@subtype_kinds, subtype, :creature)
 
+  @doc """
+  The subtypes an object has once an effect sets `new` ones without changing its card types
+  (205.1b): they replace its subtypes of the same sets (creature types, land types, ...) only.
+  """
+  def replace_subtypes(subtypes, new) do
+    sets = Enum.map(new, &subtype_of/1)
+    Enum.reject(subtypes, &(subtype_of(&1) in sets)) ++ new
+  end
+
   @doc "Every creature type (205.3m), for \"all creature types\" (702.73a)."
   def creature_types, do: @creature_types
   def nouns, do: @nouns
