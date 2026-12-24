@@ -63,6 +63,52 @@ defmodule Doppelgang.DeckSetTest do
     assert Builder.load(ctx.dirs.build).deck_nets
   end
 
+  test "a deck found later starts from the networks of the deck most like it", ctx do
+    complete(ctx.dirs)
+    build = DeckNets.dir(ctx.dirs.build)
+    aggressive = DeckNets.entry(build, "ur_spells-1")
+
+    learned =
+      aggressive
+      |> put_in([:card_value, :offsets, "Lightning Bolt"], 9.0)
+      |> put_in([:student, :b2], 1.5)
+      |> put_in([:meta, :gen], 2)
+      |> Map.put(:params, spells: 24)
+
+    DeckNets.put_entry(build, "ur_spells-1", learned)
+
+    # The identify stage finds a controlling blue-red deck, and a white-green one.
+    file = Path.join(build, "index.etf")
+    index = file |> File.read!() |> :erlang.binary_to_term()
+
+    index = %{
+      index
+      | ids: Map.merge(index.ids, %{2 => "ur_control-3", 3 => "wg_counters-4"}),
+        labels:
+          Map.merge(index.labels, %{
+            "ur_control-3" => "UR control",
+            "wg_counters-4" => "WG counters"
+          })
+    }
+
+    File.write!(file, :erlang.term_to_binary(index))
+    DeckNets.invalidate(build)
+    DeckSet.complete(:vintage, :build, ctx.dirs.build)
+
+    control = DeckNets.entry(build, "ur_control-3")
+    assert control.meta.parent == "ur_spells-1" and control.meta.gen == 0
+    assert control.params == [spells: 24]
+    assert control.student.b2 == 1.5
+    assert control.card_value.offsets["Lightning Bolt"] == 9.0
+
+    # From there each goes its own way.
+    DeckNets.put_entry(build, "ur_control-3", put_in(control.student.b2, -1.0))
+    assert DeckNets.entry(build, "ur_spells-1").student.b2 == 1.5
+
+    # Nothing that has learned shares a colour with white-green.
+    assert DeckNets.entry(build, "wg_counters-4").meta.parent == nil
+  end
+
   test "what a type has is never replaced, and what it learned reaches the draft", ctx do
     complete(ctx.dirs)
     build = DeckNets.dir(ctx.dirs.build)
