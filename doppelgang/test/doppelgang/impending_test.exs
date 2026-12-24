@@ -9,7 +9,7 @@ defmodule Doppelgang.ImpendingTest do
     do: s |> pass_until(at(1, :main1)) |> State.update_player(p, &%{&1 | lands_played: 1})
 
   defp overlord(s), do: Enum.find(s.battlefield, &(&1.card.name == "Overlord of the Mistmoors"))
-  defp insects(s), do: Enum.count(s.battlefield, &(&1.card.name == "Insect"))
+  defp insects(s), do: Enum.count(s.battlefield, &(&1.card.name == "Insect 2/1"))
 
   defp impended(s, p) do
     {card, s} = give(s, p, "Overlord of the Mistmoors")

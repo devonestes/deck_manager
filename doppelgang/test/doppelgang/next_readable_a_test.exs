@@ -190,6 +190,54 @@ defmodule Doppelgang.NextReadableATest do
     assert Doppelgang.State.permanent(s, victim).damage == 3
   end
 
+  test "Stingerquill Charm's Cadet gains haste" do
+    {s, a, _} = table()
+    {charm, s} = give(s, a, "Stingerquill Charm")
+    s = s |> lands(a, "Swamp", 1) |> lands(a, "Mountain", 1)
+    s = s |> act!({:cast, charm}) |> act!({:modes, [2]}) |> pay() |> resolve()
+    [cadet] = mine(s, a, "Cadet")
+    assert has?(s, cadet.id, :haste)
+  end
+
+  test "Shepherd of the Clouds returns the card to the battlefield with a Mount, else to hand" do
+    for {mount?, where} <- [{false, :hand}, {true, :battlefield}] do
+      {s, a, _} = table()
+      {_, s} = in_graveyard(s, a, "Aerith Gainsborough")
+      s = if mount?, do: elem(put(s, a, "Bulwark Ox"), 1), else: s
+      {shepherd, s} = give(s, a, "Shepherd of the Clouds")
+      s = lands(s, a, "Plains", 5)
+      s = s |> cast(shepherd) |> finish()
+
+      case where do
+        :hand ->
+          assert Enum.any?(
+                   Doppelgang.State.player(s, a).hand,
+                   &(&1.card.name == "Aerith Gainsborough")
+                 )
+
+        :battlefield ->
+          assert mine(s, a, "Aerith Gainsborough") != []
+      end
+    end
+  end
+
+  test "Sidequest: Raise a Chocobo transforms at the first main phase with four Birds" do
+    {s, a, _} = table()
+    {side, s} = put(s, a, "Sidequest: Raise a Chocobo")
+    s = Enum.reduce(1..4, s, fn _, s -> elem(put(s, a, "Sazh's Chocobo"), 1) end)
+
+    s =
+      Doppelgang.Scenario.pass_until(
+        s,
+        &(&1.turn == 3 and &1.step == :main1 and &1.priority != nil)
+      )
+      |> finish()
+
+    assert mine(s, a, "Black Chocobo") != []
+    assert mine(s, a, "Sidequest: Raise a Chocobo") == []
+    assert side
+  end
+
   defp add_counters(o, id, n) when o.id == id, do: %{o | counters: %{p1p1: n}}
   defp add_counters(o, _, _), do: o
 

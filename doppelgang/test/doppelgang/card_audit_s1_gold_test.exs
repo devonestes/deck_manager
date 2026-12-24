@@ -26,14 +26,14 @@ defmodule Doppelgang.CardAuditS1GoldTest do
       poor =
         s |> graves(first, ["Grizzly Bears", "Forest"]) |> cast(id) |> resolve() |> finish(&yes/1)
 
-      assert mine(poor, first, "Spider") == [] and length(graveyard(poor, first)) == 2
+      assert mine(poor, first, "Spider 2/1") == [] and length(graveyard(poor, first)) == 2
       s = s |> graves(first, ["Serra Angel", "Forest"]) |> cast(id) |> both_pass() |> settle()
       no = finish(s, &no/1)
-      assert mine(no, first, "Spider") == [] and length(graveyard(no, first)) == 2
+      assert mine(no, first, "Spider 2/1") == [] and length(graveyard(no, first)) == 2
       s = act!(s, :yes)
       s = finish(s, fn d -> Enum.find(d.options, &(&1 not in [:done])) || :done end)
       assert "Serra Angel" in exiled(s, first)
-      assert [%{id: spider}, _] = mine(s, first, "Spider")
+      assert [%{id: spider}, _] = mine(s, first, "Spider 2/1")
       assert size(s, spider) == {2, 1} and has?(s, spider, :reach) and has?(s, spider, :menace)
       assert Enum.sort(Characteristics.colours(s, State.permanent(s, spider))) == [:B, :G]
       assert second != first

@@ -955,7 +955,7 @@ defmodule Doppelgang.OnAStickR3RestATest do
       s = s |> act!({:exile, bears}) |> act!({:exile, bolt})
       assert %{kind: :collect_evidence, options: [{:exile, ^angel}]} = decision(s)
       s = s |> act!({:exile, angel}) |> resolve()
-      assert length(named(s, "Spider")) == 2
+      assert length(named(s, "Spider 2/1")) == 2
       assert graveyard(s, first) == []
     end
 
