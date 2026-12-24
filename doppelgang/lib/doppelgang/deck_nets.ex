@@ -165,6 +165,7 @@ defmodule Doppelgang.DeckNets do
           index
           |> Map.update!(:table, &Doppelgang.DraftRouter.prepare/1)
           |> Map.put(:entries, entries)
+          |> with_types()
           |> Map.put(:router, router(base))
 
         :persistent_term.put(key, loaded)
@@ -177,8 +178,28 @@ defmodule Doppelgang.DeckNets do
 
   def get(%{entries: _} = nets), do: nets
 
+  # What the draft router reads of each type besides the identify stage's description: its colours, what cards are
+  # worth to it and how strong it is now.
+  defp with_types(%{table: table} = nets) do
+    types =
+      for i <- 0..(Map.get(table, :k, 0) - 1)//1 do
+        e = nets.entries[nets.ids[i]]
+
+        %{
+          colours: (e && e.meta && e.meta[:colours]) || [],
+          worth: Doppelgang.Worth.table(e && e[:ratings]),
+          strength:
+            (e && e.meta && e.meta[:strength]) || Enum.at(Map.get(table, :strength) || [], i) ||
+              0.0
+        }
+      end
+
+    %{nets | table: Map.put(table, :types, types)}
+  end
+
   @doc "The router saved with a draft champion (`<champion>/router.etf`, `base` its `decks/` folder), or nil."
-  def router(base), do: read(Path.join(Path.dirname(base), "router.etf"))
+  def router(base),
+    do: Doppelgang.DraftRouter.widen(read(Path.join(Path.dirname(base), "router.etf")))
 
   @doc "Saves a router with the draft champion of `base` (its `decks/` folder)."
   def put_router(base, router) do
@@ -552,6 +573,8 @@ defmodule Doppelgang.DeckNets do
   def draft_style(nets, seat, pool), do: nets |> draft_view(seat, pool) |> elem(0)
 
   @router_top 3
+  # A type with less of a say in a pick than this isn't asked about its timing: it would only cost time.
+  @some_say 0.02
 
   @doc """
   The weights `[{id, p}]` with which the types' nets count for a seat holding `pool` (names), from
@@ -651,7 +674,7 @@ defmodule Doppelgang.DeckNets do
         # the part no type's values decide.
         say = Enum.sum(for {_, p} <- own, do: p)
         picks = min(max(rest, say), 1.0)
-        timings = for {e, p} <- entries, e[:timing] != nil, do: {e.timing, p}
+        timings = for {e, p} <- entries, e[:timing] != nil, p >= @some_say, do: {e.timing, p}
         extra = %{ratings: ratings, rest: rest, picks: picks, timings: timings}
         {if(ratings == [], do: seat, else: Map.merge(seat, extra)), own}
     end

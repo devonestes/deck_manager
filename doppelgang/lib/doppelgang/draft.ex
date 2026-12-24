@@ -315,7 +315,7 @@ defmodule Doppelgang.Draft do
                   Doppelgang.DeckNets.rate(values[seat], view[:ratings], pack ++ pools[seat])
 
                 {scored, rng} = scored(pack, pools[seat], rated, noise, rng, opts ++ blend)
-                looked = Enum.map(seen[seat], &elem(&1, 0))
+                looked = seen[seat] |> Enum.reverse() |> Enum.map(&elem(&1, 0))
                 timings = Map.get(view, :timings, [])
 
                 {card, note} = timed(scored, timings, pools[seat], rated, looked, pack_size)

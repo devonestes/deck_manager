@@ -77,13 +77,19 @@ defmodule Doppelgang.DeckSet do
   defp wide(_env, :card_value, net), do: CardModel.widen(net)
   defp wide(_env, _key, net), do: net
 
+  # A type's card values know which cards they are among: those of the environment its colours can play.
+  defp placed(net, :card_value, env, meta),
+    do: CardModel.placed(net, env, Map.get(meta, :colours) || [])
+
+  defp placed(net, _key, _env, _meta), do: net
+
   defp widen(env, base, id) do
     entry = DeckNets.entry(base, id)
 
     changed =
       for key <- [:value, :deck_value, :card_value, :hand_value, :student],
           net = entry[key],
-          now = wide(env, key, net),
+          now = env |> wide(key, net) |> placed(key, env, entry.meta),
           now != net,
           into: %{},
           do: {key, now}
@@ -217,7 +223,11 @@ defmodule Doppelgang.DeckSet do
   type doesn't draft them (`Doppelgang.DeckNets.rate/3`).
   """
   def cards(env, colours) do
-    model = CardModel.saved(to_string(env)) || CardModel.load()
+    model =
+      (CardModel.saved(to_string(env)) || CardModel.load())
+      |> CardModel.widen()
+      |> CardModel.placed(env, colours)
+
     was = Map.get(model, :offsets, %{})
 
     spells =

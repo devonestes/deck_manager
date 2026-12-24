@@ -16,10 +16,16 @@ defmodule Doppelgang.PickTiming do
 
   import Nx.Defn
 
-  alias Doppelgang.{Archetypes, Card, Cube, PickModel}
+  alias Doppelgang.{Archetypes, Card, Cube, PickModel, Traits}
 
   @names ~w(worth cost cheap creature land colourless removal held here seen latest rewarded rewards
-            pick pack1 pack2 pack3 progress creatures cheaps removals lands one)a
+            pick pack1 pack2 pack3 progress creatures cheaps removals lands one)a ++
+           ~w(rank_here gap_to_best gap_to_next better_here like_it_here still_to_come came_back wheels left_in_pack
+              picks_left in_colours colours_off same_cost_held cheaper_held dearer_held playables playables_missing
+              over_last_playable over_middle_playable held_copies_played rank_in_pool open_left open_right open_now
+              passed_in_colour fixing_held settled second_colour colours_held key_card first_fresh
+              same_role_held same_role_missing same_type_held equipment_held carriers_held)a ++
+           Enum.map(Traits.names(), &:"card_#{&1}") ++ Enum.map(Traits.names(), &:"pool_#{&1}")
   @width length(@names)
   @hidden 24
   @max_pack 15
@@ -36,7 +42,7 @@ defmodule Doppelgang.PickTiming do
       Enum.map_reduce(1..@hidden, rng, fn _, rng ->
         Enum.map_reduce(1..@width, rng, fn _, rng ->
           {x, rng} = :rand.normal_s(rng)
-          {0.7 * x, rng}
+          {3.4 / :math.sqrt(@width) * x, rng}
         end)
       end)
 
@@ -60,7 +66,7 @@ defmodule Doppelgang.PickTiming do
 
   @doc """
   The inputs of each card of `pack` for a seat holding `pool`, which has looked at the packs `seen`
-  before this one (cards or names, any order). `values` are the cards' ratings at this pick.
+  before this one (cards or names, oldest first). `values` are the cards' ratings at this pick.
   """
   def rows(pack, pool, values, seen, pack_size) do
     worth = Enum.map(pack, &Map.get(values, &1.name, 0.0))
@@ -74,6 +80,7 @@ defmodule Doppelgang.PickTiming do
     count = max(length(packs), 1)
     {payoffs, enablers} = {themes(mine, :payoff), themes(mine, :enabler)}
     total = fn key -> Enum.sum(Enum.map(mine, & &1[key])) end
+    seat = seat(pack, pool, worth, values, seen, pack_size)
 
     situation = [
       rem(taken, pack_size) / max(pack_size - 1, 1),
@@ -107,8 +114,144 @@ defmodule Doppelgang.PickTiming do
         min(dot(t.payoff, enablers) / 8, 2.0),
         min(dot(t.enabler, payoffs) / 8, 2.0)
         | situation
-      ]
+      ] ++ more(card, w, seat) ++ Traits.vector(card) ++ seat.whole
     end
+  end
+
+  # What the pick is about beyond the single card, once for the whole pack.
+  defp seat(pack, pool, worth, values, seen, pack_size) do
+    known = for c <- pool, do: {c, Traits.of(c), Map.get(values, c.name, 0.0)}
+    spells = Enum.reject(known, fn {_, t, _} -> t.land end)
+    by_colour = for {_, t, _} <- spells, c <- t.colours, do: c
+    order = by_colour |> Enum.frequencies() |> Enum.sort_by(&(-elem(&1, 1)))
+    main = order |> Enum.take(2) |> Enum.map(&elem(&1, 0))
+    playable = for {_, t, w} = k <- spells, t.colours -- main == [], do: {k, w}
+    sorted = playable |> Enum.map(&elem(&1, 1)) |> Enum.sort(:desc)
+    taken = length(pool)
+    round = div(taken, pack_size)
+    share = fn n -> if by_colour == [], do: 0.0, else: n / length(by_colour) end
+
+    # Each earlier pack with the card taken from it and the round it was in; a neighbour's packs come from the left
+    # in the first and third round, from the right in the second.
+    looked =
+      seen
+      |> Enum.with_index()
+      |> Enum.zip(Enum.reverse(pool))
+      |> Enum.map(fn {{p, i}, took} ->
+        {Enum.map(p, &name/1), took.name, div(i, pack_size), pack_size - length(p)}
+      end)
+
+    %{
+      ranked: Enum.sort(worth, :desc),
+      pack: Enum.map(pack, &{&1, Traits.of(&1)}),
+      size: length(pack),
+      left: 3 * pack_size - taken,
+      round: round,
+      pack_size: pack_size,
+      looked: looked,
+      fresh: Enum.count(looked, fn {_, _, _, at} -> at == 0 end),
+      seen_names: looked |> Enum.flat_map(&elem(&1, 0)) |> Enum.frequencies(),
+      fresh_names: for({p, _, _, 0} <- looked, n <- p, do: n) |> Enum.frequencies(),
+      known: known,
+      spells: spells,
+      main: main,
+      sorted: sorted,
+      last: Enum.at(sorted, 22, 0.0),
+      middle: Enum.at(sorted, div(length(sorted), 2), 0.0),
+      settled: share.(order |> Enum.take(2) |> Enum.map(&elem(&1, 1)) |> Enum.sum()),
+      second: share.(order |> Enum.at(1, {nil, 0}) |> elem(1)),
+      colours: length(order),
+      flow: flow(looked, values),
+      whole: pool |> Traits.total() |> Enum.map(&(&1 / max(taken, 1)))
+    }
+  end
+
+  # How much worth was left in each colour in the packs from the left, from the right and in this round, for packs
+  # others had already picked from; and how much was passed on.
+  defp flow(looked, values) do
+    for {names, took, round, at} <- looked,
+        n <- names,
+        Card.card?(n),
+        reduce: %{left: %{}, right: %{}, passed: %{}} do
+      acc ->
+        worth = max(Map.get(values, n, 0.0), 0.0)
+        from = if rem(round, 2) == 0, do: :left, else: :right
+
+        for c <- Card.colours(Card.get(n)), reduce: acc do
+          acc ->
+            acc = if at >= 3, do: update_in(acc, [from, c], &((&1 || 0.0) + worth)), else: acc
+            if n == took, do: acc, else: update_in(acc, [:passed, c], &((&1 || 0.0) + worth))
+        end
+    end
+  end
+
+  defp more(card, w, s) do
+    t = Traits.of(card)
+    better = Enum.count(s.ranked, &(&1 > w))
+    best = hd(s.ranked)
+    next = Enum.at(s.ranked, better + 1, w)
+    role = fn t -> {t.creature, t.removal, t.counterspell, t.equipment, t.draws} end
+    like = Enum.count(s.pack, fn {_, o} -> not o.land and role.(o) == role.(t) end) - 1
+    copies = Map.get(s.fresh_names, card.name, 0) / max(s.fresh, 1)
+    fresh_left = (2 - s.round) * 8
+    held = for {_, o, x} <- s.spells, role.(o) == role.(t), do: x
+    cost = fn keep? -> Enum.count(s.spells, fn {_, o, _} -> keep?.(o.mv) end) end
+    open = fn side -> of_colours(s.flow[side], t.colours) end
+    types = t.subtypes
+
+    # Of the times the card was in a pack late enough to have gone round, against those it was seen at all.
+    late = Enum.count(s.looked, fn {p, _, _, at} -> at >= 8 and card.name in p end)
+    met = Enum.count(s.looked, fn {p, _, _, _} -> card.name in p end)
+
+    [
+      better / max(s.size, 1),
+      (best - w) / 3,
+      (w - next) / 3,
+      better / 8,
+      like / 5,
+      min(copies * fresh_left, 20) / 10,
+      if(met == 0, do: 0.0, else: late / met),
+      flag(s.size > 8 and better >= 8),
+      s.size / s.pack_size,
+      s.left / (3 * s.pack_size),
+      flag(t.colours -- s.main == []),
+      length(t.colours -- s.main),
+      cost.(&(&1 == t.mv)) / 5,
+      cost.(&(&1 < t.mv)) / 23,
+      cost.(&(&1 > t.mv)) / 23,
+      length(s.sorted) / 23,
+      max(23 - length(s.sorted), 0) / max(s.left, 1),
+      (w - s.last) / 3,
+      (w - s.middle) / 3,
+      Enum.count(s.known, fn {c, _, _} -> c.name == card.name end) / 5,
+      Enum.count(s.sorted, &(&1 > w)) / 23,
+      open.(:left),
+      open.(:right),
+      if(rem(s.round, 2) == 0, do: open.(:left), else: open.(:right)),
+      open.(:passed),
+      Enum.count(s.known, fn {_, o, _} -> o.land and o.fixes > 0 end) / 5,
+      s.settled,
+      s.second,
+      s.colours / 5,
+      flag(w - s.middle > 1.5),
+      flag(s.size == s.pack_size),
+      length(held) / 10,
+      flag(held == []),
+      Enum.count(s.spells, fn {_, o, _} ->
+        types != [] and o.subtypes -- o.subtypes -- types != []
+      end) / 10,
+      Enum.count(s.spells, fn {_, o, _} -> o.equipment or o.aura end) / 5,
+      Enum.count(s.spells, fn {_, o, _} -> o.creature end) / 15
+    ]
+    |> Enum.map(&(&1 * 1.0))
+  end
+
+  # A colour's share of what was seen, on average over the card's colours.
+  defp of_colours(_flow, []), do: 0.0
+
+  defp of_colours(flow, colours) do
+    total = max(Enum.sum(Map.values(flow)), 1.0e-6)
+    Enum.sum(for c <- colours, do: Map.get(flow, c, 0.0) / total) / length(colours)
   end
 
   defp name(%{name: name}), do: name
@@ -254,11 +397,17 @@ defmodule Doppelgang.PickTiming do
     File.write!(path, :erlang.term_to_binary(model, [:compressed]))
   end
 
-  @doc "A saved network; nil if it reads other inputs than today's (it is learned again then)."
+  @doc "A saved network, reading today's inputs (`current/1`)."
   def load(path) do
     path |> File.read!() |> :erlang.binary_to_term() |> current()
   end
 
-  @doc "`model` if it reads today's inputs, else nil."
-  def current(model), do: if(model.names == @names, do: model)
+  @doc "`model` reading today's inputs (`names/0`), those it never read with weight 0 (new names go at the end)."
+  def current(%{names: @names} = model), do: model
+
+  def current(%{names: names} = model) do
+    ^names = Enum.take(@names, length(names))
+    more = List.duplicate(0.0, @width - length(names))
+    %{model | names: @names, w1: Enum.map(model.w1, &(&1 ++ more))}
+  end
 end

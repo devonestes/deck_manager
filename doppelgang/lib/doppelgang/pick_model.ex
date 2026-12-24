@@ -18,7 +18,7 @@ defmodule Doppelgang.PickModel do
 
   import Nx.Defn
 
-  alias Doppelgang.{Archetypes, Card, CardModel, Cube}
+  alias Doppelgang.{Archetypes, Card, CardModel, Cube, Traits}
 
   @max_pack 15
   @max_pool 45
@@ -53,14 +53,16 @@ defmodule Doppelgang.PickModel do
 
   @doc """
   A card's raw feature row: its `CardModel.features/1`, its strength in each of `keys`, and its
-  rarity (`rarity`: 0 common, 1 uncommon, 2 rare or mythic, nil unknown) as three flags.
+  rarity (`rarity`: 0 common, 1 uncommon, 2 rare or mythic, nil unknown) as three flags, and its traits
+  (`Doppelgang.Traits`). New inputs go at the end (`widen/1`).
   """
   def row(%Card{} = card, keys, rarity) do
     fm = feature_map(card)
 
     CardModel.features(card) ++
       Enum.map(keys, &(Map.get(fm, &1, 0.0) * 1.0)) ++
-      Enum.map(0..2, &if(rarity == &1, do: 1.0, else: 0.0))
+      Enum.map(0..2, &if(rarity == &1, do: 1.0, else: 0.0)) ++
+      Traits.vector(card)
   end
 
   @doc "A card's colour flags (`W U B R G`): a land's are the colours it makes."
@@ -395,7 +397,34 @@ defmodule Doppelgang.PickModel do
   @doc "Loads a saved model (`save/2`); the default is the project's `priv/pick_models/fdn.etf`."
   def load(path \\ nil) do
     path = path || Path.join([:code.priv_dir(:doppelgang), "pick_models", "fdn.etf"])
-    path |> File.read!() |> :erlang.binary_to_term() |> finish()
+    path |> File.read!() |> :erlang.binary_to_term() |> finish() |> widen()
+  end
+
+  @doc """
+  `model` with today's feature columns (`row/3`), scoring every card as it did: the columns it never read have weight 0.
+  """
+  def widen(%{ftab: ftab, params: params} = model) do
+    have = Nx.axis_size(ftab, 1)
+    want = length(CardModel.names()) + length(model.keys) + 3 + length(Traits.names())
+
+    if have >= want do
+      model
+    else
+      # The traits are the last columns; a name the engine doesn't know has none.
+      none = List.duplicate(0.0, want - have)
+      take = &(&1 |> Traits.vector() |> Enum.take(have - want))
+      rows = for n <- model.names, do: if(Card.card?(n), do: take.(Card.get(n)), else: none)
+      {more, mean, sd} = normalise(rows)
+      zeros = Nx.broadcast(Nx.tensor(0.0, type: :f32), {want - have, Nx.axis_size(params.wf, 1)})
+
+      %{
+        model
+        | ftab: Nx.concatenate([ftab, more], axis: 1),
+          mean: Nx.concatenate([model.mean, mean]),
+          sd: Nx.concatenate([model.sd, sd]),
+          params: %{params | wf: Nx.concatenate([params.wf, zeros])}
+      }
+    end
   end
 
   @doc """
