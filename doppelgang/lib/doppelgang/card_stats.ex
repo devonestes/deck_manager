@@ -1,17 +1,25 @@
 defmodule Doppelgang.CardStats do
   @moduledoc """
-  What drafts and games of an environment have shown of its cards, as numbers for the networks: at which pick a card is
-  usually gone, how decks did that drew it, that drew it late, or that had it early in a draft. Collected by every
-  training turn (`collect/2`, from `Doppelgang.WholeDeck.practice/4`), old turns fading, and kept beside the environment's
-  champion networks. Before there is any, all of it is 0.
+  What drafts and games of an environment have shown, as numbers for the networks: of each card, at which pick it is
+  usually gone, how decks did that drew it, drew it late, when behind or ahead, drew two of it, had it die, sat with it in
+  hand; of decks, how many lands won; of opening hands, how hands like this one did; of plays, how often this kind won at
+  this stage of a game. Collected by every training turn (`collect/2`, from `Doppelgang.WholeDeck.practice/4`), old turns
+  fading, and kept beside the environment's champion networks. Before there is any, all of it is 0.
 
-  Everything is centred: 0 is what is usual. A card seen little stays near 0.
+  Everything is centred: 0 is what is usual, and what was seen little stays near 0 (`@doubt`). A turn's networks learn
+  before its games are counted, so nothing is learned from a number that knows the result.
   """
 
   @keep 0.7
   @doubt 20.0
+  @of_cards [:taken_at, :drawn, :late, :behind, :ahead, :second, :died, :stuck, :mattered]
+  # A share of games counts five times, so that 10 points of win rate are 0.5.
+  @spread 5.0
 
-  @doc "`%{name => %{taken_at:, strong_taken_at:, drawn:, late:, mattered:}}` at `place` (`{environment, _}`), `%{}` without any."
+  @doc """
+  What is shown of `place` (an environment, or `{environment, _}`): `%{card name => %{#{Enum.map_join(@of_cards, ", ", &"#{&1}:")}}}`
+  and what isn't of a card (`lands/2`, `hand/2`, `play/2`); `%{}` without any.
+  """
   def get(nil), do: %{}
   def get({environment, _}), do: get(environment)
 
@@ -20,13 +28,7 @@ defmodule Doppelgang.CardStats do
 
     case :persistent_term.get(key, nil) do
       nil ->
-        file = file(environment)
-
-        stats =
-          if File.exists?(file),
-            do: file |> File.read!() |> :erlang.binary_to_term() |> numbers(),
-            else: %{}
-
+        stats = environment |> load() |> numbers()
         :persistent_term.put(key, stats)
         stats
 
@@ -35,37 +37,85 @@ defmodule Doppelgang.CardStats do
     end
   end
 
+  @doc "How decks with `n` lands did."
+  def lands(place, n), do: Map.get(get(place), {:lands, n}, 0.0)
+
+  @doc "How hands like this did (`like/1`)."
+  def hand(place, kind), do: Map.get(get(place), {:hand, kind}, 0.0)
+
+  @doc "How often this kind of play, at this stage of the game, was a winner's."
+  def play(place, kind), do: Map.get(get(place), {:play, kind}, 0.0)
+
+  @doc "What makes hands alike: lands, spells for one or two mana, for three, cards, going first."
+  def like(%{lands: lands, cheap: cheap, threes: threes, cards: cards, first: first}),
+    do: {min(lands, 6), min(cheap, 3), min(threes, 2), cards, first}
+
+  @doc "The kind of a play: what the card is for, `nil` for doing nothing, and the stage of the game."
+  def kind(traits, turn) do
+    stage =
+      cond do
+        turn <= 6 -> :early
+        turn <= 14 -> :middle
+        true -> :late
+      end
+
+    what =
+      cond do
+        traits == nil -> :nothing
+        traits.land -> :land
+        traits.removal and not traits.creature -> :answer
+        traits.counterspell -> :counter
+        traits.creature and traits.mv <= 2 -> :small_creature
+        traits.creature and traits.mv >= 5 -> :big_creature
+        traits.creature -> :creature
+        traits.trick -> :trick
+        traits.equipment or traits.aura -> :worn
+        traits.draws -> :cards
+        true -> :other
+      end
+
+    {what, stage}
+  end
+
   @doc "Where an environment's counts are kept."
   def file(environment, dir \\ nil),
     do: Path.join(dir || Doppelgang.TrainEnv.dir(environment, :draft), "card_stats.etf")
 
-  @doc """
-  The counts of a turn's `pods` (`Doppelgang.WholeDeck.practice/4`) added to `old` (`%{}` at first): for each card
-  `[picks, sum of pick numbers, games drawn in, won, games drawn late in, won, drafts taken early in, won share, games lost
-  with it, lost with it still in hand]`.
-  """
+  @doc "The counts of a turn's `pods` added to `old` (`%{}` at first): `%{{card name or what else, what} => {times, sum}}`."
   def collect(old, pods) do
-    old = Map.new(old, fn {n, xs} -> {n, Enum.map(xs, &(&1 * @keep))} end)
+    old = Map.new(old, fn {key, {n, sum}} -> {key, {n * @keep, sum * @keep}} end)
 
     picks =
       for p <- pods, s <- p.seats, row <- s.rows do
-        early = if row.pick <= 4, do: [1, s.rate], else: [0, 0]
-        {row.label, [1, row.pick + 1, 0, 0, 0, 0 | early] ++ [0, 0]}
+        at = {{row.label, :taken_at}, row.pick / 7}
+        if row.pick <= 4, do: [at, {{row.label, :mattered}, s.rate}], else: [at]
       end
 
-    drawn =
-      for p <- pods,
-          g <- p.games,
-          {side, names} <- Map.get(g, :drawn, %{}),
-          {name, late?, held?} <- names,
-          g.won != nil do
-        won = if g.won == side, do: 1, else: 0
-        late = if late?, do: 1, else: 0
-        {name, [0, 0, 1, won, late, late * won, 0, 0, 1 - won, if(held?, do: 1 - won, else: 0)]}
+    games =
+      for p <- pods, g <- p.games, g.won != nil, {side, shown} <- Map.get(g, :shown, %{}) do
+        won = if g.won == side, do: 1.0, else: 0.0
+
+        cards =
+          for {name, whats} <- shown.cards, what <- whats do
+            # Stuck: how often it was still in hand when the game was lost.
+            case what do
+              :held when won == 0.0 -> {{name, :stuck}, 1.0}
+              :used when won == 0.0 -> {{name, :stuck}, 0.0}
+              what when what in [:held, :used] -> nil
+              what -> {{name, what}, won}
+            end
+          end
+
+        [
+          {{:lands, shown.lands}, won}
+          | if(shown.hand, do: [{{:hand, shown.hand}, won}], else: [])
+        ] ++ Enum.reject(cards, &is_nil/1) ++ for(kind <- shown.plays, do: {{:play, kind}, won})
       end
 
-    Enum.reduce(picks ++ drawn, old, fn {name, xs}, acc ->
-      Map.update(acc, name, xs, &Enum.zip_with(&1, xs, fn a, b -> a + b end))
+    (picks ++ games)
+    |> List.flatten()
+    |> Enum.reduce(old, fn {key, x}, acc ->
+      Map.update(acc, key, {1, x}, fn {n, sum} -> {n + 1, sum + x} end)
     end)
   end
 
@@ -73,7 +123,7 @@ defmodule Doppelgang.CardStats do
     path = file(environment, dir)
     File.mkdir_p!(Path.dirname(path))
     File.write!(path, :erlang.term_to_binary(counts, [:compressed]))
-    :persistent_term.erase({__MODULE__, to_string(environment)})
+    :persistent_term.put({__MODULE__, to_string(environment)}, numbers(counts))
     :ok
   end
 
@@ -82,48 +132,42 @@ defmodule Doppelgang.CardStats do
     if File.exists?(path), do: path |> File.read!() |> :erlang.binary_to_term(), else: %{}
   end
 
-  @doc "The counts as centred numbers, those of rare cards drawn towards 0."
+  @doc "The counts as centred numbers (`get/1`), what was seen little drawn towards 0."
   def numbers(counts) when counts == %{}, do: %{}
 
   def numbers(counts) do
-    at = usual(counts, 0, 1)
-    won = usual(counts, 2, 3)
-    late = usual(counts, 4, 5)
-    early = usual(counts, 6, 7)
-    stuck = usual(counts, 8, 9)
-    # Strong cards: the best quarter of those drawn often enough, by how decks did with them.
-    rates = for {name, xs} <- counts, do: {name, centred(xs, 2, 3, won)}
-
-    top =
-      rates |> Enum.map(&elem(&1, 1)) |> Enum.sort(:desc) |> Enum.at(div(length(rates), 4), 0.0)
-
-    strong = for {name, r} <- rates, r >= top, r > 0, do: centred(counts[name], 0, 1, at) / 7
-    strong_at = if strong == [], do: 0.0, else: Enum.sum(strong) / length(strong)
-
-    Map.new(counts, fn {name, xs} ->
-      {name,
-       %{
-         taken_at: centred(xs, 0, 1, at) / 7,
-         strong_taken_at: strong_at,
-         drawn: 5 * centred(xs, 2, 3, won),
-         late: 5 * centred(xs, 4, 5, late),
-         mattered: 5 * centred(xs, 6, 7, early),
-         stuck: 5 * centred(xs, 8, 9, stuck)
-       }}
-    end)
-  end
-
-  defp usual(counts, n, sum) do
-    {ns, sums} =
-      Enum.reduce(counts, {0, 0}, fn {_, xs}, {a, b} ->
-        {a + Enum.at(xs, n), b + Enum.at(xs, sum)}
+    usual =
+      counts
+      |> Enum.group_by(fn {key, _} -> group(key) end, &elem(&1, 1))
+      |> Map.new(fn {group, xs} ->
+        {ns, sums} = Enum.unzip(xs)
+        {group, Enum.sum(sums) / max(Enum.sum(ns), 1.0e-9)}
       end)
 
-    if ns > 0, do: sums / ns, else: 0.0
+    centred =
+      Map.new(counts, fn {key, {n, sum}} ->
+        x = (sum / max(n, 1.0e-9) - usual[group(key)]) * n / (n + @doubt)
+        {key, if(group(key) == :taken_at, do: x, else: @spread * x)}
+      end)
+
+    cards =
+      for {{name, _}, _} <- counts, is_binary(name), uniq: true do
+        {name, Map.new(@of_cards, &{&1, Map.get(centred, {name, &1}, 0.0)})}
+      end
+
+    # When the cards decks did best with were gone: the same for all, how much a strong card may be waited for.
+    best =
+      cards |> Enum.sort_by(fn {_, c} -> -c.drawn end) |> Enum.take(max(div(length(cards), 5), 1))
+
+    strong = Enum.sum(for {_, c} <- best, do: c.taken_at) / max(length(best), 1)
+    others = Map.reject(centred, fn {{name, _}, _} -> is_binary(name) end)
+
+    cards
+    |> Map.new(fn {name, c} -> {name, Map.put(c, :strong_taken_at, strong)} end)
+    |> Map.merge(others)
   end
 
-  defp centred(xs, n, sum, usual) do
-    n = Enum.at(xs, n)
-    if n == 0, do: 0.0, else: (Enum.at(xs, sum) / n - usual) * n / (n + @doubt)
-  end
+  # What a number is compared with: the same thing of the other cards, hands, plays.
+  defp group({name, what}) when is_binary(name), do: what
+  defp group({what, _}), do: what
 end

@@ -79,7 +79,7 @@ defmodule Doppelgang.OwnNetsTest do
       saved = DeckNets.entry(base, "mine")
       assert saved.pick.names == pick.names
       assert saved.student == student
-      assert Map.delete(saved.deck_value, :ratings) == deck_value
+      assert Map.drop(saved.deck_value, [:ratings, :environment]) == deck_value
 
       # An entry saved without them (an old one) has none, and putting it back keeps them.
       DeckNets.put_entry(base, "old", entry())

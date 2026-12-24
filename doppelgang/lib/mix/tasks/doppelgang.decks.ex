@@ -42,6 +42,9 @@ defmodule Mix.Tasks.Doppelgang.Decks do
             Mix.shell().info(
               "#{env} #{stage}: #{map_size(added)} types were given what they lacked"
             )
+
+      # A deck's cards are worth the same at every stage.
+      for stage <- [:draft, :play], do: DeckSet.share_cards(dirs[:build], dirs[stage])
     end
 
     {_complete?, text} = DeckSet.describe(env)

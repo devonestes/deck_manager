@@ -36,32 +36,70 @@ defmodule Doppelgang.LaterInputsTest do
     assert input(names, bears, "castable_by_6") == 1.0
   end
 
-  test "drafts and games show what a card is worth beyond its text, more the more often it was seen" do
-    game = fn won, names ->
+  test "drafts and games show how cards, lands, hands and plays did, more surely the more often" do
+    shown = fn cards, lands, plays ->
       %{
-        won: won,
-        drawn: %{0 => Enum.map(names, &{&1, false, won != 0}), 1 => [{"Shock", false, false}]}
+        cards: Enum.map(cards, fn {n, what} -> {n, [:drawn | what]} end),
+        lands: lands,
+        hand: {3, 2, 1, 7, true},
+        plays: plays
       }
     end
 
-    row = fn name, pick -> %{label: name, pick: pick} end
+    good = %{
+      won: 0,
+      shown: %{
+        0 => shown.([{"Lightning Bolt", [:used]}], 17, [{:answer, :early}]),
+        1 => shown.([{"Shock", [:used]}], 14, [{:nothing, :early}])
+      }
+    }
 
-    games =
-      List.duplicate(game.(0, ["Lightning Bolt"]), 60) ++
-        List.duplicate(game.(1, ["Divination"]), 60)
+    bad = %{
+      won: 1,
+      shown: %{
+        0 => shown.([{"Divination", [:late, :held, :behind]}], 14, []),
+        1 => shown.([{"Shock", [:used]}], 17, [{:answer, :early}])
+      }
+    }
+
+    row = fn name, pick -> %{label: name, pick: pick} end
 
     seats =
       List.duplicate(%{rate: 0.7, rows: [row.("Lightning Bolt", 0), row.("Divination", 12)]}, 40)
 
-    counts = CardStats.collect(%{}, [%{games: games, seats: seats}])
-    shown = CardStats.numbers(counts)
-    assert shown["Lightning Bolt"].drawn > 0 and shown["Divination"].drawn < 0
-    assert shown["Lightning Bolt"].taken_at < 0 and shown["Divination"].taken_at > 0
-    # It was in hand whenever it lost.
-    assert shown["Divination"].stuck > shown["Shock"].stuck
-    once = CardStats.numbers(CardStats.collect(%{}, [%{games: [hd(games)], seats: []}]))
-    assert abs(once["Lightning Bolt"].drawn) < shown["Lightning Bolt"].drawn
+    many =
+      CardStats.numbers(
+        CardStats.collect(%{}, [
+          %{games: List.duplicate(good, 60) ++ List.duplicate(bad, 60), seats: seats}
+        ])
+      )
+
+    assert many["Lightning Bolt"].drawn > 0 and many["Divination"].drawn < 0
+    assert many["Lightning Bolt"].taken_at < 0 and many["Divination"].taken_at > 0
+    assert many["Divination"].stuck > 0
+    assert many[{:lands, 17}] > 0 and many[{:lands, 14}] < 0
+    assert many[{:play, {:answer, :early}}] > 0
+
+    once = CardStats.numbers(CardStats.collect(%{}, [%{games: [good], seats: []}]))
+    assert abs(once["Lightning Bolt"].drawn) < many["Lightning Bolt"].drawn
     assert CardStats.numbers(%{}) == %{}
+
+    # Kept for an environment, the networks read them.
+    dir = Path.join(System.tmp_dir!(), "stats_#{System.unique_integer([:positive])}")
+    on_exit(fn -> File.rm_rf!(dir) end)
+
+    CardStats.save(
+      CardStats.collect(%{}, [%{games: List.duplicate(good, 60), seats: seats}]),
+      "a place of tests",
+      dir
+    )
+
+    assert CardStats.lands("a place of tests", 17) > CardStats.lands("a place of tests", 14)
+    assert CardStats.lands("another place", 17) == 0.0
+    deck = List.duplicate("Lightning Bolt", 23) ++ List.duplicate("Mountain", 17)
+    at = &(&1 |> Enum.at(Enum.find_index(DeckModel.names(), fn n -> n == "won_with_17" end)))
+    assert at.(DeckModel.features(deck, nil, [], "a place of tests")) > 0
+    assert at.(DeckModel.features(deck)) == 0.0
   end
 
   test "every network gets as many numbers as it has names" do

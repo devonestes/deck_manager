@@ -79,7 +79,9 @@ defmodule Doppelgang.Value.Position do
     "damage to creatures lately",
     "chump blocks before death",
     "plays not made",
-    "tricks open"
+    "tricks open",
+    "cards held for long",
+    "share of hand held for long"
   ]
   @both [
     "board is stuck",
@@ -520,7 +522,10 @@ defmodule Doppelgang.Value.Position do
       # Cards of this hand its player could have cast with the mana they left: a guess at a hand full of them is an
       # unlikely one, and in a real one they are kept for something.
       Enum.count(hand, fn {t, _} -> not t.fast and t.mv > 0 and t.mv <= untapped(b) end),
-      Enum.count(hand, fn {t, _} -> t.fast and t.mv <= untapped(b) end)
+      Enum.count(hand, fn {t, _} -> t.fast and t.mv <= untapped(b) end),
+      # Cards kept through the last turns: what isn't played is a trick, an answer, or too dear.
+      max(length(player.hand) - Map.get(past, {:drew, p}, 0), 0),
+      max(length(player.hand) - Map.get(past, {:drew, p}, 0), 0) / max(length(player.hand), 1)
     ]
   end
 
@@ -535,6 +540,9 @@ defmodule Doppelgang.Value.Position do
 
       {:damage_to_player, _, _, p, n}, {t, acc} when is_integer(n) ->
         {:cont, {t, Map.update(acc, {:lost, p}, n, &(&1 + n))}}
+
+      {:draw, p}, {t, acc} ->
+        {:cont, {t, Map.update(acc, {:drew, p}, 1, &(&1 + 1))}}
 
       {:cast, p, name, _}, {t, acc} ->
         {:cont,

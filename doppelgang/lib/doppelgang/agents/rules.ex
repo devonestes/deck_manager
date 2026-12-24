@@ -358,7 +358,8 @@ defmodule Doppelgang.Agents.Rules do
       ratings: ratings.(view.player),
       against: config.opponent_deck,
       against_ratings: ratings.(them),
-      their_mulligans: view.players[them].mulligans
+      their_mulligans: view.players[them].mulligans,
+      environment: Map.get(view, :environment)
     )
   end
 

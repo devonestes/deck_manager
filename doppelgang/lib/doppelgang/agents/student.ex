@@ -45,7 +45,8 @@ defmodule Doppelgang.Agents.Student do
               behind_on_board ahead_on_board life_in_danger kills_the_option bomb_option bomb_target usual_with_card
               stuck_usually wastes_mana uses_all_mana last_card) ++
            ~w(is_search is_x is_may is_mode is_copy is_sacrifice is_look is_other yes no amount amount_left
-              option_place options_there would_be_land lands_wanted copies_held copies_in_play)
+              option_place options_there would_be_land lands_wanted copies_held copies_in_play
+              this_kind_has_won nothing_has_won over_doing_nothing)
 
   @doc "The names of the inputs, in `features/3`'s order. New ones go at the end."
   def names, do: @names
@@ -317,6 +318,16 @@ defmodule Doppelgang.Agents.Student do
       )
 
     name = obj && obj.card.name
+    # How often plays of this kind were a winner's at this stage, and how often holding back was.
+    env = Map.get(view, :environment)
+
+    won =
+      Doppelgang.CardStats.play(
+        env,
+        Doppelgang.CardStats.kind(obj && Traits.of(obj.card), view.turn)
+      )
+
+    idle = Doppelgang.CardStats.play(env, Doppelgang.CardStats.kind(nil, view.turn))
 
     (flags ++
        [
@@ -333,7 +344,10 @@ defmodule Doppelgang.Agents.Student do
          if(name,
            do: Enum.count(view.battlefield, &(&1.controller == me and &1.card.name == name)),
            else: 0
-         )
+         ),
+         won,
+         idle,
+         won - idle
        ])
     |> Enum.map(&number/1)
   end

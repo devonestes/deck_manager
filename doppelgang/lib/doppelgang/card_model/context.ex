@@ -37,8 +37,11 @@ defmodule Doppelgang.CardModel.Context do
         row
 
       seen ->
-        # In the order of `@experience`; what isn't counted yet stays 0.
-        shown = [seen.drawn - seen.late, seen.late, 0.0, 0.0, seen.stuck, 0.0, 0.0]
+        # In the order of `@experience`.
+        shown =
+          [seen.drawn - seen.late, seen.late, seen.behind, seen.ahead] ++
+            [seen.stuck, seen.second - seen.drawn, seen.died]
+
         {front, rest} = Enum.split(row, length(@names))
         front ++ shown ++ Enum.drop(rest, length(shown))
     end

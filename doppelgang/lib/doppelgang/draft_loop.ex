@@ -276,7 +276,7 @@ defmodule Doppelgang.DraftLoop do
     else
       decks = (train ++ held) |> Enum.flat_map(fn {a, b, _, _} -> [a, b] end) |> Enum.uniq()
       index = decks |> Enum.with_index() |> Map.new()
-      feats = Enum.map(decks, &DeckModel.features(&1, old[:ratings]))
+      feats = Enum.map(decks, &DeckModel.features(&1, old[:ratings], [], old[:environment]))
       x = Nx.tensor(feats, type: :f32)
       rows = fn gs -> for {a, b, w, _} <- gs, do: {index[a], index[b], w} end
 
@@ -289,7 +289,7 @@ defmodule Doppelgang.DraftLoop do
             if(Keyword.get(opts, :start, false), do: [start: old, rate: 0.0007], else: [])
         )
 
-      new = DeckModel.with_ratings(new, old[:ratings])
+      new = DeckModel.with_ratings(new, old[:ratings], old[:environment])
       fm = feats |> Enum.with_index() |> Map.new(fn {f, i} -> {i, f} end)
       loss = fn m -> DeckModel.evaluate(m, fm, rows.(held)).log_loss end
       {lo, ln} = {loss.(old), loss.(new)}

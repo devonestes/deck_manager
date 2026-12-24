@@ -553,12 +553,10 @@ defmodule Doppelgang.Trophy do
 
         %{
           winner: winner,
-          drawn:
-            for(
-              p <- [0, 1],
-              into: %{},
-              do: {p, drawn(final, Enum.at(decks, p), p, opening[p].kept)}
-            ),
+          shown:
+            for p <- [0, 1], into: %{} do
+              {p, shown(final, snapshots, Enum.at(decks, p), p, opening[p].kept, p == 0)}
+            end,
           hands:
             for {p, %{kept: [_ | _] = kept}} <- opening, into: %{} do
               {p, %{cards: kept, their_mulligans: max(min(sent[1 - p], sent[p]) - 1, 0)}}
@@ -590,14 +588,74 @@ defmodule Doppelgang.Trophy do
     end
   end
 
-  # The cards a player saw: `{name, not in the opening hand?, still in hand at the end?}`.
-  defp drawn(state, deck, p, kept) do
-    player = Doppelgang.State.player(state, p)
+  # What a game showed of a player's cards, hand and plays (`Doppelgang.CardStats.collect/2`): `snapshots` are the
+  # positions of the game, newest first.
+  defp shown(final, snapshots, deck, p, kept, first?) do
+    alias Doppelgang.{CardStats, State, Traits}
+    player = State.player(final, p)
     names = fn zone -> Enum.map(zone, & &1.card.name) end
     held = names.(player.hand)
+    seen = deck -- names.(player.library)
+    twice = seen -- Enum.uniq(seen)
+    died = for o <- player.graveyard, Card.permanent?(o.card), do: o.card.name
 
-    for name <- Enum.uniq(deck -- names.(player.library)),
-        do: {name, name not in (kept || []), name in held}
+    # In what state of the game each card came to hand.
+    {_, when_drawn} =
+      snapshots
+      |> Enum.reverse()
+      |> Enum.reduce({MapSet.new(kept || []), %{}}, fn
+        {s, ^p}, {known, acc} ->
+          mine = State.player(s, p)
+          lead = mine.life - State.player(s, State.next_player(s, p)).life
+          fresh = for n <- names.(mine.hand), n not in known, uniq: true, do: n
+
+          state =
+            cond do
+              lead <= -5 -> [:behind]
+              lead >= 5 -> [:ahead]
+              true -> []
+            end
+
+          {MapSet.union(known, MapSet.new(fresh)), Map.merge(acc, Map.new(fresh, &{&1, state}))}
+
+        _, acc ->
+          acc
+      end)
+
+    cards =
+      for name <- Enum.uniq(seen) do
+        {name,
+         [:drawn, if(name in held, do: :held, else: :used)] ++
+           if(name in (kept || []), do: [], else: [:late]) ++
+           if(name in twice, do: [:second], else: []) ++
+           if(name in died, do: [:died], else: []) ++ Map.get(when_drawn, name, [])}
+      end
+
+    plays =
+      final.events
+      |> Enum.reverse()
+      |> Enum.reduce({0, []}, fn
+        {:turn, _, _}, {turn, acc} ->
+          {turn + 1, acc}
+
+        {:cast, ^p, name, _}, {turn, acc} when is_binary(name) ->
+          {turn,
+           if(Card.card?(name),
+             do: [CardStats.kind(Traits.of(Card.get(name)), turn) | acc],
+             else: acc
+           )}
+
+        _, acc ->
+          acc
+      end)
+      |> elem(1)
+
+    %{
+      cards: cards,
+      plays: Enum.uniq(plays),
+      lands: Enum.count(deck, &Card.land?(Card.get(&1))),
+      hand: kept && CardStats.like(Doppelgang.HandModel.shape(kept, first?))
+    }
   end
 
   # Features, with the player's archetype mixture after them when `archetype` (a set) is given.

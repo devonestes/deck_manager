@@ -108,7 +108,8 @@ defmodule Doppelgang.HandModel do
              "dead against their deck",
              "answers for their fast cards",
              "best card is a bomb",
-             "worth cast by turn 6 over the usual hand"
+             "worth cast by turn 6 over the usual hand",
+             "how hands like this did"
            ]
 
   @doc "The names of the network's inputs, in `features/3`'s order."
@@ -131,7 +132,11 @@ defmodule Doppelgang.HandModel do
         against -> one_deck(against, Worth.table(opts[:against_ratings])).summary
       end
 
-    Map.merge(deck, %{theirs: theirs, their_mulligans: Keyword.get(opts, :their_mulligans, 0)})
+    Map.merge(deck, %{
+      theirs: theirs,
+      their_mulligans: Keyword.get(opts, :their_mulligans, 0),
+      environment: opts[:environment]
+    })
   end
 
   defp one_deck(names, worths) do
@@ -331,11 +336,12 @@ defmodule Doppelgang.HandModel do
         if(s == 0, do: 0.0, else: sum(spells, & &1.mv) / s),
         sum(spells, &(&1.worth - deck.worth))
       ] ++
-      deck.summary ++ more(deck, cards, lands, spells, chances, {in_hand, land_table, colour_p})
+      deck.summary ++
+      more(deck, cards, lands, spells, chances, {in_hand, land_table, colour_p, on_play?})
   end
 
   # What the hand holds of everything, what its cards are worth, and the matchup.
-  defp more(deck, cards, lands, spells, chances, {in_hand, land_table, colour_p}) do
+  defp more(deck, cards, lands, spells, chances, {in_hand, land_table, colour_p, on_play?}) do
     worths = spells |> Enum.map(&(&1.worth - deck.worth)) |> Enum.sort(:desc)
 
     by = fn turn, keep? ->
@@ -391,11 +397,12 @@ defmodule Doppelgang.HandModel do
       deck.extra ++
       deck.theirs ++
       [deck.their_mulligans * 1.0] ++
-      Synergy.group(Enum.map(spells, & &1.name)) ++ plan(deck, lands, spells, chances)
+      Synergy.group(Enum.map(spells, & &1.name)) ++
+      plan(deck, lands, spells, chances, alike(cards, on_play?))
   end
 
   # How the hand would play out, against their deck as well (its summary: lands, cost, cheap, creatures, interaction, ...).
-  defp plan(deck, lands, spells, chances) do
+  defp plan(deck, lands, spells, chances, shape) do
     [_, their_cost, their_cheap, their_creatures | _] = deck.theirs
     l = length(lands)
 
@@ -445,9 +452,27 @@ defmodule Doppelgang.HandModel do
       dead / 3,
       Enum.count(spells, &(&1.interaction and &1.cheap)) * their_cheap,
       if(best && best.worth - deck.worth > 1.5, do: 1.0, else: 0.0),
-      sum(spells, &((&1.worth - deck.worth) * six.(&1.mv)))
+      sum(spells, &((&1.worth - deck.worth) * six.(&1.mv))),
+      Doppelgang.CardStats.hand(deck.environment, Doppelgang.CardStats.like(shape))
     ]
     |> Enum.map(&(&1 * 1.0))
+  end
+
+  @doc "What `Doppelgang.CardStats.like/1` compares hands by, of a hand of card names."
+  def shape(names, first?), do: names |> Enum.map(&Traits.of(Card.get_any(&1))) |> counted(first?)
+
+  defp alike(cards, first?), do: cards |> Enum.map(& &1.traits) |> counted(first?)
+
+  defp counted(traits, first?) do
+    spells = Enum.reject(traits, & &1.land)
+
+    %{
+      lands: length(traits) - length(spells),
+      cheap: Enum.count(spells, &(&1.mv <= 2)),
+      threes: Enum.count(spells, &(&1.mv == 3)),
+      cards: length(traits),
+      first: first?
+    }
   end
 
   defp sum_rows([]), do: List.duplicate(0.0, length(Traits.names()))

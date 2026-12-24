@@ -212,7 +212,7 @@ defmodule Doppelgang.DeckSet do
         File.exists?(file) and File.dir?(Path.dirname(target)),
         not File.exists?(target) or File.read!(file) != File.read!(target) do
       # What the type thought of its cards until now stays as an earlier version, if it had learned anything.
-      if (DeckNets.meta(to, id)[:gen] || 0) > 0,
+      if (DeckNets.meta(to, id)[:gen] || 0) > 0 and DeckNets.entry(to, id)[:timing] != nil,
         do: DeckNets.remember(to, id, DeckNets.entry(to, id))
 
       File.cp!(file, target)
@@ -409,7 +409,7 @@ defmodule Doppelgang.DeckSet do
   defp same?(a, b), do: plain(bare(a)) == plain(bare(b))
 
   # A deck judge carries its deck's card values, which are no part of the network.
-  defp bare(%{kind: :deck_mlp} = net), do: Map.delete(net, :ratings)
+  defp bare(%{kind: :deck_mlp} = net), do: Map.drop(net, [:ratings, :environment])
   defp bare(net), do: net
 
   defp plain(%Nx.Tensor{} = t), do: {Nx.shape(t), Nx.type(t), Nx.to_binary(t)}

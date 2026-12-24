@@ -104,7 +104,7 @@ defmodule Doppelgang.DeckModel do
   @draws ~w(bad_draw no_play_by_three mana_spent_16 mana_spent_17 mana_spent_18 best_lands lands_off_best
             early_double_pips wipes_own_board tricks_without_bodies worn_without_bodies needs_partner weakest_card
             speed_over_set best_card_share best_card_copies mana_sinks protects_best on_the_play_plan long_game_plan
-            splash_risk bombs)
+            splash_risk bombs won_with_16 won_with_17 won_with_18 won_with_as_many)
 
   @doc "The names of a deck's features, in `features/3`'s order."
   def names do
@@ -118,7 +118,7 @@ defmodule Doppelgang.DeckModel do
   end
 
   @doc "A deck's features (`names/0`) from its card names."
-  def features(deck, ratings \\ nil, left_out \\ []) do
+  def features(deck, ratings \\ nil, left_out \\ [], environment \\ nil) do
     names = Companion.starting(deck)
     cards = Enum.map(names, &card/1)
     {lands, spells} = Enum.split_with(cards, &Card.land?/1)
@@ -158,7 +158,7 @@ defmodule Doppelgang.DeckModel do
     |> Enum.map(&(&1 * 1.0))
     |> per_forty(length(names), Companion.chosen(deck))
     |> Kernel.++(together)
-    |> Kernel.++(draws(cards, lands, spells, {sources, together}, ratings))
+    |> Kernel.++(draws(cards, lands, spells, {sources, together, environment}, ratings))
   end
 
   defp shape(cards, lands, spells, {sources, used, castability}, ratings, left_out) do
@@ -253,7 +253,7 @@ defmodule Doppelgang.DeckModel do
 
   @unfed Enum.find_index(Synergy.group_names(), &(&1 == :payoffs_unfed))
 
-  defp draws(cards, lands, spells, {sources, together}, ratings) do
+  defp draws(cards, lands, spells, {sources, together, environment}, ratings) do
     n = max(length(cards), 1)
     l = length(lands)
     traits = Enum.map(spells, &{&1, Traits.of(&1), rating(&1.name, ratings)})
@@ -298,6 +298,7 @@ defmodule Doppelgang.DeckModel do
       (count.(&(&1.draws or &1.draws_again)) + count.(&(&1.mv >= 6)) + count.(& &1.sweeps)) / 10,
       average(colour_risk),
       Enum.count(worths, &(&1 > mean + 1.5)) / 4
+      | Enum.map([16, 17, 18, l], &Doppelgang.CardStats.lands(environment, &1))
     ]
     |> Enum.map(&(&1 * 1.0))
   end
@@ -351,11 +352,14 @@ defmodule Doppelgang.DeckModel do
   (`with_ratings/2`); `left_out` are the pool's cards that stay in the sideboard.
   """
   def strength(model, names, left_out \\ []),
-    do: strength_of(model, features(names, model[:ratings], left_out))
+    do: strength_of(model, features(names, model[:ratings], left_out, model[:environment]))
 
   @doc "`model` judging decks by these card values, a deck type's own."
-  def with_ratings(nil, _ratings), do: nil
-  def with_ratings(model, ratings), do: Map.put(model, :ratings, ratings)
+  def with_ratings(model, ratings, environment \\ nil)
+  def with_ratings(nil, _ratings, _environment), do: nil
+
+  def with_ratings(model, ratings, environment),
+    do: Map.merge(model, %{ratings: ratings, environment: environment || model[:environment]})
 
   @doc "A deck's strength by `model`, from its features."
   def strength_of(model, x) do

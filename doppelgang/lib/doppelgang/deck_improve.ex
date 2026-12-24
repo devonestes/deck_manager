@@ -57,6 +57,10 @@ defmodule Doppelgang.DeckImprove do
            )
 
     for {stage, dir} <- cfg.dirs, do: DeckSet.complete(env, stage, dir)
+    for stage <- [:draft, :play], do: DeckSet.share_cards(cfg.dirs.build, cfg.dirs[stage])
+
+    # The networks read what earlier turns showed.
+    CardStats.save(CardStats.load(env, cfg.dirs.draft), env, cfg.dirs.draft)
 
     state = read(cfg, "state.etf") || %{turn: 0, types: %{}, history: []}
     cfg = Map.put(cfg, :field, field(cfg))
@@ -137,7 +141,9 @@ defmodule Doppelgang.DeckImprove do
     rates = standing(pods)
     say(cfg, "\n### Turn #{turn}\n\npractice, #{length(pods)} drafts:\n\n#{table(rates, bots)}")
 
-    # What the drafts and games showed of each card, for the next ones to read.
+    learned = WholeDeck.learn(cfg, bots, pods, turn)
+
+    # What the drafts and games showed, for the next ones to read: only now, as nothing may learn from its own result.
     champion = cfg.dirs.draft
 
     cfg.env
@@ -145,7 +151,6 @@ defmodule Doppelgang.DeckImprove do
     |> CardStats.collect(pods)
     |> CardStats.save(cfg.env, champion)
 
-    learned = WholeDeck.learn(cfg, bots, pods, turn)
     for {id, note} <- Enum.sort(learned.notes), do: say(cfg, "- #{label(bots, id)}: #{note}")
     say(cfg, "- router: #{learned.router_note}")
 
