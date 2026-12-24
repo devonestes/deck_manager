@@ -390,7 +390,12 @@ defmodule Doppelgang.DeckImprove do
         "card values: loss #{r4(found.before)} -> #{r4(found.after)}; best #{Enum.join(best, ", ")}"
     )
 
-    cards = %{old.cards | offsets: offsets}
+    # (The search tries spells only; what is known of lands stays.)
+    cards =
+      old.cards
+      |> Map.put(:offsets, Map.merge(old.cards.offsets, offsets))
+      |> Map.put(:bends, Map.merge(Map.get(old.cards, :bends, %{}), Map.get(found, :bends, %{})))
+
     Map.new(parts, fn {stage, nets} -> {stage, %{nets | card_value: cards}} end)
   end
 

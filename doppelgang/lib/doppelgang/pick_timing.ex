@@ -33,7 +33,8 @@ defmodule Doppelgang.PickTiming do
               replaces_worth turning_worth denies_next gone_since gone_in_colours crowd_in_colours weakest_playable
               no_finisher no_early_plays fits_likely_pairs fits_second_deck sideboard_use copies_wanted
               best_passed_in_colour best_passed bomb_in_colours bomb_off_colour hybrid_or_free
-              taken_at_usually strong_taken_at win_when_drawn win_when_late pick_mattered)a
+              taken_at_usually strong_taken_at win_when_drawn win_when_late pick_mattered
+              next_copy_worth stuck_usually)a
   @width length(@names)
   @hidden 24
   @max_pack 15
@@ -182,6 +183,7 @@ defmodule Doppelgang.PickTiming do
       z: z,
       ranked: Enum.map(set, fn {name, _} -> z.(name) end),
       best: about[:best] || %{},
+      copies: about[:copies] || %{},
       place: about[:place],
       stats: Doppelgang.CardStats.get(about[:place]),
       playable: playable |> Enum.map(&elem(&1, 0)) |> Enum.sort(:desc),
@@ -291,7 +293,10 @@ defmodule Doppelgang.PickTiming do
       Map.get(seen, :strong_taken_at, 0.0),
       Map.get(seen, :drawn, 0.0),
       Map.get(seen, :late, 0.0),
-      Map.get(seen, :mattered, 0.0)
+      Map.get(seen, :mattered, 0.0),
+      Map.get(w.copies, card.name, 0.0) *
+        Enum.count(s.known, fn {c, _, _} -> c.name == card.name end),
+      Map.get(seen, :stuck, 0.0)
     ]
     |> Enum.map(&(&1 * 1.0))
   end

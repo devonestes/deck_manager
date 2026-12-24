@@ -219,7 +219,18 @@ defmodule Doppelgang.DeckNets do
         with %{place: {env, _}} <- e[:card_value], do: env, else: (_ -> nil)
       end)
 
-    Map.put(nets, :about, %{best: best, place: environment && {environment, []}})
+    # What each further copy of a card has been worth less, on average over the decks that know (`Doppelgang.DeckSearch`).
+    copies =
+      for {_, e} <- nets.entries,
+          {name, x} <- Map.get(e[:card_value] || %{}, :bends, %{}),
+          do: {name, x}
+
+    copies =
+      copies
+      |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+      |> Map.new(fn {name, xs} -> {name, Enum.sum(xs) / length(xs)} end)
+
+    Map.put(nets, :about, %{best: best, copies: copies, place: environment && {environment, []}})
   end
 
   @doc "The router saved with a draft champion (`<champion>/router.etf`, `base` its `decks/` folder), or nil."
@@ -332,7 +343,16 @@ defmodule Doppelgang.DeckNets do
 
   def ratings(%{offsets: offsets} = model) do
     cards = for name <- Map.keys(offsets), Card.card?(name), do: Card.get(name)
-    CardModel.values(model, cards, scale: Environment.network_scale()) |> Map.new()
+    {lands, spells} = Enum.split_with(cards, &Card.land?/1)
+    scale = Environment.network_scale()
+
+    rated =
+      model |> CardModel.values(spells, scale: scale) |> Map.take(Enum.map(spells, & &1.name))
+
+    # A land is worth an average card of the deck, more or less what its games showed of it: `rate/3` adds that to
+    # what the land is worth to any deck.
+    middle = mean(rated)
+    Map.merge(rated, Map.new(lands, &{&1.name, middle + scale * offsets[&1.name]}))
   end
 
   @versions 12
@@ -810,8 +830,13 @@ defmodule Doppelgang.DeckNets do
         name,
         Enum.reduce(ratings, shared, fn {own, p, mean}, r ->
           case own do
-            %{^name => rating} -> r + p * (rating - shared + @pull * (rating - mean))
-            _ -> if land?(card), do: r, else: r - p * @off
+            %{^name => rating} ->
+              if land?(card),
+                do: r + p * (rating - mean),
+                else: r + p * (rating - shared + @pull * (rating - mean))
+
+            _ ->
+              if land?(card), do: r, else: r - p * @off
           end
         end)
       )

@@ -29,7 +29,7 @@ defmodule Doppelgang.DraftRouter do
   Data from 17lands.com, CC BY 4.0 (the human drafts it is first trained on).
   """
 
-  alias Doppelgang.{ArchetypeLean, Card, Traits, Worth}
+  alias Doppelgang.{ArchetypeLean, Card, Synergy, Traits, Worth}
 
   @min_share 0.4
   @floor 0.004
@@ -37,7 +37,7 @@ defmodule Doppelgang.DraftRouter do
   @hand_full 0.8
   @recent 0.75
   @settle_packs 6
-  @type_features 29
+  @type_features 36
   @global_features 17
 
   def type_features, do: @type_features
@@ -213,6 +213,13 @@ defmodule Doppelgang.DraftRouter do
           card = Card.get(name),
           do: {name, card, Traits.of(card)}
 
+    # What the pool's cards do for each other in each type's colours, once for types of the same.
+    together =
+      for %{colours: colours} <- t[:types] || [], uniq: true do
+        {colours, together(for {_, c, x} <- held, not x.land, x.colours -- colours == [], do: c)}
+      end
+      |> Map.new()
+
     per_type =
       for {j, s} <- Enum.with_index(mix) |> Enum.map(fn {s, j} -> {j, s} end) do
         other = if j == hd(ranked), do: second, else: top
@@ -232,7 +239,7 @@ defmodule Doppelgang.DraftRouter do
           :math.log(max(Enum.at(t.prior, j, 1.0 / k), 1.0e-3) * k),
           usable,
           clip(Enum.at(sums, j) / n)
-        ] ++ kind(state, t, j, held)
+        ] ++ kind(state, t, j, held, together)
       end
 
     entropy = -Enum.sum(for s <- mix, s > 0, do: s * :math.log(s)) / max(:math.log(k), 1.0e-9)
@@ -253,10 +260,32 @@ defmodule Doppelgang.DraftRouter do
 
   # The type by what its own cards are worth to it: what the pool already has for it, what the packs showed, how
   # strong it is and what turning to it would cost.
-  defp kind(state, table, j, held) do
+  @group Enum.map(
+           [
+             :strength_per_card,
+             :pair_1,
+             :hub_share,
+             :payoffs_unfed,
+             :enablers_unused,
+             :loops,
+             :loops_one_short
+           ],
+           fn name ->
+             Enum.find_index(Synergy.group_names(), &(&1 == name))
+           end
+         )
+
+  defp together(cards) when length(cards) < 3, do: List.duplicate(0.0, length(@group))
+
+  defp together(cards) do
+    group = cards |> Synergy.group() |> List.to_tuple()
+    Enum.map(@group, &elem(group, &1))
+  end
+
+  defp kind(state, table, j, held, together) do
     case Enum.at(table[:types] || [], j) do
       nil ->
-        List.duplicate(0.0, 19)
+        List.duplicate(0.0, 26)
 
       type ->
         seen = Enum.at(state.kinds, j, @nothing)
@@ -293,6 +322,7 @@ defmodule Doppelgang.DraftRouter do
           count.(& &1.removal) / 5,
           count.(& &1.creature) / 13,
           count.(& &1.cheap) / 8
+          | Map.fetch!(together, type.colours)
         ]
         |> Enum.map(&(&1 * 1.0))
     end

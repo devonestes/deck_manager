@@ -77,7 +77,9 @@ defmodule Doppelgang.Value.Position do
     "spells cast lately",
     "unspent mana lately",
     "damage to creatures lately",
-    "chump blocks before death"
+    "chump blocks before death",
+    "plays not made",
+    "tricks open"
   ]
   @both [
     "board is stuck",
@@ -514,9 +516,15 @@ defmodule Doppelgang.Value.Position do
       cast,
       max(x.mana_next * 2 - Map.get(past, {:mana, p}, 0), 0) / 5,
       Map.get(past, {:hurt, p}, 0) / 5,
-      min(x.ready_blockers, 10) / 5
+      min(x.ready_blockers, 10) / 5,
+      # Cards of this hand its player could have cast with the mana they left: a guess at a hand full of them is an
+      # unlikely one, and in a real one they are kept for something.
+      Enum.count(hand, fn {t, _} -> not t.fast and t.mv > 0 and t.mv <= untapped(b) end),
+      Enum.count(hand, fn {t, _} -> t.fast and t.mv <= untapped(b) end)
     ]
   end
+
+  defp untapped(b), do: Enum.count(b.lands, &(not &1.tapped))
 
   # What happened in the last two turns, from the log everybody sees.
   defp lately(s) do

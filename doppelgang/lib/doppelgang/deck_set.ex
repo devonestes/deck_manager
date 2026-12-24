@@ -78,8 +78,12 @@ defmodule Doppelgang.DeckSet do
   defp wide(_env, _key, net), do: net
 
   # A type's card values know which cards they are among: those of the environment its colours can play.
-  defp placed(net, :card_value, env, meta),
-    do: CardModel.placed(net, env, Map.get(meta, :colours) || [])
+  defp placed(net, :card_value, env, meta) do
+    colours = Map.get(meta, :colours) || []
+    net = CardModel.placed(net, env, colours)
+    # Lands are valued like any card, from 0 on.
+    %{net | offsets: env |> lands(colours) |> Map.new(&{&1, 0.0}) |> Map.merge(net.offsets)}
+  end
 
   defp placed(net, _key, _env, _meta), do: net
 
@@ -236,7 +240,18 @@ defmodule Doppelgang.DeckSet do
           colours == [] or Card.colours(c) -- colours == [],
           do: c.name
 
-    Map.put(model, :offsets, Map.new(spells, &{&1, Map.get(was, &1, 0.0)}))
+    Map.put(model, :offsets, Map.new(spells ++ lands(env, colours), &{&1, Map.get(was, &1, 0.0)}))
+  end
+
+  # The lands beyond the basics that a deck of `colours` may play: those that make one of its colours, or none at all.
+  defp lands(env, colours) do
+    for c <- env |> Environment.source() |> Environment.cards(),
+        Cube.land?(c),
+        :basic not in c.supertypes,
+        makes = Card.land_colours(c),
+        colours == [] or makes == [] or makes -- colours != makes,
+        uniq: true,
+        do: c.name
   end
 
   defp add(env, stage, base, id, index, shared) do

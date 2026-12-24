@@ -160,6 +160,7 @@ defmodule Doppelgang.DeckSearch do
     %{
       idea: idea,
       worth: worth,
+      bends: s.bends,
       games: s.games,
       rate: rate,
       played: length(mine),
