@@ -17,7 +17,7 @@ defmodule Doppelgang.Oracle.Object do
       count      := (nothing: one) | N | "up to" N | "up to X" | "any number of" | "one or two"
                   | "up to that many"
       adjective  := colour ["or" colour] | non-X | supertype | "tapped" | "untapped"
-                  | "attacking" | "blocking" | "attacking or blocking" | "modified"
+                  | "attacking" | "blocking" | "attacking or blocking" | "modified" | "equipped"
                     (optionally followed by a comma)
       noun-list  := noun+ (("," | "or" | ", or" | "and/or" | ", and/or") [non-X] noun+)*
                     ("and" joins too when nothing is targeted)
@@ -63,7 +63,10 @@ defmodule Doppelgang.Oracle.Object do
   @types Words.types()
   @type_atoms Map.values(@types)
   @players_named [:target_player, :target_opponent, :that_player]
-  @states Map.new(~w(tapped untapped attacking blocking modified)a, &{Atom.to_string(&1), &1})
+  @states Map.new(
+            ~w(tapped untapped attacking blocking modified equipped)a,
+            &{Atom.to_string(&1), &1}
+          )
 
   # 105.2: "colorless", "multicolored", "monocolored"; 700.6: "historic" (artifacts,
   # legendaries and Sagas); 702.33d: "kicked".

@@ -695,11 +695,11 @@ defmodule Doppelgang.Oracle do
     # No team play: "your team" is you.
     |> String.replace(~r/\b([Yy])our team may /, "\\1ou may ")
     |> String.replace(
-      ~r/^(• )?(?!Boast |Exhaust |Max speed |Companion |[IVX]+ — )[A-Z][\w' ]* — /,
+      ~r/^(• )?(?!Boast |Exhaust |Max speed |Companion |(?:[IVX]+, )*[IVX]+ — )[A-Z\d][\w',.! ]* — /,
       "\\1"
     )
     # 207.2d: a flavor word after a Saga's chapter numbers ("I, II — Mesmerize — ...").
-    |> String.replace(~r/^((?:[IVX]+, )*[IVX]+ — )[A-Z][\w' ]* — /, "\\1")
+    |> String.replace(~r/^((?:[IVX]+, )*[IVX]+ — )[A-Z\d][\w',.! ]* — /, "\\1")
     |> name_in_quotes(name)
     |> String.replace(full_name(name), "~")
     |> String.replace(own_name(shortened_name(name)), "~")
@@ -2299,6 +2299,9 @@ defmodule Doppelgang.Oracle do
             {:card_types_among, _} = amount -> amount
             {:count, {:permanent, [{:types, _}, {:controller, :you}]}} = amount -> amount
             {:count, {:creature, [{:controller, :you}]}} = amount -> amount
+            {:graveyard_cards, types} = amount when is_list(types) or types == :any -> amount
+            {:exile_and_graveyard_cards, _} = amount -> amount
+            {:basic_land_types, :you} = amount -> amount
             _ -> throw({:unsupported, line})
           end
 
@@ -3893,8 +3896,11 @@ defmodule Doppelgang.Oracle do
       {:ok, {:hand_cards, types}} ->
         Map.put(static, :per_card, {:hand, types})
 
-      {:ok, {:graveyard_cards, types}} ->
+      {:ok, {:graveyard_cards, types}} when is_list(types) or types == :any ->
         Map.put(static, :per_card, {:graveyard, types})
+
+      {:ok, {:per, n, {:graveyard_cards, types}}} when is_list(types) or types == :any ->
+        Map.merge(static, %{per_card: {:graveyard, types}, per_every: n})
 
       {:ok, {:all_graveyard_cards, types}} ->
         Map.put(static, :per_card, {:all_graveyards, types})
@@ -4157,7 +4163,7 @@ defmodule Doppelgang.Oracle do
 
   defp static_gets_plain(text) do
     case Regex.run(
-           ~r/^gets (?:an additional )?([+-]\d+)\/([+-]\d+)(?: for each (.+?))?(?: and has (.+))?$/,
+           ~r/^gets (?:an additional )?([+-]\d+)\/([+-]\d+)(?: for (?:each (?!every )|(?=every ))(.+?))?(?: and has (.+))?$/,
            text
          ) do
       [_, power, toughness | rest] ->
@@ -4716,6 +4722,9 @@ defmodule Doppelgang.Oracle do
     # 107.3: "gets +X/+X, where X is the number of ...", counted all the time, is "gets
     # +1/+1 for each ..." (as is +X/+0 and +0/+X).
     rest = where_x_counted(rest)
+
+    # "This creature gets +1/+1 for each oil counter on it": on itself.
+    rest = String.replace(rest, ~r/^(~ gets \S+ for each \S+ counter) on it\.$/, "\\1 on ~.")
 
     # "This creature and enchanted creature each get ...": an ability for each.
     case Regex.run(~r/^(~|enchanted creature) and (enchanted creature|~) each (get .+)$/, rest) do
@@ -5618,6 +5627,17 @@ defmodule Doppelgang.Oracle do
               where == :that_mana_value ->
                 throw({:unsupported, "X is " <> text})
 
+              # 202.3: the spell targeted (as it last was, once countered: `{:now, _}` works
+              # it out for a delayed ability as it's made), or the one that triggered the ability.
+              where == :that_spell_mana_value and is_integer(ctx.it) ->
+                {:now, {:mana_value, ctx.it}}
+
+              where == :that_spell_mana_value and ctx.it in [nil, :subject] ->
+                {:mana_value, :subject}
+
+              where == :that_spell_mana_value ->
+                throw({:unsupported, "X is " <> text})
+
               true ->
                 where
             end
@@ -5661,6 +5681,7 @@ defmodule Doppelgang.Oracle do
 
   # "That card" is one the effect says something of: `effect/3` knows which once it's read.
   defp x_amount("the mana value of that card"), do: :that_mana_value
+  defp x_amount("that spell's mana value"), do: :that_spell_mana_value
   defp x_amount(text), do: amount(text)
 
   defp x_filters({:max_mana_value, :x}, :source_power), do: {:max_mana_value, :source_power}
@@ -5683,6 +5704,16 @@ defmodule Doppelgang.Oracle do
   defp x_filters(term, _amount), do: term
 
   defp replace_x({:amount, :x}, amount), do: {:amount, amount}
+
+  # 603.12: what was done "this way" is known as a reflexive ability is made, not once it
+  # resolves (`{:now, amount}`).
+  defp replace_x({:reflexive, trigger}, amount)
+       when elem(amount, 0) == :this_way or
+              amount == {:greatest_card_mana_value, :discarded_this_way},
+       do: {:reflexive, replace_x(trigger, {:now, amount})}
+
+  # "If X is 4 or more", of the X the sentence before said what is.
+  defp replace_x({:x_at_least, n}, amount), do: {:amount_at_least, {:amount, amount}, n}
 
   defp replace_x(tuple, amount) when is_tuple(tuple),
     do: tuple |> Tuple.to_list() |> replace_x(amount) |> List.to_tuple()
@@ -5729,6 +5760,8 @@ defmodule Doppelgang.Oracle do
   defp resolves?({kind, _, amount}) when kind in [:plus, :times, :half], do: resolves?(amount)
   defp resolves?({:hand_cards, _}), do: false
   defp resolves?(:that_mana_value), do: false
+  defp resolves?({:per, _, amount}), do: resolves?(amount)
+  defp resolves?({:sum, a, b}), do: resolves?(a) and resolves?(b)
   defp resolves?({:counters_on, :it, _}), do: false
   defp resolves?(:attacked_with), do: false
   defp resolves?(_amount), do: true
@@ -5755,7 +5788,8 @@ defmodule Doppelgang.Oracle do
 
   defp reduction(text) do
     case Quantity.each(text) do
-      {:ok, {:graveyard_cards, _} = count} -> count
+      {:ok, {:graveyard_cards, types} = count} when is_list(types) or types == :any -> count
+      {:ok, {:exile_and_graveyard_cards, _} = count} -> count
       {:ok, {:count, _} = count} -> count
       {:ok, :attacked_with} -> :attacked_with
       {:ok, {:basic_land_types, _} = count} -> count
@@ -9673,10 +9707,16 @@ defmodule Doppelgang.Oracle do
       match =
           ctx.targets == [] &&
             Regex.run(
-              ~r/^(?:~|it) deals (X|\d+) damage divided as you choose among any number of (targets|target .+)$/,
+              ~r/^(?:~|it) deals (X|\d+) damage divided as you choose among (any number of|one or two|one, two, or three) (targets|target .+)$/,
               text
             ) ->
-        [_, n, what] = match
+        [_, n, among, what] = match
+
+        # At least one damage to each target (601.2d), so "one or two targets" of 2 damage
+        # and "one, two, or three" of 3 are as many targets as there is damage.
+        if {among, n} not in [{"one or two", "2"}, {"one, two, or three", "3"}] and
+             among != "any number of",
+           do: throw({:unsupported, text})
 
         requirement =
           if what == "targets",
@@ -11283,6 +11323,11 @@ defmodule Doppelgang.Oracle do
 
         {:quantity, {:toughness, :it}} ->
           {:amount, {:toughness, ctx.it || :source}}
+
+        # "Whenever a Mutant you control dies, you draw cards equal to its power": of the
+        # object that triggered the ability, as it last existed (608.2h).
+        {:quantity, :source_power} when ctx.it in [:subject, :subject_card] ->
+          {:amount, {:power, :subject}}
 
         {:quantity, q}
         when ctx.it == :revealed and q in [:source_mana_value, {:mana_value, :that_card}] ->

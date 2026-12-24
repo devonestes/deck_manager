@@ -956,6 +956,9 @@ defmodule Doppelgang.Target do
 
   defp holds?(game, o, :attacking, _caster, _source), do: o.id in game.attackers
 
+  # 301.5: equipped, with an Equipment attached to it.
+  defp holds?(game, o, :equipped, _caster, _source), do: Characteristics.equipped?(game, o)
+
   defp holds?(game, o, :entered_this_turn, _caster, _source), do: o.entered == game.turn
 
   defp holds?(game, o, :attacked_this_turn, _caster, _source) do

@@ -984,6 +984,9 @@ defmodule Doppelgang.Casting do
         &(types == :any or Enum.any?(types, fn t -> t in &1.card.types end))
       )
 
+  def reduction(s, p, {:exile_and_graveyard_cards, types}),
+    do: State.exile_and_graveyard_count(s, p, types)
+
   def reduction(s, p, :attacked_with),
     do:
       s

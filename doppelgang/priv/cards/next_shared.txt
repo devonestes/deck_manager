@@ -1,0 +1,133 @@
+# Cards of the Peasant and Temur cubes, Reality Fracture and Final Fantasy whose rules recur
+# across them: amounts, costs, damage, zones, tokens.
+
+Jumbo Cactuar {5}{G}{G}
+Creature — Plant 1/7
+10,000 Needles — Whenever this creature attacks, it gets +9999/+0 until end of turn.
+
+Butch DeLoria, Tunnel Snake {1}{B}
+Legendary Creature — Human Rogue 2/2
+Menace (This creature can't be blocked except by two or more creatures.)
+Tunnel Snakes Rule! — Whenever Butch DeLoria attacks, it gets +1/+1 until end of turn for each other Rogue and/or Snake you control.
+{1}{B}: Put a menace counter on another target creature. It becomes a Rogue in addition to its other types.
+
+Chrome Host Seedshark {2}{U}
+Creature — Phyrexian Shark 2/4
+Flying
+Whenever you cast a noncreature spell, incubate X, where X is that spell's mana value. (Create an Incubator token with X +1/+1 counters on it and "{2}: Transform this token." It transforms into a 0/0 Phyrexian artifact creature.)
+
+Spell Swindle {3}{U}{U}
+Instant
+Counter target spell. Create X Treasure tokens, where X is that spell's mana value. (They're artifacts with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Shantotto, Tactician Magician {1}{U}{R}
+Legendary Creature — Dwarf Wizard 0/4
+Whenever you cast a noncreature spell, Shantotto gets +X/+0 until end of turn, where X is the amount of mana spent to cast that spell. If X is 4 or more, draw a card.
+
+Memory Deluge {2}{U}{U}
+Instant
+Look at the top X cards of your library, where X is the amount of mana spent to cast this spell. Put two of them into your hand and the rest on the bottom of your library in a random order.
+Flashback {5}{U}{U} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Ill-Timed Explosion {2}{U}{R}
+Sorcery
+Draw two cards. Then you may discard two cards. When you do, Ill-Timed Explosion deals X damage to each creature, where X is the greatest mana value among cards discarded this way.
+
+Crackling Drake {U}{U}{R}{R}
+Creature — Drake */4
+Flying
+Crackling Drake's power is equal to the total number of instant and sorcery cards you own in exile and in your graveyard.
+When this creature enters, draw a card.
+
+Huskburster Swarm {7}{B}
+Creature — Elemental Insect 6/6
+This spell costs {1} less to cast for each creature card you own in exile and in your graveyard.
+Menace, deathtouch
+
+Karn, Gilded Guardian {2/W}{2/U}{2/B}{2/R}{2/G}
+Legendary Artifact Creature — Golem 5/5
+Vigilance, trample
+When Karn enters, draw a card for each color among other artifacts you control.
+
+Phyrexian Swarmlord {4}{G}{G}
+Creature — Phyrexian Insect Horror 4/4
+Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)
+At the beginning of your upkeep, create a 1/1 green Phyrexian Insect creature token with infect for each poison counter your opponents have.
+
+Dark Matter Manipulator {B}
+Creature — Human Warlock 1/2
+When this creature enters, mill three cards.
+This creature gets +2/+0 for every seven cards in your graveyard.
+
+Inferno Titan {4}{R}{R}
+Creature — Giant 6/6
+{R}: This creature gets +1/+0 until end of turn.
+Whenever this creature enters or attacks, it deals 3 damage divided as you choose among one, two, or three targets.
+
+Barret Wallace {3}{R}
+Legendary Creature — Human Rebel 4/4
+Reach
+Whenever Barret Wallace attacks, it deals damage equal to the number of equipped creatures you control to defending player.
+
+Noise Marine {4}{R}
+Creature — Astartes Warrior 3/2
+Cascade (When you cast this spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)
+Sonic Blaster — When this creature enters, it deals damage equal to the number of spells you've cast this turn to any target.
+
+General Marhault Elsdragon {2}{R}{G}
+Legendary Creature — Elf Warrior 4/4
+Whenever a creature you control becomes blocked, it gets +3/+3 until end of turn for each creature blocking it.
+
+Galuf's Final Act {1}{G}
+Instant
+Until end of turn, target creature gets +1/+0 and gains "When this creature dies, put a number of +1/+1 counters equal to its power on up to one target creature."
+
+Jenova, Ancient Calamity {2}{B}{G}
+Legendary Creature — Alien 1/5
+At the beginning of combat on your turn, put a number of +1/+1 counters equal to Jenova's power on up to one other target creature. That creature becomes a Mutant in addition to its other types.
+Whenever a Mutant you control dies during your turn, you draw cards equal to its power.
+
+Item Shopkeep {1}{R}
+Creature — Human Citizen 2/2
+Whenever you attack, target attacking equipped creature gains menace until end of turn. (It can't be blocked except by two or more creatures.)
+
+Fire {1}{R}
+Instant
+Fire deals 2 damage divided as you choose among one or two targets.
+//
+Ice {1}{U}
+Instant
+Tap target permanent.
+Draw a card.
+
+Forked Bolt {R}
+Sorcery
+Forked Bolt deals 2 damage divided as you choose among one or two targets.
+
+Slash of Light {1}{W}
+Instant
+Slash of Light deals damage equal to the number of creatures you control plus the number of Equipment you control to target creature.
+
+Summon: Esper Ramuh {2}{R}{R}
+Enchantment Creature — Saga Wizard 3/3
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Judgment Bolt — This creature deals damage equal to the number of noncreature, nonland cards in your graveyard to target creature an opponent controls.
+II, III — Wizards you control get +1/+0 until end of turn.
+
+Summon: Bahamut {9}
+Enchantment Creature — Saga Dragon 9/9
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.)
+I, II — Destroy up to one target nonland permanent.
+III — Draw two cards.
+IV — Mega Flare — This creature deals damage equal to the total mana value of other permanents you control to each opponent.
+Flying
+
+Exdeath, Void Warlock {1}{B}{G}
+Legendary Creature — Spirit Warlock 3/3
+When Exdeath enters, you gain 3 life.
+At the beginning of your end step, if there are six or more permanent cards in your graveyard, transform Exdeath.
+//
+Neo Exdeath, Dimension's End
+Legendary Creature — Spirit Avatar */3
+Trample
+Neo Exdeath's power is equal to the number of permanent cards in your graveyard.

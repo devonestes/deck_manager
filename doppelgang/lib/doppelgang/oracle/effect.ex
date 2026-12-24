@@ -598,6 +598,24 @@ defmodule Doppelgang.Oracle.Effect do
     end
   end
 
+  # "Put a number of +1/+1 counters equal to its power on up to one target creature".
+  defp put_counters([
+         {:word, "a"},
+         {:word, "number"},
+         {:word, "of"},
+         {:plural, {:counter, kind}},
+         {:word, "equal"},
+         {:word, "to"} | rest
+       ]) do
+    with {:ok, q, [{:word, "on"} | rest]} <- Quantity.parse(rest),
+         {:ok, object, rest} <- object(rest) do
+      {:ok, %__MODULE__{verb: :put_counters, counters: [{kind, {:quantity, q}}], object: object},
+       rest}
+    else
+      _ -> :error
+    end
+  end
+
   # "Put a +1/+1 counter on target creature for each land you control": that many times as many.
   defp put_counters(tokens) do
     with {:ok, counters, [{:word, "on"} | rest]} <- counters(tokens, []),
@@ -614,6 +632,18 @@ defmodule Doppelgang.Oracle.Effect do
     case Quantity.count(each) do
       {:ok, q, rest} -> {[{kind, {:quantity, if(n == 1, do: q, else: {:times, n, q})}}], rest}
       :error -> {[{kind, n}], rest}
+    end
+  end
+
+  # "For every three cards in your graveyard": one for each whole three.
+  defp counters_per_each(
+         [{kind, 1}],
+         [{:word, "for"}, {:word, "every"}, {:number, n} | each] = rest
+       )
+       when is_integer(n) do
+    case Quantity.count(each) do
+      {:ok, q, rest} -> {[{kind, {:quantity, {:per, n, q}}}], rest}
+      :error -> {[{kind, 1}], rest}
     end
   end
 

@@ -636,6 +636,7 @@ defmodule Doppelgang.Oracle.Vocabulary do
       {"echo", :echo},
       {"egg", :egg},
       {"elixir", :elixir},
+      {"ember", :ember},
       {"enlightened", :enlightened},
       {"eon", :eon},
       {"everything", :everything},

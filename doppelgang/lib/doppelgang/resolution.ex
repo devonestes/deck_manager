@@ -3258,6 +3258,87 @@ defmodule Doppelgang.Resolution do
     if way == :up, do: div(n + 1, 2), else: div(n, 2)
   end
 
+  defp amount(s, spell, {:sum, a, b}), do: amount(s, spell, a) + amount(s, spell, b)
+  defp amount(s, spell, {:per, n, amount}), do: div(amount(s, spell, amount), n)
+
+  # 122.1f: the poison counters its controller's opponents have.
+  defp amount(s, spell, :opponents_poison),
+    do: Enum.sum(for p <- s.order, p != spell.controller, do: State.player(s, p).poison)
+
+  # 601.2h: the mana spent to cast the spell that triggered the ability, or the source itself
+  # (the spell, or the permanent it became).
+  defp amount(s, spell, {:mana_spent, whose}) do
+    id =
+      case {whose, spell.ability} do
+        {:self, nil} -> spell.id
+        {:self, ability} -> ability.source
+        {:subject, nil} -> nil
+        {:subject, ability} -> ability.subject
+      end
+
+    object =
+      if(id == spell.id, do: spell) || Enum.find(s.stack, &(&1.id == id)) ||
+        State.permanent(s, id) || get_in(s.last_known, [id, :object])
+
+    case object do
+      %Object{spent: spent} -> spent |> Map.values() |> Enum.sum()
+      _ -> 0
+    end
+  end
+
+  # The greatest mana value among the cards in its controller's graveyard, or among those it
+  # discarded as the spell or ability resolved (0 for none).
+  defp amount(s, spell, {:greatest_card_mana_value, :graveyard}) do
+    for c <- State.player(s, spell.controller).graveyard,
+        reduce: 0,
+        do: (n -> max(n, Card.mana_value(c.card)))
+  end
+
+  defp amount(s, spell, {:greatest_card_mana_value, :discarded_this_way}) do
+    for {:discard, p, name, _} <- this_way(s, spell),
+        p == spell.controller,
+        reduce: 0,
+        do: (n -> max(n, Card.mana_value(Card.get_any(name))))
+  end
+
+  # 202.3: the total mana value of the permanents that meet a requirement.
+  defp amount(s, spell, {:total_mana_value, requirement}) do
+    source = spell.ability && spell.ability.source
+
+    for o <- s.battlefield,
+        Target.matches?(s, o, requirement, spell.controller, source),
+        reduce: 0,
+        do: (n -> n + Target.mana_value(s, o))
+  end
+
+  # 105.1: how many colours there are among the permanents that meet a requirement.
+  defp amount(s, spell, {:colours_among, requirement}) do
+    source = spell.ability && spell.ability.source
+
+    s.battlefield
+    |> Enum.filter(&Target.matches?(s, &1, requirement, spell.controller, source))
+    |> Enum.flat_map(&Characteristics.colours(s, &1))
+    |> Enum.uniq()
+    |> length()
+  end
+
+  # 509.1h: the creatures blocking the creature that triggered the ability.
+  defp amount(s, spell, :blocking_subject) do
+    subject = spell.ability && spell.ability.subject
+    Enum.count(s.blocks, fn {_blocker, attacker} -> attacker == subject end)
+  end
+
+  # The cards of those types its controller owns in exile and in their graveyard.
+  defp amount(s, spell, {:exile_and_graveyard_cards, types}),
+    do: State.exile_and_graveyard_count(s, spell.controller, types)
+
+  defp amount(s, spell, {:graveyard_cards, {:not, types}}),
+    do:
+      Enum.count(
+        State.player(s, spell.controller).graveyard,
+        &(not Enum.any?(types, fn t -> t in &1.card.types end))
+      )
+
   defp amount(s, spell, :library_cards),
     do: length(State.player(s, spell.controller).library)
 

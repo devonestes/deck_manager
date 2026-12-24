@@ -142,6 +142,14 @@ defmodule Doppelgang.Characteristics do
   defp cda_amount(game, _o, {:card_types_among, :all_graveyards}),
     do: Doppelgang.State.graveyard_card_types(game, game.order)
 
+  defp cda_amount(game, o, {:graveyard_cards, types}),
+    do: Doppelgang.State.graveyard_count(game, [o.controller], types)
+
+  defp cda_amount(game, o, {:exile_and_graveyard_cards, types}),
+    do: Doppelgang.State.exile_and_graveyard_count(game, o.controller, types)
+
+  defp cda_amount(game, o, {:basic_land_types, :you}), do: domain(game, o.controller)
+
   defp cda_amount(game, o, {:count, {:creature, [{:controller, :you}]}}),
     do: count_kind(game, :creature, &(&1.controller == o.controller))
 
@@ -785,6 +793,9 @@ defmodule Doppelgang.Characteristics do
           Enum.count(cards, &(types == :any or Enum.any?(types, fn t -> t in &1.card.types end)))
       end
 
+    # "For every seven cards": one for each whole seven.
+    n = div(n, Map.get(static, :per_every, 1))
+
     %{static | power: static.power * n, toughness: static.toughness * n}
   end
 
@@ -1237,6 +1248,7 @@ defmodule Doppelgang.Characteristics do
   defp filter?(_game, {:counter, kind}, o), do: Map.get(o.counters, kind, 0) > 0
 
   defp filter?(game, :modified, o), do: modified?(game, o)
+  defp filter?(game, :equipped, o), do: equipped?(game, o)
 
   @doc """
   700.9: a modified permanent has a counter on it, is equipped (whoever controls the
@@ -1246,6 +1258,10 @@ defmodule Doppelgang.Characteristics do
     Enum.any?(o.counters, fn {_, n} -> n > 0 end) or
       modified_by?(game.battlefield, o.id, o.controller)
   end
+
+  @doc "301.5: whether an Equipment is attached to the permanent."
+  def equipped?(game, %Object{id: id}),
+    do: Enum.any?(game.battlefield, &(&1.attached_to == id and :equipment in &1.card.subtypes))
 
   # Asked of every creature again and again: a plain walk is several times faster than `Enum.any?/2`.
   defp modified_by?([%{attached_to: id} = a | rest], id, controller) do
