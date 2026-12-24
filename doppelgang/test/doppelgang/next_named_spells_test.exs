@@ -34,6 +34,19 @@ defmodule Doppelgang.NextNamedSpellsTest do
       assert State.permanent(s, angel).damage == 2
     end
 
+    test "the rules agent takes the dearest tier it can pay for" do
+      {s, a, b} = start()
+      s = s |> pass_until(at(3, :main1)) |> lands(a, "Mountain", 4)
+      {_, s} = put(s, b, "Serra Angel")
+      {thunder, s} = give(s, a, "Thunder Magic")
+      s = act!(s, {:cast, thunder})
+      view = Doppelgang.View.for_player(s, a)
+      config = Doppelgang.Agents.Rules.init(a, [])
+
+      assert {{:modes, [1]}, _} =
+               Doppelgang.Agents.Rules.choose(view, decision(s), config)
+    end
+
     test "only the tiers that can be paid for" do
       {s, a, b} = start()
       s = pass_until(s, at(3, :main1))

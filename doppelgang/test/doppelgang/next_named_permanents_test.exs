@@ -313,7 +313,7 @@ defmodule Doppelgang.NextNamedPermanentsTest do
       {bears, s} = give(s, a, "Grizzly Bears")
       s = s |> cast(bears) |> resolve()
       assert decision(s).kind == :damage_one_of
-      s = act!(s, {:choose, perm(kasmina)})
+      s = act!(s, {:target, perm(kasmina)})
       assert loyalty(s, kasmina) == 3
       assert life(s, b) == 20
     end

@@ -1,6 +1,3 @@
-# Cards of the Peasant and Temur cubes, Reality Fracture and Final Fantasy whose rules are named
-# mechanics (see `Doppelgang.Oracle` for how they're read).
-
 Theorist's Sanctum
 Land — Island
 ({T}: Add {U}.)

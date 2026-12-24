@@ -721,7 +721,7 @@ defmodule Doppelgang.Resolution do
     do: %Decision{
       player: p,
       kind: :damage_one_of,
-      options: for(t <- targets, do: {:choose, t}),
+      options: for(t <- targets, do: {:target, t}),
       context: %{damage: n}
     }
 
@@ -1559,7 +1559,7 @@ defmodule Doppelgang.Resolution do
     end
   end
 
-  def apply(%State{pending: {:resolving, id, {:damage_one_of, _, _, n}, rest}} = s, {:choose, to}) do
+  def apply(%State{pending: {:resolving, id, {:damage_one_of, _, _, n}, rest}} = s, {:target, to}) do
     spell = Enum.find(s.stack, &(&1.id == id))
     run(%{s | pending: nil}, spell, [{:damage, n, to} | rest])
   end

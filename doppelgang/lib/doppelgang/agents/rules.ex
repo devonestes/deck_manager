@@ -821,10 +821,10 @@ defmodule Doppelgang.Agents.Rules do
   # "That player or a planeswalker they control": a planeswalker the damage takes all of, unless
   # it's the player it kills.
   defp decide(view, %Decision{kind: :damage_one_of, options: options, context: %{damage: n}}, _) do
-    [{:choose, {:player, q}} = player | walkers] = options
+    [{:target, {:player, q}} = player | walkers] = options
 
     walker =
-      Enum.find(walkers, fn {:choose, {:permanent, id}} ->
+      Enum.find(walkers, fn {:target, {:permanent, id}} ->
         Map.get(object(view.battlefield, id).counters, :loyalty, 0) <= n
       end)
 
@@ -853,7 +853,9 @@ defmodule Doppelgang.Agents.Rules do
     card = spell.card
     role = Card.role(card)
 
-    Tactics.modes(view, spell, options, config) ||
+    # 702.183: the dearest tier it can pay for does the most.
+    (match?(%{choose: :tiered}, card.spell) && List.last(options)) ||
+      Tactics.modes(view, spell, options, config) ||
       Enum.max_by(options, fn {:modes, chosen} ->
         effects = Enum.flat_map(chosen, &Enum.at(card.spell.modes, &1).effects)
         {Card.role(%{card | spell: %{card.spell | effects: effects}}) == role, length(chosen)}
