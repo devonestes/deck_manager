@@ -1867,6 +1867,42 @@ defmodule Doppelgang.Oracle do
         replacement = %{event: :put_counters, kind: :any, by: :you, change: {:times, 2}}
         {add(card, :replacements, [replacement]), spell_text, tokens}
 
+      # 614.1a: "If one or more tokens would be created under your control, those tokens plus
+      # a 1/1 green Frog creature token are created instead." (`also`), "If one or more
+      # artifact tokens would be created under your control, that many 5/5 red Dragon creature
+      # tokens with flying are created instead." (`become`, for tokens `of` those types).
+      match =
+          Regex.run(
+            ~r/^If one or more (?:(\w+) )?tokens would be created under your control, (?:those tokens plus (an? .+ token)|that many (.+ tokens(?: with .+?)?)) are created instead\.$/,
+            line
+          ) ->
+        [_, type | made] = match
+
+        {kind, description} =
+          case made do
+            [also] -> {:also, also}
+            ["", become] -> {:become, "a " <> String.replace(become, ~r/ tokens\b/, " token")}
+          end
+
+        if kind == :also != (type == ""), do: throw({:unsupported, line})
+        inner = effect("create " <> description)
+
+        token =
+          case inner.effects do
+            # (As the effect that would make one: tokens are renamed there, `merge/3`.)
+            [{:create_tokens, 1, name} = create] when is_binary(name) -> create
+            _ -> throw({:unsupported, line})
+          end
+
+        replacement =
+          %{event: :create_tokens, whose: :you}
+          |> Map.put(kind, token)
+          |> then(
+            &if type == "", do: &1, else: Map.put(&1, :of, known(@types, type, "card type"))
+          )
+
+        {add(card, :replacements, [replacement]), spell_text, Map.merge(tokens, inner.tokens)}
+
       # 614.1a: "If an effect would create one or more tokens under your control, it creates
       # twice that many of those tokens instead." "If one or more tokens would be created under
       # your control, twice that many of those tokens are created instead": by anything.
@@ -1882,22 +1918,91 @@ defmodule Doppelgang.Oracle do
         {add(card, :replacements, [replacement]), spell_text, tokens}
 
       # 614.1a: "If a source you control would deal damage to an opponent or a permanent an
-      # opponent controls, it deals double that damage instead."
+      # opponent controls, it deals double that damage instead.", "If a red source you control
+      # would deal damage to ..., it deals that much damage plus 2 instead.", "If a Wizard you
+      # control would deal damage to a permanent or player, ...", "If a source you control with
+      # an odd mana value would deal noncombat damage ...": whose source (`by`), of what kind
+      # (`from`), which damage (`kind`), to whom (`whose`) and what it becomes (`change`).
       match =
           Regex.run(
-            ~r/^If (a source you control|a source) would deal damage to (an opponent or a permanent an opponent controls|a permanent or a player|a permanent or player), it deals double that damage instead\.$/,
+            ~r/^If an? (?:(white|blue|black|red|green) )?(source|[A-Z]\w+)( you control)?( with an (?:odd|even) mana value)? would deal (noncombat |combat )?damage to (an opponent or a permanent an opponent controls|a permanent or a player|a permanent or player), it deals (double that damage|that much damage plus \d+)(?: to that permanent or player)? instead\.$/,
             line
           ) ->
-        [_, by, whose] = match
+        [_, colour, source, yours, parity, kind, whose, change] = match
 
-        replacement = %{
-          event: :damage,
-          by: if(by == "a source", do: :any, else: :you),
-          whose: if(String.contains?(whose, "opponent"), do: :opponent, else: :any),
-          change: {:times, 2}
-        }
+        from =
+          if(colour == "", do: [], else: [{:colour, colour(colour)}]) ++
+            if(source == "source",
+              do: [],
+              else: [{:subtype, known(@subtypes, String.downcase(source), "subtype")}]
+            ) ++
+            case parity do
+              "" -> []
+              " with an odd mana value" -> [{:mana_value, :odd}]
+              " with an even mana value" -> [{:mana_value, :even}]
+            end
+
+        change =
+          case change do
+            "double that damage" -> {:times, 2}
+            "that much damage plus " <> n -> {:plus, String.to_integer(n)}
+          end
+
+        replacement =
+          %{
+            event: :damage,
+            by: if(yours == "", do: :any, else: :you),
+            whose: if(String.contains?(whose, "opponent"), do: :opponent, else: :any),
+            change: change
+          }
+          |> then(&if from == [], do: &1, else: Map.put(&1, :from, from))
+          |> then(fn replacement ->
+            case kind do
+              "" -> replacement
+              "noncombat " -> Map.put(replacement, :kind, :noncombat)
+              "combat " -> Map.put(replacement, :kind, :combat)
+            end
+          end)
 
         {add(card, :replacements, [replacement]), spell_text, tokens}
+
+      # 614.1a, 615.1: "If a source you control would deal damage to an opponent, prevent that
+      # damage and each opponent mills that many cards." (`Doppelgang.Damage`).
+      line ==
+          "If a source you control would deal damage to an opponent, prevent that damage and each opponent mills that many cards." ->
+        replacement = %{event: :damage_to_player, by: :you, whose: :opponent, instead: :mill}
+        {add(card, :replacements, [replacement]), spell_text, tokens}
+
+      # 614.1a: "If an opponent would mill one or more cards, they mill twice that many cards
+      # instead."
+      match =
+          Regex.run(
+            ~r/^If (you|an opponent|a player) would mill one or more cards, (?:you|they) mill twice that many cards instead\.$/,
+            line
+          ) ->
+        whose =
+          case Enum.at(match, 1) do
+            "you" -> :you
+            "an opponent" -> :opponent
+            "a player" -> :any
+          end
+
+        replacement = %{event: :mill, whose: whose, change: {:times, 2}}
+        {add(card, :replacements, [replacement]), spell_text, tokens}
+
+      # 615.1: "If damage would be dealt to ~ while it has a +1/+1 counter on it, prevent that
+      # damage and remove a +1/+1 counter from ~.": as a Phantom's, while it has one.
+      line ==
+          "If damage would be dealt to ~ while it has a +1/+1 counter on it, prevent that damage and remove a +1/+1 counter from ~." ->
+        static = %{
+          affects: :self,
+          condition: {:counters_at_least, :p1p1, 1},
+          power: 0,
+          toughness: 0,
+          keywords: [:phantom]
+        }
+
+        {add(card, :statics, [static]), spell_text, tokens}
 
       # 614.1a, 121.6: "If an opponent would draw a card except the first one they draw in
       # each of their draw steps, instead you create a Treasure token", "If you would draw a
@@ -9656,6 +9761,17 @@ defmodule Doppelgang.Oracle do
           Regex.run(~r/^prevent all combat damage that would be dealt to (.+) this turn$/, text) ->
         {what, ctx} = object(Enum.at(match, 1), ctx)
         emit(ctx, {:grant, [:no_combat_damage_to], what})
+
+      # 615.1: "Prevent all damage that would be dealt to creatures you control this turn":
+      # to each of them (those there as it resolves, 611.2c).
+      match = Regex.run(~r/^prevent all damage that would be dealt to (.+) this turn$/, text) ->
+        with {:ok, %Object{determiner: d} = object} when d in [nil, :each, :all] <-
+               Object.read(Enum.at(match, 1)),
+             {:all, requirement, ctx} <- acted_on(object, ctx, text) do
+          each(ctx, requirement, [{:grant, [:no_damage_to], :each}])
+        else
+          _ -> throw({:unsupported, text})
+        end
 
       # An ability gained until end of turn or until your next turn ("target creature gains
       # 'When this creature dies, ...'", "creatures you control gain '{T}: Add one mana of

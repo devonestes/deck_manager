@@ -6593,17 +6593,9 @@ defmodule Doppelgang.Resolution do
 
   # 701.13a: mill, the top cards into the graveyard.
   # The cards milled are logged (`{:milled, player, ids}`) for "from among them".
-  defp apply_effect(s, {:mill, n, _}, _spell, {:player, p}) do
-    library = State.player(s, p).library
-
-    {ids, s} =
-      Enum.map_reduce(Enum.take(library, n), s, fn card, s ->
-        {moved, s} = State.move(s, p, :library, card.id, :graveyard)
-        {moved.id, State.event(s, {:mill, p, moved.card.name})}
-      end)
-
-    State.event(s, {:milled, p, ids})
-  end
+  defp apply_effect(s, {:mill, n, _}, _spell, {:player, p}),
+    # 614.1a: "they mill twice that many cards instead".
+    do: State.mill(s, p, Doppelgang.Events.replace(s, :mill, p, n))
 
   # "Then put a creature card from among them onto the battlefield": from the cards just
   # milled that are still in the graveyard, as many as `count` allows.
@@ -7759,8 +7751,44 @@ defmodule Doppelgang.Resolution do
 
   # `card`: a copy's (707.2), else the named token's.
   defp create_tokens(s, p, n, name, tapped, spell, card \\ nil) do
-    # "An X/X ... token": its power and toughness worked out as it's created.
     card = card || Card.token(name)
+    changes = token_changes(s, p)
+
+    # 614.1a: "that many 5/5 red Dragon creature tokens with flying are created instead", of
+    # tokens of a card type.
+    {name, card} =
+      Enum.find_value(changes, {name, card}, fn
+        %{become: {:create_tokens, 1, other}, of: type} ->
+          type in card.types && {other, Card.token(other)}
+
+        _ ->
+          nil
+      end)
+
+    s = do_create_tokens(s, p, n, name, tapped, spell, card)
+
+    # "Those tokens plus a 1/1 green Frog creature token are created instead": one more, as
+    # part of the same event.
+    if n > 0 do
+      for %{also: {:create_tokens, 1, other}} <- changes, reduce: s do
+        s -> do_create_tokens(s, p, 1, other, false, spell, Card.token(other))
+      end
+    else
+      s
+    end
+  end
+
+  # What `p`'s permanents have created instead of the tokens they'd create.
+  defp token_changes(s, p) do
+    for o <- Characteristics.saying(s, :replacements),
+        o.controller == p,
+        %{event: :create_tokens} = replacement <- o.card.replacements,
+        is_map_key(replacement, :also) or is_map_key(replacement, :become),
+        do: replacement
+  end
+
+  defp do_create_tokens(s, p, n, name, tapped, spell, card) do
+    # "An X/X ... token": its power and toughness worked out as it's created.
     n = Doppelgang.Events.replace(s, :create_tokens, p, n)
 
     card =

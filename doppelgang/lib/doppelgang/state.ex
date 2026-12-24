@@ -1168,6 +1168,20 @@ defmodule Doppelgang.State do
     end
   end
 
+  @doc """
+  701.13a: `p` mills `n` cards, the top cards of their library into their graveyard (as many
+  as there are). The cards milled are logged (`{:milled, player, ids}`) for "from among them".
+  """
+  def mill(s, p, n) do
+    {ids, s} =
+      Enum.map_reduce(Enum.take(player(s, p).library, n), s, fn card, s ->
+        {moved, s} = move(s, p, :library, card.id, :graveyard)
+        {moved.id, event(s, {:mill, p, moved.card.name})}
+      end)
+
+    event(s, {:milled, p, ids})
+  end
+
   @doc "702.52a: instead of drawing, `p` mills N cards and returns the card `id` to hand."
   def dredge(s, p, id) do
     card = Enum.find(player(s, p).graveyard, &(&1.id == id))

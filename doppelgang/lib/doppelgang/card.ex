@@ -711,7 +711,11 @@ defmodule Doppelgang.Card do
     Path.expand("../../priv/cards.txt", __DIR__)
     | Path.expand("../../priv/cards/*.txt", __DIR__)
       |> Path.wildcard()
-      |> Enum.sort_by(&{String.starts_with?(Path.basename(&1), "neo_"), &1})
+      |> Enum.sort_by(fn file ->
+        name = Path.basename(file)
+        later = Enum.find_index(["neo_", "next_"], &String.starts_with?(name, &1))
+        {if(later, do: later + 1, else: 0), file}
+      end)
   ]
 
   for file <- card_files, do: @external_resource(file)

@@ -93,6 +93,7 @@ defmodule Doppelgang.Events do
           not (opts[:cost] == true and Map.get(replacement, :effect, false)),
           Doppelgang.Condition.holds?(s, Map.get(replacement, :condition), c, source),
           affects?(s, replacement, source, opts[:object]),
+          from?(s, Map.get(replacement, :from, []), opts[:source]),
           reduce: acc,
           do: (acc -> [change | acc])
 
@@ -104,6 +105,25 @@ defmodule Doppelgang.Events do
   defp relation?(:any, _c, _p), do: true
   defp relation?(_whose, _c, nil), do: false
   defp relation?(whose, c, p), do: whose == :you == (c == p)
+
+  # "A red source", "a Wizard", "a source with an odd mana value": what the source of the
+  # damage is (as it last existed, if it has left).
+  defp from?(_s, [], _source), do: true
+  defp from?(_s, _filters, nil), do: false
+
+  defp from?(s, filters, source) do
+    Enum.all?(filters, fn
+      {:colour, colour} ->
+        colour in Characteristics.colours(s, source)
+
+      {:subtype, subtype} ->
+        subtype in Characteristics.subtypes(s, source)
+
+      {:mana_value, parity} ->
+        value = Doppelgang.Card.mana_value(source.card, source.x || 0)
+        rem(value, 2) == if(parity == :odd, do: 1, else: 0)
+    end)
+  end
 
   # "... on a creature you control": the permanent counters are put on fits the requirement.
   defp affects?(s, %{affects: requirement}, source, object),
