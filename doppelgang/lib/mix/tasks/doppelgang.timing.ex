@@ -9,7 +9,7 @@ defmodule Mix.Tasks.Doppelgang.Timing do
   more or less depending on the pick, its pool and the packs it has seen (`Doppelgang.TimingLoop`). The deck
   types need their networks first: `mix doppelgang.train <env> --bootstrap`.
 
-  Options: `--rounds` (6), `--pods` (100, practice drafts a round), `--check-pods` (60), `--spread` (0.6),
+  Options: `--rounds` (6), `--pods` (100, practice drafts a round), `--check-pods` (0, drafts against the old networks, only to be told), `--spread` (0.6),
   `--workers` (one for each core), `--dir` (default `data/train/<env>`), `--no-publish`.
   """
 

@@ -12,8 +12,8 @@ defmodule Doppelgang.TimingLoop do
     3. each type's network learns the picks of the drafts by how well they ended compared with what the
        type usually wins. Other types' drafts count a little too: when a card comes back is the same for all.
 
-  After the rounds, `check/4` plays the new networks against the old ones in the same packs. A type's stays
-  unless it does clearly worse. `data/train/<env>/timing/` has the networks of every round and `log.md`.
+  What the last round leaves is kept (`install/3`); `check/4` can play it against the old networks in the same
+  packs, to be told and nothing more. `data/train/<env>/timing/` has the networks of every round and `log.md`.
   """
 
   alias Doppelgang.{
@@ -33,7 +33,7 @@ defmodule Doppelgang.TimingLoop do
   @enough 10
 
   @doc """
-  Runs `rounds` (6) of `pods` (100) practice drafts each, then a check of `check_pods` (60).
+  Runs `rounds` (6) of `pods` (100) practice drafts each, then a check of `check_pods` (0: none).
   Options as well: `dir`, `workers` (one for each core), `spread` (0.6, how far a seat's way is from its type's network
   at first; it halves over the rounds), `publish` (true), `say`.
   """
@@ -72,13 +72,17 @@ defmodule Doppelgang.TimingLoop do
         {nets, drafts}
       end)
 
-    result = check(cfg, bots, {old, new}, Keyword.get(opts, :check_pods, 60))
-    say(cfg, table(bots, result))
+    # What the practice drafts taught stays. Against the old way of drafting it can be told how it does, but that
+    # is no fair trial: drafters who wait find nothing left among those who don't.
+    result =
+      case Keyword.get(opts, :check_pods, 0) do
+        0 -> nil
+        pods -> check(cfg, bots, {old, new}, pods) |> tap(&say(cfg, table(bots, &1)))
+      end
 
-    kept = for {id, r} <- result.types, not r.worse, do: id
-    install(cfg, kept, new, result)
-    say(cfg, "kept for #{length(kept)} of #{map_size(new)} decks")
-    result
+    install(cfg, bots, new)
+    say(cfg, "#{map_size(new)} decks have their new pick timing")
+    %{networks: new, check: result}
   end
 
   ## Practice
@@ -220,33 +224,52 @@ defmodule Doppelgang.TimingLoop do
     %{rate: mean(rates), half: half(rates), pods: length(rows), types: types}
   end
 
-  defp install(cfg, ids, new, result) do
-    for id <- ids do
-      base = DeckNets.dir(cfg.dirs.draft)
+  @doc """
+  Gives the types their networks `new` in the training folders and at the table. A type that had no part in the
+  practice drafts (set aside, or of other colours) begins with a copy of the one whose colours are closest, as it has its
+  say in a seat's first picks too.
+  """
+  def install(cfg, bots, new) do
+    base = DeckNets.dir(cfg.dirs.draft)
+    trained = for id <- Map.keys(new), do: {id, colours(bots, id)}
+
+    for {id, _} <- bots.drafter.deck_nets.entries, trained != [] do
       entry = DeckNets.entry(base, id)
-      r = result.types[id]
+      begun? = entry[:timing] != nil and Enum.any?(entry.timing.w2, &(&1 != 0.0))
 
-      meta =
-        Doppelgang.DeckLoop.promoted(
-          Map.merge(%{gen: 0, promotions: []}, entry.meta),
-          "pick timing",
-          %{
-            mean: 0.5 + r.gain / 2,
-            low: 0.5 + (r.gain - r.half) / 2,
-            pairs: r.pods
-          }
-        )
+      net =
+        cond do
+          net = new[id] -> net
+          begun? -> nil
+          true -> new[closest(colours(bots, id), trained)]
+        end
 
-      entry =
-        entry
-        |> Map.take([:params, :value])
-        |> Map.merge(%{timing: new[id], meta: Map.delete(meta, :tried)})
-
-      DeckNets.put_entry(base, id, entry)
+      if net,
+        do:
+          DeckNets.put_entry(
+            base,
+            id,
+            entry |> Map.take([:params, :value]) |> Map.put(:timing, net)
+          )
     end
 
-    if cfg.publish and ids != [],
+    if cfg.publish,
       do: TrainCycle.publish_decks(cfg.dirs.draft, TrainEnv.dir(cfg.env, :draft))
+  end
+
+  defp colours(bots, id) do
+    case bots.drafter.deck_nets.entries[id].meta do
+      %{colours: [_ | _] = colours} -> colours
+      meta -> DeckNets.label_colours(Map.get(meta, :label) || id)
+    end
+  end
+
+  # Most colours in common, then fewest others.
+  defp closest(colours, trained) do
+    {id, _} =
+      Enum.min_by(trained, fn {id, c} -> {length(colours -- c), length(c -- colours), id} end)
+
+    id
   end
 
   defp table(bots, r) do
