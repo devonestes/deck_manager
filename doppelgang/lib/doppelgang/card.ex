@@ -593,7 +593,8 @@ defmodule Doppelgang.Card do
     # filters, abilities: hand abilities}` (`Characteristics.hand_abilities/2`).
     hand_cards_have: [],
     # 603.2d: "If a creature attacking causes a triggered ability of a permanent you control to
-    # trigger, that ability triggers an additional time": `:attacks`, the event that causes it.
+    # trigger, that ability triggers an additional time": `:attacks`, the event that causes it,
+    # or `{:enters, requirement}` of what entered.
     triggers_again: nil,
     # 609.4b: "You may spend mana as though it were mana of any color to activate abilities of
     # creatures you control": whose abilities, a requirement.

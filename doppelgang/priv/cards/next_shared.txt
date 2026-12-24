@@ -485,3 +485,46 @@ When Gyruda enters, each player mills four cards. Put a creature card with an ev
 Fallaji Archaeologist {1}{U}
 Creature — Human Scout 0/3
 When this creature enters, mill three cards. You may put a noncreature, nonland card from among the cards milled this way into your hand. If you don't, put a +1/+1 counter on this creature. (To mill a card, put the top card of your library into your graveyard.)
+
+Augur of Autumn {1}{G}{G}
+Creature — Human Druid 2/3
+You may look at the top card of your library any time.
+You may play lands from the top of your library.
+Coven — As long as you control three or more creatures with different powers, you may cast creature spells from the top of your library.
+
+Traveling Chocobo {2}{G}
+Creature — Bird 3/2
+You may look at the top card of your library any time.
+You may play lands and cast Bird spells from the top of your library.
+If a land or Bird you control entering the battlefield causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.
+
+Emet-Selch, Unsundered {1}{U}{B}
+Legendary Creature — Elder Wizard 2/4
+Vigilance
+Whenever Emet-Selch enters or attacks, draw a card, then discard a card.
+At the beginning of your upkeep, if there are fourteen or more cards in your graveyard, you may transform Emet-Selch.
+//
+Hades, Sorcerer of Eld
+Legendary Creature — Avatar 6/6
+Vigilance
+Echo of the Lost — During your turn, you may play cards from your graveyard.
+If a card or token would be put into your graveyard from anywhere, exile it instead.
+
+Noctis, Prince of Lucis {1}{W}{U}{B}
+Legendary Creature — Human Noble 4/3
+Lifelink
+You may cast artifact spells from your graveyard by paying 3 life in addition to paying their other costs. If you cast a spell this way, that artifact enters with a finality counter on it.
+
+Omnipresence {5}{G}{G}{G}
+Enchantment
+You may cast spells with mana value less than or equal to the number of creatures you control from your hand without paying their mana costs.
+
+Treasure Keeper {4}
+Artifact Creature — Construct 3/3
+When this creature dies, reveal cards from the top of your library until you reveal a nonland card with mana value 3 or less. You may cast that card without paying its mana cost. Put all revealed cards not cast this way on the bottom of your library in a random order.
+
+Buster Sword {3}
+Artifact — Equipment
+Equipped creature gets +3/+2.
+Whenever equipped creature deals combat damage to a player, draw a card, then you may cast a spell from your hand with mana value less than or equal to that damage without paying its mana cost.
+Equip {2}

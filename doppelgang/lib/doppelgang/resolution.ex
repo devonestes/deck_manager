@@ -6114,6 +6114,21 @@ defmodule Doppelgang.Resolution do
   # long as there's one they could cast, up to `n`.
   defp apply_effect(_s, {:cast_among, _which, 0, _pay}, _spell, {:player, _p}), do: {:then, []}
 
+  # "With mana value less than or equal to that damage": the amount as it is now.
+  defp apply_effect(
+         s,
+         {:cast_among, which, n, {:max_mana_value, {:amount, most}, pay}},
+         spell,
+         to
+       ),
+       do:
+         apply_effect(
+           s,
+           {:cast_among, which, n, {:max_mana_value, amount(s, spell, most), pay}},
+           spell,
+           to
+         )
+
   defp apply_effect(s, {:cast_among, which, n, pay}, spell, {:player, p}) do
     case castable_among(s, spell, p, which, pay) do
       [] -> s
@@ -6549,6 +6564,24 @@ defmodule Doppelgang.Resolution do
   # random order. With none, every card is revealed and they all go to the bottom.
   defp apply_effect(s, {:reveal_until, kind}, spell, player),
     do: apply_effect(s, {:reveal_until, kind, {:hand, :bottom_random}, :you}, spell, player)
+
+  # "You may cast that card without paying its mana cost. Put all revealed cards not cast this
+  # way on the bottom": cast as this resolves (608.2g), or it goes with the rest.
+  defp apply_effect(
+         s,
+         {:reveal_until, kind, {:cast_free, :bottom_random}, _who},
+         _spell,
+         {:player, p}
+       ) do
+    {misses, found} =
+      Enum.split_while(State.player(s, p).library, &(not card_kind?(&1.card, kind)))
+
+    found = for o <- Enum.take(found, 1), do: o.id
+    revealed = for(o <- misses, do: o.id) ++ found
+
+    {:then, [{:cast_among, {:revealed, found}, 1, :free}, {:bottom_random, revealed}],
+     State.event(s, {:reveal_until, p, length(misses)})}
+  end
 
   # (Or onto the battlefield, tapped or not.)
   defp apply_effect(s, {:reveal_until, kind, {to, :bottom_random}, _who}, spell, {:player, p}) do

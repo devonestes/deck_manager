@@ -1589,6 +1589,40 @@ defmodule Doppelgang.Oracle do
 
         {Map.put(card, :graveyard_casting, permission), spell_text, tokens}
 
+      # 601.3, 305.1: "During your turn, you may play cards from your graveyard.": any of them,
+      # as often as they like (`once: nil`).
+      line == "During your turn, you may play cards from your graveyard." ->
+        permission = %{type: :any, max: nil, once: nil}
+
+        {card |> Map.put(:graveyard_casting, permission) |> Map.put(:lands_from_graveyard, true),
+         spell_text, tokens}
+
+      # 601.3, 601.2f: "You may cast artifact spells from your graveyard by paying 3 life in
+      # addition to paying their other costs. If you cast a spell this way, that artifact enters
+      # with a finality counter on it.": in any turn, for an additional cost (`extra`).
+      match =
+          Regex.run(
+            ~r/^You may cast (\w+) spells from your graveyard by paying (.+) in addition to paying their other costs\.(?: If you cast a spell this way, that \w+ enters with an? (\w+) counter on it\.)?$/,
+            line
+          ) ->
+        [_, type, extra | counter] = match
+
+        permission = %{
+          type: known(@types, type, "card type"),
+          max: nil,
+          once: nil,
+          any_turn: true,
+          extra: cost("Pay " <> extra)
+        }
+
+        permission =
+          case counter do
+            [] -> permission
+            [kind] -> Map.put(permission, :gains, %{enters_with: %{counter_kind(kind) => 1}})
+          end
+
+        {Map.put(card, :graveyard_casting, permission), spell_text, tokens}
+
       # 702.138, 113.6: "Each nonland card in your graveyard has escape. The escape cost is
       # equal to the card's mana cost plus exile three other cards from your graveyard."
       match =
@@ -1907,6 +1941,16 @@ defmodule Doppelgang.Oracle do
       line ==
           "If a creature attacking causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time." ->
         {Map.put(card, :triggers_again, :attacks), spell_text, tokens}
+
+      # "If a land or Bird you control entering the battlefield causes a triggered ability of a
+      # permanent you control to trigger, ...": `{:enters, what}`.
+      match =
+          Regex.run(
+            ~r/^If (an? .+) entering(?: the battlefield)? causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time\.$/,
+            line
+          ) ->
+        {Map.put(card, :triggers_again, {:enters, requirement(Enum.at(match, 1), [:a])}),
+         spell_text, tokens}
 
       # 702.85a, 113.6: "Enchantment spells you cast from your hand have cascade": a
       # keyword whose ability triggers as its spell is cast, which the spells have.
@@ -2272,6 +2316,16 @@ defmodule Doppelgang.Oracle do
       line == "You may cast spells from your hand without paying their mana costs." ->
         {add(card, :free_casts, [:hand]), spell_text, tokens}
 
+      # "You may cast spells with mana value less than or equal to the number of creatures you
+      # control from your hand without paying their mana costs.": only those.
+      match =
+          Regex.run(
+            ~r/^You may cast spells with mana value less than or equal to (.+) from your hand without paying their mana costs\.$/,
+            line
+          ) ->
+        most = {:max_mana_value, amount(Enum.at(match, 1))}
+        {add(card, :free_casts, [{:hand, most}]), spell_text, tokens}
+
       # 103.6a: "If this card is in your opening hand, you may begin the game with it on the
       # battlefield."
       line ==
@@ -2343,7 +2397,7 @@ defmodule Doppelgang.Oracle do
       # the top of your library": while the condition holds (`Card.while`).
       match =
           Regex.run(
-            ~r/^As long as ([^,]+), (you may play lands and cast spells from the top of your library)\.$/,
+            ~r/^As long as ([^,]+), (you may (?:play lands and )?cast .+ from the top of your library)\.$/,
             line
           ) ->
         [_, condition, may] = match
@@ -2364,6 +2418,12 @@ defmodule Doppelgang.Oracle do
 
         {Map.merge(card, %{lands_from_library_top: true, cast_from_top: [{[], extra}]}),
          spell_text, tokens}
+
+      # "You may play lands and cast Bird spells from the top of your library.": both.
+      match =
+          Regex.run(~r/^You may play lands and (cast .+ from the top of your library\.)$/, line) ->
+        {said, [], %{}} = line("You may " <> Enum.at(match, 1), false, {%{}, [], %{}})
+        {card |> Map.merge(said) |> Map.put(:lands_from_library_top, true), spell_text, tokens}
 
       # 401.5: "Play with the top card of your library revealed."
       line == "Play with the top card of your library revealed." ->
@@ -8135,10 +8195,10 @@ defmodule Doppelgang.Oracle do
   defp sentences_read(["you may cast " <> cast = sentence | rest], ctx)
        when binary_part(cast, 0, 6) in ["a spel", "any nu", "a crea", "up to "] do
     case Regex.run(
-           ~r/^(an?|any number of|up to \w+) ((?:[\w\/ ]+ )?spells?)(?: with total mana value (\d+) or less)? from (.+) without paying (?:its|their) mana costs?$/,
+           ~r/^(an?|any number of|up to \w+) ((?:[\w\/ ]+ )?spells?)(?: with total mana value (\d+) or less)? from (.+?)(?: with mana value less than or equal to (.+))? without paying (?:its|their) mana costs?$/,
            cast
          ) do
-      [_, many, spells, total, from] ->
+      [_, many, spells, total, from | most] ->
         n =
           case many do
             "up to " <> n -> number(n)
@@ -8153,6 +8213,16 @@ defmodule Doppelgang.Oracle do
           end
 
         pay = if total == "", do: pay, else: {:total_mana_value, String.to_integer(total), pay}
+
+        # "With mana value less than or equal to that damage": an amount, worked out as the
+        # effect resolves.
+        pay =
+          case Enum.at(most, 0, "") do
+            "" -> pay
+            "that damage" when ctx.event_amount -> {:max_mana_value, {:amount, :event}, pay}
+            q -> {:max_mana_value, {:amount, amount(q)}, pay}
+          end
+
         sentences(rest, emit(ctx, {:cast_among, cast_from(from, sentence), n, pay}))
 
       nil ->
@@ -8722,6 +8792,39 @@ defmodule Doppelgang.Oracle do
           rest,
           emit(ctx, {:reveal_until, kind, {:battlefield_tapped, :bottom_random}, :you})
         )
+  end
+
+  # "... until you reveal a nonland card with mana value 3 or less. You may cast that card
+  # without paying its mana cost. Put all revealed cards not cast this way on the bottom of
+  # your library in a random order." (`{:reveal_until, kind, {:cast_free, :bottom_random}, :you}`)
+  defp sentences_read(
+         [
+           "reveal cards from the top of your library until you reveal " <> reveal,
+           "you may cast that card without paying its mana cost",
+           "put all revealed cards not cast this way on the bottom of your library in a random order"
+           | rest
+         ],
+         ctx
+       ) do
+    kind =
+      case Regex.run(~r/^an? (\w+) card(?: with mana value (\d+) or less)?$/, reveal) do
+        [_, "nonland"] ->
+          :nonland
+
+        [_, type] ->
+          known(@types, type, "card type")
+
+        [_, "nonland", n] ->
+          {:nonland, [{:max_mana_value, String.to_integer(n)}]}
+
+        [_, type, n] ->
+          {known(@types, type, "card type"), [{:max_mana_value, String.to_integer(n)}]}
+
+        nil ->
+          throw({:unsupported, reveal})
+      end
+
+    sentences(rest, emit(ctx, {:reveal_until, kind, {:cast_free, :bottom_random}, :you}))
   end
 
   # "... until you reveal a creature or planeswalker card. Put that card onto the battlefield and
@@ -9499,6 +9602,9 @@ defmodule Doppelgang.Oracle do
 
       from == "your graveyard and/or hand" ->
         {:zones, [:graveyard, :hand]}
+
+      from == "your hand" ->
+        {:zones, [:hand]}
 
       true ->
         throw({:unsupported, text})

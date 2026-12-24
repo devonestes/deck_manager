@@ -304,6 +304,7 @@ defmodule Doppelgang.Casting do
           for(
             object <- State.hand(s, p),
             not Card.land?(object.card),
+            free_from_hand?(s, p, object),
             timely?(s, p, object.card),
             castable?(s, p, object, :free),
             do: {:cast_with, object.id, :free}
@@ -344,7 +345,9 @@ defmodule Doppelgang.Casting do
     others = fn cards -> Enum.filter(cards, &other_way?(&1.card)) end
 
     hand =
-      if free_from_hand?(s, p), do: for(o <- others.(player.hand), do: {o, [:free]}), else: []
+      if free_from_hand?(s, p),
+        do: for(o <- others.(player.hand), free_from_hand?(s, p, o), do: {o, [:free]}),
+        else: []
 
     graveyard =
       with [_ | _] = cards <- others.(player.graveyard) do
@@ -428,11 +431,26 @@ defmodule Doppelgang.Casting do
   defp paid_as(s, p, object, :exile_permission), do: exile_permission(s, p, object).pay
   defp paid_as(_s, _p, object, _basis), do: object.pay
 
-  defp free_from_hand?(s, p) do
-    Enum.any?(
-      Characteristics.saying(s, :free_casts),
-      &(&1.controller == p and :hand in &1.card.free_casts)
-    )
+  defp free_from_hand?(s, p), do: free_from_hand(s, p) != []
+
+  # "Spells with mana value less than or equal to the number of creatures you control": only
+  # those (`{:hand, {:max_mana_value, amount}}`).
+  defp free_from_hand?(s, p, object) do
+    Enum.any?(free_from_hand(s, p), fn
+      {_o, :hand} ->
+        true
+
+      {o, {:hand, {:max_mana_value, amount}}} ->
+        Card.mana_value(object.card) <= Doppelgang.Resolution.amount_for(s, p, o, amount)
+    end)
+  end
+
+  defp free_from_hand(s, p) do
+    for o <- Characteristics.saying(s, :free_casts),
+        o.controller == p,
+        from <- o.card.free_casts,
+        from == :hand or match?({:hand, _}, from),
+        do: {o, from}
   end
 
   # `{basis, way}` of any method.
@@ -564,7 +582,7 @@ defmodule Doppelgang.Casting do
 
   defp permissions(s, p) do
     for o <- Characteristics.saying(s, :graveyard_casting),
-        s.active == p,
+        s.active == p or Map.get(o.card.graveyard_casting, :any_turn, false),
         o.controller == p,
         do: o
   end
@@ -577,6 +595,7 @@ defmodule Doppelgang.Casting do
   # for one used once for each permanent type ("a permanent spell of each permanent type"),
   # the first of the card's permanent types not yet used (the choice among several isn't
   # offered); nil if there's none left.
+  defp permission_key(%{once: nil}, _card, _used), do: :any
   defp permission_key(%{once: :turn}, _card, used), do: if(:any in used, do: nil, else: :any)
 
   defp permission_key(%{once: :each_type}, card, used),
@@ -594,7 +613,7 @@ defmodule Doppelgang.Casting do
 
   defp permits?(%{type: type, max: max}, card),
     do:
-      ((type == :permanent and Card.permanent?(card)) or type in card.types) and
+      (type == :any or (type == :permanent and Card.permanent?(card)) or type in card.types) and
         Card.mana_value(card) <= max
 
   defp graveyard_methods(s, p, %{card: card} = object, retrace) do
@@ -931,6 +950,15 @@ defmodule Doppelgang.Casting do
       # 702.81a: retrace, its mana cost and discarding a land card.
       :retrace -> [{:discard_a, :land}]
       :from_graveyard -> object.card.from_graveyard_costs
+      # A permanent's permission that has an additional cost ("by paying 3 life").
+      :permitted -> permitted_costs(s, p, object)
+      _ -> []
+    end
+  end
+
+  defp permitted_costs(s, p, object) do
+    case permission(s, p, object) do
+      {:permanent, id, _key} -> Map.get(State.permanent(s, id).card.graveyard_casting, :extra, [])
       _ -> []
     end
   end

@@ -232,6 +232,16 @@ defmodule Doppelgang.Triggers do
       elem(event, 0) == :attack and o.controller == a.controller and
         State.permanent(s, a.source) != nil
 
+  defp again?(s, %{card: %{triggers_again: {:enters, what}}} = o, {kind, _p, _name, id}, a)
+       when kind in @entering do
+    entered = State.permanent(s, id)
+
+    entered != nil and o.controller == a.controller and State.permanent(s, a.source) != nil and
+      Target.matches?(s, entered, what, o.controller, o.id)
+  end
+
+  defp again?(_s, %{card: %{triggers_again: {:enters, _}}}, _event, _a), do: false
+
   defp again?(s, %{card: %{triggers_again: :own_and_equipments}, id: id}, _event, a) do
     equipments =
       for %{attached_to: ^id, card: card} = e <- s.battlefield,
