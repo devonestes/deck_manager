@@ -268,6 +268,7 @@ defmodule Doppelgang.DeckFit do
   back against its judgement (`Doppelgang.HandPractice`). Judged on hands of games left out.
   """
   def hand_value(start, decks, field, agent, games, opts \\ []) do
+    start = HandModel.widen(start)
     records = HandPractice.games(decks, field, games, Keyword.put(opts, :agent, agent))
 
     rows =
@@ -297,6 +298,7 @@ defmodule Doppelgang.DeckFit do
     do: {:skip, "#{length(train)} hands are too few"}
 
   def hands(start, train, held) do
+    start = HandModel.widen(start)
     new = HandModel.fit(train, held, start: start, rate: 0.0005, epochs: 20)
     {before, after_} = {HandModel.log_loss(start, held), HandModel.log_loss(new, held)}
 

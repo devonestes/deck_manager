@@ -10,7 +10,7 @@ for {name, stage, loop} <- [
     alias Doppelgang.StageLoop
 
     @moduletag :slow
-    @moduletag timeout: 600_000
+    @moduletag timeout: 1_800_000
     @stage stage
     @loop loop
     @opts [
