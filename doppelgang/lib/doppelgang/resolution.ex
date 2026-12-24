@@ -2354,6 +2354,17 @@ defmodule Doppelgang.Resolution do
     controller != nil and State.player(s, controller).poison >= n
   end
 
+  # "If no other creature has greater power": than the creature targeted.
+  defp holds?(s, spell, {:target_greatest_power, i}) do
+    with {:permanent, id} <- Enum.at(spell.targets, i),
+         %{} = target <- State.permanent(s, id) do
+      power = Characteristics.power(s, target)
+      Enum.all?(Characteristics.creatures(s), &(Characteristics.power(s, &1) <= power))
+    else
+      _ -> false
+    end
+  end
+
   # "If they lost life this turn": the player targeted.
   defp holds?(s, spell, {:lost_life, i}) do
     case Enum.at(spell.targets, i) do

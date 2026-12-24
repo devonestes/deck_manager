@@ -383,4 +383,73 @@ defmodule Doppelgang.NextSharedMoreTest do
       assert life(s, a) == 14
     end
   end
+
+  test "Getaway Glamer: destroys only a creature no other creature has more power than" do
+    for {target, dies?} <- [
+          {"Colossal Dreadmaw", true},
+          {"Grizzly Bears", false},
+          {"Llanowar Elves", true}
+        ] do
+      {s, a, b} = table()
+      s = rich(s, a)
+      # 6/6, 2/2, and with two alike: tied for the greatest is no greater.
+      names =
+        if target == "Llanowar Elves",
+          do: [target, target],
+          else: ["Colossal Dreadmaw", "Grizzly Bears"]
+
+      {ids, s} = put_all(s, b, names)
+      id = Enum.at(ids, Enum.find_index(names, &(&1 == target)))
+      {glamer, s} = give(s, a, "Getaway Glamer")
+      s = s |> act!({:cast, glamer}) |> act!({:modes, [1]})
+      assert {:target, {:permanent, id}} in options(s)
+      s = s |> act!({:target, {:permanent, id}}) |> pay() |> finish()
+      assert {target, on_battlefield?(s, id)} == {target, not dies?}
+      assert "Getaway Glamer" in graveyard(s, a)
+    end
+  end
+
+  test "Getaway Glamer: the nontoken creature exiled comes back at the next end step" do
+    {s, a, _b} = table()
+    s = rich(s, a)
+    {bears, s} = put(s, a, "Grizzly Bears")
+    {glamer, s} = give(s, a, "Getaway Glamer")
+    s = s |> act!({:cast, glamer}) |> act!({:modes, [0]})
+    s = s |> act!({:target, {:permanent, bears}}) |> pay() |> finish()
+    assert mine(s, a, "Grizzly Bears") == [] and "Grizzly Bears" in exile(s, a)
+    s = pass_until(s, at(2, :upkeep))
+    assert [_] = mine(s, a, "Grizzly Bears")
+  end
+
+  test "Swallowed by Leviathan: {1} for each card in the graveyard after surveilling" do
+    for {lands, countered?} <- [{1, true}, {2, false}] do
+      {s, a, b} = table()
+      s = rich(s, a)
+      s = State.update_player(s, a, &%{&1 | graveyard: []})
+      {_, s} = in_graveyard(s, a, "Forest")
+      s = pass_until(s, at(2, :main1))
+      s = lands(s, b, "Forest", 2 + lands)
+      {bears, s} = give(s, b, "Grizzly Bears")
+      s = cast(s, bears)
+      [%{id: spell}] = s.stack
+      s = act!(s, :pass)
+      {leviathan, s} = give(s, a, "Swallowed by Leviathan")
+      s = s |> cast(leviathan, [{:spell, spell}]) |> pass_until(&(&1.pending != nil))
+      # Surveil 2: one card into the graveyard, one kept. With the spell itself still on the
+      # stack, two cards there: {2}.
+      assert %{kind: :surveil} = decision(s)
+
+      s =
+        finish(s, fn d ->
+          case d.kind do
+            :surveil -> Enum.find(d.options, hd(d.options), &match?({:surveil, [_], [_]}, &1))
+            :pay_unless -> Enum.find(d.options, :decline, &(&1 != :decline))
+            _ -> hd(d.options)
+          end
+        end)
+
+      assert length(graveyard(s, a)) == 3
+      assert {lands, mine(s, b, "Grizzly Bears") == []} == {lands, countered?}
+    end
+  end
 end

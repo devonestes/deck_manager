@@ -5055,6 +5055,14 @@ defmodule Doppelgang.Oracle do
             throw({:unsupported, text})
         end
 
+      # "Destroy target creature if no other creature has greater power": targeted either way
+      # (601.2c), its power compared as it resolves.
+      m = run.(~r/^(.+ target creature) if no other creature has greater power$/) ->
+        i = length(ctx.targets)
+        inner = clause(Enum.at(m, 1), %{ctx | effects: []})
+        if length(inner.targets) != i + 1, do: throw({:unsupported, text})
+        %{inner | effects: ctx.effects ++ [{:if, {:target_greatest_power, i}, inner.effects, []}]}
+
       # "Any number of target players each mill two cards": with two players, up to two
       # target players, each of whom does it.
       m = run.(~r/^any number of target players each mill (.+)$/) ->
@@ -9556,6 +9564,17 @@ defmodule Doppelgang.Oracle do
       {:ok, condition} -> sentences(rest, %{ctx | effects: [{:repeat, condition, ctx.effects}]})
       :error -> throw({:unsupported, "if " <> text})
     end
+  end
+
+  # "Choose target spell. Surveil 2, then counter the chosen spell unless ...": the target,
+  # which what follows calls "the chosen spell".
+  defp sentences_read(["choose target spell" | rest], ctx) do
+    {i, ctx} = object("target spell", ctx)
+
+    sentences(
+      Enum.map(rest, &String.replace(&1, "the chosen spell", "that spell")),
+      %{ctx | it: i}
+    )
   end
 
   # 608.2b: "Choose target artifact a player controls and target artifact card in that player's

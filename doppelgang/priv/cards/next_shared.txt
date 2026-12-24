@@ -818,3 +818,13 @@ Legendary Creature — Phyrexian Horror Minion 2/2
 Lifelink
 For each {B} in a cost, you may pay 2 life rather than pay that mana.
 Whenever you cast a black spell, put a +1/+1 counter on K'rrik.
+
+Swallowed by Leviathan {2}{U}
+Instant
+Choose target spell. Surveil 2, then counter the chosen spell unless its controller pays {1} for each card in your graveyard. (To surveil 2, look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)
+
+Getaway Glamer {W}
+Instant
+Spree (Choose one or more additional costs.)
++ {1} — Exile target nontoken creature. Return it to the battlefield under its owner's control at the beginning of the next end step.
++ {2} — Destroy target creature if no other creature has greater power.
