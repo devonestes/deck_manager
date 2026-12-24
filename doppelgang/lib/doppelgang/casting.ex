@@ -2242,7 +2242,11 @@ defmodule Doppelgang.Casting do
 
       s
       |> target_lists(p, card, targets)
-      |> Enum.any?(&payable?(s, p, card, TargetCost.at_best(s, p, card, id, cost, &1)))
+      |> Enum.any?(fn list ->
+        # 119.4: life can be paid only by a player who has as much.
+        TargetCost.life_at_best(s, p, card, id, list) <= State.player(s, p).life and
+          payable?(s, p, card, TargetCost.at_best(s, p, card, id, cost, list))
+      end)
     end
   end
 
@@ -3003,7 +3007,7 @@ defmodule Doppelgang.Casting do
 
   defp announce(s, p, id, {mana, costs}, []) do
     spell = spell(s, id)
-    targets = Card.targets(spell.card, spell.kicked)
+    targets = Card.targets(spell.card, spell.kicked or spell.gifted)
 
     requirements =
       case spell.modes do
@@ -3552,14 +3556,20 @@ defmodule Doppelgang.Casting do
 
   # 107.4f, 119.4: paying 2 life for a Phyrexian symbol, or for mana that life may pay for.
   def apply(%State{pending: {:casting, p, id, [], cost}} = s, {:phyrexian, _} = symbol) do
-    {left, phyrexian?} = Mana.less_for_life(s, p, cost, symbol)
+    paying = Mana.spending(s, spell(s, id))
+    {left, phyrexian?} = Mana.less_for_life(paying, p, cost, symbol)
+    once = Mana.once_for_life_colour(paying, p, cost, symbol)
 
     s
     |> Doppelgang.Events.apply({:pay_life, p, 2})
     # 702.150a: compleated counts the Phyrexian symbols.
     |> State.update_spell(
       id,
-      &%{&1 | phyrexian_life: &1.phyrexian_life + if(phyrexian?, do: 1, else: 0)}
+      &%{
+        &1
+        | phyrexian_life: &1.phyrexian_life + if(phyrexian?, do: 1, else: 0),
+          life_reduced: if(once, do: [once | &1.life_reduced], else: &1.life_reduced)
+      }
     )
     |> continue(p, id, [], left)
   end
@@ -3599,14 +3609,34 @@ defmodule Doppelgang.Casting do
                   {:no_target, _} -> {chosen, later}
                 end
 
+              life = TargetCost.life_at_best(s, p, card, id, rest, targets)
               cost = TargetCost.at_best(s, p, card, id, cost, rest, targets)
               targets = Enum.map(targets, &elem(&1, 1))
               n = target_reduction(s, p, card, targets)
-              left_payable?(s, p, card, Mana.reduce_generic(cost, n), kinds)
+
+              life <= State.player(s, p).life and
+                left_payable?(s, p, card, Mana.reduce_generic(cost, n), kinds)
             end)
 
           if payable == [], do: options, else: payable
         end
+
+      # An ability that costs less for its target.
+      %{target_reduced: false, ability: %{target_reductions: [_ | _] = reductions}} = ability ->
+        s = Mana.spending(s, ability)
+
+        payable =
+          Enum.filter(options, fn
+            {:target, t} ->
+              n = Activation.target_reduction(s, reductions, [t])
+              left = Mana.reduce_generic(cost, n)
+              left == [] or Mana.affordable?(s, p, left)
+
+            _ ->
+              true
+          end)
+
+        if payable == [], do: options, else: payable
 
       _ ->
         options
@@ -3622,6 +3652,18 @@ defmodule Doppelgang.Casting do
       %{target_reduced: false, ability: nil, card: card} = spell ->
         n = target_reduction(s, p, card, spell.targets)
         cost = TargetCost.with_targets(s, p, cost, spell.targets)
+        s = State.update_spell(s, id, &%{&1 | target_reduced: true})
+
+        s =
+          case TargetCost.life(s, p, spell.targets) do
+            0 -> s
+            life -> Doppelgang.Events.apply(s, {:pay_life, p, life})
+          end
+
+        {s, if(n > 0, do: Mana.reduce_generic(cost, n), else: cost)}
+
+      %{target_reduced: false, ability: %{target_reductions: [_ | _] = reductions}} = ability ->
+        n = Activation.target_reduction(s, reductions, ability.targets)
         s = State.update_spell(s, id, &%{&1 | target_reduced: true})
         {s, if(n > 0, do: Mana.reduce_generic(cost, n), else: cost)}
 

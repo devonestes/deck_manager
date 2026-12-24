@@ -155,6 +155,9 @@ defmodule Doppelgang.Mana do
       Characteristics.abilities_changed(s) != [] or elem(attached(s), 3) or
         Enum.any?(s.players, fn {_, player} ->
           Enum.any?(player.mana, &match?({{:rider, _, _}, _}, &1))
+        end) or
+        Enum.any?(Characteristics.saying(s, :player_has), fn o ->
+          Enum.any?(o.card.player_has, &match?({:life_for_spells, _, _}, &1))
         end)
 
     %{s | spending_on: if(cares?, do: object)}
@@ -974,6 +977,8 @@ defmodule Doppelgang.Mana do
   it, it's that mana.
   """
   def for_life(%State{} = s, p, cost) when is_list(cost) do
+    cost = once_for_life(s, p, cost)
+
     case for %{controller: ^p, card: card} <- Characteristics.saying(s, :player_has),
              {:life_for, c} <- card.player_has,
              do: c do
@@ -992,6 +997,55 @@ defmodule Doppelgang.Mana do
   end
 
   def for_life(_s, _p, cost), do: cost
+
+  # 601.2b, 601.2f: "As an additional cost to cast green permanent spells, you may pay 2 life.
+  # Those spells cost {G} less to cast if you paid life this way. This effect reduces only the
+  # amount of green mana you pay" (`player_has: {:life_for_spells, colour, filters}`): one
+  # symbol of the colour in the cost of such a spell (`State.spending_on`) is one that 2 life
+  # pays as well, once for each permanent that says it (`Object.life_reduced` counts those paid).
+  defp once_for_life(%State{spending_on: %{ability: nil} = spell} = s, p, cost) do
+    colours =
+      for %{controller: ^p, card: card} <- Characteristics.saying(s, :player_has),
+          {:life_for_spells, c, filters} <- card.player_has,
+          Target.spell?(spell, filters, p, s),
+          do: c
+
+    Enum.reduce(colours -- spell.life_reduced, cost, fn c, cost ->
+      index =
+        Enum.find_index(cost, &(&1 == c)) ||
+          Enum.find_index(cost, fn
+            {:hybrid, a, b} -> c in [a, b]
+            _ -> false
+          end)
+
+      if index, do: List.update_at(cost, index, &{:phyrexian, &1}), else: cost
+    end)
+  end
+
+  defp once_for_life(_s, _p, cost), do: cost
+
+  @doc "The colour of the symbol `p` pays 2 life for by such an effect on the spell paid for, or nil."
+  def once_for_life_colour(%State{} = s, p, cost, {:phyrexian, plain}) do
+    marked = once_for_life(s, p, cost)
+
+    if plain in cost and {:phyrexian, plain} in marked do
+      case plain do
+        {:hybrid, a, b} ->
+          spell = s.spending_on
+
+          Enum.find([a, b], fn c ->
+            Enum.any?(Characteristics.saying(s, :player_has), fn o ->
+              o.controller == p and
+                Enum.any?(o.card.player_has, &match?({:life_for_spells, ^c, _}, &1)) and
+                c not in spell.life_reduced
+            end)
+          end)
+
+        c ->
+          c
+      end
+    end
+  end
 
   @doc """
   107.4f, 119.4: the symbols of `cost` `p` may pay 2 life for, as `{:phyrexian, symbol}`: each

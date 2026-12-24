@@ -29,11 +29,14 @@ defmodule Doppelgang.TargetCost do
   # to cast": `{n, whether a target makes it so}` for each permanent that says it.
   defp taxes(s, p) do
     for o <- Characteristics.saying(s, :spell_costs),
-        %{who: :opponents, n: n, targets: requirement} when requirement not in [nil, :each] <-
-          o.card.spell_costs,
+        %{who: :opponents, n: n, targets: requirement} = change
+        when requirement not in [nil, :each] <- o.card.spell_costs,
         o.controller != p do
-      {n,
+      {{n, Map.get(change, :life, 0)},
        fn
+         {:permanent, id} when requirement == :self ->
+           id == o.id
+
          {:permanent, id} ->
            target = Enum.find(s.battlefield, &(&1.id == id))
            target != nil and Target.matches?(s, target, requirement, o.controller, o.id)
@@ -46,8 +49,31 @@ defmodule Doppelgang.TargetCost do
 
   # What they add for these targets.
   defp taxed(cost, s, p, targets) do
-    n = Enum.sum(for {n, taxed?} <- taxes(s, p), Enum.any?(targets, taxed?), do: n)
+    n = Enum.sum(for {{n, _}, taxed?} <- taxes(s, p), Enum.any?(targets, taxed?), do: n)
     if n > 0, do: Mana.add_generic(cost, n), else: cost
+  end
+
+  @doc """
+  The life a spell of `p`'s with these targets costs besides ("Spells your opponents cast that
+  target this creature cost an additional 3 life to cast", 601.2f).
+  """
+  def life(s, p, targets),
+    do: Enum.sum(for {{_, life}, taxed?} <- taxes(s, p), Enum.any?(targets, taxed?), do: life)
+
+  @doc "That life with the best targets there are for `requirements` after those in `chosen`."
+  def life_at_best(s, p, card, id, requirements, chosen \\ []),
+    do: life(s, p, Enum.map(chosen, &elem(&1, 1)) ++ sure(s, p, card, id, requirements))
+
+  # A target every choice of which would be taxed counts as one that is.
+  defp sure(s, p, card, id, requirements) do
+    if taxes(s, p) == [],
+      do: [],
+      else:
+        for(
+          {_, [first | _] = candidates, false} <- slots(s, p, card, id, requirements),
+          Enum.all?(taxes(s, p), fn {_, taxed?} -> Enum.all?(candidates, taxed?) end),
+          do: first
+        )
   end
 
   @doc "`cost` for a spell with these targets. 601.2f: increases before reductions."
@@ -61,18 +87,7 @@ defmodule Doppelgang.TargetCost do
   for.
   """
   def at_best(s, p, card, id, cost, requirements, chosen \\ []) do
-    # A target every choice of which would be taxed counts as one that is.
-    sure =
-      if taxes(s, p) == [],
-        do: [],
-        else:
-          for(
-            {_, [first | _] = candidates, false} <- slots(s, p, card, id, requirements),
-            Enum.all?(taxes(s, p), fn {_, taxed?} -> Enum.all?(candidates, taxed?) end),
-            do: first
-          )
-
-    cost = taxed(cost, s, p, Enum.map(chosen, &elem(&1, 1)) ++ sure)
+    cost = taxed(cost, s, p, Enum.map(chosen, &elem(&1, 1)) ++ sure(s, p, card, id, requirements))
 
     case per_target(s, p) do
       {0, 0} ->

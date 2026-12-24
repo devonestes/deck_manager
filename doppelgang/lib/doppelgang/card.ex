@@ -86,8 +86,9 @@ defmodule Doppelgang.Card do
   sorcery spells you cast cost {1} less", "Noncreature spells your opponents cast cost {1}
   more"), for each of `per`, only the `first` each turn, cast `from` those zones or not from
   that one, `mana` being coloured symbols taken off instead ("cost {R}{G} less"), and
-  `targets` for each target or once if one of the targets meets a requirement
-  (`Doppelgang.TargetCost`).
+  `targets` for each target or once if one of the targets meets a requirement or is the
+  permanent itself (`:self`), when it may be `life` instead of mana ("cost an additional 3 life
+  to cast") (`Doppelgang.TargetCost`).
   305.2: `extra_land_plays` on a permanent lets its controller play that many
   more lands each of their turns, `lands_from_graveyard` lets them play
   lands from their graveyard and `lands_from_library_top` from the top of
@@ -142,7 +143,9 @@ defmodule Doppelgang.Card do
   the game with it on the battlefield" (103.6a, `Doppelgang.Rules`).
 
   `player_has` lists what its controller has while it's on the battlefield
-  (113.6): `:hexproof` (702.11, "you have hexproof"), `:no_max_hand_size`
+  (113.6): `{:life_for_spells, colour, spell filters}` ("As an additional cost to cast green
+  permanent spells, you may pay 2 life. Those spells cost {G} less to cast if you paid life this
+  way", `Doppelgang.Mana.for_life/3`), `:hexproof` (702.11, "you have hexproof"), `:no_max_hand_size`
   (402.2), `:cant_lose` ("you can't lose the game", 104.3b) and
   `:opponents_cant_win` ("your opponents can't win the game", 104.2a),
   `:cant_discard_by_opponents` and `:cant_sacrifice_by_opponents` ("spells and abilities
@@ -321,7 +324,8 @@ defmodule Doppelgang.Card do
     * `{:enters_with_counters, kind, n, target}` (614.1c): "that creature
       enters with an additional +1/+1 counter on it", of a spell (the one a
       cast trigger is about); other effects on a permanent spell apply to the
-      permanent it becomes too
+      permanent it becomes too; `n` may be `{:entering, count}`, counted as it
+      enters ("for each Dog and/or Wolf you control")
     * `{:put_source_counters, target}`: "put ~'s counters on that creature",
       each counter on the source, or on it as it last existed (608.2h)
     * `{:attach_to, target}`: an action of `{:each_chosen, ...}`, attaching
@@ -992,7 +996,10 @@ defmodule Doppelgang.Card do
   def targets(%__MODULE__{spell: nil}), do: []
   def targets(%__MODULE__{spell: spell}), do: spell.targets
 
-  @doc "702.33d: the target requirements of a spell that is, or isn't, kicked: it may have others then."
+  @doc """
+  702.33d: the target requirements of a spell that is, or isn't, kicked (or one whose gift
+  was promised, 702.174): it may have others then.
+  """
   def targets(%__MODULE__{spell: %{kicked_targets: targets}}, true), do: targets
   def targets(card, _kicked?), do: targets(card)
 

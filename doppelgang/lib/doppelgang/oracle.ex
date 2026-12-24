@@ -1888,6 +1888,29 @@ defmodule Doppelgang.Oracle do
           ) ->
         {spell_costs(card, match, line), spell_text, tokens}
 
+      # 601.2f: "Spells your opponents cast that target this creature cost an additional 3 life
+      # to cast": life for its targets (`Doppelgang.TargetCost`).
+      match =
+          Regex.run(
+            ~r/^Spells your opponents cast that target ([^{]+?) cost an additional (\d+) life to cast\.$/,
+            line
+          ) ->
+        [_, object, life] = match
+
+        change = %{
+          who: :opponents,
+          of: [],
+          n: 0,
+          life: String.to_integer(life),
+          per: nil,
+          first: false,
+          from: nil,
+          mana: nil,
+          targets: if(object == "~", do: :self, else: requirement(object, [:a]))
+        }
+
+        {add(card, :spell_costs, [change]), spell_text, tokens}
+
       # 602.2b, 601.2f: "Activated abilities of artifacts you control cost {1} less to
       # activate. This effect can't reduce the mana in that cost to less than one mana.",
       # "Abilities you activate that aren't mana abilities cost {2} less to activate. ...".
@@ -3097,24 +3120,32 @@ defmodule Doppelgang.Oracle do
       # is an equip ability for each cost.
       match =
           Regex.run(
-            ~r/^Equip (?:([a-z][^{]*?) )?((?:\{[^}]+\})+(?: or (?:\{[^}]+\})+)*)$/,
+            ~r/^Equip (?:([a-z][^{]*?) )?((?:\{[^}]+\})+(?: or (?:\{[^}]+\})+)*)(?:\. This ability costs \{(\d+)\} less to activate for each (\S+) counter on the creature it targets\.)?$/,
             line
           ) ->
-        [_, what, costs] = match
+        [_, what, costs | rider] = match
+
+        # 601.2f: "This ability costs {1} less to activate for each +1/+1 counter on the
+        # creature it targets": known once the target is chosen (601.2c).
+        by_target =
+          case rider do
+            [n, kind] -> %{target_reductions: [{String.to_integer(n), counter_kind(kind)}]}
+            [] -> %{}
+          end
 
         target =
           requirement("target " <> if(what == "", do: "creature", else: what) <> " you control")
 
         equips =
           for cost <- String.split(costs, " or ") do
-            %{
+            Map.merge(by_target, %{
               kind: :activated,
               cost: [{:mana, mana_cost(cost)}],
               targets: [target],
               effects: [{:attach, 0}],
               sorcery: true,
               equip: true
-            }
+            })
           end
 
         {add(card, :abilities, equips), spell_text, tokens}
@@ -3946,6 +3977,28 @@ defmodule Doppelgang.Oracle do
             line
           ) ->
         add(card, :player_has, [{:life_for, @mana[Enum.at(match, 1)]}])
+
+      # 601.2b, 601.2f: "As an additional cost to cast green permanent spells, you may pay 2
+      # life. Those spells cost {G} less to cast if you paid life this way. This effect reduces
+      # only the amount of green mana you pay.": 2 life for one {G} of each such spell
+      # (`Doppelgang.Mana.for_life/3`).
+      match =
+          Regex.run(
+            ~r/^As an additional cost to cast (.+? spells), you may pay 2 life\. Those spells cost \{([WUBRG])\} less to cast if you paid life this way\. This effect reduces only the amount of (\w+) mana you pay\.$/,
+            line
+          ) ->
+        [_, spells, symbol, colour] = match
+
+        filters =
+          with {:ok, object, []} <- Object.parse(Lexer.lex(spells)),
+               {:ok, {:spell, filters}} <- Object.requirement(object) do
+            filters
+          else
+            _ -> throw({:unsupported, line})
+          end
+
+        if @colours[colour] != @mana[symbol], do: throw({:unsupported, line})
+        add(card, :player_has, [{:life_for_spells, @mana[symbol], filters}])
 
       # 613.1b: "You control enchanted creature" (`State.host_control/1`).
       line =~ ~r/^You control enchanted (?:creature|permanent|artifact|land|planeswalker)\.$/ ->
@@ -10626,9 +10679,10 @@ defmodule Doppelgang.Oracle do
 
       # "If this spell was kicked, instead any number of target creatures you control gain
       # indestructible": other targets, chosen only if it's kicked (`kicked_targets`, which
-      # take the place of all of the printed ones).
+      # take the place of all of the printed ones). "If the gift was promised, instead return
+      # up to three target creature cards ...": the same of a gift (702.174).
       {instead, _}
-      when condition == :kicked and ctx.targets != [] and last == 0 and
+      when condition in [:kicked, :gifted] and ctx.targets != [] and last == 0 and
              binary_part(instead, 0, 5) != "that " ->
         inner = sentences([instead], %{ctx | effects: [], targets: []})
 
@@ -10636,6 +10690,22 @@ defmodule Doppelgang.Oracle do
           do: throw({:unsupported, then}),
           else:
             replace_last(Map.put(ctx, :kicked_targets, inner.targets), condition, inner.effects)
+
+      # "Return up to two target creature cards ... If the gift was promised, instead return
+      # up to three target creature cards ...": in place of everything before, each of which is
+      # for one of the printed targets.
+      {instead, _}
+      when condition in [:kicked, :gifted] and ctx.targets != [] and
+             length(ctx.effects) == length(ctx.targets) and
+             binary_part(instead, 0, 5) != "that " ->
+        inner = sentences([instead], %{ctx | effects: [], targets: []})
+
+        if inner.targets == [],
+          do: throw({:unsupported, then}),
+          else:
+            ctx
+            |> Map.put(:kicked_targets, inner.targets)
+            |> Map.put(:effects, [{:if, condition, inner.effects, ctx.effects}])
 
       # Anything else that names no new target: "that creature gets -5/-5 until end of turn
       # instead", "draw two cards instead".
@@ -14141,7 +14211,7 @@ defmodule Doppelgang.Oracle do
          ctx
        ) do
     with {:ok, what, ctx} <- acted_on(subject, ctx, text),
-         amount when amount != nil <- effect_amount(n) do
+         amount when amount != nil <- entering_amount(n) do
       emit(ctx, {:enters_with_counters, kind, amount, what})
     else
       _ -> nil
@@ -15233,6 +15303,11 @@ defmodule Doppelgang.Oracle do
   end
 
   # 107.3: X, the value chosen as it was cast, unless "where X is ..." says otherwise.
+  # 614.1c: what a spell's permanent enters with: a number, or a count made as it enters
+  # ("for each Dog and/or Wolf you control", `State.spell_effects_to_permanent/3`).
+  defp entering_amount({:quantity, {:count, _} = q}), do: {:entering, q}
+  defp entering_amount(n), do: effect_amount(n)
+
   defp effect_amount(n) when is_integer(n) or n == :all, do: n
   defp effect_amount(:x), do: {:amount, :x}
 

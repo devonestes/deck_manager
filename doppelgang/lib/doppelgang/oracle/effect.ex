@@ -850,7 +850,9 @@ defmodule Doppelgang.Oracle.Effect do
        when subject != nil do
     case counters([n | rest], []) do
       {:ok, [counter], [{:word, "on"}, {:word, "it"} | rest]} ->
-        {:ok, %__MODULE__{verb: :enters_with, subject: subject, counters: [counter]}, rest}
+        # "... for each Dog and/or Wolf you control": counted as it enters.
+        {counters, rest} = counters_per_each([counter], rest)
+        {:ok, %__MODULE__{verb: :enters_with, subject: subject, counters: counters}, rest}
 
       _ ->
         :error

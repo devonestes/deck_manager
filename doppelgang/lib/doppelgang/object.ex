@@ -126,6 +126,9 @@ defmodule Doppelgang.Object do
     kicked: false,
     # How many Phyrexian mana symbols of its cost were paid for with life (702.150a).
     phyrexian_life: 0,
+    # The colours of the mana 2 life was paid for as an additional cost of the spell ("you may
+    # pay 2 life. Those spells cost {G} less to cast if you paid life this way"), once each.
+    life_reduced: [],
     spent: %{},
     # How much of the mana spent to cast it creatures made.
     creature_mana: 0,

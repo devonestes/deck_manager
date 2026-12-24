@@ -5657,6 +5657,10 @@ defmodule Doppelgang.Resolution do
 
   # 614.1c: "that creature enters with an additional +1/+1 counter on it": as the spell
   # resolves and it enters (see `resolve_top/1`).
+  # "... for each Dog and/or Wolf you control": those its controller has as it enters.
+  defp apply_effect(s, {:enters_with_counters, kind, {:entering, q}, _}, spell, {:spell, id}),
+    do: State.add_effect(s, id, %{enters_with: %{kind => {{:amount, q}, spell.controller}}})
+
   defp apply_effect(s, {:enters_with_counters, kind, n, _}, _spell, {:spell, id}),
     do: if(n > 0, do: State.add_effect(s, id, %{enters_with: %{kind => n}}), else: s)
 

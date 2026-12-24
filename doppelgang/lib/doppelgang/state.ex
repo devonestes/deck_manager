@@ -1787,8 +1787,15 @@ defmodule Doppelgang.State do
     {effects, extra} =
       Enum.map_reduce(s.effects, %{}, fn
         %{object: ^spell_id} = e, extra ->
-          {%{e | object: id},
-           Map.merge(extra, Map.get(e, :enters_with, %{}), fn _, a, b -> a + b end)}
+          # A number, or what's counted now for a player ("for each Dog and/or Wolf you
+          # control").
+          with =
+            Map.new(Map.get(e, :enters_with, %{}), fn
+              {kind, {amount, p}} -> {kind, entering_amount(amount, permanent(s, id), s, p)}
+              counter -> counter
+            end)
+
+          {%{e | object: id}, Map.merge(extra, with, fn _, a, b -> a + b end)}
 
         e, extra ->
           {e, extra}

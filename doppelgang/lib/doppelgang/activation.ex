@@ -97,7 +97,7 @@ defmodule Doppelgang.Activation do
     # Its {T} or sacrifice is paid before its mana (`Casting.continue/5`), so a mana
     # ability of its own can't help pay.
     except = if Enum.any?(ability.cost, &(&1 in [:tap, :sacrifice, :return_self])), do: o.id
-    cost = effective_cost(s, p, o, ability)
+    cost = s |> effective_cost(p, o, ability) |> at_best_target(s, p, o, ability)
     s = paying(s, p, o, cost, Map.get(ability, :equip, false))
 
     (not Map.get(ability, :sorcery, false) or Casting.sorcery_speed?(s, p) or
@@ -179,6 +179,41 @@ defmodule Doppelgang.Activation do
   defp in_step?(_s, nil), do: true
   defp in_step?(s, :combat), do: s.step in @combat
   defp in_step?(s, step), do: s.step == step
+
+  @doc """
+  601.2f: the generic mana an ability costs less for its targets ("This ability costs {1} less
+  to activate for each +1/+1 counter on the creature it targets", `target_reductions` of the
+  ability: `[{n, counter kind}]`), known once they're chosen.
+  """
+  def target_reduction(s, reductions, targets) do
+    Enum.sum(
+      for {n, kind} <- reductions,
+          {:permanent, id} <- targets,
+          o = State.permanent(s, id),
+          o != nil,
+          do: n * Map.get(o.counters, kind, 0)
+    )
+  end
+
+  # What it costs with the target that makes it cost least, till one is chosen.
+  defp at_best_target(cost, s, p, o, %{target_reductions: reductions, targets: [requirement]}) do
+    most =
+      for t <- s.battlefield,
+          Target.matches?(s, t, requirement, p, o.id),
+          reduce: 0,
+          do: (most -> max(most, target_reduction(s, reductions, [{:permanent, t.id}])))
+
+    Enum.map(cost, fn
+      {:mana, mana} ->
+        mana = Casting.less(mana, most)
+        {:mana, if(mana == [], do: [0], else: mana)}
+
+      part ->
+        part
+    end)
+  end
+
+  defp at_best_target(cost, _s, _p, _o, _ability), do: cost
 
   # 118.9: the first equip ability a player activates each of their turns costs {0} when a
   # permanent of theirs says so.
@@ -460,7 +495,8 @@ defmodule Doppelgang.Activation do
         crew:
           Enum.any?(ability.cost, &match?({:crew, _}, &1)) and {:saddle} not in ability.effects,
         uncopyable: Map.get(ability, :uncopyable, false),
-        equip: Map.get(ability, :equip, false)
+        equip: Map.get(ability, :equip, false),
+        target_reductions: Map.get(ability, :target_reductions, [])
       }
     }
   end
