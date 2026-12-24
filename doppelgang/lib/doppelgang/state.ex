@@ -413,6 +413,15 @@ defmodule Doppelgang.State do
   def protected_player?(s, p),
     do: Enum.any?(s.effects, &match?(%{player_protection: :everything, player: ^p}, &1))
 
+  @doc """
+  702.16b-e: whether player `p` has protection from what player `by` controls: from everything,
+  or "from each of your opponents" (a permanent's, `player_has: :protection_from_opponents`).
+  """
+  def protected_player?(s, p, by),
+    do:
+      protected_player?(s, p) or
+        (by != nil and by != p and player_has?(s, p, :protection_from_opponents))
+
   @doc "104.2a: whether `p` can't win, as a permanent an opponent controls says their opponents can't."
   def cant_win?(s, p),
     do:

@@ -1944,6 +1944,8 @@ defmodule Doppelgang.Triggers do
         since: Map.get(t.trigger, :since, s.event_count),
         subject: Map.get(t, :subject),
         subjects: Map.get(t, :subjects, []),
+        # 607.2: the cards a delayed one is about ("those cards that are still exiled").
+        those: Map.get(t.trigger, :those, []),
         amount: Map.get(t, :amount),
         player: Map.get(t, :player),
         # What a state trigger triggered on.

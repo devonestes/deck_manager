@@ -778,7 +778,7 @@ defmodule Doppelgang.Target do
   702.16b: one with protection from everything by any.
   """
   def player_targetable?(game, p, by) do
-    not Doppelgang.State.protected_player?(game, p) and
+    not Doppelgang.State.protected_player?(game, p, by) and
       (p == by or
          not (Doppelgang.State.player_has?(game, p, :hexproof) or
                 {:player_hexproof, p} in Doppelgang.State.this_turn(game)))

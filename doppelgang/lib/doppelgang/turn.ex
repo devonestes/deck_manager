@@ -674,7 +674,7 @@ defmodule Doppelgang.Turn do
   defp attached_legally?(s, %{attached_to: {:player, p}} = o),
     do:
       :aura in o.card.subtypes and p in s.order and not State.player(s, p).lost and
-        not State.protected_player?(s, p)
+        not State.protected_player?(s, p, o.controller)
 
   defp attached_legally?(s, o) do
     host = o.attached_to && State.permanent(s, o.attached_to)

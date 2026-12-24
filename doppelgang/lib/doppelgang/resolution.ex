@@ -1024,7 +1024,9 @@ defmodule Doppelgang.Resolution do
       ) do
     spell = Enum.find(s.stack, &(&1.id == id))
     s = %{s | pending: nil}
-    rest = differently_named(rest, Enum.find(State.player(s, p).library, &(&1.id == card)))
+    found = Enum.find(State.player(s, p).library, &(&1.id == card))
+    rest = differently_named(rest, found)
+    filter = differently(filter, found)
 
     s =
       case one_of(to) do
@@ -3598,6 +3600,12 @@ defmodule Doppelgang.Resolution do
   defp amount(s, spell, {:plus, n, amount}), do: max(n + amount(s, spell, amount), 0)
   defp amount(s, spell, {:times, n, amount}), do: n * amount(s, spell, amount)
 
+  # 607.2: the cards the ability that made this delayed one exiled, that are in exile still.
+  defp amount(s, spell, :those_still_exiled) do
+    those = Map.get(spell.ability, :those, [])
+    Enum.sum(for p <- s.order, do: Enum.count(State.player(s, p).exile, &(&1.id in those)))
+  end
+
   defp amount(s, spell, {:half, way, amount}) do
     n = max(amount(s, spell, amount), 0)
     if way == :up, do: div(n + 1, 2), else: div(n, 2)
@@ -4108,17 +4116,23 @@ defmodule Doppelgang.Resolution do
   end
 
   # "Up to two ... cards with different names": what's still to be searched for has another name.
+  # (Another than each found so far: the requirement stays, for the cards after it.)
+  defp differently(groups, found) when is_list(groups) do
+    for group <- groups do
+      Enum.flat_map(group, fn
+        :different_names -> [:different_names, {:not_named, [found.card.name]}]
+        f -> [f]
+      end)
+    end
+  end
+
+  defp differently(filter, _found), do: filter
+
   defp differently_named(effects, found) do
     for effect <- effects do
       case effect do
         {:search_card, groups, to} ->
-          groups =
-            for group <- groups do
-              for f <- group,
-                  do: if(f == :different_names, do: {:not_named, [found.card.name]}, else: f)
-            end
-
-          {:search_card, groups, to}
+          {:search_card, differently(groups, found), to}
 
         effect ->
           effect
@@ -4961,6 +4975,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:change_target, i}), do: i
   defp target_index({:graveyard_adventure, it}), do: it
   defp target_index({:spells_cost_more, _n, who}), do: who
+  defp target_index({:spells_cost_more, _n, who, _until}), do: who
   defp target_index({:next_spell_costs_less, _n, who}), do: who
   defp target_index({:next_spell_uncounterable, who}), do: who
   defp target_index({:mana_extra, _extra}), do: :you
@@ -4983,6 +4998,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:explore, i}), do: i
   defp target_index({:endure, _n, i, _token}), do: i
   defp target_index({:proliferate}), do: :you
+  defp target_index({:proliferate_once}), do: :you
   defp target_index({:each_chosen, _count, _requirement, _actions}), do: nil
   defp target_index({:enters_with_counters, _kind, _n, i}), do: i
   defp target_index({:put_source_counters, i}), do: i
@@ -5313,6 +5329,12 @@ defmodule Doppelgang.Resolution do
 
   defp apply_effect(s, {:spells_cost_more, n, _}, _spell, {:player, p}),
     do: %{s | effects: s.effects ++ [%{object: nil, player: p, spells_cost_more: n}]}
+
+  # Until its controller's next turn (`Doppelgang.Turn` ends it).
+  defp apply_effect(s, {:spells_cost_more, n, _, :your_next_turn}, spell, {:player, p}) do
+    effect = %{object: nil, player: p, spells_cost_more: n, until: {:next_turn, spell.controller}}
+    %{s | effects: s.effects ++ [effect]}
+  end
 
   # 115.7: changing a target spell's one target to this ability's source, if that's a legal
   # target for it (otherwise it stays). It becomes the target of that spell.
@@ -5970,7 +5992,15 @@ defmodule Doppelgang.Resolution do
   end
 
   # 701.27a: proliferate, choosing permanents and players that have counters.
+  # 614.1a: "If you would proliferate, proliferate twice instead": one after the other.
   defp apply_effect(s, {:proliferate}, _spell, {:player, p}) do
+    case Doppelgang.Events.replace(s, :proliferate, p, 1) do
+      1 -> apply_effect(s, {:proliferate_once}, nil, {:player, p})
+      n -> {:then, List.duplicate({:proliferate_once}, n), s}
+    end
+  end
+
+  defp apply_effect(s, {:proliferate_once}, _spell, {:player, p}) do
     if proliferable(s) == [], do: s, else: {:choice, {:proliferate, p, []}}
   end
 
@@ -7014,15 +7044,21 @@ defmodule Doppelgang.Resolution do
   # One for what "it" is ("sacrifice it at the beginning of the next end step") has it as
   # its source.
   # What the ability that made it was about stays the subject ("return that card").
-  defp apply_effect(s, {:delayed, trigger, _}, spell, {:player, p}),
-    do:
-      delayed(
-        s,
-        [Map.put(trigger, :subject, spell.ability && Map.get(spell.ability, :subject))],
-        p,
-        (spell.ability && spell.ability.source) || spell.id,
-        spell.card
-      )
+  defp apply_effect(s, {:delayed, trigger, _}, spell, {:player, p}) do
+    # "Those cards", later: the ones it exiled (607.2).
+    trigger =
+      if mentions?(trigger.effects, :those_still_exiled),
+        do: Map.put(trigger, :those, for({_, id} <- exiled_since(s, spell), do: id)),
+        else: trigger
+
+    delayed(
+      s,
+      [Map.put(trigger, :subject, spell.ability && Map.get(spell.ability, :subject))],
+      p,
+      (spell.ability && spell.ability.source) || spell.id,
+      spell.card
+    )
+  end
 
   # About a card in exile ("at the beginning of the next end step, return that card").
   defp apply_effect(s, {:delayed, trigger, _}, spell, {:card, _owner, id}) do
@@ -9711,4 +9747,16 @@ defmodule Doppelgang.Resolution do
           else: apply_effect(s, {:exiled_to_bottom, exiled.id}, spell, {:player, p})
     end
   end
+
+  # Whether a term is anywhere in an effect's.
+  defp mentions?(term, term), do: true
+  defp mentions?(list, term) when is_list(list), do: Enum.any?(list, &mentions?(&1, term))
+
+  defp mentions?(tuple, term) when is_tuple(tuple),
+    do: tuple |> Tuple.to_list() |> mentions?(term)
+
+  defp mentions?(map, term) when is_map(map) and not is_struct(map),
+    do: map |> Map.values() |> mentions?(term)
+
+  defp mentions?(_, _term), do: false
 end

@@ -505,6 +505,9 @@ defmodule Doppelgang.Oracle.Quantity do
   words "for each": `{:ok, count}` or :error.
   """
   @spec each(String.t() | [Lexer.token()]) :: {:ok, term()} | :error
+  # 607.2: "for each of those cards that are still exiled", of an ability that exiled cards
+  # and comes back to them later.
+  def each("of those cards that are still exiled"), do: {:ok, :those_still_exiled}
   def each(text) when is_binary(text), do: each(Lexer.lex(text))
   def each([{:word, "for"}, {:word, "each"} | rest]), do: each(rest)
 

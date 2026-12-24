@@ -9,10 +9,10 @@ defmodule Doppelgang.NextSharedLastTest do
 
   # Takes the first option of each choice and passes, until a choice of `kind` is asked.
   defp until(s, kind) do
-    cond do
-      s.pending != nil and decision(s).kind == kind -> s
-      s.pending != nil -> s |> act!(hd(options(s))) |> until(kind)
-      true -> s |> act!(:pass) |> until(kind)
+    case decision(s) do
+      %{kind: ^kind} -> s
+      %{kind: :priority} -> s |> act!(:pass) |> until(kind)
+      %{options: [option | _]} -> s |> act!(option) |> until(kind)
     end
   end
 
@@ -115,5 +115,138 @@ defmodule Doppelgang.NextSharedLastTest do
     {bolt, s} = give(s, a, "Lightning Bolt")
     s = s |> cast(bolt, [{:player, b}]) |> finish()
     assert life(s, b) == 17
+  end
+
+  test "Fblthp, Knows the Way: up to X basic land cards with different names; domain power" do
+    {s, a, _} = table()
+    s = rich(s, a, 2)
+    s = State.update_player(s, a, &%{&1 | library: [], hand: []})
+
+    s =
+      Enum.reduce(~w(Forest Forest Island Swamp), s, fn name, s ->
+        s |> on_top(a, name) |> elem(1)
+      end)
+
+    {_, s} = on_top(s, a, "Grizzly Bears")
+    {fblthp, s} = give(s, a, "Fblthp, Knows the Way")
+    s = s |> cast_choosing(fblthp, [{:x, 3}]) |> until(:search)
+
+    named = fn s ->
+      s |> decision() |> Map.get(:context) |> Map.get(:found) |> Enum.map(& &1.card.name)
+    end
+
+    assert Enum.sort(named.(s)) == ["Forest", "Island", "Swamp"]
+    s = s |> act!(Enum.find(options(s), &(&1 != :fail_to_find))) |> until(:search)
+    assert length(named.(s)) == 2
+    s = s |> act!(Enum.find(options(s), &(&1 != :fail_to_find))) |> until(:search)
+    assert [last] = named.(s)
+    s = s |> act!(hd(options(s))) |> finish()
+    # Three found for X = 3, though a second Forest is left.
+    assert Enum.sort(hand(s, a)) == ["Forest", "Island", "Swamp"]
+    assert last in hand(s, a) and Enum.sort(library(s, a)) == ["Forest", "Grizzly Bears"]
+    assert size(s, hd(mine(s, a, "Fblthp, Knows the Way")).id) == {5, 2}
+  end
+
+  test "Dragonhawk, Fate's Tempest: 2 damage for each exiled card not played by your end step" do
+    {s, a, b} = table()
+    s = rich(s, a)
+    {_, s} = put(s, a, "Colossal Dreadmaw")
+    {_, s} = on_top(s, a, "Lightning Bolt")
+    {_, s} = on_top(s, a, "Grizzly Bears")
+    {_, s} = on_top(s, a, "Forest")
+    {hawk, s} = give(s, a, "Dragonhawk, Fate's Tempest")
+    s = s |> cast(hawk) |> finish()
+    # Two creatures with power 4 or greater: the Forest and the Bears, not the Bolt.
+    assert Enum.sort(for o <- State.player(s, a).exile, do: o.card.name) == [
+             "Forest",
+             "Grizzly Bears"
+           ]
+
+    s = act!(s, Enum.find(options(s), &match?({:play_exiled_land, _}, &1)))
+    assert length(mine(s, a, "Forest")) == 4
+    s = pass_until(s, &(&1.turn == 2))
+    assert life(s, b) == 18
+    # Once only.
+    s = pass_until(s, &(&1.turn == 4))
+    assert life(s, b) == 18
+  end
+
+  test "Tax Collector: opponents' spells cost {1} more until your next turn" do
+    {s, a, b} = table()
+    s = rich(s, a)
+    s = lands(s, b, "Mountain", 1)
+    {collector, s} = give(s, a, "Tax Collector")
+    s = s |> cast(collector) |> finish()
+    {bolt, s} = give(s, b, "Lightning Bolt")
+    s = pass_until(s, &(&1.turn == 2 and &1.step == :main1 and &1.priority == b))
+    refute {:cast, bolt} in options(s)
+    s = pass_until(s, &(&1.turn == 3 and &1.step == :upkeep and &1.priority == b))
+    {bolt, s} = give(s, b, "Lightning Bolt")
+    assert {:cast, bolt} in options(s)
+  end
+
+  test "The Great Henge: costs less by the greatest power; {G}{G} and 2 life; a counter and a card" do
+    {s, a, _} = table()
+    s = lands(s, a, "Forest", 3)
+    {_, s} = put(s, a, "Colossal Dreadmaw")
+    {henge, s} = give(s, a, "The Great Henge")
+    s = s |> cast(henge) |> finish()
+    [henge] = mine(s, a, "The Great Henge")
+    s = Doppelgang.Mana.activate(s, a, henge.id, 0)
+    assert State.player(s, a).mana == %{G: 2} and life(s, a) == 22
+    {bears, s} = give(s, a, "Grizzly Bears")
+    cards = length(hand(s, a))
+    s = s |> cast(bears) |> finish()
+    [bears] = mine(s, a, "Grizzly Bears")
+    assert size(s, bears.id) == {3, 3} and length(hand(s, a)) == cards
+  end
+
+  describe "Tekuthal, Inquiry Dominus" do
+    test "you proliferate twice (701.27, 614.1a)" do
+      {s, a, b} = table()
+      s = rich(s, a)
+      {_, s} = put(s, a, "Tekuthal, Inquiry Dominus")
+      {bears, s} = put(s, a, "Grizzly Bears", counters: %{p1p1: 1})
+      {theirs, s} = put(s, b, "Grizzly Bears")
+      {snare, s} = give(s, a, "Serum Snare")
+      s = s |> cast(snare, [{:permanent, theirs}]) |> until(:proliferate)
+      s = s |> act!({:proliferate, {:permanent, bears}}) |> until(:proliferate)
+      assert counters(s, bears, :p1p1) == 2
+      s = s |> act!({:proliferate, {:permanent, bears}}) |> finish()
+      assert counters(s, bears, :p1p1) == 3
+    end
+
+    test "three counters removed from among your other permanents for an indestructible counter" do
+      {s, a, _} = table()
+      s = rich(s, a)
+      {tekuthal, s} = put(s, a, "Tekuthal, Inquiry Dominus", counters: %{p1p1: 5})
+      {bears, s} = put(s, a, "Grizzly Bears", counters: %{p1p1: 2})
+      {ring, s} = put(s, a, "Sol Ring", counters: %{charge: 1})
+      s = act!(s, {:activate, tekuthal, 0})
+      s = until(s, :priority)
+      s = finish(s)
+      assert counters(s, tekuthal, :indestructible) == 1 and counters(s, tekuthal, :p1p1) == 5
+      assert counters(s, bears, :p1p1) + counters(s, ring, :charge) == 0
+      assert has?(s, tekuthal, :indestructible)
+    end
+  end
+
+  test "Absolute Virtue: you can't be targeted or dealt damage by what opponents control (702.16)" do
+    {s, a, b} = table()
+    s = lands(s, a, "Mountain", 1)
+    s = lands(s, b, "Mountain", 1)
+    {_, s} = put(s, a, "Absolute Virtue")
+    {bears, s} = put(s, b, "Grizzly Bears")
+    {mine, s} = give(s, a, "Lightning Bolt")
+    {theirs, s} = give(s, b, "Lightning Bolt")
+    s = act!(s, {:cast, mine})
+    assert {:target, {:player, a}} in options(s)
+    s = s |> act!({:target, {:player, b}}) |> pay() |> finish() |> act!(:pass)
+    s = act!(s, {:cast, theirs})
+    refute {:target, {:player, a}} in options(s)
+    s = s |> act!({:target, {:player, b}}) |> pay() |> finish()
+    s = pass_until(s, &(&1.turn == 2 and &1.step == :declare_attackers))
+    s = s |> attack([bears]) |> block([]) |> finish_combat()
+    assert life(s, a) == 20 and life(s, b) == 14
   end
 end

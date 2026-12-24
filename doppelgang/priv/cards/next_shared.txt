@@ -650,3 +650,37 @@ Each player sacrifices a creature of their choice. If you sacrificed a creature 
 Ether {3}{U}
 Artifact
 {T}, Exile this artifact: Add {U}. When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy.
+
+Fblthp, Knows the Way {X}{G}{G}
+Legendary Creature — Homunculus Scout */2
+Domain — Fblthp's power is equal to the number of basic land types among lands you control.
+When Fblthp enters, search your library for up to X basic land cards with different names, reveal them, put them into your hand, then shuffle.
+
+Dragonhawk, Fate's Tempest {3}{R}{R}
+Legendary Creature — Bird Dragon 5/5
+Flying
+Whenever Dragonhawk enters or attacks, exile the top X cards of your library, where X is the number of creatures you control with power 4 or greater. You may play those cards until your next end step. At the beginning of your next end step, Dragonhawk deals 2 damage to each opponent for each of those cards that are still exiled.
+
+The Great Henge {7}{G}{G}
+Legendary Artifact
+This spell costs {X} less to cast, where X is the greatest power among creatures you control.
+{T}: Add {G}{G}. You gain 2 life.
+Whenever a nontoken creature you control enters, put a +1/+1 counter on it and draw a card.
+
+Tax Collector {1}{W}
+Creature — Human Advisor 2/2
+When this creature enters, choose one —
+• Tax — Until your next turn, spells your opponents cast cost {1} more to cast.
+• Arrest — Detain target creature an opponent controls. (Until your next turn, that creature can't attack or block and its activated abilities can't be activated.)
+
+Tekuthal, Inquiry Dominus {2}{U}{U}
+Legendary Creature — Phyrexian Horror 3/5
+Flying
+If you would proliferate, proliferate twice instead.
+{1}{U/P}{U/P}, Remove three counters from among other artifacts, creatures, and planeswalkers you control: Put an indestructible counter on Tekuthal. ({U/P} can be paid with either {U} or 2 life.)
+
+Absolute Virtue {6}{W}{U}
+Legendary Creature — Avatar Warrior 8/8
+This spell can't be countered.
+Flying
+You have protection from each of your opponents. (You can't be dealt damage, enchanted, or targeted by anything controlled by your opponents.)

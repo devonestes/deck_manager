@@ -211,7 +211,11 @@ defmodule Doppelgang.Damage do
   defp prevented?(s, source, target, permanent, kind) do
     preventable?(s, source, kind) and
       (prevented_by_effect?(s, source, permanent, kind) or
-         with({:player, p} <- target, do: State.protected_player?(s, p), else: (_ -> false)))
+         with(
+           {:player, p} <- target,
+           do: State.protected_player?(s, p, source && Map.get(source, :controller)),
+           else: (_ -> false)
+         ))
   end
 
   # 615.12: unless damage can't be prevented this turn, or it's combat damage of a creature

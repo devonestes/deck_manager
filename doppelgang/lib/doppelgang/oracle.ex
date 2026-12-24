@@ -3954,6 +3954,14 @@ defmodule Doppelgang.Oracle do
           ) ->
         add(card, :mana_extra, [%{tapped: requirement(Enum.at(m, 1), [:a]), add: :produced}])
 
+      # 701.27, 614.1a: so many times (`Doppelgang.Events.replace/5` of the one time).
+      line == "If you would proliferate, proliferate twice instead." ->
+        add(card, :replacements, [%{event: :proliferate, whose: :you, change: {:times, 2}}])
+
+      # 702.16b-e: you can't be dealt damage, enchanted or targeted by anything they control.
+      line == "You have protection from each of your opponents." ->
+        add(card, :player_has, [:protection_from_opponents])
+
       line == "If you would gain life, you gain twice that much life instead." ->
         add(card, :replacements, [%{event: :gain_life, whose: :you, change: {:times, 2}}])
 
@@ -4549,9 +4557,18 @@ defmodule Doppelgang.Oracle do
 
       # "Search your library for up to that many land cards, put them onto the battlefield tapped,
       # then shuffle": one after another, at most so many.
-      m = run.(~r/^((?:you may )?)(search your library for) up to that many (.+ cards, .+)$/) ->
-        [_, may, search, what] = m
-        n = chosen_amount(:that_many, ctx) || throw({:unsupported, sentence})
+      # "Up to X basic land cards": X as it was cast (107.3).
+      m =
+          run.(
+            ~r/^((?:you may )?)(search your library for) up to (that many|X) (.+ cards(?: with different names)?, .+)$/
+          ) ->
+        [_, may, search, many, what] = m
+
+        n =
+          if many == "X",
+            do: number("X"),
+            else: chosen_amount(:that_many, ctx) || throw({:unsupported, sentence})
+
         inner = sentences([search <> " any number of " <> what], %{ctx | effects: []})
 
         effects =
@@ -6871,10 +6888,12 @@ defmodule Doppelgang.Oracle do
     |> cost()
   end
 
+  # (Each part begins with a capital or a symbol: a list within one, "artifacts, creatures, and
+  # planeswalkers you control", isn't split.)
   defp cost(text),
     do:
       text
-      |> String.split(", ")
+      |> String.split(~r/, (?=[^a-z])/)
       |> Enum.flat_map(&List.wrap(cost_part(text, &1)))
       |> tapped_besides()
 
@@ -7313,7 +7332,12 @@ defmodule Doppelgang.Oracle do
   end
 
   # What a mana ability does besides adding mana.
-  defp mana_also("You gain 1 life."), do: %{gain_life: 1}
+  defp mana_also("You gain " <> life = text) do
+    case Regex.run(~r/^(\d+) life\.$/, life) do
+      [_, n] -> %{gain_life: String.to_integer(n)}
+      nil -> throw({:unsupported, text})
+    end
+  end
 
   # 603.7c, 605.1a: "When you next cast an instant or sorcery spell this turn, copy that spell.
   # You may choose new targets for the copy.": a delayed triggered ability the mana ability
@@ -10836,6 +10860,8 @@ defmodule Doppelgang.Oracle do
           groups =
             case kind do
               {:cards, groups} -> groups
+              # "Basic land cards with different names".
+              {:land, %{types: :any, basic: true}} -> [[{:supertype, :basic}, {:types, [:land]}]]
               _ -> throw({:unsupported, text})
             end
 
@@ -11266,6 +11292,17 @@ defmodule Doppelgang.Oracle do
 
   defp plain_clause(text, ctx) do
     cond do
+      # "~ deals 2 damage to each opponent for each of those cards that are still exiled": that
+      # many times as much, counted as it resolves.
+      (match = Regex.run(~r/^(~ deals) #{@number} (damage to .+?) for each (.+)$/, text)) &&
+          match?({:ok, _}, Quantity.each(Enum.at(match, 4))) ->
+        [_, deals, n, damage, per_each] = match
+        {:ok, amount} = Quantity.each(per_each)
+        if not resolves?(amount), do: throw({:unsupported, "for each " <> per_each})
+        inner = clause("#{deals} X #{damage}", %{ctx | effects: []})
+        amount = if number(n) == 1, do: amount, else: {:times, number(n), amount}
+        %{inner | effects: ctx.effects ++ replace_x(inner.effects, amount)}
+
       more = more_clause(text, ctx) ->
         more
 
@@ -12996,6 +13033,18 @@ defmodule Doppelgang.Oracle do
         [_, whose, n] = match
         who = if whose == "you", do: :you, else: ctx.player || throw({:unsupported, text})
         emit(ctx, {:spells_cost_more, String.to_integer(n), who})
+
+      # "Until your next turn, spells your opponents cast cost {1} more to cast": for longer.
+      match =
+          Regex.run(
+            ~r/^until your next turn, spells your opponents cast cost \{(\d+)\} more to cast$/,
+            text
+          ) ->
+        emit(
+          ctx,
+          {:spells_cost_more, String.to_integer(Enum.at(match, 1)), :each_opponent,
+           :your_next_turn}
+        )
 
       # 601.2f: "the next spell you cast this turn costs {1} less to cast".
       match =
