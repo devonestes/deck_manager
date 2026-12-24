@@ -203,8 +203,25 @@ defmodule Doppelgang.Agents.Rules do
   end
 
   @impl true
-  def choose(view, %Decision{} = decision, config),
-    do: choose_with(view |> engine(config) |> grown(config), decision, config)
+  def choose(view, %Decision{} = decision, config) do
+    view = view |> engine(config) |> grown(config) |> shown(decision)
+    {choice, config} = choose_with(view, decision, config)
+    {Learn.other(view, decision, choice, config), config}
+  end
+
+  # The cards a choice shows (found in a library, looked at, revealed): the lookahead deals those very ones.
+  defp shown(view, %Decision{context: context}) when is_map(context) do
+    case for(
+           key <- [:found, :cards, :revealed],
+           %{id: _, card: _} = o <- List.wrap(context[key]),
+           do: o
+         ) do
+      [] -> view
+      cards -> Map.put(view, :shown, cards)
+    end
+  end
+
+  defp shown(view, _decision), do: view
 
   # `tactics: [:worth]`: creatures that can grow or lift the rest are worth more
   # (`Fight.value/2`).

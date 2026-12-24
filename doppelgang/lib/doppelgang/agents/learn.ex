@@ -14,7 +14,8 @@ defmodule Doppelgang.Agents.Learn do
   turn, against waiting with the mana up (`Consider.score/4`).
 
   Scored here: what to cast or activate, or to hold up (the plays and passing, in the windows
-  `consider_steps:` names), targets, and discards. Attacks and blocks are scored in `Consider`.
+  `consider_steps:` names), targets, discards, and every other choice a card gives (`other/4`). Attacks and blocks
+  are scored in `Consider`.
   Needs both decklists.
   """
 
@@ -83,6 +84,86 @@ defmodule Doppelgang.Agents.Learn do
     end
   end
 
+  # Choices with networks or a lookahead of their own (casting, targets, discards, combat, opening hands), and those
+  # that only say how, not what: paying, and the order of things.
+  @elsewhere [
+               :priority,
+               :target,
+               :discard,
+               :attack,
+               :block,
+               :mulligan,
+               :bottom,
+               :mana,
+               :pay,
+               :loop
+             ] ++
+               [
+                 :order_triggers,
+                 :order_top,
+                 :order_bottom,
+                 :assign_damage,
+                 :tap_cost,
+                 :opening_hand
+               ]
+
+  @doc """
+  Every other choice (what to search for, X, modes, whether to do what one may, what to sacrifice, copy, keep, name,
+  ...): the rules' `choice`, or the option the deck's network for them and the lookahead like better. No choice is
+  left to a fixed rule alone.
+  """
+  def other(view, %{kind: kind, options: options}, choice, config)
+      when kind not in @elsewhere and is_list(options) do
+    with true <-
+           config.deck != nil and config.opponent_deck != nil and on?(config, :choice),
+         [_, _ | _] <- options,
+         true <- choice in options do
+      view = Map.put(view, :deciding, kind)
+
+      best =
+        pick(
+          view,
+          candidates(view, options, choice, config),
+          choice,
+          config.learn_margin,
+          config,
+          6,
+          :step,
+          :choice
+        )
+
+      Student.remember(tag(config, :choice), view, best, choice, config)
+      best
+    else
+      _ -> choice
+    end
+  end
+
+  def other(_view, _decision, choice, _config), do: choice
+
+  # Too many options to look into each: the rules' own, then those the network likes best, then those worth most in
+  # the deck; of a run of numbers (X) some from all of it.
+  defp candidates(view, options, choice, config) do
+    others = List.delete(options, choice)
+
+    if match?([_, _, _, _, _ | _], others) and
+         Enum.all?(others, &match?({_, n} when is_integer(n) and n < 100, &1)) and
+         view.deciding in [:choose_x, :pay_times, :pay_energy_amount] do
+      sorted = Enum.sort(others)
+      n = length(sorted)
+
+      [choice | for(k <- [0, div(n, 3), div(2 * n, 3), n - 1], do: Enum.at(sorted, k))]
+      |> Enum.uniq()
+    else
+      ranked =
+        if length(others) < @max_choices,
+          do: others,
+          else: Enum.sort_by(others, &(-Student.liking(config.consider_model, view, &1)))
+
+      Enum.take([choice | ranked], @max_choices)
+    end
+  end
+
   defp pick(
          view,
          candidates,
@@ -100,6 +181,12 @@ defmodule Doppelgang.Agents.Learn do
       for {[c], v} <- Consider.score(view, config, lists, horizon),
           v != nil,
           do: {c, v + bonus.(c)}
+
+    # What can't be imagined (a choice the guess has no place for) is left to the network alone.
+    scored =
+      if piece == :choice and not List.keymember?(scored, prior, 0),
+        do: for(c <- candidates, do: {c, 0.5}),
+        else: scored
 
     # The teacher: the same options searched on more guesses of the hidden cards, for a share
     # of the decisions; its values are what the student learns.

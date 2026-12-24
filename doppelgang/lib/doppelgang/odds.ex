@@ -5,12 +5,21 @@ defmodule Doppelgang.Odds do
   def at_least(k, _n, _hits, _draws) when k <= 0, do: 1.0
   def at_least(k, _n, hits, draws) when k > draws or k > hits, do: 0.0
 
+  # Decks are judged by the thousand and ask for the same few chances: each process keeps its answers.
   def at_least(k, n, hits, draws) do
-    draws = min(draws, n)
+    key = {__MODULE__, k, n, hits, draws}
 
-    if k > draws,
-      do: 0.0,
-      else: Enum.reduce(k..min(draws, hits), 0.0, &(&2 + exactly(&1, n, hits, draws)))
+    with nil <- Process.get(key) do
+      draws = min(draws, n)
+
+      chance =
+        if k > draws,
+          do: 0.0,
+          else: Enum.reduce(k..min(draws, hits), 0.0, &(&2 + exactly(&1, n, hits, draws)))
+
+      Process.put(key, chance)
+      chance
+    end
   end
 
   @doc "The chance of exactly `j` hits."

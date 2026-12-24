@@ -544,6 +544,11 @@ defmodule Doppelgang.Trophy do
           walk(state, agents, 0.0, 0, :rand.seed_s(:exsss, {seed, 7, 11}), [], 8)
 
         winner = Doppelgang.result(final).winner
+
+        Doppelgang.Agents.Student.judge(fn p ->
+          if winner == nil, do: 0.5, else: if(winner == p, do: 1.0, else: 0.0)
+        end)
+
         sent = Map.new(opening, fn {p, o} -> {p, length(o.offers)} end)
 
         %{

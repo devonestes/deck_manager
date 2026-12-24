@@ -135,6 +135,7 @@ defmodule Doppelgang.DeckModel do
       end)
 
     used = Enum.filter(@colours, fn c -> Enum.any?(spells, &(c in Card.colours(&1))) end)
+    together = Synergy.group(spells)
 
     castability =
       case spells do
@@ -156,8 +157,8 @@ defmodule Doppelgang.DeckModel do
        shape(cards, lands, spells, {sources, used, castability}, ratings, left_out))
     |> Enum.map(&(&1 * 1.0))
     |> per_forty(length(names), Companion.chosen(deck))
-    |> Kernel.++(Synergy.group(spells))
-    |> Kernel.++(draws(cards, lands, spells, sources, ratings))
+    |> Kernel.++(together)
+    |> Kernel.++(draws(cards, lands, spells, {sources, together}, ratings))
   end
 
   defp shape(cards, lands, spells, {sources, used, castability}, ratings, left_out) do
@@ -250,7 +251,9 @@ defmodule Doppelgang.DeckModel do
     )
   end
 
-  defp draws(cards, lands, spells, sources, ratings) do
+  @unfed Enum.find_index(Synergy.group_names(), &(&1 == :payoffs_unfed))
+
+  defp draws(cards, lands, spells, {sources, together}, ratings) do
     n = max(length(cards), 1)
     l = length(lands)
     traits = Enum.map(spells, &{&1, Traits.of(&1), rating(&1.name, ratings)})
@@ -283,10 +286,8 @@ defmodule Doppelgang.DeckModel do
       count.(& &1.sweeps) * bodies / 15,
       count.(& &1.trick) * max(12 - bodies, 0) / 12,
       count.(&(&1.equipment or &1.aura)) * max(12 - bodies, 0) / 12,
-      Enum.count(traits, fn {c, _, _} ->
-        Synergy.fit(c, []) |> Enum.at(12) > 0 and
-          hd(Synergy.fit(c, List.delete(spells, c))) == 0.0
-      end) / 5,
+      # (The group has them as `payoffs_unfed`; here as a share of the deck.)
+      Enum.at(together, @unfed) / max(length(spells), 1),
       List.last(worths) || 0.0,
       (average(costs) - 3.0) / 2,
       if(worths == [], do: 0.0, else: (hd(worths) - mean) / max(mean, 0.5)),

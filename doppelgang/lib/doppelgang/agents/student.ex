@@ -18,10 +18,11 @@ defmodule Doppelgang.Agents.Student do
   alias Doppelgang.Value.MLP
 
   @table :doppelgang_teacher
+  @made :doppelgang_choices_made
   # Rows kept between drains: more than a generation uses, so a run that never drains stays bounded.
   @max_rows 3_000_000
 
-  @pieces [:priority, :target, :discard, :spell, :block]
+  @pieces [:priority, :target, :discard, :spell, :block, :choice]
   @units 32
   @names ~w(known mine cost power toughness creature spell land other tapped prior pass turn my_life their_life hand
             lands my_creatures their_creatures my_turn late_step) ++
@@ -42,7 +43,9 @@ defmodule Doppelgang.Agents.Student do
               into_a_sweeper creatures_committed forces_an_answer answers_they_have opens_the_attack blockers_gone
               damage_in_two_turns cards_left_after empties_hand keep_for_their_turn keep_for_bigger
               behind_on_board ahead_on_board life_in_danger kills_the_option bomb_option bomb_target usual_with_card
-              stuck_usually wastes_mana uses_all_mana last_card)
+              stuck_usually wastes_mana uses_all_mana last_card) ++
+           ~w(is_search is_x is_may is_mode is_copy is_sacrifice is_look is_other yes no amount amount_left
+              option_place options_there would_be_land lands_wanted copies_held copies_in_play)
 
   @doc "The names of the inputs, in `features/3`'s order. New ones go at the end."
   def names, do: @names
@@ -262,7 +265,8 @@ defmodule Doppelgang.Agents.Student do
         &number/1
       ) ++
       together(view, obj, on?, hand) ++
-      follows(view, obj, on?, {me, opp}, hand, deck, {mine, theirs})
+      follows(view, obj, on?, {me, opp}, hand, deck, {mine, theirs}) ++
+      kind(view, choice, obj, me)
   end
 
   # What the option's card adds to our board and hand, and how much of its own side's synergy hangs on it: which
@@ -286,6 +290,83 @@ defmodule Doppelgang.Agents.Student do
       key = if on?, do: Synergy.key(obj.card, [obj.card | own]), else: none.(Synergy.key_names())
       Synergy.fit(obj.card, cards.(view.player)) ++ Synergy.fit(obj.card, held) ++ key
     end
+  end
+
+  # What kind of choice it is (`view.deciding`, for those of `Doppelgang.Agents.Learn.other/4`), and the option in it.
+  defp kind(view, choice, obj, me) do
+    kind = Map.get(view, :deciding)
+
+    kinds = [
+      search: [:search],
+      x: [:choose_x, :pay_times, :pay_energy_amount],
+      may: [:may, :kicker, :exploit, :explore],
+      mode: [:choose_modes, :choose_kind],
+      copy: [:enter_as_copy, :choose_host],
+      sacrifice: [:sacrifice, :sacrifice_pile, :exile_cost, :keep],
+      look: [:dig, :graveyard_take, :choose_from_hand, :top_or_bottom]
+    ]
+
+    flags = for {_, of} <- kinds, do: kind in of
+    n = with {_, n} when is_integer(n) and n < 100 <- choice, do: n, else: (_ -> nil)
+    lands = Enum.count(view.battlefield, &(&1.controller == me and Card.land?(&1.card)))
+
+    open =
+      Enum.count(
+        view.battlefield,
+        &(&1.controller == me and Card.land?(&1.card) and not &1.tapped)
+      )
+
+    name = obj && obj.card.name
+
+    (flags ++
+       [
+         kind != nil and not Enum.any?(flags),
+         choice == :yes,
+         choice in [:no, :decline, :fail_to_find],
+         if(n && kind in kinds[:x], do: min(n, 20) / 10, else: 0),
+         if(n && kind in kinds[:x], do: max(open - n, 0) / 5, else: 0),
+         0,
+         length(Map.get(view, :shown, [])) / 10,
+         obj != nil and Card.land?(obj.card),
+         max(5 - lands, 0) / 5,
+         if(name, do: Enum.count(view.hand, &(&1.card.name == name)), else: 0),
+         if(name,
+           do: Enum.count(view.battlefield, &(&1.controller == me and &1.card.name == name)),
+           else: 0
+         )
+       ])
+    |> Enum.map(&number/1)
+  end
+
+  @doc "How much the network for other choices likes `option`, with what its card is worth in the deck to tell equals apart."
+  def liking(model, view, option) do
+    known = if is_map(model), do: predict(model, :choice, view, option, false), else: nil
+    obj = object(view, option)
+    (known || 0.5) + 0.01 * if(obj, do: Worth.of(view, obj.owner, obj.card.name), else: 0.0)
+  end
+
+  @doc """
+  Keeps a choice made in a game others learn from (`teach_as:`), until the game says how it went (`judge/2`): what a
+  search found or a mode did often shows only turns later, beyond what a lookahead sees.
+  """
+  def remember(piece, view, choice, prior, config) do
+    if Map.get(config, :teach_as) do
+      Process.put(@made, [
+        {view.player, piece, features(view, choice, choice == prior)} | Process.get(@made, [])
+      ])
+    end
+
+    :ok
+  end
+
+  @doc "Teaches from the choices kept in this process: `won` is a function of the player, 1.0 for the winner."
+  def judge(won) do
+    if :ets.whereis(@table) != :undefined,
+      do:
+        for({p, piece, x} <- Process.get(@made, []), do: :ets.insert(@table, {piece, x, won.(p)}))
+
+    Process.delete(@made)
+    :ok
   end
 
   # What follows the option: what the opponent could do about it, what is left for the next turn, what it opens, and
@@ -409,23 +490,36 @@ defmodule Doppelgang.Agents.Student do
   defp b(_), do: 0.0
 
   defp object(view, choice) do
-    id =
-      case choice do
-        {:target, {:permanent, id}} -> id
-        {:discard, id} -> id
-        {:cast, id} -> id
-        {:flashback, id} -> id
-        {:cast_with, id, _} -> id
-        {:activate, id, _} -> id
-        _ -> nil
-      end
+    zones =
+      view.hand ++
+        view.battlefield ++ view.players[view.player].graveyard ++ Map.get(view, :shown, [])
 
-    id &&
-      Enum.find(
-        view.hand ++ view.battlefield ++ view.players[view.player].graveyard,
-        &(&1.id == id)
-      )
+    case choice do
+      {:target, {:permanent, id}} ->
+        find(zones, id)
+
+      {:activate, id, _} ->
+        find(zones, id)
+
+      {kind, id} when kind in [:discard, :cast, :flashback] ->
+        find(zones, id)
+
+      {:cast_with, id, _} ->
+        find(zones, id)
+
+      {:take, [id | _]} ->
+        find(zones, id)
+
+      # Of another choice: whatever object its option names. (A number X is no id: those are of shown objects or big.)
+      {kind, id} when is_integer(id) and kind not in [:x, :times] ->
+        if Map.get(view, :deciding), do: find(zones, id)
+
+      _ ->
+        nil
+    end
   end
+
+  defp find(zones, id), do: Enum.find(zones, &(&1.id == id))
 
   @doc """
   One network per kind of choice from `rows` (`[{piece, features, value}]`), those kinds with
