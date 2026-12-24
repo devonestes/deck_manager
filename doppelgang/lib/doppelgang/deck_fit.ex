@@ -292,5 +292,18 @@ defmodule Doppelgang.DeckFit do
     end
   end
 
+  @doc "As `hand_value/6`, from hands of games already played: `train` and `held` are `{features, won}`."
+  def hands(_start, train, held) when length(train) < 60 or length(held) < 12,
+    do: {:skip, "#{length(train)} hands are too few"}
+
+  def hands(start, train, held) do
+    new = HandModel.fit(train, held, start: start, rate: 0.0005, epochs: 20)
+    {before, after_} = {HandModel.log_loss(start, held), HandModel.log_loss(new, held)}
+
+    if after_ < before - @card_margin,
+      do: {:ok, new, %{before: before, after: after_, train: length(train), held: length(held)}},
+      else: {:skip, "held-out loss #{r(after_)} does not beat #{r(before)}"}
+  end
+
   defp r(x), do: Float.round(x * 1.0, 4)
 end

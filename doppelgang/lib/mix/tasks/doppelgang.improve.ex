@@ -1,17 +1,17 @@
 defmodule Mix.Tasks.Doppelgang.Improve do
-  @shortdoc "Improves the worst deck of an environment, then the next worst, and so on (resumable)"
+  @shortdoc "Improves all decks of an environment, every part of them, turn after turn (resumable)"
 
   @moduledoc """
       mix doppelgang.improve ornithopters --hours 3
       mix doppelgang.improve on_a_stick --decks 1 --scale 0.5
       mix doppelgang.improve neo --only WU,UR --hours 8
 
-  Takes the environment's worst deck as measured in whole drafts, finds out by playing which cards win in
-  it, teaches its player, keeps the new networks unless they do clearly worse in real drafts, and goes on
-  with the next worst (`Doppelgang.DeckImprove`). The environment's deck types need their networks first:
+  Teaches every network of every deck of the environment from the same practice games, gives the deck that won least a
+  search for its best cards besides, and keeps each deck as it is now, as a whole, unless it does clearly worse than
+  before (`Doppelgang.DeckImprove`); then the next turn. The environment's deck types need their networks first:
   `mix doppelgang.train <env> --bootstrap`.
 
-  Options: `--hours` (3), `--decks` (at most so many turns), `--only` (turns only for these
+  Options: `--hours` (3), `--decks` (at most so many turns), `--only` (the search only for these
   colour pairs), `--workers` (one for each core), `--scale` (1.0: all the
   numbers of games times this), `--dir` (default `data/train/<env>`), `--no-publish` (leave the table's
   networks as they are). `data/train/<env>/improve/log.md` tells what happened; running it again goes on.

@@ -44,6 +44,22 @@ defmodule Doppelgang.Worth do
     end
   end
 
+  @doc """
+  Agent options for a game with `deck`: what its cards are worth found now, so that the networks of every type
+  (`worth_nets:`) stay out of the game's own process, which would copy them all.
+  """
+  def settle(opts, deck) do
+    case Keyword.pop(opts, :worth_nets) do
+      {nil, opts} ->
+        opts
+
+      {_, own} ->
+        if own[:card_worth],
+          do: own,
+          else: Keyword.put(own, :card_worth, ratings([deck: deck] ++ opts))
+    end
+  end
+
   @doc "`%{ratings:, mean:}` of a deck's ratings; nil without any."
   def table(ratings) when ratings in [nil, %{}], do: nil
   def table(ratings), do: %{ratings: ratings, mean: mean(Map.values(ratings))}

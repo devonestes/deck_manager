@@ -1,0 +1,527 @@
+defmodule Doppelgang.WholeDeck do
+  @moduledoc """
+  Every network of a deck is a part of one system: this trains all of them, for all decks of an environment, from the
+  same games, and judges, keeps or takes back each deck as a whole.
+
+    * `practice/4`: drafts in which every seat is steered into another type and is somebody
+      (`Doppelgang.Personality`), every deck is built a little differently, and all decks of a pod play each other. One
+      set of drafts and games teaches every part of every deck in it.
+    * `learn/4`: from them each type's card values, picks and pick timing (draft), the choice of the deck's cards and
+      the deck judge (build), opening hands, the judge of positions and the ranking of options (play), and the router
+      that says which deck a seat is heading for. Each part goes on from what it was, at the epoch that predicts games it
+      hasn't seen best, so none gets worse at what it does; whether the deck got better is for `compare/4`.
+    * `compare/4`: the decks as they were and as they are now, in the same seats of the same drafts among the same other
+      people. A deck stays new unless it is clearly worse, and then all of it goes back.
+  """
+
+  alias Doppelgang.{
+    BuildStudent,
+    Card,
+    DeckFit,
+    DeckImprove,
+    DeckNets,
+    DraftLoop,
+    DraftRouter,
+    HandModel,
+    Personality,
+    PickTiming,
+    Pod,
+    StageLoop,
+    TimingLoop,
+    Trophy,
+    Value,
+    Worth
+  }
+
+  alias Doppelgang.Agents.Student
+
+  # How a deck is built in practice: each card's worth moved a little, so that builds differ and the better ones show.
+  @build_noise 0.6
+  @teach 0.03
+  @sharpness 0.15
+  # Fewer check drafts than this can't show a deck to be worse.
+  @enough 10
+
+  ## Practice
+
+  @doc "Plays `pods` practice drafts (seeds from `base`). A list of pods."
+  def practice(cfg, bots, pods, base) do
+    Student.init_table()
+    Student.drain()
+    builder = noisy(bots.builder)
+
+    pmap(1..pods, cfg, {bots, builder}, fn {bots, builder}, k ->
+      seed = base + k
+      seats = DeckImprove.seats(bots, seed)
+      drafters = Map.new(seats, fn {i, id} -> {i, DeckImprove.steered(bots, id)} end)
+      drafts = Pod.draft(bots.ctx, seed, drafters)
+      decks = Pod.decks(bots.ctx, drafts, Map.new(0..7, &{&1, builder}))
+
+      games =
+        for a <- 0..7, b <- (a + 1)..7//1, seats[a] != seats[b] do
+          game(bots, {a, seats[a], decks[a]}, {b, seats[b], decks[b]}, seed * 100 + a * 8 + b)
+        end
+        |> Enum.reject(&is_nil/1)
+
+      points = games |> Enum.flat_map(& &1.points) |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+
+      %{
+        seed: seed,
+        games: for(g <- games, do: Map.drop(g, [:points])),
+        seats:
+          for %{seat: i} = d <- drafts, points[i] != nil do
+            %{
+              id: seats[i],
+              seat: i,
+              rate: mean(points[i]),
+              deck: decks[i],
+              pool: Enum.map(d.picks, & &1.name),
+              rows: DraftLoop.pick_rows(bots.ctx, d),
+              picks: for(%{rows: [_, _ | _]} = p <- d.timing, do: PickTiming.pack(p))
+            }
+          end
+      }
+    end)
+  end
+
+  defp noisy(builder) do
+    entries =
+      Map.new(builder.deck_nets.entries, fn {id, e} ->
+        {id, %{e | params: Keyword.put(e.params, :card_noise, @build_noise)}}
+      end)
+
+    put_in(builder.deck_nets.entries, entries)
+  end
+
+  # One game with everything it teaches: who won, both opening hands, positions from both sides, and (in the
+  # teacher's table) how a deeper look ranked options.
+  defp game(bots, {a, id_a, deck_a}, {b, id_b, deck_b}, seed) do
+    # Who begins must not depend on the seat.
+    sides = [{a, id_a, deck_a}, {b, id_b, deck_b}]
+    sides = if rem(:erlang.phash2(seed), 2) == 0, do: sides, else: Enum.reverse(sides)
+
+    options =
+      for {_, id, _} <- sides do
+        bots.shared
+        |> DeckImprove.player(bots.play.entries[id])
+        |> Keyword.merge(perturb: 0.15, explore_hand: 0.1, teach_rate: @teach, teach_as: id)
+      end
+
+    decks = Enum.map(sides, &elem(&1, 2))
+    set = to_string(bots.ctx.name)
+
+    case Trophy.record(decks, options, seed, set) do
+      nil ->
+        nil
+
+      %{winner: winner, hands: hands, positions: positions} ->
+        ratings = for {o, deck} <- Enum.zip(options, decks), do: Worth.ratings([deck: deck] ++ o)
+        won = fn p -> if winner == nil, do: 0.5, else: if(winner == p, do: 1.0, else: 0.0) end
+
+        %{
+          seed: seed,
+          decks: decks,
+          ids: Enum.map(sides, &elem(&1, 1)),
+          won: winner,
+          points: for({{seat, _, _}, p} <- Enum.with_index(sides), do: {seat, won.(p)}),
+          hands:
+            for {{_, id, deck}, p} <- Enum.with_index(sides), kept = hands[p] do
+              other = 1 - p
+
+              hand =
+                HandModel.deck(deck,
+                  ratings: Enum.at(ratings, p),
+                  against: Enum.at(decks, other),
+                  against_ratings: Enum.at(ratings, other),
+                  their_mulligans: kept.their_mulligans
+                )
+
+              {id, HandModel.features(hand, kept.cards, p == 0), won.(p)}
+            end,
+          positions: for({{_, id, _}, p} <- Enum.with_index(sides), do: {id, positions[p]})
+        }
+    end
+  end
+
+  ## Learning
+
+  @doc """
+  All parts of all types learned from `pods` (`practice/4`), `free` drafts more for the router. Returns
+  `%{decks: %{id => %{draft:, build:, play:}}, router:, notes: %{id => text}}`, for each stage the entry's networks.
+  """
+  def learn(cfg, bots, pods, turn) do
+    taught =
+      Enum.group_by(Student.drain(), fn {{id, _}, _, _} -> id end, fn {{_, piece}, x, v} ->
+        {piece, x, v}
+      end)
+
+    drafts = Enum.flat_map(pods, fn pod -> Enum.map(pod.seats, &Map.put(&1, :pod, pod.seed)) end)
+    timings = Map.new(bots.ids, &{&1, bots.drafter.deck_nets.entries[&1].timing})
+    timings = TimingLoop.learn(timings, drafts, [], turn)
+
+    decks =
+      Map.new(bots.ids, fn id ->
+        {id,
+         deck(
+           bots,
+           id,
+           pods,
+           Enum.filter(drafts, &(&1.id == id)),
+           taught[id] || [],
+           timings[id],
+           turn
+         )}
+      end)
+
+    {router, note} = router(cfg, bots, turn)
+
+    %{
+      decks: Map.new(decks, fn {id, {parts, _}} -> {id, parts} end),
+      notes: Map.new(decks, fn {id, {_, note}} -> {id, note} end),
+      router: router,
+      router_note: note
+    }
+  end
+
+  defp deck(bots, id, pods, drafts, taught, timing, turn) do
+    draft = bots.drafter.deck_nets.entries[id]
+    build = bots.builder.deck_nets.entries[id]
+    play = bots.play.entries[id]
+    games = for p <- pods, g <- p.games, id in g.ids, g.won != nil, do: Map.put(g, :pod, p.seed)
+    own = for g <- games, {^id, deck} <- Enum.zip(g.ids, g.decks), do: deck
+
+    # What its cards are worth, first: the other parts read it.
+    as_pods =
+      for g <- games,
+          do: %{
+            seed: g.pod,
+            decks: own_decks(g, id),
+            games: [{hd(g.decks), List.last(g.decks), g.won == 0, g.pod}]
+          }
+
+    {he, tr} = Enum.split_with(as_pods, &held?(&1.seed))
+    shared = Doppelgang.CardModel.saved(bots.ctx.name) || Doppelgang.CardModel.load()
+
+    {cards, cards_note} =
+      part(DeckFit.card_value(build.card_value, shared, tr, he), build.card_value)
+
+    ratings = DeckNets.ratings(cards)
+
+    usual = mean(Enum.map(drafts, & &1.rate))
+    weight = &:math.exp((&1.rate - usual) / @sharpness)
+
+    # The picks of the drafts that ended well, the better the oftener.
+    picks =
+      for d <- drafts,
+          d.rate >= usual,
+          row <- d.rows,
+          _ <- 1..min(max(round(weight.(d)), 1), 4),
+          do: {d.pod, row}
+
+    {he, tr} = split(picks)
+
+    {pick, pick_note} =
+      part(DeckFit.pick(bots.ctx.cards, draft.pick, tr, he, seed: turn), draft.pick)
+
+    # Which of its pool's cards the decks that won played.
+    builds =
+      for d <- drafts,
+          d.rate >= usual,
+          row <- build_rows(d, ratings, bots.ctx.values),
+          _ <- 1..min(max(round(weight.(d)), 1), 4),
+          do: {d.pod, row}
+
+    {he, tr} = split(builds)
+
+    {student, student_note} =
+      part(DeckFit.student(build.student, tr, he, seed: turn), build.student)
+
+    judged = for g <- games, do: {hd(g.decks), List.last(g.decks), g.won == 0, g.pod}
+    judge = Doppelgang.DeckModel.with_ratings(build.deck_value, ratings)
+    {judge, judge_note} = part(DeckFit.deck_value(judge, judged, seed: turn), judge)
+
+    hands = for g <- games, {^id, x, won} <- g.hands, do: {g.pod, {x, won}}
+    {he, tr} = split(hands)
+    {hand, hand_note} = part(DeckFit.hands(play.hand_value, tr, he), play.hand_value)
+
+    {value, value_note} =
+      value(play.value, for(g <- games, {^id, pack} <- g.positions, do: {g.pod, pack}))
+
+    options = Student.train(taught, 200, play.value[:student] || %{})
+    value = Map.put(value, :student, Map.merge(play.value[:student] || %{}, options))
+
+    note =
+      "#{length(drafts)} drafts, #{length(games)} games, #{length(Enum.uniq(own))} decks; card values #{cards_note}, " <>
+        "picks #{pick_note}, building #{student_note}, deck judge #{judge_note}, hands #{hand_note}, " <>
+        "positions #{value_note}, options #{length(taught)} labels"
+
+    {%{
+       draft: %{card_value: cards, pick: pick, timing: timing},
+       build: %{card_value: cards, student: student, deck_value: judge},
+       play: %{card_value: cards, value: value, hand_value: hand}
+     }, note}
+  end
+
+  defp own_decks(g, id), do: for({^id, deck} <- Enum.zip(g.ids, g.decks), do: deck)
+
+  defp part({:ok, net, i}, _old), do: {net, "#{r3(i.before)} -> #{r3(i.after)}"}
+  defp part({:skip, _}, old), do: {old, "as they were"}
+
+  defp split(rows) do
+    {he, tr} = Enum.split_with(rows, fn {pod, _} -> held?(pod) end)
+    {Enum.map(he, &elem(&1, 1)), Enum.map(tr, &elem(&1, 1))}
+  end
+
+  # One pod in five is kept out of the fits, for all parts the same ones.
+  defp held?(pod), do: rem(:erlang.phash2(pod), 5) == 0
+
+  defp build_rows(d, ratings, values) do
+    left = Enum.frequencies(d.deck)
+
+    {rows, _} =
+      d.pool
+      |> Enum.map(&Card.get/1)
+      |> BuildStudent.rows(Map.merge(values, ratings || %{}))
+      |> Enum.map_reduce(left, fn {card, x}, left ->
+        n = Map.get(left, card.name, 0)
+        {{x, n > 0, d.pod}, Map.put(left, card.name, max(n - 1, 0))}
+      end)
+
+    rows
+  end
+
+  defp value(net, packs) do
+    {he, tr} = split(packs)
+    {held, train} = {Value.join(he), Value.join(tr)}
+
+    if train.n < 100 or held.n < 20 do
+      {net, "as they were"}
+    else
+      new =
+        train
+        |> Value.train(model: :mlp, start: net, epochs: 20, rate: 0.0005, validation: held)
+        |> Map.merge(Map.take(net, [:names, :picks, :columns, :archetype, :student]))
+
+      loss = fn n -> Value.evaluate(n, held).log_loss end
+      {before, now} = {loss.(net), loss.(new)}
+      if now < before, do: {new, "#{r3(before)} -> #{r3(now)}"}, else: {net, "as they were"}
+    end
+  end
+
+  # Drafts in which nobody is steered show the router how decks come about.
+  defp router(cfg, bots, turn) do
+    nets = bots.drafter.deck_nets
+    cards_total = 3 * bots.ctx.pack_size
+
+    rows =
+      pmap(1..cfg.router_pods//1, cfg, bots, fn bots, k ->
+        drafts =
+          Pod.draft(bots.ctx, 60_000_000 + turn * 1000 + k, Map.new(0..7, &{&1, bots.drafter}))
+
+        decks = Pod.decks(bots.ctx, drafts, Map.new(0..7, &{&1, bots.builder}))
+        names = &Enum.map(&1, fn c -> c.name end)
+
+        for %{seat: i} = d <- drafts,
+            row <-
+              DraftRouter.rows(nets.table, Enum.map(d.packs, names), names.(d.picks), decks[i],
+                cards_total: cards_total
+              ),
+            do: row
+      end)
+
+    start = nets.router || DraftRouter.load(cfg.env)
+    {router, report} = DraftRouter.fine_tune(start, rows, seed: turn)
+
+    case report do
+      %{kept: :new} -> {router, "#{r3(report.old_logloss)} -> #{r3(report.new_logloss)}"}
+      _ -> {router, "as it was"}
+    end
+  end
+
+  ## As a whole
+
+  @doc "`bots` with the parts `decks` (`learn/4`) of some types in place, and the router if given."
+  def with_decks(bots, decks, router \\ nil) do
+    Enum.reduce(decks, bots, fn {id, parts}, bots ->
+      ratings = DeckNets.ratings(parts.draft.card_value)
+
+      put = fn nets, stage ->
+        entry = Map.merge(nets.entries[id], Map.put(parts[stage], :ratings, ratings))
+        %{nets | entries: Map.put(nets.entries, id, entry)}
+      end
+
+      %{
+        bots
+        | drafter: Map.update!(bots.drafter, :deck_nets, &put.(&1, :draft)),
+          builder: Map.update!(bots.builder, :deck_nets, &put.(&1, :build)),
+          play: put.(bots.play, :play)
+      }
+    end)
+    |> then(&if(router, do: put_in(&1.drafter.deck_nets.router, router), else: &1))
+  end
+
+  @doc """
+  The decks of `old` and of `new` bots in the same seats: in each pod four seats are measured, once as they were and
+  once as they are now, against the same four others, who are anybody. Returns `%{rate:, old:, half:, types: %{id =>
+  %{old:, new:, gain:, half:, pods:, worse:}}}`.
+  """
+  def compare(cfg, old, new, pods, base \\ 800_000_000) do
+    rows =
+      pmap(1..pods//1, cfg, {old, new}, fn {old, new}, k ->
+        seed = base + k
+        seats = DeckImprove.seats(old, seed)
+        side = rem(k, 2)
+        {mine, others} = Enum.split_with(0..7, &(rem(&1, 2) == side))
+
+        [was, now] =
+          for bots <- [old, new] do
+            drafters =
+              Map.new(seats, fn {i, id} ->
+                if i in mine,
+                  do: {i, Personality.exact(DeckImprove.steered(bots, id))},
+                  else: {i, DeckImprove.steered(old, id)}
+              end)
+
+            drafts = Pod.draft(old.ctx, seed, drafters)
+
+            decks =
+              Pod.decks(
+                old.ctx,
+                drafts,
+                Map.new(0..7, &{&1, if(&1 in mine, do: bots.builder, else: old.builder)})
+              )
+
+            player = fn i ->
+              bots = if i in mine, do: bots, else: old
+              DeckImprove.player(bots.shared, bots.play.entries[seats[i]])
+            end
+
+            for a <- mine, into: %{} do
+              {a,
+               mean(
+                 for b <- others do
+                   game = seed * 100 + a * 8 + b
+
+                   decks[a]
+                   |> Trophy.play(
+                     player.(a),
+                     decks[b],
+                     player.(b),
+                     game,
+                     rem(:erlang.phash2(game), 2)
+                   )
+                   |> Trophy.points()
+                 end
+               )}
+            end
+          end
+
+        for i <- mine, do: %{id: seats[i], old: was[i], new: now[i]}
+      end)
+      |> Enum.concat()
+
+    if rows == [], do: raise("no check draft worked, see #{cfg.home}/crashes")
+
+    verdicts(rows)
+  end
+
+  @doc "What `compare/5` says of `rows`, `[%{id:, old:, new:}]`, a measured seat each."
+  def verdicts(rows) do
+    types =
+      rows
+      |> Enum.group_by(& &1.id)
+      |> Map.new(fn {id, own} ->
+        gains = Enum.map(own, &(&1.new - &1.old))
+        {gain, half} = {mean(gains), half(gains)}
+
+        {id,
+         %{
+           old: mean(Enum.map(own, & &1.old)),
+           new: mean(Enum.map(own, & &1.new)),
+           gain: gain,
+           half: half,
+           pods: length(own),
+           worse: length(own) >= @enough and gain + half < 0
+         }}
+      end)
+
+    gains = Enum.map(rows, &(&1.new - &1.old))
+
+    %{
+      old: mean(Enum.map(rows, & &1.old)),
+      new: mean(Enum.map(rows, & &1.new)),
+      gain: mean(gains),
+      half: half(gains),
+      types: types
+    }
+  end
+
+  @doc "Type `id`'s networks at every stage as `bots` have them, in the form of `learn/4`."
+  def parts(bots, id) do
+    %{
+      draft: Map.take(bots.drafter.deck_nets.entries[id], [:card_value, :pick, :timing]),
+      build: Map.take(bots.builder.deck_nets.entries[id], [:card_value, :student, :deck_value]),
+      play: Map.take(bots.play.entries[id], [:card_value, :value, :hand_value])
+    }
+  end
+
+  @doc "Saves `parts` (`learn/4`) as type `id`'s networks at every stage in the folders `dirs`, how it drafted until now as an earlier version."
+  def save(dirs, id, parts, result) do
+    for {stage, dir} <- dirs do
+      base = DeckNets.dir(dir)
+      entry = DeckNets.entry(base, id)
+      if stage == :draft, do: DeckNets.remember(base, id, entry)
+
+      meta =
+        Doppelgang.DeckLoop.promoted(
+          Map.merge(%{gen: 0, promotions: []}, entry.meta),
+          "the whole deck",
+          %{
+            mean: 0.5 + result.gain / 2,
+            low: 0.5 + (result.gain - result.half) / 2,
+            pairs: result.pods
+          }
+        )
+
+      DeckNets.put_entry(
+        base,
+        id,
+        entry
+        |> Map.take([:params, :value])
+        |> Map.merge(parts[stage])
+        |> Map.put(:meta, Map.delete(meta, :tried))
+      )
+    end
+
+    :ok
+  end
+
+  ## Small things
+
+  # `fun` gets the bots `shared` (a tuple of whatever it needs) and an item. All decks' networks are some 100 MB:
+  # they are put where every worker reads the same ones, not copied into each.
+  defp pmap(range, cfg, shared, fun) do
+    key = {__MODULE__, :shared}
+    :persistent_term.put(key, shared)
+
+    range
+    |> StageLoop.pmap(cfg.workers, nil, %{stage: :whole_deck}, fn item ->
+      fun.(:persistent_term.get(key), item)
+    end)
+    |> Enum.reject(&is_nil/1)
+  after
+    :persistent_term.erase({__MODULE__, :shared})
+  end
+
+  defp mean([]), do: 0.0
+  defp mean(xs), do: Enum.sum(xs) / length(xs)
+
+  defp half(xs) when length(xs) < 2, do: 1.0
+
+  defp half(xs) do
+    m = mean(xs)
+    1.96 * :math.sqrt(Enum.sum(Enum.map(xs, &((&1 - m) ** 2))) / (length(xs) - 1) / length(xs))
+  end
+
+  defp r3(x), do: Float.round(x * 1.0, 3)
+end

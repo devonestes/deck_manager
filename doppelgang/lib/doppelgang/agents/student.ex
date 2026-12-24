@@ -320,13 +320,17 @@ defmodule Doppelgang.Agents.Student do
 
   @doc """
   One network per kind of choice from `rows` (`[{piece, features, value}]`), those kinds with
-  at least `min` rows: `%{piece => model}`.
+  at least `min` rows: `%{piece => model}`, each going on from its network in `start` if there is one.
   """
-  def train(rows, min \\ 400) do
+  def train(rows, min \\ 400, start \\ %{}) do
     for {piece, group} <- Enum.group_by(rows, &elem(&1, 0)), length(group) >= min, into: %{} do
       x = Nx.tensor(Enum.map(group, &elem(&1, 1)), type: :f32)
       y = Nx.tensor(Enum.map(group, &elem(&1, 2)), type: :f32)
-      {piece, MLP.fit(x, y, hidden: @units, epochs: 25, decay: 0.001)}
+
+      opts =
+        if start[piece], do: [start: start[piece], rate: 0.001, epochs: 12], else: [epochs: 25]
+
+      {piece, MLP.fit(x, y, [hidden: @units, decay: 0.001] ++ opts)}
     end
   end
 

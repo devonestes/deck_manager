@@ -178,6 +178,7 @@ defmodule Doppelgang.Agents.Rules do
       trade_up: Keyword.get(opts, :trade_up, 0.0),
       teach_rate: Keyword.get(opts, :teach_rate, 0.0),
       teach_worlds: Keyword.get(opts, :teach_worlds, 6),
+      teach_as: Keyword.get(opts, :teach_as),
       student_weight: Keyword.get(opts, :student_weight, 0.0),
       imitate: Imitate.init(opts),
       consider_attacks: Keyword.get(opts, :consider_attacks, true),

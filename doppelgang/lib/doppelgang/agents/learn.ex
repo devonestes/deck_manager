@@ -109,7 +109,7 @@ defmodule Doppelgang.Agents.Learn do
       taught =
         for {[c], v} <- Consider.score(view, deep, lists, horizon), v != nil, do: {c, v}
 
-      if length(taught) > 1, do: Student.record(piece, view, taught, prior)
+      if length(taught) > 1, do: Student.record(tag(config, piece), view, taught, prior)
     end
 
     scored = student_adjusted(scored, view, prior, config, piece)
@@ -123,6 +123,10 @@ defmodule Doppelgang.Agents.Learn do
       _ -> prior
     end
   end
+
+  # Whose lesson it is, when several decks learn from the same games (`teach_as:`).
+  defp tag(%{teach_as: id}, piece) when id != nil, do: {id, piece}
+  defp tag(_config, piece), do: piece
 
   # The student's view of the options, centred, added to the search's values; unchanged when
   # the model has no student for the piece (its predictions are nil).

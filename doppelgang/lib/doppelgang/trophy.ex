@@ -131,6 +131,8 @@ defmodule Doppelgang.Trophy do
   `:crash` or `:timeout`; `a` plays first when `first` is 0.
   """
   def play(deck_a, opts_a, deck_b, opts_b, seed, first) do
+    {opts_a, opts_b} = {Worth.settle(opts_a, deck_a), Worth.settle(opts_b, deck_b)}
+
     {decks, agents, me} =
       if first == 0,
         do:
@@ -516,11 +518,72 @@ defmodule Doppelgang.Trophy do
       Value.pack([])
   end
 
+  @doc """
+  One game of `decks` (the first plays first) by agents with `options`, with what it teaches: `%{winner:, hands:
+  %{player => %{cards:, their_mulligans:}}, positions: %{player => pack}}`, the positions as `selfplay/4` takes them, one in
+  eight finished exchanges, with the inputs of environment `set`. Nil if it crashed or took too long (recorded).
+  """
+  def record(decks, options, seed, set) do
+    options = Enum.zip_with(options, decks, &Worth.settle/2)
+
+    context = %{
+      deck_a: hd(decks),
+      deck_b: List.last(decks),
+      opts_a: hd(options),
+      opts_b: List.last(options),
+      seed: seed,
+      first: 0,
+      where: :record
+    }
+
+    run = fn ->
+      try do
+        {state, agents, opening} = Doppelgang.HandPractice.opening(decks, options, seed)
+
+        {final, snapshots} =
+          walk(state, agents, 0.0, 0, :rand.seed_s(:exsss, {seed, 7, 11}), [], 8)
+
+        winner = Doppelgang.result(final).winner
+        sent = Map.new(opening, fn {p, o} -> {p, length(o.offers)} end)
+
+        %{
+          winner: winner,
+          hands:
+            for {p, %{kept: [_ | _] = kept}} <- opening, into: %{} do
+              {p, %{cards: kept, their_mulligans: max(min(sent[1 - p], sent[p]) - 1, 0)}}
+            end,
+          positions:
+            for p <- [0, 1], into: %{} do
+              rows =
+                if winner,
+                  do: for({s, ^p} <- snapshots, do: {inputs(set, s, p), p == winner}),
+                  else: []
+
+              {p, Value.pack(rows)}
+            end
+        }
+      rescue
+        e ->
+          CrashLog.record(:crash, e, __STACKTRACE__, context)
+          nil
+      end
+    end
+
+    case guard(run, @game_timeout, context) do
+      {:ok, result} ->
+        result
+
+      other ->
+        CrashLog.record(if(other == :timeout, do: :timeout, else: :crash), nil, [], context)
+        nil
+    end
+  end
+
   # Features, with the player's archetype mixture after them when `archetype` (a set) is given.
   defp inputs(nil, s, p), do: Value.features(s, p)
   defp inputs(set, s, p), do: Value.inputs(%{archetype: set}, s, p)
 
-  defp walk(state, agents, random, n, rng, acc) do
+  defp walk(state, agents, random, n, rng, acc, every \\ 4) do
     case Doppelgang.decision(state) do
       nil ->
         {state, acc}
@@ -528,7 +591,7 @@ defmodule Doppelgang.Trophy do
       decision ->
         settled? = state.stack == [] and state.pending == nil and state.priority != nil
         n = if settled?, do: n + 1, else: n
-        acc = if settled? and rem(n, 4) == 0, do: [{state, 0}, {state, 1} | acc], else: acc
+        acc = if settled? and rem(n, every) == 0, do: [{state, 0}, {state, 1} | acc], else: acc
         view = Doppelgang.view(state, decision.player)
         {mod, st} = agents[decision.player]
         {action, st} = mod.choose(view, decision, st)
@@ -546,7 +609,7 @@ defmodule Doppelgang.Trophy do
           end
 
         {:ok, state} = Doppelgang.act(state, action)
-        walk(state, agents, random, n, rng, acc)
+        walk(state, agents, random, n, rng, acc, every)
     end
   end
 
