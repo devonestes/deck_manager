@@ -964,6 +964,7 @@ defmodule Doppelgang.Triggers do
 
   # "Enters from your graveyard": the zone it came from, and whose.
   defp from?(nil, _from, _l), do: true
+  defp from?({:any, zone}, {zone, _p}, _l), do: true
   defp from?(zone, {zone, p}, l), do: p == l.controller
   defp from?(_zone, _from, _l), do: false
 

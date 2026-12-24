@@ -124,6 +124,13 @@ defmodule Doppelgang.Condition do
     length(Enum.uniq(types)) >= n
   end
 
+  def holds?(game, {:total_power_at_least, n}, player, _object) do
+    game.battlefield
+    |> Enum.filter(&(&1.controller == player and Characteristics.creature?(game, &1)))
+    |> Enum.map(&Characteristics.power(game, &1))
+    |> Enum.sum() >= n
+  end
+
   def holds?(game, {:different_powers_at_least, n}, player, _object) do
     game.battlefield
     |> Enum.filter(&(&1.controller == player and Characteristics.creature?(game, &1)))

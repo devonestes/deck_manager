@@ -665,6 +665,10 @@ defmodule Doppelgang.Oracle.Trigger do
       when zone in ["graveyard", "hand"] ->
         {:ok, {:enters, {:from, if(zone == "hand", do: :hand, else: :graveyard)}}, rest}
 
+      # "Enters from a graveyard": anyone's.
+      [{:word, "from"}, {:word, "a"}, {:word, "graveyard"} | rest] ->
+        {:ok, {:enters, {:from, {:any, :graveyard}}}, rest}
+
       rest ->
         {:ok, {:enters, nil}, rest}
     end

@@ -12332,10 +12332,19 @@ defmodule Doppelgang.Oracle do
       # the battlefield tapped", "put an Equipment card ...". "It" after is what entered.
       match =
           Regex.run(
-            ~r/^put (an? [\w, ]+? card)(?: with mana value less than or equal to (.+?))? from your hand onto the battlefield( tapped)?$/,
+            ~r/^put (an? [\w, ]+? card)(?: with mana value less than or equal to (.+?))?( with lesser power)? from your hand onto the battlefield( tapped and attacking| tapped)?$/,
             text
           ) ->
         [_, object | more] = match
+        lesser? = Enum.at(more, 1, "") != ""
+
+        # 508.4: "tapped and attacking", as a creature card it is (`{:attacking_if, type}`).
+        tapped =
+          case Enum.at(more, 2, "") do
+            "" -> false
+            " tapped" -> true
+            " tapped and attacking" -> {:attacking_if, :creature}
+          end
 
         kinds =
           with {:ok, %Object{nouns: nouns, adjectives: []}} <- Object.read(object) do
@@ -12367,7 +12376,9 @@ defmodule Doppelgang.Oracle do
           end
 
         kind = if match?([_], kinds), do: hd(kinds), else: {:any_of, kinds}
-        emit(%{ctx | it: :entered}, {:put_from_hand, kind, max, Enum.at(more, 1, "") != ""})
+        # "With lesser power": than the ability's source has (`{kind, :lesser_power}`).
+        kind = if lesser?, do: {kind, :lesser_power}, else: kind
+        emit(%{ctx | it: :entered}, {:put_from_hand, kind, max, tapped})
 
       # "[Cost]: Put ~ from your hand onto the battlefield": from there, if it still is.
       text == "put ~ from your hand onto the battlefield" ->

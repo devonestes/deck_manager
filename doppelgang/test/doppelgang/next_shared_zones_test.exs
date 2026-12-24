@@ -107,4 +107,47 @@ defmodule Doppelgang.NextSharedZonesTest do
       assert Enum.sort(Enum.take(library, -2)) == ["Colossal Dreadmaw", "Forest"]
     end
   end
+
+  describe "conditions and where it entered from" do
+    test "Surrak, the Hunt Caller: haste for a creature while yours have total power 8" do
+      {s, a, _} = table()
+      {surrak, s} = put(s, a, "Surrak, the Hunt Caller")
+      targeting? = &(&1.pending != nil and decision(&1).kind == :target)
+      alone = pass_until(s, &(targeting?.(&1) or &1.step == :declare_attackers))
+      refute targeting?.(alone)
+      {_, s} = put(s, a, "Colossal Dreadmaw")
+      s = pass_until(s, &(targeting?.(&1) or &1.step == :declare_attackers))
+      assert %{kind: :target} = decision(s)
+      s = s |> act!({:target, {:permanent, surrak}}) |> finish()
+      assert has?(s, surrak, :haste)
+    end
+
+    test "Triarch Praetorian: two cards and 2 life when it enters from a graveyard, not from hand" do
+      {s, a, _} = table()
+      s = rich(s, a)
+      {card, s} = give(s, a, "Triarch Praetorian")
+      cast = s |> cast(card) |> finish()
+      assert life(cast, a) == 20
+      {dead, s} = in_graveyard(s, a, "Triarch Praetorian")
+      cards = length(hand(s, a))
+      unearth = Enum.find(options(s), &(is_tuple(&1) and elem(&1, 1) == dead))
+      s = s |> act!(unearth) |> pay() |> finish()
+      assert life(s, a) == 18 and length(hand(s, a)) == cards + 2
+    end
+  end
+
+  test "Shadowfax, Lord of Horses: a creature card with lesser power, tapped and attacking" do
+    {s, a, b} = table()
+    {horse, s} = put(s, a, "Shadowfax, Lord of Horses")
+    s = to_attacks(s)
+    {bears, s} = give(s, a, "Grizzly Bears")
+    {maw, s} = give(s, a, "Colossal Dreadmaw")
+    s = s |> act!({:attack, horse}) |> act!(:done)
+    s = pass_until(s, &(&1.pending != nil and decision(&1).kind not in [:attack, :block]))
+    s = if decision(s).kind == :may, do: act!(s, :yes), else: s
+    assert {:put, bears} in options(s) and {:put, maw} not in options(s)
+    s = s |> act!({:put, bears}) |> finish_combat()
+    assert [%{tapped: true}] = mine(s, a, "Grizzly Bears")
+    assert life(s, b) == 14
+  end
 end

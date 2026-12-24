@@ -546,6 +546,21 @@ defmodule Doppelgang.Oracle.Conditions do
          else: (_ -> :error)
   end
 
+  # Formidable: "creatures you control have total power 8 or greater".
+  defp clause_of([
+         {:plural, {:type, :creature}},
+         {:word, "you"},
+         {:word, "control"},
+         {:word, "have"},
+         {:word, "total"},
+         {:word, "power"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "greater"} | rest
+       ])
+       when is_integer(n),
+       do: {:ok, {:total_power_at_least, n}, rest}
+
   # "You control three or more creatures with different powers": that many different
   # powers among them.
   defp clause_of([

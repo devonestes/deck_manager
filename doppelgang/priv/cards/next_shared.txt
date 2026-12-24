@@ -616,3 +616,18 @@ Elixir {1}
 Artifact
 This artifact enters tapped.
 {5}, {T}, Exile this artifact: Shuffle all nonland cards from your graveyard into your library. You gain life equal to the number of cards shuffled into your library this way.
+
+Surrak, the Hunt Caller {2}{G}{G}
+Legendary Creature — Human Warrior 5/4
+Formidable — At the beginning of combat on your turn, if creatures you control have total power 8 or greater, target creature you control gains haste until end of turn. (It can attack and {T} no matter when it came under your control.)
+
+Triarch Praetorian {1}{B}
+Artifact Creature — Necron 2/1
+Flying
+Dynastic Codes — When this creature enters from a graveyard, you draw two cards and you lose 2 life.
+Unearth {4}{B} ({4}{B}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)
+
+Shadowfax, Lord of Horses {3}{R}{W}
+Legendary Creature — Horse 4/4
+Horses you control have haste. (They can attack and {T} as soon as they come under your control.)
+Whenever Shadowfax attacks, you may put a creature card with lesser power from your hand onto the battlefield tapped and attacking.

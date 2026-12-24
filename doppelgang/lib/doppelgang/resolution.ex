@@ -3287,6 +3287,22 @@ defmodule Doppelgang.Resolution do
 
   defp amounts(_s, spell, {:amount, :x}), do: spell.x || 0
 
+  # "A creature card with lesser power": less than the source's, as it is or last was.
+  defp amounts(s, spell, {type, :lesser_power}) do
+    id = spell.ability && spell.ability.source
+
+    power =
+      case id && (State.permanent(s, id) || get_in(s.last_known, [id, :object])) do
+        %Object{} = o ->
+          if State.permanent(s, id), do: Characteristics.power(s, o), else: o.card.power
+
+        nil ->
+          nil
+      end
+
+    {type, [{:max_power, if(is_integer(power), do: power - 1, else: -1)}]}
+  end
+
   defp amounts(s, spell, {:amount, amount}) do
     case amount(s, spell, amount) do
       n when is_integer(n) and n < 0 -> 0
@@ -6817,6 +6833,10 @@ defmodule Doppelgang.Resolution do
         end
     end
   end
+
+  # "With lesser power": less than the source's (`amounts/3`).
+  defp apply_effect(s, {:put_from_hand, {_, :lesser_power} = kind, max, tapped}, spell, player),
+    do: apply_effect(s, {:put_from_hand, amounts(s, spell, kind), max, tapped}, spell, player)
 
   defp apply_effect(s, {:put_from_hand, type, max, tapped}, _spell, {:player, p}) do
     if Enum.any?(State.hand(s, p), &puttable?(&1.card, {type, max})),
