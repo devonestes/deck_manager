@@ -91,6 +91,11 @@ defmodule Doppelgang.Copy do
       {:add_subtypes, subtypes}, card ->
         %{card | subtypes: Enum.uniq(card.subtypes ++ subtypes)}
 
+      # "It's a 5/5 black Demon": its creature types are those. (All its subtypes, here: a
+      # creature that is an Equipment or a Saga too loses that.)
+      {:subtypes, subtypes}, card ->
+        %{card | subtypes: subtypes}
+
       {:add_types, types}, card ->
         %{card | types: Enum.uniq(card.types ++ types)}
 

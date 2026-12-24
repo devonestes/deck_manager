@@ -7726,6 +7726,18 @@ defmodule Doppelgang.Resolution do
         {:player, spell.controller}
       )
 
+  # "Copies of each of X target permanents": of each target from the `i`th on.
+  defp apply_effect(s, {:create_copies, n, {:each_from, i}, except, to}, spell, player) do
+    spell.targets
+    |> Enum.with_index()
+    |> Enum.drop(i)
+    |> Enum.reduce(s, fn {target, k}, s ->
+      if target != nil and legal_target?(s, spell, k, target),
+        do: apply_effect(s, {:create_copies, n, k, except, to}, spell, player),
+        else: s
+    end)
+  end
+
   defp apply_effect(s, {:create_copies, n, what, except, to}, spell, {:player, p}) do
     case copied(s, spell, what) do
       nil ->

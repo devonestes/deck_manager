@@ -239,6 +239,7 @@ defmodule Doppelgang.Activation do
           mana? or ability.kind != :mana,
           not is_map_key(reduction, :first_each_turn) or {:artifact, p} not in s.activated,
           of == :you or (of == :ninjutsu and {:ninjutsu} in Map.get(ability, :effects, [])) or
+            (of == :own_equip and q.id == o.id and Map.get(ability, :equip, false)) or
             (is_tuple(of) and on_battlefield?(s, o) and
                Doppelgang.Target.matches?(s, o, of, p, q.id)),
           do: reduction

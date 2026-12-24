@@ -98,8 +98,30 @@ defmodule Doppelgang.Oracle.Copy do
 
       {:ok, exceptions, rest}
     else
-      {:ok, _, _} = read -> read
-      _ -> :error
+      # "It's a 5/5 black Demon": that power, toughness and colour, and those creature types
+      # and no others.
+      {:ok,
+       %Description{
+         keep: nil,
+         base: {p, t},
+         types: [],
+         supertypes: [],
+         keywords: [],
+         quotes: [],
+         crew: nil,
+         name: nil
+       } = d, rest} ->
+        colours = if d.colours == [], do: [], else: [colours: d.colours]
+        {:ok, [{:pt, p, t}, {:subtypes, d.subtypes}] ++ colours, rest}
+
+      {:ok, %Description{}, _} ->
+        :error
+
+      {:ok, _, _} = read ->
+        read
+
+      _ ->
+        :error
     end
   end
 
@@ -112,6 +134,9 @@ defmodule Doppelgang.Oracle.Copy do
     do: {:ok, :this_ability, rest}
 
   defp one([{:word, "it"}, {:word, "isn't"}, {:supertype, s} | rest]),
+    do: {:ok, {:not_supertype, s}, rest}
+
+  defp one([{:word, "the"}, {:noun, :token}, {:word, "isn't"}, {:supertype, s} | rest]),
     do: {:ok, {:not_supertype, s}, rest}
 
   defp one([{:word, "they"}, {:word, "aren't"}, {:supertype, s} | rest]),

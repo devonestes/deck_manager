@@ -1915,6 +1915,12 @@ defmodule Doppelgang.Oracle do
 
         {add(card, :ability_cost_reductions, [reduction]), spell_text, tokens}
 
+      # "This Equipment's equip abilities cost {2} less to activate.": its own (`:own_equip`).
+      match = Regex.run(~r/^~'s equip abilities cost \{(\d+)\} less to activate\.$/, line) ->
+        n = String.to_integer(Enum.at(match, 1))
+        reduction = %{of: :own_equip, mana: false, n: n, least: 0}
+        {add(card, :ability_cost_reductions, [reduction]), spell_text, tokens}
+
       # "Ninjutsu abilities you activate cost {1} less to activate."
       match =
           Regex.run(~r/^Ninjutsu abilities you activate cost \{(\d+)\} less to activate\.$/, line) ->
@@ -9036,15 +9042,38 @@ defmodule Doppelgang.Oracle do
        when is_integer(i),
        do: sentences(rest, emit(ctx, {:exile_namesakes, i, [:graveyard, :hand, :library]}))
 
+  # 115.1: "For each of X target permanents, create X tokens that are copies of that
+  # permanent.": the effect, for each of the targets.
+  defp sentences_read(["for each of X target " <> _ = sentence | rest], ctx) do
+    case Regex.run(~r/^for each of (X target (\w+?)s), (.+) that \2$/, sentence) do
+      [_, targets, _noun, effect] -> sentences([effect <> " each of " <> targets | rest], ctx)
+      nil -> throw({:unsupported, sentence})
+    end
+  end
+
+  # "Exile up to one target creature card from a graveyard. If you exiled a card this way, create
+  # a token that's a copy of that card ...": what's done with "that card" is done only if there
+  # is one, so the condition says nothing more.
+  defp sentences_read(["if you exiled a card this way, " <> then | rest], ctx)
+       when ctx.effects != [] do
+    with {:exile, i} when is_integer(i) <- List.last(ctx.effects),
+         true <- then =~ ~r/\bthat card\b/ do
+      sentences([then | rest], ctx)
+    else
+      _ -> throw({:unsupported, "if you exiled a card this way, " <> then})
+    end
+  end
+
   # "When you next cast an instant or sorcery spell this turn, copy it. You may choose new targets
   # for the copy.": one delayed triggered ability, both sentences its effect.
   defp sentences_read(
          [
            "when you next " <> _ = when_next,
-           "you may choose new targets for the copy" = choose | rest
+           "you may choose new targets for the " <> copies = choose | rest
          ],
          ctx
-       ),
+       )
+       when copies in ["copy", "copies"],
        do: sentences([when_next <> "; " <> choose | rest], ctx)
 
   # 707.10, 707.10c: "Copy target activated or triggered ability you control X times. You
@@ -12965,8 +12994,11 @@ defmodule Doppelgang.Oracle do
 
   defp quoted_abilities(quote, text) do
     case token_abilities(quote) do
-      %{} = card when map_size(card) > 0 -> Map.take(card, [:abilities, :triggers, :statics])
-      _ -> throw({:unsupported, text})
+      %{} = card when map_size(card) > 0 ->
+        Map.take(card, [:abilities, :triggers, :statics, :ability_cost_reductions])
+
+      _ ->
+        throw({:unsupported, text})
     end
   end
 

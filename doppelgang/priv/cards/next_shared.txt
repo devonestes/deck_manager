@@ -528,3 +528,29 @@ Artifact — Equipment
 Equipped creature gets +3/+2.
 Whenever equipped creature deals combat damage to a player, draw a card, then you may cast a spell from your hand with mana value less than or equal to that damage without paying its mana cost.
 Equip {2}
+
+Firion, Wild Rose Warrior {2}{R}
+Legendary Creature — Human Rebel Warrior 3/3
+Equipped creatures you control have haste.
+Whenever a nontoken Equipment you control enters, create a token that's a copy of it, except it has "This Equipment's equip abilities cost {2} less to activate." Sacrifice that token at the beginning of the next upkeep.
+
+Summon: G.F. Cerberus {2}{R}{R}
+Enchantment Creature — Saga Dog 3/3
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+II — Double — When you next cast an instant or sorcery spell this turn, copy it. You may choose new targets for the copy.
+III — Triple — When you next cast an instant or sorcery spell this turn, copy it twice. You may choose new targets for the copies.
+
+Miirym, Sentinel Wyrm {3}{G}{U}{R}
+Legendary Creature — Dragon Spirit 6/6
+Flying, ward {2}
+Whenever another nontoken Dragon you control enters, create a token that's a copy of it, except the token isn't legendary.
+
+Ardyn, the Usurper {5}{B}{B}{B}
+Legendary Creature — Elder Human Noble 4/4
+Demons you control have menace, lifelink, and haste.
+Starscourge — At the beginning of combat on your turn, exile up to one target creature card from a graveyard. If you exiled a card this way, create a token that's a copy of that card, except it's a 5/5 black Demon.
+
+Doppelgang {X}{X}{X}{G}{U}
+Sorcery
+For each of X target permanents, create X tokens that are copies of that permanent.
