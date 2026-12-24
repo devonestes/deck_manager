@@ -448,3 +448,22 @@ From Father to Son {1}{W}
 Sorcery
 Search your library for a Vehicle card, reveal it, and put it into your hand. If this spell was cast from a graveyard, put that card onto the battlefield instead. Then shuffle.
 Flashback {4}{W}{W}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Hapatra, the Desert Fang {2}{B}{B}{G}
+Legendary Creature — Human Cleric 3/3
+When Hapatra enters, for each opponent, put X -1/-1 counters on up to one target creature that player controls, where X is the greatest mana value among cards in your graveyard.
+
+Nesting Dragon {3}{R}{R}
+Creature — Dragon 5/4
+Flying
+Landfall — Whenever a land you control enters, create a 0/2 red Dragon Egg creature token with defender and "When this token dies, create a 2/2 red Dragon creature token with flying and '{R}: This token gets +1/+0 until end of turn.'"
+
+Dragonbroods' Relic {1}{G}
+Artifact
+{T}, Tap an untapped creature you control: Add one mana of any color.
+{3}{W}{U}{B}{R}{G}, Sacrifice this artifact: Create a 4/4 Dragon creature token named Reliquary Dragon that's all colors. It has flying, lifelink, and "When this token enters, it deals 3 damage to any target." Activate only as a sorcery.
+
+Atraxa's Skitterfang {3}
+Artifact Creature — Phyrexian Insect 2/2
+This creature enters with three oil counters on it.
+At the beginning of combat on your turn, you may remove an oil counter from this creature. When you do, target creature you control gains your choice of flying, vigilance, deathtouch, or lifelink until end of turn.
