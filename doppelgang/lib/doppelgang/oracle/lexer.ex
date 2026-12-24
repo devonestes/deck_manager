@@ -69,7 +69,7 @@ defmodule Doppelgang.Oracle.Lexer do
 
   @type token :: term()
 
-  @name_source "[A-Z][\\w'-]*(?:,? (?:(?:of|the) )*[A-Z][\\w'-]*)*"
+  @name_source "[A-Z][\\w'-]*(?:,? (?:(?:of|the) )*(?:[a-z]')?[A-Z][\\w'-]*)*"
   @name Regex.compile!("(?<=\\bnamed |\\binto |\\bcreate )(?!X\\b)" <> @name_source, "u")
 
   @doc """

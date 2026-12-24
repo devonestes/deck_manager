@@ -174,6 +174,9 @@ defmodule Doppelgang.Target do
           {:controller, :opponent} -> o.controller != caster
           {:controller, :you} -> o.controller == caster
           {:source_type, type} -> type in source_types(game, o)
+          # 113.3b-c.
+          :triggered -> not Map.has_key?(o.ability, :costs)
+          :activated -> Map.has_key?(o.ability, :costs)
         end),
         do: {:spell, o.id}
   end
@@ -354,7 +357,7 @@ defmodule Doppelgang.Target do
 
   # 208.2a: a "*" is what its characteristic-defining ability says, on the stack too.
   defp spell_holds?(spell, {kind, n}, _caster, %{} = game)
-       when kind in [:max_power, :max_toughness, :min_power] do
+       when kind in [:max_power, :max_toughness, :min_power, :min_toughness] do
     {power, toughness} = Characteristics.printed_power_toughness(game, spell)
 
     :creature in spell.card.types and
@@ -362,6 +365,7 @@ defmodule Doppelgang.Target do
         :max_power -> power <= n
         :min_power -> power >= n
         :max_toughness -> toughness <= n
+        :min_toughness -> toughness >= n
       end
   end
 
@@ -377,6 +381,10 @@ defmodule Doppelgang.Target do
       :min_mana_value -> value >= n
     end
   end
+
+  # 108.3: "a spell you don't own".
+  defp spell_holds?(spell, {:owner, :opponent}, caster, _game), do: spell.owner != caster
+  defp spell_holds?(spell, {:owner, :you}, caster, _game), do: spell.owner == caster
 
   defp spell_holds?(spell, filter, _caster, _game), do: card_holds?(spell.card, filter)
 
@@ -607,6 +615,13 @@ defmodule Doppelgang.Target do
   def card_holds?(card, :monocoloured), do: length(Card.colours(card)) == 1
   def card_holds?(card, {:supertype, supertype}), do: supertype in card.supertypes
   def card_holds?(card, {:not_supertype, supertype}), do: supertype not in card.supertypes
+
+  def card_holds?(card, {:any_of, groups}),
+    do: Enum.any?(groups, fn filters -> Enum.all?(filters, &card_holds?(card, &1)) end)
+
+  # 715.2: "have an Adventure".
+  def card_holds?(card, :adventure), do: match?({:adventure, _}, card.spell_face)
+
   def card_holds?(card, :historic), do: historic?(card.types, card.supertypes, card.subtypes)
   def card_holds?(card, {:with, keyword}), do: keyword in card.keywords
 
@@ -977,6 +992,32 @@ defmodule Doppelgang.Target do
       {kind, _source, ^target, n} when kind in [:damage, :combat_damage] -> n > 0
       _ -> false
     end)
+  end
+
+  defp holds?(_game, o, {:ids, ids}, _caster, _source), do: o.id in ids
+
+  defp holds?(_game, o, {:attached_to, {:permanent, id}}, _caster, _source),
+    do: o.attached_to == id
+
+  defp holds?(_game, _o, {:attached_to, _}, _caster, _source), do: false
+
+  defp holds?(game, o, {:min_toughness, n}, _caster, _source),
+    do: Characteristics.creature?(game, o) and Characteristics.toughness(game, o) >= n
+
+  # 702.122c: the source was tapped this turn for its crew cost.
+  defp holds?(game, o, :crewed_by_source, _caster, source),
+    do: {:crewed, source, o.id} in Doppelgang.State.this_turn(game)
+
+  # 702.171c: tapped this turn for the saddle cost of the source.
+  defp holds?(game, o, :saddled_source, _caster, source),
+    do: {:saddled, o.id, source} in Doppelgang.State.this_turn(game)
+
+  defp holds?(game, o, :controller_dealt_combat_damage_by_source, _caster, source) do
+    p = o.controller
+
+    game
+    |> Doppelgang.State.this_turn()
+    |> Enum.any?(&match?({:combat_damage_to_player, _, ^source, ^p, _}, &1))
   end
 
   # 702.122c: tapped this turn for the crew cost of the source.

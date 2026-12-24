@@ -101,11 +101,20 @@ defmodule Doppelgang.Damage do
       total = each |> Enum.map(&elem(&1, 1)) |> Enum.sum()
 
       s
+      |> dealt_in_combat(id, kind)
       |> lifelink(source, total)
       # "Whenever enchanted creature deals damage" sees `{:deals_damage, ...}`.
       |> State.event({:deals_damage, id, total, kind})
     end)
   end
+
+  defp dealt_in_combat(s, id, :combat_damage) do
+    if State.permanent(s, id),
+      do: State.update_permanent(s, id, &%{&1 | dealt_combat_damage: true}),
+      else: s
+  end
+
+  defp dealt_in_combat(s, _id, _kind), do: s
 
   # The kind of counters a permanent of the source's controller has them put instead.
   defp counters_instead(s, source, permanent, kind) do
@@ -182,7 +191,8 @@ defmodule Doppelgang.Damage do
   defp preventable?(s, source, kind) do
     not Enum.any?(s.effects, &(&1.object == nil and Map.get(&1, :unpreventable, false))) and
       not (kind == :combat_damage and
-             State.player_has?(s, source.controller, :combat_damage_unpreventable))
+             (State.player_has?(s, source.controller, :combat_damage_unpreventable) or
+                Enum.any?(s.order, &State.player_has?(s, &1, :combat_unpreventable))))
   end
 
   defp prevented_by_effect?(s, source, permanent, kind) do

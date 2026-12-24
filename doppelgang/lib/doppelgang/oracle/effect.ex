@@ -1756,6 +1756,16 @@ defmodule Doppelgang.Oracle.Effect do
        ]),
        do: {:ok, {:ref, :it}, rest}
 
+  # Chosen as the source entered.
+  defp object([
+         {:word, "the"},
+         {:type, :creature},
+         {:word, "chosen"},
+         {:word, "for"},
+         :self | rest
+       ]),
+       do: {:ok, {:ref, :chosen_permanent}, rest}
+
   defp object([{:word, "the"}, {:word, "chosen"}, noun | rest])
        when noun in [{:type, :creature}, {:noun, :permanent}],
        do: {:ok, {:ref, :it}, rest}

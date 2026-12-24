@@ -36,6 +36,10 @@ defmodule Doppelgang.Player do
     sideboard: [],
     brought_in: [],
     mana: %{},
+    # Of the mana in the pool (`mana`), by the same keys: what creatures made, and what isn't lost
+    # as steps and phases end this turn (106.4: "until end of turn, you don't lose this mana").
+    creature_mana: %{},
+    kept_mana: %{},
     lands_played: 0,
     mulligans: 0,
     drew_from_empty: false,

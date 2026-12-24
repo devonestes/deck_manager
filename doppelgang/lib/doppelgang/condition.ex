@@ -371,6 +371,67 @@ defmodule Doppelgang.Condition do
   def holds?(game, {:happened, whens, n}, player, object),
     do: Doppelgang.Triggers.happened(game, whens, player, object) >= n
 
+  # The same of the turn before this one.
+  def holds?(game, {:last_turn, whens, n}, player, object),
+    do: Doppelgang.Triggers.happened(game, whens, player, object, last_turn(game)) >= n
+
+  def holds?(game, {:player_cast_last_turn, n}, _player, _object) do
+    casts = for {:cast, p, _, _} <- last_turn(game), do: p
+    casts |> Enum.frequencies() |> Enum.any?(fn {_, k} -> k >= n end)
+  end
+
+  # 700.5: the mana symbols of that colour among the costs of permanents they control.
+  def holds?(game, {:devotion_at_least, colour, n}, player, _object),
+    do: Characteristics.devotion(game, player, colour) >= n
+
+  # 201.2: a permanent with no name shares none.
+  def holds?(game, {:different_names_at_least, n, requirement}, player, object) do
+    game.battlefield
+    |> Enum.filter(
+      &(&1.controller == player and Target.matches?(game, &1, requirement, player, source(object)))
+    )
+    |> Enum.map(&Characteristics.name(game, &1))
+    |> Enum.reject(&is_nil/1)
+    |> Enum.uniq()
+    |> length() >= n
+  end
+
+  # Pack tactics: the total power of the creatures attacking.
+  def holds?(game, {:attacking_power_at_least, n}, player, _object) do
+    Enum.sum(
+      for o <- game.battlefield,
+          o.id in game.attackers and o.controller == player,
+          do: Characteristics.power(game, o)
+    ) >= n
+  end
+
+  # The attackers of that player and their planeswalkers (506.4a: still attacking).
+  def holds?(game, {:attacking_you_at_least, n}, player, _object) do
+    Enum.count(game.attackers, fn id ->
+      case Map.get(game.attack_targets, id) do
+        nil ->
+          Enum.any?(game.battlefield, &(&1.id == id and &1.controller != player))
+
+        target ->
+          Enum.any?(
+            game.battlefield,
+            &(&1.id == target and &1.controller == player and :planeswalker in &1.card.types)
+          )
+      end
+    end) >= n
+  end
+
+  # "Three or more mana from creatures was spent to cast it": the spell the ability triggered on.
+  def holds?(game, {:creature_mana_spent, n}, _player, %{ability: %{subject: id}}) do
+    spell =
+      Enum.find(game.stack, &(&1.id == id)) ||
+        with(%{^id => %{object: o}} <- game.last_known, do: o, else: (_ -> nil))
+
+    spell != nil and spell.creature_mana >= n
+  end
+
+  def holds?(_game, {:creature_mana_spent, _n}, _player, _object), do: false
+
   # The X its spell was cast with (107.3), "if X is 5 or more" (ravenous).
   def holds?(_game, {:x_at_least, n}, _player, object), do: object != nil and (object.x || 0) >= n
 
@@ -407,6 +468,9 @@ defmodule Doppelgang.Condition do
   def holds?(_game, {:source_is, :tapped}, _player, %Doppelgang.Object{} = o), do: o.tapped
   def holds?(_game, {:source_is, :untapped}, _player, %Doppelgang.Object{} = o), do: not o.tapped
   def holds?(_game, {:source_is, :saddled}, _player, %Doppelgang.Object{} = o), do: o.saddled
+
+  def holds?(_game, {:source_is, :dealt_combat_damage}, _player, %Doppelgang.Object{} = o),
+    do: o.dealt_combat_damage
 
   # 506.4: as it is now ("if it's attacking").
   def holds?(game, {:source_is, :attacking}, _player, %Doppelgang.Object{} = o),
@@ -500,6 +564,14 @@ defmodule Doppelgang.Condition do
   end
 
   # The events since the current turn began, newest first.
+  # The events of the turn before this one, newest first.
+  defp last_turn(game) do
+    case Enum.drop_while(game.events, &(not match?({:turn, _, _}, &1))) do
+      [_ | before] -> Enum.take_while(before, &(not match?({:turn, _, _}, &1)))
+      [] -> []
+    end
+  end
+
   defp this_turn(game), do: Enum.take_while(game.events, &(not match?({:turn, _, _}, &1)))
 
   @doc """

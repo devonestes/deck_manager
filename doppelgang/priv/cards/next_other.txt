@@ -1,0 +1,845 @@
+Hunter's Talent {1}{G}
+Enchantment — Class
+(Gain the next level as a sorcery to add its ability.)
+When this Class enters, target creature you control deals damage equal to its power to target creature you don't control.
+{1}{G}: Level 2
+Whenever you attack, target attacking creature gets +1/+0 and gains trample until end of turn.
+{3}{G}: Level 3
+At the beginning of your end step, if you control a creature with power 4 or greater, draw a card.
+
+Karn, Argent Defender {2}
+Legendary Artifact Creature — Golem 1/3
+Artifacts and creatures entering the battlefield don't cause abilities to trigger.
+
+Root Maze {G}
+Enchantment
+Artifacts and lands enter tapped.
+
+Purphoros, God of the Forge {3}{R}
+Legendary Enchantment Creature — God 6/5
+Indestructible
+As long as your devotion to red is less than five, Purphoros isn't a creature.
+Whenever another creature you control enters, Purphoros deals 2 damage to each opponent.
+{2}{R}: Creatures you control get +1/+0 until end of turn.
+
+The Lunar Whale {3}{U}
+Legendary Artifact — Vehicle 3/5
+Flying
+You may look at the top card of your library any time.
+As long as The Lunar Whale attacked this turn, you may play the top card of your library.
+Crew 1
+
+Cloud, Midgar Mercenary {W}{W}
+Legendary Creature — Human Soldier Mercenary 2/1
+When Cloud enters, search your library for an Equipment card, reveal it, put it into your hand, then shuffle.
+As long as Cloud is equipped, if a triggered ability of Cloud or an Equipment attached to it triggers, that ability triggers an additional time.
+
+Umori, the Collector {2}{B/G}{B/G}
+Legendary Creature — Ooze 4/5
+Companion — Each nonland card in your starting deck shares a card type. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)
+As Umori enters, choose a card type.
+Spells you cast of the chosen type cost {1} less to cast.
+
+Dauntless Bodyguard {W}
+Creature — Human Knight 2/1
+As this creature enters, choose another creature you control.
+Sacrifice this creature: The chosen creature gains indestructible until end of turn.
+
+Frenzied Baloth {G}{G}
+Creature — Beast 3/2
+This spell can't be countered.
+Trample, haste
+Creature spells you control can't be countered.
+Combat damage can't be prevented.
+
+Rhythm of the Wild {1}{R}{G}
+Enchantment
+Creature spells you control can't be countered.
+Nontoken creatures you control have riot. (They enter with your choice of a +1/+1 counter or haste.)
+
+Surrak Dragonclaw {2}{G}{U}{R}
+Legendary Creature — Human Warrior 6/6
+Flash
+This spell can't be countered.
+Creature spells you control can't be countered.
+Other creatures you control have trample.
+
+Rite of the Raging Storm {3}{R}{R}
+Enchantment
+Creatures named Lightning Rager can't attack you or planeswalkers you control.
+At the beginning of each player's upkeep, that player creates a 5/1 red Elemental creature token named Lightning Rager. It has trample, haste, and "At the beginning of the end step, sacrifice this token."
+
+Skoa, Embermage {4}{R}{R}
+Legendary Creature — Goblin Wizard 4/4
+When Skoa enters, it deals 4 damage to any target.
+Grandeur — Discard another card named Skoa, Embermage, Sacrifice two Mountains: Skoa deals 4 damage to any target.
+
+Cogwork Librarian {4}
+Artifact Creature — Construct 3/3
+Draft this card face up.
+As you draft a card, you may draft an additional card from that booster pack. If you do, put this card into that booster pack.
+
+Yuriko, Blade of the Mighty {3}{W}
+Legendary Creature — Human Samurai 2/3
+During combat, players can't cast spells or activate abilities that aren't mana abilities.
+Whenever a creature you control attacks a player alone, it gains double strike until end of turn.
+
+Blitzball {3}
+Artifact
+{T}: Add one mana of any color.
+GOOOOAAAALLL! — {T}, Sacrifice this artifact: Draw two cards. Activate only if an opponent was dealt combat damage by a legendary creature this turn.
+
+Breaker of Creation {6}{C}{C}
+Creature — Eldrazi 8/4
+When you cast this spell, you gain 1 life for each colorless permanent you control.
+Hexproof from each color
+Annihilator 2 (Whenever this creature attacks, defending player sacrifices two permanents of their choice.)
+
+Ignis Scientia {1}{G}{U}
+Legendary Creature — Human Advisor 2/2
+When Ignis Scientia enters, look at the top six cards of your library. You may put a land card from among them onto the battlefield tapped. Put the rest on the bottom of your library in a random order.
+I've Come Up with a New Recipe! — {1}{G}{U}, {T}: Exile target card from a graveyard. If a creature card was exiled this way, create a Food token.
+
+The Wandering Minstrel {G}{U}
+Legendary Creature — Human Bard 1/3
+Lands you control enter untapped.
+The Minstrel's Ballad — At the beginning of combat on your turn, if you control five or more Towns, create a 2/2 Elemental creature token that's all colors.
+{3}{W}{U}{B}{R}{G}: Other creatures you control get +X/+X until end of turn, where X is the number of Towns you control.
+
+Bard Class {R}{G}
+Enchantment — Class
+(Gain the next level as a sorcery to add its ability.)
+Legendary creatures you control enter with an additional +1/+1 counter on them.
+{R}{G}: Level 2
+Legendary spells you cast cost {R}{G} less to cast. This effect reduces only the amount of colored mana you pay.
+{3}{R}{G}: Level 3
+Whenever you cast a legendary spell, exile the top two cards of your library. You may play them this turn.
+
+Goblin Rabblemaster {2}{R}
+Creature — Goblin Warrior 2/2
+Other Goblin creatures you control attack each combat if able.
+At the beginning of combat on your turn, create a 1/1 red Goblin creature token with haste.
+Whenever this creature attacks, it gets +1/+0 until end of turn for each other attacking Goblin.
+
+Rosie Cotton of South Lane {2}{W}
+Legendary Creature — Halfling Peasant 1/1
+When Rosie Cotton enters, create a Food token. (It's an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")
+Whenever you create a token, put a +1/+1 counter on target creature you control other than Rosie Cotton.
+
+Eldrazi Ravager {5}{C}
+Creature — Eldrazi 6/6
+Annihilator 1 (Whenever this creature attacks, defending player sacrifices a permanent of their choice.)
+Sacrifice two Eldrazi: Return this card from your graveyard to your hand.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Necrodominance {B}{B}{B}
+Legendary Enchantment
+Skip your draw step.
+At the beginning of your end step, you may pay any amount of life. If you do, draw that many cards.
+Your maximum hand size is five.
+If a card or token would be put into your graveyard from anywhere, exile it instead.
+
+Freya Crescent {R}
+Legendary Creature — Rat Knight 1/1
+Jump — During your turn, Freya Crescent has flying.
+{T}: Add {R}. Spend this mana only to cast an Equipment spell or activate an equip ability.
+
+Khenra Spellspear {1}{R}
+Creature — Jackal Warrior 2/2
+Trample
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+{3}{U/P}: Transform this creature. Activate only as a sorcery. ({U/P} can be paid with either {U} or 2 life.)
+//
+Gitaxian Spellstalker
+Creature — Phyrexian Jackal 3/3
+Trample, ward {2}, prowess, prowess (Each instance of prowess triggers separately.)
+
+Edgar, King of Figaro {4}{U}{U}
+Legendary Creature — Human Artificer Noble 4/5
+When Edgar enters, draw a card for each artifact you control.
+Two-Headed Coin — The first time you flip one or more coins each turn, those coins come up heads and you win those flips.
+
+Control Magic {2}{U}{U}
+Enchantment — Aura
+Enchant creature
+You control enchanted creature.
+
+Treachery {3}{U}{U}
+Enchantment — Aura
+Enchant creature
+When this Aura enters, untap up to five lands.
+You control enchanted creature.
+
+Azusa, Lost but Seeking {2}{G}
+Legendary Creature — Human Monk 1/2
+You may play two additional lands on each of your turns.
+
+Balthier and Fran {1}{R}{G}
+Legendary Creature — Human Rabbit 4/3
+Reach
+Vehicles you control get +1/+1 and have reach and vigilance.
+Whenever a Vehicle crewed by Balthier and Fran this turn attacks, if it's the first combat phase of the turn, you may pay {1}{R}{G}. If you do, after this phase, there is an additional combat phase.
+
+Recruitment Officer {W}
+Creature — Human Soldier 2/1
+{3}{W}: Look at the top four cards of your library. You may reveal a creature card with mana value 3 or less from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
+
+Jiang Yanggu, Alone {4}{R}
+Legendary Creature — Human Berserker 4/4
+Menace (This creature can't be blocked except by two or more creatures.)
+Whenever a creature you control attacks a player alone, discard a card, then draw a card. Then put a +1/+1 counter on that creature for each card you've discarded this turn.
+
+Mayhem Devil {1}{B}{R}
+Creature — Devil 3/3
+Whenever a player sacrifices a permanent, this creature deals 1 damage to any target.
+
+Dragonborn Champion {2}{R}{G}
+Creature — Dragon Warrior 5/3
+Trample
+Whenever a source you control deals 5 or more damage to a player, draw a card.
+
+Commune with Beavers {G}
+Sorcery
+Look at the top three cards of your library. You may reveal an artifact, creature, or land card from among them and put it into your hand. Put the rest on the bottom of your library in any order.
+
+Sandstone Oracle {7}
+Artifact Creature — Sphinx 4/4
+Flying
+When this creature enters, choose an opponent. If that player has more cards in hand than you, draw cards equal to the difference.
+
+Mangara, the Diplomat {3}{W}
+Legendary Creature — Human Cleric 2/4
+Lifelink
+Whenever an opponent attacks with creatures, if two or more of those creatures are attacking you and/or planeswalkers you control, draw a card.
+Whenever an opponent casts their second spell each turn, draw a card.
+
+Command the Stage {2}{R}
+Sorcery
+Create a 2/2 colorless Wizard Soldier creature token named Cadet, then put a +1/+1 counter on each other Wizard token you control.
+At the beginning of each upkeep, if an opponent was dealt noncombat damage last turn, return this card from your graveyard to your hand.
+
+Blazing Bomb {R}
+Creature — Elemental 1/1
+Whenever you cast a noncreature spell, if at least four mana was spent to cast it, put a +1/+1 counter on this creature.
+Blow Up — {T}, Sacrifice this creature: It deals damage equal to its power to target creature. Activate only as a sorcery.
+
+Prompto Argentum {1}{R}
+Legendary Creature — Human Scout 2/2
+Haste
+Selfie Shot — Whenever you cast a noncreature spell, if at least four mana was spent to cast it, create a Treasure token.
+
+Sahagin {1}{U}
+Creature — Merfolk Warrior 1/3
+Whenever you cast a noncreature spell, if at least four mana was spent to cast it, put a +1/+1 counter on this creature and it can't be blocked this turn.
+
+The Emperor of Palamecia {U}{R}
+Legendary Creature — Human Noble Wizard 2/2
+{T}: Add {U} or {R}. Spend this mana only to cast a noncreature spell.
+Whenever you cast a noncreature spell, if at least four mana was spent to cast it, put a +1/+1 counter on The Emperor of Palamecia. Then if it has three or more +1/+1 counters on it, transform it.
+//
+The Lord Master of Hell
+Legendary Creature — Demon Noble Wizard 3/3
+Starfall — Whenever The Lord Master of Hell attacks, it deals X damage to each opponent, where X is the number of noncreature, nonland cards in your graveyard.
+
+The Prima Vista {4}{U}
+Legendary Artifact — Vehicle 5/3
+Flying
+Whenever you cast a noncreature spell, if at least four mana was spent to cast it, The Prima Vista becomes an artifact creature until end of turn.
+Crew 2 (Tap any number of creatures you control with total power 2 or more: This Vehicle becomes an artifact creature until end of turn.)
+
+Ultros, Obnoxious Octopus {1}{U}
+Legendary Creature — Octopus 2/1
+Whenever you cast a noncreature spell, if at least four mana was spent to cast it, tap target creature an opponent controls and put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+Whenever you cast a noncreature spell, if at least eight mana was spent to cast it, put eight +1/+1 counters on Ultros.
+
+Weapons Vendor {3}{W}
+Creature — Human Artificer 2/2
+When this creature enters, draw a card.
+At the beginning of combat on your turn, if you control an Equipment, you may pay {1}. When you do, attach target Equipment you control to target creature you control.
+
+Meltstrider's Resolve {G}
+Enchantment — Aura
+Enchant creature you control
+When this Aura enters, enchanted creature fights up to one target creature an opponent controls. (Each deals damage equal to its power to the other.)
+Enchanted creature gets +0/+2 and can't be blocked by more than one creature.
+
+Kolaghan Warmonger {2}{R}
+Creature — Ogre Warrior 3/2
+Haste
+Whenever this creature attacks, look at the top six cards of your library. You may reveal a Dragon card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
+
+Danitha Capashen, Paragon {2}{W}
+Legendary Creature — Human Knight 2/2
+First strike, vigilance, lifelink
+Aura and Equipment spells you cast cost {1} less to cast.
+
+The Water Crystal {2}{U}{U}
+Legendary Artifact
+Blue spells you cast cost {1} less to cast.
+If an opponent would mill one or more cards, they mill that many cards plus four instead.
+{4}{U}{U}, {T}: Each opponent mills cards equal to the number of cards in your hand.
+
+The Earth Crystal {2}{G}{G}
+Legendary Artifact
+Green spells you cast cost {1} less to cast.
+If one or more +1/+1 counters would be put on a creature you control, twice that many +1/+1 counters are put on that creature instead.
+{4}{G}{G}, {T}: Distribute two +1/+1 counters among one or two target creatures you control.
+
+Geist of Saint Thalia {1}{U}
+Legendary Creature — Spirit Cleric 1/2
+Flying
+Noncreature spells you cast cost {1} less to cast.
+
+The Fire Crystal {2}{R}{R}
+Legendary Artifact
+Red spells you cast cost {1} less to cast.
+Creatures you control have haste.
+{4}{R}{R}, {T}: Create a token that's a copy of target creature you control. Sacrifice it at the beginning of the next end step.
+
+The Wind Crystal {2}{W}{W}
+Legendary Artifact
+White spells you cast cost {1} less to cast.
+If you would gain life, you gain twice that much life instead.
+{4}{W}{W}, {T}: Creatures you control gain flying and lifelink until end of turn.
+
+Summon: Knights of Round {6}{W}{W}
+Enchantment Creature — Saga Knight 3/3
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after V.)
+I, II, III, IV — Create three 2/2 white Knight creature tokens.
+V — Ultimate End — Other creatures you control get +2/+2 until end of turn. Put an indestructible counter on each of them.
+Indestructible
+
+Vendilion Clique {1}{U}{U}
+Legendary Creature — Faerie Wizard 3/1
+Flash
+Flying
+When Vendilion Clique enters, look at target player's hand. You may choose a nonland card from it. If you do, that player reveals the chosen card, puts it on the bottom of their library, then draws a card.
+
+Louisoix's Sacrifice {U}
+Instant
+As an additional cost to cast this spell, sacrifice a legendary creature or pay {2}.
+Counter target activated ability, triggered ability, or noncreature spell.
+
+Consign to Memory {U}
+Instant
+Replicate {1} (When you cast this spell, copy it for each time you paid its replicate cost. You may choose new targets for the copies.)
+Counter target triggered ability or colorless spell.
+
+Hearth Elemental {5}{R}
+Creature — Elemental 4/5
+This spell costs {X} less to cast, where X is the number of cards in your graveyard that are instant cards, sorcery cards, and/or have an Adventure.
+//
+Stoke Genius {1}{R}
+Sorcery — Adventure
+Discard your hand, then draw two cards. (Then exile this card. You may cast the creature later from exile.)
+
+Hero of the Dunes {3}{W}{B}
+Creature — Human Soldier 3/2
+When this creature enters, return target artifact or creature card with mana value 3 or less from your graveyard to the battlefield.
+Creatures you control with mana value 3 or less get +1/+0.
+
+Tetsuko Umezawa, Fugitive {1}{U}
+Legendary Creature — Human Rogue 1/3
+Creatures you control with power or toughness 1 or less can't be blocked.
+
+Bane of Bala Ged {7}
+Creature — Eldrazi 7/5
+Whenever this creature attacks, defending player exiles two permanents they control.
+
+Kindred Judgment {5}{W}{W}
+Sorcery
+Choose a creature type. Destroy all creatures that aren't of the chosen type.
+
+Steel Hellkite {6}
+Artifact Creature — Dragon 5/5
+Flying
+{2}: This creature gets +1/+0 until end of turn.
+{X}: Destroy each nonland permanent with mana value X whose controller was dealt combat damage by this creature this turn. Activate only once each turn.
+
+Surgical Precision {1}{W}
+Sorcery
+Choose one —
+• Destroy target creature with toughness 4 or greater. You gain 1 life.
+• You draw a card and gain 2 life.
+
+Light of Judgment {4}{R}
+Instant
+Light of Judgment deals 6 damage to target creature. Destroy up to one Equipment attached to that creature.
+
+Highway Robbery {1}{R}
+Sorcery
+You may discard a card or sacrifice a land. If you do, draw two cards.
+Plot {1}{R} (You may pay {1}{R} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+Stuck in Summoner's Sanctum {2}{U}
+Enchantment — Aura
+Flash
+Enchant artifact or creature
+When this Aura enters, tap enchanted permanent.
+Enchanted permanent doesn't untap during its controller's untap step and its activated abilities can't be activated.
+
+Cultivator Colossus {4}{G}{G}{G}
+Creature — Plant Beast */*
+Trample
+Cultivator Colossus's power and toughness are each equal to the number of lands you control.
+When this creature enters, you may put a land card from your hand onto the battlefield tapped. If you do, draw a card and repeat this process.
+
+Tribute to the World Tree {G}{G}{G}
+Enchantment
+Whenever a creature you control enters, draw a card if its power is 3 or greater. Otherwise, put two +1/+1 counters on it.
+
+Rhystic Study {2}{U}
+Enchantment
+Whenever an opponent casts a spell, you may draw a card unless that player pays {1}.
+
+Malboro {4}{B}{B}
+Creature — Plant Horror 4/4
+Bad Breath — When this creature enters, each opponent discards a card, loses 2 life, and exiles the top three cards of their library.
+Swampcycling {2} ({2}, Discard this card: Search your library for a Swamp card, reveal it, put it into your hand, then shuffle.)
+
+Bartz and Boko {3}{G}{G}
+Legendary Creature — Human Bird 4/3
+Affinity for Birds (This spell costs {1} less to cast for each Bird you control.)
+When Bartz and Boko enters, each other Bird you control deals damage equal to its power to target creature an opponent controls.
+
+Nibelheim Aflame {2}{R}{R}
+Sorcery
+Choose target creature you control. It deals damage equal to its power to each other creature. If this spell was cast from a graveyard, discard your hand and draw four cards.
+Flashback {5}{R}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Kaheera, the Orphanguard {1}{G/W}{G/W}
+Legendary Creature — Cat Beast 3/2
+Companion — Each creature card in your starting deck is a Cat, Elemental, Nightmare, Dinosaur, or Beast card. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)
+Vigilance
+Each other creature you control that's a Cat, Elemental, Nightmare, Dinosaur, or Beast gets +1/+1 and has vigilance.
+
+Gallia, the Merrymaker {1}{R}
+Legendary Creature — Satyr 2/1
+Haste
+Each other creature you control with a +1/+1 counter on it has haste.
+{1}{R}, {T}: Put a +1/+1 counter on target creature that entered this turn.
+
+Zodiark, Umbral God {B}{B}{B}{B}{B}
+Legendary Creature — God 5/5
+Indestructible
+When Zodiark enters, each player sacrifices half the non-God creatures they control of their choice, rounded down.
+Whenever a player sacrifices another creature, put a +1/+1 counter on Zodiark.
+
+Make Your Own Luck {3}{G}{U}
+Sorcery
+Look at the top three cards of your library. You may exile a nonland card from among them. If you do, it becomes plotted. Put the rest into your hand. (You may cast it as a sorcery on a later turn without paying its mana cost.)
+
+Gonti, Lord of Luxury {2}{B}{B}
+Legendary Creature — Aetherborn Rogue 2/3
+Deathtouch
+When Gonti enters, look at the top four cards of target opponent's library, exile one of them face down, then put the rest on the bottom of that library in a random order. You may cast that card for as long as it remains exiled, and mana of any type can be spent to cast that spell.
+
+Nurturing Pixie {W}
+Creature — Faerie Rogue 1/1
+Flying
+When this creature enters, return up to one target non-Faerie, nonland permanent you control to its owner's hand. If a permanent was returned this way, put a +1/+1 counter on this creature.
+
+Play with Fire {R}
+Instant
+Play with Fire deals 2 damage to any target. If a player is dealt damage this way, scry 1. (Look at the top card of your library. You may put that card on the bottom.)
+
+Prophesied End {1}{W}
+Instant
+Destroy target creature. If it wasn't attacking, its controller draws a card.
+
+Koth, the Geomancer {2}{R}
+Legendary Creature — Human Warrior 3/2
+Reach
+Landfall — Whenever a land you control enters, Koth deals 1 damage to each opponent. If that land is a Mountain, add {R}.
+
+Serum Snare {1}{U}
+Instant
+Return target nonland permanent to its owner's hand. If that permanent had mana value 3 or less, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)
+
+Budding Insurgent {2}{G}
+Creature — Dryad Scout 3/3
+Vigilance
+Sacrifice this creature: Destroy target artifact or enchantment. If that permanent was a legendary enchantment, draw a card. Activate only as a sorcery.
+
+Eshki, Temur's Roar {G}{U}{R}
+Legendary Creature — Human Warrior 2/2
+Whenever you cast a creature spell, put a +1/+1 counter on Eshki. If that spell's power is 4 or greater, draw a card. If that spell's power is 6 or greater, Eshki deals damage equal to Eshki's power to each opponent.
+
+Stiltzkin, Moogle Merchant {W}
+Legendary Creature — Moogle 1/2
+Lifelink
+{2}, {T}: Target opponent gains control of another target permanent you control. If they do, you draw a card.
+
+Terrapact Intimidator {1}{R}
+Creature — Kavu Scout 2/1
+When this creature enters, target opponent may have you create two Lander tokens. If they don't, put two +1/+1 counters on this creature. (A Lander token is an artifact with "{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.")
+
+Reno and Rude {1}{B}
+Legendary Creature — Human Assassin 2/1
+Menace
+Whenever Reno and Rude deals combat damage to a player, exile the top card of that player's library. Then you may sacrifice another creature or artifact. If you do, you may play the exiled card this turn, and mana of any type can be spent to cast it.
+
+Samut, Tyrant of Naktamun {1}{U}
+Legendary Creature — Human Wizard 2/1
+Instant and sorcery spells you control have split second. (As long as a spell with split second is on the stack, players can't cast spells or activate abilities that aren't mana abilities.)
+
+Infinite Coursework {2}{U}
+Enchantment — Aura
+Enchant creature
+When this Aura enters, tap enchanted creature. It becomes unprepared.
+Enchanted creature loses all abilities and doesn't untap during its controller's untap step.
+
+Cheeky House-Mouse {W}
+Creature — Mouse 2/1
+//
+Squeak By {W}
+Sorcery — Adventure
+Target creature you control gets +1/+1 until end of turn. It can't be blocked by creatures with power 3 or greater this turn.
+
+Tellah, Great Sage {3}{U}{R}
+Legendary Creature — Human Wizard 3/3
+Whenever you cast a noncreature spell, create a 1/1 colorless Hero creature token. If four or more mana was spent to cast that spell, draw two cards. If eight or more mana was spent to cast that spell, sacrifice Tellah and it deals that much damage to each opponent.
+
+Koma, Cosmos Serpent {3}{G}{G}{U}{U}
+Legendary Creature — Serpent 6/6
+This spell can't be countered.
+At the beginning of each upkeep, create a 3/3 blue Serpent creature token named Koma's Coil.
+Sacrifice another Serpent: Choose one —
+• Tap target permanent. Its activated abilities can't be activated this turn.
+• Koma gains indestructible until end of turn.
+
+Chocobo Kick {1}{G}
+Sorcery
+Kicker—Return a land you control to its owner's hand. (You may return a land you control to its owner's hand in addition to any other costs as you cast this spell.)
+Target creature you control deals damage equal to its power to target creature an opponent controls. If this spell was kicked, the creature you control deals twice that much damage instead.
+
+Vayne's Treachery {1}{B}
+Instant
+Kicker—Sacrifice an artifact or creature. (You may sacrifice an artifact or creature in addition to any other costs as you cast this spell.)
+Target creature gets -2/-2 until end of turn. If this spell was kicked, that creature gets -6/-6 until end of turn instead.
+
+Duskwatch Recruiter {1}{G}
+Creature — Human Warrior Werewolf 2/2
+{2}{G}: Look at the top three cards of your library. You may reveal a creature card from among them and put it into your hand. Put the rest on the bottom of your library in any order.
+At the beginning of each upkeep, if no spells were cast last turn, transform this creature.
+//
+Krallenhorde Howler
+Creature — Werewolf 3/3
+Creature spells you cast cost {1} less to cast.
+At the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.
+
+Vaan, Street Thief {2}{R}
+Legendary Creature — Human Scout 2/2
+Whenever one or more Scouts, Pirates, and/or Rogues you control deal combat damage to a player, exile the top card of that player's library. You may cast it. If you don't, create a Treasure token.
+Whenever you cast a spell you don't own, put a +1/+1 counter on each Scout, Pirate, and Rogue you control.
+
+Fblthp, Impossibly Lost {1}{U}
+Legendary Creature — Homunculus 1/1
+When one or more of your opponents are dealt combat damage during your turn, draw two cards. If your library has no cards in it, you win the game. Fblthp's owner shuffles him into their library. (If you draw from an empty library this way, you still win the game.)
+
+Master of Barbs {1}{R}
+Creature — Lizard Bard 2/1
+Menace
+Whenever one or more opponents are dealt noncombat damage, creatures you control get +1/+0 until end of turn.
+
+Murkfiend Liege {2}{G/U}{G/U}{G/U}
+Creature — Horror 4/4
+Other green creatures you control get +1/+1.
+Other blue creatures you control get +1/+1.
+Untap all green and/or blue creatures you control during each other player's untap step.
+
+A Realm Reborn {4}{G}{G}
+Enchantment
+Other permanents you control have "{T}: Add one mana of any color."
+
+Start the TARDIS {1}{U}
+Sorcery
+Surveil 2, then draw a card. You may planeswalk. (To surveil 2, look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)
+Jump-start (You may cast this card from your graveyard by discarding a card in addition to paying its other costs. Then exile this card.)
+
+Norin, Swift Survivalist {R}
+Legendary Creature — Human Coward 2/1
+Norin can't block.
+Whenever a creature you control becomes blocked, you may exile it. You may play that card from exile this turn.
+
+Marionette Apprentice {1}{B}
+Creature — Human Artificer 1/2
+Fabricate 1 (When this creature enters, put a +1/+1 counter on it or create a 1/1 colorless Servo artifact creature token.)
+Whenever another creature or artifact you control is put into a graveyard from the battlefield, each opponent loses 1 life.
+
+Winota, Joiner of Forces {2}{R}{W}
+Legendary Creature — Human Warrior 4/4
+Whenever a non-Human creature you control attacks, look at the top six cards of your library. You may put a Human creature card from among them onto the battlefield tapped and attacking. It gains indestructible until end of turn. Put the rest of the cards on the bottom of your library in a random order.
+
+Planar Genesis {G}{U}
+Instant
+Look at the top four cards of your library. You may put a land card from among them onto the battlefield tapped. If you don't, put a card from among them into your hand. Put the rest on the bottom of your library in a random order.
+
+Aerith Rescue Mission {3}{W}
+Sorcery
+Choose one —
+• Take the Elevator — Create three 1/1 colorless Hero creature tokens.
+• Take 59 Flights of Stairs — Tap up to three target creatures. Put a stun counter on one of them. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+
+Graft Surgeon {2}{W}
+Creature — Human Cleric 2/2
+This creature enters with a +1/+1 counter on it.
+When this creature dies, put its counters on up to one target creature you control.
+
+Garnet, Princess of Alexandria {G}{W}
+Legendary Creature — Human Noble Cleric 2/2
+Lifelink
+Whenever Garnet attacks, you may remove a lore counter from each of any number of Sagas you control. Put a +1/+1 counter on Garnet for each lore counter removed this way.
+
+Essence Reliquary {2}{W}
+Artifact
+{T}: Return another target permanent you control and all Auras you control attached to it to their owner's hand. Activate only during your turn.
+
+Victimize {2}{B}
+Sorcery
+Choose two target creature cards in your graveyard. Sacrifice a creature. If you do, return the chosen cards to the battlefield tapped.
+
+Eye of Jace {1}
+Artifact
+At the beginning of your upkeep, surveil 1. Then if there are seven or more cards in your graveyard, sacrifice this artifact, it deals 2 damage to each opponent, and you gain 2 life. (To surveil 1, look at the top card of your library. You may put it into your graveyard.)
+
+Curse-Marred Demon {2}{R}{R}
+Creature — Demon 4/4
+Flying, trample
+When this creature enters, search your library for a card, put it into your hand, shuffle, then discard a card at random.
+
+Hexhaven Invigorator {G}{G}{G}{G}
+Creature — Chimera Horror 6/6
+Vigilance
+Whenever this creature is dealt damage, you may search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle.
+
+Scapeshift {2}{G}{G}
+Sorcery
+Sacrifice any number of lands. Search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle.
+
+Summon: Choco/Mog {2}{W}
+Enchantment Creature — Saga Bird Moogle 3/3
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.)
+I, II, III, IV — Stampede! — Other creatures you control get +1/+0 until end of turn.
+
+Self-Destruct {1}{R}
+Instant
+Target creature you control deals X damage to any other target and X damage to itself, where X is its power.
+
+Varragoth, Bloodsky Sire {2}{B}
+Legendary Creature — Demon Rogue 2/3
+Deathtouch
+Boast — {1}{B}: Target player searches their library for a card, then shuffles and puts that card on top. (Activate only if this creature attacked this turn and only once each turn.)
+
+Time Warp {3}{U}{U}
+Sorcery
+Target player takes an extra turn after this one.
+
+Reflector Mage {1}{W}{U}
+Creature — Human Wizard 2/3
+When this creature enters, return target creature an opponent controls to its owner's hand. That creature's owner can't cast spells with the same name as that creature until your next turn.
+
+Arni, Renowned Champion {3}{R}
+Legendary Creature — Human Berserker 1/5
+Trample
+Whenever another creature you control enters, Arni gets +X/+0 until end of turn, where X is that creature's power.
+
+Vincent Valentine {2}{B}{B}
+Legendary Creature — Assassin 2/2
+Whenever a creature an opponent controls dies, put a number of +1/+1 counters on Vincent Valentine equal to that creature's power.
+Whenever Vincent Valentine attacks, you may transform it.
+//
+Galian Beast
+Legendary Creature — Werewolf Beast 3/2
+Trample, lifelink
+When Galian Beast dies, return it to the battlefield tapped (front face up).
+
+Tymna the Weaver {1}{W}{B}
+Legendary Creature — Human Cleric 2/2
+Lifelink
+At the beginning of each of your postcombat main phases, you may pay X life, where X is the number of opponents that were dealt combat damage this turn. If you do, draw X cards.
+Partner (You can have two commanders if both have partner.)
+
+Shrine of Burning Rage {2}
+Artifact
+At the beginning of your upkeep and whenever you cast a red spell, put a charge counter on this artifact.
+{3}, {T}, Sacrifice this artifact: It deals damage equal to the number of charge counters on it to any target.
+
+Midnight Clock {2}{U}
+Artifact
+{T}: Add {U}.
+{2}{U}: Put an hour counter on this artifact.
+At the beginning of each upkeep, put an hour counter on this artifact.
+When the twelfth hour counter is put on this artifact, shuffle your hand and graveyard into your library, then draw seven cards. Exile this artifact.
+
+Hall of Echoes
+Land
+{T}: Add {C}.
+{5}: This land becomes a copy of target creature you control until end of turn. The "legend rule" doesn't apply to permanents you control this turn.
+
+Ruric Thar, Magecrusher {5}{G}{G}
+Legendary Creature — Ogre Warrior 7/7
+This spell can't be countered.
+Reach, vigilance, trample
+Ruric Thar has hexproof as long as they haven't dealt combat damage yet. (They can't be the target of spells or abilities your opponents control.)
+
+Inga and Esika {2}{G}{U}
+Legendary Creature — Human God 4/4
+Creatures you control have vigilance and "{T}: Add one mana of any color. Spend this mana only to cast a creature spell."
+Whenever you cast a creature spell, if three or more mana from creatures was spent to cast it, draw a card.
+
+Godo, Bandit Warlord {5}{R}
+Legendary Creature — Human Barbarian 3/3
+When Godo enters, you may search your library for an Equipment card, put it onto the battlefield, then shuffle.
+Whenever Godo attacks for the first time each turn, untap it and all Samurai you control. After this phase, there is an additional combat phase.
+
+Great Oak Guardian {5}{G}
+Creature — Treefolk 4/5
+Flash (You may cast this spell any time you could cast an instant.)
+Reach
+When this creature enters, creatures target player controls get +2/+2 until end of turn. Untap them.
+
+Birgi, God of Storytelling {2}{R}
+Legendary Creature — God 3/3
+Whenever you cast a spell, add {R}. Until end of turn, you don't lose this mana as steps and phases end.
+Creatures you control can boast twice during each of your turns rather than once.
+//
+Harnfel, Horn of Bounty {4}{R}
+Legendary Artifact
+Discard a card: Exile the top two cards of your library. You may play those cards this turn.
+
+Brazen Collector {1}{R}
+Creature — Raccoon Rogue 2/1
+First strike
+Whenever this creature attacks, add {R}. Until end of turn, you don't lose this mana as steps and phases end.
+
+Werewolf Pack Leader {G}{G}
+Creature — Human Werewolf 3/3
+Pack tactics — Whenever this creature attacks, if you attacked with creatures with total power 6 or greater this combat, draw a card.
+{3}{G}: Until end of turn, this creature has base power and toughness 5/3, gains trample, and is a Werewolf.
+
+Vanille, Cheerful l'Cie {3}{G}
+Legendary Creature — Human Cleric 3/2
+When Vanille enters, mill two cards, then return a permanent card from your graveyard to your hand.
+At the beginning of your first main phase, if you both own and control Vanille and a creature named Fang, Fearless l'Cie, you may pay {3}{B}{G}. If you do, exile them, then meld them into Ragnarok, Divine Deliverance.
+//
+Ragnarok, Divine Deliverance
+Legendary Creature — Beast Avatar 7/6
+Reach, vigilance, menace, trample, haste
+When Ragnarok dies, destroy target permanent and return target nonlegendary permanent card from your graveyard to the battlefield.
+
+Quirion Dryad {1}{G}
+Creature — Dryad 1/1
+Whenever you cast a spell that's white, blue, black, or red, put a +1/+1 counter on this creature.
+
+Sram, Senior Edificer {1}{W}
+Legendary Creature — Dwarf Advisor 2/2
+Whenever you cast an Aura, Equipment, or Vehicle spell, draw a card.
+
+Stinging Vitriol {B}{R}
+Sorcery
+Stinging Vitriol deals 2 damage to target opponent. That player reveals their hand. You choose a nonland card from it. They discard that card.
+
+Roiling Canopy
+Land
+This land enters tapped.
+Whenever a Forest you control enters, if you control at least five other Forests, target creature you control gets +3/+3 until end of turn.
+{T}: Add {G}.
+
+Field of the Dead
+Land
+This land enters tapped.
+{T}: Add {C}.
+Whenever this land or another land you control enters, if you control seven or more lands with different names, create a 2/2 black Zombie creature token.
+
+Titanbones, Towering Heart {3}{G}
+Legendary Creature — Skeleton Druid 4/3
+Reach
+Whenever you gain life, put two +1/+1 counters on Titanbones.
+When you discard this card, you gain 3 life.
+
+Kinnan, Bonder Prodigy {G}{U}
+Legendary Creature — Human Druid 2/2
+Whenever you tap a nonland permanent for mana, add one mana of any type that permanent produced.
+{5}{G}{U}: Look at the top five cards of your library. You may put a non-Human creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order.
+
+Sharae of Numbing Depths {2}{W}{U}
+Legendary Creature — Merfolk Wizard 2/3
+When Sharae enters, tap target creature an opponent controls and put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+Whenever you tap one or more untapped creatures your opponents control, draw a card. This ability triggers only once each turn.
+
+Eshki Dragonclaw {1}{G}{U}{R}
+Legendary Creature — Human Warrior 4/4
+Vigilance, trample, ward {1}
+At the beginning of combat on your turn, if you've cast both a creature spell and a noncreature spell this turn, draw a card and put two +1/+1 counters on Eshki Dragonclaw.
+
+Lyra, Tolarian Archangel {1}{U}{U}
+Legendary Creature — Angel Wizard 3/3
+Flying
+At the beginning of each end step, if you've drawn three or more cards this turn, create a 3/3 blue Angel creature token with flying.
+{3}{U}{U}: Until end of turn, whenever Lyra deals combat damage to a player, draw two cards.
+
+The Endstone {7}
+Legendary Artifact
+Whenever you play a land or cast a spell, draw a card.
+At the beginning of your end step, your life total becomes half your starting life total, rounded up.
+
+Ranger-Captain of Eos {1}{W}{W}
+Creature — Human Soldier Ranger 3/3
+When this creature enters, you may search your library for a creature card with mana value 1 or less, reveal it, put it into your hand, then shuffle.
+Sacrifice this creature: Your opponents can't cast noncreature spells this turn.
+
+Solitary Cell {R}{W}
+Artifact
+When this artifact enters, exile target nonland permanent an opponent controls with mana value 3 or less until this artifact leaves the battlefield.
+{1}, {T}, Discard a legendary card: Draw a card.
+
+Ruric Thar, Biomagus {4}{U}{U}
+Legendary Creature — Ogre Crab Wizard 4/6
+Flying
+Prowess, prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn twice.)
+Whenever Ruric Thar becomes the target of a spell or ability an opponent controls, draw a card.
+
+Zurgo Bellstriker {R}
+Legendary Creature — Orc Warrior 2/2
+Zurgo can't block creatures with power 2 or greater.
+Dash {1}{R} (You may cast this spell for its dash cost. If you do, it gains haste, and it's returned from the battlefield to its owner's hand at the beginning of the next end step.)
+
+Tetsuko Umezawa, Pursuer {3}{R}
+Legendary Creature — Human Mercenary 2/4
+Double strike
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+Whenever a creature an opponent controls with power or toughness 1 or less blocks, Tetsuko Umezawa deals 1 damage to that creature's controller.
+
+Traxos, Scourge of Kroog {4}
+Legendary Artifact Creature — Dragon Construct 7/7
+Trample
+Traxos enters tapped and doesn't untap during your untap step.
+Whenever you cast a historic spell, untap Traxos. (Artifacts, legendaries, and Sagas are historic.)
+
+Noble's Purse {2}
+Artifact
+This artifact enters tapped and with three coin counters on it.
+{T}, Remove a coin counter from this artifact: Create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Eddymurk Crab {5}{U}{U}
+Creature — Elemental Crab 5/5
+Flash
+This spell costs {1} less to cast for each instant and sorcery card in your graveyard.
+This creature enters tapped if it's not your turn.
+When this creature enters, tap up to two target creatures.
+
+Tonberry {B}
+Creature — Salamander Horror 2/1
+This creature enters tapped with a stun counter on it. (If it would become untapped, remove a stun counter from it instead.)
+Chef's Knife — During your turn, this creature has first strike and deathtouch.
+
+Grimdancer {1}{B}{B}
+Creature — Nightmare 3/3
+This creature enters with your choice of two different counters on it from among menace, deathtouch, and lifelink.
+
+PuPu UFO {2}
+Artifact Creature — Construct Alien 0/4
+Flying
+{T}: You may put a land card from your hand onto the battlefield.
+{3}: Until end of turn, this creature's base power becomes equal to the number of Towns you control.

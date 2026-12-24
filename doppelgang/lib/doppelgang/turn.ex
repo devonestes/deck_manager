@@ -6,7 +6,7 @@ defmodule Doppelgang.Turn do
   to make or the game is over.
   """
 
-  alias Doppelgang.{Card, Characteristics, Combat, Copy, Object, State, Target, Triggers}
+  alias Doppelgang.{Card, Characteristics, Combat, Copy, Mana, Object, State, Target, Triggers}
 
   @steps [
     :untap,
@@ -86,7 +86,7 @@ defmodule Doppelgang.Turn do
   each step and phase.
   """
   def end_step(%State{} = s) do
-    s = Enum.reduce(s.order, s, fn p, s -> State.update_player(s, p, &%{&1 | mana: %{}}) end)
+    s = Mana.empty_pools(s)
     s = if s.step == :end_of_combat, do: end_combat(s), else: s
 
     case next_step(s) do
@@ -120,7 +120,7 @@ defmodule Doppelgang.Turn do
   """
   def end_the_turn(%State{} = s) do
     s = Combat.remove_from_combat(s)
-    s = Enum.reduce(s.order, s, fn p, s -> State.update_player(s, p, &%{&1 | mana: %{}}) end)
+    s = Mana.empty_pools(s)
     enter(%{s | triggered: [], trigger_mark: s.event_count}, :cleanup)
   end
 
@@ -163,6 +163,8 @@ defmodule Doppelgang.Turn do
   # turn: nothing happens at its beginning either.
   defp skipped?(s, :draw), do: s.turn == 1
 
+  # 500.10: "Skip your draw step."
+  defp skipped?(s, :draw), do: State.player_has?(s, s.active, :no_draw_step)
   defp skipped?(_s, _step), do: false
 
   defp enter(s, step) do
@@ -180,7 +182,7 @@ defmodule Doppelgang.Turn do
 
     battlefield =
       for object <- s.battlefield do
-        if object.controller == s.active and
+        if untaps?(s, object) and
              not (object.tapped and Characteristics.has?(s, object, :doesnt_untap)),
            do: untap(object),
            else: object
@@ -211,7 +213,7 @@ defmodule Doppelgang.Turn do
 
   # 514.1: the active player discards down to their maximum hand size (402.2: seven).
   defp start(s, :cleanup) do
-    if length(State.hand(s, s.active)) > 7 and
+    if length(State.hand(s, s.active)) > State.max_hand_size(s, s.active) and
          not State.player_has?(s, s.active, :no_max_hand_size),
        do: %{s | pending: {:discard, s.active}},
        else: finish_cleanup(s)
@@ -246,6 +248,19 @@ defmodule Doppelgang.Turn do
       [] -> s |> State.draw(p) |> draw_step(p, n - 1)
       ids -> %{s | pending: {:dredge, p, ids, n}, priority: nil}
     end
+  end
+
+  # "Untap all green and/or blue creatures you control during each other player's untap step"
+  # (`Card.untapping`).
+  defp untaps?(s, %{controller: p} = o) do
+    p == s.active or
+      Enum.any?(Characteristics.saying(s, :untapping), fn source ->
+        source.controller == p and
+          Enum.any?(
+            source.card.untapping,
+            &Doppelgang.Target.matches?(s, o, &1, p, source.id)
+          )
+      end)
   end
 
   # 502.3: an effect may stop it untapping during the untap step.
@@ -314,7 +329,11 @@ defmodule Doppelgang.Turn do
   # Effects that outlast the turn: "until your next turn", and those that last while their
   # source remains on the battlefield (611.2b).
   defp end_turn(s) do
-    s = Enum.reduce(s.order, s, fn p, s -> State.update_player(s, p, &%{&1 | mana: %{}}) end)
+    s =
+      Enum.reduce(s.order, s, fn p, s ->
+        State.update_player(s, p, &%{&1 | mana: %{}, kept_mana: %{}, creature_mana: %{}})
+      end)
+
     next_turn(s)
   end
 
@@ -342,7 +361,7 @@ defmodule Doppelgang.Turn do
   abilities that have triggered go on the stack, and the checks repeat.
   """
   def give_priority(%State{} = s, p) do
-    s = State.repaint(s)
+    s = s |> State.repaint() |> State.host_control()
 
     if s.miracle != nil or Enum.any?(s.battlefield, &to_choose?/1),
       do: choose_first(s, p),
@@ -355,7 +374,8 @@ defmodule Doppelgang.Turn do
          copy_choice: nil,
          choose_host: false,
          pay_life_or_tap: nil,
-         card: %{choose_colour: false, choose_type: false}
+         enters_choices: [],
+         card: %{choose_colour: false, choose_type: false, choose_permanent: nil}
        }),
        do: false
 
@@ -384,6 +404,13 @@ defmodule Doppelgang.Turn do
       Enum.find(s.battlefield, &(&1.chosen_type == nil and &1.card.choose_type && not &1.became))
 
     shock = Enum.find(s.battlefield, &(&1.pay_life_or_tap != nil))
+    enters_with = Enum.find(s.battlefield, &(&1.enters_choices != []))
+
+    chosen =
+      Enum.find(
+        s.battlefield,
+        &(&1.chosen_permanent == nil and &1.card.choose_permanent != nil and not &1.became)
+      )
 
     cond do
       s.miracle ->
@@ -405,6 +432,15 @@ defmodule Doppelgang.Turn do
       colour ->
         %{s | pending: {:choose_colour, colour.controller, colour.id, p}, priority: nil}
 
+      enters_with ->
+        as_enters(s, :with, enters_with, p)
+
+      chosen ->
+        as_enters(s, :permanent, chosen, p)
+
+      type && type.card.choose_type == :card_type ->
+        as_enters(s, :card_type, type, p)
+
       type && type.card.choose_type == :basic_land ->
         pending = {:choose_type, type.controller, type.id, :basic_land, p}
         %{s | pending: pending, priority: nil}
@@ -424,6 +460,9 @@ defmodule Doppelgang.Turn do
         %{s | pending: {:pay_life_or_tap, shock.controller, shock.id, p}, priority: nil}
     end
   end
+
+  defp as_enters(s, what, o, p),
+    do: %{s | pending: {:as_enters, what, o.controller, o.id, p}, priority: nil}
 
   # 702.94a: "You may reveal this card from your hand as you draw it if it's the first card
   # you've drawn this turn": if it's still there.

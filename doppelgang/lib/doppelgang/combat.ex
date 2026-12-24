@@ -103,8 +103,20 @@ defmodule Doppelgang.Combat do
         not o.tapped,
         not has?(s, o, :defender) or has?(s, o, :attacks_despite_defender),
         not has?(s, o, :cant_attack),
+        not attack_barred?(s, o),
         not o.summoning_sick or has?(s, o, :haste),
         do: o.id
+  end
+
+  # 508.1c: "Creatures named Lightning Rager can't attack you or planeswalkers you control."
+  defp attack_barred?(s, attacker) do
+    Enum.any?(Characteristics.saying(s, :attackers_barred), fn o ->
+      o.controller != attacker.controller and
+        Enum.any?(
+          o.card.attackers_barred,
+          &Target.matches?(s, attacker, &1, o.controller, o.id)
+        )
+    end)
   end
 
   def decision(%State{pending: {:declare_attackers, p, declared}} = s) do
@@ -155,6 +167,7 @@ defmodule Doppelgang.Combat do
                 {b.id, a.id} not in blocks,
                 can_block?(s, b, a),
                 menace_satisfiable?(s, a, blocks, free),
+                not enough_blockers?(s, a, blocks),
                 do: {:block, b.id, a.id}
 
           offered ++ [:done]
@@ -253,6 +266,7 @@ defmodule Doppelgang.Combat do
 
     # 702.16f: a creature with protection can't be blocked by creatures with that quality.
     # 702.147a: a creature with decayed can't block.
+    # "Can't block creatures with power 2 or greater."
     :cant_block not in blocking and not barred?(game, blocker) and
       :decayed not in blocking and :unblockable not in attacking and
       not Characteristics.protected_from?(game, attacker, blocker) and
@@ -265,6 +279,10 @@ defmodule Doppelgang.Combat do
       not Enum.any?(
         for({:cant_block_quality, quality} <- blocking, do: quality),
         &Characteristics.has_quality?(game, attacker, &1)
+      ) and
+      not Enum.any?(
+        for({:cant_block_these, requirement} <- blocking, do: requirement),
+        &Target.matches?(game, attacker, &1, blocker.controller, blocker.id)
       ) and
       Enum.all?(attacking, &evaded?(game, &1, blocker, blocking)) and
       not ring_evades?(game, attacker, blocker) and
@@ -353,6 +371,14 @@ defmodule Doppelgang.Combat do
     Enum.find(attackers, fn a ->
       n = Enum.count(blocks, &(elem(&1, 1) == a.id))
       n > 0 and n < min_blockers(s, a)
+    end)
+  end
+
+  # 509.1b: "can't be blocked by more than one creature".
+  defp enough_blockers?(s, attacker, blocks) do
+    Enum.any?(Characteristics.keywords(s, attacker), fn
+      {:max_blockers, n} -> Enum.count(blocks, &(elem(&1, 1) == attacker.id)) >= n
+      _ -> false
     end)
   end
 

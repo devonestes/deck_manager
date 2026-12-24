@@ -124,6 +124,8 @@ defmodule Doppelgang.View do
              companion: player.companion,
              brought_in: player.brought_in,
              mana: player.mana,
+             creature_mana: player.creature_mana,
+             kept_mana: player.kept_mana,
              lands_played: player.lands_played,
              mulligans: player.mulligans,
              drew_from_empty: player.drew_from_empty,

@@ -147,14 +147,7 @@ defmodule Doppelgang.Characteristics do
 
   # 700.5: devotion, each coloured symbol (hybrid ones too) in the mana costs of permanents
   # its controller controls.
-  defp cda_amount(game, o, {:devotion, colour}) do
-    for p <- game.battlefield,
-        p.controller == o.controller,
-        symbol <- p.card.mana_cost,
-        symbol == colour or (is_tuple(symbol) and colour in Tuple.to_list(symbol)),
-        reduce: 0,
-        do: (n -> n + 1)
-  end
+  defp cda_amount(game, o, {:devotion, colour}), do: devotion(game, o.controller, colour)
 
   defp cda_amount(game, o, {:opponents_graveyard_cards, types}),
     do:
@@ -166,6 +159,16 @@ defmodule Doppelgang.Characteristics do
 
   defp cda_amount(game, o, {:count, {:permanent, [{:types, types}, {:controller, :you}]}}),
     do: count_kind(game, types, &(&1.controller == o.controller))
+
+  @doc "700.5: the mana symbols of `colour` among the mana costs of permanents `player` controls."
+  def devotion(game, player, colour) do
+    for p <- game.battlefield,
+        p.controller == player,
+        symbol <- p.card.mana_cost,
+        symbol == colour or (is_tuple(symbol) and colour in Tuple.to_list(symbol)),
+        reduce: 0,
+        do: (n -> n + 1)
+  end
 
   defp base(effects, printed) do
     Enum.reduce(effects, printed, fn
@@ -362,10 +365,10 @@ defmodule Doppelgang.Characteristics do
     given =
       for %{card: %{statics: [_ | _] = statics}} = a <- sources,
           %{affects: {kind, _} = affects} = static <- statics,
-          kind in [:your_type, :your_subtype, :all_type],
+          kind in [:your_type, :your_subtype, :all_type, :your_creatures, :matching],
           Map.has_key?(static, :abilities),
           o <- battlefield,
-          affects?(nil, a, affects, o),
+          affects?(game, a, affects, o),
           do: o.id
 
     # Those given what cards in exile have.
@@ -426,6 +429,7 @@ defmodule Doppelgang.Characteristics do
       case e do
         %{set_types: set} -> set
         %{add_types: add} -> Enum.uniq(types ++ add)
+        %{remove_types: removed} -> types -- removed
         _ -> types
       end
     end)
@@ -569,6 +573,8 @@ defmodule Doppelgang.Characteristics do
 
   defp quality?({:colour, colour}, colours, _types), do: colour in colours
   defp quality?(:artifacts, _colours, types), do: :artifact in types
+  # 702.11e: "hexproof from each color": anything that's one or more of them.
+  defp quality?(:coloured, colours, _types), do: colours != []
   defp quality?(:monocolored, colours, _types), do: length(colours) == 1
   defp quality?(:colourless, colours, _types), do: colours == []
   # 702.16a: "protection from spells that are one or more colors": `protected_from?/3` and
@@ -652,6 +658,7 @@ defmodule Doppelgang.Characteristics do
     :cant_be_blocked_by,
     :cant_be_blocked_by_power,
     :cant_block_quality,
+    :max_blockers,
     :min_blockers
   ]
 
@@ -1055,6 +1062,11 @@ defmodule Doppelgang.Characteristics do
         (List.keymember?(filters, :subtypes, 0) or type_creature?(game, o)) and
         Enum.all?(filters, &creature_filter?(game, a, &1, o))
 
+  # "Other green creatures you control": what meets a requirement. Static abilities that ask so
+  # themselves aren't asked, since that would ask this again.
+  defp affects?(game, a, {:matching, requirement}, o),
+    do: Doppelgang.Target.matches?(without_matchers(game), o, requirement, a.controller, a.id)
+
   defp affects?(game, a, {:your_permanents, filter}, o),
     do: o.controller == a.controller and filter?(game, filter, o)
 
@@ -1185,6 +1197,7 @@ defmodule Doppelgang.Characteristics do
   defp changes_types?(nil), do: false
   defp changes_types?(%{set_types: _}), do: true
   defp changes_types?(%{add_types: _}), do: true
+  defp changes_types?(%{remove_types: _}), do: true
   defp changes_types?(%{set_subtypes: _}), do: true
   defp changes_types?(%{add_subtypes: _}), do: true
   defp changes_types?(%{all_creature_types: _}), do: true
@@ -1221,6 +1234,20 @@ defmodule Doppelgang.Characteristics do
       remembered(:without_keyword_askers, sources, fn ->
         for %{card: card} = a <- sources do
           %{a | card: %{card | statics: Enum.reject(card.statics, &asks_keyword?/1)}}
+        end
+      end)
+
+    Map.put(game, :statics, statics)
+  end
+
+  defp without_matchers(game) do
+    sources = static_sources(game)
+
+    statics =
+      remembered(:without_matchers, sources, fn ->
+        for %{card: card} = a <- sources do
+          statics = Enum.reject(card.statics, &match?(%{affects: {:matching, _}}, &1))
+          %{a | card: %{card | statics: statics}}
         end
       end)
 
@@ -1282,7 +1309,9 @@ defmodule Doppelgang.Characteristics do
   end
 
   # What a card may say that's asked about in `saying/2`.
-  @sayings ~w(ability_cost_reductions any_colour_for cast_from_top choose_colour choose_type
+  @sayings ~w(ability_cost_reductions any_colour_for attackers_barred cast_from_top choose_colour choose_type
+              controls_host entering_silent max_hand_size others_enter_choosing
+              others_enter_untapped silent_combat spells_are untapping
               cost_per_target dying_exiled
               equip_at_instant exile_casting extra_land_plays face_down first_equip_free flash_for
               free_casts graveyard_casting graveyard_escape graveyard_exiled graveyard_retrace
@@ -1291,6 +1320,20 @@ defmodule Doppelgang.Characteristics do
               player_has prevents replacements spell_cost_reduction spells_cost_more spells_have
               top_revealed triggers_again uncast_exiled)a
   @silent Map.take(%Card{}, @sayings)
+
+  @doc """
+  Whether a spell on the stack has `keyword` (`:cant_be_countered`, `:split_second`): its own, or
+  as a permanent of its controller's says ("creature spells you control can't be countered").
+  """
+  def spell_has?(game, %Object{} = spell, keyword) do
+    keyword in spell.card.keywords or
+      Enum.any?(saying(game, :spells_are), fn o ->
+        o.controller == spell.controller and
+          Enum.any?(o.card.spells_are, fn {filters, k} ->
+            k == keyword and Doppelgang.Target.spell?(spell, filters, spell.controller, game)
+          end)
+      end)
+  end
 
   @doc """
   The permanents whose card says something in this field of `Doppelgang.Card` (`in_force/1`). What

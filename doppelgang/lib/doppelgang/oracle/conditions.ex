@@ -87,6 +87,20 @@ defmodule Doppelgang.Oracle.Conditions do
            {"it's the first combat phase of the turn", :first_combat_phase},
            {"it attacked this turn", {:source_is, :attacked}},
            {"you cast ~ during your main phase", :cast_in_your_main_phase},
+           {"you cast ~", :cast},
+           # 601.2h: of the spell that triggered the ability.
+           {"three or more mana from creatures was spent to cast it", {:creature_mana_spent, 3}},
+           {"no spells were cast last turn",
+            {:not, {:last_turn, [{:cast, {:spell, []}, %{}}], 1}}},
+           {"a player cast two or more spells last turn", {:player_cast_last_turn, 2}},
+           {"you've cast both a creature spell and a noncreature spell this turn",
+            {:all_of,
+             [
+               {:happened, [{:cast, {:spell, [{:types, [:creature]}, {:controller, :you}]}, %{}}],
+                1},
+               {:happened,
+                [{:cast, {:spell, [{:not_type, :creature}, {:controller, :you}]}, %{}}], 1}
+             ]}},
            {"no creatures are on the battlefield", :no_creatures},
            {"you have the most life or are tied for most life", {:most_life, :you}},
            {"you control the creature with the greatest power or tied for the greatest power",
@@ -141,7 +155,7 @@ defmodule Doppelgang.Oracle.Conditions do
     Enum.find_value(@fixed, fn {prefix, term} ->
       if List.starts_with?(tokens, prefix),
         do: {:ok, term, Enum.drop(tokens, length(prefix))}
-    end) || this_turn(tokens) || is_state(tokens) || clause_of(tokens)
+    end) || this_turn(tokens) || last_turn(tokens) || is_state(tokens) || clause_of(tokens)
   end
 
   # "~ isn't a creature", "it's not a token", "it's on the battlefield": the source is that, or
@@ -186,9 +200,124 @@ defmodule Doppelgang.Oracle.Conditions do
     end
   end
 
+  # "An opponent was dealt noncombat damage last turn": in the turn before this one.
+  defp last_turn(tokens) do
+    with {event, [{:word, "last"}, {:word, "turn"} | rest]} <-
+           Enum.split_while(tokens, &(&1 != {:word, "last"})),
+         {:ok, events, negated, n} <- Trigger.happened(event) do
+      term = {:last_turn, events, n}
+      {:ok, if(negated, do: {:not, term}, else: term), rest}
+    else
+      _ -> nil
+    end
+  end
+
   defp this_turn_at([{:word, "this"}, {:word, "turn"} | _], i), do: i
   defp this_turn_at([_ | rest], i), do: this_turn_at(rest, i + 1)
   defp this_turn_at([], _i), do: nil
+
+  # "Your devotion to red is less than five" (700.5).
+  defp clause_of([{:word, "your"}, {:word, "devotion"} | _] = tokens) do
+    with {:ok, {:devotion, _} = devotion, [{:word, "is"} | rest]} <- Quantity.parse(tokens) do
+      case rest do
+        [{:word, "less"}, {:word, "than"}, {:number, n} | rest] when is_integer(n) ->
+          {:ok, {:not, {:devotion_at_least, elem(devotion, 1), n}}, rest}
+
+        [{:number, n}, {:word, "or"}, {:word, "greater"} | rest] when is_integer(n) ->
+          {:ok, {:devotion_at_least, elem(devotion, 1), n}, rest}
+
+        _ ->
+          :error
+      end
+    else
+      _ -> :error
+    end
+  end
+
+  # "An opponent was dealt combat damage by a legendary creature this turn".
+  defp clause_of([
+         {:word, "an"},
+         {:noun, :opponent},
+         {:word, "was"},
+         {:word, "dealt"},
+         {:word, "combat"},
+         {:word, "damage"},
+         {:word, "by"} | rest
+       ]) do
+    with {:ok, %Object{determiner: :a} = object, [{:word, "this"}, {:word, "turn"} | rest]} <-
+           Object.parse(rest),
+         {:ok, requirement} <- Object.requirement(object) do
+      event = {:deals_damage, requirement, %{damage: :combat, to: :opponent}}
+      {:ok, {:happened, [event], 1}, rest}
+    else
+      _ -> :error
+    end
+  end
+
+  # "At least four mana was spent to cast it" is four or more; "you control at least five other
+  # Forests", five or more.
+  defp clause_of([{:word, "at"}, {:word, "least"}, {:number, n}, {:word, "mana"} | rest])
+       when is_integer(n) do
+    case rest do
+      [{:word, "was"}, {:word, "spent"}, {:word, "to"}, {:word, "cast"}, {:word, "it"} | rest] ->
+        {:ok, {:mana_spent_at_least, n}, rest}
+
+      _ ->
+        :error
+    end
+  end
+
+  defp clause_of([{:word, "you"}, {:word, "control"}, {:word, "at"}, {:word, "least"} | rest])
+       when elem(hd(rest), 0) == :number,
+       do:
+         clause_of(
+           [{:word, "you"}, {:word, "control"}, hd(rest), {:word, "or"}, {:word, "more"}] ++
+             tl(rest)
+         )
+
+  # "You attacked with creatures with total power 6 or greater this combat".
+  defp clause_of([
+         {:word, "you"},
+         {:word, "attacked"},
+         {:word, "with"},
+         {:plural, {:type, :creature}},
+         {:word, "with"},
+         {:word, "total"},
+         {:word, "power"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "greater"},
+         {:word, "this"},
+         {:word, "combat"} | rest
+       ]),
+       do: {:ok, {:attacking_power_at_least, n}, rest}
+
+  # 508.5: "two or more of those creatures are attacking you and/or planeswalkers you control".
+  defp clause_of([
+         {:number, n},
+         {:word, "or"},
+         {:word, "more"},
+         {:word, "of"},
+         {:word, "those"},
+         {:plural, {:type, :creature}},
+         {:word, "are"},
+         {:word, "attacking"},
+         {:word, "you"},
+         {:word, "and/or"},
+         {:plural, {:type, :planeswalker}},
+         {:word, "you"},
+         {:word, "control"} | rest
+       ]),
+       do: {:ok, {:attacking_you_at_least, n}, rest}
+
+  # "A creature card was exiled this way", as "at least one creature card was".
+  defp clause_of([{:word, a}, {:type, _} = type, {:noun, :card}, {:word, "was"} | rest])
+       when a in ["a", "an"],
+       do:
+         clause_of(
+           [{:word, "at"}, {:word, "least"}, {:number, 1}, type, {:noun, :card}, {:word, "was"}] ++
+             rest
+         )
 
   # 603.10a: "if the creature had power 4 or greater", the one the ability triggered on, as
   # it last existed.
@@ -446,7 +575,14 @@ defmodule Doppelgang.Oracle.Conditions do
           _ -> {:control_at_least, n, requirement}
         end
 
-      {:ok, condition, rest}
+      case rest do
+        # 201.2: "seven or more lands with different names".
+        [{:word, "with"}, {:word, "different"}, {:word, "names"} | rest] ->
+          {:ok, {:different_names_at_least, n, requirement}, rest}
+
+        rest ->
+          {:ok, condition, rest}
+      end
     else
       _ -> :error
     end

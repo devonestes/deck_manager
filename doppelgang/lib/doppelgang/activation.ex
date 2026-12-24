@@ -412,7 +412,8 @@ defmodule Doppelgang.Activation do
         # 702.122a: a Vehicle's crew ability (a Mount's saddle has the same cost).
         crew:
           Enum.any?(ability.cost, &match?({:crew, _}, &1)) and {:saddle} not in ability.effects,
-        uncopyable: Map.get(ability, :uncopyable, false)
+        uncopyable: Map.get(ability, :uncopyable, false),
+        equip: Map.get(ability, :equip, false)
       }
     }
   end

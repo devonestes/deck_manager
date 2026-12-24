@@ -395,6 +395,7 @@ defmodule Doppelgang.State do
   def player_has?(s, p, flag),
     do:
       flag in player(s, p).has or
+        Enum.any?(s.effects, &match?(%{player_flag: ^flag, player: ^p}, &1)) or
         Enum.any?(Characteristics.saying(s, :player_has), &(p == has_by(s, &1, flag)))
 
   @doc "702.16j: whether player `p` has protection from everything (an effect's, for a while)."
@@ -746,6 +747,9 @@ defmodule Doppelgang.State do
         one_of: nil,
         colour: nil,
         chosen_type: nil,
+        chosen_permanent: nil,
+        enters_choices: [],
+        dealt_combat_damage: false,
         pay_life_or_tap: if(to == :battlefield, do: pay_life_or_tap(card)),
         enters_for: if(to == :battlefield, do: card.enters_unless),
         monstrous: false,
@@ -762,6 +766,15 @@ defmodule Doppelgang.State do
     object =
       if to == :battlefield and not object.tapped and others_enter_tapped?(s, object),
         do: %{object | tapped: true},
+        else: object
+
+    object =
+      if to == :battlefield,
+        do: %{
+          object
+          | tapped: object.tapped and not others_enter_untapped?(s, object),
+            enters_choices: enters_choices(s, object)
+        },
         else: object
 
     s = put(%{s | next_id: s.next_id + 1}, p, to, object, position)
@@ -871,11 +884,11 @@ defmodule Doppelgang.State do
       o = %{o | controller: p}
 
       tapped? =
-        opts[:tapped] == true or
-          if(p == owner,
-            do: o.tapped,
-            else: enters_tapped?(s, p, o.card) or others_enter_tapped?(s, o)
-          )
+        (opts[:tapped] == true or
+           if(p == owner,
+             do: o.tapped,
+             else: enters_tapped?(s, p, o.card) or others_enter_tapped?(s, o)
+           )) and not others_enter_untapped?(s, o)
 
       counters = entering_counters(s, o, opts[:counters] || %{})
 
@@ -889,6 +902,7 @@ defmodule Doppelgang.State do
             | controller: p,
               tapped: tapped?,
               choose_host: aura?,
+              enters_choices: enters_choices(s, o),
               counters: Map.reject(counters, fn {_, n} -> n <= 0 end)
           })
         end)
@@ -905,16 +919,18 @@ defmodule Doppelgang.State do
   # counters it's put there with. A permanent leaving at the same moment still counts.
   defp instead_of_graveyard(s, p, object, :graveyard) do
     by_permanent =
-      not object.token and
-        Enum.find_value(Characteristics.saying(s, :graveyard_exiled) ++ just_left(s), fn o ->
-          case o.card.graveyard_exiled do
-            %{whose: whose, counters: counters} ->
-              if whose == :any or whose == :opponent == (o.controller != p), do: counters
+      Enum.find_value(Characteristics.saying(s, :graveyard_exiled) ++ just_left(s), fn o ->
+        case o.card.graveyard_exiled do
+          # "If a card or token": otherwise a token isn't one.
+          %{whose: whose, counters: counters} = said ->
+            if (whose == :any or whose == :opponent == (o.controller != p)) and
+                 (not object.token or Map.get(said, :tokens, false)),
+               do: counters
 
-            nil ->
-              nil
-          end
-        end)
+          nil ->
+            nil
+        end
+      end)
 
     cond do
       by_permanent -> {:exile, by_permanent}
@@ -1008,6 +1024,94 @@ defmodule Doppelgang.State do
         &Doppelgang.Target.matches?(s, object, &1, o.controller, o.id)
       )
     end)
+  end
+
+  @doc "614.1c: whether a permanent has this one enter untapped (\"Lands you control enter untapped\")."
+  def others_enter_untapped?(s, object) do
+    Enum.any?(Characteristics.saying(s, :others_enter_untapped), fn o ->
+      Enum.any?(
+        o.card.others_enter_untapped,
+        &Doppelgang.Target.matches?(s, object, &1, o.controller, o.id)
+      )
+    end)
+  end
+
+  # What `object`'s controller chooses for it to enter with: its own choice, and what other
+  # permanents say (riot, 702.136).
+  defp enters_choices(s, object) do
+    others =
+      for o <- Characteristics.saying(s, :others_enter_choosing),
+          o.id != object.id,
+          {requirement, choice} <- o.card.others_enter_choosing,
+          Doppelgang.Target.matches?(s, object, requirement, o.controller, o.id),
+          do: choice
+
+    List.wrap(object.card.enters_choosing) ++ others
+  end
+
+  @doc "402.2: `p`'s maximum hand size: seven, or what the latest permanent of theirs says."
+  def max_hand_size(s, p) do
+    case for(o <- Characteristics.saying(s, :max_hand_size), o.controller == p, do: o) do
+      [] -> 7
+      saying -> Enum.max_by(saying, & &1.id).card.max_hand_size
+    end
+  end
+
+  @doc """
+  613.1b: "You control enchanted creature" (`Card.controls_host`): the Aura's controller has
+  control of what it's attached to from the moment it's attached (its timestamp: another effect
+  may still take it later), and gives it back once it no longer is.
+  """
+  def host_control(%{speaking: []} = s), do: s
+
+  def host_control(s) do
+    auras =
+      for o <- Characteristics.saying(s, :controls_host),
+          is_integer(o.attached_to),
+          do: {o.id, o.controller, o.attached_to}
+
+    held = for %{control_by: by} <- s.effects, do: by
+
+    if auras == held do
+      s
+    else
+      s = Enum.reduce(held -- auras, s, &release_host(&2, &1))
+      Enum.reduce(auras -- held, s, &hold_host(&2, &1))
+    end
+  end
+
+  defp hold_host(s, {aura, p, id} = by) do
+    case permanent(s, id) do
+      nil ->
+        s
+
+      o ->
+        effect = %{object: id, control: o.controller, until: {:leaves, aura}, control_by: by}
+        s = %{s | effects: s.effects ++ [effect]}
+
+        if o.controller == p,
+          do: s,
+          else:
+            s
+            |> update_permanent(id, &Object.controlled_by(&1, p))
+            |> event({:gain_control, p, id})
+    end
+  end
+
+  defp release_host(s, by) do
+    {ended, effects} = Enum.split_with(s.effects, &(Map.get(&1, :control_by) == by))
+    Enum.reduce(ended, %{s | effects: effects}, &give_back(&2, &1))
+  end
+
+  # The control an effect took goes back as it ends.
+  defp give_back(s, %{object: object, control: p}) do
+    case permanent(s, object) do
+      %{controller: c} when c != p ->
+        update_permanent(s, object, &Object.controlled_by(&1, p))
+
+      _ ->
+        s
+    end
   end
 
   # A card put into or leaving a graveyard (a token isn't a card, 111.8), for the abilities
@@ -1197,8 +1301,8 @@ defmodule Doppelgang.State do
 
     # 614.1a: "If a creature dealt damage this turn by a source you controlled would die, exile it
     # instead" (one leaving at the same moment still says so).
-    to =
-      if to == :graveyard and creature? and dying_exiled?(s, object), do: :exile, else: to
+    dying = to == :graveyard and creature? && dying_exiled(s, object)
+    to = if dying, do: :exile, else: to
 
     # 122.1h: a permanent with a finality counter on it is exiled instead.
     to =
@@ -1266,17 +1370,33 @@ defmodule Doppelgang.State do
         do: return_exiled(s, object.id, true),
         else: s
 
+    # "Instead exile it and you gain 2 life": exiled with that permanent (607.2a).
+    s =
+      case dying do
+        {:gaining, n, o} when to == :exile ->
+          s
+          |> link_exile(o.id, object.owner, moved.id, false)
+          |> Doppelgang.Events.apply({:gain_life, o.controller, n})
+
+        _ ->
+          s
+      end
+
     {moved, end_while_on_battlefield(s, object.id)}
   end
 
-  defp dying_exiled?(s, object) do
+  # Whether something says the creature is exiled instead of dying (`Card.dying_exiled`): true,
+  # or `{:gaining, n, permanent}` if its controller gains life too.
+  defp dying_exiled(s, object) do
+    fits? = &Doppelgang.Target.matches?(s, object, &2, &1.controller, &1.id)
+
     for(o <- just_left(s), o.card.dying_exiled != [], do: o)
     |> Enum.concat(Characteristics.saying(s, :dying_exiled))
-    |> Enum.any?(fn o ->
-      Enum.any?(
-        o.card.dying_exiled,
-        &Doppelgang.Target.matches?(s, object, &1, o.controller, o.id)
-      )
+    |> Enum.find_value(false, fn o ->
+      Enum.find_value(o.card.dying_exiled, fn
+        {:gaining, n, requirement} -> if fits?.(o, requirement), do: {:gaining, n, o}
+        requirement -> fits?.(o, requirement)
+      end)
     end)
   end
 
@@ -1313,15 +1433,7 @@ defmodule Doppelgang.State do
 
     ended
     |> Enum.filter(&match?(%{control: _}, &1))
-    |> Enum.reduce(%{s | effects: effects}, fn %{object: object, control: p}, s ->
-      case permanent(s, object) do
-        %{controller: c} when c != p ->
-          update_permanent(s, object, &Object.controlled_by(&1, p))
-
-        _ ->
-          s
-      end
-    end)
+    |> Enum.reduce(%{s | effects: effects}, &give_back(&2, &1))
   end
 
   @doc """

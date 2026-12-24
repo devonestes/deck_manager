@@ -78,7 +78,7 @@ defmodule Doppelgang.Oracle.Object do
   # The filters a spell is checked by (`Doppelgang.Target.spell?/3`).
   @spell_filters ~w(types not_type subtypes not_subtype colours not_colour supertype
                     not_supertype max_mana_value min_mana_value mana_value max_power min_power
-                    max_toughness
+                    max_toughness min_toughness owner
                     with cast_from)a
   @spell_qualities ~w(colourless multicoloured monocoloured historic kicked single_target
                       permanent chosen_type)a
@@ -305,6 +305,7 @@ defmodule Doppelgang.Oracle.Object do
       Enum.any?(qualifiers, &(not said_here?(&1, object))) -> :error
       (found = requirement_of(object)) != :error -> found
       (found = spell_or_permanent(object)) != :error -> found
+      (found = ability_or_spell(object)) != :error -> found
       true -> any_of(object)
     end
   end
@@ -571,9 +572,10 @@ defmodule Doppelgang.Oracle.Object do
 
   defp adjective(_), do: nil
 
-  # "red", "white or blue", "white, blue, or black".
-  defp colours([{:colour, c}, {:word, "or"}, {:colour, _} = next | rest], acc),
-    do: colours([next | rest], [c | acc])
+  # "red", "white or blue", "white, blue, or black", "green and/or blue".
+  defp colours([{:colour, c}, {:word, o}, {:colour, _} = next | rest], acc)
+       when o in ["or", "and/or"],
+       do: colours([next | rest], [c | acc])
 
   defp colours([{:colour, c}, :comma, {:word, "or"}, {:colour, _} = next | rest], acc),
     do: colours([next | rest], [c | acc])
@@ -607,6 +609,15 @@ defmodule Doppelgang.Oracle.Object do
   # "creatures and nonbasic lands": an adjective of one noun of the list (`{:filter, f}`).
   defp group([{:non, _} = adjective, next | rest] = tokens, [], plural),
     do: group_adjective(adjective, next, rest, tokens, plural)
+
+  # "Triggered ability or colorless spell", "creature or legendary spell".
+  defp group([{kind, _} = adjective, {:noun, :spell} = next | rest] = tokens, [], plural)
+       when kind == :supertype,
+       do: group_adjective(adjective, next, rest, tokens, plural)
+
+  defp group([{:word, w} = adjective, {:noun, :spell} = next | rest] = tokens, [], plural)
+       when is_map_key(@qualities, w),
+       do: group_adjective(adjective, next, rest, tokens, plural)
 
   # "Auras, Equipment, and modified creatures you control".
   defp group([{:word, w} = adjective, next | rest] = tokens, [], plural)
@@ -734,6 +745,66 @@ defmodule Doppelgang.Oracle.Object do
       _ -> nil
     end
   end
+
+  # "Each creature that isn't of the chosen type": the creature type chosen as it resolves.
+  defp qualifier([
+         {:word, "that"},
+         {:word, arent},
+         {:word, "of"},
+         {:word, "the"},
+         {:word, "chosen"},
+         {:word, "type"} | rest
+       ])
+       when arent in ["aren't", "isn't"],
+       do: {{:not_subtype, :chosen}, rest}
+
+  # 702.122c: "a Vehicle crewed by ~ this turn"; 702.171c: "a creature that saddled it this turn".
+  defp qualifier([
+         {:word, "crewed"},
+         {:word, "by"},
+         :self,
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ]),
+       do: {:crewed_by_source, rest}
+
+  defp qualifier([
+         {:word, "that"},
+         {:word, "saddled"},
+         {:word, "it"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ]),
+       do: {:saddled_source, rest}
+
+  # 108.3: "a spell you don't own".
+  defp qualifier([{:word, "you"}, {:word, "don't"}, {:word, "own"} | rest]),
+    do: {{:owner, :opponent}, rest}
+
+  # "Each nonland permanent whose controller was dealt combat damage by ~ this turn".
+  defp qualifier([
+         {:word, "whose"},
+         {:word, "controller"},
+         {:word, "was"},
+         {:word, "dealt"},
+         {:word, "combat"},
+         {:word, "damage"},
+         {:word, "by"},
+         :self,
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ]),
+       do: {:controller_dealt_combat_damage_by_source, rest}
+
+  defp qualifier([
+         {:word, "with"},
+         {:word, "toughness"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "greater"} | rest
+       ])
+       when is_integer(n),
+       do: {{:min_toughness, n}, rest}
 
   # "Any opponent may tap an untapped creature they control": the player doing it, whose
   # side it's seen from as "you control" is.
@@ -1052,6 +1123,12 @@ defmodule Doppelgang.Oracle.Object do
        do: {{:damaged_this_turn_by, :you}, rest}
 
   # "Each permanent you control that's a creature or Vehicle".
+  # "A spell that's white, blue, black, or red".
+  defp qualifier([{:word, "that's"}, {:colour, _} = colour | rest]) do
+    {colours, rest} = colours([colour | rest], [])
+    {{:colours, colours}, rest}
+  end
+
   defp qualifier([{:word, "that's"}, {:word, a} | rest]) when a in ["a", "an"] do
     case nouns(rest, :a) do
       {[_ | _] = groups, false, rest} ->
@@ -1382,7 +1459,12 @@ defmodule Doppelgang.Oracle.Object do
   end
 
   defp among_limit?({:max_mana_value, n}), do: is_integer(n)
-  defp among_limit?({kind, _}), do: kind in [:not_type, :not_subtype]
+
+  defp among_limit?({kind, _}),
+    do:
+      kind in [:not_type, :not_subtype, :subtypes, :supertype, :not_supertype, :colours] or
+        kind in [:not_colour, :types, :max_power, :min_power, :min_mana_value, :mana_value]
+
   defp among_limit?(_limit), do: false
 
   # "Each artifact creature and/or Vehicle you control": what fits any one of the kinds
@@ -1431,7 +1513,34 @@ defmodule Doppelgang.Oracle.Object do
          )
   end
 
+  # "Target activated ability, triggered ability, or noncreature spell", "target triggered ability or
+  # colorless spell": an ability of either kind (113.7), or a spell with the qualities said of it.
   defp any_of(_object), do: :error
+
+  defp ability_or_spell(%__MODULE__{nouns: nouns, qualifiers: [], other: false} = object) do
+    {abilities, spells} = Enum.split_with(nouns, &(List.last(&1) == {:noun, :ability}))
+
+    kinds =
+      for ability <- abilities do
+        case ability do
+          [{:noun, kind}, {:noun, :ability}] when kind in [:activated, :triggered] -> kind
+          _ -> nil
+        end
+      end
+
+    with [_ | _] <- kinds,
+         false <- nil in kinds,
+         [spell] <- spells,
+         [{:noun, :spell}] <- Enum.reject(spell, &match?({:filter, _}, &1)) do
+      its = for {:filter, f} <- spell, do: f
+      filters = if Enum.sort(kinds) == [:activated, :triggered], do: [], else: kinds
+      {:ok, {:any_of, [{:ability, filters}, {:spell, object.adjectives ++ its}]}}
+    else
+      _ -> :error
+    end
+  end
+
+  defp ability_or_spell(_object), do: :error
 
   # "A kicked spell", "an Elf spell", "a red permanent spell", "a creature spell with mana
   # value 4 or greater", "an instant or sorcery spell", "a spell from your graveyard"
@@ -1473,6 +1582,8 @@ defmodule Doppelgang.Oracle.Object do
       {:type, t}, {:ok, acc} when t in @type_atoms -> {:cont, {:ok, acc ++ [{:types, [t]}]}}
       {:subtype, s}, {:ok, acc} -> {:cont, {:ok, acc ++ [{:subtypes, [s]}]}}
       {:noun, :permanent}, {:ok, acc} -> {:cont, {:ok, acc ++ [:permanent]}}
+      # "A creature or legendary spell".
+      {:filter, filter}, {:ok, acc} -> {:cont, {:ok, acc ++ [filter]}}
       _, _ -> {:halt, :error}
     end)
   end
@@ -1570,6 +1681,16 @@ defmodule Doppelgang.Oracle.Object do
           {:ok, if(total == [], do: {:from_among, kinds}, else: {:from_among, kinds, hd(total)})}
         else
           _ -> :error
+        end
+
+      # "A nonland card from among them", "a card from among them".
+      [{:noun, :card}] when init == [] and among? ->
+        limits = List.delete(filters, :from_among)
+
+        cond do
+          limits == [] -> {:ok, {:from_among, [:any]}}
+          Enum.all?(limits, &among_limit?/1) -> {:ok, {:from_among, [{:any, limits}]}}
+          true -> :error
         end
 
       [{:type, type}, {:noun, :spell}] when type in @type_atoms and filters == [] ->

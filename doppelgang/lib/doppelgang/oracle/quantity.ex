@@ -198,6 +198,22 @@ defmodule Doppelgang.Oracle.Quantity do
       ]),
       do: {:ok, :cost_sacrificed_power, rest}
 
+  # With two players, the one opponent, if they were.
+  def parse([
+        {:word, "the"},
+        {:word, "number"},
+        {:word, "of"},
+        {:plural, {:noun, :opponent}},
+        {:word, "that"},
+        {:word, "were"},
+        {:word, "dealt"},
+        {:word, "combat"},
+        {:word, "damage"},
+        {:word, "this"},
+        {:word, "turn"} | rest
+      ]),
+      do: {:ok, {:if, {:happened, [{:dealt_damage, :opponent, %{damage: :combat}}], 1}, 1}, rest}
+
   def parse([{:word, "the"}, {:word, "number"}, {:word, "of"} | rest]), do: count(rest)
 
   # 119.1: a player's life total.
@@ -635,6 +651,14 @@ defmodule Doppelgang.Oracle.Quantity do
            {:word, "opponents'"},
            {:word, "graveyards"} | rest
          ])
+
+  # "Noncreature, nonland cards in your graveyard": cards there with these qualities.
+  defp counted(
+         %Object{nouns: [[{:noun, :card}]], adjectives: [_ | _], qualifiers: [], other: false} =
+           object,
+         [{:word, "in"}, {:word, "your"}, {:word, "graveyard"} | rest]
+       ),
+       do: {:ok, {:graveyard_matching, object.adjectives}, rest}
 
   defp counted(object, [{:word, "in"}, {:word, "your"}, {:word, zone} | rest])
        when zone in ["graveyard", "hand", "library"] do

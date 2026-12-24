@@ -174,6 +174,8 @@ defmodule Doppelgang.Determinize do
       drew_from_empty: public.drew_from_empty,
       lost: Map.get(public, :lost, false),
       energy: Map.get(public, :energy, 0),
+      creature_mana: Map.get(public, :creature_mana, %{}),
+      kept_mana: Map.get(public, :kept_mana, %{}),
       experience: Map.get(public, :experience, 0),
       has: Map.get(public, :has, []),
       poison: Map.get(public, :poison, 0),

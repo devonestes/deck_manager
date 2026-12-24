@@ -166,6 +166,13 @@ defmodule Doppelgang.Rules do
       context: %{permanent: id}
     }
 
+  # What's chosen for a permanent as it enters (614.12): a card type, another permanent, or what
+  # it enters with.
+  def decision(%State{pending: {:as_enters, what, p, id, _}} = s) do
+    {kind, options} = as_enters(s, what, p, State.permanent(s, id))
+    %Decision{player: p, kind: kind, options: options, context: %{permanent: id}}
+  end
+
   def decision(%State{pending: {:legend_rule, p, ids, _}}),
     do: %Decision{
       player: p,
@@ -207,7 +214,7 @@ defmodule Doppelgang.Rules do
   # activate abilities that aren't mana abilities.
   def decision(%State{priority: p} = s) when p != nil do
     options =
-      if split_second?(s),
+      if split_second?(s) or silent_combat?(s),
         do: [:pass | mana_abilities(s, p)] ++ Casting.foretell_options(s, p),
         else:
           [:pass | land_plays(s, p) ++ Casting.options(s, p) ++ mana_abilities(s, p)] ++
@@ -216,6 +223,34 @@ defmodule Doppelgang.Rules do
 
     %Decision{player: p, kind: :priority, options: options}
   end
+
+  defp as_enters(_s, :card_type, _p, _o),
+    do:
+      {:card_type,
+       for(
+         t <- ~w(creature artifact enchantment instant sorcery planeswalker land battle)a,
+         do: {:card_type, t}
+       )}
+
+  defp as_enters(s, :permanent, p, o) do
+    chosen =
+      for other <- s.battlefield,
+          Target.matches?(s, other, o.card.choose_permanent, p, o.id),
+          other.entered_moment == nil or other.entered_moment != o.entered_moment,
+          do: {:choose, other.id}
+
+    {:choose_permanent, if(chosen == [], do: [:no_choice], else: chosen)}
+  end
+
+  # 122.1: so many different ones.
+  defp as_enters(_s, :with, _p, %{enters_choices: [%{n: n, of: of} | _]}),
+    do: {:enter_with, for(chosen <- combinations(of, n), do: {:enter_with, chosen})}
+
+  defp combinations(_of, 0), do: [[]]
+  defp combinations([], _n), do: []
+
+  defp combinations([one | rest], n),
+    do: for(more <- combinations(rest, n - 1), do: [one | more]) ++ combinations(rest, n)
 
   # "Any creature card in a graveyard".
   # 707.6, 303.4f: a permanent entering at the same moment isn't there to choose yet.
@@ -231,7 +266,18 @@ defmodule Doppelgang.Rules do
   defp copyable_cards(_s, _requirement, _p), do: []
 
   defp split_second?(s),
-    do: Enum.any?(s.stack, &(&1.ability == nil and :split_second in &1.card.keywords))
+    do:
+      Enum.any?(
+        s.stack,
+        &(&1.ability == nil and Characteristics.spell_has?(s, &1, :split_second))
+      )
+
+  @combat [:beginning_of_combat, :declare_attackers, :declare_blockers] ++
+            [:first_strike_damage, :combat_damage, :end_of_combat]
+
+  # "During combat, players can't cast spells or activate abilities that aren't mana abilities."
+  defp silent_combat?(s),
+    do: s.step in @combat and Characteristics.saying(s, :silent_combat) != []
 
   # 305.2, 505.6b, 116.2a: playing a land is a special action the active player may take
   # when they have priority in a main phase with an empty stack, once per turn.
@@ -360,7 +406,7 @@ defmodule Doppelgang.Rules do
   def apply(%State{pending: {:discard, p}} = s, {:discard, id}) do
     {_object, s} = State.discard(s, p, id)
 
-    if length(State.hand(s, p)) > 7, do: s, else: Turn.finish_cleanup(s)
+    if length(State.hand(s, p)) > State.max_hand_size(s, p), do: s, else: Turn.finish_cleanup(s)
   end
 
   def apply(%State{pending: {:casting, _, _, _, _}} = s, {kind, _} = action)
@@ -524,6 +570,28 @@ defmodule Doppelgang.Rules do
     |> Turn.give_priority(next)
   end
 
+  def apply(%State{pending: {:as_enters, _what, p, id, next}} = s, choice) do
+    s = %{s | pending: nil}
+
+    s =
+      case choice do
+        {:card_type, type} ->
+          State.update_permanent(s, id, &%{&1 | chosen_type: type})
+
+        {:choose, other} ->
+          State.update_permanent(s, id, &%{&1 | chosen_permanent: other})
+
+        :no_choice ->
+          State.update_permanent(s, id, &%{&1 | chosen_permanent: :none})
+
+        {:enter_with, chosen} ->
+          s = State.update_permanent(s, id, &%{&1 | enters_choices: tl(&1.enters_choices)})
+          Enum.reduce(chosen, s, &enter_with(&2, id, &1))
+      end
+
+    s |> State.event({:as_enters, p, id, choice}) |> Turn.give_priority(next)
+  end
+
   # 704.5j: the rest aren't destroyed or sacrificed; they're put into the graveyard.
   def apply(%State{pending: {:legend_rule, p, ids, next}} = s, {:keep, kept}) do
     s = State.event(%{s | pending: nil}, {:legend_rule, p, kept})
@@ -545,7 +613,8 @@ defmodule Doppelgang.Rules do
           Doppelgang.Events.apply(s, {:pay_life, p, n})
 
         :decline ->
-          State.update_permanent(s, id, &%{&1 | tapped: true})
+          tapped? = not State.others_enter_untapped?(s, State.permanent(s, id))
+          State.update_permanent(s, id, &%{&1 | tapped: tapped?})
       end
 
     s
@@ -686,6 +755,21 @@ defmodule Doppelgang.Rules do
   defp after_mana(s, _p), do: reset_passes(s)
 
   # 603.12: "When you do, exile that card": what was copied.
+  # 614.1c: a counter is one it enters with (`State.counters_put/4`), not one put on it later;
+  # 702.136a: "it gains haste", for as long as it's there.
+  defp enter_with(s, id, {:counter, kind}) do
+    n = State.counters_put(s, State.permanent(s, id), kind, 1)
+
+    State.update_permanent(
+      s,
+      id,
+      &%{&1 | counters: Map.update(&1.counters, kind, n, fn k -> k + n end)}
+    )
+  end
+
+  defp enter_with(s, id, {:keyword, keyword}),
+    do: State.add_effect(s, id, %{keywords: [keyword], until: :indefinite})
+
   defp then_about(s, nil, _object, _copied), do: s
 
   defp then_about(s, trigger, object, copied) do

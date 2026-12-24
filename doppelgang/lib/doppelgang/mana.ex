@@ -131,6 +131,10 @@ defmodule Doppelgang.Mana do
   defp spending?(%{spending_on: spell}, p, {:spell, filters}),
     do: spell.ability == nil and Target.spell?(spell, filters, p)
 
+  # 702.6a: an equip ability.
+  defp spending?(%{spending_on: object}, _p, {:ability_of, [:equip]}),
+    do: object.ability != nil and Map.get(object.ability, :equip, false)
+
   # An ability of a source with those qualities (on the battlefield, or a card elsewhere).
   defp spending?(%{spending_on: object} = s, p, {:ability_of, filters}) do
     source = object.ability && State.permanent(s, object.ability.source)
@@ -438,8 +442,20 @@ defmodule Doppelgang.Mana do
           times(ability.add, Characteristics.power(s, object))
       end
 
-    if :tap in ability.cost, do: Enum.reduce(extras, add, &add(&2, &1)), else: add
+    if :tap in ability.cost, do: Enum.reduce(extras, add, &extra_mana(&2, &1, add)), else: add
   end
+
+  # "Add one mana of any type that permanent produced": of the mana the ability itself makes.
+  defp extra_mana(total, :produced, made) when map_size(made) > 0 do
+    case made |> Map.keys() |> Enum.flat_map(&colours_of/1) |> Enum.uniq() do
+      [type] -> add(total, %{type => 1})
+      @colours -> add(total, %{any: 1})
+      types -> add(total, %{{:either, types} => 1})
+    end
+  end
+
+  defp extra_mana(total, :produced, _made), do: total
+  defp extra_mana(total, more, _made), do: add(total, more)
 
   defp times(add, n), do: for({key, k} <- add, n > 0, into: %{}, do: {key, k * n})
 
@@ -651,8 +667,34 @@ defmodule Doppelgang.Mana do
 
     s
     |> State.update_player(p, &%{&1 | mana: add(&1.mana, add)})
+    |> State.update_player(
+      p,
+      &if(object.card.types != [] and Characteristics.creature?(s, object),
+        do: %{&1 | creature_mana: add(&1.creature_mana, add)},
+        else: &1
+      )
+    )
     |> State.event({:add_mana, p, object.card.name, ability.add})
     |> also(p, id, ability)
+  end
+
+  @doc """
+  106.4, 500.4: mana empties from every pool as a step or phase ends, but for mana that its player
+  doesn't lose this turn (`kept_mana`, as long as it's unspent).
+  """
+  def empty_pools(s) do
+    Enum.reduce(s.order, s, fn p, s ->
+      State.update_player(s, p, fn player ->
+        left =
+          for {key, n} <- player.kept_mana,
+              k = min(n, Map.get(player.mana, key, 0)),
+              k > 0,
+              into: %{},
+              do: {key, k}
+
+        %{player | mana: left, kept_mana: left, creature_mana: %{}}
+      end)
+    end)
   end
 
   @doc """
@@ -679,12 +721,24 @@ defmodule Doppelgang.Mana do
   @doc "Whether \"activate only once each turn\" stops it: each such ability it has gives one."
   def used_up?(s, object, %{once_each_turn: true} = ability) do
     case Enum.count(s.activated, &(&1 == {:once, object.id, ability})) do
-      0 -> false
-      n -> n >= Enum.count(Characteristics.abilities(s, object), &(&1 == ability))
+      0 ->
+        false
+
+      n ->
+        n >=
+          Enum.count(Characteristics.abilities(s, object), &(&1 == ability)) *
+            times(s, object, ability)
     end
   end
 
   def used_up?(_s, _object, _ability), do: false
+
+  # 702.142: "Creatures you control can boast twice during each of your turns rather than once."
+  defp times(s, object, ability) do
+    if Map.get(ability, :boast, false) and State.player_has?(s, object.controller, :boast_twice),
+      do: 2,
+      else: 1
+  end
 
   @doc "702.177a: records that an exhaust ability of permanent `id` has been activated."
   def exhaust(s, id, %{exhaust: line}), do: %{s | exhausted: [{id, line} | s.exhausted]}

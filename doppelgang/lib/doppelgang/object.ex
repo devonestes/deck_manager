@@ -127,6 +127,8 @@ defmodule Doppelgang.Object do
     # How many Phyrexian mana symbols of its cost were paid for with life (702.150a).
     phyrexian_life: 0,
     spent: %{},
+    # How much of the mana spent to cast it creatures made.
+    creature_mana: 0,
     cast: false,
     unearthed: false,
     x: nil,
@@ -168,6 +170,13 @@ defmodule Doppelgang.Object do
     one_of: nil,
     colour: nil,
     chosen_type: nil,
+    # The permanent chosen as it entered (`Card.choose_permanent`): its id, `:none` if there was
+    # none.
+    chosen_permanent: nil,
+    # What its controller has yet to choose for it to enter with (`Card.enters_choosing`).
+    enters_choices: [],
+    # Whether it has dealt combat damage since it entered (400.7).
+    dealt_combat_damage: false,
     pay_life_or_tap: nil,
     # What it enters for (`Card.enters_unless`), until its controller has paid it or not.
     enters_for: nil,

@@ -517,6 +517,34 @@ defmodule Doppelgang.Card do
     enters_with_if: [],
     others_enter_with: [],
     others_enter_tapped: [],
+    # "Lands you control enter untapped": requirements, as for `others_enter_tapped`.
+    others_enter_untapped: [],
+    # What its controller chooses for it to enter with (614.1c, 702.136a riot): `%{n: n, of:
+    # [{:counter, kind} | {:keyword, keyword}]}`, `n` different ones; and what other permanents
+    # do, `{requirement, choice}` each ("nontoken creatures you control have riot").
+    enters_choosing: nil,
+    others_enter_choosing: [],
+    # 603.2: "Artifacts and creatures entering the battlefield don't cause abilities to
+    # trigger": what enters without being seen to, a requirement each.
+    entering_silent: [],
+    # "As ~ enters, choose another creature you control": a requirement (`Object.chosen_permanent`).
+    choose_permanent: nil,
+    # 113.6: what the spells its controller controls are, `{`Target.spell?/3` filters, keyword}`:
+    # "Creature spells you control can't be countered", "... have split second".
+    spells_are: [],
+    # 508.1c: "Creatures named ... can't attack you or planeswalkers you control": requirements.
+    attackers_barred: [],
+    # "During combat, players can't cast spells or activate abilities that aren't mana abilities."
+    silent_combat: false,
+    # 402.2: "Your maximum hand size is five."
+    max_hand_size: nil,
+    # 613.1b: "You control enchanted creature" (`Doppelgang.State.host_control/1`).
+    controls_host: false,
+    # 502.3: "Untap all green and/or blue creatures you control during each other player's untap
+    # step": requirements.
+    untapping: [],
+    # 702.33a: its `additional_either` is a kicker, and paying it kicks the spell.
+    additional_kicks: false,
     # Effects that happen as a permanent transforms into this face ("As this creature
     # transforms into ~, you get an emblem with ...").
     as_transforms: [],
@@ -701,7 +729,11 @@ defmodule Doppelgang.Card do
     Path.expand("../../priv/cards.txt", __DIR__)
     | Path.expand("../../priv/cards/*.txt", __DIR__)
       |> Path.wildcard()
-      |> Enum.sort_by(&{String.starts_with?(Path.basename(&1), "neo_"), &1})
+      |> Enum.sort_by(
+        &{Enum.find_index(["neo_", "next_"], fn set ->
+           String.starts_with?(Path.basename(&1), set)
+         end) || -1, &1}
+      )
   ]
 
   for file <- card_files, do: @external_resource(file)

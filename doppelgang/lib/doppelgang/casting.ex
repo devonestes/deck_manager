@@ -931,7 +931,10 @@ defmodule Doppelgang.Casting do
           types == :any or Enum.any?(types, &(&1 in card.types)),
           from == nil or from != Map.get(reduction, :not_from),
           Map.get(reduction, :colour) in [nil | Card.colours(card)],
+          reduces?(Map.get(reduction, :of), o, card),
           do: n
+
+    mana = less_coloured(s, p, card, mana)
 
     # "The next spell you cast this turn costs {1} less to cast" (`next_spell_cast/2`).
     next = for %{player: ^p, next_spell_costs_less: n} <- s.effects, do: n
@@ -940,6 +943,22 @@ defmodule Doppelgang.Casting do
     if adds_mana?(card),
       do: {less_of_total(mana, n), costs},
       else: {less(mana, n), costs}
+  end
+
+  # The spells a permanent's reduction is for: any (nil), of the type chosen for it, or those with
+  # all these filters ("Aura and Equipment spells you cast").
+  defp reduces?(nil, _source, _card), do: true
+  defp reduces?(:chosen_type, source, card), do: source.chosen_type in card.types
+  defp reduces?(filters, _source, card), do: Enum.all?(filters, &Target.card_holds?(card, &1))
+
+  # "Legendary spells you cast cost {R}{G} less to cast. This effect reduces only the amount of
+  # colored mana you pay."
+  defp less_coloured(s, p, card, mana) do
+    for %{controller: ^p} = o <- Characteristics.saying(s, :spell_cost_reduction),
+        %{mana: less, of: of} <- [o.card.spell_cost_reduction],
+        reduces?(of, o, card),
+        reduce: mana,
+        do: (mana -> mana -- less)
   end
 
   # Whether mana may be added to its cost as it's cast, for its caster's choices (601.2b).
@@ -993,6 +1012,19 @@ defmodule Doppelgang.Casting do
         _ -> 0
       end)
       |> Enum.sum()
+
+  def reduction(s, p, {:graveyard_matching, filters}),
+    do:
+      Enum.count(State.player(s, p).graveyard, fn o ->
+        Enum.all?(filters, &Target.card_holds?(o.card, &1))
+      end)
+
+  # 208.1: 0 with none.
+  def reduction(s, p, {:greatest_toughness, requirement}) do
+    for o <- s.battlefield, Target.matches?(s, o, requirement, p), reduce: 0 do
+      most -> max(most, Characteristics.toughness(s, o))
+    end
+  end
 
   # Domain: the basic land types among the lands they control.
   def reduction(s, p, {:basic_land_types, :you}), do: Characteristics.domain(s, p)
@@ -2892,6 +2924,15 @@ defmodule Doppelgang.Casting do
           {extra_mana, other} = split(alternative)
           paid = if alternative == [], do: 0, else: 1
           s = State.update_spell(s, id, &%{&1 | paid: Map.put(&1.paid, :additional, paid)})
+          # 702.33d: a kicker cost that isn't mana.
+          s =
+            if card.additional_kicks and paid == 1,
+              do:
+                s
+                |> State.update_spell(id, &%{&1 | kicked: true})
+                |> State.event({:kicked, p, id}),
+              else: s
+
           {s, mana ++ extra_mana, other ++ costs}
 
         # 702.174a: promising the gift costs nothing; the opponent gets it as the spell resolves.
@@ -3038,7 +3079,8 @@ defmodule Doppelgang.Casting do
     |> then(
       &if(vehicle?(s, source_of(s, id)),
         do: State.event(&1, {:crewed, target, source_of(s, id)}),
-        else: &1
+        # 702.171c: or saddled.
+        else: State.event(&1, {:saddled, target, source_of(s, id)})
       )
     )
     |> continue(p, id, rest, cost)
@@ -3242,6 +3284,21 @@ defmodule Doppelgang.Casting do
     spent = Mana.spent_as(colour, cost, left)
     given = Mana.rider_gives(colour, spell(s, id))
     cost = left
+
+    # Mana a creature made is spent first, where there's a choice of the same mana.
+    by_creature = Map.get(State.player(s, p).creature_mana, colour, 0)
+
+    s =
+      if by_creature > 0 do
+        s
+        |> State.update_player(
+          p,
+          &%{&1 | creature_mana: Map.put(&1.creature_mana, colour, by_creature - 1)}
+        )
+        |> State.update_spell(id, &%{&1 | creature_mana: &1.creature_mana + 1})
+      else
+        s
+      end
 
     s
     |> State.update_player(p, &%{&1 | mana: pool})
