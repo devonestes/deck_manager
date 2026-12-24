@@ -238,6 +238,45 @@ defmodule Doppelgang.NextReadableATest do
     assert side
   end
 
+  test "two tokens of one name and size that differ in what they have are told apart" do
+    block = fn who, extra ->
+      "#{who} {1}\nSorcery\nCreate a 4/4 green Beast creature token#{extra}.\n"
+    end
+
+    path = Path.join(System.tmp_dir!(), "beasts_#{System.unique_integer([:positive])}.txt")
+
+    File.write!(
+      path,
+      Enum.join(
+        [
+          block.("Alpha", ""),
+          block.("Bravo", ""),
+          block.("Cobra", " with trample"),
+          block.("Delta", " with trample"),
+          block.("Echo", " with reach")
+        ],
+        "\n"
+      )
+    )
+
+    %{tokens: tokens} = Oracle.read!(path)
+    File.rm!(path)
+
+    assert tokens |> Map.keys() |> Enum.sort() ==
+             ["Beast", "Beast 4/4", "Beast 4/4 with reach"]
+  end
+
+  test "The Final Days' tokens from the graveyard are tapped too, one per creature card" do
+    {s, a, _} = table()
+    {days, s} = in_graveyard(s, a, "The Final Days")
+    {_, s} = in_graveyard(s, a, "Cult Conscript")
+    {_, s} = in_graveyard(s, a, "Aerith Gainsborough")
+    s = lands(s, a, "Swamp", 6)
+    s = s |> act!({:flashback, days}) |> pay() |> resolve()
+    horrors = mine(s, a, "Horror")
+    assert length(horrors) == 2 and Enum.all?(horrors, & &1.tapped)
+  end
+
   defp add_counters(o, id, n) when o.id == id, do: %{o | counters: %{p1p1: n}}
   defp add_counters(o, _, _), do: o
 

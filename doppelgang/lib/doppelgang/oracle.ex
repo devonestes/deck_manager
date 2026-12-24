@@ -196,11 +196,17 @@ defmodule Doppelgang.Oracle do
           {card, acc}
 
         %{^name => _} ->
-          renamed = "#{name} #{token[:power]}/#{token[:toughness]}"
+          # (Same size and name, a different token: by what it has, a 4/4 Beast with trample.)
+          sized = "#{name} #{token[:power]}/#{token[:toughness]}"
+
+          with_keywords =
+            Enum.join([sized, "with" | Enum.map(token[:keywords] || [], &keyword_name/1)], " ")
 
           # (The same token again, from another card, is the one already renamed.)
-          if Map.has_key?(acc, renamed) and acc[renamed] != token,
-            do: raise(ArgumentError, "two different #{renamed} tokens")
+          renamed =
+            Enum.find([sized, with_keywords], fn candidate ->
+              acc[candidate] in [nil, token]
+            end) || raise(ArgumentError, "two different #{sized} tokens")
 
           {rename_token(card, name, renamed), Map.put(acc, renamed, token)}
 
@@ -209,6 +215,9 @@ defmodule Doppelgang.Oracle do
       end
     end)
   end
+
+  defp keyword_name(keyword) when is_atom(keyword), do: Atom.to_string(keyword)
+  defp keyword_name(keyword), do: inspect(keyword)
 
   defp rename_token({:create_tokens, n, name}, name, renamed), do: {:create_tokens, n, renamed}
 
@@ -5530,6 +5539,7 @@ defmodule Doppelgang.Oracle do
       paid: false,
       quotes: quotes,
       token: nil,
+      token_kind: :create_tokens,
       event_amount: false,
       chose: false,
       those: nil
@@ -10089,18 +10099,7 @@ defmodule Doppelgang.Oracle do
       # "Create two of those tokens instead": the token just read.
       (match = Regex.run(~r/^create #{@number} of those tokens$/, text)) && ctx.token ->
         # (Those tokens are tapped, or attacking, as the ones just read were.)
-        kind =
-          Enum.find_value(Enum.reverse(ctx.effects), :create_tokens, fn
-            {kind, _, name}
-            when kind in [:create_tokens, :create_tapped_tokens] and name == ctx.token ->
-              kind
-
-            {:create_attacking_tokens, _, name} when name == ctx.token ->
-              :create_attacking_tokens
-
-            _ ->
-              nil
-          end)
+        kind = ctx.token_kind
 
         emit(ctx, {kind, number(Enum.at(match, 1)), ctx.token})
 
@@ -10162,7 +10161,14 @@ defmodule Doppelgang.Oracle do
       end
 
     # "It" and "that token" after are the token just created.
-    ctx = %{ctx | tokens: Map.put(ctx.tokens, name, token), token: name, it: :token}
+    ctx = %{
+      ctx
+      | tokens: Map.put(ctx.tokens, name, token),
+        token: name,
+        token_kind: kind,
+        it: :token
+    }
+
     emit(ctx, {kind, n, name})
   end
 
