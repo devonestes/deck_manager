@@ -568,6 +568,15 @@ defmodule DoppelgangWeb.Labels do
       {:turn_face_up, id} ->
         {"Turn #{n.(id)} face up", id}
 
+      {:unlock_door, id, half} ->
+        {"Unlock #{half}", id}
+
+      {:behold, id} ->
+        {"Behold #{n.(id)}", id}
+
+      {:harmonize, id} ->
+        {"Tap #{n.(id)} to pay for it", id}
+
       other ->
         {inspect(other), nil}
     end

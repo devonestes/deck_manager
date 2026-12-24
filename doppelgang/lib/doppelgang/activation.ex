@@ -60,11 +60,33 @@ defmodule Doppelgang.Activation do
 
     in_graveyard =
       for o <- State.player(s, p).graveyard,
-          {ability, i} <- Enum.with_index(o.card.graveyard_abilities),
+          {ability, i} <- Enum.with_index(graveyard_abilities(s, p, o)),
           activatable?(s, p, o, ability),
           do: {:activate_in_graveyard, o.id, i}
 
     on_battlefield ++ in_hand ++ in_graveyard
+  end
+
+  @doc """
+  The activated abilities a card in `p`'s graveyard has there: its own, and those `p`'s permanents
+  give it (702.97: scavenge, for its mana cost; one with none can't be paid for, 118.6).
+  """
+  def graveyard_abilities(game, p, %Object{card: card} = o) do
+    given =
+      for q <- Characteristics.saying(game, :graveyard_scavenge),
+          q.controller == p,
+          card.mana_cost != [],
+          {:card, o.id} in Target.candidates(game, q.card.graveyard_scavenge, p, nil, nil) do
+        %{
+          kind: :activated,
+          cost: [{:mana, card.mana_cost}, :exile_from_graveyard],
+          targets: [:creature],
+          effects: [{:put_counters, :p1p1, :card_power, 0}],
+          sorcery: true
+        }
+      end
+
+    card.graveyard_abilities ++ given
   end
 
   # "Its activated abilities can't be activated [unless they're mana abilities]."
@@ -139,8 +161,16 @@ defmodule Doppelgang.Activation do
   end
 
   defp instant_loyalty?(s, p, o, ability) do
-    Map.get(ability, :loyalty, false) and o.card.loyalty_at_instant != nil and
-      Condition.holds?(s, o.card.loyalty_at_instant, p, o)
+    Map.get(ability, :loyalty, false) and
+      ((o.card.loyalty_at_instant != nil and
+          Condition.holds?(s, o.card.loyalty_at_instant, p, o)) or
+         Enum.any?(s.effects, fn
+           %{loyalty_at_instant: requirement, player: ^p} ->
+             Target.matches?(s, o, requirement, p, nil)
+
+           _ ->
+             false
+         end))
   end
 
   # 118.9: the first equip ability a player activates each of their turns costs {0} when a
@@ -363,7 +393,7 @@ defmodule Doppelgang.Activation do
   @doc "An ability of a card in `p`'s graveyard, as `start/3`."
   def start_in_graveyard(%State{priority: p} = s, id, index) do
     source = Enum.find(State.player(s, p).graveyard, &(&1.id == id))
-    ability = Enum.at(source.card.graveyard_abilities, index)
+    ability = Enum.at(graveyard_abilities(s, p, source), index)
     put_on_stack(s, p, source, reduced(s, p, source, ability))
   end
 
@@ -374,6 +404,11 @@ defmodule Doppelgang.Activation do
     s =
       %{s | stack: [object | s.stack], next_id: s.next_id + 1, priority: p}
       |> State.event({:activate, p, source.card.name, object.id})
+      |> then(fn s ->
+        if object.ability.loyalty,
+          do: State.event(s, {:loyalty_ability, object.id}),
+          else: s
+      end)
 
     # 602.2b, 601.2b: the value of X is announced first.
     if x_cost?(ability.cost),
@@ -411,6 +446,8 @@ defmodule Doppelgang.Activation do
         x_colour: Map.get(ability, :x_colour),
         x_min: Map.get(ability, :x_min, 0),
         convoke: Map.get(ability, :convoke),
+        # 606: the cost of a loyalty ability, for "whenever you activate a loyalty ability".
+        loyalty: if(Map.get(ability, :loyalty, false), do: other),
         # 702.122a: a Vehicle's crew ability (a Mount's saddle has the same cost).
         crew:
           Enum.any?(ability.cost, &match?({:crew, _}, &1)) and {:saddle} not in ability.effects,

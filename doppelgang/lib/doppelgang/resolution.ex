@@ -228,7 +228,16 @@ defmodule Doppelgang.Resolution do
               s
           end
 
-        State.event(s, {:enters, spell.controller, object.card.name, object.id})
+        s = State.event(s, {:enters, spell.controller, object.card.name, object.id})
+
+        # 709.5f: that door is unlocked as it enters.
+        case State.permanent(s, object.id) do
+          %{card: %{doors: [door]}} ->
+            State.event(s, {:unlock_door, spell.controller, object.id, door})
+
+          _ ->
+            s
+        end
 
       targeted?(spell) and not any_legal_target?(s, spell) ->
         # 608.2b: a spell whose targets have all become illegal doesn't resolve.
@@ -718,6 +727,26 @@ defmodule Doppelgang.Resolution do
   def decision(%State{pending: {:resolving, _id, {:choose_kind, p, kinds, _}, _}}),
     do: %Decision{player: p, kind: :choose_kind, options: for(k <- kinds, do: {:choose, k})}
 
+  def decision(%State{pending: {:resolving, _id, {:damage_one_of, p, targets, n}, _}}),
+    do: %Decision{
+      player: p,
+      kind: :damage_one_of,
+      options: for(t <- targets, do: {:target, t}),
+      context: %{damage: n}
+    }
+
+  # "Remove up to three counters from ...": a kind on it, or no more.
+  def decision(%State{pending: {:resolving, _id, {:remove_a_counter, p, o, n}, _}} = s) do
+    counters = State.permanent(s, o).counters
+
+    %Decision{
+      player: p,
+      kind: :remove_a_counter,
+      options: for({kind, k} <- counters, k > 0, do: {:remove_counters, kind}) ++ [:done],
+      context: %{permanent: o, left: n}
+    }
+  end
+
   def decision(%State{pending: {:resolving, _id, {:exile_from_hand, p, filters}, _}} = s) do
     %Decision{
       player: p,
@@ -964,6 +993,7 @@ defmodule Doppelgang.Resolution do
       ) do
     spell = Enum.find(s.stack, &(&1.id == id))
     s = %{s | pending: nil}
+    rest = differently_named(rest, Enum.find(State.player(s, p).library, &(&1.id == card)))
 
     s =
       case one_of(to) do
@@ -1561,29 +1591,31 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  def apply(%State{pending: {:resolving, id, {:damage_one_of, _, _, n}, rest}} = s, {:target, to}) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    run(%{s | pending: nil}, spell, [{:damage, n, to} | rest])
+  end
+
+  def apply(%State{pending: {:resolving, id, {:remove_a_counter, _p, o, n}, rest}} = s, choice) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    s = %{s | pending: nil}
+
+    case choice do
+      :done ->
+        run(s, spell, rest)
+
+      {:remove_counters, kind} ->
+        s = Doppelgang.Activation.remove_counters(s, o, kind, 1)
+        run(s, spell, [{:remove_any_counters, n - 1, {:permanent, o}} | rest])
+    end
+  end
+
   def apply(
         %State{pending: {:resolving, id, {:manifest, p, ids}, rest}} = s,
         {:manifest, chosen}
       ) do
     spell = Enum.find(s.stack, &(&1.id == id))
-    card = Enum.find(State.player(s, p).library, &(&1.id == chosen)).card
-
-    {manifested, s} =
-      State.move(
-        %{s | pending: nil},
-        p,
-        :library,
-        chosen,
-        :battlefield,
-        :top,
-        Card.face_down(card)
-      )
-
-    # (It may have been exiled instead.)
-    s =
-      if State.permanent(s, manifested.id),
-        do: State.event(s, {:put_onto_battlefield, p, manifested.card.name, manifested.id}),
-        else: s
+    s = manifest(%{s | pending: nil}, p, chosen, :manifest)
 
     ids
     |> List.delete(chosen)
@@ -1786,11 +1818,23 @@ defmodule Doppelgang.Resolution do
         {:put, card}
       ) do
     spell = Enum.find(s.stack, &(&1.id == id))
+    types = Enum.find(State.hand(s, p), &(&1.id == card)).card.types
 
-    %{s | pending: nil}
-    |> State.put_onto_battlefield(p, :hand, card, tapped: tapped)
-    |> elem(1)
-    |> run(spell, rest)
+    # 508.4: "it enters tapped and attacking", if it's a card of that type.
+    attacking? = match?({:attacking_if, _}, tapped) and elem(tapped, 1) in types
+    first = s.next_id
+
+    s =
+      %{s | pending: nil}
+      |> State.put_onto_battlefield(p, :hand, card, tapped: tapped == true or attacking?)
+      |> elem(1)
+
+    entered = for o <- s.battlefield, o.id >= first, :creature in o.card.types, do: o.id
+
+    case if(attacking? and entered != [], do: attack_with(s, p, entered), else: s) do
+      {:choice, choice, s} -> %{s | pending: {:resolving, id, choice, rest}, priority: nil}
+      s -> run(s, spell, rest)
+    end
   end
 
   # Each card goes on top as it's chosen: the last chosen ends up on top. Its owner knows it.
@@ -2130,6 +2174,10 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  # Of a permanent, whether its spell was bargained (702.166c).
+  defp holds?(s, %{ability: %{source: source}}, :bargained),
+    do: match?(%{bargained: true}, known(s, source))
+
   defp holds?(s, spell, {:amount_at_least, a, b}),
     do: amounts(s, spell, a) >= amounts(s, spell, b)
 
@@ -2142,8 +2190,9 @@ defmodule Doppelgang.Resolution do
   defp holds?(_s, _spell, :kept), do: true
   defp holds?(_s, _spell, :never), do: false
 
-  defp holds?(s, spell, {:not, {kind, _, _} = condition}) when kind == :target_is,
-    do: not holds?(s, spell, condition)
+  defp holds?(s, spell, {:not, {kind, _, _} = condition})
+       when kind in [:target_is, :happened_this_way],
+       do: not holds?(s, spell, condition)
 
   # "Unless this creature entered this turn": the turn its source entered the battlefield
   # as a new object (400.7), so neither summoning sickness nor a change of control; if it
@@ -2342,6 +2391,29 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  # 706.3: the die rolled.
+  defp holds?(_s, spell, {:result_between, n, m}), do: (spell.x || 0) in n..m//1
+
+  defp holds?(s, spell, {:happened_this_way, events, n}),
+    do: amount(s, spell, {:this_way, events}) >= n
+
+  # "If you put a Town card into your hand this way".
+  defp holds?(s, _spell, {:put_this_way, :hand, []}),
+    do: match?({:took, _, n} when n > 0, Enum.find(s.events, &match?({:took, _, _}, &1)))
+
+  defp holds?(s, spell, {:put_this_way, :hand, filters}) do
+    Enum.any?(events_of(s, spell), fn
+      {:return_from_graveyard, _, name} ->
+        Enum.all?(filters, &Target.card_holds?(Card.get_any(name), &1))
+
+      _ ->
+        false
+    end)
+  end
+
+  defp holds?(s, spell, {:put_this_way, :graveyard, filters}),
+    do: put_in_graveyard(s, spell, filters) != nil
+
   # "If at least one creature card was exiled this way".
   defp holds?(s, spell, {:milled_any, kind}),
     do: Enum.any?(milled_cards(s, spell), &card_kind?(&1.card, kind))
@@ -2536,9 +2608,23 @@ defmodule Doppelgang.Resolution do
         i -> with {:permanent, id} <- Enum.at(spell.targets, i), do: id
       end
 
-    by = %{spell | ability: Map.put(spell.ability || %{source: spell.id}, :dealer, dealer)}
+    # (A spell's targets are still its own.)
+    ability =
+      spell.ability ||
+        %{
+          source: spell.id,
+          targets: for({_, i} <- Enum.with_index(spell.targets), do: Target.requirement(spell, i))
+        }
+
+    by = %{spell | ability: Map.put(ability, :dealer, dealer)}
     s = %{s | moment: s.moment + 1}
     s |> effect(amounts(s, spell, effect), by) |> run(spell, rest)
+  end
+
+  # "Proliferate X times".
+  defp run(s, spell, [{:times, _, effects} = times | rest]) do
+    {:times, n, _} = amounts(s, spell, times)
+    run(s, spell, List.flatten(List.duplicate(effects, max(n, 0))) ++ rest)
   end
 
   # 706.2: roll a die; the result is the instruction's X ("where X is the result").
@@ -3330,6 +3416,7 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  defp amount(_s, _spell, n) when is_integer(n), do: n
   defp amount(_s, spell, :x), do: spell.x || 0
 
   defp amount(s, spell, {:happened_count, events}),
@@ -3414,6 +3501,53 @@ defmodule Doppelgang.Resolution do
   defp amount(s, spell, {:half, way, amount}) do
     n = max(amount(s, spell, amount), 0)
     if way == :up, do: div(n + 1, 2), else: div(n, 2)
+  end
+
+  defp amount(s, spell, {:hand_cards, :any}), do: length(State.hand(s, spell.controller))
+
+  # "The number of cards in your hand".
+  defp amount(s, spell, {:hand_cards, types}) do
+    Enum.count(
+      State.hand(s, spell.controller),
+      &(types == :any or Enum.any?(types, fn t -> t in &1.card.types end))
+    )
+  end
+
+  defp amount(s, spell, :planeswalker_types) do
+    for(
+      o <- s.battlefield,
+      o.controller == spell.controller,
+      :planeswalker in Characteristics.types(s, o),
+      type <- Characteristics.subtypes(s, o),
+      Doppelgang.Oracle.Words.subtype_kind(type) == :planeswalker,
+      do: type
+    )
+    |> Enum.uniq()
+    |> length()
+  end
+
+  # 306.5c: the loyalty of a target, as it is or last existed (608.2h).
+  defp amount(s, spell, {:loyalty, i}) do
+    with {:permanent, id} <- Enum.at(spell.targets, i),
+         %Object{counters: counters} <- known(s, id),
+         do: Map.get(counters, :loyalty, 0),
+         else: (_ -> 0)
+  end
+
+  # The card discarded last since the spell or ability began to resolve.
+  defp amount(s, spell, :discarded_mana_value) do
+    Enum.find_value(this_way(s, spell), 0, fn
+      {:discard, _p, name, _id} -> Card.mana_value(Card.get_any(name))
+      _ -> nil
+    end)
+  end
+
+  # The cards in a target player's library.
+  defp amount(s, spell, {:library_of, i}) do
+    case Enum.at(spell.targets, i) do
+      {:player, p} -> length(State.player(s, p).library)
+      _ -> 0
+    end
   end
 
   defp amount(s, spell, :library_cards),
@@ -3635,8 +3769,6 @@ defmodule Doppelgang.Resolution do
     max(theirs - length(State.hand(s, spell.controller)), 0)
   end
 
-  defp amount(s, spell, {:hand_cards, :any}), do: length(State.hand(s, spell.controller))
-
   defp amount(s, spell, {:difference, a, b}), do: abs(amount(s, spell, a) - amount(s, spell, b))
 
   # A target's power, as it is now (0 if it has left the battlefield); the triggering
@@ -3755,12 +3887,58 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  # 701.40a: a card of `p`'s library put onto the battlefield face down, a 2/2 creature; 701.58a:
+  # cloaked, one with ward {2}. (It may be exiled instead.)
+  defp manifest(s, p, id, how) do
+    card = Card.face_down(Enum.find(State.player(s, p).library, &(&1.id == id)).card)
+    card = if how == :cloak, do: %{card | ward: [2]}, else: card
+    {manifested, s} = State.move(s, p, :library, id, :battlefield, :top, card)
+
+    if State.permanent(s, manifested.id),
+      do: State.event(s, {:put_onto_battlefield, p, manifested.card.name, manifested.id}),
+      else: s
+  end
+
   # Whether the target was dealt damage since the spell or ability began to resolve.
   defp damaged_now?(s, spell, target) do
     Enum.any?(this_way(s, spell), fn
       {kind, _, ^target, n} when kind in [:damage, :combat_damage] -> n > 0
       {:infect_damage, _, ^target, n, _} -> n > 0
       _ -> false
+    end)
+  end
+
+  # "Up to two ... cards with different names": what's still to be searched for has another name.
+  defp differently_named(effects, found) do
+    for effect <- effects do
+      case effect do
+        {:search_card, groups, to} ->
+          groups =
+            for group <- groups do
+              for f <- group,
+                  do: if(f == :different_names, do: {:not_named, [found.card.name]}, else: f)
+            end
+
+          {:search_card, groups, to}
+
+        effect ->
+          effect
+      end
+    end
+  end
+
+  # The card that fits, just put into its controller's graveyard and still there.
+  defp put_in_graveyard(s, spell, filters) do
+    p = spell.controller
+
+    Enum.find_value(events_of(s, spell), fn
+      {:graveyard_card, :enter, ^p, _from, name, id} ->
+        if Enum.any?(State.player(s, p).graveyard, &(&1.id == id)) and
+             Enum.all?(filters, &Target.card_holds?(Card.get_any(name), &1)),
+           do: id
+
+      _ ->
+        nil
     end)
   end
 
@@ -4220,6 +4398,17 @@ defmodule Doppelgang.Resolution do
           p -> apply_effect(s, effect, spell, {:player, p})
         end
 
+      # "Put that card into your hand": one an instruction before put into the graveyard.
+      {:put_in_graveyard, filters} ->
+        case put_in_graveyard(s, spell, filters) do
+          nil -> s
+          id -> apply_effect(s, effect, spell, {:card, id})
+        end
+
+      # A given player.
+      {:player, p} ->
+        apply_effect(s, effect, spell, {:player, p})
+
       # A given permanent, if it's still there.
       {:permanent, id} ->
         if State.permanent(s, id),
@@ -4457,6 +4646,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:blink, i}), do: i
   defp target_index({:blink, i, _how}), do: i
   defp target_index({:flicker, i}), do: i
+  defp target_index({:flicker, i, _how}), do: i
   defp target_index({:blink_at_end, i}), do: i
   defp target_index({:return_from_exile, _id}), do: nil
   defp target_index({:skip_untap, i}), do: i
@@ -4506,6 +4696,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:look_top, _n, :revealed}), do: :you
   defp target_index({:separate_piles, _n}), do: :you
   defp target_index({:manifest_dread}), do: :you
+  defp target_index({:manifest_top, _how}), do: :you
   defp target_index({:put_rest, _to}), do: :you
   defp target_index({:choose_kind, _kinds, _then}), do: :you
   defp target_index({:tempt}), do: :you
@@ -4566,6 +4757,15 @@ defmodule Doppelgang.Resolution do
   defp target_index({:graveyard_adventure, it}), do: it
   defp target_index({:spells_cost_more, _n, who}), do: who
   defp target_index({:next_spell_costs_less, _n, who}), do: who
+  defp target_index({:next_spell_uncounterable, who}), do: who
+  defp target_index({:mana_extra, _extra}), do: :you
+  defp target_index({:loyalty_at_instant, _requirement}), do: :you
+  defp target_index({:remove_any_counters, _n, what}), do: what
+  defp target_index({:damage_player_or_walker, _n}), do: :you
+  defp target_index({:pair, which}), do: which
+  defp target_index({:exile_suspended, which, _n}), do: which
+  defp target_index({:create_role, _name, i}), do: i
+  defp target_index({:exile_but_bottom, who}), do: who
   defp target_index({:return_card, which, _opts}), do: which
   defp target_index({:top_or_bottom, i}), do: i
   defp target_index({:top_or_bottom, _where, i}), do: i
@@ -4635,6 +4835,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:may_cast_from_graveyard_card, i, _pay}), do: i
   defp target_index({:exile_with_counter, which, _kind}), do: which
   defp target_index({:grant_flashback, i}), do: i
+  defp target_index({:grant_harmonize, i}), do: i
 
   defp apply_effect(s, {:damage, amount, _}, spell, target),
     do: Damage.deal(s, spell, target, amount, :damage)
@@ -4831,6 +5032,78 @@ defmodule Doppelgang.Resolution do
   # Each such effect is for the next spell, one of them or several (`Doppelgang.Casting`).
   defp apply_effect(s, {:next_spell_costs_less, n, _}, _spell, {:player, p}),
     do: State.add_effect(s, nil, %{player: p, next_spell_costs_less: n})
+
+  # 101.2: the next spell they cast this turn can't be countered (`Doppelgang.Casting`).
+  defp apply_effect(s, {:next_spell_uncounterable, _}, _spell, {:player, p}),
+    do: State.add_effect(s, nil, %{player: p, next_spell_uncounterable: true})
+
+  # 605.1b: a triggered mana ability of theirs until end of turn (`Doppelgang.Mana`).
+  defp apply_effect(s, {:mana_extra, extra}, _spell, {:player, p}),
+    do: State.add_effect(s, nil, %{player: p, mana_extra: extra})
+
+  # 606.3: their loyalty abilities of permanents that fit, any time they could cast an instant
+  # until end of turn (`Doppelgang.Activation`).
+  defp apply_effect(s, {:loyalty_at_instant, requirement}, _spell, {:player, p}),
+    do: State.add_effect(s, nil, %{player: p, loyalty_at_instant: requirement})
+
+  # 702.95a: the ability's source paired with the creature, if both still can be.
+  defp apply_effect(s, {:pair, _}, spell, {:permanent, id}) do
+    with %Object{} = source <- State.permanent(s, spell.ability.source),
+         %Object{} = other <- State.permanent(s, id),
+         true <- source.id != id and source.controller == other.controller,
+         false <- Characteristics.paired?(s, source) or Characteristics.paired?(s, other) do
+      s
+      |> State.update_permanent(source.id, &%{&1 | paired_with: id})
+      |> State.update_permanent(id, &%{&1 | paired_with: source.id})
+      |> State.event({:pair, source.id, id})
+    else
+      _ -> s
+    end
+  end
+
+  # 702.62: "exile it with three time counters on it and it gains suspend".
+  defp apply_effect(s, {:exile_suspended, _, n}, _spell, {:card, owner, id}) do
+    {card, s} = State.move(s, owner, :graveyard, id, :exile)
+
+    s
+    |> State.update_card(card.id, &%{&1 | counters: %{time: n}, suspended: true})
+    |> State.event({:exile_from_graveyard, owner, card.card.name})
+  end
+
+  # 111.1, 303.7: a Role token attached to the creature, if it can be.
+  defp apply_effect(s, {:create_role, name, _}, spell, {:permanent, id}) do
+    first = s.next_id
+    s = create_tokens(s, spell.controller, 1, name, false, spell)
+
+    for token <- created(s, first), reduce: s do
+      s ->
+        s
+        |> State.update_permanent(token, &%{&1 | choose_host: false})
+        |> State.set_attached(token, id)
+    end
+  end
+
+  defp apply_effect(s, {:exile_but_bottom, _}, spell, {:player, p}) do
+    n = length(State.player(s, p).library) - 1
+    if n > 0, do: apply_effect(s, {:exile_top, n, p}, spell, {:player, p}), else: s
+  end
+
+  # Damage to an opponent or a planeswalker they control, chosen by the ability's controller.
+  defp apply_effect(s, {:damage_player_or_walker, n}, _spell, {:player, p}) do
+    q = Enum.find(s.order, &(&1 != p))
+    walkers = for id <- Combat.planeswalkers(s, q), do: {:permanent, id}
+
+    if walkers == [],
+      do: {:choice, {:damage_one_of, p, [{:player, q}], n}},
+      else: {:choice, {:damage_one_of, p, [{:player, q} | walkers], n}}
+  end
+
+  # 122.8: up to `n` counters of any kinds, one at a time, its controller choosing the kind.
+  defp apply_effect(s, {:remove_any_counters, n, _}, spell, {:permanent, id}) do
+    if n > 0 and Enum.any?(State.permanent(s, id).counters, fn {_, k} -> k > 0 end),
+      do: {:choice, {:remove_a_counter, spell.controller, id, n}},
+      else: s
+  end
 
   defp apply_effect(s, {:spells_cost_more, n, _}, _spell, {:player, p}),
     do: %{s | effects: s.effects ++ [%{object: nil, player: p, spells_cost_more: n}]}
@@ -5661,6 +5934,10 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:grant_flashback, _}, _spell, {:card, id}),
     do: State.add_effect(s, nil, %{flashback_granted: id})
 
+  # 702.180a: or for its harmonize cost.
+  defp apply_effect(s, {:grant_harmonize, _}, _spell, {:card, id}),
+    do: State.add_effect(s, nil, %{harmonize_granted: id})
+
   # "You may cast a creature spell from your graveyard this turn" (601.3e): one spell, this
   # turn (the effect ends at cleanup with the others, 514.2).
   defp apply_effect(s, {:may_cast_from_graveyard, type}, spell, target),
@@ -5915,15 +6192,17 @@ defmodule Doppelgang.Resolution do
   #
   # 701.28f: an ability of a permanent transforms it only if it hasn't transformed since the
   # ability was put on the stack (a delayed one: since it was created).
+  # 702.145b: one with daybound or nightbound doesn't.
   defp apply_effect(s, {:transform}, spell, {:permanent, id}) do
     since = spell.ability && Map.get(spell.ability, :since)
 
-    if since && Enum.member?(Enum.take(s.events, s.event_count - since), {:transform, id}) do
+    if Doppelgang.DayNight.bound?(State.permanent(s, id).card) or
+         (since && Enum.member?(Enum.take(s.events, s.event_count - since), {:transform, id})) do
       s
     else
       s =
         s
-        |> State.update_permanent(id, &%{&1 | card: other_face(&1.card)})
+        |> State.update_permanent(id, &%{&1 | card: Card.other_face(&1.card)})
         |> State.event({:transform, id})
 
       # "As this creature transforms into ~, ...".
@@ -6204,6 +6483,25 @@ defmodule Doppelgang.Resolution do
       [] -> s
       [card | _] -> act_on_cards(s, :library, :battlefield, [{p, card.id}])
     end
+  end
+
+  # "Put that card onto the battlefield and the rest on the bottom of your library in a random
+  # order."
+  defp apply_effect(s, {:reveal_until, kind, {:battlefield, :bottom_random}, _}, _, {:player, p}) do
+    library = State.player(s, p).library
+    {misses, found} = Enum.split_while(library, &(not card_kind?(&1.card, kind)))
+    s = State.event(s, {:reveal_until, p, length(misses)})
+    s = Enum.reduce(misses, s, &State.event(&2, {:reveal, p, &1.card.name, :library}))
+    {ids, rng} = misses |> Enum.map(& &1.id) |> shuffled(s.rng)
+    s = %{s | rng: rng}
+
+    s =
+      case found do
+        [] -> s
+        [card | _] -> act_on_cards(s, :library, :battlefield, [{p, card.id}])
+      end
+
+    to_bottom(s, p, ids)
   end
 
   # The top card revealed and put into the hand; its mana value is what "its mana value"
@@ -6529,6 +6827,10 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:blink, _, how}, spell, {:permanent, id}),
     do: exile_and_return(s, :blink, spell, [id], counters: how.counters)
 
+  # "... tapped under your control".
+  defp apply_effect(s, {:flicker, _, how}, spell, {:permanent, id}),
+    do: exile_and_return(s, :flicker, spell, [id], tapped: how.tapped)
+
   defp apply_effect(s, {kind, _}, spell, {:permanent, id}) when kind in [:blink, :flicker],
     do: exile_and_return(s, kind, spell, [id])
 
@@ -6764,6 +7066,14 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  # 701.40a, 701.58a: "manifest" or "cloak the top card of your library".
+  defp apply_effect(s, {:manifest_top, how}, _spell, {:player, p}) do
+    case State.player(s, p).library do
+      [] -> s
+      [%{id: id} | _] -> manifest(s, p, id, how)
+    end
+  end
+
   defp apply_effect(s, {:separate_piles, n}, _spell, {:player, p}) do
     ids = s |> State.player(p) |> Map.fetch!(:library) |> Enum.take(n) |> Enum.map(& &1.id)
     if ids == [], do: s, else: {:choice, {:separate_piles, p, ids}}
@@ -6987,7 +7297,7 @@ defmodule Doppelgang.Resolution do
   # 712.14a: the resolving spell is exiled, and its card enters with its other face up.
   defp apply_effect(s, {:enter_transformed, counters}, spell, nil) do
     if Enum.any?(s.stack, &(&1.id == spell.id)) and not spell.copy and spell.card.back != nil do
-      face = other_face(spell.card)
+      face = Card.other_face(spell.card)
       {exiled, s} = State.move(s, spell.owner, :stack, spell.id, :exile)
 
       s
@@ -7729,13 +8039,6 @@ defmodule Doppelgang.Resolution do
   defp card_kind?(card, type), do: type in card.types
 
   # The turn a permission lasts until the end of, for `p`.
-  # The other face of a double-faced card. A permanent that's a copy of one turns over to
-  # the copied card's other face (707.8a) and is still the card it really is.
-  defp other_face(card), do: %{turned(card) | original: card.original}
-
-  defp turned(%Card{back: back}) when back != nil, do: Card.get_any(back)
-  defp turned(card), do: Card.whole(card)
-
   defp exile_return_transformed(s, spell, whose) do
     case State.permanent(s, spell.ability.source) do
       nil ->
@@ -7757,7 +8060,7 @@ defmodule Doppelgang.Resolution do
     s
     |> State.put_onto_battlefield(card.owner, :exile, card.id,
       controller: p,
-      face: other_face(card.card),
+      face: Card.other_face(card.card),
       with: &%{&1 | prepared: false}
     )
     |> elem(1)

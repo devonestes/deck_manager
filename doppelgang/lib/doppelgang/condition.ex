@@ -448,6 +448,24 @@ defmodule Doppelgang.Condition do
   def holds?(game, {:life_above_starting, n}, player, _object),
     do: game.players[player].life >= Doppelgang.Player.starting_life() + n
 
+  def holds?(game, {:counters_among_at_least, kind, n, requirement}, player, _object) do
+    counters =
+      for o <- game.battlefield,
+          Target.matches?(game, o, requirement, player),
+          do: Map.get(o.counters, kind, 0)
+
+    Enum.sum(counters) >= n
+  end
+
+  # "If a player was dealt 6 or more combat damage this turn": any player, all together.
+  def holds?(game, {:player_dealt_combat_damage, n}, _player, _object) do
+    dealt = for {:combat_damage, _, {:player, p}, k} <- this_turn(game), do: {p, k}
+
+    dealt
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+    |> Enum.any?(fn {_, amounts} -> Enum.sum(amounts) >= n end)
+  end
+
   def holds?(game, :warped_this_turn, _player, _object),
     do: Enum.any?(this_turn(game), &match?({:cast_with, _, _, :warp}, &1))
 
@@ -478,6 +496,18 @@ defmodule Doppelgang.Condition do
 
   def holds?(_game, {:source_is, :dealt_combat_damage}, _player, %Doppelgang.Object{} = o),
     do: o.dealt_combat_damage
+
+  def holds?(game, {:source_is, :paired}, _player, %Doppelgang.Object{} = o),
+    do: Characteristics.paired?(game, o)
+
+  def holds?(game, {:source_is, :unpaired}, _player, %Doppelgang.Object{} = o),
+    do: not Characteristics.paired?(game, o)
+
+  # "If its toughness is 3 or less".
+  def holds?(game, {:source_is, {:max_toughness, n}}, _player, %Doppelgang.Object{} = o),
+    do: Characteristics.toughness(game, o) <= n
+
+  def holds?(_game, {:source_is, :prepared}, _player, %Doppelgang.Object{} = o), do: o.prepared
 
   # 506.4: as it is now ("if it's attacking").
   def holds?(game, {:source_is, :attacking}, _player, %Doppelgang.Object{} = o),
@@ -514,6 +544,12 @@ defmodule Doppelgang.Condition do
   def holds?(_game, {kind, _}, _player, nil)
       when kind in [:source_has, :source_colour, :source_is, :source_subtype],
       do: false
+
+  # Of a permanent as it enters: "if you didn't cast it from your hand".
+  def holds?(_game, :subject_not_cast_from_hand, _player, object),
+    do: object == nil or object.cast_from != :hand
+
+  def holds?(_game, :bargained, _player, object), do: object != nil and object.bargained
 
   def holds?(game, :first_end_step, _player, _object),
     do: Enum.count(this_turn(game), &(&1 == {:step, :end})) == 1

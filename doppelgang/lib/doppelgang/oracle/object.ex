@@ -76,7 +76,9 @@ defmodule Doppelgang.Oracle.Object do
     "multicolored" => :multicoloured,
     "monocolored" => :monocoloured,
     "historic" => :historic,
-    "kicked" => :kicked
+    "kicked" => :kicked,
+    # A copy of its spell face cast for a prepared permanent.
+    "prepared" => :prepared
   }
 
   # The filters a spell is checked by (`Doppelgang.Target.spell?/3`).
@@ -84,7 +86,7 @@ defmodule Doppelgang.Oracle.Object do
                     not_supertype max_mana_value min_mana_value mana_value max_power min_power
                     max_toughness min_toughness owner
                     with cast_from)a
-  @spell_qualities ~w(colourless multicoloured monocoloured historic kicked single_target
+  @spell_qualities ~w(colourless multicoloured monocoloured historic kicked prepared single_target
                       permanent chosen_type)a
 
   @typedoc """
@@ -710,6 +712,15 @@ defmodule Doppelgang.Oracle.Object do
     end
   end
 
+  # 105.2: "creature or planeswalker that's blue or red".
+  defp qualifier([
+         {:word, "that's"},
+         {:colour, a},
+         {:word, "or"},
+         {:colour, b} | rest
+       ]),
+       do: {{:colours, [a, b]}, rest}
+
   # "Permanents you own and control".
   defp qualifier([{:word, "you"}, {:word, "own"}, {:word, "and"}, {:word, "control"} | rest]),
     do: {{:all, [{:owner, :you}, {:controller, :you}]}, rest}
@@ -733,6 +744,16 @@ defmodule Doppelgang.Oracle.Object do
          :self | rest
        ]),
        do: {:was_attached_to_source, rest}
+
+  # "Each creature except for tokens you control".
+  defp qualifier([
+         {:word, "except"},
+         {:word, "for"},
+         {:plural, {:noun, :token}},
+         {:word, "you"},
+         {:word, "control"} | rest
+       ]),
+       do: {{:any_of, [[:nontoken], [{:controller, :opponent}]]}, rest}
 
   # "Except for artifacts, lands, and Phyrexians": none of those kinds.
   defp qualifier([{:word, "except"}, {:word, "for"} | rest]) do

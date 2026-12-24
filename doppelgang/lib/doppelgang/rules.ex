@@ -91,6 +91,7 @@ defmodule Doppelgang.Rules do
       do: Combat.decision(s)
 
   def decision(%State{pending: {:assign_combat_damage, _, _, _}} = s), do: Combat.decision(s)
+  def decision(%State{pending: {:exert_attackers, _, _, _, _}} = s), do: Combat.decision(s)
 
   # 702.52a: the active player's draw in the draw step, which a card with dredge may
   # replace.
@@ -185,7 +186,15 @@ defmodule Doppelgang.Rules do
     do: %Decision{
       player: p,
       kind: :pay_life_or_tap,
-      options: [{:pay_life, State.permanent(s, id).pay_life_or_tap}, :decline],
+      options:
+        case State.permanent(s, id).pay_life_or_tap do
+          # 701.4a: what's beheld, on the battlefield or in the hand.
+          {:behold, _} = behold ->
+            for(i <- Casting.beholdable(s, p, behold), do: {:behold, i}) ++ [:decline]
+
+          n ->
+            [{:pay_life, n}, :decline]
+        end,
       context: %{permanent: id}
     }
 
@@ -463,6 +472,9 @@ defmodule Doppelgang.Rules do
   def apply(%State{pending: {:assign_combat_damage, _, _, _}} = s, action),
     do: Combat.apply(s, action)
 
+  def apply(%State{pending: {:exert_attackers, _, _, _, _}} = s, action),
+    do: Combat.apply(s, action)
+
   def apply(%State{pending: {:dredge, p, _, left}} = s, choice) do
     %{s | pending: nil} |> draw_or_dredge(p, choice) |> Turn.draw_step(p, left - 1)
   end
@@ -612,6 +624,12 @@ defmodule Doppelgang.Rules do
         {:pay_life, n} ->
           Doppelgang.Events.apply(s, {:pay_life, p, n})
 
+        {:behold, beheld} ->
+          case Enum.find(State.hand(s, p), &(&1.id == beheld)) do
+            nil -> s
+            o -> State.event(s, {:reveal_in_hand, p, o.card.name})
+          end
+
         :decline ->
           tapped? = not State.others_enter_untapped?(s, State.permanent(s, id))
           State.update_permanent(s, id, &%{&1 | tapped: tapped?})
@@ -676,6 +694,10 @@ defmodule Doppelgang.Rules do
   def apply(%State{} = s, {:plot, id}), do: Casting.start_foretell(s, id, :plot)
   def apply(%State{} = s, {:suspend, id}), do: Casting.start_foretell(s, id, :suspend)
   def apply(%State{} = s, {:turn_face_up, id}), do: Casting.start_foretell(s, id, :face_up)
+
+  def apply(%State{} = s, {:unlock_door, id, name}),
+    do: Casting.start_foretell(s, id, {:unlock_door, name})
+
   def apply(%State{} = s, {:take_companion, id}), do: Casting.start_foretell(s, id, :companion)
 
   def apply(%State{} = s, {:activate_in_graveyard, id, i}),

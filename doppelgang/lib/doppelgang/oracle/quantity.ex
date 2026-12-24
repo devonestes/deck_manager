@@ -161,6 +161,38 @@ defmodule Doppelgang.Oracle.Quantity do
       ]),
       do: {:ok, :milled_mana_value, rest}
 
+  # "The discarded card's mana value": of the card just discarded.
+  def parse([
+        {:word, "the"},
+        {:word, "discarded"},
+        {:word, "card's"},
+        {:word, "mana"},
+        {:word, "value"} | rest
+      ]),
+      do: {:ok, :discarded_mana_value, rest}
+
+  # 306.5c: a planeswalker's loyalty is its loyalty counters.
+  def parse([:self, {:word, "'s"}, {:word, "loyalty"} | rest]),
+    do: {:ok, {:source_counters, :loyalty}, rest}
+
+  # "X is that excess damage" (120.10).
+  def parse([{:word, "that"}, {:word, "excess"}, {:word, "damage"} | rest]),
+    do: {:ok, :excess_damage, rest}
+
+  # 205.3j: "the number of planeswalker types among planeswalkers you control".
+  def parse([
+        {:word, "the"},
+        {:word, "number"},
+        {:word, "of"},
+        {:type, :planeswalker},
+        {:word, "types"},
+        {:word, "among"},
+        {:plural, {:type, :planeswalker}},
+        {:word, "you"},
+        {:word, "control"} | rest
+      ]),
+      do: {:ok, :planeswalker_types, rest}
+
   # 700.5: devotion, the coloured symbols in the mana costs of permanents you control.
   def parse([{:word, "your"}, {:word, "devotion"}, {:word, "to"}, {:colour, c} | rest]),
     do: {:ok, {:devotion, c}, rest}

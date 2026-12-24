@@ -49,6 +49,7 @@ defmodule Doppelgang.Target do
     * `{:types_or_token, types}`: it has one of these card types or is a token
     * `{:colours, colours}`: it's one of these colours ("blue or black")
     * `:power_above_base`: its power is greater than its base power (208.4)
+    * `:least_toughness`: no creature its controller controls has less toughness than it
     * `{:greatest_power, :all}`: no creature on the battlefield has more power than it
     * `{:any_of, [filters]}`: all of one of these lists of filters hold
       ("creatures and nonbasic lands")
@@ -353,6 +354,11 @@ defmodule Doppelgang.Target do
   # 702.33d: "a kicked spell"; 601.2a: "a spell from your graveyard", the zone it was cast
   # from.
   defp spell_holds?(spell, :kicked, _caster, _game), do: spell.kicked
+  # (A copy of a card is cast from nowhere.)
+  defp spell_holds?(spell, :from_hand, _caster, _game),
+    do: not spell.copy and spell.cast_from in [nil, :hand]
+
+  defp spell_holds?(spell, :prepared, _caster, _game), do: spell.cast_with == :prepared
   defp spell_holds?(spell, {:cast_from, zone}, _caster, _game), do: spell.cast_from == zone
 
   # 208.2a: a "*" is what its characteristic-defining ability says, on the stack too.
@@ -648,6 +654,8 @@ defmodule Doppelgang.Target do
   def card_holds?(card, {:named, name}), do: card.name == name
   # "Other than a basic land card": without one of those qualities at least.
   def card_holds?(card, {:not_all, filters}), do: not Enum.all?(filters, &card_holds?(card, &1))
+  # Of two cards with different names, the first may have any.
+  def card_holds?(_card, :different_names), do: true
   def card_holds?(card, {:not_named, names}), do: card.name not in names
   # "Another": the source is on the battlefield, so never the card in a graveyard.
   def card_holds?(_card, :another), do: true
@@ -910,6 +918,31 @@ defmodule Doppelgang.Target do
       Enum.all?(
         Characteristics.creatures(game),
         &(Characteristics.power(game, &1) <= Characteristics.power(game, o))
+      )
+  end
+
+  # Among the creatures and planeswalkers its controller controls (Break Under Pressure).
+  defp holds?(game, o, :greatest_mana_value, _caster, _source) do
+    Enum.all?(game.battlefield, fn other ->
+      other.controller != o.controller or
+        Enum.all?([:creature, :planeswalker], &(&1 not in Characteristics.types(game, other))) or
+        mana_value(game, other) <= mana_value(game, o)
+    end)
+  end
+
+  # 903.3: no game here has commanders.
+  defp holds?(_game, _o, :commander, _caster, _source), do: false
+
+  # 702.95: not paired with another creature.
+  defp holds?(game, o, :unpaired, _caster, _source), do: not Characteristics.paired?(game, o)
+
+  # Of the creatures its controller controls (bolster, 701.39a).
+  defp holds?(game, o, :least_toughness, _caster, _source) do
+    Characteristics.creature?(game, o) and
+      Enum.all?(
+        Characteristics.creatures(game),
+        &(&1.controller != o.controller or
+            Characteristics.toughness(game, &1) >= Characteristics.toughness(game, o))
       )
   end
 

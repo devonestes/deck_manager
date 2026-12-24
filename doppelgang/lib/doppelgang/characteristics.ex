@@ -210,7 +210,10 @@ defmodule Doppelgang.Characteristics do
       _ ->
         # "Can't have or gain trample": not even from an effect that would grant it later.
         cant_have = banned(effects)
-        keywords = effects |> Enum.concat(counters) |> layer6(printed, :keywords) |> Enum.uniq()
+        keywords = effects |> Enum.concat(counters) |> layer6(printed, :keywords)
+        # 702.164b: each toxic ability counts; other keywords once.
+        {toxic, keywords} = Enum.split_with(keywords, &match?({:toxic, _}, &1))
+        keywords = Enum.uniq(keywords) ++ toxic
         keywords -- cant_have
     end
   end
@@ -319,7 +322,13 @@ defmodule Doppelgang.Characteristics do
     from_effects =
       for e <- effects,
           Map.has_key?(e, :loses_abilities) or Map.has_key?(e, :abilities),
-          do: e.object
+          # 114.4: an emblem's ("Mountains you control have "{T}: ..."") is of all it affects.
+          id <-
+            if(is_map_key(e, :emblem),
+              do: for(o <- battlefield, emblem_affects?(game, e, o), do: o.id),
+              else: [e.object]
+            ),
+          do: id
 
     others =
       for %{card: %{keywords: keywords}} = o <- battlefield,
@@ -380,6 +389,22 @@ defmodule Doppelgang.Characteristics do
           do: o.id
 
     attached ++ own ++ given ++ of_cards
+  end
+
+  @doc """
+  702.95: whether it's paired with another creature: both on the battlefield, both creatures under
+  one player's control, each paired with the other.
+  """
+  def paired?(_game, %Object{paired_with: nil}), do: false
+
+  def paired?(game, %Object{paired_with: other} = o) do
+    case Enum.find(game.battlefield, &(&1.id == other)) do
+      %{paired_with: id, controller: p} = o2 when id == o.id and p == o.controller ->
+        type_creature?(game, o) and type_creature?(game, o2)
+
+      _ ->
+        false
+    end
   end
 
   @doc """
@@ -1047,6 +1072,8 @@ defmodule Doppelgang.Characteristics do
 
   defp affects?(_game, a, :self, o), do: a.id == o.id
   defp affects?(_game, a, :attached, o), do: a.attached_to == o.id
+  # 702.95: a soulbond creature and the one it's paired with.
+  defp affects?(_game, a, :pair, o), do: a.id == o.id or a.paired_with == o.id
   # Every card, spell and permanent (`paint/1`).
   defp affects?(_game, _a, :everything, _o), do: false
 
@@ -1334,7 +1361,7 @@ defmodule Doppelgang.Characteristics do
               others_enter_untapped silent_combat spells_are untapping
               cost_per_target dying_exiled
               equip_at_instant exile_casting extra_land_plays face_down first_equip_free flash_for
-              free_casts graveyard_casting graveyard_escape graveyard_exiled graveyard_retrace
+              free_casts graveyard_casting graveyard_escape graveyard_exiled graveyard_retrace graveyard_scavenge
               hand_cards_have lands_from_graveyard lands_from_library_top looks_at_top mana_extra
               opponents_cant_cast opponents_cast_as_sorcery others_enter_tapped others_enter_with
               player_has prevents replacements spell_cost_reduction spells_cost_more spells_have

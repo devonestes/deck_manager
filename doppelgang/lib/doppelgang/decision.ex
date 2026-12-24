@@ -25,7 +25,8 @@ defmodule Doppelgang.Decision do
       `{:play_land_back, card_id}` for a modal double-faced card's land face,
       `{:play_exiled_land, card_id}` for a land in exile its player may play,
       `{:play_library_land, card_id}` for the top card of their library,
-      `{:play_graveyard_land, card_id}` for one in their graveyard, `{:suspend, card_id}`
+      `{:play_graveyard_land, card_id}` for one in their graveyard, `{:unlock_door,
+      permanent_id, half}` for a locked door of a Room (709.5e), `{:suspend, card_id}`
       for exiling a card with suspend from the hand for its suspend cost
     * `:target` (601.2c), while casting: `{:target, {:player, player}}`,
       `{:target, {:permanent, creature_id}}` or `{:target, {:spell, spell_id}}`;
@@ -83,6 +84,12 @@ defmodule Doppelgang.Decision do
     * `:change_counter` ("for each kind of counter on target permanent, put another counter of
       that kind on it or remove one from it", one kind at a time): `{:put_counter, kind}` or
       `{:remove_counters, kind}`; context `%{permanent: id}`
+    * `:exert_attacker` (508.1g, "you may exert this creature as it attacks"): `:exert` or
+      `:decline`; context `%{attacker: id, declared: ids}`
+    * `:damage_one_of` ("to that player or a planeswalker that player controls"): `{:target,
+      {:player, p}}` or `{:target, {:permanent, id}}`; context `%{damage: n}`
+    * `:remove_a_counter` ("remove up to three counters from target creature", one at a time):
+      `{:remove_counters, kind}`, or `:done`; context `%{permanent: id, left: n}`
     * `:choose_x` (107.3a, a spell or ability with X in its cost): `{:x, n}`,
       most first, each one it could pay for (and choose targets for)
     * `:target` for "any number of targets" (601.2c) also offers `:done`

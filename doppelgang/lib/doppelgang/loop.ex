@@ -47,6 +47,7 @@ defmodule Doppelgang.Loop do
     :foretell,
     :plot,
     :turn_face_up,
+    :unlock_door,
     :take_companion,
     :attack,
     :block

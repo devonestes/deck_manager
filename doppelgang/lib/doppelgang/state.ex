@@ -31,6 +31,7 @@ defmodule Doppelgang.State do
   `first_strikers` are the creatures in combat that had first strike or
   double strike as the first-strike combat damage step began (510.4).
   `monarch` is the player who is the monarch (724), if anyone is.
+  `day_night` is `:day` or `:night` once it has become either (731, `Doppelgang.DayNight`).
   `resume` is `{spell_id, effects}` while a card is being cast as part of a resolving spell or
   ability with more to do after it (`Doppelgang.Resolution.resume/1`).
   `extra_combats` is how many additional combat phases follow this one
@@ -123,6 +124,7 @@ defmodule Doppelgang.State do
             trigger_mark: 0,
             triggered: [],
             monarch: nil,
+            day_night: nil,
             paint: [],
             exiled_by: %{},
             seen: %{},
@@ -625,6 +627,8 @@ defmodule Doppelgang.State do
     if Card.get(whole).back == card.name, do: card
   end
 
+  # 708.3: a spell cast face down is a face-down permanent.
+  defp transformed_spell(%{card: %{face_down: true} = card}, :stack, :battlefield), do: card
   defp transformed_spell(_object, _from, _to), do: nil
 
   def update_spell(s, id, fun),
@@ -658,7 +662,14 @@ defmodule Doppelgang.State do
     # What's exiled instead isn't face down or transformed: that's how it would have entered.
     face = if enters? and to != :battlefield, do: nil, else: face
     {object, others} = unmerge(object)
+    cast_as = object.card.name
     face = face || transformed_spell(object, from, to)
+    # 702.145d: at night, a card with daybound enters transformed.
+    face =
+      if face == nil and to == :battlefield,
+        do: Doppelgang.DayNight.face(s, object.card),
+        else: face
+
     # 614.1a: "if ~ would be put into a graveyard from anywhere, reveal it and shuffle it
     # into its owner's library instead".
     own_zone = if lost?, do: to, else: redirected_zone(object.card, to)
@@ -690,6 +701,12 @@ defmodule Doppelgang.State do
            is_map_key(object.card.text_changed, object.cast_with),
          do: object.card.name |> Card.get_any() |> in_zone.(),
          else: object.card
+
+    # 709.5d-f: a Room enters with the door of the half that was cast unlocked, if it was cast.
+    card =
+      if to == :battlefield and :room in card.subtypes and match?({:split, _}, card.spell_face),
+        do: Card.room(card, if(resolves?, do: [cast_as], else: [])),
+        else: card
 
     card = %{card | painted: s.paint}
 
@@ -730,7 +747,7 @@ defmodule Doppelgang.State do
         cast_with: if(resolves?, do: object.cast_with),
         cast_from: if(resolves?, do: object.cast_from),
         buyback: false,
-        bargained: false,
+        bargained: resolves? and object.bargained,
         gifted: false,
         replicated: 0,
         flashback: false,
@@ -763,6 +780,8 @@ defmodule Doppelgang.State do
         became: false,
         copied_over: nil,
         prepared: to == :battlefield and card.enters_prepared,
+        paired_with: nil,
+        suspended: false,
         copy_choice: if(to == :battlefield, do: card.enters_as_copy)
     }
 
@@ -1179,7 +1198,10 @@ defmodule Doppelgang.State do
   end
 
   # A shockland enters untapped; its controller then chooses to pay the life or tap it.
-  def enters_tapped?(_s, _p, %{enters_tapped: {:unless_pay_life, _}}), do: false
+  def enters_tapped?(_s, _p, %{enters_tapped: {unless, _}})
+      when unless in [:unless_pay_life, :unless_behold],
+      do: false
+
   def enters_tapped?(s, p, %{enters_tapped: :unless_your_turn}), do: p != s.active
 
   def enters_tapped?(s, p, %{enters_tapped: {:unless, condition}}),
@@ -1189,6 +1211,7 @@ defmodule Doppelgang.State do
 
   @doc "The life its controller may pay for it not to enter tapped (614.1c), if any."
   def pay_life_or_tap(%{enters_tapped: {:unless_pay_life, n}}), do: n
+  def pay_life_or_tap(%{enters_tapped: {:unless_behold, subtype}}), do: {:behold, subtype}
   def pay_life_or_tap(_card), do: nil
 
   defp take(s, _p, :stack, id) do

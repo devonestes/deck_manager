@@ -181,6 +181,10 @@ defmodule Doppelgang.Object do
     # What it enters for (`Card.enters_unless`), until its controller has paid it or not.
     enters_for: nil,
     prepared: false,
+    # 702.95: the id of the creature it's paired with (soulbond).
+    paired_with: nil,
+    # A card in exile that has gained suspend (702.62).
+    suspended: false,
     # `{turn, used}`: what its permission to cast a spell from the graveyard
     # (`Card.graveyard_casting`) was used for on that turn.
     permission_used: nil,

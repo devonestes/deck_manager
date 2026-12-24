@@ -121,7 +121,11 @@ defmodule Doppelgang.Combat do
 
   def decision(%State{pending: {:declare_attackers, p, declared}} = s) do
     defender = State.next_player(s, p)
-    walkers = planeswalkers(s, defender) ++ battles(s, defender)
+
+    walkers =
+      for w <- planeswalkers(s, defender) ++ battles(s, defender),
+          not enough_attackers?(s, State.permanent(s, w), declared),
+          do: w
 
     options =
       for(
@@ -141,6 +145,15 @@ defmodule Doppelgang.Combat do
 
     %Decision{player: p, kind: :attack, options: options, context: %{declared: declared}}
   end
+
+  # 508.1g, 701.43d.
+  def decision(%State{pending: {:exert_attackers, p, [id | _], _, declared}}),
+    do: %Decision{
+      player: p,
+      kind: :exert_attacker,
+      options: [:exert, :decline],
+      context: %{attacker: id, declared: declared}
+    }
 
   def decision(%State{pending: {:declare_blockers, p, blocks}} = s) do
     free = for o <- State.creatures(s, p), not o.tapped, blocks_left?(s, o, blocks), do: o
@@ -202,21 +215,20 @@ defmodule Doppelgang.Combat do
     }
   end
 
-  # 508.1f: attacking creatures tap, unless they have vigilance (702.20b). 508.2: then the
-  # active player gets priority.
+  # 508.1g: optional costs to attack: whether to exert each creature that may be as it attacks.
   def apply(%State{pending: {:declare_attackers, p, declared}} = s, :done) do
-    s =
-      Enum.reduce(declared, s, fn id, s ->
-        if has?(s, State.permanent(s, id), :vigilance),
-          do: s,
-          else: State.tap(s, id)
-      end)
+    case Enum.filter(declared, &may_exert?(s, State.permanent(s, &1))) do
+      [] -> declared(s, p, declared, [])
+      ids -> %{s | pending: {:exert_attackers, p, ids, [], declared}}
+    end
+  end
 
-    names = for id <- declared, do: {id, State.permanent(s, id).card.name, attacked(s, id)}
+  def apply(%State{pending: {:exert_attackers, p, [id | more], exerted, declared}} = s, choice) do
+    exerted = if choice == :exert, do: [id | exerted], else: exerted
 
-    %{s | pending: nil, attackers: declared}
-    |> State.event({:attack, p, names})
-    |> Turn.give_priority(s.active)
+    if more == [],
+      do: declared(s, p, declared, exerted),
+      else: %{s | pending: {:exert_attackers, p, more, exerted, declared}}
   end
 
   def apply(%State{pending: {:declare_blockers, p, blocks}} = s, {:block, blocker, attacker}),
@@ -234,6 +246,35 @@ defmodule Doppelgang.Combat do
         {:assign, split}
       ) do
     next_assignment(s, rest, Map.put(assignments, attacker, split))
+  end
+
+  # 508.1c: "No more than one creature can attack this planeswalker each combat."
+  defp enough_attackers?(s, o, declared) do
+    limits = for {:max_attackers, n} <- Characteristics.keywords(s, o), do: n
+
+    limits != [] and
+      Enum.count(declared, &(s.attack_targets[&1] == o.id)) >= Enum.min(limits)
+  end
+
+  defp may_exert?(s, o),
+    do: o.card.may_exert and not Characteristics.abilities_lost?(s, o)
+
+  # 508.1f: attacking creatures tap, unless they have vigilance (702.20b). 508.2: then the
+  # active player gets priority.
+  defp declared(s, p, declared, exerted) do
+    s =
+      Enum.reduce(declared, s, fn id, s ->
+        if has?(s, State.permanent(s, id), :vigilance),
+          do: s,
+          else: State.tap(s, id)
+      end)
+
+    s = Enum.reduce(exerted, s, &State.exert(&2, &1))
+    names = for id <- declared, do: {id, State.permanent(s, id).card.name, attacked(s, id)}
+
+    %{s | pending: nil, attackers: declared}
+    |> State.event({:attack, p, names})
+    |> Turn.give_priority(s.active)
   end
 
   ## Declare blockers
@@ -512,10 +553,13 @@ defmodule Doppelgang.Combat do
   end
 
   # 510.1: the power it assigns, or its toughness if an effect says so.
+  # Loot, the Anomaly: a negative power as though it were positive.
   defp damage_amount(game, o) do
-    if has?(game, o, :assigns_toughness),
-      do: Characteristics.toughness(game, o),
-      else: power(game, o)
+    cond do
+      has?(game, o, :assigns_toughness) -> Characteristics.toughness(game, o)
+      has?(game, o, :assigns_negative_power) -> abs(power(game, o))
+      true -> power(game, o)
+    end
   end
 
   defp blocker_assignments(game, blocker) do

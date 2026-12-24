@@ -140,7 +140,7 @@ defmodule Doppelgang.Oracle.Trigger do
 
   @object_verbs [:dies, :attacks, :blocks, :becomes_blocked, :becomes_tapped, :leaves] ++
                   [:becomes_untapped, :becomes_unattached, :becomes_monstrous, :transforms] ++
-                  [:put_into_graveyard, :trains, :exiled, :returned_to_hand]
+                  [:put_into_graveyard, :trains, :exiled, :returned_to_hand, :turned_face_up]
 
   @doc "The trigger events `text` (or tokens) names, all of it, or :error."
   @spec read(String.t() | [Lexer.token()]) :: {:ok, [term()]} | :error
@@ -249,18 +249,26 @@ defmodule Doppelgang.Oracle.Trigger do
   defp at_least([token | rest], acc), do: at_least(rest, [token | acc])
   defp at_least([], acc), do: {1, Enum.reverse(acc)}
 
-  # "A creature died under your control": one you controlled.
+  # "A creature died under your control": one you controlled; "under an opponent's control".
   defp under_your_control(tokens) do
     case Enum.split_while(tokens, &(&1 != {:word, "under"})) do
       {before, [{:word, "under"}, {:word, "your"}, {:word, "control"} | after_]} ->
-        case Object.parse(before) do
-          {:ok, _object, verb} ->
-            subject = Enum.take(before, length(before) - length(verb))
-            subject ++ [{:word, "you"}, {:word, "control"}] ++ verb ++ after_
+        controlled_by(tokens, before, [{:word, "you"}, {:word, "control"}], after_)
 
-          _ ->
-            tokens
-        end
+      {before,
+       [{:word, "under"}, {:word, "an"}, {:word, "opponent's"}, {:word, "control"} | after_]} ->
+        who = [{:word, "an"}, {:noun, :opponent}, {:word, "controls"}]
+        controlled_by(tokens, before, who, after_)
+
+      _ ->
+        tokens
+    end
+  end
+
+  defp controlled_by(tokens, before, who, after_) do
+    case Object.parse(before) do
+      {:ok, _object, verb} ->
+        Enum.take(before, length(before) - length(verb)) ++ who ++ verb ++ after_
 
       _ ->
         tokens
@@ -313,6 +321,18 @@ defmodule Doppelgang.Oracle.Trigger do
     with {:ok, step, whose} <- step(rest, host || whose),
          do: {:ok, {:beginning, step, if(whose, do: %{turn: whose}, else: %{})}}
   end
+
+  # 511.1: "at the end of combat on your turn".
+  defp time([
+         {:word, "the"},
+         {:word, "end"},
+         {:word, "of"},
+         {:word, "combat"},
+         {:word, "on"},
+         {:word, "your"},
+         {:word, "turn"}
+       ]),
+       do: {:ok, {:beginning, :end_of_combat, %{turn: :you}}}
 
   # "Whenever enchanted player is attacked": an Aura on a player, when creatures attack them
   # (`Doppelgang.Triggers`).
@@ -738,6 +758,39 @@ defmodule Doppelgang.Oracle.Trigger do
        when w in ["activates", "activate"],
        do: {:ok, {:acts, [:activate], %{ability: :ninjutsu}}, rest}
 
+  # 606.1: "whenever you activate a loyalty ability".
+  defp verb([{:word, w}, {:word, "a"}, {:word, "loyalty"}, {:noun, :ability} | rest])
+       when w in ["activates", "activate", "activated"],
+       do: {:ok, {:acts, [:activate], %{ability: :loyalty}}, rest}
+
+  # (In "you've activated a loyalty ability this turn".)
+  defp verb([{:noun, :activated}, {:word, "a"}, {:word, "loyalty"}, {:noun, :ability} | rest]),
+    do: {:ok, {:acts, [:activate], %{ability: :loyalty}}, rest}
+
+  # 700.13: "whenever you commit a crime".
+  defp verb([{:word, w}, {:word, "a"}, {:word, "crime"} | rest])
+       when w in ["commits", "commit", "committed"],
+       do: {:ok, {:acts, [:crime], %{}}, rest}
+
+  # 701.17: "a player mills one or more creature cards": once for all those milled at once.
+  defp verb([{:word, w}, {:number, 1}, {:word, "or"}, {:word, "more"} | rest])
+       when w in ["mills", "mill"] do
+    case rest do
+      [{:plural, {:noun, :card}} | rest] ->
+        {:ok, {:acts, [:mill], %{batch: true}}, rest}
+
+      [{:type, type}, {:plural, {:noun, :card}} | rest] ->
+        {:ok, {:acts, [:mill], %{batch: true, card: type}}, rest}
+
+      _ ->
+        :error
+    end
+  end
+
+  # 708.8: "when this creature is turned face up".
+  defp verb([{:word, "is"}, {:word, "turned"}, {:word, "face"}, {:word, "up"} | rest]),
+    do: {:ok, :turned_face_up, rest}
+
   # 701.23: "whenever an opponent searches their library".
   defp verb([{:word, w}, {:word, whose}, {:word, "library"} | rest])
        when w in ["searches", "search"] and whose in ["their", "your"],
@@ -1118,8 +1171,12 @@ defmodule Doppelgang.Oracle.Trigger do
     do: {:ok, {:discards, :each}, rest}
 
   # "A nonland card", "a creature card": of that kind.
+  # (Or in the plural, in "two or more nonland cards".)
+  defp discarded([{:word, "a"}, kind, {:plural, {:noun, :card}} | rest]),
+    do: discarded([{:word, "a"}, kind, {:noun, :card} | rest])
+
   defp discarded([{:word, a}, kind, {:noun, :card} | rest])
-       when a in ["a", "an"] and elem(kind, 0) in [:type, :non] do
+       when a in ["a", "an"] and is_tuple(kind) and elem(kind, 0) in [:type, :non] do
     case kind do
       {:type, type} -> {:ok, {:discards, {:each, type}}, rest}
       {:non, {:type, type}} -> {:ok, {:discards, {:each, {:not, type}}}, rest}

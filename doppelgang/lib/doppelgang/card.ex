@@ -161,7 +161,7 @@ defmodule Doppelgang.Card do
   k. You may choose the same mode more than once", with `k` copies of each mode, one after
   another in `modes`; `{:if, condition, n, m}` for n if the condition holds as it's cast and
   m if not, `Casting.mode_choices/3`), or `:spree` (702.172: one or more, each
-  with an additional cost, the mode's `cost`). Target indices count across all the modes;
+  with an additional cost, the mode's `cost`) or `:tiered` (702.183: one, with its cost). Target indices count across all the modes;
   `spell.targets` and `spell.effects` are all of them, in printed order.
 
   Auras and Equipment (303.4, 301.5): `enchant` is an Aura's enchant
@@ -619,6 +619,13 @@ defmodule Doppelgang.Card do
     # mana cost plus exile three other cards from your graveyard": `%{of: requirement, extra:
     # costs}`.
     graveyard_escape: nil,
+    # "Each creature card in your graveyard has scavenge": the requirement of those that have it,
+    # for their mana cost (702.97).
+    graveyard_scavenge: nil,
+    # 701.43d: "You may exert ~ as it attacks."
+    may_exert: false,
+    # 702.37: its morph cost, mana.
+    morph: nil,
     echo: nil,
     # 209.1: a planeswalker's printed loyalty (it enters with that many loyalty counters,
     # `enters_with`, 306.5b).
@@ -722,6 +729,8 @@ defmodule Doppelgang.Card do
     back_castable: false,
     # 709: this is a split card's first half alone, on the stack (`half/1`).
     halved: false,
+    # 709.5: a Room permanent's unlocked doors, by the names of its halves (`room/2`).
+    doors: nil,
     # 702.139a: a companion's condition on the deck of the player who may start the game with it
     # outside the game (`Doppelgang.Oracle.Companion`, `Doppelgang.Companion`).
     companion: nil,
@@ -876,6 +885,15 @@ defmodule Doppelgang.Card do
   def whole(%__MODULE__{whole: nil} = card), do: card
   def whole(%__MODULE__{whole: name}), do: get(name)
 
+  @doc """
+  The other face of a double-faced card. A permanent that's a copy of one turns over to the copied
+  card's other face (707.8a) and is still the card it really is.
+  """
+  def other_face(%__MODULE__{} = card), do: %{turned(card) | original: card.original}
+
+  defp turned(%__MODULE__{back: back}) when back != nil, do: get_any(back)
+  defp turned(card), do: whole(card)
+
   @doc "Names of every card the engine can play."
   def known, do: Map.keys(@built)
 
@@ -969,6 +987,10 @@ defmodule Doppelgang.Card do
   def mode_choices(%__MODULE__{spell: %{modes: modes, choose: :spree}}) do
     for chosen <- subsets(Enum.to_list(0..(length(modes) - 1))), chosen != [], do: chosen
   end
+
+  # 702.183a: tiered, one of them.
+  def mode_choices(%__MODULE__{spell: %{modes: modes, choose: :tiered}}),
+    do: for(i <- 0..(length(modes) - 1), do: [i])
 
   def mode_choices(%__MODULE__{spell: %{modes: modes, choose: {:exactly, k}}}),
     do:
@@ -1300,6 +1322,8 @@ defmodule Doppelgang.Card do
   def cast_as(card, :bestow), do: bestowed(card)
   def cast_as(card, :prototype), do: prototyped(card)
   def cast_as(card, :mutate), do: %{card | mutating: true}
+  # 702.37c: cast face down, a 2/2 creature spell with nothing else to it.
+  def cast_as(card, :morph), do: face_down(card)
 
   def cast_as(%{text_changed: changed} = card, kind) when is_map_key(changed, kind),
     do: %{card | spell: changed[kind]}
@@ -1312,6 +1336,52 @@ defmodule Doppelgang.Card do
   `halved` marks it; anywhere else it's the whole card again (`Doppelgang.State.move/7`).
   """
   def half(%__MODULE__{} = card), do: %{card | mana_value: nil, colours: nil, halved: true}
+
+  @doc """
+  709.5: the Room permanent `card` (its card, or it as it is now) is with these doors unlocked,
+  named as its halves are: the abilities, mana cost and colours of the unlocked halves, together,
+  and nothing of the locked ones. (Its name stays the first half's.)
+  """
+  def room(%__MODULE__{} = card, doors) do
+    %{spell_face: {:split, second}} = printed = get(card.name)
+    halves = for half <- [half(printed), get_any(second)], half.name in doors, do: half
+    blank = %__MODULE__{}
+
+    locked = %{
+      blank
+      | name: printed.name,
+        types: printed.types,
+        subtypes: printed.subtypes,
+        supertypes: printed.supertypes,
+        spell_face: printed.spell_face,
+        text: printed.text,
+        mana_cost: [],
+        halved: true,
+        doors: doors
+    }
+
+    kept =
+      [:__struct__, :name, :types, :subtypes, :supertypes, :spell_face, :text, :halved] ++
+        [:doors, :whole, :mana_value, :colours]
+
+    for half <- halves,
+        {key, value} <- Map.from_struct(half),
+        key not in kept,
+        value != Map.fetch!(blank, key),
+        reduce: locked do
+      room ->
+        Map.update!(room, key, fn
+          there when is_list(there) and is_list(value) -> there ++ value
+          _ -> value
+        end)
+    end
+  end
+
+  @doc "The halves of a Room permanent still locked, as cards."
+  def locked_doors(%__MODULE__{doors: nil}), do: []
+
+  def locked_doors(%__MODULE__{name: name, spell_face: {:split, second}, doors: doors}),
+    do: for(half <- [half(get(name)), get_any(second)], half.name not in doors, do: half)
 
   @doc """
   702.160a, 718.3b: a card cast prototyped has its prototype's mana cost,

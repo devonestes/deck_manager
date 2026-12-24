@@ -455,8 +455,8 @@ defmodule Doppelgang.Triggers do
     # 702.62a: suspend, "at the beginning of your upkeep, if this card is suspended, remove a
     # time counter from it".
     suspended =
-      for %{card: %{suspend: {_, _}}, counters: %{time: n}} = o when n > 0 <-
-            State.player(s, s.active).exile do
+      for %{card: card, counters: %{time: n}} = o when n > 0 <- State.player(s, s.active).exile,
+          card.suspend != nil or o.suspended do
         ability(s.active, o.id, o.card, %{when: :suspend, targets: [], effects: [{:suspend_tick}]})
       end
 
@@ -713,7 +713,10 @@ defmodule Doppelgang.Triggers do
       # "Those creatures" are the ones it happened to.
       Map.get(opts, :batch) ->
         a
-        |> Map.put(:once, {:batch, l.id, t, if(event == :into_library, do: occurrence.player)})
+        |> Map.put(
+          :once,
+          {:batch, l.id, t, if(event in [:into_library, :mill], do: occurrence.player)}
+        )
         |> Map.put(:subjects, List.wrap(occurrence.id))
 
       # "Whenever you cast a spell that targets one or more permanents, ... those permanents".
@@ -869,6 +872,7 @@ defmodule Doppelgang.Triggers do
       reaching?(Map.get(opts, :reaching), info) and
       (not Map.has_key?(opts, :player) or Map.get(info, :player) != l.controller) and
       Map.get(opts, :level) in [nil, Map.get(info, :level)] and
+      Map.get(opts, :door) in [nil, Map.get(info, :door)] and
       Map.get(opts, :ability) in [nil, Map.get(info, :ability)] and
       length(Map.get(info, :attackers, [])) > Map.get(opts, :accompanied, -1) and
       targets?(s, info, Map.get(opts, :targets), l) and
@@ -1118,18 +1122,22 @@ defmodule Doppelgang.Triggers do
   # 115.1: a permanent becomes the target of an ability as it's chosen (once, however many of
   # the ability's targets it is). Of a spell: once it's cast (`{:cast_complete, ...}`), or as
   # its target is changed or a copy of it made (`{:new_target, ...}`).
-  defp occurrences(s, {kind, p, stack_id, {:permanent, id}})
+  defp occurrences(s, {kind, p, stack_id, {:permanent, id} = target})
        when kind in [:target, :new_target] do
+    crime = if kind == :target, do: crime(s, p, stack_id, target), else: []
+
     with %{ability: ability} when ability != nil or kind == :new_target <-
            Enum.find(s.stack, &(&1.id == stack_id)),
          %{} = o <- permanent_or_known(s, id) do
       by = if ability, do: :ability, else: :spell
       info = %{by: by, player: p, once: {:target, stack_id}}
-      [occurrence([:becomes_target], o, info)]
+      [occurrence([:becomes_target], o, info) | crime]
     else
-      _ -> []
+      _ -> crime
     end
   end
+
+  defp occurrences(s, {:target, p, stack_id, target}), do: crime(s, p, stack_id, target)
 
   # 702.149d: a creature trains as its training ability puts a counter on it.
   defp occurrences(s, {:trains, id}) do
@@ -1239,13 +1247,26 @@ defmodule Doppelgang.Triggers do
 
   # 602.2: an ability is activated ("whenever you activate a ninjutsu ability").
   defp occurrences(s, {:activate, p, _name, id}) do
-    kind =
-      case Enum.find(s.stack, &(&1.id == id)) do
-        %{ability: %{effects: effects}} -> if({:ninjutsu} in effects, do: :ninjutsu)
-        _ -> nil
+    ability = Enum.find(s.stack, &(&1.id == id))
+
+    info =
+      case ability do
+        # 606.4: the loyalty counters removed to activate it (`amount`).
+        %{ability: %{loyalty: cost}} when cost != nil ->
+          %{ability: :loyalty, amount: loyalty_removed(cost, ability.x)}
+
+        %{ability: %{effects: effects}} ->
+          %{ability: if({:ninjutsu} in effects, do: :ninjutsu)}
+
+        # It's no longer on the stack ("if you've activated a loyalty ability this turn").
+        nil ->
+          %{ability: if(loyalty_event?(s, id), do: :loyalty)}
+
+        _ ->
+          %{ability: nil}
       end
 
-    [%{occurrence([:activate], nil, %{ability: kind}) | player: p}]
+    [%{occurrence([:activate], nil, info) | player: p}]
   end
 
   # 707.10: a copy of a spell put on the stack isn't cast ("whenever you cast or copy").
@@ -1482,6 +1503,26 @@ defmodule Doppelgang.Triggers do
   defp occurrences(s, {:step, step}),
     do: [%{occurrence([:beginning], nil, %{step: step, player: s.active}) | player: s.active}]
 
+  # 708.8: turned face up, it has its own abilities.
+  defp occurrences(s, {:turn_face_up, _p, _name, id}) do
+    for %{} = o <- [permanent_or_known(s, id)], do: occurrence([:turned_face_up], o, %{})
+  end
+
+  # 709.5: a door of a Room unlocked.
+  defp occurrences(s, {:unlock_door, _p, id, door}) do
+    for %{} = o <- [permanent_or_known(s, id)],
+        do: occurrence([:unlocks_door], o, %{door: door})
+  end
+
+  # 701.17a: a card milled.
+  defp occurrences(_s, {:mill, p, name}),
+    do: [%{occurrence([:mill], nil, %{card: name}) | player: p}]
+
+  # 701.43d: "you may exert this creature as it attacks. When you do, ...".
+  defp occurrences(s, {:exert, id}) do
+    for %{} = o <- [permanent_or_known(s, id)], do: occurrence([:exerted], o, %{})
+  end
+
   # 701.54: "whenever the Ring tempts you".
   defp occurrences(_s, {:searches, p}), do: [%{occurrence([:search], nil, %{}) | player: p}]
 
@@ -1491,6 +1532,36 @@ defmodule Doppelgang.Triggers do
   defp occurrences(_s, {:tempted, p}), do: [%{occurrence([:tempted], nil, %{}) | player: p}]
 
   defp occurrences(_s, _event), do: []
+
+  # 700.13a: a player commits a crime as they cast a spell, activate an ability or put a
+  # triggered ability on the stack that targets an opponent, something an opponent controls or a
+  # card in an opponent's graveyard: once, however many of its targets do (`once`).
+  defp crime(s, p, stack_id, target) do
+    theirs? =
+      case target do
+        {:player, q} -> q != p
+        {:permanent, id} -> match?(%{controller: q} when q != p, permanent_or_known(s, id))
+        {:spell, id} -> match?(%{controller: q} when q != p, Enum.find(s.stack, &(&1.id == id)))
+        {:card, id} -> Enum.any?(s.order, &(&1 != p and in_graveyard?(s, &1, id)))
+        _ -> false
+      end
+
+    if theirs?,
+      do: [%{occurrence([:crime], nil, %{once: {:crime, stack_id}}) | player: p}],
+      else: []
+  end
+
+  defp in_graveyard?(s, p, id), do: Enum.any?(State.player(s, p).graveyard, &(&1.id == id))
+
+  defp loyalty_removed(cost, x) do
+    Enum.sum(
+      for {:remove_counters, :loyalty, n} <- cost do
+        if n == :x, do: x || 0, else: n
+      end
+    )
+  end
+
+  defp loyalty_event?(s, id), do: {:loyalty_ability, id} in s.events
 
   # The spells `p` has cast this turn up to `id`, this one included, as they were cast
   # (their cards), for "your second spell each turn".
@@ -1759,6 +1830,11 @@ defmodule Doppelgang.Triggers do
     end
   end
 
+  # "Whenever you activate a loyalty ability, if you removed two or more loyalty counters to
+  # activate it": the event's amount.
+  def condition_holds?(_s, %{condition: {:event_amount_at_least, n}} = ability),
+    do: (Map.get(ability, :amount) || 0) >= n
+
   # "Whenever a nontoken creature you control enters, if you didn't cast it from your hand":
   # the permanent that entered (`cast_from`, kept from its spell).
   def condition_holds?(s, %{condition: :subject_not_cast_from_hand, subject: entered}) do
@@ -1922,6 +1998,12 @@ defmodule Doppelgang.Triggers do
             Casting.target_options(s, object.controller, object.id, requirement) != []
           end),
           do: {:modes, [i]}
+
+    # "Choose two": two different ones (or the one there is, 700.2b doesn't let it be: none).
+    options =
+      if Map.get(object.ability, :choose) == 2,
+        do: for({:modes, [i]} <- options, {:modes, [j]} <- options, i < j, do: {:modes, [i, j]}),
+        else: options
 
     # "Choose up to one": or none.
     options =
