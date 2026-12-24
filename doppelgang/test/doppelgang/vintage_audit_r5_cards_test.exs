@@ -492,7 +492,14 @@ defmodule Doppelgang.VintageAuditR5CardsTest do
   # The token's name depends on which other cards define a Thopter (cards.txt's merge renames
   # the later ones), so find the blue ones by colour.
   defp thopters(s, p),
-    do: for(o <- s.battlefield, o.controller == p, String.starts_with?(o.card.name, "Thopter"), Card.colours(o.card) == [:U], do: o)
+    do:
+      for(
+        o <- s.battlefield,
+        o.controller == p,
+        String.starts_with?(o.card.name, "Thopter"),
+        Card.colours(o.card) == [:U],
+        do: o
+      )
 
   test "Walking Ballista: X twice paid; each counter a ping, damage limits how many" do
     {s, first, second} = table([{"Swamp", 5}])
