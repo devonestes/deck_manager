@@ -75,7 +75,7 @@ defmodule Doppelgang.Card do
   601.2f: `cost_reductions` make it cost less, `{n, amount}` being {n}
   less for each of `amount` (`{:graveyard_cards, types}`, `:attacked_with`
   creatures this turn, `{:count, requirement}` for affinity 702.41,
-  `{:total_power, requirement}`, `{:if, condition}` once, a
+  `{:total_power, requirement}`, `{:greatest_power, requirement}`, `{:if, condition}` once, a
   `Doppelgang.Condition` ("if a creature died this turn", "if you control a Wizard"),
   `{:if_targets, requirement}` once if one of its targets meets the requirement ("if it
   targets a tapped creature": known only once targets are chosen, 601.2c); `spell_costs` on a permanent

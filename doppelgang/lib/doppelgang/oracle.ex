@@ -202,10 +202,17 @@ defmodule Doppelgang.Oracle do
           {card, acc}
 
         %{^name => _} ->
-          renamed = "#{name} #{token[:power]}/#{token[:toughness]}"
+          # (Same size and name, a different token: by what it has, a 4/4 Beast with trample.)
+          sized = "#{name} #{token[:power]}/#{token[:toughness]}"
 
-          if Map.has_key?(acc, renamed),
-            do: raise(ArgumentError, "two different #{renamed} tokens")
+          with_keywords =
+            Enum.join([sized, "with" | Enum.map(token[:keywords] || [], &keyword_name/1)], " ")
+
+          # (The same token again, from another card, is the one already renamed.)
+          renamed =
+            Enum.find([sized, with_keywords], fn candidate ->
+              acc[candidate] in [nil, token]
+            end) || raise(ArgumentError, "two different #{sized} tokens")
 
           {rename_token(card, name, renamed), Map.put(acc, renamed, token)}
 
@@ -214,6 +221,9 @@ defmodule Doppelgang.Oracle do
       end
     end)
   end
+
+  defp keyword_name(keyword) when is_atom(keyword), do: Atom.to_string(keyword)
+  defp keyword_name(keyword), do: inspect(keyword)
 
   defp rename_token({:create_tokens, n, name}, name, renamed), do: {:create_tokens, n, renamed}
 
@@ -789,7 +799,7 @@ defmodule Doppelgang.Oracle do
            String.starts_with?(first, "The") or (subtype != nil and Words.creature_type?(subtype)) do
       String.replace(
         line,
-        ~r/(?<![\w-])#{Regex.escape(first)}(?! of\b| the\b| #{last}\b|[\w-])/,
+        ~r/(?<!\bnamed )(?<![\w-])#{Regex.escape(first)}(?! of\b| the\b| #{last}\b|[\w-])/,
         name
       )
     else
@@ -3635,12 +3645,7 @@ defmodule Doppelgang.Oracle do
         # works only from there. One that discards it works only from the hand (channel,
         # 702.29-like).
         from_graveyard? =
-          Enum.any?(abilities, fn a ->
-            Enum.any?(
-              Map.get(a, :effects, []),
-              &(is_tuple(&1) and elem(&1, 0) == :return_source_to_battlefield)
-            )
-          end)
+          abilities |> Enum.flat_map(&Map.get(&1, :effects, [])) |> returns_source?()
 
         key =
           cond do
@@ -7386,6 +7391,7 @@ defmodule Doppelgang.Oracle do
       paid: false,
       quotes: quotes,
       token: nil,
+      token_kind: :create_tokens,
       event_amount: false,
       chose: false,
       those: nil
@@ -7498,6 +7504,12 @@ defmodule Doppelgang.Oracle do
             cond do
               text == "its power" and is_integer(ctx.it) ->
                 {:power, ctx.it}
+
+              # "Put X counters on it, where X is its power": the creature that triggered it.
+              text == "its power" and
+                  (ctx.it == :subject or
+                     Enum.any?(ctx.effects, &match?({:put_counters, _, _, :subject}, &1))) ->
+                {:power, :subject}
 
               text == "the mana value of that card" and ctx.it == :returned ->
                 :returned_mana_value
@@ -12682,7 +12694,10 @@ defmodule Doppelgang.Oracle do
 
       # "Create two of those tokens instead": the token just read.
       (match = Regex.run(~r/^create #{@number} of those tokens$/, text)) && ctx.token ->
-        emit(ctx, {:create_tokens, number(Enum.at(match, 1)), ctx.token})
+        # (Those tokens are tapped, or attacking, as the ones just read were.)
+        kind = ctx.token_kind
+
+        emit(ctx, {kind, number(Enum.at(match, 1)), ctx.token})
 
       # "Its controller creates two Treasure tokens": the controller of the target an effect
       # before acted on, as the Effect reading of "its controller creates" does.
@@ -12760,7 +12775,15 @@ defmodule Doppelgang.Oracle do
           subtypes
       end
 
-    ctx = %{ctx | tokens: Map.put(ctx.tokens, name, token), token: name}
+    # "It" and "that token" after are the token just created.
+    ctx = %{
+      ctx
+      | tokens: Map.put(ctx.tokens, name, token),
+        token: name,
+        token_kind: kind,
+        it: :token
+    }
+
     emit(ctx, {kind, n, name})
   end
 
@@ -13175,6 +13198,7 @@ defmodule Doppelgang.Oracle do
         true -> "X/X " <> name
       end
 
+    before_it = ctx.it
     ctx = add_token(ctx, kind, effect_amount(n), name, attrs, token.keywords)
 
     # "The exiled card's owner creates ...": who creates them.
@@ -13186,8 +13210,8 @@ defmodule Doppelgang.Oracle do
         %{ctx | effects: List.update_at(ctx.effects, -1, &Tuple.append(&1, :exiled_owner))}
 
       # The controller of what the effect before acted on (400.7: as it last existed).
-      {:ref, :its_controller} when is_integer(ctx.it) ->
-        who = {:controller_of, ctx.it}
+      {:ref, :its_controller} when is_integer(before_it) ->
+        who = {:controller_of, before_it}
         %{ctx | effects: List.update_at(ctx.effects, -1, &Tuple.append(&1, who))}
 
       {:ref, :its_controller} ->
@@ -13359,6 +13383,11 @@ defmodule Doppelgang.Oracle do
        when verb in [:destroy, :exile, :tap, :untap, :counter, :sacrifice] or
               verb in [:regenerate, :detain, :tap_or_untap] do
     case acted_on(object, ctx, text) do
+      # "Create a token. ... Sacrifice ~ and it deals that much damage": "it" after the source
+      # is named is the source again, not the token.
+      {:ok, :source, %{it: :token} = ctx} when verb == :sacrifice ->
+        emit(%{ctx | it: nil}, {verb, :source})
+
       {:ok, what, ctx} when verb != :sacrifice or not is_integer(what) ->
         emit(ctx, {verb, what})
 
@@ -14116,6 +14145,17 @@ defmodule Doppelgang.Oracle do
       # "That card's mana value": of the card the event was about.
       {{:quantity, {:mana_value, :that_card}}, {:ok, to, %{event_amount: true} = ctx}} ->
         emit(ctx, {:damage, {:amount, :event}, to})
+
+      # "Return target creature card from your graveyard to your hand. ~ deals damage equal
+      # to that card's mana value": the card the effect before returned.
+      {{:quantity, {:mana_value, :that_card}}, {:ok, to, ctx}} when ctx.effects != [] ->
+        case List.last(ctx.effects) do
+          {:return_to_hand, i} when is_integer(i) ->
+            emit(ctx, {:damage, {:amount, :returned_mana_value}, to})
+
+          _ ->
+            throw({:unsupported, text})
+        end
 
       {:that_much, _} ->
         throw({:unsupported, text})
