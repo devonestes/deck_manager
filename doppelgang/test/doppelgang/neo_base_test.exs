@@ -54,7 +54,26 @@ defmodule Doppelgang.NeoBaseTest do
 
     pass = {Doppelgang.Agents.Rules, Doppelgang.Agents.Rules.init(0, [])}
     other = {Doppelgang.Agents.Rules, Doppelgang.Agents.Rules.init(1, [])}
-    s = Map.put(s, :turn, 299)
+    s = Map.put(s, :turn, 119)
     assert %{result: %{winner: nil}} = Doppelgang.Game.run(s, %{0 => pass, 1 => other})
+
+    # The engine ends it, whatever drives the game (self-play has a loop of its own).
+    ended = pass_on(s, 2_000)
+    assert Doppelgang.decision(ended) == nil
+    assert %{winner: nil, turn: 120} = Doppelgang.result(ended)
+  end
+
+  defp pass_on(s, 0), do: s
+
+  defp pass_on(s, n) do
+    case Doppelgang.decision(s) do
+      nil ->
+        s
+
+      %{options: options} ->
+        choice = Enum.find([:pass, :done], hd(options), &(&1 in options))
+        {:ok, s} = Doppelgang.act(s, choice)
+        pass_on(s, n - 1)
+    end
   end
 end

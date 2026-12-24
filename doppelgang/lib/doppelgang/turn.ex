@@ -24,6 +24,13 @@ defmodule Doppelgang.Turn do
     :cleanup
   ]
 
+  # A game this long is one neither player can win any more ("you can't lose the game and your
+  # opponents can't win the game" on both sides, with empty libraries): the players agree on
+  # a draw, as they may in a tournament. It ends here, not in what drives the game, so that
+  # every driver sees it: self-play has its own loop, and such games went on past turn 5000.
+  # By turn 106 even decks of 60 cards have been drawn.
+  @most_turns 120
+
   def steps, do: @steps
 
   def begin_turn(%State{} = s, player), do: begin_turn(s, player, false)
@@ -309,6 +316,9 @@ defmodule Doppelgang.Turn do
     s = Enum.reduce(s.order, s, fn p, s -> State.update_player(s, p, &%{&1 | mana: %{}}) end)
     next_turn(s)
   end
+
+  defp next_turn(%State{turn: turn} = s) when turn >= @most_turns,
+    do: %{s | priority: nil, result: %{winner: nil, losers: %{}, turn: turn}}
 
   # 500.7: extra turns come first, the most recently created before the others.
   defp next_turn(%State{extra_turns: [p | rest]} = s),
