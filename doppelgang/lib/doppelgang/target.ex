@@ -620,6 +620,8 @@ defmodule Doppelgang.Target do
 
   def card_holds?(_card, {:max_mana_value, {:below, :x}}), do: true
   def card_holds?(card, {:max_mana_value, n}), do: Card.mana_value(card) <= n
+  # "With total mana value 3 or less": of all the targets together (`together?/4`).
+  def card_holds?(_card, {:total_mana_value, _n}), do: true
   def card_holds?(card, {:min_mana_value, n}), do: Card.mana_value(card) >= n
   def card_holds?(card, {:mana_value, n}) when is_integer(n), do: Card.mana_value(card) == n
   def card_holds?(card, :even_mana_value), do: rem(Card.mana_value(card), 2) == 0

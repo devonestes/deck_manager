@@ -202,4 +202,81 @@ defmodule Doppelgang.NextSharedFinalTest do
     s = finish(s)
     assert total.(s) == 2
   end
+
+  test "Invert Polarity: the spell is its caster's with new targets, or countered (705, 115.7c)" do
+    outcomes =
+      for seed <- 1..12 do
+        {s, a, b} = table()
+        s = s |> lands(a, "Island", 2) |> lands(a, "Mountain", 1) |> lands(b, "Mountain", 1)
+        {bears, s} = put(s, a, "Grizzly Bears")
+        {shock, s} = give(s, b, "Shock")
+        {invert, s} = give(s, a, "Invert Polarity")
+        s = s |> act!(:pass) |> cast(shock, [{:permanent, bears}])
+        s = %{s | rng: :rand.seed_s(:exsss, {seed, seed, seed})}
+        s = s |> act!(:pass) |> cast(invert, [{:spell, hd(s.stack).id}])
+        s = pass_until(s, &(&1.pending != nil or &1.stack == []))
+
+        if s.stack == [] do
+          # Lost: countered.
+          assert State.permanent(s, bears) != nil and life(s, b) == 20
+          assert "Shock" in graveyard(s, b)
+          :lost
+        else
+          assert Enum.find(s.stack, &(&1.card.name == "Shock")).controller == a
+          assert decision(s).kind == :may and decision(s).player == a
+          s = act!(s, :yes)
+          s = s |> act!({:target, {:player, b}}) |> finish()
+          assert life(s, b) == 18 and State.permanent(s, bears) != nil
+          assert "Shock" in graveyard(s, b)
+          :won
+        end
+      end
+
+    assert :won in outcomes and :lost in outcomes
+  end
+
+  test "Kain, Traitorous Dragoon: the damaged player takes it; cards, Treasures and life lost" do
+    {s, a, b} = table()
+    {kain, s} = put(s, a, "Kain, Traitorous Dragoon")
+    s = to_attacks(s)
+    assert Doppelgang.Characteristics.has?(s, State.permanent(s, kain), :flying)
+    cards = length(State.hand(s, a))
+    s = attack(s, [kain])
+    s = if s.pending != nil and decision(s).kind == :block, do: act!(s, :done), else: s
+    s = pass_until(s, &(&1.step == :main2 and &1.stack == []))
+    assert State.permanent(s, kain).controller == b and life(s, b) == 18
+    assert length(State.hand(s, a)) == cards + 2 and life(s, a) == 18
+    treasures = for o <- s.battlefield, o.token, do: o
+    assert length(treasures) == 2 and Enum.all?(treasures, &(&1.controller == a and &1.tapped))
+    # Not its new controller's turn: no flying.
+    refute Doppelgang.Characteristics.has?(s, State.permanent(s, kain), :flying)
+  end
+
+  test "Call of the Death-Dweller: a counter on either of the creatures returned, then another" do
+    {s, a, _} = table()
+    s = lands(s, a, "Swamp", 3)
+    {bears, s} = in_graveyard(s, a, "Grizzly Bears")
+    {mystic, s} = in_graveyard(s, a, "Elvish Mystic")
+    {_, s} = in_graveyard(s, a, "Grizzly Bears")
+    {call, s} = give(s, a, "Call of the Death-Dweller")
+    s = act!(s, {:cast, call})
+    s = act!(s, {:target, {:card, bears}})
+    # 3 or less in total: not the other Bears with these.
+    assert Enum.sort(options(s)) == Enum.sort([{:target, {:card, mystic}}, :no_target])
+    s = s |> act!({:target, {:card, mystic}}) |> pay()
+    s = pass_until(s, &(&1.pending != nil and decision(&1).kind == :choose_each))
+
+    [bears, mystic] =
+      for name <- ["Grizzly Bears", "Elvish Mystic"],
+          do: Enum.find(s.battlefield, &(&1.card.name == name)).id
+
+    assert Enum.sort(options(s)) == Enum.sort([{:choose, bears}, {:choose, mystic}])
+    s = act!(s, {:choose, mystic})
+    s = pass_until(s, &(&1.pending != nil and decision(&1).kind == :choose_each))
+    s = s |> act!({:choose, bears}) |> finish()
+    assert counters(s, mystic, :deathtouch) == 1 and counters(s, bears, :menace) == 1
+    assert Doppelgang.Characteristics.has?(s, State.permanent(s, mystic), :deathtouch)
+    assert Doppelgang.Characteristics.has?(s, State.permanent(s, bears), :menace)
+    assert graveyard(s, a) == ["Call of the Death-Dweller", "Grizzly Bears"]
+  end
 end

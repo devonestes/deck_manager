@@ -874,3 +874,16 @@ Whenever an opponent gains control of a permanent from you, you create a Treasur
 Plasm Capture {G}{G}{U}{U}
 Instant
 Counter target spell. At the beginning of your next first main phase, add X mana in any combination of colors, where X is that spell's mana value.
+
+Invert Polarity {U}{U}{R}
+Instant
+Choose target spell, then flip a coin. If you win the flip, gain control of that spell and you may choose new targets for it. If you lose the flip, counter that spell.
+
+Kain, Traitorous Dragoon {2}{B}
+Legendary Creature — Human Knight 2/4
+Jump — During your turn, Kain has flying.
+Whenever Kain deals combat damage to a player, that player gains control of Kain. If they do, you draw that many cards, create that many tapped Treasure tokens, then lose that much life.
+
+Call of the Death-Dweller {2}{B}
+Sorcery
+Return up to two target creature cards with total mana value 3 or less from your graveyard to the battlefield. Put a deathtouch counter on either of them. Then put a menace counter on either of them.

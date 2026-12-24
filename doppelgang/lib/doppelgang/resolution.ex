@@ -5300,6 +5300,11 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:gain_control, _}, spell, {:permanent, id}),
     do: gain_control(s, spell, id, %{})
 
+  # "Gain control of target spell": its controller from then on, also of the permanent it
+  # becomes (110.2a).
+  defp apply_effect(s, {:take_control, _}, spell, {:spell, id}),
+    do: State.update_spell(s, id, &%{&1 | controller: spell.controller})
+
   # 701.12: control with no end, to the spell's controller.
   defp apply_effect(s, {:take_control, _}, spell, {:permanent, id}) do
     from = State.permanent(s, id).controller

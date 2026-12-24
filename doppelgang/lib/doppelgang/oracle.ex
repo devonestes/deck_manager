@@ -7714,6 +7714,15 @@ defmodule Doppelgang.Oracle do
             one -> one
           end))
       )
+      # "You draw that many cards, create that many tapped Treasure tokens, then lose that much
+      # life": a list of instructions, done in the order written (608.2c).
+      |> Enum.map(
+        &String.replace(
+          &1,
+          ~r/^((?:If (?:you|they) do, )?(?:you )?(?:draw|create|gain|lose) [^,]+), ((?:draw|create|gain|lose) [^,]+), then /i,
+          "\\1 and \\2, then "
+        )
+      )
       # "... searches their library for a basic land card. Those players put those cards onto
       # the battlefield tapped, then shuffle": one instruction to search.
       |> then(fn sentences ->
@@ -12120,6 +12129,13 @@ defmodule Doppelgang.Oracle do
         {what, ctx} = object(Enum.at(match, 1), ctx)
         emit(ctx, {:move_counters, what})
 
+      # "Put a deathtouch counter on either of them": one of those the effect before it put
+      # onto the battlefield, chosen as it resolves.
+      (match = Regex.run(~r/^put an? (\S+) counter on either of them$/, text)) &&
+          ctx.it == :entered ->
+        counter = {:put_counters, counter_kind(Enum.at(match, 1)), 1, :each}
+        emit(ctx, {:each_chosen, {1, 1}, {:permanent, [{:ids, :entered}]}, [counter]})
+
       # 122.5: every counter on the source moves.
       match = Regex.run(~r/^move all counters from ~ onto (.+)$/, text) ->
         {what, ctx} = object(Enum.at(match, 1), ctx)
@@ -13431,6 +13447,12 @@ defmodule Doppelgang.Oracle do
             throw({:unsupported, text})
 
         emit(ctx, {:choose_new_targets, i})
+
+      # "Gain control of that spell and you may choose new targets for it": its new controller.
+      text == "choose new targets for it" and is_integer(ctx.it) and
+          (Enum.at(ctx.targets, ctx.it) == :spell or
+             match?({:spell, _}, Enum.at(ctx.targets, ctx.it))) ->
+        emit(ctx, {:choose_new_targets, ctx.it})
 
       # 115.7: "change the target of target spell with a single target to ~".
       match = Regex.run(~r/^change the target of (target .+) to ~$/, text) ->
