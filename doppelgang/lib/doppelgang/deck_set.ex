@@ -184,6 +184,10 @@ defmodule Doppelgang.DeckSet do
         target = Path.join([to, id, "card_value.etf"]),
         File.exists?(file) and File.dir?(Path.dirname(target)),
         not File.exists?(target) or File.read!(file) != File.read!(target) do
+      # What the type thought of its cards until now stays as an earlier version, if it had learned anything.
+      if (DeckNets.meta(to, id)[:gen] || 0) > 0,
+        do: DeckNets.remember(to, id, DeckNets.entry(to, id))
+
       File.cp!(file, target)
       id
     end

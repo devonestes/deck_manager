@@ -25,6 +25,7 @@ defmodule DoppelgangWeb.Bots do
     Drafter,
     PickModel,
     Environment,
+    Personality,
     PlayModel,
     TrainEnv
   }
@@ -68,6 +69,24 @@ defmodule DoppelgangWeb.Bots do
         end
       end
     end)
+  end
+
+  @doc """
+  Who sits in `seat` of the draft of `seed`: `drafter/1` as somebody (`Doppelgang.Personality`), the same person for the
+  whole draft; nil without a drafter. Worked out once in the process of the draft.
+  """
+  def person(env, seed, seat) do
+    key = {__MODULE__, :person, seat}
+
+    case Process.get(key) do
+      {{^env, ^seed}, person} ->
+        person
+
+      _ ->
+        person = if drafter = drafter(env), do: Personality.give(drafter, {seed, seat})
+        Process.put(key, {{env, seed}, person})
+        person
+    end
   end
 
   @doc "The build loop's champion builder for `env` (`Doppelgang.Builder`), or nil."

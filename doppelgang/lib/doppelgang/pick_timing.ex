@@ -256,7 +256,9 @@ defmodule Doppelgang.PickTiming do
 
   @doc "A saved network; nil if it reads other inputs than today's (it is learned again then)."
   def load(path) do
-    model = path |> File.read!() |> :erlang.binary_to_term()
-    if model.names == @names, do: model
+    path |> File.read!() |> :erlang.binary_to_term() |> current()
   end
+
+  @doc "`model` if it reads today's inputs, else nil."
+  def current(model), do: if(model.names == @names, do: model)
 end

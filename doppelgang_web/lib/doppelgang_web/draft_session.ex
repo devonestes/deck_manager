@@ -105,7 +105,7 @@ defmodule DoppelgangWeb.DraftSession do
           {List.delete_at(pack, index), %{s | pools: Map.update!(s.pools, 0, &[card | &1])}}
 
         {pack, seat}, s ->
-          bot_pick(s, seat, pack, Bots.drafter(s.cube) || Bots.selector(s.cube))
+          bot_pick(s, seat, pack, Bots.person(s.cube, s.seed, seat) || Bots.selector(s.cube))
       end)
 
     direction = if rem(s.round, 2) == 0, do: 1, else: -1

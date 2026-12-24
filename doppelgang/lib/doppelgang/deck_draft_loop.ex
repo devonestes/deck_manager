@@ -436,7 +436,9 @@ defmodule Doppelgang.DeckDraftLoop do
       if swap == 0, do: {[0, 2, 4, 6], [1, 3, 5, 7]}, else: {[1, 3, 5, 7], [0, 2, 4, 6]}
 
     {even, odd} = Practice.eval_focus(seed)
-    steer = fn d -> Practice.focus_drafter(d, env.index, i) end
+
+    # The two that are measured draft as they are, the others as anybody (`Doppelgang.Personality`).
+    steer = &Doppelgang.Personality.exact(Practice.focus_drafter(&1, env.index, i))
 
     drafters =
       Map.new(0..7, fn seat ->

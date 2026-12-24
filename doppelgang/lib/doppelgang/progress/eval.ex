@@ -41,7 +41,9 @@ defmodule Doppelgang.Progress.Eval do
       if side[seat] == :a, do: Map.fetch!(a, key), else: Map.fetch!(b, key)
     end
 
-    drafts = Pod.draft(ctx, seed, Map.new(0..7, &{&1, pick.(&1, :drafter)}))
+    # Both are measured as they are.
+    drafters = Map.new(0..7, &{&1, Doppelgang.Personality.exact(pick.(&1, :drafter))})
+    drafts = Pod.draft(ctx, seed, drafters)
     decks = Pod.decks(ctx, drafts, Map.new(0..7, &{&1, pick.(&1, :builder)}))
 
     games =

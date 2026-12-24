@@ -270,7 +270,8 @@ defmodule Doppelgang.DeckNets do
         deck_value: optional(folder, "deck_value.etf", &DeckModel.load/1),
         card_value: optional(folder, "card_value.etf", &CardModel.load/1),
         hand_value: optional(folder, "hand_value.etf", &HandModel.load/1),
-        timing: optional(folder, "timing.etf", &PickTiming.load/1)
+        timing: optional(folder, "timing.etf", &PickTiming.load/1),
+        versions: versions(folder)
       }
 
       Map.put(entry, :ratings, ratings(entry.card_value))
@@ -283,6 +284,30 @@ defmodule Doppelgang.DeckNets do
   def ratings(%{offsets: offsets} = model) do
     cards = for name <- Map.keys(offsets), Card.card?(name), do: Card.get(name)
     CardModel.values(model, cards, scale: Environment.network_scale()) |> Map.new()
+  end
+
+  @versions 12
+
+  @doc """
+  Keeps how a type drafts now (`entry`: what cards are worth to it and its pick timing) among its earlier versions,
+  the newest first and at most #{@versions}, for the table to have some variety (`Doppelgang.Personality`).
+  """
+  def remember(base, id, entry) do
+    folder = Path.join(base, id)
+    now = %{ratings: entry[:ratings], timing: entry[:timing]}
+
+    if now.ratings != nil do
+      earlier = Enum.reject(versions(folder), &(&1 == now))
+      write(Path.join(folder, "versions.etf"), Enum.take([now | earlier], @versions))
+      invalidate(base)
+    end
+
+    :ok
+  end
+
+  defp versions(folder) do
+    for v <- read(Path.join(folder, "versions.etf")) || [],
+        do: %{v | timing: v.timing && PickTiming.current(v.timing)}
   end
 
   defp optional(folder, name, load) do

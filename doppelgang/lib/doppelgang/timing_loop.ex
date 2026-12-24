@@ -5,20 +5,20 @@ defmodule Doppelgang.TimingLoop do
 
   A round:
 
-    1. practice drafts in which every seat is steered into another type and times its picks in its
-       own random way, the same for the whole draft (its type's network moved at random), so that all
-       sorts of habits meet: one seat grabs what another leaves for later;
+    1. practice drafts in which every seat is steered into another type and is somebody (`Doppelgang.Personality`): it
+       times its picks in its own way for the whole draft, from today's network, an earlier round's or an earlier
+       version's, so that all sorts of habits meet: one seat grabs what another leaves for later;
     2. all decks of a pod play each other, each piloted by its type's player;
     3. each type's network learns the picks of the drafts by how well they ended compared with what the
        type usually wins. Other types' drafts count a little too: when a card comes back is the same for all.
 
-  What the last round leaves is kept (`install/3`); `check/4` can play it against the old networks in the same
-  packs, to be told and nothing more. `data/train/<env>/timing/` has the networks of every round and `log.md`.
+  What the last round leaves is kept (`install/4`); `trial/5` can tell how it does beside the old networks. `data/train/<env>/timing/` has the networks of every round and `log.md`.
   """
 
   alias Doppelgang.{
     DeckImprove,
     DeckNets,
+    Personality,
     PickTiming,
     Pod,
     StageLoop,
@@ -29,8 +29,6 @@ defmodule Doppelgang.TimingLoop do
 
   @others 0.25
   @sharpness 0.15
-  # Fewer check pods than this can't show a type to be worse.
-  @enough 10
 
   @doc """
   Runs `rounds` (6) of `pods` (100) practice drafts each, then a check of `check_pods` (0: none).
@@ -56,11 +54,15 @@ defmodule Doppelgang.TimingLoop do
       "\n## #{cfg.name}, #{DateTime.utc_now() |> DateTime.truncate(:second)}: when to take what"
     )
 
-    {new, _} =
-      Enum.reduce(1..rounds//1, {first, []}, fn round, {nets, before} ->
+    {new, _, past} =
+      Enum.reduce(1..rounds//1, {first, [], []}, fn round, {nets, before, past} ->
         wide = spread * :math.pow(0.5, (round - 1) / max(rounds - 1, 1))
-        drafts = practice(cfg, bots, nets, wide, rem(stamp, 1_000_000) * 1000 + round * 100_000)
+
+        drafts =
+          practice(cfg, bots, [nets | past], wide, rem(stamp, 1_000_000) * 1000 + round * 100_000)
+
         # The last round's drafts still say something, half as much.
+        now = nets
         nets = learn(nets, drafts, before, round)
 
         File.write!(
@@ -69,18 +71,20 @@ defmodule Doppelgang.TimingLoop do
         )
 
         say(cfg, "round #{round}: #{length(drafts)} drafts, spread #{Float.round(wide, 2)}")
-        {nets, drafts}
+        {nets, drafts, [now | past]}
       end)
 
-    # What the practice drafts taught stays. Against the old way of drafting it can be told how it does, but that
-    # is no fair trial: drafters who wait find nothing left among those who don't.
+    # What the practice drafts taught stays; how it does at varied tables can be told.
     result =
       case Keyword.get(opts, :check_pods, 0) do
-        0 -> nil
-        pods -> check(cfg, bots, {old, new}, pods) |> tap(&say(cfg, table(bots, &1)))
+        0 ->
+          nil
+
+        pods ->
+          trial(cfg, bots, [{"before", old}, {"now", new}], pods) |> tap(&say(cfg, table(&1)))
       end
 
-    install(cfg, bots, new)
+    install(cfg, bots, new, past)
     say(cfg, "#{map_size(new)} decks have their new pick timing")
     %{networks: new, check: result}
   end
@@ -88,12 +92,18 @@ defmodule Doppelgang.TimingLoop do
   ## Practice
 
   @doc false
-  def practice(cfg, bots, nets, spread, base) do
+  def practice(cfg, bots, [now | past], spread, base) do
     pmap(1..cfg.pods, cfg, fn k ->
       seed = base + k
       seats = DeckImprove.seats(bots, seed)
-      own = Map.new(seats, fn {i, id} -> {i, PickTiming.vary(nets[id], spread, seed * 8 + i)} end)
-      {drafts, decks} = pod(bots, seed, seats, own)
+
+      drafters =
+        Map.new(seats, fn {i, id} ->
+          rounds = for nets <- past, do: %{ratings: nil, timing: nets[id]}
+          {i, somebody(bots, id, now[id], rounds, {seed, i}, spread)}
+        end)
+
+      {drafts, decks} = pod(bots, seed, drafters)
       points = games(bots, seats, decks, seed, for(a <- 0..7, b <- (a + 1)..7//1, do: {a, b}))
 
       for %{seat: i, timing: picks} <- drafts,
@@ -106,13 +116,23 @@ defmodule Doppelgang.TimingLoop do
     |> Enum.concat()
   end
 
-  # A pod with seat `i` steered into the type `seats[i]` and timing its picks by `own[i]` (nil: by none).
-  defp pod(bots, seed, seats, own) do
-    drafters =
-      Map.new(seats, fn {i, id} ->
-        {i, DeckImprove.steered(put_in(bots.drafter.deck_nets.entries[id][:timing], own[i]), id)}
-      end)
+  # Somebody (`Doppelgang.Personality`) steered into type `id`, who has its timing from now, an earlier round or an
+  # earlier version.
+  defp somebody(bots, id, timing, rounds, seed, spread) do
+    bots
+    |> with_entry(
+      id,
+      &Map.merge(&1, %{timing: timing, versions: rounds ++ (&1[:versions] || [])})
+    )
+    |> Personality.give(seed, timing: spread)
+    |> Personality.exact()
+  end
 
+  # The drafter steered into type `id`, whose entry `change` alters.
+  defp with_entry(bots, id, change),
+    do: bots |> update_in([:drafter, :deck_nets, :entries, id], change) |> DeckImprove.steered(id)
+
+  defp pod(bots, seed, drafters) do
     drafts = Pod.draft(bots.ctx, seed, drafters)
     {drafts, Pod.decks(bots.ctx, drafts, Map.new(0..7, &{&1, bots.builder}))}
   end
@@ -169,59 +189,47 @@ defmodule Doppelgang.TimingLoop do
     for d <- drafts, do: {d, share * :math.exp((d.rate - usual[d.id]) / @sharpness)}
   end
 
-  ## The check
+  ## The trial
 
   @doc """
-  `{old, new}` networks (`%{id => network}`) against each other: pods in which half the seats time their
-  picks the new way and half the old way, the same packs again the other way round, new decks against old ones only.
-  Returns `%{rate:, half:, types: %{id => %{gain:, half:, pods:, worse:}}}`: the share the new way won, and what
-  each type gained by it.
+  Several sets of networks (`arms`, `[{name, %{id => network or nil}}]`) in the same seat of the same drafts, the
+  other seats being anybody (`Doppelgang.Personality`): each arm's deck plays the seven others of its draft. Returns
+  `[%{name:, rate:, half:, pods:, types: %{id => rate}}]`, `half` being half the 95% interval.
   """
-  def check(cfg, bots, {old, new}, pods) do
+  def trial(cfg, bots, arms, pods, base \\ 900_000_000) do
     rows =
       pmap(1..pods, cfg, fn k ->
-        seed = 900_000_000 + k
+        seed = base + k
         seats = DeckImprove.seats(bots, seed)
+        mine = rem(k, 8)
+        others = Map.new(seats, fn {i, id} -> {i, DeckImprove.steered(bots, id)} end)
+        pairs = for b <- 0..7, b != mine, do: {mine, b}
 
-        [even, odd] =
-          for side <- [0, 1] do
-            own =
-              Map.new(seats, fn {i, id} -> {i, if(rem(i, 2) == side, do: new, else: old)[id]} end)
+        for {name, nets} <- arms do
+          me =
+            bots
+            |> with_entry(seats[mine], &Map.put(&1, :timing, nets[seats[mine]]))
+            |> Personality.exact()
 
-            {_, decks} = pod(bots, seed, seats, own)
-            games(bots, seats, decks, seed, for(a <- [0, 2, 4, 6], b <- [1, 3, 5, 7], do: {a, b}))
-          end
-
-        for {i, id} <- seats do
-          {mine, other} = if rem(i, 2) == 0, do: {even, odd}, else: {odd, even}
-          %{id: id, new: mean(mine[i]), old: mean(other[i])}
+          {_, decks} = pod(bots, seed, Map.put(others, mine, me))
+          {name, seats[mine], mean(games(bots, seats, decks, seed, pairs)[mine])}
         end
       end)
+      |> List.flatten()
 
-    if rows == [], do: raise("no check draft worked, see #{cfg.home}/crashes")
-    rates = for pod <- rows, do: mean(Enum.map(pod, & &1.new))
+    if rows == [], do: raise("no trial draft worked, see #{cfg.home}/crashes")
 
-    # Between a type's two drafts its rivals changed ways too, so the difference is what it gained plus
-    # what they did on average.
-    rivals = mean(for pod <- rows, r <- pod, do: r.new - r.old) / 2
+    for {name, _} <- arms do
+      own = for {^name, id, rate} <- rows, do: {id, rate}
+      rates = Enum.map(own, &elem(&1, 1))
 
-    types =
-      rows
-      |> Enum.concat()
-      |> Enum.group_by(& &1.id, &(&1.new - &1.old - rivals))
-      |> Map.new(fn {id, gains} ->
-        {gain, half} = {mean(gains), half(gains)}
+      types =
+        own
+        |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+        |> Map.new(fn {id, r} -> {id, mean(r)} end)
 
-        {id,
-         %{
-           gain: gain,
-           half: half,
-           pods: length(gains),
-           worse: length(gains) >= @enough and gain + half < 0
-         }}
-      end)
-
-    %{rate: mean(rates), half: half(rates), pods: length(rows), types: types}
+      %{name: name, rate: mean(rates), half: half(rates), pods: length(rates), types: types}
+    end
   end
 
   @doc """
@@ -229,13 +237,13 @@ defmodule Doppelgang.TimingLoop do
   practice drafts (set aside, or of other colours) begins with a copy of the one whose colours are closest, as it has its
   say in a seat's first picks too.
   """
-  def install(cfg, bots, new) do
+  def install(cfg, bots, new, rounds \\ []) do
     base = DeckNets.dir(cfg.dirs.draft)
     trained = for id <- Map.keys(new), do: {id, colours(bots, id)}
 
     for {id, _} <- bots.drafter.deck_nets.entries, trained != [] do
       entry = DeckNets.entry(base, id)
-      begun? = entry[:timing] != nil and Enum.any?(entry.timing.w2, &(&1 != 0.0))
+      begun? = entry[:timing] != nil and learned?(entry.timing)
 
       net =
         cond do
@@ -244,18 +252,28 @@ defmodule Doppelgang.TimingLoop do
           true -> new[closest(colours(bots, id), trained)]
         end
 
-      if net,
-        do:
-          DeckNets.put_entry(
-            base,
-            id,
-            entry |> Map.take([:params, :value]) |> Map.put(:timing, net)
-          )
+      if net do
+        # The way here stays as earlier versions: how it timed its picks before, and every other round.
+        steps = for {nets, i} <- Enum.with_index(rounds), rem(i, 2) == 1, n = nets[id], do: n
+
+        for timing <- Enum.reverse([entry[:timing] | steps] |> Enum.uniq()),
+            timing != nil and learned?(timing),
+            do: DeckNets.remember(base, id, %{entry | timing: timing})
+
+        DeckNets.put_entry(
+          base,
+          id,
+          entry |> Map.take([:params, :value]) |> Map.put(:timing, net)
+        )
+      end
     end
 
     if cfg.publish,
       do: TrainCycle.publish_decks(cfg.dirs.draft, TrainEnv.dir(cfg.env, :draft))
   end
+
+  # A network that has learned nothing yet adds nothing.
+  defp learned?(timing), do: Enum.any?(timing.w2, &(&1 != 0.0))
 
   defp colours(bots, id) do
     case bots.drafter.deck_nets.entries[id].meta do
@@ -272,14 +290,11 @@ defmodule Doppelgang.TimingLoop do
     id
   end
 
-  defp table(bots, r) do
-    "new timing against the old: #{pc(r.rate)} +-#{pc(r.half)} (#{r.pods} pods, #{r.pods * 32} games)\n\n" <>
-      "| Deck | Gain | Pods |\n|---|---|---|\n" <>
-      (r.types
-       |> Enum.sort_by(&(-elem(&1, 1).gain))
-       |> Enum.map_join("\n", fn {id, t} ->
-         "| #{DeckImprove.label(bots, id)} | #{pc(t.gain)} +-#{pc(t.half)}#{if t.worse, do: ", clearly worse"} | #{t.pods} |"
-       end)) <> "\n"
+  @doc "A trial's outcome as text."
+  def table(arms) do
+    "| Networks | Win rate | Drafts |\n|---|---|---|\n" <>
+      Enum.map_join(arms, "\n", &"| #{&1.name} | #{pc(&1.rate)} +-#{pc(&1.half)} | #{&1.pods} |") <>
+      "\n"
   end
 
   defp pmap(range, cfg, fun),

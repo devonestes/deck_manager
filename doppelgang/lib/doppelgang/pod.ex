@@ -5,11 +5,12 @@ defmodule Doppelgang.Pod do
   `round_robin/3`). Everything is seeded; the same seed and drafters give the same pod.
   """
 
-  alias Doppelgang.{Builder, Draft, Drafter, Trophy}
+  alias Doppelgang.{Builder, Draft, Drafter, Personality, Trophy}
 
-  @doc "The draft of pod `seed`: `drafters` is `%{seat => drafter}` (`Doppelgang.Drafter`); `forced` as for `Draft.run/2`."
+  @doc "The draft of pod `seed`: `drafters` is `%{seat => drafter}` (`Doppelgang.Drafter`); `forced` as for `Draft.run/2`. Every seat is somebody (`Doppelgang.Personality`) but those that are `exact`."
   def draft(ctx, seed, drafters, forced \\ %{}) do
-    drafters = Map.new(drafters, fn {seat, d} -> {seat, lean(ctx, d)} end)
+    drafters =
+      Map.new(drafters, fn {seat, d} -> {seat, Personality.give(lean(ctx, d), {seed, seat})} end)
 
     Draft.run(
       ctx.source,

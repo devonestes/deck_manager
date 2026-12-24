@@ -41,7 +41,17 @@ defmodule Doppelgang.DeckImprove do
     DeckSet
   }
 
-  alias Doppelgang.{Drafter, Pod, Practice, StageLoop, TrainCycle, TrainEnv, Trophy, Value}
+  alias Doppelgang.{
+    Drafter,
+    Personality,
+    Pod,
+    Practice,
+    StageLoop,
+    TrainCycle,
+    TrainEnv,
+    Trophy,
+    Value
+  }
 
   @games_a_deck 6
 
@@ -49,7 +59,7 @@ defmodule Doppelgang.DeckImprove do
   Runs turns until `hours` have passed or `decks` types had a turn. Options: `dir` (default
   `data/train/<env>`), `hours` (3), `decks`, `only` (colour pairs, `["WU", "UR"]`: the others are measured but have no
   turns), `workers` (one for each core), `scale` (1.0, of all the numbers of games),
-  `measure_pods` (60), `check_pods` (90), `publish` (true: each improvement goes to the table's
+  `measure_pods` (100), `check_pods` (90), `publish` (true: each improvement goes to the table's
   folders), `say`, `clock` (seconds). Returns the state.
   """
   def run(env, opts \\ []) do
@@ -101,7 +111,7 @@ defmodule Doppelgang.DeckImprove do
       workers: Keyword.get(opts, :workers, Doppelgang.Workers.default()),
       scale: scale,
       field_pods: sized.(40, 2),
-      measure_pods: Keyword.get(opts, :measure_pods, sized.(60, 2)),
+      measure_pods: Keyword.get(opts, :measure_pods, sized.(100, 2)),
       check_pods: Keyword.get(opts, :check_pods, sized.(90, 2)),
       selfplay: sized.(3000, 20),
       hand_games: sized.(600, 20),
@@ -268,18 +278,30 @@ defmodule Doppelgang.DeckImprove do
   ## Measuring
 
   @doc """
-  Every type's win rate in whole drafts of these bots, each seat steered into another type and
-  every pair of a pod's decks playing once: `[%{id:, rate:, half:, drafts:}]`, the worst first.
+  Every type's win rate in whole drafts of these bots, each seat steered into another type, every other seat drafting as
+  its type does now and the rest as anybody (`Doppelgang.Personality`), playing each other once: `[%{id:, rate:, half:, drafts:}]`, the worst first.
   """
   def measure(cfg, bots, base) do
     pmap(1..cfg.measure_pods, cfg, fn k ->
       seed = base + k
       seats = seats(bots, seed)
-      drafts = Pod.draft(bots.ctx, seed, Map.new(seats, fn {i, id} -> {i, steered(bots, id)} end))
+      # Every other seat is measured, drafting as its type does now; the rest are anybody.
+      measured? = &(rem(&1 + seed, 2) == 0)
+
+      drafters =
+        Map.new(seats, fn {i, id} ->
+          drafter = steered(bots, id)
+          {i, if(measured?.(i), do: Personality.exact(drafter), else: drafter)}
+        end)
+
+      drafts = Pod.draft(bots.ctx, seed, drafters)
       decks = Pod.decks(bots.ctx, drafts, Map.new(0..7, &{&1, bots.builder}))
       players = Map.new(seats, fn {i, id} -> {i, player(bots.shared, bots.play.entries[id])} end)
 
-      for a <- 0..7, b <- (a + 1)..7//1, seats[a] != seats[b] do
+      for a <- 0..7,
+          b <- (a + 1)..7//1,
+          seats[a] != seats[b],
+          measured?.(a) or measured?.(b) do
         game = seed * 100 + a * 8 + b
 
         points =
@@ -287,7 +309,7 @@ defmodule Doppelgang.DeckImprove do
           |> Trophy.play(players[a], decks[b], players[b], game, rem(game, 2))
           |> Trophy.points()
 
-        [{seats[a], seed, points}, {seats[b], seed, 1.0 - points}]
+        for {i, p} <- [{a, points}, {b, 1.0 - points}], measured?.(i), do: {seats[i], seed, p}
       end
     end)
     |> List.flatten()
@@ -530,7 +552,7 @@ defmodule Doppelgang.DeckImprove do
         table = Map.new(0..7, &{&1, bots.drafter})
 
         draft = fn b ->
-          Pod.draft(bots.ctx, seed, Map.put(table, seat, steered(b, id)))
+          Pod.draft(bots.ctx, seed, Map.put(table, seat, Personality.exact(steered(b, id))))
         end
 
         one = draft.(bots)
@@ -658,6 +680,8 @@ defmodule Doppelgang.DeckImprove do
           if stage == :play,
             do: Map.take(new.play, [:params, :value, :hand_value]),
             else: %{card_value: new.cards}
+
+        if stage == :draft, do: DeckNets.remember(base, id, entry)
 
         DeckNets.put_entry(
           base,
