@@ -1,0 +1,406 @@
+defmodule Doppelgang.Value.Position do
+  @moduledoc """
+  What the position network reads beyond the counts of `Doppelgang.Value.features/2`: for each side what its cards
+  are worth in its own deck, the race, the combat to come, the mana to come, what keeps giving, what is left to draw and
+  to answer with, and what both decks are made of (decklists are open). Everything describes; what matters, and how much,
+  is the network's to learn.
+
+  `side_names/0` for each side ("my ...", "their ..."), then `shared_names/0`, in `features/2`'s order. Add names at the
+  END of a list and `Doppelgang.Value.widen/2` gives every network the new inputs.
+  """
+
+  alias Doppelgang.{Card, Characteristics, State, Traits, Worth}
+
+  @side_keys ~w(
+    board_worth best_worth second_worth hand_worth hand_best_worth hand_castable_worth hand_stuck_worth
+    graveyard_worth library_worth library_best_worth
+    biggest_value average_power small_creatures big_creatures tough_creatures fliers reachers haste_creatures
+    vigilant_creatures defenders double_strikers warded unblockable token_power counters_on_board modified
+    legendaries same_type artifacts enchantments equipment equipped auras vehicles planeswalkers
+    lands_next mana_next mana_rocks_and_dorks tapped_lands land_drop_left colours_open colours_missing
+    hand_off_colour hand_too_dear hand_two_spells dearest_castable mana_played land_chance_next spell_chance_next
+    attack_through attack_air attack_all clock_ground clock_air safe_attackers bad_attackers good_blockers
+    ready_blockers swing_back lethal_now lethal_next lifelink_ready attackers_now
+    draw_engines token_engines damage_engines life_engines growth_engines removal_engines anthems sacrifice_outlets
+    activated_open
+    graveyard_usable graveyard_recursion recursion_in_hand graveyard_size
+    answers_creature answers_artifact answers_enchantment answers_walker answers_left sweepers_left counters_left
+    answers_for_best fast_answers_open tricks_open flash_open counterspell_open
+    library_left_threats library_left_draw library_left_lands turns_to_deck
+    poison experience monarch_mine blessing ring speed cant_lose untouchable extra_turns mulligans
+    stack_mine tokens_total
+    deck_mana_value deck_creatures deck_removal deck_counterspells deck_sweepers deck_tricks deck_draw deck_fast
+    deck_fliers deck_lands deck_worth_spread
+  )a
+  @side Enum.map(@side_keys, &Atom.to_string/1)
+
+  @shared [
+    "upkeep or draw",
+    "first main",
+    "combat",
+    "blocks declared",
+    "second main",
+    "end step",
+    "stack size",
+    "attackers",
+    "blockers",
+    "I went first",
+    "turns left",
+    "race",
+    "race in the air",
+    "worth on board difference",
+    "worth in hand difference",
+    "worth left difference",
+    "my answers × their best",
+    "their answers × my best",
+    "my engines - theirs",
+    "cards difference",
+    "mana next difference",
+    "swing back is lethal",
+    "my blockers - their attackers"
+  ]
+
+  def side_names, do: @side
+  def shared_names, do: @shared
+
+  def names,
+    do: Enum.map(@side, &"my #{&1}") ++ Enum.map(@side, &"their #{&1}") ++ @shared
+
+  @doc "The inputs (`names/0`) of the position in `state`, from `me`'s side."
+  def features(%State{} = state, me) do
+    them = State.next_player(state, me)
+    boards = Map.new([me, them], &{&1, board(state, &1)})
+    mine = side(state, me, boards[me], boards[them])
+    theirs = side(state, them, boards[them], boards[me])
+    (list(mine) ++ list(theirs) ++ shared(state, me, mine, theirs)) |> Enum.map(&number/1)
+  end
+
+  defp list(side), do: Enum.map(@side_keys, &Map.fetch!(side, &1))
+
+  defp number(true), do: 1.0
+  defp number(false), do: 0.0
+  defp number(nil), do: 0.0
+  defp number(n), do: n * 1.0
+
+  ## A side's permanents, looked at once
+
+  defp board(s, p) do
+    own = Enum.filter(s.battlefield, &(&1.controller == p))
+    {lands, others} = Enum.split_with(own, &Card.land?(&1.card))
+
+    creatures =
+      for o <- own, Characteristics.creature?(s, o) do
+        {power, toughness} = Characteristics.power_toughness(s, o)
+        keywords = Characteristics.keywords(s, o)
+        damage = max(power || 0, 0) * if(:double_strike in keywords, do: 2, else: 1)
+
+        %{
+          o: o,
+          power: max(power || 0, 0),
+          toughness: toughness || 0,
+          left: (toughness || 0) - (Map.get(o, :damage) || 0),
+          keywords: keywords,
+          damage: damage,
+          ready:
+            not o.tapped and (not o.summoning_sick or :haste in keywords) and
+              :defender not in keywords,
+          untapped: not o.tapped,
+          flying: :flying in keywords,
+          worth: Worth.of(s, o.owner, o.card.name)
+        }
+      end
+
+    %{
+      own: own,
+      lands: lands,
+      others: others,
+      creatures: creatures,
+      traits: Enum.map(others, &{&1, Traits.of(&1.card)})
+    }
+  end
+
+  ## One side
+
+  defp side(s, p, b, foe) do
+    player = State.player(s, p)
+    q = State.next_player(s, p)
+    worth = fn o -> Worth.of(s, p, o.card.name) end
+    hand = Enum.map(player.hand, &{&1, Traits.of(&1.card), worth.(&1)})
+    {hand_lands, spells} = Enum.split_with(hand, fn {_, t, _} -> t.land end)
+    library = Enum.map(player.library, &{Traits.of(&1.card), worth.(&1)})
+    left = max(length(library), 1)
+    traits = Enum.map(b.traits, &elem(&1, 1))
+    count = fn list, key -> Enum.count(list, & &1[key]) end
+
+    untapped = Enum.reject(b.lands, & &1.tapped)
+    sources = Enum.map(b.lands, &land_colours/1)
+    colours = sources |> List.flatten() |> Enum.uniq()
+    makers = Enum.count(traits, & &1.ramps)
+    mana = length(b.lands) + makers
+    drop? = player.lands_played == 0
+    next = mana + if(hand_lands != [], do: 1, else: 0)
+    payable? = fn t -> t.colours -- colours == [] end
+    {castable, stuck} = Enum.split_with(spells, fn {_, t, _} -> t.mv <= next and payable?.(t) end)
+    now = length(untapped)
+
+    open = fn key ->
+      Enum.count(spells, fn {_, t, _} -> t[key] and t.mv <= now and payable?.(t) end)
+    end
+
+    costs = spells |> Enum.map(fn {_, t, _} -> t.mv end) |> Enum.sort()
+
+    worths = b.others |> Enum.map(&Worth.of(s, &1.owner, &1.card.name)) |> Enum.sort(:desc)
+    hand_worths = Enum.map(spells, &elem(&1, 2))
+    c = b.creatures
+    combat = combat(c, foe.creatures)
+    back = combat(foe.creatures, c)
+    buried = Enum.map(player.graveyard, &{Traits.of(&1.card), worth.(&1)})
+    reach = fn key -> Enum.count(spells, fn {_, t, _} -> t[key] end) end
+    ahead = fn key -> Enum.count(library, fn {t, _} -> t[key] end) end
+    answers = reach.(:removal) + ahead.(:removal)
+    has = fn k -> Enum.count(c, &(k in &1.keywords)) end
+    life = State.player(s, q).life
+    air = combat.air
+
+    deck =
+      Enum.map(hand, fn {_, t, w} -> {t, w} end) ++
+        library ++ buried ++ Enum.map(b.traits, fn {o, t} -> {t, worth.(o)} end)
+
+    deck_spells = Enum.reject(deck, fn {t, _} -> t.land end)
+
+    share = fn key ->
+      Enum.count(deck_spells, fn {t, _} -> t[key] end) / max(length(deck_spells), 1)
+    end
+
+    types = c |> Enum.flat_map(& &1.o.card.subtypes) |> Enum.frequencies() |> Map.values()
+
+    %{
+      board_worth: sum(worths),
+      best_worth: Enum.at(worths, 0, 0.0),
+      second_worth: Enum.at(worths, 1, 0.0),
+      hand_worth: sum(hand_worths),
+      hand_best_worth: Enum.max(hand_worths, fn -> 0.0 end),
+      hand_castable_worth: sum(Enum.map(castable, &elem(&1, 2))),
+      hand_stuck_worth: sum(Enum.map(stuck, &elem(&1, 2))),
+      graveyard_worth: sum(Enum.map(buried, &elem(&1, 1))) |> cap(20),
+      library_worth: sum(Enum.map(library, &elem(&1, 1))) / left,
+      library_best_worth: library |> Enum.map(&elem(&1, 1)) |> Enum.max(fn -> 0.0 end),
+      biggest_value: c |> Enum.map(&(&1.damage + &1.toughness / 2)) |> Enum.max(fn -> 0 end),
+      average_power: sum(Enum.map(c, & &1.power)) / max(length(c), 1),
+      small_creatures: Enum.count(c, &(&1.power <= 1)),
+      big_creatures: Enum.count(c, &(&1.power >= 4)),
+      tough_creatures: Enum.count(c, &(&1.toughness >= 4)),
+      fliers: has.(:flying),
+      reachers: has.(:reach),
+      haste_creatures: has.(:haste),
+      vigilant_creatures: has.(:vigilance),
+      defenders: has.(:defender),
+      double_strikers: has.(:double_strike),
+      warded: Enum.count(traits, & &1.protected),
+      unblockable: has.(:unblockable),
+      token_power: c |> Enum.filter(& &1.o.token) |> Enum.map(& &1.power) |> sum(),
+      counters_on_board:
+        b.others
+        |> Enum.flat_map(&Map.values(&1.counters))
+        |> Enum.filter(&is_number/1)
+        |> sum()
+        |> cap(30),
+      modified: modified(s, c),
+      legendaries: count.(traits, :legendary),
+      same_type: Enum.max(types, fn -> 0 end),
+      artifacts: count.(traits, :artifact),
+      enchantments: count.(traits, :enchantment),
+      equipment: count.(traits, :equipment),
+      equipped: Enum.count(b.traits, fn {o, t} -> t.equipment and o.attached_to != nil end),
+      auras: count.(traits, :aura),
+      vehicles: count.(traits, :vehicle),
+      planeswalkers: count.(traits, :planeswalker),
+      lands_next: length(b.lands) + if(hand_lands != [] and drop?, do: 1, else: 0),
+      mana_next: next,
+      mana_rocks_and_dorks: makers,
+      tapped_lands: length(b.lands) - now,
+      land_drop_left: drop? and hand_lands != [],
+      colours_open: untapped |> Enum.flat_map(&land_colours/1) |> Enum.uniq() |> length(),
+      colours_missing:
+        spells
+        |> Enum.flat_map(fn {_, t, _} -> t.colours -- colours end)
+        |> Enum.uniq()
+        |> length(),
+      hand_off_colour: Enum.count(spells, fn {_, t, _} -> not payable?.(t) end),
+      hand_too_dear: Enum.count(spells, fn {_, t, _} -> t.mv > next end),
+      hand_two_spells: match?([a, b | _] when a + b <= next, costs),
+      dearest_castable: castable |> Enum.map(fn {_, t, _} -> t.mv end) |> Enum.max(fn -> 0 end),
+      mana_played: sum(Enum.map(traits, & &1.mv)) + sum(Enum.map(buried, fn {t, _} -> t.mv end)),
+      land_chance_next: ahead.(:land) / left,
+      spell_chance_next: Enum.count(library, fn {t, _} -> not t.land and t.mv <= next end) / left,
+      attack_through: combat.through,
+      attack_air: air,
+      attack_all: combat.all,
+      clock_ground: clock(life, combat.through),
+      clock_air: clock(life, air),
+      safe_attackers: combat.safe,
+      bad_attackers: combat.bad,
+      good_blockers: back.stopped,
+      ready_blockers: Enum.count(c, & &1.untapped),
+      swing_back: back.all,
+      lethal_now: combat.through >= life,
+      lethal_next: combat.all >= life,
+      lifelink_ready:
+        c
+        |> Enum.filter(&(&1.ready and :lifelink in &1.keywords))
+        |> Enum.map(& &1.damage)
+        |> sum(),
+      attackers_now: Enum.count(s.attackers, fn id -> Enum.any?(c, &(&1.o.id == id)) end),
+      draw_engines: count.(traits, :draws_again),
+      token_engines: count.(traits, :makes_tokens_again),
+      damage_engines: count.(traits, :damage_again),
+      life_engines: count.(traits, :gains_again),
+      growth_engines: count.(traits, :grows_again),
+      removal_engines: count.(traits, :removes_again),
+      anthems: count.(traits, :static),
+      sacrifice_outlets: count.(traits, :sacrifices),
+      activated_open: if(now > 0, do: sum(Enum.map(traits, & &1.activated)), else: 0),
+      graveyard_usable: Enum.count(buried, fn {t, _} -> t.from_graveyard end),
+      graveyard_recursion: Enum.count(traits, & &1.digs),
+      recursion_in_hand: reach.(:digs),
+      graveyard_size: length(buried),
+      answers_creature: reach.(:hits_creature),
+      answers_artifact: reach.(:hits_artifact),
+      answers_enchantment: reach.(:hits_enchantment),
+      answers_walker: reach.(:hits_walker),
+      answers_left: answers,
+      sweepers_left: reach.(:sweeps) + ahead.(:sweeps),
+      counters_left: reach.(:counterspell) + ahead.(:counterspell),
+      answers_for_best: min(answers, 5) * best_worth(foe),
+      fast_answers_open: open.(:fast_removal),
+      tricks_open: open.(:trick),
+      flash_open: open.(:fast),
+      counterspell_open: open.(:counterspell),
+      library_left_threats: ahead.(:creature),
+      library_left_draw: ahead.(:draws),
+      library_left_lands: ahead.(:land),
+      turns_to_deck: min(length(player.library), 20),
+      poison: player.poison,
+      experience: player.experience,
+      monarch_mine: s.monarch == p,
+      blessing: player.blessing,
+      ring: player.ring,
+      speed: player.speed || 0,
+      cant_lose: State.player_has?(s, p, :cant_lose),
+      untouchable: State.protected_player?(s, p),
+      extra_turns: Enum.count(s.extra_turns, &(&1 == p)),
+      mulligans: player.mulligans,
+      stack_mine: Enum.count(s.stack, &(&1.controller == p)),
+      tokens_total: Enum.count(b.others, & &1.token),
+      deck_mana_value:
+        sum(Enum.map(deck_spells, fn {t, _} -> t.mv end)) / max(length(deck_spells), 1),
+      deck_creatures: share.(:creature),
+      deck_removal: share.(:removal),
+      deck_counterspells: share.(:counterspell),
+      deck_sweepers: share.(:sweeps),
+      deck_tricks: share.(:trick),
+      deck_draw: share.(:draws),
+      deck_fast: share.(:fast),
+      deck_fliers: share.(:flier),
+      deck_lands: Enum.count(deck, fn {t, _} -> t.land end) / max(length(deck), 1),
+      deck_worth_spread: spread(Enum.map(deck_spells, &elem(&1, 1)))
+    }
+  end
+
+  defp best_worth(b),
+    do: b.creatures |> Enum.map(&max(&1.worth + &1.damage / 2, 0.0)) |> Enum.max(fn -> 0.0 end)
+
+  defp modified(s, creatures), do: Enum.count(creatures, &Characteristics.modified?(s, &1.o))
+
+  defp land_colours(o) do
+    for %{kind: :mana, add: add} <- Card.abilities(o.card),
+        key <- Map.keys(add),
+        c <- Doppelgang.Mana.colours_of(key),
+        uniq: true,
+        do: c
+  end
+
+  # What `attackers` could do to a side with `defenders`, simply: each blocker stops one attacker it can
+  # block, the hardest hitters first; fliers only by fliers and reach.
+  defp combat(attackers, defenders) do
+    ready = Enum.filter(attackers, & &1.ready)
+    blockers = Enum.filter(defenders, & &1.untapped)
+    sky = Enum.count(blockers, &(&1.flying or :reach in &1.keywords))
+    hits = fn list -> list |> Enum.map(& &1.damage) |> Enum.sort(:desc) end
+    {fliers, ground} = Enum.split_with(ready, &(&1.flying or :unblockable in &1.keywords))
+    air = fliers |> hits.() |> Enum.drop(sky) |> sum()
+    through = air + (ground |> hits.() |> Enum.drop(length(blockers)) |> sum())
+
+    judged =
+      for a <- ready do
+        can = Enum.filter(blockers, &(not a.flying or &1.flying or :reach in &1.keywords))
+        dies? = Enum.any?(can, &kills?(&1, a))
+        {dies?, Enum.any?(can, &(kills?(&1, a) and not kills?(a, &1)))}
+      end
+
+    %{
+      air: air,
+      through: through,
+      all:
+        attackers |> Enum.reject(&(:defender in &1.keywords)) |> Enum.map(& &1.damage) |> sum(),
+      safe: Enum.count(judged, fn {dies?, _} -> not dies? end),
+      bad: Enum.count(judged, fn {_, free?} -> free? end),
+      stopped: Enum.count(judged, fn {_, free?} -> free? end)
+    }
+  end
+
+  defp kills?(a, b),
+    do:
+      :indestructible not in b.keywords and a.power > 0 and
+        (a.power >= b.left or :deathtouch in a.keywords)
+
+  defp clock(life, damage), do: min(max(life, 0) / max(damage, 0.5), 20.0)
+
+  ## Both sides
+
+  defp shared(s, me, mine, theirs) do
+    engines = fn x ->
+      x.draw_engines + x.token_engines + x.damage_engines + x.life_engines + x.growth_engines +
+        x.removal_engines
+    end
+
+    mana = fn x -> x.mana_next end
+
+    [
+      s.step in [:untap, :upkeep, :draw],
+      s.step == :main1,
+      s.step in [:beginning_of_combat, :declare_attackers],
+      s.step in [:declare_blockers, :first_strike_damage, :combat_damage, :end_of_combat],
+      s.step == :main2,
+      s.step in [:end, :cleanup],
+      length(s.stack),
+      length(s.attackers),
+      length(s.blocks),
+      hd(s.order) == me,
+      max(s.most_turns - s.turn, 0) / 10,
+      theirs.clock_ground - mine.clock_ground,
+      theirs.clock_air - mine.clock_air,
+      mine.board_worth - theirs.board_worth,
+      mine.hand_worth - theirs.hand_worth,
+      mine.library_worth - theirs.library_worth,
+      mine.answers_for_best,
+      theirs.answers_for_best,
+      engines.(mine) - engines.(theirs),
+      length(State.player(s, me).hand) - length(State.player(s, State.next_player(s, me)).hand),
+      mana.(mine) - mana.(theirs),
+      mine.swing_back >= State.player(s, me).life,
+      mine.ready_blockers - theirs.safe_attackers
+    ]
+  end
+
+  defp sum([]), do: 0.0
+  defp sum(xs), do: Enum.sum(xs)
+  defp cap(x, most), do: min(x, most)
+
+  defp spread([]), do: 0.0
+
+  defp spread(xs) do
+    m = Enum.sum(xs) / length(xs)
+    :math.sqrt(Enum.sum(Enum.map(xs, &((&1 - m) ** 2))) / length(xs))
+  end
+end

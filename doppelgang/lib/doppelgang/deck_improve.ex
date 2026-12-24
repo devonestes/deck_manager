@@ -247,7 +247,13 @@ defmodule Doppelgang.DeckImprove do
   @doc false
   def player(shared, entry) do
     own = entry.params |> Champion.skilled() |> Keyword.delete(:perturb)
-    nets = [consider_model: entry.value, hand_model: entry.hand_value]
+
+    nets = [
+      consider_model: entry.value,
+      hand_model: entry.hand_value,
+      card_worth: entry[:ratings]
+    ]
+
     shared |> Keyword.merge(own) |> Keyword.merge(Enum.reject(nets, &(elem(&1, 1) == nil)))
   end
 

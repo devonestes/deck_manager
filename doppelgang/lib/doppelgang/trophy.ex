@@ -23,7 +23,7 @@ defmodule Doppelgang.Trophy do
   control, random casts, passes and attacks.
   """
 
-  alias Doppelgang.{Card, CrashLog, Game, SeventeenLands, Value}
+  alias Doppelgang.{Card, CrashLog, Game, SeventeenLands, Value, Worth}
   alias Doppelgang.Agents.Rules
 
   @timeout 60_000
@@ -487,6 +487,12 @@ defmodule Doppelgang.Trophy do
 
         {p, {module(opts), module(opts).init(p, opts)}}
       end)
+
+    state =
+      Worth.put(state, [
+        {0, [deck: hd(decks)] ++ agent},
+        {1, [deck: List.last(decks)] ++ (rival || agent)}
+      ])
 
     rng = :rand.seed_s(:exsss, {seed, 7, 11})
     {final, snapshots} = walk(state, agents, random, 0, rng, [])

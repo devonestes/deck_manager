@@ -120,7 +120,10 @@ defmodule Doppelgang.HandPractice do
   `Doppelgang.Game.run/3` takes them and `opening` `%{player => %{offers:, kept:}}`. Player 0 goes first.
   """
   def opening([deck_a, deck_b], [opts_a, opts_b], seed) do
-    state = Doppelgang.new([deck_a, deck_b], seed: seed)
+    state =
+      [deck_a, deck_b]
+      |> Doppelgang.new(seed: seed)
+      |> Doppelgang.Worth.put([{0, [deck: deck_a] ++ opts_a}, {1, [deck: deck_b] ++ opts_b}])
 
     seats =
       for {p, deck, their, opts} <- [{0, deck_a, deck_b, opts_a}, {1, deck_b, deck_a, opts_b}],

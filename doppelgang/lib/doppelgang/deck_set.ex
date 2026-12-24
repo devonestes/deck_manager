@@ -5,7 +5,7 @@ defmodule Doppelgang.DeckSet do
 
     * `:draft`: a pick network, card values and when to take what (`Doppelgang.PickTiming`),
     * `:build`: a deck value network and card values (and a student, once there is a shared one),
-    * `:play`: a play value network and an opening-hand network.
+    * `:play`: a play value network, an opening-hand network and card values (`Doppelgang.Worth`).
 
   `complete/3` gives a type what it lacks as a copy of the stage's shared network, which is only
   there to get it started: from then on the type's copy changes by itself (the per-deck loops,
@@ -25,7 +25,7 @@ defmodule Doppelgang.DeckSet do
   @networks %{
     draft: [:pick, :card_value, :timing],
     build: [:deck_value, :card_value],
-    play: [:value, :hand_value]
+    play: [:value, :hand_value, :card_value]
   }
 
   @doc "The networks a type has in `stage`."

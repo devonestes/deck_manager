@@ -98,7 +98,9 @@ defmodule Doppelgang.Determinize do
       activated: view.activated,
       exhausted: Map.get(view, :exhausted, []),
       loop_offer: Map.get(view, :loop_offer),
-      minimum_deck: Map.get(view, :minimum_deck, 40)
+      minimum_deck: Map.get(view, :minimum_deck, 40),
+      worths: Map.get(view, :worths, %{}),
+      most_turns: Map.get(view, :most_turns, 120)
     }
 
     {state, rng}

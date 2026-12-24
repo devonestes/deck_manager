@@ -13,6 +13,8 @@ defmodule Doppelgang.Game do
       )
   """
 
+  alias Doppelgang.Worth
+
   @spec play([[String.t()]], [{module, keyword}], keyword) :: %{
           result: map,
           state: Doppelgang.State.t(),
@@ -34,7 +36,11 @@ defmodule Doppelgang.Game do
         {p, {module, module.init(p, Keyword.merge(decks_known, agent_opts))}}
       end)
 
-    run(state, seats, opts)
+    state
+    |> Worth.put(
+      for({{_, own}, p} <- Enum.with_index(agents), do: {p, [deck: Enum.at(decks, p)] ++ own})
+    )
+    |> run(seats, opts)
   end
 
   @doc """

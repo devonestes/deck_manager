@@ -518,7 +518,8 @@ defmodule Doppelgang.DeckNets do
 
       params ++
         if(entry.value, do: [consider_model: entry.value], else: []) ++
-        if(entry[:hand_value], do: [hand_model: entry.hand_value], else: [])
+        if(entry[:hand_value], do: [hand_model: entry.hand_value], else: []) ++
+        if(entry[:ratings], do: [card_worth: entry.ratings], else: [])
     else
       _ -> []
     end

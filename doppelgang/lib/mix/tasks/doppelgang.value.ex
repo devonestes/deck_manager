@@ -21,7 +21,7 @@ defmodule Mix.Tasks.Doppelgang.Value do
   bots'.
 
   `--features all` measures every candidate feature (`Value.all_features/2`,
-  #{length(Doppelgang.Value.all_names())}) rather than the chosen ones (`Value.features/2`,
+  #{length(Doppelgang.Value.names())}) rather than the chosen ones (`Value.features/2`,
   #{length(Doppelgang.Value.names())}); the model keeps which it was fitted on.
 
   `--agent-model PATH` has the bots playing the games judge with that model
@@ -97,7 +97,7 @@ defmodule Mix.Tasks.Doppelgang.Value do
     pairings = for {a, i} <- Enum.with_index(names), b <- Enum.drop(names, i), do: {a, b}
     out = Keyword.get(opts, :out, "priv/value_model.etf")
     all? = Keyword.get(opts, :features) == "all"
-    measure = if all?, do: &Value.all_features/2, else: &Value.features/2
+    measure = &Value.features/2
     agent_opts = if m = opts[:agent_model], do: [consider_model: m], else: []
 
     source = source(opts[:decks_from], pairings, random)
@@ -200,8 +200,8 @@ defmodule Mix.Tasks.Doppelgang.Value do
       if all?,
         do:
           Map.merge(model, %{
-            names: Value.all_names(),
-            columns: Enum.to_list(0..(length(Value.all_names()) - 1))
+            names: Value.names(),
+            columns: Enum.to_list(0..(length(Value.names()) - 1))
           }),
         else: model
 
