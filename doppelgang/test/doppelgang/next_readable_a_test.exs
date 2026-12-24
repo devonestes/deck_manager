@@ -91,6 +91,52 @@ defmodule Doppelgang.NextReadableATest do
     assert length(mine(s, a, "Archive Dragon")) == 1
   end
 
+  test "Excalibur II grows its equipped creature by its own charge counters" do
+    {s, a, _} = table()
+    {vanguard, s} = put(s, a, "Adanto Vanguard")
+    {sword, s} = put(s, a, "Excalibur II", attached_to: vanguard, counters: %{charge: 2})
+    assert size(s, vanguard) == {3, 3}
+    {inn, s} = give(s, a, "Adventurer's Inn")
+    s = s |> act!({:play_land, inn}) |> resolve()
+    assert counters(s, sword, :charge) == 3
+    assert size(s, vanguard) == {4, 4}
+  end
+
+  test "Dance of the Tumbleweeds makes an Elemental as big as the lands there are" do
+    {s, a, _} = table()
+    s = lands(s, a, "Forest", 5)
+    {dance, s} = give(s, a, "Dance of the Tumbleweeds")
+    s = act!(s, {:cast, dance})
+    s = s |> act!({:modes, [1]}) |> pay() |> resolve()
+    [elemental] = for o <- s.battlefield, o.controller == a, o.card.name =~ "Elemental", do: o
+    assert size(s, elemental.id) == {5, 5}
+  end
+
+  test "Cult Conscript comes back only after a non-Skeleton creature of yours died this turn" do
+    {s, a, _} = table()
+    s = lands(s, a, "Swamp", 2)
+    {conscript, s} = in_graveyard(s, a, "Cult Conscript")
+    refute {:activate_in_graveyard, conscript, 0} in options(s)
+    {skeleton, s} = put(s, a, "Cult Conscript")
+    s = Doppelgang.CardAudit.buried(s, skeleton)
+    refute {:activate_in_graveyard, conscript, 0} in options(s)
+    {bear, s} = put(s, a, "Abbot of Keral Keep")
+    s = Doppelgang.CardAudit.buried(s, bear)
+    assert {:activate_in_graveyard, conscript, 0} in options(s)
+  end
+
+  test "Ghalta costs as much less as the greatest power among the creatures you control" do
+    {s, a, _} = table()
+    {_, s} = put(s, a, "Balamb T-Rexaur")
+    {ghalta, s} = give(s, a, "Ghalta the Unstoppable")
+    # {8}{G} less 6.
+    refute {:cast, ghalta} in options(lands(s, a, "Forest", 2))
+    s = lands(s, a, "Forest", 3)
+    assert {:cast, ghalta} in options(s)
+    s = s |> cast(ghalta) |> resolve()
+    assert length(mine(s, a, "Ghalta the Unstoppable")) == 1
+  end
+
   defp add_counters(o, id, n) when o.id == id, do: %{o | counters: %{p1p1: n}}
   defp add_counters(o, _, _), do: o
 

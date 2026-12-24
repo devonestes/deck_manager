@@ -540,3 +540,525 @@ Coruscation Mage {1}{R}
 Creature — Otter Wizard 2/2
 Offspring {2} (You may pay an additional {2} as you cast this spell. If you do, when this creature enters, create a 1/1 token copy of it.)
 Whenever you cast a noncreature spell, this creature deals 1 damage to each opponent.
+
+Cosmic Hunger {1}{G}
+Instant
+Target creature you control deals damage equal to its power to another target creature, planeswalker, or battle.
+
+Craterclaw Colossus {4}{R}{R}{R}
+Artifact Creature — Beast Construct 5/5
+Haste
+When this creature enters, creatures you control gain trample and get +X/+0 until end of turn, where X is the number of artifacts you control.
+
+Craterhoof Behemoth {5}{G}{G}{G}
+Creature — Beast 5/5
+Haste
+When this creature enters, creatures you control gain trample and get +X/+X until end of turn, where X is the number of creatures you control.
+
+Crested Herdcaller {3}{G}{G}
+Creature — Dinosaur 3/3
+Trample
+When this creature enters, create a 3/3 green Dinosaur creature token with trample.
+
+Crossroads Village
+Land — Town
+This land enters tapped. As it enters, choose a color.
+{T}: Add one mana of the chosen color.
+
+Cryotheory Adept {1}{U}
+Creature — Human Wizard 2/1
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+{3}{U}, Exile this card from your graveyard: Tap target creature and put a stun counter on it. Activate only as a sorcery. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+
+Cryptic Command {1}{U}{U}{U}
+Instant
+Choose two —
+• Counter target spell.
+• Return target permanent to its owner's hand.
+• Tap all creatures your opponents control.
+• Draw a card.
+
+Cult Conscript {B}
+Creature — Skeleton Warrior 2/1
+This creature enters tapped.
+{1}{B}: Return this card from your graveyard to the battlefield. Activate only if a non-Skeleton creature died under your control this turn.
+
+Cultivate {2}{G}
+Sorcery
+Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.
+
+Curiosity {U}
+Enchantment — Aura
+Enchant creature
+Whenever enchanted creature deals damage to an opponent, you may draw a card.
+
+Cyclonic Rift {1}{U}
+Instant
+Return target nonland permanent you don't control to its owner's hand.
+Overload {6}{U} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")
+
+Cynette, Jelly Drover {3}{U}
+Legendary Creature — Human Wizard 2/2
+When Cynette enters or dies, create a 1/1 blue Jellyfish creature token with flying.
+Creatures you control with flying get +1/+1.
+
+Dance of the Tumbleweeds {1}{G}
+Sorcery
+Spree (Choose one or more additional costs.)
++ {1} — Search your library for a basic land card or a Desert card, put it onto the battlefield, then shuffle.
++ {3} — Create an X/X green Elemental creature token, where X is the number of lands you control.
+
+Danitha, Spear of Agony {2}{B}
+Legendary Creature — Human Knight 2/2
+First strike
+Whenever you cast a spell that targets an opponent or a creature an opponent controls, put a +1/+1 counter on Danitha.
+
+Darklight Phoenix {3}{B}
+Creature — Phoenix 3/2
+Flying, haste
+At the beginning of combat on your turn, if two or more creatures died this turn, return this card from your graveyard to the battlefield.
+
+Dedicated Commons
+Land
+This land enters tapped unless you control a planeswalker.
+{T}: Add {R} or {W}.
+
+Demon Wall {1}{B}
+Artifact Creature — Demon Wall 3/3
+Defender
+Menace (This creature can't be blocked except by two or more creatures.)
+As long as this creature has a counter on it, it can attack as though it didn't have defender.
+{5}{B}: Put two +1/+1 counters on this creature.
+
+Denzilore Fatehold {1}{W}{U}{U}
+Legendary Creature — Elder Sphinx 3/4
+Flash
+Flying
+Whenever you scry or surveil, put a +1/+1 counter on each creature you control.
+
+Descendant of Storms {W}
+Creature — Human Soldier 2/1
+Whenever this creature attacks, you may pay {1}{W}. If you do, it endures 1. (Put a +1/+1 counter on it or create a 1/1 white Spirit creature token.)
+
+Desperate Futurescribe {2}{W}{U}
+Creature — Kor Scout 3/4
+Flying
+At the beginning of combat on your turn, another target creature you control gets +1/+1 until end of turn. If you've scried or surveilled this turn, put a +1/+1 counter on that creature instead.
+
+Dig Through Time {6}{U}{U}
+Instant
+Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)
+Look at the top seven cards of your library. Put two of them into your hand and the rest on the bottom of your library in any order.
+
+Diresight {2}{B}
+Sorcery
+Surveil 2, then draw two cards. You lose 2 life. (To surveil 2, look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)
+
+Diviner of Victory {U}
+Creature — Dwarf Wizard 1/1
+This creature enters prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.)
+Whenever you scry or surveil, this creature gets +1/+1 until end of turn.
+//
+Unwind History {1}{U}
+Sorcery
+Return target creature an opponent controls with mana value 3 or less to its owner's hand. Surveil 1.
+
+Divining Duelist {2}{U}
+Creature — Merfolk Wizard 3/2
+Flash
+When this creature enters, choose one —
+• Tap target creature.
+• Untap target creature.
+• Draw a card, then discard a card.
+
+Dovin's Veto {W}{U}
+Instant
+This spell can't be countered.
+Counter target noncreature spell.
+
+Dragonback Assault {3}{G}{U}{R}
+Enchantment
+When this enchantment enters, it deals 3 damage to each creature and each planeswalker.
+Landfall — Whenever a land you control enters, create a 4/4 red Dragon creature token with flying.
+
+Dragoon's Wyvern {2}{U}
+Creature — Drake 2/1
+Flying
+When this creature enters, create a 1/1 colorless Hero creature token.
+
+Dreadhorde Arcanist {1}{R}
+Creature — Zombie Wizard 1/3
+Trample
+Whenever this creature attacks, you may cast target instant or sorcery card with mana value less than or equal to this creature's power from your graveyard without paying its mana cost. If that spell would be put into your graveyard, exile it instead.
+
+Dreams of Laguna {1}{U}
+Instant
+Surveil 1, then draw a card. (To surveil 1, look at the top card of your library. You may put it into your graveyard.)
+Flashback {3}{U} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Drown in Sorrow {1}{B}{B}
+Sorcery
+All creatures get -2/-2 until end of turn. Scry 1. (Look at the top card of your library. You may put that card on the bottom.)
+
+Dwarven Castle Guard {1}{W}
+Creature — Dwarf Soldier 2/1
+When this creature dies, create a 1/1 colorless Hero creature token.
+
+Eardrum Rattler {1}{R}
+Creature — Human Bard 2/2
+{1}, {T}: Another target creature you control with power 2 or less can't be blocked this turn.
+
+Eaten by Piranhas {1}{U}
+Enchantment — Aura
+Flash (You may cast this spell any time you could cast an instant.)
+Enchant creature
+Enchanted creature loses all abilities and is a black Skeleton creature with base power and toughness 1/1. (It loses all other colors, card types, and creature types.)
+
+Eden, Seat of the Sanctum
+Land — Town
+{T}: Add {C}.
+{5}, {T}: Mill two cards. Then you may sacrifice this land. When you do, return another target permanent card from your graveyard to your hand.
+
+Edgar, Moonlit Sovereign {3}{G}{G}
+Legendary Creature — Werewolf Noble 4/4
+Flash
+At the beginning of your end step, if you didn't cast a spell this turn, put two +1/+1 counters on Edgar.
+{4}{G}: Put a +1/+1 counter on each creature you control with a +1/+1 counter on it.
+
+Eject {3}{U}
+Instant
+This spell can't be countered.
+Return target nonland permanent to its owner's hand.
+Draw a card.
+
+Elder Gargaroth {3}{G}{G}
+Creature — Beast 6/6
+Reach, vigilance, trample
+Whenever this creature attacks or blocks, choose one —
+• Create a 3/3 green Beast creature token.
+• You gain 3 life.
+• Draw a card.
+
+Electrostatic Infantry {1}{R}
+Creature — Dwarf Wizard 1/2
+Trample
+Whenever you cast an instant or sorcery spell, put a +1/+1 counter on this creature.
+
+Elves of Deep Shadow {G}
+Creature — Elf Druid 1/1
+{T}: Add {B}. This creature deals 1 damage to you.
+
+Entrust the Spark {3}{G}{U}
+Sorcery
+You may sacrifice a planeswalker. If you do, search your library for a planeswalker card, put it onto the battlefield, then shuffle.
+
+Essence Burn {1}{R}
+Instant
+Essence Burn deals 5 damage to target black or green creature or planeswalker. If that permanent would die this turn, exile it instead.
+
+Eternal Witness {1}{G}{G}
+Creature — Human Shaman 2/1
+When this creature enters, you may return target card from your graveyard to your hand.
+
+Eviscerator's Insight {1}{B}
+Instant
+As an additional cost to cast this spell, sacrifice an artifact or creature.
+Draw two cards.
+Flashback {4}{B} (You may cast this card from your graveyard for its flashback cost and any additional costs. Then exile it.)
+
+Evolution Sage {2}{G}
+Creature — Elf Druid 3/2
+Landfall — Whenever a land you control enters, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)
+
+Excalibur II {1}
+Legendary Artifact — Equipment
+Whenever you gain life, put a charge counter on Excalibur II.
+Equipped creature gets +1/+1 for each charge counter on Excalibur II.
+Equip {3}
+
+Explore {1}{G}
+Sorcery
+You may play an additional land this turn.
+Draw a card.
+
+Extended Absence {3}{B}
+Instant
+Exile target creature or planeswalker. Extended Absence deals 1 damage to each opponent and you gain 1 life.
+
+Faerie Conclave
+Land
+This land enters tapped.
+{T}: Add {U}.
+{1}{U}: This land becomes a 2/1 blue Faerie creature with flying until end of turn. It's still a land.
+
+Faerie Dreamthief {B}
+Creature — Faerie Warlock 1/1
+Flying
+When this creature enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+{2}{B}, Exile this card from your graveyard: You draw a card and you lose 1 life.
+
+Faerie Vandal {1}{U}
+Creature — Faerie Rogue 1/2
+Flash (You may cast this spell any time you could cast an instant.)
+Flying
+Whenever you draw your second card each turn, put a +1/+1 counter on this creature.
+
+Farseek {1}{G}
+Sorcery
+Search your library for a Plains, Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle.
+
+Fate of the Sun-Cryst {4}{W}
+Instant
+This spell costs {2} less to cast if it targets a tapped creature.
+Destroy target nonland permanent.
+
+Fatehold Annex
+Land
+This land enters tapped unless you control a planeswalker.
+{T}: Add {W} or {U}.
+
+Fatehold Charm {W}{U}
+Instant
+Choose one —
+• Draw a card. Empower Jace 2.
+• Return target spell or creature to its owner's hand.
+• Creatures you control get +1/+2 until end of turn.
+
+Fatehold Chronologist {1}{W/U}
+Creature — Bird Wizard 1/2
+Flying
+This creature enters prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.)
+//
+Peer Review {2}{W/U}
+Sorcery
+Create a 2/2 colorless Wizard Soldier creature token named Cadet. Surveil 1.
+
+Fateshaper Aspirant {4}{W}
+Creature — Rhino Cleric 3/4
+When this creature enters, choose one —
+• Return target legendary card from your graveyard to your hand.
+• Put a +1/+1 counter on target creature. It gains vigilance and indestructible until end of turn. (Damage and effects that say "destroy" don't destroy it.)
+
+Fell {1}{B}
+Sorcery
+Destroy target creature.
+
+Fell Stinger {2}{B}
+Creature — Zombie Scorpion 3/2
+Deathtouch
+Exploit (When this creature enters, you may sacrifice a creature.)
+When this creature exploits a creature, target player draws two cards and loses 2 life.
+
+Fell the Profane {2}{B}{B}
+Instant
+Destroy target creature or planeswalker.
+//
+Fell Mire
+Land
+As this land enters, you may pay 3 life. If you don't, it enters tapped.
+{T}: Add {B}.
+
+Fiend Hunter {1}{W}{W}
+Creature — Human Cleric 1/3
+When this creature enters, you may exile another target creature.
+When this creature leaves the battlefield, return the exiled card to the battlefield under its owner's control.
+
+Fight On! {2}{B}
+Instant
+Return up to two target creature cards from your graveyard to your hand.
+
+Flametongue Yearling {R}{R}
+Creature — Kavu 2/1
+Multikicker {2} (You may pay an additional {2} any number of times as you cast this spell.)
+This creature enters with a +1/+1 counter on it for each time it was kicked.
+When this creature enters, it deals damage equal to its power to target creature.
+
+Flickering Hound {3}{W}
+Creature — Dog 2/2
+Whenever you cast a creature spell, exile up to one other target creature you control, then return that card to the battlefield under its owner's control.
+
+Flux Channeler {2}{U}
+Creature — Human Wizard 2/2
+Whenever you cast a noncreature spell, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)
+
+Formidable Commons
+Land
+This land enters tapped unless you control a planeswalker.
+{T}: Add {B} or {G}.
+
+Frontier Bivouac
+Land
+This land enters tapped.
+{T}: Add {G}, {U}, or {R}.
+
+Frostbite Pyromental {U}{R}{R}
+Creature — Elemental 4/4
+Trample, haste
+Whenever this creature deals combat damage to a player, draw two cards.
+At the beginning of the end step, sacrifice this creature.
+
+Fulminous Forte {2}{R}
+Instant
+Choose one —
+• Fulminous Forte deals 1 damage to each creature and planeswalker your opponents control.
+• Fulminous Forte deals 5 damage to target creature or planeswalker.
+
+Fyndhorn Elves {G}
+Creature — Elf Druid 1/1
+{T}: Add {G}.
+
+Fynn, the Fangbearer {1}{G}
+Legendary Creature — Human Warrior 1/3
+Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)
+Whenever a creature you control with deathtouch deals combat damage to a player, that player gets two poison counters. (A player with ten or more poison counters loses the game.)
+
+G'raha Tia {4}{W}
+Legendary Creature — Cat Archer 3/5
+Reach
+The Allagan Eye — Whenever one or more other creatures and/or artifacts you control die, draw a card. This ability triggers only once each turn.
+
+Gaelicat {2}{W}
+Creature — Cat 1/3
+Flying, vigilance
+As long as you control two or more artifacts, this creature gets +2/+0.
+
+Gaius van Baelsar {2}{B}{B}
+Legendary Creature — Human Soldier 3/2
+When Gaius van Baelsar enters, choose one —
+• Each player sacrifices a creature token of their choice.
+• Each player sacrifices a nontoken creature of their choice.
+• Each player sacrifices an enchantment of their choice.
+
+Gardenize {1}{G}{G}
+Enchantment
+Whenever a creature you control dies, put a charge counter on this enchantment.
+At the beginning of your first main phase, add {G} for each charge counter on this enchantment.
+
+Gary Clone {1}{W}
+Creature — Human Citizen 1/3
+Squad {2} (As an additional cost to cast this spell, you may pay {2} any number of times. When this creature enters, create that many tokens that are copies of it.)
+Whenever this creature attacks, each creature you control named Gary Clone gets +1/+0 until end of turn.
+
+Genemorph Imago {G}{U}
+Creature — Insect Druid 1/3
+Flying
+Landfall — Whenever a land you control enters, target creature has base power and toughness 3/3 until end of turn. If you control six or more lands, that creature has base power and toughness 6/6 until end of turn instead.
+
+Generous Revival {2}{W}
+Sorcery
+Return target creature card with mana value 3 or less from your graveyard to the battlefield with an additional +1/+1 counter on it.
+Flashback {4}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Genesis Ultimatum {G}{G}{U}{U}{U}{R}{R}
+Sorcery
+Look at the top five cards of your library. Put any number of permanent cards from among them onto the battlefield and the rest into your hand. Exile Genesis Ultimatum.
+
+Genji Glove {5}
+Artifact — Equipment
+Equipped creature has double strike.
+Whenever equipped creature attacks, if it's the first combat phase of the turn, untap it. After this phase, there is an additional combat phase.
+Equip {3}
+
+Geological Appraiser {2}{R}{R}
+Creature — Human Artificer 3/2
+When this creature enters, if you cast it, discover 3. (Exile cards from the top of your library until you exile a nonland card with mana value 3 or less. Cast it without paying its mana cost or put it into your hand. Put the rest on the bottom in a random order.)
+
+Germinate Recruits {2}{W}
+Instant
+Create X 2/2 colorless Wizard Soldier creature tokens named Cadet, where X is the amount of life you gained this turn.
+
+Ghalta the Unstoppable {8}{G}
+Legendary Creature — Elder Dinosaur 8/8
+This spell costs {X} less to cast, where X is the greatest power among creatures you control.
+Trample
+Other creatures you control have trample.
+
+Ghitu Lavarunner {R}
+Creature — Human Wizard 1/2
+As long as there are two or more instant and/or sorcery cards in your graveyard, this creature gets +1/+0 and has haste. (It can attack and {T} as soon as it comes under your control.)
+
+Ghostfire Slice {2}{R}
+Instant
+Devoid (This card has no color.)
+This spell costs {2} less to cast if an opponent controls a multicolored permanent.
+Ghostfire Slice deals 4 damage to any target.
+
+Gideon's Memorial {1}{W}
+Legendary Artifact
+Creature tokens you control get +1/+0 and have vigilance.
+{T}: Add one mana of any color. Spend this mana only to cast a planeswalker spell.
+{1}{W}, Discard this card: It deals 4 damage to target attacking or blocking creature.
+
+Gifted Aetherborn {B}{B}
+Creature — Aetherborn Vampire 2/3
+Deathtouch, lifelink
+
+Gigantoad {3}{G}
+Creature — Frog 4/4
+As long as you control seven or more lands, this creature gets +2/+2.
+
+Giott, King of the Dwarves {R}{W}
+Legendary Creature — Dwarf Noble 1/1
+Double strike
+Whenever Giott or another Dwarf you control enters and whenever an Equipment you control enters, you may discard a card. If you do, draw a card.
+
+Githzerai Monk {4}{W}
+Creature — Gith Monk 3/2
+Flash
+Flying
+Psychic Defense — When this creature enters, tap all creatures you don't control.
+
+Gladiolus Amicitia {4}{R}{G}
+Legendary Creature — Human Warrior 6/6
+When Gladiolus Amicitia enters, search your library for a land card, put it onto the battlefield tapped, then shuffle.
+Landfall — Whenever a land you control enters, another target creature you control gets +2/+2 and gains trample until end of turn.
+
+Glimmerpoint Stag {2}{W}{W}
+Creature — Elk 3/3
+Vigilance
+When this creature enters, exile another target permanent. Return that card to the battlefield under its owner's control at the beginning of the next end step.
+
+Glistener Elf {G}
+Creature — Phyrexian Elf Warrior 1/1
+Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)
+
+Gloryheath Lynx {1}{W}
+Creature — Cat Mount 2/3
+Lifelink
+Whenever this creature attacks while saddled, search your library for a basic Plains card, reveal it, put it into your hand, then shuffle.
+Saddle 2 (Tap any number of other creatures you control with total power 2 or more: This Mount becomes saddled until end of turn. Saddle only as a sorcery.)
+
+Glyph Elemental {1}{W}
+Enchantment Creature — Elemental 2/2
+Bestow {1}{W} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)
+Landfall — Whenever a land you control enters, put a +1/+1 counter on this permanent.
+Enchanted creature gets +1/+1 for each +1/+1 counter on this Aura.
+
+Goblin Banneret {R}
+Creature — Goblin Soldier 1/1
+Mentor (Whenever this creature attacks, put a +1/+1 counter on target attacking creature with lesser power.)
+{1}{R}: This creature gets +2/+0 until end of turn.
+
+Goblin Trenches {1}{R}{W}
+Enchantment
+{2}, Sacrifice a land: Create two 1/1 red and white Goblin Soldier creature tokens.
+
+Gohn, Town of Ruin
+Land — Town
+This land enters tapped.
+{T}: Add {B} or {G}.
+
+Goldspan Dragon {3}{R}{R}
+Creature — Dragon 4/4
+Flying, haste
+Whenever this creature attacks or becomes the target of a spell, create a Treasure token.
+Treasures you control have "{T}, Sacrifice this artifact: Add two mana of any one color."
+
+Gongaga, Reactor Town
+Land — Town
+This land enters tapped.
+{T}: Add {R} or {G}.
+
+Goobbue Gardener {1}{G}
+Creature — Plant Beast 1/3
+{T}: Add {G}.

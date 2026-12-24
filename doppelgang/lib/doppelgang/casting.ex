@@ -1011,6 +1011,15 @@ defmodule Doppelgang.Casting do
     |> max(0)
   end
 
+  # "Costs {X} less, where X is the greatest power among creatures you control" (601.2f).
+  def reduction(s, p, {:greatest_power, requirement}) do
+    for o <- s.battlefield,
+        Target.matches?(s, o, requirement, p),
+        reduce: 0 do
+      n -> max(n, Characteristics.power(s, o))
+    end
+  end
+
   # Not known until the targets are chosen (`target_reduction/3`).
   def reduction(_s, _p, {:if_targets, _requirement}), do: 0
 

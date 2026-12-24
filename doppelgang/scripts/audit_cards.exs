@@ -8,6 +8,7 @@ minutes = rest |> Enum.at(0, "3") |> String.to_float()
 workers = rest |> Enum.at(1, "2") |> String.to_integer()
 File.mkdir_p!(out)
 Coverage.trace_patterns()
+Logger.configure(level: :critical)
 
 names = names_file |> File.read!() |> String.split("\n", trim: true) |> Enum.uniq()
 
