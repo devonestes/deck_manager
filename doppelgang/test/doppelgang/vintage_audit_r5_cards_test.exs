@@ -479,15 +479,20 @@ defmodule Doppelgang.VintageAuditR5CardsTest do
     s = s |> main() |> act!({:activate, foundry, 0})
     s = s |> act!({:sacrifice, ring}) |> pay() |> finish()
     assert life(s, first) == 21
-    [thopter] = mine(s, first, "Thopter")
+    [thopter] = thopters(s, first)
     assert Card.colours(thopter.card) == [:U]
     assert :flying in keywords(s, thopter.id)
     s = act!(s, {:activate, foundry, 0})
     s = if decision(s).kind == :sacrifice, do: act!(s, {:sacrifice, foundry}), else: s
     s = s |> pay() |> finish()
-    assert length(mine(s, first, "Thopter")) == 2
+    assert length(thopters(s, first)) == 2
     refute on_battlefield?(s, foundry)
   end
+
+  # The token's name depends on which other cards define a Thopter (cards.txt's merge renames
+  # the later ones), so find the blue ones by colour.
+  defp thopters(s, p),
+    do: for(o <- s.battlefield, o.controller == p, String.starts_with?(o.card.name, "Thopter"), Card.colours(o.card) == [:U], do: o)
 
   test "Walking Ballista: X twice paid; each counter a ping, damage limits how many" do
     {s, first, second} = table([{"Swamp", 5}])

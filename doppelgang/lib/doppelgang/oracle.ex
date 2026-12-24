@@ -722,7 +722,7 @@ defmodule Doppelgang.Oracle do
          false <- first == "The" or (subtype != nil and Words.creature_type?(subtype)) do
       String.replace(
         line,
-        ~r/(?<![\w-])#{Regex.escape(first)}(?! of\b| the\b| #{last}\b|[\w-])/,
+        ~r/(?<!\bnamed )(?<![\w-])#{Regex.escape(first)}(?! of\b| the\b| #{last}\b|[\w-])/,
         name
       )
     else
@@ -3284,12 +3284,7 @@ defmodule Doppelgang.Oracle do
         # works only from there. One that discards it works only from the hand (channel,
         # 702.29-like).
         from_graveyard? =
-          Enum.any?(abilities, fn a ->
-            Enum.any?(
-              Map.get(a, :effects, []),
-              &match?({:return_source_to_battlefield, _, _}, &1)
-            )
-          end)
+          abilities |> Enum.flat_map(&Map.get(&1, :effects, [])) |> returns_source?()
 
         key =
           cond do
