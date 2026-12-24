@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Progress bars for whatever is running: trainings, comparisons, test runs.
+
+    bin/progress          live, refreshed every 5 seconds (ctrl-c to leave)
+    bin/progress --once   prints them once
+
+Each job is a file in data/progress/*.json:
+
+    {"title": "...", "process": "text in its command line", "log": "log file",
+     "steps": [{"name": "...", "minutes": 206, "started": 1798112201},          a step that runs for a set time
+               {"name": "...", "minutes": 60, "log": "...", "count": "pods (\\\\d+)", "total": 800}]}
+
+`minutes` is also the step's share of the whole bar. A counted step reads the last number `count` finds in
+its log. `done` (text in the job's "output" file) ends a step early. Paths are relative to doppelgang/.
+"""
+import glob, json, os, re, subprocess, sys, time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def read(path):
+    try:
+        with open(os.path.join(ROOT, path), errors="replace") as f:
+            return f.read()
+    except (OSError, TypeError):
+        return ""
+
+
+def bar(share, width=10):
+    """Green squares are done, white ones still to do: shaded blocks look full on some screens."""
+    full = int(share * width)
+    return f"{int(100 * share)}% " + "🟩" * full + "⬜" * (width - full)
+
+
+def left(minutes):
+    minutes = max(int(minutes + 0.5), 0)
+    return f"{minutes // 60} h {minutes % 60:02d} min" if minutes >= 60 else f"{minutes} min"
+
+
+def step_share(step, output, now):
+    """Its share done, and the minutes left, as well as they can be told."""
+    if step.get("done") and step["done"] in output:
+        return 1.0, 0.0
+    if "count" in step:
+        text = read(step["log"])
+        found = re.findall(step["count"], text)
+        share = min(int(found[-1]) / step["total"], 1.0) if found else 0.0
+        remaining = step["minutes"] * (1 - share)
+        if share > 0.05 and step.get("log"):
+            path = os.path.join(ROOT, step["log"])
+            born = getattr(os.stat(path), "st_birthtime", now)
+            remaining = (os.stat(path).st_mtime - born) / 60 * (1 - share) / share
+        return share, remaining
+    if "started" in step:
+        spent = (now - step["started"]) / 60
+        # Never full before the step says it is done.
+        return min(max(spent / step["minutes"], 0.0), 0.99 if step.get("done") else 1.0), max(step["minutes"] - spent, 0)
+    return 0.0, step["minutes"]
+
+
+def alive(job):
+    pattern = job.get("process")
+    return not pattern or subprocess.run(["pgrep", "-f", pattern], capture_output=True).returncode == 0
+
+
+def show(path):
+    now = time.time()
+    with open(path) as f:
+        job = json.load(f)
+    output = read(job.get("output", ""))
+    steps = [(s, *step_share(s, output, now)) for s in job["steps"]]
+    whole = sum(s["minutes"] for s in job["steps"])
+    share = sum(s["minutes"] * p for s, p, _ in steps) / whole
+    minutes = sum(m for _, _, m in steps)
+    running = alive(job)
+    lines = [f"\033[1m{job['title']}\033[0m"]
+    if share >= 0.999:
+        lines.append(f"Overall: {bar(1.0)} finished")
+    else:
+        end = time.strftime("%H:%M", time.localtime(now + 60 * minutes))
+        lines.append(f"Overall: {bar(share)}")
+        lines.append(f"About {left(minutes)} left, until {end}" if running else "NOT RUNNING")
+    for s, p, _ in steps:
+        lines.append(f"  {s['name']}: {bar(p)}")
+    news = [l.strip() for l in read(job.get("log", "")).splitlines()]
+    news = [l for l in news if l and not l.startswith("|")]
+    if news and share < 0.999:
+        lines.append(f"  \033[2mnow: {news[-1][:110]}\033[0m")
+    return "\n".join(lines)
+
+
+def main():
+    while True:
+        files = sorted(glob.glob(os.path.join(ROOT, "data/progress/*.json")), key=os.path.getmtime, reverse=True)
+        text = "\n\n".join(show(f) for f in files) or "nothing is running"
+        if "--once" in sys.argv:
+            # No colours when it is not read in a terminal.
+            print(text if sys.stdout.isatty() else re.sub(r"\033\[\d*m", "", text))
+            return
+        print("\033[2J\033[H" + time.strftime("%H:%M:%S") + "\n\n" + text, flush=True)
+        time.sleep(5)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        pass
