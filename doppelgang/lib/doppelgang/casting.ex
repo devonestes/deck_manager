@@ -170,6 +170,14 @@ defmodule Doppelgang.Casting do
           castable?(s, p, object, :granted_flashback),
           do: {:cast_with, object.id, :granted_flashback}
 
+    # 702.180a: harmonize, gained by an effect.
+    harmonized =
+      for object <- State.player(s, p).graveyard,
+          Enum.any?(s.effects, &(Map.get(&1, :harmonize_granted) == object.id)),
+          timely?(s, p, object.card),
+          castable?(s, p, object, :granted_harmonize),
+          do: {:cast_with, object.id, :granted_harmonize}
+
     # 118.9: alternative costs, each a separate way to cast it.
     alternative =
       for object <- State.hand(s, p),
@@ -304,6 +312,7 @@ defmodule Doppelgang.Casting do
     from_hand ++
       flashback ++
       flashback_gained ++
+      harmonized ++
       free ++
       alternative ++
       from_graveyard ++
@@ -680,6 +689,9 @@ defmodule Doppelgang.Casting do
         do: {:take_companion, o.id}
   end
 
+  # 702.37e: a card with morph is turned face up for its morph cost.
+  defp face_up_cost(%{card: %{face_down: true, original: %Card{morph: [_ | _] = cost}}}), do: cost
+
   # 118.6: nil too for one with no mana cost.
   defp face_up_cost(%{card: %{face_down: true, original: %Card{mana_cost: [_ | _]} = card}}),
     do: if(Card.creature?(card), do: with_x(card.mana_cost, 0))
@@ -701,10 +713,22 @@ defmodule Doppelgang.Casting do
             Mana.affordable?(s, p, o.card.plot),
             do: {:plot, o.id}
 
-      foretell ++ plot
+      # 709.5e, 116.2: a locked door is unlocked for its mana cost, as a sorcery.
+      unlock =
+        for o <- rooms(s, p),
+            half <- Card.locked_doors(o.card),
+            Mana.affordable?(s, p, half.mana_cost),
+            do: {:unlock_door, o.id, half.name}
+
+      foretell ++ plot ++ unlock
     else
       []
     end
+  end
+
+  defp rooms(s, p) do
+    rooms = for o <- s.battlefield, o.card.doors != nil, o.controller == p, do: o
+    if rooms != [] and sorcery_speed?(s, p), do: rooms, else: []
   end
 
   defp condition?(_s, _p, nil), do: true
@@ -759,7 +783,7 @@ defmodule Doppelgang.Casting do
   def castable?(_s, _p, %{card: %{mana_cost: []}}, method)
       when method in [:normal, :may_play, :may_cast, :by_effect, :permitted, :library_top] or
              method in [:exile_permission, :retrace, :from_graveyard, :granted_escape] or
-             method == :granted_flashback,
+             method in [:granted_flashback, :granted_harmonize],
       do: false
 
   # Nor has it a flashback cost, given flashback by an effect.
@@ -793,6 +817,15 @@ defmodule Doppelgang.Casting do
     {mana, costs} = total_cost(s, p, %{object | card: card}, method, from, besides)
     # 601.2f: as cheaply as it can be, with a target that makes it cost less.
     mana = Mana.reduce_generic(mana, cheapest_by_target(s, p, card))
+
+    # 702.180a: with the best creature there is to tap (which then can't make mana for it).
+    {s, mana} =
+      if method == :granted_harmonize and not affordable?(s, p, card, mana) do
+        helps = for id <- harmonizing(s, p), do: harmonized(s, id, mana)
+        Enum.find(helps, {s, mana}, fn {s, mana} -> affordable?(s, p, card, mana) end)
+      else
+        {s, mana}
+      end
 
     # Its costs in life are paid before its mana, so sources that cost life have what's left.
     after_life = less_life(s, p, costs)
@@ -1208,6 +1241,12 @@ defmodule Doppelgang.Casting do
   # cost") is cast for its mana cost.
   def costs(card, :flashback), do: alternative(card, card.flashback || [{:mana, card.mana_cost}])
 
+  # 702.37c: {3}, whatever its own cost (the spell, face down, has none).
+  def costs(_card, :morph), do: {[3], []}
+
+  # 702.180a: a card that gains harmonize, for its mana cost.
+  def costs(card, :granted_harmonize), do: alternative(card, [{:mana, card.mana_cost}])
+
   def costs(card, :granted_flashback), do: alternative(card, [{:mana, card.mana_cost}])
 
   # For its mana cost: a warped card cast from exile; a card cast from the graveyard by its
@@ -1412,6 +1451,23 @@ defmodule Doppelgang.Casting do
   def start_foretell(%State{priority: p} = s, id, :face_up) do
     cost = face_up_cost(State.permanent(s, id))
     pay_foretell(%{s | pending: {:foretelling, p, id, cost, :face_up}})
+  end
+
+  def start_foretell(%State{priority: p} = s, id, {:unlock_door, name} = action) do
+    half = Enum.find(Card.locked_doors(State.permanent(s, id).card), &(&1.name == name))
+    pay_foretell(%{s | pending: {:foretelling, p, id, half.mana_cost, action}})
+  end
+
+  defp pay_foretell(%State{pending: {:foretelling, p, id, cost, {:unlock_door, name}}} = s) do
+    if Enum.reject(cost, &(&1 == 0)) == [] do
+      %{s | pending: nil}
+      |> State.update_permanent(id, &%{&1 | card: Card.room(&1.card, [name | &1.card.doors])})
+      |> State.event({:unlock_door, p, id, name})
+      |> Map.put(:passed, MapSet.new())
+      |> Turn.give_priority(p)
+    else
+      s
+    end
   end
 
   # Once its cost is paid ({0} is nothing to pay, 118.5), the card is exiled.
@@ -1865,6 +1921,18 @@ defmodule Doppelgang.Casting do
           do: {:waterbend, k}
 
     {:waterbend, options ++ [:no_waterbend]}
+  end
+
+  # Each creature that leaves the rest payable, and none if it needn't one.
+  defp announcement(s, p, spell, {mana, _costs}, :harmonize) do
+    options =
+      for id <- harmonizing(s, p),
+          {tapped, mana} = harmonized(s, id, mana),
+          affordable?(tapped, p, spell.card, with_x(mana, 0)),
+          do: {:harmonize, id}
+
+    none = if affordable?(s, p, spell.card, with_x(mana, 0)), do: [:no_harmonize], else: []
+    {:harmonize, options ++ none}
   end
 
   defp announcement(_s, _p, _spell, _costs, :buyback), do: {:buyback, [:buyback, :no_buyback]}
@@ -2702,7 +2770,7 @@ defmodule Doppelgang.Casting do
           spell
           | cast_from: zone,
             cast_with: if(method != :normal, do: cast_with),
-            flashback: basis in [:flashback, :granted_flashback],
+            flashback: basis in [:flashback, :granted_flashback, :granted_harmonize],
             card: %{Card.cast_as(spell.card, way || basis) | painted: s.paint},
             sacrifice_at:
               if(spell.card.flash_then_sacrificed and not sorcery_speed?(before, p),
@@ -2714,7 +2782,7 @@ defmodule Doppelgang.Casting do
     # For card counting: a card cast from somewhere other than the hand.
     s =
       cond do
-        basis in [:flashback, :granted_flashback] ->
+        basis in [:flashback, :granted_flashback, :granted_harmonize] ->
           State.event(s, {:flashback, p, spell.card.name})
 
         zone != :hand ->
@@ -2738,8 +2806,17 @@ defmodule Doppelgang.Casting do
       p,
       spell.id,
       total_cost(s, p, %{spell | pay: object.pay}, method, zone, besides),
-      steps(spell.card)
+      if(method == :granted_harmonize, do: [:harmonize], else: []) ++ steps(spell.card)
     )
+  end
+
+  # 702.180a: "you may tap an untapped creature you control": those there are.
+  defp harmonizing(s, p), do: for(o <- State.creatures(s, p), not o.tapped, do: o.id)
+
+  # The game with the creature tapped for it, and the cost, less its power in generic mana.
+  defp harmonized(s, id, mana) do
+    n = max(Characteristics.power(s, State.permanent(s, id)), 0)
+    {State.tap(s, id), less(mana, n)}
   end
 
   # 601.2b: the announcements this card could need, in order.
@@ -2857,6 +2934,9 @@ defmodule Doppelgang.Casting do
         :waterbend ->
           true
 
+        :harmonize ->
+          harmonizing(s, p) != []
+
         # Only if it could also choose targets for every mode.
         :entwine ->
           entwinable?(s, p, card, id, mana)
@@ -2939,6 +3019,11 @@ defmodule Doppelgang.Casting do
         {:bargain, :bargain} ->
           s = State.update_spell(s, id, &%{&1 | bargained: true})
           {s, mana, [{:sacrifice_a, @bargain} | costs]}
+
+        # 702.180a: the creature tapped takes its power off the generic mana.
+        {:harmonize, {:harmonize, o}} ->
+          {s, mana} = harmonized(s, o, mana)
+          {State.event(s, {:tap, o}), mana, costs}
 
         # Waterbend: the mana not paid by tapping is paid as mana.
         {:waterbend, {:waterbend, k}} ->

@@ -131,7 +131,7 @@ defmodule Doppelgang.Oracle.Trigger do
 
   @object_verbs [:dies, :attacks, :blocks, :becomes_blocked, :becomes_tapped, :leaves] ++
                   [:becomes_untapped, :becomes_unattached, :becomes_monstrous, :transforms] ++
-                  [:put_into_graveyard, :trains, :exiled, :returned_to_hand]
+                  [:put_into_graveyard, :trains, :exiled, :returned_to_hand, :turned_face_up]
 
   @doc "The trigger events `text` (or tokens) names, all of it, or :error."
   @spec read(String.t() | [Lexer.token()]) :: {:ok, [term()]} | :error
@@ -699,6 +699,10 @@ defmodule Doppelgang.Oracle.Trigger do
         :error
     end
   end
+
+  # 708.8: "when this creature is turned face up".
+  defp verb([{:word, "is"}, {:word, "turned"}, {:word, "face"}, {:word, "up"} | rest]),
+    do: {:ok, :turned_face_up, rest}
 
   # 701.23: "whenever an opponent searches their library".
   defp verb([{:word, w}, {:word, whose}, {:word, "library"} | rest])

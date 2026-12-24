@@ -323,6 +323,31 @@ defmodule Doppelgang.NextNamedSpellsTest do
     assert life(s, a) == 22
   end
 
+  test "Animist's Might: twice its power, dealt by the creature, and nothing without it" do
+    {s, a, b} = later()
+    {bears, s} = put(s, a, "Grizzly Bears")
+    {angel, s} = put(s, b, "Serra Angel")
+    {might, s} = give(s, a, "Animist's Might")
+    s = cast(s, might, [perm(bears), perm(angel)])
+    done = resolve(s)
+    refute on_battlefield?(done, angel)
+    {_, gone} = State.leave_battlefield(s, State.permanent(s, bears), :graveyard)
+    assert State.permanent(resolve(gone), angel).damage == 0
+  end
+
+  test "Compel Brutality: a planeswalker deals its loyalty" do
+    {s, a, b} = later()
+    {kasmina, s} = put(s, a, "Kasmina, Enigmatic Mentor", counters: %{loyalty: 3})
+    {angel, s} = put(s, b, "Serra Angel")
+    {compel, s} = give(s, a, "Compel Brutality")
+
+    s =
+      cast_choosing(s, compel, [{:modes, [1]}, {:target, perm(kasmina)}, {:target, perm(angel)}])
+
+    s = resolve(s)
+    assert State.permanent(s, angel).damage == 3
+  end
+
   test "Reach the Horizon finds two with different names, a Town among them" do
     {s, a, _b} = later()
     {_, s} = on_top(s, a, "Jidoor, Aristocratic Capital")

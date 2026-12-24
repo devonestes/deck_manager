@@ -53,11 +53,7 @@ defmodule Doppelgang.Determinize do
     players = for {player, _} <- dealt, do: {player.id, player}
     faces = dealt |> Enum.map(&elem(&1, 1)) |> Enum.reduce(%{}, &Map.merge/2)
 
-    battlefield =
-      for o <- view.battlefield do
-        name = faces[o.id]
-        if name, do: %{o | card: %{o.card | original: Card.get(name)}}, else: o
-      end
+    battlefield = Enum.map(view.battlefield, &guessed(&1, faces))
 
     state = %State{
       players: Map.new(players),
@@ -69,7 +65,7 @@ defmodule Doppelgang.Determinize do
       types_changed: Map.get(view, :types_changed, true),
       speaking: Map.get(view, :speaking),
       statics: Map.get(view, :statics),
-      stack: view.stack,
+      stack: Enum.map(view.stack, &guessed(&1, faces)),
       attackers: view.attackers,
       attack_targets: Map.get(view, :attack_targets, %{}),
       blocks: view.blocks,
@@ -90,6 +86,7 @@ defmodule Doppelgang.Determinize do
       trigger_mark: view.trigger_mark,
       triggered: Map.get(view, :triggered, []),
       monarch: Map.get(view, :monarch),
+      day_night: Map.get(view, :day_night),
       extra_turns: Map.get(view, :extra_turns, []),
       normal_turn: Map.get(view, :normal_turn),
       exiled_by: Map.get(view, :exiled_by, %{}),
@@ -111,7 +108,13 @@ defmodule Doppelgang.Determinize do
 
     # 708.5: another player's face-down permanent is one of the hidden cards, whichever.
     # 406.3: and so is a card exiled face down.
-    unknown = Enum.filter(public.exile ++ view.battlefield, &(&1.owner == p and unknown?(&1)))
+    # 708.4: and a spell cast face down.
+    unknown =
+      Enum.filter(
+        public.exile ++ view.battlefield ++ view.stack,
+        &(&1.owner == p and unknown?(&1))
+      )
+
     down = length(unknown)
 
     if length(names) != public.library + hand_size + down do
@@ -190,6 +193,11 @@ defmodule Doppelgang.Determinize do
 
   defp unknown?(%{card: %{face_down: true, original: nil}}), do: true
   defp unknown?(_object), do: false
+
+  # What's face down is the card dealt for it.
+  defp guessed(o, faces) do
+    if name = faces[o.id], do: %{o | card: %{o.card | original: Card.get(name)}}, else: o
+  end
 
   # The decklist minus every card of theirs that `view.player` has seen.
   defp hidden(view, p, deck) do

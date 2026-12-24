@@ -1744,10 +1744,21 @@ defmodule Doppelgang.Agents.Rules do
       Spells.loyalty_to_activate(view, options) ||
       (config.spells && Spells.to_cast(view, options)) ||
       (config.spells && Spells.to_activate(view, options)) ||
-      graveyard_to_activate(view, options) || companion_to_take(view, options) ||
+      graveyard_to_activate(view, options) || special_to_take(view, options) ||
+      companion_to_take(view, options) ||
       Consider.play(view, options, paced(view, options, config)) ||
       (config.leftovers && Leftovers.to_cast(view, options, config)) || :pass
   end
+
+  # A Room's locked door, or a face-down creature that's better face up: in its second main phase,
+  # with nothing better to do with the mana.
+  defp special_to_take(view, options) do
+    if view.active == view.player and view.step == :main2,
+      do: Enum.find(options, &(elem_of(&1) in [:unlock_door, :turn_face_up]))
+  end
+
+  defp elem_of(option) when is_tuple(option), do: elem(option, 0)
+  defp elem_of(option), do: option
 
   # An ability that works from the graveyard: one usable only as a sorcery in its second
   # main phase, with nothing else to do; any other at the end of the opponent's turn.

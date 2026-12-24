@@ -918,6 +918,9 @@ defmodule Doppelgang.Target do
   # 903.3: no game here has commanders.
   defp holds?(_game, _o, :commander, _caster, _source), do: false
 
+  # 702.95: not paired with another creature.
+  defp holds?(game, o, :unpaired, _caster, _source), do: not Characteristics.paired?(game, o)
+
   # Of the creatures its controller controls (bolster, 701.39a).
   defp holds?(game, o, :least_toughness, _caster, _source) do
     Characteristics.creature?(game, o) and

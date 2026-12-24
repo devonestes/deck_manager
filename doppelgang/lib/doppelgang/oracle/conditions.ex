@@ -461,6 +461,18 @@ defmodule Doppelgang.Oracle.Conditions do
          do: {:ok, {:counters_among_at_least, kind, n, requirement}, rest}
   end
 
+  # "If its toughness is 3 or less": the ability's source.
+  defp clause_of([
+         {:word, "its"},
+         {:word, "toughness"},
+         {:word, "is"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "less"} | rest
+       ])
+       when is_integer(n),
+       do: {:ok, {:it_is, {:max_toughness, n}}, rest}
+
   # 706.3: a results table's "1—9": of the die just rolled.
   defp clause_of([
          {:word, "the"},

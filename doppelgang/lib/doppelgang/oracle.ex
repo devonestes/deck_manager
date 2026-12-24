@@ -325,7 +325,9 @@ defmodule Doppelgang.Oracle do
           # 709: a split card: either half is cast; anywhere else it has the characteristics of
           # both (709.4: its mana value is the total, its colours all of them). The first half
           # is the card, the other its spell face.
-          card.types == face.types and card.types in [[:instant], [:sorcery]] ->
+          # 709.5: a Room is one, of two enchantments (`Card.room/2`).
+          (card.types == face.types and card.types in [[:instant], [:sorcery]]) or
+              (:room in card.subtypes and :room in face.subtypes) ->
             value = Enum.sum(for c <- [card, face], do: mana_total(c.mana_cost))
             colours = Enum.uniq(colours_of(card.mana_cost) ++ colours_of(face.mana_cost))
 
@@ -742,7 +744,7 @@ defmodule Doppelgang.Oracle do
     |> String.replace(full_name(name), "~")
     |> String.replace(own_name(shortened_name(name)), "~")
     |> String.replace(
-      ~r/\b[Tt]his (creature|artifact|enchantment|land|spell|card|token|permanent|Aura|Equipment|Vehicle|Spacecraft|Saga|Siege|Class|planeswalker|battle|emblem)\b/,
+      ~r/\b[Tt]his (creature|artifact|enchantment|land|spell|card|token|permanent|Aura|Equipment|Vehicle|Spacecraft|Saga|Siege|Class|Room|planeswalker|battle|emblem)\b/,
       "~"
     )
     |> own_pronouns()
@@ -1109,6 +1111,60 @@ defmodule Doppelgang.Oracle do
       # 508.1c: a restriction on attacks on a planeswalker (`Doppelgang.Combat`).
       match = Regex.run(~r/^No more than (\w+) creatures? can attack ~ each combat\.$/, line) ->
         {add(card, :keywords, [{:max_attackers, number(Enum.at(match, 1))}]), spell_text, tokens}
+
+      # 702.145: daybound and nightbound (`Doppelgang.DayNight`).
+      line in ["Daybound", "Nightbound"] ->
+        keyword = if line == "Daybound", do: :daybound, else: :nightbound
+        {add(card, :keywords, [keyword]), spell_text, tokens}
+
+      # 702.95a: soulbond: "when this creature enters, you may pair it with another unpaired
+      # creature you control", "whenever another unpaired creature you control enters, you may
+      # pair this creature with it".
+      line == "Soulbond" ->
+        unpaired = {:creature, [:another, {:controller, :you}, :unpaired]}
+        choose = [{:each_chosen, {1, 1}, unpaired, [{:pair, :each}]}]
+        condition = {:source_is, :unpaired}
+
+        triggers = [
+          Map.put(
+            trigger(on("~ enters"), [], [{:may, :you, choose, [], []}]),
+            :condition,
+            condition
+          ),
+          Map.put(
+            trigger({:enters, unpaired, %{}}, [], [{:may, :you, [{:pair, :subject}], [], []}]),
+            :condition,
+            condition
+          )
+        ]
+
+        {add(card, :triggers, triggers), spell_text, tokens}
+
+      # "As long as ~ is paired with another creature, each of those creatures has ...".
+      match =
+          Regex.run(
+            ~r/^As long as ~ is paired with another creature, each of those creatures (.+)$/,
+            line
+          ) ->
+        gives = static(Enum.at(match, 1))
+        static = Map.merge(gives, %{affects: :pair, condition: {:source_is, :paired}})
+        {add(card, :statics, [static]), spell_text, tokens}
+
+      # 702.37a: morph, "you may cast this card face down as a 2/2 creature for {3}. Turn it face up
+      # any time for its morph cost."
+      match = Regex.run(~r/^Morph ((?:\{[^}]+\})+)$/, line) ->
+        alternative = %{kind: :morph, cost: [{:mana, [3]}], condition: nil}
+        ctx = face_down(%{tokens: tokens})
+
+        {card
+         |> add(:alternative_costs, [alternative])
+         |> Map.put(:morph, mana_cost(Enum.at(match, 1))), spell_text, ctx.tokens}
+
+      # 709.5h: "When you unlock this door, ...": this half's.
+      match = Regex.run(~r/^When you unlock this door, (.+)$/, line) ->
+        ctx = effect(Enum.at(match, 1))
+        trigger = trigger({:unlocks_door, :self, %{door: card.name}}, ctx.targets, ctx.effects)
+        {add(card, :triggers, [trigger]), spell_text, Map.merge(tokens, ctx.tokens)}
 
       # 702.116a: myriad, "whenever this creature attacks, for each opponent other than defending
       # player, ...": with two players there's no other. 702.124: "Choose a Background" is about
@@ -3145,13 +3201,24 @@ defmodule Doppelgang.Oracle do
             line
           ) ->
         [_, copy | then] = match
+
+        # 702.63: "except it has vanishing 3 if that creature doesn't have vanishing".
+        {copy, vanishing} =
+          case Regex.run(
+                 ~r/^(.+), except it has vanishing (\d+) if that creature doesn't have vanishing$/,
+                 copy
+               ) do
+            [_, copy, n] -> {copy, [{:vanishing, String.to_integer(n), vanishing()}]}
+            nil -> {copy, []}
+          end
+
         quotes = for [_, quote] <- Regex.scan(~r/"([^"]*)"/, copy), do: quote
         copy = Regex.replace(~r/"[^"]*"/, copy, "«0»")
 
         with {:ok, object, except, []} <- Copy.read(Lexer.lex(copy)),
              %Object{determiner: :a} <- object,
              {:ok, requirement} <- Object.requirement(object) do
-          except = copy_exceptions(except, %{quotes: quotes}, line)
+          except = copy_exceptions(except, %{quotes: quotes}, line) ++ vanishing
 
           {then, then_tokens} =
             case then do
@@ -4644,6 +4711,15 @@ defmodule Doppelgang.Oracle do
   # A condition about "it" (`{:it, :now | :was, filter}`): the target the effect is about.
   defp about({:it, tense, filter}, %{it: i}) when is_integer(i),
     do: {:target_fits, tense, i, filter}
+
+  # "If it's a creature": a target, as it is now, or the source.
+  defp about({:it_is, type}, %{it: i}) when is_integer(i) and type in @type_atoms,
+    do: {:target_is, i, type}
+
+  defp about({:it_is, state}, %{it: it}) when it in [nil, :source], do: {:source_is, state}
+  defp about({:it_is, _}, _ctx), do: throw({:unsupported, "a condition on it"})
+
+  defp about({:not, {:it_is, _} = condition}, ctx), do: {:not, about(condition, ctx)}
 
   defp about({:it, _, _}, _ctx), do: throw({:unsupported, "a condition on it"})
   # "If its mana value is ...": of what the effect acts on.
@@ -9109,11 +9185,17 @@ defmodule Doppelgang.Oracle do
       # of turn. The flashback cost is equal to that card's mana cost."
       match =
           Regex.run(
-            ~r/^(target .+ card in your graveyard) gains flashback until end of turn$/,
+            ~r/^(target .+ card in your graveyard) gains (flashback|harmonize) until end of turn$/,
             text
           ) ->
-        {i, ctx} = object(Enum.at(match, 1), ctx)
-        emit(ctx, {:grant_flashback, i})
+        [_, card, keyword] = match
+        {i, ctx} = object(card, ctx)
+        grant = if keyword == "flashback", do: :grant_flashback, else: :grant_harmonize
+        emit(ctx, {grant, i})
+
+      text == "its harmonize cost is equal to its mana cost" and
+          match?({:grant_harmonize, _}, List.last(ctx.effects)) ->
+        ctx
 
       text in [
         "the flashback cost is equal to that card's mana cost",
@@ -9498,8 +9580,14 @@ defmodule Doppelgang.Oracle do
             text
           ) ->
         [_, a, how, b] = match
+        before = ctx.it
         {a, ctx} = object(a, ctx)
-        {b, ctx} = object(b, ctx)
+
+        # "... to that permanent": the one named before, not the creature dealing it.
+        {b, ctx} =
+          if String.starts_with?(b, "that ") and before != nil,
+            do: {before, ctx},
+            else: object(b, ctx)
 
         # "Twice its power", "its loyalty" (of a target): likewise, with both still legal (608.2b).
         amount =
@@ -9941,6 +10029,19 @@ defmodule Doppelgang.Oracle do
               text
             ) ->
         emit(ctx, {:exile_with_counter, ctx.it, counter_kind(Enum.at(match, 1))})
+
+      # 702.62: "exile it with three time counters on it and it gains suspend".
+      match =
+          ctx.it in [:source_card, :subject_card] &&
+            Regex.run(~r/^exile it with (\w+) time counters on it and it gains suspend$/, text) ->
+        emit(ctx, {:exile_suspended, ctx.it, number(Enum.at(match, 1))})
+
+      # 111.10: "create a Young Hero Role token attached to another target creature".
+      match = Regex.run(~r/^create an? ([A-Z][\w ]+) token attached to (.+)$/, text) ->
+        [_, name, what] = match
+        ctx = predefined_token(name, ctx)
+        {i, ctx} = object(what, ctx)
+        emit(ctx, {:create_role, name, i})
 
       # A card put into a graveyard, returned to the battlefield ("when this dies, return it
       # to the battlefield tapped under its owner's control with a +1/+1 counter on it").
@@ -10932,6 +11033,8 @@ defmodule Doppelgang.Oracle do
       "Blood\nArtifact — Blood\n{1}, {T}, Discard a card, Sacrifice this artifact: Draw a card.",
     "Heartwood" =>
       "Heartwood\nArtifact — Heartwood\nColor indicator: {R}{G}\n{T}: Add {R} or {G}.",
+    "Young Hero Role" =>
+      "Young Hero Role\nEnchantment — Aura Role\nEnchant creature\nEnchanted creature has \"Whenever this creature attacks, if its toughness is 3 or less, put a +1/+1 counter on it.\"",
     "Shard" =>
       "Shard\nEnchantment — Shard\n{2}, Sacrifice this enchantment: Scry 1, then draw a card.",
     "Lander" =>

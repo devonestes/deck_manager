@@ -662,13 +662,22 @@ defmodule Doppelgang.Agents.Spells do
 
       Enum.any?(ability.effects, &match?({:pump, _, _, :source}, &1)) ->
         {:pump, p, t, :source} = Enum.find(ability.effects, &match?({:pump, _, _, :source}, &1))
-        boosted = with_effect(view, source.id, p, t, [])
+        boosted = with_effect(view, source.id, pumped(view, p), pumped(view, t), [])
         combat_gain(view, boosted, source) > 0 or unblocked_gain?(view, source)
 
       true ->
         false
     end
   end
+
+  # A pump's number: "+X/+0, where X is the number of artifacts you control" by what's there now
+  # (any other amount as none).
+  defp pumped(_view, n) when is_integer(n), do: n
+
+  defp pumped(view, {:amount, {:count, requirement}}),
+    do: Enum.count(view.battlefield, &Target.matches?(view, &1, requirement, view.player, nil))
+
+  defp pumped(_view, _amount), do: 0
 
   # A destroy ability is worth using on a permanent of theirs it can target: a tapped creature
   # worth 2 or more, or another permanent worth more than a sacrificed source.

@@ -175,8 +175,8 @@ defmodule Doppelgang.Turn do
   # 122.1d: a permanent with a stun counter that would untap loses a stun counter instead.
   # "Doesn't untap during its controller's untap step" (Weakstone's Subjugation).
   defp start(s, :untap) do
-    # 502.1: phasing first, then untapping.
-    s = State.phase_in(s, s.active)
+    # 502.1: phasing first, then day and night (502.2), then untapping.
+    s = s |> State.phase_in(s.active) |> Doppelgang.DayNight.turn() |> Doppelgang.DayNight.check()
 
     battlefield =
       for object <- s.battlefield do
@@ -302,7 +302,13 @@ defmodule Doppelgang.Turn do
     effects = Enum.filter(s.effects, &lasting?(s, &1))
     s = %{State.put_battlefield(s, battlefield) | effects: effects, pending: nil}
     before = s.event_count
-    s = s |> Triggers.detect() |> check_state_based_actions()
+
+    s =
+      s
+      |> Doppelgang.DayNight.check()
+      |> part_pairs()
+      |> Triggers.detect()
+      |> check_state_based_actions()
 
     cond do
       s.result != nil -> s
@@ -441,7 +447,12 @@ defmodule Doppelgang.Turn do
   end
 
   defp after_choices(s, p) do
-    s = s |> Triggers.detect() |> check_state_based_actions()
+    s =
+      s
+      |> Doppelgang.DayNight.check()
+      |> part_pairs()
+      |> Triggers.detect()
+      |> check_state_based_actions()
 
     cond do
       s.result != nil ->
@@ -470,12 +481,34 @@ defmodule Doppelgang.Turn do
          {[], s} <- zero_loyalty(s),
          {[], s} <- zero_defense(s),
          {[], s} <- detach(s),
+         {[], s} <- extra_roles(s),
          {[], s} <- finish_sagas(s) do
       s |> remove_tokens() |> annihilate_counters() |> speed() |> ascend() |> check_players()
     else
       # 603.2: what these actions did triggers abilities from the game as it is now.
       {_changed, s} -> s |> Triggers.detect() |> check_state_based_actions()
     end
+  end
+
+  # 702.95: paired for as long as both are creatures on the battlefield under the player's
+  # control.
+  defp part_pairs(s) do
+    for %{paired_with: other} = o when other != nil <- s.battlefield,
+        not Characteristics.paired?(s, o),
+        reduce: s,
+        do: (s -> State.update_permanent(s, o.id, &%{&1 | paired_with: nil}))
+  end
+
+  # 704.5y: of several Roles a player controls on one permanent, all but the newest go to the
+  # graveyard.
+  defp extra_roles(s) do
+    extra =
+      s.battlefield
+      |> Enum.filter(&(:role in &1.card.subtypes and &1.attached_to != nil))
+      |> Enum.group_by(&{&1.controller, &1.attached_to})
+      |> Enum.flat_map(fn {_, roles} -> roles |> Enum.sort_by(& &1.id, :desc) |> tl() end)
+
+    {extra, Enum.reduce(extra, s, &(&2 |> State.leave_battlefield(&1, :graveyard) |> elem(1)))}
   end
 
   # 506.4: an attacking or blocking creature that stops being a creature is removed from combat.

@@ -417,8 +417,8 @@ defmodule Doppelgang.Triggers do
     # 702.62a: suspend, "at the beginning of your upkeep, if this card is suspended, remove a
     # time counter from it".
     suspended =
-      for %{card: %{suspend: {_, _}}, counters: %{time: n}} = o when n > 0 <-
-            State.player(s, s.active).exile do
+      for %{card: card, counters: %{time: n}} = o when n > 0 <- State.player(s, s.active).exile,
+          card.suspend != nil or o.suspended do
         ability(s.active, o.id, o.card, %{when: :suspend, targets: [], effects: [{:suspend_tick}]})
       end
 
@@ -825,6 +825,7 @@ defmodule Doppelgang.Triggers do
       (recipient?(Map.get(info, :to), Map.get(opts, :to), l) or
          (Map.get(opts, :to) == :creature and Map.get(info, :creature, false))) and
       Map.get(opts, :level) in [nil, Map.get(info, :level)] and
+      Map.get(opts, :door) in [nil, Map.get(info, :door)] and
       Map.get(opts, :ability) in [nil, Map.get(info, :ability)] and
       length(Map.get(info, :attackers, [])) > Map.get(opts, :accompanied, -1) and
       targets?(s, info, Map.get(opts, :targets), l) and
@@ -1421,6 +1422,17 @@ defmodule Doppelgang.Triggers do
   # player whose step it is ("that player").
   defp occurrences(s, {:step, step}),
     do: [%{occurrence([:beginning], nil, %{step: step, player: s.active}) | player: s.active}]
+
+  # 708.8: turned face up, it has its own abilities.
+  defp occurrences(s, {:turn_face_up, _p, _name, id}) do
+    for %{} = o <- [permanent_or_known(s, id)], do: occurrence([:turned_face_up], o, %{})
+  end
+
+  # 709.5: a door of a Room unlocked.
+  defp occurrences(s, {:unlock_door, _p, id, door}) do
+    for %{} = o <- [permanent_or_known(s, id)],
+        do: occurrence([:unlocks_door], o, %{door: door})
+  end
 
   # 701.17a: a card milled.
   defp occurrences(_s, {:mill, p, name}),

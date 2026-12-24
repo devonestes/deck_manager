@@ -16,7 +16,7 @@ defmodule Doppelgang.Copy do
   copies, then the exceptions: `{:pt, power, toughness}` (base power and
   toughness), `{:add_subtypes, subtypes}`, `{:add_types, types}`, `{:add_supertypes,
   supertypes}`, `{:not_supertype, supertype}`, `{:colours, colours}`, `{:no_mana_cost}`, `{:name, name}`,
-  `{:keywords, keywords}` and `{:abilities, added}`, the abilities (lists under
+  `{:keywords, keywords}`, `{:vanishing, n, triggers}` (unless it has vanishing) and `{:abilities, added}`, the abilities (lists under
   `abilities`, `triggers`, `statics`) a quoted ability adds (707.9a, 707.9b). A card that's a copy keeps its
   own card as `original`, which it is again when it leaves the battlefield
   (400.7) or when a copy effect with a duration ends.
@@ -105,6 +105,16 @@ defmodule Doppelgang.Copy do
 
       {:keywords, keywords}, card ->
         %{card | keywords: Enum.uniq(card.keywords ++ keywords)}
+
+      # 702.63: "it has vanishing 3 if that creature doesn't have vanishing".
+      {:vanishing, n, triggers}, card ->
+        if Enum.any?(triggers, &(&1 in card.triggers)),
+          do: card,
+          else: %{
+            card
+            | enters_with: Map.put(card.enters_with, :time, n),
+              triggers: card.triggers ++ triggers
+          }
 
       {:abilities, added}, card ->
         Enum.reduce(added, card, fn {k, v}, c -> Map.update!(c, k, &(&1 ++ v)) end)

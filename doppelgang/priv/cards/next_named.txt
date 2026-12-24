@@ -12,6 +12,27 @@ Legendary Creature — Human Ninja 1/3
 Commander ninjutsu {U}{B} ({U}{B}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand or the command zone tapped and attacking.)
 Whenever a Ninja you control deals combat damage to a player, reveal the top card of your library and put that card into your hand. Each opponent loses life equal to that card's mana value.
 
+Outland Liberator {1}{G}
+Creature — Human Werewolf 2/2
+{1}, Sacrifice this creature: Destroy target artifact or enchantment.
+Daybound (If a player casts no spells during their own turn, it becomes night next turn.)
+//
+Frenzied Trapbreaker
+Creature — Werewolf 3/3
+{1}, Sacrifice this creature: Destroy target artifact or enchantment.
+Whenever this creature attacks, destroy target artifact or enchantment defending player controls.
+Nightbound (If a player casts at least two spells during their own turn, it becomes day next turn.)
+
+Reckless Stormseeker {2}{R}
+Creature — Human Werewolf 2/3
+At the beginning of combat on your turn, target creature you control gets +1/+0 and gains haste until end of turn.
+Daybound (If a player casts no spells during their own turn, it becomes night next turn.)
+//
+Storm-Charged Slasher
+Creature — Werewolf 3/4
+At the beginning of combat on your turn, target creature you control gets +2/+0 and gains trample and haste until end of turn.
+Nightbound (If a player casts at least two spells during their own turn, it becomes day next turn.)
+
 Young Deathclaws {2}{B}{G}
 Creature — Lizard Mutant 4/2
 Menace (This creature can't be blocked except by two or more creatures.)
@@ -47,6 +68,12 @@ Creature — Human Artificer 1/1
 When this creature enters, you may sacrifice a land. If you do, create two tapped Heartwood tokens. (They're red and green artifacts with "{T}: Add {R} or {G}.")
 Tap two untapped artifacts you control: Put two +1/+1 counters on this creature.
 
+Rattleclaw Mystic {1}{G}
+Creature — Human Shaman 2/1
+{T}: Add {G}, {U}, or {R}.
+Morph {2} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+When this creature is turned face up, add {G}{U}{R}.
+
 Koth of the Hammer {2}{R}{R}
 Legendary Planeswalker — Koth 3
 +1: Untap target Mountain. It becomes a 4/4 red Elemental creature until end of turn. It's still a land.
@@ -63,6 +90,11 @@ Legendary Creature — Human Advisor 2/1
 Flying
 Planeswalkers you control have "No more than one creature can attack this planeswalker each combat."
 {T}: Target creature with a +1/+1 counter on it gains flying until end of turn.
+
+Tandem Lookout {2}{U}
+Creature — Human Scout 2/1
+Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)
+As long as Tandem Lookout is paired with another creature, each of those creatures has "Whenever this creature deals damage to an opponent, draw a card."
 
 Kasmina, Enigmatic Mentor {3}{U}
 Legendary Planeswalker — Kasmina 5
@@ -131,6 +163,10 @@ Creature — Minotaur Warrior 3/2
 Haste (This creature can attack and {T} as soon as it comes under your control.)
 You may exert this creature as it attacks. When you do, target creature can't block this turn. (An exerted creature won't untap during your next untap step.)
 
+Flesh Duplicate {U}{U}
+Creature — Shapeshifter Rebel 0/0
+You may have this creature enter as a copy of any creature on the battlefield, except it has vanishing 3 if that creature doesn't have vanishing. (A permanent with vanishing 3 enters with three time counters on it. At the beginning of your upkeep, remove a time counter from it. When the last is removed, sacrifice it.)
+
 Sidequest: Hunt the Mark {3}{B}{B}
 Enchantment
 When this enchantment enters, destroy up to one target creature.
@@ -189,6 +225,10 @@ Legendary Enchantment
 When Way of the Cryomancer enters, empower Jace 5. (Put five loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
 Planeswalkers you control have "[−3]: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy."
 
+Embereth Veteran {R}
+Creature — Human Knight 2/1
+{1}, Sacrifice this creature: Create a Young Hero Role token attached to another target creature. (If you control another Role on it, put that one into the graveyard. Enchanted creature has "Whenever this creature attacks, if its toughness is 3 or less, put a +1/+1 counter on it.")
+
 Terminal Criticism {1}{B}
 Instant
 Destroy target creature or planeswalker that's blue or red. You gain 1 life.
@@ -229,6 +269,11 @@ Legendary Planeswalker — Jace 5
 [+1]: Empower Jace X, where X is the number of Islands you control.
 [−3]: Until your next turn, whenever a creature attacks you or a planeswalker you control, it gets -5/-0 until end of turn.
 [0]: Exile all but the bottom card of each opponent's library. Activate only if there are twenty-five or more loyalty counters among Jaces you control.
+
+Epochrasite {2}
+Artifact Creature — Construct 1/1
+This creature enters with three +1/+1 counters on it if you didn't cast it from your hand.
+When this creature dies, exile it with three time counters on it and it gains suspend. (At the beginning of its owner's upkeep, they remove a time counter. When the last is removed, they may cast this card without paying its mana cost. It has haste.)
 
 Refute Destiny {1}{W}
 Sorcery
@@ -437,6 +482,47 @@ Legendary Creature — Beast Horror -2/4
 If Loot's power is negative, he assigns combat damage as though his power were positive.
 Threshold — Sacrifice another creature or planeswalker: Loot gets -2/-0 until end of turn. Activate only if there are seven or more cards in your graveyard.
 
+Meat Locker {2}{U}
+Enchantment — Room
+When you unlock this door, tap up to one target creature and put two stun counters on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+(You may cast either half. That door unlocks on the battlefield. As a sorcery, you may pay the mana cost of a locked door to unlock it.)
+//
+Drowned Diner {3}{U}{U}
+Enchantment — Room
+When you unlock this door, draw three cards, then discard a card.
+(You may cast either half. That door unlocks on the battlefield. As a sorcery, you may pay the mana cost of a locked door to unlock it.)
+
+Painter's Studio {2}{R}
+Enchantment — Room
+When you unlock this door, exile the top two cards of your library. You may play them until the end of your next turn.
+(You may cast either half. That door unlocks on the battlefield. As a sorcery, you may pay the mana cost of a locked door to unlock it.)
+//
+Defaced Gallery {1}{R}
+Enchantment — Room
+Whenever you attack, attacking creatures you control get +1/+0 until end of turn.
+(You may cast either half. That door unlocks on the battlefield. As a sorcery, you may pay the mana cost of a locked door to unlock it.)
+
+Roaring Furnace {1}{R}
+Enchantment — Room
+When you unlock this door, this Room deals damage equal to the number of cards in your hand to target creature an opponent controls.
+(You may cast either half. That door unlocks on the battlefield. As a sorcery, you may pay the mana cost of a locked door to unlock it.)
+//
+Steaming Sauna {3}{U}{U}
+Enchantment — Room
+You have no maximum hand size.
+At the beginning of your end step, draw a card.
+(You may cast either half. That door unlocks on the battlefield. As a sorcery, you may pay the mana cost of a locked door to unlock it.)
+
+Surgical Suite {1}{W}
+Enchantment — Room
+When you unlock this door, return target creature card with mana value 3 or less from your graveyard to the battlefield.
+(You may cast either half. That door unlocks on the battlefield. As a sorcery, you may pay the mana cost of a locked door to unlock it.)
+//
+Hospital Room {3}{W}
+Enchantment — Room
+Whenever you attack, put a +1/+1 counter on target attacking creature.
+(You may cast either half. That door unlocks on the battlefield. As a sorcery, you may pay the mana cost of a locked door to unlock it.)
+
 Flourishing Grapple {G}
 Instant
 Target creature or planeswalker an opponent controls that's red or white loses all abilities until end of turn. Target creature you control deals damage equal to its power to that permanent.
@@ -445,6 +531,11 @@ Animist's Might {2}{G}
 Sorcery
 This spell costs {2} less to cast if it targets a legendary creature you control.
 Target creature you control deals damage equal to twice its power to target creature or planeswalker you don't control.
+
+Songcrafter Mage {G}{U}{R}
+Creature — Human Bard 3/2
+Flash
+When this creature enters, target instant or sorcery card in your graveyard gains harmonize until end of turn. Its harmonize cost is equal to its mana cost. (You may cast that card from your graveyard for its harmonize cost. You may tap a creature you control to reduce that cost by {X}, where X is its power. Then exile the spell.)
 
 Teferi, Temporal Pilgrim {3}{U}{U}
 Legendary Planeswalker — Teferi 4

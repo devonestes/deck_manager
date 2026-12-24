@@ -25,7 +25,8 @@ defmodule Doppelgang.Decision do
       `{:play_land_back, card_id}` for a modal double-faced card's land face,
       `{:play_exiled_land, card_id}` for a land in exile its player may play,
       `{:play_library_land, card_id}` for the top card of their library,
-      `{:play_graveyard_land, card_id}` for one in their graveyard, `{:suspend, card_id}`
+      `{:play_graveyard_land, card_id}` for one in their graveyard, `{:unlock_door,
+      permanent_id, half}` for a locked door of a Room (709.5e), `{:suspend, card_id}`
       for exiling a card with suspend from the hand for its suspend cost
     * `:target` (601.2c), while casting: `{:target, {:player, player}}`,
       `{:target, {:permanent, creature_id}}` or `{:target, {:spell, spell_id}}`;

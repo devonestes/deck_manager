@@ -228,7 +228,16 @@ defmodule Doppelgang.Resolution do
               s
           end
 
-        State.event(s, {:enters, spell.controller, object.card.name, object.id})
+        s = State.event(s, {:enters, spell.controller, object.card.name, object.id})
+
+        # 709.5f: that door is unlocked as it enters.
+        case State.permanent(s, object.id) do
+          %{card: %{doors: [door]}} ->
+            State.event(s, {:unlock_door, spell.controller, object.id, door})
+
+          _ ->
+            s
+        end
 
       targeted?(spell) and not any_legal_target?(s, spell) ->
         # 608.2b: a spell whose targets have all become illegal doesn't resolve.
@@ -2471,7 +2480,15 @@ defmodule Doppelgang.Resolution do
         i -> with {:permanent, id} <- Enum.at(spell.targets, i), do: id
       end
 
-    by = %{spell | ability: Map.put(spell.ability || %{source: spell.id}, :dealer, dealer)}
+    # (A spell's targets are still its own.)
+    ability =
+      spell.ability ||
+        %{
+          source: spell.id,
+          targets: for({_, i} <- Enum.with_index(spell.targets), do: Target.requirement(spell, i))
+        }
+
+    by = %{spell | ability: Map.put(ability, :dealer, dealer)}
     s = %{s | moment: s.moment + 1}
     s |> effect(amounts(s, spell, effect), by) |> run(spell, rest)
   end
@@ -4188,6 +4205,10 @@ defmodule Doppelgang.Resolution do
           id -> apply_effect(s, effect, spell, {:card, id})
         end
 
+      # A given player.
+      {:player, p} ->
+        apply_effect(s, effect, spell, {:player, p})
+
       # A given permanent, if it's still there.
       {:permanent, id} ->
         if State.permanent(s, id),
@@ -4520,6 +4541,9 @@ defmodule Doppelgang.Resolution do
   defp target_index({:loyalty_at_instant, _requirement}), do: :you
   defp target_index({:remove_any_counters, _n, what}), do: what
   defp target_index({:damage_player_or_walker, _n}), do: :you
+  defp target_index({:pair, which}), do: which
+  defp target_index({:exile_suspended, which, _n}), do: which
+  defp target_index({:create_role, _name, i}), do: i
   defp target_index({:exile_but_bottom, who}), do: who
   defp target_index({:return_card, which, _opts}), do: which
   defp target_index({:top_or_bottom, i}), do: i
@@ -4590,6 +4614,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:may_cast_from_graveyard_card, i, _pay}), do: i
   defp target_index({:exile_with_counter, which, _kind}), do: which
   defp target_index({:grant_flashback, i}), do: i
+  defp target_index({:grant_harmonize, i}), do: i
 
   defp apply_effect(s, {:damage, amount, _}, spell, target),
     do: Damage.deal(s, spell, target, amount, :damage)
@@ -4796,6 +4821,43 @@ defmodule Doppelgang.Resolution do
   # until end of turn (`Doppelgang.Activation`).
   defp apply_effect(s, {:loyalty_at_instant, requirement}, _spell, {:player, p}),
     do: State.add_effect(s, nil, %{player: p, loyalty_at_instant: requirement})
+
+  # 702.95a: the ability's source paired with the creature, if both still can be.
+  defp apply_effect(s, {:pair, _}, spell, {:permanent, id}) do
+    with %Object{} = source <- State.permanent(s, spell.ability.source),
+         %Object{} = other <- State.permanent(s, id),
+         true <- source.id != id and source.controller == other.controller,
+         false <- Characteristics.paired?(s, source) or Characteristics.paired?(s, other) do
+      s
+      |> State.update_permanent(source.id, &%{&1 | paired_with: id})
+      |> State.update_permanent(id, &%{&1 | paired_with: source.id})
+      |> State.event({:pair, source.id, id})
+    else
+      _ -> s
+    end
+  end
+
+  # 702.62: "exile it with three time counters on it and it gains suspend".
+  defp apply_effect(s, {:exile_suspended, _, n}, _spell, {:card, owner, id}) do
+    {card, s} = State.move(s, owner, :graveyard, id, :exile)
+
+    s
+    |> State.update_card(card.id, &%{&1 | counters: %{time: n}, suspended: true})
+    |> State.event({:exile_from_graveyard, owner, card.card.name})
+  end
+
+  # 111.1, 303.7: a Role token attached to the creature, if it can be.
+  defp apply_effect(s, {:create_role, name, _}, spell, {:permanent, id}) do
+    first = s.next_id
+    s = create_tokens(s, spell.controller, 1, name, false, spell)
+
+    for token <- created(s, first), reduce: s do
+      s ->
+        s
+        |> State.update_permanent(token, &%{&1 | choose_host: false})
+        |> State.set_attached(token, id)
+    end
+  end
 
   defp apply_effect(s, {:exile_but_bottom, _}, spell, {:player, p}) do
     n = length(State.player(s, p).library) - 1
@@ -5648,6 +5710,10 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:grant_flashback, _}, _spell, {:card, id}),
     do: State.add_effect(s, nil, %{flashback_granted: id})
 
+  # 702.180a: or for its harmonize cost.
+  defp apply_effect(s, {:grant_harmonize, _}, _spell, {:card, id}),
+    do: State.add_effect(s, nil, %{harmonize_granted: id})
+
   # "You may cast a creature spell from your graveyard this turn" (601.3e): one spell, this
   # turn (the effect ends at cleanup with the others, 514.2).
   defp apply_effect(s, {:may_cast_from_graveyard, type}, spell, target),
@@ -5902,15 +5968,17 @@ defmodule Doppelgang.Resolution do
   #
   # 701.28f: an ability of a permanent transforms it only if it hasn't transformed since the
   # ability was put on the stack (a delayed one: since it was created).
+  # 702.145b: one with daybound or nightbound doesn't.
   defp apply_effect(s, {:transform}, spell, {:permanent, id}) do
     since = spell.ability && Map.get(spell.ability, :since)
 
-    if since && Enum.member?(Enum.take(s.events, s.event_count - since), {:transform, id}) do
+    if Doppelgang.DayNight.bound?(State.permanent(s, id).card) or
+         (since && Enum.member?(Enum.take(s.events, s.event_count - since), {:transform, id})) do
       s
     else
       s =
         s
-        |> State.update_permanent(id, &%{&1 | card: other_face(&1.card)})
+        |> State.update_permanent(id, &%{&1 | card: Card.other_face(&1.card)})
         |> State.event({:transform, id})
 
       # "As this creature transforms into ~, ...".
@@ -7529,13 +7597,6 @@ defmodule Doppelgang.Resolution do
   defp card_kind?(card, type), do: type in card.types
 
   # The turn a permission lasts until the end of, for `p`.
-  # The other face of a double-faced card. A permanent that's a copy of one turns over to
-  # the copied card's other face (707.8a) and is still the card it really is.
-  defp other_face(card), do: %{turned(card) | original: card.original}
-
-  defp turned(%Card{back: back}) when back != nil, do: Card.get_any(back)
-  defp turned(card), do: Card.whole(card)
-
   defp exile_return_transformed(s, spell, whose) do
     case State.permanent(s, spell.ability.source) do
       nil ->
@@ -7557,7 +7618,7 @@ defmodule Doppelgang.Resolution do
     s
     |> State.put_onto_battlefield(card.owner, :exile, card.id,
       controller: p,
-      face: other_face(card.card),
+      face: Card.other_face(card.card),
       with: &%{&1 | prepared: false}
     )
     |> elem(1)

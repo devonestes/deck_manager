@@ -330,6 +330,127 @@ defmodule Doppelgang.NextNamedPermanentsTest do
       refute on_battlefield?(s, mine) or on_battlefield?(s, theirs)
     end
 
+    test "Kiora of Salt and Sand untaps an attacker only after a loyalty ability" do
+      {s, a, _b} = later()
+      {_, s} = put(s, a, "Kiora of Salt and Sand")
+      {kasmina, s} = walker(s, a, "Kasmina, Enigmatic Mentor")
+      {bears, s} = put(s, a, "Grizzly Bears")
+      without = s |> to_attacks_now() |> act!({:attack, bears}) |> act!(:done)
+      assert without.stack == []
+      assert length(Characteristics.abilities(s, State.permanent(s, kasmina))) == 2
+      s = s |> act!({:activate, kasmina, 0}) |> finish()
+      s = s |> to_attacks_now() |> act!({:attack, bears}) |> act!(:done)
+      s = s |> act!({:target, perm(bears)}) |> resolve()
+      refute State.permanent(s, bears).tapped
+      assert has?(s, bears, :unblockable)
+    end
+
+    test "The Theorist: three cards, then as many counters as cards in hand" do
+      {s, a, b} = later()
+      {jace, s} = put(s, a, "The Theorist, Jace Beleren", counters: %{loyalty: 7})
+      {bears, s} = put(s, a, "Grizzly Bears")
+      s = s |> act!({:activate, jace, 2}) |> finish()
+      assert counters(s, bears, :p1p1) == 3
+      n = length(hand(s, a))
+      s = pass_until(s, at(4, :main1))
+      assert length(hand(s, a)) == n + 1
+      assert s.active == b
+    end
+
+    test "Jace, Reality Sculptor empowers by Islands, and shrinks attackers till your next turn" do
+      {s, a, b} = later()
+      {jace, s} = walker(s, a, "Jace, Reality Sculptor")
+      made = s |> act!({:activate, jace, 0}) |> finish()
+      assert loyalty(made, hd(mine(made, a, "Jace")).id) == 3
+      {angel, s} = put(s, b, "Serra Angel")
+      s = s |> act!({:activate, jace, 1}) |> finish()
+      s = pass_until(s, &(&1.turn == 4 and &1.step == :declare_attackers and &1.pending != nil))
+      s = s |> act!({:attack, angel}) |> act!(:done) |> resolve()
+      assert size(s, angel) == {-1, 4}
+      refute Enum.any?(options(made), &match?({:activate, ^jace, 2}, &1))
+    end
+
+    test "Jace, Reality Sculptor with twenty-five loyalty among Jaces exiles a library but a card" do
+      {s, a, b} = later()
+      {jace, s} = put(s, a, "Jace, Reality Sculptor", counters: %{loyalty: 25})
+      s = s |> act!({:activate, jace, 2}) |> finish()
+      assert length(State.player(s, b).library) == 1
+    end
+
+    test "Teyo's counter is a loyalty counter on a planeswalker, a +1/+1 on a creature" do
+      {s, a, _b} = later()
+      {kasmina, s} = walker(s, a, "Kasmina, Enigmatic Mentor")
+      {bears, s} = put(s, a, "Grizzly Bears")
+      {teyo, s} = give(s, a, "Teyo, Lightshield Expert")
+      s = s |> cast(teyo) |> resolve()
+      one = s |> act!({:target, perm(kasmina)}) |> resolve()
+      assert {loyalty(one, kasmina), counters(one, kasmina, :p1p1)} == {6, 0}
+      two = s |> act!({:target, perm(bears)}) |> resolve()
+      assert {counters(two, bears, :loyalty), counters(two, bears, :p1p1)} == {0, 1}
+      assert has?(two, bears, :hexproof)
+    end
+
+    test "Tam proliferates for each planeswalker type" do
+      {s, a, _b} = later()
+      {tam, s} = put(s, a, "Tam, the Possibility")
+      {kasmina, s} = walker(s, a, "Kasmina, Enigmatic Mentor")
+      {koth, s} = walker(s, a, "Koth of the Hammer")
+
+      all = fn d ->
+        if :done in d.options and length(d.options) > 1,
+          do: hd(d.options -- [:done]),
+          else: hd(d.options)
+      end
+
+      s = s |> activate(tam, 0) |> finish(all)
+      assert loyalty(s, kasmina) == 7
+      assert loyalty(s, koth) == 5
+    end
+  end
+
+  describe "others" do
+    test "Inalla copies another Wizard for {1}, exiled at the end step" do
+      {s, a, _b} = later()
+      {inalla, s} = put(s, a, "Inalla, Archmage Ritualist")
+      {chaser, s} = give(s, a, "Variable Chaser")
+      yes = fn d -> if(:yes in d.options, do: :yes, else: hd(d.options)) end
+      s = s |> cast(chaser) |> finish(yes)
+      [_, copy] = mine(s, a, "Variable Chaser") |> Enum.sort_by(& &1.token)
+      assert copy.token and has?(s, copy.id, :haste)
+      assert on_battlefield?(s, inalla)
+      s = pass_until(s, at(4, :main1))
+      assert length(mine(s, a, "Variable Chaser")) == 1
+    end
+
+    test "Lich's Relic destroys for {2} as it enters, even a planeswalker" do
+      {s, a, b} = later()
+      {kasmina, s} = walker(s, b, "Kasmina, Enigmatic Mentor")
+      {relic, s} = give(s, a, "Lich's Relic")
+      s = s |> cast(relic) |> resolve() |> act!(:yes) |> pay()
+      s = s |> act!({:target, perm(kasmina)}) |> resolve()
+      refute on_battlefield?(s, kasmina)
+    end
+
+    test "colours in a target: Terminal Criticism only a blue or red one" do
+      {s, a, b} = later()
+      {kasmina, s} = walker(s, b, "Kasmina, Enigmatic Mentor")
+      {bears, s} = put(s, b, "Grizzly Bears")
+      {criticism, s} = give(s, a, "Terminal Criticism")
+      s = act!(s, {:cast, criticism})
+      assert {:target, perm(kasmina)} in options(s)
+      refute {:target, perm(bears)} in options(s)
+    end
+
+    test "Flourishing Grapple takes its abilities, then the damage" do
+      {s, a, b} = later()
+      {bears, s} = put(s, a, "Grizzly Bears")
+      {angel, s} = put(s, b, "Serra Angel")
+      {grapple, s} = give(s, a, "Flourishing Grapple")
+      s = s |> cast(grapple, [perm(angel), perm(bears)]) |> resolve()
+      refute has?(s, angel, :flying)
+      assert State.permanent(s, angel).damage == 2
+    end
+
     test "The rules agent plays these cards without a crash" do
       for name <- [
             "Teferi, Temporal Pilgrim",

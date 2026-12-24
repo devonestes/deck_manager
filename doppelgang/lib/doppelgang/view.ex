@@ -99,6 +99,7 @@ defmodule Doppelgang.View do
       trigger_mark: s.trigger_mark,
       triggered: masked(s.triggered, p),
       monarch: s.monarch,
+      day_night: s.day_night,
       paint: s.paint,
       extra_turns: s.extra_turns,
       normal_turn: s.normal_turn,

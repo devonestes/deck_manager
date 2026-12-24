@@ -389,6 +389,22 @@ defmodule Doppelgang.Characteristics do
   end
 
   @doc """
+  702.95: whether it's paired with another creature: both on the battlefield, both creatures under
+  one player's control, each paired with the other.
+  """
+  def paired?(_game, %Object{paired_with: nil}), do: false
+
+  def paired?(game, %Object{paired_with: other} = o) do
+    case Enum.find(game.battlefield, &(&1.id == other)) do
+      %{paired_with: id, controller: p} = o2 when id == o.id and p == o.controller ->
+        type_creature?(game, o) and type_creature?(game, o2)
+
+      _ ->
+        false
+    end
+  end
+
+  @doc """
   701.54a: whether the object is its controller's Ring-bearer (chosen by
   them, so not once another player controls it).
   """
@@ -1029,6 +1045,8 @@ defmodule Doppelgang.Characteristics do
 
   defp affects?(_game, a, :self, o), do: a.id == o.id
   defp affects?(_game, a, :attached, o), do: a.attached_to == o.id
+  # 702.95: a soulbond creature and the one it's paired with.
+  defp affects?(_game, a, :pair, o), do: a.id == o.id or a.paired_with == o.id
   # Every card, spell and permanent (`paint/1`).
   defp affects?(_game, _a, :everything, _o), do: false
 
