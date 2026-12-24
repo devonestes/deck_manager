@@ -963,7 +963,59 @@ defmodule Doppelgang.Mana do
         do: units(s, p),
         else: units(State.without(s, except), p)
 
+    cost = for_life(s, p, cost)
     payable?(pool, units, cost) or phyrexian_with_life?(s, p, pool, units, cost)
+  end
+
+  @doc """
+  "For each {B} in a cost, you may pay 2 life rather than pay that mana" (a permanent's
+  `player_has: {:life_for, colour}`): `cost` for `p`, with each such symbol one that 2 life
+  pays as well, as a Phyrexian one is (107.4f). A hybrid symbol of the colour too: paid with
+  it, it's that mana.
+  """
+  def for_life(%State{} = s, p, cost) when is_list(cost) do
+    case for %{controller: ^p, card: card} <- Characteristics.saying(s, :player_has),
+             {:life_for, c} <- card.player_has,
+             do: c do
+      [] ->
+        cost
+
+      colours ->
+        Enum.map(cost, fn
+          {:hybrid, a, b} = symbol when is_atom(a) and is_atom(b) ->
+            if a in colours or b in colours, do: {:phyrexian, symbol}, else: symbol
+
+          symbol ->
+            if symbol in colours, do: {:phyrexian, symbol}, else: symbol
+        end)
+    end
+  end
+
+  def for_life(_s, _p, cost), do: cost
+
+  @doc """
+  107.4f, 119.4: the symbols of `cost` `p` may pay 2 life for, as `{:phyrexian, symbol}`: each
+  kind once, if they have the life and what's left (after `reduce`) could still be paid.
+  """
+  def life_steps(%State{} = s, p, cost, reduce \\ & &1) do
+    cost = for_life(s, p, cost)
+    paid = State.update_player(s, p, &%{&1 | life: &1.life - 2})
+
+    for {:phyrexian, _} = symbol <- Enum.uniq(cost),
+        State.player(s, p).life >= 2,
+        affordable?(paid, p, reduce.(List.delete(cost, symbol))),
+        do: symbol
+  end
+
+  @doc """
+  `cost` without the symbol `p` pays 2 life for (`life_steps/4`), and whether that was a
+  Phyrexian symbol (702.150a counts those): mana that only `for_life/3` lets life pay for goes
+  first, which is never worse for the player.
+  """
+  def less_for_life(%State{} = s, p, cost, {:phyrexian, plain} = symbol) do
+    if plain in cost and symbol in for_life(s, p, cost),
+      do: {List.delete(cost, plain), false},
+      else: {List.delete(cost, symbol), true}
   end
 
   # 107.4f: Phyrexian symbols paid with 2 life each (the first so many of them, all

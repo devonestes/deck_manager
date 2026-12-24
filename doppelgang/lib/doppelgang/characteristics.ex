@@ -1244,22 +1244,69 @@ defmodule Doppelgang.Characteristics do
     end)
   end
 
-  # In timestamp order, those that apply to `o`. A static ability that depends on what's a
+  # In timestamp order, those that apply to `o`. A static ability whose condition is what's a
   # creature isn't asked, since that would ask this again.
+  # 613.8: one that applies to "creatures you control" depends on whatever decides, in this
+  # layer, whether `o` is one, so it waits for the last of those and applies just after it
+  # (613.8b), to what's a creature by then: also by another static ability (an Aura's, its own).
   defp type_changes_on(game, resolved, statics, o) do
     resolved = Enum.filter(resolved, &(&1.object == o.id))
 
     statics =
       for {a, static} <- statics,
-          changes_types_of?(a, static.affects, o, resolved),
+          changes_types_of?(a, static.affects, o),
           Map.get(static, :condition) != :creature,
           changes_now?(game, Map.get(static, :condition), a.controller, o),
           do: Map.put(static, :timestamp, since(a))
 
     case statics do
-      [] -> resolved
-      _ -> Enum.sort_by(statics ++ resolved, &Map.get(&1, :timestamp, 0))
+      [] ->
+        resolved
+
+      _ ->
+        {dependent, others} = Enum.split_with(statics, &match?({:your_creatures, _}, &1.affects))
+
+        dependent
+        |> Enum.sort_by(& &1.timestamp)
+        |> Enum.reduce(
+          Enum.sort_by(others ++ resolved, &Map.get(&1, :timestamp, 0)),
+          &after_dependencies(&1, &2, o.card.types)
+        )
     end
+  end
+
+  # `static`, for creatures, put where it applies among `effects`: at its timestamp, or just
+  # after the last later effect that makes `o` a creature or no creature. Left out if `o` is
+  # no creature there.
+  defp after_dependencies(static, effects, types) do
+    {_, steps} =
+      Enum.reduce(effects, {types, []}, fn e, {types, steps} ->
+        now = apply_types([e], types)
+        {now, [{e, :creature in now, :creature in now != :creature in types} | steps]}
+      end)
+
+    steps = Enum.reverse(steps)
+
+    late = fn {e, _, decides?} ->
+      decides? and Map.get(e, :timestamp, 0) > static.timestamp
+    end
+
+    before =
+      case Enum.find_index(Enum.reverse(steps), late) do
+        nil ->
+          Enum.count(steps, fn {e, _, _} -> Map.get(e, :timestamp, 0) <= static.timestamp end)
+
+        i ->
+          length(steps) - i
+      end
+
+    creature? =
+      case before do
+        0 -> :creature in types
+        n -> steps |> Enum.at(n - 1) |> elem(1)
+      end
+
+    if creature?, do: List.insert_at(effects, before, static), else: effects
   end
 
   # What changes types while a condition about permanents holds ("as long as you control an
@@ -1282,24 +1329,15 @@ defmodule Doppelgang.Characteristics do
   defp changes_types?(%{all_creature_types: _}), do: true
   defp changes_types?(_), do: false
 
-  # "Nontoken creatures you control are Forest lands": what's a creature by its card or by an
-  # effect (a crewed Vehicle), not by another static ability, which would ask this again.
-  defp changes_types_of?(a, {:your_creatures, filters}, o, resolved) do
-    creature? =
-      :creature in o.card.types or
-        Enum.any?(resolved, fn effect ->
-          :creature in Map.get(effect, :add_types, []) or
-            :creature in Map.get(effect, :set_types, [])
-        end)
-
-    a.controller == o.controller and creature? and
+  # "Nontoken creatures you control are Forest lands": whether it's a creature is asked where
+  # the ability applies (`after_dependencies/3`).
+  defp changes_types_of?(a, {:your_creatures, filters}, o) do
+    a.controller == o.controller and
       Enum.all?(filters, fn
         :nontoken -> not o.token
         _ -> false
       end)
   end
-
-  defp changes_types_of?(a, affects, o, _resolved), do: changes_types_of?(a, affects, o)
 
   defp changes_types_of?(a, :attached, o), do: a.attached_to == o.id
   defp changes_types_of?(a, :self, o), do: a.id == o.id

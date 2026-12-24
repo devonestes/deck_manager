@@ -1846,10 +1846,13 @@ defmodule Doppelgang.Casting do
     # left, for sources that cost life).
     paid = State.update_player(s, p, &%{&1 | life: &1.life - 2})
 
+    # "For each {B} in a cost, you may pay 2 life rather than pay that mana" (`Mana.for_life/3`).
+    for_life = Mana.for_life(s, p, cost)
+
     life =
-      for {:phyrexian, c} = symbol <- Enum.uniq(cost),
+      for {:phyrexian, c} = symbol <- Enum.uniq(for_life),
           State.player(s, p).life >= 2,
-          affordable?(paid, p, card, List.delete(cost, symbol), :chosen),
+          affordable?(paid, p, card, List.delete(for_life, symbol), :chosen),
           do: {:phyrexian, c}
 
     # 702.51a: convoke, tapping a creature that can pay something; which symbol it pays,
@@ -3547,13 +3550,18 @@ defmodule Doppelgang.Casting do
   def apply(%State{pending: {:casting, _, _, [], _}} = s, {:convoke, creature, symbol}),
     do: convoke(s, creature, symbol)
 
-  # 107.4f, 119.4: paying 2 life for a Phyrexian symbol.
-  def apply(%State{pending: {:casting, p, id, [], cost}} = s, {:phyrexian, c}) do
+  # 107.4f, 119.4: paying 2 life for a Phyrexian symbol, or for mana that life may pay for.
+  def apply(%State{pending: {:casting, p, id, [], cost}} = s, {:phyrexian, _} = symbol) do
+    {left, phyrexian?} = Mana.less_for_life(s, p, cost, symbol)
+
     s
     |> Doppelgang.Events.apply({:pay_life, p, 2})
-    # 702.150a: compleated counts them.
-    |> State.update_spell(id, &%{&1 | phyrexian_life: &1.phyrexian_life + 1})
-    |> continue(p, id, [], List.delete(cost, {:phyrexian, c}))
+    # 702.150a: compleated counts the Phyrexian symbols.
+    |> State.update_spell(
+      id,
+      &%{&1 | phyrexian_life: &1.phyrexian_life + if(phyrexian?, do: 1, else: 0)}
+    )
+    |> continue(p, id, [], left)
   end
 
   def apply(%State{pending: {:casting, p, id, [], cost}} = s, {:delve, card}) do

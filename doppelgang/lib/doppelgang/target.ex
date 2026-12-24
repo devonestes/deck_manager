@@ -31,7 +31,8 @@ defmodule Doppelgang.Target do
       `:any` for any card); `types` may include `:permanent` (a permanent card,
       110.4)
     * `{:card_in_exile, types, filters}`: a card in exile (filters `{:owner, :you}` and
-      `{:counter, kind}`), chosen as an effect resolves
+      `{:counter, kind}`; `:flashback`: a face-up card with flashback), chosen as an effect
+      resolves, or targeted
     * `{:other, requirement}`: "another target", "up to two other targets": a
       target other than those already chosen (115.3)
     * `{:not_source, requirement}`: "any other target", one that isn't the ability's source
@@ -224,6 +225,8 @@ defmodule Doppelgang.Target do
         Enum.all?(filters, fn
           {:owner, :you} -> p == caster
           {:counter, kind} -> Map.get(o.counters, kind, 0) > 0
+          # 702.34: "exiled card with flashback", one that's face up.
+          :flashback -> o.card.flashback != nil and o.seers == nil
         end),
         do: {:card, o.id}
   end

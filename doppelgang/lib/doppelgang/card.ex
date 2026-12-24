@@ -270,7 +270,8 @@ defmodule Doppelgang.Card do
       owner's graveyard (614.1a)
     * `{:reveal_hand, target}`: that player reveals their hand
     * `{:choose_from_hand, target, kind, action}` (`:noncreature_nonland` or
-      `:nonland`, or either with `{kind, {:max_mana_value, n}}`; `:discard` or `:exile`): the spell's controller chooses such a
+      `:nonland`, or either with `{kind, {:max_mana_value, n}}`, or `{:or_graveyard, kind}` for
+      "or a card from their graveyard"; `:discard` or `:exile`): the spell's controller chooses such a
       card from that player's hand, and they discard or exile it (exiled, it's linked to the
       ability's source, 607.2a); `{:exile_until, i}` for exiling it, or the creature target `i`
       (nil for none) instead, until the source leaves the battlefield (610.3)

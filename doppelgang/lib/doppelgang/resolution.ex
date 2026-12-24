@@ -861,12 +861,18 @@ defmodule Doppelgang.Resolution do
       with {:exile_until, id} when id != nil <- to, do: [State.permanent(s, id)], else: (_ -> [])
 
     hand = State.hand(s, p) ++ creature
+    graveyard = or_graveyard(s, p, kind)
 
     %Decision{
       player: chooser,
       kind: :choose_from_hand,
-      options: for(o <- choosable(hand, kind), do: {:choose, o.id}),
-      context: %{player: p, revealed: hand, to: to}
+      options: for(o <- choosable(hand, kind) ++ graveyard, do: {:choose, o.id}),
+      context: %{
+        player: p,
+        revealed: hand ++ graveyard,
+        graveyard: Enum.map(graveyard, & &1.id),
+        to: to
+      }
     }
   end
 
@@ -956,7 +962,9 @@ defmodule Doppelgang.Resolution do
     %Decision{
       player: p,
       kind: kind,
-      options: decline ++ Mana.payment_options(s, p, cost, reduce) ++ help,
+      options:
+        decline ++
+          Mana.payment_options(s, p, cost, reduce) ++ Mana.life_steps(s, p, cost, reduce) ++ help,
       context: %{cost: cost}
     }
   end
@@ -2026,6 +2034,15 @@ defmodule Doppelgang.Resolution do
         if cost == [],
           do: run(%{s | pending: nil}, spell, paid ++ rest),
           else: %{s | pending: {:resolving, sid, {:pay_or, kind, p, cost, paid, declined}, rest}}
+
+      # 107.4f, 119.4: 2 life for a symbol that may be paid so (`Mana.life_steps/4`).
+      {:phyrexian, _} = symbol ->
+        {cost, _} = Mana.less_for_life(s, p, cost, symbol)
+        s = Doppelgang.Events.apply(s, {:pay_life, p, 2})
+
+        if cost == [],
+          do: run(%{s | pending: nil}, spell, paid ++ rest),
+          else: %{s | pending: {:resolving, sid, {:pay_or, kind, p, cost, paid, declined}, rest}}
     end
   end
 
@@ -2098,11 +2115,14 @@ defmodule Doppelgang.Resolution do
           to_bottom(s, p, [moved.id])
 
         :exile ->
-          {exiled, s} = State.move(%{s | pending: nil}, p, :hand, card, :exile)
+          # "Or a card from their graveyard".
+          zone = if Enum.any?(State.hand(s, p), &(&1.id == card)), do: :hand, else: :graveyard
+          {exiled, s} = State.move(%{s | pending: nil}, p, zone, card, :exile)
+          kind = if zone == :hand, do: :exile_from_hand, else: :exile_from_graveyard
 
           s =
             s
-            |> State.event({:exile_from_hand, p, exiled.card.name})
+            |> State.event({kind, p, exiled.card.name})
             |> State.event({:exiled_card, p, exiled.id})
 
           # 607.2a: "the exiled card" of the ability's source.
@@ -2334,6 +2354,14 @@ defmodule Doppelgang.Resolution do
     controller != nil and State.player(s, controller).poison >= n
   end
 
+  # "If they lost life this turn": the player targeted.
+  defp holds?(s, spell, {:lost_life, i}) do
+    case Enum.at(spell.targets, i) do
+      {:player, p} -> State.lost_life?(s, p)
+      _ -> false
+    end
+  end
+
   defp holds?(s, spell, {:life_is, i, n}) do
     case Enum.at(spell.targets, i) do
       {:player, p} -> State.player(s, p).life == n
@@ -2466,6 +2494,10 @@ defmodule Doppelgang.Resolution do
 
   defp holds?(s, spell, {:happened_this_way, events, n}),
     do: amount(s, spell, {:this_way, events}) >= n
+
+  # "If you control a Squirrel or returned a Squirrel card to your hand this way": either,
+  # one of which is about what this spell or ability did.
+  defp holds?(s, spell, {:any_of, conditions}), do: Enum.any?(conditions, &holds?(s, spell, &1))
 
   # "If you put a Town card into your hand this way".
   defp holds?(s, _spell, {:put_this_way, :hand, []}),
@@ -2981,6 +3013,10 @@ defmodule Doppelgang.Resolution do
     permanent != nil and Map.get(permanent.counters, kind, 0) >= n
   end
 
+  # "If you don't put the card into your hand, you may put it into your graveyard": only a
+  # card looked at that's still there.
+  defp possible?(s, _spell, p, {:put_rest, _to}), do: them(s, p) != []
+
   # "You may put a land card from among them into your hand": only if one was milled.
   defp possible?(s, _spell, p, {:put_from_among, kinds, _count, _to}),
     do: from_among(s, p, kinds) != []
@@ -3009,7 +3045,8 @@ defmodule Doppelgang.Resolution do
     case Enum.at(spell.targets, i) do
       {:player, q} ->
         here? and
-          (choosable(State.hand(s, q), kind) != [] or chosen_creature(s, spell, action) != nil)
+          (choosable(State.hand(s, q), kind) != [] or or_graveyard(s, q, kind) != [] or
+             chosen_creature(s, spell, action) != nil)
 
       _ ->
         false
@@ -3727,6 +3764,28 @@ defmodule Doppelgang.Resolution do
   defp amount(s, spell, {:library_of, i}) do
     case Enum.at(spell.targets, i) do
       {:player, p} -> length(State.player(s, p).library)
+      _ -> 0
+    end
+  end
+
+  # The cards put into a target player's graveyard from their library this turn, wherever
+  # they are now.
+  defp amount(s, spell, {:from_library_this_turn, i}) do
+    case Enum.at(spell.targets, i) do
+      {:player, p} ->
+        s
+        |> State.this_turn()
+        |> Enum.count(&match?({:graveyard_card, :enter, ^p, :library, _, _}, &1))
+
+      _ ->
+        0
+    end
+  end
+
+  # The cards in a target player's graveyard.
+  defp amount(s, spell, {:graveyard_of, i}) do
+    case Enum.at(spell.targets, i) do
+      {:player, p} -> length(State.player(s, p).graveyard)
       _ -> 0
     end
   end
@@ -7060,14 +7119,22 @@ defmodule Doppelgang.Resolution do
   end
 
   defp apply_effect(s, {:return_to_hand, _}, spell, {:card, id}) do
-    p = graveyard_owner(s, id)
-    object = Enum.find(State.player(s, p).graveyard, &(&1.id == id))
-    {card, s} = State.move(s, p, :graveyard, id, :hand)
-    s = %{s | last_known: Map.put(s.last_known, id, %{object: object})}
+    case graveyard_owner(s, id) do
+      # "Or exiled card with flashback you own": a card targeted in exile.
+      nil ->
+        p = Enum.find(s.order, fn p -> Enum.any?(State.player(s, p).exile, &(&1.id == id)) end)
+        {card, s} = State.move(s, p, :exile, id, :hand)
+        State.event(s, {:return_from_exile, p, card.card.name})
 
-    s
-    |> State.event({:return_from_graveyard, p, card.card.name})
-    |> returned_to_hand(spell, object)
+      p ->
+        object = Enum.find(State.player(s, p).graveyard, &(&1.id == id))
+        {card, s} = State.move(s, p, :graveyard, id, :hand)
+        s = %{s | last_known: Map.put(s.last_known, id, %{object: object})}
+
+        s
+        |> State.event({:return_from_graveyard, p, card.card.name})
+        |> returned_to_hand(spell, object)
+    end
   end
 
   # Its owner knows the card on top now.
@@ -8476,7 +8543,7 @@ defmodule Doppelgang.Resolution do
   end
 
   defp apply_effect(s, {:choose_from_hand, _, kind, action}, spell, {:player, p}) do
-    if choosable(State.hand(s, p), kind) == [] or
+    if (choosable(State.hand(s, p), kind) == [] and or_graveyard(s, p, kind) == []) or
          (action == :discard and shielded?(s, spell, p, :cant_discard_by_opponents)),
        do: s,
        else: {:choice, {:choose_from_hand, spell.controller, p, kind, action}}
@@ -9664,8 +9731,14 @@ defmodule Doppelgang.Resolution do
   defp choosable(hand, {:types, types}),
     do: Enum.filter(hand, fn o -> Enum.any?(types, &(&1 in o.card.types)) end)
 
+  # "A nonland card from it or a card from their graveyard": the cards of the hand.
+  defp choosable(hand, {:or_graveyard, kind}), do: choosable(hand, kind)
+
   defp choosable(hand, {kind, {:max_mana_value, n}}),
     do: Enum.filter(choosable(hand, kind), &(Card.mana_value(&1.card) <= n))
+
+  defp or_graveyard(s, p, {:or_graveyard, _}), do: State.player(s, p).graveyard
+  defp or_graveyard(_s, _p, _kind), do: []
 
   # Discarding moves a card from its owner's hand to their graveyard.
   defp sacrificeable(s, p, kind) do

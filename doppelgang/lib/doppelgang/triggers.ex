@@ -270,8 +270,9 @@ defmodule Doppelgang.Triggers do
         do: ability(o.controller, o.id, o.card, trigger)
   end
 
-  # "This ability triggers only once each turn": each such ability of each permanent,
-  # remembered with the abilities activated this turn.
+  # "This ability triggers only once each turn": each such ability of each permanent (told
+  # from another that reads the same by its `:place` on the card), remembered with the
+  # abilities activated this turn.
   defp once_each_turn(triggered, s) do
     Enum.flat_map_reduce(triggered, s, fn a, s ->
       # One ability, whichever of its events it triggered on ("an Equipment spell or a spell

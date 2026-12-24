@@ -1269,9 +1269,12 @@ defmodule Doppelgang.Agents.Rules do
         do: [:burn, :counter, :discard, :other],
         else: [:counter, :burn, :discard, :other]
 
+    # A card in their hand before one that's already in their graveyard.
     Enum.min_by(decision.options, fn {:choose, id} ->
       card = object(decision.context.revealed, id).card
-      Enum.find_index(order, &(&1 == Card.role(card))) || length(order)
+
+      {id in Map.get(decision.context, :graveyard, []),
+       Enum.find_index(order, &(&1 == Card.role(card))) || length(order)}
     end)
   end
 

@@ -664,6 +664,18 @@ defmodule Doppelgang.Oracle.Conditions do
          else: (_ -> :error)
   end
 
+  # "(You) returned a Squirrel card to your hand this way": the same, said of a card that
+  # came from a graveyard.
+  defp clause_of([{:word, "returned"}, {:word, a} | rest]) when a in ["a", "an"] do
+    with {:ok, %Object{qualifiers: [], other: false} = object, rest} <-
+           Object.parse([{:word, a} | rest]),
+         [{:word, "to"}, {:word, "your"}, {:word, "hand"}, {:word, "this"}, {:word, "way"} | rest] <-
+           rest,
+         {:ok, kind} <- card_filters(object),
+         do: {:ok, {:put_this_way, :hand, kind}, rest},
+         else: (_ -> :error)
+  end
+
   # 903.3: "if you control a commander". No game here has any.
   defp clause_of([{:word, "you"}, {:word, "control"}, {:word, "a"}, {:word, "commander"} | rest]),
     do: {:ok, {:control, {:permanent, [:commander]}}, rest}
