@@ -428,3 +428,23 @@ Vraska, the Cutting Glare {B}{B}{G}
 Legendary Creature — Gorgon Assassin 4/4
 Deathtouch
 When Vraska enters, if you control six or more lands, destroy target permanent an opponent controls. They create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+The Regalia {4}
+Legendary Artifact — Vehicle 4/4
+Haste
+Whenever The Regalia attacks, reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield tapped and the rest on the bottom of your library in a random order.
+Crew 1
+
+Nissa, Resurgent Animist {2}{G}
+Legendary Creature — Elf Scout 3/3
+Landfall — Whenever a land you control enters, add one mana of any color. Then if this is the second time this ability has resolved this turn, reveal cards from the top of your library until you reveal an Elf or Elemental card. Put that card into your hand and the rest on the bottom of your library in a random order.
+
+Thrasios, Triton Hero {G}{U}
+Legendary Creature — Merfolk Wizard 1/3
+{4}: Scry 1, then reveal the top card of your library. If it's a land card, put it onto the battlefield tapped. Otherwise, draw a card.
+Partner (You can have two commanders if both have partner.)
+
+From Father to Son {1}{W}
+Sorcery
+Search your library for a Vehicle card, reveal it, and put it into your hand. If this spell was cast from a graveyard, put that card onto the battlefield instead. Then shuffle.
+Flashback {4}{W}{W}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)

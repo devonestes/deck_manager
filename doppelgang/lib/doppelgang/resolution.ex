@@ -4375,6 +4375,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:reveal_until, _kind}), do: :you
   defp target_index({:reveal_until, _kind, _to, who}), do: who
   defp target_index({:reveal_top_land}), do: :you
+  defp target_index({:reveal_top_land, :tapped, :draw}), do: :you
   defp target_index({:exiled_to_hand}), do: :you
   defp target_index({:may_play_from_graveyard}), do: :you
   defp target_index({:exile_instead_of_graveyard}), do: :you
@@ -6034,16 +6035,27 @@ defmodule Doppelgang.Resolution do
 
   # Revealed until one of the kind: it goes into the hand, the rest to the bottom in a
   # random order. With none, every card is revealed and they all go to the bottom.
-  defp apply_effect(s, {:reveal_until, kind}, spell, {:player, p}) do
+  defp apply_effect(s, {:reveal_until, kind}, spell, player),
+    do: apply_effect(s, {:reveal_until, kind, {:hand, :bottom_random}, :you}, spell, player)
+
+  # (Or onto the battlefield tapped.)
+  defp apply_effect(s, {:reveal_until, kind, {to, :bottom_random}, _who}, spell, {:player, p}) do
     kind = sharing_type(s, spell, kind)
     library = State.player(s, p).library
     {misses, found} = Enum.split_while(library, &(not card_kind?(&1.card, kind)))
 
     s =
       case found do
-        [card | _] ->
+        [card | _] when to == :hand ->
           {moved, s} = State.move(s, p, :library, card.id, :hand)
           State.event(s, {:reveal, p, moved.card.name, :hand})
+
+        [card | _] when to == :battlefield_tapped ->
+          s = State.event(s, {:reveal, p, card.card.name, :battlefield})
+
+          s
+          |> State.put_onto_battlefield(p, :library, card.id, entering(spell, %{tapped: true}))
+          |> elem(1)
 
         [] ->
           s
@@ -6128,6 +6140,25 @@ defmodule Doppelgang.Resolution do
         else
           {moved, s} = State.move(s, p, :library, top.id, :hand)
           State.event(s, {:reveal, p, moved.card.name, :hand})
+        end
+    end
+  end
+
+  # A land onto the battlefield tapped; otherwise its controller draws a card (that one).
+  defp apply_effect(s, {:reveal_top_land, :tapped, :draw}, spell, {:player, p}) do
+    case State.player(s, p).library do
+      [] ->
+        apply_effect(s, {:draw, 1, :you}, spell, {:player, p})
+
+      [top | _] ->
+        s = State.event(s, {:reveal, p, top.card.name, :library})
+
+        if Card.land?(top.card) do
+          s
+          |> State.put_onto_battlefield(p, :library, top.id, entering(spell, %{tapped: true}))
+          |> elem(1)
+        else
+          apply_effect(s, {:draw, 1, :you}, spell, {:player, p})
         end
     end
   end

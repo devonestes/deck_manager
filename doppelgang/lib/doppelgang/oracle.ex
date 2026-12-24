@@ -5795,6 +5795,32 @@ defmodule Doppelgang.Oracle do
           "Those players put those cards " <> put, [search | done] ->
             [search <> ", put it " <> put | done]
 
+          # "Search your library for a Vehicle card, reveal it, and put it into your hand. [If
+          # ..., put that card onto the battlefield instead.] Then shuffle.": the search's own
+          # shuffle, said after what's done with the card.
+          "Then shuffle", [search | done] = all ->
+            searched? =
+              &(&1 =~ ~r/^Search your library for .+, and put (?:it|them) into your hand$/)
+
+            case all do
+              [instead, search | done] when is_binary(instead) and is_binary(search) ->
+                cond do
+                  searched?.(instead) ->
+                    [instead <> ", then shuffle", search | done]
+
+                  searched?.(search) and instead =~ ~r/^If .+, put that card .+ instead$/ ->
+                    [instead, search <> ", then shuffle" | done]
+
+                  true ->
+                    ["Then shuffle" | all]
+                end
+
+              _ ->
+                if is_binary(search) and searched?.(search),
+                  do: [search <> ", then shuffle" | done],
+                  else: ["Then shuffle" | all]
+            end
+
           sentence, done ->
             [sentence | done]
         end)
@@ -6872,21 +6898,50 @@ defmodule Doppelgang.Oracle do
 
   # "Reveal cards from the top of your library until you reveal a creature card. Put that card
   # into your hand and the rest on the bottom of your library in a random order."
+  # "... until you reveal a land card. Put that card onto the battlefield tapped and the rest
+  # on the bottom ..." (`{:reveal_until, kind, {:battlefield_tapped, :bottom_random}, :you}`).
+  # The kind: a card type, "an Elf or Elemental card" (either subtype).
   defp sentences(
          [
-           "reveal cards from the top of your library until you reveal a " <> reveal,
-           "put that card into your hand and the rest on the bottom of your library in a random order"
-           | rest
+           "reveal cards from the top of your library until you reveal " <> reveal,
+           "put that card " <> put | rest
          ],
          ctx
-       ) do
+       )
+       when put in [
+              "into your hand and the rest on the bottom of your library in a random order",
+              "onto the battlefield tapped and the rest on the bottom of your library in a random order"
+            ] do
+    reveal = String.replace(reveal, ~r/^an? /, "")
+
     kind =
       case String.split(reveal, " card that shares a creature type with it") do
-        [type, ""] -> {known(@types, type, "card type"), [{:shares_type_with, :subject}]}
-        _ -> known(@types, String.replace_suffix(reveal, " card", ""), "card type")
+        [type, ""] ->
+          {known(@types, type, "card type"), [{:shares_type_with, :subject}]}
+
+        _ ->
+          names = reveal |> String.replace_suffix(" card", "") |> String.split(" or ")
+
+          case for name <- names, do: {name, @subtypes[String.downcase(name)]} do
+            [{type, nil}] ->
+              known(@types, type, "card type")
+
+            [{_, subtype}] when subtype != nil ->
+              {:subtype, subtype}
+
+            several ->
+              {:any_of,
+               for({name, s} <- several, do: {:subtype, s || throw({:unsupported, name})})}
+          end
       end
 
-    sentences(rest, emit(ctx, {:reveal_until, kind}))
+    if String.starts_with?(put, "into your hand"),
+      do: sentences(rest, emit(ctx, {:reveal_until, kind})),
+      else:
+        sentences(
+          rest,
+          emit(ctx, {:reveal_until, kind, {:battlefield_tapped, :bottom_random}, :you})
+        )
   end
 
   # "Each opponent reveals cards from the top of their library until they reveal a land card,
@@ -6979,6 +7034,28 @@ defmodule Doppelgang.Oracle do
   end
 
   # Coiling Oracle.
+  # "Scry 1, then reveal the top card of your library. If it's a land card, ...": the
+  # sentences after are about the card revealed, so the reveal is read with them.
+  defp sentences([first, "if it's a land card, " <> _ = second | rest], ctx)
+       when byte_size(first) > 42 and
+              binary_part(first, byte_size(first) - 42, 42) ==
+                ", then reveal the top card of your library" do
+    before = binary_part(first, 0, byte_size(first) - 42)
+    ctx = sentences([before], ctx)
+    sentences(["reveal the top card of your library", second | rest], ctx)
+  end
+
+  # "... If it's a land card, put it onto the battlefield tapped. Otherwise, draw a card."
+  defp sentences(
+         [
+           "reveal the top card of your library",
+           "if it's a land card, put it onto the battlefield tapped",
+           "otherwise, draw a card" | rest
+         ],
+         ctx
+       ),
+       do: sentences(rest, emit(ctx, {:reveal_top_land, :tapped, :draw}))
+
   defp sentences(
          [
            "reveal the top card of your library",
@@ -7467,9 +7544,24 @@ defmodule Doppelgang.Oracle do
       nil ->
         sentence = "if " <> text
 
-        case if_condition(sentence, ctx) do
-          nil -> unless_entered(sentence, rest, ctx)
-          ctx -> otherwise(rest, ctx)
+        # "If [condition], reveal cards ... until you reveal a land card. Put that card ...":
+        # the instruction of both sentences, if the condition holds.
+        with [_, condition, reveal] <-
+               Regex.run(
+                 ~r/^(.+?), (reveal cards from the top of your library until you reveal .+)$/,
+                 text
+               ),
+             ["put that card " <> _ = put | later] <- rest,
+             {:ok, condition} <- read_condition(condition, ctx.it) do
+          inner = sentences([reveal, put], %{ctx | effects: []})
+          effect = {:if, about(condition, inner), inner.effects, []}
+          sentences(later, %{inner | effects: ctx.effects ++ [effect]})
+        else
+          _ ->
+            case if_condition(sentence, ctx) do
+              nil -> unless_entered(sentence, rest, ctx)
+              ctx -> otherwise(rest, ctx)
+            end
         end
     end
   end
@@ -7933,6 +8025,11 @@ defmodule Doppelgang.Oracle do
 
       {"~ deals " <> amount, {:damage, _, to}} ->
         replace_last(ctx, condition, [{:damage, damage_said(amount), to}])
+
+      # "Search your library for a Vehicle card ... put it into your hand. If this spell was
+      # cast from a graveyard, put that card onto the battlefield instead."
+      {"put that card onto the battlefield", {:search_card, filters, :hand}} ->
+        replace_last(ctx, condition, [{:search_card, filters, :battlefield}])
 
       # "Creatures you control get +1/+1 until end of turn. If this spell was kicked, those
       # creatures get +2/+1 until end of turn instead."
