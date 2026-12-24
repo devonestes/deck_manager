@@ -907,14 +907,23 @@ defmodule Doppelgang.Agents.Rules do
   end
 
   # The card worth least to the opponent: a land if they have plenty, else the cheapest.
-  defp decide(view, %Decision{kind: :give_card, context: %{player: p, cards: cards}}, _config) do
+  defp decide(
+         view,
+         %Decision{kind: :give_card, context: %{player: p, cards: cards}} = decision,
+         _config
+       ) do
     lands = Enum.count(view.battlefield, &(&1.controller == p and Card.land?(&1.card)))
 
     worth = fn %{card: card} ->
       if Card.land?(card), do: if(lands < 4, do: 3, else: 0), else: 1 + Card.mana_value(card)
     end
 
-    {:give, Enum.min_by(cards, worth).id}
+    # Taking one for their own hand, or putting one of the opponent's on the bottom: the best.
+    best? = Map.get(decision.context, :to) == :library_bottom or decision.player == p
+
+    if best?,
+      do: {:give, Enum.max_by(cards, worth).id},
+      else: {:give, Enum.min_by(cards, worth).id}
   end
 
   # Free spells: the costliest first, as many as it may.

@@ -1910,7 +1910,8 @@ defmodule Doppelgang.Triggers do
   # another creature dies"), and about the same object if they look at it.
   defp interchangeable(t) do
     trigger = Map.delete(t.trigger, :when)
-    subject = if mentions?(trigger, [:subject, :subject_card, :evolve]), do: Map.get(t, :subject)
+    about = [:subject, :subject_card, :evolve, :lesser_than_subject, :shares_type_with_subject]
+    subject = if mentions?(trigger, about), do: Map.get(t, :subject)
     {t.card.name, trigger, subject, Map.get(t, :amount)}
   end
 

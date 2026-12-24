@@ -748,3 +748,23 @@ Halo Forager {1}{U}{B}
 Creature — Faerie Rogue 3/1
 Flying
 When this creature enters, you may pay {X}. When you do, you may cast target instant or sorcery card with mana value X from a graveyard without paying its mana cost. If that spell would be put into a graveyard, exile it instead.
+
+Baral and Kari Zev {1}{U}{R}
+Legendary Creature — Human 2/4
+First strike, menace
+Whenever you cast your first instant or sorcery spell each turn, you may cast a spell with lesser mana value that shares a card type with it from your hand without paying its mana cost. If you don't, create First Mate Ragavan, a legendary 2/1 red Monkey Pirate creature token. It gains haste until end of turn.
+
+Memories Returning {2}{U}{U}
+Sorcery
+Reveal the top five cards of your library. Put one of them into your hand. Then choose an opponent. They put one on the bottom of your library. Then you put one into your hand. Then they put one on the bottom of your library. Put the other into your hand.
+Flashback {7}{U}{U}
+
+Nyxbloom Ancient {4}{G}{G}{G}
+Enchantment Creature — Elemental 5/5
+Trample
+If you tap a permanent for mana, it produces three times as much of that mana instead.
+
+Ashaya, Soul of the Wild {3}{G}{G}
+Legendary Creature — Elemental */*
+Ashaya's power and toughness are each equal to the number of lands you control.
+Nontoken creatures you control are Forest lands in addition to their other types. (They're still affected by summoning sickness.)

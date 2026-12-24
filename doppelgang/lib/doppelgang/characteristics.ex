@@ -1251,7 +1251,7 @@ defmodule Doppelgang.Characteristics do
 
     statics =
       for {a, static} <- statics,
-          changes_types_of?(a, static.affects, o),
+          changes_types_of?(a, static.affects, o, resolved),
           Map.get(static, :condition) != :creature,
           changes_now?(game, Map.get(static, :condition), a.controller, o),
           do: Map.put(static, :timestamp, since(a))
@@ -1281,6 +1281,25 @@ defmodule Doppelgang.Characteristics do
   defp changes_types?(%{add_subtypes: _}), do: true
   defp changes_types?(%{all_creature_types: _}), do: true
   defp changes_types?(_), do: false
+
+  # "Nontoken creatures you control are Forest lands": what's a creature by its card or by an
+  # effect (a crewed Vehicle), not by another static ability, which would ask this again.
+  defp changes_types_of?(a, {:your_creatures, filters}, o, resolved) do
+    creature? =
+      :creature in o.card.types or
+        Enum.any?(resolved, fn effect ->
+          :creature in Map.get(effect, :add_types, []) or
+            :creature in Map.get(effect, :set_types, [])
+        end)
+
+    a.controller == o.controller and creature? and
+      Enum.all?(filters, fn
+        :nontoken -> not o.token
+        _ -> false
+      end)
+  end
+
+  defp changes_types_of?(a, affects, o, _resolved), do: changes_types_of?(a, affects, o)
 
   defp changes_types_of?(a, :attached, o), do: a.attached_to == o.id
   defp changes_types_of?(a, :self, o), do: a.id == o.id

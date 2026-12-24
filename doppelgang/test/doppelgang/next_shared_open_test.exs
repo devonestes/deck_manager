@@ -225,4 +225,166 @@ defmodule Doppelgang.NextSharedOpenTest do
     assert graveyard(s, b) == ["Divination"]
     assert [%{card: %{name: "Lightning Bolt"}}] = State.player(s, b).exile
   end
+
+  describe "Baral and Kari Zev" do
+    setup do
+      {s, a, b} = table()
+      s = rich(s, a)
+      {_, s} = put(s, a, "Baral and Kari Zev")
+      s = State.update_player(s, a, &%{&1 | hand: []})
+      %{s: s, a: a, b: b}
+    end
+
+    test "a spell with lesser mana value that shares a card type, cast from hand for nothing",
+         %{s: s, a: a, b: b} do
+      {divination, s} = give(s, a, "Divination")
+      {ponder, s} = give(s, a, "Ponder")
+      # An instant shares no card type with a sorcery; a sorcery that costs as much isn't lesser.
+      {_, s} = give(s, a, "Lightning Bolt")
+      {_, s} = give(s, a, "Divination")
+      s = s |> cast(divination) |> until(:may)
+      lands = Enum.count(mine(s, a, "Island"), & &1.tapped)
+      s = act!(s, :yes)
+      assert %{kind: :choose_to_cast, options: [{:choose, ^ponder}]} = decision(s)
+      s = s |> act!({:choose, ponder}) |> pay()
+      assert Enum.any?(s.stack, &(&1.card.name == "Ponder"))
+      assert Enum.count(mine(s, a, "Island"), & &1.tapped) == lands
+      s = finish(s)
+      assert mine(s, a, "First Mate Ragavan") == [] and life(s, b) == 20
+      # Only the first instant or sorcery spell each turn.
+      {bolt, s} = give(s, a, "Lightning Bolt")
+      s = s |> cast(bolt, [{:player, b}]) |> finish()
+      assert mine(s, a, "First Mate Ragavan") == []
+    end
+
+    test "if you don't, First Mate Ragavan, a legendary 2/1 with haste this turn", %{
+      s: s,
+      a: a,
+      b: b
+    } do
+      {bolt, s} = give(s, a, "Lightning Bolt")
+      s = s |> cast(bolt, [{:player, b}]) |> finish()
+      assert [ragavan] = mine(s, a, "First Mate Ragavan")
+      assert size(s, ragavan.id) == {2, 1} and has?(s, ragavan.id, :haste)
+      assert :legendary in ragavan.card.supertypes
+      s = pass_until(s, &(&1.turn == 2))
+      refute has?(s, ragavan.id, :haste)
+    end
+  end
+
+  test "Memories Returning: five revealed, taken in turns to the hand and the library's bottom" do
+    {s, a, b} = table()
+    s = rich(s, a)
+    s = State.update_player(s, a, &%{&1 | hand: []})
+
+    s =
+      Enum.reduce(~w(Forest Island Swamp Mountain Plains), s, fn name, s ->
+        s |> on_top(a, name) |> elem(1)
+      end)
+
+    size = length(library(s, a))
+    {memories, s} = give(s, a, "Memories Returning")
+    s = s |> cast(memories) |> until(:give_card)
+
+    pick = fn s, name ->
+      act!(s, {:give, Enum.find(decision(s).context.cards, &(&1.card.name == name)).id})
+    end
+
+    assert %{player: ^a, context: %{to: :hand, cards: [_, _, _, _, _]}} = decision(s)
+    s = pick.(s, "Forest")
+    assert %{player: ^b, context: %{to: :library_bottom, cards: [_, _, _, _]}} = decision(s)
+    s = pick.(s, "Island")
+    assert %{player: ^a, context: %{to: :hand}} = decision(s)
+    s = pick.(s, "Swamp")
+    assert %{player: ^b, context: %{to: :library_bottom, cards: [_, _]}} = decision(s)
+    s = s |> pick.("Mountain") |> finish()
+    # The last goes to the hand without a choice.
+    assert Enum.sort(hand(s, a)) == ["Forest", "Plains", "Swamp"]
+    assert Enum.take(library(s, a), -2) == ["Island", "Mountain"]
+    assert length(library(s, a)) == size - 3
+  end
+
+  test "Memories Returning: the rules agent takes its turns for either player" do
+    {s, a, _} = table()
+    s = rich(s, a)
+    {memories, s} = give(s, a, "Memories Returning")
+    s = s |> cast(memories) |> until(:give_card)
+    cards = length(hand(s, a))
+
+    s =
+      Enum.reduce_while(1..4, s, fn _, s ->
+        case decision(s) do
+          %{kind: :give_card} = d ->
+            choice =
+              Doppelgang.Agents.Rules.choose(
+                Doppelgang.View.for_player(s, d.player),
+                d,
+                Doppelgang.Agents.Rules.init(d.player, consider: false)
+              )
+
+            {:cont, act!(s, elem(choice, 0))}
+
+          _ ->
+            {:halt, s}
+        end
+      end)
+
+    assert length(hand(s, a)) == cards + 3
+  end
+
+  describe "Nyxbloom Ancient: a permanent tapped for mana makes three times as much (614.1a)" do
+    test "a land, a mana rock; two of them nine times; not the opponent's" do
+      {s, a, b} = table()
+      s = s |> lands(a, "Forest", 1) |> lands(b, "Forest", 1)
+      {_, s} = put(s, a, "Nyxbloom Ancient")
+      {ring, s} = put(s, a, "Sol Ring")
+      [forest] = mine(s, a, "Forest")
+      [theirs] = mine(s, b, "Forest")
+      added = fn s, p, id -> State.player(Doppelgang.Mana.activate(s, p, id, 0), p).mana end
+      assert added.(s, a, forest.id) == %{G: 3}
+      assert added.(s, a, ring) == %{C: 6}
+      assert added.(s, b, theirs.id) == %{G: 1}
+      {_, s} = put(s, a, "Nyxbloom Ancient")
+      assert added.(s, a, forest.id) == %{G: 9}
+    end
+
+    test "a spell is paid for with the three" do
+      {s, a, _} = table()
+      s = lands(s, a, "Forest", 1)
+      {_, s} = put(s, a, "Nyxbloom Ancient")
+      {bears, s} = give(s, a, "Grizzly Bears")
+      {more, s} = give(s, a, "Llanowar Elves")
+      s = s |> cast(bears) |> finish()
+      assert [_] = mine(s, a, "Grizzly Bears")
+      assert State.player(s, a).mana == %{G: 1}
+      s = s |> cast(more) |> finish()
+      assert [_] = mine(s, a, "Llanowar Elves")
+    end
+  end
+
+  test "Ashaya, Soul of the Wild: your nontoken creatures are Forest lands too (205.1b, 305.6)" do
+    {s, a, b} = table()
+    s = lands(s, a, "Forest", 2)
+    {ashaya, s} = put(s, a, "Ashaya, Soul of the Wild")
+    {bears, s} = put(s, a, "Grizzly Bears")
+    {theirs, s} = put(s, b, "Grizzly Bears")
+    {hound, s} = put(s, a, "Akoum Hellhound")
+    it = &State.permanent(s, &1)
+    # Two Forests, Ashaya, the Bears and the Hellhound.
+    assert size(s, ashaya) == {5, 5}
+    assert Enum.sort(Characteristics.types(s, it.(bears))) == [:creature, :land]
+    assert Enum.sort(Characteristics.subtypes(s, it.(bears))) == [:bear, :forest]
+    assert Characteristics.types(s, it.(theirs)) == [:creature]
+    {token, s} = put(s, a, "Grizzly Bears", token: true)
+    assert Characteristics.types(s, State.permanent(s, token)) == [:creature]
+    assert size(s, ashaya) == {5, 5}
+    assert State.player(Doppelgang.Mana.activate(s, a, bears, 0), a).mana == %{G: 1}
+    # A creature that enters is a land that enters: landfall.
+    {elves, s} = give(s, a, "Llanowar Elves")
+    s = s |> cast(elves) |> finish()
+    assert size(s, hound) == {2, 3} and size(s, ashaya) == {6, 6}
+    # Still a creature (302.6): it can't be tapped for mana the turn it comes.
+    [%{id: elves}] = mine(s, a, "Llanowar Elves")
+    refute Enum.any?(Doppelgang.Mana.sources(s, a), &(elem(&1, 0) == elves))
+  end
 end

@@ -3993,6 +3993,16 @@ defmodule Doppelgang.Oracle do
           ) ->
         add(card, :mana_extra, [%{tapped: requirement(Enum.at(m, 1), [:a]), add: :produced}])
 
+      # 106.12b, 614.1a: "If you tap a permanent for mana, it produces three times as much of that
+      # mana instead": what its mana ability adds, so many times over (`add: {:times, n}`).
+      m =
+          match.(
+            ~r/^If you tap (an? .+) for mana, it produces (twice|three times) as much of that mana instead\.$/
+          ) ->
+        [_, what, times] = m
+        n = if times == "twice", do: 2, else: 3
+        add(card, :mana_extra, [%{tapped: requirement(what, [:a]), add: {:times, n}}])
+
       # 701.27, 614.1a: so many times (`Doppelgang.Events.replace/5` of the one time).
       line == "If you would proliferate, proliferate twice instead." ->
         add(card, :replacements, [%{event: :proliferate, whose: :you, change: {:times, 2}}])
@@ -6725,7 +6735,7 @@ defmodule Doppelgang.Oracle do
 
     match =
       Regex.run(
-        ~r/^(?!.* until end of turn)(.+?) ((?:gets|get|has|have|can block|loses|lose|aren't put|isn't put|doesn't untap|don't untap|assigns|attack each combat|attacks each combat) .+?|can't be attacked and has .+?|is an? .+? and (?:it )?loses all other card types(?: and abilities)?|is an? .+? in addition to its other (?:land |creature )?types|is an? \d+\/\d+ [^"]+? creature(?: and has .+?)?|is an? [^"]+? with base power and toughness \d+\/\d+ and can't be blocked|isn't a creature|can't be blocked(?: except by three or more creatures)?|can attack as though (?:it|they) didn't have defender)(?: as long as (.+))?\.$/,
+        ~r/^(?!.* until end of turn)(.+?) ((?:gets|get|has|have|can block|loses|lose|aren't put|isn't put|doesn't untap|don't untap|assigns|attack each combat|attacks each combat) .+?|can't be attacked and has .+?|is an? .+? and (?:it )?loses all other card types(?: and abilities)?|is an? .+? in addition to its other (?:land |creature )?types|are [A-Z].+?s in addition to their other types|is an? \d+\/\d+ [^"]+? creature(?: and has .+?)?|is an? [^"]+? with base power and toughness \d+\/\d+ and can't be blocked|isn't a creature|can't be blocked(?: except by three or more creatures)?|can attack as though (?:it|they) didn't have defender)(?: as long as (.+))?\.$/,
         rest
       )
 
@@ -6746,6 +6756,11 @@ defmodule Doppelgang.Oracle do
           |> String.replace_prefix("get ", "gets ")
           |> String.replace_prefix("lose ", "loses ")
           |> String.replace_prefix("attack ", "attacks ")
+          # "Are Forest lands in addition to their other types": each is a Forest land.
+          |> String.replace(
+            ~r/^are (.+)s in addition to their other types$/,
+            "is a \\1 in addition to its other types"
+          )
           |> String.replace_prefix(
             "aren't put into their owners' graveyards",
             "isn't put into its owner's graveyard"
@@ -8658,6 +8673,45 @@ defmodule Doppelgang.Oracle do
 
       _ ->
         throw({:unsupported, look})
+    end
+  end
+
+  # "Reveal the top five cards of your library. Put one of them into your hand. Then choose an
+  # opponent. They put one on the bottom of your library. Then you put one into your hand. ...
+  # Put the other into your hand.": the revealed cards taken in turns, each by who is said, to
+  # where is said (`{:picks, [{:you | :opponent, :hand | :library_bottom}]}`).
+  defp sentences_read(
+         ["reveal the top " <> top, "put one of them into your hand" = first | rest],
+         ctx
+       ) do
+    {picks, rest} =
+      Enum.split_while(
+        rest,
+        &(&1 =~ ~r/^(?:then )?(?:choose an opponent|(?:you |they )?put (?:one|the other) )/)
+      )
+
+    steps =
+      for pick <- [first | picks], pick != "then choose an opponent" do
+        case Regex.run(
+               ~r/^(?:then )?(you |they )?put (?:one(?: of them)?|the other) (into your hand|on the bottom of your library)$/,
+               pick
+             ) do
+          [_, who, to] ->
+            {if(who == "they ", do: :opponent, else: :you),
+             if(to == "into your hand", do: :hand, else: :library_bottom)}
+
+          nil ->
+            throw({:unsupported, pick})
+        end
+      end
+
+    case Regex.run(~r/^#{@number} cards of your library$/, top) do
+      [_, n] when length(steps) > 1 ->
+        if number(n) != length(steps), do: throw({:unsupported, first})
+        sentences(rest, ctx |> emit({:look_top, number(n), :revealed}) |> emit({:picks, steps}))
+
+      _ ->
+        throw({:unsupported, "reveal the top " <> top})
     end
   end
 
@@ -11475,18 +11529,28 @@ defmodule Doppelgang.Oracle do
 
       # "Cast an artifact, instant, or sorcery spell from your graveyard": one of its
       # controller's choice.
+      # "Cast a spell with lesser mana value that shares a card type with it from your hand": than
+      # the spell that triggered the ability, and one of its card types (`:lesser_than_subject`,
+      # `:shares_type_with_subject`, known as it resolves).
       match =
           Regex.run(
-            ~r/^cast (an? .*spell) from your graveyard( without paying its mana cost)?$/,
+            ~r/^cast (an? .*?spell)( with lesser mana value)?( that shares a card type with it)? from your (graveyard|hand)( without paying its mana cost)?$/,
             text
           ) ->
-        [_, what | free] = match
+        [_, what, lesser, shares, zone | free] = match
 
         with {:ok, object} <- Object.read(what),
              {:ok, requirement} <- Object.requirement(object) do
           filters = if requirement == :spell, do: [], else: elem(requirement, 1)
+
+          filters =
+            filters ++
+              if(lesser == "", do: [], else: [:lesser_than_subject]) ++
+              if(shares == "", do: [], else: [:shares_type_with_subject])
+
           pay = if free == [], do: :mana_cost, else: :free
-          emit(ctx, {:cast_card, {:from_graveyard, filters}, pay})
+          from = if zone == "hand", do: :from_hand, else: :from_graveyard
+          emit(ctx, {:cast_card, {from, filters}, pay})
         else
           _ -> throw({:unsupported, text})
         end

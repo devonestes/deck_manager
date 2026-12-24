@@ -315,6 +315,20 @@ defmodule Doppelgang.Resolution do
     }
   end
 
+  # The revealed cards taken in turns: who takes the next and where it goes.
+  def decision(%State{pending: {:resolving, _id, {:picks, p, ids, [{who, to} | _]}, _}} = s) do
+    %Decision{
+      player: if(who == :you, do: p, else: who_else(s, p)),
+      kind: :give_card,
+      options: for(id <- ids, do: {:give, id}),
+      context: %{
+        player: p,
+        to: to,
+        cards: for(o <- State.player(s, p).library, o.id in ids, do: o)
+      }
+    }
+  end
+
   # One more card to keep, copies of a card being alike.
   def decision(%State{pending: {:resolving, _id, {:search_keep, p, _n, kept}, _}} = s) do
     player = State.player(s, p)
@@ -1208,6 +1222,18 @@ defmodule Doppelgang.Resolution do
     %{s | pending: nil}
     |> picked(p, card, List.delete(ids, card), kind)
     |> run(Enum.find(s.stack, &(&1.id == id)), rest)
+  end
+
+  def apply(
+        %State{pending: {:resolving, id, {:picks, p, ids, [{_who, to} | steps]}, rest}} = s,
+        {:give, card}
+      ) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+
+    case %{s | pending: nil} |> pick(p, card, to) |> picks(p, List.delete(ids, card), steps) do
+      {:choice, choice, s} -> %{s | pending: {:resolving, id, choice, rest}}
+      s -> run(s, spell, rest)
+    end
   end
 
   def apply(
@@ -2746,7 +2772,7 @@ defmodule Doppelgang.Resolution do
   # resolving. (As the last instruction, what resolves leaves the stack first, which comes to
   # the same.)
   defp run(s, spell, [{:cast_card, which, pay} | rest])
-       when not (is_tuple(which) and elem(which, 0) == :from_graveyard) do
+       when not (is_tuple(which) and elem(which, 0) in [:from_graveyard, :from_hand]) do
     target = if is_integer(which), do: Enum.at(spell.targets, which)
 
     case castable_card(s, spell, which, pay, target) do
@@ -2990,8 +3016,9 @@ defmodule Doppelgang.Resolution do
     end
   end
 
-  defp possible?(s, spell, _p, {:cast_card, {:from_graveyard, filters}, pay}),
-    do: castable_from_graveyard(s, spell, filters, pay) != []
+  defp possible?(s, spell, _p, {:cast_card, {from, filters}, pay})
+       when from in [:from_graveyard, :from_hand],
+       do: castable_from(s, spell, from, filters, pay) != []
 
   defp possible?(s, spell, _p, {:cast_card, which, pay}) do
     target =
@@ -3071,14 +3098,48 @@ defmodule Doppelgang.Resolution do
 
   # The ways to cast spells with these qualities from their graveyard its controller has now
   # ("a spell", not "a card": what counts is the spell it would be).
-  defp castable_from_graveyard(s, spell, filters, pay) do
+  # The next of the revealed cards to take: the last one left needs no choosing.
+  defp picks(s, _p, [], _steps), do: s
+  defp picks(s, _p, _ids, []), do: s
+  defp picks(s, p, [one], [{_who, to} | steps]), do: s |> pick(p, one, to) |> picks(p, [], steps)
+  defp picks(s, p, ids, steps), do: {:choice, {:picks, p, ids, steps}, s}
+
+  defp pick(s, p, card, :hand), do: s |> State.move(p, :library, card, :hand) |> elem(1)
+
+  defp pick(s, p, card, :library_bottom),
+    do: s |> State.move(p, :library, card, :library, :bottom) |> elem(1)
+
+  defp castable_from(s, spell, from, filters, pay) do
     p = spell.controller
+    filters = Enum.flat_map(filters, &than_subject(s, spell, &1))
+
+    cards =
+      if from == :from_hand, do: State.hand(s, p), else: State.player(s, p).graveyard
 
     # "A spell", not "a card": what counts is the spell it would be.
-    for o <- State.player(s, p).graveyard,
+    for o <- cards,
         method <- cast_methods(s, p, o, pay, &Target.spell?(&1, filters, p)),
         do: cast_choice(o.id, method)
   end
+
+  # "With lesser mana value", "that shares a card type with it": than and with the spell that
+  # triggered the ability, as it is or last was (608.2h). None, if it's not known.
+  defp than_subject(s, spell, filter)
+       when filter in [:lesser_than_subject, :shares_type_with_subject] do
+    id = spell.ability && Map.get(spell.ability, :subject)
+
+    subject =
+      Enum.find(s.stack, &(&1.id == id)) || State.permanent(s, id) ||
+        get_in(s.last_known, [id, :object])
+
+    case {filter, subject} do
+      {_, nil} -> [{:max_mana_value, -1}]
+      {:lesser_than_subject, o} -> [{:max_mana_value, Card.mana_value(o.card, o.x || 0) - 1}]
+      {:shares_type_with_subject, o} -> [{:types, o.card.types}]
+    end
+  end
+
+  defp than_subject(_s, _spell, filter), do: [filter]
 
   # The card `{:cast_card, which, pay}` casts and how its controller could cast it so now, `{id,
   # methods}`, if they can at all.
@@ -4826,6 +4887,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:exile_random, _zone, who}), do: who
   defp target_index({:search_keep, _n}), do: :you
   defp target_index({:opponent_picks, _kind}), do: :you
+  defp target_index({:picks, _steps}), do: :you
   defp target_index({:get_poison, _n, who}), do: who
   defp target_index({:exile_top_until, _kind, who}), do: who
   defp target_index({:cast_among, _which, _n, _pay}), do: :you
@@ -6244,6 +6306,10 @@ defmodule Doppelgang.Resolution do
       do: keep_only(s, p, ids),
       else: {:choice, {:search_keep, p, n, []}, s}
   end
+
+  # The cards revealed, taken one at a time by who each step says, to where it says.
+  defp apply_effect(s, {:picks, steps}, _spell, {:player, p}),
+    do: picks(s, p, Enum.map(them(s, p), & &1.id), steps)
 
   # An opponent chooses one of the cards revealed, for their hand; the others are exiled with a
   # counter on them.
@@ -8233,8 +8299,9 @@ defmodule Doppelgang.Resolution do
   end
 
   # One of the cards in their graveyard, of their choice.
-  defp apply_effect(s, {:cast_card, {:from_graveyard, filters}, pay}, spell, _target) do
-    case castable_from_graveyard(s, spell, filters, pay) do
+  defp apply_effect(s, {:cast_card, {from, filters}, pay}, spell, _target)
+       when from in [:from_graveyard, :from_hand] do
+    case castable_from(s, spell, from, filters, pay) do
       [] -> s
       choices -> {:choice, {:choose_to_cast, spell.controller, choices, pay}}
     end

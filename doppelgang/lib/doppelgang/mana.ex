@@ -452,7 +452,15 @@ defmodule Doppelgang.Mana do
           times(ability.add, Characteristics.power(s, object))
       end
 
-    if :tap in ability.cost, do: Enum.reduce(extras, add, &extra_mana(&2, &1, add)), else: add
+    if :tap in ability.cost do
+      # 614.1a: "it produces three times as much of that mana instead", of what the permanent
+      # itself makes; what a triggered mana ability adds besides (605.1b) isn't its mana.
+      {multiples, extras} = Enum.split_with(extras, &match?({:times, _}, &1))
+      add = Enum.reduce(multiples, add, fn {:times, n}, add -> times(add, n) end)
+      Enum.reduce(extras, add, &extra_mana(&2, &1, add))
+    else
+      add
+    end
   end
 
   # "Add one mana of any type that permanent produced": of the mana the ability itself makes.

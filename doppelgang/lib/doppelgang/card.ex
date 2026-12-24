@@ -211,7 +211,8 @@ defmodule Doppelgang.Card do
   (605.1b), each `%{tapped: tapped, add: add}`: `:attached` for an Aura's "whenever
   enchanted land is tapped for mana, its controller adds an additional ...", or a
   requirement for "whenever you tap a Forest for mana, add an additional {G}"; `add` is
-  mana as for an ability, or `:chosen` for the colour chosen (`Doppelgang.Mana`).
+  mana as for an ability, `:chosen` for the colour chosen (`Doppelgang.Mana`), or `{:times, n}`
+  for "it produces three times as much of that mana instead" (614.1a).
   `enters_with_if` lists `{condition, counters}` it enters with
   only if the condition holds (`Doppelgang.Condition`: "if it was kicked").
   `others_enter_tapped` lists requirements: while it's on the battlefield,

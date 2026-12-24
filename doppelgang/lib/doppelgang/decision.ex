@@ -118,7 +118,8 @@ defmodule Doppelgang.Decision do
       `{:top_order, card_ids}`, top first, one option for each order that differs by name;
       context `%{cards: cards}`
     * `:give_card` ("an opponent chooses one of them. Put that card into your hand"), for the
-      opponent: `{:give, card_id}`; context `%{player: whose, cards: cards}`
+      opponent: `{:give, card_id}`; context `%{player: whose, cards: cards}`; and for either
+      player taking revealed cards in turns (`to: :hand | :library_bottom`, where it goes)
     * `:permanent_piles` ("separate all permanents target player controls into two piles"):
       `{:pile, permanent_id}`, the next for the first pile, or `:done`, the rest being the
       other; context `%{player: p, pile: ids, left: ids}`; then `:sacrifice_pile`, for that
