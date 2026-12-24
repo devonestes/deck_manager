@@ -84,6 +84,7 @@ defmodule Doppelgang.View do
       sideboard: me.sideboard,
       minimum_deck: s.minimum_deck,
       worths: s.worths,
+      environment: s.environment,
       most_turns: s.most_turns,
       library_top: Enum.take(me.library, known_top(s, p, me)),
       mana: me.mana,

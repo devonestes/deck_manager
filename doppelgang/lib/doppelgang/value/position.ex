@@ -60,6 +60,34 @@ defmodule Doppelgang.Value.Position do
     "my blockers - their attackers"
   ]
 
+  # What is to come if nothing changes, for each side, then for both.
+  @ahead [
+    "turns left to live",
+    "gain a turn",
+    "draws that win",
+    "draws that save",
+    "damage that can be stopped",
+    "creatures that can't fight",
+    "lost to a sweeper",
+    "best card left to draw",
+    "answers to their best left card",
+    "best next play",
+    "reach outside combat",
+    "life lost lately",
+    "spells cast lately",
+    "unspent mana lately",
+    "damage to creatures lately",
+    "chump blocks before death"
+  ]
+  @both [
+    "board is stuck",
+    "who wins if stuck",
+    "sweeper balance",
+    "life lost lately difference",
+    "gain a turn difference",
+    "draws that win difference"
+  ]
+
   def side_names, do: @side
   def shared_names, do: @shared
 
@@ -70,7 +98,8 @@ defmodule Doppelgang.Value.Position do
         @shared ++
         Enum.map(Synergy.group_names(), &"my board together: #{&1}") ++
         Enum.map(Synergy.group_names(), &"their board together: #{&1}") ++
-        Enum.map(Synergy.group_names(), &"my board and hand together: #{&1}")
+        Enum.map(Synergy.group_names(), &"my board and hand together: #{&1}") ++
+        Enum.map(@ahead, &"my #{&1}") ++ Enum.map(@ahead, &"their #{&1}") ++ @both
 
   @doc "The inputs (`names/0`) of the position in `state`, from `me`'s side."
   def features(%State{} = state, me) do
@@ -83,7 +112,10 @@ defmodule Doppelgang.Value.Position do
     here = on.(me)
 
     Enum.map(list(mine) ++ list(theirs) ++ shared(state, me, mine, theirs), &number/1) ++
-      Synergy.group(here) ++ Synergy.group(on.(them)) ++ Synergy.group(here ++ held)
+      Synergy.group(here) ++
+      Synergy.group(on.(them)) ++
+      Synergy.group(here ++ held) ++
+      to_come(state, {me, boards[me], mine}, {them, boards[them], theirs})
   end
 
   defp list(side), do: Enum.map(@side_keys, &Map.fetch!(side, &1))
@@ -366,6 +398,154 @@ defmodule Doppelgang.Value.Position do
         (a.power >= b.left or :deathtouch in a.keywords)
 
   defp clock(life, damage), do: min(max(life, 0) / max(damage, 0.5), 20.0)
+
+  ## What is to come
+
+  defp to_come(s, {_, _, mine} = me, {_, _, theirs} = them) do
+    past = lately(s)
+    a = ahead(s, me, them, past)
+    b = ahead(s, them, me, past)
+    [live, gain, outs | _] = a
+    [_, their_gain, their_outs | _] = b
+
+    engines =
+      mine.library_worth - theirs.library_worth + (mine.turns_to_deck - theirs.turns_to_deck) / 10
+
+    stuck = if mine.safe_attackers == 0 and theirs.safe_attackers == 0, do: 1.0, else: 0.0
+
+    (a ++
+       b ++
+       [
+         stuck,
+         stuck * (engines + gain - their_gain),
+         Enum.at(b, 6) - Enum.at(a, 6),
+         Enum.at(b, 11) - Enum.at(a, 11),
+         gain - their_gain,
+         outs - their_outs + 0.0 * live
+       ])
+    |> Enum.map(&number/1)
+  end
+
+  defp ahead(s, {p, b, x}, {q, foe, y}, past) do
+    player = State.player(s, p)
+    enemy = State.player(s, q)
+    library = Enum.map(player.library, &{Traits.of(&1.card), Worth.of(s, p, &1.card.name)})
+    n = max(length(library), 1)
+    castable = fn t -> t.mv <= x.mana_next end
+    face = fn t -> if t.burns_face, do: 3, else: 0 end
+    pressure = max(y.attack_through, 0)
+
+    hand =
+      for o <- player.hand,
+          t = Traits.of(o.card),
+          not t.land,
+          do: {t, Worth.of(s, p, o.card.name)}
+
+    threat? = y.attack_all >= player.life
+
+    # A draw wins if with it this turn's or the next attack is enough; it saves if it can stop, sweep or block.
+    wins =
+      Enum.count(library, fn {t, _} ->
+        castable.(t) and
+          x.attack_through + face.(t) + if(t.trick or t.bounces or t.removal, do: 2, else: 0) >=
+            enemy.life
+      end)
+
+    saves =
+      if threat?,
+        do:
+          Enum.count(library, fn {t, _} ->
+            castable.(t) and
+              (t.sweeps or t.fast_removal or t.removal or (t.creature and t.toughness >= 3))
+          end),
+        else: 0
+
+    best_left = library |> Enum.map(&elem(&1, 1)) |> Enum.max(fn -> 0.0 end)
+
+    their_best =
+      enemy.library
+      |> Enum.map(&{Traits.of(&1.card), Worth.of(s, q, &1.card.name)})
+      |> Enum.max_by(&elem(&1, 1), fn -> nil end)
+
+    answers =
+      case their_best do
+        nil ->
+          0
+
+        {t, _} ->
+          Enum.count(hand ++ library, fn {a, _} ->
+            a.counterspell or a.sweeps or
+              (a.removal and
+                 ((t.creature and a.hits_creature) or (t.artifact and a.hits_artifact) or
+                    (t.enchantment and a.hits_enchantment) or (t.planeswalker and a.hits_walker)))
+          end)
+      end
+
+    engines =
+      x.draw_engines + x.token_engines + x.damage_engines + x.growth_engines + x.removal_engines +
+        x.life_engines / 2
+
+    lost = Map.get(past, {:lost, p}, 0)
+    cast = Map.get(past, {:cast, p}, 0)
+    bodies = Enum.map(b.creatures, &(&1.power + &1.toughness / 2 + 0.0))
+
+    [
+      min(max(player.life, 0) / max(pressure, 0.5), 20.0),
+      engines + x.library_worth + x.mana_next / 6,
+      wins / n,
+      saves / n,
+      Enum.sum(
+        for c <- foe.creatures |> Enum.sort_by(&(-&1.damage)) |> Enum.take(x.ready_blockers),
+            do: c.damage
+      ),
+      Enum.count(b.creatures, fn c ->
+        foe.creatures != [] and Enum.all?(foe.creatures, &(kills?(&1, c) and not kills?(c, &1)))
+      end),
+      Enum.sum(bodies),
+      best_left,
+      answers / 5,
+      hand
+      |> Enum.filter(fn {t, _} -> castable.(t) end)
+      |> Enum.map(&elem(&1, 1))
+      |> Enum.max(fn -> 0.0 end),
+      Enum.sum(Enum.map(hand, fn {t, _} -> if castable.(t), do: face.(t), else: 0 end)) +
+        2 * x.damage_engines,
+      lost,
+      cast,
+      max(x.mana_next * 2 - Map.get(past, {:mana, p}, 0), 0) / 5,
+      Map.get(past, {:hurt, p}, 0) / 5,
+      min(x.ready_blockers, 10) / 5
+    ]
+  end
+
+  # What happened in the last two turns, from the log everybody sees.
+  defp lately(s) do
+    s.events
+    |> Enum.reduce_while({0, %{}}, fn
+      {:turn, _, _}, {turns, acc} ->
+        if turns >= 2, do: {:halt, {turns, acc}}, else: {:cont, {turns + 1, acc}}
+
+      {:damage_to_player, _, _, p, n}, {t, acc} when is_integer(n) ->
+        {:cont, {t, Map.update(acc, {:lost, p}, n, &(&1 + n))}}
+
+      {:cast, p, name, _}, {t, acc} ->
+        {:cont,
+         {t,
+          acc
+          |> Map.update({:cast, p}, 1, &(&1 + 1))
+          |> Map.update({:mana, p}, cost(name), &(&1 + cost(name)))}}
+
+      {:damage_to_permanent, _, _, _, p, n}, {t, acc} when is_integer(n) ->
+        {:cont, {t, Map.update(acc, {:hurt, p}, n, &(&1 + n))}}
+
+      _, acc ->
+        {:cont, acc}
+    end)
+    |> elem(1)
+  end
+
+  defp cost(name),
+    do: if(is_binary(name) and Card.card?(name), do: Traits.of(Card.get(name)).mv, else: 0)
 
   ## Both sides
 

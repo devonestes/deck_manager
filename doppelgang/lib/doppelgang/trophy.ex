@@ -548,6 +548,12 @@ defmodule Doppelgang.Trophy do
 
         %{
           winner: winner,
+          drawn:
+            for(
+              p <- [0, 1],
+              into: %{},
+              do: {p, drawn(final, Enum.at(decks, p), p, opening[p].kept)}
+            ),
           hands:
             for {p, %{kept: [_ | _] = kept}} <- opening, into: %{} do
               {p, %{cards: kept, their_mulligans: max(min(sent[1 - p], sent[p]) - 1, 0)}}
@@ -577,6 +583,16 @@ defmodule Doppelgang.Trophy do
         CrashLog.record(if(other == :timeout, do: :timeout, else: :crash), nil, [], context)
         nil
     end
+  end
+
+  # The cards a player saw: `{name, not in the opening hand?, still in hand at the end?}`.
+  defp drawn(state, deck, p, kept) do
+    player = Doppelgang.State.player(state, p)
+    names = fn zone -> Enum.map(zone, & &1.card.name) end
+    held = names.(player.hand)
+
+    for name <- Enum.uniq(deck -- names.(player.library)),
+        do: {name, name not in (kept || []), name in held}
   end
 
   # Features, with the player's archetype mixture after them when `archetype` (a set) is given.

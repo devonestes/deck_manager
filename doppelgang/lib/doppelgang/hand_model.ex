@@ -95,7 +95,21 @@ defmodule Doppelgang.HandModel do
              "their deck: colours",
              "their deck: scarcest colour",
              "their mulligans"
-           ] ++ Enum.map(Synergy.group_names(), &"together: #{&1}")
+           ] ++
+           Enum.map(Synergy.group_names(), &"together: #{&1}") ++
+           [
+             "turns to the first play",
+             "turns to the first creature or answer",
+             "plan against a fast deck",
+             "plan against a slow deck",
+             "castable with one more land",
+             "castable with one land fewer",
+             "best card cast by turn 6",
+             "dead against their deck",
+             "answers for their fast cards",
+             "best card is a bomb",
+             "worth cast by turn 6 over the usual hand"
+           ]
 
   @doc "The names of the network's inputs, in `features/3`'s order."
   def names, do: @names
@@ -375,7 +389,65 @@ defmodule Doppelgang.HandModel do
         Enum.count(spells, &(&1.traits.sweeps or &1.traits.draws))
       ] ++
       deck.extra ++
-      deck.theirs ++ [deck.their_mulligans * 1.0] ++ Synergy.group(Enum.map(spells, & &1.name))
+      deck.theirs ++
+      [deck.their_mulligans * 1.0] ++
+      Synergy.group(Enum.map(spells, & &1.name)) ++ plan(deck, lands, spells, chances)
+  end
+
+  # How the hand would play out, against their deck as well (its summary: lands, cost, cheap, creatures, interaction, ...).
+  defp plan(deck, lands, spells, chances) do
+    [_, their_cost, their_cheap, their_creatures | _] = deck.theirs
+    l = length(lands)
+
+    first = fn keep? ->
+      Enum.find(1..5, 5, fn t ->
+        Enum.any?(spells, &(&1.mv in 1..t and keep?.(&1))) and t <= l + 1
+      end)
+    end
+
+    fast = if deck.theirs == [], do: 0.0, else: max(3.0 - their_cost, 0.0) + their_cheap
+
+    early =
+      chances
+      |> Enum.map(fn {c, ps} ->
+        if(c.traits.creature or c.interaction, do: Enum.at(ps, 2), else: 0.0)
+      end)
+      |> Enum.sum()
+
+    late =
+      spells
+      |> Enum.map(
+        &if(&1.mv >= 4 or &1.draw, do: max(&1.worth - deck.worth, 0.0) + 0.5, else: 0.0)
+      )
+      |> Enum.sum()
+
+    by = fn k -> Enum.count(spells, &(&1.mv <= k)) end
+    n = max(length(spells), 1)
+    best = Enum.max_by(spells, & &1.worth, fn -> nil end)
+    rest = max(deck.size - 7, 1)
+    six = fn mv -> Odds.at_least(mv - l, rest, max(deck.lands - l, 0), 6) end
+
+    dead =
+      Enum.count(
+        spells,
+        &(&1.traits.removal and &1.traits.hits_creature and their_creatures < 0.35 and
+            not &1.creature)
+      )
+
+    [
+      first.(fn _ -> true end) / 5,
+      first.(&(&1.creature or &1.interaction)) / 5,
+      early * fast / 3,
+      late * max(their_cost - 2.5, 0.0),
+      by.(l + 1) / n,
+      by.(l - 1) / n,
+      if(best, do: six.(best.mv), else: 0.0),
+      dead / 3,
+      Enum.count(spells, &(&1.interaction and &1.cheap)) * their_cheap,
+      if(best && best.worth - deck.worth > 1.5, do: 1.0, else: 0.0),
+      sum(spells, &((&1.worth - deck.worth) * six.(&1.mv)))
+    ]
+    |> Enum.map(&(&1 * 1.0))
   end
 
   defp sum_rows([]), do: List.duplicate(0.0, length(Traits.names()))

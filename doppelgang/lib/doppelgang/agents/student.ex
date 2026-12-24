@@ -37,7 +37,12 @@ defmodule Doppelgang.Agents.Student do
               tokens_mine) ++
            Enum.map(Synergy.fit_names(), &"with my board: #{&1}") ++
            Enum.map(Synergy.fit_names(), &"with my hand: #{&1}") ++
-           Enum.map(Synergy.key_names(), &"holds its board together: #{&1}")
+           Enum.map(Synergy.key_names(), &"holds its board together: #{&1}") ++
+           ~w(reply_removal reply_fast reply_open best_next_turn best_next_worth two_plays_next order_with_hand
+              into_a_sweeper creatures_committed forces_an_answer answers_they_have opens_the_attack blockers_gone
+              damage_in_two_turns cards_left_after empties_hand keep_for_their_turn keep_for_bigger
+              behind_on_board ahead_on_board life_in_danger kills_the_option bomb_option bomb_target usual_with_card
+              stuck_usually wastes_mana uses_all_mana last_card)
 
   @doc "The names of the inputs, in `features/3`'s order. New ones go at the end."
   def names, do: @names
@@ -255,7 +260,9 @@ defmodule Doppelgang.Agents.Student do
           count.(view.battlefield, &(&1.controller == me and &1.token))
         ],
         &number/1
-      ) ++ together(view, obj, on?, hand)
+      ) ++
+      together(view, obj, on?, hand) ++
+      follows(view, obj, on?, {me, opp}, hand, deck, {mine, theirs})
   end
 
   # What the option's card adds to our board and hand, and how much of its own side's synergy hangs on it: which
@@ -279,6 +286,82 @@ defmodule Doppelgang.Agents.Student do
       key = if on?, do: Synergy.key(obj.card, [obj.card | own]), else: none.(Synergy.key_names())
       Synergy.fit(obj.card, cards.(view.player)) ++ Synergy.fit(obj.card, held) ++ key
     end
+  end
+
+  # What follows the option: what the opponent could do about it, what is left for the next turn, what it opens, and
+  # whether it had better wait.
+  defp follows(view, obj, on?, {me, opp}, hand, deck, {mine, theirs}) do
+    t = obj && Traits.of(obj.card)
+    others = for {o, x} <- hand, obj == nil or o.id != obj.id, do: {o, x}
+
+    open = fn p ->
+      Enum.count(
+        view.battlefield,
+        &(&1.controller == p and Card.land?(&1.card) and not &1.tapped)
+      )
+    end
+
+    lands = Enum.count(view.battlefield, &(&1.controller == me and Card.land?(&1.card)))
+    more = if Enum.any?(view.hand, &Card.land?(&1.card)), do: 1, else: 0
+
+    next =
+      for {o, x} <- others, x.mv <= lands + more, do: {x, Worth.of(view, o.owner, o.card.name)}
+
+    costs = next |> Enum.map(fn {x, _} -> x.mv end) |> Enum.sort()
+    power = &max(Characteristics.power(view, &1) || 0, 0)
+    {mana, theirs_open} = {open.(me), open.(opp)}
+    cost = if t && not on?, do: t.mv, else: 0
+    body? = t != nil and t.creature and not on?
+    worth = if obj, do: Worth.of(view, obj.owner, obj.card.name), else: 0.0
+    blockers = Enum.count(theirs, &(not &1.tapped))
+    clears? = t != nil and (t.removal or t.sweeps or t.bounces) and not on?
+    big = theirs |> Enum.map(power) |> Enum.max(fn -> 0 end)
+    ours = Enum.sum(Enum.map(mine, power))
+    enemy = Enum.sum(Enum.map(theirs, power))
+
+    shown =
+      Map.get(Doppelgang.CardStats.get(Map.get(view, :environment)), obj && obj.card.name, %{})
+
+    alone? =
+      t != nil and (t.planeswalker or t.finisher >= 0.5 or t.damage_again or t.makes_tokens_again)
+
+    [
+      deck.removal * min(theirs_open, 4),
+      deck.fast * min(theirs_open, 4),
+      theirs_open > 0 and view.active == me,
+      next |> Enum.map(fn {x, _} -> x.mv end) |> Enum.max(fn -> 0 end),
+      next |> Enum.map(&elem(&1, 1)) |> Enum.max(fn -> 0.0 end),
+      match?([a, b | _] when a + b <= lands + more, costs),
+      if(obj && not on?,
+        do:
+          Synergy.fit(obj.card, for({o, _} <- others, do: o.card)) |> Enum.take(2) |> Enum.sum(),
+        else: 0.0
+      ),
+      if(body?, do: Map.get(deck, :sweeps, 0.0) * length(mine), else: 0.0),
+      if(body?, do: length(mine) + 1, else: length(mine)) / 5,
+      alone? or (t != nil and t.creature and t.power >= 4),
+      if(alone?, do: deck.removal, else: 0.0),
+      clears? and blockers <= 1 and mine != [],
+      if(clears?, do: 1 / max(blockers, 1), else: 0.0),
+      if(t && t.creature, do: t.power * if(:haste in obj.card.keywords, do: 2, else: 1), else: 0) /
+        5,
+      max(length(view.hand) - if(on?, do: 0, else: 1), 0) / 7,
+      length(view.hand) <= 1 and not on?,
+      t != nil and t.fast and view.active == me and not on?,
+      t != nil and t.removal and not on? and big <= 2,
+      max(enemy - ours, 0) / 10,
+      max(ours - enemy, 0) / 10,
+      enemy >= view.players[me].life,
+      on? and obj.controller == opp and power.(obj) >= big,
+      not on? and worth > 1.5,
+      on? and worth > 1.5,
+      Map.get(shown, :drawn, 0.0),
+      Map.get(shown, :stuck, 0.0),
+      max(mana - cost, 0) / 5,
+      cost > 0 and cost == mana,
+      length(view.hand) == 1 and not on?
+    ]
+    |> Enum.map(&number/1)
   end
 
   defp number(true), do: 1.0
@@ -313,7 +396,7 @@ defmodule Doppelgang.Agents.Student do
           for n <- names, Card.card?(n), c = Card.get(n), not Card.land?(c), do: Traits.of(c)
 
         share = fn key -> Enum.count(traits, & &1[key]) / max(length(traits), 1) end
-        found = Map.new([:fast, :counterspell, :trick, :removal], &{&1, share.(&1)})
+        found = Map.new([:fast, :counterspell, :trick, :removal, :sweeps], &{&1, share.(&1)})
         Process.put(key, found)
         found
 

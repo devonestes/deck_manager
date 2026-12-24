@@ -18,7 +18,17 @@ defmodule Doppelgang.DeckImprove do
   proven), `tried/<turn>.etf` (what each turn made, kept or not) and `log.md`.
   """
 
-  alias Doppelgang.{Builder, CardModel, Champion, CrashLog, DeckNets, DeckSearch, DeckSet}
+  alias Doppelgang.{
+    Builder,
+    CardModel,
+    CardStats,
+    Champion,
+    CrashLog,
+    DeckNets,
+    DeckSearch,
+    DeckSet
+  }
+
   alias Doppelgang.{Drafter, Pod, Practice, StageLoop, TrainCycle, TrainEnv, Trophy, WholeDeck}
 
   @doc """
@@ -126,6 +136,14 @@ defmodule Doppelgang.DeckImprove do
     if pods == [], do: raise("no practice draft worked, see #{cfg.home}/crashes")
     rates = standing(pods)
     say(cfg, "\n### Turn #{turn}\n\npractice, #{length(pods)} drafts:\n\n#{table(rates, bots)}")
+
+    # What the drafts and games showed of each card, for the next ones to read.
+    champion = cfg.dirs.draft
+
+    cfg.env
+    |> CardStats.load(champion)
+    |> CardStats.collect(pods)
+    |> CardStats.save(cfg.env, champion)
 
     learned = WholeDeck.learn(cfg, bots, pods, turn)
     for {id, note} <- Enum.sort(learned.notes), do: say(cfg, "- #{label(bots, id)}: #{note}")

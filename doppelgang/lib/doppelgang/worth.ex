@@ -12,12 +12,19 @@ defmodule Doppelgang.Worth do
   alias Doppelgang.DeckNets
 
   @doc "`state` with what the cards of each player's deck are worth in it; `options` are the players' agent options by player, `deck:` included."
-  def put(state, options),
-    do: %{
-      state
-      | worths:
-          Map.new(options, fn {p, opts} -> {p, with_deck(table(ratings(opts)), opts[:deck])} end)
-    }
+  def put(state, options) do
+    # The environment is that of the network that judges positions (`Doppelgang.Value.widen/2`).
+    environment =
+      Enum.find_value(options, fn {_, opts} ->
+        opts[:environment] ||
+          with(%{archetype: set} <- opts[:consider_model], do: set, else: (_ -> nil))
+      end)
+
+    worths =
+      Map.new(options, fn {p, opts} -> {p, with_deck(table(ratings(opts)), opts[:deck])} end)
+
+    %{state | environment: environment, worths: worths}
+  end
 
   # The decklist goes along: decklists are open.
   defp with_deck(nil, deck), do: if(deck, do: %{ratings: %{}, mean: 1.4, deck: deck})

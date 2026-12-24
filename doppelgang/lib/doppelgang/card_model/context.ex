@@ -5,7 +5,7 @@ defmodule Doppelgang.CardModel.Context do
   there are many. Worked out from an environment's card list and a deck's colours, for every card of it at once, and
   kept. No results of games and no names go in.
 
-  The last inputs are what games have shown of the card in this deck (`experience/3`): how games went when it was
+  The last inputs are what games have shown of the card in this deck (`Doppelgang.CardStats`): how games went when it was
   drawn early or late, when ahead or behind, and how often it was stuck in hand; 0 until games have said something.
   """
 
@@ -30,29 +30,31 @@ defmodule Doppelgang.CardModel.Context do
   def row(nil, _card), do: @none
 
   def row(place, card) do
-    rows = rows(place)
-    Map.get(rows, card.name) || @none
+    row = Map.get(rows(place), card.name) || @none
+
+    case Doppelgang.CardStats.get(place)[card.name] do
+      nil ->
+        row
+
+      seen ->
+        # In the order of `@experience`; what isn't counted yet stays 0.
+        shown = [seen.drawn - seen.late, seen.late, 0.0, 0.0, seen.stuck, 0.0, 0.0]
+        {front, rest} = Enum.split(row, length(@names))
+        front ++ shown ++ Enum.drop(rest, length(shown))
+    end
   end
 
-  @doc "Keeps what games showed of the cards at `place`: `%{name => [number]}`, #{length(@experience)} each (the last of its own)."
-  def experience({_, _} = place, seen, _opts \\ []) do
-    rows = rows(place)
-    count = length(@names)
+  @doc "The row of `card` by name (`%{name => number}`), `%{}` without a place."
+  def named(nil, _card), do: %{}
 
-    now =
-      Map.new(rows, fn {name, row} ->
-        case seen[name] do
-          nil ->
-            {name, row}
+  def named(place, card) do
+    key = {__MODULE__, :named, place, card.name}
 
-          numbers ->
-            {name,
-             Enum.take(row, count) ++
-               Enum.map(numbers, &(&1 * 1.0)) ++ Enum.drop(row, count + length(numbers))}
-        end
-      end)
-
-    :persistent_term.put({__MODULE__, place}, now)
+    with nil <- :persistent_term.get(key, nil) do
+      row = names() |> Enum.zip(row(place, card)) |> Map.new()
+      :persistent_term.put(key, row)
+      row
+    end
   end
 
   defp rows({environment, colours} = place) do

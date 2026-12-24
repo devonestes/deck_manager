@@ -27,7 +27,13 @@ defmodule Doppelgang.PickTiming do
               same_role_held same_role_missing same_type_held equipment_held carriers_held)a ++
            Enum.map(Traits.names(), &:"card_#{&1}") ++
            Enum.map(Traits.names(), &:"pool_#{&1}") ++
-           Enum.map(Synergy.fit_names(), &:"with_pool_#{&1}")
+           Enum.map(Synergy.fit_names(), &:"with_pool_#{&1}") ++
+           ~w(set_worth set_top best_deck_worth best_deck_gap wins_alone set_answers off_pips fixing_for_it
+              fixing_to_come castable_by_6 castable_by_8 castable_by_10 late_worth splashed_already bombs_held
+              replaces_worth turning_worth denies_next gone_since gone_in_colours crowd_in_colours weakest_playable
+              no_finisher no_early_plays fits_likely_pairs fits_second_deck sideboard_use copies_wanted
+              best_passed_in_colour best_passed bomb_in_colours bomb_off_colour hybrid_or_free
+              taken_at_usually strong_taken_at win_when_drawn win_when_late pick_mattered)a
   @width length(@names)
   @hidden 24
   @max_pack 15
@@ -68,9 +74,10 @@ defmodule Doppelgang.PickTiming do
 
   @doc """
   The inputs of each card of `pack` for a seat holding `pool`, which has looked at the packs `seen`
-  before this one (cards or names, oldest first). `values` are the cards' ratings at this pick.
+  before this one (cards or names, oldest first). `values` are the cards' ratings at this pick. `about`
+  says what is known of the cards whatever is drafted (`Doppelgang.Draft.about/2`).
   """
-  def rows(pack, pool, values, seen, pack_size) do
+  def rows(pack, pool, values, seen, pack_size, about \\ %{}) do
     worth = Enum.map(pack, &Map.get(values, &1.name, 0.0))
     middle = Enum.sum(worth) / max(length(worth), 1)
     held = Enum.frequencies_by(pool, & &1.name)
@@ -83,6 +90,7 @@ defmodule Doppelgang.PickTiming do
     {payoffs, enablers} = {themes(mine, :payoff), themes(mine, :enabler)}
     total = fn key -> Enum.sum(Enum.map(mine, & &1[key])) end
     seat = seat(pack, pool, worth, values, seen, pack_size)
+    whole = whole(pool, about, seat)
 
     situation = [
       rem(taken, pack_size) / max(pack_size - 1, 1),
@@ -116,8 +124,176 @@ defmodule Doppelgang.PickTiming do
         min(dot(t.payoff, enablers) / 8, 2.0),
         min(dot(t.enabler, payoffs) / 8, 2.0)
         | situation
-      ] ++ more(card, w, seat) ++ Traits.vector(card) ++ seat.whole ++ Synergy.fit(card, pool)
+      ] ++
+        more(card, w, seat) ++
+        Traits.vector(card) ++ seat.whole ++ Synergy.fit(card, pool) ++ bomb(card, seat, whole)
     end
+  end
+
+  # The draft beyond the deck the seat is in: how good cards are in the set, what a splash would take, who is passed
+  # what. Once for the whole pack.
+  defp whole(pool, about, s) do
+    set = about[:set] || %{}
+    {mean, spread} = scale(set)
+    z = fn name -> (Map.get(set, name, mean) - mean) / spread end
+    playable = for {c, t, _} <- s.spells, t.colours -- s.main == [], do: {z.(c.name), t}
+
+    order =
+      s.spells
+      |> Enum.flat_map(fn {_, t, _} -> t.colours end)
+      |> Enum.frequencies()
+      |> Enum.sort_by(&(-elem(&1, 1)))
+      |> Enum.map(&elem(&1, 0))
+
+    likely = order |> Enum.take(3) |> pairs()
+    lands = for {c, %{land: true}, _} <- s.known, do: Card.land_colours(c)
+    makers = for {c, %{land: false, ramps: true}, _} <- s.known, do: Card.land_colours(c)
+
+    passed =
+      for {names, took, round, _} <- s.looked,
+          round == s.round,
+          n <- names -- [took],
+          Card.card?(n),
+          do: {z.(n), Card.colours(Card.get(n))}
+
+    fixing =
+      for {names, _, _, 0} <- s.looked,
+          n <- names,
+          Card.card?(n),
+          c = Card.get(n),
+          Card.land?(c),
+          length(Card.land_colours(c)) > 1,
+          do: n
+
+    # The same pack one time round the table earlier: what is gone from it.
+    before = Enum.at(s.looked, length(pool) - 8)
+
+    gone =
+      case before do
+        {names, _, round, at}
+        when round == s.round and length(pool) >= 8 and at == s.pack_size - s.size - 8 ->
+          names -- Enum.map(s.pack, fn {c, _} -> c.name end)
+
+        _ ->
+          []
+      end
+
+    %{
+      z: z,
+      ranked: Enum.map(set, fn {name, _} -> z.(name) end),
+      best: about[:best] || %{},
+      place: about[:place],
+      stats: Doppelgang.CardStats.get(about[:place]),
+      playable: playable |> Enum.map(&elem(&1, 0)) |> Enum.sort(:desc),
+      finishers: Enum.count(playable, fn {_, t} -> alone?(t) end),
+      early: Enum.count(playable, fn {_, t} -> t.mv <= 2 end),
+      bombs: Enum.count(s.spells, fn {c, _, _} -> z.(c.name) > 1.8 end),
+      likely: likely,
+      second: Enum.take(order, 1) ++ Enum.slice(order, 2, 1),
+      lands: lands ++ makers,
+      fixing_rate: length(fixing) / max(s.fresh, 1),
+      passed: passed,
+      gone: for(n <- gone, Card.card?(n), do: Card.colours(Card.get(n)))
+    }
+  end
+
+  defp scale(set) when map_size(set) == 0, do: {0.0, 1.0}
+
+  defp scale(set) do
+    values = Map.values(set)
+    n = length(values)
+    mean = Enum.sum(values) / n
+    {mean, max(:math.sqrt(Enum.sum(Enum.map(values, &((&1 - mean) ** 2))) / n), 1.0e-3)}
+  end
+
+  defp pairs(colours),
+    do: for({a, i} <- Enum.with_index(colours), b <- Enum.drop(colours, i + 1), do: [a, b])
+
+  # A card that can win a game nobody answers it in, by what it is.
+  defp alone?(t),
+    do:
+      t.planeswalker or t.finisher >= 0.5 or (t.creature and t.power >= 5) or
+        (t.creature and t.evasive and t.power >= 3) or t.makes_tokens_again or t.damage_again
+
+  defp bomb(card, s, w) do
+    t = Traits.of(card)
+    z = w.z.(card.name)
+    off = t.colours -- s.main
+    symbols = Card.coloured_symbols(card)
+    pips = Enum.count(symbols, &(List.wrap(&1) -- off != List.wrap(&1)))
+    makes = Enum.count(w.lands, &(off != [] and off -- &1 == []))
+    # A splash as decks are built: what makes the colour, and two or three basics for it.
+    sources = makes + 2
+
+    by = fn turn ->
+      if off == [], do: 1.0, else: Doppelgang.Odds.at_least(pips, 40, sources, 6 + turn)
+    end
+
+    in_pair = fn pair -> if t.colours -- pair == [], do: 1, else: 0 end
+    size = &max(length(&1), 1)
+    shared = fn colours -> t.colours != [] and colours -- t.colours != colours end
+    passed = for {x, colours} <- w.passed, shared.(colours), do: x
+    # The cards the pool could play if one of its colours made way for the card's.
+    with_new =
+      for m <- s.main,
+          do: Enum.count(s.spells, fn {_, o, _} -> o.colours -- [m | t.colours] == [] end)
+
+    now = length(s.sorted)
+    context = Doppelgang.CardModel.Context.named(w.place, card)
+    seen = Map.get(w.stats, card.name, %{})
+    bomb? = z > 1.8
+
+    [
+      z / 2,
+      Enum.count(w.ranked, &(&1 < z)) / size.(w.ranked),
+      Map.get(w.best, card.name, 0.0) / 3,
+      (Map.get(w.best, card.name, 0.0) - z) / 3,
+      flag(alone?(t)),
+      context["among: answers_share"] || 0.0,
+      pips / 3,
+      makes / 5,
+      min(w.fixing_rate * (2 - s.round) * 3, 10) / 10,
+      by.(6),
+      by.(8),
+      by.(10),
+      if(t.mv >= 5 or t.draws or t.x_cost, do: z / 2, else: 0.0),
+      Enum.count(s.spells, fn {_, o, _} ->
+        off != [] and off -- o.colours == [] and o.colours -- s.main != []
+      end) / 5,
+      w.bombs / 4,
+      (z - Enum.at(w.playable, 22, -1.0)) / 3,
+      (Enum.max(with_new, fn -> 0 end) - now) / 10,
+      z / 2 * of_colours(s.flow.passed, t.colours),
+      length(w.gone) / 8,
+      Enum.count(w.gone, shared) / 8,
+      1.0 -
+        min(
+          of_colours(if(rem(s.round, 2) == 0, do: s.flow.left, else: s.flow.right), s.main) * 2.5,
+          1.0
+        ),
+      Enum.at(w.playable, min(22, max(length(w.playable) - 1, 0)), -1.0) / 2,
+      flag(w.finishers == 0),
+      max(4 - w.early, 0) / 4,
+      Enum.sum(Enum.map(w.likely, in_pair)) / size.(w.likely),
+      if(w.second == [], do: 0.0, else: in_pair.(w.second) * 1.0),
+      flag(t.hits_artifact) * (context["among: artifacts_share"] || 0.0) +
+        flag(t.hits_enchantment) * (context["among: enchantments_share"] || 0.0),
+      if(t.legendary,
+        do: -Enum.count(s.known, fn {c, _, _} -> c.name == card.name end) / 2,
+        else: 0.0
+      ),
+      Enum.max(passed, fn -> -1.0 end) / 2,
+      w.passed |> Enum.map(&elem(&1, 0)) |> Enum.max(fn -> -1.0 end) |> Kernel./(2),
+      flag(bomb? and off == []),
+      flag(bomb? and off != []),
+      flag(t.cheaper or t.colours == []),
+      Map.get(seen, :taken_at, 0.0),
+      Map.get(seen, :strong_taken_at, 0.0),
+      Map.get(seen, :drawn, 0.0),
+      Map.get(seen, :late, 0.0),
+      Map.get(seen, :mattered, 0.0)
+    ]
+    |> Enum.map(&(&1 * 1.0))
   end
 
   # What the pick is about beyond the single card, once for the whole pack.

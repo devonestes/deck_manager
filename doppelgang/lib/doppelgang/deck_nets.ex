@@ -166,6 +166,7 @@ defmodule Doppelgang.DeckNets do
           |> Map.update!(:table, &Doppelgang.DraftRouter.prepare/1)
           |> Map.put(:entries, entries)
           |> with_types()
+          |> with_about()
           |> Map.put(:router, router(base))
 
         :persistent_term.put(key, loaded)
@@ -195,6 +196,30 @@ defmodule Doppelgang.DeckNets do
       end
 
     %{nets | table: Map.put(table, :types, types)}
+  end
+
+  # What a seat knows of the cards whatever it drafts (`Doppelgang.PickTiming.rows/6`): how good each is in the deck that
+  # likes it best, among the environment's cards, and what drafts and games have shown of it (`Doppelgang.CardStats`).
+  defp with_about(nets) do
+    rated = for {_, e} <- nets.entries, table = Doppelgang.Worth.table(e[:ratings]), do: table
+
+    best =
+      for table <- rated, {name, _} <- table.ratings, reduce: %{} do
+        acc ->
+          Map.update(
+            acc,
+            name,
+            Doppelgang.Worth.over(table, name),
+            &max(&1, Doppelgang.Worth.over(table, name))
+          )
+      end
+
+    environment =
+      Enum.find_value(nets.entries, fn {_, e} ->
+        with %{place: {env, _}} <- e[:card_value], do: env, else: (_ -> nil)
+      end)
+
+    Map.put(nets, :about, %{best: best, place: environment && {environment, []}})
   end
 
   @doc "The router saved with a draft champion (`<champion>/router.etf`, `base` its `decks/` folder), or nil."
@@ -675,7 +700,15 @@ defmodule Doppelgang.DeckNets do
         say = Enum.sum(for {_, p} <- own, do: p)
         picks = min(max(rest, say), 1.0)
         timings = for {e, p} <- entries, e[:timing] != nil, p >= @some_say, do: {e.timing, p}
-        extra = %{ratings: ratings, rest: rest, picks: picks, timings: timings}
+
+        extra = %{
+          ratings: ratings,
+          rest: rest,
+          picks: picks,
+          timings: timings,
+          about: nets[:about]
+        }
+
         {if(ratings == [], do: seat, else: Map.merge(seat, extra)), own}
     end
   end

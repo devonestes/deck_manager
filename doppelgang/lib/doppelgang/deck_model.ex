@@ -100,6 +100,12 @@ defmodule Doppelgang.DeckModel do
             carriers_per_equipment answers_big answers_fliers late_cards spells nonbasic_lands colourless
             splash_cards average_mana_value cheap_interaction)
 
+  # How its mana works out and what hangs on what.
+  @draws ~w(bad_draw no_play_by_three mana_spent_16 mana_spent_17 mana_spent_18 best_lands lands_off_best
+            early_double_pips wipes_own_board tricks_without_bodies worn_without_bodies needs_partner weakest_card
+            speed_over_set best_card_share best_card_copies mana_sinks protects_best on_the_play_plan long_game_plan
+            splash_risk bombs)
+
   @doc "The names of a deck's features, in `features/3`'s order."
   def names do
     Enum.map(@card_names, &"total #{&1}") ++
@@ -108,7 +114,7 @@ defmodule Doppelgang.DeckModel do
       Enum.map(@colours, &"#{&1} sources") ++
       ["deck colours", "castability"] ++
       Enum.map(Traits.names(), &"all #{&1}") ++
-      @shape ++ Enum.map(Synergy.group_names(), &"together: #{&1}")
+      @shape ++ Enum.map(Synergy.group_names(), &"together: #{&1}") ++ @draws
   end
 
   @doc "A deck's features (`names/0`) from its card names."
@@ -151,6 +157,7 @@ defmodule Doppelgang.DeckModel do
     |> Enum.map(&(&1 * 1.0))
     |> per_forty(length(names), Companion.chosen(deck))
     |> Kernel.++(Synergy.group(spells))
+    |> Kernel.++(draws(cards, lands, spells, sources, ratings))
   end
 
   defp shape(cards, lands, spells, {sources, used, castability}, ratings, left_out) do
@@ -225,6 +232,73 @@ defmodule Doppelgang.DeckModel do
         average(for {_, t, _} <- traits, do: t.mv),
         count.(fn _, t -> t.mv <= 2 and (t.removal or t.counterspell or t.trick) end)
       ]
+  end
+
+  # What the mana lets a deck do, from its curve alone: the mana it spends in seven turns with `lands` lands.
+  defp spends(costs, lands, n) do
+    mean = average(costs)
+    playable = fn turn -> Enum.count(costs, &(&1 <= turn)) end
+
+    Enum.sum(
+      for turn <- 1..7 do
+        mana = Enum.sum(for k <- 1..turn, do: Odds.at_least(k, n, lands, 6 + turn))
+
+        # Spells left to spend it on: those drawn that cost no more, less what the turns before used.
+        drawn = (6 + turn) * playable.(turn) / n
+        min(mana, max(drawn * max(mean, 1.0) - max(turn - 3, 0) * mean * 0.6, 0.0))
+      end
+    )
+  end
+
+  defp draws(cards, lands, spells, sources, ratings) do
+    n = max(length(cards), 1)
+    l = length(lands)
+    traits = Enum.map(spells, &{&1, Traits.of(&1), rating(&1.name, ratings)})
+    count = fn keep? -> Enum.count(traits, fn {_, t, _} -> keep?.(t) end) end
+    costs = Enum.map(traits, fn {_, t, _} -> t.mv end)
+    worths = traits |> Enum.map(&elem(&1, 2)) |> Enum.sort(:desc)
+    [s16, s17, s18] = for k <- 16..18, do: spends(costs, k, n)
+    best_lands = Enum.max_by(13..20, &spends(costs, &1, n))
+    bodies = count.(& &1.creature)
+    best = Enum.max_by(traits, &elem(&1, 2), fn -> nil end)
+    mean = average(worths)
+
+    colour_risk =
+      for {c, _, _} <- traits,
+          {colour, k} <-
+            c |> Card.coloured_symbols() |> Enum.flat_map(&List.wrap/1) |> Enum.frequencies() do
+        1.0 -
+          Odds.at_least(k, n, round(Map.get(sources, colour, 0)), 6 + max(Card.mana_value(c), 2))
+      end
+
+    [
+      1.0 - Odds.at_least(3, n, l, 10) + Odds.at_least(7, n, l, 11),
+      1.0 - Odds.at_least(1, n, Enum.count(costs, &(&1 <= 3)), 9),
+      s16 / 10,
+      s17 / 10,
+      s18 / 10,
+      best_lands / 20,
+      abs(best_lands - l) / 5,
+      count.(&(&1.mv in 2..3 and &1.pips >= 2)) / 5,
+      count.(& &1.sweeps) * bodies / 15,
+      count.(& &1.trick) * max(12 - bodies, 0) / 12,
+      count.(&(&1.equipment or &1.aura)) * max(12 - bodies, 0) / 12,
+      Enum.count(traits, fn {c, _, _} ->
+        Synergy.fit(c, []) |> Enum.at(12) > 0 and
+          hd(Synergy.fit(c, List.delete(spells, c))) == 0.0
+      end) / 5,
+      List.last(worths) || 0.0,
+      (average(costs) - 3.0) / 2,
+      if(worths == [], do: 0.0, else: (hd(worths) - mean) / max(mean, 0.5)),
+      if(best, do: Enum.count(spells, &(&1.name == elem(best, 0).name)), else: 0),
+      count.(&(&1.activated > 0 or &1.x_cost)) / 5,
+      count.(&(&1.counterspell or &1.protected or (&1.trick and not &1.removal))) / 5,
+      (count.(&(&1.creature and &1.mv <= 2)) + count.(& &1.burns_face)) / 10,
+      (count.(&(&1.draws or &1.draws_again)) + count.(&(&1.mv >= 6)) + count.(& &1.sweeps)) / 10,
+      average(colour_risk),
+      Enum.count(worths, &(&1 > mean + 1.5)) / 4
+    ]
+    |> Enum.map(&(&1 * 1.0))
   end
 
   defp average([]), do: 0.0

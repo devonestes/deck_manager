@@ -100,6 +100,7 @@ defmodule Doppelgang.Determinize do
       loop_offer: Map.get(view, :loop_offer),
       minimum_deck: Map.get(view, :minimum_deck, 40),
       worths: Map.get(view, :worths, %{}),
+      environment: Map.get(view, :environment),
       most_turns: Map.get(view, :most_turns, 120)
     }
 

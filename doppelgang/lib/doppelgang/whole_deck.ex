@@ -114,7 +114,7 @@ defmodule Doppelgang.WholeDeck do
       nil ->
         nil
 
-      %{winner: winner, hands: hands, positions: positions} ->
+      %{winner: winner, hands: hands, positions: positions, drawn: drawn} ->
         ratings = for {o, deck} <- Enum.zip(options, decks), do: Worth.ratings([deck: deck] ++ o)
         won = fn p -> if winner == nil, do: 0.5, else: if(winner == p, do: 1.0, else: 0.0) end
 
@@ -123,6 +123,7 @@ defmodule Doppelgang.WholeDeck do
           decks: decks,
           ids: Enum.map(sides, &elem(&1, 1)),
           won: winner,
+          drawn: drawn,
           points: for({{seat, _, _}, p} <- Enum.with_index(sides), do: {seat, won.(p)}),
           hands:
             for {{_, id, deck}, p} <- Enum.with_index(sides), kept = hands[p] do
