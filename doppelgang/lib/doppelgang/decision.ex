@@ -83,6 +83,12 @@ defmodule Doppelgang.Decision do
     * `:change_counter` ("for each kind of counter on target permanent, put another counter of
       that kind on it or remove one from it", one kind at a time): `{:put_counter, kind}` or
       `{:remove_counters, kind}`; context `%{permanent: id}`
+    * `:exert_attacker` (508.1g, "you may exert this creature as it attacks"): `:exert` or
+      `:decline`; context `%{attacker: id, declared: ids}`
+    * `:damage_one_of` ("to that player or a planeswalker that player controls"): `{:choose,
+      {:player, p}}` or `{:choose, {:permanent, id}}`; context `%{damage: n}`
+    * `:remove_a_counter` ("remove up to three counters from target creature", one at a time):
+      `{:remove_counters, kind}`, or `:done`; context `%{permanent: id, left: n}`
     * `:choose_x` (107.3a, a spell or ability with X in its cost): `{:x, n}`,
       most first, each one it could pay for (and choose targets for)
     * `:target` for "any number of targets" (601.2c) also offers `:done`

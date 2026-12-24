@@ -58,7 +58,8 @@ defmodule Doppelgang.Oracle.Conditions do
     "untapped" => :untapped,
     "saddled" => :saddled,
     "attacking" => :attacking,
-    "modified" => :modified
+    "modified" => :modified,
+    "prepared" => :prepared
   }
 
   @paid_costs %{"offspring" => :offspring, "squad" => :squad, "sneak" => :sneak}
@@ -141,7 +142,7 @@ defmodule Doppelgang.Oracle.Conditions do
     Enum.find_value(@fixed, fn {prefix, term} ->
       if List.starts_with?(tokens, prefix),
         do: {:ok, term, Enum.drop(tokens, length(prefix))}
-    end) || this_turn(tokens) || is_state(tokens) || clause_of(tokens)
+    end) || this_turn(tokens) || this_way(tokens) || is_state(tokens) || clause_of(tokens)
   end
 
   # "~ isn't a creature", "it's not a token", "it's on the battlefield": the source is that, or
@@ -181,6 +182,20 @@ defmodule Doppelgang.Oracle.Conditions do
          {:ok, events, negated, n} <- Trigger.happened(Enum.take(tokens, i)) do
       term = {:happened, events, n}
       {:ok, if(negated, do: {:not, term}, else: term), Enum.drop(tokens, i + 2)}
+    else
+      _ -> nil
+    end
+  end
+
+  # "You sacrificed a creature this way": events since the spell or ability began to resolve,
+  # `{:happened_this_way, events, n}`.
+  defp this_way(tokens) do
+    with i when i != nil <- Enum.find_index(tokens, &(&1 == {:word, "this"})),
+         [{:word, "this"}, {:word, "way"} | rest] <- Enum.drop(tokens, i),
+         {:ok, [{event, _, _} | _] = events, negated, n} when event in [:sacrifice, :discard] <-
+           Trigger.happened(Enum.take(tokens, i)) do
+      term = {:happened_this_way, events, n}
+      {:ok, if(negated, do: {:not, term}, else: term), rest}
     else
       _ -> nil
     end
@@ -413,6 +428,130 @@ defmodule Doppelgang.Oracle.Conditions do
        ])
        when is_integer(n),
        do: {:ok, {:different_powers_at_least, n}, rest}
+
+  # 606.4: "you removed two or more loyalty counters to activate it", of the loyalty ability
+  # whose activation triggered this one (`Doppelgang.Triggers`).
+  defp clause_of([
+         {:word, "you"},
+         {:word, "removed"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "more"},
+         {:plural, {:counter, :loyalty}},
+         {:word, "to"},
+         {:word, "activate"},
+         {:word, "it"} | rest
+       ])
+       when is_integer(n),
+       do: {:ok, {:event_amount_at_least, n}, rest}
+
+  # "There are twenty-five or more loyalty counters among Jaces you control".
+  defp clause_of([
+         {:word, "there"},
+         {:word, "are"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "more"},
+         {:plural, {:counter, kind}},
+         {:word, "among"} | rest
+       ])
+       when is_integer(n) do
+    with {:ok, %Object{determiner: nil, plural: true} = object, rest} <- Object.parse(rest),
+         {:ok, requirement} <- Object.requirement(object),
+         do: {:ok, {:counters_among_at_least, kind, n, requirement}, rest}
+  end
+
+  # 706.3: a results table's "1—9": of the die just rolled.
+  defp clause_of([
+         {:word, "the"},
+         {:word, "result"},
+         {:word, "is"},
+         {:word, "from"},
+         {:number, n},
+         {:word, "to"},
+         {:number, m} | rest
+       ]),
+       do: {:ok, {:result_between, n, m}, rest}
+
+  # 120.10: "if excess damage was dealt to that permanent this way".
+  defp clause_of([
+         {:word, "excess"},
+         {:word, "damage"},
+         {:word, "was"},
+         {:word, "dealt"},
+         {:word, "to"},
+         {:word, "that"},
+         noun,
+         {:word, "this"},
+         {:word, "way"} | rest
+       ])
+       when noun in [{:noun, :permanent}, {:type, :creature}],
+       do: {:ok, {:amount_at_least, :excess_damage, 1}, rest}
+
+  # "You put a Town card into your hand this way", "you put a card into your hand this way":
+  # what the spell or ability put there from among cards it looked at, milled or found.
+  defp clause_of([
+         {:word, "you"},
+         {:word, "put"},
+         {:word, a} | rest
+       ])
+       when a in ["a", "an"] do
+    with {:ok, %Object{qualifiers: [], other: false} = object, rest} <-
+           Object.parse([{:word, a} | rest]),
+         {:ok, to, rest} <- put_this_way(rest),
+         {:ok, kind} <- card_filters(object),
+         do: {:ok, {:put_this_way, to, kind}, rest},
+         else: (_ -> :error)
+  end
+
+  # 903.3: "if you control a commander". No game here has any.
+  defp clause_of([{:word, "you"}, {:word, "control"}, {:word, "a"}, {:word, "commander"} | rest]),
+    do: {:ok, {:control, {:permanent, [:commander]}}, rest}
+
+  # 207.2c eminence: "if ~ is in the command zone or on the battlefield" (no commanders).
+  defp clause_of([
+         :self,
+         {:word, "is"},
+         {:word, "in"},
+         {:word, "the"},
+         {:word, "command"},
+         {:word, "zone"},
+         {:word, "or"},
+         {:word, "on"},
+         {:word, "the"},
+         {:word, "battlefield"} | rest
+       ]),
+       do: {:ok, {:source_is, :on_battlefield}, rest}
+
+  # "A player was dealt 6 or more combat damage this turn".
+  defp clause_of([
+         {:word, "a"},
+         {:noun, :player},
+         {:word, "was"},
+         {:word, "dealt"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "more"},
+         {:word, "combat"},
+         {:word, "damage"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ]),
+       do: {:ok, {:player_dealt_combat_damage, n}, rest}
+
+  # "Eight or more cards are in your graveyard".
+  defp clause_of([
+         {:number, n},
+         {:word, "or"},
+         {:word, "more"},
+         {:plural, {:noun, :card}},
+         {:word, "are"},
+         {:word, "in"},
+         {:word, "your"},
+         {:word, "graveyard"} | rest
+       ])
+       when is_integer(n),
+       do: {:ok, {:graveyard_at_least, n, :any}, rest}
 
   # "You attacked with three or more creatures this turn": that many attackers declared.
   defp clause_of([
@@ -786,6 +925,36 @@ defmodule Doppelgang.Oracle.Conditions do
   end
 
   defp clause_of(_tokens), do: :error
+
+  defp put_this_way([
+         {:word, "into"},
+         {:word, "your"},
+         {:word, zone},
+         {:word, "this"},
+         {:word, "way"} | rest
+       ])
+       when zone in ["hand", "graveyard"],
+       do: {:ok, if(zone == "hand", do: :hand, else: :graveyard), rest}
+
+  defp put_this_way(_tokens), do: :error
+
+  # A card's filters (`Doppelgang.Target.card_holds?/2`): "a card", "a Town card", "a
+  # noncreature, nonland card".
+  defp card_filters(%Object{nouns: [nouns], adjectives: adjectives}) do
+    case List.pop_at(nouns, -1) do
+      {{:noun, :card}, nouns} ->
+        {:ok,
+         adjectives ++ for({kind, k} <- nouns, kind in [:type, :subtype], do: filter(kind, k))}
+
+      _ ->
+        :error
+    end
+  end
+
+  defp card_filters(_object), do: :error
+
+  defp filter(:type, type), do: {:types, [type]}
+  defp filter(:subtype, subtype), do: {:subtypes, [subtype]}
 
   # "It has mana value less than the sacrificed permanent's mana value".
   defp it_has([

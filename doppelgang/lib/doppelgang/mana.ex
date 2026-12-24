@@ -492,6 +492,12 @@ defmodule Doppelgang.Mana do
             List.wrap(o.card.mana_extra),
           do: {o.controller, requirement, add}
 
+    # "Until end of turn, whenever you tap a Mountain for mana, add an additional {R}."
+    triggered =
+      triggered ++
+        for %{mana_extra: %{tapped: requirement, add: add}, player: p} <- game.effects,
+            do: {p, requirement, add}
+
     rider? = Enum.any?(Characteristics.speakers(game), &Characteristics.rider?(&1.card))
 
     {restricted, extras, triggered, rider?}

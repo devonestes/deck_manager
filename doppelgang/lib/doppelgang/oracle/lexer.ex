@@ -245,6 +245,10 @@ defmodule Doppelgang.Oracle.Lexer do
   defp combine([{:word, a}, {:word, b} | rest]) when is_map_key(@keyword_pairs, {a, b}),
     do: [{:keyword, @keyword_pairs[{a, b}]} | combine(rest)]
 
+  # 702.164: "toxic 1", a keyword with a number.
+  defp combine([{:word, "toxic"}, {:number, n} | rest]) when is_integer(n),
+    do: [{:keyword, {:toxic, n}} | combine(rest)]
+
   defp combine([kind, {:word, counter} | rest]) when counter in ["counter", "counters"] do
     case counter_kind(kind) do
       nil ->

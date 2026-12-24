@@ -483,11 +483,13 @@ defmodule Doppelgang.Casting do
           exile_permission(s, p, object) != nil,
           do: play
 
+    # (715.3d: a card exiled as its Adventure resolved may be played, if it's a land.)
     played =
       for q <- s.order,
-          %{may_cast: {:may_play, until}} = object <- State.player(s, q).exile,
+          %{may_cast: {method, until}} = object <- State.player(s, q).exile,
+          method in [:may_play, :on_adventure],
           (object.cast_by || object.owner) == p,
-          State.open?(s, until),
+          method == :on_adventure or State.open?(s, until),
           play = land_play(object, :play_exiled_land),
           do: play
 
@@ -955,7 +957,8 @@ defmodule Doppelgang.Casting do
       ] ++
         [card.offspring, card.squad, card.waterbend, card.entwine, card.escalate]
 
-    Enum.any?(optional) or match?(%{choose: :spree}, card.spell) or :arcane in card.subtypes
+    Enum.any?(optional) or match?(%{choose: c} when c in [:spree, :tiered], card.spell) or
+      :arcane in card.subtypes
   end
 
   @doc """
@@ -1025,7 +1028,7 @@ defmodule Doppelgang.Casting do
   def x_values(s, p, card, id, mana, how \\ :all, max \\ nil) do
     pool = s |> State.player(p) |> Map.fetch!(:mana) |> Map.values() |> Enum.sum()
     # Mana to be spent only on such a spell counts too (106.6).
-    paying = Mana.spending(s, %Object{id: nil, card: card, owner: p, controller: p})
+    paying = Mana.spending(s, to_cast(s, p, card))
     # (What each target takes off, too, is known once they're counted below.)
     {_, per_target} = TargetCost.per_target(s, p)
     less = Enum.sum(for {:less, n} <- mana, do: n) + 20 * per_target
@@ -1315,6 +1318,21 @@ defmodule Doppelgang.Casting do
         )
       end)
     end)
+  end
+
+  @doc """
+  701.4a: what `p` may choose to behold: the permanents they control with that subtype and the
+  cards with it in their hand (but not `self`, the card being cast).
+  """
+  def beholdable(s, p, {:behold, subtype}, self \\ nil) do
+    for(
+      o <- s.battlefield,
+      o.controller == p,
+      o.id != self,
+      subtype in Characteristics.subtypes(s, o),
+      do: o.id
+    ) ++
+      for o <- State.hand(s, p), o.id != self, subtype in o.card.subtypes, do: o.id
   end
 
   @doc "Whether `p` could cast this card now: an instant or flash any time, else at sorcery speed."
@@ -2010,8 +2028,9 @@ defmodule Doppelgang.Casting do
 
   # 702.120a: escalate, paid for each mode beyond the first; 702.172a: spree, each mode's
   # own additional cost.
-  defp mode_cost(%{spell: %{choose: :spree, modes: modes}}, chosen),
-    do: Enum.flat_map(chosen, &Enum.at(modes, &1).cost)
+  defp mode_cost(%{spell: %{choose: choose, modes: modes}}, chosen)
+       when choose in [:spree, :tiered],
+       do: Enum.flat_map(chosen, &Enum.at(modes, &1).cost)
 
   defp mode_cost(%{escalate: escalate}, chosen) when escalate != nil,
     do: escalate |> escalate_cost() |> elem(0) |> times(length(chosen) - 1)
@@ -2019,7 +2038,7 @@ defmodule Doppelgang.Casting do
   defp mode_cost(_card, _chosen), do: []
 
   # What the modes chosen cost besides mana.
-  defp mode_other_costs(%{spell: %{choose: :spree}}, _chosen), do: []
+  defp mode_other_costs(%{spell: %{choose: c}}, _chosen) when c in [:spree, :tiered], do: []
 
   defp mode_other_costs(%{escalate: escalate}, chosen) when escalate != nil,
     do: escalate |> escalate_cost() |> elem(1) |> times(length(chosen) - 1)
@@ -2040,7 +2059,7 @@ defmodule Doppelgang.Casting do
   defp affordable?(s, p, card, cost, targets \\ nil) do
     cost = with_x(cost, 0)
 
-    if targets == :chosen or TargetCost.per_target(s, p) == {0, 0} do
+    if targets == :chosen or TargetCost.none?(s, p) do
       payable?(s, p, card, cost)
     else
       id = casting_id(s, p, card)
@@ -2075,8 +2094,16 @@ defmodule Doppelgang.Casting do
     end
   end
 
+  # A spell not on the stack yet, for what mana may be spent on it (106.6): from the hand if such
+  # a card is there.
+  defp to_cast(s, p, card) do
+    names = [card.name, card.whole]
+    from = if Enum.any?(State.hand(s, p), &(&1.card.name in names)), do: :hand, else: :elsewhere
+    %Object{id: nil, card: card, owner: p, controller: p, cast_from: from}
+  end
+
   defp payable?(s, p, card, cost) do
-    s = Mana.spending(s, %Object{id: nil, card: card, owner: p, controller: p})
+    s = Mana.spending(s, to_cast(s, p, card))
 
     if :no_mana_to_cast in card.keywords,
       do: delved(s, p, card, cost) == [],
@@ -2479,6 +2506,10 @@ defmodule Doppelgang.Casting do
     creatures ++ cards
   end
 
+  # 701.4a: "behold a Jace": a Jace they control, or a Jace card in their hand.
+  defp choosable(s, p, {:cost, :choose, {:behold, _} = behold}, _source, self),
+    do: beholdable(s, p, behold, self)
+
   # 702.49a: "an unblocked attacker you control", once blockers are declared (509.1h: one
   # that was blocked stays blocked).
   defp choosable(s, p, {:cost, :return, :unblocked_attacker}, _source, _self) do
@@ -2539,7 +2570,7 @@ defmodule Doppelgang.Casting do
     |> State.update_permanent(id, &%{&1 | prepared: false})
     |> State.event({:cast_with, p, copy.card.name, :prepared})
     |> State.event({:cast, p, copy.card.name, copy.id})
-    |> next_spell_cast(p)
+    |> next_spell_cast(p, copy.id)
     |> announce(p, copy.id, reduced(s, p, copy.card, costs(copy.card, :normal)), steps(copy.card))
   end
 
@@ -2551,11 +2582,18 @@ defmodule Doppelgang.Casting do
   end
 
   # What makes the next spell cost less is for this one, and no other after it.
-  defp next_spell_cast(s, p),
-    do: %{
-      s
-      | effects: Enum.reject(s.effects, &match?(%{player: ^p, next_spell_costs_less: _}, &1))
-    }
+  defp next_spell_cast(s, p, id) do
+    {uncounterable, effects} =
+      s.effects
+      |> Enum.reject(&match?(%{player: ^p, next_spell_costs_less: _}, &1))
+      |> Enum.split_with(&match?(%{player: ^p, next_spell_uncounterable: _}, &1))
+
+    s = %{s | effects: effects}
+
+    if uncounterable == [],
+      do: s,
+      else: State.add_effect(s, id, %{keywords: [:cant_be_countered]})
+  end
 
   # `object`: the card as the face it's cast as.
   defp start_by(s, p, object, method, :permitted) do
@@ -2695,7 +2733,7 @@ defmodule Doppelgang.Casting do
     # and what triggers on it goes on the stack.
     s
     |> State.event({:cast, p, spell.card.name, spell.id})
-    |> next_spell_cast(p)
+    |> next_spell_cast(p, spell.id)
     |> announce(
       p,
       spell.id,
@@ -3289,9 +3327,7 @@ defmodule Doppelgang.Casting do
   defp payable_targets(options, s, p, id, cost, asked, later) do
     case spell(s, id) do
       %{target_reduced: false, ability: nil, card: card} = spell ->
-        each = TargetCost.per_target(s, p)
-
-        if each == {0, 0} and not Enum.any?(card.cost_reductions, &if_targets?/1) do
+        if TargetCost.none?(s, p) and not Enum.any?(card.cost_reductions, &if_targets?/1) do
           options
         else
           s = Mana.spending(s, spell)

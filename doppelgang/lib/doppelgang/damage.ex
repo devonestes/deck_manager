@@ -276,7 +276,10 @@ defmodule Doppelgang.Damage do
 
       max(amount - lethal, 0)
     else
-      0
+      # 120.10: to a planeswalker, beyond its loyalty.
+      if :planeswalker in Characteristics.types(s, target),
+        do: max(amount - Map.get(target.counters, :loyalty, 0), 0),
+        else: 0
     end
   end
 
@@ -301,7 +304,16 @@ defmodule Doppelgang.Damage do
   defp damage_event(_s, source, target, amount, kind),
     do: {kind, source.card.name, target, amount}
 
-  defp mark(s, source, {:player, p}, amount, _kind) do
+  defp mark(s, source, {:player, p}, amount, kind) do
+    # 702.164c: combat damage from a source with toxic also gives the player poison counters, its
+    # total toxic value (702.164b: the sum of its toxic abilities' numbers).
+    toxic =
+      if kind == :combat_damage,
+        do: Enum.sum(for {:toxic, n} <- Characteristics.keywords(s, source), do: n),
+        else: 0
+
+    s = if toxic > 0, do: State.update_player(s, p, &%{&1 | poison: &1.poison + toxic}), else: s
+
     if Characteristics.has?(s, source, :infect),
       do: State.update_player(s, p, &%{&1 | poison: &1.poison + amount}),
       else: Doppelgang.Events.apply(s, {:damage_life, p, amount})

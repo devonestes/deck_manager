@@ -32,7 +32,8 @@ defmodule Doppelgang.Oracle.Words do
     "seventeen" => 17,
     "eighteen" => 18,
     "nineteen" => 19,
-    "twenty" => 20
+    "twenty" => 20,
+    "twenty-five" => 25
   }
 
   @keywords [

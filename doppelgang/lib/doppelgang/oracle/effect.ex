@@ -214,6 +214,13 @@ defmodule Doppelgang.Oracle.Effect do
     end
   end
 
+  defp effect([{:word, "until"}, {:word, "your"}, {:word, "next"}, {:word, "turn"}, :comma | rest]) do
+    with {:ok, %{duration: nil, verb: verb} = effect, rest} when verb in [:get, :gain] <-
+           prefixed_effect(rest),
+         do: {:ok, %{effect | duration: :your_next_turn}, rest},
+         else: (_ -> :error)
+  end
+
   # "For each card discarded this way, creatures you control get +1/+0 until end of turn."
   defp effect([{:word, "for"}, {:word, "each"} | rest]) do
     with {:ok, q, [:comma | rest]} <- Quantity.count(rest),
@@ -996,15 +1003,15 @@ defmodule Doppelgang.Oracle.Effect do
          {:word, "your"},
          {:word, "choice"},
          {:word, "of"},
-         {:keyword, first},
-         {:word, "or"},
-         {:keyword, second} | rest
+         {:keyword, first} | rest
        ])
        when gain in ["gain", "gains"] and subject != nil do
-    until_end_of_turn(
-      %__MODULE__{verb: :keyword_choice, subject: subject, choices: [first, second]},
-      rest
-    )
+    with {:ok, choices, rest} <- one_of(rest, [first]) do
+      until_end_of_turn(
+        %__MODULE__{verb: :keyword_choice, subject: subject, choices: choices},
+        rest
+      )
+    end
   end
 
   defp predicate(subject, [{:word, gain}, {:keyword, _} | _] = tokens)
@@ -1881,9 +1888,30 @@ defmodule Doppelgang.Oracle.Effect do
   end
 
   # "flying", "flying and vigilance", "flying, first strike, and lifelink".
+  # "Double strike or lifelink", "trample, hexproof, or haste".
+  defp one_of([:comma, {:word, "or"}, {:keyword, k} | rest], acc),
+    do: {:ok, Enum.reverse([k | acc]), rest}
+
+  defp one_of([{:word, "or"}, {:keyword, k} | rest], acc),
+    do: {:ok, Enum.reverse([k | acc]), rest}
+
+  defp one_of([:comma, {:keyword, k} | rest], acc), do: one_of(rest, [k | acc])
+  defp one_of(_tokens, _acc), do: :error
+
+  # 702.16a: "protection from each color": from each of them.
+  defp keywords(
+         [{:word, "protection"}, {:word, "from"}, {:word, "each"}, {:word, "color"} | rest],
+         acc
+       ),
+       do:
+         {:ok,
+          Enum.reverse(acc) ++ for(c <- [:W, :U, :B, :R, :G], do: {:protection, {:colour, c}}),
+          rest}
+
   defp keywords([{:keyword, k} | rest], acc) do
     case and_more(rest) do
       {:ok, [{:keyword, _} | _] = more} -> keywords(more, [k | acc])
+      {:ok, [{:word, "protection"} | _] = more} -> keywords(more, [k | acc])
       _ -> {:ok, Enum.reverse([k | acc]), rest}
     end
   end

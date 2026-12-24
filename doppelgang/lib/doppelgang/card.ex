@@ -161,7 +161,7 @@ defmodule Doppelgang.Card do
   k. You may choose the same mode more than once", with `k` copies of each mode, one after
   another in `modes`; `{:if, condition, n, m}` for n if the condition holds as it's cast and
   m if not, `Casting.mode_choices/3`), or `:spree` (702.172: one or more, each
-  with an additional cost, the mode's `cost`). Target indices count across all the modes;
+  with an additional cost, the mode's `cost`) or `:tiered` (702.183: one, with its cost). Target indices count across all the modes;
   `spell.targets` and `spell.effects` are all of them, in printed order.
 
   Auras and Equipment (303.4, 301.5): `enchant` is an Aura's enchant
@@ -573,6 +573,11 @@ defmodule Doppelgang.Card do
     # mana cost plus exile three other cards from your graveyard": `%{of: requirement, extra:
     # costs}`.
     graveyard_escape: nil,
+    # "Each creature card in your graveyard has scavenge": the requirement of those that have it,
+    # for their mana cost (702.97).
+    graveyard_scavenge: nil,
+    # 701.43d: "You may exert ~ as it attacks."
+    may_exert: false,
     echo: nil,
     # 209.1: a planeswalker's printed loyalty (it enters with that many loyalty counters,
     # `enters_with`, 306.5b).
@@ -919,6 +924,10 @@ defmodule Doppelgang.Card do
   def mode_choices(%__MODULE__{spell: %{modes: modes, choose: :spree}}) do
     for chosen <- subsets(Enum.to_list(0..(length(modes) - 1))), chosen != [], do: chosen
   end
+
+  # 702.183a: tiered, one of them.
+  def mode_choices(%__MODULE__{spell: %{modes: modes, choose: :tiered}}),
+    do: for(i <- 0..(length(modes) - 1), do: [i])
 
   def mode_choices(%__MODULE__{spell: %{modes: modes, choose: {:exactly, k}}}),
     do:

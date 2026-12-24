@@ -415,7 +415,7 @@ defmodule Doppelgang.Turn do
       shock == nil ->
         after_choices(s, p)
 
-      shock.tapped or State.player(s, shock.controller).life < shock.pay_life_or_tap ->
+      shock.tapped or cant_pay?(s, shock) ->
         s
         |> State.update_permanent(shock.id, &%{&1 | tapped: true, pay_life_or_tap: nil})
         |> give_priority(p)
@@ -424,6 +424,11 @@ defmodule Doppelgang.Turn do
         %{s | pending: {:pay_life_or_tap, shock.controller, shock.id, p}, priority: nil}
     end
   end
+
+  defp cant_pay?(s, %{pay_life_or_tap: {:behold, _} = behold} = o),
+    do: Doppelgang.Casting.beholdable(s, o.controller, behold) == []
+
+  defp cant_pay?(s, o), do: State.player(s, o.controller).life < o.pay_life_or_tap
 
   # 702.94a: "You may reveal this card from your hand as you draw it if it's the first card
   # you've drawn this turn": if it's still there.

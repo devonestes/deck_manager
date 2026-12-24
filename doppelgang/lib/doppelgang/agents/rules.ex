@@ -552,20 +552,11 @@ defmodule Doppelgang.Agents.Rules do
          %Decision{kind: :pay_life_or_tap, options: options, context: %{permanent: id}},
          _config
        ) do
-    [{:pay_life, n}] = List.delete(options, :decline)
-
-    mana =
-      view |> my_lands() |> Enum.reject(&(&1.tapped or &1.id == id)) |> Enum.map(&mana_made/1)
-
-    mana = Enum.sum(mana)
-    with_it = mana + mana_made(object(view.battlefield, id))
-
-    wanted? =
-      Enum.any?(view.hand, fn o ->
-        not Card.land?(o.card) and Card.mana_value(o.card) in (mana + 1)..with_it//1
-      end)
-
-    if wanted? and view.players[view.player].life > n + 4, do: {:pay_life, n}, else: :decline
+    case List.delete(options, :decline) do
+      [{:pay_life, n}] -> if life_for_untapped?(view, n, id), do: {:pay_life, n}, else: :decline
+      # Beholding costs nothing: what's on the battlefield first, which shows nothing new.
+      [beheld | _] -> beheld
+    end
   end
 
   # An optional mana payment (extort): with mana left over once the hand's cheapest spell
@@ -811,6 +802,46 @@ defmodule Doppelgang.Agents.Rules do
     if mine? == Spells.good_counter?(kind), do: hd(options), else: List.last(options)
   end
 
+  # Exerted if what that triggers has a target (or needs none).
+  defp decide(view, %Decision{kind: :exert_attacker, context: %{attacker: id}}, _) do
+    o = object(view.battlefield, id)
+
+    useful? =
+      Enum.any?(o.card.triggers, fn t ->
+        match?({:exerted, _, _}, t.when) and
+          Enum.all?(
+            t.targets,
+            &(Doppelgang.Target.candidates(view, &1, view.player, {:source, id}, o.card) != [])
+          )
+      end)
+
+    if useful?, do: :exert, else: :decline
+  end
+
+  # "That player or a planeswalker they control": a planeswalker the damage takes all of, unless
+  # it's the player it kills.
+  defp decide(view, %Decision{kind: :damage_one_of, options: options, context: %{damage: n}}, _) do
+    [{:choose, {:player, q}} = player | walkers] = options
+
+    walker =
+      Enum.find(walkers, fn {:choose, {:permanent, id}} ->
+        Map.get(object(view.battlefield, id).counters, :loyalty, 0) <= n
+      end)
+
+    if walker != nil and view.players[q].life > n, do: walker, else: player
+  end
+
+  # Counters off a permanent, a kind at a time: the ones that help it off the opponent's, the ones
+  # that hurt it off its own, then no more.
+  defp decide(view, %Decision{kind: :remove_a_counter, options: options, context: context}, _) do
+    mine? = object(view.battlefield, context.permanent).controller == view.player
+
+    Enum.find(options, :done, fn
+      {:remove_counters, kind} -> mine? != Spells.good_counter?(kind)
+      _ -> false
+    end)
+  end
+
   # A modal spell's modes (700.2): those that do what it was cast for (its role), as many
   # as it may choose; else as many as it may.
   defp decide(
@@ -840,7 +871,9 @@ defmodule Doppelgang.Agents.Rules do
 
     Enum.max_by(options, fn
       {:modes, [i]} -> mode_worth(view, ability, Enum.at(ability.ability.modes, i))
-      {:modes, _} -> 0.5
+      {:modes, []} -> 0.5
+      # "Choose two": what they're worth together.
+      {:modes, chosen} -> chosen |> Enum.map(&mode_value(view, ability, &1)) |> Enum.sum()
     end)
   end
 
@@ -1721,8 +1754,8 @@ defmodule Doppelgang.Agents.Rules do
   defp graveyard_to_activate(view, options) do
     Enum.find(options, fn
       {:activate_in_graveyard, id, i} ->
-        card = object(view.players[view.player].graveyard, id).card
-        ability = Enum.at(card.graveyard_abilities, i)
+        card = object(view.players[view.player].graveyard, id)
+        ability = Enum.at(Doppelgang.Activation.graveyard_abilities(view, view.player, card), i)
 
         if Map.get(ability, :sorcery, false),
           do: view.active == view.player and view.step == :main2,
@@ -2947,6 +2980,28 @@ defmodule Doppelgang.Agents.Rules do
 
   # The colours a permanent can make, a fetch land's being those it can find.
   defp colours(object), do: Card.land_colours(object.card)
+
+  defp mode_value(view, ability, i) do
+    case mode_worth(view, ability, Enum.at(ability.ability.modes, i)) do
+      n when is_number(n) -> n
+      _ -> 0
+    end
+  end
+
+  defp life_for_untapped?(view, n, id) do
+    mana =
+      view |> my_lands() |> Enum.reject(&(&1.tapped or &1.id == id)) |> Enum.map(&mana_made/1)
+
+    mana = Enum.sum(mana)
+    with_it = mana + mana_made(object(view.battlefield, id))
+
+    wanted? =
+      Enum.any?(view.hand, fn o ->
+        not Card.land?(o.card) and Card.mana_value(o.card) in (mana + 1)..with_it//1
+      end)
+
+    wanted? and view.players[view.player].life > n + 4
+  end
 
   defp my_lands(view), do: lands(view, view.player)
 
