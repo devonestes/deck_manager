@@ -137,4 +137,29 @@ defmodule Doppelgang.NextSharedEnteringTest do
       assert mine(s, c.a, "Stoic Sphinx") == []
     end
   end
+
+  describe "The First Tyrannic War: a creature card put from hand, with counters if its cost has {X}" do
+    setup do
+      {s, a, _} = table()
+      s = rich(s, a, 2)
+      {war, s} = give(s, a, "The First Tyrannic War")
+      {hydra, s} = give(s, a, "Wren's Run Hydra")
+      {bears, s} = give(s, a, "Grizzly Bears")
+      s = s |> cast(war) |> resolve()
+      s = pass_until(s, &(&1.pending != nil and decision(&1).kind == :may))
+      %{s: act!(s, :yes), a: a, hydra: hydra, bears: bears}
+    end
+
+    test "one with {X} enters with a +1/+1 counter for each land its controller has", c do
+      s = c.s |> act!({:put, c.hydra}) |> finish()
+      [hydra] = mine(s, c.a, "Wren's Run Hydra")
+      assert counters(s, hydra.id, :p1p1) == 10
+    end
+
+    test "one without enters with none", c do
+      s = c.s |> act!({:put, c.bears}) |> finish()
+      [bears] = mine(s, c.a, "Grizzly Bears")
+      assert counters(s, bears.id, :p1p1) == 0
+    end
+  end
 end

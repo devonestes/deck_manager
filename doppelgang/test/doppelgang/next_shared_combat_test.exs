@@ -76,4 +76,45 @@ defmodule Doppelgang.NextSharedCombatTest do
       assert life(s, b) == 7
     end
   end
+
+  describe "Choco: as many cards looked at as Birds attacked" do
+    setup do
+      {s, a, _} = table()
+      {choco, s} = put(s, a, "Choco, Seeker of Paradise")
+      {bird, s} = put(s, a, "Strix Lookout")
+      {bears, s} = put(s, a, "Grizzly Bears")
+      s = to_attacks(s)
+      {spell, s} = on_top(s, a, "Shock")
+      {forest, s} = on_top(s, a, "Forest")
+      {island, s} = on_top(s, a, "Island")
+      %{s: s, a: a, choco: choco, bird: bird, bears: bears, cards: {island, forest, spell}}
+    end
+
+    test "two Birds: one card to hand, lands onto the battlefield tapped, the rest milled", c do
+      {island, forest, spell} = c.cards
+      s = attack(c.s, [c.choco, c.bird, c.bears])
+      s = pass_until(s, &(&1.pending != nil and decision(&1).kind == :graveyard_take))
+      # Two cards, not three: the Bears is no Bird.
+      assert {:take, [forest]} in options(s) and {:take, [island]} in options(s)
+      assert {:take, [spell]} not in options(s) and {:take, []} in options(s)
+      s = act!(s, {:take, [island]})
+      assert options(s) == [{:take, []}, {:take, [forest]}]
+      s = act!(s, {:take, [forest]})
+      assert "Island" in hand(s, c.a)
+      assert [land] = mine(s, c.a, "Forest")
+      assert land.tapped
+      # Landfall: +1/+0 until end of turn.
+      s = pass_until(s, &(&1.stack == [] or &1.pending != nil))
+      assert size(s, c.choco) == {4, 5}
+      assert graveyard(s, c.a) == []
+    end
+
+    test "one Bird: one card, into the graveyard if it's left", c do
+      s = attack(c.s, [c.choco])
+      s = pass_until(s, &(&1.pending != nil and decision(&1).kind == :graveyard_take))
+      s = s |> act!({:take, []}) |> act!({:take, []})
+      assert graveyard(s, c.a) == ["Island"]
+      assert mine(s, c.a, "Forest") == [] and "Island" not in hand(s, c.a)
+    end
+  end
 end

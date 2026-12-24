@@ -7049,6 +7049,8 @@ defmodule Doppelgang.Oracle do
         {:cast, _} -> %{event_amount: true}
         {:deals_damage, _} -> %{event_amount: true}
         {:discard, %{batch: true}} -> %{event_amount: true}
+        # "Whenever one or more Birds you control attack, look at that many cards": how many did.
+        {:attacks, %{batch: true}} -> %{event_amount: true}
         {:counters_put, %{batch: true}} -> %{event_amount: true}
         {life, _} when life in [:gain_life, :lose_life] -> %{event_amount: true}
         _ -> %{}
@@ -8247,6 +8249,29 @@ defmodule Doppelgang.Oracle do
 
   @exiled_card_terms ~r/^(for as long as that card remains exiled, |a spell cast this way costs )/
 
+  # 614.1c: "You may put a creature card from your hand onto the battlefield. If its mana cost
+  # contains {X}, it enters with a number of +1/+1 counters on it equal to the number of lands
+  # you control.": how it enters, too.
+  defp sentences_read(
+         [
+           "you may put " <> _ = put,
+           "if its mana cost contains {X}, it enters with a number of " <> counters = with | rest
+         ],
+         ctx
+       ) do
+    ctx = sentences([put], ctx)
+
+    with [_, kind, amount] <- Regex.run(~r/^(\S+) counters on it equal to (.+)$/, counters),
+         {:ok, q, []} <- Quantity.parse(Lexer.lex(amount)),
+         {:may, who, [{:put_from_hand, type, max, false}], [], []} <- List.last(ctx.effects) do
+      how = {:counters_if_x, counter_kind(kind), {:amount, q}}
+      may = {:may, who, [{:put_from_hand, type, max, how}], [], []}
+      sentences(rest, %{ctx | effects: List.replace_at(ctx.effects, -1, may)})
+    else
+      _ -> throw({:unsupported, with})
+    end
+  end
+
   # "You may put a creature card from your hand onto the battlefield. If that card is an enchantment
   # card, it enters tapped and attacking.": how it enters is part of putting it there.
   defp sentences_read(
@@ -8743,6 +8768,14 @@ defmodule Doppelgang.Oracle do
 
   defp sentences_read([<<"its controller may ", _::binary>> | _] = all, ctx),
     do: sentences_optional(all, ctx)
+
+  # "Look at that many cards from the top of your library": as many as the trigger's event
+  # counts, what's done with them following (`{:look_top, n}`).
+  defp sentences_read(
+         ["look at that many cards from the top of your library" | rest],
+         %{event_amount: true} = ctx
+       ),
+       do: sentences(rest, emit(ctx, {:look_top, {:amount, :event}}))
 
   # "Look at the top four cards of your library. Put one of them into your hand and the
   # rest ...", or "You may reveal a land card from among them and put it into your hand.
@@ -10356,6 +10389,12 @@ defmodule Doppelgang.Oracle do
                 {i, ctx} = object(what, ctx)
                 sentences(rest, emit(ctx, {:may_cast_from_graveyard_card, i}))
 
+              # "You may put one of them into your hand": of the cards looked at.
+              nil when permission == "you may put one of them into your hand" ->
+                if looked?(ctx),
+                  do: sentences(rest, emit(ctx, {:put_from_among, [:any], {0, 1}, :hand})),
+                  else: throw({:unsupported, permission})
+
               nil ->
                 {:ok, optional, after_it} = Optional.read([permission | rest])
                 sentences(after_it, optional(optional, ctx))
@@ -10786,8 +10825,14 @@ defmodule Doppelgang.Oracle do
   defp sentences_plain(["then you may " <> action, "if you do, " <> _ = then | rest], ctx),
     do: sentences(["you may " <> action, then | rest], ctx)
 
-  defp sentences_plain(["then " <> sentence | rest], ctx),
-    do: sentences_plain([sentence | rest], ctx)
+  # ("Then put any number of land cards from among them ... and the rest into your graveyard":
+  # of cards looked at, each place in turn.)
+  defp sentences_plain(["then " <> sentence | rest], ctx) do
+    if looked?(ctx) and String.starts_with?(sentence, "put ") and
+         String.contains?(sentence, " from among them "),
+       do: sentences([sentence | rest], ctx),
+       else: sentences_plain([sentence | rest], ctx)
+  end
 
   defp sentences_plain([sentence | rest], ctx) do
     ctx = %{ctx | subject: ctx.actor}

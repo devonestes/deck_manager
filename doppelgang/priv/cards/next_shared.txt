@@ -935,3 +935,14 @@ Lightning, Army of One {1}{R}{W}
 Legendary Creature — Human Soldier 3/2
 First strike, trample, lifelink
 Stagger — Whenever Lightning deals combat damage to a player, until your next turn, if a source would deal damage to that player or a permanent that player controls, it deals double that damage instead.
+
+The First Tyrannic War {2}{G}{U}{R}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — You may put a creature card from your hand onto the battlefield. If its mana cost contains {X}, it enters with a number of +1/+1 counters on it equal to the number of lands you control.
+II, III — Double the number of each kind of counter on target creature you control.
+
+Choco, Seeker of Paradise {1}{G}{W}{U}
+Legendary Creature — Bird 3/5
+Whenever one or more Birds you control attack, look at that many cards from the top of your library. You may put one of them into your hand. Then put any number of land cards from among them onto the battlefield tapped and the rest into your graveyard.
+Landfall — Whenever a land you control enters, Choco gets +1/+0 until end of turn.

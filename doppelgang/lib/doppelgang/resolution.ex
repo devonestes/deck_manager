@@ -1884,15 +1884,26 @@ defmodule Doppelgang.Resolution do
         {:put, card}
       ) do
     spell = Enum.find(s.stack, &(&1.id == id))
-    types = Enum.find(State.hand(s, p), &(&1.id == card)).card.types
+    %{types: types, mana_cost: mana_cost} = Enum.find(State.hand(s, p), &(&1.id == card)).card
 
     # 508.4: "it enters tapped and attacking", if it's a card of that type.
     attacking? = match?({:attacking_if, _}, tapped) and elem(tapped, 1) in types
     first = s.next_id
 
+    # 614.1c: "if its mana cost contains {X}, it enters with a number of +1/+1 counters on it
+    # equal to the number of lands you control".
+    counters =
+      case tapped do
+        {:counters_if_x, kind, n} when n > 0 -> if :X in mana_cost, do: %{kind => n}, else: %{}
+        _ -> %{}
+      end
+
     s =
       %{s | pending: nil}
-      |> State.put_onto_battlefield(p, :hand, card, tapped: tapped == true or attacking?)
+      |> State.put_onto_battlefield(p, :hand, card,
+        tapped: tapped == true or attacking?,
+        counters: counters
+      )
       |> elem(1)
 
     entered = for o <- s.battlefield, o.id >= first, :creature in o.card.types, do: o.id

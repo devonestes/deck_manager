@@ -1107,7 +1107,9 @@ defmodule Doppelgang.Triggers do
       # it's the one who attacked with it that did.
       o = if o != nil and o.controller != p, do: %{o | controller: p}, else: o
 
+      # (`amount`: one each, so "one or more ... attack" counts how many did.)
       info = %{
+        amount: 1,
         attackers: ids,
         attacked: attacked,
         saddled: o != nil and o.saddled,
