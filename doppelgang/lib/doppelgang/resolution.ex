@@ -3337,6 +3337,10 @@ defmodule Doppelgang.Resolution do
   defp perform(s, spell, p, [{:sacrifice_one, {:leaving, _, _}} = sacrifice, pay], next),
     do: perform(s, spell, p, [sacrifice], [{:perform, p, pay} | next])
 
+  # "Pay {4} and exile eight cards from your graveyard": both, one after the other.
+  defp perform(s, spell, p, [{:each_chosen, _, _, _} = chosen, {:pay_mana, _} = pay], next),
+    do: perform(s, spell, p, [chosen], [{:perform, p, pay} | next])
+
   # "Sacrifices a nonland permanent or discards a card": whichever can be done, the player's
   # choice if both can.
   defp perform(s, spell, p, [{:one_of, actions}], next) do
@@ -4887,11 +4891,21 @@ defmodule Doppelgang.Resolution do
 
         # 608.2b: the effect does nothing to a target that has become illegal (or that
         # wasn't chosen: an "up to" target, or one of a mode not chosen).
-        if target != nil and legal_target?(s, spell, index, target),
-          do: apply_effect(s, effect, spell, player_of(s, effect, target)),
-          else: s
+        if target != nil and
+             (legal_target?(s, spell, index, target) or
+                control_changed_this_way?(s, spell, target)),
+           do: apply_effect(s, effect, spell, player_of(s, effect, target)),
+           else: s
     end
   end
+
+  # 608.2b: whether a target is legal is seen as the spell or ability starts to resolve: a
+  # "creature an opponent controls" it has since gained control of is still its target ("gain
+  # control of target creature an opponent controls. Untap it.").
+  defp control_changed_this_way?(s, spell, {:permanent, id}),
+    do: Enum.any?(this_way(s, spell), &match?({:control_from, _, _, ^id}, &1))
+
+  defp control_changed_this_way?(_s, _spell, _target), do: false
 
   # "That player or that planeswalker's controller": what a player does, with a planeswalker
   # targeted, its controller does.
@@ -5288,12 +5302,15 @@ defmodule Doppelgang.Resolution do
 
   # 701.12: control with no end, to the spell's controller.
   defp apply_effect(s, {:take_control, _}, spell, {:permanent, id}) do
-    if State.permanent(s, id).controller == spell.controller,
+    from = State.permanent(s, id).controller
+
+    if from == spell.controller,
       do: s,
       else:
         s
         |> State.update_permanent(id, &Object.controlled_by(&1, spell.controller))
         |> State.event({:gain_control, spell.controller, id})
+        |> State.event({:control_from, from, spell.controller, id})
   end
 
   # 108.3: "Each player gains control of all permanents they own", for good: whatever gave
@@ -9424,12 +9441,15 @@ defmodule Doppelgang.Resolution do
     do: State.update_spell(s, id, &%{&1 | controller: p})
 
   defp give_control(s, {{:permanent, id}, _}, p) do
-    if State.permanent(s, id).controller == p do
+    from = State.permanent(s, id).controller
+
+    if from == p do
       s
     else
       s
       |> State.update_permanent(id, &Object.controlled_by(&1, p))
       |> State.event({:gain_control, p, id})
+      |> State.event({:control_from, from, p, id})
     end
   end
 
@@ -9442,6 +9462,7 @@ defmodule Doppelgang.Resolution do
       %{s | effects: s.effects ++ [Map.merge(%{object: id, control: o.controller}, duration)]}
       |> State.update_permanent(id, &Object.controlled_by(&1, spell.controller))
       |> State.event({:gain_control, spell.controller, id})
+      |> State.event({:control_from, o.controller, spell.controller, id})
     end
   end
 

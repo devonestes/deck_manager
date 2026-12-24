@@ -302,6 +302,13 @@ defmodule Doppelgang.Turn do
 
     returned = for %{control: p, object: id} = e <- s.effects, not lasting?(s, e), do: {id, p}
 
+    # (Who gains control of what from whom, for what triggers on it.)
+    regained =
+      for o <- battlefield,
+          {_, p} <- [List.keyfind(returned, o.id, 0)],
+          p != o.controller,
+          do: {:control_from, o.controller, p, o.id}
+
     battlefield =
       for o <- battlefield do
         case List.keyfind(returned, o.id, 0) do
@@ -315,6 +322,7 @@ defmodule Doppelgang.Turn do
     # still waiting (603.7b).
     effects = Enum.filter(s.effects, &lasting?(s, &1))
     s = %{State.put_battlefield(s, battlefield) | effects: effects, pending: nil}
+    s = Enum.reduce(regained, s, &State.event(&2, &1))
     before = s.event_count
 
     s =

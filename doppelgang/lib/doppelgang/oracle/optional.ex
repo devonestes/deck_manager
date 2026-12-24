@@ -132,7 +132,7 @@ defmodule Doppelgang.Oracle.Optional do
       _ ->
         case cost(cost) do
           {:ok, cost} -> {:ok, {:pay, cost}}
-          :error -> {:ok, {:effect, text}}
+          :error -> pay_and(text)
         end
     end
   end
@@ -180,6 +180,17 @@ defmodule Doppelgang.Oracle.Optional do
   end
 
   defp action(text, _tokens), do: {:ok, {:effect, text}}
+
+  # "Pay {4}{U}{U}{B}{B} and exile eight cards from your graveyard": mana and something else
+  # of their choice, both or neither.
+  defp pay_and(text) do
+    with [_, mana, also] <- Regex.run(~r/^pay ((?:\{[^}]+\})+) and (exile .+)$/, text),
+         {:ok, {:mana, mana}} <- cost(Lexer.lex(mana)) do
+      {:ok, {:pay_and, mana, also}}
+    else
+      _ -> {:ok, {:effect, text}}
+    end
+  end
 
   defp singular([{:plural, noun} | rest]), do: [noun | rest]
   defp singular(tokens), do: tokens

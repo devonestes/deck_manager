@@ -7413,6 +7413,8 @@ defmodule Doppelgang.Oracle do
     do: %{step: :upkeep, condition: :your_turn}
 
   defp activation_limit("during the end of combat step", _text), do: %{step: :end_of_combat}
+  # 506.1: during the combat phase, whichever of its steps it is.
+  defp activation_limit("during combat", _text), do: %{step: :combat}
   defp activation_limit("if " <> condition, _text), do: %{condition: condition(condition)}
   defp activation_limit(other, _text), do: throw({:unsupported, "Activate only " <> other})
 
@@ -7756,6 +7758,8 @@ defmodule Doppelgang.Oracle do
       |> Enum.map_reduce(nil, fn sentence, where ->
         case Regex.run(~r/^(.+), where X is (.+)$/, sentence) do
           [_, sentence, "the result"] -> {sentence, where}
+          # (Mana for the spell the effect is about: read with the clause, `amount_said/2`.)
+          [_, "at the beginning of " <> _, "that spell's mana value"] -> {sentence, where}
           [_, sentence, amount] -> where_x(sentence, amount)
           nil -> {sentence, where}
         end
@@ -10769,6 +10773,11 @@ defmodule Doppelgang.Oracle do
         gained = sentences_plain([gain], %{ctx | it: :token})
         %{gained | it: ctx.it}
 
+      # "Untap all attacking creatures. They gain trample until end of turn": those creatures.
+      String.starts_with?(text, "they gain ") and match?({:creature, _}, ctx.those) ->
+        gain = String.replace_prefix(text, "they gain ", "those creatures gain ")
+        sentences_plain([gain], ctx)
+
       # 603.7: "Whenever that creature deals combat damage to a player this combat, ...": a
       # delayed triggered ability about the creature the effect before it acted on
       # (`{:delayed, trigger, what}`), lasting, as the others, until the turn ends.
@@ -11523,6 +11532,14 @@ defmodule Doppelgang.Oracle do
     {[{:sacrifice_one, {:leaving, cost, requirement}}, {:pay_mana, cost}], ctx}
   end
 
+  # The mana is paid once what else there is to do is done.
+  defp optional_action({:pay_and, cost, also}, ctx) do
+    case optional_action({:effect, also}, ctx) do
+      {[{:each_chosen, _, _, _} = chosen], ctx} -> {[chosen, {:pay_mana, cost}], ctx}
+      _ -> throw({:unsupported, "pay and " <> also})
+    end
+  end
+
   defp optional_action({:remove_counter_each, kind, n, object}, ctx),
     do: {[{:remove_counter_each, kind, n, object_requirement(object, "remove")}], ctx}
 
@@ -11989,7 +12006,7 @@ defmodule Doppelgang.Oracle do
           (ctx.it in [:source_card, :subject_card, :entered] or
              not String.starts_with?(text, "return ")) &&
             Regex.run(
-              ~r/^(?:(?<then>.+) )?at the beginning of (?<whose>the|your) next (?:turn's )?(?<step>upkeep|end step|main phase)(?:, (?<after>.+))?$/,
+              ~r/^(?:(?<then>.+) )?at the beginning of (?<whose>the|your) next (?:turn's )?(?<step>upkeep|end step|main phase|first main phase)(?:, (?<after>.+))?$/,
               text,
               capture: ~w(then whose step after)
             ) ->
@@ -11997,7 +12014,12 @@ defmodule Doppelgang.Oracle do
         if before == "" == (after_it == ""), do: throw({:unsupported, text})
         then = before <> after_it
 
-        step = %{"upkeep" => :upkeep, "end step" => :end, "main phase" => :main}[step]
+        # 505.1: the first main phase of a turn is its precombat one.
+        step =
+          %{"upkeep" => :upkeep, "end step" => :end, "main phase" => :main}
+          |> Map.put("first main phase", :main1)
+          |> Map.fetch!(step)
+
         opts = if whose == "your", do: %{turn: :you}, else: %{}
         trigger = %{when: {:beginning, step, opts}, once: true, until: :triggered}
 
@@ -12102,6 +12124,13 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^move all counters from ~ onto (.+)$/, text) ->
         {what, ctx} = object(Enum.at(match, 1), ctx)
         emit(ctx, {:move_all_counters, :source, what})
+
+      # "You may have its controller create a token": the controller of what the ability is
+      # about does it, as if the effect were theirs.
+      match = Regex.run(~r/^have its controller (create .+)$/, text) ->
+        inner = clause(Enum.at(match, 1), %{ctx | effects: []})
+        by = for effect <- inner.effects, do: {:by, :subject_controller, effect}
+        %{inner | effects: ctx.effects ++ by}
 
       # "You may have ~ deal 1 damage to target player."
       match = Regex.run(~r/^have (~ .+)$/, text) ->
@@ -12924,6 +12953,15 @@ defmodule Doppelgang.Oracle do
           ctx,
           {:add_mana, mana_cost(Enum.at(match, 1)) |> Enum.frequencies(), {:amount, :x}}
         )
+
+      # "Add X mana in any combination of colors, where X is that spell's mana value".
+      match = Regex.run(~r/^add X mana in any combination of (.+), where X is (.+)$/, text) ->
+        [_, colours, amount] = match
+
+        case combination(colours) do
+          {:ok, key} -> emit(ctx, {:add_mana, %{key => 1}, amount_said(amount, ctx)})
+          _ -> throw({:unsupported, text})
+        end
 
       # "Add two mana in any combination of colors": its colours chosen as it's spent.
       mana = String.starts_with?(text, "add ") && combined_mana(String.slice(text, 4..-1//1)) ->

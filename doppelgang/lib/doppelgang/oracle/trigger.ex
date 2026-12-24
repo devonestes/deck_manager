@@ -39,6 +39,7 @@ defmodule Doppelgang.Oracle.Trigger do
                | ("deals" | "deal") ["combat"] "damage" ["to a player" ["or planeswalker"]
                                                       | "to an opponent"]
                | ("draws" | "draw") "a card"
+               | ("gains" | "gain") "control of a permanent from you"
                | ("draws" | "draw") ("their" | "your") ordinal "card each turn"
                | ("discards" | "discard" | "cycle or discard") ("a card" | "another card" | "one or more cards")
                | ("cycles" | "cycle") "~"
@@ -1027,6 +1028,19 @@ defmodule Doppelgang.Oracle.Trigger do
            {:word, "each"},
            {:word, "turn"} | rest
          ])
+
+  # "An opponent gains control of a permanent from you": one its controller until then was you.
+  defp verb([
+         {:word, w},
+         {:word, "control"},
+         {:word, "of"},
+         {:word, "a"},
+         {:noun, :permanent},
+         {:word, "from"},
+         {:word, "you"} | rest
+       ])
+       when w in ["gains", "gain"],
+       do: {:ok, {:acts, [:gains_control], %{control_from: :you}}, rest}
 
   # A player's own action: "you gain life", "an opponent loses life", "you scry or
   # surveil", "you gain or lose life during your turn", "for the first time each turn".

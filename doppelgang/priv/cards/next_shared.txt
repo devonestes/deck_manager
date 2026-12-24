@@ -850,3 +850,27 @@ Enlightened Confidant {1}{W}
 Creature — Kor Cleric 2/1
 Lifelink
 At the beginning of your end step, if you gained life this turn, surveil 1. If you put a card with mana value less than or equal to the amount of life you gained this turn into your graveyard this way, put that card into your hand.
+
+Ultimecia, Time Sorceress {3}{U}{B}
+Legendary Creature — Human Warlock 4/5
+Whenever Ultimecia enters or attacks, surveil 2. (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)
+At the beginning of your end step, you may pay {4}{U}{U}{B}{B} and exile eight cards from your graveyard. If you do, transform Ultimecia.
+//
+Ultimecia, Omnipotent
+Legendary Creature — Nightmare Warlock 7/7
+Menace (This creature can't be blocked except by two or more creatures.)
+Time Compression — When this creature transforms into Ultimecia, Omnipotent, take an extra turn after this one.
+
+Najeela, the Blade-Blossom {2}{R}
+Legendary Creature — Human Warrior 3/2
+Whenever a Warrior attacks, you may have its controller create a 1/1 white Warrior creature token that's tapped and attacking.
+{W}{U}{B}{R}{G}: Untap all attacking creatures. They gain trample, lifelink, and haste until end of turn. After this phase, there is an additional combat phase. Activate only during combat.
+
+Zidane, Tantalus Thief {3}{R}{W}
+Legendary Creature — Human Mutant Scout 3/3
+When Zidane enters, gain control of target creature an opponent controls until end of turn. Untap it. It gains lifelink and haste until end of turn.
+Whenever an opponent gains control of a permanent from you, you create a Treasure token.
+
+Plasm Capture {G}{G}{U}{U}
+Instant
+Counter target spell. At the beginning of your next first main phase, add X mana in any combination of colors, where X is that spell's mana value.

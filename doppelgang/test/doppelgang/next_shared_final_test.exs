@@ -98,4 +98,108 @@ defmodule Doppelgang.NextSharedFinalTest do
       assert top in graveyard(s, a) == not kept?
     end
   end
+
+  describe "Ultimecia, Time Sorceress: mana and eight cards from the graveyard, both or neither" do
+    defp at_end_step(cards) do
+      {s, a, _} = table()
+      s = rich(s, a)
+      {ultimecia, s} = put(s, a, "Ultimecia, Time Sorceress")
+      {_, s} = Enum.map_reduce(1..cards, s, fn _, s -> in_graveyard(s, a, "Shock") end)
+      {pass_until(s, &(&1.step == :end and (&1.pending != nil or &1.stack == []))), a, ultimecia}
+    end
+
+    test "paid, it transforms and its controller takes an extra turn (712, 500.7)" do
+      {s, a, ultimecia} = at_end_step(9)
+      assert decision(s).kind == :may
+      s = act!(s, :yes)
+      turn = s.turn
+
+      s = Enum.reduce(1..8, s, fn _, s -> act!(s, hd(decision(s).options)) end)
+      s = s |> pay() |> finish()
+      assert State.permanent(s, ultimecia).card.name == "Ultimecia, Omnipotent"
+      assert length(State.player(s, a).exile) == 8 and graveyard(s, a) == ["Shock"]
+      s = pass_until(s, &(&1.turn > turn))
+      assert s.active == a
+    end
+
+    test "with seven cards there, it can't be done" do
+      {s, _, ultimecia} = at_end_step(7)
+      s = finish(s)
+      assert State.permanent(s, ultimecia).card.name == "Ultimecia, Time Sorceress"
+    end
+  end
+
+  describe "Najeela, the Blade-Blossom" do
+    test "the attacking Warrior's controller makes a Warrior, tapped and attacking (508.4)" do
+      {s, a, b} = table()
+      # The opponent's Najeela: the token is the attacker's all the same.
+      {_, s} = put(s, b, "Najeela, the Blade-Blossom")
+      {mine, s} = put(s, a, "Najeela, the Blade-Blossom")
+      s = s |> to_attacks() |> attack([mine])
+      s = pass_until(s, &(&1.pending != nil and decision(&1).kind == :may))
+      assert decision(s).player in [a, b]
+      s = act!(s, :yes)
+      s = pass_until(s, &(&1.pending != nil and decision(&1).kind == :may))
+      s = act!(s, :yes)
+      s = pass_until(s, &(&1.stack == [] and &1.pending != nil))
+      tokens = for o <- s.battlefield, o.token, do: o
+      assert length(tokens) == 2
+      assert Enum.all?(tokens, &(&1.controller == a and &1.tapped and &1.id in s.attackers))
+    end
+
+    test "only during combat: attackers untap and there is another combat phase (506.1, 500.8)" do
+      {s, a, _} = table()
+      s = rich(s, a)
+      {najeela, s} = put(s, a, "Najeela, the Blade-Blossom")
+      {bears, s} = put(s, a, "Grizzly Bears")
+      s = pass_until(s, &(&1.turn == 3 and &1.step == :main1))
+      refute {:activate, najeela, 0} in options(s)
+      s = s |> to_attacks() |> act!({:attack, bears}) |> act!(:done)
+      assert State.permanent(s, bears).tapped and {:activate, najeela, 0} in options(s)
+      s = s |> act!({:activate, najeela, 0}) |> pay() |> resolve()
+      refute State.permanent(s, bears).tapped
+      assert Doppelgang.Characteristics.has?(s, State.permanent(s, bears), :lifelink)
+      s = pass_until(s, &(&1.step in [:end_of_combat, :main2]))
+      s = pass_until(s, &(&1.step != :end_of_combat))
+      assert s.step == :beginning_of_combat and s.turn == 3
+    end
+  end
+
+  test "Zidane, Tantalus Thief: a Treasure as the opponent gains control of the creature back" do
+    {s, a, b} = table()
+    s = rich(s, a)
+    {bears, s} = put(s, b, "Grizzly Bears")
+    {zidane, s} = give(s, a, "Zidane, Tantalus Thief")
+    s = s |> cast(zidane) |> resolve()
+    s = s |> act!({:target, {:permanent, bears}}) |> resolve()
+    stolen = State.permanent(s, bears)
+    assert stolen.controller == a and not stolen.tapped
+    assert Doppelgang.Characteristics.has?(s, stolen, :haste)
+    assert Doppelgang.Characteristics.has?(s, stolen, :lifelink)
+    # Gaining control oneself is not an opponent gaining it.
+    refute Enum.any?(s.battlefield, & &1.token)
+
+    s = pass_until(s, &(&1.turn == 2))
+    assert State.permanent(s, bears).controller == b
+    assert [%{controller: ^a}] = for(o <- s.battlefield, o.token, do: o)
+  end
+
+  test "Plasm Capture: mana for the countered spell at the next first main phase (505.1)" do
+    {s, a, _} = table()
+    s = rich(s, a, 4)
+    {bears, s} = give(s, a, "Grizzly Bears")
+    {capture, s} = give(s, a, "Plasm Capture")
+    s = cast(s, bears)
+    s = s |> cast(capture, [{:spell, hd(s.stack).id}]) |> finish()
+    assert graveyard(s, a) == ["Plasm Capture", "Grizzly Bears"]
+    total = fn s -> State.player(s, a).mana |> Map.values() |> Enum.sum() end
+    # Not this turn's second main phase, nor the opponent's turn.
+    s = pass_until(s, &(&1.step == :main2))
+    assert s.stack == [] and total.(s) == 0
+    s = pass_until(s, &(&1.turn == 2 and &1.step == :main2))
+    assert total.(s) == 0
+    s = pass_until(s, &(&1.turn == 3 and &1.step == :main1 and &1.stack != []))
+    s = finish(s)
+    assert total.(s) == 2
+  end
 end

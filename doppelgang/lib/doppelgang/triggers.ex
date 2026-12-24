@@ -884,6 +884,7 @@ defmodule Doppelgang.Triggers do
       Map.get(opts, :min, 0) <= Map.get(info, :amount, 0) and
       reaching?(Map.get(opts, :reaching), info) and
       (not Map.has_key?(opts, :player) or Map.get(info, :player) != l.controller) and
+      (Map.get(opts, :control_from) != :you or Map.get(info, :control_from) == l.controller) and
       Map.get(opts, :level) in [nil, Map.get(info, :level)] and
       Map.get(opts, :door) in [nil, Map.get(info, :door)] and
       Map.get(opts, :ability) in [nil, Map.get(info, :ability)] and
@@ -1120,6 +1121,12 @@ defmodule Doppelgang.Triggers do
   # What follows happened to a permanent, and triggers and counts (603.2) even if it has left
   # the battlefield since: it's as it last existed then (603.10).
   # 701.28: a permanent transforms into its other face (its abilities now those of that face).
+  # A player gains control of a permanent another controlled (`from`).
+  defp occurrences(s, {:control_from, from, to, id}) do
+    for %{} = o <- [permanent_or_known(s, id)],
+        do: %{occurrence([:gains_control], o, %{control_from: from}) | player: to}
+  end
+
   defp occurrences(s, {:transform, id}) do
     for %{} = o <- [permanent_or_known(s, id)], do: occurrence([:transforms], o, %{})
   end

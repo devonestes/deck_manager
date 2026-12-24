@@ -102,7 +102,7 @@ defmodule Doppelgang.Activation do
 
     (not Map.get(ability, :sorcery, false) or Casting.sorcery_speed?(s, p) or
        instant_equip?(s, p, ability) or instant_loyalty?(s, p, o, ability)) and
-      Map.get(ability, :step, s.step) == s.step and
+      in_step?(s, Map.get(ability, :step)) and
       not Mana.used_up?(s, o, ability) and
       not (Map.get(ability, :loyalty, false) and {:loyalty, o.id} in s.activated) and
       {o.id, Map.get(ability, :exhaust)} not in s.exhausted and
@@ -172,6 +172,13 @@ defmodule Doppelgang.Activation do
              false
          end))
   end
+
+  # 602.5b: "Activate only during [a step]", or during combat: any step of that phase (506.1).
+  @combat [:beginning_of_combat, :declare_attackers, :declare_blockers] ++
+            [:first_strike_damage, :combat_damage, :end_of_combat]
+  defp in_step?(_s, nil), do: true
+  defp in_step?(s, :combat), do: s.step in @combat
+  defp in_step?(s, step), do: s.step == step
 
   # 118.9: the first equip ability a player activates each of their turns costs {0} when a
   # permanent of theirs says so.

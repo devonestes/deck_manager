@@ -1169,6 +1169,7 @@ defmodule Doppelgang.State do
             s
             |> update_permanent(id, &Object.controlled_by(&1, p))
             |> event({:gain_control, p, id})
+            |> event({:control_from, o.controller, p, id})
     end
   end
 
@@ -1181,7 +1182,9 @@ defmodule Doppelgang.State do
   defp give_back(s, %{object: object, control: p}) do
     case permanent(s, object) do
       %{controller: c} when c != p ->
-        update_permanent(s, object, &Object.controlled_by(&1, p))
+        s
+        |> update_permanent(object, &Object.controlled_by(&1, p))
+        |> event({:control_from, c, p, object})
 
       _ ->
         s
