@@ -15,8 +15,8 @@ defmodule Doppelgang.Builder do
     spells: 23,
     min_creatures: 13,
     colour_cost: 1.0,
-    net_weight: 0.0,
-    polish: 0,
+    net_weight: 0.5,
+    polish: 3,
     max_colours: 5,
     curve: 0.0,
     card_noise: 0.0
@@ -40,12 +40,11 @@ defmodule Doppelgang.Builder do
   def build(builder, pool, values) do
     builder = specialise(builder, pool)
     values = Map.merge(values, Map.get(builder, :ratings) || %{})
-    params = builder.params
+    params = always(builder.params)
 
-    bonus =
-      if builder.student && params[:net_weight] > 0,
-        do: BuildStudent.bonus(builder.student, pool, values, params[:net_weight]),
-        else: %{}
+    # The student always has its say; a deck without one yet has one that likes every card alike.
+    student = builder.student || BuildStudent.fresh()
+    bonus = BuildStudent.bonus(student, pool, values, params[:net_weight])
 
     bonus = lean_bonus(bonus, builder.lean, pool)
     bonus = shape_bonus(bonus, pool, params[:curve], params[:card_noise])
@@ -79,12 +78,6 @@ defmodule Doppelgang.Builder do
     if own do
       params = Keyword.merge(builder.params, own.params)
       student = Map.get(own, :student) || builder.student
-
-      # An own student with no weight (the shared builder had none) counts at the default.
-      params =
-        if Map.get(own, :student) && (params[:net_weight] || 0) <= 0,
-          do: Keyword.put(params, :net_weight, 0.5),
-          else: params
 
       Map.put(
         %{
@@ -144,12 +137,20 @@ defmodule Doppelgang.Builder do
     end
   end
 
-  defp polish(%{value: value, params: params}, names, pool) do
-    swaps = params[:polish]
+  # The deck judge always has the last word on a few cards.
+  defp polish(%{value: nil}, names, _pool), do: names
 
-    if value != nil and swaps > 0,
-      do: Deckbuilder.improve(names, Enum.map(pool, & &1.name), value, max_swaps: swaps),
-      else: names
+  defp polish(%{value: value, params: params}, names, pool),
+    do:
+      Deckbuilder.improve(names, Enum.map(pool, & &1.name), value,
+        max_swaps: always(params)[:polish]
+      )
+
+  # A network is never switched off: settings saved when it could be count as the default.
+  defp always(params) do
+    Enum.reduce([:net_weight, :polish], params, fn key, params ->
+      if (params[key] || 0) > 0, do: params, else: Keyword.put(params, key, @defaults[key])
+    end)
   end
 
   @doc """

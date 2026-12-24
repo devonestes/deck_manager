@@ -13,7 +13,15 @@ defmodule Doppelgang.Worth do
 
   @doc "`state` with what the cards of each player's deck are worth in it; `options` are the players' agent options by player, `deck:` included."
   def put(state, options),
-    do: %{state | worths: Map.new(options, fn {p, opts} -> {p, table(ratings(opts))} end)}
+    do: %{
+      state
+      | worths:
+          Map.new(options, fn {p, opts} -> {p, with_deck(table(ratings(opts)), opts[:deck])} end)
+    }
+
+  # The decklist goes along: decklists are open.
+  defp with_deck(nil, deck), do: if(deck, do: %{ratings: %{}, mean: 1.4, deck: deck})
+  defp with_deck(table, deck), do: Map.put(table, :deck, deck)
 
   @doc "The deck's own ratings (`%{name => rating}`) agent options come with, or nil."
   def ratings(opts) do

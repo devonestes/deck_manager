@@ -4,7 +4,7 @@ defmodule Doppelgang.DeckSet do
   the environment:
 
     * `:draft`: a pick network, card values and when to take what (`Doppelgang.PickTiming`),
-    * `:build`: a deck value network and card values (and a student, once there is a shared one),
+    * `:build`: a deck value network, card values and a student that picks the cards of the deck,
     * `:play`: a play value network, an opening-hand network and card values (`Doppelgang.Worth`).
 
   `complete/3` gives a type what it lacks as a copy of the stage's shared network, which is only
@@ -19,12 +19,13 @@ defmodule Doppelgang.DeckSet do
   cards do, never their names.
   """
 
-  alias Doppelgang.{Builder, Card, CardModel, Cube, DeckModel, DeckNets, Drafter}
+  alias Doppelgang.Agents.Student
+  alias Doppelgang.{Builder, BuildStudent, Card, CardModel, Cube, DeckModel, DeckNets, Drafter}
   alias Doppelgang.{Environment, HandModel, PickModel, PickTiming, Value}
 
   @networks %{
     draft: [:pick, :card_value, :timing],
-    build: [:deck_value, :card_value],
+    build: [:deck_value, :card_value, :student],
     play: [:value, :hand_value, :card_value]
   }
 
@@ -63,9 +64,16 @@ defmodule Doppelgang.DeckSet do
   end
 
   # Today's shape of a network, saying what it said: whatever one environment's networks read, all do.
-  defp wide(env, :value, net), do: Value.widen(net, to_string(env))
+  # The position network carries the networks that rank options.
+  defp wide(env, :value, net),
+    do:
+      net
+      |> Value.widen(to_string(env))
+      |> Map.update(:student, Student.widen(%{}), &Student.widen/1)
+
   defp wide(_env, :deck_value, net), do: DeckModel.widen(net)
   defp wide(_env, :hand_value, net), do: HandModel.widen(net)
+  defp wide(_env, :student, net), do: BuildStudent.widen(net)
   defp wide(_env, :card_value, net), do: CardModel.widen(net)
   defp wide(_env, _key, net), do: net
 
@@ -73,7 +81,7 @@ defmodule Doppelgang.DeckSet do
     entry = DeckNets.entry(base, id)
 
     changed =
-      for key <- [:value, :deck_value, :card_value, :hand_value],
+      for key <- [:value, :deck_value, :card_value, :hand_value, :student],
           net = entry[key],
           now = wide(env, key, net),
           now != net,
@@ -240,8 +248,7 @@ defmodule Doppelgang.DeckSet do
     if not Map.has_key?(meta, :colours),
       do: DeckNets.update_meta(base, id, &Map.put(&1, :colours, colours))
 
-    missing = Enum.filter(networks(stage) ++ [:student], &(entry == nil or entry[&1] == nil))
-    missing = if stage == :build, do: missing, else: missing -- [:student]
+    missing = Enum.filter(networks(stage), &(entry == nil or entry[&1] == nil))
     DeckNets.fill(base, id, Map.new(missing, &{&1, copy(env, &1, shared, colours)}))
   end
 
@@ -261,7 +268,12 @@ defmodule Doppelgang.DeckSet do
 
   defp shared(_env, :build, dir) do
     b = Builder.load(dir, [], decks: false)
-    %{params: b.params, deck_value: b.value || DeckModel.load(), student: b.student}
+
+    %{
+      params: b.params,
+      deck_value: b.value || DeckModel.load(),
+      student: b.student || BuildStudent.fresh()
+    }
   end
 
   defp shared(_env, :play, dir) do

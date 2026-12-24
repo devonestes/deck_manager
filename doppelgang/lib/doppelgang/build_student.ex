@@ -8,10 +8,34 @@ defmodule Doppelgang.BuildStudent do
   environment. A `Doppelgang.Builder` adds its score, times a weight, to the card's rating.
   """
 
-  alias Doppelgang.{Card, CardModel, Cube}
+  alias Doppelgang.{Card, CardModel, Cube, Traits}
   alias Doppelgang.Value.MLP
 
   @colours [:W, :U, :B, :R, :G]
+
+  @units 32
+  @first Enum.map(CardModel.names(), & &1) ++
+           ~w(worth worth_over_top colour_share rank creatures_in_pool spells_in_pool)
+
+  # The card in this pool, then all the pool's playable cards together.
+  @names @first ++
+           Enum.map(Traits.names(), &"card: #{&1}") ++
+           ~w(rank_at_cost rank_among_role playables_in_colours playables_over_23 copies copies_better same_cost
+              same_cost_cheaper creatures_better removal_better lands_for_colours fixing_for_colours in_main_colours
+              one_colour_off worth_over_23rd worth_over_pool worth_over_same_cost worth_over_same_role) ++
+           Enum.map(Traits.names(), &"pool: #{&1}")
+
+  @doc "The names of a row's inputs. New ones go at the end."
+  def names, do: @names
+
+  @doc "A network that likes every card alike, to start from."
+  def fresh, do: Doppelgang.Widen.fresh(@names, @units)
+
+  @doc "`model` reading all of `names/0`, saying what it said (`Doppelgang.Widen`)."
+  def widen(model) do
+    named = Map.put(model, :names, Enum.take(@names, length(model.mean)))
+    named |> Doppelgang.Widen.lists(@names, @units) |> Map.delete(:names)
+  end
 
   @doc "The rows of the cards of `pool` (cards), in order: `[features]`."
   def rows(pool, values) do
@@ -30,6 +54,21 @@ defmodule Doppelgang.BuildStudent do
       end
 
     total = max(Enum.sum(Map.values(share)), 1.0e-6)
+    worth = &Map.get(values, &1.name, 0.0)
+    main = share |> Enum.sort_by(&(-elem(&1, 1))) |> Enum.take(2) |> Enum.map(&elem(&1, 0))
+    known = Enum.map(spells, &{&1, Traits.of(&1), worth.(&1)})
+    playable = for {c, _, w} <- known, Cube.colours(c) -- main == [], do: w
+    last = playable |> Enum.sort(:desc) |> Enum.at(22, 0.0)
+    whole = Traits.total(spells)
+    lands = Enum.filter(pool, &Cube.land?/1)
+
+    average = fn
+      [] -> 0.0
+      xs -> Enum.sum(xs) / length(xs)
+    end
+
+    middle = average.(Enum.map(known, &elem(&1, 2)))
+    role = fn t -> {t.creature, t.removal, t.counterspell, t.draws} end
 
     for card <- spells do
       v = Map.get(values, card.name, 0.0)
@@ -42,8 +81,42 @@ defmodule Doppelgang.BuildStudent do
 
       {card,
        CardModel.features(card) ++
-         [v, v - top, colour_share, rank, creatures / 13, length(spells) / 23]}
+         [v, v - top, colour_share, rank, creatures / 13, length(spells) / 23] ++
+         in_pool(card, v, known, {main, playable, last, middle, lands}, average, role) ++
+         Enum.map(whole, &(&1 / n))}
     end
+  end
+
+  defp in_pool(card, v, known, {main, playable, last, middle, lands}, average, role) do
+    t = Traits.of(card)
+    same_cost = for {_, o, w} <- known, o.mv == t.mv, do: w
+    same_role = for {_, o, w} <- known, role.(o) == role.(t), do: w
+    better = fn keep? -> Enum.count(known, fn {_, o, w} -> keep?.(o) and w > v end) end
+    colours = Cube.colours(card)
+    copies = for {c, _, w} <- known, c.name == card.name, do: w
+
+    (Traits.vector(card) ++
+       [
+         Enum.count(same_cost, &(&1 > v)) / max(length(same_cost), 1),
+         Enum.count(same_role, &(&1 > v)) / max(length(same_role), 1),
+         length(playable) / 23,
+         (length(playable) - 23) / 10,
+         length(copies),
+         better.(fn _ -> true end) / 23,
+         length(same_cost) / 5,
+         Enum.count(known, fn {_, o, _} -> o.mv < t.mv end) / 23,
+         better.(& &1.creature) / 13,
+         better.(& &1.removal) / 5,
+         Enum.count(lands, &(Cube.fixing(&1) -- Cube.fixing(&1) -- colours != [])) / 5,
+         Enum.count(lands, &(length(Cube.fixing(&1)) > 1)) / 5,
+         if(colours -- main == [], do: 1.0, else: 0.0),
+         if(length(colours -- main) == 1, do: 1.0, else: 0.0),
+         v - last,
+         v - middle,
+         v - average.(same_cost),
+         v - average.(same_role)
+       ])
+    |> Enum.map(&(&1 * 1.0))
   end
 
   @doc """
@@ -61,7 +134,7 @@ defmodule Doppelgang.BuildStudent do
     {x, y} = tensor.(examples)
 
     MLP.fit(x, y,
-      hidden: Keyword.get(opts, :hidden, 16),
+      hidden: Keyword.get(opts, :hidden, @units),
       epochs: Keyword.get(opts, :epochs, 30),
       decay: 0.001,
       rate: Keyword.get(opts, :rate, 0.003),

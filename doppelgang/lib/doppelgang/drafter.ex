@@ -20,7 +20,7 @@ defmodule Doppelgang.Drafter do
   @lane_priors [signals: 0.4, overlap: 0.3, signal_fade: 22.0, lane_shift: 0.5]
   @lean_priors [lean: 0.25, strength: 0.5, strength_fade: 20.0]
 
-  @defaults [commitment: 2.0, noise: 0.25, net_weight: 0.0, lanes: 1] ++ @lane_priors
+  @defaults [commitment: 2.0, noise: 0.25, net_weight: 0.5, lanes: 1] ++ @lane_priors
 
   @doc "The starting values of the options that lean a drafter by an archetype set."
   def lean_priors, do: @lean_priors
@@ -80,8 +80,8 @@ defmodule Doppelgang.Drafter do
         Keyword.update!(opts, :seat_archetype_networks, &Map.put(&1, seat, system))
 
       {seat, %{kind: :heuristic, params: params, net: net} = drafter}, opts ->
-        weight = Keyword.get(params, :net_weight, 0.0)
-        use_net? = net != nil and weight > 0
+        weight = weight(params)
+        use_net? = net != nil
 
         style =
           params
@@ -109,6 +109,12 @@ defmodule Doppelgang.Drafter do
   end
 
   @own_only_weight 0.5
+
+  # A pick network is never switched off: a weight of 0, from when it could be, counts as the default.
+  defp weight(params) do
+    weight = Keyword.get(params, :net_weight, 0.0)
+    if weight > 0, do: weight, else: @own_only_weight
+  end
 
   @doc """
   The `[net_scores: %{name => score}, net_weight: weight]` options of `Doppelgang.Draft.pick/6`
@@ -170,7 +176,7 @@ defmodule Doppelgang.Drafter do
   def pick(%{kind: :heuristic, params: params, net: net} = drafter, pack, pool, ctx, read, rng) do
     {params, lean, own, ratings, picks, timings} = deck_params(drafter, params, pool, pack, ctx)
     lean_opt = if Doppelgang.ArchetypeLean.active?(lean), do: [lean: lean], else: []
-    weight = Keyword.get(params, :net_weight, 0.0) * picks
+    weight = weight(params) * picks
     blend = net_blend(net, own, weight, pack, pool, ctx.pack_size)
 
     opts =

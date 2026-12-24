@@ -40,23 +40,43 @@ defmodule Doppelgang.Widen do
     units(model, units)
   end
 
-  defp units(%{w1: w1} = model, units) when length(w1) >= units, do: model
-
-  defp units(%{w1: w1} = model, units) do
-    more = units - length(w1)
-    k = length(hd(w1))
-    rng = :rand.seed_s(:exsss, {k, more, 43})
+  defp normals(rows, k, seed) do
+    rng = :rand.seed_s(:exsss, {k, rows, seed})
 
     {fresh, _} =
-      Enum.map_reduce(1..more, rng, fn _, rng ->
+      Enum.map_reduce(1..rows, rng, fn _, rng ->
         Enum.map_reduce(1..k, rng, fn _, rng ->
           {x, rng} = :rand.normal_s(rng)
           {x * :math.sqrt(2 / k), rng}
         end)
       end)
 
+    fresh
+  end
+
+  defp units(%{w1: w1} = model, units) when length(w1) >= units, do: model
+
+  defp units(%{w1: w1} = model, units) do
+    more = units - length(w1)
+    k = length(hd(w1))
+    fresh = normals(more, k, 43)
     zeros = List.duplicate(0.0, more)
     %{model | w1: w1 ++ fresh, b1: model.b1 ++ zeros, w2: model.w2 ++ zeros}
+  end
+
+  @doc "A fresh network (as `lists/3` keeps them, `kind: :mlp`) reading `names` with `units` hidden units: whatever it reads, it says 0."
+  def fresh(names, units, seed \\ 1) do
+    k = length(names)
+
+    %{
+      kind: :mlp,
+      mean: List.duplicate(0.0, k),
+      sd: List.duplicate(1.0, k),
+      w1: normals(units, k, seed),
+      b1: List.duplicate(0.0, units),
+      w2: List.duplicate(0.0, units),
+      b2: 0.0
+    }
   end
 
   @doc "The tensor `t` with rows (of a vector: numbers) for `names` in place of `old`, `fill` for the new ones."
