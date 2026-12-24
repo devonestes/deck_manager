@@ -8,7 +8,7 @@ defmodule Doppelgang.BuildStudent do
   environment. A `Doppelgang.Builder` adds its score, times a weight, to the card's rating.
   """
 
-  alias Doppelgang.{Card, CardModel, Cube, Traits}
+  alias Doppelgang.{Card, CardModel, Cube, Synergy, Traits}
   alias Doppelgang.Value.MLP
 
   @colours [:W, :U, :B, :R, :G]
@@ -23,7 +23,9 @@ defmodule Doppelgang.BuildStudent do
            ~w(rank_at_cost rank_among_role playables_in_colours playables_over_23 copies copies_better same_cost
               same_cost_cheaper creatures_better removal_better lands_for_colours fixing_for_colours in_main_colours
               one_colour_off worth_over_23rd worth_over_pool worth_over_same_cost worth_over_same_role) ++
-           Enum.map(Traits.names(), &"pool: #{&1}")
+           Enum.map(Traits.names(), &"pool: #{&1}") ++
+           Enum.map(Synergy.fit_names(), &"with the pool: #{&1}") ++
+           Enum.map(Synergy.fit_names(), &"with its colours: #{&1}")
 
   @doc "The names of a row's inputs. New ones go at the end."
   def names, do: @names
@@ -58,6 +60,7 @@ defmodule Doppelgang.BuildStudent do
     main = share |> Enum.sort_by(&(-elem(&1, 1))) |> Enum.take(2) |> Enum.map(&elem(&1, 0))
     known = Enum.map(spells, &{&1, Traits.of(&1), worth.(&1)})
     playable = for {c, _, w} <- known, Cube.colours(c) -- main == [], do: w
+    in_main = for {c, _, _} <- known, Cube.colours(c) -- main == [], do: c
     last = playable |> Enum.sort(:desc) |> Enum.at(22, 0.0)
     whole = Traits.total(spells)
     lands = Enum.filter(pool, &Cube.land?/1)
@@ -83,7 +86,9 @@ defmodule Doppelgang.BuildStudent do
        CardModel.features(card) ++
          [v, v - top, colour_share, rank, creatures / 13, length(spells) / 23] ++
          in_pool(card, v, known, {main, playable, last, middle, lands}, average, role) ++
-         Enum.map(whole, &(&1 / n))}
+         Enum.map(whole, &(&1 / n)) ++
+         Synergy.fit(card, List.delete(spells, card)) ++
+         Synergy.fit(card, List.delete(in_main, card))}
     end
   end
 

@@ -14,7 +14,7 @@ defmodule Doppelgang.Agents.Student do
   student is the fast prior and the search the slow teacher.
   """
 
-  alias Doppelgang.{Card, Characteristics, Traits, Worth}
+  alias Doppelgang.{Card, Characteristics, Synergy, Traits, Worth}
   alias Doppelgang.Value.MLP
 
   @table :doppelgang_teacher
@@ -34,7 +34,10 @@ defmodule Doppelgang.Agents.Student do
               graveyard_mine graveyard_theirs stack_theirs stack_mine main_one main_two their_turn combat
               legend_in_play cheapest_other lands_in_hand land_drop_left removal_in_hand
               better_target_for_removal activated_option from_graveyard_option artifacts_mine enchantments_mine
-              tokens_mine)
+              tokens_mine) ++
+           Enum.map(Synergy.fit_names(), &"with my board: #{&1}") ++
+           Enum.map(Synergy.fit_names(), &"with my hand: #{&1}") ++
+           Enum.map(Synergy.key_names(), &"holds its board together: #{&1}")
 
   @doc "The names of the inputs, in `features/3`'s order. New ones go at the end."
   def names, do: @names
@@ -252,7 +255,30 @@ defmodule Doppelgang.Agents.Student do
           count.(view.battlefield, &(&1.controller == me and &1.token))
         ],
         &number/1
-      )
+      ) ++ together(view, obj, on?, hand)
+  end
+
+  # What the option's card adds to our board and hand, and how much of its own side's synergy hangs on it: which
+  # piece of an opponent's combination to answer, which of ours to protect.
+  defp together(view, obj, on?, hand) do
+    cards = fn p ->
+      for o <- view.battlefield,
+          o.controller == p,
+          obj == nil or o.id != obj.id,
+          not Card.land?(o.card),
+          do: o.card
+    end
+
+    held = for {o, _} <- hand, obj == nil or o.id != obj.id, do: o.card
+    none = &List.duplicate(0.0, length(&1))
+
+    if obj == nil do
+      none.(Synergy.fit_names()) ++ none.(Synergy.fit_names()) ++ none.(Synergy.key_names())
+    else
+      own = cards.(obj.controller || view.player)
+      key = if on?, do: Synergy.key(obj.card, [obj.card | own]), else: none.(Synergy.key_names())
+      Synergy.fit(obj.card, cards.(view.player)) ++ Synergy.fit(obj.card, held) ++ key
+    end
   end
 
   defp number(true), do: 1.0

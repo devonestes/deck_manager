@@ -9,7 +9,7 @@ defmodule Doppelgang.Value.Position do
   END of a list and `Doppelgang.Value.widen/2` gives every network the new inputs.
   """
 
-  alias Doppelgang.{Card, Characteristics, State, Traits, Worth}
+  alias Doppelgang.{Card, Characteristics, State, Synergy, Traits, Worth}
 
   @side_keys ~w(
     board_worth best_worth second_worth hand_worth hand_best_worth hand_castable_worth hand_stuck_worth
@@ -64,7 +64,13 @@ defmodule Doppelgang.Value.Position do
   def shared_names, do: @shared
 
   def names,
-    do: Enum.map(@side, &"my #{&1}") ++ Enum.map(@side, &"their #{&1}") ++ @shared
+    do:
+      Enum.map(@side, &"my #{&1}") ++
+        Enum.map(@side, &"their #{&1}") ++
+        @shared ++
+        Enum.map(Synergy.group_names(), &"my board together: #{&1}") ++
+        Enum.map(Synergy.group_names(), &"their board together: #{&1}") ++
+        Enum.map(Synergy.group_names(), &"my board and hand together: #{&1}")
 
   @doc "The inputs (`names/0`) of the position in `state`, from `me`'s side."
   def features(%State{} = state, me) do
@@ -72,7 +78,12 @@ defmodule Doppelgang.Value.Position do
     boards = Map.new([me, them], &{&1, board(state, &1)})
     mine = side(state, me, boards[me], boards[them])
     theirs = side(state, them, boards[them], boards[me])
-    (list(mine) ++ list(theirs) ++ shared(state, me, mine, theirs)) |> Enum.map(&number/1)
+    on = fn p -> for o <- boards[p].others, do: o.card end
+    held = for o <- State.player(state, me).hand, not Card.land?(o.card), do: o.card
+    here = on.(me)
+
+    Enum.map(list(mine) ++ list(theirs) ++ shared(state, me, mine, theirs), &number/1) ++
+      Synergy.group(here) ++ Synergy.group(on.(them)) ++ Synergy.group(here ++ held)
   end
 
   defp list(side), do: Enum.map(@side_keys, &Map.fetch!(side, &1))

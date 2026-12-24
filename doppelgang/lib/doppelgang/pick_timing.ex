@@ -16,7 +16,7 @@ defmodule Doppelgang.PickTiming do
 
   import Nx.Defn
 
-  alias Doppelgang.{Archetypes, Card, Cube, PickModel, Traits}
+  alias Doppelgang.{Archetypes, Card, Cube, PickModel, Synergy, Traits}
 
   @names ~w(worth cost cheap creature land colourless removal held here seen latest rewarded rewards
             pick pack1 pack2 pack3 progress creatures cheaps removals lands one)a ++
@@ -25,7 +25,9 @@ defmodule Doppelgang.PickTiming do
               over_last_playable over_middle_playable held_copies_played rank_in_pool open_left open_right open_now
               passed_in_colour fixing_held settled second_colour colours_held key_card first_fresh
               same_role_held same_role_missing same_type_held equipment_held carriers_held)a ++
-           Enum.map(Traits.names(), &:"card_#{&1}") ++ Enum.map(Traits.names(), &:"pool_#{&1}")
+           Enum.map(Traits.names(), &:"card_#{&1}") ++
+           Enum.map(Traits.names(), &:"pool_#{&1}") ++
+           Enum.map(Synergy.fit_names(), &:"with_pool_#{&1}")
   @width length(@names)
   @hidden 24
   @max_pack 15
@@ -114,7 +116,7 @@ defmodule Doppelgang.PickTiming do
         min(dot(t.payoff, enablers) / 8, 2.0),
         min(dot(t.enabler, payoffs) / 8, 2.0)
         | situation
-      ] ++ more(card, w, seat) ++ Traits.vector(card) ++ seat.whole
+      ] ++ more(card, w, seat) ++ Traits.vector(card) ++ seat.whole ++ Synergy.fit(card, pool)
     end
   end
 

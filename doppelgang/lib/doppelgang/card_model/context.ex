@@ -9,7 +9,7 @@ defmodule Doppelgang.CardModel.Context do
   drawn early or late, when ahead or behind, and how often it was stuck in hand; 0 until games have said something.
   """
 
-  alias Doppelgang.{Archetypes, Environment, Traits}
+  alias Doppelgang.{Archetypes, Environment, Synergy, Traits}
 
   @names ~w(copies playable_at_cost better_stats_at_cost bigger_creatures killed_by_share answers_share flying_blockers
             fliers_share removal_share same_role_share same_type_share same_colour_share support_share support_best
@@ -19,9 +19,12 @@ defmodule Doppelgang.CardModel.Context do
   @experience ~w(drawn_early drawn_late drawn_behind drawn_ahead stuck_when_lost second_copy leaves_value)
 
   def names,
-    do: Enum.map(@names, &"among: #{&1}") ++ Enum.map(@experience, &"games: #{&1}")
+    do:
+      Enum.map(@names, &"among: #{&1}") ++
+        Enum.map(@experience, &"games: #{&1}") ++
+        Enum.map(Synergy.fit_names(), &"with the others: #{&1}")
 
-  @none List.duplicate(0.0, length(@names) + length(@experience))
+  @none List.duplicate(0.0, length(@names) + length(@experience) + length(Synergy.fit_names()))
 
   @doc "The row (`names/0`) of `card` at `place`, `{environment, colours}`; zeros without a place, or for an unknown one."
   def row(nil, _card), do: @none
@@ -31,7 +34,7 @@ defmodule Doppelgang.CardModel.Context do
     Map.get(rows, card.name) || @none
   end
 
-  @doc "Keeps what games showed of the cards at `place`: `%{name => [number]}`, #{length(@experience)} each (`names/0`'s last)."
+  @doc "Keeps what games showed of the cards at `place`: `%{name => [number]}`, #{length(@experience)} each (the last of its own)."
   def experience({_, _} = place, seen, _opts \\ []) do
     rows = rows(place)
     count = length(@names)
@@ -39,8 +42,13 @@ defmodule Doppelgang.CardModel.Context do
     now =
       Map.new(rows, fn {name, row} ->
         case seen[name] do
-          nil -> {name, row}
-          numbers -> {name, Enum.take(row, count) ++ Enum.map(numbers, &(&1 * 1.0))}
+          nil ->
+            {name, row}
+
+          numbers ->
+            {name,
+             Enum.take(row, count) ++
+               Enum.map(numbers, &(&1 * 1.0)) ++ Enum.drop(row, count + length(numbers))}
         end
       end)
 
@@ -149,7 +157,10 @@ defmodule Doppelgang.CardModel.Context do
             n / 100
           ]
 
-      {card.name, Enum.map(row, &(&1 * 1.0)) ++ List.duplicate(0.0, length(@experience))}
+      {card.name,
+       Enum.map(row, &(&1 * 1.0)) ++
+         List.duplicate(0.0, length(@experience)) ++
+         Synergy.fit(card, Enum.map(others, & &1.card))}
     end
   end
 

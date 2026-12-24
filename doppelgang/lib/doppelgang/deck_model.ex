@@ -21,7 +21,7 @@ defmodule Doppelgang.DeckModel do
 
   import Nx.Defn
 
-  alias Doppelgang.{Card, Companion, Cube, Deckbuilder, Odds, Traits}
+  alias Doppelgang.{Card, Companion, Cube, Deckbuilder, Odds, Synergy, Traits}
 
   @keywords ~w(flying first_strike double_strike deathtouch lifelink trample vigilance haste
                reach menace hexproof indestructible defender)a
@@ -107,7 +107,8 @@ defmodule Doppelgang.DeckModel do
       Enum.map(@colours, &"#{&1} cards") ++
       Enum.map(@colours, &"#{&1} sources") ++
       ["deck colours", "castability"] ++
-      Enum.map(Traits.names(), &"all #{&1}") ++ @shape
+      Enum.map(Traits.names(), &"all #{&1}") ++
+      @shape ++ Enum.map(Synergy.group_names(), &"together: #{&1}")
   end
 
   @doc "A deck's features (`names/0`) from its card names."
@@ -149,6 +150,7 @@ defmodule Doppelgang.DeckModel do
        shape(cards, lands, spells, {sources, used, castability}, ratings, left_out))
     |> Enum.map(&(&1 * 1.0))
     |> per_forty(length(names), Companion.chosen(deck))
+    |> Kernel.++(Synergy.group(spells))
   end
 
   defp shape(cards, lands, spells, {sources, used, castability}, ratings, left_out) do

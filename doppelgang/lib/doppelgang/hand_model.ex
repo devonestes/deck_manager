@@ -19,7 +19,7 @@ defmodule Doppelgang.HandModel do
   its answer; `fit/2` trains it with Nx and `value/2` evaluates it in plain Elixir.
   """
 
-  alias Doppelgang.{Card, Odds, Traits, Worth}
+  alias Doppelgang.{Card, Odds, Synergy, Traits, Worth}
   alias Doppelgang.Value.MLP
 
   @turns 1..4
@@ -95,7 +95,7 @@ defmodule Doppelgang.HandModel do
              "their deck: colours",
              "their deck: scarcest colour",
              "their mulligans"
-           ]
+           ] ++ Enum.map(Synergy.group_names(), &"together: #{&1}")
 
   @doc "The names of the network's inputs, in `features/3`'s order."
   def names, do: @names
@@ -373,7 +373,9 @@ defmodule Doppelgang.HandModel do
         makes,
         Enum.count(spells, &(length(missing.(&1)) == 1)),
         Enum.count(spells, &(&1.traits.sweeps or &1.traits.draws))
-      ] ++ deck.extra ++ deck.theirs ++ [deck.their_mulligans]
+      ] ++
+      deck.extra ++
+      deck.theirs ++ [deck.their_mulligans * 1.0] ++ Synergy.group(Enum.map(spells, & &1.name))
   end
 
   defp sum_rows([]), do: List.duplicate(0.0, length(Traits.names()))

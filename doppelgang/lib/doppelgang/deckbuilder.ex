@@ -482,6 +482,7 @@ defmodule Doppelgang.Deckbuilder do
     end
   end
 
+  @swap_choices 10
   defp climb(names, pool, model, opts) do
     max_swaps = Keyword.get(opts, :max_swaps, 3)
     land? = fn name -> Card.land?(Card.get(name)) end
@@ -507,8 +508,20 @@ defmodule Doppelgang.Deckbuilder do
 
     climb = fn climb, deck, strength ->
       spare = pool -- deck
-      ins = Enum.uniq(Enum.filter(spare, fits?) ++ basics)
-      outs = Enum.uniq(deck)
+
+      # Looking at a deck as a whole takes time: only the least of its cards for the best of the others, by the deck's
+      # own card values.
+      worth = &Map.get(model[:ratings] || %{}, &1, 0.0)
+      {more, out_lands} = Enum.split_with(Enum.uniq(deck), &(not land?.(&1)))
+
+      {in_spells, in_lands} =
+        spare |> Enum.filter(fits?) |> Enum.uniq() |> Enum.split_with(&(not land?.(&1)))
+
+      ins =
+        (in_spells |> Enum.sort_by(&(-worth.(&1))) |> Enum.take(@swap_choices)) ++
+          in_lands ++ basics
+
+      outs = (more |> Enum.sort_by(worth) |> Enum.take(@swap_choices)) ++ out_lands
       lands = Enum.count(deck, land?)
 
       best =
