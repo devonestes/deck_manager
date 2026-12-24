@@ -142,6 +142,14 @@ defmodule Doppelgang.Characteristics do
   defp cda_amount(game, _o, {:card_types_among, :all_graveyards}),
     do: Doppelgang.State.graveyard_card_types(game, game.order)
 
+  defp cda_amount(game, o, {:graveyard_cards, types}),
+    do: Doppelgang.State.graveyard_count(game, [o.controller], types)
+
+  defp cda_amount(game, o, {:exile_and_graveyard_cards, types}),
+    do: Doppelgang.State.exile_and_graveyard_count(game, o.controller, types)
+
+  defp cda_amount(game, o, {:basic_land_types, :you}), do: domain(game, o.controller)
+
   defp cda_amount(game, o, {:count, {:creature, [{:controller, :you}]}}),
     do: count_kind(game, :creature, &(&1.controller == o.controller))
 
@@ -783,6 +791,14 @@ defmodule Doppelgang.Characteristics do
     for %{card: card} = a <- battlefield, card.static != nil or card.statics != [], do: a
   end
 
+  # 613.4b: "has base power and toughness X/X, where X is your life total": its controller's.
+  defp base_amount(%{base_amount: :life_total} = static, game, a) do
+    life = game.players[a.controller].life
+    Map.put(static, :base, {life, life})
+  end
+
+  defp base_amount(static, _game, _a), do: static
+
   # "Gets +1/+1 for each +1/+1 counter on this Aura".
   defp per_counter(%{per_counter: kind} = static, a) do
     n = Map.get(a.counters, kind, 0)
@@ -825,6 +841,9 @@ defmodule Doppelgang.Characteristics do
         cards ->
           Enum.count(cards, &(types == :any or Enum.any?(types, fn t -> t in &1.card.types end)))
       end
+
+    # "For every seven cards": one for each whole seven.
+    n = div(n, Map.get(static, :per_every, 1))
 
     %{static | power: static.power * n, toughness: static.toughness * n}
   end
@@ -1036,6 +1055,7 @@ defmodule Doppelgang.Characteristics do
     |> per_card(game, a)
     |> per_attached(game, o)
     |> per_namesake(game, a, o)
+    |> base_amount(game, a)
     |> keywords_of(game, a)
     |> Map.merge(%{from: a.id, timestamp: since(a)})
   end
@@ -1262,6 +1282,8 @@ defmodule Doppelgang.Characteristics do
   defp creature_filter?(_game, _a, :tapped, o), do: o.tapped
   defp creature_filter?(_game, _a, :untapped, o), do: not o.tapped
   defp creature_filter?(game, _a, :attacking, o), do: o.id in game.attackers
+  defp creature_filter?(game, _a, :equipped, o), do: equipped?(game, o)
+  defp creature_filter?(game, _a, :modified, o), do: modified?(game, o)
   defp creature_filter?(_game, _a, :token, o), do: o.token
   defp creature_filter?(_game, _a, :nontoken, o), do: not o.token
   defp creature_filter?(game, _a, {:supertype, s}, o), do: s in supertypes(game, o)
@@ -1311,6 +1333,7 @@ defmodule Doppelgang.Characteristics do
   defp filter?(_game, {:counter, kind}, o), do: Map.get(o.counters, kind, 0) > 0
 
   defp filter?(game, :modified, o), do: modified?(game, o)
+  defp filter?(game, :equipped, o), do: equipped?(game, o)
 
   @doc """
   700.9: a modified permanent has a counter on it, is equipped (whoever controls the
@@ -1320,6 +1343,10 @@ defmodule Doppelgang.Characteristics do
     Enum.any?(o.counters, fn {_, n} -> n > 0 end) or
       modified_by?(game.battlefield, o.id, o.controller)
   end
+
+  @doc "301.5: whether an Equipment is attached to the permanent."
+  def equipped?(game, %Object{id: id}),
+    do: Enum.any?(game.battlefield, &(&1.attached_to == id and :equipment in &1.card.subtypes))
 
   # Asked of every creature again and again: a plain walk is several times faster than `Enum.any?/2`.
   defp modified_by?([%{attached_to: id} = a | rest], id, controller) do
@@ -1359,12 +1386,13 @@ defmodule Doppelgang.Characteristics do
   @sayings ~w(ability_cost_reductions any_colour_for attackers_barred cast_from_top choose_colour choose_type
               controls_host entering_silent max_hand_size others_enter_choosing
               others_enter_untapped silent_combat spells_are untapping
-              cost_per_target dying_exiled
+              dying_exiled
               equip_at_instant exile_casting extra_land_plays face_down first_equip_free flash_for
               free_casts graveyard_casting graveyard_escape graveyard_exiled graveyard_retrace graveyard_scavenge
               hand_cards_have lands_from_graveyard lands_from_library_top looks_at_top mana_extra
               opponents_cant_cast opponents_cast_as_sorcery others_enter_tapped others_enter_with
-              player_has prevents replacements spell_cost_reduction spells_cost_more spells_have
+              player_has prevents replacements spell_costs
+              spells_have spells_uncounterable
               top_revealed triggers_again uncast_exiled)a
   @silent Map.take(%Card{}, @sayings)
 

@@ -941,63 +941,74 @@ defmodule Doppelgang.Casting do
 
   @doc """
   601.2f: the cost of a spell cast from the zone `from` after increases
-  (`spells_cost_more`: effects on its caster this turn, and permanents'
-  static abilities) and reductions, which take off generic mana only: the
-  card's own (`cost_reductions`) and those of permanents its caster controls
-  (`spell_cost_reduction`). See `Doppelgang.Card`.
+  (effects on its caster this turn, and what permanents say spells cost,
+  `spell_costs`) and reductions: the card's own (`cost_reductions`) and
+  those permanents say. See `Doppelgang.Card`.
   """
   def reduced(s, p, card, {mana, costs}, from \\ nil) do
     own = for {n, amount} <- card.cost_reductions, do: n * reduction(s, p, amount)
+
+    # What permanents make spells like this one cost (`Card.spell_costs`), but for its targets
+    # (`Doppelgang.TargetCost`).
+    changes =
+      for o <- Characteristics.saying(s, :spell_costs),
+          %{targets: nil} = change <- o.card.spell_costs,
+          costs_for?(s, o, change, p, card, from),
+          do: {o, change}
+
+    generic =
+      for {o, %{mana: nil} = change} <- changes,
+          do: change.n * if(change.per, do: reduction(s, o.controller, change.per), else: 1)
 
     # Increases come first ("spells they cast this turn cost {2} more to cast", "spells
     # your opponents cast from graveyards or from exile cost {2} more to cast").
     more =
       Enum.sum(for %{player: ^p, spells_cost_more: n} <- s.effects, do: n) +
-        Enum.sum(
-          for o <- Characteristics.saying(s, :spells_cost_more),
-              %{n: n, who: who, from: zones} <- [o.card.spells_cost_more],
-              who == :you == (o.controller == p),
-              zones == nil or from in zones,
-              do: n
-        )
+        Enum.sum(Enum.filter(generic, &(&1 > 0)))
 
     mana = if more > 0, do: Mana.add_generic(mana, more), else: mana
 
-    others =
-      for o <- Characteristics.saying(s, :spell_cost_reduction),
-          o.controller == p,
-          %{types: types, n: n} = reduction <- [o.card.spell_cost_reduction],
-          types == :any or Enum.any?(types, &(&1 in card.types)),
-          from == nil or from != Map.get(reduction, :not_from),
-          Map.get(reduction, :colour) in [nil | Card.colours(card)],
-          reduces?(Map.get(reduction, :of), o, card),
-          do: n
-
-    mana = less_coloured(s, p, card, mana)
+    # "Legendary spells you cast cost {R}{G} less to cast. This effect reduces only the amount
+    # of colored mana you pay."
+    mana = for {_, %{mana: [_ | _] = less}} <- changes, reduce: mana, do: (mana -> mana -- less)
 
     # "The next spell you cast this turn costs {1} less to cast" (`next_spell_cast/2`).
     next = for %{player: ^p, next_spell_costs_less: n} <- s.effects, do: n
-    n = Enum.sum(own) + Enum.sum(others) + Enum.sum(next)
+
+    n = Enum.sum(own) + Enum.sum(next) - Enum.sum(Enum.filter(generic, &(&1 < 0)))
 
     if adds_mana?(card),
       do: {less_of_total(mana, n), costs},
       else: {less(mana, n), costs}
   end
 
-  # The spells a permanent's reduction is for: any (nil), of the type chosen for it, or those with
-  # all these filters ("Aura and Equipment spells you cast").
-  defp reduces?(nil, _source, _card), do: true
-  defp reduces?(:chosen_type, source, card), do: source.chosen_type in card.types
-  defp reduces?(filters, _source, card), do: Enum.all?(filters, &Target.card_holds?(card, &1))
+  # Whether a permanent's change to what spells cost (`Card.spell_costs`) is for `card`, cast by
+  # `p` from the zone `from`: what's said of its caster, of the spell ("of the chosen type":
+  # the type chosen for that permanent), of where it's cast from, and "the first each turn".
+  defp costs_for?(s, source, change, p, card, from) do
+    spell = %Object{card: card, owner: p, controller: p}
 
-  # "Legendary spells you cast cost {R}{G} less to cast. This effect reduces only the amount of
-  # colored mana you pay."
-  defp less_coloured(s, p, card, mana) do
-    for %{controller: ^p} = o <- Characteristics.saying(s, :spell_cost_reduction),
-        %{mana: less, of: of} <- [o.card.spell_cost_reduction],
-        reduces?(of, o, card),
-        reduce: mana,
-        do: (mana -> mana -- less)
+    change.who == :you == (source.controller == p) and
+      case change.of do
+        :chosen_type -> source.chosen_type in card.types
+        filters -> Target.spell?(spell, filters, p, s)
+      end and
+      case change.from do
+        nil -> true
+        {:in, zones} -> from in zones
+        {:not, zone} -> from == nil or from != zone
+      end and not (change.first and cast_this_turn?(s, p, change.of))
+  end
+
+  # Whether `p` has cast a spell with these filters this turn (one being cast isn't yet).
+  defp cast_this_turn?(s, p, filters) do
+    Enum.any?(State.this_turn(s), fn
+      {:cast, ^p, name, _id} ->
+        Target.spell?(%Object{card: Card.get_any(name), owner: p, controller: p}, filters, p, s)
+
+      _ ->
+        false
+    end)
   end
 
   # Whether mana may be added to its cost as it's cast, for its caster's choices (601.2b).
@@ -1042,6 +1053,9 @@ defmodule Doppelgang.Casting do
         State.player(s, p).graveyard,
         &(types == :any or Enum.any?(types, fn t -> t in &1.card.types end))
       )
+
+  def reduction(s, p, {:exile_and_graveyard_cards, types}),
+    do: State.exile_and_graveyard_count(s, p, types)
 
   def reduction(s, p, :attacked_with),
     do:
@@ -1848,6 +1862,7 @@ defmodule Doppelgang.Casting do
     options =
       for target <- candidates(s, requirement, p, id),
           target not in chosen,
+          Target.together?(s, unwrap(requirement), chosen, target),
           not related? or Target.relatable?(s, all, p, id, nil, {i, target}),
           do: {:target, target}
 
@@ -2597,6 +2612,13 @@ defmodule Doppelgang.Casting do
   defp choosable(s, p, {:cost, kind, filter}, _source, self)
        when {kind, filter} == {:exile, :other_card} or kind == :card_types,
        do: for(o <- s |> State.player(p) |> graveyard_without(self), do: o.id)
+
+  # "Exile another creature card from your graveyard".
+  defp choosable(s, p, {:cost, :exile, {:other_card, types}}, _source, self) do
+    for o <- s |> State.player(p) |> graveyard_without(self),
+        Enum.any?(types, &(&1 in o.card.types)),
+        do: o.id
+  end
 
   # "Exile a white card from your hand".
   defp choosable(s, p, {:cost, :exile, {:hand, colour}}, _source, self),

@@ -1,0 +1,450 @@
+# Cards of the Peasant and Temur cubes, Reality Fracture and Final Fantasy whose rules recur
+# across them: amounts, costs, damage, zones, tokens.
+
+Jumbo Cactuar {5}{G}{G}
+Creature — Plant 1/7
+10,000 Needles — Whenever this creature attacks, it gets +9999/+0 until end of turn.
+
+Butch DeLoria, Tunnel Snake {1}{B}
+Legendary Creature — Human Rogue 2/2
+Menace (This creature can't be blocked except by two or more creatures.)
+Tunnel Snakes Rule! — Whenever Butch DeLoria attacks, it gets +1/+1 until end of turn for each other Rogue and/or Snake you control.
+{1}{B}: Put a menace counter on another target creature. It becomes a Rogue in addition to its other types.
+
+Chrome Host Seedshark {2}{U}
+Creature — Phyrexian Shark 2/4
+Flying
+Whenever you cast a noncreature spell, incubate X, where X is that spell's mana value. (Create an Incubator token with X +1/+1 counters on it and "{2}: Transform this token." It transforms into a 0/0 Phyrexian artifact creature.)
+
+Spell Swindle {3}{U}{U}
+Instant
+Counter target spell. Create X Treasure tokens, where X is that spell's mana value. (They're artifacts with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Shantotto, Tactician Magician {1}{U}{R}
+Legendary Creature — Dwarf Wizard 0/4
+Whenever you cast a noncreature spell, Shantotto gets +X/+0 until end of turn, where X is the amount of mana spent to cast that spell. If X is 4 or more, draw a card.
+
+Memory Deluge {2}{U}{U}
+Instant
+Look at the top X cards of your library, where X is the amount of mana spent to cast this spell. Put two of them into your hand and the rest on the bottom of your library in a random order.
+Flashback {5}{U}{U} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Ill-Timed Explosion {2}{U}{R}
+Sorcery
+Draw two cards. Then you may discard two cards. When you do, Ill-Timed Explosion deals X damage to each creature, where X is the greatest mana value among cards discarded this way.
+
+Crackling Drake {U}{U}{R}{R}
+Creature — Drake */4
+Flying
+Crackling Drake's power is equal to the total number of instant and sorcery cards you own in exile and in your graveyard.
+When this creature enters, draw a card.
+
+Huskburster Swarm {7}{B}
+Creature — Elemental Insect 6/6
+This spell costs {1} less to cast for each creature card you own in exile and in your graveyard.
+Menace, deathtouch
+
+Karn, Gilded Guardian {2/W}{2/U}{2/B}{2/R}{2/G}
+Legendary Artifact Creature — Golem 5/5
+Vigilance, trample
+When Karn enters, draw a card for each color among other artifacts you control.
+
+Phyrexian Swarmlord {4}{G}{G}
+Creature — Phyrexian Insect Horror 4/4
+Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)
+At the beginning of your upkeep, create a 1/1 green Phyrexian Insect creature token with infect for each poison counter your opponents have.
+
+Dark Matter Manipulator {B}
+Creature — Human Warlock 1/2
+When this creature enters, mill three cards.
+This creature gets +2/+0 for every seven cards in your graveyard.
+
+Inferno Titan {4}{R}{R}
+Creature — Giant 6/6
+{R}: This creature gets +1/+0 until end of turn.
+Whenever this creature enters or attacks, it deals 3 damage divided as you choose among one, two, or three targets.
+
+Barret Wallace {3}{R}
+Legendary Creature — Human Rebel 4/4
+Reach
+Whenever Barret Wallace attacks, it deals damage equal to the number of equipped creatures you control to defending player.
+
+Noise Marine {4}{R}
+Creature — Astartes Warrior 3/2
+Cascade (When you cast this spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)
+Sonic Blaster — When this creature enters, it deals damage equal to the number of spells you've cast this turn to any target.
+
+General Marhault Elsdragon {2}{R}{G}
+Legendary Creature — Elf Warrior 4/4
+Whenever a creature you control becomes blocked, it gets +3/+3 until end of turn for each creature blocking it.
+
+Galuf's Final Act {1}{G}
+Instant
+Until end of turn, target creature gets +1/+0 and gains "When this creature dies, put a number of +1/+1 counters equal to its power on up to one target creature."
+
+Jenova, Ancient Calamity {2}{B}{G}
+Legendary Creature — Alien 1/5
+At the beginning of combat on your turn, put a number of +1/+1 counters equal to Jenova's power on up to one other target creature. That creature becomes a Mutant in addition to its other types.
+Whenever a Mutant you control dies during your turn, you draw cards equal to its power.
+
+Item Shopkeep {1}{R}
+Creature — Human Citizen 2/2
+Whenever you attack, target attacking equipped creature gains menace until end of turn. (It can't be blocked except by two or more creatures.)
+
+Fire {1}{R}
+Instant
+Fire deals 2 damage divided as you choose among one or two targets.
+//
+Ice {1}{U}
+Instant
+Tap target permanent.
+Draw a card.
+
+Forked Bolt {R}
+Sorcery
+Forked Bolt deals 2 damage divided as you choose among one or two targets.
+
+Slash of Light {1}{W}
+Instant
+Slash of Light deals damage equal to the number of creatures you control plus the number of Equipment you control to target creature.
+
+Summon: Esper Ramuh {2}{R}{R}
+Enchantment Creature — Saga Wizard 3/3
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Judgment Bolt — This creature deals damage equal to the number of noncreature, nonland cards in your graveyard to target creature an opponent controls.
+II, III — Wizards you control get +1/+0 until end of turn.
+
+Summon: Bahamut {9}
+Enchantment Creature — Saga Dragon 9/9
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.)
+I, II — Destroy up to one target nonland permanent.
+III — Draw two cards.
+IV — Mega Flare — This creature deals damage equal to the total mana value of other permanents you control to each opponent.
+Flying
+
+Exdeath, Void Warlock {1}{B}{G}
+Legendary Creature — Spirit Warlock 3/3
+When Exdeath enters, you gain 3 life.
+At the beginning of your end step, if there are six or more permanent cards in your graveyard, transform Exdeath.
+//
+Neo Exdeath, Dimension's End
+Legendary Creature — Spirit Avatar */3
+Trample
+Neo Exdeath's power is equal to the number of permanent cards in your graveyard.
+
+Joraga Treespeaker {G}
+Creature — Elf Druid 1/1
+Level up {1}{G} ({1}{G}: Put a level counter on this. Level up only as a sorcery.)
+LEVEL 1-4
+1/2
+{T}: Add {G}{G}.
+LEVEL 5+
+1/4
+Elves you control have "{T}: Add {G}{G}."
+
+Eye of Ugin
+Legendary Land
+Colorless Eldrazi spells you cast cost {2} less to cast.
+{7}, {T}: Search your library for a colorless creature card, reveal it, put it into your hand, then shuffle.
+
+Temur Battlecrier {G}{U}{R}
+Creature — Orc Ranger 4/3
+During your turn, spells you cast cost {1} less to cast for each creature you control with power 4 or greater.
+
+Yuna, Hope of Spira {3}{G}{W}
+Legendary Creature — Human Cleric 3/5
+During your turn, Yuna and enchantment creatures you control have trample, lifelink, and ward {2}.
+At the beginning of your end step, return up to one target enchantment card from your graveyard to the battlefield with a finality counter on it. (If a permanent with a finality counter on it would be put into a graveyard from the battlefield, exile it instead.)
+
+Dion, Bahamut's Dominant {3}{W}
+Legendary Creature — Human Noble Knight 3/3
+Dragonfire Dive — During your turn, Dion and other Knights you control have flying.
+When Dion enters, create a 2/2 white Knight creature token.
+{4}{W}{W}, {T}: Exile Dion, then return it to the battlefield transformed under its owner's control. Activate only as a sorcery.
+//
+Bahamut, Warden of Light
+Legendary Enchantment Creature — Saga Dragon 5/5
+(As this Saga enters and after your draw step, add a lore counter.)
+I, II — Wings of Light — Put a +1/+1 counter on each other creature you control. Those creatures gain flying until end of turn.
+III — Gigaflare — Destroy target permanent. Exile Bahamut, then return it to the battlefield (front face up).
+Flying
+
+Rishkar, Peema Renegade {2}{G}
+Legendary Creature — Elf Druid 2/2
+When Rishkar enters, put a +1/+1 counter on each of up to two target creatures.
+Each creature you control with a counter on it has "{T}: Add {G}."
+
+Goblin Anarchomancer {R}{G}
+Creature — Goblin Shaman 2/2
+Each spell you cast that's red or green costs {1} less to cast.
+
+Thalia, the Survivor {3}{W}
+Legendary Creature — Human Soldier 3/4
+Lifelink
+Noncreature spells your opponents cast cost {1} more to cast.
+
+Thryx, the Sudden Storm {3}{U}{U}
+Legendary Creature — Elemental Giant 4/5
+Flash (You may cast this spell any time you could cast an instant.)
+Flying
+Spells you cast with mana value 5 or greater cost {1} less to cast and can't be countered.
+
+Serah Farron {1}{G}{W}
+Legendary Creature — Human Citizen 2/2
+The first legendary creature spell you cast each turn costs {2} less to cast.
+At the beginning of combat on your turn, if you control two or more other legendary creatures, you may transform Serah Farron.
+//
+Crystallized Serah
+Legendary Artifact
+The first legendary creature spell you cast each turn costs {2} less to cast.
+Legendary creatures you control get +2/+2.
+
+Fresh Start {1}{U}
+Enchantment — Aura
+Flash
+Enchant creature
+Enchanted creature gets -5/-0 and loses all abilities.
+
+Aettir and Priwen {6}
+Legendary Artifact — Equipment
+Equipped creature has base power and toughness X/X, where X is your life total.
+Equip {5}
+
+Bria, Riptide Rogue {2}{U}{R}
+Legendary Creature — Otter Rogue 3/3
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+Other creatures you control have prowess. (If a creature has multiple instances of prowess, each triggers separately.)
+Whenever you cast a noncreature spell, target creature you control can't be blocked this turn.
+
+Kuja, Genome Sorcerer {2}{B}{R}
+Legendary Creature — Human Mutant Wizard 3/4
+At the beginning of your end step, create a tapped 0/1 black Wizard creature token with "Whenever you cast a noncreature spell, this token deals 1 damage to each opponent." Then if you control four or more Wizards, transform Kuja.
+//
+Trance Kuja, Fate Defied
+Legendary Creature — Avatar Wizard 4/6
+Flare Star — If a Wizard you control would deal damage to a permanent or player, it deals double that damage instead.
+
+Torbran, Thane of Red Fell {1}{R}{R}{R}
+Legendary Creature — Dwarf Noble 2/4
+If a red source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 2 instead.
+
+Obosh, the Preypiercer {3}{B/R}{B/R}
+Legendary Creature — Hellion Horror 3/5
+Companion — Your starting deck contains only cards with odd mana values and land cards. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)
+If a source you control with an odd mana value would deal damage to a permanent or player, it deals double that damage to that permanent or player instead.
+
+The Mindskinner {U}{U}{U}
+Legendary Enchantment Creature — Nightmare 10/1
+The Mindskinner can't be blocked.
+If a source you control would deal damage to an opponent, prevent that damage and each opponent mills that many cards.
+
+Tomik, Izzet Sparkmage {1}{R}
+Legendary Creature — Human Wizard 1/2
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+If a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, it deals that much damage plus 1 instead.
+
+Bruvac the Grandiloquent {2}{U}
+Legendary Creature — Human Advisor 1/4
+If an opponent would mill one or more cards, they mill twice that many cards instead. (To mill a card, a player puts the top card of their library into their graveyard.)
+
+Undergrowth Champion {1}{G}{G}
+Creature — Elemental 2/2
+If damage would be dealt to this creature while it has a +1/+1 counter on it, prevent that damage and remove a +1/+1 counter from this creature.
+Landfall — Whenever a land you control enters, put a +1/+1 counter on this creature.
+
+Draconic Visitor {3}{R}{R}
+Creature — Dragon 5/5
+Flying
+If one or more artifact tokens would be created under your control, that many 5/5 red Dragon creature tokens with flying are created instead.
+
+Quina, Qu Gourmet {2}{G}
+Legendary Creature — Qu 2/3
+If one or more tokens would be created under your control, those tokens plus a 1/1 green Frog creature token are created instead.
+{2}, Sacrifice a Frog: Put a +1/+1 counter on Quina.
+
+Crystal Fragments {W}
+Artifact — Equipment
+Equipped creature gets +1/+1.
+{5}{W}{W}: Exile this Equipment, then return it to the battlefield transformed under its owner's control. Activate only as a sorcery.
+Equip {1}
+//
+Summon: Alexander
+Enchantment Creature — Saga Construct 4/3
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I, II — Prevent all damage that would be dealt to creatures you control this turn.
+III — Tap all creatures your opponents control.
+Flying
+
+Grim Repriser {B}{R}
+Creature — Zombie Bard 2/2
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+{B}{R}: Return this card from your graveyard to the battlefield with a finality counter on it. Activate only if an opponent has been dealt noncombat damage this turn. (If a creature with a finality counter on it would die, exile it instead.)
+
+Fang, Fearless l'Cie {2}{B}
+Legendary Creature — Human Warrior 2/3
+Whenever one or more cards leave your graveyard, you draw a card and you lose 1 life. This ability triggers only once each turn.
+(Melds with Vanille, Cheerful l'Cie.)
+//
+Ragnarok, Divine Deliverance
+Legendary Creature — Beast Avatar 7/6
+Reach, vigilance, menace, trample, haste
+When Ragnarok dies, destroy target permanent and return target nonlegendary permanent card from your graveyard to the battlefield.
+
+Joshua, Phoenix's Dominant {1}{R}{W}
+Legendary Creature — Human Noble Wizard 3/4
+When Joshua enters, discard up to two cards, then draw that many cards.
+{3}{R}{W}, {T}: Exile Joshua, then return it to the battlefield transformed under its owner's control. Activate only as a sorcery.
+//
+Phoenix, Warden of Fire
+Legendary Enchantment Creature — Saga Phoenix 4/4
+(As this Saga enters and after your draw step, add a lore counter.)
+I, II — Rising Flames — Phoenix deals 2 damage to each opponent.
+III — Flames of Rebirth — Return any number of target creature cards with total mana value 6 or less from your graveyard to the battlefield. Exile Phoenix, then return it to the battlefield (front face up).
+Flying, lifelink
+
+Evil Reawakened {4}{B}
+Sorcery
+Return target creature card from your graveyard to the battlefield with two additional +1/+1 counters on it.
+
+Lively Dirge {1}{B}
+Sorcery
+Spree (Choose one or more additional costs.)
++ {1} — Search your library for a card, put it into your graveyard, then shuffle.
++ {2} — Return up to two creature cards with total mana value 4 or less from your graveyard to the battlefield.
+
+Graceful Restoration {3}{W}{B}
+Sorcery
+Choose one —
+• Return target creature card from your graveyard to the battlefield with an additional +1/+1 counter on it.
+• Return up to two target creature cards with power 2 or less from your graveyard to the battlefield.
+
+Relentless X-ATM092 {6}
+Artifact Creature — Robot Spider 6/5
+This creature can't be blocked except by three or more creatures.
+{8}: Return this card from your graveyard to the battlefield tapped with a finality counter on it. (If a creature with a finality counter on it would die, exile it instead.)
+
+Garland, Knight of Cornelia {B}{R}
+Legendary Creature — Human Knight 3/2
+Whenever you cast a noncreature spell, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+{3}{B}{B}{R}{R}: Return this card from your graveyard to the battlefield transformed. Activate only as a sorcery.
+//
+Chaos, the Endless
+Legendary Creature — Demon 5/5
+Flying
+When Chaos dies, put it on the bottom of its owner's library.
+
+Proctor of Potential {W}{U}
+Creature — Human Cleric 3/1
+Whenever this creature or another creature you control enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+{W}{U}: Return this card from your graveyard to the battlefield with a finality counter on it. Activate only if you've scried or surveilled this turn. (If a creature with a finality counter on it would die, exile it instead.)
+
+Gallia, Tragic Host {1}{B}
+Legendary Creature — Zombie Satyr 2/1
+Menace (This creature can't be blocked except by two or more creatures.)
+{4}{B}, Exile another creature card from your graveyard: Return this card from your graveyard to the battlefield tapped with a +1/+1 counter on her.
+
+Thing in the Ice {1}{U}
+Creature — Horror 0/4
+Defender
+This creature enters with four ice counters on it.
+Whenever you cast an instant or sorcery spell, remove an ice counter from this creature. Then if it has no ice counters on it, transform it.
+//
+Awoken Horror
+Creature — Kraken Horror 7/8
+When this creature transforms into Awoken Horror, return all non-Horror creatures to their owners' hands.
+
+Strixhaven Stadium {3}
+Artifact
+{T}: Add {C}. Put a point counter on this artifact.
+Whenever a creature deals combat damage to you, remove a point counter from this artifact.
+Whenever a creature you control deals combat damage to an opponent, put a point counter on this artifact. Then if it has ten or more point counters on it, remove them all and that player loses the game.
+
+Cecil, Dark Knight {B}
+Legendary Creature — Human Knight 2/3
+Deathtouch
+Darkness — Whenever Cecil deals damage, you lose that much life. Then if your life total is less than or equal to half your starting life total, untap Cecil and transform it.
+//
+Cecil, Redeemed Paladin
+Legendary Creature — Human Knight 4/4
+Lifelink
+Protect — Whenever Cecil attacks, other attacking creatures gain indestructible until end of turn.
+
+Sab-Sunen, Luxa Embodied {3}{G}{U}
+Legendary Creature — God 6/6
+Reach, trample, indestructible
+Sab-Sunen can't attack or block unless it has an even number of counters on it. (Zero is even.)
+At the beginning of your first main phase, put a +1/+1 counter on Sab-Sunen. Then if it has an odd number of counters on it, draw two cards.
+
+Smoldering Egg {1}{R}
+Creature — Dragon Egg 0/4
+Defender
+Whenever you cast an instant or sorcery spell, put a number of ember counters on this creature equal to the amount of mana spent to cast that spell. Then if this creature has seven or more ember counters on it, remove them and transform this creature.
+//
+Ashmouth Dragon
+Creature — Dragon 4/4
+Flying
+Whenever you cast an instant or sorcery spell, this creature deals 2 damage to any target.
+
+Runaway Steam-Kin {1}{R}
+Creature — Elemental 1/1
+Whenever you cast a red spell, if this creature has fewer than three +1/+1 counters on it, put a +1/+1 counter on this creature.
+Remove three +1/+1 counters from this creature: Add {R}{R}{R}.
+
+Roar of Endless Song {2}{G}{U}{R}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I, II — Create a 5/5 green Elephant creature token.
+III — Double the power and toughness of each creature you control until end of turn.
+
+Dragonclaw Strike {2/G}{2/U}{2/R}
+Sorcery
+Double the power and toughness of target creature you control until end of turn. Then it fights up to one target creature an opponent controls. (Each deals damage equal to its power to the other.)
+
+Tifa Lockhart {1}{G}
+Legendary Creature — Human Monk 1/2
+Trample
+Landfall — Whenever a land you control enters, double Tifa Lockhart's power until end of turn.
+
+Cityscape Leveler {8}
+Artifact Creature — Construct 8/8
+Trample
+When you cast this spell and whenever this creature attacks, destroy up to one target nonland permanent. Its controller creates a tapped Powerstone token.
+Unearth {8}
+
+Tireless Provisioner {2}{G}
+Creature — Elf Scout 3/2
+Landfall — Whenever a land you control enters, create a Food token or a Treasure token. (Food is an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life." Treasure is an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Triplicate Titan {9}
+Artifact Creature — Golem 9/9
+Flying, vigilance, trample
+When this creature dies, create a 3/3 colorless Golem artifact creature token with flying, a 3/3 colorless Golem artifact creature token with vigilance, and a 3/3 colorless Golem artifact creature token with trample.
+
+Trostani's Summoner {5}{G}{W}
+Creature — Elf Shaman 1/1
+When this creature enters, create a 2/2 white Knight creature token with vigilance, a 3/3 green Centaur creature token, and a 4/4 green Rhino creature token with trample.
+
+Vraska, the Cutting Glare {B}{B}{G}
+Legendary Creature — Gorgon Assassin 4/4
+Deathtouch
+When Vraska enters, if you control six or more lands, destroy target permanent an opponent controls. They create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+The Regalia {4}
+Legendary Artifact — Vehicle 4/4
+Haste
+Whenever The Regalia attacks, reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield tapped and the rest on the bottom of your library in a random order.
+Crew 1
+
+Nissa, Resurgent Animist {2}{G}
+Legendary Creature — Elf Scout 3/3
+Landfall — Whenever a land you control enters, add one mana of any color. Then if this is the second time this ability has resolved this turn, reveal cards from the top of your library until you reveal an Elf or Elemental card. Put that card into your hand and the rest on the bottom of your library in a random order.
+
+Thrasios, Triton Hero {G}{U}
+Legendary Creature — Merfolk Wizard 1/3
+{4}: Scry 1, then reveal the top card of your library. If it's a land card, put it onto the battlefield tapped. Otherwise, draw a card.
+Partner (You can have two commanders if both have partner.)
+
+From Father to Son {1}{W}
+Sorcery
+Search your library for a Vehicle card, reveal it, and put it into your hand. If this spell was cast from a graveyard, put that card onto the battlefield instead. Then shuffle.
+Flashback {4}{W}{W}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)

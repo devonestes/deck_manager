@@ -78,9 +78,16 @@ defmodule Doppelgang.Card do
   `{:total_power, requirement}`, `{:if, condition}` once, a
   `Doppelgang.Condition` ("if a creature died this turn", "if you control a Wizard"),
   `{:if_targets, requirement}` once if one of its targets meets the requirement ("if it
-  targets a tapped creature": known only once targets are chosen, 601.2c); `spell_cost_reduction` on a permanent,
-  `%{types: types | :any, n: n}` (and `colour`, `not_from: zone`), makes its controller's spells of those types
-  cost {n} less ("Instant and sorcery spells you cast cost {1} less", "Black creature spells ...").
+  targets a tapped creature": known only once targets are chosen, 601.2c); `spell_costs` on a permanent
+  is what it makes spells cost, each `%{who: :you | :opponents, of: spell filters | :chosen_type,
+  n: n, per: amount | nil, first: boolean, from: nil | {:in, zones} | {:not, zone},
+  mana: nil | coloured symbols, targets: nil | :each | requirement}`: spells `of` that kind cast
+  by its controller or their opponents cost {n} more, or less if n is negative ("Instant and
+  sorcery spells you cast cost {1} less", "Noncreature spells your opponents cast cost {1}
+  more"), for each of `per`, only the `first` each turn, cast `from` those zones or not from
+  that one, `mana` being coloured symbols taken off instead ("cost {R}{G} less"), and
+  `targets` for each target or once if one of the targets meets a requirement
+  (`Doppelgang.TargetCost`).
   305.2: `extra_land_plays` on a permanent lets its controller play that many
   more lands each of their turns, `lands_from_graveyard` lets them play
   lands from their graveyard and `lands_from_library_top` from the top of
@@ -567,7 +574,16 @@ defmodule Doppelgang.Card do
     # transforms into ~, you get an emblem with ...").
     as_transforms: [],
     cost_reductions: [],
-    spell_cost_reduction: nil,
+    # 601.2f: what a permanent makes spells cost: `%{who: :you | :opponents (who casts them),
+    # of: spell filters (`Target.spell?/4`), n: generic mana more (less below 0), per: an
+    # amount it's for each of, as its controller counts it (`Casting.reduction/3`) or nil,
+    # first: only the first such spell they cast each turn}` each ("Noncreature spells your
+    # opponents cast cost {1} more to cast", "Each spell you cast that's red or green costs {1}
+    # less to cast", "The first legendary creature spell you cast each turn costs {2} less").
+    spell_costs: [],
+    # 101.2: "Spells you cast with mana value 5 or greater can't be countered": the spell
+    # filters of its controller's spells that can't be.
+    spells_uncounterable: [],
     # 602.2b: "Activated abilities of artifacts you control cost {1} less to activate. This
     # effect can't reduce the mana in that cost to less than one mana": `%{of: requirement |
     # :you (abilities they activate), mana: whether mana abilities too, n: 1, least: 1}` each;
@@ -586,11 +602,9 @@ defmodule Doppelgang.Card do
     opponents_cast_as_sorcery: false,
     # 601.2f: "spells your opponents cast from graveyards or from exile cost {2} more to
     # cast": `%{n: 2, who: :opponents | :you, from: [zone] | nil}`.
-    spells_cost_more: nil,
     # What the spells of its controller (`who: :you`) or of their opponents (`:opponents`) cost
     # more, or less (`n` below 0), for each target (`Doppelgang.TargetCost`):
     # `[%{who: who, n: n}]`.
-    cost_per_target: [],
     # 113.6: "enchantment spells you cast from your hand have cascade": `%{types: [type] | :any,
     # from: :hand | nil, triggers: [trigger]}`, the triggers of a keyword the spells have.
     spells_have: nil,
@@ -756,11 +770,11 @@ defmodule Doppelgang.Card do
     Path.expand("../../priv/cards.txt", __DIR__)
     | Path.expand("../../priv/cards/*.txt", __DIR__)
       |> Path.wildcard()
-      |> Enum.sort_by(
-        &{Enum.find_index(["neo_", "next_"], fn set ->
-           String.starts_with?(Path.basename(&1), set)
-         end) || -1, &1}
-      )
+      |> Enum.sort_by(fn file ->
+        name = Path.basename(file)
+        later = Enum.find_index(["neo_", "next_"], &String.starts_with?(name, &1))
+        {if(later, do: later + 1, else: 0), file}
+      end)
   ]
 
   for file <- card_files, do: @external_resource(file)

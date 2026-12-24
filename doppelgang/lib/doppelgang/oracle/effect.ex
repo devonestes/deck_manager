@@ -207,7 +207,7 @@ defmodule Doppelgang.Oracle.Effect do
 
   defp effect([{:word, "until"}, {:word, "end"}, {:word, "of"}, {:word, "turn"}, :comma | rest]) do
     with {:ok, %{duration: nil} = effect, rest} <- prefixed_effect(rest),
-         true <- effect.verb in [:get, :gain, :double_power] do
+         true <- effect.verb in [:get, :gain, :double_power, :double] do
       {:ok, %{effect | duration: :end_of_turn}, rest}
     else
       _ -> :error
@@ -408,6 +408,30 @@ defmodule Doppelgang.Oracle.Effect do
     end
   end
 
+  # 701.10a-b: "double the power and toughness of each creature you control until end of
+  # turn", "double ~'s power until end of turn" (`keywords`: which of the two).
+  defp effect([
+         {:word, "double"},
+         {:word, "the"},
+         {:word, "power"},
+         {:word, "and"},
+         {:word, "toughness"},
+         {:word, "of"} | rest
+       ]) do
+    with {:ok, object, rest} <- object(rest) do
+      until_end_of_turn(
+        %__MODULE__{verb: :double, object: object, keywords: [:power, :toughness]},
+        rest
+      )
+    end
+  end
+
+  defp effect([{:word, "double"}, :self, {:word, "'s"}, {:word, "power"} | rest]) do
+    with {:ok, object, []} <- object([:self]),
+         do:
+           until_end_of_turn(%__MODULE__{verb: :double, object: object, keywords: [:power]}, rest)
+  end
+
   # 613.4d: "switch target creature's power and toughness until end of turn".
   defp effect([
          {:word, "switch"},
@@ -605,6 +629,24 @@ defmodule Doppelgang.Oracle.Effect do
     end
   end
 
+  # "Put a number of +1/+1 counters equal to its power on up to one target creature".
+  defp put_counters([
+         {:word, "a"},
+         {:word, "number"},
+         {:word, "of"},
+         {:plural, {:counter, kind}},
+         {:word, "equal"},
+         {:word, "to"} | rest
+       ]) do
+    with {:ok, q, [{:word, "on"} | rest]} <- Quantity.parse(rest),
+         {:ok, object, rest} <- object(rest) do
+      {:ok, %__MODULE__{verb: :put_counters, counters: [{kind, {:quantity, q}}], object: object},
+       rest}
+    else
+      _ -> :error
+    end
+  end
+
   # "Put a +1/+1 counter on target creature for each land you control": that many times as many.
   defp put_counters(tokens) do
     with {:ok, counters, [{:word, "on"} | rest]} <- counters(tokens, []),
@@ -621,6 +663,18 @@ defmodule Doppelgang.Oracle.Effect do
     case Quantity.count(each) do
       {:ok, q, rest} -> {[{kind, {:quantity, if(n == 1, do: q, else: {:times, n, q})}}], rest}
       :error -> {[{kind, n}], rest}
+    end
+  end
+
+  # "For every three cards in your graveyard": one for each whole three.
+  defp counters_per_each(
+         [{kind, 1}],
+         [{:word, "for"}, {:word, "every"}, {:number, n} | each] = rest
+       )
+       when is_integer(n) do
+    case Quantity.count(each) do
+      {:ok, q, rest} -> {[{kind, {:quantity, {:per, n, q}}}], rest}
+      :error -> {[{kind, 1}], rest}
     end
   end
 
@@ -704,6 +758,10 @@ defmodule Doppelgang.Oracle.Effect do
   defp enters([{:word, "under"}, {:word, whose}, {:word, owner}, {:word, "control"} | rest], acc)
        when whose in ["its", "their"] and owner in ["owner's", "owners'"],
        do: enters(rest, Map.put(acc, :owner, true))
+
+  # 122.6: "with two additional +1/+1 counters on it": besides any it would enter with.
+  defp enters([{:word, "with"}, n, {:word, "additional"} | rest], acc),
+    do: enters([{:word, "with"}, n | rest], acc)
 
   defp enters([{:word, "with"} | with_counters] = tokens, acc) do
     case counters(with_counters, []) do

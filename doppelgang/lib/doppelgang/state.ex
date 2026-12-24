@@ -353,6 +353,15 @@ defmodule Doppelgang.State do
         do: (n -> n + 1)
   end
 
+  @doc "The cards of `types` (or `:any`) `player` owns in exile and in their graveyard."
+  def exile_and_graveyard_count(s, player, types) do
+    %{exile: exile, graveyard: graveyard} = player(s, player)
+
+    Enum.count(exile ++ graveyard, fn o ->
+      o.owner == player and (types == :any or Enum.any?(types, &(&1 in o.card.types)))
+    end)
+  end
+
   @doc "205.2a: how many card types there are among the cards in `players`' graveyards."
   def graveyard_card_types(s, players),
     do: players |> Enum.flat_map(&player(s, &1).graveyard) |> Card.types_among()
@@ -1317,6 +1326,20 @@ defmodule Doppelgang.State do
       [] -> []
       ids -> if Draws.allowed?(s, p), do: ids, else: []
     end
+  end
+
+  @doc """
+  701.13a: `p` mills `n` cards, the top cards of their library into their graveyard (as many
+  as there are). The cards milled are logged (`{:milled, player, ids}`) for "from among them".
+  """
+  def mill(s, p, n) do
+    {ids, s} =
+      Enum.map_reduce(Enum.take(player(s, p).library, n), s, fn card, s ->
+        {moved, s} = move(s, p, :library, card.id, :graveyard)
+        {moved.id, event(s, {:mill, p, moved.card.name})}
+      end)
+
+    event(s, {:milled, p, ids})
   end
 
   @doc "702.52a: instead of drawing, `p` mills N cards and returns the card `id` to hand."

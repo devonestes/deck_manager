@@ -299,7 +299,18 @@ defmodule Doppelgang.VintageW2CostsTest do
       {_, s} =
         MadeUp.into(s, p, :battlefield, %{
           MadeUp.card(@bear)
-          | spell_cost_reduction: %{types: :any, n: 1, not_from: :hand}
+          | spell_costs: [
+              %{
+                who: :you,
+                of: [],
+                n: -1,
+                per: nil,
+                first: false,
+                from: {:not, :hand},
+                mana: nil,
+                targets: nil
+              }
+            ]
         })
 
       s = lands(s, p, "Island", 1)
@@ -347,7 +358,19 @@ defmodule Doppelgang.VintageW2CostsTest do
 
   test "a reduction is taken off X too", %{s: s, p: p} do
     s = lands(s, p, "Mountain", 3)
-    electromancer = %{MadeUp.card(@bear) | spell_cost_reduction: %{types: [:sorcery], n: 1}}
+
+    less = %{
+      who: :you,
+      of: [{:types, [:sorcery]}],
+      n: -1,
+      per: nil,
+      first: false,
+      from: nil,
+      mana: nil,
+      targets: nil
+    }
+
+    electromancer = %{MadeUp.card(@bear) | spell_costs: [less]}
     {_, s} = MadeUp.into(s, p, :battlefield, electromancer)
     blaze = MadeUp.card("Test Blaze {X}{R}\nSorcery\nTest Blaze deals X damage to any target.")
     {blaze, s} = MadeUp.into(s, p, :hand, blaze)

@@ -2,7 +2,7 @@ defmodule Doppelgang.TargetCost do
   @moduledoc """
   601.2f: what permanents make a spell cost for each of its targets ("Spells you cast cost
   {1} less to cast for each target. Spells your opponents cast cost {1} more to cast for each
-  target.", `cost_per_target` in `Doppelgang.Card`). It counts the players and objects that are
+  target.", `targets` of `spell_costs` in `Doppelgang.Card`). It counts the players and objects that are
   targets, not the times the spell says "target": one object chosen twice is one.
 
   The targets are chosen (601.2c) before the total cost is known, so until they are, what
@@ -17,9 +17,8 @@ defmodule Doppelgang.TargetCost do
 
   @doc "`{more, less}`: the generic mana a spell of `p`'s costs more and less for each target."
   def per_target(s, p) do
-    for o <- Characteristics.saying(s, :cost_per_target),
-        %{who: who, n: n} = cost <- o.card.cost_per_target,
-        not is_map_key(cost, :if),
+    for o <- Characteristics.saying(s, :spell_costs),
+        %{who: who, n: n, targets: :each} <- o.card.spell_costs,
         who == :you == (o.controller == p),
         reduce: {0, 0} do
       {more, less} -> if n > 0, do: {more + n, less}, else: {more, less - n}
@@ -29,8 +28,9 @@ defmodule Doppelgang.TargetCost do
   # "Spells your opponents cast that target a creature or planeswalker you control cost {2} more
   # to cast": `{n, whether a target makes it so}` for each permanent that says it.
   defp taxes(s, p) do
-    for o <- Characteristics.saying(s, :cost_per_target),
-        %{who: :opponents, n: n, if: requirement} <- o.card.cost_per_target,
+    for o <- Characteristics.saying(s, :spell_costs),
+        %{who: :opponents, n: n, targets: requirement} when requirement not in [nil, :each] <-
+          o.card.spell_costs,
         o.controller != p do
       {n,
        fn

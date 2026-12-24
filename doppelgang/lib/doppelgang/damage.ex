@@ -65,6 +65,18 @@ defmodule Doppelgang.Damage do
             s = State.event(s, {:prevented, source.card.name, target, amount})
             {s, done, [permanent.id | phantoms]}
 
+          # "Prevent that damage and each opponent mills that many cards": unless it can't
+          # be prevented (615.12).
+          mills_instead?(s, source, target) and preventable?(s, source, kind) ->
+            {:player, p} = target
+
+            s =
+              s
+              |> State.event({:prevented, source.card.name, target, amount})
+              |> State.mill(p, amount)
+
+            {s, done, phantoms}
+
           # 614.1a: "put that many -1/-1 counters on that creature instead": no damage is dealt.
           counters = permanent && counters_instead(s, source, permanent, kind) ->
             {State.add_counters(s, permanent.id, counters, amount, source.controller), done,
@@ -72,7 +84,7 @@ defmodule Doppelgang.Damage do
 
           true ->
             # 614.1a: damage not prevented may be changed ("deals double that damage").
-            amount = replaced(s, source, target, amount)
+            amount = replaced(s, source, target, amount, kind)
             excess = excess(s, source, permanent, amount)
 
             s =
@@ -132,7 +144,7 @@ defmodule Doppelgang.Damage do
   end
 
   # The controller of what damage is dealt to is who replacement effects on it ask about.
-  defp replaced(s, source, target, amount) do
+  defp replaced(s, source, target, amount, kind) do
     to =
       case target do
         {:player, p} -> p
@@ -140,8 +152,24 @@ defmodule Doppelgang.Damage do
         _ -> nil
       end
 
-    Doppelgang.Events.replace(s, :damage, to, amount, by: source.controller)
+    Doppelgang.Events.replace(s, :damage, to, amount,
+      by: source.controller,
+      source: source,
+      kind: if(kind == :combat_damage, do: :combat, else: :noncombat)
+    )
   end
+
+  # 614.1a, 615.1: whether a permanent of the source's controller has damage it would deal to
+  # an opponent prevented, that player milling as many cards instead.
+  defp mills_instead?(s, source, {:player, p}) do
+    p != source.controller and
+      Enum.any?(Characteristics.saying(s, :replacements), fn o ->
+        o.controller == source.controller and
+          Enum.any?(o.card.replacements, &match?(%{event: :damage_to_player, instead: :mill}, &1))
+      end)
+  end
+
+  defp mills_instead?(_s, _source, _target), do: false
 
   # 614.1b: "All damage that would be dealt to you and other permanents you control is
   # dealt to this creature instead" (`:takes_your_damage`); with several, the first.
@@ -202,6 +230,7 @@ defmodule Doppelgang.Damage do
             (permanent != nil and
                (Characteristics.has?(s, permanent, :no_combat_damage) or
                   Characteristics.has?(s, permanent, :no_combat_damage_to))))) or
+      (permanent != nil and Characteristics.has?(s, permanent, :no_damage_to)) or
       Enum.any?(s.effects, fn e ->
         e.object == nil and Characteristics.has_quality?(s, source, Map.get(e, :prevent))
       end) or

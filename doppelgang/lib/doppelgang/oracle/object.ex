@@ -17,7 +17,7 @@ defmodule Doppelgang.Oracle.Object do
       count      := (nothing: one) | N | "up to" N | "up to X" | "any number of" | "one or two"
                   | "up to that many"
       adjective  := colour ["or" colour] | non-X | supertype | "tapped" | "untapped"
-                  | "attacking" | "blocking" | "attacking or blocking" | "modified"
+                  | "attacking" | "blocking" | "attacking or blocking" | "modified" | "equipped"
                     (optionally followed by a comma)
       noun-list  := noun+ (("," | "or" | ", or" | "and/or" | ", and/or") [non-X] noun+)*
                     ("and" joins too when nothing is targeted)
@@ -67,7 +67,10 @@ defmodule Doppelgang.Oracle.Object do
   @types Words.types()
   @type_atoms Map.values(@types)
   @players_named [:target_player, :target_opponent, :that_player]
-  @states Map.new(~w(tapped untapped attacking blocking modified)a, &{Atom.to_string(&1), &1})
+  @states Map.new(
+            ~w(tapped untapped attacking blocking modified equipped)a,
+            &{Atom.to_string(&1), &1}
+          )
 
   # 105.2: "colorless", "multicolored", "monocolored"; 700.6: "historic" (artifacts,
   # legendaries and Sagas); 702.33d: "kicked".
@@ -320,7 +323,9 @@ defmodule Doppelgang.Oracle.Object do
   # the object that triggered an ability, or a target, is a search's or a sacrifice's.
   defp said_here?({:total_mana_value, _}, object),
     do:
-      (object.determiner == :target and object.count == {0, :any}) or
+      (object.determiner == :target and match?({_, max} when max == :any or max > 1, object.count)) or
+        (object.determiner == :count and
+           match?({_, max} when is_integer(max) and max > 1, object.count)) or
         :from_among in object.qualifiers
 
   defp said_here?({:max_mana_value, {:amount, _}}, _object), do: false
@@ -1281,10 +1286,17 @@ defmodule Doppelgang.Oracle.Object do
   end
 
   # 208.4: "creatures you control each with power greater than its base power".
+  # "Creature cards each with mana value 2 or less": each of them, as "with" says of one.
   defp qualifier([{:word, "each"}, {:word, "with"} | rest]) do
     case qualifier([{:word, "with"} | rest]) do
-      {:power_above_base, rest} -> {:power_above_base, rest}
-      _ -> nil
+      {:power_above_base, rest} ->
+        {:power_above_base, rest}
+
+      {{limit, n}, rest} when limit in [:max_mana_value, :min_mana_value, :mana_value] ->
+        {{limit, n}, rest}
+
+      _ ->
+        nil
     end
   end
 
@@ -1349,6 +1361,16 @@ defmodule Doppelgang.Oracle.Object do
   # "With counters on them": any kind.
   defp qualifier([{:word, "with"}, {:word, "counters"}, {:word, "on"}, {:word, "them"} | rest]),
     do: {{:counter, :any}, rest}
+
+  # "With a counter on it": of any kind.
+  defp qualifier([
+         {:word, "with"},
+         {:word, "a"},
+         {:word, "counter"},
+         {:word, "on"},
+         {:word, "it"} | rest
+       ]),
+       do: {{:counter, :any}, rest}
 
   defp qualifier([{:word, "other"}, {:word, "than"}, :self | rest]), do: {:other, rest}
 

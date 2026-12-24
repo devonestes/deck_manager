@@ -63,6 +63,10 @@ defmodule Doppelgang.Condition do
     * `{:opponent_life_at_most, n}`: an opponent has n or less life
     * `{:life_above_starting, n}`: their life total is n or more greater than their
       starting life total (103.4; "greater than" is 1 or more)
+    * `:life_at_most_half_starting`: their life total is half their starting life total or
+      less
+    * `{:counters_parity, kind, :even | :odd}`: the object has an even (or odd) number of
+      those counters (`:any`: of all kinds together)
     * `:first_combat_phase`, `:first_end_step`: it's (or was) the first of the turn, there
       having been no other
     * `:cast_in_your_main_phase`: the spell was cast during its controller's
@@ -310,6 +314,17 @@ defmodule Doppelgang.Condition do
     Enum.any?(game.battlefield, &(&1.id == aura.attached_to and &1.controller == player))
   end
 
+  # "It has an even number of counters on it" (zero is even).
+  def holds?(_game, {:counters_parity, kind, parity}, _player, object) do
+    n =
+      case kind do
+        :any -> Enum.sum(Map.values(object.counters))
+        kind -> Map.get(object.counters, kind, 0)
+      end
+
+    rem(n, 2) == if(parity == :even, do: 0, else: 1)
+  end
+
   def holds?(_game, {:counters_at_least, :any, n}, _player, object),
     do: Enum.sum(Map.values(object.counters)) >= n
 
@@ -465,6 +480,10 @@ defmodule Doppelgang.Condition do
     |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
     |> Enum.any?(fn {_, amounts} -> Enum.sum(amounts) >= n end)
   end
+
+  # 103.4: half the starting life total or less.
+  def holds?(game, :life_at_most_half_starting, player, _object),
+    do: game.players[player].life * 2 <= Doppelgang.Player.starting_life()
 
   def holds?(game, :warped_this_turn, _player, _object),
     do: Enum.any?(this_turn(game), &match?({:cast_with, _, _, :warp}, &1))
