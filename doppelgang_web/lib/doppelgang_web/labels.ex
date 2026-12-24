@@ -891,6 +891,7 @@ defmodule DoppelgangWeb.Labels do
   @doc "The game's events in words, newest first, with whether each is the player's."
   def events(state, n \\ 60) do
     o = objects(state)
+    named = named(state.events)
     you = fn p -> if p == @me, do: "You", else: "Bot" end
 
     state.events
@@ -972,11 +973,20 @@ defmodule DoppelgangWeb.Labels do
         {:legend_rule, p, id} ->
           {"#{you.(p)} kept #{name(o, id)} (the legend rule)", p == @me}
 
+        {:target, p, id, target} ->
+          {"#{sourced(o, named, id)} targets #{owned(o, named, target)}", p == @me}
+
         {:counters, id, :loyalty, k, _} ->
-          {"#{name(o, id)} got #{k} loyalty", nil}
+          {"#{sentence(owned(o, named, {:permanent, id}))} got #{k} loyalty", nil}
 
         {:remove_counters, id, :loyalty, k} ->
-          {"#{name(o, id)} lost #{k} loyalty", nil}
+          {"#{sentence(owned(o, named, {:permanent, id}))} lost #{k} loyalty", nil}
+
+        {:counters, id, kind, k, _} ->
+          {"#{sentence(owned(o, named, {:permanent, id}))} got #{counters(kind, k)}", nil}
+
+        {:remove_counters, id, kind, k} ->
+          {"#{sentence(owned(o, named, {:permanent, id}))} lost #{counters(kind, k)}", nil}
 
         {:companion, p, name} ->
           {"#{you.(p)} revealed #{name} as a companion", p == @me}
@@ -1016,4 +1026,36 @@ defmodule DoppelgangWeb.Labels do
     |> Stream.reject(&is_nil/1)
     |> Enum.take(n)
   end
+
+  # What the events themselves call an object, `%{id => {name, player}}`: for one that has left
+  # the table since.
+  defp named(events) do
+    for {kind, p, name, id} <- events,
+        kind in [:cast, :activate, :trigger, :copy, :enters],
+        into: %{},
+        do: {id, {name, p}}
+  end
+
+  defp sourced(objects, named, id) do
+    case named do
+      %{^id => {name, _}} -> name
+      _ -> name(objects, id)
+    end
+  end
+
+  # What's targeted, and whose it is: a table can have many of the same name.
+  defp owned(objects, _named, {:player, _} = player), do: name(objects, player)
+
+  defp owned(objects, named, {_kind, id}) do
+    case {objects, named} do
+      {%{^id => %{controller: p}}, _} -> "#{possessive(p)} #{name(objects, id)}"
+      {_, %{^id => {name, p}}} -> "#{possessive(p)} #{name}"
+      _ -> "a card"
+    end
+  end
+
+  defp sentence(<<first::utf8, rest::binary>>), do: String.upcase(<<first::utf8>>) <> rest
+
+  defp possessive(@me), do: "your"
+  defp possessive(_), do: "the bot's"
 end

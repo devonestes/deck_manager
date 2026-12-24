@@ -302,4 +302,40 @@ defmodule DoppelgangWeb.LabelsTest do
 
     assert asked.([{:draw, 1, :you}]) =~ "Draw a card"
   end
+
+  test "the log says what is targeted, whose it is, and which counters it got" do
+    s = Doppelgang.new([List.duplicate("Plains", 60), List.duplicate("Plains", 60)], seed: 1)
+    {court, s} = put(s, 0, "Court of Garenbrig")
+    {mine, s} = put(s, 0, "Ornithopter")
+    {theirs, s} = put(s, 1, "Ornithopter")
+
+    s =
+      Enum.reduce(
+        [
+          {:enters, 1, "Grizzly Bears", 900},
+          {:trigger, 0, "Court of Garenbrig", 901},
+          {:target, 0, 901, {:permanent, mine}},
+          {:target, 0, 901, {:permanent, theirs}},
+          {:counters, mine, :p1p1, 2, 0},
+          {:remove_counters, court, :stun, 1},
+          {:activate, 1, "Walking Ballista", 902},
+          {:target, 1, 902, {:player, 0}},
+          {:target, 1, 902, {:permanent, 900}}
+        ],
+        %{s | events: []},
+        &State.event(&2, &1)
+      )
+
+    assert s |> Labels.events() |> Enum.reverse() |> Enum.map(&elem(&1, 0)) == [
+             "Grizzly Bears entered under the bot's control",
+             "Court of Garenbrig triggered",
+             "Court of Garenbrig targets your Ornithopter",
+             "Court of Garenbrig targets the bot's Ornithopter",
+             "Your Ornithopter got 2 +1/+1 counters",
+             "Your Court of Garenbrig lost a stun counter",
+             "Bot activated Walking Ballista",
+             "Walking Ballista targets you",
+             "Walking Ballista targets the bot's Grizzly Bears"
+           ]
+  end
 end
